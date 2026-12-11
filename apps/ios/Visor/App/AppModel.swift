@@ -226,11 +226,13 @@ final class AppModel {
       await loadSession()
       connecting = false
       await adoptAuthority()
-      await loadPhoto()
-      await loadTools()
-      await catalog.load()
-      await homeSources.loadWeather(dashboard)
-      await catalog.loadUsage()
+      await withTaskGroup(of: Void.self) { group in
+        group.addTask { await self.loadPhoto() }
+        group.addTask { await self.loadTools() }
+        group.addTask { await self.catalog.load() }
+        group.addTask { await self.homeSources.loadWeather(await self.dashboard) }
+        group.addTask { await self.catalog.loadUsage() }
+      }
     }
   }
 

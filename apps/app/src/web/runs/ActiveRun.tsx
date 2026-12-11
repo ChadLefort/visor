@@ -44,7 +44,7 @@ import { SidePaneContext, useRunSpace, useSidePanes } from '~/web/runs/side-pane
 import { SidePaneToggle } from '~/web/runs/side-panes/SidePane';
 import type { SidePaneVisibility } from '~/web/runs/side-panes/state';
 import { RunToolbar } from '~/web/runs/toolbar/RunToolbar';
-import { Conversation } from '~/web/views/preload';
+import { Conversation } from '~/web/views/run-views';
 
 const BrowserPane = lazy(() =>
   import('~/web/browser/BrowserPane').then((module) => ({ default: module.BrowserPane })),

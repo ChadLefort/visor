@@ -8,8 +8,12 @@ const defaultConfig = {
   ai_usage: AI_USAGE_DEFAULTS,
 };
 
-const configSchema = z.object(sharedConfigShape(defaultConfig));
+const createConfigSchema = () => z.object(sharedConfigShape(defaultConfig));
 
-export type ClConfig = z.output<typeof configSchema>;
+let cachedConfigSchema: ReturnType<typeof createConfigSchema> | undefined;
 
-export const loadConfig = (): ClConfig => loadConfigFile('default', configSchema, defaultConfig);
+const configSchema = () => (cachedConfigSchema ??= createConfigSchema());
+
+export type ClConfig = z.output<ReturnType<typeof createConfigSchema>>;
+
+export const loadConfig = (): ClConfig => loadConfigFile('default', configSchema(), defaultConfig);

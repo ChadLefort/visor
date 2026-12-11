@@ -149,7 +149,12 @@ public struct Reveal: Sendable {
     let progress: TypingProgress = ended ? .ended : .streaming
     let units = units(for: text, progress)
 
-    next.shown = zip(text.utf16, self.text.utf16.prefix(shown)).prefix { $0 == $1 }.count
+    if text.hasPrefix(self.text) {
+      next.shown = shown
+    } else {
+      next.shown = zip(text.utf16, self.text.utf16.prefix(shown)).prefix { $0 == $1 }.count
+    }
+
     next.text = text
     next.progress = progress
     next.units = units

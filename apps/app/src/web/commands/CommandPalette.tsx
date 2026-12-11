@@ -1,11 +1,10 @@
 import { SHELL_COMMANDS } from '@visor/shared/navigation/web-shell';
 import { runShortcut, useCommands } from '@visor/ui/commands/registry';
-import { Modal } from '@visor/ui/controls/controls';
 /* oxlint-disable react-doctor/only-export-components -- The open helper sits beside the palette. */
 import { Search } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { Dialog, ModalOverlay } from 'react-aria-components';
-import './assets/command-palette.css';
+
+import type { PaletteDialog as PaletteDialogComponent } from './PaletteContent';
 
 const TOUCH_OPEN = 'visor:palette-touch';
 
@@ -49,36 +48,51 @@ const useShortcuts = (
   }, [setOpen, setTouched]);
 };
 
-// The list, its search and its Vim keys load when the palette first opens, which keeps them out of
-// the first page load.
-const PaletteContent = lazy(() =>
-  import('./PaletteContent').then((module) => ({ default: module.PaletteContent })),
-);
+let paletteImport: Promise<{ default: typeof PaletteDialogComponent }> | undefined;
+
+const loadPalette = () =>
+  (paletteImport ??= import('./PaletteContent').then(
+    (module) => ({ default: module.PaletteDialog }),
+    (error: unknown) => {
+      paletteImport = undefined;
+
+      throw error;
+    },
+  ));
+
+const PaletteDialog = lazy(loadPalette);
 
 export const CommandPalette = () => {
   const [open, setOpen] = useState(false);
+  const [opened, setOpened] = useState(false);
   // Opened by touch, it gets no autofocus: React Aria would hold it back waiting for a keyboard
   // that iOS won't open outside a tap, so it drops in at once and a tap on the field types. A
   // shortcut from a keyboard, an iPad's included, still focuses the search.
   const [touched, setTouched] = useState(false);
 
+  if (open && !opened) setOpened(true);
+
   useShortcuts(open, setOpen, setTouched);
 
+  useEffect(() => {
+    const warm = () => {
+      void loadPalette();
+    };
+
+    window.addEventListener('pointerdown', warm, { once: true, passive: true });
+    window.addEventListener('keydown', warm, { once: true });
+
+    return () => {
+      window.removeEventListener('pointerdown', warm);
+      window.removeEventListener('keydown', warm);
+    };
+  }, []);
+
+  if (!opened) return null;
+
   return (
-    <ModalOverlay
-      className="command-palette-overlay"
-      isOpen={open}
-      onOpenChange={setOpen}
-      isDismissable
-      data-command-palette-overlay
-    >
-      <Modal className="command-palette">
-        <Dialog className="command-palette-dialog" aria-label="Command palette">
-          <Suspense>
-            <PaletteContent close={() => setOpen(false)} autoFocus={!touched} />
-          </Suspense>
-        </Dialog>
-      </Modal>
-    </ModalOverlay>
+    <Suspense fallback={null}>
+      <PaletteDialog open={open} onOpenChange={setOpen} autoFocus={!touched} />
+    </Suspense>
   );
 };

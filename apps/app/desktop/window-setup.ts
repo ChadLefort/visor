@@ -41,7 +41,7 @@ const runningBackend = async (root: string) => {
 export const prepareDesktopWindow = async (
   root: string,
   running: (root: string) => Promise<BackendClient | undefined> = runningBackend,
-): Promise<DesktopWindowSetup & { running: boolean }> => {
+): Promise<DesktopWindowSetup & { running: boolean; backend?: BackendClient }> => {
   const [backend, configured, instances, editorPreferences, windowLook, launchColors] =
     await Promise.all([
       running(root),
@@ -55,6 +55,7 @@ export const prepareDesktopWindow = async (
   return {
     origin: backend?.origin ?? configured ?? `http://127.0.0.1:${BACKEND_PORT}`,
     running: Boolean(backend),
+    backend,
     ...instances,
     editorPreferences,
     saveEditorPreferences: (preferences) => writeEditorPreferences(root, preferences),

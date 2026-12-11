@@ -2,6 +2,7 @@ import type { ConversationId, Tx } from '@earendil-works/pi-durable';
 import { matchesConversation } from '@visor/shared/chats/archive';
 import type { ArchivedPage, ArchivedQuery } from '@visor/shared/chats/archive';
 import { chatTickets } from '@visor/shared/chats/chats';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { withCompletionView } from '@visor/shared/home/completion-views';
 import type { Project } from '@visor/shared/projects/projects';
 
@@ -11,6 +12,7 @@ import { readTickets } from '~/server/conversations/tickets';
 import { ownerView } from '~/server/dashboard/board';
 import { readCompletionViews } from '~/server/notices/cleared';
 import { keysetPage } from '~/server/paging/keyset';
+import type { ConversationReuse } from '~/server/runtime/commits';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import { BoardDoc, ItemDoc, ticketId } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
@@ -20,6 +22,7 @@ import type { ReadWorkflows } from '~/server/workflow/transitions';
 export type ArchivedSources = FeatureContext & {
   workflows: ReadWorkflows;
   projects: () => Promise<readonly Pick<Project, 'path' | 'name'>[]>;
+  reuse?: () => ConversationReuse<Ticket>;
 };
 
 type Row = { key: string; id: ConversationId; at: string };
@@ -103,6 +106,7 @@ export const readArchivedPage = async (
       tx,
       Object.fromEntries(page.map((row) => [row.key, row.id])),
       workflowOf,
+      sources.reuse?.(),
     );
 
     const items = (await ownerView(tx, conversation.id, tickets))

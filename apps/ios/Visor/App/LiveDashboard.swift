@@ -48,15 +48,19 @@ final class LiveDashboard {
   func refresh() async {
     guard let client else { return }
 
-    if let dashboard = try? await client.dashboard(), client === self.client {
+    async let dashboardTask = try? client.dashboard()
+    async let needsTask: Result<Needs, any Error> = {
+      do { return .success(try await client.needs()) } catch { return .failure(error) }
+    }()
+
+    if let dashboard = await dashboardTask, client === self.client {
       show(dashboard)
     }
 
-    do {
-      let read = try await client.needs()
-
+    switch await needsTask {
+    case .success(let read):
       if client === self.client { show(read) }
-    } catch {
+    case .failure(let error):
       if client === self.client { couldntRead(VisorError.reaching(client.host, failed: error)?.message) }
     }
   }

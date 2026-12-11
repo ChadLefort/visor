@@ -10,18 +10,16 @@ import { ApiError, call, request } from '@visor/ui/api';
 import { hc } from 'hono/client';
 import * as z from 'zod/mini';
 
-import type { SettingsApp } from '~/server/settings/route';
 import type { CapabilitiesApp } from '~/server/setup/route';
+
+import { SETTINGS_API, settingsClient, settingsPath } from './paths';
 
 export const SETTINGS_KEY = ['settings'] as const;
 export const SETTINGS_SAVE_KEY = ['settings', 'save'] as const;
 const CAPABILITIES_KEY = ['capabilities'] as const;
 
-const API = '/api';
-const capabilities = hc<CapabilitiesApp>(API).capabilities;
-const settings = hc<SettingsApp>(API).settings;
-export const settingsPath = `${API}${settings.$path()}`;
-const settingsFilePath = `${API}${settings.file.$path()}`;
+const capabilities = hc<CapabilitiesApp>(SETTINGS_API).capabilities;
+const settingsFilePath = `${SETTINGS_API}${settingsClient.file.$path()}`;
 
 export const settingsProblem = (value: SettingsValues) => {
   if (!z.validate(SettingsValuesSchema, value)) {

@@ -1,5 +1,5 @@
-import { highlightLanguage } from '@visor/editor/code-view/highlight-language';
-import { createStreamTokenizer, tokenPacker } from '@visor/editor/code-view/highlights';
+import type * as HighlightLanguage from '@visor/editor/code-view/highlight-language';
+import type * as Highlights from '@visor/editor/code-view/highlights';
 import type { SyntaxTheme } from '@visor/shared/appearance/themes';
 import type { CodeFile } from '@visor/shared/code/code';
 import { CodeHighlightInputSchema, MAX_HIGHLIGHT_LENGTH } from '@visor/shared/code/highlight';
@@ -17,14 +17,25 @@ type Highlighting = { text: string; path?: string; language?: string; theme: Syn
 
 type Target = {
   text: string;
-  language: ReturnType<typeof highlightLanguage>;
+  language: ReturnType<typeof HighlightLanguage.highlightLanguage>;
   theme: SyntaxTheme;
   etag: string;
 };
 
 type HighlightRuns = Pick<CodeHighlight, 'background' | 'colors' | 'lines'>;
 
-const highlightTarget = ({ text, path = '', language, theme }: Highlighting): Target => {
+let languageModule: Promise<typeof HighlightLanguage> | undefined;
+
+const loadHighlightLanguage = () =>
+  (languageModule ??= import('@visor/editor/code-view/highlight-language'));
+
+const highlightTarget = async ({
+  text,
+  path = '',
+  language,
+  theme,
+}: Highlighting): Promise<Target> => {
+  const { highlightLanguage } = await loadHighlightLanguage();
   const lang = highlightLanguage(path, language);
 
   const hash = new Bun.CryptoHasher('sha256')
@@ -37,9 +48,13 @@ const highlightTarget = ({ text, path = '', language, theme }: Highlighting): Ta
 // oxlint-disable-next-line visor/comments -- lru-cache rejects zero sizes
 // lru-cache rejects a size of 0, which text with no lines would otherwise give.
 const recent = new LRUCache<string, HighlightRuns>({
-  maxSize: 16 * 1024 * 1024,
+  maxSize: 8 * 1024 * 1024,
   sizeCalculation: (runs) => runs.lines.reduce((sum, line) => sum + 8 + line.length * 12, 1),
 });
+
+let highlightsModule: Promise<typeof Highlights> | undefined;
+
+const loadHighlights = () => (highlightsModule ??= import('@visor/editor/code-view/highlights'));
 
 const inFlight = new Map<string, Promise<HighlightRuns>>();
 
@@ -80,26 +95,39 @@ const tokenize = async ({
   language,
   theme,
 }: Omit<Target, 'etag'>): Promise<HighlightRuns> => {
+  const { createStreamTokenizer, tokenPacker } = await loadHighlights();
+
   const { tokenizer, foreground, background } = await createStreamTokenizer({
     lang: language,
     theme,
   });
 
   const { colors, packTokenLines } = tokenPacker(foreground);
-  const packed: HighlightRuns['lines'][] = [];
+  const lines: HighlightRuns['lines'] = [];
 
   try {
-    for (const slice of slices(text)) {
-      packed.push(packTokenLines(tokenizer.pushCode(slice)));
-      await Bun.sleep(0);
+    const chunks = slices(text);
+
+    for (let index = 0; index < chunks.length; index += 1) {
+      const chunk = chunks[index];
+
+      if (chunk === undefined) continue;
+
+      if (index > 0) {
+        await new Promise((resolve) => {
+          setImmediate(resolve);
+        });
+      }
+
+      for (const line of packTokenLines(tokenizer.pushCode(chunk))) lines.push(line);
     }
 
-    packed.push(packTokenLines(tokenizer.end()));
+    for (const line of packTokenLines(tokenizer.end())) lines.push(line);
   } finally {
     tokenizer.dispose();
   }
 
-  return { background, colors, lines: packed.flat() };
+  return { background, colors, lines };
 };
 
 const highlightCode = async (target: Target): Promise<CodeHighlight> => {
@@ -145,7 +173,7 @@ export const withQuickColors = async (
     return file;
   }
 
-  const coloring = highlightCode(highlightTarget({ text: file.text, path: file.path, theme }));
+  const coloring = highlightTarget({ text: file.text, path: file.path, theme }).then(highlightCode);
 
   const highlight = await within(
     coloring.catch(() => undefined),
@@ -184,6 +212,6 @@ export const createHighlightRoutes = (syntax: () => Promise<SyntaxTheme>) =>
     async (c) => {
       const input = c.req.valid('json');
 
-      return answer(c, highlightTarget({ ...input, theme: input.theme ?? (await syntax()) }));
+      return answer(c, await highlightTarget({ ...input, theme: input.theme ?? (await syntax()) }));
     },
   );

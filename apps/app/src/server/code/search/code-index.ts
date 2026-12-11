@@ -1,5 +1,10 @@
-import { FileFinder } from '@ff-labs/fff-bun';
-import type { Result, WatchBatchCallback, WatchEvent, WatchUnsubscribe } from '@ff-labs/fff-bun';
+import type {
+  FileFinder,
+  Result,
+  WatchBatchCallback,
+  WatchEvent,
+  WatchUnsubscribe,
+} from '@ff-labs/fff-bun';
 import { getLogger } from '@logtape/logtape';
 import { RequestError } from '@visor/shared/responses';
 
@@ -25,7 +30,7 @@ export type CodeIndex = Pick<
   | 'isDestroyed'
 > & { watch: (callback: WatchBatchCallback) => Result<WatchUnsubscribe> };
 
-export type OpenCodeIndex = (basePath: string) => CodeIndex;
+export type OpenCodeIndex = (basePath: string) => CodeIndex | Promise<CodeIndex>;
 
 export const unwrap = <T>(result: { ok: true; value: T } | { ok: false; error: string }) => {
   if (!result.ok) throw new RequestError('unavailable', result.error);
@@ -155,7 +160,11 @@ export const restartable = (
   };
 };
 
-export const openFinder: OpenCodeIndex = (basePath) => unwrap(FileFinder.create({ basePath }));
+export const openFinder: OpenCodeIndex = async (basePath) => {
+  const { FileFinder } = await import('@ff-labs/fff-bun');
+
+  return unwrap(FileFinder.create({ basePath }));
+};
 
 // Every indexed file, so the finder's results past the tree's limit still open.
 export const indexedFiles = (finder: CodeIndex) => {

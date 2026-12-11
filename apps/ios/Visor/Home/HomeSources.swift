@@ -50,24 +50,46 @@ final class HomeSources {
     guard let client else { return }
 
     let kinds = Set(cards.map(\.kind))
+    let needsForecast = kinds.contains(.weather) && dashboard?.homeAssistant?.connected == true && forecast == nil
+    let needsServers = kinds.contains(.server) || kinds.contains(.containers)
+    let needsToday = kinds.contains(.today)
 
-    if kinds.contains(.weather), dashboard?.homeAssistant?.connected == true, forecast == nil {
-      forecast = try? await client.forecast()
-    }
+    await withTaskGroup(of: Void.self) { group in
+      if needsForecast {
+        group.addTask {
+          let next = try? await client.forecast()
 
-    if kinds.contains(.server) || kinds.contains(.containers) { await loadServers() }
+          await MainActor.run {
+            if self.client === client, let next { self.forecast = next }
+          }
+        }
+      }
 
-    if kinds.contains(.today) {
-      let start = Calendar.current.startOfDay(for: .now)
-      let end = Calendar.current.date(byAdding: .day, value: 1, to: start) ?? .now
+      if needsServers {
+        group.addTask { await self.loadServers() }
+      }
 
-      async let calendars = client.calendars()
-      let sources = try? await client.calendar(from: start, to: end)
-      let known = (try? await calendars)?.calendars ?? []
+      if needsToday {
+        group.addTask {
+          let start = Calendar.current.startOfDay(for: .now)
+          let end = Calendar.current.date(byAdding: .day, value: 1, to: start) ?? .now
 
-      today =
-        sources.map { Occurrence.all($0, calendars: known).filter { $0.on(start) && ($0.allDay || $0.end > .now) } }
-        ?? today ?? []
+          async let calendars = client.calendars()
+          async let sources = client.calendar(from: start, to: end)
+          let fetched = try? await sources
+          let known = (try? await calendars)?.calendars ?? []
+
+          await MainActor.run {
+            guard self.client === client else { return }
+
+            self.today =
+              fetched.map {
+                Occurrence.all($0, calendars: known).filter { $0.on(start) && ($0.allDay || $0.end > .now) }
+              }
+              ?? self.today ?? []
+          }
+        }
+      }
     }
   }
 

@@ -171,11 +171,12 @@ const resolveToken = (
 
   const parsed = parseModelReference(token);
 
-  const model =
-    parsed &&
-    [...models, ...hidden].find(
-      (item) => item.provider === parsed.provider && item.id === parsed.modelId,
-    );
+  if (!parsed) return undefined;
+
+  const matchModel = (item: ModelOption) =>
+    item.provider === parsed.provider && item.id === parsed.modelId;
+
+  const model = models.find(matchModel) ?? hidden.find(matchModel);
 
   if (!model || (parsed.thinkingLevel && !model.thinkingLevels.includes(parsed.thinkingLevel))) {
     return undefined;
@@ -219,20 +220,30 @@ export type FoundMention = { from: number; to: number; mention: Mention };
 
 const AFTER = /[\s.,;:!?)\]}]/u;
 
+const matchFileAt = (text: string, at: number, sortedFiles: readonly string[]) =>
+  sortedFiles.find(
+    (path) =>
+      text.startsWith(path, at) &&
+      (at + path.length === text.length || AFTER.test(text[at + path.length] ?? '')),
+  );
+
 export const fileAt = (text: string, at: number, files: readonly string[]) =>
-  [...files]
-    .sort((first, second) => second.length - first.length)
-    .find(
-      (path) =>
-        text.startsWith(path, at) &&
-        (at + path.length === text.length || AFTER.test(text[at + path.length] ?? '')),
-    );
+  matchFileAt(
+    text,
+    at,
+    [...files].sort((first, second) => second.length - first.length),
+  );
 
 const fileMentions = (text: string, files: readonly string[]) => {
+  if (!files.length) return [];
+
+  const sorted =
+    files.length > 1 ? [...files].sort((first, second) => second.length - first.length) : files;
+
   const found: FoundMention[] = [];
 
   for (let at = text.indexOf('@'); at !== -1; at = text.indexOf('@', at + 1)) {
-    const path = mentionStartsAt(text, at) && fileAt(text, at + 1, files);
+    const path = mentionStartsAt(text, at) && matchFileAt(text, at + 1, sorted);
 
     if (path) found.push({ from: at, to: at + path.length + 1, mention: { kind: 'file', path } });
   }
@@ -241,6 +252,8 @@ const fileMentions = (text: string, files: readonly string[]) => {
 };
 
 export const findMentions = (text: string, sources: MentionSources): FoundMention[] => {
+  if (!text.includes('@')) return [];
+
   const prose = text.replace(CODE, (code) => ' '.repeat(code.length));
   const files = fileMentions(prose, sources.files ?? []);
 

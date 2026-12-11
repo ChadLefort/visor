@@ -123,10 +123,17 @@ const occurrences = (sources: CalendarNeedsInput['sources']): Occurrence[] => {
     })),
   ];
 
-  return all.filter(
-    (item, index) =>
-      all.findIndex((other) => other.source === item.source && other.id === item.id) === index,
-  );
+  const seen = new Set<string>();
+
+  return all.filter((item) => {
+    const key = `${item.source}:${item.id}`;
+
+    if (seen.has(key)) return false;
+
+    seen.add(key);
+
+    return true;
+  });
 };
 
 const FORMATS = {
@@ -187,9 +194,10 @@ const reminderWindow = (
   { time, reminder }: Occurrence,
   fallback: Reminder,
   timeZone: string,
+  parsedStart?: number,
 ): Window | undefined => {
   if (time.kind === 'all-day') {
-    const from = dayStart(time.startDate, timeZone);
+    const from = parsedStart ?? dayStart(time.startDate, timeZone);
     const until = dayStart(time.startDate, timeZone, 1);
 
     if (!reminder) return { from, until, notify: false };
@@ -200,12 +208,14 @@ const reminderWindow = (
   }
 
   const lead = REMINDER_MINUTES[reminder ?? fallback];
-  const start = Date.parse(time.start);
+  const start = parsedStart ?? Date.parse(time.start);
 
   return lead === undefined
     ? undefined
     : { from: start - lead * MINUTE, until: start + GRACE, notify: true };
 };
+
+const compareAscii = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 const eventWording = (event: Occurrence, start: number, minutes: number, timeZone: string) => {
   const { time, calendar } = event;
@@ -221,14 +231,15 @@ const eventWording = (event: Occurrence, start: number, minutes: number, timeZon
     };
   }
 
+  const startsAt = clock(start, timeZone);
   const until = clock(Date.parse(time.end), timeZone);
 
   return {
     at: time.start,
-    label: clock(start, timeZone),
+    label: startsAt,
     action: soon ?? 'Now',
     reason: `${calendar} · until ${until}`,
-    detail: `${clock(start, timeZone)} to ${until} · ${calendar}`,
+    detail: `${startsAt} to ${until} · ${calendar}`,
   };
 };
 
@@ -239,11 +250,11 @@ const eventNeed = (
   timeZone: string,
 ): CalendarNeed[] => {
   const { time } = event;
-  const window = reminderWindow(event, fallback, timeZone);
+  const start = time.kind === 'timed' ? Date.parse(time.start) : dayStart(time.startDate, timeZone);
+  const window = reminderWindow(event, fallback, timeZone, start);
 
   if (!window || now < window.from || now >= window.until) return [];
 
-  const start = time.kind === 'timed' ? Date.parse(time.start) : dayStart(time.startDate, timeZone);
   const day = time.kind === 'timed' ? dayOf(start, timeZone) : time.startDate;
   const lead = event.reminder ?? (time.kind === 'timed' ? fallback : undefined);
 
@@ -275,20 +286,22 @@ const eventNeed = (
   ];
 };
 
-const todoNeed = (todo: Todo, now: number, timeZone: string): CalendarNeed[] => {
+const todoNeed = (todo: Todo, now: number, todayDay: string, timeZone: string): CalendarNeed[] => {
   const due = todo.dueAt ? Date.parse(todo.dueAt) : Number.NaN;
 
   if (!todo.dueAt || todo.completedAt || !(due <= now)) return [];
 
-  const today = dayOf(due, timeZone) === dayOf(now, timeZone);
-  const when = today ? clock(due, timeZone) : `${shortDay(due, timeZone)}, ${clock(due, timeZone)}`;
+  const today = dayOf(due, timeZone) === todayDay;
+  const dueClock = clock(due, timeZone);
+  const dueDay = today ? '' : shortDay(due, timeZone);
+  const when = today ? dueClock : `${dueDay}, ${dueClock}`;
 
   return [
     {
       id: `todo:${todo.id}:${todo.dueAt}`,
       kind: 'todo',
       state: 'due',
-      label: today ? clock(due, timeZone) : shortDay(due, timeZone),
+      label: today ? dueClock : dueDay,
       title: todo.title,
       action: today ? 'Due' : 'Overdue',
       reason: `Todo due ${when}`,
@@ -303,14 +316,15 @@ const todoNeed = (todo: Todo, now: number, timeZone: string): CalendarNeed[] => 
 
 export const calendarNeeds = (input: CalendarNeedsInput) => {
   const { sources, todos, now, timeZone } = switchedOn(input);
+  const todayDay = todos?.length ? dayOf(now, timeZone) : '';
 
   return [
     ...occurrences(sources)
       .flatMap((event) => eventNeed(event, sources?.reminder ?? DEFAULT_REMINDER, now, timeZone))
-      .sort((a, b) => a.at.localeCompare(b.at)),
+      .sort((a, b) => compareAscii(a.at, b.at)),
     ...(todos ?? [])
-      .flatMap((todo) => todoNeed(todo, now, timeZone))
-      .sort((a, b) => a.at.localeCompare(b.at)),
+      .flatMap((todo) => todoNeed(todo, now, todayDay, timeZone))
+      .sort((a, b) => compareAscii(a.at, b.at)),
   ];
 };
 

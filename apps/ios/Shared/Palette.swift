@@ -2,6 +2,10 @@ import Observation
 import SwiftUI
 import VisorKit
 
+#if canImport(UIKit)
+  import UIKit
+#endif
+
 /// The theme the app draws with. The app sets it, following Visor's theme or the phone's own pick,
 /// and keeps it in the app group so the widgets draw in it too.
 @Observable
@@ -9,12 +13,19 @@ final class ThemeStore {
   static let shared = ThemeStore()
 
   private(set) var theme = AppGroup.theme ?? .oneDark
+  @ObservationIgnored private var cachedTheme: VisorTheme?
+  @ObservationIgnored private var colors: [String: Color] = [:]
+  @ObservationIgnored private var cachedOnAccent: Color?
+  #if canImport(UIKit)
+    @ObservationIgnored private var uiColors: [String: UIColor] = [:]
+  #endif
 
   @discardableResult
   func apply(_ next: VisorTheme) -> Bool {
     guard next != theme else { return false }
 
     theme = next
+    resetCache()
     AppGroup.save(next)
 
     return true
@@ -23,10 +34,73 @@ final class ThemeStore {
   /// Takes up the theme the app saved last. The widget extension's process outlives a change of
   /// theme in the app, so its Live Activities ask each time they draw.
   func reload() {
-    if let saved = AppGroup.theme, saved != theme { theme = saved }
+    if let saved = AppGroup.theme, saved != theme {
+      theme = saved
+      resetCache()
+    }
   }
 
-  func color(_ key: String) -> Color { Color(key, in: theme) }
+  func color(_ key: String) -> Color {
+    let current = theme
+
+    if cachedTheme != current {
+      resetCache()
+      cachedTheme = current
+    }
+
+    if let known = colors[key] { return known }
+
+    let resolved = Color(key, in: current)
+
+    colors[key] = resolved
+
+    return resolved
+  }
+
+  var onAccent: Color {
+    let current = theme
+
+    if cachedTheme != current {
+      resetCache()
+      cachedTheme = current
+    }
+
+    if let cachedOnAccent { return cachedOnAccent }
+
+    let resolved = Color(hexString: current.onAccent) ?? .white
+
+    cachedOnAccent = resolved
+
+    return resolved
+  }
+
+  #if canImport(UIKit)
+    func uiColor(_ key: String) -> UIColor {
+      let current = theme
+
+      if cachedTheme != current {
+        resetCache()
+        cachedTheme = current
+      }
+
+      if let known = uiColors[key] { return known }
+
+      let resolved = UIColor(color(key))
+
+      uiColors[key] = resolved
+
+      return resolved
+    }
+  #endif
+
+  private func resetCache() {
+    cachedTheme = nil
+    colors.removeAll(keepingCapacity: true)
+    cachedOnAccent = nil
+    #if canImport(UIKit)
+      uiColors.removeAll(keepingCapacity: true)
+    #endif
+  }
 }
 
 enum Palette {
@@ -54,10 +128,14 @@ enum Palette {
 
   static func named(_ key: String) -> Color { store.color(key) }
 
+  #if canImport(UIKit)
+    static func ui(_ key: String) -> UIColor { store.uiColor(key) }
+  #endif
+
   static var active: Color { panel.mix(with: text, by: 0.08) }
   static var accentSoft: Color { accent.opacity(0.12) }
 
-  static var onAccent: Color { Color(hexString: store.theme.onAccent) ?? .white }
+  static var onAccent: Color { store.onAccent }
 
   static func calendar(_ tint: CalendarTint) -> Color { Color(hexString: store.theme.calendar(tint)) ?? accent }
 

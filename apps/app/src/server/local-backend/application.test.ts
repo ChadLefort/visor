@@ -134,7 +134,8 @@ const startServingAssets = async (f: Fixture) => {
     prepareProfile: f.prepareProfile,
     loadServer: async () => f.entry,
     listen: (options) => {
-      expect(f.calls).toEqual(['hook', 'profile', 'runtime', 'bind']);
+      expect(f.calls.slice(0, 2).toSorted()).toEqual(['hook', 'profile']);
+      expect(f.calls.slice(2)).toEqual(['runtime', 'bind']);
       expect(options).toMatchObject({ hostname: '127.0.0.1', port: 3141 });
       fetch = (request) => options.fetch(request, { requestIP: () => ({ address: '127.0.0.1' }) });
 
@@ -323,7 +324,7 @@ test('invalid persisted native binding fails before runtime startup and releases
       },
     }),
   ).rejects.toThrow('exact private loopback');
-  expect(f.calls).toEqual(['hook', 'profile']);
+  expect(f.calls.toSorted()).toEqual(['hook', 'profile']);
 
   const reopened = await openOwnedStore({ database: f.profile().store.path });
 

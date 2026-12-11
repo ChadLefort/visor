@@ -185,7 +185,45 @@ export const compressResponse = async (request: Request, response: Response) => 
   return reframe(response, compressStream(head, reader, encoding), headers);
 };
 
-const assets = new Map<string, Promise<Uint8Array<ArrayBuffer>>>();
+const MAX_ASSET_CACHE_BYTES = 16 * 1024 * 1024;
+const assets = new Map<string, Uint8Array<ArrayBuffer>>();
+let assetCacheBytes = 0;
+
+const getCachedAsset = (key: string) => {
+  const cached = assets.get(key);
+
+  if (!cached) return undefined;
+
+  assets.delete(key);
+  assets.set(key, cached);
+
+  return cached;
+};
+
+const cacheAsset = (key: string, bytes: Uint8Array<ArrayBuffer>) => {
+  if (bytes.byteLength > MAX_ASSET_CACHE_BYTES) return;
+
+  const existing = assets.get(key);
+
+  if (existing) {
+    assetCacheBytes -= existing.byteLength;
+    assets.delete(key);
+  }
+
+  while (assetCacheBytes + bytes.byteLength > MAX_ASSET_CACHE_BYTES) {
+    const oldest = assets.keys().next().value;
+
+    if (oldest === undefined) break;
+
+    assetCacheBytes -= assets.get(oldest)?.byteLength ?? 0;
+    assets.delete(oldest);
+  }
+
+  assets.set(key, bytes);
+  assetCacheBytes += bytes.byteLength;
+};
+
+const encodingAssets = new Map<string, Promise<Uint8Array<ArrayBuffer>>>();
 
 /** A hashed build asset. Its name changes with its content, so each is compressed once per encoding. */
 export const assetResponse = async (
@@ -210,17 +248,29 @@ export const assetResponse = async (
   if (!encoding || !file.name || file.size < MIN_BYTES) return reframe(response, file, headers);
 
   const key = `${encoding} ${file.name}`;
-  let encoded = assets.get(key);
+  let bytes = getCachedAsset(key);
 
-  if (!encoded) {
-    encoded = file
-      .bytes()
-      .then(async (bytes) => new Uint8Array(await encode(bytes, encoding, true)));
-    assets.set(key, encoded);
-    encoded.catch(() => assets.delete(key));
+  if (!bytes) {
+    let pending = encodingAssets.get(key);
+
+    if (!pending) {
+      pending = file
+        .bytes()
+        .then(async (raw) => {
+          const compressed = new Uint8Array(await encode(raw, encoding, true));
+
+          cacheAsset(key, compressed);
+
+          return compressed;
+        })
+        .finally(() => {
+          encodingAssets.delete(key);
+        });
+      encodingAssets.set(key, pending);
+    }
+
+    bytes = await pending;
   }
-
-  const bytes = await encoded;
 
   headers.set('Content-Encoding', encoding);
   headers.set('Content-Length', String(bytes.byteLength));

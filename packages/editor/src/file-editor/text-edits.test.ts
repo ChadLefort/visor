@@ -3,7 +3,8 @@ import { expect, test } from 'bun:test';
 import { EditorState, Text } from '@codemirror/state';
 import { applyCodeEdits } from '@visor/shared/code/code';
 
-import { codeEditsFor, lineChanges } from './text-edits';
+import { lineChanges } from './line-changes';
+import { codeEditsFor } from './text-edits';
 import type { TextEdit } from './text-edits';
 
 const at = (line: number, character: number) => ({ line, character });

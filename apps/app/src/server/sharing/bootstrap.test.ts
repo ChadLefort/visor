@@ -24,7 +24,7 @@ const ANDROID = 'Mozilla/5.0 (Linux; Android 15) Chrome/140.0 Mobile Safari/537.
 const fixture = () => {
   let now = Date.parse('2026-11-20T12:00:00Z');
   let setUp = 0;
-  let handler: ((request: Request, client: string) => Response) | undefined;
+  let handler: ((request: Request, client: string) => Response | Promise<Response>) | undefined;
   const listened: { hostname: string; port: number }[] = [];
 
   const bootstrap = createBootstrap({
@@ -39,14 +39,14 @@ const fixture = () => {
     },
   });
 
-  const get = (
+  const get = async (
     path: string,
     { client = '10.0.1.50', host = `visor-lab.local:${BOOTSTRAP_PORT}`, agent = IPHONE } = {},
   ) =>
-    handler?.(
+    (await handler?.(
       new Request(`http://${host}${path}`, { headers: { host, 'user-agent': agent } }),
       client,
-    ) ?? new Response(null, { status: 599 });
+    )) ?? new Response(null, { status: 599 });
 
   return {
     bootstrap,
@@ -79,7 +79,7 @@ test('the setup page, profile and certificate need a live code, from one device'
   f.bootstrap.update(material);
 
   const code = codeOf(f.bootstrap.issue()?.url);
-  const page = f.get(`/phone?code=${code}`);
+  const page = await f.get(`/phone?code=${code}`);
   const body = await page.text();
 
   expect(page.status).toBe(200);
@@ -93,7 +93,7 @@ test('the setup page, profile and certificate need a live code, from one device'
   );
   expect(body).toContain('sign in with your Visor password');
 
-  const profile = f.get(`/phone/visor.mobileconfig?code=${code}`);
+  const profile = await f.get(`/phone/visor.mobileconfig?code=${code}`);
   const plist = await profile.text();
 
   expect(profile.headers.get('content-type')).toBe('application/x-apple-aspen-config');
@@ -103,16 +103,16 @@ test('the setup page, profile and certificate need a live code, from one device'
   expect(plist).toContain('<string>https://visor-lab.local:3141</string>');
   expect(plist).toContain(`<data>${Buffer.from(touchIconPng()).toString('base64')}</data>`);
 
-  const der = new Uint8Array(await f.get(`/phone/ca.der?code=${code}`).arrayBuffer());
+  const der = new Uint8Array(await (await f.get(`/phone/ca.der?code=${code}`)).arrayBuffer());
 
   expect(new X509Certificate(der).fingerprint256).toBe(material.authority.fingerprint);
-  expect(await f.get(`/phone/ca.pem?code=${code}`).text()).toBe(authority.certificate);
+  expect(await (await f.get(`/phone/ca.pem?code=${code}`)).text()).toBe(authority.certificate);
   expect(f.setUp()).toBe(1);
 
-  expect(f.get(`/phone?code=${code}`, { client: '10.0.1.66' }).status).toBe(403);
-  expect(f.get('/phone?code=guessed').status).toBe(403);
+  expect((await f.get(`/phone?code=${code}`, { client: '10.0.1.66' })).status).toBe(403);
+  expect((await f.get('/phone?code=guessed')).status).toBe(403);
   f.later(10 * 60_000);
-  expect(f.get(`/phone?code=${code}`).status).toBe(403);
+  expect((await f.get(`/phone?code=${code}`)).status).toBe(403);
 });
 
 test('Android gets the certificate to install, and nothing else is served', async () => {
@@ -122,18 +122,24 @@ test('Android gets the certificate to install, and nothing else is served', asyn
 
   const code = codeOf(f.bootstrap.issue()?.url);
 
-  expect(await f.get(`/phone?code=${code}`, { agent: ANDROID }).text()).toContain('visor-lab.crt');
-  expect(f.get(`/api/sharing?code=${code}`).status).toBe(404);
-  expect(f.get(`/phone?code=${code}`, { host: 'evil.example:3140' }).status).toBe(404);
-  expect(f.get(`/phone?code=${code}`, { host: `10.0.1.20:${BOOTSTRAP_PORT}` }).status).toBe(200);
+  expect(await (await f.get(`/phone?code=${code}`, { agent: ANDROID })).text()).toContain(
+    'visor-lab.crt',
+  );
+  expect((await f.get(`/api/sharing?code=${code}`)).status).toBe(404);
+  expect((await f.get(`/phone?code=${code}`, { host: 'evil.example:3140' })).status).toBe(404);
+  expect((await f.get(`/phone?code=${code}`, { host: `10.0.1.20:${BOOTSTRAP_PORT}` })).status).toBe(
+    200,
+  );
 });
 
-test('a flood is turned away', () => {
+test('a flood is turned away', async () => {
   const f = fixture();
 
   f.bootstrap.update(material);
 
-  const statuses = Array.from({ length: 125 }, () => f.get('/phone').status);
+  const statuses = await Promise.all(
+    Array.from({ length: 125 }, async () => (await f.get('/phone')).status),
+  );
 
   expect(statuses.filter((status) => status === 429)).toHaveLength(5);
 });

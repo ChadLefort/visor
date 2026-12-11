@@ -63,6 +63,21 @@ export const verifyRuntimeBytes = (bytes: Uint8Array, runtime: Runtime) => {
 
 export const verifyBundledRuntime = async (resources: string) => {
   const runtime = await recordedRuntime(resolve(resources, '..'));
+  const file = Bun.file(process.execPath);
 
-  verifyRuntimeBytes(await Bun.file(process.execPath).bytes(), runtime);
+  if (file.size !== runtime.binaryBytes) {
+    throw new Error('Bun executable differs from the one Visor was built with.');
+  }
+
+  const hasher = new Bun.CryptoHasher('sha256');
+  let total = 0;
+
+  for await (const chunk of file.stream()) {
+    hasher.update(chunk);
+    total += chunk.byteLength;
+  }
+
+  if (total !== runtime.binaryBytes || hasher.digest('hex') !== runtime.sha256) {
+    throw new Error('Bun executable differs from the one Visor was built with.');
+  }
 };

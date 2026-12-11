@@ -3,6 +3,7 @@ import type { ConversationId, Tx } from '@earendil-works/pi-durable';
 import type { TicketState } from '@visor/shared/chats/ticket';
 import { CompletionViewSchema } from '@visor/shared/home/completion-views';
 import type { CompletionView } from '@visor/shared/home/completion-views';
+import { activeDismissals } from '@visor/shared/needs-you/needs-you-dismissals';
 import type { NeedDismissal } from '@visor/shared/needs-you/needs-you-dismissals';
 import {
   activeSnooze,
@@ -168,9 +169,18 @@ export const readActiveSnoozes = async (
   return (ticket: TicketState) => activeSnooze(ticket, snoozed[ticket.conversationId], now);
 };
 
-export const readClearedNotices = async ({ harness, root, context }: FeatureContext) => [
-  ...((await harness().snapshot(ClearedNoticesDoc, root().id, context))?.ids ?? []),
-];
+export const readNoticeState = async (
+  { harness, root, context }: FeatureContext,
+  now = Date.now(),
+) => {
+  const doc = await harness().snapshot(ClearedNoticesDoc, root().id, context);
+
+  return {
+    clearedNotices: [...(doc?.ids ?? [])],
+    needDismissals: activeDismissals(doc?.needs, now),
+    completionViews: { trackingSince: doc?.trackingSince, viewed: { ...doc?.viewed } },
+  };
+};
 
 const ClearNoticesSchema = z.object({ ids: z.array(z.string().max(300)).max(1000) });
 
@@ -188,11 +198,12 @@ export const clearNotices = async (
   const live = await options.live();
   const root = options.root();
 
-  await root.commit(async (tx) => {
+  return root.commit(async (tx) => {
     const doc = await tx.doc(ClearedNoticesDoc, root.id);
+    const cleared = [...new Set([...doc.ids, ...ids])].filter((id) => live.has(id));
 
-    doc.ids = [...new Set([...doc.ids, ...ids])].filter((id) => live.has(id));
+    doc.ids = cleared;
+
+    return [...cleared];
   }, options.context);
-
-  return readClearedNotices(options);
 };

@@ -21,8 +21,8 @@ import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { KeyGroupIcon } from '@visor/ui/vim/KeyGroupIcon';
 import { X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
-import type { FC, KeyboardEvent, ReactNode, Ref } from 'react';
-import { Button, Dialog, DialogTrigger, Popover, TextField } from 'react-aria-components';
+import type { FC, KeyboardEvent, ReactNode, RefObject } from 'react';
+import { Button, Dialog, Popover, TextField } from 'react-aria-components';
 
 import { useDashboard } from '~/web/data/dashboard';
 import { useSaveKeybindings } from '~/web/keys/hooks';
@@ -123,7 +123,7 @@ type RecordKeyProps = {
   children: ReactNode;
   onKey: (key: string) => void;
   full?: boolean;
-  triggerRef?: Ref<HTMLButtonElement>;
+  triggerRef?: RefObject<HTMLButtonElement | null>;
 };
 
 const RecordKey: FC<RecordKeyProps> = ({
@@ -136,31 +136,49 @@ const RecordKey: FC<RecordKeyProps> = ({
   triggerRef,
 }) => {
   const [open, setOpen] = useState(false);
+  const localRef = useRef<HTMLButtonElement>(null);
+  const anchorRef = triggerRef ?? localRef;
 
   return (
-    <DialogTrigger isOpen={open} onOpenChange={setOpen}>
-      <Button ref={triggerRef} className={className} aria-label={label}>
+    <>
+      <Button
+        ref={anchorRef}
+        className={className}
+        aria-label={label}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onPress={() => setOpen((current) => !current)}
+      >
         {children}
       </Button>
-      <Popover className="keybind-popover" placement="top" offset={8}>
-        <Dialog className="keybind-dialog" aria-label={label}>
-          {full ? (
-            <p className="keybind-recorder-hint">
-              {MAX_KEYS_PER_ACTION} keys is the most. Remove one to add another.
-            </p>
-          ) : (
-            <KeyRecorder
-              action={action}
-              onCancel={() => setOpen(false)}
-              onKey={(key) => {
-                setOpen(false);
-                onKey(key);
-              }}
-            />
-          )}
-        </Dialog>
-      </Popover>
-    </DialogTrigger>
+      {open && (
+        <Popover
+          triggerRef={anchorRef}
+          isOpen
+          onOpenChange={setOpen}
+          className="keybind-popover"
+          placement="top"
+          offset={8}
+        >
+          <Dialog className="keybind-dialog" aria-label={label}>
+            {full ? (
+              <p className="keybind-recorder-hint">
+                {MAX_KEYS_PER_ACTION} keys is the most. Remove one to add another.
+              </p>
+            ) : (
+              <KeyRecorder
+                action={action}
+                onCancel={() => setOpen(false)}
+                onKey={(key) => {
+                  setOpen(false);
+                  onKey(key);
+                }}
+              />
+            )}
+          </Dialog>
+        </Popover>
+      )}
+    </>
   );
 };
 
@@ -169,10 +187,11 @@ type KeysChange = (keys: string[]) => string[] | undefined;
 type KeyRowProps = {
   action: KeyAction;
   bindings: Keybindings;
+  clashLabels: ReadonlyMap<KeyAction, readonly string[]>;
   onChange: (action: KeyAction, change: KeysChange) => void;
 };
 
-const useKeyRow = ({ action, bindings, onChange }: KeyRowProps) => {
+const useKeyRow = ({ action, bindings, clashLabels, onChange }: KeyRowProps) => {
   const keys = keysOf(bindings, action);
   const mac = isMac();
   const add = useRef<HTMLButtonElement>(null);
@@ -187,9 +206,7 @@ const useKeyRow = ({ action, bindings, onChange }: KeyRowProps) => {
     add.current?.focus();
   }, [signature]);
 
-  const shared = [...new Set(keys.flatMap((key) => clashes(bindings, action, key)))].map(
-    (other) => definition(other).label,
-  );
+  const shared = clashLabels.get(action) ?? [];
 
   const change = (next: KeysChange, moveFocus = false) => {
     refocus.current = moveFocus;
@@ -320,6 +337,41 @@ const keyGroups = ({ bindings, query, mac, hidden }: KeyGroupsOptions) =>
     ),
   })).filter(({ actions }) => actions.length);
 
+const buildClashLabels = (bindings: Keybindings) => {
+  const byKey = new Map<string, KeyAction[]>();
+  const allActions = keyActions();
+
+  for (const action of allActions) {
+    for (const key of keysOf(bindings, action)) {
+      const list = byKey.get(key);
+
+      if (list) list.push(action);
+      else byKey.set(key, [action]);
+    }
+  }
+
+  const labels = new Map<KeyAction, readonly string[]>();
+
+  for (const [key, users] of byKey) {
+    if (users.length < 2) continue;
+
+    for (const action of users) {
+      const others = clashes(bindings, action, key);
+
+      if (!others.length) continue;
+
+      const existing = labels.get(action);
+      const next = new Set(existing);
+
+      for (const other of others) next.add(definition(other).label);
+
+      labels.set(action, [...next]);
+    }
+  }
+
+  return labels;
+};
+
 export const KeyboardSettings: FC = () => {
   const dashboard = useDashboard().data;
   const bindings = parseKeybindings(dashboard?.keybindings) ?? {};
@@ -336,6 +388,7 @@ export const KeyboardSettings: FC = () => {
     save.mutate((current) => updateBinding(current, action, change));
 
   const groups = keyGroups({ bindings, query, mac, hidden });
+  const clashLabels = buildClashLabels(bindings);
   const list = useRef<HTMLDivElement>(null);
 
   usePinnedKeys(list);
@@ -372,6 +425,7 @@ export const KeyboardSettings: FC = () => {
               group={group}
               actions={actions}
               bindings={bindings}
+              clashLabels={clashLabels}
               onChange={onChange}
             />
           ))}

@@ -119,6 +119,25 @@ const composerKeys = (keys: readonly KeyBinding[]): readonly KeyBinding[] => [
   ...keys,
 ];
 
+const mentionExtensionFor = (
+  instances: MentionSources['instances'] | undefined,
+  conversations: MentionSources['conversations'] | undefined,
+  models: MentionSources['models'] | undefined,
+  agents: MentionSources['agents'] | undefined,
+  definitions: MentionSources['definitions'] | undefined,
+  files: string,
+) =>
+  instances && models
+    ? mentionChips({
+        instances,
+        conversations,
+        models,
+        agents,
+        definitions,
+        files: files ? files.split('\n') : [],
+      })
+    : [];
+
 // Sources change only when their lists do; the files' paths arrive as a fresh list each render.
 const useMentionChips = (
   view: RefObject<EditorView | null>,
@@ -132,19 +151,52 @@ const useMentionChips = (
   const definitions = mentions?.definitions;
   const files = mentions?.files?.join('\n') ?? '';
 
+  const applied = useRef<{
+    view: EditorView;
+    instances: typeof instances;
+    conversations: typeof conversations;
+    models: typeof models;
+    agents: typeof agents;
+    definitions: typeof definitions;
+    files: string;
+  } | null>(null);
+
   useLayoutEffect(() => {
-    view.current?.dispatch({
+    const editor = view.current;
+
+    if (!editor) return;
+
+    const previous = applied.current;
+
+    if (
+      previous?.view === editor &&
+      previous.instances === instances &&
+      previous.conversations === conversations &&
+      previous.models === models &&
+      previous.agents === agents &&
+      previous.definitions === definitions &&
+      previous.files === files
+    ) {
+      return;
+    }
+
+    const firstMount = previous?.view !== editor;
+
+    applied.current = {
+      view: editor,
+      instances,
+      conversations,
+      models,
+      agents,
+      definitions,
+      files,
+    };
+
+    if (firstMount) return;
+
+    editor.dispatch({
       effects: settings.mentions.reconfigure(
-        instances && models
-          ? mentionChips({
-              instances,
-              conversations,
-              models,
-              agents,
-              definitions,
-              files: files ? files.split('\n') : [],
-            })
-          : [],
+        mentionExtensionFor(instances, conversations, models, agents, definitions, files),
       ),
     });
   }, [view, settings, instances, conversations, models, agents, definitions, files]);
@@ -197,7 +249,16 @@ export const ComposerEditor: FC<ComposerEditorProps> = (props) => {
     keyBindings: composerKeys,
     extensions: [
       settings.language.of(composerMarkdown()),
-      settings.mentions.of([]),
+      settings.mentions.of(
+        mentionExtensionFor(
+          mentions?.instances,
+          mentions?.conversations,
+          mentions?.models,
+          mentions?.agents,
+          mentions?.definitions,
+          mentions?.files?.join('\n') ?? '',
+        ),
+      ),
       dictatedReveal,
     ],
     onChange: props.onChange,

@@ -5,16 +5,18 @@ import { lazy, Suspense } from 'react';
 
 import { useChatProject } from '~/web/chats/hooks';
 import { ProjectEditSkeleton } from '~/web/chats/projects/ProjectEditSkeleton';
-import { ProjectsHome } from '~/web/chats/projects/ProjectsHome';
 import { RunSkeleton } from '~/web/conversation/ConversationSkeleton';
 import { chatsWithoutRuns } from '~/web/orchestration/fold';
-import { ActiveRun } from '~/web/runs/ActiveRun';
-import { NewChat } from '~/web/views/preload';
+import { ActiveRun, NewChat } from '~/web/views/preload';
 
 import type { WorkspaceState } from './useWorkspace';
 
 const EditProject = lazy(() =>
   import('~/web/chats/projects/EditProject').then((module) => ({ default: module.EditProject })),
+);
+
+const ProjectsHome = lazy(() =>
+  import('~/web/chats/projects/ProjectsHome').then((module) => ({ default: module.ProjectsHome })),
 );
 
 type WorkspaceContentProps = { workspace: WorkspaceState };

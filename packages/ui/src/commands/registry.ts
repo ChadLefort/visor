@@ -29,7 +29,17 @@ export const available = () => {
   return all.filter(({ id }) => !replaced.has(id));
 };
 
-const publish = () => listed.setState({ commands: available() });
+let pendingPublish = false;
+
+const publish = () => {
+  if (pendingPublish) return;
+
+  pendingPublish = true;
+  queueMicrotask(() => {
+    pendingPublish = false;
+    listed.setState({ commands: available() });
+  });
+};
 
 const FIELD = '\u0000';
 const ENTRY = '\u0001';

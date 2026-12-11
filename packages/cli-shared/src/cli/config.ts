@@ -1,6 +1,5 @@
 import { existsSync } from 'node:fs';
 
-import { execa, parseCommandString } from 'execa';
 import { z } from 'zod';
 
 import { AI_USAGE_DEFAULTS, aiUsageSchema } from '../features/ai-usage/config';
@@ -78,6 +77,7 @@ export const loadConfigFile = <Schema extends z.ZodType>(
 export const editConfig = async (cli: string, defaults: () => unknown) => {
   ensureConfigFile(cli, defaults);
 
+  const { execa, parseCommandString } = await import('execa');
   const [editor, ...editorArgs] = parseCommandString(process.env.EDITOR || 'code');
 
   if (!editor) return fail('EDITOR does not contain an executable');

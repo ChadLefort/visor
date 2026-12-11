@@ -31,7 +31,7 @@ const takeStock = async (state: PushState) => {
 export const vapid = async (state: PushState): Promise<VapidKeys> => {
   if (state.config.vapid) return state.config.vapid;
 
-  const keys = createVapidKeys();
+  const keys = await createVapidKeys();
 
   await save(state, { ...state.config, vapid: keys });
 

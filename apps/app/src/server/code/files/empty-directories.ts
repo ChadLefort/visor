@@ -17,45 +17,117 @@ const outOfRoom = ({ until, read }: Walk) => Date.now() > until || read >= MAX_D
 
 type Contents = { directories: string[]; other: boolean };
 
+type DirectoryNode = { path?: string; children: Map<string, DirectoryNode> };
+
+const directoryTree = (directories: readonly string[]): DirectoryNode => {
+  const tree: DirectoryNode = { children: new Map() };
+
+  for (const path of directories) {
+    let current = tree;
+
+    if (path) {
+      for (const part of path.split('/')) {
+        if (!part) continue;
+
+        let next = current.children.get(part);
+
+        if (!next) {
+          next = { children: new Map() };
+          current.children.set(part, next);
+        }
+
+        current = next;
+      }
+    }
+
+    current.path = path;
+  }
+
+  return tree;
+};
+
+const readDirectory = (handle: Handle, path: string): Contents => {
+  try {
+    const directories: string[] = [];
+    let other = false;
+
+    for (const entry of handle.entries()) {
+      if (entry.name === '.DS_Store') continue;
+
+      if (entry.directory && entry.name.toLowerCase() !== '.git') {
+        directories.push(path ? `${path}/${entry.name}` : entry.name);
+      } else {
+        other = true;
+      }
+    }
+
+    return { directories, other };
+  } catch {
+    return { directories: [], other: true };
+  }
+};
+
+const markUnreadable = (node: DirectoryNode, walk: Walk, read: Map<string, Contents>) => {
+  if (outOfRoom(walk)) return;
+
+  if (node.path !== undefined) {
+    walk.read += 1;
+    read.set(node.path, { directories: [], other: true });
+  }
+
+  for (const child of node.children.values()) {
+    if (outOfRoom(walk)) break;
+
+    markUnreadable(child, walk, read);
+  }
+};
+
+const visit = async (
+  handle: Handle,
+  node: DirectoryNode,
+  walk: Walk,
+  read: Map<string, Contents>,
+) => {
+  if (outOfRoom(walk)) return;
+
+  if (node.path !== undefined) {
+    if (walk.read && walk.read % BATCH === 0) {
+      await new Promise((resolve) => {
+        setImmediate(resolve);
+      });
+
+      if (outOfRoom(walk)) return;
+    }
+
+    walk.read += 1;
+    read.set(node.path, readDirectory(handle, node.path));
+  }
+
+  for (const [name, child] of node.children) {
+    if (outOfRoom(walk)) break;
+
+    let next: Handle;
+
+    try {
+      next = handle.child(name);
+    } catch {
+      markUnreadable(child, walk, read);
+      continue;
+    }
+
+    try {
+      await visit(next, child, walk, read);
+    } finally {
+      next.close();
+    }
+  }
+};
+
 // A batch at a time, letting everything else run in between, so a big walk doesn't hold it up.
 const readAll = async (root: Handle, directories: readonly string[], walk: Walk) => {
   const read = new Map<string, Contents>();
 
-  for (const [index, path] of directories.entries()) {
-    if (outOfRoom(walk)) break;
-
-    if (index && index % BATCH === 0) {
-      await new Promise((resolve) => {
-        setImmediate(resolve);
-      });
-    }
-
-    walk.read += 1;
-
-    let directory = root.child('.');
-
-    try {
-      for (const part of path.split('/').filter(Boolean)) {
-        const next = directory.child(part);
-
-        directory.close();
-        directory = next;
-      }
-
-      const entries = directory.entries().filter(({ name }) => name !== '.DS_Store');
-
-      read.set(path, {
-        directories: entries
-          .filter((entry) => entry.directory && entry.name.toLowerCase() !== '.git')
-          .map(({ name }) => (path ? `${path}/${name}` : name)),
-        other: entries.some((entry) => !entry.directory || entry.name.toLowerCase() === '.git'),
-      });
-    } catch {
-      read.set(path, { directories: [], other: true });
-    } finally {
-      directory.close();
-    }
-  }
+  await visit(root, directoryTree(directories), walk, read);
 
   return read;
 };

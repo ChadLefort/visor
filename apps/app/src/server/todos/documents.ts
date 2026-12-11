@@ -1,7 +1,7 @@
 import { defineDoc } from '@earendil-works/pi-durable';
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
 import { parseRequest, RequestError } from '@visor/shared/responses';
-import { TodoInputSchema, TodoSchema, todoSeries } from '@visor/shared/todos/todo-list';
+import { TodoInputSchema, todoSeries } from '@visor/shared/todos/todo-list';
 import type { Todo, TodoInput } from '@visor/shared/todos/todo-list';
 import {
   TodoEditSchema,
@@ -122,8 +122,92 @@ export const stampOf = ({ now }: { now?: () => number }) =>
 export const ownedBy = (doc: TodoList | undefined, owner: OwnerPrincipal | undefined) =>
   Object.values(doc?.todos ?? {}).filter((todo) => !owner || todo.owner.id === owner.id);
 
-// Parsing makes nested values independent of a transaction's document proxies.
-export const publicTodo = ({ owner: _owner, ...todo }: StoredTodo): Todo => TodoSchema.parse(todo);
+const copyRepeat = (repeat: NonNullable<Todo['repeat']>): NonNullable<Todo['repeat']> => {
+  if (repeat.kind === 'weekly') {
+    return { kind: 'weekly', days: [...repeat.days], times: [...repeat.times] };
+  }
+
+  if (repeat.kind === 'monthly') {
+    return { kind: 'monthly', day: repeat.day, times: [...repeat.times] };
+  }
+
+  if (repeat.kind === 'once') {
+    return { kind: 'once', at: repeat.at };
+  }
+
+  return { kind: 'interval', every: repeat.every, unit: repeat.unit };
+};
+
+const copyStart = (start: NonNullable<Todo['start']>): NonNullable<Todo['start']> => ({
+  ...(start.chat === undefined ? {} : { chat: start.chat }),
+  ...(start.workflow === undefined ? {} : { workflow: start.workflow }),
+  ...(start.model === undefined
+    ? {}
+    : {
+        model: {
+          provider: start.model.provider,
+          modelId: start.model.modelId,
+          ...(start.model.thinkingLevel === undefined
+            ? {}
+            : { thinkingLevel: start.model.thinkingLevel }),
+        },
+      }),
+  ...(start.instance === undefined ? {} : { instance: start.instance }),
+});
+
+export const publicTodo = ({
+  id,
+  revision,
+  title,
+  notes,
+  dueAt,
+  timeZone,
+  repeat,
+  conversationKeys,
+  urls,
+  ticket,
+  project,
+  start,
+  completedAt,
+  workflow,
+  workflowOn,
+  started,
+  asked,
+  ownerWrote,
+  series,
+  createdAt,
+  updatedAt,
+}: StoredTodo): Todo => ({
+  id,
+  revision,
+  title,
+  notes,
+  ...(dueAt === undefined ? {} : { dueAt }),
+  ...(timeZone === undefined ? {} : { timeZone }),
+  ...(repeat === undefined ? {} : { repeat: copyRepeat(repeat) }),
+  ...(conversationKeys === undefined ? {} : { conversationKeys: [...conversationKeys] }),
+  ...(urls === undefined ? {} : { urls: [...urls] }),
+  ...(ticket === undefined ? {} : { ticket }),
+  ...(project === undefined ? {} : { project }),
+  ...(start === undefined ? {} : { start: copyStart(start) }),
+  ...(completedAt === undefined ? {} : { completedAt }),
+  ...(workflow === undefined ? {} : { workflow }),
+  ...(workflowOn === undefined ? {} : { workflowOn }),
+  ...(started === undefined
+    ? {}
+    : {
+        started: started.map(({ key, at, attempt }) => ({
+          key,
+          at,
+          ...(attempt === undefined ? {} : { attempt }),
+        })),
+      }),
+  ...(asked === undefined ? {} : { asked: [...asked] }),
+  ...(ownerWrote === undefined ? {} : { ownerWrote }),
+  ...(series === undefined ? {} : { series }),
+  createdAt,
+  updatedAt,
+});
 
 const TODO_ERROR =
   'Provide a title (1 to 300 characters) and notes (up to 30000 characters). Dates must be ISO instants; repeat needs a due date and time zone. Links must be valid conversation keys or HTTP(S) URLs, a ticket a Jira key and a project a directory path.';

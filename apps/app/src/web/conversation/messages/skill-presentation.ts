@@ -6,7 +6,7 @@ export type Yaml = typeof YamlModule;
 let loaded: Yaml | undefined;
 let loading: Promise<Yaml> | undefined;
 
-export const loadYaml = () => {
+const loadYaml = () => {
   loading ??= import('yaml').then(
     (yaml) => {
       loaded = yaml;

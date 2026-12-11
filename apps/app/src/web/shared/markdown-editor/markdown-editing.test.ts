@@ -1,6 +1,12 @@
 import { expect, it } from 'bun:test';
 
+import { FORMAT_COUNT } from './format-count';
+import { FORMATS } from './formats';
 import { prefixLines, wrapSelection } from './markdown-editing';
+
+it('keeps the skeleton toolbar count aligned with the real formats', () => {
+  expect(FORMATS).toHaveLength(FORMAT_COUNT);
+});
 
 it('wraps and unwraps a selection', () => {
   expect(wrapSelection({ text: 'make it bold', start: 8, end: 12 }, '**')).toEqual({

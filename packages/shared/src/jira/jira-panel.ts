@@ -193,6 +193,25 @@ export const linkedProjectKeys = (boards: JiraBoard[]) => [
   ...new Set(boards.flatMap(({ projectKeys }) => projectKeys)),
 ];
 
+const ticketKeyPatterns = new Map<string, { leading: RegExp; anywhere: RegExp }>();
+
+const patternsFor = (keys: string) => {
+  const cached = ticketKeyPatterns.get(keys);
+
+  if (cached) return cached;
+
+  const built = {
+    leading: new RegExp(`^(?:[^/\\s]+/)?((?:${keys})-\\d+)(?![\\w])`, 'i'),
+    anywhere: new RegExp(`\\b(?:${keys})-\\d+\\b`, 'g'),
+  };
+
+  if (ticketKeyPatterns.size >= 64) ticketKeyPatterns.clear();
+
+  ticketKeyPatterns.set(keys, built);
+
+  return built;
+};
+
 export const ticketKeys = (
   projectKeys: readonly string[],
   text: string,
@@ -200,9 +219,7 @@ export const ticketKeys = (
 ) => {
   if (!projectKeys.length) return [];
 
-  const keys = projectKeys.join('|');
-  const leading = new RegExp(`^(?:[^/\\s]+/)?((?:${keys})-\\d+)(?![\\w])`, 'i');
-  const anywhere = new RegExp(`\\b(?:${keys})-\\d+\\b`, 'g');
+  const { leading, anywhere } = patternsFor(projectKeys.join('|'));
   const first = where === 'branch' ? leading.exec(text)?.[1]?.toUpperCase() : undefined;
 
   return [

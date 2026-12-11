@@ -4,7 +4,6 @@ import { dirname, join, resolve } from 'node:path';
 import type { BackgroundStatus } from '@visor/shared/background/background';
 import { BUNDLE_ID, DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
-import { build } from 'plist';
 
 import { profileDirectories, sharedProfilePaths } from '~/server/database/profile-paths';
 
@@ -68,11 +67,12 @@ export const daemonLaunch = (
  * environment, never the owner's shell variables. It comes back after a crash, not after a clean
  * stop, and one that finds another backend already running exits without being retried.
  */
-const loginAgentPlist = (
+const loginAgentPlist = async (
   launch: DaemonLaunch,
   environment: Record<string, string>,
   runner = launch.executable,
 ) => {
+  const { build } = await import('plist');
   const { script, root, resources } = launch;
   const log = profileDirectories(root).backendLog;
   const program = [runner, '--no-env-file', script, '--root', root, '--resources', resources];
@@ -150,7 +150,11 @@ export const userSystemctl: Systemctl = async (args) => {
 
 type AgentFormat = {
   path: (account: OwnerAccount) => string;
-  contents: (launch: DaemonLaunch, environment: Record<string, string>, runner: string) => string;
+  contents: (
+    launch: DaemonLaunch,
+    environment: Record<string, string>,
+    runner: string,
+  ) => string | Promise<string>;
   enable?: () => Promise<void>;
   disable?: () => Promise<void>;
   reload?: () => Promise<void>;
@@ -195,7 +199,7 @@ const writeAgent = async (format: AgentFormat, account: OwnerAccount, launch: Da
   );
 
   await mkdir(dirname(path), { recursive: true });
-  await writeFileAtomic(path, format.contents(launch, environment, runner), 0o644);
+  await writeFileAtomic(path, await format.contents(launch, environment, runner), 0o644);
 };
 
 type LoginAgentOptions = {

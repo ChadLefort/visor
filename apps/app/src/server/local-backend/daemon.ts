@@ -28,7 +28,6 @@ const loadDaemonModules = async () => {
     { prepareSharedProfile },
     { DesktopServerEntrySchema, startDesktopApplication },
     { keepBackendLogRotated },
-    { builtFrom },
     { backUpAtStart, ensureUpgradeBackupTracked, newestCompatibleUpgradeBackup },
     { clearPinnedUpgrade },
     { isSharedProfile },
@@ -41,7 +40,6 @@ const loadDaemonModules = async () => {
     import('../auth/profiles/shared-profile'),
     import('./application'),
     import('./log-file'),
-    import('~/server/runtime/build-version'),
     import('~/server/backups/startup'),
     import('~/server/backups/state'),
     import('~/server/backups/place'),
@@ -59,7 +57,6 @@ const loadDaemonModules = async () => {
     DesktopServerEntrySchema,
     startDesktopApplication,
     keepBackendLogRotated,
-    builtFrom,
     backUpAtStart,
     ensureUpgradeBackupTracked,
     newestCompatibleUpgradeBackup,
@@ -135,11 +132,15 @@ const startLoadedDaemon = async (
   options: DaemonOptions,
   loaded: (entry: DesktopServerEntry) => void,
 ) => {
-  const modules = await loadDaemonModules();
+  const resourcesPath = options.resourcesPath ?? defaultBackendResources();
+
+  const [modules, build] = await Promise.all([
+    loadDaemonModules(),
+    import('~/server/runtime/build-version').then(({ builtFrom }) => builtFrom(resourcesPath)),
+  ]);
+
   const home = modules.homeDirectory();
   const profilePath = options.root ?? modules.sharedProfilePaths(home).root;
-  const resourcesPath = options.resourcesPath ?? defaultBackendResources();
-  const build = await modules.builtFrom(resourcesPath);
   const shared = modules.isSharedProfile(profilePath, home);
 
   const refuseNewerStorage = await prepareDaemonStorage(modules, {

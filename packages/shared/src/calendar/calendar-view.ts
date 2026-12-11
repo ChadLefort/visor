@@ -49,13 +49,44 @@ export const instantDay = (at: string, timeZone: string) =>
 
 type EventTime = CalendarEvent['time'] | HomeCalendarEvent['time'];
 
+export type DayWindow = {
+  day: CalendarDate;
+  key: string;
+  start: string;
+  end: string;
+};
+
+export const dayWindows = (days: readonly CalendarDate[], timeZone: string): DayWindow[] => {
+  const last = days.at(-1);
+
+  if (!last) return [];
+
+  const starts = days.map((day) => day.toDate(timeZone).toISOString());
+  const after = last.add({ days: 1 }).toDate(timeZone).toISOString();
+
+  return days.map((day, index) => {
+    const next = days[index + 1];
+    const contiguous = next !== undefined && day.add({ days: 1 }).compare(next) === 0;
+
+    return {
+      day,
+      key: day.toString(),
+      start: starts[index] ?? '',
+      end: contiguous
+        ? (starts[index + 1] ?? after)
+        : index === days.length - 1
+          ? after
+          : day.add({ days: 1 }).toDate(timeZone).toISOString(),
+    };
+  });
+};
+
 // Every day an event covers, so one that runs past midnight or over days shows on each.
-export const eventDays = (time: EventTime, days: readonly CalendarDate[], timeZone: string) =>
-  days.filter((day) =>
+export const eventDays = (time: EventTime, windows: readonly DayWindow[]) =>
+  windows.filter((window) =>
     time.kind === 'all-day'
-      ? day.toString() >= time.startDate && day.toString() < time.endDate
-      : day.toDate(timeZone).toISOString() < time.end &&
-        day.add({ days: 1 }).toDate(timeZone).toISOString() > time.start,
+      ? window.key >= time.startDate && window.key < time.endDate
+      : window.start < time.end && window.end > time.start,
   );
 
 // An all-day event's default is the morning of, so any reminder of its own is worth showing.

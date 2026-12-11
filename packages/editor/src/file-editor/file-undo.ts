@@ -2,9 +2,9 @@ import type { Text } from '@codemirror/state';
 
 import type { FileUndo } from './drafts';
 import { problemsText, writeFileEdits } from './file-edits';
+import { lineChanges } from './line-changes';
 import { saveFile } from './session';
 import type { FileSession } from './session';
-import { lineChanges } from './text-edits';
 
 export const offerFileUndo = (session: FileSession, undo: Omit<FileUndo, 'after'>, after: Text) => {
   if (!undo.others.length) return;

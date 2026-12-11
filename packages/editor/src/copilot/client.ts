@@ -259,11 +259,15 @@ const ghostKeys = Prec.highest(
   }),
 );
 
+const ghostTheme = EditorView.theme({
+  '.cm-copilot-ghost': { color: 'var(--dim)', whiteSpace: 'pre' },
+});
+
 export const copilotExtension = (client: LSPClient, directory: string, path: string) => [
   copilotFile.of({ client, uri: fileUri(directory, path), path }),
   ghostField,
   ghostKeys,
-  EditorView.theme({ '.cm-copilot-ghost': { color: 'var(--dim)', whiteSpace: 'pre' } }),
+  ghostTheme,
 ];
 
 export const holdCopilot = (directory: string, onStopped: () => void) =>

@@ -34,20 +34,18 @@ type ConversationViewDependencies = {
   readSettings: ReadSettings;
 };
 
-// The context's size is worked out from the whole transcript, so it's kept per conversation until
-// a commit beyond a streaming reply's text and tool output could change it.
 const contextEstimates = (commits: CommitCounts) => {
-  const estimates = new Map<ConversationId, { settled: number; tokens: number }>();
+  const estimates = new Map<ConversationId, { entries: number; tokens: number }>();
 
   return async (conversation: Conversation) => {
-    const settled = commits.settledConversations.get(conversation.id) ?? 0;
+    const entries = commits.entryConversations.get(conversation.id) ?? 0;
     const known = estimates.get(conversation.id);
 
-    if (known?.settled === settled) return known.tokens;
+    if (known?.entries === entries) return known.tokens;
 
     const tokens = estimateActiveContext(await conversation.context(context));
 
-    estimates.set(conversation.id, { settled, tokens });
+    estimates.set(conversation.id, { entries, tokens });
 
     return tokens;
   };

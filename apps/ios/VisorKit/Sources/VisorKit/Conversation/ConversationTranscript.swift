@@ -51,7 +51,10 @@ public actor ConversationTranscript {
 
     if feed.change == .messages { slide(snapshot.messages) }
 
-    return .updated(update(snapshot, whole: !partialOnly, rebuilds: !partialOnly, replies: follow(snapshot)))
+    let nextReplies =
+      partialOnly && replies?.partial != nil && !snapshot.partial.isEmpty ? nil : follow(snapshot)
+
+    return .updated(update(snapshot, whole: !partialOnly, rebuilds: !partialOnly, replies: nextReplies))
   }
 
   public func showEarlier(_ messages: [Message]) -> Update? {

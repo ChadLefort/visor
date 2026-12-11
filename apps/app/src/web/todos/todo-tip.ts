@@ -1,30 +1,31 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { mergeProps, useFocusRing, useHover } from 'react-aria';
 
-export const useTodoTip = (whenCut = false) => {
-  // The element in state, not a ref, so the tooltip can anchor to it during render.
-  const [node, setNode] = useState<HTMLElement | null>(null);
+export const useTodoTip = (whenCut = false, active = false) => {
+  const nodeRef = useRef<HTMLElement | null>(null);
   const [cut, setCut] = useState(false);
+
   const { hoverProps, isHovered } = useHover({});
   const { focusProps, isFocusVisible } = useFocusRing({ within: true });
+  const wantsTip = isHovered || isFocusVisible || active;
+
+  useEffect(() => {
+    if (!wantsTip || !whenCut) return;
+
+    const element = nodeRef.current;
+
+    if (element) setCut(element.scrollWidth > element.clientWidth);
+  }, [wantsTip, whenCut]);
 
   const attach = (element: HTMLElement | null) => {
-    setNode(element);
-
-    if (!element || !whenCut) return;
-
-    const observer = new ResizeObserver(() => setCut(element.scrollWidth > element.clientWidth));
-
-    observer.observe(element);
-
-    return () => observer.disconnect();
+    nodeRef.current = element;
   };
 
   return {
     attach,
-    node,
+    node: nodeRef,
     props: mergeProps(hoverProps, focusProps),
     cut,
-    shown: (isHovered || isFocusVisible) && (!whenCut || cut),
+    shown: wantsTip && (!whenCut || cut),
   };
 };

@@ -8,6 +8,7 @@ import { lazy, Suspense, useEffect } from 'react';
 
 import { useConversationRow } from '~/web/archive/archive';
 import { HostedCodeFinder } from '~/web/code/HostedCodeFinder';
+import { BulkActions } from '~/web/conversation-actions/BulkActions';
 import { useOpenGit } from '~/web/git/open-git';
 import { usePresence } from '~/web/notifications/usePresence';
 import { DETAILS_LIMITS, useSidebarWidth } from '~/web/preferences/sidebar-widths';
@@ -117,37 +118,49 @@ export const Workspace = ({ canLogout }: { canLogout: boolean }) => {
   const rail = !isMobile;
 
   useEffect(() => {
-    void preloadViews();
+    const start = () => {
+      void preloadViews();
+    };
+
+    window.addEventListener('pointerdown', start, { once: true, passive: true });
+    window.addEventListener('keydown', start, { once: true });
+
+    return () => {
+      window.removeEventListener('pointerdown', start);
+      window.removeEventListener('keydown', start);
+    };
   }, []);
 
   return (
-    <ExpandedNavigationProvider enabled={!isMobile} rail={rail}>
-      <div
-        className={`app-shell${zen ? ' zen-mode' : ''}${view === 'code' ? ' code-mode' : ''}`}
-        data-terminal={terminal}
-        style={cssVars({
-          '--run-details-width': `${detailsWidth}px`,
-          ...DETAILS_LIMITS,
-        })}
-        data-app-shell
-      >
-        <HostedCodeFinder />
-        <SideChat />
-        {isMobile && <SheetSwipe />}
-        <a href="#main-content" className="skip-link">
-          Skip to main content
-        </a>
-        <DockedSidebar>
-          <Sidebar dashboard={dashboard.data} selected={selected} onSelect={select} />
-        </DockedSidebar>
-        <div className="workspace-main" ref={holdWorkspaceMain}>
-          <WorkspaceHeader workspace={workspace} canLogout={canLogout} />
-          <ConnectionPill />
-          <WorkspaceMain workspace={workspace} />
-          {terminal && <WorkspaceTerminal workspace={workspace} />}
+    <BulkActions>
+      <ExpandedNavigationProvider enabled={!isMobile} rail={rail}>
+        <div
+          className={`app-shell${zen ? ' zen-mode' : ''}${view === 'code' ? ' code-mode' : ''}`}
+          data-terminal={terminal}
+          style={cssVars({
+            '--run-details-width': `${detailsWidth}px`,
+            ...DETAILS_LIMITS,
+          })}
+          data-app-shell
+        >
+          <HostedCodeFinder />
+          <SideChat />
+          {isMobile && <SheetSwipe />}
+          <a href="#main-content" className="skip-link">
+            Skip to main content
+          </a>
+          <DockedSidebar>
+            <Sidebar dashboard={dashboard.data} selected={selected} onSelect={select} />
+          </DockedSidebar>
+          <div className="workspace-main" ref={holdWorkspaceMain}>
+            <WorkspaceHeader workspace={workspace} canLogout={canLogout} />
+            <ConnectionPill />
+            <WorkspaceMain workspace={workspace} />
+            {terminal && <WorkspaceTerminal workspace={workspace} />}
+          </div>
         </div>
-      </div>
-    </ExpandedNavigationProvider>
+      </ExpandedNavigationProvider>
+    </BulkActions>
   );
 };
 

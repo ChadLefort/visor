@@ -27,8 +27,53 @@ public struct ServerSentEventParser: Sendable {
 
   public init() {}
 
+  public mutating func feed(_ bytes: Data) -> [ServerSentEvent] {
+    var events: [ServerSentEvent] = []
+
+    bytes.withUnsafeBytes { raw in
+      let buffer = raw.bindMemory(to: UInt8.self)
+      var index = buffer.startIndex
+
+      while index < buffer.endIndex {
+        let byte = buffer[index]
+
+        if byte == 0x0A, lastWasCR {
+          lastWasCR = false
+          index = buffer.index(after: index)
+
+          continue
+        }
+
+        if byte == 0x0A || byte == 0x0D {
+          lastWasCR = byte == 0x0D
+
+          if let event = endLine() { events.append(event) }
+
+          index = buffer.index(after: index)
+
+          continue
+        }
+
+        lastWasCR = false
+
+        var end = buffer.index(after: index)
+
+        while end < buffer.endIndex && buffer[end] != 0x0A && buffer[end] != 0x0D {
+          end = buffer.index(after: end)
+        }
+
+        line.append(contentsOf: buffer[index..<end])
+        index = end
+      }
+    }
+
+    return events
+  }
+
   public mutating func feed<Bytes: Sequence>(_ bytes: Bytes) -> [ServerSentEvent]
   where Bytes.Element == UInt8 {
+    if let data = bytes as? Data { return feed(data) }
+
     var events: [ServerSentEvent] = []
 
     for byte in bytes {

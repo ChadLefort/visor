@@ -11,6 +11,12 @@ import { useEffect, useId, useState } from 'react';
 import * as z from 'zod/mini';
 
 import { reportStream } from '~/web/data/connection-health';
+import {
+  clearLivePartial,
+  hasLivePartialListener,
+  partialChannelKey,
+  publishLivePartial,
+} from '~/web/data/live-partial';
 import { SESSION_KEY } from '~/web/data/query-keys';
 
 type EventStreamState = {
@@ -78,9 +84,15 @@ const publishing = <T>(
 
   return (value) => {
     latest = value;
-    void client.cancelQueries({ queryKey: key }).then(() => {
+
+    if (client.isFetching({ queryKey: key }) === 0) {
       if (!closed()) client.setQueryData(key, latest);
-    });
+    } else {
+      void client.cancelQueries({ queryKey: key }).then(() => {
+        if (!closed()) client.setQueryData(key, latest);
+      });
+    }
+
     setState({ path, status: 'connected' });
   };
 };
@@ -165,6 +177,16 @@ const checkedPatch = (
   return next;
 };
 
+const isLivePartialGrowth = (previous: Record<string, unknown>, patch: SnapshotPatch): boolean =>
+  patch.drop === undefined &&
+  patch.append === undefined &&
+  Object.keys(patch.set).length === 0 &&
+  patch.unset.length === 0 &&
+  patch.text?.length === 1 &&
+  patch.text[0]?.[0] === 'partial' &&
+  typeof previous.partial === 'string' &&
+  previous.partial.length > 0;
+
 // Rebuilds the value from the stream's last whole one and the patches since, so other writes to
 // the query, like a mutation's, don't throw it off. Each connection starts with a whole value.
 const splitListeners = <T>(
@@ -173,13 +195,15 @@ const splitListeners = <T>(
   publish: Publish,
   resync: () => void,
 ): StreamListener[] => {
-  const { event } = options;
+  const { event, path, setState } = options;
+  const channelKey = partialChannelKey(options.key);
   let revision = -1;
   let rebuilt: Record<string, unknown> | undefined;
 
   const recover = () => {
     revision = -1;
     rebuilt = undefined;
+    clearLivePartial(channelKey);
     resync();
   };
 
@@ -199,6 +223,7 @@ const splitListeners = <T>(
 
     revision = parsed.data.revision;
     rebuilt = checked.data;
+    clearLivePartial(channelKey);
     publish(rebuilt);
   };
 
@@ -216,8 +241,23 @@ const splitListeners = <T>(
       return;
     }
 
+    const partialOnly =
+      rebuilt !== undefined &&
+      parsed.success &&
+      isLivePartialGrowth(rebuilt, parsed.data) &&
+      typeof next.partial === 'string';
+
     revision++;
     rebuilt = next;
+
+    if (partialOnly && hasLivePartialListener(channelKey) && typeof next.partial === 'string') {
+      publishLivePartial(channelKey, next.partial);
+      setState({ path, status: 'connected' });
+
+      return;
+    }
+
+    clearLivePartial(channelKey);
     publish(next);
   };
 
@@ -227,6 +267,7 @@ const splitListeners = <T>(
       () => {
         revision = -1;
         rebuilt = undefined;
+        clearLivePartial(channelKey);
       },
     ],
     [event, dataListener(options, whole)],

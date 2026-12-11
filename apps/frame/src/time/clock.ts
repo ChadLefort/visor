@@ -47,3 +47,6 @@ const subscribe = (listener: () => void) => {
 };
 
 export const useMinute = () => useSyncExternalStore(subscribe, () => minute);
+
+export const useMinuteSelect = <T>(select: (current: number) => T) =>
+  useSyncExternalStore(subscribe, () => select(minute));

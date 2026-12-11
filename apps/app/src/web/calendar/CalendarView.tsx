@@ -220,9 +220,9 @@ type CalendarViewProps = {
   loading?: boolean;
 };
 
-type CalendarDayChipProps = { item: CalendarItem; timeZone: string; overflow: boolean };
+type CalendarDayChipProps = { item: CalendarItem; timeZone: string };
 
-const CalendarDayChip: FC<CalendarDayChipProps> = ({ item, timeZone, overflow }) => {
+const CalendarDayChip: FC<CalendarDayChipProps> = ({ item, timeZone }) => {
   const time = chipTime(item.at, continues(item, timeZone), timeZone);
   const look = externalLook(item);
 
@@ -231,7 +231,6 @@ const CalendarDayChip: FC<CalendarDayChipProps> = ({ item, timeZone, overflow })
       className="calendar-day-item"
       data-kind={item.kind}
       data-icon={look ? true : undefined}
-      data-overflow={overflow || undefined}
       style={look ? lookStyle(look) : kindStyle(item.kind)}
       title={`${itemTime(item, timeZone)} · ${item.title}${item.kind === 'home' || item.kind === 'google' ? ` · ${item.event.calendar.name}` : ''}`}
     >
@@ -243,45 +242,89 @@ const CalendarDayChip: FC<CalendarDayChipProps> = ({ item, timeZone, overflow })
   );
 };
 
-// How many of a list's chips fit in it whole, as it resizes. The rest stay laid out, unseen, so the
-// next measure still finds them.
-const useFittingChips = (count: number) => {
-  const ref = useRef<HTMLSpanElement>(null);
-  const [fits, setFits] = useState(count);
+const useMonthChipCapacity = (active: boolean, hasItems: boolean) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const metrics = useRef<{ chipHeight: number; gap: number } | null>(null);
+  const [capacity, setCapacity] = useState<number>();
 
   useLayoutEffect(() => {
-    const list = ref.current;
+    const grid = ref.current;
 
-    if (!list) return;
+    if (!active || !grid) return;
 
-    const fit = () => {
-      const box = list.getBoundingClientRect();
+    const measure = () => {
+      const list =
+        grid.querySelector<HTMLElement>('.calendar-day-items:has(.calendar-day-item)') ??
+        grid.querySelector<HTMLElement>('.calendar-day-items');
 
-      const first = [...list.children].findIndex((chip) => {
-        const { bottom, right } = chip.getBoundingClientRect();
+      if (!list) return;
 
-        return bottom > box.bottom + 0.5 || right > box.right + 0.5;
-      });
+      const style = getComputedStyle(list);
 
-      setFits(first < 0 ? list.children.length : first);
+      if (style.flexDirection !== 'column') {
+        setCapacity(Infinity);
+
+        return;
+      }
+
+      const chip = list.querySelector<HTMLElement>('.calendar-day-item');
+
+      if (chip) {
+        const chipHeight = chip.getBoundingClientRect().height;
+        const gap = Number.parseFloat(style.rowGap) || 0;
+
+        if (chipHeight > 0) metrics.current = { chipHeight, gap };
+      }
+
+      const measured = metrics.current;
+
+      if (!measured) return;
+
+      const available = list.getBoundingClientRect().height;
+
+      const fits = Math.max(
+        0,
+        Math.floor((available + measured.gap + 0.5) / (measured.chipHeight + measured.gap)),
+      );
+
+      setCapacity(fits);
     };
 
-    const observer = new ResizeObserver(fit);
+    const observer = new ResizeObserver(measure);
 
-    fit();
-    observer.observe(list);
+    measure();
+    observer.observe(grid);
 
     return () => observer.disconnect();
-  }, [count]);
+  }, [active, hasItems]);
 
-  return { ref, fits: Math.min(fits, count) };
+  return { ref, capacity };
 };
 
-type CalendarMonthCellProps = { day: CalendarDate; items: CalendarItem[]; timeZone: string };
+const groupByDay = (items: readonly CalendarItem[]) => {
+  const grouped = new Map<string, CalendarItem[]>();
 
-const CalendarMonthCell: FC<CalendarMonthCellProps> = ({ day, items, timeZone }) => {
-  const entries = items.filter((item) => item.day === day.toString());
-  const { ref, fits } = useFittingChips(entries.length);
+  for (const item of items) {
+    const bucket = grouped.get(item.day);
+
+    if (bucket) bucket.push(item);
+    else grouped.set(item.day, [item]);
+  }
+
+  return grouped;
+};
+
+type CalendarMonthCellProps = {
+  day: CalendarDate;
+  entries: readonly CalendarItem[];
+  timeZone: string;
+  capacity?: number;
+};
+
+const NO_DAY_ITEMS: readonly CalendarItem[] = [];
+
+const CalendarMonthCell: FC<CalendarMonthCellProps> = ({ day, entries, timeZone, capacity }) => {
+  const fits = Math.min(entries.length, capacity ?? 1);
   const more = entries.length - fits;
 
   return (
@@ -292,14 +335,9 @@ const CalendarMonthCell: FC<CalendarMonthCellProps> = ({ day, items, timeZone })
             <span className="calendar-day-number">{formattedDate}</span>
             {more > 0 && <span className="calendar-more">+{more} more</span>}
           </span>
-          <span ref={ref} className="calendar-day-items">
-            {entries.map((item, index) => (
-              <CalendarDayChip
-                key={item.id}
-                item={item}
-                timeZone={timeZone}
-                overflow={index >= fits}
-              />
+          <span className="calendar-day-items">
+            {entries.slice(0, fits).map((item) => (
+              <CalendarDayChip key={item.id} item={item} timeZone={timeZone} />
             ))}
           </span>
         </>
@@ -347,9 +385,12 @@ const useFocusedDay = (date: CalendarDate) => {
 
 const CalendarDayGrid: FC<CalendarDayGridProps> = ({ date, view, items, timeZone, onDate }) => {
   const [focused, setFocused] = useFocusedDay(date);
+  const byDay = view === 'month' ? groupByDay(items) : undefined;
+  const { ref, capacity } = useMonthChipCapacity(view === 'month', items.length > 0);
 
   return (
     <Calendar
+      ref={ref}
       className={`calendar-month calendar-${view}`}
       {...{ [VIM.pane]: true }}
       aria-label="Choose a day"
@@ -369,7 +410,14 @@ const CalendarDayGrid: FC<CalendarDayGridProps> = ({ date, view, items, timeZone
         {view === 'week' ? (
           <CalendarWeekRow date={date} />
         ) : (
-          (day) => <CalendarMonthCell day={day} items={items} timeZone={timeZone} />
+          (day) => (
+            <CalendarMonthCell
+              day={day}
+              entries={byDay?.get(day.toString()) ?? NO_DAY_ITEMS}
+              timeZone={timeZone}
+              capacity={capacity}
+            />
+          )
         )}
       </CalendarGrid>
     </Calendar>

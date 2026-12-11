@@ -26,10 +26,34 @@ export type FileDraft = {
   gone?: boolean;
 };
 
+const MAX_CLEAN_DRAFTS = 8;
+
 const drafts = new Map<string, FileDraft>();
 const reviewing = new Set<string>();
 const discarded = new Set<string>();
 const dirty = createStore<{ keys: ReadonlySet<string> }>()(() => ({ keys: new Set() }));
+
+const retainable = (key: string, draft: FileDraft) =>
+  dirty.getState().keys.has(key) ||
+  reviewing.has(key) ||
+  Boolean(draft.commenting || draft.fileUndo || draft.comparing || draft.gone);
+
+const trimCleanDrafts = () => {
+  let clean = 0;
+
+  for (const [key, draft] of drafts) {
+    if (!retainable(key, draft)) clean += 1;
+  }
+
+  for (const [key, draft] of drafts) {
+    if (clean <= MAX_CLEAN_DRAFTS) break;
+
+    if (!retainable(key, draft)) {
+      drafts.delete(key);
+      clean -= 1;
+    }
+  }
+};
 
 export const draftKey = (directory: string, path: string) => `${directory}\0${path}`;
 
@@ -72,8 +96,13 @@ export const useLeaveGuard = () => {
 };
 
 export const keepDraft = (key: string, draft: FileDraft) => {
-  if (discarded.delete(key)) drafts.delete(key);
-  else drafts.set(key, draft);
+  if (discarded.delete(key)) {
+    drafts.delete(key);
+  } else {
+    drafts.delete(key);
+    drafts.set(key, draft);
+    trimCleanDrafts();
+  }
 };
 
 export const keepSavedDraft = (key: string, saved: Text, revision: string, state?: EditorState) => {

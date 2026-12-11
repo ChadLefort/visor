@@ -86,10 +86,17 @@ type WindowOptions = Parameters<DesktopHost['createWindow']>[0];
 
 let menuKeys: MenuKeys = {};
 let menuViews: ViewId[] | undefined;
+let lastMenuSignature: string | undefined;
 const hideWritingToolsAffordance = writingToolsAffordanceHider();
 
 const setVisorMenu = (instances?: WindowOptions['instances']) => {
-  ApplicationMenu.setApplicationMenu(desktopMenu(instances, menuKeys, menuViews));
+  const menu = desktopMenu(instances, menuKeys, menuViews);
+  const signature = JSON.stringify(menu);
+
+  if (signature === lastMenuSignature) return;
+
+  lastMenuSignature = signature;
+  ApplicationMenu.setApplicationMenu(menu);
 };
 
 const STOP_PROMPTS = {
@@ -319,10 +326,19 @@ const loadWithSession = (
   }: { listed: Listed; navigated: (url: unknown) => void; platform: NodeJS.Platform },
 ) => {
   const { origin, claimSession } = options;
+  let prefetchedClaim: ReturnType<typeof claimSession> | undefined;
+
+  const takeClaim = () => {
+    const pending = prefetchedClaim;
+
+    prefetchedClaim = undefined;
+
+    return pending ?? claimSession();
+  };
 
   const deliver = createDesktopSessionDelivery({
     origin,
-    claimSession,
+    claimSession: takeClaim,
     execute: (script) => {
       if (window.webview === view && !view.isRemoved) {
         view.executeJavascript(script);
@@ -365,6 +381,9 @@ const loadWithSession = (
   options.opened.then(
     () => {
       if (!current()) return;
+
+      prefetchedClaim = claimSession();
+      void prefetchedClaim.catch(() => {});
 
       view.setNavigationRules(appRules(origin, listed));
       view.loadURL(`${origin}/`);

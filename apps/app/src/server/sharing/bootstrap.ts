@@ -30,7 +30,7 @@ type Listen = (options: {
   fetch: (
     request: Request,
     server: { requestIP: (request: Request) => { address: string } | null },
-  ) => Response;
+  ) => Response | Promise<Response>;
 }) => Listener;
 
 type BootstrapOptions = {
@@ -95,13 +95,17 @@ const page = (material: PhoneMaterial, code: string, request: Request) => {
   );
 };
 
-type Route = (material: PhoneMaterial, code: string, request: Request) => Response;
+type Route = (
+  material: PhoneMaterial,
+  code: string,
+  request: Request,
+) => Response | Promise<Response>;
 
 // Each route hands out public material only; the code just keeps the page from being found.
 const DOWNLOADS: Record<string, Route> = {
-  [PROFILE_PATH]: (material) =>
+  [PROFILE_PATH]: async (material) =>
     download(
-      mobileconfig({ ...material.authority, label: material.label, url: material.url }),
+      await mobileconfig({ ...material.authority, label: material.label, url: material.url }),
       'application/x-apple-aspen-config',
       'visor.mobileconfig',
     ),

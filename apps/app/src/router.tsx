@@ -67,15 +67,23 @@ export const getRouter = () => {
     // snapshot would freeze mid-flight. The Mac app's see-through window would show the desktop
     // through the fade, so it swaps pages at once.
     defaultViewTransition: {
-      types: ({ pathChanged }) =>
-        pathChanged &&
-        !document.querySelector('.launch-intro') &&
-        !document.documentElement.hasAttribute('data-desktop-frame')
+      types: ({ pathChanged, fromLocation, toLocation }) => {
+        const withinSettings =
+          fromLocation?.pathname.startsWith('/settings') &&
+          toLocation.pathname.startsWith('/settings');
+
+        return pathChanged &&
+          !withinSettings &&
+          !document.querySelector('.launch-intro') &&
+          !document.documentElement.hasAttribute('data-desktop-frame')
           ? ['page']
-          : false,
+          : false;
+      },
     },
     // TanStack Query caches route data, so the router keeps none of its own.
     defaultPreload: 'intent',
+    defaultGcTime: 0,
+    defaultPreloadGcTime: 0,
     defaultPreloadStaleTime: 0,
     defaultPendingComponent: RoutePending,
     defaultPendingMs: 300,

@@ -65,6 +65,7 @@ import {
 } from './jumps';
 import type { Jump } from './jumps';
 import { noteLanguageSeen, subscribeLanguageSettings } from './language-settings';
+import { lineChanges } from './line-changes';
 import { fileText, hasMixedEndings, usesCrlf } from './line-endings';
 import { formatsIn, indentFor } from './per-language';
 import { writeNewFile } from './save-as';
@@ -83,7 +84,6 @@ import {
 } from './setup';
 import type { JumpDirection } from './setup';
 import { cursorPlace, indentText, languageName, selectionText } from './status';
-import { lineChanges } from './text-edits';
 import { bothPanes, isFromTwin, joinTwin, leaveTwin, passToTwin, stateFromTwin } from './twin';
 
 export type TextFile = Extract<CodeFile, { text: string }>;

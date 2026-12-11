@@ -260,23 +260,6 @@ const gateRequests = (entry: DesktopServerEntry, state: DesktopState) => {
   return rejectNewRequests;
 };
 
-const prepareProfile = (
-  entry: DesktopServerEntry,
-  dependencies: DesktopDependencies,
-  profilePath: string,
-  rejectNewRequests: () => void,
-) =>
-  dependencies.prepareProfile({
-    profilePath,
-    onCompromised: () => {
-      rejectNewRequests();
-      void entry.closeRuntime().catch((error: unknown) => {
-        logger.error('Visor shutdown failed; ownership retained: {error}', { error });
-        process.exitCode = 1;
-      });
-    },
-  });
-
 export const startDesktopApplication = async (
   options: DesktopStartOptions,
   dependencies: DesktopDependencies,
@@ -287,49 +270,82 @@ export const startDesktopApplication = async (
 
   const clientRoot = resolve(options.resourcesPath, DESKTOP_RUNTIME.client);
   const frameRoot = resolve(options.resourcesPath, DESKTOP_RUNTIME.frame);
-
-  const entry = await dependencies.loadServer(
-    pathToFileURL(resolve(options.resourcesPath, DESKTOP_RUNTIME.ssr)).href,
-  );
-
-  markStartup('server bundle');
-
   const state: DesktopState = { accepting: true, listener: undefined, pendingClaim: undefined };
-  const rejectNewRequests = gateRequests(entry, state);
+  let entry: DesktopServerEntry | undefined;
   let profile: PreparedLocalProfile | undefined;
   let transferred = false;
 
+  const rejectNewRequests = () => {
+    state.accepting = false;
+    state.pendingClaim = undefined;
+  };
+
+  const onCompromised = () => {
+    rejectNewRequests();
+    void entry?.closeRuntime().catch((error: unknown) => {
+      logger.error('Visor shutdown failed; ownership retained: {error}', { error });
+      process.exitCode = 1;
+    });
+  };
+
   try {
-    profile = await prepareProfile(entry, dependencies, options.profilePath, rejectNewRequests);
+    const [serverResult, profileResult] = await Promise.allSettled([
+      dependencies
+        .loadServer(pathToFileURL(resolve(options.resourcesPath, DESKTOP_RUNTIME.ssr)).href)
+        .then((loaded) => {
+          entry = loaded;
+          gateRequests(entry, state);
+          markStartup('server bundle');
 
-    markStartup('profile');
+          return loaded;
+        }),
+      dependencies
+        .prepareProfile({ profilePath: options.profilePath, onCompromised })
+        .then((prepared) => {
+          profile = prepared;
+          markStartup('profile');
 
-    const config = profile.configuration;
+          return prepared;
+        }),
+    ]);
+
+    if (serverResult.status === 'rejected') throw serverResult.reason;
+
+    if (profileResult.status === 'rejected') throw profileResult.reason;
+
+    const loadedEntry = serverResult.value;
+    const loadedProfile = profileResult.value;
+    const config = loadedProfile.configuration;
     const origin = desktopOrigin(config);
 
     assertAccepting(state);
     transferred = true;
-    await entry.startRuntime({ profile });
+    await loadedEntry.startRuntime({ profile: loadedProfile });
     markStartup('app');
-    assertRuntimeUnchanged(entry, config, origin);
-    await entry.bindRuntimeListener(
+    assertRuntimeUnchanged(loadedEntry, config, origin);
+    await loadedEntry.bindRuntimeListener(
       () =>
         (state.listener = dependencies.listen(
-          listenerOptions({ entry, state, config, clientRoot, frameRoot }),
+          listenerOptions({ entry: loadedEntry, state, config, clientRoot, frameRoot }),
         )),
     );
     assertAccepting(state);
 
-    if ((await profile.auth.metadata()).localTrust === 'enabled') {
-      state.pendingClaim = (await profile.auth.issuePrivateClaim()).claim;
+    if (loadedProfile.metadata.localTrust === 'enabled') {
+      state.pendingClaim = (await loadedProfile.auth.issuePrivateClaim()).claim;
     }
 
     assertAccepting(state);
 
-    return createApplication(entry, state, origin, rejectNewRequests);
+    return createApplication(loadedEntry, state, origin, rejectNewRequests);
   } catch (error) {
     rejectNewRequests();
-    await closeFailedStart(entry, transferred, profile, error);
+
+    if (entry) {
+      await closeFailedStart(entry, transferred, profile, error);
+    } else {
+      await profile?.close().catch(() => {});
+    }
 
     throw error;
   }

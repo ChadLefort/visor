@@ -148,18 +148,19 @@ const collect = async (
     range: CalendarRange;
     owner?: OwnerPrincipal;
     context?: Context;
-    hidden: readonly string[];
+    hidden: readonly string[] | Promise<readonly string[]>;
   },
 ): Promise<CalendarSources> => {
-  const [events, home, google, reminders, reminder] = await Promise.all([
+  const [events, home, google, reminders, reminder, hiddenList] = await Promise.all([
     options.events(read.range, read.owner, read.context),
     homeRead(options, cache, remember, read.range),
     googleRead(options, cache, remember, read.range),
     options.reminders(read.owner, read.context),
     options.reminder(),
+    read.hidden,
   ]);
 
-  const hidden = new Set(read.hidden);
+  const hidden = new Set(hiddenList);
 
   const shown = (source: CalendarSource) => (event: { calendar: { id: string } }) =>
     !calendarHidden(hidden, source, event.calendar.id);
@@ -277,17 +278,17 @@ export const createCalendarSources = (options: CalendarSourcesOptions) => {
   const glancing: Remember = (reads, key, read, missing) => reads.glance(key, read, missing);
 
   return {
-    read: async (range: CalendarRange, owner?: OwnerPrincipal, context?: Context) =>
+    read: (range: CalendarRange, owner?: OwnerPrincipal, context?: Context) =>
       collect(options, cache, waiting, {
         range,
         owner,
         context,
-        hidden: await options.hidden(),
+        hidden: options.hidden(),
       }),
-    glance: async (range: CalendarRange) =>
+    glance: (range: CalendarRange) =>
       collect(options, cache, glancing, {
         range,
-        hidden: await options.hidden(),
+        hidden: options.hidden(),
       }),
     readAll: (range: CalendarRange) =>
       collect(options, cache, waiting, { range, hidden: NOTHING_HIDDEN }),

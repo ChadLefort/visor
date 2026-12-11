@@ -17,6 +17,10 @@ import { lengthLimit } from './length-limit';
 
 const fromProps = Annotation.define<boolean>();
 
+const unspelledTheme = EditorView.baseTheme({
+  '.cm-placeholder-text::before': { content: 'attr(data-placeholder)' },
+});
+
 // oxlint-disable-next-line visor/comments
 // Chromium spellchecks placeholder text inside the editor despite spellcheck=false; generated content it skips.
 const unspelled = (text: string) => [
@@ -28,9 +32,23 @@ const unspelled = (text: string) => [
 
     return span;
   }),
-  EditorView.baseTheme({ '.cm-placeholder-text::before': { content: 'attr(data-placeholder)' } }),
+  unspelledTheme,
   EditorView.contentAttributes.of({ 'aria-placeholder': text }),
 ];
+
+const sameAttributes = (a: Record<string, string>, b: Record<string, string>) => {
+  if (a === b) return true;
+
+  const keys = Object.keys(a);
+
+  if (keys.length !== Object.keys(b).length) return false;
+
+  for (const key of keys) {
+    if (a[key] !== b[key]) return false;
+  }
+
+  return true;
+};
 
 type TextEditorOptions = {
   value: string;
@@ -74,8 +92,8 @@ const extensionsFor = (settings: Settings, latest: Latest, reportedRef: RefObjec
   EditorView.scrollHandler.of((view) => !view.hasFocus),
   latest.current.extensions,
   settings.editable.of(EditorView.editable.of(!latest.current.isDisabled)),
-  settings.attributes.of(EditorView.contentAttributes.of({})),
-  settings.placeholder.of([]),
+  settings.attributes.of(EditorView.contentAttributes.of(latest.current.attributes)),
+  settings.placeholder.of(latest.current.placeholder ? unspelled(latest.current.placeholder) : []),
   lengthLimit(() => latest.current.maxLength, fromProps),
   Prec.highest(
     EditorView.domEventHandlers({
@@ -139,6 +157,49 @@ const rootOf = (node: HTMLElement) => {
   return root instanceof ShadowRoot || root instanceof Document ? root : document;
 };
 
+type AppliedEditorOptions = {
+  view: EditorView;
+  isDisabled: boolean | undefined;
+  attributes: Record<string, string>;
+  placeholder: string | undefined;
+};
+
+const syncEditorOptions = (
+  editor: EditorView,
+  settings: Settings,
+  previous: AppliedEditorOptions | null,
+  next: Omit<AppliedEditorOptions, 'view'>,
+): AppliedEditorOptions => {
+  if (
+    previous?.view === editor &&
+    previous.isDisabled === next.isDisabled &&
+    previous.placeholder === next.placeholder &&
+    sameAttributes(previous.attributes, next.attributes)
+  ) {
+    return previous;
+  }
+
+  const effects = [];
+
+  if (previous?.view !== editor || previous.isDisabled !== next.isDisabled) {
+    effects.push(settings.editable.reconfigure(EditorView.editable.of(!next.isDisabled)));
+  }
+
+  if (previous?.view !== editor || !sameAttributes(previous.attributes, next.attributes)) {
+    effects.push(settings.attributes.reconfigure(EditorView.contentAttributes.of(next.attributes)));
+  }
+
+  if (previous?.view !== editor || previous.placeholder !== next.placeholder) {
+    effects.push(
+      settings.placeholder.reconfigure(next.placeholder ? unspelled(next.placeholder) : []),
+    );
+  }
+
+  if (effects.length > 0) editor.dispatch({ effects });
+
+  return { view: editor, ...next };
+};
+
 export const useTextEditor = (options: TextEditorOptions) => {
   const { viewRef, value, vim, keyBindings, isDisabled, attributes, placeholder } = options;
   const host = useRef<HTMLDivElement>(null);
@@ -156,39 +217,71 @@ export const useTextEditor = (options: TextEditorOptions) => {
     latest.current = options;
   });
 
+  const appliedVim = useRef<{
+    view: EditorView;
+    vim: Extension | undefined;
+    keyBindings: TextEditorOptions['keyBindings'];
+  } | null>(null);
+
+  const appliedOptions = useRef<AppliedEditorOptions | null>(null);
+
   useLayoutEffect(() => {
     if (!host.current) return;
+
+    const current = latest.current;
 
     const editor = new EditorView({
       parent: host.current,
       root: rootOf(host.current),
       state: EditorState.create({
-        doc: latest.current.value,
+        doc: current.value,
         extensions: extensionsFor(settings, latest, reportedRef),
       }),
     });
 
     viewRef.current = editor;
+    appliedVim.current = { view: editor, vim: current.vim, keyBindings: current.keyBindings };
+    appliedOptions.current = {
+      view: editor,
+      isDisabled: current.isDisabled,
+      attributes: current.attributes,
+      placeholder: current.placeholder,
+    };
 
     return () => {
       editor.destroy();
       viewRef.current = null;
+      appliedVim.current = null;
+      appliedOptions.current = null;
     };
   }, [settings, viewRef]);
 
   useOutsideValue(viewRef, value, reportedRef);
 
   useLayoutEffect(() => {
-    viewRef.current?.dispatch({ effects: settings.vim.reconfigure(editingFor(latest.current)) });
+    const editor = viewRef.current;
+
+    if (!editor) return;
+
+    const previous = appliedVim.current;
+
+    if (previous?.view === editor && previous.vim === vim && previous.keyBindings === keyBindings) {
+      return;
+    }
+
+    appliedVim.current = { view: editor, vim, keyBindings };
+    editor.dispatch({ effects: settings.vim.reconfigure(editingFor(latest.current)) });
   }, [settings, viewRef, vim, keyBindings]);
 
   useLayoutEffect(() => {
-    viewRef.current?.dispatch({
-      effects: [
-        settings.editable.reconfigure(EditorView.editable.of(!isDisabled)),
-        settings.attributes.reconfigure(EditorView.contentAttributes.of(attributes)),
-        settings.placeholder.reconfigure(placeholder ? unspelled(placeholder) : []),
-      ],
+    const editor = viewRef.current;
+
+    if (!editor) return;
+
+    appliedOptions.current = syncEditorOptions(editor, settings, appliedOptions.current, {
+      isDisabled,
+      attributes,
+      placeholder,
     });
   }, [settings, viewRef, isDisabled, attributes, placeholder]);
 

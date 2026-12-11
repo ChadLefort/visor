@@ -87,7 +87,7 @@ const sendTo = async (
       auth: browser.auth,
     },
     payload: options.payload ?? { title: 'Hello' },
-    keys: options.keys ?? createVapidKeys(),
+    keys: options.keys ?? (await createVapidKeys()),
     subject: options.subject ?? 'https://pi.example.com',
     fetch: (async (url: string | URL | Request, init?: RequestInit) => {
       sent.push(new Request(url, init));
@@ -145,16 +145,17 @@ it('keeps sending with a key stored as a JWK before web-push', async () => {
   expect(parsePushConfig({ vapid, devices: [] }).vapid).toEqual(vapid);
 });
 
-it('drops stored keys that are not a P-256 pair', () => {
-  const { publicKey } = createVapidKeys();
+it('drops stored keys that are not a P-256 pair', async () => {
+  const { publicKey } = await createVapidKeys();
 
   expect(parsePushConfig({ vapid: { publicKey, privateKey: 'short' } }).vapid).toBeUndefined();
   expect(
     parsePushConfig({ vapid: { publicKey, privateKey: { kty: 'EC' } } }).vapid,
   ).toBeUndefined();
   expect(
-    parsePushConfig({ vapid: { publicKey: 'short', privateKey: createVapidKeys().privateKey } })
-      .vapid,
+    parsePushConfig({
+      vapid: { publicKey: 'short', privateKey: (await createVapidKeys()).privateKey },
+    }).vapid,
   ).toBeUndefined();
 });
 
@@ -182,7 +183,7 @@ it('reports endpoints that are gone, and failures', async () => {
         auth: browser.auth,
       },
       payload: {},
-      keys: createVapidKeys(),
+      keys: await createVapidKeys(),
       subject: 'https://pi.example.com',
       fetch: (async () => {
         throw new TypeError('offline');

@@ -15,6 +15,7 @@ import type { GoogleEventInput } from '@visor/shared/calendar/calendar-sources';
 import { CALENDAR_SETTING_KEYS } from '@visor/shared/settings/settings';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
+import { useEffect, useRef } from 'react';
 
 import type { CalendarApp } from '~/server/calendar/route';
 import { refreshDashboard } from '~/web/data/update-dashboard';
@@ -37,13 +38,24 @@ export const calendarEventsOptions = (range: CalendarRange) =>
 
 export const useCalendarEvents = (range: CalendarRange) => useQuery(calendarEventsOptions(range));
 
-export const usePlannedItems = (range: CalendarRange, dashboardAt: number) =>
-  useQuery({
-    queryKey: [...CALENDAR_KEY, 'planned', range, dashboardAt],
+export const usePlannedItems = (range: CalendarRange, dashboardAt: number) => {
+  const client = useQueryClient();
+  const previousDashboardAt = useRef(dashboardAt);
+
+  useEffect(() => {
+    if (dashboardAt > 0 && previousDashboardAt.current !== dashboardAt) {
+      previousDashboardAt.current = dashboardAt;
+      void client.invalidateQueries({ queryKey: [...CALENDAR_KEY, 'planned', range] });
+    }
+  }, [client, dashboardAt, range]);
+
+  return useQuery({
+    queryKey: [...CALENDAR_KEY, 'planned', range],
     queryFn: ({ signal }) => call(calendar.planned.$get({ query: range }, { init: { signal } })),
     retry: false,
     placeholderData: keepPreviousData,
   });
+};
 
 export const calendarEventOptions = (id: string) =>
   queryOptions({

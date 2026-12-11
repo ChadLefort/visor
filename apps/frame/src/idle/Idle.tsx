@@ -19,7 +19,8 @@ import { useNightClock } from './useNightClock';
 
 import './idle.css';
 
-const NightClock = ({ minute }: { minute: number }) => {
+const NightClock = () => {
+  const minute = useMinute();
   const today = useFrame('today');
   const now = new Date(minute);
   const offset = frameNightOffset(now.getFullYear(), now.getMonth() + 1, now.getDate());
@@ -78,7 +79,6 @@ const usePhotoSwipe = (slideshow: { current: Slideshow | undefined }, onWake: ()
 
 export const Idle = ({ onWake }: { onWake: () => void }) => {
   const { photoFit } = useLayout();
-  const minute = useMinute();
   const dark = useNightClock();
   const slideshow = useRef<Slideshow>(undefined);
   const swipe = usePhotoSwipe(slideshow, onWake);
@@ -87,7 +87,7 @@ export const Idle = ({ onWake }: { onWake: () => void }) => {
   return (
     <main className={dark ? 'idle is-night' : 'idle'}>
       {dark ? (
-        <NightClock minute={minute} />
+        <NightClock />
       ) : (
         <>
           <Photos fit={photoFit} slideshowRef={slideshow} />

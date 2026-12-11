@@ -1,7 +1,4 @@
-import type { ChangeSpec, Text } from '@codemirror/state';
 import type { CodeEdit } from '@visor/shared/code/code';
-
-import { findChanges, revertChange } from '../git/changes';
 
 type Place = { line: number; character: number };
 
@@ -35,8 +32,3 @@ export const codeEditsFor = (text: string, edits: readonly TextEdit[]): CodeEdit
     }))
     .toSorted((a, b) => a.from - b.from);
 };
-
-// oxlint-disable-next-line visor/comments -- findChanges diffs after against before, so changes are reverted
-// Each change reverts the way back from `after`, so it reads against `before`.
-export const lineChanges = (before: Text, after: Text): ChangeSpec[] =>
-  findChanges(after.toJSON(), before.toJSON()).map((change) => revertChange(before, change));

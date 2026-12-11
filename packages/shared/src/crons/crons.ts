@@ -120,9 +120,14 @@ export const CRON_DRAFT_DEFAULTS = {
   unit: 'minutes',
 } as const;
 
+const validTimeZones = new Set<string>();
+
 const validTimeZone = (value: string) => {
+  if (validTimeZones.has(value)) return true;
+
   try {
     new Intl.DateTimeFormat('en-US', { timeZone: value });
+    validTimeZones.add(value);
 
     return true;
   } catch {

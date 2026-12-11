@@ -1,4 +1,4 @@
-import { beforeAll, expect, it } from 'bun:test';
+import { expect, it } from 'bun:test';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
@@ -8,7 +8,6 @@ import * as yaml from 'yaml';
 import { SESSION_KEY } from '~/web/data/query-keys';
 
 import { MessageItem } from './messages/MessageItem';
-import { loadYaml } from './messages/skill-presentation';
 import { toolPresentation } from './presentation';
 import { ToolCallRow } from './tools/ToolActivity';
 import { ToolOutput } from './tools/ToolOutput';
@@ -24,11 +23,6 @@ const renderToStaticMarkup = (node: ReactNode) => {
 
   return renderMarkup(<QueryClientProvider client={client}>{node}</QueryClientProvider>);
 };
-
-// A SKILL.md read shows as a plain one until YAML is here, which a static render never waits for.
-beforeAll(async () => {
-  await loadYaml();
-});
 
 it('renders Markdown from both sides, keeping the line breaks people type', () => {
   const assistant = renderToStaticMarkup(

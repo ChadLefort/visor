@@ -37,6 +37,7 @@ const readMessages = async (
   pages: number,
   skip: number,
   options: TranscriptOptions,
+  knownArtifacts?: Awaited<ReturnType<typeof readClaudeArtifacts>>,
 ) => {
   const page = await tx.scanEntries(
     { conversationId: id, order: 'descending' },
@@ -65,7 +66,7 @@ const readMessages = async (
     shells[String(entry.id)] = shell.status === 'running' ? initial : shell;
   }
 
-  const known = await readClaudeArtifacts(tx, id);
+  const known = knownArtifacts ?? (await readClaudeArtifacts(tx, id));
   const { messages } = attachClaudeArtifacts(snapshotMessages(entries, shells, options), known);
 
   return {
@@ -107,6 +108,10 @@ export const readTranscript = async (
   tx: Tx,
   id: ConversationId,
   options: TranscriptOptions = {},
+  preloaded?: {
+    live?: LiveState;
+    claudeArtifacts?: Awaited<ReturnType<typeof readClaudeArtifacts>>;
+  },
 ): Promise<{
   messages: Message[];
   earlier?: true;
@@ -117,8 +122,8 @@ export const readTranscript = async (
   tools: LiveTool[];
   permission?: PermissionRequest;
 }> => {
-  const latest = await readMessages(tx, id, 1, 0, options);
-  const live = await tx.doc(LiveDoc, id);
+  const latest = await readMessages(tx, id, 1, 0, options, preloaded?.claudeArtifacts);
+  const live = preloaded?.live ?? (await tx.doc(LiveDoc, id));
   const running = live.tools?.filter((tool) => tool.status !== 'done') ?? [];
   // Antigravity's turn is the reply: its text streams in as one, and its steps are its tools.
   const turn = running.find((tool) => tool.name === TOOL_NAMES.antigravity);
@@ -189,19 +194,28 @@ export const readSnapshot = async (
   },
 ): Promise<ConversationSnapshot> => {
   /* oxlint-disable react-doctor/async-parallel -- Each tx.doc read runs its own SQLite transaction on one connection, so the reads don't overlap. */
-  const ticket = await archived(tx, await readTicket(tx, id, workflowOf));
   const live = await tx.doc(LiveDoc, id);
+  const claudeArtifacts = await readClaudeArtifacts(tx, id);
+
+  const transcript = await readTranscript(
+    tx,
+    id,
+    {
+      thinking,
+      ...(imageRefsKey ? { imageRefsKey } : {}),
+    },
+    { live, claudeArtifacts },
+  );
+
+  const questionMessages = transcript.messages.some((message) => message.shell)
+    ? transcript.messages.filter((message) => !message.shell)
+    : transcript.messages;
+
+  const ticket = await archived(tx, await readTicket(tx, id, workflowOf, questionMessages));
   const inbox = await tx.doc(InboxDoc, id);
   const agents = await publicAgents(tx, id);
   const split = publicSplit(await tx.doc(SplitDoc, id), workflowOf);
   const council = await readCouncilView(tx, id);
-
-  const transcript = await readTranscript(tx, id, {
-    thinking,
-    ...(imageRefsKey ? { imageRefsKey } : {}),
-  });
-
-  const claudeArtifacts = await readClaudeArtifacts(tx, id);
 
   /* oxlint-enable react-doctor/async-parallel */
 

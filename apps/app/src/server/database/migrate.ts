@@ -14,8 +14,10 @@ export const migrationsTable = 'durable_drizzle_migrations';
 
 const appTables = Object.values(schema).map(getTableName);
 
+let cachedEmbeddedMigrations: MigrationMeta[] | undefined;
+
 export const embeddedMigrations = (): MigrationMeta[] =>
-  journal.entries.map((entry) => {
+  (cachedEmbeddedMigrations ??= journal.entries.map((entry) => {
     const query = migrationFiles.get(entry.tag);
 
     if (query === undefined) throw new Error(`Migration ${entry.tag} is not embedded.`);
@@ -26,7 +28,7 @@ export const embeddedMigrations = (): MigrationMeta[] =>
       folderMillis: entry.when,
       hash: createHash('sha256').update(query).digest('hex'),
     };
-  });
+  }));
 
 const tableExists = (db: AppDatabase, name: string) =>
   Boolean(

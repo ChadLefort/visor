@@ -293,9 +293,7 @@ const ticketActionTests = () => {
     const approve = spyOn(app.conversations, 'approve').mockResolvedValue();
     const setMode = spyOn(app.conversations, 'setMode').mockResolvedValue();
 
-    const message = spyOn(app.conversations, 'message').mockResolvedValue(
-      (await app.conversations.snapshot('PROJ-1234')).ticket,
-    );
+    const message = spyOn(app.conversations, 'message').mockResolvedValue();
 
     const reply = { content: 'Use bun test.', requestId: 'reply-request-1' };
     const cookie = await login();

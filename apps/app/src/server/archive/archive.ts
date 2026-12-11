@@ -105,13 +105,22 @@ export const readArchivedTickets = async <Item extends TicketState>(
 
   forgetRemoved(doc, board.tickets);
 
-  const { pins } = await tx.doc(pinsDoc.Doc, root);
+  const hasRuns = Object.keys(doc.runs).length > 0;
 
-  for (const ticket of tickets) {
-    const id = ticketId(board, ticket.key);
-    const pinned = pins.some((pin) => pin.kind === 'item' && pin.key === ticket.key);
+  if (hasRuns) {
+    const { pins } = await tx.doc(pinsDoc.Doc, root);
 
-    if (id && doc.runs[ticket.key]) await finishRun(tx, doc, ticket, id, pinned);
+    for (const ticket of tickets) {
+      if (!doc.runs[ticket.key]) continue;
+
+      const id = ticketId(board, ticket.key);
+
+      if (!id) continue;
+
+      const pinned = pins.some((pin) => pin.kind === 'item' && pin.key === ticket.key);
+
+      await finishRun(tx, doc, ticket, id, pinned);
+    }
   }
 
   return tickets.map((ticket) => {

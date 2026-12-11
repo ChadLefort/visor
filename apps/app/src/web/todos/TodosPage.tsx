@@ -7,9 +7,10 @@ import type { Todo } from '@visor/shared/todos/todo-list';
 import { todoConversationKeys } from '@visor/shared/todos/todo-start';
 import { toast } from '@visor/ui/toasts/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import type { FC, ReactNode } from 'react';
 import { Button } from 'react-aria-components';
+import { createStore, useStore } from 'zustand';
 
 import { useConversationsWith } from '~/web/archive/archive';
 import { useDashboard } from '~/web/data/dashboard';
@@ -22,7 +23,6 @@ import { doneTodosOptions, useTodoLookup } from './data';
 import { useMoveTodo } from './hooks';
 import { QuickCapture } from './QuickCapture';
 import { watchReflow } from './reflow-hold';
-import { useSettling } from './start-hold';
 import { dayLabel } from './todo-dates';
 import { admit, filterView, groupByProject, membership, membershipKey } from './todo-filters';
 import { projectName } from './todo-start';
@@ -131,13 +131,23 @@ const useFilteredList = (
   };
 };
 
+const pageStatus = createStore<{ message: string }>()(() => ({ message: '' }));
+const setPageStatus = (message: string) => pageStatus.setState({ message });
+
+const PageCompletionStatus: FC = () => {
+  const message = useStore(pageStatus, (state) => state.message);
+
+  useEffect(() => () => setPageStatus(''), []);
+
+  return <CompletionStatus message={message} />;
+};
+
 const useTodosPage = () => {
   const dashboard = useDashboard().data;
   const search = useSearch({ from: '/_workspace/todos' });
   const navigate = useNavigate({ from: '/todos' });
   const [, selectConversation] = useSelectedTicket();
   const moves = useMoveTodo();
-  const [status, setStatus] = useState('');
   const todos = dashboard?.todos ?? [];
   const completed = useCompleted(groupTodos(todos).completed, dashboard?.doneTodos ?? 0);
 
@@ -167,7 +177,7 @@ const useTodosPage = () => {
     onMove: moves.move,
     onOpen: show,
     onSelect: selectConversation,
-    onStatus: setStatus,
+    onStatus: setPageStatus,
     open: search.todo,
   };
 
@@ -177,7 +187,6 @@ const useTodosPage = () => {
     completed,
     empty: todos.length === 0 && completed.total === 0,
     editing: [...todos, ...completed.todos, ...named].find((todo) => todo.id === search.todo),
-    status,
     rows,
     show,
     selectConversation,
@@ -363,15 +372,9 @@ const TodosHeading: FC<TodoGroupsProps> = ({ page }) => {
 
 export const TodosPage: FC = () => {
   const page = useTodosPage();
-  const settling = useSettling();
 
   return (
-    <section
-      className="todos-page"
-      aria-label="Todos"
-      ref={watchReflow}
-      data-settling={settling || undefined}
-    >
+    <section className="todos-page" aria-label="Todos" ref={watchReflow}>
       <TodosHeading page={page} />
       {page.loaded ? (
         <div
@@ -380,7 +383,7 @@ export const TodosPage: FC = () => {
           ref={page.view.filtered || page.byProject ? undefined : rememberOutline}
           {...{ [VIM.pane]: 'todos' }}
         >
-          <CompletionStatus message={page.status} />
+          <PageCompletionStatus />
           {page.empty ? (
             <p className="todos-empty">Nothing to do yet. Add a todo above.</p>
           ) : (

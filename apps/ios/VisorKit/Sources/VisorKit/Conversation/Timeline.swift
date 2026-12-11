@@ -71,8 +71,20 @@ public enum Timeline {
     init(_ message: Message) {
       name = message.toolName
       arguments = message.toolArguments
-      hidden = ToolCatalog.hidden(message)
-      action = ToolCatalog.action(message)
+
+      if message.role == .tool {
+        let info = ToolCatalog.info(message.toolName ?? "")
+
+        hidden = ToolCatalog.hidden(message)
+        action =
+          info?.standaloneActions != nil || info?.attachmentActions != nil
+          ? ToolCatalog.action(message)
+          : nil
+      } else {
+        hidden = false
+        action = nil
+      }
+
       reports = message.stageReport != nil
     }
 

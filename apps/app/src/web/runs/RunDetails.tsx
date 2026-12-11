@@ -30,7 +30,7 @@ import {
   TriangleAlert,
   Undo2,
 } from 'lucide-react';
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import { Button } from 'react-aria-components';
 
 import { ArtifactCard } from '~/web/artifacts/ArtifactsContext';
@@ -275,6 +275,7 @@ type ResultCardProps = {
 
 const ResultCard = ({ result, stages, open }: ResultCardProps) => {
   const Icon = RESULT_ICONS[result.outcome];
+  const [fullOpen, setFullOpen] = useState(false);
 
   return (
     <details className="result-card" data-state={result.outcome} open={open}>
@@ -298,9 +299,14 @@ const ResultCard = ({ result, stages, open }: ResultCardProps) => {
         {result.blockers?.map((blocker) => (
           <p key={blocker}>{blocker}</p>
         ))}
-        <details className="result-details">
+        <details
+          className="result-details"
+          onToggle={(event) => {
+            if (event.currentTarget.open && !fullOpen) setFullOpen(true);
+          }}
+        >
           <summary>Full result</summary>
-          <Markdown text={result.summary} className="result-markdown" />
+          {fullOpen && <Markdown text={result.summary} className="result-markdown" />}
         </details>
         <time dateTime={result.recordedAt}>{displayTime(result.recordedAt)}</time>
       </div>

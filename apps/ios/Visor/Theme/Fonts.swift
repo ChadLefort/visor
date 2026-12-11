@@ -1,5 +1,6 @@
 import CoreText
 import SwiftUI
+import Synchronization
 import UIKit
 
 enum Fonts {
@@ -7,11 +8,29 @@ enum Fonts {
   static let monoFace = "JetBrainsMono-Regular"
   static let glyphs = "JetBrainsMono NFM"
 
+  nonisolated private static let glyphsRegistered = Mutex(false)
+
   static func register() {
-    for name in ["jetbrains-mono", "nerd-glyphs"] {
-      if let url = Bundle.main.url(forResource: name, withExtension: "woff2") {
-        CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
-      }
+    registerFont("jetbrains-mono")
+  }
+
+  nonisolated static func registerGlyphs() {
+    let shouldRegister = glyphsRegistered.withLock { registered -> Bool in
+      guard !registered else { return false }
+
+      registered = true
+
+      return true
+    }
+
+    guard shouldRegister else { return }
+
+    registerFont("nerd-glyphs")
+  }
+
+  nonisolated private static func registerFont(_ name: String) {
+    if let url = Bundle.main.url(forResource: name, withExtension: "woff2") {
+      CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
     }
   }
 

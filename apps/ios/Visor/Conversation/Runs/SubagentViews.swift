@@ -10,6 +10,8 @@ struct SubagentIcon: View {
   var body: some View {
     Group {
       if let icon, !icon.isEmpty {
+        let _ = Fonts.registerGlyphs()
+
         Text(icon)
           .font(.custom(Fonts.glyphs, size: size))
       } else {

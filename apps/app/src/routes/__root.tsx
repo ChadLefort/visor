@@ -22,7 +22,6 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { ExtensionReceiver } from '~/web/browser/extension/ExtensionReceiver';
 import { CommandPalette } from '~/web/commands/CommandPalette';
 import { useDesktopMenu } from '~/web/commands/useDesktopMenu';
-import { BulkActions } from '~/web/conversation-actions/BulkActions';
 import { ErrorReportsGate } from '~/web/error-reports/ErrorReportsGate';
 import { InstanceFrame } from '~/web/instances/InstanceFrame';
 import { InstanceLinks } from '~/web/instances/InstanceLinks';
@@ -38,8 +37,8 @@ import { registerPwa } from '~/web/pwa/registration';
 import { splashLinks, splashStyle } from '~/web/pwa/splash';
 import { themeColorMeta, themeColorScript } from '~/web/pwa/theme-color';
 import { DesktopHistory } from '~/web/router/DesktopHistory';
-import { settingsPath } from '~/web/settings/data';
 import { PairingPrompt } from '~/web/settings/instances/PairingPrompt';
+import { settingsPath } from '~/web/settings/paths';
 import { useDesktopBridge } from '~/web/shared/desktop-bridge';
 import { useScrollActivity } from '~/web/shared/layout/useScrollActivity';
 import { useToastInset } from '~/web/shared/layout/useToastInset';
@@ -112,13 +111,11 @@ const RootPage = () => {
               {/* At the root so Settings, outside the workspace, walks history the same way. */}
               <DesktopHistory />
               <InstanceLinks>
-                <BulkActions>
-                  <PhoneHostContext value={phone}>
-                    <ThemeChoice value={theme}>
-                      <Outlet />
-                    </ThemeChoice>
-                  </PhoneHostContext>
-                </BulkActions>
+                <PhoneHostContext value={phone}>
+                  <ThemeChoice value={theme}>
+                    <Outlet />
+                  </ThemeChoice>
+                </PhoneHostContext>
               </InstanceLinks>
               <KeymapSync />
               <CommandPalette />

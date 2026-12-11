@@ -1,6 +1,5 @@
-import { preloadMultiFileDiff, preloadPatchDiff } from '@pierre/diffs/ssr';
-import { editDiffViews } from '@visor/editor/code-view/edit-diff';
-import type { EditDiffView } from '@visor/editor/code-view/edit-diff';
+import type * as DiffSsr from '@pierre/diffs/ssr';
+import type * as EditDiffModule from '@visor/editor/code-view/edit-diff';
 import { EditDiffInputSchema, MAX_EDIT_DIFF_LENGTH } from '@visor/shared/code/edit-diff';
 import type { EditDiffInput } from '@visor/shared/code/edit-diff';
 import { EDITOR_API_PATHS } from '@visor/shared/code/paths';
@@ -10,15 +9,24 @@ import { LRUCache } from 'lru-cache';
 import { jsonBody } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 
-const render = async (view: EditDiffView) =>
-  (view.kind === 'patch' ? await preloadPatchDiff(view) : await preloadMultiFileDiff(view))
+let diffSsr: Promise<typeof DiffSsr> | undefined;
+let editDiffModule: Promise<typeof EditDiffModule> | undefined;
+
+const loadDiffSsr = () => (diffSsr ??= import('@pierre/diffs/ssr'));
+const loadEditDiff = () => (editDiffModule ??= import('@visor/editor/code-view/edit-diff'));
+
+const render = async (view: EditDiffModule.EditDiffView) => {
+  const { preloadMultiFileDiff, preloadPatchDiff } = await loadDiffSsr();
+
+  return (view.kind === 'patch' ? await preloadPatchDiff(view) : await preloadMultiFileDiff(view))
     .prerenderedHTML;
+};
 
 // Recent answers, so a conversation opened again, or on another device, isn't colored twice.
 // Bounded by how much HTML they hold, since one long edit outweighs many short ones.
 const recent = new LRUCache<string, string[]>({
-  maxSize: 16 * 1024 * 1024,
-  sizeCalculation: (html) => html.reduce((sum, part) => sum + part.length, 0),
+  maxSize: 8 * 1024 * 1024,
+  sizeCalculation: (html) => html.reduce((sum, part) => sum + part.length * 2, 1),
 });
 
 const length = ({ edits, patch }: EditDiffInput) =>
@@ -32,6 +40,7 @@ const editDiffHtml = async (input: EditDiffInput) => {
 
   if (known) return known;
 
+  const { editDiffViews } = await loadEditDiff();
   const html = await Promise.all(editDiffViews(input).map(render));
 
   recent.set(key, html);

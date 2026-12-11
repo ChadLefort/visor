@@ -6,6 +6,7 @@ struct VisorApp: App {
   // swiftlint:disable:next unused_declaration - SwiftUI makes the delegate and calls it through the adaptor
   @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
   @State private var app = AppModel.shared
+  @State private var wasBackground = false
   @Environment(\.scenePhase) private var scenePhase
 
   init() {
@@ -21,11 +22,17 @@ struct VisorApp: App {
         .environment(app)
         .tint(Palette.accent)
         .onChange(of: scenePhase) { _, phase in
-          if phase == .background { app.presence.background() }
+          if phase == .background {
+            wasBackground = true
+            app.presence.background()
+          }
 
           if phase == .active {
             app.presence.foreground()
-            app.wake()
+            if wasBackground {
+              wasBackground = false
+              app.wake()
+            }
             if !app.signedOut {
               Task { _ = await Notifications.renew(on: app.homeClient) }
               Task { await Notifications.syncCleared(on: app.homeClient) }

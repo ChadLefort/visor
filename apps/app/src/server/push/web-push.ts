@@ -1,4 +1,4 @@
-import { generateRequestDetails, generateVAPIDKeys } from 'web-push';
+import type * as WebPush from 'web-push';
 
 export type PushSubscription = { endpoint: string; p256dh: string; auth: string };
 
@@ -6,10 +6,15 @@ export type VapidKeys = { publicKey: string; privateKey: string };
 
 export type PushResult = 'sent' | 'gone' | 'failed';
 
+let webPushModule: Promise<typeof WebPush> | undefined;
+
+const loadWebPush = () => (webPushModule ??= import('web-push'));
+
 export const fromBase64Url = (text: string): Uint8Array<ArrayBuffer> =>
   new Uint8Array(Buffer.from(text, 'base64url'));
 
-export const createVapidKeys = (): VapidKeys => generateVAPIDKeys();
+export const createVapidKeys = async (): Promise<VapidKeys> =>
+  (await loadWebPush()).generateVAPIDKeys();
 
 // VAPID's contact has to be an https: or mailto: address, and only localhost subscribes over http.
 const contact = (subject: string) =>
@@ -26,6 +31,8 @@ export const sendPush = async (input: {
   const { endpoint, p256dh, auth } = input.subscription;
 
   try {
+    const { generateRequestDetails } = await loadWebPush();
+
     const request = generateRequestDetails(
       { endpoint, keys: { p256dh, auth } },
       JSON.stringify(input.payload),

@@ -129,7 +129,7 @@ const openIndex = async (
   });
 
   const identity = await directoryIdentity(basePath);
-  const finder = open(basePath);
+  const finder = await open(basePath);
 
   // A slow first scan still answers from what it has found so far.
   await finder.waitForScan(SCAN_TIMEOUT_MS);

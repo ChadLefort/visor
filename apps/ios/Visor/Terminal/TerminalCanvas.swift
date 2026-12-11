@@ -64,6 +64,7 @@ final class TerminalCanvas: UIView, UIKeyInput {
   // MARK: Layout
 
   private static func monoFace(size: CGFloat) -> UIFont? {
+    Fonts.registerGlyphs()
     let glyphs = UIFontDescriptor(fontAttributes: [.family: Fonts.glyphs])
 
     return UIFont(name: Fonts.monoFace, size: size).map {

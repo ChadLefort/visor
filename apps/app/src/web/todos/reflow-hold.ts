@@ -1,4 +1,4 @@
-import { releaseStarts, settle } from './start-hold';
+import { releaseStarts, settle, subscribeSettling } from './start-hold';
 
 // The rows as drawn: each one's id and where it sits in the page's own scroll, so a row added,
 // taken away, reordered or pushed down by anything above it reads as a change, and scrolling
@@ -21,8 +21,9 @@ export const watchReflow = (page: HTMLElement | null) => {
   if (!page) return;
 
   let last = rowsDrawn(page);
+  let frame: number | undefined;
 
-  const sizes = new ResizeObserver(() => check());
+  const sizes = new ResizeObserver(() => schedule());
 
   // What's added later, like the filter bar once the list is read, is watched from then on.
   const watchChildren = () => {
@@ -30,6 +31,7 @@ export const watchReflow = (page: HTMLElement | null) => {
   };
 
   const check = () => {
+    frame = undefined;
     watchChildren();
 
     const next = rowsDrawn(page);
@@ -40,13 +42,25 @@ export const watchReflow = (page: HTMLElement | null) => {
     settle();
   };
 
-  const mutations = new MutationObserver(check);
+  const schedule = () => {
+    frame ??= requestAnimationFrame(check);
+  };
+
+  const unwatchSettling = subscribeSettling((settling) => {
+    if (settling) page.dataset.settling = 'true';
+    else delete page.dataset.settling;
+  });
+
+  const mutations = new MutationObserver(schedule);
 
   mutations.observe(page, { childList: true, subtree: true });
   sizes.observe(page);
   watchChildren();
 
   return () => {
+    if (frame !== undefined) cancelAnimationFrame(frame);
+
+    unwatchSettling();
     mutations.disconnect();
     sizes.disconnect();
     releaseStarts();

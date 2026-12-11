@@ -15,6 +15,7 @@ type LiveReplyMessageProps = {
   text: string;
   live?: LiveReply;
   ended?: boolean;
+  streamKey?: readonly unknown[];
   children?: React.ReactNode;
 };
 
@@ -22,6 +23,7 @@ type RevealingReplyProps = {
   text: string;
   fresh: boolean;
   ended: boolean;
+  streamKey?: readonly unknown[];
   children?: React.ReactNode;
 };
 
@@ -78,8 +80,14 @@ const PartialReply: React.FC<PartialReplyProps> = ({ shown, cursor, done, run })
   );
 };
 
-const RevealingReply: React.FC<RevealingReplyProps> = ({ text, fresh, ended, children }) => {
-  const { shown, still, run } = useRevealedText(text, fresh, ended);
+const RevealingReply: React.FC<RevealingReplyProps> = ({
+  text,
+  fresh,
+  ended,
+  streamKey,
+  children,
+}) => {
+  const { shown, still, run } = useRevealedText(text, fresh, ended, streamKey);
   const drawn = !still;
   const done = ended && shown.length === text.length;
   const gone = useCursorEnd(done, drawn);
@@ -93,10 +101,16 @@ export const LiveReplyMessage: React.FC<LiveReplyMessageProps> = ({
   text,
   live,
   ended = false,
+  streamKey,
   children,
 }) =>
   live ? (
-    <RevealingReply text={text} fresh={live.fresh} ended={ended || Boolean(children)}>
+    <RevealingReply
+      text={text}
+      fresh={live.fresh}
+      ended={ended || Boolean(children)}
+      streamKey={children ? undefined : streamKey}
+    >
       {children}
     </RevealingReply>
   ) : (

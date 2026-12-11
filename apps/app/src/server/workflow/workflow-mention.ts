@@ -98,6 +98,8 @@ export const applyWorkflowMention = async (
   key: string,
   text: string,
 ): Promise<WorkflowNote> => {
+  if (!text.includes('@')) return {};
+
   const settings = await dependencies.readSettings();
   const choice = mentionedWorkflow(text, settings);
 

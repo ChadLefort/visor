@@ -27,7 +27,7 @@ import type { HomeAssistantConfigStore } from '~/server/home-assistant/config';
 import type { HomeAssistant } from '~/server/home-assistant/runtime';
 import type { Integrations } from '~/server/integrations/runtime';
 import { JiraDoc } from '~/server/jira/jira';
-import { readKeybindings, readVim } from '~/server/keybindings/keybindings';
+import { readKeybindingPreferences } from '~/server/keybindings/keybindings';
 import { readLocalTasks } from '~/server/local-tasks/read';
 import { MemoryDoc } from '~/server/memory/documents';
 import {
@@ -35,8 +35,7 @@ import {
   liveFallbacks,
   readModelAvailability,
 } from '~/server/models/model-availability';
-import { readClearedNotices, readCompletionViews } from '~/server/notices/cleared';
-import { readNeedDismissals } from '~/server/notices/need-dismissals';
+import { readCompletionViews, readNoticeState } from '~/server/notices/cleared';
 import { livePins, readPins } from '~/server/pins/pins';
 import { conversationCache } from '~/server/runtime/commits';
 import type { CommitCounts } from '~/server/runtime/commits';
@@ -74,34 +73,20 @@ type DashboardSources = {
 const readDashboardPreferences = async (core: DashboardSources) => {
   const store = core.late;
 
-  const [
-    settings,
-    pins,
-    clearedNotices,
-    needDismissals,
-    completionViews,
-    keybindings,
-    vim,
-    appearance,
-  ] = await Promise.all([
+  const [settings, pins, notices, keys, appearance] = await Promise.all([
     core.readSettings(),
     readPins(store),
-    readClearedNotices(store),
-    readNeedDismissals(store),
-    readCompletionViews(store),
-    readKeybindings(store),
-    readVim(store),
+    readNoticeState(store),
+    readKeybindingPreferences(store),
     core.settings.appearance.read(),
   ]);
 
   return {
     settings,
     pins,
-    clearedNotices,
-    needDismissals,
-    completionViews,
-    keybindings,
-    ...(vim === undefined ? {} : { vim }),
+    ...notices,
+    keybindings: keys.keybindings,
+    ...(keys.vim === undefined ? {} : { vim: keys.vim }),
     appearance,
   };
 };
@@ -142,10 +127,14 @@ const savedModel = (
 
 const modelAvailability = async (
   core: DashboardSources,
+  availability: Awaited<ReturnType<typeof readModelAvailability>>,
   saved: Omit<SavedModels, 'heartbeat' | 'voice' | 'memory'>,
 ) => {
-  const [availability, heartbeat, memory] = await Promise.all([
-    readModelAvailability(core.late),
+  if (!availability.fallbacks.length) {
+    return availability.marks.length ? { modelAvailability: availability } : {};
+  }
+
+  const [heartbeat, memory] = await Promise.all([
     core.harness.snapshot(HeartbeatDoc, core.root.id, context),
     core.harness.snapshot(MemoryDoc, core.root.id, context),
   ]);
@@ -249,6 +238,7 @@ const readDashboard = async (
     localTasks,
     { todos, doneTodos },
     crons,
+    availability,
     scripts,
     speech,
     upcoming,
@@ -263,6 +253,7 @@ const readDashboard = async (
       .snapshot(TodoListDoc, root.id, context)
       .then((doc) => dashboardTodos(doc, core.options.owner, Date.now())),
     core.crons.listCrons(),
+    readModelAvailability(core.late),
     core.scripts.list(),
     speechReadiness(core.speech, core.late),
     core.calendarSources.glance(aroundToday(Date.now())),
@@ -288,7 +279,7 @@ const readDashboard = async (
     todos,
     doneTodos,
     crons,
-    ...(await modelAvailability(core, { crons, settings })),
+    ...(await modelAvailability(core, availability, { crons, settings })),
     ...(core.beszel.alerts().length ? { servers: core.beszel.alerts() } : {}),
     upcoming,
     ...settingsDashboardParts(settings),
@@ -317,6 +308,24 @@ const TICKET_REUSE_MS = 5000;
 
 const BROWSER_REFRESH_MS = 2000;
 
+const readDashboardConversations = async (
+  core: DashboardSources,
+  reuse: DashboardReuse,
+): Promise<Pick<Dashboard, 'tickets' | 'chats'>> => {
+  const [{ items: tickets }, completionViews, surfaceReplies] = await Promise.all([
+    readBoardRows(core, reuse),
+    readCompletionViews(core.late),
+    readSurfaceReplies(core.harness, core.root, context),
+  ]);
+
+  const items = shownRows(tickets, { completionViews, surfaceReplies, panes: core.tools.panes });
+
+  return {
+    tickets: items.filter((ticket) => !isChat(ticket)),
+    chats: items.filter((ticket) => isChat(ticket)),
+  };
+};
+
 export const createDashboardReader = (
   core: DashboardSources,
   projects: DashboardProjects,
@@ -329,11 +338,15 @@ export const createDashboardReader = (
   const checkedArchived = conversationCache<Ticket>(commits, Number.POSITIVE_INFINITY);
 
   const refreshBrowsers = memoPromise(core.tools.panes.refresh, { ttlMs: BROWSER_REFRESH_MS });
+  const reuse = (): DashboardReuse => ({ open: reuseTickets(), archived: checkedArchived() });
 
-  return () =>
-    readDashboard(core, projects, {
-      reuse: { open: reuseTickets(), archived: checkedArchived() },
-      ...link(),
-      refreshBrowsers,
-    });
+  return {
+    read: () =>
+      readDashboard(core, projects, {
+        reuse: reuse(),
+        ...link(),
+        refreshBrowsers,
+      }),
+    conversations: () => readDashboardConversations(core, reuse()),
+  };
 };

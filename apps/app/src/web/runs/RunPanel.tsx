@@ -9,7 +9,7 @@ import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 
 import { EvidenceSkeleton } from '~/web/conversation/ConversationSkeleton';
 import { hasCheckout } from '~/web/git/checkout';
-import { EvidencePanel } from '~/web/views/preload';
+import { EvidencePanel } from '~/web/views/run-views';
 
 import { RUN_PANEL_TABS, RunPanelContext } from './run-panel';
 import './assets/run-panel.css';

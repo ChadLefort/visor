@@ -3,7 +3,6 @@ import { basename, join, posix, sep } from 'node:path';
 
 import type { CodeEditorConfig } from '@visor/shared/code/code';
 import { RequestError } from '@visor/shared/responses';
-import { parseFromFilesSync } from 'editorconfig';
 import type { ECFile } from 'editorconfig';
 
 import { isCodePath } from '../files/code-access';
@@ -18,9 +17,15 @@ const widthOf = (value: unknown) => {
   return Number.isInteger(width) && width >= 1 && width <= MAX_WIDTH ? width : undefined;
 };
 
-const resolveEditorConfig = (root: string, path: string, files: ECFile[]) => {
+const resolveEditorConfig = async (root: string, path: string, files: ECFile[]) => {
+  const editorconfig = await import('editorconfig');
+
   // oxlint-disable-next-line typescript/no-deprecated -- the only form that doesn't read from disk, which the symlink guard needs
-  const properties = parseFromFilesSync(join(root, path), files, { root, unset: true });
+  const properties = editorconfig.parseFromFilesSync(join(root, path), files, {
+    root,
+    unset: true,
+  });
+
   const indentStyle = STYLES.find((style) => style === properties.indent_style);
   const endOfLine = ENDINGS.find((ending) => ending === properties.end_of_line);
   // `indent_size = tab` with no `tab_width` stays `tab`, which is no width at all.

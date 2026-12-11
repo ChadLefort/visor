@@ -19,8 +19,11 @@ public struct ConversationFeed: Sendable {
   }
 
   public static let split = "messages"
+  private static let decoder = JSONDecoder()
 
   private var head: [String: JSONValue]?
+  private var partialUTF16Count = 0
+  private var partialHeadStale = false
   private var revision = -1
   public private(set) var snapshot: ConversationSnapshot?
   public private(set) var change = Change.messages
@@ -29,6 +32,8 @@ public struct ConversationFeed: Sendable {
 
   public mutating func reset() {
     head = nil
+    partialUTF16Count = 0
+    partialHeadStale = false
     revision = -1
     change = .messages
   }
@@ -57,51 +62,74 @@ public struct ConversationFeed: Sendable {
     let whole: Whole
 
     do {
-      whole = try JSONDecoder().decode(Whole.self, from: data)
+      whole = try Self.decoder.decode(Whole.self, from: data)
     } catch {
       guard
         let error = error as? DecodingError,
-        (try? JSONDecoder().decode(Envelope.self, from: data))?.revision == revision + 1
+        (try? Self.decoder.decode(Envelope.self, from: data))?.revision == revision + 1
       else { return restart() }
 
       throw Nested(error: error, depth: 1)
     }
 
-    guard whole.revision == revision + 1 else { return restart() }
+    guard whole.revision == revision + 1, let parsedHead = Self.extractHead(from: data) else {
+      return restart()
+    }
 
-    head = whole.value.head
+    head = parsedHead
+    partialUTF16Count = whole.value.partial.utf16.count
+    partialHeadStale = false
     revision = whole.revision
-    snapshot = whole.value.snapshot
+    snapshot = whole.value
     change = .messages
 
     return .updated
   }
 
   private mutating func patch(_ data: Data) throws -> Outcome {
-    guard let head, var typed = snapshot else { return restart() }
+    guard var head, var typed = snapshot else { return restart() }
 
     let patch: SnapshotPatch<Message>
 
     do {
-      patch = try JSONDecoder().decode(SnapshotPatch<Message>.self, from: data)
+      patch = try Self.decoder.decode(SnapshotPatch<Message>.self, from: data)
     } catch {
       guard
         let error = error as? DecodingError,
-        (try? JSONDecoder().decode(SnapshotPatch<JSONValue>.self, from: data))?.revision == revision + 1
+        (try? Self.decoder.decode(SnapshotPatch<JSONValue>.self, from: data))?.revision == revision + 1
       else { return restart() }
 
       throw Nested(error: error, depth: 2)
     }
 
+    guard patch.revision == revision + 1 else { return restart() }
+
+    let texts = patch.text ?? []
+
+    if patch.onlyGrowsText, texts.count == 1, let append = texts.first, append.key == "partial" {
+      guard case .string = head["partial"], append.from == partialUTF16Count else { return restart() }
+
+      snapshot = nil
+      typed.partial.append(append.tail)
+      partialUTF16Count += append.tail.utf16.count
+      partialHeadStale = true
+      revision = patch.revision
+      change = .partial
+      snapshot = typed
+
+      return .updated
+    }
+
+    if partialHeadStale {
+      head["partial"] = .string(typed.partial)
+      partialHeadStale = false
+    }
+
     guard
-      patch.revision == revision + 1,
       let messages = patch.list(typed.messages),
       let next = patch.fields(head, split: Self.split)
     else { return restart() }
 
-    let texts = patch.text ?? []
-
-    // Most patches while a reply streams only grow the reply, so they skip decoding.
     if patch.onlyGrowsText && texts.allSatisfy({ $0.key == "partial" }) {
       typed.partial = next["partial"]?.string ?? typed.partial
       change = .partial
@@ -118,10 +146,30 @@ public struct ConversationFeed: Sendable {
     }
 
     self.head = next
+    partialUTF16Count = typed.partial.utf16.count
     revision = patch.revision
     snapshot = typed
 
     return .updated
+  }
+
+  private static func extractHead(from data: Data) -> [String: JSONValue]? {
+    guard
+      let raw = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+      let value = raw["value"] as? [String: Any]
+    else { return nil }
+
+    var head: [String: JSONValue] = [:]
+
+    head.reserveCapacity(value.count)
+
+    for (key, entry) in value where key != split {
+      guard let converted = JSONValue(jsonObject: entry) else { return nil }
+
+      head[key] = converted
+    }
+
+    return head
   }
 
   private mutating func restart() -> Outcome {
@@ -141,25 +189,7 @@ private struct Nested: Error {
 
 private struct Whole: Decodable {
   let revision: Int
-  let value: Opened
-}
-
-private struct Opened: Decodable {
-  let head: [String: JSONValue]
-  let snapshot: ConversationSnapshot
-
-  init(from decoder: any Decoder) throws {
-    snapshot = try ConversationSnapshot(from: decoder)
-
-    let container = try decoder.container(keyedBy: AnyKey.self)
-    var head: [String: JSONValue] = [:]
-
-    for key in container.allKeys where key.stringValue != ConversationFeed.split {
-      head[key.stringValue] = try container.decode(JSONValue.self, forKey: key)
-    }
-
-    self.head = head
-  }
+  let value: ConversationSnapshot
 }
 
 private struct Envelope: Decodable {
@@ -170,13 +200,4 @@ private struct Envelope: Decodable {
   let revision: Int
   // swiftlint:disable:next unused_declaration - decoding it checks the snapshot is an object
   let value: [String: Skipped]
-}
-
-private struct AnyKey: CodingKey {
-  let stringValue: String
-  let intValue: Int? = nil
-
-  init?(stringValue: String) { self.stringValue = stringValue }
-
-  init?(intValue: Int) { nil }
 }

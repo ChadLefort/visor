@@ -39,31 +39,44 @@ type TodoActionOptions = FeatureContext & {
   now?: () => number;
 };
 
+const compareAscii = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+const orderTodos = (doc: TodoList | undefined, list: StoredTodo[]) => {
+  const position = new Map(doc?.order.map((id, index) => [id, index]));
+
+  return list
+    .sort(
+      (a, b) =>
+        (position.get(a.id) ?? Infinity) - (position.get(b.id) ?? Infinity) ||
+        compareAscii(a.createdAt, b.createdAt),
+    )
+    .map(publicTodo);
+};
+
 const orderedTodos = (
   doc: TodoList | undefined,
   owner: OwnerPrincipal | undefined,
   kept: (todo: StoredTodo) => boolean = () => true,
-) => {
-  const position = new Map(doc?.order.map((id, index) => [id, index]));
-
-  return ownedBy(doc, owner)
-    .filter(kept)
-    .toSorted(
-      (a, b) =>
-        (position.get(a.id) ?? Infinity) - (position.get(b.id) ?? Infinity) ||
-        a.createdAt.localeCompare(b.createdAt),
-    )
-    .map(publicTodo);
-};
+) => orderTodos(doc, ownedBy(doc, owner).filter(kept));
 
 export const dashboardTodos = (
   doc: TodoList | undefined,
   owner: OwnerPrincipal | undefined,
   now: number,
-) => ({
-  todos: orderedTodos(doc, owner, (todo) => recentTodo(todo, now)),
-  doneTodos: ownedBy(doc, owner).filter((todo) => todo.completedAt).length,
-});
+) => {
+  const recent: StoredTodo[] = [];
+  let doneTodos = 0;
+
+  for (const todo of Object.values(doc?.todos ?? {})) {
+    if (owner && todo.owner.id !== owner.id) continue;
+
+    if (todo.completedAt) doneTodos += 1;
+
+    if (recentTodo(todo, now)) recent.push(todo);
+  }
+
+  return { todos: orderTodos(doc, recent), doneTodos };
+};
 
 const doneKey = ({ completedAt, id }: StoredTodo) => ({ at: completedAt ?? '', key: id });
 

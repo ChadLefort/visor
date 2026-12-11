@@ -23,7 +23,7 @@ import * as control from '~/server/local-backend/control';
 import { hashKey } from './key-hash';
 import { fromThisMachine } from './local.fixture';
 import { createOidcStore, OIDC_PROVIDER_ID, writeStoredOidc } from './oidc-store';
-import { bootstrapLocalProfile } from './profiles/local-profile';
+import { openBootstrappedStore } from './profiles/local-profile';
 import { runAuthRecoveryCli } from './recovery-cli';
 import { openProfileAuthentication } from './service';
 
@@ -46,13 +46,12 @@ const createSeededProfile = async () => {
 
   const database = join(root, PROFILE_DATABASE);
 
-  const owner = await bootstrapLocalProfile({
+  const { store, principal: owner } = await openBootstrappedStore({
     database,
     device,
     owner: { username: 'recovery.owner', name: 'Recovery Owner' },
   });
 
-  const store = await openOwnedStore({ database });
   const origin = 'http://127.0.0.1:4310';
   const auth = await openProfileAuthentication(store, origin, { device });
 

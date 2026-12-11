@@ -3,7 +3,16 @@ import UIKit
 import VisorKit
 
 struct MarkdownText: View {
+  private struct CursorKey: Hashable {
+    let lit: Bool
+    let emTenths: Int
+    let theme: VisorTheme
+  }
+
+  private static var cursorImages: [CursorKey: Image] = [:]
+
   let text: String
+  var precomputedBlocks: [MarkdownBlock]?
   var cursor: Bool?
   var images = ImagePolicy.none
   var hugs = false
@@ -15,8 +24,8 @@ struct MarkdownText: View {
     if let comment, cursor == nil {
       selectable(comment)
     } else {
-      let read = cursor == nil ? MarkdownRead.of(text) : nil
-      let blocks = read?.blocks ?? MarkdownBlocks.read(text)
+      let read = cursor == nil && precomputedBlocks == nil ? MarkdownRead.of(text) : nil
+      let blocks = precomputedBlocks ?? read?.blocks ?? MarkdownBlocks.read(text)
       let commits = read.map(commits) ?? links?.ids ?? [:]
 
       VStack(alignment: .leading, spacing: 0) {
@@ -144,11 +153,23 @@ struct MarkdownText: View {
   /// The caret a tenth of an em under the baseline. The gap is part of the picture and a word joiner
   /// holds it to the letter before it, so it never wraps onto a line of its own.
   static func cursor(_ lit: Bool, em: CGFloat) -> Text {
-    let gap = Caret.gap(em).rounded()
-    let size = Caret.size(em)
-    let block = CGRect(x: gap, y: 0, width: size.width.rounded(), height: size.height.rounded())
-    let image = Image(size: CGSize(width: block.maxX, height: block.height)) { context in
-      context.fill(Path(block), with: .color(lit ? Palette.accent : .clear))
+    let key = CursorKey(lit: lit, emTenths: Int((em * 10).rounded()), theme: ThemeStore.shared.theme)
+    let image: Image
+
+    if let cached = cursorImages[key] {
+      image = cached
+    } else {
+      let gap = Caret.gap(em).rounded()
+      let size = Caret.size(em)
+      let block = CGRect(x: gap, y: 0, width: size.width.rounded(), height: size.height.rounded())
+      let rendered = Image(size: CGSize(width: block.maxX, height: block.height)) { context in
+        context.fill(Path(block), with: .color(lit ? Palette.accent : .clear))
+      }
+
+      if cursorImages.count >= 16 { cursorImages.removeAll(keepingCapacity: true) }
+
+      cursorImages[key] = rendered
+      image = rendered
     }
 
     return Text("\u{2060}\(Text(image).baselineOffset(-em * 0.1))")
@@ -180,7 +201,22 @@ struct MarkdownText: View {
     }
   }
 
+  static func isPlainInline(_ line: String) -> Bool {
+    for byte in line.utf8 {
+      switch byte {
+      case 0x2A, 0x5F, 0x60, 0x5B, 0x5D, 0x7E, 0x5C, 0x3C, 0x26, 0x3A:
+        return false
+      default:
+        continue
+      }
+    }
+
+    return !line.contains("www.")
+  }
+
   static func inline(_ line: String, commits: [String: String] = [:]) -> AttributedString {
+    if commits.isEmpty && isPlainInline(line) { return AttributedString(line) }
+
     var text =
       (try? AttributedString(markdown: line, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
       ?? AttributedString(line)

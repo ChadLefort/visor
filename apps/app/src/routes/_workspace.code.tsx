@@ -19,14 +19,12 @@ export const Route = createFileRoute('/_workspace/code')({
       });
     }
   },
-  loader: async () => {
+  loader: () => {
     void import('@visor/editor/file-editor/file-syntax').then(({ preloadSyntaxWorker }) => {
       preloadSyntaxWorker(currentSyntaxTheme());
     });
-    await Promise.all([
-      FileEditor.preload(),
-      import('~/web/code/editor-host').then((module) => module.preloadEditorHost()),
-    ]);
+    void FileEditor.preload();
+    void import('~/web/code/editor-host').then((module) => module.preloadEditorHost());
   },
   component: CodeRoute,
 });

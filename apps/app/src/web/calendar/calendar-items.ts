@@ -11,10 +11,12 @@ import type {
 } from '@visor/shared/calendar/calendar-sources';
 import {
   daysInRange,
+  dayWindows,
   eventDays,
   instantDay,
   shownReminder,
 } from '@visor/shared/calendar/calendar-view';
+import type { DayWindow } from '@visor/shared/calendar/calendar-view';
 import { PLANNED_KINDS } from '@visor/shared/calendar/planned';
 import type { PlannedItem } from '@visor/shared/calendar/planned';
 
@@ -66,11 +68,19 @@ export const ITEM_LABELS = {
 
 export const lookFinder = (calendars: CalendarInfo[], readable: Readable) => {
   const byKey = new Map(calendars.map((calendar) => [calendar.key, calendar]));
+  const looks = new Map<string, CalendarLook>();
 
   return (source: 'home-assistant' | 'google', calendar: { id: string; name: string }) => {
     const key = calendarKey(source, calendar.id);
+    const cached = looks.get(key);
 
-    return calendarLook(byKey.get(key) ?? { key, name: calendar.name }, readable);
+    if (cached) return cached;
+
+    const look = calendarLook(byKey.get(key) ?? { key, name: calendar.name }, readable);
+
+    looks.set(key, look);
+
+    return look;
   };
 };
 
@@ -81,15 +91,14 @@ const eventItems = (
     google = [],
     reminder = DEFAULT_REMINDER,
   }: Pick<CalendarSources, 'events' | 'home' | 'google' | 'reminder'>,
-  days: CalendarDate[],
-  zone: string,
+  windows: readonly DayWindow[],
   lookOf: ReturnType<typeof lookFinder>,
 ): CalendarItem[] => {
   const onDays = (event: CalendarEvent | HomeCalendarEvent | GoogleCalendarEvent) =>
-    eventDays(event.time, days, zone).map((day) => ({
-      id: `${event.id}:${day.toString()}`,
+    eventDays(event.time, windows).map(({ key }) => ({
+      id: `${event.id}:${key}`,
       title: event.title,
-      day: day.toString(),
+      day: key,
       at: event.time.kind === 'timed' ? event.time.start : undefined,
       reminder: shownReminder(event.time, event.reminder, reminder),
     }));
@@ -119,6 +128,8 @@ export const externalLook = (item: CalendarItem) =>
 export const isEventItem = (item: CalendarItem): item is EventItem =>
   item.kind === 'event' || item.kind === 'home' || item.kind === 'google';
 
+const compareAscii = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
 export const calendarItems = (
   sources: Pick<CalendarSources, 'events' | 'home' | 'google' | 'reminder'>,
   planned: PlannedItem[],
@@ -128,19 +139,21 @@ export const calendarItems = (
   calendars: CalendarInfo[] = [],
   readable: Readable = (color) => color,
 ): CalendarItem[] => {
+  const startKey = start.toString();
+  const endKey = end.toString();
+  const windows = dayWindows(daysInRange(start, end), zone);
+
   const items = [
-    ...eventItems(sources, daysInRange(start, end), zone, lookFinder(calendars, readable)),
-    ...planned,
+    ...eventItems(sources, windows, lookFinder(calendars, readable)),
+    ...planned.filter((item) => item.day >= startKey && item.day < endKey),
   ];
 
-  return items
-    .filter((item) => item.day >= start.toString() && item.day < end.toString())
-    .sort(
-      (a, b) =>
-        a.day.localeCompare(b.day) ||
-        (a.at ?? '').localeCompare(b.at ?? '') ||
-        a.title.localeCompare(b.title),
-    );
+  return items.sort(
+    (a, b) =>
+      compareAscii(a.day, b.day) ||
+      compareAscii(a.at ?? '', b.at ?? '') ||
+      a.title.localeCompare(b.title),
+  );
 };
 
 export const selectedDate = (value: string | undefined, fallback: CalendarDate) =>

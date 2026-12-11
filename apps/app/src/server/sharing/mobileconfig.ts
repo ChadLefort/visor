@@ -2,7 +2,6 @@ import { createHash } from 'node:crypto';
 
 import { touchIconPng } from '@visor/brand/image.node';
 import { plainFingerprint } from '@visor/shared/sharing/certificates';
-import { build } from 'plist';
 
 // The same profile installed again replaces itself rather than adding a second.
 const uuid = (seed: string) => {
@@ -18,7 +17,8 @@ export type ProfileInput = {
   url: string;
 };
 
-export const mobileconfig = ({ der, fingerprint, label, url }: ProfileInput) => {
+export const mobileconfig = async ({ der, fingerprint, label, url }: ProfileInput) => {
+  const { build } = await import('plist');
   const id = plainFingerprint(fingerprint).slice(0, 16);
 
   const authority = {

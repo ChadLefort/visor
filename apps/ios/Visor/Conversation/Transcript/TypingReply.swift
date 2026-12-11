@@ -59,37 +59,57 @@ final class ReplyTyping {
     if !finished { finished = true }
   }
 
-  func gap(_ headText: String, _ tail: String) -> CGFloat {
+  func gap(_ headText: String, firstTailBlock: MarkdownBlock?) -> CGFloat {
     if head.text != headText { head = (headText, MarkdownBlocks.read(headText).last) }
 
-    guard let last = head.last, let first = MarkdownBlocks.read(tail).first else { return 0 }
+    guard let last = head.last, let first = firstTailBlock else { return 0 }
 
     return MarkdownText.gap(after: last, before: first)
   }
 
   // The first `length` UTF-16 units, short of a letter whose second half hasn't typed yet.
-  static func prefix(_ text: String, _ length: Int) -> String {
+  static func index(_ text: String, utf16Offset length: Int) -> String.Index {
     var end = text.utf16.index(text.startIndex, offsetBy: min(length, text.utf16.count))
 
     while end.samePosition(in: text.unicodeScalars) == nil { end = text.utf16.index(before: end) }
 
-    return String(text[..<end])
+    return end
+  }
+
+  static func prefix(_ text: String, _ length: Int) -> String {
+    String(text[..<index(text, utf16Offset: length)])
+  }
+
+  static func split(_ shown: String) -> (head: String, tail: String) {
+    let offset = TypingUnits.settled(shown)
+
+    guard offset > 0 else { return ("", shown) }
+
+    let cut = index(shown, utf16Offset: offset)
+
+    return (String(shown[..<cut]), String(shown[cut...]))
   }
 }
 
 extension EnvironmentValues {
   @Entry var followsLatest = true
+  @Entry var typingVisible: Bool?
 }
 
 struct TypingReply: View {
   @Environment(\.accessibilityReduceMotion) private var still
   @Environment(\.followsLatest) private var following
+  @Environment(\.typingVisible) private var listVisible
   let typing: ReplyTyping
   let text: String
   var images: [ImageAttachment] = []
   var ended = false
 
-  private var away: Bool { !following && typing.visible != true }
+  private var away: Bool {
+    if let listVisible { return !listVisible }
+
+    return !following && typing.visible != true
+  }
 
   var body: some View {
     if still {
@@ -97,7 +117,11 @@ struct TypingReply: View {
     } else {
       // Finishing pauses the timeline rather than removing it: one removed from inside its own update
       // kept running its frames for as long as the conversation stayed open.
-      TimelineView(.animation(paused: typing.finished || away || !typing.waiting(text, ended: ended))) { context in
+      TimelineView(
+        .animation(
+          minimumInterval: 1.0 / 30,
+          paused: typing.finished || away || !typing.waiting(text, ended: ended))
+      ) { context in
         if typing.finished || away && ended {
           AssistantMessage(text: text, images: ended ? images : [])
         } else {
@@ -114,14 +138,24 @@ struct TypingReply: View {
       // A threshold is a share of the view's own height, so a reply many screens tall never passes it;
       // the reply types at its end, so the end is what has to be on screen.
       .overlay(alignment: .bottom) {
-        Color.clear.frame(height: 1).onScrollVisibilityChange(threshold: 0.01) {
-          if typing.visible != $0 { typing.visible = $0 }
+        if listVisible == nil {
+          Color.clear.frame(height: 1).onScrollVisibilityChange(threshold: 0.01) {
+            if typing.visible != $0 { typing.visible = $0 }
+          }
         }
       }
       .onChange(of: away && ended, initial: true) {
         if away && ended { typing.finish() }
       }
     }
+  }
+}
+
+private struct SettledReplyHead: View, Equatable {
+  let text: String
+
+  var body: some View {
+    MarkdownText(text: text, images: .local).environment(\.replyComment, nil)
   }
 }
 
@@ -133,15 +167,16 @@ private struct TypedReply: View {
   let typing: ReplyTyping
 
   var body: some View {
-    let head = ReplyTyping.prefix(shown, TypingUnits.settled(shown))
-    let tail = String(shown.unicodeScalars.dropFirst(head.unicodeScalars.count))
+    let parts = ReplyTyping.split(shown)
+    let tailText = TypingUnits.withCursor(parts.tail) ?? parts.tail
+    let tailBlocks = MarkdownBlocks.read(tailText)
 
     AssistantRow {
       VStack(alignment: .leading, spacing: 0) {
-        if !head.isEmpty { MarkdownText(text: head, images: .local).environment(\.replyComment, nil) }
+        if !parts.head.isEmpty { SettledReplyHead(text: parts.head).equatable() }
 
-        MarkdownText(text: TypingUnits.withCursor(tail) ?? tail, cursor: lit, images: .local)
-          .padding(.top, head.isEmpty ? 0 : typing.gap(head, tail))
+        MarkdownText(text: tailText, precomputedBlocks: tailBlocks, cursor: lit, images: .local)
+          .padding(.top, parts.head.isEmpty ? 0 : typing.gap(parts.head, firstTailBlock: tailBlocks.first))
       }
     }
   }
@@ -194,6 +229,7 @@ struct ThinkingRow<Avatar: View>: View {
         }
       }
     }
+    .frame(maxWidth: .infinity, alignment: .leading)
     .onScrollVisibilityChange(threshold: 0.01) { visible = $0 }
     // Read once as what it is; the time counting up would be read out every second.
     .accessibilityElement(children: .ignore)

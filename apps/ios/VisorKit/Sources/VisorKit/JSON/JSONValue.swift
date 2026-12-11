@@ -1,3 +1,4 @@
+import CoreFoundation
 import Foundation
 
 public enum JSONValue: Sendable, Hashable {
@@ -7,6 +8,9 @@ public enum JSONValue: Sendable, Hashable {
   case string(String)
   case array([JSONValue])
   case object([String: JSONValue])
+
+  private static let encoder = JSONEncoder()
+  private static let decoder = JSONDecoder()
 
   public var string: String? {
     if case .string(let value) = self { return value }
@@ -40,12 +44,63 @@ public enum JSONValue: Sendable, Hashable {
 
   public subscript(key: String) -> JSONValue? { object?[key] }
 
+  init?(jsonObject raw: Any) {
+    switch raw {
+    case is NSNull:
+      self = .null
+    case let string as String:
+      self = .string(string)
+    case let number as NSNumber:
+      if CFGetTypeID(number) == CFBooleanGetTypeID() {
+        self = .bool(number.boolValue)
+      } else {
+        self = .number(number.doubleValue)
+      }
+    case let array as [Any]:
+      var items: [JSONValue] = []
+
+      items.reserveCapacity(array.count)
+
+      for element in array {
+        guard let item = JSONValue(jsonObject: element) else { return nil }
+
+        items.append(item)
+      }
+
+      self = .array(items)
+    case let object as [String: Any]:
+      var mapped: [String: JSONValue] = [:]
+
+      mapped.reserveCapacity(object.count)
+
+      for (key, value) in object {
+        guard let item = JSONValue(jsonObject: value) else { return nil }
+
+        mapped[key] = item
+      }
+
+      self = .object(mapped)
+    default:
+      return nil
+    }
+  }
+
   public static func parse(_ text: String) -> JSONValue? {
-    try? JSONDecoder().decode(JSONValue.self, from: Data(text.utf8))
+    guard !text.isEmpty else { return nil }
+
+    return parse(Data(text.utf8))
+  }
+
+  static func parse(_ data: Data) -> JSONValue? {
+    guard let raw = try? JSONSerialization.jsonObject(with: data, options: .fragmentsAllowed) else {
+      return nil
+    }
+
+    return JSONValue(jsonObject: raw)
   }
 
   public func decode<T: Decodable>(_ type: T.Type) throws -> T {
-    try JSONDecoder().decode(type, from: JSONEncoder().encode(self))
+    try Self.decoder.decode(type, from: Self.encoder.encode(self))
   }
 }
 

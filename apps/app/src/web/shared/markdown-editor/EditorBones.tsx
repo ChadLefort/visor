@@ -1,6 +1,6 @@
 import type { FC, ReactNode } from 'react';
 
-import { FORMATS } from './formats';
+import { FORMAT_COUNT } from './format-count';
 
 type EditorBarBonesProps = {
   label: ReactNode;
@@ -33,7 +33,7 @@ export const EditorBarBones: FC<EditorBarBonesProps> = ({
 
 export const ToolbarBones: FC<{ canAttach?: boolean }> = ({ canAttach = false }) => (
   <div className="markdown-toolbar">
-    {Array.from({ length: FORMATS.length + (canAttach ? 1 : 0) }, (_, index) => (
+    {Array.from({ length: FORMAT_COUNT + (canAttach ? 1 : 0) }, (_, index) => (
       <span key={index} className="icon-button" />
     ))}
   </div>

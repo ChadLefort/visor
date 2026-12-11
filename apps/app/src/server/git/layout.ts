@@ -49,31 +49,56 @@ const firstLane = ({ lanes, focused }: LaneState, isFocused: boolean) => {
 };
 
 const fold = (lines: Line[], node: number, cap: number) => {
-  const widest = Math.max(node, ...lines.flatMap(({ from, to }) => [from, to])) + 1;
+  let widest = node;
 
-  if (widest <= cap) {
-    return { column: (lane: number) => lane, hidden: 0 };
+  for (const { from, to } of lines) {
+    if (from > widest) widest = from;
+
+    if (to > widest) widest = to;
+  }
+
+  if (widest + 1 <= cap) {
+    return { last: -1, hidden: 0 };
   }
 
   const last = cap - 1;
+  const folded = new Set<number>();
 
-  const folded = new Set(
-    lines.flatMap(({ from, to }) => [from, to]).filter((lane) => lane >= last),
-  );
+  for (const { from, to } of lines) {
+    if (from >= last) folded.add(from);
 
-  return { column: (lane: number) => Math.min(lane, last), hidden: folded.size };
-};
-
-const drawn = (lines: Line[], column: (lane: number) => number) => {
-  const seen = new Map<string, GitSegment>();
-
-  for (const { from, to, half, color } of lines) {
-    const segment = { from: column(from), to: column(to), half, color: colorName(color) };
-
-    seen.set(`${segment.from} ${segment.to} ${half} ${segment.color}`, segment);
+    if (to >= last) folded.add(to);
   }
 
-  return [...seen.values()];
+  return { last, hidden: folded.size };
+};
+
+const COLOR_COUNT = GIT_LANE_COLORS.length;
+
+const drawn = (lines: Line[], last: number) => {
+  const seen = new Set<number>();
+  const segments: GitSegment[] = [];
+
+  for (const { from, to, half, color } of lines) {
+    const fromColumn = last >= 0 && from > last ? last : from;
+    const toColumn = last >= 0 && to > last ? last : to;
+    const colorIndex = color % COLOR_COUNT;
+
+    const key =
+      ((fromColumn * 65_536 + toColumn) * 2 + (half === 'top' ? 0 : 1)) * COLOR_COUNT + colorIndex;
+
+    if (seen.has(key)) continue;
+
+    seen.add(key);
+    segments.push({
+      from: fromColumn,
+      to: toColumn,
+      half,
+      color: GIT_LANE_COLORS[colorIndex],
+    });
+  }
+
+  return segments;
 };
 
 const connectParents = (
@@ -138,7 +163,9 @@ export const layOut = (
 
   const from = firstLane(state, isFocused);
 
-  for (const [lane, waiting] of lanes.entries()) {
+  for (let lane = 0; lane < lanes.length; lane += 1) {
+    const waiting = lanes[lane];
+
     if (waiting !== null) {
       lines.push({
         from: lane,
@@ -155,14 +182,17 @@ export const layOut = (
   }
 
   const color = colors[node];
+  const passing = new Set<number>();
 
-  for (const [lane, waiting] of lanes.entries()) {
+  for (let lane = 0; lane < lanes.length; lane += 1) {
+    const waiting = lanes[lane];
+
     if (waiting === commit.id) {
       lanes[lane] = null;
+    } else if (waiting !== null) {
+      passing.add(lane);
     }
   }
-
-  const passing = new Set(lanes.flatMap((waiting, lane) => (waiting === null ? [] : [lane])));
 
   connectParents(state, commit.parents, node, color, from, passing, lines);
 
@@ -178,12 +208,12 @@ export const layOut = (
 
   colors.length = lanes.length;
 
-  const { column, hidden } = fold(lines, node, cap);
+  const { last, hidden } = fold(lines, node, cap);
 
   return {
-    lane: column(node),
+    lane: last >= 0 && node > last ? last : node,
     color: colorName(color),
-    segments: drawn(lines, column),
+    segments: drawn(lines, last),
     hidden,
     focused: isFocused,
   };

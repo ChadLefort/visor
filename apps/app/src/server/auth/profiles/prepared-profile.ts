@@ -10,7 +10,7 @@ import { parseSettings } from '~/server/settings/settings';
 import type { DeviceOptions } from '../local-device';
 import type { LocalOwnerName } from '../policy';
 import { assertSafeBinding, openProfileAuthentication } from '../service';
-import { bootstrapLocalProfile } from './local-profile';
+import { openBootstrappedStore } from './local-profile';
 
 type LocalProfileInput = {
   database: string;
@@ -22,7 +22,7 @@ type LocalProfileInput = {
 };
 
 // A first run creates the profile, which needs the OS owner and where the device proof goes.
-const ensureLocalProfile = async (input: LocalProfileInput) => {
+const openLocalStore = async (input: LocalProfileInput) => {
   try {
     await lstat(input.database);
   } catch (error) {
@@ -35,23 +35,27 @@ const ensureLocalProfile = async (input: LocalProfileInput) => {
       );
     }
 
-    await bootstrapLocalProfile({
+    const { store } = await openBootstrappedStore({
       database: input.database,
       device: input.device,
       owner: input.freshOwner,
       settings: input.initialSettings,
+      onCompromised: input.onCompromised,
+      allowUpgrade: input.allowUpgrade,
     });
+
+    return store;
   }
-};
 
-export const prepareLocalProfile = async (input: LocalProfileInput) => {
-  await ensureLocalProfile(input);
-
-  const store = await openOwnedStore({
+  return openOwnedStore({
     database: input.database,
     onCompromised: input.onCompromised,
     allowUpgrade: input.allowUpgrade,
   });
+};
+
+export const prepareLocalProfile = async (input: LocalProfileInput) => {
+  const store = await openLocalStore(input);
 
   try {
     const settings = await createSettingsRepository(store);
@@ -78,6 +82,7 @@ export const prepareLocalProfile = async (input: LocalProfileInput) => {
       settings,
       configuration,
       auth,
+      metadata,
       close: async () => {
         settings.close();
         auth.close();

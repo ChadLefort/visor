@@ -5,7 +5,7 @@ import { call } from '@visor/ui/api';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { copyText } from '@visor/ui/controls/useCopy';
 import { toast } from '@visor/ui/toasts/toast';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import type { FC, ReactNode } from 'react';
 
 import { cachedConversation, useArchiveConversations } from '~/web/archive/archive';
@@ -22,8 +22,11 @@ import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 
 import { bulkMenuSections, pickedItems } from './menu';
 import type { Picked } from './menu';
-import { RemoveSelected } from './RemoveSelected';
 import { settleEach } from './settle-each';
+
+const RemoveSelected = lazy(() =>
+  import('./RemoveSelected').then((module) => ({ default: module.RemoveSelected })),
+);
 
 type BulkDialog = { kind: 'snooze' | 'remove'; items: readonly Picked[]; current: string };
 
@@ -137,7 +140,9 @@ export const BulkActions: FC<{ children: ReactNode }> = ({ children }) => {
         }}
       />
       {dialog?.kind === 'remove' && (
-        <RemoveSelected items={dialog.items} current={dialog.current} onClose={close} />
+        <Suspense fallback={null}>
+          <RemoveSelected items={dialog.items} current={dialog.current} onClose={close} />
+        </Suspense>
       )}
     </BulkMenu>
   );

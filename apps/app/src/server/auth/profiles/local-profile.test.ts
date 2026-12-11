@@ -13,7 +13,7 @@ import { account, deviceBinding, session, user } from '~/server/database/schema'
 import { handleLocalLaunch, LOCAL_LAUNCH_PATH } from '../launch/local-launch-route';
 import { fromThisMachine } from '../local.fixture';
 import { assertSafeBinding, openProfileAuthentication } from '../service';
-import { bootstrapLocalProfile } from './local-profile';
+import { openBootstrappedStore } from './local-profile';
 
 const origin = 'http://127.0.0.1:4310';
 const cleanups: (() => Promise<void>)[] = [];
@@ -41,13 +41,11 @@ const fixture = async (options: { origin?: string } = {}) => {
   const device = { credential: join(root, 'device/key.json'), identity: async () => identity };
   const database = join(root, 'profile/local.sqlite');
 
-  const principal = await bootstrapLocalProfile({
+  const { store, principal } = await openBootstrappedStore({
     database,
     device,
     owner: { username: 'fixture.owner', name: 'Fixture OS Owner' },
   });
-
-  const store = await openOwnedStore({ database });
 
   cleanups.push(store.close);
 
@@ -96,7 +94,7 @@ it('creates a genuinely fresh named owner without an account, configured passwor
     oidc: EMPTY_OIDC_STATUS,
   });
   await expect(
-    bootstrapLocalProfile({
+    openBootstrappedStore({
       database: f.database,
       device: f.device,
       owner: { username: 'attacker', name: 'Another Owner' },

@@ -67,13 +67,15 @@ struct AppStack: View {
       let behind = app.paletteOpen ? 1 : min(app.palettePull, 1)
 
       ZStack(alignment: .leading) {
-        Sidebar()
-          .padding(.top, Self.windowInsets.top)
-          .padding(.bottom, Self.windowInsets.bottom)
-          .frame(width: width)
-          .offset(x: (shown - width) * 0.25)
-          .allowsHitTesting(shown > 0)
-          .accessibilityHidden(shown == 0)
+        if shown > 0 {
+          Sidebar()
+            .padding(.top, Self.windowInsets.top)
+            .padding(.bottom, Self.windowInsets.bottom)
+            .frame(width: width)
+            .offset(x: (shown - width) * 0.25)
+            .allowsHitTesting(shown > 0)
+            .accessibilityHidden(shown == 0)
+        }
 
         // The tabs' shadow, drawn by a plain shape behind them: a shadow on the tabs themselves would
         // render all of them, glass included, off screen on every frame of the slide.

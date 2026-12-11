@@ -29,10 +29,16 @@ final class MarkdownRead {
     let commits: [String: String]
   }
 
-  private static let cache = {
+  private static let cache: NSCache<NSString, MarkdownRead> = {
     let cache = NSCache<NSString, MarkdownRead>()
 
-    cache.countLimit = 400
+    cache.countLimit = 180
+    cache.totalCostLimit = 8 * 1024 * 1024
+    NotificationCenter.default.addObserver(
+      forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main
+    ) { _ in
+      MainActor.assumeIsolated { MarkdownRead.cache.removeAllObjects() }
+    }
 
     return cache
   }()
@@ -47,7 +53,7 @@ final class MarkdownRead {
 
     let read = MarkdownRead(text)
 
-    cache.setObject(read, forKey: text as NSString)
+    cache.setObject(read, forKey: text as NSString, cost: max(256, text.utf8.count * 8))
 
     return read
   }
@@ -109,13 +115,24 @@ final class MarkdownProse {
   // reply splits into a few views rather than one several screens tall.
   private static let longest = 1500
 
+  private static let monoFont =
+    UIFont(name: Fonts.monoFace, size: 15) ?? .monospacedSystemFont(ofSize: 15, weight: .regular)
+
   let gap: CGFloat
   private let commits: [String: String]
+  private let bodyFont: UIFont
+  private let textColor: UIColor
+  private let mutedColor: UIColor
+  private let borderColor: UIColor
   private let built = NSMutableAttributedString()
 
   init(_ block: MarkdownBlock, gap: CGFloat, commits: [String: String]) {
     self.gap = gap
     self.commits = commits
+    bodyFont = UIFont.systemFont(ofSize: MarkdownText.em(.body))
+    textColor = Palette.ui("text")
+    mutedColor = Palette.ui("muted")
+    borderColor = Palette.ui("border")
     add(block, spacing: 0)
   }
 
@@ -138,28 +155,25 @@ final class MarkdownProse {
   }
 
   private func add(_ block: MarkdownBlock, spacing: CGFloat) {
-    let body = UIFont.systemFont(ofSize: MarkdownText.em(.body))
-    let ink = UIColor(Palette.text)
-
     switch block {
     case .paragraph(let line):
-      append(words(line, font: body, color: ink, style: Self.style(Self.bodySpacing)), spacing: spacing)
+      append(words(line, font: bodyFont, color: textColor, style: Self.style(Self.bodySpacing)), spacing: spacing)
     case .heading(let level, let line):
       let font = UIFont.systemFont(ofSize: MarkdownText.em(Self.headingStyle(level)), weight: .semibold)
 
       append(
-        words(line, font: font, color: ink, style: Self.style(0)), spacing: spacing, as: MarkdownSpan(heading: true))
+        words(line, font: font, color: textColor, style: Self.style(0)), spacing: spacing,
+        as: MarkdownSpan(heading: true))
     case .quote(let quoted):
       let style = Self.style(Self.bodySpacing, indent: 14, hanging: 14)
-      let piece = words(quoted, font: body, color: UIColor(Palette.muted), style: style)
+      let piece = words(quoted, font: bodyFont, color: mutedColor, style: style)
 
-      piece.addAttribute(
-        .markdownQuote, value: UIColor(Palette.border), range: NSRange(location: 0, length: piece.length))
+      piece.addAttribute(.markdownQuote, value: borderColor, range: NSRange(location: 0, length: piece.length))
       append(piece, spacing: spacing)
     case .list(let items):
       for (index, item) in items.enumerated() {
         append(
-          self.item(item, font: body, color: ink), spacing: index == 0 ? spacing : 6 - Self.bodySpacing,
+          self.item(item, font: bodyFont, color: textColor), spacing: index == 0 ? spacing : 6 - Self.bodySpacing,
           as: MarkdownSpan(lead: Self.spoken(item.marker)))
       }
     case .code, .table, .rule, .picture:
@@ -179,7 +193,7 @@ final class MarkdownProse {
     let piece = NSMutableAttributedString(
       string: item.marker + "\t",
       attributes: [
-        .font: font, .foregroundColor: numbered ? UIColor(Palette.muted) : color, .paragraphStyle: style,
+        .font: font, .foregroundColor: numbered ? mutedColor : color, .paragraphStyle: style,
         .markdownMarker: true,
       ])
 
@@ -239,6 +253,11 @@ final class MarkdownProse {
   // SwiftUI's fonts don't convert to UIKit's, so marked runs (code, commits) take the mono face here.
   private func words(_ line: String, font: UIFont, color: UIColor, style: NSParagraphStyle) -> NSMutableAttributedString
   {
+    if commits.isEmpty && MarkdownText.isPlainInline(line) {
+      return NSMutableAttributedString(
+        string: line, attributes: [.font: font, .foregroundColor: color, .paragraphStyle: style])
+    }
+
     let text = MarkdownText.inline(line, commits: commits)
     let result = NSMutableAttributedString()
 
@@ -252,10 +271,17 @@ final class MarkdownProse {
 
       if intent.contains(.emphasized) { traits.insert(.traitItalic) }
 
+      let runFont: UIFont =
+        if marked != nil {
+          Self.monoFont
+        } else if traits.isEmpty {
+          font
+        } else {
+          font.fontDescriptor.withSymbolicTraits(traits).map { UIFont(descriptor: $0, size: font.pointSize) } ?? font
+        }
+
       var attributes: [NSAttributedString.Key: Any] = [
-        .font: marked != nil
-          ? UIFont(name: Fonts.monoFace, size: 15) ?? .monospacedSystemFont(ofSize: 15, weight: .regular)
-          : font.fontDescriptor.withSymbolicTraits(traits).map { UIFont(descriptor: $0, size: font.pointSize) } ?? font,
+        .font: runFont,
         .foregroundColor: shown.map { UIColor($0) } ?? color,
         .paragraphStyle: style,
       ]

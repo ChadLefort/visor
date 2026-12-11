@@ -7,13 +7,9 @@ import { ownKey } from '@visor/shared/object-keys';
 import * as z from 'zod/mini';
 
 import { errorMessage } from '../error-message';
-import { containerCommand, containerExec, isContainer } from './containers/container';
 import { findGitDir } from './git-dir';
 import { ManagedError } from './provider';
 import type { ManagedProvider } from './provider';
-import { validateHost } from './proxy/proxy';
-import { phone, restart, start, status, stop } from './workspaces/services';
-import { prepare } from './workspaces/worktree';
 
 const planProblems = async (provider: ManagedProvider, sourceRepo: string) =>
   typeof provider.container === 'function'
@@ -32,6 +28,12 @@ const assertPlanFits = async (provider: ManagedProvider, sourceRepo: string) => 
 
 const prepareWorkspace = async (provider: ManagedProvider, input: unknown) => {
   const parsed = COMMANDS.prepare.parse(input);
+
+  const [{ containerCommand, isContainer }, { prepare }] = await Promise.all([
+    import('./containers/container'),
+    import('./workspaces/worktree'),
+  ]);
+
   const target = join(parsed.root, parsed.name);
 
   const container = await isContainer(target).catch(() => false);
@@ -76,6 +78,7 @@ const prepareWorkspace = async (provider: ManagedProvider, input: unknown) => {
 
 const startWorkspace = async (provider: ManagedProvider, input: unknown) => {
   const parsed = COMMANDS.start.parse(input);
+  const { containerCommand, isContainer } = await import('./containers/container');
   const container = await isContainer(parsed.workspace);
 
   const saved = container ? 'container' : 'host';
@@ -90,13 +93,29 @@ const startWorkspace = async (provider: ManagedProvider, input: unknown) => {
     throw new ManagedError('Container ports are assigned by Docker; omit portRange.');
   }
 
-  return container
-    ? containerCommand(provider, parsed.workspace, 'start', parsed.services, undefined, parsed.host)
-    : start(provider, parsed);
+  if (container) {
+    return containerCommand(
+      provider,
+      parsed.workspace,
+      'start',
+      parsed.services,
+      undefined,
+      parsed.host,
+    );
+  }
+
+  const { start } = await import('./workspaces/services');
+
+  return start(provider, parsed);
 };
 
 const restartWorkspace = async (provider: ManagedProvider, input: unknown) => {
   const parsed = COMMANDS.restart.parse(input);
+
+  const [{ isContainer }, { restart }] = await Promise.all([
+    import('./containers/container'),
+    import('./workspaces/services'),
+  ]);
 
   if (await isContainer(parsed.workspace)) {
     throw new ManagedError(
@@ -126,11 +145,15 @@ const stopWorkspace = async (
   // any more, has no services or containers visor could find.
   if (!(await findGitDir(path))) return IDLE[command];
 
+  const { containerCommand, isContainer } = await import('./containers/container');
+
   if (await isContainer(path)) {
     if (services) throw new ManagedError('A dev container stops as a whole; omit services.');
 
     return containerCommand(provider, path, command);
   }
+
+  const { status, stop } = await import('./workspaces/services');
 
   if (command === 'status') return status(path);
 
@@ -143,17 +166,15 @@ const HostInputSchema = z.object({ host: z.optional(z.unknown()) });
 
 const runManagedCommand = async (provider: ManagedProvider, command: Command, input: unknown) => {
   if (command === 'prepare' || command === 'start') {
+    const { validateHost } = await import('./proxy/proxy');
+
     validateHost(z.safeParse(HostInputSchema, input).data?.host);
   }
 
   switch (command) {
     case 'provider':
-      COMMANDS.provider.parse(input);
-
       return { id: provider.name, generic: provider.generic === true };
     case 'services':
-      COMMANDS.services.parse(input);
-
       return provider.services;
     case 'doctor': {
       const problems = await planProblems(provider, COMMANDS.doctor.parse(input).sourceRepo);
@@ -169,6 +190,11 @@ const runManagedCommand = async (provider: ManagedProvider, command: Command, in
     case 'phone': {
       const parsed = COMMANDS.phone.parse(input);
 
+      const [{ isContainer }, { phone }] = await Promise.all([
+        import('./containers/container'),
+        import('./workspaces/services'),
+      ]);
+
       if (await isContainer(parsed.workspace)) {
         throw new ManagedError("Phone mode isn't available for dev container worktrees yet.");
       }
@@ -181,6 +207,7 @@ const runManagedCommand = async (provider: ManagedProvider, command: Command, in
       return stopWorkspace(provider, command, input);
     case 'exec': {
       const parsed = COMMANDS.exec.parse(input);
+      const { containerExec } = await import('./containers/container');
 
       return containerExec(provider, parsed.workspace, parsed.argv, parsed.cwd || '.');
     }

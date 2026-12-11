@@ -272,6 +272,10 @@ export const useMentionMenu = (options: MentionMenuOptions) => {
   const navigation = useMenuKeys({ open, count: items.length, choose, dismiss: escape });
 
   const onSelectionChange = (start: number, end: number) => {
+    const current = field.current?.value ?? content;
+
+    if (!open && !modelStep.query && !current.includes('@')) return;
+
     trigger.setSelection({ start, end });
     navigation.setHighlighted(0);
   };

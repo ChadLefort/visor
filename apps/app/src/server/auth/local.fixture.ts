@@ -3,9 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { hashKey } from '~/server/auth/key-hash';
-import { openOwnedStore } from '~/server/database/owned-store';
 
-import { bootstrapLocalProfile } from './profiles/local-profile';
+import { openBootstrappedStore } from './profiles/local-profile';
 import { transportHeaders } from './request-policy';
 import { openProfileAuthentication } from './service';
 
@@ -49,13 +48,12 @@ export const createLocalFixture = async (options: { origin?: string } = {}) => {
 
   const database = join(root, 'profile/local.sqlite');
 
-  const owner = await bootstrapLocalProfile({
+  const { store, principal: owner } = await openBootstrappedStore({
     database,
     device,
     owner: { username: 'fixture.owner', name: 'Fixture Owner' },
   });
 
-  const store = await openOwnedStore({ database });
   const origin = options.origin ?? 'http://127.0.0.1:4310';
   const auth = await openProfileAuthentication(store, origin, { device });
 

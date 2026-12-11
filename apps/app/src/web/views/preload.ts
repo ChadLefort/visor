@@ -5,15 +5,13 @@ import { preloadable } from '@visor/ui/preloadable';
 import { snapshotOptions } from '~/web/data/snapshots';
 import { availableModelCatalogOptions, chatAgentOptions } from '~/web/runs/model/queries';
 
+import { Conversation, EvidencePanel } from './run-views';
+
 // A conversation, its details and a new chat bring the composer's editor and the Markdown
 // renderer, which the board, Code and the other panels never show. Each view's route brings what it
 // needs before the workspace shows, and the rest follow once it has painted.
-export const Conversation = preloadable(() =>
-  import('~/web/conversation/Conversation').then((module) => module.Conversation),
-);
-
-export const EvidencePanel = preloadable(() =>
-  import('~/web/runs/RunDetails').then((module) => module.EvidencePanel),
+export const ActiveRun = preloadable(() =>
+  import('~/web/runs/ActiveRun').then((module) => module.ActiveRun),
 );
 
 export const NewChat = preloadable(() =>
@@ -21,7 +19,7 @@ export const NewChat = preloadable(() =>
 );
 
 export const preloadRun = async () => {
-  await Promise.all([Conversation.preload(), EvidencePanel.preload()]);
+  await Promise.all([ActiveRun.preload(), Conversation.preload(), EvidencePanel.preload()]);
 };
 
 export const preloadNewChat = async () => {

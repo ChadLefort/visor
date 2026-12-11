@@ -4,7 +4,7 @@ import { BACKGROUND_CONTEXT, withAbortSignal } from '@earendil-works/chord/conte
 import { getLogger } from '@logtape/logtape';
 import { antigravityProvider } from '@visor/antigravity/provider';
 import type { ArchivedQuery } from '@visor/shared/chats/archive';
-import type { CreateTicket } from '@visor/shared/chats/ticket';
+import type { CreateTicket, Ticket } from '@visor/shared/chats/ticket';
 import type { Message } from '@visor/shared/chats/transcript';
 import { mentionInstances } from '@visor/shared/composer/mentions';
 import { conversationsOf } from '@visor/shared/home/dashboard';
@@ -201,7 +201,7 @@ import { createWorkspaceActions } from '~/server/workspaces/actions';
 import { prepareWorkspaceExecution } from '~/server/workspaces/execution';
 import type { Workspaces } from '~/server/workspaces/managed';
 
-import { countCommits } from './commits';
+import { conversationCache, countCommits } from './commits';
 import type { CommitCounts } from './commits';
 
 const logger = getLogger(['visor', 'runtime', 'application']);
@@ -1174,10 +1174,14 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
   const views = createConversationViews(core, usage, commits.counts);
 
   // The link starts with the services that read the dashboard, so it's asked for once it's there.
-  const dashboard = createDashboardReader(core, projects, commits.counts, () => ({
+  const dashboardReader = createDashboardReader(core, projects, commits.counts, () => ({
     follows: Boolean(late.link().forward()),
     held: late.link().heldReminders(),
   }));
+
+  const dashboard = dashboardReader.read;
+  const dashboardConversations = dashboardReader.conversations;
+  const archivedReuse = conversationCache<Ticket>(commits.counts, Number.POSITIVE_INFINITY);
 
   const agentPanes = createAgentPanes();
 
@@ -1214,6 +1218,8 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
     lifecycle,
     commits,
     dashboard,
+    dashboardConversations,
+    archivedReuse,
     ...instances,
     ...surfaces,
   };
@@ -1290,6 +1296,7 @@ const archivedOf = (core: ApplicationCore, parts: ApplicationParts) => (query: A
       ...core.late,
       workflows: async () => workflowLookup(await core.readSettings()),
       projects: parts.projects.readProjects,
+      reuse: parts.archivedReuse,
     },
     query,
   );
@@ -1583,7 +1590,7 @@ const createApplicationActions = (
     },
     crons: core.crons,
     pins: createPinContext(core.late, projects.readProjects),
-    notices: createNoticeContext(core.late, parts.dashboard, parts.dismissals),
+    notices: createNoticeContext(core.late, parts.dashboardConversations, parts.dismissals),
     close: () => {
       stopJiraSync();
       lifecycle.closing ??= closeApplication(core, parts);

@@ -8,6 +8,7 @@ import {
   TicketSchema,
 } from '@visor/shared/chats/ticket';
 import type { Ticket, TicketStage, TicketState } from '@visor/shared/chats/ticket';
+import type { Message } from '@visor/shared/chats/transcript';
 import { ticketDescription } from '@visor/shared/jira/ticket-description';
 import { RequestError } from '@visor/shared/responses';
 import { fallbackStageName, findStage, stageOutline } from '@visor/shared/workflow/workflow-config';
@@ -96,8 +97,19 @@ export const readIdle = async (tx: Tx, id: ConversationId) => {
   };
 };
 
-// As far back as the transcript reads, so a long run of subagent reports after it doesn't hide it.
+const TAIL_SCAN = 16;
+
 const readMessages = async (tx: Tx, id: ConversationId) => {
+  const tail = await tx.scanEntries({ conversationId: id, order: 'descending' }, TAIL_SCAN);
+  const recent = snapshotMessages(tail.items);
+
+  if (
+    tail.items.length < TAIL_SCAN ||
+    recent.some((message) => message.role === 'user' && message.source !== 'agent')
+  ) {
+    return recent;
+  }
+
   const { items } = await tx.scanEntries(
     { conversationId: id, order: 'descending' },
     TRANSCRIPT_PAGE,
@@ -125,7 +137,12 @@ const splitState = async (
   };
 };
 
-const withCompletion = async (tx: Tx, id: ConversationId, item: StoredItem) => {
+const withCompletion = async (
+  tx: Tx,
+  id: ConversationId,
+  item: StoredItem,
+  messages?: Message[],
+) => {
   const ticket = publicTicket(item, id);
 
   if (!ticket) return undefined;
@@ -154,7 +171,7 @@ const withCompletion = async (tx: Tx, id: ConversationId, item: StoredItem) => {
   if (!idle.primary || outcome.status !== 'completed') return ticket;
 
   if (!idle.all) {
-    const question = pendingQuestion(await readMessages(tx, id))?.question;
+    const question = pendingQuestion(messages ?? (await readMessages(tx, id)))?.question;
 
     if (!question) return ticket;
 
@@ -163,15 +180,15 @@ const withCompletion = async (tx: Tx, id: ConversationId, item: StoredItem) => {
     return { ...ticket, question, ...(waiting ? { status: 'waiting' as const } : {}) };
   }
 
-  const question = ownerQuestion(await readMessages(tx, id)) ?? split.proposal;
+  const question = ownerQuestion(messages ?? (await readMessages(tx, id))) ?? split.proposal;
   const proposed = split.proposal ? { splitProposed: true as const } : {};
   const asked = question ? { ...ticket, question, ...proposed } : ticket;
 
   return hasFinishedResponse(ticket) ? { ...asked, completion: { id: String(run.id), at } } : asked;
 };
 
-const itemTicket = async (tx: Tx, id: ConversationId, item: StoredItem) => {
-  const ticket = await withCompletion(tx, id, item);
+const itemTicket = async (tx: Tx, id: ConversationId, item: StoredItem, messages?: Message[]) => {
+  const ticket = await withCompletion(tx, id, item, messages);
 
   if (!ticket) return undefined;
 
@@ -193,9 +210,9 @@ const itemTicket = async (tx: Tx, id: ConversationId, item: StoredItem) => {
     : { ...ticket, provider };
 };
 
-const requireTicket = async (tx: Tx, id: ConversationId) => {
+const requireTicket = async (tx: Tx, id: ConversationId, messages?: Message[]) => {
   const { item } = await tx.doc(ItemDoc, id);
-  const ticket = item && (await itemTicket(tx, id, item));
+  const ticket = item && (await itemTicket(tx, id, item, messages));
 
   if (!item || !ticket) throw new RequestError('not-found', 'Ticket not found.');
 
@@ -209,8 +226,9 @@ export const readTicket = async (
   tx: Tx,
   id: ConversationId,
   workflowOf: WorkflowOf,
+  messages?: Message[],
 ): Promise<Ticket> => {
-  const { item, ticket } = await requireTicket(tx, id);
+  const { item, ticket } = await requireTicket(tx, id, messages);
 
   return { ...ticket, stages: itemStages(item, itemWorkflow(workflowOf, item)) };
 };

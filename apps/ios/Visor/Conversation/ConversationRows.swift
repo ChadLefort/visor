@@ -56,7 +56,7 @@ struct ConversationRows: View {
 
     if snapshot.partialThinking != nil { entries.append(.thinking) }
 
-    if model.replies?.partial != nil && !model.partial.isEmpty {
+    if model.replies?.partial != nil && model.hasPartial {
       entries.append(.typing)
     } else if snapshot.responseActivity != nil && snapshot.tools.isEmpty {
       entries.append(.activity)
@@ -103,7 +103,9 @@ private struct TranscriptEntryView: View {
   let restore: (WithdrawnMessage) -> Void
 
   var body: some View {
-    row.environment(\.followsLatest, scroll.atLatest)
+    row
+      .environment(\.followsLatest, scroll.atLatest)
+      .environment(\.typingVisible, scroll.typingVisible)
   }
 
   @ViewBuilder
@@ -134,15 +136,23 @@ private struct TranscriptEntryView: View {
         ThinkingTrace(id: entry.id, text: thinking, streaming: true)
       }
     case .typing:
-      if let reply = model.replies?.partial, !model.partial.isEmpty {
-        TypingReply(typing: model.typing(reply), text: model.partial)
-      }
+      PartialReplyRow(model: model)
     case .activity:
       if let activity = model.snapshot?.responseActivity { ThinkingRow(activity: activity) }
     case .proposal(let proposal):
       CouncilProposalCard(proposal: proposal)
     case .sites:
       SiteChips(key: model.key)
+    }
+  }
+}
+
+private struct PartialReplyRow: View {
+  let model: ConversationModel
+
+  var body: some View {
+    if let reply = model.replies?.partial, !model.partial.isEmpty {
+      TypingReply(typing: model.typing(reply), text: model.partial)
     }
   }
 }

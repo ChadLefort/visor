@@ -59,14 +59,14 @@ const useRowDrag = ({ order, moving, onMove }: TodoRowsContext, sortable: boolea
   }).dragAndDropHooks;
 
 const RowTitle: FC<{ title: string; focused: boolean }> = ({ title, focused }) => {
-  const { attach, node, props, shown, cut } = useTodoTip(true);
+  const { attach, node, props, shown } = useTodoTip(true, focused);
 
   return (
     <>
       <span ref={attach} className="todo-row-title" {...props}>
         {title}
       </span>
-      <TodoTip anchor={node} open={shown || (focused && cut)}>
+      <TodoTip anchor={node} open={shown}>
         {title}
       </TodoTip>
     </>

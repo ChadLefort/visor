@@ -79,7 +79,9 @@ const ScopedLists = (props: SidebarListsProps) => {
 
   if (!shown(viewById(props.view))) return <ConversationLists {...props} />;
 
-  if (props.view === 'bot') return <CronSidebarList {...props} excluded={props.attentionKeys} />;
+  if (props.view === 'bot') {
+    return <CronSidebarList {...props} excluded={props.attentionKeys} />;
+  }
 
   if (props.view === 'jira') {
     return <JiraSidebarList handoffs={props.handoffs} onNavigate={props.onNavigate} />;

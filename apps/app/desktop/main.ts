@@ -114,6 +114,7 @@ const startApplication = async (
       daemonPath: resolve(resourcesPath, DESKTOP_RUNTIME.daemon),
     },
     async (options) =>
+      setup.backend ??
       ensureBackend(options, {
         spawn: spawnDaemon({ environment, ...(await backendKeeper()) }),
         onSpawned: () => {

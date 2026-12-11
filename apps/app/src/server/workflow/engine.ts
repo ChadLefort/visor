@@ -600,10 +600,30 @@ const warmServices = async (options: EngineOptions, starts: ServiceStarts, key: 
   starts.start(conversation.id);
 };
 
-const message = async (
+const updateItem = (
+  { context }: EngineOptions,
+  conversation: Conversation,
+  change: (item: StoredItem) => void,
+) =>
+  conversation.commit(async (tx) => {
+    const item = await requireItem(tx, conversation.id);
+
+    change(item);
+    item.updatedAt = new Date().toISOString();
+
+    return {
+      status: item.status,
+      stage: item.stage,
+      services: item.services,
+      workspace: item.workspace,
+      container: item.container,
+    };
+  }, context);
+
+const messageConversation = async (
   options: EngineOptions,
   starts: ServiceStarts,
-  key: string,
+  conversation: Conversation,
   content: string,
   whenBusy: 'steer' | 'followUp',
   requestId: string,
@@ -611,11 +631,9 @@ const message = async (
   note?: SendNote,
   fromOwner = false,
 ) => {
-  const conversation = await conversationFor(options, key);
-
   let running = false;
 
-  const ticket = await update(options, conversation, (item) => {
+  const ticket = await updateItem(options, conversation, (item) => {
     if (['blocked', 'stopped'].includes(item.status)) {
       item.status = 'running';
       delete item.blocker;
@@ -645,15 +663,41 @@ const message = async (
     images,
     withEngineAsides(note, ticket, { restarting, ...(failed ? { failed } : {}) }),
   );
-
-  return ticket;
 };
+
+const message = async (
+  options: EngineOptions,
+  starts: ServiceStarts,
+  key: string,
+  content: string,
+  whenBusy: 'steer' | 'followUp',
+  requestId: string,
+  images?: ImageAttachment[],
+  note?: SendNote,
+  fromOwner = false,
+) =>
+  messageConversation(
+    options,
+    starts,
+    await conversationFor(options, key),
+    content,
+    whenBusy,
+    requestId,
+    images,
+    note,
+    fromOwner,
+  );
 
 const answerPermission = async (
   options: EngineOptions,
   conversation: Conversation,
   content: string,
 ) => {
+  const existing = (await options.harness().snapshot(ItemDoc, conversation.id, options.context))
+    ?.item;
+
+  if (!existing?.permission) return undefined;
+
   const asked = await conversation.commit(async (tx) => {
     const item = await requireItem(tx, conversation.id);
     const { permission } = item;
@@ -711,18 +755,24 @@ const handOff = async (
 // The owner's reply is their review, so the conversation may push again if it says to. The hold is
 // kept with the reply's request, in case the owner withdraws it before it's read.
 const releasePushes = async (
-  { context }: EngineOptions,
+  options: EngineOptions,
   conversation: Conversation,
   requestId: string,
-) =>
-  conversation.commit(async (tx) => {
+) => {
+  const existing = (await options.harness().snapshot(ItemDoc, conversation.id, options.context))
+    ?.item;
+
+  if (!existing?.pushHold) return;
+
+  await conversation.commit(async (tx) => {
     const item = await requireItem(tx, conversation.id);
 
     if (!item.pushHold) return;
 
     item.releasedHold = { ...item.pushHold, requestId };
     delete item.pushHold;
-  }, context);
+  }, options.context);
+};
 
 // The instruction goes in before the item runs again, under a request for this approval, so a
 // retry after a failure between them sends it once.
@@ -1185,12 +1235,13 @@ const reply = async (
   images?: ImageAttachment[],
   note?: SendNote,
 ) => {
-  const aside = await answerPermission(options, await conversationFor(options, key), content);
+  const conversation = await conversationFor(options, key);
+  const aside = await answerPermission(options, conversation, content);
 
-  const ticket = await message(
+  await messageConversation(
     options,
     starts,
-    key,
+    conversation,
     content,
     whenBusy,
     requestId,
@@ -1199,9 +1250,7 @@ const reply = async (
     true,
   );
 
-  await releasePushes(options, await conversationFor(options, key), requestId);
-
-  return ticket;
+  await releasePushes(options, conversation, requestId);
 };
 
 export const createEngine = (options: EngineOptions) => {

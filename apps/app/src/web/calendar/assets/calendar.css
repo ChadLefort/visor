@@ -429,10 +429,6 @@
   line-height: 1.5;
 }
 
-.calendar-day-item[data-overflow] {
-  visibility: hidden;
-}
-
 /* Muted text can't hold AA on every tint, so a chip's time and reminder take the text color. */
 .calendar-day-item :is(.calendar-day-time, .calendar-reminder),
 .calendar-week-columns .calendar-agenda-item time {

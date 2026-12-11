@@ -54,4 +54,10 @@ export const releaseStarts = () => {
 export const useHeldByOther = (id: string) =>
   useStore(hold, (state) => state.holder !== undefined && state.holder !== id);
 
-export const useSettling = () => useStore(hold, (state) => state.settling);
+export const subscribeSettling = (listener: (settling: boolean) => void) => {
+  listener(hold.getState().settling);
+
+  return hold.subscribe((state, previous) => {
+    if (state.settling !== previous.settling) listener(state.settling);
+  });
+};

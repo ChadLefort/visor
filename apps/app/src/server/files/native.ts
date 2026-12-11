@@ -1,4 +1,4 @@
-import { CString, dlopen, ptr, toArrayBuffer } from 'bun:ffi';
+import { CString, dlopen, ptr, read, toArrayBuffer } from 'bun:ffi';
 import { closeSync } from 'node:fs';
 import { getSystemErrorName } from 'node:util';
 
@@ -103,22 +103,25 @@ export const nativeEntries = (fd: number) => {
   symbols.rewinddir(directory);
 
   const entries: { name: string; directory: boolean }[] = [];
+  const lastError = errno();
+  const nameOffset = mac ? 21 : 19;
+  const typeOffset = mac ? 20 : 18;
 
   try {
     for (;;) {
-      errno()[0] = 0;
+      lastError[0] = 0;
 
       const entry = symbols.readdir(directory);
 
       if (!entry) {
-        if (errno()[0]) checked(-1);
+        if (lastError[0]) checked(-1);
 
         return entries;
       }
 
       // These are the dirent layouts in Darwin and glibc's 64-bit ABI.
-      const name = new CString(entry, mac ? 21 : 19).toString();
-      const type = new Uint8Array(toArrayBuffer(entry, mac ? 20 : 18, 1))[0];
+      const name = new CString(entry, nameOffset).toString();
+      const type = read.u8(entry, typeOffset);
 
       if (name !== '.' && name !== '..') entries.push({ name, directory: type === 4 });
     }

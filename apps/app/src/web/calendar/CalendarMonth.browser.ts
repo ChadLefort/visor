@@ -7,14 +7,19 @@ import { calendarBackend } from './calendar-backend.fixture';
 
 test.use({ timezoneId: 'UTC' });
 
-// The busiest cell's chips: how many there are, how many show, whether those that show sit whole
-// inside the cell and the first hidden one doesn't, and what its "more" says.
 const busiestDay = (page: Page) =>
   page.evaluate(() => {
+    const moreCount = (cell: Element) => {
+      const match = /^\+(\d+) more$/.exec(cell.querySelector('.calendar-more')?.textContent ?? '');
+
+      return match ? Number(match[1]) : 0;
+    };
+
+    const totalOf = (cell: Element) =>
+      cell.querySelectorAll('.calendar-day-item').length + moreCount(cell);
+
     const cell = [...document.querySelectorAll('.calendar-month-cell')].sort(
-      (a, b) =>
-        b.querySelectorAll('.calendar-day-item').length -
-        a.querySelectorAll('.calendar-day-item').length,
+      (a, b) => totalOf(b) - totalOf(a),
     )[0];
 
     const list = cell?.querySelector('.calendar-day-items');
@@ -22,33 +27,36 @@ const busiestDay = (page: Page) =>
     if (!cell || !list) return undefined;
 
     const box = list.getBoundingClientRect();
-    const chips = [...list.querySelectorAll('.calendar-day-item')];
-    const shown = chips.filter((chip) => !chip.hasAttribute('data-overflow'));
+    const shown = [...list.querySelectorAll('.calendar-day-item')];
     const inside = (chip: Element) => chip.getBoundingClientRect().bottom <= box.bottom + 0.5;
-    const hidden = chips[shown.length];
+    const more = cell.querySelector('.calendar-more')?.textContent ?? null;
+    const total = shown.length + moreCount(cell);
+    const gap = Number.parseFloat(getComputedStyle(list).rowGap) || 0;
+    const chipHeight = shown[0]?.getBoundingClientRect().height ?? 0;
+    const lastBottom = shown.at(-1)?.getBoundingClientRect().bottom ?? box.top;
+
+    const nextWouldFit =
+      total > shown.length && chipHeight > 0 && lastBottom + gap + chipHeight <= box.bottom + 0.5;
 
     return {
-      total: chips.length,
+      total,
       shown: shown.length,
       shownFit: shown.every(inside),
-      nextWouldFit: hidden ? inside(hidden) : false,
-      hiddenSeen: chips
-        .slice(shown.length)
-        .some((chip) => chip.checkVisibility({ visibilityProperty: true })),
-      more: cell.querySelector('.calendar-more')?.textContent ?? null,
+      nextWouldFit,
+      more,
     };
   });
 
 const open = async (page: Page, openFixture: OpenFixture) => {
   await fakeBackend(page, calendarBackend({ busy: true }).handleRequest);
   await openFixture(new URL('./Calendar.fixture.tsx', import.meta.url), { search: '?view=month' });
-  await expect(page.locator('.calendar-day-item:not([data-overflow])').first()).toBeVisible();
+  await expect(page.locator('.calendar-day-item').first()).toBeVisible();
 };
 
 const expectFitted = async (page: Page) => {
   const day = await busiestDay(page);
 
-  expect(day).toMatchObject({ shownFit: true, nextWouldFit: false, hiddenSeen: false });
+  expect(day).toMatchObject({ shownFit: true, nextWouldFit: false });
   expect(day?.more).toBe(day && day.total > day.shown ? `+${day.total - day.shown} more` : null);
 
   return day?.shown ?? 0;

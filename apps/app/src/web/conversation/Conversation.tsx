@@ -20,7 +20,7 @@ import {
   SlidersHorizontal,
   X,
 } from 'lucide-react';
-import { useEffect, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import { Button } from 'react-aria-components';
 
@@ -29,6 +29,7 @@ import { useDirectoryComments } from '~/web/code/comment-threads';
 import { useEarlierMessages } from '~/web/conversation/useEarlierMessages';
 import { CouncilCard } from '~/web/council/CouncilCard';
 import { useDashboardPart } from '~/web/data/dashboard';
+import { snapshotKey } from '~/web/data/query-keys';
 import { hasCheckout } from '~/web/git/checkout';
 import { commitMarkdown } from '~/web/git/commit-markdown';
 import { SplitCard } from '~/web/orchestration/SplitCard';
@@ -50,7 +51,6 @@ import { ConversationProgress } from './ConversationProgress';
 import { MessageSkeleton } from './ConversationSkeleton';
 import { LiveReplyMessage } from './messages/LiveReplyMessage';
 import { MessageItem } from './messages/MessageItem';
-import { loadYaml } from './messages/skill-presentation';
 import { ThinkingTrace } from './messages/ThinkingTrace';
 import { useLiveReplies } from './messages/useLiveReplies';
 import { conversationOutline, OUTLINE_ANCHOR } from './outline';
@@ -191,12 +191,6 @@ export const Conversation = ({
   const earlier = useEarlierScroll(viewport, snapshot.messages[0]?.id, older);
   const heading = useHidingHeading(viewport, useIsMobile());
   const titleId = useId();
-
-  // A SKILL.md read can arrive any time, so YAML follows once the conversation has painted rather
-  // than holding the conversation back when one does.
-  useEffect(() => {
-    void loadYaml().catch(() => {});
-  }, []);
 
   return (
     <QuoteProvider key={snapshot.ticket.key}>
@@ -497,6 +491,7 @@ const Timeline = ({ snapshot, activity, outline, anchorPrefix, earlier }: Timeli
                         text={partial}
                         live={replies.partial}
                         ended={snapshot.partialEnded}
+                        streamKey={snapshotKey(snapshot.ticket.key)}
                       />
                     </div>
                   ),

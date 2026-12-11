@@ -14,18 +14,28 @@ const keybindings = ownerDoc<{ bindings: Keybindings; vim?: boolean }>(
   () => ({ bindings: {} }),
 );
 
-// A plain copy, so it still reads once the snapshot settles. Each saved action is checked again,
-// so one renamed or removed since drops out without taking the rest with it.
-export const readKeybindings = async (store: FeatureContext) => {
-  const saved = (await keybindings.read(store))?.bindings ?? {};
-
+const parseSavedBindings = (saved: Keybindings | undefined) => {
   const bindings: Keybindings = {};
 
-  for (const [action, keys] of Object.entries(saved)) {
+  for (const [action, keys] of Object.entries(saved ?? {})) {
     Object.assign(bindings, parseKeybindings({ [action]: [...keys] }));
   }
 
   return bindings;
+};
+
+// A plain copy, so it still reads once the snapshot settles. Each saved action is checked again,
+// so one renamed or removed since drops out without taking the rest with it.
+export const readKeybindings = async (store: FeatureContext) =>
+  parseSavedBindings((await keybindings.read(store))?.bindings);
+
+export const readKeybindingPreferences = async (store: FeatureContext) => {
+  const doc = await keybindings.read(store);
+
+  return {
+    keybindings: parseSavedBindings(doc?.bindings),
+    vim: doc?.vim,
+  };
 };
 
 export const parseKeybindingsInput = (input: unknown) =>

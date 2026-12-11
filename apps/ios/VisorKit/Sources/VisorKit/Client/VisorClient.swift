@@ -111,6 +111,8 @@ public final class VisorClient: Sendable {
     let streaming = (configuration.copy() as? URLSessionConfiguration) ?? .default
     let trust = TrustDelegate(authority: server.authority, host: server.origin.host())
 
+    streaming.urlCache = nil
+
     // Long enough for a picture or a voice answer over a slow mobile network.
     configuration.timeoutIntervalForResource = 120
     session = URLSession(configuration: configuration, delegate: trust, delegateQueue: nil)
@@ -307,39 +309,25 @@ public final class VisorClient: Sendable {
     let host = host
 
     return AsyncThrowingStream { continuation in
-      let task = Task {
-        do {
-          let (bytes, response) = try await session.bytes(for: request.get())
-          let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+      let urlRequest: URLRequest
 
-          guard status == 200 else {
-            throw status >= 500
-              ? VisorError.answered(status, message: nil, host: host)
-              : VisorError(status: status, message: "The stream closed.")
-          }
+      do {
+        urlRequest = try request.get()
+      } catch {
+        continuation.finish(throwing: VisorError.reaching(host, failed: error) ?? CancellationError())
 
-          var parser = ServerSentEventParser()
-          var chunk: [UInt8] = []
-
-          chunk.reserveCapacity(4096)
-
-          for try await byte in bytes {
-            chunk.append(byte)
-
-            if byte == 0x0A || chunk.count >= 4096 {
-              for event in parser.feed(chunk) { continuation.yield(event) }
-
-              chunk.removeAll(keepingCapacity: true)
-            }
-          }
-
-          continuation.finish()
-        } catch {
-          continuation.finish(throwing: VisorError.reaching(host, failed: error) ?? CancellationError())
-        }
+        return
       }
 
-      continuation.onTermination = { _ in task.cancel() }
+      let delegate = EventStreamTaskDelegate(host: host, continuation: continuation)
+      let task = session.dataTask(with: urlRequest)
+
+      task.delegate = delegate
+      continuation.onTermination = { _ in
+        delegate.cancel()
+        task.cancel()
+      }
+      task.resume()
     }
   }
 }

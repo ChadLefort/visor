@@ -23,13 +23,14 @@ import {
   calendarRange,
   chipTime,
   daysInRange,
+  dayWindows,
   eventDays,
   instantDay,
   periodLabel,
   shownReminder,
   showsDay,
 } from '@visor/shared/calendar/calendar-view';
-import type { CalendarView } from '@visor/shared/calendar/calendar-view';
+import type { CalendarView, DayWindow } from '@visor/shared/calendar/calendar-view';
 import type { PlannedItem } from '@visor/shared/calendar/planned';
 import { descriptionFormat } from '@visor/shared/calendar/rich-text';
 import { isChat } from '@visor/shared/chats/ticket';
@@ -196,12 +197,11 @@ type EventSource = Pick<
 const eventItems = (
   event: CalendarEvent | HomeCalendarEvent | GoogleCalendarEvent,
   source: EventSource,
-  days: readonly CalendarDate[],
+  windows: readonly DayWindow[],
   zone: string,
   fallback: Reminder,
 ): FrameCalendarItem[] =>
-  eventDays(event.time, days, zone).map((day): FrameCalendarItem => {
-    const key = day.toString();
+  eventDays(event.time, windows).map(({ key }): FrameCalendarItem => {
     const { time } = event;
 
     return {
@@ -228,7 +228,7 @@ const eventItems = (
 
 const visorEventItems = (
   events: readonly CalendarEvent[],
-  days: readonly CalendarDate[],
+  windows: readonly DayWindow[],
   zone: string,
   fallback: Reminder,
   color: string,
@@ -244,7 +244,7 @@ const visorEventItems = (
         calendar: 'Visor calendar',
         notes: notesText(event.body, 'text'),
       },
-      days,
+      windows,
       zone,
       fallback,
     ),
@@ -253,7 +253,7 @@ const visorEventItems = (
 const externalEventItems = (
   source: 'home-assistant' | 'google',
   events: readonly (HomeCalendarEvent | GoogleCalendarEvent)[],
-  days: readonly CalendarDate[],
+  windows: readonly DayWindow[],
   zone: string,
   fallback: Reminder,
   byKey: ReadonlyMap<string, FrameCalendarSourceInfo>,
@@ -274,7 +274,7 @@ const externalEventItems = (
         calendar: clip(event.calendar.name, TITLE),
         notes: notesText(event.description, descriptionFormat(source)),
       },
-      days,
+      windows,
       zone,
       fallback,
     );
@@ -421,15 +421,22 @@ const collectCalendarItems = (
   plannedCtx: PlannedContext,
 ) => {
   const fallback = sources.reminder ?? DEFAULT_REMINDER;
+  const windows = dayWindows(days, range.timeZone);
   const inRange = (item: FrameCalendarItem) => item.day >= range.start && item.day < range.end;
   const plannedMapped = mapPlanned(planned, plannedCtx).filter(inRange);
 
   const primary = [
-    ...visorEventItems(sources.events, days, range.timeZone, fallback, resolver.kindColors.event),
+    ...visorEventItems(
+      sources.events,
+      windows,
+      range.timeZone,
+      fallback,
+      resolver.kindColors.event,
+    ),
     ...externalEventItems(
       'home-assistant',
       sources.home,
-      days,
+      windows,
       range.timeZone,
       fallback,
       byKey,
@@ -438,7 +445,7 @@ const collectCalendarItems = (
     ...externalEventItems(
       'google',
       sources.google ?? [],
-      days,
+      windows,
       range.timeZone,
       fallback,
       byKey,

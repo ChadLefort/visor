@@ -10,6 +10,7 @@ final class ConversationModel {
   private(set) var unreachable: String?
   private(set) var snapshot: ConversationSnapshot?
   private(set) var partial = ""
+  private(set) var hasPartial = false
   private(set) var sendRevision = 0
   private(set) var items: [TimelineItem] = []
   private(set) var status: StreamStatus = .connecting
@@ -71,10 +72,10 @@ final class ConversationModel {
       onOpen: { await transcript.reset() },
       status: { [weak self] status in await MainActor.run { self?.status = status } },
       refused: { [weak self] error in await MainActor.run { self?.refused(error) } },
-      handle: { @MainActor [weak self] event in
+      handle: { [weak self] event in
         guard let outcome = await transcript.receive(event) else { return }
 
-        self?.receive(outcome)
+        await MainActor.run { self?.receive(outcome) }
       })
     self.stream = stream
   }
@@ -137,6 +138,10 @@ final class ConversationModel {
     if let next = update.snapshot { snapshot = next }
 
     if partial != update.partial { partial = update.partial }
+
+    let nextHasPartial = !update.partial.isEmpty
+
+    if hasPartial != nextHasPartial { hasPartial = nextHasPartial }
 
     if let next = update.replies { replies = next }
 

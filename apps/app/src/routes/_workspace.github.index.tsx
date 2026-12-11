@@ -7,6 +7,7 @@ import { pullsOptions } from '~/web/github/queries';
 import { rememberSearch } from '~/web/router/remembered-search';
 
 export const Route = createFileRoute('/_workspace/github/')({
+  codeSplitGroupings: [['loader', 'component']],
   validateSearch: GithubSearchSchema,
   beforeLoad: rememberSearch('/github', GithubSearchSchema),
   loader: ({ context }) => {

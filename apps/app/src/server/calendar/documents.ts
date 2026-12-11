@@ -2,7 +2,6 @@ import { defineDoc } from '@earendil-works/pi-durable';
 import {
   CalendarEventEditSchema,
   CalendarEventInputSchema,
-  CalendarEventSchema,
   CalendarRevisionSchema,
 } from '@visor/shared/calendar/calendar';
 import type { CalendarEvent } from '@visor/shared/calendar/calendar';
@@ -20,11 +19,42 @@ export const CalendarDoc = defineDoc<{ events: Record<string, StoredCalendarEven
   initial: () => ({ events: {} }),
 });
 
-// Parsing makes nested values independent of a transaction's document proxies.
 export const publicCalendarEvent = ({
-  owner: _owner,
-  ...event
-}: StoredCalendarEvent): CalendarEvent => CalendarEventSchema.parse(event);
+  id,
+  revision,
+  title,
+  body,
+  location,
+  time,
+  links,
+  reminder,
+  createdAt,
+  updatedAt,
+}: StoredCalendarEvent): CalendarEvent => ({
+  id,
+  revision,
+  title,
+  body,
+  ...(location === undefined ? {} : { location }),
+  time:
+    time.kind === 'timed'
+      ? { kind: 'timed', start: time.start, end: time.end, timeZone: time.timeZone }
+      : { kind: 'all-day', startDate: time.startDate, endDate: time.endDate },
+  ...(links === undefined
+    ? {}
+    : {
+        links: {
+          ...(links.todoIds === undefined ? {} : { todoIds: [...links.todoIds] }),
+          ...(links.conversationKeys === undefined
+            ? {}
+            : { conversationKeys: [...links.conversationKeys] }),
+          ...(links.urls === undefined ? {} : { urls: [...links.urls] }),
+        },
+      }),
+  ...(reminder === undefined ? {} : { reminder }),
+  createdAt,
+  updatedAt,
+});
 
 export const parseCalendarEvent = (input: unknown) => parseRequest(CalendarEventInputSchema, input);
 

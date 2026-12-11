@@ -5,7 +5,10 @@ import VisorKit
 
 enum Surfaces {
   static func update(needs: Needs, dashboard: Dashboard?, client: VisorClient?) {
-    AppGroup.save(WidgetSnapshot.from(needs: needs, dashboard: dashboard, previous: AppGroup.snapshot))
+    let previous = AppGroup.snapshot
+    let next = WidgetSnapshot.from(needs: needs, dashboard: dashboard, previous: previous)
+
+    if next != previous { AppGroup.save(next) }
 
     if let dashboard { Task { await LiveActivities.sync(dashboard, client: client) } }
   }

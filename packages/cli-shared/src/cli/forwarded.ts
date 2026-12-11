@@ -1,16 +1,17 @@
-import { runDurableCli } from '@visor/cli-shared/cli/durable-cli';
-
 type Forwarded = { description: string; run: (args: string[]) => Promise<number> };
+
+const durableCli = async (args: string[]) =>
+  (await import('@visor/cli-shared/cli/durable-cli')).runDurableCli(args);
 
 /** Commands visor hands to another program with their arguments untouched, so its own parser never reads them. */
 export const FORWARDED_COMMANDS: Record<string, Forwarded> = {
   durable: {
     description: "The Visor backend's own commands: start, stop, status, share, instances and more",
-    run: (args) => runDurableCli(args),
+    run: (args) => durableCli(args),
   },
   auth: {
     description: 'Check or recover sign-in: password, two-factor, passkeys and single sign-on',
-    run: (args) => runDurableCli(['auth', ...args]),
+    run: (args) => durableCli(['auth', ...args]),
   },
   mcp: {
     description: "Connect other agent harnesses to Visor's tools and manage their tokens",

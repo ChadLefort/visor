@@ -30,18 +30,27 @@ export const useRunSpace = () => {
   const [workspace, setWorkspace] = useState<HTMLDivElement | null>(null);
   const [width, setWidth] = useState(0);
 
+  const observe = (node: HTMLDivElement | null) => {
+    setWorkspace(node);
+
+    if (node) setWidth(node.clientWidth);
+  };
+
   useEffect(() => {
     if (!workspace) return;
 
-    const observer = new ResizeObserver(() => setWidth(workspace.clientWidth));
+    const observer = new ResizeObserver(() => {
+      const next = workspace.clientWidth;
+
+      setWidth((current) => (current === next ? current : next));
+    });
 
     observer.observe(workspace);
 
     return () => observer.disconnect();
   }, [workspace]);
 
-  // A plain setter, so React hands it null when the workspace goes and nothing keeps the old one.
-  return { observe: setWorkspace, workspace, width, narrow: width > 0 && width < NARROW };
+  return { observe, workspace, width, narrow: width > 0 && width < NARROW };
 };
 
 const column = (width?: number) => (width === undefined ? 'minmax(0, 1fr)' : `${width}px`);

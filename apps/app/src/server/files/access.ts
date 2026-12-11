@@ -131,7 +131,6 @@ export class Handle {
     }
   };
 
-  // fallow-ignore-next-line unused-class-member -- See the class.
   entries = () => nativeEntries(this.fd);
 
   // fallow-ignore-next-line unused-class-member -- See the class.

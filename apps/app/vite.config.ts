@@ -6,6 +6,7 @@ import type { Connect, Plugin, UserConfig } from 'vite';
 import { cssOptions } from './src/build/css.ts';
 import { diffHighlightsHighlighter } from './src/build/diff-highlighter.ts';
 import { ghosttyWebFixes } from './src/build/ghostty-web.ts';
+import { reactAriaEnglishOnly } from './src/build/react-aria-locales.ts';
 import { reactCompilerOptions } from './src/build/react-compiler.ts';
 import { externalizeServerPackages, RESOURCE_PACKAGES } from './src/build/server-externals.ts';
 import { sqlText } from './src/build/sql-text.ts';
@@ -189,6 +190,11 @@ const CHUNK_GROUPS = [
   },
   HIGHLIGHTS_WASM_GROUP,
   {
+    name: 'diff-core',
+    test: /\/node_modules\/@pierre\/diffs\/dist\/(?:utils|i18n|constants\.js|sprite\.js|style\.js)/,
+    includeDependenciesRecursively: false,
+  },
+  {
     name: 'diff-renderer',
     test: /\/node_modules\/@pierre\/diffs\//,
     includeDependenciesRecursively: false,
@@ -245,6 +251,7 @@ export default defineConfig(async ({ command }): Promise<UserConfig> => {
       react({ compiler: reactCompilerOptions }),
       diffHighlightsHighlighter(),
       ghosttyWebFixes(),
+      reactAriaEnglishOnly(),
       sqlText(),
       textImports(),
       externalizeServerPackages(RESOURCE_PACKAGES),

@@ -60,9 +60,42 @@ nonisolated struct PictureBox: Sendable {
 @MainActor
 final class MediaStore {
   static let shared = MediaStore()
-  private let pictures = NSCache<NSString, UIImage>()
-  private let previews = NSCache<NSString, UIImage>()
+  private let pictures: NSCache<NSString, UIImage> = {
+    let cache = NSCache<NSString, UIImage>()
+
+    cache.countLimit = 32
+    cache.totalCostLimit = 24 * 1024 * 1024
+
+    return cache
+  }()
+  private let previews: NSCache<NSString, UIImage> = {
+    let cache = NSCache<NSString, UIImage>()
+
+    cache.countLimit = 24
+    cache.totalCostLimit = 8 * 1024 * 1024
+
+    return cache
+  }()
   private var sizes: [String: CGSize] = [:]
+
+  private init() {
+    NotificationCenter.default.addObserver(
+      forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main
+    ) { [weak self] _ in
+      MainActor.assumeIsolated {
+        self?.pictures.removeAllObjects()
+        self?.previews.removeAllObjects()
+      }
+    }
+  }
+
+  private static func byteCost(_ image: UIImage) -> Int {
+    if let cg = image.cgImage { return max(1, cg.bytesPerRow * cg.height) }
+
+    let scale = image.scale
+
+    return max(1, Int(image.size.width * scale * image.size.height * scale * 4))
+  }
 
   private func name(_ picture: Picture, _ client: VisorClient?) -> String {
     picture.source.map { "\(client?.server.origin.absoluteString ?? "")|\($0)" } ?? picture.id
@@ -108,10 +141,12 @@ final class MediaStore {
       image = try await Self.decoded(box: box) { data }
     }
 
-    pictures.setObject(image, forKey: key(picture, client, box: box))
+    let cost = Self.byteCost(image)
+
+    pictures.setObject(image, forKey: key(picture, client, box: box), cost: cost)
     sizes[name(picture, client)] = image.size
 
-    if box != nil { previews.setObject(image, forKey: name(picture, client) as NSString) }
+    if box != nil { previews.setObject(image, forKey: name(picture, client) as NSString, cost: cost) }
 
     return image
   }
@@ -237,7 +272,7 @@ extension Resource where Value == UIImage {
 }
 
 struct Pictures: View {
-  private static let single = CGSize(width: 420, height: 480)
+  private static let single = CGSize(width: 360, height: 480)
   private static let tile = CGSize(width: 140, height: 140)
   @Environment(\.mediaClient) private var mediaClient
   let pictures: [Picture]

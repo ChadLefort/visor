@@ -91,12 +91,16 @@ const initializePasswordlessOwner = async (
   }
 };
 
-export const bootstrapLocalProfile = async (input: {
+type BootstrapInput = {
   database: string;
   device: DeviceOptions;
   owner: LocalOwnerName;
   settings?: SettingsValues;
-}) => {
+  onCompromised?: () => void;
+  allowUpgrade?: boolean;
+};
+
+export const openBootstrappedStore = async (input: BootstrapInput) => {
   validateLocalOwnerName(input.owner);
   validatePasswordlessSettings(input.settings);
 
@@ -113,7 +117,11 @@ export const bootstrapLocalProfile = async (input: {
 
   await fresh.close();
 
-  const store = await openOwnedStore({ database });
+  const store = await openOwnedStore({
+    database,
+    onCompromised: input.onCompromised,
+    allowUpgrade: input.allowUpgrade,
+  });
 
   try {
     const current = await lstat(store.path);
@@ -122,8 +130,11 @@ export const bootstrapLocalProfile = async (input: {
       throw new Error('Fresh profile identity changed. Existing profiles cannot be claimed.');
     }
 
-    return await initializePasswordlessOwner(store, input);
-  } finally {
+    const principal = await initializePasswordlessOwner(store, input);
+
+    return { store, principal };
+  } catch (error) {
     await store.close();
+    throw error;
   }
 };

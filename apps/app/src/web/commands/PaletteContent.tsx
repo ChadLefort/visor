@@ -1,4 +1,4 @@
-import { Input } from '@visor/ui/controls/controls';
+import { Input, Modal } from '@visor/ui/controls/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { usePickerKeys } from '@visor/ui/vim/usePickerKeys';
 import { VimMode } from '@visor/ui/vim/VimMode';
@@ -8,17 +8,21 @@ import type { FC } from 'react';
 import {
   Autocomplete,
   Collection,
+  Dialog,
   Header,
   Keyboard,
   ListBox,
   ListBoxItem,
   ListBoxSection,
+  ModalOverlay,
   Text,
   TextField,
   ToggleButton,
   ToggleButtonGroup,
   useFilter,
 } from 'react-aria-components';
+
+import './assets/command-palette.css';
 
 import { PaletteFooter } from './PaletteFooter';
 import { usePaletteSections } from './usePaletteSections';
@@ -179,7 +183,7 @@ const PaletteResults: FC<PaletteResultsProps> = ({
 
 type PaletteContentProps = { close: () => void; autoFocus: boolean };
 
-export const PaletteContent: FC<PaletteContentProps> = ({ close, autoFocus }) => {
+const PaletteContent: FC<PaletteContentProps> = ({ close, autoFocus }) => {
   const [category, setCategory] = useState<PaletteCategory>('all');
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<string>();
@@ -188,11 +192,17 @@ export const PaletteContent: FC<PaletteContentProps> = ({ close, autoFocus }) =>
   const keys = usePickerKeys({ onClose: close });
 
   // Jira and GitHub already matched the query, perhaps on text the row doesn't show.
-  const entries = sections
-    .flatMap((section) => section.entries)
-    .filter((entry) => entry.found || contains(`${entry.label} ${entry.detail ?? ''}`, query));
+  const allEntries = sections.flatMap((section) => section.entries);
 
-  const found = new Set(entries.flatMap((entry) => (entry.found ? [entry.id] : [])));
+  const entries = query
+    ? allEntries.filter(
+        (entry) => entry.found || contains(`${entry.label} ${entry.detail ?? ''}`, query),
+      )
+    : allEntries;
+
+  const found = query
+    ? new Set(entries.flatMap((entry) => (entry.found ? [entry.id] : [])))
+    : undefined;
 
   const active = entries.find((entry) => entry.id === selected) ?? entries[0];
 
@@ -203,7 +213,11 @@ export const PaletteContent: FC<PaletteContentProps> = ({ close, autoFocus }) =>
         setQuery(value);
         setSelected(undefined);
       }}
-      filter={(text, input, node) => found.has(String(node.key)) || contains(text, input)}
+      filter={
+        query
+          ? (text, input, node) => Boolean(found?.has(String(node.key))) || contains(text, input)
+          : undefined
+      }
     >
       <PaletteHeader
         focusSearch={autoFocus}
@@ -234,3 +248,25 @@ export const PaletteContent: FC<PaletteContentProps> = ({ close, autoFocus }) =>
     </Autocomplete>
   );
 };
+
+type PaletteDialogProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  autoFocus: boolean;
+};
+
+export const PaletteDialog: FC<PaletteDialogProps> = ({ open, onOpenChange, autoFocus }) => (
+  <ModalOverlay
+    className="command-palette-overlay"
+    isOpen={open}
+    onOpenChange={onOpenChange}
+    isDismissable
+    data-command-palette-overlay
+  >
+    <Modal className="command-palette">
+      <Dialog className="command-palette-dialog" aria-label="Command palette">
+        <PaletteContent close={() => onOpenChange(false)} autoFocus={autoFocus} />
+      </Dialog>
+    </Modal>
+  </ModalOverlay>
+);

@@ -1,8 +1,10 @@
+/** @vitest-environment happy-dom */
 import { expect, it } from 'bun:test';
 
+import { waitFor } from '@testing-library/react';
+import { renderComponent } from '@visor/testing/render.fixture';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { loadYaml } from '../messages/skill-presentation';
 import { ToolCallRow } from './ToolActivity';
 
 const skillRead = (
@@ -27,7 +29,11 @@ it('shows a SKILL.md read as a plain read until YAML is here, then as the skill'
   expect(plain).toContain('SKILL.md');
   expect(plain).not.toContain('jira-tickets');
 
-  await loadYaml();
+  const view = renderComponent(skillRead);
+
+  await waitFor(() => {
+    expect(view.container.textContent).toContain('jira-tickets');
+  });
 
   const skill = renderToStaticMarkup(skillRead);
 

@@ -55,12 +55,14 @@ export const calendarRangeInstants = (range: CalendarRange) => ({
   end: parseDate(range.end).toDate(range.timeZone).toISOString(),
 });
 
-const calendarEventOverlaps = (event: CalendarEvent, range: CalendarRange) => {
+const calendarEventOverlaps = (
+  event: Pick<CalendarEvent, 'time'>,
+  range: CalendarRange,
+  bounds: { start: string; end: string },
+) => {
   if (event.time.kind === 'all-day') {
     return event.time.startDate < range.end && event.time.endDate > range.start;
   }
-
-  const bounds = calendarRangeInstants(range);
 
   return event.time.start < bounds.end && event.time.end > bounds.start;
 };
@@ -74,16 +76,20 @@ const listCalendarEvents = async (
   const principal = ownerOf(options, OWNER_REQUIRED, owner);
   const range = parseRequest(CalendarRangeSchema, input);
   const doc = await options.harness().snapshot(CalendarDoc, options.root().id, context);
+  const bounds = calendarRangeInstants(range);
 
   return Object.values(doc?.events ?? {})
-    .filter((event) => event.owner.id === principal.id)
+    .filter(
+      (event) => event.owner.id === principal.id && calendarEventOverlaps(event, range, bounds),
+    )
     .map(publicCalendarEvent)
-    .filter((event) => calendarEventOverlaps(event, range))
     .sort((a, b) => {
       const startA = a.time.kind === 'all-day' ? a.time.startDate : a.time.start;
       const startB = b.time.kind === 'all-day' ? b.time.startDate : b.time.start;
 
-      return startA.localeCompare(startB) || a.id.localeCompare(b.id);
+      return (
+        (startA < startB ? -1 : startA > startB ? 1 : 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+      );
     });
 };
 

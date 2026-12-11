@@ -6,7 +6,7 @@ import { Compass, RotateCcw, TriangleAlert } from 'lucide-react';
 import type { FC } from 'react';
 import { Button } from 'react-aria-components';
 
-import { PageRowsSkeleton } from '~/web/panels/PageSkeletons';
+import { PageRowsSkeleton } from '~/web/panels/PageRowsSkeleton';
 
 import { isChunkLoadError } from './new-build';
 

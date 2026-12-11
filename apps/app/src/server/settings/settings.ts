@@ -1,6 +1,5 @@
 import { join, resolve } from 'node:path';
 
-import { getAgentDir } from '@earendil-works/pi-coding-agent';
 import { storedHomeCards } from '@visor/shared/home/home-cards';
 import { isRailEntry, isViewId } from '@visor/shared/navigation/views';
 import { isLoopbackHost } from '@visor/shared/network';
@@ -9,13 +8,13 @@ import { settingsDefaults, SettingsValuesSchema } from '@visor/shared/settings/s
 import type { SettingsValues } from '@visor/shared/settings/settings';
 import * as z from 'zod/mini';
 
-import { homeDirectory } from '~/server/runtime/home';
+import { homeDirectory, piAgentDir } from '~/server/runtime/home';
 
 export const defaultSettings = (): SettingsValues =>
   SettingsValuesSchema.parse({
     ...settingsDefaults(),
     skillsRoot: join(homeDirectory(), '.agents/skills'),
-    agentsRoot: resolve(getAgentDir(), 'agents'),
+    agentsRoot: resolve(piAgentDir(), 'agents'),
   });
 
 const SettingsInputSchema = z.record(z.string(), z.unknown());

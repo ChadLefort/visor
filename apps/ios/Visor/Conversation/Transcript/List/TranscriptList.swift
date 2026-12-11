@@ -5,6 +5,7 @@ import UIKit
 final class TranscriptScroll {
   fileprivate(set) var atLatest = true
   fileprivate(set) var userScrolling = false
+  fileprivate(set) var typingVisible = true
   @ObservationIgnored fileprivate weak var owner: TranscriptController?
 
   func toLatest() { owner?.toLatest() }
@@ -116,6 +117,7 @@ final class TranscriptController: UIViewController, UICollectionViewDelegate, UI
     let registration = UICollectionView.CellRegistration<TranscriptCell, String> { [weak self] cell, _, id in
       guard let self else { return }
 
+      cell.representedID = id
       cell.contentConfiguration = UIHostingConfiguration {
         self.content(id)
           .id(id)
@@ -175,6 +177,7 @@ final class TranscriptController: UIViewController, UICollectionViewDelegate, UI
 
     self.waiting = nil
 
+    let wasEmpty = ids.isEmpty
     let anchors = following ? [] : visibleAnchors()
     let next = Set(waiting.ids)
     let shown = Set(ids)
@@ -189,6 +192,12 @@ final class TranscriptController: UIViewController, UICollectionViewDelegate, UI
     ids = waiting.ids
     UIView.performWithoutAnimation {
       dataSource.apply(snapshot, animatingDifferences: false)
+
+      if wasEmpty && following && !waiting.ids.isEmpty {
+        layout.prepare()
+        pin()
+      }
+
       collection.layoutIfNeeded()
     }
 
@@ -387,6 +396,26 @@ final class TranscriptController: UIViewController, UICollectionViewDelegate, UI
   func scrollViewDidScrollToTop(_ scrollView: UIScrollView) { toTop = false }
 
   func scrollViewDidScroll(_ scrollView: UIScrollView) { updateAtLatest() }
+
+  func collectionView(
+    _ collectionView: UICollectionView, willDisplay cell: UICollectionViewCell, forItemAt indexPath: IndexPath
+  ) {
+    if (cell as? TranscriptCell)?.representedID == "partial-reply", !scroll.typingVisible {
+      scroll.typingVisible = true
+    }
+  }
+
+  func collectionView(
+    _ collectionView: UICollectionView, didEndDisplaying cell: UICollectionViewCell, forItemAt indexPath: IndexPath
+  ) {
+    guard (cell as? TranscriptCell)?.representedID == "partial-reply" else { return }
+
+    let stillVisible = collectionView.visibleCells.contains {
+      ($0 as? TranscriptCell)?.representedID == "partial-reply"
+    }
+
+    if scroll.typingVisible != stillVisible { scroll.typingVisible = stillVisible }
+  }
 }
 
 private final class TranscriptCollectionView: UICollectionView {
@@ -404,6 +433,8 @@ private final class TranscriptCollectionView: UICollectionView {
 }
 
 private final class TranscriptCell: UICollectionViewCell {
+  var representedID: String?
+
   override init(frame: CGRect) {
     super.init(frame: frame)
     clipsToBounds = true

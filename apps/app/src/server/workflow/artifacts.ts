@@ -11,7 +11,6 @@ import {
 } from '@visor/shared/chats/artifacts';
 import type { ArtifactKind } from '@visor/shared/chats/artifacts';
 import { toolRegistration } from '@visor/shared/tools/tool-catalog';
-import mermaidScript from 'mermaid/dist/mermaid.min.js' with { type: 'text' };
 
 import type { SandboxRule } from '~/server/sandbox/rules';
 
@@ -218,12 +217,19 @@ export const artifactResponse = (
   });
 };
 
+let mermaidScript: Promise<string> | undefined;
+
+const loadMermaidScript = () =>
+  (mermaidScript ??= import('mermaid/dist/mermaid.min.js', { with: { type: 'text' } }).then(
+    (module) => module.default,
+  ));
+
 /**
  * Mermaid for diagrams, built into Visor, under the artifacts' own rules. Public: a diagram's
  * opaque origin carries no session, and `same-origin` would refuse it.
  */
-export const mermaidScriptResponse = () =>
-  new Response(mermaidScript, {
+export const mermaidScriptResponse = async () =>
+  new Response(await loadMermaidScript(), {
     headers: {
       ...artifactHeaders({ type: 'text/javascript; charset=utf-8' }, []),
       'Cross-Origin-Resource-Policy': 'cross-origin',

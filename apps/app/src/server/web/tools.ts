@@ -3,20 +3,18 @@ import { int, obj, opt, str } from '@earendil-works/pi-schema';
 import type { WebFetchProvider, WebSearchProvider } from '@visor/shared/settings/settings';
 import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 import { webUrl } from '@visor/shared/wire';
-import type { Element, Nodes, Root } from 'hast';
-import { fromHtml } from 'hast-util-from-html';
-import { fromParse5 } from 'hast-util-from-parse5';
-import { toMdast } from 'hast-util-to-mdast';
-import { toText } from 'hast-util-to-text';
-import { gfmToMarkdown } from 'mdast-util-gfm';
-import { toMarkdown } from 'mdast-util-to-markdown';
-import { parse } from 'parse5';
 import * as z from 'zod';
 
 import { publicRequests, publicUrl, resolveHost } from '~/server/browser/local-address';
 import type { ResolveHost } from '~/server/browser/local-address';
 import { fetchVetted } from '~/server/images/remote-image';
 import { textOutput } from '~/server/tools/text-output';
+
+import type * as HtmlText from './html-text';
+
+let htmlTextModule: Promise<typeof HtmlText> | undefined;
+
+const loadHtmlText = () => (htmlTextModule ??= import('./html-text'));
 
 type WebPreferences = {
   webSearchProvider?: WebSearchProvider;
@@ -44,65 +42,9 @@ const missingKey = (name: string, service: string) =>
     `Settings choose ${service}, which needs ${name} in the shell profile. Set it and restart the backend, or pick another provider.`,
   );
 
-// Comments, `<noscript>` and `<object>` fallbacks are only noise to an agent.
-const IGNORED = { noscript: () => undefined, object: () => undefined };
-const NODES = { comment: () => undefined };
-
-const HIDING_STYLE =
-  /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)\s*(?:!important\s*)?(?:;|$)/i;
-
-// What a reader never sees stays out too, so a page can't slip an agent hidden instructions.
-const hidden = ({ properties }: Element) =>
-  (properties.hidden !== undefined && properties.hidden !== false) ||
-  properties.ariaHidden === 'true' ||
-  (typeof properties.style === 'string' && HIDING_STYLE.test(properties.style));
-
-const dropHidden = (node: Root | Element) => {
-  node.children = node.children.filter((child) => child.type !== 'element' || !hidden(child));
-
-  for (const child of node.children) if (child.type === 'element') dropHidden(child);
-};
-
-const findTitle = (node: Nodes): Element | undefined => {
-  if (node.type === 'element' && node.tagName === 'title') return node;
-
-  if (!('children' in node) || (node.type === 'element' && node.tagName === 'svg')) {
-    return undefined;
-  }
-
-  for (const child of node.children) {
-    const title = findTitle(child);
-
-    if (title) return title;
-  }
-
-  return undefined;
-};
-
-const plainText = (html: string) => toText(fromHtml(html, { fragment: true })).trim();
-
-const htmlText = (html: string) => {
-  // Parsed with scripting on, as a browser reads it, so a `<noscript>` stays out whole.
-  const tree = fromParse5(parse(html));
-
-  if (tree.type !== 'root') return { title: '', text: '' };
-
-  const title = findTitle(tree);
-
-  dropHidden(tree);
-
-  const markdown = toMarkdown(toMdast(tree, { handlers: IGNORED, nodeHandlers: NODES }), {
-    bullet: '-',
-    extensions: [gfmToMarkdown()],
-    handlers: { break: () => '\n' },
-  });
-
-  return { title: title ? toText(title).trim() : '', text: markdown.trim() };
-};
-
 const string = (value: unknown) => (typeof value === 'string' ? value : '');
 
-const snippet = (text: string) => {
+const snippet = (plainText: (html: string) => string, text: string) => {
   const line = plainText(text).replaceAll(/\s+/g, ' ');
 
   return line.length > 300 ? `${line.slice(0, 300)}…` : line;
@@ -129,8 +71,10 @@ const ScrapeSchema = z.object({
   }),
 });
 
-const results = (items: unknown): SearchResult[] =>
-  ResultsSchema.parse(items).flatMap((item) => {
+const results = async (items: unknown): Promise<SearchResult[]> => {
+  const { plainText } = await loadHtmlText();
+
+  return ResultsSchema.parse(items).flatMap((item) => {
     const result = ResultSchema.safeParse(item);
 
     return result.success
@@ -138,11 +82,12 @@ const results = (items: unknown): SearchResult[] =>
           {
             title: plainText(string(result.data.title)),
             url: result.data.url,
-            description: snippet(string(result.data.description)),
+            description: snippet(plainText, string(result.data.description)),
           },
         ]
       : [];
   });
+};
 
 const key = (name: string) => process.env[name]?.trim() || undefined;
 
@@ -208,7 +153,7 @@ const braveSearch = async (
 
   return {
     source: 'Brave Search',
-    results: results(BraveSchema.safeParse(body).data?.web.results),
+    results: await results(BraveSchema.safeParse(body).data?.web.results),
   };
 };
 
@@ -235,7 +180,7 @@ const firecrawlSearch = async (
   const data = FirecrawlSchema.safeParse(body).data?.data;
   const web = FirecrawlDataSchema.safeParse(data);
 
-  return { source: 'Firecrawl', results: results(web.success ? web.data.web : data) };
+  return { source: 'Firecrawl', results: await results(web.success ? web.data.web : data) };
 };
 
 const search = async (client: WebClient, query: string, count: number, signal?: AbortSignal) => {
@@ -344,7 +289,7 @@ const direct = async (client: WebClient, url: string, signal?: AbortSignal) => {
 
   if (!type.includes('html')) return { title: '', text: body, source: 'direct fetch' };
 
-  return { ...htmlText(body), source: 'direct fetch' };
+  return { ...(await loadHtmlText()).htmlText(body), source: 'direct fetch' };
 };
 
 const read = async (client: WebClient, url: string, signal?: AbortSignal) => {
