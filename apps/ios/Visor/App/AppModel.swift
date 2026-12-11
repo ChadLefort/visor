@@ -343,7 +343,11 @@ final class AppModel {
       let member = link.others.first(where: { $0.url == url })
     else { return }
 
-    await switchTo(member)
+    do {
+      try await open(member)
+    } catch {
+      Self.log.notice("Couldn't return to the linked instance: \(String(describing: error))")
+    }
   }
 
   @discardableResult
@@ -370,28 +374,32 @@ final class AppModel {
   }
 
   func switchTo(_ instance: LinkMember) async {
+    do {
+      try await open(instance)
+    } catch {
+      failure = LinkedGroup.problem(error, instance: instance)
+    }
+  }
+
+  private func open(_ instance: LinkMember) async throws {
     sidebarOpen = false
 
     if instance.url == group.link?.selfURL, ownVisor == nil { return }
 
     if instance.url == ownURL { return switchHome() }
 
-    do {
-      let linked = try await linkedClient(instance)
+    let linked = try await linkedClient(instance)
 
-      if ownVisor == nil {
-        ownVisor = client
-        ownURL = group.link?.selfURL
-        homeName = group.link?.members.first { $0.url == group.link?.selfURL }?.name
-      }
-
-      viewing = instance
-      UserDefaults.standard.set(instance.url, forKey: Self.shownInstanceKey)
-      leaveTabs()
-      show(linked)
-    } catch {
-      failure = LinkedGroup.problem(error, instance: instance)
+    if ownVisor == nil {
+      ownVisor = client
+      ownURL = group.link?.selfURL
+      homeName = group.link?.members.first { $0.url == group.link?.selfURL }?.name
     }
+
+    viewing = instance
+    UserDefaults.standard.set(instance.url, forKey: Self.shownInstanceKey)
+    leaveTabs()
+    show(linked)
   }
 
   func switchHome() {
