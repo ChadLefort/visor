@@ -12,6 +12,7 @@ import {
 import { constants, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { compileLauncher } from './compile-launcher';
@@ -379,6 +380,50 @@ test.skipIf(!mac)('a keeper passes SIGTERM to its backend and ends as it does', 
   expect(await child.exited).toBe(0);
   expect(await readFile(drained, 'utf8')).toBe('yes');
 });
+
+test.skipIf(!mac)(
+  'the launcher keeps a compiled visor-backend directly and forwards pre-upgrade shared-backend.js args',
+  async () => {
+    const { root, bin, resources } = await nativeFixture();
+
+    await copyFile(background, join(bin, 'Visor'));
+    await writeFile(join(bin, 'visor-backend'), `#!/bin/sh\nprintf '%s\\n' "$@"\n`, {
+      mode: 0o755,
+    });
+
+    const direct = Bun.spawn(
+      [join(bin, 'launcher'), '--backend', '--root', root, '--resources', resources],
+      { cwd: resources, env: { HOME: root }, stdout: 'pipe' },
+    );
+
+    expect(await direct.exited).toBe(0);
+    expect((await new Response(direct.stdout).text()).trim().split('\n')).toEqual([
+      '--root',
+      root,
+      '--resources',
+      resources,
+    ]);
+
+    const legacy = Bun.spawn(
+      [
+        join(bin, 'Visor'),
+        '--no-env-file',
+        join(resources, 'app/server/shared-backend.js'),
+        DESKTOP_RUNTIME.ownerEnvironmentReady,
+        '--root',
+        root,
+      ],
+      { cwd: resources, env: { HOME: root }, stdout: 'pipe' },
+    );
+
+    expect(await legacy.exited).toBe(0);
+    expect((await new Response(legacy.stdout).text()).trim().split('\n')).toEqual([
+      DESKTOP_RUNTIME.ownerEnvironmentReady,
+      '--root',
+      root,
+    ]);
+  },
+);
 
 test('native launcher returns exec failures and rejects a missing HOME before spawning', async () => {
   const { root, bin } = await nativeFixture();

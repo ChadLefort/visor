@@ -52,6 +52,104 @@ test('only the desktop app’s backend daemon can start at login', () => {
   expect(daemonLaunch([...argv, '--port', '4100'], launch.executable, 'darwin')).toBeUndefined();
 });
 
+test('a compiled desktop backend binary can start at login without a script path', async () => {
+  const home = await mkdtemp(join(tmpdir(), 'pi-login-home-'));
+
+  homes.push(home);
+
+  const macBinary = join(home, 'Visor.app/Contents/MacOS/visor-backend');
+  const linuxBinary = '/opt/visor-desktop/bin/visor-backend';
+
+  const compiledMac = daemonLaunch(
+    [
+      'bun',
+      '/$bunfs/root/backend-aot-entry.ts',
+      '--root',
+      launch.root,
+      '--resources',
+      launch.resources,
+    ],
+    macBinary,
+    'darwin',
+  );
+
+  expect(compiledMac).toEqual({
+    executable: macBinary,
+    root: launch.root,
+    resources: launch.resources,
+  });
+
+  const compiledLinux = daemonLaunch(
+    [
+      'bun',
+      '/$bunfs/root/backend-aot-entry.ts',
+      '--root',
+      linuxLaunch.root,
+      '--resources',
+      linuxLaunch.resources,
+    ],
+    linuxBinary,
+    'linux',
+  );
+
+  expect(compiledLinux).toEqual({
+    executable: linuxBinary,
+    root: linuxLaunch.root,
+    resources: linuxLaunch.resources,
+  });
+
+  expect(
+    daemonLaunch(
+      [
+        'bun',
+        '/$bunfs/root/backend-aot-entry.ts',
+        '--root',
+        launch.root,
+        '--resources',
+        launch.resources,
+      ],
+      '/repo/apps/app/dist/server/visor-backend',
+      'darwin',
+    ),
+  ).toBeUndefined();
+
+  const agent = createLoginAgent({
+    launch: compiledMac,
+    account: async () => ({ username: 'owner', home }),
+    platform: 'darwin',
+    systemctl: noSystemd,
+  });
+
+  await agent.setEnabled(true);
+
+  const plist = await readFile(
+    join(home, 'Library/LaunchAgents/dev.visor.desktop.backend.plist'),
+    'utf8',
+  );
+
+  expect(parse(plist)).toMatchObject({
+    ProgramArguments: [macBinary, '--root', launch.root, '--resources', launch.resources],
+  });
+
+  const linuxAgent = createLoginAgent({
+    launch: compiledLinux,
+    account: async () => ({ username: 'owner', home }),
+    platform: 'linux',
+    systemctl: async () => {},
+  });
+
+  await linuxAgent.setEnabled(true);
+
+  const unit = await readFile(
+    join(home, '.config/systemd/user/dev.visor.desktop.backend.service'),
+    'utf8',
+  );
+
+  expect(unit).toContain(
+    `ExecStart="${linuxBinary}" "--root" "${linuxLaunch.root}" "--resources" "${linuxLaunch.resources}"`,
+  );
+});
+
 const macAgent = async (root = launch.root) => {
   const home = await mkdtemp(join(tmpdir(), 'pi-login-home-'));
 

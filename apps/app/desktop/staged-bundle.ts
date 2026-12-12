@@ -27,18 +27,22 @@ export const verifyDesktopBundle = async (app: string) => {
 
   if (platform === 'macos-arm64') await verifyBundleIdentifier(app);
 
-  for (const path of [
-    `${binaries}/launcher`,
-    layout.bun,
-    `${resources}/main.js`,
-    `${layout.app}/${DESKTOP_RUNTIME.ssr}`,
-  ]) {
+  for (const path of [`${binaries}/launcher`, layout.bun, `${resources}/main.js`]) {
     if (!files.some((file) => file.path === path)) {
       throw new Error(`Incomplete Visor bundle: ${path}`);
     }
   }
 
-  for (const executable of ['launcher', 'bun']) {
+  const hasBackend = files.some((file) => file.path === layout.backend);
+  const hasServer = files.some((file) => file.path === `${layout.app}/${DESKTOP_RUNTIME.ssr}`);
+
+  if (!hasBackend && !hasServer) {
+    throw new Error(`Incomplete Visor bundle: ${layout.backend}`);
+  }
+
+  const executables = ['launcher', 'bun', ...(hasBackend ? [DESKTOP_RUNTIME.helpers.backend] : [])];
+
+  for (const executable of executables) {
     if (((await lstat(join(app, binaries, executable))).mode & 0o111) === 0) {
       throw new Error(`Non-executable Visor runtime: ${executable}`);
     }

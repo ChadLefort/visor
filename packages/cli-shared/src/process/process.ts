@@ -57,6 +57,7 @@ const EXCLUDED_PROCESSES = [
   // Mac app, and the backend's entry wherever the app is installed.
   /Visor[^/]*\.app\//,
   new RegExp(`/${DESKTOP_RUNTIME.daemon.replaceAll('.', String.raw`\.`)}(?:\\s|$)`),
+  new RegExp(`/${DESKTOP_RUNTIME.helpers.backend}(?:\\s|$)`),
 ];
 
 const parseLsofOutput = (output: string, matchers: string[]): RunningProcess[] => {

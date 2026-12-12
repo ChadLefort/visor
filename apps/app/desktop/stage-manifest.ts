@@ -1,5 +1,5 @@
 import { lstat } from 'node:fs/promises';
-import { basename, dirname, join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import * as z from 'zod';
 
@@ -20,18 +20,6 @@ export const STAGE_RESOURCES = {
   [STAGED.bin]: DESKTOP_RUNTIME.tools,
   [STAGED.visorBundle]: DESKTOP_RUNTIME.visorBundle,
 };
-
-const runtimeSources = {
-  [DESKTOP_RUNTIME.daemon]: 'src/server/local-backend/daemon.ts',
-  [DESKTOP_RUNTIME.cli]: 'src/server/local-backend/cli.ts',
-  [DESKTOP_RUNTIME.ssr]: 'server-ssr/server.js',
-} as const;
-
-export const RUNTIME_ENTRIES = Object.entries(runtimeSources).map(([output, source]) => ({
-  output,
-  source,
-  generated: `${basename(source).replace(/\.[^.]+$/, '')}.js`,
-}));
 
 // The Electrobun host loads these packages outside the backend bundle.
 export const HOST_PACKAGES = [

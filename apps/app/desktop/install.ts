@@ -59,10 +59,23 @@ const appIsRunning = async (app: string) => {
     return false;
   }
 
-  const { code, stdout } = await capture(
-    ['/usr/sbin/lsof', '-t', join(app, bundleLayout(desktopPlatform()).bun)],
-    { env: { PATH: SYSTEM_PATH }, stderr: 'ignore' },
-  );
+  const layout = bundleLayout(desktopPlatform());
+  const candidates = [join(app, layout.bun), join(app, layout.backend)];
+
+  const existing = (
+    await Promise.all(
+      candidates.map(async (path) => ((await optionalStat(path)) ? path : undefined)),
+    )
+  ).filter((path): path is string => path !== undefined);
+
+  if (existing.length === 0) {
+    return false;
+  }
+
+  const { code, stdout } = await capture(['/usr/sbin/lsof', '-t', ...existing], {
+    env: { PATH: SYSTEM_PATH },
+    stderr: 'ignore',
+  });
 
   if (code !== 0 && code !== 1) {
     throw new Error('Could not verify whether Visor is running.');

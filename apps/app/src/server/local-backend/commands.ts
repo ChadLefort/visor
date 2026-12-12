@@ -1,5 +1,5 @@
 import { access } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 import { docsUrl } from '@visor/shared/site';
@@ -149,15 +149,29 @@ type ParsedBackendCommand = Exclude<ReturnType<typeof parseBackendArguments>, { 
 const sharingLine = (sharing: SharingStatus) =>
   `Visor LAN sharing: ${sharing.state}${sharing.url ? ` at ${sharing.url}` : ''}.`;
 
-const openBackendClient = (parsed: ParsedBackendCommand, root: string, resourcesPath: string) =>
+const daemonPathFor = async (resourcesPath: string) => {
+  const binary = installed
+    ? join(dirname(process.execPath), DESKTOP_RUNTIME.helpers.backend)
+    : join(resourcesPath, DESKTOP_RUNTIME.daemonBinary);
+
+  if (await Bun.file(binary).exists()) return binary;
+
+  return installed
+    ? join(resourcesPath, DESKTOP_RUNTIME.daemon)
+    : join(import.meta.dir, 'daemon.ts');
+};
+
+const openBackendClient = async (
+  parsed: ParsedBackendCommand,
+  root: string,
+  resourcesPath: string,
+) =>
   parsed.command === 'start'
     ? ensureBackend(
         {
           root,
           resourcesPath,
-          daemonPath: installed
-            ? join(resourcesPath, DESKTOP_RUNTIME.daemon)
-            : join(import.meta.dir, 'daemon.ts'),
+          daemonPath: await daemonPathFor(resourcesPath),
         },
         { spawn: spawnDaemon() },
       )

@@ -35,10 +35,16 @@ void root.catch(() => {});
 
 const resourcesPath = desktopResourcesPath(import.meta.dir);
 
-// Checked while the window's setup is read, since the backend's spawn waits on it.
-const runtimeChecked = verifyBundledRuntime(resourcesPath).then(() => clock.mark('runtime check'));
+let runtimeChecked: Promise<void> | undefined;
 
-void runtimeChecked.catch(() => {});
+const checkRuntime = () => {
+  if (!runtimeChecked) {
+    runtimeChecked = verifyBundledRuntime(resourcesPath).then(() => clock.mark('runtime check'));
+    void runtimeChecked.catch(() => {});
+  }
+
+  return runtimeChecked;
+};
 
 const store = launcherStore(
   async () => Boolean(await demoHome()) || !(await readKeepEnvironment(await root)),
@@ -105,13 +111,19 @@ const startApplication = async (
 
   void environment.catch(() => {});
 
-  if (!setup.backend) await runtimeChecked;
+  if (!setup.backend) await checkRuntime();
+
+  const backendBinary = join(dirname(process.execPath), DESKTOP_RUNTIME.helpers.backend);
+
+  const daemonPath = (await Bun.file(backendBinary).exists())
+    ? backendBinary
+    : resolve(resourcesPath, DESKTOP_RUNTIME.daemon);
 
   const application = await startDesktopClient(
     {
       resourcesPath,
       root: await root,
-      daemonPath: resolve(resourcesPath, DESKTOP_RUNTIME.daemon),
+      daemonPath,
     },
     async (options) =>
       setup.backend ??
@@ -140,7 +152,10 @@ const started = await startDesktop({
   loadNative: () => import('./electrobun-host'),
   onWindowSetup: () => clock.mark('window setup'),
   onNativeLoaded: () => clock.mark('native code'),
-  onWindow: () => clock.mark('window'),
+  onWindow: () => {
+    clock.mark('window');
+    void checkRuntime();
+  },
   onLaunchShown: () => clock.mark('first frame'),
   onPageLoaded: (application) => {
     clock.mark('page loaded');
@@ -151,7 +166,7 @@ const started = await startDesktop({
       });
   },
   onStarted: (lifecycle) => {
-    void runtimeChecked.catch(async (error: unknown) => {
+    void checkRuntime().catch(async (error: unknown) => {
       console.error('Visor could not start:', error instanceof Error ? error.message : error);
       await lifecycle.shutdown().catch(() => {});
 

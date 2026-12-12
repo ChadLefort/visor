@@ -211,11 +211,21 @@ export const parseDaemonArguments = (args: string[]) => {
   return { help: false, ...backendPaths(values), ...daemonPort(values.port) } as const;
 };
 
+const compiled = Bun.main.startsWith('/$bunfs/');
+const checkoutBinary = compiled && process.execPath.endsWith(`/${DESKTOP_RUNTIME.daemonBinary}`);
+
 // The app bundles this module into a shared chunk, so the entry script, not this file, tells
 // whether it runs installed: the daemon and the CLI are the app's two backend entries.
-export const installed = [DESKTOP_RUNTIME.daemon, DESKTOP_RUNTIME.cli].some((entry) =>
-  Bun.main.endsWith(`/${entry}`),
-);
+export const installed =
+  (compiled && !checkoutBinary) ||
+  [DESKTOP_RUNTIME.daemon, DESKTOP_RUNTIME.cli].some((entry) => Bun.main.endsWith(`/${entry}`));
 
-export const defaultBackendResources = () =>
-  installed ? resolve(dirname(Bun.main), '..') : resolve(import.meta.dir, '../../..', 'dist');
+export const defaultBackendResources = () => {
+  if (checkoutBinary) return resolve(dirname(process.execPath), '..');
+
+  if (compiled) return resolve(dirname(process.execPath), '..', 'Resources/app');
+
+  return installed
+    ? resolve(dirname(Bun.main), '..')
+    : resolve(import.meta.dir, '../../..', 'dist');
+};

@@ -47,9 +47,14 @@ const app = join(build, layout.bundle);
 const binaries = join(app, layout.binaries);
 const resources = join(app, layout.resources);
 const runtime = join(project, STAGED.runtime, 'bun');
+const backend = join(project, STAGED.runtime, DESKTOP_RUNTIME.helpers.backend);
 
 if (!lstatSync(runtime).isFile() || lstatSync(runtime).isSymbolicLink()) {
   throw new Error('Staged Bun must be a regular executable.');
+}
+
+if (!lstatSync(backend).isFile() || lstatSync(backend).isSymbolicLink()) {
+  throw new Error('Staged backend must be a regular executable.');
 }
 
 const record = await recordedRuntime(join(project, STAGED.runtime));
@@ -127,6 +132,8 @@ const finishMacBundle = async () => {
 
 copyFileSync(runtime, join(binaries, 'bun'));
 chmodSync(join(binaries, 'bun'), 0o755);
+copyFileSync(backend, join(binaries, DESKTOP_RUNTIME.helpers.backend));
+chmodSync(join(binaries, DESKTOP_RUNTIME.helpers.backend), 0o755);
 // Ours in place of Electrobun's: Bun starts without reading a .env, in a known environment.
 await compileLauncher(join(project, 'desktop/launcher.c'), join(binaries, 'launcher'));
 chmodSync(join(binaries, 'launcher'), 0o755);

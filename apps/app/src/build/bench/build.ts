@@ -30,6 +30,7 @@ export const buildApp = async () => {
     BUILD,
     '--manifest',
   ]);
+  await run([process.execPath, join(root, 'src/build/backend-aot.ts'), BUILD]);
   await run([process.execPath, join(root, '../cli/tooling/build.ts'), VISOR], {
     ...process.env,
     ...BACKEND_ONLY_ENVIRONMENT,

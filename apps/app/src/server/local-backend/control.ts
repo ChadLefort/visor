@@ -907,7 +907,7 @@ export const startBackendControl = async (
 
   await removePreviousBackend(input, paths);
 
-  const daemon = await daemonFile(Bun.main);
+  const daemon = await daemonFile(Bun.main.startsWith('/$bunfs/') ? process.execPath : Bun.main);
 
   const descriptor: Descriptor = {
     version: 1,

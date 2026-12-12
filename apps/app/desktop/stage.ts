@@ -16,6 +16,7 @@ import * as z from 'zod/mini';
 import { sentryRelease } from '~/server/error-reports/status';
 import { FRAME_APP } from '~/server/frame/page-root';
 
+import { compileBackendAot } from '../src/build/backend-aot';
 import { externalizeServerPackages } from '../src/build/server-externals';
 import { stageAgentDesktop } from './agent-desktop';
 import { signingFromEnvironment, signMacApp } from './app-signing';
@@ -42,7 +43,6 @@ import {
   HOST_PACKAGES,
   LANGUAGE_SERVER,
   OPTIONAL_RUNTIME_IMPORTS,
-  RUNTIME_ENTRIES,
   runtimePackages,
   stageInputs,
   writeStageManifest,
@@ -261,18 +261,32 @@ await cp(
 
 const serverOutput = join(project, STAGED.server);
 const ssrOutput = join(output, 'server-ssr');
+const serverScan = join(output, 'server-scan');
 
 await rename(serverOutput, ssrOutput);
 
-const backendBuild = await Bun.build({
-  entrypoints: RUNTIME_ENTRIES.map(({ source }) =>
-    join(source.startsWith('server-ssr/') ? output : project, source),
-  ),
+const cliBuild = await Bun.build({
+  entrypoints: [join(project, 'src/server/local-backend/cli.ts')],
   outdir: serverOutput,
   target: 'bun',
   define: PRODUCTION_DEFINE,
-  splitting: true,
+  splitting: false,
   // Drops Bun's comments naming each bundled module's source path; names stay readable.
+  minify: { whitespace: true },
+  naming: { entry: 'backend-cli.js' },
+  external: runtimeRoots,
+});
+
+if (!cliBuild.success) {
+  throw new Error('Backend CLI bundle failed.');
+}
+
+const serverScanBuild = await Bun.build({
+  entrypoints: [join(ssrOutput, 'server.js')],
+  outdir: serverScan,
+  target: 'bun',
+  define: PRODUCTION_DEFINE,
+  splitting: true,
   minify: { whitespace: true },
   naming: {
     entry: '[name].js',
@@ -284,21 +298,14 @@ const backendBuild = await Bun.build({
   external: runtimeRoots,
 });
 
-if (!backendBuild.success) {
+if (!serverScanBuild.success) {
   throw new Error('Shared backend bundle failed.');
 }
 
-await rm(ssrOutput, { recursive: true, force: true });
-
-for (const entry of RUNTIME_ENTRIES) {
-  const destination = join(output, entry.output);
-
-  if (join(serverOutput, entry.generated) !== destination) {
-    await rename(join(serverOutput, entry.generated), destination);
-  }
-}
-
-await stageNodeModules(repository, [serverOutput], output, [...HOST_PACKAGES, LANGUAGE_SERVER]);
+await stageNodeModules(repository, [serverOutput, serverScan], output, [
+  ...HOST_PACKAGES,
+  LANGUAGE_SERVER,
+]);
 await mkdir(join(project, STAGED.bin), { recursive: true });
 
 if (mac) {
@@ -329,19 +336,31 @@ const assertShipped = async (directory: string, what: string) => {
   }
 };
 
-await assertShipped(serverOutput, 'The backend');
+await assertShipped(serverOutput, 'The backend CLI');
+await assertShipped(serverScan, 'The backend');
 
-for (const file of await inspectResources(serverOutput)) {
-  if (
-    file.path.endsWith('.js') &&
-    (await Bun.file(join(serverOutput, file.path)).text()).includes(REACT_DEVELOPMENT)
-  ) {
-    throw new Error(`${file.path} carries React's development build.`);
+for (const directory of [serverOutput, serverScan]) {
+  for (const file of await inspectResources(directory)) {
+    if (
+      file.path.endsWith('.js') &&
+      (await Bun.file(join(directory, file.path)).text()).includes(REACT_DEVELOPMENT)
+    ) {
+      throw new Error(`${file.path} carries React's development build.`);
+    }
   }
 }
 
-await Bun.write(join(project, STAGED.packageJson), '{"private":true,"type":"module"}\n');
 await mkdir(join(project, STAGED.runtime), { recursive: true });
+await compileBackendAot({
+  daemonSource: join(project, 'src/server/local-backend/daemon.ts'),
+  serverEntry: join(ssrOutput, 'server.js'),
+  outfile: join(project, STAGED.runtime, DESKTOP_RUNTIME.helpers.backend),
+});
+
+await rm(ssrOutput, { recursive: true, force: true });
+await rm(serverScan, { recursive: true, force: true });
+
+await Bun.write(join(project, STAGED.packageJson), '{"private":true,"type":"module"}\n');
 await writeFile(join(project, STAGED.runtime, 'bun'), runtimeBytes, { mode: 0o755 });
 await recordRuntime(join(project, STAGED.runtime), runtime);
 await (mac ? createDesktopIcon(project) : createLinuxIcon(project));
@@ -390,8 +409,8 @@ if (!files.some((file) => /client\/assets\/worker-[^/]+\.js$/.test(file.path))) 
   throw new Error('Production diff worker missing.');
 }
 
-if (!files.some((file) => file.path === `${layout.app}/${DESKTOP_RUNTIME.ssr}`)) {
-  throw new Error('Production SSR entry missing.');
+if (!files.some((file) => file.path === layout.backend)) {
+  throw new Error('Production backend binary missing.');
 }
 
 if (!files.some((file) => file.path.endsWith('node-worker.js'))) {

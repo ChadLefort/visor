@@ -213,26 +213,49 @@ static int started_by_login_agent(void) {
     return getppid() == 1 || (service != NULL && strcmp(service, LOGIN_AGENT) == 0);
 }
 
+static int ends_with(const char *text, const char *suffix) {
+    size_t text_length = strlen(text);
+    size_t suffix_length = strlen(suffix);
+
+    return text_length >= suffix_length &&
+           strcmp(text + text_length - suffix_length, suffix) == 0;
+}
+
 // Ends as the backend did, with its exit code. For the login agent a backend ended by a signal ends
 // this by the same one, since launchd brings the agent back only after a crash signal. The app reads
 // no status, and a crash raised here would only add a crash report under Visor's own name.
 static int keep_backend(const char *bin, int argc, char **argv, const sigset_t *signals,
                         sigset_t child_mask, const int *forwarded, size_t forwarded_count) {
-    char *bun = NULL;
+    char *program = NULL;
     char **arguments = calloc((size_t)argc, sizeof(char *));
+    int bun_script = argc > 2 && strcmp(argv[2], "--no-env-file") == 0;
+    int start = 2;
 
-    if (arguments == NULL || asprintf(&bun, "%s/bun", bin) < 0) {
+    if (arguments == NULL) {
         fail("launcher: backend allocation");
     }
 
-    arguments[0] = bun;
+    // A login agent written before the AOT backend still passes `--no-env-file .../shared-backend.js`;
+    // forward its remaining flags to the bundled backend executable once the script is gone.
+    if (bun_script && argc > 3 && ends_with(argv[3], "/server/shared-backend.js") &&
+        access(argv[3], F_OK) != 0) {
+        bun_script = 0;
+        start = 4;
+    }
 
-    for (int index = 2; index < argc; index++) {
-        arguments[index - 1] = argv[index];
+    if (asprintf(&program, "%s/%s", bin, bun_script ? "bun" : "visor-backend") < 0) {
+        fail("launcher: backend allocation");
+    }
+
+    arguments[0] = program;
+
+    for (int index = start; index < argc; index++) {
+        arguments[index - start + 1] = argv[index];
     }
 
     int agent = started_by_login_agent();
-    int status = run_child(bun, arguments, environ, signals, child_mask, forwarded, forwarded_count);
+    int status =
+        run_child(program, arguments, environ, signals, child_mask, forwarded, forwarded_count);
 
     if (WIFSIGNALED(status) && agent) {
         signal(WTERMSIG(status), SIG_DFL);

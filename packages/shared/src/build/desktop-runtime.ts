@@ -16,6 +16,7 @@ export const DESKTOP_DEBUG_PORT = 9433;
 
 export const DESKTOP_RUNTIME = {
   daemon: 'server/shared-backend.js',
+  daemonBinary: 'server/visor-backend',
   cli: 'server/backend-cli.js',
   ssr: 'server/server.js',
   client: 'client',
@@ -25,6 +26,7 @@ export const DESKTOP_RUNTIME = {
   skills: 'skills',
   manifest: 'app.json',
   helpers: {
+    backend: 'visor-backend',
     notifier: 'notifier',
     background: APP_NAME,
     agentDesktop: 'agent-desktop',
@@ -33,6 +35,8 @@ export const DESKTOP_RUNTIME = {
   /** Tells the daemon its environment is already the one to run with, so it skips the login shell. */
   ownerEnvironmentReady: '--owner-environment-ready',
 } as const;
+
+export const isDaemonScript = (path: string) => /\.(?:[cm]?js|[cm]?ts)$/.test(path);
 
 export type DesktopPlatform = 'macos-arm64' | 'linux-x64';
 
@@ -53,6 +57,7 @@ const layout = (bundle: string, binaries: string, resources: string, archive: st
   resources,
   app: `${resources}/app`,
   bun: `${binaries}/bun`,
+  backend: `${binaries}/${DESKTOP_RUNTIME.helpers.backend}`,
 });
 
 export const bundleLayout = (platform: DesktopPlatform) =>

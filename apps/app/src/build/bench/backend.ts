@@ -42,11 +42,15 @@ const start = async (scratch: string, port: number) => {
   const profile = join(home, '.config/visor');
   const started = performance.now();
 
+  const binary = join(BUILD, DESKTOP_RUNTIME.daemonBinary);
+
+  const command = (await Bun.file(binary).exists())
+    ? [binary]
+    : [process.execPath, '--no-env-file', DAEMON];
+
   const child = Bun.spawn(
     [
-      process.execPath,
-      '--no-env-file',
-      DAEMON,
+      ...command,
       DESKTOP_RUNTIME.ownerEnvironmentReady,
       '--root',
       profile,

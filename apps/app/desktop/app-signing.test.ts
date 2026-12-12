@@ -76,6 +76,8 @@ test('with an identity every part the build signed is signed with it, inside out
     verified(join(binaries, 'notifier')),
     signed(join(binaries, 'Visor')),
     verified(join(binaries, 'Visor')),
+    signed(join(binaries, 'visor-backend')),
+    verified(join(binaries, 'visor-backend')),
     // The outer bundle takes its identifier from its Info.plist, as it does ad hoc.
     ['--force', '--sign', identity.hash, '--keychain', identity.keychain, app],
     verified(app, true),

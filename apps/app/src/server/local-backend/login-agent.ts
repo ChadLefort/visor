@@ -31,7 +31,12 @@ export const restartLoginAgent = async () => {
   if (!ok) throw new Error(`launchd couldn't restart Visor's login agent: ${stderr.trim()}`);
 };
 
-export type DaemonLaunch = { executable: string; script: string; root: string; resources: string };
+export type DaemonLaunch = { executable: string; script?: string; root: string; resources: string };
+
+const desktopBackendSuffix = (platform: string) =>
+  platform === 'darwin'
+    ? `/Contents/MacOS/${DESKTOP_RUNTIME.helpers.backend}`
+    : `/bin/${DESKTOP_RUNTIME.helpers.backend}`;
 
 /**
  * This process's own launch when it's the desktop app's backend daemon, so a login agent can start
@@ -43,9 +48,12 @@ export const daemonLaunch = (
   executable = process.execPath,
   platform: string = process.platform,
 ): DaemonLaunch | undefined => {
+  if (!DESKTOP_PLATFORMS.has(platform)) return undefined;
+
+  const compiled = executable.endsWith(desktopBackendSuffix(platform));
   const script = argv[1];
 
-  if (!DESKTOP_PLATFORMS.has(platform) || !script?.endsWith(`/${DESKTOP_RUNTIME.daemon}`)) {
+  if (!compiled && !script?.endsWith(`/${DESKTOP_RUNTIME.daemon}`)) {
     return undefined;
   }
 
@@ -56,7 +64,7 @@ export const daemonLaunch = (
 
   return {
     executable,
-    script: resolve(script),
+    ...(compiled ? {} : { script: resolve(script ?? '') }),
     root: options.root ?? sharedProfilePaths().root,
     resources: options.resourcesPath ?? defaultBackendResources(),
   };
@@ -75,7 +83,15 @@ const loginAgentPlist = async (
   const { build } = await import('plist');
   const { script, root, resources } = launch;
   const log = profileDirectories(root).backendLog;
-  const program = [runner, '--no-env-file', script, '--root', root, '--resources', resources];
+
+  const program = [
+    runner,
+    ...(script ? ['--no-env-file', script] : []),
+    '--root',
+    root,
+    '--resources',
+    resources,
+  ];
 
   // Interactive runs it with no more limits than an app: the backend answers the window, browsers
   // and linked instances, and an agent with no ProcessType gets launchd's light limits on CPU and
@@ -112,7 +128,15 @@ const unitWord = (text: string) => unitQuoted(text).replaceAll('$', () => '$$');
 const loginServiceUnit = (launch: DaemonLaunch, environment: Record<string, string>) => {
   const { executable, script, root, resources } = launch;
   const log = unitValue(profileDirectories(root).backendLog);
-  const command = [executable, '--no-env-file', script, '--root', root, '--resources', resources];
+
+  const command = [
+    executable,
+    ...(script ? ['--no-env-file', script] : []),
+    '--root',
+    root,
+    '--resources',
+    resources,
+  ];
 
   return `[Unit]
 Description=Visor's backend

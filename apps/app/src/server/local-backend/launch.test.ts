@@ -489,6 +489,65 @@ test('a keeper is started with the daemon’s command and environment, and runs 
   expect(args.slice(4)).toEqual(['--root', options.root, '--resources', options.resourcesPath]);
 });
 
+test('a compiled backend binary runs directly without --no-env-file, with or without a keeper', async () => {
+  const options = await fixture();
+  const binary = join(options.root, 'visor-backend');
+  const ready = join(options.root, 'ready.txt');
+  const environment = { HOME: options.root, PATH: '/owner/bin' };
+
+  await mkdir(options.resourcesPath);
+  await writeFile(binary, `#!/bin/sh\nprintf '%s\\n' "$@" > '${ready}'\n`, { mode: 0o700 });
+
+  await ensureBackend(
+    { ...options, daemonPath: binary },
+    {
+      connect: async () => ((await Bun.file(ready).exists()) ? client : undefined),
+      spawn: spawnDaemon({
+        account: async () => ({ username: 'owner', home: options.root }),
+        environment: Promise.resolve(environment),
+      }),
+    },
+  );
+
+  const directArgs = (await readFile(ready, 'utf8')).trimEnd().split('\n');
+
+  expect(directArgs[0]).toMatch(/^--owner-environment-ready=at\d{13}$/);
+  expect(directArgs.slice(1)).toEqual([
+    '--root',
+    options.root,
+    '--resources',
+    options.resourcesPath,
+  ]);
+
+  const keeperReady = join(options.root, 'keeper-ready.txt');
+  const keeper = join(options.root, 'launcher');
+
+  await writeFile(keeper, `#!/bin/sh\nprintf '%s\\n' "$@" > '${keeperReady}'\n`, { mode: 0o700 });
+
+  await ensureBackend(
+    { ...options, daemonPath: binary },
+    {
+      connect: async () => ((await Bun.file(keeperReady).exists()) ? client : undefined),
+      spawn: spawnDaemon({
+        account: async () => ({ username: 'owner', home: options.root }),
+        environment: Promise.resolve(environment),
+        keeper,
+      }),
+    },
+  );
+
+  const keeperArgs = (await readFile(keeperReady, 'utf8')).trimEnd().split('\n');
+
+  expect(keeperArgs[0]).toBe('--backend');
+  expect(keeperArgs[1]).toMatch(/^--owner-environment-ready=at\d{13}$/);
+  expect(keeperArgs.slice(2)).toEqual([
+    '--root',
+    options.root,
+    '--resources',
+    options.resourcesPath,
+  ]);
+});
+
 test("the launcher reads the owner's environment as the backend's first process would", async () => {
   const options = await fixture();
   const shell = join(options.root, 'shell');

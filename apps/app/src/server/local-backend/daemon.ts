@@ -12,13 +12,15 @@ import { enterOwnerEnvironment } from './owner-environment';
 import { BackendStartupRefusalError } from './startup-error';
 
 const ENVIRONMENT_READY = DESKTOP_RUNTIME.ownerEnvironmentReady;
-const environmentReady = import.meta.main && takeReadyFlag(ENVIRONMENT_READY, process.argv[2]);
-
-if (environmentReady) process.argv.splice(2, 1);
 
 const logger = getLogger(['visor', 'backend']);
 
 type DaemonOptions = Exclude<ReturnType<typeof parseDaemonArguments>, { help: true }>;
+
+export type DaemonRuntime = {
+  compiled?: boolean;
+  loadEmbeddedServer?: () => Promise<unknown>;
+};
 
 // Loaded only once the environment is the owner's: the first process just reads it and replaces
 // itself, so loading the backend there would only load it twice.
@@ -131,8 +133,11 @@ const prepareDaemonStorage = async (
 const startLoadedDaemon = async (
   options: DaemonOptions,
   loaded: (entry: DesktopServerEntry) => void,
+  runtime: DaemonRuntime,
 ) => {
   const resourcesPath = options.resourcesPath ?? defaultBackendResources();
+
+  if (runtime.compiled) process.chdir(resourcesPath);
 
   const [modules, build] = await Promise.all([
     loadDaemonModules(),
@@ -166,7 +171,7 @@ const startLoadedDaemon = async (
           }),
         loadServer: async (path) => {
           const entry: DesktopServerEntry = modules.DesktopServerEntrySchema.parse(
-            await import(path),
+            runtime.loadEmbeddedServer ? await runtime.loadEmbeddedServer() : await import(path),
           );
 
           entry.enableRuntimeRestart();
@@ -195,8 +200,17 @@ const startLoadedDaemon = async (
   }
 };
 
-const runBackendDaemon = async (args: string[], loaded: (entry: DesktopServerEntry) => void) => {
-  const options = parseDaemonArguments(args);
+const runBackendDaemon = async (
+  args: string[],
+  loaded: (entry: DesktopServerEntry) => void,
+  runtime: DaemonRuntime,
+) => {
+  const environmentReady = takeReadyFlag(ENVIRONMENT_READY, args[0]);
+
+  if (environmentReady && process.argv[2] === args[0]) process.argv.splice(2, 1);
+
+  const forwarded = environmentReady ? args.slice(1) : args;
+  const options = parseDaemonArguments(forwarded);
 
   if (options.help) {
     console.log(
@@ -206,29 +220,32 @@ const runBackendDaemon = async (args: string[], loaded: (entry: DesktopServerEnt
     return;
   }
 
-  if (!process.execArgv.includes('--no-env-file')) {
+  if (!runtime.compiled && !process.execArgv.includes('--no-env-file')) {
     throw new Error('Backend requires --no-env-file.');
   }
 
-  if (import.meta.main && !environmentReady) {
+  if (!environmentReady) {
     return enterOwnerEnvironment((shellMs) => [
-      ...process.execArgv,
-      import.meta.path,
+      ...(runtime.compiled ? [] : [...process.execArgv, import.meta.path]),
       readyFlagWithTiming(ENVIRONMENT_READY, shellMs),
-      ...args,
+      ...forwarded,
     ]);
   }
 
-  await startLoadedDaemon(options, loaded);
+  await startLoadedDaemon(options, loaded, runtime);
 };
 
-const startBackendDaemon = async (args: string[]) => {
+export const runDaemonMain = async (args: string[], runtime: DaemonRuntime = {}) => {
   let entry: DesktopServerEntry | undefined;
 
   try {
-    await runBackendDaemon(args, (loaded) => {
-      entry = loaded;
-    });
+    await runBackendDaemon(
+      args,
+      (loaded) => {
+        entry = loaded;
+      },
+      runtime,
+    );
   } catch (error) {
     const { configureLogging } = await import('../logging/logging');
 
@@ -252,5 +269,5 @@ const startBackendDaemon = async (args: string[]) => {
 
 if (import.meta.main) {
   process.umask(0o077);
-  await startBackendDaemon(process.argv.slice(2));
+  await runDaemonMain(process.argv.slice(2));
 }

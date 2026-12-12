@@ -173,16 +173,20 @@ node      1002 user   23u  IPv4 0x1235  0t0  TCP *:3001 (LISTEN)`,
       lsof: {
         stdout: `bun       1001 user   22u  IPv4 0x1234  0t0  TCP 127.0.0.1:3141 (LISTEN)
 bun       1002 user   23u  IPv4 0x1235  0t0  TCP *:3000 (LISTEN)
-bun       1003 user   24u  IPv4 0x1236  0t0  TCP 127.0.0.1:3142 (LISTEN)`,
+bun       1003 user   24u  IPv4 0x1236  0t0  TCP 127.0.0.1:3142 (LISTEN)
+visor-bac 1004 user   25u  IPv4 0x1237  0t0  TCP 127.0.0.1:3143 (LISTEN)`,
       },
       ps: {
         stdout: `1001 /Applications/Visor.app/Contents/MacOS/bun /Applications/Visor.app/Contents/Resources/app/server/shared-backend.js
 1002 /Users/owner/.bun/bin/bun run dev
-1003 /opt/visor-desktop/bin/bun /opt/visor-desktop/Resources/app/server/shared-backend.js`,
+1003 /opt/visor-desktop/bin/bun /opt/visor-desktop/Resources/app/server/shared-backend.js
+1004 /Applications/Visor.app/Contents/MacOS/visor-backend --root /Users/owner/.config/visor`,
       },
     });
 
-    expect((await getRunningProcesses(['bun'], run)).map(({ port }) => port)).toEqual([3000]);
+    expect((await getRunningProcesses(['bun', 'visor-bac'], run)).map(({ port }) => port)).toEqual([
+      3000,
+    ]);
   });
 
   it('uses custom matchers', async () => {

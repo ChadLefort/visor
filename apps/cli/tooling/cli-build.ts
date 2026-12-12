@@ -3,7 +3,7 @@ import { rename, rm } from 'node:fs/promises';
 import { basename, dirname, extname, isAbsolute, join, resolve } from 'node:path';
 
 import { readRepositorySkills } from '@visor/cli-shared/features/skills/bundled';
-import { PRODUCTION_DEFINE } from '@visor/shared/build/production-build';
+import { isAotAdvisory, PRODUCTION_DEFINE } from '@visor/shared/build/production-build';
 import { minify } from 'rolldown/utils';
 
 import { bundledInputs, duplicatePackages } from './duplicate-packages';
@@ -191,9 +191,6 @@ export const cliTarget = (env: NodeJS.ProcessEnv, outArgument?: string): CliTarg
     preflight: [{ folders: ['packages/cli-shared/src', 'apps/cli/src'], cwd: root }],
   };
 };
-
-const isAotAdvisory = (diagnostic: Bun.BuildOutput['logs'][number]) =>
-  diagnostic.level !== 'error' && /^TS100\d+:/.test(diagnostic.message);
 
 const checkBuild = (result: Bun.BuildOutput, { aot = false } = {}) => {
   const diagnostics = aot

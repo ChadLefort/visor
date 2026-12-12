@@ -110,11 +110,15 @@ export const smokeTestBackend = async (app: string, deadlineMs = DEADLINE_MS) =>
   try {
     await mkdir(home, { mode: 0o700 });
 
+    const backend = join(app, layout.backend);
+
+    const command = (await Bun.file(backend).exists())
+      ? [backend]
+      : [join(app, layout.bun), '--no-env-file', join(resources, DESKTOP_RUNTIME.daemon)];
+
     run = capture(
       [
-        join(app, layout.bun),
-        '--no-env-file',
-        join(resources, DESKTOP_RUNTIME.daemon),
+        ...command,
         DESKTOP_RUNTIME.ownerEnvironmentReady,
         '--root',
         join(scratch, 'profile'),

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
-import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
+import { DESKTOP_RUNTIME, isDaemonScript } from '@visor/shared/build/desktop-runtime';
 import { errorCode } from '@visor/shared/fs-errors';
 
 import { profileDirectories } from '~/server/database/profile-paths';
@@ -180,29 +180,29 @@ export const spawnDaemon =
           appBundle(options.resourcesPath),
         );
 
-      // The keeper runs the Bun beside it with the rest, and stays as the backend's parent.
-      const [program, ...keeping] = keeper ? [keeper, '--backend'] : [process.execPath];
+      const script = isDaemonScript(options.daemonPath);
+
+      const daemonArgs = [
+        ...(owner ? [readyFlagSpawnedAt(DESKTOP_RUNTIME.ownerEnvironmentReady)] : []),
+        '--root',
+        options.root,
+        '--resources',
+        options.resourcesPath,
+      ];
+
+      const [program, ...prefix] = keeper
+        ? [keeper, '--backend', ...(script ? ['--no-env-file', options.daemonPath] : [])]
+        : script
+          ? [process.execPath, '--no-env-file', options.daemonPath]
+          : [options.daemonPath];
 
       await new Promise<void>((resolve, reject) => {
-        const child = spawn(
-          program,
-          [
-            ...keeping,
-            '--no-env-file',
-            options.daemonPath,
-            ...(owner ? [readyFlagSpawnedAt(DESKTOP_RUNTIME.ownerEnvironmentReady)] : []),
-            '--root',
-            options.root,
-            '--resources',
-            options.resourcesPath,
-          ],
-          {
-            cwd: options.resourcesPath,
-            env,
-            detached: true,
-            stdio: ['ignore', options.log, options.log],
-          },
-        );
+        const child = spawn(program, [...prefix, ...daemonArgs], {
+          cwd: options.resourcesPath,
+          env,
+          detached: true,
+          stdio: ['ignore', options.log, options.log],
+        });
 
         child.once('error', reject);
         child.once('spawn', () => {
