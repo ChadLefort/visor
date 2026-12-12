@@ -11,7 +11,7 @@ final class LinkedGroup {
   @ObservationIgnored private var poll: Task<Void, Never>?
   let backends = BackendRestarts()
 
-  func follow(_ client: VisorClient) {
+  func follow(_ client: VisorClient, loaded: @escaping () async -> Void) {
     poll?.cancel()
 
     // Sessions made before the home's authority came trust the group's certificates without it.
@@ -23,6 +23,7 @@ final class LinkedGroup {
     poll = Task { [weak self] in
       while !Task.isCancelled {
         await self?.load()
+        await loaded()
 
         do { try await Task.sleep(for: .seconds(15)) } catch { return }
       }

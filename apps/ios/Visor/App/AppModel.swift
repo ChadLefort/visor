@@ -221,7 +221,7 @@ final class AppModel {
     }
 
     signedOut = false
-    group.follow(client)
+    group.follow(client) { [weak self] in await self?.returnToShownInstance() }
     loading = Task {
       await loadSession()
       connecting = false
@@ -332,7 +332,6 @@ final class AppModel {
     async let terminals: Void = wakeTerminals()
 
     _ = await (dashboard, group, models, weather, usage, terminals)
-    await returnToShownInstance()
   }
 
   private func returnToShownInstance() async {
