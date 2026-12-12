@@ -211,6 +211,7 @@ final class AppModel {
       signedOut: { [weak self] in await self?.sessionEnded() })
     homeSources.attach(client)
     catalog.attach(client)
+    rex.attach(client)
     loading?.cancel()
 
     guard let client else {
@@ -373,7 +374,9 @@ final class AppModel {
   func perform(_ what: String, _ action: @escaping (VisorClient) async throws -> Void) -> Task<Void, Never> {
     Task { await attempt(what, action) }
   }
+}
 
+extension AppModel {
   func switchTo(_ instance: LinkMember) async {
     do {
       try await open(instance)
@@ -399,6 +402,8 @@ final class AppModel {
 
     viewing = instance
     UserDefaults.standard.set(instance.url, forKey: Self.shownInstanceKey)
+    Self.log.notice(
+      "Switched Visor to \(instance.name, privacy: .public) (\(linked.server.origin.absoluteString, privacy: .public))")
     leaveTabs()
     show(linked)
   }
@@ -408,6 +413,9 @@ final class AppModel {
 
     viewing = nil
     UserDefaults.standard.removeObject(forKey: Self.shownInstanceKey)
+    Self.log.notice(
+      "Switched Visor back to \(self.homeName ?? "home", privacy: .public) (\(ownVisor.server.origin.absoluteString, privacy: .public))"
+    )
     self.ownVisor = nil
     ownURL = nil
     leaveTabs()

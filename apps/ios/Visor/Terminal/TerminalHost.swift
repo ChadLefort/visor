@@ -18,6 +18,16 @@ enum TerminalSource: Hashable {
     #endif
     }
   }
+
+  var logLabel: String {
+    switch self {
+    case .shell(let id, _): "shell(\(id))"
+    case .rex(let session, let block, _): "rex(\(session)/\(block))"
+    #if DEBUG
+      case .sample: "sample"
+    #endif
+    }
+  }
 }
 
 @Observable

@@ -333,8 +333,10 @@ const phoneSize = (session: string, block: string, chatting: () => boolean) => {
 
   const fitting = () =>
     serial(fit).catch((error: unknown) => {
-      logger.warn("A Rex terminal couldn't take the phone's size: {code}", {
+      logger.warn("A Rex terminal couldn't take the phone's size ({code}) for {session}/{block}", {
         code: rexFailure(error).code,
+        session,
+        block,
       });
     });
 
@@ -408,7 +410,11 @@ const followTerminal = (
   };
 
   start().catch((error: unknown) => {
-    logger.warn('A Rex terminal stream failed to start: {code}', { code: rexFailure(error).code });
+    logger.warn('A Rex terminal stream failed to start ({code}) for {session}/{block}', {
+      code: rexFailure(error).code,
+      session,
+      block,
+    });
     end();
   });
 

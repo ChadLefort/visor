@@ -115,4 +115,35 @@ struct RexListTests {
 
     #expect(list.sessions?.sessions.isEmpty == true)
   }
+
+  @Test func attachingAnotherVisorClearsPreviousSessionsImmediately() async throws {
+    let first = HeldVisor.Visor("first")
+    let second = HeldVisor.Visor("second")
+    let firstClient = try first.client
+    let list = RexList()
+    let read = Task { await list.load(firstClient) }
+
+    await first.arrived()
+    first.answer()
+    await read.value
+    #expect(list.sessions != nil)
+
+    list.attach(try first.client)
+    #expect(list.sessions != nil)
+
+    let secondClient = try second.client
+
+    list.attach(secondClient)
+    #expect(list.sessions == nil)
+
+    let secondRead = Task { await list.load(secondClient) }
+
+    await second.arrived()
+    second.answer()
+    await secondRead.value
+    #expect(list.sessions != nil)
+
+    list.attach(nil)
+    #expect(list.sessions == nil)
+  }
 }

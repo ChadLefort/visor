@@ -1,9 +1,12 @@
 import Foundation
+import OSLog
 import Observation
 
 @MainActor
 @Observable
 public final class RexList {
+  private static let log = Logger(subsystem: "visor", category: "terminal")
+
   public private(set) var sessions: RexSessions?
   public private(set) var error: Error?
   private var statuses: [String: RexStatus] = [:]
@@ -43,11 +46,39 @@ public final class RexList {
     return window.shown
   }
 
+  public func attach(_ client: VisorClient?) {
+    let origin = client?.server.origin
+
+    guard origin != server else { return }
+
+    reset(for: origin)
+
+    guard let client else {
+      followers = 0
+      stream?.stop()
+      stream = nil
+      followed = nil
+
+      return
+    }
+
+    if followers > 0 {
+      followed = client
+      startStream(client)
+    }
+  }
+
   // oxlint-disable-next-line visor/comments -- SwiftUI navigation overlaps views
   /// Views overlap as one pushes or pops another, so each `follow` pairs with a `stopFollowing`.
   public func follow(_ client: VisorClient) {
+    if client.server.origin != server { reset(for: client.server.origin) }
+
     followers += 1
     followed = client
+    startStream(client)
+  }
+
+  private func startStream(_ client: VisorClient) {
     stream?.stop()
 
     let stream = RexConnection.statusStream(client)
@@ -66,6 +97,19 @@ public final class RexList {
         await MainActor.run { self?.streamed(change.block, change.status) }
       })
     self.stream = stream
+  }
+
+  private func reset(for origin: URL?) {
+    server = origin
+    sessions = nil
+    statuses = [:]
+    recent = [:]
+    pendingActiveBlock = nil
+    lastFocused = [:]
+    error = nil
+    reading?.cancel()
+    reading = nil
+    askedBy = nil
   }
 
   private func streamed(_ block: String, _ status: RexStatus) {
@@ -101,17 +145,7 @@ public final class RexList {
   public func load(_ client: VisorClient) async {
     let origin = client.server.origin
 
-    if origin != server {
-      server = origin
-      sessions = nil
-      statuses = [:]
-      recent = [:]
-      pendingActiveBlock = nil
-      lastFocused = [:]
-      error = nil
-      reading?.cancel()
-      reading = nil
-    }
+    if origin != server { reset(for: origin) }
 
     asked += 1
     askedBy = client
@@ -155,6 +189,9 @@ public final class RexList {
     } catch {
       guard origin == server else { return }
 
+      Self.log.notice(
+        "Rex sessions read failed on \(client.server.origin.absoluteString, privacy: .public): \(String(describing: error), privacy: .public)"
+      )
       self.error = error
     }
   }

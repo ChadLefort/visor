@@ -17,6 +17,8 @@ final class LinkedGroup {
     // Sessions made before the home's authority came trust the group's certificates without it.
     if client.server.authority != self.client?.server.authority { sessions = [:] }
 
+    if let previous = self.client, client.server.origin != previous.server.origin { linkRead = Resource() }
+
     self.client = client
     backends.follow(client)
     nowRead = Resource()

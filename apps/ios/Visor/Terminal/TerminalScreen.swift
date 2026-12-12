@@ -1,9 +1,12 @@
+import OSLog
 import SwiftUI
 import TerminalCore
 import UIKit
 import VisorKit
 
 struct TerminalScreen: View {
+  fileprivate static let log = Logger(subsystem: "visor", category: "terminal")
+
   @Environment(AppModel.self) private var app
   let source: TerminalSource
   @State private var host: TerminalHost?
@@ -33,11 +36,17 @@ struct TerminalScreen: View {
           let member = source.member
           let client = try await app.paneClient(member)
 
+          Self.log.notice(
+            "Opening \(source.logLabel, privacy: .public) on \(client.server.origin.absoluteString, privacy: .public) (target: \(member?.name ?? "shown", privacy: .public), viewing: \(app.viewing?.name ?? "home", privacy: .public))"
+          )
           try Task.checkCancellation()
           host = try TerminalHost(source, client: client, rex: app.rexList(for: member), theme: ThemeStore.shared.theme)
         } catch is CancellationError {
           return
         } catch {
+          Self.log.error(
+            "Terminal failed to start for \(source.logLabel, privacy: .public) on \(source.member?.name ?? "shown", privacy: .public): \(String(describing: error), privacy: .public)"
+          )
           failure = source.member.map { LinkedGroup.problem(error, instance: $0) } ?? error.localizedDescription
           return
         }
@@ -218,10 +227,20 @@ private struct TerminalContent: View {
     .sheet(isPresented: $keyboard.editingSnippets) { SnippetsSheet() }
     .dictationFailureAlert(keyboard.dictation)
     .onChange(of: session.status) { _, status in
-      guard status == .ended else { return }
-
-      composerFocused = false
-      host.programEnded()
+      switch status {
+      case .ended:
+        TerminalScreen.log.notice(
+          "Terminal ended on \(host.client.server.origin.absoluteString, privacy: .public) (target: \(host.member?.name ?? "shown", privacy: .public))"
+        )
+        composerFocused = false
+        host.programEnded()
+      case .failed(let message):
+        TerminalScreen.log.error(
+          "Terminal failed on \(host.client.server.origin.absoluteString, privacy: .public) (target: \(host.member?.name ?? "shown", privacy: .public)): \(message, privacy: .public)"
+        )
+      case .connecting, .live, .reconnecting:
+        break
+      }
     }
     .onChange(of: app.wakes) {
       if session.status == .reconnecting { session.reconnect() }
