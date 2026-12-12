@@ -19,7 +19,6 @@ type BackendAotOptions = {
 const BROWSER_ONLY_PACKAGES = [
   /^@shikijs\/langs(\/|$)/,
   /^@shikijs\/themes(\/|$)/,
-  /^@pierre\/highlights(\/|$)/,
   /^@pierre\/trees(\/|$)/,
   /^@pierre\/theme(\/|$)/,
   /^@codemirror\//,

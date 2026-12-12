@@ -62,6 +62,49 @@ export const schemaVersion = sqlite.CURRENT_SQLITE_SCHEMA_VERSION;
   }
 });
 
+test('compiled backend highlights code, as the server does for code views', async () => {
+  const work = await mkdtemp(join(tmpdir(), 'visor-backend-aot-highlights-'));
+  const source = join(work, 'source');
+  const outfile = join(work, 'out/compiled-backend');
+
+  try {
+    await mkdir(source, { recursive: true });
+
+    const daemonSource = join(source, 'daemon.ts');
+    const serverEntry = join(source, 'server.js');
+    const highlights = join(REPOSITORY, 'packages/editor/src/code-view/highlights.ts');
+
+    await writeFile(serverEntry, 'export const ok = true;\n');
+    await writeFile(
+      daemonSource,
+      `import { createStreamTokenizer } from ${JSON.stringify(highlights)};
+export const runDaemonMain = async () => {
+  const { tokenizer } = await createStreamTokenizer({ lang: 'typescript', theme: 'dark-plus' });
+  const lines = [...tokenizer.pushCode('const answer = 42;\\n'), ...tokenizer.end()];
+  console.log(JSON.stringify({ tokens: lines.flat().length }));
+};
+`,
+    );
+
+    await compileBackendAot({ daemonSource, serverEntry, outfile });
+    await rm(source, { recursive: true, force: true });
+
+    const child = Bun.spawn([outfile], { cwd: tmpdir(), stdout: 'pipe', stderr: 'pipe' });
+
+    const [stdout, stderr, code] = await Promise.all([
+      new Response(child.stdout).text(),
+      new Response(child.stderr).text(),
+      child.exited,
+    ]);
+
+    expect(stderr).toBe('');
+    expect(code).toBe(0);
+    expect(JSON.parse(stdout).tokens).toBeGreaterThan(1);
+  } finally {
+    await rm(work, { recursive: true, force: true });
+  }
+});
+
 test('compiled backend runs the profile backup worker after its build directory is gone', async () => {
   const work = await mkdtemp(join(tmpdir(), 'visor-backend-aot-worker-'));
   const source = join(work, 'source');
