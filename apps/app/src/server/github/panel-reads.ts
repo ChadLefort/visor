@@ -589,6 +589,69 @@ export const readPullId = async (command: GhCommand, repository: string, number:
   return data.repository.pullRequest.id;
 };
 
+// oxlint-disable-next-line visor/comments -- GitHub answers 406 for a diff over 20,000 lines
+// GitHub won't send a pull request's whole diff past 20,000 lines, but it still lists each file's
+// own patch, leaving out only one too large by itself.
+const DIFF_TOO_LARGE = /diff exceeded the maximum/i;
+
+const PullFileSchema = lenient({
+  filename: LooseTextSchema,
+  previous_filename: LooseTextSchema,
+  status: LooseTextSchema,
+  patch: LooseTextSchema,
+});
+
+type PullFile = z.infer<typeof PullFileSchema>;
+
+// oxlint-disable-next-line visor/comments -- @pierre/diffs reads only a 100% similarity as a pure rename
+// GitHub doesn't say how alike a renamed file is, and diff readers take only 100% as a rename
+// with no changes, which is one GitHub sends no patch for.
+const renameLines = (from: string, to: string, patch: string) => [
+  `similarity index ${patch ? 50 : 100}%`,
+  `rename from ${from}`,
+  `rename to ${to}`,
+];
+
+const filePatch = ({ filename, previous_filename: renamed, status, patch }: PullFile) => {
+  const from = renamed || filename;
+  const moved = from !== filename;
+  const header = [`diff --git a/${from} b/${filename}`];
+
+  if (moved) header.push(...renameLines(from, filename, patch));
+
+  if (!patch) {
+    if (!moved) header.push(`Binary files a/${from} and b/${filename} differ`);
+
+    return header.join('\n');
+  }
+
+  const before = status === 'added' ? '/dev/null' : `a/${from}`;
+  const after = status === 'removed' ? '/dev/null' : `b/${filename}`;
+
+  return [...header, `--- ${before}`, `+++ ${after}`, patch].join('\n');
+};
+
+const readPullFiles = async (
+  command: GhCommand,
+  repository: string,
+  number: number,
+  signal?: AbortSignal,
+) => {
+  const pages = looseList(looseList(PullFileSchema)).parse(
+    await read(
+      command,
+      ['api', '--paginate', '--slurp', `repos/${repository}/pulls/${number}/files?per_page=100`],
+      signal,
+    ),
+  );
+
+  return `${pages
+    .flat()
+    .filter(({ filename }) => filename)
+    .map(filePatch)
+    .join('\n')}\n`;
+};
+
 export const readPullDiff = async (
   command: GhCommand,
   repository: string,
@@ -600,6 +663,10 @@ export const readPullDiff = async (
       patch: await command(['pr', 'diff', String(number), '--repo', repository], { signal }),
     };
   } catch (error) {
+    if (error instanceof GithubFailure && DIFF_TOO_LARGE.test(error.reason ?? '')) {
+      return { patch: await readPullFiles(command, repository, number, signal) };
+    }
+
     throw githubError(error);
   }
 };

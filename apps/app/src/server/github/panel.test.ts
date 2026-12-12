@@ -3,8 +3,11 @@ import { chmod, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { parsePatchFiles } from '@pierre/diffs';
+
 import { ghAt } from './commands';
 import type { GhCommand } from './commands';
+import { ghFailure } from './failures';
 import { createGithubPanel } from './panel';
 
 const node = (number: number, repository = 'example/site', state = 'SUCCESS') => ({
@@ -1415,6 +1418,53 @@ test("the GitHub page shows only your own repositories, or only your organizatio
 
   scope = undefined;
   expect(await repositories()).toHaveLength(4);
+});
+
+test("a pull request too big for GitHub's diff still shows, from each file's own patch", async () => {
+  const { calls, panel } = fake((args) => {
+    if (args[0] === 'pr') {
+      throw ghFailure({
+        code: 1,
+        signal: null,
+        overLimit: false,
+        stderr:
+          'could not find pull request diff: HTTP 406: Sorry, the diff exceeded the maximum number of lines (20000)',
+      });
+    }
+
+    return [
+      [
+        { filename: 'src/app.ts', status: 'modified', patch: '@@ -1 +1 @@\n-old\n+new' },
+        { filename: 'logo.png', status: 'added' },
+      ],
+      [
+        {
+          filename: 'src/next.ts',
+          previous_filename: 'src/last.ts',
+          status: 'renamed',
+          patch: '@@ -1 +1 @@\n-a\n+b',
+        },
+      ],
+    ];
+  });
+
+  const { patch } = await panel.readPullDiff('example/site', 7);
+
+  expect(calls.at(-1)).toEqual([
+    'api',
+    '--paginate',
+    '--slurp',
+    'repos/example/site/pulls/7/files?per_page=100',
+  ]);
+  expect(
+    parsePatchFiles(patch, { throwOnError: true })
+      .flatMap(({ files }) => files)
+      .map(({ name, prevName }) => [name, prevName]),
+  ).toEqual([
+    ['src/app.ts', undefined],
+    ['logo.png', undefined],
+    ['src/next.ts', 'src/last.ts'],
+  ]);
 });
 
 test("a ticket's pull requests are the ones named after it, in the owner's account and organizations", async () => {
