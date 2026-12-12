@@ -52,8 +52,12 @@ const WRITTEN_ON_DEMAND = new Set([
   'apps/app/perf/baseline-lighthouse.json',
 ]);
 
-const generated = (path: string) =>
-  WRITTEN_ON_DEMAND.has(path) || git(root, ['check-ignore', '--quiet', path]) !== undefined;
+// oxlint-disable-next-line visor/comments -- Git matches a pattern ending in / only to a known directory
+// A path that isn't there could be a file or a directory, so it's checked as both.
+const ignored = (path: string) =>
+  [path, `${path}/`].some((each) => git(root, ['check-ignore', '--quiet', each]) !== undefined);
+
+const generated = (path: string) => WRITTEN_ON_DEMAND.has(path) || ignored(path);
 
 const pageText = async (page: string) => Bun.file(join(root, page)).text();
 

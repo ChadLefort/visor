@@ -181,18 +181,16 @@ const switching: Interaction = {
   }),
 };
 
+const OPEN_TODO = `document.querySelector('.todo-row:has(.todo-check input:not(:checked))')?.dataset.todo`;
+
 const checking: Interaction = {
   name: 'checking off a todo',
   start: async () => ({
     path: '/todos',
     round: async (page) => {
-      const id = z
-        .string()
-        .parse(
-          await page.evaluate(
-            `document.querySelector('.todo-row:has(.todo-check input:not(:checked))')?.dataset.todo`,
-          ),
-        );
+      await until(page, `Boolean(${OPEN_TODO})`, 'Loading an open todo');
+
+      const id = z.string().parse(await page.evaluate(OPEN_TODO));
 
       const box = `[data-todo="${id}"] .todo-check`;
 

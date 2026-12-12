@@ -187,6 +187,10 @@ const openSession = (context: TerminalContext, id: string, cwd: string, size: Te
   const child = Bun.spawn([context.shell, '-l'], {
     cwd,
     terminal,
+    // oxlint-disable-next-line visor/comments -- Bun only calls setsid for a Terminal it makes itself
+    // A Terminal passed in isn't the shell's controlling terminal, so without a session of its own
+    // the shell shares this process's group, and the SIGHUP it forwards to its jobs reaches us too.
+    detached: true,
     env: { ...context.environment(), TERM: 'xterm-256color', COLORTERM: 'truecolor' },
   });
 
