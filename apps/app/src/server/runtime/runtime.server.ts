@@ -1,6 +1,7 @@
 import { dirname, resolve } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
+import { isCompiled } from '@visor/shared/build/bun-executable.node';
 
 import { createApiHandler } from '~/server/api/api';
 import { chooseTheme } from '~/server/appearance/appearance';
@@ -223,11 +224,13 @@ const backendRestart = createBackendRestart({
       throw new Error('process.execve is not available in this runtime.');
     }
 
-    process.execve(
-      process.execPath,
-      [process.execPath, ...process.execArgv, ...process.argv.slice(1)],
-      env,
-    );
+    // oxlint-disable-next-line visor/comments -- Bun quirk seen by running a compiled build
+    // A compiled build's argv[1] is its embedded entry, which it adds again on its own.
+    const args = isCompiled()
+      ? process.argv.slice(2)
+      : [...process.execArgv, ...process.argv.slice(1)];
+
+    process.execve(process.execPath, [process.execPath, ...args], env);
   },
 });
 

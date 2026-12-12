@@ -40,6 +40,7 @@
     "./build/app-manifest": "./src/build/app-manifest.ts",
     "./build/bench-timings": "./src/build/bench-timings.ts",
     "./build/build-version": "./src/build/build-version.ts",
+    "./build/bun-executable.node": "./src/build/bun-executable.node.ts",
     "./build/desktop-runtime": "./src/build/desktop-runtime.ts",
     "./build/production-build": "./src/build/production-build.ts",
     "./build/skipped": "./src/build/skipped.ts",

@@ -1,6 +1,7 @@
 import { dirname, join } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
+import { bunExecutable } from '@visor/shared/build/bun-executable.node';
 import * as z from 'zod/mini';
 
 import { killWithGrace } from '~/lib/processes/process-termination.server';
@@ -20,7 +21,7 @@ const READY = /\/\/localhost:(\d+)\/\?token=([A-Za-z0-9._~-]+)/;
 
 const hubPackage = () => Bun.resolveSync('expo-device-hub/package.json', import.meta.dir);
 
-const hubCommand = () => [process.execPath, join(dirname(hubPackage()), 'dist/server/cli.mjs')];
+const hubCommand = () => [bunExecutable(), join(dirname(hubPackage()), 'dist/server/cli.mjs')];
 
 const HubPackageSchema = z.object({ version: z.string() });
 

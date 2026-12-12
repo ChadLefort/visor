@@ -1,5 +1,6 @@
 import type { Model, Provider } from '@earendil-works/pi-ai';
 import { getLogger } from '@logtape/logtape';
+import { bunExecutable } from '@visor/shared/build/bun-executable.node';
 import type { AntigravityConnectionOptions } from 'pi-antigravity-acp-provider/src/acp/connection.ts';
 import {
   FALLBACK_MODELS,
@@ -30,7 +31,7 @@ export const agentEnvironment = (env: NodeJS.ProcessEnv = process.env) => ({
         process.env[name] !== value || AGENT_ENVIRONMENT.some((allowed) => allowed.test(name)),
     ),
   ),
-  NODE: process.execPath,
+  NODE: bunExecutable(),
   // oxlint-disable-next-line visor/comments
   // agy 1.5.2's bundled google-genai warns on every start, which would read as a failed start's reason.
   PYTHONWARNINGS: 'ignore::SyntaxWarning',

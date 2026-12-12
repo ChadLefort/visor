@@ -1,4 +1,4 @@
-import { chmod, mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 
@@ -103,10 +103,16 @@ export const compileBackendAot = async ({
 if (import.meta.main) {
   const app = resolve(import.meta.dir, '../..');
   const resources = resolve(process.argv[2] ?? join(app, 'dist'));
+  const outfile = join(resources, DESKTOP_RUNTIME.daemonBinary);
 
   await compileBackendAot({
     daemonSource: join(app, 'src/server/local-backend/daemon.ts'),
     serverEntry: join(resources, DESKTOP_RUNTIME.ssr),
-    outfile: join(resources, DESKTOP_RUNTIME.daemonBinary),
+    outfile,
   });
+
+  const bun = join(dirname(outfile), DESKTOP_RUNTIME.helpers.bun);
+
+  await rm(bun, { force: true });
+  await symlink(process.execPath, bun);
 }

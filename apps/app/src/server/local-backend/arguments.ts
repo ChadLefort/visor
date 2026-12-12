@@ -1,5 +1,6 @@
 import { dirname, isAbsolute, resolve } from 'node:path';
 
+import { isCompiled } from '@visor/shared/build/bun-executable.node';
 import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 import { PortSchema } from '@visor/shared/network';
 import {
@@ -211,7 +212,7 @@ export const parseDaemonArguments = (args: string[]) => {
   return { help: false, ...backendPaths(values), ...daemonPort(values.port) } as const;
 };
 
-const compiled = Bun.main.startsWith('/$bunfs/');
+const compiled = isCompiled();
 const checkoutBinary = compiled && process.execPath.endsWith(`/${DESKTOP_RUNTIME.daemonBinary}`);
 
 // The app bundles this module into a shared chunk, so the entry script, not this file, tells

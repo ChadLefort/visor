@@ -4,6 +4,7 @@ import { readdir } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { parseEnv } from 'node:util';
 
+import { bunExecutable } from '@visor/shared/build/bun-executable.node';
 import { SCRIPT_TIMEOUT_MINUTES } from '@visor/shared/crons/crons';
 
 import { killWithGrace, signalGroup } from '~/lib/processes/process-termination.server';
@@ -15,7 +16,7 @@ const KILL_GRACE_MS = 5000;
 const NAME = /^[\w-][\w.-]{0,199}$/;
 
 // Scripts carry no exec bit when copied around, so each kind names its runner.
-const bun = (path: string) => [process.execPath, 'run', path];
+const bun = (path: string) => [bunExecutable(), 'run', path];
 
 const RUNNERS: Record<string, (path: string) => string[]> = {
   '.ts': bun,

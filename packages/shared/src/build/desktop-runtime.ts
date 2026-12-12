@@ -26,6 +26,7 @@ export const DESKTOP_RUNTIME = {
   skills: 'skills',
   manifest: 'app.json',
   helpers: {
+    bun: 'bun',
     backend: 'visor-backend',
     notifier: 'notifier',
     background: APP_NAME,
@@ -56,7 +57,7 @@ const layout = (bundle: string, binaries: string, resources: string, archive: st
   binaries,
   resources,
   app: `${resources}/app`,
-  bun: `${binaries}/bun`,
+  bun: `${binaries}/${DESKTOP_RUNTIME.helpers.bun}`,
   backend: `${binaries}/${DESKTOP_RUNTIME.helpers.backend}`,
 });
 

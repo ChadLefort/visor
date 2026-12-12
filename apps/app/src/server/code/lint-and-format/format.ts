@@ -1,5 +1,7 @@
 import { dirname, join } from 'node:path';
 
+import { bunExecutable } from '@visor/shared/build/bun-executable.node';
+
 import { capture } from '~/server/processes/capture';
 import { safeEnvironment } from '~/server/processes/environment';
 
@@ -7,7 +9,7 @@ const FORMAT_TIMEOUT_MS = 5000;
 
 // With only what it needs from the environment, since a project's `prettier.config.js` is code.
 const runBun = async (args: string[], cwd: string, input?: string) => {
-  const { code, stdout } = await capture([process.execPath, ...args], {
+  const { code, stdout } = await capture([bunExecutable(), ...args], {
     cwd,
     env: safeEnvironment(),
     input,

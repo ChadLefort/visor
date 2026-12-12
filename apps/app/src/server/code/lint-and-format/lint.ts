@@ -1,5 +1,6 @@
 import { basename, dirname, join } from 'node:path';
 
+import { bunExecutable } from '@visor/shared/build/bun-executable.node';
 import type { CodeLintProblem } from '@visor/shared/code/code';
 import { LRUCache } from 'lru-cache';
 import * as z from 'zod/mini';
@@ -21,7 +22,7 @@ type Run = { cwd: string; input?: string; timeout: number };
 // `lint` script would take over from the real thing without the lifecycle set.
 const runLint = async (args: string[], { cwd, input, timeout }: Run) => {
   const { code, stdout } = await capture(
-    [process.execPath, '--no-env-file', '--no-script', 'lint', ...args],
+    [bunExecutable(), '--no-env-file', '--no-script', 'lint', ...args],
     {
       cwd,
       env: { ...safeEnvironment(), npm_lifecycle_event: 'lint' },
