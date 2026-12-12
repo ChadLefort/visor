@@ -14,7 +14,7 @@ const reportable = (error: unknown) =>
   !(
     isChunkLoadError(error) ||
     error instanceof CancelledError ||
-    (error instanceof ApiError && error.status < 500) ||
+    error instanceof ApiError ||
     (error instanceof TypeError && /fetch|network|load failed/i.test(error.message))
   );
 

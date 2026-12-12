@@ -82,6 +82,28 @@ test('a body still arriving at its deadline is cancelled and refused as too slow
   expect(cancelled).toBe(true);
 });
 
+test('a body its client stops sending reads as cancelled, not as a failure', async () => {
+  const client = new AbortController();
+
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode('{"a":'));
+    },
+  });
+
+  const request = new Request('http://127.0.0.1/api/x', {
+    method: 'POST',
+    body,
+    signal: client.signal,
+  });
+
+  const reading = readBody(request, 1024, 5000).catch((error: unknown) => error);
+
+  client.abort();
+
+  expect(await reading).toMatchObject({ name: 'AbortError' });
+});
+
 test('a body that arrives in time is read, and big bodies get longer', async () => {
   const request = new Request('http://127.0.0.1/api/x', { method: 'POST', body: '{"a":1}' });
 

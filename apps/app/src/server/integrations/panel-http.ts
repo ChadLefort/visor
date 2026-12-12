@@ -39,7 +39,7 @@ export const ok = { ok: true } as const;
 export const panelFailure =
   (fallback: string): ErrorHandler<ApiEnv> =>
   (error, c) => {
-    if (error instanceof RequestError) return failure(error, c);
+    if (error instanceof RequestError || error.name === 'AbortError') return failure(error, c);
 
     if (error instanceof GithubError || error instanceof JiraError) {
       if (error.cause) {

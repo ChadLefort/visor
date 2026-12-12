@@ -120,7 +120,7 @@ export const readBodyBytes = (
       throw new RequestError('invalid-request', 'Request is too large.');
     }
 
-    throw new Error('Request cancelled.');
+    throw new DOMException('Request cancelled.', 'AbortError');
   });
 
 export const readBody = async (
