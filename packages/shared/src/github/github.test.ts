@@ -126,7 +126,7 @@ test('a workflow run for another head says so before its other fields are checke
   );
   expect(() =>
     parseWorkflowRuns([{ ...run, headSha: head, databaseId: 'x' }], 'o/r', head),
-  ).toThrow('GitHub returned metadata of the wrong shape.');
+  ).toThrow('GitHub returned metadata of the wrong shape at databaseId (invalid_type).');
 });
 
 test.each(fixtures.reviews)('$name', ({ event, body, comments, accepts }) => {

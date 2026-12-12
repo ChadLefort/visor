@@ -80,10 +80,8 @@ const fixtureState = ({ runMetadata, job }: FixtureMetadata) => ({
     string,
     unknown
   >[],
-  checks: [{ name: 'unit', workflow: 'CI', bucket: 'pass', state: 'SUCCESS' }] as Record<
-    string,
-    unknown
-  >[],
+  checks: [{ name: 'unit', workflow: 'CI', bucket: 'pass', state: 'SUCCESS' }] as
+    Record<string, unknown>[] | undefined,
   jobs: [job],
   totalJobs: 1,
   log: '\u001b[31mfixture output\u001b[0m\n',
@@ -120,8 +118,17 @@ const fixtureRunner =
       options.onOutput?.(String(value), ctx, { stream: 'stdout' });
     } else if (argv[0] === 'gh') {
       if (argv[1] === 'pr' && argv[2] === 'view') value = pr;
-      else if (argv[1] === 'pr' && argv[2] === 'checks') value = state.checks;
-      else if (argv[1] === 'run' && argv[2] === 'list') value = state.runList;
+      else if (argv[1] === 'pr' && argv[2] === 'checks') {
+        if (!state.checks) {
+          options.onOutput?.("no checks reported on the 'PROJ-1-feature' branch", ctx, {
+            stream: 'stderr',
+          });
+
+          return { ok: true, value: { exitCode: 1 } };
+        }
+
+        value = state.checks;
+      } else if (argv[1] === 'run' && argv[2] === 'list') value = state.runList;
       else if (argv[1] === 'run' && argv[2] === 'view') value = runMetadata;
       else if (argv[1] === 'api' && argv.at(-1)?.endsWith('/jobs?per_page=50&page=1')) {
         state.jobReads++;

@@ -39,6 +39,26 @@ test('a command whose run was already stopped never starts', async () => {
   expect(await Bun.file(join(cwd, 'started')).exists()).toBe(false);
 });
 
+test('a failed gh read says which command failed and how, never what gh printed', async () => {
+  const error = await ghJson(
+    new NodeExecutionEnv({ cwd: tmpdir() }),
+    ['pr', 'checks', '7', '--repo', 'github.com/example/private'],
+    {
+      cwd: tmpdir(),
+      context: BACKGROUND_CONTEXT,
+      run: async (_env, _argv, options, context) => {
+        options.onOutput?.('HTTP 401: Bad credentials for example/private', context, {
+          stream: 'stderr',
+        });
+
+        return { ok: true, value: { exitCode: 4 } };
+      },
+    },
+  ).catch((error: unknown) => error);
+
+  expect(error).toMatchObject({ cause: { message: 'gh pr checks exited 4.' } });
+});
+
 test('gh is stopped once it prints more than a metadata read can hold', async () => {
   let stopped: AbortSignal | undefined;
 

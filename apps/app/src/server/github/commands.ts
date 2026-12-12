@@ -116,10 +116,30 @@ export const runBounded = async (
 
 const GH_JSON_LIMIT = 256 * 1024;
 
-const ghUnavailable = (cause: unknown) =>
+type GhEnding = {
+  command: readonly string[];
+  exitCode?: number | null;
+  overLimit: boolean;
+  error?: unknown;
+};
+
+const ending = ({ exitCode, overLimit }: GhEnding) => {
+  if (overLimit) return 'printed more than a read needs';
+
+  if (exitCode === undefined) return "couldn't run";
+
+  return exitCode === null ? 'was stopped before it finished' : `exited ${exitCode}`;
+};
+
+const ghUnavailable = (ended: GhEnding) =>
   new CommandError(
     'GitHub observation unavailable, incomplete, or unauthorized. No repair was attempted.',
-    { cause },
+    {
+      cause: new Error(
+        `gh ${ended.command.join(' ')} ${ending(ended)}.`,
+        ended.error === undefined ? undefined : { cause: ended.error },
+      ),
+    },
   );
 
 // oxlint-disable-next-line visor/comments -- gh prints JSON on some nonzero exits and echoes request details
@@ -196,10 +216,16 @@ export const ghJson = async (
     });
   }
 
+  // oxlint-disable-next-line visor/comments -- gh prints nothing, not [], when it has nothing to list
+  // gh prints nothing, not an empty list, when there's nothing to list.
+  if (!stdout.trim()) return undefined;
+
   try {
     return JSON.parse(stdout) as unknown;
   } catch {
-    throw new CommandError('GitHub returned invalid metadata.');
+    throw new CommandError('GitHub returned invalid metadata.', {
+      cause: new Error(`gh ${args.slice(0, 2).join(' ')} printed something other than JSON.`),
+    });
   }
 };
 

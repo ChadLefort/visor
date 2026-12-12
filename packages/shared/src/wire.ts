@@ -25,14 +25,19 @@ export const MAX_PARSE_LENGTH = 2_000_000;
 export const parseOrThrow = <S extends z.core.$ZodType>(
   schema: S,
   value: unknown,
-  fail: () => Error,
+  fail: (error: z.core.$ZodError) => Error,
 ): z.output<S> => {
   const parsed = z.safeParse(schema, value);
 
-  if (!parsed.success) throw fail();
+  if (!parsed.success) throw fail(parsed.error);
 
   return parsed.data;
 };
+
+export const issuePaths = (error: z.core.$ZodError) =>
+  error.issues
+    .map(({ path, code }) => `${path.map(String).join('.') || 'the value'} (${code})`)
+    .join(', ');
 
 export type InvalidItem = { index: number; problem: string };
 

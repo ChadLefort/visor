@@ -12,7 +12,7 @@ import {
 } from '@visor/shared/github/github';
 import type { ActionJob } from '@visor/shared/github/github';
 import { PositiveIdSchema, shownText, UNSAFE_NAME_CHARACTERS } from '@visor/shared/shown-text';
-import { keepValid, parseOrThrow, reportOnce } from '@visor/shared/wire';
+import { issuePaths, keepValid, parseOrThrow, reportOnce } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
 import { abortable } from '~/server/cache/promises';
@@ -61,7 +61,7 @@ export class CiViewError extends Error {
 
 // The cause says what went wrong; the message stays fixed, since gh's own text can echo request
 // details.
-const invalid = (cause?: unknown) =>
+const invalid = (cause: unknown) =>
   new CiViewError('unavailable', 'CI metadata is incomplete or invalid.', { cause });
 
 const otherBranch = () =>
@@ -79,7 +79,8 @@ const stale = () =>
 // Job and step names are the repository's own, like the checks': emoji joiners are fine, overrides aren't.
 const NameSchema = shownText(300, UNSAFE_NAME_CHARACTERS);
 
-const wrongShape = () => invalid('GitHub returned metadata of the wrong shape.');
+const wrongShape = (error: z.core.$ZodError) =>
+  invalid(new Error(`GitHub returned metadata of the wrong shape at ${issuePaths(error)}.`));
 
 const shownName = (value: unknown) => parseOrThrow(NameSchema, value, wrongShape);
 
@@ -90,7 +91,10 @@ const positive = (value: number) =>
     () => new CiViewError('invalid-request', 'CI IDs must be positive safe integers.'),
   );
 
-const metadataId = (value: unknown) => parseOrThrow(PositiveIdSchema, value, () => invalid());
+const metadataId = (value: unknown) =>
+  parseOrThrow(PositiveIdSchema, value, () =>
+    invalid(new Error("GitHub returned a run or job ID that isn't a positive integer.")),
+  );
 
 const StepSchema = z.object({
   number: PositiveIdSchema,
@@ -390,7 +394,9 @@ const readJobsPage = async (
 };
 
 const parseSteps = (job: ActionJob) => {
-  if (job.invalidSteps || (job.steps !== null && job.steps.length > 1000)) throw invalid();
+  if (job.invalidSteps || (job.steps !== null && job.steps.length > 1000)) {
+    throw invalid(new Error('A job listed steps of the wrong shape, or more than 1000.'));
+  }
 
   if (job.steps === null) return { steps: null, stepsTruncated: false };
 
@@ -407,7 +413,9 @@ const parseSteps = (job: ActionJob) => {
     },
   );
 
-  if (new Set(steps.map((step) => step.number)).size !== steps.length) throw invalid();
+  if (new Set(steps.map((step) => step.number)).size !== steps.length) {
+    throw invalid(new Error('A job listed two steps with the same number.'));
+  }
 
   return { steps, stepsTruncated: dropped || job.steps.length > ACTION_STEPS_LIMIT };
 };

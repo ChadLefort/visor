@@ -5,7 +5,14 @@ import type { ExternalLink } from '../ci/external-links';
 import { OBJECT_ID } from '../git/commit-ids';
 import { ticketKeys } from '../jira/jira-panel';
 import { PositiveIdSchema, shownText, UNSAFE_NAME_CHARACTERS } from '../shown-text';
-import { lenient, looseList, LooseTextSchema, ObjectOrEmptySchema, parseOrThrow } from '../wire';
+import {
+  issuePaths,
+  lenient,
+  looseList,
+  LooseTextSchema,
+  ObjectOrEmptySchema,
+  parseOrThrow,
+} from '../wire';
 import { WORK_STAGES } from './work-stage';
 
 export const PULL_REQUEST_URL = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/pull\/(\d+)$/;
@@ -735,7 +742,8 @@ export const parseActionJobsPage = (value: unknown) => {
   };
 };
 
-const wrongShape = () => new Error('GitHub returned metadata of the wrong shape.');
+const wrongShape = (error: z.core.$ZodError) =>
+  new Error(`GitHub returned metadata of the wrong shape at ${issuePaths(error)}.`);
 
 // Check, workflow, run and branch names are the repository's own, like "🧑‍💻 Lint", so only control
 // characters and bidirectional overrides are refused.

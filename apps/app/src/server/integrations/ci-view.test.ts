@@ -128,6 +128,19 @@ it('shows checks, workflows and runs whose names use emoji joiners or soft hyphe
   expect((await f.service.jobs('ticket-1', 7, context, undefined, true)).jobs[0]?.name).toBe(lint);
 });
 
+it('a pull request with no checks yet reads as empty, not as broken metadata', async () => {
+  const f = await fixture();
+
+  f.state.checks = undefined;
+  f.state.runList = [];
+
+  expect(await f.service.view('ticket-1', context)).toMatchObject({
+    state: 'empty',
+    checks: [],
+    runs: [],
+  });
+});
+
 it('refuses a check name that a bidirectional override would make read as something else', async () => {
   const f = await fixture();
 

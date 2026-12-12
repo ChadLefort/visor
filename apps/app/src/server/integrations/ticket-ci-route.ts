@@ -129,7 +129,11 @@ const observe = async (
     const status = errorStatus(error);
 
     // The answer stays fixed; why the read failed, like gh missing or offline, goes to the log.
-    if (status >= 500) logger.warn('A ticket CI read failed: {error}', { error });
+    if (status >= 500) {
+      const expected = error instanceof CiViewError && error.cause === undefined;
+
+      logger[expected ? 'warn' : 'error']('A ticket CI read failed: {error}', { error });
+    }
 
     return { status, body: { error: errorMessage(error, status) } };
   }

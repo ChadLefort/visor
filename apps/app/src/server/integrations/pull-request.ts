@@ -10,7 +10,7 @@ import {
 } from '@visor/shared/github/github';
 import type { PullCheck, WorkflowRun } from '@visor/shared/github/github';
 import { PositiveIdSchema, shownText, UNSAFE_NAME_CHARACTERS } from '@visor/shared/shown-text';
-import { JsonObjectSchema, parseOrThrow } from '@visor/shared/wire';
+import { issuePaths, JsonObjectSchema, parseOrThrow } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
 import { remoteIdentity } from '~/server/git/repository-identity';
@@ -42,7 +42,8 @@ export type PrSnapshot = {
 // bidirectional overrides aren't.
 const NameSchema = shownText(300, UNSAFE_NAME_CHARACTERS);
 
-const wrongShape = () => new Error('GitHub returned metadata of the wrong shape.');
+const wrongShape = (error: z.core.$ZodError) =>
+  new Error(`GitHub returned metadata of the wrong shape at ${issuePaths(error)}.`);
 
 const sha = (value: unknown) => {
   const result = parseOrThrow(shownText(64, UNSAFE_NAME_CHARACTERS), value, wrongShape);
@@ -143,9 +144,14 @@ export const viewPr = async (gh: GhReader, repo: string, selector: string) => {
   };
 };
 
+// oxlint-disable-next-line visor/comments -- gh exits 1 with no output for a pull request without checks
+// gh prints nothing and exits 1, as it does for failed checks, when a pull request has no checks yet.
 const readChecks = async (gh: GhReader, selector: string) =>
   parsePullChecks(
-    await gh(['pr', 'checks', selector, '--json', 'name,state,bucket,workflow,link'], [0, 1, 8]),
+    (await gh(
+      ['pr', 'checks', selector, '--json', 'name,state,bucket,workflow,link'],
+      [0, 1, 8],
+    )) ?? [],
   );
 
 // By workflow file, since two can share a name, or by name when GitHub doesn't say which file.
