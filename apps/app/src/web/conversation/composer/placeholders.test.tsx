@@ -91,7 +91,7 @@ test('adds morning and late-night prompts according to the local hour', () => {
 
   const morning = samplePool(() => useNewChatPlaceholder(), false);
 
-  setSystemTime(new Date(2026, 10, 11, 23, 0));
+  setSystemTime(new Date(2026, 10, 11, 0, 0));
 
   const lateNight = samplePool(() => useNewChatPlaceholder(), false);
 

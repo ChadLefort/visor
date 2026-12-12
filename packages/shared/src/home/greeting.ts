@@ -11,7 +11,6 @@ export const GREETINGS = {
     morning: 7,
     afternoon: 12,
     evening: 17,
-    lateNight: 22,
   },
   thresholds: {
     casual: 0.55,
@@ -35,9 +34,7 @@ export const GREETINGS = {
   casual: [
     { named: 'Hey, {name}', plain: 'Hey there' },
     { named: 'Welcome back, {name}', plain: 'Welcome back' },
-    { named: 'Good to see you, {name}', plain: 'Good to see you' },
     { named: 'Ready when you are', plain: 'Ready when you are' },
-    { named: 'All systems go, {name}', plain: 'All systems go' },
   ],
   // Keyed by Date.getDay() (0 = Sunday .. 6 = Saturday).
   weekdays: {
@@ -50,23 +47,15 @@ export const GREETINGS = {
       { named: 'Fresh week, {name}', plain: 'Fresh week' },
       { named: 'Happy Monday, {name}', plain: 'Happy Monday' },
     ],
-    '3': [
-      { named: 'Happy hump day, {name}', plain: 'Happy hump day' },
-      { named: 'Halfway there, {name}', plain: 'Halfway there' },
-    ],
-    '5': [
-      { named: 'Happy Friday, {name}', plain: 'Happy Friday' },
-      { named: 'Almost there, {name}', plain: 'Almost there' },
-    ],
+    '3': [{ named: 'Halfway there, {name}', plain: 'Halfway there' }],
+    '5': [{ named: 'Happy Friday, {name}', plain: 'Happy Friday' }],
     '6': [
       { named: 'Easy weekend, {name}', plain: 'Easy weekend' },
       { named: 'Weekend mode, {name}', plain: 'Weekend mode' },
     ],
   },
   mascot: [
-    { named: 'Optics online, {name}.', plain: 'Optics online.' },
     { named: 'Core online, {name}.', plain: 'Core online.' },
-    { named: 'Systems nominal, {name}.', plain: 'Systems nominal.' },
     { named: 'Standing by, {name}.', plain: 'Standing by.' },
     { named: 'Back at it, {name}?', plain: 'Back at it?' },
   ],
@@ -75,9 +64,9 @@ export const GREETINGS = {
 type TimeSlot = keyof typeof GREETINGS.timeOfDay;
 
 export const timeSlot = (hour: number): TimeSlot => {
-  const { earlyMorning, morning, afternoon, evening, lateNight } = GREETINGS.hours;
+  const { earlyMorning, morning, afternoon, evening } = GREETINGS.hours;
 
-  if (hour < earlyMorning || hour >= lateNight) return 'lateNight';
+  if (hour < earlyMorning) return 'lateNight';
 
   if (hour < morning) return 'earlyMorning';
 

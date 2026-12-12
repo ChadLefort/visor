@@ -6,7 +6,6 @@ struct GreetingRules: Decodable, Sendable {
     let morning: Int
     let afternoon: Int
     let evening: Int
-    let lateNight: Int
   }
 
   struct Thresholds: Decodable, Sendable {
@@ -68,7 +67,7 @@ public enum Greeting {
   private static func timePool(_ hour: Int, from rules: GreetingRules) -> [GreetingRules.Template] {
     let hours = rules.hours
 
-    if hour < hours.earlyMorning || hour >= hours.lateNight { return rules.timeOfDay.lateNight }
+    if hour < hours.earlyMorning { return rules.timeOfDay.lateNight }
 
     if hour < hours.morning { return rules.timeOfDay.earlyMorning }
 

@@ -6691,8 +6691,7 @@
       "earlyMorning": 5,
       "morning": 7,
       "afternoon": 12,
-      "evening": 17,
-      "lateNight": 22
+      "evening": 17
     },
     "thresholds": {
       "casual": 0.55,
@@ -6756,16 +6755,8 @@
         "plain": "Welcome back"
       },
       {
-        "named": "Good to see you, {name}",
-        "plain": "Good to see you"
-      },
-      {
         "named": "Ready when you are",
         "plain": "Ready when you are"
-      },
-      {
-        "named": "All systems go, {name}",
-        "plain": "All systems go"
       }
     ],
     "weekdays": {
@@ -6795,10 +6786,6 @@
       ],
       "3": [
         {
-          "named": "Happy hump day, {name}",
-          "plain": "Happy hump day"
-        },
-        {
           "named": "Halfway there, {name}",
           "plain": "Halfway there"
         }
@@ -6807,10 +6794,6 @@
         {
           "named": "Happy Friday, {name}",
           "plain": "Happy Friday"
-        },
-        {
-          "named": "Almost there, {name}",
-          "plain": "Almost there"
         }
       ],
       "6": [
@@ -6826,16 +6809,8 @@
     },
     "mascot": [
       {
-        "named": "Optics online, {name}.",
-        "plain": "Optics online."
-      },
-      {
         "named": "Core online, {name}.",
         "plain": "Core online."
-      },
-      {
-        "named": "Systems nominal, {name}.",
-        "plain": "Systems nominal."
       },
       {
         "named": "Standing by, {name}.",

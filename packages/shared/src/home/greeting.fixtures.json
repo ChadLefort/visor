@@ -70,7 +70,14 @@
     "text": "Good evening"
   },
   {
-    "hour": 22,
+    "hour": 23,
+    "weekday": 4,
+    "name": "Chell",
+    "roll": 0.25,
+    "text": "Evening, Chell"
+  },
+  {
+    "hour": 1,
     "weekday": 4,
     "name": "Chell",
     "roll": 0.25,
@@ -101,8 +108,8 @@
     "hour": 10,
     "weekday": 3,
     "name": "Chell",
-    "roll": 0.7,
-    "text": "Happy hump day, Chell"
+    "roll": 0.72,
+    "text": "Halfway there, Chell"
   },
   {
     "hour": 10,
@@ -116,7 +123,7 @@
     "weekday": 5,
     "name": "Chell",
     "roll": 0.74,
-    "text": "Almost there, Chell"
+    "text": "Happy Friday, Chell"
   },
   {
     "hour": 10,
@@ -137,14 +144,14 @@
     "weekday": 2,
     "name": "Chell",
     "roll": 0.75,
-    "text": "Optics online, Chell."
+    "text": "Core online, Chell."
   },
   {
     "hour": 10,
     "weekday": 2,
     "name": null,
     "roll": 0.75,
-    "text": "Optics online."
+    "text": "Core online."
   },
   {
     "hour": 10,
