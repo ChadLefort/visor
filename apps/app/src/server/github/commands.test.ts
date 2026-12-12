@@ -59,6 +59,26 @@ test('a failed gh read says which command failed and how, never what gh printed'
   expect(error).toMatchObject({ cause: { message: 'gh pr checks exited 4.' } });
 });
 
+test('an empty answer reads as nothing to list only when gh says so', async () => {
+  const read = (said: string) =>
+    ghJson(new NodeExecutionEnv({ cwd: tmpdir() }), ['pr', 'checks', '7'], {
+      cwd: tmpdir(),
+      context: BACKGROUND_CONTEXT,
+      accepted: [0, 1],
+      nothingToList: /^no checks reported/m,
+      run: async (_env, _argv, options, context) => {
+        options.onOutput?.(said, context, { stream: 'stderr' });
+
+        return { ok: true, value: { exitCode: 1 } };
+      },
+    });
+
+  expect(await read("no checks reported on the 'feature' branch\n")).toBeUndefined();
+  await expect(read('HTTP 502: Bad Gateway')).rejects.toMatchObject({
+    cause: { message: 'gh pr checks exited 1.' },
+  });
+});
+
 test('gh is stopped once it prints more than a metadata read can hold', async () => {
   let stopped: AbortSignal | undefined;
 

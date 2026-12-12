@@ -248,14 +248,11 @@ const boardLookup = (board: JiraBoard): BoardLookup => {
   const lanes = boardLanes(board);
   const byId = new Map<string, JiraStage | undefined>();
   const byName = new Map<string, JiraStage | undefined>();
-  let testingStatus = 'QA';
 
   for (const lane of lanes) {
     if (!byId.has(lane.id)) byId.set(lane.id, lane.stage);
 
     if (!byName.has(lane.name)) byName.set(lane.name, lane.stage);
-
-    if (testingStatus === 'QA' && lane.stage === 'testing') testingStatus = lane.name;
   }
 
   const useId = board.id !== undefined;
@@ -263,7 +260,7 @@ const boardLookup = (board: JiraBoard): BoardLookup => {
   return {
     stageOf: ({ status, statusId }) =>
       useId && statusId ? byId.get(statusId) : byName.get(status),
-    testingStatus,
+    testingStatus: lanes.find((lane) => lane.stage === 'testing')?.name ?? 'QA',
   };
 };
 

@@ -82,6 +82,7 @@ const fixtureState = ({ runMetadata, job }: FixtureMetadata) => ({
   >[],
   checks: [{ name: 'unit', workflow: 'CI', bucket: 'pass', state: 'SUCCESS' }] as
     Record<string, unknown>[] | undefined,
+  checksStderr: "no checks reported on the 'PROJ-1-feature' branch\n",
   jobs: [job],
   totalJobs: 1,
   log: '\u001b[31mfixture output\u001b[0m\n',
@@ -120,9 +121,7 @@ const fixtureRunner =
       if (argv[1] === 'pr' && argv[2] === 'view') value = pr;
       else if (argv[1] === 'pr' && argv[2] === 'checks') {
         if (!state.checks) {
-          options.onOutput?.("no checks reported on the 'PROJ-1-feature' branch", ctx, {
-            stream: 'stderr',
-          });
+          options.onOutput?.(state.checksStderr, ctx, { stream: 'stderr' });
 
           return { ok: true, value: { exitCode: 1 } };
         }

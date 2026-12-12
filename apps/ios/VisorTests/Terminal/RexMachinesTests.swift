@@ -32,7 +32,7 @@ private nonisolated final class LinkedVisorStub: URLProtocol, @unchecked Sendabl
         Data(
           #"""
           {"available":true,"keys":{},"popups":[],"sessions":[
-            {"id":"\#(sessionID)","name":"\#(name)","windows":[
+            {"id":"\#(sessionID)","label":"\#(name)","windows":[
               {"id":"w1","label":"\#(name)","focused":"\#(blockID)",
                "layout":{"pane":"\#(blockID)"},"panes":[
                 {"id":"\#(blockID)","paneKey":"\#(blockID)","label":"\#(name)",
@@ -113,6 +113,7 @@ struct RexMachinesTests {
 
     #expect(onCake.map(\.id) == [cake.url, mac.url])
     #expect(Set(onCake.map(\.id)).count == onCake.count)
+    #expect(linkedSessions(onCake) == ["session:mac"])
 
     await app.switchTo(mac)
 
@@ -131,17 +132,18 @@ struct RexMachinesTests {
 
     #expect(onMac.map(\.id) == [mac.url, cake.url])
     #expect(Set(onMac.map(\.id)).count == onMac.count)
+    #expect(linkedSessions(onMac) == ["session:cake"])
     #expect(try await app.paneClient(nil).server.origin == macClient.server.origin)
     #expect(try await app.paneClient(cake).server.origin == cakeClient.server.origin)
 
     app.switchHome()
 
-    let returningHome = machines.hosts(app, order: "")
+    let returningHome = RexMachines().hosts(app, order: "")
 
-    #expect(app.rex.sessions == nil)
-    #expect(app.group.link == nil)
-    #expect(Set(returningHome.map(\.id)).count == returningHome.count)
-    #expect(returningHome.allSatisfy { if case .linked = $0 { false } else { true } })
+    #expect(app.rex.sessions?.sessions.map(\.id) == ["session:cake"])
+    #expect(app.group.link?.selfURL == cake.url)
+    #expect(returningHome.map(\.id) == [cake.url, mac.url])
+    #expect(linkedSessions(returningHome) == ["session:mac"])
 
     await app.group.load()
     await app.rex.load(cakeClient)
@@ -151,7 +153,16 @@ struct RexMachinesTests {
 
     #expect(backOnCake.map(\.id) == [cake.url, mac.url])
     #expect(Set(backOnCake.map(\.id)).count == backOnCake.count)
+    #expect(linkedSessions(backOnCake) == ["session:mac"])
     #expect(try await app.paneClient(nil).server.origin == cakeClient.server.origin)
     #expect(try await app.paneClient(mac).server.origin == macClient.server.origin)
+  }
+
+  private func linkedSessions(_ hosts: [RexHost]) -> [String] {
+    hosts.flatMap { host in
+      guard case .linked(let linked) = host else { return [String]() }
+
+      return linked.reach.sessions.map(\.id)
+    }
   }
 }

@@ -72,6 +72,8 @@ for (const ios of [false, true]) {
     openFixture,
   }) => {
     await openSidebar(page, openFixture, ios);
+    await filterTickets(page);
+    await touch(page, '[aria-label="Close filter work"]');
     await touch(page, '.conversation-search-trigger');
     await expect(search(page)).toBeFocused();
     expect((await page.locator('.conversation-search-trigger').boundingBox())?.height).toBe(44);
@@ -81,20 +83,18 @@ for (const ios of [false, true]) {
     await expect(search(page)).toBeFocused();
     await page.keyboard.insertText('5327');
     await ticketResults(page);
-    await filterTickets(page);
-    await ticketResults(page);
+    await touch(page, '.conversation-filter-trigger');
     await touch(page, '[aria-label="Close filter work"]');
     await expect(search(page)).toHaveValue('5327');
     await touch(page, '[aria-label="Clear filters"]');
     await ticketResults(page);
     await expect(search(page)).toHaveValue('5327');
-    await filterTickets(page);
-    await touch(page, '[aria-label="Close filter work"]');
+    await expect(page.locator('.conversation-filter-trigger')).toHaveCount(0);
     await touch(page, '[aria-label="Clear search"]');
     await expect(search(page)).toBeFocused();
     await expect(page.locator('.conversation-filter-trigger')).toHaveAttribute(
       'aria-label',
-      'Filter work: Tickets',
+      'Filter work',
     );
     await expect(search(page)).toHaveValue('');
 

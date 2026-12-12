@@ -29,6 +29,7 @@ export type BackendLaunchOptions = { root: string; resourcesPath: string; daemon
 type DaemonSpawn = (options: BackendLaunchOptions & { log: number }) => void | Promise<void>;
 
 type LaunchDependencies = {
+  running?: BackendClient;
   spawn: DaemonSpawn;
   connect?: typeof connectBackend;
   onSpawned?: () => void;
@@ -343,7 +344,7 @@ export const ensureBackend = async (
   const root = await realpath(options.root);
   const identity = { root };
   const connect = dependencies.connect ?? connectBackend;
-  const existing = await connect(identity);
+  const existing = dependencies.running ?? (await connect(identity));
 
   if (existing) {
     if (!(await outdated(existing, options))) return existing;

@@ -8,6 +8,7 @@ final class LinkedGroup {
   private(set) var nowRead = Resource<[LinkedNow]>()
   @ObservationIgnored private var client: VisorClient?
   @ObservationIgnored private var sessions: [String: VisorClient] = [:]
+  @ObservationIgnored private var links: [URL: LinkView] = [:]
   @ObservationIgnored private var poll: Task<Void, Never>?
   let backends = BackendRestarts()
 
@@ -17,7 +18,10 @@ final class LinkedGroup {
     // Sessions made before the home's authority came trust the group's certificates without it.
     if client.server.authority != self.client?.server.authority { sessions = [:] }
 
-    if let previous = self.client, client.server.origin != previous.server.origin { linkRead = Resource() }
+    if let previous = self.client, client.server.origin != previous.server.origin {
+      linkRead = Resource()
+      if let known = links[client.server.origin] { linkRead.set(known) }
+    }
 
     self.client = client
     backends.follow(client)
@@ -39,6 +43,7 @@ final class LinkedGroup {
     linkRead = Resource()
     nowRead = Resource()
     sessions = [:]
+    links = [:]
   }
 
   var link: LinkView? { linkRead.value }
@@ -50,7 +55,10 @@ final class LinkedGroup {
   func load() async {
     guard let client else { return }
 
-    await linkRead.load(client) { try await $0.link() }
+    let read = linkRead
+
+    await read.load(client) { try await $0.link() }
+    if read === linkRead, let link = read.value { links[client.server.origin] = link }
 
     guard link?.linked == true else {
       nowRead = Resource()

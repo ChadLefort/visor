@@ -1,3 +1,4 @@
+import { usefulChoices } from '@visor/shared/filters/filter-choices';
 import type { ComponentType } from 'react';
 
 export type FilterDef<T, Id extends string = string> = {
@@ -38,11 +39,7 @@ export const shownChips = <Id extends string>(
   total: number,
   value: readonly string[],
 ) => {
-  const chosen = new Set(value);
-
-  const shown = options.filter(
-    (option) => chosen.has(option.id) || (option.count > 0 && option.count < total),
-  );
+  const shown = usefulChoices(options, total, value);
 
   return shown.length || value.length ? shown : undefined;
 };

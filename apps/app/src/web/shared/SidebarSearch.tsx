@@ -1,3 +1,4 @@
+import { showsFilters, usefulChoices } from '@visor/shared/filters/filter-choices';
 import { useCommands } from '@visor/ui/commands/registry';
 import { Input } from '@visor/ui/controls/controls';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
@@ -258,8 +259,6 @@ type SidebarFiltersProps = {
   onChange: (value: string[]) => void;
 };
 
-// A choice that would show nothing, or everything, stays out of the way unless it's a chosen one.
-// With none left the button stays, so the row doesn't shift as a search narrows the list.
 export const SidebarFilters: FC<SidebarFiltersProps> = ({
   label,
   options,
@@ -267,19 +266,9 @@ export const SidebarFilters: FC<SidebarFiltersProps> = ({
   value,
   onChange,
 }) => {
-  const chosen = new Set(value);
+  const useful = usefulChoices(options, total, value);
 
-  const useful = options.filter(
-    (option) => chosen.has(option.id) || (option.count > 0 && option.count < total),
-  );
+  if (!showsFilters(useful, value)) return null;
 
-  return (
-    <FilterMenu
-      label={label}
-      options={useful.length ? useful : options}
-      value={value}
-      onChange={onChange}
-      iconOnly
-    />
-  );
+  return <FilterMenu label={label} options={useful} value={value} onChange={onChange} iconOnly />;
 };

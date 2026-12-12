@@ -7,7 +7,7 @@ struct RexHostFilterMenu: View {
   var body: some View {
     Menu {
       ForEach(RexHostFilter.allCases, id: \.self) { filter in
-        Toggle(filter.label, isOn: $chosen.contains(filter)).menuActionDismissBehavior(.disabled)
+        Toggle(filter.label, isOn: $chosen.contains(filter))
       }
 
       if !chosen.isEmpty {

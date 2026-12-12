@@ -19,7 +19,6 @@ struct GithubFilterMenu: View {
       Section("Show") {
         ForEach(choices) { choice in
           Toggle(choice.count.map { "\(choice.label) (\($0))" } ?? choice.label, isOn: $filter.show.contains(choice.id))
-            .menuActionDismissBehavior(.disabled)
         }
       }
 
@@ -45,7 +44,6 @@ struct GithubFilterMenu: View {
       Section(title) {
         ForEach(values) { value in
           Toggle("\(value.name) (\(value.count))", isOn: $filter[dynamicMember: field].contains(value.name))
-            .menuActionDismissBehavior(.disabled)
         }
       }
     }

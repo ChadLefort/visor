@@ -384,6 +384,8 @@ test('the host opens only listed instances', () => {
   expect(opened.at(-1)).toBe(`${tower}/chat/chat-1`);
   host.receive({ token, kind: 'switch', payload: { url: tower, page: '/work/chat-2' } });
   expect(opened.at(-1)).toBe(`${tower}/work/chat-2`);
+  host.receive({ token, kind: 'switch', payload: { url: tower, page: '/projects/chat-3' } });
+  expect(opened.at(-1)).toBe(`${tower}/projects/chat-3`);
   host.receive({ token, kind: 'switch', payload: { url: tower, page: '//evil.example.com' } });
   expect(opened.at(-1)).toBe(`${tower}/`);
   host.receive({

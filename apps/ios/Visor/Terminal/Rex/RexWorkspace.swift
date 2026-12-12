@@ -130,8 +130,10 @@ final class RexWorkspace {
   }
 }
 
+@Observable
 final class LinkedRexLists {
-  private var lists: [String: RexList] = [:]
+  @ObservationIgnored private var lists: [String: RexList] = [:]
+  private var byOrigin: [URL: [LinkedRex]] = [:]
 
   var all: [RexList] { Array(lists.values) }
 
@@ -145,5 +147,12 @@ final class LinkedRexLists {
     return list
   }
 
-  func forget() { lists = [:] }
+  func hosts(seenFrom origin: URL?) -> [LinkedRex] { origin.flatMap { byOrigin[$0] } ?? [] }
+
+  func keep(_ hosts: [LinkedRex], seenFrom origin: URL) { byOrigin[origin] = hosts }
+
+  func forget() {
+    lists = [:]
+    byOrigin = [:]
+  }
 }

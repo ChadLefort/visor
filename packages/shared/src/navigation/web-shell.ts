@@ -9,6 +9,10 @@ export const ITEM_PATHS = {
 
 export type ItemView = keyof typeof ITEM_PATHS;
 
+// oxlint-disable-next-line visor/comments -- other instances keep the page paths they were sent
+// Work pages before Development and Projects became Work, which the redirect routes still open.
+const LEGACY_WORK_PATHS = ['/development/$key', '/projects/$key'] as const;
+
 export const conversationPage = (view: ItemView, key: string) =>
   ITEM_PATHS[view].replace('$key', encodeURIComponent(key));
 
@@ -21,7 +25,7 @@ export const itemPage = (
 export const carriesItem = (view: string): view is ItemView => Object.hasOwn(ITEM_PATHS, view);
 
 const ITEM_PAGE = new RegExp(
-  `^(${Object.values(ITEM_PATHS)
+  `^(${[...Object.values(ITEM_PATHS), ...LEGACY_WORK_PATHS]
     .map((path) => path.replace('$key', String.raw`[\w-]+`))
     .join('|')})$`,
 );

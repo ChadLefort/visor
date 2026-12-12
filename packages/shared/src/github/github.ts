@@ -722,6 +722,13 @@ export const parseGithubCheck = (value: unknown): GithubCheck | undefined => {
   };
 };
 
+export class GithubDataError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'GithubDataError';
+  }
+}
+
 const ActionJobsPageSchema = z
   .object({
     jobs: z.array(z.unknown()).check(z.maxLength(ACTION_JOBS_LIMIT)),
@@ -733,7 +740,7 @@ export const parseActionJobsPage = (value: unknown) => {
   const data = parseOrThrow(
     ActionJobsPageSchema,
     value,
-    () => new Error('Invalid GitHub jobs page.'),
+    () => new GithubDataError('Invalid GitHub jobs page.'),
   );
 
   return {
@@ -743,7 +750,7 @@ export const parseActionJobsPage = (value: unknown) => {
 };
 
 const wrongShape = (error: z.core.$ZodError) =>
-  new Error(`GitHub returned metadata of the wrong shape at ${issuePaths(error)}.`);
+  new GithubDataError(`GitHub returned metadata of the wrong shape at ${issuePaths(error)}.`);
 
 // Check, workflow, run and branch names are the repository's own, like "🧑‍💻 Lint", so only control
 // characters and bidirectional overrides are refused.
@@ -824,10 +831,10 @@ export const parseWorkflowRuns = (value: unknown, repository: string, head: stri
     .map((item): WorkflowRun => {
       const { headSha } = parseOrThrow(WorkflowRunHeadSchema, item, wrongShape);
 
-      if (!OBJECT_ID.test(headSha)) throw new Error('Invalid GitHub head identity.');
+      if (!OBJECT_ID.test(headSha)) throw new GithubDataError('Invalid GitHub head identity.');
 
       if (headSha !== head) {
-        throw new Error('GitHub returned workflow runs for a different head.');
+        throw new GithubDataError('GitHub returned workflow runs for a different head.');
       }
 
       const run = parseOrThrow(WorkflowRunSchema, item, wrongShape);

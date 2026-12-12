@@ -283,7 +283,7 @@ test('switches to Jira-only search and status filters without broadening queries
   await expect(searchInput(page)).toBeFocused();
   await page.keyboard.insertText('proj-2');
   await expect(jiraRows(page)).toHaveText(['PROJ-2']);
-  await expect(filterTrigger(page)).toHaveAttribute('aria-label', 'Filter my Jira tickets');
+  await expect(filterTrigger(page)).toHaveCount(0);
   await page.locator('[aria-label="Work"]').click();
   await expect(page.locator('.global-chat-results')).toBeAttached();
   await expect(searchInput(page)).toHaveValue('Idle ticket');

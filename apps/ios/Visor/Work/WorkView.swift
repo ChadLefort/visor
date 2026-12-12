@@ -125,7 +125,7 @@ struct WorkView: View {
     .conversationSelection(.work, shown: board.map(shown) ?? [], picked: $picked)
     .searchInBar("Search work", text: $query, enabled: app.selecting != .work)
     .toolbar {
-      if app.selecting != .work {
+      if app.selecting != .work, (listed?.menu ?? []).showsMenu(chosen: chosen) {
         ToolbarItem(placement: .topBarTrailing) {
           ConversationFilterMenu(label: "Filter work", headings: listed?.menu ?? [], chosen: $chosen)
         }

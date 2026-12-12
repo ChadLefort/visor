@@ -419,7 +419,7 @@ it('holds the lists back until Needs you has answered, so no chat moves up out o
 });
 
 it('keeps one search and a filter trigger', async () => {
-  await renderSidebar('/chat', dashboard);
+  await renderSidebar('/chat', groupedSidebarDashboard());
 
   const search = screen.getAllByRole('button', { name: /^Search conversations/ });
 
@@ -436,6 +436,7 @@ it('keeps Jira navigation scoped to the existing owner board list, not global co
     [
       { key: 'PROJ-1', summary: 'Owner board ticket', status: 'In Progress', mine: true },
       { key: 'PROJ-2', summary: 'Another owner', status: 'In Review', mine: false },
+      { key: 'PROJ-3', summary: 'Owner review ticket', status: 'In Review', mine: true },
     ],
   );
 

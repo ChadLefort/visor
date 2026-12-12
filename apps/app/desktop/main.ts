@@ -59,9 +59,7 @@ let environmentSettled: Promise<LaunchEnvironment | undefined> = Promise.resolve
  * two and then runs while the window opens rather than in the backend's first process. Without a
  * copy the window has nothing to wait for, so it's told it can open.
  */
-const readEnvironment = async (running: boolean, launching: () => void) => {
-  if (running) return undefined;
-
+const readEnvironment = async (launching: () => void) => {
   const account = await resolveOwnerAccount();
 
   const launch = launchEnvironment({
@@ -107,9 +105,9 @@ const startApplication = async (
 
   if (setup.running) launching();
 
-  const environment = readEnvironment(setup.running, launching);
+  const environment = setup.running ? undefined : readEnvironment(launching);
 
-  void environment.catch(() => {});
+  void environment?.catch(() => {});
 
   if (!setup.backend) await checkRuntime();
 
@@ -126,9 +124,16 @@ const startApplication = async (
       daemonPath,
     },
     async (options) =>
-      setup.backend ??
       ensureBackend(options, {
-        spawn: spawnDaemon({ environment, ...(await backendKeeper()) }),
+        running: setup.backend,
+        spawn: async (input) => {
+          await checkRuntime();
+
+          return spawnDaemon({
+            environment: environment ?? readEnvironment(launching),
+            ...(await backendKeeper()),
+          })(input);
+        },
         onSpawned: () => {
           clock.mark('backend spawned');
           launching();

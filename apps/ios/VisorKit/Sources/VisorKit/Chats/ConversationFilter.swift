@@ -118,9 +118,15 @@ extension [ConversationFilter] {
           ConversationFilters.Choice(
             id: option.id, label: option.label, count: rows.count { option.keeps($0, waiting: waiting) })
         }
-        .filter { $0.count > 0 || chosen.contains($0.id) }
+        .filter { chosen.contains($0.id) || ($0.count > 0 && $0.count < rows.count) }
 
       return choices.isEmpty ? nil : ConversationFilters.Heading(label: label, choices: choices)
     }
+  }
+}
+
+extension [ConversationFilters.Heading] {
+  public func showsMenu(chosen: Set<String>) -> Bool {
+    flatMap(\.choices).count > 1 || !chosen.isEmpty
   }
 }

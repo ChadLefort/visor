@@ -56,6 +56,7 @@ private struct FilterFixtures: Decodable {
 
     let counted: [String]
     let chosen: [String]
+    let shows: Bool
     let sections: [Heading]
   }
 
@@ -106,6 +107,7 @@ func filtersAsTheWebDoes(view: String) throws {
     #expect(shown.map { $0.choices.map(\.id) } == expected.map { $0.options.map(\.id) }, "\(menu.chosen)")
     #expect(shown.map { $0.choices.map(\.label) } == expected.map { $0.options.map(\.label) }, "\(menu.chosen)")
     #expect(shown.map { $0.choices.map(\.count) } == expected.map { $0.options.map(\.count) }, "\(menu.chosen)")
+    #expect(shown.showsMenu(chosen: Set(menu.chosen)) == menu.shows, "\(menu.counted) \(menu.chosen)")
   }
 }
 

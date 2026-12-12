@@ -141,12 +141,25 @@ it('a pull request with no checks yet reads as empty, not as broken metadata', a
   });
 });
 
+it('a checks read that gh fails with no output stays a routine failure that never repeats gh', async () => {
+  const f = await fixture();
+  const said = 'HTTP 502: Bad Gateway (https://api.github.com/repos/example/fixture/pulls/42)';
+
+  f.state.checks = undefined;
+  f.state.checksStderr = said;
+
+  const error = await f.service.view('ticket-1', context).catch((error: unknown) => error);
+
+  expect(error).toMatchObject({ code: 'unavailable', unexpected: false });
+  expect(Bun.inspect(error)).not.toContain('Bad Gateway');
+});
+
 it('refuses a check name that a bidirectional override would make read as something else', async () => {
   const f = await fixture();
 
   f.state.checks = [{ name: 'Lint‮', workflow: 'Build', bucket: 'pass', state: 'SUCCESS' }];
 
-  await expect(f.service.view('ticket-1', context)).rejects.toThrow();
+  await expect(f.service.view('ticket-1', context)).rejects.toMatchObject({ unexpected: true });
 });
 
 it('explicit refreshes bypass cached finished views and jobs after an owner re-run', async () => {

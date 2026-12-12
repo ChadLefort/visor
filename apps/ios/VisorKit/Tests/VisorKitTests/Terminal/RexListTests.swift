@@ -7,12 +7,14 @@ import Testing
 private nonisolated final class HeldVisor: URLProtocol, @unchecked Sendable {
   final class Visor: Sendable {
     let host: String
+    private let session: String?
     let reads = Mutex(0)
     fileprivate let held = Mutex<[HeldVisor]>([])
     private let arrivals = AsyncStream.makeStream(of: Void.self)
 
-    init(_ host: String) {
+    init(_ host: String, session: String? = nil) {
       self.host = "\(host).invalid"
+      self.session = session
       HeldVisor.visors.withLock { $0[self.host] = self }
     }
 
@@ -38,6 +40,12 @@ private nonisolated final class HeldVisor: URLProtocol, @unchecked Sendable {
       arrivals.continuation.yield()
     }
 
+    private var body: Data {
+      let sessions = session.map { #"[{"id":"\#($0)","label":"\#($0)","windows":[]}]"# } ?? "[]"
+
+      return Data(#"{"available":true,"keys":{},"popups":[],"sessions":\#(sessions)}"#.utf8)
+    }
+
     func answer() {
       let waiting = held.withLock { held in
         defer { held = [] }
@@ -51,8 +59,7 @@ private nonisolated final class HeldVisor: URLProtocol, @unchecked Sendable {
         else { continue }
 
         request.client?.urlProtocol(request, didReceive: response, cacheStoragePolicy: .notAllowed)
-        request.client?.urlProtocol(
-          request, didLoad: Data(#"{"available":true,"keys":{},"popups":[],"sessions":[]}"#.utf8))
+        request.client?.urlProtocol(request, didLoad: body)
         request.client?.urlProtocolDidFinishLoading(request)
       }
     }
@@ -144,6 +151,43 @@ struct RexListTests {
     #expect(list.sessions != nil)
 
     list.attach(nil)
+    #expect(list.sessions == nil)
+  }
+
+  @Test func returningToAVisorShowsItsLastSessionsWhileItReadsAgain() async throws {
+    let first = HeldVisor.Visor("return-first", session: "session:first")
+    let second = HeldVisor.Visor("return-second", session: "session:second")
+    let firstClient = try first.client
+    let secondClient = try second.client
+    let list = RexList()
+    let firstRead = Task { await list.load(firstClient) }
+
+    await first.arrived()
+    first.answer()
+    await firstRead.value
+
+    list.attach(secondClient)
+    #expect(list.sessions == nil)
+
+    let secondRead = Task { await list.load(secondClient) }
+
+    await second.arrived()
+    second.answer()
+    await secondRead.value
+    #expect(list.sessions?.sessions.map(\.id) == ["session:second"])
+
+    list.attach(firstClient)
+    #expect(list.sessions?.sessions.map(\.id) == ["session:first"])
+
+    let refresh = Task { await list.load(firstClient) }
+
+    await first.arrived()
+    #expect(list.sessions?.sessions.map(\.id) == ["session:first"])
+    first.answer()
+    await refresh.value
+
+    list.attach(nil)
+    list.attach(firstClient)
     #expect(list.sessions == nil)
   }
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 
+import { showsFilters } from '../filters/filter-choices';
 import { generalTicket } from '../home/dashboard.fixture';
 import {
   applyConversationFilters,
@@ -39,7 +40,7 @@ describe.each(sets)('%s', (_, groups: readonly FilterGroup[], set) => {
     );
   });
 
-  it.each(set.menus)('counts and hides choices over %p', ({ counted, chosen, sections }) => {
+  it.each(set.menus)('counts and hides choices over %p', ({ counted, chosen, shows, sections }) => {
     const shown = filterMenu(
       options(chosen),
       rows.filter(({ key }) => counted.includes(key)),
@@ -52,5 +53,11 @@ describe.each(sets)('%s', (_, groups: readonly FilterGroup[], set) => {
         options: choices.map(({ id, label: name, count }) => ({ id, label: name, count })),
       })),
     ).toEqual(sections.filter(({ label }) => headings.has(label)));
+    expect(
+      showsFilters(
+        shown.flatMap(({ options: choices }) => choices),
+        chosen,
+      ),
+    ).toBe(shows);
   });
 });

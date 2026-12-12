@@ -14,6 +14,7 @@ public final class RexList {
   @ObservationIgnored private var pendingActiveBlock: String?
   @ObservationIgnored private var lastFocused: [String: String] = [:]
   @ObservationIgnored private var server: URL?
+  @ObservationIgnored private var seen: [URL: RexSessions] = [:]
   @ObservationIgnored private var stream: LiveStream?
   @ObservationIgnored private var followed: VisorClient?
   @ObservationIgnored private var followers = 0
@@ -54,6 +55,7 @@ public final class RexList {
     reset(for: origin)
 
     guard let client else {
+      seen = [:]
       followers = 0
       stream?.stop()
       stream = nil
@@ -101,7 +103,7 @@ public final class RexList {
 
   private func reset(for origin: URL?) {
     server = origin
-    sessions = nil
+    sessions = origin.flatMap { seen[$0] }
     statuses = [:]
     recent = [:]
     pendingActiveBlock = nil
@@ -178,6 +180,7 @@ public final class RexList {
 
       reconcileFocus(in: read)
       sessions = read
+      seen[origin] = read
       for pane in read.sessions.flatMap(\.windows).flatMap(\.panes) where changedAt[pane.id, default: -1] < since {
         statuses[pane.id] = pane.status
       }

@@ -134,6 +134,7 @@
       {
         "counted": ["PROJ-1", "PROJ-2", "task-done", "alpha-chat", "gamma-chat"],
         "chosen": [],
+        "shows": true,
         "sections": [
           {
             "label": "Project",
@@ -240,15 +241,11 @@
       {
         "counted": ["PROJ-1", "alpha-chat"],
         "chosen": ["project:/work/beta"],
+        "shows": true,
         "sections": [
           {
             "label": "Project",
             "options": [
-              {
-                "id": "project:/work/alpha",
-                "label": "Alpha",
-                "count": 2
-              },
               {
                 "id": "project:/work/beta",
                 "label": "Beta",
@@ -297,16 +294,6 @@
             ]
           },
           {
-            "label": "Pull request",
-            "options": [
-              {
-                "id": "linked",
-                "label": "Has a pull request or ticket",
-                "count": 2
-              }
-            ]
-          },
-          {
             "label": "Status",
             "options": [
               {
@@ -326,62 +313,13 @@
       {
         "counted": ["task-done"],
         "chosen": [],
-        "sections": [
-          {
-            "label": "Project",
-            "options": [
-              {
-                "id": "unsorted",
-                "label": "Unsorted",
-                "count": 1
-              }
-            ]
-          },
-          {
-            "label": "Type",
-            "options": [
-              {
-                "id": "tickets",
-                "label": "Tickets",
-                "count": 1
-              }
-            ]
-          },
-          {
-            "label": "Source",
-            "options": [
-              {
-                "id": "local",
-                "label": "Local tasks",
-                "count": 1
-              }
-            ]
-          },
-          {
-            "label": "Stage",
-            "options": [
-              {
-                "id": "stage:research",
-                "label": "Research",
-                "count": 1
-              }
-            ]
-          },
-          {
-            "label": "Status",
-            "options": [
-              {
-                "id": "done",
-                "label": "Done",
-                "count": 1
-              }
-            ]
-          }
-        ]
+        "shows": false,
+        "sections": []
       },
       {
         "counted": ["PROJ-1", "PROJ-2", "task-done", "alpha-chat", "gamma-chat"],
         "chosen": ["project:/work/gone", "stage:review"],
+        "shows": true,
         "sections": [
           {
             "label": "Project",
@@ -594,6 +532,7 @@
       {
         "counted": ["mine", "cron-running", "cron", "discord", "linked", "blocked"],
         "chosen": [],
+        "shows": true,
         "sections": [
           {
             "label": "Status",
@@ -645,6 +584,7 @@
       {
         "counted": ["mine", "cron"],
         "chosen": ["discord"],
+        "shows": true,
         "sections": [
           {
             "label": "Started by",
@@ -659,6 +599,79 @@
                 "label": "Crons",
                 "count": 1
               },
+              {
+                "id": "discord",
+                "label": "Discord",
+                "count": 0
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "counted": ["mine", "cron"],
+        "chosen": [],
+        "shows": true,
+        "sections": [
+          {
+            "label": "Started by",
+            "options": [
+              {
+                "id": "yours",
+                "label": "You",
+                "count": 1
+              },
+              {
+                "id": "cron",
+                "label": "Crons",
+                "count": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "counted": ["cron-running", "cron"],
+        "chosen": [],
+        "shows": false,
+        "sections": [
+          {
+            "label": "Status",
+            "options": [
+              {
+                "id": "working",
+                "label": "Working",
+                "count": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "counted": ["cron-running", "cron"],
+        "chosen": ["working"],
+        "shows": true,
+        "sections": [
+          {
+            "label": "Status",
+            "options": [
+              {
+                "id": "working",
+                "label": "Working",
+                "count": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "counted": ["cron"],
+        "chosen": ["discord"],
+        "shows": true,
+        "sections": [
+          {
+            "label": "Started by",
+            "options": [
               {
                 "id": "discord",
                 "label": "Discord",

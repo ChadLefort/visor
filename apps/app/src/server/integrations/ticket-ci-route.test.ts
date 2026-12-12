@@ -267,6 +267,22 @@ const captureWarnings = async () => {
   return records;
 };
 
+it('logs routine CI unavailability as a warning and GitHub data of the wrong shape as an error', async () => {
+  const f = fixture();
+  const records = await captureWarnings();
+
+  f.state.fail = new CiViewError('unavailable', 'CI metadata is incomplete or invalid.', {
+    cause: new Error('gh pr checks exited 1.'),
+  });
+  expect((await f.read('ci')).status).toBe(503);
+  f.state.fail = new CiViewError('unavailable', 'CI metadata is incomplete or invalid.', {
+    cause: new Error('GitHub returned metadata of the wrong shape at 0.name (custom).'),
+    unexpected: true,
+  });
+  expect((await f.read('ci')).status).toBe(503);
+  expect(records.map((record) => record.level)).toEqual(['warning', 'error']);
+});
+
 it('logs which read and fields fail the wire schema, never the log itself', async () => {
   const views = fixtureViews();
 

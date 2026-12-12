@@ -9,6 +9,7 @@ import {
   ACTION_STEPS_LIMIT,
   checkState,
   GithubCheckStateSchema,
+  GithubDataError,
 } from '@visor/shared/github/github';
 import type { ActionJob } from '@visor/shared/github/github';
 import { PositiveIdSchema, shownText, UNSAFE_NAME_CHARACTERS } from '@visor/shared/shown-text';
@@ -49,20 +50,26 @@ export type CiViewDependencies = {
 };
 
 export class CiViewError extends Error {
+  readonly unexpected: boolean;
+
   constructor(
     readonly code: 'unavailable' | 'stale' | 'invalid-request',
     message: string,
-    options?: ErrorOptions,
+    { unexpected = false, ...options }: ErrorOptions & { unexpected?: boolean } = {},
   ) {
     super(message, options);
     this.name = 'CiViewError';
+    this.unexpected = unexpected;
   }
 }
 
 // The cause says what went wrong; the message stays fixed, since gh's own text can echo request
 // details.
 const invalid = (cause: unknown) =>
-  new CiViewError('unavailable', 'CI metadata is incomplete or invalid.', { cause });
+  new CiViewError('unavailable', 'CI metadata is incomplete or invalid.', {
+    cause,
+    unexpected: cause instanceof GithubDataError,
+  });
 
 const otherBranch = () =>
   new CiViewError(
@@ -80,7 +87,9 @@ const stale = () =>
 const NameSchema = shownText(300, UNSAFE_NAME_CHARACTERS);
 
 const wrongShape = (error: z.core.$ZodError) =>
-  invalid(new Error(`GitHub returned metadata of the wrong shape at ${issuePaths(error)}.`));
+  invalid(
+    new GithubDataError(`GitHub returned metadata of the wrong shape at ${issuePaths(error)}.`),
+  );
 
 const shownName = (value: unknown) => parseOrThrow(NameSchema, value, wrongShape);
 
@@ -93,7 +102,7 @@ const positive = (value: number) =>
 
 const metadataId = (value: unknown) =>
   parseOrThrow(PositiveIdSchema, value, () =>
-    invalid(new Error("GitHub returned a run or job ID that isn't a positive integer.")),
+    invalid(new GithubDataError("GitHub returned a run or job ID that isn't a positive integer.")),
   );
 
 const StepSchema = z.object({
@@ -389,13 +398,13 @@ const readJobsPage = async (
     );
   } catch (error) {
     context.abortSignal?.throwIfAborted();
-    throw invalid(error);
+    throw error instanceof CiViewError ? error : invalid(error);
   }
 };
 
 const parseSteps = (job: ActionJob) => {
   if (job.invalidSteps || (job.steps !== null && job.steps.length > 1000)) {
-    throw invalid(new Error('A job listed steps of the wrong shape, or more than 1000.'));
+    throw invalid(new GithubDataError('A job listed steps of the wrong shape, or more than 1000.'));
   }
 
   if (job.steps === null) return { steps: null, stepsTruncated: false };
@@ -414,7 +423,7 @@ const parseSteps = (job: ActionJob) => {
   );
 
   if (new Set(steps.map((step) => step.number)).size !== steps.length) {
-    throw invalid(new Error('A job listed two steps with the same number.'));
+    throw invalid(new GithubDataError('A job listed two steps with the same number.'));
   }
 
   return { steps, stepsTruncated: dropped || job.steps.length > ACTION_STEPS_LIMIT };

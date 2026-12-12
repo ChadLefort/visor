@@ -176,6 +176,33 @@ describe('a configured board', () => {
     ]);
   });
 
+  test('hands off to the first testing lane, even one named QA', () => {
+    const uat: JiraBoard = {
+      ...board,
+      columns: board.columns.map((column) =>
+        column.name === 'QA'
+          ? {
+              name: 'QA',
+              statuses: [
+                { id: '4', name: 'QA' },
+                { id: '7', name: 'UAT' },
+              ],
+            }
+          : column,
+      ),
+      stages: { ...board.stages, 7: 'testing' },
+    };
+
+    expect(
+      needsYouItems({
+        issues: [chamber('In Review')],
+        pulls: { login: 'chell', authored: [linked], reviewing: [] },
+        board: uat,
+        shown: new Set(),
+      }),
+    ).toMatchObject([{ action: 'Move to QA' }]);
+  });
+
   test("leaves another board's lanes and keys alone", () => {
     expect(run([chamber('QA Passed')])).toEqual([]);
     expect(needsYouItems({ issues: [issue()], pulls: undefined, board, shown: new Set() })).toEqual(

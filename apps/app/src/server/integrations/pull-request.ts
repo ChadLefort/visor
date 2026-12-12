@@ -4,6 +4,7 @@ import type { ExternalLink } from '@visor/shared/ci/external-links';
 import { githubLink, isGithubRepository } from '@visor/shared/ci/external-links';
 import { OBJECT_ID } from '@visor/shared/git/commit-ids';
 import {
+  GithubDataError,
   parsePullChecks,
   parseWorkflowRuns,
   WORKFLOW_RUN_FIELDS,
@@ -15,7 +16,7 @@ import * as z from 'zod/mini';
 
 import { remoteIdentity } from '~/server/git/repository-identity';
 import { ghJson, readTaskCheckout } from '~/server/github/commands';
-import type { Checkout, CommandRunner } from '~/server/github/commands';
+import type { Checkout, CommandRunner, GhJsonRead } from '~/server/github/commands';
 
 export type PrBinding = {
   workspace: string;
@@ -43,12 +44,12 @@ export type PrSnapshot = {
 const NameSchema = shownText(300, UNSAFE_NAME_CHARACTERS);
 
 const wrongShape = (error: z.core.$ZodError) =>
-  new Error(`GitHub returned metadata of the wrong shape at ${issuePaths(error)}.`);
+  new GithubDataError(`GitHub returned metadata of the wrong shape at ${issuePaths(error)}.`);
 
 const sha = (value: unknown) => {
   const result = parseOrThrow(shownText(64, UNSAFE_NAME_CHARACTERS), value, wrongShape);
 
-  if (!OBJECT_ID.test(result)) throw new Error('Invalid GitHub head identity.');
+  if (!OBJECT_ID.test(result)) throw new GithubDataError('Invalid GitHub head identity.');
 
   return result;
 };
@@ -84,7 +85,7 @@ type PrInput = Omit<PrBinding, 'pr' | 'expectedHead' | 'expectedBranch'> & {
   expectedBranch?: string;
 };
 
-type GhReader = (args: string[], accepted?: number[]) => Promise<unknown>;
+type GhReader = (args: string[], read?: GhJsonRead) => Promise<unknown>;
 
 type PrView = Awaited<ReturnType<typeof viewPr>>;
 
@@ -109,13 +110,8 @@ const assertOrigin = async (checkout: Checkout, repo: string) => {
 
 export const createGh =
   (env: ExecutionEnv, repo: string, cwd: string, context: Context, run: CommandRunner): GhReader =>
-  (args, accepted) =>
-    ghJson(env, [...args, '--repo', `github.com/${repo}`], {
-      cwd,
-      context,
-      run,
-      ...(accepted ? { accepted } : {}),
-    });
+  (args, read) =>
+    ghJson(env, [...args, '--repo', `github.com/${repo}`], { cwd, context, run, ...read });
 
 export const viewPr = async (gh: GhReader, repo: string, selector: string) => {
   const raw = parseOrThrow(
@@ -127,7 +123,7 @@ export const viewPr = async (gh: GhReader, repo: string, selector: string) => {
   const crossRepository = parseOrThrow(
     z.boolean(),
     raw.isCrossRepository,
-    () => new Error('Invalid GitHub PR flags.'),
+    () => new GithubDataError('Invalid GitHub PR flags.'),
   );
 
   const view = parseOrThrow(PrViewSchema, raw, wrongShape);
@@ -144,14 +140,17 @@ export const viewPr = async (gh: GhReader, repo: string, selector: string) => {
   };
 };
 
-// oxlint-disable-next-line visor/comments -- gh exits 1 with no output for a pull request without checks
-// gh prints nothing and exits 1, as it does for failed checks, when a pull request has no checks yet.
+// oxlint-disable-next-line visor/comments -- gh's exit codes and wording for a pull request without checks
+// gh exits 1 for failing checks, 8 for pending ones, and 1 with only this on stderr when a pull
+// request has no checks yet.
+const NO_CHECKS = /^no checks reported on the '.*' branch$/m;
+
 const readChecks = async (gh: GhReader, selector: string) =>
   parsePullChecks(
-    (await gh(
-      ['pr', 'checks', selector, '--json', 'name,state,bucket,workflow,link'],
-      [0, 1, 8],
-    )) ?? [],
+    (await gh(['pr', 'checks', selector, '--json', 'name,state,bucket,workflow,link'], {
+      accepted: [0, 1, 8],
+      nothingToList: NO_CHECKS,
+    })) ?? [],
   );
 
 // By workflow file, since two can share a name, or by name when GitHub doesn't say which file.
@@ -261,7 +260,7 @@ export const captureRemotePullRequest = async (
   const gh = createGh(env, input.repo, input.workspace, context, run);
   const before = await viewPr(gh, input.repo, String(input.pr));
 
-  if (before.pr !== input.pr) throw new Error('GitHub returned a different PR.');
+  if (before.pr !== input.pr) throw new GithubDataError('GitHub returned a different PR.');
 
   // The second look follows the checks on purpose, so a push while they load reads as stale.
   const { checks, runs, after } = await readObserved(gh, input.repo, before).then(
@@ -294,7 +293,7 @@ export const capturePullRequest = async (
   }
 
   if (input.pr !== undefined && before.pr !== input.pr) {
-    throw new Error('GitHub returned a different PR.');
+    throw new GithubDataError('GitHub returned a different PR.');
   }
 
   const selector = String(before.pr);

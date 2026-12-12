@@ -12,7 +12,6 @@ struct ConversationFilterMenu: View {
         Section(heading.label) {
           ForEach(heading.choices) { choice in
             Toggle(isOn: $chosen.contains(choice.id)) { Text(verbatim: "\(choice.label) (\(choice.count))") }
-              .menuActionDismissBehavior(.disabled)
           }
         }
       }

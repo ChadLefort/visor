@@ -12,7 +12,7 @@ struct TodoFilterMenu: View {
     Menu {
       Section("State") {
         ForEach(states) { state in
-          Toggle(labeled(state.label, count(state)), isOn: picked(state)).menuActionDismissBehavior(.disabled)
+          Toggle(labeled(state.label, count(state)), isOn: picked(state))
         }
       }
 
@@ -22,14 +22,12 @@ struct TodoFilterMenu: View {
         Section("Projects") {
           ForEach(projects, id: \.path) { project in
             Toggle(labeled(project.name, project.count), isOn: picked(project.path))
-              .menuActionDismissBehavior(.disabled)
           }
         }
       }
 
       Section {
         Toggle(labeled("General", open.filter(TodoFilter.isGeneral).count), isOn: general)
-          .menuActionDismissBehavior(.disabled)
       }
 
       if filter.narrows {

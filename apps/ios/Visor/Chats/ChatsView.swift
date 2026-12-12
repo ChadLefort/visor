@@ -131,8 +131,10 @@ struct ChatsView: View {
     .conversationSelection(.chats, shown: sections.map(shown) ?? [], picked: $picked)
     .toolbar {
       if app.selecting != .chats {
-        ToolbarItem(placement: .topBarTrailing) {
-          ConversationFilterMenu(label: "Filter chats", headings: listed?.menu ?? [], chosen: $chosen)
+        if (listed?.menu ?? []).showsMenu(chosen: chosen) {
+          ToolbarItem(placement: .topBarTrailing) {
+            ConversationFilterMenu(label: "Filter chats", headings: listed?.menu ?? [], chosen: $chosen)
+          }
         }
         ToolbarItem(placement: .topBarTrailing) {
           Button("New chat", systemImage: "square.and.pencil") {

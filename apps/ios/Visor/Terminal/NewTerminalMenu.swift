@@ -42,7 +42,7 @@ struct NewTerminalMenu: View {
   }
 
   private var destinations: [RexMachine] {
-    guard let member = host.member else { return machines.machines }
+    guard let member = host.member else { return machines.machines(app) }
 
     return [RexMachine(member: member, name: member.name, sessions: workspace.rex?.sessions ?? [])]
   }

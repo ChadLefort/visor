@@ -48,7 +48,6 @@ struct JiraFilterMenu: View {
       Menu("People", systemImage: "person.2") {
         ForEach(people) { item in
           Toggle(item.person?.name ?? "Unassigned", isOn: $filter.people.contains(item.id))
-            .menuActionDismissBehavior(.disabled)
         }
       }
     }
@@ -57,7 +56,6 @@ struct JiraFilterMenu: View {
       Menu("Issue type", systemImage: "square.stack.3d.up") {
         ForEach(types) { option in
           Toggle("\(option.name) (\(option.count))", isOn: $filter.types.contains(option.name))
-            .menuActionDismissBehavior(.disabled)
         }
       }
     }

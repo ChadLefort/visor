@@ -5,7 +5,7 @@ import type { Context } from '@earendil-works/chord/context';
 import { withAbortSignal } from '@earendil-works/chord/context';
 import type { ExecutionEnv, ShellExecOptions } from '@earendil-works/pi-durable/env';
 import { OBJECT_ID } from '@visor/shared/git/commit-ids';
-import { branchBelongsTo } from '@visor/shared/github/github';
+import { branchBelongsTo, GithubDataError } from '@visor/shared/github/github';
 import { CHAT_ID, isTaskKey } from '@visor/shared/tasks/local-tasks';
 
 import { abortable } from '~/server/cache/promises';
@@ -116,6 +116,8 @@ export const runBounded = async (
 
 const GH_JSON_LIMIT = 256 * 1024;
 
+export type GhJsonRead = { accepted?: readonly number[]; nothingToList?: RegExp };
+
 type GhEnding = {
   command: readonly string[];
   exitCode?: number | null;
@@ -146,7 +148,8 @@ const ghUnavailable = (ended: GhEnding) =>
 /**
  * What gh prints, parsed as JSON. Exit codes in `accepted` besides 0 still print it, like
  * `gh pr checks` with failing checks. gh is stopped once it prints more than any read needs. The
- * errors stay fixed, since gh's own text can echo request details.
+ * errors stay fixed, since gh's own text can echo request details. A read gives `nothingToList`,
+ * the stderr gh prints instead of an empty list, to read as undefined; any other empty answer fails.
  */
 export const ghJson = async (
   env: ExecutionEnv,
@@ -157,7 +160,8 @@ export const ghJson = async (
     run = runInEnvironment,
     timeout = 30,
     accepted = [0],
-  }: Omit<BoundedRun, 'environment'> & { accepted?: readonly number[] },
+    nothingToList,
+  }: Omit<BoundedRun, 'environment'> & GhJsonRead,
 ): Promise<unknown> => {
   context.abortSignal?.throwIfAborted();
 
@@ -169,6 +173,7 @@ export const ghJson = async (
   ]);
 
   let stdout = '';
+  let stderr = '';
   let stdoutBytes = 0;
   let stderrBytes = 0;
 
@@ -182,6 +187,7 @@ export const ghJson = async (
 
       if (info.stream === 'stderr') {
         stderrBytes += Buffer.byteLength(text);
+        stderr += text;
       } else {
         stdoutBytes += Buffer.byteLength(text);
         stdout += text;
@@ -216,16 +222,20 @@ export const ghJson = async (
     });
   }
 
-  // oxlint-disable-next-line visor/comments -- gh prints nothing, not [], when it has nothing to list
-  // gh prints nothing, not an empty list, when there's nothing to list.
-  if (!stdout.trim()) return undefined;
+  if (!stdout.trim()) {
+    if (nothingToList?.test(stderr)) return undefined;
+
+    if (exitCode !== 0) {
+      throw ghUnavailable({ command: args.slice(0, 2), exitCode, overLimit: false });
+    }
+  }
 
   try {
     return JSON.parse(stdout) as unknown;
   } catch {
-    throw new CommandError('GitHub returned invalid metadata.', {
-      cause: new Error(`gh ${args.slice(0, 2).join(' ')} printed something other than JSON.`),
-    });
+    throw new GithubDataError(
+      `gh ${args.slice(0, 2).join(' ')} printed something other than JSON.`,
+    );
   }
 };
 

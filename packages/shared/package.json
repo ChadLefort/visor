@@ -98,6 +98,7 @@
     "./error-reports/error-report-scrub": "./src/error-reports/error-report-scrub.ts",
     "./error-reports/error-reports": "./src/error-reports/error-reports.ts",
     "./files/write-atomic.node": "./src/files/write-atomic.node.ts",
+    "./filters/filter-choices": "./src/filters/filter-choices.ts",
     "./frame/frame": "./src/frame/frame.ts",
     "./frame/frame-authorities": "./src/frame/frame-authorities.ts",
     "./frame/frame-calendar": "./src/frame/frame-calendar.ts",

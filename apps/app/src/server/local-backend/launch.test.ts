@@ -186,41 +186,53 @@ const endedPid = async () => {
   return child.pid;
 };
 
-test('a backend from an earlier install of the same app gives way to this one', async () => {
-  const options = await fixture();
+test.each([
+  ['found here', false],
+  ['the window already reached', true],
+])(
+  'a backend %s from an earlier install of the same app gives way to this one',
+  async (_, passed) => {
+    const options = await fixture();
 
-  await writeFile(options.daemonPath, 'old');
+    await writeFile(options.daemonPath, 'old');
 
-  const before = await daemonFile(options.daemonPath);
+    const before = await daemonFile(options.daemonPath);
 
-  await rm(options.daemonPath);
-  // A different size, since Linux can hand the new file the old one's inode within the same millisecond.
-  await writeFile(options.daemonPath, 'newer');
+    await rm(options.daemonPath);
+    // A different size, since Linux can hand the new file the old one's inode within the same millisecond.
+    await writeFile(options.daemonPath, 'newer');
 
-  let stopped = 0;
-  let spawns = 0;
+    let stopped = 0;
+    let spawns = 0;
+    let probes = 0;
 
-  const outdated: BackendClient = {
-    ...client,
-    pid: await endedPid(),
-    ...(before ? { daemon: before } : {}),
-    shutdown: async () => {
-      stopped += 1;
-    },
-  };
-
-  const fresh = { ...client, instanceId: 'fresh' };
-
-  expect(
-    await ensureBackend(options, {
-      connect: async () => (spawns ? fresh : outdated),
-      spawn: () => {
-        spawns += 1;
+    const outdated: BackendClient = {
+      ...client,
+      pid: await endedPid(),
+      ...(before ? { daemon: before } : {}),
+      shutdown: async () => {
+        stopped += 1;
       },
-    }),
-  ).toBe(fresh);
-  expect([stopped, spawns]).toEqual([1, 1]);
-});
+    };
+
+    const fresh = { ...client, instanceId: 'fresh' };
+
+    expect(
+      await ensureBackend(options, {
+        ...(passed ? { running: outdated } : {}),
+        connect: async () => {
+          probes += 1;
+
+          return spawns ? fresh : outdated;
+        },
+        spawn: () => {
+          spawns += 1;
+        },
+      }),
+    ).toBe(fresh);
+    expect([stopped, spawns, probes]).toEqual([1, 1, passed ? 1 : 2]);
+  },
+);
 
 test('a backend run from elsewhere keeps serving', async () => {
   const options = await fixture();

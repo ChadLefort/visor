@@ -1,3 +1,4 @@
+import { usefulChoices } from '../filters/filter-choices';
 import { repositoryName } from '../projects/project-groups';
 import { projectSection, sectionOf } from '../sections/sections';
 import { fallbackStageName } from '../workflow/workflow-config';
@@ -202,17 +203,17 @@ export const filterMenu = (
   rows: readonly Ticket[],
   chosen: readonly string[],
 ): FilterSection[] => {
-  const ids = new Set(chosen);
   const labels = [...new Set(options.map(({ group }) => group))];
 
   return labels.flatMap((label) => {
-    const shown = options
+    const counted = options
       .filter((option) => option.group === label)
       .map((option) => ({
         ...option,
         count: rows.filter((item) => keepsConversation(option, item)).length,
-      }))
-      .filter((option) => option.count > 0 || ids.has(option.id));
+      }));
+
+    const shown = usefulChoices(counted, rows.length, chosen);
 
     return shown.length ? [{ label, options: shown }] : [];
   });

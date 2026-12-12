@@ -287,16 +287,17 @@ test('shows GitHub repository/PR navigation with scoped local search and filters
   await expect(pulls).toContainText('Sidebar fixture PR');
   await expect(pulls).toContainText('example/api');
   await expect(page.locator('[aria-label="Search conversations"]')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Search GitHub pull requests' }).click();
-  await expect(page.locator('input[type=search]')).toBeAttached();
-  await page.keyboard.insertText('API');
-  await expect(pulls).not.toContainText('Sidebar fixture PR');
   await page.locator('.conversation-filter-trigger').click();
   await expect(page.locator('[role=menu]:focus-within')).toBeAttached();
   await page
     .getByRole('menuitemcheckbox')
     .filter({ hasText: /^Review requests/ })
     .click();
+  await page.keyboard.press('Escape');
+  await expect(pulls).not.toContainText('Sidebar fixture PR');
+  await page.getByRole('button', { name: 'Search GitHub pull requests' }).click();
+  await expect(page.locator('input[type=search]')).toBeAttached();
+  await page.keyboard.insertText('API');
   await expect(pulls).toContainText('Review API fixture');
   await backendCaughtUp(page);
   expect(requests.filter((url) => url.includes('/api/github/'))).toEqual([]);
