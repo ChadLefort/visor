@@ -3,29 +3,34 @@
     {
       "key": "mine",
       "kind": "chat",
+      "source": "local",
       "status": "completed"
     },
     {
       "key": "cron-running",
       "kind": "chat",
+      "source": "local",
       "origin": "cron",
       "status": "running"
     },
     {
       "key": "cron",
       "kind": "chat",
+      "source": "local",
       "origin": "cron",
       "status": "completed"
     },
     {
       "key": "discord",
       "kind": "chat",
+      "source": "local",
       "origin": "discord",
       "status": "completed"
     },
     {
       "key": "linked",
       "kind": "chat",
+      "source": "local",
       "status": "completed",
       "linkedTicket": {
         "key": "PROJ-1",
@@ -35,13 +40,20 @@
     {
       "key": "TICKET-1",
       "kind": "coding",
+      "source": "jira",
       "status": "running"
+    },
+    {
+      "key": "task-done",
+      "kind": "general",
+      "source": "local",
+      "status": "completed"
     }
   ],
   "cases": [
     {
       "chosen": [],
-      "keys": ["mine", "cron-running", "cron", "discord", "linked", "TICKET-1"]
+      "keys": ["mine", "cron-running", "cron", "discord", "linked", "TICKET-1", "task-done"]
     },
     {
       "chosen": ["cron", "discord"],
@@ -62,6 +74,26 @@
     {
       "chosen": ["linked"],
       "keys": ["linked"]
+    },
+    {
+      "chosen": ["tickets"],
+      "keys": ["TICKET-1", "task-done"]
+    },
+    {
+      "chosen": ["chats", "working"],
+      "keys": ["cron-running"]
+    },
+    {
+      "chosen": ["jira"],
+      "keys": ["TICKET-1"]
+    },
+    {
+      "chosen": ["local", "done"],
+      "keys": ["mine", "cron", "discord", "linked", "task-done"]
+    },
+    {
+      "chosen": ["cron", "jira"],
+      "keys": ["cron-running", "cron", "TICKET-1"]
     }
   ]
 }

@@ -4,6 +4,8 @@ import VisorKit
 struct WorkView: View {
   @Environment(AppModel.self) private var app
   @State private var filter = Filter.open
+  @State private var query = ""
+  @State private var chosen: Set<ConversationFilter> = []
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var picked: Set<String> = []
   @State private var assigned = Resource<[Dashboard.JiraState.Candidate]>()
@@ -21,7 +23,7 @@ struct WorkView: View {
   }
 
   var body: some View {
-    let board = app.dashboard.map(self.board)
+    let board = app.dashboard.map { self.board($0, chosen) }
 
     CardList {
       if let board {
@@ -98,7 +100,9 @@ struct WorkView: View {
     }
     .task(id: app.dashboard?.jira?.panel) { await loadAssigned() }
     .overlay {
-      if board?.isEmpty == true, !showsAssigned {
+      if board?.isEmpty == true, searching {
+        ContentUnavailableView.search(text: query)
+      } else if board?.isEmpty == true, !showsAssigned {
         ContentUnavailableView(
           "No work", systemImage: Place.work.symbol,
           description: Text("Tickets and chats in your projects show here."))
@@ -118,18 +122,39 @@ struct WorkView: View {
     .onChange(of: app.dashboard?.projects) { moves.settle() }
     .onChange(of: app.dashboard.map(RowMoves.Ordering.init)) { rows.settle($1) }
     .conversationSelection(.work, shown: board.map(shown) ?? [], picked: $picked)
+    .searchInBar("Search work", text: $query, enabled: app.selecting != .work)
+    .toolbar {
+      if app.selecting != .work {
+        ToolbarItem(placement: .topBarTrailing) {
+          let found = app.dashboard.map { self.board($0) }?.items ?? []
+          let waiting = self.waiting
+
+          ConversationFilterMenu(label: "Filter work", filters: ConversationFilter.work, chosen: $chosen) { filter in
+            found.filter { filter.keeps($0, waiting: waiting) }.count
+          }
+        }
+      }
+    }
   }
 
   private static let unsortedKey = "unsorted"
 
-  private var showsAssigned: Bool { filter == .open && app.dashboard?.jira?.panel == true }
+  private var showsAssigned: Bool { filter == .open && !searching && app.dashboard?.jira?.panel == true }
 
-  private func board(_ dashboard: Dashboard) -> WorkBoard {
-    let waiting = Set(app.live.needs.rows.compactMap(\.conversation))
+  private var searching: Bool { !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !chosen.isEmpty }
+
+  private var waiting: Set<String> { Set(app.live.needs.rows.compactMap(\.conversation)) }
+
+  private func board(_ dashboard: Dashboard, _ filters: Set<ConversationFilter> = []) -> WorkBoard {
+    let waiting = self.waiting
+    let names = Dictionary((dashboard.projects ?? []).map { ($0.path, $0.name) }) { first, _ in first }
+    let keep = { (item: Ticket) in
+      matches(item, waiting) && item.matches(query) { names[$0] } && filters.keeps(item, waiting: waiting)
+    }
 
     return WorkBoard(
-      rows.shown(dashboard), keeping: { matches($0, waiting) }, order: moves.order(dashboard.projects ?? []),
-      narrowed: filter != .open)
+      rows.shown(dashboard), keeping: keep, order: moves.order(dashboard.projects ?? []),
+      narrowed: filter != .open || searching)
   }
 
   private func shown(_ board: WorkBoard) -> [Ticket] {

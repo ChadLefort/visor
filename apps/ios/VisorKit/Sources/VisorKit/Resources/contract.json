@@ -7436,6 +7436,106 @@
       "match": "linked"
     }
   ],
+  "conversationFilters": [
+    {
+      "id": "chats",
+      "label": "Chats",
+      "group": "Source",
+      "match": "chat"
+    },
+    {
+      "id": "tickets",
+      "label": "Tickets",
+      "group": "Source",
+      "match": "ticket"
+    },
+    {
+      "id": "attention",
+      "label": "Needs you",
+      "group": "Status",
+      "match": "attention"
+    },
+    {
+      "id": "working",
+      "label": "Working",
+      "group": "Status",
+      "match": "running"
+    },
+    {
+      "id": "done",
+      "label": "Done",
+      "group": "Status",
+      "match": "completed"
+    },
+    {
+      "id": "jira",
+      "label": "Jira",
+      "group": "Source",
+      "match": "source",
+      "source": "jira"
+    },
+    {
+      "id": "local",
+      "label": "Local",
+      "group": "Source",
+      "match": "source",
+      "source": "local"
+    },
+    {
+      "id": "yours",
+      "label": "Yours",
+      "group": "Source",
+      "match": "origin"
+    },
+    {
+      "id": "cron",
+      "label": "Crons",
+      "group": "Source",
+      "match": "origin",
+      "origin": "cron"
+    },
+    {
+      "id": "discord",
+      "label": "Discord",
+      "group": "Source",
+      "match": "origin",
+      "origin": "discord"
+    },
+    {
+      "id": "voice",
+      "label": "Voice",
+      "group": "Source",
+      "match": "origin",
+      "origin": "voice"
+    },
+    {
+      "id": "heartbeat",
+      "label": "Heartbeat",
+      "group": "Source",
+      "match": "origin",
+      "origin": "heartbeat"
+    },
+    {
+      "id": "memory",
+      "label": "Memory reviews",
+      "group": "Source",
+      "match": "origin",
+      "origin": "memory"
+    },
+    {
+      "id": "agent",
+      "label": "From Visor",
+      "group": "Source",
+      "match": "origin",
+      "origin": "agent"
+    },
+    {
+      "id": "linked",
+      "label": "Linked",
+      "group": "Linked",
+      "match": "linked"
+    }
+  ],
   "sections": {
     "chats": "chats",
     "unsorted": "unsorted",

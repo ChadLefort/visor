@@ -1,0 +1,85 @@
+{
+  "projects": [
+    {
+      "path": "/work/alpha",
+      "name": "Accounts"
+    },
+    {
+      "path": "/work/beta",
+      "name": "Reports"
+    }
+  ],
+  "items": [
+    {
+      "key": "chat-a",
+      "summary": "Repair login",
+      "repository": "/work/alpha",
+      "linkedTicket": {
+        "key": "PROJ-42",
+        "summary": "Session handling"
+      }
+    },
+    {
+      "key": "chat-b",
+      "summary": "Nightly report",
+      "repository": "/work/beta",
+      "branch": "report-refresh",
+      "linkedTickets": [
+        {
+          "key": "PROJ-7",
+          "summary": "Cache warmup"
+        }
+      ]
+    },
+    {
+      "key": "PROJ-99",
+      "summary": "Ticket login failure"
+    }
+  ],
+  "cases": [
+    {
+      "query": "",
+      "keys": ["chat-a", "chat-b", "PROJ-99"]
+    },
+    {
+      "query": "   ",
+      "keys": ["chat-a", "chat-b", "PROJ-99"]
+    },
+    {
+      "query": "  LOGIN  ",
+      "keys": ["chat-a", "PROJ-99"]
+    },
+    {
+      "query": "proj-99",
+      "keys": ["PROJ-99"]
+    },
+    {
+      "query": "PROJ-42",
+      "keys": ["chat-a"]
+    },
+    {
+      "query": "session",
+      "keys": ["chat-a"]
+    },
+    {
+      "query": "cache warm",
+      "keys": ["chat-b"]
+    },
+    {
+      "query": "accounts",
+      "keys": ["chat-a"]
+    },
+    {
+      "query": "/work/beta",
+      "keys": ["chat-b"]
+    },
+    {
+      "query": "report-refresh",
+      "keys": ["chat-b"]
+    },
+    {
+      "query": "not on this instance",
+      "keys": []
+    }
+  ]
+}

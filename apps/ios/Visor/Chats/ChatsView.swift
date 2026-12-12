@@ -4,7 +4,7 @@ import VisorKit
 struct ChatsView: View {
   @Environment(AppModel.self) private var app
   @State private var query = ""
-  @State private var filters: Set<ChatFilter> = []
+  @State private var filters: Set<ConversationFilter> = []
   @State private var showAll = false
   @State private var moves = RowMoves()
   private var folds = Folds()
@@ -131,7 +131,11 @@ struct ChatsView: View {
     .toolbar {
       if app.selecting != .chats {
         ToolbarItem(placement: .topBarTrailing) {
-          ChatFilterMenu(chosen: $filters, items: listed)
+          let needing = waiting
+
+          ConversationFilterMenu(label: "Filter chats", filters: ConversationFilter.chats, chosen: $filters) { filter in
+            listed.filter { filter.keeps($0, waiting: needing) }.count
+          }
         }
         ToolbarItem(placement: .topBarTrailing) {
           Button("New chat", systemImage: "square.and.pencil") {
@@ -154,8 +158,9 @@ struct ChatsView: View {
   }
 
   private func sections(_ dashboard: Dashboard) -> Sections {
-    let open = ChatFilter.apply(filters, to: listed.filter(matches))
     let waiting = app.live.needs.rows.compactMap(\.conversation)
+    let needing = Set(waiting)
+    let open = listed.filter { matches($0) && filters.keeps($0, waiting: needing) }
     let free = { (item: Ticket) in !waiting.contains(item.key) && item.snoozed == nil }
     let byKey = Dictionary(open.map { ($0.key, $0) }) { first, _ in first }
     let chats = dashboard.section(Dashboard.Section.chats).compactMap { byKey[$0] }
@@ -175,6 +180,8 @@ struct ChatsView: View {
 
     return needs + pinned + chats + snoozed
   }
+
+  private var waiting: Set<String> { Set(app.live.needs.rows.compactMap(\.conversation)) }
 
   private var listed: [Ticket] { (app.dashboard?.conversations ?? []).filter { !$0.isArchived } }
 

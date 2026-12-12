@@ -1,21 +1,29 @@
+import { isChat, needsOwner } from './ticket';
 import type { ChatOrigin, Ticket } from './ticket';
 
-export type ChatFilter = {
+export type ConversationFilter = {
   id: string;
   label: string;
   group: 'Status' | 'Source' | 'Linked';
-  match: 'running' | 'origin' | 'linked';
+  match: 'attention' | 'running' | 'completed' | 'chat' | 'ticket' | 'source' | 'origin' | 'linked';
   origin?: ChatOrigin;
+  source?: Ticket['source'];
 };
 
-type ChatFacts = Pick<Ticket, 'status' | 'origin' | 'linkedTicket' | 'pullRequest'>;
-
-const origin = (id: ChatOrigin, label: string): ChatFilter => ({
+const origin = (id: ChatOrigin, label: string): ConversationFilter => ({
   id,
   label,
   group: 'Source',
   match: 'origin',
   origin: id,
+});
+
+const source = (id: Ticket['source'], label: string): ConversationFilter => ({
+  id,
+  label,
+  group: 'Source',
+  match: 'source',
+  source: id,
 });
 
 export const CHAT_FILTERS = {
@@ -28,12 +36,39 @@ export const CHAT_FILTERS = {
   memory: origin('memory', 'Memory reviews'),
   agent: origin('agent', 'From Visor'),
   linked: { id: 'linked', label: 'Linked', group: 'Linked', match: 'linked' },
-} as const satisfies Record<string, ChatFilter>;
+} as const satisfies Record<string, ConversationFilter>;
 
-export const keepsChat = (filter: ChatFilter, chat: ChatFacts) => {
-  if (filter.match === 'running') return chat.status === 'running';
+const { working, ...chatSources } = CHAT_FILTERS;
 
-  if (filter.match === 'linked') return Boolean(chat.linkedTicket ?? chat.pullRequest);
+// Kinds sit with sources, so Chats and Jira shows both, while Working narrows either.
+export const CONVERSATION_FILTERS = {
+  chats: { id: 'chats', label: 'Chats', group: 'Source', match: 'chat' },
+  tickets: { id: 'tickets', label: 'Tickets', group: 'Source', match: 'ticket' },
+  attention: { id: 'attention', label: 'Needs you', group: 'Status', match: 'attention' },
+  working,
+  done: { id: 'done', label: 'Done', group: 'Status', match: 'completed' },
+  jira: source('jira', 'Jira'),
+  local: source('local', 'Local'),
+  ...chatSources,
+} as const satisfies Record<string, ConversationFilter>;
 
-  return chat.origin === filter.origin;
+export const keepsConversation = (filter: ConversationFilter, item: Ticket) => {
+  switch (filter.match) {
+    case 'attention':
+      return needsOwner(item);
+    case 'running':
+      return item.status === 'running';
+    case 'completed':
+      return item.status === 'completed';
+    case 'chat':
+      return isChat(item);
+    case 'ticket':
+      return !isChat(item);
+    case 'source':
+      return item.source === filter.source;
+    case 'linked':
+      return isChat(item) && Boolean(item.linkedTicket ?? item.pullRequest);
+    case 'origin':
+      return isChat(item) && item.origin === filter.origin;
+  }
 };

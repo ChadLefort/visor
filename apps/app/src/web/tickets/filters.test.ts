@@ -1,10 +1,11 @@
 import { expect, it } from 'bun:test';
 
+import { CONVERSATION_FILTERS, keepsConversation } from '@visor/shared/chats/chat-filters';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { priorityItems } from '@visor/shared/needs-you/priority';
 
-import { sidebarItems, TICKET_FILTERS } from './filters';
+import { sidebarItems } from './filters';
 
 it('distinguishes quiet chats, quiet stages, unread answers and owner decisions', () => {
   const statuses = ['running', 'waiting', 'approval', 'blocked', 'stopped', 'completed'] as const;
@@ -25,7 +26,7 @@ it('distinguishes quiet chats, quiet stages, unread answers and owner decisions'
 
         expect(priority.waiting.length).toBe(Number(expected));
         expect(priority.working.length).toBe(Number(status === 'running' && !expected));
-        expect(TICKET_FILTERS[0].test(item as Ticket)).toBe(expected);
+        expect(keepsConversation(CONVERSATION_FILTERS.attention, item as Ticket)).toBe(expected);
       }
     }
   }
@@ -166,7 +167,7 @@ it('keeps a reply that reached the owner on Home Assistant or Discord out of Nee
     for (const key of ['chat-voice', 'chat-discord']) {
       const row = dashboard.chats.find((item) => item.key === key);
 
-      expect(row && TICKET_FILTERS[0].test(row)).toBe(false);
+      expect(row && keepsConversation(CONVERSATION_FILTERS.attention, row)).toBe(false);
       expect(excluded.has(key)).toBe(false);
     }
   }

@@ -16,6 +16,7 @@ struct WorkBoard {
   let order: [[String]]
 
   var isEmpty: Bool { pinned.isEmpty && unsorted.isEmpty && projects.isEmpty && snoozed.isEmpty }
+  var items: [Ticket] { pinned + unsorted + projects.flatMap(\.rows) + snoozed }
 
   init(_ dashboard: Dashboard, keeping keep: (Ticket) -> Bool, order: [String], narrowed: Bool) {
     let open = dashboard.conversations.filter { !$0.isArchived && keep($0) }
