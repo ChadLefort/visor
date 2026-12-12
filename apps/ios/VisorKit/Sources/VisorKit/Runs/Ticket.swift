@@ -190,8 +190,10 @@ public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
   public var isLocal: Bool { source == "local" }
 
   public func stageName(_ id: String) -> String {
-    stages.first { $0.id == id }?.name ?? id.prefix(1).uppercased() + id.dropFirst()
+    stages.first { $0.id == id }?.name ?? Self.fallbackStageName(id)
   }
+
+  static func fallbackStageName(_ id: String) -> String { id.prefix(1).uppercased() + id.dropFirst() }
 
   public var stageName: String { stageName(stage) }
 

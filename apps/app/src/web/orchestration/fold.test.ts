@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 
+import { filterOptions, WORK_FILTERS } from '@visor/shared/chats/chat-filters';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { withSections } from '@visor/shared/home/dashboard.fixture';
@@ -131,7 +132,12 @@ test("a search filtered to tickets keeps a chat's staged run, under its orchestr
   const run = chat('tests', { kind: 'coding', runOf });
 
   expect(
-    visibleConversations([run], ['tickets'], [orchestrator, run]).map(({ key }) => key),
+    visibleConversations(
+      filterOptions(WORK_FILTERS.web, [run], [], () => undefined),
+      [run],
+      ['tickets'],
+      [orchestrator, run],
+    ).map(({ key }) => key),
   ).toEqual(['loader']);
 });
 

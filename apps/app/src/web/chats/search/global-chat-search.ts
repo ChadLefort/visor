@@ -1,20 +1,27 @@
 import { matchesConversation } from '@visor/shared/chats/archive';
-import { CONVERSATION_FILTERS, keepsConversation } from '@visor/shared/chats/chat-filters';
+import {
+  applyConversationFilters,
+  CHAT_FILTERS,
+  WORK_FILTERS,
+} from '@visor/shared/chats/chat-filters';
+import type { ConversationFilter } from '@visor/shared/chats/chat-filters';
 import type { Ticket } from '@visor/shared/chats/ticket';
+import type { ViewId } from '@visor/shared/navigation/views';
 import type { Project } from '@visor/shared/projects/projects';
+import { sectionOf } from '@visor/shared/sections/sections';
 
 import { withOrchestrators } from '~/web/orchestration/fold';
-import { applyFilter } from '~/web/shared/filters/filters';
-import type { FilterDef } from '~/web/shared/filters/filters';
 
-export const GLOBAL_CONVERSATION_FILTERS = Object.values(CONVERSATION_FILTERS).map(
-  (filter): FilterDef<Ticket> => ({
-    id: filter.id,
-    label: filter.label,
-    group: filter.group,
-    test: (item) => keepsConversation(filter, item),
-  }),
-);
+export const conversationScope = (view: ViewId) =>
+  view === 'chat'
+    ? ({ id: 'chats', label: 'Filter chats', groups: CHAT_FILTERS } as const)
+    : ({ id: 'work', label: 'Filter work', groups: WORK_FILTERS.web } as const);
+
+export const inView = (view: ViewId, item: Ticket) => {
+  if (view === 'chat') return sectionOf(item) === 'chats';
+
+  return view !== 'work' || sectionOf(item) !== 'chats';
+};
 
 export const searchConversations = (
   items: readonly Ticket[],
@@ -27,7 +34,8 @@ export const searchConversations = (
 };
 
 export const visibleConversations = (
+  options: readonly ConversationFilter[],
   found: readonly Ticket[],
-  filter: readonly string[],
+  chosen: readonly string[],
   open: readonly Ticket[],
-) => withOrchestrators(applyFilter(GLOBAL_CONVERSATION_FILTERS, found, filter), open);
+) => withOrchestrators(applyConversationFilters(options, found, chosen), open);

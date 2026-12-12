@@ -56,7 +56,7 @@ import {
 } from '@visor/shared/calendar/calendar-sources';
 import { PLANNED_KINDS } from '@visor/shared/calendar/planned';
 import { ARTIFACT_KIND_LABELS, SAVED_ARTIFACT } from '@visor/shared/chats/artifacts';
-import { CHAT_FILTERS, CONVERSATION_FILTERS } from '@visor/shared/chats/chat-filters';
+import { CHAT_FILTERS, WORK_FILTERS } from '@visor/shared/chats/chat-filters';
 import { MAX_TICKET_SUMMARY, NewChatSchema } from '@visor/shared/chats/chats';
 import { BURDEN_TONES } from '@visor/shared/chats/context-burden';
 import { CONTEXT_LEVELS } from '@visor/shared/chats/conversation';
@@ -691,8 +691,8 @@ const ticketKinds = () =>
 
 const chatsContract = () => ({
   runs: runWords(),
-  chatFilters: Object.values(CHAT_FILTERS),
-  conversationFilters: Object.values(CONVERSATION_FILTERS),
+  chatFilters: CHAT_FILTERS,
+  workFilters: WORK_FILTERS.phone,
   sections: {
     chats: 'chats' satisfies SectionId,
     unsorted: 'unsorted' satisfies SectionId,

@@ -1,0 +1,673 @@
+{
+  "projects": [
+    {
+      "path": "/work/alpha",
+      "name": "Alpha"
+    },
+    {
+      "path": "/work/beta",
+      "name": "Beta"
+    }
+  ],
+  "work": {
+    "rows": [
+      {
+        "key": "PROJ-1",
+        "kind": "coding",
+        "source": "jira",
+        "status": "running",
+        "repository": "/work/alpha",
+        "stage": "implement",
+        "stages": [
+          {
+            "id": "research",
+            "name": "Research"
+          },
+          {
+            "id": "implement",
+            "name": "Implement"
+          },
+          {
+            "id": "review",
+            "name": "Review"
+          }
+        ],
+        "pullRequest": {
+          "number": 7,
+          "url": "https://github.com/acme/alpha/pull/7"
+        }
+      },
+      {
+        "key": "PROJ-2",
+        "kind": "coding",
+        "source": "jira",
+        "status": "blocked",
+        "repository": "/work/beta",
+        "stage": "research",
+        "stages": [
+          {
+            "id": "research",
+            "name": "Research"
+          },
+          {
+            "id": "implement",
+            "name": "Implement"
+          },
+          {
+            "id": "review",
+            "name": "Review"
+          }
+        ]
+      },
+      {
+        "key": "task-done",
+        "kind": "general",
+        "source": "local",
+        "status": "completed",
+        "stage": "research",
+        "stages": [
+          {
+            "id": "research",
+            "name": "Research"
+          }
+        ]
+      },
+      {
+        "key": "alpha-chat",
+        "kind": "chat",
+        "source": "local",
+        "status": "completed",
+        "repository": "/work/alpha",
+        "stage": "research",
+        "stages": [],
+        "linkedTicket": {
+          "key": "PROJ-1",
+          "summary": "A ticket"
+        }
+      },
+      {
+        "key": "gamma-chat",
+        "kind": "chat",
+        "source": "local",
+        "status": "running",
+        "repository": "/work/gamma",
+        "stage": "research",
+        "stages": []
+      }
+    ],
+    "waiting": ["PROJ-2"],
+    "cases": [
+      {
+        "chosen": [],
+        "keys": ["PROJ-1", "PROJ-2", "task-done", "alpha-chat", "gamma-chat"]
+      },
+      {
+        "chosen": ["project:/work/alpha", "unsorted"],
+        "keys": ["PROJ-1", "task-done", "alpha-chat"]
+      },
+      {
+        "chosen": ["project:/work/alpha", "chats"],
+        "keys": ["alpha-chat"]
+      },
+      {
+        "chosen": ["stage:research"],
+        "keys": ["PROJ-2", "task-done"]
+      },
+      {
+        "chosen": ["stage:research", "stage:implement", "jira"],
+        "keys": ["PROJ-1", "PROJ-2"]
+      },
+      {
+        "chosen": ["linked"],
+        "keys": ["PROJ-1", "alpha-chat"]
+      },
+      {
+        "chosen": ["local", "tickets"],
+        "keys": ["task-done"]
+      },
+      {
+        "chosen": ["project:/work/gone"],
+        "keys": []
+      }
+    ],
+    "menus": [
+      {
+        "counted": ["PROJ-1", "PROJ-2", "task-done", "alpha-chat", "gamma-chat"],
+        "chosen": [],
+        "sections": [
+          {
+            "label": "Project",
+            "options": [
+              {
+                "id": "project:/work/alpha",
+                "label": "Alpha",
+                "count": 2
+              },
+              {
+                "id": "project:/work/beta",
+                "label": "Beta",
+                "count": 1
+              },
+              {
+                "id": "project:/work/gamma",
+                "label": "gamma",
+                "count": 1
+              },
+              {
+                "id": "unsorted",
+                "label": "Unsorted",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "label": "Type",
+            "options": [
+              {
+                "id": "tickets",
+                "label": "Tickets",
+                "count": 3
+              },
+              {
+                "id": "chats",
+                "label": "Chats",
+                "count": 2
+              }
+            ]
+          },
+          {
+            "label": "Source",
+            "options": [
+              {
+                "id": "jira",
+                "label": "Jira",
+                "count": 2
+              },
+              {
+                "id": "local",
+                "label": "Local tasks",
+                "count": 3
+              }
+            ]
+          },
+          {
+            "label": "Stage",
+            "options": [
+              {
+                "id": "stage:research",
+                "label": "Research",
+                "count": 2
+              },
+              {
+                "id": "stage:implement",
+                "label": "Implement",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "label": "Pull request",
+            "options": [
+              {
+                "id": "linked",
+                "label": "Has a pull request or ticket",
+                "count": 2
+              }
+            ]
+          },
+          {
+            "label": "Status",
+            "options": [
+              {
+                "id": "attention",
+                "label": "Needs you",
+                "count": 1
+              },
+              {
+                "id": "working",
+                "label": "Working",
+                "count": 2
+              },
+              {
+                "id": "done",
+                "label": "Done",
+                "count": 2
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "counted": ["PROJ-1", "alpha-chat"],
+        "chosen": ["project:/work/beta"],
+        "sections": [
+          {
+            "label": "Project",
+            "options": [
+              {
+                "id": "project:/work/alpha",
+                "label": "Alpha",
+                "count": 2
+              },
+              {
+                "id": "project:/work/beta",
+                "label": "Beta",
+                "count": 0
+              }
+            ]
+          },
+          {
+            "label": "Type",
+            "options": [
+              {
+                "id": "tickets",
+                "label": "Tickets",
+                "count": 1
+              },
+              {
+                "id": "chats",
+                "label": "Chats",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "label": "Source",
+            "options": [
+              {
+                "id": "jira",
+                "label": "Jira",
+                "count": 1
+              },
+              {
+                "id": "local",
+                "label": "Local tasks",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "label": "Stage",
+            "options": [
+              {
+                "id": "stage:implement",
+                "label": "Implement",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "label": "Pull request",
+            "options": [
+              {
+                "id": "linked",
+                "label": "Has a pull request or ticket",
+                "count": 2
+              }
+            ]
+          },
+          {
+            "label": "Status",
+            "options": [
+              {
+                "id": "working",
+                "label": "Working",
+                "count": 1
+              },
+              {
+                "id": "done",
+                "label": "Done",
+                "count": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "counted": ["task-done"],
+        "chosen": [],
+        "sections": [
+          {
+            "label": "Project",
+            "options": [
+              {
+                "id": "unsorted",
+                "label": "Unsorted",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "label": "Type",
+            "options": [
+              {
+                "id": "tickets",
+                "label": "Tickets",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "label": "Source",
+            "options": [
+              {
+                "id": "local",
+                "label": "Local tasks",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "label": "Stage",
+            "options": [
+              {
+                "id": "stage:research",
+                "label": "Research",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "label": "Status",
+            "options": [
+              {
+                "id": "done",
+                "label": "Done",
+                "count": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "counted": ["PROJ-1", "PROJ-2", "task-done", "alpha-chat", "gamma-chat"],
+        "chosen": ["project:/work/gone", "stage:review"],
+        "sections": [
+          {
+            "label": "Project",
+            "options": [
+              {
+                "id": "project:/work/alpha",
+                "label": "Alpha",
+                "count": 2
+              },
+              {
+                "id": "project:/work/beta",
+                "label": "Beta",
+                "count": 1
+              },
+              {
+                "id": "project:/work/gamma",
+                "label": "gamma",
+                "count": 1
+              },
+              {
+                "id": "project:/work/gone",
+                "label": "gone",
+                "count": 0
+              },
+              {
+                "id": "unsorted",
+                "label": "Unsorted",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "label": "Type",
+            "options": [
+              {
+                "id": "tickets",
+                "label": "Tickets",
+                "count": 3
+              },
+              {
+                "id": "chats",
+                "label": "Chats",
+                "count": 2
+              }
+            ]
+          },
+          {
+            "label": "Source",
+            "options": [
+              {
+                "id": "jira",
+                "label": "Jira",
+                "count": 2
+              },
+              {
+                "id": "local",
+                "label": "Local tasks",
+                "count": 3
+              }
+            ]
+          },
+          {
+            "label": "Stage",
+            "options": [
+              {
+                "id": "stage:research",
+                "label": "Research",
+                "count": 2
+              },
+              {
+                "id": "stage:implement",
+                "label": "Implement",
+                "count": 1
+              },
+              {
+                "id": "stage:review",
+                "label": "Review",
+                "count": 0
+              }
+            ]
+          },
+          {
+            "label": "Pull request",
+            "options": [
+              {
+                "id": "linked",
+                "label": "Has a pull request or ticket",
+                "count": 2
+              }
+            ]
+          },
+          {
+            "label": "Status",
+            "options": [
+              {
+                "id": "attention",
+                "label": "Needs you",
+                "count": 1
+              },
+              {
+                "id": "working",
+                "label": "Working",
+                "count": 2
+              },
+              {
+                "id": "done",
+                "label": "Done",
+                "count": 2
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "chats": {
+    "rows": [
+      {
+        "key": "mine",
+        "kind": "chat",
+        "source": "local",
+        "status": "completed",
+        "stage": "research",
+        "stages": []
+      },
+      {
+        "key": "cron-running",
+        "kind": "chat",
+        "source": "local",
+        "origin": "cron",
+        "status": "running",
+        "stage": "research",
+        "stages": []
+      },
+      {
+        "key": "cron",
+        "kind": "chat",
+        "source": "local",
+        "origin": "cron",
+        "status": "completed",
+        "stage": "research",
+        "stages": []
+      },
+      {
+        "key": "discord",
+        "kind": "chat",
+        "source": "local",
+        "origin": "discord",
+        "status": "completed",
+        "stage": "research",
+        "stages": []
+      },
+      {
+        "key": "linked",
+        "kind": "chat",
+        "source": "local",
+        "status": "completed",
+        "stage": "research",
+        "stages": [],
+        "linkedTicket": {
+          "key": "PROJ-1",
+          "summary": "A ticket"
+        }
+      },
+      {
+        "key": "blocked",
+        "kind": "chat",
+        "source": "local",
+        "status": "blocked",
+        "stage": "research",
+        "stages": []
+      }
+    ],
+    "waiting": ["blocked"],
+    "cases": [
+      {
+        "chosen": [],
+        "keys": ["mine", "cron-running", "cron", "discord", "linked", "blocked"]
+      },
+      {
+        "chosen": ["cron", "discord"],
+        "keys": ["cron-running", "cron", "discord"]
+      },
+      {
+        "chosen": ["cron", "working"],
+        "keys": ["cron-running"]
+      },
+      {
+        "chosen": ["yours"],
+        "keys": ["mine", "linked", "blocked"]
+      },
+      {
+        "chosen": ["working"],
+        "keys": ["cron-running"]
+      },
+      {
+        "chosen": ["attention", "working"],
+        "keys": ["cron-running", "blocked"]
+      },
+      {
+        "chosen": ["linked"],
+        "keys": ["linked"]
+      },
+      {
+        "chosen": ["yours", "linked"],
+        "keys": ["linked"]
+      }
+    ],
+    "menus": [
+      {
+        "counted": ["mine", "cron-running", "cron", "discord", "linked", "blocked"],
+        "chosen": [],
+        "sections": [
+          {
+            "label": "Status",
+            "options": [
+              {
+                "id": "attention",
+                "label": "Needs you",
+                "count": 1
+              },
+              {
+                "id": "working",
+                "label": "Working",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "label": "Started by",
+            "options": [
+              {
+                "id": "yours",
+                "label": "You",
+                "count": 3
+              },
+              {
+                "id": "cron",
+                "label": "Crons",
+                "count": 2
+              },
+              {
+                "id": "discord",
+                "label": "Discord",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "label": "Linked",
+            "options": [
+              {
+                "id": "linked",
+                "label": "Ticket or pull request",
+                "count": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "counted": ["mine", "cron"],
+        "chosen": ["discord"],
+        "sections": [
+          {
+            "label": "Started by",
+            "options": [
+              {
+                "id": "yours",
+                "label": "You",
+                "count": 1
+              },
+              {
+                "id": "cron",
+                "label": "Crons",
+                "count": 1
+              },
+              {
+                "id": "discord",
+                "label": "Discord",
+                "count": 0
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

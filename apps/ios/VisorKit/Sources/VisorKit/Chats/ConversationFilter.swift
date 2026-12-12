@@ -5,30 +5,122 @@ public struct ConversationFilter: Decodable, Hashable, Identifiable, Sendable {
   public let label: String
   public let group: String
   let match: String
-  let origin: String?
-  let source: String?
+  let value: String?
 
-  public static var chats: [ConversationFilter] { Contract.shared.chatFilters }
-  public static var work: [ConversationFilter] { Contract.shared.conversationFilters }
-
-  public func keeps(_ item: Ticket, waiting: Set<String>) -> Bool {
+  func keeps(_ item: Ticket, waiting: Set<String>) -> Bool {
     switch match {
     case "attention": waiting.contains(item.key)
     case "running": item.status == .running
     case "completed": item.status == .completed
     case "chat": item.isChat
     case "ticket": !item.isChat
-    case "source": item.source == source
-    case "linked": item.isChat && (item.linkedTicket != nil || item.pullRequest != nil)
-    default: item.isChat && item.origin == origin
+    case "source": item.source == value
+    case "linked": item.pullRequest != nil || item.linkedTicket != nil
+    case "origin": item.isChat && item.origin == value
+    case "section": item.section == value
+    case "stage": item.kind.hasStages && item.stage == value
+    default: false
     }
   }
 }
 
-extension Set<ConversationFilter> {
-  public func keeps(_ item: Ticket, waiting: Set<String>) -> Bool {
-    Dictionary(grouping: self, by: \.group).values.allSatisfy { group in
+public struct ConversationFilters: Sendable {
+  struct Group: Decodable, Sendable {
+    let label: String
+    let from: String?
+    let options: [ConversationFilter]
+  }
+
+  public struct Choice: Hashable, Identifiable, Sendable {
+    public let id: String
+    public let label: String
+    public let count: Int
+  }
+
+  public struct Heading: Hashable, Identifiable, Sendable {
+    public let label: String
+    public let choices: [Choice]
+
+    public var id: String { label }
+  }
+
+  let groups: [Group]
+
+  public static var chats: Self { Self(groups: Contract.shared.chatFilters) }
+  public static var work: Self { Self(groups: Contract.shared.workFilters) }
+
+  public func options(_ rows: [Ticket], chosen: Set<String>, projectName: (String) -> String?) -> [ConversationFilter] {
+    groups.flatMap { group in
+      let built: [ConversationFilter] =
+        switch group.from {
+        case "section": Self.projects(rows, chosen: chosen, projectName: projectName)
+        case "stage": Self.stages(rows, chosen: chosen)
+        default: []
+        }
+
+      return built.map {
+        ConversationFilter(id: $0.id, label: $0.label, group: group.label, match: $0.match, value: $0.value)
+      } + group.options
+    }
+  }
+
+  private static func projects(
+    _ rows: [Ticket], chosen: Set<String>, projectName: (String) -> String?
+  )
+    -> [ConversationFilter]
+  {
+    let prefix = Contract.shared.sections.projectPrefix
+    let kept = chosen.filter { $0.hasPrefix(prefix) }.map { String($0.dropFirst(prefix.count)) }
+    var seen = Set<String>()
+
+    return (rows.compactMap(\.repository) + kept).filter { seen.insert($0).inserted }
+      .map { path in
+        let id = prefix + path
+
+        return ConversationFilter(
+          id: id, label: projectName(path) ?? ProjectGroups.repositoryName(path), group: "", match: "section",
+          value: id)
+      }
+      .sorted { $0.label.lowercased() < $1.label.lowercased() }
+  }
+
+  private static func stages(_ rows: [Ticket], chosen: Set<String>) -> [ConversationFilter] {
+    let staged = rows.filter(\.kind.hasStages)
+    let current = Set(staged.map(\.stage))
+    let kept = chosen.filter { $0.hasPrefix("stage:") }.map { String($0.dropFirst("stage:".count)) }.sorted()
+    var seen = Set<String>()
+
+    return (staged.flatMap { $0.stages.map(\.id) + [$0.stage] }.filter(current.contains) + kept)
+      .filter { seen.insert($0).inserted }
+      .map { id in
+        let label = staged.first { $0.stage == id }?.stageName(id) ?? Ticket.fallbackStageName(id)
+
+        return ConversationFilter(id: "stage:\(id)", label: label, group: "", match: "stage", value: id)
+      }
+  }
+}
+
+extension [ConversationFilter] {
+  public func keeps(_ item: Ticket, chosen: Set<String>, waiting: Set<String>) -> Bool {
+    Dictionary(grouping: filter { chosen.contains($0.id) }, by: \.group).values.allSatisfy { group in
       group.contains { $0.keeps(item, waiting: waiting) }
+    }
+  }
+
+  public func menu(_ rows: [Ticket], chosen: Set<String>, waiting: Set<String>) -> [ConversationFilters.Heading] {
+    var labels: [String] = []
+
+    for option in self where !labels.contains(option.group) { labels.append(option.group) }
+
+    return labels.compactMap { label in
+      let choices = filter { $0.group == label }
+        .map { option in
+          ConversationFilters.Choice(
+            id: option.id, label: option.label, count: rows.count { option.keeps($0, waiting: waiting) })
+        }
+        .filter { $0.count > 0 || chosen.contains($0.id) }
+
+      return choices.isEmpty ? nil : ConversationFilters.Heading(label: label, choices: choices)
     }
   }
 }

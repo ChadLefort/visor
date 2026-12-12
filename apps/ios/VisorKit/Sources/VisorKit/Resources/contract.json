@@ -7376,164 +7376,152 @@
   },
   "chatFilters": [
     {
-      "id": "working",
-      "label": "Working",
-      "group": "Status",
-      "match": "running"
+      "label": "Status",
+      "options": [
+        {
+          "id": "attention",
+          "label": "Needs you",
+          "match": "attention",
+          "group": "Status"
+        },
+        {
+          "id": "working",
+          "label": "Working",
+          "match": "running",
+          "group": "Status"
+        }
+      ]
     },
     {
-      "id": "yours",
-      "label": "Yours",
-      "group": "Source",
-      "match": "origin"
+      "label": "Started by",
+      "options": [
+        {
+          "id": "yours",
+          "label": "You",
+          "match": "origin",
+          "group": "Started by"
+        },
+        {
+          "id": "cron",
+          "label": "Crons",
+          "match": "origin",
+          "value": "cron",
+          "group": "Started by"
+        },
+        {
+          "id": "discord",
+          "label": "Discord",
+          "match": "origin",
+          "value": "discord",
+          "group": "Started by"
+        },
+        {
+          "id": "voice",
+          "label": "Voice",
+          "match": "origin",
+          "value": "voice",
+          "group": "Started by"
+        },
+        {
+          "id": "heartbeat",
+          "label": "Heartbeat",
+          "match": "origin",
+          "value": "heartbeat",
+          "group": "Started by"
+        },
+        {
+          "id": "memory",
+          "label": "Memory reviews",
+          "match": "origin",
+          "value": "memory",
+          "group": "Started by"
+        },
+        {
+          "id": "agent",
+          "label": "From Visor",
+          "match": "origin",
+          "value": "agent",
+          "group": "Started by"
+        }
+      ]
     },
     {
-      "id": "cron",
-      "label": "Crons",
-      "group": "Source",
-      "match": "origin",
-      "origin": "cron"
-    },
-    {
-      "id": "discord",
-      "label": "Discord",
-      "group": "Source",
-      "match": "origin",
-      "origin": "discord"
-    },
-    {
-      "id": "voice",
-      "label": "Voice",
-      "group": "Source",
-      "match": "origin",
-      "origin": "voice"
-    },
-    {
-      "id": "heartbeat",
-      "label": "Heartbeat",
-      "group": "Source",
-      "match": "origin",
-      "origin": "heartbeat"
-    },
-    {
-      "id": "memory",
-      "label": "Memory reviews",
-      "group": "Source",
-      "match": "origin",
-      "origin": "memory"
-    },
-    {
-      "id": "agent",
-      "label": "From Visor",
-      "group": "Source",
-      "match": "origin",
-      "origin": "agent"
-    },
-    {
-      "id": "linked",
       "label": "Linked",
-      "group": "Linked",
-      "match": "linked"
+      "options": [
+        {
+          "id": "linked",
+          "label": "Ticket or pull request",
+          "match": "linked",
+          "group": "Linked"
+        }
+      ]
     }
   ],
-  "conversationFilters": [
+  "workFilters": [
     {
-      "id": "chats",
-      "label": "Chats",
-      "group": "Source",
-      "match": "chat"
+      "label": "Project",
+      "from": "section",
+      "options": [
+        {
+          "id": "unsorted",
+          "label": "Unsorted",
+          "match": "section",
+          "value": "unsorted",
+          "group": "Project"
+        }
+      ]
     },
     {
-      "id": "tickets",
-      "label": "Tickets",
-      "group": "Source",
-      "match": "ticket"
+      "label": "Type",
+      "options": [
+        {
+          "id": "tickets",
+          "label": "Tickets",
+          "match": "ticket",
+          "group": "Type"
+        },
+        {
+          "id": "chats",
+          "label": "Chats",
+          "match": "chat",
+          "group": "Type"
+        }
+      ]
     },
     {
-      "id": "attention",
-      "label": "Needs you",
-      "group": "Status",
-      "match": "attention"
+      "label": "Source",
+      "options": [
+        {
+          "id": "jira",
+          "label": "Jira",
+          "match": "source",
+          "value": "jira",
+          "group": "Source"
+        },
+        {
+          "id": "local",
+          "label": "Local tasks",
+          "match": "source",
+          "value": "local",
+          "group": "Source"
+        }
+      ]
     },
     {
-      "id": "working",
-      "label": "Working",
-      "group": "Status",
-      "match": "running"
+      "label": "Stage",
+      "from": "stage",
+      "options": []
     },
     {
-      "id": "done",
-      "label": "Done",
-      "group": "Status",
-      "match": "completed"
-    },
-    {
-      "id": "jira",
-      "label": "Jira",
-      "group": "Source",
-      "match": "source",
-      "source": "jira"
-    },
-    {
-      "id": "local",
-      "label": "Local",
-      "group": "Source",
-      "match": "source",
-      "source": "local"
-    },
-    {
-      "id": "yours",
-      "label": "Yours",
-      "group": "Source",
-      "match": "origin"
-    },
-    {
-      "id": "cron",
-      "label": "Crons",
-      "group": "Source",
-      "match": "origin",
-      "origin": "cron"
-    },
-    {
-      "id": "discord",
-      "label": "Discord",
-      "group": "Source",
-      "match": "origin",
-      "origin": "discord"
-    },
-    {
-      "id": "voice",
-      "label": "Voice",
-      "group": "Source",
-      "match": "origin",
-      "origin": "voice"
-    },
-    {
-      "id": "heartbeat",
-      "label": "Heartbeat",
-      "group": "Source",
-      "match": "origin",
-      "origin": "heartbeat"
-    },
-    {
-      "id": "memory",
-      "label": "Memory reviews",
-      "group": "Source",
-      "match": "origin",
-      "origin": "memory"
-    },
-    {
-      "id": "agent",
-      "label": "From Visor",
-      "group": "Source",
-      "match": "origin",
-      "origin": "agent"
-    },
-    {
-      "id": "linked",
-      "label": "Linked",
-      "group": "Linked",
-      "match": "linked"
+      "label": "Pull request",
+      "options": [
+        {
+          "id": "linked",
+          "label": "Has a pull request or ticket",
+          "match": "linked",
+          "group": "Pull request"
+        }
+      ]
     }
   ],
   "sections": {

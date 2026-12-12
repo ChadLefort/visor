@@ -83,18 +83,18 @@ for (const ios of [false, true]) {
     await ticketResults(page);
     await filterTickets(page);
     await ticketResults(page);
-    await touch(page, '[aria-label="Close filter conversations"]');
+    await touch(page, '[aria-label="Close filter work"]');
     await expect(search(page)).toHaveValue('5327');
     await touch(page, '[aria-label="Clear filters"]');
     await ticketResults(page);
     await expect(search(page)).toHaveValue('5327');
     await filterTickets(page);
-    await touch(page, '[aria-label="Close filter conversations"]');
+    await touch(page, '[aria-label="Close filter work"]');
     await touch(page, '[aria-label="Clear search"]');
     await expect(search(page)).toBeFocused();
     await expect(page.locator('.conversation-filter-trigger')).toHaveAttribute(
       'aria-label',
-      'Filter conversations: Tickets',
+      'Filter work: Tickets',
     );
     await expect(search(page)).toHaveValue('');
 

@@ -65,7 +65,7 @@ Opening Work with nothing selected opens the newest ticket. With no tickets at a
 The iPhone app has the same two tabs:
 
 - **Chats** shows Needs you, Pinned, Chats and Snoozed, then a section for each linked Visor, then Archived. Snoozed here holds only chats with no project, and Work's Snoozed holds the rest. Another Visor's section shows only when it has chats or can't be reached. It carries that Visor's badge, and its **+** opens a new chat with `@name` already typed, so sending it starts the chat on that Visor.
-- **Work** shows Pinned, Unsorted, each project, Assigned and Snoozed. The **Open**, **Needs you**, **Working** and **Done** picker at the top filters the rows inside every section. Empty projects show only under Open.
+- **Work** shows Pinned, Unsorted, each project, Assigned and Snoozed. The **Open**, **Needs you**, **Working** and **Done** picker at the top filters the rows inside every section. Empty projects show only under Open. Both tabs have search and the filter menu described in [Search conversations](#search-conversations).
 
 Tap any section's header to fold it; the phone remembers. [Projects on the iPhone](/docs/using/projects-and-worktrees/#project-appearance) covers the project headers.
 
@@ -191,6 +191,13 @@ In Work, hold a project's name and drag it onto another project, where it takes 
 ## Search conversations
 
 Click **Search conversations** below Needs you to filter local tickets and chats by title, key, linked ticket, project name or path, or branch, plus up to 50 matching archived chats. The [command palette](/docs/using/conversations/) matches the same fields. Search does not index message bodies or remote instances.
+
+Chats and Work each keep their own search and filters. Chats searches chats outside any project, and Work searches its projects and Unsorted. Other views that show this bar search everything with Work's filters. The filter button next to it groups its choices:
+
+- In Chats: **Status** (Needs you, Working), **Started by** (You, Crons, Discord, Voice, Heartbeat, Memory reviews, From Visor) and **Linked** (a ticket or pull request).
+- In Work: **Project** (each project with rows, plus Unsorted), **Type** (Tickets, Chats), **Source** (Jira, Local tasks), **Stage** (each stage a ticket is in), **Pull request** (has a pull request or linked ticket) and **Status** (Needs you, Working, Done).
+
+Choices under one heading widen the list, and headings narrow each other, so picking Alpha, Unsorted and Working shows the running rows from either place. Each count covers the rows the search leaves, so picking a choice doesn't change the other counts. A choice with no rows stays hidden unless you picked it, and a heading with nothing left goes away. The iPhone tabs use the same menus, with each group under its name. Work on the iPhone leaves out Status, since its Open, Needs you, Working and Done picker already does that job.
 
 On Jira, the same bar searches and filters board tickets. Clicking a ticket opens its Jira page; only the play button starts work. The filter button groups options into Statuses, Sources, and Linked using OR within a section and AND across sections, hiding filters that would match everything or nothing. See [addresses and saved filters](/docs/using/github-and-jira/#addresses-and-saved-filters).
 

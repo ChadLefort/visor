@@ -33,6 +33,14 @@ extension Dashboard {
   }
 }
 
+extension Ticket {
+  public var section: String {
+    let ids = Contract.shared.sections
+
+    return repository.map { ids.projectPrefix + $0 } ?? (isChat ? ids.chats : ids.unsorted)
+  }
+}
+
 struct SectionIds: Decodable, Sendable {
   let chats: String
   let unsorted: String

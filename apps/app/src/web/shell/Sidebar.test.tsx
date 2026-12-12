@@ -444,14 +444,14 @@ it('holds the lists back until Needs you has answered, so no chat moves up out o
   }
 });
 
-it('keeps one global search and a filter trigger', async () => {
+it('keeps one search and a filter trigger', async () => {
   await renderSidebar('/chat', dashboard);
 
   const search = screen.getAllByRole('button', { name: /^Search conversations/ });
 
   expect(search).toHaveLength(1);
   expect(search[0]?.getAttribute('aria-expanded')).toBe('false');
-  expect(button('Filter conversations')).toBeTruthy();
+  expect(button('Filter chats')).toBeTruthy();
 });
 
 it('keeps Jira navigation scoped to the existing owner board list, not global conversations', async () => {

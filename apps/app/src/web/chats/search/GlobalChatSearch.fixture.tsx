@@ -20,6 +20,7 @@ import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
+import { isViewId } from '@visor/shared/navigation/views';
 import { Button } from 'react-aria-components';
 
 import { DashboardSearchSchema } from '~/web/router/search';
@@ -43,7 +44,6 @@ const chats: Ticket[] = [
     kind: 'chat',
     key: 'chat-b',
     summary: 'Shared beta chat',
-    repository: '/beta',
     origin: 'cron',
   },
 ];
@@ -60,10 +60,7 @@ const data = {
     },
   ],
   chats,
-  projects: [
-    { path: '/alpha', name: 'Alpha' },
-    { path: '/beta', name: 'Beta' },
-  ],
+  projects: [{ path: '/alpha', name: 'Alpha' }],
 };
 
 const client = new QueryClient({ defaultOptions: { queries: { enabled: false } } });
@@ -71,19 +68,21 @@ const client = new QueryClient({ defaultOptions: { queries: { enabled: false } }
 client.setQueryData(DASHBOARD_KEY, data);
 
 const Fixture = () => {
-  const search = useGlobalChatSearch(data);
   const navigate = useNavigate();
   const path = useRouterState({ select: (state) => state.location.pathname });
+  const view = path.slice(1);
+  const search = useGlobalChatSearch(data, isViewId(view) ? view : 'chat');
 
   return (
     <aside className="sidebar">
       <nav aria-label="Workspace views">
         <Button onPress={() => void navigate({ to: '/chat' })}>Chat view</Button>
+        <Button onPress={() => void navigate({ to: '/work' })}>Work view</Button>
         <Button onPress={() => void navigate({ to: '/code' })}>Code view</Button>
         <Button onPress={() => void navigate({ to: '/usage' })}>Usage</Button>
       </nav>
       <output>{path}</output>
-      <GlobalChatSearch search={search} />
+      <GlobalChatSearch key={search.scope} search={search} />
       <GlobalChatResults
         search={search}
         selected=""
@@ -99,7 +98,7 @@ const Fixture = () => {
 
 const root = createRootRoute({ validateSearch: DashboardSearchSchema, component: Fixture });
 
-const routes = ['/chat', '/code', '/usage'].map((path) =>
+const routes = ['/chat', '/work', '/code', '/usage'].map((path) =>
   createRoute({ getParentRoute: () => root, path, component: () => null }),
 );
 

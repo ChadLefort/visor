@@ -1,7 +1,6 @@
 [
   "apps/app/src/server/needs/row-pages.fixtures.json",
   "apps/app/src/server/push/activities.fixtures.json",
-  "apps/app/src/web/chats/search/chat-filters.fixtures.json",
   "apps/app/src/web/code/phone-comments.fixtures.json",
   "apps/app/src/web/code/phone-protocol.fixtures.json",
   "apps/app/src/web/conversation/messages/typing.fixtures.json",
@@ -19,6 +18,7 @@
   "packages/shared/src/browser/browser-pick.fixtures.json",
   "packages/shared/src/calendar/calendar-colors.fixtures.json",
   "packages/shared/src/calendar/calendar-sources.fixtures.json",
+  "packages/shared/src/chats/chat-filters.fixtures.json",
   "packages/shared/src/chats/conversation-search.fixtures.json",
   "packages/shared/src/chats/remove-runs.fixtures.json",
   "packages/shared/src/chats/thinking.fixtures.json",

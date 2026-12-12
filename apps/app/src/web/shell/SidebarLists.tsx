@@ -56,14 +56,14 @@ type SidebarWorkListProps = Omit<SidebarListsProps, 'remote' | 'attentionKeys' |
 };
 
 const ConversationLists = (props: SidebarListsProps) => {
-  const search = useGlobalChatSearch(props.dashboard);
+  const search = useGlobalChatSearch(props.dashboard, props.view);
   const [content, setContent] = useState<HTMLElement | null>(null);
 
   useRememberLists(props.dashboard && !search.active ? content : null, props.view);
 
   return (
     <>
-      <GlobalChatSearch search={search} />
+      <GlobalChatSearch key={search.scope} search={search} />
       <div className="sidebar-content" ref={setContent}>
         {search.active ? (
           <GlobalChatResults search={search} selected={props.selected} onSelect={props.onSelect} />

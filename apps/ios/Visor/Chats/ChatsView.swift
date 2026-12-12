@@ -4,7 +4,7 @@ import VisorKit
 struct ChatsView: View {
   @Environment(AppModel.self) private var app
   @State private var query = ""
-  @State private var filters: Set<ConversationFilter> = []
+  @State private var chosen: Set<String> = []
   @State private var showAll = false
   @State private var moves = RowMoves()
   private var folds = Folds()
@@ -12,7 +12,8 @@ struct ChatsView: View {
   @State private var picked: Set<String> = []
 
   var body: some View {
-    let sections = app.dashboard.map { self.sections(moves.shown($0)) }
+    let listed = app.dashboard.map { filtered(moves.shown($0)) }
+    let sections = listed?.sections
 
     CardList {
       if let dashboard = app.dashboard, let sections {
@@ -66,7 +67,7 @@ struct ChatsView: View {
 
         // oxlint-disable-next-line visor/comments
         // Linked items don't say what started them, so filters leave other Visors out.
-        ForEach(app.group.now.filter { filters.isEmpty && ($0.error != nil || !linked($0).isEmpty) }) { now in
+        ForEach(app.group.now.filter { chosen.isEmpty && ($0.error != nil || !linked($0).isEmpty) }) { now in
           GroupHeader(
             title: "On \(now.instance.name)", count: linked(now).count, closed: folds.contains(now.instance.url),
             fold: { folds.toggle(now.instance.url) },
@@ -131,11 +132,7 @@ struct ChatsView: View {
     .toolbar {
       if app.selecting != .chats {
         ToolbarItem(placement: .topBarTrailing) {
-          let needing = waiting
-
-          ConversationFilterMenu(label: "Filter chats", filters: ConversationFilter.chats, chosen: $filters) { filter in
-            listed.filter { filter.keeps($0, waiting: needing) }.count
-          }
+          ConversationFilterMenu(label: "Filter chats", headings: listed?.menu ?? [], chosen: $chosen)
         }
         ToolbarItem(placement: .topBarTrailing) {
           Button("New chat", systemImage: "square.and.pencil") {
@@ -155,12 +152,22 @@ struct ChatsView: View {
     let pinned: [Ticket]
     let chats: [Ticket]
     let snoozed: [Ticket]
+
+    var items: [Ticket] { needs + pinned + chats + snoozed }
   }
 
-  private func sections(_ dashboard: Dashboard) -> Sections {
+  private func filtered(_ dashboard: Dashboard) -> (sections: Sections, menu: [ConversationFilters.Heading]) {
+    let waiting = self.waiting
+    let options = ConversationFilters.chats.options(sections(dashboard) { _ in true }.items, chosen: chosen) { _ in nil
+    }
+    let shown = sections(dashboard) { matches($0) && options.keeps($0, chosen: chosen, waiting: waiting) }
+
+    return (shown, options.menu(sections(dashboard, keeping: matches).items, chosen: chosen, waiting: waiting))
+  }
+
+  private func sections(_ dashboard: Dashboard, keeping keep: (Ticket) -> Bool) -> Sections {
     let waiting = app.live.needs.rows.compactMap(\.conversation)
-    let needing = Set(waiting)
-    let open = listed.filter { matches($0) && filters.keeps($0, waiting: needing) }
+    let open = self.open.filter(keep)
     let free = { (item: Ticket) in !waiting.contains(item.key) && item.snoozed == nil }
     let byKey = Dictionary(open.map { ($0.key, $0) }) { first, _ in first }
     let chats = dashboard.section(Dashboard.Section.chats).compactMap { byKey[$0] }
@@ -183,7 +190,7 @@ struct ChatsView: View {
 
   private var waiting: Set<String> { Set(app.live.needs.rows.compactMap(\.conversation)) }
 
-  private var listed: [Ticket] { (app.dashboard?.conversations ?? []).filter { !$0.isArchived } }
+  private var open: [Ticket] { (app.dashboard?.conversations ?? []).filter { !$0.isArchived } }
 
   private func linked(_ now: LinkedNow) -> [LinkedItem] {
     now.items.filter { query.isEmpty || $0.summary.localizedStandardContains(query) }

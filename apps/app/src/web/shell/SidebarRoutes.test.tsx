@@ -118,21 +118,20 @@ const openSidebar = async (query = '') => {
 type Sidebar = Awaited<ReturnType<typeof openSidebar>>;
 
 const searchConversations = async (sidebar: Sidebar) => {
-  await sidebar.search('no matching fixture');
-  await waitFor(() =>
-    expect(one('.sidebar-route-content').textContent).toContain('No conversations match'),
-  );
-  expect(attention()).toMatchObject({ rows: expectedRows, headings: 1, hidden: false });
-
-  const menu = await sidebar.chooseFilter('Done');
+  const menu = await sidebar.chooseFilter('Tickets');
 
   await waitFor(() =>
     expect(one('.conversation-filter-trigger').getAttribute('aria-label')).toBe(
-      'Filter conversations: Done',
+      'Filter work: Tickets',
     ),
   );
   await sidebar.user.keyboard('{Escape}');
   await waitFor(() => expect(menu.getMenu()).toBeNull());
+  expect(attention()).toMatchObject({ rows: expectedRows, headings: 1, hidden: false });
+  await sidebar.search('no matching fixture');
+  await waitFor(() =>
+    expect(one('.sidebar-route-content').textContent).toContain('No conversations match'),
+  );
   expect(attention()).toMatchObject({ rows: expectedRows, headings: 1, hidden: false });
 };
 
@@ -146,7 +145,7 @@ const assertSearchIsolation = async (sidebar: Sidebar) => {
   await sidebar.navigate('Work', '/work');
   expect(one<HTMLInputElement>('input[type=search]').value).toBe('no matching fixture');
   expect(one('.conversation-filter-trigger').getAttribute('aria-label')).toBe(
-    'Filter conversations: Done',
+    'Filter work: Tickets',
   );
   expect(attention()).toMatchObject({ rows: expectedRows, headings: 1 });
 };

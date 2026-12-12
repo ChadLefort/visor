@@ -1,56 +1,92 @@
-import { isChat, needsOwner } from './ticket';
+import { repositoryName } from '../projects/project-groups';
+import { projectSection, sectionOf } from '../sections/sections';
+import { fallbackStageName } from '../workflow/workflow-config';
+import { hasStages, isChat, needsOwner, stageNameOf } from './ticket';
 import type { ChatOrigin, Ticket } from './ticket';
 
 export type ConversationFilter = {
   id: string;
   label: string;
-  group: 'Status' | 'Source' | 'Linked';
-  match: 'attention' | 'running' | 'completed' | 'chat' | 'ticket' | 'source' | 'origin' | 'linked';
-  origin?: ChatOrigin;
-  source?: Ticket['source'];
+  group: string;
+  match:
+    | 'attention'
+    | 'running'
+    | 'completed'
+    | 'chat'
+    | 'ticket'
+    | 'source'
+    | 'origin'
+    | 'linked'
+    | 'section'
+    | 'stage';
+  value?: string;
 };
 
-const origin = (id: ChatOrigin, label: string): ConversationFilter => ({
-  id,
+export type FilterGroup = {
+  label: string;
+  from?: 'section' | 'stage';
+  options: ConversationFilter[];
+};
+
+export type FilterChoice = ConversationFilter & { count: number };
+
+export type FilterSection = { label: string; options: FilterChoice[] };
+
+const group = (
+  label: string,
+  options: Omit<ConversationFilter, 'group'>[],
+  from?: FilterGroup['from'],
+): FilterGroup => ({
   label,
-  group: 'Source',
-  match: 'origin',
-  origin: id,
+  ...(from && { from }),
+  options: options.map((option) => ({ ...option, group: label })),
 });
 
-const source = (id: Ticket['source'], label: string): ConversationFilter => ({
-  id,
-  label,
-  group: 'Source',
-  match: 'source',
-  source: id,
-});
+const origin = (value: ChatOrigin, label: string) =>
+  ({ id: value, label, match: 'origin', value }) as const;
 
-export const CHAT_FILTERS = {
-  working: { id: 'working', label: 'Working', group: 'Status', match: 'running' },
-  yours: { id: 'yours', label: 'Yours', group: 'Source', match: 'origin' },
-  cron: origin('cron', 'Crons'),
-  discord: origin('discord', 'Discord'),
-  voice: origin('voice', 'Voice'),
-  heartbeat: origin('heartbeat', 'Heartbeat'),
-  memory: origin('memory', 'Memory reviews'),
-  agent: origin('agent', 'From Visor'),
-  linked: { id: 'linked', label: 'Linked', group: 'Linked', match: 'linked' },
-} as const satisfies Record<string, ConversationFilter>;
+const attention = { id: 'attention', label: 'Needs you', match: 'attention' } as const;
+const working = { id: 'working', label: 'Working', match: 'running' } as const;
 
-const { working, ...chatSources } = CHAT_FILTERS;
+const PHONE_WORK_FILTERS = [
+  group(
+    'Project',
+    [{ id: 'unsorted', label: 'Unsorted', match: 'section', value: 'unsorted' }],
+    'section',
+  ),
+  group('Type', [
+    { id: 'tickets', label: 'Tickets', match: 'ticket' },
+    { id: 'chats', label: 'Chats', match: 'chat' },
+  ]),
+  group('Source', [
+    { id: 'jira', label: 'Jira', match: 'source', value: 'jira' },
+    { id: 'local', label: 'Local tasks', match: 'source', value: 'local' },
+  ]),
+  group('Stage', [], 'stage'),
+  group('Pull request', [{ id: 'linked', label: 'Has a pull request or ticket', match: 'linked' }]),
+];
 
-// Kinds sit with sources, so Chats and Jira shows both, while Working narrows either.
-export const CONVERSATION_FILTERS = {
-  chats: { id: 'chats', label: 'Chats', group: 'Source', match: 'chat' },
-  tickets: { id: 'tickets', label: 'Tickets', group: 'Source', match: 'ticket' },
-  attention: { id: 'attention', label: 'Needs you', group: 'Status', match: 'attention' },
-  working,
-  done: { id: 'done', label: 'Done', group: 'Status', match: 'completed' },
-  jira: source('jira', 'Jira'),
-  local: source('local', 'Local'),
-  ...chatSources,
-} as const satisfies Record<string, ConversationFilter>;
+export const WORK_FILTERS = {
+  web: [
+    ...PHONE_WORK_FILTERS,
+    group('Status', [attention, working, { id: 'done', label: 'Done', match: 'completed' }]),
+  ],
+  phone: PHONE_WORK_FILTERS,
+};
+
+export const CHAT_FILTERS = [
+  group('Status', [attention, working]),
+  group('Started by', [
+    { id: 'yours', label: 'You', match: 'origin' },
+    origin('cron', 'Crons'),
+    origin('discord', 'Discord'),
+    origin('voice', 'Voice'),
+    origin('heartbeat', 'Heartbeat'),
+    origin('memory', 'Memory reviews'),
+    origin('agent', 'From Visor'),
+  ]),
+  group('Linked', [{ id: 'linked', label: 'Ticket or pull request', match: 'linked' }]),
+];
 
 export const keepsConversation = (filter: ConversationFilter, item: Ticket) => {
   switch (filter.match) {
@@ -65,10 +101,119 @@ export const keepsConversation = (filter: ConversationFilter, item: Ticket) => {
     case 'ticket':
       return !isChat(item);
     case 'source':
-      return item.source === filter.source;
+      return item.source === filter.value;
     case 'linked':
-      return isChat(item) && Boolean(item.linkedTicket ?? item.pullRequest);
+      return Boolean(item.pullRequest ?? item.linkedTicket);
     case 'origin':
-      return isChat(item) && item.origin === filter.origin;
+      return isChat(item) && item.origin === filter.value;
+    case 'section':
+      return sectionOf(item) === filter.value;
+    case 'stage':
+      return hasStages(item) && item.stage === filter.value;
   }
+};
+
+const projectOptions = (
+  rows: readonly Ticket[],
+  chosen: readonly string[],
+  projectName: (path: string) => string | undefined,
+) => {
+  const prefix = projectSection('');
+
+  const paths = [
+    ...rows.flatMap((item) => (item.repository ? [item.repository] : [])),
+    ...chosen.flatMap((id) => (id.startsWith(prefix) ? [id.slice(prefix.length)] : [])),
+  ];
+
+  return [...new Set(paths)]
+    .map((path) => {
+      const id = projectSection(path);
+
+      return {
+        id,
+        label: projectName(path) ?? repositoryName(path),
+        match: 'section' as const,
+        value: id,
+      };
+    })
+    .sort((a, b) => (a.label.toLowerCase() < b.label.toLowerCase() ? -1 : 1));
+};
+
+const STAGE = 'stage:';
+
+const stageOptions = (rows: readonly Ticket[], chosen: readonly string[]) => {
+  const staged = rows.filter(hasStages);
+  const current = new Set(staged.map((item) => item.stage));
+
+  const ids = [
+    ...new Set([
+      ...staged
+        .flatMap((item) => [...item.stages.map(({ id }) => id), item.stage])
+        .filter((id) => current.has(id)),
+      ...chosen.flatMap((id) => (id.startsWith(STAGE) ? [id.slice(STAGE.length)] : [])).sort(),
+    ]),
+  ];
+
+  return ids.map((id) => {
+    const holder = staged.find((item) => item.stage === id);
+
+    return {
+      id: `${STAGE}${id}`,
+      label: holder ? stageNameOf(holder, id) : fallbackStageName(id),
+      match: 'stage' as const,
+      value: id,
+    };
+  });
+};
+
+export const filterOptions = (
+  groups: readonly FilterGroup[],
+  rows: readonly Ticket[],
+  chosen: readonly string[],
+  projectName: (path: string) => string | undefined,
+): ConversationFilter[] =>
+  groups.flatMap(({ label, from, options }) => {
+    if (!from) return options;
+
+    const built =
+      from === 'section' ? projectOptions(rows, chosen, projectName) : stageOptions(rows, chosen);
+
+    return [...built.map((option) => ({ ...option, group: label })), ...options];
+  });
+
+export const applyConversationFilters = (
+  options: readonly ConversationFilter[],
+  rows: readonly Ticket[],
+  chosen: readonly string[],
+) => {
+  const ids = new Set(chosen);
+  const selected = options.filter(({ id }) => ids.has(id));
+  const groups = [...new Set(selected.map(({ group }) => group))];
+
+  return rows.filter((item) =>
+    groups.every((label) =>
+      selected.some((filter) => filter.group === label && keepsConversation(filter, item)),
+    ),
+  );
+};
+
+export const filterMenu = (
+  options: readonly ConversationFilter[],
+  rows: readonly Ticket[],
+  chosen: readonly string[],
+): FilterSection[] => {
+  const ids = new Set(chosen);
+  const labels = [...new Set(options.map(({ group }) => group))];
+
+  return labels.flatMap((label) => {
+    const shown = options
+      .filter((option) => option.group === label)
+      .map((option) => ({
+        ...option,
+        count: rows.filter((item) => keepsConversation(option, item)).length,
+      }))
+      .filter((option) => option.count > 0 || ids.has(option.id));
+
+    return shown.length ? [{ label, options: shown }] : [];
+  });
 };

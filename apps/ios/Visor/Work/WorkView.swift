@@ -5,7 +5,7 @@ struct WorkView: View {
   @Environment(AppModel.self) private var app
   @State private var filter = Filter.open
   @State private var query = ""
-  @State private var chosen: Set<ConversationFilter> = []
+  @State private var chosen: Set<String> = []
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var picked: Set<String> = []
   @State private var assigned = Resource<[Dashboard.JiraState.Candidate]>()
@@ -23,7 +23,8 @@ struct WorkView: View {
   }
 
   var body: some View {
-    let board = app.dashboard.map { self.board($0, chosen) }
+    let listed = app.dashboard.map(filtered)
+    let board = listed?.board
 
     CardList {
       if let board {
@@ -126,12 +127,7 @@ struct WorkView: View {
     .toolbar {
       if app.selecting != .work {
         ToolbarItem(placement: .topBarTrailing) {
-          let found = app.dashboard.map { self.board($0) }?.items ?? []
-          let waiting = self.waiting
-
-          ConversationFilterMenu(label: "Filter work", filters: ConversationFilter.work, chosen: $chosen) { filter in
-            found.filter { filter.keeps($0, waiting: waiting) }.count
-          }
+          ConversationFilterMenu(label: "Filter work", headings: listed?.menu ?? [], chosen: $chosen)
         }
       }
     }
@@ -145,14 +141,18 @@ struct WorkView: View {
 
   private var waiting: Set<String> { Set(app.live.needs.rows.compactMap(\.conversation)) }
 
-  private func board(_ dashboard: Dashboard, _ filters: Set<ConversationFilter> = []) -> WorkBoard {
+  private func filtered(_ dashboard: Dashboard) -> (board: WorkBoard, menu: [ConversationFilters.Heading]) {
     let waiting = self.waiting
     let names = Dictionary((dashboard.projects ?? []).map { ($0.path, $0.name) }) { first, _ in first }
-    let keep = { (item: Ticket) in
-      matches(item, waiting) && item.matches(query) { names[$0] } && filters.keeps(item, waiting: waiting)
-    }
+    let searched = { (item: Ticket) in matches(item, waiting) && item.matches(query) { names[$0] } }
+    let options = ConversationFilters.work.options(board(dashboard) { _ in true }.items, chosen: chosen) { names[$0] }
+    let shown = board(dashboard) { searched($0) && options.keeps($0, chosen: chosen, waiting: waiting) }
 
-    return WorkBoard(
+    return (shown, options.menu(board(dashboard, keeping: searched).items, chosen: chosen, waiting: waiting))
+  }
+
+  private func board(_ dashboard: Dashboard, keeping keep: (Ticket) -> Bool) -> WorkBoard {
+    WorkBoard(
       rows.shown(dashboard), keeping: keep, order: moves.order(dashboard.projects ?? []),
       narrowed: filter != .open || searching)
   }

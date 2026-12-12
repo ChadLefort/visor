@@ -1,6 +1,7 @@
 import type { FC } from 'react';
 
-import { SidebarFilters, SidebarSearch } from '~/web/shared/SidebarSearch';
+import { FilterMenu } from '~/web/shared/filters/FilterMenu';
+import { SidebarSearch } from '~/web/shared/SidebarSearch';
 
 import type { useGlobalChatSearch } from './useGlobalChatSearch';
 import '../assets/global-chat-search.css';
@@ -15,12 +16,12 @@ export const GlobalChatSearch: FC<GlobalChatSearchProps> = ({ search }) => (
     value={search.query}
     onChange={search.setQuery}
   >
-    <SidebarFilters
-      label="Filter conversations"
-      options={search.options}
-      total={search.total}
+    <FilterMenu
+      label={search.label}
+      options={search.menu.flatMap(({ options }) => options)}
       value={search.filter}
       onChange={search.setFilter}
+      iconOnly
     />
   </SidebarSearch>
 );

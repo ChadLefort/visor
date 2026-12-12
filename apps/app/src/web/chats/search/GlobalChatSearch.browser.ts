@@ -54,37 +54,57 @@ const open = async (page: Page, openFixture: OpenFixture, styles = false) => {
 test.describe('across the app', () => {
   test.use({ viewport: { width: 1200, height: 900 } });
 
-  test('retains global conversation search and filters across Code, Chat and Usage', async ({
+  test("gives the Work and Chat views their own search and filters, and other views Work's", async ({
     page,
     openFixture,
   }) => {
     await open(page, openFixture);
     await expect(route(page)).toHaveText('/code');
+    await clickText(page, 'Work view');
     await openSearch(page);
     await page.keyboard.insertText('shared');
 
-    await expect(results(page)).toHaveText(SHARED_MATCHES);
+    await expect(results(page)).toHaveText(['Shared Jira ticket', 'Shared alpha chat']);
+    await chooseFilter(page, 'Alpha');
+    await expect(results(page)).toHaveText(['Shared alpha chat']);
+    await chooseFilter(page, 'Unsorted');
+    await expect(results(page)).toHaveText(['Shared Jira ticket', 'Shared alpha chat']);
+    await expect(filterTrigger(page)).toHaveAttribute('aria-label', 'Filter work: Alpha, Unsorted');
+
+    await clickText(page, 'Chat view');
+    await expect(route(page)).toHaveText('/chat');
+    await expect(page.locator('.global-chat-results')).toHaveCount(0);
+    await expect(filterTrigger(page)).toHaveAttribute('aria-label', 'Filter chats');
+    await openSearch(page);
+    await page.keyboard.insertText('shared');
+    await expect(results(page)).toHaveText(['Shared general chat', 'Shared beta chat']);
     await chooseFilter(page, 'Crons');
-    await expect(results(page)).toHaveText(['Shared beta chat']);
-    await chooseFilter(page, 'Jira');
-    await expect(results(page)).toHaveText(['Shared Jira ticket', 'Shared beta chat']);
-    await chooseFilter(page, 'Working');
-    await expect(results(page)).toHaveCount(0);
-    await chooseFilter(page, 'Working', 'Jira');
     await expect(results(page)).toHaveText(['Shared beta chat']);
     await expect(page.locator('.global-chat-results-heading span').first()).toHaveText(
       '1 conversation',
     );
 
-    for (const [label, path] of [
-      ['Chat view', '/chat'],
-      ['Usage', '/usage'],
-    ] as const) {
-      await clickText(page, label);
-      await expect(route(page)).toHaveText(path);
-      await expect(results(page)).toHaveText(['Shared beta chat']);
-      await expect(searchInput(page)).toHaveValue('shared');
-    }
+    await clickText(page, 'Usage');
+    await expect(route(page)).toHaveText('/usage');
+    await expect(results(page)).toHaveText(['Shared Jira ticket', 'Shared alpha chat']);
+    await expect(searchInput(page)).toHaveValue('shared');
+  });
+
+  test('leaves out choices with nothing to show and keeps counts as choices change', async ({
+    page,
+    openFixture,
+  }) => {
+    await open(page, openFixture);
+    await clickText(page, 'Chat view');
+    await filterTrigger(page).click();
+    await menuOpen(page);
+
+    const choices = page.locator('[role="menuitemcheckbox"]');
+
+    await expect(choices).toHaveText([/^You\s*1/, /^Crons\s*1/]);
+    await checkbox(page, 'Crons').click();
+    await expect(checkbox(page, 'Crons')).toHaveAttribute('aria-checked', 'true');
+    await expect(choices).toHaveText([/^You\s*1/, /^Crons\s*1/]);
   });
 
   test('clears filters independently of search and remembers the filter, not the query, on reload', async ({
@@ -95,19 +115,19 @@ test.describe('across the app', () => {
     await openSearch(page);
     await page.keyboard.insertText('shared');
     await expect(results(page)).toHaveText(SHARED_MATCHES);
-    await chooseFilter(page, 'Crons');
-    await expect(results(page)).toHaveText(['Shared beta chat']);
+    await chooseFilter(page, 'Jira');
+    await expect(results(page)).toHaveText(['Shared Jira ticket']);
     await clickText(page, 'Usage');
     await expect(route(page)).toHaveText('/usage');
     await page.getByRole('button', { name: 'Clear filters' }).click();
     await expect(results(page)).toHaveText(SHARED_MATCHES);
     await expect(searchInput(page)).toHaveValue('shared');
     await expect(page.locator('[aria-label="Clear filters"]')).toHaveCount(0);
-    await chooseFilter(page, 'Crons');
-    await expect(results(page)).toHaveText(['Shared beta chat']);
+    await chooseFilter(page, 'Jira');
+    await expect(results(page)).toHaveText(['Shared Jira ticket']);
     await page.reload();
     await expect(searchTrigger(page)).toBeAttached();
-    await expect(results(page)).toHaveText(['Shared beta chat']);
+    await expect(results(page)).toHaveText(['Shared Jira ticket']);
     await expect(searchInput(page)).toHaveCount(0);
   });
 
@@ -118,10 +138,7 @@ test.describe('across the app', () => {
     await open(page, openFixture);
     await chooseFilter(page, 'Working');
     await expect(results(page)).toHaveText(['Shared alpha chat']);
-    await expect(filterTrigger(page)).toHaveAttribute(
-      'aria-label',
-      'Filter conversations: Working',
-    );
+    await expect(filterTrigger(page)).toHaveAttribute('aria-label', 'Filter work: Working');
     await filterTrigger(page).click();
     await expect(page.getByRole('menu')).toBeAttached();
 
@@ -133,7 +150,7 @@ test.describe('across the app', () => {
     await expect(page.getByRole('menu')).toHaveCount(0);
     await expect(filterTrigger(page)).toBeFocused();
     await page.getByRole('button', { name: 'Clear filters' }).click();
-    await expect(filterTrigger(page)).toHaveAttribute('aria-label', 'Filter conversations');
+    await expect(filterTrigger(page)).toHaveAttribute('aria-label', 'Filter work');
     await expect(page.locator('.global-chat-results')).toHaveCount(0);
   });
 
@@ -202,10 +219,7 @@ test.describe('across the app', () => {
     await expect(searchInput(page)).toHaveCount(0);
     await expect(searchTrigger(page)).toBeFocused();
     await chooseFilter(page, 'Working');
-    await expect(filterTrigger(page)).toHaveAttribute(
-      'aria-label',
-      'Filter conversations: Working',
-    );
+    await expect(filterTrigger(page)).toHaveAttribute('aria-label', 'Filter work: Working');
     await expect(searchInput(page)).toHaveCount(0);
   });
 

@@ -1,6 +1,6 @@
 import { useRememberedFilter, useRememberedState } from './remembered-search';
 
-type SidebarScope = 'conversations' | 'github' | 'jira' | 'bot';
+type SidebarScope = 'chats' | 'work' | 'github' | 'jira' | 'bot';
 
 export const useSidebarSearchState = (scope: SidebarScope) => {
   const [query, setQuery] = useRememberedState(`${scope}:sidebar:query`, '');
