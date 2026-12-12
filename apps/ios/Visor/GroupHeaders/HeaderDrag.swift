@@ -37,7 +37,11 @@ extension HeaderLift {
         }
       },
       dropped: { point in
-        if let target = frames.id(at: point), accepts(target) { drop(target) }
+        guard let target = frames.id(at: point), accepts(target) else { return false }
+
+        drop(target)
+
+        return true
       })
   }
 }

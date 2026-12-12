@@ -14,8 +14,13 @@ struct ChatsView: View {
   var body: some View {
     let listed = app.dashboard.map { filtered(moves.shown($0)) }
     let sections = listed?.sections
+    let empty = sections?.items.isEmpty == true && linkedShown.isEmpty
 
     CardList {
+      if !chosen.isEmpty {
+        ConversationFilterChips(headings: listed?.menu ?? [], chosen: $chosen).padding(.vertical, 8)
+      }
+
       if let dashboard = app.dashboard, let sections {
         let needs = sections.needs
         let places = RowPlaces(
@@ -65,9 +70,7 @@ struct ChatsView: View {
           }
         }
 
-        // oxlint-disable-next-line visor/comments
-        // Linked items don't say what started them, so filters leave other Visors out.
-        ForEach(app.group.now.filter { chosen.isEmpty && ($0.error != nil || !linked($0).isEmpty) }) { now in
+        ForEach(linkedShown) { now in
           GroupHeader(
             title: "On \(now.instance.name)", count: linked(now).count, closed: folds.contains(now.instance.url),
             fold: { folds.toggle(now.instance.url) },
@@ -126,6 +129,22 @@ struct ChatsView: View {
     }
     .refreshable { await app.refresh() }
     .pageTitle("Chats")
+    .overlay {
+      if empty, !query.isEmpty {
+        ContentUnavailableView.search(text: query)
+      } else if empty, !chosen.isEmpty {
+        ContentUnavailableView {
+          Label("No chats match", systemImage: "line.3.horizontal.decrease.circle")
+        } actions: {
+          Button("Clear filters") { chosen = [] }
+        }
+      } else if empty {
+        NoChats(inWork: chatsInWork)
+      }
+    }
+    .pinnedBar(.bottom, inset: false) {
+      if empty, query.isEmpty, chosen.isEmpty, app.compose == nil { NewChatBar() }
+    }
     .onChange(of: app.dashboard.map(RowMoves.Ordering.init)) { moves.settle($1) }
     .searchInBar("Search chats", text: $query, enabled: app.selecting != .chats)
     .conversationSelection(.chats, shown: sections.map(shown) ?? [], picked: $picked)
@@ -160,8 +179,8 @@ struct ChatsView: View {
 
   private func filtered(_ dashboard: Dashboard) -> (sections: Sections, menu: [ConversationFilters.Heading]) {
     let waiting = self.waiting
-    let options = ConversationFilters.chats.options(sections(dashboard) { _ in true }.items, chosen: chosen) { _ in nil
-    }
+    let options = ConversationFilters.chats.options(
+      sections(dashboard) { _ in true }.items, chosen: chosen, projects: [])
     let shown = sections(dashboard) { matches($0) && options.keeps($0, chosen: chosen, waiting: waiting) }
 
     return (shown, options.menu(sections(dashboard, keeping: matches).items, chosen: chosen, waiting: waiting))
@@ -194,6 +213,18 @@ struct ChatsView: View {
 
   private var open: [Ticket] { (app.dashboard?.conversations ?? []).filter { !$0.isArchived } }
 
+  // oxlint-disable-next-line visor/comments
+  // Linked items don't say what started them, so filters leave other Visors out.
+  private var linkedShown: [LinkedNow] {
+    app.group.now.filter { chosen.isEmpty && ($0.error != nil || !linked($0).isEmpty) }
+  }
+
+  private var chatsInWork: Int {
+    let inProjects = Set((app.dashboard?.projectSections ?? []).flatMap(\.keys))
+
+    return open.filter { $0.isChat && inProjects.contains($0.key) }.count
+  }
+
   private func linked(_ now: LinkedNow) -> [LinkedItem] {
     now.items.filter { query.isEmpty || $0.summary.localizedStandardContains(query) }
   }
@@ -210,6 +241,63 @@ struct ChatsView: View {
     ConversationCardRow(item: item, list: .chats, picked: $picked, places: places) {
       ConversationRow(item: item, trailing: trailing, icon: icon)
     }
+  }
+}
+
+private struct NoChats: View {
+  @Environment(AppModel.self) private var app
+  let inWork: Int
+
+  var body: some View {
+    VStack(spacing: 12) {
+      MascotMark().frame(width: 96, height: 96).accessibilityHidden(true)
+
+      VStack(spacing: 6) {
+        Text("No chats yet").font(.title3.weight(.semibold)).foregroundStyle(Palette.text)
+
+        Text("Ask anything. Pick a project to keep it in Work.")
+          .font(.subheadline)
+          .foregroundStyle(Palette.muted)
+          .multilineTextAlignment(.center)
+      }
+
+      if inWork > 0 {
+        Button {
+          app.show(Place.work.path)
+        } label: {
+          HStack(spacing: 4) {
+            Text(inWork == 1 ? "1 chat in Work" : "\(inWork) chats in Work")
+            Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
+          }
+          .font(.subheadline.weight(.medium))
+        }
+        .foregroundStyle(Palette.accent)
+        .padding(.top, 4)
+      }
+    }
+    .padding(.horizontal, 32)
+  }
+}
+
+private struct NewChatBar: View {
+  @Environment(AppModel.self) private var app
+
+  var body: some View {
+    Button {
+      app.compose = NewChatRequest()
+    } label: {
+      Text("Ask Visor anything")
+        .foregroundStyle(Palette.dim)
+        .lineLimit(1)
+        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+        .padding(.leading, 18)
+        .contentShape(.capsule)
+    }
+    .buttonStyle(.plain)
+    .glassEffect(Palette.glass.interactive(), in: .capsule)
+    .accessibilityLabel("New chat")
+    .padding(.horizontal, MascotButton.inset)
+    .padding(.bottom, 8)
   }
 }
 

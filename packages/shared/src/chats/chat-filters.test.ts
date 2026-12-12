@@ -14,7 +14,8 @@ import fixtures from './chat-filters.fixtures.json';
 import { needsOwner } from './ticket';
 import type { Ticket } from './ticket';
 
-const names = new Map(fixtures.projects.map(({ path, name }) => [path, name]));
+const onBoard = (paths: readonly string[]) =>
+  fixtures.projects.filter(({ path }) => paths.includes(path));
 
 const sets = [
   ['web Work', WORK_FILTERS.web, fixtures.work],
@@ -25,8 +26,7 @@ const sets = [
 describe.each(sets)('%s', (_, groups: readonly FilterGroup[], set) => {
   const rows = set.rows.map((row) => ({ ...generalTicket, ...row }) as Ticket);
 
-  const options = (chosen: string[]) =>
-    filterOptions(groups, rows, chosen, (path) => names.get(path));
+  const options = (chosen: string[]) => filterOptions(groups, rows, chosen, fixtures.projects);
 
   const headings = new Set(groups.map(({ label }) => label));
 
@@ -40,24 +40,34 @@ describe.each(sets)('%s', (_, groups: readonly FilterGroup[], set) => {
     );
   });
 
-  it.each(set.menus)('counts and hides choices over %p', ({ counted, chosen, shows, sections }) => {
-    const shown = filterMenu(
-      options(chosen),
-      rows.filter(({ key }) => counted.includes(key)),
-      chosen,
-    );
+  it.each(set.menus)(
+    'counts and hides choices over %p',
+    ({ counted, board, chosen, shows, sections }) => {
+      const listed = rows.filter(({ key }) => counted.includes(key));
 
-    expect(
-      shown.map(({ label, options: choices }) => ({
-        label,
-        options: choices.map(({ id, label: name, count }) => ({ id, label: name, count })),
-      })),
-    ).toEqual(sections.filter(({ label }) => headings.has(label)));
-    expect(
-      showsFilters(
-        shown.flatMap(({ options: choices }) => choices),
+      const shown = filterMenu(
+        filterOptions(groups, listed, chosen, onBoard(board)),
+        listed,
         chosen,
-      ),
-    ).toBe(shows);
-  });
+      );
+
+      expect(
+        shown.map(({ label, options: choices }) => ({
+          label,
+          options: choices.map(({ id, label: name, count, disabled }) => ({
+            id,
+            label: name,
+            count,
+            ...(disabled && { disabled }),
+          })),
+        })),
+      ).toEqual(sections.filter(({ label }) => headings.has(label)));
+      expect(
+        showsFilters(
+          shown.flatMap(({ options: choices }) => choices),
+          chosen,
+        ),
+      ).toBe(shows);
+    },
+  );
 });

@@ -88,10 +88,14 @@ struct WorkView: View {
     }
     .pageTitle("Work")
     .pinnedBar(.top) {
-      Picker("Show", selection: $filter) {
-        ForEach(Filter.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+      VStack(spacing: 8) {
+        Picker("Show", selection: $filter) {
+          ForEach(Filter.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+        }
+        .pickerStyle(.segmented)
+
+        ConversationFilterChips(headings: listed?.menu ?? [], chosen: $chosen)
       }
-      .pickerStyle(.segmented)
     }
     .refreshable {
       async let assignedRead: Void = loadAssigned()
@@ -145,7 +149,8 @@ struct WorkView: View {
     let waiting = self.waiting
     let names = Dictionary((dashboard.projects ?? []).map { ($0.path, $0.name) }) { first, _ in first }
     let searched = { (item: Ticket) in matches(item, waiting) && item.matches(query) { names[$0] } }
-    let options = ConversationFilters.work.options(board(dashboard) { _ in true }.items, chosen: chosen) { names[$0] }
+    let options = ConversationFilters.work.options(
+      board(dashboard) { _ in true }.items, chosen: chosen, projects: dashboard.projects ?? [])
     let shown = board(dashboard) { searched($0) && options.keeps($0, chosen: chosen, waiting: waiting) }
 
     return (shown, options.menu(board(dashboard, keeping: searched).items, chosen: chosen, waiting: waiting))

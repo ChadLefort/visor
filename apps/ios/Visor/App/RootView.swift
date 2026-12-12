@@ -137,6 +137,7 @@ struct AppStack: View {
       .animation(.easeOut(duration: 0.18), value: app.paneMove == nil)
     }
     .background(Palette.panelDark.ignoresSafeArea())
+    .sensoryFeedback(.impact(weight: .light), trigger: app.sidebarOpen)
     .background {
       Button("Open the palette") { app.paletteOpen = true }
         .keyboardShortcut("k", modifiers: .command)
@@ -175,6 +176,8 @@ private struct AppTabs: View {
   // Set for a moment when the mascot's slot is picked without its button, as VoiceOver or a keyboard
   // can, so the bar picks the tab shown again after.
   @State private var mascotPicked = false
+  @State private var picks = 0
+  @State private var composed = 0
 
   private enum Slot: Hashable {
     case place(Place)
@@ -221,6 +224,8 @@ private struct AppTabs: View {
       }
     }
     .tint(Palette.accent)
+    .sensoryFeedback(.selection, trigger: picks)
+    .sensoryFeedback(.impact(weight: .light), trigger: composed)
     .background {
       TitleBarPull(
         pulling: { app.palettePull = $0 },
@@ -252,10 +257,15 @@ private struct AppTabs: View {
       mascotPicked ? .mascot : .place(app.shownTab)
     } set: { slot in
       switch slot {
-      case .place(let place): app.tab = place
+      case .place(let place):
+        if place != app.shownTab { picks += 1 }
+        app.tab = place
       case .mascot:
         mascotPicked = true
-        if app.compose == nil { app.compose = NewChatRequest() }
+        if app.compose == nil {
+          app.compose = NewChatRequest()
+          composed += 1
+        }
         Task { mascotPicked = false }
       }
     }

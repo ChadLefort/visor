@@ -48,6 +48,7 @@ private struct FilterFixtures: Decodable {
         let id: String
         let label: String
         let count: Int
+        let disabled: Bool?
       }
 
       let label: String
@@ -55,6 +56,7 @@ private struct FilterFixtures: Decodable {
     }
 
     let counted: [String]
+    let board: [String]
     let chosen: [String]
     let shows: Bool
     let sections: [Heading]
@@ -86,32 +88,37 @@ private func ticket(_ row: FilterFixtures.Row) throws -> Ticket {
 func filtersAsTheWebDoes(view: String) throws {
   let fixtures: FilterFixtures = try sharedFixture("packages/shared/src/chats/chat-filters.fixtures.json")
   let (set, filters) = view == "work" ? (fixtures.work, ConversationFilters.work) : (fixtures.chats, .chats)
-  let names = Dictionary(uniqueKeysWithValues: fixtures.projects.map { ($0.path, $0.name) })
+  let projects = fixtures.projects.map { Project(path: $0.path, name: $0.name) }
   let rows = try set.rows.map(ticket)
   let waiting = Set(set.waiting)
-  let options = { (chosen: [String]) in filters.options(rows, chosen: Set(chosen)) { names[$0] } }
-  let headings = Set(options([]).map(\.group))
+  let headings = Set(filters.options(rows, chosen: [], projects: projects).map(\.group))
 
   for item in set.cases {
-    let kept = rows.filter { options(item.chosen).keeps($0, chosen: Set(item.chosen), waiting: waiting) }
+    let options = filters.options(rows, chosen: Set(item.chosen), projects: projects)
+    let kept = rows.filter { options.keeps($0, chosen: Set(item.chosen), waiting: waiting) }
 
     #expect(kept.map(\.key) == item.keys, "\(item.chosen)")
   }
 
   for menu in set.menus {
     let counted = rows.filter { menu.counted.contains($0.key) }
-    let shown = options(menu.chosen).menu(counted, chosen: Set(menu.chosen), waiting: waiting)
+    let board = projects.filter { menu.board.contains($0.path) }
+    let shown = filters.options(counted, chosen: Set(menu.chosen), projects: board)
+      .menu(counted, chosen: Set(menu.chosen), waiting: waiting)
     let expected = menu.sections.filter { headings.contains($0.label) }
 
     #expect(shown.map(\.label) == expected.map(\.label), "\(menu.chosen)")
     #expect(shown.map { $0.choices.map(\.id) } == expected.map { $0.options.map(\.id) }, "\(menu.chosen)")
     #expect(shown.map { $0.choices.map(\.label) } == expected.map { $0.options.map(\.label) }, "\(menu.chosen)")
     #expect(shown.map { $0.choices.map(\.count) } == expected.map { $0.options.map(\.count) }, "\(menu.chosen)")
+    #expect(
+      shown.map { $0.choices.map(\.disabled) } == expected.map { $0.options.map { $0.disabled ?? false } },
+      "\(menu.chosen)")
     #expect(shown.showsMenu(chosen: Set(menu.chosen)) == menu.shows, "\(menu.counted) \(menu.chosen)")
   }
 }
 
 @Test func workOnThePhoneLeavesStatusToThePicker() {
-  #expect(!ConversationFilters.work.options([], chosen: []) { _ in nil }.contains { $0.id == "attention" })
-  #expect(ConversationFilters.chats.options([], chosen: []) { _ in nil }.contains { $0.id == "attention" })
+  #expect(!ConversationFilters.work.options([], chosen: [], projects: []).contains { $0.id == "attention" })
+  #expect(ConversationFilters.chats.options([], chosen: [], projects: []).contains { $0.id == "attention" })
 }

@@ -133,6 +133,7 @@
     "menus": [
       {
         "counted": ["PROJ-1", "PROJ-2", "task-done", "alpha-chat", "gamma-chat"],
+        "board": ["/work/alpha", "/work/beta"],
         "chosen": [],
         "shows": true,
         "sections": [
@@ -240,12 +241,18 @@
       },
       {
         "counted": ["PROJ-1", "alpha-chat"],
+        "board": ["/work/alpha", "/work/beta"],
         "chosen": ["project:/work/beta"],
         "shows": true,
         "sections": [
           {
             "label": "Project",
             "options": [
+              {
+                "id": "project:/work/alpha",
+                "label": "Alpha",
+                "count": 2
+              },
               {
                 "id": "project:/work/beta",
                 "label": "Beta",
@@ -312,12 +319,14 @@
       },
       {
         "counted": ["task-done"],
+        "board": [],
         "chosen": [],
         "shows": false,
         "sections": []
       },
       {
         "counted": ["PROJ-1", "PROJ-2", "task-done", "alpha-chat", "gamma-chat"],
+        "board": ["/work/alpha", "/work/beta"],
         "chosen": ["project:/work/gone", "stage:review"],
         "shows": true,
         "sections": [
@@ -432,6 +441,71 @@
             ]
           }
         ]
+      },
+      {
+        "counted": ["alpha-chat"],
+        "board": ["/work/alpha", "/work/beta"],
+        "chosen": [],
+        "shows": true,
+        "sections": [
+          {
+            "label": "Project",
+            "options": [
+              {
+                "id": "project:/work/alpha",
+                "label": "Alpha",
+                "count": 1
+              },
+              {
+                "id": "project:/work/beta",
+                "label": "Beta",
+                "count": 0,
+                "disabled": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "counted": ["alpha-chat"],
+        "board": ["/work/alpha"],
+        "chosen": [],
+        "shows": false,
+        "sections": [
+          {
+            "label": "Project",
+            "options": [
+              {
+                "id": "project:/work/alpha",
+                "label": "Alpha",
+                "count": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "counted": ["alpha-chat"],
+        "board": ["/work/alpha", "/work/beta"],
+        "chosen": ["project:/work/beta"],
+        "shows": true,
+        "sections": [
+          {
+            "label": "Project",
+            "options": [
+              {
+                "id": "project:/work/alpha",
+                "label": "Alpha",
+                "count": 1
+              },
+              {
+                "id": "project:/work/beta",
+                "label": "Beta",
+                "count": 0
+              }
+            ]
+          }
+        ]
       }
     ]
   },
@@ -531,6 +605,7 @@
     "menus": [
       {
         "counted": ["mine", "cron-running", "cron", "discord", "linked", "blocked"],
+        "board": [],
         "chosen": [],
         "shows": true,
         "sections": [
@@ -583,6 +658,7 @@
       },
       {
         "counted": ["mine", "cron"],
+        "board": [],
         "chosen": ["discord"],
         "shows": true,
         "sections": [
@@ -610,6 +686,7 @@
       },
       {
         "counted": ["mine", "cron"],
+        "board": [],
         "chosen": [],
         "shows": true,
         "sections": [
@@ -632,6 +709,7 @@
       },
       {
         "counted": ["cron-running", "cron"],
+        "board": [],
         "chosen": [],
         "shows": false,
         "sections": [
@@ -649,6 +727,7 @@
       },
       {
         "counted": ["cron-running", "cron"],
+        "board": [],
         "chosen": ["working"],
         "shows": true,
         "sections": [
@@ -666,6 +745,7 @@
       },
       {
         "counted": ["cron"],
+        "board": [],
         "chosen": ["discord"],
         "shows": true,
         "sections": [

@@ -6,6 +6,7 @@ import { renderComponent } from '@visor/testing/render.fixture';
 
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
+import { FilterMenu } from './FilterMenu';
 import { FilterMenuFixture } from './FilterMenu.fixture';
 
 const empty = { state: [], repository: [], shown: [], query: 'release' };
@@ -97,4 +98,32 @@ it('summarizes the chips it shows and clears them without touching the sidebar',
 
   await user.click(within(control).getByRole('button', { name: 'Clear filters' }));
   expect(output()).toEqual(empty);
+});
+
+it('lists a disabled choice without letting it be picked', async () => {
+  const picked: string[][] = [];
+
+  const { user } = renderComponent(
+    <FilterMenu
+      label="Filter work"
+      options={[
+        { id: 'alpha', label: 'Alpha', count: 1 },
+        { id: 'beta', label: 'Beta', count: 0, disabled: true },
+      ]}
+      value={[]}
+      onChange={(value) => picked.push(value)}
+      iconOnly
+    />,
+    { wrapper: PreferencesProvider },
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Filter work' }));
+
+  const beta = screen.getByRole('menuitemcheckbox', { name: /Beta/ });
+
+  expect(beta.getAttribute('aria-disabled')).toBe('true');
+  await user.click(beta);
+  expect(picked).toEqual([]);
+  await user.click(screen.getByRole('menuitemcheckbox', { name: /Alpha/ }));
+  expect(picked).toEqual([['alpha']]);
 });

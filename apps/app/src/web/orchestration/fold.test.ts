@@ -133,7 +133,7 @@ test("a search filtered to tickets keeps a chat's staged run, under its orchestr
 
   expect(
     visibleConversations(
-      filterOptions(WORK_FILTERS.web, [run], [], () => undefined),
+      filterOptions(WORK_FILTERS.web, [run], [], []),
       [run],
       ['tickets'],
       [orchestrator, run],

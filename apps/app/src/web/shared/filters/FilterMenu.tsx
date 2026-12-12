@@ -17,6 +17,7 @@ import type { FilterOption } from './filters';
 
 export type MenuOption<Id extends string = string> = Omit<FilterOption<Id>, 'count'> & {
   count?: number;
+  disabled?: boolean;
 };
 
 type ClearFiltersProps = { active: boolean; onClear: () => void };
@@ -127,7 +128,12 @@ const FilterOptions = <Id extends string>({
       <MenuSection key={group ?? ''} aria-label={index ? group : undefined}>
         {index === 0 && <Header>{label}</Header>}
         {grouped.map((option) => (
-          <MenuItem key={option.id} id={option.id} textValue={option.label}>
+          <MenuItem
+            key={option.id}
+            id={option.id}
+            textValue={option.label}
+            isDisabled={option.disabled}
+          >
             {({ isSelected }) => <FilterOptionContent option={option} selected={isSelected} />}
           </MenuItem>
         ))}

@@ -70,12 +70,7 @@ it('searches primary conversations across projects and general/ticket scopes by 
 });
 
 const options = (view: ViewId, rows: readonly Ticket[], chosen: string[]) =>
-  filterOptions(
-    conversationScope(view).groups,
-    rows,
-    chosen,
-    (path) => projects.find((project) => project.path === path)?.name,
-  );
+  filterOptions(conversationScope(view).groups, rows, chosen, projects);
 
 const keys = (view: ViewId, chosen: string[], rows = items.filter((item) => inView(view, item))) =>
   visibleConversations(options(view, rows, chosen), rows, chosen, items).map(({ key }) => key);

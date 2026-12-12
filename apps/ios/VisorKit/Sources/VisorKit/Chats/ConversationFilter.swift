@@ -35,6 +35,7 @@ public struct ConversationFilters: Sendable {
     public let id: String
     public let label: String
     public let count: Int
+    public let disabled: Bool
   }
 
   public struct Heading: Hashable, Identifiable, Sendable {
@@ -49,11 +50,11 @@ public struct ConversationFilters: Sendable {
   public static var chats: Self { Self(groups: Contract.shared.chatFilters) }
   public static var work: Self { Self(groups: Contract.shared.workFilters) }
 
-  public func options(_ rows: [Ticket], chosen: Set<String>, projectName: (String) -> String?) -> [ConversationFilter] {
+  public func options(_ rows: [Ticket], chosen: Set<String>, projects: [Project]) -> [ConversationFilter] {
     groups.flatMap { group in
       let built: [ConversationFilter] =
         switch group.from {
-        case "section": Self.projects(rows, chosen: chosen, projectName: projectName)
+        case "section": Self.projects(rows, chosen: chosen, projects: projects)
         case "stage": Self.stages(rows, chosen: chosen)
         default: []
         }
@@ -64,21 +65,18 @@ public struct ConversationFilters: Sendable {
     }
   }
 
-  private static func projects(
-    _ rows: [Ticket], chosen: Set<String>, projectName: (String) -> String?
-  )
-    -> [ConversationFilter]
-  {
+  private static func projects(_ rows: [Ticket], chosen: Set<String>, projects: [Project]) -> [ConversationFilter] {
     let prefix = Contract.shared.sections.projectPrefix
     let kept = chosen.filter { $0.hasPrefix(prefix) }.map { String($0.dropFirst(prefix.count)) }
+    let names = Dictionary(projects.map { ($0.path, $0.name) }) { first, _ in first }
     var seen = Set<String>()
 
-    return (rows.compactMap(\.repository) + kept).filter { seen.insert($0).inserted }
+    return (projects.map(\.path) + rows.compactMap(\.repository) + kept).filter { seen.insert($0).inserted }
       .map { path in
         let id = prefix + path
 
         return ConversationFilter(
-          id: id, label: projectName(path) ?? ProjectGroups.repositoryName(path), group: "", match: "section",
+          id: id, label: names[path] ?? ProjectGroups.repositoryName(path), group: "", match: "section",
           value: id)
       }
       .sorted { $0.label.lowercased() < $1.label.lowercased() }
@@ -112,13 +110,19 @@ extension [ConversationFilter] {
 
     for option in self where !labels.contains(option.group) { labels.append(option.group) }
 
+    let prefix = Contract.shared.sections.projectPrefix
+
     return labels.compactMap { label in
       let choices = filter { $0.group == label }
         .map { option in
-          ConversationFilters.Choice(
-            id: option.id, label: option.label, count: rows.count { option.keeps($0, waiting: waiting) })
+          let count = rows.count { option.keeps($0, waiting: waiting) }
+
+          return ConversationFilters.Choice(
+            id: option.id, label: option.label, count: count, disabled: count == 0 && !chosen.contains(option.id))
         }
-        .filter { chosen.contains($0.id) || ($0.count > 0 && $0.count < rows.count) }
+        .filter {
+          chosen.contains($0.id) || $0.id.hasPrefix(prefix) || ($0.count > 0 && $0.count < rows.count)
+        }
 
       return choices.isEmpty ? nil : ConversationFilters.Heading(label: label, choices: choices)
     }

@@ -10,6 +10,7 @@ struct MascotButton: View {
   // Down while a finger is, and reset when the system cancels the touch, which skips `onEnded`.
   @GestureState private var pressed = false
   @State private var waiting: Task<Void, Never>?
+  @State private var opened = 0
 
   /// The prominent tab's frame on an iPhone 17: 62 points round, 21 in from the screen's right and
   /// bottom edges, as the tab bar floats.
@@ -38,6 +39,7 @@ struct MascotButton: View {
         Task { if touching { cancel() } }
       }
       .sensoryFeedback(.impact(weight: .medium), trigger: app.mascot?.listening == .whileHeld) { _, held in held }
+      .sensoryFeedback(.impact(weight: .light), trigger: opened)
       .accessibilityElement()
       .accessibilityLabel("Ask Visor")
       .accessibilityAddTraits(.isButton)
@@ -80,7 +82,10 @@ struct MascotButton: View {
   }
 
   private func type() {
-    if app.compose == nil { app.compose = NewChatRequest() }
+    guard app.compose == nil else { return }
+
+    app.compose = NewChatRequest()
+    opened += 1
   }
 }
 

@@ -2,7 +2,7 @@ import SwiftUI
 
 struct HeaderLift {
   let moved: (CGPoint?) -> Void
-  let dropped: (CGPoint) -> Void
+  let dropped: (CGPoint) -> Bool
 }
 
 nonisolated let headerPlusSize: CGFloat = 32
@@ -29,6 +29,7 @@ struct GroupHeader<Icon: View>: View {
   @ViewBuilder let icon: () -> Icon
   @State private var held: CGPoint?
   @State private var dragged = false
+  @State private var landed = 0
 
   var body: some View {
     HStack(spacing: 8) {
@@ -45,6 +46,7 @@ struct GroupHeader<Icon: View>: View {
       // oxlint-disable-next-line visor/comments
       // Fading a row that holds a Menu ends the hold's touch, so only the label fades.
       .opacity(dragged ? 0.4 : 1)
+      .sensoryFeedback(.success, trigger: landed)
       .overlay { ScrollHold(duration: .milliseconds(500), tapped: fold, changed: hold) }
       .accessibilityElement(children: .ignore)
       .accessibilityLabel("\(title), \(count) \(counting)")
@@ -77,7 +79,11 @@ struct GroupHeader<Icon: View>: View {
       dragged = true
       lift.moved(point)
     case .ended:
-      if dragged { lift?.dropped(point) } else { edit?() }
+      if !dragged {
+        edit?()
+      } else if lift?.dropped(point) == true {
+        landed += 1
+      }
 
       letGo()
     default:

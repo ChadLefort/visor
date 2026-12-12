@@ -1,5 +1,6 @@
 import { usefulChoices } from '../filters/filter-choices';
 import { repositoryName } from '../projects/project-groups';
+import type { Project } from '../projects/projects';
 import { projectSection, sectionOf } from '../sections/sections';
 import { fallbackStageName } from '../workflow/workflow-config';
 import { hasStages, isChat, needsOwner, stageNameOf } from './ticket';
@@ -29,7 +30,7 @@ export type FilterGroup = {
   options: ConversationFilter[];
 };
 
-export type FilterChoice = ConversationFilter & { count: number };
+export type FilterChoice = ConversationFilter & { count: number; disabled: boolean };
 
 export type FilterSection = { label: string; options: FilterChoice[] };
 
@@ -114,16 +115,21 @@ export const keepsConversation = (filter: ConversationFilter, item: Ticket) => {
   }
 };
 
+type BoardProject = Pick<Project, 'path' | 'name'>;
+
+const PROJECT = projectSection('');
+
 const projectOptions = (
   rows: readonly Ticket[],
   chosen: readonly string[],
-  projectName: (path: string) => string | undefined,
+  projects: readonly BoardProject[],
 ) => {
-  const prefix = projectSection('');
+  const names = new Map(projects.map(({ path, name }) => [path, name]));
 
   const paths = [
+    ...projects.map(({ path }) => path),
     ...rows.flatMap((item) => (item.repository ? [item.repository] : [])),
-    ...chosen.flatMap((id) => (id.startsWith(prefix) ? [id.slice(prefix.length)] : [])),
+    ...chosen.flatMap((id) => (id.startsWith(PROJECT) ? [id.slice(PROJECT.length)] : [])),
   ];
 
   return [...new Set(paths)]
@@ -132,7 +138,7 @@ const projectOptions = (
 
       return {
         id,
-        label: projectName(path) ?? repositoryName(path),
+        label: names.get(path) ?? repositoryName(path),
         match: 'section' as const,
         value: id,
       };
@@ -171,13 +177,13 @@ export const filterOptions = (
   groups: readonly FilterGroup[],
   rows: readonly Ticket[],
   chosen: readonly string[],
-  projectName: (path: string) => string | undefined,
+  projects: readonly BoardProject[],
 ): ConversationFilter[] =>
   groups.flatMap(({ label, from, options }) => {
     if (!from) return options;
 
     const built =
-      from === 'section' ? projectOptions(rows, chosen, projectName) : stageOptions(rows, chosen);
+      from === 'section' ? projectOptions(rows, chosen, projects) : stageOptions(rows, chosen);
 
     return [...built.map((option) => ({ ...option, group: label })), ...options];
   });
@@ -213,7 +219,14 @@ export const filterMenu = (
         count: rows.filter((item) => keepsConversation(option, item)).length,
       }));
 
-    const shown = usefulChoices(counted, rows.length, chosen);
+    const useful = new Set(usefulChoices(counted, rows.length, chosen));
+
+    const shown = counted
+      .filter((choice) => useful.has(choice) || choice.id.startsWith(PROJECT))
+      .map((choice) => ({
+        ...choice,
+        disabled: choice.count === 0 && !chosen.includes(choice.id),
+      }));
 
     return shown.length ? [{ label, options: shown }] : [];
   });

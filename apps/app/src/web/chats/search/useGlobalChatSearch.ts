@@ -25,7 +25,6 @@ export const useGlobalChatSearch = (dashboard: Dashboard | undefined, view: View
   const open = conversationsOf(dashboard).filter((item) => !isArchived(item));
   const items = open.filter((item) => inView(view, item));
   const projects = dashboard?.projects ?? [];
-  const names = new Map(projects.map((project) => [project.path, project.name]));
 
   const typed = searchConversations(items, projects, query);
 
@@ -33,9 +32,7 @@ export const useGlobalChatSearch = (dashboard: Dashboard | undefined, view: View
     inView(view, item),
   );
 
-  const options = filterOptions(scope.groups, [...items, ...matches], filter, (path) =>
-    names.get(path),
-  );
+  const options = filterOptions(scope.groups, [...items, ...matches], filter, projects);
 
   return {
     scope: scope.id,
