@@ -37,6 +37,7 @@ export type DesktopApplication = DesktopLifetime & {
 
 export type DesktopWindowSetup = {
   origin: string;
+  running?: boolean;
   instances?: readonly Instance[];
   name?: string;
   color?: InstanceColor;
@@ -65,8 +66,8 @@ export type DesktopWindow = {
 export type DesktopHost = {
   createWindow: (options: {
     origin: string;
-    launchPage: string;
-    launchShown: number;
+    launchPage?: string;
+    launchShown?: number;
     opened: Promise<unknown>;
     claimSession: () => Promise<{ claim: string }>;
     instances: readonly DesktopInstance[];
@@ -197,9 +198,9 @@ export const attachDesktopHost = (launch: DesktopLaunch, host: DesktopHost) => {
 
   const window = host.createWindow({
     origin,
-    launchPage: launchPage(colors.launchColors),
+    launchPage: setup.running ? undefined : launchPage(colors.launchColors),
     ...colors,
-    launchShown: Date.now(),
+    launchShown: setup.running ? undefined : Date.now(),
     opened: launch.application,
     claimSession: createTrustedClaim(
       async () => (await launch.application).claimSession(),

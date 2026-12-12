@@ -186,7 +186,7 @@ const placeButtons = (window: HostWindow, spot: DesktopFrameButtons) => {
 };
 
 const openVisorWindow = (
-  { origin, instances }: WindowOptions,
+  { origin, instances, launchPage }: WindowOptions,
   preload: string,
   platform: NodeJS.Platform,
 ) =>
@@ -202,7 +202,7 @@ const openVisorWindow = (
     sandbox: false,
     frame: { width: 1440, height: 960 },
     allowedProtocols: { views: false, appData: false },
-    navigationRules: launchNavigationRules(
+    navigationRules: (launchPage ? launchNavigationRules : nativeNavigationRules)(
       origin,
       instances.map((instance) => instance.url),
     ),
@@ -377,19 +377,25 @@ const loadWithSession = (
     view.on('dom-ready', (event) => loaded(eventData(event)?.detail));
   }
 
-  view.loadHTML(options.launchPage);
-  options.opened.then(
-    () => {
-      if (!current()) return;
+  if (options.launchPage) {
+    view.loadHTML(options.launchPage);
+    options.opened.then(
+      () => {
+        if (!current()) return;
 
-      prefetchedClaim = claimSession();
-      void prefetchedClaim.catch(() => {});
+        prefetchedClaim = claimSession();
+        void prefetchedClaim.catch(() => {});
 
-      view.setNavigationRules(appRules(origin, listed));
-      view.loadURL(`${origin}/`);
-    },
-    () => {},
-  );
+        view.setNavigationRules(appRules(origin, listed));
+        view.loadURL(`${origin}/`);
+      },
+      () => {},
+    );
+  } else {
+    prefetchedClaim = claimSession();
+    void prefetchedClaim.catch(() => {});
+    view.loadURL(`${origin}/`);
+  }
 };
 
 // Closing the window keeps Visor running, like other Mac apps: notifications still arrive and the

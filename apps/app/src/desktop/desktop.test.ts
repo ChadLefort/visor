@@ -372,7 +372,8 @@ test('the window opens on its launch page at once and loads the app only once th
         opened.push(options.opened.then(() => calls.push('app page')));
         expect(options.launchPage).toContain("default-src 'none'");
         expect(options.launchPage).not.toContain('<script');
-        expect(Math.abs(options.launchShown - Date.now())).toBeLessThan(1000);
+        expect(options.launchShown).toBeDefined();
+        expect(Math.abs((options.launchShown ?? 0) - Date.now())).toBeLessThan(1000);
 
         return { setFullScreen: () => {}, isFullScreen: () => false, setInstances: () => {} };
       },
@@ -384,6 +385,37 @@ test('the window opens on its launch page at once and loads the app only once th
   pending(fakeApplication(calls));
   await opened[0];
   expect(calls).toEqual(['window', 'app page']);
+});
+
+test('the window skips the launch page and intro when the backend is already running', async () => {
+  const calls: string[] = [];
+
+  const state: FakeHostState = {
+    beforeQuit: () => {},
+    escape: () => {},
+    toggle: () => {},
+    fullscreen: false,
+  };
+
+  let captured: Parameters<DesktopHost['createWindow']>[0] | undefined;
+
+  const application = Promise.resolve(fakeApplication(calls));
+
+  attachDesktopHost(
+    { setup: { ...fakeSetup, running: true }, application },
+    {
+      ...fakeHost(calls, state),
+      createWindow: (options) => {
+        captured = options;
+
+        return { setFullScreen: () => {}, isFullScreen: () => false, setInstances: () => {} };
+      },
+    },
+  );
+
+  await application;
+  expect(captured?.launchPage).toBeUndefined();
+  expect(captured?.launchShown).toBeUndefined();
 });
 
 test('a quit before the backend answers detaches the application once it does', async () => {

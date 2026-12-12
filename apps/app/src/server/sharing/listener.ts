@@ -5,7 +5,7 @@ import { RequestError } from '@visor/shared/responses';
 
 import { discoverLanAddress } from './lan-address';
 import { certificateHostname, sharingTlsFiles } from './rules';
-import type { SharingOptions, SharingStatus } from './sharing-runtime';
+import type { SharingOptions, SharingStatus } from './sharing-schemas';
 
 const logger = getLogger(['visor', 'sharing', 'listener']);
 

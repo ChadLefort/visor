@@ -9,8 +9,8 @@ import {
 } from '@visor/shared/tools/agent-mcp';
 import { MCP_TIERS } from '@visor/shared/tools/tool-catalog';
 
-import { parseSharingOverrides } from '~/server/sharing/sharing-runtime';
-import type { SharingOptions } from '~/server/sharing/sharing-runtime';
+import { parseSharingOverrides } from '~/server/sharing/sharing-schemas';
+import type { SharingOptions } from '~/server/sharing/sharing-schemas';
 
 import { strictArguments } from '../cli/arguments';
 

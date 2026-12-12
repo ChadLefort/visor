@@ -2,7 +2,8 @@ import { expect, test } from 'bun:test';
 
 import type { LanSharingResource, startLanSharing } from './sharing';
 import { LanSharingCleanupError } from './sharing';
-import { createSharingRuntime, parseSharingOptions, parseSharingStatus } from './sharing-runtime';
+import { createSharingRuntime } from './sharing-runtime';
+import { parseSharingOptions, parseSharingStatus } from './sharing-schemas';
 
 const options = {
   address: '10.0.1.10',

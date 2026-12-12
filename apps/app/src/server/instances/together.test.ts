@@ -26,7 +26,7 @@ import { createDismissalSync } from '~/server/notices/dismissal-sync';
 import { createAuthority, issueOwnLeaf } from '~/server/sharing/authority';
 import type { SharingControl } from '~/server/sharing/listener';
 import { createSharingService } from '~/server/sharing/service';
-import type { SharingOptions, SharingStatus } from '~/server/sharing/sharing-runtime';
+import type { SharingOptions, SharingStatus } from '~/server/sharing/sharing-schemas';
 
 import { checkInstances } from './check';
 

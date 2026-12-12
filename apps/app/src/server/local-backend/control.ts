@@ -26,8 +26,8 @@ import * as z from 'zod';
 import { PaneSeenSchema } from '~/server/browser/relay/pane-check';
 import type { PaneSeen } from '~/server/browser/relay/pane-check';
 import type { TaggedInstanceList } from '~/server/settings/instance-list';
-import { parseSharingOptions, parseSharingStatus } from '~/server/sharing/sharing-runtime';
-import type { SharingOptions, SharingStatus } from '~/server/sharing/sharing-runtime';
+import { parseSharingOptions, parseSharingStatus } from '~/server/sharing/sharing-schemas';
+import type { SharingOptions, SharingStatus } from '~/server/sharing/sharing-schemas';
 
 import { InstancesReportSchema } from '../instances/check-report';
 import type { InstancesReport } from '../instances/check-report';

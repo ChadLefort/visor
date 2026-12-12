@@ -10,7 +10,7 @@ import { sharedProfilePaths } from '~/server/database/profile-paths';
 import { formatInstancesReport } from '~/server/instances/check-report';
 import { discoverLanAddress } from '~/server/sharing/lan-address';
 import { certificateHostname, sharingTlsFiles } from '~/server/sharing/rules';
-import type { SharingOptions, SharingStatus } from '~/server/sharing/sharing-runtime';
+import type { SharingOptions, SharingStatus } from '~/server/sharing/sharing-schemas';
 
 import { defaultBackendResources, installed, parseBackendArguments } from './arguments';
 import { connectBackend } from './control';

@@ -28,10 +28,8 @@ const sharedOptions = (entrypoint: string) =>
 const cliBuildOptions = (entrypoint: string, outfile: string): Bun.BuildConfig => ({
   ...sharedOptions(entrypoint),
   plugins: [embedBundledSkills, standIns],
-  compile: { outfile },
+  compile: { outfile, aot: true },
   minify: { whitespace: true, syntax: true },
-  // Precompiled bytecode spares each start parsing the whole bundle, most of visor's startup.
-  bytecode: true,
 });
 
 // OpenTUI imports every platform's native package, but only this host's is installed.
@@ -194,10 +192,17 @@ export const cliTarget = (env: NodeJS.ProcessEnv, outArgument?: string): CliTarg
   };
 };
 
-const checkBuild = (result: Bun.BuildOutput) => {
-  for (const diagnostic of result.logs) console.error(diagnostic);
+const isAotAdvisory = (diagnostic: Bun.BuildOutput['logs'][number]) =>
+  diagnostic.level !== 'error' && /^TS100\d+:/.test(diagnostic.message);
 
-  if (!result.success || result.logs.length > 0) {
+const checkBuild = (result: Bun.BuildOutput, { aot = false } = {}) => {
+  const diagnostics = aot
+    ? result.logs.filter((diagnostic) => !isAotAdvisory(diagnostic))
+    : result.logs;
+
+  for (const diagnostic of diagnostics) console.error(diagnostic);
+
+  if (!result.success || diagnostics.length > 0) {
     throw new Error('Build failed: compiler diagnostics must be fixed.');
   }
 
@@ -227,7 +232,7 @@ export const buildCli = async ({
   const building = join(dirname(outfile), `.building-${process.pid}-${basename(outfile)}`);
 
   try {
-    checkBuild(await Bun.build(cliBuildOptions(entrypoint, building)));
+    checkBuild(await Bun.build(cliBuildOptions(entrypoint, building)), { aot: true });
     await rename(building, outfile);
   } finally {
     await rm(building, { force: true });

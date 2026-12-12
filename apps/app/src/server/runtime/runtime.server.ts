@@ -33,7 +33,8 @@ import {
   timeStartup,
   timeStartupAsync,
 } from '~/server/runtime/startup-timing';
-import { createSharingRuntime, parseSharingOptions } from '~/server/sharing/sharing-runtime';
+import { createSharingRuntime } from '~/server/sharing/sharing-runtime';
+import { parseSharingOptions } from '~/server/sharing/sharing-schemas';
 
 const logger = getLogger(['visor', 'runtime']);
 const authLogger = getLogger(['visor', 'auth']);

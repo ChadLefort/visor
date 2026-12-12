@@ -7,7 +7,7 @@ import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
 
 import * as lanAddress from '~/server/sharing/lan-address';
 import { sharingTlsFiles } from '~/server/sharing/rules';
-import type { SharingOptions, SharingStatus } from '~/server/sharing/sharing-runtime';
+import type { SharingOptions, SharingStatus } from '~/server/sharing/sharing-schemas';
 
 import { parseBackendArguments } from './arguments';
 import { runBackendCli } from './commands';

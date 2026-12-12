@@ -9,7 +9,7 @@ import type { GroupAuthority } from './group';
 import type { SharingControl } from './listener';
 import type { MdnsTools } from './mdns';
 import { createSharingService } from './service';
-import type { SharingOptions, SharingStatus } from './sharing-runtime';
+import type { SharingOptions, SharingStatus } from './sharing-schemas';
 
 const fakeControl = () => {
   let current: SharingOptions | undefined;

@@ -35,7 +35,7 @@ import type { MdnsTools } from './mdns';
 import { createNameCheck, defaultShortName } from './names';
 import { createPrefs } from './prefs';
 import type { Prefs } from './prefs';
-import type { SharingOptions } from './sharing-runtime';
+import type { SharingOptions } from './sharing-schemas';
 
 const logger = getLogger(['visor', 'sharing', 'service']);
 

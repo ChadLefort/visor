@@ -105,7 +105,7 @@ const startApplication = async (
 
   void environment.catch(() => {});
 
-  await runtimeChecked;
+  if (!setup.backend) await runtimeChecked;
 
   const application = await startDesktopClient(
     {
@@ -151,6 +151,18 @@ const started = await startDesktop({
       });
   },
   onStarted: (lifecycle) => {
+    void runtimeChecked.catch(async (error: unknown) => {
+      console.error('Visor could not start:', error instanceof Error ? error.message : error);
+      await lifecycle.shutdown().catch(() => {});
+
+      const { reportDesktopStartupFailure } = await import('./electrobun-host');
+
+      await reportDesktopStartupFailure({
+        message: 'Visor could not start.',
+        detail: 'Application files failed verification. Reinstall Visor and try again.',
+      });
+    });
+
     for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
       process.on(signal, () => {
         void lifecycle.shutdown().catch((error: unknown) => {
