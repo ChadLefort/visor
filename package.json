@@ -148,6 +148,7 @@
     "react-aria-components@1.23.0": "patches/react-aria-components@1.23.0.patch",
     "react-aria@3.54.0": "patches/react-aria@3.54.0.patch",
     "pi-antigravity-acp-provider@0.1.25": "patches/pi-antigravity-acp-provider@0.1.25.patch",
-    "@codemirror/view@6.44.2": "patches/@codemirror%2Fview@6.44.2.patch"
+    "@codemirror/view@6.44.2": "patches/@codemirror%2Fview@6.44.2.patch",
+    "@earendil-works/pi-claude-code@github:earendil-works/pi-claude-code#d5b5e04": "patches/@earendil-works%2Fpi-claude-code@github%3Aearendil-works%2Fpi-claude-code#d5b5e04.patch"
   }
 }

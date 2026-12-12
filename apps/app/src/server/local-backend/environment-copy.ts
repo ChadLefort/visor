@@ -2,7 +2,7 @@ import { dlopen, FFIType } from 'bun:ffi';
 import { resolve } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
-import { BUNDLE_ID } from '@visor/shared/build/desktop-runtime';
+import { BUNDLE_ID, DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 import { errorCode } from '@visor/shared/fs-errors';
 import * as z from 'zod';
 
@@ -215,23 +215,20 @@ export const forgetEnvironmentCopy = async (
   }
 };
 
-// Visor.app's own Bun, beside its tools: `Contents/MacOS/bun` for `Contents/Resources/app/bin`.
-const bundledBun = (tools: string) => resolve(tools, '../../../MacOS/bun');
+const bundledBinaries = (tools: string) => [
+  resolve(tools, `../../../MacOS/${DESKTOP_RUNTIME.helpers.bun}`),
+  resolve(tools, `../../../MacOS/${DESKTOP_RUNTIME.helpers.backend}`),
+];
 
-/**
- * Whether this is the Mac app's own backend, which runs the Bun that made the item and so can
- * forget it. Anything else, like a backend from a checkout or a test an agent runs with the app's
- * environment, leaves the Keychain alone.
- */
-const runsAppBun = (bundle: AppBundle, executable: string) =>
-  Boolean(bundle.tools && resolve(executable) === bundledBun(bundle.tools));
+const runsAppRuntime = (bundle: AppBundle, executable: string) =>
+  Boolean(bundle.tools && bundledBinaries(bundle.tools).includes(resolve(executable)));
 
 export const forgetFromBackend = async (
   forget: () => Promise<{ forgotten: boolean; code?: string }> = () =>
     forgetEnvironmentCopy(keychain()),
   { bundle = runningBundle(), executable = process.execPath } = {},
 ) => {
-  if (!runsAppBun(bundle, executable)) return;
+  if (!runsAppRuntime(bundle, executable)) return;
 
   const { forgotten, code } = await forget();
 

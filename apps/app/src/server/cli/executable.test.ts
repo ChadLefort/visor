@@ -33,7 +33,7 @@ test('source and bundled server modules resolve this checkout’s dist binary', 
   await mkdir(join(root, 'apps', 'cli'), { recursive: true });
   await writeFile(join(root, 'apps', 'cli', 'package.json'), '{}');
 
-  for (const module of ['src/server/cli', 'dist/server/assets']) {
+  for (const module of ['src/server/cli', 'dist/server/assets', 'apps/app/dist/server']) {
     expect(cliExecutable({ from: join(root, module), bundled: '', named: '' })).toBe(
       join(root, 'apps', 'cli', 'dist', 'visor'),
     );

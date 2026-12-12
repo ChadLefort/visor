@@ -174,6 +174,7 @@ test('Linux reads the login shell each launch', () => {
 test("only the app's own backend, run by its own Bun, forgets the copy", async () => {
   const tools = '/Applications/Visor.app/Contents/Resources/app/bin';
   const appBun = '/Applications/Visor.app/Contents/MacOS/bun';
+  const appBackend = '/Applications/Visor.app/Contents/MacOS/visor-backend';
 
   const forgets = async (bundle: { tools?: string }, executable: string) => {
     const { store, put, forgotten } = memoryStore();
@@ -185,8 +186,11 @@ test("only the app's own backend, run by its own Bun, forgets the copy", async (
   };
 
   expect(await forgets({ tools }, appBun)).toBe(true);
+  expect(await forgets({ tools }, appBackend)).toBe(true);
   expect(await forgets({}, appBun)).toBe(false);
+  expect(await forgets({}, appBackend)).toBe(false);
   expect(await forgets({ tools }, '/Users/owner/.bun/bin/bun')).toBe(false);
+  expect(await forgets({ tools }, '/repo/apps/app/dist/server/visor-backend')).toBe(false);
 });
 
 // A stalled securityd can't hold up a stop.

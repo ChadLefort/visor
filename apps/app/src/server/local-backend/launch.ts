@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
+import { bunExecutable } from '@visor/shared/build/bun-executable.node';
 import { DESKTOP_RUNTIME, isDaemonScript } from '@visor/shared/build/desktop-runtime';
 import { errorCode } from '@visor/shared/fs-errors';
 
@@ -129,7 +130,7 @@ const rereadBackendEnvironment = async () => {
   const owner = await resolveOwnerAccount();
 
   return loadOwnerEnvironment({
-    environment: backendEnvironment(owner, process.execPath, process.env, runningBundle()),
+    environment: backendEnvironment(owner, bunExecutable(), process.env, runningBundle()),
     resolveHome: async () => owner.home,
   });
 };

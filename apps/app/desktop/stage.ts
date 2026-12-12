@@ -16,7 +16,7 @@ import * as z from 'zod/mini';
 import { sentryRelease } from '~/server/error-reports/status';
 import { FRAME_APP } from '~/server/frame/page-root';
 
-import { compileBackendAot } from '../src/build/backend-aot';
+import { BACKEND_AOT_WORKERS, compileBackendAot } from '../src/build/backend-aot';
 import { externalizeServerPackages } from '../src/build/server-externals';
 import { stageAgentDesktop } from './agent-desktop';
 import { signingFromEnvironment, signMacApp } from './app-signing';
@@ -355,6 +355,7 @@ await compileBackendAot({
   daemonSource: join(project, 'src/server/local-backend/daemon.ts'),
   serverEntry: join(ssrOutput, 'server.js'),
   outfile: join(project, STAGED.runtime, DESKTOP_RUNTIME.helpers.backend),
+  workers: BACKEND_AOT_WORKERS.map((worker) => join(project, worker)),
 });
 
 await rm(ssrOutput, { recursive: true, force: true });

@@ -260,9 +260,9 @@ export default defineConfig(async ({ command }): Promise<UserConfig> => {
     resolve: resolveOptions(),
     css: cssOptions,
     build: buildOptions(),
-    // Bundle React Aria/Stately into SSR so first render skips resolving ~1,325 external modules.
     ssr: {
       noExternal: [
+        /^lucide-react(?:\/|$)/,
         /^react-aria(?:-components)?(?:\/|$)/,
         /^react-stately(?:\/|$)/,
         /^@react-(?:aria|stately)\//,

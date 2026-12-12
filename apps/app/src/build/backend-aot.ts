@@ -1,16 +1,50 @@
 import { chmod, mkdir, mkdtemp, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, extname, join, resolve } from 'node:path';
 
 import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 import { isAotAdvisory, PRODUCTION_DEFINE } from '@visor/shared/build/production-build';
 
 import { RESOURCE_PACKAGES } from './server-externals';
 
+export const BACKEND_AOT_WORKERS = ['src/server/auth/profiles/profile-backup.worker.ts'] as const;
+
 type BackendAotOptions = {
   daemonSource: string;
   serverEntry: string;
   outfile: string;
+  workers?: string[];
+};
+
+const BROWSER_ONLY_PACKAGES = [
+  /^@shikijs\/langs(\/|$)/,
+  /^@shikijs\/themes(\/|$)/,
+  /^@pierre\/highlights(\/|$)/,
+  /^@pierre\/trees(\/|$)/,
+  /^@pierre\/theme(\/|$)/,
+  /^@codemirror\//,
+  /^@lezer\//,
+  /^@replit\/codemirror-vim/,
+  /^ghostty-web(\/|$)/,
+  /^@xyflow\//,
+  /mermaid\.min\.js/,
+];
+
+const BROWSER_ONLY_STUB = `const refuse = () => { throw new Error('Browser-only module is unavailable on the server.'); };
+module.exports = new Proxy({}, { get: (_, key) => (key === '__esModule' || key === 'then' ? undefined : refuse) });`;
+
+const browserOnlyStandIns: Bun.BunPlugin = {
+  name: 'browser-only-stand-ins',
+  setup(build) {
+    for (const filter of BROWSER_ONLY_PACKAGES) {
+      build.onResolve({ filter }, ({ path }) => ({ path, namespace: 'browser-only' }));
+    }
+
+    build.onLoad({ filter: /.*/, namespace: 'browser-only' }, () => ({
+      loader: 'js',
+      contents: BROWSER_ONLY_STUB,
+    }));
+  },
 };
 
 const entrySource = (daemonSource: string, serverEntry: string) =>
@@ -39,6 +73,7 @@ export const compileBackendAot = async ({
   daemonSource,
   serverEntry,
   outfile,
+  workers = [],
 }: BackendAotOptions) => {
   const work = await mkdtemp(join(tmpdir(), 'visor-backend-aot-'));
   const bundleDir = join(work, 'bundle');
@@ -46,42 +81,48 @@ export const compileBackendAot = async ({
   const external = RESOURCE_PACKAGES.flatMap((name) => [name, `${name}/*`]);
 
   try {
-    const entry = join(work, 'backend-aot-entry.ts');
+    const entry = join(work, 'backend.ts');
 
     await writeFile(entry, entrySource(daemonSource, serverEntry));
     await mkdir(dirname(outfile), { recursive: true });
 
     const bundled = await Bun.build({
-      entrypoints: [entry],
+      entrypoints: [entry, ...workers],
       outdir: bundleDir,
       target: 'bun',
       define: PRODUCTION_DEFINE,
       splitting: true,
-      minify: { whitespace: true },
+      minify: { whitespace: true, syntax: true },
       naming: {
-        entry: 'backend.js',
+        entry: '[name].js',
         chunk: 'chunk-[hash].js',
         asset: 'asset-[hash].[ext]',
       },
+      plugins: [browserOnlyStandIns],
       throw: false,
       external,
     });
 
     checkBuild(bundled, 'Backend AOT bundle');
 
+    const workerOutputs = workers.map((worker) =>
+      join(bundleDir, `${basename(worker, extname(worker))}.js`),
+    );
+
     const result = await Bun.build({
-      entrypoints: [join(bundleDir, 'backend.js')],
+      entrypoints: [join(bundleDir, 'backend.js'), ...workerOutputs],
       // oxlint-disable-next-line visor/comments -- BunFS external resolution joins paths relative to root against cwd
       // Flattened chunks under bundleDir resolve external RESOURCE_PACKAGES from cwd even after build dirs are removed.
       root: bundleDir,
       target: 'bun',
       define: PRODUCTION_DEFINE,
-      minify: { whitespace: true },
+      minify: { whitespace: true, syntax: true },
       throw: false,
       external,
       compile: {
         outfile: building,
         aot: true,
+        functionSource: false,
         allowCodeFromDisk: true,
         autoloadDotenv: false,
         autoloadBunfig: false,
@@ -109,6 +150,7 @@ if (import.meta.main) {
     daemonSource: join(app, 'src/server/local-backend/daemon.ts'),
     serverEntry: join(resources, DESKTOP_RUNTIME.ssr),
     outfile,
+    workers: BACKEND_AOT_WORKERS.map((worker) => join(app, worker)),
   });
 
   const bun = join(dirname(outfile), DESKTOP_RUNTIME.helpers.bun);

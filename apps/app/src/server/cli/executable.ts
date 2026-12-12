@@ -2,6 +2,8 @@ import { accessSync, constants, existsSync, statSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { dirname, isAbsolute, join } from 'node:path';
 
+import { isCompiled } from '@visor/shared/build/bun-executable.node';
+
 import { runningBundle } from '~/server/runtime/app-bundle';
 
 export const namedCli = (env: NodeJS.ProcessEnv = process.env) => env.VISOR_CLI_PATH || undefined;
@@ -36,7 +38,7 @@ type CliPlaces = { from?: string; bundled?: string; named?: string };
  * the one this checkout built. Never one on PATH.
  */
 export const cliExecutable = ({
-  from = import.meta.dir,
+  from = isCompiled() ? dirname(process.execPath) : import.meta.dir,
   bundled = runningBundle().tools,
   named = namedCli(),
 }: CliPlaces = {}) => {

@@ -1,0 +1,25 @@
+diff --git a/src/claude-cli.ts b/src/claude-cli.ts
+index b883a3fd7d9d28f7f7d106801e6f961e6bcf96ee..2680a70b799f06cb053b9435cefb14e755e20fd0 100644
+--- a/src/claude-cli.ts
++++ b/src/claude-cli.ts
+@@ -988,12 +988,18 @@ class ClaudeProcess {
+ 
+       relay = new TurnRelay(input.upstreamUrl ?? "https://api.anthropic.com", plan.timeoutMs);
+       const env = { ...plan.env, ANTHROPIC_BASE_URL: await relay.start() };
++      const siblingBun =
++        typeof Bun !== "undefined" && Bun.main.startsWith("/$bunfs/")
++          ? join(dirname(process.execPath), process.platform === "win32" ? "bun.exe" : "bun")
++          : undefined;
++      const runtimeCommand = siblingBun && existsSync(siblingBun) ? siblingBun : process.execPath;
+       const mcp = {
+         mcpServers: {
+           // Standalone Pi is a Bun-compiled binary, so process.execPath is `pi`
+           // itself rather than a JS runtime. BUN_BE_BUN makes it run the script
+-          // as Bun; Node ignores it.
+-          pi: { command: process.execPath, args: [inertMcpPath, toolsPath], env: { BUN_BE_BUN: "1" } },
++          // as Bun; Node ignores it. Bun AOT binaries omit the CLI, so prefer a
++          // sibling `bun` when present.
++          pi: { command: runtimeCommand, args: [inertMcpPath, toolsPath], env: { BUN_BE_BUN: "1" } },
+         },
+       };
+       const args = [

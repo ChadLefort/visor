@@ -1,11 +1,13 @@
+import { Database } from 'bun:sqlite';
 import { expect, test } from 'bun:test';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-import { compileBackendAot } from './backend-aot';
+import { BACKEND_AOT_WORKERS, compileBackendAot } from './backend-aot';
 
-const REPOSITORY = resolve(import.meta.dir, '../../../..');
+const APP = resolve(import.meta.dir, '../..');
+const REPOSITORY = resolve(APP, '../..');
 
 test('compiled backend resolves external packages from resourcesPath after its build directory is gone', async () => {
   const work = await mkdtemp(join(tmpdir(), 'visor-backend-aot-test-'));
@@ -55,6 +57,70 @@ export const schemaVersion = sqlite.CURRENT_SQLITE_SCHEMA_VERSION;
     expect(stderr).toBe('');
     expect(code).toBe(0);
     expect(JSON.parse(stdout).schemaVersion).toBeGreaterThan(0);
+  } finally {
+    await rm(work, { recursive: true, force: true });
+  }
+});
+
+test('compiled backend runs the profile backup worker after its build directory is gone', async () => {
+  const work = await mkdtemp(join(tmpdir(), 'visor-backend-aot-worker-'));
+  const source = join(work, 'source');
+  const out = join(work, 'out');
+  const outfile = join(out, 'compiled-backend');
+  const sourceDb = join(work, 'source.sqlite');
+  const backupDb = join(work, 'backup.sqlite');
+
+  try {
+    await mkdir(source, { recursive: true });
+    await mkdir(out, { recursive: true });
+
+    const database = new Database(sourceDb);
+
+    database.run('CREATE TABLE items (id INTEGER PRIMARY KEY); INSERT INTO items VALUES (1);');
+    database.close();
+
+    const daemonSource = join(source, 'daemon.ts');
+    const serverEntry = join(source, 'server.js');
+    const profileBackup = join(APP, 'src/server/auth/profiles/profile-backup.ts');
+
+    await writeFile(serverEntry, 'export const ok = true;\n');
+    await writeFile(
+      daemonSource,
+      `import { backupPinnedProfile } from ${JSON.stringify(profileBackup)};
+export const runDaemonMain = async (args: string[]) => {
+  const result = await backupPinnedProfile({
+    profile: { path: args[0]!, assertCurrent: async () => {}, signal: new AbortController().signal } as never,
+    destination: args[1]!,
+    uid: process.getuid!(),
+  });
+  console.log(JSON.stringify(result));
+};
+`,
+    );
+
+    await compileBackendAot({
+      daemonSource,
+      serverEntry,
+      outfile,
+      workers: BACKEND_AOT_WORKERS.map((worker) => join(APP, worker)),
+    });
+    await rm(source, { recursive: true, force: true });
+
+    const child = Bun.spawn([outfile, sourceDb, backupDb], {
+      cwd: tmpdir(),
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
+
+    const [stdout, stderr, code] = await Promise.all([
+      new Response(child.stdout).text(),
+      new Response(child.stderr).text(),
+      child.exited,
+    ]);
+
+    expect(stderr).toBe('');
+    expect(code).toBe(0);
+    expect(JSON.parse(stdout).bytes).toBeGreaterThan(0);
   } finally {
     await rm(work, { recursive: true, force: true });
   }
