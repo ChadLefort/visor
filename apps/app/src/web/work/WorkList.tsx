@@ -44,7 +44,9 @@ export const WorkList: FC<WorkListProps> = ({
         activeProject={(holding && sectionProject(holding)) ?? chatProject}
         onSelect={onSelect}
       />
-      <JiraCandidates dashboard={dashboard} onSelect={onSelect} onNavigate={onNavigate} />
+      {dashboard.jira.panel && (
+        <JiraCandidates dashboard={dashboard} onSelect={onSelect} onNavigate={onNavigate} />
+      )}
     </>
   );
 };

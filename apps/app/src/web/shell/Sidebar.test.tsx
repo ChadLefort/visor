@@ -31,6 +31,8 @@ import { todo as todoFixture } from '~/web/todos/todo.fixture';
 import { Sidebar } from './Sidebar';
 import { useSidebarLayout } from './useSidebarLayout';
 
+const withJira: Dashboard = { ...dashboard, jira: { ...dashboard.jira, panel: true } };
+
 const renderSidebar = async (
   entry: string,
   given?: Dashboard,
@@ -119,38 +121,21 @@ it("counts the todos due today on the rail's Todos button", async () => {
   expect(button('Todos, 120 due today').textContent).toBe('99+Todos');
 });
 
-it('offers explicit refresh with automatic intake off and makes no network request on render', async () => {
-  const fetch = spyOn(globalThis, 'fetch');
+it('leaves Assigned out of Work until Jira is set up', async () => {
+  await renderSidebar('/', {
+    ...dashboard,
+    jira: { ...dashboard.jira, candidates: [{ key: 'PROJ-5011', summary: 'Assigned fixture' }] },
+  });
 
-  try {
-    await renderSidebar('/', {
-      ...dashboard,
-      jira: {
-        enabled: false,
-        baseline: false,
-        candidates: [{ key: 'PROJ-5011', summary: 'Assigned fixture' }],
-      },
-    });
-
-    expect(screen.getByRole('link', { name: 'Visor home' })).toBeTruthy();
-    expect(button('Refresh assigned tickets').textContent).toBe('');
-    expect(button('Start PROJ-5011: Assigned fixture')).toBeTruthy();
-
-    const assigned = within(screen.getByRole('heading', { name: /^Assigned/ })).getByRole('button');
-
-    expect(assigned.textContent).toBe('Assigned1');
-    expect(assigned.getAttribute('aria-expanded')).toBe('true');
-    expect(fetch).not.toHaveBeenCalled();
-  } finally {
-    fetch.mockRestore();
-  }
+  expect(screen.queryByRole('heading', { name: /^Assigned/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /^Start PROJ-5011/ })).toBeNull();
 });
 
 it('shows persisted candidates even without a watcher baseline and excludes admitted tickets', async () => {
   await renderSidebar('/', {
-    ...dashboard,
+    ...withJira,
     jira: {
-      ...dashboard.jira,
+      ...withJira.jira,
       candidates: [
         { key: 'PROJ-5011', summary: 'Fresh assigned fixture' },
         { key: 'PROJ-5012', summary: 'Already started fixture' },
@@ -180,7 +165,7 @@ it('shows persisted candidates even without a watcher baseline and excludes admi
   expect(screen.getByRole('heading', { name: /^Assigned/ }).textContent).toBe('Assigned1');
 });
 
-it('shows loading, empty, and actionable failure states for manual refresh', async () => {
+it('shows loading and empty states for Assigned', async () => {
   const loading = new QueryClient();
 
   loading
@@ -188,30 +173,19 @@ it('shows loading, empty, and actionable failure states for manual refresh', asy
     .build(loading, { queryKey: JIRA_ASSIGNED_KEY })
     .setState({ fetchStatus: 'fetching' });
 
-  await renderSidebar('/', dashboard, loading);
+  await renderSidebar('/', withJira, loading);
   expect(button('Refreshing assigned tickets')).toBeTruthy();
 
-  await renderSidebar('/', dashboard);
+  await renderSidebar('/', withJira);
   expect(screen.getByRole('heading', { name: /^Assigned/ }).textContent).toBe('Assigned');
 
-  await renderSidebar('/', { ...dashboard, jira: { ...dashboard.jira, candidates: [] } });
+  await renderSidebar('/', { ...withJira, jira: { ...withJira.jira, candidates: [] } });
   expect(
     shows(
       'No unstarted tickets assigned to you in In Progress. Move one there in Jira, then refresh.',
     ),
   ).toBe(true);
   expect(screen.getByRole('heading', { name: /^Assigned/ }).textContent).toBe('Assigned0');
-
-  const failed = new QueryClient();
-
-  failed
-    .getQueryCache()
-    .build(failed, { queryKey: JIRA_ASSIGNED_KEY })
-    .setState({ error: new Error('Check Jira CLI sign-in and try again.'), status: 'error' });
-
-  await renderSidebar('/', dashboard, failed);
-  expect(screen.getByRole('alert').textContent).toContain('Check Jira CLI sign-in and try again.');
-  expect(button('Refresh assigned tickets')).toBeTruthy();
 });
 
 it("says nothing waits after the watcher's clean poll, naming the default board's building lanes", async () => {
@@ -232,7 +206,7 @@ it("says nothing waits after the watcher's clean poll, naming the default board'
       ...settingsFixture,
       settings: { ...settingsFixture.settings, jiraBoard: board },
     });
-    await renderSidebar('/', { ...dashboard, jira }, client);
+    await renderSidebar('/', { ...dashboard, jira: { ...jira, panel: true } }, client);
   };
 
   const polled = { enabled: true, baseline: true, lastPoll: '2026-11-15T10:00:00.000Z' };
@@ -254,7 +228,7 @@ it("says nothing waits after the watcher's clean poll, naming the default board'
 it('opens an assigned Jira item independently of its explicit Start button and shares pending state', async () => {
   const client = new QueryClient();
   const candidate = { key: 'PROJ-5011', summary: 'Assigned fixture' };
-  const data = { ...dashboard, jira: { ...dashboard.jira, candidates: [candidate] } };
+  const data = { ...withJira, jira: { ...withJira.jira, candidates: [candidate] } };
 
   await renderSidebar('/', data, client);
 

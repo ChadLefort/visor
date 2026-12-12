@@ -28,7 +28,6 @@ const ASSIGNED_FRESH_MS = 60_000;
 
 const useAssigned = (dashboard: Dashboard) => {
   const client = useQueryClient();
-  const autoRefresh = Boolean(dashboard.jira.panel);
 
   const assigned = useQuery({
     queryKey: JIRA_ASSIGNED_KEY,
@@ -42,10 +41,8 @@ const useAssigned = (dashboard: Dashboard) => {
 
       return list;
     },
-    enabled: autoRefresh,
     staleTime: ASSIGNED_FRESH_MS,
-    refetchInterval: autoRefresh ? ASSIGNED_FRESH_MS : false,
-    refetchOnWindowFocus: autoRefresh,
+    refetchInterval: ASSIGNED_FRESH_MS,
     retry: false,
   });
 
