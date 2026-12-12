@@ -23,13 +23,27 @@ await runDaemonMain(process.argv.slice(2), {
 });
 `;
 
+const checkBuild = (result: Bun.BuildOutput, stage: string, { aot = false } = {}) => {
+  const problems = aot
+    ? result.logs.filter((diagnostic) => !isAotAdvisory(diagnostic))
+    : result.logs;
+
+  if (!result.success || problems.some((diagnostic) => diagnostic.level === 'error')) {
+    const detail = problems.map((diagnostic) => diagnostic.message).join('\n');
+
+    throw new Error(detail ? `${stage} failed:\n${detail}` : `${stage} failed.`);
+  }
+};
+
 export const compileBackendAot = async ({
   daemonSource,
   serverEntry,
   outfile,
 }: BackendAotOptions) => {
   const work = await mkdtemp(join(tmpdir(), 'visor-backend-aot-'));
+  const bundleDir = join(work, 'bundle');
   const building = join(dirname(outfile), `.building-${process.pid}-${basename(outfile)}`);
+  const external = RESOURCE_PACKAGES.flatMap((name) => [name, `${name}/*`]);
 
   try {
     const entry = join(work, 'backend-aot-entry.ts');
@@ -37,16 +51,34 @@ export const compileBackendAot = async ({
     await writeFile(entry, entrySource(daemonSource, serverEntry));
     await mkdir(dirname(outfile), { recursive: true });
 
-    const result = await Bun.build({
+    const bundled = await Bun.build({
       entrypoints: [entry],
-      // oxlint-disable-next-line visor/comments -- BunFS external resolution requires /$bunfs/root/ paths
-      // Keep every module under /$bunfs/root/ so external RESOURCE_PACKAGES resolve from process.cwd().
-      root: '/',
+      outdir: bundleDir,
+      target: 'bun',
+      define: PRODUCTION_DEFINE,
+      splitting: true,
+      minify: { whitespace: true },
+      naming: {
+        entry: 'backend.js',
+        chunk: 'chunk-[hash].js',
+        asset: 'asset-[hash].[ext]',
+      },
+      throw: false,
+      external,
+    });
+
+    checkBuild(bundled, 'Backend AOT bundle');
+
+    const result = await Bun.build({
+      entrypoints: [join(bundleDir, 'backend.js')],
+      // oxlint-disable-next-line visor/comments -- BunFS external resolution joins paths relative to root against cwd
+      // Flattened chunks under bundleDir resolve external RESOURCE_PACKAGES from cwd even after build dirs are removed.
+      root: bundleDir,
       target: 'bun',
       define: PRODUCTION_DEFINE,
       minify: { whitespace: true },
       throw: false,
-      external: RESOURCE_PACKAGES.flatMap((name) => [name, `${name}/*`]),
+      external,
       compile: {
         outfile: building,
         aot: true,
@@ -58,15 +90,7 @@ export const compileBackendAot = async ({
       },
     });
 
-    const problems = result.logs.filter((diagnostic) => !isAotAdvisory(diagnostic));
-
-    if (!result.success || problems.some((diagnostic) => diagnostic.level === 'error')) {
-      const detail = problems.map((diagnostic) => diagnostic.message).join('\n');
-
-      throw new Error(
-        detail ? `Backend AOT compile failed:\n${detail}` : 'Backend AOT compile failed.',
-      );
-    }
+    checkBuild(result, 'Backend AOT compile', { aot: true });
 
     await chmod(building, 0o755);
     await rename(building, outfile);

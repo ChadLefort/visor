@@ -425,6 +425,9 @@ if ((await fingerprint()) !== before) {
   throw new Error('Source production entry changed during staging.');
 }
 
+process.chdir(artifact);
+await rm(workspace, { recursive: true, force: true });
+
 await writeStageManifest(artifact, { files });
 staged = true;
 console.log(app);
