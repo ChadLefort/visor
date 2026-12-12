@@ -459,7 +459,7 @@
     "@earendil-works/pi-claude-code@github:earendil-works/pi-claude-code#d5b5e04": "patches/@earendil-works%2Fpi-claude-code@github%3Aearendil-works%2Fpi-claude-code#d5b5e04.patch",
   },
   "overrides": {
-    "bun-types": "1.4.5-canary.20261207T141113",
+    "bun-types": "1.5.0-canary.20261212T140904",
     "d3-selection": "3.0.1",
     "d3-zoom": "3.0.1",
     "glob": "14.0.2",
@@ -1874,7 +1874,7 @@
 
     "bun-ffi-structs": ["bun-ffi-structs@0.3.1", "", { "peerDependencies": { "typescript": "^5" } }, "sha512-3gM7PpVWLyrwxWjcilSiGuhWanhZivvo6l0u573NziPH6f/gwk6McbaYgn7oJWov6pKGRTDbrg94W5DcJsKTtQ=="],
 
-    "bun-types": ["bun-types@1.4.5-canary.20261207T141113", "", { "dependencies": { "@types/node": "*", "undici-types": "*" } }, "sha512-u8xZpjnKDY6ll3vg8aSjyTQXIu3JfKU76SF2Ljh9/WlycJ69DM4TAJAFr3p9v8p7OO5Qbu0srsXMs9S3D0X7Jw=="],
+    "bun-types": ["bun-types@1.5.0-canary.20261212T140904", "", { "dependencies": { "@types/node": "*", "undici-types": "*" } }, "sha512-WjgqW0G4x9VMDWeWXbAyof3BnzXmXMi0HF2jV1nZyGyKYbXqqa+4Dk3i9etf3/Erv7rSfkA5Y54eQ3paVUS6eQ=="],
 
     "bytes": ["bytes@3.1.2", "", {}, "sha512-/Nf7TyzTx6S3yRJObOAV7956r8cr2+Oj8AC5dt8wSP3BQAoeX58NoHyCU8P8zGkNXStjTSi6fzO6F0pBdcYbEg=="],
 
