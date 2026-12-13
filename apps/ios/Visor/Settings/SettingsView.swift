@@ -125,7 +125,7 @@ struct SettingsView: View {
       ) { VoiceView() },
       SettingsRow(
         "Appearance", "paintpalette", value: ThemeStore.shared.theme.name,
-        terms: ["Themes", "App icon matches the theme", "Show thinking"]
+        terms: ["Themes", "App icon matches the theme", "Messages on opposite sides", "Show thinking", "Conversations"]
       ) {
         AppearanceView(store: store)
       },
@@ -423,6 +423,7 @@ struct AppearanceView: View {
   let store: SettingsStore
   @AppStorage(ThemeSettings.override) private var override = ""
   @AppStorage(ThemeSettings.iconFollowsTheme) private var iconFollows = ThemeSettings.defaultIconFollowsTheme
+  @State private var sides: Bool?
 
   var body: some View {
     List {
@@ -449,6 +450,11 @@ struct AppearanceView: View {
 
       Section {
         Toggle(
+          "Messages on opposite sides",
+          isOn: Binding(get: { sides ?? app.dashboard?.messageSides ?? false }, set: saveSides)
+        )
+        .disabled(app.client == nil || sides != nil)
+        Toggle(
           "Show thinking",
           isOn: Binding(
             get: { store.value(.showThinking)?.bool ?? false },
@@ -459,8 +465,12 @@ struct AppearanceView: View {
               }
             }
           ))
+      } header: {
+        Text("Conversations")
       } footer: {
-        Text("Shows the model's thinking above its reply when the provider sends it. On every device.")
+        Text(
+          "Opposite sides puts your messages on the right and replies on the left. Show thinking shows the model's thinking above its reply when the provider sends it. Both apply on every device."
+        )
       }
       .listRowBackground(Palette.panel)
     }
@@ -468,6 +478,23 @@ struct AppearanceView: View {
     .pageTitle("Appearance")
     .onChange(of: override) { Appearance.update(app.dashboard) }
     .onChange(of: iconFollows) { Appearance.updateIcon(ThemeStore.shared.theme) }
+  }
+
+  private func saveSides(_ on: Bool) {
+    guard let client = app.client else { return }
+
+    sides = on
+
+    Task {
+      do {
+        try await client.saveMessageSides(on)
+        await app.live.refresh()
+      } catch {
+        store.failure = error.localizedDescription
+      }
+
+      sides = nil
+    }
   }
 
   private func choice(_ theme: VisorTheme?, title: String, detail: String) -> some View {
