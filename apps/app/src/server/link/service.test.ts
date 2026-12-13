@@ -607,7 +607,7 @@ test('linked peers read sessions, with shared reads and offline peers saying so'
     ]),
   ).toEqual([
     [towerUrl, 1, undefined],
-    [imacUrl, 0, "pi-imac.example.com isn't answering."],
+    [imacUrl, 0, "iMac isn't answering. It may be asleep or off this network."],
   ]);
 });
 

@@ -6,6 +6,7 @@ import VisorKit
 final class LinkedGroup {
   private(set) var linkRead = Resource<LinkView>()
   private(set) var nowRead = Resource<[LinkedNow]>()
+  private var misses: [String: Int] = [:]
   @ObservationIgnored private var client: VisorClient?
   @ObservationIgnored private var sessions: [String: VisorClient] = [:]
   @ObservationIgnored private var links: [URL: LinkView] = [:]
@@ -26,6 +27,7 @@ final class LinkedGroup {
     self.client = client
     backends.follow(client)
     nowRead = Resource()
+    misses = [:]
     poll = Task { [weak self] in
       while !Task.isCancelled {
         await self?.load()
@@ -42,6 +44,7 @@ final class LinkedGroup {
     backends.forget()
     linkRead = Resource()
     nowRead = Resource()
+    misses = [:]
     sessions = [:]
     links = [:]
   }
@@ -62,11 +65,33 @@ final class LinkedGroup {
 
     guard link?.linked == true else {
       nowRead = Resource()
+      misses = [:]
 
       return
     }
 
-    await nowRead.load(client) { try await $0.linkedNow() }
+    let now = nowRead
+    var answered: [LinkedNow]?
+
+    await now.load(client) { client in
+      let read = try await client.linkedNow()
+      answered = read
+
+      return read
+    }
+    if now === nowRead, let answered { count(answered) }
+  }
+
+  static let quietAfterMisses = 3
+
+  func quiet(_ now: LinkedNow) -> Bool {
+    now.error != nil && misses[now.instance.url, default: 0] >= Self.quietAfterMisses
+  }
+
+  private func count(_ answered: [LinkedNow]) {
+    misses = answered.filter { $0.error != nil }.reduce(into: [:]) { counted, now in
+      counted[now.instance.url] = misses[now.instance.url, default: 0] + 1
+    }
   }
 
   func now(on instance: LinkMember) -> LinkedNow? { now.first { $0.instance.url == instance.url } }

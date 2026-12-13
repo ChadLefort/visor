@@ -13,14 +13,21 @@ export const NEWER_PEER = 'A linked instance is newer. Update this one.';
 
 export type PeerFetch = (url: string, init: BunFetchRequestInit) => Promise<Response>;
 
-export const unreachable = (url: string, error: unknown) => {
+export const unreachable = (url: string, error: unknown, name?: string) => {
   const host = new URL(url).host;
   const code = certificateError(error);
 
+  if (code) {
+    return new RequestError(
+      'unavailable',
+      `${host}'s certificate isn't one this instance trusts (${code}). Run the same Visor on both, or link its .local address by code.`,
+    );
+  }
+
   return new RequestError(
     'unavailable',
-    code
-      ? `${host}'s certificate isn't one this instance trusts (${code}). Run the same Visor on both, or link its .local address by code.`
+    name
+      ? `${name} isn't answering. It may be asleep or off this network.`
       : `${host} isn't answering.`,
   );
 };

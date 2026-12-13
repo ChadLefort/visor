@@ -515,7 +515,8 @@ const RECORD_ROUND_MS = 30_000;
 type Instance = LinkedNeedsNow[number]['instance'];
 
 const askNow = async (state: LinkState, instance: Instance) => {
-  const answer = await call(state, instance.url, LINK_NOW_PATH, {}, { timeoutMs: BRIEF_CALL_MS });
+  const options = { timeoutMs: BRIEF_CALL_MS, name: instance.name };
+  const answer = await call(state, instance.url, LINK_NOW_PATH, {}, options);
   const now = LinkedItemsSchema.safeParse(answer);
   const shared = SharedNeedsSchema.safeParse(answer).data;
 

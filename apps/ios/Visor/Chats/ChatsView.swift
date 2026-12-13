@@ -188,7 +188,7 @@ struct ChatsView: View {
   // oxlint-disable-next-line visor/comments
   // Linked items don't say what started them, so filters leave other Visors out.
   private var linkedShown: [LinkedNow] {
-    app.group.now.filter { chosen.isEmpty && ($0.error != nil || !linked($0).isEmpty) }
+    app.group.now.filter { chosen.isEmpty && (!linked($0).isEmpty || ($0.error != nil && !app.group.quiet($0))) }
   }
 
   private var chatsInWork: Int {

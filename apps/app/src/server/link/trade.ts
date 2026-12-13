@@ -245,10 +245,10 @@ const send = (
   url: string,
   path: string,
   body: unknown,
-  options: { signal: AbortSignal; signedBy?: LinkConfig; pin?: string },
+  { name, ...options }: { signal: AbortSignal; signedBy?: LinkConfig; pin?: string; name?: string },
 ) =>
   post(state, url, path, body, options).catch((error: unknown) => {
-    throw unreachable(url, error);
+    throw unreachable(url, error, name);
   });
 
 type CallOptions = {
@@ -256,6 +256,7 @@ type CallOptions = {
   limit?: number;
   timeoutMs?: number;
   pin?: string;
+  name?: string;
 };
 
 export const call = async (
@@ -263,7 +264,7 @@ export const call = async (
   url: string,
   path: string,
   body: unknown,
-  { signed = true, limit = LINK_BODY_BYTES, timeoutMs = PEER_CALL_MS, pin }: CallOptions = {},
+  { signed = true, limit = LINK_BODY_BYTES, timeoutMs = PEER_CALL_MS, pin, name }: CallOptions = {},
 ) => {
   const signal = AbortSignal.timeout(timeoutMs);
 
@@ -271,6 +272,7 @@ export const call = async (
     signal,
     signedBy: signed ? state.config : undefined,
     pin,
+    name,
   });
 
   const value = await readBoundedJson(response.body, {
