@@ -329,7 +329,7 @@ private struct ConversationTitlePill: View {
       if let ticket {
         HStack(spacing: 4) {
           if working {
-            ProgressView().controlSize(.mini).tint(Palette.accent)
+            LoadingRing(size: .mini)
           }
 
           Text(subtitle(ticket))

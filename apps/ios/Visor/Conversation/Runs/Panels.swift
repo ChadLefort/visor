@@ -35,7 +35,7 @@ struct ProgressPanel: View {
               if todo.done {
                 Image(systemName: "checkmark").foregroundStyle(Palette.teal)
               } else if todo.working {
-                ProgressView().controlSize(.small).tint(Palette.accent)
+                LoadingRing(size: .small)
               } else {
                 Image(systemName: "square").foregroundStyle(Palette.dim)
               }
@@ -136,7 +136,7 @@ struct AgentRow: View {
       Spacer(minLength: 0)
 
       if agent.running {
-        ProgressView().controlSize(.small).tint(Palette.named(agent.tone))
+        LoadingRing(size: .small, tint: Palette.named(agent.tone))
       } else {
         Image(systemName: agent.blocked ? "exclamationmark.circle" : "checkmark")
           .foregroundStyle(agent.blocked ? Palette.red : Palette.accent)
@@ -452,7 +452,7 @@ struct StageRow: View {
         } else if current && ticket.status == .approval {
           Image(systemName: "pause.circle").foregroundStyle(Palette.yellow)
         } else if current && ticket.status == .running {
-          ProgressView().controlSize(.small).tint(Palette.accent)
+          LoadingRing(size: .small)
         } else if result?.skipped == true {
           Image(systemName: "forward").foregroundStyle(Palette.dim)
         } else {

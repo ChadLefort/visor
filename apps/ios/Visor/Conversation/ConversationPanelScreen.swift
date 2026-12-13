@@ -44,7 +44,7 @@ struct ConversationPanelScreen: View {
     Group {
       switch tab {
       case .details:
-        if let ticket = model.ticket { TicketDetailsView(ticket: ticket) } else { ProgressView() }
+        if let ticket = model.ticket { TicketDetailsView(ticket: ticket) } else { LoadingRing() }
       case .changes: changes
       case .history:
         GitHistoryList(git: git, client: model.client, compare: compareWithWorkingTree, query: historyQuery) {

@@ -478,7 +478,7 @@ private struct NearbyVisors: View {
         note(problem)
       } else if browser.found.isEmpty && browser.conflicts.isEmpty {
         HStack(spacing: 10) {
-          if !waited { ProgressView().controlSize(.small) }
+          if !waited { LoadingRing(size: .small) }
 
           note(
             waited
@@ -533,7 +533,7 @@ private struct NearbyVisors: View {
       Spacer(minLength: 0)
 
       if choosing == visor.id {
-        ProgressView().controlSize(.small)
+        MascotDashes(color: Palette.accent)
       } else {
         Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Palette.dim)
       }

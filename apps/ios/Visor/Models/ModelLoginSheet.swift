@@ -96,7 +96,7 @@ struct LoginSteps: View {
     } else {
       Section {
         HStack(spacing: 10) {
-          ProgressView()
+          LoadingRing()
           Text("Starting…").foregroundStyle(Palette.muted)
         }
       }
@@ -138,7 +138,7 @@ struct LoginSteps: View {
   private func waiting(_ login: ModelLoginState) -> some View {
     Section {
       HStack(spacing: 10) {
-        ProgressView()
+        LoadingRing()
         Text(login.message ?? "Waiting for \(provider.name)…").foregroundStyle(Palette.muted)
       }
     }

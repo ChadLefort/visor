@@ -25,7 +25,7 @@ struct JiraMoveSheet: View {
                   Text(move.name).font(.caption).foregroundStyle(Palette.dim)
                 }
                 Spacer()
-                if moving == move.id { ProgressView() }
+                if moving == move.id { MascotDashes(color: Palette.accent) }
               }
             }
             .disabled(moving != nil)

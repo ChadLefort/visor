@@ -35,7 +35,7 @@ struct HomeView: View {
     }
     .pinnedBar(.top, inset: false) { ConnectionBanner(trouble: app.live.status.trouble) { app.live.reconnect() } }
     .animation(.snappy, value: app.live.status.trouble == nil)
-    .refreshable {
+    .mascotRefreshable {
       async let shown: Void = app.refresh()
       async let cards: Void = app.homeSources.load(for: app.homeCards, dashboard: app.dashboard)
 
@@ -174,7 +174,7 @@ struct RunningAccessory: View {
 
     if let item = running.first {
       HStack(spacing: 10) {
-        ProgressView().controlSize(.small).tint(Palette.accent)
+        LoadingRing(size: .small)
 
         VStack(alignment: .leading, spacing: 0) {
           Text(item.summary).font(.subheadline.weight(.semibold)).lineLimit(1)
@@ -229,7 +229,7 @@ private struct RunningSheet: View {
             app.path.append(.conversation(item.key))
           } label: {
             HStack(spacing: 10) {
-              ProgressView().controlSize(.small).tint(Palette.accent)
+              LoadingRing(size: .small)
 
               VStack(alignment: .leading, spacing: 1) {
                 Text(item.summary).foregroundStyle(Palette.text).lineLimit(1)

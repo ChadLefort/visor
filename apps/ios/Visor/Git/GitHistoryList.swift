@@ -50,12 +50,12 @@ struct GitHistoryList: View {
         } else if git.historyEnded {
           ContentUnavailableView("No commits yet", systemImage: "point.3.connected.trianglepath.dotted")
         } else {
-          ProgressView()
+          LoadingRing()
         }
       }
     }
     .task { if git.history.isEmpty { await git.readHistory(client) } }
-    .refreshable { await git.reloadHistory(client) }
+    .mascotRefreshable { await git.reloadHistory(client) }
   }
 
   private func background(_ row: GitGraphRow) -> Color {

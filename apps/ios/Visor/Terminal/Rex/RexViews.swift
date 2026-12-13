@@ -150,7 +150,7 @@ struct RexTiles: View {
         leading: AnyView(
           Group {
             if acting {
-              ProgressView().controlSize(.small)
+              LoadingRing(size: .small)
             } else {
               Image(systemName: tile.symbol).font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(tile.destructive ? Palette.red : Palette.accent)

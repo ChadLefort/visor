@@ -24,7 +24,7 @@ struct StatusIcon: View {
   var body: some View {
     Group {
       if status == .running {
-        ProgressView().controlSize(.small).tint(Palette.accent)
+        LoadingRing(size: .small)
       } else {
         Image(systemName: symbol).foregroundStyle(color)
       }

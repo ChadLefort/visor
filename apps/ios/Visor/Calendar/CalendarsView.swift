@@ -26,7 +26,7 @@ struct CalendarsView: View {
     .overlay { ResourceStatus(resource: list, failure: "Couldn't load") }
     .pageTitle("Calendars")
     .task { await refresh() }
-    .refreshable { await refresh() }
+    .mascotRefreshable { await refresh() }
   }
 
   private var hidden: [String] { store.value(.hiddenCalendars)?.array?.compactMap(\.string) ?? [] }

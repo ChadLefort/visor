@@ -292,7 +292,7 @@ struct ToolCallRow: View {
       HStack(spacing: 10) {
         Group {
           if call.running {
-            ProgressView().controlSize(.mini).tint(Palette.accent)
+            LoadingRing(size: .mini)
           } else if call.failed {
             Image(systemName: "xmark").foregroundStyle(Palette.red)
           } else if shown.command != nil {
@@ -498,7 +498,7 @@ struct ShellMessage: View {
     VStack(alignment: .leading, spacing: 8) {
       HStack(spacing: 8) {
         if shell.running {
-          ProgressView().controlSize(.mini).tint(Palette.accent)
+          LoadingRing(size: .mini)
         } else {
           Image(systemName: shell.exitCode == 0 ? "checkmark" : "xmark")
             .foregroundStyle(shell.exitCode == 0 ? Palette.green : Palette.red)

@@ -465,7 +465,7 @@ struct AttachedFiles: View {
           HStack(spacing: 10) {
             Group {
               if opening == file.id {
-                ProgressView().controlSize(.small)
+                LoadingRing(size: .small)
               } else {
                 Image(systemName: Self.symbol(file.kind))
               }

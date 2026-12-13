@@ -139,7 +139,7 @@ private struct ConnectionText: View {
     } else if problem != nil {
       Text("Can't read it")
     } else {
-      ProgressView()
+      LoadingRing()
     }
   }
 }

@@ -8,7 +8,7 @@ struct RexStatusMark: View {
     if let mark = activity, let label = status.label {
       Group {
         if mark == .running {
-          ProgressView().controlSize(.mini).tint(Palette.accent)
+          LoadingRing(size: .mini)
         } else {
           Image(systemName: mark.symbol).foregroundStyle(SurfaceColors.theme(mark.role))
         }

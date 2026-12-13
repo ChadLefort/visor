@@ -25,13 +25,13 @@ struct ModelProvidersView: View {
         }
         .listRowBackground(Palette.panel)
       } else {
-        ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear)
+        LoadingRing().frame(maxWidth: .infinity).listRowBackground(Color.clear)
       }
     }
     .listScreen()
     .pageTitle("Model providers")
     .task { await logins.load(app) }
-    .refreshable { await logins.load(app) }
+    .mascotRefreshable { await logins.load(app) }
     .sheet(item: $bound.chosen, onDismiss: { Task { await logins.dismissed(app) } }) { provider in
       ModelLoginSheet(logins: logins, provider: provider)
     }

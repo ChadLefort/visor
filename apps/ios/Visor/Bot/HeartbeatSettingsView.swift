@@ -28,7 +28,7 @@ struct HeartbeatSettingsView: View {
         }
       }
     }
-    .refreshable { await store.load(app.client) }
+    .mascotRefreshable { await store.load(app.client) }
     .task { await store.poll(app.client) }
   }
 

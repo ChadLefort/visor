@@ -94,7 +94,7 @@ struct ConversationAgentPill: View {
   private func pillLabel(trailing: String) -> some View {
     HStack(spacing: 6) {
       if !running.isEmpty {
-        ProgressView().controlSize(.mini).tint(featured.map { Palette.named($0.tone) } ?? Palette.accent)
+        LoadingRing(size: .mini, tint: featured.map { Palette.named($0.tone) } ?? Palette.accent)
       }
 
       if let featured {

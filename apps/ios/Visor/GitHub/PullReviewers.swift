@@ -132,7 +132,7 @@ private struct ReviewerPickerSheet: View {
               Spacer()
 
               if busy.contains(person.login) {
-                ProgressView()
+                MascotDashes(color: Palette.accent)
               } else if chosen.contains(person.login) {
                 Image(systemName: "checkmark").foregroundStyle(Palette.accent)
               }

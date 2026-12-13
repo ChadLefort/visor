@@ -13,6 +13,7 @@ struct VisorApp: App {
     Fonts.register()
     Fonts.styleTitles()
     Chrome.styleSegments()
+    MascotRefresh.hideSystemSpinner()
     VisorIntents.handler = IntentHandler()
   }
 

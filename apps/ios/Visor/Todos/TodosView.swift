@@ -39,7 +39,7 @@ struct TodosView: View {
     }
     .pageTitle("Todos")
     .searchable(text: $filter.text, prompt: "Search todos")
-    .refreshable {
+    .mascotRefreshable {
       await app.refresh()
       await loadProgress()
     }

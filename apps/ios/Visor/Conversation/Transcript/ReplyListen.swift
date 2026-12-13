@@ -123,7 +123,7 @@ struct ListenButton: View {
         } label: {
           HStack(spacing: 5) {
             if state == .loading {
-              ProgressView().controlSize(.mini).tint(Palette.accent)
+              LoadingRing(size: .mini)
             } else {
               Image(systemName: state == .playing ? "stop.fill" : "speaker.wave.2")
             }

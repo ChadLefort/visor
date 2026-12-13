@@ -27,7 +27,7 @@ struct TerminalScreen: View {
       } else if let failure {
         ContentUnavailableView("The terminal didn't start", systemImage: "apple.terminal", description: Text(failure))
       } else {
-        ProgressView()
+        LoadingRing()
       }
     }
     .task {

@@ -52,7 +52,7 @@ struct ProjectSheet: View {
         }
         ToolbarItem(placement: .confirmationAction) {
           if saving {
-            ProgressView()
+            MascotDashes(color: Palette.accent)
           } else {
             Button("Save", systemImage: "checkmark") { Task { await save() } }
               .disabled(!edit.isReady)

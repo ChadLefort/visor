@@ -35,7 +35,7 @@ struct LinkPicker: View {
       .overlay {
         if groups.isEmpty {
           if search.searching {
-            ProgressView().tint(Palette.dim)
+            LoadingRing(tint: Palette.dim)
           } else if let problem = search.problem {
             ContentUnavailableView("Can't search", systemImage: "exclamationmark.triangle", description: Text(problem))
           } else {

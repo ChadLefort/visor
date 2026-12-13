@@ -223,7 +223,7 @@ private struct MarkdownArtifact: View {
         ContentUnavailableView(
           "Can't show the artifact", systemImage: "exclamationmark.triangle", description: Text(problem))
       } else {
-        ProgressView()
+        LoadingRing()
       }
     }
     .task { await text.load(client) { String(decoding: try await $0.download(path), as: UTF8.self) } }
@@ -249,7 +249,7 @@ private struct ArtifactPage: View {
           ContentUnavailableView(
             "Can't show the artifact", systemImage: "exclamationmark.triangle", description: Text(problem))
         } else if !load.shown {
-          ProgressView()
+          LoadingRing()
         }
       }
       .ignoresSafeArea(edges: .bottom)

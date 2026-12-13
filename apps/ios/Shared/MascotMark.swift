@@ -145,6 +145,7 @@ extension MascotLayer {
   static let lens = all.filter { lensTones.contains($0.tone) }.flatMap(\.cells)
   static let lensSet = Set(lens)
   static let void = all.first { $0.tone == "void" }?.steel ?? .black
+  static let rim = all.first { $0.tone == "g3" }?.steel ?? .gray
 }
 
 #Preview {

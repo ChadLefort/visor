@@ -81,7 +81,7 @@ struct CommitPickerSheet: View {
       } else if git.historyEnded || git.found?.total == 0 {
         ContentUnavailableView.search(text: text)
       } else {
-        ProgressView()
+        LoadingRing()
       }
     }
   }

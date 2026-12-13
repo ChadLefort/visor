@@ -50,7 +50,7 @@ struct RunView: View {
     .navigationBarTitleDisplayMode(.inline)
     .toolbar { toolbar }
     .overlay { ResourceStatus(resource: run, failure: "Can't read this run", ghosted: true) }
-    .refreshable { await load() }
+    .mascotRefreshable { await load() }
     .task(id: detail?.run.state) {
       await run.poll(app.client, every: .seconds(10), while: detail?.run.state == .running) {
         try await $0.run(repository, id)

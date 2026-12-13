@@ -163,7 +163,7 @@ struct JiraView: View {
     Section("Search Jira") {
       if searching {
         HStack {
-          ProgressView()
+          LoadingRing()
           Text("Searching…").foregroundStyle(Palette.dim)
         }
       } else if let results, results.isEmpty {

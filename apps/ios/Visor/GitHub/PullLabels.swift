@@ -99,7 +99,7 @@ private struct PullLabelsSheet: View {
               Spacer()
 
               if busy.contains(label.name) {
-                ProgressView()
+                MascotDashes(color: Palette.accent)
               } else if picked.contains(label.name) {
                 Image(systemName: "checkmark").foregroundStyle(Palette.accent)
               }

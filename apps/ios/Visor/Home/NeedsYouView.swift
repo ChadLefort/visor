@@ -46,7 +46,7 @@ struct NeedsYouView: View {
         }
       }
     }
-    .refreshable { await app.refresh() }
+    .mascotRefreshable { await app.refresh() }
     .overlay {
       if let problem = app.live.needsProblem {
         ContentUnavailableView(

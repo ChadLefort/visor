@@ -212,7 +212,7 @@ struct DictationBar: View {
         .transition(Motion.handOff)
       case .transcribing(let label):
         HStack(spacing: 10) {
-          ProgressView().controlSize(.small).tint(Palette.accent)
+          LoadingRing(size: .small)
           Text(label)
             .font(.subheadline)
             .foregroundStyle(Palette.muted)

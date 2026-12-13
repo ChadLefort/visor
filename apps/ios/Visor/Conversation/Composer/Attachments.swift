@@ -190,7 +190,7 @@ struct AttachmentTray: View {
         }
         .overlay {
           if item.uploading {
-            ProgressView().tint(.white).frame(maxWidth: .infinity, maxHeight: .infinity).background(
+            LoadingRing(tint: .white).frame(maxWidth: .infinity, maxHeight: .infinity).background(
               .black.opacity(0.45)
             )
             .clipShape(.rect(cornerRadius: 14))

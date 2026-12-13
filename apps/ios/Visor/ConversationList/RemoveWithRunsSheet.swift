@@ -28,7 +28,7 @@ struct RemoveWithRunsSheet: View {
           }
           .listRowBackground(Palette.panel)
         } else if removable == nil && submission.problem == nil {
-          ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear)
+          LoadingRing().frame(maxWidth: .infinity).listRowBackground(Color.clear)
         }
 
         if let problem = submission.problem {

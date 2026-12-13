@@ -60,7 +60,7 @@ struct MemoryView: View {
     .overlay { ResourceStatus(resource: overview, failure: "Couldn't load", ghosted: true) }
     .navigationDestination(item: $opened) { MemoryEntriesView(id: $0, overview: overview) }
     .task { await overview.read(app.client) }
-    .refreshable { await overview.read(app.client) }
+    .mascotRefreshable { await overview.read(app.client) }
   }
 
   private func turn(_ on: Bool) {

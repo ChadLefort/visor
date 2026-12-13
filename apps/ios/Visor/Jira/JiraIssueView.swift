@@ -39,7 +39,7 @@ struct JiraIssueView: View {
     .navigationBarTitleDisplayMode(.inline)
     .toolbar { toolbar }
     .overlay { ResourceStatus(resource: issue, failure: "Can't read \(key)", ghosted: true) }
-    .refreshable { await load() }
+    .mascotRefreshable { await load() }
     .task { await load() }
     .sheet(isPresented: $moving) {
       if let detail {

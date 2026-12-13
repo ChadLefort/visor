@@ -46,7 +46,7 @@ struct PullView: View {
       .overlay {
         ResourceStatus(resource: pull, failure: "Can't read \(number.issueReference)", ghosted: true)
       }
-      .refreshable { await load() }
+      .mascotRefreshable { await load() }
       .task { await load() }
       .sheet(isPresented: $reviewing) {
         if let detail {

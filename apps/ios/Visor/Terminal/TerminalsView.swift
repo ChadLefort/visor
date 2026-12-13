@@ -48,7 +48,7 @@ struct TerminalsView: View {
     }
     .task(id: othersKey) { await followOthers() }
     .onDisappear { app.rex.stopFollowing() }
-    .refreshable { await load() }
+    .mascotRefreshable { await load() }
   }
 
   private var others: Bool { !(app.group.link?.others.isEmpty ?? true) }

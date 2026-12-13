@@ -48,7 +48,7 @@ struct NewChatWhere: View {
     } else if let problem = worktrees.problem {
       Text("Couldn't list them: \(problem)").foregroundStyle(Palette.dim)
     } else {
-      ProgressView().tint(Palette.dim).frame(maxWidth: .infinity)
+      LoadingRing(tint: Palette.dim).frame(maxWidth: .infinity)
     }
   }
 

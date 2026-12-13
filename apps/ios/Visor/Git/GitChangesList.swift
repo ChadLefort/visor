@@ -63,7 +63,7 @@ struct GitChangesList: View {
     }
     .onChange(of: status?.staged, initial: true) { staged.show(status?.staged ?? []) }
     .onChange(of: status?.unstaged, initial: true) { unstaged.show(status?.unstaged ?? []) }
-    .refreshable { await git.refresh(client) }
+    .mascotRefreshable { await git.refresh(client) }
   }
 
   @ViewBuilder

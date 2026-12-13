@@ -103,7 +103,7 @@ struct ChatsView: View {
         }
       }
     }
-    .refreshable { await app.refresh() }
+    .mascotRefreshable { await app.refresh() }
     .pageTitle("Chats")
     .overlay {
       if empty, !query.isEmpty {

@@ -29,7 +29,7 @@ struct ToolBatchView: View {
       } label: {
         HStack(spacing: 10) {
           if calls.contains(where: \.running) {
-            ProgressView().controlSize(.small).tint(Palette.accent)
+            LoadingRing(size: .small)
           } else if calls.contains(where: \.failed) {
             Image(systemName: "xmark").foregroundStyle(Palette.red)
           } else {

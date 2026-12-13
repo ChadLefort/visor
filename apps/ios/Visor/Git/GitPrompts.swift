@@ -311,7 +311,7 @@ private struct GitCommitSheet: View {
         } label: {
           HStack(spacing: 6) {
             if git.generatingCommitMessage {
-              ProgressView().controlSize(.mini)
+              LoadingRing(size: .mini, tint: Palette.text)
               Text("Cancel")
             } else {
               Image(systemName: "sparkles")
