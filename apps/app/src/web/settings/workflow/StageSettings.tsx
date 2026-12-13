@@ -367,8 +367,7 @@ const Workflows: FC<WorkflowsProps> = (props) => {
       <fieldset className="settings-section" data-setting-id="stages.workflows">
         <legend>Workflow stages</legend>
         <p className="settings-section-description">
-          The stages coding work runs through, in order. Changes reach only work that hasn&apos;t
-          finished its first stage, and agents never merge, deploy or push the default branch.
+          Changes reach only work that hasn&apos;t finished its first stage.
         </p>
         <WorkflowPicker
           form={form}

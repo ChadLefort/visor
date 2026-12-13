@@ -78,7 +78,6 @@ public struct ErrorReportFacts: Decodable, Sendable {
   public let has: [String]
   public let never: [String]
   public let unavailable: String
-  public let canStop: String
   let blocked: String
 
   public static var shared: ErrorReportFacts { Contract.shared.errorReportFacts }

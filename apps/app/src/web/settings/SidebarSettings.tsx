@@ -208,8 +208,7 @@ export const SidebarSettings: FC<SettingsGroupProps> = (group) => {
   return (
     <>
       <p className="settings-section-description">
-        Drag to reorder the rail and add dividers to group it. Turning a feature off hides it
-        everywhere and stops its reminders.
+        Turning a feature off hides it everywhere and stops its reminders.
       </p>
       {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- It only hears the move keys on its rows, which keep their own roles. */}
       <div onKeyDownCapture={onKeyDownCapture}>

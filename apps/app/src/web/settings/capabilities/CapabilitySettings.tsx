@@ -223,7 +223,7 @@ const skillGroups = (
             ? {
                 lock: {
                   label: 'On slash command only',
-                  note: 'Its own file keeps it to its slash command. The switch below changes that.',
+                  note: 'Set in its own file.',
                 },
               }
             : {}),
@@ -267,10 +267,6 @@ const ToolsSection: FC<CapabilitySectionProps> = ({ value, disabled, capabilitie
   return (
     <fieldset className="settings-section" data-setting-id="disabledTools">
       <legend>Tools</legend>
-      <p className="settings-section-description">
-        What agents can call. A chat gets only the tools that apply to it, and on demand tools load
-        only when an agent asks.
-      </p>
       <ProviderChoice
         label="Web search"
         name="webSearchProvider"
@@ -338,8 +334,7 @@ const SkillsSection: FC<CapabilitySectionProps> = ({
     <fieldset className="settings-section" data-setting-id="disabledSkills">
       <legend>Skills</legend>
       <p className="settings-section-description">
-        From your skills directory. Visor's agents skip a skill that's off. A locked one runs only
-        from its slash command in every tool, because its own file says so.
+        A locked skill runs only from its slash command.
       </p>
       <SkillsRootField value={value} onChange={onChange} disabled={disabled} />
       {!capabilities && <CapabilityListBones label="Skills" list="skills" />}

@@ -12,7 +12,6 @@ import {
   RadioGroup,
   Select,
   SelectValue,
-  Text,
 } from 'react-aria-components';
 
 import {
@@ -83,10 +82,6 @@ const HandsBackAfter: FC<HandsBackProps> = (props) => {
             {(choice) => <ListBoxItem id={choice.id}>{choice.label}</ListBoxItem>}
           </ListBox>
         </Popover>
-        <Text slot="description">
-          Each run does the stages from the fork to this one for its own part, then hands its branch
-          back.
-        </Text>
       </Select>
       {error && <ErrorNotice>{error}</ErrorNotice>}
     </>

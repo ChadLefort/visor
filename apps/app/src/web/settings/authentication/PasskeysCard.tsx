@@ -247,7 +247,7 @@ const PasskeyAddForm: FC<PasskeyAddFormProps> = ({ disabled, pending, onAdd }) =
         {(field) => (
           <PasswordField
             label="Current password"
-            description="A new way to sign in needs your password, not just this session."
+            description="Needed to add a passkey."
             autoComplete="current-password"
             value={field.state.value}
             onChange={field.handleChange}
@@ -469,9 +469,6 @@ export const PasskeysCard: FC<PasskeysCardProps> = ({
       data-setting-id="account.passkeys"
     >
       <h3>Passkeys</h3>
-      <p className="settings-section-description">
-        Sign in with Touch ID, Face ID, Windows Hello, or a hardware security key.
-      </p>
       {Boolean(state.error) && <ErrorNotice>{errorText(state.error)}</ErrorNotice>}
       <PasskeyList
         loading={state.loading}

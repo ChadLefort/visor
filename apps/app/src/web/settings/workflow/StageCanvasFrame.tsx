@@ -18,7 +18,7 @@ export const CanvasBar: FC<CanvasBarProps> = ({ hintId, onTidy, onFit, tidyDisab
   <header className="stage-canvas-bar">
     <p id={hintId} className="stage-canvas-hint">
       Drag a stage&apos;s right handle to the next stage, or its top handle to an earlier one it can
-      go back to. Drag a stage to move it. The stage&apos;s form below does the same.
+      go back to.
     </p>
     <Button
       className="button button-quiet"

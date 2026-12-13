@@ -24,10 +24,6 @@ export const DeviceSettings: FC = () => {
 
   return (
     <section className="settings-section" data-setting-id="devices.tools">
-      <p className="settings-section-description">
-        The device panel beside a conversation shows these. Visor finds Xcode and the Android SDK
-        itself and runs the hub it ships with.
-      </p>
       {devices.error && <ErrorNotice>{errorText(devices.error)}</ErrorNotice>}
       {devices.isPending && (
         <dl className="device-facts" {...skeleton('Checking')}>

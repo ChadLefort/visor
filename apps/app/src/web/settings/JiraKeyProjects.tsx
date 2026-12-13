@@ -199,10 +199,7 @@ export const JiraKeyProjects: FC<JiraKeyProjectsProps> = ({ keys, value, onChang
           );
         })}
       </ul>
-      <span className="jira-settings-note">
-        Keys from the boards you've opened link branches and pull requests to their tickets. A
-        ticket starts in its key's first project, and its agent can move it to another.
-      </span>
+      <span className="jira-settings-note">A ticket starts in its key's first project.</span>
     </div>
   );
 };

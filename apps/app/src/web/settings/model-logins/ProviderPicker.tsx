@@ -124,7 +124,7 @@ const Connected: FC<ConnectedProps> = ({ providers, accounts, ...actions }) => (
   <section className="provider-group" aria-labelledby="providers-connected">
     <div className="provider-group-heading">
       <h2 id="providers-connected">Connected</h2>
-      <p>Sign-ins and keys live in Pi, so one made in Pi's terminal app shows here too.</p>
+      <p>Shared with Pi's terminal app.</p>
     </div>
     <ul className="provider-rows">
       {providers.map((provider) => (
@@ -209,7 +209,6 @@ const Add: FC<AddProps> = ({ providers, featured, busy, onSignIn }) => {
     <section className="provider-group" aria-labelledby="providers-add">
       <div className="provider-group-heading">
         <h2 id="providers-add">Add a provider</h2>
-        <p>Sign in with an account, or add an API key.</p>
       </div>
       {first.length > 0 && <ProviderTiles providers={first} busy={busy} onSignIn={onSignIn} />}
       {!featured && rest.length > 0 && (
@@ -244,7 +243,7 @@ const KeyForm: FC<{ name: string; onCancel: () => void }> = ({ name, onCancel })
         if (value.trim() && !answer.isPending) answer.mutate(value.trim());
       }}
     >
-      <p>Visor saves it in Pi, so Pi's terminal app can use it too.</p>
+      <p>Shared with Pi's terminal app.</p>
       <PasswordField
         label="API key"
         placeholder="Paste your key"

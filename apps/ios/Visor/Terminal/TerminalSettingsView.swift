@@ -20,7 +20,7 @@ struct TerminalSettingsView: View {
         Text("Agent sessions")
       } footer: {
         Text(
-          "Opens \(TerminalChatSnapshot.supportedHarnessNames.formatted(.list(type: .and))) terminals directly in Chat View."
+          "Works with \(TerminalChatSnapshot.supportedHarnessNames.formatted(.list(type: .and)))."
         )
       }
       .listRowBackground(Palette.panel)
@@ -63,17 +63,13 @@ struct TerminalSettingsView: View {
           }
       } header: {
         Text("Uploads")
-      } footer: {
-        Text("What the terminal composer sent to agents, kept on Visor's Mac.")
       }
       .listRowBackground(Palette.panel)
 
       Section {
         Button("Put the key bar back", role: .destructive) { order = "" }
       } footer: {
-        Text(
-          "Drag to sort, and move a key to another part from its menu."
-        )
+        Text("Move a key to another part from its menu.")
       }
       .listRowBackground(Palette.panel)
     }

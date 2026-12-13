@@ -68,7 +68,6 @@ test('the sync switches start off and a flip shows before the group answers, the
 
   expect(todos.checked).toBe(false);
   expect(calendar.checked).toBe(false);
-  expect(todos.closest('label')?.textContent).toContain('the same todos.');
 
   await user.click(todos);
 

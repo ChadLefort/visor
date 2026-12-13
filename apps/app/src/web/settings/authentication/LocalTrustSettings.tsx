@@ -74,7 +74,7 @@ export const LocalTrustSettings: FC<LocalTrustSettingsProps> = ({
       >
         <legend>Device sign-in</legend>
         <p className="settings-section-description">
-          Signs out this device&apos;s app. Password sessions and running tasks carry on.
+          Password sessions and running tasks carry on.
         </p>
         <LocalTrustNotices metadata={metadata} reading={reading} connected={connected} />
         <div className="settings-action-row">

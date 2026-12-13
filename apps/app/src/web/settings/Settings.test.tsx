@@ -193,7 +193,7 @@ it('shows the provider visor picks beside each project', async () => {
   );
 });
 
-it('Workflow says Visor only moves Jira tickets, as Workflow stages lets it', async () => {
+it('Workflow says Visor never merges, and only moves Jira tickets as Workflow stages lets it', async () => {
   const settings = await open('/settings/workflow');
 
   const intro = await waitFor(() =>
@@ -201,7 +201,7 @@ it('Workflow says Visor only moves Jira tickets, as Workflow stages lets it', as
   );
 
   expect(intro.textContent).not.toContain('changes Jira');
-  expect(intro.textContent).toContain('In Jira it only moves tickets');
+  expect(intro.textContent).toContain('only moves Jira tickets');
 });
 
 it('Orchestrator says it splits tickets and local tasks, and chats start runs without it', async () => {
@@ -209,7 +209,7 @@ it('Orchestrator says it splits tickets and local tasks, and chats start runs wi
 
   const label = await waitFor(() => settings.byText('.settings-switch-label', 'Orchestrator'));
 
-  expect(label.textContent).toContain('Lets tickets and local tasks split into runs');
+  expect(label.textContent).toContain('Splits tickets and local tasks into runs');
   expect(label.textContent).toContain('Any chat can start runs without it.');
   expect(label.textContent).not.toContain('separate conversations');
 });

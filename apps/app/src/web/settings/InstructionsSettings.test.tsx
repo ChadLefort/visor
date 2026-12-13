@@ -126,7 +126,7 @@ it('a file Visor cannot write says so, and its edits cannot be saved', async () 
     "Visor can't write /profile/AGENTS.md, so changes can't be saved.",
   );
   expect(texts('.instructions-editor .settings-section-description')).toEqual([
-    'Goes first in every conversation. More specific instructions win./profile/AGENTS.mdNo file yet; saving creates it.',
+    'More specific instructions win./profile/AGENTS.mdNo file yet; saving creates it.',
   ]);
   expect(button('Save AGENTS.md')?.disabled).toBe(true);
   expect(texts('.instructions-row')).toEqual(['AGENTS.mdGoes first']);

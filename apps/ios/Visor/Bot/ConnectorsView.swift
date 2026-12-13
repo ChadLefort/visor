@@ -7,7 +7,7 @@ struct ConnectorsView: View {
       Section {
         HomeAssistantRow()
       } footer: {
-        Text("Visor can see and control your home in chats without a project, on Discord and in crons.")
+        Text("Visor can control your home in chats without a project.")
       }
       .listRowBackground(Palette.panel)
 
@@ -17,8 +17,6 @@ struct ConnectorsView: View {
         } label: {
           Text("Beszel")
         }
-      } footer: {
-        Text("Visor reads your servers from Beszel for Servers, Home and Needs you.")
       }
       .listRowBackground(Palette.panel)
 
@@ -29,7 +27,7 @@ struct ConnectorsView: View {
       Section {
         ForEach(Connector.allCases) { ConnectorStatusRow(connector: $0) }
       } footer: {
-        Text("Set these up in Visor's Connectors on the desktop.")
+        Text("Set these up on the desktop.")
       }
       .listRowBackground(Palette.panel)
     }
@@ -91,7 +89,7 @@ private struct DiscordSection: View {
     } header: {
       Text("Discord")
     } footer: {
-      Text("Crons and the heartbeat post to Discord. Set it up in Visor's Connectors on the desktop.")
+      Text("Set it up on the desktop.")
     }
     .listRowBackground(Palette.panel)
     .task { await read.load(app.client) { try await $0.discord() } }
@@ -122,7 +120,7 @@ private struct JiraSection: View {
     } header: {
       Text("Jira")
     } footer: {
-      Text("The Jira board reads through this connection. Set it up with the jira CLI and JIRA_API_TOKEN on the Mac.")
+      Text("Set it up with the jira CLI and JIRA_API_TOKEN on the Mac.")
     }
     .listRowBackground(Palette.panel)
     .task { await read.load(app.client) { try await $0.jiraConnection() } }

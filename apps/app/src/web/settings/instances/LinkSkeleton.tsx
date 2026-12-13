@@ -49,7 +49,6 @@ const LinkedBones: FC<{ members: number }> = ({ members }) => (
       <span key={item.key} className="switch">
         <span className="settings-switch-label">
           <strong>{item.label}</strong>
-          <span>{item.description}</span>
         </span>
         <Bone width={36} height={20} />
       </span>

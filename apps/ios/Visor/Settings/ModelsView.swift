@@ -34,8 +34,6 @@ struct ModelsView: View {
         } label: {
           LabeledContent("Commit messages", value: commitModelName).foregroundStyle(Palette.text)
         }
-      } footer: {
-        Text("The model that writes commit messages.")
       }
       .listRowBackground(Palette.panel)
     }
@@ -95,9 +93,7 @@ struct ModelDefaultsSection: View {
         ForEach(PromptCache.choices) { Text($0.label).tag($0.id) }
       }
     } footer: {
-      Text(
-        "Fast mode answers faster for about twice the usage, on models that have it. Replies within the cache time are faster and cheaper."
-      )
+      Text("Fast mode costs about twice the usage.")
     }
     .listRowBackground(Palette.panel)
   }

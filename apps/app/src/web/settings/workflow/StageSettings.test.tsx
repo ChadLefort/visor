@@ -217,7 +217,7 @@ it('lists the default stages with their rules, and opens on the first', async ()
   expect(page.byText('.stage-list-item', '3Reproduce').textContent).toContain('Worktree');
   expect(page.byText('.stage-list-item', '7Publish').textContent).toContain('Needs PR');
   expect(page.byText('[data-setting-id="stages.stage"]', 'Research').textContent).toContain(
-    'Every task starts here.',
+    'Every task starts here,',
   );
   expect(button('Save workflow')).toBeUndefined();
 });
@@ -848,11 +848,7 @@ it('names a council on a stage from every project’s, tags it, and shows one th
   ]);
   await view.user.click(screen.getByRole('option', { name: 'co-change (makes changes)' }));
   expect(view.byText('.stage-list-item', '6Review').textContent).toContain('Council');
-  expect(
-    form.getByText(
-      'Visor proposes this council when work reaches the stage. In Auto it starts by itself.',
-    ),
-  ).toBeDefined();
+  expect(form.getByText('In Auto it starts by itself.')).toBeDefined();
 
   await press(view, 'Save workflow');
   await waitFor(() => expect(view.saved).toHaveLength(1));

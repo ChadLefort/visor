@@ -44,9 +44,7 @@ export const CacheSettings: FC<Pick<SettingsGroupProps, 'value' | 'disabled'>> =
           </Segment>
         ))}
       </div>
-      <Text slot="description">
-        Replies within this time are faster and cheaper. The hour costs a little more to keep.
-      </Text>
+      <Text slot="description">The hour costs a little more.</Text>
     </RadioGroup>
   );
 };

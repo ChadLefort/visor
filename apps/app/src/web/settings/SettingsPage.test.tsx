@@ -155,9 +155,7 @@ it('renders real owner metadata, each section on its page, and honest saved vers
 
   const extension = await renderPage(owner, { section: 'browser-extension' });
 
-  expect(extension).toContain(
-    'Add Chrome captures to your drafts. Keep the destination instance open in Visor.',
-  );
+  expect(extension).toContain('Keep the destination instance open in Visor.');
   expect(fetch).not.toHaveBeenCalled();
 });
 

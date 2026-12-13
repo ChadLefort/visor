@@ -51,7 +51,7 @@ struct HomeAssistantView: View {
     } footer: {
       Text(
         tokenValid
-          ? "Make a long-lived access token at the bottom of the Security tab of your Home Assistant profile. Visor keeps it in its database and never shows it again."
+          ? "Make one in your Home Assistant profile, Security tab."
           : "That's too short for a Home Assistant access token."
       )
     }
@@ -167,16 +167,15 @@ struct HomeAssistantVoiceSection: View {
 
   private var footer: String {
     if saved.address == nil {
-      return
-        "Voice needs LAN sharing on, so Home Assistant can reach Visor. Set a password in Settings and start the desktop app with its certificate."
+      return "Voice needs LAN sharing on, so Home Assistant can reach Visor."
     }
 
     if setupCode != nil {
       return
-        "It's shown once. In Home Assistant, add the Visor integration from Settings, Devices & services, paste the code, then pick Visor as an assistant's conversation agent in Voice assistants."
+        "Shown once. Paste it into Home Assistant's Visor integration, then pick Visor as a voice assistant's conversation agent."
     }
 
-    return "Talk to Visor through Home Assistant's voice assistants. Each day's requests share one chat."
+    return "Each day's requests share one chat."
   }
 }
 

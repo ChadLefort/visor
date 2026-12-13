@@ -54,7 +54,7 @@ struct ModelProvidersView: View {
       } header: {
         Text("Connected")
       } footer: {
-        Text("Sign-ins and keys live in Pi, so one made in Pi's terminal app shows here too.")
+        Text("Shared with Pi's terminal app.")
       }
       .listRowBackground(Palette.panel)
     }
@@ -64,8 +64,6 @@ struct ModelProvidersView: View {
         ForEach(status.addable) { addable($0) }
       } header: {
         Text("Add a provider")
-      } footer: {
-        Text("Sign in with an account, or add an API key.")
       }
       .listRowBackground(Palette.panel)
     }

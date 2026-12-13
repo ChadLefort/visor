@@ -25,7 +25,7 @@ struct WorkflowView: View {
       } header: {
         Text("New work starts in")
       } footer: {
-        Text("Manual pauses after each stage for your approval. Applies now.")
+        Text("Manual pauses after each stage for your approval.")
       }
 
       Section("Jira") {
@@ -119,9 +119,7 @@ struct AutomaticRunsSection: View {
     } header: {
       Text("Automatic runs")
     } footer: {
-      Text(
-        "While paused, scheduled crons and heartbeat checks skip, but Run now still works. Once today's cron and heartbeat chats cost the cap, they skip until tomorrow."
-      )
+      Text("Run now still works while paused or over the cap.")
     }
     .listRowBackground(Palette.panel)
   }
@@ -147,9 +145,7 @@ struct ChatCleanupSection: View {
     } header: {
       Text("Clean up chats")
     } footer: {
-      Text(
-        "Days after the last message. Bot chats are crons, Discord and voice. Busy or unsaved chats stay, and 0 keeps them all."
-      )
+      Text("Days since the last message, and 0 keeps them all.")
     }
     .listRowBackground(Palette.panel)
   }

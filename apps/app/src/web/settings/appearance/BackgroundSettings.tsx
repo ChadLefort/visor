@@ -23,7 +23,7 @@ const KeepEnvironmentSwitch: FC<{ keep: boolean }> = ({ keep }) => {
   return (
     <SettingSwitch
       label="Start with the environment from the last launch"
-      description="Starts the backend at once from a Keychain copy of your shell environment. Turn this off if your shell profile prompts for a secret, since the copy keeps it."
+      description="Keeps a Keychain copy, so turn off if your shell profile prompts for a secret."
       settingId="background.environment"
       isSelected={save.isPending ? save.variables : keep}
       isDisabled={save.isPending}
@@ -57,9 +57,7 @@ export const BackgroundSettings: FC = () => {
   return (
     <fieldset className="settings-section">
       <legend>Background</legend>
-      <p className="settings-section-description">
-        These controls apply only to this computer. Visor keeps running when you quit the app.
-      </p>
+      <p className="settings-section-description">Visor keeps running when you quit the app.</p>
       {environment && (
         <div className="notice settings-notice" role="status">
           <span>{noticeText(environment)}</span>
@@ -70,7 +68,6 @@ export const BackgroundSettings: FC = () => {
       )}
       <SettingSwitch
         label="Start Visor when you log in"
-        description="Crons, Discord and your other devices can reach this computer before you open the app."
         settingId="background.login"
         isSelected={save.isPending ? save.variables : background.data.enabled}
         isDisabled={save.isPending}

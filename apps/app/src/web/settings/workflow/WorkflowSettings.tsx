@@ -31,7 +31,7 @@ const JiraIntakeSwitch: FC<SwitchProps> = ({ value, disabled }) => {
     <>
       <SettingSwitch
         label={JIRA_INTAKE}
-        description={`New tickets assigned to you in ${statuses} start on their own, except sub-tasks and epics.`}
+        description={`Tickets in ${statuses}, except sub-tasks and epics.`}
         settingId="jiraEnabled"
         isSelected={value.jiraEnabled}
         onChange={(on) => (on ? setAsking(true) : turn(false))}
@@ -70,8 +70,8 @@ export const WorkflowSettings: FC<SettingsGroupProps> = ({ value, onChange, disa
     <fieldset className="settings-section">
       <legend>Workflow</legend>
       <p className="settings-section-description">
-        Visor never merges a pull request or pushes the default branch. In Jira it only moves
-        tickets where your stages allow.
+        Visor never merges a pull request or pushes the default branch, and only moves Jira tickets
+        where your stages allow.
       </p>
       <DefaultModeField
         value={value}
@@ -111,7 +111,7 @@ const PauseSwitch: FC<SwitchProps> = ({ value, disabled }) => {
   return (
     <SettingSwitch
       label="Pause automatic runs"
-      description="Scheduled crons and heartbeat checks skip. Run now and Check now still work."
+      description="Run now and Check now still work."
       settingId="automaticRunsPaused"
       isSelected={value.automaticRunsPaused === true}
       onChange={(paused) =>
@@ -130,7 +130,7 @@ const SpendCapField: FC<SettingsGroupProps> = ({ value, onChange, disabled }) =>
   <UnitNumberField
     className="settings-narrow"
     label="Daily spend cap for automatic runs"
-    description="Once today’s cron and heartbeat chats cost this much, scheduled runs skip until tomorrow."
+    description="Once reached, scheduled runs skip until tomorrow."
     placeholder="No cap"
     name="automaticSpendCap"
     data-setting-id="automaticSpendCap"
@@ -207,9 +207,6 @@ export const DefaultModeField: FC<SettingsGroupProps> = ({ value, onChange, disa
       <Segment value="manual">Manual</Segment>
       <Segment value="auto">Auto</Segment>
     </div>
-    <Text slot="description">
-      Manual pauses after each stage. Auto keeps going until Visor needs you or a stage waits for
-      approval.
-    </Text>
+    <Text slot="description">Manual pauses after each stage. Auto runs until Visor needs you.</Text>
   </RadioGroup>
 );

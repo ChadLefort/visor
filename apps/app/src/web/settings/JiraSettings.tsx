@@ -76,9 +76,7 @@ const Connection: FC = () => {
   return (
     <fieldset className="settings-section" data-setting-id="jira.connection">
       <legend>Connection</legend>
-      <p className="settings-section-description">
-        Visor uses the jira CLI's site and login with your API token. Change them in the CLI.
-      </p>
+      <p className="settings-section-description">Change the site and login in the jira CLI.</p>
       {connection.error && <ErrorNotice>{errorText(connection.error)}</ErrorNotice>}
       {connection.isPending && <ConnectionBones />}
       {data && (
@@ -212,10 +210,6 @@ const BoardSection: FC<SectionProps & { onMap: () => void }> = ({ onMap, ...prop
     <fieldset className="settings-section">
       <legend>Board</legend>
       <p className="settings-section-description">
-        The board Visor follows unless a device picks its own, the project keys it links, and the
-        projects each key's tickets work in.
-      </p>
-      <p className="settings-section-description">
         A ticket follows its key's workflow, even when its project has its own.
       </p>
       <DefaultBoard {...props} />
@@ -279,7 +273,6 @@ const MappedBoard: FC<MappedBoardProps> = ({ value, mapped, onPick }) => {
           )}
         </ListBox>
       </Popover>
-      <Text slot="description">The default board, or another board opened on the Jira page.</Text>
     </Select>
   );
 };

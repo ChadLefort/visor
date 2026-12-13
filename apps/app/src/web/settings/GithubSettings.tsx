@@ -40,9 +40,7 @@ const RepositoryFilter: FC<SettingsGroupProps> = ({ value, disabled }) => {
           </Segment>
         ))}
       </div>
-      <Text slot="description">
-        Whose pull requests and runs appear on this instance. Not shared with linked instances.
-      </Text>
+      <Text slot="description">This instance only.</Text>
     </RadioGroup>
   );
 };

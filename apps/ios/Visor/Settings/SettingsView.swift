@@ -310,19 +310,17 @@ struct ActionButtonView: View {
       Section {
         control(
           "Ask Visor",
-          "Listens and answers without opening the app. Tap the Dynamic Island for the full voice view.",
+          "Answers without opening the app",
           symbol: "waveform.badge.mic")
-        control("Talk to Visor", "Opens voice mode and listens until you pause", mark: true)
+        control("Talk to Visor", "Opens voice mode", mark: true)
         control("Needs you", "Opens what's waiting on you", symbol: "tray")
         control("New chat", "Opens Visor to start a new chat", symbol: "plus.bubble")
       } header: {
-        Text(
-          "Pick one in iOS Settings, Action Button, Controls. Press and hold the Action button to run it."
-        )
-        .textCase(nil)
-        .font(.subheadline)
-        .foregroundStyle(Palette.muted)
-        .padding(.bottom, 8)
+        Text("Pick one in iOS Settings, Action Button, Controls.")
+          .textCase(nil)
+          .font(.subheadline)
+          .foregroundStyle(Palette.muted)
+          .padding(.bottom, 8)
       }
       .listRowBackground(Palette.panel)
 
@@ -332,8 +330,6 @@ struct ActionButtonView: View {
           Text("While I hold").tag(false)
           Text("Until I pause").tag(true)
         }
-      } footer: {
-        Text("Also on Siri as \"Talk to Visor\", in Control Center and on the Lock Screen.")
       }
       .listRowBackground(Palette.panel)
     }
@@ -429,8 +425,6 @@ struct AppearanceView: View {
     List {
       Section {
         choice(nil, title: "Match Visor", detail: app.dashboard?.theme.name ?? "One Dark")
-      } footer: {
-        Text("Follows the theme picked in Visor's Settings, on every device.")
       }
       .listRowBackground(Palette.panel)
 
@@ -444,7 +438,7 @@ struct AppearanceView: View {
       Section {
         Toggle("App icon matches the theme", isOn: $iconFollows)
       } footer: {
-        Text("Each built-in theme has its own icon. A theme you made in Visor keeps the One Dark icon.")
+        Text("Themes you made keep the One Dark icon.")
       }
       .listRowBackground(Palette.panel)
 
@@ -468,9 +462,7 @@ struct AppearanceView: View {
       } header: {
         Text("Conversations")
       } footer: {
-        Text(
-          "Opposite sides puts your messages on the right and replies on the left. Show thinking shows the model's thinking above its reply when the provider sends it. Both apply on every device."
-        )
+        Text("All devices.")
       }
       .listRowBackground(Palette.panel)
     }

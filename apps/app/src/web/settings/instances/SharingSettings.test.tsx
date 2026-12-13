@@ -109,7 +109,7 @@ it("a linked Mac shows the address its group reaches it at, and why its name can
   expect(
     (await screen.findByRole('dialog', { name: 'How to change a locked network name' }))
       .textContent,
-  ).toContain('so renaming it while linked would cut them off');
+  ).toContain('so renaming it would cut them off');
   await user.keyboard('{Escape}');
   expect(share.getByRole<HTMLInputElement>('textbox', { name: 'Address' }).value).toBe(
     'https://loft.home.example',

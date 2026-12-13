@@ -16,7 +16,7 @@ struct ErrorReportsView: View {
     case .unavailable: ErrorReportFacts.shared.unavailable
     case .blocked: ErrorReportFacts.shared.blocked(by: status.value?.variable ?? "A variable")
     case .off, .on, .unknown, nil:
-      "\(ErrorReportFacts.shared.canStop) Setting \(ErrorReportsStatus.offVariables.joined(separator: " or ")) in the environment Visor runs in keeps it off."
+      "Setting \(ErrorReportsStatus.offVariables.joined(separator: " or ")) keeps it off."
     }
   }
 
@@ -32,13 +32,11 @@ struct ErrorReportsView: View {
         )
         .disabled(!available)
       } header: {
-        Text(
-          "Off until you turn it on. When it's on, Visor sends a report to Sentry (sentry.io) each time it hits an error or crashes."
-        )
-        .textCase(nil)
-        .font(.subheadline)
-        .foregroundStyle(Palette.muted)
-        .padding(.bottom, 8)
+        Text("Sends a report to Sentry (sentry.io) on each error or crash.")
+          .textCase(nil)
+          .font(.subheadline)
+          .foregroundStyle(Palette.muted)
+          .padding(.bottom, 8)
       } footer: {
         Text(note)
       }

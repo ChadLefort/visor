@@ -60,9 +60,7 @@ struct BeszelView: View {
     } header: {
       Text("Address and API token")
     } footer: {
-      Text(
-        "Make a token in Beszel's PocketBase admin at /_/ on the hub: open Users, pick a read-only user and choose Impersonate with a long duration. The token stays on Visor's server."
-      )
+      Text("In PocketBase admin at /_/, impersonate a read-only user with a long duration.")
     }
     .listRowBackground(Palette.panel)
   }
@@ -128,9 +126,6 @@ struct BeszelStatusSection: View {
       }
 
       if let error = saved.status?.error { Text(error).font(.footnote).foregroundStyle(Palette.red) }
-    } footer: {
-      Text(
-        "Visor reads your servers' systems, stats and containers from Beszel every minute for Servers and Needs you.")
     }
     .listRowBackground(Palette.panel)
   }

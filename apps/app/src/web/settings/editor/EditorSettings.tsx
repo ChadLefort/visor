@@ -27,7 +27,6 @@ type EditorSettingsProps = {
 const InAppEditorSwitch: FC = () => (
   <SettingSwitch
     label="Edit files in Visor"
-    description="Edit files in the Code view instead of your installed editor. When it's off, you can still read files and comment on them for an agent."
     settingId="editor.enabled"
     isSelected={useStore(editorSettings, ({ inApp }) => inApp)}
     onChange={(inApp) => editorSettings.setState({ inApp })}
@@ -37,7 +36,7 @@ const InAppEditorSwitch: FC = () => (
 const FormatOnSaveSwitch: FC = () => (
   <SettingSwitch
     label="Format on save"
-    description="Saving runs Bun's formatter with the project's own settings, and skips projects that have none."
+    description="Skips projects with no formatter settings."
     settingId="editor.formatOnSave"
     isSelected={useStore(editorSettings, ({ formatOnSave }) => formatOnSave)}
     onChange={(formatOnSave) => editorSettings.setState({ formatOnSave })}
@@ -47,7 +46,7 @@ const FormatOnSaveSwitch: FC = () => (
 const CopilotSwitch: FC = () => (
   <SettingSwitch
     label="Copilot suggestions"
-    description="Inline suggestions from this machine's Copilot sign-in. Copilot sends what you type to GitHub."
+    description="Sends what you type to GitHub."
     settingId="editor.copilot"
     isSelected={useStore(editorSettings, ({ copilot }) => copilot)}
     onChange={(copilot) => editorSettings.setState({ copilot })}
@@ -61,7 +60,7 @@ export const EditorSettings: FC<EditorSettingsProps> = ({ editor, saving }) => {
   return (
     <fieldset className="settings-section" disabled={saving}>
       <legend>Editor</legend>
-      <p className="settings-section-description">Saved on this computer only.</p>
+      <p className="settings-section-description">This computer only.</p>
       <InAppEditorSwitch />
       {inApp && <FormatOnSaveSwitch />}
       {inApp && <AutosaveChoice />}
@@ -147,10 +146,7 @@ const RemoteEditors: FC<EditorSettingsProps> = ({ editor, saving }) => {
       {origins.length > 0 && remoteOverSsh && (
         <div className="settings-editor-hosts">
           <h3>Remote projects</h3>
-          <p className="settings-section-description">
-            Optional. Use an SSH alias from this computer’s ~/.ssh/config. Visor stores no keys or
-            passwords.
-          </p>
+          <p className="settings-section-description">Uses SSH aliases from ~/.ssh/config.</p>
           {remoteNeeds && <p className="settings-section-description">{remoteNeeds}</p>}
           {origins.map((origin) => (
             <EditorHostFields

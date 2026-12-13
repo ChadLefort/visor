@@ -447,6 +447,7 @@
   .stage-form-actions .button,
   .stage-form-actions .icon-button,
   .stage-form-return,
+  .stage-form-rule .switch,
   .move-to-chip {
     min-height: var(--touch-target);
   }

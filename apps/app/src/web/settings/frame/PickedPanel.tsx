@@ -61,36 +61,20 @@ type PanelProps = {
 
 type ChoiceProps = {
   label: string;
-  hint?: string;
   selected: boolean;
   onChange: (selected: boolean) => void;
 };
 
-const Choice: FC<ChoiceProps> = ({ label, hint, selected, onChange }) => {
-  const hintId = useId();
-
-  return (
-    <>
-      <CheckboxField
-        isSelected={selected}
-        onChange={onChange}
-        {...(hint ? { 'aria-describedby': hintId } : {})}
-      >
-        <CheckboxButton className="checkbox se-check">
-          <span className="checkbox-indicator" aria-hidden="true">
-            <Check size={14} />
-          </span>
-          {label}
-        </CheckboxButton>
-      </CheckboxField>
-      {hint && (
-        <span id={hintId} className="se-note">
-          {hint}
-        </span>
-      )}
-    </>
-  );
-};
+const Choice: FC<ChoiceProps> = ({ label, selected, onChange }) => (
+  <CheckboxField isSelected={selected} onChange={onChange}>
+    <CheckboxButton className="checkbox se-check">
+      <span className="checkbox-indicator" aria-hidden="true">
+        <Check size={14} />
+      </span>
+      {label}
+    </CheckboxButton>
+  </CheckboxField>
+);
 
 const Remove: FC<{ label: string; onPress: () => void; disabled?: boolean }> = ({
   label,
@@ -405,7 +389,6 @@ type CenterProps = Pick<PanelProps, 'layout' | 'onLayout'> & { tab: FrameScreen 
 const CenterChoice: FC<CenterProps> = ({ layout, tab, onLayout }) => (
   <Choice
     label="Center the cards"
-    hint="When a page's cards leave space, they sit in the middle of it."
     selected={tab.center === true}
     onChange={(center) =>
       onLayout(
@@ -440,7 +423,6 @@ const TabPanel: FC<PanelProps> = ({ layout, screen, page, onPage, catalog, onLay
       <IconPicker
         key={tab.id}
         value={tab.icon}
-        hint="It shows beside the name in the frame's tabs."
         onChange={(icon) =>
           onLayout(
             {
@@ -545,10 +527,7 @@ const PanelLook: FC<Pick<PanelProps, 'layout' | 'onLayout' | 'onDraft'>> = ({
         onDraft={(panelBlur) => move({ panelBlur })}
         onCommit={(panelBlur) => commit({ panelBlur })}
       />
-      <span className="se-note">
-        {FRAME_PANEL.opacity.default}% and no blur is how they first looked. A blur gives the frame
-        a little more to draw each time a photo changes.
-      </span>
+      <span className="se-note">Blur gives the frame more to draw each time a photo changes.</span>
     </div>
   );
 };

@@ -7,7 +7,7 @@ import { lendPaneLabel } from '~/web/browser/this-computer';
 import { HelpTip } from '~/web/settings/HelpTip';
 import { useOwnWindow } from '~/web/shared/desktop-bridge';
 
-import { ABOUT, CHROME_ADDRESS_LABEL, LINKED_PANE_ABOUT } from './browser-words';
+import { ABOUT, CHROME_ADDRESS_LABEL } from './browser-words';
 import { optionalText } from './draft';
 import type { SettingsGroupProps } from './draft';
 import { turnFailure, useSettingChanges } from './setting-changes';
@@ -19,8 +19,7 @@ const ChromeLabel: FC = () => (
   <div className="settings-control-help">
     <Label>{CHROME_ADDRESS_LABEL}</Label>
     <HelpTip label="About Chrome access">
-      The CDP address of a Chrome on this computer running with remote debugging, like
-      http://127.0.0.1:9222 with no path. Saving never launches Chrome.
+      A Chrome running with remote debugging, like http://127.0.0.1:9222 with no path.
     </HelpTip>
   </div>
 );
@@ -31,7 +30,6 @@ const LinkedPaneSwitch: FC<SwitchProps> = ({ value, disabled }) => {
   return (
     <SettingSwitch
       label={lendPaneLabel()}
-      description={LINKED_PANE_ABOUT}
       settingId="linkedBrowserPane"
       isSelected={value.linkedBrowserPane === true}
       onChange={(on) =>

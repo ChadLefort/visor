@@ -244,7 +244,6 @@ const SyncSwitches: FC<{ reported: LinkSync }> = ({ reported }) => {
       {SYNC_SWITCHES.map((item) => (
         <SettingSwitch
           label={item.label}
-          description={item.description}
           settingId={item.id}
           key={item.key}
           isSelected={sync[item.key]}
@@ -331,7 +330,7 @@ const Unlinked: FC = () => {
       >
         <Label>This instance&apos;s address</Label>
         <Input placeholder="https://pi-mac.example.com" />
-        <Text slot="description">Where the others reach this one, over HTTPS.</Text>
+        <Text slot="description">Over HTTPS.</Text>
       </TextField>
       <Join address={address} />
       <Invite address={address} label="Or start a group here" />
@@ -357,7 +356,7 @@ export const LinkSettings: FC = () => {
     >
       <h3 id={title}>Linked instances</h3>
       <p className="settings-section-description">
-        They share your profile and preferences, and send notifications to the one that leads.
+        They share your profile and preferences, and notifications go to the leader.
       </p>
       {link.error && <ErrorNotice>{errorText(link.error)}</ErrorNotice>}
       {!link.error && !view && <LinkBones />}

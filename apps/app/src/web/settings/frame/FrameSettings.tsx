@@ -57,12 +57,6 @@ export const FrameSettings: FC = () => {
   return (
     <div className="frame-settings">
       <header className="sp-header">
-        <div className="sp-title">
-          <p className="sp-text">
-            Your photos, your day and your home on the wall, and in any browser where you're signed
-            in.
-          </p>
-        </div>
         <SaveState saved="Saved. The frame changed just now." changes={FRAME_CHANGES} />
         <Link className="button button-quiet" href={FRAME_PAGE_PATH} data-setting-id="frame.open">
           <ExternalLink size={16} aria-hidden="true" />

@@ -212,7 +212,7 @@ test('the file saves, and an unsaved edit survives a look at another file and ho
 
   await expect(editor(page)).toHaveText('Use Bun.');
   await expect(page.locator('.instructions-editor .settings-section-description')).toHaveText(
-    'Goes first in every conversation. More specific instructions win./profile/AGENTS.md → /home/.pi/agent/AGENTS.md',
+    'More specific instructions win./profile/AGENTS.md → /home/.pi/agent/AGENTS.md',
   );
 
   await type(page, 'Prefer short replies. ');

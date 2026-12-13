@@ -205,7 +205,7 @@ const FastMode: FC<Pick<SettingsGroupProps, 'value' | 'disabled'>> = ({ value, d
   return (
     <SettingSwitch
       label="Fast mode"
-      description="Faster answers for about twice the usage, on models that have it."
+      description="About twice the usage."
       settingId="fastMode"
       isSelected={value.fastMode === true}
       onChange={(fastMode) => changes.set('fastMode', fastMode, turnFailure(fastMode, 'fast mode'))}

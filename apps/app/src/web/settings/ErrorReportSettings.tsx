@@ -51,8 +51,7 @@ export const ErrorReportSettings: FC<Pick<SettingsGroupProps, 'value' | 'disable
     <fieldset className="settings-section">
       <legend>Error reports</legend>
       <p className="settings-section-description">
-        Off until you turn it on. When it's on, Visor sends a report to Sentry (sentry.io) each time
-        it hits an error or crashes.
+        Sends errors and crashes to Sentry (sentry.io).
       </p>
       {error && <ErrorNotice>{errorText(error)}</ErrorNotice>}
       <SettingSwitch
@@ -67,8 +66,7 @@ export const ErrorReportSettings: FC<Pick<SettingsGroupProps, 'value' | 'disable
       />
       <div className="settings-subsection">
         <p className="settings-section-description">
-          To keep reports off on a machine whatever this switch says, add either line to your shell
-          profile, such as ~/.zshrc, then restart Visor.
+          To force reports off, add either line to your shell profile and restart Visor.
         </p>
         {OFF_LINES.map((line) => (
           <div className="settings-command" key={line}>

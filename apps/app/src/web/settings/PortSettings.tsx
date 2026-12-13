@@ -12,7 +12,7 @@ export const PortSettings: FC<SettingsGroupProps> = (group) => (
   <fieldset className="settings-section">
     <legend>Ports</legend>
     <p className="settings-section-description">
-      Dev servers get ports from this range, up to {MAX_MANAGED_PORTS.toLocaleString('en-US')}.
+      Up to {MAX_MANAGED_PORTS.toLocaleString('en-US')} ports.
     </p>
     <PortRangeFields {...group} />
   </fieldset>

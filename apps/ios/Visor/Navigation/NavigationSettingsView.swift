@@ -28,7 +28,7 @@ struct NavigationSettingsView: View {
       } header: {
         Text("Tab bar · \(places.tabs.count + 1) of \(PlaceStore.tabLimit + 1)")
       } footer: {
-        Text("Talk to Visor sits beside the tabs. Home stays first.")
+        Text("Home stays first.")
       }
       .listRowBackground(Palette.panel)
 
@@ -50,9 +50,7 @@ struct NavigationSettingsView: View {
       } header: {
         Text("Slide-out")
       } footer: {
-        Text(
-          "Drag to change the slide-out's order, which starts as Visor's Settings, Sidebar has it. Add a place to the tab bar to swap it with the last tab. A view turned off on the web is off here too."
-        )
+        Text("Adding to a full tab bar replaces its last tab.")
       }
       .listRowBackground(Palette.panel)
 

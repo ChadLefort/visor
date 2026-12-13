@@ -18,8 +18,6 @@ struct HeartbeatStatusSection: View {
         Task { await app.attempt("Couldn't start a heartbeat check") { try await store.check($0) } }
       }
       .disabled(store.dirty || store.saved?.revision == 0)
-    } footer: {
-      Text("Visor looks over your tickets, pull requests and calendar, and messages you when something needs you.")
     }
     .listRowBackground(Palette.panel)
   }

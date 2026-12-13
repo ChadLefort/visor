@@ -205,7 +205,7 @@ const AddClientForm: FC<AddClientFormProps> = ({ onCreated }) => {
         {(field) => (
           <PasswordField
             label="Current password"
-            description="A token works without signing in, so it needs your password, not just this session."
+            description="A token skips sign-in, so this needs your password."
             autoComplete="current-password"
             value={field.state.value}
             onChange={field.handleChange}
@@ -311,13 +311,9 @@ export const McpClients: FC = () => {
     <fieldset className="settings-section" data-setting-id="mcp.clients">
       <legend>MCP clients</legend>
       <div className="settings-control-help">
-        <p className="settings-section-description">
-          Let agents like Claude Code, Codex or Pi use Visor&apos;s tools over MCP, each with its
-          own token. Changing your password removes every client.
-        </p>
+        <p className="settings-section-description">Changing your password removes every client.</p>
         <HelpTip label="About MCP clients">
-          Each client gets a chat in Visor where its calls show. With no password set, run{' '}
-          <code>visor mcp connect</code> to make one.
+          With no password set, run <code>visor mcp connect</code> to make one.
         </HelpTip>
       </div>
       <ClientList onRemove={setRemoving} />

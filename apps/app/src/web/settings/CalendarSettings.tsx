@@ -16,7 +16,6 @@ import {
   SelectValue,
   SwitchButton,
   SwitchField,
-  Text,
 } from 'react-aria-components';
 
 import { useCalendars } from '~/web/calendar/hooks';
@@ -147,7 +146,6 @@ const NewEventsField: FC<NewEventsFieldProps> = ({ calendars, value, onChange, d
           ))}
         </ListBox>
       </Popover>
-      <Text slot="description">Visor, or a Google calendar the agent’s account can add to.</Text>
     </Select>
   );
 };
@@ -170,7 +168,7 @@ export const CalendarSettings: FC<SettingsGroupProps> = (group) => {
     <fieldset className="settings-section">
       <legend>Calendars</legend>
       <p className="settings-section-description">
-        Hidden calendars stay out of Calendar, Needs you and reminders.
+        Hidden calendars also skip Needs you and reminders.
       </p>
       {list.error && <ErrorNotice>{errorText(list.error)}</ErrorNotice>}
       {list.data?.errors.map((error) => (

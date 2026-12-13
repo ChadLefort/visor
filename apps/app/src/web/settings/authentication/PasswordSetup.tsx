@@ -52,7 +52,6 @@ export const PasswordSetup: FC<PasswordSetupProps> = ({
     <Form method="post" onSubmit={onDraftSubmit(form)}>
       <fieldset className="settings-section authentication-group">
         <legend>Password</legend>
-        <p className="settings-section-description">For signing in from other devices.</p>
         {metadata?.passwordConfigured === true ? (
           <p>A password is already set. It cannot be replaced here.</p>
         ) : (

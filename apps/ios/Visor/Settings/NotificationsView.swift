@@ -45,11 +45,6 @@ struct NotificationsView: View {
             Text(error).font(.footnote).foregroundStyle(Palette.red).cardRowSurface()
           }
         }
-
-        Text(
-          "Approvals, blockers, questions and finished chats arrive with Approve, Reply and Stop, and Approve and Stop unlock the phone first. Visor skips the chat you're looking at."
-        )
-        .cardFooter()
       }
 
       ReminderSection(store: store)
@@ -91,7 +86,7 @@ struct NotificationsView: View {
     case .noRelay: "Off on this Visor because it has no push relay."
     case .managed(let host): "Managed on \(host). Turn it on there."
     case .available:
-      "Sends alerts and Live Activities to your iPhone through Visor's Cloudflare Worker relay and Apple. Alerts are encrypted for your phone, but the relay and Apple can read what a Live Activity shows: chat and ticket titles and run progress. The relay stores nothing, and Visor first hides what looks like a password, key or token."
+      "Alerts are encrypted, but the relay and Apple can read Live Activity titles and progress."
     }
   }
 
@@ -131,10 +126,7 @@ struct ReminderSection: View {
       toggle("Todo reminders", .todoNotifications).cardRowSurface()
     }
 
-    Text(
-      "The default is for events without their own. Reminders come before calendar events and when todos come due, and Needs you still lists both."
-    )
-    .cardFooter()
+    Text("The default applies to events without their own.").cardFooter()
   }
 
   private func toggle(_ title: String, _ key: SettingKey) -> some View {

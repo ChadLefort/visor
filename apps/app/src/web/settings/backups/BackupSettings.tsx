@@ -180,7 +180,7 @@ const AutomaticBackups: FC<{ view: BackupsView; busy: boolean }> = ({ view, busy
     <>
       <SettingSwitch
         label="Back up before each update"
-        description="Visor backs up as it first starts a new build. Backups before a data upgrade still run when this is off and stay until you delete them."
+        description="Backups before a data upgrade still run when this is off."
         settingId="backups.beforeUpdates"
         isSelected={settings.beforeUpdates}
         isDisabled={busy || save.isPending}
@@ -278,8 +278,7 @@ export const BackupSettings: FC = () => {
     <fieldset className="settings-section">
       <legend>Backups</legend>
       <p className="settings-section-description">
-        A backup holds Visor&apos;s profile and your model sign-ins, models and Pi settings, in ~/
-        {BACKUPS_DIRECTORY} on this computer.
+        Your profile, model sign-ins and Pi settings, kept in ~/{BACKUPS_DIRECTORY}.
       </p>
       {backups.error && (
         <ErrorNotice retry={() => void backups.refetch()}>{errorText(backups.error)}</ErrorNotice>

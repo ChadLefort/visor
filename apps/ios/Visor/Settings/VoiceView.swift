@@ -45,9 +45,7 @@ struct VoiceView: View {
         Text("Speech engine")
       } footer: {
         if speech.engine == .whisper {
-          Text(
-            "Whisper runs on your iPhone for dictation and voice. Download a model below to start."
-          )
+          Text("Download a model below to start.")
         }
       }
       .listRowBackground(Palette.panel)

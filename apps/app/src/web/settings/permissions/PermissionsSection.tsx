@@ -31,9 +31,7 @@ export const PermissionsSection: FC = () => {
           {permissions.isFetching ? 'Checking…' : 'Check again'}
         </Button>
       </div>
-      <p className="setup-muted">
-        macOS hides these switches from apps, so a missing check doesn’t always mean access is off.
-      </p>
+      <p className="setup-muted">A missing check doesn’t always mean access is off.</p>
       {permissions.error && <ErrorNotice>{errorText(permissions.error)}</ErrorNotice>}
       {permissions.isPending && <p role="status">Checking macOS permissions…</p>}
       <ul className="mac-permissions-list">
@@ -46,9 +44,8 @@ export const PermissionsSection: FC = () => {
         ))}
       </ul>
       <p className="setup-muted">
-        If macOS asks to restart Visor, finish active work, then restart its backend in Settings,
-        Instances. Quitting Visor or closing its window leaves the backend running. If macOS asks to
-        restart this Mac, do that instead.
+        If macOS asks to restart Visor, restart its backend in Settings, Instances, since quitting
+        leaves it running.
       </p>
     </section>
   );

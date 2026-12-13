@@ -113,8 +113,8 @@ export const NearbySettings: FC = () => {
     >
       <h3 id={title}>Nearby</h3>
       <p className="settings-section-description">
-        Linking a Visor shares your profile and preferences with it. First check that its address
-        and certificate match what it shows under Share on this network.
+        Before linking, check its address and certificate match what it shows under Share on this
+        network.
       </p>
       {nearby.isPending && <NearbyBones />}
       {nearby.error && <ErrorNotice>{errorText(nearby.error)}</ErrorNotice>}

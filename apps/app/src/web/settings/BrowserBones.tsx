@@ -4,7 +4,7 @@ import type { FC } from 'react';
 import { lendPaneLabel } from '~/web/browser/this-computer';
 import { useOwnWindow } from '~/web/shared/desktop-bridge';
 
-import { ABOUT, CHROME_ADDRESS_LABEL, LINKED_PANE_ABOUT } from './browser-words';
+import { ABOUT, CHROME_ADDRESS_LABEL } from './browser-words';
 
 export const BrowserBones: FC = () => (
   <fieldset className="settings-section">
@@ -21,7 +21,6 @@ export const BrowserBones: FC = () => (
       <span className="switch">
         <span className="settings-switch-label">
           <strong>{lendPaneLabel()}</strong>
-          <span>{LINKED_PANE_ABOUT}</span>
         </span>
         <Bone width={36} height={20} />
       </span>

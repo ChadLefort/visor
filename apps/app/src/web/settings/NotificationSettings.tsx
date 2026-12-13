@@ -46,7 +46,7 @@ const SystemAlertsSwitch: FC = () => {
     <>
       <SettingSwitch
         label="System alerts"
-        description="Show alerts on this device while Visor is in the background."
+        description="This device, while Visor is in the background."
         settingId="push.system"
         isSelected={enabled}
         onChange={() => {
@@ -90,7 +90,7 @@ export const NotificationSettings: FC<SettingsGroupProps> = (group) => {
       <fieldset className="settings-section">
         <legend>Notifications</legend>
         <p className="settings-section-description">
-          Choose how this device and your iPhone notify you. {push.data && devicesText(push.data)}
+          {push.data && devicesText(push.data)}
           {push.isPending && <InlineBone chars={20} />}
         </p>
         {push.error && <ErrorNotice>{errorText(push.error)}</ErrorNotice>}

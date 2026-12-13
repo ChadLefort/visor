@@ -483,7 +483,7 @@ test('the commands are a line each, colored as shell, and Tab leaves them', asyn
   const field = commands(page);
   const empty = await height(commandsScroller(page));
 
-  await expect(field).toHaveAccessibleDescription(/^Shell One per line, like bun run check\./);
+  await expect(field).toHaveAccessibleDescription(/^Shell One per line\./);
   await field.click();
   await page.keyboard.type('bun run check\nbun test --bail\nbun run lint # the slow one');
 

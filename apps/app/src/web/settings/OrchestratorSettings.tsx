@@ -15,7 +15,7 @@ export const OrchestratorSettings: FC<Pick<SettingsGroupProps, 'value' | 'disabl
       <legend>Orchestrator</legend>
       <SettingSwitch
         label="Orchestrator"
-        description="Lets tickets and local tasks split into runs through a split lane. Any chat can start runs without it."
+        description="Splits tickets and local tasks into runs. Any chat can start runs without it."
         settingId="orchestrator"
         isSelected={value.orchestrator === true}
         onChange={(on) =>

@@ -50,7 +50,6 @@ export const RoomIcons: FC<RoomsProps> = ({ layout, tab, catalog, onLayout }) =>
                   <IconPicker
                     autoFocus
                     value={layout.areaIcons?.[room.id]}
-                    hint="It shows on the room's chip."
                     onChange={(icon) =>
                       onLayout(withIcon(layout, room.id, icon), `Changed ${room.name}'s icon.`)
                     }

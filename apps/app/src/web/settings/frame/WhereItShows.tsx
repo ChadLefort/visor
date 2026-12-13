@@ -240,7 +240,7 @@ const SetupCode: FC<FrameSetupCreated> = ({ setup, expiresAt, command, ca }) => 
       <CopyCode
         label="Setup command"
         code={command}
-        description="Run it on the computer the frame is plugged into over USB, with adb installed."
+        description="Run on the computer the frame is plugged into, with adb."
       />
       <CopyCode
         label="Setup code"

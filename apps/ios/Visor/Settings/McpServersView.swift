@@ -12,7 +12,7 @@ struct McpServersView: View {
         Section {
           ForEach(servers) { row($0) }
         } footer: {
-          Text("Add servers on the desktop. Turning one off applies to every chat right away.")
+          Text("Add servers on the desktop.")
         }
         .listRowBackground(Palette.panel)
       }

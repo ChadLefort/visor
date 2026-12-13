@@ -407,7 +407,7 @@ const OidcProviderFields: FC<OidcProviderFieldsProps> = ({
       <CopyCode
         label="Redirect URI"
         code={redirectUri}
-        description="Register this callback URL with your identity provider. It uses this instance's address from Settings, Instances."
+        description="Register this with your identity provider."
       />
       <OidcTextField
         form={form}
@@ -456,7 +456,7 @@ const OidcSecretFields: FC<OidcCredentialFieldsProps> = ({ status, form, errors,
               label="Client secret (optional)"
               description={
                 status.hasClientSecret
-                  ? 'Saved. Leave blank to keep the current secret, or enter a new one.'
+                  ? 'Saved. Leave blank to keep it.'
                   : 'Optional for public PKCE clients.'
               }
               autoComplete="off"
@@ -525,7 +525,7 @@ const OidcCredentialFields: FC<OidcCredentialFieldsProps> = ({
       disabled={disabled}
       optional
       mono
-      description="Space-separated scopes requested during sign-in."
+      description="Space-separated."
     />
     <OwnerUsername />
     <OidcSecretFields status={status} form={form} errors={errors} disabled={disabled} />
@@ -545,7 +545,7 @@ const OidcCredentialFields: FC<OidcCredentialFieldsProps> = ({
     </form.Field>
     {!status.linked && (
       <p className="settings-section-description">
-        Save your provider settings and link your account to enable single sign-on.
+        Save and link your account to turn on single sign-on.
       </p>
     )}
     <OidcPasswordField form={form} disabled={disabled} />
@@ -560,7 +560,7 @@ const OidcPasswordField: FC<Pick<OidcCredentialFieldsProps, 'form' | 'disabled'>
     {(field) => (
       <PasswordField
         label="Current password"
-        description="Saving or linking a provider needs your password, not just this session."
+        description="Needed to save or link a provider."
         autoComplete="current-password"
         value={field.state.value}
         onChange={field.handleChange}
@@ -649,9 +649,7 @@ const OidcCardHeader: FC<OidcCardHeaderProps> = ({ status, notice }) => {
           {status.linked && <span className="badge badge-accent">Linked</span>}
         </span>
       </h3>
-      <p className="settings-section-description">
-        Connect an OpenID Connect identity provider. Your local password still works.
-      </p>
+      <p className="settings-section-description">Your local password still works.</p>
       {status.linked && boundIdentity && (
         <p className="settings-section-description">
           Linked account: <strong>{boundIdentity}</strong>

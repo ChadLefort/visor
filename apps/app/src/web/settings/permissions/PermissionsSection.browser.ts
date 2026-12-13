@@ -138,9 +138,7 @@ test('guides permission setup and verifies changes on return, including revocati
   await expect(page.locator('.mac-permissions-list')).toHaveCSS('padding-top', '0px');
   await expect(page.locator('.mac-permission-row').first()).toHaveCSS('border-top-width', '1px');
   await expect(body(page)).toContainText('Can’t confirm');
-  await expect(body(page)).toContainText(
-    'Quitting Visor or closing its window leaves the backend running.',
-  );
+  await expect(body(page)).toContainText('since quitting leaves it running.');
   await expect(body(page)).toContainText('Settings, Instances');
   await button(page, 'Open Accessibility Settings').click();
   await expect(body(page)).toHaveAttribute('data-pane', 'accessibility');

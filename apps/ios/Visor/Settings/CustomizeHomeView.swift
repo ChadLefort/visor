@@ -37,9 +37,7 @@ struct CustomizeHomeView: View {
       } header: {
         Text("On Home")
       } footer: {
-        Text(
-          "Drag a card to change its order. The desktop follows the same order."
-        )
+        Text("All devices.")
       }
       .listRowBackground(Palette.panel)
 

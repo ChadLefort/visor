@@ -16,7 +16,7 @@ import { PasswordField } from '@visor/ui/forms/PasswordField';
 import { Check, Copy, ShieldCheck, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
-import { Button, Form, Label, Text, TextField } from 'react-aria-components';
+import { Button, Form, Label, TextField } from 'react-aria-components';
 
 import {
   disableTwoFactor,
@@ -107,13 +107,11 @@ const AuthenticatorSetupGuide: FC<AuthenticatorSetupGuideProps> = ({ setup }) =>
       height={180}
     />
     <div className="two-factor-qr-details">
-      <p className="settings-section-description">
-        Scan this code with your authenticator app, or enter the setup key manually.
-      </p>
+      <p className="settings-section-description">Scan with your authenticator app.</p>
       <CopyCode
         label="Setup key"
         code={secretFromUri(setup.totpURI)}
-        description="Paste this secret if your app cannot scan QR codes."
+        description="If your app can't scan the code."
       />
     </div>
   </div>
@@ -156,9 +154,6 @@ const SetupVerification: FC<SetupVerificationProps> = ({ setup, onCancel, onVeri
           >
             <Label>Confirmation code</Label>
             <Input placeholder="000000" />
-            <Text slot="description">
-              Enter the {TOTP_CODE_LENGTH}-digit code shown in your authenticator app.
-            </Text>
           </TextField>
         )}
       </form.Field>
@@ -480,9 +475,6 @@ export const TwoFactorCard: FC<TwoFactorCardProps> = ({
           )}
         </span>
       </h3>
-      <p className="settings-section-description">
-        Require a {TOTP_CODE_LENGTH}-digit authenticator app code after entering your password.
-      </p>
       <TwoFactorBody passwordConfigured={passwordConfigured} connected={connected} flow={flow} />
       <DisableTwoFactorDialog
         isOpen={flow.disableOpen}

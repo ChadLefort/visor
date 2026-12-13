@@ -21,7 +21,7 @@ import { findIcons, iconLabel } from './icon-search';
 type IconPickerProps = {
   value: FrameIconName | undefined;
   onChange: (icon: FrameIconName | undefined) => void;
-  hint: string;
+  hint?: string;
   autoFocus?: boolean;
 };
 
@@ -61,9 +61,11 @@ export const IconPicker: FC<IconPickerProps> = ({ value, onChange, hint, autoFoc
           <ChevronDown size={16} aria-hidden="true" />
         </Button>
       </Group>
-      <Text slot="description" className="se-note">
-        {hint}
-      </Text>
+      {hint && (
+        <Text slot="description" className="se-note">
+          {hint}
+        </Text>
+      )}
       <Popover className="popover se-icon-options">
         <ListBox renderEmptyState={() => <p className="se-note">No icon matches that.</p>}>
           {(icon: { id: FrameIconName; label: string }) => (

@@ -128,9 +128,7 @@ export const BrowserExtensionSettings: FC = () => {
   return (
     <fieldset className="settings-section browser-extension-settings">
       <legend>Browser extension</legend>
-      <p className="settings-section-description">
-        Add Chrome captures to your drafts. Keep the destination instance open in Visor.
-      </p>
+      <p className="settings-section-description">Keep the destination instance open in Visor.</p>
       <div className="settings-actions">
         <Button
           className="button button-primary"

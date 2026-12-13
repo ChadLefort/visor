@@ -21,9 +21,7 @@ struct PersonaView: View {
           GhostRows(label: "Loading the persona", count: MemoryFiles.File.allCases.count)
         }
       } footer: {
-        Text(
-          "Who Visor is, and what it remembers, in every chat without a project, on Discord and in crons. Project and ticket work never sees them."
-        )
+        Text("Project and ticket work never sees these.")
       }
       .listRowBackground(Palette.panel)
     }

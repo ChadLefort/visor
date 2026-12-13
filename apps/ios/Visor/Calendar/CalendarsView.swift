@@ -20,7 +20,7 @@ struct CalendarsView: View {
 
         ForEach(calendars.groups) { group in card(group) }
 
-        Text("Hidden calendars stay out of Calendar, Needs you and reminders on every device.").cardFooter()
+        Text("Hidden calendars also skip Needs you and reminders.").cardFooter()
       }
     }
     .overlay { ResourceStatus(resource: list, failure: "Couldn't load") }
@@ -64,7 +64,6 @@ struct CalendarsView: View {
       .cardRowSurface()
     }
 
-    Text("Visor, or a Google calendar the agent's account can add to.").cardFooter()
   }
 
   @ViewBuilder

@@ -77,8 +77,7 @@ export const MoveToStatuses: FC<MoveToStatusesProps> = ({ form, board, disabled 
         {statuses.length
           ? 'Pick the statuses agents may move a ticket to, or add one by name.'
           : 'Add the statuses agents may move a ticket to by name, like In Review.'}{' '}
-        With none, any status is allowed. Agents only ever move a ticket, never comment on it or
-        change anything else.
+        With none, any status is allowed.
       </p>
       <form.Field name="moveTo">
         {(field) => {

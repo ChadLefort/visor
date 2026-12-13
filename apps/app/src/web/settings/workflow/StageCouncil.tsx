@@ -88,9 +88,7 @@ export const StageCouncil: FC<StageCouncilProps> = ({ form, setStages, at, index
             {(choice) => <ListBoxItem id={choice.id}>{choice.label}</ListBoxItem>}
           </ListBox>
         </Popover>
-        <Text slot="description">
-          Visor proposes this council when work reaches the stage. In Auto it starts by itself.
-        </Text>
+        <Text slot="description">In Auto it starts by itself.</Text>
       </Select>
       {error && <ErrorNotice>{error}</ErrorNotice>}
     </div>

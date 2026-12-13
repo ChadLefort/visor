@@ -19,7 +19,7 @@ afterEach(() => {
 test('the editor section keeps preferences on this computer, and Visor’s own editor needs no desktop app', () => {
   renderComponent(<EditorSection />);
 
-  expect(screen.getByText(/Saved on this computer only/)).toBeTruthy();
+  expect(screen.getByText(/This computer only/)).toBeTruthy();
   expect(screen.getByText(/Edit files in Visor/)).toBeTruthy();
   expect(screen.queryByText(/Finding installed editors/)).toBeNull();
 });
@@ -64,7 +64,7 @@ test('Settings, Editor has the Copilot switch, on the setting the palette comman
     screen.getByRole<HTMLInputElement>('switch', { name: /Copilot suggestions/ });
 
   expect(copilot().checked).toBe(true);
-  expect(screen.getByText(/Copilot sends what you type to GitHub/)).toBeTruthy();
+  expect(screen.getByText(/Sends what you type to GitHub/)).toBeTruthy();
 
   await user.click(copilot());
   expect(editorSettings.getState().copilot).toBe(false);

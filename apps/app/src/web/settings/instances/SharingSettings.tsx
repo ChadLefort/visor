@@ -160,10 +160,9 @@ const NetworkName: FC<{ view: SharingView }> = ({ view }) => {
           <Label>Network name</Label>
           {view.nameLocked && (
             <HelpTip label="How to change a locked network name">
-              Your linked instances reach {machine(view)} by this name, so renaming it while linked
-              would cut them off. To change it, choose Leave on {machine(view)} under Linked
-              instances, rename it here and save, then link it again from Nearby on another instance
-              or with an invite code.
+              Linked instances reach {machine(view)} by this name, so renaming it would cut them
+              off. To rename it, choose Leave under Linked instances, rename and save, then link
+              again.
             </HelpTip>
           )}
         </div>
@@ -424,7 +423,7 @@ export const SharingSettings: FC = () => {
       <p className="settings-section-description">
         {view?.available === false
           ? 'Only the Visor app and a backend started with backend:start can share.'
-          : `Phones, browsers and other Visors on your home network can reach ${view ? machine(view) : 'this machine'}. They still sign in.`}
+          : `Devices on your home network can reach ${view ? machine(view) : 'this machine'}, after signing in.`}
       </p>
       {sharing.error && <ErrorNotice>{errorText(sharing.error)}</ErrorNotice>}
       {view?.enabled && askMac && !trust.isPending && <TrustNotice />}

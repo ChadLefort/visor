@@ -20,7 +20,7 @@ import { SettingSwitch } from './SettingSwitch';
 type ReminderSwitchProps = SettingsGroupProps & {
   name: 'eventNotifications' | 'todoNotifications';
   label: string;
-  description: string;
+  description?: string;
 };
 
 const ReminderSwitch: FC<ReminderSwitchProps> = ({ name, label, description, value, disabled }) => {
@@ -67,26 +67,19 @@ const DefaultReminderField: FC<SettingsGroupProps> = ({ value, onChange, disable
         ))}
       </ListBox>
     </Popover>
-    <Text slot="description">
-      For events without their own. All-day events show the morning of unless they have one.
-    </Text>
+    <Text slot="description">For events without their own. All-day ones remind that morning.</Text>
   </Select>
 );
 
 export const ReminderSettings: FC<SettingsGroupProps> = (group) => (
   <>
     <DefaultReminderField {...group} />
-    <ReminderSwitch
-      {...group}
-      name="eventNotifications"
-      label="Event reminders"
-      description="Notify before calendar events, from Visor and Home Assistant."
-    />
+    <ReminderSwitch {...group} name="eventNotifications" label="Event reminders" />
     <ReminderSwitch
       {...group}
       name="todoNotifications"
       label="Todo reminders"
-      description="Notify when a todo comes due. Needs you still lists both."
+      description="Needs you still lists them."
     />
   </>
 );

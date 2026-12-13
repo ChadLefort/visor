@@ -53,11 +53,10 @@ type StagePartProps = Omit<StageFormProps, 'onPick' | 'inSheet'>;
 const useStages = (form: WorkflowForm, at: WorkflowSlot) =>
   useSelector(form.store, ({ values }) => stagesOf(values, at));
 
-const RULES: { rule: StageRule; label: string; hint: string }[] = [
+const RULES: { rule: StageRule; label: string; hint?: string }[] = [
   {
     rule: 'enabled',
     label: 'Run this stage',
-    hint: 'Off keeps it in the pipeline without running it.',
   },
   {
     rule: 'readOnly',
@@ -67,22 +66,18 @@ const RULES: { rule: StageRule; label: string; hint: string }[] = [
   {
     rule: 'skippable',
     label: 'The first stage can leave it out',
-    hint: 'For work that does not need it, like a fix with nothing to reproduce.',
   },
   {
     rule: 'requiresApproval',
     label: 'Wait for approval in Auto',
-    hint: 'Pause for your approval before this stage starts, even in Auto mode.',
   },
   {
     rule: 'requiresPullRequest',
     label: 'Needs a pull request to finish',
-    hint: 'The stage cannot be reported done until a pull request is linked.',
   },
   {
     rule: 'movesJira',
     label: 'Jira tickets can move here',
-    hint: 'The agent may move the ticket to an allowed status.',
   },
 ];
 
@@ -148,14 +143,12 @@ const StageNotes: FC<{ stages: readonly StageDraft[]; index: number }> = ({ stag
     <>
       {stage && first?.id === stage.id && (
         <p className="stage-form-note">
-          Every task starts here. This stage plans the work and can leave out later stages that
-          allow it.
+          Every task starts here, and it can leave out later stages that allow it.
         </p>
       )}
       {stage && makesWorktree(stages, index) && (
         <p className="stage-form-note">
-          The worktree is created when this stage begins, unless an earlier stage that can change
-          files ran first and made it.
+          The worktree is made here unless an earlier stage made it.
         </p>
       )}
     </>
@@ -216,7 +209,7 @@ const StageCommands: FC<StagePartProps> = ({ form, at, index, disabled }) => {
         )}
       </form.Field>
       <p className="field-description" id={hintId}>
-        One per line, like bun run check. The stage names them to the agent.
+        One per line.
       </p>
       {error && (
         <p className="field-error" id={errorId}>
@@ -311,9 +304,6 @@ const StageReturns: FC<StagePartProps> = ({ form, at, index, disabled }) => {
       data-setting-id="stages.returns"
     >
       <h3 id={headingId}>Can go back to</h3>
-      <p className="settings-section-description">
-        Earlier stages the agent may return to from here, like when a review finds real rework.
-      </p>
       {choices.length === 0 ? (
         <p className="settings-section-description">
           No earlier stage can change files, so there is nothing to go back to.

@@ -194,7 +194,6 @@ export const VimMappingSettings: FC = () => {
   return (
     <div className="settings-vim-mappings" data-setting-id="editor.vimMappings">
       <h3>Vim mappings</h3>
-      <p className="settings-section-description">Saved with your keys, for the file editor.</p>
       {saved.length > 0 && (
         <ul className="settings-vim-mapping-list">
           {saved.map((mapping) => (

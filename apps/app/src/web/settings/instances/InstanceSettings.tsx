@@ -3,7 +3,7 @@ import type { Instance } from '@visor/shared/link/instances';
 import { IconButton, Input } from '@visor/ui/controls/controls';
 import { Plus, X } from 'lucide-react';
 import type { FC } from 'react';
-import { Button, Label, Text, TextField } from 'react-aria-components';
+import { Button, Label, TextField } from 'react-aria-components';
 
 import { useDesktopBridge } from '~/web/shared/desktop-bridge';
 
@@ -29,7 +29,6 @@ const OwnInstance: FC<SettingsGroupProps> = ({ value, onChange, disabled }) => (
     >
       <Label>This instance's name</Label>
       <Input placeholder="Tower" />
-      <Text slot="description">Shown in the switcher.</Text>
     </TextField>
     <InstanceBadgePicker
       name={value.instanceName ?? ''}
@@ -148,9 +147,7 @@ export const InstanceSettings: FC<SectionProps> = (props) => {
   return (
     <fieldset className="settings-section">
       <legend>Instances</legend>
-      <p className="settings-section-description">
-        Other Visor instances the sidebar switches to. Each keeps its own chats, crons and projects.
-      </p>
+      <p className="settings-section-description">Each keeps its own chats, crons and projects.</p>
       <OwnInstance {...props} />
       {!linked && <OtherInstances {...props} onRestart={restart && (() => restart())} />}
       <SharingSettings />

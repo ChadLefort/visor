@@ -113,7 +113,7 @@ export const PickerModels: FC = () => {
     <fieldset className="settings-section" data-setting-id="models.picker">
       <legend>Models in the picker</legend>
       <p className="settings-section-description">
-        Choose which models the picker offers. The model a chat is using always stays in its list.
+        A chat's current model always stays in its list.
       </p>
       {visibility.error && (
         <ErrorNotice retry={() => void visibility.refetch()}>

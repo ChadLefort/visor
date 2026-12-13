@@ -103,7 +103,7 @@ const ThinkingSwitch: FC<Pick<AppearanceSettingsProps, 'value' | 'disabled'>> = 
   return (
     <SettingSwitch
       label="Show thinking"
-      description="Shows the model's thinking in faint text above its reply when the provider sends it. On every device and linked instance."
+      description="All devices."
       settingId="showThinking"
       isSelected={value.showThinking === true}
       isDisabled={disabled}
@@ -118,7 +118,7 @@ const PetsSwitch: FC = () => {
   return (
     <SettingSwitch
       label="Working pets"
-      description="Clawd, Codex and Copilot keep a working conversation company instead of a spinner. Only on this device."
+      description="This device only."
       settingId="appearance.pets"
       isSelected={on}
       onChange={(pets) => preferences.setState({ pets })}
@@ -146,10 +146,7 @@ const SidesSwitch: FC = () => {
       <SwitchButton className="switch" data-setting-id="appearance.sides">
         <span className="settings-switch-label">
           <strong>Messages on opposite sides</strong>
-          <span>
-            Your messages sit on the right and replies on the left, like a messaging app. On every
-            device and linked instance.
-          </span>
+          <span>All devices.</span>
         </span>
         {appearance ? (
           <span className="switch-track" aria-hidden="true" />

@@ -63,10 +63,6 @@ export const WindowSettings: FC = () => {
   return (
     <fieldset className="settings-section">
       <legend>Mac app window</legend>
-      <p className="settings-section-description">
-        Turn the opacity down to see the desktop behind Visor, and blur it so text stays easy to
-        read.
-      </p>
       <LookSlider
         id="window.opacity"
         label="Opacity"
