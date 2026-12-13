@@ -6,7 +6,6 @@ import type { ExitOptions } from '@visor/cli-shared/hooks/useExit';
 
 import type { ManagedClient } from '../managed/client';
 import { backendAppearance } from '../theme/appearance';
-import { prefetchHome } from '../views/home/home-data';
 import { AppShell } from './AppShell';
 import type { AppDefinition } from './definition';
 
@@ -18,10 +17,7 @@ export const renderApp = async (
 ) => {
   const renderer = await createCliRenderer({ exitOnCtrlC: false, useMouse: true });
   const root = createRoot(renderer);
-  const splash = !initialView && Boolean(process.stdout.isTTY);
   let exited = false;
-
-  if (splash) prefetchHome(definition, managed);
 
   return new Promise<ExitOptions['run']>((resolve) => {
     const exit = async (options?: ExitOptions) => {
@@ -49,7 +45,6 @@ export const renderApp = async (
         appearance={backendAppearance()}
         initialView={initialView}
         onExit={exit}
-        splash={splash}
       />,
     );
   });

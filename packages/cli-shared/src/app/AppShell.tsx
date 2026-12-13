@@ -11,7 +11,6 @@ import { queryClient } from '@visor/cli-shared/query-client';
 import type { AppearanceClient } from '@visor/cli-shared/theme/appearance';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { useThemeSync } from '@visor/cli-shared/theme/useThemeSync';
-import { useState } from 'react';
 
 import type { ManagedClient } from '../managed/client';
 import { AppProvider } from './context';
@@ -20,7 +19,6 @@ import { layoutFor, MARGIN, RAIL_ICON_WIDTH, RAIL_WIDTH } from './layout';
 import { PaneProvider } from './pane';
 import { Rail, SectionEntries, SectionMenu } from './Rail';
 import { sectionEntries } from './sections';
-import { Splash } from './Splash';
 import { TitleBar } from './TitleBar';
 import { useShell } from './useShell';
 
@@ -29,7 +27,6 @@ export type AppShellProps = {
   config: CliConfig;
   initialView?: View;
   onExit: ExitFn;
-  splash?: boolean;
   managed: ManagedClient;
   appearance: AppearanceClient;
 };
@@ -77,7 +74,7 @@ const TitleRule = ({ width, joinAt }: { width: number; joinAt?: number }) => {
   );
 };
 
-type ShellProps = Omit<AppShellProps, 'config' | 'splash' | 'managed' | 'appearance'>;
+type ShellProps = Omit<AppShellProps, 'config' | 'managed' | 'appearance'>;
 
 const Shell = ({ definition, initialView, onExit }: ShellProps) => {
   const shell = useShell({ definition, initialView, exit: () => void onExit({ force: true }) });
@@ -135,23 +132,16 @@ export const AppShell = ({
   config,
   initialView,
   onExit,
-  splash,
   managed,
   appearance,
 }: AppShellProps) => {
-  const [splashing, setSplashing] = useState(Boolean(splash));
-
   useThemeSync(appearance);
 
   return (
     <QueryClientProvider client={queryClient}>
       <ExitProvider value={onExit}>
         <AppProvider value={{ definition, config, managed, appearance }}>
-          {splashing ? (
-            <Splash onDone={() => setSplashing(false)} />
-          ) : (
-            <Shell definition={definition} initialView={initialView} onExit={onExit} />
-          )}
+          <Shell definition={definition} initialView={initialView} onExit={onExit} />
         </AppProvider>
       </ExitProvider>
     </QueryClientProvider>

@@ -1,10 +1,9 @@
-import { noop, queryOptions } from '@tanstack/react-query';
+import { queryOptions } from '@tanstack/react-query';
 import type { AppDefinition } from '@visor/cli-shared/app/definition';
 import { buildRepo } from '@visor/cli-shared/features/github/api';
 import { fetchNeedsYouPulls } from '@visor/cli-shared/features/github/pulls';
 import type { ManagedClient } from '@visor/cli-shared/managed/client';
 import { runningWorkspaces } from '@visor/cli-shared/managed/workspaces/services';
-import { queryClient } from '@visor/cli-shared/query-client';
 import { resultData } from '@visor/cli-shared/result';
 import type { ManagedEndpoint, ManagedPhone } from '@visor/shared/cli/managed-services';
 
@@ -61,10 +60,3 @@ export const worktreesQuery = (managed: ManagedClient) =>
     },
     staleTime: 10_000,
   });
-
-export const prefetchHome = (definition: AppDefinition, managed: ManagedClient) => {
-  void queryClient.query(pullsQuery(definition.githubRepo)).catch(noop);
-  void queryClient.query(worktreesQuery(managed)).catch(noop);
-
-  if (definition.jira) void queryClient.query(jiraQuery(definition.jira.issues)).catch(noop);
-};
