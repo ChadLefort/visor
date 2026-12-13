@@ -39,7 +39,7 @@ struct RootView: View {
     .overlay {
       ZStack {
         if app.mascot != nil, !app.signedOut {
-          MascotView().transition(reduceMotion ? .opacity : .move(edge: .bottom))
+          MascotView().transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
         }
       }
       .animation(.snappy, value: app.mascot == nil)

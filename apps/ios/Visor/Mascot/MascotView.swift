@@ -37,7 +37,6 @@ struct MascotView: View {
       Spacer(minLength: 40)
 
       MascotMark(look: eye.look).frame(width: 190)
-        .animation(.easeInOut(duration: 0.6), value: model.phase)
         .task(id: model.phase) {
           switch model.phase {
           case .listening, .speaking: await eye.wander(scanning: false)
