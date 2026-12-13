@@ -89,7 +89,7 @@ struct TerminalsView: View {
             agents: agents.installed(at: app.client?.server.origin), projects: app.dashboard?.projects ?? []),
           moves: moving.moves, lift: moving.lift, landing: landing)
 
-        if !folded.contains(section.id) { rex }
+        if !folded.contains(section.id) { rex(name) }
       case .linked(let linked):
         let target = RexTarget(member: linked.member) { await machines.loadOthers(app) }
 
@@ -135,9 +135,9 @@ struct TerminalsView: View {
   }
 
   @ViewBuilder
-  private var rex: some View {
+  private func rex(_ name: String) -> some View {
     if let rex = app.rex.sessions, rex.available, rex.sessions.isEmpty {
-      SwipeCard { TerminalNote("No Rex sessions yet. Start one with +.") }
+      SwipeCard { TerminalNote("No Rex sessions on \(name).") }
     } else if let rex = app.rex.sessions, rex.available {
       RexSessionCards(sessions: rex.sessions, target: nil, collapsed: collapsed, toggle: toggle)
     } else if app.rex.sessions == nil && app.rex.failure == nil {

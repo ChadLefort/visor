@@ -4,7 +4,9 @@ final class TerminalTests: DemoTestCase {
   func testRexLifecycle() async throws {
     try await RexSetup.closeAll()
     visit("visor://terminals", on: Demo.rexServer)
-    XCTAssertTrue(app.staticTexts["No Rex sessions yet. Start one with +."].waitForExistence(timeout: 10))
+    XCTAssertTrue(
+      app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'No Rex sessions on '")).firstMatch
+        .waitForExistence(timeout: 10))
 
     let newWindow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'New window in'")).firstMatch
 

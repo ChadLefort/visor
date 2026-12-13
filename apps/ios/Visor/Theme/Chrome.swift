@@ -126,7 +126,6 @@ extension View {
         content
       }
     }
-    .modifier(EdgeUnderBar(edge: edge))
   }
 
   func screenBackground() -> some View {
@@ -141,33 +140,9 @@ extension View {
 private struct ListScreen: ViewModifier {
   func body(content: Content) -> some View {
     content
-      .modifier(EdgeUnderBar(edge: .top))
       .scrollContentBackground(.hidden)
       .listSectionSpacing(.compact)
       .contentMargins(.top, 8, for: .scrollContent)
       .screenBackground()
-  }
-}
-
-// oxlint-disable-next-line visor/comments
-// A hard top edge frosts behind a bar's controls, so rows never show between them, but it draws its band and
-// rule even with nothing under the bar, so it stays hidden until the content scrolls under.
-private struct EdgeUnderBar: ViewModifier {
-  let edge: VerticalEdge
-  @State private var atTop = true
-
-  func body(content: Content) -> some View {
-    if edge == .top {
-      content
-        .onScrollGeometryChange(for: Bool.self) {
-          $0.contentOffset.y + $0.contentInsets.top < 1
-        } action: {
-          atTop = $1
-        }
-        .scrollEdgeEffectStyle(.hard, for: .top)
-        .scrollEdgeEffectHidden(atTop, for: .top)
-    } else {
-      content.scrollEdgeEffectStyle(.soft, for: .bottom)
-    }
   }
 }
