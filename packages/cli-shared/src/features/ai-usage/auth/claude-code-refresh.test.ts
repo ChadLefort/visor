@@ -17,6 +17,17 @@ import type { UsageFetch } from '@visor/cli-shared/features/ai-usage/request';
 import { PROVIDER_USAGE_PROTOCOL_VERSION } from '@visor/shared/models/provider-usage';
 
 const originalConfigDir = process.env.CLAUDE_CONFIG_DIR;
+
+const realPlatform = Object.getOwnPropertyDescriptor(process, 'platform');
+
+// oxlint-disable-next-line visor/comments -- which store Claude Code uses follows the platform
+// On Linux Claude Code's login is the credentials file these tests refresh.
+const usePlatform = () => Object.defineProperty(process, 'platform', { value: 'linux' });
+
+const restorePlatform = () => {
+  if (realPlatform) Object.defineProperty(process, 'platform', realPlatform);
+};
+
 // oxlint-disable-next-line visor/comments
 // Deleted after every test, so never worked out from the home: without the test preload, that is
 // the owner's real ~/.claude.
@@ -101,6 +112,7 @@ describe("Claude Code's file login refresh", () => {
   beforeAll(() => {
     // Claude Code's real login would otherwise be found through an inherited config directory.
     process.env.CLAUDE_CONFIG_DIR = claudeHome;
+    usePlatform();
   });
 
   beforeEach(() => {
@@ -116,6 +128,8 @@ describe("Claude Code's file login refresh", () => {
   });
 
   afterAll(() => {
+    restorePlatform();
+
     if (originalConfigDir === undefined) delete process.env.CLAUDE_CONFIG_DIR;
     else process.env.CLAUDE_CONFIG_DIR = originalConfigDir;
 

@@ -26,7 +26,18 @@ const { fetchReadOnlyAnthropicUsage, fetchReadOnlyClaudeCodeUsage } = await impo
 
 let home: string;
 
+const realPlatform = Object.getOwnPropertyDescriptor(process, 'platform');
+
+// oxlint-disable-next-line visor/comments -- which store Claude Code uses follows the platform
+// On Linux Claude Code's login is the credentials file these tests write.
+const usePlatform = () => Object.defineProperty(process, 'platform', { value: 'linux' });
+
+const restorePlatform = () => {
+  if (realPlatform) Object.defineProperty(process, 'platform', realPlatform);
+};
+
 beforeEach(() => {
+  usePlatform();
   home = fs.mkdtempSync(join(tmpdir(), 'usage-claude-file-'));
   process.env['HOME'] = home;
   process.env['CLAUDE_CONFIG_DIR'] = '';
@@ -34,6 +45,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  restorePlatform();
   restoreEnv(originalEnv);
   fs.rmSync(home, { recursive: true, force: true });
 });
@@ -83,10 +95,7 @@ it("reads Claude Code's credentials file as its own login, apart from Pi's", asy
 
 it('has nothing to read without a login', async () => {
   expect(await fetchReadOnlyAnthropicUsage(options())).toBeNull();
-
-  if (process.platform !== 'darwin') {
-    expect(await fetchReadOnlyClaudeCodeUsage(options())).toBeNull();
-  }
+  expect(await fetchReadOnlyClaudeCodeUsage(options())).toBeNull();
 });
 
 const signIn = () =>

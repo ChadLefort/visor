@@ -367,21 +367,21 @@ const fetchClaudeCodeFileUsage = async (
 
 type ReadOnlyOptions = UsageRequestOptions & { signal: AbortSignal };
 
-// oxlint-disable-next-line visor/comments -- Claude Code's macOS login store is the Keychain
-// On macOS Claude Code signs in through the Keychain, so a credentials file there can be a dead
-// copy, like one a run without Keychain access left. Its refusal falls through to the Keychain.
+// oxlint-disable-next-line visor/comments -- Claude Code's own store order, and who refreshes what
+// Claude Code keeps its login in the Keychain on macOS and in the credentials file elsewhere. A file
+// on macOS is what a rejected Keychain write left, and refreshing it could rotate a refresh token
+// the Keychain login shares, so the Keychain answers first there. Only Claude Code refreshes it.
 const claudeCodeLoginUsage = async (
-  options: UsageRequestOptions = {},
+  options: UsageRequestOptions & { signal?: AbortSignal } = {},
 ): Promise<ProviderResult | null> => {
+  const keychain =
+    process.platform === 'darwin' ? await getClaudeKeychainToken(options.signal) : null;
+
+  if (keychain) return fetchAnthropicUsage(keychain.accessToken, options);
+
   const file = readClaudeCodeFileToken();
-  const fromFile = file && (await fetchClaudeCodeFileUsage(file, options));
-  const mac = process.platform === 'darwin';
 
-  if (fromFile && !(mac && fromFile.signInRequired)) return fromFile;
-
-  const keychain = mac ? await getClaudeKeychainToken() : null;
-
-  return keychain ? fetchAnthropicUsage(keychain.accessToken, options) : (fromFile ?? null);
+  return file ? fetchClaudeCodeFileUsage(file, options) : null;
 };
 
 const named = (result: ProviderResult): ProviderResult => {

@@ -64,7 +64,7 @@ Claude Code's file token (`~/.claude/.credentials.json` or under `CLAUDE_CONFIG_
 1. POST the refresh grant JSON to `https://platform.claude.com/v1/oauth/token` with Claude Code's client ID.
 2. Atomically write `claudeAiOauth.accessToken`, `refreshToken` (keeping the old one if omitted), and `expiresAt` (ms) via temp file and rename, preserving mode and other fields.
 
-An `invalid_grant` response leaves the file alone and returns `SIGN_IN_REQUIRED` (run `claude` and `/login`). On macOS without the file, `visor` reads Claude Code's Keychain entry as it is and never refreshes or writes it; Claude Code refreshes its own. Discovery checks only fixed paths without walking ancestors, and unsafe or malformed files return sanitized unavailable errors.
+An `invalid_grant` response leaves the file alone and returns `SIGN_IN_REQUIRED` (run `claude` and `/login`). On macOS, `visor` reads Claude Code's Keychain entry first, as it is, giving up after five seconds, and never refreshes or writes it; Claude Code refreshes its own. There the file is read only when the Keychain has no login, since a file beside a Keychain login is one a rejected Keychain write left. Discovery checks only fixed paths without walking ancestors, and unsafe or malformed files return sanitized unavailable errors.
 
 ## Read a response
 

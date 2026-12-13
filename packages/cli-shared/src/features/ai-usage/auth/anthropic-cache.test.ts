@@ -58,6 +58,16 @@ const cachedSuccess = {
   ],
 };
 
+const realPlatform = Object.getOwnPropertyDescriptor(process, 'platform');
+
+// oxlint-disable-next-line visor/comments -- which store Claude Code uses follows the platform
+// Claude Code's login store follows the platform, so these tests pick theirs.
+const usePlatform = () => Object.defineProperty(process, 'platform', { value: 'darwin' });
+
+const restorePlatform = () => {
+  if (realPlatform) Object.defineProperty(process, 'platform', realPlatform);
+};
+
 describe('anthropic usage caching', () => {
   let mockFetch: ReturnType<typeof mock>;
   let cacheHome: string;
@@ -65,6 +75,7 @@ describe('anthropic usage caching', () => {
 
   beforeEach(() => {
     mock.clearAllMocks();
+    usePlatform();
     cacheHome = mkdtempSync(join(tmpdir(), 'anthropic-cache-'));
     process.env['XDG_CACHE_HOME'] = cacheHome;
     now = Date.parse('2026-10-21T12:00:00Z');
@@ -81,6 +92,7 @@ describe('anthropic usage caching', () => {
 
   afterEach(() => {
     rmSync(cacheHome, { recursive: true, force: true });
+    restorePlatform();
     restoreEnv(originalEnv);
     globalThis.fetch = originalFetch;
     mock.restore();
@@ -144,7 +156,7 @@ describe('anthropic usage caching', () => {
     expect(result.errorMessage).toMatch(/^Anthropic rate limited, retrying after /);
   });
 
-  it("keeps Pi's login and Claude Code's apart, reading Claude Code's file before the Keychain", async () => {
+  it("keeps Pi's login and Claude Code's apart, reading Claude Code's file when the Keychain has none", async () => {
     mockFetch.mockResolvedValue(usage(12));
 
     expect(await fetchConfiguredAnthropicUsage()).toMatchObject({
@@ -152,6 +164,7 @@ describe('anthropic usage caching', () => {
       status: 'not-configured',
     });
 
+    (getClaudeKeychainToken as Mock<typeof getClaudeKeychainToken>).mockResolvedValue(null);
     (readClaudeCodeFileToken as Mock<typeof readClaudeCodeFileToken>).mockReturnValue({
       accessToken: 'file-token',
       refreshToken: '',
@@ -163,7 +176,6 @@ describe('anthropic usage caching', () => {
       name: 'Claude Code',
       status: 'success',
     });
-    expect(getClaudeKeychainToken).not.toHaveBeenCalled();
     expect(mockFetch).toHaveBeenCalledWith(
       'https://api.anthropic.com/api/oauth/usage',
       expect.objectContaining({

@@ -348,7 +348,6 @@ describe('read-only usage JSON', () => {
         .filter(([url]) => String(url).endsWith('/api/oauth/usage'))
         .map(([, init]) => new Headers(init?.headers).get('Authorization')),
     ).toEqual(['Bearer secret-access', 'Bearer claude-token']);
-    expect(auth.getClaudeKeychainToken).not.toHaveBeenCalled();
   });
   it("reports Claude Code's model windows by their model's name, and banks nothing", async () => {
     auth.readClaudeCodeFileToken.mockReturnValue(claudeCodeFile);
@@ -383,38 +382,30 @@ describe('read-only usage JSON', () => {
     expect(result.account).not.toHaveProperty('banked');
   });
 
-  it("on macOS, reads Claude Code's Keychain entry past a credentials file whose login is gone", async () => {
+  it("on macOS, reads Claude Code's Keychain entry before any credentials file", async () => {
     const platform = Object.getOwnPropertyDescriptor(process, 'platform');
 
-    const config = (await import('node:fs')).mkdtempSync(
-      (await import('node:path')).join((await import('node:os')).tmpdir(), 'claude-config-'),
-    );
-
     Object.defineProperty(process, 'platform', { value: 'darwin' });
-    process.env['CLAUDE_CONFIG_DIR'] = config;
 
     try {
       auth.readClaudeCodeFileToken.mockReturnValue({
         ...claudeCodeFile,
-        accessToken: 'dead-access',
+        accessToken: 'file-access',
       });
       auth.getClaudeKeychainToken.mockResolvedValue(credentials);
 
-      const fetch = mock(async (_url: string | URL | Request, init?: RequestInit) =>
-        new Headers(init?.headers).get('Authorization') === 'Bearer dead-access'
-          ? new Response(null, { status: 401 })
-          : Response.json({ five_hour: { utilization: 42 } }),
-      );
+      const fetch = mock().mockResolvedValue(Response.json({ five_hour: { utilization: 42 } }));
 
       const result = await queryUsageJson(request('claude-code'), { signal: signal(), fetch });
 
       if (!result.ok) throw new Error('Expected result');
 
       expect(result.account).toMatchObject({ credentialSource: 'claude-code', status: 'success' });
+      expect(
+        fetch.mock.calls.map(([, init]) => new Headers(init?.headers).get('Authorization')),
+      ).toEqual(['Bearer secret-access']);
     } finally {
       if (platform) Object.defineProperty(process, 'platform', platform);
-
-      (await import('node:fs')).rmSync(config, { recursive: true, force: true });
     }
   });
 

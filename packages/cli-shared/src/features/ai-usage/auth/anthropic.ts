@@ -10,13 +10,18 @@ import { readJsonFile } from './json';
 
 const CLAUDE_CODE_KEYCHAIN_SERVICE = 'Claude Code-credentials';
 
-const readClaudeKeychainJson = async (): Promise<Record<string, unknown> | null> => {
-  const result = await runCapture('security', [
-    'find-generic-password',
-    '-s',
-    CLAUDE_CODE_KEYCHAIN_SERVICE,
-    '-w',
-  ]);
+// oxlint-disable-next-line visor/comments -- a Keychain prompt nobody answers never ends on its own
+// A Keychain prompt nobody answers would hold the read forever, so it gives up after five seconds.
+const readClaudeKeychainJson = async (
+  signal?: AbortSignal,
+): Promise<Record<string, unknown> | null> => {
+  const timeout = AbortSignal.timeout(5000);
+
+  const result = await runCapture(
+    'security',
+    ['find-generic-password', '-s', CLAUDE_CODE_KEYCHAIN_SERVICE, '-w'],
+    { signal: signal ? AbortSignal.any([signal, timeout]) : timeout },
+  );
 
   if (result.exitCode !== 0 || !result.stdout.trim()) return null;
 
@@ -48,8 +53,10 @@ const parseClaudeCredentials = (
   };
 };
 
-export const getClaudeKeychainToken = async (): Promise<KeychainCredentials | null> =>
-  parseClaudeCredentials(await readClaudeKeychainJson());
+export const getClaudeKeychainToken = async (
+  signal?: AbortSignal,
+): Promise<KeychainCredentials | null> =>
+  parseClaudeCredentials(await readClaudeKeychainJson(signal));
 
 // On Linux Claude Code keeps its login in a file rather than the Keychain, so reading it never prompts.
 export const readClaudeCodeFileToken = (): KeychainCredentials | null =>
