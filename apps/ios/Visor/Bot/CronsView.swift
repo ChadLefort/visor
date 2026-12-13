@@ -41,8 +41,10 @@ struct CronsView: View {
       }
     }
     .overlay {
-      if crons.isEmpty {
-        ContentUnavailableView("No crons", systemImage: "clock", description: Text("Tap + to schedule one."))
+      if app.dashboard != nil, crons.isEmpty {
+        MascotEmptyState(
+          title: "No crons", message: "Chats you schedule run here on their own.",
+          primary: .init(label: "New cron", symbol: "plus") { creating = true })
       }
     }
     .navigationDestination(item: $opened) { CronDetail(id: $0, switches: switches) }

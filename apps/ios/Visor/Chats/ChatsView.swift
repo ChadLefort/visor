@@ -221,39 +221,11 @@ private struct NoChats: View {
   let inWork: Int
 
   var body: some View {
-    VStack(spacing: 12) {
-      MascotMark().frame(width: 96, height: 96).accessibilityHidden(true)
-
-      VStack(spacing: 6) {
-        Text("No chats yet").font(.title3.weight(.semibold)).foregroundStyle(Palette.text)
-
-        Text("Ask anything. Pick a project to keep it in Work.")
-          .font(.subheadline)
-          .foregroundStyle(Palette.muted)
-          .multilineTextAlignment(.center)
-      }
-
-      Button("New chat", systemImage: "square.and.pencil") { app.compose = NewChatRequest() }
-        .fontWeight(.semibold)
-        .buttonStyle(.glassProminent)
-        .tint(Palette.accent)
-        .padding(.top, 8)
-
-      if inWork > 0 {
-        Button {
-          app.show(Place.work.path)
-        } label: {
-          HStack(spacing: 4) {
-            Text(inWork == 1 ? "1 chat in Work" : "\(inWork) chats in Work")
-            Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
-          }
-          .font(.subheadline.weight(.medium))
-        }
-        .foregroundStyle(Palette.accent)
-        .padding(.top, 4)
-      }
-    }
-    .padding(.horizontal, 32)
+    MascotEmptyState(
+      title: "No chats yet", message: "Ask anything. Pick a project to keep it in Work.",
+      primary: .init(label: "New chat", symbol: "square.and.pencil") { app.compose = NewChatRequest() },
+      link: inWork > 0
+        ? .init(label: inWork == 1 ? "1 chat in Work" : "\(inWork) chats in Work") { app.show(Place.work.path) } : nil)
   }
 }
 

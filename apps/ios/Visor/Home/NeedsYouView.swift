@@ -51,10 +51,10 @@ struct NeedsYouView: View {
       if let problem = app.live.needsProblem {
         ContentUnavailableView(
           "Can't read what needs you", systemImage: "exclamationmark.triangle", description: Text(problem))
-      } else if app.live.needsLoaded && app.live.needs.rows.isEmpty && !app.live.needs.loading {
-        ContentUnavailableView(
-          "Nothing needs you", systemImage: "checkmark.circle",
-          description: Text("Approvals, blockers and questions land here."))
+      } else if app.live.needsLoaded && app.live.needs.rows.isEmpty && !app.live.needs.loading
+        && (app.dashboard?.running ?? []).isEmpty
+      {
+        MascotEmptyState(title: "Nothing needs you", message: "Approvals, blockers and questions land here.")
       }
     }
   }

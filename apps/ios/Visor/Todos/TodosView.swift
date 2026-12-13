@@ -48,8 +48,9 @@ struct TodosView: View {
     .sensoryFeedback(.success, trigger: completed)
     .overlay {
       if app.dashboard?.todos?.isEmpty ?? false {
-        ContentUnavailableView(
-          "No todos", systemImage: "checkmark.circle", description: Text("Tap + to add one, or ask Visor to."))
+        MascotEmptyState(
+          title: "No todos", message: "Add one, or ask Visor to.",
+          primary: .init(label: "Add a todo", symbol: "plus") { app.addingTodo = true })
       } else if !todos.isEmpty, groups.today.isEmpty, groups.upcoming.isEmpty, groups.someday.isEmpty,
         groups.completed.isEmpty
       {

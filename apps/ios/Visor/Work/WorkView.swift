@@ -93,9 +93,9 @@ struct WorkView: View {
       if board?.isEmpty == true, searching {
         ContentUnavailableView.search(text: query)
       } else if board?.isEmpty == true, !showsAssigned {
-        ContentUnavailableView(
-          "No work", systemImage: Place.work.symbol,
-          description: Text("Tickets and chats in your projects show here."))
+        MascotEmptyState(
+          title: "No work yet", message: "Tickets and chats in your projects show here.",
+          primary: .init(label: "New chat", symbol: "square.and.pencil") { app.compose = NewChatRequest() })
       }
     }
     .overlay {
