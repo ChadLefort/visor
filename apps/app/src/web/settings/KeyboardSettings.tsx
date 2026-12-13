@@ -23,11 +23,15 @@ import { X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { FC, KeyboardEvent, ReactNode, RefObject } from 'react';
 import { Button, Dialog, Popover, TextField } from 'react-aria-components';
+import { useStore } from 'zustand';
 
 import { useDashboard } from '~/web/data/dashboard';
 import { useSaveKeybindings } from '~/web/keys/hooks';
+import { setVimPreference } from '~/web/keys/vim-preference';
+import { preferences } from '~/web/preferences/store';
 
 import { PanelFilter, SettingsPanel } from './SettingsPanel';
+import { SettingSwitch } from './SettingSwitch';
 import { usePinnedKeys } from './usePinnedKeys';
 
 const GROUPS = objectKeys(KEY_GROUPS);
@@ -380,6 +384,7 @@ export const KeyboardSettings: FC = () => {
   const [filter, setFilter] = useState('');
   const query = filter.trim().toLowerCase();
   const mac = isMac();
+  const vim = useStore(preferences, (state) => state.vim);
   // The owner's own Vim mappings live here too, but in Settings, Editor, with their own controls.
   const { vimMappings, ...actionKeys } = bindings;
   const changed = Object.keys(actionKeys).length;
@@ -396,6 +401,12 @@ export const KeyboardSettings: FC = () => {
   return (
     <fieldset className="settings-section settings-keyboard" data-setting-id="keyboard.keys">
       <legend>Keyboard</legend>
+      <SettingSwitch
+        label="Vim mode"
+        settingId="keyboard.vim"
+        isSelected={vim}
+        onChange={setVimPreference}
+      />
       <SettingsPanel
         title="Keys"
         toolbar={

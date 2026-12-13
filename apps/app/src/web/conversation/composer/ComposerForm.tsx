@@ -680,7 +680,7 @@ const ComposerToolbar = ({
     )}
     {children}
     <ShellModeControls shell={composer.shell} />
-    <VimToggle enabled={composer.vimEnabled} vim={composer.vim} />
+    {composer.vimEnabled && <VimToggle vim={composer.vim} />}
     {!composer.shell?.mode && dictating.available && <DictateButton dictating={dictating} />}
     <SendOrStop
       {...{ content, images, files, picked, pending, sendDisabled, sendLabel, working, composer }}
@@ -762,25 +762,23 @@ const ShellModeControls: FC<{ shell?: ShellMode }> = ({ shell }) => {
   );
 };
 
-type VimToggleProps = { enabled: boolean; vim: ComposerState['vim'] };
+type VimToggleProps = { vim: ComposerState['vim'] };
 
-const VimToggle = ({ enabled, vim }: VimToggleProps) => {
+const VimToggle = ({ vim }: VimToggleProps) => {
   const shown = vim.mode ? vimModeLabel(vim.mode) : 'VIM';
 
   return (
     <TooltipTrigger>
       <ToggleButton
         className="vim-toggle"
-        isSelected={enabled}
+        isSelected
         onChange={setVimPreference}
         aria-label={`Vim mode: ${shown}`}
       >
         {shown}
         {vim.pending && <span className="vim-pending">{vim.pending}</span>}
       </ToggleButton>
-      <Tooltip placement="top">
-        {enabled ? 'Vim mode on. Esc for normal mode' : 'Turn on Vim mode'}
-      </Tooltip>
+      <Tooltip placement="top">Vim mode on. Esc for normal mode</Tooltip>
     </TooltipTrigger>
   );
 };

@@ -91,7 +91,10 @@ const SECTION_LIST = [
     id: 'keyboard',
     group: 'General',
     title: 'Keyboard',
-    settings: [{ id: 'keyboard.keys', label: 'Keys' }],
+    settings: [
+      { id: 'keyboard.vim', label: 'Vim mode' },
+      { id: 'keyboard.keys', label: 'Keys' },
+    ],
     terms: ['shortcuts', 'keybindings', 'vim', 'leader'],
   },
   {

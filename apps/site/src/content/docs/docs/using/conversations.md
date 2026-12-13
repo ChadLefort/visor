@@ -121,7 +121,7 @@ If a turn ends or stops without written text, Visor shows "The model ended witho
 
 ### Vim in text boxes
 
-With Vim mode on, Markdown boxes for the composer, tasks, crons, descriptions, comments, and reviews start in insert mode using the editor's Vim mappings and text objects like `daq`. Exit insert mode with Esc, `jj`, or `hh`. In the composer, a second Esc moves focus to the conversation for scrolling with Ctrl+D, Ctrl+U, Ctrl+F, and Ctrl+B, and Enter in normal mode sends.
+Turn on **Vim mode** in Settings, Keyboard. While it's on, the composer shows the current mode, and clicking it turns Vim off. With Vim mode on, Markdown boxes for the composer, tasks, crons, descriptions, comments, and reviews start in insert mode using the editor's Vim mappings and text objects like `daq`. Exit insert mode with Esc, `jj`, or `hh`. In the composer, a second Esc moves focus to the conversation for scrolling with Ctrl+D, Ctrl+U, Ctrl+F, and Ctrl+B, and Enter in normal mode sends.
 
 Single-line fields such as **What needs doing?**, filters, search, and Settings use picker Vim (`w`, `b`, `e`, `x`, `dw`, `ciw`, `cc`, `u`, Ctrl+H/J/K/L to switch panes, `i`/`a`/`I`/`A` to type, Enter to submit, and a second Esc to clear search). Fields inside dialogs and popovers keep Esc to close.
 

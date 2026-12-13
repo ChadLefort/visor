@@ -264,7 +264,7 @@ test("holds the status line's place while the model and limits load, so the tool
 
   const toolbar = () =>
     page.evaluate(() =>
-      ['.composer', '.composer .vim-toggle', '.composer .send-button'].map((selector) => {
+      ['.composer', '.composer .send-button'].map((selector) => {
         const box = document.querySelector(selector)?.getBoundingClientRect();
 
         return box && [box.left, box.top, box.width, box.height].map(Math.round);
