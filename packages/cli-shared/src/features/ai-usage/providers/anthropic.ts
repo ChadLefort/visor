@@ -367,6 +367,23 @@ const fetchClaudeCodeFileUsage = async (
 
 type ReadOnlyOptions = UsageRequestOptions & { signal: AbortSignal };
 
+// oxlint-disable-next-line visor/comments -- Claude Code's macOS login store is the Keychain
+// On macOS Claude Code signs in through the Keychain, so a credentials file there can be a dead
+// copy, like one a run without Keychain access left. Its refusal falls through to the Keychain.
+const claudeCodeLoginUsage = async (
+  options: UsageRequestOptions = {},
+): Promise<ProviderResult | null> => {
+  const file = readClaudeCodeFileToken();
+  const fromFile = file && (await fetchClaudeCodeFileUsage(file, options));
+  const mac = process.platform === 'darwin';
+
+  if (fromFile && !(mac && fromFile.signInRequired)) return fromFile;
+
+  const keychain = mac ? await getClaudeKeychainToken() : null;
+
+  return keychain ? fetchAnthropicUsage(keychain.accessToken, options) : (fromFile ?? null);
+};
+
 const named = (result: ProviderResult): ProviderResult => {
   const accountName = claudeCodeAccountName();
 
@@ -390,37 +407,21 @@ export const fetchReadOnlyClaudeCodeUsage = async (
 ): Promise<ProviderResult | null> => {
   options.signal.throwIfAborted();
 
-  const file = readClaudeCodeFileToken();
+  const result = await claudeCodeLoginUsage(options);
 
-  if (file) {
-    options.onSource?.('claude-code');
-
-    return named(await fetchClaudeCodeFileUsage(file, options));
-  }
-
-  const keychain = process.platform === 'darwin' ? await getClaudeKeychainToken() : null;
-
-  if (!keychain) return null;
+  if (!result) return null;
 
   options.onSource?.('claude-code');
 
-  return named(await fetchAnthropicUsage(keychain.accessToken, options));
+  return named(result);
 };
 
 // Claude Code signs in with a file on Linux and the Keychain on macOS; its usage is its own account.
 const fetchClaudeCodeUsage = async (): Promise<ProviderResult> => {
   const claudeCode = STATIC_USAGE_PROVIDERS['claude-code'];
-  const file = readClaudeCodeFileToken();
+  const result = await claudeCodeLoginUsage();
 
-  if (file) return named({ ...(await fetchClaudeCodeFileUsage(file)), ...claudeCode });
-
-  // oxlint-disable-next-line visor/comments -- Claude Code owns refreshing its Keychain token
-  // Only Claude Code refreshes its Keychain login, so this reads it as it is.
-  const keychain = await getClaudeKeychainToken();
-
-  return keychain
-    ? named({ ...(await fetchAnthropicUsage(keychain.accessToken)), ...claudeCode })
-    : createNotConfiguredResult(claudeCode);
+  return result ? named({ ...result, ...claudeCode }) : createNotConfiguredResult(claudeCode);
 };
 
 const fetchPiOnlyUsage = async (): Promise<ProviderResult> =>
