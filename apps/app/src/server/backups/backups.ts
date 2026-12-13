@@ -1,4 +1,4 @@
-import { readdir, rm } from 'node:fs/promises';
+import { chmod, lstat, mkdir, readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { knownCommit } from '@visor/shared/build/build-version';
@@ -9,6 +9,7 @@ import { backupsDirectory, currentStash } from '@visor/shared/profile/profile-di
 import {
   checkInside,
   cloneCopy,
+  exists,
   isDirectory,
   makePrivateDirectory,
   moveEntry,
@@ -55,16 +56,62 @@ export const backupDirectory = async (home: string, name: string) => {
   return directory;
 };
 
+const hasSkippedDirectory = async (path: string, skip: ReadonlySet<string>): Promise<boolean> => {
+  if (!(await isDirectory(path))) return false;
+
+  for (const entry of await readdir(path, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+
+    if (skip.has(entry.name) || (await hasSkippedDirectory(join(path, entry.name), skip))) {
+      return true;
+    }
+  }
+
+  return false;
+};
+
+const copyEntry = async (
+  home: string,
+  platform: Platform,
+  from: string,
+  to: string,
+  skip?: ReadonlySet<string>,
+): Promise<void> => {
+  if (!skip || !(await hasSkippedDirectory(from, skip))) {
+    await cloneCopy(home, platform, from, to);
+
+    return;
+  }
+
+  checkInside(home, from);
+  checkInside(home, to);
+
+  if (await exists(to)) throw new Error(`${to} is in the way; nothing was changed for it.`);
+
+  const info = await lstat(from);
+
+  await mkdir(to, { recursive: true, mode: 0o700 });
+
+  for (const entry of await readdir(from, { withFileTypes: true })) {
+    if (entry.isDirectory() && skip.has(entry.name)) continue;
+
+    await copyEntry(home, platform, join(from, entry.name), join(to, entry.name), skip);
+  }
+
+  await chmod(to, info.mode & 0o777);
+};
+
 const copyParts = async (place: BackupPlace, into: string) => {
   let copied = 0;
 
   for (const part of backupParts(place)) {
     for (const entry of await entriesOf(part.live, part)) {
-      await cloneCopy(
+      await copyEntry(
         place.home,
         place.platform,
         join(part.live, entry),
         join(into, part.at, entry),
+        part.skipIn?.(entry),
       );
       copied += 1;
     }
@@ -172,12 +219,32 @@ const deleteOldest = async (home: string, names: string[], keep: number) => {
   return doomed;
 };
 
-export const pruneAutomatic = async (home: string, keep: number) =>
-  deleteOldest(
-    home,
-    (await readBackups(home)).filter((item) => item.made === 'update').map((item) => item.name),
-    keep,
-  );
+export const stagePruneAutomatic = async (home: string, keep: number) => {
+  const names = (await readBackups(home))
+    .filter((item) => item.made === 'update')
+    .map((item) => item.name);
+
+  const doomed = names.slice(0, Math.max(0, names.length - keep));
+  const staged: string[] = [];
+
+  for (const name of doomed) {
+    const from = await backupDirectory(home, name);
+    const path = `${from}${PARTIAL}`;
+
+    checkInside(home, path);
+    await moveEntry(from, path);
+    staged.push(path);
+  }
+
+  return staged;
+};
+
+export const removeStagedBackups = async (home: string, paths: string[]) => {
+  for (const path of paths) {
+    checkInside(home, path);
+    await rm(path, { recursive: true, force: true });
+  }
+};
 
 export const pruneAll = async (home: string, keep: number) => {
   const backups = await readBackups(home);

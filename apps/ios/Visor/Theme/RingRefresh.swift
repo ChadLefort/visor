@@ -32,7 +32,7 @@ struct RingRefresh: ViewModifier {
   func body(content: Content) -> some View {
     content
       .onScrollGeometryChange(for: Edge.self) {
-        Edge(top: $0.contentInsets.top, offset: $0.contentOffset.y)
+        Edge(top: $0.contentInsets.top, offset: min($0.contentOffset.y, 0))
       } action: {
         // oxlint-disable-next-line visor/comments -- UIRefreshControl grows the scroll view's inset while refreshing
         // The refresh control adds its own height to the top inset while it runs, so the gap is measured from

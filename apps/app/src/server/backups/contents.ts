@@ -7,7 +7,14 @@ import { PI_AGENT, VISOR_PROFILE } from '@visor/shared/profile/profile-layout';
 
 export type BackupSources = { home: string; agent: string };
 
-export type BackupPart = { live: string; at: string; holds: (entry: string) => boolean };
+export type BackupPart = {
+  live: string;
+  at: string;
+  holds: (entry: string) => boolean;
+  skipIn?: (entry: string) => ReadonlySet<string> | undefined;
+};
+
+const CHAT_SKIPPED_DIRECTORIES: ReadonlySet<string> = new Set(['node_modules']);
 
 const PI_ENTRIES = new Set([
   'auth.json',
@@ -38,7 +45,12 @@ export const backupParts = (sources: BackupSources): BackupPart[] => {
   checkInside(sources.home, profile);
 
   return [
-    { live: profile, at: VISOR_PROFILE, holds: (entry) => !PROFILE_SKIPS(entry) },
+    {
+      live: profile,
+      at: VISOR_PROFILE,
+      holds: (entry) => !PROFILE_SKIPS(entry),
+      skipIn: (entry) => (entry === 'chats' ? CHAT_SKIPPED_DIRECTORIES : undefined),
+    },
     ...(piLeftOut(sources)
       ? []
       : [{ live: sources.agent, at: PI_AGENT, holds: (entry: string) => PI_ENTRIES.has(entry) }]),
@@ -48,12 +60,18 @@ export const backupParts = (sources: BackupSources): BackupPart[] => {
 export const entriesOf = async (directory: string, part: BackupPart) =>
   (await readdir(directory).catch((): string[] => [])).filter(part.holds).sort();
 
-export const sizeOf = async (path: string): Promise<number> => {
+export const sizeOf = async (path: string, skip?: ReadonlySet<string>): Promise<number> => {
   const info = await lstat(path);
 
   if (!info.isDirectory()) return info.size;
 
-  const sizes = await Promise.all((await readdir(path)).map((entry) => sizeOf(join(path, entry))));
+  const entries = await readdir(path, { withFileTypes: true });
+
+  const included = skip
+    ? entries.filter((entry) => !(entry.isDirectory() && skip.has(entry.name)))
+    : entries;
+
+  const sizes = await Promise.all(included.map((entry) => sizeOf(join(path, entry.name), skip)));
 
   return info.size + sizes.reduce((total, next) => total + next, 0);
 };
@@ -63,7 +81,7 @@ export const copySize = async (parts: BackupPart[], directoryOf: (part: BackupPa
 
   for (const part of parts) {
     for (const entry of await entriesOf(directoryOf(part), part)) {
-      total += await sizeOf(join(directoryOf(part), entry));
+      total += await sizeOf(join(directoryOf(part), entry), part.skipIn?.(entry));
     }
   }
 

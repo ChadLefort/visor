@@ -13,11 +13,13 @@ import {
   deleteBackup,
   formatBackupLines,
   pruneAll,
-  pruneAutomatic,
   readBackups,
+  removeStagedBackups,
   removeUnfinished,
+  stagePruneAutomatic,
 } from './backups';
 import { pretendPlace, put, read, temporaryHome } from './backups.fixture';
+import { backupParts, copySize } from './contents';
 
 const listing = async (directory: string) => (await readdir(directory)).sort();
 
@@ -73,6 +75,40 @@ test('a backup holds the profile but its log, locks and sockets, and only what V
   ]);
 });
 
+test('a backup skips node_modules inside chat folders while keeping chat files, nested code, and symlinks', async () => {
+  await using home = await temporaryHome();
+
+  const chats = join(home.path, '.config/visor/chats');
+
+  await put(join(chats, 'note.txt'), 'hello');
+  await put(join(chats, 'study-app/package.json'), '{"name":"study"}');
+  await put(join(chats, 'study-app/src/index.ts'), 'export const x = 1;');
+  await put(join(chats, 'study-app/node_modules/pkg/index.js'), 'x'.repeat(20_000));
+  await put(join(chats, 'study-app/packages/web/src/app.ts'), 'export {};');
+  await put(join(chats, 'study-app/packages/web/node_modules/dep/index.js'), 'y'.repeat(20_000));
+  await symlink('/elsewhere/shared', join(chats, 'study-app/link'));
+
+  const place = pretendPlace(home.path);
+  const planned = await copySize(backupParts(place), (part) => part.live);
+
+  expect(planned).toBeLessThan(10_000);
+
+  const { folder } = await createBackup(place, 'update', '0.1.0 (abc123def)');
+  const copiedChats = join(folder, '.config/visor/chats');
+
+  expect(await listing(copiedChats)).toEqual(['note.txt', 'study-app']);
+  expect(await listing(join(copiedChats, 'study-app'))).toEqual([
+    'link',
+    'package.json',
+    'packages',
+    'src',
+  ]);
+  expect(await listing(join(copiedChats, 'study-app/packages/web'))).toEqual(['src']);
+  expect(await read(join(copiedChats, 'study-app/src/index.ts'))).toBe('export const x = 1;');
+  expect(await readlink(join(copiedChats, 'study-app/link'))).toBe('/elsewhere/shared');
+  expect(await exists(join(copiedChats, 'study-app/node_modules'))).toBe(false);
+});
+
 test('a Pi directory outside home is left out, and the profile is still backed up', async () => {
   await using home = await temporaryHome();
 
@@ -122,7 +158,7 @@ test('a backup with nothing to copy leaves nothing behind, and one during a tria
   await expect(createBackup(place, 'manual')).rejects.toThrow('fresh-user trial');
 });
 
-test('pruneAutomatic keeps manual and upgrade backups; pruneAll still keeps upgrade backups', async () => {
+test('stagePruneAutomatic keeps manual and upgrade backups; pruneAll still keeps upgrade backups', async () => {
   await using home = await temporaryHome();
 
   await put(join(home.path, '.config/visor/config.json'), '{}');
@@ -137,7 +173,10 @@ test('pruneAutomatic keeps manual and upgrade backups; pruneAll still keeps upgr
     await createBackup(place, 'update'),
   ];
 
-  expect(await pruneAutomatic(home.path, 2)).toEqual([updates[0]?.name]);
+  const staged = await stagePruneAutomatic(home.path, 2);
+
+  expect(staged).toHaveLength(1);
+  await removeStagedBackups(home.path, staged);
   expect(await backupNames(home.path)).toEqual([
     manual.name,
     upgrade.name,

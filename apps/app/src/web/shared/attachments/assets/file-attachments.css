@@ -4,17 +4,14 @@
   cursor: pointer;
 }
 
-.file-chip-open > span:first-of-type {
+.file-chip-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.file-chip-open svg {
+.file-chip-open > svg {
   flex-shrink: 0;
-}
-
-.file-chip-open svg:not(.loading-ring) {
   color: var(--dim);
 }
 

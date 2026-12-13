@@ -18,9 +18,10 @@ import { configureLogging } from '~/server/logging/logging';
 import {
   backupNames,
   createBackup,
-  pruneAutomatic,
   readBackups,
+  removeStagedBackups,
   removeUnfinished,
+  stagePruneAutomatic,
 } from './backups';
 import type { BackupPlace } from './backups';
 import { backupParts, copySize, piLeftOutNote } from './contents';
@@ -61,6 +62,11 @@ type Work = { place: BackupPlace; options: StartupBackups };
 
 type Outcome = Pick<BackupResult, 'outcome' | 'message'> & { backupName?: string };
 
+export type StartupBackupOutcome = {
+  format?: StorageFormat;
+  finishPrune?: () => Promise<void>;
+};
+
 type RecordedResult = { result: BackupResult; upgrade?: boolean; backupName?: string };
 
 const knownBuild = (build: string | undefined) => (knownCommit(build) ? build : undefined);
@@ -89,7 +95,7 @@ const tooLittleRoom = async ({ place, options }: Work, bytes: () => Promise<numb
 const withPiNote = (message: string, place: BackupPlace, left: boolean) =>
   left ? `${message} ${piLeftOutNote(place)}` : message;
 
-const backUp = async (work: Work, made: BackupMade): Promise<Outcome> => {
+const backUp = async (work: Work, made: BackupMade, stagedPrunes: string[]): Promise<Outcome> => {
   const { place } = work;
   const short = await tooLittleRoom(work, () => copySize(backupParts(place), (part) => part.live));
 
@@ -97,7 +103,9 @@ const backUp = async (work: Work, made: BackupMade): Promise<Outcome> => {
 
   const backup = await createBackup(place, made, knownBuild(work.options.build));
 
-  if (made === 'update') await pruneAutomatic(place.home, readSettings(place.home).keep);
+  if (made === 'update') {
+    stagedPrunes.push(...(await stagePruneAutomatic(place.home, readSettings(place.home).keep)));
+  }
 
   return {
     outcome: 'done',
@@ -134,7 +142,10 @@ const attempt = async (
   try {
     const { outcome, message, backupName } = await run();
 
-    return { result: { action, at, outcome, message }, ...(backupName ? { backupName } : {}) };
+    return {
+      result: { action, at, outcome, message },
+      ...(backupName ? { backupName } : {}),
+    };
   } catch (error) {
     return {
       result: {
@@ -249,6 +260,7 @@ const runAll = async (
   onUpgradeChange: (upgrade: boolean) => void,
 ) => {
   const entries: RecordedResult[] = [];
+  const stagedPrunes: string[] = [];
   let missedUpgradeBackup = state.missedUpgradeBackup;
   let pinnedUpgrade = state.pinnedUpgrade;
   let format = initialFormat;
@@ -282,7 +294,10 @@ const runAll = async (
 
   if (requestedBackup || automaticBackup) {
     const made: BackupMade = upgrade ? 'upgrade' : requestedBackup ? 'manual' : 'update';
-    const { result, backupName } = await attempt(work, 'backup', () => backUp(work, made));
+
+    const { result, backupName } = await attempt(work, 'backup', () =>
+      backUp(work, made, stagedPrunes),
+    );
 
     entries.push({ result, upgrade, backupName });
 
@@ -297,7 +312,7 @@ const runAll = async (
     }
   }
 
-  return { entries, format, missedUpgradeBackup, pinnedUpgrade };
+  return { entries, format, missedUpgradeBackup, pinnedUpgrade, stagedPrunes };
 };
 
 // Another backend still holds the profile: the request waits for the next start, and so does the
@@ -385,9 +400,7 @@ const handleStartupError = async (
   logger.error('Visor could not check its backups: {reason}', { reason });
 };
 
-export const backUpAtStart = async (
-  options: StartupBackups,
-): Promise<StorageFormat | undefined> => {
+export const backUpAtStart = async (options: StartupBackups): Promise<StartupBackupOutcome> => {
   let upgradeNeeded = false;
 
   try {
@@ -398,7 +411,7 @@ export const backUpAtStart = async (
 
     const initialFormat = await inspectProfileFormat(sharedProfilePaths(options.home).database);
 
-    if (!pending && initialFormat.status === 'newer') return initialFormat;
+    if (!pending && initialFormat.status === 'newer') return { format: initialFormat };
 
     const alreadyPinned =
       initialFormat.status === 'upgrade' &&
@@ -422,7 +435,7 @@ export const backUpAtStart = async (
         );
       }
 
-      return initialFormat;
+      return { format: initialFormat };
     }
 
     if (!(await profileFree(options))) {
@@ -439,12 +452,12 @@ export const backUpAtStart = async (
         ),
       );
 
-      return initialFormat;
+      return { format: initialFormat };
     }
 
     const agent = await (options.agent ?? piAgentDirectory)();
 
-    const { entries, format, missedUpgradeBackup, pinnedUpgrade } = await runAll(
+    const { entries, format, missedUpgradeBackup, pinnedUpgrade, stagedPrunes } = await runAll(
       { options, place: { ...options, agent } },
       pending,
       update,
@@ -466,10 +479,15 @@ export const backUpAtStart = async (
       composeState(nextBuild, last, missedUpgradeBackup, pinnedUpgrade),
     );
 
-    return format;
+    return {
+      format,
+      ...(stagedPrunes.length
+        ? { finishPrune: () => removeStagedBackups(options.home, stagedPrunes) }
+        : {}),
+    };
   } catch (error) {
     await handleStartupError(options, upgradeNeeded, error);
 
-    return undefined;
+    return {};
   }
 };

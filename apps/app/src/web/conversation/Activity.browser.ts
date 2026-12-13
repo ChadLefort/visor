@@ -24,7 +24,7 @@ const checkTextOnlyMotion = async (page: Page) => {
 
       const fixed = [
         heading.querySelector('strong'),
-        heading.querySelector(':scope > span[aria-hidden="true"]'),
+        heading.querySelector(':scope > span[aria-hidden="true"]:not(.loading-ring)'),
       ];
 
       const rects = () =>
@@ -75,7 +75,7 @@ const computedColor = (page: Page, value: string) =>
     return computed;
   }, value);
 
-const runningIcons = (page: Page) => page.locator('.sidebar .ticket-status-icon svg');
+const runningIcons = (page: Page) => page.locator('.sidebar .ticket-status-icon .loading-ring');
 
 const checkRunningIcons = async (page: Page) => {
   const green = await computedColor(page, 'var(--teal)');
@@ -93,6 +93,11 @@ const checkRunningIcons = async (page: Page) => {
       green,
     ),
   ).toBe(true);
+  expect(
+    await page
+      .locator('.message-heading .loading-ring')
+      .evaluate((ring) => getComputedStyle(ring).color),
+  ).toBe(green);
 };
 
 const checkReducedMotion = async (page: Page) => {
@@ -105,7 +110,7 @@ const checkReducedMotion = async (page: Page) => {
     await page.evaluate(() => {
       const label = document.querySelector('.working-label');
       const shimmer = label?.querySelector('.working-shimmer');
-      const icons = [...document.querySelectorAll('.sidebar .ticket-status-icon svg')];
+      const icons = [...document.querySelectorAll('.sidebar .ticket-status-icon .loading-ring')];
 
       return {
         stillText:

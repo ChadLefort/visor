@@ -7,6 +7,7 @@ test('each step runs from the one before, with its parts beside it and the exec 
     startupSummary({
       steps: [
         ['daemon code', 40.4],
+        ['backups', 55],
         ['server bundle', 380],
         ['profile', 415.2],
         ['app', 445],
@@ -21,7 +22,7 @@ test('each step runs from the one before, with its parts beside it and the exec 
     total: 675,
     build: '',
     phases:
-      'before exec 170 ms (login shell 130 ms), daemon code 40 ms, server bundle 340 ms, profile 35 ms (migrations 2 ms), app 30 ms (sandbox rules 1 ms, Pi Durable 7 ms), listening 5 ms, control socket 55 ms',
+      'before exec 170 ms (login shell 130 ms), daemon code 40 ms, backups 15 ms, server bundle 325 ms, profile 35 ms (migrations 2 ms), app 30 ms (sandbox rules 1 ms, Pi Durable 7 ms), listening 5 ms, control socket 55 ms',
   });
 });
 

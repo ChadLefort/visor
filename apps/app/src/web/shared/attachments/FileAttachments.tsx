@@ -44,7 +44,7 @@ const FilePreview: FC<{ file: FileChip & { id: string } }> = ({ file }) => (
       aria-label={`Preview ${file.name}, ${file.size}`}
     >
       <File size={16} aria-hidden="true" />
-      <span>{file.name}</span>
+      <span className="file-chip-name">{file.name}</span>
       <span className="file-chip-size">{file.size}</span>
     </Button>
     <ModalOverlay className="image-preview-overlay dialog-overlay" isDismissable>
@@ -88,7 +88,7 @@ export const FileAttachments: FC<FileAttachmentsProps> = ({ files, onRemove }) =
           ) : (
             <span className="image-chip-open file-chip-open" aria-busy="true">
               <LoadingRing />
-              <span>{file.name}</span>
+              <span className="file-chip-name">{file.name}</span>
             </span>
           )}
           {onRemove && file.id && (

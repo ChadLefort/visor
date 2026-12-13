@@ -151,19 +151,24 @@ const startApplication = async (
   return forgetOnStop(application, store.forget, () => environmentSettled);
 };
 
+// oxlint-disable-next-line visor/comments -- Electrobun dom-ready never fires if the webview fails to load
+// Warm launches defer hashing the bundled runtime until the page loads, with this ceiling
+// in case the web view never finishes loading.
+const WARM_RUNTIME_CHECK_FALLBACK_MS = 10_000;
+
+const { promise: pageLoaded, resolve: markPageLoaded } = Promise.withResolvers<void>();
+
 const started = await startDesktop({
   prepareWindow: async () => prepareDesktopWindow(await root),
   startApplication,
   loadNative: () => import('./electrobun-host'),
   onWindowSetup: () => clock.mark('window setup'),
   onNativeLoaded: () => clock.mark('native code'),
-  onWindow: () => {
-    clock.mark('window');
-    void checkRuntime();
-  },
+  onWindow: () => clock.mark('window'),
   onLaunchShown: () => clock.mark('first frame'),
   onPageLoaded: (application) => {
     clock.mark('page loaded');
+    markPageLoaded();
     void environmentSettled
       .then(() => application.reportLaunch(clock.timing()))
       .catch(() => {
@@ -171,17 +176,19 @@ const started = await startDesktop({
       });
   },
   onStarted: (lifecycle) => {
-    void checkRuntime().catch(async (error: unknown) => {
-      console.error('Visor could not start:', error instanceof Error ? error.message : error);
-      await lifecycle.shutdown().catch(() => {});
+    void Promise.race([pageLoaded, Bun.sleep(WARM_RUNTIME_CHECK_FALLBACK_MS)])
+      .then(() => checkRuntime())
+      .catch(async (error: unknown) => {
+        console.error('Visor could not start:', error instanceof Error ? error.message : error);
+        await lifecycle.shutdown().catch(() => {});
 
-      const { reportDesktopStartupFailure } = await import('./electrobun-host');
+        const { reportDesktopStartupFailure } = await import('./electrobun-host');
 
-      await reportDesktopStartupFailure({
-        message: 'Visor could not start.',
-        detail: 'Application files failed verification. Reinstall Visor and try again.',
+        await reportDesktopStartupFailure({
+          message: 'Visor could not start.',
+          detail: 'Application files failed verification. Reinstall Visor and try again.',
+        });
       });
-    });
 
     for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
       process.on(signal, () => {

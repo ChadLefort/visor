@@ -1,6 +1,6 @@
 import { Database } from 'bun:sqlite';
 import { expect, test } from 'bun:test';
-import { chmod, mkdir, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
 import { CURRENT_SQLITE_SCHEMA_VERSION } from '@earendil-works/pi-durable/storage/sqlite';
@@ -610,4 +610,56 @@ test('records missedUpgradeBackup when startup fails before inspecting and via e
     () => new Date(startedAt + 1000),
   );
   expect(readState(home.path).missedUpgradeBackup).toBeUndefined();
+});
+
+test('pruning moves doomed update backups aside before finishPrune deletes them, and next start sweeps any left behind', async () => {
+  await using home = await temporaryHome();
+
+  await withProfile(home.path);
+  await writeSettings(home.path, { beforeUpdates: true, keep: 1 });
+
+  await createBackup(
+    { ...pretendPlace(home.path), now: () => new Date(2026, 10, 20, 9, 0, 0) },
+    'update',
+    '0.1.0 (aaaaaaa)',
+  );
+
+  await writeState(home.path, { build: '0.1.0 (aaaaaaa)' });
+
+  const backupFolders = async () =>
+    (await readdir(backupsDirectory(home.path))).filter((entry) => !entry.endsWith('.json'));
+
+  const second = await backUpAtStart(
+    starting(home.path, {
+      build: '0.2.0 (bbbbbbb)',
+      now: () => new Date(2026, 10, 20, 9, 1, 0),
+    }),
+  );
+
+  expect((await readBackups(home.path)).map(({ build }) => build)).toEqual(['0.2.0 (bbbbbbb)']);
+  expect(second.finishPrune).toBeFunction();
+  expect(await backupFolders()).toHaveLength(2);
+
+  await second.finishPrune?.();
+  expect(await backupFolders()).toEqual(await backupNames(home.path));
+
+  await backUpAtStart(
+    starting(home.path, {
+      build: '0.3.0 (ccccccc)',
+      now: () => new Date(2026, 10, 20, 9, 2, 0),
+    }),
+  );
+
+  expect((await readBackups(home.path)).map(({ build }) => build)).toEqual(['0.3.0 (ccccccc)']);
+  expect(await backupFolders()).toHaveLength(2);
+
+  const settled = await backUpAtStart(
+    starting(home.path, {
+      build: '0.3.0 (ccccccc)',
+      now: () => new Date(2026, 10, 20, 9, 3, 0),
+    }),
+  );
+
+  expect(settled.finishPrune).toBeUndefined();
+  expect(await backupFolders()).toEqual(await backupNames(home.path));
 });

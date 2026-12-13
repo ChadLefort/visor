@@ -1,5 +1,5 @@
 export type Step =
-  'daemon code' | 'server bundle' | 'profile' | 'app' | 'listening' | 'control socket';
+  'daemon code' | 'backups' | 'server bundle' | 'profile' | 'app' | 'listening' | 'control socket';
 
 export type Part =
   | 'login shell'

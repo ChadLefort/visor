@@ -73,7 +73,7 @@ Change **Listen address**, **Port** and **Browser address** in Settings, Advance
 
 ## Backups
 
-Settings, Backups snapshots `~/.config/visor` and Visor's Pi config files (`auth.json`, `models.json`, `models-store.json`, `settings.json`, `mcp.json`, `agents/` and `prompts/`) into `~/.visor-backups`. Pi sessions, packages, caches, `backend.log` and lock files are excluded.
+Settings, Backups snapshots `~/.config/visor` and Visor's Pi config files (`auth.json`, `models.json`, `models-store.json`, `settings.json`, `mcp.json`, `agents/` and `prompts/`) into `~/.visor-backups`. Pi sessions, packages, caches, `node_modules` in chat folders, `backend.log` and lock files are excluded.
 
 - **Back up now.** Restarts Visor briefly (stopping active replies) to create a manual backup, kept until you delete it.
 - **Back up before each update.** Automatically backs up on the first launch of a new build, pruning the oldest past **Keep**.

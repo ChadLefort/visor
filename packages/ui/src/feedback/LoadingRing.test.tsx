@@ -16,7 +16,7 @@ it('names the ring when it stands for the work and hides it beside words that do
     </>,
   );
 
-  const [named, beside] = container.querySelectorAll('svg');
+  const [named, beside] = container.querySelectorAll('.loading-ring');
 
   expect(getByRole('img', { name: 'Running' }).isSameNode(named ?? null)).toBe(true);
   expect(beside?.getAttribute('aria-hidden')).toBe('true');
@@ -46,7 +46,7 @@ it("holds the mascot's lens only from the size with room for it", () => {
     </>,
   );
 
-  const lenses = [...container.querySelectorAll('svg')].map(
+  const lenses = [...container.querySelectorAll('.loading-ring')].map(
     (ring) => ring.querySelectorAll(`circle[fill="${MASCOT_STEEL.void}"]`).length,
   );
 

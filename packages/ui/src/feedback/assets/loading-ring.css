@@ -1,12 +1,16 @@
 .loading-ring {
+  display: inline-grid;
   flex: none;
   color: var(--teal);
+  vertical-align: middle;
 }
 
-.loading-ring-turn,
-.loading-ring-orbit {
-  transform-box: view-box;
-  transform-origin: center;
+/* oxlint-disable-next-line visor/comments -- WebKit repaints animated SVG <g> elements on the main thread */
+/* Separate stacked SVG layers let WebKit composite the arc and pupil rotations on the GPU. */
+.loading-ring > .loading-ring-layer {
+  grid-area: 1 / 1;
+  display: block;
+  color: inherit;
 }
 
 .loading-ring-turn {
@@ -21,7 +25,7 @@
   transform: translateX(var(--ring-reach));
 }
 
-.loading-ring[data-progress] :is(.loading-ring-turn, .loading-ring-orbit, .loading-ring-arc) {
+.loading-ring[data-progress] :is(.loading-ring-turn, .loading-ring-orbit) {
   animation: none;
 }
 
@@ -45,7 +49,7 @@
 
   /* oxlint-disable-next-line visor/comments -- styles.css stops every animation with !important */
   /* styles.css stops every animation under reduced motion; the arc's pulse is the still form. */
-  .loading-ring:not([data-progress]) .loading-ring-arc {
+  .loading-ring:not([data-progress]) .loading-ring-turn {
     animation: loading-ring-pulse var(--ring-pulse) ease-in-out infinite alternate !important;
   }
 }

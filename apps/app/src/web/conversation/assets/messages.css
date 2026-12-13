@@ -12,7 +12,7 @@
   font-weight: 500;
 }
 
-.message-heading > span {
+.message-heading > span:where(:not(.loading-ring)) {
   font-size: 9px;
   color: var(--dim);
 }

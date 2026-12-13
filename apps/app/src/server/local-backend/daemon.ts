@@ -92,7 +92,7 @@ const prepareDaemonStorage = async (
   const startedAt = Date.now();
 
   // Backups and restores happen here, before anything has the profile open.
-  const checked = shared
+  const backedUp = shared
     ? await modules.backUpAtStart({
         home,
         platform: modules.hostPlatform(),
@@ -100,6 +100,8 @@ const prepareDaemonStorage = async (
         build,
       })
     : undefined;
+
+  const checked = backedUp?.format;
 
   const refuseNewerStorage = async (): Promise<never> => {
     const backup = shared ? await modules.newestCompatibleUpgradeBackup(home) : undefined;
@@ -127,7 +129,7 @@ const prepareDaemonStorage = async (
     await modules.ensureUpgradeBackupTracked(home, build, startedAt);
   }
 
-  return refuseNewerStorage;
+  return { refuseNewerStorage, finishPrune: backedUp?.finishPrune };
 };
 
 const startLoadedDaemon = async (
@@ -148,13 +150,14 @@ const startLoadedDaemon = async (
   const profilePath = options.root ?? modules.sharedProfilePaths(home).root;
   const shared = modules.isSharedProfile(profilePath, home);
 
-  const refuseNewerStorage = await prepareDaemonStorage(modules, {
+  const { refuseNewerStorage, finishPrune } = await prepareDaemonStorage(modules, {
     home,
     profilePath,
     build,
     shared,
   });
 
+  markStartup('backups');
   modules.keepBackendLogRotated(profilePath);
   noteStartupBuild(build);
 
@@ -198,6 +201,8 @@ const startLoadedDaemon = async (
       });
     });
   }
+
+  return finishPrune;
 };
 
 const runBackendDaemon = async (
@@ -232,14 +237,15 @@ const runBackendDaemon = async (
     ]);
   }
 
-  await startLoadedDaemon(options, loaded, runtime);
+  return startLoadedDaemon(options, loaded, runtime);
 };
 
 export const runDaemonMain = async (args: string[], runtime: DaemonRuntime = {}) => {
   let entry: DesktopServerEntry | undefined;
+  let finishPrune: (() => Promise<void>) | undefined;
 
   try {
-    await runBackendDaemon(
+    finishPrune = await runBackendDaemon(
       args,
       (loaded) => {
         entry = loaded;
@@ -265,6 +271,14 @@ export const runDaemonMain = async (args: string[], runtime: DaemonRuntime = {})
 
   // Once the runtime has ended, open connector sockets would otherwise keep this alive.
   void entry?.runtimeEnded().then(() => process.exit());
+
+  if (finishPrune) {
+    void finishPrune().catch((error: unknown) => {
+      logger.warning('Visor could not finish removing pruned backups: {reason}', {
+        reason: error instanceof Error ? error.message : String(error),
+      });
+    });
+  }
 };
 
 if (import.meta.main) {
