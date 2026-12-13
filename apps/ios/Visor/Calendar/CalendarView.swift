@@ -47,7 +47,16 @@ struct CalendarView: View {
             .frame(height: scope == .month ? MonthGrid.height(shown) : nil)
             .animation(.snappy, value: MonthGrid.height(shown))
 
-          if scope == .month { agenda }
+          if scope == .month {
+            agenda
+              .contentMargins(.top, Self.fade, for: .scrollContent)
+              .mask {
+                VStack(spacing: 0) {
+                  LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: Self.fade)
+                  Color.black
+                }
+              }
+          }
         }
         .id(scope)
         .transition(zoomTransition)
@@ -98,6 +107,8 @@ struct CalendarView: View {
       .failureAlert()
     }
   }
+
+  private static let fade: CGFloat = 16
 
   private var pager: some View {
     ScrollView(.horizontal) {
