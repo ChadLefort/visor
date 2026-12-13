@@ -469,13 +469,23 @@ describe('Antigravity error steps and live settings model', () => {
 
       expect(parsed?.model).toBe('Gemini 4 Neon (XHigh)');
       expect(parsed?.messages).toEqual([
-        { id: 'agy-0', role: 'user', text: 'First prompt' },
-        { id: 'agy-1:thinking', role: 'assistant', text: '', thinking: 'Checking...' },
-        { id: 'agy-1:text', role: 'assistant', text: 'Working on it.' },
-        { id: 'agy-2', role: 'user', text: 'Continue' },
+        { id: 'agy-step-10', role: 'user', text: 'First prompt' },
+        { id: 'agy-step-11:thinking', role: 'assistant', text: '', thinking: 'Checking...' },
+        { id: 'agy-step-11:text', role: 'assistant', text: 'Working on it.' },
+        { id: 'agy-step-12', role: 'user', text: 'Continue' },
         { id: 'agy-error-13', role: 'system', text: 'Third-party quota reached.', error: true },
-        { id: 'agy-3', role: 'user', text: 'Try again' },
+        { id: 'agy-step-14', role: 'user', text: 'Try again' },
         { id: 'agy-error-15', role: 'system', text: 'Still rate limited.', error: true },
+      ]);
+
+      const tailSlice = jsonl(
+        { step_index: 12, type: 'USER_INPUT', content: 'Continue' },
+        { step_index: 14, type: 'USER_INPUT', content: 'Try again' },
+      );
+
+      expect(antigravityAdapter.parse(tailSlice, 60).messages.map(({ id }) => id)).toEqual([
+        'agy-step-12',
+        'agy-step-14',
       ]);
 
       const olderSettings = await enrichedWithSettingsAt('2026-11-27T09:00:00Z');

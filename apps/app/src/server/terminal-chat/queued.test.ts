@@ -53,6 +53,65 @@ test('clears the oldest message when what lands reads differently, as an image a
   expect(shown([user('u1', 'Check the build'), user('u2', '[Image #1]')])).toEqual(['Then this']);
 });
 
+test('clears every queued message that a harness merges into one landed user message', () => {
+  const { queued, shown } = watched();
+
+  shown([user('u1', 'Check the build')]);
+  queued.queue(pane, { text: 'I mean pi', images: 0 });
+  queued.queue(pane, { text: 'Also wire alt+m for send now', images: 1 });
+  queued.queue(pane, { text: 'Wait for later', images: 0 });
+
+  expect(
+    shown([user('u1', 'Check the build'), user('u2', 'I mean pi\nAlso wire alt+m for send now')]),
+  ).toEqual(['Wait for later']);
+});
+
+test('keeps a duplicate queued message when only one copy landed', () => {
+  const { queued, shown } = watched();
+
+  shown([user('u1', 'Check the build')]);
+  queued.queue(pane, { text: 'go', images: 0 });
+  queued.queue(pane, { text: 'go', images: 0 });
+
+  expect(shown([user('u1', 'Check the build'), user('u2', 'go')])).toEqual(['go']);
+});
+
+test('keeps a short queued message whose text only appears inside a word of another message', () => {
+  const { queued, shown } = watched();
+
+  shown([user('u1', 'Check the build')]);
+  queued.queue(pane, { text: 'look into the build', images: 0 });
+  queued.queue(pane, { text: 'ok', images: 0 });
+
+  expect(shown([user('u1', 'Check the build'), user('u2', 'look into the build')])).toEqual(['ok']);
+});
+
+test('clears merged image-only and text prompts without consuming an unrelated image-only prompt', () => {
+  const { queued, shown } = watched();
+  const image = { data: 'abc', mimeType: 'image/png' as const };
+
+  shown([user('u1', 'Check the build')]);
+  queued.queue(pane, { text: '', images: 1 });
+  queued.queue(pane, { text: 'Explain this', images: 1 });
+
+  expect(
+    shown([
+      user('u1', 'Check the build'),
+      { id: 'u2', role: 'user', text: 'Explain this', images: [image] },
+    ]),
+  ).toEqual(['']);
+
+  queued.queue(pane, { text: 'And this', images: 0 });
+
+  expect(
+    shown([
+      user('u1', 'Check the build'),
+      { id: 'u2', role: 'user', text: 'Explain this', images: [image] },
+      { id: 'u3', role: 'user', text: 'And this', images: [image] },
+    ]),
+  ).toEqual([]);
+});
+
 test('counts nothing new from a view that reads further back', () => {
   const { queued, shown } = watched();
 

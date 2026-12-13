@@ -17,16 +17,53 @@ const flat = (text: string) => text.replaceAll(/\s+/g, ' ').trim();
 const userIds = (messages: readonly Message[]) =>
   messages.filter((message) => message.role === 'user').map(({ id }) => id);
 
-// oxlint-disable-next-line visor/comments
-// Claude Code can take several queued messages in another order than they were sent.
+const findSegment = (haystack: string, needle: string) => {
+  for (let from = 0; ;) {
+    const index = haystack.indexOf(needle, from);
+
+    if (index === -1) return -1;
+
+    const before = index === 0 || haystack[index - 1] === ' ';
+    const end = index + needle.length;
+    const after = end === haystack.length || haystack[end] === ' ';
+
+    if (before && after) return index;
+
+    from = index + 1;
+  }
+};
+
+// oxlint-disable-next-line visor/comments -- Claude Code and Antigravity can reorder or merge queued prompts into one user turn
+// Harnesses can take queued messages out of order or merge several into one landed user message.
 const take = (prompts: TerminalChatQueued[], landed: Message) => {
-  const text = flat(landed.text);
+  let remaining = flat(landed.text);
+  let remainingImages = landed.images?.length ?? 0;
+  const taken = new Set<string>();
 
-  const match = prompts.findIndex(
-    (prompt) => flat(prompt.text) && text.includes(flat(prompt.text)),
-  );
+  for (const prompt of prompts) {
+    const needle = flat(prompt.text);
 
-  return prompts.filter((_, index) => index !== (match === -1 ? 0 : match));
+    if (!needle) continue;
+
+    const index = findSegment(remaining, needle);
+
+    if (index === -1) continue;
+
+    remaining = `${remaining.slice(0, index)} ${remaining.slice(index + needle.length)}`;
+    remainingImages = Math.max(0, remainingImages - prompt.images);
+    taken.add(prompt.id);
+  }
+
+  for (const prompt of prompts) {
+    if (taken.has(prompt.id) || flat(prompt.text) || prompt.images <= 0) continue;
+
+    if (remainingImages < prompt.images) continue;
+
+    remainingImages -= prompt.images;
+    taken.add(prompt.id);
+  }
+
+  return taken.size > 0 ? prompts.filter(({ id }) => !taken.has(id)) : prompts.slice(1);
 };
 
 const takeSame = (prompts: TerminalChatQueued[], landed: Message) => {

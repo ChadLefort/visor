@@ -272,6 +272,9 @@ test.each(harnesses)(
 const codexSaid = (message: string) =>
   line({ type: 'event_msg', payload: { type: 'user_message', message } });
 
+const antigravitySaid = (text: string) =>
+  line({ type: 'USER_INPUT', cwd, user_input: { items: [{ text }] } });
+
 const sendNowHarnesses = [
   ...harnesses.map((harness) => ({
     ...harness,
@@ -286,6 +289,23 @@ const sendNowHarnesses = [
       line({ type: 'session_meta', payload: { id: 'cx-1', cwd } }) + codexSaid('Check the build'),
     takes: codexSaid,
     keys: ['\u001b'],
+  },
+  {
+    program: 'agy',
+    folder: (home: string) =>
+      join(
+        home,
+        '.gemini',
+        'antigravity-cli',
+        'brain',
+        'agy-session-1',
+        '.system_generated',
+        'logs',
+      ),
+    file: 'transcript.jsonl',
+    started: antigravitySaid('Check the build'),
+    takes: antigravitySaid,
+    keys: ['\u001bm'],
   },
 ];
 

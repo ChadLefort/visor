@@ -576,7 +576,7 @@ const parseAntigravityTranscript = (
 
     if (stepIndex !== undefined) flushErrorsBefore(stepIndex);
 
-    const id = `agy-${index}`;
+    const id = stepIndex !== undefined ? `agy-step-${stepIndex}` : `agy-${index}`;
     const kind = entryKind(entry);
 
     if (kind === 'USER_INPUT') {
@@ -728,6 +728,9 @@ export const antigravityAdapter: FileTranscriptAdapter = {
   parse: (raw, limit) => parseAntigravityTranscript(raw, limit),
   extraWatchPaths: extraAntigravityWatchPaths,
   enrich: enrichAntigravity,
+  // oxlint-disable-next-line visor/comments -- agy binds Alt+M (ESC m) as prompt.submit_alternate and treats a split ESC as cancel
+  // Alt+M sends queued input immediately, written together so agy doesn't read a bare Esc.
+  sendNow: { keys: ['\u001bm'], onePerPress: false },
   subagents: listAntigravitySubagents,
   processSession: antigravityProcessSession,
 };
