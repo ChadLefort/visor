@@ -224,9 +224,9 @@ private struct AppTabs: View {
       }
     }
     .tint(Palette.accent)
-    // oxlint-disable-next-line visor/comments -- left automatic, iOS draws the hard band and rule under these bars
-    // Left automatic, iOS picks the hard edge, a band and rule, under these bars.
-    .scrollEdgeEffectStyle(.soft, for: .top)
+    // oxlint-disable-next-line visor/comments -- left automatic, iOS draws a hard band at the top and nothing at the tab bar
+    // Left automatic, iOS draws a hard band and rule under the top bars and no fade above the tab bar.
+    .scrollEdgeEffectStyle(.soft, for: .vertical)
     .sensoryFeedback(.selection, trigger: picks)
     .sensoryFeedback(.impact(weight: .light), trigger: composed)
     .background {

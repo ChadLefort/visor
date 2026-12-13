@@ -53,7 +53,7 @@ struct CalendarView: View {
               .mask {
                 VStack(spacing: 0) {
                   LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: Self.fade)
-                  Color.black
+                  Color.black.ignoresSafeArea(edges: .bottom)
                 }
               }
           }
