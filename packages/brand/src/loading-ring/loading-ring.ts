@@ -3,7 +3,7 @@ export const LOADING_RING = {
   lineShare: 1 / 9,
   minLine: 1.5,
   trackOpacity: 0.2,
-  lensFrom: 16,
+  lensFrom: 12,
   lensShare: 0.54,
   rimShare: 1 / 32,
   minRim: 0.75,
