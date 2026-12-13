@@ -143,6 +143,7 @@ private struct ListScreen: ViewModifier {
       .scrollContentBackground(.hidden)
       .listSectionSpacing(.compact)
       .contentMargins(.top, 8, for: .scrollContent)
+      .contentMargins(.bottom, 32, for: .scrollContent)
       .screenBackground()
   }
 }
