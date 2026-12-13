@@ -50,7 +50,6 @@ struct MascotRefresh: ViewModifier {
         peek
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
           .ignoresSafeArea(edges: .top)
-          .mask(alignment: .top) { Rectangle().frame(height: pull).padding(.top, top) }
           .allowsHitTesting(false)
       }
   }
@@ -58,6 +57,7 @@ struct MascotRefresh: ViewModifier {
   @ViewBuilder private var peek: some View {
     if pull > 0 || refreshing {
       let lit = still || refreshing || pull >= Self.trigger
+      let fit = refreshing ? 1 : min(1, pull / (Self.size + 16))
 
       Group {
         if refreshing {
@@ -67,8 +67,9 @@ struct MascotRefresh: ViewModifier {
         }
       }
       .frame(width: Self.size, height: Self.size)
-      .padding(.top, top + (still ? 8 : (pull - Self.size) / 2))
-      .opacity(min(1, pull / Self.size))
+      .scaleEffect(fit)
+      .offset(y: top + (still ? 8 : (pull - Self.size) / 2))
+      .opacity(fit)
     }
   }
 }
