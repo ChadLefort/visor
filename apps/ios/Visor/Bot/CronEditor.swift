@@ -110,7 +110,7 @@ private struct CronScheduleSection: View {
       Picker("Repeats", selection: $draft.kind) {
         ForEach(CronDraft.Kind.allCases, id: \.self) { Text(Self.label($0)).tag($0) }
       }
-      .pickerStyle(.segmented)
+      .segmentedTabs(draft.kind)
 
       switch draft.kind {
       case .once:
@@ -126,7 +126,7 @@ private struct CronScheduleSection: View {
         Picker("Unit", selection: $draft.unit) {
           ForEach(CronSchedule.Unit.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
         }
-        .pickerStyle(.segmented)
+        .segmentedTabs(draft.unit)
       }
     } header: {
       Text("Schedule")

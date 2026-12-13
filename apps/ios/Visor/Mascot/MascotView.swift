@@ -122,7 +122,7 @@ struct MascotView: View {
           Text("Hold to talk").tag(false)
           Text("Hands-free").tag(true)
         }
-        .pickerStyle(.segmented)
+        .segmentedTabs(handsFree)
         .frame(maxWidth: 260)
       }
       .padding(.bottom, 32)

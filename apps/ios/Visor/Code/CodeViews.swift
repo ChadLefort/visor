@@ -303,7 +303,7 @@ struct FileView: View {
             Text("File").tag(false)
             Text("Changes").tag(true)
           }
-          .pickerStyle(.segmented)
+          .segmentedTabs(showsChanges)
           .frame(width: 190)
         }
       }

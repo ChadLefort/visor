@@ -27,7 +27,7 @@ struct PullReviewSheet: View {
           Picker("Review", selection: $event) {
             ForEach(GithubReviewEvent.allCases) { Text($0.label).tag($0) }
           }
-          .pickerStyle(.segmented)
+          .segmentedTabs(event)
           .listRowBackground(Color.clear)
           .listRowInsets(EdgeInsets())
         }

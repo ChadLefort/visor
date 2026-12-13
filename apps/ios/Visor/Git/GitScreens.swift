@@ -49,7 +49,7 @@ struct GitFileScreen: View {
           Text("Unstaged").tag("unstaged")
           Text("Staged").tag("staged")
         }
-        .pickerStyle(.segmented)
+        .segmentedTabs(side)
       }
       .onChange(of: side) { page.showSide(side) }
       .onChange(of: page.gitFile) {

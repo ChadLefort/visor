@@ -62,7 +62,7 @@ struct ConversationPanelScreen: View {
             Text(each == .changes ? changesTitle : each.title).tag(each.rawValue)
           }
         }
-        .pickerStyle(.segmented)
+        .segmentedTabs(stored)
         .accessibilityIdentifier("conversation-panel-tab")
       }
     }

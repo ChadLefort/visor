@@ -112,7 +112,7 @@ struct SnippetsSheet: View {
         Picker("Group", selection: $group) {
           ForEach(TerminalSnippet.Group.allCases) { Text($0.title).tag($0) }
         }
-        .pickerStyle(.segmented)
+        .segmentedTabs(group)
       }
       .scrollContentBackground(.hidden)
       .navigationTitle("Snippets")

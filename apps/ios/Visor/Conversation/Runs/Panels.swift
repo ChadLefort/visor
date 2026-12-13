@@ -255,7 +255,7 @@ struct TicketDetailsView: View {
             Text("Manual").tag(WorkflowMode.manual)
             Text("Auto").tag(WorkflowMode.auto)
           }
-          .pickerStyle(.segmented)
+          .segmentedTabs(ticket.mode)
           .padding(.top, 10)
         }
       }

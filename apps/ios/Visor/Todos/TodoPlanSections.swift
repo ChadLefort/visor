@@ -11,7 +11,7 @@ struct TodoRepeatSection: View {
       Picker("Repeat", selection: kind) {
         ForEach(kinds, id: \.self) { Text($0.label).tag($0) }
       }
-      .pickerStyle(.segmented)
+      .segmentedTabs(kind.wrappedValue)
 
       if TodoRepeat(schedule) == .weekly { WeekdayPicker(days: days) }
 

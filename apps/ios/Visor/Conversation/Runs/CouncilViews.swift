@@ -140,7 +140,7 @@ struct CouncilReportView: View {
         Picker("Reviewers", selection: $reviewer) {
           ForEach(reviews) { Text("Reviewer \($0.number)").tag($0.number) }
         }
-        .pickerStyle(.segmented)
+        .segmentedTabs(reviewer)
       }
 
       MarkdownText(text: reviews.first { $0.number == reviewer }?.text ?? reviews.first?.text ?? message.text)

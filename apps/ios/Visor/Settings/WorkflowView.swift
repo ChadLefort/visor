@@ -20,7 +20,7 @@ struct WorkflowView: View {
           Text("Manual").tag(WorkflowMode.manual)
           Text("Auto").tag(WorkflowMode.auto)
         }
-        .pickerStyle(.segmented)
+        .segmentedTabs(store.value(.workflowDefaultMode))
         .listRowBackground(Color.clear)
       } header: {
         Text("New work starts in")

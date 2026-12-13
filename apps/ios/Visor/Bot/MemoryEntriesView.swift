@@ -41,7 +41,7 @@ struct MemoryEntriesView: View {
         Text("All \(memory.entries.count)").tag(false)
         Text("Flagged \(flagged)").tag(true)
       }
-      .pickerStyle(.segmented)
+      .segmentedTabs(flaggedOnly)
       .padding(.top, 20)
     }
 

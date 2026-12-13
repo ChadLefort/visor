@@ -197,7 +197,7 @@ struct ThinkingLevelsSection: View {
     Picker("Thinking", selection: Binding(get: { selected }, set: { if let level = $0 { pick(level) } })) {
       ForEach(levels, id: \.self) { Text($0.capitalized).tag(Optional($0)) }
     }
-    .pickerStyle(.segmented)
+    .segmentedTabs(selected)
     .padding(.top, 12)
   }
 }

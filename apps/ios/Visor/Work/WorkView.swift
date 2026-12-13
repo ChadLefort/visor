@@ -91,7 +91,7 @@ struct WorkView: View {
       Picker("Show", selection: $filter) {
         ForEach(Filter.allCases, id: \.self) { Text($0.rawValue).tag($0) }
       }
-      .pickerStyle(.segmented)
+      .segmentedTabs(filter)
     }
     .refreshable {
       async let assignedRead: Void = loadAssigned()

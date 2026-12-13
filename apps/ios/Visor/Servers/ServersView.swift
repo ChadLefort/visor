@@ -153,7 +153,7 @@ struct ServerDetailView: View {
       Picker("Range", selection: $range) {
         ForEach(ServerRanges.all, id: \.self) { Text($0).tag($0) }
       }
-      .pickerStyle(.segmented)
+      .segmentedTabs(range)
     }
     .task(id: range) { await load() }
     .refreshable { await load() }

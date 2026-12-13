@@ -62,7 +62,7 @@ struct GithubView: View {
       Picker("List", selection: $tab) {
         ForEach(Tab.allCases, id: \.self) { tab in Text(label(tab)).tag(tab) }
       }
-      .pickerStyle(.segmented)
+      .segmentedTabs(tab)
       .accessibilityIdentifier("github-tabs")
     }
     .toolbar { ToolbarItem(placement: .topBarTrailing) { filterMenu } }

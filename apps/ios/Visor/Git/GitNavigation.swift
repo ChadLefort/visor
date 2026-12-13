@@ -15,7 +15,7 @@ struct GitModePicker: View {
         Text(title(mode)).tag(mode)
       }
     }
-    .pickerStyle(.segmented)
+    .segmentedTabs(mode)
     .accessibilityIdentifier("git-mode")
   }
 
