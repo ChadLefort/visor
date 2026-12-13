@@ -1,3 +1,4 @@
+import { LoadingRing } from '@visor/ui/feedback/LoadingRing';
 import { MascotMark } from '@visor/ui/marks/MascotMark';
 import type * as React from 'react';
 import { useEffect, useState } from 'react';
@@ -64,7 +65,7 @@ const PartialReply: React.FC<PartialReplyProps> = ({ shown, cursor, done, run })
         <div className="message-heading">
           <strong>Visor</strong>
           <span>streaming</span>
-          <span className="streaming-dot" />
+          <LoadingRing size={12} />
         </div>
         <div className="message-text" data-cursor-end={done ? '' : undefined}>
           <div className="markdown-body">

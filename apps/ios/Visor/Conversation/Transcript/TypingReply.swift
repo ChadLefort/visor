@@ -218,7 +218,7 @@ struct ThinkingRow<Avatar: View>: View {
             }
             .font(.subheadline)
 
-          Circle().fill(Palette.accent).frame(width: 4, height: 4)
+          LoadingRing(size: .mini)
 
           if let since {
             Text(ThinkingLabel.elapsed(max(0, Int(context.date.timeIntervalSince(since)))))

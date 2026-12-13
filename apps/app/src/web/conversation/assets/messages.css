@@ -32,13 +32,6 @@
   padding-top: 5px;
 }
 
-.streaming-dot {
-  height: 4px;
-  width: 4px;
-  border-radius: 50%;
-  background: var(--teal);
-}
-
 .system-message {
   display: flex;
   gap: 8px;

@@ -84,7 +84,7 @@ test('a thinking model shows a quiet label that the reply takes the place of', a
   const working = main(page).getByRole('status').filter({ hasText: 'thinking' });
 
   await expect(working.locator('.working-label')).toHaveCSS('font-size', '14px');
-  await expect(working.locator('.streaming-dot')).toBeVisible();
+  await expect(working.locator('.loading-ring')).toBeVisible();
   await expect(working.locator('.working-pet')).toHaveCount(0);
 
   const thinking = await replyPlace(page);

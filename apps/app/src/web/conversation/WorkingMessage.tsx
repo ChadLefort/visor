@@ -1,6 +1,7 @@
 import { WORKING_SHIMMER } from '@visor/shared/appearance/working-shimmer';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { prefersReducedMotion } from '@visor/ui/controls/disclosure-motion';
+import { LoadingRing } from '@visor/ui/feedback/LoadingRing';
 import { MascotMark } from '@visor/ui/marks/MascotMark';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -79,7 +80,7 @@ export const WorkingMessage = ({ activity, assistant }: WorkingMessageProps) => 
               </span>
             )}
           </span>
-          <span className="streaming-dot" />
+          <LoadingRing size={12} />
           {/* Counting up every second, it'd be read out every second. */}
           {elapsed !== undefined && <span aria-hidden="true">{elapsedText(elapsed)}</span>}
         </div>
