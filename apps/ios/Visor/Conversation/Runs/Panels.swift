@@ -511,7 +511,7 @@ struct SideChatSheet: View {
       }
       .screenBackground()
     }
-    .presentationDetents([.medium, .large])
+    .drawer()
     // The mascot opens over the app's screens, under any sheet, and its composer here can open it.
     .onChange(of: app.mascot != nil) { _, open in if open { dismiss() } }
     .task {

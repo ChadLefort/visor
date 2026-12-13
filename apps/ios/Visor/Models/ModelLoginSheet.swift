@@ -35,7 +35,7 @@ struct ModelLoginSheet: View {
         }
       }
     }
-    .presentationDetents([.medium, .large])
+    .drawer()
     .task(id: login?.status == .waiting) { await logins.poll(app) }
     .onChange(of: scenePhase) { _, phase in
       if phase == .active { Task { await logins.load(app) } }

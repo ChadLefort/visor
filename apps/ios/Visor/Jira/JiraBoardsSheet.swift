@@ -75,7 +75,7 @@ struct JiraBoardsSheet: View {
         await found.load(after: LinkSearch.pause, app.client) { try await $0.searchJiraBoards(typed) }
       }
     }
-    .presentationDetents([.medium, .large])
+    .drawer()
     .failureAlert()
   }
 

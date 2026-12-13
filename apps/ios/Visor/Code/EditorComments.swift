@@ -219,7 +219,7 @@ struct CommentComposer: View {
       }
       .onAppear { typing = true }
     }
-    .presentationDetents([.medium, .large])
+    .drawer()
   }
 }
 
@@ -235,7 +235,7 @@ struct CommentThreadSheet: View {
           ToolbarItem(placement: .cancellationAction) { Button("Done", systemImage: "xmark") { dismiss() } }
         }
     }
-    .presentationDetents([.medium, .large])
+    .drawer()
   }
 }
 
@@ -393,7 +393,7 @@ struct CommentList: View {
         ToolbarItem(placement: .cancellationAction) { Button("Done", systemImage: "xmark") { dismiss() } }
       }
     }
-    .presentationDetents([.medium, .large])
+    .drawer()
   }
 
   private func summary(_ thread: CodeThread) -> String {

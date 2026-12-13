@@ -55,7 +55,7 @@ struct CarryOnSheet: View {
         }
       }
     }
-    .presentationDetents([.medium, .large])
+    .drawer()
   }
 
   private func carryOn(to stage: String) {

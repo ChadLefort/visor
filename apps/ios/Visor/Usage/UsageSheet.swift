@@ -52,7 +52,7 @@ struct UsageSheet: View {
         }
       }
     }
-    .presentationDetents([.medium, .large])
+    .drawer()
     .sheet(item: $logins.chosen, onDismiss: loginClosed) { provider in
       ModelLoginSheet(logins: logins, provider: provider)
     }

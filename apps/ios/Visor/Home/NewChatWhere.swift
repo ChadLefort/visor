@@ -39,7 +39,7 @@ struct NewChatWhere: View {
         await worktrees.load(app.client) { [path = project.path] in try await $0.worktrees(of: path) }
       }
     }
-    .presentationDetents([.medium, .large])
+    .drawer()
   }
 
   @ViewBuilder private var existing: some View {

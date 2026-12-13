@@ -258,7 +258,7 @@ private struct RunningSheet: View {
       .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
       .onChange(of: running.isEmpty) { _, empty in if empty { dismiss() } }
     }
-    .presentationDetents([.medium, .large])
+    .drawer()
     .failureAlert()
   }
 }

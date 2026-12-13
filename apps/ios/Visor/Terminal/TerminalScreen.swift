@@ -185,6 +185,7 @@ private struct TerminalContent: View {
       }
     }
     .animation(.snappy, value: keyboard.panelOpen)
+    .sensoryFeedback(.impact(weight: .light), trigger: keyboard.panelOpen)
     .animation(.snappy, value: keyboard.composing)
     .animation(.snappy, value: footShown)
     .animation(.snappy, value: showsPad)

@@ -475,7 +475,7 @@ struct ToolSheet: View {
         }
       }
     }
-    .presentationDetents([.medium, .large])
+    .drawer()
   }
 
   private static func outputLanguage(_ output: String, path: String?) -> String? {

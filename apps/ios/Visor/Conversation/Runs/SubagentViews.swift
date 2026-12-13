@@ -265,7 +265,7 @@ struct SubagentSheet: View {
     .task(id: pollKey) { await pollTranscript() }
     .presentsArtifacts()
     .keepsTranscriptRows()
-    .presentationDetents([.large])
+    .drawer([.large])
   }
 
   private var headerSubtitle: String {

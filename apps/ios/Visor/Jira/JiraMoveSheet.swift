@@ -56,7 +56,7 @@ struct JiraMoveSheet: View {
       }
     }
     .failureAlert()
-    .presentationDetents([.medium, .large])
+    .drawer()
   }
 
   private var moves: [JiraTransition]? { transitions.value }

@@ -54,7 +54,7 @@ struct MemoryReviewSheet: View {
         }
       }
     }
-    .presentationDetents([.large])
+    .drawer([.large])
   }
 
   private var changed: Bool {

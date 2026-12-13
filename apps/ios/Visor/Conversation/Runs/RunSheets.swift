@@ -69,7 +69,7 @@ struct CombineSheet: View {
         .padding(16)
       }
     }
-    .presentationDetents([.medium, .large])
+    .drawer()
     .task { await loadStages() }
   }
 
@@ -159,7 +159,7 @@ struct MoveRunSheet: View {
         .padding(16)
       }
     }
-    .presentationDetents([.medium, .large])
+    .drawer()
     .task {
       guard let project = run.project ?? model.ticket?.repository, let client = model.client else { return }
 

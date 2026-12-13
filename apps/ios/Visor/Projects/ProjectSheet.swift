@@ -61,7 +61,7 @@ struct ProjectSheet: View {
       }
     }
     .failureAlert()
-    .presentationDetents([.medium, .large])
+    .drawer()
   }
 
   private func swatch(_ color: String) -> some View {

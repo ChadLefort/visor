@@ -46,7 +46,7 @@ struct PullDescriptionSheet: View {
       .interactiveDismissDisabled(saving || text != original)
       .onAppear { typing = true }
     }
-    .presentationDetents([.large])
+    .drawer([.large])
     .failureAlert()
   }
 

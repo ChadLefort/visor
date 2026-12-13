@@ -182,7 +182,7 @@ struct ModelSheet<Content: View>: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
     }
-    .presentationDetents([.medium, .large])
+    .drawer()
   }
 }
 

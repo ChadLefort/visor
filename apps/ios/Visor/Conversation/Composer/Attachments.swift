@@ -49,7 +49,7 @@ struct AttachmentSheet: View {
       .navigationTitle("Add attachment")
       .navigationBarTitleDisplayMode(.inline)
     }
-    .presentationDetents([.medium])
+    .drawer([.medium])
     .presentationDragIndicator(.visible)
   }
 

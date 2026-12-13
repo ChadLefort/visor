@@ -158,7 +158,7 @@ struct TerminalSessionPickerSheet: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
     }
-    .presentationDetents([.medium, .large])
+    .drawer()
   }
 
   private static func shortDate(_ iso: String) -> String {

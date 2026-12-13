@@ -85,7 +85,7 @@ struct EventSheet: View {
         }
       }
     }
-    .presentationDetents([.medium, .large])
+    .drawer()
   }
 
   private var when: String { EventWhen.text(start: event.start, end: event.end, allDay: event.allDay) }
@@ -217,7 +217,7 @@ struct EventEditor: View {
         }
       }
     }
-    .presentationDetents([.large])
+    .drawer([.large])
     .sheet(isPresented: $linking) {
       LinkPicker(offer: offer, client: app.client, rules: rules) { choice, set in
         change(choice, set: set)

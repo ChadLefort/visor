@@ -52,7 +52,7 @@ struct RemoveWithRunsSheet: View {
         .padding(16)
       }
     }
-    .presentationDetents([.medium, .large])
+    .drawer()
     .task { await load() }
   }
 

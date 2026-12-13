@@ -113,7 +113,7 @@ struct TodoEditor: View {
       .task { await loadEvents() }
       .task { await settings.load(app.client) { try await $0.settings() } }
     }
-    .presentationDetents([.medium, .large])
+    .drawer()
   }
 
   private var edited: [String: JSONValue] {

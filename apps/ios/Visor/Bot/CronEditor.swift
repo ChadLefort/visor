@@ -54,7 +54,7 @@ struct CronEditor: View {
         }
       }
     }
-    .presentationDetents([.large])
+    .drawer([.large])
   }
 
   private var options: some View {

@@ -92,7 +92,7 @@ struct SplitSheet: View {
       footer
     }
     .padding(EdgeInsets(top: 22, leading: 14, bottom: 16, trailing: 14))
-    .presentationDetents([.medium, .large])
+    .drawer()
     .presentationDragIndicator(.visible)
     .task {
       guard let client = model.client else { return }

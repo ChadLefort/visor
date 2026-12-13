@@ -177,7 +177,7 @@ private struct MemoryEntryEditor: View {
           }
         }
     }
-    .presentationDetents([.medium, .large])
+    .drawer()
   }
 
   private var cleaned: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }

@@ -41,7 +41,7 @@ struct ChangedFilesSheet<File: ChangedFile>: View {
         if rows.isEmpty, browsing.searching { ContentUnavailableView.search(text: browsing.query) }
       }
     }
-    .presentationDetents([.medium, .large])
+    .drawer()
   }
 
   private func fileRow(_ row: FileTree.Row, _ file: File) -> some View {

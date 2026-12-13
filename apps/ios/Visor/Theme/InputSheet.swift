@@ -59,7 +59,7 @@ struct InputSheet: View {
     } action: {
       height = $0
     }
-    .presentationDetents(height.map { [.height($0)] } ?? [.medium])
+    .drawer(height.map { [.height($0)] } ?? [.medium])
     .onAppear { focused = true }
   }
 

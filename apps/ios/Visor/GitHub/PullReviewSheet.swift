@@ -70,7 +70,7 @@ struct PullReviewSheet: View {
       .interactiveDismissDisabled(sending)
       .onAppear { typing = true }
     }
-    .presentationDetents([.medium, .large])
+    .drawer()
   }
 
   private var draftKey: String { PullReviewDrafts.key(repository, number) }

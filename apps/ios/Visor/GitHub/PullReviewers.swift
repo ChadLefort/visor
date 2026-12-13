@@ -163,7 +163,7 @@ private struct ReviewerPickerSheet: View {
         }
       }
     }
-    .presentationDetents([.medium, .large])
+    .drawer()
     .failureAlert()
   }
 

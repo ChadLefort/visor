@@ -146,7 +146,7 @@ struct NewChatComposer: View {
       .navigationTitle("Directory")
       .navigationBarTitleDisplayMode(.inline)
     }
-    .presentationDetents([.medium, .large])
+    .drawer()
   }
 
   private func move(to next: NewChatPlace) {

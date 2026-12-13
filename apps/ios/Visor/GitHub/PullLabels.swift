@@ -124,7 +124,7 @@ private struct PullLabelsSheet: View {
       }
       .task { await all.load(app.client) { try await $0.labels(repository) } }
     }
-    .presentationDetents([.medium, .large])
+    .drawer()
     .failureAlert()
   }
 

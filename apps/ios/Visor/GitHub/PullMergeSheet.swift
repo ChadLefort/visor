@@ -85,7 +85,7 @@ struct PullMergeSheet: View {
       }
       .interactiveDismissDisabled(sending)
     }
-    .presentationDetents([.medium, .large])
+    .drawer()
   }
 
   private var summary: String {

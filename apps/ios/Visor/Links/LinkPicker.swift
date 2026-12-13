@@ -58,7 +58,7 @@ struct LinkPicker: View {
         pending = pending.filter { linked.contains($0.key) != $0.value }
       }
     }
-    .presentationDetents([.medium, .large])
+    .drawer()
     .presentationDragIndicator(.visible)
     .failureAlert()
   }

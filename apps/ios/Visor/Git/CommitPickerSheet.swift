@@ -56,7 +56,7 @@ struct CommitPickerSheet: View {
       }
       .task(id: git.history.count) { await read(rows: Self.screenful) }
     }
-    .presentationDetents([.medium, .large])
+    .drawer()
   }
 
   private static let screenful = 20

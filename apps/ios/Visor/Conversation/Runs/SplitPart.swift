@@ -228,7 +228,7 @@ struct PartEditor: View {
         }
       }
     }
-    .presentationDetents([.medium, .large])
+    .drawer()
   }
 
   private func trimmed(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }

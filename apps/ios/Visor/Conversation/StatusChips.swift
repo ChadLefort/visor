@@ -237,7 +237,7 @@ struct ContextUsageSheet<Burden: View>: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
     }
-    .presentationDetents([.medium, .large])
+    .drawer()
   }
 
   private var used: String {

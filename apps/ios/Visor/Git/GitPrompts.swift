@@ -175,7 +175,7 @@ private struct GitPreviewSheet: View {
         }
       }
     }
-    .presentationDetents([.medium, .large])
+    .drawer()
   }
 }
 
@@ -276,7 +276,7 @@ private struct GitCommitSheet: View {
       .onAppear { typing = true }
       .onDisappear { git.cancelCommitMessageGeneration() }
     }
-    .presentationDetents([.medium, .large])
+    .drawer()
   }
 
   private func errorBanner(_ message: String) -> some View {

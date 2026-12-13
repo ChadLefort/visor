@@ -435,7 +435,7 @@ struct JiraAssigneeSheet: View {
         }
       }
     }
-    .presentationDetents([.medium, .large])
+    .drawer()
     .failureAlert()
   }
 

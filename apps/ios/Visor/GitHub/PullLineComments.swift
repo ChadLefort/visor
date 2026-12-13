@@ -49,7 +49,7 @@ struct PullLineCommentSheet: View {
       }
       .onAppear { typing = true }
     }
-    .presentationDetents([.medium, .large])
+    .drawer()
   }
 }
 
