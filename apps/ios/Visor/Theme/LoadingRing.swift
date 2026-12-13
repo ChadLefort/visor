@@ -19,11 +19,10 @@ struct LoadingRing: View {
   var tint = Palette.accent
   var progress: Double?
   @Environment(\.accessibilityReduceMotion) private var still
-  @State private var turning = false
 
   private let ring = LoadingRingRules.shared
 
-  private var spinning: Bool { turning && !still && progress == nil }
+  private var moving: Bool { progress == nil }
 
   var body: some View {
     let diameter = size.diameter
@@ -36,25 +35,24 @@ struct LoadingRing: View {
         .inset(by: line / 2)
         .trim(from: 0, to: progress.map { min(1, max(0, $0)) } ?? ring.arc)
         .stroke(tint, style: StrokeStyle(lineWidth: line, lineCap: .round))
-        .animation(arcMotion) {
-          $0.rotationEffect(.degrees(spinning ? 270 : -90))
-            .opacity(turning && still && progress == nil ? ring.pulseOpacity : 1)
+        .rotationEffect(.degrees(-90))
+        .keyframeAnimator(initialValue: 0.0, repeating: moving && !still) { arc, turn in
+          arc.rotationEffect(.degrees(turn))
+        } keyframes: { _ in
+          LinearKeyframe(360, duration: ring.turn)
+        }
+        .keyframeAnimator(initialValue: 1.0, repeating: moving && still) { arc, shade in
+          arc.opacity(shade)
+        } keyframes: { _ in
+          CubicKeyframe(ring.pulseOpacity, duration: ring.pulse)
+          CubicKeyframe(1, duration: ring.pulse)
         }
 
       if diameter >= ring.lensFrom { lens(diameter: diameter) }
     }
     .frame(width: diameter, height: diameter)
-    .onAppear { turning = true }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("In progress")
-  }
-
-  private var arcMotion: Animation? {
-    if progress != nil { return nil }
-
-    return still
-      ? .easeInOut(duration: ring.pulse).repeatForever()
-      : .linear(duration: ring.turn).repeatForever(autoreverses: false)
   }
 
   private func lens(diameter: CGFloat) -> some View {
@@ -70,9 +68,11 @@ struct LoadingRing: View {
         Circle()
           .fill(lit ? tint : tint.glowDim)
           .frame(width: pupil, height: pupil)
-          .offset(x: still || progress != nil ? 0 : (lens - pupil) * ring.pupilReach)
-          .animation(progress == nil ? .linear(duration: ring.orbit).repeatForever(autoreverses: false) : nil) {
-            $0.rotationEffect(.degrees(spinning ? 360 : 0))
+          .offset(x: still || !moving ? 0 : (lens - pupil) * ring.pupilReach)
+          .keyframeAnimator(initialValue: 0.0, repeating: moving && !still) { pupil, turn in
+            pupil.rotationEffect(.degrees(turn))
+          } keyframes: { _ in
+            LinearKeyframe(360, duration: ring.orbit)
           }
       }
   }
