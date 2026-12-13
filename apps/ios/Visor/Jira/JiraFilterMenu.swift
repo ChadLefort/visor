@@ -34,10 +34,7 @@ struct JiraFilterMenu: View {
 
       Button("Switch board", systemImage: "rectangle.stack", action: onBoards)
     } label: {
-      Label(
-        "Filter",
-        systemImage: column != nil || filter.narrows
-          ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+      FilterLabel(title: "Filter", active: column != nil || filter.narrows)
     }
     .accessibilityIdentifier("jira-filters")
   }

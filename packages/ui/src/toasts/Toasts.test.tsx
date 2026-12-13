@@ -124,7 +124,7 @@ test('a promise shows working, then turns into its result in place', async () =>
 
   const working = named('Starting workflows');
 
-  expect(working?.querySelector('.lucide-loader-circle')).not.toBeNull();
+  expect(working?.querySelector('.loading-ring')).not.toBeNull();
   pass(60_000);
   expect(named('Starting workflows')).not.toBeNull();
 

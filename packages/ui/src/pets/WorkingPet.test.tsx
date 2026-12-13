@@ -12,7 +12,11 @@ it('running Claude, Codex and Copilot rows show an animated pet with a still fra
   await waitFor(() =>
     expect(
       [...document.querySelectorAll('[data-row]')].map((row) =>
-        row.querySelector('.working-pet') ? 'pet' : row.querySelector('.spin') ? 'spinner' : 'none',
+        row.querySelector('.working-pet')
+          ? 'pet'
+          : row.querySelector('.loading-ring')
+            ? 'spinner'
+            : 'none',
       ),
     ).toEqual(['pet', 'pet', 'pet', 'pet', 'pet', 'spinner']),
   );

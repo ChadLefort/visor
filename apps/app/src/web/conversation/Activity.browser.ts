@@ -86,10 +86,9 @@ const checkRunningIcons = async (page: Page) => {
       (icons, color) =>
         icons.every(
           (icon) =>
-            icon.matches('.spin[role="img"]') &&
-            icon.getAnimations().length === 1 &&
-            !!icon.parentElement &&
-            getComputedStyle(icon.parentElement).color === color,
+            icon.matches('.loading-ring[role="img"]') &&
+            icon.getAnimations({ subtree: true }).length === 2 &&
+            getComputedStyle(icon).color === color,
         ),
       green,
     ),
@@ -108,25 +107,32 @@ const checkReducedMotion = async (page: Page) => {
       const shimmer = label?.querySelector('.working-shimmer');
       const icons = [...document.querySelectorAll('.sidebar .ticket-status-icon svg')];
 
-      return (
-        !!label &&
-        !!shimmer &&
-        label.firstChild?.textContent === 'thinking' &&
-        getComputedStyle(label).color !== 'transparent' &&
-        getComputedStyle(shimmer).display === 'none' &&
-        label.getAnimations({ subtree: true }).length === 0 &&
-        icons.every(
-          (icon) =>
-            icon.getAnimations().length === 0 && getComputedStyle(icon).transform === 'none',
-        ) &&
-        document.documentElement.scrollWidth <= innerWidth
-      );
+      return {
+        stillText:
+          !!label &&
+          !!shimmer &&
+          label.firstChild?.textContent === 'thinking' &&
+          getComputedStyle(label).color !== 'transparent' &&
+          getComputedStyle(shimmer).display === 'none' &&
+          label.getAnimations({ subtree: true }).length === 0,
+        rings: icons.map((icon) =>
+          icon
+            .getAnimations({ subtree: true })
+            .map((animation) => (animation instanceof CSSAnimation ? animation.animationName : ''))
+            .join(),
+        ),
+        fits: document.documentElement.scrollWidth <= innerWidth,
+      };
     }),
-  ).toBe(true);
+  ).toEqual({
+    stillText: true,
+    rings: ['loading-ring-pulse', 'loading-ring-pulse'],
+    fits: true,
+  });
   await keepScreen(page, 'activity-reduced-mobile');
 };
 
-test('animates only live model status text and running conversation icons, with static reduced motion', async ({
+test('animates only live model status text and running conversation icons, with still text and pulsing rings under reduced motion', async ({
   page,
   openFixture,
 }) => {
@@ -136,7 +142,7 @@ test('animates only live model status text and running conversation icons, with 
   await checkRunningIcons(page);
   await keepScreen(page, 'activity-thinking-desktop');
   await selectScenario(page, 'completed');
-  await expect(page.locator('.sidebar .spin')).toHaveCount(0);
+  await expect(page.locator('.sidebar .loading-ring')).toHaveCount(0);
   await keepScreen(page, 'activity-completed-desktop');
   await checkReducedMotion(page);
 });

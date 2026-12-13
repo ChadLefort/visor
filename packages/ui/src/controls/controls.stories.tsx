@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { ArrowUpRight, Check, LoaderCircle, Play } from 'lucide-react';
+import { ArrowUpRight, Check, Play } from 'lucide-react';
 import { Button } from 'react-aria-components';
 
+import { LoadingRing } from '../feedback/LoadingRing';
 import { CopyButton, RefreshButton } from './controls';
 
 const meta = {
@@ -36,7 +37,7 @@ export const Pending: Story = {
     isPending: true,
     children: (
       <>
-        <LoaderCircle size={16} className="spin" aria-hidden="true" />
+        <LoadingRing />
         Starting…
       </>
     ),

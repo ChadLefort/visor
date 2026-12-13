@@ -66,6 +66,8 @@ struct Contract: Decodable, Sendable {
   let look: MascotLook
   let mascotGlow: MascotGlowRules
   let intro: MascotIntro
+  let loadingRing: LoadingRingRules
+  let pullRefresh: PullRefreshRules
   let liveActivity: LiveActivityRules
   let badgeInk: BadgeInk
   let burdenTones: [String: String]
@@ -353,6 +355,39 @@ public struct MascotIntro: Decodable, Sendable {
   public static var steps: [Step] { Contract.shared.intro.steps }
   public static var length: Duration { .milliseconds(Contract.shared.intro.ms) }
   public static var fade: Double { Double(Contract.shared.intro.fadeMs) / 1000 }
+}
+
+public struct LoadingRingRules: Decodable, Sendable {
+  public let arc: Double
+  public let lineShare: Double
+  public let minLine: Double
+  public let trackOpacity: Double
+  public let lensFrom: Double
+  public let lensShare: Double
+  public let rimShare: Double
+  public let minRim: Double
+  public let pupilShare: Double
+  public let pupilReach: Double
+  let turnMs: Double
+  let orbitMs: Double
+  let pulseMs: Double
+  public let pulseOpacity: Double
+
+  public var turn: Double { turnMs / 1000 }
+  public var orbit: Double { orbitMs / 1000 }
+  public var pulse: Double { pulseMs / 1000 }
+
+  public static var shared: LoadingRingRules { Contract.shared.loadingRing }
+}
+
+public struct PullRefreshRules: Decodable, Sendable {
+  public let size: Double
+  public let appear: Double
+  public let trigger: Double
+  public let reach: Double
+  public let stillTop: Double
+
+  public static var shared: PullRefreshRules { Contract.shared.pullRefresh }
 }
 
 public struct MascotLayer: Decodable, Sendable {

@@ -1,0 +1,63 @@
+.loading-ring {
+  flex: none;
+  color: var(--teal);
+}
+
+.loading-ring-turn,
+.loading-ring-orbit {
+  transform-box: view-box;
+  transform-origin: center;
+}
+
+.loading-ring-turn {
+  animation: loading-ring-turn var(--ring-turn) linear infinite;
+}
+
+.loading-ring-orbit {
+  animation: loading-ring-turn var(--ring-orbit) linear infinite;
+}
+
+.loading-ring-pupil {
+  transform: translateX(var(--ring-reach));
+}
+
+.loading-ring[data-progress] :is(.loading-ring-turn, .loading-ring-orbit, .loading-ring-arc) {
+  animation: none;
+}
+
+.loading-ring[data-progress] .loading-ring-pupil {
+  transform: none;
+}
+
+.button-primary .loading-ring {
+  color: var(--on-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-ring-turn,
+  .loading-ring-orbit {
+    animation: none;
+  }
+
+  .loading-ring-pupil {
+    transform: none;
+  }
+
+  /* oxlint-disable-next-line visor/comments -- styles.css stops every animation with !important */
+  /* styles.css stops every animation under reduced motion; the arc's pulse is the still form. */
+  .loading-ring:not([data-progress]) .loading-ring-arc {
+    animation: loading-ring-pulse var(--ring-pulse) ease-in-out infinite alternate !important;
+  }
+}
+
+@keyframes loading-ring-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes loading-ring-pulse {
+  to {
+    opacity: var(--ring-pulse-opacity);
+  }
+}

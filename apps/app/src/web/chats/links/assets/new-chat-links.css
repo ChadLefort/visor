@@ -43,10 +43,6 @@
   cursor: default;
 }
 
-.new-chat-finding .spin {
-  color: var(--teal);
-}
-
 .where-error {
   flex-basis: 100%;
   color: var(--danger);

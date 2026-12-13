@@ -82,7 +82,7 @@ struct WorkView: View {
       }
     }
     .pageTitle("Work")
-    .mascotRefreshable {
+    .ringRefreshable {
       async let assignedRead: Void = loadAssigned()
 
       await app.refresh()

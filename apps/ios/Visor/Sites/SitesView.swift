@@ -33,7 +33,7 @@ struct SitesView: View {
       }
     }
     .task { await app.sites.load(app.client) }
-    .mascotRefreshable { await app.sites.load(app.client) }
+    .ringRefreshable { await app.sites.load(app.client) }
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
         Button("New page", systemImage: "plus") { app.openNewPage() }.tint(Palette.text)

@@ -21,10 +21,7 @@ struct ConversationFilterMenu: View {
         Button("Clear filters", systemImage: "xmark") { chosen = [] }.disabled(chosen.isEmpty)
       }
     } label: {
-      Label(
-        label, systemImage: chosen.isEmpty ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill"
-      )
-      .foregroundStyle(chosen.isEmpty ? Palette.text : Palette.accent)
+      FilterLabel(title: label, active: !chosen.isEmpty)
     }
   }
 }

@@ -15,6 +15,7 @@ import { errorText } from '@visor/ui/api';
 import { IconButton, Input } from '@visor/ui/controls/controls';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { LoadingRing } from '@visor/ui/feedback/LoadingRing';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import {
   Check,
@@ -23,7 +24,6 @@ import {
   CircleCheck,
   CircleX,
   Database,
-  LoaderCircle,
   MonitorSmartphone,
   Plus,
   Rocket,
@@ -336,11 +336,7 @@ const DispatchState: FC<{ result?: DeployResult; dispatching: boolean }> = ({
 }) => {
   if (!result) {
     return dispatching ? (
-      <LoaderCircle
-        size={16}
-        className="spin deploy-dispatch-state"
-        aria-label="Waiting to start"
-      />
+      <LoadingRing className="deploy-dispatch-state" label="Waiting to start" />
     ) : null;
   }
 
@@ -585,7 +581,7 @@ const PlanHeading: FC<PlanHeadingProps> = ({
     <Heading id="deploy-plan-title" level={2}>
       {count === undefined ? 'Plan' : plural(count, 'workflow')}
     </Heading>
-    {planning && <LoaderCircle size={14} className="spin" aria-label="Planning" />}
+    {planning && <LoadingRing size={14} label="Planning" />}
     {!finished && (
       <Button
         className="button button-primary deploy-start"

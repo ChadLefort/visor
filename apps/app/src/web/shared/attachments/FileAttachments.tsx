@@ -1,6 +1,7 @@
 import { mediaKind } from '@visor/shared/images/local-images';
 import { IconButton, Modal } from '@visor/ui/controls/controls';
-import { ExternalLink, File, LoaderCircle, X } from 'lucide-react';
+import { LoadingRing } from '@visor/ui/feedback/LoadingRing';
+import { ExternalLink, File, X } from 'lucide-react';
 import type { FC } from 'react';
 import { Button, Dialog, DialogTrigger, Heading, ModalOverlay } from 'react-aria-components';
 
@@ -86,7 +87,7 @@ export const FileAttachments: FC<FileAttachmentsProps> = ({ files, onRemove }) =
             <FilePreview file={{ ...file, id: file.id }} />
           ) : (
             <span className="image-chip-open file-chip-open" aria-busy="true">
-              <LoaderCircle size={16} className="spin" aria-hidden="true" />
+              <LoadingRing />
               <span>{file.name}</span>
             </span>
           )}

@@ -196,6 +196,9 @@
 
 .deploy-dispatch-state {
   grid-column: 1;
+}
+
+.deploy-dispatch-state[data-status] {
   color: var(--muted);
 }
 

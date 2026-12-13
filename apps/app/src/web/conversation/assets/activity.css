@@ -138,12 +138,8 @@
   display: none;
 }
 
-.activity-disclosure > summary > svg:first-child {
+.activity-disclosure > summary > svg:first-child:not(.loading-ring) {
   color: var(--tool-kind, var(--dim));
-}
-
-.activity-disclosure > summary > svg.spin {
-  color: var(--accent);
 }
 
 .tool-activity-error .activity-disclosure > summary > svg:first-child {

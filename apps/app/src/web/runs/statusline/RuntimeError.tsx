@@ -1,4 +1,5 @@
-import { AlertCircle, LoaderCircle, RotateCcw } from 'lucide-react';
+import { LoadingRing } from '@visor/ui/feedback/LoadingRing';
+import { AlertCircle, RotateCcw } from 'lucide-react';
 import type * as React from 'react';
 import { Button } from 'react-aria-components';
 
@@ -37,11 +38,7 @@ export const RuntimeError: React.FC<RuntimeErrorProps> = ({
           if (!isRetrying) onRetry();
         }}
       >
-        {isRetrying ? (
-          <LoaderCircle size={15} aria-hidden="true" />
-        ) : (
-          <RotateCcw size={15} aria-hidden="true" />
-        )}
+        {isRetrying ? <LoadingRing size={15} /> : <RotateCcw size={15} aria-hidden="true" />}
         {isRetrying ? 'Retrying…' : 'Retry'}
       </Button>
     )}

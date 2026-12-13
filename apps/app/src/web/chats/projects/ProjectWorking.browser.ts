@@ -221,7 +221,7 @@ test('a folded project spins its badge, and its running chats stay in Working al
   const row = banner(page, 'bookshop');
   const workingRow = working.getByRole('row').filter({ hasText: 'Fix the conflicts' });
 
-  await expect(row.locator('.project-working .spin')).toBeVisible();
+  await expect(row.locator('.project-working .loading-ring')).toBeVisible();
   await expect(row.locator('.project-working .working-pet')).toHaveCount(0);
 
   await workingRow.click();

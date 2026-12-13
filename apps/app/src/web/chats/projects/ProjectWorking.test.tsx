@@ -78,7 +78,7 @@ it("counts a folded project's running chats on its banner, those Working lists a
   expect(row.dataset.working).toBe('true');
   expect(row.querySelector('.project-working')?.textContent).toBe('2 working2 chats working');
   expect(within(row).getByText('2 chats working').className).toBe('sr-only');
-  expect(row.querySelector('.project-working .spin')).not.toBeNull();
+  expect(row.querySelector('.project-working .loading-ring')).not.toBeNull();
   expect(row.querySelector('.project-working .working-pet')).toBeNull();
 });
 

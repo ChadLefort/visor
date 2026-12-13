@@ -38,8 +38,7 @@ struct TodoFilterMenu: View {
         }
       }
     } label: {
-      Label("Filter todos", systemImage: "line.3.horizontal.decrease")
-        .foregroundStyle(filter.narrows ? Palette.accent : Palette.text)
+      FilterLabel(title: "Filter todos", active: filter.narrows)
     }
   }
 

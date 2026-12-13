@@ -131,7 +131,7 @@ private struct DirectoryFiles: View {
       browsing.open = OpenDirectories.read(directory.path)
       await load()
     }
-    .mascotRefreshable { await load() }
+    .ringRefreshable { await load() }
   }
 
   private func fileRow(_ row: FileTree.Row) -> some View {

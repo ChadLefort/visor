@@ -14,8 +14,7 @@ struct RexHostFilterMenu: View {
         Button("Clear filters", systemImage: "xmark") { chosen = [] }
       }
     } label: {
-      Label("Filter machines", systemImage: "line.3.horizontal.decrease")
-        .foregroundStyle(chosen.isEmpty ? Palette.text : Palette.accent)
+      FilterLabel(title: "Filter machines", active: !chosen.isEmpty)
     }
   }
 }

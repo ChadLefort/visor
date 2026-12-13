@@ -9,10 +9,11 @@ import { modelReference } from '@visor/shared/models/model-options';
 import type { ModelOption } from '@visor/shared/models/model-options';
 import { parseModelReferenceParts } from '@visor/shared/models/model-preferences';
 import { IconButton, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
+import { LoadingRing } from '@visor/ui/feedback/LoadingRing';
 import { toast } from '@visor/ui/toasts/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { useVimPreference } from '@visor/ui/vim/preference';
-import { LoaderCircle, MessageSquare, Sparkles } from 'lucide-react';
+import { MessageSquare, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { FC } from 'react';
 import { Button, Form } from 'react-aria-components';
@@ -208,11 +209,7 @@ const CommitToolbar: FC<CommitToolbarProps> = ({
         placement="top"
         onPress={onGenerate}
       >
-        {generating ? (
-          <LoaderCircle size={15} className="git-commit-spinner" />
-        ) : (
-          <Sparkles size={15} />
-        )}
+        {generating ? <LoadingRing size={15} /> : <Sparkles size={15} />}
       </IconButton>
       <ModelPicker
         context="defaults"

@@ -1,21 +1,21 @@
 import SwiftUI
 import UIKit
+import VisorKit
 
 extension View {
-  func mascotRefreshable(_ action: @escaping @MainActor () async -> Void) -> some View {
-    modifier(MascotRefresh(action: action))
+  func ringRefreshable(_ action: @escaping @MainActor () async -> Void) -> some View {
+    modifier(RingRefresh(action: action))
   }
 }
 
-struct MascotRefresh: ViewModifier {
+struct RingRefresh: ViewModifier {
   let action: @MainActor () async -> Void
   @Environment(\.accessibilityReduceMotion) private var still
   @State private var top: CGFloat = 0
   @State private var pull: CGFloat = 0
   @State private var refreshing = false
 
-  private static let size: CGFloat = 44
-  private static let trigger: CGFloat = 110
+  private let rules = PullRefreshRules.shared
 
   private struct Edge: Equatable {
     let top: CGFloat
@@ -39,7 +39,7 @@ struct MascotRefresh: ViewModifier {
         // the inset it had at rest.
         if !refreshing { top = $1.top }
 
-        pull = min(max(0, -($1.offset + top)), 240).rounded()
+        pull = min(max(0, -($1.offset + top)), rules.reach).rounded()
       }
       .refreshable { @MainActor in
         refreshing = true
@@ -56,20 +56,13 @@ struct MascotRefresh: ViewModifier {
 
   @ViewBuilder private var peek: some View {
     if pull > 0 || refreshing {
-      let lit = still || refreshing || pull >= Self.trigger
-      let fit = refreshing ? 1 : min(1, pull / (Self.size + 16))
+      let size = rules.size
+      let fit = refreshing ? 1 : min(1, pull / rules.appear)
 
-      Group {
-        if refreshing {
-          ScanningMascot()
-        } else {
-          MascotMark(lit: lit, halo: lit ? 1 : 0)
-        }
-      }
-      .frame(width: Self.size, height: Self.size)
-      .scaleEffect(fit)
-      .offset(y: top + (still ? 8 : (pull - Self.size) / 2))
-      .opacity(fit)
+      LoadingRing(size: .pull, progress: refreshing ? nil : pull / rules.trigger)
+        .scaleEffect(fit)
+        .offset(y: top + (still ? rules.stillTop : (pull - size) / 2))
+        .opacity(fit)
     }
   }
 }

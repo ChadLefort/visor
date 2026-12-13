@@ -3,40 +3,45 @@ import VisorKit
 
 struct LoadingRing: View {
   enum Size {
-    case mini, small, regular
+    case mini, small, regular, pull
 
     var diameter: CGFloat {
       switch self {
       case .mini: 12
       case .small: 16
       case .regular: 24
+      case .pull: PullRefreshRules.shared.size
       }
     }
   }
 
   var size = Size.regular
   var tint = Palette.accent
+  var progress: Double?
   @Environment(\.accessibilityReduceMotion) private var still
   @State private var turning = false
 
+  private let ring = LoadingRingRules.shared
+
+  private var spinning: Bool { turning && !still && progress == nil }
+
   var body: some View {
     let diameter = size.diameter
-    let line = max(1.5, diameter / 9)
+    let line = max(ring.minLine, diameter * ring.lineShare)
 
     ZStack {
-      Circle().strokeBorder(tint.opacity(0.2), lineWidth: line)
+      Circle().strokeBorder(tint.opacity(ring.trackOpacity), lineWidth: line)
 
       Circle()
         .inset(by: line / 2)
-        .trim(from: 0, to: 0.25)
+        .trim(from: 0, to: progress.map { min(1, max(0, $0)) } ?? ring.arc)
         .stroke(tint, style: StrokeStyle(lineWidth: line, lineCap: .round))
-        .animation(
-          still ? .easeInOut(duration: 1).repeatForever() : .linear(duration: 0.9).repeatForever(autoreverses: false)
-        ) {
-          $0.rotationEffect(.degrees(turning && !still ? 270 : -90)).opacity(turning && still ? 0.4 : 1)
+        .animation(arcMotion) {
+          $0.rotationEffect(.degrees(spinning ? 270 : -90))
+            .opacity(turning && still && progress == nil ? ring.pulseOpacity : 1)
         }
 
-      if size != .mini { lens(diameter: diameter) }
+      if diameter >= ring.lensFrom { lens(diameter: diameter) }
     }
     .frame(width: diameter, height: diameter)
     .onAppear { turning = true }
@@ -44,21 +49,30 @@ struct LoadingRing: View {
     .accessibilityLabel("In progress")
   }
 
+  private var arcMotion: Animation? {
+    if progress != nil { return nil }
+
+    return still
+      ? .easeInOut(duration: ring.pulse).repeatForever()
+      : .linear(duration: ring.turn).repeatForever(autoreverses: false)
+  }
+
   private func lens(diameter: CGFloat) -> some View {
-    let lens = diameter * 0.54
-    let pupil = diameter * 0.2
+    let lens = diameter * ring.lensShare
+    let pupil = diameter * ring.pupilShare
+    let lit = progress.map { $0 >= 1 } ?? true
 
     return Circle()
       .fill(MascotLayer.void)
-      .strokeBorder(MascotLayer.rim, lineWidth: max(0.75, diameter / 32))
+      .strokeBorder(MascotLayer.rim, lineWidth: max(ring.minRim, diameter * ring.rimShare))
       .frame(width: lens, height: lens)
       .overlay {
         Circle()
-          .fill(tint)
+          .fill(lit ? tint : tint.glowDim)
           .frame(width: pupil, height: pupil)
-          .offset(x: still ? 0 : (lens - pupil) / 4)
-          .animation(.linear(duration: 3).repeatForever(autoreverses: false)) {
-            $0.rotationEffect(.degrees(turning && !still ? 360 : 0))
+          .offset(x: still || progress != nil ? 0 : (lens - pupil) * ring.pupilReach)
+          .animation(progress == nil ? .linear(duration: ring.orbit).repeatForever(autoreverses: false) : nil) {
+            $0.rotationEffect(.degrees(spinning ? 360 : 0))
           }
       }
   }
@@ -69,6 +83,8 @@ struct LoadingRing: View {
     LoadingRing(size: .mini)
     LoadingRing(size: .small)
     LoadingRing()
+    LoadingRing(size: .pull, progress: 0.6)
+    LoadingRing(size: .pull, progress: 1)
   }
   .padding()
   .background(Palette.bg)

@@ -3,9 +3,10 @@ import type { Project } from '@visor/shared/projects/projects';
 import type { PlanningSource } from '@visor/shared/todos/planning';
 import { linkedTodo } from '@visor/shared/todos/todo-list';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { LoadingRing } from '@visor/ui/feedback/LoadingRing';
 import { GithubIcon, JiraIcon } from '@visor/ui/marks/BrandIcons';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { CalendarDays, ListTodo, LoaderCircle } from 'lucide-react';
+import { CalendarDays, ListTodo } from 'lucide-react';
 import type { FC } from 'react';
 
 import { useDashboardPart } from '~/web/data/dashboard';
@@ -68,7 +69,7 @@ const removal = (id: string) => {
 // Says the worktree's pull request is still being looked for; sending doesn't wait on it.
 const FindingPull = () => (
   <span className="filter-chip new-chat-finding" role="status">
-    <LoaderCircle size={15} className="spin" aria-hidden="true" />
+    <LoadingRing size={15} />
     finding PR…
   </span>
 );

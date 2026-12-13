@@ -65,7 +65,7 @@ struct NotificationsView: View {
 
       _ = await (settings, devices)
     }
-    .mascotRefreshable { await load() }
+    .ringRefreshable { await load() }
   }
 
   private func load() async { await push.load(app.homeClient) { try await $0.pushSettings() } }

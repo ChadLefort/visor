@@ -1,12 +1,12 @@
 import { CHECK_STATE } from '@visor/shared/ci/checks';
 import type { GithubCheckState } from '@visor/shared/github/github';
-import { CircleCheck, CircleDashed, CircleMinus, CircleX, LoaderCircle } from 'lucide-react';
+import { LoadingRing } from '@visor/ui/feedback/LoadingRing';
+import { CircleCheck, CircleDashed, CircleMinus, CircleX } from 'lucide-react';
 import type * as React from 'react';
 
-const ICONS: Record<GithubCheckState, React.FC<{ size: number; className?: string }>> = {
+const ICONS: Record<Exclude<GithubCheckState, 'running'>, React.FC<{ size: number }>> = {
   passed: CircleCheck,
   failed: CircleX,
-  running: LoaderCircle,
   neutral: CircleMinus,
   none: CircleDashed,
 };
@@ -15,11 +15,11 @@ export const CiStatusIcon: React.FC<{ state: GithubCheckState; size?: number }> 
   state,
   size = 16,
 }) => {
-  const Icon = ICONS[state];
+  const Icon = state === 'running' ? LoadingRing : ICONS[state];
 
   return (
     <span className="ci-status" data-state={state} role="img" aria-label={CHECK_STATE[state].label}>
-      <Icon size={size} className={state === 'running' ? 'spin' : undefined} />
+      <Icon size={size} />
     </span>
   );
 };

@@ -35,8 +35,7 @@ struct CalendarFilterMenu: View {
         Button("Show all", systemImage: "eye") { hiddenKeys = "" }
       }
     } label: {
-      Label("Filter calendars", systemImage: "line.3.horizontal.decrease")
-        .foregroundStyle(anyHidden ? Palette.accent : Palette.text)
+      FilterLabel(title: "Filter calendars", active: anyHidden)
     }
     .accessibilityIdentifier("calendar-filter")
   }

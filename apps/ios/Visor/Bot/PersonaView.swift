@@ -31,7 +31,7 @@ struct PersonaView: View {
     .pageTitle("Persona")
     .overlay { ResourceStatus(resource: files, failure: "Couldn't load", ghosted: true) }
     .task { await load() }
-    .mascotRefreshable { await load() }
+    .ringRefreshable { await load() }
   }
 
   private func row(_ file: MemoryFiles.File, files: MemoryFiles) -> some View {

@@ -36,7 +36,7 @@ const setup = async () => {
 
 it('shows live model status only while Visor works, and each settled state’s conversation icon', async () => {
   const { select } = await setup();
-  const spinners = () => sidebar()?.querySelectorAll('.spin').length;
+  const spinners = () => sidebar()?.querySelectorAll('.loading-ring').length;
 
   await waitFor(() => expect(label()?.firstChild?.textContent).toBe('thinking'));
   expect(spinners()).toBe(2);
@@ -60,7 +60,7 @@ it('shows live model status only while Visor works, and each settled state’s c
     ['completed', 'Completed'],
   ] as const) {
     await select(scenario);
-    await waitFor(() => expect(sidebar()?.querySelector('.spin')).toBeNull());
+    await waitFor(() => expect(sidebar()?.querySelector('.loading-ring')).toBeNull());
     expect(label()).toBeNull();
     expect(sidebar()?.querySelector(`.ticket-status-icon [aria-label="${status}"]`)).not.toBeNull();
   }

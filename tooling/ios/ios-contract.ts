@@ -9,6 +9,7 @@ import {
   MASCOT_REACH,
   READ_REACH,
 } from '@visor/brand/intro';
+import { LOADING_RING, PULL_REFRESH } from '@visor/brand/loading-ring';
 import { MASCOT_GLOW } from '@visor/brand/mascot';
 import { MASCOT_LAYERS, MASCOT_STEEL } from '@visor/brand/mascot-mark';
 import { PERMISSION_ALLOW, PERMISSION_DECLINE } from '@visor/shared/agents/agent-access';
@@ -726,6 +727,8 @@ const mascotMotion = () => ({
   look: { reach: MASCOT_REACH },
   mascotGlow: MASCOT_GLOW,
   intro: { ms: INTRO_MS, fadeMs: INTRO_FADE_MS, steps: introSteps() },
+  loadingRing: LOADING_RING,
+  pullRefresh: PULL_REFRESH,
 });
 
 const eventStream = () => ({

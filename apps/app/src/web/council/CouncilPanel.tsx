@@ -10,10 +10,11 @@ import {
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { TicketStage } from '@visor/shared/chats/ticket';
 import { IconButton } from '@visor/ui/controls/controls';
+import { LoadingRing } from '@visor/ui/feedback/LoadingRing';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { toast } from '@visor/ui/toasts/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { Check, ChevronRight, CircleDashed, Ellipsis, LoaderCircle, Square, X } from 'lucide-react';
+import { Check, ChevronRight, CircleDashed, Ellipsis, Square, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
@@ -30,8 +31,7 @@ import { CouncilDiff } from './CouncilDiff';
 import '~/web/orchestration/assets/runs-panel.css';
 import './assets/council.css';
 
-const STATE_ICONS: Record<CouncilMember['state'], LucideIcon> = {
-  running: LoaderCircle,
+const STATE_ICONS: Record<Exclude<CouncilMember['state'], 'running'>, LucideIcon> = {
   done: Check,
   failed: X,
   waiting: CircleDashed,
@@ -39,16 +39,19 @@ const STATE_ICONS: Record<CouncilMember['state'], LucideIcon> = {
 };
 
 const MemberIcon: FC<{ state: CouncilMember['state'] }> = ({ state }) => {
+  if (state === 'running') {
+    return (
+      <span className="council-member-icon" data-state={state}>
+        <LoadingRing label={STATE_WORDS[state]} />
+      </span>
+    );
+  }
+
   const Icon = STATE_ICONS[state];
 
   return (
     <span className="council-member-icon" data-state={state}>
-      <Icon
-        size={15}
-        className={state === 'running' ? 'spin' : undefined}
-        role="img"
-        aria-label={STATE_WORDS[state]}
-      />
+      <Icon size={15} role="img" aria-label={STATE_WORDS[state]} />
     </span>
   );
 };

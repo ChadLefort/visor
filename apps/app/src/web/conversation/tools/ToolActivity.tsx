@@ -3,6 +3,7 @@ import type { LiveTool, Message } from '@visor/shared/chats/transcript';
 import type { MessageImage } from '@visor/shared/images/attachments';
 import { toolInfo, toolKind } from '@visor/shared/tools/tool-catalog';
 import type { ToolKind, ToolMetadata } from '@visor/shared/tools/tool-catalog';
+import { LoadingRing } from '@visor/ui/feedback/LoadingRing';
 import {
   Bot,
   ChevronRight,
@@ -12,7 +13,6 @@ import {
   Globe,
   ImagePlus,
   ListChecks,
-  LoaderCircle,
   MessageCircleQuestion,
   PencilLine,
   Plug,
@@ -61,7 +61,7 @@ const TOOL_ICONS = {
 } satisfies Record<NonNullable<ToolMetadata['icon']>, LucideIcon>;
 
 const ToolIcon = ({ name, state }: { name: string; state: ToolState }) => {
-  if (state === 'running') return <LoaderCircle className="spin" size={16} aria-hidden="true" />;
+  if (state === 'running') return <LoadingRing />;
 
   if (name.startsWith('mcp__')) return <Plug size={16} aria-hidden="true" />;
 

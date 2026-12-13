@@ -7,7 +7,7 @@ Brief news about something the owner just did, or that happened in the backgroun
 **Use it** through `toast` in `packages/ui/src/toasts/toast.ts`: `toast.show` (neutral), `toast.success`, `toast.info`, `toast.warning`, `toast.error`, and `toast.promise` for working that becomes a success or an error in place. `Toasts` in `packages/ui/src/toasts/Toasts.tsx` is the one React Aria toast region, mounted in the app's root.
 
 - Fill `panel` for every kind, 1px `border`, `radius-lg`, `shadow-popover`, up to 420px wide. Padding 8px, 8px, 8px and 16px on one line; 12px top and bottom with a detail line.
-- Icon at 18px: none for neutral, circle check in `green`, spinner in `teal`, info in `info`, triangle alert in `warning`, circle alert in `danger`.
+- Icon at 18px: none for neutral, circle check in `green`, loading ring in `teal`, info in `info`, triangle alert in `warning`, circle alert in `danger`.
 - Title `text-sm` at weight 500 in `text`; detail `text-sm` in `muted`. Text wraps and never truncates. With a detail line the icon, action and close line up with the title.
 - One action at most, as the teal text button, and a close icon button (`dim`) that is always there.
 - Top right on a wide screen, 16px under the top bar and 24px from the edge; across the foot of a phone 12px above the home indicator, or above the bar pinned there (the composer or a save bar, which the app measures as `--toast-inset-bottom`), with 16px text and 44px targets, the action on its own row under a detail line. Newest nearest the edge, `space-2` apart, three at once.

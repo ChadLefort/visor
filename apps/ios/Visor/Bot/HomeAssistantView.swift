@@ -33,7 +33,7 @@ struct HomeAssistantView: View {
       }
     }
     .task { await load() }
-    .mascotRefreshable { await load() }
+    .ringRefreshable { await load() }
   }
 
   private func connection(_ saved: HomeAssistant) -> some View {

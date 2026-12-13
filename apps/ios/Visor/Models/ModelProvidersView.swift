@@ -31,7 +31,7 @@ struct ModelProvidersView: View {
     .listScreen()
     .pageTitle("Model providers")
     .task { await logins.load(app) }
-    .mascotRefreshable { await logins.load(app) }
+    .ringRefreshable { await logins.load(app) }
     .sheet(item: $bound.chosen, onDismiss: { Task { await logins.dismissed(app) } }) { provider in
       ModelLoginSheet(logins: logins, provider: provider)
     }

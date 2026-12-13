@@ -24,10 +24,6 @@
   transition: height 60ms linear;
 }
 
-.dictation-spinner {
-  color: var(--accent);
-}
-
 .dictation-label {
   overflow: hidden;
   color: var(--text);

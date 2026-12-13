@@ -7165,6 +7165,29 @@
       }
     ]
   },
+  "loadingRing": {
+    "arc": 0.25,
+    "lineShare": 0.1111111111111111,
+    "minLine": 1.5,
+    "trackOpacity": 0.2,
+    "lensFrom": 16,
+    "lensShare": 0.54,
+    "rimShare": 0.03125,
+    "minRim": 0.75,
+    "pupilShare": 0.2,
+    "pupilReach": 0.25,
+    "turnMs": 900,
+    "orbitMs": 3000,
+    "pulseMs": 1000,
+    "pulseOpacity": 0.4
+  },
+  "pullRefresh": {
+    "size": 28,
+    "appear": 44,
+    "trigger": 110,
+    "reach": 240,
+    "stillTop": 8
+  },
   "liveActivity": {
     "dismissS": 900,
     "limits": {

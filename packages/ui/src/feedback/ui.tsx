@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 
 import { ScanningMark } from '../marks/MascotMark';
 import { useWorkingPet } from '../pets/useWorkingPet';
+import { LoadingRing } from './LoadingRing';
 import { Bone, lineWidth, range, skeleton, wave } from './Skeleton';
 import { TICKET_STATUS } from './status-presentation';
 
@@ -21,16 +22,21 @@ type StatusIconProps = {
 };
 
 export const StatusGlyph = ({ status, label }: Omit<StatusIconProps, 'pet'>) => {
+  const name = label ?? TICKET_STATUS[status].label;
+
+  if (status === 'running') {
+    return (
+      <span className="ticket-status-icon status-running">
+        <LoadingRing label={name} />
+      </span>
+    );
+  }
+
   const Icon = TICKET_STATUS[status].icon;
 
   return (
     <span className={`ticket-status-icon status-${status}`}>
-      <Icon
-        size={15}
-        className={status === 'running' ? 'spin' : undefined}
-        role="img"
-        aria-label={label ?? TICKET_STATUS[status].label}
-      />
+      <Icon size={15} role="img" aria-label={name} />
     </span>
   );
 };

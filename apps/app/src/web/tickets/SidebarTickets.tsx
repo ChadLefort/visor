@@ -6,8 +6,9 @@ import type { Dashboard } from '@visor/shared/home/dashboard';
 import { assignedEmptyText, boardStatuses, orList } from '@visor/shared/jira/jira-panel';
 import { call, errorText } from '@visor/ui/api';
 import { IconButton, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
+import { LoadingRing } from '@visor/ui/feedback/LoadingRing';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { Info, LoaderCircle, Play, RefreshCw } from 'lucide-react';
+import { Info, Play, RefreshCw } from 'lucide-react';
 import { Button } from 'react-aria-components';
 
 import { ConversationList } from '~/web/conversation-list/ConversationList';
@@ -228,11 +229,7 @@ const JiraCandidate = ({
         onPress={start.start}
         isDisabled={isDisabled || start.pending}
       >
-        {start.pending ? (
-          <LoaderCircle size={16} className="spin" aria-hidden="true" />
-        ) : (
-          <Play size={16} aria-hidden="true" />
-        )}
+        {start.pending ? <LoadingRing /> : <Play size={16} aria-hidden="true" />}
       </IconButton>
     </div>
   );

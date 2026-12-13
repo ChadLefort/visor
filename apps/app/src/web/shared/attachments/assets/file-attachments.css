@@ -12,6 +12,9 @@
 
 .file-chip-open svg {
   flex-shrink: 0;
+}
+
+.file-chip-open svg:not(.loading-ring) {
   color: var(--dim);
 }
 

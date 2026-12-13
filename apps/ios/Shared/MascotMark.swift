@@ -40,7 +40,7 @@ struct MascotMark: View {
         let moved = layer.cells.map { MascotLayer.Cell(x: $0.x + dx, y: $0.y + dy) }
           .filter { MascotLayer.lensSet.contains($0) }
 
-        fill(moved, layer.glows ? glow : glow.mix(with: .black, by: 0.5))
+        fill(moved, layer.glows ? glow : glow.glowDim)
       }
 
       for layer in MascotLayer.glint { fill(layer.cells, layer.steel) }
@@ -119,6 +119,10 @@ private struct MascotGlow: ViewModifier {
   private func shade(_ ring: MascotGlowRules.Halo, light: Bool) -> Color {
     plain ? .clear : glow.opacity(min(1, (light ? ring.light : ring.dark) / 100 * halo))
   }
+}
+
+extension Color {
+  var glowDim: Color { mix(with: .black, by: 0.5) }
 }
 
 extension MascotLayer {

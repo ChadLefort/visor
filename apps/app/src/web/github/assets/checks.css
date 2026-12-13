@@ -16,6 +16,10 @@
   color: var(--warning);
 }
 
+.ci-status > .loading-ring {
+  color: inherit;
+}
+
 .ci-status[data-state='neutral'],
 .ci-status[data-state='none'] {
   color: var(--dim);

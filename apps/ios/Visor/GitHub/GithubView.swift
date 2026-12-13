@@ -68,7 +68,7 @@ struct GithubView: View {
     .toolbar { ToolbarItem(placement: .topBarTrailing) { filterMenu } }
     .searchInBar(tab == .actions ? "Filter runs" : "Filter pull requests", text: $filter)
     .overlay { overlay }
-    .mascotRefreshable { await load() }
+    .ringRefreshable { await load() }
     .task { await load() }
     .task(id: tab) { if tab == .actions, runs == nil { await loadRuns() } }
     .task(id: "\(tab.rawValue) \(chosenHistory.map(\.rawValue))") { await loadHistory(onlyUnread: true) }

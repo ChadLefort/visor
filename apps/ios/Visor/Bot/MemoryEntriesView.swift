@@ -29,7 +29,7 @@ struct MemoryEntriesView: View {
       }
     }
     .pageTitle(overview.value?.memory(id)?.name ?? "Memory")
-    .mascotRefreshable { await overview.read(app.client) }
+    .ringRefreshable { await overview.read(app.client) }
     .sheet(item: $editing) { MemoryEntryEditor(edit: $0, memory: id, overview: overview) }
   }
 

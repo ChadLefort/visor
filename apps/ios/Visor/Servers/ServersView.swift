@@ -56,7 +56,7 @@ struct ServersView: View {
     }
     .overlay { ResourceStatus(resource: app.homeSources.serversRead, failure: "Can't read the servers", ghosted: true) }
     .task { await app.homeSources.followServers() }
-    .mascotRefreshable { await app.homeSources.loadServers() }
+    .ringRefreshable { await app.homeSources.loadServers() }
   }
 
   private func row(_ system: ServersOverview.System) -> some View {
@@ -156,7 +156,7 @@ struct ServerDetailView: View {
       .segmentedTabs(range)
     }
     .task(id: range) { await load() }
-    .mascotRefreshable { await load() }
+    .ringRefreshable { await load() }
   }
 
   private var detail: ServerDetail? { reading.value }

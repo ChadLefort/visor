@@ -30,8 +30,7 @@ struct GithubFilterMenu: View {
         Button("Clear filters", systemImage: "xmark") { filter = GithubListFilter() }
       }
     } label: {
-      Label("Filter", systemImage: "line.3.horizontal.decrease")
-        .foregroundStyle(filter.narrows ? Palette.accent : Palette.text)
+      FilterLabel(title: "Filter", active: filter.narrows)
     }
     .accessibilityIdentifier("github-filters")
   }

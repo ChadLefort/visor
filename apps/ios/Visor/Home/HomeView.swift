@@ -35,7 +35,7 @@ struct HomeView: View {
     }
     .pinnedBar(.top, inset: false) { ConnectionBanner(trouble: app.live.status.trouble) { app.live.reconnect() } }
     .animation(.snappy, value: app.live.status.trouble == nil)
-    .mascotRefreshable {
+    .ringRefreshable {
       async let shown: Void = app.refresh()
       async let cards: Void = app.homeSources.load(for: app.homeCards, dashboard: app.dashboard)
 

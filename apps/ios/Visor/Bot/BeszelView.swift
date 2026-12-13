@@ -44,7 +44,7 @@ struct BeszelView: View {
       }
     }
     .task { await load() }
-    .mascotRefreshable { await load() }
+    .ringRefreshable { await load() }
   }
 
   private func connection(_ saved: BeszelSettings) -> some View {

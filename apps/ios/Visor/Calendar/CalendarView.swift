@@ -165,7 +165,7 @@ struct CalendarView: View {
         }
       }
     }
-    .mascotRefreshable {
+    .ringRefreshable {
       await load()
       await loadPlanned()
     }

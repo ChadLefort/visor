@@ -22,7 +22,7 @@ Brand assets live in [`packages/brand`](packages/brand/README.md), and `bun run 
 
 ## Tokens
 
-Match the token already used for each role, including spinners, status icons and animations. A running spinner uses `--teal`, not `--green`.
+Match the token already used for each role, including spinners, status icons and animations. A running spinner uses `--teal`, not `--green`. Draw work of unknown length with `LoadingRing` (`packages/ui/src/feedback/LoadingRing.tsx`), which shares its geometry with the iPhone app through `packages/brand/src/loading-ring/loading-ring.ts`.
 
 Default palette values (reference only, do not hardcode in feature CSS):
 

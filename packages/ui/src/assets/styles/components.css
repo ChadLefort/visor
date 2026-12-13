@@ -1166,10 +1166,6 @@ input[data-vim='normal'] {
   color: var(--green);
 }
 
-.toast[data-kind='working'] .toast-icon {
-  color: var(--teal);
-}
-
 .toast[data-kind='info'] .toast-icon {
   color: var(--info);
 }

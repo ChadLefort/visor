@@ -33,7 +33,7 @@ struct McpServersView: View {
 
       await servers.poll(app.client, every: McpServer.connectingPoll, while: connecting) { try await $0.mcpServers() }
     }
-    .mascotRefreshable { await load() }
+    .ringRefreshable { await load() }
   }
 
   private var connecting: Bool { servers.value?.contains { $0.status == .connecting } == true }

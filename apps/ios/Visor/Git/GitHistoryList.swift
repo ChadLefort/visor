@@ -55,7 +55,7 @@ struct GitHistoryList: View {
       }
     }
     .task { if git.history.isEmpty { await git.readHistory(client) } }
-    .mascotRefreshable { await git.reloadHistory(client) }
+    .ringRefreshable { await git.reloadHistory(client) }
   }
 
   private func background(_ row: GitGraphRow) -> Color {
