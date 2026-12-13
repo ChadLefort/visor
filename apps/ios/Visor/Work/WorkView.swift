@@ -3,9 +3,9 @@ import VisorKit
 
 struct WorkView: View {
   @Environment(AppModel.self) private var app
-  @State private var filter = Filter.open
   @State private var query = ""
   @State private var chosen: Set<String> = []
+  @State private var showAll = false
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var picked: Set<String> = []
   @State private var assigned = Resource<[Dashboard.JiraState.Candidate]>()
@@ -14,13 +14,6 @@ struct WorkView: View {
   @State private var rows = RowMoves()
   @State private var editing: Project?
   private var folds = Folds()
-
-  enum Filter: String, CaseIterable {
-    case open = "Open"
-    case needsYou = "Needs you"
-    case working = "Working"
-    case done = "Done"
-  }
 
   var body: some View {
     let listed = app.dashboard.map(filtered)
@@ -32,6 +25,8 @@ struct WorkView: View {
           pinned: board.pinned.map(\.key),
           sections: ([board.unsorted] + board.projects.map(\.rows)).map { $0.map(\.key) },
           moves: rows, app: app)
+
+        NeedsYouSection(items: board.needs, showAll: $showAll, folds: folds) { row($0) }
 
         if !board.pinned.isEmpty || places.pinning {
           FoldingSection(
@@ -87,12 +82,6 @@ struct WorkView: View {
       }
     }
     .pageTitle("Work")
-    .pinnedBar(.top) {
-      Picker("Show", selection: $filter) {
-        ForEach(Filter.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-      }
-      .segmentedTabs(filter)
-    }
     .refreshable {
       async let assignedRead: Void = loadAssigned()
 
@@ -135,7 +124,7 @@ struct WorkView: View {
 
   private static let unsortedKey = "unsorted"
 
-  private var showsAssigned: Bool { filter == .open && !searching && app.dashboard?.jira?.panel == true }
+  private var showsAssigned: Bool { !searching && app.dashboard?.jira?.panel == true }
 
   private var searching: Bool { !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !chosen.isEmpty }
 
@@ -144,7 +133,7 @@ struct WorkView: View {
   private func filtered(_ dashboard: Dashboard) -> (board: WorkBoard, menu: [ConversationFilters.Heading]) {
     let waiting = self.waiting
     let names = Dictionary((dashboard.projects ?? []).map { ($0.path, $0.name) }) { first, _ in first }
-    let searched = { (item: Ticket) in matches(item, waiting) && item.matches(query) { names[$0] } }
+    let searched = { (item: Ticket) in item.matches(query) { names[$0] } }
     let options = ConversationFilters.work.options(
       board(dashboard) { _ in true }.items, chosen: chosen, projects: dashboard.projects ?? [])
     let shown = board(dashboard) { searched($0) && options.keeps($0, chosen: chosen, waiting: waiting) }
@@ -154,18 +143,19 @@ struct WorkView: View {
 
   private func board(_ dashboard: Dashboard, keeping keep: (Ticket) -> Bool) -> WorkBoard {
     WorkBoard(
-      rows.shown(dashboard), keeping: keep, order: moves.order(dashboard.projects ?? []),
-      narrowed: filter != .open || searching)
+      rows.shown(dashboard), keeping: keep, waiting: app.live.needs.rows.compactMap(\.conversation),
+      order: moves.order(dashboard.projects ?? []), narrowed: searching)
   }
 
   private func shown(_ board: WorkBoard) -> [Ticket] {
+    let needs = folds.needs(board.needs, showAll: showAll)
     let pinned = folds.contains(Folds.pinned) ? [] : board.pinned
     let unsorted = folds.contains(Self.unsortedKey) ? [] : board.unsorted
 
     let projects = board.projects.filter { !folds.contains($0.project.path) }.flatMap(\.rows)
     let snoozed = folds.contains(Folds.snoozed) ? [] : board.snoozed
 
-    return pinned + unsorted + projects + snoozed
+    return needs + pinned + unsorted + projects + snoozed
   }
 
   private func loadAssigned() async {
@@ -194,15 +184,6 @@ struct WorkView: View {
       if !item.isChat {
         Text(item.statusLine).font(.caption).foregroundStyle(Palette.dim).padding(.leading, 30)
       }
-    }
-  }
-
-  private func matches(_ item: Ticket, _ waiting: Set<String>) -> Bool {
-    switch filter {
-    case .open: item.status != .completed
-    case .needsYou: waiting.contains(item.key)
-    case .working: item.status == .running
-    case .done: item.status == .completed
     }
   }
 }

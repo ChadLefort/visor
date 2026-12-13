@@ -15,7 +15,7 @@ import { withOrchestrators } from '~/web/orchestration/fold';
 export const conversationScope = (view: ViewId) =>
   view === 'chat'
     ? ({ id: 'chats', label: 'Filter chats', groups: CHAT_FILTERS } as const)
-    : ({ id: 'work', label: 'Filter work', groups: WORK_FILTERS.web } as const);
+    : ({ id: 'work', label: 'Filter work', groups: WORK_FILTERS } as const);
 
 export const inView = (view: ViewId, item: Ticket) => {
   if (view === 'chat') return sectionOf(item) === 'chats';

@@ -91,7 +91,6 @@ func filtersAsTheWebDoes(view: String) throws {
   let projects = fixtures.projects.map { Project(path: $0.path, name: $0.name) }
   let rows = try set.rows.map(ticket)
   let waiting = Set(set.waiting)
-  let headings = Set(filters.options(rows, chosen: [], projects: projects).map(\.group))
 
   for item in set.cases {
     let options = filters.options(rows, chosen: Set(item.chosen), projects: projects)
@@ -105,7 +104,7 @@ func filtersAsTheWebDoes(view: String) throws {
     let board = projects.filter { menu.board.contains($0.path) }
     let shown = filters.options(counted, chosen: Set(menu.chosen), projects: board)
       .menu(counted, chosen: Set(menu.chosen), waiting: waiting)
-    let expected = menu.sections.filter { headings.contains($0.label) }
+    let expected = menu.sections
 
     #expect(shown.map(\.label) == expected.map(\.label), "\(menu.chosen)")
     #expect(shown.map { $0.choices.map(\.id) } == expected.map { $0.options.map(\.id) }, "\(menu.chosen)")
@@ -116,9 +115,4 @@ func filtersAsTheWebDoes(view: String) throws {
       "\(menu.chosen)")
     #expect(shown.showsMenu(chosen: Set(menu.chosen)) == menu.shows, "\(menu.counted) \(menu.chosen)")
   }
-}
-
-@Test func workOnThePhoneLeavesStatusToThePicker() {
-  #expect(!ConversationFilters.work.options([], chosen: [], projects: []).contains { $0.id == "attention" })
-  #expect(ConversationFilters.chats.options([], chosen: [], projects: []).contains { $0.id == "attention" })
 }

@@ -7497,6 +7497,29 @@
           "group": "Pull request"
         }
       ]
+    },
+    {
+      "label": "Status",
+      "options": [
+        {
+          "id": "attention",
+          "label": "Needs you",
+          "match": "attention",
+          "group": "Status"
+        },
+        {
+          "id": "working",
+          "label": "Working",
+          "match": "running",
+          "group": "Status"
+        },
+        {
+          "id": "done",
+          "label": "Done",
+          "match": "completed",
+          "group": "Status"
+        }
+      ]
     }
   ],
   "sections": {

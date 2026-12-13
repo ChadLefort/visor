@@ -53,10 +53,7 @@ final class PinnedBarsTests: DemoTestCase {
     return edges >= 8
   }
 
-  func testWork() {
-    visit("visor://work")
-    scrolledUnder(app.segmentedControls.firstMatch, "work", title: "Work")
-
+  func testServers() {
     visit("visor://servers")
     XCTAssertTrue(labelled("Loading servers").waitForNonExistence(timeout: 15))
 

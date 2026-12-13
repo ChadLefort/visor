@@ -692,7 +692,7 @@ const ticketKinds = () =>
 const chatsContract = () => ({
   runs: runWords(),
   chatFilters: CHAT_FILTERS,
-  workFilters: WORK_FILTERS.phone,
+  workFilters: WORK_FILTERS,
   sections: {
     chats: 'chats' satisfies SectionId,
     unsorted: 'unsorted' satisfies SectionId,

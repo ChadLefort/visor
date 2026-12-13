@@ -15,7 +15,7 @@ struct AssignedTickets: View {
       title: "Assigned", count: candidates.count, counting: "tickets", closed: folds.contains(Self.key),
       fold: { folds.toggle(Self.key) }
     ) {
-      Image(systemName: "person.crop.circle").font(.subheadline).frame(width: 20)
+      BrandMark.jira.image.resizable().scaledToFit().frame(width: 18, height: 18).accessibilityHidden(true)
     }
     .cardHeader()
 

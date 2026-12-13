@@ -9,27 +9,28 @@ struct WorkBoard {
     var id: String { project.path }
   }
 
+  let needs: [Ticket]
   let pinned: [Ticket]
   let unsorted: [Ticket]
   let projects: [ProjectRows]
   let snoozed: [Ticket]
   let order: [[String]]
 
-  var isEmpty: Bool { pinned.isEmpty && unsorted.isEmpty && projects.isEmpty && snoozed.isEmpty }
-  var items: [Ticket] { pinned + unsorted + projects.flatMap(\.rows) + snoozed }
+  var isEmpty: Bool { needs.isEmpty && pinned.isEmpty && unsorted.isEmpty && projects.isEmpty && snoozed.isEmpty }
+  var items: [Ticket] { needs + pinned + unsorted + projects.flatMap(\.rows) + snoozed }
 
-  init(_ dashboard: Dashboard, keeping keep: (Ticket) -> Bool, order: [String], narrowed: Bool) {
+  init(_ dashboard: Dashboard, keeping keep: (Ticket) -> Bool, waiting: [String], order: [String], narrowed: Bool) {
     let open = dashboard.conversations.filter { !$0.isArchived && keep($0) }
     let byKey = Dictionary(open.map { ($0.key, $0) }) { first, _ in first }
-    let rows = { (keys: [String]) in
-      keys.compactMap { byKey[$0] }.filter { $0.snoozed == nil && !dashboard.pinned($0.key) }
-    }
+    let free = { (item: Ticket) in item.snoozed == nil && !waiting.contains(item.key) }
+    let rows = { (keys: [String]) in keys.compactMap { byKey[$0] }.filter { free($0) && !dashboard.pinned($0.key) } }
     let known = Dictionary((dashboard.projects ?? []).map { ($0.path, $0) }) { first, _ in first }
     let place = { (path: String) in order.firstIndex(of: path) ?? order.count }
 
     let unsortedKeys = dashboard.section(Dashboard.Section.unsorted)
 
-    pinned = dashboard.pinned(among: open.filter { $0.snoozed == nil })
+    needs = waiting.compactMap { byKey[$0] }
+    pinned = dashboard.pinned(among: open.filter(free))
     unsorted = rows(unsortedKeys)
     snoozed = (unsortedKeys + dashboard.projectSections.flatMap(\.keys)).compactMap { byKey[$0] }.filter {
       $0.snoozed != nil

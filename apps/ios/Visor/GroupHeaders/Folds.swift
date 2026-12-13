@@ -2,6 +2,7 @@ import SwiftUI
 
 struct Folds: DynamicProperty {
   static let pinned = "pinned"
+  static let needs = "needs"
   static let snoozed = "snoozed"
 
   @AppStorage("foldedSections") private var keys = ""

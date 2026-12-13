@@ -50,7 +50,7 @@ const origin = (value: ChatOrigin, label: string) =>
 const attention = { id: 'attention', label: 'Needs you', match: 'attention' } as const;
 const working = { id: 'working', label: 'Working', match: 'running' } as const;
 
-const PHONE_WORK_FILTERS = [
+export const WORK_FILTERS = [
   group(
     'Project',
     [{ id: 'unsorted', label: 'Unsorted', match: 'section', value: 'unsorted' }],
@@ -66,15 +66,8 @@ const PHONE_WORK_FILTERS = [
   ]),
   group('Stage', [], 'stage'),
   group('Pull request', [{ id: 'linked', label: 'Has a pull request or ticket', match: 'linked' }]),
+  group('Status', [attention, working, { id: 'done', label: 'Done', match: 'completed' }]),
 ];
-
-export const WORK_FILTERS = {
-  web: [
-    ...PHONE_WORK_FILTERS,
-    group('Status', [attention, working, { id: 'done', label: 'Done', match: 'completed' }]),
-  ],
-  phone: PHONE_WORK_FILTERS,
-};
 
 export const CHAT_FILTERS = [
   group('Status', [attention, working]),

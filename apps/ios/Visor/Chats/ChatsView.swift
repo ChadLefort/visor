@@ -18,30 +18,10 @@ struct ChatsView: View {
 
     CardList {
       if let dashboard = app.dashboard, let sections {
-        let needs = sections.needs
         let places = RowPlaces(
           pinned: sections.pinned.map(\.key), sections: [sections.chats.map(\.key)], moves: moves, app: app)
 
-        if !needs.isEmpty {
-          GroupHeader(
-            title: "Needs you", count: needs.count, closed: folds.contains(Self.needsKey),
-            fold: { folds.toggle(Self.needsKey) }
-          ) {
-            Image(systemName: Place.needs.symbol).font(.subheadline).frame(width: 20)
-          }
-          .cardHeader()
-
-          if !folds.contains(Self.needsKey) {
-            SwipeCard(inset: ConversationRow.inset) { ForEach(showAll ? needs : Array(needs.prefix(6))) { row($0) } }
-
-            if needs.count > 6 && !showAll {
-              Button("Show \(needs.count - 6) more") { withAnimation { showAll = true } }
-                .foregroundStyle(Palette.accent)
-                .padding(.horizontal, 16)
-                .padding(.top, 12)
-            }
-          }
-        }
+        NeedsYouSection(items: sections.needs, showAll: $showAll, folds: folds) { row($0) }
 
         if !sections.pinned.isEmpty || places.pinning {
           FoldingSection(
@@ -158,7 +138,6 @@ struct ChatsView: View {
     }
   }
 
-  private static let needsKey = "needs"
   private static let chatsKey = "chats"
 
   private struct Sections {
@@ -194,7 +173,7 @@ struct ChatsView: View {
   }
 
   private func shown(_ sections: Sections) -> [Ticket] {
-    let needs = folds.contains(Self.needsKey) ? [] : showAll ? sections.needs : Array(sections.needs.prefix(6))
+    let needs = folds.needs(sections.needs, showAll: showAll)
     let pinned = folds.contains(Folds.pinned) ? [] : sections.pinned
     let chats = folds.contains(Self.chatsKey) ? [] : sections.chats
     let snoozed = folds.contains(Folds.snoozed) ? [] : sections.snoozed

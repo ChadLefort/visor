@@ -18,8 +18,7 @@ const onBoard = (paths: readonly string[]) =>
   fixtures.projects.filter(({ path }) => paths.includes(path));
 
 const sets = [
-  ['web Work', WORK_FILTERS.web, fixtures.work],
-  ['phone Work', WORK_FILTERS.phone, fixtures.work],
+  ['Work', WORK_FILTERS, fixtures.work],
   ['Chats', CHAT_FILTERS, fixtures.chats],
 ] as const;
 
@@ -27,8 +26,6 @@ describe.each(sets)('%s', (_, groups: readonly FilterGroup[], set) => {
   const rows = set.rows.map((row) => ({ ...generalTicket, ...row }) as Ticket);
 
   const options = (chosen: string[]) => filterOptions(groups, rows, chosen, fixtures.projects);
-
-  const headings = new Set(groups.map(({ label }) => label));
 
   it('needs you where the phone does', () => {
     expect(rows.filter(needsOwner).map(({ key }) => key)).toEqual(set.waiting);
@@ -61,7 +58,7 @@ describe.each(sets)('%s', (_, groups: readonly FilterGroup[], set) => {
             ...(disabled && { disabled }),
           })),
         })),
-      ).toEqual(sections.filter(({ label }) => headings.has(label)));
+      ).toEqual<typeof sections>(sections);
       expect(
         showsFilters(
           shown.flatMap(({ options: choices }) => choices),

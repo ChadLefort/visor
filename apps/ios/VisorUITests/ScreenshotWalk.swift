@@ -110,13 +110,7 @@ final class ScreenshotWalk: DemoTestCase {
   }
 
   func testWork() {
-    walk("visor://work", "work-open")
-
-    let needs = app.buttons["Needs you"].firstMatch
-
-    needs.tap()
-    XCTAssertTrue(waitUntil(needs, "isSelected == true"))
-    shot("work-needs")
+    walk("visor://work", "work")
   }
 
   func testEveryScreen() {
