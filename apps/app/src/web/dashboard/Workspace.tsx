@@ -4,7 +4,7 @@ import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { NavigationSheet } from '@visor/ui/responsive/navigation-sheet';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 
 import { useConversationRow } from '~/web/archive/archive';
 import { HostedCodeFinder } from '~/web/code/HostedCodeFinder';
@@ -12,6 +12,7 @@ import { BulkActions } from '~/web/conversation-actions/BulkActions';
 import { useOpenGit } from '~/web/git/open-git';
 import { usePresence } from '~/web/notifications/usePresence';
 import { DETAILS_LIMITS, useSidebarWidth } from '~/web/preferences/sidebar-widths';
+import { usePullRefresh } from '~/web/pull-refresh/usePullRefresh';
 import { RoutePending } from '~/web/router/RouteStates';
 import { DockedSidebar } from '~/web/shell/DockedSidebar';
 import { ExpandedNavigationProvider } from '~/web/shell/ExpandedNavigation';
@@ -36,9 +37,12 @@ type WorkspaceMainProps = { workspace: WorkspaceState };
 const WorkspaceMain = ({ workspace }: WorkspaceMainProps) => {
   const { dashboard, view, panel } = workspace;
   const jira = dashboard.data?.jira;
+  const main = useRef<HTMLElement>(null);
+  const pull = usePullRefresh(main);
 
   return (
-    <main id="main-content" className="main-content" tabIndex={-1}>
+    <main ref={main} id="main-content" className="main-content" tabIndex={-1}>
+      {pull}
       {/* A failed refresh over data still shown is the connection notice's to mention. */}
       {dashboard.error && !dashboard.data && (
         <ErrorNotice

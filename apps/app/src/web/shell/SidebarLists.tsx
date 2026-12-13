@@ -5,7 +5,7 @@ import { NEEDS_YOU_SHOWN } from '@visor/shared/needs-you/needs-you';
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { List } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { ArchivedList } from '~/web/archive/ArchivedList';
 import { useAutoArchive } from '~/web/archive/useAutoArchive';
@@ -20,6 +20,7 @@ import { JiraSidebarList } from '~/web/jira/JiraSidebarList';
 import { linkedRows } from '~/web/orchestration/fold';
 import { PinnedList } from '~/web/pins/PinnedList';
 import { useSectionFold } from '~/web/preferences/useSectionFold';
+import { usePullRefresh } from '~/web/pull-refresh/usePullRefresh';
 import { RowOrderContext, useRowOrder } from '~/web/sections/row-order';
 import { sectionItems } from '~/web/sections/sections';
 import { SidebarSearchSlot } from '~/web/shared/sidebar-search-slot';
@@ -125,9 +126,12 @@ export const SidebarWorkList = ({ contentId, ...props }: SidebarWorkListProps) =
   const dashboard = needs.answered ? props.dashboard : undefined;
 
   const jump = usePaneJump({ leader: 'leader.go-sidebar', icon: List });
+  const list = useRef<HTMLDivElement>(null);
+  const pull = usePullRefresh(list);
 
   return (
-    <div className="sidebar-work-list" id={contentId}>
+    <div ref={list} className="sidebar-work-list" id={contentId}>
+      {pull}
       <SidebarTopRow slot={setSearchSlot} />
       <div className="sidebar-priority" {...{ [VIM.pane]: 'sidebar-lists' }} {...jump}>
         <PriorityList
