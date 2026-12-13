@@ -17,10 +17,6 @@ struct ChatsView: View {
     let empty = sections?.items.isEmpty == true && linkedShown.isEmpty
 
     CardList {
-      if !chosen.isEmpty {
-        ConversationFilterChips(headings: listed?.menu ?? [], chosen: $chosen).padding(.vertical, 8)
-      }
-
       if let dashboard = app.dashboard, let sections {
         let needs = sections.needs
         let places = RowPlaces(
@@ -142,9 +138,6 @@ struct ChatsView: View {
         NoChats(inWork: chatsInWork)
       }
     }
-    .pinnedBar(.bottom, inset: false) {
-      if empty, query.isEmpty, chosen.isEmpty, app.compose == nil { NewChatBar() }
-    }
     .onChange(of: app.dashboard.map(RowMoves.Ordering.init)) { moves.settle($1) }
     .searchInBar("Search chats", text: $query, enabled: app.selecting != .chats)
     .conversationSelection(.chats, shown: sections.map(shown) ?? [], picked: $picked)
@@ -261,6 +254,12 @@ private struct NoChats: View {
           .multilineTextAlignment(.center)
       }
 
+      Button("New chat", systemImage: "square.and.pencil") { app.compose = NewChatRequest() }
+        .fontWeight(.semibold)
+        .buttonStyle(.glassProminent)
+        .tint(Palette.accent)
+        .padding(.top, 8)
+
       if inWork > 0 {
         Button {
           app.show(Place.work.path)
@@ -276,28 +275,6 @@ private struct NoChats: View {
       }
     }
     .padding(.horizontal, 32)
-  }
-}
-
-private struct NewChatBar: View {
-  @Environment(AppModel.self) private var app
-
-  var body: some View {
-    Button {
-      app.compose = NewChatRequest()
-    } label: {
-      Text("Ask Visor anything")
-        .foregroundStyle(Palette.dim)
-        .lineLimit(1)
-        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
-        .padding(.leading, 18)
-        .contentShape(.capsule)
-    }
-    .buttonStyle(.plain)
-    .glassEffect(Palette.glass.interactive(), in: .capsule)
-    .accessibilityLabel("New chat")
-    .padding(.horizontal, MascotButton.inset)
-    .padding(.bottom, 8)
   }
 }
 

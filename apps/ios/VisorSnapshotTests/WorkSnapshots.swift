@@ -21,7 +21,8 @@ extension Snapshots {
 
     try assertLook(
       NavigationStack {
-        CardList { AssignedTickets(candidates: candidates, assigned: assigned, empty: nil) }.pageTitle("Work")
+        CardList { AssignedTickets(candidates: candidates, assigned: assigned, empty: nil, folds: Folds()) }.pageTitle(
+          "Work")
       }
       .environment(app),
       named: "assigned")

@@ -77,7 +77,7 @@ struct WorkView: View {
       if showsAssigned {
         AssignedTickets(
           candidates: app.dashboard?.jira?.candidates ?? [], assigned: assigned,
-          empty: boards.value?.defaultBoard?.assignedEmpty)
+          empty: boards.value?.defaultBoard?.assignedEmpty, folds: folds)
       }
 
       if let board, !board.snoozed.isEmpty {
@@ -88,14 +88,10 @@ struct WorkView: View {
     }
     .pageTitle("Work")
     .pinnedBar(.top) {
-      VStack(spacing: 8) {
-        Picker("Show", selection: $filter) {
-          ForEach(Filter.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-        }
-        .pickerStyle(.segmented)
-
-        ConversationFilterChips(headings: listed?.menu ?? [], chosen: $chosen)
+      Picker("Show", selection: $filter) {
+        ForEach(Filter.allCases, id: \.self) { Text($0.rawValue).tag($0) }
       }
+      .pickerStyle(.segmented)
     }
     .refreshable {
       async let assignedRead: Void = loadAssigned()

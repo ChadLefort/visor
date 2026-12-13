@@ -21,7 +21,8 @@ final class WorkTests: DemoTestCase {
     let start = app.buttons["assigned-start-TEST-415"]
 
     XCTAssertTrue(reveal(start, swipes: 8), "Work lists no TEST-415 to start")
-    XCTAssertTrue(app.staticTexts["Assigned"].exists, "Work shows no Assigned section")
+    let header = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Assigned,'"))
+    XCTAssertTrue(header.firstMatch.exists, "Work shows no Assigned section")
     shot("work-assigned")
 
     app.buttons["assigned-TEST-415"].tap()

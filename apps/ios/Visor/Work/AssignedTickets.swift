@@ -8,19 +8,25 @@ struct AssignedTickets: View {
   let candidates: [Dashboard.JiraState.Candidate]
   let assigned: Resource<[Dashboard.JiraState.Candidate]>
   let empty: String?
+  let folds: Folds
 
   var body: some View {
-    HStack {
-      Text("Assigned")
-
-      if assigned.value != nil || !candidates.isEmpty {
-        Text("\(candidates.count)").font(.caption.monospacedDigit()).foregroundStyle(Palette.dim)
-      }
+    GroupHeader(
+      title: "Assigned", count: candidates.count, counting: "tickets", closed: folds.contains(Self.key),
+      fold: { folds.toggle(Self.key) }
+    ) {
+      Image(systemName: "person.crop.circle").font(.subheadline).frame(width: 20)
     }
-    .font(.subheadline.weight(.semibold))
-    .foregroundStyle(Palette.muted)
     .cardHeader()
 
+    if !folds.contains(Self.key) {
+      list
+    }
+  }
+
+  private static let key = "assigned"
+
+  @ViewBuilder private var list: some View {
     if let problem = assigned.problem {
       Text(problem).font(.footnote).foregroundStyle(Palette.red).padding(.horizontal, 16).padding(.top, 8)
     } else if assigned.value != nil, candidates.isEmpty, let empty {
