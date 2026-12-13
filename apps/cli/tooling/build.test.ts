@@ -273,6 +273,32 @@ it('replaces the visor that was there once a build passes, leaving nothing besid
   }
 });
 
+it('does not autoload .env files from the working directory in compiled builds', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'visor-cli-no-dotenv-'));
+  const entry = join(root, 'entry.ts');
+  const outfile = join(root, 'visor');
+
+  try {
+    await writeFile(entry, 'console.log(process.env.VISOR_DOTENV_LEAK ?? "clean");\n');
+    await writeFile(join(root, '.env'), 'VISOR_DOTENV_LEAK=leaked\n');
+    await buildCli({ entrypoint: entry, outfile });
+
+    const child = Bun.spawn([outfile], { cwd: root, stdout: 'pipe', stderr: 'pipe' });
+
+    const [stdout, stderr, exitCode] = await Promise.all([
+      new Response(child.stdout).text(),
+      new Response(child.stderr).text(),
+      child.exited,
+    ]);
+
+    expect(stderr).toBe('');
+    expect(exitCode).toBe(0);
+    expect(stdout.trim()).toBe('clean');
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 const root = resolve(import.meta.dir, '../../..');
 const dist = resolve(root, 'apps/cli/dist/visor');
 

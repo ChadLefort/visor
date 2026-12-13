@@ -1,5 +1,4 @@
 import type { Api, Model } from '@earendil-works/pi-ai';
-import { resolveModelScopeWithDiagnostics } from '@earendil-works/pi-coding-agent';
 import type { ModelRuntime } from '@earendil-works/pi-coding-agent';
 import { modelReference } from '@visor/shared/models/model-options';
 import type { ModelOption } from '@visor/shared/models/model-options';
@@ -33,6 +32,7 @@ export const chosenByPi = async (
 
   // Pi resolves the patterns against `getAvailable`, the only part of its runtime it reads.
   const listed: Pick<ModelRuntime, 'getAvailable'> = { getAvailable: async () => models };
+  const { resolveModelScopeWithDiagnostics } = await import('@earendil-works/pi-coding-agent');
 
   const { scopedModels } = await resolveModelScopeWithDiagnostics(
     [...patterns],

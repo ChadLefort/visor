@@ -27,7 +27,11 @@ export const createConversationActions = (core: ConversationActionDependencies) 
 
   return {
     message: async (...[key, content, ...rest]: Parameters<typeof engine.reply>) =>
-      engine.reply(key, expandSkillCommand(content, (await readSettings()).skillsRoot), ...rest),
+      engine.reply(
+        key,
+        await expandSkillCommand(content, (await readSettings()).skillsRoot),
+        ...rest,
+      ),
     workflowMention: (key: string, text: string) =>
       applyWorkflowMention({ engine, harness: core.harness, readSettings, context }, key, text),
     ...createShellActions({

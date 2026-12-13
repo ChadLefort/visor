@@ -1,6 +1,5 @@
 import { join } from 'node:path';
 
-import { getAgentDir } from '@earendil-works/pi-coding-agent';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import type { ApplyCouncil, EditCouncil } from '@visor/shared/agents/council';
 import type { WorkflowStage } from '@visor/shared/workflow/workflow-config';
@@ -8,6 +7,7 @@ import type { WorkflowStage } from '@visor/shared/workflow/workflow-config';
 import { profilePaths } from '~/server/database/profile-paths';
 import type { ApplicationModelState } from '~/server/models/application-models';
 import type { FeatureContext } from '~/server/runtime/feature-context';
+import { piAgentDir } from '~/server/runtime/home';
 import type { ReadSettings } from '~/server/settings/repository';
 import type { DefinitionScope } from '~/server/workflow/definition-catalog';
 import type { Engine } from '~/server/workflow/engine';
@@ -48,7 +48,7 @@ export const createCouncils = ({
   const dependencies: CouncilDependencies = {
     ...late,
     readSettings,
-    folders: { piPrompts: join(getAgentDir(), 'prompts'), profileCouncils: profile.councils },
+    folders: { piPrompts: join(piAgentDir(), 'prompts'), profileCouncils: profile.councils },
     profileAgents: profile.agents,
     patches: join(profile.root, 'council'),
     pushPasses: profile.pushPasses,

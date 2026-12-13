@@ -1,8 +1,8 @@
 import { constants } from 'node:fs';
 import { lstat, open } from 'node:fs/promises';
 
-import { parseFrontmatter } from '@earendil-works/pi-coding-agent';
 import { DEFINITION_FILE_LIMIT } from '@visor/shared/agents/definition-files';
+import { ObjectOrEmptySchema } from '@visor/shared/wire';
 import { parseDocument } from 'yaml';
 
 import type { StoredItem } from './documents';
@@ -14,11 +14,17 @@ export const readFrontmatter = (content: string) => {
 
   if (!header) return { kind: 'missing' } as const;
 
-  if (parseDocument(header[1]).errors.length) {
+  const document = parseDocument(header[1]);
+
+  if (document.errors.length) {
     return { kind: 'malformed', yaml: header[1] } as const;
   }
 
-  return { kind: 'parsed', ...parseFrontmatter(content) } as const;
+  return {
+    kind: 'parsed',
+    frontmatter: ObjectOrEmptySchema.parse(document.toJS()),
+    body: content.slice(header[0].length).replaceAll('\r\n', '\n').replaceAll('\r', '\n').trim(),
+  } as const;
 };
 
 export const DEFINITION_COUNT_LIMIT = 100;

@@ -28,7 +28,9 @@ export const createCapabilitiesReader =
     return {
       tools: toolCatalog(tools.extensions),
       mcpServers: tools.mcp.info(),
-      skills: readSkills(skillsRoot).map((skill) => skillInfo(skill, bundled.has(skill.name))),
+      skills: await Promise.all(
+        (await readSkills(skillsRoot)).map((skill) => skillInfo(skill, bundled.has(skill.name))),
+      ),
       ...(bundledChecks.skills.length > 0 ? { bundledSkills: bundledChecks.skills } : {}),
       webKeys: {
         brave: Boolean(process.env.BRAVE_SEARCH_API_KEY?.trim()),

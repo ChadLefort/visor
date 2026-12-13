@@ -49,6 +49,11 @@ const browserOnlyStandIns: Bun.BunPlugin = {
 const entrySource = (daemonSource: string, serverEntry: string) =>
   `import { runDaemonMain } from ${JSON.stringify(daemonSource)};
 
+// graceful-fs (inside external pi-coding-agent/proper-lockfile) patches process.cwd and process.chdir
+// at runtime; Bun AOT freezes built-in properties unless compiled code contains an assignment to them.
+process.cwd = process.cwd;
+process.chdir = process.chdir;
+
 process.umask(0o077);
 await runDaemonMain(process.argv.slice(2), {
   compiled: true,

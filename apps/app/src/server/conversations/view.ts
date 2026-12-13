@@ -43,7 +43,7 @@ const contextEstimates = (commits: CommitCounts) => {
 
     if (known?.entries === entries) return known.tokens;
 
-    const tokens = estimateActiveContext(await conversation.context(context));
+    const tokens = await estimateActiveContext(await conversation.context(context));
 
     estimates.set(conversation.id, { entries, tokens });
 

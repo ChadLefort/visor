@@ -1,7 +1,6 @@
 import { join } from 'node:path';
 
 import { CodemodeSandbox } from '@earendil-works/pi-codemode';
-import { getAgentDir } from '@earendil-works/pi-coding-agent';
 import { createRegistry, defineExtension } from '@earendil-works/pi-durable';
 import type { ConversationId, Extension, ToolRegistration } from '@earendil-works/pi-durable';
 import { createCodemodeExtension } from '@earendil-works/pi-durable/codemode';
@@ -75,7 +74,7 @@ import type { OwnerPlanning } from '~/server/planning/owner-tools';
 import { createPlanningExtension } from '~/server/planning/tools';
 import { codemodeGuidanceExtension, codemodeListing } from '~/server/runtime/codemode-guidance';
 import type { Config } from '~/server/runtime/config';
-import { homeDirectory } from '~/server/runtime/home';
+import { homeDirectory, piAgentDir } from '~/server/runtime/home';
 import { scriptedScreens } from '~/server/runtime/scripted-screens';
 import { toolOrderExtension } from '~/server/runtime/tool-order';
 import { toolSearchExtension } from '~/server/runtime/tool-search';
@@ -329,7 +328,7 @@ export const createToolRegistry = async (
   const registry = createRegistry();
 
   const mcp = createMcpServers({
-    servers: () => readMcpConfig(getAgentDir(), dependencies.config),
+    servers: () => readMcpConfig(piAgentDir(), dependencies.config),
     onChange: () => install(),
   });
 

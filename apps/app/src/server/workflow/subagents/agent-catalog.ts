@@ -1,7 +1,6 @@
 import { lstat, readdir, realpath } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 
-import type { parseFrontmatter } from '@earendil-works/pi-coding-agent';
 import type { ModelRef, ToolExecutionApi } from '@earendil-works/pi-durable';
 import { AGENT_COLORS } from '@visor/shared/agents/stage-agents';
 import type { AgentColor } from '@visor/shared/agents/stage-agents';
@@ -66,7 +65,7 @@ const text = (value: unknown, field: string): string | undefined => {
   return value;
 };
 
-type AgentFields = ReturnType<typeof parseFrontmatter>['frontmatter'];
+type AgentFields = Record<string, unknown>;
 
 const checkEnabled = (name: string, fields: AgentFields) => {
   if (fields.enabled !== undefined && typeof fields.enabled !== 'boolean') {

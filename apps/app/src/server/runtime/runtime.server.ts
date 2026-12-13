@@ -71,6 +71,7 @@ type RuntimeState = {
   startupRetained?: unknown;
   restart: RestartState;
   listening?: ReturnType<typeof Promise.withResolvers<void>>;
+  modelWarmup?: ReturnType<typeof setTimeout>;
 };
 
 type RestartState = {
@@ -96,6 +97,11 @@ const listening = () => (state.listening ??= Promise.withResolvers<void>());
 
 const RESTART_SHARING = 'VISOR_RESTART_SHARING';
 
+// oxlint-disable-next-line visor/comments -- External pi-coding-agent parses synchronously (~190 ms) on first dynamic import
+// Let the control socket answer and serve the initial page and static assets before starting the
+// blocking Pi import; requests that need models sooner wake loading immediately via whenLoaded().
+const MODEL_WARMUP_DELAY_MS = 80;
+
 export const getRuntimeConfig = () => {
   if (state.stopped || !state.config) {
     throw new Error('Visor must initialize its private owner profile before serving.');
@@ -110,6 +116,8 @@ const drainRuntime = (): Promise<void> => {
   }
 
   state.stopped = true;
+  clearTimeout(state.modelWarmup);
+  state.modelWarmup = undefined;
   state.abort?.abort();
 
   const errors: unknown[] = [];
@@ -650,7 +658,12 @@ export const bindRuntimeListener = async <T>(bind: () => T): Promise<T> => {
     }
 
     logStartupTiming();
-    listening().resolve();
+    clearTimeout(state.modelWarmup);
+    state.modelWarmup = setTimeout(() => {
+      state.modelWarmup = undefined;
+      listening().resolve();
+    }, MODEL_WARMUP_DELAY_MS);
+    state.modelWarmup.unref();
 
     return listener;
   } catch (error) {

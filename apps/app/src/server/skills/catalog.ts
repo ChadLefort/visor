@@ -1,11 +1,5 @@
-import { readFileSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 
-import {
-  formatSkillsForPrompt,
-  loadSkillsFromDir,
-  stripFrontmatter,
-} from '@earendil-works/pi-coding-agent';
 import type { Skill } from '@earendil-works/pi-coding-agent';
 import { defineExtension, section } from '@earendil-works/pi-durable';
 import { RequestError } from '@visor/shared/responses';
@@ -17,7 +11,8 @@ import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 
 import { tokensFor } from '~/server/models/tokens';
 
-export const readSkills = (root: string): Skill[] => {
+export const readSkills = async (root: string): Promise<Skill[]> => {
+  const { loadSkillsFromDir } = await import('@earendil-works/pi-coding-agent');
   const skills = new Map<string, Skill>();
 
   for (const skill of loadSkillsFromDir({ dir: root, source: 'user' }).skills) {
@@ -27,40 +22,47 @@ export const readSkills = (root: string): Skill[] => {
   return [...skills.values()].sort((a, b) => a.name.localeCompare(b.name));
 };
 
-export const expandSkillCommand = (text: string, root: string) => {
+export const expandSkillCommand = async (text: string, root: string) => {
   const command = parseSkillCommand(text);
-  const skill = command && readSkills(root).find((item) => item.name === command.name);
+
+  if (!command) return text;
+
+  const skill = (await readSkills(root)).find((item) => item.name === command.name);
 
   if (!skill) return text;
 
-  return skillBlock(
-    skill,
-    stripFrontmatter(readFileSync(skill.filePath, 'utf8')).trim(),
-    command.request,
+  const [{ stripFrontmatter }, body] = await Promise.all([
+    import('@earendil-works/pi-coding-agent'),
+    readFile(skill.filePath, 'utf8'),
+  ]);
+
+  return skillBlock(skill, stripFrontmatter(body).trim(), command.request);
+};
+
+const listedTokens = async (skill: Skill) => {
+  if (skill.disableModelInvocation) return 0;
+
+  const { formatSkillsForPrompt } = await import('@earendil-works/pi-coding-agent');
+
+  return tokensFor(
+    formatSkillsForPrompt([skill, skill], TOOL_NAMES.read).length -
+      formatSkillsForPrompt([skill], TOOL_NAMES.read).length,
   );
 };
 
-const listedTokens = (skill: Skill) =>
-  skill.disableModelInvocation
-    ? 0
-    : tokensFor(
-        formatSkillsForPrompt([skill, skill], TOOL_NAMES.read).length -
-          formatSkillsForPrompt([skill], TOOL_NAMES.read).length,
-      );
-
-export const skillInfo = (skill: Skill, bundled = false): SkillInfo => ({
+export const skillInfo = async (skill: Skill, bundled = false): Promise<SkillInfo> => ({
   name: skill.name,
   description: skill.description,
   path: skill.filePath,
   manualOnly: skill.disableModelInvocation,
   bundled,
-  tokens: listedTokens(skill),
+  tokens: await listedTokens(skill),
 });
 
 const SLASH_ONLY = 'disable-model-invocation';
 
 export const setSkillSlashOnly = async (root: string, name: string, slashOnly: boolean) => {
-  const skill = readSkills(root).find((item) => item.name === name);
+  const skill = (await readSkills(root)).find((item) => item.name === name);
 
   if (!skill) throw new RequestError('not-found', `No skill is named ${name}.`);
 
@@ -78,7 +80,10 @@ export const setSkillSlashOnly = async (root: string, name: string, slashOnly: b
   });
 
   // Read back the way agents' lists are. A file the change didn't take in goes back as it was.
-  if (readSkills(root).find((item) => item.name === name)?.disableModelInvocation === slashOnly) {
+  if (
+    (await readSkills(root)).find((item) => item.name === name)?.disableModelInvocation ===
+    slashOnly
+  ) {
     return;
   }
 
@@ -100,11 +105,16 @@ export const createSkillsExtension = (settings: () => Promise<SettingsValues>) =
         async (input) => {
           const values = await settings();
           const off = new Set(values.disabledSkills ?? []);
-          const skills = readSkills(values.skillsRoot).filter((skill) => !off.has(skill.name));
+
+          const skills = (await readSkills(values.skillsRoot)).filter(
+            (skill) => !off.has(skill.name),
+          );
 
           const reader = input.agent.tools.some((tool) => tool.name === TOOL_NAMES.read)
             ? TOOL_NAMES.read
             : TOOL_NAMES.bash;
+
+          const { formatSkillsForPrompt } = await import('@earendil-works/pi-coding-agent');
 
           // Manual-only skills format to nothing, so an empty list sends no section.
           return formatSkillsForPrompt(skills, reader).trim() || undefined;

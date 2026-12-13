@@ -60,7 +60,7 @@ const render = async (root: string, disabledSkills: string[], tools: string[]) =
 it('lists the skills directory in name order with manual-only skills marked', async () => {
   const root = await skillsDirectory();
 
-  expect(readSkills(root).map((skill) => skillInfo(skill))).toEqual([
+  expect(await Promise.all((await readSkills(root)).map((skill) => skillInfo(skill)))).toEqual([
     {
       name: 'bug-hunter',
       description: 'Use bug-hunter for its task.',
@@ -89,21 +89,21 @@ it('shows agents the skills left on, with where to read them', async () => {
 
 it("expands /skill:name into the skill's text and the request, as Visor does", async () => {
   const root = await skillsDirectory();
-  const text = expandSkillCommand('/skill:bug-hunter find the 500s', root);
+  const text = await expandSkillCommand('/skill:bug-hunter find the 500s', root);
 
   expect(text).toBe(
     `<skill name="bug-hunter" location="${join(root, 'bug-hunter/SKILL.md')}">\nReferences are relative to ${join(root, 'bug-hunter')}.\n\n# bug-hunter\n</skill>\n\nfind the 500s`,
   );
-  expect(expandSkillCommand('/skill:docs-cli', root)).toEndWith('# docs-cli\n</skill>');
-  expect(expandSkillCommand('/skill:missing help', root)).toBe('/skill:missing help');
-  expect(expandSkillCommand('use /skill:docs-cli', root)).toBe('use /skill:docs-cli');
+  expect(await expandSkillCommand('/skill:docs-cli', root)).toEndWith('# docs-cli\n</skill>');
+  expect(await expandSkillCommand('/skill:missing help', root)).toBe('/skill:missing help');
+  expect(await expandSkillCommand('use /skill:docs-cli', root)).toBe('use /skill:docs-cli');
 });
 
 it('reads an expanded command back the way pi does', async () => {
   const root = await skillsDirectory();
 
   for (const command of ['/skill:bug-hunter find the 500s', '/skill:docs-cli']) {
-    const text = expandSkillCommand(command, root);
+    const text = await expandSkillCommand(command, root);
     const pi = piSkillBlock(text);
 
     expect(pi).not.toBeNull();
@@ -125,9 +125,9 @@ it("sets and clears a skill's slash-only field in its own file, and leaves the r
   expect(await readFile(file, 'utf8')).toBe(
     before.replace('---\n\n# docs-cli', 'disable-model-invocation: true\n---\n\n# docs-cli'),
   );
-  expect(readSkills(root).find((skill) => skill.name === 'docs-cli')?.disableModelInvocation).toBe(
-    true,
-  );
+  expect(
+    (await readSkills(root)).find((skill) => skill.name === 'docs-cli')?.disableModelInvocation,
+  ).toBe(true);
   await setSkillSlashOnly(root, 'docs-cli', true);
   expect((await readFile(file, 'utf8')).match(/disable-model-invocation/gu)).toHaveLength(1);
 

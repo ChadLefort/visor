@@ -2,9 +2,10 @@ import { statSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { Credential, CredentialStore, ModelsStore } from '@earendil-works/pi-ai';
-import { getAgentDir } from '@earendil-works/pi-coding-agent';
 import { JsonObjectSchema, parseOrThrow } from '@visor/shared/wire';
 import * as z from 'zod/mini';
+
+import { piAgentDir } from '~/server/runtime/home';
 
 import { readPiJson } from './settings/global-settings-file';
 
@@ -68,7 +69,7 @@ const changedAt = (path: string) => {
   }
 };
 
-export const createDiscoveryCredentials = (agentDir = getAgentDir()): CredentialStore => {
+export const createDiscoveryCredentials = (agentDir = piAgentDir()): CredentialStore => {
   const path = join(agentDir, 'auth.json');
   let snapshot: { entries: Map<string, Credential>; changed?: number } | undefined;
 
@@ -158,7 +159,7 @@ const CatalogEntrySchema = z.object({
 
 const catalogUnavailable = () => new Error('Pi catalog cache is unavailable.');
 
-export const createDiscoveryModelsStore = (agentDir = getAgentDir()): ModelsStore => {
+export const createDiscoveryModelsStore = (agentDir = piAgentDir()): ModelsStore => {
   const data = parseOrThrow(
     JsonObjectSchema.check(atMost(256)),
     readPiJson(join(agentDir, 'models-store.json'), 8_388_608) ?? {},

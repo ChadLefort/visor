@@ -1,8 +1,9 @@
 import type { Provider } from '@earendil-works/pi-ai';
-import { getAgentDir, ModelRuntime } from '@earendil-works/pi-coding-agent';
+import type { ModelRuntime } from '@earendil-works/pi-coding-agent';
 import { IMAGE_LOGIN } from '@visor/shared/setup/setup';
 
 import { createPromiseCache } from '~/server/cache/promises';
+import { piAgentDir } from '~/server/runtime/home';
 
 import { imageLogin } from './login';
 import { accountIdOf, CLIENT_ID, requestTokens, SIGN_IN } from './tokens';
@@ -45,13 +46,14 @@ const runtimes = createPromiseCache<string, ModelRuntime>();
 // oxlint-disable-next-line visor/comments -- ModelRuntime fixes its AuthStorage path when created
 // A runtime reads Pi's directory once, when it's made, so one directory never reads another's sign-in.
 const imageRuntime = () =>
-  runtimes.read(getAgentDir(), () =>
-    ModelRuntime.create({ allowModelNetwork: false, refreshOnCreate: false }).then((created) => {
-      created.registerNativeProvider(imageProvider);
+  runtimes.read(piAgentDir(), async () => {
+    const { ModelRuntime } = await import('@earendil-works/pi-coding-agent');
+    const created = await ModelRuntime.create({ allowModelNetwork: false, refreshOnCreate: false });
 
-      return created;
-    }),
-  );
+    created.registerNativeProvider(imageProvider);
+
+    return created;
+  });
 
 export type ImageAuth = { token: string; accountId: string };
 

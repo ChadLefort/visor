@@ -3,13 +3,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import type { Provider } from '@earendil-works/pi-ai';
-import { createClaudeCodeProvider } from '@earendil-works/pi-claude-code/src/provider.ts';
-import {
-  DefaultPackageManager,
-  discoverAndLoadExtensions,
-  getAgentDir,
-  SettingsManager,
-} from '@earendil-works/pi-coding-agent';
 import type { PackageSource } from '@earendil-works/pi-coding-agent';
 import { getLogger } from '@logtape/logtape';
 import { antigravityProvider } from '@visor/antigravity/provider';
@@ -17,25 +10,33 @@ import { keepValid, reportOnce } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
 import { within } from '~/server/cache/promises';
+import { piAgentDir } from '~/server/runtime/home';
 
 import { readSettingsJson } from './global-settings-file';
 
 const logger = getLogger(['visor', 'models', 'package-providers']);
+
+let cachedBundled: Promise<readonly Provider[]> | undefined;
 
 /**
  * Providers Visor ships, so a Claude subscription needs only Claude Code signed in, and Antigravity
  * only a Google account, not Pi or a package of its own. A Pi package that adds one of these is
  * left out.
  */
-export const BUNDLED_PROVIDERS: readonly Provider[] = [
-  // The package still calls itself experimental.
-  { ...createClaudeCodeProvider(), name: 'Claude Code' },
-  antigravityProvider,
-];
+export const bundledProviders = (): Promise<readonly Provider[]> => {
+  cachedBundled ??= import('@earendil-works/pi-claude-code/src/provider.ts')
+    .then(({ createClaudeCodeProvider }): readonly Provider[] => [
+      // The package still calls itself experimental.
+      { ...createClaudeCodeProvider(), name: 'Claude Code' },
+      antigravityProvider,
+    ])
+    .catch((error: unknown) => {
+      cachedBundled = undefined;
+      throw error;
+    });
 
-const bundled = new Set(BUNDLED_PROVIDERS.map((provider) => provider.id));
-
-const isBundledProvider = (id: string) => bundled.has(id);
+  return cachedBundled;
+};
 
 // A provider that hangs while loading shouldn't hold the backend's start.
 const LOAD_TIMEOUT_MS = 5000;
@@ -91,6 +92,9 @@ const load = async (agentDir: string) => {
 
   if (!configured.length) return [];
 
+  const { DefaultPackageManager, discoverAndLoadExtensions, SettingsManager } =
+    await import('@earendil-works/pi-coding-agent');
+
   // Pi's settings are only read here, never locked or written, so they're handed over in memory.
   const packages = new DefaultPackageManager({
     cwd: agentDir,
@@ -109,11 +113,16 @@ const load = async (agentDir: string) => {
   const empty = await mkdtemp(join(tmpdir(), 'visor-providers-'));
 
   try {
-    const { runtime } = await discoverAndLoadExtensions(paths, empty, empty);
+    const [{ runtime }, bundled] = await Promise.all([
+      discoverAndLoadExtensions(paths, empty, empty),
+      bundledProviders(),
+    ]);
+
+    const bundledIds = new Set(bundled.map((provider) => provider.id));
 
     return runtime.pendingNativeProviderRegistrations
       .map(({ provider }) => provider)
-      .filter((provider) => !isBundledProvider(provider.id));
+      .filter((provider) => !bundledIds.has(provider.id));
   } finally {
     await rm(empty, { recursive: true, force: true });
   }
@@ -123,7 +132,7 @@ const load = async (agentDir: string) => {
  * Pi's packages as its settings list them, to tell when `pi install` has changed them, or undefined
  * while the settings can't be read. Pi installs a package before it lists it, so a listed one loads.
  */
-export const piPackages = (agentDir = getAgentDir()) => {
+export const piPackages = (agentDir = piAgentDir()) => {
   try {
     return JSON.stringify(listedPackages(agentDir));
   } catch {
@@ -175,7 +184,11 @@ const loadPackageProviders = (agentDir: string) => {
   return providers;
 };
 
-export const loadProviders = async (agentDir = getAgentDir()) => [
-  ...BUNDLED_PROVIDERS,
-  ...(await loadPackageProviders(agentDir)),
-];
+export const loadProviders = async (agentDir = piAgentDir()) => {
+  const [bundled, packaged] = await Promise.all([
+    bundledProviders(),
+    loadPackageProviders(agentDir),
+  ]);
+
+  return [...bundled, ...packaged];
+};

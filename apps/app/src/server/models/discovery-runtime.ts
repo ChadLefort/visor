@@ -1,6 +1,6 @@
 import { lazyStream } from '@earendil-works/pi-ai';
 import type { Models, Provider } from '@earendil-works/pi-ai';
-import { ModelRuntime } from '@earendil-works/pi-coding-agent';
+import type { ModelRuntime } from '@earendil-works/pi-coding-agent';
 import { getLogger } from '@logtape/logtape';
 
 import { createDiscoveryCredentials, createDiscoveryModelsStore } from './discovery-storage';
@@ -28,7 +28,10 @@ type ExecutionModels = Pick<
 const requestRuntime = (state: RequestRuntime, options?: { signal?: AbortSignal }) => {
   options?.signal?.throwIfAborted();
   // Settings and catalog reads never construct the SDK's writable auth store.
-  state.runtime ??= ModelRuntime.create({ allowModelNetwork: false, refreshOnCreate: false })
+  state.runtime ??= import('@earendil-works/pi-coding-agent')
+    .then(({ ModelRuntime }) =>
+      ModelRuntime.create({ allowModelNetwork: false, refreshOnCreate: false }),
+    )
     .then((runtime) => {
       for (const provider of state.providers.values()) runtime.registerNativeProvider(provider);
 
@@ -72,6 +75,8 @@ const executionModels = (state: RequestRuntime): ExecutionModels => {
 };
 
 export const createDiscoveryRuntime = async () => {
+  const { ModelRuntime } = await import('@earendil-works/pi-coding-agent');
+
   const catalog = await ModelRuntime.create({
     credentials: createDiscoveryCredentials(),
     modelsStore: createDiscoveryModelsStore(),

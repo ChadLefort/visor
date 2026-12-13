@@ -305,6 +305,21 @@ files = ["apps/app/src/web/**", "apps/frame/src/**", "packages/ui/src/**"]
   { selector = "TSTypePredicate > TSTypeAnnotation > TSObjectKeyword", message = "Parse unknown data with a Zod schema instead of a hand-written type guard." },
 ]
 
+# Both packages stay external in the compiled backend and load uncompiled JS/TS from disk (~200 ms),
+# so server modules load them dynamically when needed instead of blocking backend startup. Each
+# override replaces the base list, so this restates the base type-guard rules; the test override
+# below replaces it for test and fixture files.
+[[lint.overrides]]
+files = ["apps/app/src/server/**/*.ts"]
+
+[lint.overrides.rules]
+"no-restricted-syntax" = [
+  "error",
+  { selector = "ImportDeclaration[importKind!='type'][source.value=/^@earendil-works\\/(pi-coding-agent|pi-claude-code)(\\/|$)/]", message = "Load @earendil-works/pi-coding-agent and @earendil-works/pi-claude-code with a dynamic import() so backend startup stays fast." },
+  { selector = "TSTypePredicate TSTypeReference[typeName.name='Record']", message = "Parse unknown data with a Zod schema instead of a hand-written type guard." },
+  { selector = "TSTypePredicate > TSTypeAnnotation > TSObjectKeyword", message = "Parse unknown data with a Zod schema instead of a hand-written type guard." },
+]
+
 # Test suites are one long describe, so size doesn't apply to them.
 [[lint.overrides]]
 files = [

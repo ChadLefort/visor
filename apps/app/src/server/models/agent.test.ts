@@ -68,7 +68,7 @@ it('estimates public active context across compaction and reset, never cumulativ
       });
     }, BACKGROUND_CONTEXT);
 
-    const before = estimateActiveContext(await conversation.context(BACKGROUND_CONTEXT));
+    const before = await estimateActiveContext(await conversation.context(BACKGROUND_CONTEXT));
 
     await conversation.commit(
       (tx) =>
@@ -80,12 +80,12 @@ it('estimates public active context across compaction and reset, never cumulativ
       BACKGROUND_CONTEXT,
     );
 
-    const compacted = estimateActiveContext(await conversation.context(BACKGROUND_CONTEXT));
+    const compacted = await estimateActiveContext(await conversation.context(BACKGROUND_CONTEXT));
 
     expect(before).toBeGreaterThan(10_000);
     expect(compacted).toBeLessThan(30);
     await conversation.reset(undefined, BACKGROUND_CONTEXT);
-    expect(estimateActiveContext(await conversation.context(BACKGROUND_CONTEXT))).toBe(0);
+    expect(await estimateActiveContext(await conversation.context(BACKGROUND_CONTEXT))).toBe(0);
 
     const status = await conversation.commit(
       (tx) => readAgentStatus(tx, conversation.id, models, 0),
@@ -103,7 +103,7 @@ it('estimates public active context across compaction and reset, never cumulativ
   }
 });
 
-it('replays prompt and tool changes instead of counting obsolete definitions', () => {
+it('replays prompt and tool changes instead of counting obsolete definitions', async () => {
   const tool = { name: 'probe', description: 'Read-only fixture', parameters: obj({}) };
 
   const view = {
@@ -128,8 +128,10 @@ it('replays prompt and tool changes instead of counting obsolete definitions', (
     ],
   };
 
-  expect(estimateActiveContext(view)).toBe(Math.ceil('current'.length / 4));
-  expect(estimateActiveContext({ ...view, messages: [view.messages[0]] })).toBeGreaterThan(750);
+  expect(await estimateActiveContext(view)).toBe(Math.ceil('current'.length / 4));
+  expect(await estimateActiveContext({ ...view, messages: [view.messages[0]] })).toBeGreaterThan(
+    750,
+  );
 });
 
 const usage = (total: number) => ({
@@ -166,9 +168,9 @@ const entry = (id: number, rest: object = {}) =>
     ...rest,
   }) as unknown as ContextView['entries'][number];
 
-it('estimates images instead of giving up, like plain Pi', () => {
+it('estimates images instead of giving up, like plain Pi', async () => {
   expect(
-    estimateActiveContext({
+    await estimateActiveContext({
       head: undefined,
       entries: [],
       contributions: [],
@@ -177,7 +179,7 @@ it('estimates images instead of giving up, like plain Pi', () => {
   ).toBe(estimateTokens(screenshot));
 });
 
-it("counts from the provider's latest report, adding what came after it", () => {
+it("counts from the provider's latest report, adding what came after it", async () => {
   const view = {
     head: undefined,
     entries: [entry(1), entry(2)],
@@ -185,18 +187,18 @@ it("counts from the provider's latest report, adding what came after it", () => 
     messages: [reply(150_000), screenshot],
   };
 
-  expect(estimateActiveContext(view)).toBe(150_000 + estimateTokens(screenshot));
+  expect(await estimateActiveContext(view)).toBe(150_000 + estimateTokens(screenshot));
 
   // An aborted reply reports nothing useful, so the one before it counts.
   expect(
-    estimateActiveContext({
+    await estimateActiveContext({
       ...view,
       contributions: [[reply(150_000)], [reply(9, 'aborted')]],
     }),
   ).toBe(150_000 + estimateTokens(reply(9, 'aborted')));
 });
 
-it('ignores a report from before the latest compaction, which still counts what it took out', () => {
+it('ignores a report from before the latest compaction, which still counts what it took out', async () => {
   const summary = { role: 'user' as const, content: 'summary', timestamp: 4 };
 
   const view = {
@@ -206,7 +208,7 @@ it('ignores a report from before the latest compaction, which still counts what 
     messages: [summary, reply(150_000)],
   };
 
-  expect(estimateActiveContext(view)).toBe(
+  expect(await estimateActiveContext(view)).toBe(
     estimateTokens(summary) + estimateTokens(reply(150_000)),
   );
 });

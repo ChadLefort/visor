@@ -26,6 +26,17 @@ test('compiled backend resolves external packages from resourcesPath after its b
       serverEntry,
       `import * as sqlite from '@earendil-works/pi-durable/storage/sqlite';
 export const schemaVersion = sqlite.CURRENT_SQLITE_SCHEMA_VERSION;
+export const lazyExternals = async () => {
+  const [{ estimateTokens }, { createClaudeCodeProvider }] = await Promise.all([
+    import('@earendil-works/pi-coding-agent'),
+    import('@earendil-works/pi-claude-code/src/provider.ts'),
+  ]);
+
+  return {
+    hasEstimate: typeof estimateTokens === 'function',
+    providerId: createClaudeCodeProvider().id,
+  };
+};
 `,
     );
 
@@ -33,8 +44,11 @@ export const schemaVersion = sqlite.CURRENT_SQLITE_SCHEMA_VERSION;
       daemonSource,
       `export const runDaemonMain = async (args: string[], runtime: { loadEmbeddedServer?: () => Promise<unknown> }) => {
   process.chdir(args[0]!);
-  const loaded = (await runtime.loadEmbeddedServer?.()) as { schemaVersion: number };
-  console.log(JSON.stringify({ schemaVersion: loaded.schemaVersion }));
+  const loaded = (await runtime.loadEmbeddedServer?.()) as {
+    schemaVersion: number;
+    lazyExternals: () => Promise<{ hasEstimate: boolean; providerId: string }>;
+  };
+  console.log(JSON.stringify({ schemaVersion: loaded.schemaVersion, ...(await loaded.lazyExternals()) }));
 };
 `,
     );
@@ -56,6 +70,11 @@ export const schemaVersion = sqlite.CURRENT_SQLITE_SCHEMA_VERSION;
 
     expect(stderr).toBe('');
     expect(code).toBe(0);
+    expect(JSON.parse(stdout)).toEqual({
+      schemaVersion: expect.any(Number),
+      hasEstimate: true,
+      providerId: 'claude-code',
+    });
     expect(JSON.parse(stdout).schemaVersion).toBeGreaterThan(0);
   } finally {
     await rm(work, { recursive: true, force: true });

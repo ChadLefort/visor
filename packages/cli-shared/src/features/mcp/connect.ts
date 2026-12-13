@@ -2,7 +2,6 @@ import { chmod, mkdir, readFile, realpath, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { getAgentDir } from '@earendil-works/pi-coding-agent';
 import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
 import { isMissing } from '@visor/shared/fs-errors';
 import { AGENT_MCP_SERVER, CreatedMcpClientSchema } from '@visor/shared/tools/agent-mcp';
@@ -134,6 +133,7 @@ const PiConfigSchema = z.looseObject({
 });
 
 const connectPi = async ({ endpoint, token }: Connection) => {
+  const { getAgentDir } = await import('@earendil-works/pi-coding-agent');
   const file = join(getAgentDir(), 'mcp.json');
   const text = await readOptional(file);
   let config: z.infer<typeof PiConfigSchema> = {};

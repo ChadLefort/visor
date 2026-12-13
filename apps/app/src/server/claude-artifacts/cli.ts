@@ -2,12 +2,6 @@ import { chmod, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import {
-  getClaudeStatus,
-  INSTALL_HINT,
-  LOGIN_HINT,
-} from '@earendil-works/pi-claude-code/src/claude-cli.ts';
-import { claudeCodeEnv } from '@earendil-works/pi-claude-code/src/provider.ts';
 import { getLogger } from '@logtape/logtape';
 import { ClaudeArtifactSchema } from '@visor/shared/chats/artifacts';
 import type { ClaudeArtifact } from '@visor/shared/chats/artifacts';
@@ -383,6 +377,11 @@ export const publishClaudeArtifact = async (
   const { signal } = input;
 
   signal?.throwIfAborted();
+
+  const [{ getClaudeStatus, INSTALL_HINT, LOGIN_HINT }, { claudeCodeEnv }] = await Promise.all([
+    import('@earendil-works/pi-claude-code/src/claude-cli.ts'),
+    import('@earendil-works/pi-claude-code/src/provider.ts'),
+  ]);
 
   const envInput = claudeCodeEnv();
   const status = await getClaudeStatus(envInput, signal);

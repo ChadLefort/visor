@@ -150,7 +150,7 @@ const firstMessage = async (
     ),
   );
 
-  const text = expandSkillCommand(content, settings.skillsRoot);
+  const text = await expandSkillCommand(content, settings.skillsRoot);
 
   return {
     text: await withDirectoryFileContext(options.readFile, input.folder, text, input.fileMentions),

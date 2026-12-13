@@ -1,7 +1,11 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import { loadSkills, loadSkillsFromDir, parseFrontmatter } from '@earendil-works/pi-coding-agent';
+import type {
+  loadSkills,
+  loadSkillsFromDir,
+  parseFrontmatter,
+} from '@earendil-works/pi-coding-agent';
 import { SKILL_COMMAND } from '@visor/shared/skills/skill-block';
 import { chatHarnessForProgram, terminalMenu } from '@visor/shared/terminal/terminal-chat';
 import type { TerminalChatHarness, TerminalMenuItem } from '@visor/shared/terminal/terminal-chat';
@@ -23,12 +27,18 @@ const upToRepo = (cwd: string) => {
   }
 };
 
-const skillsIn = (directories: string[]): Named[] =>
-  directories.flatMap((dir) => loadSkillsFromDir({ dir, source: 'agent' }).skills);
+type PiSkills = {
+  loadSkills: typeof loadSkills;
+  loadSkillsFromDir: typeof loadSkillsFromDir;
+  parseFrontmatter: typeof parseFrontmatter;
+};
 
-const described = (file: string) => {
+const skillsIn = (pi: PiSkills, directories: string[]): Named[] =>
+  directories.flatMap((dir) => pi.loadSkillsFromDir({ dir, source: 'agent' }).skills);
+
+const described = (pi: PiSkills, file: string) => {
   const text = readFileSync(file, 'utf8');
-  const { frontmatter, body } = parseFrontmatter<{ description?: unknown }>(text);
+  const { frontmatter, body } = pi.parseFrontmatter<{ description?: unknown }>(text);
 
   const line =
     body
@@ -39,7 +49,12 @@ const described = (file: string) => {
   return typeof frontmatter.description === 'string' ? frontmatter.description : line.slice(0, 120);
 };
 
-const markdownIn = (directories: string[], nested: boolean, joiner: string): Named[] =>
+const markdownIn = (
+  pi: PiSkills,
+  directories: string[],
+  nested: boolean,
+  joiner: string,
+): Named[] =>
   directories.flatMap((directory) => {
     if (!existsSync(directory)) return [];
 
@@ -47,7 +62,7 @@ const markdownIn = (directories: string[], nested: boolean, joiner: string): Nam
 
     return [...pattern.scanSync({ cwd: directory, followSymlinks: true })].map((path) => ({
       name: path.replace(/\.md$/, '').split('/').join(joiner),
-      description: described(join(directory, path)),
+      description: described(pi, join(directory, path)),
     }));
   });
 
@@ -60,24 +75,32 @@ const as = (prefix: '/' | '$', items: Named[]): TerminalMenuItem[] =>
     searchOnly: true,
   }));
 
-const READERS: Record<TerminalChatHarness, (cwd: string, home: string) => TerminalMenuItem[]> = {
-  claude: (cwd, home) => {
+const READERS: Record<
+  TerminalChatHarness,
+  (pi: PiSkills, cwd: string, home: string) => TerminalMenuItem[]
+> = {
+  claude: (pi, cwd, home) => {
     const roots = [home, ...upToRepo(cwd)].map((directory) => join(directory, '.claude'));
 
     return as('/', [
-      ...skillsIn(roots.map((root) => join(root, 'skills'))),
+      ...skillsIn(
+        pi,
+        roots.map((root) => join(root, 'skills')),
+      ),
       ...markdownIn(
+        pi,
         roots.map((root) => join(root, 'commands')),
         true,
         ':',
       ),
     ]);
   },
-  pi: (cwd, home) => {
+  pi: (pi, cwd, home) => {
     const agentDir = join(home, '.pi', 'agent');
-    const own = loadSkills({ cwd, agentDir, skillPaths: [], includeDefaults: true }).skills;
+    const own = pi.loadSkills({ cwd, agentDir, skillPaths: [], includeDefaults: true }).skills;
 
     const shared = skillsIn(
+      pi,
       [home, ...upToRepo(cwd)].map((directory) => join(directory, '.agents', 'skills')),
     );
 
@@ -89,22 +112,26 @@ const READERS: Record<TerminalChatHarness, (cwd: string, home: string) => Termin
           description,
         })),
       ),
-      ...as('/', markdownIn([join(agentDir, 'prompts'), join(cwd, '.pi', 'prompts')], false, '/')),
+      ...as(
+        '/',
+        markdownIn(pi, [join(agentDir, 'prompts'), join(cwd, '.pi', 'prompts')], false, '/'),
+      ),
     ];
   },
-  codex: (cwd, home) =>
+  codex: (pi, cwd, home) =>
     as(
       '$',
-      skillsIn([
+      skillsIn(pi, [
         join(home, '.codex', 'skills'),
         ...[home, ...upToRepo(cwd)].map((directory) => join(directory, '.agents', 'skills')),
         ...upToRepo(cwd).map((directory) => join(directory, '.codex', 'skills')),
       ]),
     ),
-  opencode: (cwd, home) =>
+  opencode: (pi, cwd, home) =>
     as(
       '/',
       markdownIn(
+        pi,
         [
           join(home, '.config', 'opencode'),
           ...upToRepo(cwd).map((directory) => join(directory, '.opencode')),
@@ -125,14 +152,17 @@ export const paneComposer = async (
 
   return {
     folder: cwd && (await known(cwd)) ? cwd : null,
-    skills: harness && cwd ? readAgentSkills(harness, cwd, homeDirectory()) : [],
+    skills: harness && cwd ? await readAgentSkills(harness, cwd, homeDirectory()) : [],
   };
 };
 
-const readAgentSkills = (harness: TerminalChatHarness, cwd: string, home: string) => {
+const readAgentSkills = async (harness: TerminalChatHarness, cwd: string, home: string) => {
+  if (harness === 'antigravity') return [];
+
+  const pi = await import('@earendil-works/pi-coding-agent');
   const seen = new Set(terminalMenu(harness).map(({ typed }) => typed));
 
-  return READERS[harness](cwd, home)
+  return READERS[harness](pi, cwd, home)
     .filter(({ typed }) => !seen.has(typed) && seen.add(typed))
     .sort((first, second) => first.name.localeCompare(second.name));
 };

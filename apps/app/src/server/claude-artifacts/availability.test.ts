@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import type { Context, Model, Models } from '@earendil-works/pi-ai';
+import { PROVIDER_ID as CLAUDE_CODE_PROVIDER_ID } from '@earendil-works/pi-claude-code/src/model-catalog.ts';
 
 import {
   gateClaudeArtifactTool,
@@ -19,6 +20,7 @@ const declaredTools = ({ messages }: Context) =>
 const tool = (name: string) => ({ name, description: name, parameters: {} });
 
 test('allows claude_artifact only on claude-code and anthropic providers', () => {
+  expect(isClaudeArtifactProvider(CLAUDE_CODE_PROVIDER_ID)).toBe(true);
   expect(isClaudeArtifactProvider('claude-code')).toBe(true);
   expect(isClaudeArtifactProvider('anthropic')).toBe(true);
   expect(isClaudeArtifactProvider('openai')).toBe(false);

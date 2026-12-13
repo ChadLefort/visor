@@ -69,7 +69,7 @@ export const openDiscord = (
     message: async (chat, content, requestId, images) =>
       engine().message(
         chat,
-        expandSkillCommand(content, (await readSettings()).skillsRoot),
+        await expandSkillCommand(content, (await readSettings()).skillsRoot),
         'followUp',
         requestId,
         images,

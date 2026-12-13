@@ -3,7 +3,6 @@ import { join } from 'node:path';
 import type { ModelThinkingLevel } from '@earendil-works/pi-ai';
 import { createModels, getSupportedThinkingLevels } from '@earendil-works/pi-ai/models';
 import type { Models } from '@earendil-works/pi-ai/models';
-import { getAgentDir } from '@earendil-works/pi-coding-agent';
 import type {
   CreateModelRuntimeOptions,
   ModelRuntime,
@@ -18,6 +17,7 @@ import * as z from 'zod/mini';
 
 import type { GithubFetch } from '~/server/github/rest';
 import type { Config } from '~/server/runtime/config';
+import { piAgentDir } from '~/server/runtime/home';
 
 import { createDiscoveryRuntime } from './discovery-runtime';
 import { readSettingsJson } from './settings/global-settings-file';
@@ -75,7 +75,7 @@ const ThinkingLevelsSchema = JsonObjectSchema.check(
 export const readGlobalSettings = (): GlobalModelSettings => {
   const data = parseOrThrow(
     GlobalSettingsSchema,
-    readSettingsJson(join(getAgentDir(), 'settings.json')) ?? {},
+    readSettingsJson(join(piAgentDir(), 'settings.json')) ?? {},
     () => new Error('Unable to read global Pi settings.'),
   );
 

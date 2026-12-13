@@ -1,6 +1,5 @@
 import { delimiter, dirname, join } from 'node:path';
 
-import { getAgentDir } from '@earendil-works/pi-coding-agent';
 import { isLoopbackHost } from '@visor/shared/network';
 
 import { DESKTOP_ENDPOINT } from '~/server/browser/desktop';
@@ -9,7 +8,7 @@ import { profilePaths } from '~/server/database/profile-paths';
 import { searchPath } from '~/server/processes/search-path';
 import { rexSocket } from '~/server/rex/socket';
 import type { Config } from '~/server/runtime/config';
-import { homeDirectory } from '~/server/runtime/home';
+import { homeDirectory, piAgentDir } from '~/server/runtime/home';
 import { sandboxRules } from '~/server/sandbox/rules';
 import type { SandboxRule } from '~/server/sandbox/rules';
 import { CONFIG_FILE } from '~/server/settings/machine-settings';
@@ -41,7 +40,7 @@ export const profileRules = (
       profile: profilePaths(config.database).root,
       home: homeDirectory(),
       platform: process.platform,
-      agentDir: getAgentDir(),
+      agentDir: piAgentDir(),
       ...(env.CODEX_HOME ? { codexHome: env.CODEX_HOME } : {}),
       ...(env.CLAUDE_CONFIG_DIR ? { claudeConfigDir: env.CLAUDE_CONFIG_DIR } : {}),
       ...(env.BITWARDENCLI_APPDATA_DIR ? { bitwardenData: env.BITWARDENCLI_APPDATA_DIR } : {}),

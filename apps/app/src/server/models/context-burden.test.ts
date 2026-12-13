@@ -86,8 +86,8 @@ it('splits the context into instructions, tools and the conversation, largest fi
   expect(burden.tokens).toBe(burden.parts.reduce((sum, part) => sum + part.tokens, 0));
 });
 
-it('comes to about what the status line shows', () => {
-  const shown = estimateActiveContext(view) ?? 0;
+it('comes to about what the status line shows', async () => {
+  const shown = (await estimateActiveContext(view)) ?? 0;
 
   // Each part rounds up on its own, so it can only be a few tokens over.
   expect(contextBurden(view).tokens).toBeGreaterThanOrEqual(shown - 2);

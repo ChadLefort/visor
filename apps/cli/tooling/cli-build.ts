@@ -28,7 +28,15 @@ const sharedOptions = (entrypoint: string) =>
 const cliBuildOptions = (entrypoint: string, outfile: string): Bun.BuildConfig => ({
   ...sharedOptions(entrypoint),
   plugins: [embedBundledSkills, standIns],
-  compile: { outfile, aot: true, functionSource: false },
+  compile: {
+    outfile,
+    aot: true,
+    functionSource: false,
+    autoloadDotenv: false,
+    autoloadBunfig: false,
+    autoloadPackageJson: false,
+    autoloadTsconfig: false,
+  },
   minify: { whitespace: true, syntax: true },
 });
 

@@ -4,6 +4,7 @@ import { join } from 'node:path';
 // oxlint-disable-next-line no-restricted-syntax -- Compared with the default, never written to.
 import { getAgentDir } from '@earendil-works/pi-coding-agent';
 
+import { piAgentDir } from '~/server/runtime/home';
 import { defaultSettings, parseSettings } from '~/server/settings/settings';
 
 it('saves instances, with optional colors and icons', () => {
@@ -54,8 +55,22 @@ it('keeps bot chats 2 days and project chats 30 by default, 0 for good, and save
   expect(() => parseSettings({ ...defaultSettings(), projectChatRetentionDays: 1.5 })).toThrow();
 });
 
-it('defaults agents to Pi global agents', () => {
+it('defaults agents to Pi global agents and matches Pi agent directory resolution', () => {
   expect(defaultSettings().agentsRoot).toBe(join(getAgentDir(), 'agents'));
   expect(parseSettings({ agentsRoot: '/fixture/agents' }).agentsRoot).toBe('/fixture/agents');
   expect(() => parseSettings({ agentsRoot: 'relative/agents' })).toThrow();
+
+  const previous = process.env.PI_CODING_AGENT_DIR;
+
+  try {
+    for (const value of [undefined, '~', '~/custom-pi', '/tmp/pi-agent']) {
+      if (value === undefined) delete process.env.PI_CODING_AGENT_DIR;
+      else process.env.PI_CODING_AGENT_DIR = value;
+
+      expect(piAgentDir()).toBe(getAgentDir());
+    }
+  } finally {
+    if (previous === undefined) delete process.env.PI_CODING_AGENT_DIR;
+    else process.env.PI_CODING_AGENT_DIR = previous;
+  }
 });

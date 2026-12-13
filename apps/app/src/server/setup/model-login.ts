@@ -1,5 +1,5 @@
 import type { AuthEvent, AuthInteraction, AuthPrompt } from '@earendil-works/pi-ai';
-import { getAgentDir, ModelRuntime, SettingsManager } from '@earendil-works/pi-coding-agent';
+import type { ModelRuntime } from '@earendil-works/pi-coding-agent';
 import { getLogger } from '@logtape/logtape';
 import { ThinkingLevelSchema } from '@visor/shared/models/model-options';
 import { ProviderIdSchema } from '@visor/shared/models/model-preferences';
@@ -19,8 +19,8 @@ import { imageProvider } from '~/server/images/auth';
 import { modelOption } from '~/server/models/agent';
 import { readGlobalSettings } from '~/server/models/model-runtime';
 import { PROVIDER_SIGN_OUTS } from '~/server/models/provider-traits';
-import { BUNDLED_PROVIDERS } from '~/server/models/settings/package-providers';
-import { homeDirectory } from '~/server/runtime/home';
+import { bundledProviders } from '~/server/models/settings/package-providers';
+import { homeDirectory, piAgentDir } from '~/server/runtime/home';
 
 type LoginRuntime = Pick<
   ModelRuntime,
@@ -192,7 +192,8 @@ const describe = (
 
 // Pi saves settings in the background, so the id is on disk before a sign-in sends it.
 const readDeviceId = async () => {
-  const settings = SettingsManager.create(homeDirectory(), getAgentDir());
+  const { SettingsManager } = await import('@earendil-works/pi-coding-agent');
+  const settings = SettingsManager.create(homeDirectory(), piAgentDir());
   const id = settings.getOrCreateDeviceId();
 
   await settings.flush();
@@ -284,11 +285,16 @@ const loginStatus = async (
 };
 
 const freshRuntime = async () => {
+  const [{ ModelRuntime }, bundled] = await Promise.all([
+    import('@earendil-works/pi-coding-agent'),
+    bundledProviders(),
+  ]);
+
   const models = await ModelRuntime.create({ refreshOnCreate: false });
 
   models.registerNativeProvider(imageProvider);
 
-  for (const provider of BUNDLED_PROVIDERS) models.registerNativeProvider(provider);
+  for (const provider of bundled) models.registerNativeProvider(provider);
 
   return models;
 };

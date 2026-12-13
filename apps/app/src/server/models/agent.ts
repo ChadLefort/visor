@@ -2,7 +2,7 @@ import type { Api, Message, Model } from '@earendil-works/pi-ai';
 import { getSupportedThinkingLevels } from '@earendil-works/pi-ai/models';
 import type { Models } from '@earendil-works/pi-ai/models';
 import { getCurrentSystemMessage } from '@earendil-works/pi-ai/utils/transcript';
-import { calculateContextTokens, estimateTokens } from '@earendil-works/pi-coding-agent';
+import type { calculateContextTokens as piCalculateContextTokens } from '@earendil-works/pi-coding-agent';
 import { AgentDoc } from '@earendil-works/pi-durable';
 import type { ContextView, ConversationId, Tx } from '@earendil-works/pi-durable';
 import type { AgentStatus } from '@visor/shared/chats/conversation';
@@ -32,7 +32,10 @@ export const parseAgentSettings = (input: unknown) =>
 
 // What the provider last reported for the whole request, from a finished reply; an aborted or failed
 // one reports nothing useful, the way plain Pi skips them.
-const reportedTokens = (message: Message) =>
+const reportedTokens = (
+  message: Message,
+  calculateContextTokens: typeof piCalculateContextTokens,
+) =>
   message.role === 'assistant' && message.stopReason !== 'aborted' && message.stopReason !== 'error'
     ? calculateContextTokens(message.usage)
     : 0;
@@ -43,7 +46,10 @@ const reportedTokens = (message: Message) =>
  * context edit still includes what they took out, so then, or before the first reply, every message
  * is estimated instead, images included.
  */
-export const estimateActiveContext = (view: ContextView): number => {
+export const estimateActiveContext = async (view: ContextView): Promise<number> => {
+  const { calculateContextTokens, estimateTokens } =
+    await import('@earendil-works/pi-coding-agent');
+
   const stale = Math.max(
     view.head?.id ?? 0,
     ...view.entries.filter((entry) => entry.edits?.length).map((entry) => entry.id),
@@ -57,7 +63,7 @@ export const estimateActiveContext = (view: ContextView): number => {
 
     for (let index = messages.length - 1; index >= 0; index--) {
       const message = messages[index];
-      const reported = message ? reportedTokens(message) : 0;
+      const reported = message ? reportedTokens(message, calculateContextTokens) : 0;
 
       if (!reported) continue;
 

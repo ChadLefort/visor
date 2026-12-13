@@ -2,12 +2,13 @@ import { join } from 'node:path';
 
 import type { Api, Model } from '@earendil-works/pi-ai';
 import { getSupportedThinkingLevels } from '@earendil-works/pi-ai/models';
-import { getAgentDir, ModelRuntime } from '@earendil-works/pi-coding-agent';
 import { modelReference, THINKING_LEVELS } from '@visor/shared/models/model-options';
 import type { ModelOption } from '@visor/shared/models/model-options';
 import { identifier, isIdentifier } from '@visor/shared/models/model-preferences';
 import { JsonObjectSchema, parseOrThrow } from '@visor/shared/wire';
 import * as z from 'zod/mini';
+
+import { piAgentDir } from '~/server/runtime/home';
 
 import { modelOption } from '../agent';
 import { readPiJson } from './global-settings-file';
@@ -148,11 +149,13 @@ const configuredModelMetadata = (
 export const readSettingsModelCatalog = async (
   options: { agentDir?: string } = {},
 ): Promise<SettingsModelCatalog> => {
-  const agentDir = options.agentDir ?? getAgentDir();
+  const agentDir = options.agentDir ?? piAgentDir();
 
   const deny = async (): Promise<never> => {
     throw new Error('Model metadata discovery cannot access credentials or storage.');
   };
+
+  const { ModelRuntime } = await import('@earendil-works/pi-coding-agent');
 
   // No default auth store, model cache, availability checks, refresh or provider requests.
   const catalog = await ModelRuntime.create({
