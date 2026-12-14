@@ -20,6 +20,7 @@ struct Contract: Decodable, Sendable {
   let needActions: NeedActions
   let permission: PermissionWords
   let serverRanges: [String]
+  let serverOverviewRanges: [String]
   let jiraKey: String
   let pullRequestUrl: String
   let branchName: String

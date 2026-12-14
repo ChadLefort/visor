@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { OVERVIEW_RANGES } from '@visor/shared/integrations/beszel';
+import { OVERVIEW_RANGES, SERVER_RANGE_SPANS } from '@visor/shared/integrations/beszel';
 import type { ServerCard, ServerRange, ServersOverview } from '@visor/shared/integrations/beszel';
 import { formatPercent, formatUsage, statusText } from '@visor/shared/integrations/beszel-format';
 import { relativeTime } from '@visor/ui/display-time';
@@ -22,7 +22,6 @@ import { Sparkline } from './charts';
 import { NetworkRate, RangePicker } from './parts';
 import { serversOptions } from './queries';
 import { ServerMeter, ServerMeterSkeleton } from './ServerMeter';
-import { RANGE_SPANS } from './text';
 
 import '~/web/panels/assets/panels.css';
 import './assets/servers.css';
@@ -67,14 +66,14 @@ const SystemCard: FC<{ system: ServerCard; range: ServerRange }> = ({ system, ra
       </span>
       <span className="server-card-spark">
         <span className="server-card-caption">
-          <span>CPU, {RANGE_SPANS[range]}</span>
+          <span>CPU, {SERVER_RANGE_SPANS[range]}</span>
           <span>
             Now {formatPercent(system.cpu)}, peak {formatPercent(peakOf(system))}
           </span>
         </span>
         <Sparkline
           values={system.spark.map(([, value]) => value)}
-          label={`CPU over the ${RANGE_SPANS[range]}, ${formatPercent(lowOf(system))} to ${formatPercent(peakOf(system))}`}
+          label={`CPU over the ${SERVER_RANGE_SPANS[range]}, ${formatPercent(lowOf(system))} to ${formatPercent(peakOf(system))}`}
         />
       </span>
       <span className="server-meters">

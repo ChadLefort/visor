@@ -3,6 +3,17 @@ import Testing
 @testable import VisorKit
 
 private struct ServerTextCases: Decodable {
+  struct Usage: Decodable {
+    let used: Double
+    let total: Double
+    let text: String
+  }
+
+  struct Bytes: Decodable {
+    let bytes: Double
+    let text: String
+  }
+
   struct Uptime: Decodable {
     let seconds: Double
     let text: String
@@ -19,6 +30,10 @@ private struct ServerTextCases: Decodable {
     let tone: String
   }
 
+  let usage: [Usage]
+  let bytes: [Bytes]
+  let rate: [Bytes]
+  let niceRate: [Bytes]
   let uptime: [Uptime]
   let status: [Status]
   let tone: [Tone]
@@ -28,7 +43,21 @@ private struct ServerTextCases: Decodable {
   let cases = try sharedFixture(
     "packages/shared/src/integrations/beszel-format.fixtures.json", as: ServerTextCases.self)
 
-  try #require(!cases.uptime.isEmpty && !cases.status.isEmpty && !cases.tone.isEmpty)
+  try #require(
+    !cases.usage.isEmpty && !cases.bytes.isEmpty && !cases.rate.isEmpty && !cases.niceRate.isEmpty
+      && !cases.uptime.isEmpty && !cases.status.isEmpty && !cases.tone.isEmpty)
+
+  for item in cases.usage {
+    #expect(ServerText.usage(.init(used: item.used, total: item.total)) == item.text, "\(item.used)/\(item.total)")
+  }
+
+  for item in cases.bytes { #expect(ServerText.bytes(item.bytes) == item.text, "\(item.bytes)") }
+
+  for item in cases.rate { #expect(ServerText.rate(item.bytes) == item.text, "\(item.bytes)") }
+
+  for item in cases.niceRate {
+    #expect(ServerText.rate(ServerText.niceBytes(item.bytes)) == item.text, "\(item.bytes)")
+  }
 
   for item in cases.uptime { #expect(ServerText.uptime(item.seconds) == item.text, "\(item.seconds)") }
 
@@ -39,4 +68,28 @@ private struct ServerTextCases: Decodable {
   }
 
   for item in cases.tone { #expect(ServerText.tone(item.percent).rawValue == item.tone, "\(item.percent)") }
+}
+
+@Test func formatsServerDetailsAndSwapLikeWeb() {
+  #expect(ServerText.cpuDetail(cores: 1, load: [0.42, 0.3, 0.2]) == "1 core · load 0.4")
+  #expect(ServerText.cpuDetail(cores: 4, load: nil) == "4 cores")
+  #expect(ServerText.cpuDetail(cores: nil, load: nil) == nil)
+  #expect(
+    ServerText.facts(
+      os: "Ubuntu 24.04", cores: 4, memory: .init(used: 0, total: 1000), agent: "0.21.1")
+      == "Ubuntu 24.04 · 4 cores · 1 KB · Beszel agent 0.21.1")
+  #expect(
+    ServerText.swapMeter(.init(used: 1024, total: 4096))
+      == ServerText.SwapMeter(percent: 25, detail: "1 of 4 KB"))
+  #expect(ServerText.swapMeter(.init(used: 0, total: 0)) == nil)
+  #expect(ServerText.swapMeter(nil) == nil)
+  #expect(ServerText.containerCPU(0.42) == "0.4%")
+  #expect(ServerText.containerCPU(12.4) == "12%")
+  #expect(ServerText.footerFacts(temperature: 54.4, containers: 1, load: [1.2, 0.8, 0.5]) == ["54 °C", "1 container"])
+  #expect(ServerText.footerFacts(temperature: nil, containers: nil, load: [1.24, 0.8, 0.5]) == ["load 1.2"])
+  #expect(ServerText.sparkPeak([[1, 12], [2, 64.2], [3, 21]]) == 64.2)
+  #expect(ServerRanges.isShort("1h") == true)
+  #expect(ServerRanges.isShort("24h") == true)
+  #expect(ServerRanges.isShort("1w") == false)
+  #expect(ServerRanges.isShort("30d") == false)
 }

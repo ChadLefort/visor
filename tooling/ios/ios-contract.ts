@@ -154,9 +154,14 @@ import {
 } from '@visor/shared/images/github-images';
 import { LOCAL_IMAGE_PATH, MEDIA_EXTENSIONS } from '@visor/shared/images/local-images';
 import { SAVED_IMAGE } from '@visor/shared/images/saved-image';
-import { SERVER_RANGES } from '@visor/shared/integrations/beszel';
-import { SERVER_STATUS_TEXT } from '@visor/shared/integrations/beszel-format';
 import {
+  OVERVIEW_RANGES,
+  SERVER_RANGE_SPANS,
+  SERVER_RANGES,
+} from '@visor/shared/integrations/beszel';
+import { NICE_BYTE_STEPS, SERVER_STATUS_TEXT } from '@visor/shared/integrations/beszel-format';
+import {
+  BUSY_CONTAINERS,
   DISK_FULL_PERCENT,
   DISK_WARN_PERCENT,
   ServerStatusSchema,
@@ -512,11 +517,15 @@ const railPlaces = () =>
 
 const serversContract = () => ({
   serverRanges: SERVER_RANGES,
+  serverOverviewRanges: OVERVIEW_RANGES,
   serverStatuses: ServerStatusSchema.options,
   beszel: {
     warnPercent: DISK_WARN_PERCENT,
     fullPercent: DISK_FULL_PERCENT,
     statusText: SERVER_STATUS_TEXT,
+    niceByteSteps: NICE_BYTE_STEPS,
+    busyContainers: BUSY_CONTAINERS,
+    rangeSpans: SERVER_RANGE_SPANS,
   },
 });
 

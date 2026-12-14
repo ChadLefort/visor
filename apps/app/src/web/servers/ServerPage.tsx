@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { formatBytes } from '@visor/shared/bytes';
-import { SERVER_RANGES } from '@visor/shared/integrations/beszel';
+import { SERVER_RANGE_SPANS, SERVER_RANGES } from '@visor/shared/integrations/beszel';
 import type { ServerDetail, ServerRange } from '@visor/shared/integrations/beszel';
 import {
   cpuDetail,
@@ -25,7 +25,6 @@ import { ChartSkeleton, LineChart } from './charts';
 import { RangePicker } from './parts';
 import { serverOptions } from './queries';
 import { ServerMeter, ServerMeterSkeleton } from './ServerMeter';
-import { RANGE_SPANS } from './text';
 
 import '~/web/panels/assets/panels.css';
 import './assets/servers.css';
@@ -69,7 +68,7 @@ const span = (values: readonly number[]) =>
 const Charts: FC<{ detail: ServerDetail }> = ({ detail }) => {
   const { series, system, range } = detail;
   const time = timeLabel(range);
-  const during = RANGE_SPANS[range];
+  const during = SERVER_RANGE_SPANS[range];
   const memoryTop = system.memory?.total ?? niceBytes(Math.max(0, ...series.memory));
   const networkTop = niceBytes(Math.max(0, ...series.recv, ...series.sent));
   const diskTop = niceBytes(Math.max(0, ...series.read, ...series.write));

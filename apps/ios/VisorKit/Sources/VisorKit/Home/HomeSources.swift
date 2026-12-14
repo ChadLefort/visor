@@ -63,16 +63,54 @@ public enum ServerStatus: String, OpenEnum, Sendable, CaseIterable {
 }
 
 public struct ServersOverview: Decodable, Sendable, Hashable {
+  public struct Usage: Decodable, Sendable, Hashable {
+    public let used: Double
+    public let total: Double
+
+    public init(used: Double, total: Double) {
+      self.used = used
+      self.total = total
+    }
+  }
+
+  public struct Rate: Decodable, Sendable, Hashable {
+    public let recv: Double
+    public let sent: Double
+
+    public init(recv: Double, sent: Double) {
+      self.recv = recv
+      self.sent = sent
+    }
+  }
+
+  public struct Disk: Decodable, Sendable, Hashable, Identifiable {
+    public let name: String
+    public let percent: Double
+
+    public var id: String { name }
+  }
+
   public struct System: Decodable, Sendable, Hashable, Identifiable {
     public let id: String
     public let name: String
     public let status: ServerStatus
     public let cpu: Double
+    public let load: [Double]?
+    public let cores: Int?
     public let memoryPercent: Double
+    public let memory: Usage?
+    public let swap: Usage?
     public let diskPercent: Double
+    public let disk: Usage?
+    public let disks: [Disk]?
+    public let network: Rate?
+    public let temperature: Double?
+    public let containers: Int?
+    public let os: String?
+    public let cpuModel: String?
+    public let agent: String?
     /// Seconds since it booted.
     public let uptime: Double?
-    /// CPU over the last hour, as `[epochMs, percent]`; the overview has it, a system's page doesn't.
     public let spark: [[Double]]?
   }
 
@@ -81,6 +119,8 @@ public struct ServersOverview: Decodable, Sendable, Hashable {
     public let cpu: Double
     /// Bytes in use.
     public let memory: Double
+    public let recv: Double?
+    public let sent: Double?
     public let system: String
 
     public var id: String { system + "/" + name }
@@ -97,6 +137,8 @@ public struct ServersOverview: Decodable, Sendable, Hashable {
   public let connected: Bool
   public let error: String?
   public let url: String?
+  public let readAt: String?
+  public let range: String?
   public let systems: [System]
   // oxlint-disable-next-line visor/comments -- older servers omit notices
   /// Nil from a Visor older than the server-worded warnings.
@@ -122,19 +164,23 @@ public struct ServerDetail: Decodable, Sendable, Hashable {
     public let name: String
     public let cpu: Double
     public let memory: Double
+    public let recv: Double?
+    public let sent: Double?
 
     public var id: String { name }
   }
 
   public let url: String
+  public let readAt: String?
+  public let range: String?
   public let system: ServersOverview.System
   public let series: Series
   public let containers: [Container]
 }
 
 extension VisorClient {
-  public func servers() async throws -> ServersOverview {
-    try await get(Self.path("/api/servers", ["range": ServerRanges.all.first ?? "1h"]))
+  public func servers(range: String = ServerRanges.overview.first ?? "1h") async throws -> ServersOverview {
+    try await get(Self.path("/api/servers", ["range": range]))
   }
 
   public func server(_ id: String, range: String) async throws -> ServerDetail {

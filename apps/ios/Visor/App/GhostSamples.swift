@@ -57,7 +57,7 @@ enum GhostSamples {
 
   static let systems: [ServersOverview.System] = decode(
     ["web-1", "backups", "media-server"].map { name in
-      #"{"id":"\#(name)","name":"\#(name)","status":"up","cpu":12,"memoryPercent":40,"diskPercent":60,"spark":[[0,30],[1,45],[2,35],[3,55],[4,40]]}"#
+      #"{"id":"\#(name)","name":"\#(name)","status":"up","os":"Ubuntu 24.04","uptime":864000,"cpu":12,"memoryPercent":40,"memory":{"used":6871947674,"total":17179869184},"diskPercent":60,"disk":{"used":150323855360,"total":250539758933},"network":{"recv":1048576,"sent":262144},"containers":8,"spark":[[0,30],[1,45],[2,35],[3,55],[4,40]]}"#
     })
 
   static let events: [Occurrence] = {

@@ -1,35 +1,72 @@
-import Charts
 import SwiftUI
 import VisorKit
 
 struct ServersView: View {
   @Environment(AppModel.self) private var app
   @Environment(\.openURL) private var openURL
+  @State private var range = ServerRanges.overview.first ?? "1h"
+  @State private var rangedRead = Resource<ServersOverview>()
+
+  private var defaultRange: String { ServerRanges.overview.first ?? "1h" }
+
+  private var activeRead: Resource<ServersOverview> {
+    range == defaultRange ? app.homeSources.serversRead : rangedRead
+  }
+
+  private var overview: ServersOverview? {
+    range == defaultRange ? app.homeSources.servers : (rangedRead.value ?? app.homeSources.servers)
+  }
 
   var body: some View {
     List {
-      if let servers = app.homeSources.servers, !servers.connected {
-        ContentUnavailableView(
-          "Beszel isn't connected", systemImage: "server.rack",
-          description: Text(servers.error ?? "Connect it in Settings, Connectors.")
-        )
-        .listRowBackground(Color.clear)
-      }
-
-      if app.homeSources.serversRead.loading {
+      if let overview {
+        overviewContent(overview)
+      } else if activeRead.loading {
         ForEach(Array(GhostSamples.systems.enumerated()), id: \.offset) { index, system in
-          row(system).ghostRow(index, label: "Loading servers").listRowBackground(Palette.panel)
+          ServerCardRow(system: system, range: range)
+            .ghostRow(index, label: "Loading servers")
+            .listRowBackground(Palette.panel)
         }
       }
+    }
+    .listScreen()
+    .pageTitle("Servers")
+    .pinnedBar(.top) {
+      Picker("Range", selection: $range) {
+        ForEach(ServerRanges.overview, id: \.self) { Text($0).tag($0) }
+      }
+      .segmentedTabs(range)
+    }
+    .toolbar {
+      if let url = overview?.url.flatMap(URL.init(string:)) {
+        ToolbarItem(placement: .topBarTrailing) {
+          Button("Open Beszel", systemImage: "safari") { openURL(url) }
+        }
+      }
+    }
+    .overlay { ResourceStatus(resource: activeRead, failure: "Can't read the servers", ghosted: true) }
+    .task(id: range) { await follow() }
+    .ringRefreshable { await refresh() }
+  }
 
-      if let notices = app.homeSources.servers?.notices, !notices.isEmpty {
+  @ViewBuilder
+  private func overviewContent(_ overview: ServersOverview) -> some View {
+    if overview.systems.isEmpty {
+      emptyState(overview).listRowBackground(Color.clear)
+    } else {
+      if let error = overview.error {
+        staleBanner(error).listRowBackground(Palette.panel)
+      }
+
+      if let notices = overview.notices, !notices.isEmpty {
         Section {
           ForEach(notices) { notice in
             NavigationLink(value: Route.server(notice.system, notice.name)) {
               Label {
                 Text(notice.text).foregroundStyle(Palette.text)
               } icon: {
-                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Palette.yellow)
+                Image(systemName: "exclamationmark.triangle.fill")
+                  .foregroundStyle(Palette.yellow)
                   .accessibilityHidden(true)
               }
             }
@@ -38,194 +75,178 @@ struct ServersView: View {
         .listRowBackground(Palette.panel)
       }
 
-      ForEach(app.homeSources.servers?.systems ?? []) { system in
-        NavigationLink(value: Route.server(system.id, system.name)) {
-          row(system)
+      Section {
+        ForEach(overview.systems) { system in
+          NavigationLink(value: Route.server(system.id, system.name)) {
+            ServerCardRow(system: system, range: overview.range ?? range)
+          }
+          .listRowBackground(Palette.panel)
         }
-        .listRowBackground(Palette.panel)
+      } header: {
+        subtitle(overview)
       }
     }
-    .listScreen()
-    .pageTitle("Servers")
-    .toolbar {
-      if let url = app.homeSources.servers?.url.flatMap(URL.init(string:)) {
-        ToolbarItem(placement: .topBarTrailing) {
-          Button("Open Beszel", systemImage: "safari") { openURL(url) }
-        }
-      }
-    }
-    .overlay { ResourceStatus(resource: app.homeSources.serversRead, failure: "Can't read the servers", ghosted: true) }
-    .task { await app.homeSources.followServers() }
-    .ringRefreshable { await app.homeSources.loadServers() }
   }
 
-  private func row(_ system: ServersOverview.System) -> some View {
-    VStack(alignment: .leading, spacing: 10) {
-      HStack {
-        Circle().fill(ServerState.color(system.status)).frame(width: 8, height: 8)
-        Text(system.name).font(.headline).foregroundStyle(Palette.text)
-        Spacer()
-        Text("\(Int(system.cpu.rounded()))% CPU").font(.mono(12)).foregroundStyle(Palette.muted)
-      }
+  @ViewBuilder
+  private func subtitle(_ overview: ServersOverview) -> some View {
+    let count = overview.systems.count
+    let base = "\(count) \(count == 1 ? "system" : "systems") from Beszel"
 
-      Spark(points: system.spark ?? []).frame(height: 36)
-
-      HStack(spacing: 16) {
-        Text("Memory \(Int(system.memoryPercent.rounded()))%")
-        Text("Disk \(Int(system.diskPercent.rounded()))%")
+    if let updated = overview.readAt.flatMap(ISO8601.date) {
+      HStack(spacing: 4) {
+        Text("\(base) · updated")
+        Text(updated, style: .relative)
+        Text("ago")
       }
-      .font(.mono(12))
+      .font(.caption)
       .foregroundStyle(Palette.dim)
+      .textCase(nil)
+    } else {
+      Text(base).font(.caption).foregroundStyle(Palette.dim).textCase(nil)
     }
-    .padding(.vertical, 4)
+  }
+
+  private func staleBanner(_ error: String) -> some View {
+    Section {
+      HStack(alignment: .top, spacing: 10) {
+        Image(systemName: "exclamationmark.triangle.fill")
+          .foregroundStyle(Palette.yellow)
+          .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 6) {
+          Text("\(error) These are its last readings.")
+            .font(.footnote)
+            .foregroundStyle(Palette.text)
+          Button("Retry") { Task { await refresh() } }
+            .font(.footnote.weight(.medium))
+        }
+      }
+      .padding(.vertical, 2)
+    }
+  }
+
+  @ViewBuilder
+  private func emptyState(_ overview: ServersOverview) -> some View {
+    if let error = overview.error {
+      ContentUnavailableView {
+        Label("Visor can't read Beszel", systemImage: "server.rack")
+      } description: {
+        Text(error)
+      } actions: {
+        NavigationLink("Open Beszel Settings") { BeszelView().toolbarTitleDisplayMode(.inline) }
+          .buttonStyle(.borderedProminent)
+      }
+    } else if !overview.connected {
+      ContentUnavailableView {
+        Label("Connect Beszel", systemImage: "server.rack")
+      } description: {
+        Text("Add your Beszel hub and an API token in Beszel settings, and its systems show here.")
+      } actions: {
+        NavigationLink("Connect Beszel") { BeszelView().toolbarTitleDisplayMode(.inline) }
+          .buttonStyle(.borderedProminent)
+      }
+    } else {
+      ContentUnavailableView {
+        Label("No systems yet", systemImage: "server.rack")
+      } description: {
+        Text("Beszel is connected but has no systems. Add an agent in Beszel and it shows here.")
+      } actions: {
+        if let url = overview.url.flatMap(URL.init(string:)) {
+          Button("Open Beszel", systemImage: "safari") { openURL(url) }
+            .buttonStyle(.bordered)
+        }
+      }
+    }
+  }
+
+  private func follow() async {
+    if range == defaultRange {
+      await app.homeSources.followServers()
+
+      return
+    }
+
+    await rangedRead.load(app.client) { try await $0.servers(range: range) }
+    await rangedRead.poll(app.client, every: .seconds(30)) { try await $0.servers(range: range) }
+  }
+
+  private func refresh() async {
+    if range == defaultRange {
+      await app.homeSources.loadServers()
+    } else {
+      await rangedRead.load(app.client) { try await $0.servers(range: range) }
+    }
   }
 }
 
-struct ServerDetailView: View {
-  @Environment(AppModel.self) private var app
-  let id: String
-  let name: String
-  @State private var range = ServerRanges.all.first ?? "1h"
-  @State private var reading = Resource<ServerDetail>()
+private struct ServerCardRow: View {
+  let system: ServersOverview.System
+  let range: String
+
+  private var dimmed: Bool { system.status == .down || system.status == .paused }
 
   var body: some View {
-    List {
-      if let detail {
-        Section {
-          HStack(spacing: 8) {
-            Circle().fill(ServerState.color(detail.system.status)).frame(width: 8, height: 8)
-            Text(ServerText.status(detail.system.status, uptime: detail.system.uptime))
-              .foregroundStyle(ServerState.color(detail.system.status))
-          }
-          .font(.subheadline)
-        }
-        .listRowBackground(Palette.panel)
+    let peak = ServerText.sparkPeak(system.spark)
+    let facts = ServerText.footerFacts(
+      temperature: system.temperature, containers: system.containers, load: system.load)
 
-        chart("CPU", detail.series.cpu, color: Palette.cyan, unit: "%", detail: detail)
-        chart("Memory", detail.series.memory, color: Palette.purple, bytes: true, detail: detail)
-        chart("Network in", detail.series.recv, color: Palette.green, bytes: true, perSecond: true, detail: detail)
-        chart("Network out", detail.series.sent, color: Palette.orange, bytes: true, perSecond: true, detail: detail)
+    VStack(alignment: .leading, spacing: 12) {
+      HStack(spacing: 8) {
+        Circle().fill(ServerState.color(system.status)).frame(width: 9, height: 9)
+        Text(system.name).font(.headline).foregroundStyle(Palette.text).lineLimit(1)
 
-        if !detail.containers.isEmpty {
-          Section("Containers") {
-            ForEach(detail.containers.prefix(20)) { container in
-              HStack {
-                Text(container.name).font(.mono(13)).foregroundStyle(Palette.text).lineLimit(1)
-                Spacer()
-                Text("\(String(format: "%.1f", container.cpu))%").font(.mono(12)).foregroundStyle(Palette.orange)
-                Text(Int64(container.memory).formatted(.byteCount(style: .memory))).font(.mono(12))
-                  .foregroundStyle(Palette.dim)
-                  .frame(width: 72, alignment: .trailing)
-              }
-            }
-          }
-          .listRowBackground(Palette.panel)
+        if let os = system.os, !os.isEmpty {
+          Text(os).font(.caption).foregroundStyle(Palette.dim).lineLimit(1)
         }
-      } else if let problem = reading.problem {
-        Text(problem).foregroundStyle(Palette.red).listRowBackground(Palette.panel)
-      } else {
-        Section {
-          Text("Up for a while").font(.subheadline).ghost(label: "Loading \(name)")
-        }
-        .listRowBackground(Palette.panel)
 
-        ForEach(Array(["CPU", "Memory", "Network in", "Network out"].enumerated()), id: \.offset) { index, title in
-          Section {
-            VStack(alignment: .leading, spacing: 8) {
-              HStack {
-                Text(title).font(.subheadline.weight(.semibold))
-                Spacer()
-                Text("12%").font(.mono(13))
-              }
+        Spacer(minLength: 4)
 
-              RoundedRectangle(cornerRadius: 6).fill(Palette.border).frame(height: 110)
-            }
-            .padding(.vertical, 4)
-            .ghost(index + 1)
-          }
-          .listRowBackground(Palette.panel)
-        }
+        Text(ServerText.status(system.status, uptime: system.uptime))
+          .font(.footnote)
+          .foregroundStyle(system.status == .down ? Palette.red : Palette.muted)
+          .lineLimit(1)
       }
-    }
-    .listScreen()
-    .pageTitle(name)
-    .pinnedBar(.top) {
-      Picker("Range", selection: $range) {
-        ForEach(ServerRanges.all, id: \.self) { Text($0).tag($0) }
-      }
-      .segmentedTabs(range)
-    }
-    .task(id: range) { await load() }
-    .ringRefreshable { await load() }
-  }
 
-  private var detail: ServerDetail? { reading.value }
-
-  private func load() async {
-    await reading.load(app.client) { try await $0.server(id, range: range) }
-  }
-
-  private func chart(
-    _ title: String, _ values: [Double], color: Color, unit: String = "", bytes: Bool = false, perSecond: Bool = false,
-    detail: ServerDetail
-  ) -> some View {
-    let points = zip(detail.series.at, values).map { (Date(timeIntervalSince1970: $0 / 1000), $1) }
-    let last = values.last ?? 0
-    let shown =
-      bytes
-      ? Int64(last).formatted(.byteCount(style: .memory)) + (perSecond ? "/s" : "") : "\(Int(last.rounded()))\(unit)"
-
-    return Section {
-      VStack(alignment: .leading, spacing: 8) {
+      VStack(alignment: .leading, spacing: 4) {
         HStack {
-          Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.muted)
+          Text("CPU, \(ServerRanges.span(range))")
           Spacer()
-          Text(shown).font(.mono(13)).foregroundStyle(Palette.text)
+          Text("Now \(ServerText.percent(system.cpu)), peak \(ServerText.percent(peak))")
+            .monospacedDigit()
         }
+        .font(.caption)
+        .foregroundStyle(Palette.dim)
 
-        Chart(points, id: \.0) { point in
-          AreaMark(x: .value("Time", point.0), y: .value(title, point.1))
-            .foregroundStyle(
-              LinearGradient(colors: [color.opacity(0.35), .clear], startPoint: .top, endPoint: .bottom))
-          LineMark(x: .value("Time", point.0), y: .value(title, point.1)).foregroundStyle(color)
-        }
-        .chartYAxis(.hidden)
-        .chartXAxis {
-          AxisMarks(values: .automatic(desiredCount: 4)) { _ in
-            AxisValueLabel().foregroundStyle(Palette.dim)
-          }
-        }
-        .frame(height: 110)
+        Spark(points: system.spark ?? []).frame(height: 44)
       }
-      .padding(.vertical, 4)
+      .opacity(dimmed ? 0.55 : 1)
+
+      VStack(alignment: .leading, spacing: 8) {
+        ServerMeterBar(label: "CPU", percent: system.cpu)
+        ServerMeterBar(
+          label: "Memory", percent: system.memoryPercent, detail: system.memory.map(ServerText.usage))
+        ServerMeterBar(
+          label: "Disk", percent: system.diskPercent, detail: system.disk.map(ServerText.usage))
+      }
+      .opacity(dimmed ? 0.55 : 1)
+
+      if system.network != nil || !facts.isEmpty {
+        footer(network: system.network, facts: facts)
+      }
     }
-    .listRowBackground(Palette.panel)
+    .padding(.vertical, 6)
   }
-}
 
-enum ServerState {
-  static func color(_ status: ServerStatus) -> Color {
-    switch status {
-    case .up: Palette.green
-    case .down: Palette.red
-    case .paused, .pending: Palette.yellow
+  private func footer(network: ServersOverview.Rate?, facts: [String]) -> some View {
+    let parts =
+      (network.map { ["↓ \(ServerText.rate($0.recv))  ↑ \(ServerText.rate($0.sent))"] } ?? []) + facts
+
+    return VStack(alignment: .leading, spacing: 8) {
+      Divider().overlay(Palette.borderSubtle)
+      Text(parts.joined(separator: " · "))
+        .font(.mono(11))
+        .foregroundStyle(Palette.muted)
+        .lineLimit(2)
     }
-  }
-}
-
-struct Spark: View {
-  let points: [[Double]]
-
-  var body: some View {
-    Chart(points.compactMap { $0.count == 2 ? ($0[0], $0[1]) : nil }, id: \.0) { point in
-      AreaMark(x: .value("Time", Date(timeIntervalSince1970: point.0 / 1000)), y: .value("CPU", point.1))
-        .foregroundStyle(
-          LinearGradient(colors: [Palette.cyan.opacity(0.35), .clear], startPoint: .top, endPoint: .bottom))
-      LineMark(x: .value("Time", Date(timeIntervalSince1970: point.0 / 1000)), y: .value("CPU", point.1))
-        .foregroundStyle(Palette.cyan)
-    }
-    .chartXAxis(.hidden)
-    .chartYAxis(.hidden)
-    .chartYScale(domain: 0...100)
   }
 }

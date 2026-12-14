@@ -7580,6 +7580,11 @@
     "1w",
     "30d"
   ],
+  "serverOverviewRanges": [
+    "1h",
+    "24h",
+    "1w"
+  ],
   "serverStatuses": [
     "up",
     "down",
@@ -7594,6 +7599,32 @@
       "down": "Down",
       "paused": "Paused",
       "pending": "Waiting for its agent"
+    },
+    "niceByteSteps": [
+      1,
+      2,
+      4,
+      5,
+      8,
+      10,
+      20,
+      40,
+      50,
+      80,
+      100,
+      200,
+      400,
+      500,
+      800,
+      1000
+    ],
+    "busyContainers": 8,
+    "rangeSpans": {
+      "1h": "last hour",
+      "12h": "last 12 hours",
+      "24h": "last 24 hours",
+      "1w": "last week",
+      "30d": "last 30 days"
     }
   },
   "workspaceRuntimes": [

@@ -74,6 +74,14 @@ export const ServerParamSchema = z.object({ id: z.string().check(z.regex(BESZEL_
 
 export const OVERVIEW_RANGES = ['1h', '24h', '1w'] as const satisfies readonly ServerRange[];
 
+export const SERVER_RANGE_SPANS: Record<ServerRange, string> = {
+  '1h': 'last hour',
+  '12h': 'last 12 hours',
+  '24h': 'last 24 hours',
+  '1w': 'last week',
+  '30d': 'last 30 days',
+};
+
 export const ServerCardSchema = z.object({
   ...ServerSystemSchema.shape,
   spark: z.array(z.tuple([z.number(), z.number()])).check(z.maxLength(120)),

@@ -44,6 +44,9 @@ import Testing
 
 @Test func theVocabulariesTheAppBranchesOnAreTheServers() {
   #expect(ServerStatus.allCases.map(\.rawValue) == Contract.shared.serverStatuses)
+  #expect(!ServerRanges.overview.isEmpty)
+  #expect(Set(ServerRanges.overview).isSubset(of: Set(ServerRanges.all)))
+  for range in ServerRanges.all { #expect(Contract.shared.beszel.rangeSpans[range] != nil, "\(range)") }
   #expect(WorkspaceRuntime.allCases.map(\.rawValue) == Contract.shared.workspaceRuntimes)
   #expect(Set(WorkflowMode.allCases.map(\.rawValue)) == Set(Contract.shared.workflowModes))
   #expect(Set(GithubCheckState.allCases.map(\.rawValue)) == Set(Contract.shared.checkStates.keys))
