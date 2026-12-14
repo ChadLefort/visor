@@ -300,18 +300,14 @@ const isOwnPage = (url: unknown, origin: string) => {
 type Listed = {
   instances: () => WindowOptions['instances'];
   preload: () => string;
-  bridges: (url: string) => boolean;
+  joined: (url: unknown) => boolean;
 };
 
-// Only instances whose pages get the bridge, so the window never shows one without a way back.
 const appRules = (origin: string, listed: Listed): string[] =>
   JSON.parse(
     nativeNavigationRules(
       origin,
-      listed
-        .instances()
-        .map((instance) => instance.url)
-        .filter(listed.bridges),
+      listed.instances().map((instance) => instance.url),
     ),
   );
 
@@ -366,16 +362,29 @@ const loadWithSession = (
     } else launchShown();
   };
 
-  // WebKitGTK blocks the injected page scripts (see webkitgtk.ts), so on Linux they run as each
-  // page commits and the session goes once the native side says it has loaded.
+  const injectJoined = (url: unknown) => {
+    if (current() && listed.joined(url)) view.executeJavascript(listed.preload());
+  };
+
+  // oxlint-disable-next-line visor/comments -- platform: WebKitGTK blocks preload scripts and macOS freezes startup preload
   if (platform === 'linux') {
     view.on('did-commit-navigation', () => {
       if (current()) view.executeJavascript(webkitGtkPageScripts(view.id, listed.preload()));
     });
     view.on('did-navigate', (event) => loaded(eventData(event)?.detail));
   } else {
-    view.on('dom-ready', (event) => loaded(eventData(event)?.detail));
+    view.on('did-commit-navigation', (event) => injectJoined(eventData(event)?.detail));
+    view.on('dom-ready', (event) => {
+      const url = eventData(event)?.detail;
+
+      injectJoined(url);
+      loaded(url);
+    });
   }
+
+  view.on('did-navigate-in-page', (event) => {
+    if (current()) navigated(eventData(event)?.detail);
+  });
 
   if (options.launchPage) {
     view.loadHTML(options.launchPage);
@@ -426,12 +435,7 @@ const bridgeTokens = (): DesktopBridgeTokens => ({
 // What the API serves, like an artifact or an upload, opens in the browser too: shown here, it would
 // be the window's page, where the preloads run.
 const linkOpener =
-  (
-    origin: string,
-    { instances, bridges }: Listed,
-    load: (url: string) => void,
-    unbridged: (instance: WindowOptions['instances'][number]) => void,
-  ) =>
+  (origin: string, { instances }: Listed, load: (url: string) => void) =>
   (url: unknown) => {
     if (typeof url !== 'string' || classifyNavigation(url, origin) === 'reject') return;
 
@@ -444,65 +448,8 @@ const linkOpener =
       return;
     }
 
-    if (bridges(target.origin)) load(url);
-    else if (instance) unbridged(instance);
+    load(url);
   };
-
-// Electrobun's will-navigate detail is JSON text, `{ "url": ..., "allowed": ... }`, and a page can
-// forge it, so it only ever names an instance from the host's own list.
-const BlockedNavigationSchema = z.object({ url: z.string(), allowed: z.literal(false) });
-
-const blockedOrigin = (detail: unknown) => {
-  if (typeof detail !== 'string') return undefined;
-
-  try {
-    const blocked = BlockedNavigationSchema.safeParse(JSON.parse(detail));
-
-    return blocked.success ? new URL(blocked.data.url).origin : undefined;
-  } catch {
-    return undefined;
-  }
-};
-
-const noticeBlocked = (
-  view: HostView,
-  { instances, bridges }: Listed,
-  unbridged: (instance: WindowOptions['instances'][number]) => void,
-) =>
-  view.on('will-navigate', (event) => {
-    const origin = blockedOrigin(eventData(event)?.detail);
-    const instance = instances().find((listed) => listed.url === origin);
-
-    if (instance && !bridges(instance.url)) unbridged(instance);
-  });
-
-const reopenNotice = () => {
-  let showing = false;
-
-  return (instance: WindowOptions['instances'][number]) => {
-    if (showing) return;
-
-    showing = true;
-    void Utils.showMessageBox({
-      type: 'info',
-      title: 'Visor',
-      message: `Quit and reopen Visor to open ${instance.name} in this window.`,
-      detail: 'It joined after this window opened.',
-      buttons: ['OK'],
-      defaultId: 0,
-      cancelId: 0,
-    })
-      .catch((error: unknown) => {
-        console.error(
-          'Visor could not show the reopen notice:',
-          error instanceof Error ? error.message : error,
-        );
-      })
-      .finally(() => {
-        showing = false;
-      });
-  };
-};
 
 const LOOK_SAVE_MS = 400;
 
@@ -594,14 +541,24 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
 
   state.instances = options.instances;
 
-  // macOS builds the window's preload once, from the list it opened with. Linux runs the page
-  // scripts for the list it has now on each page (see loadWithSession).
-  const bridged = () => (state.platform === 'linux' ? state.instances : options.instances);
+  const initialOrigins = new Set(options.instances.map((instance) => instance.url));
 
   const listed: Listed = {
     instances: () => state.instances,
     preload: () => preload(state.instances),
-    bridges: (url) => bridged().some((instance) => instance.url === url),
+    joined: (url) => {
+      if (typeof url !== 'string') return false;
+
+      try {
+        const target = new URL(url).origin;
+
+        return (
+          !initialOrigins.has(target) && state.instances.some((instance) => instance.url === target)
+        );
+      } catch {
+        return false;
+      }
+    },
   };
 
   const window = openVisorWindow(options, preload(options.instances), state.platform);
@@ -626,8 +583,7 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
 
   const look = windowLook(window, options);
 
-  const unbridged = reopenNotice();
-  const openLink = linkOpener(origin, listed, load, unbridged);
+  const openLink = linkOpener(origin, listed, load);
 
   const interactions = createDesktopInteractions({
     origin,
@@ -635,12 +591,11 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
     isOwnedView,
     execute: (script) => view.executeJavascript(script),
     instances: listed.instances,
-    bridges: listed.bridges,
     adapter: {
       ...interactionAdapter(state, window, notifications),
       open: load,
       openExternal: openLink,
-      unbridged,
+      signInInstance: options.signInInstance,
       placeButtons: (spot) => placeButtons(window, spot),
       windowLook: look.current,
       setWindowLook: look.set,
@@ -701,7 +656,6 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
     Electrobun.events.off(hostMessageEvent, receiveMessage);
     Electrobun.events.off(newWindowEvent, openNewWindow);
   });
-  noticeBlocked(view, listed, unbridged);
   loadWithSession(window, view, options, {
     listed,
     navigated: interactions.navigated,

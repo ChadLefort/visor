@@ -11,6 +11,7 @@ type FakeView = {
   loads: string[];
   rules: string[][];
   html: string[];
+  scripts: string[];
   handlers: Map<string, ((event: unknown) => void)[]>;
   ruleWaiters: (() => void)[];
 };
@@ -62,6 +63,7 @@ class BrowserWindow {
       loads: [],
       rules: [],
       html: [],
+      scripts: [],
       handlers: new Map(),
       ruleWaiters: [],
     };
@@ -75,7 +77,7 @@ class BrowserWindow {
 
         for (const resolve of view.ruleWaiters.splice(0)) resolve();
       },
-      executeJavascript: () => {},
+      executeJavascript: (script: string) => view.scripts.push(script),
     });
     windows.push({ options, webview: view, handlers: this.handlers });
   }
@@ -363,66 +365,40 @@ const openLink = (view: FakeView, url: string) =>
 
 const joined = { name: 'Mac M1', url: 'https://visor-m1.local:3141' };
 
-const reopenNotice = expect.objectContaining({
-  message: 'Quit and reopen Visor to open Mac M1 in this window.',
-  detail: 'It joined after this window opened.',
-});
+test.each(['darwin', 'linux'] as const)(
+  'on %s an instance that joins is listed, loads in the window and receives the bridge without restarting',
+  async (platform) => {
+    const { token, webview, follow } = await openFollowing([tower], platform);
 
-test('on macOS an instance that joins is listed, but the window asks to reopen rather than show its page without a bridge', async () => {
-  const { token, webview, follow } = await openFollowing([tower], 'darwin');
+    await follow({ name: 'Studio', instances: [tower, joined] });
 
-  await follow({ name: 'Studio', instances: [tower, joined] });
+    expect(menuInstances()).toEqual(['Studio', 'Tower', 'Mac M1']);
+    expect(webview.rules.at(-1)).toEqual([
+      '^*',
+      `${origin}/*`,
+      `${tower.url}/*`,
+      `${joined.url}/*`,
+    ]);
 
-  expect(menuInstances()).toEqual(['Studio', 'Tower', 'Mac M1']);
-  expect(webview.rules.at(-1)).toEqual(['^*', `${origin}/*`, `${tower.url}/*`]);
+    const before = webview.loads.length;
+    const beforeScripts = webview.scripts.length;
 
-  const before = webview.loads.length;
+    openLink(webview, `${joined.url}/chat/abc`);
+    emit(webview.handlers, 'did-commit-navigation', { data: { detail: `${joined.url}/chat/abc` } });
+    loaded(webview, `${joined.url}/chat/abc`);
+    switchTo(webview, token, joined.url);
 
-  openLink(webview, `${joined.url}/chat/abc`);
-  switchTo(webview, token, joined.url);
-
-  expect(webview.loads.slice(before)).toEqual([]);
-  expect(external).toEqual([]);
-  expect(messageBoxes).toEqual([reopenNotice]);
-});
-
-test('on Linux an instance that joins loads in the window, since its page scripts follow the list', async () => {
-  const { token, webview, follow } = await openFollowing([tower], 'linux');
-
-  await follow({ instances: [tower, joined] });
-
-  expect(webview.rules.at(-1)).toEqual(['^*', `${origin}/*`, `${tower.url}/*`, `${joined.url}/*`]);
-
-  const before = webview.loads.length;
-
-  openLink(webview, `${joined.url}/chat/abc`);
-  switchTo(webview, token, joined.url);
-
-  expect(webview.loads.slice(before)).toEqual([`${joined.url}/chat/abc`, `${joined.url}/`]);
-  expect(messageBoxes).toEqual([]);
-});
-
-const willNavigate = (view: FakeView, url: string, allowed: boolean) =>
-  emit(view.handlers, 'will-navigate', { data: { detail: JSON.stringify({ url, allowed }) } });
-
-test('on macOS a plain link to an instance that joined, which the rules stop, gets the same notice', async () => {
-  const { webview, follow } = await openFollowing([tower], 'darwin');
-
-  await follow({ instances: [tower, joined] });
-
-  for (const [url, allowed] of [
-    [`${joined.url}/chat/abc`, true],
-    ['https://evil.invalid/', false],
-    [`${tower.url}/chat/abc`, false],
-  ] as const) {
-    willNavigate(webview, url, allowed);
-  }
-
-  expect(messageBoxes).toEqual([]);
-
-  willNavigate(webview, `${joined.url}/chat/abc`, false);
-  expect(messageBoxes).toEqual([reopenNotice]);
-});
+    expect(webview.loads.slice(before)).toEqual([
+      `${joined.url}/chat/abc`,
+      `${joined.url}/chat/abc`,
+    ]);
+    expect(
+      webview.scripts.slice(beforeScripts).some((script) => script.includes('visorDesktop')),
+    ).toBe(true);
+    expect(external).toEqual([]);
+    expect(messageBoxes).toEqual([]);
+  },
+);
 
 test.each(['darwin', 'linux'] as const)(
   'on %s the window comes home from an instance that leaves, though a link opened it, and its pages open in the browser after',

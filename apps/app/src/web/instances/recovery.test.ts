@@ -7,6 +7,7 @@ import { clearPersistedStores } from '@visor/ui/state/persisted';
 import { framedPage, showInstance } from './frame';
 import {
   readResume,
+  rememberedInstancePage,
   rememberInstance,
   rememberOfflineInstances,
   rememberPage,
@@ -34,6 +35,7 @@ it('remembers the page and the instance shown in front, each without losing the 
   rememberInstance(null);
   rememberPage('/jira/PROJ-12');
   expect(readResume()).toEqual({ page: '/jira/PROJ-12' });
+  expect(rememberedInstancePage(mac)).toBe('/chat/CHAT-9?diff=branch');
 });
 
 it('only keeps pages on this app, and gets by without storage', () => {

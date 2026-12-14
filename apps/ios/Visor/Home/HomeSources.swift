@@ -4,6 +4,13 @@ import VisorKit
 
 @Observable
 final class HomeSources {
+  private struct Snapshot {
+    let weather: HomeWeather?
+    let forecast: Forecast?
+    let servers: ServersOverview?
+    let today: [Occurrence]?
+  }
+
   private(set) var weather: HomeWeather?
   private(set) var forecast: Forecast?
   private(set) var serversRead = Resource<ServersOverview>()
@@ -11,14 +18,40 @@ final class HomeSources {
   private var saved: [HomeCard]?
   @ObservationIgnored private var savedLanded = false
   @ObservationIgnored private var client: VisorClient?
+  @ObservationIgnored private var cache: [URL: Snapshot] = [:]
 
   func attach(_ client: VisorClient?) {
+    if let previous = self.client, previous.server.origin != client?.server.origin {
+      cache[previous.server.origin] = Snapshot(
+        weather: weather, forecast: forecast, servers: serversRead.value, today: today)
+    }
+
     self.client = client
-    weather = nil
-    forecast = nil
-    serversRead = Resource()
-    today = nil
     saved = nil
+    savedLanded = false
+
+    guard let client else {
+      cache = [:]
+      weather = nil
+      forecast = nil
+      serversRead = Resource()
+      today = nil
+
+      return
+    }
+
+    if let cached = cache[client.server.origin] {
+      weather = cached.weather
+      forecast = cached.forecast
+      serversRead = Resource()
+      if let servers = cached.servers { serversRead.set(servers) }
+      today = cached.today
+    } else {
+      weather = nil
+      forecast = nil
+      serversRead = Resource()
+      today = nil
+    }
   }
 
   func cards(_ dashboard: Dashboard?) -> [HomeCard] { saved ?? HomeCard.cards(dashboard?.home?.cards) }
@@ -106,6 +139,8 @@ final class HomeSources {
   func loadWeather(_ dashboard: Dashboard?) async {
     guard dashboard == nil || dashboard?.homeAssistant != nil, let client else { return }
 
-    weather = try? await client.weather()
+    let next = try? await client.weather()
+
+    if self.client === client, let next { weather = next }
   }
 }

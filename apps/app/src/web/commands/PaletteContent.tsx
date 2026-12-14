@@ -1,4 +1,5 @@
 import { Input, Modal } from '@visor/ui/controls/controls';
+import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { usePickerKeys } from '@visor/ui/vim/usePickerKeys';
 import { VimMode } from '@visor/ui/vim/VimMode';
@@ -125,7 +126,11 @@ const PaletteRow: FC<PaletteRowProps> = ({ entry, close }) => {
         }
       }}
     >
-      <Icon size={16} aria-hidden="true" />
+      {entry.instance ? (
+        <InstanceBadge {...entry.instance} />
+      ) : (
+        <Icon size={16} aria-hidden="true" />
+      )}
       <Text slot="label">{entry.label}</Text>
       {entry.detail && <Text slot="description">{entry.detail}</Text>}
       {entry.shortcut && <Keyboard>{entry.shortcut}</Keyboard>}

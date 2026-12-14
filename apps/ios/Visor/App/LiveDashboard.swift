@@ -4,6 +4,12 @@ import VisorKit
 
 @Observable
 final class LiveDashboard {
+  private struct Snapshot {
+    let dashboard: Dashboard?
+    let needs: Needs
+    let needsLoaded: Bool
+  }
+
   private(set) var dashboard: Dashboard?
   private(set) var needs = Needs()
   private(set) var needsLoaded = false
@@ -11,6 +17,7 @@ final class LiveDashboard {
   private(set) var problem: String?
   private(set) var status: StreamStatus = .connecting
   @ObservationIgnored private var client: VisorClient?
+  @ObservationIgnored private var cache: [URL: Snapshot] = [:]
   @ObservationIgnored private var stream: LiveStream?
   @ObservationIgnored private var needsStream: LiveStream?
   @ObservationIgnored private var arrived: (Dashboard) -> Void = { _ in }
@@ -20,6 +27,12 @@ final class LiveDashboard {
     _ client: VisorClient?, surfaces: Bool, arrived: @escaping (Dashboard) -> Void,
     signedOut: @escaping @Sendable () async -> Void
   ) {
+    if let previous = self.client, previous.server.origin != client?.server.origin,
+      dashboard != nil || needsLoaded
+    {
+      cache[previous.server.origin] = Snapshot(dashboard: dashboard, needs: needs, needsLoaded: needsLoaded)
+    }
+
     stream?.stop()
     stream = nil
     needsStream?.stop()
@@ -27,15 +40,31 @@ final class LiveDashboard {
     self.client = client
     self.surfaces = surfaces
     self.arrived = arrived
-    dashboard = nil
-    needs = Needs()
-    needsLoaded = false
     needsProblem = nil
     problem = nil
+
+    guard let client else {
+      cache = [:]
+      dashboard = nil
+      needs = Needs()
+      needsLoaded = false
+      status = .connecting
+
+      return
+    }
+
+    if let cached = cache[client.server.origin] {
+      dashboard = cached.dashboard
+      needs = cached.needs
+      needsLoaded = cached.needsLoaded
+      if let cachedDashboard = cached.dashboard { Appearance.update(cachedDashboard) }
+    } else {
+      dashboard = nil
+      needs = Needs()
+      needsLoaded = false
+    }
+
     status = .connecting
-
-    guard let client else { return }
-
     stream = followDashboard(client, signedOut: signedOut)
     needsStream = followNeeds(client)
   }
@@ -69,11 +98,23 @@ final class LiveDashboard {
     let stream = client.dashboardStream()
 
     stream.start(
-      status: { [weak self] status in await MainActor.run { self?.status = status } },
+      status: { [weak self] status in
+        await MainActor.run {
+          guard self?.client === client else { return }
+
+          self?.status = status
+        }
+      },
       refused: { [weak self] error in
+        let stillCurrent = await MainActor.run { self?.client === client }
+
+        guard stillCurrent else { return }
+
         if error.signedOut { return await signedOut() }
 
-        await MainActor.run { self?.problem = error.message }
+        await MainActor.run {
+          if self?.client === client { self?.problem = error.message }
+        }
       },
       handle: { [weak self] event in
         guard event.kind == .dashboard else { return }
@@ -81,11 +122,17 @@ final class LiveDashboard {
         do {
           let dashboard = try JSONDecoder().decode(Dashboard.self, from: Data(event.data.utf8))
 
-          await MainActor.run { self?.show(dashboard) }
+          await MainActor.run {
+            if self?.client === client { self?.show(dashboard) }
+          }
         } catch {
           let summary = (error as? DecodingError)?.summary ?? error.localizedDescription
 
-          await MainActor.run { self?.problem = "This version of the app can't read Visor's dashboard (\(summary))." }
+          await MainActor.run {
+            if self?.client === client {
+              self?.problem = "This version of the app can't read Visor's dashboard (\(summary))."
+            }
+          }
         }
       })
 
@@ -100,22 +147,32 @@ final class LiveDashboard {
       status: { [weak self] status in
         guard let trouble = status.trouble else { return }
 
-        await MainActor.run { self?.couldntRead(trouble.problem.message) }
+        await MainActor.run {
+          if self?.client === client { self?.couldntRead(trouble.problem.message) }
+        }
       },
       refused: { [weak self] error in
         if error.signedOut { return }
 
-        await MainActor.run { self?.couldntRead(error.message) }
+        await MainActor.run {
+          if self?.client === client { self?.couldntRead(error.message) }
+        }
       },
       handle: { [weak self] event in
         do {
           guard let needs = try Needs(event) else { return }
 
-          await MainActor.run { self?.show(needs) }
+          await MainActor.run {
+            if self?.client === client { self?.show(needs) }
+          }
         } catch {
           let summary = (error as? DecodingError)?.summary ?? error.localizedDescription
 
-          await MainActor.run { self?.couldntRead("This version of the app can't read Needs you (\(summary)).") }
+          await MainActor.run {
+            if self?.client === client {
+              self?.couldntRead("This version of the app can't read Needs you (\(summary)).")
+            }
+          }
         }
       })
 

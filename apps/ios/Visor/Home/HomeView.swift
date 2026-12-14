@@ -69,20 +69,34 @@ struct HomeView: View {
         }
       }
 
-      if let instance = app.viewing {
+      if let shown = app.viewing ?? app.shownInstance {
+        let displayed = app.switchingTo ?? shown
+
         ToolbarItem(placement: .principal) {
           Menu {
-            Button("Back to \(app.homeName ?? "your Visor")", systemImage: "arrow.uturn.backward") { app.switchHome() }
+            if app.group.members.count > 1 {
+              VisorSwitchMenuItems(members: app.group.members, shown: shown)
+            } else if app.viewing != nil {
+              Button("Back to \(app.homeName ?? "your Visor")", systemImage: "arrow.uturn.backward") {
+                app.switchHome()
+              }
+            }
           } label: {
             HStack(spacing: 8) {
-              InstanceBadge(instance: instance, size: 22)
-              Text(instance.name).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
-              Image(systemName: "chevron.down").font(.caption2.weight(.bold)).foregroundStyle(Palette.dim)
+              InstanceBadge(instance: displayed, size: 22)
+              Text(displayed.name).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).lineLimit(1)
+
+              if app.switchingTo != nil {
+                ProgressView().controlSize(.mini)
+              } else {
+                Image(systemName: "chevron.down").font(.caption2.weight(.bold)).foregroundStyle(Palette.dim)
+              }
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
           }
-          .accessibilityLabel("Showing \(instance.name)")
+          .accessibilityLabel(app.viewing != nil ? "Showing \(shown.name)" : "Switch Visor, \(shown.name)")
+          .sensoryFeedback(.selection, trigger: app.shownInstance?.url)
         }
       }
 

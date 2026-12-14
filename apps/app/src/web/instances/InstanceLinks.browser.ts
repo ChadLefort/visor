@@ -63,7 +63,7 @@ const watch = (page: Page) =>
       if (document.querySelector('.startup-mark, .launch-intro')) seen.splashes += 1;
 
       if (
-        !document.querySelector('.instance-frame') &&
+        !document.querySelector('.instance-frame[data-visible]') &&
         !document.querySelector('main')?.textContent?.includes('Studio picks')
       ) {
         seen.blanks += 1;
@@ -112,6 +112,7 @@ test.describe('on a phone', () => {
 
       const link = page.getByRole('link', { name: 'Open it on Studio' });
       const frame = page.locator('.instance-frame iframe');
+      const wrapper = page.locator('.instance-frame');
       const framed = page.frameLocator('.instance-frame iframe');
 
       await expect(link).toHaveAttribute('href', `${studio.origin}/chat/chat-bags`);
@@ -120,11 +121,12 @@ test.describe('on a phone', () => {
         await link.click();
         await expect(frame).toHaveJSProperty('src', `${studio.origin}/chat/chat-bags`);
         await expect(frame).toHaveAttribute('data-loaded', 'true');
+        await expect(wrapper).toHaveAttribute('data-visible');
         await expect(framed.getByRole('heading')).toHaveText("Studio's chat");
         expect(studio.pages.filter((path) => path === '/chat/chat-bags')).toHaveLength(round);
 
         await framed.getByRole('button', { name: 'from Mac' }).click();
-        await expect(frame).toHaveCount(0);
+        await expect(wrapper).not.toHaveAttribute('data-visible');
         await expect(page.getByText('At /chat/mac')).toBeVisible();
       }
 

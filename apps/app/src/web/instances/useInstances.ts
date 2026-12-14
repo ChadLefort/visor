@@ -8,24 +8,56 @@ import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 import { useEffect } from 'react';
 import * as z from 'zod/mini';
+import { createStore, useStore } from 'zustand';
 
 import type { LinkApp } from '~/server/link/route';
 import { useSettings } from '~/web/settings/useSettings';
 import { desktopBridge, useDesktopInstances } from '~/web/shared/desktop-bridge';
 
 import {
+  activateWarmInstance,
   askFrameToSwitch,
   framesInstance,
+  hasWarmFrame,
   inInstanceFrame,
   resumeInstance,
   showInstance,
+  useFramedInstance,
 } from './frame';
-import { rememberOfflineInstances } from './recovery';
+import { rememberedInstancePage, rememberInstancePage, rememberOfflineInstances } from './recovery';
 
 const api = hc<LinkApp>('/api');
 
 const LINKED_NOW_KEY = ['instances', 'now'] as const;
 const INSTANCE_STATUS_KEY = ['instances', 'status'] as const;
+
+type SwitchingState = {
+  target: { url: string; name?: string } | null;
+  host: { url: string; name?: string } | null;
+  attempt: number;
+};
+
+const switchingStore = createStore<SwitchingState>()(() => ({
+  target: null,
+  host: null,
+  attempt: 0,
+}));
+
+const currentSwitching = { ...switchingStore, getInitialState: switchingStore.getState };
+
+export const setHostSwitching = (host: { url: string; name?: string } | null) =>
+  switchingStore.setState({ host });
+
+export const useSwitchingInstance = () => {
+  const pending = useStore(currentSwitching, (state) => state.target ?? state.host);
+  const framed = useFramedInstance();
+
+  if (pending) return pending;
+
+  if (framed?.state === 'loading' && !framed.cover) return { url: framed.url };
+
+  return null;
+};
 
 // oxlint-disable-next-line visor/comments -- one server route serves two response shapes
 // One route answers for every instance, or for the one a url names, so each read checks its shape.
@@ -49,6 +81,27 @@ export const useLinkedNowErrors = () =>
     (useLinkedNow().data ?? []).flatMap(({ instance, error }) =>
       error ? [[instance.url, error] as const] : [],
     ),
+  );
+
+export type InstanceActivity = { working: number; needs: number };
+
+export const useLinkedNowActivity = () =>
+  new Map<string, InstanceActivity>(
+    (useLinkedNow().data ?? []).flatMap(({ instance, items, error }) => {
+      if (error) return [];
+
+      let working = 0;
+      let needs = 0;
+
+      for (const item of items) {
+        if (item.snoozedUntil) continue;
+
+        if (item.status === 'running') working += 1;
+        else if (item.status === 'blocked' || item.status === 'approval') needs += 1;
+      }
+
+      return working || needs ? [[instance.url, { working, needs }] as const] : [];
+    }),
   );
 
 const OfflineInstancesSchema = z.array(z.object({ name: z.string(), url: z.string() }));
@@ -108,6 +161,22 @@ export const useListedInstances = (): InstanceChoice[] => {
   return listed.length ? choices : [];
 };
 
+export const useCachedInstances = () => {
+  const desktop = useDesktopInstances();
+  const settings = useSettings(false);
+
+  const status = useQuery<Record<string, boolean>>({
+    queryKey: INSTANCE_STATUS_KEY,
+    queryFn: () => Promise.resolve({}),
+    enabled: false,
+  });
+
+  const listed = desktop ?? settings.data?.settings.instances ?? [];
+  const choices = listed.length ? listedChoices(listed, settings.data?.settings) : [];
+
+  return { listed: choices, status: status.data };
+};
+
 export const useInstanceAvailability = () => {
   const listed = useListedInstances();
   const client = useQueryClient();
@@ -156,31 +225,50 @@ const answers = async (url: string) => {
   }
 };
 
+const SignInAnswerSchema = z.object({ url: z.string(), from: z.string() });
+
 // A linked instance opens signed in, at a one-time page this one asks it for. `elsewhere` is a
 // page open at another address than the group knows its instance by, like a reverse proxy's set
 // after linking: the others list only that address in their CSP, so they refuse this page's frame.
 // It's unknown when the other didn't sign the owner in.
-const opening = async (
+const resolveOpening = async (
   url: string,
-  next: string,
-): Promise<{ page: string; elsewhere?: boolean }> => {
+  next?: string,
+): Promise<{ ok: true; page: string; elsewhere?: boolean } | { ok: false }> => {
   const here = window.location.origin;
+  const fallback = next ?? '/';
 
   if (url === here || isLoopbackHost(new URL(url).hostname)) {
-    return { page: next, elsewhere: false };
+    return { ok: true, page: fallback, elsewhere: false };
   }
 
   try {
-    const { url: page, from } = await call(api.link['sign-in'].$post({ json: { url, next } }));
-    const signed = new URL(page);
+    const response = await api.link['sign-in'].$post({
+      json: { url, ...(next !== undefined ? { next } : {}) },
+    });
 
-    return {
-      page: signed.origin === url ? `${signed.pathname}${signed.search}` : next,
-      elsewhere: from !== here,
-    };
+    if (response.ok) {
+      const parsed = SignInAnswerSchema.safeParse(await response.json());
+
+      if (parsed.success) {
+        const signed = new URL(parsed.data.url);
+
+        return {
+          ok: true,
+          page: signed.origin === url ? `${signed.pathname}${signed.search}` : fallback,
+          elsewhere: parsed.data.from !== here,
+        };
+      }
+    } else if (response.status === 502 || response.status === 503 || response.status === 504) {
+      return { ok: false };
+    }
   } catch {
-    return { page: next };
+    // Fall back to the status probe when sign-in isn't available or the instance isn't linked.
   }
+
+  if (!(await answers(url))) return { ok: false };
+
+  return { ok: true, page: fallback };
 };
 
 const homeOf = <T>(instances: readonly T[]) => instances[0];
@@ -198,44 +286,86 @@ const desktopInstanceUrl = (
   return home && home.name === name ? home.url : undefined;
 };
 
+const sanitizeNext = (next?: string): string | undefined => {
+  if (next === undefined) return undefined;
+
+  return isSafeNext(next) ? next : (settingsPage(next) ?? '/');
+};
+
+const beginSwitch = (url: string, name?: string) => {
+  const attempt = switchingStore.getState().attempt + 1;
+
+  switchingStore.setState({ target: { url, name }, attempt });
+
+  return attempt;
+};
+
+const endSwitch = (attempt: number) => {
+  if (switchingStore.getState().attempt === attempt) {
+    switchingStore.setState({ target: null });
+  }
+};
+
 export const switchInstance = async (
   address: string,
-  next = '/',
+  next?: string,
   name?: string,
   openHere = (page: string) => window.location.assign(page),
 ) => {
-  if (!isSafeNext(next)) next = settingsPage(next) ?? '/';
-
-  const listed = desktopBridge()?.instances;
+  const explicit = sanitizeNext(next);
+  const desktop = desktopBridge();
+  const listed = desktop?.instances;
   const url = listed ? desktopInstanceUrl(listed, address, name) : address;
 
   if (!url) {
-    window.open(`${address}${next}`, '_blank', 'noopener');
+    window.open(`${address}${explicit ?? '/'}`, '_blank', 'noopener');
 
     return true;
   }
 
-  if (!(await answers(url))) return false;
-
-  if (!desktopBridge() && inInstanceFrame()) {
-    askFrameToSwitch(url, next);
+  if (!desktop && inInstanceFrame()) {
+    askFrameToSwitch(url, explicit ?? '/');
 
     return true;
   }
 
-  const { page, elsewhere } = await opening(url, next);
-  const desktop = desktopBridge();
+  if (!desktop && url === window.location.origin) {
+    showInstance(null);
 
-  if (desktop) desktop.switchInstance(url, page === '/' ? undefined : page);
-  else if (framesInstance(url, elsewhere)) {
-    if (url === window.location.origin) {
-      showInstance(null);
+    if (explicit && explicit !== '/') openHere(explicit);
 
-      if (page !== '/') openHere(page);
-    } else resumeInstance(url, page);
-  } else window.location.assign(`${url}${page}`);
+    return true;
+  }
 
-  return true;
+  if (!desktop && hasWarmFrame(url)) {
+    activateWarmInstance(url, explicit);
+
+    return true;
+  }
+
+  const targetPage = explicit ?? (desktop ? undefined : (rememberedInstancePage(url) ?? '/'));
+  const attempt = beginSwitch(url, name);
+
+  try {
+    const opened = await resolveOpening(url, targetPage);
+
+    if (switchingStore.getState().attempt !== attempt) return true;
+
+    if (!opened.ok) return false;
+
+    if (desktop) {
+      desktop.switchInstance(url, opened.page === '/' ? undefined : opened.page);
+    } else if (framesInstance(url, opened.elsewhere)) {
+      resumeInstance(url, opened.page, { cover: false });
+    } else {
+      rememberInstancePage(url, targetPage ?? '/');
+      window.location.assign(`${url}${opened.page}`);
+    }
+
+    return true;
+  } finally {
+    endSwitch(attempt);
+  }
 };
 
 export const switchHome = (next: string) => {

@@ -1,6 +1,7 @@
 import { useDebouncedValue } from '@tanstack/react-pacer/debouncer';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
+import type { Instance } from '@visor/shared/link/instances';
 import { SEARCH_MIN, SEARCH_WAIT } from '@visor/shared/search';
 import { GithubIcon, JiraIcon } from '@visor/ui/marks/BrandIcons';
 import type { IconComponent } from '@visor/ui/marks/BrandIcons';
@@ -17,6 +18,7 @@ export type Entry = {
   label: string;
   detail?: string;
   icon: IconComponent;
+  instance?: Instance;
   shortcut?: string;
   /** Found by a Jira or GitHub search, which may match text the row doesn't show. */
   found?: boolean;

@@ -1,6 +1,12 @@
 import { useEffect } from 'react';
 
-import { askFrameForInsets, framedInsets, inInstanceFrame } from './frame';
+import {
+  askFrameForInsets,
+  framedActive,
+  framedInsets,
+  inInstanceFrame,
+  setChildFrameActive,
+} from './frame';
 
 /** A page framed by another instance's app takes that app's insets, since a frame's are always zero. */
 export const useFrameInsets = () => {
@@ -10,7 +16,17 @@ export const useFrameInsets = () => {
     const root = document.documentElement;
 
     const onMessage = (event: MessageEvent) => {
-      const insets = event.source === window.parent ? framedInsets(event.data) : undefined;
+      if (event.source !== window.parent) return;
+
+      const active = framedActive(event.data);
+
+      if (active !== undefined) {
+        setChildFrameActive(active);
+
+        return;
+      }
+
+      const insets = framedInsets(event.data);
 
       if (!insets) return;
 
@@ -22,6 +38,9 @@ export const useFrameInsets = () => {
     window.addEventListener('message', onMessage);
     askFrameForInsets();
 
-    return () => window.removeEventListener('message', onMessage);
+    return () => {
+      window.removeEventListener('message', onMessage);
+      setChildFrameActive(true);
+    };
   }, []);
 };

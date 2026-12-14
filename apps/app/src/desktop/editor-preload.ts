@@ -34,7 +34,8 @@ export const desktopEditorPreload = (
   tokens: DesktopBridgeTokens,
   origins: readonly string[],
 ) => `(() => {
-  const home = ${JSON.stringify(home)};${bridgePrologue(home, origins, tokens)}${bridgeCalls}
+  const home = ${JSON.stringify(home)};${bridgePrologue(home, origins, tokens)}
+  if ('visorEditor' in window) return;${bridgeCalls}
   const read = typeof fetch === 'function' ? fetch.bind(globalThis) : undefined;
   const client = crypto.randomUUID();
   const call = (kind, value) => ask(kind, {origin: here, client, value},

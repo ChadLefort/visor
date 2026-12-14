@@ -2,6 +2,8 @@ import { useSyncExternalStore } from 'react';
 
 import type { DesktopBrowserBridge } from '~/desktop/interactions';
 
+const BRIDGE_READY = 'visor:desktop-ready';
+
 export const desktopBridge = (): DesktopBrowserBridge | undefined =>
   typeof window === 'undefined' ? undefined : window.visorDesktop;
 
@@ -17,16 +19,34 @@ export const onAnotherInstance = () => {
   return bridge !== undefined && !hasBackendControls(bridge);
 };
 
-const unchanging = () => () => {};
+const onBridgeReady = (changed: () => void) => {
+  if (typeof window === 'undefined') return () => {};
+
+  window.addEventListener(BRIDGE_READY, changed);
+
+  return () => window.removeEventListener(BRIDGE_READY, changed);
+};
 
 /** The server render and hydration have no bridge, so the page renders the same until it has taken over. */
 export const useDesktopBridge = () =>
-  useSyncExternalStore(unchanging, desktopBridge, () => undefined);
+  useSyncExternalStore(onBridgeReady, desktopBridge, () => undefined);
 
 export const useOwnWindow = () => hasBackendControls(useDesktopBridge());
 
-const followInstances = (changed: () => void) =>
-  desktopBridge()?.onInstances?.(changed) ?? (() => {});
+const followInstances = (changed: () => void) => {
+  let stopList = desktopBridge()?.onInstances?.(changed);
+
+  const stopReady = onBridgeReady(() => {
+    stopList?.();
+    stopList = desktopBridge()?.onInstances?.(changed);
+    changed();
+  });
+
+  return () => {
+    stopReady();
+    stopList?.();
+  };
+};
 
 const windowInstances = () => desktopBridge()?.instances;
 

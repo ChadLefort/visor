@@ -76,6 +76,7 @@ export const startDesktopClient = async (
     reportLaunch: backend.reportLaunch,
     paneHost: backend.paneHost,
     paneSeen: backend.paneSeen,
+    signInInstance: backend.signInInstance,
     followInstances: (changed) =>
       void followInstanceList(backend, current, waitToRetry, () => attached, changed),
     claimSession: async () => {

@@ -64,14 +64,93 @@
   white-space: nowrap;
 }
 
-.instance-frame {
+.instance-activity {
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+.instance-activity[data-needs] {
+  color: var(--warning);
+}
+
+.instance-switcher-spin {
+  animation: instance-spin 900ms linear infinite;
+}
+
+@keyframes instance-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.instance-frames {
   position: fixed;
   top: 0;
   right: 0;
   left: 0;
   z-index: 2000;
   height: var(--visual-viewport-height, 100dvh);
+  pointer-events: none;
+}
+
+.instance-switch-bar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 2100;
+  height: 2px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  pointer-events: none;
+}
+
+.instance-switch-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 38%;
+  background: var(--accent);
+  animation: instance-switch-slide 1.1s ease-in-out infinite;
+}
+
+@keyframes instance-switch-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+
+  100% {
+    transform: translateX(360%);
+  }
+}
+
+.instance-frame {
+  position: absolute;
+  inset: 0;
   background: var(--bg);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 120ms ease-out;
+}
+
+.instance-frame[data-visible] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .instance-frame,
+  .instance-switcher-spin,
+  .instance-switch-bar::after {
+    transition: none;
+    animation: none;
+  }
+
+  .instance-switch-bar::after {
+    width: 100%;
+  }
 }
 
 .instance-frame-bar {
@@ -80,7 +159,7 @@
 
 /* iOS colors the status bar from what's at the top of this page, not from inside the frame. */
 @media (--phone) {
-  .instance-frame {
+  .instance-frame[data-visible] {
     padding-top: var(--safe-top);
     background: var(--sidebar);
   }
@@ -104,7 +183,7 @@
   /* oxlint-disable-next-line visor/comments */
   /* iOS paints the status bar with the page background. An app reopened on another instance still
      has its loading screen under the frame, so the class twice outweighs that screen's colour. */
-  :root:has(.instance-frame.instance-frame) {
+  :root:has(.instance-frame[data-visible].instance-frame[data-visible]) {
     background: var(--sidebar);
   }
 }

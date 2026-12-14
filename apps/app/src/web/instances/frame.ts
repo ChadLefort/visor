@@ -2,69 +2,287 @@ import { isSafeNext } from '@visor/shared/link/link';
 import * as z from 'zod/mini';
 import { createStore, useStore } from 'zustand';
 
-import { rememberInstance } from './recovery';
+import { rememberInstance, resumePage } from './recovery';
 
 const SWITCH = 'visor:switch-instance';
 const INSETS = 'visor:frame-insets';
 const ASK_INSETS = 'visor:ask-frame-insets';
 const PAGE = 'visor:frame-page';
+const ACTIVE = 'visor:frame-active';
+const NAVIGATE = 'visor:frame-navigate';
 
-type Shown = { url: string; page: string; opened: number; state: 'loading' | 'ready' | 'offline' };
+const MAX_WARM_FRAMES = 6;
+const ANSWER_MS = 12_000;
 
-// One value, counted per open, so opening a page of the instance already shown, even the same one
-// after the owner moved around inside it, loads it again.
-const frame = createStore<{ shown: Shown | null; opened: number }>()(() => ({
-  shown: null,
+export type FramedInstance = {
+  url: string;
+  src: string;
+  page: string;
+  opened: number;
+  state: 'loading' | 'ready' | 'offline';
+  navigates: boolean;
+  cover: boolean;
+  pendingNavigation?: { page: string; seq: number };
+};
+
+type FrameStoreState = {
+  active: string | null;
+  // oxlint-disable-next-line visor/comments -- browsers reload an iframe whose DOM order changes
+  mounted: string[];
+  recent: string[];
+  frames: Record<string, FramedInstance>;
+  opened: number;
+};
+
+const EMPTY_STATE: FrameStoreState = {
+  active: null,
+  mounted: [],
+  recent: [],
+  frames: {},
   opened: 0,
-}));
+};
+
+const frame = createStore<FrameStoreState>()(() => EMPTY_STATE);
 
 // Only the browser ever frames an instance, so a render off it, as in tests, shows what's there now
 // rather than the store's first state.
 const current = { ...frame, getInitialState: frame.getState };
 
-export const useFramedInstance = () => useStore(current, (state) => state.shown);
+export const useFramedInstance = (): FramedInstance | null =>
+  useStore(current, (state) => (state.active ? (state.frames[state.active] ?? null) : null));
 
-const show = (url: string | null, page: string) =>
-  frame.setState(({ opened }) => ({
-    opened: opened + 1,
-    shown: url ? { url, page, opened: opened + 1, state: 'loading' } : null,
-  }));
+export const useFramedState = () => useStore(current);
 
-export const showInstance = (url: string | null, page = '/') => {
-  show(url, page);
-  rememberInstance(url, page);
+const dropUnready = (
+  frames: Record<string, FramedInstance>,
+  mounted: string[],
+  recent: string[],
+  keep?: string,
+) => {
+  const kept: Record<string, FramedInstance> = {};
+
+  for (const [key, entry] of Object.entries(frames)) {
+    if (key === keep || entry.state === 'ready') kept[key] = entry;
+  }
+
+  return {
+    frames: kept,
+    mounted: mounted.filter((key) => key in kept),
+    recent: recent.filter((key) => key in kept),
+  };
 };
 
-const ANSWER_MS = 12_000;
+const trimWarm = (
+  frames: Record<string, FramedInstance>,
+  mounted: string[],
+  recent: string[],
+  keep: string,
+) => {
+  const trimmed = { ...frames };
+  let nextRecent = [...recent];
 
-const frameState = (url: string, state: 'ready' | 'offline', opening?: number) => {
-  const { shown } = frame.getState();
+  while (Object.keys(trimmed).length > MAX_WARM_FRAMES) {
+    const oldest = nextRecent.find((key) => key !== keep);
 
-  if (
-    !shown ||
-    shown.url !== url ||
-    (opening !== undefined && shown.opened !== opening) ||
-    shown.state === state
-  ) {
+    if (!oldest) break;
+
+    delete trimmed[oldest];
+    nextRecent = nextRecent.filter((key) => key !== oldest);
+  }
+
+  return {
+    frames: trimmed,
+    mounted: mounted.filter((key) => key in trimmed),
+    recent: nextRecent,
+  };
+};
+
+const touchRecent = (recent: string[], url: string) => [
+  ...recent.filter((key) => key !== url),
+  url,
+];
+
+const openEntry = (
+  url: string,
+  src: string,
+  { cover, reload }: { cover: boolean; reload: boolean },
+) => {
+  frame.setState((state) => {
+    const existing = state.frames[url];
+    const opened = state.opened + 1;
+    const cleaned = dropUnready(state.frames, state.mounted, state.recent, url);
+
+    if (!reload && existing?.state === 'ready') {
+      return {
+        ...cleaned,
+        active: url,
+        opened,
+        recent: touchRecent(cleaned.recent, url),
+        frames: {
+          ...cleaned.frames,
+          [url]: { ...existing, cover: false },
+        },
+      };
+    }
+
+    const entry: FramedInstance = {
+      url,
+      src,
+      page: resumePage(src),
+      opened,
+      state: 'loading',
+      navigates: false,
+      cover,
+    };
+
+    const mounted = cleaned.mounted.includes(url) ? cleaned.mounted : [...cleaned.mounted, url];
+    const recent = touchRecent(cleaned.recent, url);
+    const trimmed = trimWarm({ ...cleaned.frames, [url]: entry }, mounted, recent, url);
+
+    return {
+      ...trimmed,
+      active: url,
+      opened,
+    };
+  });
+};
+
+export const hasWarmFrame = (url: string) => frame.getState().frames[url]?.state === 'ready';
+
+export const warmFrameCovers = (entry: FramedInstance | null) =>
+  entry !== null && (entry.state !== 'loading' || entry.cover);
+
+const scheduleTimeout = (url: string, opening: number) => {
+  setTimeout(() => {
+    const entry = frame.getState().frames[url];
+
+    if (entry?.opened === opening && entry.state === 'loading') {
+      frameUnavailable(url, opening);
+    }
+  }, ANSWER_MS);
+};
+
+export const showInstance = (url: string | null, page = '/') => {
+  if (!url) {
+    frame.setState((state) => {
+      const cleaned = dropUnready(state.frames, state.mounted, state.recent);
+
+      return { ...state, ...cleaned, active: null };
+    });
+    rememberInstance(null);
+
     return;
   }
 
-  frame.setState({ shown: { ...shown, state } });
+  openEntry(url, page, { cover: true, reload: true });
+  rememberInstance(url, page);
 };
 
-export const heardFrom = (url: string) => frameState(url, 'ready');
+export const dropInstance = (url: string) => {
+  frame.setState((state) => {
+    if (!(url in state.frames)) return state;
+
+    const frames = { ...state.frames };
+
+    delete frames[url];
+
+    return {
+      ...state,
+      active: state.active === url ? null : state.active,
+      mounted: state.mounted.filter((key) => key !== url),
+      recent: state.recent.filter((key) => key !== url),
+      frames,
+    };
+  });
+};
+
+const frameState = (
+  url: string,
+  state: 'ready' | 'offline',
+  opening?: number,
+  navigates?: boolean,
+) => {
+  const currentState = frame.getState();
+  const entry = currentState.frames[url];
+
+  if (!entry || (opening !== undefined && entry.opened !== opening)) return;
+
+  const nextNavigates = navigates ?? entry.navigates;
+
+  if (entry.state === state && entry.navigates === nextNavigates) return;
+
+  frame.setState({
+    frames: {
+      ...currentState.frames,
+      [url]: { ...entry, state, navigates: nextNavigates },
+    },
+  });
+};
+
+export const heardFrom = (url: string, navigates?: boolean) =>
+  frameState(url, 'ready', undefined, navigates);
+
+export const noteFramePage = (url: string, page: string) => {
+  const currentState = frame.getState();
+  const entry = currentState.frames[url];
+
+  if (!entry || entry.page === page) return;
+
+  frame.setState({
+    frames: {
+      ...currentState.frames,
+      [url]: { ...entry, page },
+    },
+  });
+};
 
 export const frameUnavailable = (url: string, opening?: number) =>
   frameState(url, 'offline', opening);
 
-export const resumeInstance = (url: string, page: string) => {
-  showInstance(url, page);
+export const resumeInstance = (url: string, page: string, { cover = true } = {}) => {
+  openEntry(url, page, { cover, reload: true });
+  rememberInstance(url, page);
+  scheduleTimeout(url, frame.getState().frames[url]?.opened ?? frame.getState().opened);
+};
 
-  const { opened: opening } = frame.getState();
+export const activateWarmInstance = (url: string, explicitPage?: string): boolean => {
+  const existing = frame.getState().frames[url];
 
-  setTimeout(() => {
-    if (frame.getState().shown?.state === 'loading') frameUnavailable(url, opening);
-  }, ANSWER_MS);
+  if (existing?.state !== 'ready') return false;
+
+  const target = explicitPage && explicitPage !== '/' ? explicitPage : undefined;
+
+  if (target && !existing.navigates) {
+    resumeInstance(url, target, { cover: false });
+
+    return true;
+  }
+
+  frame.setState((state) => {
+    const entry = state.frames[url];
+
+    if (entry?.state !== 'ready') return state;
+
+    const cleaned = dropUnready(state.frames, state.mounted, state.recent, url);
+    const seq = state.opened + 1;
+
+    const nextEntry: FramedInstance = {
+      ...entry,
+      cover: false,
+      ...(target ? { page: target, pendingNavigation: { page: target, seq } } : {}),
+    };
+
+    return {
+      ...cleaned,
+      active: url,
+      opened: seq,
+      recent: touchRecent(cleaned.recent, url),
+      frames: { ...cleaned.frames, [url]: nextEntry },
+    };
+  });
+  rememberInstance(url, target ?? existing.page);
+
+  return true;
 };
 
 export const installedApp = () =>
@@ -111,11 +329,21 @@ const InsetsSchema = z.object({
 
 export type Insets = z.infer<typeof InsetsSchema>;
 
-const AskInsetsSchema = z.object({ type: z.literal(ASK_INSETS) });
+const AskInsetsSchema = z.object({
+  type: z.literal(ASK_INSETS),
+  navigates: z.optional(z.boolean()),
+});
+
 const InsetsMessageSchema = z.object({ type: z.literal(INSETS), insets: InsetsSchema });
 const SwitchSchema = z.object({ type: z.literal(SWITCH), url: z.string() });
 const SwitchPageSchema = z.object({ next: z.string().check(z.refine(isSafeNext)) });
 const PageSchema = z.object({ type: z.literal(PAGE), page: z.string() });
+const ActiveMessageSchema = z.object({ type: z.literal(ACTIVE), active: z.boolean() });
+
+const NavigateMessageSchema = z.object({
+  type: z.literal(NAVIGATE),
+  page: z.string().check(z.refine(isSafeNext)),
+});
 
 export const measureInsets = (element: Element): Insets => {
   const style = getComputedStyle(element);
@@ -130,9 +358,16 @@ export const measureInsets = (element: Element): Insets => {
 
 export const insetsMessage = (insets: Insets) => ({ type: INSETS, insets });
 
-export const askFrameForInsets = () => window.parent.postMessage({ type: ASK_INSETS }, '*');
+export const askFrameForInsets = () =>
+  window.parent.postMessage({ type: ASK_INSETS, navigates: true }, '*');
 
 export const insetsRequest = (data: unknown) => z.validate(AskInsetsSchema, data);
+
+export const insetsRequestNavigates = (data: unknown) => {
+  const message = AskInsetsSchema.safeParse(data);
+
+  return message.success ? message.data.navigates === true : false;
+};
 
 export const framedInsets = (data: unknown): Insets | undefined => {
   const message = InsetsMessageSchema.safeParse(data);
@@ -159,3 +394,27 @@ export const framedPage = (data: unknown) => {
 
   return message.success ? message.data.page : undefined;
 };
+
+export const activeMessage = (active: boolean) => ({ type: ACTIVE, active });
+
+export const framedActive = (data: unknown): boolean | undefined => {
+  const message = ActiveMessageSchema.safeParse(data);
+
+  return message.success ? message.data.active : undefined;
+};
+
+export const navigateMessage = (page: string) => ({ type: NAVIGATE, page });
+
+export const framedNavigate = (data: unknown): string | undefined => {
+  const message = NavigateMessageSchema.safeParse(data);
+
+  return message.success ? message.data.page : undefined;
+};
+
+const childActive = createStore<{ active: boolean }>()(() => ({ active: true }));
+
+const currentChildActive = { ...childActive, getInitialState: childActive.getState };
+
+export const setChildFrameActive = (active: boolean) => childActive.setState({ active });
+
+export const useChildFrameActive = () => useStore(currentChildActive, (state) => state.active);

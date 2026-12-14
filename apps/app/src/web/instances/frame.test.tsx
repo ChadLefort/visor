@@ -1,16 +1,25 @@
 import { afterEach, expect, it, mock } from 'bun:test';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { RECOVERY_KEY } from '@visor/shared/link/instances';
+import { clearPersistedStores } from '@visor/ui/state/persisted';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { WithRouter } from '~/web/router/test-router.fixture';
 
 import {
+  activeMessage,
+  dropInstance,
+  framedActive,
   framedInsets,
+  framedNavigate,
+  hasWarmFrame,
   heardFrom,
   insetsMessage,
   insetsRequest,
+  insetsRequestNavigates,
   measureInsets,
+  navigateMessage,
   resumeInstance,
   showInstance,
   switchPage,
@@ -55,6 +64,10 @@ const answer = (online: boolean) => {
 
 afterEach(() => {
   showInstance(null);
+  dropInstance(mac);
+  dropInstance(tower);
+  dropInstance(local);
+  clearPersistedStores([RECOVERY_KEY]);
   delete page.window;
   globalThis.fetch = realFetch;
 });
@@ -333,4 +346,71 @@ it('reads only whole insets', () => {
   );
   expect(framedInsets({ type: 'other', insets })).toBeUndefined();
   expect(insetsRequest({ type: 'visor:frame-insets' })).toBe(false);
+});
+
+it('keeps ready frames warm across switches and skips network calls when returning to them', async () => {
+  stubWindow(true);
+
+  let calls = 0;
+
+  globalThis.fetch = (async () => {
+    calls += 1;
+
+    return Response.json({ url: `${mac}/api/auth/linked?claim=abc`, from: tower });
+  }) as unknown as typeof fetch;
+
+  expect(await switchInstance(mac)).toBe(true);
+  expect(calls).toBe(1);
+  heardFrom(mac, true);
+  expect(hasWarmFrame(mac)).toBe(true);
+
+  await switchInstance(tower);
+  expect(hasWarmFrame(mac)).toBe(true);
+  expect(render()).toContain(`<iframe src="${mac}/api/auth/linked?claim=abc"`);
+  expect(render()).not.toContain('data-visible');
+
+  expect(await switchInstance(mac)).toBe(true);
+  expect(calls).toBe(1);
+  expect(render()).toContain('data-visible');
+
+  expect(await switchInstance(mac, '/chat/chat-9')).toBe(true);
+  expect(calls).toBe(1);
+  expect(render()).toContain(`<iframe src="${mac}/api/auth/linked?claim=abc"`);
+});
+
+it('stops after one roundtrip when linked sign-in succeeds or reports the peer unreachable', async () => {
+  stubWindow(false);
+
+  const paths: string[] = [];
+
+  globalThis.fetch = (async (input) => {
+    paths.push(requestUrl(input));
+
+    return Response.json({ url: `${mac}/api/auth/linked?claim=abc`, from: tower });
+  }) as typeof fetch;
+
+  expect(await switchInstance(mac)).toBe(true);
+  expect(paths).toEqual(['/api/link/sign-in']);
+
+  dropInstance(mac);
+  showInstance(null);
+  paths.length = 0;
+  globalThis.fetch = (async (input) => {
+    paths.push(requestUrl(input));
+
+    return Response.json({ error: 'Offline' }, { status: 503 });
+  }) as typeof fetch;
+
+  expect(await switchInstance(mac)).toBe(false);
+  expect(paths).toEqual(['/api/link/sign-in']);
+});
+
+it('reads warm frame lifecycle and navigation messages safely', () => {
+  expect(insetsRequestNavigates({ type: 'visor:ask-frame-insets', navigates: true })).toBe(true);
+  expect(insetsRequestNavigates({ type: 'visor:ask-frame-insets' })).toBe(false);
+  expect(framedActive(activeMessage(false))).toBe(false);
+  expect(framedActive(activeMessage(true))).toBe(true);
+  expect(framedActive({ type: 'visor:frame-active', active: 'yes' })).toBeUndefined();
+  expect(framedNavigate(navigateMessage('/chat/chat-1'))).toBe('/chat/chat-1');
+  expect(framedNavigate({ type: 'visor:frame-navigate', page: '//evil' })).toBeUndefined();
 });

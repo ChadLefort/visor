@@ -492,34 +492,30 @@ private struct VisorSwitcher: View {
   @Environment(AppModel.self) private var app
 
   var body: some View {
-    if let link = app.group.link, let shown = app.shownInstance {
+    let members = app.group.members
+
+    if members.count > 1, let shown = app.viewing ?? app.shownInstance {
+      let displayed = app.switchingTo ?? shown
+
       Menu {
-        ForEach(link.members) { member in
-          if member.url == shown.url {
-            Label(member.name, systemImage: "checkmark")
-          } else {
-            Button {
-              Task { await app.switchTo(member) }
-            } label: {
-              Text(member.name)
-              Text(app.group.nowRead.problem ?? status(app.group.now(on: member)))
-            }
-            .accessibilityIdentifier("linked-instance")
-          }
-        }
+        VisorSwitchMenuItems(members: members, shown: shown)
       } label: {
         HStack(spacing: 10) {
-          InstanceBadge(instance: shown, size: 30)
+          InstanceBadge(instance: displayed, size: 30)
 
           VStack(alignment: .leading, spacing: 1) {
-            Text(shown.name).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).lineLimit(1)
-            Text(app.viewing == nil ? "This Visor · \(link.others.count) linked" : "Linked Visor")
+            Text(displayed.name).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).lineLimit(1)
+            Text(subtitle(memberCount: members.count))
               .font(.caption).foregroundStyle(Palette.muted)
           }
 
           Spacer(minLength: 0)
 
-          Image(systemName: "chevron.down").font(.caption.weight(.bold)).foregroundStyle(Palette.muted)
+          if app.switchingTo != nil {
+            ProgressView().controlSize(.small)
+          } else {
+            Image(systemName: "chevron.down").font(.caption.weight(.bold)).foregroundStyle(Palette.muted)
+          }
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
@@ -529,16 +525,10 @@ private struct VisorSwitcher: View {
     }
   }
 
-  private func status(_ now: LinkedNow?) -> String {
-    guard let now else { return "Checking" }
+  private func subtitle(memberCount: Int) -> String {
+    if app.switchingTo != nil { return "Switching…" }
 
-    if let error = now.error { return error }
-
-    let working = now.items.filter { $0.status == .running }.count
-    let waiting = now.items.filter { ActivityStatus($0).needsOwner }.count
-
-    return (["Online"] + [working > 0 ? "\(working) working" : nil, waiting > 0 ? "\(waiting) need you" : nil])
-      .compactMap { $0 }.joined(separator: " · ")
+    return app.viewing == nil ? "This Visor · \(memberCount - 1) linked" : "Linked Visor"
   }
 }
 

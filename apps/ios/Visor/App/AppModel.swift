@@ -15,8 +15,13 @@ final class AppModel {
     return AppModel()
   }()
 
-  private static let log = Logger(subsystem: "visor", category: "session")
-  private static let shownInstanceKey = AccountDefaults.key("shownInstance")
+  static let log = Logger(subsystem: "visor", category: "session")
+  static let shownInstanceKey = AccountDefaults.key("shownInstance")
+
+  struct SavedNavigation {
+    let tab: Place
+    let paths: [Place: [Route]]
+  }
 
   let live = LiveDashboard()
   let group = LinkedGroup()
@@ -66,12 +71,16 @@ final class AppModel {
   var failure: String?
   private(set) var wakes = 0
 
-  private(set) var viewing: LinkMember?
+  var viewing: LinkMember?
+  var switchingTo: LinkMember?
   var returnedToInstance = false
-  private(set) var homeName: String?
+  var homeName: String?
   var shownInstance: LinkMember? { group.link?.shown(viewing: viewing) }
-  @ObservationIgnored private var ownVisor: VisorClient?
-  @ObservationIgnored private(set) var ownURL: String?
+  @ObservationIgnored var ownVisor: VisorClient?
+  @ObservationIgnored var ownURL: String?
+  @ObservationIgnored var switchGeneration = 0
+  @ObservationIgnored var savedNavigation: [URL: SavedNavigation] = [:]
+  @ObservationIgnored private var githubCache: [URL: Bool] = [:]
   @ObservationIgnored private var loading: Task<Void, Never>?
   @ObservationIgnored private var connectingLimit: Task<Void, Never>?
   @ObservationIgnored private var renewing: Task<Void, Never>?
@@ -202,10 +211,10 @@ final class AppModel {
     }
   }
 
-  private func show(_ client: VisorClient?) {
+  func show(_ client: VisorClient?) {
     self.client = client
     server = client?.server
-    githubInstalled = nil
+    githubInstalled = client.flatMap { githubCache[$0.server.origin] }
     live.follow(
       client, surfaces: viewing == nil, arrived: { [weak self] in self?.dashboardArrived($0) },
       signedOut: { [weak self] in await self?.sessionEnded() })
@@ -217,6 +226,7 @@ final class AppModel {
     guard let client else {
       owner = nil
       ownerPhoto = nil
+      githubCache = [:]
 
       return
     }
@@ -313,7 +323,12 @@ final class AppModel {
   }
 
   private func loadTools() async {
-    if let installed = try? await client?.githubInstalled() { githubInstalled = installed }
+    guard let client else { return }
+
+    if let installed = try? await client.githubInstalled() {
+      githubCache[client.server.origin] = installed
+      if self.client === client { githubInstalled = installed }
+    }
   }
 
   func wake() {
@@ -346,7 +361,7 @@ final class AppModel {
     else { return }
 
     do {
-      try await open(member)
+      try await openInstance(member)
     } catch {
       Self.log.notice("Couldn't return to the linked instance: \(String(describing: error))")
     }
@@ -373,173 +388,6 @@ final class AppModel {
   @discardableResult
   func perform(_ what: String, _ action: @escaping (VisorClient) async throws -> Void) -> Task<Void, Never> {
     Task { await attempt(what, action) }
-  }
-}
-
-extension AppModel {
-  func switchTo(_ instance: LinkMember) async {
-    do {
-      try await open(instance)
-    } catch {
-      failure = LinkedGroup.problem(error, instance: instance)
-    }
-  }
-
-  private func open(_ instance: LinkMember) async throws {
-    sidebarOpen = false
-
-    if instance.url == group.link?.selfURL, ownVisor == nil { return }
-
-    if instance.url == ownURL { return switchHome() }
-
-    let linked = try await linkedClient(instance)
-
-    if ownVisor == nil {
-      ownVisor = client
-      ownURL = group.link?.selfURL
-      homeName = group.link?.members.first { $0.url == group.link?.selfURL }?.name
-    }
-
-    viewing = instance
-    UserDefaults.standard.set(instance.url, forKey: Self.shownInstanceKey)
-    Self.log.notice(
-      "Switched Visor to \(instance.name, privacy: .public) (\(linked.server.origin.absoluteString, privacy: .public))")
-    leaveTabs()
-    show(linked)
-  }
-
-  func switchHome() {
-    guard let ownVisor else { return }
-
-    viewing = nil
-    UserDefaults.standard.removeObject(forKey: Self.shownInstanceKey)
-    Self.log.notice(
-      "Switched Visor back to \(self.homeName ?? "home", privacy: .public) (\(ownVisor.server.origin.absoluteString, privacy: .public))"
-    )
-    self.ownVisor = nil
-    ownURL = nil
-    leaveTabs()
-    show(ownVisor)
-  }
-
-  private func leaveTabs() {
-    pullComment = nil
-    paths = [:]
-    tab = .home
-  }
-
-  func linkedClient(_ instance: LinkMember) async throws -> VisorClient {
-    if let ownVisor, instance.url == ownURL { return ownVisor }
-
-    if let client, instance.url == viewing?.url { return client }
-
-    guard let home = homeClient else { throw NotSignedIn() }
-
-    #if DEBUG
-      if let linked = DemoMode.linkedClient {
-        group.keep(linked, for: instance)
-
-        return linked
-      }
-    #endif
-
-    return try await group.session(on: instance, through: home)
-  }
-
-  func forgetLinked(_ instance: LinkMember) { group.forget(instance) }
-
-  func openNeed(_ row: NeedRow) {
-    if row.conversation == nil, let instance = row.instance, row.linkedKey == nil, let routes = row.link?.routes {
-      return openThere(routes, on: instance)
-    }
-
-    if row.conversation == nil, let instance = row.instance, let key = row.linkedKey {
-      return openConversation(key, on: instance)
-    }
-
-    path += row.link?.routes ?? []
-  }
-
-  private func openConversation(_ key: String, on instance: LinkMember) {
-    if ownVisor != nil, instance.url == ownURL {
-      switchHome()
-      show([.conversation(key)])
-
-      return
-    }
-
-    let member = group.link?.members.first { $0.url == instance.url } ?? instance
-
-    path.append(.linked(key, member))
-  }
-
-  func openLinkedConversation(_ key: String, at address: String) async {
-    guard let url = URL(string: address), let instance = await relayedMember(for: url) else { return }
-
-    openConversation(key, on: instance)
-  }
-
-  func runsClient(at address: String?) async throws -> VisorClient {
-    guard let address else { return try ownClient() }
-
-    guard let url = URL(string: address), let instance = await relayedMember(for: url) else { throw NotLinked() }
-
-    return try await linkedClient(instance)
-  }
-
-  func openThere(_ routes: [Route], on instance: LinkMember) {
-    if ownVisor != nil, instance.url == ownURL {
-      switchHome()
-      show(routes)
-
-      return
-    }
-
-    if viewing?.url == instance.url {
-      show(routes)
-
-      return
-    }
-
-    Task {
-      await switchTo(instance)
-
-      if viewing?.url == instance.url { show(routes) }
-    }
-  }
-
-  func openLinked(_ item: LinkedItem, on instance: LinkMember) {
-    if let waiting = item.remoteWaiting, let there = group.link?.others.first(where: { $0.url == waiting.instance.url })
-    {
-      path.append(.linked(waiting.chat.key, there))
-    } else {
-      path.append(.linked(item.key, instance))
-    }
-  }
-
-  func relayedMember(for link: URL) async -> LinkMember? {
-    if group.link == nil { await group.load() }
-
-    return group.link?.member(at: link)
-  }
-
-  func openRelayed(_ link: URL) async -> Bool {
-    guard let instance = await relayedMember(for: link) else { return false }
-
-    switch DeepLink.fromPath(link.path(percentEncoded: true)) {
-    case .chat(let key):
-      if let there = paneVisor(instance) {
-        path.append(.linked(key, there))
-      } else {
-        path.append(.conversation(key))
-      }
-    case .rex(let session, let block):
-      path.append(.rexTerminal(session: session, block: block, on: paneVisor(instance)))
-    default:
-      return false
-    }
-
-    return true
   }
 }
 
@@ -611,6 +459,9 @@ extension AppModel {
     AppGroup.save(.empty)
     Task { await Surfaces.badge(count: 0) }
     viewing = nil
+    switchingTo = nil
+    switchGeneration += 1
+    savedNavigation = [:]
     AccountDefaults.forget()
     ownVisor = nil
     ownURL = nil

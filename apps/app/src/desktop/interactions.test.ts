@@ -23,13 +23,11 @@ const interactions = ({
     isOwnedView: () => true,
     execute: () => {},
     instances: () => [],
-    bridges: () => true,
     ...options,
     adapter: {
       activate: () => {},
       open: () => {},
       openExternal: () => {},
-      unbridged: () => {},
       placeButtons: () => {},
       setMenuKeys: () => {},
       setMenuViews: () => {},
@@ -1095,27 +1093,87 @@ test("the page follows the instances the host lists now, and the host's own list
   expect(opened).toHaveLength(2);
 });
 
-test("a switch to an instance the window's preload doesn't bridge tells the owner and loads nothing", () => {
+test('remembers the last visited page per instance and restores it when switching back', () => {
   const tower = { name: 'Tower', url: 'https://tower.example.com:3443' };
-  const joined = { name: 'Mac M1', url: 'https://visor-m1.local:3141' };
   const opened: string[] = [];
-  const unbridged: unknown[] = [];
 
   const host = interactions({
-    instances: () => [{ name: 'This Mac', url: origin }, tower, joined],
-    bridges: (url) => url !== joined.url,
+    instances: () => [{ name: 'This Mac', url: origin }, tower],
+    adapter: { open: (url) => opened.push(url) },
+  });
+
+  host.receive({ token, kind: 'page', payload: { origin, page: '/chat/mac-1' } });
+  host.receive({ token, kind: 'switch', payload: tower.url });
+  host.receive({
+    token: tokens.switching,
+    kind: 'page',
+    payload: { origin: tower.url, page: '/work/PROJ-42' },
+  });
+  host.receive({ token: tokens.switching, kind: 'switch', payload: origin });
+  expect(opened.at(-1)).toBe(`${origin}/chat/mac-1`);
+
+  const claim = 'a'.repeat(43);
+
+  host.receive({
+    token,
+    kind: 'switch',
+    payload: { url: tower.url, page: `/api/auth/linked?claim=${claim}` },
+  });
+  expect(opened.at(-1)).toBe(`${tower.url}/api/auth/linked?claim=${claim}&next=%2Fwork%2FPROJ-42`);
+
+  host.receive({
+    token,
+    kind: 'switch',
+    payload: { url: tower.url, page: `/api/auth/linked?claim=${claim}&next=%2Fchat%2Fexplicit` },
+  });
+  expect(opened.at(-1)).toBe(`${tower.url}/api/auth/linked?claim=${claim}&next=%2Fchat%2Fexplicit`);
+});
+
+test('Go menu and remote notification switches sign in through the backend and stay put when offline', async () => {
+  const tower = { name: 'Tower', url: 'https://tower.example.com:3443' };
+  const opened: string[] = [];
+  const scripts: string[] = [];
+  const requested: unknown[][] = [];
+  let answer: { ok: true; url: string } | { ok: false } = {
+    ok: true,
+    url: `${tower.url}/api/auth/linked?claim=${'b'.repeat(43)}&next=%2Fwork%2FPROJ-9`,
+  };
+
+  const host = interactions({
+    instances: () => [{ name: 'This Mac', url: origin }, tower],
+    execute: (script) => scripts.push(script),
     adapter: {
       open: (url) => opened.push(url),
-      unbridged: (instance) => unbridged.push(instance),
+      notify: () => {},
+      signInInstance: async (url, next) => {
+        requested.push([url, next]);
+
+        return answer;
+      },
     },
   });
 
-  host.receive({ token, kind: 'switch', payload: joined.url });
-  host.switchTo(joined.url);
-  host.receive({ token, kind: 'switch', payload: tower.url });
+  host.navigated(`${tower.url}/work/PROJ-9`);
+  host.navigated(`${origin}/chat/home-1`);
+  host.switchTo(tower.url);
+  await eventually(() => opened.length === 1);
+  expect(requested).toEqual([[tower.url, '/work/PROJ-9']]);
+  expect(opened).toEqual([
+    `${tower.url}/api/auth/linked?claim=${'b'.repeat(43)}&next=%2Fwork%2FPROJ-9`,
+  ]);
+  expect(scripts.some((script) => script.includes('"kind":"switching"'))).toBe(true);
 
-  expect(opened).toEqual([`${tower.url}/`]);
-  expect(unbridged).toEqual([joined, joined]);
+  answer = { ok: false };
+  host.switchTo(origin);
+  expect(opened.at(-1)).toBe(`${origin}/chat/home-1`);
+
+  const beforeFail = scripts.length;
+
+  host.switchTo(tower.url);
+  await eventually(() =>
+    scripts.slice(beforeFail).some((script) => script.includes('"kind":"failed"')),
+  );
+  expect(opened).toHaveLength(2);
 });
 
 test('the window comes home from an instance it reached by navigating, not only by a switch', () => {

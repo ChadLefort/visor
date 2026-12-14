@@ -33,7 +33,11 @@ export const desktopInteractionPreload = (
       ownedOrigin(`${origin}/`),
       instances.map((instance) => instance.url),
       tokens,
-    )}${bridgeCalls}
+    )}
+    if ('visorDesktop' in window) return;${bridgeCalls}
+    if (!isHome && typeof document === 'object' && document.documentElement) {
+      document.documentElement.dataset.quietStart = '';
+    }
     const notifications = isHome && ${JSON.stringify(capabilities.notifications)};
     const windowLook = isHome && ${JSON.stringify(capabilities.windowLook)};
     // Every page in the window sits under its buttons, an instance's as much as this computer's.
@@ -43,6 +47,7 @@ export const desktopInteractionPreload = (
     const doneListeners = new Set();
     const lookListeners = new Set();
     const instanceListeners = new Set();
+    const switchListeners = new Set();
     let permission;
     let finishPermission;
     let status;
@@ -80,6 +85,8 @@ export const desktopInteractionPreload = (
         if (url !== here && instances.some(item => item.url === url))
           send('switch', page ? { url, page } : url);
       },
+      reportPage: page => { if (typeof page === 'string') send('page', { origin: here, page }); },
+      onSwitchStatus: listener => { switchListeners.add(listener); return () => switchListeners.delete(listener); },
       dismissNotification: id => { send('dismiss', id); },
       ...(isHome && frame ? {
         macPermission: action => ask('mac-permission', action,
@@ -142,9 +149,15 @@ export const desktopInteractionPreload = (
         instances = listOf(message.instances);
         for (const listener of instanceListeners) listener(instances);
       }
+      if (message.kind === 'switch-status' && message.status) {
+        for (const listener of switchListeners) listener(message.status);
+      }
     } });
     // The window may have heard of instances joining or leaving since it opened.
     send('instances-request');
+    if (typeof window.dispatchEvent === 'function' && typeof Event === 'function') {
+      window.dispatchEvent(new Event('visor:desktop-ready'));
+    }
   })();`;
 
 const shownPageDelivery = (message: unknown) =>

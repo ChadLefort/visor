@@ -55,7 +55,7 @@ The desktop app shares automatically on startup if sharing was enabled or custom
 
 ## Name and switch instances
 
-Add instances under Settings, Instances and switch between them from the top of the sidebar.
+Add instances under Settings, Instances and switch between them from the top of the sidebar, from the Command Palette, or with **Option-Command-1–9** (**Alt-Ctrl-1–9** off macOS). On iPhone, you can also switch directly from the instance menu at the top of Home.
 
 Give each instance a distinct name and badge (a colored initial, a hardware icon like laptop/desktop/server, or an OS icon such as Apple, Ubuntu, Debian, Fedora, Arch, NixOS, Linux or Raspberry Pi). Sidebar and Needs you rows identify remote instances by their badge.
 
@@ -63,7 +63,7 @@ In the iPhone app's Terminals tab, each linked instance gets its own section und
 
 The switcher shows online (green), offline (red) and checking (gray) states, rechecking whenever opened; unreachable instances can't be selected. In the desktop app, **This Mac** stays first, and the switcher and the Go menu follow instances as they join or leave the group.
 
-The web app, installed or in a browser tab, shows the selected instance full screen in place, without reloading. Instances only allow framing from listed peers on the same site (such as two subdomains under one domain), and require signing in once. An instance on another site, as two `.local` names are, is opened as a page instead; in the installed iPhone app it may show in a Safari sheet over the app. In a browser tab the address bar keeps the first instance's address, so reloading goes back to it.
+The web app, installed or in a browser tab, keeps visited same-site instances warm in place so switching back and forth is instant without reloading or losing your place, pausing background instances until you return. Instances only allow framing from listed peers on the same site (such as two subdomains under one domain), and require signing in once. An instance on another site, as two `.local` names are, is opened as a page instead; in the installed iPhone app it may show in a Safari sheet over the app. In a browser tab the address bar keeps the first instance's address, so reloading goes back to it.
 
 Run any cron or Discord bot on only one instance to avoid duplicate replies.
 
@@ -121,7 +121,7 @@ Only the leader changes who is in the group and who leads, so **Make it lead** a
 
 A removed instance is refused by every other instance from that moment. If it was offline when you removed it, it still shows the group until you choose **Leave** on it. It keeps what it already synced, including your password hash, so change your password after removing a machine you no longer control.
 
-Keep the clocks of linked machines set automatically. An instance more than a minute off is refused by the others. Switching to a linked instance from the sidebar signs you in automatically. Restart the Mac app after changing window appearance. An instance added while the Mac app is open shows in its switcher at once, but until you quit and reopen the app its pages in the window lack the Mac app's controls, such as room for the window's buttons; use the Go menu to come back to **This Mac**.
+Keep the clocks of linked machines set automatically. An instance more than a minute off is refused by the others. Switching to a linked instance from the sidebar, Command Palette, Go menu or a notification signs you in automatically and returns to the page you were last viewing there. Restart the Mac app after changing window appearance. An instance added while the Mac app is open shows in its switcher and opens in the window at once without restarting.
 
 ## Sync todos and the calendar
 

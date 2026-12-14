@@ -24,9 +24,9 @@ const apply = (look: WindowLook) => {
 };
 
 export const useWindowLookSync = () => {
-  useLayoutEffect(() => {
-    const bridge = desktopBridge();
+  const bridge = useDesktopBridge();
 
+  useLayoutEffect(() => {
     const stop = bridge?.onWindowLook((look) => {
       if (z.validate(WindowLookSchema, look)) apply(look);
     });
@@ -36,7 +36,7 @@ export const useWindowLookSync = () => {
     return () => {
       stop?.();
     };
-  }, []);
+  }, [bridge]);
 };
 
 export const useWindowLook = () => useStore(windowLook, (state) => state.look);

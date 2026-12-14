@@ -5,12 +5,22 @@ import type { Dashboard } from '@visor/shared/home/dashboard';
 import { paletteViews, viewById } from '@visor/shared/navigation/views';
 import type { View, ViewId } from '@visor/shared/navigation/views';
 import { runCommand, useRegisteredCommands } from '@visor/ui/commands/registry';
-import { keyLabel, useKeybindings } from '@visor/ui/keys/keymap';
-import { FolderGit2, MessageSquare, Settings, SquarePen, Ticket as TicketIcon } from 'lucide-react';
+import { isMac, keyLabel, useKeybindings } from '@visor/ui/keys/keymap';
+import { toast } from '@visor/ui/toasts/toast';
+import {
+  FolderGit2,
+  MessageSquare,
+  Server,
+  Settings,
+  SquarePen,
+  Ticket as TicketIcon,
+} from 'lucide-react';
 
 import { useArchivedMatches } from '~/web/archive/archive';
 import { useStartNewChat } from '~/web/chats/hooks';
 import { useDashboard } from '~/web/data/dashboard';
+import { switchInstance, useCachedInstances } from '~/web/instances/useInstances';
+import type { InstanceChoice } from '~/web/instances/useInstances';
 import { useDashboardView, useSelectedTicket } from '~/web/router/workspace-state';
 import { useViews } from '~/web/views/useViews';
 import { VIEW_ICONS } from '~/web/views/view-icons';
@@ -103,6 +113,47 @@ const archivedSections = (items: readonly Ticket[], select: (key: string) => voi
       })),
   }));
 
+const instanceShortcut = (index: number) => {
+  if (index >= 9) return undefined;
+
+  return isMac() ? `⌥⌘${index + 1}` : `Alt+Ctrl+${index + 1}`;
+};
+
+const instanceSection = (
+  listed: readonly InstanceChoice[],
+  status: Record<string, boolean> | undefined,
+): Section => ({
+  id: 'instances',
+  title: 'Instances',
+  category: 'actions',
+  entries:
+    listed.length < 2
+      ? []
+      : listed.flatMap((instance, index) => {
+          if (instance.current) return [];
+
+          const offline = !instance.local && status?.[instance.url] === false;
+
+          return [
+            {
+              id: `instance:${instance.url}`,
+              label: instance.name,
+              detail: offline ? 'Offline' : instance.local ? 'This system' : 'Instance',
+              icon: Server,
+              instance,
+              shortcut: instanceShortcut(index),
+              run: () => {
+                void switchInstance(instance.url, undefined, instance.name)
+                  .catch(() => false)
+                  .then((answered) => {
+                    if (!answered) toast.warning(`${instance.name} isn't answering.`);
+                  });
+              },
+            },
+          ];
+        }),
+});
+
 export const usePaletteSections = (category: PaletteCategory, query: string) => {
   const dashboard = useDashboard().data;
   const commands = useRegisteredCommands();
@@ -116,11 +167,13 @@ export const usePaletteSections = (category: PaletteCategory, query: string) => 
   const recent = category === 'all' && !query.trim();
   const { shown } = useViews();
   const services = { jira: shown(viewById('jira')), github: shown(viewById('github')) };
+  const { listed, status } = useCachedInstances();
 
   const [chats, tickets, projects] = itemSections(dashboard, { select, startNew, recent });
 
   const search = useSearchSections(category, query, services);
   const archived = archivedSections(useArchivedMatches({ q: query }).data ?? [], select);
+  const instances = instanceSection(listed, status);
 
   const actions: Section[] = [
     {
@@ -139,6 +192,7 @@ export const usePaletteSections = (category: PaletteCategory, query: string) => 
           })),
       ],
     },
+    ...(instances.entries.length ? [instances] : []),
     {
       id: 'go',
       title: 'Go to',

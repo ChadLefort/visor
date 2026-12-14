@@ -31,6 +31,7 @@ const backend = () => async () => ({
   instanceList: async () => {
     throw new Error('No instance list here.');
   },
+  signInInstance: async () => undefined,
   usage: async () => [],
   reportLaunch: async () => {},
   paneHost: async () => undefined,

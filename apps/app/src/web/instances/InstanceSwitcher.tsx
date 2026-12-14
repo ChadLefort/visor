@@ -1,11 +1,18 @@
 import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
-import { ChevronsUpDown } from 'lucide-react';
+import { toast } from '@visor/ui/toasts/toast';
+import { ChevronsUpDown, Loader2 } from 'lucide-react';
 import type { FC } from 'react';
 import { Button, Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
-import { switchInstance, useInstanceAvailability, useLinkedNowErrors } from './useInstances';
-import type { InstanceChoice } from './useInstances';
+import {
+  switchInstance,
+  useInstanceAvailability,
+  useLinkedNowActivity,
+  useLinkedNowErrors,
+  useSwitchingInstance,
+} from './useInstances';
+import type { InstanceActivity, InstanceChoice } from './useInstances';
 
 import './assets/instances.css';
 
@@ -27,17 +34,34 @@ const statusOf = (instance: InstanceChoice, availability: Availability, error?: 
 
 const STATUS = { online: 'Online', offline: 'Offline', checking: 'Checking', problem: 'Problem' };
 
+const activitySummary = (activity?: InstanceActivity) => {
+  if (!activity) return undefined;
+
+  const parts: string[] = [];
+
+  if (activity.needs > 0) {
+    parts.push(`${activity.needs} ${activity.needs === 1 ? 'needs' : 'need'} you`);
+  }
+
+  if (activity.working > 0) parts.push(`${activity.working} working`);
+
+  return parts.length ? parts.join(' · ') : undefined;
+};
+
 type InstanceOptionProps = {
   instance: InstanceChoice;
   availability: Availability;
   error?: string;
+  activity?: InstanceActivity;
 };
 
 // The reason is for those who look for it, on the dot and to a screen reader, so the row stays one
 // short line.
-const InstanceOption: FC<InstanceOptionProps> = ({ instance, availability, error }) => {
+const InstanceOption: FC<InstanceOptionProps> = ({ instance, availability, error, activity }) => {
   const status = statusOf(instance, availability, error);
-  const said = status === 'problem' ? `problem: ${error}` : STATUS[status];
+  const summary = status === 'online' ? activitySummary(activity) : undefined;
+  const base = status === 'problem' ? `problem: ${error}` : STATUS[status];
+  const said = summary ? `${base}, ${summary}` : base;
 
   return (
     <MenuItem id={instance.url} textValue={instance.name} aria-label={`${instance.name}, ${said}`}>
@@ -47,6 +71,11 @@ const InstanceOption: FC<InstanceOptionProps> = ({ instance, availability, error
         {instance.local && <span className="instance-local"> (This system)</span>}
       </Text>
       <span className="instance-availability" aria-hidden="true">
+        {summary && (
+          <span className="instance-activity" data-needs={activity?.needs ? '' : undefined}>
+            {summary}
+          </span>
+        )}
         <span
           className="instance-status"
           data-state={status}
@@ -61,12 +90,20 @@ const InstanceOption: FC<InstanceOptionProps> = ({ instance, availability, error
 export const InstanceSwitcher: FC = () => {
   const availability = useInstanceAvailability();
   const errors = useLinkedNowErrors();
+  const activities = useLinkedNowActivity();
+  const switching = useSwitchingInstance();
   const current = availability.listed.find((instance) => instance.current);
 
   if (availability.listed.length < 2 || !current) return null;
 
   const open = async (url: string) => {
-    if (!(await switchInstance(url))) availability.retry();
+    const target = availability.listed.find((instance) => instance.url === url);
+
+    if (!(await switchInstance(url, undefined, target?.name))) {
+      availability.retry();
+
+      if (target) toast.warning(`${target.name} isn't answering.`);
+    }
   };
 
   return (
@@ -75,10 +112,19 @@ export const InstanceSwitcher: FC = () => {
         if (opened) availability.retry();
       }}
     >
-      <Button className="instance-switcher" aria-label={`Instance: ${current.name}. Switch`}>
+      <Button
+        className="instance-switcher"
+        aria-label={`Instance: ${current.name}. Switch`}
+        aria-busy={Boolean(switching)}
+        data-switching={switching ? '' : undefined}
+      >
         <InstanceBadge {...current} />
         <span className="instance-switcher-name">{current.name}</span>
-        <ChevronsUpDown size={14} aria-hidden="true" />
+        {switching ? (
+          <Loader2 size={14} className="instance-switcher-spin" aria-hidden="true" />
+        ) : (
+          <ChevronsUpDown size={14} aria-hidden="true" />
+        )}
       </Button>
       <ResponsivePopover
         title="Instances"
@@ -104,6 +150,7 @@ export const InstanceSwitcher: FC = () => {
               instance={instance}
               availability={availability}
               error={errors.get(instance.url)}
+              activity={activities.get(instance.url)}
             />
           ))}
         </Menu>

@@ -4,6 +4,7 @@ import { expect, it } from 'bun:test';
 import { act, screen, waitFor } from '@testing-library/react';
 import { isMac } from '@visor/ui/keys/keymap';
 
+import { fakeDesktopBridge } from '~/desktop/bridge.fixture';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import {
@@ -30,7 +31,12 @@ const waitForElement = (selector: string, present = true) =>
 const output = () => element('output').textContent;
 const search = () => element('.command-palette-search input');
 
-const renderPalette = async () => {
+const renderPalette = async (
+  extra: Pick<
+    NonNullable<Parameters<typeof renderWebComponent>[1]>,
+    'desktop' | 'handleRequest'
+  > = {},
+) => {
   setCommandPaletteKeys();
   // The fixture's commands mark the body, which outlasts a render.
   delete document.body.dataset.action;
@@ -40,6 +46,7 @@ const renderPalette = async () => {
     queryClient: commandPaletteClient(),
     route: '/chat',
     routes: commandPaletteRoutes,
+    ...extra,
   });
 
   const opener = screen.getByRole('button', { name: 'Open palette' });
@@ -165,4 +172,33 @@ it('opens from its app shortcut with the prompt focused and the first result rea
   await user.keyboard('{Enter}');
   await waitFor(() => expect(output()).toBe('/chat/chat-7'));
   await waitForElement('.command-palette-overlay', false);
+});
+
+it('lists other instances and switches to one from the palette', async () => {
+  const switched: unknown[][] = [];
+  const tower = 'https://tower.example.com';
+
+  const { user, open } = await renderPalette({
+    desktop: fakeDesktopBridge({
+      instances: [
+        { name: 'This Mac', url: window.location.origin },
+        { name: 'Tower', url: tower },
+      ],
+      switchInstance: (...args) => switched.push(args),
+    }),
+    handleRequest: (request) =>
+      new URL(request.url).pathname === '/api/link/sign-in'
+        ? Response.json({
+            url: `${tower}/api/auth/linked?claim=abc`,
+            from: window.location.origin,
+          })
+        : undefined,
+  });
+
+  await open();
+  await user.keyboard('Tower');
+  await waitForElement(`[data-key="instance:${tower}"][data-focused]`);
+  await user.keyboard('{Enter}');
+  await waitForElement('.command-palette-overlay', false);
+  await waitFor(() => expect(switched).toEqual([[tower, '/api/auth/linked?claim=abc']]));
 });

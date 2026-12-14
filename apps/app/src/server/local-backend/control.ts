@@ -12,6 +12,7 @@ import { isCompiled } from '@visor/shared/build/bun-executable.node';
 import { PROFILE_DATABASE } from '@visor/shared/build/desktop-runtime';
 import { isMissing } from '@visor/shared/fs-errors';
 import { InstanceListSchema } from '@visor/shared/link/instances';
+import { isSafeNext, LinkMemberChoiceSchema } from '@visor/shared/link/link';
 import { ProviderUsageSnapshotSchema } from '@visor/shared/models/provider-usage';
 import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
 import { isLoopbackHost } from '@visor/shared/network';
@@ -78,6 +79,7 @@ export type BackendClient = {
    * for a change before it answers with the list unchanged.
    */
   instanceList: (tag?: string) => Promise<TaggedInstanceList>;
+  signInInstance: (url: string, next?: string) => Promise<string | undefined>;
   usage: () => Promise<ProviderUsageSnapshot[]>;
   reportLaunch: (timing: LaunchTiming) => Promise<void>;
   paneHost: () => Promise<string | undefined>;
@@ -109,6 +111,7 @@ type OwnerInput = {
   instanceList: {
     next: (tag: string | undefined, signal: AbortSignal) => Promise<TaggedInstanceList>;
   };
+  signInInstance?: (target: { url: string; next?: string }) => Promise<string | undefined>;
   listHoldMs?: number;
   usage: () => Promise<ProviderUsageSnapshot[]>;
   paneHost: () => Promise<string | undefined>;
@@ -148,6 +151,7 @@ const DaemonFileSchema = z.object({
 });
 
 const PaneHostReplySchema = z.object({ address: z.url().max(2048).optional() });
+const LinkSignInReplySchema = z.object({ url: z.url().max(4096).optional() });
 
 const SessionClaimSchema = z.object({
   claim: z.string().min(1).max(4096),
@@ -257,6 +261,7 @@ type ControlExtra = {
   client?: Pick<McpClient, 'name' | 'tier'>;
   name?: string;
   tag?: string;
+  target?: { url: string; next?: string };
 };
 
 const postControl = async (
@@ -468,6 +473,12 @@ const backendClient = (
         await call('instance-list', { tag }),
         'Local backend returned an invalid instance list.',
       ),
+    signInInstance: async (url, next) =>
+      replyOf(
+        LinkSignInReplySchema,
+        await call('link-sign-in', { target: { url, ...(next ? { next } : {}) } }),
+        'Local backend returned an invalid instance sign-in.',
+      ).url,
     usage: async () =>
       replyOf(
         z.array(ProviderUsageSnapshotSchema),
@@ -686,6 +697,17 @@ const paneHostControl = async ({ state, response }: ControlRequest) => {
   return Response.json({ ...response, ...(address ? { address } : {}) });
 };
 
+const linkSignInControl = async ({ state, value, response }: ControlRequest) => {
+  const parsed = LinkMemberChoiceSchema.safeParse(value.target);
+
+  if (!parsed.success || !parsed.data.url) throw new Error('Pick an instance to open.');
+
+  const next = parsed.data.next && isSafeNext(parsed.data.next) ? parsed.data.next : undefined;
+  const url = await state.input.signInInstance?.({ url: parsed.data.url, next });
+
+  return Response.json({ ...response, ...(url ? { url } : {}) });
+};
+
 const mcpCreateControl = async ({ state, value, response }: ControlRequest) => {
   const client = CreateMcpClientSchema.safeParse(value.client);
 
@@ -752,6 +774,11 @@ const CONTROL_ACTIONS = {
     reply: INSTANCES_REPLY,
     timeout: 'list',
     run: instanceListControl,
+  },
+  'link-sign-in': {
+    keys: ['target'],
+    timeout: 10_000,
+    run: linkSignInControl,
   },
   usage: {
     reply: INSTANCES_REPLY,

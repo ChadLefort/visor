@@ -2,7 +2,9 @@ import { useRouter } from '@tanstack/react-router';
 import { INSTANCE_QUERY } from '@visor/shared/navigation/web-shell';
 import { useEffect } from 'react';
 
-import { inInstanceFrame, installedApp, tellFramePage } from './frame';
+import { useDesktopBridge } from '~/web/shared/desktop-bridge';
+
+import { framedNavigate, inInstanceFrame, installedApp, tellFramePage } from './frame';
 import { openedAtHome, readResume, rememberPage } from './recovery';
 
 // Opened at home, the app goes back to its last page. Opened at a page, like a chat from a notice,
@@ -28,16 +30,43 @@ const startAt = (router: ReturnType<typeof useRouter>) => {
  */
 export const useResume = () => {
   const router = useRouter();
+  const desktop = useDesktopBridge();
 
   useEffect(() => {
     const framed = inInstanceFrame();
+    const installed = installedApp();
 
-    if (!framed && !installedApp()) return;
+    if (!framed && !installed && !desktop?.reportPage) return;
 
-    if (!framed) startAt(router);
+    if (!framed && installed) startAt(router);
 
-    return router.subscribe('onResolved', ({ toLocation }) =>
-      framed ? tellFramePage(toLocation.href) : rememberPage(toLocation.href),
-    );
-  }, [router]);
+    const here = `${location.pathname}${location.search}`;
+
+    if (framed) tellFramePage(here);
+    else desktop?.reportPage?.(here);
+
+    const stopRouter = router.subscribe('onResolved', ({ toLocation }) => {
+      if (framed) tellFramePage(toLocation.href);
+      else if (installed) rememberPage(toLocation.href);
+
+      desktop?.reportPage?.(toLocation.href);
+    });
+
+    if (!framed) return stopRouter;
+
+    const onMessage = (event: MessageEvent) => {
+      if (event.source !== window.parent) return;
+
+      const page = framedNavigate(event.data);
+
+      if (page) void router.navigate({ href: page });
+    };
+
+    window.addEventListener('message', onMessage);
+
+    return () => {
+      stopRouter();
+      window.removeEventListener('message', onMessage);
+    };
+  }, [router, desktop]);
 };

@@ -38,6 +38,11 @@ export type DesktopFrameButtons = z.infer<typeof FrameButtonsSchema>;
 // for them at these spots, so change both together.
 export const FRAME_BUTTONS = { heading: { x: 20, y: 28 }, rail: { x: 81, y: 19 } } as const;
 
+export type DesktopSwitchStatus =
+  | { kind: 'switching'; url: string; name?: string }
+  | { kind: 'idle' }
+  | { kind: 'failed'; name: string };
+
 export type DesktopBrowserBridge = {
   /**
    * `frame`: the window has no title bar of its own, so the page draws its top edge under the
@@ -48,6 +53,8 @@ export type DesktopBrowserBridge = {
   /** Optional because an older desktop app bridge around a newer instance's page has none. */
   onInstances?: (listener: (instances: readonly DesktopInstance[]) => void) => () => void;
   switchInstance: (url: string, page?: string) => void;
+  reportPage?: (page: string) => void;
+  onSwitchStatus?: (listener: (status: DesktopSwitchStatus) => void) => () => void;
   notify: (notification: DesktopNotification) => boolean;
   dismissNotification: (id: string) => void;
   requestNotificationPermission: () => Promise<DesktopNotificationPermission>;
@@ -76,6 +83,11 @@ export const DirectoryRequestSchema = z.object({ id: z.int().check(z.positive())
 export const PaneHostRequestSchema = z.object({
   id: z.int().check(z.positive()),
   origin: z.string().check(z.maxLength(2048)),
+});
+
+export const PageReportSchema = z.object({
+  origin: z.string().check(z.maxLength(2048)),
+  page: z.string().check(z.maxLength(2048)),
 });
 
 declare global {

@@ -32,6 +32,7 @@ export type DesktopApplication = DesktopLifetime & {
   reportLaunch: (timing: LaunchTiming) => Promise<void>;
   paneHost: () => Promise<string | undefined>;
   paneSeen: (seen: PaneSeen) => Promise<void>;
+  signInInstance?: (url: string, next?: string) => Promise<string | undefined>;
   followInstances: (changed: (list: InstanceList) => void) => void;
 };
 
@@ -63,6 +64,11 @@ export type DesktopWindow = {
   setInstances: (instances: readonly DesktopInstance[]) => void;
 };
 
+export type DesktopHostSignIn = (
+  url: string,
+  next?: string,
+) => Promise<{ ok: true; url: string } | { ok: false } | undefined>;
+
 export type DesktopHost = {
   createWindow: (options: {
     origin: string;
@@ -81,6 +87,7 @@ export type DesktopHost = {
     onPageLoaded?: () => void;
     paneHost: () => Promise<string | undefined>;
     paneSeen: (seen: PaneSeen) => Promise<void>;
+    signInInstance?: DesktopHostSignIn;
   }) => DesktopWindow;
   onBeforeQuit: (callback: (event: { response?: { allow: boolean } }) => void) => void;
   onQuit: (callback: () => void) => void;
@@ -188,6 +195,15 @@ const launchColorsOf = (setup: DesktopWindowSetup) => {
 const paneBridge = (application: Promise<DesktopApplication>) => ({
   paneHost: async () => (await application).paneHost(),
   paneSeen: async (seen: PaneSeen) => (await application).paneSeen(seen),
+  signInInstance: async (url: string, next?: string) => {
+    const signIn = (await application).signInInstance;
+
+    if (!signIn) return undefined;
+
+    const target = await signIn(url, next).catch(() => undefined);
+
+    return target ? { ok: true as const, url: target } : { ok: false as const };
+  },
 });
 
 export const attachDesktopHost = (launch: DesktopLaunch, host: DesktopHost) => {
