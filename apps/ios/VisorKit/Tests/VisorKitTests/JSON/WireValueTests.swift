@@ -19,6 +19,7 @@ import Testing
   #expect(try read([ErrorReportsStatus.State].self, #"["paused"]"#) == [.unknown("paused")])
   #expect(try read([McpServer.Status].self, #"["restarting"]"#) == [.unknown])
   #expect(try read([ServerStatus].self, #"["rebooting"]"#) == [.pending])
+  #expect(try read([ContainerHealth].self, #"["degraded"]"#) == [.none])
   #expect(try read([TerminalChatInterrupt].self, #"["ctrl-d"]"#) == [.escape])
   #expect(try read([TerminalChatState].self, #"["booting"]"#) == [.unsupported])
   #expect(try read([TerminalChatAgentState].self, #"["paused"]"#) == [.done])

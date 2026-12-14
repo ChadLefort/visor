@@ -159,9 +159,14 @@ import {
   SERVER_RANGE_SPANS,
   SERVER_RANGES,
 } from '@visor/shared/integrations/beszel';
-import { NICE_BYTE_STEPS, SERVER_STATUS_TEXT } from '@visor/shared/integrations/beszel-format';
+import {
+  CONTAINER_HEALTH_TEXT,
+  NICE_BYTE_STEPS,
+  SERVER_STATUS_TEXT,
+} from '@visor/shared/integrations/beszel-format';
 import {
   BUSY_CONTAINERS,
+  CONTAINER_HEALTHS,
   DISK_FULL_PERCENT,
   DISK_WARN_PERCENT,
   ServerStatusSchema,
@@ -519,10 +524,12 @@ const serversContract = () => ({
   serverRanges: SERVER_RANGES,
   serverOverviewRanges: OVERVIEW_RANGES,
   serverStatuses: ServerStatusSchema.options,
+  containerHealths: CONTAINER_HEALTHS,
   beszel: {
     warnPercent: DISK_WARN_PERCENT,
     fullPercent: DISK_FULL_PERCENT,
     statusText: SERVER_STATUS_TEXT,
+    containerHealthText: CONTAINER_HEALTH_TEXT,
     niceByteSteps: NICE_BYTE_STEPS,
     busyContainers: BUSY_CONTAINERS,
     rangeSpans: SERVER_RANGE_SPANS,

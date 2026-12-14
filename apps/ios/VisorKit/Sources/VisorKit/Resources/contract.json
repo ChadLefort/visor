@@ -7591,6 +7591,12 @@
     "paused",
     "pending"
   ],
+  "containerHealths": [
+    "none",
+    "starting",
+    "healthy",
+    "unhealthy"
+  ],
   "beszel": {
     "warnPercent": 80,
     "fullPercent": 90,
@@ -7599,6 +7605,12 @@
       "down": "Down",
       "paused": "Paused",
       "pending": "Waiting for its agent"
+    },
+    "containerHealthText": {
+      "none": "No check",
+      "starting": "Starting",
+      "healthy": "Healthy",
+      "unhealthy": "Unhealthy"
     },
     "niceByteSteps": [
       1,

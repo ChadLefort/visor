@@ -1,5 +1,5 @@
 import { getLogger } from '@logtape/logtape';
-import { BESZEL_ID } from '@visor/shared/integrations/beszel';
+import { BESZEL_CONTAINER_ID, BESZEL_ID } from '@visor/shared/integrations/beszel';
 import { RequestError } from '@visor/shared/responses';
 import { keepValid, reportOnce } from '@visor/shared/wire';
 import * as z from 'zod';
@@ -17,6 +17,8 @@ const REFUSED =
 const CHECK_BYTES = 64 * 1024;
 // A page of stats records carries each one's full reading: temperatures, disks, interfaces.
 const PAGE_BYTES = 8 * 1024 * 1024;
+const CONTAINER_LOGS_BYTES = 2 * 1024 * 1024;
+const CONTAINER_INFO_BYTES = 512 * 1024;
 const PER_PAGE = 500;
 const MAX_PAGES = 4;
 
@@ -56,6 +58,11 @@ const SystemRecordSchema = z.object({
       dt: optionalNumber,
       bb: optionalNumber,
       efs: z.record(z.string(), z.number()).optional().catch(undefined),
+      sv: pair,
+      pu: z.array(z.number()).optional().catch(undefined),
+      k: z.string().optional().catch(undefined),
+      h: z.string().optional().catch(undefined),
+      p: z.boolean().optional().catch(undefined),
     })
     .nullish()
     .catch(undefined),
@@ -65,6 +72,10 @@ export type SystemRecord = z.infer<typeof SystemRecordSchema>;
 
 const DetailsRecordSchema = z.object({
   id: z.string(),
+  hostname: z.string().optional().catch(undefined),
+  kernel: z.string().optional().catch(undefined),
+  arch: z.string().optional().catch(undefined),
+  podman: z.boolean().optional().catch(undefined),
   cores: optionalNumber,
   threads: optionalNumber,
   cpu: z.string().optional().catch(undefined),
@@ -73,6 +84,24 @@ const DetailsRecordSchema = z.object({
 });
 
 export type DetailsRecord = z.infer<typeof DetailsRecordSchema>;
+
+const ExtraFsStatsSchema = z.object({
+  d: optionalNumber,
+  du: optionalNumber,
+  rb: optionalNumber,
+  wb: optionalNumber,
+  r: optionalNumber,
+  w: optionalNumber,
+});
+
+const GpuStatsSchema = z.object({
+  n: z.string().catch('GPU'),
+  u: number,
+  mu: optionalNumber,
+  mt: optionalNumber,
+  p: optionalNumber,
+  pp: optionalNumber,
+});
 
 /**
  * A `system_stats` record's reading, Beszel's `system.Stats`. Memory and disk come in GB (GiB),
@@ -97,6 +126,10 @@ const StatsSchema = z.object({
   dio: pair,
   dr: optionalNumber,
   dw: optionalNumber,
+  t: z.record(z.string(), z.number()).optional().catch(undefined),
+  efs: z.record(z.string(), ExtraFsStatsSchema.nullish()).optional().catch(undefined),
+  g: z.record(z.string(), GpuStatsSchema).optional().catch(undefined),
+  la: z.tuple([z.number(), z.number(), z.number()]).optional().catch(undefined),
 });
 
 export type Stats = z.infer<typeof StatsSchema>;
@@ -128,6 +161,27 @@ const ContainerRecordSchema = z.object({
 });
 
 export type ContainerRecord = { system: string; created: string; stats: ContainerReading[] };
+
+const ContainerEntrySchema = z.object({
+  id: z.string(),
+  system: z.string(),
+  name: z.string(),
+  image: z.string().catch(''),
+  ports: z.string().catch(''),
+  status: z.string().catch(''),
+  health: z.number().catch(0),
+  cpu: number,
+  memory: number,
+  net: number,
+  updatable: z.boolean().optional().catch(undefined),
+  updated: z.number().catch(0),
+});
+
+export type ContainerEntry = z.infer<typeof ContainerEntrySchema>;
+
+const ContainerLogsResponseSchema = z.object({ logs: z.string().catch('') });
+
+const ContainerInfoResponseSchema = z.object({ info: z.string().catch('') });
 
 /** Beszel's record types: one a minute, then each averaged over this many minutes. */
 export type RecordType = '1m' | '10m' | '20m' | '120m' | '480m';
@@ -223,10 +277,20 @@ const createBeszelTransport = (config: () => Promise<BeszelConfig>, fetchImpl: t
     return { url, token };
   };
 
-  const get = async (path: string, signal?: AbortSignal) => {
+  const get = async (
+    path: string,
+    signal?: AbortSignal,
+    options?: { limit?: number; refusal?: (status: number) => Error | undefined },
+  ) => {
     const { url, token } = await configured();
 
-    return send(fetchImpl, { url: `${url}${path}`, token, limit: PAGE_BYTES, signal });
+    return send(fetchImpl, {
+      url: `${url}${path}`,
+      token,
+      limit: options?.limit ?? PAGE_BYTES,
+      signal,
+      ...(options?.refusal ? { refusal: options.refusal } : {}),
+    });
   };
 
   /**
@@ -253,13 +317,117 @@ const createBeszelTransport = (config: () => Promise<BeszelConfig>, fetchImpl: t
 
 type ListOptions = { filter?: string; sort?: string; fields?: string };
 
+type Transport = ReturnType<typeof createBeszelTransport>;
+
+type ListFn = (
+  collection: string,
+  options: ListOptions,
+  signal?: AbortSignal,
+) => Promise<unknown[]>;
+
+const containerEndpointRefusal = (status: number) => {
+  if (status === 401) return new RequestError('unavailable', REFUSED);
+
+  if (status === 403 || status === 404) {
+    return new RequestError('not-found', 'Container details are unavailable on this Beszel hub.');
+  }
+
+  return undefined;
+};
+
+const createContainerClient = (transport: Transport, list: ListFn) => {
+  const containerStats = async (filter: string, sort: string, signal?: AbortSignal) =>
+    eachReading(
+      await list('container_stats', { filter, sort, fields: 'system,created,stats' }, signal),
+      ContainerRecordSchema,
+      'container record',
+    ).map((record) => ({
+      ...record,
+      stats: eachReading(record.stats, ContainerSchema, 'container'),
+    }));
+
+  const containerEndpoint = async (
+    endpoint: 'logs' | 'info',
+    system: string,
+    containerId: string,
+    limit: number,
+    signal?: AbortSignal,
+  ) => {
+    if (!BESZEL_ID.test(system)) {
+      throw new RequestError('not-found', 'Beszel has no such system.');
+    }
+
+    if (!BESZEL_CONTAINER_ID.test(containerId)) {
+      throw new RequestError('not-found', 'Beszel has no such container.');
+    }
+
+    const query = new URLSearchParams({ system, container: containerId });
+
+    return transport.get(`/api/beszel/containers/${endpoint}?${query}`, signal, {
+      limit,
+      refusal: containerEndpointRefusal,
+    });
+  };
+
+  return {
+    containers: (since: number, signal?: AbortSignal): Promise<ContainerRecord[]> =>
+      containerStats(`type='1m' && created>='${pocketTime(since)}'`, '-created', signal),
+    systemContainerStats: (
+      system: string,
+      type: RecordType,
+      since: number,
+      signal?: AbortSignal,
+    ): Promise<ContainerRecord[]> => {
+      if (!BESZEL_ID.test(system)) {
+        throw new RequestError('not-found', 'Beszel has no such system.');
+      }
+
+      return containerStats(
+        `system='${system}' && type='${type}' && created>='${pocketTime(since)}'`,
+        'created',
+        signal,
+      );
+    },
+    containerEntries: async (signal?: AbortSignal): Promise<ContainerEntry[]> =>
+      each(
+        await list(
+          'containers',
+          {
+            fields: 'id,system,name,image,ports,status,health,cpu,memory,net,updatable,updated',
+          },
+          signal,
+        ),
+        ContainerEntrySchema,
+        'container entry',
+      ),
+    containerLogs: async (system: string, containerId: string, signal?: AbortSignal) => {
+      const parsed = ContainerLogsResponseSchema.safeParse(
+        await containerEndpoint('logs', system, containerId, CONTAINER_LOGS_BYTES, signal),
+      );
+
+      if (!parsed.success) throw unexpected();
+
+      return parsed.data.logs;
+    },
+    containerInfo: async (system: string, containerId: string, signal?: AbortSignal) => {
+      const parsed = ContainerInfoResponseSchema.safeParse(
+        await containerEndpoint('info', system, containerId, CONTAINER_INFO_BYTES, signal),
+      );
+
+      if (!parsed.success) throw unexpected();
+
+      return parsed.data.info;
+    },
+  };
+};
+
 export const createBeszelClient = (
   config: () => Promise<BeszelConfig>,
   fetchImpl: typeof fetch = fetch,
 ) => {
   const transport = createBeszelTransport(config, fetchImpl);
 
-  const list = async (collection: string, options: ListOptions, signal?: AbortSignal) => {
+  const list: ListFn = async (collection, options, signal) => {
     const items: unknown[] = [];
 
     for (let page = 1; page <= MAX_PAGES; page++) {
@@ -327,22 +495,6 @@ export const createBeszelClient = (
         signal,
       );
     },
-    containers: async (since: number, signal?: AbortSignal): Promise<ContainerRecord[]> =>
-      eachReading(
-        await list(
-          'container_stats',
-          {
-            filter: `type='1m' && created>='${pocketTime(since)}'`,
-            sort: '-created',
-            fields: 'system,created,stats',
-          },
-          signal,
-        ),
-        ContainerRecordSchema,
-        'container record',
-      ).map((record) => ({
-        ...record,
-        stats: eachReading(record.stats, ContainerSchema, 'container'),
-      })),
+    ...createContainerClient(transport, list),
   };
 };

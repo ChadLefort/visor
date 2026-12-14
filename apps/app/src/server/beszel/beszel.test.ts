@@ -18,6 +18,7 @@ import type { ApiEnv } from '~/lib/http/middleware.server';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 
 import { applyBeszelUpdate, parseBeszelUpdate } from './config';
+import { parseContainerInspect, sanitizeContainerLogs } from './inspect';
 import { systemOf } from './readings';
 import { createBeszelRoutes } from './route';
 import { openBeszel } from './service';
@@ -195,16 +196,36 @@ test('a server’s page has its charts and its containers, busiest first', async
     expect(list).toHaveLength(61);
   }
 
-  expect(detail.containers[0]).toEqual({
+  expect(detail.containers[0]).toMatchObject({
+    id: 'a71a50000001',
     name: 'immich-machine-learning',
+    image: 'ghcr.io/immich-app/immich-machine-learning:release',
+    status: 'Up 12 days (healthy)',
+    health: 'healthy',
+    ports: '3003',
     cpu: expect.any(Number),
-    memory: 2150 * 1024 ** 2,
+    memory: expect.any(Number),
     recv: 12_000,
     sent: 4000,
   });
   expect(detail.containers.map((item) => item.cpu)).toEqual(
     detail.containers.map((item) => item.cpu).toSorted((a, b) => b - a),
   );
+  expect(detail.containerSeries?.at).toHaveLength(60);
+  expect(detail.containerSeries?.items).toHaveLength(5);
+  expect(detail.system.disks?.[0]).toMatchObject({
+    name: '/mnt/media',
+    percent: 62,
+    used: 2480 * 1024 ** 3,
+    total: 4000 * 1024 ** 3,
+  });
+  expect(detail.system.temperatures?.map((sensor) => sensor.name)).toEqual([
+    'Package id 0',
+    'nvme0',
+  ]);
+  expect(detail.series.temperature).toHaveLength(61);
+  expect(detail.system.services).toEqual({ total: 94, failed: 0 });
+  expect(detail.system.updates).toEqual({ total: 3, security: 1 });
 
   const month = await beszel.detail(atlas.id, '30d');
 
@@ -447,7 +468,7 @@ test('saving while a read is going answers for the saved token, not the read', a
 
   const reading = beszel.refresh();
 
-  await eventually(() => held.length === 4, { message: 'The read never reached Beszel.' });
+  await eventually(() => held.length === 5, { message: 'The read never reached Beszel.' });
 
   const saving = beszel.save({ url: credentials.url, token: tokenExpiring(1_700_000_000) });
 
@@ -477,4 +498,165 @@ test('disconnecting forgets the hub and clears what it reported', async () => {
     notices: [],
   });
   expect(beszel.frame.snapshot()).toEqual({ connected: false, systems: [], containers: [] });
+});
+
+test('fleet containers route lists every container across systems and exposes detail, logs and inspect', async () => {
+  const { hub, beszel } = await connected();
+  const api = new Hono<ApiEnv>().basePath('/api').route('/', createBeszelRoutes(beszel));
+  const atlasId = hub.system('atlas').id;
+
+  const fleet = await api.request('/api/servers/containers');
+
+  expect(fleet.status).toBe(200);
+
+  const fleetBody = (await fleet.json()) as {
+    connected: boolean;
+    containers: {
+      id?: string;
+      name: string;
+      system: string;
+      systemId: string;
+      updatable?: boolean;
+    }[];
+  };
+
+  expect(fleetBody.connected).toBe(true);
+  expect(fleetBody.containers).toHaveLength(18);
+  expect(fleetBody.containers.filter((item) => item.updatable).map((item) => item.name)).toEqual([
+    'zigbee2mqtt',
+    'open-webui',
+  ]);
+
+  const detailResponse = await api.request(
+    `/api/servers/${atlasId}/containers/a71a50000002?range=24h`,
+  );
+
+  expect(detailResponse.status).toBe(200);
+
+  const detail = (await detailResponse.json()) as {
+    container: { name: string; image: string; ports: string };
+    series: { at: number[]; cpu: number[]; memory: number[]; recv: number[]; sent: number[] };
+  };
+
+  expect(detail.container).toMatchObject({
+    name: 'immich-server',
+    image: 'ghcr.io/immich-app/immich-server:release',
+    ports: '2283',
+  });
+  expect(detail.series.at.length).toBeGreaterThan(20);
+  expect(detail.series.cpu).toHaveLength(detail.series.at.length);
+
+  const logsResponse = await api.request(`/api/servers/${atlasId}/containers/a71a50000002/logs`);
+
+  expect(logsResponse.status).toBe(200);
+  expect(await logsResponse.json()).toMatchObject({
+    available: true,
+    logs: expect.stringContaining('[immich-server]'),
+  });
+
+  const infoResponse = await api.request(`/api/servers/${atlasId}/containers/a71a50000002/info`);
+
+  expect(infoResponse.status).toBe(200);
+  expect(await infoResponse.json()).toMatchObject({
+    available: true,
+    info: {
+      id: 'a71a50000002',
+      name: 'immich-server',
+      image: 'ghcr.io/immich-app/immich-server:release',
+      compose: { project: 'immich', service: 'immich-server' },
+      ports: [{ containerPort: '2283/tcp', hostIp: '0.0.0.0', hostPort: '2283' }],
+      mounts: [{ type: 'bind', destination: '/config', rw: true }],
+    },
+  });
+
+  await expect(beszel.containerLogs(atlasId, 'b0d000000001')).rejects.toThrow(
+    'Beszel has no such container.',
+  );
+
+  hub.setContainerDetails(false);
+
+  const disabledLogs = await beszel.containerLogs(atlasId, 'a71a50000002');
+  const disabledInfo = await beszel.containerInfo(atlasId, 'a71a50000002');
+
+  expect(disabledLogs).toEqual({
+    available: false,
+    logs: '',
+    reason: 'Container details are unavailable on this Beszel hub.',
+  });
+  expect(disabledInfo).toEqual({
+    available: false,
+    reason: 'Container details are unavailable on this Beszel hub.',
+  });
+});
+
+test('an unhealthy container shows in overview notices and Needs you until it recovers', async () => {
+  const { hub, beszel } = await connected();
+  const immich = hub.system('atlas').containers.find((item) => item.name === 'immich-server');
+
+  if (!immich) throw new Error('No immich-server');
+
+  immich.health = 3;
+  immich.status = 'Up 12 days (unhealthy)';
+  await beszel.refresh();
+
+  const overview = await beszel.overview('1h');
+
+  expect(overview.notices.map((notice) => notice.text)).toContain(
+    "atlas's immich-server container is unhealthy.",
+  );
+  expect(overview.systems[1]?.unhealthyContainers).toBe(1);
+
+  const needs = serverNeeds(beszel.alerts());
+
+  expect(needs).toEqual([
+    expect.objectContaining({
+      title: 'immich-server is unhealthy',
+      action: 'Check the container',
+      reason: 'Reported unhealthy on atlas',
+      target: { kind: 'server', id: hub.system('atlas').id },
+    }),
+  ]);
+
+  immich.health = 2;
+  immich.status = 'Up 12 days (healthy)';
+  await beszel.refresh();
+
+  expect(beszel.alerts()).toEqual([]);
+});
+
+test('container inspect strips environment variables and logs strip ANSI escapes', () => {
+  const parsed = parseContainerInspect(
+    JSON.stringify({
+      Id: 'abcdef1234567890abcdef123456',
+      Name: '/api',
+      Config: {
+        Image: 'ghcr.io/example/api:1.2.3',
+        Env: ['API_SECRET=super-secret-value', 'DATABASE_URL=postgres://user:pass@db/app'],
+        Cmd: ['bun', 'run', 'start'],
+        Labels: {
+          'com.docker.compose.project': 'stack',
+          'com.docker.compose.service': 'api',
+          'custom.secret.label': 'do-not-expose',
+        },
+      },
+      State: { Status: 'running', Running: true, FinishedAt: '0001-01-01T00:00:00Z' },
+    }),
+    'abcdef123456',
+  );
+
+  expect(parsed).toMatchObject({
+    id: 'abcdef123456',
+    name: 'api',
+    image: 'ghcr.io/example/api:1.2.3',
+    command: ['bun', 'run', 'start'],
+    compose: { project: 'stack', service: 'api' },
+  });
+  expect(JSON.stringify(parsed)).not.toContain('super-secret-value');
+  expect(JSON.stringify(parsed)).not.toContain('do-not-expose');
+  expect(parsed?.state?.finishedAt).toBeUndefined();
+
+  const esc = String.fromCharCode(27);
+  const cleaned = sanitizeContainerLogs(`${esc}[32mINFO${esc}[0m ready\r\nok`);
+
+  expect(cleaned).toEqual({ logs: 'INFO ready\nok', truncated: false });
 });

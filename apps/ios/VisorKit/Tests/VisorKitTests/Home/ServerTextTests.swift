@@ -92,4 +92,17 @@ private struct ServerTextCases: Decodable {
   #expect(ServerRanges.isShort("24h") == true)
   #expect(ServerRanges.isShort("1w") == false)
   #expect(ServerRanges.isShort("30d") == false)
+  #expect(ServerText.temperature(54.4) == "54 °C")
+  #expect(ServerText.containerHealth(.unhealthy) == "Unhealthy")
+  #expect(ServerText.shortImage("docker.io/library/postgres:16") == "postgres:16")
+  #expect(
+    ServerText.shortImage("ghcr.io/immich-app/immich-server:release") == "ghcr.io/immich-app/immich-server:release")
+  #expect(ServerText.statusUptimeSeconds("Up 12 days (healthy)") == 12 * 86_400)
+  #expect(ServerText.statusUptimeSeconds("Up an hour") == 3600)
+  #expect(ServerText.statusUptimeSeconds("Exited (1) 2 hours ago") == -1)
+  #expect(ServerText.isContainerStopped("Exited (0) 3 days ago") == true)
+  #expect(ServerText.isContainerStopped("Up 4 hours (healthy)") == false)
+  #expect(
+    ServerText.footerFacts(temperature: 52, containers: 9, load: nil, unhealthyContainers: 1)
+      == ["52 °C", "9 containers", "1 unhealthy"])
 }

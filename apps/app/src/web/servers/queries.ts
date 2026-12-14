@@ -20,6 +20,14 @@ export const serversOptions = (range: ServerRange) =>
     placeholderData: keepPreviousData,
   });
 
+export const containersOptions = () =>
+  queryOptions({
+    queryKey: [...SERVERS_KEY, 'containers'],
+    queryFn: ({ signal }) => call(api.servers.containers.$get({}, { init: { signal } })),
+    refetchInterval: BESZEL_POLL_MS,
+    placeholderData: keepPreviousData,
+  });
+
 export const serverOptions = (id: string, range: ServerRange) =>
   queryOptions({
     queryKey: [...SERVERS_KEY, 'system', id, range],
@@ -27,4 +35,44 @@ export const serverOptions = (id: string, range: ServerRange) =>
       call(api.servers[':id'].$get({ param: { id }, query: { range } }, { init: { signal } })),
     refetchInterval: BESZEL_POLL_MS,
     placeholderData: keepPreviousData,
+  });
+
+export const containerDetailOptions = (id: string, containerId: string, range: ServerRange) =>
+  queryOptions({
+    queryKey: [...SERVERS_KEY, 'container', id, containerId, range],
+    queryFn: ({ signal }) =>
+      call(
+        api.servers[':id'].containers[':containerId'].$get(
+          { param: { id, containerId }, query: { range } },
+          { init: { signal } },
+        ),
+      ),
+    refetchInterval: BESZEL_POLL_MS,
+    placeholderData: keepPreviousData,
+  });
+
+export const containerLogsOptions = (id: string, containerId: string) =>
+  queryOptions({
+    queryKey: [...SERVERS_KEY, 'container-logs', id, containerId],
+    queryFn: ({ signal }) =>
+      call(
+        api.servers[':id'].containers[':containerId'].logs.$get(
+          { param: { id, containerId } },
+          { init: { signal } },
+        ),
+      ),
+    staleTime: 10_000,
+  });
+
+export const containerInfoOptions = (id: string, containerId: string) =>
+  queryOptions({
+    queryKey: [...SERVERS_KEY, 'container-info', id, containerId],
+    queryFn: ({ signal }) =>
+      call(
+        api.servers[':id'].containers[':containerId'].info.$get(
+          { param: { id, containerId } },
+          { init: { signal } },
+        ),
+      ),
+    staleTime: 60_000,
   });

@@ -606,6 +606,9 @@ struct RouteScreen: View {
     case .settings: SettingsView()
     case .servers: ServersView()
     case .server(let id, let name): ServerDetailView(id: id, name: name)
+    case .container(let systemId, let systemName, let ref, let containerId, let name):
+      ContainerDetailView(
+        systemId: systemId, systemName: systemName, ref: ref, containerId: containerId, name: name)
     case .sites: SitesView()
     case .site(let site, let layout): SiteScreen(site: site, layout: layout)
     case .newPage: SiteScreen(site: nil, layout: nil)

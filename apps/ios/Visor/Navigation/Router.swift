@@ -28,6 +28,7 @@ enum Route: Hashable {
   case site(Site, SiteLayout? = nil)
   case newPage
   case server(String, String)
+  case container(systemId: String, systemName: String, ref: String, containerId: String?, name: String)
   case editor(CodeDirectory, String)
 
   var hidesTabBar: Bool {

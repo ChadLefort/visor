@@ -6,6 +6,10 @@ import type {
   BeszelSettingsView,
   BeszelStatus,
   BeszelUpdate,
+  ContainerDetail,
+  ContainerInspect,
+  ContainerLogs,
+  ContainersOverview,
   ServerAlert,
   ServerDetail,
   ServerRange,
@@ -14,6 +18,7 @@ import type {
 import { BUSY_CONTAINERS } from '@visor/shared/integrations/beszel-system';
 import type {
   BusyContainer,
+  FleetContainer,
   ServerContainer,
   ServerSeries,
   ServerSystem,
@@ -25,9 +30,18 @@ import { connected, failing, NOT_SET_UP } from '~/server/connectors/connection';
 import type { SecretRow } from '~/server/database/secret-rows';
 
 import { createBeszelClient, pocketInstant, tokenExpiry } from './client';
-import type { ContainerRecord, StatsRecord } from './client';
+import type { ContainerEntry, ContainerRecord, StatsRecord } from './client';
 import { applyBeszelUpdate, createBeszelConfigStore } from './config';
-import { bySystem, containersOf, RANGE_RECORDS, seriesOf, systemOf } from './readings';
+import { parseContainerInspect, sanitizeContainerLogs } from './inspect';
+import {
+  bySystem,
+  containerSeriesOf,
+  containersOf,
+  RANGE_RECORDS,
+  seriesOf,
+  systemOf,
+  topContainerHistoryOf,
+} from './readings';
 
 const logger = getLogger(['visor', 'beszel']);
 
@@ -65,13 +79,31 @@ type Snapshot = {
 const message = (error: unknown) =>
   error instanceof RequestError ? error.message : 'Beszel did not answer.';
 
-const latestContainers = (records: readonly ContainerRecord[]) => {
-  const latest = new Map<string, ServerContainer[]>();
+const latestContainers = (
+  records: readonly ContainerRecord[],
+  entries: readonly ContainerEntry[],
+) => {
+  const latestReadings = new Map<string, ContainerRecord['stats']>();
 
   // Newest first, so each system's first record is the one that counts.
   for (const record of records) {
-    if (!latest.has(record.system)) {
-      latest.set(record.system, containersOf(record.stats));
+    if (!latestReadings.has(record.system)) {
+      latestReadings.set(record.system, record.stats);
+    }
+  }
+
+  const entriesBySystem = bySystem(entries);
+  const systemIds = new Set([...latestReadings.keys(), ...entriesBySystem.keys()]);
+  const latest = new Map<string, ServerContainer[]>();
+
+  for (const systemId of systemIds) {
+    const merged = containersOf(
+      latestReadings.get(systemId) ?? [],
+      entriesBySystem.get(systemId) ?? [],
+    );
+
+    if (merged.length) {
+      latest.set(systemId, merged);
     }
   }
 
@@ -103,17 +135,18 @@ const readSnapshot = async (
 ): Promise<Snapshot> => {
   const kept = previous?.url === url ? previous.records : [];
 
-  const [systems, details, fresh, containers] = await Promise.all([
+  const [systems, details, fresh, containers, entries] = await Promise.all([
     client.systems(),
     // Details only add hardware names; a hub that hides them still shows the rest.
     client.details().catch(() => []),
     client.stats('1m', hourSince(kept, now)),
     client.containers(now - CONTAINER_READ_MS),
+    client.containerEntries().catch(() => []),
   ]);
 
   const records = mergeHour(kept, fresh, now);
   const stats = bySystem(records);
-  const latest = latestContainers(containers);
+  const latest = latestContainers(containers, entries);
   const detailsById = new Map(details.map((record) => [record.id, record]));
 
   return {
@@ -124,7 +157,7 @@ const readSnapshot = async (
         record,
         detailsById.get(record.id),
         stats.get(record.id)?.at(-1)?.stats,
-        latest.get(record.id)?.length,
+        latest.get(record.id),
       ),
     ),
     records,
@@ -138,18 +171,25 @@ const createAlertClock = (now: () => number) => {
   const seen = new Map<string, string>();
 
   return {
-    alerts: (systems: readonly ServerSystem[]) => {
+    alerts: (
+      systems: readonly ServerSystem[],
+      containers: ReadonlyMap<string, readonly ServerContainer[]>,
+    ) => {
       const current = new Set<string>();
 
-      const alerts = serverAlerts(systems, (key) => {
-        current.add(key);
+      const alerts = serverAlerts(
+        systems,
+        (key) => {
+          current.add(key);
 
-        if (!seen.has(key)) {
-          seen.set(key, new Date(now()).toISOString());
-        }
+          if (!seen.has(key)) {
+            seen.set(key, new Date(now()).toISOString());
+          }
 
-        return seen.get(key) ?? '';
-      });
+          return seen.get(key) ?? '';
+        },
+        containers,
+      );
 
       for (const key of seen.keys()) {
         if (!current.has(key)) {
@@ -163,16 +203,19 @@ const createAlertClock = (now: () => number) => {
   };
 };
 
-const busiest = (snapshot: Snapshot): BusyContainer[] =>
+const allFleetContainers = (snapshot: Snapshot): FleetContainer[] =>
   snapshot.systems
     .flatMap((system) =>
       (snapshot.containers.get(system.id) ?? []).map((container) => ({
         ...container,
+        systemId: system.id,
         system: system.name,
       })),
     )
-    .sort((a, b) => b.cpu - a.cpu)
-    .slice(0, BUSY_CONTAINERS);
+    .sort((a, b) => b.cpu - a.cpu || b.memory - a.memory || a.name.localeCompare(b.name));
+
+const busiest = (snapshot: Snapshot): BusyContainer[] =>
+  allFleetContainers(snapshot).slice(0, BUSY_CONTAINERS);
 
 type Client = ReturnType<typeof createBeszelClient>;
 
@@ -208,7 +251,7 @@ const createPoller = ({ config, client, now }: PollerParts) => {
       }
     }
 
-    alerts = snapshot ? clock.alerts(snapshot.systems) : [];
+    alerts = snapshot ? clock.alerts(snapshot.systems, snapshot.containers) : [];
 
     for (const listener of listeners) {
       listener();
@@ -274,7 +317,17 @@ const sparkOf = (series: ServerSeries) =>
   series.at.map((at, index): [number, number] => [at, series.cpu[index] ?? 0]);
 
 const createRangeReads = (client: Client, now: () => number) => {
-  const cache = createPromiseCache<string, StatsRecord[]>({ ttlMs: MINUTE, maxEntries: 16, now });
+  const statsCache = createPromiseCache<string, StatsRecord[]>({
+    ttlMs: MINUTE,
+    maxEntries: 16,
+    now,
+  });
+
+  const containerCache = createPromiseCache<string, ContainerRecord[]>({
+    ttlMs: MINUTE,
+    maxEntries: 16,
+    now,
+  });
 
   return {
     spark: async (range: ServerRange, found: Snapshot) => {
@@ -283,7 +336,10 @@ const createRangeReads = (client: Client, now: () => number) => {
       }
 
       const { type, span } = RANGE_RECORDS[range];
-      const grouped = bySystem(await cache.read(range, () => client.stats(type, now() - span)));
+
+      const grouped = bySystem(
+        await statsCache.read(range, () => client.stats(type, now() - span)),
+      );
 
       return (id: string) => sparkOf(seriesOf(grouped.get(id) ?? []));
     },
@@ -295,10 +351,20 @@ const createRangeReads = (client: Client, now: () => number) => {
       const { type, span } = RANGE_RECORDS[range];
 
       return seriesOf(
-        await cache.read(`${id}:${range}`, () => client.systemStats(id, type, now() - span)),
+        await statsCache.read(`${id}:${range}`, () => client.systemStats(id, type, now() - span)),
       );
     },
-    clear: cache.clear,
+    containerRecords: (id: string, range: ServerRange) => {
+      const { type, span } = RANGE_RECORDS[range];
+
+      return containerCache.read(`${id}:${range}`, () =>
+        client.systemContainerStats(id, type, now() - span).catch(() => []),
+      );
+    },
+    clear: () => {
+      statsCache.clear();
+      containerCache.clear();
+    },
   };
 };
 
@@ -379,9 +445,168 @@ const serversOverview = async (
     ...(error ? { error } : {}),
     range,
     systems: found.systems.map((system) => ({ ...system, spark: cpu(system.id) })),
-    notices: serverNotices(found.systems),
+    notices: serverNotices(found.systems, found.containers),
     containers: busiest(found),
   };
+};
+
+const containersOverview = async (poller: Poller): Promise<ContainersOverview> => {
+  const found = await poller.current();
+  const error = poller.error();
+
+  if (!found) {
+    return { connected: false, ...(error ? { error } : {}), systems: [], containers: [] };
+  }
+
+  return {
+    connected: !error,
+    url: found.url,
+    readAt: new Date(found.readAt).toISOString(),
+    ...(error ? { error } : {}),
+    systems: found.systems.map(({ id, name, status, podman }) => ({
+      id,
+      name,
+      status,
+      ...(podman ? { podman: true } : {}),
+    })),
+    containers: allFleetContainers(found),
+  };
+};
+
+const findContainer = async (poller: Poller, systemId: string, containerRef: string) => {
+  const found = await poller.current();
+  const system = found?.systems.find((item) => item.id === systemId);
+
+  if (!found || !system) {
+    throw new RequestError('not-found', 'Beszel has no such system.');
+  }
+
+  const container = (found.containers.get(systemId) ?? []).find(
+    (item) => item.id === containerRef || item.name === containerRef,
+  );
+
+  if (!container) {
+    throw new RequestError('not-found', 'Beszel has no such container.');
+  }
+
+  return { found, system, container };
+};
+
+type RangeReads = ReturnType<typeof createRangeReads>;
+
+const serverDetail = async (
+  poller: Poller,
+  ranges: RangeReads,
+  id: string,
+  range: ServerRange,
+): Promise<ServerDetail> => {
+  const found = await poller.current();
+  const system = found?.systems.find((item) => item.id === id);
+
+  if (!found || !system) {
+    throw new RequestError('not-found', 'Beszel has no such system.');
+  }
+
+  const containers = found.containers.get(id) ?? [];
+
+  const [series, containerRecords] = await Promise.all([
+    ranges.series(id, range, found),
+    containers.length ? ranges.containerRecords(id, range) : Promise.resolve([]),
+  ]);
+
+  const containerSeries = topContainerHistoryOf(containerRecords, containers);
+
+  return {
+    url: found.url,
+    readAt: new Date(found.readAt).toISOString(),
+    range,
+    system,
+    series,
+    containers,
+    ...(containerSeries ? { containerSeries } : {}),
+  };
+};
+
+const readContainerDetail = async (
+  poller: Poller,
+  ranges: RangeReads,
+  systemId: string,
+  containerRef: string,
+  range: ServerRange,
+): Promise<ContainerDetail> => {
+  const { found, system, container } = await findContainer(poller, systemId, containerRef);
+  const records = await ranges.containerRecords(systemId, range);
+
+  return {
+    url: found.url,
+    readAt: new Date(found.readAt).toISOString(),
+    range,
+    system: {
+      id: system.id,
+      name: system.name,
+      status: system.status,
+      ...(system.podman ? { podman: true } : {}),
+    },
+    container,
+    series: containerSeriesOf(records, container.name),
+  };
+};
+
+const readContainerLogs = async (
+  poller: Poller,
+  client: Client,
+  systemId: string,
+  containerId: string,
+): Promise<ContainerLogs> => {
+  const { container } = await findContainer(poller, systemId, containerId);
+
+  if (container.id !== containerId) {
+    throw new RequestError('not-found', 'Beszel has no such container.');
+  }
+
+  try {
+    const { logs, truncated } = sanitizeContainerLogs(
+      await client.containerLogs(systemId, containerId),
+    );
+
+    return { available: true, logs, ...(truncated ? { truncated: true } : {}) };
+  } catch (error) {
+    const reason =
+      error instanceof RequestError && error.code === 'not-found' ? error.message : message(error);
+
+    return { available: false, logs: '', reason };
+  }
+};
+
+const readContainerInfo = async (
+  poller: Poller,
+  client: Client,
+  systemId: string,
+  containerId: string,
+): Promise<ContainerInspect> => {
+  const { container } = await findContainer(poller, systemId, containerId);
+
+  if (container.id !== containerId) {
+    throw new RequestError('not-found', 'Beszel has no such container.');
+  }
+
+  try {
+    const info = parseContainerInspect(
+      await client.containerInfo(systemId, containerId),
+      containerId,
+    );
+
+    if (!info) {
+      return { available: false, reason: 'Beszel returned no readable container info.' };
+    }
+
+    return { available: true, info };
+  } catch (error) {
+    const reason =
+      error instanceof RequestError && error.code === 'not-found' ? error.message : message(error);
+
+    return { available: false, reason };
+  }
 };
 
 export const openBeszel = ({ row, fetch, now = Date.now }: BeszelOptions) => {
@@ -407,23 +632,14 @@ export const openBeszel = ({ row, fetch, now = Date.now }: BeszelOptions) => {
       return settingsView(config, client, poller);
     },
     overview: (range: ServerRange) => serversOverview(poller, ranges, range),
-    detail: async (id: string, range: ServerRange): Promise<ServerDetail> => {
-      const found = await poller.current();
-      const system = found?.systems.find((item) => item.id === id);
-
-      if (!found || !system) {
-        throw new RequestError('not-found', 'Beszel has no such system.');
-      }
-
-      return {
-        url: found.url,
-        readAt: new Date(found.readAt).toISOString(),
-        range,
-        system,
-        series: await ranges.series(id, range, found),
-        containers: found.containers.get(id) ?? [],
-      };
-    },
+    containers: () => containersOverview(poller),
+    detail: (id: string, range: ServerRange) => serverDetail(poller, ranges, id, range),
+    containerDetail: (systemId: string, containerRef: string, range: ServerRange) =>
+      readContainerDetail(poller, ranges, systemId, containerRef, range),
+    containerLogs: (systemId: string, containerId: string) =>
+      readContainerLogs(poller, client, systemId, containerId),
+    containerInfo: (systemId: string, containerId: string) =>
+      readContainerInfo(poller, client, systemId, containerId),
     alerts: poller.alerts,
     frame: { snapshot: () => frameServers(poller), subscribe: poller.subscribe },
     close: poller.close,

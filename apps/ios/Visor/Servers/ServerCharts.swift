@@ -5,6 +5,7 @@ import VisorKit
 enum ServerState {
   static var seriesFirst: Color { Palette.blue }
   static var seriesSecond: Color { Palette.orange }
+  static var seriesColors: [Color] { [Palette.blue, Palette.orange, Palette.teal, Palette.purple, Palette.yellow] }
 
   static func color(_ status: ServerStatus) -> Color {
     switch status {
@@ -19,6 +20,24 @@ enum ServerState {
     case .up: Palette.teal.opacity(0.14)
     case .down: Palette.red.opacity(0.16)
     case .paused, .pending: Palette.borderSubtle
+    }
+  }
+
+  static func healthColor(_ health: ContainerHealth) -> Color {
+    switch health {
+    case .healthy: Palette.teal
+    case .starting: Palette.yellow
+    case .unhealthy: Palette.red
+    case .none: Palette.dim
+    }
+  }
+
+  static func healthPillBackground(_ health: ContainerHealth) -> Color {
+    switch health {
+    case .healthy: Palette.teal.opacity(0.14)
+    case .starting: Palette.yellow.opacity(0.16)
+    case .unhealthy: Palette.red.opacity(0.16)
+    case .none: Palette.borderSubtle
     }
   }
 
@@ -193,21 +212,24 @@ struct ServerLineChart: View {
           .font(.mono(13, weight: .medium))
           .foregroundStyle(Palette.text)
       } else if series.count > 1 {
-        HStack(spacing: 14) {
-          ForEach(series) { item in
-            let value =
-              selected.flatMap { item.values.indices.contains($0) ? item.values[$0] : nil }
-              ?? item.values.last ?? 0
+        ScrollView(.horizontal) {
+          HStack(spacing: 14) {
+            ForEach(series) { item in
+              let value =
+                selected.flatMap { item.values.indices.contains($0) ? item.values[$0] : nil }
+                ?? item.values.last ?? 0
 
-            HStack(spacing: 6) {
-              Circle().fill(item.color).frame(width: 8, height: 8)
-              Text("\(item.name) \(format(value))")
-                .font(.mono(12))
-                .foregroundStyle(selected != nil ? Palette.text : Palette.muted)
-                .lineLimit(1)
+              HStack(spacing: 6) {
+                Circle().fill(item.color).frame(width: 8, height: 8)
+                Text("\(item.name) \(format(value))")
+                  .font(.mono(12))
+                  .foregroundStyle(selected != nil ? Palette.text : Palette.muted)
+                  .lineLimit(1)
+              }
             }
           }
         }
+        .scrollIndicators(.hidden)
       }
     }
   }

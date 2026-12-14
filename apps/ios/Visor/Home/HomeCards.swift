@@ -527,13 +527,32 @@ struct ContainersCard: View {
         HomeEmpty(symbol: "shippingbox", title: "Beszel isn't connected", detail: "Connect it in Settings, Connectors.")
       } else if let containers = app.homeSources.servers?.containers, !containers.isEmpty {
         ForEach(containers.prefix(5)) { container in
-          HomeRow(
+          let row = HomeRow(
             leading: {
-              Text("\(String(format: "%.1f", container.cpu))%").font(.mono(13)).foregroundStyle(Palette.orange)
+              HStack(spacing: 6) {
+                if let health = container.health, health != .none {
+                  Circle().fill(ServerState.healthColor(health)).frame(width: 7, height: 7)
+                }
+                Text("\(String(format: "%.1f", container.cpu))%").font(.mono(13)).foregroundStyle(Palette.orange)
+              }
             }, title: container.name,
             detail:
               "\(container.system) · \(Int64(container.memory).formatted(.byteCount(style: .memory)))"
           )
+
+          if let systemId = container.systemId {
+            NavigationLink(
+              value: Route.container(
+                systemId: systemId, systemName: container.system,
+                ref: container.containerId ?? container.name, containerId: container.containerId,
+                name: container.name)
+            ) {
+              row
+            }
+            .buttonStyle(.plain)
+          } else {
+            row
+          }
         }
         .padding(.bottom, 4)
       } else if app.homeSources.servers == nil {

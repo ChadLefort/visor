@@ -27,17 +27,26 @@ Visor shows **Connected** with the visible system count and expiry date, and kee
 
 ## Servers
 
-Each system card shows status, uptime, OS, a CPU sparkline with peak (**1 hour**, **24 hours** or **1 week**), CPU/memory/disk meters (yellow at 80%, red at 90%), network traffic, temperature and running container count. A banner above the cards links to any down system or disk at 80% or higher, and **Open Beszel** opens the hub. The iPhone app's **Servers** page lists the same warnings above the systems, and tapping one opens that system.
+Switch between **Systems** and **Containers** in the **Servers** view on desktop, web and iPhone:
 
-Click a card to open its system page:
+- **Systems** shows each host's status, uptime, OS, a CPU sparkline with peak (**1 hour**, **24 hours** or **1 week**), CPU/memory/disk meters (yellow at 80%, red at 90%), network traffic, temperature, container count and any unhealthy container callouts. A banner above the cards links to any down system, disk at 80% or higher, or unhealthy container, and **Open Beszel** opens the hub.
+- **Containers** lists every Docker or Podman container across your hosts with search, host filtering, quick filters (**Unhealthy**, **Updates**, **Stopped**) and sorting by CPU, memory, network, name or uptime.
 
-- Current CPU, memory, disk and swap usage.
-- CPU, memory, network and disk I/O charts over **1 hour**, **12 hours**, **24 hours**, **1 week** or **30 days**. Beszel stores 1-minute samples for the last hour, then averages over 10, 20, 120 and 480 minutes for longer ranges.
-- Containers ordered busiest first, with **Show all** for the full list.
+Click a system card to open its detail page:
+
+- Current CPU, memory, disk, swap, extra filesystems (with byte usage when reported), GPUs and hardware temperature sensors, alongside kernel, systemd service and pending OS update summaries.
+- CPU, memory, network, disk I/O, temperature, GPU and top-container CPU/memory charts over **1 hour**, **12 hours**, **24 hours**, **1 week** or **30 days**. Beszel stores 1-minute samples for the last hour, then averages over 10, 20, 120 and 480 minutes for longer ranges.
+- Searchable, sortable containers list with health status, image, update indicators and published ports.
+
+Click or tap any container to open its inspector:
+
+- **Metrics**: per-container CPU, memory and network history over **1 hour** to **30 days**.
+- **Logs**: searchable recent container stdout/stderr from Beszel (requires `CONTAINER_DETAILS` enabled on the hub, which is Beszel's default).
+- **Inspect**: structured runtime state, restart policy, Docker Compose project/service, ports, networks and mounts. Environment variables are never shown.
 
 ## Needs you
 
-A down system or any watched disk past 90% appears in Needs you on desktop and the frame, linking to the system's page. Dismissing it hides it until it clears and recurs, or until Visor restarts. Paused systems are ignored.
+A down system, any watched disk past 90%, or an unhealthy container appears in Needs you on desktop and the frame, linking to the system's page. Dismissing it hides it until it clears and recurs, or until Visor restarts. Paused systems are ignored.
 
 ## On the frame
 

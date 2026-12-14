@@ -262,9 +262,47 @@ test("Vim reaches a server page's back link, range and containers", async ({
   await page.keyboard.press('Control+j');
   await expect(chart).toHaveAccessibleName(/^Disk over/);
   await page.keyboard.press('Control+j');
-  await expect(page.getByRole('button', { name: 'Show all 9' })).toBeFocused();
+  await expect(page.locator('.server-container-charts :focus')).toHaveAccessibleName(
+    /^Top containers memory/,
+  );
+  await page.keyboard.press('Control+j');
+  await expect(page.locator('section[aria-labelledby="server-containers"] :focus')).toHaveCount(1);
   await page.keyboard.press('Control+k');
-  await expect(chart).toHaveAccessibleName(/^Network over/);
+  await expect(page.locator('.server-container-charts :focus')).toHaveAccessibleName(
+    /^Top containers/,
+  );
+});
+
+test('the fleet Containers tab filters across hosts and opens the Container Inspector', async ({
+  page,
+  openFixture,
+}) => {
+  await openServers(page, openFixture, '/servers/');
+
+  await page.locator('.segment', { hasText: 'Containers' }).click();
+  await expect.poll(() => location(page)).toBe('/servers?view=containers');
+  await expect(page.getByText('18 containers across 4 systems')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Updates (2)' }).click();
+  await expect(page.locator('.server-table tbody tr')).toHaveCount(2);
+
+  await page.getByRole('button', { name: /open-webui/ }).click();
+
+  const dialog = page.getByRole('dialog', { name: 'open-webui' });
+
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText('Update available')).toBeVisible();
+
+  await dialog.getByRole('tab', { name: 'Logs' }).click();
+  await expect(dialog.getByText(/\[open-webui\] service ready on atlas/)).toBeVisible();
+
+  await dialog.getByRole('tab', { name: 'Inspect' }).click();
+  await expect(dialog.getByText('Docker Compose')).toBeVisible();
+  await expect(dialog.getByText('/srv/docker/ai', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('/srv/docker/ai/config → /config')).toBeVisible();
+
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(dialog).toHaveCount(0);
 });
 
 test('the cards fit a phone without scrolling sideways', async ({ page, openFixture }) => {

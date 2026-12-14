@@ -1,11 +1,30 @@
 import SwiftUI
 import VisorKit
 
+private enum ServersMode: String, CaseIterable, Identifiable {
+  case systems, containers
+
+  var id: String { rawValue }
+
+  var title: String {
+    switch self {
+    case .systems: "Systems"
+    case .containers: "Containers"
+    }
+  }
+}
+
 struct ServersView: View {
   @Environment(AppModel.self) private var app
   @Environment(\.openURL) private var openURL
+  @State private var mode: ServersMode = .systems
   @State private var range = ServerRanges.overview.first ?? "1h"
   @State private var rangedRead = Resource<ServersOverview>()
+  @State private var fleetRead = Resource<ContainersOverview>()
+  @State private var query = ""
+  @State private var filter: ContainerFilter = .all
+  @State private var sort: ContainerSort = .cpu
+  @State private var hostId: String?
 
   private var defaultRange: String { ServerRanges.overview.first ?? "1h" }
 
@@ -17,36 +36,186 @@ struct ServersView: View {
     range == defaultRange ? app.homeSources.servers : (rangedRead.value ?? app.homeSources.servers)
   }
 
+  private var beszelURL: URL? {
+    (overview?.url ?? fleetRead.value?.url).flatMap(URL.init(string:))
+  }
+
   var body: some View {
     List {
-      if let overview {
-        overviewContent(overview)
-      } else if activeRead.loading {
-        ForEach(Array(GhostSamples.systems.enumerated()), id: \.offset) { index, system in
-          ServerCardRow(system: system, range: range)
-            .ghostRow(index, label: "Loading servers")
-            .listRowBackground(Palette.panel)
-        }
+      switch mode {
+      case .systems:
+        systemsBody
+      case .containers:
+        containersBody
       }
     }
     .listScreen()
     .pageTitle("Servers")
     .pinnedBar(.top) {
-      Picker("Range", selection: $range) {
-        ForEach(ServerRanges.overview, id: \.self) { Text($0).tag($0) }
+      Picker("View", selection: $mode) {
+        ForEach(ServersMode.allCases) { item in
+          Text(item.title).tag(item)
+        }
       }
-      .segmentedTabs(range)
+      .segmentedTabs(mode)
     }
     .toolbar {
-      if let url = overview?.url.flatMap(URL.init(string:)) {
+      if mode == .systems {
+        ToolbarItem(placement: .topBarTrailing) {
+          Menu {
+            Picker("Range", selection: $range) {
+              ForEach(ServerRanges.overview, id: \.self) { Text($0).tag($0) }
+            }
+          } label: {
+            Label(range, systemImage: "clock")
+          }
+        }
+      }
+
+      if let url = beszelURL {
         ToolbarItem(placement: .topBarTrailing) {
           Button("Open Beszel", systemImage: "safari") { openURL(url) }
         }
       }
     }
-    .overlay { ResourceStatus(resource: activeRead, failure: "Can't read the servers", ghosted: true) }
-    .task(id: range) { await follow() }
+    .overlay {
+      if mode == .systems {
+        ResourceStatus(resource: activeRead, failure: "Can't read the servers", ghosted: true)
+      } else {
+        ResourceStatus(resource: fleetRead, failure: "Can't read the containers", ghosted: true)
+      }
+    }
+    .task(id: range) { await followSystems() }
+    .task(id: mode) {
+      if mode == .containers { await followFleet() }
+    }
     .ringRefreshable { await refresh() }
+  }
+
+  @ViewBuilder
+  private var systemsBody: some View {
+    if let overview {
+      overviewContent(overview)
+    } else if activeRead.loading {
+      ForEach(Array(GhostSamples.systems.enumerated()), id: \.offset) { index, system in
+        ServerCardRow(system: system, range: range)
+          .ghostRow(index, label: "Loading servers")
+          .listRowBackground(Palette.panel)
+      }
+    }
+  }
+
+  @ViewBuilder
+  private var containersBody: some View {
+    if let fleet = fleetRead.value {
+      fleetContent(fleet)
+    } else if fleetRead.loading {
+      Section {
+        ProgressView("Loading containers…").frame(maxWidth: .infinity).padding(.vertical, 24)
+      }
+      .listRowBackground(Palette.panel)
+    }
+  }
+
+  @ViewBuilder
+  private func fleetContent(_ fleet: ContainersOverview) -> some View {
+    if fleet.containers.isEmpty {
+      fleetEmptyState(fleet).listRowBackground(Color.clear)
+    } else {
+      if let error = fleet.error {
+        staleBanner(error).listRowBackground(Palette.panel)
+      }
+
+      let allItems = fleet.containers.map(ContainerItem.init(fleet:))
+      let hosts = fleet.systems.filter { system in
+        fleet.containers.contains { $0.systemId == system.id }
+      }
+      let unhealthyCount = allItems.filter { $0.health == .unhealthy }.count
+      let updatableCount = allItems.filter(\.updatable).count
+      let stoppedCount = allItems.filter { ServerText.isContainerStopped($0.status) }.count
+      let shown = ContainerItem.filterAndSort(
+        allItems, query: query, filter: filter, hostId: hostId, sort: sort)
+      let busiest = shown.map(\.cpu).max() ?? 1
+
+      Section {
+        ContainerFilterBar(
+          query: $query, filter: $filter, sort: $sort, hostId: $hostId, hosts: hosts,
+          totalCount: allItems.count, unhealthyCount: unhealthyCount,
+          updatableCount: updatableCount, stoppedCount: stoppedCount)
+      } header: {
+        fleetSubtitle(fleet, hostCount: hosts.count)
+      }
+      .listRowBackground(Palette.panel)
+
+      Section {
+        if shown.isEmpty {
+          Text("No matching containers.")
+            .font(.footnote)
+            .foregroundStyle(Palette.dim)
+        } else {
+          ForEach(shown) { item in
+            NavigationLink(value: item.route) {
+              ServerContainerRow(item: item, busiest: busiest, showHost: true)
+            }
+          }
+        }
+      }
+      .listRowBackground(Palette.panel)
+    }
+  }
+
+  @ViewBuilder
+  private func fleetSubtitle(_ fleet: ContainersOverview, hostCount: Int) -> some View {
+    let count = fleet.containers.count
+    let base =
+      "\(count) \(count == 1 ? "container" : "containers") across \(hostCount) \(hostCount == 1 ? "system" : "systems")"
+
+    if let updated = fleet.readAt.flatMap(ISO8601.date) {
+      HStack(spacing: 4) {
+        Text("\(base) · updated")
+        Text(updated, style: .relative)
+        Text("ago")
+      }
+      .font(.caption)
+      .foregroundStyle(Palette.dim)
+      .textCase(nil)
+    } else {
+      Text(base).font(.caption).foregroundStyle(Palette.dim).textCase(nil)
+    }
+  }
+
+  @ViewBuilder
+  private func fleetEmptyState(_ fleet: ContainersOverview) -> some View {
+    if let error = fleet.error {
+      ContentUnavailableView {
+        Label("Visor can't read Beszel", systemImage: "shippingbox")
+      } description: {
+        Text(error)
+      } actions: {
+        NavigationLink("Open Beszel Settings") { BeszelView().toolbarTitleDisplayMode(.inline) }
+          .buttonStyle(.borderedProminent)
+      }
+    } else if !fleet.connected {
+      ContentUnavailableView {
+        Label("Connect Beszel", systemImage: "shippingbox")
+      } description: {
+        Text("Add your Beszel hub and an API token in Beszel settings, and its containers show here.")
+      } actions: {
+        NavigationLink("Connect Beszel") { BeszelView().toolbarTitleDisplayMode(.inline) }
+          .buttonStyle(.borderedProminent)
+      }
+    } else {
+      ContentUnavailableView {
+        Label("No containers yet", systemImage: "shippingbox")
+      } description: {
+        Text("Beszel reports no containers across your systems right now.")
+      } actions: {
+        if let url = fleet.url.flatMap(URL.init(string:)) {
+          Button("Open Beszel", systemImage: "safari") { openURL(url) }
+            .buttonStyle(.bordered)
+        }
+      }
+    }
   }
 
   @ViewBuilder
@@ -159,7 +328,7 @@ struct ServersView: View {
     }
   }
 
-  private func follow() async {
+  private func followSystems() async {
     if range == defaultRange {
       await app.homeSources.followServers()
 
@@ -170,8 +339,15 @@ struct ServersView: View {
     await rangedRead.poll(app.client, every: .seconds(30)) { try await $0.servers(range: range) }
   }
 
+  private func followFleet() async {
+    await fleetRead.load(app.client) { try await $0.containers() }
+    await fleetRead.poll(app.client, every: .seconds(30)) { try await $0.containers() }
+  }
+
   private func refresh() async {
-    if range == defaultRange {
+    if mode == .containers {
+      await fleetRead.load(app.client) { try await $0.containers() }
+    } else if range == defaultRange {
       await app.homeSources.loadServers()
     } else {
       await rangedRead.load(app.client) { try await $0.servers(range: range) }
@@ -188,7 +364,8 @@ private struct ServerCardRow: View {
   var body: some View {
     let peak = ServerText.sparkPeak(system.spark)
     let facts = ServerText.footerFacts(
-      temperature: system.temperature, containers: system.containers, load: system.load)
+      temperature: system.temperature, containers: system.containers, load: system.load,
+      unhealthyContainers: system.unhealthyContainers)
 
     VStack(alignment: .leading, spacing: 12) {
       HStack(spacing: 8) {
@@ -240,12 +417,13 @@ private struct ServerCardRow: View {
   private func footer(network: ServersOverview.Rate?, facts: [String]) -> some View {
     let parts =
       (network.map { ["↓ \(ServerText.rate($0.recv))  ↑ \(ServerText.rate($0.sent))"] } ?? []) + facts
+    let hasUnhealthy = (system.unhealthyContainers ?? 0) > 0
 
     return VStack(alignment: .leading, spacing: 8) {
       Divider().overlay(Palette.borderSubtle)
       Text(parts.joined(separator: " · "))
         .font(.mono(11))
-        .foregroundStyle(Palette.muted)
+        .foregroundStyle(hasUnhealthy ? Palette.red : Palette.muted)
         .lineLimit(2)
     }
   }

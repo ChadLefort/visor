@@ -40,9 +40,11 @@ export const Sparkline: FC<SparklineProps> = ({ values, label }) => (
   />
 );
 
+export type ChartTone = 'first' | 'second' | 'third' | 'fourth' | 'fifth';
+
 type ChartSeries = {
   name: string;
-  tone: 'first' | 'second';
+  tone: ChartTone;
   values: readonly number[];
 };
 

@@ -78,4 +78,68 @@ struct ServersOverviewTests {
     #expect(detail.containers.first?.recv == 102_400)
     #expect(detail.containers.first?.sent == 51_200)
   }
+
+  @Test func decodesContainerFleetDetailLogsAndInspect() throws {
+    let fleetJson = #"""
+      {
+        "connected": true,
+        "url": "https://beszel.example.com",
+        "systems": [{"id": "atlas1", "name": "atlas", "status": "up"}],
+        "containers": [
+          {
+            "id": "a71a50000002",
+            "name": "immich-server",
+            "image": "ghcr.io/immich-app/immich-server:release",
+            "status": "Up 12 days (healthy)",
+            "health": "healthy",
+            "ports": "2283",
+            "updatable": true,
+            "cpu": 7.2,
+            "memory": 1394606080,
+            "recv": 380000,
+            "sent": 210000,
+            "systemId": "atlas1",
+            "system": "atlas"
+          }
+        ]
+      }
+      """#
+    let fleet = try JSONDecoder().decode(ContainersOverview.self, from: Data(fleetJson.utf8))
+    let first = try #require(fleet.containers.first)
+
+    #expect(first.containerId == "a71a50000002")
+    #expect(first.health == .healthy)
+    #expect(first.updatable == true)
+    #expect(first.systemId == "atlas1")
+
+    let logsJson = #"{"available":true,"logs":"2026-12-14T15:00:00Z INFO ok"}"#
+    let logs = try JSONDecoder().decode(ContainerLogs.self, from: Data(logsJson.utf8))
+
+    #expect(logs.available)
+    #expect(logs.logs.contains("INFO ok"))
+
+    let inspectJson = #"""
+      {
+        "available": true,
+        "info": {
+          "id": "a71a50000002",
+          "name": "immich-server",
+          "image": "ghcr.io/immich-app/immich-server:release",
+          "state": {"status": "running", "running": true, "restartCount": 1, "health": "healthy"},
+          "restartPolicy": {"name": "unless-stopped"},
+          "compose": {"project": "immich", "service": "immich-server"},
+          "networks": [{"name": "immich_default", "ipAddress": "172.20.0.12"}],
+          "ports": [{"containerPort": "2283/tcp", "hostPort": "2283"}],
+          "mounts": [{"type": "bind", "source": "/srv/immich", "destination": "/config", "rw": true}]
+        }
+      }
+      """#
+    let inspect = try JSONDecoder().decode(ContainerInspect.self, from: Data(inspectJson.utf8))
+    let info = try #require(inspect.info)
+
+    #expect(info.compose?.project == "immich")
+    #expect(info.mounts.first?.destination == "/config")
+    #expect(info.ports.first?.hostPort == "2283")
+    #expect(info.state?.restartCount == 1)
+  }
 }

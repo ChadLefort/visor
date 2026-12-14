@@ -52,16 +52,33 @@ export const ContainersCard: FC<{ info: HomeCardInfo }> = ({ info: { title, icon
         empty('No containers', <ConnectBeszel />)
       ) : containers.length ? (
         <ul className="home-rows home-containers">
-          {containers.slice(0, rowsThatFit(size, 'line')).map((container) => (
-            <li key={`${container.system}/${container.name}`} className="home-row home-row-still">
-              <span className="home-row-text">{container.name}</span>
-              {wide && <span className="home-row-meta">{container.system}</span>}
-              {wide && (
-                <span className="home-container-memory">{formatBytes(container.memory)}</span>
-              )}
-              <span className="home-container-cpu">{formatPercent(container.cpu)}</span>
-            </li>
-          ))}
+          {containers.slice(0, rowsThatFit(size, 'line')).map((container) => {
+            const content = (
+              <>
+                <span className="home-row-text">{container.name}</span>
+                {wide && <span className="home-row-meta">{container.system}</span>}
+                {wide && (
+                  <span className="home-container-memory">{formatBytes(container.memory)}</span>
+                )}
+                <span className="home-container-cpu">{formatPercent(container.cpu)}</span>
+              </>
+            );
+
+            return (
+              <li
+                key={`${container.systemId ?? container.system}/${container.id ?? container.name}`}
+                className={container.systemId ? undefined : 'home-row home-row-still'}
+              >
+                {container.systemId ? (
+                  <Link to="/servers/$id" params={{ id: container.systemId }} className="home-row">
+                    {content}
+                  </Link>
+                ) : (
+                  content
+                )}
+              </li>
+            );
+          })}
         </ul>
       ) : (
         empty('No containers', data.error ?? 'Beszel reports no running containers.')

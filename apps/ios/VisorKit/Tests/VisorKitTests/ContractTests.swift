@@ -44,6 +44,10 @@ import Testing
 
 @Test func theVocabulariesTheAppBranchesOnAreTheServers() {
   #expect(ServerStatus.allCases.map(\.rawValue) == Contract.shared.serverStatuses)
+  #expect(ContainerHealth.allCases.map(\.rawValue) == Contract.shared.containerHealths)
+  for health in ContainerHealth.allCases {
+    #expect(Contract.shared.beszel.containerHealthText[health.rawValue] != nil, "\(health)")
+  }
   #expect(!ServerRanges.overview.isEmpty)
   #expect(Set(ServerRanges.overview).isSubset(of: Set(ServerRanges.all)))
   for range in ServerRanges.all { #expect(Contract.shared.beszel.rangeSpans[range] != nil, "\(range)") }

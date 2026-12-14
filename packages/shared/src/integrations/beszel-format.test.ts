@@ -3,12 +3,17 @@ import { expect, test } from 'bun:test';
 import { formatBytes } from '../bytes';
 import {
   cpuDetail,
+  formatContainerCpu,
   formatRate,
+  formatTemperature,
   formatUsage,
+  isContainerStopped,
   meterTone,
   niceBytes,
   serverFacts,
+  shortImage,
   statusText,
+  statusUptimeSeconds,
   swapMeter,
 } from './beszel-format';
 import cases from './beszel-format.fixtures.json';
@@ -67,4 +72,20 @@ test('swap shows only on a system that has some', () => {
   });
   expect(swapMeter({ swap: { used: 0, total: 0 } })).toBeUndefined();
   expect(swapMeter({})).toBeUndefined();
+});
+
+test('docker container image names, CPU, temperatures and status durations format consistently', () => {
+  expect(formatTemperature(52.6)).toBe('53 °C');
+  expect(formatContainerCpu(0.42)).toBe('0.4%');
+  expect(formatContainerCpu(12.4)).toBe('12%');
+  expect(shortImage('docker.io/library/postgres:16-alpine')).toBe('postgres:16-alpine');
+  expect(shortImage('ghcr.io/immich-app/immich-server:release')).toBe(
+    'ghcr.io/immich-app/immich-server:release',
+  );
+  expect(statusUptimeSeconds('Up 12 days (healthy)')).toBe(12 * 86_400);
+  expect(statusUptimeSeconds('Up an hour')).toBe(3600);
+  expect(statusUptimeSeconds('Up Less than a second')).toBe(30);
+  expect(statusUptimeSeconds('Exited (1) 2 hours ago')).toBe(-1);
+  expect(isContainerStopped('Exited (0) 3 days ago')).toBe(true);
+  expect(isContainerStopped('Up 4 hours (healthy)')).toBe(false);
 });

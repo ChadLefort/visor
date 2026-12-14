@@ -1,6 +1,6 @@
 import { amount, BYTE_UNITS, formatBytes, unitFor } from '../bytes';
 import { DISK_FULL_PERCENT, DISK_WARN_PERCENT } from './beszel-system';
-import type { ServerSystem } from './beszel-system';
+import type { ContainerHealth, ServerSystem } from './beszel-system';
 
 export const formatUsage = ({ used, total }: { used: number; total: number }) => {
   const unit = unitFor(total);
@@ -87,3 +87,52 @@ export const SERVER_STATUS_TEXT: Record<ServerSystem['status'], string> = {
 
 export const statusText = ({ status, uptime }: Pick<ServerSystem, 'status' | 'uptime'>) =>
   status === 'up' && uptime !== undefined ? formatUptime(uptime) : SERVER_STATUS_TEXT[status];
+
+export const CONTAINER_HEALTH_TEXT: Record<ContainerHealth, string> = {
+  none: 'No check',
+  starting: 'Starting',
+  healthy: 'Healthy',
+  unhealthy: 'Unhealthy',
+};
+
+export const formatTemperature = (celsius: number) => `${Math.round(celsius)} °C`;
+
+export const formatContainerCpu = (cpu: number) =>
+  cpu < 1 ? `${cpu.toFixed(1)}%` : formatPercent(cpu);
+
+export const shortImage = (image: string) =>
+  image.replace(/^docker\.io\/(library\/)?/, '').replace(/^library\//, '');
+
+const STATUS_UNIT_SECONDS: readonly (readonly [string, number])[] = [
+  ['mo', 2_592_000],
+  ['w', 604_800],
+  ['d', 86_400],
+  ['h', 3600],
+  ['mi', 60],
+  ['s', 1],
+];
+
+export const statusUptimeSeconds = (status?: string) => {
+  if (!status?.startsWith('Up ')) return -1;
+
+  const [, rawCount, rawUnit] = status.split(' ');
+
+  if (!rawCount || !rawUnit) return 0;
+
+  if (rawCount === 'Less') return 30;
+
+  const count = rawCount === 'a' || rawCount === 'an' ? 1 : Number(rawCount);
+
+  if (!Number.isFinite(count)) return 0;
+
+  const lower = rawUnit.toLowerCase();
+
+  for (const [prefix, seconds] of STATUS_UNIT_SECONDS) {
+    if (lower.startsWith(prefix)) return count * seconds;
+  }
+
+  return 0;
+};
+
+export const isContainerStopped = (status?: string) =>
+  Boolean(status && /^(Exited|Dead|Created|Paused)/i.test(status));

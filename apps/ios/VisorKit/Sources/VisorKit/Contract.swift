@@ -75,6 +75,7 @@ struct Contract: Decodable, Sendable {
   let stageColors: [String: String]
   let runs: RunWords
   let serverStatuses: [String]
+  let containerHealths: [String]
   let beszel: ServerText.Rules
   let workspaceRuntimes: [String]
   let ticketKinds: [String: TicketKindRules]

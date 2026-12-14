@@ -16,12 +16,16 @@ public enum ServerText {
     let warnPercent: Double
     let fullPercent: Double
     let statusText: [String: String]
+    let containerHealthText: [String: String]
     let niceByteSteps: [Double]
     let busyContainers: Int
     let rangeSpans: [String: String]
   }
 
   private static let byteUnits = ["B", "KB", "MB", "GB", "TB"]
+  private static let statusUnits: [(String, Double)] = [
+    ("mo", 2_592_000), ("w", 604_800), ("d", 86_400), ("h", 3600), ("mi", 60), ("s", 1),
+  ]
 
   public static var busyContainerLimit: Int { Contract.shared.beszel.busyContainers }
 
@@ -51,8 +55,61 @@ public enum ServerText {
 
   public static func percent(_ value: Double) -> String { "\(Int(value.rounded()))%" }
 
+  public static func temperature(_ celsius: Double) -> String { "\(Int(celsius.rounded())) °C" }
+
   public static func containerCPU(_ value: Double) -> String {
     value < 1 ? String(format: "%.1f%%", value) : percent(value)
+  }
+
+  public static func containerHealth(_ health: ContainerHealth) -> String {
+    Contract.shared.beszel.containerHealthText[health.rawValue] ?? health.rawValue.capitalized
+  }
+
+  public static func shortImage(_ image: String) -> String {
+    if image.hasPrefix("docker.io/library/") {
+      return String(image.dropFirst("docker.io/library/".count))
+    }
+
+    if image.hasPrefix("docker.io/") {
+      return String(image.dropFirst("docker.io/".count))
+    }
+
+    if image.hasPrefix("library/") {
+      return String(image.dropFirst("library/".count))
+    }
+
+    return image
+  }
+
+  public static func statusUptimeSeconds(_ status: String?) -> Double {
+    guard let status, status.hasPrefix("Up ") else { return -1 }
+
+    let parts = status.split(separator: " ")
+
+    guard parts.count >= 3 else { return 0 }
+
+    let rawCount = String(parts[1])
+    let rawUnit = String(parts[2]).lowercased()
+
+    if rawCount == "Less" { return 30 }
+
+    let count: Double =
+      rawCount == "a" || rawCount == "an" ? 1 : (Double(rawCount) ?? 0)
+
+    for (prefix, seconds) in statusUnits where rawUnit.hasPrefix(prefix) {
+      return count * seconds
+    }
+
+    return 0
+  }
+
+  public static func isContainerStopped(_ status: String?) -> Bool {
+    guard let status else { return false }
+
+    let lower = status.lowercased()
+
+    return lower.hasPrefix("exited") || lower.hasPrefix("dead")
+      || lower.hasPrefix("created") || lower.hasPrefix("paused")
   }
 
   public static func status(_ status: ServerStatus, uptime: Double?) -> String {
@@ -111,16 +168,20 @@ public enum ServerText {
   }
 
   public static func footerFacts(
-    temperature: Double?, containers: Int?, load: [Double]?
+    temperature: Double?, containers: Int?, load: [Double]?, unhealthyContainers: Int? = nil
   ) -> [String] {
     var parts: [String] = []
 
-    if let temperature { parts.append("\(Int(temperature.rounded())) °C") }
+    if let temperature { parts.append(self.temperature(temperature)) }
 
     if let containers {
       parts.append("\(containers) \(containers == 1 ? "container" : "containers")")
     } else if let oneMinute = load?.first {
       parts.append(formatLoad(oneMinute))
+    }
+
+    if let unhealthyContainers, unhealthyContainers > 0 {
+      parts.append("\(unhealthyContainers) unhealthy")
     }
 
     return parts

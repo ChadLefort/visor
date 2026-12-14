@@ -1,8 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { OVERVIEW_RANGES, SERVER_RANGE_SPANS } from '@visor/shared/integrations/beszel';
-import type { ServerCard, ServerRange, ServersOverview } from '@visor/shared/integrations/beszel';
+import type {
+  ContainersOverview,
+  ServerCard,
+  ServerRange,
+  ServersOverview,
+} from '@visor/shared/integrations/beszel';
 import { formatPercent, formatUsage, statusText } from '@visor/shared/integrations/beszel-format';
+import { Segment } from '@visor/ui/controls/controls';
 import { relativeTime } from '@visor/ui/display-time';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { Bone, range, skeleton, wave } from '@visor/ui/feedback/Skeleton';
@@ -10,8 +16,9 @@ import { Empty } from '@visor/ui/feedback/ui';
 import { BeszelIcon } from '@visor/ui/marks/BrandIcons';
 import { persistedStore } from '@visor/ui/state/persisted';
 import { ExternalLink, TriangleAlert } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import type { FC } from 'react';
+import { RadioGroup } from 'react-aria-components';
 import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
@@ -19,12 +26,46 @@ import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 import { useNow } from '~/web/shared/useNow';
 
 import { Sparkline } from './charts';
+import { ContainerInspector } from './ContainerInspector';
+import type { InspectedContainer } from './ContainerInspector';
+import { ContainerTable } from './ContainerTable';
 import { NetworkRate, RangePicker } from './parts';
-import { serversOptions } from './queries';
+import { containersOptions, serversOptions } from './queries';
+import { SERVERS_VIEWS } from './range-search';
+import type { ServersTab } from './range-search';
 import { ServerMeter, ServerMeterSkeleton } from './ServerMeter';
 
 import '~/web/panels/assets/panels.css';
 import './assets/servers.css';
+
+const VIEW_LABELS: Record<ServersTab, string> = {
+  systems: 'Systems',
+  containers: 'Containers',
+};
+
+const ViewPicker: FC<{ value: ServersTab; onChange: (view: ServersTab) => void }> = ({
+  value,
+  onChange,
+}) => (
+  <RadioGroup
+    aria-label="Servers view"
+    orientation="horizontal"
+    value={value}
+    onChange={(chosen) => {
+      const next = SERVERS_VIEWS.find((item) => item === chosen);
+
+      if (next) onChange(next);
+    }}
+  >
+    <div className="segmented">
+      {SERVERS_VIEWS.map((view) => (
+        <Segment key={view} value={view}>
+          {VIEW_LABELS[view]}
+        </Segment>
+      ))}
+    </div>
+  </RadioGroup>
+);
 
 const peakOf = (card: ServerCard) => Math.max(0, ...card.spark.map(([, value]) => value));
 
@@ -37,13 +78,17 @@ const SystemFoot: FC<{ system: ServerCard }> = ({ system }) => {
     system.containers === undefined
       ? system.load && `load ${system.load[0].toFixed(1)}`
       : `${system.containers} ${system.containers === 1 ? 'container' : 'containers'}`,
-  ].filter(Boolean);
+    system.unhealthyContainers ? `${system.unhealthyContainers} unhealthy` : undefined,
+  ].filter((fact): fact is string => Boolean(fact));
 
   return (
     <p className="server-card-foot">
       {system.network && <NetworkRate network={system.network} />}
       {facts.map((fact) => (
-        <span key={fact}> · {fact}</span>
+        <span key={fact} className={fact.endsWith('unhealthy') ? 'server-foot-danger' : undefined}>
+          {' '}
+          · {fact}
+        </span>
       ))}
     </p>
   );
@@ -267,33 +312,104 @@ const Subtitle: FC<{ overview: ServersOverview }> = ({ overview }) => {
   );
 };
 
-export const ServersView: FC = () => {
-  const range = useSearch({ strict: false, select: (search) => search.range }) ?? '1h';
-  const navigate = useNavigate();
-  const overview = useQuery(serversOptions(range));
+const FleetEmpty: FC<{ data: ContainersOverview }> = ({ data }) => {
+  if (!data.connected) {
+    return (
+      <Empty
+        title={data.error ? "Visor can't read Beszel" : 'Connect Beszel'}
+        action={<ConnectorsLink />}
+      >
+        {data.error ??
+          'Add your Beszel hub and an API token in Connectors, and its containers show here.'}
+      </Empty>
+    );
+  }
+
+  return (
+    <Empty title="No containers yet" action={data.url && <OpenBeszel url={data.url} />}>
+      Beszel reports no containers across your systems right now.
+    </Empty>
+  );
+};
+
+const FleetContainersList: FC<{ data: ContainersOverview; onRetry: () => void }> = ({
+  data,
+  onRetry,
+}) => {
+  const now = useNow(10_000);
+  const [inspected, setInspected] = useState<InspectedContainer | null>(null);
+  const hostCount = new Set(data.containers.map((item) => item.systemId)).size;
+
+  const hosts = data.systems.filter((system) =>
+    data.containers.some((item) => item.systemId === system.id),
+  );
+
+  return (
+    <>
+      <p className="page-title-detail">
+        {data.containers.length} {data.containers.length === 1 ? 'container' : 'containers'} across{' '}
+        {hostCount} {hostCount === 1 ? 'system' : 'systems'}
+        {data.readAt && ` · updated ${relativeTime(data.readAt, now)}`}
+      </p>
+      {data.error && (
+        <ErrorNotice retry={onRetry}>{data.error} These are its last readings.</ErrorNotice>
+      )}
+      <ContainerTable
+        containers={data.containers}
+        showHost
+        hosts={hosts}
+        onInspect={(item) =>
+          setInspected({ systemId: item.systemId, systemName: item.system, container: item })
+        }
+      />
+      {inspected && (
+        <ContainerInspector
+          key={`${inspected.systemId}/${inspected.container.id ?? inspected.container.name}`}
+          target={inspected}
+          showHostLink
+          onClose={() => setInspected(null)}
+        />
+      )}
+    </>
+  );
+};
+
+const FleetContainers: FC = () => {
+  const fleet = useQuery(containersOptions());
+
+  if (fleet.isPending) {
+    return (
+      <>
+        <p className="page-title-detail" {...skeleton('Reading containers')}>
+          <Bone width={240} />
+        </p>
+        <section className="server-panel" aria-hidden="true" data-skeleton>
+          <Bone height={320} className="bone-box" />
+        </section>
+      </>
+    );
+  }
+
+  if (fleet.error) return <QueryErrorNotice query={fleet} />;
+
+  if (!fleet.data) return null;
+
+  return fleet.data.containers.length > 0 ? (
+    <FleetContainersList data={fleet.data} onRetry={() => void fleet.refetch()} />
+  ) : (
+    <FleetEmpty data={fleet.data} />
+  );
+};
+
+const SystemsOverviewBody: FC<{
+  range: ServerRange;
+  overview: ReturnType<typeof useQuery<ServersOverview>>;
+}> = ({ range, overview }) => {
   const data = overview.data;
   const shape = useRememberedShape(data);
 
   return (
-    <section className="page page-wide servers-view" aria-labelledby="servers-title">
-      <header className="page-header">
-        <div className="page-title">
-          <h1 id="servers-title">Servers</h1>
-        </div>
-        <div className="page-actions">
-          <RangePicker
-            ranges={OVERVIEW_RANGES}
-            value={range}
-            onChange={(next) =>
-              void navigate({ to: '/servers', search: next === '1h' ? {} : { range: next } })
-            }
-          />
-          {overview.isPending && (
-            <Bone width={158} height="var(--control-height)" className="bone-box" />
-          )}
-          {data?.url && <OpenBeszel url={data.url} />}
-        </div>
-      </header>
+    <>
       {data?.connected && data.systems.length > 0 && <Subtitle overview={data} />}
       {overview.isPending && <ServersSkeleton {...shape} />}
       {overview.error && <QueryErrorNotice query={overview} />}
@@ -310,6 +426,60 @@ export const ServersView: FC = () => {
             <SystemCard key={system.id} system={system} range={range} />
           ))}
         </ul>
+      )}
+    </>
+  );
+};
+
+export const ServersView: FC = () => {
+  const range = useSearch({ strict: false, select: (search) => search.range }) ?? '1h';
+
+  const view: ServersTab = useSearch({
+    strict: false,
+    select: (search) => (search.view === 'containers' ? 'containers' : 'systems'),
+  });
+
+  const navigate = useNavigate();
+  const overview = useQuery(serversOptions(range));
+
+  return (
+    <section className="page page-wide servers-view" aria-labelledby="servers-title">
+      <header className="page-header">
+        <div className="page-title">
+          <h1 id="servers-title">Servers</h1>
+        </div>
+        <div className="page-actions">
+          <ViewPicker
+            value={view}
+            onChange={(next) =>
+              void navigate({
+                to: '/servers',
+                search: {
+                  ...(range !== '1h' ? { range } : {}),
+                  ...(next === 'containers' ? { view: next } : {}),
+                },
+              })
+            }
+          />
+          {view === 'systems' && (
+            <RangePicker
+              ranges={OVERVIEW_RANGES}
+              value={range}
+              onChange={(next) =>
+                void navigate({ to: '/servers', search: next === '1h' ? {} : { range: next } })
+              }
+            />
+          )}
+          {overview.isPending && (
+            <Bone width={158} height="var(--control-height)" className="bone-box" />
+          )}
+          {overview.data?.url && <OpenBeszel url={overview.data.url} />}
+        </div>
+      </header>
+      {view === 'containers' ? (
+        <FleetContainers />
+      ) : (
+        <SystemsOverviewBody range={range} overview={overview} />
       )}
     </section>
   );
