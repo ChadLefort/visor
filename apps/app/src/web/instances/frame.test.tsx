@@ -9,6 +9,7 @@ import { WithRouter } from '~/web/router/test-router.fixture';
 
 import {
   activeMessage,
+  displayedFrameUrl,
   dropInstance,
   framedActive,
   framedInsets,
@@ -24,8 +25,10 @@ import {
   showInstance,
   switchPage,
   switchRequest,
+  useFramedState,
 } from './frame';
 import { InstanceFrame } from './InstanceFrame';
+import { rememberInstancePage } from './recovery';
 import { switchInstance } from './useInstances';
 
 const tower = 'https://visor-tower.example.com';
@@ -376,6 +379,132 @@ it('keeps ready frames warm across switches and skips network calls when returni
   expect(await switchInstance(mac, '/chat/chat-9')).toBe(true);
   expect(calls).toBe(1);
   expect(render()).toContain(`<iframe src="${mac}/api/auth/linked?claim=abc"`);
+
+  let pendingPage: string | undefined;
+
+  const Probe = () => {
+    pendingPage = useFramedState().frames[mac]?.pendingNavigation?.page;
+
+    return null;
+  };
+
+  renderToStaticMarkup(<Probe />);
+  expect(pendingPage).toBe('/chat/chat-9');
+});
+
+it('cancels an in-flight cold switch when returning home or jumping to a warm frame', async () => {
+  stubWindow(true);
+
+  const studio = 'https://studio.example.com';
+  let release!: (response: Response) => void;
+
+  globalThis.fetch = (async () =>
+    new Promise<Response>((resolve) => {
+      release = resolve;
+    })) as unknown as typeof fetch;
+
+  resumeInstance(mac, '/chat/mac-1');
+  heardFrom(mac, true);
+
+  const slow = switchInstance(studio);
+
+  await switchInstance(tower);
+  release(Response.json({ url: `${studio}/api/auth/linked?claim=slow`, from: tower }));
+  expect(await slow).toBe(true);
+  expect(render()).not.toContain(studio);
+
+  const slowAgain = switchInstance(studio);
+
+  await switchInstance(mac, '/chat/mac-2');
+  release(Response.json({ url: `${studio}/api/auth/linked?claim=slow2`, from: tower }));
+  expect(await slowAgain).toBe(true);
+  expect(render()).not.toContain(studio);
+  expect(render()).toContain('data-visible');
+});
+
+it('keeps a warm frame visible while a cold peer loads behind it', () => {
+  stubWindow(true);
+
+  const studio = 'https://studio.example.com';
+
+  resumeInstance(mac, '/chat/mac-1');
+  heardFrom(mac, true);
+  resumeInstance(studio, '/chat/studio-1', { cover: false });
+
+  expect(
+    displayedFrameUrl({
+      active: studio,
+      previous: mac,
+      mounted: [mac, studio],
+      recent: [mac, studio],
+      frames: {
+        [mac]: {
+          url: mac,
+          src: '/chat/mac-1',
+          page: '/chat/mac-1',
+          opened: 1,
+          state: 'ready',
+          navigates: true,
+          cover: false,
+        },
+        [studio]: {
+          url: studio,
+          src: '/chat/studio-1',
+          page: '/chat/studio-1',
+          opened: 2,
+          state: 'loading',
+          navigates: false,
+          cover: false,
+        },
+      },
+      opened: 2,
+    }),
+  ).toBe(mac);
+
+  const markup = render();
+
+  expect(markup).toContain(`data-visible="true"`);
+  expect(markup).toContain(`<iframe src="${mac}/chat/mac-1"`);
+  expect(markup).toContain(`<iframe src="${studio}/chat/studio-1"`);
+
+  heardFrom(studio, true);
+  expect(render()).toContain(`data-visible="true"`);
+  dropInstance(studio);
+});
+
+it('strips query strings from remembered pages for linked sign-in and does not poison cross-site switches', async () => {
+  const assigned: string[] = [];
+  const stub = stubWindow(false);
+
+  stub.location.assign = (url: string) => assigned.push(url);
+  rememberInstancePage(mac, '/work/PROJ-7?tab=diff');
+
+  const sent: unknown[] = [];
+
+  globalThis.fetch = (async (_input: unknown, init?: RequestInit) => {
+    const body = JSON.parse(typeof init?.body === 'string' ? init.body : '{}') as {
+      url: string;
+      next?: string;
+    };
+
+    sent.push(body);
+
+    return Response.json({
+      url: `${body.url}/api/auth/linked?claim=abc${body.next ? `&next=${encodeURIComponent(body.next)}` : ''}`,
+      from: tower,
+    });
+  }) as unknown as typeof fetch;
+
+  expect(await switchInstance(mac)).toBe(true);
+  expect(sent[0]).toEqual({ url: mac, next: '/work/PROJ-7' });
+
+  expect(await switchInstance(local, '/chat/deep-1')).toBe(true);
+  expect(await switchInstance(local)).toBe(true);
+  expect(sent.slice(1)).toEqual([{ url: local, next: '/chat/deep-1' }, { url: local }]);
+  expect(assigned).toEqual([
+    `${local}/api/auth/linked?claim=abc&next=%2Fchat%2Fdeep-1`,
+    `${local}/api/auth/linked?claim=abc`,
+  ]);
 });
 
 it('stops after one roundtrip when linked sign-in succeeds or reports the peer unreachable', async () => {

@@ -392,9 +392,11 @@ test.each(['darwin', 'linux'] as const)(
       `${joined.url}/chat/abc`,
       `${joined.url}/chat/abc`,
     ]);
-    expect(
-      webview.scripts.slice(beforeScripts).some((script) => script.includes('visorDesktop')),
-    ).toBe(true);
+
+    const injected = webview.scripts.slice(beforeScripts);
+
+    expect(injected.some((script) => script.includes('visorDesktop'))).toBe(true);
+    expect(injected.every((script) => !script.includes(token))).toBe(true);
     expect(external).toEqual([]);
     expect(messageBoxes).toEqual([]);
   },

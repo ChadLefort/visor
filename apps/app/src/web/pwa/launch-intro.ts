@@ -65,7 +65,7 @@ export const launchIntroScript = `if (!window.${LAUNCH_HANDLED}) {
     document.documentElement.dataset.${QUIET_START} = '';
   let css = '';
   if (framed) css = '.launch-intro{display:none!important}';
-  else if (window.visorDesktop && elapsed < ${INTRO_MS})
+  else if (window.visorDesktop && !returned && elapsed < ${INTRO_MS})
     css = ${JSON.stringify(shown('FADE_DELAY', 'EYE_DELAY'))}
       .replace('FADE_DELAY', (${INTRO_MS} - elapsed) + 'ms').replace('EYE_DELAY', -elapsed + 'ms');
   if (css) {

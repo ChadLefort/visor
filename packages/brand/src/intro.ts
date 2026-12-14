@@ -26,19 +26,16 @@ export const SCAN = [...LOOK, 0, 0, 0, 0, 0];
 export const SCAN_MS = SCAN.length * 100;
 
 const FLICKER = [
-  [100, true],
-  [160, false],
-  [220, true],
-  [280, false],
-  [360, true],
+  [40, true],
+  [85, false],
+  [130, true],
 ] as const;
 
-// A brisk look: the whole intro is under a second and a half, so it never holds the app back long.
-const SWEEP = { from: 450, step: 35 };
+const SWEEP = { from: 160, step: 22 };
 
-export const INTRO_MS = SWEEP.from + LOOK.length * SWEEP.step + 100;
+export const INTRO_MS = SWEEP.from + LOOK.length * SWEEP.step + 40;
 
-export const INTRO_FADE_MS = 200;
+export const INTRO_FADE_MS = 160;
 
 export type IntroFrame = {
   lit: boolean;

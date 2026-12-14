@@ -55,7 +55,7 @@ The desktop app shares automatically on startup if sharing was enabled or custom
 
 ## Name and switch instances
 
-Add instances under Settings, Instances and switch between them from the top of the sidebar, from the Command Palette, or with **Option-Command-1–9** (**Alt-Ctrl-1–9** off macOS). On iPhone, you can also switch directly from the instance menu at the top of Home.
+Add instances under Settings, Instances and switch between them from the top of the sidebar, from the Command Palette, or with **Option-Command-1-9** (**Alt+Shift+1-9** off macOS). On iPhone, you can also switch directly from the instance menu at the top of Home.
 
 Give each instance a distinct name and badge (a colored initial, a hardware icon like laptop/desktop/server, or an OS icon such as Apple, Ubuntu, Debian, Fedora, Arch, NixOS, Linux or Raspberry Pi). Sidebar and Needs you rows identify remote instances by their badge.
 

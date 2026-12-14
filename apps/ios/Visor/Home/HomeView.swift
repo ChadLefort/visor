@@ -95,7 +95,10 @@ struct HomeView: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
           }
-          .accessibilityLabel(app.viewing != nil ? "Showing \(shown.name)" : "Switch Visor, \(shown.name)")
+          .accessibilityLabel(
+            app.switchingTo.map { "Switching to \($0.name)" }
+              ?? (app.viewing != nil ? "Showing \(shown.name)" : "Switch Visor, \(shown.name)")
+          )
           .sensoryFeedback(.selection, trigger: app.shownInstance?.url)
         }
       }

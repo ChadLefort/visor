@@ -17,7 +17,12 @@ extension AppModel {
   func openInstance(_ instance: LinkMember) async throws {
     sidebarOpen = false
 
-    if instance.url == group.link?.selfURL, ownVisor == nil { return }
+    if instance.url == group.link?.selfURL, ownVisor == nil {
+      switchGeneration += 1
+      switchingTo = nil
+
+      return
+    }
 
     if instance.url == ownURL { return switchHome() }
 
@@ -48,10 +53,10 @@ extension AppModel {
   }
 
   func switchHome() {
-    guard let ownVisor else { return }
-
     switchGeneration += 1
     switchingTo = nil
+
+    guard let ownVisor else { return }
 
     let outgoing = client?.server.origin
 

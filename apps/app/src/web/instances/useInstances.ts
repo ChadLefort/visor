@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { needsOwnerDecision } from '@visor/shared/chats/ticket';
 import { InstanceOnlineSchema, InstanceStatusSchema } from '@visor/shared/link/instances';
 import type { Instance } from '@visor/shared/link/instances';
-import { isSafeNext } from '@visor/shared/link/link';
+import { isSafeNext, signInNext } from '@visor/shared/link/link';
 import { settingsPage } from '@visor/shared/navigation/web-shell';
 import { isLoopbackHost } from '@visor/shared/network';
 import { call } from '@visor/ui/api';
@@ -17,6 +18,7 @@ import { desktopBridge, useDesktopInstances } from '~/web/shared/desktop-bridge'
 import {
   activateWarmInstance,
   askFrameToSwitch,
+  framable,
   framesInstance,
   hasWarmFrame,
   inInstanceFrame,
@@ -24,7 +26,7 @@ import {
   showInstance,
   useFramedInstance,
 } from './frame';
-import { rememberedInstancePage, rememberInstancePage, rememberOfflineInstances } from './recovery';
+import { rememberedInstancePage, rememberOfflineInstances } from './recovery';
 
 const api = hc<LinkApp>('/api');
 
@@ -97,7 +99,7 @@ export const useLinkedNowActivity = () =>
         if (item.snoozedUntil) continue;
 
         if (item.status === 'running') working += 1;
-        else if (item.status === 'blocked' || item.status === 'approval') needs += 1;
+        else if (needsOwnerDecision(item)) needs += 1;
       }
 
       return working || needs ? [[instance.url, { working, needs }] as const] : [];
@@ -145,7 +147,7 @@ const listedChoices = (
   ];
 };
 
-export const useListedInstances = (): InstanceChoice[] => {
+export const useListedInstancesState = () => {
   const desktop = useDesktopInstances();
   const settings = useSettings(!desktop);
   const listed = desktop ?? settings.data?.settings.instances ?? [];
@@ -158,8 +160,10 @@ export const useListedInstances = (): InstanceChoice[] => {
     if (ready) rememberOfflineInstances(OfflineInstancesSchema.parse(JSON.parse(metadata)));
   }, [metadata, ready]);
 
-  return listed.length ? choices : [];
+  return { listed: listed.length ? choices : [], ready };
 };
+
+export const useListedInstances = (): InstanceChoice[] => useListedInstancesState().listed;
 
 export const useCachedInstances = () => {
   const desktop = useDesktopInstances();
@@ -167,7 +171,7 @@ export const useCachedInstances = () => {
 
   const status = useQuery<Record<string, boolean>>({
     queryKey: INSTANCE_STATUS_KEY,
-    queryFn: () => Promise.resolve({}),
+    queryFn: ({ signal }) => instanceStatus(InstanceStatusSchema, {}, signal),
     enabled: false,
   });
 
@@ -242,9 +246,11 @@ const resolveOpening = async (
     return { ok: true, page: fallback, elsewhere: false };
   }
 
+  const safeNext = signInNext(next);
+
   try {
     const response = await api.link['sign-in'].$post({
-      json: { url, ...(next !== undefined ? { next } : {}) },
+      json: { url, ...(safeNext !== undefined ? { next: safeNext } : {}) },
     });
 
     if (response.ok) {
@@ -260,7 +266,10 @@ const resolveOpening = async (
         };
       }
     } else if (response.status === 502 || response.status === 503 || response.status === 504) {
-      return { ok: false };
+      const body = await response.json().catch(() => undefined);
+      const error = typeof body === 'object' && body && 'error' in body ? String(body.error) : '';
+
+      if (!error.toLowerCase().includes('certificate')) return { ok: false };
     }
   } catch {
     // Fall back to the status probe when sign-in isn't available or the instance isn't linked.
@@ -292,6 +301,9 @@ const sanitizeNext = (next?: string): string | undefined => {
   return isSafeNext(next) ? next : (settingsPage(next) ?? '/');
 };
 
+export const cancelSwitch = () =>
+  switchingStore.setState((state) => ({ target: null, attempt: state.attempt + 1 }));
+
 const beginSwitch = (url: string, name?: string) => {
   const attempt = switchingStore.getState().attempt + 1;
 
@@ -318,18 +330,21 @@ export const switchInstance = async (
   const url = listed ? desktopInstanceUrl(listed, address, name) : address;
 
   if (!url) {
+    cancelSwitch();
     window.open(`${address}${explicit ?? '/'}`, '_blank', 'noopener');
 
     return true;
   }
 
   if (!desktop && inInstanceFrame()) {
+    cancelSwitch();
     askFrameToSwitch(url, explicit ?? '/');
 
     return true;
   }
 
   if (!desktop && url === window.location.origin) {
+    cancelSwitch();
     showInstance(null);
 
     if (explicit && explicit !== '/') openHere(explicit);
@@ -338,12 +353,15 @@ export const switchInstance = async (
   }
 
   if (!desktop && hasWarmFrame(url)) {
+    cancelSwitch();
     activateWarmInstance(url, explicit);
 
     return true;
   }
 
-  const targetPage = explicit ?? (desktop ? undefined : (rememberedInstancePage(url) ?? '/'));
+  const targetPage =
+    explicit ?? (!desktop && framable(url) ? (rememberedInstancePage(url) ?? '/') : undefined);
+
   const attempt = beginSwitch(url, name);
 
   try {
@@ -358,7 +376,6 @@ export const switchInstance = async (
     } else if (framesInstance(url, opened.elsewhere)) {
       resumeInstance(url, opened.page, { cover: false });
     } else {
-      rememberInstancePage(url, targetPage ?? '/');
       window.location.assign(`${url}${opened.page}`);
     }
 

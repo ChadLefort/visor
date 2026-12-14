@@ -217,4 +217,34 @@ struct InstanceSwitchingTests {
     #expect(app.tab == .work)
     #expect(app.path == [.conversation("studio-chat")])
   }
+
+  @Test func returningHomeCancelsInFlightSwitch() async throws {
+    let (home, remote) = try makeClients()
+    let app = AppModel(showing: home)
+
+    defer {
+      app.group.forget()
+      app.live.follow(nil, surfaces: false, arrived: { _ in }, signedOut: {})
+      UserDefaults.standard.removeObject(forKey: AppModel.shownInstanceKey)
+    }
+
+    await app.group.load()
+
+    let studioMember = try #require(app.group.link?.members.first { $0.url == studio })
+    let macMember = try #require(app.group.link?.members.first { $0.url == mac })
+
+    app.group.keep(remote, for: studioMember)
+
+    let before = app.switchGeneration
+
+    app.switchHome()
+    #expect(app.switchGeneration > before)
+
+    let afterHome = app.switchGeneration
+
+    await app.switchTo(macMember)
+    #expect(app.switchGeneration > afterHome)
+    #expect(app.viewing == nil)
+    #expect(app.switchingTo == nil)
+  }
 }

@@ -1,6 +1,7 @@
 import { afterEach, expect, it } from 'bun:test';
 
 import { RECOVERY_KEY } from '@visor/shared/link/instances';
+import { resumeAppPage } from '@visor/shared/link/link';
 import { memoryStorage } from '@visor/testing/memory-storage.fixture';
 import { clearPersistedStores } from '@visor/ui/state/persisted';
 
@@ -11,7 +12,6 @@ import {
   rememberInstance,
   rememberOfflineInstances,
   rememberPage,
-  resumePage,
 } from './recovery';
 
 const items = memoryStorage();
@@ -71,9 +71,11 @@ it('keeps only the destination of a one-time sign-in for recovery', () => {
 
   rememberInstance(origin, '/api/auth/linked?claim=secret&next=%2Fchat%2Fchat-2');
   expect(readResume().instance).toEqual({ url: origin, page: '/chat/chat-2' });
-  expect(resumePage('/api/auth/linked?claim=secret&next=%2Fapi%2Fauth%2Fsign-out')).toBe('/');
-  expect(resumePage('/api/auth/linked?claim=secret&next=%2F%2Fevil.example')).toBe('/');
-  expect(resumePage('/api/auth/sign-out')).toBe('/');
+  expect(resumeAppPage('/api/auth/linked?claim=secret&next=%2Fapi%2Fauth%2Fsign-out')).toBe('/');
+  expect(resumeAppPage('/api/auth/linked?claim=secret&next=%2F%2Fevil.example')).toBe('/');
+  expect(resumeAppPage('/api/auth/sign-out')).toBe('/');
+  expect(resumeAppPage('/sign-in')).toBe('/');
+  expect(resumeAppPage('/setup')).toBe('/');
 });
 
 it("reads a framed page's report of where it is", () => {

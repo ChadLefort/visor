@@ -9,12 +9,50 @@ import {
   TicketStatusSchema,
 } from '../chats/ticket';
 import { ModelChoiceSchema } from '../models/model-options';
+import { isAppPage } from '../navigation/app-page';
 import { LinkedActivitySchema } from '../notifications/push';
 import { isDateString } from '../wire';
 import { InstanceColorSchema, InstanceIconSchema } from './instances';
 import type { InstanceColor, InstanceIcon } from './instances';
 
 export const isSafeNext = (next: string) => /^\/(?!\/)[\w/-]*$/.test(next) && next.length < 300;
+
+export const UNREMEMBERED_PAGES = /^\/(api|auth|sign-in|setup)(\/|$)/;
+
+export const rememberablePage = (page: string): string | undefined => {
+  if (!isAppPage(page)) return undefined;
+
+  const { pathname } = new URL(page, 'https://pi.invalid');
+
+  return UNREMEMBERED_PAGES.test(pathname) ? undefined : page;
+};
+
+/** A retry must not replay an expired, one-time sign-in claim. */
+export const resumeAppPage = (page: string): string => {
+  if (!isAppPage(page)) return '/';
+
+  const url = new URL(page, 'https://pi.invalid');
+
+  if (url.pathname === LINKED_SIGN_IN_PATH) {
+    const next = url.searchParams.get('next');
+
+    return next && isSafeNext(next) ? resumeAppPage(next) : '/';
+  }
+
+  return rememberablePage(page) ?? '/';
+};
+
+export const signInNext = (page: string | undefined): string | undefined => {
+  if (!page) return undefined;
+
+  if (isSafeNext(page)) return page === '/' ? undefined : page;
+
+  if (!isAppPage(page)) return undefined;
+
+  const { pathname } = new URL(page, 'https://pi.invalid');
+
+  return pathname !== '/' && isSafeNext(pathname) ? pathname : undefined;
+};
 
 export const MAX_ORIGIN_SUMMARY = 300;
 

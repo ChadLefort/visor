@@ -6,6 +6,7 @@ import { closeOpenSheets } from '~/web/dashboard/sheet/sheet-registry';
 
 import {
   activeMessage,
+  displayedFrameUrl,
   dropInstance,
   framable,
   framedPage,
@@ -23,16 +24,16 @@ import {
   switchPage,
   switchRequest,
   useFramedState,
-  warmFrameCovers,
 } from './frame';
 import type { FramedInstance } from './frame';
 import { InstanceRecovery } from './InstanceRecovery';
 import { openedAtHome, readResume, rememberInstance, rememberInstancePage } from './recovery';
-import { switchInstance, useListedInstances, useSwitchingInstance } from './useInstances';
+import { switchInstance, useListedInstancesState, useSwitchingInstance } from './useInstances';
+import type { InstanceChoice } from './useInstances';
 
 import './assets/instances.css';
 
-type Instances = ReturnType<typeof useListedInstances>;
+type Instances = readonly InstanceChoice[];
 
 const useResumeInstance = (instances: Instances) => {
   const resumed = useRef(false);
@@ -55,16 +56,16 @@ const useResumeInstance = (instances: Instances) => {
   }, [instances]);
 };
 
-const useDropRemovedFrames = (mounted: readonly string[], instances: Instances) => {
+const useDropRemovedFrames = (mounted: readonly string[], instances: Instances, ready: boolean) => {
   useEffect(() => {
-    if (!instances.length) return;
+    if (!ready) return;
 
     const listed = new Set(instances.map((instance) => instance.url));
 
     for (const url of mounted) {
       if (!listed.has(url)) dropInstance(url);
     }
-  }, [mounted, instances]);
+  }, [mounted, instances, ready]);
 };
 
 const useHostOutOfReach = (container: RefObject<HTMLDivElement | null>, covered: boolean) => {
@@ -85,7 +86,8 @@ const useHostOutOfReach = (container: RefObject<HTMLDivElement | null>, covered:
 
 type FrameSlotProps = {
   entry: FramedInstance;
-  active: boolean;
+  visible: boolean;
+  showRecovery: boolean;
   name: string;
   insetsRef: RefObject<HTMLDivElement | null>;
   instances: Instances;
@@ -93,7 +95,7 @@ type FrameSlotProps = {
 
 const useFrameSlotBridge = (
   entry: FramedInstance,
-  active: boolean,
+  visible: boolean,
   insetsRef: RefObject<HTMLDivElement | null>,
   instances: Instances,
 ) => {
@@ -123,7 +125,7 @@ const useFrameSlotBridge = (
 
     if (insetsRequest(event.data)) {
       sendInsets();
-      sendActive(active);
+      sendActive(visible);
 
       return;
     }
@@ -133,11 +135,13 @@ const useFrameSlotBridge = (
     if (page) {
       noteFramePage(url, page);
 
-      if (active) rememberInstance(url, page);
+      if (visible) rememberInstance(url, page);
       else rememberInstancePage(url, page);
 
       return;
     }
+
+    if (!visible) return;
 
     const target = switchRequest(event.data);
 
@@ -161,7 +165,7 @@ const useFrameSlotBridge = (
   }, [url]);
 
   useEffect(() => {
-    if (!active) return;
+    if (!visible) return;
 
     // The keyboard zeroes the bottom inset, which changes the measuring box's size.
     const observer = new ResizeObserver(() => sendInsets());
@@ -169,18 +173,18 @@ const useFrameSlotBridge = (
     if (insetsRef.current) observer.observe(insetsRef.current, { box: 'border-box' });
 
     return () => observer.disconnect();
-  }, [active, insetsRef]);
+  }, [visible, insetsRef]);
 
   useEffect(() => {
     if (entry.state !== 'ready') return;
 
-    sendActive(active);
+    sendActive(visible);
 
-    if (active) {
+    if (visible) {
       sendInsets();
       frame.current?.focus();
     }
-  }, [active, entry.state]);
+  }, [visible, entry.state]);
 
   const pending = entry.pendingNavigation;
 
@@ -194,23 +198,21 @@ const useFrameSlotBridge = (
   return frame;
 };
 
-const FrameSlot: FC<FrameSlotProps> = ({ entry, active, name, insetsRef, instances }) => {
-  const frame = useFrameSlotBridge(entry, active, insetsRef, instances);
+const FrameSlot: FC<FrameSlotProps> = ({
+  entry,
+  visible,
+  showRecovery,
+  name,
+  insetsRef,
+  instances,
+}) => {
+  const frame = useFrameSlotBridge(entry, visible, insetsRef, instances);
   // Which opening has loaded: until then the frame holds a blank light page, which a dark app
   // shows as a white flash, so the app's own background shows instead.
   const [loaded, setLoaded] = useState<number>();
-  const visible = active && warmFrameCovers(entry);
-
-  const showRecovery =
-    active && (entry.state === 'offline' || (entry.state === 'loading' && entry.cover));
 
   return (
-    <div
-      className="instance-frame"
-      data-visible={visible || undefined}
-      data-ready={entry.state === 'ready' || undefined}
-      inert={!visible}
-    >
+    <div className="instance-frame" data-visible={visible || undefined} inert={!visible}>
       {visible && entry.state !== 'offline' && (
         <div className="instance-frame-bar" aria-hidden="true" />
       )}
@@ -239,23 +241,24 @@ const FrameSlot: FC<FrameSlotProps> = ({ entry, active, name, insetsRef, instanc
 };
 
 export const InstanceFrame: FC = () => {
-  const { active, mounted, frames } = useFramedState();
-  const instances = useListedInstances();
+  const framedState = useFramedState();
+  const { active, mounted, frames } = framedState;
+  const { listed: instances, ready } = useListedInstancesState();
   const switching = useSwitchingInstance();
   const container = useRef<HTMLDivElement>(null);
   const insets = useRef<HTMLDivElement>(null);
 
   useResumeInstance(instances);
-  useDropRemovedFrames(mounted, instances);
+  useDropRemovedFrames(mounted, instances, ready);
 
-  const activeEntry = active ? (frames[active] ?? null) : null;
-  const covered = warmFrameCovers(activeEntry);
+  const displayed = displayedFrameUrl(framedState);
+  const covered = displayed !== null;
 
   // A phone's sidebar is a modal above everything, the frame included, so it closes as the other
   // instance shows; left open, the next tap would land on it instead.
   useEffect(() => {
     if (covered) closeOpenSheets();
-  }, [covered, active]);
+  }, [covered, displayed]);
 
   useHostOutOfReach(container, covered);
 
@@ -271,7 +274,11 @@ export const InstanceFrame: FC = () => {
         <FrameSlot
           key={entry.url}
           entry={entry}
-          active={entry.url === active}
+          visible={entry.url === displayed}
+          showRecovery={
+            entry.url === active &&
+            (entry.state === 'offline' || (entry.state === 'loading' && entry.cover))
+          }
           name={
             instances.find((instance) => instance.url === entry.url)?.name ??
             new URL(entry.url).host

@@ -1,7 +1,9 @@
 import type { WindowLook } from '@visor/shared/appearance/window-look';
 
+import { QUIET_START } from '~/web/pwa/launch-protocol';
+
 import { bridgeCalls, bridgePrologue } from './host-bridge';
-import type { DesktopBridgeTokens } from './host-bridge';
+import type { DesktopBridgePreloadTokens } from './host-bridge';
 import type { DesktopBrowserBridge, DesktopInstance } from './interactions';
 import type { DesktopMenuAction } from './menu';
 import { ownedOrigin } from './navigation';
@@ -11,7 +13,7 @@ import { ownedOrigin } from './navigation';
 // for switching, so notifications stay with this Mac even if a page reads what it sends.
 export const desktopInteractionPreload = (
   origin: string,
-  tokens: DesktopBridgeTokens,
+  tokens: DesktopBridgePreloadTokens,
   capabilities: DesktopBrowserBridge['capabilities'],
   instances: readonly DesktopInstance[] = [],
 ) => `(() => {
@@ -36,7 +38,7 @@ export const desktopInteractionPreload = (
     )}
     if ('visorDesktop' in window) return;${bridgeCalls}
     if (!isHome && typeof document === 'object' && document.documentElement) {
-      document.documentElement.dataset.quietStart = '';
+      document.documentElement.dataset[${JSON.stringify(QUIET_START)}] = '';
     }
     const notifications = isHome && ${JSON.stringify(capabilities.notifications)};
     const windowLook = isHome && ${JSON.stringify(capabilities.windowLook)};

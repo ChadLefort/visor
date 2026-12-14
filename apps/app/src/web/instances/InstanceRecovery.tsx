@@ -1,3 +1,4 @@
+import { resumeAppPage } from '@visor/shared/link/link';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { StartupLoading } from '@visor/ui/feedback/ui';
 import { useState } from 'react';
@@ -5,8 +6,7 @@ import type { FC } from 'react';
 import { Button } from 'react-aria-components';
 
 import { resumeInstance, showInstance } from './frame';
-import { resumePage } from './recovery';
-import { switchInstance, useInstanceAvailability } from './useInstances';
+import { cancelSwitch, switchInstance, useInstanceAvailability } from './useInstances';
 
 type InstanceRecoveryProps = { url: string; page: string; loading: boolean };
 
@@ -61,11 +61,17 @@ export const InstanceRecovery: FC<InstanceRecoveryProps> = ({ url, page, loading
         <div className="instance-connection-actions">
           <Button
             className="button button-primary"
-            onPress={() => resumeInstance(url, resumePage(page))}
+            onPress={() => resumeInstance(url, resumeAppPage(page))}
           >
             Retry this instance
           </Button>
-          <Button className="button button-secondary" onPress={() => showInstance(null)}>
+          <Button
+            className="button button-secondary"
+            onPress={() => {
+              cancelSwitch();
+              showInstance(null);
+            }}
+          >
             Return to home instance
           </Button>
         </div>

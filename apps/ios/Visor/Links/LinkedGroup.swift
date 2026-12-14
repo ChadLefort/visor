@@ -11,6 +11,7 @@ final class LinkedGroup {
   @ObservationIgnored private var client: VisorClient?
   @ObservationIgnored private var sessions: [String: VisorClient] = [:]
   @ObservationIgnored private var pendingSessions: [String: Task<VisorClient, any Error>] = [:]
+  @ObservationIgnored private var sessionEpoch = 0
   @ObservationIgnored private var links: [URL: LinkView] = [:]
   @ObservationIgnored private var nowByOrigin: [URL: [LinkedNow]] = [:]
   @ObservationIgnored private var poll: Task<Void, Never>?
@@ -21,6 +22,7 @@ final class LinkedGroup {
 
     // Sessions made before the home's authority came trust the group's certificates without it.
     if client.server.authority != self.client?.server.authority {
+      sessionEpoch += 1
       sessions = [:]
       for task in pendingSessions.values { task.cancel() }
       pendingSessions = [:]
@@ -50,6 +52,7 @@ final class LinkedGroup {
 
   func forget() {
     poll?.cancel()
+    sessionEpoch += 1
     for task in pendingSessions.values { task.cancel() }
     pendingSessions = [:]
     client = nil
@@ -75,7 +78,9 @@ final class LinkedGroup {
     let read = linkRead
 
     await read.load(client) { try await $0.link() }
-    if read === linkRead, let link = read.value {
+    guard read === linkRead, self.client === client else { return }
+
+    if let link = read.value {
       links[client.server.origin] = link
       members = link.linked ? link.members : []
     }
@@ -96,7 +101,7 @@ final class LinkedGroup {
 
       return read
     }
-    if now === nowRead, let answered {
+    if now === nowRead, self.client === client, let answered {
       nowByOrigin[client.server.origin] = answered
       count(answered)
     }
@@ -131,17 +136,21 @@ final class LinkedGroup {
       return VisorClient(server: origin, cookie: cookie, serverFailed: ErrorReporting.serverFailed)
     }
 
+    let epoch = sessionEpoch
+
     pendingSessions[instance.url] = task
 
     do {
       let linked = try await task.value
 
-      pendingSessions[instance.url] = nil
-      sessions[instance.url] = linked
+      if sessionEpoch == epoch {
+        pendingSessions[instance.url] = nil
+        sessions[instance.url] = linked
+      }
 
       return linked
     } catch {
-      pendingSessions[instance.url] = nil
+      if sessionEpoch == epoch { pendingSessions[instance.url] = nil }
 
       throw error
     }
@@ -150,6 +159,7 @@ final class LinkedGroup {
   func keep(_ session: VisorClient, for instance: LinkMember) { sessions[instance.url] = session }
 
   func forget(_ instance: LinkMember) {
+    sessionEpoch += 1
     pendingSessions[instance.url]?.cancel()
     pendingSessions[instance.url] = nil
     sessions[instance.url] = nil

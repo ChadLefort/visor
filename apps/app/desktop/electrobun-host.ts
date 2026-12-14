@@ -300,6 +300,7 @@ const isOwnPage = (url: unknown, origin: string) => {
 type Listed = {
   instances: () => WindowOptions['instances'];
   preload: () => string;
+  linkedPreload: () => string;
   joined: (url: unknown) => boolean;
 };
 
@@ -363,13 +364,20 @@ const loadWithSession = (
   };
 
   const injectJoined = (url: unknown) => {
-    if (current() && listed.joined(url)) view.executeJavascript(listed.preload());
+    if (current() && listed.joined(url)) view.executeJavascript(listed.linkedPreload());
   };
 
-  // oxlint-disable-next-line visor/comments -- platform: WebKitGTK blocks preload scripts and macOS freezes startup preload
+  // oxlint-disable-next-line visor/comments -- WebKitGTK runs preloads in an isolated world without __electrobunSendToHost
+  // WebKitGTK's preload runs without __electrobunSendToHost, so Linux injects on commit; macOS
+  // freezes startup preload at window creation and injects linkedPreload for joined origins.
   if (platform === 'linux') {
-    view.on('did-commit-navigation', () => {
-      if (current()) view.executeJavascript(webkitGtkPageScripts(view.id, listed.preload()));
+    view.on('did-commit-navigation', (event) => {
+      if (!current()) return;
+
+      const url = eventData(event)?.detail;
+      const script = url && !isOwnPage(url, origin) ? listed.linkedPreload() : listed.preload();
+
+      view.executeJavascript(webkitGtkPageScripts(view.id, script));
     });
     view.on('did-navigate', (event) => loaded(eventData(event)?.detail));
   } else {
@@ -530,12 +538,22 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
     frame: state.platform === 'darwin',
   };
 
+  const linkedTokens = { switching: tokens.switching };
+
   const preload = (instances: WindowOptions['instances']) =>
     desktopSessionPreload(origin, options.launchShown) +
     desktopInteractionPreload(origin, tokens, capabilities, instances) +
     desktopEditorPreload(
       origin,
       tokens,
+      instances.map((instance) => instance.url),
+    );
+
+  const linkedPreload = (instances: WindowOptions['instances']) =>
+    desktopInteractionPreload(origin, linkedTokens, capabilities, instances) +
+    desktopEditorPreload(
+      origin,
+      linkedTokens,
       instances.map((instance) => instance.url),
     );
 
@@ -546,6 +564,7 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
   const listed: Listed = {
     instances: () => state.instances,
     preload: () => preload(state.instances),
+    linkedPreload: () => linkedPreload(state.instances),
     joined: (url) => {
       if (typeof url !== 'string') return false;
 

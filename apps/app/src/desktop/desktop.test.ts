@@ -387,7 +387,7 @@ test('the window opens on its launch page at once and loads the app only once th
   expect(calls).toEqual(['window', 'app page']);
 });
 
-test('the window skips the launch page and intro when the backend is already running', async () => {
+test('the window skips the separate launch page but still shows the quick intro when the backend is already running', async () => {
   const calls: string[] = [];
 
   const state: FakeHostState = {
@@ -415,7 +415,8 @@ test('the window skips the launch page and intro when the backend is already run
 
   await application;
   expect(captured?.launchPage).toBeUndefined();
-  expect(captured?.launchShown).toBeUndefined();
+  expect(captured?.launchShown).toBeDefined();
+  expect(Math.abs((captured?.launchShown ?? 0) - Date.now())).toBeLessThan(1000);
 });
 
 test('a quit before the backend answers detaches the application once it does', async () => {

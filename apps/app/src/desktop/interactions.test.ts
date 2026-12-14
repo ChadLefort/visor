@@ -1093,7 +1093,7 @@ test("the page follows the instances the host lists now, and the host's own list
   expect(opened).toHaveLength(2);
 });
 
-test('remembers the last visited page per instance and restores it when switching back', () => {
+test('remembers the last visited page per instance and ignores stale pre-commit reports', () => {
   const tower = { name: 'Tower', url: 'https://tower.example.com:3443' };
   const opened: string[] = [];
 
@@ -1104,6 +1104,12 @@ test('remembers the last visited page per instance and restores it when switchin
 
   host.receive({ token, kind: 'page', payload: { origin, page: '/chat/mac-1' } });
   host.receive({ token, kind: 'switch', payload: tower.url });
+  host.receive({
+    token,
+    kind: 'page',
+    payload: { origin: tower.url, page: '/work/POISONED' },
+  });
+  host.navigated(`${tower.url}/`);
   host.receive({
     token: tokens.switching,
     kind: 'page',
@@ -1129,11 +1135,13 @@ test('remembers the last visited page per instance and restores it when switchin
   expect(opened.at(-1)).toBe(`${tower.url}/api/auth/linked?claim=${claim}&next=%2Fchat%2Fexplicit`);
 });
 
-test('Go menu and remote notification switches sign in through the backend and stay put when offline', async () => {
+test('Go menu and remote notification switches sign in through the backend, cancel stale switches, and stay put when offline', async () => {
   const tower = { name: 'Tower', url: 'https://tower.example.com:3443' };
   const opened: string[] = [];
   const scripts: string[] = [];
   const requested: unknown[][] = [];
+  let deferred: Promise<{ ok: true; url: string } | { ok: false }> | undefined;
+
   let answer: { ok: true; url: string } | { ok: false } = {
     ok: true,
     url: `${tower.url}/api/auth/linked?claim=${'b'.repeat(43)}&next=%2Fwork%2FPROJ-9`,
@@ -1148,7 +1156,7 @@ test('Go menu and remote notification switches sign in through the backend and s
       signInInstance: async (url, next) => {
         requested.push([url, next]);
 
-        return answer;
+        return deferred ?? answer;
       },
     },
   });
@@ -1163,9 +1171,41 @@ test('Go menu and remote notification switches sign in through the backend and s
   ]);
   expect(scripts.some((script) => script.includes('"kind":"switching"'))).toBe(true);
 
-  answer = { ok: false };
+  answer = {
+    ok: true,
+    url: `${tower.url}/api/auth/linked?claim=${'c'.repeat(43)}&next=%2Fcalendar`,
+  };
+  host.receive({
+    token,
+    kind: 'notify',
+    payload: {
+      ...notification,
+      id: 'remote-cal',
+      target: { path: '/calendar?date=2026-12-14', instance: tower.url },
+    },
+  });
+  host.clickNotification('remote-cal');
+  await eventually(() => opened.length === 2);
+  expect(requested.at(-1)).toEqual([tower.url, '/calendar']);
+  expect(opened.at(-1)).toBe(
+    `${tower.url}/api/auth/linked?claim=${'c'.repeat(43)}&next=%2Fcalendar`,
+  );
+
+  let release!: (value: { ok: true; url: string } | { ok: false }) => void;
+
+  deferred = new Promise((resolve) => {
+    release = resolve;
+  });
+  host.switchTo(tower.url);
   host.switchTo(origin);
   expect(opened.at(-1)).toBe(`${origin}/chat/home-1`);
+  release({ ok: true, url: `${tower.url}/api/auth/linked?claim=${'d'.repeat(43)}` });
+  await deferred;
+  await Promise.resolve();
+  expect(opened).toHaveLength(3);
+
+  deferred = undefined;
+  answer = { ok: false };
 
   const beforeFail = scripts.length;
 
@@ -1173,7 +1213,7 @@ test('Go menu and remote notification switches sign in through the backend and s
   await eventually(() =>
     scripts.slice(beforeFail).some((script) => script.includes('"kind":"failed"')),
   );
-  expect(opened).toHaveLength(2);
+  expect(opened).toHaveLength(3);
 });
 
 test('the window comes home from an instance it reached by navigating, not only by a switch', () => {

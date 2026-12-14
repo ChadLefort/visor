@@ -5,11 +5,11 @@ import type { WindowLook } from '@visor/shared/appearance/window-look';
 import { BrowserPartitionSchema } from '@visor/shared/browser/browser-partition';
 import {
   isLinkedSignInPage,
-  isSafeNext,
   LINKED_SIGN_IN_PATH,
   linkedSignInPage,
+  rememberablePage,
+  signInNext,
 } from '@visor/shared/link/link';
-import { isAppPage } from '@visor/shared/navigation/app-page';
 import type { ViewId } from '@visor/shared/navigation/views';
 import { isItemPage, settingsPage } from '@visor/shared/navigation/web-shell';
 import * as z from 'zod';
@@ -83,7 +83,13 @@ type InteractionContext = {
   deliverSwitchStatus: (status: DesktopSwitchStatus) => void;
   reportDone: () => void;
   instances: () => readonly DesktopInstance[];
-  view: { shown: string; home: string; switchAttempt: number };
+  view: {
+    shown: string;
+    committed: string;
+    home: string;
+    switchAttempt: number;
+    switching: boolean;
+  };
 };
 
 const SwitchSchema = z.union([
@@ -96,35 +102,13 @@ type Switching = Pick<
   'adapter' | 'instances' | 'lastPages' | 'deliverSwitchStatus' | 'view'
 >;
 
-const SKIPPED_PAGES = /^\/(api|auth|sign-in|setup)(\/|$)/;
-
-const rememberedPage = (raw: string): string | undefined => {
-  if (!isAppPage(raw)) return undefined;
-
-  const parsed = new URL(raw, 'https://pi.invalid');
-
-  if (SKIPPED_PAGES.test(parsed.pathname)) return undefined;
-
-  return raw;
-};
-
-const rememberedPathForSignIn = (lastPages: Map<string, string>, url: string) => {
-  const kept = lastPages.get(url);
-
-  if (!kept) return undefined;
-
-  const { pathname } = new URL(kept, 'https://pi.invalid');
-
-  return pathname !== '/' && isSafeNext(pathname) ? pathname : undefined;
-};
-
 const withRememberedNext = (page: string, lastPages: Map<string, string>, url: string) => {
   const query = new URLSearchParams(page.slice(LINKED_SIGN_IN_PATH.length + 1));
 
   if (query.has('next')) return page;
 
   const claim = query.get('claim') ?? '';
-  const next = rememberedPathForSignIn(lastPages, url);
+  const next = signInNext(lastPages.get(url));
 
   return next ? linkedSignInPage(claim, next) : page;
 };
@@ -133,25 +117,38 @@ const resolveSwitchPage = (
   url: string,
   page: string | undefined,
   lastPages: Map<string, string>,
+  remember = true,
 ) => {
-  if (page === undefined || page === '' || page === '/') return lastPages.get(url) ?? '/';
+  if (page === undefined || page === '' || page === '/') {
+    return remember ? (lastPages.get(url) ?? '/') : '/';
+  }
 
-  if (isLinkedSignInPage(page)) return withRememberedNext(page, lastPages, url);
+  if (isLinkedSignInPage(page)) return remember ? withRememberedNext(page, lastPages, url) : page;
 
   if (isItemPage(page)) return page;
 
   return settingsPage(page) ?? '/';
 };
 
-const openInstance = (
-  { adapter, instances, lastPages, view }: Switching,
-  url: string,
-  page?: string,
-) => {
+const cancelPendingSwitch = ({
+  deliverSwitchStatus,
+  view,
+}: Pick<Switching, 'deliverSwitchStatus' | 'view'>) => {
+  view.switchAttempt += 1;
+
+  if (view.switching) {
+    view.switching = false;
+    deliverSwitchStatus({ kind: 'idle' });
+  }
+};
+
+const openInstance = (context: Switching, url: string, page?: string) => {
+  const { adapter, instances, lastPages, view } = context;
   const instance = instances().find((listed) => listed.url === url);
 
   if (!instance) return;
 
+  cancelPendingSwitch(context);
   adapter.open(`${url}${page ?? lastPages.get(url) ?? '/'}`);
   view.shown = url;
 };
@@ -169,14 +166,9 @@ const switchToInstance = (context: Switching, url: string, explicitPage?: string
   }
 
   const attempt = ++view.switchAttempt;
+  const next = signInNext(explicitPage ?? lastPages.get(url));
 
-  const next =
-    explicitPage !== undefined
-      ? isSafeNext(explicitPage)
-        ? explicitPage
-        : undefined
-      : rememberedPathForSignIn(lastPages, url);
-
+  view.switching = true;
   deliverSwitchStatus({ kind: 'switching', url, name: instance.name });
   void adapter
     .signInInstance(url, next)
@@ -184,6 +176,7 @@ const switchToInstance = (context: Switching, url: string, explicitPage?: string
     .then((result) => {
       if (view.switchAttempt !== attempt) return;
 
+      view.switching = false;
       deliverSwitchStatus({ kind: 'idle' });
 
       if (result === undefined) {
@@ -205,7 +198,12 @@ const switchToInstance = (context: Switching, url: string, explicitPage?: string
           openInstance(
             context,
             url,
-            resolveSwitchPage(url, `${parsed.pathname}${parsed.search}`, lastPages),
+            resolveSwitchPage(
+              url,
+              `${parsed.pathname}${parsed.search}`,
+              lastPages,
+              explicitPage === undefined,
+            ),
           );
 
           return;
@@ -232,11 +230,14 @@ const switchInstance = (context: Switching, payload: unknown) => {
 
 const recordPage = (
   { lastPages, view }: Pick<InteractionContext, 'lastPages' | 'view'>,
+  home: boolean,
   payload: unknown,
 ) => {
-  if (!z.validate(PageReportSchema, payload) || payload.origin !== view.shown) return;
+  if (!z.validate(PageReportSchema, payload) || payload.origin !== view.committed) return;
 
-  const clean = rememberedPage(payload.page);
+  if (home !== (payload.origin === view.home)) return;
+
+  const clean = rememberablePage(payload.page);
 
   if (clean) lastPages.set(payload.origin, clean);
 };
@@ -340,7 +341,12 @@ const answerPaneHost = (
     );
 };
 
-const handleInteraction = (context: InteractionContext, kind: unknown, payload: unknown) => {
+const handleInteraction = (
+  context: InteractionContext,
+  home: boolean,
+  kind: unknown,
+  payload: unknown,
+) => {
   const { adapter, tickets, deliver, deliverLook, view } = context;
 
   switch (kind) {
@@ -349,7 +355,7 @@ const handleInteraction = (context: InteractionContext, kind: unknown, payload: 
 
       return;
     case 'page':
-      recordPage(context, payload);
+      recordPage(context, home, payload);
 
       return;
     case 'instances-request':
@@ -489,6 +495,7 @@ const handleNotificationClick = (
   }
 
   if (view.shown !== view.home) {
+    cancelPendingSwitch(context);
     reports.add(id);
     adapter.open(homePage(view.home, target));
     view.shown = view.home;
@@ -496,16 +503,13 @@ const handleNotificationClick = (
     return;
   }
 
+  cancelPendingSwitch(context);
   deliver({ kind: 'navigate', target: { ...target, id } });
 };
 
-const syncInstances = ({
-  adapter,
-  instances,
-  lastPages,
-  deliverInstances,
-  view,
-}: InteractionContext) => {
+const syncInstances = (context: InteractionContext) => {
+  const { adapter, instances, lastPages, deliverInstances, view } = context;
+
   deliverInstances();
 
   const listed = new Set(instances().map((instance) => instance.url));
@@ -515,6 +519,7 @@ const syncInstances = ({
   }
 
   if (view.shown !== view.home && !listed.has(view.shown)) {
+    cancelPendingSwitch(context);
     adapter.open(`${view.home}${lastPages.get(view.home) ?? '/'}`);
     view.shown = view.home;
   }
@@ -529,8 +534,9 @@ const trackNavigation = (
 
   if (parsed && shown && instances().some((instance) => instance.url === shown)) {
     view.shown = shown;
+    view.committed = shown;
 
-    const clean = rememberedPage(`${parsed.pathname}${parsed.search}`);
+    const clean = rememberablePage(`${parsed.pathname}${parsed.search}`);
 
     if (clean) lastPages.set(shown, clean);
 
@@ -538,6 +544,7 @@ const trackNavigation = (
   }
 
   view.shown = view.home;
+  view.committed = view.home;
 };
 
 export const createDesktopInteractions = (options: InteractionOptions) => {
@@ -545,7 +552,7 @@ export const createDesktopInteractions = (options: InteractionOptions) => {
   const tickets = new Map<string, DesktopNavigationTarget>();
   const lastPages = new Map<string, string>();
   const home = new URL(options.origin).origin;
-  const view = { shown: home, home, switchAttempt: 0 };
+  const view = { shown: home, committed: home, home, switchAttempt: 0, switching: false };
 
   const deliverTo = (origin: string, message: unknown) => {
     if (options.isOwnedView()) {
@@ -586,7 +593,7 @@ export const createDesktopInteractions = (options: InteractionOptions) => {
     receive: (detail: unknown) => {
       const request = options.isOwnedView() ? allowedRequest(detail, options.tokens) : undefined;
 
-      if (request) handleInteraction(context, request.kind, request.payload);
+      if (request) handleInteraction(context, request.home, request.kind, request.payload);
     },
     clickNotification: (id: string) => {
       if (options.isOwnedView()) handleNotificationClick(context, reports, id);

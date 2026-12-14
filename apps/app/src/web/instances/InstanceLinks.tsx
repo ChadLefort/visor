@@ -1,35 +1,56 @@
-import { isMac } from '@visor/ui/keys/keymap';
+import { INSTANCE_SWITCH_LIMIT, instanceSwitchChord } from '@visor/shared/navigation/keybindings';
+import { chordMatches, isMac } from '@visor/ui/keys/keymap';
 import { toast } from '@visor/ui/toasts/toast';
 import { useEffect } from 'react';
 import type { FC, ReactNode } from 'react';
 
-import { desktopBridge } from '~/web/shared/desktop-bridge';
+import { useDesktopBridge } from '~/web/shared/desktop-bridge';
 import { LinkOpener } from '~/web/shared/markdown/link-opener';
 
-import { switchInstance, useListedInstances } from './useInstances';
+import { setHostSwitching, switchInstance, useListedInstances } from './useInstances';
 
-const DIGIT = /^Digit([1-9])$/;
+const instanceIndex = (event: KeyboardEvent, count: number) => {
+  if (event.defaultPrevented) return undefined;
 
-const instanceIndex = (event: KeyboardEvent) => {
-  if (event.defaultPrevented || event.shiftKey || !event.altKey) return undefined;
+  const mac = isMac();
+  const limit = Math.min(count, INSTANCE_SWITCH_LIMIT);
 
-  const primary = isMac() ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
+  for (let index = 0; index < limit; index += 1) {
+    const chord = instanceSwitchChord(index, mac);
 
-  if (!primary) return undefined;
+    if (chord && chordMatches(chord, event, mac)) return index;
+  }
 
-  const match = DIGIT.exec(event.code);
-
-  return match ? Number(match[1]) - 1 : undefined;
+  return undefined;
 };
 
 export const InstanceLinks: FC<{ children: ReactNode }> = ({ children }) => {
   const instances = useListedInstances();
+  const bridge = useDesktopBridge();
 
   useEffect(() => {
-    if (desktopBridge() || instances.length < 2) return;
+    if (!bridge) return;
+
+    const stop = bridge.onSwitchStatus?.((status) => {
+      if (status.kind === 'switching') setHostSwitching({ url: status.url, name: status.name });
+      else if (status.kind === 'idle') setHostSwitching(null);
+      else {
+        setHostSwitching(null);
+        toast.warning(`${status.name} isn't answering.`);
+      }
+    });
+
+    return () => {
+      stop?.();
+      setHostSwitching(null);
+    };
+  }, [bridge]);
+
+  useEffect(() => {
+    if (bridge || instances.length < 2) return;
 
     const onKeyDown = (event: KeyboardEvent) => {
-      const index = instanceIndex(event);
+      const index = instanceIndex(event, instances.length);
 
       if (index === undefined) return;
 
@@ -48,7 +69,7 @@ export const InstanceLinks: FC<{ children: ReactNode }> = ({ children }) => {
     window.addEventListener('keydown', onKeyDown);
 
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [instances]);
+  }, [bridge, instances]);
 
   const open = (href: string) => {
     const address = URL.parse(href, window.location.href);

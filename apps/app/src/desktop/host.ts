@@ -195,7 +195,11 @@ const launchColorsOf = (setup: DesktopWindowSetup) => {
 const paneBridge = (application: Promise<DesktopApplication>) => ({
   paneHost: async () => (await application).paneHost(),
   paneSeen: async (seen: PaneSeen) => (await application).paneSeen(seen),
-  signInInstance: async (url: string, next?: string) => {
+});
+
+const signInBridge =
+  (application: Promise<DesktopApplication>): DesktopHostSignIn =>
+  async (url, next) => {
     const signIn = (await application).signInInstance;
 
     if (!signIn) return undefined;
@@ -203,8 +207,7 @@ const paneBridge = (application: Promise<DesktopApplication>) => ({
     const target = await signIn(url, next).catch(() => undefined);
 
     return target ? { ok: true as const, url: target } : { ok: false as const };
-  },
-});
+  };
 
 export const attachDesktopHost = (launch: DesktopLaunch, host: DesktopHost) => {
   const { setup } = launch;
@@ -216,7 +219,7 @@ export const attachDesktopHost = (launch: DesktopLaunch, host: DesktopHost) => {
     origin,
     launchPage: setup.running ? undefined : launchPage(colors.launchColors),
     ...colors,
-    launchShown: setup.running ? undefined : Date.now(),
+    launchShown: Date.now(),
     opened: launch.application,
     claimSession: createTrustedClaim(
       async () => (await launch.application).claimSession(),
@@ -233,6 +236,7 @@ export const attachDesktopHost = (launch: DesktopLaunch, host: DesktopHost) => {
     },
     onLaunchShown: launch.shown,
     ...paneBridge(launch.application),
+    signInInstance: signInBridge(launch.application),
     onPageLoaded: () => {
       void launch.application.then((application) => launch.loaded?.(application));
     },

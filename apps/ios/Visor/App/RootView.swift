@@ -198,6 +198,7 @@ private struct AppTabs: View {
             // On the root, since on the stack it overrides a directory's diff hiding the bar.
             .toolbarVisibility(barHidden(place) ? .hidden : .automatic, for: .tabBar)
           }
+          .id(app.server?.origin)
         } label: {
           Label {
             Text(place.title)

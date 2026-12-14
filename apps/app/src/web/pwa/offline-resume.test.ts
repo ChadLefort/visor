@@ -1,9 +1,8 @@
 import { expect, it } from 'bun:test';
 import { runInNewContext } from 'node:vm';
 
+import { resumeAppPage } from '@visor/shared/link/link';
 import appPages from '@visor/shared/navigation/app-page.fixtures.json';
-
-import { resumePage } from '~/web/instances/recovery';
 
 import { safePage } from './offline-resume';
 
@@ -21,14 +20,16 @@ it("keeps the offline page's resume check no laxer than the app's", () => {
     ...appPages.filter(({ kept }) => !kept).map(({ page }) => page),
     '/api/conversations',
     '/auth/login',
+    '/sign-in',
+    '/setup',
     '/api/auth/linked?next=/chat/local-1',
   ];
 
-  for (const page of kept) expect([offlinePage(page), resumePage(page)]).toEqual([page, page]);
+  for (const page of kept) expect([offlinePage(page), resumeAppPage(page)]).toEqual([page, page]);
 
   for (const page of refused) expect(offlinePage(page)).toBe('/');
 
   for (const page of [...kept, ...refused]) {
-    if (resumePage(page) === '/') expect(offlinePage(page)).toBe('/');
+    if (resumeAppPage(page) === '/') expect(offlinePage(page)).toBe('/');
   }
 });

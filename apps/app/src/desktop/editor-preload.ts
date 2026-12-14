@@ -1,7 +1,7 @@
 import { editorApiPath } from '@visor/shared/code/paths';
 
 import { bridgeCalls, bridgePrologue } from './host-bridge';
-import type { DesktopBridgeTokens } from './host-bridge';
+import type { DesktopBridgePreloadTokens } from './host-bridge';
 
 const editorApi = (origins: readonly string[]) => `{
     home,
@@ -31,7 +31,7 @@ const editorApi = (origins: readonly string[]) => `{
 
 export const desktopEditorPreload = (
   home: string,
-  tokens: DesktopBridgeTokens,
+  tokens: DesktopBridgePreloadTokens,
   origins: readonly string[],
 ) => `(() => {
   const home = ${JSON.stringify(home)};${bridgePrologue(home, origins, tokens)}

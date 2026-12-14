@@ -1,7 +1,7 @@
 import { expect, it } from 'bun:test';
 import { runInNewContext } from 'node:vm';
 
-import { INTRO_MS } from '@visor/brand/intro';
+import { INTRO_FADE_MS, INTRO_MS } from '@visor/brand/intro';
 import { LAUNCH_BACKGROUND } from '@visor/brand/palette';
 
 import { launchIntroCss, launchIntroScript } from './launch-intro';
@@ -58,18 +58,26 @@ it('shows the launch intro in the desktop window once, and not in a tab', () => 
   expect(sheet).toStartWith('@media (prefers-reduced-motion: no-preference){');
   expect(sheet).toContain(`.launch-intro{position:fixed;inset:0;z-index:200;display:grid`);
   expect(sheet).toContain(`background:var(--panel,${LAUNCH_BACKGROUND})`);
-  expect(Number(/launch-intro-out 200ms ease-out (\d+)ms forwards/.exec(sheet ?? '')?.[1])).toBe(
-    INTRO_MS,
-  );
+  expect(
+    Number(
+      new RegExp(`launch-intro-out ${INTRO_FADE_MS}ms ease-out (\\d+)ms forwards`).exec(
+        sheet ?? '',
+      )?.[1],
+    ),
+  ).toBe(INTRO_MS);
   expect(desktopHead({})).toEqual([]);
 });
 
 it("carries on from the window's launch page, and plays none once that has played", () => {
-  const [sheet] = desktopHead({ visorDesktop: {}, __visorLaunchShown: NOW - 400 });
-  const fade = Number(/launch-intro-out 200ms ease-out (\d+)ms/.exec(sheet ?? '')?.[1]);
+  const [sheet] = desktopHead({ visorDesktop: {}, __visorLaunchShown: NOW - 200 });
+
+  const fade = Number(
+    new RegExp(`launch-intro-out ${INTRO_FADE_MS}ms ease-out (\\d+)ms`).exec(sheet ?? '')?.[1],
+  );
+
   const eye = Number(/launch-intro-eye \d+ms step-end (-\d+)ms both/.exec(sheet ?? '')?.[1]);
 
-  expect([fade, eye]).toEqual([INTRO_MS - 400, -400]);
+  expect([fade, eye]).toEqual([INTRO_MS - 200, -200]);
   expect(desktopHead({ visorDesktop: {}, __visorLaunchShown: NOW - INTRO_MS })).toEqual([]);
 });
 
@@ -98,11 +106,16 @@ it('plays only the launch intro eye scan, with the mascot whole from the first f
   ]);
 
   const scan = Number(/launch-intro-eye (\d+)ms step-end both/.exec(launchIntroCss)?.[1]);
-  const fade = Number(/launch-intro-out 200ms ease-out (\d+)ms forwards/.exec(launchIntroCss)?.[1]);
+
+  const fade = Number(
+    new RegExp(`launch-intro-out ${INTRO_FADE_MS}ms ease-out (\\d+)ms forwards`).exec(
+      launchIntroCss,
+    )?.[1],
+  );
 
   expect(launchIntroCss).toContain('@media (prefers-reduced-motion: no-preference)');
   expect([scan, fade]).toEqual([shown, shown]);
   expect(stops[0]).toEqual([0, '0']);
-  expect((Number(stops[1]?.[0]) / 100) * scan).toBeCloseTo(100, 0);
+  expect((Number(stops[1]?.[0]) / 100) * scan).toBeCloseTo(40, 0);
   expect(stops[1]?.[1]).toBe('1');
 });

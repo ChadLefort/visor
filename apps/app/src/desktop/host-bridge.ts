@@ -2,6 +2,9 @@ import * as z from 'zod';
 
 export type DesktopBridgeTokens = { home: string; switching: string };
 
+export type DesktopBridgePreloadTokens =
+  DesktopBridgeTokens | { home?: undefined; switching: string };
+
 type BridgeReceiver = '__durableDesktopReceive' | '__durableEditorReceive';
 
 const BridgeRequestSchema = z.object({
@@ -28,16 +31,21 @@ export const bridgeDelivery = (receiver: BridgeReceiver, origin: string, message
 export const bridgePrologue = (
   home: string,
   origins: readonly string[],
-  tokens: DesktopBridgeTokens,
-) => `
+  tokens: DesktopBridgePreloadTokens,
+) => {
+  const hasHome = tokens.home !== undefined;
+  const allowed = hasHome ? [home, ...origins] : origins.filter((origin) => origin !== home);
+
+  return `
     // The document's own origin: an opaque, CSP-sandboxed page reads "null" here though its address
     // is listed, so it never gets the bridge.
     const here = self.origin;
-    const isHome = here === ${JSON.stringify(home)};
-    if (window !== window.top || !${JSON.stringify([home, ...origins])}.includes(here) ||
+    const isHome = ${hasHome ? `here === ${JSON.stringify(home)}` : 'false'};
+    if (window !== window.top || !${JSON.stringify(allowed)}.includes(here) ||
         typeof window.__electrobunSendToHost !== 'function') return;
     const sendToHost = window.__electrobunSendToHost;
-    const token = isHome ? ${JSON.stringify(tokens.home)} : ${JSON.stringify(tokens.switching)};`;
+    const token = ${hasHome ? `isHome ? ${JSON.stringify(tokens.home)} : ${JSON.stringify(tokens.switching)}` : JSON.stringify(tokens.switching)};`;
+};
 
 export const bridgeCalls = `
     const pending = new Map();

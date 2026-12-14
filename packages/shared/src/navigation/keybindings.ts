@@ -869,6 +869,16 @@ export const keyLabelOf = (text: string, mac: boolean) =>
     ?.map((chord) => chordLabel(chord, mac))
     .join(' ');
 
+export const INSTANCE_SWITCH_LIMIT = 9;
+
+export const instanceSwitchChord = (index: number, mac: boolean): Chord | undefined => {
+  if (index < 0 || index >= INSTANCE_SWITCH_LIMIT) return undefined;
+
+  return mac
+    ? { mod: true, ctrl: false, alt: true, shift: false, key: String(index + 1) }
+    : { mod: false, ctrl: false, alt: true, shift: true, key: String(index + 1) };
+};
+
 const RESERVED = new Set(['Enter', 'Escape', 'Tab', 'Backspace', 'Delete']);
 const EDITING = new Set(['c', 'v', 'x', 'a', 'z']);
 

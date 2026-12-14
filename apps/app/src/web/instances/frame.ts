@@ -1,8 +1,8 @@
-import { isSafeNext } from '@visor/shared/link/link';
+import { isSafeNext, resumeAppPage } from '@visor/shared/link/link';
 import * as z from 'zod/mini';
 import { createStore, useStore } from 'zustand';
 
-import { rememberInstance, resumePage } from './recovery';
+import { rememberInstance } from './recovery';
 
 const SWITCH = 'visor:switch-instance';
 const INSETS = 'visor:frame-insets';
@@ -27,7 +27,8 @@ export type FramedInstance = {
 
 type FrameStoreState = {
   active: string | null;
-  // oxlint-disable-next-line visor/comments -- browsers reload an iframe whose DOM order changes
+  previous: string | null;
+  // oxlint-disable-next-line visor/comments -- browsers reload an iframe whose sibling DOM order changes
   mounted: string[];
   recent: string[];
   frames: Record<string, FramedInstance>;
@@ -36,6 +37,7 @@ type FrameStoreState = {
 
 const EMPTY_STATE: FrameStoreState = {
   active: null,
+  previous: null,
   mounted: [],
   recent: [],
   frames: {},
@@ -76,13 +78,14 @@ const trimWarm = (
   frames: Record<string, FramedInstance>,
   mounted: string[],
   recent: string[],
-  keep: string,
+  keep: readonly (string | null)[],
 ) => {
+  const protectedKeys = new Set(keep.filter((key): key is string => key !== null));
   const trimmed = { ...frames };
   let nextRecent = [...recent];
 
   while (Object.keys(trimmed).length > MAX_WARM_FRAMES) {
-    const oldest = nextRecent.find((key) => key !== keep);
+    const oldest = nextRecent.find((key) => !protectedKeys.has(key));
 
     if (!oldest) break;
 
@@ -102,33 +105,35 @@ const touchRecent = (recent: string[], url: string) => [
   url,
 ];
 
-const openEntry = (
-  url: string,
-  src: string,
-  { cover, reload }: { cover: boolean; reload: boolean },
-) => {
+const warmFrameCovers = (entry: FramedInstance | null) =>
+  entry !== null && (entry.state !== 'loading' || entry.cover);
+
+export const displayedFrameUrl = ({ active, previous, frames }: FrameStoreState) => {
+  const current = active ? (frames[active] ?? null) : null;
+
+  if (warmFrameCovers(current)) return active;
+
+  return previous && frames[previous]?.state === 'ready' ? previous : null;
+};
+
+export const useFrameCoversHost = () =>
+  useStore(current, (state) => displayedFrameUrl(state) !== null);
+
+const openEntry = (url: string, src: string, { cover }: { cover: boolean }) => {
   frame.setState((state) => {
-    const existing = state.frames[url];
     const opened = state.opened + 1;
     const cleaned = dropUnready(state.frames, state.mounted, state.recent, url);
+    const shownBefore = displayedFrameUrl(state);
 
-    if (!reload && existing?.state === 'ready') {
-      return {
-        ...cleaned,
-        active: url,
-        opened,
-        recent: touchRecent(cleaned.recent, url),
-        frames: {
-          ...cleaned.frames,
-          [url]: { ...existing, cover: false },
-        },
-      };
-    }
+    const previous =
+      !cover && shownBefore && shownBefore !== url && cleaned.frames[shownBefore]?.state === 'ready'
+        ? shownBefore
+        : null;
 
     const entry: FramedInstance = {
       url,
       src,
-      page: resumePage(src),
+      page: resumeAppPage(src),
       opened,
       state: 'loading',
       navigates: false,
@@ -137,20 +142,19 @@ const openEntry = (
 
     const mounted = cleaned.mounted.includes(url) ? cleaned.mounted : [...cleaned.mounted, url];
     const recent = touchRecent(cleaned.recent, url);
-    const trimmed = trimWarm({ ...cleaned.frames, [url]: entry }, mounted, recent, url);
+
+    const trimmed = trimWarm({ ...cleaned.frames, [url]: entry }, mounted, recent, [url, previous]);
 
     return {
       ...trimmed,
       active: url,
+      previous,
       opened,
     };
   });
 };
 
 export const hasWarmFrame = (url: string) => frame.getState().frames[url]?.state === 'ready';
-
-export const warmFrameCovers = (entry: FramedInstance | null) =>
-  entry !== null && (entry.state !== 'loading' || entry.cover);
 
 const scheduleTimeout = (url: string, opening: number) => {
   setTimeout(() => {
@@ -167,14 +171,14 @@ export const showInstance = (url: string | null, page = '/') => {
     frame.setState((state) => {
       const cleaned = dropUnready(state.frames, state.mounted, state.recent);
 
-      return { ...state, ...cleaned, active: null };
+      return { ...state, ...cleaned, active: null, previous: null };
     });
     rememberInstance(null);
 
     return;
   }
 
-  openEntry(url, page, { cover: true, reload: true });
+  openEntry(url, page, { cover: true });
   rememberInstance(url, page);
 };
 
@@ -189,6 +193,7 @@ export const dropInstance = (url: string) => {
     return {
       ...state,
       active: state.active === url ? null : state.active,
+      previous: state.previous === url ? null : state.previous,
       mounted: state.mounted.filter((key) => key !== url),
       recent: state.recent.filter((key) => key !== url),
       frames,
@@ -212,6 +217,7 @@ const frameState = (
   if (entry.state === state && entry.navigates === nextNavigates) return;
 
   frame.setState({
+    previous: currentState.active === url ? null : currentState.previous,
     frames: {
       ...currentState.frames,
       [url]: { ...entry, state, navigates: nextNavigates },
@@ -240,22 +246,22 @@ export const frameUnavailable = (url: string, opening?: number) =>
   frameState(url, 'offline', opening);
 
 export const resumeInstance = (url: string, page: string, { cover = true } = {}) => {
-  openEntry(url, page, { cover, reload: true });
+  openEntry(url, page, { cover });
   rememberInstance(url, page);
   scheduleTimeout(url, frame.getState().frames[url]?.opened ?? frame.getState().opened);
 };
 
-export const activateWarmInstance = (url: string, explicitPage?: string): boolean => {
+export const activateWarmInstance = (url: string, explicitPage?: string): void => {
   const existing = frame.getState().frames[url];
 
-  if (existing?.state !== 'ready') return false;
+  if (existing?.state !== 'ready') return;
 
   const target = explicitPage && explicitPage !== '/' ? explicitPage : undefined;
 
   if (target && !existing.navigates) {
     resumeInstance(url, target, { cover: false });
 
-    return true;
+    return;
   }
 
   frame.setState((state) => {
@@ -275,14 +281,13 @@ export const activateWarmInstance = (url: string, explicitPage?: string): boolea
     return {
       ...cleaned,
       active: url,
+      previous: null,
       opened: seq,
       recent: touchRecent(cleaned.recent, url),
       frames: { ...cleaned.frames, [url]: nextEntry },
     };
   });
   rememberInstance(url, target ?? existing.page);
-
-  return true;
 };
 
 export const installedApp = () =>

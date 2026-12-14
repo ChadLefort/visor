@@ -2,6 +2,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { isChat } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { chordLabel, instanceSwitchChord } from '@visor/shared/navigation/keybindings';
 import { paletteViews, viewById } from '@visor/shared/navigation/views';
 import type { View, ViewId } from '@visor/shared/navigation/views';
 import { runCommand, useRegisteredCommands } from '@visor/ui/commands/registry';
@@ -114,9 +115,10 @@ const archivedSections = (items: readonly Ticket[], select: (key: string) => voi
   }));
 
 const instanceShortcut = (index: number) => {
-  if (index >= 9) return undefined;
+  const mac = isMac();
+  const chord = instanceSwitchChord(index, mac);
 
-  return isMac() ? `⌥⌘${index + 1}` : `Alt+Ctrl+${index + 1}`;
+  return chord ? chordLabel(chord, mac) : undefined;
 };
 
 const instanceSection = (

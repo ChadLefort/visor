@@ -7,15 +7,17 @@ struct VisorSwitchMenuItems: View {
   let shown: LinkMember
 
   var body: some View {
+    let listed = app.viewing != nil ? members.filter { $0.url != app.ownURL } : members
+
     if app.viewing != nil {
       Button("Back to \(app.homeName ?? "your Visor")", systemImage: "arrow.uturn.backward") {
         app.switchHome()
       }
 
-      Divider()
+      if !listed.isEmpty { Divider() }
     }
 
-    ForEach(members) { member in
+    ForEach(listed) { member in
       if member.url == shown.url {
         Label(member.name, systemImage: "checkmark")
       } else {
