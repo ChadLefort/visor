@@ -70,6 +70,13 @@ test('a server card opens its last hour, and back comes to the tab', async ({
 
   await page.getByRole('button', { name: 'Back to Servers' }).tap();
   await expect(page.getByRole('button', { name: /^atlas, Up 12 days$/ })).toBeVisible();
+
+  await page.getByRole('button', { name: /^Wheatley, Up 63 days$/ }).tap();
+  await expect(page.getByRole('region', { name: 'Temperature', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'Temperature', exact: true }).locator('linearGradient'),
+  ).toHaveCount(1);
+  await expect(page.getByRole('group', { name: 'Thermal zones' })).toContainText('cpu_thermal');
 });
 
 test('the server cards and their screen without Beszel say how to connect it', async ({

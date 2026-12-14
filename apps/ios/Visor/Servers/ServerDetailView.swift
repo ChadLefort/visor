@@ -66,9 +66,11 @@ struct ServerDetailView: View {
           .background(ServerState.pillBackground(system.status), in: Capsule())
 
           if let temperature = system.temperature {
+            let tone = ServerText.temperatureTone(temperature)
+
             Text(ServerText.temperature(temperature))
-              .font(.mono(12))
-              .foregroundStyle(Palette.muted)
+              .font(.mono(12, weight: tone == .normal ? .regular : .medium))
+              .foregroundStyle(tone == .normal ? Palette.muted : ServerState.temperatureColor(temperature))
           }
 
           Spacer(minLength: 0)
@@ -172,26 +174,6 @@ struct ServerDetailView: View {
 
           ServerMeterBar(
             label: gpu.name, percent: gpu.usage, detail: detail.isEmpty ? nil : detail)
-        }
-
-        if let temperatures = system.temperatures, !temperatures.isEmpty {
-          Divider().overlay(Palette.borderSubtle)
-          ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-              ForEach(temperatures) { sensor in
-                HStack(spacing: 5) {
-                  Text(sensor.name).font(.caption2).foregroundStyle(Palette.muted)
-                  Text(ServerText.temperature(sensor.celsius))
-                    .font(.mono(11, weight: .medium))
-                    .foregroundStyle(Palette.text)
-                }
-                .padding(.horizontal, 9)
-                .padding(.vertical, 4)
-                .background(Palette.panelDark, in: Capsule())
-              }
-            }
-          }
-          .scrollIndicators(.hidden)
         }
       }
       .padding(.vertical, 4)
@@ -372,23 +354,8 @@ private struct ServerDetailCharts: View {
 
   @ViewBuilder
   private func extraCharts(series: ServerDetail.Series, shortRange: Bool) -> some View {
-    if let temperatures = series.temperature, !temperatures.isEmpty {
-      let tempTop = max(80, ceil((temperatures.max() ?? 0) / 10) * 10 + 10)
-
-      Section {
-        ServerLineChart(
-          title: "Temperature",
-          now: ServerText.temperature(detail.system.temperature ?? temperatures.last ?? 0),
-          timestamps: series.at,
-          series: [
-            ServerChartSeries(name: "Temperature", color: ServerState.seriesSecond, values: temperatures)
-          ],
-          ceiling: tempTop,
-          shortRange: shortRange,
-          format: ServerText.temperature)
-      }
-      .listRowBackground(Palette.panel)
-    }
+    ServerThermalSection(
+      system: detail.system, values: series.temperature, timestamps: series.at, shortRange: shortRange)
 
     if let gpu = series.gpu, !gpu.isEmpty {
       Section {

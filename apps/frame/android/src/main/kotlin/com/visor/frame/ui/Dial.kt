@@ -219,6 +219,32 @@ class DialArea(
   }
 }
 
+internal fun thermalShader(
+  stops: List<Pair<Double, String>>,
+  yOf: (Double) -> Float,
+  tokens: Tokens,
+  alpha: Double = 1.0,
+): android.graphics.LinearGradient? {
+  val first = stops.firstOrNull() ?: return null
+  val last = stops.lastOrNull() ?: return null
+  val span = last.first - first.first
+  if (span <= 0.0) return null
+  val colors = IntArray(stops.size) { index ->
+    val base = tokens[stops[index].second]
+    if (alpha < 1.0) Tokens.withAlpha(base, alpha) else base
+  }
+  val positions = FloatArray(stops.size) { index -> ((stops[index].first - first.first) / span).toFloat() }
+  return android.graphics.LinearGradient(
+    0f,
+    yOf(first.first),
+    0f,
+    yOf(last.first),
+    colors,
+    positions,
+    android.graphics.Shader.TileMode.CLAMP,
+  )
+}
+
 /** Uses a hardware layer so the left-edge DST_IN mask composites against the graph alone rather than the window. */
 class GraphView(context: Context, private val ui: Ui) : View(context) {
   private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -232,6 +258,7 @@ class GraphView(context: Context, private val ui: Ui) : View(context) {
   private val fill = Path()
   private var series: Series? = null
   var color: String = "accent"
+  var unit: String? = null
 
   init {
     setLayerType(View.LAYER_TYPE_HARDWARE, null)
@@ -251,7 +278,8 @@ class GraphView(context: Context, private val ui: Ui) : View(context) {
   }
 
   override fun onDraw(canvas: Canvas) {
-    val points = series?.let { SensorText.plot(it, width.toFloat(), height.toFloat()) } ?: return
+    val current = series ?: return
+    val points = SensorText.plot(current, width.toFloat(), height.toFloat())
     if (points.size < 2) return
     path.reset()
     path.moveTo(points[0].first, points[0].second)
@@ -260,10 +288,26 @@ class GraphView(context: Context, private val ui: Ui) : View(context) {
     fill.lineTo(points.last().first, height.toFloat())
     fill.lineTo(points.first().first, height.toFloat())
     fill.close()
-    val tone = ui.tokens[color]
-    area.color = Tokens.withAlpha(tone, 0.25)
+    val t = ui.tokens
+    val thresholds = SensorText.thresholds(unit)
+    if (thresholds != null) {
+      val raw = current.points
+      val low = raw.minOf { it.second }
+      val high = raw.maxOf { it.second }
+      val span = if (high - low > 0) high - low else 1.0
+      val top = height * 0.075f
+      val usable = height * 0.775f
+      val yOf = { value: Double -> top + usable - ((value - low) / span).toFloat() * usable }
+      area.shader = thermalShader(thresholds, yOf, t, alpha = 0.25)
+      line.shader = thermalShader(thresholds, yOf, t)
+    } else {
+      area.shader = null
+      line.shader = null
+      val tone = t[color]
+      area.color = Tokens.withAlpha(tone, 0.25)
+      line.color = tone
+    }
     canvas.drawPath(fill, area)
-    line.color = tone
     line.strokeWidth = ui.pxf(2f)
     canvas.drawPath(path, line)
     canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fade)

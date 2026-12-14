@@ -47,6 +47,16 @@
   border-top: 1px solid var(--border-subtle);
 }
 
+.home-server-foot [data-tone='warning'] {
+  color: var(--warning);
+  font-weight: 500;
+}
+
+.home-server-foot [data-tone='danger'] {
+  color: var(--danger);
+  font-weight: 500;
+}
+
 .home-containers .home-container-cpu {
   flex-shrink: 0;
   min-width: 3.5em;

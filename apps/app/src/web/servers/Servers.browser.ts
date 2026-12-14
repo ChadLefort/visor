@@ -209,6 +209,59 @@ test('a server’s page charts the range and lists its busiest containers', asyn
   await expect.poll(() => location(page)).toBe('/servers/at1as0000000002?range=30d');
 });
 
+test('many thermal sensors collapse into hardware zones inside Temperature with an expandable full list', async ({
+  page,
+  openFixture,
+}) => {
+  await openServers(page, openFixture, '/servers/at1as0000000002', {
+    change: (hub) => {
+      hub.system('atlas').sensors = {
+        'PMU tcal': 52,
+        'PMU tdie0': 34,
+        'PMU tdie1': 72,
+        'PMU TP1g': 35,
+        'PMU TP2g': 35,
+        'PMU TP0s': 34,
+        'PMU tdev1': 27,
+        'PMU tdev8': 86,
+        'NAND CH0 temp': 26,
+        'gas gauge battery': 24,
+      };
+    },
+  });
+
+  await expect(page.getByRole('heading', { level: 1, name: 'atlas' })).toBeVisible();
+  await expect(
+    page.locator('#server-now').locator('..').locator('.server-thermal-zone'),
+  ).toHaveCount(0);
+
+  const zones = page.getByRole('group', { name: 'Thermal zones' });
+
+  await expect(zones.getByRole('meter', { name: 'CPU Die' })).toBeVisible();
+  await expect(zones.getByRole('meter', { name: 'Board PMU' })).toHaveAttribute(
+    'data-tone',
+    'danger',
+  );
+  await expect(zones.getByRole('meter', { name: 'CPU Die' })).toHaveAttribute(
+    'data-tone',
+    'warning',
+  );
+  await expect(zones.getByRole('meter', { name: 'SSD' })).toHaveAttribute('data-tone', 'normal');
+  await expect(zones.getByText('PMU tcal')).toHaveCount(0);
+
+  const toggle = page.getByRole('button', { name: 'All 10 sensors' });
+
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(
+    page.getByRole('list', { name: 'All temperature sensors' }).locator('li'),
+  ).toHaveCount(10);
+  await expect(
+    page.getByRole('list', { name: 'All temperature sensors' }).getByText('PMU tcal'),
+  ).toBeVisible();
+});
+
 test('Vim reaches the header and the cards, and j and k move through them', async ({
   page,
   openFixture,

@@ -233,4 +233,13 @@ object SensorText {
     unit == "%" -> "purple"
     else -> "accent"
   }
+
+  fun thresholds(unit: String?): List<Pair<Double, String>>? =
+    unit?.let { FrameCardRules.SENSOR_THRESHOLDS[it] }?.map { it.at to it.token }
+
+  fun thresholdTokenAt(value: Double, stops: List<Pair<Double, String>>): String {
+    var picked = stops.first().second
+    for ((at, token) in stops) if (value >= at) picked = token
+    return picked
+  }
 }

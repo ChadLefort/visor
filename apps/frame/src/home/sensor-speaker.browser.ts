@@ -72,6 +72,7 @@ test("a sensor's arrow opens its reading with today's low, high and average, and
   await expect(page.locator('.sensor-stat-label')).toHaveText([/^Low/, /^High/, 'Average']);
   await expect(page.locator('.sensor-stat-note').last()).toHaveText('24 hours');
   await expect(page.locator('.sensor-chart .sensor-line')).toHaveCount(1);
+  await expect(page.locator('.sensor-chart linearGradient')).toHaveCount(1);
   await expect(page.locator('.sensor-mark').last()).toHaveText('Now');
   await expect(page.locator('.sensor-related')).toContainText('Humidity 61.8%');
 

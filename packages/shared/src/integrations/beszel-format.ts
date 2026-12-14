@@ -1,6 +1,12 @@
 import { amount, BYTE_UNITS, formatBytes, unitFor } from '../bytes';
-import { DISK_FULL_PERCENT, DISK_WARN_PERCENT } from './beszel-system';
-import type { ContainerHealth, ServerSystem } from './beszel-system';
+import {
+  DISK_FULL_PERCENT,
+  DISK_WARN_PERCENT,
+  TEMP_GROUP_THRESHOLD,
+  TEMP_HOT_C,
+  TEMP_WARN_C,
+} from './beszel-system';
+import type { ContainerHealth, ServerSystem, ServerTemperature } from './beszel-system';
 
 export const formatUsage = ({ used, total }: { used: number; total: number }) => {
   const unit = unitFor(total);
@@ -96,6 +102,148 @@ export const CONTAINER_HEALTH_TEXT: Record<ContainerHealth, string> = {
 };
 
 export const formatTemperature = (celsius: number) => `${Math.round(celsius)} °C`;
+
+export type ThermalTone = 'normal' | 'warning' | 'danger';
+
+export const temperatureTone = (celsius: number): ThermalTone => {
+  if (celsius >= TEMP_HOT_C) return 'danger';
+
+  return celsius >= TEMP_WARN_C ? 'warning' : 'normal';
+};
+
+export const temperatureCeiling = (values: readonly number[]) =>
+  values.length ? Math.max(80, Math.ceil(Math.max(...values) / 10) * 10 + 10) : 100;
+
+export type ThermalStop = { readonly at: number; readonly token: string };
+
+export const SERVER_TEMP_STOPS: readonly ThermalStop[] = [
+  { at: 55, token: 'series-first' },
+  { at: TEMP_WARN_C, token: 'warning' },
+  { at: 78, token: 'orange' },
+  { at: TEMP_HOT_C, token: 'danger' },
+];
+
+export type ThermalZone = {
+  name: string;
+  peak: number;
+  min: number;
+  count: number;
+  detail?: string;
+};
+
+export type ThermalSummary = {
+  zones: ThermalZone[];
+  grouped: boolean;
+  total: number;
+};
+
+const THERMAL_ZONE_ORDER = [
+  'CPU Die',
+  'CPU Cores',
+  'GPU',
+  'SoC',
+  'Board PMU',
+  'SSD',
+  'Battery',
+] as const;
+
+const isCalibrationSensor = (name: string) => {
+  const lower = name.toLowerCase();
+
+  return lower === 'pmu tcal' || lower.endsWith(' tcal');
+};
+
+const THERMAL_ZONE_MATCHERS: readonly (readonly [
+  string,
+  (lower: string, raw: string) => boolean,
+])[] = [
+  ['CPU Die', (lower) => lower.startsWith('pmu tdie')],
+  ['GPU', (lower) => lower.startsWith('pmu tp') && lower.endsWith('g')],
+  ['SoC', (lower) => lower.startsWith('pmu tp') && lower.endsWith('s')],
+  ['Board PMU', (lower) => lower.startsWith('pmu tdev')],
+  ['CPU Cores', (_, raw) => /^core\s+\d+$/i.test(raw.trim())],
+  [
+    'SSD',
+    (lower) =>
+      lower.startsWith('nand') ||
+      lower.startsWith('nvme') ||
+      lower === 'composite' ||
+      lower.includes('ssd'),
+  ],
+  ['Battery', (lower) => lower.includes('battery') || lower.includes('bat0')],
+];
+
+const classifyThermalZone = (name: string): string => {
+  const lower = name.toLowerCase();
+
+  return THERMAL_ZONE_MATCHERS.find(([, match]) => match(lower, name))?.[0] ?? name;
+};
+
+const zoneDetail = (
+  name: string,
+  members: readonly ServerTemperature[],
+  min: number,
+  peak: number,
+) => {
+  if (members.length > 1) {
+    const low = Math.round(min);
+    const high = Math.round(peak);
+
+    return low === high
+      ? `${members.length} sensors · ${high} °C`
+      : `${members.length} sensors · ${low}–${high} °C`;
+  }
+
+  const only = members[0]?.name;
+
+  return only && only !== name ? only : undefined;
+};
+
+const zoneOrder = (name: string) => {
+  const index = (THERMAL_ZONE_ORDER as readonly string[]).indexOf(name);
+
+  return index === -1 ? THERMAL_ZONE_ORDER.length : index;
+};
+
+export const summarizeTemperatures = (sensors: readonly ServerTemperature[]): ThermalSummary => {
+  const sorted = [...sensors].sort((a, b) => b.celsius - a.celsius || a.name.localeCompare(b.name));
+
+  if (sorted.length <= TEMP_GROUP_THRESHOLD) {
+    return {
+      zones: sorted.map(({ name, celsius }) => ({ name, peak: celsius, min: celsius, count: 1 })),
+      grouped: false,
+      total: sorted.length,
+    };
+  }
+
+  const primary = sorted.filter((sensor) => !isCalibrationSensor(sensor.name));
+  const active = primary.length > 0 ? primary : sorted;
+  const groups = new Map<string, ServerTemperature[]>();
+
+  for (const sensor of active) {
+    const zone = classifyThermalZone(sensor.name);
+    const list = groups.get(zone);
+
+    if (list) list.push(sensor);
+    else groups.set(zone, [sensor]);
+  }
+
+  const zones: ThermalZone[] = [...groups.entries()]
+    .map(([name, members]) => {
+      const values = members.map((member) => member.celsius);
+      const peak = Math.max(...values);
+      const min = Math.min(...values);
+      const detail = zoneDetail(name, members, min, peak);
+
+      return { name, peak, min, count: members.length, ...(detail ? { detail } : {}) };
+    })
+    .sort(
+      (a, b) =>
+        zoneOrder(a.name) - zoneOrder(b.name) || b.peak - a.peak || a.name.localeCompare(b.name),
+    );
+
+  return { zones, grouped: true, total: sorted.length };
+};
 
 export const formatContainerCpu = (cpu: number) =>
   cpu < 1 ? `${cpu.toFixed(1)}%` : formatPercent(cpu);

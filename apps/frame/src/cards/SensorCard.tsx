@@ -3,6 +3,8 @@ import { sensorVariant } from '@visor/shared/frame/frame-cards';
 import type { CardSize } from '@visor/shared/frame/frame-cards';
 import { readingText } from '@visor/shared/frame/frame-format';
 import type { FrameIconName } from '@visor/shared/frame/frame-icons';
+import { sensorThresholds } from '@visor/shared/frame/frame-sensor-graph';
+import { useId } from 'react';
 
 import type { View } from '../active/view';
 import { useFrame } from '../data/store';
@@ -10,7 +12,8 @@ import { stateText } from '../home/entity';
 import { sensorLook } from '../home/sensor';
 import { CardHead } from '../home/SmallCards';
 import { CardIcon } from '../ui/OwnerIcon';
-import { sparkPaths } from './graph';
+import { GradientDefs } from './GradientDefs';
+import { sparkPaths, thresholdGradient } from './graph';
 
 const round = (value: number) => Math.round(value * 10) / 10;
 
@@ -22,20 +25,43 @@ const textEnd = (lines: { text: string; font: number }[]) =>
 const SensorGraph = ({
   graph,
   end,
+  unit,
 }: {
   graph: NonNullable<ReturnType<typeof sparkPaths>>;
   end: number;
-}) => (
-  <div
-    className="sensor-graph"
-    style={{ left: `max(38%, calc(${Math.ceil(end)}px * var(--scale)))` }}
-  >
-    <svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
-      <path className="sensor-area" d={graph.area} />
-      <path className="sensor-line" d={graph.line} />
-    </svg>
-  </div>
-);
+  unit: string | undefined;
+}) => {
+  const gradId = useId();
+  const thresholds = sensorThresholds(unit);
+
+  const gradient = thresholds
+    ? thresholdGradient(
+        thresholds,
+        (value) =>
+          graph.bottom -
+          ((value - graph.low) / (graph.high - graph.low || 1)) * (graph.bottom - graph.top),
+      )
+    : undefined;
+
+  const paint = gradient ? `url(#${gradId})` : undefined;
+
+  return (
+    <div
+      className="sensor-graph"
+      style={{ left: `max(38%, calc(${Math.ceil(end)}px * var(--scale)))` }}
+    >
+      <svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
+        {gradient && <GradientDefs id={gradId} gradient={gradient} />}
+        <path className="sensor-area" d={graph.area} style={paint ? { fill: paint } : undefined} />
+        <path
+          className="sensor-line"
+          d={graph.line}
+          style={paint ? { stroke: paint } : undefined}
+        />
+      </svg>
+    </div>
+  );
+};
 
 export const SensorCard = ({
   entity,
@@ -88,7 +114,7 @@ export const SensorCard = ({
         onDetail={() => onView({ tab, detail: { kind: 'sensor', id: entity.id } })}
       />
       {range && <span className="sensor-range">{range}</span>}
-      {graph && <SensorGraph graph={graph} end={end} />}
+      {graph && <SensorGraph graph={graph} end={end} unit={unit} />}
     </section>
   );
 };

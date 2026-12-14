@@ -50,5 +50,52 @@ export const sparkPaths = (
     line += ` C ${round(x0 + step)} ${round(y0 + (tangents[index - 1] ?? 0) * step)} ${round(x1 - step)} ${round(y1 - (tangents[index] ?? 0) * step)} ${round(x1)} ${round(y1)}`;
   }
 
-  return { line, area: `${line} L ${width} ${height} L 0 ${height} Z`, low, high: low + range };
+  return {
+    line,
+    area: `${line} L ${width} ${height} L 0 ${height} Z`,
+    low,
+    high: low + range,
+    top,
+    bottom,
+  };
+};
+
+export type ThresholdGradient = {
+  y1: number;
+  y2: number;
+  stops: { offset: number; color: string }[];
+};
+
+export const thresholdGradient = (
+  stops: readonly { readonly at: number; readonly token: string }[],
+  yOf: (value: number) => number,
+): ThresholdGradient | undefined => {
+  const first = stops[0];
+  const last = stops.at(-1);
+
+  if (!first || !last || last.at <= first.at) return undefined;
+
+  const span = last.at - first.at;
+
+  return {
+    y1: round(yOf(first.at)),
+    y2: round(yOf(last.at)),
+    stops: stops.map((stop) => ({
+      offset: Math.round(((stop.at - first.at) / span) * 1000) / 10,
+      color: `var(--${stop.token})`,
+    })),
+  };
+};
+
+export const thresholdTokenAt = (
+  value: number,
+  stops: readonly { readonly at: number; readonly token: string }[],
+) => {
+  let picked = stops[0]?.token;
+
+  for (const stop of stops) {
+    if (value >= stop.at) picked = stop.token;
+  }
+
+  return picked;
 };

@@ -7600,6 +7600,27 @@
   "beszel": {
     "warnPercent": 80,
     "fullPercent": 90,
+    "tempWarnC": 70,
+    "tempHotC": 85,
+    "tempGroupThreshold": 6,
+    "tempStops": [
+      {
+        "at": 55,
+        "token": "series-first"
+      },
+      {
+        "at": 70,
+        "token": "warning"
+      },
+      {
+        "at": 78,
+        "token": "orange"
+      },
+      {
+        "at": 85,
+        "token": "danger"
+      }
+    ],
     "statusText": {
       "up": "Up",
       "down": "Down",

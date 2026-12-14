@@ -147,7 +147,12 @@
   white-space: nowrap;
 }
 
-.server-foot-danger {
+.server-card-foot [data-tone='warning'] {
+  color: var(--warning);
+  font-weight: 500;
+}
+
+.server-card-foot [data-tone='danger'] {
   color: var(--danger);
   font-weight: 500;
 }
@@ -178,33 +183,6 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
   gap: var(--space-3) var(--space-8);
   margin-top: var(--space-3);
-}
-
-.server-sensors {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: var(--space-4) 0 0;
-  padding: var(--space-3) 0 0;
-  border-top: 1px solid var(--border-subtle);
-  list-style: none;
-}
-
-.server-sensor-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 4px 10px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-pill);
-  background: var(--panel-dark);
-  color: var(--muted);
-  font-size: var(--text-xs);
-}
-
-.server-sensor-chip strong {
-  color: var(--text);
-  font-weight: 500;
 }
 
 .server-status {
@@ -321,6 +299,142 @@
 
 .server-chart-now {
   font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.server-chart-now[data-tone='warning'],
+.server-thermal-zone[data-tone='warning'] .server-thermal-value,
+.server-thermal-sensor strong[data-tone='warning'] {
+  color: var(--warning);
+}
+
+.server-chart-now[data-tone='danger'],
+.server-thermal-zone[data-tone='danger'] .server-thermal-value,
+.server-thermal-sensor strong[data-tone='danger'] {
+  color: var(--danger);
+}
+
+.server-thermal-toggle {
+  margin-left: auto;
+  font-size: var(--text-xs);
+}
+
+.server-thermal-toggle svg {
+  transition: transform 140ms ease;
+}
+
+.server-thermal-toggle svg[data-expanded] {
+  transform: rotate(180deg);
+}
+
+.server-thermal-footer {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.server-thermal-zones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: var(--space-3) var(--space-6);
+}
+
+.server-thermal-zone {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.server-thermal-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.server-thermal-name {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.server-thermal-value {
+  flex: none;
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.server-thermal-track {
+  position: relative;
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-xs);
+  background: var(--border-subtle);
+}
+
+.server-thermal-track > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: var(--radius-xs);
+  background: var(--series-first);
+}
+
+.server-thermal-zone[data-tone='warning'] .server-thermal-track > span {
+  background: var(--warning);
+}
+
+.server-thermal-zone[data-tone='danger'] .server-thermal-track > span {
+  background: var(--danger);
+}
+
+.server-thermal-detail {
+  overflow: hidden;
+  color: var(--dim);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.server-thermal-all {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+  gap: var(--space-1) var(--space-6);
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3) 0 0;
+  border-top: 1px solid var(--border-subtle);
+  list-style: none;
+}
+
+.server-thermal-sensor {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: 2px 0;
+  font-size: var(--text-xs);
+}
+
+.server-thermal-sensor > span {
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.server-thermal-sensor > strong {
+  flex: none;
+  color: var(--text);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 .server-legend {

@@ -7,7 +7,6 @@ import {
   cpuDetail,
   formatPercent,
   formatRate,
-  formatTemperature,
   formatUsage,
   niceBytes,
   serverFacts,
@@ -30,6 +29,7 @@ import { ContainerHistoryCharts, ContainerTable } from './ContainerTable';
 import { RangePicker } from './parts';
 import { serverOptions } from './queries';
 import { ServerMeter, ServerMeterSkeleton } from './ServerMeter';
+import { TemperatureCard } from './ThermalCard';
 
 import '~/web/panels/assets/panels.css';
 import './assets/servers.css';
@@ -113,16 +113,6 @@ const NowMeters: FC<{ detail: ServerDetail }> = ({ detail: { system } }) => {
           />
         ))}
       </div>
-      {system.temperatures && system.temperatures.length > 0 && (
-        <ul className="server-sensors" aria-label="Temperature sensors">
-          {system.temperatures.map((sensor) => (
-            <li key={sensor.name} className="server-sensor-chip">
-              <span>{sensor.name}</span>
-              <strong className="mono">{formatTemperature(sensor.celsius)}</strong>
-            </li>
-          ))}
-        </ul>
-      )}
     </section>
   );
 };
@@ -138,27 +128,17 @@ const ExtraCharts: FC<{
   during: string;
 }> = ({ detail: { series, system }, time, during }) => {
   const last = (values: readonly number[]) => values.at(-1) ?? 0;
-  const tempValues = series.temperature;
   const gpuValues = series.gpu;
-
-  const tempTop = tempValues?.length
-    ? Math.max(80, Math.ceil(Math.max(...tempValues) / 10) * 10 + 10)
-    : 100;
 
   return (
     <>
-      {tempValues && tempValues.length > 0 && (
-        <LineChart
-          title="Temperature"
-          now={formatTemperature(system.temperature ?? last(tempValues))}
-          at={series.at}
-          series={[{ name: 'Temperature', tone: 'second', values: tempValues }]}
-          max={tempTop}
-          format={formatTemperature}
-          time={time}
-          summary={`Temperature over the ${during}, now ${formatTemperature(last(tempValues))}`}
-        />
-      )}
+      <TemperatureCard
+        system={system}
+        {...(series.temperature ? { values: series.temperature } : {})}
+        at={series.at}
+        time={time}
+        during={during}
+      />
       {gpuValues && gpuValues.length > 0 && (
         <LineChart
           title="GPU"

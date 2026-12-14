@@ -2,6 +2,8 @@ package com.visor.frame.data
 
 data class Usage(val used: Double, val total: Double)
 
+data class TemperatureReading(val name: String, val celsius: Double)
+
 /** Last hour, oldest first (1/min): [at] in epoch ms, [cpu] in %, [memory] in bytes, rest in bytes/s. */
 data class ServerHistory(
   val at: List<Long>,
@@ -11,6 +13,7 @@ data class ServerHistory(
   val sent: List<Double>,
   val read: List<Double>,
   val write: List<Double>,
+  val temperature: List<Double> = emptyList(),
 )
 
 data class Server(
@@ -30,6 +33,7 @@ data class Server(
   val recv: Double?,
   val sent: Double?,
   val temperature: Double?,
+  val temperatures: List<TemperatureReading> = emptyList(),
   val containers: Int?,
   val os: String?,
   val history: ServerHistory,
@@ -50,6 +54,7 @@ object ServersSection {
     sent = j.numbersOrNull("sent") ?: emptyList(),
     read = j.numbersOrNull("read") ?: emptyList(),
     write = j.numbersOrNull("write") ?: emptyList(),
+    temperature = j.numbersOrNull("temperature") ?: emptyList(),
   )
 
   private fun server(j: JsonFields): Server? = try {
@@ -70,6 +75,13 @@ object ServersSection {
       recv = network?.numberOrNull("recv"),
       sent = network?.numberOrNull("sent"),
       temperature = j.numberOrNull("temperature"),
+      temperatures = j.listOrEmpty("temperatures") {
+        try {
+          TemperatureReading(it.string("name"), it.number("celsius"))
+        } catch (e: BadSection) {
+          null
+        }
+      },
       containers = j.numberOrNull("containers")?.toInt(),
       os = j.stringOrNull("os"),
       history = j.objOrNull("history")?.let(::history) ?: ServerHistory(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList()),

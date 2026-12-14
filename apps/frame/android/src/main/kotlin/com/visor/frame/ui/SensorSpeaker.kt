@@ -69,6 +69,7 @@ class SensorChart(context: Context, private val ui: Ui, private val formats: For
     val plot = RectF(ui.pxf(72f), ui.pxf(24f), width - ui.pxf(40f), height - ui.pxf(48f))
     label.textSize = ui.pxf(ui.textSize(13f) / ui.scale)
     label.color = t["dim"]
+    fill.shader = null
     fill.color = t["border-subtle"]
     label.textAlign = Paint.Align.RIGHT
     for (tick in domain.ticks) {
@@ -88,18 +89,30 @@ class SensorChart(context: Context, private val ui: Ui, private val formats: For
     area.lineTo(drawn.first().first, plot.bottom)
     area.close()
     val tone = t[color]
-    fill.color = Tokens.withAlpha(tone, 0.2)
+    val thresholds = SensorText.thresholds(unit)
+    val nowTone = if (thresholds != null) {
+      val yOf = { value: Double -> plot.top + SensorView.at(domain.start to value, domain).second * plot.height() }
+      fill.shader = thermalShader(thresholds, yOf, t, alpha = 0.2)
+      line.shader = thermalShader(thresholds, yOf, t)
+      t[SensorText.thresholdTokenAt(points.last().second, thresholds)]
+    } else {
+      fill.shader = null
+      line.shader = null
+      fill.color = Tokens.withAlpha(tone, 0.2)
+      line.color = tone
+      tone
+    }
     canvas.drawPath(area, fill)
-    line.color = tone
     line.strokeWidth = ui.pxf(2f)
     canvas.drawPath(path, line)
+    fill.shader = null
     fill.color = t["text"]
     for (extreme in listOf(drawn[points.indices.minBy { points[it].second }], drawn[points.indices.maxBy { points[it].second }]))
       canvas.drawCircle(extreme.first, extreme.second, ui.pxf(5f), fill)
     val last = drawn.last()
     fill.color = t["bg"]
     canvas.drawCircle(last.first, last.second, ui.pxf(9f), fill)
-    fill.color = tone
+    fill.color = nowTone
     canvas.drawCircle(last.first, last.second, ui.pxf(6f), fill)
     val marks = SensorView.marks(domain, range, formats)
     for ((index, mark) in marks.withIndex()) {

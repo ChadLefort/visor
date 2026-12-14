@@ -111,6 +111,11 @@ public struct ServersOverview: Decodable, Sendable, Hashable {
     public let celsius: Double
 
     public var id: String { name }
+
+    public init(name: String, celsius: Double) {
+      self.name = name
+      self.celsius = celsius
+    }
   }
 
   public struct GPU: Decodable, Sendable, Hashable, Identifiable {

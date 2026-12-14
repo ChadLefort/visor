@@ -12,9 +12,34 @@ public enum ServerText {
     public let detail: String
   }
 
+  public struct ThermalStop: Decodable, Sendable, Equatable {
+    public let at: Double
+    public let token: String
+  }
+
+  public struct ThermalZone: Sendable, Equatable, Identifiable {
+    public let name: String
+    public let peak: Double
+    public let min: Double
+    public let count: Int
+    public let detail: String?
+
+    public var id: String { name }
+  }
+
+  public struct ThermalSummary: Sendable, Equatable {
+    public let zones: [ThermalZone]
+    public let grouped: Bool
+    public let total: Int
+  }
+
   struct Rules: Decodable, Sendable {
     let warnPercent: Double
     let fullPercent: Double
+    let tempWarnC: Double
+    let tempHotC: Double
+    let tempGroupThreshold: Int
+    let tempStops: [ThermalStop]
     let statusText: [String: String]
     let containerHealthText: [String: String]
     let niceByteSteps: [Double]
@@ -23,11 +48,15 @@ public enum ServerText {
   }
 
   private static let byteUnits = ["B", "KB", "MB", "GB", "TB"]
+  private static let thermalZoneOrder = [
+    "CPU Die", "CPU Cores", "GPU", "SoC", "Board PMU", "SSD", "Battery",
+  ]
   private static let statusUnits: [(String, Double)] = [
     ("mo", 2_592_000), ("w", 604_800), ("d", 86_400), ("h", 3600), ("mi", 60), ("s", 1),
   ]
 
   public static var busyContainerLimit: Int { Contract.shared.beszel.busyContainers }
+  public static var tempStops: [ThermalStop] { Contract.shared.beszel.tempStops }
 
   public static func bytes(_ value: Double) -> String {
     let unit = unitFor(value)
@@ -133,6 +162,118 @@ public enum ServerText {
     if percent >= rules.fullPercent { return .danger }
 
     return percent >= rules.warnPercent ? .warning : .normal
+  }
+
+  public static func temperatureTone(_ celsius: Double) -> Tone {
+    let rules = Contract.shared.beszel
+
+    if celsius >= rules.tempHotC { return .danger }
+
+    return celsius >= rules.tempWarnC ? .warning : .normal
+  }
+
+  public static func temperatureCeiling(_ values: [Double]) -> Double {
+    guard let peak = values.max() else { return 100 }
+
+    return max(80, ceil(peak / 10) * 10 + 10)
+  }
+
+  public static func summarizeTemperatures(_ sensors: [ServersOverview.Temperature]) -> ThermalSummary {
+    let sorted = sensors.sorted { $0.celsius != $1.celsius ? $0.celsius > $1.celsius : $0.name < $1.name }
+
+    if sorted.count <= Contract.shared.beszel.tempGroupThreshold {
+      return ThermalSummary(
+        zones: sorted.map { ThermalZone(name: $0.name, peak: $0.celsius, min: $0.celsius, count: 1, detail: nil) },
+        grouped: false,
+        total: sorted.count)
+    }
+
+    let primary = sorted.filter { !isCalibrationSensor($0.name) }
+    let active = primary.isEmpty ? sorted : primary
+    var groups: [String: [ServersOverview.Temperature]] = [:]
+
+    for sensor in active {
+      groups[classifyThermalZone(sensor.name), default: []].append(sensor)
+    }
+
+    let zones = groups.map { name, members -> ThermalZone in
+      let values = members.map(\.celsius)
+      let peak = values.max() ?? 0
+      let minTemp = values.min() ?? 0
+
+      return ThermalZone(
+        name: name, peak: peak, min: minTemp, count: members.count,
+        detail: zoneDetail(name: name, members: members, min: minTemp, peak: peak))
+    }
+    .sorted { lhs, rhs in
+      let leftOrder = zoneOrder(lhs.name)
+      let rightOrder = zoneOrder(rhs.name)
+
+      if leftOrder != rightOrder { return leftOrder < rightOrder }
+
+      if lhs.peak != rhs.peak { return lhs.peak > rhs.peak }
+
+      return lhs.name < rhs.name
+    }
+
+    return ThermalSummary(zones: zones, grouped: true, total: sorted.count)
+  }
+
+  private static func isCalibrationSensor(_ name: String) -> Bool {
+    let lower = name.lowercased()
+
+    return lower == "pmu tcal" || lower.hasSuffix(" tcal")
+  }
+
+  private static func classifyThermalZone(_ name: String) -> String {
+    let lower = name.lowercased()
+
+    if lower.hasPrefix("pmu tdie") { return "CPU Die" }
+
+    if lower.hasPrefix("pmu tp"), lower.hasSuffix("g") { return "GPU" }
+
+    if lower.hasPrefix("pmu tp"), lower.hasSuffix("s") { return "SoC" }
+
+    if lower.hasPrefix("pmu tdev") { return "Board PMU" }
+
+    if isCoreSensor(name) { return "CPU Cores" }
+
+    if lower.hasPrefix("nand") || lower.hasPrefix("nvme") || lower == "composite" || lower.contains("ssd") {
+      return "SSD"
+    }
+
+    if lower.contains("battery") || lower.contains("bat0") { return "Battery" }
+
+    return name
+  }
+
+  private static func isCoreSensor(_ name: String) -> Bool {
+    let trimmed = name.trimmingCharacters(in: .whitespaces)
+    let parts = trimmed.split(whereSeparator: \.isWhitespace)
+
+    return parts.count == 2 && parts[0].lowercased() == "core" && parts[1].allSatisfy(\.isASCII)
+      && parts[1].allSatisfy(\.isNumber)
+  }
+
+  private static func zoneDetail(
+    name: String, members: [ServersOverview.Temperature], min: Double, peak: Double
+  ) -> String? {
+    if members.count > 1 {
+      let low = Int(min.rounded())
+      let high = Int(peak.rounded())
+
+      return low == high
+        ? "\(members.count) sensors · \(high) °C"
+        : "\(members.count) sensors · \(low)–\(high) °C"
+    }
+
+    guard let only = members.first?.name, only != name else { return nil }
+
+    return only
+  }
+
+  private static func zoneOrder(_ name: String) -> Int {
+    thermalZoneOrder.firstIndex(of: name) ?? thermalZoneOrder.count
   }
 
   public static func cpuDetail(cores: Int?, load: [Double]?) -> String? {

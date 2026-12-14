@@ -117,5 +117,113 @@
       "percent": 90,
       "tone": "danger"
     }
+  ],
+  "temperatureTone": [
+    {
+      "celsius": 69.9,
+      "tone": "normal"
+    },
+    {
+      "celsius": 70,
+      "tone": "warning"
+    },
+    {
+      "celsius": 84.9,
+      "tone": "warning"
+    },
+    {
+      "celsius": 85,
+      "tone": "danger"
+    }
+  ],
+  "temperatureCeiling": [
+    {
+      "values": [],
+      "ceiling": 100
+    },
+    {
+      "values": [45, 52],
+      "ceiling": 80
+    },
+    {
+      "values": [60, 74],
+      "ceiling": 90
+    },
+    {
+      "values": [70, 88],
+      "ceiling": 100
+    }
+  ],
+  "thermalZones": [
+    {
+      "name": "small sensor list stays ungrouped",
+      "sensors": [
+        { "name": "rp1_adc", "celsius": 42.1 },
+        { "name": "cpu_thermal", "celsius": 48.2 }
+      ],
+      "grouped": false,
+      "total": 2,
+      "zones": [
+        { "name": "cpu_thermal", "peak": 48.2, "min": 48.2, "count": 1 },
+        { "name": "rp1_adc", "peak": 42.1, "min": 42.1, "count": 1 }
+      ]
+    },
+    {
+      "name": "Apple Silicon sensors collapse into hardware zones without PMU tcal",
+      "sensors": [
+        { "name": "PMU tcal", "celsius": 52 },
+        { "name": "PMU tdie0", "celsius": 34 },
+        { "name": "PMU tdie1", "celsius": 35 },
+        { "name": "PMU TP1g", "celsius": 35 },
+        { "name": "PMU TP2g", "celsius": 35 },
+        { "name": "PMU TP0s", "celsius": 34 },
+        { "name": "PMU tdev1", "celsius": 27 },
+        { "name": "PMU tdev8", "celsius": 38 },
+        { "name": "NAND CH0 temp", "celsius": 26 },
+        { "name": "gas gauge battery", "celsius": 24 }
+      ],
+      "grouped": true,
+      "total": 10,
+      "zones": [
+        { "name": "CPU Die", "peak": 35, "min": 34, "count": 2, "detail": "2 sensors · 34–35 °C" },
+        { "name": "GPU", "peak": 35, "min": 35, "count": 2, "detail": "2 sensors · 35 °C" },
+        { "name": "SoC", "peak": 34, "min": 34, "count": 1, "detail": "PMU TP0s" },
+        {
+          "name": "Board PMU",
+          "peak": 38,
+          "min": 27,
+          "count": 2,
+          "detail": "2 sensors · 27–38 °C"
+        },
+        { "name": "SSD", "peak": 26, "min": 26, "count": 1, "detail": "NAND CH0 temp" },
+        { "name": "Battery", "peak": 24, "min": 24, "count": 1, "detail": "gas gauge battery" }
+      ]
+    },
+    {
+      "name": "Linux multi-core sensors group CPU cores and storage while keeping extra sensors",
+      "sensors": [
+        { "name": "Package id 0", "celsius": 66 },
+        { "name": "Core 0", "celsius": 64 },
+        { "name": "Core 1", "celsius": 61 },
+        { "name": "Core 2", "celsius": 59 },
+        { "name": "Core 3", "celsius": 58 },
+        { "name": "nvme0", "celsius": 41 },
+        { "name": "acpitz", "celsius": 45 }
+      ],
+      "grouped": true,
+      "total": 7,
+      "zones": [
+        {
+          "name": "CPU Cores",
+          "peak": 64,
+          "min": 58,
+          "count": 4,
+          "detail": "4 sensors · 58–64 °C"
+        },
+        { "name": "SSD", "peak": 41, "min": 41, "count": 1, "detail": "nvme0" },
+        { "name": "Package id 0", "peak": 66, "min": 66, "count": 1 },
+        { "name": "acpitz", "peak": 45, "min": 45, "count": 1 }
+      ]
+    }
   ]
 }

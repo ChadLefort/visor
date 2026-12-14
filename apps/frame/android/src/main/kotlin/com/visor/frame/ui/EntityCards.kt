@@ -418,6 +418,7 @@ class SensorCard(ui: Ui, actions: Actions, private val deps: CardDeps, private v
     range.say(series?.let { SensorText.range(it.copy(unit = unit), now, deps.formats) })
     if (width > 0) fit(width, height) else showRange()
     plot.color = color
+    plot.unit = unit
     plot.set(series)
     view.contentDescription = "${entity.name}, $text"
     more.contentDescription = "${entity.name} settings"

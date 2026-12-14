@@ -137,7 +137,10 @@ import {
   FRAME_LIGHT_STEP_RULES,
   FRAME_WHITES,
 } from '@visor/shared/frame/frame-lights';
-import { FRAME_SENSOR_SCALE_CASES } from '@visor/shared/frame/frame-sensor-graph';
+import {
+  FRAME_SENSOR_SCALE_CASES,
+  FRAME_SENSOR_THRESHOLDS,
+} from '@visor/shared/frame/frame-sensor-graph';
 import { FRAME_SHUFFLE_CASES } from '@visor/shared/frame/frame-shuffle';
 import {
   FRAME_APK_MAX_BYTES,
@@ -169,9 +172,15 @@ import {
   FRAME_WEATHER_GLYPH_PARTS,
   FRAME_WEATHER_GLYPHS,
 } from '@visor/shared/frame/frame-weather-glyphs';
-import { NICE_BYTE_STEPS } from '@visor/shared/integrations/beszel-format';
+import { NICE_BYTE_STEPS, SERVER_TEMP_STOPS } from '@visor/shared/integrations/beszel-format';
 import beszelFormatCases from '@visor/shared/integrations/beszel-format.fixtures.json';
-import { DISK_FULL_PERCENT, DISK_WARN_PERCENT } from '@visor/shared/integrations/beszel-system';
+import {
+  DISK_FULL_PERCENT,
+  DISK_WARN_PERCENT,
+  TEMP_GROUP_THRESHOLD,
+  TEMP_HOT_C,
+  TEMP_WARN_C,
+} from '@visor/shared/integrations/beszel-system';
 import { PEM_MAX } from '@visor/shared/sharing/certificates';
 
 const out = process.argv[2];
@@ -910,6 +919,14 @@ ${FRAME_SENSOR_SCALE_CASES.map(
 ).join('\n')}
   )
 
+  class ThresholdStop(val at: Double, val token: String)
+
+  val SENSOR_THRESHOLDS: Map<String, List<ThresholdStop>> = mapOf(
+    ${kotlinString('°F')} to listOf(${FRAME_SENSOR_THRESHOLDS.temperatureF.map(({ at, token }) => `ThresholdStop(${kotlinDouble(at)}, ${kotlinString(token)})`).join(', ')}),
+    ${kotlinString('°C')} to listOf(${FRAME_SENSOR_THRESHOLDS.temperatureC.map(({ at, token }) => `ThresholdStop(${kotlinDouble(at)}, ${kotlinString(token)})`).join(', ')}),
+    ${kotlinString('%')} to listOf(${FRAME_SENSOR_THRESHOLDS.humidity.map(({ at, token }) => `ThresholdStop(${kotlinDouble(at)}, ${kotlinString(token)})`).join(', ')}),
+  )
+
   class TimelineBlockCase(val id: String, val from: Float, val to: Float)
 
   class TimelineHitCase(
@@ -1304,6 +1321,13 @@ object FrameServerText {
   val NICE_BYTE_STEPS: List<Int> = listOf(${NICE_BYTE_STEPS.join(', ')})
   const val DISK_WARN_PERCENT = ${kotlinDouble(DISK_WARN_PERCENT)}
   const val DISK_FULL_PERCENT = ${kotlinDouble(DISK_FULL_PERCENT)}
+  const val TEMP_WARN_C = ${kotlinDouble(TEMP_WARN_C)}
+  const val TEMP_HOT_C = ${kotlinDouble(TEMP_HOT_C)}
+  const val TEMP_GROUP_THRESHOLD = ${TEMP_GROUP_THRESHOLD}
+
+  class TempStop(val at: Double, val token: String)
+
+  val TEMP_STOPS: List<TempStop> = listOf(${SERVER_TEMP_STOPS.map(({ at, token }) => `TempStop(${kotlinDouble(at)}, ${kotlinString(token)})`).join(', ')})
 
   class UsageCase(val used: Double, val total: Double, val text: String)
 
@@ -1312,6 +1336,22 @@ object FrameServerText {
   class UptimeCase(val seconds: Double, val text: String)
 
   class ToneCase(val percent: Double, val tone: String)
+
+  class TempToneCase(val celsius: Double, val tone: String)
+
+  class TempCeilingCase(val values: List<Double>, val ceiling: Double)
+
+  class SensorReading(val name: String, val celsius: Double)
+
+  class ZoneResult(val name: String, val peak: Double, val min: Double, val count: Int, val detail: String?)
+
+  class ThermalZonesCase(
+    val name: String,
+    val sensors: List<SensorReading>,
+    val grouped: Boolean,
+    val total: Int,
+    val zones: List<ZoneResult>,
+  )
 
   val USAGE_CASES: List<UsageCase> = listOf(
 ${beszelFormatCases.usage
@@ -1346,6 +1386,30 @@ ${beszelFormatCases.uptime
   val TONE_CASES: List<ToneCase> = listOf(
 ${beszelFormatCases.tone
   .map(({ percent, tone }) => `    ToneCase(${kotlinDouble(percent)}, ${kotlinString(tone)}),`)
+  .join('\n')}
+  )
+
+  val TEMP_TONE_CASES: List<TempToneCase> = listOf(
+${beszelFormatCases.temperatureTone
+  .map(({ celsius, tone }) => `    TempToneCase(${kotlinDouble(celsius)}, ${kotlinString(tone)}),`)
+  .join('\n')}
+  )
+
+  val TEMP_CEILING_CASES: List<TempCeilingCase> = listOf(
+${beszelFormatCases.temperatureCeiling
+  .map(
+    ({ values, ceiling }) =>
+      `    TempCeilingCase(listOf(${values.map(kotlinDouble).join(', ')}), ${kotlinDouble(ceiling)}),`,
+  )
+  .join('\n')}
+  )
+
+  val THERMAL_ZONE_CASES: List<ThermalZonesCase> = listOf(
+${beszelFormatCases.thermalZones
+  .map(
+    ({ name, sensors, grouped, total, zones }) =>
+      `    ThermalZonesCase(${kotlinString(name)}, listOf(${sensors.map((sensor) => `SensorReading(${kotlinString(sensor.name)}, ${kotlinDouble(sensor.celsius)})`).join(', ')}), ${grouped}, ${total}, listOf(${zones.map((zone) => `ZoneResult(${kotlinString(zone.name)}, ${kotlinDouble(zone.peak)}, ${kotlinDouble(zone.min)}, ${zone.count}, ${'detail' in zone && zone.detail !== undefined ? kotlinString(zone.detail) : 'null'})`).join(', ')})),`,
+  )
   .join('\n')}
   )
 }

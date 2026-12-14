@@ -20,6 +20,38 @@ export const sensorScale = (values: readonly number[]) => {
   };
 };
 
+export type SensorThresholdStop = { readonly at: number; readonly token: string };
+
+export const FRAME_SENSOR_THRESHOLDS: Record<
+  'temperatureF' | 'temperatureC' | 'humidity',
+  readonly SensorThresholdStop[]
+> = {
+  temperatureF: [
+    { at: 74, token: 'blue' },
+    { at: 75, token: 'red' },
+  ],
+  temperatureC: [
+    { at: 23.3, token: 'blue' },
+    { at: 23.9, token: 'red' },
+  ],
+  humidity: [
+    { at: 59, token: 'purple' },
+    { at: 60, token: 'muted' },
+  ],
+};
+
+export const sensorThresholds = (
+  unit: string | undefined,
+): readonly SensorThresholdStop[] | undefined => {
+  if (unit === '°F') return FRAME_SENSOR_THRESHOLDS.temperatureF;
+
+  if (unit === '°C') return FRAME_SENSOR_THRESHOLDS.temperatureC;
+
+  if (unit === '%') return FRAME_SENSOR_THRESHOLDS.humidity;
+
+  return undefined;
+};
+
 export const FRAME_SENSOR_SCALE_CASES: readonly {
   name: string;
   values: readonly number[];

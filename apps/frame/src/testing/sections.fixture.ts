@@ -794,6 +794,7 @@ export type ServerSample = {
   disk: [number, number];
   network: [number, number];
   temperature?: number;
+  temperatures?: { name: string; celsius: number }[];
   containers?: number;
   status?: FrameServers['systems'][number]['status'];
 };
@@ -820,6 +821,7 @@ export const fixtureServer = (
     disk: { used: sample.disk[0] * GIB, total: sample.disk[1] * GIB },
     network: { recv: sample.network[0] * MIB, sent: sample.network[1] * MIB },
     ...(sample.temperature ? { temperature: sample.temperature } : {}),
+    ...(sample.temperatures ? { temperatures: sample.temperatures } : {}),
     ...(sample.containers ? { containers: sample.containers } : {}),
     os: sample.os,
     agent: '0.21.1',
@@ -832,6 +834,7 @@ export const fixtureServer = (
       sent: hour(sample.network[1] * MIB, sample.network[1] * MIB * 0.4, seed + 3),
       read: hour(6 * MIB, 3 * MIB, seed + 4),
       write: hour(11 * MIB, 5 * MIB, seed + 5),
+      ...(sample.temperature ? { temperature: hour(sample.temperature, 4, seed + 6) } : {}),
     },
   };
 };
@@ -883,6 +886,10 @@ const fixtureServers = (now = Date.now()): FrameServers => ({
         disk: [61, 117],
         network: [0.2, 0.1],
         temperature: 48,
+        temperatures: [
+          { name: 'cpu_thermal', celsius: 48.2 },
+          { name: 'rp1_adc', celsius: 42.1 },
+        ],
         containers: 16,
       },
       {

@@ -14,7 +14,10 @@ import {
   shortImage,
   statusText,
   statusUptimeSeconds,
+  summarizeTemperatures,
   swapMeter,
+  temperatureCeiling,
+  temperatureTone,
 } from './beszel-format';
 import cases from './beszel-format.fixtures.json';
 import { ServerStatusSchema } from './beszel-system';
@@ -43,6 +46,26 @@ test('an up system reads as its uptime, and any other as its status', () => {
 
 test('a meter turns yellow at 80% and red at 90%', () => {
   for (const { percent, tone } of cases.tone) expect(meterTone(percent)).toBe(tone);
+});
+
+test('temperatures turn yellow at 70 °C and red at 85 °C, and group noisy sensors into zones', () => {
+  for (const { celsius, tone } of cases.temperatureTone) {
+    expect<string>(temperatureTone(celsius)).toBe(tone);
+  }
+
+  for (const { values, ceiling } of cases.temperatureCeiling) {
+    expect(temperatureCeiling(values)).toBe(ceiling);
+  }
+
+  for (const item of cases.thermalZones) {
+    expect(summarizeTemperatures(item.sensors)).toEqual({
+      grouped: item.grouped,
+      total: item.total,
+      zones: item.zones,
+    });
+  }
+
+  expect(summarizeTemperatures([])).toEqual({ grouped: false, total: 0, zones: [] });
 });
 
 test('a byte axis tops out at a round number', () => {

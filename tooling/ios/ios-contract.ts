@@ -163,6 +163,7 @@ import {
   CONTAINER_HEALTH_TEXT,
   NICE_BYTE_STEPS,
   SERVER_STATUS_TEXT,
+  SERVER_TEMP_STOPS,
 } from '@visor/shared/integrations/beszel-format';
 import {
   BUSY_CONTAINERS,
@@ -170,6 +171,9 @@ import {
   DISK_FULL_PERCENT,
   DISK_WARN_PERCENT,
   ServerStatusSchema,
+  TEMP_GROUP_THRESHOLD,
+  TEMP_HOT_C,
+  TEMP_WARN_C,
 } from '@visor/shared/integrations/beszel-system';
 import { MIN_HOME_ASSISTANT_TOKEN } from '@visor/shared/integrations/home-assistant';
 import { JIRA_ATTACHMENT_PATH } from '@visor/shared/jira/jira-attachments';
@@ -528,6 +532,10 @@ const serversContract = () => ({
   beszel: {
     warnPercent: DISK_WARN_PERCENT,
     fullPercent: DISK_FULL_PERCENT,
+    tempWarnC: TEMP_WARN_C,
+    tempHotC: TEMP_HOT_C,
+    tempGroupThreshold: TEMP_GROUP_THRESHOLD,
+    tempStops: SERVER_TEMP_STOPS,
     statusText: SERVER_STATUS_TEXT,
     containerHealthText: CONTAINER_HEALTH_TEXT,
     niceByteSteps: NICE_BYTE_STEPS,

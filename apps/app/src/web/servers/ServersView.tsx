@@ -7,7 +7,13 @@ import type {
   ServerRange,
   ServersOverview,
 } from '@visor/shared/integrations/beszel';
-import { formatPercent, formatUsage, statusText } from '@visor/shared/integrations/beszel-format';
+import {
+  formatPercent,
+  formatTemperature,
+  formatUsage,
+  statusText,
+  temperatureTone,
+} from '@visor/shared/integrations/beszel-format';
 import { Segment } from '@visor/ui/controls/controls';
 import { relativeTime } from '@visor/ui/display-time';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
@@ -73,21 +79,36 @@ const lowOf = (card: ServerCard) =>
   card.spark.length ? Math.min(...card.spark.map(([, value]) => value)) : 0;
 
 const SystemFoot: FC<{ system: ServerCard }> = ({ system }) => {
-  const facts = [
-    system.temperature === undefined ? undefined : `${Math.round(system.temperature)} °C`,
-    system.containers === undefined
-      ? system.load && `load ${system.load[0].toFixed(1)}`
-      : `${system.containers} ${system.containers === 1 ? 'container' : 'containers'}`,
-    system.unhealthyContainers ? `${system.unhealthyContainers} unhealthy` : undefined,
-  ].filter((fact): fact is string => Boolean(fact));
+  const facts: { text: string; tone?: 'warning' | 'danger' }[] = [];
+
+  if (system.temperature !== undefined) {
+    const tone = temperatureTone(system.temperature);
+
+    facts.push({
+      text: formatTemperature(system.temperature),
+      ...(tone === 'normal' ? {} : { tone }),
+    });
+  }
+
+  if (system.containers !== undefined) {
+    facts.push({
+      text: `${system.containers} ${system.containers === 1 ? 'container' : 'containers'}`,
+    });
+  } else if (system.load) {
+    facts.push({ text: `load ${system.load[0].toFixed(1)}` });
+  }
+
+  if (system.unhealthyContainers) {
+    facts.push({ text: `${system.unhealthyContainers} unhealthy`, tone: 'danger' });
+  }
 
   return (
     <p className="server-card-foot">
       {system.network && <NetworkRate network={system.network} />}
       {facts.map((fact) => (
-        <span key={fact} className={fact.endsWith('unhealthy') ? 'server-foot-danger' : undefined}>
+        <span key={fact.text} data-tone={fact.tone}>
           {' '}
-          · {fact}
+          · {fact.text}
         </span>
       ))}
     </p>

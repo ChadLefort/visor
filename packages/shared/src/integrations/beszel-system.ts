@@ -9,6 +9,10 @@ export const DISK_WARN_PERCENT = 80;
 /** A disk this full lands in Needs you. */
 export const DISK_FULL_PERCENT = 90;
 
+export const TEMP_WARN_C = 70;
+export const TEMP_HOT_C = 85;
+export const TEMP_GROUP_THRESHOLD = 6;
+
 export const ServerStatusSchema = z.enum(['up', 'down', 'paused', 'pending']);
 
 export const CONTAINER_HEALTHS = ['none', 'starting', 'healthy', 'unhealthy'] as const;
@@ -43,6 +47,8 @@ export const ServerTemperatureSchema = z.object({
   name: text,
   celsius: z.number(),
 });
+
+export type ServerTemperature = z.infer<typeof ServerTemperatureSchema>;
 
 export const ServerGpuSchema = z.object({
   id: text,

@@ -1,11 +1,13 @@
 import type { FrameEntity } from '@visor/shared/frame/frame';
 import { FRAME_COPY } from '@visor/shared/frame/frame-copy';
 import { readingText } from '@visor/shared/frame/frame-format';
-import { useState } from 'react';
+import { sensorThresholds } from '@visor/shared/frame/frame-sensor-graph';
+import { useId, useState } from 'react';
 
 import type { DetailKind } from '../active/view';
+import { GradientDefs } from '../cards/GradientDefs';
 import type { GraphDomain, Point } from '../cards/graph';
-import { sparkPaths } from '../cards/graph';
+import { sparkPaths, thresholdGradient, thresholdTokenAt } from '../cards/graph';
 import { useFrame } from '../data/store';
 import { useMinute } from '../time/clock';
 import { degrees } from '../today/weather';
@@ -31,11 +33,51 @@ import './sensor-speaker.css';
 const WIDTH = 1000;
 const HEIGHT = 300;
 
-const Dot = ({ point, domain, kind }: { point: Point; domain: GraphDomain; kind: string }) => {
+const Dot = ({
+  point,
+  domain,
+  kind,
+  color,
+}: {
+  point: Point;
+  domain: GraphDomain;
+  kind: string;
+  color?: string | undefined;
+}) => {
   const { x, y } = plotAt(point, domain);
 
   return (
-    <span className={`sensor-dot ${kind}`} style={{ left: `${x * 100}%`, top: `${y * 100}%` }} />
+    <span
+      className={`sensor-dot ${kind}`}
+      style={{ left: `${x * 100}%`, top: `${y * 100}%`, ...(color ? { background: color } : {}) }}
+    />
+  );
+};
+
+const PlotSvg = ({
+  paths,
+  domain,
+  unit,
+}: {
+  paths: NonNullable<ReturnType<typeof sparkPaths>>;
+  domain: GraphDomain;
+  unit: string | undefined;
+}) => {
+  const gradId = useId();
+  const thresholds = sensorThresholds(unit);
+
+  const gradient = thresholds
+    ? thresholdGradient(thresholds, (value) => plotAt([0, value], domain).y * HEIGHT)
+    : undefined;
+
+  const paint = gradient ? `url(#${gradId})` : undefined;
+
+  return (
+    <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" aria-hidden="true">
+      {gradient && <GradientDefs id={gradId} gradient={gradient} />}
+      <path className="sensor-area" d={paths.area} style={paint ? { fill: paint } : undefined} />
+      <path className="sensor-line" d={paths.line} style={paint ? { stroke: paint } : undefined} />
+    </svg>
   );
 };
 
@@ -52,15 +94,16 @@ const Chart = ({
 }) => {
   const domain = sensorDomain(points, range, now);
   const paths = sparkPaths(points, WIDTH, HEIGHT, domain);
-  const { ticks } = domain;
   const low = points.reduce((best, point) => (point[1] < best[1] ? point : best));
   const high = points.reduce((best, point) => (point[1] > best[1] ? point : best));
   const last = points.at(-1);
+  const thresholds = sensorThresholds(unit);
+  const nowToken = last && thresholds ? thresholdTokenAt(last[1], thresholds) : undefined;
 
   return (
     <>
       <div className="sensor-plot">
-        {ticks.map((tick) => (
+        {domain.ticks.map((tick) => (
           <span
             key={tick}
             className="sensor-tick"
@@ -69,15 +112,17 @@ const Chart = ({
             <span className="mono lock-note">{readingText(String(tick), unit)}</span>
           </span>
         ))}
-        {paths && (
-          <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" aria-hidden="true">
-            <path className="sensor-area" d={paths.area} />
-            <path className="sensor-line" d={paths.line} />
-          </svg>
-        )}
+        {paths && <PlotSvg paths={paths} domain={domain} unit={unit} />}
         <Dot point={low} domain={domain} kind="is-extreme" />
         <Dot point={high} domain={domain} kind="is-extreme" />
-        {last && <Dot point={last} domain={domain} kind="is-now" />}
+        {last && (
+          <Dot
+            point={last}
+            domain={domain}
+            kind="is-now"
+            color={nowToken ? `var(--${nowToken})` : undefined}
+          />
+        )}
       </div>
       <div className="sensor-marks mono lock-note" aria-hidden="true">
         {sensorMarks(domain, range).map(({ x, text }) => (

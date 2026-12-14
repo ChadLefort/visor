@@ -48,6 +48,77 @@ enum ServerState {
     case .danger: Palette.red
     }
   }
+
+  static func temperatureColor(_ celsius: Double) -> Color {
+    switch ServerText.temperatureTone(celsius) {
+    case .normal: seriesFirst
+    case .warning: Palette.yellow
+    case .danger: Palette.red
+    }
+  }
+
+  static func temperatureTextColor(_ celsius: Double) -> Color {
+    switch ServerText.temperatureTone(celsius) {
+    case .normal: Palette.text
+    case .warning: Palette.yellow
+    case .danger: Palette.red
+    }
+  }
+
+  static func thermalStopColor(_ token: String) -> Color {
+    switch token {
+    case "warning": Palette.yellow
+    case "orange": Palette.orange
+    case "danger", "red": Palette.red
+    default: seriesFirst
+    }
+  }
+
+  static func thermalColor(at value: Double) -> Color {
+    let stops = ServerText.tempStops
+
+    guard let first = stops.first, let last = stops.last else { return seriesFirst }
+
+    if value <= first.at { return thermalStopColor(first.token) }
+
+    if value >= last.at { return thermalStopColor(last.token) }
+
+    for index in 1..<stops.count {
+      let prev = stops[index - 1]
+      let next = stops[index]
+
+      if value <= next.at {
+        let span = next.at - prev.at
+        let share = span > 0 ? (value - prev.at) / span : 1
+
+        return thermalStopColor(prev.token).mix(with: thermalStopColor(next.token), by: share)
+      }
+    }
+
+    return thermalStopColor(last.token)
+  }
+
+  static func thermalGradient(
+    low: Double, high: Double, bottomOpacity: Double = 1, topOpacity: Double = 1
+  ) -> LinearGradient {
+    let span = max(0.001, high - low)
+
+    func opacity(at offset: Double) -> Double {
+      bottomOpacity + (topOpacity - bottomOpacity) * offset
+    }
+
+    var stops = [Gradient.Stop(color: thermalColor(at: low).opacity(opacity(at: 0)), location: 0)]
+
+    for stop in ServerText.tempStops where stop.at > low && stop.at < high {
+      let location = (stop.at - low) / span
+      stops.append(
+        Gradient.Stop(color: thermalStopColor(stop.token).opacity(opacity(at: location)), location: location))
+    }
+
+    stops.append(Gradient.Stop(color: thermalColor(at: high).opacity(opacity(at: 1)), location: 1))
+
+    return LinearGradient(stops: stops, startPoint: .bottom, endPoint: .top)
+  }
 }
 
 struct ServerMeterBar: View {
@@ -143,6 +214,8 @@ private struct ChartPoint: Identifiable {
 struct ServerLineChart: View {
   let title: String
   var now: String?
+  var nowColor: Color?
+  var thermal = false
   let timestamps: [Double]
   let series: [ServerChartSeries]
   let ceiling: Double
@@ -203,14 +276,16 @@ struct ServerLineChart: View {
         if let selected, dates.indices.contains(selected) {
           Text(scrubbedTime(dates[selected])).font(.mono(12)).foregroundStyle(Palette.dim)
         } else if series.count == 1, let now {
-          Text(now).font(.mono(13, weight: .medium)).foregroundStyle(Palette.text)
+          Text(now).font(.mono(13, weight: .medium)).foregroundStyle(nowColor ?? Palette.text)
         }
       }
 
       if series.count == 1, let selected, let item = series.first, item.values.indices.contains(selected) {
-        Text(format(item.values[selected]))
+        let value = item.values[selected]
+
+        Text(format(value))
           .font(.mono(13, weight: .medium))
-          .foregroundStyle(Palette.text)
+          .foregroundStyle(thermal ? ServerState.temperatureTextColor(value) : Palette.text)
       } else if series.count > 1 {
         ScrollView(.horizontal) {
           HStack(spacing: 14) {
@@ -234,18 +309,29 @@ struct ServerLineChart: View {
     }
   }
 
+  private var thermalRange: (low: Double, high: Double) {
+    let clamped = (series.first?.values ?? []).map { min(domainTop, max(0, $0)) }
+
+    return (clamped.min() ?? 0, clamped.max() ?? 0)
+  }
+
   private var chartBody: some View {
     let selected = snappedIndex
     let singleSeries = series.count == 1
+    let range = thermal ? thermalRange : (low: 0, high: 0)
+    let isThermal = thermal && singleSeries
 
     return Chart {
       ForEach(points) { point in
         if singleSeries {
           AreaMark(x: .value("Time", point.date), y: .value(point.series, point.value))
             .foregroundStyle(
-              LinearGradient(
-                colors: [point.color.opacity(0.18), .clear],
-                startPoint: .top, endPoint: .bottom))
+              isThermal
+                ? ServerState.thermalGradient(
+                  low: 0, high: max(0.01, range.high), bottomOpacity: 0.02, topOpacity: 0.22)
+                : LinearGradient(
+                  colors: [point.color.opacity(0.18), .clear],
+                  startPoint: .top, endPoint: .bottom))
         }
 
         LineMark(
@@ -253,7 +339,14 @@ struct ServerLineChart: View {
           y: .value(point.series, point.value),
           series: .value("Series", point.series)
         )
-        .foregroundStyle(point.color)
+        .foregroundStyle(
+          isThermal
+            ? AnyShapeStyle(
+              range.high - range.low >= 0.01
+                ? AnyShapeStyle(ServerState.thermalGradient(low: range.low, high: range.high))
+                : AnyShapeStyle(ServerState.thermalColor(at: range.high)))
+            : AnyShapeStyle(point.color)
+        )
         .lineStyle(StrokeStyle(lineWidth: 2))
       }
 
@@ -266,12 +359,11 @@ struct ServerLineChart: View {
 
         ForEach(series) { item in
           if item.values.indices.contains(selected) {
-            PointMark(
-              x: .value("Selected", at),
-              y: .value(item.name, min(domainTop, max(0, item.values[selected])))
-            )
-            .foregroundStyle(item.color)
-            .symbolSize(36)
+            let value = min(domainTop, max(0, item.values[selected]))
+
+            PointMark(x: .value("Selected", at), y: .value(item.name, value))
+              .foregroundStyle(isThermal ? ServerState.thermalColor(at: value) : item.color)
+              .symbolSize(36)
           }
         }
       }
