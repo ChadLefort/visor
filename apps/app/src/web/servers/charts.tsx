@@ -59,7 +59,7 @@ type LineChartProps = {
   summary: string;
 };
 
-const HEIGHT = 190;
+const HEIGHT = 220;
 const TICKS = [0.1, 0.35, 0.6, 0.85];
 
 const lineChart = ({ at, series, max, format, time }: LineChartProps) => {

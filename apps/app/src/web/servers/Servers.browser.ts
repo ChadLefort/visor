@@ -262,8 +262,10 @@ test("Vim reaches a server page's back link, range and containers", async ({
   await page.keyboard.press('Control+j');
   await expect(chart).toHaveAccessibleName(/^Disk over/);
   await page.keyboard.press('Control+j');
+  await expect(chart).toHaveAccessibleName(/^Temperature over/);
+  await page.keyboard.press('Control+j');
   await expect(page.locator('.server-container-charts :focus')).toHaveAccessibleName(
-    /^Top containers memory/,
+    /^Top containers/,
   );
   await page.keyboard.press('Control+j');
   await expect(page.locator('section[aria-labelledby="server-containers"] :focus')).toHaveCount(1);
