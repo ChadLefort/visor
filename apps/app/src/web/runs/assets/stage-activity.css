@@ -1,3 +1,5 @@
+@import '@visor/ui/assets/styles/media.css';
+
 .stage-activity {
   border-top: 1px solid var(--border);
   padding-block: 8px;
@@ -60,4 +62,11 @@
 
 .stage-activity-detail {
   color: var(--muted);
+}
+
+/* oxlint-disable-next-line visor/comments -- the iOS keyboard leaves room for little more than the composer */
+@media (--phone) {
+  :root[data-keyboard] :is(.stage-activity-error, .stage-activity-detail) {
+    display: none;
+  }
 }

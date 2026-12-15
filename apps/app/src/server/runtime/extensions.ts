@@ -50,6 +50,7 @@ import type { HomeAssistantClient } from '~/server/home-assistant/client';
 import { createHomeAssistantExtension } from '~/server/home-assistant/tools';
 import { generatedImagesDirectory } from '~/server/images/directory';
 import { imageLabelsExtension } from '~/server/images/labels';
+import { oversizedImagesExtension } from '~/server/images/oversized';
 import { createImageExtension } from '~/server/images/tool';
 import { createInstructionsExtension } from '~/server/instructions/instructions';
 import type { Instructions } from '~/server/instructions/instructions';
@@ -261,6 +262,7 @@ const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffT
     dependencies.antigravity.extension,
     createAvailabilityWatch(dependencies.modelAvailability),
     imageLabelsExtension,
+    oversizedImagesExtension,
     createRunStatsExtension(dependencies.runStats, (tool) => toolName(tool)),
     createWorkflowExtension(dependencies, handOff),
     defineExtension({ name: 'durable.crons', tasks: [dependencies.cronTask] }),

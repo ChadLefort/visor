@@ -493,3 +493,21 @@ test('a toast sits above the composer as it grows and the keyboard comes up', as
     })
     .toBe(12);
 });
+
+test('a failed response leaves the composer above the keyboard', async ({ page, openFixture }) => {
+  await openFixture(new URL('./PhoneComposer.fixture.tsx', import.meta.url), {
+    search: '?failure',
+  });
+  await expect(page.getByRole('alert')).toHaveText("Visor's last response failed");
+  await field(page).tap();
+  await page.setViewportSize({ width: 390, height: 420 });
+  await expect(page.locator('html')).toHaveAttribute('data-keyboard');
+  await expect
+    .poll(async () => {
+      const box = await composer(page).boundingBox();
+
+      return (box?.y ?? 0) + (box?.height ?? 0);
+    })
+    .toBeLessThanOrEqual(420);
+  await expect(page.getByRole('alert')).toBeVisible();
+});

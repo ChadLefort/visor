@@ -113,6 +113,13 @@ const ticket = {
   key: 'phone-chat',
   kind: 'chat' as const,
   summary: 'Plan the release',
+  ...(params.has('failure') && {
+    failure: {
+      message:
+        '400: messages.204.content.1.image.source.base64.data: At least one of the image dimensions exceed max allowed size for many-image requests: 3000 pixels',
+      at: '2026-01-01T00:00:00Z',
+    },
+  }),
 };
 
 const chats = [

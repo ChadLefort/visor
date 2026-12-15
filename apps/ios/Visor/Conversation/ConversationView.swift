@@ -61,6 +61,10 @@ struct ConversationView: View {
       .onChange(of: model.sendRevision) { scroll.toLatest() }
       .safeAreaInset(edge: .bottom) {
         VStack(spacing: 10) {
+          if let failure = model.ticket?.failure, !composerOpen {
+            FailureBar(failure: failure)
+          }
+
           if let ticket = model.ticket, ticket.status == .approval, !composerOpen, draft.isEmpty {
             ApprovalBar(ticket: ticket) { model.approve() }
           }
@@ -405,6 +409,25 @@ struct ApprovalBar: View {
       .buttonStyle(.glassProminent)
       .foregroundStyle(Palette.onAccent)
     }
+    .padding(.horizontal, 16)
+    .padding(.vertical, 10)
+    .glassEffect(Palette.glass, in: .rect(cornerRadius: 22))
+    .padding(.horizontal, 12)
+  }
+}
+
+struct FailureBar: View {
+  let failure: Ticket.Failure
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 4) {
+      Label("Visor's last response failed", systemImage: "exclamationmark.triangle")
+        .font(.subheadline.weight(.semibold))
+        .foregroundStyle(Palette.red)
+      Text(failure.message).font(.caption).lineLimit(4).textSelection(.enabled)
+      Text("Send a message to try again.").font(.caption).foregroundStyle(Palette.muted)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
     .padding(.horizontal, 16)
     .padding(.vertical, 10)
     .glassEffect(Palette.glass, in: .rect(cornerRadius: 22))
