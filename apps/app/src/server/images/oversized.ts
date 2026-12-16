@@ -1,10 +1,11 @@
 import type { ImageContent, Message, TextContent } from '@earendil-works/pi-ai';
 import { defineExtension, GenerationTask, hook, ToolTask } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
+import { CHAT_IMAGE_SIDE } from '@visor/shared/images/attachments';
 import { LRUCache } from 'lru-cache';
 
 import { readImageDimensions } from './dimensions';
-import { CHAT_IMAGE_SIZE, chatSizedImage, decodable } from './screenshot';
+import { chatSizedImage, decodable } from './screenshot';
 
 type Block = TextContent | ImageContent;
 
@@ -68,7 +69,7 @@ const fitBlocks = async (
 };
 
 const fitForStorage = (content: readonly Block[]) =>
-  fitBlocks(content, CHAT_IMAGE_SIZE, (block) => block);
+  fitBlocks(content, CHAT_IMAGE_SIDE, (block) => block);
 
 export const fitStoredImages = async (content: Block[]) =>
   (await fitForStorage(content)) ?? content;

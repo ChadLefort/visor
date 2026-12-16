@@ -1,18 +1,15 @@
 import type { ToolExecutionResult } from '@earendil-works/pi-durable';
-import { MAX_IMAGE_LENGTH } from '@visor/shared/images/attachments';
+import { CHAT_IMAGE_SIDE, MAX_IMAGE_LENGTH } from '@visor/shared/images/attachments';
 
 import { textOutput } from '~/server/tools/text-output';
 
 import { imageProcessor } from './processor';
 import { sniffImageType } from './sniff';
 
-// Models refuse bigger images once a conversation holds many of them.
-export const CHAT_IMAGE_SIZE = 2000;
-
 export const chatSizedImage = (bytes: Uint8Array, mimeType: string, maxBytes = MAX_IMAGE_LENGTH) =>
   imageProcessor.prepare(bytes, mimeType, {
-    maxWidth: CHAT_IMAGE_SIZE,
-    maxHeight: CHAT_IMAGE_SIZE,
+    maxWidth: CHAT_IMAGE_SIDE,
+    maxHeight: CHAT_IMAGE_SIDE,
     maxBytes,
   });
 

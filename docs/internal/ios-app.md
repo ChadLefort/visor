@@ -88,7 +88,7 @@ Every other test sets up what it needs itself through the demo's API (`DemoAPI`)
 ## Share extension
 
 - Runs independently of the app. Sign-in writes the server URL to app group defaults and copies the session cookie to app group Keychain (`VisorKit/Sharing/SharedSession.swift`); sign-out clears both. The owner password never enters the app group.
-- Under tight extension memory limits, `ShrunkPicture.swift` downscales images to 2048 px while reading, and `VisorClient.upload` streams request bodies from disk.
+- Under tight extension memory limits, `ShrunkPicture.swift` downscales images while reading to the server's chat image size (`CHAT_IMAGE_SIDE`, carried as `AttachmentLimits.imageSide`), and `VisorClient.upload` streams request bodies from disk.
 - Share extensions cannot launch the main app, so the sheet simply confirms the chat started.
 
 ## Voice and the mascot

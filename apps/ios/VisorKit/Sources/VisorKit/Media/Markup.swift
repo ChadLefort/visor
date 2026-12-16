@@ -132,7 +132,7 @@ public struct MarkupStyle: Sendable {
 extension ImageAttachment {
   public func picture() -> CGImage? {
     bytes.flatMap { CGImageSourceCreateWithData($0 as CFData, nil) }.flatMap {
-      Self.thumbnail($0, side: Self.longestSide)
+      Self.thumbnail($0, side: AttachmentLimits.server.imageSide)
     }
   }
 

@@ -6,6 +6,8 @@ export const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'
 
 export const MAX_IMAGES = 6;
 export const MAX_IMAGE_LENGTH = 2_000_000;
+// Models refuse bigger images once a conversation holds many of them.
+export const CHAT_IMAGE_SIDE = 2000;
 /** Request bodies that may carry images get this limit instead of the usual 64 KB. */
 export const MAX_IMAGE_BODY_BYTES = MAX_IMAGES * MAX_IMAGE_LENGTH + 100_000;
 

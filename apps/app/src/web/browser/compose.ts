@@ -1,6 +1,6 @@
 import { ONE_DARK } from '@visor/shared/appearance/themes';
 import type { BrowserPick } from '@visor/shared/browser/browser-pick';
-import { MAX_IMAGE_LENGTH } from '@visor/shared/images/attachments';
+import { CHAT_IMAGE_SIDE, MAX_IMAGE_LENGTH } from '@visor/shared/images/attachments';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
 
 import type { Mark } from './picks';
@@ -89,7 +89,10 @@ const render = (image: HTMLImageElement, pick: BrowserPick, marks: Mark[], scale
 
 export const composePick = async (pick: BrowserPick, marks: Mark[]): Promise<ImageAttachment> => {
   const image = await loadImage(pick.image);
-  let scale = image.naturalWidth / pick.size.width;
+  let scale = Math.min(
+    image.naturalWidth / pick.size.width,
+    CHAT_IMAGE_SIDE / Math.max(pick.size.width, pick.size.height),
+  );
   let data = render(image, pick, marks, scale);
 
   while (data.length > MAX_IMAGE_LENGTH && scale > 0.25) {

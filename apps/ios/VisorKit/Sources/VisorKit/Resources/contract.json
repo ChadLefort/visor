@@ -5764,6 +5764,7 @@
     "attachments": {
       "images": 6,
       "imageLength": 2000000,
+      "imageSide": 2000,
       "files": 10
     }
   },

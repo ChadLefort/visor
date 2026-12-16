@@ -471,6 +471,7 @@ public struct AttachmentLimits: Decodable, Sendable {
   public let images: Int
   /// A picture's most base64 characters.
   public let imageLength: Int
+  public let imageSide: Int
   public let files: Int
 
   public static var server: AttachmentLimits { Contract.shared.limits.attachments }

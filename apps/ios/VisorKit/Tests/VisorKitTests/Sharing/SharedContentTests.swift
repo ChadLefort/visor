@@ -119,8 +119,8 @@ import UniformTypeIdentifiers
 
   #expect(attachment.mimeType == "image/jpeg")
   #expect(base64.count <= AttachmentLimits.server.imageLength)
-  #expect(properties[kCGImagePropertyPixelWidth] as? Int == ImageAttachment.longestSide)
-  #expect(properties[kCGImagePropertyPixelHeight] as? Int == 1536)
+  #expect(properties[kCGImagePropertyPixelWidth] as? Int == AttachmentLimits.server.imageSide)
+  #expect(properties[kCGImagePropertyPixelHeight] as? Int == AttachmentLimits.server.imageSide * 3 / 4)
 }
 
 @Test func aSharedPictureStartsAChatAsJustItsTypeAndData() throws {

@@ -142,6 +142,7 @@ import {
 } from '@visor/shared/home/home-cards';
 import { homeCardPresets } from '@visor/shared/home/home-grid';
 import {
+  CHAT_IMAGE_SIDE,
   IMAGE_REFS_HEADER,
   IMAGE_REFS_VALUE,
   MAX_IMAGE_LENGTH,
@@ -462,6 +463,7 @@ const limits = () => ({
   attachments: {
     images: MAX_IMAGES,
     imageLength: MAX_IMAGE_LENGTH,
+    imageSide: CHAT_IMAGE_SIDE,
     files: MAX_UPLOADS,
   },
 });
