@@ -51,6 +51,8 @@ struct LoadingRing: View {
       if diameter >= ring.lensFrom { lens(diameter: diameter) }
     }
     .frame(width: diameter, height: diameter)
+    // oxlint-disable-next-line visor/comments -- iOS navigation bars lift dark neutral colors on their glass to white unless the view draws as one image
+    .drawingGroup()
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("In progress")
   }
