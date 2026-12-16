@@ -9,8 +9,8 @@ type Block = TextContent | ImageContent;
 // oxlint-disable-next-line visor/comments -- Anthropic's per-side limit once a request holds over 20 images, on every platform
 const MAX_SIDE = 3000;
 
-// oxlint-disable-next-line visor/comments -- Photon takes a second or two an image, and history goes out every turn
-const MAX_SHRUNK = 32;
+// oxlint-disable-next-line visor/comments -- Photon takes a second or two an image, and history goes out every turn. A conversation with more oversized images than this evicts each one just before it is needed and shrinks them all every turn.
+const MAX_SHRUNK = 256;
 const shrunk = new Map<string, Promise<Block>>();
 
 const leftOut = (block: ImageContent): TextContent => ({
