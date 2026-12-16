@@ -414,11 +414,11 @@ if (!files.some((file) => file.path === layout.backend)) {
   throw new Error('Production backend binary missing.');
 }
 
-if (!files.some((file) => file.path.endsWith('node-worker.js'))) {
+if (!files.some((file) => file.path.endsWith('pi-images/node-worker.js'))) {
   throw new Error('Production image worker missing.');
 }
 
-if (!files.some((file) => file.path.endsWith('photon_rs_bg.wasm'))) {
+if (!files.some((file) => file.path.endsWith('pi-images.wasm'))) {
   throw new Error('Production image WASM missing.');
 }
 

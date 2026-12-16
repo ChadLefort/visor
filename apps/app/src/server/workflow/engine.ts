@@ -42,6 +42,7 @@ import type { ChatScopes } from '~/server/chats/scope';
 import { readMessages, readTicket } from '~/server/conversations/tickets';
 import { CouncilDoc } from '~/server/council/documents';
 import { removeRunWorktrees } from '~/server/council/worktrees';
+import { fitStoredImages } from '~/server/images/oversized';
 import { configureModel } from '~/server/models/agent-model';
 import { FastDoc } from '~/server/models/fast-mode';
 import { providerTraits } from '~/server/models/provider-traits';
@@ -183,9 +184,12 @@ const admissionInstructions = (input: Admission, splits: boolean) => {
     : {};
 };
 
-const userContent = (text: string, images: ImageAttachment[] = []) =>
+const userContent = async (text: string, images: ImageAttachment[] = []) =>
   images.length
-    ? [...textBlocks(text), ...images.map((image) => ({ type: 'image' as const, ...image }))]
+    ? fitStoredImages([
+        ...textBlocks(text),
+        ...images.map((image) => ({ type: 'image' as const, ...image })),
+      ])
     : text;
 
 type EngineOptions = FeatureContext & {
@@ -316,7 +320,7 @@ const send = async (
   await conversation.submit(
     {
       type: 'input',
-      content: userContent(note ? withSendNote(content, note) : content, images),
+      content: await userContent(note ? withSendNote(content, note) : content, images),
       requestId,
       whenBusy,
       entry,
@@ -337,7 +341,7 @@ const instruct = async (
   await conversation.submit(
     {
       type: 'input',
-      content: userContent(content, images),
+      content: await userContent(content, images),
       requestId,
       entry: { kind: WORKFLOW_ENTRY, data: workflow },
     },

@@ -51,6 +51,10 @@ export const UNTRACEABLE: Partial<Record<(typeof RESOURCE_PACKAGES)[number], Unt
       `${AGENT}/dist/core/export-html/vendor/**`,
     ],
   },
+  '@earendil-works/pi-durable': {
+    // oxlint-disable-next-line visor/comments -- pi-durable finds pi-images.wasm with createRequire().resolve, which the tracer doesn't follow
+    files: ['@earendil-works/pi-images/{package.json,pi-images.wasm}'],
+  },
   'expo-device-hub': {
     // Visor starts the hub by path.
     scripts: [`${HUB}/dist/server/cli.mjs`],

@@ -15,6 +15,8 @@ import { createCalendarActions } from '~/server/calendar/actions';
 import { CALENDAR_OWNER, calendarDraft } from '~/server/calendar/calendar.fixture';
 import { createChatScopes } from '~/server/chats/scope';
 import { readTicketState } from '~/server/conversations/tickets';
+import { readImageDimensions } from '~/server/images/dimensions';
+import { gradientPng } from '~/server/images/png.fixture';
 import { createPlanningActions } from '~/server/planning/actions';
 import { createPlanningContext } from '~/server/planning/context';
 import { PlanningSourcesSchema } from '~/server/planning/sources';
@@ -304,6 +306,47 @@ test('admission separates transient model and image inputs from persisted runtim
     expect(ticket).not.toHaveProperty('guarded');
     expect(ticket).not.toHaveProperty('sandboxed');
   }
+});
+
+test('an attached image over chat size is stored shrunk, and the others as they came', async () => {
+  const f = await fixture();
+  const key = `chat-${randomUUID()}`;
+  const small = gradientPng(40, 30);
+  const requests: TranscriptContext[] = [];
+
+  f.faux.setResponses([
+    (request: TranscriptContext) => {
+      requests.push(request);
+
+      return fauxAssistantMessage('Seen.');
+    },
+  ]);
+
+  await f.engine.admit(
+    {
+      key,
+      source: 'local',
+      kind: 'chat',
+      summary: 'Images',
+      description: 'Look at these.',
+      images: [
+        { mimeType: 'image/png', data: gradientPng(2400, 12) },
+        { mimeType: 'image/png', data: small },
+        { mimeType: 'image/png', data: 'aGVsbG8=' },
+      ],
+    },
+    owner,
+  );
+  await (await f.engine.conversationFor(key)).waitForIdle(context);
+
+  const sent = requests[0]?.messages.findLast(({ role }) => role === 'user')?.content ?? [];
+
+  const data = (typeof sent === 'string' ? [] : sent).flatMap((block) =>
+    block.type === 'image' ? [block.data] : [],
+  );
+
+  expect(readImageDimensions(data[0] ?? '')).toEqual({ width: 2000, height: 10 });
+  expect(data.slice(1)).toEqual([small, 'aGVsbG8=']);
 });
 
 test('a missing admitted-source field never turns historical description text into a live link', async () => {

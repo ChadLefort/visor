@@ -2,19 +2,18 @@ import { expect, test } from 'bun:test';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Message } from '@earendil-works/pi-ai';
-import type { GenerationHooks, HookApi } from '@earendil-works/pi-durable';
+import type { GenerationHooks, HookApi, ToolHooks } from '@earendil-works/pi-durable';
 
 import { readImageDimensions } from './dimensions';
 import { oversizedImagesExtension } from './oversized';
-import { encodePng, paint } from './png.fixture';
+import { encodePng, gradientPng, paint } from './png.fixture';
 
-const hooks = oversizedImagesExtension.hooks?.[0]?.handlers as Partial<GenerationHooks>;
+const [generation, tool] = oversizedImagesExtension.hooks ?? [];
+const hooks = generation?.handlers as Partial<GenerationHooks>;
+const toolHooks = tool?.handlers as Partial<ToolHooks>;
 
 const fitted = async (messages: readonly Message[]) =>
   (await hooks.beforeRequest?.({ messages }, {} as HookApi, BACKGROUND_CONTEXT))?.messages;
-
-const png = (width: number, height: number) =>
-  Buffer.from(encodePng(paint(width, height, (x) => [x % 256, 0, 0]))).toString('base64');
 
 const imageOf = (message: Message | undefined) => {
   const block = typeof message?.content === 'string' ? undefined : message?.content[1];
@@ -31,9 +30,17 @@ const user = (data: string): Message => ({
   timestamp: 1,
 });
 
+const screenshot = async (data: string) =>
+  toolHooks.afterTool?.(
+    { type: 'toolCall', id: 'call-1', name: 'screenshot', arguments: {} },
+    { output: [{ type: 'image', mimeType: 'image/png', data }] },
+    {} as HookApi,
+    BACKGROUND_CONTEXT,
+  );
+
 test('an image wider than Anthropic takes is shrunk to chat size before it is sent', async () => {
-  const small = user(png(40, 30));
-  const next = await fitted([small, user(png(3200, 12))]);
+  const small = user(gradientPng(40, 30));
+  const next = await fitted([small, user(gradientPng(3200, 12))]);
 
   expect(next?.[0]).toBe(small);
   expect(readImageDimensions(imageOf(next?.[1])?.data ?? '')).toEqual({
@@ -44,7 +51,7 @@ test('an image wider than Anthropic takes is shrunk to chat size before it is se
 
 test('history whose images all fit is sent untouched', async () => {
   expect(
-    await fitted([user(png(3000, 20)), { role: 'user', content: 'Hi', timestamp: 2 }]),
+    await fitted([user(gradientPng(3000, 20)), { role: 'user', content: 'Hi', timestamp: 2 }]),
   ).toBeUndefined();
 });
 
@@ -59,4 +66,40 @@ test('an image too large to decode is left out with a note', async () => {
     type: 'text',
     text: expect.stringContaining('left out'),
   });
+});
+
+test('a history with many oversized images reuses each shrunk image on the next turn', async () => {
+  const history = Array.from({ length: 40 }, (_, index) => user(gradientPng(3001 + index, 4)));
+  const first = await fitted(history);
+  const second = await fitted(history);
+
+  expect(first?.every((message) => imageOf(message) !== undefined)).toBe(true);
+  expect(second?.map(imageOf)).toHaveLength(40);
+  second?.forEach((message, index) => expect(imageOf(message)).toBe(imageOf(first?.[index])));
+});
+
+test('a tool result image over chat size is stored shrunk, and later turns send it as stored', async () => {
+  const result = await screenshot(gradientPng(3200, 12));
+  const image = result?.output?.[0];
+
+  expect(readImageDimensions(image?.type === 'image' ? image.data : '')).toEqual({
+    width: 2000,
+    height: 8,
+  });
+  expect(
+    await fitted([
+      {
+        role: 'toolResult',
+        toolCallId: 'call-1',
+        toolName: 'screenshot',
+        content: result?.output ?? [],
+        isError: false,
+        timestamp: 1,
+      },
+    ]),
+  ).toBeUndefined();
+});
+
+test('a tool result image within chat size is stored as it came', async () => {
+  expect(await screenshot(gradientPng(2000, 12))).toBeUndefined();
 });

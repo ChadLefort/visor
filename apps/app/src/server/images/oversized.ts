@@ -1,17 +1,17 @@
 import type { ImageContent, Message, TextContent } from '@earendil-works/pi-ai';
-import { defineExtension, GenerationTask, hook } from '@earendil-works/pi-durable';
+import { defineExtension, GenerationTask, hook, ToolTask } from '@earendil-works/pi-durable';
+import { getLogger } from '@logtape/logtape';
+import { LRUCache } from 'lru-cache';
 
 import { readImageDimensions } from './dimensions';
-import { chatSizedImage, decodable } from './screenshot';
+import { CHAT_IMAGE_SIZE, chatSizedImage, decodable } from './screenshot';
 
 type Block = TextContent | ImageContent;
 
+const logger = getLogger(['visor', 'images']);
+
 // oxlint-disable-next-line visor/comments -- Anthropic's per-side limit once a request holds over 20 images, on every platform
 const MAX_SIDE = 3000;
-
-// oxlint-disable-next-line visor/comments -- Photon takes a second or two an image, and history goes out every turn. A conversation with more oversized images than this evicts each one just before it is needed and shrinks them all every turn.
-const MAX_SHRUNK = 256;
-const shrunk = new Map<string, Promise<Block>>();
 
 const leftOut = (block: ImageContent): TextContent => ({
   type: 'text',
@@ -19,70 +19,99 @@ const leftOut = (block: ImageContent): TextContent => ({
 });
 
 const shrink = async (block: ImageContent): Promise<Block> => {
-  const prepared = await chatSizedImage(Buffer.from(block.data, 'base64'), block.mimeType).catch(
-    () => undefined,
-  );
+  const prepared = await chatSizedImage(Buffer.from(block.data, 'base64'), block.mimeType);
 
   return prepared
     ? { type: 'image', data: prepared.data, mimeType: prepared.mimeType }
     : leftOut(block);
 };
 
-const cachedShrink = (block: ImageContent) => {
-  const key = `${Bun.hash(block.data)}:${block.data.length}`;
-  const known = shrunk.get(key);
+// oxlint-disable-next-line visor/comments -- pi-images takes ~0.2 s on a large photo and history goes out every turn; Anthropic takes at most 32 MB a request, so this keeps one request's images with room to spare. lru-cache runs one fetch per key and stores no rejection.
+const shrunk = new LRUCache<string, Block, ImageContent>({
+  maxSize: 64 * 1024 * 1024,
+  sizeCalculation: (block) => (block.type === 'image' ? block.data.length : block.text.length),
+  fetchMethod: (_key, _stale, { context }) => shrink(context),
+});
 
-  if (known) return known;
-
-  if (shrunk.size >= MAX_SHRUNK) shrunk.delete(shrunk.keys().next().value ?? '');
-
-  const next = shrink(block);
-
-  shrunk.set(key, next);
-
-  return next;
-};
-
-const fitBlock = async (block: Block): Promise<Block> => {
-  if (block.type !== 'image') return block;
-
+const fitImage = async (block: ImageContent, maxSide: number): Promise<Block> => {
   const size = readImageDimensions(block.data);
 
-  if (!size || (size.width <= MAX_SIDE && size.height <= MAX_SIDE)) return block;
+  if (!size || (size.width <= maxSide && size.height <= maxSide)) return block;
 
   if (!decodable(size)) return leftOut(block);
 
-  return cachedShrink(block);
+  const key = `${Bun.hash(block.data)}:${block.data.length}`;
+
+  return (await shrunk.fetch(key, { context: block })) ?? block;
 };
+
+const fitBlocks = async (
+  content: readonly Block[],
+  maxSide: number,
+  failed: (block: ImageContent) => Block,
+) => {
+  const fitted: Block[] = [];
+
+  for (const block of content) {
+    fitted.push(
+      block.type === 'image'
+        ? await fitImage(block, maxSide).catch((error: unknown) => {
+            logger.warning('Visor could not shrink an image: {error}', { error });
+
+            return failed(block);
+          })
+        : block,
+    );
+  }
+
+  return fitted.every((block, index) => block === content[index]) ? undefined : fitted;
+};
+
+const fitForStorage = (content: readonly Block[]) =>
+  fitBlocks(content, CHAT_IMAGE_SIZE, (block) => block);
+
+export const fitStoredImages = async (content: Block[]) =>
+  (await fitForStorage(content)) ?? content;
 
 const fitMessage = async (message: Message): Promise<Message> => {
   if (message.role !== 'user' && message.role !== 'toolResult') return message;
 
   if (typeof message.content === 'string') return message;
 
-  const content = await Promise.all(message.content.map(fitBlock));
+  const content = await fitBlocks(message.content, MAX_SIDE, leftOut);
 
-  return content.every((block, index) => block === message.content[index])
-    ? message
-    : { ...message, content };
+  return content ? { ...message, content } : message;
 };
 
 // oxlint-disable-next-line visor/comments -- Claude Code shrinks only the copy it sends, and one refused image fails every later turn
 /**
- * Shrinks every image in the history over the limit to chat size, or returns the same array when
- * none is. Not every way into a conversation caps an image's size, so a chat moved off Claude Code
- * can hold larger ones.
+ * Shrinks every tool result image over chat size before it is stored, and before each request every
+ * image in the history over the limit, returning the same array when none is. History saved before
+ * entries were shrunk, or moved off Claude Code, can hold larger ones; history within the limit stays
+ * as it is so its prompt cache holds.
  */
 export const oversizedImagesExtension = defineExtension({
   name: 'durable.oversized-images',
   hooks: [
     hook(GenerationTask, {
       beforeRequest: async (request) => {
-        const messages = await Promise.all(request.messages.map(fitMessage));
+        const messages: Message[] = [];
+
+        for (const message of request.messages) messages.push(await fitMessage(message));
 
         return messages.some((message, index) => message !== request.messages[index])
           ? { messages }
           : undefined;
+      },
+    }),
+    hook(ToolTask, {
+      afterTool: async (call, result) => {
+        // oxlint-disable-next-line visor/comments -- pi-durable hands a nested call's result to the program that made it, not to the model
+        if (call.parent || !result.output) return undefined;
+
+        const output = await fitForStorage(result.output);
+
+        return output && { ...result, output };
       },
     }),
   ],

@@ -14,13 +14,13 @@ import {
   createReadTool,
   createWriteTool,
 } from '@earendil-works/pi-durable/tools';
-import type { BashExecution, ImageProcessor } from '@earendil-works/pi-durable/tools';
+import type { BashExecution } from '@earendil-works/pi-durable/tools';
 import { contains } from '@visor/shared/profile/paths.node';
 import * as z from 'zod/mini';
 
-import { memoPromise } from '~/server/cache/promises';
 import { councilMemberRule, ownWorktree } from '~/server/council/access';
 import { canonicalPath, FileAccessDenied, fileEnvironment } from '~/server/files/access';
+import { imageProcessor } from '~/server/images/processor';
 import type { DirectoryInstructionsNote } from '~/server/instructions/project-instructions';
 import { readOwnedItem } from '~/server/workflow/documents';
 import { keepsToWorktree } from '~/server/workflow/guard';
@@ -237,23 +237,6 @@ const guarded = <T extends ToolRegistration>(
   },
 });
 
-// Photon loads with the first image read, so a large one is shrunk to fit rather than refused.
-const photonImages = (): ImageProcessor => {
-  const loading = memoPromise(
-    () =>
-      import('@earendil-works/pi-durable/images/node').then((module) =>
-        module.createNodePhotonImages(),
-      ),
-    { cacheErrors: true },
-  );
-
-  return {
-    prepare: async (bytes, mimeType, limits) => {
-      return (await loading()).prepare(bytes, mimeType, limits);
-    },
-  };
-};
-
 export const createSandboxedCodingTools = ({
   rules,
   sandbox,
@@ -265,7 +248,7 @@ export const createSandboxedCodingTools = ({
   return defineExtension({
     name: 'coding-tools',
     tools: [
-      guarded(createReadTool({ images: photonImages() }), options),
+      guarded(createReadTool({ images: imageProcessor }), options),
       guarded(createWriteTool(), options),
       guarded(createEditTool(), options),
       createBashTool({

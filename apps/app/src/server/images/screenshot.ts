@@ -1,35 +1,20 @@
 import type { ToolExecutionResult } from '@earendil-works/pi-durable';
-import type { createNodePhotonImages } from '@earendil-works/pi-durable/images/node';
 import { MAX_IMAGE_LENGTH } from '@visor/shared/images/attachments';
 
 import { textOutput } from '~/server/tools/text-output';
 
+import { imageProcessor } from './processor';
 import { sniffImageType } from './sniff';
 
 // Models refuse bigger images once a conversation holds many of them.
-const CHAT_IMAGE_SIZE = 2000;
+export const CHAT_IMAGE_SIZE = 2000;
 
-// oxlint-disable-next-line visor/comments -- pi-durable starts a worker thread with its own Photon for each processor, so every image shares one
-let photon: ReturnType<typeof createNodePhotonImages> | undefined;
-
-const photonImages = () =>
-  (photon ??= import('@earendil-works/pi-durable/images/node').then((images) =>
-    images.createNodePhotonImages(),
-  ));
-
-export const chatSizedImage = async (
-  bytes: Uint8Array,
-  mimeType: string,
-  maxBytes = MAX_IMAGE_LENGTH,
-) => {
-  const images = await photonImages();
-
-  return images.prepare(bytes, mimeType, {
+export const chatSizedImage = (bytes: Uint8Array, mimeType: string, maxBytes = MAX_IMAGE_LENGTH) =>
+  imageProcessor.prepare(bytes, mimeType, {
     maxWidth: CHAT_IMAGE_SIZE,
     maxHeight: CHAT_IMAGE_SIZE,
     maxBytes,
   });
-};
 
 export const imageResult = ({
   mimeType,
