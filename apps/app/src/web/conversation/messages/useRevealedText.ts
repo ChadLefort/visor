@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-import { getLivePartial, partialChannelKey, subscribeLivePartial } from '~/web/data/live-partial';
+import { partialChannelKey, useLivePartial } from '~/web/data/live-partial';
 
 import { commonLength, followText, lengthensLine, startReveal, stepReveal } from './reveal';
 
@@ -48,29 +48,13 @@ type RevealRefs = {
   run: { current: Run };
   base: { current: { drawn: Drawn; mark: number } };
   ended: { current: boolean };
-  frame: { current: number | undefined };
-  liveText: { current: string };
 };
 
-const startRevealLoop = (
-  refs: RevealRefs,
-  options: {
-    channelKey: string | undefined;
-    ended: boolean;
-    still: boolean;
-    needsFrame: boolean;
-    commit: (drawn: Drawn) => void;
-  },
-) => {
-  const cancel = () => {
-    if (refs.frame.current !== undefined) {
-      cancelAnimationFrame(refs.frame.current);
-      refs.frame.current = undefined;
-    }
-  };
+const startRevealLoop = (refs: RevealRefs, commit: (drawn: Drawn) => void) => {
+  let frame: number | undefined;
 
   const step = (now: number) => {
-    refs.frame.current = undefined;
+    frame = undefined;
 
     const { drawn: from, mark } = refs.base.current;
     const isEnded = refs.ended.current;
@@ -82,7 +66,7 @@ const startRevealLoop = (
 
     if (shown !== from.shown) {
       if (needsCommit(from.text, mark, shown, isEnded, Boolean(refs.run.current.element))) {
-        options.commit({ text: from.text, shown });
+        commit({ text: from.text, shown });
       } else {
         refs.run.current.typed = typedAfter(from.text, mark, shown);
         paint(refs.run.current);
@@ -90,46 +74,14 @@ const startRevealLoop = (
     }
 
     if (refs.reveal.current.shown < refs.reveal.current.text.length) {
-      refs.frame.current = requestAnimationFrame(step);
+      frame = requestAnimationFrame(step);
     }
   };
 
-  const schedule = () => {
-    if (refs.frame.current === undefined) refs.frame.current = requestAnimationFrame(step);
-  };
-
-  if (options.needsFrame || refs.reveal.current.shown < refs.reveal.current.text.length) {
-    schedule();
-  }
-
-  const unsubscribe =
-    options.channelKey && !options.ended
-      ? subscribeLivePartial(options.channelKey, (incoming) => {
-          refs.liveText.current = incoming;
-
-          if (options.still) {
-            options.commit({ text: incoming, shown: incoming.length });
-
-            return;
-          }
-
-          const { drawn: from, mark } = refs.base.current;
-          const kept = commonLength(incoming, from.text.slice(0, from.shown));
-
-          refs.reveal.current = followText(refs.reveal.current, incoming, refs.ended.current);
-
-          if (kept < mark) {
-            options.commit({ text: incoming, shown: kept });
-          } else {
-            refs.base.current = { drawn: { text: incoming, shown: kept }, mark };
-            schedule();
-          }
-        })
-      : undefined;
+  frame = requestAnimationFrame(step);
 
   return () => {
-    unsubscribe?.();
-    cancel();
+    if (frame !== undefined) cancelAnimationFrame(frame);
   };
 };
 
@@ -139,9 +91,8 @@ export const useRevealedText = (
   ended: boolean,
   streamKey?: readonly unknown[],
 ) => {
-  const channelKey = streamKey ? partialChannelKey(streamKey) : undefined;
-  const latestChannel = channelKey && !ended ? getLivePartial(channelKey) : undefined;
-  const sourceText = latestChannel && latestChannel.length > text.length ? latestChannel : text;
+  const live = useLivePartial(streamKey && !ended ? partialChannelKey(streamKey) : undefined);
+  const sourceText = live && live.length > text.length && live.startsWith(text) ? live : text;
 
   const [still] = useState(prefersStill);
 
@@ -154,8 +105,6 @@ export const useRevealedText = (
   const run = useRef<Run>({ before: '', typed: '' });
   const base = useRef({ drawn, mark: 0 });
   const endedRef = useRef(ended);
-  const frameRef = useRef<number | undefined>(undefined);
-  const liveTextRef = useRef(sourceText);
 
   let next =
     drawn.text === sourceText
@@ -170,41 +119,25 @@ export const useRevealedText = (
 
   useLayoutEffect(() => {
     endedRef.current = ended;
-    liveTextRef.current = sourceText;
 
     const mark = drawn.text.slice(0, drawn.shown).trimEnd().length;
 
-    const targetText =
-      sourceText.length >= drawn.text.length &&
-      sourceText.startsWith(drawn.text.slice(0, drawn.shown))
-        ? sourceText
-        : drawn.text;
-
-    if (reveal.current.text !== targetText) {
-      reveal.current = followText(reveal.current, targetText, ended);
+    if (reveal.current.text !== drawn.text) {
+      reveal.current = followText(reveal.current, drawn.text, ended);
     }
 
-    base.current = { drawn: { text: targetText, shown: drawn.shown }, mark };
-    run.current.typed = typedAfter(targetText, mark, reveal.current.shown);
+    base.current = { drawn, mark };
+    run.current.typed = typedAfter(drawn.text, mark, reveal.current.shown);
     paint(run.current);
-  }, [drawn, ended, sourceText]);
+  }, [drawn, ended]);
 
-  const waiting = next.shown < sourceText.length || Boolean(channelKey && !ended);
+  const waiting = next.shown < sourceText.length;
 
   useEffect(() => {
     if (!waiting) return;
 
-    return startRevealLoop(
-      { reveal, run, base, ended: endedRef, frame: frameRef, liveText: liveTextRef },
-      {
-        channelKey,
-        ended,
-        still,
-        needsFrame: next.shown < sourceText.length,
-        commit: setDrawn,
-      },
-    );
-  }, [waiting, ended, channelKey, still, next.shown, sourceText.length]);
+    return startRevealLoop({ reveal, run, base, ended: endedRef }, setDrawn);
+  }, [waiting, ended, next.shown, sourceText.length]);
 
   const attach = (before: string) => (element: HTMLSpanElement) =>
     attachRun(run.current, before, element);

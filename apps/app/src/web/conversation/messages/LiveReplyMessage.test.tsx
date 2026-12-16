@@ -5,6 +5,8 @@ import { act, render } from '@testing-library/react';
 import { restoreAfterTest } from '@visor/testing/render.fixture';
 import { Profiler } from 'react';
 
+import { clearLivePartial, partialChannelKey, publishLivePartial } from '~/web/data/live-partial';
+
 import { LiveReplyMessage } from './LiveReplyMessage';
 
 const REPLY = 'The cake is a lie, and the companion cube knows it. ';
@@ -126,4 +128,29 @@ test('a reply of several blocks types each in its own block, in order', async ()
   expect(document.querySelectorAll('.message-partial li')).toHaveLength(2);
   expect(lengths).toEqual([...lengths].sort((a, b) => a - b));
   expect(document.querySelector('.message-partial h2')?.textContent).toBe('Chamber 19');
+});
+
+test('a reply that grows through the live channel never types back over itself', async () => {
+  const reply =
+    'The cake is a lie! The companion cube knows it.\n\nFind the cube:\n\n- Keep it\n- Never let go';
+
+  const streamKey = ['snapshot', 'TEST-431'];
+  const channel = partialChannelKey(streamKey);
+  const play = playFrames();
+  const lengths = watchLengths();
+
+  restoreAfterTest(() => clearLivePartial(channel));
+  render(<LiveReplyMessage text={reply.slice(0, 9)} live={LIVE} streamKey={streamKey} />);
+
+  for (let end = 24; end < reply.length + 24; end += 24) {
+    act(() => publishLivePartial(channel, reply.slice(0, end)));
+
+    let frames = 0;
+
+    await play(() => frames++ === 9);
+  }
+
+  await play(() => shown().endsWith('Never let go'));
+  expect(lengths).toEqual([...lengths].sort((a, b) => a - b));
+  expect(document.querySelectorAll('.message-partial li')).toHaveLength(2);
 });

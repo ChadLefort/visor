@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from 'react';
+
 type PartialListener = (text: string) => void;
 
 const latest = new Map<string, string>();
@@ -6,8 +8,6 @@ const listeners = new Map<string, Set<PartialListener>>();
 export const partialChannelKey = (queryKey: readonly unknown[]) => JSON.stringify(queryKey);
 
 export const hasLivePartialListener = (key: string) => (listeners.get(key)?.size ?? 0) > 0;
-
-export const getLivePartial = (key: string) => latest.get(key);
 
 export const publishLivePartial = (key: string, text: string) => {
   latest.set(key, text);
@@ -23,7 +23,7 @@ export const clearLivePartial = (key: string) => {
   latest.delete(key);
 };
 
-export const subscribeLivePartial = (key: string, listener: PartialListener) => {
+const subscribeLivePartial = (key: string, listener: PartialListener) => {
   let subscribed = listeners.get(key);
 
   if (!subscribed) {
@@ -39,3 +39,11 @@ export const subscribeLivePartial = (key: string, listener: PartialListener) => 
     if (subscribed.size === 0) listeners.delete(key);
   };
 };
+
+const noSubscription = () => () => {};
+
+export const useLivePartial = (key: string | undefined) =>
+  useSyncExternalStore(
+    key ? (changed: () => void) => subscribeLivePartial(key, changed) : noSubscription,
+    () => (key ? latest.get(key) : undefined),
+  );

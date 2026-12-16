@@ -200,6 +200,11 @@ const splitListeners = <T>(
   let revision = -1;
   let rebuilt: Record<string, unknown> | undefined;
 
+  const track = (value: Record<string, unknown>) => {
+    if (typeof value.partial === 'string') publishLivePartial(channelKey, value.partial);
+    else clearLivePartial(channelKey);
+  };
+
   const recover = () => {
     revision = -1;
     rebuilt = undefined;
@@ -223,7 +228,7 @@ const splitListeners = <T>(
 
     revision = parsed.data.revision;
     rebuilt = checked.data;
-    clearLivePartial(channelKey);
+    track(rebuilt);
     publish(rebuilt);
   };
 
@@ -257,7 +262,7 @@ const splitListeners = <T>(
       return;
     }
 
-    clearLivePartial(channelKey);
+    track(next);
     publish(next);
   };
 
@@ -267,7 +272,6 @@ const splitListeners = <T>(
       () => {
         revision = -1;
         rebuilt = undefined;
-        clearLivePartial(channelKey);
       },
     ],
     [event, dataListener(options, whole)],
