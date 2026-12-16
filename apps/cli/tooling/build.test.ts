@@ -273,6 +273,63 @@ it('replaces the visor that was there once a build passes, leaving nothing besid
   }
 });
 
+const installed = (name: string) => JSON.stringify(Bun.fileURLToPath(import.meta.resolve(name)));
+
+it('links named imports of the modules it stands in for in a compiled build', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'visor-cli-stand-ins-'));
+  const entry = join(root, 'entry.js');
+  const outfile = join(root, 'visor');
+
+  try {
+    await writeFile(
+      entry,
+      `import { BedrockRuntimeClient } from ${installed('@aws-sdk/client-bedrock-runtime')};
+      import { GoogleGenAI } from ${installed('@google/genai')};
+      import hljs from ${installed('highlight.js')};
+      import { render } from ${installed('lovely-mermaid')};
+      import { AzureOpenAI } from ${installed('openai')};
+
+      const refusal = (create) => {
+        try {
+          create();
+          return 'ran';
+        } catch (error) {
+          return error.message;
+        }
+      };
+
+      console.log(JSON.stringify({
+        rendered: typeof render('graph TD; A-->B'),
+        highlighted: typeof hljs.highlight('const a = 1;', { language: 'typescript' }),
+        refusals: [
+          refusal(() => new GoogleGenAI({})),
+          refusal(() => new BedrockRuntimeClient({})),
+          refusal(() => new AzureOpenAI({})),
+        ],
+      }));`,
+    );
+    await buildCli({ entrypoint: entry, outfile });
+
+    const child = Bun.spawn([outfile], { cwd: root, stdout: 'pipe', stderr: 'pipe' });
+
+    const [stdout, stderr, exitCode] = await Promise.all([
+      new Response(child.stdout).text(),
+      new Response(child.stderr).text(),
+      child.exited,
+    ]);
+
+    expect(stderr).toBe('');
+    expect(exitCode).toBe(0);
+    expect(JSON.parse(stdout)).toEqual({
+      rendered: 'function',
+      highlighted: 'function',
+      refusals: Array(3).fill("visor doesn't run this."),
+    });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 it('does not autoload .env files from the working directory in compiled builds', async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-cli-no-dotenv-'));
   const entry = join(root, 'entry.ts');

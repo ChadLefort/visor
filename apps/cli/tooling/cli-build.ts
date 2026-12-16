@@ -56,51 +56,76 @@ const otherPlatforms: Bun.BunPlugin = {
   },
 };
 
+const inPackages = (names: string[]) => {
+  const separator = String.raw`[\\/]`;
+
+  const packages = names.map((name) =>
+    name.replaceAll('.', String.raw`\.`).replace('/', separator),
+  );
+
+  return new RegExp(`${separator}node_modules${separator}(?:${packages.join('|')})${separator}`);
+};
+
 // What visor never runs, stood in for so the bundle doesn't carry it: Pi's image tools' photon,
 // which would also bake in the build machine's path; the model providers' SDKs, which only a chat
 // streams; jiti, which loads extensions from files, where usage passes its own; and the syntax and
 // diagram renderers behind Pi's terminal UI. Each refuses when called, except the renderers, which
 // quietly do nothing, since pi-usage's menus set them up as they load.
-const REFUSED = [
-  /^@silvia-odwyer\/photon-node$/,
-  /^jiti(\/|$)/,
-  /^openai(\/|$)/,
-  /^@anthropic-ai\/sdk(\/|$)/,
-  /^@google\/genai(\/|$)/,
-  /^google-auth-library(\/|$)/,
-  /^@aws-sdk\//,
-  /^@mistralai\//,
-];
+const REFUSED = inPackages([
+  '@silvia-odwyer/photon-node',
+  'jiti',
+  'openai',
+  '@anthropic-ai/sdk',
+  '@google/genai',
+  'google-auth-library',
+  String.raw`@aws-sdk/[^\/]+`,
+  String.raw`@mistralai/[^\/]+`,
+]);
 
-const INERT = [/^highlight\.js(\/|$)/, /^lovely-mermaid(\/|$)/, /^grok-mermaid(\/|$)/];
+const INERT = inPackages(['highlight.js', 'lovely-mermaid', 'grok-mermaid']);
 
-const refusing = `const refuse = () => { throw new Error("visor doesn't run this."); };
-module.exports = new Proxy({}, { get: (_, key) => (key === '__esModule' || key === 'then' ? undefined : refuse) });`;
+const STAND_INS = {
+  refused: `function refuse() { throw new Error("visor doesn't run this."); }
+const standIn = new Proxy({}, { get: (_, key) => (key === '__esModule' || key === 'then' ? undefined : refuse) });`,
+  inert: `const standIn = new Proxy(function () {}, {
+  get: (_, key) => (key === '__esModule' || key === 'then' ? undefined : standIn),
+  apply: () => standIn,
+  construct: () => standIn,
+});`,
+};
 
-const inert = `const inert = new Proxy(function () {}, {
-  get: (_, key) => (key === '__esModule' || key === 'then' ? undefined : inert),
-  apply: () => inert,
-  construct: () => inert,
-});
-module.exports = inert;`;
+// oxlint-disable-next-line visor/comments -- Bun AOT links stand-ins strictly; export * needs a load
+// Bun's AOT compile links each module on its own, so a named import of a stand-in fails unless the
+// stand-in declares that name. Only loading the real file in the build lists the names its
+// `export *` brings in; none of its code reaches the bundle. Bun's `require` returns the
+// "module.exports" export.
+const standInModule = async (kind: keyof typeof STAND_INS, path: string) => {
+  const exported: string[] = await import(path).then(Object.keys);
+  const names = exported.filter((name) => name !== 'default' && name !== 'module.exports');
+
+  return [
+    STAND_INS[kind],
+    ...names.map((name, index) => `const export${index} = standIn[${JSON.stringify(name)}];`),
+    `export { ${[
+      'standIn as default',
+      'standIn as "module.exports"',
+      ...names.map((name, index) => `export${index} as ${JSON.stringify(name)}`),
+    ].join(', ')} };`,
+  ].join('\n');
+};
 
 const standIns: Bun.BunPlugin = {
   name: 'stand-ins',
   setup(build) {
-    for (const [patterns, namespace] of [
+    for (const [filter, kind] of [
       [REFUSED, 'refused'],
       [INERT, 'inert'],
     ] as const) {
-      for (const filter of patterns) {
-        build.onResolve({ filter }, ({ path }) => ({ path, namespace }));
-      }
+      build.onLoad({ filter }, async ({ path }) => ({
+        loader: 'js',
+        contents: await standInModule(kind, path),
+      }));
     }
-
-    build.onLoad({ filter: /.*/, namespace: 'refused' }, () => ({
-      loader: 'js',
-      contents: refusing,
-    }));
-    build.onLoad({ filter: /.*/, namespace: 'inert' }, () => ({ loader: 'js', contents: inert }));
   },
 };
 
