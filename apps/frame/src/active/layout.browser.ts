@@ -171,7 +171,7 @@ test('draws wide sensors with their last day, and a tall light with its bar', as
       gradient: getComputedStyle(path).fill.includes('url('),
     }));
 
-  expect(area).toEqual({ opacity: '0.25', gradient: false });
+  expect(area).toEqual({ opacity: '0.25', gradient: true });
 
   const value = await temperature
     .first()

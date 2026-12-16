@@ -275,6 +275,10 @@ export const todosBackend = (seed: TodosSeed = {}) => {
     requests.push({ path, body });
 
     if (path === '/api/link/sign-in') {
+      if (seed.unanswered) {
+        return Response.json({ error: "It didn't sign you in." }, { status: 503 });
+      }
+
       const { url } = z.object({ url: z.string() }).parse(body);
 
       return Response.json({
