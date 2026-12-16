@@ -173,7 +173,8 @@ struct SubagentSheet: View {
         } else {
           ScrollViewReader { proxy in
             ScrollView {
-              LazyVStack(alignment: .leading, spacing: 16) {
+              // oxlint-disable-next-line visor/comments -- SwiftUI's LazyVStack opens blank under a bottom initial anchor until scrolled, since it estimates unrendered row heights
+              VStack(alignment: .leading, spacing: 16) {
                 assignmentCard
 
                 if let loadError {
