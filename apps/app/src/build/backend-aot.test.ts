@@ -124,6 +124,53 @@ export const runDaemonMain = async () => {
   }
 });
 
+test('compiled backend keeps the Mermaid script it serves to diagram artifacts', async () => {
+  const work = await mkdtemp(join(tmpdir(), 'visor-backend-aot-mermaid-'));
+  const source = join(work, 'source');
+  const outfile = join(work, 'out/compiled-backend');
+
+  try {
+    await mkdir(join(source, 'assets'), { recursive: true });
+
+    const daemonSource = join(source, 'daemon.ts');
+    const serverEntry = join(source, 'server.js');
+
+    await writeFile(
+      join(source, 'assets/mermaid.min.js-Ab12Cd34.js'),
+      'export default "mermaid.initialize";\n',
+    );
+    await writeFile(
+      serverEntry,
+      "export const mermaid = async () => (await import('./assets/mermaid.min.js-Ab12Cd34.js')).default;\n",
+    );
+    await writeFile(
+      daemonSource,
+      `export const runDaemonMain = async (_args: string[], runtime: { loadEmbeddedServer?: () => Promise<unknown> }) => {
+  const loaded = (await runtime.loadEmbeddedServer?.()) as { mermaid: () => Promise<unknown> };
+  console.log(JSON.stringify({ script: await loaded.mermaid() }));
+};
+`,
+    );
+
+    await compileBackendAot({ daemonSource, serverEntry, outfile });
+    await rm(source, { recursive: true, force: true });
+
+    const child = Bun.spawn([outfile], { cwd: tmpdir(), stdout: 'pipe', stderr: 'pipe' });
+
+    const [stdout, stderr, code] = await Promise.all([
+      new Response(child.stdout).text(),
+      new Response(child.stderr).text(),
+      child.exited,
+    ]);
+
+    expect(stderr).toBe('');
+    expect(code).toBe(0);
+    expect(JSON.parse(stdout)).toEqual({ script: 'mermaid.initialize' });
+  } finally {
+    await rm(work, { recursive: true, force: true });
+  }
+});
+
 test('compiled backend runs the profile backup worker after its build directory is gone', async () => {
   const work = await mkdtemp(join(tmpdir(), 'visor-backend-aot-worker-'));
   const source = join(work, 'source');

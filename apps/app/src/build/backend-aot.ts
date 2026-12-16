@@ -26,7 +26,6 @@ const BROWSER_ONLY_PACKAGES = [
   /^@replit\/codemirror-vim/,
   /^ghostty-web(\/|$)/,
   /^@xyflow\//,
-  /mermaid\.min\.js/,
 ];
 
 const BROWSER_ONLY_STUB = `const refuse = () => { throw new Error('Browser-only module is unavailable on the server.'); };
