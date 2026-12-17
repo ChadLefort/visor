@@ -48,7 +48,7 @@ Machine-wide state lives under `$XDG_CONFIG_HOME/visor` (default `~/.config/viso
 
 ### Managed service recovery
 
-- Call `prepare_workspace` once; calling it again may restart services and reassign ports.
+- Call `prepare_workspace` once; calling it again may restart services and reassign ports. Passing a branch already checked out in another worktree moves the conversation into that worktree, and a recorded worktree that no longer exists is made again.
 - Always invoke the checkout or bundled CLI path returned by `prepare_workspace` (quoted for the shell), never a binary on PATH.
 - After prep, agents may inspect, start, stop, and restart **only this workspace's managed host services** without asking (never create or remove worktrees).
 - Check health with `managed status` (`{"workspace": "/absolute/path"}`) and inspect logs in the Git dir.

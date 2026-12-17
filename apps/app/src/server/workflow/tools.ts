@@ -285,7 +285,7 @@ const prepareWorkspaceTool = (workspaces: () => Workspaces, readWorkflows: ReadW
   defineTool({
     ...toolRegistration('prepare_workspace'),
     description:
-      'Prepare the workspace initially: create or reuse its worktree, install dependencies, start selected services and move into it. Pass the IDs of the dev services the work needs, or an empty list (`[]`): an ID the repository lacks is refused with the ones it can run, and with an empty list the result lists them. Pass `runtime` only if the owner requested one; otherwise use their app choice. Runtime is fixed once the worktree exists. Call it once, not to restart services; its result says how to manage them.',
+      'Prepare the workspace: create or reuse its worktree, install dependencies, start selected services and move into it. A branch already checked out in another worktree of the repository, under any folder name, moves the conversation into that worktree, so pass its branch to work there. Pass the IDs of the dev services the work needs, or an empty list (`[]`): an ID the repository lacks is refused with the ones it can run, and with an empty list the result lists them. Pass `runtime` only if the owner requested one; otherwise use their app choice. Runtime is fixed once the worktree exists. Call it once, not to restart services; its result says how to manage them.',
     parameters: obj({
       branch: str({ pattern: BRANCH_NAME.source }),
       services: arr(str({ maxLength: 60 }), { maxItems: 10 }),

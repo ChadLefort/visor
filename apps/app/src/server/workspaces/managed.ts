@@ -1,5 +1,5 @@
 import { access, realpath } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 
 import type { Context } from '@earendil-works/chord/context';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
@@ -13,6 +13,7 @@ import type { SettingsValues } from '@visor/shared/settings/settings';
 import { worktreeDirectoryOf } from '~/server/chats/projects';
 import { profilePaths } from '~/server/database/profile-paths';
 import { captureGit } from '~/server/processes/git';
+import { listWorktrees } from '~/server/repositories/worktrees';
 import type { Config } from '~/server/runtime/config';
 import { BoardDoc, ItemDoc, WorkspaceDoc } from '~/server/workflow/documents';
 
@@ -244,6 +245,23 @@ const worktreeHolder = async (
   return holders.find(Boolean);
 };
 
+// Sharing a checkout would mix two items' files, and removing one would stop the other's servers.
+const refuseHeld = async (
+  options: WorkspaceOptions,
+  owner: ConversationId,
+  directory: string,
+  branch: string,
+  context: Context,
+) => {
+  const holder = await worktreeHolder(options, owner, directory, context);
+
+  if (holder) {
+    throw new ManagedError(
+      `${holder} already has ${branch} checked out in its worktree. Pick another branch, or remove ${holder} first.`,
+    );
+  }
+};
+
 const removeUnfinished = async (
   options: WorkspaceOptions,
   owner: ConversationId,
@@ -279,26 +297,19 @@ const prepareInput = async (
   owner: ConversationId,
   request: WorkspaceRequest,
   context: Context,
+  checkedOut?: string,
 ) => {
   const settings = await options.settings();
 
-  const root = await worktreeDirectoryOf(
-    options.harness(),
-    options.root(),
-    context,
-    request.sourceRepo,
-  );
+  const root = checkedOut
+    ? dirname(checkedOut)
+    : await worktreeDirectoryOf(options.harness(), options.root(), context, request.sourceRepo);
 
-  const name = await worktreeName(root, request.sourceRepo, request.branch);
-  const holder = await worktreeHolder(options, owner, join(root, name), context);
+  const name = checkedOut
+    ? basename(checkedOut)
+    : await worktreeName(root, request.sourceRepo, request.branch);
 
-  // Sharing a checkout would mix two items' files, and removing one would stop the other's servers.
-  if (holder) {
-    throw new ManagedError(
-      `${holder} already has ${request.branch} checked out in its worktree. Pick another branch, or remove ${holder} first.`,
-    );
-  }
-
+  await refuseHeld(options, owner, join(root, name), request.branch, context);
   await removeUnfinished(options, owner, join(root, name), context);
 
   return options.harness().commit(async (tx) => {
@@ -364,9 +375,10 @@ const createWorktree = async (
   request: WorkspaceRequest,
   progress: (step: string) => void,
   context: Context,
+  checkedOut?: string,
 ) => {
   const { options } = state;
-  const input = await prepareInput(options, owner, request, context);
+  const input = await prepareInput(options, owner, request, context, checkedOut);
   const mode = input.mode;
 
   // Prepare can start infrastructure before returning, so even a failed prepare needs cleanup.
@@ -408,12 +420,42 @@ const prepare = async (
 ) => {
   const existing = await state.options.harness().snapshot(WorkspaceDoc, owner, context);
 
-  if (!existing?.workspace || !existing.branch) {
-    return createWorktree(state, owner, request, progress, context);
+  const live =
+    existing?.workspace && (await isWorktree(existing.workspace)) ? existing.workspace : undefined;
+
+  // oxlint-disable-next-line visor/comments -- git refuses to check a branch out in a second worktree
+  // A branch already checked out, in a worktree Visor made or one made by hand, is where work moves.
+  const checkedOut = (await listWorktrees(request.sourceRepo)).find(
+    ({ branch }) => branch === request.branch,
+  )?.path;
+
+  const moving =
+    checkedOut !== undefined &&
+    (!live || (await canonical(checkedOut)) !== (await canonical(live)));
+
+  if (moving && live) {
+    await refuseHeld(state.options, owner, checkedOut, request.branch, context);
+
+    if (existing?.mode === 'container') {
+      throw new ManagedError(
+        `This conversation's worktree runs in a dev container, so it can't move to ${checkedOut}. Remove it first.`,
+      );
+    }
+
+    await stop(state, owner, context);
+  }
+
+  if (!live || moving || !existing?.branch) {
+    if (existing?.workspace && existing.branch) {
+      state.started.delete(owner);
+      await unclaim(state.options, owner);
+    }
+
+    return createWorktree(state, owner, request, progress, context, checkedOut);
   }
 
   // A worktree made before Visor had its hook gets it the next time it's prepared.
-  await installPushHook(existing.workspace, profilePaths(state.options.config.database).pushPasses);
+  await installPushHook(live, profilePaths(state.options.config.database).pushPasses);
 
   if (request.services.length) {
     await commit(state.options, async (tx) => {
@@ -423,7 +465,7 @@ const prepare = async (
   }
 
   return {
-    workspace: existing.workspace,
+    workspace: live,
     branch: existing.branch,
     mode: existing.mode ?? 'host',
     ...(await startServices(state, owner, context)),

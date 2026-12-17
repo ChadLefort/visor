@@ -140,7 +140,7 @@ const openApp = async (parent: string, cli: ManagedCli) => {
 };
 
 test('a branch another listed item has checked out is refused until that item is removed', async () => {
-  const parent = await mkdtemp(join(tmpdir(), 'visor-worktree-holder-'));
+  const parent = await realpath(await mkdtemp(join(tmpdir(), 'visor-worktree-holder-')));
   const site = await repository('site', parent);
   const directory = join(defaultWorktreeDirectory(site), 'PROJ-1-fix-header');
   const { cli, calls } = fakeCli();
@@ -184,6 +184,91 @@ test('a branch another listed item has checked out is refused until that item is
     'visor-hooks',
   );
   expect(git(site, 'config', 'core.hooksPath').exitCode).toBe(1);
+});
+
+test('a worktree deleted from outside Visor is made again instead of reused', async () => {
+  const parent = await mkdtemp(join(tmpdir(), 'visor-worktree-deleted-'));
+  const site = await repository('site', parent);
+  const gone = join(defaultWorktreeDirectory(site), 'PROJ-1-fix-header-2');
+  const fake = fakeCli();
+  const { calls } = fake;
+
+  const cli: ManagedCli = {
+    ...fake.cli,
+    prepare: async (input) => {
+      git(site, 'worktree', 'add', '-q', '-b', input.branch, join(input.root, input.name));
+
+      return fake.cli.prepare(input);
+    },
+  };
+
+  const { app, config, ticket } = await openApp(parent, cli);
+  const owner = await ticket('PROJ-1', { sourceRepo: site, workspace: gone, branch: 'PROJ-1-old' });
+
+  const workspaces = createWorkspaces({
+    config,
+    settings: async () => config,
+    harness: () => app.harness,
+    root: () => app.root,
+    cliFor: () => cli,
+  });
+
+  const prepared = await workspaces.prepare(
+    owner,
+    { key: 'PROJ-1', sourceRepo: site, branch: 'PROJ-1-fix-header', services: [] },
+    () => {},
+    BACKGROUND_CONTEXT,
+  );
+
+  expect(prepared).toMatchObject({
+    workspace: join(defaultWorktreeDirectory(site), 'PROJ-1-fix-header'),
+    branch: 'PROJ-1-fix-header',
+  });
+  expect(calls).toEqual(['prepare PROJ-1-fix-header']);
+});
+
+test('a branch checked out in a worktree of another name moves the conversation there', async () => {
+  const parent = await realpath(await mkdtemp(join(tmpdir(), 'visor-worktree-move-')));
+  const site = await repository('site', parent);
+  const current = join(parent, 'current');
+  const elsewhere = join(parent, 'PROJ-1-student-site');
+  const { cli, calls } = fakeCli();
+  const { app, config, ticket } = await openApp(parent, cli);
+
+  git(site, 'worktree', 'add', '-q', '-b', 'PROJ-1-current', current);
+  git(site, 'worktree', 'add', '-q', '-b', 'PROJ-1-brand', elsewhere);
+
+  const owner = await ticket('PROJ-1', {
+    sourceRepo: site,
+    workspace: current,
+    branch: 'PROJ-1-current',
+    services: ['web'],
+  });
+
+  const workspaces = createWorkspaces({
+    config,
+    settings: async () => config,
+    harness: () => app.harness,
+    root: () => app.root,
+    cliFor: () => cli,
+  });
+
+  const prepare = (branch: string) =>
+    workspaces.prepare(
+      owner,
+      { key: 'PROJ-1', sourceRepo: site, branch, services: [] },
+      () => {},
+      BACKGROUND_CONTEXT,
+    );
+
+  expect(await prepare('PROJ-1-brand')).toMatchObject({
+    workspace: elsewhere,
+    branch: 'PROJ-1-brand',
+  });
+  expect(calls).toEqual([`stop ${current}`, 'prepare PROJ-1-student-site']);
+
+  expect((await prepare('PROJ-1-brand')).workspace).toBe(elsewhere);
+  expect(calls).toHaveLength(2);
 });
 
 test("a project's own worktree directory takes the place of the default one", async () => {
