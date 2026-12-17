@@ -192,11 +192,13 @@ test('a worktree deleted from outside Visor is made again instead of reused', as
   const gone = join(defaultWorktreeDirectory(site), 'PROJ-1-fix-header-2');
   const fake = fakeCli();
   const { calls } = fake;
+  const hosts: (string | undefined)[] = [];
 
   const cli: ManagedCli = {
     ...fake.cli,
     prepare: async (input) => {
       git(site, 'worktree', 'add', '-q', '-b', input.branch, join(input.root, input.name));
+      hosts.push(input.host);
 
       return fake.cli.prepare(input);
     },
@@ -225,6 +227,48 @@ test('a worktree deleted from outside Visor is made again instead of reused', as
     branch: 'PROJ-1-fix-header',
   });
   expect(calls).toEqual(['prepare PROJ-1-fix-header']);
+  expect(hosts).toEqual(['proj-1']);
+});
+
+test('a worktree another chat holds is refused by the chat’s title', async () => {
+  const parent = await realpath(await mkdtemp(join(tmpdir(), 'visor-worktree-chat-holder-')));
+  const site = await repository('site', parent);
+  const directory = join(parent, 'shared');
+  const { cli } = fakeCli();
+  const { app, config, ticket } = await openApp(parent, cli);
+
+  git(site, 'worktree', 'add', '-q', '-b', 'PROJ-1-brand', directory);
+
+  const holder = await ticket('PROJ-1', {
+    sourceRepo: site,
+    workspace: directory,
+    branch: 'PROJ-1-brand',
+  });
+
+  await app.harness.commit(async (tx) => {
+    Object.assign(await requireItem(tx, holder), { kind: 'chat', summary: 'Brand the header' });
+  }, BACKGROUND_CONTEXT);
+
+  const owner = await ticket('PROJ-2');
+
+  const workspaces = createWorkspaces({
+    config,
+    settings: async () => config,
+    harness: () => app.harness,
+    root: () => app.root,
+    cliFor: () => cli,
+  });
+
+  await expect(
+    workspaces.prepare(
+      owner,
+      { key: 'PROJ-2', sourceRepo: site, branch: 'PROJ-1-brand', services: [] },
+      () => {},
+      BACKGROUND_CONTEXT,
+    ),
+  ).rejects.toThrow(
+    'the chat “Brand the header” already has PROJ-1-brand checked out in its worktree. Pick another branch, or remove the chat “Brand the header” first.',
+  );
 });
 
 test('a branch checked out in a worktree of another name moves the conversation there', async () => {
@@ -232,7 +276,19 @@ test('a branch checked out in a worktree of another name moves the conversation 
   const site = await repository('site', parent);
   const current = join(parent, 'current');
   const elsewhere = join(parent, 'PROJ-1-student-site');
-  const { cli, calls } = fakeCli();
+  const fake = fakeCli();
+  const { calls } = fake;
+  const hosts: (string | undefined)[] = [];
+
+  const cli: ManagedCli = {
+    ...fake.cli,
+    prepare: async (input) => {
+      hosts.push(input.host);
+
+      return fake.cli.prepare(input);
+    },
+  };
+
   const { app, config, ticket } = await openApp(parent, cli);
 
   git(site, 'worktree', 'add', '-q', '-b', 'PROJ-1-current', current);
@@ -266,6 +322,7 @@ test('a branch checked out in a worktree of another name moves the conversation 
     branch: 'PROJ-1-brand',
   });
   expect(calls).toEqual([`stop ${current}`, 'prepare PROJ-1-student-site']);
+  expect(hosts).toEqual([undefined]);
 
   expect((await prepare('PROJ-1-brand')).workspace).toBe(elsewhere);
   expect(calls).toHaveLength(2);

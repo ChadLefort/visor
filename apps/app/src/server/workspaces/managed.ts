@@ -5,6 +5,7 @@ import type { Context } from '@earendil-works/chord/context';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation, ConversationId, Harness, Tx } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
+import { isChat } from '@visor/shared/chats/ticket';
 import type { Ticket, TicketService, WorkspaceRuntime } from '@visor/shared/chats/ticket';
 import type { ManagedEndpoint, ManagedService } from '@visor/shared/cli/managed-services';
 import { ticketHost } from '@visor/shared/cli/managed-workspace';
@@ -238,7 +239,11 @@ const worktreeHolder = async (
       .map(async ([key, id]) => {
         const workspace = (await harness.snapshot(WorkspaceDoc, id, context))?.workspace;
 
-        return workspace && (await canonical(workspace)) === target ? key : undefined;
+        if (!workspace || (await canonical(workspace)) !== target) return undefined;
+
+        const item = (await harness.snapshot(ItemDoc, id, context))?.item;
+
+        return item && isChat(item) ? `the chat “${item.summary}”` : key;
       }),
   );
 
@@ -337,7 +342,9 @@ const prepareInput = async (
       name,
       branch: request.branch,
       setupFiles: settings.managedSetupFiles ?? [],
-      host: ticketHost(item),
+      // oxlint-disable-next-line visor/comments -- the visor CLI refuses to rename a worktree's existing host
+      // A worktree that's already checked out keeps the name its dev servers answer at.
+      host: checkedOut ? undefined : ticketHost(item),
       mode,
     };
   }, context);
