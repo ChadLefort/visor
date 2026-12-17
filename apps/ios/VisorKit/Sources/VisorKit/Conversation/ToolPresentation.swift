@@ -91,9 +91,14 @@ public struct ToolPresentation: Sendable, Hashable {
       $0.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    let trailer = /command exited with code \d+|\[.*\]/.ignoresCase()
+    let trailer = /command exited with code \d+|\[.*\]|<\/?harness>/.ignoresCase()
+    let level = /^\[(?:error|warning|info)\]\s+/.ignoresCase()
 
-    return lines.last { !$0.isEmpty && $0.wholeMatch(of: trailer) == nil } ?? "Failed"
+    guard let line = lines.last(where: { !$0.isEmpty && $0.wholeMatch(of: trailer) == nil }) else {
+      return "Failed"
+    }
+
+    return line.replacing(level, with: "")
   }
 
   static func editStats(_ changes: [(before: String, after: String)]) -> (added: Int, removed: Int) {

@@ -19,6 +19,11 @@
       "name": "says Failed when nothing is left",
       "text": "\nCommand exited with code 2\n",
       "line": "Failed"
+    },
+    {
+      "name": "reads the error inside the block the harness wraps it in",
+      "text": "<harness>\n[error] The checklist is locked\n</harness>",
+      "line": "The checklist is locked"
     }
   ],
   "edits": [

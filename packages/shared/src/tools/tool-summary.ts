@@ -1,11 +1,13 @@
-const TRAILER = /^(?:command exited with code \d+|\[.*\])$/i;
+const TRAILER = /^(?:command exited with code \d+|\[.*\]|<\/?harness>)$/i;
+const LEVEL = /^\[(?:error|warning|info)\]\s+/i;
 
 export const failureLine = (text: string) =>
   text
     .slice(-2000)
     .split('\n')
     .map((line) => line.trim())
-    .findLast((line) => line && !TRAILER.test(line)) ?? 'Failed';
+    .findLast((line) => line && !TRAILER.test(line))
+    ?.replace(LEVEL, '') ?? 'Failed';
 
 type LineChange = { before: string; after: string };
 
