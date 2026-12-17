@@ -780,6 +780,59 @@ describe('todos', () => {
     expect(stages(ticket)).toEqual(['research:completed']);
   });
 
+  test("a checklist that leaves out the owner's todos keeps them and names them back", async () => {
+    const root = await mkdtemp(join(tmpdir(), 'visor-todos-'));
+    const { options, faux } = createFixtureModels();
+    const replies: string[] = [];
+
+    const config = {
+      ...loadConfig({}),
+      jiraProjects: { PROJ: [root] },
+      database: join(root, 'state.sqlite'),
+    };
+
+    const app = await openFixtureApplication({
+      config,
+      storage: new MemoryStorage(),
+      modelOptions: options,
+    });
+
+    cleanup.push(async () => {
+      await app.close();
+      await rm(root, { recursive: true, force: true });
+    });
+
+    faux.setResponses([
+      async () => {
+        await app.conversations.addTodo('PROJ-1', 'Check the footer');
+
+        return fauxAssistantMessage(
+          fauxToolCall('checklist', {
+            items: [{ id: 'fix', subject: 'Write the fix', status: 'pending' }],
+          }),
+          { stopReason: 'toolUse' },
+        );
+      },
+      (transcript: TranscriptContext) => {
+        const last = transcript.messages.at(-1);
+
+        if (last) replies.push(textOf(last));
+
+        return fauxAssistantMessage('Saved.');
+      },
+    ]);
+
+    await start(app, 'PROJ-1');
+    await settle(app, 'PROJ-1');
+
+    expect(replies[0]).toBe(
+      "Saved 1 items.\nThe owner's items still open: owner-1 Check the footer",
+    );
+    expect((await app.conversations.snapshot('PROJ-1')).todos?.map((todo) => todo.subject)).toEqual(
+      ['Write the fix', 'Check the footer'],
+    );
+  });
+
   test("a full checklist from the agent is turned away rather than dropping the owner's todos", async () => {
     const root = await mkdtemp(join(tmpdir(), 'visor-todos-'));
     const { options, faux } = createFixtureModels();

@@ -45,7 +45,7 @@ const replaceChecklist = (todos: Checklist, items: ConversationTodo[]) => {
 
   todos.items = [...items, ...kept];
 
-  return kept;
+  return kept.map(({ id, subject }) => ({ id, subject }));
 };
 
 export const openTodosReminder = async (
