@@ -3,6 +3,8 @@ import { ArrowDown } from 'lucide-react';
 import type { FC } from 'react';
 import { Button } from 'react-aria-components';
 
+import './assets/jump-latest.css';
+
 type JumpToLatestProps = { shown: boolean; onJump: () => void };
 
 export const JumpToLatest: FC<JumpToLatestProps> = ({ shown, onJump }) => (

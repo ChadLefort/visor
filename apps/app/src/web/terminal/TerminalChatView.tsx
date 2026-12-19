@@ -23,7 +23,7 @@ import type {
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { ProviderIcon } from '@visor/ui/marks/BrandIcons';
 import { toast } from '@visor/ui/toasts/toast';
-import { ArrowDown, Brain, Gauge } from 'lucide-react';
+import { Brain, Gauge } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { FC, ReactNode, RefObject, SyntheticEvent } from 'react';
 import { Button } from 'react-aria-components';
@@ -33,6 +33,7 @@ import { ComposerForm } from '~/web/conversation/composer/ComposerForm';
 import type { SlashCommand } from '~/web/conversation/composer/slash-commands';
 import { MessagesSkeleton } from '~/web/conversation/ConversationSkeleton';
 import { useScopedFileMentions } from '~/web/conversation/file-mentions/useScopedFileMentions';
+import { JumpToLatest } from '~/web/conversation/JumpToLatest';
 import { MessageItem } from '~/web/conversation/messages/MessageItem';
 import { TimelineItems } from '~/web/conversation/TimelineItems';
 import { ModelPicker } from '~/web/runs/model/ModelPicker';
@@ -525,14 +526,7 @@ const ChatFooter: FC<ChatFooterProps> = ({
 
   return (
     <div className="terminal-chat-composer-wrap">
-      {showJumpToLatest && !question && (
-        <div className="conversation-navigation">
-          <Button className="latest-button" onPress={onJumpToLatest}>
-            <ArrowDown size={16} />
-            Jump to latest
-          </Button>
-        </div>
-      )}
+      <JumpToLatest shown={showJumpToLatest && !question} onJump={onJumpToLatest} />
       {queued.length > 0 && !question && (
         <TerminalChatQueued
           terminalId={terminalId}

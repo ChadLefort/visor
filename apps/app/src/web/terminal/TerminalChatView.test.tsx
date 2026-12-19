@@ -133,6 +133,20 @@ test('toggles into chat view, streams messages and tools, sends prompts, and swi
   expect(screen.getByText('package.json')).toBeTruthy();
   expect(screen.queryByText('Visor')).toBeNull();
 
+  const messages = screen.getByRole('region', { name: 'Claude Code chat messages' });
+  const jumpShown = () => Boolean(document.querySelector('.conversation-navigation[data-shown]'));
+
+  expect(jumpShown()).toBe(false);
+  Object.defineProperties(messages, {
+    scrollHeight: { configurable: true, value: 2000 },
+    clientHeight: { configurable: true, value: 500 },
+  });
+  messages.scrollTop = 1200;
+  fireEvent.scroll(messages);
+  await waitFor(() => expect(jumpShown()).toBe(true));
+  fireEvent.click(screen.getByRole('button', { name: 'Jump to latest' }));
+  await waitFor(() => expect(jumpShown()).toBe(false));
+
   const composer = screen.getByRole('textbox', { name: 'Message Claude Code' });
   const editor = EditorView.findFromDOM(composer);
 

@@ -489,11 +489,6 @@
     min-height: var(--touch-target);
   }
 
-  .app-shell .latest-button {
-    bottom: 215px;
-    min-height: var(--touch-target);
-  }
-
   .app-shell .empty-state {
     border: 0;
     border-radius: 0;
