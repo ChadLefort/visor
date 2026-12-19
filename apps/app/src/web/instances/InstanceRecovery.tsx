@@ -10,31 +10,59 @@ import { cancelSwitch, switchInstance, useInstanceAvailability } from './useInst
 
 type InstanceRecoveryProps = { url: string; page: string; loading: boolean };
 
-const OtherInstances: FC<{
+type OtherInstancesProps = {
   url: string;
   availability: ReturnType<typeof useInstanceAvailability>;
   onOpen: (url: string) => void;
-}> = ({ url, availability, onOpen }) => (
-  <ul>
-    {availability.listed
-      .filter((item) => item.url !== url && !item.current)
-      .map((item) => {
-        const reachable = availability.instances.some((candidate) => candidate.url === item.url);
+};
 
-        return (
-          <li key={item.url}>
-            <Button
-              className="button button-quiet"
-              isDisabled={!reachable}
-              onPress={() => onOpen(item.url)}
-            >
-              {item.name} · {reachable ? 'Reachable' : 'Not reachable'}
-            </Button>
-          </li>
-        );
-      })}
-  </ul>
-);
+const OtherInstances: FC<OtherInstancesProps> = ({ url, availability, onOpen }) => {
+  const others = availability.listed.filter((item) => item.url !== url && !item.current);
+
+  if (others.length === 0) return null;
+
+  return (
+    <div className="instance-recovery-other">
+      <h2>Other instances</h2>
+      <ul className="instance-recovery-list">
+        {others.map((item) => {
+          const reachable = availability.instances.some((candidate) => candidate.url === item.url);
+
+          const status = availability.checking
+            ? 'Checking…'
+            : reachable
+              ? 'Reachable'
+              : 'Not reachable';
+
+          return (
+            <li key={item.url}>
+              <Button
+                className="instance-recovery-item"
+                isDisabled={!reachable}
+                onPress={() => onOpen(item.url)}
+              >
+                <span className="instance-recovery-name">{item.name}</span>
+                <span
+                  className="instance-recovery-status"
+                  data-reachable={(reachable && !availability.checking) || undefined}
+                >
+                  {status}
+                </span>
+              </Button>
+            </li>
+          );
+        })}
+      </ul>
+      <Button
+        className="text-button instance-recovery-check"
+        isDisabled={availability.checking}
+        onPress={() => availability.retry()}
+      >
+        Check instances again
+      </Button>
+    </div>
+  );
+};
 
 export const InstanceRecovery: FC<InstanceRecoveryProps> = ({ url, page, loading }) => {
   const availability = useInstanceAvailability();
@@ -54,9 +82,11 @@ export const InstanceRecovery: FC<InstanceRecoveryProps> = ({ url, page, loading
   return (
     <section className="instance-recovery" aria-label="Instance connection">
       <div className="instance-recovery-card">
-        <h1>{name} is not responding</h1>
-        <p role="status">The server may be offline, asleep or unreachable from this network.</p>
-        <p>Your conversation stays on its original instance. Retry returns to the same page.</p>
+        <div className="instance-recovery-body">
+          <h1>{name} is not responding</h1>
+          <p role="status">The server may be offline, asleep or unreachable from this network.</p>
+          <p>Your conversation stays on its original instance. Retry returns to the same page.</p>
+        </div>
         {error && <ErrorNotice>{error}</ErrorNotice>}
         <div className="instance-connection-actions">
           <Button
@@ -66,7 +96,7 @@ export const InstanceRecovery: FC<InstanceRecoveryProps> = ({ url, page, loading
             Retry this instance
           </Button>
           <Button
-            className="button button-secondary"
+            className="button"
             onPress={() => {
               cancelSwitch();
               showInstance(null);
@@ -80,13 +110,6 @@ export const InstanceRecovery: FC<InstanceRecoveryProps> = ({ url, page, loading
           availability={availability}
           onOpen={(target) => void open(target)}
         />
-        <Button
-          className="button button-quiet"
-          isDisabled={availability.checking}
-          onPress={() => availability.retry()}
-        >
-          Check instances again
-        </Button>
       </div>
     </section>
   );

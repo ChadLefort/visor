@@ -142,7 +142,7 @@
   /* PHONE_QUERY written out, since the site imports this file and doesn't expand @custom-media. */
   @media (display-mode: standalone) and (orientation: portrait) and (max-width: 760px) {
     :root {
-      --safe-top: var(--frame-safe-top, calc(env(safe-area-inset-top) + 24px));
+      --safe-top: var(--frame-safe-top, calc(env(safe-area-inset-top) + 8px));
     }
   }
 }

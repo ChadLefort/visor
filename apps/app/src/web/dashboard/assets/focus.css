@@ -2,7 +2,7 @@
 .zen-mode.app-shell {
   height: var(--visual-viewport-height, 100dvh);
   min-height: 0;
-  overflow: hidden;
+  overflow: clip;
 }
 
 .zen-mode .desktop-ticket-sidebar,

@@ -5,6 +5,7 @@ import { fakeDesktopBridge } from '~/desktop/bridge.fixture';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
 import '~/web/assets/styles/styles.css';
+import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 import '@visor/ui/assets/styles/motion.css';
@@ -14,6 +15,7 @@ import { InstanceFrame } from './InstanceFrame';
 
 const params = new URL(location.href).searchParams;
 const remote = params.get('remote')!;
+const peer = 'https://mac-m1.example.test';
 const viewport = document.createElement('meta');
 
 viewport.name = 'viewport';
@@ -24,9 +26,14 @@ window.visorDesktop = fakeDesktopBridge({
   instances: [
     { name: 'Home', url: location.origin },
     { name: 'Remote Mac', url: remote },
+    ...(params.has('others') ? [{ name: 'Mac M1', url: peer }] : []),
   ],
 });
-window.fetch = (async () => Response.json({ [remote]: false })) as unknown as typeof fetch;
+window.fetch = (async () =>
+  Response.json({
+    [remote]: false,
+    ...(params.has('others') ? { [peer]: params.has('reachable') } : {}),
+  })) as unknown as typeof fetch;
 
 const schedule = window.setTimeout.bind(window);
 

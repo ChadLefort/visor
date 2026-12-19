@@ -282,7 +282,7 @@
     height: var(--visual-viewport-height, 100dvh);
     min-height: 0;
     padding-top: var(--safe-top);
-    overflow: hidden;
+    overflow: clip;
   }
 
   .app-shell .desktop-ticket-sidebar,
@@ -394,6 +394,10 @@
     min-height: 0;
     padding: 0;
     overflow-y: auto;
+  }
+
+  .app-shell .main-content:has(> .active-run) {
+    overflow: clip;
   }
 
   /* The top bar names the page, so phones keep its own title for screen readers only. */

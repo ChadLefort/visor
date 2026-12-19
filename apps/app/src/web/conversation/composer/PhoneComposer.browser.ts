@@ -417,6 +417,9 @@ test.describe('wider than a phone', () => {
     const heading = page.locator('.conversation-panel > .panel-heading');
 
     await expect(heading).toHaveCSS('position', 'static');
+
+    const before = await heading.boundingBox();
+
     await timeline.hover();
 
     const ended = scrollEnd(timeline);
@@ -424,7 +427,7 @@ test.describe('wider than a phone', () => {
     await page.mouse.wheel(0, -600);
     await ended;
     await page.mouse.wheel(0, 300);
-    await expect(page.locator('.conversation-panel')).not.toHaveAttribute('data-heading-hidden');
+    expect(await heading.boundingBox()).toEqual(before);
   });
 });
 

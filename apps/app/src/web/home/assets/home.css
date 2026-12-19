@@ -357,12 +357,11 @@
   height: var(--touch-target);
   padding: 0;
   border-radius: 50%;
-  background: var(--bg);
 }
 
 .home-customize[data-hovered],
 .home-customize:hover {
-  background: linear-gradient(var(--surface-hover), var(--surface-hover)) var(--bg);
+  background: var(--surface-hover);
 }
 
 .home-usage {
@@ -376,7 +375,7 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--bg);
+  background: transparent;
   cursor: pointer;
 }
 
@@ -393,7 +392,14 @@
 }
 
 .home-usage[data-hovered] {
-  background: linear-gradient(var(--surface-hover), var(--surface-hover)) var(--bg);
+  background: var(--surface-hover);
+}
+
+@media (--phone) {
+  .home-usage,
+  .home-customize {
+    background: var(--bg);
+  }
 }
 
 .home-usage[data-focus-visible] {

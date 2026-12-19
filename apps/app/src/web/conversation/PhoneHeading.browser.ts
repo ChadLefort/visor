@@ -62,44 +62,34 @@ test('a slim bar names the chat, with what else has news, and opens the navigati
   await expect(sheet.getByText('Draft the release notes')).toBeVisible();
 });
 
-test('the bar slides away as the transcript scrolls down, and back on the way up and at the top', async ({
+test('the bar stays pinned at the top while scrolling the transcript, without shifting content', async ({
   page,
   openFixture,
 }) => {
   await open(page, openFixture);
   await expect.poll(() => shownBy(page)).toBe(52);
 
-  await timeline(page).evaluate((view) => {
-    view.scrollTop -= 400;
-  });
-  await timeline(page).evaluate((view) => {
-    view.scrollTop += 200;
-  });
-  await expect(panel(page)).not.toHaveAttribute('data-heading-hidden');
+  const [initialHeading, initialTimeline] = await Promise.all([
+    heading(page).boundingBox(),
+    timeline(page).boundingBox(),
+  ]);
+
+  expect(initialTimeline?.y).toBeGreaterThanOrEqual(
+    (initialHeading?.y ?? 0) + (initialHeading?.height ?? 0),
+  );
 
   await wheel(page, -800);
-  await expect(panel(page)).not.toHaveAttribute('data-heading-hidden');
-
-  const before = await timeline(page).boundingBox();
-
-  await wheel(page, 300);
-  await expect(panel(page)).toHaveAttribute('data-heading-hidden');
-  await expect.poll(() => shownBy(page)).toBeLessThanOrEqual(0);
-  expect(await timeline(page).boundingBox()).toEqual(before);
-
-  await title(page).focus();
-  await expect.poll(() => shownBy(page)).toBe(52);
-  await timeline(page).focus();
-  await expect.poll(() => shownBy(page)).toBeLessThanOrEqual(0);
-
-  await wheel(page, -200);
-  await expect(panel(page)).not.toHaveAttribute('data-heading-hidden');
-  await expect.poll(() => shownBy(page)).toBe(52);
+  expect(await heading(page).boundingBox()).toEqual(initialHeading);
+  expect(await timeline(page).boundingBox()).toEqual(initialTimeline);
 
   await wheel(page, 300);
-  await expect(panel(page)).toHaveAttribute('data-heading-hidden');
+  expect(await heading(page).boundingBox()).toEqual(initialHeading);
+  expect(await timeline(page).boundingBox()).toEqual(initialTimeline);
+  await expect(heading(page)).toHaveCSS('opacity', '1');
+
   await wheel(page, -100_000);
-  await expect(panel(page)).not.toHaveAttribute('data-heading-hidden');
+  expect(await heading(page).boundingBox()).toEqual(initialHeading);
+  expect(await timeline(page).boundingBox()).toEqual(initialTimeline);
 
   const [first, bar] = await Promise.all([
     page.getByText('Question 1?', { exact: true }).boundingBox(),
@@ -107,6 +97,15 @@ test('the bar slides away as the transcript scrolls down, and back on the way up
   ]);
 
   expect(first?.y).toBeGreaterThanOrEqual((bar?.y ?? 0) + (bar?.height ?? 0));
+  expect(
+    await page.evaluate(() => ({
+      windowY: scrollY,
+      mainTop: document.querySelector('.main-content')?.scrollTop ?? 0,
+    })),
+  ).toEqual({
+    windowY: 0,
+    mainTop: 0,
+  });
 });
 
 // Another instance's app frames this one and hands it its insets, as it does after a switch: the
