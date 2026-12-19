@@ -4,6 +4,7 @@ import { modelReference } from '@visor/shared/models/model-options';
 import type { CacheMisses, SessionUsage as Usage } from '@visor/shared/models/session-usage';
 import { formatTokens } from '@visor/shared/models/usage-labels';
 import { call } from '@visor/ui/api';
+import { SegmentedMeter } from '@visor/ui/feedback/SegmentedBar';
 import { ProviderIcon } from '@visor/ui/marks/BrandIcons';
 import {
   ArrowDownToLine,
@@ -20,7 +21,6 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { FC } from 'react';
-import { Meter } from 'react-aria-components';
 
 import { conversation, keyed } from '~/web/data/conversations';
 
@@ -87,21 +87,14 @@ const SessionContext: FC<{ context: ConversationSnapshot['agent']['context'] }> 
   const percent = Math.round((tokens / window) * 100);
 
   return (
-    <Meter
-      className="session-meter"
-      style={{ color: usageColor(percent) }}
-      value={percent}
-      aria-label="Context used"
-    >
+    <div className="session-meter" style={{ color: usageColor(percent) }}>
       <Row
         icon={Gauge}
         label="Context"
         value={`${formatTokens(tokens)} of ${formatTokens(window)} · ${percent}%`}
       />
-      <div className="session-meter-track" aria-hidden="true">
-        <span style={{ width: `${Math.min(100, percent)}%` }} />
-      </div>
-    </Meter>
+      <SegmentedMeter value={percent} aria-label="Context used" />
+    </div>
   );
 };
 

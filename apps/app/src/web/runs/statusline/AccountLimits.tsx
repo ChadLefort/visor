@@ -10,10 +10,11 @@ import type {
   ProviderUsageSnapshot,
 } from '@visor/shared/models/provider-usage';
 import { bankedLabel, usageStaleLabel, windowLabel } from '@visor/shared/models/usage-labels';
+import { SegmentedMeter } from '@visor/ui/feedback/SegmentedBar';
 import { ProviderIcon } from '@visor/ui/marks/BrandIcons';
 import { CalendarDays, ChevronDown, Clock, Coins, Gauge } from 'lucide-react';
 import type * as React from 'react';
-import { Button, Dialog, DialogTrigger, Heading, Meter, Popover } from 'react-aria-components';
+import { Button, Dialog, DialogTrigger, Heading, Popover } from 'react-aria-components';
 
 import { useNow } from '~/web/shared/useNow';
 
@@ -32,8 +33,10 @@ const windowIcon = (limit: UsageWindow) => {
   return <Icon size={14} aria-hidden="true" />;
 };
 
-const WindowName: React.FC<{ limit: UsageWindow }> = ({ limit }) => (
-  <span className="limits-window-name">
+type WindowNameProps = { limit: UsageWindow; 'aria-hidden'?: boolean };
+
+const WindowName: React.FC<WindowNameProps> = ({ limit, ...hidden }) => (
+  <span className="limits-window-name" {...hidden}>
     {windowIcon(limit)}
     <span>{windowLabel(limit.label)}</span>
   </span>
@@ -63,22 +66,17 @@ const LimitWindow: React.FC<LimitWindowProps> = ({ limit }) => (
         <span className="limits-meta">Not reported</span>
       </div>
     ) : (
-      <Meter
-        className="limits-window-meter"
-        style={{ color: usageColor(limit.percentage) }}
-        value={limit.percentage}
-        maxValue={Math.max(100, limit.percentage)}
-        aria-label={`${limit.label} usage`}
-        valueLabel={`${formatPercent(limit.percentage)}% used`}
-      >
-        <div className="limits-window-row" aria-hidden="true">
-          <WindowName limit={limit} />
-          <div className="limits-window-track">
-            <span style={{ width: `${Math.min(100, limit.percentage)}%` }} />
-          </div>
-          <strong>{formatPercent(limit.percentage)}%</strong>
-        </div>
-      </Meter>
+      <div className="limits-window-row" style={{ color: usageColor(limit.percentage) }}>
+        <WindowName limit={limit} aria-hidden />
+        <SegmentedMeter
+          className="limits-window-track"
+          value={limit.percentage}
+          maxValue={Math.max(100, limit.percentage)}
+          aria-label={`${limit.label} usage`}
+          valueLabel={`${formatPercent(limit.percentage)}% used`}
+        />
+        <strong aria-hidden="true">{formatPercent(limit.percentage)}%</strong>
+      </div>
     )}
     <p className="limits-reset">{limitReset(limit)}</p>
     {limit.amountLabel && <p className="limits-amount">{limit.amountLabel}</p>}

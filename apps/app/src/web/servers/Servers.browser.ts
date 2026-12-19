@@ -237,16 +237,13 @@ test('many thermal sensors collapse into hardware zones inside Temperature with 
 
   const zones = page.getByRole('group', { name: 'Thermal zones' });
 
+  const zone = (name: string) =>
+    zones.locator('.server-thermal-zone', { has: page.getByRole('meter', { name, exact: true }) });
+
   await expect(zones.getByRole('meter', { name: 'CPU Die' })).toBeVisible();
-  await expect(zones.getByRole('meter', { name: 'Board PMU' })).toHaveAttribute(
-    'data-tone',
-    'danger',
-  );
-  await expect(zones.getByRole('meter', { name: 'CPU Die' })).toHaveAttribute(
-    'data-tone',
-    'warning',
-  );
-  await expect(zones.getByRole('meter', { name: 'SSD' })).toHaveAttribute('data-tone', 'normal');
+  await expect(zone('Board PMU')).toHaveAttribute('data-tone', 'danger');
+  await expect(zone('CPU Die')).toHaveAttribute('data-tone', 'warning');
+  await expect(zone('SSD')).toHaveAttribute('data-tone', 'normal');
   await expect(zones.getByText('PMU tcal')).toHaveCount(0);
 
   const toggle = page.getByRole('button', { name: 'All 10 sensors' });

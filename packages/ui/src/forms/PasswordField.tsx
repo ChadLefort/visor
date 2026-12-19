@@ -2,10 +2,11 @@ import { scorePassword } from '@visor/shared/auth/password-strength';
 import { Eye, EyeOff } from 'lucide-react';
 import { useState } from 'react';
 import type { FC, ReactNode, Ref } from 'react';
-import { FieldError, Group, Label, Meter, Text, TextField } from 'react-aria-components';
+import { FieldError, Group, Label, Text, TextField } from 'react-aria-components';
 import type { InputProps, TextFieldProps } from 'react-aria-components';
 
 import { Input, ToggleIconButton } from '../controls/controls';
+import { SegmentedMeter } from '../feedback/SegmentedBar';
 
 type PasswordInputProps = Omit<InputProps, 'type'> & {
   ref?: Ref<HTMLInputElement>;
@@ -42,31 +43,18 @@ type PasswordStrengthMeterProps = {
   disallow?: readonly string[];
 };
 
-const SEGMENTS = [1, 2, 3, 4] as const;
-
 const PasswordStrengthMeter: FC<PasswordStrengthMeterProps> = ({ password, disallow }) => {
   const { level, label, hint } = scorePassword(password, disallow);
 
   return (
     <div className="password-strength" data-level={level}>
-      <Meter
-        className="password-strength-bars"
+      <SegmentedMeter
         aria-label="Password strength"
         value={level}
-        minValue={0}
         maxValue={4}
         valueLabel={label}
-      >
-        {SEGMENTS.map((segment) => (
-          <span
-            key={segment}
-            className="password-strength-bar"
-            aria-hidden="true"
-            data-filled={level >= segment || undefined}
-          />
-        ))}
-      </Meter>
-      {/* Keep the advisory hint outside role="meter", whose children are presentational in ARIA. */}
+        color="var(--strength)"
+      />
       <div className="password-strength-meta">
         <span className="password-strength-label">{label}</span>
         {hint && <span role="status">{hint}</span>}

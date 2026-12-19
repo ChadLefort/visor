@@ -10,12 +10,12 @@ import type {
 } from '@visor/shared/models/provider-usage';
 import { windowLabel } from '@visor/shared/models/usage-labels';
 import { RefreshButton } from '@visor/ui/controls/controls';
+import { SegmentedMeter, SegmentedTrack } from '@visor/ui/feedback/SegmentedBar';
 import { Bone, skeleton, wave } from '@visor/ui/feedback/Skeleton';
 import { ProviderIcon } from '@visor/ui/marks/BrandIcons';
 import { persistedStore } from '@visor/ui/state/persisted';
 import { useEffect, useState } from 'react';
 import type { FC } from 'react';
-import { Meter } from 'react-aria-components';
 import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
@@ -40,17 +40,15 @@ const shown = (usage: ProviderUsageSnapshot) => signedIn(usage) && !firstRead(us
 
 const WindowBone = ({ index }: { index: number }) => (
   <div className="limits-window">
-    <div className="limits-window-meter">
-      <div className="limits-window-row">
-        <span className="limits-window-name">
-          <Bone width={14} height={14} className="bone-icon" />
-          <Bone width={index ? '4em' : '5.5em'} />
-        </span>
-        <div className="limits-window-track" />
-        <strong>
-          <Bone width="3em" />
-        </strong>
-      </div>
+    <div className="limits-window-row">
+      <span className="limits-window-name">
+        <Bone width={14} height={14} className="bone-icon" />
+        <Bone width={index ? '4em' : '5.5em'} />
+      </span>
+      <SegmentedTrack className="limits-window-track" />
+      <strong>
+        <Bone width="3em" />
+      </strong>
     </div>
     <p className="limits-reset">
       <Bone width={150} />
@@ -173,18 +171,16 @@ const HeadlineLimit: FC<HeadlineLimitProps> = ({ provider, limit }) => {
         {usageAccountLabel(provider)} · {windowLabel(limit.label)}
       </h2>
       <p className="usage-tightest-reset">{limitReset(limit)}</p>
-      <Meter
-        className="usage-tightest-meter"
-        value={peak}
-        maxValue={Math.max(100, peak)}
-        aria-label={`${limit.label} usage`}
-        valueLabel={`${formatPercent(peak)}% used`}
-      >
+      <div className="usage-tightest-meter">
         <strong aria-hidden="true">{formatPercent(peak)}%</strong>
-        <div className="limits-window-track" aria-hidden="true">
-          <span style={{ width: `${Math.min(100, peak)}%` }} />
-        </div>
-      </Meter>
+        <SegmentedMeter
+          size="large"
+          value={peak}
+          maxValue={Math.max(100, peak)}
+          aria-label={`${limit.label} usage`}
+          valueLabel={`${formatPercent(peak)}% used`}
+        />
+      </div>
     </section>
   );
 };
@@ -233,7 +229,7 @@ const UsageSkeleton: FC = () => {
           <strong>
             <Bone width="2.4em" />
           </strong>
-          <div className="limits-window-track" />
+          <SegmentedTrack size="large" />
         </div>
       </section>
       <ul className="usage-cards" aria-hidden="true" data-skeleton="">

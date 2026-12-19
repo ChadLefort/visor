@@ -1,7 +1,9 @@
 import { errorText } from '@visor/ui/api';
+import { SegmentedProgress } from '@visor/ui/feedback/SegmentedBar';
 import { Download, Trash2 } from 'lucide-react';
+import { useId } from 'react';
 import type { FC } from 'react';
-import { Button, Label, ProgressBar } from 'react-aria-components';
+import { Button } from 'react-aria-components';
 
 import './assets/editor.css';
 
@@ -35,25 +37,26 @@ const Remove: FC = () => {
 
 const megabytes = (bytes: number) => Math.round(bytes / 1_000_000);
 
-const Progress: FC<{ received?: number; total?: number }> = ({ received = 0, total }) => (
-  <ProgressBar
-    className="copilot-download copilot-progress"
-    value={received}
-    maxValue={total ?? 1}
-    isIndeterminate={!total}
-    valueLabel={total ? `${megabytes(received)} of ${megabytes(total)} MB` : undefined}
-  >
-    {({ percentage, valueText, isIndeterminate }) => (
-      <>
-        <Label>Downloading Copilot’s language server…</Label>
-        {valueText && <span>{valueText}</span>}
-        <span className="copilot-progress-track" data-indeterminate={isIndeterminate || undefined}>
-          <span style={{ width: `${isIndeterminate ? 100 : (percentage ?? 0)}%` }} />
-        </span>
-      </>
-    )}
-  </ProgressBar>
-);
+const Progress: FC<{ received?: number; total?: number }> = ({ received = 0, total }) => {
+  const labelId = useId();
+  const valueText = total ? `${megabytes(received)} of ${megabytes(total)} MB` : undefined;
+
+  return (
+    <div className="copilot-download copilot-progress">
+      <span id={labelId}>Downloading Copilot’s language server…</span>
+      {valueText && <span aria-hidden="true">{valueText}</span>}
+      <SegmentedProgress
+        className="copilot-progress-track"
+        aria-labelledby={labelId}
+        value={received}
+        maxValue={total ?? 1}
+        isIndeterminate={!total}
+        valueLabel={valueText}
+        color="var(--accent)"
+      />
+    </div>
+  );
+};
 
 export const CopilotDownload: FC<{ offerDownload?: boolean }> = ({ offerDownload = true }) => {
   const server = useCopilotServer();

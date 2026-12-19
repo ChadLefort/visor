@@ -1,8 +1,9 @@
 import type { SkillCheck } from '@visor/shared/setup/setup';
+import { SegmentedMeter } from '@visor/ui/feedback/SegmentedBar';
 import { Loading } from '@visor/ui/feedback/ui';
 import { Check, CircleCheck } from 'lucide-react';
 import type { FC } from 'react';
-import { CheckboxButton, CheckboxField, Meter } from 'react-aria-components';
+import { CheckboxButton, CheckboxField } from 'react-aria-components';
 
 import { useSkillChecks } from './api';
 import type { StepProps } from './steps';
@@ -66,16 +67,14 @@ const SkillsMeter: FC<SkillsMeterProps> = ({ skills, declined }) => {
 
   return (
     <div className="setup-summary-bar">
-      <Meter
+      <SegmentedMeter
         className="setup-meter"
         aria-label="Installed skills"
         value={installed}
-        minValue={0}
         maxValue={skills.length}
         valueLabel={`${installed} of ${skills.length} installed`}
-      >
-        {({ percentage }) => <span style={{ width: `${percentage}%` }} />}
-      </Meter>
+        color="var(--accent)"
+      />
       <span role="status">
         {installed} of {skills.length} installed
         {chosen > 0 && `, ${chosen} to install`}

@@ -33,6 +33,7 @@
     "./display-time": "./src/display-time.ts",
     "./feedback/ErrorNotice": "./src/feedback/ErrorNotice.tsx",
     "./feedback/LoadingRing": "./src/feedback/LoadingRing.tsx",
+    "./feedback/SegmentedBar": "./src/feedback/SegmentedBar.tsx",
     "./feedback/Skeleton": "./src/feedback/Skeleton.tsx",
     "./feedback/status-presentation": "./src/feedback/status-presentation.ts",
     "./feedback/ui": "./src/feedback/ui.tsx",

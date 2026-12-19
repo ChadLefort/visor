@@ -230,23 +230,6 @@
   gap: var(--space-1);
 }
 
-.password-strength-bars {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.password-strength-bar {
-  height: 4px;
-  border-radius: 999px;
-  background: var(--border);
-  transition: background 150ms;
-}
-
-.password-strength-bar[data-filled] {
-  background: var(--strength);
-}
-
 .password-strength[data-level='1'] {
   --strength: var(--danger);
 }

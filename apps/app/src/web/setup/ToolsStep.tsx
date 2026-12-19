@@ -1,6 +1,7 @@
 import type { LinkedTool, ToolCheck } from '@visor/shared/setup/setup';
 import { IconButton } from '@visor/ui/controls/controls';
 import { copyText } from '@visor/ui/controls/useCopy';
+import { SegmentedMeter } from '@visor/ui/feedback/SegmentedBar';
 import { Loading } from '@visor/ui/feedback/ui';
 import {
   CircleAlert,
@@ -12,7 +13,7 @@ import {
   TerminalSquare,
 } from 'lucide-react';
 import type { FC } from 'react';
-import { Button, Meter } from 'react-aria-components';
+import { Button } from 'react-aria-components';
 
 import { useCopilotServer } from '~/web/settings/editor/copilot-server';
 import { CopilotDownload } from '~/web/settings/editor/CopilotDownload';
@@ -168,16 +169,14 @@ export const ToolsStep: FC = () => {
   return (
     <>
       <div className="setup-summary-bar">
-        <Meter
+        <SegmentedMeter
           className="setup-meter"
           aria-label="Ready tools"
           value={done}
-          minValue={0}
           maxValue={total || 1}
           valueLabel={tools.data ? `${done} of ${total} needed ready` : 'Checking'}
-        >
-          {({ percentage }) => <span style={{ width: total ? `${percentage}%` : 0 }} />}
-        </Meter>
+          color="var(--accent)"
+        />
         <span role="status">
           {tools.data ? `${done} of ${total} needed ready` : 'Checking…'}
           {tools.data && done < total && (

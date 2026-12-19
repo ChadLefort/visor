@@ -1,15 +1,16 @@
 # Meter
 
-Storybook: [`packages/ui/src/controls/controls.Meter.stories.tsx`](../../../../packages/ui/src/controls/controls.Meter.stories.tsx) (`bun run storybook`).
+Storybook: [`packages/ui/src/feedback/SegmentedBar.stories.tsx`](../../../../packages/ui/src/feedback/SegmentedBar.stories.tsx) (`bun run storybook`).
 
-Horizontal gauges for readings against a known capacity (`Meter`) and ongoing work (`ProgressBar`).
+Every bar in the app, drawn like the CLI's: a row of blocks, the track a faint copy of the fill.
 
-**Use it** to show resource usage, memory limits, password strength (`Meter`) or active downloads and indexing (`ProgressBar`). Render React Aria's `Meter` or `ProgressBar` so assistive technology hears both the label and formatted `valueLabel`.
+**Use it** for any reading against a capacity (`SegmentedMeter`: usage limits, context, server load, temperatures, budgets, password strength) or work under way (`SegmentedProgress`: downloads). `SegmentedTrack` is the bar without a role, for skeletons and for comparisons whose figure is already written beside them. All three live in `packages/ui/src/feedback/SegmentedBar.tsx` and render React Aria's `Meter` or `ProgressBar`, so assistive technology hears the label and the formatted `valueLabel`.
 
-- Track: 6px to 8px tall, `radius-pill` or `radius-xs`, on `panel-light` or `border-subtle`.
-- Fill tones for `Meter`: normal readings use `accent` (or series color); approaching capacity switches to `warning` (around 75% to 85%); critical levels switch to `danger` (90%+). Password strength uses four discrete 4px bars (`danger`, `warning`, `accent`, `green`).
-- `ProgressBar`: fills in `accent` (or `teal`) for determinate progress with a tabular numeric summary (`62 of 100 MB`), and switches to a pulsing/indeterminate state (`isIndeterminate`) when total size is unknown. Respects `prefers-reduced-motion`.
+- Track: `currentColor` at 15%, cut by a mask into 4px blocks with 2px gaps, 12px tall. `size="large"` is 20px with 6px blocks and 2px gaps, for a page's headline reading.
+- Fill: `currentColor`, so a bar takes its row's color unless `color` is passed. Usage and load readings use the usage scale (`teal`, then `yellow` or `warning`, then `red` or `danger`); progress and readiness use `accent`.
+- The fill grows into place over 600ms, and an indeterminate `SegmentedProgress` pulses. Both stop under `prefers-reduced-motion`.
+- Keep the layout in the feature: a row of name, bar and tabular percentage, with details such as a reset time on the line beneath.
 
-**The consumer provides** a visible `Label` (or `aria-label`), `value`, `minValue`, `maxValue`, and a human-readable `valueLabel` (such as `"78%, 12.5 of 16 GB"` or `"62 of 100 MB"`).
+**The consumer provides** a visible label wired through `aria-labelledby` (or an `aria-label`), `value`, `maxValue` when it isn't 100, and a human-readable `valueLabel` (such as `"78%, 12.5 of 16 GB"` or `"62 of 100 MB"`).
 
-**Don't** convey threshold status by color alone; always pair the bar with its numeric reading or level word.
+**Don't** convey a threshold by color alone; always pair the bar with its number or level word.

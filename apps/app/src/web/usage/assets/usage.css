@@ -60,11 +60,6 @@
   font: 700 2.75rem / 1 var(--mono);
 }
 
-.usage-tightest-meter .limits-window-track {
-  height: 20px;
-  mask-image: repeating-linear-gradient(to right, #000 0 6px, transparent 6px 8px);
-}
-
 .usage-cards {
   display: flex;
   flex-direction: column;
@@ -235,7 +230,6 @@
     grid-column: 1 / -1;
   }
 
-  .usage-card .limits-window-meter,
   .usage-card .limits-window-row {
     display: contents;
   }
@@ -263,6 +257,5 @@
 
   .usage-card .limits-window-track {
     grid-area: track;
-    height: 10px;
   }
 }

@@ -458,20 +458,6 @@
   color: var(--muted);
 }
 
-.session-meter-track {
-  height: 6px;
-  overflow: hidden;
-  border-radius: var(--radius-pill);
-  background: var(--border-subtle);
-}
-
-.session-meter-track > span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: currentColor;
-}
-
 .session-models {
   display: flex;
   flex-direction: column;

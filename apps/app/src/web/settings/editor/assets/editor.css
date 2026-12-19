@@ -85,34 +85,4 @@
 
 .copilot-progress-track {
   grid-column: 1 / -1;
-  height: 6px;
-  overflow: hidden;
-  border-radius: var(--radius-pill);
-  background: var(--panel-light);
-}
-
-.copilot-progress-track > span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--accent);
-  transition: width 300ms ease-out;
-}
-
-/* No size from GitHub: the bar breathes rather than guessing. */
-.copilot-progress-track[data-indeterminate] > span {
-  animation: copilot-progress-pulse 1.4s ease-in-out infinite;
-}
-
-@keyframes copilot-progress-pulse {
-  50% {
-    opacity: 0.4;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .copilot-progress-track > span {
-    transition: none;
-    animation: none;
-  }
 }

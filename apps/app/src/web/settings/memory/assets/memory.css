@@ -229,24 +229,6 @@
   gap: var(--space-1);
 }
 
-.memory-meter-track {
-  height: 6px;
-  overflow: hidden;
-  border-radius: var(--radius-pill);
-  background: var(--panel-light);
-}
-
-.memory-meter-track > span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--accent);
-}
-
-.memory-meter-track > span[data-full] {
-  background: var(--warning);
-}
-
 .memory-meter-count {
   color: var(--muted);
   font-size: var(--text-sm);

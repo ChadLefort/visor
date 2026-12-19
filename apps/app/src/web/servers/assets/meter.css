@@ -1,7 +1,6 @@
 /* Two series colors from the theme's own blue and orange, at steps checked for color blindness on
  * One Dark and GitHub Light: lighter on dark themes, deeper on light ones. */
-.servers-view,
-.server-meter {
+.servers-view {
   --series-first: light-dark(
     oklch(from var(--blue) 0.55 0.15 h),
     oklch(from var(--blue) 0.6 0.11 h)
@@ -41,30 +40,6 @@
   color: var(--muted);
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.server-meter-track {
-  position: relative;
-  display: block;
-  height: 8px;
-  overflow: hidden;
-  border-radius: var(--radius-xs);
-  background: var(--border-subtle);
-}
-
-.server-meter-track > span {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: var(--radius-xs);
-  background: var(--series-first);
-}
-
-.server-meter[data-tone='warning'] .server-meter-track > span {
-  background: var(--warning);
-}
-
-.server-meter[data-tone='danger'] .server-meter-track > span {
-  background: var(--danger);
 }
 
 .server-meter-value {

@@ -7,12 +7,44 @@ import {
 } from '@visor/shared/integrations/beszel-format';
 import type { ThermalSummary } from '@visor/shared/integrations/beszel-format';
 import type { ServerSystem, ServerTemperature } from '@visor/shared/integrations/beszel-system';
+import { SegmentedMeter } from '@visor/ui/feedback/SegmentedBar';
 import { ChevronDown } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { FC } from 'react';
-import { Button, Label, Meter } from 'react-aria-components';
+import { Button } from 'react-aria-components';
 
 import { LineChart } from './charts';
+import { TONE_COLORS } from './tone-color';
+
+const ThermalZone: FC<{ zone: ThermalSummary['zones'][number] }> = ({ zone }) => {
+  const labelId = useId();
+  const reading = formatTemperature(zone.peak);
+  const tone = temperatureTone(zone.peak);
+
+  return (
+    <div className="server-thermal-zone" data-tone={tone}>
+      <div className="server-thermal-head">
+        <span id={labelId} className="server-thermal-name">
+          {zone.name}
+        </span>
+        <span className="server-thermal-value mono" aria-hidden="true">
+          {reading}
+        </span>
+      </div>
+      <SegmentedMeter
+        aria-labelledby={labelId}
+        value={Math.min(100, Math.max(0, zone.peak))}
+        valueLabel={zone.detail ? `${reading}, ${zone.detail}` : reading}
+        color={TONE_COLORS[tone]}
+      />
+      {zone.detail && (
+        <span className="server-thermal-detail" aria-hidden="true">
+          {zone.detail}
+        </span>
+      )}
+    </div>
+  );
+};
 
 const ThermalZones: FC<{
   summary: ThermalSummary;
@@ -21,35 +53,9 @@ const ThermalZones: FC<{
 }> = ({ summary, sensors, expanded }) => (
   <div className="server-thermal-footer">
     <div className="server-thermal-zones" role="group" aria-label="Thermal zones">
-      {summary.zones.map((zone) => {
-        const clamped = Math.min(100, Math.max(0, zone.peak));
-        const reading = formatTemperature(zone.peak);
-
-        return (
-          <Meter
-            key={zone.name}
-            className="server-thermal-zone"
-            value={clamped}
-            valueLabel={zone.detail ? `${reading}, ${zone.detail}` : reading}
-            data-tone={temperatureTone(zone.peak)}
-          >
-            <div className="server-thermal-head">
-              <Label className="server-thermal-name">{zone.name}</Label>
-              <span className="server-thermal-value mono" aria-hidden="true">
-                {reading}
-              </span>
-            </div>
-            <span className="server-thermal-track" aria-hidden="true">
-              <span style={{ width: `${clamped}%` }} />
-            </span>
-            {zone.detail && (
-              <span className="server-thermal-detail" aria-hidden="true">
-                {zone.detail}
-              </span>
-            )}
-          </Meter>
-        );
-      })}
+      {summary.zones.map((zone) => (
+        <ThermalZone key={zone.name} zone={zone} />
+      ))}
     </div>
     {summary.grouped && expanded && (
       <ul className="server-thermal-all" aria-label="All temperature sensors">

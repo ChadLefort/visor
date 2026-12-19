@@ -15,6 +15,7 @@ import {
 } from '@visor/shared/integrations/beszel-format';
 import type { ContainerHistory, ServerContainer } from '@visor/shared/integrations/beszel-system';
 import { Input, Segment } from '@visor/ui/controls/controls';
+import { SegmentedTrack } from '@visor/ui/feedback/SegmentedBar';
 import { Empty } from '@visor/ui/feedback/ui';
 import { ArrowUpCircle, Search } from 'lucide-react';
 import { useState } from 'react';
@@ -23,6 +24,7 @@ import { Button, RadioGroup } from 'react-aria-components';
 
 import { LineChart } from './charts';
 import type { ChartTone } from './charts';
+import { TONE_COLORS } from './tone-color';
 
 type ContainerRowItem = ServerContainer & {
   systemId: string;
@@ -342,9 +344,11 @@ const ContainerRow: FC<{
       )}
       <td>
         <span className="server-container-cpu">
-          <span className="server-meter-track" aria-hidden="true">
-            <span style={{ width: `${Math.max(2, (container.cpu / busiest) * 100)}%` }} />
-          </span>
+          <SegmentedTrack
+            className="server-container-cpu-track"
+            percent={Math.max(2, (container.cpu / busiest) * 100)}
+            color={TONE_COLORS.normal}
+          />
           <span>{formatContainerCpu(container.cpu)}</span>
         </span>
       </td>
