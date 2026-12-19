@@ -8,6 +8,7 @@ import type { TranscriptContext } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
+import { ONE_DARK } from '@visor/shared/appearance/themes';
 import { MERMAID_SCRIPT_PATH } from '@visor/shared/chats/artifacts';
 
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
@@ -134,16 +135,31 @@ test('an agent publishes and revises an artifact the owner opens as a sandboxed 
   expect(await app.conversations.artifact('PROJ-9', 'missing')).toBeUndefined();
 });
 
-test("a diagram loads Visor's own copy of Mermaid, never a CDN's", async () => {
+test("a diagram loads Visor's own copy of Mermaid, never a CDN's, on an opaque origin", async () => {
   const page = artifactResponse({ kind: 'mermaid', title: 'Flow', content: 'graph TD; A-->B' }, []);
 
   const html = await page.text();
+  const policy = page.headers.get('content-security-policy') ?? '';
 
   expect(html).toContain(`<script src="${MERMAID_SCRIPT_PATH}"></script>`);
   expect(html).not.toContain('jsdelivr');
   expect(html).toContain('<pre class="mermaid">graph TD; A--&gt;B</pre>');
-  expect(page.headers.get('content-security-policy')).toContain("script-src 'self' ");
-  expect(page.headers.get('content-security-policy')).toContain('sandbox allow-scripts');
+  // oxlint-disable-next-line visor/comments -- browser behavior, checked in WebKit and Chromium
+  // `'self'` names Visor's address, which WebKit and Chromium both match from the sandboxed page.
+  expect(policy).toContain("script-src 'self' ");
+  expect(policy).toContain('sandbox allow-scripts');
+  expect(policy).not.toContain('allow-same-origin');
+});
+
+test('a diagram Mermaid cannot draw still reads: its source in the theme text, and why', async () => {
+  const html = await artifactResponse(
+    { kind: 'mermaid', title: 'Flow', content: 'graph TD; A--' },
+    [],
+  ).text();
+
+  expect(html).toContain(`color:${ONE_DARK.text}`);
+  expect(html).toContain("Mermaid didn't load.");
+  expect(html).toContain("Visor couldn't draw this diagram: ");
 });
 
 test('a conversation keeps any number of artifacts and every version of each', async () => {

@@ -3,6 +3,7 @@ import { StringEnum } from '@earendil-works/pi-ai';
 import { defineTool } from '@earendil-works/pi-durable';
 import type { ConversationId, DocumentReader, Tx } from '@earendil-works/pi-durable';
 import { obj, opt, str } from '@earendil-works/pi-schema';
+import { ONE_DARK } from '@visor/shared/appearance/themes';
 import {
   ARTIFACT_ID,
   ARTIFACT_KINDS,
@@ -175,18 +176,37 @@ const artifactHeaders = (
   'Referrer-Policy': 'no-referrer',
 });
 
+// oxlint-disable-next-line visor/comments -- Mermaid's own behavior on a failed run
+// Mermaid empties the source while it draws, so a page whose Mermaid fails puts the source back
+// in the theme's text with a line saying why, rather than leaving the browser's black on dark.
 const mermaidPage = (title: string, source: string) => `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${Bun.escapeHTML(title)}</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#1b1f24}.mermaid{padding:24px}</style>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:${ONE_DARK.bg};color:${ONE_DARK.text};font-family:system-ui,sans-serif}.mermaid{padding:24px}.failed{place-content:center}.failed .mermaid{margin:0;white-space:pre-wrap;font:14px/1.5 ui-monospace,Menlo,monospace}.problem{margin:24px 24px 0;color:${ONE_DARK.red}}</style>
 </head>
 <body>
 <pre class="mermaid">${Bun.escapeHTML(source)}</pre>
 <script src="${MERMAID_SCRIPT_PATH}"></script>
-<script>mermaid.initialize({ startOnLoad: true, theme: 'dark' });</script>
+<script>
+const diagram = document.querySelector('.mermaid');
+const source = diagram.textContent;
+const fail = (reason) => {
+  const problem = document.createElement('p');
+  problem.className = 'problem';
+  problem.textContent = "Visor couldn't draw this diagram: " + reason.split('\\n')[0].replace(/:$/, '.');
+  diagram.textContent = source;
+  document.body.classList.add('failed');
+  diagram.before(problem);
+};
+if (typeof mermaid === 'undefined') fail("Mermaid didn't load.");
+else {
+  mermaid.initialize({ startOnLoad: false, theme: 'dark' });
+  mermaid.run({ nodes: [diagram] }).catch((error) => fail(error?.message ?? String(error)));
+}
+</script>
 </body>
 </html>`;
 

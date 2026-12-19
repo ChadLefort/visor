@@ -11,7 +11,7 @@ const logger = getLogger(['visor', 'auth', 'local-launch']);
 export const LOCAL_LAUNCH_PATH = '/api/auth/local-launch';
 export const LOCAL_LAUNCH_COMPLETE_PATH = `${LOCAL_LAUNCH_PATH}/complete`;
 
-export const isLocalLaunchPath = (path: string) =>
+const isLocalLaunchPath = (path: string) =>
   path === LOCAL_LAUNCH_PATH || path === LOCAL_LAUNCH_COMPLETE_PATH;
 
 const headers = {

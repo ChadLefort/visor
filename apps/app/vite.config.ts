@@ -1,9 +1,10 @@
 import { tanstackStart } from '@tanstack/react-start/plugin/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
-import type { Connect, Plugin, UserConfig } from 'vite';
+import type { Plugin, UserConfig } from 'vite';
 
 import { cssOptions } from './src/build/css.ts';
+import { devRequestGate } from './src/build/dev-request-gate.ts';
 import { diffHighlightsHighlighter } from './src/build/diff-highlighter.ts';
 import { ghosttyWebFixes } from './src/build/ghostty-web.ts';
 import { reactAriaEnglishOnly } from './src/build/react-aria-locales.ts';
@@ -11,48 +12,11 @@ import { reactCompilerOptions } from './src/build/react-compiler.ts';
 import { externalizeServerPackages, RESOURCE_PACKAGES } from './src/build/server-externals.ts';
 import { sqlText } from './src/build/sql-text.ts';
 import { textImports } from './src/build/text-imports.ts';
-import { isLocalLaunchPath } from './src/server/auth/launch/local-launch-route.ts';
-import { rejectUntrustedRequest } from './src/server/auth/request-policy.ts';
 import type * as RuntimeModule from './src/server/runtime/runtime.server.ts';
 
 type Runtime = typeof RuntimeModule;
 
 type RuntimeConfig = ReturnType<Runtime['getRuntimeConfig']>;
-
-const trustedRequestGate =
-  (config: RuntimeConfig): Connect.NextHandleFunction =>
-  (request, response, next) => {
-    if (isLocalLaunchPath(new URL(request.url ?? '/', config.origin).pathname)) {
-      next();
-
-      return;
-    }
-
-    const headers = new Headers({ host: request.headers.host ?? '' });
-
-    if (request.headers.origin) {
-      headers.set('origin', request.headers.origin);
-    }
-
-    if (typeof request.headers['sec-fetch-site'] === 'string') {
-      headers.set('sec-fetch-site', request.headers['sec-fetch-site']);
-    }
-
-    const rejected = rejectUntrustedRequest(
-      new Request(config.origin, { headers, method: request.method }),
-      config,
-    );
-
-    if (!rejected) {
-      next();
-
-      return;
-    }
-
-    response.statusCode = rejected.status;
-    rejected.headers.forEach((value, name) => response.setHeader(name, value));
-    void rejected.text().then((body) => response.end(body));
-  };
 
 const lifecyclePlugin = (
   runtime: Runtime | undefined,
@@ -61,7 +25,7 @@ const lifecyclePlugin = (
   name: 'visor-lifecycle',
   configureServer(server) {
     if (config) {
-      server.middlewares.use(trustedRequestGate(config));
+      server.middlewares.use(devRequestGate(config));
     }
 
     runtime?.onRuntimeClose(() => server.close());
