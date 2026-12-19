@@ -1,13 +1,14 @@
 .segmented-bar {
+  --bar-height: 12px;
   display: block;
-  height: 12px;
+  height: var(--bar-height);
   overflow: hidden;
   background: color-mix(in srgb, currentColor 15%, transparent);
   mask-image: repeating-linear-gradient(to right, #000 0 4px, transparent 4px 6px);
 }
 
 .segmented-bar[data-size='large'] {
-  height: 20px;
+  --bar-height: 20px;
   mask-image: repeating-linear-gradient(to right, #000 0 6px, transparent 6px 8px);
 }
 

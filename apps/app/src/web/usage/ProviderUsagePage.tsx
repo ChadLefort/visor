@@ -26,7 +26,7 @@ import { toneAt } from './tones';
 import { providerHistoryQuery, usageQuery, useRefreshUsage } from './usage-query';
 import { DailyChart, DailyChartSkeleton } from './UsageCharts';
 import { TotalsSkeleton, UsageTotals } from './UsageTotals';
-import type { Total } from './UsageTotals';
+import type { Total, TotalBone } from './UsageTotals';
 
 import '~/web/panels/assets/panels.css';
 import './assets/usage.css';
@@ -186,11 +186,26 @@ const Places: FC<{ history: UsageProviderHistory }> = ({ history }) => {
   );
 };
 
+const DETAIL_TOTAL_BONES: readonly TotalBone[] = [
+  { label: 'Spend', value: '$000.00', detail: '+9% on prior 30d' },
+  { label: 'Tokens', value: '000.0M', detail: 'Input · output' },
+  { label: 'Cache hits', value: '89%', detail: 'Cache read 000M' },
+  { label: 'Per day', value: '$00.00', detail: 'Busiest: Dec 19' },
+];
+
 const DetailSkeleton: FC = () => (
   <>
-    <TotalsSkeleton labels={['Spend', 'Tokens', 'Cache hits', 'Per day']} />
-    <DailyChartSkeleton title="Spend by model" />
-    <DailyChartSkeleton title="Tokens over time" height={180} />
+    <TotalsSkeleton totals={DETAIL_TOTAL_BONES} />
+    <DailyChartSkeleton
+      title="Spend by model"
+      look="lines"
+      legend={['Claude Opus', 'Claude Haiku']}
+    />
+    <DailyChartSkeleton
+      title="Tokens over time"
+      height={180}
+      legend={['Cache read', 'Input', 'Output', 'Cache write']}
+    />
   </>
 );
 

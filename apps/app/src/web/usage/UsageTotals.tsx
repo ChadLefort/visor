@@ -1,4 +1,4 @@
-import { skeleton, TextBone } from '@visor/ui/feedback/Skeleton';
+import { skeleton, TextBone, wave } from '@visor/ui/feedback/Skeleton';
 import type { FC, ReactNode } from 'react';
 
 export type Total = {
@@ -7,6 +7,13 @@ export type Total = {
   words?: boolean;
   detail?: ReactNode;
   tone?: 'up' | 'good';
+};
+
+export type TotalBone = {
+  label: string;
+  value: string;
+  detail: string;
+  words?: boolean;
 };
 
 export const UsageTotals: FC<{ totals: readonly Total[] }> = ({ totals }) => (
@@ -27,16 +34,16 @@ export const UsageTotals: FC<{ totals: readonly Total[] }> = ({ totals }) => (
   </dl>
 );
 
-export const TotalsSkeleton: FC<{ labels: readonly string[] }> = ({ labels }) => (
+export const TotalsSkeleton: FC<{ totals: readonly TotalBone[] }> = ({ totals }) => (
   <dl className="usage-totals" {...skeleton('Reading usage')}>
-    {labels.map((label) => (
-      <div key={label} className="usage-total">
+    {totals.map(({ label, value, detail, words }, index) => (
+      <div key={label} className="usage-total" style={wave(index)}>
         <dt>{label}</dt>
-        <dd className="usage-total-value">
-          <TextBone text="$000.00" />
+        <dd className="usage-total-value" data-words={words || undefined}>
+          <TextBone text={value} />
         </dd>
         <dd className="usage-total-detail">
-          <TextBone text="+00% on the 30 days before" />
+          <TextBone text={detail} />
         </dd>
       </div>
     ))}

@@ -148,6 +148,22 @@
   translate: 0 -50%;
 }
 
+.bone.segmented-bar {
+  height: var(--bar-height);
+  margin-block: 0;
+  border-radius: 0;
+  background: var(--border);
+}
+
+.bone-glyph {
+  display: inline-block;
+  height: auto;
+  margin-block: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--border);
+}
+
 /* A button's outline, quiet whatever kind of button it will be. */
 .button-bone,
 .button-bone.button-primary {

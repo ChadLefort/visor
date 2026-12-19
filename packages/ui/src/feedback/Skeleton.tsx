@@ -1,7 +1,8 @@
 /* oxlint-disable react-doctor/only-export-components -- The skeleton helpers sit beside the skeleton parts. */
 import { cssVars } from '@visor/shared/appearance/css-vars';
-import type { FC } from 'react';
+import type { CSSProperties, FC } from 'react';
 
+import { SegmentedTrack } from './SegmentedBar';
 import './assets/loading.css';
 
 const WIDTHS = ['74%', '52%', '88%', '63%', '41%', '80%', '58%', '92%', '35%', '69%'];
@@ -14,12 +15,13 @@ type BoneProps = {
   width?: number | string;
   height?: number | string;
   className?: string;
+  style?: CSSProperties;
 };
 
-export const Bone = ({ width, height, className }: BoneProps) => (
+export const Bone = ({ width, height, className, style }: BoneProps) => (
   <span
     className={className ? `bone ${className}` : 'bone'}
-    style={{ width, height }}
+    style={{ ...style, width, height }}
     aria-hidden="true"
   />
 );
@@ -45,6 +47,10 @@ export const TextBone: FC<{ text: string }> = ({ text }) => (
   <span className="bone bone-text" aria-hidden="true">
     {text}
   </span>
+);
+
+export const BarBone: FC<{ className?: string }> = ({ className }) => (
+  <SegmentedTrack className={className ? `bone ${className}` : 'bone'} />
 );
 
 type ButtonBoneProps = {

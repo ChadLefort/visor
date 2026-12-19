@@ -8,7 +8,7 @@ import { stack } from '@tanstack/charts/stack';
 import { tooltip } from '@tanstack/charts/tooltip';
 import { cssVars } from '@visor/shared/appearance/css-vars';
 import type { CssVars } from '@visor/shared/appearance/css-vars';
-import { Bone, TextBone } from '@visor/ui/feedback/Skeleton';
+import { Bone, range, TextBone, wave } from '@visor/ui/feedback/Skeleton';
 import { useId } from 'react';
 import type { FC } from 'react';
 
@@ -146,21 +146,95 @@ export const DailyChart: FC<DailyChartProps> = (props) => {
   );
 };
 
-export const DailyChartSkeleton: FC<{ title: string; height?: number }> = ({
+const BAR_BONES = [
+  44, 18, 42, 32, 36, 66, 58, 38, 32, 16, 40, 62, 56, 40, 28, 12, 26, 28, 86, 80, 60, 52, 14, 46,
+  54, 82, 28, 50, 62, 28,
+] as const;
+
+const LINE_BONES = [
+  'M0 72 L30 60 L60 66 L90 44 L120 50 L150 32 L180 42 L210 22 L240 34 L270 28 L300 40',
+  'M0 86 L30 82 L60 78 L90 74 L120 79 L150 68 L180 72 L210 62 L240 68 L270 64 L300 70',
+] as const;
+
+const Y_TICK_BONES = [
+  { id: 'top', width: 18 },
+  { id: 'mid', width: 18 },
+  { id: 'zero', width: 26 },
+] as const;
+
+const DEFAULT_LEGEND = ['Anthropic', 'Codex', 'ollama'] as const;
+
+type DailyChartSkeletonProps = {
+  title: string;
+  height?: number;
+  look?: 'bars' | 'lines';
+  legend?: readonly string[];
+};
+
+const PlotFieldBone: FC<{ look: 'bars' | 'lines' }> = ({ look }) => (
+  <div className="usage-plot-bone-field">
+    <div className="usage-plot-bone-grid">
+      <span />
+      <span />
+      <span />
+    </div>
+    {look === 'bars' ? (
+      <div className="usage-plot-bone-bars">
+        {range(BAR_BONES.length).map((bar) => (
+          <Bone
+            key={bar}
+            height={`${BAR_BONES[bar]}%`}
+            className="usage-plot-bone-bar"
+            style={wave(4 + Number((bar * 0.14).toFixed(2)))}
+          />
+        ))}
+      </div>
+    ) : (
+      <svg
+        className="bone bone-glyph usage-plot-bone-lines"
+        style={wave(5)}
+        viewBox="0 0 300 100"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        {LINE_BONES.map((path) => (
+          <path key={path} d={path} />
+        ))}
+      </svg>
+    )}
+  </div>
+);
+
+export const DailyChartSkeleton: FC<DailyChartSkeletonProps> = ({
   title,
   height = HEIGHT,
+  look = 'bars',
+  legend = DEFAULT_LEGEND,
 }) => (
-  <section className="usage-chart" aria-hidden="true">
-    <header className="usage-chart-header">
+  <section className="usage-chart" aria-hidden="true" data-skeleton="">
+    <header className="usage-chart-header" style={wave(4)}>
       <h2>{title}</h2>
       <ul className="usage-legend">
-        <li>
-          <TextBone text="Provider" />
-        </li>
+        {legend.map((name) => (
+          <li key={name}>
+            <Bone width={10} height={10} className="usage-legend-swatch" />
+            <TextBone text={name} />
+          </li>
+        ))}
       </ul>
     </header>
-    <div className="usage-plot">
-      <Bone height={height} className="bone-box" />
+    <div className="usage-plot usage-plot-bone" style={{ height }}>
+      <div className="usage-plot-bone-y" style={wave(4)}>
+        {Y_TICK_BONES.map(({ id, width }) => (
+          <Bone key={id} width={width} height={6} />
+        ))}
+      </div>
+      <PlotFieldBone look={look} />
+      <div className="usage-plot-bone-x" style={wave(5)}>
+        {range(AXIS_TICKS).map((tick) => (
+          <Bone key={tick} width={30} height={6} />
+        ))}
+      </div>
     </div>
   </section>
 );
