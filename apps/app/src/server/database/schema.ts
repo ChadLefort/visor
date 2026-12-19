@@ -1,6 +1,15 @@
 import { MCP_TIERS } from '@visor/shared/tools/tool-catalog';
 import { sql } from 'drizzle-orm';
-import { check, index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import {
+  check,
+  index,
+  integer,
+  primaryKey,
+  real,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from 'drizzle-orm/sqlite-core';
 
 export const user = sqliteTable('durable_auth_user', {
   id: text('id').primaryKey(),
@@ -212,4 +221,25 @@ export const mcpClients = sqliteTable(
     lastUsedAt: integer('last_used_at', { mode: 'timestamp_ms' }),
   },
   () => [check('durable_mcp_client_tier', sql`tier IN ('read', 'act', 'automation')`)],
+);
+
+export const keptUsage = sqliteTable(
+  'durable_kept_usage',
+  {
+    chatKey: text('chat_key').notNull(),
+    day: text('day').notNull(),
+    provider: text('provider').notNull(),
+    model: text('model').notNull(),
+    title: text('title').notNull(),
+    project: text('project'),
+    cost: real('cost').notNull(),
+    input: integer('input').notNull(),
+    output: integer('output').notNull(),
+    cacheRead: integer('cache_read').notNull(),
+    cacheWrite: integer('cache_write').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.chatKey, table.day, table.provider, table.model] }),
+    index('durable_kept_usage_day').on(table.day),
+  ],
 );

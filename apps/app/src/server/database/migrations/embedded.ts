@@ -6,6 +6,7 @@ import migration0003 from './0003_model_favorites.sql' with { type: 'text' };
 import migration0004 from './0004_git_avatars.sql' with { type: 'text' };
 import migration0005 from './0005_magical_norrin_radd.sql' with { type: 'text' };
 import migration0006 from './0006_mcp_clients.sql' with { type: 'text' };
+import migration0007 from './0007_kept_usage.sql' with { type: 'text' };
 
 export const migrationFiles = new Map<string, string>([
   ['0000_app_tables', migration0000],
@@ -15,4 +16,5 @@ export const migrationFiles = new Map<string, string>([
   ['0004_git_avatars', migration0004],
   ['0005_magical_norrin_radd', migration0005],
   ['0006_mcp_clients', migration0006],
+  ['0007_kept_usage', migration0007],
 ]);

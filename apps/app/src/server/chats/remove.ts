@@ -28,6 +28,7 @@ type ChatRemovalOptions = {
   uploads: Uploads;
   stopBrowser: (key: string) => Promise<void>;
   stopAgent: (conversation: string) => Promise<void>;
+  keepUsage: (key: string) => Promise<void>;
 };
 
 // Every message, not just the latest page, so uploads further back go too.
@@ -148,6 +149,7 @@ export const createChatRemoval = ({
   uploads,
   stopBrowser,
   stopAgent,
+  keepUsage,
 }: ChatRemovalOptions) => {
   const removeChat = async (key: string, { runs = false, seen }: RemoveConversation = {}) => {
     const conversation = await engine.conversationFor(key).catch(() => undefined);
@@ -161,6 +163,10 @@ export const createChatRemoval = ({
 
     await stopBrowser(key).catch(() => {
       logger.warning('Chat removal could not stop its browser.');
+    });
+
+    await keepUsage(key).catch(() => {
+      logger.warning("Chat removal could not keep the chat's spend for Usage.");
     });
 
     const stayed = await engine.remove(key, runs);

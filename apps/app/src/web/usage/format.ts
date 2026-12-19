@@ -16,9 +16,6 @@ const longDay = new Intl.DateTimeFormat('en-US', {
   day: 'numeric',
 });
 
-export const formatCost = (cost: number) =>
-  cost > 0 && cost < 0.01 ? '<$0.01' : money.format(cost);
-
 export const formatAxisCost = (cost: number) =>
   cost < 10 ? money.format(cost) : wholeMoney.format(cost);
 

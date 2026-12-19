@@ -41,6 +41,7 @@ import type { MdnsTools } from '~/server/sharing/mdns';
 import type { SiteHost } from '~/server/sites/mirror';
 import type { Speech } from '~/server/speech/speech';
 import type { Terminals } from '~/server/terminals/sessions';
+import type { KeptUsageRows } from '~/server/usage-history/kept-rows';
 import type { RunCommand } from '~/server/workflow/owner-command';
 import type { ManagedCli } from '~/server/workspaces/managed-cli';
 
@@ -50,6 +51,7 @@ export type ApplicationOptions = {
   secrets: SecretRows;
   gitAvatars?: Partial<Pick<AvatarDependencies, 'rows' | 'loadImage' | 'secret'>>;
   mcpClients?: McpClientRows;
+  keptUsage?: KeptUsageRows;
   storage?: Storage;
   modelOptions?: ApplicationModelsOptions;
   /** Pi's models load once this settles, or when first asked for; without it, at once. */

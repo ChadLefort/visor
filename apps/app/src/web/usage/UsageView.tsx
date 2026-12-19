@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
+import { costLabel } from '@visor/shared/models/session-usage';
 import { DEFAULT_USAGE_RANGE, USAGE_RANGE_DAYS } from '@visor/shared/models/usage-history';
 import type { UsageHistory, UsageRange } from '@visor/shared/models/usage-history';
 import { formatTokens } from '@visor/shared/models/usage-labels';
@@ -21,7 +22,7 @@ import {
   useRememberHeights,
 } from '~/web/shared/remembered-heights';
 
-import { changeLabel, formatAxisCost, formatCost, totalTokens } from './format';
+import { changeLabel, formatAxisCost, totalTokens } from './format';
 import { ProviderCard } from './ProviderCard';
 import { RangePicker } from './RangePicker';
 import { toneAt } from './tones';
@@ -202,7 +203,7 @@ const overviewTotals = (history: UsageHistory, days: number): Total[] => {
   return [
     {
       label: 'Spend',
-      value: formatCost(totals.cost),
+      value: costLabel(totals.cost),
       ...(change ? { detail: change, tone: 'up' as const } : {}),
     },
     {
@@ -253,7 +254,7 @@ const Overview: FC<OverviewProps> = ({ history, range }) => {
       <UsageTotals totals={overviewTotals(data, days)} />
       <DailyChart
         title="Spend over time"
-        summary={`Daily spend by provider over ${days} days, ${formatCost(data.totals.cost)} in all`}
+        summary={`Daily spend by provider over ${days} days, ${costLabel(data.totals.cost)} in all`}
         days={data.days}
         look="bars"
         format={formatAxisCost}

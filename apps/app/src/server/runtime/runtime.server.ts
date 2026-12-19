@@ -38,6 +38,7 @@ import {
 } from '~/server/runtime/startup-timing';
 import { createSharingRuntime } from '~/server/sharing/sharing-runtime';
 import { parseSharingOptions } from '~/server/sharing/sharing-schemas';
+import { createKeptUsageRows } from '~/server/usage-history/kept-rows';
 
 const logger = getLogger(['visor', 'runtime']);
 const authLogger = getLogger(['visor', 'auth']);
@@ -337,6 +338,7 @@ const openRuntimeApplication = async (
     secrets: createSecretRows(store),
     gitAvatars: { rows: createAvatarRows(store) },
     mcpClients: createMcpClientRows(store),
+    keptUsage: createKeptUsageRows(store),
     owner: auth.owner,
     linkedProfile: { fields: auth.linkedFields(), issueClaim: auth.issueLinkedClaim },
     backendRestart,

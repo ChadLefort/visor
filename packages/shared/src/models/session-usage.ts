@@ -35,3 +35,8 @@ export const CacheMissesSchema = z.object({
 });
 
 export type CacheMisses = z.infer<typeof CacheMissesSchema>;
+
+const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+
+export const costLabel = (cost: number) =>
+  cost > 0 && cost < 0.01 ? '<$0.01' : dollars.format(cost);

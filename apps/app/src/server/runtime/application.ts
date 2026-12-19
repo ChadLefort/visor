@@ -192,6 +192,7 @@ import { createTodoActions } from '~/server/todos/actions';
 import type { TodoPeers } from '~/server/todos/peer-start';
 import { createTodoStart } from '~/server/todos/start';
 import { createUploads } from '~/server/uploads/uploads';
+import { createMemoryKeptUsageRows } from '~/server/usage-history/kept-rows';
 import { createUsageHistory } from '~/server/usage-history/service';
 import { createVault } from '~/server/vault/bitwarden';
 import { createVaultConfigStore } from '~/server/vault/config';
@@ -840,12 +841,21 @@ const openApplicationCore = async (
 
   const uploads = createUploads(profilePaths(config.database).uploads);
 
+  const usageHistory = createUsageHistory({
+    ...late,
+    kept: options.keptUsage ?? createMemoryKeptUsageRows(),
+    projects: readNamedProjects(late),
+    models: () => modelState.availableModels(),
+    ...(options.now ? { now: options.now } : {}),
+  });
+
   const removeChat = createChatRemoval({
     ...runtime,
     config,
     uploads,
     stopBrowser: browser.stopBrowser,
     stopAgent: services.antigravity.closeChat,
+    keepUsage: usageHistory.keep,
   });
 
   opened.removeChat = removeChat;
@@ -865,6 +875,7 @@ const openApplicationCore = async (
     browser,
     uploads,
     removeChat,
+    usageHistory,
     settings,
     errorReports,
   };
@@ -1379,12 +1390,7 @@ const createApplicationReads = (
     archived: archivedOf(core, parts),
     commits: parts.commits.counts,
     models,
-    usageHistory: createUsageHistory({
-      ...core.late,
-      projects: parts.projects.readProjects,
-      models: () => core.modelState.availableModels(),
-      ...(core.options.now ? { now: core.options.now } : {}),
-    }),
+    usageHistory: core.usageHistory,
     vault: core.vault,
     discord: core.discord,
     google: core.google,

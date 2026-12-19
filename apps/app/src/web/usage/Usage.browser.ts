@@ -241,6 +241,7 @@ test("a provider's page shows its limits with their pace, totals, charts and whe
   const limits = page.getByRole('region', { name: 'Limits' });
 
   await expect(limits.getByRole('meter', { name: 'Weekly limit usage' })).toBeVisible();
+  await expect(limits.getByText(/^Weekly is on pace to hit the limit /)).toBeVisible();
   await expect(page.getByRole('term').filter({ hasText: 'Per day' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Spend by model' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Tokens over time' })).toBeVisible();
@@ -284,6 +285,40 @@ test('Vim reaches the header, totals, chart and cards, and j and k move through 
   await expect(page.getByRole('link', { name: 'Codex details' })).toBeFocused();
   await page.keyboard.press('k');
   await expect(page.getByRole('link', { name: 'Anthropic details' })).toBeFocused();
+
+  for (let step = 0; step < 4 && !(await page.locator('.page-header :focus').count()); step++) {
+    await page.keyboard.press('Control+k');
+  }
+
+  await expect(page.locator('.page-header :focus')).toHaveCount(1);
+});
+
+test("Vim reaches a provider page's breadcrumb, range, charts and where its spend went", async ({
+  page,
+  openFixture,
+}) => {
+  await openUsage(page, openFixture, {}, { route: '/usage/anthropic', vim: true });
+  await expect(page.getByRole('heading', { level: 1, name: 'Anthropic' })).toBeVisible();
+  await page.locator('#topbar-button').focus();
+
+  const crumb = page
+    .getByRole('navigation', { name: 'Breadcrumb' })
+    .getByRole('link', { name: 'Usage' });
+
+  const chart = page.locator('.usage-chart :focus');
+
+  await page.keyboard.press('Control+j');
+  await expect(crumb).toBeFocused();
+  await page.keyboard.press('Control+j');
+  await expect(page.getByRole('radio', { name: '30 days' })).toBeFocused();
+  await page.keyboard.press('Control+j');
+  await expect(chart).toHaveAccessibleName(/^Daily spend by model/);
+  await page.keyboard.press('Control+j');
+  await expect(chart).toHaveAccessibleName(/^Daily tokens by kind/);
+  await page.keyboard.press('Control+j');
+  await expect(page.getByRole('link', { name: 'Fix the login redirect loop' })).toBeFocused();
+  await page.keyboard.press('Control+k');
+  await expect(chart).toHaveAccessibleName(/^Daily tokens by kind/);
 });
 
 test.describe('on a phone', () => {

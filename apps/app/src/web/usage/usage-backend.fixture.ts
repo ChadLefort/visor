@@ -53,11 +53,28 @@ const snapshot = (
     account: usage,
   });
 
-const anthropic = account('Anthropic', [
-  ['5-hour limit', 58, '10-16 5:42 PM'],
-  ['Weekly limit', 89.5, '10-19 3:25 PM'],
-  ['Extra usage', 49.4, null, 'extra'],
-]);
+const DAY_MS = 86_400_000;
+
+const anthropic = (() => {
+  const plan = account('Anthropic', [
+    ['5-hour limit', 58, '10-16 5:42 PM'],
+    ['Weekly limit', 89.5, '10-19 3:25 PM'],
+    ['Extra usage', 49.4, null, 'extra'],
+  ]);
+
+  return {
+    ...plan,
+    limits: plan.limits.map((limit) =>
+      limit.label === 'Weekly limit'
+        ? {
+            ...limit,
+            windowMinutes: 7 * 24 * 60,
+            resetAt: new Date(Date.now() + 3 * DAY_MS).toISOString(),
+          }
+        : limit,
+    ),
+  };
+})();
 
 const claudeCode = account('Claude Code', [
   ['5-hour limit', 58, '10-16 5:42 PM'],

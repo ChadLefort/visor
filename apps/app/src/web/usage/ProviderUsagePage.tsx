@@ -3,6 +3,7 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { usageAccountLabel } from '@visor/shared/models/provider-usage';
 import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
+import { costLabel } from '@visor/shared/models/session-usage';
 import { DEFAULT_USAGE_RANGE, USAGE_RANGE_DAYS } from '@visor/shared/models/usage-history';
 import type { UsageProviderHistory, UsageRange } from '@visor/shared/models/usage-history';
 import { formatTokens, windowLabel } from '@visor/shared/models/usage-labels';
@@ -19,7 +20,7 @@ import { AccountLimit, UsageNotices } from '~/web/runs/statusline/AccountLimits'
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 import { useNow } from '~/web/shared/useNow';
 
-import { changeLabel, formatAxisCost, formatCost, longDayLabel, totalTokens } from './format';
+import { changeLabel, formatAxisCost, longDayLabel, totalTokens } from './format';
 import { RangePicker } from './RangePicker';
 import { toneAt } from './tones';
 import { providerHistoryQuery, usageQuery, useRefreshUsage } from './usage-query';
@@ -82,7 +83,7 @@ const detailTotals = (history: UsageProviderHistory, days: number): Total[] => {
   return [
     {
       label: 'Spend',
-      value: formatCost(totals.cost),
+      value: costLabel(totals.cost),
       ...(change ? { detail: change, tone: 'up' as const } : {}),
     },
     {
@@ -98,9 +99,9 @@ const detailTotals = (history: UsageProviderHistory, days: number): Total[] => {
     },
     {
       label: 'Per day',
-      value: formatCost(totals.cost / days),
+      value: costLabel(totals.cost / days),
       ...(busiest
-        ? { detail: `Busiest: ${longDayLabel(busiest.day)}, ${formatCost(busiest.cost)}` }
+        ? { detail: `Busiest: ${longDayLabel(busiest.day)}, ${costLabel(busiest.cost)}` }
         : {}),
     },
   ];
@@ -141,7 +142,7 @@ const Models: FC<{ history: UsageProviderHistory }> = ({ history }) => (
                 {model.conversations} {model.conversations === 1 ? 'conversation' : 'conversations'}
               </span>
             </th>
-            <td>{formatCost(model.cost)}</td>
+            <td>{costLabel(model.cost)}</td>
             <td>{formatTokens(totalTokens(model))}</td>
             <td>{model.cacheHitPercent === undefined ? 'None' : `${model.cacheHitPercent}%`}</td>
             <td>
@@ -173,7 +174,7 @@ const Places: FC<{ history: UsageProviderHistory }> = ({ history }) => {
             ) : (
               <span className="usage-place-name">{place.name}</span>
             )}
-            <span className="usage-place-cost">{formatCost(place.cost)}</span>
+            <span className="usage-place-cost">{costLabel(place.cost)}</span>
             <ShareBar percent={most > 0 ? (place.cost / most) * 100 : 0} />
             <span className="usage-place-kind">
               {place.kind === 'project' ? 'Project' : 'Conversation'}
@@ -280,7 +281,11 @@ export const ProviderUsagePage: FC = () => {
   return (
     <section className="page page-wide usage-view" aria-labelledby="usage-title">
       <nav className="usage-crumbs" aria-label="Breadcrumb">
-        <Link to="/usage" search={range === DEFAULT_USAGE_RANGE ? {} : { span: range }}>
+        <Link
+          to="/usage"
+          search={range === DEFAULT_USAGE_RANGE ? {} : { span: range }}
+          activeOptions={{ exact: true }}
+        >
           Usage
         </Link>
         <ChevronRight size={12} aria-hidden="true" />

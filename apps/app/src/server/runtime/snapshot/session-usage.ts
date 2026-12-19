@@ -1,5 +1,6 @@
 import { UsageDoc } from '@earendil-works/pi-durable';
 import type { ConversationId, EntryId, Tx, UsageState } from '@earendil-works/pi-durable';
+import { costLabel } from '@visor/shared/models/session-usage';
 import type {
   CacheMisses,
   SessionModelUsage,
@@ -10,12 +11,6 @@ import { LRUCache } from 'lru-cache';
 import { readSubagentUsage, subagentConversations } from '~/server/workflow/subagents/documents';
 
 type Counters = UsageState['models'][string];
-
-const costLabel = (cost: number) => {
-  if (cost > 0 && cost < 0.01) return '<$0.01';
-
-  return `$${cost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-};
 
 export const cacheHitPercent = (input: number, cacheRead: number, cacheWrite: number) => {
   const prompt = input + cacheRead + cacheWrite;

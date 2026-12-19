@@ -15,18 +15,23 @@ import { agentConversations, AgentsDoc } from '~/server/workflow/subagents/docum
 
 import { providerHistory, usageOverview } from './history';
 import type { ChatSpend, UsageNames } from './history';
+import { keptChatsOf, keptRowsOf } from './kept-rows';
+import type { KeptUsageRows } from './kept-rows';
 import { createUsageLedger } from './ledger';
 import type { DayUsage } from './ledger';
 
 type NamedModel = { provider: string; id: string; name: string };
 
 export type UsageHistoryDependencies = FeatureContext & {
+  kept: KeptUsageRows;
   projects: () => Promise<readonly Pick<Project, 'path' | 'name'>[]>;
   models: () => Promise<readonly NamedModel[]>;
   now?: () => number;
 };
 
 const DAY_MS = 86_400_000;
+
+const LONGEST_RANGE = Math.max(...Object.values(USAGE_RANGE_DAYS));
 
 const SCAN_PAGE = 500;
 
@@ -51,12 +56,7 @@ const namesOf = (models: readonly NamedModel[]): UsageNames => {
   };
 };
 
-export const createUsageHistory = ({
-  projects,
-  models,
-  now = Date.now,
-  ...feature
-}: UsageHistoryDependencies) => {
+const createChatReader = (feature: FeatureContext) => {
   const ledger = createUsageLedger();
 
   const spentBy = async (id: ConversationId, timeZone: string): Promise<DayUsage> => {
@@ -80,28 +80,49 @@ export const createUsageHistory = ({
     );
   };
 
+  const readChat = async (
+    id: ConversationId,
+    item: StoredItem,
+    known: readonly Pick<Project, 'path' | 'name'>[],
+    timeZone: string,
+  ): Promise<ChatSpend> => {
+    const agents = await feature.harness().snapshot(AgentsDoc, id, feature.context);
+    const ids = [id, ...(agents ? agentConversations(agents) : [])];
+    const project = projectOf(known, item);
+
+    return {
+      key: item.key,
+      title: item.summary,
+      ...(project ? { project } : {}),
+      days: await Promise.all(ids.map((conversation) => spentBy(conversation, timeZone))),
+    };
+  };
+
+  return readChat;
+};
+
+export const createUsageHistory = ({
+  kept,
+  projects,
+  models,
+  now = Date.now,
+  ...feature
+}: UsageHistoryDependencies) => {
+  const readChat = createChatReader(feature);
+
   const readChats = async (range: UsageRange, timeZone: string) => {
     const harness = feature.harness();
     const since = now() - (2 * USAGE_RANGE_DAYS[range] + 1) * DAY_MS;
     const board = await harness.snapshot(BoardDoc, feature.root().id, feature.context);
     const known = await projects();
-    const chats: ChatSpend[] = [];
+    const chats = keptChatsOf(await kept.since(localDay(since, timeZone)));
 
     for (const id of Object.values(board?.tickets ?? {})) {
       const item = (await harness.snapshot(ItemDoc, id, feature.context))?.item;
 
-      if (!item || Date.parse(item.updatedAt) < since) continue;
-
-      const agents = await harness.snapshot(AgentsDoc, id, feature.context);
-      const ids = [id, ...(agents ? agentConversations(agents) : [])];
-      const project = projectOf(known, item);
-
-      chats.push({
-        key: item.key,
-        title: item.summary,
-        ...(project ? { project } : {}),
-        days: await Promise.all(ids.map((conversation) => spentBy(conversation, timeZone))),
-      });
+      if (item && Date.parse(item.updatedAt) >= since) {
+        chats.push(await readChat(id, item, known, timeZone));
+      }
     }
 
     return chats;
@@ -121,6 +142,20 @@ export const createUsageHistory = ({
   };
 
   return {
+    keep: async (key: string) => {
+      const harness = feature.harness();
+      const board = await harness.snapshot(BoardDoc, feature.root().id, feature.context);
+      const id = board?.tickets[key];
+      const item = id && (await harness.snapshot(ItemDoc, id, feature.context))?.item;
+
+      if (!id || !item) return;
+
+      const timeZone = machineTimeZone();
+      const chat = await readChat(id, item, await projects(), timeZone);
+      const oldest = localDay(now() - 2 * LONGEST_RANGE * DAY_MS, timeZone);
+
+      await kept.keep(keptRowsOf(chat), oldest);
+    },
     overview: async (range: UsageRange) => {
       const { chats, window } = await windowFor(range);
 

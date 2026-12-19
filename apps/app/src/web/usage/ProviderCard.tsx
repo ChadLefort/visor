@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { cssVars } from '@visor/shared/appearance/css-vars';
 import { usageAccountLabel } from '@visor/shared/models/provider-usage';
 import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
+import { costLabel } from '@visor/shared/models/session-usage';
 import { DEFAULT_USAGE_RANGE } from '@visor/shared/models/usage-history';
 import type { UsageHistory, UsageRange } from '@visor/shared/models/usage-history';
 import { formatTokens } from '@visor/shared/models/usage-labels';
@@ -16,7 +17,7 @@ import { usageColor } from '~/web/runs/statusline/color';
 import { Sparkline } from '~/web/shared/charts/Sparkline';
 import { useNow } from '~/web/shared/useNow';
 
-import { formatCost, totalTokens } from './format';
+import { totalTokens } from './format';
 
 const RING_RADIUS = 9;
 
@@ -45,7 +46,7 @@ type SpendStripProps = { spend: ProviderSpend; tone: string; days: number };
 const SpendStrip: FC<SpendStripProps> = ({ spend, tone, days }) => (
   <footer className="usage-card-spend">
     <p>
-      <strong>{formatCost(spend.spend.cost)}</strong>
+      <strong>{costLabel(spend.spend.cost)}</strong>
       <span>
         {formatTokens(totalTokens(spend.spend))} tokens · {days} days
       </span>

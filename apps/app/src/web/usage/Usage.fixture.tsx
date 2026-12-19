@@ -43,15 +43,26 @@ const Frame = () => {
   useVimNavigation();
 
   return (
-    <>
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh' }}>
       <LeaderKeys />
       <header className="topbar" data-vim-pane data-vim-controls>
         <Button id="topbar-button">Top bar</Button>
       </header>
-      <main id="main-content" className="main-content" tabIndex={-1}>
+      <main
+        id="main-content"
+        className="main-content"
+        tabIndex={-1}
+        style={{
+          flex: 1,
+          width: '100%',
+          minHeight: 0,
+          overflow: 'auto',
+          scrollbarGutter: 'stable',
+        }}
+      >
         <Outlet />
       </main>
-    </>
+    </div>
   );
 };
 
