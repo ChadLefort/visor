@@ -120,7 +120,7 @@ export const UsageCorner: FC<{ corner: Exclude<HomeUsageCorner, 'off'> }> = ({ c
         >
           <Ring percent={percent} size={34} />
           <span className="home-usage-percent" aria-hidden="true">
-            {percent === null ? '' : formatPercent(percent)}
+            {percent === null ? '' : Math.round(percent)}
           </span>
         </Button>
         <Tooltip placement="bottom">

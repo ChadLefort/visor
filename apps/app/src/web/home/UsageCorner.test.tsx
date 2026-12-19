@@ -71,12 +71,12 @@ const open = async (providers?: ProviderUsageSnapshot[]) => {
   });
 };
 
-test('the ring follows the tightest limit across providers', async () => {
-  await open([reading('openai-codex', 'Codex', 23), reading('anthropic', 'Anthropic', 87)]);
+test('the ring follows the tightest limit across providers, in whole percents', async () => {
+  await open([reading('openai-codex', 'Codex', 23), reading('anthropic', 'Anthropic', 86.6)]);
 
   const ring = screen.getByRole('button', { name: /^Usage:/ });
 
-  expect(ring.getAttribute('aria-label')).toBe('Usage: Anthropic Weekly 87% used');
+  expect(ring.getAttribute('aria-label')).toBe('Usage: Anthropic Weekly 86.6% used');
   expect(ring.textContent).toBe('87');
 });
 
