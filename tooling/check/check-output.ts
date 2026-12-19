@@ -29,5 +29,5 @@ export const fallow = (args: string[]) => {
 
   if (warnings) console.error(warnings);
 
-  return { exitCode: ran.exitCode, stdout: ran.stdout.toString() };
+  return { exitCode: ran.exitCode ?? 1, stdout: ran.stdout.toString() };
 };

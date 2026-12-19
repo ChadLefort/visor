@@ -4,7 +4,6 @@ import { tmpdir } from 'node:os';
 import { dirname, extname, join, relative, sep } from 'node:path';
 
 import { nodeFileTrace } from '@vercel/nft';
-import { PRODUCTION_DEFINE } from '@visor/shared/build/production-build';
 import { JsonObjectSchema, parseOrThrow } from '@visor/shared/wire';
 import type { BunPlugin } from 'bun';
 import * as z from 'zod/mini';
@@ -268,7 +267,6 @@ const bundle = async (
     outdir: context.destination,
     target: 'bun',
     format: 'esm',
-    define: PRODUCTION_DEFINE,
     splitting,
     // Names stay as written: errors, logs and some libraries go by a class's or function's name.
     minify: { whitespace: true, syntax: true },

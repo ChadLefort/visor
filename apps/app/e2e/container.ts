@@ -6,9 +6,7 @@ import * as z from 'zod/mini';
 
 const root = resolve(import.meta.dir, '../../..');
 
-// oxlint-disable-next-line visor/comments -- host Bun can be an unpublished canary
-// Not the host's Bun, which can be a canary build npm doesn't publish.
-const BUN = '1.4.4';
+const BUN = '1.5.0';
 
 const { devDependencies } = z
   .object({ devDependencies: z.object({ playwright: z.string() }) })

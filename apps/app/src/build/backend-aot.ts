@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 
 import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
-import { isAotAdvisory, PRODUCTION_DEFINE } from '@visor/shared/build/production-build';
+import { isAotAdvisory } from '@visor/shared/build/production-build';
 
 import { RESOURCE_PACKAGES } from './server-externals';
 
@@ -93,7 +93,6 @@ export const compileBackendAot = async ({
       entrypoints: [entry, ...workers],
       outdir: bundleDir,
       target: 'bun',
-      define: PRODUCTION_DEFINE,
       splitting: true,
       minify: { whitespace: true, syntax: true },
       naming: {
@@ -118,7 +117,6 @@ export const compileBackendAot = async ({
       // Flattened chunks under bundleDir resolve external RESOURCE_PACKAGES from cwd even after build dirs are removed.
       root: bundleDir,
       target: 'bun',
-      define: PRODUCTION_DEFINE,
       minify: { whitespace: true, syntax: true },
       throw: false,
       external,
@@ -126,7 +124,7 @@ export const compileBackendAot = async ({
         outfile: building,
         aot: true,
         functionSource: false,
-        allowCodeFromDisk: true,
+        aotAllowCodeFromDisk: true,
         autoloadDotenv: false,
         autoloadBunfig: false,
         autoloadPackageJson: false,

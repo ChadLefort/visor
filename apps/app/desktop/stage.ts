@@ -9,7 +9,7 @@ import {
   DESKTOP_RUNTIME,
   desktopPlatform,
 } from '@visor/shared/build/desktop-runtime';
-import { PRODUCTION_DEFINE, REACT_DEVELOPMENT } from '@visor/shared/build/production-build';
+import { REACT_DEVELOPMENT } from '@visor/shared/build/production-build';
 import { isMissing } from '@visor/shared/fs-errors';
 import * as z from 'zod/mini';
 
@@ -269,7 +269,6 @@ const cliBuild = await Bun.build({
   entrypoints: [join(project, 'src/server/local-backend/cli.ts')],
   outdir: serverOutput,
   target: 'bun',
-  define: PRODUCTION_DEFINE,
   splitting: false,
   // Drops Bun's comments naming each bundled module's source path; names stay readable.
   minify: { whitespace: true },
@@ -285,7 +284,6 @@ const serverScanBuild = await Bun.build({
   entrypoints: [join(ssrOutput, 'server.js')],
   outdir: serverScan,
   target: 'bun',
-  define: PRODUCTION_DEFINE,
   splitting: true,
   minify: { whitespace: true },
   naming: {

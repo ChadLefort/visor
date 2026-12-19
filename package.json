@@ -118,7 +118,7 @@
   "devDependencies": {
     "@pierre/trees": "1.1.1",
     "@playwright/test": "1.65.2",
-    "@types/bun": "1.4.5",
+    "@types/bun": "1.5.0",
     "@types/node": "26.6.11",
     "@visor/app": "workspace:*",
     "@visor/brand": "workspace:*",
@@ -135,14 +135,14 @@
     "zod": "4.6.7"
   },
   "overrides": {
-    "bun-types": "1.5.0-canary.20261212T140904",
+    "bun-types": "1.5.0",
     "d3-selection": "3.0.1",
     "d3-zoom": "3.0.1",
     "glob": "14.0.2",
     "hono": "5.0.0"
   },
   "engines": {
-    "bun": ">=1.4.4-0"
+    "bun": ">=1.5.0"
   },
   "patchedDependencies": {
     "react-aria-components@1.23.0": "patches/react-aria-components@1.23.0.patch",

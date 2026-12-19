@@ -34,7 +34,7 @@ You need `git`. `gh` and `jira` are optional. First launch walks through profile
 
 ## Run from a checkout
 
-Install `git` and [Bun](https://bun.sh), then run `bun upgrade --canary` ([why](https://visor.chadlefort.com/docs/install/from-source/#before-you-start)). On Linux, run `bun run setup` first to create the owner password account.
+Install `git` and [Bun](https://bun.sh) 1.5.0 or later. On Linux, run `bun run setup` first to create the owner password account.
 
 ```sh
 bun install --frozen-lockfile

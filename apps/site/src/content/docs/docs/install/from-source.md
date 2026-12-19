@@ -7,10 +7,10 @@ Run Visor from a Git checkout on headless servers, to test a branch, or to build
 
 ## Before you start
 
-Install `git` and [Bun](https://bun.sh), then switch to Bun canary, since no stable release has `bun lint` yet:
+Install `git` and [Bun](https://bun.sh) 1.5.0 or later. To update an older Bun:
 
 ```sh
-bun upgrade --canary
+bun upgrade
 ```
 
 On Linux, a checkout runs in the browser; `desktop:install` builds the macOS app only (for the Linux desktop app, use the [packages](/docs/install/linux/)).

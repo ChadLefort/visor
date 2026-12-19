@@ -42,7 +42,7 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 - **@node-datachannel/linux-x64-gnu 0.33.6**: MPL-2.0: file-level copyleft. Visor ships the files unchanged; where they're bundled or minified, the download must say where their source is, which this file does by naming the npm release, and a changed file would have to stay MPL.
 - **@opentui/core-darwin-arm64 0.9.17**: MIT AND LGPL-2.1-or-later: the LGPL part must stay replaceable by the user, and its source (or a written offer of it) must come with the download.
 - **@opentui/core-linux-x64 0.9.17**: MIT AND LGPL-2.1-or-later: the LGPL part must stay replaceable by the user, and its source (or a written offer of it) must come with the download.
-- **Bun 1.4.4**: Bun statically links JavaScriptCore (LGPL-2) and tinycc (LGPL-2.1). Bun publishes its WebKit fork and how to relink at https://github.com/oven-sh/webkit, which a binary download must point at.
+- **Bun 1.5.0**: Bun statically links JavaScriptCore (LGPL-2) and tinycc (LGPL-2.1). Bun publishes its WebKit fork and how to relink at https://github.com/oven-sh/webkit, which a binary download must point at.
 - **JetBrains Mono font**: OFL-1.1: the font stays under the OFL and may not be sold alone.
 - **Roboto font**: OFL-1.1: the font stays under the OFL and may not be sold alone.
 - **com.squareup.okhttp3:okhttp 4.12.1**: OkHttp carries Mozilla's Public Suffix List (publicsuffixes.gz) under MPL-2.0; it ships unmodified with its notice.

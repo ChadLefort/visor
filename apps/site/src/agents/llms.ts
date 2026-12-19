@@ -49,7 +49,7 @@ export const llmsIndex = (readme: string) =>
     '## Install',
     `- [Latest release](${GITHUB}/releases/latest): The DMG for macOS on Apple silicon, and .deb, .rpm and Arch packages for Linux on x86-64.`,
     `- [Install steps](${INSTALL_STEPS}): macOS, Linux and first launch, in the docs.`,
-    `- [Run from a checkout](${FROM_CHECKOUT}): Bun canary, then install, build the CLI and start the dev server.`,
+    `- [Run from a checkout](${FROM_CHECKOUT}): Bun 1.5.0 or later, then install, build the CLI and start the dev server.`,
     '',
     '## Docs',
     absoluteLinks(section(readme, 'Docs')),

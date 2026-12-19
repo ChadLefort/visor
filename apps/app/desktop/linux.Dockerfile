@@ -15,11 +15,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     xvfb xauth x11-apps imagemagick dbus-x11 bubblewrap \
   && rm -rf /var/lib/apt/lists/*
 
-# Bun's canary, like the owner's machines and CI; switch to a stable release once one has Bun's
-# built-in linter.
+# Bun 1.5.0, like CI and package.json's engines, at a pinned release and checksum.
 # The app bundles this Bun. It answers to `node` too, for the Electrobun scripts that ask for it.
-ARG BUN_ZIP=https://github.com/oven-sh/bun/releases/download/canary/bun-linux-x64.zip
+ARG BUN_ZIP=https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-linux-x64.zip
+ARG BUN_SHA256=a88270d43012c3dd0bf41f1977af753851c383b179c889ae1dba822c43533b8e
 RUN curl -fsSL "$BUN_ZIP" -o /tmp/bun.zip \
+  && echo "$BUN_SHA256  /tmp/bun.zip" | sha256sum -c - \
   && unzip -q /tmp/bun.zip -d /tmp \
   && install -m 0755 /tmp/bun-linux-x64/bun /usr/local/bin/bun \
   && ln -s bun /usr/local/bin/node \

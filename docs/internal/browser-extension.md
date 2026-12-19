@@ -4,7 +4,7 @@ How to build and test the Chrome extension. For usage, see the [browser extensio
 
 ## Build
 
-Use the global Bun canary and root lockfile. Don't install a separate toolchain, upgrade global Bun, or run `bun install` inside this package. From the repo root:
+Use the global Bun and root lockfile. Don't install a separate toolchain, upgrade global Bun, or run `bun install` inside this package. From the repo root:
 
 ```sh
 bun install --frozen-lockfile

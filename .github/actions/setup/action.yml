@@ -5,10 +5,10 @@ description: Installs Bun and the dependencies, and builds, so the generated rou
 runs:
   using: composite
   steps:
-    # Bun's canary, like the owner's machines: `bun lint` is in no stable release yet.
+    # The Bun package.json's engines asks for, which has the built-in `bun lint`.
     - uses: oven-sh/setup-bun@v2
       with:
-        bun-version: canary
+        bun-version: 1.5.0
 
     - name: Install dependencies
       shell: bash

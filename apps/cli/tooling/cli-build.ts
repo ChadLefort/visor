@@ -3,7 +3,7 @@ import { rename, rm } from 'node:fs/promises';
 import { basename, dirname, extname, isAbsolute, join, resolve } from 'node:path';
 
 import { readRepositorySkills } from '@visor/cli-shared/features/skills/bundled';
-import { isAotAdvisory, PRODUCTION_DEFINE } from '@visor/shared/build/production-build';
+import { isAotAdvisory } from '@visor/shared/build/production-build';
 import { minify } from 'rolldown/utils';
 
 import { bundledInputs, duplicatePackages } from './duplicate-packages';
@@ -13,10 +13,7 @@ const sharedOptions = (entrypoint: string) =>
   ({
     entrypoints: [entrypoint],
     target: 'bun',
-    define: {
-      ...PRODUCTION_DEFINE,
-      ...nativeDefines(process.platform, process.report.getReport()),
-    },
+    define: nativeDefines(process.platform, process.report.getReport()),
     reactCompiler: true,
     // Bun defaults server targets to SSR output, which strips the state, effects and refs a TUI runs on.
     reactCompilerOutputMode: 'client',

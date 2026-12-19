@@ -65,9 +65,9 @@ const entryExports = (mode: string[]) => {
     { cwd: ROOT },
   );
 
-  if (reported.exitCode > 1) {
+  if (reported.exitCode !== 0 && reported.exitCode !== 1) {
     console.error(readable(reported.stderr.toString()));
-    process.exit(reported.exitCode);
+    process.exit(reported.exitCode ?? 1);
   }
 
   return reported.stdout.toString();

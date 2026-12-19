@@ -15,7 +15,7 @@ export type Entry = Licensed & { note?: string; platforms?: string[]; whole?: bo
 export type Fetched = { name: string; source: string; license: string; flags: Flag[] };
 
 // Texts kept in tooling/notices/texts, each from its upstream at the pinned version:
-// Bun-LICENSE.md   https://github.com/oven-sh/bun/blob/bun-v1.4.4/LICENSE.md
+// Bun-LICENSE.md   https://github.com/oven-sh/bun/blob/bun-v1.5.0/LICENSE.md
 // CEF-LICENSE.txt  https://github.com/chromiumembedded/cef/blob/master/LICENSE.txt
 // Apache-2.0.txt   https://www.apache.org/licenses/LICENSE-2.0.txt
 // OkHttp-PublicSuffix-NOTICE.txt   okhttp3/internal/publicsuffix/NOTICE in okhttp-4.12.0.jar

@@ -2,7 +2,6 @@ import { mkdir, rm } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
 
 import { mascotIconPng } from '@visor/brand/image.node';
-import { PRODUCTION_DEFINE } from '@visor/shared/build/production-build';
 
 import manifest from '../manifest.json';
 import extensionPackage from '../package.json';
@@ -18,7 +17,6 @@ export const buildExtension = async (outdir: string) => {
     format: 'esm',
     reactCompiler: true,
     minify: true,
-    define: PRODUCTION_DEFINE,
     naming: { entry: '[name].[ext]', asset: '[name]-[hash].[ext]' },
     throw: false,
   });

@@ -40,8 +40,7 @@ for (const args of [
 ]) {
   const exitCode = await run(
     [process.execPath, '--no-env-file', '--no-script', 'lint', '--max-warnings', '0', ...args],
-    // The canary needs lint's lifecycle set to bypass package-script dispatch.
-    { env: { ...process.env, npm_lifecycle_event: 'lint' }, forward: ['SIGINT', 'SIGTERM'] },
+    { forward: ['SIGINT', 'SIGTERM'] },
   );
 
   if (exitCode !== 0) {
