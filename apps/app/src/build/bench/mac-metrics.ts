@@ -75,79 +75,81 @@ const FRAME_READINGS = [
   { name: 'hitch ratio', kind: 'mac hitch', stat: 'hitch' },
 ] as const satisfies { name: string; kind: Kind; stat: keyof ReturnType<typeof frameStats> }[];
 
-export const macMetrics = (written: unknown) => {
-  const { os, appBytes, launches, idle, browse, frames } = MeasurementsSchema.parse(written);
-  const { display } = frames;
+type Measurements = z.infer<typeof MeasurementsSchema>;
 
-  if (launches.some(({ launch }) => !launch.openedAtSize)) {
+const mac = (kind: Kind, name: string, values: number[]) =>
+  measured(kind, `mac: ${name}`, median(values));
+
+const readings = ({ appBytes, launches, idle, browse, frames }: Measurements): Metric[] => [
+  mac(
+    'mac timing',
+    'cold launch',
+    launches.map(({ launch }) => launch.firstFrameMs),
+  ),
+  mac(
+    'mac timing',
+    'launch to content',
+    launches.map(({ launch }) => launch.contentMs),
+  ),
+  mac(
+    'mac cpu',
+    'idle cpu',
+    idle.idle.visible.map(({ cpuMs }) => cpuMs),
+  ),
+  mac(
+    'mac cpu',
+    'idle cpu occluded',
+    idle.idle.occluded.map(({ cpuMs }) => cpuMs),
+  ),
+  mac(
+    'mac wakeups',
+    'idle wakeups',
+    idle.idle.visible.map(({ wakeups }) => wakeups),
+  ),
+  mac(
+    'mac wakeups',
+    'idle wakeups occluded',
+    idle.idle.occluded.map(({ wakeups }) => wakeups),
+  ),
+  mac(
+    'mac memory',
+    'memory after browsing',
+    browse.map((report) => report.browse.footprint),
+  ),
+  mac(
+    'mac memory',
+    'peak memory while browsing',
+    browse.map((report) => report.browse.peak),
+  ),
+  ...FRAME_SCRIPTS.flatMap((script) => {
+    const stats = frames.frames[script].map((durations) =>
+      frameStats(durations, frames.display.refreshMs),
+    );
+
+    return FRAME_READINGS.map(({ name, kind, stat }) =>
+      mac(
+        kind,
+        `${script} ${name}`,
+        stats.map((each) => each[stat]),
+      ),
+    );
+  }),
+  measured('mac size', 'mac: app size', appBytes),
+];
+
+export const macMetrics = (written: unknown) => {
+  const measurements = MeasurementsSchema.parse(written);
+  const { display } = measurements.frames;
+
+  if (measurements.launches.some(({ launch }) => !launch.openedAtSize)) {
     throw new Error("A launch the Mac bench timed didn't open at the bench's window size.");
   }
 
-  const mac = (kind: Kind, name: string, values: number[]) =>
-    measured(kind, `mac: ${name}`, median(values));
-
-  const metrics: Metric[] = [
-    mac(
-      'mac timing',
-      'cold launch',
-      launches.map(({ launch }) => launch.firstFrameMs),
-    ),
-    mac(
-      'mac timing',
-      'launch to content',
-      launches.map(({ launch }) => launch.contentMs),
-    ),
-    mac(
-      'mac cpu',
-      'idle cpu',
-      idle.idle.visible.map(({ cpuMs }) => cpuMs),
-    ),
-    mac(
-      'mac cpu',
-      'idle cpu occluded',
-      idle.idle.occluded.map(({ cpuMs }) => cpuMs),
-    ),
-    mac(
-      'mac wakeups',
-      'idle wakeups',
-      idle.idle.visible.map(({ wakeups }) => wakeups),
-    ),
-    mac(
-      'mac wakeups',
-      'idle wakeups occluded',
-      idle.idle.occluded.map(({ wakeups }) => wakeups),
-    ),
-    mac(
-      'mac memory',
-      'memory after browsing',
-      browse.map((report) => report.browse.footprint),
-    ),
-    mac(
-      'mac memory',
-      'peak memory while browsing',
-      browse.map((report) => report.browse.peak),
-    ),
-    ...FRAME_SCRIPTS.flatMap((script) => {
-      const stats = frames.frames[script].map((durations) =>
-        frameStats(durations, display.refreshMs),
-      );
-
-      return FRAME_READINGS.map(({ name, kind, stat }) =>
-        mac(
-          kind,
-          `${script} ${name}`,
-          stats.map((each) => each[stat]),
-        ),
-      );
-    }),
-    measured('mac size', 'mac: app size', appBytes),
-  ];
-
   return {
     destination: {
-      os,
+      os: measurements.os,
       name: `a ${display.width}x${display.height} window at ${(1000 / display.refreshMs).toFixed(1)} Hz`,
     },
-    metrics,
+    metrics: readings(measurements),
   };
 };

@@ -53,6 +53,52 @@ export const historyValue = (value: number, unit: string) => {
   return String(value);
 };
 
+const insertResult = (db: Database, result: Result, status: RunStatus, changes: Change[]) => {
+  const id = crypto.randomUUID();
+  const earlier = new Map(changes.map((change) => [change.name, change]));
+
+  const insertRun = db.prepare(
+    'INSERT INTO runs (id, sha, run_at, platform, cpu, cores, bun, load_max, dirty, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+  );
+
+  const insertMetric = db.prepare('INSERT INTO metrics VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+
+  db.transaction(() => {
+    const { machine } = result;
+
+    insertRun.run(
+      id,
+      result.sha,
+      new Date(result.date).toISOString(),
+      machine.platform,
+      machine.cpu,
+      machine.cores,
+      machine.bun,
+      machine.load,
+      Number(result.dirty),
+      status,
+    );
+
+    for (const metric of result.metrics) {
+      const stored = storedMetric(metric);
+      const change = earlier.get(metric.name);
+
+      insertMetric.run(
+        id,
+        metric.name,
+        metricGroup(metric.name),
+        metric.kind,
+        stored.unit,
+        stored.value,
+        change?.before === undefined ? null : change.before * stored.scale,
+        change?.tolerancePct ?? null,
+        change?.deltaPct ?? null,
+        Number(change?.regressed ?? false),
+      );
+    }
+  })();
+};
+
 export const recordResult = async (
   path: string,
   result: Result,
@@ -72,49 +118,7 @@ export const recordResult = async (
       CREATE INDEX IF NOT EXISTS metrics_name ON metrics(name, run_id);
     `);
 
-    const id = crypto.randomUUID();
-    const earlier = new Map(changes.map((change) => [change.name, change]));
-
-    const insertRun = db.prepare(
-      'INSERT INTO runs (id, sha, run_at, platform, cpu, cores, bun, load_max, dirty, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    );
-
-    const insertMetric = db.prepare('INSERT INTO metrics VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
-
-    db.transaction(() => {
-      const { machine } = result;
-
-      insertRun.run(
-        id,
-        result.sha,
-        new Date(result.date).toISOString(),
-        machine.platform,
-        machine.cpu,
-        machine.cores,
-        machine.bun,
-        machine.load,
-        Number(result.dirty),
-        status,
-      );
-
-      for (const metric of result.metrics) {
-        const stored = storedMetric(metric);
-        const change = earlier.get(metric.name);
-
-        insertMetric.run(
-          id,
-          metric.name,
-          metricGroup(metric.name),
-          metric.kind,
-          stored.unit,
-          stored.value,
-          change?.before === undefined ? null : change.before * stored.scale,
-          change?.tolerancePct ?? null,
-          change?.deltaPct ?? null,
-          Number(change?.regressed ?? false),
-        );
-      }
-    })();
+    insertResult(db, result, status, changes);
   } finally {
     db.close();
   }
