@@ -225,32 +225,6 @@
   color: var(--text);
 }
 
-.usage-ring {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  font: 500 var(--text-sm) var(--mono);
-  font-variant-numeric: tabular-nums;
-}
-
-.usage-ring svg {
-  transform: rotate(-90deg);
-}
-
-.usage-ring circle {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 3;
-}
-
-.usage-ring-track {
-  opacity: 0.18;
-}
-
-.usage-ring-fill {
-  stroke-linecap: round;
-}
-
 .usage-card-limits.limits-dialog {
   padding: var(--space-4) var(--space-5);
 }

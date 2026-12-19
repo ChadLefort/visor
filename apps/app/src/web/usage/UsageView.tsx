@@ -112,9 +112,6 @@ const CardSkeleton: FC<CardSkeletonProps> = ({ index, windows, banked, spend, he
           <TextBone text={index ? 'Codex' : 'Anthropic'} />
         </h3>
       </div>
-      <span className="usage-ring">
-        <Bone width={24} height={24} className="bone-round" />
-      </span>
       <span className="usage-card-link">
         <TextBone text="Details" />
       </span>

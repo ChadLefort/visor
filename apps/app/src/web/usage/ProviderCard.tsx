@@ -11,33 +11,11 @@ import { ChevronRight } from 'lucide-react';
 import { useId } from 'react';
 import type { FC } from 'react';
 
-import { formatPercent } from '~/web/runs/statusline/account-limit-format';
 import { AccountLimit, UsageNotices } from '~/web/runs/statusline/AccountLimits';
-import { usageColor } from '~/web/runs/statusline/color';
 import { Sparkline } from '~/web/shared/charts/Sparkline';
 import { useNow } from '~/web/shared/useNow';
 
 import { totalTokens } from './format';
-
-const RING_RADIUS = 9;
-
-const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
-
-const UsageRing: FC<{ percent: number }> = ({ percent }) => (
-  <span className="usage-ring" style={{ color: usageColor(percent) }} aria-hidden="true">
-    <svg viewBox="0 0 24 24" width="24" height="24">
-      <circle cx="12" cy="12" r={RING_RADIUS} className="usage-ring-track" />
-      <circle
-        cx="12"
-        cy="12"
-        r={RING_RADIUS}
-        className="usage-ring-fill"
-        strokeDasharray={`${(Math.min(100, percent) / 100) * RING_LENGTH} ${RING_LENGTH}`}
-      />
-    </svg>
-    {formatPercent(percent)}%
-  </span>
-);
 
 type ProviderSpend = UsageHistory['providers'][number];
 
@@ -82,7 +60,6 @@ export const ProviderCard: FC<ProviderCardProps> = ({
   const heading = useId();
   const now = useNow(5000);
   const label = usageAccountLabel(provider);
-  const peak = usage?.primary?.percentage;
   const refreshing = usage?.state === 'loading';
   const stale = !refreshing && Boolean(usage?.stale);
 
@@ -94,7 +71,6 @@ export const ProviderCard: FC<ProviderCardProps> = ({
           <h3 id={heading}>{label}</h3>
           {usage?.account?.accountName && <span>{usage.account.accountName}</span>}
         </div>
-        {peak !== undefined && <UsageRing percent={peak} />}
         <Link
           to="/usage/$provider"
           params={{ provider }}
