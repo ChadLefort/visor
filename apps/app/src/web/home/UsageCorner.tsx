@@ -8,6 +8,7 @@ import { Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { Bone, skeleton } from '@visor/ui/feedback/Skeleton';
 import { ProviderIcon } from '@visor/ui/marks/BrandIcons';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
+import { ChevronRight } from 'lucide-react';
 import type { FC } from 'react';
 import { Button, DialogTrigger } from 'react-aria-components';
 
@@ -133,6 +134,7 @@ export const UsageCorner: FC<{ corner: Exclude<HomeUsageCorner, 'off'> }> = ({ c
         <Limits tightest={tightest} />
         <Link to="/usage" className="button button-quiet home-usage-open">
           Open Usage
+          <ChevronRight size={16} aria-hidden="true" />
         </Link>
       </ResponsivePopover>
     </DialogTrigger>
