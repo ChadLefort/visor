@@ -23,6 +23,7 @@ import { doneTodosOptions, useTodoLookup } from './data';
 import { useMoveTodo } from './hooks';
 import { QuickCapture } from './QuickCapture';
 import { watchReflow } from './reflow-hold';
+import { animateMoves } from './row-motion';
 import { dayLabel } from './todo-dates';
 import { admit, filterView, groupByProject, membership, membershipKey } from './todo-filters';
 import { projectName } from './todo-start';
@@ -213,7 +214,9 @@ const OpenGroups: FC<TodoGroupsProps> = ({ page: { groups, rows, view } }) => (
       <section className="todo-group" aria-labelledby="todos-today" data-group="today">
         <GroupHeading id="todos-today" name="Today" count={groups.today.length} />
         {groups.today.length > 0 ? (
-          <TodoRows label="Today" todos={groups.today} sortable {...rows} />
+          <div className="card todo-card">
+            <TodoRows label="Today" todos={groups.today} sortable {...rows} />
+          </div>
         ) : (
           <p className="todo-group-empty">Nothing due today.</p>
         )}
@@ -226,18 +229,22 @@ const OpenGroups: FC<TodoGroupsProps> = ({ page: { groups, rows, view } }) => (
           name="Upcoming"
           count={groups.upcoming.reduce((sum, day) => sum + day.todos.length, 0)}
         />
-        {groups.upcoming.map(({ date, todos }) => (
-          <div key={date} className="todo-day">
-            <h3>{dayLabel(date)}</h3>
-            <TodoRows label={dayLabel(date)} todos={todos} sortable {...rows} />
-          </div>
-        ))}
+        <div className="card todo-card">
+          {groups.upcoming.map(({ date, todos }) => (
+            <div key={date} className="todo-day">
+              <h3>{dayLabel(date)}</h3>
+              <TodoRows label={dayLabel(date)} todos={todos} sortable {...rows} />
+            </div>
+          ))}
+        </div>
       </section>
     )}
     {groups.someday.length > 0 && (
       <section className="todo-group" aria-labelledby="todos-someday" data-group="someday">
         <GroupHeading id="todos-someday" name="Someday" count={groups.someday.length} />
-        <TodoRows label="Someday" todos={groups.someday} sortable {...rows} />
+        <div className="card todo-card">
+          <TodoRows label="Someday" todos={groups.someday} sortable {...rows} />
+        </div>
       </section>
     )}
   </>
@@ -257,7 +264,9 @@ const ProjectGroups: FC<TodoGroupsProps> = ({ page: { projectGroups, projectOf, 
         count={todos.length}
         icon={<TodoProjectIcon project={projectOf(project)} size={16} />}
       />
-      <TodoRows label={name} todos={todos} sortable {...rows} />
+      <div className="card todo-card">
+        <TodoRows label={name} todos={todos} sortable {...rows} />
+      </div>
     </section>
   ));
 
@@ -330,7 +339,11 @@ const CompletedGroup: FC<TodoGroupsProps> = ({ page: { completed, rows, view } }
         onToggle={completed.toggle}
       />
       <div id="todos-completed" hidden={!completed.open}>
-        {completed.open && <TodoRows label="Completed" todos={view.completed} {...rows} />}
+        {completed.open && view.completed.length > 0 && (
+          <div className="card todo-card">
+            <TodoRows label="Completed" todos={view.completed} {...rows} />
+          </div>
+        )}
         {completed.open && completed.more && (
           <Button
             className="button button-quiet todos-more"
@@ -370,11 +383,21 @@ const TodosHeading: FC<TodoGroupsProps> = ({ page }) => {
   );
 };
 
+const watchPage = (page: HTMLElement | null) => {
+  const stopReflow = watchReflow(page);
+  const stopMoves = animateMoves(page);
+
+  return () => {
+    stopReflow?.();
+    stopMoves?.();
+  };
+};
+
 export const TodosPage: FC = () => {
   const page = useTodosPage();
 
   return (
-    <section className="todos-page" aria-label="Todos" ref={watchReflow}>
+    <section className="todos-page" aria-label="Todos" ref={watchPage}>
       <TodosHeading page={page} />
       {page.loaded ? (
         <div

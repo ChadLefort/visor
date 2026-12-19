@@ -201,7 +201,7 @@ for (const [width, isMobile] of [
         return;
       }
 
-      expect((await dialog.boundingBox())?.width).toBeCloseTo(960, 0);
+      expect((await dialog.boundingBox())?.width).toBeCloseTo(1080, 0);
 
       const fills = async (bottom: number) => {
         const [panel, start, saved, fits] = await Promise.all([
@@ -248,7 +248,7 @@ for (const [width, isMobile] of [
       await page.setViewportSize({ width, height: 844 });
       await page.keyboard.press('Enter');
       await grown(dialog);
-      expect((await dialog.boundingBox())?.width).toBeCloseTo(960, 0);
+      expect((await dialog.boundingBox())?.width).toBeCloseTo(1080, 0);
     });
 
     test('the details show a long title whole, on as many lines as it takes, and Enter in it saves', async ({
@@ -369,7 +369,7 @@ const ringOutside = (row: Locator) =>
 // Under the 300 letters a title holds.
 const long = Array.from({ length: 9 }, () => 'Water the companion cube').join(' and ');
 
-test("a long title stays on one line, and a row's date and Start sit in its middle once its chips wrap", async ({
+test("a long title stays on one line as wide as its column, its details go under it, and its date sits in the row's middle", async ({
   page,
   openFixture,
 }) => {
@@ -405,36 +405,115 @@ test("a long title stays on one line, and a row's date and Start sit in its midd
     })),
   ).toEqual({ lines: 1, cut: true });
 
-  const places = await page.locator('.todo-row').evaluateAll((rows) =>
-    rows.map((row) => {
-      const box = (selector: string) => {
-        const element = row.querySelector(selector);
+  const place = await page.locator('.todo-row', { has: title }).evaluate((row) => {
+    const box = (selector: string) => {
+      const element = row.querySelector(selector);
 
-        if (!element) throw new Error(`No ${selector}.`);
+      if (!element) throw new Error(`No ${selector}.`);
 
-        return element.getBoundingClientRect();
-      };
+      return element.getBoundingClientRect();
+    };
 
-      const [card, main, end] = [
-        row.getBoundingClientRect(),
-        box('.todo-row-main'),
-        box('.todo-row-end'),
-      ];
+    const [card, name, main, details, end] = [
+      row.getBoundingClientRect(),
+      box('.todo-row-title'),
+      box('.todo-row-main'),
+      box('.todo-chips'),
+      box('.todo-row-end'),
+    ];
 
-      return {
-        tall: main.height > end.height * 1.5,
-        top: Math.round(end.top - main.top),
-        // A pixel or so above the middle, for the margin that keeps a one-line row's end in place.
-        centred: Math.abs(end.top + end.height / 2 - (card.top + card.height / 2)) <= 2,
-      };
-    }),
-  );
+    return {
+      wide: Math.abs(name.right - main.right) <= 1,
+      under: details.top >= name.bottom,
+      centred: Math.abs(end.top + end.height / 2 - (card.top + card.height / 2)) <= 1,
+    };
+  });
 
-  expect(places).toEqual([
-    { tall: false, top: 0, centred: expect.any(Boolean) },
-    { tall: true, top: expect.any(Number), centred: true },
-  ]);
+  expect(place).toEqual({ wide: true, under: true, centred: true });
 });
+
+test("a row's Start, menu and handle show on hover or focus, and the keyboard reaches them either way", async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, { todos: [plain, { ...plain, id: written.id, title: 'Second' }] });
+
+  const row = page.locator('.todo-row').first();
+
+  const controls = [
+    row.getByRole('button', { name: 'Start chat' }),
+    row.getByRole('button', { name: `More actions for ${plain.title}` }),
+    row.getByRole('button', { name: `Drag ${plain.title}` }),
+  ];
+
+  await page.mouse.move(0, 0);
+
+  for (const control of controls) await expect(control).toHaveCSS('opacity', '0');
+
+  await row.hover();
+
+  for (const control of controls) await expect(control).toHaveCSS('opacity', '1');
+
+  await page.locator('.todo-row').nth(1).hover();
+  await expect(controls[0]).toHaveCSS('opacity', '0');
+  await row.focus();
+
+  for (const control of controls) await expect(control).toHaveCSS('opacity', '1');
+
+  await page.keyboard.press('ArrowLeft');
+  await expect(controls[2]).toBeFocused();
+});
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test(`a row dragged by the keyboard lands in its new place, sliding there unless motion is reduced (${reducedMotion})`, async ({
+    page,
+    openFixture,
+  }) => {
+    await page.emulateMedia({ reducedMotion });
+    await open(page, openFixture, {
+      todos: [plain, { ...plain, id: written.id, title: 'Second' }],
+    });
+
+    const rows = page.locator('.todo-row');
+    const focused = () => page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
+
+    await rows.nth(1).focus();
+    await page.keyboard.press('ArrowLeft');
+    await expect.poll(focused).toBe('Drag Second');
+    await page.keyboard.press('Enter');
+
+    for (let step = 0; step < 4 && !(await focused())?.startsWith('Insert before'); step++) {
+      await page.keyboard.press('ArrowUp');
+    }
+
+    await page.evaluate(() => {
+      const seen: string[] = [];
+
+      Object.assign(window, { seen });
+
+      const watch = () => {
+        for (const animation of document.getAnimations()) {
+          if (animation.id === 'todo-row-move') seen.push(animation.id);
+        }
+
+        requestAnimationFrame(watch);
+      };
+
+      watch();
+    });
+    await page.keyboard.press('Enter');
+    await expect(rows.first()).toContainText('Second');
+    await page.waitForFunction(() =>
+      document.getAnimations().every((animation) => animation.id !== 'todo-row-move'),
+    );
+
+    const slid = await page.evaluate(
+      () => 'seen' in window && Array.isArray(window.seen) && window.seen.length > 0,
+    );
+
+    expect(slid).toBe(reducedMotion === 'no-preference');
+  });
+}
 
 test('with Vim on, Ctrl+J and Ctrl+K move between quick capture and the list, which j and k step through', async ({
   page,

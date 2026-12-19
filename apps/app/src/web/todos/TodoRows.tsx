@@ -2,7 +2,10 @@ import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Cron } from '@visor/shared/crons/crons';
 import { moveTarget } from '@visor/shared/todos/todo-groups';
 import type { Todo } from '@visor/shared/todos/todo-list';
+import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
+import type { ContextMenuItem } from '@visor/ui/context-menu/ContextMenu';
 import { GripVertical } from 'lucide-react';
+import { useState } from 'react';
 import type { FC } from 'react';
 import {
   Button,
@@ -12,11 +15,14 @@ import {
   useDragAndDrop,
 } from 'react-aria-components';
 
+import { DeleteTodoDialog } from './DeleteTodo';
 import { dueLabel } from './todo-dates';
+import { useTodoMenu } from './todo-menu';
 import type { TodoState } from './todo-state';
 import { useTodoTip } from './todo-tip';
 import { TodoCompletion } from './TodoCompletion';
 import { DueChip, TodoRowChips } from './TodoRowChips';
+import { TodoRowMore } from './TodoRowMenu';
 import { RowStart } from './TodoStart';
 import { TodoTip } from './TodoTip';
 
@@ -73,71 +79,114 @@ const RowTitle: FC<{ title: string; focused: boolean }> = ({ title, focused }) =
   );
 };
 
+type TodoRowCellsProps = {
+  todo: Todo;
+  context: TodoRowsContext;
+  sections: ContextMenuItem[][];
+  focused: boolean;
+  sortable: boolean;
+};
+
+const TodoRowCells: FC<TodoRowCellsProps> = ({ todo, context, sections, focused, sortable }) => (
+  <>
+    <TodoCompletion todo={todo} onStatus={context.onStatus} />
+    <div className="todo-row-main">
+      <RowTitle title={todo.title} focused={focused} />
+      <TodoRowChips
+        todo={todo}
+        conversations={context.conversations}
+        state={context.states.get(todo.id)}
+        crons={context.crons}
+        onSelect={context.onSelect}
+      />
+    </div>
+    {/* When it's due and Start share the row's end, so dates line up down the list. */}
+    <div className="todo-row-end">
+      <DueChip todo={todo} />
+      <div className="todo-row-actions">
+        <div className="todo-row-start">
+          <RowStart
+            todo={todo}
+            state={context.states.get(todo.id)}
+            conversations={context.conversations}
+            onSelect={context.onSelect}
+          />
+        </div>
+        <TodoRowMore title={todo.title} sections={sections} />
+      </div>
+    </div>
+    {sortable && (
+      <Button slot="drag" className="todo-drag" aria-label={`Drag ${todo.title}`}>
+        <GripVertical size={16} aria-hidden="true" />
+      </Button>
+    )}
+  </>
+);
+
 export const TodoRows: FC<TodoRowsProps> = ({ label, todos, sortable = false, ...context }) => {
   const dragAndDropHooks = useRowDrag(context, sortable);
+  const [deleting, setDeleting] = useState<Todo>();
+  const openMenu = useContextMenu();
+
+  const menuFor = useTodoMenu({
+    onOpen: context.onOpen,
+    onDelete: setDeleting,
+    onStatus: context.onStatus,
+  });
 
   return (
-    <GridList
-      aria-label={label}
-      className="todo-rows"
-      items={todos}
-      selectionMode="none"
-      dragAndDropHooks={dragAndDropHooks}
-      onAction={(key) => context.onOpen(String(key))}
-      // A chat or cron can change while its todo doesn't, and the list would keep the old row.
-      dependencies={[
-        context.conversations,
-        context.states,
-        context.crons,
-        context.onSelect,
-        context.open,
-        sortable,
-      ]}
-    >
-      {(todo) => (
-        <GridListItem
-          id={todo.id}
-          textValue={todo.title}
-          className="todo-row"
-          data-todo={todo.id}
-          data-done={todo.completedAt ? true : undefined}
-          data-open={todo.id === context.open || undefined}
-          data-overdue={dueLabel(todo)?.overdue || undefined}
-        >
-          {({ isFocusVisible }) => (
-            <>
-              <TodoCompletion todo={todo} onStatus={context.onStatus} />
-              <div className="todo-row-main">
-                <RowTitle title={todo.title} focused={isFocusVisible} />
-                <TodoRowChips
-                  todo={todo}
-                  conversations={context.conversations}
-                  state={context.states.get(todo.id)}
-                  crons={context.crons}
-                  onSelect={context.onSelect}
-                />
-              </div>
-              {/* When it's due and Start share the row's end, so dates line up down the list. */}
-              <div className="todo-row-end">
-                <DueChip todo={todo} />
-                <div className="todo-row-start">
-                  <RowStart
-                    todo={todo}
-                    state={context.states.get(todo.id)}
-                    conversations={context.conversations}
-                    onSelect={context.onSelect}
-                  />
-                </div>
-              </div>
-              {sortable && (
-                <Button slot="drag" className="todo-drag" aria-label={`Drag ${todo.title}`}>
-                  <GripVertical size={16} aria-hidden="true" />
-                </Button>
-              )}
-            </>
-          )}
-        </GridListItem>
+    <>
+      <GridList
+        aria-label={label}
+        className="todo-rows"
+        items={todos}
+        selectionMode="none"
+        dragAndDropHooks={dragAndDropHooks}
+        onAction={(key) => context.onOpen(String(key))}
+        // A chat or cron can change while its todo doesn't, and the list would keep the old row.
+        dependencies={[
+          context.conversations,
+          context.states,
+          context.crons,
+          context.onSelect,
+          context.open,
+          sortable,
+        ]}
+      >
+        {(todo) => (
+          <GridListItem
+            id={todo.id}
+            textValue={todo.title}
+            className="todo-row"
+            data-todo={todo.id}
+            data-done={todo.completedAt ? true : undefined}
+            data-open={todo.id === context.open || undefined}
+            data-overdue={dueLabel(todo)?.overdue || undefined}
+            data-context-menu
+            onContextMenu={(event) => openMenu?.(event, menuFor(todo))}
+          >
+            {({ isFocusVisible }) => (
+              <TodoRowCells
+                todo={todo}
+                context={context}
+                sections={menuFor(todo)}
+                focused={isFocusVisible}
+                sortable={sortable}
+              />
+            )}
+          </GridListItem>
+        )}
+      </GridList>
+      {deleting && (
+        <DeleteTodoDialog
+          todo={deleting}
+          isOpen
+          onOpenChange={(open) => {
+            if (!open) setDeleting(undefined);
+          }}
+          onDeleted={() => setDeleting(undefined)}
+        />
       )}
-    </GridList>
+    </>
   );
 };

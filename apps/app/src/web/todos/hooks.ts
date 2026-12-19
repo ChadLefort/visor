@@ -82,7 +82,7 @@ export const useTodoActions = (id = 'new') => {
   const mutation = useMutation({
     mutationKey: todoWriteKey(id),
     retry: false,
-    mutationFn: (command: TodoCommand) => runCommand(id, command),
+    mutationFn: (command: TodoCommand & { id?: string }) => runCommand(command.id ?? id, command),
     onSuccess: (todo, command) => {
       const before =
         command.action === 'create'
@@ -97,6 +97,44 @@ export const useTodoActions = (id = 'new') => {
   });
 
   return { ...mutation, pending: mutation.isPending, submit: writeAction(mutation.mutateAsync) };
+};
+
+type CompletionReports = {
+  onChanged?: (todo: Todo) => void;
+  onStatus: (message: string) => void;
+};
+
+export const useTodoCompletion = ({ onChanged, onStatus }: CompletionReports) => {
+  const actions = useTodoActions();
+
+  const change = (todo: Todo, completed: boolean) => {
+    if (actions.pending) return;
+
+    onStatus('');
+    actions.mutate(
+      {
+        id: todo.id,
+        action: completed ? 'complete' : 'reopen',
+        input: { revision: todo.revision },
+      },
+      {
+        onSuccess: (result) => {
+          onChanged?.(result);
+          onStatus(
+            completed && todo.repeat
+              ? 'Occurrence completed. The next one is added.'
+              : completed
+                ? 'Todo completed.'
+                : 'Todo reopened.',
+          );
+        },
+        onError: (error) =>
+          toast.error(`Couldn't ${completed ? 'complete' : 'reopen'} ${todo.title}`, { error }),
+      },
+    );
+  };
+
+  return { change, pending: actions.pending };
 };
 
 export const useDeleteTodo = (id: string, onDeleted?: (id: string) => void) => {

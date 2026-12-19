@@ -52,6 +52,7 @@
   --field-width-sm: 12rem;
   --field-width-md: 24rem;
   --field-width-lg: 40rem;
+  --content-width: 1080px;
   /* One ring everywhere, drawn inside its element so it never covers a neighbor. */
   --focus-ring: 2px solid var(--info);
   --focus-ring-offset: -2px;

@@ -6,7 +6,7 @@ import type { OutlineLine } from './todos-outline';
 import './assets/todos.css';
 
 // A row this tall or taller has a line of chips under its title.
-const WITH_CHIPS = 70;
+const WITH_CHIPS = 66;
 
 // Today's heading is always there, so it can say so; the others are bones as wide as their names.
 const GROUP_NAMES = { today: 'Today', upcoming: '5.5em', someday: '5em' } as const;
@@ -120,13 +120,18 @@ const GroupBone: FC<{ group: Group }> = ({ group }) => {
   }
 
   const name = GROUP_NAMES[group.name];
+  const blocks = blocksOf(group.lines);
+
+  const bones = blocks.map((block) => <BlockBone key={block.at} block={block} />);
 
   return (
     <div className="todo-group" data-group={group.name}>
       <h2>{group.name === 'today' ? name : <Bone width={name} />}</h2>
-      {blocksOf(group.lines).map((block) => (
-        <BlockBone key={block.at} block={block} />
-      ))}
+      {blocks.some((block) => block.kind === 'nothing') ? (
+        bones
+      ) : (
+        <div className="card todo-card">{bones}</div>
+      )}
     </div>
   );
 };

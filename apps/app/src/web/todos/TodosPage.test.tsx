@@ -111,6 +111,24 @@ it('complete and reopen are revision-checked and move the row between groups', a
   ]);
 });
 
+it("a row's menu completes it, and deletes it once the dialog is confirmed", async () => {
+  const page = await openTodos('', { todos: [item('a'), item('b')] });
+
+  await page.click(screen.getByRole('button', { name: 'More actions for Todo a' }));
+  await page.click(await screen.findByRole('menuitem', { name: 'Complete' }));
+  await waitFor(() => expect(page.requests).toHaveLength(1));
+  await page.click(screen.getByRole('button', { name: 'More actions for Todo b' }));
+  await page.click(await screen.findByRole('menuitem', { name: 'Delete todo' }));
+  await page.click(
+    within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete todo' }),
+  );
+  await waitFor(() => expect(page.requests).toHaveLength(2));
+  expect(page.requests.map(({ path }) => path)).toEqual([
+    `/api/todos/${item('a').id}/complete`,
+    `/api/todos/${item('b').id}/delete`,
+  ]);
+});
+
 it('groups open todos by when they are due, with overdue ones in Today', async () => {
   const page = await openTodos('', {
     todos: [

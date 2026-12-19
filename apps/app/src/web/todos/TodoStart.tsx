@@ -1,6 +1,7 @@
 import { isChat, stageNameOf } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Todo, TodoWork } from '@visor/shared/todos/todo-list';
+import { Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { StatusIcon } from '@visor/ui/feedback/ui';
 import { Play } from 'lucide-react';
 import { useId } from 'react';
@@ -22,6 +23,7 @@ type StartButtonProps = {
   pending: boolean;
   onPress: () => void;
   prominent?: boolean;
+  iconOnly?: boolean;
 };
 
 export const StartButton: FC<StartButtonProps> = ({
@@ -30,23 +32,35 @@ export const StartButton: FC<StartButtonProps> = ({
   pending,
   onPress,
   prominent,
+  iconOnly,
 }) => {
   const reason = useId();
   const blocked = Boolean(refusal) || pending;
 
+  const button = (
+    <Button
+      className={`button ${prominent && !refusal ? 'button-approve' : ''} todo-start`}
+      aria-disabled={blocked || undefined}
+      aria-describedby={refusal ? reason : undefined}
+      onPress={() => {
+        if (!blocked) onPress();
+      }}
+    >
+      <Play size={14} aria-hidden="true" />
+      <span>{label}</span>
+    </Button>
+  );
+
   return (
     <>
-      <Button
-        className={`button ${prominent && !refusal ? 'button-approve' : ''} todo-start`}
-        aria-disabled={blocked || undefined}
-        aria-describedby={refusal ? reason : undefined}
-        onPress={() => {
-          if (!blocked) onPress();
-        }}
-      >
-        <Play size={14} aria-hidden="true" />
-        <span>{label}</span>
-      </Button>
+      {iconOnly ? (
+        <TooltipTrigger>
+          {button}
+          <Tooltip>{label}</Tooltip>
+        </TooltipTrigger>
+      ) : (
+        button
+      )}
       {refusal && (
         <span id={reason} className="todo-start-reason">
           {refusal}
@@ -181,6 +195,7 @@ const OpenRowStart: FC<RowStartProps> = ({ todo, state, conversations, onSelect 
           pending={start.pending}
           onPress={() => start.press()}
           prominent
+          iconOnly
         />
       )}
     </StartOrWork>
