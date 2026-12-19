@@ -2,17 +2,21 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import type { HomeUsageCorner } from '@visor/shared/home/home-cards';
 import { primaryLimit, usageAccountLabel } from '@visor/shared/models/provider-usage';
+import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
 import { windowLabel } from '@visor/shared/models/usage-labels';
 import { Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { Bone, skeleton } from '@visor/ui/feedback/Skeleton';
+import { ProviderIcon } from '@visor/ui/marks/BrandIcons';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import type { FC } from 'react';
 import { Button, DialogTrigger } from 'react-aria-components';
 
 import { formatPercent, limitReset } from '~/web/runs/statusline/account-limit-format';
+import { AccountLimit } from '~/web/runs/statusline/AccountLimits';
 import { usageColor } from '~/web/runs/statusline/color';
 import { Ring } from '~/web/runs/statusline/RingPills';
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
+import { useNow } from '~/web/shared/useNow';
 import { usageQuery } from '~/web/usage/usage-query';
 import { shown, signedIn, successLimits } from '~/web/usage/usage-reading';
 
@@ -24,7 +28,7 @@ const useTightestLimits = () => {
     .flatMap((item) => {
       const limit = primaryLimit(successLimits(item));
 
-      return item.providerId && limit ? [{ provider: item.providerId, limit }] : [];
+      return item.providerId && limit ? [{ provider: item.providerId, limit, item }] : [];
     })
     .toSorted((a, b) => b.limit.percentage - a.limit.percentage);
 
@@ -42,39 +46,33 @@ type Row = Tightest['rows'][number];
 const rowLabel = ({ provider, limit }: Row) =>
   `${usageAccountLabel(provider)} ${windowLabel(limit.label)} ${formatPercent(limit.percentage)}% used`;
 
-const LimitRow: FC<{ row: Row }> = ({ row }) => (
-  <li className="home-usage-row">
-    <span className="home-usage-ring" style={{ color: usageColor(row.limit.percentage) }}>
-      <Ring percent={row.limit.percentage} size={24} />
-    </span>
-    <span className="home-usage-name">
-      <strong>{usageAccountLabel(row.provider)}</strong>
-      <span>
-        {windowLabel(row.limit.label)} · {formatPercent(row.limit.percentage)}%
-      </span>
-    </span>
-    <span className="home-usage-reset">{limitReset(row.limit)}</span>
-  </li>
-);
+const ProviderLimits: FC<{ usage: ProviderUsageSnapshot; now: number }> = ({ usage, now }) =>
+  usage.providerId && usage.account ? (
+    <section className="home-usage-provider">
+      <h3>
+        <ProviderIcon provider={usage.providerId} size={16} />
+        {usageAccountLabel(usage.providerId)}
+      </h3>
+      <AccountLimit account={usage.account} globalStale={Boolean(usage.stale)} now={now} />
+    </section>
+  ) : null;
 
-const RowBones: FC = () => (
-  <ul className="home-usage-rows" {...skeleton('Reading usage')}>
+const LimitBones: FC = () => (
+  <div className="limits-dialog home-usage-limits" {...skeleton('Reading usage')}>
     {[0, 1].map((index) => (
-      <li key={index} className="home-usage-row">
-        <Bone width={24} height={24} className="bone-round" />
-        <span className="home-usage-name">
-          <Bone width="6em" />
-          <Bone width="8em" />
-        </span>
-      </li>
+      <section key={index} className="home-usage-provider">
+        <Bone width="7em" />
+        <Bone width="100%" height={12} />
+      </section>
     ))}
-  </ul>
+  </div>
 );
 
 const Limits: FC<{ tightest: Tightest }> = ({ tightest }) => {
   const { usage, rows, reading } = tightest;
+  const now = useNow(5000);
 
-  if (reading) return <RowBones />;
+  if (reading) return <LimitBones />;
 
   if (usage.error) return <QueryErrorNotice query={usage} />;
 
@@ -96,11 +94,11 @@ const Limits: FC<{ tightest: Tightest }> = ({ tightest }) => {
   }
 
   return (
-    <ul className="home-usage-rows">
+    <div className="limits-dialog home-usage-limits">
       {rows.map((row) => (
-        <LimitRow key={row.provider} row={row} />
+        <ProviderLimits key={row.provider} usage={row.item} now={now} />
       ))}
-    </ul>
+    </div>
   );
 };
 
@@ -128,7 +126,7 @@ export const UsageCorner: FC<{ corner: Exclude<HomeUsageCorner, 'off'> }> = ({ c
         </Tooltip>
       </TooltipTrigger>
       <ResponsivePopover
-        title="Usage"
+        title="Account limits"
         className="popover home-usage-popover"
         placement={corner === 'top-left' ? 'bottom start' : 'bottom end'}
       >

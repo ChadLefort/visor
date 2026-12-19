@@ -85,11 +85,12 @@ test("the popover lists each provider's tightest limit, fullest first, and opens
 
   fireEvent.click(screen.getByRole('button', { name: /^Usage:/ }));
 
-  const rows = (await screen.findAllByRole('listitem')).map((row) => row.textContent);
+  const providers = (await screen.findAllByRole('heading', { level: 3 })).map(
+    (heading) => heading.textContent,
+  );
 
-  expect(rows[0]).toContain('Anthropic');
-  expect(rows[0]).toContain('87%');
-  expect(rows[1]).toContain('Codex');
+  expect(providers).toEqual(['Anthropic', 'Codex']);
+  expect(screen.getAllByRole('region', { name: 'Usage windows' })[0]?.textContent).toContain('87%');
   expect(screen.getByRole('link', { name: 'Open Usage' }).getAttribute('href')).toBe('/usage');
 });
 
