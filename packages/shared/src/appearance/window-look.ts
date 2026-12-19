@@ -1,6 +1,6 @@
 import * as z from 'zod/mini';
 
-export const WINDOW_OPACITY = { min: 0.5, max: 1 } as const;
+export const WINDOW_OPACITY = { min: 0, max: 1 } as const;
 
 export const WINDOW_BLUR = { min: 0, max: 40 } as const;
 

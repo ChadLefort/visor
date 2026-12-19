@@ -33,7 +33,7 @@ test('the window opens opaque until a look is saved, then keeps it', async () =>
 test('a damaged or out-of-range file opens the window opaque', async () => {
   const root = await profile();
 
-  await writeFile(join(root, 'desktop-window.json'), '{"opacity":0.1,"blur":20}');
+  await writeFile(join(root, 'desktop-window.json'), '{"opacity":1.5,"blur":20}');
   expect(await readWindowLook(root)).toEqual({ opacity: 1, blur: 0 });
 
   await writeFile(join(root, 'desktop-window.json'), 'not json');
