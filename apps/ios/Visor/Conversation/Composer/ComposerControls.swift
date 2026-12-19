@@ -22,6 +22,7 @@ struct ComposerCard<Chips: View>: View {
   let send: () -> Void
   var stop: () -> Void = {}
   var showDictationAlert = true
+  var slim = false
   @Environment(\.composerCaret) private var caretEye
   @Environment(\.accessibilityReduceMotion) private var still
   var caret: Binding<TextSelection?>?
@@ -31,8 +32,8 @@ struct ComposerCard<Chips: View>: View {
   @State private var fieldWidth: CGFloat = 0
 
   var body: some View {
-    VStack(alignment: .leading, spacing: ComposerLook.cardStack) {
-      if let lead { lead }
+    layout {
+      if let lead, !slim { lead }
 
       if let tray { tray.padding(.top, 4) }
 
@@ -59,10 +60,10 @@ struct ComposerCard<Chips: View>: View {
             .id(revealing.count)
         }
       }
-      .composerField()
+      .composerField(stored: !slim)
       .padding(.horizontal, 6)
-      .padding(.top, tray == nil ? ComposerLook.fieldTop : 4)
-      .padding(.bottom, 4)
+      .padding(.top, slim ? 0 : tray == nil ? ComposerLook.fieldTop : 4)
+      .padding(.bottom, slim ? 0 : 4)
       // Focusing sets the caret for the first time, which isn't the owner moving it.
       .onChange(of: selection.wrappedValue) { before, _ in
         if before != nil { reportCaret() }
@@ -81,15 +82,7 @@ struct ComposerCard<Chips: View>: View {
         DictationBar(dictation: dictation).transition(Motion.handOff)
       } else {
         HStack(spacing: 2) {
-          if let attach { icon(.symbol("plus"), "Add attachment", tint: Palette.text, attach).composerAttach() }
-
-          if case .terminal(let back) = mode { icon(.prompt, "Back to the terminal", tint: Palette.text, back) }
-
-          if let chips {
-            chips.frame(maxWidth: .infinity, alignment: .leading).composerChipRow()
-          } else {
-            Spacer(minLength: 8)
-          }
+          if !slim { tools }
 
           icon(.symbol("mic"), "Dictate", tint: Palette.text) { dictation.start(into: $text) }
 
@@ -102,12 +95,30 @@ struct ComposerCard<Chips: View>: View {
         .transition(Motion.handOff)
       }
     }
-    .padding(ComposerLook.card)
+    .padding(slim ? ComposerLook.slimCard : ComposerLook.card)
     .composerCard()
-    .composerHandle()
+    .composerHandle(shown: !slim)
     .composerKeys(focused: focused.wrappedValue, canSend: canSend, send: send)
     .animation(Motion.unfold(still: still), value: dictation.phase)
     .dictationFailureAlert(showDictationAlert ? dictation : nil)
+  }
+
+  private var layout: AnyLayout {
+    slim
+      ? AnyLayout(HStackLayout(alignment: .center, spacing: 0))
+      : AnyLayout(VStackLayout(alignment: .leading, spacing: ComposerLook.cardStack))
+  }
+
+  @ViewBuilder private var tools: some View {
+    if let attach { icon(.symbol("plus"), "Add attachment", tint: Palette.text, attach).composerAttach() }
+
+    if case .terminal(let back) = mode { icon(.prompt, "Back to the terminal", tint: Palette.text, back) }
+
+    if let chips {
+      chips.frame(maxWidth: .infinity, alignment: .leading).composerChipRow()
+    } else {
+      Spacer(minLength: 8)
+    }
   }
 
   private var selection: Binding<TextSelection?> { caret ?? $ownCaret }

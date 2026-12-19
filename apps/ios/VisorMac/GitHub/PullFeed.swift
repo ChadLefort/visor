@@ -123,7 +123,7 @@ struct PullFeed: View {
       .accessibilityValue(empty ? "" : folded ? "Collapsed" : "Expanded")
 
       if replyable {
-        Button("Quote reply", systemImage: "arrowshape.turn.up.left") { quote(comment) }
+        Button("Quote reply", systemImage: "arrow.turn.up.left") { quote(comment) }
           .labelStyle(.iconOnly)
           .buttonStyle(.plain)
           .foregroundStyle(Palette.muted)
@@ -136,7 +136,7 @@ struct PullFeed: View {
     }
     .itemActions {
       if replyable {
-        Button("Quote reply", systemImage: "arrowshape.turn.up.left") { quote(comment) }
+        Button("Quote reply", systemImage: "arrow.turn.up.left") { quote(comment) }
       }
 
       Button("Copy text", systemImage: "doc.on.doc") { Clipboard.copy(comment.body) }

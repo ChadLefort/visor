@@ -17,13 +17,8 @@ struct NotificationsBell: View {
     Button {
       shown.toggle()
     } label: {
-      Label {
-        if !notices.isEmpty { Text("\(notices.count)").font(.system(size: 12.5, weight: .medium)).monospacedDigit() }
-      } icon: {
-        Image(systemName: "bell")
-      }
+      Image(systemName: "bell").frame(width: 30, height: 30).countBadge(notices.count)
     }
-    .labelStyle(.titleAndIcon)
     .help("Notifications")
     .accessibilityLabel(notices.isEmpty ? "Notifications" : "Notifications, \(notices.count) updates")
     .popover(isPresented: $shown, arrowEdge: .top) {

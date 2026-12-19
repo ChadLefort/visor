@@ -17,6 +17,31 @@ struct RunDetails: View {
   @State private var misses: CacheMisses?
 
   var body: some View {
+    VStack(spacing: 0) {
+      sections
+
+      if let review, ticket.branch == nil {
+        Button("Review changes", systemImage: "chevron.left.forwardslash.chevron.right", action: review)
+          .buttonStyle(BoardButtonStyle())
+          .help("The whole diff, where you can comment on lines and send the review to Visor")
+          .padding(.vertical, Space.md)
+          .frame(maxWidth: .infinity)
+          .overlay(alignment: .top) { Rectangle().fill(Palette.borderSubtle).frame(height: 1) }
+      }
+    }
+    .detailSheet(item: $artifact) { ArtifactViewer(id: $0.id).environment(model) }
+    .task(id: ticket.key) { planning = try? await model.client?.planning(ticket.key) }
+    .task(id: "\(ticket.key) \(model.working)") { misses = try? await model.client?.cacheMisses(ticket.key) }
+    .alert(
+      "Couldn't open the editor", isPresented: Binding(get: { editorFailure != nil }, set: { _ in editorFailure = nil })
+    ) {
+      Button("OK", role: .cancel) {}
+    } message: {
+      Text(editorFailure ?? "")
+    }
+  }
+
+  private var sections: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: Space.md) {
         DrawerCard(ticket.isChat ? "Chat details" : "Ticket details", symbol: "list.clipboard") {
@@ -75,25 +100,6 @@ struct RunDetails: View {
       .padding(.bottom, Space.md)
     }
     .scrollIndicators(.never)
-    .safeAreaBar(edge: .bottom, spacing: 0) {
-      if let review, ticket.branch == nil {
-        Button("Review changes", systemImage: "chevron.left.forwardslash.chevron.right", action: review)
-          .buttonStyle(BoardButtonStyle())
-          .help("The whole diff, where you can comment on lines and send the review to Visor")
-          .padding(.vertical, Space.md)
-      }
-    }
-    .scrollEdgeEffectStyle(.soft, for: .bottom)
-    .detailSheet(item: $artifact) { ArtifactViewer(id: $0.id).environment(model) }
-    .task(id: ticket.key) { planning = try? await model.client?.planning(ticket.key) }
-    .task(id: "\(ticket.key) \(model.working)") { misses = try? await model.client?.cacheMisses(ticket.key) }
-    .alert(
-      "Couldn't open the editor", isPresented: Binding(get: { editorFailure != nil }, set: { _ in editorFailure = nil })
-    ) {
-      Button("OK", role: .cancel) {}
-    } message: {
-      Text(editorFailure ?? "")
-    }
   }
 
   private func branchCard(_ branch: String) -> some View {
@@ -197,6 +203,11 @@ struct RunDetails: View {
           }
         }
       }
+
+      if ticket.chatTickets.count == 1, let summary = ticket.chatTickets.first?.summary, !summary.isEmpty {
+        Text(summary).foregroundStyle(Palette.muted).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+          .padding(.bottom, Space.xs)
+      }
     } else {
       if !ticket.description.isEmpty {
         MarkdownText(text: ticket.description).textSelection(.enabled).padding(.bottom, Space.sm)
@@ -216,7 +227,7 @@ struct RunDetails: View {
         Text(
           Calendar.current.isDateInToday(started)
             ? started.formatted(date: .omitted, time: .shortened)
-            : started.formatted(date: .abbreviated, time: .shortened)
+            : "\(started.formatted(.dateTime.month(.abbreviated).day())), \(started.formatted(date: .omitted, time: .shortened))"
         )
         .foregroundStyle(Palette.text)
       }
@@ -440,31 +451,29 @@ private struct SessionSection: View {
     DrawerCard("Session", symbol: "cpu") {
       VStack(alignment: .leading, spacing: Space.md) {
         HStack(spacing: Space.sm) {
-          if let cost = usage.costLabel { stat("Cost", cost, note: "At API prices") }
+          if let cost = usage.costLabel { stat("dollarsign.circle", "Cost", cost, note: "At API prices") }
 
-          if let hits = usage.cacheHitPercent { stat("Cache hits", "\(Int(hits))%", note: "Of what was sent") }
+          if let hits = usage.cacheHitPercent {
+            stat("bolt", "Cache hits", "\(Int(hits.rounded()))%", note: "Of what was sent")
+          }
         }
         .padding(.top, Space.xxs)
 
         if let context, let tokens = context.tokens { contextMeter(tokens, window: context.window) }
 
         VStack(spacing: 0) {
-          tokens("Input", usage.input)
-          tokens("Output", usage.output)
+          tokens("arrow.down.to.line", "Input", usage.input)
+          tokens("arrow.up.to.line", "Output", usage.output)
 
-          if let reasoning = usage.reasoning { tokens("Thinking", reasoning) }
+          if let reasoning = usage.reasoning { tokens("brain", "Thinking", reasoning) }
 
-          tokens("Cache read", usage.cacheRead)
-          tokens("Cache write", usage.cacheWrite)
+          tokens("cylinder", "Cache read", usage.cacheRead)
+          tokens("externaldrive", "Cache write", usage.cacheWrite)
 
           if let misses, usage.cacheRead > 0 {
-            HStack {
-              Text("Cache misses").foregroundStyle(Palette.muted)
-              Spacer(minLength: Space.xs)
-              value(misses.count == 0 ? "0" : "\(misses.count) · \(misses.costLabel)")
-            }
-            .drawerRow()
-            .help("Replies that sent most of the prompt again, and what they cost")
+            row("bolt.slash", "Cache misses", misses.count == 0 ? "0" : "\(misses.count) · \(misses.costLabel)")
+              .drawerRow()
+              .help("Replies that sent most of the prompt again, and what they cost")
           }
 
           if usage.models.count > 1 {
@@ -483,9 +492,9 @@ private struct SessionSection: View {
     }
   }
 
-  private func stat(_ label: String, _ amount: String, note: String) -> some View {
+  private func stat(_ symbol: String, _ label: String, _ amount: String, note: String) -> some View {
     VStack(alignment: .leading, spacing: Space.xxs) {
-      Text(label).font(.system(size: 12)).foregroundStyle(Palette.muted)
+      Label(label, systemImage: symbol).font(.system(size: 12)).foregroundStyle(Palette.muted)
       Text(amount).font(.mono(15)).foregroundStyle(Palette.text)
       Text(note).font(.system(size: 11)).foregroundStyle(Palette.dim)
     }
@@ -498,34 +507,32 @@ private struct SessionSection: View {
     let percent = context?.percent
 
     return VStack(alignment: .leading, spacing: Space.xs) {
-      HStack {
-        Text("Context").foregroundStyle(Palette.muted)
-        Spacer(minLength: Space.xs)
-        value(
-          [UsageLabels.tokens(tokens), window.map { "of \(UsageLabels.tokens($0))" }, percent.map { "· \(Int($0))%" }]
-            .compactMap(\.self).joined(separator: " "))
-      }
+      row(
+        "gauge.with.dots.needle.33percent", "Context",
+        [
+          UsageLabels.tokens(tokens), window.map { "of \(UsageLabels.tokens($0))" },
+          percent.map { "· \(Int($0.rounded()))%" },
+        ]
+        .compactMap(\.self).joined(separator: " "))
 
       if let percent {
-        Capsule().fill(Palette.borderSubtle).frame(height: 4)
-          .overlay(alignment: .leading) {
-            GeometryReader { track in
-              Capsule().fill(RingChip.context(percent)).frame(width: track.size.width * percent / 100)
-            }
-          }
-          .accessibilityLabel("Context used")
-          .accessibilityValue("\(Int(percent)) percent")
+        SegmentedBar(fraction: percent / 100, tint: RingChip.context(percent)).accessibilityLabel("Context used")
       }
     }
   }
 
-  private func tokens(_ label: String, _ count: Double) -> some View {
-    HStack {
+  private func tokens(_ symbol: String, _ label: String, _ count: Double) -> some View {
+    row(symbol, label, UsageLabels.tokens(count)).drawerRow()
+  }
+
+  private func row(_ symbol: String, _ label: String, _ amount: String) -> some View {
+    HStack(spacing: Space.xs) {
+      Image(systemName: symbol).font(.system(size: 12)).foregroundStyle(Palette.muted).frame(width: 16)
+        .accessibilityHidden(true)
       Text(label).foregroundStyle(Palette.muted)
       Spacer(minLength: Space.xs)
-      value(UsageLabels.tokens(count))
+      value(amount)
     }
-    .drawerRow()
   }
 
   private func value(_ text: String) -> some View {

@@ -15,13 +15,22 @@ struct PlaceHeader<Detail: View, Actions: View>: View {
         .accessibilityAddTraits(.isHeader)
       detail
       Spacer(minLength: Space.md)
-      HStack(spacing: 0) { actions }.padding(.trailing, -ToolbarButtonStyle.itemGap)
+      HStack(spacing: 0) { actions }.padding(.trailing, -PageIconButtonStyle.gap)
     }
     .frame(minHeight: ToolbarButtonStyle.height)
   }
 }
 
+extension View {
+  // oxlint-disable-next-line visor/comments -- AppKit's inset table style pads above its first row
+  /// An inset List on the Mac starts its first row 10 pt down, so a page header riding in one takes that back.
+  func placeHeaderRow() -> some View {
+    padding(.top, DesktopPage.top - 10).cardPageRow()
+  }
+}
+
 struct PageIconButtonStyle: ButtonStyle {
+  static let gap: CGFloat = 5
   @State private var hovering = false
 
   func makeBody(configuration: Configuration) -> some View {
@@ -29,27 +38,11 @@ struct PageIconButtonStyle: ButtonStyle {
       .labelStyle(.iconOnly)
       .font(.system(size: 16))
       .foregroundStyle(hovering || configuration.isPressed ? Palette.text : Palette.muted)
-      .frame(width: 32, height: 32)
+      .frame(width: 36, height: 36)
       .background(Palette.text.opacity(hovering ? 0.06 : 0), in: .rect(cornerRadius: 8))
       .contentShape(.rect(cornerRadius: 8))
       .onHover { hovering = $0 }
-      .padding(.horizontal, ToolbarButtonStyle.itemGap / 2)
-  }
-}
-
-struct TextButtonStyle: ButtonStyle {
-  var color = Palette.accent
-  @Environment(\.isEnabled) private var enabled
-  @State private var hovering = false
-
-  func makeBody(configuration: Configuration) -> some View {
-    configuration.label
-      .font(.system(size: 13.5, weight: .medium))
-      .foregroundStyle(color.opacity(configuration.isPressed ? 0.7 : hovering ? 0.85 : 1))
-      .frame(minHeight: 28)
-      .contentShape(.rect)
-      .onHover { hovering = $0 }
-      .opacity(enabled ? 1 : 0.5)
+      .padding(.horizontal, Self.gap)
   }
 }
 
@@ -79,7 +72,7 @@ struct PageSearch: View {
       }
       .frame(width: 290)
       .searchGlass(height: ToolbarButtonStyle.height)
-      .padding(.horizontal, ToolbarButtonStyle.itemGap)
+      .padding(.horizontal, PageIconButtonStyle.gap)
       .onAppear { focused = open }
       .onChange(of: focused) { if !focused, text.isEmpty { open = false } }
     } else {

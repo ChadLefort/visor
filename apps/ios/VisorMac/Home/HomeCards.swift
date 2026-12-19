@@ -112,7 +112,11 @@ private struct NeedCardRow: View {
     .frame(height: HomeRoom.tall)
   }
 
-  private var title: some View { Text(row.title).font(.system(size: HomeRoom.text)).foregroundStyle(Palette.text) }
+  private var title: some View {
+    let action = row.needAction.map { Text("\($0) ").fontWeight(.semibold) } ?? Text(verbatim: "")
+
+    return Text("\(action)\(row.title)").font(.system(size: HomeRoom.text)).foregroundStyle(Palette.text)
+  }
 
   private var metaText: some View { Text(meta).font(.mono(HomeRoom.detail)).foregroundStyle(Palette.dim) }
 
@@ -210,7 +214,7 @@ private struct TodosCard: View {
           HomeEmpty(symbol: "checklist", title: "Nothing to do", detail: "Add one below when something comes up.")
         } else {
           VStack(spacing: HomeRoom.gap) {
-            ForEach(open.prefix(fits)) { todo in row(todo, soon: groups.today.contains(todo)) }
+            ForEach(open.prefix(fits)) { todo in HomeTodoRow(todo: todo, soon: groups.today.contains(todo)) }
           }
         }
 
@@ -220,7 +224,15 @@ private struct TodosCard: View {
     }
   }
 
-  private func row(_ todo: OwnerTodo, soon: Bool) -> some View {
+}
+
+private struct HomeTodoRow: View {
+  @Environment(AppModel.self) private var app
+  let todo: OwnerTodo
+  let soon: Bool
+  @State private var deleting = false
+
+  var body: some View {
     HStack(spacing: 0) {
       TodoCheck(todo: todo)
 
@@ -233,7 +245,7 @@ private struct TodosCard: View {
       .padding(.leading, Space.xs)
     }
     .frame(height: HomeRoom.todo)
-    .todoMenu(todo)
+    .todoMenu(todo, deleting: $deleting) { app.show([.todos]) }
   }
 }
 

@@ -135,3 +135,15 @@ struct SnippetsSheet: View {
     snippets.all.append(TerminalSnippet(name: "new", text: "", group: group))
   }
 }
+
+extension TerminalSession {
+  func run(_ snippet: TerminalSnippet) {
+    for press in snippet.presses {
+      switch press {
+      case .key(let key, let modifiers): send(terminal.encode(key, modifiers: modifiers))
+      case .text(let text): send(Array(text.utf8))
+      case .paste(let text): send(terminal.paste(text))
+      }
+    }
+  }
+}

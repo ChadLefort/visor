@@ -89,7 +89,7 @@ final class KeyMonitor {
   private func typing(_ responder: NSResponder?) -> Bool {
     guard let view = responder as? NSView else { return false }
 
-    if view is NSText || (view as? NSTextField)?.isEditable == true { return true }
+    if view is NSText || view is any NSTextInputClient || (view as? NSTextField)?.isEditable == true { return true }
 
     var ancestor: NSView? = view
 

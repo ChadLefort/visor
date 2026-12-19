@@ -29,7 +29,7 @@ struct PlaceRail: View {
                   Rectangle().fill(Palette.text.opacity(0.08)).frame(width: 24, height: 1).padding(.top, Self.gap)
                 }
               }
-              .reorderItem(place.rawValue, disabled: place == .home)
+              .reorderItem(place.rawValue, disabled: place == .home || place.view.map(Rail.phoneOnly) == true)
               .itemActions { actions(place) }
           }
         }
@@ -71,7 +71,7 @@ struct PlaceRail: View {
   private func actions(_ place: Place) -> some View {
     Button("Open \(place.title)", systemImage: place.symbol) { app.show(place.path) }
 
-    if let view = place.view, !Rail.locked(view) {
+    if let view = place.view, !Rail.locked(view), !Rail.phoneOnly(view) {
       Divider()
       Button("Hide from the Rail", systemImage: "eye.slash") {
         Task {
@@ -122,9 +122,7 @@ private struct RailTile: View {
       .frame(width: Self.size.width, height: Self.size.height)
     }
     .buttonStyle(RailTileStyle(here: here, lit: lit))
-    .overlay(alignment: .topTrailing) {
-      if let count { RailCount(count: count).padding(2) }
-    }
+    .countBadge(count)
     .help(place.title)
     .accessibilityLabel(count.map { "\(place.title), \($0) due today" } ?? place.title)
     .accessibilityAddTraits(here ? .isSelected : [])
@@ -190,18 +188,18 @@ private struct SidebarToggleTile: View {
   }
 }
 
-private struct RailCount: View {
-  let count: Int
+struct RailMascot: View {
+  @Environment(AppModel.self) private var app
 
   var body: some View {
-    Text(count > 99 ? "99+" : "\(count)")
-      .font(.system(size: 10, weight: .semibold).monospacedDigit())
-      .contentTransition(.numericText(value: Double(count)))
-      .animation(DeskMotion.enter, value: count)
-      .foregroundStyle(Palette.onAccent)
-      .padding(.horizontal, Space.xxs)
-      .frame(minWidth: 16, minHeight: 16)
-      .background(Palette.accent, in: .rect(cornerRadius: 6))
-      .accessibilityHidden(true)
+    Button {
+      app.show(Place.home.path)
+    } label: {
+      MascotMark(halo: 0).frame(width: 34, height: 34).frame(width: PlaceRail.width, height: SidebarView.header)
+        .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+    .help("Home")
+    .accessibilityLabel("Home")
   }
 }

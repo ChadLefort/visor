@@ -9,7 +9,6 @@ struct JiraAssigneePicker: View {
   @State private var search = Resource<[JiraPerson]>()
   @State private var saving = false
   @State private var keyed: String?
-  @FocusState private var typing: Bool
 
   private var key: String { detail.issue.key }
   private var assignee: String? { detail.issue.assignee?.accountId }
@@ -19,48 +18,50 @@ struct JiraAssigneePicker: View {
   private static let nobody = "nobody"
 
   var body: some View {
-    PopoverPanel(width: PopoverWidth.rich) {
-      PickerSearch(prompt: "Search people", text: $query, typing: $typing) {
-        if let first = rows.first { pick(first) }
-      }
-
-      if !quick.isEmpty {
-        if quick.contains(Self.me) {
-          PopoverRow("Assign to me", highlighted: keyed == Self.me) {
-            pick(Self.me)
-          } lead: {
-            AccountAvatar(owner: app.owner, size: 20)
-          }
+    VStack(spacing: 0) {
+      PopoverSearchField(prompt: "Search people", text: $query, width: PopoverWidth.rich)
+        .onSubmit {
+          if let first = rows.first { pick(first) }
         }
 
-        if quick.contains(Self.nobody) {
-          PopoverRow("Unassign", highlighted: keyed == Self.nobody) {
-            pick(Self.nobody)
-          } lead: {
-            Image(systemName: "person.crop.circle.badge.minus").font(.system(size: 14)).foregroundStyle(Palette.muted)
+      PopoverPanel(width: PopoverWidth.rich) {
+        if !quick.isEmpty {
+          if quick.contains(Self.me) {
+            PopoverRow("Assign to me", highlighted: keyed == Self.me) {
+              pick(Self.me)
+            } lead: {
+              AccountAvatar(owner: app.owner, size: 20)
+            }
           }
+
+          if quick.contains(Self.nobody) {
+            PopoverRow("Unassign", highlighted: keyed == Self.nobody) {
+              pick(Self.nobody)
+            } lead: {
+              Image(systemName: "person.crop.circle.badge.minus").font(.system(size: 14)).foregroundStyle(Palette.muted)
+            }
+          }
+
+          PopoverSeparator()
         }
 
-        PopoverSeparator()
-      }
+        PopoverHeading("People")
 
-      PopoverHeading("People")
+        if people.isEmpty {
+          PopoverNote(search.problem ?? (search.loading ? "Searching…" : "Nobody matches “\(query)”."))
+        }
 
-      if people.isEmpty {
-        PopoverNote(search.problem ?? (search.loading ? "Searching…" : "Nobody matches “\(query)”."))
-      }
-
-      ForEach(people) { person in
-        PopoverRow(person.name, highlighted: keyed == person.accountId) {
-          pick(person.accountId)
-        } lead: {
-          PersonPhoto(name: person.name, photo: person.avatar, source: .jira, size: 20)
+        ForEach(people) { person in
+          PopoverRow(person.name, highlighted: keyed == person.accountId) {
+            pick(person.accountId)
+          } lead: {
+            PersonPhoto(name: person.name, photo: person.avatar, source: .jira, size: 20)
+          }
         }
       }
     }
     .disabled(saving)
     .popoverKeys(rows, highlighted: $keyed, choose: pick)
-    .onAppear { typing = true }
     .task(id: query) {
       await search.load(after: query.isEmpty ? .zero : LinkSearch.pause, app.client) {
         try await $0.assignees(of: key, matching: query)

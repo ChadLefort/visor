@@ -14,7 +14,7 @@ struct StageBanner: View {
         .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
         .accessibilityAddTraits(.updatesFrequently)
     } else if let title {
-      let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+      let shape = RoundedRectangle(cornerRadius: ComposerLook.radius, style: .continuous)
 
       HStack(alignment: blocked ? .top : .center, spacing: Space.md) {
         Image(systemName: blocked ? "exclamationmark.triangle" : "pause.circle")

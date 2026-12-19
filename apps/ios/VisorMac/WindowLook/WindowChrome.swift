@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 extension View {
-  func windowChrome(sidebar: Bool, rail: CGFloat?) -> some View {
+  func windowChrome(sidebar: Bool, rail: CGFloat) -> some View {
     background { WindowChrome(sidebar: sidebar, rail: rail) }
   }
 }
@@ -14,7 +14,7 @@ enum WindowLights {
 
 private struct WindowChrome: NSViewRepresentable {
   let sidebar: Bool
-  let rail: CGFloat?
+  let rail: CGFloat
 
   func makeNSView(context: Context) -> ChromeView { ChromeView() }
 
@@ -28,10 +28,10 @@ private struct WindowChrome: NSViewRepresentable {
 private final class ChromeView: NSView {
   // oxlint-disable-next-line visor/comments -- the macOS unified toolbar is 52 pt tall
   /// AppKit's toolbar is 52 pt where the board's header is 64.
-  private static let firstLight = CGPoint(x: 33, y: 26)
+  private static let lightsRow: CGFloat = 26
 
   var sidebar = true
-  var rail: CGFloat?
+  var rail: CGFloat = 0
   private var observers: [NSObjectProtocol] = []
   private let splits = NSHashTable<NSSplitView>.weakObjects()
 
@@ -107,8 +107,8 @@ private final class ChromeView: NSView {
 
     let step = buttons[1].frame.minX - buttons[0].frame.minX
     let size = buttons[0].frame.size
-    let first = rail.map { CGPoint(x: $0 + WindowLights.gap + size.width / 2, y: Self.firstLight.y) } ?? Self.firstLight
-    let target = bar.convert(CGPoint(x: first.x, y: window.frame.height - first.y), from: nil)
+    let target = bar.convert(
+      CGPoint(x: rail + WindowLights.gap + size.width / 2, y: window.frame.height - Self.lightsRow), from: nil)
     let placed = CGPoint(x: (target.x - size.width / 2).rounded(), y: (target.y - size.height / 2).rounded())
 
     guard buttons[0].frame.origin != placed else { return }

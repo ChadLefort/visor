@@ -166,5 +166,6 @@ extension View {
     isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> Content
   ) -> some View {
     popover(isPresented: isPresented, attachmentAnchor: AttachmentPickers.anchor, arrowEdge: .top, content: content)
+      .holdsComposer(isPresented.wrappedValue)
   }
 }

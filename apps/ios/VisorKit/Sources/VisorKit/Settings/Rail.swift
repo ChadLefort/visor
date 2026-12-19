@@ -6,6 +6,7 @@ public enum Rail {
     let note: String
     let locked: Bool
     let needs: String?
+    let phone: Bool
   }
 
   public static var divider: String { Contract.shared.rail.divider }
@@ -17,6 +18,12 @@ public enum Rail {
   public static func locked(_ view: String) -> Bool {
     Contract.shared.rail.views.first { $0.id == view }?.locked ?? false
   }
+
+  public static func phoneOnly(_ view: String) -> Bool {
+    Contract.shared.rail.views.first { $0.id == view }?.phone ?? false
+  }
+
+  public static func saved(_ order: [String]) -> [String] { order.filter { !phoneOnly($0) } }
 
   public static func note(_ view: String) -> String? {
     Contract.shared.rail.views.first { $0.id == view }?.note

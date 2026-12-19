@@ -103,14 +103,14 @@ private struct TerminalContent: View {
     // The terminal draws its own canvas, which SwiftUI's soft scroll edge doesn't reach, so its rows would stop in a
     // hard line under the bar; they fade there instead, as every other screen's do.
     .overlay(alignment: .top) {
-      let background = Color(uiColor: session.palette.background.uiColor)
+      let background = Color(uiColor: session.palette.background.platformColor)
 
       LinearGradient(colors: [background, background.opacity(0)], startPoint: .top, endPoint: .bottom)
         .frame(height: 20)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
-    .background { Color(uiColor: session.palette.background.uiColor).ignoresSafeArea() }
+    .background { Color(uiColor: session.palette.background.platformColor).ignoresSafeArea() }
     .overlay(alignment: .bottom) {
       if !chatOpen {
         VStack(spacing: 8) {

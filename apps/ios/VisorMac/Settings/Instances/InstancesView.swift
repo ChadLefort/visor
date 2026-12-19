@@ -36,7 +36,8 @@ struct InstancesView: View {
       LabeledContent("Name on the network") {
         TextField("Name", text: $name, prompt: Text(shown.hostname))
           .labelsHidden()
-          .multilineTextAlignment(.trailing)
+          .boardField()
+          .frame(width: 260)
           .onSubmit(rename)
           .disabled(shown.nameLocked != nil)
       }

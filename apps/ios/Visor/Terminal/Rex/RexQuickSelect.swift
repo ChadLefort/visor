@@ -344,7 +344,7 @@ private struct RexCardScreen: View {
     let palette = TerminalPalette.visor(ThemeStore.shared.theme)
 
     ZStack {
-      Color(uiColor: palette.background.uiColor)
+      Color(uiColor: palette.background.platformColor)
 
       if let terminal {
         TerminalThumbnail(terminal: terminal, phoneColumns: phoneColumns).padding(8)

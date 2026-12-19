@@ -147,7 +147,6 @@ private struct TagPicker: View {
   private var typed: String { query.trimmingCharacters(in: .whitespaces) }
 
   @State private var keyed: String?
-  @FocusState private var typing: Bool
 
   private var shown: [String] {
     let matching = typed.isEmpty ? tags : tags.filter { $0.localizedStandardContains(typed) }
@@ -176,29 +175,31 @@ private struct TagPicker: View {
     .buttonStyle(.plain)
     .accessibilityLabel("Tag \(tag)")
     .popover(isPresented: $open, arrowEdge: .bottom) {
-      PopoverPanel(maxHeight: 420) {
-        PickerSearch(prompt: "Search tags, or type one", text: $query, typing: $typing) {
-          if let first = shown.first { choose(first) }
-        }
+      VStack(spacing: 0) {
+        PopoverSearchField(prompt: "Search tags, or type one", text: $query, width: PopoverWidth.short)
+          .onSubmit {
+            if let first = shown.first { choose(first) }
+          }
 
-        PopoverHeading("Release tags")
+        PopoverPanel(maxHeight: 420) {
+          PopoverHeading("Release tags")
 
-        if shown.isEmpty { PopoverNote("No tag matches.") }
+          if shown.isEmpty { PopoverNote("No tag matches.") }
 
-        ForEach(shown, id: \.self) { item in
-          PopoverRow(
-            tags.contains(item) ? item : "Use \(item)", selected: item == tag, highlighted: keyed == item
-          ) {
-            choose(item)
-          } lead: {
-            Image(systemName: "tag").font(.system(size: 12)).foregroundStyle(Palette.muted)
-          } trailing: {
-            if item == tags.first { Text("Newest").font(.system(size: 12)).foregroundStyle(Palette.dim) }
+          ForEach(shown, id: \.self) { item in
+            PopoverRow(
+              tags.contains(item) ? item : "Use \(item)", selected: item == tag, highlighted: keyed == item
+            ) {
+              choose(item)
+            } lead: {
+              Image(systemName: "tag").font(.system(size: 12)).foregroundStyle(Palette.muted)
+            } trailing: {
+              if item == tags.first { Text("Newest").font(.system(size: 12)).foregroundStyle(Palette.dim) }
+            }
           }
         }
       }
       .popoverKeys(shown, highlighted: $keyed, choose: choose)
-      .onAppear { typing = true }
     }
   }
 

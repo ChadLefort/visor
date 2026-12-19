@@ -94,7 +94,7 @@ struct SidebarSearchField: View {
       }
 
     }
-    .sidebarField()
+    .searchGlass()
     .task(id: search.query) { if scope.conversations { await search.findArchived(app.client) } }
     .onChange(of: keyboard.searching, initial: true) { _, asked in
       guard asked else { return }

@@ -288,7 +288,6 @@ struct PullView: View {
         BranchChip(name: pull.base)
       }
       .lineLimit(1)
-      .layoutPriority(-1)
 
       DiffStat(additions: pull.additions, deletions: pull.deletions)
 

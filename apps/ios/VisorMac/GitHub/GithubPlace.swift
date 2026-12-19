@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import VisorKit
 
@@ -59,48 +60,27 @@ struct GithubView: View {
   }
 
   var body: some View {
-    VStack(spacing: 0) {
-      VStack(spacing: DesktopPage.gap) {
-        header
-        pageControls
+    rows
+      .onGeometryChange(for: CGFloat.self) {
+        $0.size.width
+      } action: {
+        pane = $0
       }
-      .padding(.horizontal, margin)
-      .padding(.top, DesktopPage.top)
-      .padding(.bottom, DesktopPage.gap)
-
-      if deploying {
-        ScrollView {
-          DeployPage(desk: desk)
-            .frame(maxWidth: DesktopLayout.shared.page)
-            .padding(.bottom, DesktopPage.bottom)
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, Space.lg)
-        }
-        .scrollEdgeEffectHidden(true, for: .top)
-      } else {
-        rows.overlay { overlay }
+      .pageTitle("GitHub", subtitle: subtitle)
+      .task {
+        list.tab = GithubList.Tab(rawValue: remembered) ?? list.tab
+        await list.load(app)
       }
-    }
-    .onGeometryChange(for: CGFloat.self) {
-      $0.size.width
-    } action: {
-      pane = $0
-    }
-    .pageTitle("GitHub", subtitle: subtitle)
-    .task {
-      list.tab = GithubList.Tab(rawValue: remembered) ?? list.tab
-      await list.load(app)
-    }
-    .task {
-      deploys = (try? await app.client?.deploys()) ?? false
-      deploying = deploys && remembered == "deploy"
+      .task {
+        deploys = (try? await app.client?.deploys()) ?? false
+        deploying = deploys && remembered == "deploy"
 
-      if deploys, desk.options.value == nil { await desk.load(app) }
-    }
-    .task { if list.runs == nil { await list.loadRuns(app) } }
-    .task { await merged.load(app.client) { try await $0.githubPulls(.merged) } }
-    .task(id: list.historyKey) { await list.loadHistory(app, onlyUnread: true) }
-    .onChange(of: list.tab) { list.tabChanged() }
+        if deploys, desk.options.value == nil { await desk.load(app) }
+      }
+      .task { if list.runs == nil { await list.loadRuns(app) } }
+      .task { await merged.load(app.client) { try await $0.githubPulls(.merged) } }
+      .task(id: list.historyKey) { await list.loadHistory(app, onlyUnread: true) }
+      .onChange(of: list.tab) { list.tabChanged() }
   }
 
   private var header: some View {
@@ -157,18 +137,30 @@ struct GithubView: View {
 
   private var rows: some View {
     List(selection: $picked) {
-      if !list.chosenHistory.isEmpty { historyNote.cardPageRow() }
+      Section {
+        VStack(spacing: DesktopPage.gap) {
+          header
+          pageControls
+        }
+        .placeHeaderRow()
+      }
 
-      groups
+      if deploying {
+        Section { DeployPage(desk: desk).cardPageRow() }
+      } else {
+        if !list.chosenHistory.isEmpty { historyNote.cardPageRow() }
+
+        groups
+        status
+      }
     }
     .cardList()
     .scrollIndicators(.never)
     .safeAreaPadding(.horizontal, margin)
-    .contentMargins(.top, 0, for: .scrollContent)
     .contentMargins(.bottom, DesktopPage.bottom, for: .scrollContent)
     .focusSection()
     .onKeyPress(.return) {
-      guard let picked else { return .ignored }
+      guard let picked, !(NSApp.keyWindow?.firstResponder is NSText) else { return .ignored }
 
       open(picked)
 
@@ -344,20 +336,26 @@ struct GithubView: View {
   }
 
   @ViewBuilder
-  private var overlay: some View {
+  private var status: some View {
     if !list.loaded {
-      if list.tab == .actions {
-        ResourceStatus(resource: list.runsRead, failure: "Can't read GitHub", ghosted: true)
-      } else if list.tab == .all {
-        ResourceStatus(resource: list.everyRead, failure: "Can't read GitHub", ghosted: true)
-      } else {
-        ResourceStatus(resource: list.pullsRead, failure: "Can't read GitHub", ghosted: true)
+      Group {
+        if list.tab == .actions {
+          ResourceStatus(resource: list.runsRead, failure: "Can't read GitHub", ghosted: true)
+        } else if list.tab == .all {
+          ResourceStatus(resource: list.everyRead, failure: "Can't read GitHub", ghosted: true)
+        } else {
+          ResourceStatus(resource: list.pullsRead, failure: "Can't read GitHub", ghosted: true)
+        }
       }
+      .cardPageRow()
     } else if list.empty {
       ContentUnavailableView(
         list.narrowed ? "Nothing matches" : "Nothing here",
         systemImage: list.tab == .actions ? "play.circle" : "arrow.triangle.pull",
-        description: Text(list.emptyNote))
+        description: Text(list.emptyNote)
+      )
+      .padding(.vertical, Space.xxxl)
+      .cardPageRow()
     }
   }
 }

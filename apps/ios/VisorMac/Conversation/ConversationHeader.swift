@@ -21,7 +21,7 @@ struct ConversationHeader: View {
 
           if let key { Text(key).font(.mono(13)).foregroundStyle(Palette.muted).lineLimit(1).fixedSize() }
         }
-        .frame(minWidth: 160, maxWidth: .infinity, minHeight: 34, alignment: .leading)
+        .frame(minWidth: 100, maxWidth: .infinity, minHeight: 34, alignment: .leading)
 
         if let ticket = model.ticket { HeaderLinks(ticket: ticket, external: external).layoutPriority(1) }
       }
@@ -31,7 +31,6 @@ struct ConversationHeader: View {
     .readingColumn()
     .padding(.top, Space.md)
     .padding(.bottom, Space.sm)
-    .overlay(alignment: .bottom) { Rectangle().fill(Palette.borderSubtle).frame(height: 1) }
   }
 
   private var key: String? {
@@ -205,9 +204,7 @@ private struct HeaderLinks: View {
     .headerChip(open: checking)
     .help("The pull request's checks")
     #if DEBUG
-      // oxlint-disable-next-line visor/comments -- -VisorShow is passed by the VisorUITests screenshot walk
-      // `-VisorShow checks` opens the checks once the chip shows, so they can be captured.
-      .task { if DemoMode.panel == "checks" { checking = true } }
+      .showsForCapture("checks") { checking = true }
     #endif
     .popover(isPresented: $checking, arrowEdge: .bottom) {
       PullChecksView(repository: repository, checks: detail.checks) {

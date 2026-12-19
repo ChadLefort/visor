@@ -16,10 +16,6 @@ struct ComposerOverlay<Card: View>: View {
           .transition(.opacity)
 
         card()
-          // oxlint-disable-next-line visor/comments
-          // The tab bar's edges, measured on an iPhone 17.
-          .padding(.horizontal, MascotButton.inset)
-          .padding(.bottom, ComposerLook.overlayBottom)
           .overlaidComposer()
           .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
           .accessibilityAddTraits(.isModal)

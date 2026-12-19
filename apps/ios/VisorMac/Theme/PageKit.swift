@@ -2,7 +2,7 @@ import SwiftUI
 import VisorKit
 
 enum PageColumn {
-  static var width: CGFloat { max(DesktopLayout.shared.pageWidth, Space.pageMaxWidth) }
+  static var width: CGFloat { DesktopLayout.shared.page }
 
   static func margin(in pane: CGFloat) -> CGFloat { max(Space.pageMargin, (pane - width) / 2) }
 }
@@ -211,17 +211,8 @@ struct DeskSearchField: View {
 }
 
 extension View {
-  func searchGlass(height: CGFloat = 36) -> some View {
+  func searchGlass(height: CGFloat = ToolbarButtonStyle.height) -> some View {
     padding(.horizontal, 14).frame(height: height).controlGlass(in: .capsule)
-  }
-
-  func sidebarField() -> some View {
-    let shape = RoundedRectangle(cornerRadius: Space.xs, style: .continuous)
-
-    return padding(.horizontal, Space.sm)
-      .frame(height: 40)
-      .controlGlass(in: shape)
-      .overlay { shape.strokeBorder(Palette.border) }
   }
 }
 
@@ -363,12 +354,6 @@ enum DesktopPage {
   static let gap = Space.lg
 
   static func margin(in pane: CGFloat, width: CGFloat) -> CGFloat { max(Space.lg, (pane - width) / 2) }
-}
-
-extension View {
-  func desktopPageWidth() -> some View {
-    frame(maxWidth: DesktopLayout.shared.pageWidth + Space.pageMargin * 2).frame(maxWidth: .infinity)
-  }
 }
 
 struct CountBubble: View {

@@ -12,6 +12,7 @@ enum ComposerText {
 enum ComposerLook {
   static let outer = EdgeInsets()
   static let stack = Space.sm
+  static let radius: CGFloat = 26
   static let card = EdgeInsets(top: 18, leading: Space.lg - 6, bottom: 14, trailing: Space.lg - 6)
   static let prompt = Space.sm
   static let questionRowFill = Color.clear
@@ -19,7 +20,6 @@ enum ComposerLook {
   static let fieldTop = Space.xxs
   static let control = CGSize(width: 34, height: 34)
   static let glyph: CGFloat = 16
-  static let overlayBottom = Space.xxl
   static let menuName = Font.mono(14, weight: .semibold)
   static let menuDetail = Font.system(size: 13.5)
   static let menuInset: CGFloat = 0
@@ -30,6 +30,9 @@ enum ComposerLook {
 
   static func chipName(_ model: ModelOption) -> String { model.name }
   static let send = CGSize(width: 30, height: 30)
+  static let slimCard = EdgeInsets(top: Space.xs, leading: card.leading, bottom: Space.xs, trailing: Space.xs)
+  static let restsSlim = true
+  static var opening: Animation { DeskMotion.panel() }
 }
 
 extension View {
@@ -40,7 +43,7 @@ extension View {
   }
 
   func composerCard() -> some View {
-    controlGlass(in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+    controlGlass(in: RoundedRectangle(cornerRadius: ComposerLook.radius, style: .continuous))
       .coordinateSpace(.named(ComposerChipLift.space))
   }
 
@@ -66,9 +69,9 @@ extension View {
     }
   }
 
-  func overlaidComposer() -> some View {
-    composerControls().frame(maxWidth: DesktopLayout.shared.pageWidth)
-  }
+  func overlaidComposer() -> some View { composerControls().composerColumn() }
+
+  func composerColumn() -> some View { readingColumn().padding(.bottom, Space.xl) }
 }
 
 extension EnvironmentValues {
@@ -122,9 +125,11 @@ extension View {
 
   func composerPlace(_ place: String) -> some View { environment(\.composerPlace, place) }
 
-  func composerField() -> some View { modifier(ComposerFieldRoom()) }
+  func holdsComposer(_ shown: Bool) -> some View { modifier(HoldsComposer(shown: shown)) }
 
-  func composerHandle() -> some View { overlay(alignment: .top) { ComposerGrabber() } }
+  func composerField(stored: Bool) -> some View { modifier(ComposerFieldRoom(stored: stored)) }
+
+  func composerHandle(shown: Bool) -> some View { overlay(alignment: .top) { if shown { ComposerGrabber() } } }
 
   func chipPopover<Content: View>(
     isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> Content
@@ -208,6 +213,7 @@ private struct ChipPopover<Popover: View>: ViewModifier {
 
   func body(content: Content) -> some View {
     content
+      .holdsComposer(isPresented)
       .onGeometryChange(for: CGFloat.self) {
         $0.size.width
       } action: {
@@ -223,11 +229,31 @@ private struct ChipPopover<Popover: View>: ViewModifier {
   }
 }
 
+// oxlint-disable-next-line visor/comments -- a macOS popover takes key focus from the window's text field
+/// A popover takes focus from the composer's field, so the composer stays open while one of its popovers shows.
+private struct HoldsComposer: ViewModifier {
+  let shown: Bool
+  @Environment(\.composerHold) private var hold
+
+  func body(content: Content) -> some View {
+    content.onChange(of: shown) { _, shown in
+      if shown { hold.take() } else { hold.release(!Self.clickedAway) }
+    }
+  }
+
+  // oxlint-disable-next-line visor/comments -- a transient NSPopover closes on the mouse-down outside it
+  /// A popover closed by a click elsewhere leaves the focus where that click put it.
+  private static var clickedAway: Bool {
+    [.leftMouseDown, .rightMouseDown, .otherMouseDown].contains(NSApp.currentEvent?.type)
+  }
+}
+
 private struct ComposerFieldRoom: ViewModifier {
+  let stored: Bool
   @Environment(\.composerPlace) private var place
 
   func body(content: Content) -> some View {
-    StoredRoom(place: place) { height in content.frame(minHeight: height, alignment: .topLeading) }
+    StoredRoom(place: place) { height in content.frame(minHeight: stored ? height : 0, alignment: .topLeading) }
   }
 }
 

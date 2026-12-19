@@ -21,7 +21,7 @@ struct ContainerTable: View {
           .frame(maxHeight: ContainersTable.height(rows: shown.count))
       }
     }
-    .frame(maxWidth: PageColumn.width, maxHeight: .infinity, alignment: .top)
+    .frame(maxWidth: DesktopLayout.shared.pageWide, maxHeight: .infinity, alignment: .top)
     .padding(.horizontal, Space.pageMargin)
     .padding(.top, Space.pageTop)
     .padding(.bottom, Space.pageBottom)
@@ -77,41 +77,63 @@ struct ContainerControls: View {
     let unhealthy = items.count { $0.health == .unhealthy }
     let updatable = items.count(where: \.updatable)
     let stopped = items.count { ServerText.isContainerStopped($0.status) }
-    let hostChoices: [(value: String?, name: String)] = [(nil, "All hosts")] + hosts.map { ($0.id, $0.name) }
 
-    HStack(spacing: Space.xs) {
+    VStack(alignment: .leading, spacing: Space.sm) {
       HStack(spacing: Space.xs) {
-        Image(systemName: "magnifyingglass").font(.system(size: 12.5)).foregroundStyle(Palette.dim)
-          .accessibilityHidden(true)
-        TextField(
-          hosts.isEmpty ? "Filter containers, images, ports…" : "Filter containers, hosts, images, ports…",
-          text: $narrowing.query
-        )
-        .textFieldStyle(.plain)
-        .font(.system(size: 13.5))
-        .verbatimInput()
+        search
 
-        if !narrowing.query.isEmpty {
-          Button("Clear", systemImage: "xmark.circle.fill") { narrowing.query = "" }
-            .labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(Palette.dim)
+        if unhealthy + updatable + stopped > 0 {
+          chip(.all, label: "All (\(items.count))")
+          if unhealthy > 0 { chip(.unhealthy, label: "Unhealthy (\(unhealthy))", danger: true) }
+          if updatable > 0 { chip(.updatable, label: "Updates (\(updatable))") }
+          if stopped > 0 { chip(.stopped, label: "Stopped (\(stopped))") }
         }
-      }
-      .frame(maxWidth: 340)
-      .searchGlass()
 
-      if unhealthy + updatable + stopped > 0 {
-        chip(.all, label: "All (\(items.count))")
-        if unhealthy > 0 { chip(.unhealthy, label: "Unhealthy (\(unhealthy))", danger: true) }
-        if updatable > 0 { chip(.updatable, label: "Updates (\(updatable))") }
-        if stopped > 0 { chip(.stopped, label: "Stopped (\(stopped))") }
-      }
+        Spacer(minLength: Space.md)
 
-      Spacer(minLength: 0)
+        DeskSegments(
+          label: "Sort by", selection: $narrowing.sort, choices: ContainerSort.allCases.map { ($0, $0.title) })
+      }
 
       if hosts.count > 1 {
-        BoardPicker(title: "Host", selection: $narrowing.hostId, choices: hostChoices)
+        HStack(spacing: Space.xs) {
+          hostChip(nil, name: "All hosts")
+          ForEach(hosts, id: \.id) { hostChip($0.id, name: $0.name) }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Filter by host")
       }
     }
+  }
+
+  private var search: some View {
+    HStack(spacing: Space.xs) {
+      Image(systemName: "magnifyingglass").font(.system(size: 12.5)).foregroundStyle(Palette.dim)
+        .accessibilityHidden(true)
+      TextField(
+        hosts.isEmpty ? "Filter containers, images, ports…" : "Filter containers, hosts, images, ports…",
+        text: $narrowing.query
+      )
+      .textFieldStyle(.plain)
+      .font(.system(size: 13.5))
+      .verbatimInput()
+
+      if !narrowing.query.isEmpty {
+        Button("Clear", systemImage: "xmark.circle.fill") { narrowing.query = "" }
+          .labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(Palette.dim)
+      }
+    }
+    .frame(maxWidth: 340)
+    .searchGlass()
+  }
+
+  private func hostChip(_ id: String?, name: String) -> some View {
+    let active = narrowing.hostId == id
+
+    return Button(name) { narrowing.hostId = active ? nil : id }
+      .buttonStyle(.plain)
+      .containerChip(on: active)
+      .accessibilityAddTraits(active ? .isSelected : [])
   }
 
   private func chip(_ choice: ContainerFilter, label: String, danger: Bool = false) -> some View {
@@ -121,9 +143,21 @@ struct ContainerControls: View {
       narrowing.filter = active && choice != .all ? .all : choice
     }
     .buttonStyle(.plain)
-    .font(.system(size: 13, weight: .medium))
-    .foregroundStyle(danger ? Palette.red : active ? Palette.text : Palette.muted)
-    .boardChip(open: active)
+    .containerChip(on: active, tint: danger ? Palette.red : Palette.accent)
+    .accessibilityAddTraits(active ? .isSelected : [])
+  }
+}
+
+extension View {
+  fileprivate func containerChip(on: Bool, tint: Color = Palette.accent) -> some View {
+    font(.system(size: 13, weight: .medium))
+      .foregroundStyle(on ? tint : Palette.muted)
+      .padding(.horizontal, Space.sm)
+      .frame(minHeight: 28)
+      .background(on ? tint.opacity(0.12) : .clear, in: .capsule)
+      .overlay { Capsule().strokeBorder(on ? tint.opacity(0.35) : .clear) }
+      .contentShape(.capsule)
+      .fixedSize()
   }
 }
 
@@ -131,22 +165,24 @@ struct ContainersTable: View {
   private static let cell: CGFloat = 36
   private static let row: CGFloat = 44
   private static let head: CGFloat = 32
+  private static let portsRoom: CGFloat = 1000
+  private static let rebuildStep: CGFloat = 80
 
   let items: [ContainerItem]
   let showsHost: Bool
   let inspect: (ContainerItem) -> Void
   let openHost: (String) -> Void
   @State private var selected: ContainerItem.ID?
-  @State private var order = [ContainerOrder(key: .cpu, order: .reverse)]
+  @State private var width: CGFloat = 0
 
   static func height(rows: Int) -> CGFloat { head + CGFloat(max(rows, 2)) * row }
 
   var body: some View {
-    let shown = items.sorted(using: order)
-    let busiest = max(1, shown.map(\.cpu).max() ?? 1)
+    let busiest = max(1, items.map(\.cpu).max() ?? 1)
+    let roomy = width >= Self.portsRoom
 
-    Table(shown, selection: $selected, sortOrder: $order) {
-      TableColumn("Name", sortUsing: ContainerOrder(key: .name)) { item in
+    Table(items, selection: $selected) {
+      TableColumn("Name") { item in
         HStack(spacing: Space.xs) {
           Circle().fill(ServerState.healthColor(item.health)).frame(width: 8, height: 8)
             .accessibilityLabel(ServerText.containerHealth(item.health))
@@ -160,20 +196,20 @@ struct ContainersTable: View {
         }
         .frame(minHeight: Self.cell)
       }
-      .width(min: 110, ideal: 130)
+      .width(min: 80, ideal: 86)
 
       if showsHost {
-        TableColumn("Host", sortUsing: ContainerOrder(key: .host)) { item in
+        TableColumn("Host") { item in
           Text(item.systemName).foregroundStyle(Palette.muted)
         }
         .width(76)
       }
 
-      TableColumn("Status", sortUsing: ContainerOrder(key: .uptime, order: .reverse)) { item in
+      TableColumn("Status") { item in
         Text(item.status ?? "").foregroundStyle(item.health == .unhealthy ? Palette.red : Palette.muted)
           .help(item.status ?? "")
       }
-      .width(150)
+      .width(roomy ? 150 : 128)
 
       TableColumn("Image") { item in
         Text(item.image.map(ServerText.shortImage) ?? "")
@@ -182,43 +218,48 @@ struct ContainersTable: View {
           .truncationMode(.middle)
           .help(item.image ?? "")
       }
-      .width(min: 80, ideal: 80)
+      .width(min: 80, ideal: 96)
 
-      TableColumn("Ports") { item in
-        Text(item.ports ?? "–").foregroundStyle(Palette.dim).monospacedDigit().help(item.ports ?? "")
+      if roomy {
+        TableColumn("Ports") { item in
+          Text(item.ports ?? "–").foregroundStyle(Palette.dim).monospacedDigit().help(item.ports ?? "")
+        }
+        .width(56)
       }
-      .width(56)
 
-      TableColumn("CPU", sortUsing: ContainerOrder(key: .cpu, order: .reverse)) { item in
+      TableColumn("CPU") { item in
         HStack(spacing: Space.xs) {
-          Capsule().fill(Palette.borderSubtle)
-            .overlay(alignment: .leading) {
-              Capsule().fill(ServerState.seriesFirst).frame(width: 48 * min(1, max(0.04, item.cpu / busiest)))
-            }
-            .frame(width: 48, height: 6)
-          number(ServerText.containerCPU(item.cpu)).frame(maxWidth: .infinity, alignment: .trailing)
+          SegmentedBar(fraction: item.cpu / busiest, tint: ServerState.seriesFirst).frame(maxWidth: 77)
+            .accessibilityHidden(true)
+          number(ServerText.containerCPU(item.cpu)).fixedSize()
         }
       }
-      .width(90)
+      .width(roomy ? 125 : 85)
 
-      TableColumn("Memory", sortUsing: ContainerOrder(key: .memory, order: .reverse)) { item in
+      TableColumn("Memory") { item in
         number(ServerText.bytes(item.memory)).frame(maxWidth: .infinity, alignment: .trailing)
       }
       .width(66)
 
-      TableColumn("Network", sortUsing: ContainerOrder(key: .network, order: .reverse)) { item in
+      TableColumn("Network") { item in
         number("↓ \(ServerText.rate(item.recv))  ↑ \(ServerText.rate(item.sent))")
           .frame(maxWidth: .infinity, alignment: .trailing)
       }
-      .width(156)
-
+      .width(roomy ? 156 : 160)
     }
+    // oxlint-disable-next-line visor/comments -- NSTableView grows columns to fill when made but never shrinks them back
+    .id(Int(width / Self.rebuildStep))
     .font(.system(size: 13))
     .lineLimit(1)
     .tableStyle(.inset(alternatesRowBackgrounds: false))
     .scrollContentBackground(.hidden)
+    .onGeometryChange(for: CGFloat.self) {
+      $0.size.width
+    } action: {
+      width = $0
+    }
     .contextMenu(forSelectionType: ContainerItem.ID.self) { ids in
-      if let item = shown.first(where: { ids.contains($0.id) }) {
+      if let item = items.first(where: { ids.contains($0.id) }) {
         Button("Inspect", systemImage: "info.circle") { inspect(item) }
         if showsHost { Button("Open \(item.systemName)", systemImage: "server.rack") { openHost(item.systemId) } }
         Divider()
@@ -226,46 +267,15 @@ struct ContainersTable: View {
         if let image = item.image { Button("Copy Image", systemImage: "doc.on.doc") { Clipboard.copy(image) } }
       }
     } primaryAction: { ids in
-      if let item = shown.first(where: { ids.contains($0.id) }) { inspect(item) }
+      if let item = items.first(where: { ids.contains($0.id) }) { inspect(item) }
     }
     .overlay {
-      if shown.isEmpty { Text("No matching containers.").font(.system(size: 13)).foregroundStyle(Palette.dim) }
+      if items.isEmpty { Text("No matching containers.").font(.system(size: 13)).foregroundStyle(Palette.dim) }
     }
   }
 
   private func number(_ text: String) -> some View {
     Text(text).foregroundStyle(Palette.text).monospacedDigit()
-  }
-}
-
-private struct ContainerOrder: SortComparator {
-  enum Key { case name, host, cpu, memory, network, uptime }
-
-  let key: Key
-  var order = SortOrder.forward
-
-  func compare(_ a: ContainerItem, _ b: ContainerItem) -> ComparisonResult {
-    let result =
-      switch key {
-      case .name: a.name.localizedStandardCompare(b.name)
-      case .host: a.systemName.localizedStandardCompare(b.systemName)
-      case .cpu: Self.compare(a.cpu, b.cpu)
-      case .memory: Self.compare(a.memory, b.memory)
-      case .network: Self.compare(a.recv + a.sent, b.recv + b.sent)
-      case .uptime: Self.compare(ServerText.statusUptimeSeconds(a.status), ServerText.statusUptimeSeconds(b.status))
-      }
-
-    guard order == .reverse else { return result }
-
-    return switch result {
-    case .orderedAscending: .orderedDescending
-    case .orderedDescending: .orderedAscending
-    case .orderedSame: .orderedSame
-    }
-  }
-
-  private static func compare(_ a: Double, _ b: Double) -> ComparisonResult {
-    a < b ? .orderedAscending : a > b ? .orderedDescending : .orderedSame
   }
 }
 

@@ -24,20 +24,20 @@ struct Composer: View {
   @State private var links: TicketLinks?
   @State private var showsContext = false
   @State private var sendingPicks = false
+  @State private var held = false
 
   var body: some View {
     VStack(spacing: ComposerLook.stack) { content }
       .padding(ComposerLook.outer)
-      .animation(.snappy, value: open)
+      .animation(ComposerLook.opening, value: open)
       .animation(.snappy, value: atLatest)
       .attachmentPickers($attaching, images: $images, files: $files, client: model.client, link: { linking = true }) {
         compose()
       }
       .onChange(of: focused.wrappedValue) { _, isFocused in
-        if !isFocused && !drafting && !dictation.active {
-          open = false
-          shell = false
-        }
+        if isFocused, ComposerLook.restsSlim { open = true }
+
+        rest()
       }
       .onChange(of: text) { before, typed in
         if !typed.isEmpty { open = true }
@@ -56,6 +56,9 @@ struct Composer: View {
           if let agent = model.agent { ContextPopover(agent: agent).environment(model) }
         }
         #if DEBUG
+          // oxlint-disable-next-line visor/comments -- -VisorShow is passed by the screenshot capture script
+          // `-VisorShow` with the composer's own name, or one of its chips' or popovers' names, opens it first.
+          .task { if Self.captured.contains(DemoMode.panel ?? "") { compose() } }
           .showsForCapture("composer-link") { linking = true }
         #endif
       #else
@@ -74,6 +77,24 @@ struct Composer: View {
       }
       .task(id: model.client?.server.origin) { await loadSkills() }
       .task(id: linksKey) { await loadLinks() }
+      .environment(\.composerHold, ComposerHold(take: { held = true }, release: release))
+  }
+
+  #if os(macOS) && DEBUG
+    private static let captured: Set = ["composer", "composer-link", "thinking", "model", "context", "usage"]
+  #endif
+
+  private func rest() {
+    if !focused.wrappedValue && !drafting && !dictation.active && !held {
+      open = false
+      shell = false
+    }
+  }
+
+  private func release(refocus: Bool) {
+    held = false
+
+    if refocus, open { focused.wrappedValue = true } else { rest() }
   }
 
   private var drafting: Bool {
@@ -84,8 +105,9 @@ struct Composer: View {
 
   @ViewBuilder
   private var content: some View {
-    if open || drafting {
-      above
+    if open || drafting || ComposerLook.restsSlim {
+      if open || drafting { above }
+
       card
     } else {
       OfferedReplies()
@@ -140,7 +162,8 @@ struct Composer: View {
     return ComposerCard(
       text: $text, focused: focused, placeholder: placeholder, mode: shell ? .shell : .message, dictation: dictation,
       canSend: canSend, working: model.working, attach: { attaching = true }, tray: tray,
-      chips: shell || model.agent != nil ? chips : nil, send: submit, stop: model.stopTurn
+      chips: shell || model.agent != nil ? chips : nil, send: submit, stop: model.stopTurn,
+      slim: !open && !drafting && !dictation.active
     )
     .composerMenus(menus)
   }
@@ -259,6 +282,15 @@ struct Composer: View {
     images = []
     files = []
   }
+}
+
+struct ComposerHold {
+  var take: () -> Void = {}
+  var release: (_ refocus: Bool) -> Void = { _ in }
+}
+
+extension EnvironmentValues {
+  @Entry var composerHold = ComposerHold()
 }
 
 struct OfferedReplies: View {

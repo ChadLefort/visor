@@ -60,7 +60,7 @@ private struct CodeEditor: View {
       .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
     .animation(DeskMotion.enter, value: editor.ready)
-    .background(Palette.panel)
+    .windowSurface(Palette.panel, in: .rect(cornerRadius: Self.radius))
     .clipShape(.rect(cornerRadius: Self.radius))
     .overlay { RoundedRectangle(cornerRadius: Self.radius).strokeBorder(Palette.borderSubtle) }
     .padding([.horizontal, .bottom], Space.sm)
@@ -326,7 +326,7 @@ private struct CodeWebView: NSViewRepresentable {
     let configuration = context.coordinator.navigation.configuration()
 
     context.coordinator.external.install(in: configuration.userContentController)
-    EditorWindowLook.install(in: configuration)
+    EditorWindowLook.install(context.environment, in: configuration)
 
     let web = WKWebView(frame: .zero, configuration: configuration)
     let origin = client.server.origin

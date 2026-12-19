@@ -2,6 +2,19 @@
   display: none;
 }
 
+/* oxlint-disable-next-line visor/comments -- the Mac app's editor web view sits on a panel it paints itself */
+/*
+ * The Mac app paints the editor's panel itself at the window's opacity, so the page's base layers stay clear
+ * rather than stacking see-through fills of the same colour over it.
+ */
+:root[data-phone-host][data-window-translucent],
+:root[data-phone-host][data-window-translucent] :is(.code-browser, .code-file-pane),
+:root[data-phone-host][data-window-translucent]
+  .code-file-pane
+  :is(.symbol-breadcrumbs, .cm-editor, .cm-gutters) {
+  background: transparent;
+}
+
 /*
  * The gutter gives the code what width a phone has. Folds stay on Vim's keys, the change bar thins,
  * and the plus a finger shows covers its line's number, which is where the drag starts.

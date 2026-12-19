@@ -43,8 +43,8 @@ struct ModelsView: View {
         }
 
         DisclosureGroup("Custom model IDs") {
-          TextField("Provider ID", text: text(.provider))
-          TextField("Model ID", text: text(.model))
+          SettingsField(title: "Provider ID") { TextField("Provider ID", text: text(.provider)) }
+          SettingsField(title: "Model ID") { TextField("Model ID", text: text(.model)) }
         }
       } header: {
         Text("Models")

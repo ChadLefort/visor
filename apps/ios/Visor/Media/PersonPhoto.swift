@@ -16,16 +16,28 @@ struct PersonPhoto: View {
         Image(platform: image).resizable().scaledToFill()
       } else {
         Text(Initials.of(name))
-          .font(.mono(size * 0.4, weight: .semibold))
-          .foregroundStyle(Palette.onAccent)
+          .font(initialsFont)
+          .foregroundStyle(neutral ? Palette.text : Palette.onAccent)
           .frame(maxWidth: .infinity, maxHeight: .infinity)
-          .background(tint)
+          .background(neutral ? Palette.text.opacity(0.06) : tint)
       }
     }
     .frame(width: size, height: size)
     .clipShape(.circle)
     .accessibilityHidden(true)
     .task(id: photo) { await load() }
+  }
+
+  private var neutral: Bool {
+    #if os(macOS)
+      source == .github
+    #else
+      false
+    #endif
+  }
+
+  private var initialsFont: Font {
+    neutral ? .system(size: size * 5 / 12, weight: .semibold) : .mono(size * 0.4, weight: .semibold)
   }
 
   private var tint: Color {

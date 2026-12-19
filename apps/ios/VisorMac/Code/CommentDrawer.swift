@@ -342,31 +342,32 @@ private struct CommentDrawer: ViewModifier {
   private var shown: Bool { editor.composing != nil || editor.reading != nil || editor.listing }
 
   func body(content: Content) -> some View {
-    content
-      .overlay(alignment: .trailing) {
-        if shown {
-          Group {
-            if let request = editor.composing {
-              CommentComposer(request: request, editor: editor).id(request.id)
-            } else if let id = editor.reading {
-              CommentThreadView(id: id, editor: editor, back: nil) { editor.reading = nil }.id(id)
-            } else if editor.listing {
-              CommentList(editor: editor)
-            }
+    HStack(spacing: 0) {
+      content
+
+      if shown {
+        Group {
+          if let request = editor.composing {
+            CommentComposer(request: request, editor: editor).id(request.id)
+          } else if let id = editor.reading {
+            CommentThreadView(id: id, editor: editor, back: nil) { editor.reading = nil }.id(id)
+          } else if editor.listing {
+            CommentList(editor: editor)
           }
-          .frame(width: drawers.details.opening)
-          .padding(Space.floatInset)
-          .onExitCommand(perform: close)
-          .failureAlert()
-          .transition(DeskMotion.sheet(from: .trailing))
         }
+        .frame(width: drawers.details.opening)
+        .padding([.trailing, .bottom], Space.sm)
+        .onExitCommand(perform: close)
+        .failureAlert()
+        .transition(DeskMotion.sheet(from: .trailing))
       }
-      .animation(DeskMotion.fade, value: shown)
-      #if DEBUG
-        // oxlint-disable-next-line visor/comments -- -VisorShow is passed by the screenshot capture scripts
-        // For screenshots: `-VisorShow code-comments` opens the comment list.
-        .showsForCapture("code-comments", ready: editor.ready) { editor.listing = true }
-      #endif
+    }
+    .animation(DeskMotion.fade, value: shown)
+    #if DEBUG
+      // oxlint-disable-next-line visor/comments -- -VisorShow is passed by the screenshot capture scripts
+      // For screenshots: `-VisorShow code-comments` opens the comment list.
+      .showsForCapture("code-comments", ready: editor.ready) { editor.listing = true }
+    #endif
   }
 
   private func close() {

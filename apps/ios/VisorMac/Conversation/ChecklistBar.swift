@@ -4,26 +4,32 @@ import VisorKit
 struct ChecklistBar: View {
   let todos: [ConversationTodo]
   let agents: [StageAgent]
+  let pane: CGFloat
 
   var body: some View {
-    ProgressSection(label: "Checklist", active: todos.filter { !$0.done }.map(\.id)) {
-      Text("Checklist").foregroundStyle(Palette.accent)
-      Text("· \(todos.filter(\.done).count) of \(todos.count) done").foregroundStyle(Palette.muted)
+    ProgressSection(label: "Checklist", active: open.map(\.id), pane: pane) {
+      Text("Checklist")
+      Text("· \(done.count) of \(todos.count) done").foregroundStyle(Palette.muted)
     } content: {
-      ForEach(todos) { todo in
-        TodoLine(todo: todo, agents: agents.filter { $0.todo == todo.id }).drawerRow()
-      }
+      ProgressTree(todos: open.isEmpty ? done : open, agents: agents)
+
+      if !open.isEmpty, !done.isEmpty { FoldedDone(todos: done, agents: agents) }
     }
   }
+
+  private var done: [ConversationTodo] { todos.filter(\.done) }
+
+  private var open: [ConversationTodo] { todos.filter(\.working) + todos.filter { !$0.done && !$0.working } }
 }
 
 struct AgentsBar: View {
   let agents: [StageAgent]
+  let pane: CGFloat
   @Environment(\.openAgent) private var openAgent
 
   var body: some View {
-    ProgressSection(label: "Agents", active: agents.filter(\.running).map(\.id)) {
-      Text("Agents").foregroundStyle(Palette.accent)
+    ProgressSection(label: "Agents", active: agents.filter(\.running).map(\.id), pane: pane) {
+      Text("Agents")
       Text("· \(agents.filter(\.running).count) working").foregroundStyle(Palette.muted)
     } content: {
       ForEach(agents) { agent in

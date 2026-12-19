@@ -57,6 +57,7 @@ extension NeedRow {
   struct Source: Decodable, Sendable, Hashable {
     struct Need: Decodable, Sendable, Hashable {
       let state: String
+      let action: String
       let pulls: [String]
     }
 
@@ -64,6 +65,8 @@ extension NeedRow {
   }
 
   public var needMark: NeedMark? { mark.flatMap(NeedMark.init) }
+
+  public var needAction: String? { source?.need?.action }
 
   public var needTone: String? { source?.need.flatMap { Contract.shared.needTones[$0.state] } }
 

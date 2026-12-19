@@ -31,9 +31,8 @@ struct SubagentReplyField: View {
   let error: String?
   let send: () async -> Void
   @FocusState private var focused: Bool
-
-  private static let height: CGFloat = 44
-  private static let button: CGFloat = 32
+  @State private var dictation = Dictation()
+  @State private var sendsHeard = false
 
   private var empty: Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
@@ -41,40 +40,36 @@ struct SubagentReplyField: View {
     VStack(alignment: .leading, spacing: Space.xs) {
       if let error { Text(error).font(.system(size: 12.5)).foregroundStyle(Palette.red) }
 
-      HStack(spacing: Space.xs) {
-        TextField(prompt, text: $text)
-          .textFieldStyle(.plain)
-          .font(.system(size: 14))
-          .focused($focused)
-          .disabled(sending)
-          .onSubmit(submit)
-
-        Button("Send", systemImage: "arrow.up", action: submit)
-          .labelStyle(.iconOnly)
-          .font(.system(size: 13, weight: .bold))
-          .foregroundStyle(empty ? Palette.dim : Palette.onAccent)
-          .frame(width: Self.button, height: Self.button)
-          .background(empty ? Palette.text.opacity(0.08) : Palette.accent, in: .circle)
-          .contentShape(.circle)
-          .buttonStyle(.plain)
-          .disabled(sending || empty)
-          .help("Send (Return)")
-      }
-      .padding(.leading, Space.md + 2)
-      .padding(.trailing, (Self.height - Self.button) / 2)
-      .frame(height: Self.height)
-      .background(.black.opacity(0.22), in: .capsule)
-      .overlay { Capsule().strokeBorder(focused ? Palette.accent.opacity(0.45) : Palette.text.opacity(0.08)) }
-      .contentShape(.capsule)
-      .onTapGesture { focused = true }
+      ComposerCard<EmptyView>(
+        text: $text, focused: $focused, placeholder: prompt, dictation: dictation, canSend: !empty && !sending,
+        chips: nil, send: submit, slim: !dictation.active
+      )
+      .composerControls()
+      .composerPlace("subagent")
+      .disabled(sending)
     }
     .padding(.horizontal, 26)
     .padding(.vertical, Space.md)
     .overlay(alignment: .top) { Rectangle().fill(Palette.text.opacity(0.07)).frame(height: 1) }
+    .onChange(of: dictation.active) { _, active in
+      if !active, sendsHeard {
+        sendsHeard = false
+        submit()
+      }
+    }
+    .onDisappear { dictation.cancel() }
   }
 
   private func submit() {
-    guard !empty, !sending else { return }
+    guard !sending else { return }
+
+    if dictation.active {
+      sendsHeard = true
+
+      return dictation.finish()
+    }
+
+    guard !empty else { return }
 
     Task { await send() }
   }

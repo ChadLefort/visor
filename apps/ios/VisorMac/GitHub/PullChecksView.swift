@@ -8,7 +8,7 @@ struct PullChecksView: View {
   let changed: () async -> Void
   @State private var chosen: GithubCheck.ID?
 
-  static let side: CGFloat = 300
+  static let side: CGFloat = 279
 
   private var shown: GithubCheck? {
     checks.first { $0.id == chosen } ?? GithubCheck.byWorkflow(checks).first?.checks.first
@@ -141,11 +141,13 @@ private struct CheckDetail: View {
         }
       }
 
-      HStack(spacing: Space.md) {
+      HStack(spacing: Space.xs) {
         if let runId = check.runId {
-          Button("Refresh log", systemImage: "arrow.triangle.2.circlepath") {
+          Button {
             reads += 1
             Task { await load() }
+          } label: {
+            Label("Refresh log", systemImage: "arrow.triangle.2.circlepath").quietAction()
           }
           .disabled(run.loading)
 
@@ -155,19 +157,22 @@ private struct CheckDetail: View {
               .disabled(run.value?.failed != true)
             Button(Rerun.all.title, systemImage: "arrow.clockwise") { rerun = .all }
           } label: {
-            HStack(spacing: 6) {
+            HStack(spacing: Space.xs) {
               Image(systemName: "play")
               Text("Re-run")
               Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold))
             }
+            .quietAction()
           }
           .menuStyle(.button)
           .menuIndicator(.hidden)
           .fixedSize()
           .disabled(run.value == nil || run.value?.run.state == .running)
 
-          Button("Actions run", systemImage: "point.3.connected.trianglepath.dotted") {
+          Button {
             app.path.append(.run(repository, runId))
+          } label: {
+            Label("Actions run", systemImage: "point.3.connected.trianglepath.dotted").quietAction()
           }
         }
 
@@ -176,7 +181,7 @@ private struct CheckDetail: View {
             link: link, title: check.runId == nil ? "Details" : "GitHub", help: "Open this check on GitHub")
         }
       }
-      .buttonStyle(TextButtonStyle())
+      .buttonStyle(.plain)
     }
   }
 

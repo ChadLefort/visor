@@ -12,8 +12,7 @@ struct JiraBoardChooser: View {
   @State private var query = ""
   @State private var busy = false
   @State private var failed: [String] = []
-  @State private var keyed: Int?
-  @FocusState private var typing: Bool
+  @State private var keyed: String?
 
   private var typed: String { query.trimmingCharacters(in: .whitespaces) }
   private var searches: Bool { list.value?.complete == false && !typed.isEmpty }
@@ -35,53 +34,61 @@ struct JiraBoardChooser: View {
     return saved + JiraBoardList.grouped(shown).map { ($0.name, $0.key, $0.boards) }
   }
 
+  private var rows: [(id: String, board: JiraBoardSummary)] {
+    groups.flatMap { group in group.boards.map { (Self.row($0, in: group.title), $0) } }
+  }
+
+  private static func row(_ board: JiraBoardSummary, in group: String) -> String { "\(group):\(board.id)" }
+
   var body: some View {
-    PopoverPanel(width: PopoverWidth.rich) {
-      PickerSearch(prompt: "Find a board", text: $query, typing: $typing) {
-        if let first = groups.first?.boards.first { choose(first) }
-      }
+    VStack(spacing: 0) {
+      PopoverSearchField(prompt: "Find a board", text: $query, width: PopoverWidth.rich)
+        .onSubmit {
+          if let first = groups.first?.boards.first { choose(first) }
+        }
 
-      if !failed.isEmpty {
-        Label("Couldn't read \(failed.joined(separator: ", ")) again.", systemImage: "exclamationmark.triangle.fill")
-          .font(.system(size: 13)).foregroundStyle(Palette.red).padding(Space.sm)
-      }
+      PopoverPanel(width: PopoverWidth.rich) {
+        if !failed.isEmpty {
+          Label("Couldn't read \(failed.joined(separator: ", ")) again.", systemImage: "exclamationmark.triangle.fill")
+            .font(.system(size: 13)).foregroundStyle(Palette.red).padding(Space.sm)
+        }
 
-      if let problem = status { PopoverNote(problem) }
+        if let problem = status { PopoverNote(problem) }
 
-      ForEach(Array(groups.enumerated()), id: \.offset) { index, group in
-        if index > 0 { PopoverSeparator() }
-        PopoverHeading(group.title, note: group.note)
+        ForEach(Array(groups.enumerated()), id: \.offset) { index, group in
+          if index > 0 { PopoverSeparator() }
+          PopoverHeading(group.title, note: group.note)
 
-        ForEach(group.boards) { board in
-          PopoverRow(
-            board.name, detail: board.id == defaultId ? "\(board.typeLabel) · Default" : board.typeLabel,
-            selected: board.id == current, highlighted: keyed == board.id
-          ) {
-            choose(board)
-          } lead: {
-            BrandMark.jira.image.resizable().renderingMode(.template).scaledToFit().frame(width: 14, height: 14)
-              .foregroundStyle(Palette.blue)
-          }
-          .contextMenu {
-            if board.id != defaultId {
-              Button("Set as default", systemImage: "star") { Task { await makeDefault(board) } }
+          ForEach(group.boards) { board in
+            PopoverRow(
+              board.name, detail: board.id == defaultId ? "\(board.typeLabel) · Default" : board.typeLabel,
+              selected: board.id == current, highlighted: keyed == Self.row(board, in: group.title)
+            ) {
+              choose(board)
+            } lead: {
+              BrandMark.jira.image.resizable().renderingMode(.template).scaledToFit().frame(width: 14, height: 14)
+                .foregroundStyle(Palette.blue)
+            }
+            .contextMenu {
+              if board.id != defaultId {
+                Button("Set as default", systemImage: "star") { Task { await makeDefault(board) } }
+              }
             }
           }
         }
-      }
 
-      PopoverSeparator()
-      PopoverRow("Refresh boards") {
-        Task { await refresh() }
-      } lead: {
-        Image(systemName: "arrow.clockwise").font(.system(size: 13)).foregroundStyle(Palette.muted)
+        PopoverSeparator()
+        PopoverRow("Refresh boards") {
+          Task { await refresh() }
+        } lead: {
+          Image(systemName: "arrow.clockwise").font(.system(size: 13)).foregroundStyle(Palette.muted)
+        }
       }
     }
     .disabled(busy)
-    .popoverKeys(groups.flatMap { $0.boards.map(\.id) }, highlighted: $keyed) { id in
-      if let board = groups.lazy.flatMap(\.boards).first(where: { $0.id == id }) { choose(board) }
+    .popoverKeys(rows.map(\.id), highlighted: $keyed) { id in
+      if let board = rows.first(where: { $0.id == id })?.board { choose(board) }
     }
-    .onAppear { typing = true }
     .task { await list.load(app.client) { try await $0.jiraBoardList() } }
     .task(id: searches ? typed : "") {
       guard searches else { return }

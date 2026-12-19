@@ -27,13 +27,12 @@ struct JiraView: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      VStack(spacing: DesktopPage.gap) {
-        header
-        controls
+      if shown != .search {
+        top
+          .padding(.horizontal, Space.lg)
+          .padding(.top, DesktopPage.top)
+          .padding(.bottom, DesktopPage.gap)
       }
-      .padding(.horizontal, Space.lg)
-      .padding(.top, DesktopPage.top)
-      .padding(.bottom, DesktopPage.gap)
 
       content
     }
@@ -59,6 +58,13 @@ struct JiraView: View {
       ForEach(choice.moves) { move in
         Button(move.status) { Task { await page.take(move, for: choice.issue, noting: choice.column, app: app) } }
       }
+    }
+  }
+
+  private var top: some View {
+    VStack(spacing: DesktopPage.gap) {
+      header
+      controls
     }
   }
 
@@ -111,7 +117,7 @@ struct JiraView: View {
     }
   }
 
-  private var searchPrompt: String { "Search \(JiraSearchResults.projects(board)), then press Return" }
+  private var searchPrompt: String { "Search \(page.searchScope), then press Return" }
 
   private func choose(_ id: Int) {
     page.column = nil
@@ -144,7 +150,7 @@ struct JiraView: View {
   @ViewBuilder
   private var content: some View {
     if shown == .search {
-      JiraSearchResults(page: page, cursor: $cursor, open: open)
+      JiraSearchResults(page: page, cursor: $cursor, open: open) { top }
     } else if let board, page.issues != nil {
       let cards = page.cards(board)
 

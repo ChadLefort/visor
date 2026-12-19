@@ -11,7 +11,7 @@ struct ToolbarOverview: View {
 
     HStack(spacing: Space.xs) {
       if let place {
-        Text(place).font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.text)
+        Text(place).font(.system(size: 14, weight: .medium)).foregroundStyle(Palette.text)
           .padding(.trailing, Space.xs)
       }
 
@@ -30,24 +30,29 @@ struct ToolbarOverview: View {
     .padding(.leading, Space.xs)
   }
 
+  @ViewBuilder
   private func chip(
     _ count: Int, one: String, many: String, symbol: String, @ViewBuilder items: () -> some View
   ) -> some View {
-    Menu {
-      items()
-    } label: {
-      HStack(spacing: 6) {
-        Image(systemName: symbol).font(.system(size: 13)).foregroundStyle(Palette.accent)
-        Text(count, format: .number).font(.system(size: 13, weight: .semibold)).monospacedDigit()
-        Text(count == 1 ? one : many).font(.system(size: 13))
-      }
-      .foregroundStyle(Palette.text)
-      .boardChip()
+    let label = HStack(spacing: 6) {
+      Image(systemName: symbol).font(.system(size: 13)).foregroundStyle(Palette.accent)
+      Text(count, format: .number).font(.mono(14)).foregroundStyle(Palette.text)
+      Text(count == 1 ? one : many).font(.system(size: 14)).foregroundStyle(Palette.muted)
     }
-    .menuStyle(.button)
-    .buttonStyle(.plain)
-    .menuIndicator(.hidden)
-    .disabled(count == 0)
-    .fixedSize()
+    .boardChip()
+
+    if count == 0 {
+      label.accessibilityElement(children: .combine)
+    } else {
+      Menu {
+        items()
+      } label: {
+        label
+      }
+      .menuStyle(.button)
+      .buttonStyle(.plain)
+      .menuIndicator(.hidden)
+      .fixedSize()
+    }
   }
 }

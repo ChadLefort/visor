@@ -143,17 +143,21 @@ struct ServerMeterBar: View {
           .lineLimit(1)
           .frame(width: 64, alignment: .leading)
 
-        GeometryReader { geometry in
-          ZStack(alignment: .leading) {
-            RoundedRectangle(cornerRadius: 4, style: .continuous)
-              .fill(Palette.borderSubtle)
+        #if os(macOS)
+          SegmentedBar(fraction: clamped / 100, tint: ServerState.toneColor(percent))
+        #else
+          GeometryReader { geometry in
+            ZStack(alignment: .leading) {
+              RoundedRectangle(cornerRadius: 4, style: .continuous)
+                .fill(Palette.borderSubtle)
 
-            RoundedRectangle(cornerRadius: 4, style: .continuous)
-              .fill(ServerState.toneColor(percent))
-              .frame(width: max(clamped > 0 ? 3 : 0, geometry.size.width * clamped / 100))
+              RoundedRectangle(cornerRadius: 4, style: .continuous)
+                .fill(ServerState.toneColor(percent))
+                .frame(width: max(clamped > 0 ? 3 : 0, geometry.size.width * clamped / 100))
+            }
           }
-        }
-        .frame(height: 8)
+          .frame(height: 8)
+        #endif
 
         Text(ServerText.percent(percent))
           .font(ServerType.value)

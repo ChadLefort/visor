@@ -13,10 +13,12 @@ struct SidebarTools: View {
       ? SidebarFound(
         search, place: place, dashboard: app.dashboard, waiting: Set(app.live.needs.rows.compactMap(\.conversation)))
       : nil
-    let closes = search.open && !search.active
+    let closes = search.open || !search.query.isEmpty
 
     HStack(spacing: Space.xxs) {
       Button(closes ? "Close search" : scope.prompt, systemImage: closes ? "xmark" : "magnifyingglass") {
+        if closes { search.query = "" }
+
         search.open = !closes
       }
       .help(closes ? "Close search" : scope.prompt)

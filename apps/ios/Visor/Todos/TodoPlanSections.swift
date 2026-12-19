@@ -8,12 +8,13 @@ struct TodoRepeatSection: View {
 
   var body: some View {
     Section {
-      Picker("Repeat", selection: kind) {
-        ForEach(kinds, id: \.self) { Text($0.label).tag($0) }
-      }
-      .segmentedTabs(kind.wrappedValue)
       #if os(macOS)
-        .labelsHidden()
+        DeskSegments(label: "Repeat", selection: kind, choices: kinds.map { ($0, $0.label) })
+      #else
+        Picker("Repeat", selection: kind) {
+          ForEach(kinds, id: \.self) { Text($0.label).tag($0) }
+        }
+        .segmentedTabs(kind.wrappedValue)
       #endif
 
       if TodoRepeat(schedule) == .weekly { WeekdayPicker(days: days) }

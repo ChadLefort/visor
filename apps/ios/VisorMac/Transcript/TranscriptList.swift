@@ -30,15 +30,17 @@ final class TranscriptController: NSViewController, TranscriptShowing {
   var tapped: () -> Void = {}
   var content: (String) -> AnyView = { _ in AnyView(EmptyView()) }
   private let scroll: TranscriptScroll
+  private static let pad = (top: Space.lg, bottom: Space.xl)
   private let rows = TranscriptRowFrames(
-    top: Space.lg, side: ReadingColumn.side, bottom: Space.xl, keepsWidths: false, spacing: Space.xl,
+    top: pad.top, side: ReadingColumn.side, bottom: pad.bottom, keepsWidths: false, spacing: Space.xl,
     widest: ReadingColumn.width(in:))
   private var widening = WindowLook.shared.readingWidth
   private let list = NSScrollView()
   // oxlint-disable-next-line visor/comments -- the macOS toolbar does not fade AppKit scroll views
-  /// The window's toolbar doesn't fade an AppKit scroll view as it does SwiftUI's, so rows fade out over the bars
-  /// above the transcript and show the window's glass there rather than a painted band.
+  /// The window's toolbar doesn't fade an AppKit scroll view as it does SwiftUI's, so rows blur and fade out over the
+  /// bars above the transcript and before the composer's stack below it, showing the window's glass there.
   private let edge = CAGradientLayer()
+  private let blurs = (top: EdgeBlur(solidAtTop: true), bottom: EdgeBlur(solidAtTop: false))
   private let document = TranscriptDocument()
   private var hosted: [String: TranscriptRow] = [:]
   private var ids: [String] = []
@@ -71,8 +73,10 @@ final class TranscriptController: NSViewController, TranscriptShowing {
     list.contentView.postsBoundsChangedNotifications = true
     list.setAccessibilityIdentifier("transcript")
     list.wantsLayer = true
-    edge.colors = [NSColor.clear.cgColor, NSColor.black.cgColor]
+    edge.colors = [NSColor.clear.cgColor, NSColor.black.cgColor, NSColor.black.cgColor, NSColor.clear.cgColor]
     list.layer?.mask = edge
+    list.addSubview(blurs.top)
+    list.addSubview(blurs.bottom)
     document.laidOut = { [weak self] in self?.arrange() }
     document.pressed = { [weak self] in self?.tapped() }
 
@@ -143,8 +147,18 @@ final class TranscriptController: NSViewController, TranscriptShowing {
     edge.frame = list.bounds
     edge.startPoint = CGPoint(x: 0.5, y: top)
     edge.endPoint = CGPoint(x: 0.5, y: 1 - top)
-    edge.locations = [insets.top / height, min(insets.top + Space.xl, height) / height].map { NSNumber(value: $0) }
+    let fade = Self.pad
+    let shown = max(insets.top + fade.top, height - insets.bottom)
+    let stops = [insets.top, insets.top + fade.top, max(shown - fade.bottom, insets.top + fade.top), shown]
+
+    edge.locations = stops.map { NSNumber(value: min(max($0, 0), height) / height) }
     CATransaction.commit()
+    blurs.top.frame = band(stops[0], stops[1], in: height)
+    blurs.bottom.frame = band(stops[2], stops[3], in: height)
+  }
+
+  private func band(_ from: CGFloat, _ to: CGFloat, in height: CGFloat) -> CGRect {
+    CGRect(x: 0, y: list.isFlipped ? from : height - to, width: list.bounds.width, height: max(to - from, 0))
   }
 
   func toLatest() {
@@ -435,13 +449,17 @@ final class TranscriptController: NSViewController, TranscriptShowing {
     stale.remove(id)
   }
 
+  private func ownerWidth(in row: CGFloat) -> CGFloat? {
+    widening > 0 ? nil : CGFloat(OwnerMessageWidth.shared.width(in: row))
+  }
+
   private func hosting(_ id: String) -> AnyView {
     let width = rows.rowWidth(across: across)
 
     return AnyView(
       content(id)
         .id(id)
-        .environment(\.ownerMessageWidth, OwnerMessageWidth.shared.width(in: width))
+        .environment(\.ownerMessageWidth, ownerWidth(in: width))
         .frame(maxWidth: .infinity, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
         .onGeometryChange(for: CGFloat.self) {
@@ -496,4 +514,25 @@ private final class TranscriptDocument: NSView {
     pressed()
     super.mouseDown(with: event)
   }
+}
+
+private final class EdgeBlur: NSVisualEffectView {
+  init(solidAtTop: Bool) {
+    super.init(frame: .zero)
+    blendingMode = .withinWindow
+    material = .underWindowBackground
+    state = .active
+    maskImage = NSImage(size: NSSize(width: 1, height: 24), flipped: false) { rect in
+      NSGradient(starting: solidAtTop ? .clear : .black, ending: solidAtTop ? .black : .clear)?.draw(
+        in: rect, angle: 90)
+
+      return true
+    }
+    maskImage?.resizingMode = .stretch
+  }
+
+  @available(*, unavailable)
+  required init?(coder: NSCoder) { nil }
+
+  override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }

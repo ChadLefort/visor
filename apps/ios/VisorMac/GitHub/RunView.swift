@@ -35,7 +35,6 @@ struct RunView: View {
       .detailColumn()
     }
     .scrollIndicators(.never)
-    .scrollEdgeEffectHidden(true, for: .top)
     .pageTitle(detail?.run.heading ?? "Run \(id)", subtitle: "\(repository) · run \(String(id))")
     .overlay { ResourceStatus(resource: run, failure: "Can't read this run", ghosted: true) }
     .task(id: detail?.run.state) {

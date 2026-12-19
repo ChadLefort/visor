@@ -8,73 +8,69 @@ struct TodoRowsContext {
   let open: (OwnerTodo) -> Void
 }
 
+private enum TodoRun: Equatable {
+  case working(needsYou: Bool)
+  case unknown
+  case idle
+
+  init(_ work: TodoWork?) {
+    switch work?.state {
+    case TodoFilter.State.inProgress.rawValue: self = .working(needsYou: false)
+    case TodoFilter.State.needsYou.rawValue: self = .working(needsYou: true)
+    case "unknown": self = .unknown
+    default: self = .idle
+    }
+  }
+}
+
 struct TodoListRow: View {
+  static let lead: CGFloat = 18
+
   @Environment(AppModel.self) private var app
   let todo: OwnerTodo
   let rows: TodoRowsContext
   var sortable = true
   var chosen = false
   @State private var hovering = false
-
-  private static let height: CGFloat = 48
-  private static let radius: CGFloat = 12
-  private static let line: CGFloat = 36
-  private static let titleLine: CGFloat = 25
+  @State private var deleting = false
 
   var body: some View {
-    let shape = RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
     let work = rows.work[todo.id]
+    let run = TodoRun(work)
+    let near = hovering || chosen || rows.opened == todo.id
 
-    HStack(spacing: Space.sm) {
-      HStack(alignment: .top, spacing: Space.sm) {
-        grip
-        TodoCheck(todo: todo)
+    HStack(spacing: 14) {
+      TodoCheck(todo: todo).frame(height: 30)
 
-        TitleAndChips {
-          title
-          WrappingRow(spacing: Space.xs) { chips(working: work?.key) }
-        }
-        .padding(.vertical, Space.xxs)
-        .frame(minHeight: Self.line)
+      VStack(alignment: .leading, spacing: 6) {
+        title
+        TodoDetails(todo: todo, working: work?.key)
       }
+      .frame(maxWidth: .infinity, alignment: .leading)
 
-      if !todo.done {
-        HStack(spacing: Space.sm) {
+      HStack(spacing: Space.sm) {
+        if !todo.done {
+          progress(run, work: work)
           due
-          start(work)
         }
-        .fixedSize()
+
+        actions(run, shown: near)
       }
     }
-    .padding(EdgeInsets(top: 5, leading: 1, bottom: 5, trailing: 13))
-    .frame(minHeight: Self.height)
-    .background { surface(shape) }
-    .overlay { shape.strokeBorder(edge).animation(DeskMotion.hover, value: edge) }
-    .contentShape(shape)
+    .padding(.leading, Self.lead)
+    .padding(.trailing, Space.sm)
+    .padding(.vertical, 14)
+    .overlay(alignment: .leading) { grip(shown: near) }
+    .contentShape(.rect)
     .onHover { hovering = $0 }
-    .accessibilityAction(named: "Edit") { rows.open(todo) }
-    .todoMenu(todo) { rows.open(todo) }
-  }
-
-  @ViewBuilder private func surface(_ shape: RoundedRectangle) -> some View {
-    let lift = Palette.text.opacity(hovering ? 0.04 : 0)
-
-    if todo.done {
-      shape.fill(lift).animation(DeskMotion.hover, value: hovering)
-    } else {
-      Color.clear.windowSurface(WindowLayer.card, in: shape)
-        .overlay { shape.fill(lift).animation(DeskMotion.hover, value: hovering) }
-    }
-  }
-
-  private var edge: Color {
-    rows.opened == todo.id || chosen ? Palette.accent : hovering ? Palette.border : Palette.borderSubtle
+    .accessibilityAction(named: "Open details") { rows.open(todo) }
+    .todoMenu(todo, deleting: $deleting) { rows.open(todo) }
   }
 
   // oxlint-disable-next-line visor/comments -- SwiftUI List onMove takes the drag from the whole row
-  // The List takes the drag itself, from anywhere on the row.
-  private var grip: some View {
-    Grid(horizontalSpacing: 3, verticalSpacing: 3) {
+  // The List takes the drag itself, from anywhere on the row; the grip only shows where to hold.
+  private func grip(shown: Bool) -> some View {
+    Grid(horizontalSpacing: 2.5, verticalSpacing: 2.5) {
       ForEach(0..<3, id: \.self) { _ in
         GridRow {
           Circle().frame(width: 2.5, height: 2.5)
@@ -82,108 +78,176 @@ struct TodoListRow: View {
         }
       }
     }
-    .foregroundStyle(hovering ? Palette.muted : Palette.dim)
-    .frame(width: 24, height: Self.line)
-    .opacity(sortable ? 1 : 0)
+    .foregroundStyle(Palette.dim)
+    .frame(width: Self.lead)
+    .opacity(sortable && shown ? 1 : 0)
+    .animation(DeskMotion.hover, value: shown)
+    .allowsHitTesting(false)
     .accessibilityHidden(true)
   }
 
   private var title: some View {
     Text(todo.title)
-      .font(.system(size: 16, weight: todo.done ? .regular : .medium))
+      .font(.system(size: 15, weight: todo.done ? .regular : .medium))
       .foregroundStyle(todo.done ? Palette.dim : Palette.text)
       .strikethrough(todo.done, color: Palette.dim)
       .lineLimit(1)
-      .frame(minHeight: Self.titleLine)
       .help(todo.title)
   }
 
   @ViewBuilder private var due: some View {
     if let words = todo.dueWords, let at = todo.due {
       HStack(spacing: Space.xxs) {
-        Image(systemName: "calendar")
-        Text(Self.moment(words, at))
+        Image(systemName: "calendar").font(.system(size: 12)).accessibilityHidden(true)
+        Text(TodoDetails.moment(words, at))
       }
-      .font(.system(size: 12))
-      .foregroundStyle(todo.overdue ? Palette.yellow : Palette.muted)
+      .font(.system(size: 14))
+      .foregroundStyle(todo.dueTint)
+      .monospacedDigit()
       .lineLimit(1)
       .fixedSize()
-      .padding(.horizontal, Space.xxs)
     }
   }
 
-  @ViewBuilder private func start(_ work: TodoWork?) -> some View {
-    switch work?.state {
-    case TodoFilter.State.inProgress.rawValue, TodoFilter.State.needsYou.rawValue:
-      progress(work)
-    case "unknown":
-      TodoChip("Unknown")
-    default:
-      Button("Start chat", systemImage: "play") { Task { await startChat() } }
-        .buttonStyle(BoardButtonStyle(prominent: true, height: 30))
-        .help("Start a chat that works on this todo")
+  @ViewBuilder private func progress(_ run: TodoRun, work: TodoWork?) -> some View {
+    switch run {
+    case .working(let needsYou):
+      let words = needsYou ? "Needs you" : "Working"
+      let chat = app.dashboard?.conversations.first { $0.key == work?.key }
+      let there = work?.on.flatMap { URL(string: $0)?.host() ?? $0 }
+
+      let label = HStack(spacing: Space.xxs) {
+        StatusIcon(status: chat?.status ?? (needsYou ? .waiting : .running)).scaleEffect(0.7)
+          .frame(width: 14, height: 14)
+        Text(there.map { "\(words) on \($0)" } ?? words)
+      }
+      .font(.system(size: 14, weight: .medium))
+      .foregroundStyle(needsYou ? Palette.yellow : Palette.accent)
+      .lineLimit(1)
+      .fixedSize()
+
+      if there == nil, let key = work?.key {
+        Button {
+          app.show([.conversation(key)])
+        } label: {
+          label
+        }.buttonStyle(.plain)
+      } else {
+        label
+      }
+    case .unknown:
+      Text("Unknown").font(.system(size: 14)).foregroundStyle(Palette.dim).fixedSize()
+    case .idle:
+      EmptyView()
     }
   }
 
-  @ViewBuilder private func progress(_ work: TodoWork?) -> some View {
-    let needsYou = work?.state == TodoFilter.State.needsYou.rawValue
-    let words = needsYou ? "Needs you" : "Working"
-    let chat = app.dashboard?.conversations.first { $0.key == work?.key }
-    let there = work?.on.flatMap { URL(string: $0)?.host() ?? $0 }
+  private func actions(_ run: TodoRun, shown: Bool) -> some View {
+    HStack(spacing: 2) {
+      if !todo.done, run == .idle {
+        Button("Start chat", systemImage: "play") { Task { await app.startChat(todo) } }
+          .buttonStyle(TodoStartStyle())
+          .help("Start a chat that works on this todo")
+      }
 
-    TodoChip(
-      there.map { "\(words) on \($0)" } ?? words, tone: needsYou ? .warning : .accent,
-      action: there == nil ? work?.key.map { key in { app.show([.conversation(key)]) } } : nil
-    ) {
-      StatusIcon(status: chat?.status ?? (needsYou ? .waiting : .running)).chipMark()
+      Menu("More", systemImage: "ellipsis") {
+        TodoMenuItems(todo: todo, open: { rows.open(todo) }) { deleting = true }
+      }
+      .menuStyle(.button)
+      .menuIndicator(.hidden)
+      .buttonStyle(QuietButtonStyle())
+      .help("More")
+    }
+    .labelStyle(TodoActionLabel())
+    .font(.system(size: 13))
+    .opacity(shown ? 1 : 0)
+    .animation(DeskMotion.hover, value: shown)
+  }
+}
+
+private struct TodoActionLabel: LabelStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.icon.frame(width: 32, height: 32)
+  }
+}
+
+private struct TodoStartStyle: ButtonStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .foregroundStyle(Palette.accent)
+      .background(Palette.accent.opacity(configuration.isPressed ? 0.2 : 0.12), in: .circle)
+      .overlay { Circle().strokeBorder(Palette.accent.opacity(0.35)) }
+      .contentShape(.circle)
+  }
+}
+
+struct TodoDetails: View {
+  @Environment(AppModel.self) private var app
+  let todo: OwnerTodo
+  let working: String?
+
+  var body: some View {
+    let items = details
+
+    if !items.isEmpty {
+      HStack(spacing: 6) {
+        ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+          if index > 0 { Text("·").foregroundStyle(Palette.dim).accessibilityHidden(true) }
+
+          item.view
+        }
+      }
+      .font(.system(size: 14))
+      .foregroundStyle(Palette.muted)
+      .lineLimit(1)
     }
   }
 
-  @ViewBuilder private func chips(working: String?) -> some View {
+  private var details: [TodoDetail] {
     let keys = Set(todo.conversationKeys ?? []).subtracting(working.map { [$0] } ?? [])
     let linked = app.dashboard?.conversations.filter { keys.contains($0.key) } ?? []
     let links = todo.urls?.count ?? 0
     let answered = linked.allSatisfy { $0.status == .waiting || $0.status == .completed }
+    var items: [TodoDetail] = []
 
-    if let ticket = todo.ticket {
-      TodoChip(ticket, mono: true, tint: Palette.blue) { Image("Brand-Jira").resizable().scaledToFit() }
-    }
+    if let ticket = todo.ticket { items.append(TodoDetail(ticket, lead: .jira, mono: true, tint: Palette.blue)) }
 
     if let path = todo.project {
       let project = app.dashboard?.projects?.first { $0.path == path }
 
-      TodoChip(project?.name ?? ProjectGroups.repositoryName(path)) {
-        if let project { ProjectIcon(project: project, size: 14) } else { Image(systemName: "folder") }
+      items.append(
+        TodoDetail(
+          project?.name ?? ProjectGroups.repositoryName(path), lead: .project(project),
+          tint: project?.tint == nil ? nil : Palette.text))
+    }
+
+    if let repeating { items.append(TodoDetail(repeating, lead: .symbol("repeat"))) }
+
+    items += linked.map { chat in
+      TodoDetail(chat.summary, lead: .chat(chat), id: chat.key, flexible: true) {
+        app.show([.conversation(chat.key)])
       }
     }
 
-    if let repeating { TodoChip(repeating) { Image(systemName: "repeat") } }
-
-    ForEach(linked) { chat in
-      TodoChip(chat.summary, action: { app.show([.conversation(chat.key)]) }) {
-        StatusIcon(status: chat.status, question: chat.status == .waiting).chipMark()
-      }
-      .help("Open \(chat.summary)")
-    }
-
-    ForEach(runs) { cron in
-      if let next = cron.nextRun {
-        TodoChip("Next \(Self.moment(next.formatted(.dateTime.month(.abbreviated).day()), next))") {
-          Image(systemName: "clock")
-        }
-        .help(cron.title)
+    items += runs.compactMap { cron in
+      cron.nextRun.map { next in
+        TodoDetail(
+          "Next \(Self.moment(next.formatted(.dateTime.month(.abbreviated).day()), next))", lead: .symbol("clock"),
+          id: cron.id)
       }
     }
 
-    if links > 0 { TodoChip(links == 1 ? "1 link" : "\(links) links") { Image(systemName: "link") } }
+    if links > 0 { items.append(TodoDetail(links == 1 ? "1 link" : "\(links) links", lead: .symbol("link"))) }
 
     if !todo.done, working == nil, !linked.isEmpty, answered {
-      TodoChip(
-        "Done? Check it off", tone: .accent, action: { app.toggle(todo) }, lead: { Image(systemName: "checkmark") })
+      items.append(
+        TodoDetail("Done? Check it off", lead: .symbol("checkmark"), tint: Palette.accent) { app.toggle(todo) })
     }
+
+    return items
   }
 
-  private static func moment(_ day: String, _ at: Date) -> String {
+  static func moment(_ day: String, _ at: Date) -> String {
     "\(day), \(at.formatted(date: .omitted, time: .shortened))"
   }
 
@@ -203,130 +267,62 @@ struct TodoListRow: View {
     case let kind: "Repeats \(kind.rawValue)"
     }
   }
-
-  private func startChat() async {
-    guard let started = await app.attempt("Couldn't start the todo", { [todo] in try await $0.start(todo) }) ?? nil
-    else { return }
-
-    await app.openStarted(started)
-  }
 }
 
-private struct TitleAndChips: Layout {
-  private static let least: CGFloat = 144
-  // oxlint-disable-next-line visor/comments -- Layout runs off the main actor in Swift 6
-  /// The layout, run off the main actor, can't read `Space`.
-  private static let gap: CGFloat = 12
-  private static let lineGap: CGFloat = 4
-
-  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-    let frames = place(subviews, width: proposal.width)
-
-    return CGSize(width: proposal.width ?? frames.map(\.maxX).max() ?? 0, height: frames.map(\.maxY).max() ?? 0)
+private struct TodoDetail: Identifiable {
+  enum Lead {
+    case symbol(String)
+    case jira
+    case project(Project?)
+    case chat(Ticket)
   }
 
-  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-    for (subview, frame) in zip(subviews, place(subviews, width: bounds.width)) {
-      subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: .init(frame.size))
-    }
-  }
-
-  private func place(_ subviews: Subviews, width: CGFloat?) -> [CGRect] {
-    guard let first = subviews.first, let last = subviews.last, subviews.count == 2 else { return [] }
-
-    let title = first.sizeThatFits(.unspecified)
-    let chips = last.sizeThatFits(.unspecified)
-    let width = width ?? title.width + Self.gap + chips.width
-
-    if chips.width == 0 {
-      return [CGRect(x: 0, y: 0, width: min(title.width, width), height: title.height), .zero]
-    }
-
-    if Self.least + Self.gap + chips.width <= width {
-      let height = max(title.height, chips.height)
-      let room = width - Self.gap - chips.width
-
-      return [
-        CGRect(x: 0, y: (height - title.height) / 2, width: min(title.width, room), height: title.height),
-        CGRect(x: width - chips.width, y: (height - chips.height) / 2, width: chips.width, height: chips.height),
-      ]
-    }
-
-    let wrapped = last.sizeThatFits(ProposedViewSize(width: width, height: nil))
-
-    return [
-      CGRect(x: 0, y: 0, width: min(title.width, width), height: title.height),
-      CGRect(x: 0, y: title.height + Self.lineGap, width: wrapped.width, height: wrapped.height),
-    ]
-  }
-}
-
-private struct TodoChip<Lead: View>: View {
-  enum Tone { case plain, accent, warning }
-
+  let id: String
   let text: String
-  var tone = Tone.plain
+  let lead: Lead
   var mono = false
   var tint: Color?
+  var flexible = false
   var action: (() -> Void)?
-  let lead: Lead
-  @State private var hovering = false
 
   init(
-    _ text: String, tone: Tone = .plain, mono: Bool = false, tint: Color? = nil, action: (() -> Void)? = nil,
-    @ViewBuilder lead: () -> Lead
+    _ text: String, lead: Lead, id: String? = nil, mono: Bool = false, tint: Color? = nil, flexible: Bool = false,
+    action: (() -> Void)? = nil
   ) {
+    self.id = id ?? text
     self.text = text
-    self.tone = tone
+    self.lead = lead
     self.mono = mono
     self.tint = tint
+    self.flexible = flexible
     self.action = action
-    self.lead = lead()
   }
 
-  var body: some View {
+  @ViewBuilder var view: some View {
     if let action {
-      Button(action: action) { pill }.buttonStyle(.plain).onHover { hovering = $0 }
+      Button(action: action) { label.contentShape(.rect) }.buttonStyle(.plain).pointerStyle(.link).help(text)
     } else {
-      pill
+      label
     }
   }
 
-  private var pill: some View {
+  private var label: some View {
     HStack(spacing: Space.xxs) {
-      lead.frame(width: 14, height: 14)
-      Text(text).font(mono ? .mono(12) : .system(size: 12)).lineLimit(1).frame(maxWidth: 190, alignment: .leading)
-        .fixedSize()
+      mark.frame(width: 14, height: 14).accessibilityHidden(true)
+      Text(text).font(mono ? .mono(13) : nil)
     }
-    .foregroundStyle(color)
-    .padding(.horizontal, Space.xs)
-    .frame(height: 24)
-    .background(tone == .accent ? Palette.accentSoft : WindowLayer.sidebar, in: .capsule)
-    .overlay { Capsule().strokeBorder(border) }
-    .animation(DeskMotion.hover, value: hovering)
+    .foregroundStyle(tint ?? Palette.muted)
+    .frame(minWidth: flexible ? 80 : nil, maxWidth: flexible ? 280 : nil, alignment: .leading)
+    .layoutPriority(flexible ? 0 : 1)
   }
 
-  private var color: Color {
-    switch tone {
-    case .accent: Palette.accent
-    case .warning: Palette.yellow
-    case .plain: tint ?? (hovering ? Palette.text : Palette.muted)
+  @ViewBuilder private var mark: some View {
+    switch lead {
+    case .symbol(let name): Image(systemName: name).font(.system(size: 12))
+    case .jira: BrandMark.jira.image.resizable().renderingMode(.template).scaledToFit().frame(width: 13, height: 13)
+    case .project(let project?): ProjectIcon(project: project, size: 14)
+    case .project(nil): Image(systemName: "folder").font(.system(size: 12))
+    case .chat(let chat): StatusIcon(ticket: chat).scaleEffect(0.7)
     }
   }
-
-  private var border: Color {
-    switch tone {
-    case .accent: Palette.accent.opacity(0.35)
-    case .warning: Palette.yellow.opacity(0.35)
-    case .plain: hovering ? Palette.text.opacity(0.3) : Palette.border
-    }
-  }
-}
-
-extension TodoChip where Lead == EmptyView {
-  init(_ text: String) { self.init(text) { EmptyView() } }
-}
-
-extension StatusIcon {
-  fileprivate func chipMark() -> some View { scaleEffect(0.7).frame(width: 14, height: 14) }
 }

@@ -48,13 +48,13 @@ struct NewChatComposer: View {
       focused = true
     }
     #if os(macOS)
-      .onChange(of: linking || choosingDirectory || choosingPlace) { _, open in if !open { focused = true } }
+      .environment(\.composerHold, ComposerHold(release: { refocus in if refocus { focused = true } }))
     #else
       .sheet(isPresented: $choosingDirectory, onDismiss: { focused = true }) { directoryPicker }
       .sheet(isPresented: $choosingPlace, onDismiss: { focused = true }) { placePicker }
       .sheet(isPresented: $linking, onDismiss: { focused = true }) { linkPicker }
+      .onChange(of: picking) { if !picking { focused = true } }
     #endif
-    .onChange(of: picking) { if !picking { focused = true } }
     .onChange(of: app.compose, initial: true) { _, request in take(request) }
     .onChange(of: directory) { move(to: .directory) }
     .task(id: MentionSearch.query(in: text)) {
@@ -63,6 +63,13 @@ struct NewChatComposer: View {
       }
     }
     .onDisappear { dictation.cancel() }
+    #if os(macOS) && DEBUG
+      // oxlint-disable-next-line visor/comments -- -VisorShow is passed by the screenshot capture script
+      // `-VisorShow newchat` opens the New chat composer over the place shown, so it can be captured.
+      .showsForCapture("newchat", ready: !docked && !NewChatDock.shared.answers && app.compose == nil) {
+        app.compose = NewChatRequest()
+      }
+    #endif
   }
 
   private var card: some View {

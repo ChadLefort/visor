@@ -137,18 +137,33 @@ extension View {
 
   func boardChip(open: Bool = false) -> some View {
     padding(.horizontal, 12)
-      .frame(minHeight: 30)
+      .frame(minHeight: 28)
       .fixedSize()
       .controlGlass(in: .capsule, tint: open ? Palette.accent.opacity(0.3) : nil)
       .contentShape(.capsule)
   }
 
-  func boardField(height: CGFloat = 32) -> some View {
-    textFieldStyle(.plain)
-      .font(.system(size: 13.5))
-      .padding(.horizontal, 11)
+  func boardField(height: CGFloat = BoardField.height) -> some View {
+    modifier(BoardField(height: height))
+  }
+}
+
+struct BoardField: ViewModifier {
+  static let height: CGFloat = 40
+  let height: CGFloat
+  @FocusState private var focused: Bool
+
+  func body(content: Content) -> some View {
+    let shape = RoundedRectangle(cornerRadius: Space.xs, style: .continuous)
+
+    content
+      .textFieldStyle(.plain)
+      .font(.system(size: 16))
+      .focused($focused)
+      .padding(.horizontal, Space.sm)
       .frame(height: height)
-      .background(.black.opacity(0.22), in: .rect(cornerRadius: 10))
-      .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Palette.text.opacity(0.06)) }
+      .windowSurface(Palette.bg, in: shape)
+      .overlay { shape.strokeBorder(focused ? Palette.accent : Palette.border).allowsHitTesting(false) }
+      .animation(DeskMotion.hover, value: focused)
   }
 }

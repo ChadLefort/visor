@@ -24,6 +24,7 @@ struct VisorMacApp: App {
   var body: some Scene {
     Window("Visor", id: VisorWindow.main) {
       WorkspaceView()
+        .terminalAtLaunch()
         .windowBackdrop()
         .followsWindowVisibility()
         .sceneRoot(app)

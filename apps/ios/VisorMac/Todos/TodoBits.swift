@@ -181,72 +181,40 @@ extension OwnerTodo {
     return overdue ? "Overdue · \(day)" : day
   }
 
-  var dueTint: Color {
-    if overdue { return Palette.red }
-
-    return due.map(Calendar.current.isDateInToday) == true ? Palette.yellow : Palette.dim
-  }
+  var dueTint: Color { overdue ? Palette.yellow : Palette.muted }
 }
 
 extension View {
-  func todoMenu(_ todo: OwnerTodo, edit: (() -> Void)? = nil) -> some View {
-    modifier(TodoMenu(todo: todo, edit: edit))
+  func todoMenu(_ todo: OwnerTodo, deleting: Binding<Bool>, open: @escaping () -> Void) -> some View {
+    itemActions {
+      TodoMenuItems(todo: todo, open: open) { deleting.wrappedValue = true }
+    } preview: {
+      TodoPreview(todo: todo)
+    }
+    .todoDeletion(todo, isPresented: deleting)
   }
 }
 
-private struct TodoMenu: ViewModifier {
+struct TodoMenuItems: View {
   @Environment(AppModel.self) private var app
   let todo: OwnerTodo
-  let edit: (() -> Void)?
-  @State private var deleting = false
+  let open: () -> Void
+  let delete: () -> Void
 
-  func body(content: Content) -> some View {
-    content
-      .itemActions {
-        if let edit { Button("Edit", systemImage: "pencil", action: edit) }
-        Button(
-          todo.done ? "Reopen" : "Complete", systemImage: todo.done ? "arrow.uturn.backward" : "checkmark.square"
-        ) { app.toggle(todo) }
-
-        if !todo.done {
-          Button("Start", systemImage: "play") { Task { await start() } }
-
-          Menu("Due", systemImage: "calendar") {
-            Button("Today") { due(0) }
-            Button("Tomorrow") { due(1) }
-            Button("Next week") { due(7) }
-            if todo.due != nil, !todo.repeats { Button("No date") { due(nil) } }
-          }
-        }
-
-        Divider()
-        Button("Delete", systemImage: "trash", role: .destructive) { deleting = true }
-      } preview: {
-        TodoPreview(todo: todo)
-      }
-      .todoDeletion(todo, isPresented: $deleting)
-  }
-
-  private func start() async {
-    guard let started = await app.attempt("Couldn't start the todo", { [todo] in try await $0.start(todo) }) ?? nil
-    else { return }
-
-    await app.openStarted(started)
-  }
-
-  private func due(_ days: Int?) {
-    let calendar = Calendar.current
-    let base = todo.due ?? calendar.date(bySettingHour: 9, minute: 0, second: 0, of: .now) ?? .now
-    let today = calendar.startOfDay(for: .now)
-    let date = days.flatMap { days in
-      calendar.date(byAdding: .day, value: days, to: today).flatMap { day in
-        calendar.date(
-          bySettingHour: calendar.component(.hour, from: base), minute: calendar.component(.minute, from: base),
-          second: 0, of: day)
-      }
+  var body: some View {
+    Button("Open details", systemImage: "sidebar.trailing", action: open)
+    Button(todo.done ? "Reopen" : "Complete", systemImage: todo.done ? "arrow.uturn.backward" : "checkmark") {
+      app.toggle(todo)
     }
-    let body = todo.edit(title: todo.title, notes: todo.notes, due: date)
+    Divider()
+    Button("Delete todo", systemImage: "trash", role: .destructive, action: delete)
+  }
+}
 
-    app.perform("Couldn't change when it's due") { [todo] in try await $0.edit(todo, body) }
+extension AppModel {
+  func startChat(_ todo: OwnerTodo) async {
+    guard let started = await attempt("Couldn't start the todo", { try await $0.start(todo) }) ?? nil else { return }
+
+    await openStarted(started)
   }
 }

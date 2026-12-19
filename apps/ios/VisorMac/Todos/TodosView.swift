@@ -47,12 +47,12 @@ struct TodosView: View {
       TodoCapture(withLinks: true).frame(height: TodoCapture.height).todoPageRow()
 
       if app.dashboard == nil {
-        TodoGroupHeading(title: "Today", count: GhostSamples.todos.count).todoHeadingRow()
+        SectionHeading(title: "Today", count: GhostSamples.todos.count).todoHeadingRow()
 
         ForEach(Array(GhostSamples.todos.enumerated()), id: \.offset) { index, todo in
           TodoListRow(todo: todo, rows: TodoRowsContext(order: [], work: [:], opened: nil) { _ in })
             .ghostRow(index, label: "Loading todos")
-            .todoRow()
+            .todoRow(first: index == 0, last: index == GhostSamples.todos.count - 1)
             .selectionDisabled()
         }
       } else if todos.isEmpty {
@@ -64,7 +64,7 @@ struct TodosView: View {
         if shown > 0 || !filtered {
           if byProject {
             ForEach(projects(groups, jira: jira), id: \.path) { group in
-              TodoGroupHeading(title: group.name, count: group.todos.count) { projectMark(group.path) }
+              SectionHeading(title: group.name, count: group.todos.count) { projectMark(group.path) }
                 .todoHeadingRow()
 
               rowsOf(group.todos, rows: rows)
@@ -81,7 +81,6 @@ struct TodosView: View {
     }
     .environment(\.defaultMinListRowHeight, 0)
     .listPage()
-    .desktopPageWidth()
     .onKeyPress(.return) {
       guard opened == nil, let todo = todos.first(where: { $0.id == cursor }) else { return .ignored }
 
@@ -118,7 +117,7 @@ struct TodosView: View {
   @ViewBuilder
   private func when(_ groups: TodoGroups, filtered: Bool, rows: TodoRowsContext) -> some View {
     if !groups.today.isEmpty || !filtered {
-      TodoGroupHeading(title: "Today", count: groups.today.count).todoHeadingRow()
+      SectionHeading(title: "Today", count: groups.today.count).todoHeadingRow()
 
       if groups.today.isEmpty {
         Text("Nothing due today.").font(.system(size: 16)).foregroundStyle(Palette.dim)
@@ -132,21 +131,30 @@ struct TodosView: View {
     }
 
     if !groups.upcoming.isEmpty {
-      TodoGroupHeading(title: "Upcoming", count: groups.upcoming.reduce(0) { $0 + $1.todos.count })
+      SectionHeading(title: "Upcoming", count: groups.upcoming.reduce(0) { $0 + $1.todos.count })
         .todoHeadingRow()
 
       ForEach(groups.upcoming, id: \.day) { day in
-        Text(Self.dayLabel(day.day)).font(.system(size: 14, weight: .medium)).foregroundStyle(Palette.dim)
-          .padding(.horizontal, Space.xxs)
-          .accessibilityAddTraits(.isHeader)
-          .todoPageRow(top: Space.sm, bottom: Space.xxs)
+        let first = day.day == groups.upcoming.first?.day
 
-        rowsOf(day.todos, rows: rows)
+        Text(Self.dayLabel(day.day)).font(.system(size: 14, weight: .medium)).foregroundStyle(Palette.dim)
+          .padding(.leading, TodoListRow.lead)
+          .padding(.trailing, Space.sm)
+          .padding(.top, Space.sm)
+          .padding(.bottom, Space.xxs)
+          .accessibilityAddTraits(.isHeader)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .listRowInsets(CardSlice.flush)
+          .listRowSeparator(.hidden)
+          .listRowBackground(CardSlice(first: first, last: false))
+          .selectionDisabled()
+
+        rowsOf(day.todos, rows: rows, opens: false, closes: day.day == groups.upcoming.last?.day)
       }
     }
 
     if !groups.someday.isEmpty {
-      TodoGroupHeading(title: "Someday", count: groups.someday.count).todoHeadingRow()
+      SectionHeading(title: "Someday", count: groups.someday.count).todoHeadingRow()
       rowsOf(groups.someday, rows: rows)
     }
   }
@@ -187,33 +195,28 @@ struct TodosView: View {
     Button {
       DeskMotion.panel { showsDone.toggle() }
     } label: {
-      HStack(spacing: Space.xs) {
-        Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
-          .rotationEffect(.degrees(showsDone ? 90 : 0))
-        Text("Completed")
-        CountBubble(note: todos.count.formatted()).accessibilityHidden(true)
-      }
-      .font(.system(size: 14, weight: .semibold))
-      .foregroundStyle(Palette.muted)
-      .padding(.horizontal, Space.sm)
-      .contentShape(.rect)
+      SectionHeading(title: "Completed", count: todos.count) { FoldChevron(open: showsDone) }.contentShape(.rect)
     }
     .buttonStyle(.plain)
-    .accessibilityLabel("Completed, \(todos.count) todos")
     .accessibilityValue(showsDone ? "Open" : "Folded")
     .todoPageRow(top: Self.headingTop, bottom: Space.xxs)
 
     if showsDone { rowsOf(todos, rows: rows, sortable: false) }
   }
 
-  private func rowsOf(_ todos: [OwnerTodo], rows: TodoRowsContext, sortable: Bool = true) -> some View {
+  private func rowsOf(
+    _ todos: [OwnerTodo], rows: TodoRowsContext, sortable: Bool = true, opens: Bool = true, closes: Bool = true
+  ) -> some View {
     ForEach(todos) { todo in
       TodoListRow(todo: todo, rows: rows, sortable: sortable, chosen: cursor == todo.id)
         .onTapGesture {
           cursor = todo.id
           opened = todo
         }
-        .todoRow()
+        .todoRow(
+          first: opens && todo.id == todos.first?.id, last: closes && todo.id == todos.last?.id,
+          hairline: todo.id != todos.first?.id, chosen: cursor == todo.id || opened?.id == todo.id
+        )
         .tag(todo.id)
     }
     .onMove(perform: sortable ? { from, to in move(todos, from: from, to: to, order: rows.order) } : nil)
@@ -259,30 +262,6 @@ struct TodosView: View {
   }
 }
 
-private struct TodoGroupHeading<Icon: View>: View {
-  let title: String
-  let count: Int
-  @ViewBuilder let icon: () -> Icon
-
-  var body: some View {
-    HStack(spacing: Space.xs) {
-      icon()
-      Text(title).lineLimit(1)
-      CountBubble(note: count.formatted()).accessibilityHidden(true)
-    }
-    .font(.system(size: 14, weight: .semibold))
-    .foregroundStyle(Palette.muted)
-    .padding(.horizontal, Space.xxs)
-    .accessibilityElement(children: .combine)
-    .accessibilityLabel("\(title), \(count) todos")
-    .accessibilityAddTraits(.isHeader)
-  }
-}
-
-extension TodoGroupHeading where Icon == EmptyView {
-  init(title: String, count: Int) { self.init(title: title, count: count) { EmptyView() } }
-}
-
 extension View {
   fileprivate func todoPageRow(top: CGFloat = 0, bottom: CGFloat = 0) -> some View {
     padding(.top, top)
@@ -295,13 +274,17 @@ extension View {
 
   fileprivate func todoHeadingRow() -> some View { todoPageRow(top: TodosView.headingTop, bottom: Space.xxs) }
 
-  fileprivate func todoRow() -> some View {
-    listRowInsets(
-      EdgeInsets(
-        top: Space.xxs, leading: CardSlice.flush.leading, bottom: Space.xxs, trailing: CardSlice.flush.trailing)
-    )
-    .listRowBackground(Color.clear)
-    .listRowSeparator(.hidden)
+  fileprivate func todoRow(first: Bool, last: Bool, hairline: Bool = true, chosen: Bool = false) -> some View {
+    let radius = CardLook.radius
+    let corners = UnevenRoundedRectangle(
+      topLeadingRadius: first ? radius : 0, bottomLeadingRadius: last ? radius : 0,
+      bottomTrailingRadius: last ? radius : 0, topTrailingRadius: first ? radius : 0, style: .continuous)
+
+    return rowHighlight(chosen: chosen, radius: 0)
+      .clipShape(corners)
+      .listRowInsets(CardSlice.flush)
+      .listRowSeparator(.hidden)
+      .listRowBackground(CardSlice(first: first, last: last, hairline: hairline && !first))
   }
 }
 

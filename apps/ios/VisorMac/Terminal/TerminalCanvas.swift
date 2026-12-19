@@ -1,0 +1,392 @@
+import AppKit
+import TerminalCore
+import VisorKit
+
+final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient {
+  var terminal: Terminal? { didSet { resized(force: true) } }
+  var send: ([UInt8]) -> Void = { _ in }
+  var paste: (String) -> Void = { _ in }
+  var onResize: (_ columns: Int, _ rows: Int) -> Void = { _, _ in }
+  var onFontSize: (CGFloat) -> Void = { _ in }
+  var selectionColor: TerminalColor? { didSet { if selectionColor != oldValue { needsDisplay = true } } }
+  var fontSize = CGFloat(TerminalSettings.defaultFontSize) { didSet { if fontSize != oldValue { fontChanged() } } }
+  var fixedGrid = false
+  var acceptsInput = true
+
+  private var fonts = TerminalFonts(size: CGFloat(TerminalSettings.defaultFontSize))
+  private var grid = (columns: 0, rows: 0)
+  private var offsetX: CGFloat = 0
+  private var offsetY: CGFloat = 0
+  private var scrollRemainder: CGFloat = 0
+  private var pinchSize: CGFloat?
+  private var anchor: GridPoint?
+  private var selection: (start: GridPoint, end: GridPoint)?
+  private var marked = ""
+
+  init() {
+    super.init(frame: .zero)
+    focusRingType = .none
+    setAccessibilityRole(.textArea)
+    setAccessibilityLabel("Terminal")
+  }
+
+  @available(*, unavailable)
+  required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+  private var painter: TerminalPainter { TerminalPainter(fonts: fonts, selectionColor: selectionColor) }
+
+  private var cell: CGSize { fonts.cell }
+
+  override var isFlipped: Bool { true }
+
+  override var isOpaque: Bool { false }
+
+  override var acceptsFirstResponder: Bool { acceptsInput }
+
+  override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+  override func resetCursorRects() { addCursorRect(bounds, cursor: .iBeam) }
+
+  func markDirty() { needsDisplay = true }
+
+  // MARK: Layout
+
+  private func fontChanged() {
+    fonts = TerminalFonts(size: fontSize)
+    resized(force: true)
+  }
+
+  override func setFrameSize(_ size: NSSize) {
+    super.setFrameSize(size)
+    resized(force: false)
+  }
+
+  private func resized(force: Bool) {
+    guard bounds.width > 0, bounds.height > 0 else { return }
+
+    let fits = TerminalSize(columns: Int(bounds.width / cell.width), rows: Int(bounds.height / cell.height))
+
+    guard force || fits.cols != grid.columns || fits.rows != grid.rows else { return markDirty() }
+
+    grid = (fits.cols, fits.rows)
+
+    if !fixedGrid {
+      terminal?.resize(columns: fits.cols, rows: fits.rows, cellWidth: Int(cell.width), cellHeight: Int(cell.height))
+    }
+
+    onResize(fits.cols, fits.rows)
+    markDirty()
+  }
+
+  // MARK: Drawing
+
+  private var focused: Bool { window?.isKeyWindow == true && window?.firstResponder === self }
+
+  override func draw(_ dirtyRect: NSRect) {
+    guard let terminal, let context = NSGraphicsContext.current?.cgContext else { return }
+
+    let gridSize = terminal.gridSize
+
+    // oxlint-disable-next-line visor/comments -- a Rex pane's emulator on the Mac owns its size
+    // A mirrored pane keeps the size its own terminal has, so it shows its bottom and scrolls sideways.
+    if fixedGrid {
+      offsetX = min(offsetX, max(CGFloat(gridSize.columns) * cell.width - bounds.width, 0))
+      offsetY = max(CGFloat(gridSize.rows) * cell.height - bounds.height, 0)
+    } else {
+      (offsetX, offsetY) = (0, 0)
+    }
+
+    let painter = painter
+    let span = painter.span(of: dirtyRect.offsetBy(dx: offsetX, dy: offsetY), grid: gridSize)
+    let frame = terminal.frame(rows: span.rows)
+
+    context.clear(dirtyRect)
+    context.translateBy(x: -offsetX, y: -offsetY)
+    painter.draw(frame, columns: span.columns, focused: focused && marked.isEmpty, in: context)
+
+    if !marked.isEmpty, let cursor = frame.cursor { drawMarked(at: painter.cursorBox(cursor), frame: frame) }
+  }
+
+  private func drawMarked(at box: CGRect, frame: TerminalFrame) {
+    let text = NSAttributedString(
+      string: marked,
+      attributes: [
+        .font: fonts.regular, .foregroundColor: frame.foreground.platformColor,
+        .backgroundColor: frame.background.platformColor, .underlineStyle: NSUnderlineStyle.single.rawValue,
+      ])
+
+    text.draw(at: box.origin)
+  }
+
+  // MARK: Focus
+
+  override func becomeFirstResponder() -> Bool {
+    needsDisplay = true
+
+    return super.becomeFirstResponder()
+  }
+
+  override func resignFirstResponder() -> Bool {
+    needsDisplay = true
+
+    return super.resignFirstResponder()
+  }
+
+  override func viewWillMove(toWindow next: NSWindow?) {
+    let center = NotificationCenter.default
+
+    for name in [NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification] {
+      center.removeObserver(self, name: name, object: window)
+
+      if let next { center.addObserver(self, selector: #selector(keyChanged), name: name, object: next) }
+    }
+
+    super.viewWillMove(toWindow: next)
+  }
+
+  @objc private func keyChanged() { needsDisplay = true }
+
+  func focus() {
+    guard let window, window.firstResponder !== self else { return }
+
+    window.makeFirstResponder(self)
+  }
+
+  // MARK: Keys
+
+  override func keyDown(with event: NSEvent) {
+    guard let terminal, acceptsInput else { return super.keyDown(with: event) }
+
+    if marked.isEmpty, let key = Self.key(event) {
+      send(terminal.encode(key.key, modifiers: key.modifiers))
+      followOutput()
+
+      return
+    }
+
+    interpretKeyEvents([event])
+  }
+
+  override func doCommand(by selector: Selector) {}
+
+  // oxlint-disable-next-line visor/comments -- AppKit hands key equivalents to views before the main menu
+  /// The window offers ⌘ keys to its views before the menu bar, so the terminal's own come here first.
+  override func performKeyEquivalent(with event: NSEvent) -> Bool {
+    let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+
+    guard window?.firstResponder === self, flags.subtracting(.shift) == .command else {
+      return super.performKeyEquivalent(with: event)
+    }
+
+    switch event.charactersIgnoringModifiers {
+    case "c" where selection != nil: copy(nil)
+    case "v": paste(nil)
+    case "=", "+": setFontSize(fontSize + 1)
+    case "-": setFontSize(fontSize - 1)
+    case "0": setFontSize(CGFloat(TerminalSettings.defaultFontSize))
+    default: return super.performKeyEquivalent(with: event)
+    }
+
+    return true
+  }
+
+  @objc func copy(_ sender: Any?) {
+    guard let text = terminal?.selectedText(), !text.isEmpty else { return }
+
+    NSPasteboard.general.clearContents()
+    NSPasteboard.general.setString(text, forType: .string)
+  }
+
+  @objc func paste(_ sender: Any?) {
+    guard let text = NSPasteboard.general.string(forType: .string) else { return }
+
+    paste(text)
+    followOutput()
+  }
+
+  private func setFontSize(_ size: CGFloat) {
+    let sizes = TerminalSettings.fontSizes
+    let size = min(max(size.rounded(), sizes.lowerBound), sizes.upperBound)
+
+    guard size != fontSize else { return }
+
+    fontSize = size
+    onFontSize(size)
+  }
+
+  private static let named: [UInt16: TerminalKey] = [
+    53: .escape, 48: .tab, 36: .enter, 76: .enter, 51: .backspace, 117: .delete, 123: .left, 124: .right,
+    125: .down, 126: .up, 115: .home, 119: .end, 116: .pageUp, 121: .pageDown,
+  ]
+
+  // oxlint-disable-next-line visor/comments -- macOS composes accented characters with Option; the iPhone sends it as Meta
+  // Option is Meta, as on the iPhone's hardware keyboard, so Option and Control send the key itself
+  // rather than the character macOS would compose.
+  private static func key(_ event: NSEvent) -> (key: TerminalKey, modifiers: TerminalModifiers)? {
+    let flags = event.modifierFlags
+    var modifiers: TerminalModifiers = []
+
+    if flags.contains(.control) { modifiers.insert(.control) }
+    if flags.contains(.option) { modifiers.insert(.alt) }
+    if flags.contains(.shift) { modifiers.insert(.shift) }
+
+    if let named = named[event.keyCode] { return (named, modifiers) }
+
+    guard modifiers.contains(.control) || modifiers.contains(.alt),
+      let character = event.charactersIgnoringModifiers?.first
+    else { return nil }
+
+    return (.character(character), modifiers)
+  }
+
+  private func followOutput() {
+    guard let terminal, !terminal.atBottom else { return }
+
+    terminal.scrollToBottom()
+    needsDisplay = true
+  }
+
+  // MARK: Text input
+
+  func insertText(_ string: Any, replacementRange: NSRange) {
+    guard let terminal else { return }
+
+    marked = ""
+
+    for character in Self.text(string) {
+      if character == "\n" || character == "\r" {
+        send(terminal.encode(.enter))
+      } else {
+        send(Array(String(character).utf8))
+      }
+    }
+
+    followOutput()
+    needsDisplay = true
+  }
+
+  func setMarkedText(_ string: Any, selectedRange: NSRange, replacementRange: NSRange) {
+    marked = Self.text(string)
+    needsDisplay = true
+  }
+
+  func unmarkText() {
+    marked = ""
+    needsDisplay = true
+  }
+
+  func selectedRange() -> NSRange { NSRange(location: NSNotFound, length: 0) }
+
+  func markedRange() -> NSRange {
+    marked.isEmpty ? NSRange(location: NSNotFound, length: 0) : NSRange(location: 0, length: marked.utf16.count)
+  }
+
+  func hasMarkedText() -> Bool { !marked.isEmpty }
+
+  func attributedSubstring(forProposedRange range: NSRange, actualRange: NSRangePointer?) -> NSAttributedString? {
+    nil
+  }
+
+  func validAttributesForMarkedText() -> [NSAttributedString.Key] { [] }
+
+  func firstRect(forCharacterRange range: NSRange, actualRange: NSRangePointer?) -> NSRect {
+    guard let window, let cursor = terminal?.frame(rows: 0..<0).cursor else { return .zero }
+
+    let box = painter.cursorBox(cursor).offsetBy(dx: -offsetX, dy: -offsetY)
+
+    return window.convertToScreen(convert(box, to: nil))
+  }
+
+  func characterIndex(for point: NSPoint) -> Int { 0 }
+
+  private static func text(_ string: Any) -> String {
+    (string as? NSAttributedString)?.string ?? (string as? String) ?? ""
+  }
+
+  // MARK: Mouse
+
+  private func gridPoint(_ event: NSEvent) -> GridPoint {
+    let point = convert(event.locationInWindow, from: nil)
+
+    return painter.gridPoint(CGPoint(x: point.x + offsetX, y: point.y + offsetY))
+  }
+
+  override func mouseDown(with event: NSEvent) {
+    window?.makeFirstResponder(self)
+
+    guard let terminal else { return }
+
+    let at = gridPoint(event)
+
+    if event.clickCount == 2 {
+      let word = TerminalPainter.word(around: at, in: terminal.frame())
+
+      anchor = nil
+      select(word.start, word.end)
+    } else {
+      anchor = at
+      clearSelection()
+    }
+  }
+
+  override func mouseDragged(with event: NSEvent) {
+    guard let anchor else { return }
+
+    select(anchor, gridPoint(event))
+  }
+
+  override func mouseUp(with event: NSEvent) { anchor = nil }
+
+  private func select(_ start: GridPoint, _ end: GridPoint) {
+    selection = (start, end)
+    terminal?.select(from: start, to: end)
+    needsDisplay = true
+  }
+
+  private func clearSelection() {
+    guard selection != nil else { return }
+
+    selection = nil
+    terminal?.clearSelection()
+    needsDisplay = true
+  }
+
+  // oxlint-disable-next-line visor/comments -- AppKit delivers trackpad momentum as scroll events
+  // AppKit sends a flick's momentum as more scroll events, so they move the terminal like the fingers' own.
+  override func scrollWheel(with event: NSEvent) {
+    guard let terminal else { return }
+
+    let lines: CGFloat = event.hasPreciseScrollingDeltas ? 1 : cell.height
+
+    if event.phase == .began { scrollRemainder = 0 }
+
+    if fixedGrid {
+      offsetX = max(offsetX - event.scrollingDeltaX * lines, 0)
+      needsDisplay = true
+    }
+
+    scrollRemainder += event.scrollingDeltaY * lines
+
+    let rows = Int(scrollRemainder / cell.height)
+
+    guard rows != 0 else { return }
+
+    scrollRemainder -= CGFloat(rows) * cell.height
+
+    let turns = terminal.scrollOrWheel(rows: -rows, at: gridPoint(event))
+
+    if turns.isEmpty {
+      needsDisplay = true
+    } else {
+      send(turns)
+    }
+  }
+
+  override func magnify(with event: NSEvent) {
+    if event.phase == .began || pinchSize == nil { pinchSize = fontSize }
+
+    if let start = pinchSize { setFontSize(start * (1 + event.magnification)) }
+
+    if event.phase == .ended || event.phase == .cancelled { pinchSize = nil }
+  }
+}

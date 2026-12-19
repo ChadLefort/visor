@@ -14,13 +14,11 @@ struct SidebarFooter: View {
         .buttonStyle(.plain)
         .font(.system(size: 15, weight: .light))
         .foregroundStyle(Palette.muted)
-        .frame(minWidth: 30, minHeight: 30)
         .contentShape(.rect)
     }
     .padding(.leading, Space.md)
     .padding(.trailing, Space.xs)
     .frame(height: 60)
-    .overlay(alignment: .top) { Rectangle().fill(Palette.text.opacity(0.06)).frame(height: 1) }
   }
 
   @ViewBuilder

@@ -2,8 +2,6 @@ import SwiftUI
 import VisorKit
 
 struct UsagePage: View {
-  private static let column: CGFloat = 1080
-
   @Environment(AppModel.self) private var app
 
   var body: some View {
@@ -25,7 +23,7 @@ struct UsagePage: View {
           .boardCard()
         }
       }
-      .frame(maxWidth: Self.column)
+      .frame(maxWidth: PageColumn.width)
       .padding(.horizontal, Space.lg)
       .padding(.top, Space.xl)
       .padding(.bottom, Space.xxl)
@@ -101,7 +99,7 @@ private struct UsageHeadline: View {
 
       HStack(spacing: Space.lg) {
         Text(UsagePercent.text(percent)).font(.mono(44, weight: .bold)).foregroundStyle(tint)
-        UsageTrack(percent: percent, tint: tint, height: 20)
+        SegmentedBar(fraction: percent / 100, tint: tint, size: .large).accessibilityHidden(true)
       }
     }
     .padding(Space.lg)
@@ -131,8 +129,6 @@ private struct UsageProvider: View {
           .accessibilityAddTraits(.isHeader)
 
         Spacer(minLength: Space.sm)
-
-        if let primary = usage.primary { UsageRing(percent: primary.percentage) }
       }
 
       VStack(spacing: 0) {
@@ -166,7 +162,7 @@ private struct UsageWindow: View {
         Text(limit.label).font(.system(size: 14)).foregroundStyle(Palette.muted).lineLimit(1)
           .frame(width: 172, alignment: .leading)
 
-        UsageTrack(percent: limit.percentage ?? 0, tint: tint)
+        SegmentedBar(fraction: (limit.percentage ?? 0) / 100, tint: tint).accessibilityHidden(true)
 
         Text(limit.percentage.map(UsagePercent.text) ?? "Not reported")
           .font(.mono(14, weight: .bold)).foregroundStyle(tint)
@@ -193,7 +189,7 @@ private struct UsageGhost: View {
       Text("Anthropic").font(.system(size: 16, weight: .medium)).ghost(0, label: "Reading usage")
 
       ForEach(0..<2, id: \.self) { index in
-        UsageTrack(percent: 0, tint: Palette.border).frame(minHeight: UsageWindow.height).ghost(index + 1)
+        SegmentedBar(fraction: 0, tint: Palette.border).frame(minHeight: UsageWindow.height).ghost(index + 1)
       }
     }
     .padding(.horizontal, Space.lg)

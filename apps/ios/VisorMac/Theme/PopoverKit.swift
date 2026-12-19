@@ -220,15 +220,7 @@ struct PopoverMeter: View {
         Text(value).font(.mono(13, weight: .semibold)).foregroundStyle(tint)
       }
 
-      Capsule()
-        .fill(Palette.text.opacity(0.08))
-        .frame(height: 6)
-        .overlay(alignment: .leading) {
-          GeometryReader { bar in
-            Capsule().fill(tint).frame(width: bar.size.width * min(max(fraction, 0), 1))
-          }
-        }
-        .padding(.top, Space.xs)
+      SegmentedBar(fraction: fraction, tint: tint).padding(.top, Space.xs)
 
       if let reset {
         Label(reset, systemImage: "arrow.clockwise")

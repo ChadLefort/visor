@@ -93,7 +93,7 @@ private struct SavedSelection: ViewModifier {
     // `-openConversation KEY` one conversation, `-openPalette YES` Go to, `-openSettings YES` Settings (with
     // `-settings.page TITLE` picking its section), `-openKeyGuide YES` the key guide, `-focusMode YES` focus mode,
     // `-leaderKeys "Space w"` which-key after those presses, `-sidebarSearch TEXT` a search in the sidebar, and
-    // `-sidebarHidden YES` the sidebar folded to its rail.
+    // `-sidebarHidden YES` the sidebar folded to its rail. `-openTerminal` is TerminalLaunch's.
     private var launchRoutes: [Route]? {
       let defaults = UserDefaults.standard
 
@@ -101,7 +101,7 @@ private struct SavedSelection: ViewModifier {
 
       let asked = [
         "openConversation", "openPalette", "openSettings", "openKeyGuide", "focusMode", "leaderKeys", "sidebarSearch",
-        "sidebarHidden",
+        "sidebarHidden", "openTerminal",
       ].contains { defaults.object(forKey: $0) != nil }
 
       return asked ? [] : nil

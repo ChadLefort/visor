@@ -1,24 +1,48 @@
+import AppKit
 import SwiftUI
 import VisorKit
 
-struct JiraSearchResults: View {
+struct JiraSearchResults<Top: View>: View {
   @Environment(AppModel.self) private var app
   let page: JiraBoardPage
   @Binding var cursor: String?
   let open: (String) -> Void
+  @ViewBuilder let top: Top
   @State private var statuses: Set<String> = []
 
   var body: some View {
-    VStack(alignment: .leading, spacing: DesktopPage.gap) {
-      if let results = page.results, !results.isEmpty {
-        FilterPill(title: statusTitle, active: !statuses.isEmpty, group: statusGroup(results))
-          .padding(.horizontal, Space.lg)
+    let results = page.results ?? []
+    let linked = app.dashboard?.linkedTicketKeys ?? []
 
-        list(results.filter { statuses.isEmpty || statuses.contains($0.status) })
-      } else {
-        note.padding(.horizontal, Space.lg)
-        Spacer(minLength: 0)
+    List(selection: $cursor) {
+      Section {
+        VStack(alignment: .leading, spacing: DesktopPage.gap) {
+          top
+
+          if results.isEmpty {
+            note
+          } else {
+            FilterPill(title: statusTitle, active: !statuses.isEmpty, group: statusGroup(results))
+          }
+        }
+        .placeHeaderRow()
       }
+
+      if !results.isEmpty {
+        Section { rows(results.filter { statuses.isEmpty || statuses.contains($0.status) }, linked: linked) }
+      }
+    }
+    .cardList()
+    .scrollIndicators(.never)
+    .contentMargins(.bottom, DesktopPage.bottom, for: .scrollContent)
+    .safeAreaPadding(.horizontal, Space.lg)
+    .focusSection()
+    .onKeyPress(.return) {
+      guard let cursor, !(NSApp.keyWindow?.firstResponder is NSText) else { return .ignored }
+
+      open(cursor)
+
+      return .handled
     }
     .onChange(of: page.results) { statuses = [] }
   }
@@ -34,15 +58,9 @@ struct JiraSearchResults: View {
     } else if page.results != nil {
       Text("No issues match “\(page.narrowing.text)”.").emptyNote()
     } else {
-      Text("Search \(Self.projects(page.board)) by words in a summary or description, or jump straight to a key.")
+      Text("Search \(page.searchScope) by words in a summary or description, or jump straight to a key.")
         .emptyNote()
     }
-  }
-
-  static func projects(_ board: JiraBoard?) -> String {
-    let keys = board?.projectKeys ?? []
-
-    return keys.isEmpty ? "Jira" : keys.formatted(.list(type: .or))
   }
 
   private var statusTitle: String {
@@ -62,37 +80,29 @@ struct JiraSearchResults: View {
       })
   }
 
-  private func list(_ issues: [JiraIssue]) -> some View {
-    let linked = app.dashboard?.linkedTicketKeys ?? []
-
-    return List(selection: $cursor) {
-      ForEach(Array(issues.enumerated()), id: \.element.id) { index, issue in
-        JiraMoveAnchor(issue: issue, board: page.model, moved: { await page.load(app) }) { move in
-          JiraSearchRow(
-            issue: issue, stage: page.model.stage(issue.status, issue.statusCategory),
-            linked: linked.contains(issue.key)
-          )
-          .onTapGesture { open(issue.key) }
-          .accessibilityAddTraits(.isButton)
-          .accessibilityAction(.default) { open(issue.key) }
-          .itemActions { JiraIssueActions(issue: issue, open: { open(issue.key) }, move: move) }
-        }
-        .pageCardRow(chosen: cursor == issue.key, first: index == 0, last: index == issues.count - 1)
-        .tag(issue.key)
+  private func rows(_ issues: [JiraIssue], linked: Set<String>) -> some View {
+    ForEach(Array(issues.enumerated()), id: \.element.id) { index, issue in
+      JiraMoveAnchor(issue: issue, board: page.model, moved: { await page.load(app) }) { move in
+        JiraSearchRow(
+          issue: issue, stage: page.model.stage(issue.status, issue.statusCategory),
+          linked: linked.contains(issue.key)
+        )
+        .onTapGesture { open(issue.key) }
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(.default) { open(issue.key) }
+        .itemActions { JiraIssueActions(issue: issue, open: { open(issue.key) }, move: move) }
       }
+      .pageCardRow(chosen: cursor == issue.key, first: index == 0, last: index == issues.count - 1)
+      .tag(issue.key)
     }
-    .cardList()
-    .scrollIndicators(.never)
-    .contentMargins(.bottom, DesktopPage.bottom, for: .scrollContent)
-    .safeAreaPadding(.horizontal, Space.lg)
-    .focusSection()
-    .onKeyPress(.return) {
-      guard let cursor else { return .ignored }
+  }
+}
 
-      open(cursor)
+extension JiraBoardPage {
+  var searchScope: String {
+    let keys = board?.projectKeys ?? []
 
-      return .handled
-    }
+    return keys.isEmpty ? "Jira" : keys.formatted(.list(type: .or))
   }
 }
 
@@ -105,8 +115,9 @@ private struct JiraSearchRow: View {
     HStack(spacing: Space.sm) {
       Text(issue.key).font(.mono(12)).foregroundStyle(Palette.dim).frame(minWidth: 78, alignment: .leading)
 
-      VStack(alignment: .leading, spacing: 2) {
+      VStack(alignment: .leading, spacing: 1) {
         Text(issue.summary).font(.system(size: 16, weight: .medium)).foregroundStyle(Palette.text)
+          .frame(minHeight: 25)
 
         HStack(spacing: Space.sm) {
           Text(issue.assignee?.name ?? "Unassigned")
@@ -115,13 +126,14 @@ private struct JiraSearchRow: View {
         }
         .font(.system(size: 12))
         .foregroundStyle(Palette.muted)
+        .frame(minHeight: 19)
       }
       .lineLimit(1)
       .frame(maxWidth: .infinity, alignment: .leading)
 
       if linked { LinkedMark(tint: Palette.muted) }
 
-      StagePill(label: issue.status, stage: stage).font(.system(size: 12, weight: .medium))
+      StagePill(label: issue.status, stage: stage)
     }
     .padding(.horizontal, PageCard.side - CardLook.inset)
     .frame(minHeight: 70)

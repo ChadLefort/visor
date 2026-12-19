@@ -28,7 +28,6 @@ struct DetailPage<Heading: View, Main: View, Aside: View>: View {
       }
       .detailColumn()
     }
-    .scrollEdgeEffectHidden(true, for: .top)
     .onGeometryChange(for: CGFloat.self) {
       $0.size.width
     } action: {
@@ -106,18 +105,11 @@ private struct FactsFlow: Layout {
     var line: CGFloat = 0
 
     for subview in subviews {
-      var size = subview.sizeThatFits(ProposedViewSize(width: width, height: nil))
+      let size = subview.sizeThatFits(ProposedViewSize(width: width, height: nil))
 
       if origin.x > 0, origin.x + size.width > width {
-        let room = width - origin.x
-        let squeezed = subview.priority < 0 ? subview.sizeThatFits(ProposedViewSize(width: room, height: nil)) : nil
-
-        if let squeezed, squeezed.width <= room {
-          size = squeezed
-        } else {
-          origin = CGPoint(x: 0, y: origin.y + line + spacing)
-          line = 0
-        }
+        origin = CGPoint(x: 0, y: origin.y + line + spacing)
+        line = 0
       }
 
       frames.append(CGRect(origin: origin, size: size))

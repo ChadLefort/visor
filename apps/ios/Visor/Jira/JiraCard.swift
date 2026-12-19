@@ -8,6 +8,8 @@ struct JiraCard: View {
     var chip: Font = .caption2.weight(.medium)
     var summary: Font = .subheadline.weight(.medium)
     var summaryLineSpacing: CGFloat = 0
+    var summaryTracking: CGFloat = 0
+    var keyHeight: CGFloat = 0
     var detail: Font = .caption
     var avatar: CGFloat = 20
     var unassigned: CGFloat? = 17
@@ -74,6 +76,7 @@ struct JiraCard: View {
 
         if linked { LinkedMark(tint: look.linkAccent ? Palette.accent : Palette.dim) }
       }
+      .frame(minHeight: look.keyHeight)
 
       if let parent = issue.parent {
         if look.parentSummary {
@@ -86,8 +89,9 @@ struct JiraCard: View {
         }
       }
 
-      Text(issue.summary).font(look.summary).foregroundStyle(Palette.text)
+      Text(issue.summary).font(look.summary).tracking(look.summaryTracking).foregroundStyle(Palette.text)
         .lineSpacing(look.summaryLineSpacing)
+        .padding(.vertical, look.summaryLineSpacing / 2)
         .multilineTextAlignment(.leading)
 
       if let visor {

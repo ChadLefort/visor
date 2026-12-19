@@ -2,10 +2,9 @@ import SwiftUI
 import WebKit
 
 enum EditorWindowLook {
-  static func install(in configuration: WKWebViewConfiguration) {
+  static func install(_ environment: EnvironmentValues, in configuration: WKWebViewConfiguration) {
     configuration.userContentController.addUserScript(
-      WKUserScript(
-        source: script(WindowLook.shared.opacity), injectionTime: .atDocumentStart, forMainFrameOnly: true))
+      WKUserScript(source: script(environment), injectionTime: .atDocumentStart, forMainFrameOnly: true))
   }
 
   static func clear(_ web: WKWebView) {
@@ -16,10 +15,19 @@ enum EditorWindowLook {
   }
 
   static func apply(_ environment: EnvironmentValues, to web: WKWebView) {
-    web.evaluateJavaScript(script(environment.accessibilityReduceTransparency ? 1 : WindowLook.shared.opacity))
+    web.evaluateJavaScript(script(environment))
   }
 
-  private static func script(_ opacity: Double) -> String {
-    "document.documentElement.style.setProperty('--window-opacity', '\(Int((opacity * 100).rounded()))%')"
+  private static func script(_ environment: EnvironmentValues) -> String {
+    let opacity = environment.accessibilityReduceTransparency ? 1 : WindowLook.shared.opacity
+    let percent = Int((opacity * 100).rounded())
+
+    return """
+      (() => {
+        const root = document.documentElement;
+        root.toggleAttribute('data-window-translucent', \(percent < 100));
+        root.style.setProperty('--window-opacity', '\(percent)%');
+      })()
+      """
   }
 }

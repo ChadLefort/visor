@@ -16,7 +16,11 @@ struct UserBubble: View {
 
         if app.ownerPhoto != nil { AccountAvatar(owner: app.owner, size: 26).padding(.top, 2) }
       } else {
-        AccountAvatar(owner: app.owner, size: AssistantMark.size)
+        if app.ownerPhoto == nil {
+          OwnerTile(owner: app.owner)
+        } else {
+          AccountAvatar(owner: app.owner, size: AssistantMark.size)
+        }
         bubble(sides: false).frame(maxWidth: widest, alignment: .leading)
         Spacer(minLength: 0)
       }
@@ -52,5 +56,21 @@ struct UserBubble: View {
     .overlay { shape.strokeBorder(Palette.border.opacity(0.44)) }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("owner-message")
+  }
+}
+
+private struct OwnerTile: View {
+  let owner: Owner?
+
+  var body: some View {
+    let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+
+    Text(owner.map { Initials.of($0.name) } ?? "?")
+      .font(.system(size: 12, weight: .semibold))
+      .foregroundStyle(Palette.purple)
+      .frame(width: AssistantMark.size, height: AssistantMark.size)
+      .background(Palette.panel.mix(with: Palette.purple, by: 0.18), in: shape)
+      .overlay { shape.strokeBorder(Palette.border) }
+      .accessibilityHidden(true)
   }
 }

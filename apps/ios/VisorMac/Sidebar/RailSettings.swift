@@ -14,7 +14,7 @@ extension SettingsStore {
   var railOrder: [String] { Rail.arranged(value(.sidebarOrder)?.array?.compactMap(\.string)) }
 
   func saveRail(_ order: [String], app: AppModel) async {
-    await save(app.client, now: [.sidebarOrder: .array(order.map(JSONValue.string))])
+    await save(app.client, now: [.sidebarOrder: .array(Rail.saved(order).map(JSONValue.string))])
     await app.live.refresh()
   }
 

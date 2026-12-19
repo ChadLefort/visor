@@ -4,6 +4,8 @@ import VisorKit
 struct SidebarView: View {
   static let railColumn = PlaceRail.width + 2 * SidebarPanel.inset
   static let panelInset = SidebarPanel.inset
+  static let header = SidebarPanel.header
+  static let fade = Space.sm
   @Environment(AppModel.self) private var app
   @State private var search = SidebarSearch()
 
@@ -12,7 +14,8 @@ struct SidebarView: View {
     let settings = app.path.last == .settings
 
     VStack(alignment: .leading, spacing: 0) {
-      Color.clear.frame(height: SidebarPanel.inset + SidebarPanel.header)
+      Color.clear.frame(height: SidebarPanel.header + Space.xxs)
+        .overlay(alignment: .topLeading) { RailMascot() }
 
       HStack(spacing: 0) {
         PlaceRail()
@@ -103,9 +106,10 @@ private struct SearchedConversations: View {
 }
 
 extension View {
-  func fadesAtFoot() -> some View {
+  func fadesAtFoot(top: CGFloat = 0) -> some View {
     mask {
       VStack(spacing: 0) {
+        LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: top)
         Color.black
         LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: Space.xxxl)
       }
@@ -227,8 +231,9 @@ private struct ConversationGroups: View {
     .animation(still ? nil : DeskMotion.panel, value: folded.ids)
     .scrollContentBackground(.hidden)
     .environment(\.defaultMinListRowHeight, SidebarRowLabel.height)
+    .contentMargins(.top, SidebarView.fade, for: .scrollContent)
     .contentMargins(.bottom, Space.xxxl, for: .scrollContent)
-    .fadesAtFoot()
+    .fadesAtFoot(top: SidebarView.fade)
     .frame(maxHeight: .infinity)
     .focusSection()
   }
@@ -551,7 +556,7 @@ private struct SidebarRowLabel: View {
         Text(key).font(.mono(12)).foregroundStyle(selected ? Palette.accent : Palette.dim).fixedSize()
       }
 
-      Text(row.title).font(.system(size: 14)).foregroundStyle(Palette.text).lineLimit(1)
+      Text("\(lead)\(row.title)").font(.system(size: 14)).foregroundStyle(Palette.text).lineLimit(1)
         .frame(maxWidth: .infinity, alignment: .leading)
 
       if let instance = row.need?.instance { InstanceBadge(instance: instance, size: 18) }
@@ -560,6 +565,8 @@ private struct SidebarRowLabel: View {
     }
     .frame(minHeight: Self.height - 2 * Space.xxs)
   }
+
+  private var lead: Text { row.need?.needAction.map { Text("\($0) ").fontWeight(.semibold) } ?? Text(verbatim: "") }
 }
 
 private struct SelectedRowMark: View {

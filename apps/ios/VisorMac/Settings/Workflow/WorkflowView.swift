@@ -53,7 +53,8 @@ struct WorkflowView: View {
           TextField("Daily spend cap", value: cap, format: .currency(code: "USD"), prompt: Text("No cap"))
             .labelsHidden()
             .multilineTextAlignment(.trailing)
-            .frame(width: 120)
+            .boardField()
+            .frame(width: 140)
         } label: {
           Text("Daily spend cap for automatic runs")
           Text("Once reached, scheduled runs skip until tomorrow.")
@@ -155,7 +156,8 @@ struct NumberStepper: View {
       TextField(unit, value: $value, format: .number.grouping(.never))
         .labelsHidden()
         .multilineTextAlignment(.trailing)
-        .frame(width: 64)
+        .boardField()
+        .frame(width: 80)
 
       if let range {
         Stepper(unit, value: $value, in: range).labelsHidden()

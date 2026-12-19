@@ -23,6 +23,7 @@
 		5A1E000000000000000000DB /* VisorKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1E000000000000000000DA /* VisorKit */; };
 		5A1E000000000000000000DF /* WhisperCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1E000000000000000000DE /* WhisperCore */; };
 		5A1E000000000000000000E3 /* Sentry in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1E000000000000000000E2 /* Sentry */; };
+		5A1E000000000000000000F0 /* TerminalCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1E000000000000000000F1 /* TerminalCore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -305,12 +306,8 @@
 				Terminal/TerminalCanvas.swift,
 				Terminal/TerminalHost.swift,
 				Terminal/TerminalMenus.swift,
-				Terminal/TerminalSample.swift,
 				Terminal/TerminalScreen.swift,
-				Terminal/TerminalSession.swift,
-				Terminal/TerminalSettings.swift,
 				Terminal/TerminalSettingsView.swift,
-				Terminal/TerminalTheme.swift,
 				Terminal/Terminals.swift,
 				Terminal/TerminalsView.swift,
 				Theme/BarChrome.swift,
@@ -461,6 +458,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				5A1E000000000000000000DB /* VisorKit in Frameworks */,
+				5A1E000000000000000000F0 /* TerminalCore in Frameworks */,
 				5A1E000000000000000000DF /* WhisperCore in Frameworks */,
 				5A1E000000000000000000E3 /* Sentry in Frameworks */,
 			);
@@ -696,6 +694,7 @@
 			name = VisorMac;
 			packageProductDependencies = (
 				5A1E000000000000000000DA /* VisorKit */,
+				5A1E000000000000000000F1 /* TerminalCore */,
 				5A1E000000000000000000DE /* WhisperCore */,
 				5A1E000000000000000000E2 /* Sentry */,
 			);
@@ -1538,6 +1537,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 5A1E00000000000000000080 /* XCRemoteSwiftPackageReference "sentry-cocoa" */;
 			productName = Sentry;
+		};
+		5A1E000000000000000000F1 /* TerminalCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5A1E00000000000000000042 /* XCLocalSwiftPackageReference "GhosttyVT" */;
+			productName = TerminalCore;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

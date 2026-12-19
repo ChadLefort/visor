@@ -68,7 +68,7 @@ private struct Workspace: View {
     .environment(settings)
     .windowChrome(
       sidebar: keyboard.columns != .detailOnly,
-      rail: keyboard.sidebarShown ? nil : SidebarView.railColumn - SidebarView.panelInset
+      rail: SidebarView.railColumn - SidebarView.panelInset
     )
     .receivesExtensionPicks(open: shownConversation)
     .overlay { TodoComposer() }
@@ -151,8 +151,10 @@ extension View {
           }
 
           if Keyboard.shared.treeHidden || app.shownTab == .code {
-            ToolbarItem(placement: .primaryAction) { NotificationsBell().buttonStyle(ToolbarButtonStyle()) }
-              .sharedBackgroundVisibility(.hidden)
+            ToolbarItem(placement: .primaryAction) {
+              NotificationsBell().buttonStyle(ToolbarButtonStyle(iconOnly: true))
+            }
+            .sharedBackgroundVisibility(.hidden)
           }
 
           // oxlint-disable-next-line visor/comments -- AppKit toolbar inset at the window's edge

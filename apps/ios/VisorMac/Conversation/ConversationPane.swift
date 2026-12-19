@@ -10,6 +10,7 @@ struct ConversationPane: View {
   @State private var openedCommit: GitCommitRef?
   @State private var splitting = false
   @State private var sideChat: String?
+  @State private var height: CGFloat = 0
   var composing: FocusState<Bool>.Binding
 
   init(model: ConversationModel, draft: ConversationDraft, composing: FocusState<Bool>.Binding) {
@@ -22,8 +23,13 @@ struct ConversationPane: View {
 
   var body: some View {
     Color.clear
+      .onGeometryChange(for: CGFloat.self) {
+        $0.size.height
+      } action: {
+        height = $0
+      }
       .background {
-        ConversationRows(model: model, scroll: scroll, tapped: {}) { restored in
+        ConversationRows(model: model, scroll: scroll, tapped: { composing.wrappedValue = false }) { restored in
           draft.restore(restored)
           composing.wrappedValue = true
         }
@@ -60,7 +66,6 @@ struct ConversationPane: View {
       .environment(model)
       .overlay { UnreachableInstance(model: model) }
       .followsConversation(model, voice: voice, sideChat: $sideChat)
-      .task { composing.wrappedValue = true }
   }
 
   private var helpers: [StageAgent] { model.snapshot?.helpers ?? [] }
@@ -71,9 +76,9 @@ struct ConversationPane: View {
 
       if let ticket = model.ticket, ticket.kind.hasStages { StageBanner(ticket: ticket) { model.approve() } }
 
-      if let todos = model.snapshot?.todos, !todos.isEmpty { ChecklistBar(todos: todos, agents: helpers) }
+      if let todos = model.snapshot?.todos, !todos.isEmpty { ChecklistBar(todos: todos, agents: helpers, pane: height) }
 
-      if !helpers.isEmpty { AgentsBar(agents: helpers) }
+      if !helpers.isEmpty { AgentsBar(agents: helpers, pane: height) }
 
       if model.instance == nil, let split = model.snapshot?.split, let lines = split.proposal?.lines, !lines.isEmpty {
         if splitting {
@@ -98,8 +103,7 @@ struct ConversationPane: View {
           .offset(y: -(LatestButton.size + Space.sm))
       }
     }
-    .readingColumn()
-    .padding(.bottom, Space.xl)
+    .composerColumn()
     .animation(DeskMotion.enter, value: scroll.atLatest)
   }
 
@@ -118,13 +122,14 @@ private struct DraftedReply: View {
   let voice: ReplyVoice
   var composing: FocusState<Bool>.Binding
   @Binding var sideChat: String?
+  @State private var open = false
 
   var body: some View {
     if draft.text.isEmpty, model.quote == nil { OfferedReplies() }
 
     ConversationReplies(model: model) {
       Composer(
-        text: $draft.text, focused: composing, open: .constant(true), images: $draft.images,
+        text: $draft.text, focused: composing, open: $open, images: $draft.images,
         voice: model.voiceOn(app, voice: voice).map { on in ChatVoiceSwitch(on: on) { voice.choose(!on) } }
       ) { sideChat = $0 }
       .environment(model)

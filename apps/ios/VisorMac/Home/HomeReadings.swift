@@ -189,15 +189,7 @@ private struct HomeMeter: View {
       }
       .monospacedDigit()
 
-      Capsule().fill(Palette.panelLight)
-        .overlay(alignment: .leading) {
-          GeometryReader { bar in
-            Capsule().fill(ServerState.toneColor(percent)).frame(
-              width: bar.size.width * min(max(percent, 0), 100) / 100)
-          }
-        }
-        .frame(height: 6)
-        .accessibilityHidden(true)
+      SegmentedBar(fraction: percent / 100, tint: ServerState.toneColor(percent)).accessibilityHidden(true)
     }
     .font(.system(size: 13))
     .accessibilityElement(children: .combine)

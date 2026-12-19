@@ -29,12 +29,21 @@ enum ComposerLook {
 
   static func chipName(_ model: ModelOption) -> String { model.shortName }
   static let send = CGSize(width: 22, height: 26)
+  static let slimCard = card
+  static let restsSlim = false
+  static let opening = Animation.snappy
 }
 
 extension View {
   func composerControls() -> some View { self }
 
-  func overlaidComposer() -> some View { composerFade() }
+  func overlaidComposer() -> some View {
+    // oxlint-disable-next-line visor/comments
+    // The tab bar's edges, measured on an iPhone 17.
+    padding(.horizontal, MascotButton.inset)
+      .padding(.bottom, ComposerLook.overlayBottom)
+      .composerFade()
+  }
 
   func composerMenuChrome(_ title: String, note: String? = nil, returns: String = "pick") -> some View {
     glassEffect(Palette.glass, in: .rect(cornerRadius: 22))
@@ -63,11 +72,11 @@ extension View {
 
   func composerChipRow() -> some View { self }
 
-  func composerField() -> some View { self }
+  func composerField(stored: Bool) -> some View { self }
 
   func composerPlace(_ place: String) -> some View { self }
 
-  func composerHandle() -> some View { self }
+  func composerHandle(shown: Bool) -> some View { self }
 
   func composerAttach() -> some View { self }
 

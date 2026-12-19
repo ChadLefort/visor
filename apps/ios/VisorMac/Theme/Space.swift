@@ -24,7 +24,6 @@ enum Space {
   static let cardRadius: CGFloat = 18
   static let floatInset: CGFloat = 10
   static let panelPadding = lg
-  static let pageMaxWidth: CGFloat = 1440
   static let groupInset = xxs
   static let groupRadius = rowRadius + groupInset
 }

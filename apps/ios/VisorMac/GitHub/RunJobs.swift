@@ -109,14 +109,21 @@ struct GithubLinkButton: View {
     Button {
       openURL(link)
     } label: {
-      HStack(spacing: 6) {
+      HStack(spacing: Space.xs) {
         Image("Brand-Github").resizable().renderingMode(.template).frame(width: 14, height: 14)
         Text(title)
         Image(systemName: "arrow.up.right.square").font(.system(size: 12))
       }
+      .quietAction()
     }
-    .buttonStyle(TextButtonStyle(color: Palette.muted))
+    .buttonStyle(.plain)
     .help(help)
+  }
+}
+
+extension View {
+  func quietAction() -> some View {
+    foregroundStyle(Palette.muted).quietControl()
   }
 }
 
@@ -223,7 +230,6 @@ struct JobSteps: View {
     .font(.system(size: 13))
     .foregroundStyle(Palette.dim)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .background(Palette.bg)
     .overlay(alignment: .top) { Rectangle().fill(Palette.borderSubtle).frame(height: 1) }
     .overlay(alignment: .bottom) { Rectangle().fill(Palette.borderSubtle).frame(height: 1) }
   }

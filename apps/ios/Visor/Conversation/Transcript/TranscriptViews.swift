@@ -121,7 +121,7 @@ extension AssistantRow where Avatar == AssistantAvatar {
 }
 
 enum AssistantMark {
-  static let size: CGFloat = 26
+  static let size = ProseLook.avatar
   static let gap = ProseLook.avatarGap
 }
 

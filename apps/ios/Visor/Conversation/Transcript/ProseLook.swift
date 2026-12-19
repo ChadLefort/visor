@@ -28,6 +28,7 @@ enum ProseLook {
     static var cardEdge: Color { .clear }
     static let inlineCode: CGFloat = 15
     static let avatarGap: CGFloat = 12
+    static let avatar: CGFloat = 26
     static var codeText: Color { Palette.string }
     static var codeFill: Color { Palette.panelLight }
     nonisolated static let codeRadius: CGFloat = 0
@@ -59,6 +60,7 @@ enum ProseLook {
     static var cardEdge: Color { toolEdge }
     static let inlineCode: CGFloat = 13.5
     static let avatarGap: CGFloat = 16
+    static let avatar: CGFloat = 30
     static var codeText: Color { Palette.orange }
     static var codeFill: Color { Palette.text.opacity(0.06) }
     nonisolated static let codeRadius: CGFloat = 6

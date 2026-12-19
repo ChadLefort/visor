@@ -1,8 +1,11 @@
 import Observation
 import SwiftUI
 import TerminalCore
-import UIKit
 import VisorKit
+
+#if canImport(UIKit)
+  import UIKit
+#endif
 
 @Observable
 final class TerminalSession {
@@ -210,19 +213,17 @@ final class TerminalSession {
     }
   }
 
-  func paste() {
-    guard let text = UIPasteboard.general.string, !text.isEmpty else { return }
+  #if canImport(UIKit)
+    func paste() {
+      guard let text = UIPasteboard.general.string else { return }
+
+      paste(text)
+    }
+  #endif
+
+  func paste(_ text: String) {
+    guard !text.isEmpty else { return }
 
     send(terminal.paste(text))
-  }
-
-  func run(_ snippet: TerminalSnippet) {
-    for press in snippet.presses {
-      switch press {
-      case .key(let key, let modifiers): send(terminal.encode(key, modifiers: modifiers))
-      case .text(let text): send(Array(text.utf8))
-      case .paste(let text): send(terminal.paste(text))
-      }
-    }
   }
 }

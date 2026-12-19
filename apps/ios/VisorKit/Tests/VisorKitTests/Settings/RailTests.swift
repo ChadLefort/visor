@@ -22,3 +22,7 @@ private struct RailCase: Decodable {
     #expect(groups == item.phone, "\(item.name)")
   }
 }
+
+@Test func savesTheRailWithoutPhoneOnlyPlaces() {
+  #expect(Rail.saved(Rail.arranged(nil)) == Rail.defaultOrder)
+}

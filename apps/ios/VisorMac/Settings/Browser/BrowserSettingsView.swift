@@ -9,8 +9,10 @@ struct BrowserSettingsView: View {
   var body: some View {
     SettingsList {
       Section {
-        TextField("Chrome debugging address", text: $endpoint, prompt: Text("Optional"))
-          .onSubmit(saveEndpoint)
+        SettingsField(title: "Chrome debugging address (optional)") {
+          TextField("Chrome debugging address", text: $endpoint, prompt: Text(verbatim: "http://127.0.0.1:9222"))
+            .onSubmit(saveEndpoint)
+        }
       } header: {
         Text("Chrome")
       } footer: {

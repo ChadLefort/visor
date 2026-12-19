@@ -121,6 +121,7 @@ struct DrawerFooter<Content: View>: View {
 }
 
 struct DrawerToolStyle: ButtonStyle {
+  var size = DrawerLook.control
   @Environment(\.isEnabled) private var enabled
   @State private var hovering = false
 
@@ -132,7 +133,7 @@ struct DrawerToolStyle: ButtonStyle {
           ? Palette.red : hovering || configuration.isPressed ? Palette.text : Palette.muted
       )
       .padding(.horizontal, Space.sm + 2)
-      .frame(minWidth: DrawerLook.control, minHeight: DrawerLook.control)
+      .frame(minWidth: size, minHeight: size)
       .background(Palette.text.opacity(configuration.isPressed ? 0.1 : hovering ? 0.06 : 0), in: .rect(cornerRadius: 8))
       .contentShape(.rect(cornerRadius: 8))
       .onHover { hovering = $0 }

@@ -4,6 +4,7 @@ import VisorKit
 struct SidebarSettingsView: View {
   @Environment(AppModel.self) private var app
   let store: SettingsStore
+  @State private var reorder = Reorder()
 
   var body: some View {
     let order = order
@@ -18,29 +19,35 @@ struct SidebarSettingsView: View {
       .settingsBare()
 
       Section {
-        ForEach(rows, id: \.self) { at in
-          if let place = Place(view: order[at]) {
-            row(place, locked: Rail.locked(order[at]))
-          } else {
-            divider {
-              var next = order
-              next.remove(at: at)
-              save(order: next)
+        ForEach(reorder.arranged(rows, id: String.init), id: \.self) { at in
+          Group {
+            if let place = Place(view: order[at]) {
+              row(place, locked: Rail.locked(order[at]))
+            } else {
+              divider {
+                var next = order
+                next.remove(at: at)
+                save(order: next)
+              }
             }
           }
-        }
-        .onMove { from, to in
-          var moved = rows
-          moved.move(fromOffsets: from, toOffset: to)
-          Haptics.alignment()
-          Task { await store.saveRail(Rail.rebuilt(order, rows: moved, listed: listed), app: app) }
+          .reorderItem(String(at))
+          .focusable()
+          .onKeyPress(keys: [.upArrow, .downArrow]) { press in
+            guard press.modifiers == .option else { return .ignored }
+
+            move(at, by: press.key == .upArrow ? -1 : 1, in: rows)
+
+            return .handled
+          }
         }
       }
       .listRowBackground(Palette.panel)
 
       Section {
         HStack(spacing: Space.xs) {
-          Text("Drag a row to move it.").font(.system(size: 14)).foregroundStyle(Palette.muted)
+          Text("Drag a row, or focus it and press ⌥↑ or ⌥↓, to move it.").font(.system(size: 14))
+            .foregroundStyle(Palette.muted)
 
           Spacer(minLength: Space.md)
 
@@ -48,12 +55,14 @@ struct SidebarSettingsView: View {
           Button("Reset to default") {
             Task { await store.save(app.client, remove: [.sidebarOrder, .sidebarOff]) }
           }
-          .disabled(store.value(.sidebarOrder) == nil && off.isEmpty)
         }
         .font(.system(size: 14, weight: .medium))
         .buttonStyle(QuietButtonStyle())
       }
       .settingsBare()
+    }
+    .reorderArea(reorder, order: rows.map(String.init), axis: .vertical) { dropped in
+      await commit(dropped.compactMap(Int.init))
     }
   }
 
@@ -61,7 +70,7 @@ struct SidebarSettingsView: View {
 
   private func listed(_ entry: String) -> Bool {
     entry == Rail.divider
-      || Place(view: entry).map { $0 != .home && ($0 != .terminal || Terminals.havePlace) } == true
+      || Place(view: entry).map { $0 != .home && !Rail.phoneOnly(entry) } == true
   }
 
   private var off: [String] { store.railOff }
@@ -74,10 +83,10 @@ struct SidebarSettingsView: View {
       RowIcon(symbol: place.symbol, size: 24, mark: place.mark, dimmed: !on)
 
       VStack(alignment: .leading, spacing: 2) {
-        Text(place.title).foregroundStyle(on ? Palette.text : Palette.muted)
+        Text(place.title).font(.system(size: 16)).foregroundStyle(on ? Palette.text : Palette.muted)
 
         if let note = place.view.flatMap(Rail.note) {
-          Text(note).font(.system(size: 12)).foregroundStyle(Palette.dim)
+          Text(note).font(.system(size: 14)).foregroundStyle(Palette.dim)
         }
       }
 
@@ -116,6 +125,19 @@ struct SidebarSettingsView: View {
 
   private func save(order: [String]) {
     Task { await store.saveRail(order, app: app) }
+  }
+
+  private func move(_ at: Int, by step: Int, in rows: [Int]) {
+    guard let from = rows.firstIndex(of: at), rows.indices.contains(from + step) else { return }
+
+    var moved = rows
+    moved.swapAt(from, from + step)
+    Task { await commit(moved) }
+  }
+
+  private func commit(_ moved: [Int]) async {
+    Haptics.alignment()
+    await store.saveRail(Rail.rebuilt(order, rows: moved, listed: listed), app: app)
   }
 }
 

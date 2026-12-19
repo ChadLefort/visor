@@ -20,7 +20,7 @@ struct ServerCardRow: View {
           .fixedSize()
 
         if let os = system.os, !os.isEmpty {
-          Text(os).foregroundStyle(Palette.dim).lineLimit(1).layoutPriority(1)
+          Text(os).foregroundStyle(Palette.dim).lineLimit(1).layoutPriority(1).help(os)
         }
 
         Spacer(minLength: Space.xxs)

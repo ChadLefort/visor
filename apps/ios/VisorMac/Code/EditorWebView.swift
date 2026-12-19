@@ -13,7 +13,7 @@ struct EditorWebView: NSViewRepresentable {
   func makeNSView(context: Context) -> WKWebView {
     let configuration = context.coordinator.configuration()
 
-    EditorWindowLook.install(in: configuration)
+    EditorWindowLook.install(context.environment, in: configuration)
 
     let web = WKWebView(frame: .zero, configuration: configuration)
 

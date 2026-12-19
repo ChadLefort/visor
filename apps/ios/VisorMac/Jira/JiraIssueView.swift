@@ -230,7 +230,7 @@ struct JiraIssueView: View {
         FeedAuthor(
           name: item.author?.name ?? "Someone", photo: item.author?.avatar, source: .jira, action: "commented",
           at: ISO8601.date(item.created))
-        Button("Reply", systemImage: "arrowshape.turn.up.left") { reply(to: item) }
+        Button("Reply", systemImage: "arrow.turn.up.left") { reply(to: item) }
           .labelStyle(.titleAndIcon)
           .font(.system(size: 12))
           .buttonStyle(.plain)
@@ -239,7 +239,7 @@ struct JiraIssueView: View {
         MarkdownText(text: item.body, images: .jira).font(.system(size: 15)).textSelection(.enabled).cardBlock()
       }
       .itemActions {
-        Button("Reply", systemImage: "arrowshape.turn.up.left") { reply(to: item) }
+        Button("Reply", systemImage: "arrow.turn.up.left") { reply(to: item) }
         Button("Copy text", systemImage: "doc.on.doc") { Clipboard.copy(item.body) }
       }
     }
@@ -428,20 +428,20 @@ private struct JiraStatusMenu: View {
   @State private var open = false
 
   var body: some View {
-    let tint = Palette.stage(board.stage(status, nil))
+    let stage = board.stage(status, nil)
 
     Button {
       open.toggle()
     } label: {
-      HStack(spacing: 7) {
-        Text(status).font(.system(size: 13, weight: .semibold))
+      HStack(spacing: Space.xs) {
+        Text(status).font(.system(size: 14, weight: .semibold))
         Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold))
       }
-      .foregroundStyle(tint)
+      .foregroundStyle(Palette.stageText(stage))
       .padding(.horizontal, Space.sm)
       .frame(minHeight: 30)
       .fixedSize()
-      .controlGlass(in: .capsule, tint: tint.opacity(open ? 0.4 : 0.25))
+      .controlGlass(in: .capsule, tint: Palette.stageSoft(stage))
       .contentShape(.capsule)
     }
     .buttonStyle(.plain)

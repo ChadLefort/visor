@@ -3,6 +3,16 @@ import VisorKit
 
 private func isToday(_ day: Date) -> Bool { Calendar.current.isDateInToday(day) }
 
+extension Occurrence {
+  fileprivate static func listed(_ a: Occurrence, _ b: Occurrence) -> Bool {
+    if a.allDay != b.allDay { return a.allDay }
+
+    if !a.allDay, a.start != b.start { return a.start < b.start }
+
+    return a.title.localizedStandardCompare(b.title) == .orderedAscending
+  }
+}
+
 struct MonthBoard: View {
   let month: DateInterval
   let events: CalendarDays
@@ -62,7 +72,7 @@ struct MonthBoard: View {
   }
 
   private func cell(_ date: Date, fits: Int) -> some View {
-    let entries = events.on(date).sorted(by: Self.listed)
+    let entries = events.on(date).sorted(by: Occurrence.listed)
     let shown = min(entries.count, fits)
     let chosen = Calendar.current.isDate(date, inSameDayAs: day)
     let inside = month.holds(date)
@@ -116,14 +126,6 @@ struct MonthBoard: View {
     .accessibilityElement(children: .contain)
     .accessibilityLabel(date.formatted(date: .complete, time: .omitted))
     .accessibilityAddTraits(chosen ? .isSelected : [])
-  }
-
-  private static func listed(_ a: Occurrence, _ b: Occurrence) -> Bool {
-    if a.allDay != b.allDay { return a.allDay }
-
-    if !a.allDay, a.start != b.start { return a.start < b.start }
-
-    return a.title.localizedStandardCompare(b.title) == .orderedAscending
   }
 
   private func ghostChips(_ date: Date, fits: Int) -> some View {
@@ -399,7 +401,7 @@ private struct CalendarEntries: View {
         Text("Nothing scheduled.").font(.system(size: 14)).foregroundStyle(Palette.dim).padding(.vertical, Space.sm)
       }
 
-      ForEach(events) { event in
+      ForEach(events.sorted(by: Occurrence.listed)) { event in
         Button {
           open(event)
         } label: {

@@ -30,12 +30,13 @@ struct SettingsView: View {
       } action: {
         width = $0
       }
-      .safeAreaInset(edge: .top, spacing: 0) {
+      .safeAreaBar(edge: .top, spacing: 0) {
         VStack(alignment: .leading, spacing: Space.sm) {
           heading(shown?.title ?? SettingsModel.account)
           notice
         }
       }
+      .scrollEdgeEffectStyle(.soft, for: .top)
       .tint(Palette.accent)
       .pageTitle("Settings")
       .task(id: app.group.link?.linked == true) {
@@ -68,7 +69,6 @@ struct SettingsView: View {
       .accessibilityAddTraits(.isHeader)
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(.horizontal, max(Self.sides, (width - Self.column) / 2))
-      .padding(.top, Space.lg)
   }
 
   @ViewBuilder
