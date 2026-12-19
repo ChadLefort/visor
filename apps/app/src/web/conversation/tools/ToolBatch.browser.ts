@@ -74,7 +74,7 @@ test.describe('at 1100px', () => {
       element.scrollTop = 120;
     });
     expect(await scrollTop()).toBe(120);
-    await expect(page.locator('.latest-button')).toBeAttached();
+    await expect(page.getByRole('button', { name: 'Jump to latest' })).toBeVisible();
     await select(page, 'replying');
     expect(await scrollTop()).toBe(120);
   });

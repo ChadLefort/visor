@@ -74,14 +74,14 @@ test('keeps an empty custom answer visible as the keyboard opens and allows scro
   await expect.poll(() => scrollTop(page)).toBeLessThan(layout.scrollTop);
   await expect(customAnswer(page)).toBeFocused();
 
-  const latest = page.locator('.latest-button');
+  const latest = page.getByRole('button', { name: 'Jump to latest' });
   const navigation = await latest.boundingBox();
 
   expect(navigation?.y).toBeGreaterThanOrEqual(0);
   expect((navigation?.y ?? 0) + (navigation?.height ?? 0)).toBeLessThanOrEqual(layout.top);
   // A click lands only where nothing covers the button.
   await latest.click();
-  await expect(latest).toHaveText('Latest messages');
+  await expect(page.getByText('Jumped to latest')).toBeVisible();
 });
 
 test('a long command shows four lines until opened, then scrolls inside its block', async ({

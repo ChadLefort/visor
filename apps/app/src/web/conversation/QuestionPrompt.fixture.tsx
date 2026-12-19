@@ -1,6 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Button } from 'react-aria-components';
 import { createRoot } from 'react-dom/client';
 
 import { SESSION_KEY } from '~/web/data/query-keys';
@@ -18,6 +17,7 @@ import './assets/outline.css';
 import { useVisualViewport } from '~/web/shared/layout/useVisualViewport';
 import { holdWorkspaceMain } from '~/web/shell/workspace-elements';
 
+import { JumpToLatest } from './JumpToLatest';
 import { QuestionPrompt } from './QuestionPrompt';
 
 const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
@@ -46,11 +46,8 @@ const Fixture = () => {
                   <div className="timeline">Earlier conversation</div>
                 </div>
                 <div className="conversation-bottom">
-                  <div className="conversation-navigation">
-                    <Button className="latest-button" onPress={() => setJumped(true)}>
-                      {jumped ? 'Latest messages' : 'Jump to latest'}
-                    </Button>
-                  </div>
+                  <JumpToLatest shown onJump={() => setJumped(true)} />
+                  {jumped && <output>Jumped to latest</output>}
                   <QuestionPrompt
                     ticketKey="TEST-1"
                     question={{
