@@ -16,6 +16,7 @@ export const GROUPS = {
   stream: ['stream: '],
   idle: ['idle: '],
   ios: ['ios: '],
+  mac: ['mac: '],
   lighthouse: ['lighthouse: '],
   interactions: ['interaction: '],
 } as const;
@@ -71,6 +72,17 @@ const KINDS = {
   'ios memory': { unit: 'B', relative: 0.1, absolute: 4 * 1024 * 1024 },
   // Any change to the app's code moves its size a little.
   'ios size': { unit: 'B', relative: 0.01, absolute: 64 * 1024 },
+  'mac timing': { unit: 'ms', relative: 0.2, absolute: 50 },
+  'mac cpu': { unit: 'ms', relative: 0.2, absolute: 20 },
+  'mac wakeups': { unit: 'count', relative: 0.2, absolute: 20 },
+  'mac memory': { unit: 'B', relative: 0.1, absolute: 8 * 1024 * 1024 },
+  'mac size': { unit: 'B', relative: 0.01, absolute: 64 * 1024 },
+  // oxlint-disable-next-line visor/comments -- a p50 at the display refresh is stable to the microsecond
+  // A p50 at the display's refresh, 6.9 ms at 144 Hz, repeats to the microsecond, so the floor is
+  // well under one refresh: a p50 a refresh slower is half the frame rate.
+  'mac frame': { unit: 'ms', relative: 0.2, absolute: 2 },
+  'mac dropped': { unit: 'count', relative: 0.2, absolute: 10 },
+  'mac hitch': { unit: 'ms/s', relative: 0.2, absolute: 10 },
   'lighthouse score': { unit: 'score', relative: 0, absolute: 0.055, higherIsBetter: true },
   'lighthouse timing': { unit: 'ms', relative: 0.2, absolute: 100 },
   'lighthouse blocking': { unit: 'ms', relative: 0.3, absolute: 50 },

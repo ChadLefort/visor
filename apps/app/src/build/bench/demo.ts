@@ -47,9 +47,13 @@ const keepLog = async (
   }
 };
 
-type DemoOptions = { iosChats?: boolean; realChat?: string; sealed?: boolean };
+type DemoOptions = {
+  chats?: readonly ('--long-chat' | '--heavy-chat' | '--shaped-chats')[];
+  realChat?: string;
+  sealed?: boolean;
+};
 
-const spawnDemo = (port: number, { iosChats, realChat, sealed }: DemoOptions) =>
+const spawnDemo = (port: number, { chats = [], realChat, sealed }: DemoOptions) =>
   Bun.spawn(
     [
       process.execPath,
@@ -64,7 +68,7 @@ const spawnDemo = (port: number, { iosChats, realChat, sealed }: DemoOptions) =>
       DEMO_NOW,
       '--port',
       String(port),
-      ...(iosChats ? ['--long-chat', '--heavy-chat', '--shaped-chats'] : []),
+      ...chats,
       ...(realChat ? ['--real-chat', realChat] : []),
       ...(sealed ? ['--sealed'] : []),
     ],

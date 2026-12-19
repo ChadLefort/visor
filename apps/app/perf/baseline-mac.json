@@ -1,0 +1,172 @@
+{
+  "contractVersion": 2,
+  "sha": "bad02b2ab46d44f94257c1ae8ad73294996bb784",
+  "dirty": true,
+  "sourceFingerprint": "d1acf6dffcdc385a62b8d04acafa0d6498e37b91f169845597f9ccef50ad698f",
+  "date": "2026-12-18T14:36:02.675Z",
+  "machine": {
+    "host": "local",
+    "platform": "macosx",
+    "arch": "arm64",
+    "cpu": "Apple M3 Pro",
+    "cores": 12,
+    "memoryGB": 18,
+    "os": "macOS 27.2.1 in a 2560x1410 window at 144.0 Hz",
+    "bun": "1.5.0",
+    "load": 5.93505859375
+  },
+  "durationMs": 402940,
+  "runs": 3,
+  "metrics": [
+    {
+      "name": "mac: cold launch",
+      "kind": "mac timing",
+      "value": 859.518798828125,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: launch to content",
+      "kind": "mac timing",
+      "value": 906.23291015625,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: idle cpu",
+      "kind": "mac cpu",
+      "value": 3192.8379999999997,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: idle cpu occluded",
+      "kind": "mac cpu",
+      "value": 3192.267,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: idle wakeups",
+      "kind": "mac wakeups",
+      "value": 1527,
+      "unit": "count"
+    },
+    {
+      "name": "mac: idle wakeups occluded",
+      "kind": "mac wakeups",
+      "value": 1517,
+      "unit": "count"
+    },
+    {
+      "name": "mac: memory after browsing",
+      "kind": "mac memory",
+      "value": 274580680,
+      "unit": "B"
+    },
+    {
+      "name": "mac: peak memory while browsing",
+      "kind": "mac memory",
+      "value": 296469728,
+      "unit": "B"
+    },
+    {
+      "name": "mac: scroll long chat frame p50",
+      "kind": "mac frame",
+      "value": 14.623583323555067,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: scroll long chat frame p95",
+      "kind": "mac frame",
+      "value": 25.538210425293073,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: scroll long chat dropped frames",
+      "kind": "mac dropped",
+      "value": 486,
+      "unit": "count"
+    },
+    {
+      "name": "mac: scroll long chat hitch ratio",
+      "kind": "mac hitch",
+      "value": 558.4620473393236,
+      "unit": "ms/s"
+    },
+    {
+      "name": "mac: scroll heavy chat frame p50",
+      "kind": "mac frame",
+      "value": 6.944500026293099,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: scroll heavy chat frame p95",
+      "kind": "mac frame",
+      "value": 14.22267502348404,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: scroll heavy chat dropped frames",
+      "kind": "mac dropped",
+      "value": 166,
+      "unit": "count"
+    },
+    {
+      "name": "mac: scroll heavy chat hitch ratio",
+      "kind": "mac hitch",
+      "value": 190.25244759361212,
+      "unit": "ms/s"
+    },
+    {
+      "name": "mac: drawer drag frame p50",
+      "kind": "mac frame",
+      "value": 97.99804165959358,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: drawer drag frame p95",
+      "kind": "mac frame",
+      "value": 106.40321669052355,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: drawer drag dropped frames",
+      "kind": "mac dropped",
+      "value": 544,
+      "unit": "count"
+    },
+    {
+      "name": "mac: drawer drag hitch ratio",
+      "kind": "mac hitch",
+      "value": 928.0318714147447,
+      "unit": "ms/s"
+    },
+    {
+      "name": "mac: streaming frame p50",
+      "kind": "mac frame",
+      "value": 6.944500026293099,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: streaming frame p95",
+      "kind": "mac frame",
+      "value": 20.649389605387114,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: streaming dropped frames",
+      "kind": "mac dropped",
+      "value": 150,
+      "unit": "count"
+    },
+    {
+      "name": "mac: streaming hitch ratio",
+      "kind": "mac hitch",
+      "value": 247.88140269753464,
+      "unit": "ms/s"
+    },
+    {
+      "name": "mac: app size",
+      "kind": "mac size",
+      "value": 80155565,
+      "unit": "B"
+    }
+  ]
+}

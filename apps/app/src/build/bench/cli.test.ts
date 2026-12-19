@@ -294,6 +294,45 @@ it('keeps iPhone runs out of full runs and their baselines, and in a baseline of
   expect(compared.stdout).not.toContain('Warning: platform');
 });
 
+it('keeps Mac app runs out of full runs and their baselines, and in a baseline of their own', async () => {
+  const { directory, history, outcome } = await runFixture(['bench', '--only', 'mac', '--record']);
+
+  expect(outcome.result.machine).toMatchObject({
+    platform: 'macosx',
+    os: 'macOS 27.2 in a 2560x1410 window at 144.0 Hz',
+  });
+  expect(outcome.result.focused).toBeUndefined();
+
+  const db = new Database(history, { readonly: true });
+
+  try {
+    expect(db.query('SELECT platform FROM runs').get()).toEqual({ platform: 'macosx' });
+  } finally {
+    db.close();
+  }
+
+  const web = await runCli(directory, ['baseline', '--runs', '1']);
+
+  expect(web.code).toBe(2);
+  expect(web.stderr).toContain('No full runs yet');
+
+  const phone = await runCli(directory, ['baseline', '--only', 'ios', '--runs', '1']);
+
+  expect(phone.code).toBe(2);
+  expect(phone.stderr).toContain('No iPhone runs yet');
+  expect((await runCli(directory, ['baseline', '--only', 'mac', '--runs', '1'])).code).toBe(0);
+  expect(await Bun.file(join(directory, 'perf/baseline-mac.json')).json()).toMatchObject({
+    machine: { platform: 'macosx' },
+    metrics: [{ name: 'mac: cold launch', value: 900 }],
+  });
+
+  const compared = await runCli(directory, ['--only', 'mac', '--compare']);
+
+  expect(compared.code).toBe(0);
+  expect(compared.stdout).toContain('baseline-mac');
+  expect(compared.stdout).not.toContain('Warning: platform');
+});
+
 it('measures the iPhone on another Mac and compares its run here', async () => {
   const phone = ['--only', 'ios', '--device', '00008150-000204403C78401C', '--host', 'mac-m1'];
   const { directory, outcome } = await runFixture(['bench', ...phone]);
@@ -334,13 +373,15 @@ it('keeps Lighthouse runs out of full runs and in a baseline of their own', asyn
   expect(compared.stdout).toContain('baseline-lighthouse');
 });
 
-it('runs the iPhone and Lighthouse groups only on their own, and a device only for the phone', async () => {
+it('runs the iPhone, Mac and Lighthouse groups only on their own, and a device only for the phone', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'bench-cli-'));
 
   directories.push(directory);
 
   for (const [args, message] of [
     [['--only', 'ios,bundle'], 'The ios group runs on its own.'],
+    [['--only', 'mac,bundle'], 'The mac group runs on its own.'],
+    [['--only', 'mac', '--device', '00008150-000204403C78401C'], '--device needs --only ios.'],
     [['--only', 'bundle,lighthouse'], 'The lighthouse group runs on its own.'],
     [['--only', 'bundle', '--device', '00008150-000204403C78401C'], '--device needs --only ios.'],
     [['--only', 'bundle', '--host', 'mac-m1'], '--host needs --only ios.'],

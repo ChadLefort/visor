@@ -15,11 +15,12 @@ import type { Change } from './compare';
 import { startDemo } from './demo';
 import { measureEndpoints } from './endpoints';
 import { measureFrame } from './frame';
-import { DEFAULT_HISTORY, formatHistory, recordResult } from './history';
-import type { RunStatus } from './history';
+import { appLane, DEFAULT_HISTORY, formatHistory, MAC_APP_PLATFORM, recordResult } from './history';
+import type { AppLane, RunStatus } from './history';
 import { measureInteractions } from './interactions';
 import { buildIos, measureIos } from './ios';
 import { measureLighthouse } from './lighthouse';
+import { buildMac, measureMac } from './mac';
 import {
   assertMeasurementContract,
   CONTRACT_VERSION,
@@ -41,10 +42,11 @@ import { measureVisor } from './visor';
 
 const GROUP_NAMES = objectKeys(GROUPS);
 
-// oxlint-disable-next-line visor/comments
-// The iPhone's group needs Xcode and a simulator and takes about 20 minutes, and Lighthouse's about
-// 8, so each runs only when asked, on its own, against a baseline of its own.
-const SOLO_GROUPS: readonly Group[] = ['ios', 'lighthouse'];
+// oxlint-disable-next-line visor/comments -- Xcode, the simulator and Lighthouse make these groups slow
+// The iPhone's group needs Xcode and a simulator and takes about 20 minutes, the Mac's needs Xcode
+// and the screen for about 7, and Lighthouse's takes about 8, so each runs only when asked, on its
+// own, against a baseline of its own.
+const SOLO_GROUPS: readonly Group[] = ['ios', 'mac', 'lighthouse'];
 
 const DEFAULT_GROUPS = GROUP_NAMES.filter((group) => !SOLO_GROUPS.includes(group));
 
@@ -53,15 +55,18 @@ const USAGE = `Usage:
                 [--record] [--history file] [--baseline file]
   bun run bench --only ios [--device udid] [--host ssh-host] [--compare [ref|file]] [--no-fail]
                 [--record]
+  bun run bench --only mac [--compare [ref|file]] [--no-fail] [--record]
   bun run bench --only lighthouse [--compare [ref|file]] [--no-fail] [--record]
   bun run bench:micro
-  bun run bench:baseline [--only ios [--device udid] | --only lighthouse] [--runs N] [--baseline file]
-  bun run bench:report [--only ios] [--last N] [--history file]`;
+  bun run bench:baseline [--only ios [--device udid] | --only mac | --only lighthouse] [--runs N]
+                         [--baseline file]
+  bun run bench:report [--only ios | --only mac] [--last N] [--history file]`;
 
 const RESULTS = join(root, 'perf/results');
 export const BASELINE = join(root, 'perf/baseline.json');
 const IOS_BASELINE = join(root, 'perf/baseline-ios.json');
 const IOS_DEVICE_BASELINE = join(root, 'perf/baseline-ios-device.json');
+const MAC_BASELINE = join(root, 'perf/baseline-mac.json');
 const LIGHTHOUSE_BASELINE = join(root, 'perf/baseline-lighthouse.json');
 
 const fail = (message: string): never => {
@@ -148,6 +153,7 @@ const parseFlags = (args: string[]) => {
 
   const ios = solo === 'ios';
   const lighthouse = solo === 'lighthouse';
+  const app: AppLane | undefined = solo === 'ios' || solo === 'mac' ? solo : undefined;
 
   if (flags.device !== undefined && !ios) {
     fail('--device needs --only ios.');
@@ -158,12 +164,13 @@ const parseFlags = (args: string[]) => {
   }
 
   const iosBaseline = flags.device === undefined ? IOS_BASELINE : IOS_DEVICE_BASELINE;
+  const appBaseline = { ios: iosBaseline, mac: MAC_BASELINE };
   const soloBaseline = lighthouse ? LIGHTHOUSE_BASELINE : BASELINE;
-  const baseline = flags.baseline ?? (ios ? iosBaseline : soloBaseline);
+  const baseline = flags.baseline ?? (app ? appBaseline[app] : soloBaseline);
 
   return {
     ...flags,
-    ios,
+    app,
     lighthouse,
     baseline,
     compare: flags.compare === '' ? baseline : flags.compare,
@@ -176,8 +183,7 @@ const parseLocalFlags = (args: string[]) => {
   return flags.host === undefined ? flags : fail('--host runs only with bun run bench.');
 };
 
-/** Whether a result measured the iPhone app, whose runs compare only with each other. */
-const isIos = (result: Result) => result.machine.platform.startsWith('iphone');
+const appOf = (result: Result) => appLane(result.machine.platform);
 
 const git = (args: string[]) => {
   const { stdout, exitCode } = Bun.spawnSync(['git', ...args], { cwd: root, stderr: 'ignore' });
@@ -201,7 +207,11 @@ const covers = (result: Result, only: readonly Group[] = []) =>
 
 const comparisonTarget = async (
   target: string,
-  { ios, lighthouse, only }: { ios: boolean; lighthouse: boolean; only?: readonly Group[] },
+  {
+    app,
+    lighthouse,
+    only,
+  }: { app: AppLane | undefined; lighthouse: boolean; only?: readonly Group[] },
 ) => {
   if (await Bun.file(target).exists()) {
     return { label: basename(target, '.json'), result: await readResult(target) };
@@ -215,7 +225,7 @@ const comparisonTarget = async (
 
   const result = (await Promise.all((await resultFiles(sha)).map(readResult))).findLast(
     (candidate) =>
-      isIos(candidate) === ios && isLighthouse(candidate) === lighthouse && covers(candidate, only),
+      appOf(candidate) === app && isLighthouse(candidate) === lighthouse && covers(candidate, only),
   );
 
   if (!result) {
@@ -249,7 +259,11 @@ const measureIosGroup = async (
 
   // A phone reaches the demo over the LAN, so for one it's sealed.
   const demo = await step('demo start', () =>
-    startDemo(demoLog, { iosChats: true, realChat, sealed: device !== undefined }),
+    startDemo(demoLog, {
+      chats: ['--long-chat', '--heavy-chat', '--shaped-chats'],
+      realChat,
+      sealed: device !== undefined,
+    }),
   );
 
   try {
@@ -259,6 +273,25 @@ const measureIosGroup = async (
 
     result.metrics.push(...metrics);
     result.machine = { ...result.machine, os: `${destination.os} on ${destination.name}` };
+  } finally {
+    await demo.stop();
+  }
+};
+
+const measureMacGroup = async (result: Result, step: Step, demoLog: string[]) => {
+  result.machine = { ...result.machine, platform: MAC_APP_PLATFORM };
+
+  const demo = await step('demo start', () =>
+    startDemo(demoLog, { chats: ['--long-chat', '--heavy-chat'] }),
+  );
+
+  try {
+    await step('demo settling', () => settle(demo.origin));
+
+    const { destination, metrics } = await step('mac', () => measureMac(demo.origin));
+
+    result.metrics.push(...metrics);
+    result.machine = { ...result.machine, os: `${destination.os} in ${destination.name}` };
   } finally {
     await demo.stop();
   }
@@ -362,6 +395,7 @@ const BUILT_GROUPS: readonly Group[] = [
   'idle',
   'interactions',
   'ios',
+  'mac',
   'lighthouse',
 ];
 
@@ -411,10 +445,18 @@ const measure = async (
     await step('ios build', () => buildIos(device));
   }
 
+  if (wants('mac')) {
+    await step('mac build', buildMac);
+  }
+
   await step('load settling', () => settleAfterBuild(load));
 
   if (wants('ios')) {
     return measureIosGroup(result, step, demoLog, device);
+  }
+
+  if (wants('mac')) {
+    return measureMacGroup(result, step, demoLog);
   }
 
   if (wants('bundle')) {
@@ -661,7 +703,7 @@ export const runBench = async (args: string[], quiet = false): Promise<Outcome> 
   const source = await readSource(root);
   const result = describeRun([], 0, loadavg()[0], source);
 
-  if (flags.only && !flags.ios) {
+  if (flags.only && !flags.app) {
     result.focused = true;
   }
 
@@ -713,19 +755,21 @@ export const runBench = async (args: string[], quiet = false): Promise<Outcome> 
   return outcome;
 };
 
+const APP_NAMES = { ios: 'iPhone', mac: 'Mac' } as const;
+
 const writeBaseline = async (
   runs: number,
   baseline: string,
-  ios: boolean,
+  app: AppLane | undefined,
   lighthouse: boolean,
   device: string | undefined,
 ) => {
   const all = await Promise.all((await resultFiles()).map(readResult));
   // A simulator's runs and a phone's never make one baseline.
-  const platform = iosPlatform(device);
+  const platform = app === 'mac' ? MAC_APP_PLATFORM : iosPlatform(device);
 
   const full = all.filter((result) => {
-    if (ios) {
+    if (app) {
       return result.machine.platform === platform;
     }
 
@@ -733,11 +777,11 @@ const writeBaseline = async (
       return isLighthouse(result);
     }
 
-    return !result.focused && !isIos(result);
+    return !result.focused && !appOf(result);
   });
 
-  const kind = ios ? 'iPhone' : lighthouse ? 'Lighthouse' : 'full';
-  const only = ios ? ' --only ios' : lighthouse ? ' --only lighthouse' : '';
+  const kind = app ? APP_NAMES[app] : lighthouse ? 'Lighthouse' : 'full';
+  const only = app ? ` --only ${app}` : lighthouse ? ' --only lighthouse' : '';
   const latest = full.at(-1) ?? fail(`No ${kind} runs yet. Run bun run bench${only} first.`);
 
   const { sha } = latest;
@@ -775,13 +819,13 @@ if (import.meta.main) {
 
       console.log((await runMicroBenchmarks()).table);
     } else if (command === 'baseline') {
-      const { runs, baseline, ios, lighthouse, device } = parseLocalFlags(rest);
+      const { runs, baseline, app, lighthouse, device } = parseLocalFlags(rest);
 
-      await writeBaseline(runs, baseline, ios, lighthouse, device);
+      await writeBaseline(runs, baseline, app, lighthouse, device);
     } else if (command === 'report') {
       const flags = parseLocalFlags(rest);
 
-      console.log(await formatHistory(flags.history, flags.last, flags.ios));
+      console.log(await formatHistory(flags.history, flags.last, flags.app));
     } else {
       const args = process.argv.slice(2);
       const outcome = await runBench(args);

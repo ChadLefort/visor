@@ -27,7 +27,7 @@ const storedMetric = (metric: Metric) => {
     return { value: metric.value / 1024, unit: 'KB/min', scale: 1 / 1024 };
   }
 
-  if (metric.kind === 'heap' || metric.kind === 'rss' || metric.kind === 'ios memory') {
+  if (['heap', 'rss', 'ios memory', 'mac memory'].includes(metric.kind)) {
     return { value: metric.value / 1024 ** 2, unit: 'MB', scale: 1 / 1024 ** 2 };
   }
 
@@ -122,13 +122,27 @@ export const recordResult = async (
 
 type HistoryMetric = { name: string; value: number; unit: string };
 
-// iPhone runs record where they ran as their platform, and trend only with each other.
-const IPHONE = "coalesce(platform, '') LIKE 'iphone%'";
+export const MAC_APP_PLATFORM = 'macosx';
+
+const APP_RUNS = {
+  ios: "coalesce(platform, '') LIKE 'iphone%'",
+  mac: `coalesce(platform, '') = '${MAC_APP_PLATFORM}'`,
+} as const;
+
+export type AppLane = keyof typeof APP_RUNS;
+
+const WEB_RUNS = `NOT (${APP_RUNS.ios} OR ${APP_RUNS.mac})`;
+
+export const appLane = (platform: string): AppLane | undefined => {
+  if (platform.startsWith('iphone')) return 'ios';
+
+  return platform === MAC_APP_PLATFORM ? 'mac' : undefined;
+};
 
 const hasRuns = (db: Database) =>
   db.query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'runs'").get() !== null;
 
-const readHistory = (path: string, last: number, ios: boolean) => {
+const readHistory = (path: string, last: number, app: AppLane | undefined) => {
   if (!existsSync(path)) return [];
 
   const db = new Database(path, { readonly: true });
@@ -138,7 +152,7 @@ const readHistory = (path: string, last: number, ios: boolean) => {
 
     const runs = db
       .query<{ id: string; sha: string; run_at: string }, [number]>(
-        `SELECT id, sha, run_at FROM runs WHERE ${ios ? '' : 'NOT '}${IPHONE} ORDER BY run_at DESC, rowid DESC LIMIT ?`,
+        `SELECT id, sha, run_at FROM runs WHERE ${app ? APP_RUNS[app] : WEB_RUNS} ORDER BY run_at DESC, rowid DESC LIMIT ?`,
       )
       .all(last)
       .reverse();
@@ -169,8 +183,8 @@ const sparkline = (values: (number | undefined)[]) => {
     .join('');
 };
 
-export const formatHistory = async (path: string, last: number, ios = false) => {
-  const runs = readHistory(path, last, ios);
+export const formatHistory = async (path: string, last: number, app?: AppLane) => {
+  const runs = readHistory(path, last, app);
   const latest = runs.at(-1);
 
   if (!latest) return `No results in ${path} yet. Record one with bun run bench --record.`;
@@ -217,7 +231,7 @@ export const nightlyHistory = (path: string, names: string[], runAt: string) => 
     const lastOk =
       db
         .query<{ sha: string }, [string]>(
-          `SELECT sha FROM runs WHERE status = 'ok' AND run_at < ? AND NOT ${IPHONE} ORDER BY run_at DESC, rowid DESC LIMIT 1`,
+          `SELECT sha FROM runs WHERE status = 'ok' AND run_at < ? AND ${WEB_RUNS} ORDER BY run_at DESC, rowid DESC LIMIT 1`,
         )
         .get(runAt) ?? undefined;
 
@@ -225,7 +239,7 @@ export const nightlyHistory = (path: string, names: string[], runAt: string) => 
       { run_at: string; status: RunStatus; value: number | null; unit: string | null },
       [string, string]
     >(
-      `SELECT r.run_at, r.status, m.value, m.unit FROM runs r LEFT JOIN metrics m ON m.run_id = r.id AND m.name = ? WHERE r.run_at <= ? AND NOT ${IPHONE} ORDER BY r.run_at DESC, r.rowid DESC LIMIT 7`,
+      `SELECT r.run_at, r.status, m.value, m.unit FROM runs r LEFT JOIN metrics m ON m.run_id = r.id AND m.name = ? WHERE r.run_at <= ? AND ${WEB_RUNS} ORDER BY r.run_at DESC, r.rowid DESC LIMIT 7`,
     );
 
     return {

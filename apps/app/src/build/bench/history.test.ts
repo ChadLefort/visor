@@ -183,7 +183,7 @@ it('stores Grafana units and comparison fields in a WAL database', async () => {
   }
 });
 
-it("keeps iPhone runs out of the web's trends and nightly's last good run", async () => {
+it("keeps the apps' runs out of the web's trends and nightly's last good run", async () => {
   const path = await historyPath();
 
   const result = ResultSchema.parse(
@@ -203,15 +203,27 @@ it("keeps iPhone runs out of the web's trends and nightly's last good run", asyn
     machine: { ...result.machine, platform: 'iphonesimulator' },
     metrics: [measured('ios timing', 'ios: cold launch', 400)],
   });
+  await recordResult(path, {
+    ...result,
+    sha: 'mac',
+    date: '2026-11-28T11:30:00.000Z',
+    machine: { ...result.machine, platform: 'macosx' },
+    metrics: [measured('mac timing', 'mac: cold launch', 900)],
+  });
 
   const web = await formatHistory(path, 10);
-  const iphone = await formatHistory(path, 10, true);
+  const iphone = await formatHistory(path, 10, 'ios');
+  const mac = await formatHistory(path, 10, 'mac');
 
   expect(web).toContain('1 runs');
   expect(web).toContain('bundle: total js');
   expect(web).not.toContain('ios: cold launch');
   expect(iphone).toContain('ios: cold launch');
   expect(iphone).not.toContain('bundle: total js');
+  expect(web).not.toContain('mac: cold launch');
+  expect(iphone).not.toContain('mac: cold launch');
+  expect(mac).toContain('1 runs');
+  expect(mac).toContain('mac: cold launch');
 
   const nightly = nightlyHistory(path, ['bundle: total js'], '2026-11-28T12:00:00.000Z');
 

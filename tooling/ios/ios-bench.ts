@@ -3,58 +3,22 @@
 // and prints one line of Apple's measurements, which the bench reads. A simulator run makes its own
 // iPhone 17 and deletes it after. `--device <udid>` builds and runs on that phone instead. Both
 // install Visor Bench (`apps/ios/Bench.xcconfig`), never over the Visor on the phone.
-import {
-  existsSync,
-  mkdtempSync,
-  readdirSync,
-  renameSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from 'node:fs';
+import { existsSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { ROOT } from '../repo';
+import { BENCH_APP, bytesIn, env, OPTIMIZED, xcodebuild as runXcodebuild } from './bench-build';
 import { linkGhostty } from './ios-ghostty';
-import {
-  bootFully,
-  IOS,
-  keptDerivedData,
-  requirePinnedRuntime,
-  withSimulators,
-  xcodebuildArgs,
-  xcodeEnv,
-} from './xcode';
+import { bootFully, keptDerivedData, requirePinnedRuntime, withSimulators } from './xcode';
 
 const DERIVED = keptDerivedData('visor-ios-bench');
 const APP = join(DERIVED, 'release/Build/Products/Release-iphoneos/Visor.app');
 const FAILED_RESULTS = join(ROOT, 'test-results/ios-bench.xcresult');
-const env = xcodeEnv();
 
-const xcodebuild = (action: string, args: string[], extra: Record<string, string> = {}) => {
-  const ran = Bun.spawnSync(['xcodebuild', ...xcodebuildArgs(action, 'Visor', args)], {
-    cwd: ROOT,
-    env: { ...env, ...extra },
-    stdout: 'pipe',
-    stderr: 'pipe',
-  });
-
-  const log = `${ran.stdout.toString()}\n${ran.stderr.toString()}`;
-
-  if (ran.exitCode !== 0) {
-    const worth = log.split('\n').filter((line) => /error:|failed|\*\* .+ \*\*/i.test(line));
-
-    throw new Error(`xcodebuild ${action} failed:\n${worth.slice(-40).join('\n')}`);
-  }
-};
-
-const BENCH_APP = ['-xcconfig', `${IOS}/Bench.xcconfig`];
-
-// The UI tests drive the demo through launch arguments only a Debug build reads, so the tests build
-// Debug with Release's optimization, which leaves DEBUG set.
-const OPTIMIZED = ['SWIFT_OPTIMIZATION_LEVEL=-O', 'SWIFT_COMPILATION_MODE=wholemodule'];
+const xcodebuild = (action: string, args: string[], extra?: Record<string, string>) =>
+  runXcodebuild('Visor', action, args, extra);
 
 const build = (device: string | undefined) => {
   xcodebuild('build-for-testing', [
@@ -77,15 +41,6 @@ const build = (device: string | undefined) => {
     'CODE_SIGNING_ALLOWED=NO',
   ]);
 };
-
-const bytesIn = (path: string): number =>
-  readdirSync(path, { withFileTypes: true }).reduce((total, entry) => {
-    const inner = join(path, entry.name);
-
-    if (entry.isDirectory()) return total + bytesIn(inner);
-
-    return total + (entry.isFile() ? statSync(inner).size : 0);
-  }, 0);
 
 type Run = {
   server: string;
