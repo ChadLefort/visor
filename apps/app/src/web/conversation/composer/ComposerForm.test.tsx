@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
 import { expect, test } from 'bun:test';
 
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { restoreAfterTest } from '@visor/testing/render.fixture';
 import { PHONE_QUERY } from '@visor/ui/responsive/breakpoints';
 
@@ -25,9 +25,12 @@ const onPhone = () => {
   });
 };
 
-const open = (content = '', chips?: React.ReactNode) =>
+type Extra = Partial<Pick<Parameters<typeof ComposerForm>[0], 'images' | 'slim'>>;
+
+const open = (content = '', chips?: React.ReactNode, extra: Extra = {}) =>
   renderWebComponent(
     <ComposerForm
+      {...extra}
       content={content}
       chips={chips}
       onChange={() => {}}
@@ -95,4 +98,45 @@ test('wider, the chips stay in the toolbar and nothing is compact', async () => 
       .querySelector('.composer-toolbar')
       ?.contains(screen.getByRole('button', { name: 'Opus 5.5 high' })),
   ).toBe(true);
+});
+
+const slim = () => wrap()?.hasAttribute('data-slim');
+
+const picture = { mimeType: 'image/png' as const, data: 'AA==' };
+
+test('wider, a slim composer rests on one line while it is empty and not in use', async () => {
+  await open('', undefined, { slim: true });
+
+  expect(slim()).toBe(true);
+  expect(screen.getByRole('button', { name: 'Opus 5.5 high' })).toBeDefined();
+});
+
+test('wider, focusing a slim composer grows it, and leaving it empty shrinks it back', async () => {
+  await open('', undefined, { slim: true });
+
+  fireEvent.focus(screen.getByRole('textbox'));
+
+  expect(slim()).toBe(false);
+
+  fireEvent.pointerDown(document.body);
+
+  await waitFor(() => expect(slim()).toBe(true));
+});
+
+test('wider, a draft keeps a slim composer full', async () => {
+  await open('Ship it', undefined, { slim: true });
+
+  expect(slim()).toBe(false);
+});
+
+test('wider, a dropped picture keeps a slim composer full', async () => {
+  await open('', undefined, { slim: true, images: { value: [picture], onChange: () => {} } });
+
+  expect(slim()).toBe(false);
+});
+
+test('wider, a composer that is not slim never goes slim', async () => {
+  await open();
+
+  expect(slim()).toBe(false);
 });

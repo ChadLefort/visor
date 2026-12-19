@@ -222,6 +222,32 @@
   .composer-row {
     display: contents;
   }
+
+  .composer-wrap[data-slim] .composer {
+    display: flex;
+    align-items: center;
+  }
+
+  .composer-wrap[data-slim] .composer-pill > :not(.composer-row, .composer-toolbar),
+  .composer-wrap[data-slim]
+    .composer-toolbar
+    > :not(.send-button, .stop-button, .composer-record, .composer-skeleton-button:last-child) {
+    display: none;
+  }
+
+  .composer-wrap[data-slim] :is(.composer-editor, .composer-skeleton-field) {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .composer-wrap[data-slim] :is(.composer-editor .cm-content, .composer-skeleton-field) {
+    min-height: 0;
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .composer-wrap[data-slim] .composer-toolbar {
+    padding: var(--space-1) var(--space-2) var(--space-1) 0;
+  }
 }
 
 .composer-pill > .image-chips {

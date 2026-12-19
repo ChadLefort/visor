@@ -143,6 +143,14 @@ const growOpen = (element: HTMLElement) => {
   ]);
 };
 
+export const settleHeight = (element: Element | null, from: number) => {
+  if (!(element instanceof HTMLElement) || prefersReducedMotion()) return;
+
+  const to = element.offsetHeight;
+
+  if (from !== to) run(element, [{ height: `${from}px` }, { height: `${to}px` }]);
+};
+
 export const reflow = (element: Element | null, change: () => void) => {
   if (!(element instanceof HTMLElement) || prefersReducedMotion()) {
     change();
@@ -153,10 +161,7 @@ export const reflow = (element: Element | null, change: () => void) => {
   const from = element.offsetHeight;
 
   flushSync(change);
-
-  const to = element.offsetHeight;
-
-  if (from !== to) run(element, [{ height: `${from}px` }, { height: `${to}px` }]);
+  settleHeight(element, from);
 };
 
 const shrinkClosed = (element: HTMLElement, done: () => void) => {

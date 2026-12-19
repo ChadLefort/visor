@@ -131,7 +131,7 @@ export const MessagesSkeleton = ({ label }: { label?: string }) => {
 };
 
 const ComposerSkeleton = () => (
-  <div className="composer-wrap" style={wave(6)} data-skeleton-compact="">
+  <div className="composer-wrap" style={wave(6)} data-skeleton-compact="" data-slim="">
     <div className="composer" data-composer>
       <div className="composer-skeleton-field">
         <Bone width="34%" />

@@ -321,6 +321,7 @@ export const Composer = (props: ComposerProps) => {
       <ComposerForm
         shell={{ mode: draft.shellMode, onModeChange: draft.setShellMode, onRun: draft.runShell }}
         content={draft.content}
+        slim
         onSubmit={submit}
         onChange={draft.changeContent}
         authenticated={authenticated}

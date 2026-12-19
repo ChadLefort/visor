@@ -8,6 +8,8 @@ const main = (page: Page) => page.locator('main .conversation-panel');
 
 const side = (page: Page) => page.locator('.side-chat .conversation-panel');
 
+const GUTTER = { position: { x: 8, y: 8 } };
+
 const fromBottom = (panel: Locator) =>
   panel
     .locator('.timeline')
@@ -47,7 +49,7 @@ test('switching to a longer idle chat opens it at the latest, and back again', a
 });
 
 test('switching away after reading earlier opens the next chat at the latest', async ({ page }) => {
-  await main(page).locator('.timeline').hover();
+  await main(page).locator('.timeline').hover(GUTTER);
   await page.mouse.wheel(0, -600);
   await expect(main(page).getByRole('button', { name: 'Jump to latest' })).toBeVisible();
   await open(page, 'Chat B');
@@ -140,7 +142,7 @@ test('opening a chat with older messages asks for none of them until the reader 
 
   const timeline = main(page).locator('.timeline');
 
-  await timeline.hover();
+  await timeline.hover(GUTTER);
   await page.mouse.wheel(0, -200);
   await expect(main(page).getByRole('button', { name: 'Jump to latest' })).toBeVisible();
   // Reading back a little is still a long way from the top.
@@ -172,7 +174,7 @@ test('older messages land above without moving what the reader is looking at', a
   await atLatest(main(page), 'paged message 39');
   await expect(placeholder(page)).toHaveAttribute('aria-hidden', 'true');
   // Reading back first, so the router has put the transcript where it goes before the fling.
-  await main(page).locator('.timeline').hover();
+  await main(page).locator('.timeline').hover(GUTTER);
   await page.mouse.wheel(0, -200);
   await expect(main(page).getByRole('button', { name: 'Jump to latest' })).toBeVisible();
   await page.mouse.wheel(0, -100_000);

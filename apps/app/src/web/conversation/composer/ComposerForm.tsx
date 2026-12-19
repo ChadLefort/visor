@@ -6,6 +6,7 @@ import { held } from '@visor/shared/navigation/keybindings';
 import { errorText } from '@visor/ui/api';
 import { useCommands } from '@visor/ui/commands/registry';
 import { IconButton, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
+import { prefersReducedMotion, settleHeight } from '@visor/ui/controls/disclosure-motion';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { matchesAction, matchingChord } from '@visor/ui/keys/keymap';
 import { coarsePointer } from '@visor/ui/responsive/media-query';
@@ -14,7 +15,7 @@ import { VIM_ATTRIBUTE as VIM, VIM_SELECTOR } from '@visor/ui/vim/dom';
 import { useVimPreference } from '@visor/ui/vim/preference';
 import { vimModeLabel } from '@visor/ui/vim/vim-modes';
 import { ArrowUp, ImagePlus, Paperclip, Square, TextCursorInput, X } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type {
   EventHandler,
   FC,
@@ -95,6 +96,7 @@ type ComposerFormProps = {
   onStash?: () => void;
   field?: RefObject<ComposerField | null>;
   pickers?: ComposerPicker[];
+  slim?: boolean;
 };
 
 type SlashMenuOptions = {
@@ -204,6 +206,7 @@ const useComposerForm = (
   props: ComposerFormProps,
   form: RefObject<HTMLFormElement | null>,
   field: RefObject<ComposerField | null>,
+  onLeave: () => void,
 ) => {
   const { content, onChange, onSubmit, images, files, fileMentions, mentionSources } = props;
   const { commands = [], onScroll, shell, onStopShell, onStash } = props;
@@ -217,7 +220,10 @@ const useComposerForm = (
     field,
     onSubmit: send,
     onScroll,
-    onLeave: () => leaveComposer(document.activeElement),
+    onLeave: () => {
+      leaveComposer(document.activeElement);
+      onLeave();
+    },
   });
 
   const mentions = useMentionMenu({
@@ -309,20 +315,63 @@ const isBusy = (props: ComposerFormProps, composer: ComposerState, dictating: Di
     props.sendLabel,
   );
 
-const useCompactLayout = (props: ComposerFormProps, active: boolean) => {
+const useComposerLayout = (props: ComposerFormProps, active: boolean) => {
   const quote = useMessageQuote();
   const compact = useIsMobile();
   const typing = active || hasDraft(props, Boolean(quote?.quote));
 
+  if (compact) {
+    return { compact, layout: { 'data-compact': true, 'data-typing': typing || undefined } };
+  }
+
+  return { compact, layout: props.slim && !typing ? { 'data-slim': true } : {} };
+};
+
+const motionOf = (element: Element) => {
+  const style = getComputedStyle(element);
+
   return {
-    compact,
-    layout: compact
-      ? {
-          'data-compact': true,
-          'data-typing': typing || undefined,
-        }
-      : {},
+    duration: Number.parseFloat(style.getPropertyValue('--motion')) || 0,
+    easing: style.getPropertyValue('--ease-out').trim() || 'ease-out',
   };
+};
+
+const GROWN =
+  ':scope > .composer-pill > :not(.composer-row, .composer-toolbar), .composer-toolbar > *';
+
+const useHeightMotion = (slim: boolean) => {
+  const box = useRef<HTMLDivElement>(null);
+  const height = useRef(0);
+
+  useEffect(() => {
+    const element = box.current;
+
+    if (!element || typeof ResizeObserver !== 'function') return;
+
+    const observer = new ResizeObserver(() => {
+      height.current = element.offsetHeight;
+    });
+
+    observer.observe(element);
+
+    return () => observer.disconnect();
+  }, []);
+
+  useLayoutEffect(() => {
+    const element = box.current;
+
+    if (!element || !height.current || typeof element.animate !== 'function') return;
+
+    settleHeight(element, height.current);
+
+    if (slim || prefersReducedMotion()) return;
+
+    const motion = motionOf(element);
+
+    for (const shown of element.querySelectorAll(GROWN)) shown.animate({ opacity: [0, 1] }, motion);
+  }, [slim]);
+
+  return box;
 };
 
 // iOS doesn't focus a tapped button, so the editor's blur would fold the box away under the finger.
@@ -383,12 +432,13 @@ export const ComposerForm: FC<ComposerFormProps> = (props) => {
   const form = useRef<HTMLFormElement>(null);
   const ownField = useRef<ComposerField>(null);
   const field = quote?.composer ?? props.field ?? ownField;
-  const composer = useComposerForm(props, form, field);
+  const { open, close, ...opening } = useComposerOpen();
+  const composer = useComposerForm(props, form, field, close);
   const { attachment } = composer;
   const { onVoice, voiceMode } = props;
   const dictating = useComposerDictation({ field, onVoice, voiceMode });
-  const { open, close, ...opening } = useComposerOpen();
-  const { compact, layout } = useCompactLayout(props, open || isBusy(props, composer, dictating));
+  const { compact, layout } = useComposerLayout(props, open || isBusy(props, composer, dictating));
+  const box = useHeightMotion('data-slim' in layout);
 
   const jump = usePaneJump({ leader: 'leader.go-composer', icon: TextCursorInput });
   const parts = { props, composer, field, dictating };
@@ -404,13 +454,14 @@ export const ComposerForm: FC<ComposerFormProps> = (props) => {
       {...opening}
       onSubmit={(event) => {
         composer.submit(event);
-        close();
+
+        if (compact) close();
       }}
     >
       {Boolean(error) && <ErrorNotice>{errorText(error)}</ErrorNotice>}
       {attachment.error && <ErrorNotice>{attachment.error}</ErrorNotice>}
       {dictating.error && <ErrorNotice>{dictating.error}</ErrorNotice>}
-      <ComposerBox {...parts} compact={compact} />
+      <ComposerBox {...parts} compact={compact} box={box} />
     </Form>
   );
 };
@@ -432,12 +483,19 @@ const boxProps = ({ composer, field }: ComposerParts) => ({
     toolbarKey(event, { mode: composer.vim.mode, pending: composer.vim.pending, field }),
 });
 
-const ComposerBox = (parts: ComposerParts & { compact: boolean }) => {
-  const { props, composer, field, dictating, compact } = parts;
+type ComposerBoxProps = ComposerParts & { compact: boolean; box: RefObject<HTMLDivElement | null> };
+
+const ComposerBox = (parts: ComposerBoxProps) => {
+  const { props, composer, field, dictating, compact, box } = parts;
   const { attachment, shell } = composer;
 
   return (
-    <div className="composer" {...boxProps(parts)} data-dictating={dictating.active || undefined}>
+    <div
+      ref={box}
+      className="composer"
+      {...boxProps(parts)}
+      data-dictating={dictating.active || undefined}
+    >
       <SlashMenu menu={composer.menu} />
       <MentionMenu menu={composer.mentions} />
       <div className="composer-pill">
