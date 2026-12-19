@@ -123,13 +123,27 @@ test('wider, focusing a slim composer grows it, and leaving it empty shrinks it 
   await waitFor(() => expect(slim()).toBe(true));
 });
 
+test('wider, a button taking focus as it is pressed leaves a slim composer still until the press lands', async () => {
+  await open('', undefined, { slim: true });
+
+  const dictate = screen.getByRole('button', { name: 'Opus 5.5 high' });
+
+  fireEvent.focus(dictate);
+
+  expect(slim()).toBe(true);
+
+  fireEvent.click(dictate);
+
+  expect(slim()).toBe(false);
+});
+
 test('wider, a draft keeps a slim composer full', async () => {
   await open('Ship it', undefined, { slim: true });
 
   expect(slim()).toBe(false);
 });
 
-test('wider, a dropped picture keeps a slim composer full', async () => {
+test('wider, an attached picture keeps a slim composer full', async () => {
   await open('', undefined, { slim: true, images: { value: [picture], onChange: () => {} } });
 
   expect(slim()).toBe(false);

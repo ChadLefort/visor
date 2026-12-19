@@ -10,6 +10,10 @@
   flex-shrink: 0;
 }
 
+.conversation-bottom:has(.question-prompt) .conversation-navigation:not([data-shown]) {
+  display: none;
+}
+
 .question-prompt {
   display: grid;
   gap: var(--space-2);

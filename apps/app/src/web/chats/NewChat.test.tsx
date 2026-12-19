@@ -755,3 +755,18 @@ it("lists recent directories, and uses the desktop app's directory dialog in pla
   await pressItem(page, await openGlobalMenu(page, 'lab'), 'notes');
   expect(globalWhere('notes')).toBeTruthy();
 });
+
+it("Home's usage ring shows top right unless Customize turned it off", async () => {
+  await open();
+
+  expect((await screen.findByRole('button', { name: /^Usage/ })).getAttribute('data-corner')).toBe(
+    'top-right',
+  );
+});
+
+it('with the usage ring off, Home shows none', async () => {
+  await open({ dashboard: { ...dashboard, home: { usage: 'off' } } });
+
+  await screen.findByRole('link', { name: 'Customize Home' });
+  expect(screen.queryByRole('button', { name: /^Usage/ })).toBeNull();
+});

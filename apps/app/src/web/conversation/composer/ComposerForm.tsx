@@ -6,7 +6,11 @@ import { held } from '@visor/shared/navigation/keybindings';
 import { errorText } from '@visor/ui/api';
 import { useCommands } from '@visor/ui/commands/registry';
 import { IconButton, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
-import { prefersReducedMotion, settleHeight } from '@visor/ui/controls/disclosure-motion';
+import {
+  PANEL_TIMING,
+  prefersReducedMotion,
+  settleHeight,
+} from '@visor/ui/controls/disclosure-motion';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { matchesAction, matchingChord } from '@visor/ui/keys/keymap';
 import { coarsePointer } from '@visor/ui/responsive/media-query';
@@ -19,6 +23,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type {
   EventHandler,
   FC,
+  FocusEvent,
   KeyboardEvent as ReactKeyboardEvent,
   ReactNode,
   RefObject,
@@ -327,15 +332,6 @@ const useComposerLayout = (props: ComposerFormProps, active: boolean) => {
   return { compact, layout: props.slim && !typing ? { 'data-slim': true } : {} };
 };
 
-const motionOf = (element: Element) => {
-  const style = getComputedStyle(element);
-
-  return {
-    duration: Number.parseFloat(style.getPropertyValue('--motion')) || 0,
-    easing: style.getPropertyValue('--ease-out').trim() || 'ease-out',
-  };
-};
-
 const GROWN =
   ':scope > .composer-pill > :not(.composer-row, .composer-toolbar), .composer-toolbar > *';
 
@@ -366,9 +362,9 @@ const useHeightMotion = (slim: boolean) => {
 
     if (slim || prefersReducedMotion()) return;
 
-    const motion = motionOf(element);
-
-    for (const shown of element.querySelectorAll(GROWN)) shown.animate({ opacity: [0, 1] }, motion);
+    for (const shown of element.querySelectorAll(GROWN)) {
+      shown.animate({ opacity: [0, 1] }, PANEL_TIMING);
+    }
   }, [slim]);
 
   return box;
@@ -417,12 +413,20 @@ const useComposerOpen = () => {
     setOpen(true);
   };
 
+  // oxlint-disable-next-line visor/comments -- browsers focus a button on pointerdown, before its click
+  // A button takes focus as the pointer goes down, and growing then would move it from under the
+  // pointer before its press lands; the field grows the box as soon as it's focused.
+  const focus = (event: FocusEvent<HTMLElement>) => {
+    if (event.target.closest('.composer-editor')) enter(event);
+    else stay(event);
+  };
+
   return {
     open,
     close: () => setOpen(false),
     onPointerDownCapture: stay,
     onClickCapture: enter,
-    onFocusCapture: enter,
+    onFocusCapture: focus,
   };
 };
 

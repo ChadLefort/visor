@@ -81,12 +81,16 @@ const Limits: FC<{ tightest: Tightest }> = ({ tightest }) => {
   if (!rows.length) {
     return (
       <p className="home-usage-empty">
-        {tightest.signedIn
-          ? 'No account reports its limits yet.'
-          : 'No model account is signed in.'}{' '}
-        <Link to="/settings/$section" params={{ section: 'providers' }}>
-          Sign in under Providers
-        </Link>
+        {tightest.signedIn ? (
+          'No account reports its limits yet.'
+        ) : (
+          <>
+            No model account is signed in.{' '}
+            <Link to="/settings/$section" params={{ section: 'providers' }}>
+              Sign in under Providers
+            </Link>
+          </>
+        )}
       </p>
     );
   }

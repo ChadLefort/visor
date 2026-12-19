@@ -115,3 +115,15 @@ test('while usage loads, the popover shows bones', async () => {
 
   expect(await screen.findByRole('status', { name: 'Reading usage' })).toBeDefined();
 });
+
+test('the ring sits in the corner Home was given', async () => {
+  const queryClient = testQueryClient();
+
+  queryClient.setQueryData(usageQuery.queryKey, [reading('anthropic', 'Anthropic', 40)]);
+  await renderWebComponent(<UsageCorner corner="top-left" />, {
+    queryClient,
+    handleRequest: () => new Promise<Response>(() => {}),
+  });
+
+  expect(screen.getByRole('button', { name: /^Usage:/ }).dataset.corner).toBe('top-left');
+});

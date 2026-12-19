@@ -6,7 +6,7 @@ export const prefersReducedMotion = () => matchMedia('(prefers-reduced-motion: r
 // oxlint-disable-next-line visor/comments -- element.animate() needs literal timing
 // The panel timing in packages/design-system/README.md's motion rules. Web Animations take a literal
 // duration and easing, so this can't use the CSS motion tokens.
-const TIMING = { duration: 220, easing: 'cubic-bezier(0.2, 0, 0, 1)' };
+export const PANEL_TIMING = { duration: 220, easing: 'cubic-bezier(0.2, 0, 0, 1)' };
 
 // Hold the final keyframe with fill: 'forwards' until flushSync(done) commits, avoiding a flash.
 const run = (element: HTMLElement, frames: Keyframe[], done?: () => void) => {
@@ -14,7 +14,7 @@ const run = (element: HTMLElement, frames: Keyframe[], done?: () => void) => {
 
   element.style.overflow = 'hidden';
 
-  const animation = element.animate(frames, { ...TIMING, fill: 'forwards' });
+  const animation = element.animate(frames, { ...PANEL_TIMING, fill: 'forwards' });
   let ended = false;
 
   const end = () => {
@@ -99,7 +99,7 @@ export const growOver = (
   const release = still_copy(behind ?? null);
 
   void Promise.resolve(apply()).then(() => {
-    const animation = element.animate([frame(from), frame(windowBox())], TIMING);
+    const animation = element.animate([frame(from), frame(windowBox())], PANEL_TIMING);
 
     animation.onfinish = () => {
       drop();
@@ -125,7 +125,11 @@ export const shrinkBack = (find: () => Element | null, apply: () => unknown) => 
 
     const to = element.getBoundingClientRect();
     const drop = lift(element, from);
-    const animation = element.animate([frame(from), frame(to)], { ...TIMING, fill: 'forwards' });
+
+    const animation = element.animate([frame(from), frame(to)], {
+      ...PANEL_TIMING,
+      fill: 'forwards',
+    });
 
     animation.onfinish = () => {
       animation.cancel();

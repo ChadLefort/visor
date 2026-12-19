@@ -409,6 +409,8 @@ test.describe('wider than a phone', () => {
       search: '?long',
     });
     await expect(field(page)).toBeAttached();
+    await expect(composer(page)).toHaveAttribute('data-slim');
+    await field(page).focus();
     await expectWhole(page);
 
     const timeline = page.getByRole('region', { name: 'Conversation messages' });
