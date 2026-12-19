@@ -51,87 +51,102 @@ export const cancelAll = (animations: (Animation | undefined)[]) => {
 export const dilate = (mark: SVGSVGElement, wide: boolean) =>
   mark.toggleAttribute('data-dilated', wide);
 
+type Later = (run: () => void, ms: number) => void;
+
+const timersOf = () => {
+  const timers = new Set<ReturnType<typeof setTimeout>>();
+
+  const later: Later = (run, ms) => {
+    const timer = setTimeout(() => {
+      timers.delete(timer);
+      run();
+    }, ms);
+
+    timers.add(timer);
+  };
+
+  const clear = () => {
+    for (const timer of timers) clearTimeout(timer);
+  };
+
+  return { later, clear };
+};
+
+type LifeParts = {
+  mark: SVGSVGElement;
+  eye: ReturnType<typeof eyeOf>;
+  lid: Element | null;
+  later: Later;
+  look: (x: number, y: number) => void;
+};
+
+const livesOf = ({ mark, eye, lid, later, look }: LifeParts): Record<MascotState, () => void> => {
+  const blink = (then: () => void) => {
+    lid?.animate(BLINK.frames, BLINK.total);
+    later(then, BLINK.total);
+  };
+
+  const glance = (then: () => void) => {
+    if (!eye.centred()) return then();
+
+    look(between(GLANCE.x), between(GLANCE.y));
+    later(() => {
+      eye.look(0, 0);
+      then();
+    }, between(GLANCE.holdMs));
+  };
+
+  const widen = (then: () => void) => {
+    dilate(mark, true);
+    later(() => {
+      dilate(mark, false);
+      then();
+    }, DILATE_MS);
+  };
+
+  const idle = () =>
+    later(() => {
+      const roll = between([0, 9]);
+      const { blink: blinks, glance: glances } = IDLE.odds;
+
+      if (roll < blinks) blink(idle);
+      else if (roll < blinks + glances) glance(idle);
+      else widen(idle);
+    }, between(IDLE.everyMs));
+
+  const blinking = () => later(() => blink(blinking), between(TALK_BLINK_MS));
+
+  const wander = () => {
+    look(between(WANDER.x), between(WANDER.y));
+    later(wander, between(WANDER.everyMs));
+  };
+
+  const talking = () => {
+    wander();
+    blinking();
+  };
+
+  return { idle, listening: talking, speaking: talking, thinking: blinking, error: blinking };
+};
+
 export const liveMascot = (mark: SVGSVGElement, state: MascotState) => {
   const pupil = mark.querySelector('.mascot-pupil');
   const lid = mark.querySelector('.mascot-lid');
   const eye = eyeOf(() => pupil);
 
   return whileAwake(mark, () => {
-    const timers = new Set<ReturnType<typeof setTimeout>>();
+    const timers = timersOf();
     let moved = false;
-
-    const later = (run: () => void, ms: number) => {
-      const timer = setTimeout(() => {
-        timers.delete(timer);
-        run();
-      }, ms);
-
-      timers.add(timer);
-    };
 
     const look = (x: number, y: number) => {
       moved = true;
       eye.look(x, y);
     };
 
-    const blink = (then: () => void) => {
-      lid?.animate(BLINK.frames, BLINK.total);
-      later(then, BLINK.total);
-    };
-
-    const glance = (then: () => void) => {
-      if (!eye.centred()) return then();
-
-      look(between(GLANCE.x), between(GLANCE.y));
-      later(() => {
-        eye.look(0, 0);
-        then();
-      }, between(GLANCE.holdMs));
-    };
-
-    const widen = (then: () => void) => {
-      dilate(mark, true);
-      later(() => {
-        dilate(mark, false);
-        then();
-      }, DILATE_MS);
-    };
-
-    const idle = () =>
-      later(() => {
-        const roll = between([0, 9]);
-        const { blink: blinks, glance: glances } = IDLE.odds;
-
-        if (roll < blinks) blink(idle);
-        else if (roll < blinks + glances) glance(idle);
-        else widen(idle);
-      }, between(IDLE.everyMs));
-
-    const blinking = () => later(() => blink(blinking), between(TALK_BLINK_MS));
-
-    const wander = () => {
-      look(between(WANDER.x), between(WANDER.y));
-      later(wander, between(WANDER.everyMs));
-    };
-
-    const LIVES: Record<MascotState, () => void> = {
-      idle,
-      listening: () => {
-        wander();
-        blinking();
-      },
-      speaking: () => {
-        wander();
-        blinking();
-      },
-      thinking: blinking,
-      error: blinking,
-    };
-
-    LIVES[state]();
+    livesOf({ mark, eye, lid, later: timers.later, look })[state]();
 
     return () => {
-      for (const timer of timers) clearTimeout(timer);
+      timers.clear();
 
       cancelAll(lid?.getAnimations() ?? []);
 
