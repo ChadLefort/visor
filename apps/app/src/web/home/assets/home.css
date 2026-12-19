@@ -356,6 +356,7 @@
   width: var(--touch-target);
   height: var(--touch-target);
   padding: 0;
+  border: 1px solid var(--border);
   border-radius: 50%;
   background: var(--bg);
 }
@@ -374,7 +375,7 @@
   width: var(--touch-target);
   height: var(--touch-target);
   padding: 0;
-  border: 0;
+  border: 1px solid var(--border);
   border-radius: 50%;
   background: var(--bg);
   cursor: pointer;
