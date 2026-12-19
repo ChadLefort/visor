@@ -586,6 +586,45 @@ test('shows the replies and summaries a working Claude Code pane has on screen o
   }
 });
 
+test("shows a working Claude Code pane's on-screen reply in the first snapshot, not a poll later", async () => {
+  const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
+
+  mkdirSync(claudeDirectory(home), { recursive: true });
+  writeFileSync(
+    join(claudeDirectory(home), 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1.jsonl'),
+    harnesses[0]?.started ?? '',
+  );
+
+  const service = createTerminalChatService({
+    home: () => home,
+    openFiles: async () => [],
+    debounceMs: 5,
+    pollMs: 60_000,
+  });
+
+  const snapshots: TerminalChatSnapshot[] = [];
+
+  const stop = service.followPane(
+    {
+      paneKey: 'rex:session:block',
+      program: 'claude',
+      cwd,
+      status: () => 'working',
+      readScreen: () => ['⏺ The build is green.', '', '✻ Stewing…'].join('\n'),
+    },
+    (snapshot) => snapshots.push(snapshot),
+  );
+
+  try {
+    await eventually(() => snapshots.length > 0);
+
+    expect(snapshots[0]?.messages.at(-1)?.text).toBe('The build is green.');
+  } finally {
+    stop();
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
 test("shows a background task's notice once, as the transcript's note, and the reply before it", async () => {
   const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
   const transcript = join(claudeDirectory(home), 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1.jsonl');

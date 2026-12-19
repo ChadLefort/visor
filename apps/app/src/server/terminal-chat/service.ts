@@ -709,7 +709,21 @@ const createScreenReader = (context: FollowerContext, onChange: () => void) => {
     timer ??= setInterval(() => void read(), context.pollMs);
   };
 
-  return { current: () => replies, follow, stop };
+  const firstRead = async () => {
+    if (!timer) return;
+
+    let wait: ReturnType<typeof setTimeout> | undefined;
+
+    await Promise.race([
+      read(),
+      new Promise<void>((resolve) => {
+        wait = setTimeout(resolve, context.pollMs);
+      }),
+    ]);
+    clearTimeout(wait);
+  };
+
+  return { current: () => replies, follow, firstRead, stop };
 };
 
 const startPaneFollower = (context: FollowerContext) => {
@@ -793,7 +807,9 @@ const startPaneFollower = (context: FollowerContext) => {
 
   matcher.retain(target.paneKey);
   screenReplies.follow(status);
-  void refresh();
+  void screenReplies.firstRead().then(() => {
+    if (!closed) void refresh();
+  });
 
   return () => {
     closed = true;
