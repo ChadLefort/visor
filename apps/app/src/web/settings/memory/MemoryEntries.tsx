@@ -133,6 +133,7 @@ type Aim = ReturnType<typeof useEntryFocus>['aim'];
 
 type MemoryEntriesProps = {
   memory: MemorySummary;
+  entryLimit: number;
   flaggedOnly: boolean;
   editing: Editing;
   onEdit: (editing: Editing) => void;
@@ -180,6 +181,7 @@ const useEntryChanges = (memory: MemorySummary, aim: Aim) => {
 
 type AddEntryProps = {
   memory: MemorySummary;
+  entryLimit: number;
   adding: boolean;
   disabled: boolean;
   add: RefObject<HTMLButtonElement | null>;
@@ -195,6 +197,8 @@ const AddEntry: FC<AddEntryProps> = ({ memory, adding, disabled, add, send, ...p
       initial=""
       label="New entry"
       limit={memory.limit}
+      entryLimit={props.entryLimit}
+      entries={memory.entries.map((entry) => entry.text)}
       entriesWith={(text) => [...memory.entries.map((entry) => entry.text), text]}
       onSave={(text) => send(undefined, text, "Couldn't add the entry")}
       onDone={props.onDone}
@@ -214,6 +218,7 @@ const AddEntry: FC<AddEntryProps> = ({ memory, adding, disabled, add, send, ...p
 
 export const MemoryEntries: FC<MemoryEntriesProps> = ({
   memory,
+  entryLimit,
   flaggedOnly,
   editing,
   onEdit,
@@ -264,6 +269,8 @@ export const MemoryEntries: FC<MemoryEntriesProps> = ({
                   initial={entry.text}
                   label="Edit entry"
                   limit={memory.limit}
+                  entryLimit={entryLimit}
+                  entries={texts}
                   entriesWith={(text) => texts.map((each) => (each === entry.text ? text : each))}
                   onSave={(text) => send(entry.text, text, "Couldn't save the entry")}
                   onDone={done(entry.text)}
@@ -278,6 +285,7 @@ export const MemoryEntries: FC<MemoryEntriesProps> = ({
       )}
       <AddEntry
         memory={memory}
+        entryLimit={entryLimit}
         adding={editing === 'new'}
         disabled={locked}
         add={add}

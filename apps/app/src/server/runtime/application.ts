@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { BACKGROUND_CONTEXT, withAbortSignal } from '@earendil-works/chord/context';
 import { getLogger } from '@logtape/logtape';
 import { antigravityProvider } from '@visor/antigravity/provider';
+import { memoryLimits } from '@visor/shared/agents/memory';
 import type { ArchivedQuery } from '@visor/shared/chats/archive';
 import type { CreateTicket, Ticket } from '@visor/shared/chats/ticket';
 import type { Message } from '@visor/shared/chats/transcript';
@@ -386,19 +387,27 @@ const createStartedChats = (
 type ReviewParts = Parameters<typeof createMemoryReview>;
 
 const createMemory = (
-  { options, late }: Pick<BackgroundDependencies, 'options' | 'late'>,
+  {
+    options,
+    late,
+    readSettings,
+  }: Pick<BackgroundDependencies, 'options' | 'late' | 'readSettings'>,
   agent: ReviewParts[0]['agent'],
   readTurn: ReviewParts[1],
   gate: ReviewParts[2],
 ) => {
+  const projects = readNamedProjects(late);
+
   const memory = {
-    files: createMemoryFiles(profilePaths(options.config.database).memory),
+    files: createMemoryFiles(profilePaths(options.config.database).memory, async () =>
+      memoryLimits(await readSettings(), await projects()),
+    ),
     search: createChatSearch(late.harness, late.root),
     root: () => late.root().id,
   };
 
   const memoryReviewTask = createMemoryReview(
-    { late, files: memory.files, projects: readNamedProjects(late), agent },
+    { late, files: memory.files, projects, agent },
     readTurn,
     gate,
   );

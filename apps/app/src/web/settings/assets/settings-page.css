@@ -1,4 +1,5 @@
 @import '@visor/ui/assets/styles/media.css';
+@import './settings-slider.css';
 :root:has(.settings-page),
 body:has(.settings-page),
 #root:has(.settings-page) {
@@ -939,59 +940,6 @@ body:has(.settings-page),
 
 .keybind-problem {
   color: var(--danger);
-}
-
-.settings-slider {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--space-2);
-}
-
-.settings-slider output {
-  color: var(--muted);
-  font: var(--text-sm) var(--mono);
-  font-variant-numeric: tabular-nums;
-}
-
-.settings-slider-track {
-  position: relative;
-  grid-column: 1 / -1;
-  height: 28px;
-}
-
-.settings-slider-track::before,
-.settings-slider-fill {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  height: 4px;
-  border-radius: var(--radius-xs);
-  translate: 0 -50%;
-}
-
-.settings-slider-track::before {
-  right: 0;
-  background: var(--border);
-  content: '';
-}
-
-.settings-slider-fill {
-  background: var(--accent);
-}
-
-.settings-slider-thumb {
-  /* React Aria centres it on this point. */
-  top: 50%;
-  width: 18px;
-  height: 18px;
-  border: 2px solid var(--panel-solid);
-  border-radius: 50%;
-  background: var(--accent);
-}
-
-.settings-slider-thumb[data-focus-visible] {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
 }
 
 @media (min-width: 1280px) {

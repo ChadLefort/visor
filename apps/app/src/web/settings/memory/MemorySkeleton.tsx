@@ -108,6 +108,22 @@ const ListBones: FC<{ heights: Heights }> = ({ heights }) => (
   </div>
 );
 
+const BudgetBones: FC<{ heights: Heights }> = ({ heights }) => (
+  <div
+    className="settings-section memory-card memory-budgets"
+    style={{ ...heightOf(heights, 4), ...wave(10) }}
+  >
+    <span className="field-label">{MEMORY_WORDS.budgetTitle}</span>
+    <p className="settings-section-description">{MEMORY_WORDS.budgetAbout}</p>
+    {[...Object.values(MEMORY_WORDS.budgets), MEMORY_WORDS.entryLength].map((label) => (
+      <div key={label} className="field">
+        <span className="field-label">{label}</span>
+        <Bone height={28} />
+      </div>
+    ))}
+  </div>
+);
+
 const OpenBones: FC = () => {
   const heights = useRememberedHeights(shapeOf(true));
 
@@ -146,6 +162,7 @@ export const MemorySkeleton: FC<{ open: boolean }> = ({ open }) => {
       </div>
       <ReviewBones heights={heights} />
       <ListBones heights={heights} />
+      <BudgetBones heights={heights} />
     </div>
   );
 };

@@ -42,6 +42,7 @@ type ProjectEntry = {
   addedAt: string;
   worktreeFolder?: string;
   workflow?: string;
+  memoryBudget?: number;
   refused?: string;
   worktreeRefused?: string;
   position?: number;
@@ -166,6 +167,7 @@ const projectOf = (path: string, entry: ProjectEntry): Project => {
     ...(worktreeFolder ? { worktreeFolder } : {}),
     ...(entry.worktreeRefused ? { worktreeFolderRefused: entry.worktreeRefused } : {}),
     ...(entry.workflow ? { workflow: entry.workflow } : {}),
+    ...(entry.memoryBudget === undefined ? {} : { memoryBudget: entry.memoryBudget }),
   };
 };
 
@@ -332,6 +334,9 @@ const editProject = async (options: ProjectOptions, input: EditProjectDto) => {
 
     if (input.workflow) project.workflow = input.workflow;
     else delete project.workflow;
+
+    if (input.memoryBudget === undefined) delete project.memoryBudget;
+    else project.memoryBudget = input.memoryBudget;
 
     delete project.worktreeRefused;
   }, options.context);

@@ -3,7 +3,12 @@ import { StringEnum } from '@earendil-works/pi-ai';
 import { defineExtension, defineTool, section } from '@earendil-works/pi-durable';
 import type { ConversationId, DocumentReader } from '@earendil-works/pi-durable';
 import { obj, opt, str } from '@earendil-works/pi-schema';
-import { ALL_PROJECTS_MEMORY, entriesOf, joinEntries } from '@visor/shared/agents/memory';
+import {
+  ALL_PROJECTS_MEMORY,
+  entriesOf,
+  joinEntries,
+  MEMORY_ENTRY_RANGE,
+} from '@visor/shared/agents/memory';
 import { isGeneralChat } from '@visor/shared/chats/ticket';
 import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 
@@ -106,8 +111,8 @@ const applyChange = (entries: string[], { action, entry, match }: Change) => {
   }
 };
 
-const usage = (files: MemoryStore, id: string, text: string) =>
-  `${text.length} of ${files.limit(id)} characters`;
+const usage = async (files: MemoryStore, id: string, text: string) =>
+  `${text.length} of ${await files.limit(id)} characters`;
 
 const createMemoryTool = ({ files, root }: MemoryExtensionOptions) =>
   defineTool({
@@ -120,7 +125,7 @@ const createMemoryTool = ({ files, root }: MemoryExtensionOptions) =>
       entry: opt(
         str({
           minLength: 1,
-          maxLength: 1000,
+          maxLength: MEMORY_ENTRY_RANGE.max,
           description: 'The new entry for add and replace.',
         }),
       ),
@@ -150,19 +155,13 @@ const createMemoryTool = ({ files, root }: MemoryExtensionOptions) =>
         throw new Error('The owner switched that memory off in Settings, Memory.');
       }
 
-      const next = await files.update(id, (text) => {
-        const changed = joinEntries(applyChange(entriesOf(text), args));
+      if (args.entry !== undefined) await files.checkEntry(args.entry);
 
-        if (changed.length > files.limit(id)) {
-          throw new Error(
-            `${files.name(id)} would be ${usage(files, id, changed)}. Merge or remove entries first.`,
-          );
-        }
+      const next = await files.update(id, (text) =>
+        joinEntries(applyChange(entriesOf(text), args)),
+      );
 
-        return changed;
-      });
-
-      return textOutput(`Saved. ${files.name(id)} is ${usage(files, id, next)}.`);
+      return textOutput(`Saved. ${files.name(id)} is ${await usage(files, id, next)}.`);
     },
   });
 
@@ -212,7 +211,7 @@ const memoryBlock = async ({ files, state, id, title }: Block) => {
     possiblyOutdated(state, id, entry) ? `${OUTDATED} ${entry}` : entry,
   );
 
-  return `${title} (${usage(files, id, joinEntries(entries))}):\n${joinEntries(shown) || '(empty)'}`;
+  return `${title} (${await usage(files, id, joinEntries(entries))}):\n${joinEntries(shown) || '(empty)'}`;
 };
 
 const memorySection = async (

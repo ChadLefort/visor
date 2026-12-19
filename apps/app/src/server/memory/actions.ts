@@ -21,7 +21,6 @@ import { RequestError } from '@visor/shared/responses';
 import { keepValid, reportOnce } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
-import { MEMORY_LIMITS } from '~/server/memory/files';
 import type { MemoryStore } from '~/server/memory/files';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import { machineTimeZone } from '~/server/time/local-day';
@@ -98,11 +97,12 @@ const readOverview = async (options: MemoryActionOptions): Promise<MemoryOvervie
   return {
     enabled: !state?.off,
     folder: files.folder,
+    entryLimit: await files.entryLimit(),
     memories: await Promise.all(
       (await memoriesFor(options)).map(async (memory) => ({
         ...memory,
         file: files.path(memory.id),
-        limit: files.limit(memory.id),
+        limit: await files.limit(memory.id),
         enabled: !state?.disabled.includes(memory.id),
         entries: flaggedFirst(
           entriesOf(await files.read(memory.id)).map((text) => entryView(state, memory.id, text)),
@@ -117,7 +117,11 @@ const fileActions = (files: MemoryStore) => ({
   read: async () => ({
     ...(await files.readAll()),
     folder: files.folder,
-    limits: { ...MEMORY_LIMITS },
+    limits: {
+      soul: await files.limit('soul'),
+      memory: await files.limit('memory'),
+      user: await files.limit('user'),
+    },
   }),
   save: async (input: Partial<MemoryFiles>) => {
     try {
@@ -218,6 +222,12 @@ export const createMemoryActions = (options: MemoryActionOptions) => {
     },
     changeEntry: async ({ id, ...entryChange }: MemoryEntryChange) => {
       await known(id);
+
+      if (entryChange.text !== undefined) {
+        await files.checkEntry(entryChange.text).catch((error: unknown) => {
+          throw invalid(error, 'That entry is too long.');
+        });
+      }
 
       const saved = await files
         .update(id, (text) => joinEntries(changedEntries(entriesOf(text), entryChange)))

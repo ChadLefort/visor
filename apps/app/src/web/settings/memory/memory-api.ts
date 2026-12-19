@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { MemorySwitchSchema } from '@visor/shared/agents/memory';
+import { MEMORY_SETTING_KEYS, MemorySwitchSchema } from '@visor/shared/agents/memory';
 import type {
   MemoryEntryChange,
   MemoryKeep,
@@ -23,6 +23,7 @@ const OVERVIEW_KEY = ['memory', 'overview'] as const;
 export const useMemoryOverview = () =>
   useQuery({
     queryKey: OVERVIEW_KEY,
+    meta: { settings: MEMORY_SETTING_KEYS },
     queryFn: ({ signal }) => call(api.memory.overview.$get(undefined, { init: { signal } })),
     refetchInterval: (query) => query.state.data?.review.recheckMs ?? false,
   });

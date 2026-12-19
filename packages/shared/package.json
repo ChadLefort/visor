@@ -15,6 +15,7 @@
     "./agents/definition-name": "./src/agents/definition-name.ts",
     "./agents/instructions": "./src/agents/instructions.ts",
     "./agents/memory": "./src/agents/memory.ts",
+    "./agents/project-instructions": "./src/agents/project-instructions.ts",
     "./agents/stage-agents": "./src/agents/stage-agents.ts",
     "./agents/subagent-files": "./src/agents/subagent-files.ts",
     "./appearance/css-vars": "./src/appearance/css-vars.ts",

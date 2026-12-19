@@ -30,6 +30,7 @@ import { NewDefinition } from './instructions/DefinitionDialogs';
 import { FileEditor } from './instructions/FileEditor';
 import { FileList } from './instructions/FileList';
 import { COUNCIL_KIND, SUBAGENT_KIND } from './instructions/kinds';
+import { ProjectInstructionsLimit } from './instructions/ProjectInstructionsLimit';
 import { SubagentEditor } from './instructions/SubagentEditor';
 import { InstructionsSkeleton } from './InstructionsSkeleton';
 import { useRememberCounts } from './remembered-counts';
@@ -307,11 +308,14 @@ export const InstructionsSettings: FC<SectionProps> = ({
   return (
     <>
       {notice}
-      <ScopeTabs
-        projects={projects}
-        project={project}
-        unsaved={new Set(Object.keys(drafts).map(draftProject))}
-      />
+      <div className="instructions-scope">
+        <ScopeTabs
+          projects={projects}
+          project={project}
+          unsaved={new Set(Object.keys(drafts).map(draftProject))}
+        />
+        <ProjectInstructionsLimit settings={value} disabled={disabled} />
+      </div>
       {/* A failed background refetch keeps the editor and its unsaved text. */}
       {instructions.data && subagents.data && councils.data ? (
         <Files

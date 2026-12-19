@@ -246,6 +246,29 @@ it('adds an entry, and won’t save one past the memory’s limit', async () => 
   await waitFor(() => expect(page.sent.changes).toEqual([{ id: 'memory', text: 'Cake.' }]));
 });
 
+it('over a lowered budget, an entry can be shortened but none added', async () => {
+  const page = await open({ ...BOT_NOTES, limit: 50 });
+
+  await press(page, 'Atlas hosts', 'Edit');
+
+  const field = screen.getByRole('textbox', { name: 'Edit entry' });
+
+  await page.user.clear(field);
+  await page.user.type(field, 'Atlas.');
+  await page.user.click(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() =>
+    expect(page.sent.changes).toEqual([
+      { id: 'memory', entry: 'Atlas hosts the media stack.', text: 'Atlas.' },
+    ]),
+  );
+
+  await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());
+  await page.user.click(screen.getByRole('button', { name: 'Add entry' }));
+  await page.user.type(screen.getByRole('textbox', { name: 'New entry' }), 'Cake.');
+  expect(screen.getByText(/^That makes [\d,]+ of 50 characters\./)).toBeTruthy();
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Save' }).disabled).toBe(true);
+});
+
 it('a refused save keeps the edit open and says why in a toast', async () => {
   const page = await open(BOT_NOTES, { refuse: 'Memory is full.' });
 

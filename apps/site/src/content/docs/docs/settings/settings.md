@@ -63,7 +63,7 @@ A project tab opens `AGENTS.md` at the project root. Visor loads it on every tur
 - If a directory has no `AGENTS.md`, Visor falls back to `CLAUDE.md`. Saving an `AGENTS.md` replaces it.
 - Nested directory instruction files load once the agent reads, edits or writes a file in that directory, and stay loaded for the conversation. Shell commands, `grep` and `find_files` don't trigger them.
 - Git-ignored directories (such as `node_modules`) are skipped. Ignored files inside non-ignored directories still load.
-- **Limits.** 60,000 characters per file, 120,000 characters for project root files and 120,000 characters across up to 30 nested directories per conversation.
+- **Limits.** 60,000 characters per file by default, changed with **Project instructions length** from 10,000 to 200,000. Project root files and nested directories each load up to twice that per conversation, across up to 30 nested directories.
 - Chats outside projects or in your home directory load no project instructions. Sandboxed chats skip symlinks pointing outside the sandbox.
 
 ### Subagents

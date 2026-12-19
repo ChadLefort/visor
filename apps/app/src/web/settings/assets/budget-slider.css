@@ -1,0 +1,43 @@
+.budget-slider {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+}
+
+.budget-slider > .settings-slider {
+  grid-area: 1 / 1 / 2 / -1;
+}
+
+.budget-slider-reset {
+  grid-area: 1 / 2;
+}
+
+@container (max-width: 560px) {
+  .budget-slider .settings-slider output {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    line-height: 1.5;
+  }
+
+  .budget-slider-reset {
+    grid-area: 2 / 1;
+    justify-self: start;
+  }
+}
+
+.budget-slider-fallback {
+  position: absolute;
+  top: 50%;
+  width: 2px;
+  height: 12px;
+  border-radius: var(--radius-xs);
+  background: var(--muted);
+  translate: -50% -50%;
+}
+
+.budget-slider-about {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}

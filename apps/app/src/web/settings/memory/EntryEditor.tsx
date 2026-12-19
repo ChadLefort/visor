@@ -1,5 +1,4 @@
 import { useForm, useSelector } from '@tanstack/react-form';
-import { MAX_MEMORY_ENTRY } from '@visor/shared/agents/memory';
 import { draftForm, onDraftSubmit } from '@visor/ui/forms/form';
 import { useEffect, useEffectEvent } from 'react';
 import type { FC } from 'react';
@@ -13,6 +12,8 @@ type EntryEditorProps = {
   initial: string;
   label: string;
   limit: number;
+  entryLimit: number;
+  entries: readonly string[];
   entriesWith: (text: string) => string[];
   onSave: (text: string) => Promise<unknown>;
   onDone: (saved?: string) => void;
@@ -23,6 +24,8 @@ export const EntryEditor: FC<EntryEditorProps> = ({
   initial,
   label,
   limit,
+  entryLimit,
+  entries,
   entriesWith,
   onSave,
   onDone,
@@ -31,7 +34,7 @@ export const EntryEditor: FC<EntryEditorProps> = ({
   const problem = (text: string) =>
     cleanEntry(text) && cleanEntry(text) === cleanEntry(initial)
       ? UNCHANGED
-      : entryProblem(text, entriesWith(cleanEntry(text)), limit);
+      : entryProblem(text, entriesWith(cleanEntry(text)), { current: entries, limit, entryLimit });
 
   const form = useForm({
     ...draftForm({ text: initial }, (draft) => problem(draft.text)),
@@ -66,7 +69,7 @@ export const EntryEditor: FC<EntryEditorProps> = ({
             aria-label={label}
             value={field.state.value}
             onChange={field.handleChange}
-            maxLength={MAX_MEMORY_ENTRY}
+            maxLength={entryLimit}
             isDisabled={saving}
             isInvalid={Boolean(error)}
             autoFocus

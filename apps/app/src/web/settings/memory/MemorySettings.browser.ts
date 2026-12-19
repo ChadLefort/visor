@@ -3,15 +3,20 @@ import type { MemoryOverview, MemoryReviewInput, MemorySwitch } from '@visor/sha
 import { expect, test } from '@visor/testing/browser/browser.fixture';
 import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
-import { settingsFixture } from '../fixtures.test-utils';
 import { expectSectionStill, openHeldSection, openSettings } from '../settings-layout.fixture';
+import { fakeSettings } from '../settings-server.fixture';
 import { memoryOverview } from './memory.fixture';
 
-type Sent = { switches: MemorySwitch[]; reviews: MemoryReviewInput[]; runs: number };
+type Sent = {
+  switches: MemorySwitch[];
+  reviews: MemoryReviewInput[];
+  runs: number;
+  overviews: number;
+};
 
 const memoryBackend = () => {
   let overview: MemoryOverview = memoryOverview();
-  const sent: Sent = { switches: [], reviews: [], runs: 0 };
+  const sent: Sent = { switches: [], reviews: [], runs: 0, overviews: 0 };
 
   const handle = async (request: Request) => {
     const { pathname } = new URL(request.url);
@@ -20,6 +25,8 @@ const memoryBackend = () => {
 
     if (pathname === '/api/memory/overview') {
       const answer = overview;
+
+      sent.overviews += 1;
 
       const { recheckMs: _recheck, ...review } = overview.review;
 
@@ -69,14 +76,16 @@ const memoryBackend = () => {
 
 const open = async (page: Page, openFixture: OpenFixture, at = '/settings/memory') => {
   const backend = memoryBackend();
+  const settings = fakeSettings();
 
-  await openSettings(page, openFixture, at, (request) =>
-    new URL(request.url).pathname === '/api/settings'
-      ? Response.json({ ...settingsFixture, restartRequired: false })
-      : backend.handle(request),
+  await openSettings(
+    page,
+    openFixture,
+    at,
+    (request) => settings.handleRequest(request) ?? backend.handle(request),
   );
 
-  return backend.sent;
+  return Object.assign(backend.sent, { settings });
 };
 
 const row = (page: Page, name: string) =>
@@ -109,6 +118,30 @@ test('lists each memory in its group, and its switches save at once', async ({
   await page.locator('[data-setting-id="memory.enabled"] .switch').click();
   await expect(page.locator('.memory-groups')).toHaveAttribute('data-off', 'true');
   expect(sent.switches).toEqual([{ id: '/work/test-chamber', enabled: false }, { enabled: false }]);
+});
+
+test('a budget slider saves at once, reads the memories again, and resets to its default', async ({
+  page,
+  openFixture,
+}) => {
+  const sent = await open(page, openFixture);
+  const budget = page.locator('[data-setting-id="memory.budgets.user"]');
+  const slider = budget.getByRole('slider', { name: 'About you, USER.md' });
+
+  await expect(budget.locator('output')).toHaveText('5,000 characters, about 1,250 tokens');
+  await expect(budget.getByRole('button', { name: /^Reset/ })).toBeDisabled();
+
+  const overviews = sent.overviews;
+
+  await slider.focus();
+  await slider.press('ArrowRight');
+  await expect.poll(() => sent.settings.snapshot().settings.userMemoryBudget).toBe(5100);
+  await expect(budget.locator('output')).toHaveText('5,100 characters, about 1,275 tokens');
+  await expect.poll(() => sent.overviews).toBeGreaterThan(overviews);
+
+  await budget.getByRole('button', { name: /^Reset/ }).click();
+  await expect.poll(() => sent.settings.snapshot().settings.userMemoryBudget).toBeUndefined();
+  await expect(budget.locator('output')).toHaveText('5,000 characters, about 1,250 tokens');
 });
 
 test('a memory opens in place, at its own address, with a filter for its flagged entries', async ({

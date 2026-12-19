@@ -5,7 +5,6 @@ import type { Context } from '@earendil-works/chord/context';
 import { defineDoc, defineExtension, section } from '@earendil-works/pi-durable';
 import type { DocumentReader, PromptInput, ToolExecutionApi } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
-import { INSTRUCTIONS_LIMIT } from '@visor/shared/agents/instructions';
 import { contains } from '@visor/shared/profile/paths.node';
 
 import { refuseIgnored } from '~/server/code/files/code-access';
@@ -128,12 +127,11 @@ const directoryInstructionFiles = async (
 
 const CUT = '\n\n[Cut here: the file is longer than Visor loads.]';
 
-const SECTION_LIMIT = INSTRUCTIONS_LIMIT * 2;
-
 const LEFT_OUT =
   "[More files are left out: these are as much as Visor loads. Read a directory's file yourself when you work there.]";
 
 type Reading = Places & {
+  limit: () => Promise<number>;
   globalFile: string;
   rules: readonly SandboxRule[];
 };
@@ -143,6 +141,7 @@ const readInstructions = async (
   path: string,
   sandboxed: boolean,
   { globalFile, rules }: Reading,
+  limit: number,
 ) => {
   try {
     const real = canonicalPath(join(root, path));
@@ -155,8 +154,7 @@ const readInstructions = async (
 
     if (!text) return undefined;
 
-    const shown =
-      text.length > INSTRUCTIONS_LIMIT ? `${text.slice(0, INSTRUCTIONS_LIMIT)}${CUT}` : text;
+    const shown = text.length > limit ? `${text.slice(0, limit)}${CUT}` : text;
 
     return `From ${path}:\n\n${shown}`;
   } catch {
@@ -171,14 +169,16 @@ const render = async (
   sandboxed: boolean,
   reading: Reading,
 ) => {
+  const limit = await reading.limit();
+
   const texts = (
-    await Promise.all(paths.map((path) => readInstructions(root, path, sandboxed, reading)))
+    await Promise.all(paths.map((path) => readInstructions(root, path, sandboxed, reading, limit)))
   ).flatMap((text) => (text ? [text] : []));
 
   // As many as fit, so a deep tree's files can't crowd out the conversation itself.
   const fitting = texts.filter(
     (_, index) =>
-      texts.slice(0, index + 1).reduce((sum, text) => sum + text.length, 0) <= SECTION_LIMIT,
+      texts.slice(0, index + 1).reduce((sum, text) => sum + text.length, 0) <= limit * 2,
   );
 
   if (!fitting.length) return undefined;

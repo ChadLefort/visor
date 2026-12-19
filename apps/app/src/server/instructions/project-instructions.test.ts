@@ -74,11 +74,13 @@ const sections = async (
   chat: ReturnType<typeof conversation>,
   cwd: string,
   hidden: string[] = [],
+  limit = 60_000,
 ) => {
   const extension = createProjectInstructionsExtension({
     ...f.places,
     globalFile: join(f.profile, 'AGENTS.md'),
     rules: hidden.map((path) => ({ path, access: 'hidden' as const })),
+    limit: async () => limit,
   });
 
   return Promise.all(
@@ -233,5 +235,12 @@ test("leaves out the owner's global file, an empty one, and for a sandboxed chat
   await write(join(f.repo, 'AGENTS.md'), 'x'.repeat(70_000));
   expect((await sections(f, conversation(), f.repo))[0]).toContain(
     '[Cut here: the file is longer than Visor loads.]',
+  );
+  expect((await sections(f, conversation(), f.repo, [], 100_000))[0]).not.toContain('[Cut here');
+  expect((await sections(f, conversation(), f.repo, [], 20_000))[0]).toContain(
+    `${'x'.repeat(20_000)}\n\n[Cut here`,
+  );
+  expect((await sections(f, conversation(), f.repo, [], 20_000))[0]).not.toContain(
+    'x'.repeat(20_001),
   );
 });

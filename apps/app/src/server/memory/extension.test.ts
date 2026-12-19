@@ -16,7 +16,9 @@ const ROOT = 99 as never;
 const store = (read: MemoryStore['read'], saved: [string, string][] = []): MemoryStore => ({
   folder: '/fixture/memory',
   name: (file) => `${file}.md`,
-  limit: () => 2200,
+  limit: async () => 2200,
+  entryLimit: async () => 1000,
+  checkEntry: async () => {},
   path: (file) => `/fixture/memory/${file}.md`,
   readAll: async () => ({ soul: '', user: '', memory: '' }),
   read,

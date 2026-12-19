@@ -92,6 +92,7 @@ const EntryFilter: FC<FilterProps> = ({ total, flagged, flaggedOnly, isDisabled 
 
 type MemoryPageProps = {
   memory: MemorySummary;
+  entryLimit: number;
   showFlagged: boolean;
   memoryOff: boolean;
   onTurn: (id: string, enabled: boolean) => void;
@@ -100,6 +101,7 @@ type MemoryPageProps = {
 
 export const MemoryPage: FC<MemoryPageProps> = ({
   memory,
+  entryLimit,
   showFlagged,
   memoryOff,
   onTurn,
@@ -160,6 +162,7 @@ export const MemoryPage: FC<MemoryPageProps> = ({
         </div>
         <MemoryEntries
           memory={memory}
+          entryLimit={entryLimit}
           flaggedOnly={flaggedOnly}
           editing={editing}
           onEdit={setEditing}

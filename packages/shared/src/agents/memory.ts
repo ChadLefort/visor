@@ -51,9 +51,90 @@ export type MemoryVerdict = (typeof MEMORY_VERDICTS)[number];
 export const isFlaggedVerdict = (verdict: MemoryVerdict | undefined) =>
   verdict === 'outdated' || verdict === 'repeated';
 
-export const MAX_MEMORY_ENTRY = 1000;
-
 export const MAX_VERDICT_REASON = 300;
+
+const wholeNumber = ({ min, max }: { min: number; max: number }) => {
+  const range = `Use a whole number from ${min} to ${max}.`;
+
+  return z.int(range).check(z.gte(min, range), z.lte(max, range));
+};
+
+export const MEMORY_ENTRY_DEFAULT = 1000;
+
+export const MEMORY_ENTRY_RANGE = { min: 500, max: 8000, step: 25 } as const;
+
+export const MemoryEntryLengthSchema = wholeNumber(MEMORY_ENTRY_RANGE);
+
+export const MEMORY_BUDGET_DEFAULTS = {
+  memory: 5000,
+  user: 5000,
+  project: 5000,
+  soul: 8000,
+} as const;
+
+export type MemoryBudget = keyof typeof MEMORY_BUDGET_DEFAULTS;
+
+// oxlint-disable-next-line visor/comments -- why the bounds are where they are
+/**
+ * A budget always fits one entry of the default length, and a full file stays near 5,000 tokens so
+ * memory can't crowd the conversation. Each default sits on a step from the minimum.
+ */
+export const MEMORY_BUDGET_RANGE = { min: MEMORY_ENTRY_DEFAULT, max: 20_000, step: 100 } as const;
+
+export const MemoryBudgetSchema = wholeNumber(MEMORY_BUDGET_RANGE);
+
+export const MEMORY_BUDGET_SETTINGS = {
+  memory: 'memoryBudget',
+  user: 'userMemoryBudget',
+  project: 'projectMemoryBudget',
+  soul: 'soulBudget',
+} as const satisfies Record<MemoryBudget, string>;
+
+export const MEMORY_ENTRY_SETTING = 'memoryEntryLength';
+
+export const MEMORY_SETTING_KEYS = [
+  ...Object.values(MEMORY_BUDGET_SETTINGS),
+  MEMORY_ENTRY_SETTING,
+] as const;
+
+type MemorySetting = (typeof MEMORY_SETTING_KEYS)[number];
+
+type ProjectBudget = { path: string; memoryBudget?: number };
+
+export type MemoryLimits = Record<MemoryBudget, number> & {
+  entry: number;
+  projects: Readonly<Record<string, number>>;
+};
+
+export const memoryLimits = (
+  settings: Partial<Record<MemorySetting, number>>,
+  projects: readonly ProjectBudget[] = [],
+): MemoryLimits => ({
+  memory: settings.memoryBudget ?? MEMORY_BUDGET_DEFAULTS.memory,
+  user: settings.userMemoryBudget ?? MEMORY_BUDGET_DEFAULTS.user,
+  project: settings.projectMemoryBudget ?? MEMORY_BUDGET_DEFAULTS.project,
+  soul: settings.soulBudget ?? MEMORY_BUDGET_DEFAULTS.soul,
+  entry: settings.memoryEntryLength ?? MEMORY_ENTRY_DEFAULT,
+  projects: Object.fromEntries(
+    projects.flatMap(({ path, memoryBudget }) =>
+      memoryBudget === undefined ? [] : [[path, memoryBudget]],
+    ),
+  ),
+});
+
+export const fitsBudget = ({
+  next,
+  current,
+  limit,
+}: {
+  next: number;
+  current: number;
+  limit: number;
+}) => next <= limit || next <= current;
+
+export const CHARACTERS_PER_TOKEN = 4;
+
+export const aboutTokens = (characters: number) => Math.round(characters / CHARACTERS_PER_TOKEN);
 
 const MemoryEntrySchema = z.object({
   text: z.string(),
@@ -113,10 +194,31 @@ export const MEMORY_WORDS = {
     unknown: "Can't tell from the code. Left as it is.",
   },
   kept: 'Kept by you',
+  budgetTitle: 'Memory budget',
+  budgetAbout:
+    'How many characters each file may hold. Every chat that reads a file reads all of it, so a bigger budget costs more each turn. Lowering one never deletes text: a file over it can only shrink until it fits.',
+  budgets: {
+    user: 'About you, USER.md',
+    memory: 'Bot notes, MEMORY.md',
+    project: 'Project memory, PROJECTS.md and each project',
+    soul: 'Persona, SOUL.md',
+  },
+  entryLength: 'Longest entry',
+  projectBudget: 'Memory budget',
 } as const satisfies Record<
-  'intro' | 'about' | 'reviewTitle' | 'reviewAbout' | 'empty' | 'kept',
+  | 'intro'
+  | 'about'
+  | 'reviewTitle'
+  | 'reviewAbout'
+  | 'empty'
+  | 'kept'
+  | 'budgetTitle'
+  | 'budgetAbout'
+  | 'entryLength'
+  | 'projectBudget',
   string
 > & {
+  budgets: Record<MemoryBudget, string>;
   groups: readonly { id: string; title: string; kinds: readonly MemorySummary['kind'][] }[];
   readers: Record<Exclude<MemorySummary['kind'], 'project'>, string> & {
     project: readonly [string, string];
@@ -187,6 +289,7 @@ export type MemoryReviewView = z.infer<typeof MemoryReviewViewSchema>;
 export const MemoryOverviewSchema = z.object({
   enabled: z.boolean(),
   folder: z.string(),
+  entryLimit: z.number(),
   memories: z.array(MemorySummarySchema),
   review: MemoryReviewViewSchema,
 });
@@ -209,7 +312,7 @@ export const MemoryEntryChangeSchema = z
   .strictObject({
     id: MemoryIdSchema,
     entry: z.optional(z.string().check(z.minLength(1))),
-    text: z.optional(z.string().check(z.minLength(1), z.maxLength(MAX_MEMORY_ENTRY))),
+    text: z.optional(z.string().check(z.minLength(1), z.maxLength(MEMORY_ENTRY_RANGE.max))),
   })
   .check(z.refine(({ entry, text }) => entry !== undefined || text !== undefined));
 

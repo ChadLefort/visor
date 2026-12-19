@@ -1,6 +1,7 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { MEMORY_WORDS } from '@visor/shared/agents/memory';
 import type { MemoryOverview } from '@visor/shared/agents/memory';
+import type { SettingsValues } from '@visor/shared/settings/settings';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { useEffect, useRef, useState } from 'react';
@@ -13,6 +14,7 @@ import type { SectionProps } from '../sections';
 import { SettingSwitch } from '../SettingSwitch';
 import { useMemoryOverview, useMemorySwitches } from './memory-api';
 import { groupedMemories, shapeOf } from './memory-parts';
+import { MemoryBudgets } from './MemoryBudgets';
 import { MemoryList } from './MemoryList';
 import { MemoryPage } from './MemoryPage';
 import { MemorySkeleton } from './MemorySkeleton';
@@ -50,9 +52,18 @@ type MemoryViewProps = {
   open: string | undefined;
   showFlagged: boolean;
   hold: Hold;
+  settings: SettingsValues;
+  disabled: boolean;
 };
 
-const MemoryView: FC<MemoryViewProps> = ({ saved, open, showFlagged, hold }) => {
+const MemoryView: FC<MemoryViewProps> = ({
+  saved,
+  open,
+  showFlagged,
+  hold,
+  settings,
+  disabled,
+}) => {
   const { overview, turn } = useMemorySwitches(saved);
   const memory = overview.memories.find((each) => each.id === open);
   const [view, setView] = useState<HTMLDivElement | null>(null);
@@ -79,6 +90,7 @@ const MemoryView: FC<MemoryViewProps> = ({ saved, open, showFlagged, hold }) => 
         <MemoryPage
           key={memory.id}
           memory={memory}
+          entryLimit={overview.entryLimit}
           showFlagged={showFlagged}
           memoryOff={!overview.enabled}
           onTurn={onTurn}
@@ -94,11 +106,12 @@ const MemoryView: FC<MemoryViewProps> = ({ saved, open, showFlagged, hold }) => 
       <MemorySwitchCard enabled={overview.enabled} onChange={(enabled) => turn({ enabled })} />
       <ReviewCard overview={overview} onEditingChange={hold('review')} />
       <MemoryList memories={overview.memories} off={!overview.enabled} onTurn={onTurn} />
+      <MemoryBudgets settings={settings} disabled={disabled} />
     </div>
   );
 };
 
-export const MemorySettings: FC<SectionProps> = ({ onEditingChange }) => {
+export const MemorySettings: FC<SectionProps> = ({ onEditingChange, value, disabled }) => {
   const overview = useMemoryOverview();
   const open = useSearch({ strict: false, select: (search) => search.memory });
   const show = useSearch({ strict: false, select: (search) => search.entries });
@@ -125,7 +138,14 @@ export const MemorySettings: FC<SectionProps> = ({ onEditingChange }) => {
   return (
     <>
       {notice}
-      <MemoryView saved={overview.data} open={open} showFlagged={show === 'flagged'} hold={hold} />
+      <MemoryView
+        saved={overview.data}
+        open={open}
+        showFlagged={show === 'flagged'}
+        hold={hold}
+        settings={value}
+        disabled={disabled}
+      />
     </>
   );
 };

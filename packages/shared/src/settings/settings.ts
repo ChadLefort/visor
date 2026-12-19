@@ -1,5 +1,12 @@
 import * as z from 'zod/mini';
 
+import {
+  MEMORY_BUDGET_SETTINGS,
+  MEMORY_ENTRY_SETTING,
+  MemoryBudgetSchema,
+  MemoryEntryLengthSchema,
+} from '../agents/memory';
+import { ProjectInstructionsLimitSchema } from '../agents/project-instructions';
 import { ReminderSchema } from '../calendar/calendar';
 import { CalendarStylesSchema } from '../calendar/calendar-sources';
 import { HomeCardsSchema } from '../home/home-cards';
@@ -120,6 +127,11 @@ const uniqueList = <Item extends z.ZodMiniType>(schema: Item, max: number) =>
     z.array(schema).check(z.maxLength(max)),
     z.transform((values) => [...new Set(values)]),
   );
+
+const memoryBudget = {
+  schema: z.optional(MemoryBudgetSchema),
+  restart: 'live',
+} as const;
 
 const NamesSchema = uniqueList(z.string().check(z.regex(/^[\w.:-]{1,100}$/)), 100);
 
@@ -302,6 +314,15 @@ export const SETTINGS = {
   showThinking: { schema: z.optional(z.boolean()), restart: 'live' },
   /** Sends crash and error reports to Sentry. Unset is off, and it's this machine's choice alone. */
   errorReports: { schema: z.optional(z.boolean()), restart: 'live' },
+  [MEMORY_BUDGET_SETTINGS.memory]: memoryBudget,
+  [MEMORY_BUDGET_SETTINGS.user]: memoryBudget,
+  [MEMORY_BUDGET_SETTINGS.project]: memoryBudget,
+  [MEMORY_BUDGET_SETTINGS.soul]: memoryBudget,
+  [MEMORY_ENTRY_SETTING]: { schema: z.optional(MemoryEntryLengthSchema), restart: 'live' },
+  projectInstructionsLimit: {
+    schema: z.optional(ProjectInstructionsLimitSchema),
+    restart: 'live',
+  },
   /** Views turned off: out of the rail, palette, Mac menu and Needs you. */
   sidebarOff: {
     schema: z.optional(uniqueList(ViewIdSchema, VIEWS.length)),

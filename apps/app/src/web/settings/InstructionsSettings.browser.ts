@@ -791,3 +791,32 @@ test("when the subagents can't be read, Agents directory is still there to put r
   await expect(page.getByText("Visor can't read /missing/agents")).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Agents directory' })).toBeFocused();
 });
+
+test('the project instructions length saves at once from its popover and resets', async ({
+  page,
+  openFixture,
+}) => {
+  const files = fakeFiles({ instructions: [LINKED], subagents: [REVIEWER] });
+  const settings = fakeSettings(settingsFixture);
+
+  await openSettings(page, openFixture, '/settings/instructions', (request) =>
+    new URL(request.url).pathname === '/api/settings'
+      ? settings.handleRequest(request)
+      : files.handleRequest(request),
+  );
+
+  const trigger = page.locator('[data-setting-id="projectInstructionsLimit"]');
+
+  await expect(trigger).toHaveText('Project files load up to 60,000 characters');
+  await trigger.click();
+
+  const slider = page.getByRole('slider', { name: 'Project instructions length, per file' });
+
+  await slider.focus();
+  await slider.press('ArrowRight');
+  await expect.poll(() => settings.snapshot().settings.projectInstructionsLimit).toBe(61_000);
+  await page.getByRole('button', { name: /^Reset to default/ }).click();
+  await expect.poll(() => settings.snapshot().settings.projectInstructionsLimit).toBeUndefined();
+  await page.keyboard.press('Escape');
+  await expect(trigger).toHaveText('Project files load up to 60,000 characters');
+});

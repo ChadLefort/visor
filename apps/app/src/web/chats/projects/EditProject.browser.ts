@@ -50,7 +50,7 @@ const open = async (page: Page, openFixture: (entry: URL) => Promise<void>, path
 
 const button = (page: Page, text: string) => page.getByRole('button', { name: text, exact: true });
 
-const route = (page: Page) => page.locator('output');
+const route = (page: Page) => page.locator('output[hidden]');
 
 const nameInput = (page: Page) => page.locator('form input').first();
 

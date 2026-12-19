@@ -4,6 +4,7 @@ import { CodemodeSandbox } from '@earendil-works/pi-codemode';
 import { createRegistry, defineExtension } from '@earendil-works/pi-durable';
 import type { ConversationId, Extension, ToolRegistration } from '@earendil-works/pi-durable';
 import { createCodemodeExtension } from '@earendil-works/pi-durable/codemode';
+import { projectInstructionsLimit } from '@visor/shared/agents/project-instructions';
 import type { SettingsValues } from '@visor/shared/settings/settings';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 import { workflowLookup } from '@visor/shared/workflow/workflow-config';
@@ -246,6 +247,7 @@ const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffT
       ...places,
       globalFile: join(places.profile, 'AGENTS.md'),
       rules,
+      limit: async () => projectInstructionsLimit(await readSettings()),
     }),
     createSandboxedCodingTools({
       rules,

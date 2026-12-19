@@ -61,6 +61,12 @@ const SCOPES = {
   homeCards: 'portable',
   sidebarOff: 'portable',
   showThinking: 'portable',
+  memoryBudget: 'portable',
+  userMemoryBudget: 'portable',
+  projectMemoryBudget: 'portable',
+  soulBudget: 'portable',
+  memoryEntryLength: 'portable',
+  projectInstructionsLimit: 'portable',
   errorReports: 'local',
 } as const satisfies Record<SettingId, 'portable' | 'local'>;
 

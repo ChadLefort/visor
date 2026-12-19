@@ -240,3 +240,23 @@ a.instructions-row:hover {
     padding: var(--space-4);
   }
 }
+
+.instructions-scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.instructions-limit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: min(480px, calc(100vw - 2 * var(--space-6)));
+  padding: var(--space-5);
+}
+
+.instructions-limit > p {
+  margin: 0;
+}

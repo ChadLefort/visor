@@ -1,6 +1,7 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
+import { MEMORY_BUDGET_RANGE, MEMORY_WORDS, memoryLimits } from '@visor/shared/agents/memory';
 import {
   defaultWorktreeDirectory,
   MAX_DIRECTORY,
@@ -34,6 +35,7 @@ import {
 
 import { conversations } from '~/web/data/conversations';
 import { refreshDashboard } from '~/web/data/update-dashboard';
+import { BudgetSlider } from '~/web/settings/BudgetSlider';
 import { useSettings } from '~/web/settings/useSettings';
 
 import { ProjectAppearance } from './ProjectAppearance';
@@ -84,6 +86,7 @@ const useProjectForm = (project: Project) => {
       icon: project.icon ?? 'auto',
       worktreeFolder: project.worktreeFolder ?? '',
       workflow: project.workflow ?? DEFAULT_WORKFLOW_ID,
+      memoryBudget: project.memoryBudget,
     },
     onSubmit: ({ value: { worktreeFolder: worktreeDirectory, workflow, ...value } }) =>
       save.mutateAsync({
@@ -101,6 +104,7 @@ const useProjectForm = (project: Project) => {
     form,
     preview: { ...project, ...values },
     workflows: { choices, error: settings.error },
+    globalBudget: memoryLimits(settings.data?.settings ?? {}).project,
     error: save.error,
     pending,
     close,
@@ -150,6 +154,54 @@ const WorkflowField: FC<WorkflowFieldProps> = ({ value, onChange, choices, error
   </>
 );
 
+type WorktreeFieldProps = {
+  value: string;
+  onChange: (value: string) => void;
+  path: string;
+  disabled: boolean;
+};
+
+const WorktreeField: FC<WorktreeFieldProps> = ({ value, onChange, path, disabled }) => (
+  <TextField
+    className="field field-mono"
+    value={value}
+    onChange={onChange}
+    maxLength={MAX_DIRECTORY}
+    isDisabled={disabled}
+    validate={(next) =>
+      next.trim() ? problem(WorktreeDirectorySchema.safeParse(next.trim())) : null
+    }
+  >
+    <Label>Worktree directory</Label>
+    <Input placeholder={defaultWorktreeDirectory(path)} />
+    <Text slot="description">
+      Where this project's worktrees go. Leave it empty to keep them beside the project.
+    </Text>
+    <FieldError />
+  </TextField>
+);
+
+type ProjectBudgetProps = {
+  value: number | undefined;
+  global: number;
+  disabled: boolean;
+  onChange: (value: number | undefined) => void;
+};
+
+const ProjectBudget: FC<ProjectBudgetProps> = ({ value, global, disabled, onChange }) => (
+  <BudgetSlider
+    id="project.memoryBudget"
+    label={MEMORY_WORDS.projectBudget}
+    saved={value}
+    fallback={global}
+    fallbackName="Global budget"
+    reset="Use the global budget"
+    range={MEMORY_BUDGET_RANGE}
+    disabled={disabled}
+    onChange={onChange}
+  />
+);
+
 const EditProjectHeading: FC<EditProjectProps> = ({ project }) => (
   <header className="project-edit-heading">
     <h1 id="edit-project-title">Edit project</h1>
@@ -176,7 +228,7 @@ const ProjectFiles: FC<{ path: string }> = ({ path }) => (
 );
 
 export const EditProject: FC<EditProjectProps> = ({ project }) => {
-  const { form, preview, workflows, error, pending, close } = useProjectForm(project);
+  const { form, preview, workflows, globalBudget, error, pending, close } = useProjectForm(project);
 
   return (
     <section className="project-edit" aria-labelledby="edit-project-title">
@@ -201,23 +253,12 @@ export const EditProject: FC<EditProjectProps> = ({ project }) => {
         </form.Field>
         <form.Field name="worktreeFolder">
           {(field) => (
-            <TextField
-              className="field field-mono"
+            <WorktreeField
               value={field.state.value}
               onChange={field.handleChange}
-              maxLength={MAX_DIRECTORY}
-              isDisabled={pending}
-              validate={(value) =>
-                value.trim() ? problem(WorktreeDirectorySchema.safeParse(value.trim())) : null
-              }
-            >
-              <Label>Worktree directory</Label>
-              <Input placeholder={defaultWorktreeDirectory(project.path)} />
-              <Text slot="description">
-                Where this project's worktrees go. Leave it empty to keep them beside the project.
-              </Text>
-              <FieldError />
-            </TextField>
+              path={project.path}
+              disabled={pending}
+            />
           )}
         </form.Field>
         <form.Field name="workflow">
@@ -228,6 +269,16 @@ export const EditProject: FC<EditProjectProps> = ({ project }) => {
               choices={workflows.choices}
               error={workflows.error}
               disabled={pending}
+            />
+          )}
+        </form.Field>
+        <form.Field name="memoryBudget">
+          {(field) => (
+            <ProjectBudget
+              value={field.state.value}
+              global={globalBudget}
+              disabled={pending}
+              onChange={field.handleChange}
             />
           )}
         </form.Field>

@@ -15,6 +15,7 @@ export const MemoryMeter: FC<MemoryMeterProps> = ({ name, used, limit }) => (
         </span>
         <span className="memory-meter-count">
           {used.toLocaleString()} of {limit.toLocaleString()} characters
+          {used > limit && ', over budget'}
         </span>
       </>
     )}

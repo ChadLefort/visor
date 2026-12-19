@@ -75,11 +75,19 @@ it('persists display metadata without changing the repository, conversation or p
       { ...valid, extra: true },
       { ...valid, path: '__proto__' },
       { ...valid, path: '/missing' },
+      { ...valid, memoryBudget: 20_100 },
+      { ...valid, memoryBudget: 999 },
     ]) {
       await expect(edit(input)).rejects.toThrow();
     }
 
     expect((await app.dashboard()).projects?.[0]?.name).toBe('Website');
+
+    await edit({ ...valid, memoryBudget: 12_000 });
+    expect((await app.dashboard()).projects?.[0]?.memoryBudget).toBe(12_000);
+    await edit(valid);
+    expect((await app.dashboard()).projects?.[0]).not.toHaveProperty('memoryBudget');
+
     await app.projects.removeProject({ path: root });
     await expect(app.projects.editProject(valid)).rejects.toThrow('no longer');
   } finally {

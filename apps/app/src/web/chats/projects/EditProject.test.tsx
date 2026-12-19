@@ -87,3 +87,15 @@ it('shows a workflow since removed as Default, and saves none for it', async () 
   await waitFor(() => expect(page.saves).toHaveLength(1));
   expect(page.saves[0]).not.toHaveProperty('workflow');
 });
+
+it("a project's own memory budget saves, and Use the global budget clears it", async () => {
+  const page = await open({ ...site, memoryBudget: 9000 });
+  const slider = await screen.findByRole<HTMLInputElement>('slider', { name: 'Memory budget' });
+
+  expect(slider.value).toBe('9000');
+  await page.user.click(screen.getByRole('button', { name: /^Use the global budget/ }));
+  await waitFor(() => expect(slider.value).toBe('5000'));
+  await save(page);
+  await waitFor(() => expect(page.saves).toHaveLength(1));
+  expect(page.saves[0]).not.toHaveProperty('memoryBudget');
+});

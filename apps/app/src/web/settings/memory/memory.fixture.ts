@@ -96,6 +96,7 @@ const memories = (now: Date): MemorySummary[] => [
 export const memoryOverview = (now = new Date()): MemoryOverview => ({
   enabled: true,
   folder: DIRECTORY,
+  entryLimit: 1000,
   memories: memories(now),
   review: {
     settings: { enabled: true, time: '03:00', timeZone: 'America/Chicago' },

@@ -37,3 +37,15 @@ private func sent(_ edit: ProjectEdit) throws -> [String: String] {
   edit.name = "   "
   #expect(!edit.isReady)
 }
+
+@Test func anEditKeepsTheProjectsOwnMemoryBudget() throws {
+  let project = try JSONDecoder().decode(
+    Project.self, from: Data(#"{"path":"/work/visor","name":"Visor","memoryBudget":12000}"#.utf8))
+  var edit = ProjectEdit(project)
+
+  edit.name = "Visor app"
+
+  let body = try JSONSerialization.jsonObject(with: JSONEncoder().encode(edit)) as? [String: Any]
+
+  #expect(body?["memoryBudget"] as? Int == 12000)
+}

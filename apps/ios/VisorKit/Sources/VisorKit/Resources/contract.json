@@ -7895,6 +7895,12 @@
       "homeCards",
       "showThinking",
       "errorReports",
+      "memoryBudget",
+      "userMemoryBudget",
+      "projectMemoryBudget",
+      "soulBudget",
+      "memoryEntryLength",
+      "projectInstructionsLimit",
       "sidebarOff"
     ],
     "ranges": {
@@ -8267,7 +8273,17 @@
       "repeated": "Repeated.",
       "unknown": "Can't tell from the code. Left as it is."
     },
-    "kept": "Kept by you"
+    "kept": "Kept by you",
+    "budgetTitle": "Memory budget",
+    "budgetAbout": "How many characters each file may hold. Every chat that reads a file reads all of it, so a bigger budget costs more each turn. Lowering one never deletes text: a file over it can only shrink until it fits.",
+    "budgets": {
+      "user": "About you, USER.md",
+      "memory": "Bot notes, MEMORY.md",
+      "project": "Project memory, PROJECTS.md and each project",
+      "soul": "Persona, SOUL.md"
+    },
+    "entryLength": "Longest entry",
+    "projectBudget": "Memory budget"
   },
   "readable": {
     "surfaces": [

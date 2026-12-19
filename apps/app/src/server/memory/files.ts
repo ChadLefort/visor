@@ -6,24 +6,20 @@ import { basename, dirname, join } from 'node:path';
 import {
   ALL_PROJECTS_MEMORY,
   entriesOf,
+  fitsBudget,
   isProjectMemory,
   joinEntries,
   MemoryChangeSchema,
 } from '@visor/shared/agents/memory';
-import type { MemoryFiles } from '@visor/shared/agents/memory';
+import type { MemoryBudget, MemoryFiles, MemoryLimits } from '@visor/shared/agents/memory';
 import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
 import { errorCode, isMissing } from '@visor/shared/fs-errors';
 import { parseRequest } from '@visor/shared/responses';
 
-/** The memory files cap what goes into every prompt, the same budget Hermes uses. */
-export const MEMORY_LIMITS = { memory: 2200, user: 1375, soul: 8000 } as const;
-
-const PROJECT_MEMORY_LIMIT = 2200;
-
 export const parseMemoryChange = (input: unknown) =>
   parseRequest(MemoryChangeSchema, input, 'Provide SOUL.md, MEMORY.md or USER.md.');
 
-type MemoryFile = keyof typeof MEMORY_LIMITS;
+type MemoryFile = keyof MemoryFiles;
 
 const NAMES: Record<MemoryFile, string> = {
   soul: 'SOUL.md',
@@ -31,7 +27,7 @@ const NAMES: Record<MemoryFile, string> = {
   user: 'USER.md',
 };
 
-type Place = { path: string; limit: number; name: string };
+type Place = { path: string; budget: MemoryBudget; name: string };
 
 const isFile = (id: string): id is MemoryFile => Object.hasOwn(NAMES, id);
 
@@ -46,13 +42,13 @@ const projectDirectory = (project: string) => {
 
 const placeOf = (directory: string, id: string): Place => {
   if (isFile(id)) {
-    return { path: join(directory, NAMES[id]), limit: MEMORY_LIMITS[id], name: NAMES[id] };
+    return { path: join(directory, NAMES[id]), budget: id, name: NAMES[id] };
   }
 
   if (id === ALL_PROJECTS_MEMORY) {
     return {
       path: join(directory, 'PROJECTS.md'),
-      limit: PROJECT_MEMORY_LIMIT,
+      budget: 'project',
       name: 'PROJECTS.md',
     };
   }
@@ -60,7 +56,7 @@ const placeOf = (directory: string, id: string): Place => {
   if (isProjectMemory(id)) {
     return {
       path: join(directory, 'projects', projectDirectory(id), 'MEMORY.md'),
-      limit: PROJECT_MEMORY_LIMIT,
+      budget: 'project',
       name: `${basename(id)}'s memory`,
     };
   }
@@ -69,11 +65,7 @@ const placeOf = (directory: string, id: string): Place => {
 };
 
 // Written atomically, so a crash never leaves half a file and a link a chat left isn't written through.
-const writeMemoryFile = async ({ path, limit, name }: Place, text: string) => {
-  if (text.length > limit) {
-    throw new Error(`${name} is limited to ${limit} characters; this is ${text.length}.`);
-  }
-
+const writeMemoryFile = async (path: string, text: string) => {
   await mkdir(dirname(path), { recursive: true, mode: 0o700 });
 
   await writeFileAtomic(path, text.trim() ? `${text.trim()}\n` : '');
@@ -100,23 +92,44 @@ const readMemoryText = async (directory: string, file: string) => {
   }
 };
 
-export const createMemoryFiles = (directory: string) => {
+const limitOf = (limits: MemoryLimits, id: string, budget: MemoryBudget) =>
+  (isProjectMemory(id) ? limits.projects[id] : undefined) ?? limits[budget];
+
+export const createMemoryFiles = (directory: string, readLimits: () => Promise<MemoryLimits>) => {
   const place = (id: string) => placeOf(directory, id);
+
+  const limit = async (id: string) => limitOf(await readLimits(), id, place(id).budget);
+
+  const entryLimit = async () => (await readLimits()).entry;
+
+  const checkEntry = async (text: string) => {
+    const most = await entryLimit();
+
+    if (text.trim().length > most) {
+      throw new Error(`An entry holds up to ${most} characters; this is ${text.trim().length}.`);
+    }
+  };
 
   const readText = (file: string) => readMemoryText(directory, file);
 
   const read = (file: string) => readText(file).catch(() => '');
-
-  const write = (file: string, text: string) => writeMemoryFile(place(file), text);
 
   // One change at a time per file, so chats saving at once never drop each other's entries.
   const queues = new Map<string, Promise<unknown>>();
 
   const update = (file: string, change: (text: string) => string) => {
     const next = (queues.get(file) ?? Promise.resolve()).then(async () => {
-      const text = change(await readText(file));
+      const current = await readText(file);
+      const text = change(current);
+      const most = await limit(file);
 
-      await write(file, text);
+      if (!fitsBudget({ next: text.length, current: current.length, limit: most })) {
+        throw new Error(
+          `${place(file).name} is limited to ${most} characters; this is ${text.length}. Merge or remove entries first.`,
+        );
+      }
+
+      await writeMemoryFile(place(file).path, text);
 
       return text;
     });
@@ -141,7 +154,9 @@ export const createMemoryFiles = (directory: string) => {
       user: await read('user'),
     }),
     name: (file: string) => place(file).name,
-    limit: (file: string) => place(file).limit,
+    limit,
+    entryLimit,
+    checkEntry,
     path: (file: string) => place(file).path,
   };
 };

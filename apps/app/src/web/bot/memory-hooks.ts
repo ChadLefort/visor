@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { MEMORY_SETTING_KEYS } from '@visor/shared/agents/memory';
 import type { MemoryFiles } from '@visor/shared/agents/memory';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
@@ -12,6 +13,7 @@ const MEMORY_KEY = ['memory'] as const;
 export const useMemory = () =>
   useQuery({
     queryKey: MEMORY_KEY,
+    meta: { settings: MEMORY_SETTING_KEYS },
     queryFn: ({ signal }) => call(api.memory.$get(undefined, { init: { signal } })),
   });
 

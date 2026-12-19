@@ -1,5 +1,6 @@
 import * as z from 'zod/mini';
 
+import { MemoryBudgetSchema } from '../agents/memory';
 import { WorkflowIdSchema } from '../workflow/workflow-config';
 
 export const PROJECT_COLORS = [
@@ -76,6 +77,7 @@ export const EditProjectSchema = z.strictObject({
   ...ProjectMetadataSchema.shape,
   worktreeFolder: z.optional(WorktreeDirectorySchema),
   workflow: z.optional(WorkflowIdSchema),
+  memoryBudget: z.optional(MemoryBudgetSchema),
 });
 
 export type EditProjectDto = z.infer<typeof EditProjectSchema>;
@@ -96,6 +98,7 @@ export const ProjectSchema = z.object({
   iconVersion: z.optional(z.string()),
   worktreeFolder: z.optional(z.string()),
   workflow: z.optional(z.string()),
+  memoryBudget: z.optional(z.number()),
   worktreeFolderRefused: z.optional(z.string()),
 });
 

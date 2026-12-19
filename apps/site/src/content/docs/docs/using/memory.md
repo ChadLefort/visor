@@ -18,7 +18,7 @@ Memory files live in `~/.config/visor/memory`:
 
 Project memory directories append an 8-character path hash to avoid collisions. Bot memory and project memory never mix. Subagents inherit their parent conversation's memory.
 
-Every enabled memory loads into the prompt with a strict character limit of 1,375 characters for About you and 2,200 for each of the others. When full, Visor merges or drops entries before adding new ones. Static rules belong in [your instructions](/docs/settings/settings/#global-instructions) or `AGENTS.md` rather than memory.
+Every enabled memory loads into the prompt with a character budget: 5,000 characters for About you, Bot notes and project memory, and 8,000 for the persona by default. **Settings › Memory › Memory budget** changes each one, from 1,000 to 20,000 characters, and the longest single entry, from 500 to 8,000 characters (1,000 by default). A project can have its own memory budget in its project settings; otherwise it uses the project memory budget. Lowering a budget never deletes text; a file over its budget can shrink but not grow until it fits. When full, Visor merges or drops entries before adding new ones. Static rules belong in [your instructions](/docs/settings/settings/#global-instructions) or `AGENTS.md` rather than memory.
 
 ## Switch memory off
 
