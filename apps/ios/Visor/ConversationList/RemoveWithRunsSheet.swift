@@ -37,7 +37,8 @@ struct RemoveWithRunsSheet: View {
       }
       .listScreen()
       .navigationTitle(RemovalWords.title(item))
-      .navigationBarTitleDisplayMode(.inline)
+      .toggleStyle(.switch)
+      .inlineBarTitle()
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
       }

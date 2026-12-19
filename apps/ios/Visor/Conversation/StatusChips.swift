@@ -1,63 +1,6 @@
 import SwiftUI
 import VisorKit
 
-struct ProviderMark: View {
-  let provider: String
-  var size: CGFloat = 14
-
-  var body: some View {
-    if let image = ProviderMarkRule.image(for: provider) {
-      Image(image).resizable().scaledToFit().frame(width: size, height: size).foregroundStyle(Palette.text)
-    } else {
-      Image(systemName: "cpu").font(.system(size: size * 0.85)).foregroundStyle(Palette.muted)
-    }
-  }
-}
-
-struct Ring: View {
-  let percent: Double?
-  let color: Color
-
-  var body: some View {
-    ZStack {
-      Circle().stroke(Palette.border, lineWidth: 2.5)
-
-      if let percent {
-        Circle()
-          .trim(from: 0, to: min(percent, 100) / 100)
-          .stroke(color, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-          .rotationEffect(.degrees(-90))
-      }
-    }
-  }
-}
-
-struct RingChip: View {
-  let percent: Double?
-  let color: Color
-
-  var body: some View {
-    HStack(spacing: 5) {
-      Ring(percent: percent, color: color).frame(width: 15, height: 15)
-
-      Text(percent.map { "\(Int($0.rounded()))%" } ?? "n/a").font(.mono(12)).foregroundStyle(color)
-    }
-    .padding(.horizontal, 9)
-    .frame(minHeight: 30)
-    .glassEffect(Palette.glass.interactive(), in: .capsule)
-  }
-
-  static func context(_ percent: Double?) -> Color { color(percent, .context) }
-
-  static func usage(_ percent: Double?) -> Color { color(percent, .usage) }
-
-  private static func color(_ percent: Double?, _ levels: FullnessLevels) -> Color {
-    guard let percent else { return Palette.text }
-
-    return percent > levels.near ? Palette.red : percent > levels.warn ? Palette.yellow : Palette.accent
-  }
-}
-
 struct StatusChips: View {
   @Environment(ConversationModel.self) private var model
   let agent: AgentStatus
@@ -74,16 +17,25 @@ struct StatusChips: View {
       Button {
         sheet = .model
       } label: {
-        ModelChipLabel(model: agent.model, thinking: agent.thinkingLevel)
+        ModelChipLabel(
+          model: agent.model, thinking: ThinkingChip.inModelChip(agent.thinkingLevel), open: sheet == .model)
       }
       .accessibilityLabel("Model \(agent.model.name), thinking \(agent.thinkingLevel.rawValue)")
+      .modelPopover(
+        isPresented: shows(.model), current: agent.model, thinking: agent.thinkingLevel, fast: agent.fast,
+        pick: { model.choose(model: $0) }, pickThinking: { model.choose(thinking: $0) },
+        pickFast: { model.choose(fast: $0) })
+
+      ThinkingChip(levels: agent.model.thinkingLevels, level: agent.thinkingLevel) { model.choose(thinking: $0) }
 
       Button {
         sheet = .context
       } label: {
-        RingChip(percent: agent.context?.percent, color: RingChip.context(agent.context?.percent))
+        FullnessChip(
+          percent: agent.context?.percent, color: RingChip.context(agent.context?.percent), open: sheet == .context)
       }
       .accessibilityLabel(agent.context?.percent.map { "Context \(Int($0))% used" } ?? "Context unknown")
+      .contextPopover(isPresented: shows(.context), agent: agent)
 
       if let usage = agent.providerUsage, usage.available {
         let percent = usage.primary?.percentage
@@ -91,58 +43,25 @@ struct StatusChips: View {
         Button {
           sheet = .usage
         } label: {
-          RingChip(percent: percent, color: RingChip.usage(percent))
+          FullnessChip(percent: percent, color: RingChip.usage(percent), open: sheet == .usage)
         }
         .accessibilityLabel(percent.map { "Usage \(Int($0))%" } ?? "Usage unavailable")
+        .chipPopover(isPresented: shows(.usage)) { UsageSheet(usage: agent.providerUsage).failureAlert() }
       }
     }
-    .sheet(item: $sheet) { which in
-      Group {
-        switch which {
-        case .model:
-          ModelPickerSheet(current: agent.model, thinking: agent.thinkingLevel, fast: agent.fast) {
-            model.choose(model: $0)
-          } pickThinking: {
-            model.choose(thinking: $0)
-          } pickFast: {
-            model.choose(fast: $0)
-          }
-        case .context: ContextSheet(agent: agent)
-        case .usage: UsageSheet(usage: agent.providerUsage)
-        }
-      }
-      .failureAlert()
+    #if DEBUG
+      // oxlint-disable-next-line visor/comments -- launch argument the screenshot capture passes
+      // `-VisorShow model`, `context` or `usage` opens that chip's choices once it shows, so each can be captured.
+      .task { if let shown = DemoMode.panel.flatMap(Sheet.init(rawValue:)) { sheet = shown } }
+    #endif
+  }
+
+  private func shows(_ which: Sheet) -> Binding<Bool> {
+    Binding {
+      sheet == which
+    } set: {
+      if !$0, sheet == which { sheet = nil }
     }
-  }
-}
-
-struct ModelChipLabel: View {
-  let model: (provider: String, name: String)?
-  let thinking: String?
-
-  init(model: ModelOption?, thinking: ThinkingLevel) {
-    self.init(model: model.map { ($0.provider, $0.shortName) }, thinking: thinking.rawValue)
-  }
-
-  init(model: (provider: String, name: String)?, thinking: String?) {
-    self.model = model
-    self.thinking = thinking
-  }
-
-  var body: some View {
-    HStack(spacing: 6) {
-      if let model {
-        ProviderMark(provider: model.provider, size: 13)
-        Text(model.name).font(.mono(12)).foregroundStyle(Palette.muted)
-      } else {
-        Text("Model").font(.mono(12)).foregroundStyle(Palette.muted)
-      }
-
-      if let thinking, thinking != ThinkingLevel.off.rawValue {
-        Text(thinking).font(.mono(12)).foregroundStyle(Palette.purple)
-      }
-    }
-    .chip()
   }
 }
 
@@ -234,8 +153,8 @@ struct ContextUsageSheet<Burden: View>: View {
       }
       .scrollContentBackground(.hidden)
       .navigationTitle("Context")
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
+      .inlineBarTitle()
+      .toolbar { ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } } }
     }
     .drawer()
   }
@@ -277,7 +196,7 @@ private struct BurdenPart: View {
     DisclosureGroup {
       ForEach(Array((all ? part.items : Array(part.items.prefix(Self.shown))).enumerated()), id: \.offset) { _, item in
         HStack {
-          Text(item.label).font(.subheadline).foregroundStyle(Palette.text).lineLimit(1)
+          Text(item.label).font(ChatFont.subheadline).foregroundStyle(Palette.text).lineLimit(1)
           Spacer()
           Text(UsageLabels.tokens(item.tokens)).font(.mono(13)).foregroundStyle(Palette.muted)
         }
@@ -285,7 +204,7 @@ private struct BurdenPart: View {
 
       if part.items.count > Self.shown {
         Button(all ? "Show fewer" : "\(part.items.count - Self.shown) more") { withAnimation { all.toggle() } }
-          .font(.subheadline)
+          .font(ChatFont.subheadline)
       }
     } label: {
       HStack(spacing: 10) {

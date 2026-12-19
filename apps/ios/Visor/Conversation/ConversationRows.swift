@@ -11,6 +11,7 @@ struct ConversationRows: View {
   @Environment(\.openURL) private var openURL
   @Environment(\.openArtifact) private var openArtifact
   @Environment(\.mediaClient) private var mediaClient
+  @Environment(\.windowVisibility) private var window
   let model: ConversationModel
   let scroll: TranscriptScroll
   let tapped: () -> Void
@@ -36,6 +37,7 @@ struct ConversationRows: View {
             .environment(\.openURL, openURL)
             .environment(\.openArtifact, openArtifact)
             .environment(\.mediaClient, mediaClient)
+            .environment(\.windowVisibility, window)
         }
       }
       .ignoresSafeArea(edges: .vertical)
@@ -118,13 +120,13 @@ private struct TranscriptEntryView: View {
         Group {
           if loading { MascotDashes(color: Palette.muted) } else { Text("Show earlier") }
         }
-        .font(.subheadline.weight(.medium))
+        .font(ChatFont.subheadline.weight(.medium))
         .frame(maxWidth: .infinity, minHeight: 20)
       }
       .buttonStyle(.glass)
       .disabled(loading)
     case .item(let item):
-      TimelineRow(item: item)
+      TimelineRow(item: item).transcriptActions(item)
     case .pending(let pending):
       PendingBubble(pending: pending) {
         model.sendNow(pending)

@@ -446,8 +446,10 @@ struct SharingAuthority: Decodable {
 
 extension VisorClient {
   public func groupAuthority() async throws -> Data? {
-    try await get("/api/sharing/authority", as: SharingAuthority.self).verified()
+    try await get(Self.authorityPath, as: SharingAuthority.self).verified()
   }
+
+  public static let authorityPath = "/api/sharing/authority"
 }
 
 public struct PairingLink: Sendable, Hashable {

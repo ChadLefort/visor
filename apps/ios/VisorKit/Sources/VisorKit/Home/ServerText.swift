@@ -45,6 +45,7 @@ public enum ServerText {
     let niceByteSteps: [Double]
     let busyContainers: Int
     let rangeSpans: [String: String]
+    let pollMs: Int
   }
 
   private static let byteUnits = ["B", "KB", "MB", "GB", "TB"]

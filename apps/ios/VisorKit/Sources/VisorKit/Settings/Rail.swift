@@ -8,11 +8,15 @@ public enum Rail {
     let needs: String?
   }
 
-  static var divider: String { Contract.shared.rail.divider }
+  public static var divider: String { Contract.shared.rail.divider }
 
   static var views: [String] { Contract.shared.rail.views.map(\.id) }
 
   static var defaultOrder: [String] { Contract.shared.rail.defaultOrder }
+
+  public static func locked(_ view: String) -> Bool {
+    Contract.shared.rail.views.first { $0.id == view }?.locked ?? false
+  }
 
   public static func note(_ view: String) -> String? {
     Contract.shared.rail.views.first { $0.id == view }?.note
@@ -40,7 +44,7 @@ public enum Rail {
     return groups.filter { !$0.isEmpty }
   }
 
-  static func arranged(_ order: [String]?) -> [String] {
+  public static func arranged(_ order: [String]?) -> [String] {
     var arranged: [String] = []
 
     for entry in order ?? defaultOrder where entry == divider || (views.contains(entry) && !arranged.contains(entry)) {

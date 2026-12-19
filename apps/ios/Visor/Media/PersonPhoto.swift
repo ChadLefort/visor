@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 import VisorKit
 
 struct PersonPhoto: View {
@@ -9,12 +8,12 @@ struct PersonPhoto: View {
   let source: AvatarSource
   var size: CGFloat = 24
   var tone: String?
-  @State private var image: UIImage?
+  @State private var image: PlatformImage?
 
   var body: some View {
     Group {
       if let image {
-        Image(uiImage: image).resizable().scaledToFill()
+        Image(platform: image).resizable().scaledToFill()
       } else {
         Text(Initials.of(name))
           .font(.mono(size * 0.4, weight: .semibold))

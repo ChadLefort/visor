@@ -121,46 +121,6 @@ private struct SiteLink: View {
   }
 }
 
-struct SitesGhost: View {
-  var body: some View {
-    Text("Running now").ghost().cardTitle()
-
-    SwipeCard {
-      ForEach(Array(GhostSamples.sites.enumerated()), id: \.offset) { index, site in
-        SiteRow(site: site, running: true).ghostRow(index, label: "Loading sites").cardRowSurface()
-      }
-    }
-  }
-}
-
-struct SiteRow: View {
-  let site: Site
-  let running: Bool
-
-  var body: some View {
-    HStack(spacing: 10) {
-      Circle().fill(running ? Palette.green : Palette.dim).frame(width: 8, height: 8)
-
-      VStack(alignment: .leading, spacing: 2) {
-        Text(site.shownTitle).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).lineLimit(1)
-        Text(detail).font(.mono(11)).foregroundStyle(Palette.muted).lineLimit(1)
-      }
-
-      if site.address == nil {
-        Spacer()
-        Text(running ? "Can't open on iPhone" : "Stopped").font(.caption).foregroundStyle(Palette.dim)
-      }
-    }
-  }
-
-  private var detail: String {
-    let local = URL(string: site.localUrl)?.hostAndPort
-
-    return [site.owner?.label, local ?? site.localUrl].compactMap(\.self).filter { $0 != site.shownTitle }
-      .joined(separator: " · ")
-  }
-}
-
 struct SiteActions: View {
   @Environment(AppModel.self) private var app
   let site: Site

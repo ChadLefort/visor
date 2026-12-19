@@ -2,13 +2,31 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { createFileTreeIconResolver, getBuiltInSpriteSheet } from '@pierre/trees';
+import { macIconset } from '@visor/brand/image.node';
 import { mascotPaths } from '@visor/brand/svg';
 import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
 import { objectKeys } from '@visor/shared/object-keys';
-import { JiraIcon, ProviderIcon } from '@visor/ui/marks/BrandIcons';
+import {
+  BeszelIcon,
+  ChromeIcon,
+  ClaudeCodeIcon,
+  DiscordIcon,
+  GithubIcon,
+  GoogleIcon,
+  HomeAssistantIcon,
+  HomepageIcon,
+  ImmichIcon,
+  JiraIcon,
+  NeovimIcon,
+  ProviderIcon,
+  VaultwardenIcon,
+  VscodeIcon,
+  ZedIcon,
+} from '@visor/ui/marks/BrandIcons';
 import { INSTANCE_ICON_LABELS, InstanceGlyph } from '@visor/ui/marks/instance-icons';
 import { PROVIDER_MARKS } from '@visor/ui/marks/provider-marks';
 import { chromium } from 'playwright';
+import type { ComponentType } from 'react';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
@@ -136,7 +154,12 @@ const imageSet = (
   name,
   draw: async () => ({
     contents: {
-      images: [{ filename, idiom: 'universal', scale: '3x' }],
+      // oxlint-disable-next-line visor/comments -- Mac asset catalogs drop 3x images
+      // A Mac's asset catalog drops 3x pictures, so the Mac takes the same one at 2x.
+      images: [
+        { filename, idiom: 'universal', scale: '3x' },
+        { filename, idiom: 'mac', scale: '2x' },
+      ],
       info: INFO,
       ...(template ? { properties: TEMPLATE } : {}),
     },
@@ -144,16 +167,33 @@ const imageSet = (
   }),
 });
 
+const macIcons = () =>
+  macIconset().map(({ name, png }) => {
+    const [, size = '', scale] = /icon_(\d+x\d+)(@2x)?/.exec(name) ?? [];
+
+    return { image: { filename: name, idiom: 'mac', size, scale: scale ? '2x' : '1x' }, name, png };
+  });
+
 const appIcons = () =>
   BUILT_IN_THEMES.map((theme): DrawnSet => ({
     name: `${iconName(theme.id)}.appiconset`,
-    draw: async () => ({
-      contents: {
-        images: [{ filename: 'icon.png', idiom: 'universal', platform: 'ios', size: '1024x1024' }],
-        info: INFO,
-      },
-      files: { 'icon.png': await render(iconSvg(theme.palette.panel, theme.palette.accent), 1024) },
-    }),
+    draw: async () => {
+      const mac = theme.id === 'one-dark' ? macIcons() : [];
+
+      return {
+        contents: {
+          images: [
+            { filename: 'icon.png', idiom: 'universal', platform: 'ios', size: '1024x1024' },
+            ...mac.map(({ image }) => image),
+          ],
+          info: INFO,
+        },
+        files: {
+          'icon.png': await render(iconSvg(theme.palette.panel, theme.palette.accent), 1024),
+          ...Object.fromEntries(mac.map(({ name, png }) => [name, png])),
+        },
+      };
+    },
   }));
 
 const providerMarks = () =>
@@ -167,6 +207,35 @@ const providerMarks = () =>
       'mark.png',
       () => render(svg, 48),
       svg.includes('fill="currentColor"'),
+    );
+  });
+
+const BRAND_MARKS: Record<string, ComponentType<{ size: number; colored?: boolean }>> = {
+  Beszel: BeszelIcon,
+  Chrome: ChromeIcon,
+  ClaudeCode: ClaudeCodeIcon,
+  Discord: DiscordIcon,
+  Github: GithubIcon,
+  Google: GoogleIcon,
+  HomeAssistant: HomeAssistantIcon,
+  Homepage: HomepageIcon,
+  Immich: ImmichIcon,
+  Jira: JiraIcon,
+  Neovim: NeovimIcon,
+  Vaultwarden: VaultwardenIcon,
+  Vscode: VscodeIcon,
+  Zed: ZedIcon,
+};
+
+const brandMarks = () =>
+  Object.entries(BRAND_MARKS).map(([name, icon]) => {
+    const svg = renderToStaticMarkup(createElement(icon, { size: 48, colored: name !== 'Jira' }));
+
+    return imageSet(
+      `Brand-${name}.imageset`,
+      'mark.png',
+      () => render(svg, 48),
+      svg.includes('currentColor'),
     );
   });
 
@@ -200,12 +269,7 @@ export const drawnSets = (): DrawnSet[] => [
     false,
   ),
   ...providerMarks(),
-  imageSet(
-    'Brand-Jira.imageset',
-    'mark.png',
-    () => render(renderToStaticMarkup(createElement(JiraIcon, { size: 48 })), 48),
-    true,
-  ),
+  ...brandMarks(),
   ...instanceGlyphs(),
   ...fileTypes(),
 ];

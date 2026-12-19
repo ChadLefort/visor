@@ -47,6 +47,14 @@ struct HeartbeatWhenSection: View {
           windows[index] = next
           store.setWindows(windows)
         }
+        .pointerMenu {
+          Button("Remove hours", systemImage: "trash", role: .destructive) {
+            var windows = store.windows
+
+            windows.remove(at: index)
+            store.setWindows(windows)
+          }
+        }
       }
       .onDelete { offsets in
         var windows = store.windows
@@ -194,8 +202,4 @@ struct HeartbeatChecksSection: View {
       .listRowBackground(Palette.panel)
     }
   }
-}
-
-enum HeartbeatOutcome {
-  static func text(_ outcome: String) -> String { HeartbeatLimits.server.outcomes[outcome] ?? outcome.capitalized }
 }

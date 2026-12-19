@@ -2,6 +2,7 @@ import SwiftUI
 import VisorKit
 
 struct NewChatComposer: View {
+  var docked = false
   @Environment(AppModel.self) private var app
   @FocusState private var focused: Bool
   @State private var text = ""
@@ -23,19 +24,22 @@ struct NewChatComposer: View {
   @State private var mentions = MentionSearch()
 
   var body: some View {
-    // Always here, though empty while it's put away, so the draft and the sheets outlive it.
-    ComposerOverlay(shown: app.compose != nil, dismiss: dismiss) {
-      VStack(spacing: 8) {
-        menus
-
-        ComposerCard(
-          text: $text, focused: $focused, placeholder: "Ask Visor anything", dictation: dictation,
-          canSend: canSend, attach: { attaching = true }, tray: tray, chips: chips, send: send,
-          caret: $caret
-        )
+    Group {
+      if docked {
+        card
+          .composerControls()
+          #if os(macOS)
+            .readingWidth()
+          #else
+            .frame(maxWidth: DesktopLayout.shared.pageWidth)
+            .frame(maxWidth: .infinity)
+          #endif
+          .onAppear { NewChatDock.shared.shown += 1 }
+          .onDisappear { NewChatDock.shared.shown -= 1 }
+      } else {
+        // Always here, though empty while it's put away, so the draft and the sheets outlive it.
+        ComposerOverlay(shown: app.compose != nil && !NewChatDock.shared.answers, dismiss: dismiss) { card }
       }
-      .disabled(sending)
-      .environment(\.composerCaret, app.homeEye)
     }
     .attachmentPickers(
       $attaching, images: $images, files: $files, client: app.client, link: { linking = true },
@@ -43,25 +47,14 @@ struct NewChatComposer: View {
     ) {
       focused = true
     }
-    .sheet(isPresented: $choosingDirectory, onDismiss: { focused = true }) { directoryPicker }
-    .sheet(isPresented: $choosingPlace, onDismiss: { focused = true }) {
-      if let directory { NewChatWhere(project: directory, place: place) { move(to: $0) } }
-    }
-    .sheet(isPresented: $linking, onDismiss: { focused = true }) {
-      LinkPicker(offer: .own(app.dashboard?.todos ?? []), client: app.client, rules: links.rules) { choice, set in
-        links.change(choice, set: set)
-
-        return true
-      }
-    }
-    .sheet(isPresented: $picking, onDismiss: { focused = true }) {
-      ModelPickerSheet(current: current, thinking: thinking) {
-        choose($0)
-      } pickThinking: {
-        thinking = $0
-      }
-      .failureAlert()
-    }
+    #if os(macOS)
+      .onChange(of: linking || choosingDirectory || choosingPlace) { _, open in if !open { focused = true } }
+    #else
+      .sheet(isPresented: $choosingDirectory, onDismiss: { focused = true }) { directoryPicker }
+      .sheet(isPresented: $choosingPlace, onDismiss: { focused = true }) { placePicker }
+      .sheet(isPresented: $linking, onDismiss: { focused = true }) { linkPicker }
+    #endif
+    .onChange(of: picking) { if !picking { focused = true } }
     .onChange(of: app.compose, initial: true) { _, request in take(request) }
     .onChange(of: directory) { move(to: .directory) }
     .task(id: MentionSearch.query(in: text)) {
@@ -72,8 +65,25 @@ struct NewChatComposer: View {
     .onDisappear { dictation.cancel() }
   }
 
+  private var card: some View {
+    VStack(spacing: 8) {
+      if ComposerLook.menusInStack { menus }
+
+      ComposerCard(
+        text: $text, focused: $focused, placeholder: docked ? "Ask Visor to start something…" : "Ask Visor anything",
+        dictation: dictation, canSend: canSend, attach: { attaching = true }, tray: tray,
+        lead: ComposerLook.newChatPlaceAbove ? AnyView(ComposerChips { placeChips }) : nil, chips: chips, send: send,
+        caret: $caret
+      )
+      .composerMenus(menus)
+    }
+    .disabled(sending)
+    .composerPlace(docked ? "home" : "new-chat")
+    .environment(\.composerCaret, app.homeEye)
+  }
+
   private var menus: some View {
-    ComposerMenus(text: $text, commands: commands, mentions: mentions)
+    ComposerMenus(text: $text, commands: commands, mentions: mentions, focused: focused)
   }
 
   private var commands: [SlashCommand] {
@@ -91,21 +101,7 @@ struct NewChatComposer: View {
 
   private var chips: some View {
     ComposerChips {
-      if let chosen = directory {
-        Button {
-          directory = nil
-        } label: {
-          ChipLabel(chosen.name, systemImage: "xmark", active: true)
-        }
-        .accessibilityLabel("Remove directory \(chosen.name)")
-
-        Button {
-          choosingPlace = true
-        } label: {
-          ChipLabel(place.label, systemImage: place.symbol, mono: place.mono)
-        }
-        .accessibilityLabel("Where Visor edits: \(place.label)")
-      }
+      if !ComposerLook.newChatPlaceAbove { placeChips }
 
       ForEach(files) { file in
         Button {
@@ -128,35 +124,93 @@ struct NewChatComposer: View {
       Button {
         picking = true
       } label: {
-        ModelChipLabel(model: current, thinking: thinking)
+        ModelChipLabel(model: current, thinking: ThinkingChip.inModelChip(thinking), open: picking)
       }
       .accessibilityLabel(current.map { "Model \($0.name), thinking \(thinking.rawValue)" } ?? "Choose a model")
+      .modelPopover(
+        isPresented: $picking, current: current, thinking: thinking, pick: choose, pickThinking: { thinking = $0 })
+
+      ThinkingChip(levels: current?.thinkingLevels ?? [], level: thinking) { thinking = $0 }
     }
   }
 
-  private var directoryPicker: some View {
-    NavigationStack {
-      List {
-        Button("No directory") { pick(nil) }
+  @ViewBuilder private var placeChips: some View {
+    #if os(macOS)
+      NewChatProjectChip(directory: $directory, choosing: $choosingDirectory, projects: app.dashboard?.projects ?? [])
+        #if DEBUG
+          // oxlint-disable-next-line visor/comments -- launch argument the screenshot capture passes
+          // `-VisorShow project`, `link` or `where` opens that chip's popover on a docked composer.
+          .showsForCapture("project", ready: docked) { choosingDirectory = true }
+          .showsForCapture("where", ready: docked) { directory = app.dashboard?.projects?.first }
+        #endif
 
-        ForEach(app.dashboard?.projects ?? []) { project in
-          Button(project.name) { pick(project) }
-        }
+      Button {
+        linking = true
+      } label: {
+        ChipLabel("Link", systemImage: "plus", open: linking)
       }
-      .navigationTitle("Directory")
-      .navigationBarTitleDisplayMode(.inline)
+      .help("Link a ticket, pull request, todo or event")
+      .chipPopover(isPresented: $linking) { linkPicker }
+      #if DEBUG
+        .showsForCapture("link", ready: docked) { linking = true }
+      #endif
+    #else
+      NewChatProjectChip(directory: $directory, projects: app.dashboard?.projects ?? []) { linking = true }
+    #endif
+
+    if directory != nil {
+      Button {
+        choosingPlace = true
+      } label: {
+        ChipLabel(place.label, systemImage: place.symbol, mono: place.mono, open: choosingPlace)
+      }
+      .accessibilityLabel("Where Visor edits: \(place.label)")
+      #if os(macOS)
+        .chipPopover(isPresented: $choosingPlace) { placePicker }
+          #if DEBUG
+            .showsForCapture("where", ready: docked) { choosingPlace = true }
+          #endif
+      #endif
     }
-    .drawer()
   }
+
+  @ViewBuilder private var placePicker: some View {
+    if let directory { NewChatWhere(project: directory, place: place) { move(to: $0) } }
+  }
+
+  private var linkPicker: some View {
+    LinkPicker(offer: .own(app.dashboard?.todos ?? []), client: app.client, rules: links.rules) { choice, set in
+      links.change(choice, set: set)
+
+      return true
+    }
+  }
+
+  #if !os(macOS)
+    private var directoryPicker: some View {
+      NavigationStack {
+        List {
+          Button("No directory") { pick(nil) }
+
+          ForEach(app.dashboard?.projects ?? []) { project in
+            Button(project.name) { pick(project) }
+          }
+        }
+        .navigationTitle("Directory")
+        .inlineBarTitle()
+      }
+      .drawer()
+    }
+
+    private func pick(_ project: Project?) {
+      directory = project
+      choosingDirectory = false
+    }
+  #endif
 
   private func move(to next: NewChatPlace) {
     place = next
     links.follow(next)
-  }
-
-  private func pick(_ project: Project?) {
-    directory = project
-    choosingDirectory = false
   }
 
   private var current: ModelOption? { model ?? app.catalog.defaultModel }
@@ -175,8 +229,10 @@ struct NewChatComposer: View {
   }
 
   private func take(_ request: NewChatRequest?) {
+    guard docked == NewChatDock.shared.answers else { return }
+
     guard let request else {
-      if dictation.active { dictation.cancel() }
+      if !docked, dictation.active { dictation.cancel() }
 
       return
     }
@@ -193,6 +249,8 @@ struct NewChatComposer: View {
     // oxlint-disable-next-line visor/comments
     // SwiftUI puts the caret near the start as the field takes focus, so it moves to the end after.
     Task { caret = TextSelection(insertionPoint: text.endIndex) }
+
+    if docked { app.compose = nil }
   }
 
   private func dismiss() {
@@ -243,6 +301,14 @@ struct NewChatComposer: View {
       app.path.append(.conversation(key))
     }
   }
+}
+
+@Observable
+private final class NewChatDock {
+  static let shared = NewChatDock()
+  var shown = 0
+
+  var answers: Bool { shown > 0 }
 }
 
 private struct NewChatDraft {

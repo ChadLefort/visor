@@ -217,6 +217,12 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
       try engine.inputNode.setVoiceProcessingEnabled(cancellingEcho)
     }
 
+    #if os(macOS)
+      // oxlint-disable-next-line visor/comments -- voice processing replaces AVAudioEngine's input audio unit
+      // After voice processing, which swaps the input's audio unit.
+      if let device = Microphones.chosenDevice { try engine.inputNode.withAUAudioUnit { try $0.setDeviceID(device) } }
+    #endif
+
     let hardware = engine.inputNode.outputFormat(forBus: 0)
 
     guard hardware.sampleRate > 0, hardware.channelCount > 0 else { throw AudioUnavailable() }

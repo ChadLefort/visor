@@ -54,7 +54,9 @@ extension AppModel {
     }
 
     return perform(what) { client in
-      let pane = try await Self.act(client, session: session, block: block, action) { await self.rex.load(client) }
+      let pane = try await Self.act(client, session: session, block: block, action) {
+        await self.terminals.rex.load(client)
+      }
 
       if open, let pane { self.showRex(.rexTerminal(session: pane.session, block: pane.block)) }
     }

@@ -2,10 +2,17 @@ import Foundation
 
 public struct MemoryOverview: Decodable, Sendable, Hashable {
   public let enabled: Bool
+  public let folder: String?
   public let memories: [MemorySummary]
   public let review: MemoryReview
 
   public func memory(_ id: String) -> MemorySummary? { memories.first { $0.id == id } }
+
+  public func place(_ memory: MemorySummary) -> String {
+    guard let folder, memory.file.hasPrefix(folder + "/") else { return memory.file }
+
+    return String(memory.file.dropFirst(folder.count + 1))
+  }
 }
 
 public struct MemorySummary: Decodable, Sendable, Hashable, Identifiable {
@@ -60,6 +67,11 @@ public enum MemoryWords {
     let readers: Readers
     let verdicts: [String: String]
     let kept: String
+    let budgetTitle: String
+    let budgetAbout: String
+    let budgets: [String: String]
+    let entryLength: String
+    let projectBudget: String
   }
 
   struct Readers: Decodable, Sendable {
@@ -77,6 +89,12 @@ public enum MemoryWords {
   public static var empty: String { words.empty }
   public static var groups: [Group] { words.groups }
   public static var kept: String { words.kept }
+  public static var budgetTitle: String { words.budgetTitle }
+  public static var budgetAbout: String { words.budgetAbout }
+  public static var entryLength: String { words.entryLength }
+  public static var projectBudget: String { words.projectBudget }
+
+  public static func budget(_ file: String) -> String { words.budgets[file] ?? file }
 
   public static func readers(_ memory: MemorySummary) -> String {
     switch memory.kind {

@@ -1,0 +1,90 @@
+import SwiftUI
+import VisorKit
+
+struct AssignedTicketRow: View {
+  @Environment(AppModel.self) private var app
+  let candidate: Dashboard.JiraState.Candidate
+  @State private var runtime = WorkspaceRuntime.host
+  @State private var starting = false
+
+  var body: some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: 14) {
+        mark
+
+        VStack(alignment: .leading, spacing: 3) {
+          title.fixedSize()
+          key
+        }
+
+        Spacer(minLength: Space.md)
+        controls
+      }
+
+      HStack(spacing: 14) {
+        mark
+
+        VStack(alignment: .leading, spacing: 3) {
+          title
+
+          HStack(spacing: Space.sm) {
+            key
+            Spacer(minLength: Space.sm)
+            controls
+          }
+        }
+      }
+      .padding(.vertical, Space.sm)
+    }
+    .help(candidate.summary)
+    .frame(maxWidth: .infinity, minHeight: ConversationRowLabel.height, alignment: .leading)
+    .contentShape(.rect)
+    .accessibilityIdentifier("assigned-\(candidate.key)")
+    .itemActions {
+      Button("Open ticket", systemImage: "ticket") { app.path.append(.jiraIssue(candidate.key)) }
+      Button("Copy \(candidate.key)", systemImage: "doc.on.doc") { Clipboard.copy(candidate.key) }
+    }
+  }
+
+  private var mark: some View {
+    Image(systemName: "ticket").font(.system(size: 16)).foregroundStyle(Palette.dim)
+      .frame(width: ConversationRowLabel.iconWidth)
+  }
+
+  private var key: some View {
+    Text(candidate.key).font(.system(size: 12.5)).foregroundStyle(Palette.muted).lineLimit(1).fixedSize()
+  }
+
+  private var title: some View {
+    Text(candidate.summary).font(.system(size: 14.5)).foregroundStyle(Palette.text).lineLimit(1)
+  }
+
+  private var controls: some View {
+    HStack(spacing: Space.sm) {
+      RuntimeChoice(runtime: $runtime)
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .font(.system(size: 13))
+        .foregroundStyle(Palette.text)
+        .boardChip()
+        .disabled(starting)
+
+      Button {
+        Task {
+          starting = true
+
+          defer { starting = false }
+
+          await app.startWork(on: candidate.key, runtime: runtime)
+        }
+      } label: {
+        Label(starting ? "Starting…" : "Start", systemImage: "play")
+      }
+      .buttonStyle(BoardButtonStyle(prominent: true, height: 30))
+      .fixedSize()
+      .disabled(starting)
+      .accessibilityLabel("Start \(candidate.key): \(candidate.summary)")
+      .accessibilityIdentifier("assigned-start-\(candidate.key)")
+    }
+  }
+}

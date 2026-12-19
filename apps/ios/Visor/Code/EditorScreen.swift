@@ -93,17 +93,12 @@ struct EditorScreen: View {
 
   private var title: String { ((editor.active ?? path) as NSString).lastPathComponent }
 
+  // `phone` has the page leave out what the app's bar replaces from its first paint.
   private func url(_ client: VisorClient) -> URL? {
-    var parts = URLComponents(url: client.server.origin, resolvingAgainstBaseURL: false)
-
-    parts?.path = "/code"
-    // `phone` has the page leave out what the app's bar replaces from its first paint.
-    parts?.queryItems = [
+    client.codePage([
       .init(name: "folder", value: directory.path), .init(name: "file", value: path),
       .init(name: "phone", value: "true"),
-    ]
-
-    return parts?.url
+    ])
   }
 }
 

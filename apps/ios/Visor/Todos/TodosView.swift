@@ -7,13 +7,11 @@ struct TodosView: View {
   @State private var deleting: OwnerTodo?
   @State private var completed = 0
   @State private var filter = TodoFilter()
-  @State private var progress = Resource<[String: TodoWork]>()
-  @State private var linkedProgress = Resource<[String: TodoWork]>()
+  @State private var progress = TodoProgress()
   @State private var settings = Resource<SettingsSnapshot>()
 
   var body: some View {
-    let work = TodoWork.of(
-      todos, here: progress.value, there: linkedProgress.problem == nil ? linkedProgress.value : [:])
+    let work = progress.work(todos)
     let jira = TodoFilter.jiraProjects(settings.value?.settings ?? [:])
     let groups = TodoGroups(todos.filter { filter.keeps($0, work: work, jiraProjects: jira) })
 
@@ -41,9 +39,9 @@ struct TodosView: View {
     .searchable(text: $filter.text, prompt: "Search todos")
     .ringRefreshable {
       await app.refresh()
-      await loadProgress()
+      await progress.load(app)
     }
-    .task(id: app.dashboard?.todos) { await loadProgress() }
+    .task(id: app.dashboard?.todos) { await progress.load(app) }
     .task { await settings.load(app.client) { try await $0.settings() } }
     .sensoryFeedback(.success, trigger: completed)
     .overlay {
@@ -65,20 +63,10 @@ struct TodosView: View {
         Button("Add a todo", systemImage: "plus") { app.addingTodo = true }.tint(Palette.text)
       }
     }
-    .sheet(item: $editing) { TodoEditor(todo: $0).failureAlert() }
+    .sheet(item: $editing) { TodoEditor(todo: $0) { editing = nil }.drawer().failureAlert() }
   }
 
   private var todos: [OwnerTodo] { app.dashboard?.todos ?? [] }
-
-  private func loadProgress() async {
-    async let here: Void = progress.load(app.client) { try await $0.todoProgress() }
-
-    if todos.contains(where: \.mayRunElsewhere) {
-      await linkedProgress.load(app.client) { try await $0.linkedTodoProgress() }
-    }
-
-    await here
-  }
 
   @ViewBuilder
   private func section(_ title: String, _ todos: [OwnerTodo]) -> some View {
@@ -89,14 +77,14 @@ struct TodosView: View {
         ForEach(todos) { todo in
           TodoRow(todo: todo) {
             completed += 1
-            TodoRow.toggle(todo, in: app)
+            app.toggle(todo)
           } open: {
             editing = todo
           }
           .cardRowSurface()
           .iconSwipeActions(edge: .leading) {
             Button(todo.done ? "Reopen" : "Done", systemImage: todo.done ? "arrow.uturn.backward" : "checkmark") {
-              TodoRow.toggle(todo, in: app)
+              app.toggle(todo)
             }
             .swipe(todo.done ? .undo : .done)
           }
@@ -114,10 +102,6 @@ struct TodoRow: View {
   let todo: OwnerTodo
   let toggle: () -> Void
   let open: () -> Void
-
-  static func toggle(_ todo: OwnerTodo, in app: AppModel) {
-    app.perform(todo.done ? "Couldn't reopen the todo" : "Couldn't complete the todo") { try await $0.toggle(todo) }
-  }
 
   var body: some View {
     HStack(alignment: .top, spacing: 12) {
@@ -154,16 +138,7 @@ struct TodoRow: View {
     .padding(.vertical, 2)
   }
 
-  private var overdue: Bool { !todo.done && (todo.due.map { $0 < .now } ?? false) }
+  private var overdue: Bool { todo.overdue }
 
-  private var detail: String? {
-    guard let due = todo.due else { return todo.repeats ? "Repeats" : nil }
-
-    let calendar = Calendar.current
-    let time = due.formatted(date: .omitted, time: .shortened)
-
-    if calendar.isDateInToday(due) { return overdue ? "Overdue · \(time)" : "Today · \(time)" }
-
-    return due.formatted(.dateTime.month(.abbreviated).day().hour().minute())
-  }
+  private var detail: String? { todo.dueDetail }
 }

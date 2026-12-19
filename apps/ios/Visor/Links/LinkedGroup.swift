@@ -167,8 +167,7 @@ final class LinkedGroup {
 
   static func problem(_ error: any Error, instance: LinkMember) -> String {
     if (error as? VisorError)?.kind == .untrusted {
-      return "This iPhone doesn't trust \(instance.name)'s certificate yet. On \(instance.name), open Settings, "
-        + "Sharing, Add a phone, and install Visor's certificate."
+      return untrusted(instance.name)
     }
 
     return error.localizedDescription

@@ -7,7 +7,7 @@ struct McpServersView: View {
   @State private var servers = Resource<[McpServer]>()
 
   var body: some View {
-    List {
+    SettingsList {
       if let servers = servers.value, !servers.isEmpty {
         Section {
           ForEach(servers) { row($0) }
@@ -25,7 +25,6 @@ struct McpServersView: View {
         ResourceStatus(resource: servers, failure: "Couldn't load")
       }
     }
-    .listScreen()
     .pageTitle("MCP servers")
     .task { await load() }
     .task(id: connecting) {

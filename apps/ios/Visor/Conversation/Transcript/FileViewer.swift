@@ -1,6 +1,4 @@
 import AVKit
-import PDFKit
-import QuickLook
 import SwiftUI
 import VisorKit
 
@@ -21,13 +19,13 @@ struct FileViewer: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .screenBackground()
         .navigationTitle(opened.file.name)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(Palette.bg, for: .navigationBar)
+        .inlineBarTitle()
+        .barBackground(Palette.bg)
         .toolbar {
-          ToolbarItem(placement: .topBarLeading) {
+          ToolbarItem(placement: .barClose) {
             Button("Close", systemImage: "xmark") { dismiss() }
           }
-          ToolbarItem(placement: .topBarTrailing) {
+          ToolbarItem(placement: .barTrailing) {
             ShareLink(item: opened.url)
           }
         }
@@ -82,8 +80,8 @@ private struct AudioFileView: View {
         .background(Palette.accentSoft, in: .rect(cornerRadius: 32))
 
       VStack(spacing: 4) {
-        Text(file.name).font(.title3.weight(.semibold)).foregroundStyle(Palette.text).lineLimit(2)
-        Text(file.size).font(.subheadline).foregroundStyle(Palette.muted)
+        Text(file.name).font(ChatFont.title3.weight(.semibold)).foregroundStyle(Palette.text).lineLimit(2)
+        Text(file.size).font(ChatFont.subheadline).foregroundStyle(Palette.muted)
       }
       .multilineTextAlignment(.center)
 
@@ -141,7 +139,7 @@ private struct AudioFileView: View {
       .labelStyle(.iconOnly)
       .buttonStyle(.plain)
 
-      if let failure { Text(failure).font(.footnote).foregroundStyle(Palette.red) }
+      if let failure { Text(failure).font(ChatFont.footnote).foregroundStyle(Palette.red) }
 
       Spacer()
       Spacer()
@@ -187,49 +185,5 @@ private struct VideoFileView: View {
         player?.pause()
         AudioSession.end(.video)
       }
-  }
-}
-
-private struct PDFFileView: UIViewRepresentable {
-  let url: URL
-
-  func makeUIView(context: Context) -> PDFView {
-    let view = PDFView()
-
-    view.autoScales = true
-    view.backgroundColor = UIColor(Palette.bg)
-    view.document = PDFDocument(url: url)
-
-    return view
-  }
-
-  func updateUIView(_ view: PDFView, context: Context) {}
-}
-
-private struct QuickLookFile: UIViewControllerRepresentable {
-  let url: URL
-
-  func makeUIViewController(context: Context) -> QLPreviewController {
-    let controller = QLPreviewController()
-
-    controller.dataSource = context.coordinator
-
-    return controller
-  }
-
-  func updateUIViewController(_ controller: QLPreviewController, context: Context) {}
-
-  func makeCoordinator() -> Coordinator { Coordinator(url: url) }
-
-  final class Coordinator: NSObject, QLPreviewControllerDataSource {
-    let url: URL
-
-    init(url: URL) { self.url = url }
-
-    func numberOfPreviewItems(in controller: QLPreviewController) -> Int { 1 }
-
-    func previewController(_ controller: QLPreviewController, previewItemAt index: Int) -> any QLPreviewItem {
-      url as NSURL
-    }
   }
 }

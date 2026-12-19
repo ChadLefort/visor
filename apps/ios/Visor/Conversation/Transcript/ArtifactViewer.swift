@@ -14,9 +14,15 @@ extension ArtifactSummary.Kind {
   }
 }
 
+extension EnvironmentValues {
+  @Entry var artifactCardWidth: CGFloat?
+}
+
 struct ArtifactCard: View {
+  @Environment(AppModel.self) private var app
   @Environment(ConversationModel.self) private var model
   @Environment(\.openArtifact) private var openArtifact
+  @Environment(\.artifactCardWidth) private var widest
   let saved: SavedArtifact
 
   var body: some View {
@@ -25,19 +31,19 @@ struct ArtifactCard: View {
     Button {
       // oxlint-disable-next-line visor/comments
       // A composer still focused under the sheet takes the viewer's first tap, so its More menu wouldn't open.
-      UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+      app.dropFieldFocus()
       openArtifact?.open(saved.id)
     } label: {
       HStack(spacing: 12) {
         Image(systemName: artifact?.kind.symbol ?? "doc")
-          .font(.title3)
+          .font(ChatFont.title3)
           .foregroundStyle(artifact == nil ? Palette.dim : Palette.accent)
           .frame(width: 40, height: 40)
           .background(Palette.panelLight, in: .rect(cornerRadius: 10))
 
         VStack(alignment: .leading, spacing: 2) {
-          Text(saved.title).font(.body.weight(.semibold)).foregroundStyle(Palette.text).lineLimit(2)
-          Text(detail(artifact)).font(.footnote).foregroundStyle(Palette.muted)
+          Text(saved.title).font(ChatFont.body.weight(.semibold)).foregroundStyle(Palette.text).lineLimit(2)
+          Text(detail(artifact)).font(ChatFont.footnote).foregroundStyle(Palette.muted)
         }
 
         Spacer(minLength: 0)
@@ -49,6 +55,7 @@ struct ArtifactCard: View {
     .disabled(artifact == nil)
     .background(Palette.panel, in: .rect(cornerRadius: 14))
     .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.borderSubtle))
+    .frame(maxWidth: widest, alignment: .leading)
     .accessibilityLabel(artifact == nil ? "\(saved.title), deleted" : "Open \(saved.title)")
   }
 
@@ -104,20 +111,20 @@ struct ClaudeArtifactCard: View {
     } label: {
       HStack(spacing: 12) {
         Image(systemName: "doc.richtext")
-          .font(.title3)
+          .font(ChatFont.title3)
           .foregroundStyle(destination == nil ? Palette.dim : Palette.accent)
           .frame(width: 40, height: 40)
           .background(Palette.panelLight, in: .rect(cornerRadius: 10))
 
         VStack(alignment: .leading, spacing: 2) {
-          Text(artifact.title).font(.body.weight(.semibold)).foregroundStyle(Palette.text).lineLimit(2)
-          Text("claude.ai").font(.footnote).foregroundStyle(Palette.muted)
+          Text(artifact.title).font(ChatFont.body.weight(.semibold)).foregroundStyle(Palette.text).lineLimit(2)
+          Text("claude.ai").font(ChatFont.footnote).foregroundStyle(Palette.muted)
         }
 
         Spacer(minLength: 0)
 
         Image(systemName: "arrow.up.right")
-          .font(.footnote.weight(.semibold))
+          .font(ChatFont.footnote.weight(.semibold))
           .foregroundStyle(Palette.dim)
       }
       .padding(12)
@@ -159,15 +166,15 @@ struct ArtifactViewer: View {
       .screenBackground()
       .navigationTitle(artifact?.title ?? "Artifact")
       .navigationSubtitle(artifact.map(subtitle) ?? "")
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbarBackground(Palette.bg, for: .navigationBar)
+      .inlineBarTitle()
+      .barBackground(Palette.bg)
       .toolbar {
-        ToolbarItem(placement: .topBarLeading) {
+        ToolbarItem(placement: .barClose) {
           Button("Close", systemImage: "xmark") { dismiss() }
         }
 
         if let artifact {
-          ToolbarItem(placement: .topBarTrailing) { menu(artifact) }
+          ToolbarItem(placement: .barTrailing) { menu(artifact) }
         }
       }
     }
@@ -231,7 +238,7 @@ private struct MarkdownArtifact: View {
 }
 
 @Observable
-private final class PageLoad {
+final class PageLoad {
   var shown = false
   var problem: String?
 }
@@ -258,115 +265,28 @@ private struct ArtifactPage: View {
 
 // oxlint-disable-next-line visor/comments
 // Loaded by address, not as a string, so the server's `sandbox` policy applies and the page runs on an opaque origin.
-private struct ArtifactWebView: UIViewRepresentable {
+final class ArtifactPageDelegate: NSObject, WKNavigationDelegate, WKUIDelegate {
   let url: URL
   let client: VisorClient
   let load: PageLoad
 
-  final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
-    let url: URL
-    let server: Server
-    let load: PageLoad
+  private var server: Server { client.server }
 
-    init(url: URL, server: Server, load: PageLoad) {
-      self.url = url
-      self.server = server
-      self.load = load
-    }
-
-    func webView(
-      _ webView: WKWebView, decidePolicyFor action: WKNavigationAction
-    ) async -> WKNavigationActionPolicy {
-      guard let frame = action.targetFrame, frame.isMainFrame, let target = action.request.url else { return .allow }
-
-      if Self.sameDocument(target, url) { return .allow }
-
-      if action.navigationType == .linkActivated { await Self.openOutside(target) }
-
-      return .cancel
-    }
-
-    func webView(
-      _ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
-      for action: WKNavigationAction, windowFeatures: WKWindowFeatures
-    ) -> WKWebView? {
-      if let target = action.request.url { Task { await Self.openOutside(target) } }
-
-      return nil
-    }
-
-    // oxlint-disable-next-line visor/comments
-    // The session cookie carries no SameSite, so it leaves the store before the page can send it back.
-    func webView(
-      _ webView: WKWebView, decidePolicyFor response: WKNavigationResponse
-    ) async -> WKNavigationResponsePolicy {
-      guard response.isForMainFrame else { return .allow }
-
-      let cookies = webView.configuration.websiteDataStore.httpCookieStore
-
-      for cookie in await cookies.allCookies() { await cookies.deleteCookie(cookie) }
-
-      if let status = (response.response as? HTTPURLResponse)?.statusCode, !(200..<300).contains(status) {
-        load.problem = "Visor answered \(status) \(HTTPURLResponse.localizedString(forStatusCode: status))."
-
-        return .cancel
-      }
-
-      return .allow
-    }
-
-    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-      load.shown = true
-    }
-
-    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: any Error) {
-      failed(error)
-    }
-
-    func webView(
-      _ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: any Error
-    ) {
-      failed(error)
-    }
-
-    func webView(
-      _ webView: WKWebView, respondTo challenge: URLAuthenticationChallenge
-    ) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
-      ServerTrust.answer(challenge, authority: server.authority, for: Set(server.origin.host().map { [$0] } ?? []))
-    }
-
-    private func failed(_ error: any Error) {
-      guard !load.shown, load.problem == nil, (error as? URLError)?.code != .cancelled else { return }
-
-      load.problem = error.localizedDescription
-    }
-
-    private static func sameDocument(_ target: URL, _ page: URL) -> Bool {
-      var parts = URLComponents(url: target, resolvingAgainstBaseURL: false)
-
-      parts?.fragment = nil
-
-      return parts?.url == page
-    }
-
-    @MainActor private static func openOutside(_ target: URL) async {
-      guard ["http", "https"].contains(target.scheme?.lowercased() ?? "") else { return }
-
-      await UIApplication.shared.open(target)
-    }
+  init(url: URL, client: VisorClient, load: PageLoad) {
+    self.url = url
+    self.client = client
+    self.load = load
   }
 
-  func makeCoordinator() -> Coordinator { Coordinator(url: url, server: client.server, load: load) }
-
-  func makeUIView(context: Context) -> WKWebView {
+  func makeWebView() -> WKWebView {
     let configuration = WKWebViewConfiguration()
 
     configuration.websiteDataStore = .nonPersistent()
 
     let web = WKWebView(frame: .zero, configuration: configuration)
 
-    web.navigationDelegate = context.coordinator
-    web.uiDelegate = context.coordinator
+    web.navigationDelegate = self
+    web.uiDelegate = self
     #if DEBUG
       web.isInspectable = true
     #endif
@@ -382,5 +302,84 @@ private struct ArtifactWebView: UIViewRepresentable {
     return web
   }
 
-  func updateUIView(_ web: WKWebView, context: Context) {}
+  func webView(
+    _ webView: WKWebView, decidePolicyFor action: WKNavigationAction
+  ) async -> WKNavigationActionPolicy {
+    guard let frame = action.targetFrame, frame.isMainFrame, let target = action.request.url else { return .allow }
+
+    if Self.sameDocument(target, url) { return .allow }
+
+    if action.navigationType == .linkActivated { await Self.openOutside(target) }
+
+    return .cancel
+  }
+
+  func webView(
+    _ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+    for action: WKNavigationAction, windowFeatures: WKWindowFeatures
+  ) -> WKWebView? {
+    if let target = action.request.url { Task { await Self.openOutside(target) } }
+
+    return nil
+  }
+
+  // oxlint-disable-next-line visor/comments
+  // The session cookie carries no SameSite, so it leaves the store before the page can send it back.
+  func webView(
+    _ webView: WKWebView, decidePolicyFor response: WKNavigationResponse
+  ) async -> WKNavigationResponsePolicy {
+    guard response.isForMainFrame else { return .allow }
+
+    let cookies = webView.configuration.websiteDataStore.httpCookieStore
+
+    for cookie in await cookies.allCookies() { await cookies.deleteCookie(cookie) }
+
+    if let status = (response.response as? HTTPURLResponse)?.statusCode, !(200..<300).contains(status) {
+      load.problem = "Visor answered \(status) \(HTTPURLResponse.localizedString(forStatusCode: status))."
+
+      return .cancel
+    }
+
+    return .allow
+  }
+
+  func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+    load.shown = true
+  }
+
+  func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: any Error) {
+    failed(error)
+  }
+
+  func webView(
+    _ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: any Error
+  ) {
+    failed(error)
+  }
+
+  func webView(
+    _ webView: WKWebView, respondTo challenge: URLAuthenticationChallenge
+  ) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
+    ServerTrust.answer(challenge, authority: server.authority, for: Set(server.origin.host().map { [$0] } ?? []))
+  }
+
+  private func failed(_ error: any Error) {
+    guard !load.shown, load.problem == nil, (error as? URLError)?.code != .cancelled else { return }
+
+    load.problem = error.localizedDescription
+  }
+
+  private static func sameDocument(_ target: URL, _ page: URL) -> Bool {
+    var parts = URLComponents(url: target, resolvingAgainstBaseURL: false)
+
+    parts?.fragment = nil
+
+    return parts?.url == page
+  }
+
+  @MainActor private static func openOutside(_ target: URL) async {
+    guard ["http", "https"].contains(target.scheme?.lowercased() ?? "") else { return }
+
+    await SystemLinks.open(target)
+  }
 }

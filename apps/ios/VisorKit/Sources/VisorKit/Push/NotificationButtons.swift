@@ -36,6 +36,7 @@ public struct NotificationButtons: Decodable, Sendable {
 
   public let actions: Actions
   public let categories: [String: [String]]
+  public let approvalCategory: String
   let placeholder: Placeholder
   let unreadableBody: String
   let envelope: Envelope

@@ -56,7 +56,7 @@ struct PullLabelsSection: View {
   }
 }
 
-private struct PullLabelsSheet: View {
+struct PullLabelsSheet: View {
   @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss
   let repository: String
@@ -112,7 +112,7 @@ private struct PullLabelsSheet: View {
       }
       .scrollContentBackground(.hidden)
       .navigationTitle("Labels")
-      .navigationBarTitleDisplayMode(.inline)
+      .inlineBarTitle()
       .searchBar { SearchField("Filter labels", text: $query) }
       .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
       .overlay {

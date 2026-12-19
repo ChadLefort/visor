@@ -69,13 +69,13 @@ enum GhostSamples {
     return decode(json, as: CalendarSources.self).map { Occurrence.all($0) } ?? []
   }()
 
-  private static func decode<Value: Decodable>(_ items: [String]) -> [Value] {
+  static func decode<Value: Decodable>(_ items: [String]) -> [Value] {
     decode("[\(items.joined(separator: ","))]", as: [Value].self) ?? []
   }
 
   // A model that no longer reads its sample would quietly leave its screen with no ghost, so a debug
   // build, like the tours run, stops on it.
-  private static func decode<Value: Decodable>(_ json: String, as type: Value.Type) -> Value? {
+  static func decode<Value: Decodable>(_ json: String, as type: Value.Type) -> Value? {
     do {
       return try JSONDecoder().decode(type, from: Data(json.utf8))
     } catch {

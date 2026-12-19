@@ -2,17 +2,7 @@ import SwiftUI
 import VisorKit
 
 struct JiraColumn: View {
-  struct Shown {
-    let name: String
-    let lanes: [JiraBoard.Lane]
-    let issues: [JiraIssue]
-
-    func stage(on board: JiraBoard) -> String {
-      lanes.first.map { board.stage(status: $0.name, category: nil) } ?? "new"
-    }
-  }
-
-  let column: Shown
+  let column: ShownJiraColumn
   let board: JiraBoard
   let drag: BoardDrag
   let linked: Set<String>
@@ -22,17 +12,16 @@ struct JiraColumn: View {
   let onRefresh: () async -> Void
   @State private var targeted = false
 
-  private var reachable: [String]? { drag.reachable(column.name, on: board) }
   private var refuses: Bool { drag.refuses(column.name, on: board) }
 
   var body: some View {
     VStack(spacing: 0) {
-      header
+      JiraColumnHeader(column: column, board: board, drag: drag)
 
       ScrollView {
         LazyVStack(spacing: 8) {
           if let notice = drag.notices[column.name] {
-            Notice(text: notice) { drag.notices[column.name] = nil }
+            JiraNotice(text: notice) { drag.notices[column.name] = nil }
           }
 
           ForEach(column.issues) { issue in
@@ -61,41 +50,10 @@ struct JiraColumn: View {
     .accessibilityIdentifier("jira-column-\(column.name)")
   }
 
-  private var header: some View {
-    VStack(alignment: .leading, spacing: 4) {
-      HStack(spacing: 8) {
-        Circle().fill(Palette.stage(column.stage(on: board))).frame(width: 8, height: 8)
-        Text(column.name).font(.headline).foregroundStyle(Palette.text).lineLimit(1)
-        Text("\(column.issues.count)").font(.subheadline.monospacedDigit()).foregroundStyle(Palette.dim)
-        Spacer(minLength: 0)
-      }
-
-      if let issue = drag.lifted, let reachable {
-        Group {
-          if refuses {
-            Label("No move from \(issue.status)", systemImage: "nosign")
-          } else if !reachable.isEmpty {
-            Label(reachable.joined(separator: " or "), systemImage: "arrow.down.to.line")
-          }
-        }
-        .font(.caption)
-        .foregroundStyle(refuses ? Palette.dim : Palette.accent)
-        .lineLimit(2)
-      }
-    }
-    .padding(.horizontal, 14)
-    .padding(.vertical, 12)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .accessibilityElement(children: .combine)
-    .accessibilityAddTraits(.isHeader)
-  }
-
   private func card(_ issue: JiraIssue) -> some View {
     NavigationLink(value: Route.jiraIssue(issue.key)) {
-      JiraCard(
-        issue: issue, stage: board.stage(status: issue.status, category: issue.statusCategory),
-        linked: linked.contains(issue.key),
-        chip: column.lanes.first.map { !board.holds($0, status: issue.status, statusId: issue.statusId) } ?? false)
+      JiraCard(issue: issue, in: column, of: board, linked: linked.contains(issue.key))
+        .contentShape(.contextMenuPreview, .rect(cornerRadius: 10))
     }
     .buttonStyle(.plain)
     .opacity(drag.lifted?.key == issue.key ? 0.4 : 1)
@@ -111,95 +69,5 @@ struct JiraColumn: View {
       Button("Move to…", systemImage: "arrow.right.circle") { onMove(issue) }
     }
     .accessibilityAction(named: "Move to…") { onMove(issue) }
-  }
-}
-
-private struct Notice: View {
-  let text: String
-  let onDismiss: () -> Void
-
-  var body: some View {
-    HStack(alignment: .top, spacing: 8) {
-      Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Palette.red)
-      Text(text).font(.footnote).foregroundStyle(Palette.text).frame(maxWidth: .infinity, alignment: .leading)
-      Button("Dismiss", systemImage: "xmark", action: onDismiss)
-        .labelStyle(.iconOnly).font(.footnote.weight(.semibold)).foregroundStyle(Palette.dim)
-    }
-    .padding(10)
-    .background(Palette.red.opacity(0.12), in: .rect(cornerRadius: 10))
-  }
-}
-
-private struct JiraCard: View {
-  let issue: JiraIssue
-  let stage: String
-  let linked: Bool
-  let chip: Bool
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      HStack(spacing: 8) {
-        Text(issue.key).font(.mono(12, weight: .medium)).foregroundStyle(Palette.dim)
-
-        if chip {
-          HStack(spacing: 4) {
-            Circle().fill(Palette.stage(stage)).frame(width: 6, height: 6)
-            Text(issue.status)
-          }
-          .font(.caption2.weight(.medium))
-          .padding(.horizontal, 6)
-          .padding(.vertical, 2)
-          .stageColors(stage)
-        }
-
-        Spacer(minLength: 4)
-
-        if linked { LinkedMark() }
-      }
-
-      if let parent = issue.parent {
-        Text("Sub-task of \(Text(parent.key).font(.mono(11)).foregroundStyle(Palette.text)) \(parent.summary)")
-          .font(.caption).foregroundStyle(Palette.muted).lineLimit(1)
-      }
-
-      Text(issue.summary).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
-        .multilineTextAlignment(.leading)
-
-      if let progress = issue.subtaskCount, progress.total > 0 {
-        Label(
-          "\(progress.done) of \(progress.total) \(progress.total == 1 ? "sub-task" : "sub-tasks") done",
-          systemImage: "checklist"
-        )
-        .font(.caption).foregroundStyle(Palette.dim)
-      }
-
-      HStack(spacing: 6) {
-        if let assignee = issue.assignee {
-          PersonPhoto(name: assignee.name, photo: assignee.avatar, source: .jira, size: 20)
-        } else {
-          Image(systemName: "person.crop.circle.dashed").font(.system(size: 17))
-        }
-
-        Text(issue.assignee?.name ?? "Unassigned").lineLimit(1)
-
-        Spacer(minLength: 4)
-
-        Text(issue.type).lineLimit(1)
-        Text("·")
-        Text(issue.priority).lineLimit(1)
-      }
-      .font(.caption)
-      .foregroundStyle(Palette.dim)
-    }
-    .padding(12)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .background(Palette.panel, in: .rect(cornerRadius: 10))
-    .overlay {
-      RoundedRectangle(cornerRadius: 10)
-        .strokeBorder(issue.mine == true ? Palette.accent.opacity(0.45) : Palette.border)
-    }
-    .contentShape(.dragPreview, .rect(cornerRadius: 10))
-    .contentShape(.contextMenuPreview, .rect(cornerRadius: 10))
-    .accessibilityElement(children: .combine)
   }
 }

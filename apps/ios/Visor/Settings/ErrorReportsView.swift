@@ -21,7 +21,7 @@ struct ErrorReportsView: View {
   }
 
   var body: some View {
-    List {
+    SettingsList {
       Section {
         Toggle(
           "Send error reports",
@@ -52,7 +52,6 @@ struct ErrorReportsView: View {
       }
       .listRowBackground(Palette.panel)
     }
-    .listScreen()
     .pageTitle("Error reports")
     .task {
       await store.load(app.client)

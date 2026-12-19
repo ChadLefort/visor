@@ -17,11 +17,11 @@ struct FoldingSection<Row: View>: View {
     ) {
       Image(systemName: symbol).font(.subheadline).frame(width: 20)
     }
-    .cardHeader()
+    .listHeader()
     .pinLanding(pinning)
 
     if !folds.contains(key) {
-      SwipeCard(inset: ConversationRow.inset) { ForEach(items) { row($0) } }
+      RowGroup(inset: ConversationRow.inset) { ForEach(items) { row($0) } }
     }
   }
 }

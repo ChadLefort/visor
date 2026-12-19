@@ -44,10 +44,11 @@ struct MemoryReviewSheet: View {
       .scrollContentBackground(.hidden)
       .disabled(saving)
       .navigationTitle("Memory review")
-      .navigationBarTitleDisplayMode(.inline)
+      .toggleStyle(.switch)
+      .inlineBarTitle()
       .toolbar {
-        ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } }
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } }
+        ToolbarItem(placement: .barConfirm) {
           Button("Save", systemImage: "checkmark") { Task { await save() } }
             .buttonStyle(.glassProminent)
             .disabled(saving || !changed)

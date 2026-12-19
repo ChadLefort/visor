@@ -1,0 +1,175 @@
+import Observation
+import SwiftUI
+import VisorKit
+
+@Observable
+final class PullFilesModel {
+  struct Row {
+    enum Content {
+      case hunk(String)
+      case line(PatchFile.Line, Int)
+      case thread(GithubThread)
+      case pending(GithubReviewComment)
+    }
+
+    let id: String
+    let content: Content
+  }
+
+  struct Diff {
+    let files: [PatchFile]
+    let width: CGFloat
+  }
+
+  let repository: String
+  let number: Int
+  let diff = Resource<Diff>()
+  let pull = Resource<GithubPullDetail>()
+  var folded: Set<String> = []
+  var writing: GithubReviewComment?
+  private(set) var colors: [String: CodeHighlight] = [:]
+  private(set) var viewed: Set<String> = []
+  private(set) var resolving: Set<String> = []
+  @ObservationIgnored private var confirmed: Set<String> = []
+  @ObservationIgnored private var queued: [String: Int] = [:]
+  @ObservationIgnored private var marking: Task<Void, Never>?
+
+  init(_ repository: String, _ number: Int) {
+    self.repository = repository
+    self.number = number
+  }
+
+  var files: [PatchFile]? { diff.value?.files }
+  var draftKey: String { PullReviewDrafts.key(repository, number) }
+  private var threads: [GithubThread] { pull.value?.threads ?? [] }
+
+  func mark(_ path: String, viewed on: Bool, _ app: AppModel) {
+    show(path, viewed: on)
+    queued[path, default: 0] += 1
+
+    let previous = marking
+
+    marking = Task {
+      await previous?.value
+
+      let marked: Void? = await app.attempt("Couldn't mark \(path) \(on ? "viewed" : "not viewed")") {
+        try await $0.markViewed(repository, number, path: path, viewed: on)
+      }
+
+      if marked != nil { if on { confirmed.insert(path) } else { confirmed.remove(path) } }
+
+      queued[path, default: 1] -= 1
+
+      guard queued[path] == 0 else { return }
+
+      queued[path] = nil
+
+      if marked == nil { show(path, viewed: confirmed.contains(path)) }
+    }
+  }
+
+  private func show(_ path: String, viewed on: Bool) {
+    withAnimation(.snappy) {
+      if on {
+        viewed.insert(path)
+        folded.insert(path)
+      } else {
+        viewed.remove(path)
+        folded.remove(path)
+      }
+    }
+  }
+
+  func rows(_ file: PatchFile, pending comments: [GithubReviewComment]) -> [Row] {
+    var index = 0
+
+    return file.hunks.enumerated().flatMap { number, hunk in
+      let prefix = "\(file.path):\(number)"
+
+      return [Row(id: prefix, content: .hunk(hunk.header))]
+        + hunk.lines.filter { $0.kind != .note }.flatMap { line in
+          let here = threads.filter { $0.sits(on: line, in: file.path) }
+          let place = GithubReviewComment.place(of: line)
+          let pending = comments.filter {
+            $0.path == file.path && $0.side == place?.side && $0.line == place?.line
+          }
+
+          defer { index += 1 }
+
+          return [Row(id: "\(prefix):\(index)", content: .line(line, index))]
+            + here.map { Row(id: "\(prefix):thread:\($0.id)", content: .thread($0)) }
+            + pending.map { Row(id: "\(prefix):pending:\($0.id)", content: .pending($0)) }
+        }
+    }
+  }
+
+  func comment(on line: PatchFile.Line, in file: PatchFile) {
+    guard pull.value?.pull.state == .open, let place = GithubReviewComment.place(of: line) else { return }
+
+    writing = GithubReviewComment(path: file.path, side: place.side, line: place.line, body: "")
+  }
+
+  func load(_ app: AppModel) async {
+    async let detail: Void = loadPull(app)
+
+    await loadDiff(app)
+    await detail
+  }
+
+  func loadDiff(_ app: AppModel) async {
+    async let marks = app.client.map { client in Task { try? await client.viewedFiles(repository, number) } }
+
+    await diff.load(app.client) { client in
+      let files = try await client.pullDiff(repository, number)
+      let lines = files.flatMap { $0.hunks.flatMap { $0.lines.filter { $0.kind != .note }.map(\.text) } }
+
+      return Diff(files: files, width: CodeLine.width(lines))
+    }
+
+    if let seen = await marks?.value {
+      viewed = seen
+      confirmed = seen
+      folded.formUnion(seen)
+    }
+  }
+
+  func loadPull(_ app: AppModel) async {
+    await pull.load(app.client) { try await $0.pull(repository, number) }
+  }
+
+  func resolve(_ thread: GithubThread, resolved: Bool, _ app: AppModel) async {
+    resolving.insert(thread.id)
+
+    defer { resolving.remove(thread.id) }
+
+    let changed: Void? = await app.attempt(resolved ? "Couldn't resolve the thread" : "Couldn't unresolve the thread") {
+      if resolved {
+        try await $0.resolveThread(repository, number, thread: thread.id)
+      } else {
+        try await $0.unresolveThread(repository, number, thread: thread.id)
+      }
+    }
+
+    if changed != nil { await loadPull(app) }
+  }
+
+  func reply(to thread: GithubThread, _ body: String, _ app: AppModel) async -> Bool {
+    let sent: Void? = await app.attempt("Couldn't reply") {
+      try await $0.replyToThread(repository, number, thread: thread.id, body: body)
+    }
+
+    if sent != nil { await loadPull(app) }
+
+    return sent != nil
+  }
+
+  func color(_ file: PatchFile, _ app: AppModel) async {
+    guard colors[file.path] == nil, !file.hunks.isEmpty else { return }
+
+    let text = file.hunks.flatMap { $0.lines.filter { $0.kind != .note }.map(\.text) }.joined(separator: "\n")
+
+    if let highlight = await Highlighter.highlight(.init(text: text, path: file.path), client: app.client) {
+      colors[file.path] = highlight
+    }
+  }
+}

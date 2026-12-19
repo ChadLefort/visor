@@ -1,51 +1,6 @@
 import SwiftUI
 import VisorKit
 
-struct ComposerInput: View {
-  @Environment(AppModel.self) private var app
-  let placeholder: String
-  let write: () -> Void
-  let dictate: () -> Void
-
-  var body: some View {
-    HStack(spacing: 10) {
-      field
-
-      Button {
-        app.openMascot()
-      } label: {
-        MascotMark().frame(width: 26).frame(width: 48, height: 48).contentShape(.circle)
-      }
-      .foregroundStyle(Palette.accent)
-      .glassEffect(Palette.glass.interactive(), in: .circle)
-      .accessibilityLabel("Ask Visor")
-    }
-  }
-
-  private var field: some View {
-    HStack(spacing: 4) {
-      Button(action: write) {
-        Text(placeholder)
-          .foregroundStyle(Palette.dim)
-          .lineLimit(1)
-          .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
-          .padding(.leading, 18)
-          .contentShape(.rect)
-      }
-      .accessibilityLabel("Write a message")
-      .accessibilityIdentifier("composer-field")
-
-      Button(action: dictate) {
-        ComposerGlyph.symbol("mic").frame(width: 46, height: 48).contentShape(.rect)
-      }
-      .foregroundStyle(Palette.text)
-      .accessibilityLabel("Dictate")
-    }
-    .padding(.trailing, 4)
-    .glassEffect(Palette.glass.interactive(), in: .capsule)
-  }
-}
-
 enum ComposerMode {
   case message
   case shell
@@ -62,6 +17,7 @@ struct ComposerCard<Chips: View>: View {
   var working = false
   var attach: (() -> Void)?
   var tray: AttachmentTray?
+  var lead: AnyView?
   let chips: Chips?
   let send: () -> Void
   var stop: () -> Void = {}
@@ -75,7 +31,9 @@ struct ComposerCard<Chips: View>: View {
   @State private var fieldWidth: CGFloat = 0
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 6) {
+    VStack(alignment: .leading, spacing: ComposerLook.cardStack) {
+      if let lead { lead }
+
       if let tray { tray.padding(.top, 4) }
 
       ZStack(alignment: .topLeading) {
@@ -83,8 +41,9 @@ struct ComposerCard<Chips: View>: View {
           placeholder, text: typing, selection: selection, prompt: Text(placeholder).foregroundStyle(Palette.dim),
           axis: .vertical
         )
-        .lineLimit(2...6)
+        .lineLimit(ComposerText.lines)
         .font(font)
+        .foregroundStyle(commandToken ? AnyShapeStyle(Palette.accent) : AnyShapeStyle(.primary))
         .animation(nil) { $0.opacity(revealing == nil ? 1 : 0) }
         .focused(focused)
         .onGeometryChange(for: CGFloat.self) {
@@ -94,14 +53,15 @@ struct ComposerCard<Chips: View>: View {
         }
 
         if let revealing {
-          DictationReveal(heard: revealing, lines: 2...6) { dictation.revealed(revealing) }
+          DictationReveal(heard: revealing, lines: ComposerText.lines) { dictation.revealed(revealing) }
             .font(font)
             .transition(.identity)
             .id(revealing.count)
         }
       }
+      .composerField()
       .padding(.horizontal, 6)
-      .padding(.top, tray == nil ? 12 : 4)
+      .padding(.top, tray == nil ? ComposerLook.fieldTop : 4)
       .padding(.bottom, 4)
       // Focusing sets the caret for the first time, which isn't the owner moving it.
       .onChange(of: selection.wrappedValue) { before, _ in
@@ -121,12 +81,12 @@ struct ComposerCard<Chips: View>: View {
         DictationBar(dictation: dictation).transition(Motion.handOff)
       } else {
         HStack(spacing: 2) {
-          if let attach { icon(.symbol("plus"), "Add attachment", tint: Palette.text, attach) }
+          if let attach { icon(.symbol("plus"), "Add attachment", tint: Palette.text, attach).composerAttach() }
 
           if case .terminal(let back) = mode { icon(.prompt, "Back to the terminal", tint: Palette.text, back) }
 
           if let chips {
-            chips.frame(maxWidth: .infinity, alignment: .leading)
+            chips.frame(maxWidth: .infinity, alignment: .leading).composerChipRow()
           } else {
             Spacer(minLength: 8)
           }
@@ -142,9 +102,10 @@ struct ComposerCard<Chips: View>: View {
         .transition(Motion.handOff)
       }
     }
-    .padding(.horizontal, 10)
-    .padding(.vertical, 8)
-    .composerSurface()
+    .padding(ComposerLook.card)
+    .composerCard()
+    .composerHandle()
+    .composerKeys(focused: focused.wrappedValue, canSend: canSend, send: send)
     .animation(Motion.unfold(still: still), value: dictation.phase)
     .dictationFailureAlert(showDictationAlert ? dictation : nil)
   }
@@ -160,7 +121,9 @@ struct ComposerCard<Chips: View>: View {
     }
   }
 
-  private var font: Font { mono ? .mono(15) : .body }
+  private var font: Font { commandToken ? .mono(16) : mono ? .mono(15) : ComposerText.font }
+
+  private var commandToken: Bool { ComposerLook.commandToken && SlashMatching.isQuery(text) }
 
   // oxlint-disable-next-line visor/comments
   // Words dictation just typed, drawn in place of the field while they come in. Editing them shows the field again.
@@ -176,12 +139,12 @@ struct ComposerCard<Chips: View>: View {
     }
 
     caretEye.follow(
-      ComposerCaret.across(text, caret: range.upperBound, font: .preferredFont(forTextStyle: .body), width: fieldWidth))
+      ComposerCaret.across(text, caret: range.upperBound, font: ComposerText.platformFont, width: fieldWidth))
   }
 
   private func icon(_ glyph: ComposerGlyph, _ label: String, tint: Color, _ action: @escaping () -> Void) -> some View {
     Button(action: action) {
-      glyph.frame(width: 42, height: 40).contentShape(.rect)
+      glyph.frame(width: ComposerLook.control.width, height: ComposerLook.control.height).contentShape(.rect)
     }
     .foregroundStyle(tint)
     .accessibilityLabel(label)
@@ -206,8 +169,8 @@ enum ComposerGlyph: View {
 
   var body: some View {
     switch self {
-    case .symbol(let name): Image(systemName: name).font(.system(size: 19, weight: .regular))
-    case .prompt: Text(">_").font(.mono(17, weight: .semibold)).tracking(-1)
+    case .symbol(let name): Image(systemName: name).font(.system(size: ComposerLook.glyph, weight: .regular))
+    case .prompt: Text(">_").font(.mono(ComposerLook.glyph - 2, weight: .semibold)).tracking(-1)
     }
   }
 }
@@ -222,7 +185,8 @@ struct SendButton: View {
       sent += 1
       action()
     } label: {
-      Image(systemName: "arrow.up").font(.body.weight(.semibold)).frame(width: 22, height: 26)
+      Image(systemName: "arrow.up").font(ChatFont.body.weight(.semibold))
+        .frame(width: ComposerLook.send.width, height: ComposerLook.send.height)
     }
     .buttonStyle(.glassProminent)
     .buttonBorderShape(.circle)
@@ -241,7 +205,8 @@ struct StopButton: View {
 
   var body: some View {
     Button(action: action) {
-      Image(systemName: "stop.fill").font(.caption.weight(.bold)).frame(width: 22, height: 26)
+      Image(systemName: "stop.fill").font(ChatFont.caption.weight(.bold))
+        .frame(width: ComposerLook.send.width, height: ComposerLook.send.height)
     }
     .buttonStyle(.glassProminent)
     .buttonBorderShape(.circle)
@@ -303,31 +268,23 @@ struct ChipLabel: View {
   let systemImage: String?
   var mono = false
   var active = false
+  var open = false
 
-  init(_ title: String, systemImage: String? = nil, mono: Bool = false, active: Bool = false) {
+  init(_ title: String, systemImage: String? = nil, mono: Bool = false, active: Bool = false, open: Bool = false) {
     self.title = title
     self.systemImage = systemImage
     self.mono = mono
     self.active = active
+    self.open = open
   }
 
   var body: some View {
     HStack(spacing: 5) {
-      if let systemImage { Image(systemName: systemImage).font(.caption) }
-      Text(title).font(mono ? .mono(12) : .caption.weight(.medium)).lineLimit(1)
+      if let systemImage { Image(systemName: systemImage).font(ChatFont.caption) }
+      Text(title).font(mono ? .mono(12) : ChatFont.chip).lineLimit(1)
     }
     .foregroundStyle(active ? Palette.accent : Palette.muted)
-    .chip()
-  }
-}
-
-extension View {
-  func chip() -> some View {
-    padding(.horizontal, 10)
-      .frame(minHeight: 30)
-      .fixedSize()
-      .glassEffect(Palette.glass.interactive(), in: .capsule)
-      .contentShape(.capsule)
+    .chip(open: open)
   }
 }
 
@@ -339,9 +296,9 @@ struct ReplyChips: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
       HStack(alignment: .firstTextBaseline, spacing: 8) {
-        Image(systemName: "arrowshape.turn.up.left").font(.subheadline).foregroundStyle(Palette.accent)
+        Image(systemName: "arrowshape.turn.up.left").font(ChatFont.subheadline).foregroundStyle(Palette.accent)
         Text(offer.question ?? "Suggested replies")
-          .font(.subheadline.weight(.semibold))
+          .font(ChatFont.subheadline.weight(.semibold))
           .foregroundStyle(Palette.text)
           .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -349,7 +306,7 @@ struct ReplyChips: View {
           withAnimation(.snappy) { dismiss() }
         }
         .labelStyle(.iconOnly)
-        .font(.footnote.weight(.semibold))
+        .font(ChatFont.footnote.weight(.semibold))
         .foregroundStyle(Palette.dim)
         .frame(width: 44, height: 44)
         .contentShape(.rect)
@@ -363,7 +320,7 @@ struct ReplyChips: View {
             pick(reply)
           } label: {
             Text(reply)
-              .font(.subheadline.weight(.medium))
+              .font(ChatFont.subheadline.weight(.medium))
               .foregroundStyle(Palette.text)
               .multilineTextAlignment(.leading)
               .padding(.horizontal, 12)

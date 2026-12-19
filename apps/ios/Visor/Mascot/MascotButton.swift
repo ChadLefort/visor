@@ -7,16 +7,12 @@ struct MascotButton: View {
   @Environment(AppModel.self) private var app
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var touching = false
-  // Down while a finger is, and reset when the system cancels the touch, which skips `onEnded`.
-  @GestureState private var pressed = false
-  @State private var waiting: Task<Void, Never>?
   @State private var opened = 0
 
   /// The prominent tab's frame on an iPhone 17: 62 points round, 21 in from the screen's right and
   /// bottom edges, as the tab bar floats.
   static let side: CGFloat = 62
   static let inset: CGFloat = 21
-  private static let holdAfter = Duration.milliseconds(350)
 
   var body: some View {
     MascotMark(halo: 0)
@@ -26,18 +22,7 @@ struct MascotButton: View {
       .scaleEffect(touching && !reduceMotion ? 1.08 : 1)
       .animation(.snappy, value: touching)
       .contentShape(.circle)
-      .gesture(
-        DragGesture(minimumDistance: 0)
-          .updating($pressed) { _, state, _ in state = true }
-          .onChanged { _ in press() }
-          .onEnded { _ in lift() }
-      )
-      .onChange(of: pressed) { _, down in
-        guard !down else { return }
-
-        // After `onEnded` has had its turn, so only a cancelled touch is still down here.
-        Task { if touching { cancel() } }
-      }
+      .holdToTalk(touching: $touching, tapped: type)
       .sensoryFeedback(.impact(weight: .medium), trigger: app.mascot?.listening == .whileHeld) { _, held in held }
       .sensoryFeedback(.impact(weight: .light), trigger: opened)
       .accessibilityElement()
@@ -49,36 +34,6 @@ struct MascotButton: View {
       // VoiceOver can't hold, so Talk listens until a pause, as the Action button's ask does.
       .accessibilityAction(named: "Talk") { app.summonMascot() }
       .background(SlotHider(tabs: app.tabs))
-  }
-
-  private func press() {
-    guard !touching else { return }
-
-    touching = true
-    waiting = Task {
-      try? await Task.sleep(for: Self.holdAfter)
-
-      guard !Task.isCancelled else { return }
-
-      app.holdMascot()
-    }
-  }
-
-  private func lift() {
-    touching = false
-    waiting?.cancel()
-
-    if app.mascot?.listening == .whileHeld {
-      app.letGoOfMascot()
-    } else {
-      type()
-    }
-  }
-
-  private func cancel() {
-    touching = false
-    waiting?.cancel()
-    app.letGoOfMascot()
   }
 
   private func type() {

@@ -113,7 +113,7 @@ final class QuickAsk {
     guard let client = AppModel.shared.voiceClient else { return finish("Open Visor to sign in.") }
 
     do {
-      let speech = try await client.askVoice(said)
+      let speech = try await client.answerVoice(said).speech
 
       guard !Task.isCancelled else { return }
 

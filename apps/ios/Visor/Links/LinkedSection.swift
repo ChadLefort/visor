@@ -1,11 +1,12 @@
 import SwiftUI
 import VisorKit
 
-struct LinkedSection: View {
+struct LinkedSection<Picker: View>: View {
   let items: [LinkChoice]
   let remove: (LinkChoice) -> Void
   var problem: String?
-  let link: () -> Void
+  @Binding var linking: Bool
+  @ViewBuilder let picker: () -> Picker
 
   var body: some View {
     Section {
@@ -20,7 +21,10 @@ struct LinkedSection: View {
         }
       }
 
-      LinkButton(action: link)
+      LinkButton { linking = true }
+        #if os(macOS)
+          .popover(isPresented: $linking, arrowEdge: .trailing, content: picker)
+        #endif
     } header: {
       Text("Links")
     } footer: {

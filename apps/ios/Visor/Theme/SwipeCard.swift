@@ -89,7 +89,7 @@ private struct CardRowSurface: ViewModifier {
       .frame(minHeight: 52)
       .background(SwipeRowPanel(color: pressed ? Palette.active : color))
       .contentShape(.rect)
-      .contentShape(.contextMenuPreview, .rect(cornerRadius: SwipeRowPanel.corner))
+      .contextMenuShape(.rect(cornerRadius: SwipeRowPanel.corner))
       .contentShape(.dragPreview, .rect(cornerRadius: SwipeRowPanel.corner))
   }
 }

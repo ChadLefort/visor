@@ -29,12 +29,12 @@ struct ImageMarkupView: View {
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .screenBackground()
-      .toolbarBackground(Palette.bg, for: .navigationBar)
+      .barBackground(Palette.bg)
       .navigationTitle("Mark up")
-      .navigationBarTitleDisplayMode(.inline)
+      .inlineBarTitle()
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItem(placement: .barTrailing) {
           Button("Undo", systemImage: "arrow.uturn.backward") { marks.removeLast() }.disabled(marks.isEmpty)
         }
         ToolbarItem(placement: .confirmationAction) {
@@ -43,7 +43,7 @@ struct ImageMarkupView: View {
       }
       .safeAreaInset(edge: .bottom) { if picture != nil { tools } }
     }
-    .sheet(isPresented: labelling) {
+    .choiceSheet(isPresented: labelling, anchor: .point(.center), arrowEdge: .top) {
       InputSheet("Add a label", placeholder: "Label", action: "Add") { text in
         if let at = labelAt { marks.append(.label(text, at: at)) }
       }
@@ -61,7 +61,7 @@ struct ImageMarkupView: View {
         Button {
           tool = choice
         } label: {
-          Image(systemName: Self.symbol(choice)).font(.body.weight(.semibold))
+          Image(systemName: Self.symbol(choice)).font(ChatFont.body.weight(.semibold))
             .foregroundStyle(tool == choice ? Color(cgColor: MarkupStyle.red) : Palette.text)
             .frame(width: 48, height: 44)
             .background(tool == choice ? Palette.panelLight : .clear, in: .capsule)

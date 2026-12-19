@@ -4,6 +4,15 @@ import Security
 
 struct AuthEndpoints: Decodable, Sendable {
   let authMethods: String
+  let metadata: String
+  let password: String
+  let passwordChange: String
+  let localTrustRevoke: String
+  let localLaunch: String
+  let twoFactorBackupCodes: String
+  let passkey: String
+  let passkeyList: String
+  let oidcUnlink: String
   let signIn: String
   let twoFactorVerifyTotp: String
   let twoFactorVerifyBackup: String

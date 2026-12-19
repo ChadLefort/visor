@@ -57,6 +57,12 @@
 
     nonisolated static var holdLaunch: Bool { UserDefaults.standard.bool(forKey: "VisorHoldLaunch") }
 
+    // oxlint-disable-next-line visor/comments -- launch argument the screenshot capture passes
+    /// `-VisorHoldPages YES` with `-VisorHold` also lets through the reads that decide which places open (the live
+    /// dashboard, and the tools check behind the Visor's authority), so the window opens the place a capture asks for
+    /// and only that page's own reads wait.
+    nonisolated static var holdPages: Bool { UserDefaults.standard.bool(forKey: "VisorHoldPages") }
+
     // oxlint-disable-next-line visor/comments -- why UI tests skip the intro
     /// `-VisorSkipIntro YES` starts on the app itself, since the intro takes a tap meant for what it covers to skip it.
     static var skipsIntro: Bool { defaults.bool(forKey: "VisorSkipIntro") }
@@ -81,7 +87,12 @@
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
     override func startLoading() {
-      let held = request.url?.path != VisorClient.sessionPath || DemoMode.holdLaunch
+      let path = request.url?.path
+      let passes =
+        path == VisorClient.sessionPath && !DemoMode.holdLaunch
+        || [VisorClient.dashboardStreamPath, VisorClient.authorityPath, VisorClient.toolsPath].contains(path)
+          && DemoMode.holdPages
+      let held = !passes
 
       waiting = Task { @Sendable [weak self] in
         if held { try? await Task.sleep(for: .seconds(DemoMode.hold)) }

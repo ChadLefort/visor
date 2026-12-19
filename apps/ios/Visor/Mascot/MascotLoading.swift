@@ -33,12 +33,15 @@ struct MascotLoading: View {
 struct ScanningMascot: View {
   var scanning = true
   @Environment(\.accessibilityReduceMotion) private var still
+  @Environment(\.windowVisibility) private var window
   @State private var eye = MascotEye()
 
   var body: some View {
+    let wandering = scanning && !still && window.visible
+
     MascotMark(look: eye.look)
-      .task(id: scanning && !still) {
-        if scanning && !still { await eye.wander(scanning: true) } else { eye.look(0, 0) }
+      .task(id: wandering) {
+        if wandering { await eye.wander(scanning: true) } else { eye.look(0, 0) }
       }
   }
 }

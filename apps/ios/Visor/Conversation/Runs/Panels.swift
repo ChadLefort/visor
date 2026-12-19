@@ -5,13 +5,9 @@ struct ProgressPanel: View {
   let snapshot: ConversationSnapshot
   let close: () -> Void
   let addRun: () -> Void
-  @State private var agent: StageAgent?
-  @State private var combining: [Run] = []
 
   var body: some View {
     let todos = snapshot.todos ?? []
-    let agents = (snapshot.agents ?? []).filter { $0.council == nil }
-    let runs = snapshot.split?.runs ?? []
 
     ScrollView {
       VStack(alignment: .leading, spacing: 14) {
@@ -25,78 +21,101 @@ struct ProgressPanel: View {
           Button("Close", systemImage: "chevron.up", action: close).labelStyle(.iconOnly).foregroundStyle(Palette.muted)
         }
 
-        if todos.isEmpty {
-          Text("No checklist yet. Add one with /todo.").font(.subheadline).foregroundStyle(Palette.dim)
-        }
-
-        ForEach(todos) { todo in
-          HStack(alignment: .top, spacing: 12) {
-            Group {
-              if todo.done {
-                Image(systemName: "checkmark").foregroundStyle(Palette.teal)
-              } else if todo.working {
-                LoadingRing(size: .small)
-              } else {
-                Image(systemName: "square").foregroundStyle(Palette.dim)
-              }
-            }
-            .frame(width: 22)
-
-            VStack(alignment: .leading, spacing: 4) {
-              Text(todo.subject)
-                .strikethrough(todo.done)
-                .foregroundStyle(todo.done ? Palette.dim : Palette.text)
-
-              ForEach(agents.filter { $0.todo == todo.id }) { item in
-                TodoAgent(agent: item)
-              }
-            }
-          }
-        }
-
-        if !agents.isEmpty {
-          Divider().overlay(Palette.borderSubtle)
-          Label("Agents  \(agents.count)", systemImage: "person.2").font(.subheadline.weight(.semibold))
-            .foregroundStyle(Palette.muted)
-
-          ForEach(agents) { item in
-            Button {
-              agent = item
-            } label: {
-              AgentRow(agent: item)
-            }.buttonStyle(.plain)
-          }
-        }
-
-        if !runs.isEmpty {
-          Divider().overlay(Palette.borderSubtle)
-          Label("Runs  \(runs.count)", systemImage: "arrow.triangle.branch").font(.subheadline.weight(.semibold))
-            .foregroundStyle(Palette.muted)
-
-          ForEach(runs) { run in RunRow(run: run) }
-
-          HStack(spacing: 8) {
-            if let combinable = snapshot.split?.combinableRuns, !combinable.isEmpty {
-              Button("Combine into one stack", systemImage: "square.stack.3d.up") { combining = combinable }
-            }
-            Button("Add a run", systemImage: "plus", action: addRun)
-          }
-          .font(.footnote.weight(.semibold))
-          .buttonStyle(.glass)
-        }
-
-        if let run = snapshot.council?.runs.last {
-          CouncilSection(run: run, agents: snapshot.agents ?? []) { agent = $0 }
-        }
+        ProgressSections(snapshot: snapshot, addRun: addRun)
       }
       .padding(18)
     }
     .frame(maxHeight: 460)
     .fixedSize(horizontal: false, vertical: true)
     .glassEffect(Palette.glass, in: .rect(cornerRadius: 24))
+  }
+}
+
+struct ProgressSections: View {
+  let snapshot: ConversationSnapshot
+  let addRun: () -> Void
+  @State private var agent: StageAgent?
+  @State private var combining: [Run] = []
+
+  var body: some View {
+    let todos = snapshot.todos ?? []
+    let agents = snapshot.helpers
+    let runs = snapshot.split?.runs ?? []
+
+    VStack(alignment: .leading, spacing: 14) {
+      if todos.isEmpty {
+        Text("No checklist yet. Add one with /todo.").font(.subheadline).foregroundStyle(Palette.dim)
+      }
+
+      ForEach(todos) { todo in
+        HStack(alignment: .top, spacing: 12) {
+          Group {
+            if todo.done {
+              Image(systemName: "checkmark").foregroundStyle(Palette.teal)
+            } else if todo.working {
+              LoadingRing(size: .small)
+            } else {
+              Image(systemName: "square").foregroundStyle(Palette.dim)
+            }
+          }
+          .frame(width: 22)
+
+          VStack(alignment: .leading, spacing: 4) {
+            Text(todo.subject)
+              .strikethrough(todo.done)
+              .foregroundStyle(todo.done ? Palette.dim : Palette.text)
+
+            ForEach(agents.filter { $0.todo == todo.id }) { item in
+              TodoAgent(agent: item)
+            }
+          }
+        }
+      }
+
+      if !agents.isEmpty {
+        Divider().overlay(Palette.borderSubtle)
+        Label("Agents  \(agents.count)", systemImage: "person.2").font(.subheadline.weight(.semibold))
+          .foregroundStyle(Palette.muted)
+
+        ForEach(agents) { item in
+          Button {
+            agent = item
+          } label: {
+            AgentRow(agent: item)
+          }.buttonStyle(.plain)
+        }
+      }
+
+      if !runs.isEmpty {
+        Divider().overlay(Palette.borderSubtle)
+        Label("Runs  \(runs.count)", systemImage: "arrow.triangle.branch").font(.subheadline.weight(.semibold))
+          .foregroundStyle(Palette.muted)
+
+        ForEach(runs) { run in RunRow(run: run) }
+
+        HStack(spacing: 8) {
+          if let combinable = snapshot.split?.combinableRuns, !combinable.isEmpty {
+            Button("Combine into one stack", systemImage: "square.stack.3d.up") { combining = combinable }
+          }
+          Button("Add a run", systemImage: "plus", action: addRun)
+        }
+        .font(.footnote.weight(.semibold))
+        .buttonStyle(.glass)
+      }
+
+      if let run = snapshot.council?.runs.last {
+        CouncilSection(run: run, agents: snapshot.agents ?? []) { agent = $0 }
+      }
+    }
     .sheet(item: $agent) { SubagentSheet(agent: $0) }
-    .sheet(isPresented: Binding(get: { !combining.isEmpty }, set: { if !$0 { combining = [] } })) {
-      CombineSheet(runs: combining)
+    .combinesRuns($combining)
+  }
+}
+
+extension View {
+  func combinesRuns(_ runs: Binding<[Run]>) -> some View {
+    sheet(isPresented: Binding(get: { !runs.wrappedValue.isEmpty }, set: { if !$0 { runs.wrappedValue = [] } })) {
+      CombineSheet(runs: runs.wrappedValue)
     }
   }
 }
@@ -219,26 +238,7 @@ struct TicketDetailsView: View {
           Text(ticket.summary).font(.title.weight(.bold)).foregroundStyle(Palette.text)
           Text(subtitle).font(.mono(14)).foregroundStyle(Palette.muted)
 
-          if external != nil || !sites.isEmpty {
-            HStack(spacing: 8) {
-              if let url = external?.jira.available {
-                open("Jira", BrandMark.jira.image, url, page: ticket.shownKey.map(Route.jiraIssue), tint: Palette.blue)
-              }
-              if let url = external?.github.available {
-                open("GitHub", BrandMark.github.image, url, page: pullPage(url.absoluteString), tint: Palette.purple)
-              }
-              ForEach(sites) { site in
-                if let address = site.address {
-                  open(
-                    site.name, Image(systemName: "globe"), address, page: .site(site), tint: Palette.teal)
-                }
-              }
-              if let url = external?.repository.available, url != external?.github.available {
-                open("Repository", Image(systemName: "folder"), url, tint: Palette.muted)
-              }
-            }
-            .padding(.top, 8)
-          }
+          TicketPlaces(pages: pages)
         }
         .listRowBackground(Color.clear)
         .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 4, trailing: 4))
@@ -269,7 +269,7 @@ struct TicketDetailsView: View {
             Button {
               artifact = item
             } label: {
-              linkRow(
+              LinkRowLabel(
                 item.kind.symbol, item.title,
                 [item.kindLabel, item.updated?.ago].compactMap { $0 }.joined(separator: " · "))
             }
@@ -279,7 +279,7 @@ struct TicketDetailsView: View {
             Button {
               if let url = item.destination { openURL(url) }
             } label: {
-              linkRow("chevron.left.forwardslash.chevron.right", item.title, "claude.ai").externalMark()
+              LinkRowLabel("chevron.left.forwardslash.chevron.right", item.title, "claude.ai").externalMark()
             }
             .disabled(item.destination == nil)
           }
@@ -296,7 +296,7 @@ struct TicketDetailsView: View {
           LabeledContent("Ticket") {
             HStack(spacing: 14) {
               Text(key).font(.mono(14)).foregroundStyle(Palette.text)
-              Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = key }
+              Button("Copy", systemImage: "doc.on.doc") { Clipboard.copy(key) }
                 .labelStyle(.iconOnly).foregroundStyle(Palette.accent)
             }
           }
@@ -310,50 +310,17 @@ struct TicketDetailsView: View {
       }
 
       Section("Linked") {
-        ForEach(ticket.chatTickets, id: \.key) { linked in
-          let row = linkRow(
-            LinkKind.ticket.symbol, linked.key, linked.summary, mono: true, mark: LinkKind.ticket.mark)
-
-          if inApp {
-            NavigationLink(value: Route.jiraIssue(linked.key)) { row }
+        ForEach(pages.linked) { item in
+          if let page = item.page {
+            NavigationLink(value: page) { LinkRowLabel(item) }
           } else {
             Button {
-              if let url = jiraURL(linked.key) { openURL(url) }
+              if let url = item.url { openURL(url) }
             } label: {
-              row.externalMark()
+              LinkRowLabel(item).externalMark()
             }
-            .disabled(jiraURL(linked.key) == nil)
+            .disabled(item.url == nil)
           }
-        }
-
-        ForEach(ticket.pulls, id: \.url) { pull in
-          let repository = PullRequestURL.parts(pull.url).map { "\($0.owner)/\($0.name)" }
-          let row = linkRow(
-            LinkKind.pull.symbol, pull.number.issueReference, repository, mono: true,
-            mark: repository == nil ? nil : LinkKind.pull.mark)
-
-          if let page = pullPage(pull.url) {
-            NavigationLink(value: page) { row }
-          } else {
-            Button {
-              if let url = URL(string: pull.url) { openURL(url) }
-            } label: {
-              row.externalMark()
-            }
-          }
-        }
-
-        ForEach(ticket.links ?? [], id: \.target) { link in
-          Button {
-            if let url = link.url { openURL(url) }
-          } label: {
-            linkRow(
-              link.url != nil ? LinkKind.url.symbol : "shippingbox", link.title ?? link.target,
-              link.title == nil ? nil : link.target
-            )
-            .externalMark()
-          }
-          .disabled(link.url == nil)
         }
 
         LinkButton { linking = true }
@@ -369,7 +336,7 @@ struct TicketDetailsView: View {
     }
     .task { if inApp { await app.sites.load(app.client) } }
     .listScreen()
-    .navigationBarTitleDisplayMode(.inline)
+    .inlineBarTitle()
   }
 
   private var subtitle: String {
@@ -380,48 +347,9 @@ struct TicketDetailsView: View {
     .compactMap { $0 }.joined(separator: " · ")
   }
 
-  // Jira and GitHub pages open on this phone's Visor, so another instance's chat links out instead.
   private var inApp: Bool { model.instance == nil }
 
-  private var sites: [Site] { inApp ? app.sites.running(for: ticket.key) : [] }
-
-  private func pullPage(_ url: String) -> Route? {
-    guard inApp, let parts = PullRequestURL.parts(url) else { return nil }
-
-    return .pull("\(parts.owner)/\(parts.name)", parts.number)
-  }
-
-  private func jiraURL(_ key: String) -> URL? { external?.linkedJira?[key]?.available }
-
-  private func open(_ title: String, _ icon: Image, _ url: URL, page: Route? = nil, tint: Color) -> some View {
-    Button {
-      if inApp, let page { app.path.append(page) } else { openURL(url) }
-    } label: {
-      HStack(spacing: 6) {
-        icon
-        Text(title)
-      }
-      .font(.subheadline.weight(.semibold))
-      .foregroundStyle(tint)
-    }
-    .buttonStyle(.glass)
-    .tint(tint)
-  }
-
-  private func linkRow(
-    _ symbol: String, _ title: String, _ detail: String?, mono: Bool = false, mark: BrandMark? = nil
-  ) -> some View {
-    HStack(spacing: 12) {
-      RowIcon(symbol: symbol, mark: mark)
-
-      VStack(alignment: .leading, spacing: 1) {
-        Text(title).font(mono ? .mono(14) : .body).foregroundStyle(Palette.text).lineLimit(1)
-        if let detail { Text(detail).font(.caption).foregroundStyle(Palette.dim).lineLimit(1) }
-      }
-
-      Spacer()
-    }
-  }
+  private var pages: TicketPages { TicketPages(ticket: ticket, external: external, inApp: inApp) }
 
   @ViewBuilder
   private func detail(_ label: String, _ value: String?, mono: Bool = false, color: Color = Palette.text) -> some View {
@@ -481,60 +409,6 @@ struct StageRow: View {
       } else if let result, result.completed, let at = ISO8601.date(result.recordedAt) {
         Text(at.formatted(date: .omitted, time: .shortened)).font(.mono(13)).foregroundStyle(Palette.dim)
       }
-    }
-  }
-}
-
-struct SideChatSheet: View {
-  @Environment(ConversationModel.self) private var parentModel
-  @Environment(AppModel.self) private var app
-  @Environment(\.dismiss) private var dismiss
-  let question: String
-  let parent: Ticket?
-  @State private var key: String?
-  @State private var failed: String?
-
-  var body: some View {
-    NavigationStack {
-      Group {
-        if let key {
-          ConversationView(key: key, instance: parentModel.instance)
-        } else if let failed {
-          ContentUnavailableView(
-            "Couldn't start the side chat", systemImage: "exclamationmark.triangle", description: Text(failed))
-        } else {
-          TranscriptGhost(label: "Loading the side chat")
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        }
-      }
-      .screenBackground()
-    }
-    .drawer()
-    // The mascot opens over the app's screens, under any sheet, and its composer here can open it.
-    .onChange(of: app.mascot != nil) { _, open in if open { dismiss() } }
-    .task {
-      guard key == nil else { return }
-
-      // It starts on the Visor its conversation is on, which reads that conversation as its background.
-      do {
-        guard let client = parentModel.client else { throw NotSignedIn() }
-
-        key = try await client.startChat(NewChat(content: question, folder: parent?.repository, sideOf: parent?.key))
-          .key
-      } catch {
-        failed = error.localizedDescription
-      }
-    }
-  }
-}
-
-extension View {
-  fileprivate func externalMark() -> some View {
-    HStack {
-      self
-      Image(systemName: "arrow.up.right").font(.caption.weight(.semibold)).foregroundStyle(Palette.dim)
     }
   }
 }

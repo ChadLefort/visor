@@ -132,7 +132,7 @@ struct ServerMeterBar: View {
     VStack(alignment: .leading, spacing: 3) {
       HStack(spacing: 10) {
         Text(label)
-          .font(.subheadline)
+          .font(ServerType.label)
           .foregroundStyle(Palette.muted)
           .lineLimit(1)
           .frame(width: 64, alignment: .leading)
@@ -150,7 +150,7 @@ struct ServerMeterBar: View {
         .frame(height: 8)
 
         Text(ServerText.percent(percent))
-          .font(.mono(13, weight: .medium))
+          .font(ServerType.value)
           .foregroundStyle(Palette.text)
           .monospacedDigit()
           .frame(width: 42, alignment: .trailing)
@@ -158,7 +158,7 @@ struct ServerMeterBar: View {
 
       if let detail, !detail.isEmpty {
         Text(detail)
-          .font(.caption)
+          .font(ServerType.detail)
           .foregroundStyle(Palette.dim)
           .padding(.leading, 74)
       }
@@ -212,6 +212,12 @@ private struct ChartPoint: Identifiable {
 }
 
 struct ServerLineChart: View {
+  #if os(macOS)
+    private static let height: CGFloat = 220
+  #else
+    private static let height: CGFloat = 160
+  #endif
+
   let title: String
   var now: String?
   var nowColor: Color?
@@ -254,11 +260,11 @@ struct ServerLineChart: View {
 
       if dates.isEmpty {
         Text("No readings yet")
-          .font(.footnote)
+          .font(ServerType.note)
           .foregroundStyle(Palette.dim)
           .frame(maxWidth: .infinity, minHeight: 150)
       } else {
-        chartBody.frame(height: 160)
+        chartBody.frame(height: Self.height)
       }
     }
     .padding(.vertical, 4)
@@ -270,13 +276,13 @@ struct ServerLineChart: View {
 
     VStack(alignment: .leading, spacing: 6) {
       HStack(alignment: .firstTextBaseline) {
-        Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.muted)
+        Text(title).font(ServerType.chartTitle).foregroundStyle(Palette.muted)
         Spacer()
 
         if let selected, dates.indices.contains(selected) {
-          Text(scrubbedTime(dates[selected])).font(.mono(12)).foregroundStyle(Palette.dim)
+          Text(scrubbedTime(dates[selected])).font(ServerType.legend).foregroundStyle(Palette.dim)
         } else if series.count == 1, let now {
-          Text(now).font(.mono(13, weight: .medium)).foregroundStyle(nowColor ?? Palette.text)
+          Text(now).font(ServerType.value).foregroundStyle(nowColor ?? Palette.text)
         }
       }
 
@@ -284,7 +290,7 @@ struct ServerLineChart: View {
         let value = item.values[selected]
 
         Text(format(value))
-          .font(.mono(13, weight: .medium))
+          .font(ServerType.value)
           .foregroundStyle(thermal ? ServerState.temperatureTextColor(value) : Palette.text)
       } else if series.count > 1 {
         ScrollView(.horizontal) {
@@ -297,7 +303,7 @@ struct ServerLineChart: View {
               HStack(spacing: 6) {
                 Circle().fill(item.color).frame(width: 8, height: 8)
                 Text("\(item.name) \(format(value))")
-                  .font(.mono(12))
+                  .font(ServerType.legend)
                   .foregroundStyle(selected != nil ? Palette.text : Palette.muted)
                   .lineLimit(1)
               }
@@ -374,7 +380,7 @@ struct ServerLineChart: View {
         AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5)).foregroundStyle(Palette.borderSubtle)
         AxisValueLabel {
           if let number = value.as(Double.self) {
-            Text(format(number)).font(.mono(10)).foregroundStyle(Palette.dim)
+            Text(format(number)).font(ServerType.axis).foregroundStyle(Palette.dim)
           }
         }
       }
@@ -383,7 +389,7 @@ struct ServerLineChart: View {
       AxisMarks(values: .automatic(desiredCount: 4)) { value in
         AxisValueLabel {
           if let date = value.as(Date.self) {
-            Text(axisTime(date)).font(.mono(10)).foregroundStyle(Palette.dim)
+            Text(axisTime(date)).font(ServerType.axis).foregroundStyle(Palette.dim)
           }
         }
       }

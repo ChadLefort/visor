@@ -3,7 +3,7 @@ import VisorKit
 
 struct ConnectorsView: View {
   var body: some View {
-    List {
+    SettingsList {
       Section {
         HomeAssistantRow()
       } footer: {
@@ -31,8 +31,7 @@ struct ConnectorsView: View {
       }
       .listRowBackground(Palette.panel)
     }
-    .listScreen()
-    .pageTitle("Connectors")
+    .paneTitle("Connectors")
   }
 }
 

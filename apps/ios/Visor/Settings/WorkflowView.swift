@@ -6,7 +6,7 @@ struct WorkflowView: View {
   let store: SettingsStore
 
   var body: some View {
-    List {
+    SettingsList {
       if store.restartRequired { RestartNotice() }
 
       Section {
@@ -21,6 +21,7 @@ struct WorkflowView: View {
           Text("Auto").tag(WorkflowMode.auto)
         }
         .segmentedTabs(store.value(.workflowDefaultMode))
+        .besideRowLabel()
         .listRowBackground(Color.clear)
       } header: {
         Text("New work starts in")
@@ -75,7 +76,6 @@ struct WorkflowView: View {
       }
       .listRowBackground(Palette.panel)
     }
-    .listScreen()
     .pageTitle("Workflow")
     .onDisappear { store.discard() }
     .pinnedBar(.bottom, inset: false) {
@@ -112,9 +112,10 @@ struct AutomaticRunsSection: View {
         ))
 
       LabeledContent("Daily spend cap") {
-        TextField("No cap", value: cap, format: .currency(code: "USD"))
-          .keyboardType(.decimalPad)
+        TextField("No cap", value: cap, format: .currency(code: "USD"), prompt: Text("No cap"))
+          .keyboardKeys(.decimalPad)
           .multilineTextAlignment(.trailing)
+          .besideRowLabel()
       }
     } header: {
       Text("Automatic runs")
@@ -158,10 +159,12 @@ struct ChatCleanupSection: View {
           get: { store.value(key)?.number.map(Int.init) },
           set: { days in if let days { store.stage(key, .number(Double(days))) } }
         ),
-        format: .number.grouping(.never)
+        format: .number.grouping(.never),
+        prompt: Text("Days")
       )
-      .keyboardType(.numberPad)
+      .keyboardKeys(.numberPad)
       .multilineTextAlignment(.trailing)
+      .besideRowLabel()
     }
   }
 }

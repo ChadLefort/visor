@@ -1,31 +1,6 @@
 import SwiftUI
 import VisorKit
 
-extension HomeCard.Kind {
-  var symbol: String {
-    switch self {
-    case .needs: "checkmark.shield"
-    case .today: "calendar"
-    case .todos: "checklist"
-    case .working: "waveform.path.ecg"
-    case .weather: "cloud.sun"
-    case .clock: "clock"
-    case .server: "server.rack"
-    case .containers: "shippingbox"
-    }
-  }
-}
-
-extension HomeCard.Shows {
-  var title: String {
-    switch self {
-    case .now: "Now"
-    case .hourly: "Hours"
-    case .daily: "Days"
-    }
-  }
-}
-
 struct HomeCardView: View {
   let card: HomeCard
 
@@ -193,8 +168,7 @@ struct TodosCard: View {
   @Environment(AppModel.self) private var app
 
   var body: some View {
-    let open = (app.dashboard?.todos ?? []).filter { !$0.done }
-      .sorted { ($0.due ?? .distantFuture) < ($1.due ?? .distantFuture) }
+    let open = app.dashboard?.openTodos ?? []
 
     HomeCardFrame(kind: .todos, link: ("Todos", Route.todos)) {
       if app.dashboard == nil {
@@ -209,7 +183,7 @@ struct TodosCard: View {
         HomeEmpty(symbol: "checkmark.circle", title: "All done", detail: "New todos show here.")
       } else {
         ForEach(open.prefix(4)) { todo in
-          TodoRow(todo: todo, toggle: { TodoRow.toggle(todo, in: app) }, open: { app.path.append(.todos) })
+          TodoRow(todo: todo, toggle: { app.toggle(todo) }, open: { app.path.append(.todos) })
             .padding(.horizontal, 16)
             .padding(.vertical, 6)
         }
@@ -224,9 +198,7 @@ struct WorkingCard: View {
 
   var body: some View {
     let running = app.dashboard?.running ?? []
-    let next = (app.dashboard?.crons ?? [])
-      .filter { $0.isEnabled && ($0.nextRun ?? .distantPast) > .now }
-      .sorted { ($0.nextRunAt ?? "") < ($1.nextRunAt ?? "") }
+    let next = app.dashboard?.nextCrons ?? []
 
     HomeCardFrame(kind: .working, link: running.count > 3 ? ("\(running.count) running", Route.work) : nil) {
       if app.dashboard == nil {
@@ -248,16 +220,12 @@ struct WorkingCard: View {
         ForEach(next.prefix(max(0, 4 - min(running.count, 3)))) { cron in
           HomeRow(
             leading: {
-              Text(cron.nextRun.map(Self.when) ?? "")
+              Text(cron.nextRunLabel)
                 .font(.mono(13)).foregroundStyle(Palette.muted)
             }, title: cron.name ?? "Cron")
         }
       }
     }
-  }
-
-  private static func when(_ date: Date) -> String {
-    DayTime.text(date, otherwise: .dateTime.weekday(.abbreviated).hour())
   }
 }
 
@@ -379,56 +347,6 @@ struct WeatherCard: View {
       }
     }
     .padding(.bottom, 10)
-  }
-}
-
-struct WeatherGlyph: View {
-  let condition: String
-
-  var body: some View {
-    let symbol = HomeWeather.symbol(condition)
-    let accent = Self.accent(condition)
-
-    Image(systemName: symbol)
-      .symbolRenderingMode(.palette)
-      .foregroundStyle(symbol.hasPrefix("cloud") || symbol == "wind" ? Palette.text : accent, accent)
-  }
-
-  private static func accent(_ condition: String) -> Color {
-    switch condition {
-    case "sunny", "partlycloudy", "lightning", "lightning-rainy", "exceptional": Palette.yellow
-    case "rainy", "pouring": Palette.blue
-    case "snowy", "snowy-rainy", "hail": Palette.cyan
-    case "clear-night": Palette.purple
-    default: Palette.muted
-    }
-  }
-}
-
-private struct TemperatureBar: View {
-  let low: Double
-  let high: Double
-  let range: ClosedRange<Double>
-
-  var body: some View {
-    GeometryReader { geometry in
-      let width = geometry.size.width
-      let span = range.upperBound - range.lowerBound
-      let start = (low - range.lowerBound) / span * width
-      let end = (high - range.lowerBound) / span * width
-
-      Capsule().fill(Palette.panelDark)
-        .overlay(alignment: .leading) {
-          Capsule()
-            .fill(
-              LinearGradient(
-                colors: [Palette.cyan, Palette.yellow, Palette.orange], startPoint: .leading, endPoint: .trailing)
-            )
-            .frame(width: max(6, end - start))
-            .offset(x: start)
-        }
-    }
-    .frame(height: 5)
   }
 }
 

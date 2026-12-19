@@ -185,6 +185,10 @@ extension AppModel {
     return group.link?.member(at: link)
   }
 
+  func paneVisor(_ instance: LinkMember) -> LinkMember? {
+    viewing?.url == instance.url || (viewing == nil && instance.url == group.link?.selfURL) ? nil : instance
+  }
+
   func openRelayed(_ link: URL) async -> Bool {
     guard let instance = await relayedMember(for: link) else { return false }
 

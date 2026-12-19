@@ -1,30 +1,13 @@
 import SwiftUI
 import VisorKit
 
-extension Resource where Value == MemoryOverview {
-  func read(_ client: VisorClient?) async { await load(client) { try await $0.memoryOverview() } }
-
-  @discardableResult
-  func change(_ app: AppModel, _ what: String, _ action: (VisorClient) async throws -> MemoryOverview) async -> Bool {
-    guard let next = await app.attempt(what, action) else {
-      await read(app.client)
-
-      return false
-    }
-
-    set(next)
-
-    return true
-  }
-}
-
 struct MemoryView: View {
   @Environment(AppModel.self) private var app
   @State private var overview = Resource<MemoryOverview>()
   @State private var opened: String?
 
   var body: some View {
-    List {
+    SettingsList {
       if let read = overview.value {
         Section {
           Toggle(isOn: Binding(get: { read.enabled }, set: turn)) {
@@ -55,8 +38,8 @@ struct MemoryView: View {
         GhostRows(label: "Loading memory", count: 4)
       }
     }
-    .listScreen()
-    .pageTitle("Memory")
+    .paneTitle("Memory")
+    .toggleStyle(.switch)
     .overlay { ResourceStatus(resource: overview, failure: "Couldn't load", ghosted: true) }
     .navigationDestination(item: $opened) { MemoryEntriesView(id: $0, overview: overview) }
     .task { await overview.read(app.client) }

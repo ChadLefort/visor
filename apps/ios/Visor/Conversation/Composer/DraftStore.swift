@@ -1,6 +1,12 @@
 import Foundation
 import VisorKit
 
+#if canImport(UIKit)
+  import UIKit
+#else
+  import AppKit
+#endif
+
 struct DraftCache<Value> {
   private(set) var storage: [String: Value]
   private var order: [String]
@@ -42,15 +48,29 @@ final class DraftStore {
   static let shared = DraftStore()
 
   private static let storageKey = "visor.composer.drafts"
+  private static let writePause: Duration = .milliseconds(500)
+
+  // oxlint-disable-next-line visor/comments -- iOS ends a backgrounded app without notice
+  // The last moment the app is sure to run: a phone's app is ended in the background without a word, and a Mac's
+  // quits.
+  #if canImport(UIKit)
+    private static let leaving = UIApplication.didEnterBackgroundNotification
+  #else
+    private static let leaving = NSApplication.willTerminateNotification
+  #endif
 
   private var drafts: DraftCache<String>
   private var chatImages = DraftCache<[ImageAttachment]>(limit: 16)
   private var quotes = DraftCache<String>(limit: 16)
+  private var writing: Task<Void, Never>?
 
   private init() {
     let saved = UserDefaults.standard.dictionary(forKey: Self.storageKey) as? [String: String] ?? [:]
 
     drafts = DraftCache(initial: saved, limit: 64)
+    _ = NotificationCenter.default.addObserver(forName: Self.leaving, object: nil, queue: .main) { [self] _ in
+      MainActor.assumeIsolated { writeWaiting() }
+    }
   }
 
   static func chatKey(_ key: String, instance: String?) -> String {
@@ -73,7 +93,7 @@ final class DraftStore {
     guard drafts[key] != text else { return }
 
     drafts.set(text, for: key)
-    persist()
+    persistSoon()
   }
 
   func images(for key: String) -> [ImageAttachment] {
@@ -105,10 +125,28 @@ final class DraftStore {
     drafts = DraftCache(limit: 64)
     chatImages = DraftCache(limit: 16)
     quotes = DraftCache(limit: 16)
+    writing?.cancel()
+    writing = nil
     UserDefaults.standard.removeObject(forKey: Self.storageKey)
   }
 
+  private func persistSoon() {
+    guard writing == nil else { return }
+
+    writing = Task {
+      try? await Task.sleep(for: Self.writePause)
+
+      if !Task.isCancelled { persist() }
+    }
+  }
+
+  private func writeWaiting() {
+    if writing != nil { persist() }
+  }
+
   private func persist() {
+    writing?.cancel()
+    writing = nil
     UserDefaults.standard.set(drafts.storage, forKey: Self.storageKey)
   }
 }

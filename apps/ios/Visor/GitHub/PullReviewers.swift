@@ -47,6 +47,15 @@ struct PullReviewersSection: View {
                 .swipe(.other)
               }
             }
+            .pointerMenu {
+              if open && reviewer.state == .requested {
+                Button("Remove reviewer", systemImage: "person.badge.minus") { removing = reviewer }
+              } else if open {
+                Button("Ask again", systemImage: "arrow.clockwise") {
+                  Task { await change(.request, reviewer.login, team: reviewer.team) }
+                }
+              }
+            }
             .confirmationDialog(
               "Take back the review request for \(Self.name(reviewer))?", isPresented: $removing.presents(reviewer),
               titleVisibility: .visible
@@ -60,7 +69,7 @@ struct PullReviewersSection: View {
     }
   }
 
-  private static func name(_ reviewer: GithubReviewer) -> String {
+  static func name(_ reviewer: GithubReviewer) -> String {
     reviewer.team.map { "the \($0) team" } ?? reviewer.login
   }
 
@@ -76,23 +85,29 @@ struct PullReviewersSection: View {
 
       Spacer()
 
-      Text(PullView.reviewLabel(reviewer.state)).font(.caption.weight(.semibold))
-        .foregroundStyle(PullView.reviewTint(reviewer.state))
+      Text(reviewer.state.label).font(.caption.weight(.semibold))
+        .foregroundStyle(reviewer.state.tint)
     }
   }
 
   private func change(_ action: GithubReviewerAction, _ login: String, team: String?) async {
+    if await Self.change(action, login, team: team, on: detail.pull, app) { await changed() }
+  }
+
+  static func change(
+    _ action: GithubReviewerAction, _ login: String, team: String?, on pull: GithubPull, _ app: AppModel
+  ) async -> Bool {
     let what =
       action == .request ? "Couldn't ask \(login) to review" : "Couldn't take back the review request for \(login)"
     let done: Void? = await app.attempt(what) {
-      try await $0.changeReviewer(repository, detail.pull.number, action, login: login, team: team)
+      try await $0.changeReviewer(pull.repository, pull.number, action, login: login, team: team)
     }
 
-    if done != nil { await changed() }
+    return done != nil
   }
 }
 
-private struct ReviewerPickerSheet: View {
+struct ReviewerPickerSheet: View {
   @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss
   let repository: String
@@ -145,7 +160,7 @@ private struct ReviewerPickerSheet: View {
       }
       .scrollContentBackground(.hidden)
       .navigationTitle("Request a reviewer")
-      .navigationBarTitleDisplayMode(.inline)
+      .inlineBarTitle()
       .searchBar { SearchField("Search people", text: $query) }
       .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
       .overlay {

@@ -50,6 +50,13 @@ public struct CodeThread: Decodable, Sendable, Hashable, Identifiable {
 
   /// The agent's can be resolved; the owner's are the agent's to resolve.
   public var canResolve: Bool { fromAgent && !isResolved && conversation != nil }
+
+  public var summary: String {
+    let who = fromAgent ? "Visor" : "You"
+    let replies = replies.isEmpty ? "" : replies.count == 1 ? ", 1 reply" : ", \(replies.count) replies"
+
+    return isResolved ? "\(who)\(replies), resolved" : "\(who)\(replies)"
+  }
 }
 
 extension [CodeThread] {

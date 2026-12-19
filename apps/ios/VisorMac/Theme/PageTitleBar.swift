@@ -1,0 +1,67 @@
+import SwiftUI
+
+// oxlint-disable-next-line visor/comments -- macOS Window menu and Mission Control read the window title
+/// The window keeps the title for its Window menu and Mission Control.
+struct PageTitleBar<TitleMenu: View>: ViewModifier {
+  let title: String
+  let more: String?
+  let subtitle: String?
+  let menu: TitleMenu?
+  @Environment(\.pageTitled) private var titled
+
+  @ViewBuilder
+  func body(content: Content) -> some View {
+    if titled {
+      content
+    } else {
+      let shown = [title, more].compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: " ")
+
+      content
+        .environment(\.pageTitled, true)
+        .navigationTitle(shown)
+        .navigationSubtitle(subtitle ?? "")
+        .toolbar(removing: .title)
+        .toolbar { ToolbarItem(placement: .navigation) { label(shown) }.sharedBackgroundVisibility(.hidden) }
+    }
+  }
+
+  @ViewBuilder
+  private func label(_ shown: String) -> some View {
+    if let menu {
+      Menu {
+        menu
+      } label: {
+        PageTitleLabel(title: shown, subtitle: subtitle)
+      }
+      .menuStyle(.button)
+      .buttonStyle(.plain)
+      .menuIndicator(.visible)
+      .fixedSize()
+    } else {
+      PageTitleLabel(title: shown, subtitle: subtitle)
+    }
+  }
+}
+
+struct PageTitleLabel: View {
+  let title: String
+  var subtitle: String?
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 1) {
+      Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.text)
+
+      if let subtitle, !subtitle.isEmpty {
+        Text(subtitle).font(.system(size: 12)).foregroundStyle(Palette.dim)
+      }
+    }
+    .lineLimit(1)
+    .padding(.leading, Space.xs)
+    .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(.isHeader)
+  }
+}
+
+extension EnvironmentValues {
+  @Entry var pageTitled = false
+}

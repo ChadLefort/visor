@@ -12,20 +12,20 @@ struct CalendarFilterMenu: View {
     Menu {
       Section("Kinds") {
         ForEach(PlannedItem.kinds) { kind in
-          Toggle(kind.label, isOn: shows(kind.id)).menuActionDismissBehavior(.disabled)
+          Toggle(kind.label, isOn: shows(kind.id)).keepsMenuOpen()
         }
       }
 
       Section("Calendars") {
         ForEach(offered, id: \.key) { calendar in
-          Toggle(calendar.name, isOn: shows(calendar.key)).menuActionDismissBehavior(.disabled)
+          Toggle(calendar.name, isOn: shows(calendar.key)).keepsMenuOpen()
         }
       }
 
       if !schedules.isEmpty {
         Section("Schedules") {
           ForEach(schedules) { cron in
-            Toggle(cron.title, isOn: shows(PlannedItem.cronKey(cron.id))).menuActionDismissBehavior(.disabled)
+            Toggle(cron.title, isOn: shows(PlannedItem.cronKey(cron.id))).keepsMenuOpen()
           }
         }
         .disabled(hidden.contains("run"))
@@ -40,17 +40,17 @@ struct CalendarFilterMenu: View {
     .accessibilityIdentifier("calendar-filter")
   }
 
-  private var offered: [CalendarInfo] { calendars.filter { $0.hidden != true } }
+  var offered: [CalendarInfo] { calendars.filter { $0.hidden != true } }
 
-  private var hidden: Set<String> { Self.hidden(hiddenKeys) }
+  var hidden: Set<String> { Self.hidden(hiddenKeys) }
 
-  private var anyHidden: Bool {
+  var anyHidden: Bool {
     let keys = PlannedItem.kinds.map(\.id) + offered.map(\.key) + schedules.map { PlannedItem.cronKey($0.id) }
 
     return keys.contains { hidden.contains($0) }
   }
 
-  private func shows(_ key: String) -> Binding<Bool> {
+  func shows(_ key: String) -> Binding<Bool> {
     Binding(
       get: { !hidden.contains(key) },
       set: { shown in

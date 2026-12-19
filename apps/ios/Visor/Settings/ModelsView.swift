@@ -7,7 +7,7 @@ struct ModelsView: View {
   @State private var pickingCommitModel = false
 
   var body: some View {
-    List {
+    SettingsList {
       Section("New chats start on") {
         ForEach(app.catalog.models) { model in
           Button {
@@ -37,7 +37,6 @@ struct ModelsView: View {
       }
       .listRowBackground(Palette.panel)
     }
-    .listScreen()
     .pageTitle("Models")
     .sheet(isPresented: $pickingCommitModel) {
       ModelPickerSheet(

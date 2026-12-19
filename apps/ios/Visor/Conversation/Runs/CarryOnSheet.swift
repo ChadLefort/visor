@@ -36,23 +36,12 @@ struct CarryOnSheet: View {
       }
       .listScreen()
       .navigationTitle("Carry on \(run.title)")
-      .navigationBarTitleDisplayMode(.inline)
+      .inlineBarTitle()
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
       }
-      .safeAreaInset(edge: .bottom) {
-        if let stage {
-          Button {
-            carryOn(to: stage.id)
-          } label: {
-            Text("Carry on to \(stage.name)").fontWeight(.semibold).frame(maxWidth: .infinity)
-          }
-          .buttonStyle(.glassProminent)
-          .foregroundStyle(Palette.onAccent)
-          .controlSize(.large)
-          .disabled(submission.sending)
-          .padding(16)
-        }
+      .sheetAction(stage.map { "Carry on to \($0.name)" }, disabled: submission.sending) {
+        if let stage { carryOn(to: stage.id) }
       }
     }
     .drawer()

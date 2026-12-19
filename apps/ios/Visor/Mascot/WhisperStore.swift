@@ -1,7 +1,6 @@
 import CryptoKit
 import Foundation
 import Observation
-import UIKit
 import VisorKit
 import WhisperCore
 
@@ -139,11 +138,8 @@ final class WhisperStore {
   func transcribe(samples: [Float]) async throws -> String {
     guard let model = activeModel, let url = fileURL(for: model) else { throw NotInstalled() }
 
-    // Ask Visor's island transcribes in the background, where iOS refuses GPU work.
-    let onGPU = UIApplication.shared.applicationState != .background
-
     return try await runner.transcribe(
-      samples: samples, modelPath: url.path, language: WhisperModel.language, onGPU: onGPU)
+      samples: samples, modelPath: url.path, language: WhisperModel.language, onGPU: Self.transcribesOnGPU)
   }
 
   private func fileURL(for model: WhisperModel) -> URL? {

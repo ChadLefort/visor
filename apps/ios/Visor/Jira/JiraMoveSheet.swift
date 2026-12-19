@@ -40,8 +40,8 @@ struct JiraMoveSheet: View {
       }
       .scrollContentBackground(.hidden)
       .navigationTitle("Move \(key)")
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
+      .inlineBarTitle()
+      .toolbar { ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } } }
       .overlay {
         if moves?.allSatisfy({ $0.status == status }) == true {
           ContentUnavailableView("No other statuses from here", systemImage: "arrow.triangle.branch")

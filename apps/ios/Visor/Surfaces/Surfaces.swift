@@ -1,9 +1,11 @@
 import ActivityKit
+import AppIntents
 import Foundation
+import UIKit
 import UserNotifications
 import VisorKit
 
-enum Surfaces {
+enum Surfaces: AppSurfaces {
   static func update(needs: Needs, dashboard: Dashboard?, client: VisorClient?) {
     let previous = AppGroup.snapshot
     let next = WidgetSnapshot.from(needs: needs, dashboard: dashboard, previous: previous)
@@ -13,13 +15,41 @@ enum Surfaces {
     if let dashboard { Task { await LiveActivities.sync(dashboard, client: client) } }
   }
 
-  static func badge(_ needs: Needs) {
+  static func arrived(_ needs: Needs) {
     if !needs.loading { Task { await badge(count: needs.rows.count) } }
   }
 
   static func badge(count: Int) async {
     try? await UNUserNotificationCenter.current().setBadgeCount(count)
   }
+
+  static func index(_ dashboard: Dashboard) { SpotlightIndex.shared.update(dashboard) }
+
+  static func approved() { NeedsSnippetIntent.reload() }
+
+  static func wear(icon: String?) {
+    guard UIApplication.shared.alternateIconName != icon else { return }
+
+    UIApplication.shared.setAlternateIconName(icon)
+  }
+
+  static func leave() {
+    AppGroup.pushKey?.clear()
+    AppGroup.save(.empty)
+    SpotlightIndex.shared.clear()
+    Task { await badge(count: 0) }
+  }
+
+  static func unregister(from client: VisorClient?) async { await Notifications.unregister(from: client) }
+
+  static func signedOut() { Notifications.forget() }
+
+  #if DEBUG
+    static func showDemo() {
+      if DemoMode.quickAsk { DemoMode.walkQuickAsk() }
+      if let activity = DemoMode.activity { DemoMode.showRuns(activity) }
+    }
+  #endif
 
   static func refresh(on client: VisorClient) async {
     let (updated, dashboard) = await WidgetSnapshot.fetch(using: client, previous: AppGroup.snapshot)

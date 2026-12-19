@@ -72,14 +72,15 @@ final class RexMachines {
   @ObservationIgnored private var asked = 0
 
   func machines(_ app: AppModel) -> [RexMachine] {
-    [shown].compactMap(\.self) + app.linkedRex.hosts(seenFrom: app.client?.server.origin).compactMap(\.machine)
+    [shown].compactMap(\.self)
+      + app.terminals.linkedRex.hosts(seenFrom: app.client?.server.origin).compactMap(\.machine)
   }
 
   func hosts(_ app: AppModel, order: String) -> [RexHost] {
     let link = app.group.link
     let shown = link.flatMap { link in app.viewing ?? link.members.first { $0.url == link.selfURL } }
     let shownID = shown?.url ?? TerminalsView.shownList
-    let others = app.linkedRex.hosts(seenFrom: app.client?.server.origin).filter { $0.id != shownID }
+    let others = app.terminals.linkedRex.hosts(seenFrom: app.client?.server.origin).filter { $0.id != shownID }
 
     return RexHostOrder(order).sorted([.shown(shown)] + others.map(RexHost.linked), id: \.id)
   }
@@ -99,9 +100,9 @@ final class RexMachines {
 
     async let others: Void = loadOthers(app)
 
-    await app.rex.load(client)
+    await app.terminals.rex.load(client)
 
-    shown = app.rex.sessions.flatMap { rex in
+    shown = app.terminals.rex.sessions.flatMap { rex in
       rex.available ? RexMachine(member: nil, name: Self.shownName(app), sessions: rex.sessions) : nil
     }
 
@@ -120,12 +121,12 @@ final class RexMachines {
     var skipped: Set<String> = []
 
     func publish() {
-      let last = app.linkedRex.hosts(seenFrom: origin)
+      let last = app.terminals.linkedRex.hosts(seenFrom: origin)
       let hosts = members.compactMap { member in
         skipped.contains(member.url) ? nil : Self.latest(found[member.url], last: last.first { $0.id == member.url })
       }
 
-      app.linkedRex.keep(hosts, seenFrom: origin)
+      app.terminals.linkedRex.keep(hosts, seenFrom: origin)
     }
 
     publish()
@@ -182,7 +183,7 @@ final class RexMachines {
       return nil
     }
 
-    let list = app.linkedRex.list(for: member)
+    let list = app.terminals.linkedRex.list(for: member)
 
     Task { await TerminalAgents.shared.load(client) }
     await list.load(client)

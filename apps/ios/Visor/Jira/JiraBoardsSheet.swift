@@ -64,7 +64,7 @@ struct JiraBoardsSheet: View {
       }
       .disabled(busy)
       .navigationTitle("Boards")
-      .navigationBarTitleDisplayMode(.inline)
+      .inlineBarTitle()
       .searchBar { SearchField("Find a board", text: $query) }
       .toolbar { toolbar }
       .overlay { overlay }
@@ -109,13 +109,18 @@ struct JiraBoardsSheet: View {
         Button("Set as default", systemImage: "star") { Task { await makeDefault(board) } }.swipe(.pin)
       }
     }
+    .pointerMenu {
+      if board.id != defaultId {
+        Button("Set as default", systemImage: "star") { Task { await makeDefault(board) } }
+      }
+    }
     .accessibilityAddTraits(board.id == current ? .isSelected : [])
   }
 
   @ToolbarContentBuilder
   private var toolbar: some ToolbarContent {
-    ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } }
-    ToolbarItem(placement: .topBarTrailing) {
+    ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } }
+    ToolbarItem(placement: .barTrailing) {
       Button("Refresh", systemImage: "arrow.clockwise") { Task { await refresh() } }.disabled(busy)
     }
   }

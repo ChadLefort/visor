@@ -19,3 +19,15 @@ public struct SessionUsage: Decodable, Sendable, Hashable {
   public let cacheHitPercent: Double?
   public let models: [Model]
 }
+
+public struct CacheMisses: Decodable, Sendable, Hashable {
+  public let count: Int
+  public let cost: Double
+  public let costLabel: String
+}
+
+extension VisorClient {
+  public func cacheMisses(_ key: String) async throws -> CacheMisses {
+    try await get(Self.conversationPath(key, "cache-misses"))
+  }
+}

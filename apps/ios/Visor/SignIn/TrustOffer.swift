@@ -40,7 +40,7 @@ struct TrustOffer: Identifiable {
     let check = fingerprint.map { " Its certificate's SHA-256 fingerprint is \($0)." } ?? ""
 
     return replaces
-      ? "This iPhone already trusts another certificate for \(host). Continue only if you reset Visor's certificate there."
+      ? "This \(ThisDevice.name) already trusts another certificate for \(host). Continue only if you reset Visor's certificate there."
         + check
       : "Continue only if this is your Visor. You'll sign in to it with its own password." + check
   }

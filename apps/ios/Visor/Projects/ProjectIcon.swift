@@ -15,12 +15,12 @@ struct ProjectIcon: View {
   @Environment(AppModel.self) private var app
   let project: Project
   var size: CGFloat = 18
-  @State private var favicon: UIImage?
+  @State private var favicon: PlatformImage?
 
   var body: some View {
     Group {
       if auto, let favicon {
-        Image(uiImage: favicon).resizable().scaledToFit()
+        Image(platform: favicon).resizable().scaledToFit()
       } else {
         Image(systemName: ProjectRules.symbol(project.icon ?? "auto") ?? "folder")
           .font(.system(size: size * 0.85, weight: .medium))

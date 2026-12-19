@@ -19,10 +19,12 @@ struct LoadingRing: View {
   var tint = Palette.accent
   var progress: Double?
   @Environment(\.accessibilityReduceMotion) private var still
+  @Environment(\.windowVisibility) private var window
 
   private let ring = LoadingRingRules.shared
 
   private var moving: Bool { progress == nil }
+  private var turning: Bool { moving && window.visible }
 
   var body: some View {
     let diameter = size.diameter
@@ -36,12 +38,12 @@ struct LoadingRing: View {
         .trim(from: 0, to: progress.map { min(1, max(0, $0)) } ?? ring.arc)
         .stroke(tint, style: StrokeStyle(lineWidth: line, lineCap: .round))
         .rotationEffect(.degrees(-90))
-        .keyframeAnimator(initialValue: 0.0, repeating: moving && !still) { arc, turn in
+        .keyframeAnimator(initialValue: 0.0, repeating: turning && !still) { arc, turn in
           arc.rotationEffect(.degrees(turn))
         } keyframes: { _ in
           LinearKeyframe(360, duration: ring.turn)
         }
-        .keyframeAnimator(initialValue: 1.0, repeating: moving && still) { arc, shade in
+        .keyframeAnimator(initialValue: 1.0, repeating: turning && still) { arc, shade in
           arc.opacity(shade)
         } keyframes: { _ in
           CubicKeyframe(ring.pulseOpacity, duration: ring.pulse)
@@ -51,8 +53,10 @@ struct LoadingRing: View {
       if diameter >= ring.lensFrom { lens(diameter: diameter) }
     }
     .frame(width: diameter, height: diameter)
-    // oxlint-disable-next-line visor/comments -- iOS navigation bars lift dark neutral colors on their glass to white unless the view draws as one image
-    .drawingGroup()
+    #if os(iOS)
+      // oxlint-disable-next-line visor/comments -- iOS navigation bars lift dark neutral colors on their glass to white unless the view draws as one image
+      .drawingGroup()
+    #endif
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("In progress")
   }
@@ -71,7 +75,7 @@ struct LoadingRing: View {
           .fill(lit ? tint : tint.glowDim)
           .frame(width: pupil, height: pupil)
           .offset(x: still || !moving ? 0 : (lens - pupil) * ring.pupilReach)
-          .keyframeAnimator(initialValue: 0.0, repeating: moving && !still) { pupil, turn in
+          .keyframeAnimator(initialValue: 0.0, repeating: turning && !still) { pupil, turn in
             pupil.rotationEffect(.degrees(turn))
           } keyframes: { _ in
             LinearKeyframe(360, duration: ring.orbit)

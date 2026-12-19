@@ -10,11 +10,11 @@ struct CronDetail: View {
   @State private var deleting = false
 
   var body: some View {
-    List {
+    SettingsList {
       if let cron { content(cron) }
     }
-    .listScreen()
     .pageTitle(cron?.title ?? "Cron")
+    .toggleStyle(.switch)
     .overlay {
       if cron == nil {
         ContentUnavailableView("Cron deleted", systemImage: "clock", description: Text("Its chats stay in Chat."))

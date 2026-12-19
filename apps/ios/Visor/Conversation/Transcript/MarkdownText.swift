@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 import VisorKit
 
 struct MarkdownText: View {
@@ -35,7 +34,7 @@ struct MarkdownText: View {
         }
 
         if let cursor, !text.contains(TypingUnits.cursorMark) {
-          Self.cursor(cursor, em: Self.em(.body)).padding(.top, blocks.isEmpty ? 0 : 6)
+          Self.cursor(cursor, em: ProseLook.em(.body)).padding(.top, blocks.isEmpty ? 0 : 6)
         }
       }
     }
@@ -110,7 +109,8 @@ struct MarkdownText: View {
       if let served = images.source(source) {
         Pictures(pictures: [.served(served)])
       } else {
-        Text("[Image not loaded\(alt.isEmpty ? "" : ": \(alt)")]").font(.subheadline).foregroundStyle(Palette.muted)
+        Text("[Image not loaded\(alt.isEmpty ? "" : ": \(alt)")]").font(ChatFont.subheadline).foregroundStyle(
+          Palette.muted)
       }
     }
   }
@@ -118,7 +118,7 @@ struct MarkdownText: View {
   // The web reads Markdown at 1.7 times its size; the system's body leaves about 5 points of that.
   private func paragraph(_ line: String, _ commits: [String: String], color: Color = Palette.text) -> some View {
     words(line, commits)
-      .font(.body)
+      .font(ProseLook.body)
       .foregroundStyle(color)
       .lineSpacing(MarkdownProse.bodySpacing)
       .textSelection(.enabled)
@@ -127,17 +127,15 @@ struct MarkdownText: View {
 
   private func heading(_ level: Int, _ line: String, _ commits: [String: String]) -> some View {
     words(line, commits, style: MarkdownProse.headingStyle(level))
-      .font(level == 1 ? .title3.weight(.semibold) : level == 2 ? .headline : .body.weight(.semibold))
+      .font(ProseLook.heading(level))
       .foregroundStyle(Palette.text)
       .textSelection(.enabled)
       .frame(maxWidth: hugs ? nil : .infinity, alignment: .leading)
   }
 
-  private func words(_ line: String, _ commits: [String: String], style: UIFont.TextStyle = .body) -> Text {
-    Self.words(line, cursor: cursor, em: Self.em(style), commits: commits)
+  private func words(_ line: String, _ commits: [String: String], style: PlatformFont.TextStyle = .body) -> Text {
+    Self.words(line, cursor: cursor, em: ProseLook.em(style), commits: commits)
   }
-
-  static func em(_ style: UIFont.TextStyle) -> CGFloat { UIFont.preferredFont(forTextStyle: style).pointSize }
 
   static func words(_ line: String, cursor: Bool?, em: CGFloat, commits: [String: String] = [:]) -> Text {
     guard let mark = line.range(of: TypingUnits.cursorMark) else { return Text(inline(line, commits: commits)) }
@@ -192,7 +190,7 @@ struct MarkdownText: View {
 
         if !word(before), !word(after) {
           text[range].link = url
-          text[range].font = .mono(15)
+          text[range].font = .mono(ProseLook.inlineCode)
           text[range].backgroundColor = Palette.panelLight
         }
 
@@ -222,9 +220,9 @@ struct MarkdownText: View {
       ?? AttributedString(line)
 
     for run in text.runs where run.inlinePresentationIntent?.contains(.code) == true {
-      text[run.range].font = .mono(15)
-      text[run.range].foregroundColor = Palette.string
-      text[run.range].backgroundColor = Palette.panelLight
+      text[run.range].font = .mono(ProseLook.inlineCode)
+      text[run.range].foregroundColor = ProseLook.codeText
+      text[run.range].backgroundColor = ProseLook.codeFill
     }
 
     if !commits.isEmpty { linkCommits(&text, commits) }
@@ -256,6 +254,7 @@ struct CodeBlock: View {
     .frame(maxWidth: .infinity, alignment: .leading)
     .background(Palette.panelDark, in: .rect(cornerRadius: 10))
     .overlay(RoundedRectangle(cornerRadius: 10).stroke(Palette.borderSubtle))
+    .copiesCode(code.replacingOccurrences(of: TypingUnits.cursorMark, with: ""))
   }
 
   @ViewBuilder
@@ -282,15 +281,56 @@ struct CodeBlock: View {
 struct MarkdownTable: View {
   let rows: [[String]]
   var cursor: Bool?
+  @State private var room: CGFloat = 0
 
   var body: some View {
+    if ProseLook.tableLines { lined } else { plain }
+  }
+
+  private var lined: some View {
+    let edge = Palette.text.opacity(0.1)
+
+    return ScrollView(.horizontal, showsIndicators: false) {
+      Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
+        ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+          if index > 0 { edge.frame(height: 1) }
+
+          GridRow {
+            ForEach(Array(row.enumerated()), id: \.offset) { column, cell in
+              MarkdownText.words(cell, cursor: cursor, em: ProseLook.em(.subheadline))
+                .font(index == 0 ? ProseLook.table.weight(.semibold) : ProseLook.table)
+                .foregroundStyle(Palette.text)
+                .fixedSize()
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(index == 0 ? Palette.text.opacity(0.05) : .clear)
+                .overlay(alignment: .leading) {
+                  if column > 0 { edge.frame(width: 1) }
+                }
+            }
+          }
+        }
+      }
+      .frame(minWidth: room, alignment: .leading)
+      .clipShape(.rect(cornerRadius: 10))
+      .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(edge) }
+    }
+    .onGeometryChange(for: CGFloat.self) {
+      $0.size.width
+    } action: {
+      room = $0
+    }
+  }
+
+  private var plain: some View {
     ScrollView(.horizontal, showsIndicators: false) {
       Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 8) {
         ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
           GridRow {
             ForEach(Array(row.enumerated()), id: \.offset) { _, cell in
-              MarkdownText.words(cell, cursor: cursor, em: MarkdownText.em(.subheadline))
-                .font(index == 0 ? .subheadline.weight(.semibold) : .subheadline)
+              MarkdownText.words(cell, cursor: cursor, em: ProseLook.em(.subheadline))
+                .font(index == 0 ? ProseLook.table.weight(.semibold) : ProseLook.table)
                 .foregroundStyle(index == 0 ? Palette.text : Palette.muted)
                 .fixedSize()
             }

@@ -54,20 +54,11 @@ struct CombineSheet: View {
       }
       .listScreen()
       .navigationTitle("Combine into one stack")
-      .navigationBarTitleDisplayMode(.inline)
+      .inlineBarTitle()
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
       }
-      .safeAreaInset(edge: .bottom) {
-        Button(action: combine) {
-          Text("Combine \(ticked.count) runs").fontWeight(.semibold).frame(maxWidth: .infinity)
-        }
-        .buttonStyle(.glassProminent)
-        .foregroundStyle(Palette.onAccent)
-        .controlSize(.large)
-        .disabled(submission.sending || ticked.count < 2)
-        .padding(16)
-      }
+      .sheetAction("Combine \(ticked.count) runs", disabled: submission.sending || ticked.count < 2, action: combine)
     }
     .drawer()
     .task { await loadStages() }
@@ -144,20 +135,11 @@ struct MoveRunSheet: View {
       }
       .listScreen()
       .navigationTitle("Move \(run.title)")
-      .navigationBarTitleDisplayMode(.inline)
+      .inlineBarTitle()
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
       }
-      .safeAreaInset(edge: .bottom) {
-        Button(action: move) {
-          Text("Move").fontWeight(.semibold).frame(maxWidth: .infinity)
-        }
-        .buttonStyle(.glassProminent)
-        .foregroundStyle(Palette.onAccent)
-        .controlSize(.large)
-        .disabled(submission.sending || target == nil)
-        .padding(16)
-      }
+      .sheetAction("Move", disabled: submission.sending || target == nil, action: move)
     }
     .drawer()
     .task {

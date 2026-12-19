@@ -12,25 +12,6 @@ struct RunView: View {
   @State private var rerunning = false
   @State private var log: GithubJob?
 
-  enum Rerun: Hashable {
-    case failed, all
-    case job(GithubJob)
-
-    var onlyJob: GithubJob? {
-      if case .job(let job) = self { return job }
-
-      return nil
-    }
-
-    var title: String {
-      switch self {
-      case .failed: "Re-run failed jobs"
-      case .all: "Re-run all jobs"
-      case .job: "Re-run job"
-      }
-    }
-  }
-
   var body: some View {
     List {
       if let detail {
@@ -47,7 +28,7 @@ struct RunView: View {
     }
     .listScreen()
     .pageTitle("Run", more: detail?.run.workflow, subtitle: "Run \(id)")
-    .navigationBarTitleDisplayMode(.inline)
+    .inlineBarTitle()
     .toolbar { toolbar }
     .overlay { ResourceStatus(resource: run, failure: "Can't read this run", ghosted: true) }
     .ringRefreshable { await load() }
@@ -140,7 +121,7 @@ struct RunView: View {
 
   @ToolbarContentBuilder
   private var toolbar: some ToolbarContent {
-    ToolbarItem(placement: .topBarTrailing) {
+    ToolbarItem(placement: .barTrailing) {
       confirmingRerun(
         Menu {
           Button(Rerun.failed.title, systemImage: "arrow.counterclockwise") { rerun = .failed }
@@ -166,7 +147,7 @@ struct RunView: View {
 
   private func confirmingRerun(_ control: some View, of job: GithubJob?) -> some View {
     control.confirmationDialog(
-      confirmTitle,
+      rerun?.question ?? "Re-run?",
       isPresented: Binding(get: { rerun != nil && rerun?.onlyJob?.id == job?.id }, set: { if !$0 { rerun = nil } }),
       titleVisibility: .visible,
       presenting: rerun
@@ -174,30 +155,11 @@ struct RunView: View {
       Button(choice.title) { Task { await start(choice) } }
       Button("Cancel", role: .cancel) {}
     } message: { choice in
-      Text(confirmMessage(choice))
+      Text(choice.warning(workflow: detail?.run.workflow))
     }
   }
 
   private var detail: GithubRunDetail? { run.value }
-
-  private var confirmTitle: String {
-    if case .job(let job) = rerun { return "Re-run \(job.name)?" }
-
-    return "\(rerun?.title ?? "Re-run")?"
-  }
-
-  private func confirmMessage(_ choice: Rerun) -> String {
-    let what =
-      switch choice {
-      case .job: "GitHub runs this job again on the same commit, along with any jobs that depend on it."
-      case .failed:
-        "GitHub starts a new attempt of \(detail?.run.workflow ?? "the workflow") on the same commit, rerunning failed jobs and their dependents."
-      case .all:
-        "GitHub starts a new attempt of \(detail?.run.workflow ?? "the workflow") on the same commit, including all jobs."
-      }
-
-    return "\(what) This uses the repository's Actions minutes."
-  }
 
   private func start(_ choice: Rerun) async {
     rerun = nil
@@ -205,15 +167,7 @@ struct RunView: View {
 
     defer { rerunning = false }
 
-    let started: Void? = await app.attempt("Couldn't re-run") { client in
-      switch choice {
-      case .job(let job): try await client.rerun(repository, job: job.id)
-      case .failed: try await client.rerun(repository, run: id, failedOnly: true)
-      case .all: try await client.rerun(repository, run: id, failedOnly: false)
-      }
-    }
-
-    if started != nil { await load() }
+    if await app.start(choice, repository: repository, run: id) { await load() }
   }
 
   private func load() async {
@@ -242,7 +196,7 @@ private struct JobLogSheet: View {
         ForEach(Array((log?.sections ?? []).enumerated()), id: \.offset) { index, section in
           DisclosureGroup(isExpanded: expanded(index)) {
             ScrollView(.horizontal) {
-              Text(section.lines.map(Self.shown).joined(separator: "\n"))
+              Text(GithubJobLog.shown(section.lines))
                 .font(.mono(12))
                 .foregroundStyle(Palette.text)
                 .textSelection(.enabled)
@@ -260,10 +214,10 @@ private struct JobLogSheet: View {
       }
       .scrollContentBackground(.hidden)
       .navigationTitle(job.name)
-      .navigationBarTitleDisplayMode(.inline)
+      .inlineBarTitle()
       .toolbar {
-        ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } }
-        if let log { ToolbarItem(placement: .topBarTrailing) { ShareLink(item: log.text) } }
+        ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } }
+        if let log { ToolbarItem(placement: .barTrailing) { ShareLink(item: log.text) } }
       }
       .overlay { ResourceStatus(resource: reading, failure: "Can't read the log", ghosted: true) }
       .task { await load() }
@@ -278,11 +232,6 @@ private struct JobLogSheet: View {
     Binding(
       get: { open.contains(index) },
       set: { shown in if shown { open.insert(index) } else { open.remove(index) } })
-  }
-
-  // gh stamps every line with its time, which the sheet leaves out.
-  private static func shown(_ line: String) -> String {
-    line.replacing(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z ?/, with: "")
   }
 
   private func load() async {

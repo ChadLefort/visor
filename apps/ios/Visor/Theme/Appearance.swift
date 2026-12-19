@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 import VisorKit
 
 enum Appearance {
@@ -33,8 +32,6 @@ enum Appearance {
       iconFollowsTheme && theme.id != VisorTheme.oneDark.id && VisorTheme.builtIn.contains(where: { $0.id == theme.id })
       ? "AppIcon-\(theme.id)" : nil
 
-    guard UIApplication.shared.alternateIconName != name else { return }
-
-    UIApplication.shared.setAlternateIconName(name)
+    Surfaces.wear(icon: name)
   }
 }

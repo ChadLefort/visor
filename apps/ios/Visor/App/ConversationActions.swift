@@ -1,4 +1,3 @@
-import AppIntents
 import Foundation
 import VisorKit
 
@@ -31,7 +30,7 @@ extension AppModel {
   /// Activity, widgets, Siri and notifications.
   func approve(_ key: String, stage: String, on client: VisorClient) async throws {
     try await client.approve(key, stage: stage)
-    NeedsSnippetIntent.reload()
+    Surfaces.approved()
   }
 
   func stop(_ key: String) {

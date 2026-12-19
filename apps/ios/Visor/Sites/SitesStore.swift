@@ -36,3 +36,7 @@ final class SitesStore {
     recents = []
   }
 }
+
+extension AppModel {
+  func openNewPage() { show([.sites, .newPage]) }
+}

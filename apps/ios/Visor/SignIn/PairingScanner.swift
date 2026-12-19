@@ -44,6 +44,10 @@ struct PairingScanner: UIViewControllerRepresentable {
 }
 
 struct PairingScannerSheet: View {
+  static let title = "Scan the code from Add a phone"
+  static let symbol = "qrcode.viewfinder"
+  static let hint = "scan its code"
+
   @Environment(\.dismiss) private var dismiss
   let found: (PairingLink) -> Void
 

@@ -57,6 +57,7 @@ struct Contract: Decodable, Sendable {
   let voiceMarker: String
   let dictation: DictationRules
   let rail: RailContract
+  let keys: KeysContract
   let weatherWords: [String: String]
   let search: SearchRules
   let snooze: SnoozeRules
@@ -68,6 +69,9 @@ struct Contract: Decodable, Sendable {
   let mascotGlow: MascotGlowRules
   let intro: MascotIntro
   let loadingRing: LoadingRingRules
+  let windowOpacity: WindowOpacity
+  let sidebarLimits: SidebarLimits
+  let desktopLayout: DesktopLayout
   let pullRefresh: PullRefreshRules
   let liveActivity: LiveActivityRules
   let badgeInk: BadgeInk
@@ -124,6 +128,26 @@ struct Contract: Decodable, Sendable {
   let pushEndpoints: PushEndpoints
   let presenceEveryMs: Int
   let backendRestart: BackendRestart.Rules
+  let browserPicks: BrowserPickRules
+  let deviceInputBatch: Int
+  let reviewStage: String
+  let workflowLimits: WorkflowLimits
+  let defaultWorkflowConfig: JSONValue
+  let backupKeep: KeepBounds
+  let backupRestartWaitMs: Int
+  let runPollMs: RunPoll
+  let keyRules: KeyRules
+  let sidePanes: SidePaneWidths
+  let stageCanvas: StageCanvasUnits
+  let themeEditor: ThemeEditorRules
+  let mcpTiers: [String: McpTierInfo]
+  let editors: EditorRules
+  let skillBlock: String
+  let commentIds: CommentIdRules
+  let settingsSections: SettingsSections
+  let setupSteps: [SetupStepWords]
+  let ownerMessage: OwnerMessageWidth
+  let memoryBudgets: MemoryBudgetRules
 
   // It ships inside the app, so one that doesn't read is a broken build, not something to carry on
   // without.
@@ -495,4 +519,153 @@ public struct ServerLimits: Decodable, Sendable {
   let attachments: AttachmentLimits
 
   public static var server: ServerLimits { Contract.shared.limits }
+}
+
+struct CommentIdRules: Decodable, Sendable {
+  let line: String
+  let hints: [String]
+}
+
+struct BrowserPickRules: Decodable, Sendable {
+  struct Receiver: Decodable, Sendable {
+    let pollMs: Int
+    let receiptMs: Int
+    let receipts: Int
+  }
+
+  let most: Int
+  let maxHtml: Int
+  let receiver: Receiver
+}
+
+extension BrowserPick {
+  public static var most: Int { Contract.shared.browserPicks.most }
+  public static var maxHtml: Int { Contract.shared.browserPicks.maxHtml }
+}
+
+extension DeviceInput {
+  public static var batch: Int { Contract.shared.deviceInputBatch }
+}
+
+struct WorkflowLimits: Decodable, Sendable {
+  let stages: Int
+  let instructions: Int
+}
+
+extension WorkflowDraft {
+  public static var stageLimit: Int { Contract.shared.workflowLimits.stages }
+  public static var instructionsLimit: Int { Contract.shared.workflowLimits.instructions }
+  public static var shippedDefault: WorkflowConfig? {
+    try? Contract.shared.defaultWorkflowConfig.decode(WorkflowConfig.self)
+  }
+}
+
+struct KeepBounds: Decodable, Sendable {
+  let min: Int
+  let max: Int
+}
+
+extension BackupsSnapshot {
+  public static var keepRange: ClosedRange<Int> { Contract.shared.backupKeep.min...Contract.shared.backupKeep.max }
+
+  public static var restartWait: Duration { .milliseconds(Contract.shared.backupRestartWaitMs) }
+}
+
+public struct RunPoll: Decodable, Sendable {
+  let running: Int
+  let idle: Int
+
+  public static var running: Duration { .milliseconds(Contract.shared.runPollMs.running) }
+}
+
+public struct SidePaneWidths: Decodable, Sendable {
+  public let min: Double
+  public let deviceWidth: Double
+
+  public static var shared: SidePaneWidths { Contract.shared.sidePanes }
+}
+
+public struct StageCanvasUnits: Decodable, Sendable {
+  public let slot: Double
+  public let laneDrop: Double
+  public let laneGutter: Double
+
+  public static var shared: StageCanvasUnits { Contract.shared.stageCanvas }
+}
+
+public struct ThemeEditorRules: Decodable, Sendable {
+  public struct PaletteLabel: Decodable, Sendable, Hashable, Identifiable {
+    public let key: String
+    public let label: String
+
+    public var id: String { key }
+  }
+
+  public struct SyntaxTheme: Decodable, Sendable, Hashable, Identifiable {
+    public let id: String
+    public let name: String
+    public let scheme: String
+  }
+
+  public let paletteLabels: [PaletteLabel]
+  public let syntaxThemes: [SyntaxTheme]
+  public let maxName: Int
+
+  public static var server: ThemeEditorRules { Contract.shared.themeEditor }
+}
+
+struct McpTierInfo: Decodable, Sendable {
+  let label: String
+  let description: String
+}
+
+extension McpClient.Tier {
+  public var title: String { Contract.shared.mcpTiers[rawValue]?.label ?? rawValue }
+  public var summary: String { Contract.shared.mcpTiers[rawValue]?.description ?? "" }
+}
+
+struct EditorRules: Decodable, Sendable {
+  struct SSHHost: Decodable, Sendable {
+    let max: Int
+    let pattern: String
+  }
+
+  let choices: [EditorChoice]
+  let sshHost: SSHHost
+  let targetPath: String
+  let launchTimeoutMs: Int
+}
+
+public struct EditorChoice: Decodable, Sendable, Hashable, Identifiable {
+  public let id: String
+  public let name: String
+  public let description: String?
+  public let remoteOverSsh: Bool
+  public let remoteNeeds: String?
+
+  public static var all: [EditorChoice] { Contract.shared.editors.choices }
+
+  public static var targetPath: String { Contract.shared.editors.targetPath }
+
+  public static var launchTimeout: TimeInterval { Double(Contract.shared.editors.launchTimeoutMs) / 1000 }
+
+  public static func acceptsSSHHost(_ host: String) -> Bool {
+    let rule = Contract.shared.editors.sshHost
+
+    return host.utf16.count <= rule.max
+      && (Contract.regex(rule.pattern).map { host.wholeMatch(of: $0) != nil } ?? false)
+  }
+}
+
+extension ServerText {
+  public static var poll: Duration { .milliseconds(Contract.shared.beszel.pollMs) }
+}
+
+public struct OwnerMessageWidth: Decodable, Sendable {
+  public let share: Double
+  public let widest: Double
+
+  public static var shared: OwnerMessageWidth { Contract.shared.ownerMessage }
+
+  public func width(in row: Double) -> Double { min(row * share, widest) }
 }

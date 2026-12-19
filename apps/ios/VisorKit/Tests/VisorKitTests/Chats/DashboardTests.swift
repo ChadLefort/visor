@@ -38,3 +38,18 @@ import Testing
   #expect(try JSONDecoder().decode(Dashboard.self, from: Data(captured.utf8)).messageSides == false)
   #expect(try JSONDecoder().decode(Dashboard.self, from: Data(sides.utf8)).messageSides == true)
 }
+
+@Test func carriesTheOwnersKeysAndVimMode() throws {
+  let captured = String(decoding: try fixture("dashboard.json"), as: UTF8.self)
+  let none = #""keybindings":{}"#
+  let set = captured.replacingOccurrences(
+    of: none, with: #""keybindings":{"app.palette":["Mod+Shift+p"],"vim":{"mappings":[]}},"vim":true"#)
+
+  #expect(captured.contains(none))
+  #expect(try JSONDecoder().decode(Dashboard.self, from: Data(captured.utf8)).keyPreferences == KeyPreferences())
+
+  let preferences = try JSONDecoder().decode(Dashboard.self, from: Data(set.utf8)).keyPreferences
+
+  #expect(preferences.vim)
+  #expect(preferences.keys.labels("app.palette") == ["⇧⌘P"])
+}

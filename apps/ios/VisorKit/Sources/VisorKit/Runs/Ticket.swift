@@ -39,6 +39,8 @@ public enum TicketKind: String, OpenEnum, Sendable, CaseIterable {
   public var label: String { Contract.shared.ticketKinds[rawValue]?.label ?? rawValue }
 
   public var hasStages: Bool { Contract.shared.ticketKinds[rawValue]?.stages != "none" }
+
+  public var hasPlanningStep: Bool { Contract.shared.ticketKinds[rawValue]?.stages == "all" }
 }
 
 struct TicketKindRules: Decodable, Sendable {
@@ -79,6 +81,7 @@ public struct StageResult: Decodable, Sendable, Hashable {
   public let outcome: String
   public let summary: String
   public let blockers: [String]?
+  public let returnedTo: String?
   public let recordedAt: String
   public let part: Part?
 
@@ -162,6 +165,7 @@ public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
   public let repository: String?
   public let workspace: String?
   public let workspaceRuntime: String?
+  public let workspaceMode: String?
   public let branch: String?
   public let pullRequest: PullRequest?
   public let pullRequests: [PullRequest]?
@@ -174,6 +178,7 @@ public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
   public let lane: String?
   public let runOf: RunOf?
   public let runs: [RunRow]?
+  public let runsWaiting: [RunWaiting]?
 
   public struct RunOf: Decodable, Sendable, Hashable {
     public let key: String
@@ -181,6 +186,13 @@ public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
 
   public struct RunRow: Decodable, Sendable, Hashable {
     public let key: String
+  }
+
+  public struct RunWaiting: Decodable, Sendable, Hashable {
+    public let key: String
+    public let summary: String
+    public let kind: String
+    public let since: String?
   }
 
   public struct Completion: Decodable, Sendable, Hashable {

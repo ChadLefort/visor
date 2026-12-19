@@ -11,6 +11,7 @@ public enum DeepLink: Codable, Sendable, Hashable {
   case terminal(String)
   case rex(session: String, block: String)
   case jira(String?)
+  case server(String)
   case pull(repository: String, number: Int)
   case run(repository: String, id: Int)
   case editor(directory: String, file: String)
@@ -57,6 +58,7 @@ public enum DeepLink: Codable, Sendable, Hashable {
 
       self = .rex(session: parts[0], block: parts[1])
     case "jira": self = .jira(parts.first)
+    case "servers": self = parts.first.map(DeepLink.server) ?? .servers
     case "github":
       if parts.count == 4, let number = Int(parts[3]) {
         let repository = "\(parts[0])/\(parts[1])"
@@ -106,6 +108,7 @@ public enum DeepLink: Codable, Sendable, Hashable {
       case .terminal(let id): "\(base)terminal/\(VisorClient.escape(id))"
       case .rex(let session, let block): "\(base)rex/\(VisorClient.escape(session))/\(VisorClient.escape(block))"
       case .jira(let key): "\(base)jira" + (key.map { "/\(VisorClient.escape($0))" } ?? "")
+      case .server(let id): "\(base)servers/\(VisorClient.escape(id))"
       case .pull(let repository, let number): "\(base)github/\(repository)/pull/\(number)"
       case .run(let repository, let id): "\(base)github/\(repository)/runs/\(id)"
       case .editor(let directory, let file): base + VisorClient.path("editor", ["folder": directory, "file": file])

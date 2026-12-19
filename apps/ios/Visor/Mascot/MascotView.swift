@@ -17,6 +17,7 @@ struct MascotView: View {
           .labelStyle(.iconOnly)
           .frame(width: 44, height: 44)
           .glassEffect(Palette.glass.interactive(), in: .circle)
+          .closesOnEscape()
 
         Spacer()
 
@@ -131,7 +132,7 @@ struct MascotView: View {
     .sensoryFeedback(.start, trigger: model.phase == .listening)
     .task {
       // The keyboard belongs to the screen under the mascot, which an overlay doesn't take it from.
-      UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+      app.dropFieldFocus()
       model.start(app, handsFree: handsFree, opening: app.mascot?.listening ?? .waiting)
     }
     .onChange(of: app.mascot?.listening == .whileHeld) { _, held in if !held { model.release() } }

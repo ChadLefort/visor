@@ -1,0 +1,134 @@
+import SwiftUI
+import VisorKit
+
+struct ReviewThread: View {
+  let thread: GithubThread
+  let images: ImagePolicy
+  let changing: Bool
+  let resolve: (Bool) -> Void
+  var reply: ((String) async -> Bool)?
+  @State private var opened = false
+  @State private var draft = ""
+  @State private var sending = false
+  @FocusState private var typing: Bool
+
+  private static let side = PageCard.side
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      if thread.resolved, !opened {
+        Button {
+          DeskMotion.panel { opened = true }
+        } label: {
+          HStack(spacing: Space.xs) {
+            Image(systemName: "checkmark").font(.system(size: 12, weight: .semibold))
+            Text("Resolved · \(thread.comments.count == 1 ? "1 comment" : "\(thread.comments.count) comments")")
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(Palette.dim)
+          }
+          .font(.system(size: 13, weight: .medium))
+          .foregroundStyle(Palette.green)
+          .padding(.horizontal, Self.side)
+          .frame(minHeight: 44)
+          .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue("Collapsed")
+      } else {
+        ForEach(Array(thread.comments.enumerated()), id: \.offset) { _, comment in
+          VStack(alignment: .leading, spacing: Space.xs) {
+            HStack(spacing: Space.xs) {
+              PersonPhoto(name: comment.author, photo: comment.avatar, source: .github, size: 20)
+              Text(comment.author).font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.text)
+              Text(ISO8601.date(comment.createdAt)?.ago ?? "").font(.system(size: 13)).foregroundStyle(Palette.dim)
+            }
+
+            GitHubText(text: comment.body, images: images).font(.system(size: 15)).textSelection(.enabled)
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .padding(.horizontal, Self.side)
+          .padding(.vertical, Space.sm)
+          .accessibilityElement(children: .contain)
+        }
+
+        if reply != nil { foot }
+      }
+    }
+  }
+
+  private var foot: some View {
+    HStack(spacing: Space.sm) {
+      if thread.replyable == true { replyField } else { Spacer(minLength: 0) }
+
+      ResolveThreadButton(thread: thread, changing: changing, resolve: resolve)
+    }
+    .padding(.horizontal, Self.side)
+    .padding(.top, 10)
+    .padding(.bottom, Space.sm)
+    .overlay(alignment: .top) { Rectangle().fill(Palette.borderSubtle).frame(height: 1) }
+  }
+
+  private var replyField: some View {
+    HStack(spacing: Space.xs) {
+      TextField("Reply", text: $draft, axis: .vertical)
+        .textFieldStyle(.plain)
+        .font(.system(size: 13.5))
+        .lineLimit(1...8)
+        .focused($typing)
+        .onSubmit(send)
+
+      Button("Send reply", systemImage: "arrow.up", action: send)
+        .labelStyle(.iconOnly)
+        .buttonStyle(.plain)
+        .font(.system(size: 11, weight: .bold))
+        .foregroundStyle(Palette.onAccent)
+        .frame(width: 24, height: 24)
+        .background(Palette.accent, in: .circle)
+        .opacity(blank ? 0.4 : 1)
+        .disabled(sending || blank)
+    }
+    .padding(.leading, Space.sm)
+    .padding(.trailing, 6)
+    .padding(.vertical, 6)
+    .frame(minHeight: 36)
+    .background(Color.black.opacity(0.22), in: .rect(cornerRadius: 12))
+    .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Palette.borderSubtle) }
+  }
+
+  private var blank: Bool { draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+  private func send() {
+    guard !blank, !sending else { return }
+
+    guard let reply else { return }
+
+    Task {
+      sending = true
+
+      if await reply(draft) {
+        draft = ""
+        typing = false
+      }
+
+      sending = false
+    }
+  }
+}
+
+struct ResolveThreadButton: View {
+  let thread: GithubThread
+  let changing: Bool
+  let resolve: (Bool) -> Void
+
+  var body: some View {
+    if thread.resolvable == true, !thread.resolved {
+      Button("Resolve", systemImage: "checkmark") { resolve(true) }
+        .buttonStyle(BoardButtonStyle(height: 28))
+        .disabled(changing)
+    } else if thread.unresolvable == true, thread.resolved {
+      Button("Unresolve", systemImage: "arrow.uturn.backward") { resolve(false) }
+        .buttonStyle(BoardButtonStyle(height: 28))
+        .disabled(changing)
+    }
+  }
+}

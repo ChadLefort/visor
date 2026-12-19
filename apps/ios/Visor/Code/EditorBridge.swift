@@ -30,9 +30,8 @@ final class EditorBridge {
     self.menu = menu
   }
 
-  func load(_ url: URL, in web: EditorWKWebView, client: VisorClient) {
+  func load(_ url: URL, in web: WKWebView, client: VisorClient) {
     self.web = web
-    web.editor = self
     ready = false
 
     let request = URLRequest(url: url.appending(queryItems: [.init(name: "theme", value: ThemeStore.shared.theme.id)]))
@@ -159,24 +158,6 @@ extension EditorCommand {
     case .search: "text.magnifyingglass"
     case .save: "square.and.arrow.down"
     }
-  }
-}
-
-final class EditorWKWebView: WKWebView {
-  weak var editor: EditorBridge?
-
-  override func buildMenu(with builder: any UIMenuBuilder) {
-    super.buildMenu(with: builder)
-
-    guard builder.system == .context, let menu = editor?.menu, !menu.isEmpty else { return }
-
-    let actions = menu.map { command in
-      UIAction(title: command.title, image: UIImage(systemName: command.symbol)) { [weak self] _ in
-        self?.editor?.run(command)
-      }
-    }
-
-    builder.insertSibling(UIMenu(title: "Visor", options: .displayInline, children: actions), beforeMenu: .standardEdit)
   }
 }
 

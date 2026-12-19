@@ -66,9 +66,9 @@ extension AppModel {
   // oxlint-disable-next-line visor/comments
   // The system sends the drop and the drag's end in either order.
   func endPaneMove(dropped: Bool) {
-    guard let mover = paneMove else { return }
+    guard let mover = terminals.paneMove else { return }
 
-    paneMove = nil
+    terminals.paneMove = nil
 
     guard dropped else { return }
 
@@ -108,8 +108,8 @@ private struct RexPaneMovable: ViewModifier {
       .onDragSessionUpdated { dragging in
         switch dragging.phase {
         case .initial, .active:
-          if app.paneMove?.block != pane.id {
-            app.paneMove = RexPaneMover(session: session, block: pane.id, name: name, target: target)
+          if app.terminals.paneMove?.block != pane.id {
+            app.terminals.paneMove = RexPaneMover(session: session, block: pane.id, name: name, target: target)
           }
         case .ending(let operation), .ended(let operation):
           app.endPaneMove(dropped: operation == .copy || operation == .move)

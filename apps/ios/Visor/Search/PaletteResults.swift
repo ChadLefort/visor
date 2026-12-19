@@ -1,0 +1,249 @@
+import SwiftUI
+import VisorKit
+
+struct PaletteEntry: Identifiable {
+  let id: String
+  let label: String
+  var detail: String?
+  var matched = false
+  var instance: LinkMember?
+  var mark: PaletteMark?
+  let run: () -> Void
+}
+
+enum PaletteMark {
+  case symbol(String)
+  case status(Ticket)
+  case brand(BrandMark)
+}
+
+struct PaletteSection {
+  let title: String
+  let entries: [PaletteEntry]
+  var note: String?
+}
+
+final class PaletteSearch {
+  let archived = Resource<[Ticket]>()
+  let issues = Resource<[JiraIssue]>()
+  let pulls = Resource<[PullResult]>()
+
+  func run(_ query: String, app: AppModel) async {
+    async let archive: Void = search(archived, query, on: true, app) { try await $0.archived(matching: $1) }
+    async let jira: Void = search(issues, query, on: app.reachable(.jira), app) { try await $0.searchJira($1) }
+    async let github: Void = search(pulls, query, on: app.reachable(.github), app) {
+      try await $0.get(LinkSearch.PullSource.search($1).path, as: [PullResult].self)
+    }
+
+    _ = await (archive, jira, github)
+  }
+
+  private func search<Found>(
+    _ found: Resource<[Found]>, _ query: String, on: Bool, _ app: AppModel,
+    _ read: (VisorClient, String) async throws -> [Found]
+  ) async {
+    let term = LinkSearch.term(query)
+
+    guard on, !term.isEmpty else { return found.set([]) }
+
+    await found.load(after: LinkSearch.pause, app.client) { try await read($0, term) }
+  }
+}
+
+struct PaletteResults {
+  let app: AppModel
+  let query: String
+  let search: PaletteSearch
+
+  var sections: [PaletteSection] {
+    let typed = !query.trimmingCharacters(in: .whitespaces).isEmpty
+    // oxlint-disable-next-line visor/comments -- Jira and GitHub searches answer slower than local ones
+    // Jira and GitHub answer last, so they go below and the rows above don't move when they arrive.
+    let all: [PaletteSection?] =
+      typed
+      ? [
+        PaletteSection(title: "Chats", entries: chats), PaletteSection(title: "Tickets", entries: tickets),
+        PaletteSection(title: "Linked", entries: linked), PaletteSection(title: "Archived", entries: archivedEntries),
+        PaletteSection(title: "Projects", entries: projects), openConversation,
+        PaletteSection(title: "Actions", entries: actions),
+        PaletteSection(title: "Go to", entries: places),
+        PaletteSection(title: "Jira", entries: issueEntries, note: search.issues.problem),
+        PaletteSection(title: "GitHub", entries: pullEntries, note: search.pulls.problem),
+      ]
+      : [
+        PaletteSection(title: "Recent chats", entries: Array(chats.prefix(3))), openConversation,
+        PaletteSection(title: "Actions", entries: actions),
+        PaletteSection(title: "Go to", entries: places), PaletteSection(title: "Tickets", entries: tickets),
+        PaletteSection(title: "Projects", entries: projects),
+      ]
+
+    return all.compactMap { section in
+      guard let section else { return nil }
+
+      let shown = section.entries.filter { matches($0) }
+
+      return shown.isEmpty && section.note == nil
+        ? nil : PaletteSection(title: section.title, entries: shown, note: section.note)
+    }
+  }
+
+  private var openConversation: PaletteSection? {
+    guard case .conversation(let key)? = app.path.last, let item = app.conversation(key) else { return nil }
+
+    return PaletteSection(
+      title: item.isChat ? "This chat" : "This conversation", entries: PaletteEntry.actions(for: item, app: app))
+  }
+
+  private var issueEntries: [PaletteEntry] {
+    (search.issues.value ?? []).map { issue in
+      PaletteEntry(
+        id: "jira:\(issue.key)", label: issue.summary, detail: issue.key, matched: true, mark: .brand(.jira)
+      ) {
+        app.show([.jira, .jiraIssue(issue.key)])
+      }
+    }
+  }
+
+  private var pullEntries: [PaletteEntry] {
+    (search.pulls.value ?? []).map { pull in
+      PaletteEntry(
+        id: "github:\(pull.url)", label: pull.title, detail: pull.name, matched: true, mark: .brand(.github)
+      ) {
+        app.show([.github, .pull(pull.repository, pull.number)])
+      }
+    }
+  }
+
+  private var open: [Ticket] {
+    (app.dashboard?.conversations ?? []).filter { !$0.isArchived }.newestFirst
+  }
+
+  private var chats: [PaletteEntry] {
+    open.filter(\.isChat).map { chat in
+      PaletteEntry(id: "chat:\(chat.key)", label: chat.summary, detail: "Chat", mark: .status(chat)) {
+        app.show([.conversation(chat.key)])
+      }
+    }
+  }
+
+  private var tickets: [PaletteEntry] {
+    open.filter { !$0.isChat }.map { ticket in
+      PaletteEntry(
+        id: "ticket:\(ticket.key)", label: ticket.summary, detail: ticket.shownKey, mark: .status(ticket)
+      ) {
+        app.show([.conversation(ticket.key)])
+      }
+    }
+  }
+
+  private var linked: [PaletteEntry] {
+    app.group.now.flatMap { now in
+      now.items.map { item in
+        PaletteEntry(
+          id: "linked:\(now.instance.url):\(item.key)", label: item.summary, detail: now.instance.name,
+          instance: now.instance
+        ) {
+          app.show([])
+          app.openLinked(item, on: now.instance)
+        }
+      }
+    }
+  }
+
+  private var archivedEntries: [PaletteEntry] {
+    (search.archived.problem == nil ? search.archived.value ?? [] : []).map { item in
+      PaletteEntry(
+        id: "archived:\(item.key)", label: item.summary, detail: item.shownKey ?? "Archived",
+        matched: true, mark: .symbol("archivebox")
+      ) {
+        app.show([.conversation(item.key)])
+      }
+    }
+  }
+
+  private var projects: [PaletteEntry] {
+    (app.dashboard?.projects ?? []).map { project in
+      PaletteEntry(
+        id: "project:\(project.path)", label: "New chat in \(project.name)", detail: "Project",
+        mark: .symbol("folder")
+      ) {
+        app.compose = NewChatRequest(directory: project)
+      }
+    }
+  }
+
+  private var actions: [PaletteEntry] {
+    [
+      PaletteEntry(id: "new-chat", label: "New chat", mark: .symbol("square.and.pencil")) {
+        app.compose = NewChatRequest()
+      },
+      PaletteEntry(id: "ask-visor", label: "Ask Visor", detail: "Voice", mark: .symbol("waveform")) {
+        app.openMascot()
+      },
+    ]
+      + (app.reachable(.sites)
+        ? [
+          PaletteEntry(id: "new-page", label: "New page", detail: "Browser", mark: .symbol("globe")) {
+            app.openNewPage()
+          }
+        ] : [])
+  }
+
+  private var places: [PaletteEntry] {
+    var entries = Place.allCases.filter(app.reachable).map { place in
+      PaletteEntry(
+        id: place.rawValue, label: place.title, detail: detail(place), mark: .symbol(place.symbol)
+      ) {
+        app.show(place.path)
+      }
+    }
+
+    entries += [
+      PaletteEntry(id: "archived", label: "Archived", mark: .symbol("archivebox")) {
+        app.show([.chats, .archived])
+      },
+      PaletteEntry(id: "settings", label: "Settings", mark: .symbol("gearshape")) { app.show([.settings]) },
+    ]
+
+    for instance in app.group.link?.others ?? [] {
+      entries.append(
+        PaletteEntry(
+          id: "instance:\(instance.url)", label: instance.name, detail: "Linked",
+          instance: instance
+        ) {
+          Task { await app.switchTo(instance) }
+        })
+    }
+
+    return entries
+  }
+
+  private func detail(_ place: Place) -> String? {
+    switch place {
+    case .needs: app.live.needs.rows.isEmpty ? nil : "\(app.live.needs.rows.count)"
+    default: place.caption
+    }
+  }
+
+  // MARK: Matching
+
+  private func matches(_ entry: PaletteEntry) -> Bool {
+    let typed = query.trimmingCharacters(in: .whitespaces)
+
+    guard !typed.isEmpty else { return true }
+
+    return entry.matched || entry.label.localizedStandardContains(typed)
+      || entry.detail?.localizedStandardContains(typed) == true
+  }
+
+  func lit(_ text: String) -> AttributedString {
+    var shown = AttributedString(text)
+    let typed = query.trimmingCharacters(in: .whitespaces)
+
+    if !typed.isEmpty, let range = shown.range(of: typed, options: .caseInsensitive) {
+      shown[range].foregroundColor = Palette.accent
+    }
+
+    return shown
+  }
+}

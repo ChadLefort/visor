@@ -17,6 +17,7 @@ final class MascotModel {
   private(set) var heard = ""
   private(set) var reply = ""
   private(set) var unsaid: String?
+  private(set) var asks = false
   private(set) var levels = VoiceLevels.resting
   private(set) var pauseEnds = false
 
@@ -32,6 +33,7 @@ final class MascotModel {
   @ObservationIgnored private var whisperActive = false
   @ObservationIgnored private var pauseWatch: Task<Void, Never>?
   @ObservationIgnored private var resting: Task<Void, Never>?
+  @ObservationIgnored private var typed: String?
 
   private static let heldRest: Duration = .seconds(60)
 
@@ -45,10 +47,27 @@ final class MascotModel {
     #if DEBUG
       if let demo = DemoMode.mascot {
         stop()
-        heard = "What needs me this morning?"
-        reply = "TEST-428 passed review and is ready to publish. PR #124 is approved and ready to merge."
-        phase = demo == "listening" ? .listening : demo == "thinking" ? .thinking : .speaking
+        heard =
+          demo == "bars"
+          ? ""
+          : demo == "hearing"
+            ? "Add a todo to review the release notes tomorrow and remind me after lunch"
+            : "What needs me this morning?"
+        asks = demo == "needs"
+        reply =
+          asks
+          ? "Start “Add a greeting banner” in test-chambers with the Feature workflow?"
+          : "TEST-428 passed review and is ready to publish. PR #124 is approved and ready to merge."
+        phase =
+          ["listening", "hearing", "bars"].contains(demo) ? .listening : demo == "thinking" ? .thinking : .speaking
         levels = demo == "thinking" ? VoiceLevels.thinking : DemoMode.demoVoiceLevels
+
+        if demo == "done" || asks {
+          talking = Task {
+            try? await Task.sleep(for: .seconds(1))
+            phase = .ready
+          }
+        }
 
         return
       }
@@ -60,6 +79,13 @@ final class MascotModel {
     stop()
     phase = .starting
     talking = Task { await talk(app) }
+  }
+
+  func ask(_ text: String) {
+    guard let app else { return }
+
+    typed = text
+    start(app, handsFree: handsFree)
   }
 
   func summoned() {
@@ -265,6 +291,16 @@ final class MascotModel {
     }
 
     guard !Task.isCancelled else { return session.stop() }
+
+    if let question = typed {
+      typed = nil
+      await answer(question, app: app, session: session)
+
+      guard !Task.isCancelled, !isFailed else { return session.stop() }
+
+      _ = session.take(skippingEcho: true)
+    }
+
     guard handsFree else { return hold(session) }
 
     defer { session.stop() }
@@ -359,6 +395,7 @@ final class MascotModel {
     heard = text
     reply = ""
     unsaid = nil
+    asks = false
     phase = .thinking
     levels = VoiceLevels.thinking
 
@@ -369,11 +406,13 @@ final class MascotModel {
     }
 
     do {
-      let speech = try await client.askVoice(text)
+      let answer = try await client.answerVoice(text)
+      let speech = answer.speech
 
       guard !Task.isCancelled else { return }
 
       reply = speech
+      asks = answer.listen
       phase = .speaking
       _ = session.take()
       let spoke = await session.speak(speech, client: client, every: .milliseconds(80)) { [weak self] in

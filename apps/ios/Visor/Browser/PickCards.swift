@@ -21,7 +21,7 @@ struct PickCards: View {
     }
     .accessibilityElement(children: .contain)
     .accessibilityLabel("Picked from the browser")
-    .fullScreenCover(item: $opened) {
+    .coversScreen(item: $opened) {
       PictureViewer(pictures: shots, selection: $0.index).environment(\.mediaClient, mediaClient)
     }
   }

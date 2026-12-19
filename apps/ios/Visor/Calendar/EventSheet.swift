@@ -3,11 +3,11 @@ import VisorKit
 
 struct EventSheet: View {
   @Environment(AppModel.self) private var app
-  @Environment(\.dismiss) private var dismiss
   @Environment(\.openURL) private var openURL
   let event: Occurrence
   let reminder: String?
   let changed: () -> Void
+  let close: () -> Void
   @State private var editing = false
   @State private var deleting = false
 
@@ -37,7 +37,7 @@ struct EventSheet: View {
           Section("Conversations") {
             ForEach(keys, id: \.self) { key in
               Button {
-                dismiss()
+                close()
                 app.path.append(.conversation(key))
               } label: {
                 Label(app.conversation(key)?.summary ?? key, systemImage: "bubble.left")
@@ -59,7 +59,7 @@ struct EventSheet: View {
             Button("Delete event", role: .destructive) { deleting = true }
               .eventDeletion(event, isPresented: $deleting) {
                 changed()
-                dismiss()
+                close()
               }
           }
           .listRowBackground(Palette.panel)
@@ -67,25 +67,25 @@ struct EventSheet: View {
       }
       .scrollContentBackground(.hidden)
       .navigationTitle("Event")
-      .navigationBarTitleDisplayMode(.inline)
+      .inlineBarTitle()
       .toolbar {
-        ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } }
+        ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { close() } }
 
         if case .visor = event.source {
-          ToolbarItem(placement: .topBarTrailing) { Button("Edit") { editing = true } }
-        }
-      }
-      .sheet(isPresented: $editing) {
-        if case .visor(let visor) = event.source {
-          EventEditor(event: visor, day: event.start, reminder: reminder) {
-            changed()
-            dismiss()
-          }
-          .failureAlert()
+          ToolbarItem(placement: .barTrailing) { Button("Edit") { editing = true } }
         }
       }
     }
-    .drawer()
+    .entryEditor(isPresented: $editing) {
+      if case .visor(let visor) = event.source {
+        EventEditor(event: visor, day: event.start, reminder: reminder) {
+          changed()
+          close()
+        } close: {
+          editing = false
+        }
+      }
+    }
   }
 
   private var when: String { EventWhen.text(start: event.start, end: event.end, allDay: event.allDay) }
@@ -122,11 +122,11 @@ private struct EventDeletion: ViewModifier {
 
 struct EventEditor: View {
   @Environment(AppModel.self) private var app
-  @Environment(\.dismiss) private var dismiss
   let event: VisorEvent?
   let reminderDefault: String?
   let calendars: CalendarList
   let saved: () -> Void
+  let close: () -> Void
   @State private var title: String
   @State private var allDay: Bool
   @State private var start: Date
@@ -140,10 +140,11 @@ struct EventEditor: View {
 
   init(
     event: VisorEvent?, day: Date, reminder: String?, calendars: CalendarList = CalendarList(),
-    saved: @escaping () -> Void
+    saved: @escaping () -> Void, close: @escaping () -> Void
   ) {
     self.event = event
     self.saved = saved
+    self.close = close
     reminderDefault = reminder
     self.calendars = calendars
     _reminder = State(initialValue: event?.reminder.flatMap(EventReminder.init))
@@ -202,28 +203,32 @@ struct EventEditor: View {
         .listRowBackground(Palette.panel)
 
         if google == nil {
-          LinkedSection(items: linked, remove: { change($0, set: false) }) { linking = true }
+          LinkedSection(items: linked, remove: { change($0, set: false) }, linking: $linking) { linkPicker }
         }
       }
+      .formStyle(.grouped)
       .scrollContentBackground(.hidden)
       .navigationTitle(event == nil ? "New event" : "Edit event")
-      .navigationBarTitleDisplayMode(.inline)
+      .inlineBarTitle()
       .toolbar {
-        ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } }
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { close() } }
+        ToolbarItem(placement: .barConfirm) {
           Button("Save", systemImage: "checkmark", action: save)
             .buttonStyle(.glassProminent)
             .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty)
         }
       }
     }
-    .drawer([.large])
-    .sheet(isPresented: $linking) {
-      LinkPicker(offer: offer, client: app.client, rules: rules) { choice, set in
-        change(choice, set: set)
+    #if !os(macOS)
+      .sheet(isPresented: $linking) { linkPicker }
+    #endif
+  }
 
-        return true
-      }
+  private var linkPicker: some View {
+    LinkPicker(offer: offer, client: app.client, rules: rules) { choice, set in
+      change(choice, set: set)
+
+      return true
     }
   }
 
@@ -283,6 +288,6 @@ struct EventEditor: View {
       saved()
     }
 
-    dismiss()
+    close()
   }
 }

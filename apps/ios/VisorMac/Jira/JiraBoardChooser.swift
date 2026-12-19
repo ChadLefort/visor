@@ -1,0 +1,139 @@
+import SwiftUI
+import VisorKit
+
+struct JiraBoardChooser: View {
+  @Environment(AppModel.self) private var app
+  let current: Int?
+  let saved: JiraBoards?
+  let pick: (Int) -> Void
+  let changed: () async -> Void
+  @State private var list = Resource<JiraBoardList>()
+  @State private var found = Resource<[JiraBoardSummary]>()
+  @State private var query = ""
+  @State private var busy = false
+  @State private var failed: [String] = []
+  @State private var keyed: Int?
+  @FocusState private var typing: Bool
+
+  private var typed: String { query.trimmingCharacters(in: .whitespaces) }
+  private var searches: Bool { list.value?.complete == false && !typed.isEmpty }
+  private var defaultId: Int? { saved?.defaultId }
+
+  private var opened: [JiraBoardSummary] {
+    let ids = Set(saved?.boards.compactMap(\.id) ?? [])
+
+    return typed.isEmpty ? (list.value?.boards ?? []).filter { ids.contains($0.id) } : []
+  }
+
+  private var shown: [JiraBoardSummary] {
+    ((searches ? found.value : list.value?.boards) ?? []).filter { $0.matches(typed) }
+  }
+
+  private var groups: [(title: String, note: String?, boards: [JiraBoardSummary])] {
+    let saved = opened.isEmpty ? [] : [(title: "Saved", note: String?.none, boards: opened)]
+
+    return saved + JiraBoardList.grouped(shown).map { ($0.name, $0.key, $0.boards) }
+  }
+
+  var body: some View {
+    PopoverPanel(width: PopoverWidth.rich) {
+      PickerSearch(prompt: "Find a board", text: $query, typing: $typing) {
+        if let first = groups.first?.boards.first { choose(first) }
+      }
+
+      if !failed.isEmpty {
+        Label("Couldn't read \(failed.joined(separator: ", ")) again.", systemImage: "exclamationmark.triangle.fill")
+          .font(.system(size: 13)).foregroundStyle(Palette.red).padding(Space.sm)
+      }
+
+      if let problem = status { PopoverNote(problem) }
+
+      ForEach(Array(groups.enumerated()), id: \.offset) { index, group in
+        if index > 0 { PopoverSeparator() }
+        PopoverHeading(group.title, note: group.note)
+
+        ForEach(group.boards) { board in
+          PopoverRow(
+            board.name, detail: board.id == defaultId ? "\(board.typeLabel) · Default" : board.typeLabel,
+            selected: board.id == current, highlighted: keyed == board.id
+          ) {
+            choose(board)
+          } lead: {
+            BrandMark.jira.image.resizable().renderingMode(.template).scaledToFit().frame(width: 14, height: 14)
+              .foregroundStyle(Palette.blue)
+          }
+          .contextMenu {
+            if board.id != defaultId {
+              Button("Set as default", systemImage: "star") { Task { await makeDefault(board) } }
+            }
+          }
+        }
+      }
+
+      PopoverSeparator()
+      PopoverRow("Refresh boards") {
+        Task { await refresh() }
+      } lead: {
+        Image(systemName: "arrow.clockwise").font(.system(size: 13)).foregroundStyle(Palette.muted)
+      }
+    }
+    .disabled(busy)
+    .popoverKeys(groups.flatMap { $0.boards.map(\.id) }, highlighted: $keyed) { id in
+      if let board = groups.lazy.flatMap(\.boards).first(where: { $0.id == id }) { choose(board) }
+    }
+    .onAppear { typing = true }
+    .task { await list.load(app.client) { try await $0.jiraBoardList() } }
+    .task(id: searches ? typed : "") {
+      guard searches else { return }
+
+      await found.load(after: LinkSearch.pause, app.client) { try await $0.searchJiraBoards(typed) }
+    }
+  }
+
+  private var status: String? {
+    if list.value?.boards.isEmpty == true { return "Jira has no boards you can see. Check your Jira access." }
+    if searches, found.value == nil { return found.problem ?? "Searching Jira…" }
+    if list.value == nil { return list.problem ?? "Reading boards…" }
+    if shown.isEmpty && opened.isEmpty { return "No board matches “\(typed)”." }
+
+    return nil
+  }
+
+  private func choose(_ board: JiraBoardSummary) {
+    Task {
+      busy = true
+
+      defer { busy = false }
+
+      let opened: Void? = await app.attempt("Couldn't open \(board.name)") { try await $0.openJiraBoard(board.id) }
+
+      if opened != nil { pick(board.id) }
+    }
+  }
+
+  private func makeDefault(_ board: JiraBoardSummary) async {
+    busy = true
+
+    defer { busy = false }
+
+    let made: Void? = await app.attempt("Couldn't make \(board.name) the default") {
+      try await $0.defaultJiraBoard(board.id)
+    }
+
+    if made != nil { await changed() }
+  }
+
+  private func refresh() async {
+    busy = true
+
+    defer { busy = false }
+
+    guard let listed = await app.attempt("Couldn't refresh the boards", { try await $0.refreshJiraBoards() }) else {
+      return
+    }
+
+    list.set(listed)
+    failed = listed.failed ?? []
+    await changed()
+  }
+}

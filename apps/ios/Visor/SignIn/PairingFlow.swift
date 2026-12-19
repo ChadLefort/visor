@@ -37,14 +37,14 @@ private struct ChangingServer: ViewModifier {
   func body(content: Content) -> some View {
     content
       .trustOfferAlert(shown: !app.signedOut && !app.changingServer)
-      .fullScreenCover(
+      .coversScreen(
         isPresented: Binding(
           get: { app.changingServer && !app.signedOut }, set: { if !$0 { app.stopChangingServer() } })
       ) {
         NavigationStack {
           SignInView()
             .toolbar {
-              ToolbarItem(placement: .topBarLeading) {
+              ToolbarItem(placement: .barClose) {
                 Button("Cancel", systemImage: "xmark") { app.stopChangingServer() }
               }
             }

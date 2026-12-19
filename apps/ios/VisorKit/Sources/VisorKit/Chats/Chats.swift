@@ -162,6 +162,8 @@ public struct StartedChat: Decodable, Sendable {
 
 extension VisorClient {
   public static let sessionPath = "/api/session"
+  public static let dashboardStreamPath = "/api/events"
+  public static let toolsPath = "/api/tools"
 
   public func session() async throws -> SessionState {
     let state: SessionState = try await get(Self.sessionPath)
@@ -177,7 +179,7 @@ extension VisorClient {
     try await get(Self.path("/api/needs", ["timeZone": TimeZone.current.identifier]))
   }
 
-  public func dashboardStream() -> LiveStream { LiveStream(client: self, path: "/api/events") }
+  public func dashboardStream() -> LiveStream { LiveStream(client: self, path: Self.dashboardStreamPath) }
 
   public func needsStream() -> LiveStream {
     LiveStream(client: self, path: Self.path("/api/needs/events", ["timeZone": TimeZone.current.identifier]))
@@ -186,7 +188,7 @@ extension VisorClient {
   public func githubInstalled() async throws -> Bool {
     nonisolated struct Tools: Decodable { let gh: Bool }
 
-    return try await get("/api/tools", as: Tools.self).gh
+    return try await get(Self.toolsPath, as: Tools.self).gh
   }
 
   /// Answers 404 until a photo is set.

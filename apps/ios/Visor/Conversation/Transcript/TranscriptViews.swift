@@ -71,47 +71,8 @@ struct TimelineRow: View {
   }
 }
 
-struct UserBubble: View {
-  @Environment(AppModel.self) private var app
-  let message: Message
-
-  var body: some View {
-    let sides = app.dashboard?.messageSides ?? false
-
-    HStack(alignment: .top, spacing: sides ? 10 : AssistantMark.gap) {
-      if sides {
-        Spacer(minLength: 40)
-        bubble
-
-        if app.ownerPhoto != nil { AccountAvatar(owner: app.owner, size: 26).padding(.top, 2) }
-      } else {
-        AccountAvatar(owner: app.owner, size: AssistantMark.size)
-        bubble
-        Spacer(minLength: 40)
-      }
-    }
-  }
-
-  private var bubble: some View {
-    let split = MessagePick.split(text: message.text, images: message.images ?? [])
-
-    return VStack(alignment: .leading, spacing: 10) {
-      if let note = VoiceNote(split.text) {
-        VoiceNoteView(note: note)
-      } else if !split.text.isEmpty {
-        MessageWithFiles(text: split.text)
-      }
-
-      if !split.images.isEmpty { Pictures(pictures: split.images.map(Picture.attached)) }
-
-      if !split.picks.isEmpty { PickCards(picks: split.picks) }
-    }
-    .padding(.horizontal, 14)
-    .padding(.vertical, 10)
-    .background(Palette.panelLight, in: .rect(cornerRadius: 18))
-    .accessibilityElement(children: .contain)
-    .accessibilityIdentifier("owner-message")
-  }
+extension EnvironmentValues {
+  @Entry var ownerMessageWidth: CGFloat?
 }
 
 struct MessageWithFiles: View {
@@ -153,15 +114,15 @@ struct AssistantRow<Avatar: View, Content: View>: View {
   }
 }
 
-extension AssistantRow where Avatar == StillMascot {
+extension AssistantRow where Avatar == AssistantAvatar {
   init(assistantName: String = "Visor", @ViewBuilder content: () -> Content) {
-    self.init(assistantName: assistantName, avatar: { StillMascot(size: AssistantMark.size) }, content: content)
+    self.init(assistantName: assistantName, avatar: { AssistantAvatar(size: AssistantMark.size) }, content: content)
   }
 }
 
-private enum AssistantMark {
+enum AssistantMark {
   static let size: CGFloat = 26
-  static let gap: CGFloat = 12
+  static let gap = ProseLook.avatarGap
 }
 
 extension View {
@@ -200,11 +161,7 @@ struct AssistantMessage<Avatar: View>: View {
       avatar
     } content: {
       VStack(alignment: .leading, spacing: 12) {
-        if showsName {
-          Text(assistantName)
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(Palette.muted)
-        }
+        if showsName { AssistantName(name: assistantName) }
 
         if !text.isEmpty { MarkdownText(text: text, images: .local) }
 
@@ -216,11 +173,21 @@ struct AssistantMessage<Avatar: View>: View {
   }
 }
 
-extension AssistantMessage where Avatar == StillMascot {
+extension AssistantMessage where Avatar == AssistantAvatar {
   init(text: String, images: [ImageAttachment] = [], assistantName: String = "Visor") {
     self.init(
-      text: text, images: images, assistantName: assistantName, showsName: assistantName != "Visor",
-      avatar: { StillMascot(size: AssistantMark.size) })
+      text: text, images: images, assistantName: assistantName,
+      showsName: ProseLook.namesVisor || assistantName != "Visor",
+      avatar: { AssistantAvatar(size: AssistantMark.size) })
+  }
+}
+
+struct AssistantName: View {
+  let name: String
+
+  var body: some View {
+    Text(name).font(ProseLook.assistantName).foregroundStyle(ProseLook.assistantNameColor)
+      .padding(.bottom, ProseLook.namesVisor ? -6 : 0)
   }
 }
 
@@ -232,11 +199,19 @@ struct StandaloneTool: View {
   var body: some View {
     if let result = call.result, let note = VoiceNote(ToolPresentation.readable(result.text)) {
       VoiceNoteView(note: note).underAssistant()
+    } else if ProseLook.toolLines {
+      VStack(alignment: .leading, spacing: 4) {
+        if let images = call.result?.images, !images.isEmpty {
+          Pictures(pictures: images.map(Picture.attached)).underAssistant()
+        }
+
+        ToolBatchView(calls: [call], onAsk: onAsk)
+      }
     } else if (call.result?.images ?? []).isEmpty {
       ToolCallRow(call: call)
         .onTapGesture { rows.show(call, onAsk: onAsk) }
-        .background(Palette.panel, in: .rect(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.borderSubtle))
+        .background(Palette.panel, in: .rect(cornerRadius: ProseLook.toolRadius))
+        .overlay(RoundedRectangle(cornerRadius: ProseLook.toolRadius).stroke(ProseLook.toolEdge))
         .underAssistant()
     } else {
       VStack(alignment: .leading, spacing: 4) {
@@ -261,12 +236,12 @@ struct NoteMessage: View {
         isError ? "Error" : (message.agent.map { "\($0.capitalized) reported" } ?? "Visor"),
         systemImage: isError ? "exclamationmark.triangle.fill" : (message.isReport ? "person.2" : "info.circle")
       )
-      .font(.footnote.weight(.semibold))
+      .font(ChatFont.footnote.weight(.semibold))
       .foregroundStyle(isError ? Palette.red : Palette.muted)
 
       if isError {
         Text(message.text)
-          .font(.subheadline)
+          .font(ChatFont.subheadline)
           .foregroundStyle(Palette.red)
           .textSelection(.enabled)
           .fixedSize(horizontal: false, vertical: true)
@@ -301,13 +276,13 @@ struct ToolCallRow: View {
             Image(systemName: shown.icon).foregroundStyle(Palette.dim)
           }
         }
-        .font(.footnote.weight(.semibold))
+        .font(ChatFont.footnote.weight(.semibold))
         .frame(width: 16)
 
         if let command = shown.command {
           Text(command).font(.mono(14)).foregroundStyle(Palette.text).lineLimit(1)
         } else {
-          Text(shown.label).font(.subheadline).foregroundStyle(Palette.muted)
+          Text(shown.label).font(ChatFont.subheadline).foregroundStyle(Palette.muted)
           Text(shown.subject).font(.mono(14)).foregroundStyle(shown.path == nil ? Palette.text : Palette.cyan)
             .lineLimit(1)
         }
@@ -325,7 +300,7 @@ struct ToolCallRow: View {
       }
 
       if !shown.note.isEmpty {
-        Text(shown.note).font(.footnote).foregroundStyle(Palette.red).lineLimit(2)
+        Text(shown.note).font(ChatFont.footnote).foregroundStyle(Palette.red).lineLimit(2)
       }
     }
     .padding(.horizontal, 14)
@@ -388,11 +363,15 @@ struct StageReportCard: View {
   let ticket: Ticket?
 
   var body: some View {
+    if ProseLook.toolLines { StageReportLine(report: report, ticket: ticket) } else { card }
+  }
+
+  private var card: some View {
     let stage = report.stage.map { ticket?.stageName($0) ?? $0 } ?? "Stage"
 
-    VStack(alignment: .leading, spacing: 8) {
+    return VStack(alignment: .leading, spacing: 8) {
       Label("\(stage) \(report.outcome)", systemImage: report.blocked ? "exclamationmark.circle" : "flag")
-        .font(.subheadline.weight(.semibold))
+        .font(ChatFont.subheadline.weight(.semibold))
         .foregroundStyle(report.blocked ? Palette.red : Palette.accent)
 
       if let summary = report.summary {
@@ -402,8 +381,107 @@ struct StageReportCard: View {
     .padding(14)
     .frame(maxWidth: .infinity, alignment: .leading)
     .panel(radius: 14)
+    .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(ProseLook.cardEdge))
     .underAssistant()
   }
+}
+
+struct ToolCallLine: View {
+  let call: ToolCall
+
+  var body: some View {
+    let shown = ToolPresentation(call)
+
+    HStack(spacing: 10) {
+      Group {
+        if call.running {
+          LoadingRing(size: .mini)
+        } else if shown.command != nil {
+          Text(">_").font(.mono(13, weight: .semibold)).tracking(-1)
+            .foregroundStyle(call.failed ? Palette.red : Palette.cyan)
+        } else {
+          Image(systemName: shown.icon).foregroundStyle(call.failed ? Palette.red : Palette.dim)
+        }
+      }
+      .font(ChatFont.footnote)
+      .frame(width: 16)
+
+      if let command = shown.command {
+        Text(command).font(.mono(14)).foregroundStyle(Palette.text).lineLimit(1).truncationMode(.tail)
+      } else {
+        Text(shown.label).font(ProseLook.tool).foregroundStyle(Palette.muted).lineLimit(1).fixedSize()
+        Text(shown.subject).font(.mono(14)).foregroundStyle(shown.path == nil ? Palette.text : Palette.cyan)
+          .lineLimit(1).truncationMode(.middle)
+      }
+
+      if !shown.note.isEmpty {
+        Text(shown.note).font(ChatFont.footnote).foregroundStyle(Palette.red).lineLimit(1)
+      }
+
+      Spacer(minLength: 0)
+
+      if shown.added + shown.removed > 0 {
+        HStack(spacing: 6) {
+          if shown.added > 0 { Text("+\(shown.added)").foregroundStyle(Palette.green) }
+          if shown.removed > 0 { Text("−\(shown.removed)").foregroundStyle(Palette.red) }
+        }
+        .font(.mono(13))
+      }
+    }
+  }
+}
+
+private struct StageReportLine: View {
+  @Environment(TranscriptRowState.self) private var rows
+  @Environment(\.accessibilityReduceMotion) private var still
+  @Environment(\.rowChange) private var change
+  let report: StageReport
+  let ticket: Ticket?
+
+  var body: some View {
+    let open = rows.isOpen(key)
+    let stage = report.stage.map { ticket?.stageName($0) ?? $0 } ?? ""
+    let summary = report.summary.map { " · " + $0.replacingOccurrences(of: "`", with: "") } ?? ""
+
+    VStack(alignment: .leading, spacing: 8) {
+      Button {
+        if let change, !still {
+          change { rows.toggle(key) }
+        } else {
+          withAnimation(Motion.unfold(still: still)) { rows.toggle(key) }
+        }
+      } label: {
+        HStack(spacing: 10) {
+          Image(systemName: report.blocked ? "exclamationmark.circle" : "flag")
+            .font(ChatFont.footnote)
+            .foregroundStyle(report.blocked ? Palette.red : Palette.dim)
+            .frame(width: 16)
+
+          Text(ToolCatalog.label("stage", action: "finish") ?? "").font(ProseLook.tool).foregroundStyle(Palette.muted)
+            .fixedSize()
+          Text(stage).font(.mono(13.5, weight: .medium)).foregroundStyle(Palette.text).fixedSize()
+          Text(report.outcome + summary).font(.mono(12.5)).foregroundStyle(Palette.dim).lineLimit(1)
+
+          Spacer(minLength: 0)
+
+          Image(systemName: "chevron.right")
+            .font(ChatFont.caption.weight(.semibold))
+            .foregroundStyle(Palette.dim)
+            .rotationEffect(.degrees(open ? 90 : 0))
+        }
+        .padding(.trailing, 14)
+        .frame(minHeight: ProseLook.toolHeight)
+        .contentShape(.rect)
+      }
+      .buttonStyle(.plain)
+      .accessibilityValue(open ? "Expanded" : "Collapsed")
+
+      if open, let text = report.summary { MarkdownText(text: text).padding(.leading, 26) }
+    }
+    .underAssistant()
+  }
+
+  private var key: String { "report:\(report.stage ?? ""):\(report.summary ?? "")" }
 }
 
 struct ToolSheet: View {
@@ -465,13 +543,13 @@ struct ToolSheet: View {
         }
       }
       .navigationTitle(call.running ? "Running" : shown.label)
-      .navigationBarTitleDisplayMode(.inline)
+      .inlineBarTitle()
       .toolbar {
-        ToolbarItem(placement: .topBarLeading) {
+        ToolbarItem(placement: .barClose) {
           Button("Close", systemImage: "xmark") { dismiss() }
         }
-        ToolbarItem(placement: .topBarTrailing) {
-          Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = output }
+        ToolbarItem(placement: .barTrailing) {
+          Button("Copy", systemImage: "doc.on.doc") { Clipboard.copy(output) }
         }
       }
     }
@@ -534,6 +612,7 @@ struct PendingText: View {
 }
 
 struct PendingBubble: View {
+  @Environment(\.ownerMessageWidth) private var widest
   let pending: PendingMessage
   let sendNow: () -> Void
   let withdraw: () -> Void
@@ -541,7 +620,8 @@ struct PendingBubble: View {
   var body: some View {
     VStack(alignment: .trailing, spacing: 6) {
       PendingText(text: pending.text)
-        .contextMenu {
+        .frame(maxWidth: widest, alignment: .trailing)
+        .rowActions {
           Button("Send now", systemImage: "paperplane", action: sendNow)
           Button("Withdraw", systemImage: "arrow.uturn.backward", action: withdraw)
         }
@@ -551,7 +631,7 @@ struct PendingBubble: View {
         Button("Send now", action: sendNow).foregroundStyle(Palette.accent)
         Button("Withdraw", action: withdraw).foregroundStyle(Palette.muted)
       }
-      .font(.caption)
+      .font(ChatFont.caption)
       .buttonStyle(.plain)
     }
     .frame(maxWidth: .infinity, alignment: .trailing)
@@ -564,36 +644,5 @@ struct WorkingLabel: LabelStyle {
       configuration.icon.font(.system(size: 6)).foregroundStyle(Palette.accent).symbolEffect(.pulse)
       configuration.title
     }
-  }
-}
-
-struct InstructionsRow: View {
-  @Environment(TranscriptRowState.self) private var rows
-  let message: Message
-  let stage: String?
-
-  var body: some View {
-    let open = rows.isOpen(message.id)
-
-    VStack(alignment: .leading, spacing: 10) {
-      Button {
-        withAnimation(.snappy) { rows.toggle(message.id) }
-      } label: {
-        HStack(spacing: 8) {
-          Image(systemName: "list.bullet.rectangle").foregroundStyle(Palette.dim)
-          Text(stage.map { "\($0) instructions" } ?? "Instructions").font(.subheadline).foregroundStyle(Palette.muted)
-          Image(systemName: open ? "chevron.down" : "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(
-            Palette.dim)
-        }
-      }
-      .buttonStyle(.plain)
-
-      if open {
-        MarkdownText(text: message.text)
-          .padding(14)
-          .background(Palette.panelDark, in: .rect(cornerRadius: 14))
-      }
-    }
-    .frame(maxWidth: .infinity, alignment: .leading)
   }
 }

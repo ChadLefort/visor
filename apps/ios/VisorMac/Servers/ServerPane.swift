@@ -1,0 +1,182 @@
+import SwiftUI
+import VisorKit
+
+struct ServerPane: View {
+  private static let chartLeast: CGFloat = 380
+  static let least = chartLeast * 2 + Space.lg + Space.pageMargin
+
+  @Environment(AppModel.self) private var app
+  let id: String
+  let name: String
+  @Binding var range: String
+  let inspect: (ContainerItem) -> Void
+  let close: () -> Void
+  @State private var reading = Resource<ServerDetail>()
+  @State private var width: CGFloat = 0
+
+  var body: some View {
+    let across = width >= Self.chartLeast * 2 + Space.lg ? 2 : 1
+
+    ScrollView {
+      VStack(alignment: .leading, spacing: Space.lg) {
+        VStack(alignment: .leading, spacing: Space.sm) {
+          HStack(spacing: Space.sm) {
+            Text(reading.value?.system.name ?? name).font(.system(size: 22, weight: .semibold))
+              .foregroundStyle(Palette.text).lineLimit(1)
+              .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: Space.md)
+            DeskSegments(label: "Range", selection: $range, choices: ServerRanges.all.map { ($0, $0) })
+
+            Button("Close", systemImage: "xmark", action: close)
+              .buttonStyle(ToolbarButtonStyle(iconOnly: true))
+              .help("Close the details (Esc)")
+          }
+
+          if let detail = reading.value {
+            Group(sections: ServerStatusSection(system: detail.system)) { sections in
+              ForEach(sections) { $0.content }
+            }
+          }
+        }
+        .padding(.bottom, Space.xs)
+
+        if let detail = reading.value {
+          if let problem = reading.problem { StaleReadings(error: problem, retry: load).padding(Space.md).boardCard() }
+
+          NowCard(system: detail.system)
+          SectionPanels(across: across) { ServerDetailCharts(detail: detail, range: range) }
+
+          if !detail.containers.isEmpty { ServerContainers(detail: detail, inspect: inspect) }
+        } else if reading.problem != nil {
+          ResourceStatus(resource: reading, failure: "Can't read \(name)").frame(maxWidth: .infinity).padding(.top, 80)
+        } else {
+          SectionPanels(across: across) { ServerDetailGhost(name: name) }
+        }
+      }
+      .onGeometryChange(for: CGFloat.self) {
+        $0.size.width
+      } action: {
+        width = $0
+      }
+      .padding(.top, Space.pageTop)
+      .padding(.bottom, Space.pageBottom)
+      .padding(.trailing, Space.pageMargin)
+    }
+    #if DEBUG
+      // oxlint-disable-next-line visor/comments -- -VisorShow is passed by the screenshot capture tooling
+      // For screenshots: `-VisorShow server-containers` keeps the pane at its foot, where the containers are.
+      .defaultScrollAnchor(DemoMode.panel == "server-containers" ? .bottom : nil)
+      .defaultScrollAnchor(DemoMode.panel == "server-containers" ? .bottom : nil, for: .sizeChanges)
+    #endif
+    .task(id: range) {
+      await load()
+      await reading.poll(app.client, every: ServerText.poll) { try await $0.server(id, range: range) }
+    }
+  }
+
+  private func load() async { await reading.load(app.client) { try await $0.server(id, range: range) } }
+}
+
+private struct NowCard: View {
+  private static let least: CGFloat = 240
+  private static let gap = Space.xxl
+
+  let system: ServersOverview.System
+  @State private var width: CGFloat = 0
+
+  var body: some View {
+    let fit = max(1, Int((width + Self.gap) / (Self.least + Self.gap)))
+
+    ServerPanel(title: "Now") {
+      Group(subviews: ServerNowMeters(system: system)) { meters in
+        let column = GridItem(.flexible(), spacing: Self.gap, alignment: .top)
+
+        LazyVGrid(
+          columns: Array(repeating: column, count: min(meters.count, fit)), alignment: .leading, spacing: Space.sm
+        ) {
+          meters
+        }
+      }
+      .onGeometryChange(for: CGFloat.self) {
+        $0.size.width
+      } action: {
+        width = $0
+      }
+    }
+  }
+}
+
+private struct ServerContainers: View {
+  let detail: ServerDetail
+  let inspect: (ContainerItem) -> Void
+  @State private var narrowing = ContainerNarrowing()
+
+  var body: some View {
+    let items = detail.containers.map {
+      ContainerItem(systemId: detail.system.id, systemName: detail.system.name, container: $0)
+    }
+    let shown = narrowing.apply(items)
+
+    ServerPanel(title: "Containers", note: "\(items.count) running") {
+      ContainerControls(narrowing: $narrowing, items: items)
+      ContainersTable(items: shown, showsHost: false, inspect: inspect, openHost: { _ in })
+        .frame(height: ContainersTable.height(rows: shown.count))
+    }
+  }
+}
+
+struct SectionPanels<Content: View>: View {
+  let across: Int
+  @ViewBuilder let content: Content
+
+  var body: some View {
+    Group(sections: content) { sections in
+      let all = Array(sections)
+      let rows = stride(from: 0, to: all.count, by: across).map { Array(all[$0..<min($0 + across, all.count)]) }
+
+      Grid(alignment: .topLeading, horizontalSpacing: Space.lg, verticalSpacing: Space.lg) {
+        ForEach(rows.indices, id: \.self) { index in
+          GridRow {
+            ForEach(rows[index]) { section in
+              panel(section).gridCellColumns(rows[index].count == 1 ? across : 1)
+            }
+          }
+        }
+      }
+    }
+  }
+
+  private func panel(_ section: SectionConfiguration) -> some View {
+    ServerPanel(title: nil, fills: true) {
+      if !section.header.isEmpty {
+        section.header.font(ServerType.chartTitle).foregroundStyle(Palette.muted)
+      }
+
+      section.content
+    }
+  }
+}
+
+struct ServerPanel<Content: View>: View {
+  let title: String?
+  var note: String?
+  var fills = false
+  @ViewBuilder let content: Content
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: Space.md) {
+      if let title {
+        HStack(alignment: .firstTextBaseline, spacing: Space.sm) {
+          Text(title).font(ServerType.chartTitle).foregroundStyle(Palette.muted).accessibilityAddTraits(.isHeader)
+          if let note { Text(note).font(ServerType.note).foregroundStyle(Palette.dim) }
+        }
+      }
+
+      content
+    }
+    .padding(.horizontal, CardLook.side)
+    .padding(.vertical, Space.lg)
+    .frame(maxWidth: .infinity, maxHeight: fills ? .infinity : nil, alignment: .topLeading)
+    .boardCard()
+  }
+}

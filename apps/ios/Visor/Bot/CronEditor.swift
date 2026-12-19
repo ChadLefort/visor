@@ -41,13 +41,15 @@ struct CronEditor: View {
         options
         CronRunOptions(draft: $draft)
       }
+      .formStyle(.grouped)
+      .toggleStyle(.switch)
       .scrollContentBackground(.hidden)
       .navigationTitle(cron == nil ? "New cron" : "Edit cron")
       .task { await discord.load(app.client) { try await $0.discord() } }
-      .navigationBarTitleDisplayMode(.inline)
+      .inlineBarTitle()
       .toolbar {
-        ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } }
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } }
+        ToolbarItem(placement: .barConfirm) {
           Button("Save", systemImage: "checkmark", action: save)
             .buttonStyle(.glassProminent)
             .disabled(draft.problem() != nil || saving)

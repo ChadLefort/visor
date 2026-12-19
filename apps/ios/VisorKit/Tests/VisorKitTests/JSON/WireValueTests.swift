@@ -44,6 +44,7 @@ import Testing
   #expect(try read([ModelLoginState.Status].self, #"["expired"]"#) == [.unknown("expired")])
   #expect(try read([LoginPrompt.Kind].self, #"["qr"]"#) == [.unknown("qr")])
   #expect(try read([ProviderUsage.ErrorCode].self, #"["RATE_LIMITED"]"#) == [.unknown("RATE_LIMITED")])
+  #expect(try read([InstructionsFile.State].self, #"["locked"]"#) == [.unknown])
 }
 
 @Test func aThinkingLevelFromANewerServerGoesBackUnchanged() throws {

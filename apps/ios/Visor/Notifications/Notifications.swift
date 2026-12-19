@@ -59,16 +59,6 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 }
 
 enum Notifications {
-  static let approve = NotificationButtons.server.actions.approve
-  static let reply = NotificationButtons.server.actions.reply
-  static let stop = NotificationButtons.server.actions.stop
-  static let rexAllow = NotificationButtons.server.actions.rexAllow
-  static let rexDeny = NotificationButtons.server.actions.rexDeny
-  static let rexOption1 = NotificationButtons.server.actions.rexOption1
-  static let rexOption2 = NotificationButtons.server.actions.rexOption2
-  static let rexOption3 = NotificationButtons.server.actions.rexOption3
-  static let rexReply = NotificationButtons.server.actions.rexReply
-
   static var categories: Set<UNNotificationCategory> {
     let actions: [String: UNNotificationAction] = [
       "approve": UNNotificationAction(identifier: approve, title: "Approve", options: [.authenticationRequired]),
@@ -180,14 +170,6 @@ enum Notifications {
     UIApplication.shared.unregisterForRemoteNotifications()
   }
 
-  /// Sends what the app reports on its own to this phone's own Visor, whichever one is shown. It stays
-  /// quiet on failure: an older server may not take it, and the owner can't act on it.
-  static func tell(_ client: VisorClient?, _ report: @escaping (VisorClient) async throws -> Void) {
-    guard let client else { return }
-
-    Task { try? await report(client) }
-  }
-
   /// Reads the actual aps-environment from the embedded provisioning profile so Release builds
   /// signed with a Development profile (such as local devicectl installs) still report sandbox.
   static let environment: String = {
@@ -273,25 +255,14 @@ enum Notifications {
       return
     }
 
-    switch response.actionIdentifier {
-    case approve:
-      if let key = push.key, let stage = push.stage {
-        await act("Couldn't approve", app) { try await app.approve(key, stage: stage, on: $0) }
-      }
-    case stop:
-      if let key = push.key { await act("Couldn't stop", app) { try await $0.stop(key) } }
-    case reply:
-      if let key = push.key, let text = (response as? UNTextInputNotificationResponse)?.userText, !text.isEmpty {
-        await act("Couldn't reply", app) { try await $0.sendMessage(text, to: key) }
-      }
-    default:
-      if let key = push.key {
-        app.openFound(.chat(key))
-      } else if let deepLink = push.path.flatMap(DeepLink.fromPath) {
-        app.openFound(deepLink)
-      } else if let link = push.url.flatMap(URL.init(string:)), link.scheme == "https" {
-        if !(await app.openRelayed(link)) { await UIApplication.shared.open(link) }
-      }
+    if await answer(response, key: push.key, stage: push.stage, app: app) { return }
+
+    if let key = push.key {
+      app.openFound(.chat(key))
+    } else if let deepLink = push.path.flatMap(DeepLink.fromPath) {
+      app.openFound(deepLink)
+    } else if let link = push.url.flatMap(URL.init(string:)), link.scheme == "https" {
+      if !(await app.openRelayed(link)) { await UIApplication.shared.open(link) }
     }
   }
 
@@ -352,16 +323,6 @@ enum Notifications {
     }
 
     return nil
-  }
-
-  private static func act(_ what: String, _ app: AppModel, _ action: (VisorClient) async throws -> Void) async {
-    guard let client = app.homeClient else {
-      app.failure = "\(what): \(NotSignedIn().localizedDescription)"
-
-      return
-    }
-
-    await app.attempt(what, on: client, action)
   }
 
   private static func deviceToken() async -> String {

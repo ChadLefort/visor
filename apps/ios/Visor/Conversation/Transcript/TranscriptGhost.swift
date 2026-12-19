@@ -142,7 +142,7 @@ private struct GhostTurnRow: View {
   private func toolRow(seed: Int) -> some View {
     HStack(spacing: 10) {
       RoundedRectangle(cornerRadius: 4).fill(Palette.border).frame(width: 14, height: 14)
-      Text(GhostSamples.line(seed)).font(.subheadline).lineLimit(1)
+      Text(GhostSamples.line(seed)).font(ChatFont.subheadline).lineLimit(1)
       Spacer(minLength: 0)
     }
     .padding(.horizontal, 14)

@@ -1,0 +1,182 @@
+import SwiftUI
+import VisorKit
+
+struct JiraColumn: View {
+  let column: ShownJiraColumn
+  let board: JiraBoard
+  let drag: BoardDrag
+  let linked: Set<String>
+  let runs: [String: String]
+  let chosen: String?
+  let onOpen: (JiraIssue) -> Void
+  let model: JiraBoardModel
+  let onMoved: () async -> Void
+  let onLift: (JiraIssue) -> Void
+  let onDrop: ([String]) -> Void
+  @State private var targeted = false
+
+  private var refuses: Bool { drag.refuses(column.name, on: board) }
+
+  var body: some View {
+    VStack(spacing: 0) {
+      JiraColumnHeader(column: column, board: board, drag: drag, look: Self.header)
+
+      ScrollView {
+        LazyVStack(spacing: Space.xs) {
+          if let notice = drag.notices[column.name] {
+            JiraNotice(text: notice) { drag.notices[column.name] = nil }
+          }
+
+          ForEach(column.issues) { issue in
+            JiraBoardCard(
+              issue: issue, column: column, board: board, linked: linked.contains(issue.key),
+              visor: runs[issue.key], chosen: chosen == issue.key, lifted: drag.lifted?.key == issue.key,
+              model: model, open: { onOpen(issue) }, moved: onMoved
+            )
+            .id(issue.key)
+            .draggable(issue.key) {
+              JiraCard(issue: issue, in: column, of: board, linked: false, look: .desk, visor: runs[issue.key])
+                .frame(width: 300)
+                .rotationEffect(.degrees(-2))
+                .shadow(color: .black.opacity(0.35), radius: 18, y: 10)
+            }
+            .onDragSessionUpdated { session in
+              switch session.phase {
+              case .initial, .active: if drag.carry(issue) { onLift(issue) }
+              case .ended, .dataTransferCompleted: drag.letGo(issue)
+              default: break
+              }
+            }
+          }
+
+          if targeted, !refuses {
+            RoundedRectangle(cornerRadius: JiraCard.Look.desk.radius)
+              .fill(Palette.accent.opacity(0.06))
+              .strokeBorder(Palette.accent.opacity(0.6), style: StrokeStyle(lineWidth: 1.5, dash: [6, 5]))
+              .frame(height: 120)
+              .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
+              .accessibilityHidden(true)
+          }
+
+          if column.issues.isEmpty, !targeted {
+            Text("Nothing here").font(.system(size: 12)).foregroundStyle(Palette.dim).padding(.vertical, Space.xl)
+          }
+        }
+        .padding(.horizontal, Space.sm)
+        .padding(.bottom, Space.sm)
+        .frame(minHeight: 88, alignment: .top)
+        .animation(DeskMotion.hover, value: targeted)
+      }
+      .scrollIndicators(.never)
+      .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: Self.radius, bottomTrailingRadius: Self.radius))
+    }
+    .jiraLane(targeted: targeted && !refuses)
+    .opacity(refuses ? 0.55 : 1)
+    .modifier(ColumnDrop(column: column.name, board: board, drag: drag, targeted: $targeted, onDrop: onDrop))
+    .onChange(of: targeted) { if targeted, !refuses { Haptics.alignment() } }
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel("\(column.name), \(column.issues.count) issues")
+  }
+
+  fileprivate static let radius: CGFloat = 20
+  static let header = JiraColumnHeader.Look(
+    title: .system(size: 14.5, weight: .medium), dot: 9, countPill: true,
+    padding: EdgeInsets(top: Space.md, leading: Space.md + 2, bottom: Space.sm, trailing: Space.md))
+}
+
+extension View {
+  func jiraLane(targeted: Bool = false) -> some View {
+    background(Palette.text.opacity(targeted ? 0.06 : 0.035), in: .rect(cornerRadius: JiraColumn.radius))
+      .overlay {
+        RoundedRectangle(cornerRadius: JiraColumn.radius)
+          .strokeBorder(targeted ? Palette.accent : Palette.text.opacity(0.06), lineWidth: targeted ? 1.5 : 1)
+      }
+  }
+}
+
+struct JiraIssueActions: View {
+  @Environment(\.openURL) private var openURL
+  let issue: JiraIssue
+  let open: () -> Void
+  let move: () -> Void
+
+  var body: some View {
+    Button("Open", systemImage: "arrow.up.left.and.arrow.down.right", action: open)
+    Button("Move to…", systemImage: "arrow.right.circle", action: move)
+
+    Divider()
+
+    if let link = issue.url.flatMap(URL.init(string:)) {
+      Button("Open in Jira", systemImage: "arrow.up.right.square") { openURL(link) }
+      Button("Copy link", systemImage: "link") { Clipboard.copy(link) }
+    }
+
+    Button("Copy key", systemImage: "doc.on.doc") { Clipboard.copy(issue.key) }
+  }
+}
+
+private struct JiraBoardCard: View {
+  let issue: JiraIssue
+  let column: ShownJiraColumn
+  let board: JiraBoard
+  let linked: Bool
+  let visor: String?
+  let chosen: Bool
+  let lifted: Bool
+  let model: JiraBoardModel
+  let open: () -> Void
+  let moved: () async -> Void
+  @State private var hovered = false
+
+  var body: some View {
+    JiraMoveAnchor(issue: issue, board: model, moved: moved) { move in card(move: move) }
+  }
+
+  private func card(move: @escaping () -> Void) -> some View {
+    // oxlint-disable-next-line visor/comments -- SwiftUI Button swallows the mouse-down a drag needs
+    // A Button keeps the mouse-down a drag starts with, so the card takes its click itself.
+    JiraCard(issue: issue, in: column, of: board, linked: linked, look: .desk, visor: visor)
+      .onTapGesture(perform: open)
+      .accessibilityAddTraits(.isButton)
+      .accessibilityAction(.default, open)
+      .overlay(alignment: .topTrailing) {
+        if hovered {
+          Button("Move to…", systemImage: "arrow.right.circle", action: move)
+            .labelStyle(.iconOnly)
+            .buttonStyle(.plain)
+            .foregroundStyle(Palette.muted)
+            .frame(width: 28, height: 28)
+            .background(Palette.panel, in: .rect(cornerRadius: Space.xs))
+            .padding(Space.xs)
+            .help("Move to another status")
+        }
+      }
+      .overlay {
+        if chosen {
+          RoundedRectangle(cornerRadius: JiraCard.Look.desk.radius).strokeBorder(Palette.accent, lineWidth: 2)
+        }
+      }
+      .opacity(lifted ? 0.4 : 1)
+      .onHover { hovered = $0 }
+      .itemActions {
+        JiraIssueActions(issue: issue, open: open, move: move)
+      } preview: {
+        JiraCard(issue: issue, in: column, of: board, linked: linked, look: .desk, visor: visor)
+      }
+      .accessibilityAction(named: "Move to…", move)
+  }
+}
+
+extension JiraCard.Look {
+  static let desk = JiraCard.Look(
+    spacing: 10, key: .mono(12.5), chip: .mono(12, weight: .medium),
+    summary: .system(size: 15, weight: .medium), summaryLineSpacing: 3, detail: .system(size: 12.5), avatar: 22,
+    unassigned: 15,
+    // oxlint-disable-next-line visor/comments -- Retina displays draw half points as whole pixels
+    // Half a point per cell is whole pixels on Retina.
+    mark: MascotLayer.canvas(showing: 25), markBox: 22,
+    padding: EdgeInsets(top: 14, leading: Space.sm, bottom: 14, trailing: Space.sm),
+    radius: 14,
+    border: Palette.borderSubtle, showsType: false, parentSummary: true, subtasksBesideKey: false, priorityMark: false,
+    outlinesMine: true, checksApproved: true)
+}

@@ -7,7 +7,6 @@ struct PullView: View {
   let repository: String
   let number: Int
   @State private var pull = Resource<GithubPullDetail>()
-  @State private var toggled: Set<Int> = []
   @State private var showsChecks = false
   @State private var reviewing = false
   @State private var merging: PullMergeChoice?
@@ -128,7 +127,9 @@ struct PullView: View {
         }
       }
 
-      if !detail.comments.isEmpty { comments(detail.comments) }
+      if !detail.comments.isEmpty {
+        PullComments(comments: detail.comments, images: .github(repository: repository, number: number))
+      }
 
       if let mergeNote, detail.pull.state == .open {
         SwipeCard(inset: 16) {
@@ -184,24 +185,6 @@ struct PullView: View {
     }
   }
 
-  static func reviewLabel(_ state: ReviewerState) -> String {
-    switch state {
-    case .requested: "Waiting"
-    case .approved: "Approved"
-    case .changes: "Changes requested"
-    case .commented: "Commented"
-    }
-  }
-
-  static func reviewTint(_ state: ReviewerState) -> Color {
-    switch state {
-    case .requested: Palette.yellow
-    case .approved: Palette.green
-    case .changes: Palette.red
-    case .commented: Palette.dim
-    }
-  }
-
   @ViewBuilder
   private func checks(_ detail: GithubPullDetail) -> some View {
     if detail.checks.isEmpty {
@@ -216,7 +199,7 @@ struct PullView: View {
         withAnimation(.snappy) { showsChecks.toggle() }
       } label: {
         HStack(spacing: 10) {
-          checksSummary(detail)
+          PullChecksSummary(detail: detail)
           RowChevron().rotationEffect(.degrees(showsChecks ? 90 : 0))
         }
       }
@@ -225,99 +208,7 @@ struct PullView: View {
       .accessibilityValue(showsChecks ? "Expanded" : "Collapsed")
 
       if showsChecks {
-        ForEach(GithubCheck.byWorkflow(detail.checks), id: \.workflow) { group in
-          ForEach(group.checks) { check in
-            if let run = check.runId {
-              NavigationLink(value: Route.run(repository, run)) {
-                HStack {
-                  checkRow(check, workflow: group.workflow)
-                  Spacer()
-                  RowChevron()
-                }
-              }
-              .buttonStyle(CardRowStyle())
-            } else if let link = check.url.flatMap(URL.init(string:)) {
-              Button {
-                openURL(link)
-              } label: {
-                HStack {
-                  checkRow(check, workflow: group.workflow)
-                  Spacer()
-                  Image(systemName: "arrow.up.right").font(.caption).foregroundStyle(Palette.dim)
-                }
-              }
-              .buttonStyle(CardRowStyle())
-            } else {
-              checkRow(check, workflow: group.workflow).cardRowSurface()
-            }
-          }
-        }
-      }
-    }
-  }
-
-  private func checksSummary(_ detail: GithubPullDetail) -> some View {
-    let states = Dictionary(grouping: detail.checks, by: \.state).sorted { $0.key.order < $1.key.order }
-    let overall = detail.pull.checks
-
-    return HStack(spacing: 10) {
-      CheckMark(state: overall)
-      Text("Checks").font(.mono(14)).foregroundStyle(Palette.text)
-      Spacer()
-      Text(states.map { "\($0.value.count) \($0.key.runLabel.lowercased())" }.joined(separator: " · "))
-        .font(.mono(12)).foregroundStyle(overall == .failed ? Palette.red : Palette.dim)
-    }
-  }
-
-  private func checkRow(_ check: GithubCheck, workflow: String) -> some View {
-    HStack(spacing: 10) {
-      CheckMark(state: check.state)
-      VStack(alignment: .leading, spacing: 1) {
-        Text(check.name).foregroundStyle(Palette.text)
-        Text(workflow).font(.caption).foregroundStyle(Palette.dim)
-      }
-    }
-    .padding(.leading, 12)
-  }
-
-  // Comments only grow, so a comment's place keeps what was opened or folded across a refresh.
-  @ViewBuilder
-  private func comments(_ comments: [GithubComment]) -> some View {
-    Text("Conversation").cardTitle()
-
-    SwipeCard(inset: 16) {
-      ForEach(Array(comments.enumerated()), id: \.offset) { offset, comment in
-        let folded = (comment.collapsed == true) != toggled.contains(offset)
-
-        VStack(alignment: .leading, spacing: 8) {
-          Button {
-            withAnimation(.snappy) {
-              if toggled.contains(offset) { toggled.remove(offset) } else { toggled.insert(offset) }
-            }
-          } label: {
-            HStack(spacing: 8) {
-              PersonPhoto(name: comment.author, photo: comment.avatar, source: .github, size: 24)
-              Text(comment.author).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
-              if let review = comment.review {
-                Text(Self.reviewLabel(review)).font(.caption.weight(.semibold)).foregroundStyle(
-                  Self.reviewTint(review))
-              }
-              Spacer()
-              Text(ISO8601.date(comment.createdAt)?.ago ?? "").font(.caption).foregroundStyle(Palette.dim)
-              Image(systemName: folded ? "chevron.right" : "chevron.down").font(.caption.weight(.semibold))
-                .foregroundStyle(Palette.dim)
-            }
-            .contentShape(.rect)
-          }
-          .buttonStyle(.plain)
-          .accessibilityValue(folded ? "Collapsed" : "Expanded")
-
-          if !folded {
-            GitHubText(text: comment.body, images: .github(repository: repository, number: number))
-          }
-        }
-        .padding(.vertical, 4)
-        .cardRowSurface()
+        PullCheckRows(repository: repository, checks: detail.checks)
       }
     }
   }
@@ -375,53 +266,5 @@ struct PullView: View {
 
   private func load() async {
     await pull.load(app.client) { try await $0.pull(repository, number) }
-  }
-}
-
-private struct PullStackSection: View {
-  let repository: String
-  let number: Int
-  let stack: GithubStack
-
-  var body: some View {
-    Text("Stack \(stack.number.issueReference)").cardTitle()
-
-    SwipeCard(inset: 46) {
-      ForEach(stack.pulls.reversed()) { part in
-        let current = part.number == number
-
-        NavigationLink(value: Route.pull(repository, part.number)) {
-          HStack(spacing: 10) {
-            HStack(alignment: .top, spacing: 10) {
-              StackStep { Text("\(part.position)").font(.mono(11, weight: .bold)) }
-                .accessibilityLabel("Part \(part.position) of \(stack.pulls.count)")
-              PullIcon(part: part).padding(.top, 1)
-              VStack(alignment: .leading, spacing: 2) {
-                Text(part.title).foregroundStyle(current ? Palette.accent : Palette.text).lineLimit(2)
-                let branch = Text(part.branch).font(.mono(11))
-
-                Text("\(part.number.issueReference) · \(branch)")
-                  .font(.caption).foregroundStyle(Palette.dim).lineLimit(1).truncationMode(.middle)
-              }
-            }
-
-            Spacer(minLength: 0)
-
-            if !current { RowChevron() }
-          }
-        }
-        .buttonStyle(CardRowStyle())
-        .disabled(current)
-        .accessibilityAddTraits(current ? .isSelected : [])
-      }
-
-      HStack(spacing: 10) {
-        StackStep { Image(systemName: "arrow.triangle.branch").font(.system(size: 10, weight: .semibold)) }
-        Text(stack.base).font(.mono(12)).foregroundStyle(Palette.muted)
-      }
-      .cardRowSurface()
-      .accessibilityElement(children: .combine)
-      .accessibilityLabel("Based on \(stack.base)")
-    }
   }
 }

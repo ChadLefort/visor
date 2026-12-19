@@ -27,6 +27,11 @@ struct HeldHeader: Equatable {
   let over: String?
 }
 
+struct HeaderLift {
+  let moved: (CGPoint?) -> Void
+  let dropped: (CGPoint) -> Bool
+}
+
 nonisolated private let landingHeight = headerPlusSize + 12
 
 struct HeaderLanding {

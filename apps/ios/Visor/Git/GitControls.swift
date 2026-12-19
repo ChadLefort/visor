@@ -36,6 +36,7 @@ struct GitBranchRow: View {
       }
       .contentShape(.rect)
     }
+    .branchMenuLook()
     .accessibilityLabel(spoken)
     .accessibilityIdentifier("git-branch")
   }

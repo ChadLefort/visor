@@ -1,187 +1,6 @@
 import SwiftUI
 import VisorKit
 
-struct CodeView: View {
-  @Environment(AppModel.self) private var app
-  @State private var directories = Resource<[CodeDirectory]>()
-
-  var body: some View {
-    List {
-      ForEach(directories.value ?? []) { directory in
-        NavigationLink(value: Route.directory(directory)) {
-          HStack(spacing: 12) {
-            RowIcon(symbol: directory.detail?.hasPrefix("Worktree") == true ? "arrow.triangle.branch" : "folder")
-
-            VStack(alignment: .leading, spacing: 1) {
-              Text(directory.name).font(.mono(15)).foregroundStyle(Palette.text).lineLimit(1)
-              if let detail = directory.detail { Text(detail).font(.caption).foregroundStyle(Palette.dim) }
-            }
-          }
-        }
-      }
-      .listRowBackground(Palette.panel)
-    }
-    .listScreen()
-    .pageTitle("Code")
-    .overlay {
-      if directories.value?.isEmpty == true {
-        ContentUnavailableView(
-          "No directories", systemImage: "folder", description: Text("Add a project in Visor to see its files here."))
-      } else {
-        ResourceStatus(resource: directories, failure: "Can't read the directories")
-      }
-    }
-    .task { await directories.load(app.client) { try await $0.codeDirectories() } }
-  }
-}
-
-struct DirectoryView: View {
-  @Environment(AppModel.self) private var app
-  let directory: CodeDirectory
-  @State private var mode = GitMode.files
-  @State private var git: GitModel
-  @State private var fileQuery = ""
-  @State private var historyQuery = ""
-
-  init(directory: CodeDirectory) {
-    self.directory = directory
-    _git = State(initialValue: GitModel(target: .directory(directory.path)))
-  }
-
-  var body: some View {
-    Group {
-      switch mode {
-      case .files: DirectoryFiles(directory: directory, query: fileQuery)
-      case .changes: GitChangesList(git: git, client: app.client) { git.opening = .file($0.path, staged: $1) }
-      case .history: GitHistoryList(git: git, client: app.client, query: historyQuery) { git.opening = .commit($0) }
-      }
-    }
-    .pageTitle(directory.name, subtitle: directory.detail ?? "")
-    .navigationBarTitleDisplayMode(.inline)
-    .pinnedBar(.top) { GitModePicker(mode: $mode, git: git) }
-    .searchInBar(text: mode == .files ? $fileQuery : $historyQuery, enabled: mode != .changes) {
-      if mode == .files {
-        SearchField("Files", text: $fileQuery, identifier: "file-search")
-      } else {
-        GitHistorySearch(git: git, client: app.client, text: $historyQuery)
-      }
-    }
-    .pinnedBar(.bottom, inset: false) {
-      if mode == .changes {
-        GitActionBar {
-          Button("Ask Visor to commit", systemImage: "sparkles") { Task { await git.askVisor(.commit, app.client) } }
-            .disabled(git.status.value.map { $0.staged.isEmpty && $0.unstaged.isEmpty } ?? true)
-
-          Button("Commit", systemImage: "checkmark.circle") { git.composingCommit = true }
-            .buttonStyle(.glassProminent)
-            .disabled(git.status.value?.staged.isEmpty ?? true)
-            .accessibilityIdentifier("git-commit")
-        }
-      }
-    }
-    .toolbar {
-      if mode != .files { ToolbarItem(placement: .topBarTrailing) { GitMenu(git: git, client: app.client) } }
-    }
-    .gitPrompts(git, client: app.client, isActive: git.opening == nil)
-    .gitDestinations(git, client: app.client)
-    // Off the app's path, where the tab bar's rule can't see it, so this chat hides the bar itself.
-    .navigationDestination(item: Binding(get: { git.asked }, set: { git.asked = $0 })) {
-      ConversationView(key: $0).toolbarVisibility(.hidden, for: .tabBar)
-    }
-    .task { await git.refresh(app.client) }
-  }
-}
-
-private struct DirectoryFiles: View {
-  @Environment(AppModel.self) private var app
-  let directory: CodeDirectory
-  let query: String
-  @State private var tree = Resource<CodeTree>()
-  @State private var layout: FileTree?
-  @State private var browsing = FileTree.Browsing()
-
-  var body: some View {
-    let rows = layout?.rows(browsing) ?? []
-
-    List {
-      if !rows.isEmpty {
-        Section {
-          FileTreeRows(rows: rows, browsing: $browsing) { fileRow($0) }
-        }
-        .listRowBackground(Palette.panel)
-      }
-    }
-    .listScreen()
-    .onChange(of: query, initial: true) { browsing.query = query }
-    .onChange(of: browsing.open) { OpenDirectories.keep(browsing.open, for: directory.path) }
-    .toolbar {
-      ToolbarItem(placement: .topBarTrailing) {
-        Button("Collapse all", systemImage: "rectangle.compress.vertical") { browsing.open = [] }
-          .disabled(browsing.open.isEmpty || browsing.searching)
-      }
-    }
-    .overlay {
-      if layout != nil, browsing.searching, rows.isEmpty {
-        ContentUnavailableView.search(text: browsing.query)
-      } else {
-        ResourceStatus(resource: tree, failure: "Can't read \(directory.name)")
-      }
-    }
-    .task {
-      browsing.open = OpenDirectories.read(directory.path)
-      await load()
-    }
-    .ringRefreshable { await load() }
-  }
-
-  private func fileRow(_ row: FileTree.Row) -> some View {
-    NavigationLink(value: Route.editor(directory, row.path)) {
-      FileTreeLabel(row: row) {
-        if let status = row.status {
-          Text(FileIcon.letter(status)).font(.mono(12, weight: .bold)).foregroundStyle(FileIcon.tint(status))
-        }
-      }
-    }
-    .accessibilityIdentifier("file:\(row.path)")
-  }
-
-  private func load() async {
-    await tree.load(app.client) { try await $0.codeTree(directory.path) }
-
-    guard let read = tree.value else { return }
-
-    layout = await Task.detached { FileTree(read) }.value
-  }
-}
-
-enum OpenDirectories {
-  private struct Kept: Codable {
-    let folder: String
-    let open: [String]
-  }
-
-  private static let limit = 30
-  private static let keptKey = AccountDefaults.key("codeOpenFolders")
-
-  private static var kept: [Kept] {
-    UserDefaults.standard.data(forKey: Self.keptKey)
-      .flatMap { try? JSONDecoder().decode([Kept].self, from: $0) } ?? []
-  }
-
-  static func read(_ directory: String) -> Set<String> {
-    Set(kept.first { $0.folder == directory }?.open ?? [])
-  }
-
-  static func keep(_ open: Set<String>, for directory: String) {
-    let others = kept.filter { $0.folder != directory }
-    let next = (open.isEmpty ? others : [Kept(folder: directory, open: open.sorted())] + others).prefix(limit)
-
-    if let data = try? JSONEncoder().encode(Array(next)) {
-      UserDefaults.standard.set(data, forKey: Self.keptKey)
-    }
-  }
-}
-
 struct FileView: View {
   @Environment(AppModel.self) private var app
   let directory: CodeDirectory
@@ -205,7 +24,7 @@ struct FileView: View {
     }
     .screenBackground()
     .navigationTitle(path.split(separator: "/").last.map(String.init) ?? path)
-    .navigationBarTitleDisplayMode(.inline)
+    .inlineBarTitle()
     .navigationBarBackButtonHidden(editing)
     .toolbar { toolbar }
     .sensoryFeedback(.success, trigger: saved)
@@ -262,9 +81,8 @@ struct FileView: View {
       .font(.mono(14))
       .foregroundStyle(Palette.text)
       .scrollContentBackground(.hidden)
-      .autocorrectionDisabled()
-      .textInputAutocapitalization(.never)
-      .keyboardType(.asciiCapable)
+      .verbatimInput()
+      .keyboardKeys(.asciiCapable)
       .focused($typing)
       .padding(.horizontal, 8)
       .toolbar {
@@ -280,11 +98,11 @@ struct FileView: View {
   @ToolbarContentBuilder
   private var toolbar: some ToolbarContent {
     if editing {
-      ToolbarItem(placement: .topBarLeading) {
+      ToolbarItem(placement: .barLeading) {
         Button("Cancel") { editing = false }
       }
 
-      ToolbarItem(placement: .topBarTrailing) {
+      ToolbarItem(placement: .barTrailing) {
         Menu {
           Button("Save", systemImage: "square.and.arrow.down") { save(format: false) }
           Button("Format and save", systemImage: "wand.and.stars") { save(format: true) }
@@ -308,7 +126,7 @@ struct FileView: View {
         }
       }
 
-      ToolbarItemGroup(placement: .topBarTrailing) {
+      ToolbarItemGroup(placement: .barTrailing) {
         if let text, file.value?.revision != nil {
           Button("Edit", systemImage: "pencil") {
             draft = text
@@ -371,10 +189,7 @@ struct CodeLine: View {
   // oxlint-disable-next-line visor/comments
   // A lazy stack is only as wide as the rows it has drawn, so it's sized to the widest line up front.
   static func width(_ lines: [String]) -> CGFloat {
-    let face = UIFont(name: Fonts.monoFace, size: 13) ?? .monospacedSystemFont(ofSize: 13, weight: .regular)
-    // oxlint-disable-next-line visor/comments
-    // Scaled as SwiftUI scales a custom font.
-    let font = UIFontMetrics(forTextStyle: .body).scaledFont(for: face)
+    let font = CodeFont.scaled(13)
     let widest = lines.sorted { $0.count > $1.count }.prefix(20).map { line in
       (line.replacingOccurrences(of: "\t", with: "        ") as NSString).size(withAttributes: [.font: font]).width
     }

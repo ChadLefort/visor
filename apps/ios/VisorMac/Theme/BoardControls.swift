@@ -1,0 +1,154 @@
+import SwiftUI
+
+struct BoardSwitchStyle: ToggleStyle {
+  @Environment(\.isEnabled) private var enabled
+
+  func makeBody(configuration: Configuration) -> some View {
+    Button {
+      configuration.isOn.toggle()
+    } label: {
+      Capsule()
+        .fill(configuration.isOn ? Palette.accent : Palette.text.opacity(0.15))
+        .frame(width: 40, height: 24)
+        .overlay(alignment: configuration.isOn ? .trailing : .leading) {
+          Circle().fill(.white).frame(width: 20, height: 20).padding(2).shadow(
+            color: .black.opacity(0.25), radius: 1, y: 1)
+        }
+        .animation(DeskMotion.enter, value: configuration.isOn)
+        .opacity(enabled ? 1 : 0.5)
+    }
+    .buttonStyle(.plain)
+    .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label } }
+  }
+}
+
+struct BoardSlider: View {
+  @Binding var value: Double
+  let range: ClosedRange<Double>
+  var width: CGFloat = 260
+  @FocusState private var focused: Bool
+
+  var body: some View {
+    let span = range.upperBound - range.lowerBound
+    let share = span > 0 ? (min(max(value, range.lowerBound), range.upperBound) - range.lowerBound) / span : 0
+
+    ZStack(alignment: .leading) {
+      Capsule().fill(Palette.text.opacity(0.12)).frame(height: 4)
+      Capsule().fill(Palette.accent).frame(width: width * share, height: 4)
+      Circle()
+        .fill(.white)
+        .frame(width: 20, height: 20)
+        .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
+        .offset(x: (width - 20) * share)
+    }
+    .frame(width: width, height: 20)
+    .contentShape(.rect)
+    .gesture(
+      DragGesture(minimumDistance: 0).onChanged { drag in
+        let share = min(max(drag.location.x / width, 0), 1)
+
+        value = range.lowerBound + share * span
+      }
+    )
+    .focusable()
+    .focused($focused)
+    .onKeyPress(.leftArrow) { step(-1) }
+    .onKeyPress(.rightArrow) { step(1) }
+    .accessibilityElement()
+    .accessibilityValue(Text(share, format: .percent.precision(.fractionLength(0))))
+    .accessibilityAdjustableAction { direction in _ = step(direction == .increment ? 1 : -1) }
+  }
+
+  private func step(_ by: Double) -> KeyPress.Result {
+    let next = value + by * (range.upperBound - range.lowerBound) / 20
+
+    value = min(max(next, range.lowerBound), range.upperBound)
+
+    return .handled
+  }
+}
+
+struct BoardButtonStyle: ButtonStyle {
+  var prominent = false
+  var height: CGFloat = 32
+  @Environment(\.isEnabled) private var enabled
+
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .font(.system(size: 13.5, weight: prominent ? .semibold : .medium))
+      .foregroundStyle(prominent ? Palette.onAccent : configuration.role == .destructive ? Palette.red : Palette.text)
+      .padding(.horizontal, height > 32 ? Space.lg : 14)
+      .frame(height: height)
+      .boardCapsule(prominent: prominent, pressed: configuration.isPressed)
+      .opacity(enabled ? 1 : 0.5)
+  }
+}
+
+struct BoardPicker<Value: Hashable>: View {
+  let title: String
+  @Binding var selection: Value
+  let choices: [(value: Value, name: String)]
+
+  var body: some View {
+    Menu {
+      Picker(title, selection: $selection) {
+        ForEach(choices, id: \.value) { Text($0.name).tag($0.value) }
+      }
+      .pickerStyle(.inline)
+      .labelsHidden()
+    } label: {
+      PopUpLabel { Text(choices.first { $0.value == selection }?.name ?? title) }
+    }
+    .boardPopUp()
+    .accessibilityLabel(title)
+  }
+}
+
+struct PopUpLabel<Content: View>: View {
+  @ViewBuilder let content: Content
+
+  var body: some View {
+    HStack(spacing: Space.xs) {
+      content.lineLimit(1)
+      Image(systemName: "chevron.up.chevron.down").font(.system(size: 10, weight: .semibold))
+        .foregroundStyle(Palette.dim)
+    }
+    .font(.system(size: 13.5, weight: .medium))
+    .foregroundStyle(Palette.text)
+    .padding(.horizontal, 14)
+    .frame(height: 32)
+    .boardCapsule(prominent: false, pressed: false)
+  }
+}
+
+extension View {
+  func boardPopUp() -> some View {
+    menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
+  }
+
+  func boardCapsule(prominent: Bool, pressed: Bool) -> some View {
+    controlGlass(in: .capsule, tint: prominent ? Palette.accent : nil)
+      .overlay {
+        Capsule().fill(.black.opacity(pressed ? 0.12 : 0)).animation(DeskMotion.hover, value: pressed).allowsHitTesting(
+          false)
+      }
+      .contentShape(.capsule)
+  }
+
+  func boardChip(open: Bool = false) -> some View {
+    padding(.horizontal, 12)
+      .frame(minHeight: 30)
+      .fixedSize()
+      .controlGlass(in: .capsule, tint: open ? Palette.accent.opacity(0.3) : nil)
+      .contentShape(.capsule)
+  }
+
+  func boardField(height: CGFloat = 32) -> some View {
+    textFieldStyle(.plain)
+      .font(.system(size: 13.5))
+      .padding(.horizontal, 11)
+      .frame(height: height)
+      .background(.black.opacity(0.22), in: .rect(cornerRadius: 10))
+      .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Palette.text.opacity(0.06)) }
+  }
+}

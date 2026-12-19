@@ -32,13 +32,13 @@ final class RexReorder {
 
 extension AppModel {
   func moveRexSession(_ id: String, to order: [String], in list: String, on target: RexTarget? = nil) {
-    rexReorder.move(id, to: order, in: list) { before in
+    terminals.rexReorder.move(id, to: order, in: list) { before in
       self.rexAct("Couldn't move the session", session: id, .moveSession(before: before), on: target)
     }
   }
 
   func moveRexTab(_ id: String, to order: [String], in session: String, on target: RexTarget? = nil) {
-    rexReorder.move(id, to: order, in: session) { before in
+    terminals.rexReorder.move(id, to: order, in: session) { before in
       self.rexAct("Couldn't move the tab", session: session, .moveWindow(id, before: before), on: target)
     }
   }
@@ -93,7 +93,8 @@ private struct RexReorderable: ViewModifier {
   let lifts: Bool
 
   func body(content: Content) -> some View {
-    content.reorderable(place.id, name: place.name, dragging: Bindable(app.rexReorder).dragging, lifts: lifts) {
+    content.reorderable(place.id, name: place.name, dragging: Bindable(app.terminals.rexReorder).dragging, lifts: lifts)
+    {
       held, below in
       RexOrder.place(place.order, held, beside: place.id, after: below).map { order in
         ReorderLanding(edge: below ? .bottom : .top) { place.move(held, order) }

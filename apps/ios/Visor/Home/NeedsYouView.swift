@@ -16,11 +16,7 @@ struct NeedsYouView: View {
         }
       }
 
-      section("Waiting on approval", [.approval])
-      section("Blocked", [.blocked])
-      section("Questions", [.question])
-      section("Coming up", [.event, .todo])
-      section("Everything else", [.review, .completed, .other])
+      ForEach(NeedGroups.all, id: \.title) { group in section(group.title, group.kinds) }
 
       if let running = app.dashboard?.running, !running.isEmpty {
         Text("Running").cardTitle()
@@ -37,7 +33,7 @@ struct NeedsYouView: View {
     .pageTitle("Needs you")
     .toolbar {
       if !(app.live.needs.dismissed ?? []).isEmpty {
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItem(placement: .barTrailing) {
           NavigationLink {
             DismissedNeedsView()
           } label: {

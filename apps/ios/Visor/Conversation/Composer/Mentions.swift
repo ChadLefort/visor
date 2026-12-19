@@ -29,6 +29,10 @@ final class MentionSearch {
   }
 
   private(set) var options: [Option] = []
+
+  var ordered: [Option] { Self.kinds.flatMap { kind in options.filter { $0.kind == kind } } }
+
+  fileprivate static let kinds: [Option.Kind] = [.file, .agent, .conversation, .instance, .model]
   @ObservationIgnored private var agents: [AgentDefinition]?
   @ObservationIgnored private var remote: [RemoteChat]?
 
@@ -132,6 +136,7 @@ final class MentionSearch {
 
 struct MentionPanel: View {
   let search: MentionSearch
+  var chosen: MentionSearch.Option.ID?
   let pick: (String) -> Void
 
   var body: some View {
@@ -139,10 +144,12 @@ struct MentionPanel: View {
 
     ScrollView {
       VStack(alignment: .leading, spacing: 4) {
-        ForEach([MentionSearch.Option.Kind.file, .agent, .conversation, .instance, .model], id: \.self) { kind in
+        ForEach(MentionSearch.kinds, id: \.self) { kind in
           if let options = groups[kind] {
-            Text(kind.rawValue).font(.caption.weight(.semibold)).foregroundStyle(Palette.dim).padding(.horizontal, 12)
-              .padding(.top, 6)
+            Text(kind.rawValue).font(ChatFont.caption.weight(.semibold)).foregroundStyle(Palette.dim).padding(
+              .horizontal, 12
+            )
+            .padding(.top, 6)
 
             ForEach(options) { option in
               Button {
@@ -152,11 +159,12 @@ struct MentionPanel: View {
                   mark(option)
                   Text(option.label).font(.mono(15)).foregroundStyle(labelColor(option))
                     .lineLimit(1)
-                  Text(option.detail).font(.subheadline).foregroundStyle(Palette.muted).lineLimit(1)
+                  Text(option.detail).font(ChatFont.subheadline).foregroundStyle(Palette.muted).lineLimit(1)
                   Spacer(minLength: 0)
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
+                .background(option.id == chosen ? Palette.accentSoft : .clear, in: .rect(cornerRadius: 12))
                 .contentShape(.rect)
               }
               .buttonStyle(.plain)
@@ -164,11 +172,11 @@ struct MentionPanel: View {
           }
         }
       }
-      .padding(6)
+      .padding(ComposerLook.menuInset)
     }
     .frame(maxHeight: 320)
     .fixedSize(horizontal: false, vertical: true)
-    .glassEffect(Palette.glass, in: .rect(cornerRadius: 22))
+    .composerMenuChrome("Mentions")
     .opacity(search.options.isEmpty ? 0 : 1)
   }
 

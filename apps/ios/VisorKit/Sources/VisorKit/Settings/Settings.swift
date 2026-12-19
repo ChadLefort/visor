@@ -21,9 +21,10 @@ public struct SettingsUpdate: Encodable, Sendable {
 public enum SettingKey: String, CaseIterable, Sendable {
   case provider, model, gitCommitModel, homeCards, workflow, workflows, workflowDefaultMode, jiraEnabled,
     jiraIntervalMs, jiraBoard, jiraBoards, jiraProjects, errorReports, showThinking, thinkingLevel, fastMode,
-    promptCache, summarizeEarly, automaticRunsPaused, automaticSpendCap, botChatRetentionDays,
-    projectChatRetentionDays, eventReminder, eventNotifications, todoNotifications, webSearchProvider,
-    webFetchProvider, hiddenCalendars, newEventCalendar, disabledMcpServers
+    promptCache, summarizeEarly, automaticRunsPaused, automaticSpendCap, botChatRetentionDays, projectChatRetentionDays,
+    eventReminder, eventNotifications, todoNotifications, webSearchProvider, webFetchProvider, hiddenCalendars,
+    newEventCalendar, disabledMcpServers, sidebarOrder, sidebarOff, orchestrator, chromeEndpoint, managedPortRange,
+    disabledTools, disabledSkills, jiraWorkflows
 
   public var range: SettingRange? { Contract.shared.settings.ranges[rawValue] }
 }

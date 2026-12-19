@@ -10,7 +10,7 @@ struct PermissionPrompt: View {
     VStack(alignment: .leading, spacing: 6) {
       HStack(alignment: .firstTextBaseline, spacing: 8) {
         Image(systemName: "checkmark.shield").foregroundStyle(Palette.accent)
-        Text(request.title).font(.body.weight(.semibold)).foregroundStyle(Palette.text)
+        Text(request.title).font(ChatFont.body.weight(.semibold)).foregroundStyle(Palette.text)
       }
       .padding(.horizontal, 6)
       .padding(.vertical, 4)
@@ -22,16 +22,15 @@ struct PermissionPrompt: View {
 
       choice(PermissionRequest.decline) { answer(nil) }
     }
-    .padding(10)
+    .padding(ComposerLook.prompt)
     .composerSurface()
-    .padding(.horizontal, 12)
-    .padding(.bottom, 6)
+    .padding(ComposerLook.outer)
   }
 
   private func choice(_ label: String, action: @escaping () -> Void) -> some View {
     Button(action: action) {
       HStack {
-        Text(label).font(.body.weight(.medium)).foregroundStyle(Palette.text)
+        Text(label).font(ChatFont.body.weight(.medium)).foregroundStyle(Palette.text)
 
         Spacer(minLength: 0)
       }

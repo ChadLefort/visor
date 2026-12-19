@@ -1,0 +1,550 @@
+import SwiftUI
+import VisorKit
+
+struct GithubView: View {
+  private enum Shown: Hashable {
+    case list(GithubList.Tab)
+    case deploy
+  }
+
+  @Environment(AppModel.self) private var app
+  @State private var list = GithubList()
+  @State private var expandedStacks: [String: Bool] = [:]
+  @State private var deploys = false
+  @AppStorage("githubPage") private var remembered = ""
+  @State private var deploying = false
+  @State private var desk = DeployDesk()
+  @State private var picked: GithubItem?
+  @State private var pane: CGFloat = 0
+
+  private var margin: CGFloat { DesktopPage.margin(in: pane, width: DesktopLayout.shared.page) }
+  @State private var merged = Resource<GithubPulls>()
+
+  private var shown: Binding<Shown> {
+    Binding {
+      deploying ? .deploy : .list(list.tab)
+    } set: {
+      switch $0 {
+      case .deploy: deploying = true
+      case .list(let tab):
+        deploying = false
+        list.tab = tab
+      }
+
+      remembered = deploying ? "deploy" : list.tab.rawValue
+    }
+  }
+
+  private var choices: [(value: Shown, title: String)] {
+    GithubList.Tab.allCases.map { (Shown.list($0), title($0)) } + (deploys ? [(.deploy, "Deploy")] : [])
+  }
+
+  private func title(_ tab: GithubList.Tab) -> String {
+    let count: Int? =
+      switch tab {
+      case .mine: list.pulls?.authored.count
+      case .review: list.pulls?.reviewing.count
+      case .all: list.every?.count
+      case .actions: nil
+      }
+    let name =
+      switch tab {
+      case .mine: "Your PRs"
+      case .review: "Review requests"
+      case .all: "All PRs"
+      case .actions: "Actions"
+      }
+
+    return count.map { "\(name) \($0)" } ?? name
+  }
+
+  var body: some View {
+    VStack(spacing: 0) {
+      VStack(spacing: DesktopPage.gap) {
+        header
+        pageControls
+      }
+      .padding(.horizontal, margin)
+      .padding(.top, DesktopPage.top)
+      .padding(.bottom, DesktopPage.gap)
+
+      if deploying {
+        ScrollView {
+          DeployPage(desk: desk)
+            .frame(maxWidth: DesktopLayout.shared.page)
+            .padding(.bottom, DesktopPage.bottom)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, Space.lg)
+        }
+        .scrollEdgeEffectHidden(true, for: .top)
+      } else {
+        rows.overlay { overlay }
+      }
+    }
+    .onGeometryChange(for: CGFloat.self) {
+      $0.size.width
+    } action: {
+      pane = $0
+    }
+    .pageTitle("GitHub", subtitle: subtitle)
+    .task {
+      list.tab = GithubList.Tab(rawValue: remembered) ?? list.tab
+      await list.load(app)
+    }
+    .task {
+      deploys = (try? await app.client?.deploys()) ?? false
+      deploying = deploys && remembered == "deploy"
+
+      if deploys, desk.options.value == nil { await desk.load(app) }
+    }
+    .task { if list.runs == nil { await list.loadRuns(app) } }
+    .task { await merged.load(app.client) { try await $0.githubPulls(.merged) } }
+    .task(id: list.historyKey) { await list.loadHistory(app, onlyUnread: true) }
+    .onChange(of: list.tab) { list.tabChanged() }
+  }
+
+  private var header: some View {
+    PlaceHeader(mark: Image("Brand-Github"), title: "GitHub") {
+      if let login = list.pulls?.login {
+        Text("@\(login)").font(.system(size: 14)).foregroundStyle(Palette.muted)
+      }
+    } actions: {
+      if !deploying {
+        PageSearch(prompt: prompt, text: $list.filter)
+        RefreshButton { await refresh() }
+      }
+    }
+  }
+
+  private var pageControls: some View {
+    HStack(spacing: Space.md) {
+      DeskSegments(label: "List", selection: shown, choices: choices)
+
+      if !deploying, list.tab != .review { list.filterMenu }
+
+      Spacer(minLength: 0)
+    }
+  }
+
+  private var prompt: String { list.tab == .actions ? "Filter runs" : "Filter pull requests" }
+
+  private func refresh() async {
+    async let lists: Void = list.load(app)
+    async let runs: Void = list.loadRuns(app)
+    async let merged: Void = merged.load(app.client) { try await $0.githubPulls(.merged) }
+
+    _ = await (lists, runs, merged)
+  }
+
+  private var subtitle: String {
+    if deploying {
+      return desk.options.value.map { "Release tags from \($0.repo)" } ?? "Release tags to your environments"
+    }
+
+    guard list.loaded else { return "Pull requests and runs" }
+
+    if list.tab == .actions {
+      let count = list.narrowedRuns.shown.count
+
+      return count == 1 ? "1 run" : "\(count) runs"
+    }
+
+    let count = list.narrowedPulls.shown.count
+    let open = list.tab == .review ? "waiting on your review" : list.tab == .mine ? "of yours open" : "open"
+
+    return count == 1 ? "1 pull request \(open)" : "\(count) pull requests \(open)"
+  }
+
+  private var rows: some View {
+    List(selection: $picked) {
+      if !list.chosenHistory.isEmpty { historyNote.cardPageRow() }
+
+      groups
+    }
+    .cardList()
+    .scrollIndicators(.never)
+    .safeAreaPadding(.horizontal, margin)
+    .contentMargins(.top, 0, for: .scrollContent)
+    .contentMargins(.bottom, DesktopPage.bottom, for: .scrollContent)
+    .focusSection()
+    .onKeyPress(.return) {
+      guard let picked else { return .ignored }
+
+      open(picked)
+
+      return .handled
+    }
+    .onChange(of: list.tab) { picked = nil }
+  }
+
+  private func open(_ item: GithubItem) {
+    switch item {
+    case .pull(let repository, let number): app.path.append(.pull(repository, number))
+    case .run(let repository, let id): app.path.append(.run(repository, id))
+    case .stack(let id, let attention):
+      DeskMotion.panel { expandedStacks[id] = !(expandedStacks[id] ?? attention) }
+    }
+  }
+
+  @ViewBuilder
+  private var groups: some View {
+    if list.loading {
+      ghostGroup
+    } else if list.tab == .actions {
+      ForEach(list.runsByRepository, id: \.repository) { group in
+        Section {
+          RepositoryHeading(name: group.repository, note: "\(group.runs.count)")
+
+          ForEach(group.runs) { run in
+            let item = GithubItem.run(run.repository, run.id)
+
+            RunLine(run: run)
+              .githubRow(item, picked: $picked) { open(item) }
+              .itemActions {
+                Button("Open", systemImage: "play.circle") { open(item) }
+
+                if let link = URL(string: run.url) {
+                  Divider()
+                  Link(destination: link) { Label("Open in GitHub", systemImage: "arrow.up.right.square") }
+                  Button("Copy link", systemImage: "link") { Clipboard.copy(link) }
+                }
+              } preview: {
+                RunLine(run: run)
+              }
+          }
+
+          CardEnd()
+        }
+      }
+    } else {
+      let groups = GithubPulls.byRepository(list.narrowedPulls.shown)
+      let merged = showsMerged ? Array(merged.value?.authored.prefix(10) ?? []) : []
+
+      ForEach(groups, id: \.repository) { group in
+        Section {
+          RepositoryHeading(name: group.repository, note: "\(group.pulls.count)")
+
+          ForEach(GithubPulls.entries(group.pulls)) { entry in
+            switch entry {
+            case .pull(let pull): pullLine(pull)
+            case .stack(let stack): stackLines(stack)
+            }
+          }
+
+          CardEnd()
+        }
+      }
+
+      if !merged.isEmpty {
+        Section {
+          RepositoryHeading(name: "Recently merged", note: "\(merged.count) latest", mono: false)
+
+          ForEach(merged) { pull in pullLine(pull) }
+
+          CardEnd()
+        }
+      }
+    }
+  }
+
+  private var ghostGroup: some View {
+    Section {
+      RepositoryHeading(name: "visor/app", note: "5 open", ghost: true)
+
+      if list.tab == .actions {
+        ForEach(Array(GhostSamples.runs.enumerated()), id: \.offset) { index, run in
+          RunLine(run: run).ghostRow(index + 1, label: "Loading runs").githubRowInsets()
+        }
+      } else {
+        ForEach(Array(GhostSamples.pulls.enumerated()), id: \.offset) { index, pull in
+          PullLine(pull: pull, open: {}, changed: {}).ghostRow(index + 1, label: "Loading pull requests")
+            .githubRowInsets()
+        }
+      }
+
+      CardEnd()
+    }
+  }
+
+  private var showsMerged: Bool {
+    list.tab == .mine && list.filter.isEmpty && !list.narrowing.narrows
+  }
+
+  private func pullLine(_ pull: GithubPull, step: StackPart? = nil) -> some View {
+    let item = GithubItem.pull(pull.repository, pull.number)
+
+    return PullLine(pull: pull, step: step, open: { open(item) }) { await list.load(app) }
+      .githubRow(item, picked: $picked, hairline: step == nil) { open(item) }
+  }
+
+  private func stackNote(_ stack: PullStackGroup) -> String {
+    let count = stack.pulls.count == stack.size ? "\(stack.size)" : "\(stack.pulls.count) of \(stack.size)"
+    let base = stack.pulls.last?.stack?.position == 1 ? stack.pulls.last.map { " onto \($0.base)" } ?? "" : ""
+
+    return "\(count) pull requests\(base)"
+  }
+
+  @ViewBuilder
+  private func stackLines(_ stack: PullStackGroup) -> some View {
+    let expanded = expandedStacks[stack.id] ?? stack.attention
+    let item = GithubItem.stack(stack.id, attention: stack.attention)
+
+    HStack(spacing: Space.xs) {
+      Image(systemName: "chevron.right").font(.system(size: 12, weight: .medium)).foregroundStyle(Palette.muted)
+        .rotationEffect(.degrees(expanded ? 90 : 0))
+        .frame(width: 14)
+      Image(systemName: "square.3.layers.3d").font(.system(size: 14)).foregroundStyle(Palette.muted).frame(width: 15)
+      Text("Stack \(stack.number.issueReference)").font(.system(size: 16)).foregroundStyle(Palette.muted)
+      CountBubble(note: stack.pulls.count == stack.size ? "\(stack.size)" : "\(stack.pulls.count) of \(stack.size)")
+        .help(stackNote(stack))
+      Spacer(minLength: 0)
+      CheckGlyph(state: stack.pulls.contains { $0.checks == .failed } ? .failed : stack.checks, size: 15)
+    }
+    .githubRow(item, picked: $picked) { open(item) }
+    .accessibilityValue(expanded ? "Expanded" : "Collapsed")
+    .itemActions {
+      Button(expanded ? "Collapse" : "Expand", systemImage: expanded ? "chevron.up" : "chevron.down") { open(item) }
+    }
+
+    if expanded {
+      let base = stack.pulls.last?.stack?.position == 1 ? stack.pulls.last?.base : nil
+
+      ForEach(Array(stack.pulls.enumerated()), id: \.element.id) { index, pull in
+        let last = index == stack.pulls.count - 1 && base == nil
+
+        pullLine(pull, step: StackPart(number: pull.stack?.position ?? index + 1, first: index == 0, last: last))
+      }
+
+      if let base {
+        HStack(spacing: Space.sm) {
+          StackNode(first: false, last: true) { GitBranchGlyph(size: 12) }
+          BranchChip(name: base)
+        }
+        .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+        .githubRowInsets(hairline: false, vertical: Space.xxs)
+        .selectionDisabled()
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Based on \(base)")
+      }
+    }
+  }
+
+  @ViewBuilder
+  private var historyNote: some View {
+    if !list.chosenHistory.isEmpty {
+      let names = list.chosenHistory.map(\.rawValue).joined(separator: " and ")
+
+      Text(
+        list.historyProblem.map { "Can't read \(names) pull requests: \($0)" }
+          ?? "The most recently updated \(names) pull requests."
+      )
+      .font(.system(size: 12))
+      .foregroundStyle(list.historyProblem == nil ? Palette.dim : Palette.red)
+    }
+  }
+
+  @ViewBuilder
+  private var overlay: some View {
+    if !list.loaded {
+      if list.tab == .actions {
+        ResourceStatus(resource: list.runsRead, failure: "Can't read GitHub", ghosted: true)
+      } else if list.tab == .all {
+        ResourceStatus(resource: list.everyRead, failure: "Can't read GitHub", ghosted: true)
+      } else {
+        ResourceStatus(resource: list.pullsRead, failure: "Can't read GitHub", ghosted: true)
+      }
+    } else if list.empty {
+      ContentUnavailableView(
+        list.narrowed ? "Nothing matches" : "Nothing here",
+        systemImage: list.tab == .actions ? "play.circle" : "arrow.triangle.pull",
+        description: Text(list.emptyNote))
+    }
+  }
+}
+
+private enum GithubItem: Hashable {
+  case pull(String, Int)
+  case run(String, Int)
+  case stack(String, attention: Bool)
+}
+
+private struct RepositoryHeading: View {
+  let name: String
+  let note: String
+  var mono = true
+  var ghost = false
+
+  var body: some View {
+    Group {
+      if ghost { line.ghost() } else { line }
+    }
+    .cardHeading()
+  }
+
+  private var line: some View {
+    HStack(spacing: Space.xs) {
+      Image(systemName: mono ? "book.closed" : "arrow.triangle.merge").font(.system(size: 13))
+        .foregroundStyle(Palette.muted)
+      Text(name).font(mono ? .mono(14) : .system(size: 14, weight: .semibold))
+        .foregroundStyle(Palette.text)
+        .accessibilityAddTraits(.isHeader)
+      CountBubble(note: note)
+    }
+    .contextMenu {
+      if mono, let link = URL(string: "https://github.com/\(name)") {
+        Link(destination: link) { Label("Open on GitHub", systemImage: "arrow.up.right.square") }
+        Button("Copy link", systemImage: "link") { Clipboard.copy(link) }
+      }
+    }
+  }
+}
+
+extension View {
+  fileprivate func githubRow(
+    _ item: GithubItem, picked: Binding<GithubItem?>, hairline: Bool = true, open: @escaping () -> Void
+  )
+    -> some View
+  {
+    githubRowInsets(chosen: picked.wrappedValue == item, hairline: hairline)
+      .contentShape(.rect)
+      .onTapGesture {
+        picked.wrappedValue = item
+        open()
+      }
+      .accessibilityAddTraits(.isButton)
+      .accessibilityAction(.default, open)
+      .tag(item)
+  }
+
+  fileprivate func githubRowInsets(
+    chosen: Bool = false, hairline: Bool = true, vertical: CGFloat = Space.sm
+  )
+    -> some View
+  {
+    cardRowSurface().padding(.vertical, vertical - Space.sm).pageCardRow(chosen: chosen, hairline: hairline)
+  }
+}
+
+private struct PullLine: View {
+  @Environment(AppModel.self) private var app
+  let pull: GithubPull
+  var step: StackPart?
+  let open: () -> Void
+  let changed: () async -> Void
+  @State private var closing = false
+
+  private var offered: [GithubPullStatusAction] {
+    GithubPullStatusAction.offered(state: pull.state, draft: pull.draft, editable: pull.editable == true)
+  }
+
+  var body: some View {
+    face
+      .itemActions {
+        Button("Open", systemImage: "arrow.triangle.pull", action: open)
+
+        ForEach(offered) { action in
+          Button(
+            PullStatusMenu.label(action), systemImage: PullStatusMenu.symbol(action),
+            role: action == .close ? .destructive : nil
+          ) {
+            if action == .close { closing = true } else { change(action) }
+          }
+        }
+
+        if let link = URL(string: pull.url) {
+          Divider()
+          Link(destination: link) { Label("Open in GitHub", systemImage: "arrow.up.right.square") }
+          Button("Copy link", systemImage: "link") { Clipboard.copy(link) }
+        }
+      } preview: {
+        PullPreview(pull: pull)
+      }
+      .pullCloseConfirmation(pull.number, isPresented: $closing) { change(.close) }
+  }
+
+  private var face: some View {
+    HStack(spacing: Space.sm) {
+      if let step {
+        StackNode(first: step.first, last: step.last) { Text("\(step.number)").font(.mono(10)) }
+          .accessibilityLabel("Part \(step.number) of \(pull.stack?.size ?? step.number)")
+      }
+
+      BranchMark(pull: pull)
+
+      VStack(alignment: .leading, spacing: 5) {
+        Text(pull.title).font(.system(size: 16, weight: .medium)).foregroundStyle(Palette.text).lineLimit(1)
+        meta
+
+        if !pull.labels.isEmpty {
+          HStack(spacing: Space.xxs) {
+            ForEach(pull.labels, id: \.name) { LabelChip(label: $0) }
+          }
+          .padding(.top, Space.xxs)
+        }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+
+      if pull.linked == true {
+        Image(systemName: "link").font(.system(size: 12)).foregroundStyle(Palette.accent)
+          .accessibilityLabel("Linked to a chat")
+      }
+
+      if pull.conflicts { StageChip(label: "Conflicts", stage: "stopped") }
+
+      if let review = pull.review.badge { StageChip(label: review.label, stage: review.stage) }
+
+      CheckGlyph(state: pull.checks)
+    }
+  }
+
+  private var meta: some View {
+    HStack(spacing: Space.sm) {
+      Text(pull.number.issueReference)
+      Text(pull.author)
+      Text(pull.branch).font(.mono(12)).truncationMode(.tail).layoutPriority(-1)
+      Text("updated \(pull.updated.ago)")
+    }
+    .font(.system(size: 12))
+    .foregroundStyle(Palette.dim)
+    .lineLimit(1)
+  }
+
+  private func change(_ action: GithubPullStatusAction) {
+    Task {
+      if await app.changePull(pull.repository, pull.number, action) { await changed() }
+    }
+  }
+}
+
+private struct RunLine: View {
+  let run: GithubRun
+
+  var body: some View {
+    HStack(spacing: Space.sm) {
+      CheckGlyph(state: run.state, size: 18)
+
+      VStack(alignment: .leading, spacing: 5) {
+        Text(run.heading).font(.system(size: 16, weight: .medium)).foregroundStyle(Palette.text).lineLimit(1)
+          .frame(minHeight: 24)
+
+        HStack(spacing: Space.sm) {
+          Text(run.workflow)
+          Text(run.branch).font(.mono(12)).truncationMode(.tail).layoutPriority(-1)
+          Text(run.trigger)
+          Text(run.created.ago)
+        }
+        .font(.system(size: 12))
+        .foregroundStyle(Palette.dim)
+        .lineLimit(1)
+        .frame(minHeight: 18)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
+  }
+}
+
+private struct StackPart {
+  let number: Int
+  let first: Bool
+  let last: Bool
+}

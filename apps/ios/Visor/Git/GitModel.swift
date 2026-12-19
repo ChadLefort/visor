@@ -22,7 +22,13 @@ final class GitModel {
   var failure: String?
   var asked: String?
   var composingCommit = false
-  var commitDraft = ""
+  var commitDraft = "" {
+    didSet {
+      let capped = Self.capped(commitDraft, maxUTF16: ServerLimits.server.commitMessage)
+
+      if capped != commitDraft { commitDraft = capped }
+    }
+  }
   private(set) var generatingCommitMessage = false
   var commitMessageError: String?
   private var commitMessageTask: Task<Void, Never>?
@@ -238,6 +244,24 @@ final class GitModel {
     } catch {
       failure = VisorError.reaching(client.host, failed: error)?.message
     }
+  }
+
+  var commitMessage: String { commitDraft.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+  var canCommit: Bool {
+    !(status.value?.staged.isEmpty ?? true) && !working && !generatingCommitMessage && !commitMessage.isEmpty
+  }
+
+  private static func capped(_ text: String, maxUTF16 limit: Int) -> String {
+    guard text.utf16.count > limit else { return text }
+
+    var index = text.utf16.index(text.utf16.startIndex, offsetBy: limit)
+
+    while index > text.utf16.startIndex, index.samePosition(in: text) == nil {
+      index = text.utf16.index(before: index)
+    }
+
+    return String(text[..<(index.samePosition(in: text) ?? text.startIndex)])
   }
 
   func cancelCommitMessageGeneration() {

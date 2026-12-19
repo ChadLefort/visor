@@ -10,7 +10,7 @@ struct HomeAssistantView: View {
   @State private var setupCode: String?
 
   var body: some View {
-    List {
+    SettingsList {
       if let saved = read.value {
         HomeAssistantStatusSection(saved: saved)
         connection(saved)
@@ -20,7 +20,6 @@ struct HomeAssistantView: View {
         GhostSections(label: "Loading Home Assistant", rows: [1, 2, 2])
       }
     }
-    .listScreen()
     .pageTitle("Home Assistant")
     .overlay { ResourceStatus(resource: read, failure: "Couldn't load", ghosted: true) }
     .disabled(busy)
@@ -39,13 +38,11 @@ struct HomeAssistantView: View {
   private func connection(_ saved: HomeAssistant) -> some View {
     Section {
       TextField("http://homeassistant.local:8123", text: $url)
-        .keyboardType(.URL)
+        .keyboardKeys(.url)
         .textContentType(.URL)
-        .textInputAutocapitalization(.never)
-        .autocorrectionDisabled()
+        .verbatimInput()
       SecureField(saved.tokenSet ? "Saved. Type a new one to replace it." : "Long-lived access token", text: $token)
-        .textInputAutocapitalization(.never)
-        .autocorrectionDisabled()
+        .verbatimInput()
     } header: {
       Text("Address and access token")
     } footer: {
@@ -189,7 +186,7 @@ struct SetupCodeRow: View {
         .enabled)
 
       Button(copied ? "Copied" : "Copy setup code", systemImage: copied ? "checkmark" : "doc.on.doc") {
-        UIPasteboard.general.string = code
+        Clipboard.copy(code)
         copied = true
       }
       .buttonStyle(.glass)

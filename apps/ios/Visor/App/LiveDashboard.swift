@@ -22,6 +22,7 @@ final class LiveDashboard {
   @ObservationIgnored private var needsStream: LiveStream?
   @ObservationIgnored private var arrived: (Dashboard) -> Void = { _ in }
   @ObservationIgnored private var surfaces = true
+  nonisolated private static let decoder = JSONDecoder()
 
   func follow(
     _ client: VisorClient?, surfaces: Bool, arrived: @escaping (Dashboard) -> Void,
@@ -120,7 +121,7 @@ final class LiveDashboard {
         guard event.kind == .dashboard else { return }
 
         do {
-          let dashboard = try JSONDecoder().decode(Dashboard.self, from: Data(event.data.utf8))
+          let dashboard = try Self.decoder.decode(Dashboard.self, from: Data(event.data.utf8))
 
           await MainActor.run {
             if self?.client === client { self?.show(dashboard) }
@@ -186,7 +187,7 @@ final class LiveDashboard {
 
     if surfaces {
       Surfaces.update(needs: needs, dashboard: dashboard, client: client)
-      Surfaces.badge(needs)
+      Surfaces.arrived(needs)
     }
   }
 

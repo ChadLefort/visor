@@ -47,7 +47,6 @@ enum ErrorReporting {
       options.sendClientReports = false
       options.enableAutoSessionTracking = false
       options.enableAutoPerformanceTracing = false
-      options.enableUserInteractionTracing = false
       options.enableNetworkTracking = false
       options.enableCaptureFailedRequests = false
       options.enableAppHangTracking = false
@@ -55,8 +54,7 @@ enum ErrorReporting {
       options.enableSwizzling = false
       options.enableAutoBreadcrumbTracking = false
       options.enableNetworkBreadcrumbs = false
-      options.attachScreenshot = false
-      options.attachViewHierarchy = false
+      options.dropScreenCapture()
       options.maxBreadcrumbs = 0
       // Sentry gives each install a user id of its own, and a message can quote what it was doing.
       options.beforeSend = { event in

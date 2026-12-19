@@ -4,7 +4,7 @@ Native iPhone app in SwiftUI for iOS 27.0+ (Xcode 27.2). It connects to the same
 
 ## Working on it
 
-Open `apps/ios/Visor.xcodeproj`. Set `VISOR_DEVELOPMENT_TEAM = ...` in git-ignored `apps/ios/Local.xcconfig` before deploying to hardware. Xcode syncs directories automatically, so files added to `Visor`, `VisorWidgets`, `VisorShare`, `VisorNotifications`, or `Shared` join their targets without project edits. Keep Xcode DerivedData outside the checkout while the demo runs or the dev server will reload on every build. The bench builds Visor Bench with `apps/ios/Bench.xcconfig`, its own bundle id, app group, Keychain and URL scheme, so it installs beside your Visor ([the bench](bench.md#iphone)).
+Open `apps/ios/Visor.xcodeproj`. Set `VISOR_DEVELOPMENT_TEAM = ...` in git-ignored `apps/ios/Local.xcconfig` before deploying to hardware. Xcode syncs directories automatically, so files added to `Visor`, `VisorWidgets`, `VisorShare`, `VisorNotifications`, or `Shared` join their targets without project edits. Keep Xcode DerivedData outside the checkout while the demo runs or the dev server will reload on every build. The bench builds Visor Bench with `apps/ios/Bench.xcconfig`, its own bundle id, app group, Keychain and URL scheme, so it installs beside your Visor ([the bench](bench.md#iphone)). The Mac bench builds `VisorMac` the same way, with a Keychain service of its own ([Mac](bench.md#mac)).
 
 | Command                | Does                                                                    |
 | ---------------------- | ----------------------------------------------------------------------- |
@@ -46,6 +46,14 @@ Every other test sets up what it needs itself through the demo's API (`DemoAPI`)
 - **Packages.** The main app target links local packages `VisorKit`, `GhosttyVT` (`ghostty-vt.xcframework`), and `WhisperCore` (`whisper.xcframework`), plus Sentry Cocoa as the external error-reporting package (`VisorSnapshotTests` also links `swift-snapshot-testing`). `WhisperCore` and Sentry are app-target only (never `VisorKit`, `VisorWidgets`, `VisorShare`, or `VisorNotifications`).
 - **Liquid Glass on controls only.** Use on bars, tab bar, composer, menus, and sheets. Keep content on flat design-system backgrounds; the web app still bans frosted glass.
 - **Target iOS 27.0, not 27.1.** The 27.1 simulator runtime supports only iPhone Duo.
+
+## The native Mac app
+
+`VisorMac` is an early native Mac app in the same Xcode project. It aims for the iPhone app's look with the desktop app's features, and the Electrobun app stays the shipping one until then. Today it shows the sidebar and one conversation, where you can send, stop and approve. It has no sign-in, so it runs against a demo: start `bun run dev:demo`, then launch the `VisorMac` scheme with `-VisorServer http://127.0.0.1:3142`.
+
+- **Sharing with the phone.** The target builds `apps/ios/VisorMac` and the single files it lists from `Shared` and `Visor`, through exception sets in the project file. Add an iPhone file there instead of copying it, and put its UIKit parts behind `#if canImport(UIKit)`.
+- **Transparency.** Settings has the window's opacity, within `WINDOW_OPACITY` from `packages/shared/src/appearance/window-look.ts`, and how clear its glass is. Both stay on that Mac, and Reduce Transparency turns them off. The window paints the one background, so panes leave theirs clear.
+- **Checks.** `bun run test:swift` builds it, signed to run locally.
 
 ## Staying in step with the web
 

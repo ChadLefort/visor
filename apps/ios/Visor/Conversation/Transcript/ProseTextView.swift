@@ -32,16 +32,6 @@ final class ProseTextView: UITextView {
     set {}
   }
 
-  static func words(_ text: NSAttributedString) -> String {
-    var words = ""
-
-    text.enumerateAttribute(.markdownMarker, in: NSRange(location: 0, length: text.length)) { marker, range, _ in
-      if marker == nil { words += (text.string as NSString).substring(with: range) }
-    }
-
-    return words
-  }
-
   fileprivate func frame(of range: NSRange) -> CGRect {
     let glyphs = layoutManager.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
 
@@ -58,7 +48,7 @@ final class ProseTextView: UITextView {
       guard let span = value as? MarkdownSpan else { return }
 
       let piece = text.attributedSubstring(from: range)
-      let words = Self.words(piece).trimmingCharacters(in: .whitespacesAndNewlines)
+      let words = MarkdownProse.words(piece).trimmingCharacters(in: .whitespacesAndNewlines)
       var links: [ProseLink] = []
 
       piece.enumerateAttribute(.link, in: NSRange(location: 0, length: piece.length)) { link, linked, _ in

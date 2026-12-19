@@ -10,28 +10,7 @@ struct GitHistoryList: View {
 
   var body: some View {
     ScrollViewReader { reader in
-      List {
-        if let status = git.status.value {
-          GitBranchRow(git: git, status: status, client: client).listRowBackground(Palette.panel)
-        }
-
-        Section {
-          ForEach(git.history) { row in
-            Button {
-              open(row)
-            } label: {
-              GitHistoryRow(row: row, lanes: git.lanes, overflow: git.overflow)
-            }
-            .buttonStyle(.plain)
-            .listRowInsets(EdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 16))
-            .listRowBackground(background(row))
-            .contextMenu { GitFocusItems(git: git, row: row, client: client, compare: compare) }
-            .onAppear { if row == git.history.last { Task { await git.readHistory(client) } } }
-            .accessibilityIdentifier("commit:\(row.short)")
-          }
-        }
-      }
-      .onChange(of: git.match) {
+      commits.onChange(of: git.match) {
         if let match = git.match { withAnimation { reader.scrollTo(match.id, anchor: .center) } }
       }
     }
@@ -58,12 +37,77 @@ struct GitHistoryList: View {
     .ringRefreshable { await git.reloadHistory(client) }
   }
 
+  #if os(macOS)
+    // oxlint-disable-next-line visor/comments -- macOS List rows can't take rounded corners
+    // A Mac List can't round its rows' corners.
+    private var commits: some View {
+      ScrollView {
+        VStack(spacing: Space.md) {
+          if let status = git.status.value {
+            GitBranchRow(git: git, status: status, client: client).drawerCardRows()
+          }
+
+          if !git.history.isEmpty {
+            LazyVStack(spacing: 0) {
+              ForEach(git.history) { row in
+                commit(row)
+                  .padding(.horizontal, Space.sm)
+                  .background(background(row), in: .rect(cornerRadius: Space.rowRadius))
+                  .rowHighlight()
+                  .overlay(alignment: .top) {
+                    if row != git.history.first {
+                      Color.clear.cardHairline()
+                        .padding(.horizontal, Space.sm)
+                        .padding(.leading, GitHistoryRow.textInset(lanes: git.lanes))
+                    }
+                  }
+              }
+            }
+            .drawerCardRows()
+          }
+        }
+      }
+    }
+  #else
+    private var commits: some View {
+      List {
+        if let status = git.status.value {
+          GitBranchRow(git: git, status: status, client: client).listRowBackground(Palette.panel)
+        }
+
+        Section {
+          ForEach(git.history) { row in
+            commit(row)
+              .listRowInsets(EdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 16))
+              .listRowBackground(background(row))
+          }
+        }
+      }
+    }
+  #endif
+
+  private func commit(_ row: GitGraphRow) -> some View {
+    Button {
+      open(row)
+    } label: {
+      GitHistoryRow(row: row, lanes: git.lanes, overflow: git.overflow)
+    }
+    .buttonStyle(.plain)
+    .rowActions { GitFocusItems(git: git, row: row, client: client, compare: compare) }
+    .onAppear { if row == git.history.last { Task { await git.readHistory(client) } } }
+    .accessibilityIdentifier("commit:\(row.short)")
+  }
+
   private func background(_ row: GitGraphRow) -> Color {
     if git.match?.id == row.id { return Palette.yellow.opacity(0.22) }
 
     if git.found?.matches.contains(where: { $0.id == row.id }) == true { return Palette.yellow.opacity(0.1) }
 
-    return Palette.panel
+    #if os(macOS)
+      return .clear
+    #else
+      return Palette.panel
+    #endif
   }
 }
 
@@ -86,7 +130,7 @@ struct GitFocusItems: View {
       }
     }
 
-    Button("Copy commit ID", systemImage: "doc.on.doc") { UIPasteboard.general.string = row.id }
+    Button("Copy commit ID", systemImage: "doc.on.doc") { Clipboard.copy(row.id) }
   }
 }
 
@@ -95,22 +139,26 @@ struct GitHistoryRow: View {
   let lanes: Int
   let overflow: Int?
 
+  private static let gap: CGFloat = 10
+
+  static func textInset(lanes: Int) -> CGFloat { GitGraphGutter.width(lanes: lanes) + gap }
+
   var body: some View {
-    HStack(spacing: 10) {
+    HStack(spacing: Self.gap) {
       GitGraphGutter(row: row, lanes: lanes, overflow: overflow)
         .opacity(row.dim ? 0.45 : 1)
 
       VStack(alignment: .leading, spacing: 4) {
         Text(row.subject).font(.subheadline).foregroundStyle(Palette.text).lineLimit(1)
 
-        HStack(spacing: 6) {
-          ForEach(pills.prefix(2), id: \.self) { GitPillView(pill: $0) }
-          if pills.count > 2 {
-            Text("+\(pills.count - 2)").font(.mono(10)).foregroundStyle(Palette.dim)
+        #if os(macOS)
+          ViewThatFits(in: .horizontal) {
+            chips(2)
+            chips(1)
           }
-          GitAuthorAvatar(author: row.author, size: 16)
-          Text(byline).font(.caption).foregroundStyle(Palette.muted).lineLimit(1)
-        }
+        #else
+          chips(2)
+        #endif
       }
       .padding(.vertical, 9)
       .opacity(row.dim ? 0.45 : 1)
@@ -124,6 +172,20 @@ struct GitHistoryRow: View {
         separator: ", ")
     )
     .accessibilityAddTraits(.isButton)
+  }
+
+  private func chips(_ shown: Int) -> some View {
+    HStack(spacing: 6) {
+      ForEach(pills.prefix(shown), id: \.self) { GitPillView(pill: $0) }
+      if pills.count > shown {
+        Text("+\(pills.count - shown)").font(.mono(10)).foregroundStyle(Palette.dim)
+      }
+      GitAuthorAvatar(author: row.author, size: 16)
+      Text(byline).font(.caption).foregroundStyle(Palette.muted).lineLimit(1)
+        #if os(macOS)
+          .layoutPriority(1)
+        #endif
+    }
   }
 
   private var pills: [GitPill] {
@@ -187,12 +249,14 @@ struct GitGraphGutter: View {
   let row: GitGraphRow
   let lanes: Int
   let overflow: Int?
-  private let lane: CGFloat = 14
+  private static let lane: CGFloat = 14
+
+  static func width(lanes: Int) -> CGFloat { CGFloat(max(lanes, 1)) * lane }
 
   var body: some View {
     Canvas { context, size in
       let middle = size.height / 2
-      let x = { (column: Int) in CGFloat(column) * lane + lane / 2 }
+      let x = { (column: Int) in CGFloat(column) * Self.lane + Self.lane / 2 }
 
       for segment in row.segments {
         let (top, bottom): (CGFloat, CGFloat) = segment.half == .bottom ? (middle, size.height) : (0, middle)
@@ -223,7 +287,7 @@ struct GitGraphGutter: View {
           at: CGPoint(x: x(overflow), y: size.height - 6))
       }
     }
-    .frame(width: CGFloat(max(lanes, 1)) * lane)
+    .frame(width: Self.width(lanes: lanes))
     .frame(maxHeight: .infinity)
     .accessibilityHidden(true)
   }

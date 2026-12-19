@@ -18,16 +18,24 @@ struct TodoComposer: View {
       )
       .disabled(sending)
       .onAppear { focused = true }
+      #if os(macOS)
+        .attachMenuPopover(isPresented: $linking) { linkPicker }
+        .onChange(of: linking) { if !linking { focused = true } }
+      #endif
     }
-    .sheet(isPresented: $linking, onDismiss: { focused = true }) {
-      LinkPicker(offer: TodoLinks.offer(chats: chats, events: false), client: app.client, rules: links.rules(linked)) {
-        choice, set in
-        links.change(choice, set: set)
-
-        return true
-      }
-    }
+    #if !os(macOS)
+      .sheet(isPresented: $linking, onDismiss: { focused = true }) { linkPicker }
+    #endif
     .onDisappear { dictation.cancel() }
+  }
+
+  private var linkPicker: some View {
+    LinkPicker(offer: TodoLinks.offer(chats: chats, events: false), client: app.client, rules: links.rules(linked)) {
+      choice, set in
+      links.change(choice, set: set)
+
+      return true
+    }
   }
 
   private var chips: some View {

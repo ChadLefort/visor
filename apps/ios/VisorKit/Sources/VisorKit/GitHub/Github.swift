@@ -313,6 +313,35 @@ public struct GithubJobLog: Decodable, Sendable, Hashable {
   public let text: String
   public let truncated: Bool
   public let sections: [Section]
+
+  // oxlint-disable-next-line visor/comments -- gh run view --log prefixes each line with a timestamp
+  /// gh stamps a time on each log line.
+  public static func shown(_ lines: [String]) -> String {
+    lines.map { $0.replacing(#/^\d{4}-\d{2}-\d{2}T[\d:.]+Z ?/#, with: "") }.joined(separator: "\n")
+  }
+
+  public struct Line: Sendable, Hashable {
+    public let time: String?
+    public let text: String
+    public let error: Bool
+  }
+
+  // oxlint-disable-next-line visor/comments -- GitHub Actions endgroup lines carry no text
+  /// The runner's group ends carry nothing.
+  public static func lines(_ lines: [String]) -> [Line] {
+    lines.compactMap { line in
+      let stamp = line.firstMatch(of: #/^\x{FEFF}?\d{4}-\d\d-\d\dT(\d\d:\d\d:\d\d)[\d:.]*Z ?/#)
+      let rest = stamp.map { line[$0.range.upperBound...] } ?? line[...]
+      let marker = rest.firstMatch(of: #/^##\[(group|error|endgroup)\]/#)
+
+      if marker?.output.1 == "endgroup" { return nil }
+
+      return Line(
+        time: stamp.map { String($0.output.1) },
+        text: String(marker.map { rest[$0.range.upperBound...] } ?? rest),
+        error: marker?.output.1 == "error")
+    }
+  }
 }
 
 extension VisorClient {
@@ -329,6 +358,10 @@ extension VisorClient {
   }
 
   public func githubRuns() async throws -> [GithubRun] { try await get("/api/github/runs") }
+
+  public func ticketPulls(_ key: String) async throws -> [GithubPull] {
+    try await get("/api/github/tickets/\(Self.escape(key))/pulls")
+  }
 
   public func pull(_ repository: String, _ number: Int) async throws -> GithubPullDetail {
     try await get(Self.repositoryPath("pulls", repository, "/\(number)"))

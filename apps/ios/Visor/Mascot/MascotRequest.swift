@@ -8,26 +8,5 @@ struct MascotRequest: Equatable {
 }
 
 extension AppModel {
-  func openMascot() {
-    if mascot == nil { mascot = MascotRequest(listening: .waiting) }
-  }
-
-  func holdMascot() {
-    if mascot == nil { mascot = MascotRequest(listening: .whileHeld) } else { mascot?.listening = .whileHeld }
-  }
-
-  func letGoOfMascot() {
-    if mascot?.listening == .whileHeld { mascot?.listening = .waiting }
-  }
-
-  /// Takes the mic from Ask Visor's island, and closes the palette, whose sheet would cover the mascot.
-  func summonMascot() {
-    QuickAsk.shared.stop()
-    paletteOpen = false
-    mascot = MascotRequest(listening: .untilPause)
-  }
-
-  func closeMascot() { mascot = nil }
-
   var voiceClient: VisorClient? { client }
 }

@@ -107,7 +107,7 @@ struct RexPanePeekView: View {
   }
 
   private func close() {
-    app.panePeek = nil
+    app.terminals.panePeek = nil
   }
 }
 

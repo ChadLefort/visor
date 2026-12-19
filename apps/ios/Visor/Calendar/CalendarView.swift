@@ -7,20 +7,13 @@ struct CalendarView: View {
   // oxlint-disable-next-line visor/comments
   // A change to an AppStorage value lands outside withAnimation's transaction, so the zoom runs on a copy.
   @State private var scope: CalendarScope
-  @State private var window: DateInterval
   @AppStorage(CalendarSettings.hidden) private var hiddenKeys = ""
-  @State private var reading = Resource<CalendarRead>()
-  @State private var planned = Resource<[PlannedItem]>()
-  @State private var days = CalendarDays()
+  @State private var feed: CalendarFeed
   @State private var origin = 0
   @State private var page: Int? = 0
   @State private var selected = Calendar.current.startOfDay(for: .now)
-  @State private var showing: Occurrence?
-  @State private var editingTodo: OwnerTodo?
-  @State private var openedCron: String?
-  @State private var cronSwitches = CronSwitches()
+  @State private var opened = CalendarOpened()
   @State private var deleting: Occurrence?
-  @State private var creating = false
   @GestureState(resetTransaction: Transaction(animation: Self.zooming)) private var pinch: CGFloat = 1
   @State private var anchor = UnitPoint.center
   @State private var inward = true
@@ -34,7 +27,7 @@ struct CalendarView: View {
       ?? CalendarSettings.defaultScope
 
     _scope = State(initialValue: scope)
-    _window = State(initialValue: scope.window(around: .now))
+    _feed = State(initialValue: CalendarFeed(window: scope.window(around: .now)))
   }
 
   var body: some View {
@@ -75,16 +68,17 @@ struct CalendarView: View {
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
         CalendarFilterMenu(
-          calendars: reading.value?.calendars.calendars ?? [], schedules: schedules, hiddenKeys: $hiddenKeys)
+          calendars: feed.reading.value?.calendars.calendars ?? [], schedules: feed.schedules(app.dashboard),
+          hiddenKeys: $hiddenKeys)
       }
       ToolbarItem(placement: .topBarTrailing) {
-        Button("New event", systemImage: "plus") { creating = true }
+        Button("New event", systemImage: "plus") { opened.entry = .new(selected) }
       }
     }
-    .task(id: window) { await load() }
-    .task(id: window) { await loadPlanned() }
-    .onChange(of: app.dashboard) { Task { await loadPlanned() } }
-    .onChange(of: hiddenKeys) { days = CalendarDays(events) }
+    .task(id: feed.window) { await feed.load(app.client) }
+    .task(id: feed.window) { await feed.loadPlanned(app.client) }
+    .onChange(of: app.dashboard) { Task { await feed.loadPlanned(app.client) } }
+    .onChange(of: hiddenKeys) { feed.hide(hiddenKeys) }
     .onChange(of: page) {
       selected = focus(in: shown)
       follow()
@@ -93,19 +87,7 @@ struct CalendarView: View {
       savedScope = scope
       follow()
     }
-    .sheet(item: $showing) {
-      EventSheet(event: $0, reminder: reading.value?.reminder) { Task { await load() } }
-        .failureAlert()
-    }
-    .sheet(item: $editingTodo) { TodoEditor(todo: $0).failureAlert() }
-    .navigationDestination(item: $openedCron) { CronDetail(id: $0, switches: cronSwitches) }
-    .sheet(isPresented: $creating) {
-      EventEditor(
-        event: nil, day: selected, reminder: reading.value?.reminder,
-        calendars: reading.value?.calendars ?? CalendarList()
-      ) { Task { await load() } }
-      .failureAlert()
-    }
+    .calendarOpening($opened, feed: feed)
   }
 
   private static let fade: CGFloat = 16
@@ -117,7 +99,7 @@ struct CalendarView: View {
           let period = period(offset)
 
           CalendarPage(
-            scope: scope, period: period, events: days, focus: focus(in: period), open: open, pick: pick
+            scope: scope, period: period, events: feed.days, focus: focus(in: period), open: open, pick: pick
           )
           .equatable()
           .containerRelativeFrame([.horizontal, .vertical])
@@ -131,12 +113,12 @@ struct CalendarView: View {
   }
 
   private var agenda: some View {
-    let day = days.on(selected)
+    let day = feed.days.on(selected)
 
     return CardList {
-      if !problems.isEmpty {
+      if !feed.problems.isEmpty {
         SwipeCard(inset: 16) {
-          ForEach(problems, id: \.self) { problem in
+          ForEach(feed.problems, id: \.self) { problem in
             Label(problem, systemImage: "exclamationmark.triangle")
               .font(.subheadline)
               .foregroundStyle(Palette.yellow)
@@ -151,7 +133,7 @@ struct CalendarView: View {
         .cardHeader()
 
       SwipeCard(inset: 32) {
-        if loading, let event = GhostSamples.events.first {
+        if feed.loading, let event = GhostSamples.events.first {
           EventRow(event: event).ghostRow(0, label: "Loading the calendar").cardRowSurface()
         } else if day.isEmpty {
           Text("Nothing on")
@@ -171,14 +153,14 @@ struct CalendarView: View {
                 Button("Delete", systemImage: "trash") { deleting = event }.swipe(.destroy)
               }
             }
-            .eventDeletion(event, isPresented: $deleting.presents(event)) { Task { await load() } }
+            .eventDeletion(event, isPresented: $deleting.presents(event)) { Task { await feed.load(app.client) } }
           }
         }
       }
     }
     .ringRefreshable {
-      await load()
-      await loadPlanned()
+      await feed.load(app.client)
+      await feed.loadPlanned(app.client)
     }
   }
 
@@ -218,28 +200,6 @@ struct CalendarView: View {
     .padding(.horizontal, 20)
     .padding(.top, 10)
     .padding(.bottom, 6)
-  }
-
-  private var events: [Occurrence] {
-    guard let read = reading.value else { return [] }
-
-    let hidden = CalendarFilterMenu.hidden(hiddenKeys)
-
-    return Occurrence.all(read.sources, calendars: read.calendars.calendars, planned: planned.value ?? [])
-      .filter { event in !event.filterKeys.contains { hidden.contains($0) } }
-  }
-
-  private var schedules: [Cron] {
-    let hidden = CalendarFilterMenu.hidden(hiddenKeys)
-    let shown = Set((planned.value ?? []).compactMap { $0.kind?.cron })
-
-    return (app.dashboard?.crons ?? []).filter { shown.contains($0.id) || hidden.contains(PlannedItem.cronKey($0.id)) }
-  }
-
-  private var loading: Bool { reading.value == nil && reading.problem == nil }
-
-  private var problems: [String] {
-    reading.problem.map { [$0] } ?? (reading.value?.problems ?? []) + (planned.problem.map { [$0] } ?? [])
   }
 
   private var today: Date { Calendar.current.startOfDay(for: .now) }
@@ -325,73 +285,10 @@ struct CalendarView: View {
   }
 
   private func follow() {
-    if window.start > shown.start || shown.end > window.end { window = scope.window(around: shown.start) }
-  }
-
-  private func open(_ event: Occurrence) {
-    guard case .planned(let kind, _) = event.source else {
-      showing = event
-      return
-    }
-
-    switch kind {
-    case .todo(let id): editingTodo = app.dashboard?.todos?.first { $0.id == id }
-    case .snoozed(let chat): app.path.append(.conversation(chat))
-    case .run(let cron): openedCron = cron
+    if feed.window.start > shown.start || shown.end > feed.window.end {
+      feed.window = scope.window(around: shown.start)
     }
   }
 
-  private func load() async {
-    let window = window
-
-    await reading.load(app.client) { client in
-      async let calendars = client.calendars()
-      let sources = try await client.calendar(from: window.start, to: window.end)
-      let list = (try? await calendars) ?? CalendarList()
-
-      guard window == self.window else { throw CancellationError() }
-
-      return CalendarRead(
-        sources: sources, problems: [sources.homeError, sources.googleError].compactMap { $0 }, calendars: list,
-        reminder: sources.reminder)
-    }
-    days = CalendarDays(events)
-  }
-
-  private func loadPlanned() async {
-    let window = window
-
-    await planned.load(app.client) { client in
-      let items = try await client.planned(from: window.start, to: window.end)
-
-      guard window == self.window else { throw CancellationError() }
-
-      return items
-    }
-    days = CalendarDays(events)
-  }
-}
-
-struct EventRow: View {
-  let event: Occurrence
-
-  var body: some View {
-    HStack(spacing: 12) {
-      RoundedRectangle(cornerRadius: 2).fill(EventRow.tint(event)).frame(width: 4, height: 38)
-
-      VStack(alignment: .leading, spacing: 2) {
-        Text(event.title).foregroundStyle(Palette.text).lineLimit(2)
-        Text([event.calendarName, event.location].compactMap { $0 }.joined(separator: " · "))
-          .font(.caption).foregroundStyle(Palette.dim).lineLimit(1)
-      }
-
-      Spacer(minLength: 8)
-
-      Text(event.startTime).font(.mono(12)).foregroundStyle(Palette.muted).multilineTextAlignment(.trailing)
-    }
-  }
-
-  static func tint(_ event: Occurrence) -> Color {
-    Palette.calendar(event.tint)
-  }
+  private func open(_ event: Occurrence) { opened.open(event, in: app) }
 }

@@ -23,6 +23,9 @@ struct GitHistorySearch: View {
 
       Button("Authors", systemImage: git.authors.isEmpty ? "person.2" : "person.2.fill") { pickingAuthors = true }
         .accessibilityIdentifier("git-authors")
+        #if os(macOS)
+          .popover(isPresented: $pickingAuthors, arrowEdge: .bottom) { GitAuthorsSheet(git: git, client: client) }
+        #endif
     }
     .labelStyle(.iconOnly)
     .buttonStyle(GitSearchButtonStyle())
@@ -31,7 +34,9 @@ struct GitHistorySearch: View {
 
       if !Task.isCancelled { await git.search(text, client) }
     }
-    .sheet(isPresented: $pickingAuthors) { GitAuthorsSheet(git: git, client: client) }
+    #if !os(macOS)
+      .sheet(isPresented: $pickingAuthors) { GitAuthorsSheet(git: git, client: client) }
+    #endif
   }
 
   private func step(by offset: Int) { Task { await git.step(by: offset, client) } }
@@ -91,45 +96,81 @@ struct GitAuthorsSheet: View {
   @State private var authors: [GitPerson] = []
   @State private var cursor: String?
   @State private var ended = false
+  #if os(macOS)
+    @State private var keyed: GitPerson.ID?
+  #endif
 
-  var body: some View {
-    NavigationStack {
-      List(authors) { author in
-        Button {
-          Task { await git.toggle(author: author, client) }
-        } label: {
-          HStack(spacing: 10) {
-            GitAuthorAvatar(author: author, size: 28)
+  #if os(macOS)
+    var body: some View {
+      VStack(spacing: 0) {
+        PopoverSearchField(prompt: "Search authors", text: $query)
 
-            VStack(alignment: .leading, spacing: 2) {
-              Text(author.name).foregroundStyle(Palette.text)
-              Text(author.email).font(.caption).foregroundStyle(Palette.muted).lineLimit(1).truncationMode(.tail)
+        PopoverPanel(width: PopoverWidth.rich) {
+          PopoverHeading("Authors")
+
+          ForEach(authors) { author in
+            PopoverRow(
+              author.name, detail: author.email, selected: git.authors.contains(author), highlighted: keyed == author.id
+            ) {
+              toggle(author)
+            } lead: {
+              GitAuthorAvatar(author: author, size: 20)
             }
-
-            Spacer()
-
-            if git.authors.contains(author) { Image(systemName: "checkmark").foregroundStyle(Palette.accent) }
+            .onAppear { if author == authors.last { Task { await more() } } }
           }
         }
-        .onAppear { if author == authors.last { Task { await more() } } }
       }
-      .searchBar { SearchField("Search authors", text: $query) }
-      .task(id: query) {
-        try? await Task.sleep(for: .milliseconds(200))
-
-        guard !Task.isCancelled else { return }
-
-        authors = []
-        cursor = nil
-        ended = false
-        await more()
+      .popoverKeys(authors.map(\.id), highlighted: $keyed) { id in
+        if let author = authors.first(where: { $0.id == id }) { toggle(author) }
       }
-      .navigationTitle("Authors")
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+      .task(id: query) { await restart() }
+    }
+
+    private func toggle(_ author: GitPerson) {
+      Task { await git.toggle(author: author, client) }
+    }
+  #else
+    var body: some View {
+      NavigationStack {
+        List(authors) { author in
+          Button {
+            Task { await git.toggle(author: author, client) }
+          } label: {
+            HStack(spacing: 10) {
+              GitAuthorAvatar(author: author, size: 28)
+
+              VStack(alignment: .leading, spacing: 2) {
+                Text(author.name).foregroundStyle(Palette.text)
+                Text(author.email).font(.caption).foregroundStyle(Palette.muted).lineLimit(1).truncationMode(.tail)
+              }
+
+              Spacer()
+
+              if git.authors.contains(author) { Image(systemName: "checkmark").foregroundStyle(Palette.accent) }
+            }
+          }
+          .onAppear { if author == authors.last { Task { await more() } } }
+        }
+        .searchBar { SearchField("Search authors", text: $query) }
+        .task(id: query) { await restart() }
+        .navigationTitle("Authors")
+        .inlineBarTitle()
+        .toolbar {
+          ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+        }
       }
     }
+  #endif
+
+  private func restart() async {
+    try? await Task.sleep(for: .milliseconds(200))
+
+    guard !Task.isCancelled else { return }
+
+    authors = []
+    cursor = nil
+    ended = false
+    await more()
   }
 
   private func more() async {
@@ -167,7 +208,11 @@ private struct GitSearchButtonStyle: ButtonStyle {
     configuration.label
       .foregroundStyle(isEnabled ? Palette.accent : Palette.dim)
       .opacity(configuration.isPressed ? 0.5 : 1)
-      .frame(minWidth: 44, minHeight: 44)
+      #if os(macOS)
+        .frame(minWidth: 24, minHeight: 24)
+      #else
+        .frame(minWidth: 44, minHeight: 44)
+      #endif
       .contentShape(.rect)
   }
 }

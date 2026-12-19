@@ -53,6 +53,11 @@ public struct Dashboard: Decodable, Sendable, Hashable {
   public var sections: [Section]?
   public let localTasks: [LocalTask]?
   public let scripts: Scripts?
+  let keybindings: [String: JSONValue]?
+  let vim: Bool?
+  let clearedNotices: [String]?
+
+  public var keyPreferences: KeyPreferences { KeyPreferences(saved: keybindings ?? [:], vim: vim == true) }
 
   public struct Scripts: Decodable, Sendable, Hashable {
     public let folder: String
@@ -135,6 +140,9 @@ public struct Dashboard: Decodable, Sendable, Hashable {
     sections = nil
     localTasks = nil
     scripts = nil
+    keybindings = nil
+    vim = nil
+    clearedNotices = nil
   }
 
   public var conversations: [Ticket] { tickets + (chats ?? []) }

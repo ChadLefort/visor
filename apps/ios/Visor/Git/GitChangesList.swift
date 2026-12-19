@@ -5,22 +5,8 @@ struct GitChangesList: View {
   let git: GitModel
   let client: VisorClient?
   let open: (GitFileChange, _ staged: Bool) -> Void
-  @State private var staged = Side()
-  @State private var unstaged = Side()
-
-  struct Side {
-    var tree = FileTree(changed: [GitFileChange]())
-    var files: [String: GitFileChange] = [:]
-    var browsing = FileTree.Browsing()
-
-    mutating func show(_ changes: [GitFileChange]) {
-      let next = FileTree(changed: changes)
-
-      browsing.open.formUnion(next.allDirectories.subtracting(tree.allDirectories))
-      tree = next
-      files = Dictionary(changes.map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first })
-    }
-  }
+  @State private var staged = GitChangeSide()
+  @State private var unstaged = GitChangeSide()
 
   var body: some View {
     let status = git.status.value
@@ -52,23 +38,13 @@ struct GitChangesList: View {
         }
       }
     }
-    .overlay {
-      if let status, status.staged.isEmpty, status.unstaged.isEmpty, status.operation == nil {
-        ContentUnavailableView(
-          "No changes", systemImage: "checkmark.circle",
-          description: Text("This checkout matches its last commit."))
-      } else {
-        ResourceStatus(resource: git.status, failure: "Can't read Git")
-      }
-    }
-    .onChange(of: status?.staged, initial: true) { staged.show(status?.staged ?? []) }
-    .onChange(of: status?.unstaged, initial: true) { unstaged.show(status?.unstaged ?? []) }
+    .followsChanges(git, staged: $staged, unstaged: $unstaged)
     .ringRefreshable { await git.refresh(client) }
   }
 
   @ViewBuilder
   private func section(
-    _ title: String, _ changes: [GitFileChange], side: Binding<Side>, isStaged: Bool
+    _ title: String, _ changes: [GitFileChange], side: Binding<GitChangeSide>, isStaged: Bool
   )
     -> some View
   {
@@ -79,9 +55,7 @@ struct GitChangesList: View {
       Text("\(changes.count)").font(.mono(12)).foregroundStyle(Palette.dim)
       Spacer()
       Button(isStaged ? "Unstage all" : "Stage all") {
-        let paths = changes.map(\.path)
-
-        Task { await git.run(isStaged ? .unstage(paths) : .stage(paths), client) }
+        Task { await git.flip(changes.map(\.path), staged: isStaged, client) }
       }
       .font(.subheadline.weight(.medium))
       .frame(minHeight: 44)
@@ -111,7 +85,7 @@ struct GitChangesList: View {
     .buttonStyle(CardRowStyle())
     .iconSwipeActions(edge: .leading, allowsFullSwipe: true) {
       Button(isStaged ? "Unstage" : "Stage", systemImage: isStaged ? "minus.circle" : "plus.circle") {
-        Task { await git.run(isStaged ? .unstage([file.path]) : .stage([file.path]), client) }
+        Task { await git.flip([file.path], staged: isStaged, client) }
       }
       .swipe(isStaged ? .undo : .done)
     }
@@ -127,40 +101,8 @@ struct GitChangesList: View {
     .accessibilityLabel(GitChangeCounts.spoken(row.name, file))
     .accessibilityAddTraits(.isButton)
     .accessibilityAction(named: isStaged ? "Unstage" : "Stage") {
-      Task { await git.run(isStaged ? .unstage([file.path]) : .stage([file.path]), client) }
+      Task { await git.flip([file.path], staged: isStaged, client) }
     }
     .accessibilityIdentifier("\(isStaged ? "staged" : "unstaged"):\(file.path)")
-  }
-}
-
-struct GitChangeCounts: View {
-  let change: String
-  let counts: (added: Int, removed: Int)?
-  var selected = false
-
-  init(file: some ChangedFile, selected: Bool = false) {
-    change = file.change
-    counts = file.counts
-    self.selected = selected
-  }
-
-  var body: some View {
-    HStack(spacing: 6) {
-      if let counts {
-        if counts.added > 0 { Text("+\(counts.added)").foregroundStyle(Palette.green) }
-        if counts.removed > 0 { Text("−\(counts.removed)").foregroundStyle(Palette.red) }
-      }
-      Text(FileIcon.letter(change)).fontWeight(.bold).foregroundStyle(FileIcon.tint(change))
-      if selected { Image(systemName: "checkmark").foregroundStyle(Palette.accent) }
-    }
-    .font(.mono(12))
-  }
-
-  static func spoken(_ name: String, _ file: some ChangedFile) -> String {
-    [
-      name, file.change, file.from.map { "from \($0)" }, file.counts.map { "\($0.added) added" },
-      file.counts.map { "\($0.removed) removed" },
-    ]
-    .compactMap { $0 }.joined(separator: ", ")
   }
 }

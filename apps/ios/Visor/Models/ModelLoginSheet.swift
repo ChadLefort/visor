@@ -1,6 +1,5 @@
 import AuthenticationServices
 import SwiftUI
-import UIKit
 import VisorKit
 
 struct ModelLoginSheet: View {
@@ -24,9 +23,9 @@ struct ModelLoginSheet: View {
       }
       .scrollContentBackground(.hidden)
       .navigationTitle(LoginSteps.title(provider, login))
-      .navigationBarTitleDisplayMode(.inline)
+      .inlineBarTitle()
       .toolbar {
-        ToolbarItem(placement: .topBarLeading) {
+        ToolbarItem(placement: .barClose) {
           if login?.status == .waiting {
             Button("Cancel") { dismiss() }
           } else {
@@ -46,7 +45,7 @@ struct ModelLoginSheet: View {
   private func browse(_ browser: ModelLoginState.Browser) async {
     switch browser {
     case .safari(let page):
-      _ = await UIApplication.shared.open(page)
+      await SystemLinks.open(page)
     case .authSession(let page):
       guard let anchor = SignInBrowser.keyWindow() else {
         app.failure = "Couldn't open the sign-in browser window."
@@ -190,13 +189,13 @@ private struct DeviceCodeSection: View {
       HStack {
         Text(code.userCode).font(.mono(22, weight: .semibold)).textSelection(.enabled)
         Spacer()
-        Button("Copy code", systemImage: "doc.on.doc") { UIPasteboard.general.string = code.userCode }
+        Button("Copy code", systemImage: "doc.on.doc") { Clipboard.copy(code.userCode) }
           .labelStyle(.iconOnly)
       }
 
       if let page {
         Button("Open \(host)", systemImage: "safari") {
-          UIPasteboard.general.string = code.userCode
+          Clipboard.copy(code.userCode)
           Task { await open(page) }
         }
       }
@@ -223,17 +222,13 @@ private struct AnswerField: View {
         }
       }
       .font(.mono(15))
-      .textInputAutocapitalization(.never)
-      .autocorrectionDisabled()
+      .verbatimInput()
       .submitLabel(.continue)
       .onSubmit(send)
       .accessibilityLabel(prompt.message)
 
       HStack {
-        if prompt.kind == .manualCode {
-          Button("Paste", systemImage: "doc.on.clipboard") { value = UIPasteboard.general.string ?? value }
-            .buttonStyle(.borderless)
-        }
+        if prompt.kind == .manualCode { PasteCodeButton(value: $value) }
 
         Spacer()
 

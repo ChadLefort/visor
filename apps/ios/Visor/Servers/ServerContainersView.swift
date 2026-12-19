@@ -61,6 +61,24 @@ struct ContainerItem: Identifiable, Hashable {
     sent = container.sent ?? 0
   }
 
+  init?(overview container: ServersOverview.Container) {
+    guard let system = container.systemId else { return nil }
+
+    systemId = system
+    systemName = container.system
+    containerId = container.containerId
+    name = container.name
+    image = container.image
+    status = container.status
+    health = container.health ?? .none
+    ports = container.ports
+    updatable = container.updatable == true
+    cpu = container.cpu
+    memory = container.memory
+    recv = container.recv ?? 0
+    sent = container.sent ?? 0
+  }
+
   init(fleet: FleetContainer) {
     systemId = fleet.systemId
     systemName = fleet.system
@@ -138,30 +156,40 @@ struct ContainerItem: Identifiable, Hashable {
   }
 }
 
+struct ContainerNarrowing {
+  var query = ""
+  var filter: ContainerFilter = .all
+  var sort: ContainerSort = .cpu
+  var hostId: String?
+
+  var narrows: Bool { !query.isEmpty || filter != .all || sort != .cpu }
+
+  func apply(_ items: [ContainerItem]) -> [ContainerItem] {
+    ContainerItem.filterAndSort(items, query: query, filter: filter, hostId: hostId, sort: sort)
+  }
+}
+
 struct ContainerFilterBar: View {
-  @Binding var query: String
-  @Binding var filter: ContainerFilter
-  @Binding var sort: ContainerSort
-  @Binding var hostId: String?
-  let hosts: [ContainerSystemRef]
-  let totalCount: Int
-  let unhealthyCount: Int
-  let updatableCount: Int
-  let stoppedCount: Int
+  @Binding var narrowing: ContainerNarrowing
+  let items: [ContainerItem]
+  var hosts: [ContainerSystemRef] = []
 
   var body: some View {
+    let unhealthyCount = items.filter { $0.health == .unhealthy }.count
+    let updatableCount = items.filter(\.updatable).count
+    let stoppedCount = items.filter { ServerText.isContainerStopped($0.status) }.count
+
     VStack(alignment: .leading, spacing: 10) {
       HStack(spacing: 8) {
         Image(systemName: "magnifyingglass")
           .font(.footnote)
           .foregroundStyle(Palette.dim)
           .accessibilityHidden(true)
-        TextField("Filter containers, images, ports…", text: $query)
-          .textInputAutocapitalization(.never)
-          .autocorrectionDisabled()
+        TextField("Filter containers, images, ports…", text: $narrowing.query)
+          .verbatimInput()
           .font(.subheadline)
-        if !query.isEmpty {
-          Button("Clear", systemImage: "xmark.circle.fill") { query = "" }
+        if !narrowing.query.isEmpty {
+          Button("Clear", systemImage: "xmark.circle.fill") { narrowing.query = "" }
             .labelStyle(.iconOnly)
             .foregroundStyle(Palette.dim)
             .buttonStyle(.plain)
@@ -174,13 +202,13 @@ struct ContainerFilterBar: View {
       ScrollView(.horizontal) {
         HStack(spacing: 8) {
           Menu {
-            Picker("Sort", selection: $sort) {
+            Picker("Sort", selection: $narrowing.sort) {
               ForEach(ContainerSort.allCases) { option in
                 Text(option.title).tag(option)
               }
             }
           } label: {
-            Label("Sort: \(sort.title)", systemImage: "arrow.up.arrow.down")
+            Label("Sort: \(narrowing.sort.title)", systemImage: "arrow.up.arrow.down")
               .font(.caption.weight(.medium))
               .foregroundStyle(Palette.text)
               .padding(.horizontal, 10)
@@ -190,15 +218,15 @@ struct ContainerFilterBar: View {
 
           if hosts.count > 1 {
             Menu {
-              Button("All hosts") { hostId = nil }
+              Button("All hosts") { narrowing.hostId = nil }
               ForEach(hosts) { host in
-                Button(host.name) { hostId = host.id }
+                Button(host.name) { narrowing.hostId = host.id }
               }
             } label: {
-              let label = hosts.first { $0.id == hostId }?.name ?? "All hosts"
+              let label = hosts.first { $0.id == narrowing.hostId }?.name ?? "All hosts"
               Label(label, systemImage: "server.rack")
                 .font(.caption.weight(.medium))
-                .foregroundStyle(hostId == nil ? Palette.text : Palette.accent)
+                .foregroundStyle(narrowing.hostId == nil ? Palette.text : Palette.accent)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
                 .background(Palette.panelDark, in: Capsule())
@@ -206,7 +234,7 @@ struct ContainerFilterBar: View {
           }
 
           if unhealthyCount > 0 || updatableCount > 0 || stoppedCount > 0 {
-            filterChip(.all, label: "All (\(totalCount))")
+            filterChip(.all, label: "All (\(items.count))")
           }
 
           if unhealthyCount > 0 {
@@ -228,11 +256,11 @@ struct ContainerFilterBar: View {
   }
 
   private func filterChip(_ choice: ContainerFilter, label: String, danger: Bool = false) -> some View {
-    let active = filter == choice
+    let active = narrowing.filter == choice
     let tint: Color = danger ? Palette.red : Palette.accent
 
     return Button(label) {
-      filter = active && choice != .all ? .all : choice
+      narrowing.filter = active && choice != .all ? .all : choice
     }
     .font(.caption.weight(.medium))
     .foregroundStyle(active ? tint : (danger ? Palette.red : Palette.muted))

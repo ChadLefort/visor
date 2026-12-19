@@ -23,11 +23,11 @@ struct Composer: View {
   @State private var skills: [SkillInfo] = []
   @State private var links: TicketLinks?
   @State private var showsContext = false
+  @State private var sendingPicks = false
 
   var body: some View {
-    VStack(spacing: 8) { content }
-      .padding(.horizontal, 12)
-      .padding(.bottom, 6)
+    VStack(spacing: ComposerLook.stack) { content }
+      .padding(ComposerLook.outer)
       .animation(.snappy, value: open)
       .animation(.snappy, value: atLatest)
       .attachmentPickers($attaching, images: $images, files: $files, client: model.client, link: { linking = true }) {
@@ -50,10 +50,20 @@ struct Composer: View {
       .onChange(of: model.quote) { _, quote in
         if quote != nil { compose() }
       }
-      .sheet(isPresented: $linking) { ChatLinkPicker().environment(model) }
-      .sheet(isPresented: $showsContext) {
-        if let agent = model.agent { ContextSheet(agent: agent).environment(model) }
-      }
+      #if os(macOS)
+        .attachMenuPopover(isPresented: $linking) { ChatLinkPicker().environment(model) }
+        .chipPopover(isPresented: $showsContext) {
+          if let agent = model.agent { ContextPopover(agent: agent).environment(model) }
+        }
+        #if DEBUG
+          .showsForCapture("composer-link") { linking = true }
+        #endif
+      #else
+        .sheet(isPresented: $linking) { ChatLinkPicker().environment(model) }
+        .sheet(isPresented: $showsContext) {
+          if let agent = model.agent { ContextSheet(agent: agent).environment(model) }
+        }
+      #endif
       .onDisappear { dictation.cancel() }
       .task(id: MentionSearch.query(in: text)) {
         if let query = MentionSearch.query(in: text) {
@@ -67,8 +77,10 @@ struct Composer: View {
   }
 
   private var drafting: Bool {
-    !text.isEmpty || !images.isEmpty || !files.isEmpty || model.quote != nil
+    !text.isEmpty || !images.isEmpty || !files.isEmpty || model.quote != nil || (picks.waiting && !sendingPicks)
   }
+
+  private var picks: ComposerPicks { ComposerPicks(conversation: model.key) }
 
   @ViewBuilder
   private var content: some View {
@@ -76,24 +88,12 @@ struct Composer: View {
       above
       card
     } else {
-      if let offer = model.suggestedReplies, model.answering != offer.id {
-        ReplyChips(offer: offer, dismiss: { model.dismissReplies(offer.id) }) { model.answer($0, to: offer.id) }
-          .id(offer.id)
-          .transition(.opacity)
-      }
+      OfferedReplies()
 
       HStack(spacing: 10) {
         dock
 
-        if !atLatest {
-          Button(action: toLatest) {
-            Image(systemName: "arrow.down").font(.system(size: 17, weight: .medium)).frame(width: 48, height: 48)
-          }
-          .foregroundStyle(Palette.text)
-          .glassEffect(Palette.glass.interactive(), in: .circle)
-          .accessibilityLabel("Latest message")
-          .transition(.scale.combined(with: .opacity))
-        }
+        if !atLatest { LatestButton(action: toLatest) }
       }
     }
   }
@@ -109,9 +109,7 @@ struct Composer: View {
 
   @ViewBuilder
   private var above: some View {
-    let needsCommands = !shell && SlashMatching.isQuery(text)
-
-    ComposerMenus(text: $text, commands: needsCommands ? commands : [], mentions: shell ? nil : mentions)
+    if ComposerLook.menusInStack { menus }
 
     if !files.isEmpty {
       ComposerChips {
@@ -125,15 +123,26 @@ struct Composer: View {
       }
     }
 
+    if !shell { picks.chips }
+  }
+
+  private var menus: some View {
+    ComposerMenus(
+      text: $text, commands: !shell && SlashMatching.isQuery(text) ? commands : [], mentions: shell ? nil : mentions,
+      focused: focused.wrappedValue)
   }
 
   private var card: some View {
-    let canSend = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !images.isEmpty || !files.isEmpty
+    let canSend =
+      !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !images.isEmpty || !files.isEmpty
+      || (!shell && picks.waiting && !sendingPicks)
 
     return ComposerCard(
       text: $text, focused: focused, placeholder: placeholder, mode: shell ? .shell : .message, dictation: dictation,
       canSend: canSend, working: model.working, attach: { attaching = true }, tray: tray,
-      chips: shell || model.agent != nil ? chips : nil, send: submit, stop: model.stopTurn)
+      chips: shell || model.agent != nil ? chips : nil, send: submit, stop: model.stopTurn
+    )
+    .composerMenus(menus)
   }
 
   private var tray: AttachmentTray? {
@@ -225,10 +234,57 @@ struct Composer: View {
       return
     }
 
-    model.send(model.quote.map { Quote.message($0, trimmed) } ?? trimmed, images: images, files: files, typed: true)
+    let typed = model.quote.map { Quote.message($0, trimmed) } ?? trimmed
+    let carrying = picks.waiting && !sendingPicks
+    let message: ComposerPicks.Message
+
+    do {
+      message =
+        carrying ? try picks.message(typed, images: images) : ComposerPicks.Message(text: typed, images: images) {}
+    } catch {
+      app.failure = error.localizedDescription
+
+      return
+    }
+
+    if carrying { sendingPicks = true }
+
+    model.send(message.text, images: message.images, files: files, typed: true) { delivered in
+      if carrying { sendingPicks = false }
+
+      if delivered { message.sent() }
+    }
     model.quote = nil
     text = ""
     images = []
     files = []
+  }
+}
+
+struct OfferedReplies: View {
+  @Environment(ConversationModel.self) private var model
+
+  var body: some View {
+    if let offer = model.suggestedReplies, model.answering != offer.id {
+      ReplyChips(offer: offer, dismiss: { model.dismissReplies(offer.id) }) { model.answer($0, to: offer.id) }
+        .id(offer.id)
+        .transition(.opacity)
+    }
+  }
+}
+
+struct LatestButton: View {
+  static let size: CGFloat = 48
+  let action: () -> Void
+
+  var body: some View {
+    Button(action: action) {
+      Image(systemName: "arrow.down").font(.system(size: 17, weight: .medium)).frame(
+        width: Self.size, height: Self.size)
+    }
+    .foregroundStyle(Palette.text)
+    .glassEffect(Palette.glass.interactive(), in: .circle)
+    .accessibilityLabel("Latest message")
+    .transition(.scale.combined(with: .opacity))
   }
 }

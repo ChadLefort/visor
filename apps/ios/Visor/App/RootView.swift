@@ -130,11 +130,11 @@ struct AppStack: View {
     }
     .overlay {
       ZStack {
-        if let peek = app.panePeek { RexPanePeekView(peek: peek).transition(.opacity) }
-        if let mover = app.paneMove { RexPaneMoveView(mover: mover).transition(.opacity) }
+        if let peek = app.terminals.panePeek { RexPanePeekView(peek: peek).transition(.opacity) }
+        if let mover = app.terminals.paneMove { RexPaneMoveView(mover: mover).transition(.opacity) }
       }
-      .animation(.easeOut(duration: 0.18), value: app.panePeek == nil)
-      .animation(.easeOut(duration: 0.18), value: app.paneMove == nil)
+      .animation(.easeOut(duration: 0.18), value: app.terminals.panePeek == nil)
+      .animation(.easeOut(duration: 0.18), value: app.terminals.paneMove == nil)
     }
     .background(Palette.panelDark.ignoresSafeArea())
     .sensoryFeedback(.impact(weight: .light), trigger: app.sidebarOpen)
@@ -530,95 +530,5 @@ private struct VisorSwitcher: View {
     if app.switchingTo != nil { return "Switching…" }
 
     return app.viewing == nil ? "This Visor · \(memberCount - 1) linked" : "Linked Visor"
-  }
-}
-
-struct AccountAvatar: View {
-  @Environment(AppModel.self) private var app
-  let owner: Owner?
-  var size: CGFloat = 44
-
-  var body: some View {
-    Group {
-      if let photo = app.ownerPhoto {
-        Image(uiImage: photo).resizable().scaledToFill()
-      } else {
-        Text(owner.map { Initials.of($0.name) } ?? "?")
-          .font(.mono(size * 0.38, weight: .semibold))
-          .foregroundStyle(Palette.onAccent)
-          .frame(maxWidth: .infinity, maxHeight: .infinity)
-          .background(Palette.purple)
-      }
-    }
-    .frame(width: size, height: size)
-    .clipShape(.rect(cornerRadius: size * 0.24))
-    .overlay(RoundedRectangle(cornerRadius: size * 0.24).stroke(Palette.borderSubtle))
-    .accessibilityHidden(true)
-  }
-}
-
-/// What went wrong with something the owner did. A sheet carries its own, since an alert from the
-/// screen under a sheet can't show over it.
-private struct FailureAlert: ViewModifier {
-  @Environment(AppModel.self) private var app
-
-  func body(content: Content) -> some View {
-    content.alert("Something went wrong", isPresented: .constant(app.failure != nil)) {
-      Button("OK") { app.failure = nil }
-    } message: {
-      Text(app.failure ?? "")
-    }
-  }
-}
-
-extension View {
-  func failureAlert() -> some View { modifier(FailureAlert()) }
-
-  func routes() -> some View {
-    navigationDestination(for: Route.self) {
-      RouteScreen(route: $0).toolbarTitleDisplayMode(.inline)
-    }
-  }
-}
-
-struct RouteScreen: View {
-  let route: Route
-
-  var body: some View {
-    switch route {
-    case .conversation(let key): ConversationView(key: key)
-    case .linked(let key, let instance): ConversationView(key: key, instance: instance)
-    case .needsYou: NeedsYouView()
-    case .archived: ArchivedView()
-    case .chats: ChatsView()
-    case .todos: TodosView()
-    case .calendar: CalendarView()
-    case .code: CodeView()
-    case .work: WorkView()
-    case .directory(let directory): DirectoryView(directory: directory)
-    case .file(let directory, let path): FileView(directory: directory, path: path)
-    case .jira: JiraView()
-    case .jiraIssue(let key): JiraIssueView(key: key)
-    case .github: GithubView()
-    case .pull(let repository, let number): PullView(repository: repository, number: number)
-    case .pullFiles(let repository, let number): PullFilesView(repository: repository, number: number)
-    case .run(let repository, let id): RunView(repository: repository, id: id)
-    case .settings: SettingsView()
-    case .servers: ServersView()
-    case .server(let id, let name): ServerDetailView(id: id, name: name)
-    case .container(let systemId, let systemName, let ref, let containerId, let name):
-      ContainerDetailView(
-        systemId: systemId, systemName: systemName, ref: ref, containerId: containerId, name: name)
-    case .sites: SitesView()
-    case .site(let site, let layout): SiteScreen(site: site, layout: layout)
-    case .newPage: SiteScreen(site: nil, layout: nil)
-    case .editor(let directory, let path): EditorScreen(directory: directory, path: path)
-    case .terminal(let id, let member): TerminalScreen.shell(id, on: member)
-    case .terminals: TerminalsView()
-    case .rexTerminal(let session, let block, let member):
-      // oxlint-disable-next-line visor/comments
-      // A pane picked on another Visor takes the terminal's place in the path, which keeps the view without this.
-      TerminalScreen(source: .rex(session: session, block: block, on: member)).id(route)
-    }
   }
 }

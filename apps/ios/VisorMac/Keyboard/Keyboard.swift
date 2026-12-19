@@ -1,0 +1,51 @@
+import AppKit
+import SwiftUI
+import VisorKit
+
+@Observable
+final class Keyboard {
+  static let shared = Keyboard()
+
+  private(set) var preferences = KeyPreferences()
+  var leading: [KeyChord] = []
+  var guideOpen = false
+  var sidebarShown = true
+  var focusing = false
+  var searching = false
+  let history = History()
+
+  private init() {}
+
+  var columns: NavigationSplitViewVisibility { focusing || !sidebarShown ? .detailOnly : .all }
+
+  func show(_ columns: NavigationSplitViewVisibility) {
+    sidebarShown = columns != .detailOnly
+
+    if sidebarShown { focusing = false }
+  }
+
+  func toggleSidebar() {
+    focusing = false
+    sidebarShown.toggle()
+  }
+
+  func search() {
+    focusing = false
+    sidebarShown = true
+    searching = true
+  }
+
+  func load(_ dashboard: Dashboard?) {
+    if let dashboard { preferences = dashboard.keyPreferences }
+  }
+
+  func setVim(_ on: Bool, app: AppModel) async {
+    do {
+      let saved = try await app.ownClient().saveVim(on)
+
+      preferences = KeyPreferences(keys: preferences.keys, vim: saved)
+    } catch {
+      app.failure = "Couldn't turn Vim keys \(on ? "on" : "off"): \(error.localizedDescription)"
+    }
+  }
+}

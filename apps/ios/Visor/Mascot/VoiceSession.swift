@@ -1,6 +1,5 @@
 import AVFAudio
 import Foundation
-import UIKit
 import VisorKit
 
 final class VoiceSession {
@@ -15,11 +14,7 @@ final class VoiceSession {
     case quiet
   }
 
-  struct MicrophoneOff: LocalizedError {
-    var errorDescription: String? { "Visor needs the microphone. Turn it on in Settings, Visor." }
-
-    static var settings: URL? { URL(string: UIApplication.openSettingsURLString) }
-  }
+  struct MicrophoneOff: LocalizedError {}
 
   private let engine = VoiceEngine()
 

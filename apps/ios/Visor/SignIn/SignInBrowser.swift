@@ -1,5 +1,4 @@
 import AuthenticationServices
-import UIKit
 import VisorKit
 
 final class SignInBrowser: NSObject, ASWebAuthenticationPresentationContextProviding {
@@ -35,12 +34,6 @@ final class SignInBrowser: NSObject, ASWebAuthenticationPresentationContextProvi
   }
 
   func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor { anchor }
-
-  static func keyWindow() -> UIWindow? {
-    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-
-    return scenes.flatMap(\.windows).first(where: \.isKeyWindow) ?? scenes.first?.windows.first
-  }
 
   static func isCertificateError(_ error: any Error) -> Bool {
     let nsError = error as NSError

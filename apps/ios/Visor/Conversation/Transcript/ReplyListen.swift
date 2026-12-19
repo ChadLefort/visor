@@ -140,7 +140,7 @@ struct ListenButton: View {
           Text(failed).foregroundStyle(Palette.red).lineLimit(2)
         }
       }
-      .font(.caption)
+      .font(ChatFont.caption)
     }
   }
 }

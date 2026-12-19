@@ -1,0 +1,71 @@
+import SwiftUI
+import VisorKit
+
+struct WindowLookSection: View {
+  @Environment(\.accessibilityReduceTransparency) private var plain
+  @Environment(DrawerWidths.self) private var drawers
+
+  var body: some View {
+    @Bindable var look = WindowLook.shared
+
+    Section {
+      LabeledContent {
+        HStack(spacing: Space.sm) {
+          BoardSlider(value: $look.opacity, range: WindowOpacity.range).accessibilityLabel("Window opacity")
+          Text(look.opacity, format: .percent.precision(.fractionLength(0)))
+            .font(.mono(12.5))
+            .frame(width: 40, alignment: .trailing)
+        }
+      } label: {
+        Text("Window opacity")
+        Text("How much of the desktop shows through the window")
+      }
+
+      LabeledContent {
+        DeskSegments(
+          label: "Glass", selection: $look.glass, choices: GlassLevel.allCases.map { ($0, $0.rawValue.capitalized) })
+      } label: {
+        Text("Glass")
+        Text("How much glass the window's controls have")
+      }
+
+      LabeledContent {
+        HStack(spacing: Space.sm) {
+          BoardSlider(value: $look.readingWidth, range: 0...1).accessibilityLabel("Conversation width")
+          Text(readingWidthLabel(look.readingWidth)).font(.mono(12.5)).frame(width: 64, alignment: .trailing)
+        }
+      } label: {
+        Text("Conversation width")
+        Text("How wide the transcript and composer run, from compact to the whole pane")
+      }
+
+      LabeledContent {
+        Text("\(Int(drawers.navigation.opening)) pt").font(.mono(12.5))
+      } label: {
+        Text("Sidebar width")
+        Text("Drag the sidebar's edge to change it")
+      }
+
+      LabeledContent {
+        Text("\(Int(drawers.details.opening)) pt").font(.mono(12.5))
+      } label: {
+        Text("Details width")
+        Text("Drag the details drawer's edge to change it")
+      }
+    } header: {
+      Text("Window")
+    } footer: {
+      Text(plain ? "Reduce Transparency is on in System Settings, so Visor draws solid." : "This Mac only.")
+    }
+    .disabled(plain)
+    .listRowBackground(Palette.panel)
+  }
+
+  private func readingWidthLabel(_ widening: Double) -> String {
+    switch widening {
+    case ..<0.005: "Compact"
+    case 0.995...: "Full"
+    default: widening.formatted(.percent.precision(.fractionLength(0)))
+    }
+  }
+}

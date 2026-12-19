@@ -55,6 +55,7 @@ extension DeepLink {
     case .code: [.code]
     case .work: [.work]
     case .servers: [.servers]
+    case .server(let id): [.servers, .server(id, "")]
     case .browser: [.sites]
     case .jira(let key): [.jira] + (key.map { [.jiraIssue($0)] } ?? [])
     case .github: [.github]
@@ -78,7 +79,7 @@ extension AppModel {
       if let (site, address) = Site.listed(url, in: sites.listed) {
         path.append(.site(site.at(address)))
       } else {
-        await UIApplication.shared.open(url)
+        await SystemLinks.open(url)
       }
     }
 

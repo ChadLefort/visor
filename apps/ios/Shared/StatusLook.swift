@@ -111,13 +111,3 @@ extension ActivityStatus {
     }
   }
 }
-
-extension VoiceActivityAttributes.Phase {
-  var role: ColorRole {
-    switch self {
-    case .speaking: .accent
-    case .listening: .text
-    case .thinking, .done: .muted
-    }
-  }
-}

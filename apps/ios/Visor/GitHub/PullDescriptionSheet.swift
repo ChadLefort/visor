@@ -30,10 +30,11 @@ struct PullDescriptionSheet: View {
         }
         .listRowBackground(Palette.panel)
       }
+      .formStyle(.grouped)
       .listScreen()
       .navigationTitle("Description")
       .navigationSubtitle(number.issueReference)
-      .navigationBarTitleDisplayMode(.inline)
+      .inlineBarTitle()
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
         ToolbarItem(placement: .confirmationAction) {

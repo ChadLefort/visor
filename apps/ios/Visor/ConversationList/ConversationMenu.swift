@@ -77,10 +77,10 @@ private struct ConversationMenu: ViewModifier {
     .accessibilityActions {
       ForEach(steps) { Button($0.label, action: $0.run) }
     }
-    .contextMenu {
+    .pressMenu {
       ConversationActionItems(item: item, steps: steps) { prompt = $0 }
     } preview: {
-      ConversationPreview(item: item)
+      ConversationGlance(item: item)
     }
     .conversationPrompts(item, prompt: $prompt)
   }
@@ -99,7 +99,7 @@ struct ConversationActionsMenu: View {
   }
 }
 
-private struct ConversationActionItems: View {
+struct ConversationActionItems: View {
   @Environment(AppModel.self) private var app
   let item: Ticket
   var steps: [RowStep] = []
@@ -197,7 +197,7 @@ private struct ConversationActionLabel: View {
   }
 }
 
-private struct ConversationPreview: View {
+struct ConversationGlance: View {
   let item: Ticket
 
   var body: some View {
@@ -211,8 +211,5 @@ private struct ConversationPreview: View {
 
       Text(item.question ?? item.statusLine).font(.subheadline).foregroundStyle(Palette.muted).lineLimit(4)
     }
-    .padding(16)
-    .frame(width: 320, alignment: .leading)
-    .background(Palette.panel)
   }
 }

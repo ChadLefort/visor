@@ -104,6 +104,7 @@ private struct Ghost: ViewModifier {
   let wave: Int
   let label: String?
   @Environment(\.accessibilityReduceMotion) private var still
+  @Environment(\.windowVisibility) private var window
   @State private var shown = false
   @State private var bright = false
 
@@ -119,10 +120,13 @@ private struct Ghost: ViewModifier {
       .accessibilityHidden(label == nil)
       .onAppear {
         withAnimation(.easeOut(duration: 0.26).delay(0.15)) { shown = true }
-
-        guard !still else { return }
-
-        withAnimation(.easeInOut(duration: 0.8).repeatForever().delay(Double(wave) * 0.11)) { bright = true }
+      }
+      .onChange(of: !still && window.visible, initial: true) { _, breathing in
+        if breathing {
+          withAnimation(.easeInOut(duration: 0.8).repeatForever().delay(Double(wave) * 0.11)) { bright = true }
+        } else {
+          bright = false
+        }
       }
   }
 }

@@ -55,9 +55,10 @@ struct PullReviewSheet: View {
             .listRowBackground(Palette.panel)
         }
       }
+      .formStyle(.grouped)
       .listScreen()
       .navigationTitle("Review \(number.issueReference)")
-      .navigationBarTitleDisplayMode(.inline)
+      .inlineBarTitle()
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
         ToolbarItem(placement: .confirmationAction) {
@@ -78,28 +79,49 @@ struct PullReviewSheet: View {
   private var comments: [GithubReviewComment] { app.reviewDrafts.comments(draftKey) }
 
   private func submit() async {
-    guard let client = app.client else { return }
-
-    let sent = comments
-
     sending = true
     problem = nil
 
     defer { sending = false }
 
+    switch await app.review(repository, number, event: event, head: head, body: text) {
+    case .sent:
+      dismiss()
+      await reviewed()
+    case .failed(let message): problem = message
+    case .offline: break
+    }
+  }
+}
+
+enum ReviewSending {
+  case sent
+  case failed(String?)
+  case offline
+}
+
+extension AppModel {
+  func review(
+    _ repository: String, _ number: Int, event: GithubReviewEvent, head: String, body: String
+  ) async
+    -> ReviewSending
+  {
+    guard let client else { return .offline }
+
+    let key = PullReviewDrafts.key(repository, number)
+    let sent = reviewDrafts.comments(key)
+
     do {
       try await client.reviewPull(
-        repository, number, event: event, head: app.reviewDrafts.head(draftKey) ?? head,
-        body: text.trimmingCharacters(in: .whitespacesAndNewlines),
+        repository, number, event: event, head: reviewDrafts.head(key) ?? head,
+        body: body.trimmingCharacters(in: .whitespacesAndNewlines),
         comments: sent)
     } catch {
-      problem = VisorError.reaching(client.host, failed: error)?.message
-
-      return
+      return .failed(VisorError.reaching(client.host, failed: error)?.message)
     }
 
-    app.reviewDrafts.remove(Set(sent.map(\.id)), from: draftKey)
-    dismiss()
-    await reviewed()
+    reviewDrafts.remove(Set(sent.map(\.id)), from: key)
+
+    return .sent
   }
 }

@@ -44,15 +44,14 @@ struct QuestionPrompt: View {
           multiSubmitButton(current)
         }
       }
-      .padding(10)
+      .padding(ComposerLook.prompt)
       .composerSurface()
       .overlay {
         if current.command != nil {
           RoundedRectangle(cornerRadius: 26).stroke(Palette.yellow.opacity(0.45))
         }
       }
-      .padding(.horizontal, 12)
-      .padding(.bottom, 6)
+      .padding(ComposerLook.outer)
     }
   }
 
@@ -72,13 +71,13 @@ struct QuestionPrompt: View {
         HStack(spacing: 8) {
           if let header = item.header, !header.isEmpty {
             Text(header)
-              .font(.caption.weight(.semibold))
+              .font(ChatFont.caption.weight(.semibold))
               .foregroundStyle(Palette.accent)
           }
 
           if items.count > 1 {
             Text("Question \(step + 1) of \(items.count)")
-              .font(.caption.weight(.medium))
+              .font(ChatFont.caption.weight(.medium))
               .foregroundStyle(Palette.muted)
           }
 
@@ -86,7 +85,7 @@ struct QuestionPrompt: View {
 
           if step > 0 {
             Button("Back") { goBack() }
-              .font(.caption.weight(.medium))
+              .font(ChatFont.caption.weight(.medium))
               .foregroundStyle(Palette.muted)
               .disabled(sending)
           }
@@ -98,7 +97,7 @@ struct QuestionPrompt: View {
       HStack(alignment: .firstTextBaseline, spacing: 8) {
         Image(systemName: item.command == nil ? "questionmark.bubble" : "exclamationmark.shield")
           .foregroundStyle(item.command == nil ? Palette.accent : Palette.yellow)
-        Text(item.question).font(.body.weight(.semibold)).foregroundStyle(Palette.text)
+        Text(item.question).font(ChatFont.body.weight(.semibold)).foregroundStyle(Palette.text)
       }
       .padding(.horizontal, 6)
       .padding(.top, 4)
@@ -129,10 +128,10 @@ struct QuestionPrompt: View {
         Number(value: index + 1)
 
         VStack(alignment: .leading, spacing: 2) {
-          Text(option.label).font(.body.weight(.medium)).foregroundStyle(Palette.text)
+          Text(option.label).font(ChatFont.body.weight(.medium)).foregroundStyle(Palette.text)
 
           if let description = option.description, !description.isEmpty {
-            Text(description).font(.subheadline).foregroundStyle(Palette.muted)
+            Text(description).font(ChatFont.subheadline).foregroundStyle(Palette.muted)
           }
         }
         .multilineTextAlignment(.leading)
@@ -201,7 +200,7 @@ struct QuestionPrompt: View {
       submitMulti()
     } label: {
       Text(isLastStep ? "Submit" : "Next")
-        .font(.subheadline.weight(.semibold))
+        .font(ChatFont.subheadline.weight(.semibold))
         .frame(maxWidth: .infinity, minHeight: 34)
     }
     .buttonStyle(.glassProminent)
@@ -280,7 +279,7 @@ private struct CommandBlock: View {
 
       if clipped {
         Button(expanded ? "Show less" : "Show full command") { expanded.toggle() }
-          .font(.subheadline.weight(.medium))
+          .font(ChatFont.subheadline.weight(.medium))
           .foregroundStyle(Palette.accent)
           .frame(minHeight: 32)
       }
@@ -301,7 +300,7 @@ private struct CommandBlock: View {
 
 extension View {
   func row(tint: Color? = nil) -> some View {
-    background(tint.map { $0.opacity(0.1) } ?? Palette.panelDark, in: .rect(cornerRadius: 12))
+    background(tint.map { $0.opacity(0.1) } ?? ComposerLook.questionRowFill, in: .rect(cornerRadius: 12))
       .overlay(RoundedRectangle(cornerRadius: 12).stroke(tint.map { $0.opacity(0.55) } ?? Palette.borderSubtle))
   }
 }

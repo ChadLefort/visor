@@ -1,6 +1,29 @@
 import SwiftUI
 import VisorKit
 
+struct ConversationRowLabel: View {
+  let item: Ticket
+  var trailing: String?
+  var icon: String?
+  var status: String?
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 3) {
+      ConversationRow(item: item, trailing: trailing, icon: icon)
+
+      if let status {
+        Text(status).font(.caption).foregroundStyle(Palette.dim).padding(.leading, 30)
+      }
+    }
+  }
+}
+
+extension View {
+  func conversationSearch(_ prompt: String, text: Binding<String>, enabled: Bool) -> some View {
+    searchInBar(prompt, text: text, enabled: enabled)
+  }
+}
+
 // oxlint-disable-next-line visor/comments
 /// A conversation in a card list. While its list is picking, a tap picks it instead of opening it and the swipes
 /// step aside.

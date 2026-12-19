@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 import VisorKit
 
 private enum ContainerTab: String, CaseIterable, Identifiable {
@@ -69,7 +68,7 @@ struct ContainerDetailView: View {
     await detailRead.load(app.client) {
       try await $0.containerDetail(system: systemId, container: ref, range: range)
     }
-    await detailRead.poll(app.client, every: .seconds(30)) {
+    await detailRead.poll(app.client, every: ServerText.poll) {
       try await $0.containerDetail(system: systemId, container: ref, range: range)
     }
   }
@@ -123,7 +122,7 @@ private struct ContainerHeaderSection: View {
             HStack(spacing: 5) {
               Circle().fill(ServerState.healthColor(health)).frame(width: 7, height: 7)
               Text(ServerText.containerHealth(health))
-                .font(.caption.weight(.medium))
+                .font(ServerType.detail.weight(.medium))
                 .foregroundStyle(ServerState.healthColor(health))
             }
             .padding(.horizontal, 9)
@@ -133,7 +132,7 @@ private struct ContainerHeaderSection: View {
 
           if container.updatable == true {
             Label("Update", systemImage: "arrow.up.circle.fill")
-              .font(.caption.weight(.medium))
+              .font(ServerType.detail.weight(.medium))
               .foregroundStyle(Palette.teal)
               .padding(.horizontal, 9)
               .padding(.vertical, 4)
@@ -144,19 +143,19 @@ private struct ContainerHeaderSection: View {
 
           NavigationLink(value: Route.server(systemId, detail.system.name)) {
             Label(detail.system.name, systemImage: "server.rack")
-              .font(.caption.weight(.medium))
+              .font(ServerType.detail.weight(.medium))
               .foregroundStyle(Palette.accent)
           }
           .buttonStyle(.plain)
         }
 
         if let status = container.status, !status.isEmpty {
-          Text(status).font(.footnote).foregroundStyle(Palette.muted)
+          Text(status).font(ServerType.note).foregroundStyle(Palette.muted)
         }
 
         if let image = container.image, !image.isEmpty {
           Text(ServerText.shortImage(image))
-            .font(.mono(11))
+            .font(ServerType.code)
             .foregroundStyle(Palette.dim)
             .textSelection(.enabled)
         }
@@ -170,7 +169,7 @@ private struct ContainerHeaderSection: View {
         }
 
         if let ports = container.ports, !ports.isEmpty {
-          Text("Ports: \(ports)").font(.mono(11)).foregroundStyle(Palette.dim)
+          Text("Ports: \(ports)").font(ServerType.code).foregroundStyle(Palette.dim)
         }
       }
       .padding(.vertical, 2)
@@ -180,8 +179,8 @@ private struct ContainerHeaderSection: View {
 
   private func statCell(label: String, value: String) -> some View {
     VStack(alignment: .leading, spacing: 2) {
-      Text(label).font(.caption2).foregroundStyle(Palette.dim)
-      Text(value).font(.mono(12, weight: .medium)).foregroundStyle(Palette.text).lineLimit(1)
+      Text(label).font(ServerType.small).foregroundStyle(Palette.dim)
+      Text(value).font(ServerType.reading()).foregroundStyle(Palette.text).lineLimit(1)
     }
   }
 }
@@ -192,10 +191,14 @@ private struct ContainerMetricsSections: View {
 
   var body: some View {
     Section {
-      Picker("Range", selection: $range) {
-        ForEach(ServerRanges.all, id: \.self) { Text($0).tag($0) }
-      }
-      .pickerStyle(.segmented)
+      #if canImport(UIKit)
+        Picker("Range", selection: $range) {
+          ForEach(ServerRanges.all, id: \.self) { Text($0).tag($0) }
+        }
+        .pickerStyle(.segmented)
+      #else
+        DeskSegments(label: "Range", selection: $range, choices: ServerRanges.all.map { ($0, $0) })
+      #endif
     }
     .listRowBackground(Palette.panel)
 
@@ -306,11 +309,10 @@ private struct ContainerLogsSections: View {
     Section {
       VStack(alignment: .leading, spacing: 10) {
         HStack(spacing: 8) {
-          Image(systemName: "magnifyingglass").font(.footnote).foregroundStyle(Palette.dim)
+          Image(systemName: "magnifyingglass").font(ServerType.note).foregroundStyle(Palette.dim)
           TextField("Filter log lines…", text: $logFilter)
-            .textInputAutocapitalization(.never)
-            .autocorrectionDisabled()
-            .font(.subheadline)
+            .verbatimInput()
+            .font(ServerType.label)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
@@ -319,20 +321,20 @@ private struct ContainerLogsSections: View {
         HStack(spacing: 12) {
           Toggle("Timestamps", isOn: $showTimestamps)
             .toggleStyle(.button)
-            .font(.caption)
+            .font(ServerType.detail)
 
           Spacer()
 
           Button(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc") {
-            UIPasteboard.general.string = lines.joined(separator: "\n")
+            Clipboard.copy(lines.joined(separator: "\n"))
             copied = true
             Task {
               try? await Task.sleep(for: .seconds(1.5))
               copied = false
             }
           }
-          .font(.caption)
-          .buttonStyle(.bordered)
+          .font(ServerType.detail)
+          .serversButton()
         }
       }
     }
@@ -341,11 +343,11 @@ private struct ContainerLogsSections: View {
     Section {
       if lines.isEmpty {
         Text(logFilter.isEmpty ? "No log output yet." : "No matching log lines.")
-          .font(.footnote)
+          .font(ServerType.note)
           .foregroundStyle(Palette.dim)
       } else {
         Text(lines.joined(separator: "\n"))
-          .font(.mono(11))
+          .font(ServerType.code)
           .foregroundStyle(Palette.text)
           .textSelection(.enabled)
           .frame(maxWidth: .infinity, alignment: .leading)
@@ -449,7 +451,7 @@ private struct ContainerInspectSections: View {
             } else {
               port.containerPort
             }
-          Text(text).font(.mono(12)).foregroundStyle(Palette.text)
+          Text(text).font(ServerType.legend).foregroundStyle(Palette.text)
         }
       }
       .listRowBackground(Palette.panel)
@@ -472,12 +474,12 @@ private struct ContainerInspectSections: View {
         ForEach(info.mounts) { mount in
           VStack(alignment: .leading, spacing: 3) {
             Text(mount.source.map { "\($0) → \(mount.destination)" } ?? mount.destination)
-              .font(.mono(11))
+              .font(ServerType.code)
               .foregroundStyle(Palette.text)
               .textSelection(.enabled)
             let meta = [mount.type, mount.rw.map { $0 ? "rw" : "ro" }].compactMap { $0 }.joined(separator: " · ")
             if !meta.isEmpty {
-              Text(meta).font(.caption2).foregroundStyle(Palette.dim)
+              Text(meta).font(ServerType.small).foregroundStyle(Palette.dim)
             }
           }
           .padding(.vertical, 2)
@@ -489,10 +491,10 @@ private struct ContainerInspectSections: View {
 
   private func inspectRow(_ label: String, _ value: String, mono: Bool = false) -> some View {
     HStack(alignment: .firstTextBaseline, spacing: 12) {
-      Text(label).font(.footnote).foregroundStyle(Palette.dim)
+      Text(label).font(ServerType.note).foregroundStyle(Palette.dim)
       Spacer(minLength: 8)
       Text(value)
-        .font(mono ? .mono(12) : .footnote)
+        .font(mono ? ServerType.legend : ServerType.note)
         .foregroundStyle(Palette.text)
         .multilineTextAlignment(.trailing)
         .textSelection(.enabled)

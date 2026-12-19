@@ -53,7 +53,7 @@ extension AppModel {
     if let key = item.shownKey {
       marking.append(
         ConversationAction(
-          id: "copy", label: "Copy \(key)", symbol: "doc.on.doc", perform: .run { UIPasteboard.general.string = key }))
+          id: "copy", label: "Copy \(key)", symbol: "doc.on.doc", perform: .run { Clipboard.copy(key) }))
     }
 
     return [marking, flowActions(item), endingActions(item)]

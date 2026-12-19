@@ -1,5 +1,10 @@
 import SwiftUI
-import UIKit
+
+#if canImport(UIKit)
+  import UIKit
+#else
+  import AppKit
+#endif
 
 extension EnvironmentValues {
   /// An object rather than a closure, which SwiftUI can't compare, so a new one would redraw every reader.
@@ -7,7 +12,7 @@ extension EnvironmentValues {
 }
 
 enum ComposerCaret {
-  static func across(_ text: String, caret: String.Index, font: UIFont, width: CGFloat) -> Double {
+  static func across(_ text: String, caret: String.Index, font: PlatformFont, width: CGFloat) -> Double {
     guard caret <= text.endIndex, width > 0 else { return 0 }
 
     let string = text as NSString

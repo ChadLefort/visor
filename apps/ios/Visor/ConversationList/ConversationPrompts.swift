@@ -64,7 +64,7 @@ private struct ConversationPrompts: ViewModifier {
       .onChange(of: prompt) { _, next in
         deleting = next == .deleteTask ? app.dashboard?.localTask(item.key) : nil
       }
-      .sheet(isPresented: showing(.rename)) {
+      .choiceSheet(isPresented: showing(.rename), arrowEdge: .top) {
         InputSheet("Rename chat", text: item.summary, placeholder: "Title") { app.rename(item.key, to: $0) }
       }
       .confirmationDialog(RemovalWords.title(item), isPresented: showing(.remove), titleVisibility: .visible) {
@@ -92,7 +92,9 @@ private struct ConversationPrompts: ViewModifier {
         }
       }
       .sheet(isPresented: showing(.removeWithRuns)) { RemoveWithRunsSheet(item: item, removed: removed) }
-      .sheet(isPresented: showing(.snooze)) { SnoozeTimePicker(key: item.key) }
+      .choiceSheet(isPresented: showing(.snooze), arrowEdge: .top) {
+        SnoozeTimePicker(key: item.key)
+      }
   }
 }
 
@@ -102,24 +104,49 @@ private struct SnoozeTimePicker: View {
   let key: String
   @State private var until = SnoozePreset.all.first?.until() ?? .now
 
-  var body: some View {
-    NavigationStack {
-      Form {
+  #if os(macOS)
+    var body: some View {
+      PopoverPanel {
+        PopoverHeading("Snooze until")
+
         DatePicker("Until", selection: $until, in: Date.now..., displayedComponents: [.date, .hourAndMinute])
           .datePickerStyle(.graphical)
+          .labelsHidden()
+          .frame(maxWidth: .infinity)
+
+        HStack {
+          Spacer()
+          Button("Snooze", action: snooze)
+            .buttonStyle(BoardButtonStyle(prominent: true))
+            .keyboardShortcut(.defaultAction)
+            .disabled(until <= .now)
+        }
+        .padding(Space.xxs)
+        .padding(.top, Space.xs)
       }
-      .navigationTitle("Snooze until")
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } }
-        ToolbarItem(placement: .topBarTrailing) {
-          Button("Snooze", systemImage: "checkmark") {
-            app.snooze(key, until: until)
-            dismiss()
+    }
+  #else
+    var body: some View {
+      NavigationStack {
+        Form {
+          DatePicker("Until", selection: $until, in: Date.now..., displayedComponents: [.date, .hourAndMinute])
+            .datePickerStyle(.graphical)
+        }
+        .navigationTitle("Snooze until")
+        .inlineBarTitle()
+        .toolbar {
+          ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } }
+          ToolbarItem(placement: .barConfirm) {
+            Button("Snooze", systemImage: "checkmark", action: snooze)
+              .disabled(until <= .now)
           }
-          .disabled(until <= .now)
         }
       }
     }
+  #endif
+
+  private func snooze() {
+    app.snooze(key, until: until)
+    dismiss()
   }
 }

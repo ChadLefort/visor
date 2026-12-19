@@ -1,7 +1,10 @@
 import CoreText
 import SwiftUI
 import Synchronization
-import UIKit
+
+#if canImport(UIKit)
+  import UIKit
+#endif
 
 enum Fonts {
   static let mono = "JetBrains Mono"
@@ -34,19 +37,29 @@ enum Fonts {
     }
   }
 
-  static func styleTitles() {
-    let bar = UINavigationBar.appearance()
+  #if canImport(UIKit)
+    static func styleTitles() {
+      let bar = UINavigationBar.appearance()
 
-    if let inline = UIFont(name: monoFace, size: 17)?.withWeight(.semibold) {
-      bar.titleTextAttributes = [.font: UIFontMetrics(forTextStyle: .headline).scaledFont(for: inline)]
+      if let inline = UIFont(name: monoFace, size: 17)?.withWeight(.semibold) {
+        bar.titleTextAttributes = [.font: UIFontMetrics(forTextStyle: .headline).scaledFont(for: inline)]
+      }
+    }
+  #endif
+}
+
+extension Font {
+  static func mono(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
+    .custom(Fonts.mono, size: size).weight(weight)
+  }
+}
+
+#if canImport(UIKit)
+  extension UIFont {
+    fileprivate func withWeight(_ weight: UIFont.Weight) -> UIFont {
+      let descriptor = fontDescriptor.addingAttributes([.traits: [UIFontDescriptor.TraitKey.weight: weight]])
+
+      return UIFont(descriptor: descriptor, size: pointSize)
     }
   }
-}
-
-extension UIFont {
-  fileprivate func withWeight(_ weight: UIFont.Weight) -> UIFont {
-    let descriptor = fontDescriptor.addingAttributes([.traits: [UIFontDescriptor.TraitKey.weight: weight]])
-
-    return UIFont(descriptor: descriptor, size: pointSize)
-  }
-}
+#endif

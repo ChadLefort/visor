@@ -6,7 +6,7 @@ struct HeartbeatSettingsView: View {
   @State private var store = HeartbeatStore()
 
   var body: some View {
-    List {
+    SettingsList {
       if store.saved != nil {
         HeartbeatStatusSection(store: store)
         HeartbeatWhenSection(store: store)
@@ -17,8 +17,8 @@ struct HeartbeatSettingsView: View {
         GhostSections(label: "Loading the heartbeat", rows: [2, 3, 2])
       }
     }
-    .listScreen()
-    .pageTitle("Heartbeat")
+    .paneTitle("Heartbeat")
+    .toggleStyle(.switch)
     .overlay { ResourceStatus(resource: store.read, failure: "Couldn't load", ghosted: true) }
     .disabled(store.busy)
     .pinnedBar(.bottom, inset: false) {
@@ -61,4 +61,8 @@ extension HeartbeatStore {
   var sources: [String] { value(.sources)?.array?.compactMap(\.string) ?? [] }
 
   func minutes(_ key: HeartbeatSetting, fallback: Int) -> Int { value(key)?.number.map(Int.init) ?? fallback }
+}
+
+enum HeartbeatOutcome {
+  static func text(_ outcome: String) -> String { HeartbeatLimits.server.outcomes[outcome] ?? outcome.capitalized }
 }

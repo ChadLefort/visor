@@ -1,0 +1,262 @@
+import SwiftUI
+import VisorKit
+
+struct StageInspector: View {
+  let stages: [WorkflowStage]
+  let stage: WorkflowStage
+  let councils: [CouncilFile]?
+  let pick: (String) -> Void
+  let change: ([WorkflowStage]) -> Void
+
+  var body: some View {
+    let index = stages.index(of: stage.id) ?? 0
+    let steps = stages.steps
+
+    VStack(alignment: .leading, spacing: Space.lg) {
+      header(index: index, steps: steps)
+
+      notes(index: index)
+
+      ViewThatFits(in: .horizontal) {
+        HStack(alignment: .top, spacing: Space.xxl) {
+          words.frame(minWidth: 420, maxWidth: .infinity)
+          rules(index: index).frame(width: 340)
+        }
+
+        VStack(alignment: .leading, spacing: Space.xl) {
+          words
+          rules(index: index)
+        }
+      }
+    }
+    .padding(Space.xl)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .deskPanel()
+  }
+
+  private func header(index: Int, steps: [Int]) -> some View {
+    HStack(alignment: .firstTextBaseline, spacing: Space.md) {
+      VStack(alignment: .leading, spacing: Space.xxs) {
+        Text(stage.label).font(.system(size: 17, weight: .semibold)).foregroundStyle(Palette.text)
+        Text("Stage \(steps[index]) of \(steps.max() ?? stages.count)").font(.system(size: 12))
+          .foregroundStyle(Palette.muted)
+      }
+
+      Spacer(minLength: Space.md)
+
+      ControlGroup {
+        Button("Move Earlier", systemImage: "arrow.left") { change(stages.moving(stage.id, by: -1)) }
+          .disabled(!stages.canMove(stage.id, by: -1))
+          .help("Move earlier")
+        Button("Move Later", systemImage: "arrow.right") { change(stages.moving(stage.id, by: 1)) }
+          .disabled(!stages.canMove(stage.id, by: 1))
+          .help("Move later")
+      }
+      .labelStyle(.iconOnly)
+      .fixedSize()
+
+      Button("Duplicate", systemImage: "plus.square.on.square") {
+        let copied = stages.duplicating(stage.id)
+
+        change(copied.stages)
+        pick(copied.id)
+      }
+      .disabled(stage.inSplitLane)
+
+      Button("Remove", systemImage: "trash", role: .destructive) {
+        let rest = stages.removing(stage.id)
+
+        change(rest)
+
+        if let next = rest.indices.contains(index) ? rest[index] : rest.last { pick(next.id) }
+      }
+      .disabled(stages.count == 1 || stage.inSplitLane)
+    }
+    .buttonStyle(BoardButtonStyle())
+    .controlSize(.large)
+  }
+
+  @ViewBuilder
+  private func notes(index: Int) -> some View {
+    if stages.firstRunning?.id == stage.id {
+      note("Every task starts here, and it can leave out later stages that allow it.")
+    }
+
+    if stage.inSplitLane {
+      note("The split lane keeps one of each of its stages: turn its Split stage off to stop splitting.")
+    }
+  }
+
+  private func note(_ text: String) -> some View {
+    Label(text, systemImage: "info.circle")
+      .font(.system(size: 12))
+      .foregroundStyle(Palette.muted)
+  }
+
+  // MARK: What the agent is told
+
+  private var words: some View {
+    VStack(alignment: .leading, spacing: Space.lg) {
+      field("Name") {
+        TextField("Name", text: edit(\.name), prompt: Text("Name the stage"))
+          .boardField()
+          .labelsHidden()
+          .controlSize(.large)
+      }
+
+      field("What the agent is told", about: "Markdown. Up to 8,000 characters.") {
+        TextEditor(text: edit(\.instructions))
+          .font(.system(size: 13))
+          .scrollContentBackground(.hidden)
+          .padding(Space.xs)
+          .frame(minHeight: 220)
+          .deskPanel(Palette.bg, radius: Space.rowRadius)
+      }
+
+      field("Commands that check the work", about: "One per line, like bun run check.") {
+        TextEditor(text: commands)
+          .font(.mono(12.5))
+          .scrollContentBackground(.hidden)
+          .padding(Space.xs)
+          .frame(minHeight: 88)
+          .deskPanel(Palette.bg, radius: Space.rowRadius)
+      }
+    }
+  }
+
+  private var commands: Binding<String> {
+    Binding(
+      get: { stage.commands.joined(separator: "\n") },
+      set: { text in
+        change(
+          stages.changing(stage.id) { stage in
+            stage.commands = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+          })
+      }
+    )
+  }
+
+  // MARK: What Visor enforces
+
+  private func rules(index: Int) -> some View {
+    VStack(alignment: .leading, spacing: Space.xl) {
+      if stage.inSplitLane { kind }
+
+      field("What Visor enforces here") {
+        VStack(alignment: .leading, spacing: Space.sm) {
+          rule("Run this stage", \.enabled)
+          rule("Read-only", about: "No file edits, commands that change things, or worktree.", \.readOnly)
+          rule("The first stage can leave it out", \.skippable)
+          rule("Wait for approval in Auto", approval)
+          rule("Needs a pull request to finish", \.requiresPullRequest)
+          rule("Jira tickets can move here", \.movesJira)
+        }
+      }
+
+      if stage.kind == nil { council }
+
+      returns(index: index)
+    }
+  }
+
+  private var kind: some View {
+    field("What this stage does") {
+      VStack(alignment: .leading, spacing: Space.sm) {
+        DeskSegments(
+          label: "What this stage does",
+          selection: Binding(get: { stage.kind }, set: { change(stages.settingKind(stage.id, $0)) }),
+          choices: [(WorkflowStage.Kind?.none, "The work itself")]
+            + WorkflowStage.Kind.allCases.map { (Optional($0), $0.title) })
+
+        if stage.kind == .runs {
+          Picker("A run hands back after", selection: edit(\.handsBackAfter)) {
+            Text("The last stage it stands in for").tag(String?.none)
+            ForEach(stages.filter { !$0.inSplitLane }) { Text($0.label).tag(Optional($0.id)) }
+          }
+        }
+      }
+    }
+  }
+
+  private var council: some View {
+    field("Council", about: "In Auto it starts by itself.") {
+      Picker("Council", selection: edit(\.council)) {
+        Text("None").tag(String?.none)
+
+        ForEach(councils ?? []) { Text($0.title).tag(Optional($0.name)) }
+
+        if let named = stage.council, councils?.contains(where: { $0.name == named }) != true {
+          Text(councils == nil ? named : "\(named) (missing)").tag(Optional(named))
+        }
+      }
+      .labelsHidden()
+    }
+  }
+
+  private func returns(index: Int) -> some View {
+    let choices = stages.returnChoices(index)
+
+    return field("Can go back to") {
+      if choices.isEmpty {
+        Text("No earlier stage can change files, so there is nothing to go back to.")
+          .font(.system(size: 12))
+          .foregroundStyle(Palette.muted)
+          .fixedSize(horizontal: false, vertical: true)
+      } else {
+        WrappingRow(spacing: Space.xs) {
+          ForEach(choices) { choice in
+            let on = stage.returnsTo.contains(choice.id)
+
+            Toggle(
+              isOn: Binding(get: { on }, set: { change(stages.settingReturn(stage.id, to: choice.id, $0)) })
+            ) {
+              Label(choice.label, systemImage: on ? "checkmark" : "arrow.uturn.backward")
+            }
+            .toggleStyle(.button)
+            .buttonStyle(BoardButtonStyle(prominent: on))
+          }
+        }
+      }
+    }
+  }
+
+  private var approval: Binding<Bool> {
+    Binding(
+      get: { stage.requiresApproval == true },
+      set: { on in change(stages.changing(stage.id) { $0.requiresApproval = on }) }
+    )
+  }
+
+  private func rule(_ title: String, about: String? = nil, _ path: WritableKeyPath<WorkflowStage, Bool>) -> some View {
+    rule(title, about: about, edit(path))
+  }
+
+  private func rule(_ title: String, about: String? = nil, _ on: Binding<Bool>) -> some View {
+    Toggle(isOn: on) {
+      Text(title).font(.system(size: 13))
+
+      if let about { Text(about).font(.system(size: 11)).foregroundStyle(Palette.muted) }
+    }
+    .toggleStyle(SettingsRowSwitch())
+  }
+
+  private func field(_ title: String, about: String? = nil, @ViewBuilder content: () -> some View) -> some View {
+    VStack(alignment: .leading, spacing: Space.xs) {
+      HStack(alignment: .firstTextBaseline) {
+        Text(title).heading(.section)
+        Spacer(minLength: Space.xs)
+
+        if let about { Text(about).font(.system(size: 11)).foregroundStyle(Palette.dim) }
+      }
+
+      content()
+    }
+  }
+
+  private func edit<Value>(_ path: WritableKeyPath<WorkflowStage, Value>) -> Binding<Value> {
+    Binding(
+      get: { stage[keyPath: path] },
+      set: { value in change(stages.changing(stage.id) { $0[keyPath: path] = value }) }
+    )
+  }
+}

@@ -36,7 +36,7 @@ struct JiraDescriptionSheet: View {
         .padding(.top, 8)
         .screenBackground()
         .navigationTitle("Edit \(key)")
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineBarTitle()
         .disabled(saving)
         .toolbar { toolbar }
         .interactiveDismissDisabled(saving || text != base)

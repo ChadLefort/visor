@@ -5,6 +5,7 @@ public struct ModelLoginStatus: Decodable, Sendable, Equatable {
   public let login: ModelLoginState?
 
   public var shown: [ModelLoginProvider] { providers.filter { $0.id != ModelLoginRules.server.imageLogin } }
+  public var images: ModelLoginProvider? { providers.first { $0.id == ModelLoginRules.server.imageLogin } }
   public var connected: [ModelLoginProvider] { shown.filter(\.configured) }
   public var addable: [ModelLoginProvider] { shown.filter { !$0.configured } }
 }

@@ -26,13 +26,12 @@ public struct ProjectRules: Decodable, Sendable {
   }
 }
 
-// oxlint-disable-next-line visor/comments
-// The server's edit replaces the worktree directory and workflow too, so they go back unchanged.
 public struct ProjectEdit: Encodable, Sendable, Equatable {
   public let project: Project
   public var name: String
   public var color: String
   public var icon: String
+  public var worktreeFolder: String
   public var memoryBudget: Int?
 
   public init(_ project: Project) {
@@ -40,6 +39,7 @@ public struct ProjectEdit: Encodable, Sendable, Equatable {
     name = project.name
     color = project.color ?? "default"
     icon = project.icon ?? "auto"
+    worktreeFolder = project.worktreeFolder ?? ""
     memoryBudget = project.memoryBudget
   }
 
@@ -55,6 +55,12 @@ public struct ProjectEdit: Encodable, Sendable, Equatable {
       workflow: project.workflow, worktreeFolder: project.worktreeFolder, memoryBudget: memoryBudget)
   }
 
+  private var trimmedFolder: String? {
+    let trimmed = worktreeFolder.trimmingCharacters(in: .whitespacesAndNewlines)
+
+    return trimmed.isEmpty ? nil : trimmed
+  }
+
   enum CodingKeys: String, CodingKey {
     case path, name, color, icon, worktreeFolder, workflow, memoryBudget
   }
@@ -66,7 +72,7 @@ public struct ProjectEdit: Encodable, Sendable, Equatable {
     try container.encode(name.trimmingCharacters(in: .whitespacesAndNewlines), forKey: .name)
     try container.encode(color, forKey: .color)
     try container.encode(icon, forKey: .icon)
-    try container.encodeIfPresent(project.worktreeFolder, forKey: .worktreeFolder)
+    try container.encodeIfPresent(trimmedFolder, forKey: .worktreeFolder)
     try container.encodeIfPresent(project.workflow, forKey: .workflow)
     try container.encodeIfPresent(memoryBudget, forKey: .memoryBudget)
   }

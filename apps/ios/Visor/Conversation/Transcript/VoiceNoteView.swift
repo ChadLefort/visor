@@ -10,7 +10,7 @@ struct VoiceNoteView: View {
       VoicePlayer(clip: note.clip)
 
       if !note.words.isEmpty {
-        Text(note.words).font(.callout).foregroundStyle(Palette.muted).lineSpacing(4).textSelection(.enabled)
+        Text(note.words).font(ChatFont.callout).foregroundStyle(Palette.muted).lineSpacing(4).textSelection(.enabled)
       }
     }
   }
@@ -129,7 +129,7 @@ struct VoicePlayer: View {
     .background(Palette.panelDark, in: .capsule)
     .overlay(Capsule().stroke(Palette.borderSubtle))
     .overlay(alignment: .bottomLeading) {
-      if let failed { Text(failed).font(.caption).foregroundStyle(Palette.red).offset(y: 20) }
+      if let failed { Text(failed).font(ChatFont.caption).foregroundStyle(Palette.red).offset(y: 20) }
     }
     .onDisappear { playback.pause() }
     .task(id: "\(client?.server.origin.absoluteString ?? ""):\(clip)") {

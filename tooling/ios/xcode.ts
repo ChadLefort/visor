@@ -15,6 +15,7 @@ export const WHISPER_PACKAGE = `${IOS}/WhisperCore`;
 
 export const IOS_SWIFT_DIRECTORIES = [
   `${IOS}/Visor`,
+  `${IOS}/VisorMac`,
   `${IOS}/VisorWidgets`,
   `${IOS}/VisorShare`,
   `${IOS}/VisorNotifications`,
@@ -47,6 +48,10 @@ const SIMULATOR_RUNTIME_BUILD = '24B8117';
 // Kept between runs, outside the checkout so the demo's dev server never sees it, so a run after a
 // small change builds only what changed.
 export const keptDerivedData = (name: string) => join(tmpdir(), name);
+
+// oxlint-disable-next-line visor/comments -- ad-hoc signing ('-') needs no development team
+// Signed to run locally, so the Mac app's build needs no team.
+export const MAC_SIGNING = ['CODE_SIGN_IDENTITY=-', 'DEVELOPMENT_TEAM='];
 
 export const simctl = (args: string[]) => {
   const ran = Bun.spawnSync(['xcrun', 'simctl', ...args], {
@@ -101,7 +106,7 @@ export const xcodebuildArgs = (action: string, scheme: string, args: readonly st
   ...args,
 ];
 
-const SIGNAL_EXITS = { SIGHUP: 129, SIGINT: 130, SIGTERM: 143 } as const;
+export const SIGNAL_EXITS = { SIGHUP: 129, SIGINT: 130, SIGTERM: 143 } as const;
 
 // oxlint-disable-next-line visor/comments -- a signal skips finally
 // Ctrl-C, a timeout's SIGTERM or a closed terminal's SIGHUP ends Bun without running finally, which

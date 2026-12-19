@@ -11,7 +11,7 @@ struct VoiceView: View {
   private var speech: WhisperStore { WhisperStore.shared }
 
   var body: some View {
-    List {
+    SettingsList {
       Section {
         testBar
       }
@@ -93,7 +93,6 @@ struct VoiceView: View {
       }
       .listRowBackground(Palette.panel)
     }
-    .listScreen()
     .pageTitle("Voice")
     .animation(.snappy, value: speech.engine)
     .animation(.snappy, value: dictation.phase)
@@ -109,7 +108,7 @@ struct VoiceView: View {
       DictationBar(dictation: dictation)
     } else {
       HStack(spacing: 10) {
-        Text(sampleText.isEmpty ? "Tap to record a test transcription" : sampleText)
+        Text(sampleText.isEmpty ? "\(ThisDevice.press) to record a test transcription" : sampleText)
           .font(.subheadline)
           .foregroundStyle(sampleText.isEmpty ? Palette.dim : Palette.text)
           .frame(maxWidth: .infinity, alignment: .leading)

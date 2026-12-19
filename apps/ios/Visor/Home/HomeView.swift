@@ -1,17 +1,9 @@
 import SwiftUI
 import VisorKit
 
-extension EnvironmentValues {
-  /// Fixed by screens that must hold still, like snapshot tests.
-  @Entry var greetingDate: Date? = nil
-}
-
 struct HomeView: View {
   @Environment(AppModel.self) private var app
-  @Environment(\.greetingDate) private var greetingDate
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var showsUsage = false
-  @State private var greetingRoll = Double.random(in: 0..<1)
 
   var body: some View {
     ScrollView {
@@ -41,12 +33,7 @@ struct HomeView: View {
 
       _ = await (shown, cards)
     }
-    .task(id: [app.viewing?.url ?? ""] + app.homeCards.map(\.id)) {
-      while !Task.isCancelled {
-        await app.homeSources.load(for: app.homeCards, dashboard: app.dashboard)
-        try? await Task.sleep(for: .seconds(60))
-      }
-    }
+    .followsHomeSources()
     .background(Palette.bg.ignoresSafeArea())
     .safeAreaInset(edge: .bottom) {
       if app.dashboard?.running.isEmpty == false {
@@ -56,12 +43,7 @@ struct HomeView: View {
           .composerFade()
       }
     }
-    .sheet(isPresented: $showsUsage) {
-      UsageSheet(all: app.catalog.usage.value ?? [], busy: app.catalog.refreshingUsage) {
-        await app.attempt("Couldn't refresh usage") { _ in try await app.catalog.refreshUsage() }
-      }
-      .failureAlert()
-    }
+    .usageSheet(isPresented: $showsUsage)
     .toolbar {
       ToolbarItem(placement: .topBarLeading) {
         Button("Sidebar", systemImage: "sidebar.left") {
@@ -106,13 +88,7 @@ struct HomeView: View {
       if let percent = app.catalog.defaultUsage?.primary?.percentage {
         ToolbarItem(placement: .topBarTrailing) {
           // A plain view keeps its number; a toolbar button would draw it as a one-color symbol.
-          Ring(percent: percent, color: RingChip.usage(percent))
-            .overlay {
-              Text("\(Int(percent.rounded()))")
-                .font(.system(size: 11, weight: .bold, design: .rounded))
-                .foregroundStyle(Palette.text)
-            }
-            .frame(width: 28, height: 28)
+          UsageRing(percent: percent)
             .frame(width: 44, height: 44)
             .glassEffect(Palette.glass.interactive(), in: .circle)
             .onTapGesture { showsUsage = true }
@@ -126,58 +102,17 @@ struct HomeView: View {
   }
 
   private var greeting: some View {
-    VStack(spacing: 14) {
-      Button {
-        app.openMascot()
-      } label: {
-        MascotMark(look: app.homeEye.look).frame(width: 112)
-      }
-      .buttonStyle(.plain)
-      .accessibilityLabel("Talk to Visor")
-
-      TypedText(text: salutation, size: 32)
-        .task(id: salutation) {
-          if !TypedText.typedOnce && !reduceMotion { await app.homeEye.readAlong(salutation.count) }
-        }
-
-      if let weather = app.homeSources.weather {
-        Label(weather.line, systemImage: weather.symbol)
+    HomeGreeting {
+      MascotMark(look: app.homeEye.look).frame(width: 112)
+    } summary: {
+      if !app.live.needs.rows.isEmpty {
+        Label(Greeting.needs(app.live.needs.rows.count), systemImage: NeedKind.approval.symbol)
           .font(.subheadline)
           .foregroundStyle(Palette.muted)
-      }
-
-      if !app.live.needs.rows.isEmpty {
-        Label(
-          app.live.needs.rows.count == 1 ? "1 thing needs you." : "\(app.live.needs.rows.count) things need you.",
-          systemImage: NeedKind.approval.symbol
-        )
-        .font(.subheadline)
-        .foregroundStyle(Palette.muted)
-        .labelStyle(TintedIconLabel(tint: Palette.yellow))
+          .labelStyle(TintedIconLabel(tint: Palette.yellow))
       } else if app.dashboard != nil {
         Text("Nothing needs you.").font(.subheadline).foregroundStyle(Palette.muted)
       }
-    }
-  }
-
-  private var salutation: String {
-    let date = greetingDate ?? .now
-    let calendar = Calendar.current
-    let hour = calendar.component(.hour, from: date)
-    let weekday = calendar.component(.weekday, from: date) - 1
-
-    return Greeting.line(
-      hour: hour, weekday: weekday, name: app.owner?.firstName, roll: greetingDate == nil ? greetingRoll : 0)
-  }
-}
-
-struct TintedIconLabel: LabelStyle {
-  let tint: Color
-
-  func makeBody(configuration: Configuration) -> some View {
-    HStack(spacing: 6) {
-      configuration.icon.foregroundStyle(tint)
-      configuration.title
     }
   }
 }

@@ -7,6 +7,24 @@ struct PullThreadCard: View {
   let changing: Bool
   let resolve: (Bool) -> Void
   let reply: (String) async -> Bool
+
+  var body: some View {
+    PullThread(thread: thread, images: images, changing: changing, resolve: resolve, reply: reply)
+      .padding(12)
+      .containerRelativeFrame(.horizontal) { width, _ in width - 24 }
+      .panel(radius: 12)
+      .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.border))
+      .padding(.horizontal, 12)
+      .padding(.vertical, 6)
+  }
+}
+
+struct PullThread: View {
+  let thread: GithubThread
+  let images: ImagePolicy
+  let changing: Bool
+  let resolve: (Bool) -> Void
+  let reply: (String) async -> Bool
   @State private var opened = false
   @State private var draft = ""
   @State private var sending = false
@@ -47,12 +65,6 @@ struct PullThreadCard: View {
         }
       }
     }
-    .padding(12)
-    .containerRelativeFrame(.horizontal) { width, _ in width - 24 }
-    .panel(radius: 12)
-    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.border))
-    .padding(.horizontal, 12)
-    .padding(.vertical, 6)
   }
 
   private var comments: some View {
@@ -72,6 +84,7 @@ struct PullThreadCard: View {
   private var replyField: some View {
     HStack(alignment: .bottom, spacing: 8) {
       TextField("Reply", text: $draft, axis: .vertical)
+        .textFieldStyle(.plain)
         .lineLimit(1...8)
         .focused($typing)
         .padding(.horizontal, 12)

@@ -52,12 +52,11 @@ private struct GitPrompts: ViewModifier {
         Text(git.failure ?? "")
       }
       .sheet(isPresented: showing(\.composingCommit)) { GitCommitSheet(git: git, client: client) }
-      .sheet(isPresented: showing(\.namingBranch)) {
+      .choiceSheet(isPresented: showing(\.namingBranch), anchor: .point(.top), arrowEdge: .top) {
         InputSheet("New branch", placeholder: "Name", action: "Create") { name in
           Task { await git.ask(.createBranch(name, at: "HEAD"), client) }
         }
-        .autocorrectionDisabled()
-        .textInputAutocapitalization(.never)
+        .verbatimInput()
       }
       .sheet(isPresented: showing(\.deletingBranch)) { GitBranchPicker(git: git, client: client) }
       .overlay(alignment: .bottom) {
@@ -163,7 +162,7 @@ private struct GitPreviewSheet: View {
       }
       .listScreen()
       .navigationTitle(pending.pending.action.title)
-      .navigationBarTitleDisplayMode(.inline)
+      .inlineBarTitle()
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
         ToolbarItem(placement: .confirmationAction) {
@@ -200,15 +199,6 @@ private struct GitCommitSheet: View {
 
   private var errorMessage: String? { git.commitMessageError ?? git.commitSettings.failure }
 
-  private var trimmedDraft: String {
-    git.commitDraft.trimmingCharacters(in: .whitespacesAndNewlines)
-  }
-
-  private var canCommit: Bool {
-    staged > 0 && !git.working && !git.generatingCommitMessage
-      && !trimmedDraft.isEmpty && trimmedDraft.utf16.count <= ServerLimits.server.commitMessage
-  }
-
   var body: some View {
     NavigationStack {
       VStack(alignment: .leading, spacing: 0) {
@@ -231,42 +221,30 @@ private struct GitCommitSheet: View {
             .disabled(git.generatingCommitMessage)
             .padding(.horizontal, 12)
             .accessibilityIdentifier("git-commit-message")
-            .onChange(of: git.commitDraft) { _, next in
-              let capped = Self.capped(next, maxUTF16: ServerLimits.server.commitMessage)
-
-              if capped != next { git.commitDraft = capped }
-            }
         }
       }
       .safeAreaInset(edge: .bottom, spacing: 0) { commitControls }
       .screenBackground()
       .navigationTitle("Commit")
       .navigationSubtitle("\(staged) staged \(staged == 1 ? "file" : "files")")
-      .navigationBarTitleDisplayMode(.inline)
+      .inlineBarTitle()
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
         ToolbarItem(placement: .confirmationAction) {
           Button("Commit") {
-            let text = trimmedDraft
+            let text = git.commitMessage
 
             dismiss()
             Task { await git.run(.commit(text), client) }
           }
           .buttonStyle(.glassProminent)
-          .disabled(!canCommit)
+          .disabled(!git.canCommit)
           .accessibilityIdentifier("git-commit-submit")
         }
       }
-      .sheet(isPresented: $pickingModel) {
-        ModelPickerSheet(
-          title: "Commit model", selected: chosenModel,
-          useDefault: { Task { await git.commitSettings.save(client, remove: [.gitCommitModel]) } }
-        ) { option in
-          Task {
-            await git.commitSettings.save(client, now: [.gitCommitModel: .string(ModelReference(option).rawValue)])
-          }
-        }
-      }
+      #if !os(macOS)
+        .sheet(isPresented: $pickingModel) { modelPicker }
+      #endif
       .task {
         async let settings: Void = git.commitSettings.load(client)
         async let models: Void = app.catalog.models.isEmpty ? app.catalog.load() : ()
@@ -277,6 +255,18 @@ private struct GitCommitSheet: View {
       .onDisappear { git.cancelCommitMessageGeneration() }
     }
     .drawer()
+  }
+
+  private var modelPicker: some View {
+    ModelPickerSheet(
+      title: "Commit model", selected: chosenModel,
+      useDefault: { Task { await git.commitSettings.save(client, remove: [.gitCommitModel]) } },
+      pickModel: { option in
+        Task {
+          await git.commitSettings.save(client, now: [.gitCommitModel: .string(ModelReference(option).rawValue)])
+        }
+      }
+    )
   }
 
   private func errorBanner(_ message: String) -> some View {
@@ -345,6 +335,9 @@ private struct GitCommitSheet: View {
         .disabled(git.working || git.generatingCommitMessage)
         .accessibilityLabel("Commit message model: \(chosenModelLabel)")
         .accessibilityIdentifier("git-commit-model")
+        #if os(macOS)
+          .popover(isPresented: $pickingModel, arrowEdge: .top) { modelPicker }
+        #endif
 
         Spacer(minLength: 0)
       }
@@ -352,18 +345,6 @@ private struct GitCommitSheet: View {
       .padding(.horizontal, 16)
       .padding(.vertical, 10)
     }
-  }
-
-  private static func capped(_ text: String, maxUTF16 limit: Int) -> String {
-    guard text.utf16.count > limit else { return text }
-
-    var index = text.utf16.index(text.utf16.startIndex, offsetBy: limit)
-
-    while index > text.utf16.startIndex, index.samePosition(in: text) == nil {
-      index = text.utf16.index(before: index)
-    }
-
-    return String(text[..<(index.samePosition(in: text) ?? text.startIndex)])
   }
 }
 
@@ -405,7 +386,7 @@ private struct GitBranchPicker: View {
         }
       }
       .navigationTitle("Delete a branch")
-      .navigationBarTitleDisplayMode(.inline)
+      .inlineBarTitle()
       .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } } }
       .task { await more() }
     }

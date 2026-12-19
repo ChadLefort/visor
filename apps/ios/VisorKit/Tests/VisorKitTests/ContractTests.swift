@@ -89,6 +89,7 @@ where Value: CaseIterable & RawRepresentable & Equatable, Value.RawValue == Stri
     "usageErrorCodes": rawValues(of: ProviderUsage.ErrorCode.self),
     "mcpServerStatuses": rawValues(of: McpServer.Status.self, but: .unknown),
     "workspaceModes": rawValues(of: WorkspaceMode.self),
+    "instructionsFileStates": rawValues(of: InstructionsFile.State.self, but: .unknown),
   ]
 
   for (name, values) in read {
@@ -291,4 +292,19 @@ private func inkCases() throws -> InkCases {
   #expect(colors["red"] == "#ff0000")
   #expect(colors["green"] == VisorTheme.oneDark.terminal?["green"])
   #expect(Set(colors.keys) == Set(Contract.shared.terminal.fromPalette.keys))
+}
+
+@Test func theDefaultWorkflowVisorShipsReadsAndHasItsReviewStage() throws {
+  let workflow = try #require(WorkflowDraft.shippedDefault)
+
+  #expect(workflow.stages.count <= WorkflowDraft.stageLimit)
+  #expect(workflow.stages.contains { $0.id == Ticket.reviewStage })
+}
+
+@Test func takesAnSSHHostOnlyAsTheDesktopsEditorSettingsDo() {
+  #expect(EditorChoice.acceptsSSHHost("me@build-box.local"))
+  #expect(EditorChoice.acceptsSSHHost("devbox"))
+  #expect(!EditorChoice.acceptsSSHHost("devbox -oProxyCommand=touch"))
+  #expect(!EditorChoice.acceptsSSHHost("devbox:2222"))
+  #expect(!EditorChoice.acceptsSSHHost(String(repeating: "a", count: 254)))
 }

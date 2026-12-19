@@ -31,10 +31,10 @@ struct ServerThermalSection: View {
               format: ServerText.temperature)
           } else {
             HStack(alignment: .firstTextBaseline) {
-              Text("Temperature").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.muted)
+              Text("Temperature").font(ServerType.chartTitle).foregroundStyle(Palette.muted)
               Spacer()
               Text(ServerText.temperature(current))
-                .font(.mono(13, weight: .medium))
+                .font(ServerType.value)
                 .foregroundStyle(ServerState.temperatureTextColor(current))
             }
           }
@@ -50,7 +50,7 @@ struct ServerThermalSection: View {
               ThermalSensorList(sensors: sensors)
                 .padding(.top, 8)
             }
-            .font(.footnote.weight(.medium))
+            .font(ServerType.medium)
             .foregroundStyle(Palette.muted)
             .tint(Palette.muted)
           }
@@ -90,12 +90,12 @@ private struct ThermalZoneCell: View {
     VStack(alignment: .leading, spacing: 5) {
       HStack(alignment: .firstTextBaseline, spacing: 6) {
         Text(zone.name)
-          .font(.footnote.weight(.medium))
+          .font(ServerType.medium)
           .foregroundStyle(Palette.muted)
           .lineLimit(1)
         Spacer(minLength: 4)
         Text(reading)
-          .font(.mono(12, weight: .medium))
+          .font(ServerType.reading())
           .foregroundStyle(ServerState.temperatureTextColor(zone.peak))
           .monospacedDigit()
       }
@@ -114,7 +114,7 @@ private struct ThermalZoneCell: View {
 
       if let detail = zone.detail {
         Text(detail)
-          .font(.caption2)
+          .font(ServerType.small)
           .foregroundStyle(Palette.dim)
           .lineLimit(1)
       }
@@ -133,12 +133,12 @@ private struct ThermalSensorList: View {
       ForEach(sensors) { sensor in
         HStack(spacing: 8) {
           Text(sensor.name)
-            .font(.caption)
+            .font(ServerType.detail)
             .foregroundStyle(Palette.muted)
             .lineLimit(1)
           Spacer(minLength: 8)
           Text(ServerText.temperature(sensor.celsius))
-            .font(.mono(12, weight: .medium))
+            .font(ServerType.reading())
             .foregroundStyle(ServerState.temperatureTextColor(sensor.celsius))
             .monospacedDigit()
         }

@@ -1,6 +1,11 @@
 import SwiftUI
-import UIKit
 import VisorKit
+
+#if canImport(UIKit)
+  import UIKit
+#else
+  import AppKit
+#endif
 
 extension NSAttributedString.Key {
   nonisolated static let markdownQuote = NSAttributedString.Key("VisorMarkdownQuote")
@@ -34,11 +39,7 @@ final class MarkdownRead {
 
     cache.countLimit = 180
     cache.totalCostLimit = 8 * 1024 * 1024
-    NotificationCenter.default.addObserver(
-      forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main
-    ) { _ in
-      MainActor.assumeIsolated { MarkdownRead.cache.removeAllObjects() }
-    }
+    LowMemory.clears { MarkdownRead.cache.removeAllObjects() }
 
     return cache
   }()
@@ -110,34 +111,41 @@ struct MarkdownPiece {
 
 final class MarkdownProse {
   static let bodySpacing: CGFloat = 5
-  // oxlint-disable-next-line visor/comments
-  // A text view that doesn't scroll lays out and draws its whole height at once, so a very long
-  // reply splits into a few views rather than one several screens tall.
-  private static let longest = 1500
 
   private static let monoFont =
-    UIFont(name: Fonts.monoFace, size: 15) ?? .monospacedSystemFont(ofSize: 15, weight: .regular)
+    PlatformFont(name: Fonts.monoFace, size: ProseLook.inlineCode)
+    ?? .monospacedSystemFont(ofSize: ProseLook.inlineCode, weight: .regular)
 
   let gap: CGFloat
   private let commits: [String: String]
-  private let bodyFont: UIFont
-  private let textColor: UIColor
-  private let mutedColor: UIColor
-  private let borderColor: UIColor
+  private let bodyFont: PlatformFont
+  private let textColor: ProseColor
+  private let mutedColor: ProseColor
+  private let borderColor: ProseColor
   private let built = NSMutableAttributedString()
 
   init(_ block: MarkdownBlock, gap: CGFloat, commits: [String: String]) {
     self.gap = gap
     self.commits = commits
-    bodyFont = UIFont.systemFont(ofSize: MarkdownText.em(.body))
-    textColor = Palette.ui("text")
-    mutedColor = Palette.ui("muted")
-    borderColor = Palette.ui("border")
+    bodyFont = PlatformFont.systemFont(ofSize: ProseLook.em(.body))
+    textColor = ProseLook.color("text")
+    mutedColor = ProseLook.color("muted")
+    borderColor = ProseLook.color("border")
     add(block, spacing: 0)
   }
 
   var text: NSAttributedString { NSAttributedString(attributedString: built) }
-  var full: Bool { built.length >= Self.longest }
+  var full: Bool { built.length >= ProseLook.longestRun }
+
+  static func words(_ text: NSAttributedString) -> String {
+    var words = ""
+
+    text.enumerateAttribute(.markdownMarker, in: NSRange(location: 0, length: text.length)) { marker, range, _ in
+      if marker == nil { words += (text.string as NSString).substring(with: range) }
+    }
+
+    return words
+  }
 
   static func holds(_ block: MarkdownBlock) -> Bool {
     switch block {
@@ -146,7 +154,9 @@ final class MarkdownProse {
     }
   }
 
-  static func headingStyle(_ level: Int) -> UIFont.TextStyle { level == 1 ? .title3 : level == 2 ? .headline : .body }
+  static func headingStyle(_ level: Int) -> PlatformFont.TextStyle {
+    level == 1 ? .title3 : level == 2 ? .headline : .body
+  }
 
   func add(_ block: MarkdownBlock, after previous: MarkdownBlock, gap: CGFloat) {
     let above: CGFloat = if case .heading = previous { 0 } else { Self.bodySpacing }
@@ -159,7 +169,7 @@ final class MarkdownProse {
     case .paragraph(let line):
       append(words(line, font: bodyFont, color: textColor, style: Self.style(Self.bodySpacing)), spacing: spacing)
     case .heading(let level, let line):
-      let font = UIFont.systemFont(ofSize: MarkdownText.em(Self.headingStyle(level)), weight: .semibold)
+      let font = PlatformFont.systemFont(ofSize: ProseLook.em(Self.headingStyle(level)), weight: .semibold)
 
       append(
         words(line, font: font, color: textColor, style: Self.style(0)), spacing: spacing,
@@ -181,7 +191,7 @@ final class MarkdownProse {
     }
   }
 
-  private func item(_ item: MarkdownListItem, font: UIFont, color: UIColor) -> NSMutableAttributedString {
+  private func item(_ item: MarkdownListItem, font: PlatformFont, color: ProseColor) -> NSMutableAttributedString {
     let indent = CGFloat(item.depth) * 20 + 4
     let marker = (item.marker as NSString).size(withAttributes: [.font: font]).width.rounded(.up)
     let column = indent + max(14, marker) + 8
@@ -251,8 +261,9 @@ final class MarkdownProse {
 
   // oxlint-disable-next-line visor/comments
   // SwiftUI's fonts don't convert to UIKit's, so marked runs (code, commits) take the mono face here.
-  private func words(_ line: String, font: UIFont, color: UIColor, style: NSParagraphStyle) -> NSMutableAttributedString
-  {
+  private func words(
+    _ line: String, font: PlatformFont, color: ProseColor, style: NSParagraphStyle
+  ) -> NSMutableAttributedString {
     if commits.isEmpty && MarkdownText.isPlainInline(line) {
       return NSMutableAttributedString(
         string: line, attributes: [.font: font, .foregroundColor: color, .paragraphStyle: style])
@@ -265,28 +276,19 @@ final class MarkdownProse {
       let intent = run.inlinePresentationIntent ?? []
       let shown = run[AttributeScopes.SwiftUIAttributes.ForegroundColorAttribute.self]
       let marked = run[AttributeScopes.SwiftUIAttributes.BackgroundColorAttribute.self]
-      var traits: UIFontDescriptor.SymbolicTraits = []
-
-      if intent.contains(.stronglyEmphasized) { traits.insert(.traitBold) }
-
-      if intent.contains(.emphasized) { traits.insert(.traitItalic) }
-
-      let runFont: UIFont =
-        if marked != nil {
-          Self.monoFont
-        } else if traits.isEmpty {
-          font
-        } else {
-          font.fontDescriptor.withSymbolicTraits(traits).map { UIFont(descriptor: $0, size: font.pointSize) } ?? font
-        }
+      let runFont =
+        marked != nil
+        ? Self.monoFont
+        : ProseLook.styled(
+          font, bold: intent.contains(.stronglyEmphasized), italic: intent.contains(.emphasized))
 
       var attributes: [NSAttributedString.Key: Any] = [
         .font: runFont,
-        .foregroundColor: shown.map { UIColor($0) } ?? color,
+        .foregroundColor: shown.map { ProseColor($0) } ?? color,
         .paragraphStyle: style,
       ]
 
-      if let marked { attributes[.backgroundColor] = UIColor(marked) }
+      if let marked { attributes[.backgroundColor] = ProseColor(marked) }
 
       if intent.contains(.strikethrough) { attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
 

@@ -22,10 +22,6 @@ enum RexStart {
 }
 
 extension AppModel {
-  func paneVisor(_ instance: LinkMember) -> LinkMember? {
-    viewing?.url == instance.url || (viewing == nil && instance.url == group.link?.selfURL) ? nil : instance
-  }
-
   func paneClient(_ member: LinkMember?) async throws -> VisorClient {
     guard let member else {
       guard let client else { throw NotSignedIn() }
@@ -48,11 +44,7 @@ extension AppModel {
     return member.url == ownURL ? nil : member.url
   }
 
-  func rexList(for member: LinkMember?) -> RexList { member.map(linkedRex.list(for:)) ?? rex }
-
-  func wakeTerminals() async {
-    for list in [rex] + linkedRex.all { await list.wake() }
-  }
+  func rexList(for member: LinkMember?) -> RexList { member.map(terminals.linkedRex.list(for:)) ?? terminals.rex }
 
   @discardableResult
   func startTerminal(

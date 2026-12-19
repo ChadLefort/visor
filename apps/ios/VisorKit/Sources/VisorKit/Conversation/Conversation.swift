@@ -131,7 +131,13 @@ public struct Message: Decodable, Sendable, Hashable, Identifiable {
   }
 
   public struct Workflow: Decodable, Sendable, Hashable {
+    public struct Ticket: Decodable, Sendable, Hashable {
+      public let key: String
+      public let summary: String
+    }
+
     public let stage: String
+    public let ticket: Ticket?
   }
 
   public var failed: Bool { error == true }
@@ -437,6 +443,8 @@ public struct ConversationSnapshot: Decodable, Sendable, Hashable {
   public var usage: SessionUsage?
 
   public var responding: Bool { responseActivity != nil || !partial.isEmpty || !tools.isEmpty }
+
+  public var helpers: [StageAgent] { (agents ?? []).filter { $0.council == nil } }
 
   public var latestClaudeArtifacts: [String: ClaudeArtifact] {
     Dictionary((claudeArtifacts ?? []).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })

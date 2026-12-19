@@ -3,5 +3,7 @@
 // VISOR_BUNDLE_ID, and `$(inherited)` is the one Visor.xcconfig and Local.xcconfig set.
 VISOR_BUNDLE_ID = $(inherited).bench
 INFOPLIST_KEY_CFBundleDisplayName = Visor Bench
+// A Mac's login keychain isn't split by bundle id, so VisorMac's items go under a service of their own.
+VISOR_KEYCHAIN_SERVICE = visor.bench
 // iOS picks either app for a scheme two of them claim. The bench opens its links with -VisorOpen.
 VISOR_URL_SCHEME = visor-bench

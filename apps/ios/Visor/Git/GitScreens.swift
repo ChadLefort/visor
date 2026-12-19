@@ -113,31 +113,38 @@ struct GitCommitScreen: View {
       failure: "Can't show the commit"
     )
     .pageTitle(commit.short, subtitle: files.isEmpty ? commit.subject : GitCommitScreen.counts(files))
-    .sheet(isPresented: $picking) {
-      ChangedFilesSheet(files: files, current: page.commit?.active, pick: page.showFile)
-    }
+    #if !os(macOS)
+      .sheet(isPresented: $picking) { filesPicker(files) }
+    #endif
     .pinnedBar(.bottom, inset: false) {
       if !files.isEmpty {
         GitActionBar {
           Button("Previous file", systemImage: "chevron.up") { step(files, by: -1) }
             .labelStyle(.iconOnly)
           Button("Files", systemImage: "list.bullet.indent") { picking = true }
+            #if os(macOS)
+              .popover(isPresented: $picking, arrowEdge: .top) { filesPicker(files) }
+            #endif
           Button("Next file", systemImage: "chevron.down") { step(files, by: 1) }
             .labelStyle(.iconOnly)
         }
       }
     }
     .toolbar {
-      ToolbarItem(placement: .topBarTrailing) {
+      ToolbarItem(placement: .barTrailing) {
         Menu("Commit options", systemImage: "ellipsis") {
           Button("Ask Visor about this commit", systemImage: "sparkles") {
             Task { await git.askVisor(.explain, commit: commit.id, client) }
           }
-          Button("Copy commit ID", systemImage: "doc.on.doc") { UIPasteboard.general.string = commit.id }
+          Button("Copy commit ID", systemImage: "doc.on.doc") { Clipboard.copy(commit.id) }
           Button("Refresh", systemImage: "arrow.clockwise") { Task { await page.refresh() } }
         }
       }
     }
+  }
+
+  private func filesPicker(_ files: [DiffChangesReport.File]) -> some View {
+    ChangedFilesSheet(files: files, current: page.commit?.active, pick: page.showFile)
   }
 
   private func step(_ files: [DiffChangesReport.File], by offset: Int) {
@@ -178,8 +185,8 @@ struct HostedGitPage: View {
       }
     }
     .bridgeProbes(page)
-    .navigationBarTitleDisplayMode(.inline)
-    .toolbar(.hidden, for: .tabBar)
+    .inlineBarTitle()
+    .hidesTabBar()
     .commentSheets(page)
   }
 }

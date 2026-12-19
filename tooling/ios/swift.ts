@@ -16,6 +16,7 @@ import {
   GHOSTTY_PACKAGE as GHOSTTY,
   IOS,
   IOS_SWIFT_DIRECTORIES,
+  MAC_SIGNING,
   requirePinnedRuntime,
   swiftFiles,
   WHISPER_PACKAGE as WHISPER,
@@ -172,9 +173,9 @@ const isAppSwift = (file: string) =>
   file.startsWith(`${ROOT}/${IOS}/`) &&
   !PACKAGES.some((path) => file.startsWith(`${ROOT}/${path}/`));
 
-const xcodebuild = (action: string, scheme: string, device: string, derived: string) => [
+const xcodebuild = (action: string, scheme: string, destination: string, derived: string) => [
   'xcodebuild',
-  ...xcodebuildArgs(action, scheme, ['-destination', `id=${device}`, '-derivedDataPath', derived]),
+  ...xcodebuildArgs(action, scheme, ['-destination', destination, '-derivedDataPath', derived]),
 ];
 
 // oxlint-disable-next-line visor/comments -- which Xcode schemes hold which tests
@@ -188,8 +189,8 @@ const SCHEMES = ['Visor', 'VisorSnapshots', 'VisorTests'];
 // asynchronously and the handler can stop the one running.
 let appStep: ReturnType<typeof Bun.spawn> | undefined;
 
-const buildApp = async (scheme: string, device: string, derived: string) => {
-  const built = Bun.spawn(xcodebuild('build-for-testing', scheme, device, derived), {
+const buildApp = async (args: string[]) => {
+  const built = Bun.spawn(args, {
     cwd: ROOT,
     env,
     stdout: 'pipe',
@@ -210,7 +211,7 @@ const buildApp = async (scheme: string, device: string, derived: string) => {
 const testBuiltApp = (device: string, derived: string) => {
   appStep = Bun.spawn(
     [
-      ...xcodebuild('test-without-building', 'VisorTests', device, derived),
+      ...xcodebuild('test-without-building', 'VisorTests', `id=${device}`, derived),
       '-parallel-testing-enabled',
       'NO',
     ],
@@ -243,10 +244,22 @@ const testApp = async () => {
 };
 
 const testOnSimulator = async (device: string, scratch: string) => {
+  const derived = `${scratch}/derived`;
   let log = '';
 
-  for (const scheme of SCHEMES) {
-    const built = await buildApp(scheme, device, `${scratch}/derived`);
+  const builds = [
+    ...SCHEMES.map((scheme) => ({
+      scheme,
+      args: xcodebuild('build-for-testing', scheme, `id=${device}`, derived),
+    })),
+    {
+      scheme: 'VisorMac',
+      args: [...xcodebuild('build', 'VisorMac', 'platform=macOS', derived), ...MAC_SIGNING],
+    },
+  ];
+
+  for (const { scheme, args } of builds) {
+    const built = await buildApp(args);
 
     log += built.log;
 
@@ -288,7 +301,7 @@ const testOnSimulator = async (device: string, scratch: string) => {
 
   bootFully(device);
 
-  return testBuiltApp(device, `${scratch}/derived`);
+  return testBuiltApp(device, derived);
 };
 
 const appModules = async (log: string, scratch: string) => {

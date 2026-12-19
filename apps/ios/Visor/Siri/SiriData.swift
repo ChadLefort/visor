@@ -24,10 +24,3 @@ enum SiriData {
     return ticket
   }
 }
-
-extension AppModel {
-  func openFound(_ link: DeepLink) {
-    switchHome()
-    open(link)
-  }
-}

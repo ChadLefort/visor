@@ -8,7 +8,7 @@ extension Snapshots {
   fileprivate func terminal() throws -> (AppModel, TerminalHost) {
     let app = try FixtureVisor.idleApp()
 
-    return (app, try TerminalHost(.sample, client: try #require(app.client), rex: app.rex, theme: .oneDark))
+    return (app, try TerminalHost(.sample, client: try #require(app.client), rex: app.terminals.rex, theme: .oneDark))
   }
 
   @Test func keyBar() throws {
@@ -23,12 +23,12 @@ extension Snapshots {
   @Test func panePeek() async throws {
     let app = try FixtureVisor.idleApp()
 
-    await app.rex.load(try #require(app.client))
+    await app.terminals.rex.load(try #require(app.client))
 
-    let window = try #require(app.rex.sessions?.sessions.first?.windows.first)
+    let window = try #require(app.terminals.rex.sessions?.sessions.first?.windows.first)
 
     try assertLook(
-      RexPanePeekView(peek: RexPanePeek(window: window.id, list: app.rex, current: "block:a") { _ in })
+      RexPanePeekView(peek: RexPanePeek(window: window.id, list: app.terminals.rex, current: "block:a") { _ in })
         .environment(app),
       named: "pane-peek")
   }
@@ -37,9 +37,9 @@ extension Snapshots {
   func paneMove(_ move: RexPaneMove?) async throws {
     let app = try FixtureVisor.idleApp()
 
-    await app.rex.load(try #require(app.client))
+    await app.terminals.rex.load(try #require(app.client))
 
-    let pane = try #require(app.rex.sessions?.sessions.first?.windows.first?.panes.last { !$0.floating })
+    let pane = try #require(app.terminals.rex.sessions?.sessions.first?.windows.first?.panes.last { !$0.floating })
     let mover = RexPaneMover(session: "session:1", block: pane.id, name: "logs", target: nil)
 
     mover.move = move

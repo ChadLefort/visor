@@ -16,7 +16,7 @@ struct ProjectSheet: View {
       Form {
         Section {
           TextField("Project name", text: $edit.name)
-            .textInputAutocapitalization(.words)
+            .capitalizesWords()
             .submitLabel(.done)
         } header: {
           Text("Name")
@@ -42,10 +42,11 @@ struct ProjectSheet: View {
         }
         .listRowBackground(edit.preview.rowBackground)
       }
+      .formStyle(.grouped)
       .scrollContentBackground(.hidden)
       .disabled(saving)
       .navigationTitle("Edit project")
-      .navigationBarTitleDisplayMode(.inline)
+      .inlineBarTitle()
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
           Button("Cancel", systemImage: "xmark") { dismiss() }

@@ -121,7 +121,7 @@ struct ColumnDrop: ViewModifier {
 }
 
 struct DropStrip: View {
-  let columns: [JiraColumn.Shown]
+  let columns: [ShownJiraColumn]
   let board: JiraBoard
   let drag: BoardDrag
   let onDrop: (String, [String]) -> Void
@@ -139,7 +139,7 @@ struct DropStrip: View {
   }
 
   private struct Target: View {
-    let column: JiraColumn.Shown
+    let column: ShownJiraColumn
     let board: JiraBoard
     let drag: BoardDrag
     let onDrop: ([String]) -> Void

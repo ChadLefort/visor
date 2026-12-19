@@ -8,7 +8,9 @@ struct InputSheet: View {
   let allowsEmpty: Bool
   let done: (String) -> Void
   @State private var text: String
-  @State private var height: CGFloat?
+  #if !os(macOS)
+    @State private var height: CGFloat?
+  #endif
   @FocusState private var focused: Bool
 
   init(
@@ -27,41 +29,65 @@ struct InputSheet: View {
 
   private var takes: Bool { allowsEmpty || !trimmed.isEmpty }
 
-  var body: some View {
-    VStack(spacing: 20) {
-      HStack {
-        Button("Cancel", systemImage: "xmark") { dismiss() }
-          .buttonStyle(.glass)
+  #if os(macOS)
+    var body: some View {
+      PopoverPanel {
+        PopoverHeading(title)
 
-        Spacer()
-        Text(title).font(.headline).foregroundStyle(Palette.text)
-        Spacer()
+        TextField(placeholder, text: $text)
+          .boardField()
+          .focused($focused)
+          .onSubmit(confirm)
+          .padding(.horizontal, Space.xxs)
 
-        Button(action, systemImage: "checkmark", action: confirm)
-          .buttonStyle(.glassProminent)
-          .tint(Palette.accent)
-          .disabled(!takes)
+        HStack {
+          Spacer()
+          Button(action, action: confirm)
+            .buttonStyle(BoardButtonStyle(prominent: true))
+            .disabled(!takes)
+        }
+        .padding(Space.xxs)
+        .padding(.top, Space.xs)
       }
-      .labelStyle(.iconOnly)
-      .buttonBorderShape(.circle)
-      .controlSize(.large)
+      .onAppear { focused = true }
+    }
+  #else
+    var body: some View {
+      VStack(spacing: 20) {
+        HStack {
+          Button("Cancel", systemImage: "xmark") { dismiss() }
+            .buttonStyle(.glass)
 
-      TextField(placeholder, text: $text)
-        .focused($focused)
-        .submitLabel(.done)
-        .onSubmit(confirm)
-        .padding(16)
-        .background(Palette.panel, in: .rect(cornerRadius: 18))
+          Spacer()
+          Text(title).font(.headline).foregroundStyle(Palette.text)
+          Spacer()
+
+          Button(action, systemImage: "checkmark", action: confirm)
+            .buttonStyle(.glassProminent)
+            .tint(Palette.accent)
+            .disabled(!takes)
+        }
+        .labelStyle(.iconOnly)
+        .buttonBorderShape(.circle)
+        .controlSize(.large)
+
+        TextField(placeholder, text: $text)
+          .focused($focused)
+          .submitLabel(.done)
+          .onSubmit(confirm)
+          .padding(16)
+          .background(Palette.panel, in: .rect(cornerRadius: 18))
+      }
+      .padding(20)
+      .onGeometryChange(for: CGFloat.self) {
+        $0.size.height
+      } action: {
+        height = $0
+      }
+      .drawer(height.map { [.height($0)] } ?? [.medium])
+      .onAppear { focused = true }
     }
-    .padding(20)
-    .onGeometryChange(for: CGFloat.self) {
-      $0.size.height
-    } action: {
-      height = $0
-    }
-    .drawer(height.map { [.height($0)] } ?? [.medium])
-    .onAppear { focused = true }
-  }
+  #endif
 
   private func confirm() {
     guard takes else { return }

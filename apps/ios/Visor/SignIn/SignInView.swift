@@ -1,6 +1,5 @@
 import AuthenticationServices
 import SwiftUI
-import UIKit
 import VisorKit
 
 struct SignInView: View {
@@ -85,14 +84,18 @@ struct SignInView: View {
       }
 
       VStack(spacing: 0) {
-        field("Server", text: $address, prompt: "Server address, like visor-mac.local", content: .URL)
+        field("Server", text: $address, prompt: "Server address, like visor-mac.local")
+          .textContentType(.URL)
+          .keyboardKeys(.url)
         Divider().overlay(Palette.borderSubtle)
-        field("Username", text: $username, prompt: "Your username", content: .username)
+        field("Username", text: $username, prompt: "Your username")
+          .textContentType(.username)
         Divider().overlay(Palette.borderSubtle)
         SecureField("Password", text: $password, prompt: Text("Password").foregroundStyle(Palette.dim))
           .textContentType(.password)
           .padding(16)
       }
+      .textFieldStyle(.plain)
       .panel()
 
       if let error = error ?? app.signedOutReason ?? cleartextNote {
@@ -114,7 +117,7 @@ struct SignInView: View {
       Button {
         scanning = true
       } label: {
-        Label("Scan the code from Add a phone", systemImage: "qrcode.viewfinder").frame(
+        Label(PairingScannerSheet.title, systemImage: PairingScannerSheet.symbol).frame(
           maxWidth: .infinity, minHeight: 30)
       }
       .buttonStyle(.glass)
@@ -126,6 +129,7 @@ struct SignInView: View {
       }
     }
     .padding(20)
+    .frame(maxWidth: ThisDevice.formWidth)
   }
 
   private func browserSection(_ methods: AuthMethods, server: Server) -> some View {
@@ -180,12 +184,9 @@ struct SignInView: View {
     .frame(maxWidth: .infinity, minHeight: 30)
   }
 
-  private func field(_ label: String, text: Binding<String>, prompt: String, content: UITextContentType) -> some View {
+  private func field(_ label: String, text: Binding<String>, prompt: String) -> some View {
     TextField(label, text: text, prompt: Text(prompt).foregroundStyle(Palette.dim))
-      .textContentType(content)
-      .textInputAutocapitalization(.never)
-      .autocorrectionDisabled()
-      .keyboardType(content == .URL ? .URL : .default)
+      .verbatimInput()
       .padding(16)
   }
 
@@ -307,12 +308,12 @@ struct SignInView: View {
     } catch let authError as ASWebAuthenticationSessionError where authError.code == .canceledLogin {
       if server.authority != nil {
         browserNote =
-          "Safari didn't trust this self-signed LAN certificate. Install Visor's trust profile in iOS Settings, or sign in with your password."
+          "\(SignInBrowser.browserName) didn't trust this self-signed LAN certificate. \(SignInBrowser.trustAdvice), or sign in with your password."
       }
     } catch {
       if SignInBrowser.isCertificateError(error) {
         self.error =
-          "Safari doesn't trust this self-signed LAN certificate. Install Visor's trust profile in iOS Settings, or sign in with your password."
+          "\(SignInBrowser.browserName) doesn't trust this self-signed LAN certificate. \(SignInBrowser.trustAdvice), or sign in with your password."
       } else {
         self.error = error.localizedDescription
       }
@@ -381,9 +382,7 @@ private struct TwoFactorStepView: View {
       VStack(spacing: 0) {
         if usingBackupCode {
           TextField("Backup code", text: $code, prompt: Text("Backup code").foregroundStyle(Palette.dim))
-            .textInputAutocapitalization(.never)
-            .autocorrectionDisabled()
-            .keyboardType(.default)
+            .verbatimInput()
             .font(.mono(16, weight: .medium))
             .padding(16)
         } else {
@@ -393,7 +392,7 @@ private struct TwoFactorStepView: View {
             prompt: Text(String(repeating: "0", count: TwoFactorMethod.totpCodeLength)).foregroundStyle(Palette.dim)
           )
           .textContentType(.oneTimeCode)
-          .keyboardType(.numberPad)
+          .keyboardKeys(.numberPad)
           .font(.mono(20, weight: .semibold))
           .multilineTextAlignment(.center)
           .padding(16)
@@ -401,7 +400,7 @@ private struct TwoFactorStepView: View {
 
         Divider().overlay(Palette.borderSubtle)
 
-        Toggle("Trust this iPhone for \(TwoFactorMethod.trustDeviceDays) days", isOn: $trustDevice)
+        Toggle("Trust this \(ThisDevice.name) for \(TwoFactorMethod.trustDeviceDays) days", isOn: $trustDevice)
           .tint(Palette.accent)
           .padding(16)
       }
@@ -482,7 +481,7 @@ private struct NearbyVisors: View {
 
           note(
             waited
-              ? "No Visors are sharing here. Turn on Share on this network in Visor's Settings, or scan its code."
+              ? "No Visors are sharing here. Turn on Share on this network in Visor's Settings, or \(PairingScannerSheet.hint)."
               : "Looking for Visors…")
         }
       } else {
@@ -491,7 +490,7 @@ private struct NearbyVisors: View {
         ForEach(browser.conflicts, id: \.first?.id) { claims in
           note(
             "\(claims.count) Visors here claim to be \(claims[0].name), at \(claims.compactMap { $0.url.host() }.formatted()). "
-              + "Only one can be. Scan the code from Add a phone on yours instead.")
+              + "Only one can be. \(PairingScannerSheet.title) on yours instead.")
         }
       }
     }

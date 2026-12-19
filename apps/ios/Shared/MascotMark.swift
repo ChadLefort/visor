@@ -1,14 +1,12 @@
 import SwiftUI
 import VisorKit
 
-/// Visor's mark: the pixel steel sphere whose eye glows in the accent. The pupil looks `look` whole
-/// mark pixels off centre and shows only through the lens, while the glint stays on the glass, as the
-/// web's `mascotGrid` draws it.
 struct MascotMark: View {
   var glow: Color = Palette.accent
   var look: CGPoint = .zero
   var lit = true
   var halo: Double = 1
+  var lid = 0
 
   nonisolated static let lookingRight = CGPoint(x: 3, y: 0)
 
@@ -44,6 +42,13 @@ struct MascotMark: View {
       }
 
       for layer in MascotLayer.glint { fill(layer.cells, layer.steel) }
+
+      if lid > 0 {
+        let edge = MascotLayer.lensTop + lid - 1
+
+        fill(MascotLayer.lens.filter { $0.y < edge }, MascotLayer.rim)
+        fill(MascotLayer.lens.filter { $0.y == edge }, MascotLayer.rim.mix(with: .black, by: 0.4))
+      }
     }
     .aspectRatio(1, contentMode: .fit)
     .modifier(MascotGlow(glow: glow, halo: halo))
@@ -53,39 +58,45 @@ struct MascotMark: View {
 
 struct StillMascot: View {
   let size: CGFloat
+  var glows = true
   @Environment(\.displayScale) private var scale
   @Environment(\.accessibilityReduceTransparency) private var plain
 
-  @MainActor private static var drawn: (theme: VisorTheme, images: [Shape: UIImage])?
+  @MainActor private static var drawn: (theme: VisorTheme, images: [Shape: CGImage])?
 
   private struct Shape: Hashable {
     let size: CGFloat
     let scale: CGFloat
-    let plain: Bool
+    let glows: Bool
   }
 
   var body: some View {
     let bleed = (size * 0.25).rounded(.up)
 
-    Image(uiImage: Self.image(size: size, bleed: bleed, scale: scale, plain: plain))
-      .padding(-bleed)
-      .frame(width: size, height: size)
-      .accessibilityHidden(true)
+    Group {
+      if let image = Self.image(Shape(size: size, scale: scale, glows: glows && !plain), bleed: bleed) {
+        Image(decorative: image, scale: scale)
+      } else {
+        Color.clear
+      }
+    }
+    .padding(-bleed)
+    .frame(width: size, height: size)
+    .accessibilityHidden(true)
   }
 
-  @MainActor private static func image(size: CGFloat, bleed: CGFloat, scale: CGFloat, plain: Bool) -> UIImage {
+  @MainActor private static func image(_ shape: Shape, bleed: CGFloat) -> CGImage? {
     let theme = ThemeStore.shared.theme
-    let shape = Shape(size: size, scale: scale, plain: plain)
     var images = drawn?.theme == theme ? drawn?.images ?? [:] : [:]
 
     if let image = images[shape] { return image }
 
     let renderer = ImageRenderer(
-      content: MascotMark(halo: plain ? 0 : 1).frame(width: size, height: size).padding(bleed))
+      content: MascotMark(halo: shape.glows ? 1 : 0).frame(width: shape.size, height: shape.size).padding(bleed))
 
-    renderer.scale = scale
+    renderer.scale = shape.scale
 
-    let image = renderer.uiImage ?? UIImage()
+    guard let image = renderer.cgImage else { return nil }
 
     images[shape] = image
     drawn = (theme, images)
@@ -148,6 +159,8 @@ extension MascotLayer {
   static let glint = all.filter { $0.tone == "spec" }.map { (cells: $0.cells, steel: $0.steel) }
   static let lens = all.filter { lensTones.contains($0.tone) }.flatMap(\.cells)
   static let lensSet = Set(lens)
+  static let lensTop = lens.map(\.y).min() ?? 0
+  static let lensRows = (lens.map(\.y).max() ?? 0) - lensTop + 1
   static let void = all.first { $0.tone == "void" }?.steel ?? .black
   static let rim = all.first { $0.tone == "g3" }?.steel ?? .gray
 }

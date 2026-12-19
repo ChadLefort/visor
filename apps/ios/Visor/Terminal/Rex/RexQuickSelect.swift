@@ -21,7 +21,9 @@ struct RexQuickSelect: View {
 
   var body: some View {
     let pages = decks.flatMap { deck in
-      app.rexReorder.sorted(deck.list.sessions?.sessions ?? [], in: deck.key).map { RexPage(deck: deck, session: $0) }
+      app.terminals.rexReorder.sorted(deck.list.sessions?.sessions ?? [], in: deck.key).map {
+        RexPage(deck: deck, session: $0)
+      }
     }
 
     TabView(selection: $page) {
@@ -98,7 +100,7 @@ struct RexQuickSelect: View {
           return shown
         }
 
-        return RexDeck(key: TerminalsView.shownList, badge: badge, client: client, list: app.rex)
+        return RexDeck(key: TerminalsView.shownList, badge: badge, client: client, list: app.terminals.rex)
       case .linked(let linked):
         guard linked.member.url != member?.url else { return own }
         guard let client = linked.client, let list = linked.list else { return nil }

@@ -79,7 +79,7 @@ struct SplitLineChoices: View {
       SplitChipLabel(symbol: "cpu", text: modelName)
     }
     .buttonStyle(.plain)
-    .sheet(isPresented: $pickingModel) {
+    .choiceSheet(isPresented: $pickingModel) {
       ModelPickerSheet(
         selected: line.model?.reference,
         useDefault: { set(\.model, nil) }, unsetName: "This conversation's model"
@@ -216,7 +216,7 @@ struct PartEditor: View {
       }
       .scrollContentBackground(.hidden)
       .navigationTitle(edit.line == nil ? "New part" : "Edit part")
-      .navigationBarTitleDisplayMode(.inline)
+      .inlineBarTitle()
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
         ToolbarItem(placement: .confirmationAction) {

@@ -15,7 +15,7 @@ public enum DictationEngine: String, CaseIterable, Identifiable, Sendable {
 
   public var subtitle: String {
     switch self {
-    case .apple: "iOS on-device, fast and private"
+    case .apple: "\(Self.system) on-device, fast and private"
     case .whisper: "Local open-source dictation"
     }
   }

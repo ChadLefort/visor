@@ -1,17 +1,37 @@
 import SwiftUI
 
-struct HeaderLift {
-  let moved: (CGPoint?) -> Void
-  let dropped: (CGPoint) -> Bool
+struct ListPage<Content: View>: View {
+  @ViewBuilder let content: Content
+
+  var body: some View {
+    CardList { content }
+  }
 }
 
-nonisolated let headerPlusSize: CGFloat = 32
+struct RowGroup<Content: View>: View {
+  var color = Palette.panel
+  let inset: CGFloat
+  @ViewBuilder let content: Content
 
-struct HeaderAction: Identifiable {
-  let label: String
-  let run: () -> Void
+  var body: some View {
+    SwipeCard(color: color, inset: inset) { content }
+  }
+}
 
-  var id: String { label }
+typealias ListRowStyle = CardRowStyle
+
+extension View {
+  func listHeader() -> some View {
+    cardHeader()
+  }
+
+  func listRowSurface() -> some View {
+    cardRowSurface()
+  }
+
+  func listTitle() -> some View {
+    cardTitle()
+  }
 }
 
 struct GroupHeader<Icon: View>: View {
@@ -95,16 +115,5 @@ struct GroupHeader<Icon: View>: View {
     lift?.moved(nil)
     held = nil
     dragged = false
-  }
-}
-
-extension View {
-  func headerPlus() -> some View {
-    labelStyle(.iconOnly)
-      .font(.body.weight(.semibold))
-      .foregroundStyle(Palette.accent)
-      .frame(width: headerPlusSize, height: headerPlusSize)
-      .background(Palette.panel, in: .circle)
-      .buttonStyle(.plain)
   }
 }

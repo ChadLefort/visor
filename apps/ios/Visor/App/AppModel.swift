@@ -2,7 +2,6 @@ import Foundation
 import OSLog
 import Observation
 import SwiftUI
-import UIKit
 import VisorKit
 
 @Observable
@@ -29,16 +28,14 @@ final class AppModel {
   let homeSources = HomeSources()
   let sites = SitesStore()
   let catalog = ModelCatalog()
-  let rex = RexList()
-  let linkedRex = LinkedRexLists()
-  let rexReorder = RexReorder()
+  let terminals = Terminals()
   let connectivity = Connectivity()
   let reviewDrafts = PullReviewDrafts()
 
   private(set) var server: Server?
   private(set) var client: VisorClient?
   private(set) var owner: Owner?
-  private(set) var ownerPhoto: UIImage?
+  private(set) var ownerPhoto: PlatformImage?
   /// Whether the GitHub CLI is installed where Visor runs, which GitHub's pages read through. The
   /// dashboard doesn't carry it, so it's read from `/api/tools`; nil until it answers.
   private var githubInstalled: Bool?
@@ -64,8 +61,6 @@ final class AppModel {
   var pullComment: PullCommentRequest?
   let homeEye = MascotEye()
   var mascot: MascotRequest?
-  var panePeek: RexPanePeek?
-  var paneMove: RexPaneMover?
   var replying: ReplyRequest?
   var conversationAsk: ConversationAsk?
   var failure: String?
@@ -100,8 +95,7 @@ final class AppModel {
 
         if let link = DemoMode.link { open(link) }
 
-        if DemoMode.quickAsk { DemoMode.walkQuickAsk() }
-        if let activity = DemoMode.activity { DemoMode.showRuns(activity) }
+        Surfaces.showDemo()
 
         return
       }
@@ -152,6 +146,11 @@ final class AppModel {
 
   func conversation(_ key: String) -> Ticket? { dashboard?.conversation(key) }
 
+  func openFound(_ link: DeepLink) {
+    switchHome()
+    open(link)
+  }
+
   var homeClient: VisorClient? { ownVisor ?? client }
 
   func ownClient() throws -> VisorClient {
@@ -162,7 +161,9 @@ final class AppModel {
 
   var ownDashboard: Dashboard? { viewing == nil ? dashboard : nil }
 
-  func reachable(_ place: Place) -> Bool { place.reachable(dashboard, gh: githubInstalled == true) }
+  func reachable(_ place: Place) -> Bool {
+    (place != .terminal || Terminals.havePlace) && place.reachable(dashboard, gh: githubInstalled == true)
+  }
 
   /// A link can come from anywhere, so it only offers its Visor; nothing is fetched or trusted until
   /// the owner says it's theirs.
@@ -171,7 +172,7 @@ final class AppModel {
     let offer = link.offer(against: current)
 
     guard offer != .sameVisor || signedOut else {
-      failure = "This iPhone already signs in to \(link.origin.host() ?? "that Visor")."
+      failure = "This \(ThisDevice.name) already signs in to \(link.origin.host() ?? "that Visor")."
 
       return
     }
@@ -220,7 +221,7 @@ final class AppModel {
       signedOut: { [weak self] in await self?.sessionEnded() })
     homeSources.attach(client)
     catalog.attach(client)
-    rex.attach(client)
+    terminals.attach(client)
     loading?.cancel()
 
     guard let client else {
@@ -250,7 +251,7 @@ final class AppModel {
   private func dashboardArrived(_ dashboard: Dashboard) {
     connecting = false
 
-    if viewing == nil { SpotlightIndex.shared.update(dashboard) }
+    if viewing == nil { Surfaces.index(dashboard) }
 
     homeSources.dashboardArrived()
 
@@ -319,7 +320,7 @@ final class AppModel {
   }
 
   private func loadPhoto() async {
-    ownerPhoto = (try? await client?.profilePhoto()).flatMap(UIImage.init(data:))
+    ownerPhoto = (try? await client?.profilePhoto()).flatMap { PlatformImage(data: $0) }
   }
 
   private func loadTools() async {
@@ -345,7 +346,7 @@ final class AppModel {
     async let models: Void = catalog.models.isEmpty ? catalog.load() : ()
     async let weather: Void = homeSources.loadWeather(self.dashboard)
     async let usage: Void = catalog.loadUsage()
-    async let terminals: Void = wakeTerminals()
+    async let terminals: Void = self.terminals.wake()
 
     _ = await (dashboard, group, models, weather, usage, terminals)
   }
@@ -438,7 +439,7 @@ extension AppModel {
   }
 
   private func signOut(reason: String?, pendingTwoFactor: PendingTwoFactor?, rememberServer: Server?) {
-    Notifications.forget()
+    Surfaces.signedOut()
     self.pendingTwoFactor = pendingTwoFactor
     signInServer = rememberServer
     signedOutReason = reason
@@ -451,13 +452,11 @@ extension AppModel {
   /// Ends the session on `client`'s Visor and clears what this phone kept from it. The server's
   /// sign-out is best effort: a Visor out of reach never keeps the owner signed in here.
   private func leave(_ client: VisorClient?) {
-    AppGroup.pushKey?.clear()
+    Surfaces.leave()
     Task {
-      await Notifications.unregister(from: client)
+      await Surfaces.unregister(from: client)
       try? await client?.signOut()
     }
-    AppGroup.save(.empty)
-    Task { await Surfaces.badge(count: 0) }
     viewing = nil
     switchingTo = nil
     switchGeneration += 1
@@ -467,11 +466,9 @@ extension AppModel {
     ownURL = nil
     homeName = nil
     group.forget()
-    linkedRex.forget()
     show(nil)
-    SpotlightIndex.shared.clear()
     sites.forget()
-    TerminalAgents.shared.forget()
+    terminals.forget()
     pullComment = nil
     DraftStore.shared.forget()
     reviewDrafts.forget()

@@ -4,6 +4,8 @@ import VisorKit
 struct TypedText: View {
   let text: String
   var size: CGFloat = 28
+  var tracking: CGFloat = 0.04
+  var weight = Font.Weight.semibold
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var shown = 0
   @State private var caret = true
@@ -24,8 +26,8 @@ struct TypedText: View {
       }
 
       Text(String(letters.prefix(count)))
-        .font(.mono((size * 0.58).rounded(.down), weight: .semibold))
-        .tracking(size * 0.58 * 0.04)
+        .font(.mono((size * 0.58).rounded(.down), weight: weight))
+        .tracking(size * 0.58 * tracking)
         .foregroundStyle(Palette.text)
         .multilineTextAlignment(.center)
         .lineLimit(2)
@@ -46,8 +48,8 @@ struct TypedText: View {
         .opacity(caret ? 1 : 0)
       Text(String(letters.dropFirst(count))).hidden()
     }
-    .font(.mono(fontSize, weight: .semibold))
-    .tracking(fontSize * 0.04)
+    .font(.mono(fontSize, weight: weight))
+    .tracking(fontSize * tracking)
     .foregroundStyle(Palette.text)
     .lineLimit(1)
   }

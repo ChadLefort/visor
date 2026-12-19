@@ -1,8 +1,6 @@
 import SwiftUI
 import VisorKit
 
-private let shownBeforeMore = 6
-
 struct NeedsYouSection<Row: View>: View {
   let items: [Ticket]
   @Binding var showAll: Bool
@@ -17,24 +15,19 @@ struct NeedsYouSection<Row: View>: View {
       ) {
         Image(systemName: Place.needs.symbol).font(.subheadline).frame(width: 20)
       }
-      .cardHeader()
+      .listHeader()
 
       if !folds.contains(Folds.needs) {
-        SwipeCard(inset: ConversationRow.inset) { ForEach(folds.needs(items, showAll: showAll)) { row($0) } }
+        RowGroup(inset: ConversationRow.inset) { ForEach(folds.needs(items, showAll: showAll)) { row($0) } }
 
-        if items.count > shownBeforeMore && !showAll {
-          Button("Show \(items.count - shownBeforeMore) more") { withAnimation { showAll = true } }
+        if items.count > Folds.needsShown && !showAll {
+          Button("Show \(items.count - Folds.needsShown) more") { withAnimation { showAll = true } }
+            .buttonStyle(.borderless)
             .foregroundStyle(Palette.accent)
             .padding(.horizontal, 16)
             .padding(.top, 12)
         }
       }
     }
-  }
-}
-
-extension Folds {
-  func needs(_ items: [Ticket], showAll: Bool) -> [Ticket] {
-    contains(Self.needs) ? [] : showAll ? items : Array(items.prefix(shownBeforeMore))
   }
 }

@@ -7,7 +7,7 @@ struct WebSearchView: View {
   @State private var keys = Resource<WebKeys>()
 
   var body: some View {
-    List {
+    SettingsList {
       Section {
         Picker("Web search", selection: provider(.webSearchProvider)) {
           Text(WebProviders.automatic).tag("")
@@ -28,7 +28,6 @@ struct WebSearchView: View {
       }
       .listRowBackground(Palette.panel)
     }
-    .listScreen()
     .pageTitle("Web search")
     .task { await keys.load(app.client) { try await $0.webKeys() } }
   }

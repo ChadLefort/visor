@@ -39,7 +39,7 @@ struct TerminalsView: View {
     .task {
       guard let client = app.client else { return }
 
-      app.rex.follow(client)
+      app.terminals.rex.follow(client)
     }
     .task(id: app.client?.server.origin) {
       guard let client = app.client else { return }
@@ -47,7 +47,7 @@ struct TerminalsView: View {
       await TerminalAgents.shared.load(client)
     }
     .task(id: othersKey) { await followOthers() }
-    .onDisappear { app.rex.stopFollowing() }
+    .onDisappear { app.terminals.rex.stopFollowing() }
     .ringRefreshable { await load() }
   }
 
@@ -82,10 +82,10 @@ struct TerminalsView: View {
 
         RexHostHeader(
           name: name, icon: member?.icon, color: member?.color,
-          sessions: app.rex.sessions.map { $0.available ? $0.sessions.count : 0 } ?? 0, online: true,
+          sessions: app.terminals.rex.sessions.map { $0.available ? $0.sessions.count : 0 } ?? 0, online: true,
           folded: folded.contains(section.id), fold: { fold(section.id) },
           new: MachineNewMenu(
-            name: name, sessions: app.rex.sessions.flatMap { $0.available ? $0.sessions : nil },
+            name: name, sessions: app.terminals.rex.sessions.flatMap { $0.available ? $0.sessions : nil },
             agents: agents.installed(at: app.client?.server.origin), projects: app.dashboard?.projects ?? []),
           moves: moving.moves, lift: moving.lift, landing: landing)
 
@@ -136,11 +136,11 @@ struct TerminalsView: View {
 
   @ViewBuilder
   private func rex(_ name: String) -> some View {
-    if let rex = app.rex.sessions, rex.available, rex.sessions.isEmpty {
+    if let rex = app.terminals.rex.sessions, rex.available, rex.sessions.isEmpty {
       SwipeCard { TerminalNote("No Rex sessions on \(name).") }
-    } else if let rex = app.rex.sessions, rex.available {
+    } else if let rex = app.terminals.rex.sessions, rex.available {
       RexSessionCards(sessions: rex.sessions, target: nil, collapsed: collapsed, toggle: toggle)
-    } else if app.rex.sessions == nil && app.rex.failure == nil {
+    } else if app.terminals.rex.sessions == nil && app.terminals.rex.failure == nil {
       SwipeCard {
         ForEach(0..<3, id: \.self) { index in
           HStack(spacing: 12) {
@@ -159,7 +159,7 @@ struct TerminalsView: View {
       }
     } else {
       SwipeCard {
-        TerminalNote(app.rex.failure ?? "Rex isn't running on Visor's machine.")
+        TerminalNote(app.terminals.rex.failure ?? "Rex isn't running on Visor's machine.")
         VisorShellRow(on: nil)
       }
     }
@@ -171,7 +171,7 @@ struct TerminalsView: View {
     async let agents: Void = TerminalAgents.shared.load(client, force: true)
     async let others: Void = machines.loadOthers(app)
 
-    await app.rex.load(client)
+    await app.terminals.rex.load(client)
     await agents
     await others
   }
@@ -273,11 +273,11 @@ private struct RexSessionCards: View {
   private var order: String { target?.member.url ?? TerminalsView.shownList }
 
   var body: some View {
-    let sessions = app.rexReorder.sorted(sessions, in: order)
+    let sessions = app.terminals.rexReorder.sorted(sessions, in: order)
 
     ForEach(sessions) { session in
       let expanded = !collapsed.contains(session.id)
-      let windows = app.rexReorder.sorted(session.windows, in: session.id)
+      let windows = app.terminals.rexReorder.sorted(session.windows, in: session.id)
       let place = RexReorderPlace.session(session, among: sessions, in: order, app: app, on: target)
 
       SwipeCard {

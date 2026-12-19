@@ -1,23 +1,6 @@
 import SwiftUI
 import UIKit
 
-nonisolated struct ReplyComment: Equatable {
-  let conversation: String
-  let take: @MainActor @Sendable (String) -> Void
-
-  static func == (left: Self, right: Self) -> Bool { left.conversation == right.conversation }
-}
-
-extension EnvironmentValues {
-  @Entry var replyComment: ReplyComment? = nil
-}
-
-struct SelectableSpec: Equatable {
-  let text: NSAttributedString
-
-  static func == (left: Self, right: Self) -> Bool { left.text === right.text }
-}
-
 // oxlint-disable-next-line visor/comments
 /// SwiftUI's selectable Text takes no edit menu items, so a reply's prose is a UITextView to offer Comment.
 struct SelectableLine: UIViewRepresentable {
@@ -129,7 +112,7 @@ struct SelectableLine: UIViewRepresentable {
     ) -> UIMenu? {
       guard range.length > 0, let comment else { return nil }
 
-      let selected = ProseTextView.words(textView.attributedText.attributedSubstring(from: range))
+      let selected = MarkdownProse.words(textView.attributedText.attributedSubstring(from: range))
       let action = UIAction(title: "Comment", image: UIImage(systemName: "text.bubble")) { _ in comment.take(selected) }
       var children = suggestedActions + [action]
 
@@ -177,41 +160,6 @@ struct SelectableLine: UIViewRepresentable {
       }
 
       return actions
-    }
-  }
-}
-
-private nonisolated final class MarkdownLayoutManager: NSLayoutManager {
-  override func drawBackground(forGlyphRange glyphsToShow: NSRange, at origin: CGPoint) {
-    super.drawBackground(forGlyphRange: glyphsToShow, at: origin)
-
-    guard let storage = textStorage, let context = UIGraphicsGetCurrentContext() else { return }
-
-    let characters = characterRange(forGlyphRange: glyphsToShow, actualGlyphRange: nil)
-
-    storage.enumerateAttribute(.markdownQuote, in: characters) { value, shown, _ in
-      guard let color = value as? UIColor else { return }
-
-      var range = NSRange()
-
-      _ = storage.attribute(
-        .markdownQuote, at: shown.location, longestEffectiveRange: &range,
-        in: NSRange(location: 0, length: storage.length))
-
-      let glyphs = glyphRange(forCharacterRange: range, actualCharacterRange: nil)
-      let spacing =
-        (storage.attribute(.paragraphStyle, at: range.location, effectiveRange: nil) as? NSParagraphStyle)?
-        .lineSpacing ?? 0
-      var bar = CGRect.null
-
-      enumerateLineFragments(forGlyphRange: glyphs) { _, used, _, _, _ in bar = bar.union(used) }
-
-      guard !bar.isNull else { return }
-
-      let trailing = NSMaxRange(glyphs) < numberOfGlyphs ? spacing : 0
-
-      context.setFillColor(color.cgColor)
-      context.fill(CGRect(x: origin.x, y: origin.y + bar.minY, width: 3, height: max(0, bar.height - trailing)))
     }
   }
 }

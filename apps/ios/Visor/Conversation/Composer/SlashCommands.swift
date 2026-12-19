@@ -115,7 +115,7 @@ enum SlashCommands {
     var commands: [SlashCommand] = [
       .init("copy") { _ in
         if let reply = model.snapshot?.messages.last(where: { $0.role == .assistant && !$0.text.isEmpty }) {
-          UIPasteboard.general.string = reply.text
+          Clipboard.copy(reply.text)
         }
       },
       .init("context") { _ in sources.showContext() },
@@ -266,58 +266,90 @@ struct ComposerMenus: View {
   @Binding var text: String
   let commands: [SlashCommand]
   let mentions: MentionSearch?
+  var focused = true
+  @State private var chosen = 0
+  @State private var closedAt: String?
 
   var body: some View {
     let matches = SlashMatching.matching(text, in: commands, name: \.name, searchOnly: \.searchOnly)
 
-    if !matches.isEmpty {
-      SlashPanel(commands: matches) { command in
-        if command.argument == nil {
-          command.run("")
-          text = ""
-        } else {
-          text = command.text + " "
+    if closedAt == text {
+      EmptyView()
+    } else if !matches.isEmpty {
+      SlashPanel(commands: matches, chosen: chosen, note: note, pick: pick)
+        .menuKeys(focused: focused, count: matches.count, chosen: $chosen) {
+          pick(matches[$0])
+        } close: {
+          closedAt = text
         }
-      }
+        .onChange(of: matches.map(\.id)) { chosen = 0 }
     } else if let mentions, let query = MentionSearch.query(in: text) {
-      MentionPanel(search: mentions) { token in
+      let options = mentions.ordered
+      let highlighted = MenuKeys.highlights && options.indices.contains(chosen) ? options[chosen].id : nil
+
+      MentionPanel(search: mentions, chosen: highlighted) { token in
         text = MentionSearch.replacing(query: query, in: text, with: token)
       }
+      .menuKeys(focused: focused, count: options.count, chosen: $chosen) {
+        text = MentionSearch.replacing(query: query, in: text, with: options[$0].token)
+      } close: {
+        closedAt = text
+      }
+      .onChange(of: options.map(\.id)) { chosen = 0 }
+    }
+  }
+
+  private var note: String? {
+    let query = text.dropFirst()
+
+    return query.isEmpty ? nil : "Matching “\(query)”"
+  }
+
+  private func pick(_ command: SlashCommand) {
+    if command.argument == nil {
+      command.run("")
+      text = ""
+    } else {
+      text = command.text + " "
     }
   }
 }
 
 private struct SlashPanel: View {
   let commands: [SlashCommand]
+  let chosen: Int
+  let note: String?
   let pick: (SlashCommand) -> Void
 
   var body: some View {
-    ScrollView {
-      VStack(spacing: 2) {
-        ForEach(commands) { command in
-          Button {
-            pick(command)
-          } label: {
-            HStack(spacing: 14) {
-              Text(command.text + (command.argument == nil ? "" : " …"))
-                .font(.mono(16))
-                .foregroundStyle(command.id == commands.first?.id ? Palette.accent : Palette.text)
-                .frame(width: 110, alignment: .leading)
-              Text(command.description).font(.subheadline).foregroundStyle(Palette.muted).lineLimit(1)
-              Spacer(minLength: 0)
+    ScrollViewReader { reader in
+      ScrollView {
+        VStack(spacing: 2) {
+          ForEach(Array(commands.enumerated()), id: \.element.id) { index, command in
+            Button {
+              pick(command)
+            } label: {
+              HStack(spacing: 14) {
+                ComposerMenuTile(chosen: index == chosen)
+                Text(command.text + (command.argument == nil ? "" : " …")).composerMenuName(chosen: index == chosen)
+                Text(command.description).font(ComposerLook.menuDetail).foregroundStyle(Palette.muted).lineLimit(1)
+                Spacer(minLength: 0)
+              }
+              .composerMenuRow(chosen: index == chosen)
+              .contentShape(.rect)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .background(command.id == commands.first?.id ? Palette.accentSoft : .clear, in: .rect(cornerRadius: 12))
-            .contentShape(.rect)
+            .buttonStyle(.plain)
+            .id(command.id)
           }
-          .buttonStyle(.plain)
         }
+        .padding(ComposerLook.menuInset)
       }
-      .padding(6)
+      .onChange(of: chosen) {
+        if commands.indices.contains(chosen) { reader.scrollTo(commands[chosen].id) }
+      }
     }
     .frame(maxHeight: 300)
     .fixedSize(horizontal: false, vertical: true)
-    .glassEffect(Palette.glass, in: .rect(cornerRadius: 22))
+    .composerMenuChrome("Commands", note: note, returns: "run")
   }
 }

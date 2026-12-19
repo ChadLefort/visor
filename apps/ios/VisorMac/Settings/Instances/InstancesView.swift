@@ -1,0 +1,104 @@
+import SwiftUI
+import VisorKit
+
+struct InstancesView: View {
+  @Environment(AppModel.self) private var app
+  let linked: [LinkMember]
+  @State private var sharing = Resource<SharingView>()
+  @State private var name = ""
+  @State private var addingPhone = false
+
+  var body: some View {
+    SettingsList {
+      if let shown = sharing.value {
+        network(shown)
+      } else if let problem = sharing.problem {
+        Section { Text(problem).foregroundStyle(Palette.muted) }.listRowBackground(Palette.panel)
+      } else {
+        GhostSections(label: "Loading sharing", rows: [5])
+      }
+
+      LinkedVisors(rows: linked)
+    }
+    .sheet(isPresented: $addingPhone) { AddPhoneSheet() }
+    .task { await sharing.load(app.homeClient) { try await $0.sharing() } }
+    .onChange(of: sharing.value?.name) { name = $1 ?? "" }
+  }
+
+  private func network(_ shown: SharingView) -> some View {
+    Section {
+      Toggle("Share on this network", isOn: Binding(get: { shown.enabled }, set: share)).disabled(!shown.available)
+
+      LabeledContent("Status", value: Self.state(shown.state))
+
+      if let url = shown.url { LabeledContent("Address") { Text(url).textSelection(.enabled) } }
+
+      LabeledContent("Name on the network") {
+        TextField("Name", text: $name, prompt: Text(shown.hostname))
+          .labelsHidden()
+          .multilineTextAlignment(.trailing)
+          .onSubmit(rename)
+          .disabled(shown.nameLocked != nil)
+      }
+
+      SettingsAction(title: "Phones", value: "\(shown.phones)") {
+        Button("Add a Phone…") { addingPhone = true }
+          .disabled(!shown.enabled || shown.certificate != "visor")
+      }
+    } header: {
+      Text("This Visor")
+    } footer: {
+      Text(footer(shown)).foregroundStyle(shown.problem == nil ? Palette.muted : Palette.red)
+    }
+    .listRowBackground(Palette.panel)
+  }
+
+  private func footer(_ shown: SharingView) -> String {
+    if let problem = shown.problem { return problem }
+
+    if !shown.available { return "Sharing needs Visor running on this computer's network." }
+
+    if let locked = shown.nameLocked { return locked }
+
+    return
+      "Phones and other Visors on this network reach Visor at its address. Adding a phone needs Visor's own certificates."
+  }
+
+  private func share(_ on: Bool) {
+    guard let client = app.homeClient else { return }
+
+    Task {
+      if let next = await app.attempt(
+        on ? "Couldn't share Visor" : "Couldn't stop sharing", on: client, { try await $0.share(on) })
+      {
+        sharing.set(next)
+      }
+    }
+  }
+
+  private func rename() {
+    let typed = name.trimmingCharacters(in: .whitespaces)
+
+    guard let client = app.homeClient, !typed.isEmpty, typed != sharing.value?.name else { return }
+
+    Task {
+      if let next = await app.attempt(
+        "Couldn't rename Visor on the network", on: client, { try await $0.renameOnNetwork(typed) })
+      {
+        sharing.set(next)
+      } else {
+        name = sharing.value?.name ?? ""
+      }
+    }
+  }
+
+  private static func state(_ state: String) -> String {
+    switch state {
+    case "advertising": "Sharing"
+    case "starting": "Starting…"
+    case "failed": "Couldn't start"
+    case "closed": "Stopped"
+    default: "Off"
+    }
+  }
+}

@@ -65,6 +65,22 @@ public struct TodoGroups: Sendable {
   }
 }
 
+public struct TodoDrop: Sendable, Hashable {
+  public let before: String?
+
+  public init?(_ order: [String], moving id: String, onto target: String) {
+    guard target != id, let from = order.firstIndex(of: id), let to = order.firstIndex(of: target) else { return nil }
+
+    let rest = order.filter { $0 != id }
+    let next = rest.firstIndex(of: target).flatMap { $0 + 1 < rest.count ? rest[$0 + 1] : nil }
+    let before = to > from ? next : target
+
+    guard before != (from + 1 < order.count ? order[from + 1] : nil) else { return nil }
+
+    self.before = before
+  }
+}
+
 extension VisorClient {
   private static func todoPath(_ todo: OwnerTodo, _ action: String) -> String {
     "/api/todos/\(escape(todo.id))/\(action)"
@@ -85,6 +101,10 @@ extension VisorClient {
   @discardableResult
   public func edit(_ todo: OwnerTodo, _ body: [String: JSONValue]) async throws -> OwnerTodo {
     try await post(Self.todoPath(todo, "edit"), body)
+  }
+
+  public func move(_ todo: OwnerTodo, before: String?) async throws {
+    try await send(Self.todoPath(todo, "move"), ["beforeId": before.map(JSONValue.string) ?? .null])
   }
 
   public func start(_ todo: OwnerTodo) async throws -> TodoStarted? {

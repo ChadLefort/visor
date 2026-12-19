@@ -74,6 +74,9 @@ struct TodoStartSection: View {
         LabeledContent("Model", value: modelName)
       }
       .tint(Palette.text)
+      #if os(macOS)
+        .popover(isPresented: $pickingModel, arrowEdge: .trailing) { modelPicker }
+      #endif
 
       if !instances.isEmpty { instancePicker }
     } header: {
@@ -87,11 +90,16 @@ struct TodoStartSection: View {
 
       await answers.load(app.client) { try await $0.runInstances(project: project) }
     }
-    .sheet(isPresented: $pickingModel) {
-      ModelPickerSheet(selected: model, useDefault: { start = TodoStartModel.applied(nil, to: start) }) {
-        start = TodoStartModel.applied(ModelReference($0), to: start)
-      }
-    }
+    #if !os(macOS)
+      .sheet(isPresented: $pickingModel) { modelPicker }
+    #endif
+  }
+
+  private var modelPicker: some View {
+    ModelPickerSheet(
+      selected: model, useDefault: { start = TodoStartModel.applied(nil, to: start) },
+      pickModel: { start = TodoStartModel.applied(ModelReference($0), to: start) }
+    )
   }
 
   private var instancePicker: some View {

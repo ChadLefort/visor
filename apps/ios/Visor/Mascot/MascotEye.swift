@@ -14,8 +14,6 @@ final class MascotEye {
   private static var readReach: CGFloat { CGFloat(TypingPace.reach) }
   private static let step = Duration.milliseconds(50)
 
-  var still: Bool { UIAccessibility.isReduceMotionEnabled }
-
   private static func unit(_ gap: CGFloat) -> CGFloat { gap > 0 ? 1 : gap < 0 ? -1 : 0 }
 
   func look(_ x: CGFloat, _ y: CGFloat) {

@@ -12,11 +12,14 @@ struct ChatsView: View {
   @State private var picked: Set<String> = []
 
   var body: some View {
-    let listed = app.dashboard.map { filtered(moves.shown($0)) }
+    let listed = app.dashboard.map {
+      ChatListing(
+        moves.shown($0), query: query, chosen: chosen, waiting: app.live.needs.rows.compactMap(\.conversation))
+    }
     let sections = listed?.sections
     let empty = sections?.items.isEmpty == true && linkedShown.isEmpty
 
-    CardList {
+    ListPage {
       if let dashboard = app.dashboard, let sections {
         let places = RowPlaces(
           pinned: sections.pinned.map(\.key), sections: [sections.chats.map(\.key)], moves: moves, app: app)
@@ -33,7 +36,7 @@ struct ChatsView: View {
 
         if !sections.chats.isEmpty {
           FoldingSection(
-            title: "Chats", symbol: Place.chats.symbol, key: Self.chatsKey, items: sections.chats,
+            title: "Chats", symbol: Place.chats.symbol, key: ChatListing.chatsKey, items: sections.chats,
             newChat: ("New chat", { app.compose = NewChatRequest() }), folds: folds
           ) {
             row($0, places: places)
@@ -54,16 +57,16 @@ struct ChatsView: View {
           ) {
             InstanceBadge(instance: now.instance, size: 20)
           }
-          .cardHeader()
+          .listHeader()
 
           if !folds.contains(now.instance.url) {
-            SwipeCard(inset: ConversationRow.inset) {
+            RowGroup(inset: ConversationRow.inset) {
               if let error = now.error {
                 Label(error, systemImage: "exclamationmark.triangle")
                   .font(.subheadline)
                   .foregroundStyle(Palette.muted)
                   .frame(maxWidth: .infinity, alignment: .leading)
-                  .cardRowSurface()
+                  .listRowSurface()
               }
 
               ForEach(linked(now)) { item in
@@ -72,14 +75,14 @@ struct ChatsView: View {
                 } label: {
                   LinkedItemRow(item: item)
                 }
-                .buttonStyle(CardRowStyle())
+                .buttonStyle(ListRowStyle())
               }
             }
           }
         }
 
         if dashboard.archivedCount > 0 {
-          SwipeCard {
+          RowGroup(inset: 16) {
             NavigationLink(value: Route.archived) {
               HStack {
                 Text("Archived").foregroundStyle(Palette.muted)
@@ -87,18 +90,18 @@ struct ChatsView: View {
                 Text("\(dashboard.archivedCount)").foregroundStyle(Palette.dim)
               }
             }
-            .buttonStyle(CardRowStyle())
+            .buttonStyle(ListRowStyle())
           }
           .padding(.top, 8)
         }
       } else {
-        Text("Chats").cardTitle()
+        Text("Chats").listTitle()
 
-        SwipeCard(inset: ConversationRow.inset) {
+        RowGroup(inset: ConversationRow.inset) {
           ForEach(Array(GhostSamples.tickets.enumerated()), id: \.offset) { index, item in
-            ConversationRow(item: item)
+            ConversationRowLabel(item: item)
               .ghostRow(index, label: "Loading chats")
-              .cardRowSurface()
+              .listRowSurface()
           }
         }
       }
@@ -119,16 +122,16 @@ struct ChatsView: View {
       }
     }
     .onChange(of: app.dashboard.map(RowMoves.Ordering.init)) { moves.settle($1) }
-    .searchInBar("Search chats", text: $query, enabled: app.selecting != .chats)
-    .conversationSelection(.chats, shown: sections.map(shown) ?? [], picked: $picked)
+    .conversationSearch("Search chats", text: $query, enabled: app.selecting != .chats)
+    .conversationSelection(.chats, shown: listed?.shown(folds, showAll: showAll) ?? [], picked: $picked)
     .toolbar {
       if app.selecting != .chats {
         if (listed?.menu ?? []).showsMenu(chosen: chosen) {
-          ToolbarItem(placement: .topBarTrailing) {
+          ToolbarItem(placement: .barTrailing) {
             ConversationFilterMenu(label: "Filter chats", headings: listed?.menu ?? [], chosen: $chosen)
           }
         }
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItem(placement: .barTrailing) {
           Button("New chat", systemImage: "square.and.pencil") {
             app.compose = NewChatRequest()
           }
@@ -137,51 +140,6 @@ struct ChatsView: View {
       }
     }
   }
-
-  private static let chatsKey = "chats"
-
-  private struct Sections {
-    let needs: [Ticket]
-    let pinned: [Ticket]
-    let chats: [Ticket]
-    let snoozed: [Ticket]
-
-    var items: [Ticket] { needs + pinned + chats + snoozed }
-  }
-
-  private func filtered(_ dashboard: Dashboard) -> (sections: Sections, menu: [ConversationFilters.Heading]) {
-    let waiting = self.waiting
-    let options = ConversationFilters.chats.options(
-      sections(dashboard) { _ in true }.items, chosen: chosen, projects: [])
-    let shown = sections(dashboard) { matches($0) && options.keeps($0, chosen: chosen, waiting: waiting) }
-
-    return (shown, options.menu(sections(dashboard, keeping: matches).items, chosen: chosen, waiting: waiting))
-  }
-
-  private func sections(_ dashboard: Dashboard, keeping keep: (Ticket) -> Bool) -> Sections {
-    let waiting = app.live.needs.rows.compactMap(\.conversation)
-    let open = self.open.filter(keep)
-    let free = { (item: Ticket) in !waiting.contains(item.key) && item.snoozed == nil }
-    let byKey = Dictionary(open.map { ($0.key, $0) }) { first, _ in first }
-    let chats = dashboard.section(Dashboard.Section.chats).compactMap { byKey[$0] }
-
-    return Sections(
-      needs: waiting.compactMap { key in open.first { $0.key == key } },
-      pinned: dashboard.pinned(among: open.filter(free)),
-      chats: chats.filter { free($0) && !dashboard.pinned($0.key) },
-      snoozed: chats.filter { $0.snoozed != nil })
-  }
-
-  private func shown(_ sections: Sections) -> [Ticket] {
-    let needs = folds.needs(sections.needs, showAll: showAll)
-    let pinned = folds.contains(Folds.pinned) ? [] : sections.pinned
-    let chats = folds.contains(Self.chatsKey) ? [] : sections.chats
-    let snoozed = folds.contains(Folds.snoozed) ? [] : sections.snoozed
-
-    return needs + pinned + chats + snoozed
-  }
-
-  private var waiting: Set<String> { Set(app.live.needs.rows.compactMap(\.conversation)) }
 
   private var open: [Ticket] { (app.dashboard?.conversations ?? []).filter { !$0.isArchived } }
 
@@ -201,31 +159,14 @@ struct ChatsView: View {
     now.items.filter { query.isEmpty || $0.summary.localizedStandardContains(query) }
   }
 
-  private func matches(_ item: Ticket) -> Bool {
-    query.isEmpty || item.summary.localizedStandardContains(query) || item.key.localizedStandardContains(query)
-  }
-
   private func row(
     _ item: Ticket, places: RowPlaces? = nil, trailing: String? = nil, icon: String? = nil
   )
     -> some View
   {
     ConversationCardRow(item: item, list: .chats, picked: $picked, places: places) {
-      ConversationRow(item: item, trailing: trailing, icon: icon)
+      ConversationRowLabel(item: item, trailing: trailing, icon: icon)
     }
-  }
-}
-
-private struct NoChats: View {
-  @Environment(AppModel.self) private var app
-  let inWork: Int
-
-  var body: some View {
-    MascotEmptyState(
-      title: "No chats yet", message: "Ask anything. Pick a project to keep it in Work.",
-      primary: .init(label: "New chat", symbol: "square.and.pencil") { app.compose = NewChatRequest() },
-      link: inWork > 0
-        ? .init(label: inWork == 1 ? "1 chat in Work" : "\(inWork) chats in Work") { app.show(Place.work.path) } : nil)
   }
 }
 
@@ -238,11 +179,11 @@ struct ArchivedView: View {
   var body: some View {
     let items = archived.value ?? []
 
-    CardList {
+    ListPage {
       if !items.isEmpty {
-        SwipeCard(inset: ConversationRow.inset) {
+        RowGroup(inset: ConversationRow.inset) {
           ForEach(items) { item in
-            ConversationCardRow(item: item, list: .archived, picked: $picked) { ConversationRow(item: item) }
+            ConversationCardRow(item: item, list: .archived, picked: $picked) { ConversationRowLabel(item: item) }
           }
         }
       }

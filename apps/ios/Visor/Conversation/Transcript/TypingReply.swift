@@ -100,12 +100,15 @@ struct TypingReply: View {
   @Environment(\.accessibilityReduceMotion) private var still
   @Environment(\.followsLatest) private var following
   @Environment(\.typingVisible) private var listVisible
+  @Environment(\.windowVisibility) private var window
   let typing: ReplyTyping
   let text: String
   var images: [ImageAttachment] = []
   var ended = false
 
   private var away: Bool {
+    if !window.visible { return true }
+
     if let listVisible { return !listVisible }
 
     return !following && typing.visible != true
@@ -173,6 +176,8 @@ private struct TypedReply: View {
 
     AssistantRow {
       VStack(alignment: .leading, spacing: 0) {
+        if ProseLook.namesVisor { AssistantName(name: "Visor").padding(.bottom, 12) }
+
         if !parts.head.isEmpty { SettledReplyHead(text: parts.head).equatable() }
 
         MarkdownText(text: tailText, precomputedBlocks: tailBlocks, cursor: lit, images: .local)
@@ -184,6 +189,7 @@ private struct TypedReply: View {
 
 struct ThinkingRow<Avatar: View>: View {
   @Environment(\.accessibilityReduceMotion) private var still
+  @Environment(\.windowVisibility) private var window
   let assistantName: String
   let since: Date?
   let retrying: Bool
@@ -207,22 +213,23 @@ struct ThinkingRow<Avatar: View>: View {
     HStack(spacing: 12) {
       avatar.frame(width: 26)
 
-      TimelineView(.animation(minimumInterval: shimmers ? 1.0 / 30 : 1, paused: !visible)) { context in
+      TimelineView(.animation(minimumInterval: shimmers ? 1.0 / 30 : 1, paused: !visible || !window.visible)) {
+        context in
         HStack(spacing: 8) {
-          Text(assistantName).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+          Text(assistantName).font(ChatFont.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
 
           Text(label)
             .foregroundStyle(Palette.muted)
             .overlay(alignment: .leading) {
               if shimmers { shimmer(label, at: context.date.timeIntervalSince(started)) }
             }
-            .font(.subheadline)
+            .font(ChatFont.subheadline)
 
           LoadingRing(size: .mini)
 
           if let since {
             Text(ThinkingLabel.elapsed(max(0, Int(context.date.timeIntervalSince(since)))))
-              .font(.caption)
+              .font(ChatFont.caption)
               .foregroundStyle(Palette.dim)
               .monospacedDigit()
           }

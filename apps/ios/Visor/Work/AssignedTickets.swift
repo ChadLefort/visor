@@ -17,7 +17,7 @@ struct AssignedTickets: View {
     ) {
       BrandMark.jira.image.resizable().scaledToFit().frame(width: 18, height: 18).accessibilityHidden(true)
     }
-    .cardHeader()
+    .listHeader()
 
     if !folds.contains(Self.key) {
       list
@@ -34,60 +34,9 @@ struct AssignedTickets: View {
     }
 
     if !candidates.isEmpty {
-      SwipeCard(inset: 16) {
+      RowGroup(inset: 16) {
         ForEach(candidates) { AssignedTicketRow(candidate: $0) }
       }
     }
-  }
-}
-
-private struct AssignedTicketRow: View {
-  @Environment(AppModel.self) private var app
-  let candidate: Dashboard.JiraState.Candidate
-  @State private var runtime: WorkspaceRuntime?
-  @State private var starting = false
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      NavigationLink(value: Route.jiraIssue(candidate.key)) {
-        HStack(spacing: 10) {
-          VStack(alignment: .leading, spacing: 4) {
-            Text(candidate.key).font(.mono(13)).foregroundStyle(Palette.dim)
-            Text(candidate.summary).foregroundStyle(Palette.text).lineLimit(2).multilineTextAlignment(.leading)
-          }
-
-          Spacer(minLength: 0)
-          RowChevron()
-        }
-        .contentShape(.rect)
-      }
-      .buttonStyle(.plain)
-      .accessibilityIdentifier("assigned-\(candidate.key)")
-
-      HStack(spacing: 10) {
-        RuntimeChoice(runtime: $runtime).disabled(starting)
-
-        Spacer()
-
-        Button {
-          Task {
-            starting = true
-
-            defer { starting = false }
-
-            await app.startWork(on: candidate.key, runtime: runtime)
-          }
-        } label: {
-          Label(starting ? "Starting…" : "Start", systemImage: "play.fill").fontWeight(.semibold)
-        }
-        .buttonStyle(.glassProminent)
-        .foregroundStyle(Palette.onAccent)
-        .tint(Palette.accent)
-        .disabled(starting)
-        .accessibilityLabel("Start \(candidate.key): \(candidate.summary)")
-        .accessibilityIdentifier("assigned-start-\(candidate.key)")
-      }
-    }
-    .cardRowSurface()
   }
 }

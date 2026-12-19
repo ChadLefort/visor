@@ -39,6 +39,7 @@ struct SubagentBadge: View {
 
 struct ConversationAgentPill: View {
   let agents: [StageAgent]
+  var chevron = true
   let onOpen: (StageAgent) -> Void
 
   var body: some View {
@@ -110,9 +111,9 @@ struct ConversationAgentPill: View {
 
       if let countText { Text(countText).foregroundStyle(Palette.dim) }
 
-      Image(systemName: trailing).font(.caption2.weight(.bold)).foregroundStyle(Palette.muted)
+      if chevron { Image(systemName: trailing).font(ChatFont.caption2.weight(.bold)).foregroundStyle(Palette.muted) }
     }
-    .font(.caption.weight(.semibold))
+    .font(ChatFont.caption.weight(.semibold))
     .padding(.horizontal, 11)
     .frame(height: 32)
     .glassEffect(Palette.glass.interactive(), in: .capsule)
@@ -125,152 +126,32 @@ struct ConversationAgentPill: View {
   }
 }
 
-struct SubagentSheet: View {
-  @Environment(ConversationModel.self) private var model
-  @Environment(\.dismiss) private var dismiss
+@Observable
+final class SubagentFeed {
   let agent: StageAgent
+  private(set) var transcript: AgentTranscript?
+  private(set) var items: [TimelineItem] = []
+  private(set) var loading = true
+  private(set) var loadError: String?
+  var refreshNonce = 0
+  var showAssignment = false
 
-  @State private var transcript: AgentTranscript?
-  @State private var items: [TimelineItem] = []
-  @State private var loading = true
-  @State private var loadError: String?
-  @State private var sendError: String?
-  @State private var sending = false
-  @State private var reply = ""
-  @State private var refreshNonce = 0
-  @State private var showAssignment = false
-  @State private var atLatest = true
+  init(agent: StageAgent) { self.agent = agent }
 
-  private let bottomAnchor = "subagent-latest"
-
-  private var snapshotAgent: StageAgent? { model.snapshot?.agents?.first { $0.id == agent.id } }
-
-  private var current: StageAgent { transcript?.agent ?? snapshotAgent ?? agent }
-
-  private var active: Bool { current.running || snapshotAgent?.running == true }
-
-  private var canMessage: Bool { current.running || current.council == nil }
-
-  private var pollKey: String {
-    "\(agent.id):\(snapshotAgent?.status ?? agent.status):\(model.client == nil):\(refreshNonce)"
+  func snapshotAgent(_ model: ConversationModel) -> StageAgent? {
+    model.snapshot?.agents?.first { $0.id == agent.id }
   }
 
-  private var tailKey: String {
-    "\(items.count):\(items.last?.id ?? ""):\(transcript?.partial.count ?? 0):\(current.status)"
+  func current(_ model: ConversationModel) -> StageAgent { transcript?.agent ?? snapshotAgent(model) ?? agent }
+
+  func pollKey(_ model: ConversationModel) -> String {
+    "\(agent.id):\(snapshotAgent(model)?.status ?? agent.status):\(model.client == nil):\(refreshNonce)"
   }
 
-  var body: some View {
-    NavigationStack {
-      Group {
-        if loading && transcript == nil {
-          VStack(alignment: .leading, spacing: 16) {
-            assignmentCard
-            TranscriptGhost()
-          }
-          .padding(.horizontal, 16)
-          .padding(.vertical, 12)
-          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        } else {
-          ScrollViewReader { proxy in
-            ScrollView {
-              // oxlint-disable-next-line visor/comments -- SwiftUI's LazyVStack opens blank under a bottom initial anchor until scrolled, since it estimates unrendered row heights
-              VStack(alignment: .leading, spacing: 16) {
-                assignmentCard
+  func subtitle(_ model: ConversationModel) -> String {
+    let current = current(model)
 
-                if let loadError {
-                  errorCard(loadError) { refreshNonce += 1 }
-                }
-
-                if items.isEmpty && (transcript?.partial.isEmpty ?? true) {
-                  if let summary = current.summary {
-                    AssistantMessage(text: summary, assistantName: current.name) {
-                      SubagentBadge(agent: current, side: 26)
-                    }
-                  } else if current.running {
-                    Label("Working", systemImage: "circle.fill")
-                      .labelStyle(WorkingLabel())
-                      .foregroundStyle(Palette.muted)
-                  }
-                } else {
-                  ForEach(items) { item in
-                    TimelineRow(item: item).id(item.id)
-                  }
-
-                  if let partial = transcript?.partial, !partial.isEmpty {
-                    AssistantMessage(text: partial, assistantName: current.name) {
-                      SubagentBadge(agent: current, side: 26)
-                    }
-                  } else if current.running, transcript?.tools.isEmpty ?? true {
-                    Label("Working", systemImage: "circle.fill")
-                      .labelStyle(WorkingLabel())
-                      .foregroundStyle(Palette.muted)
-                  }
-                }
-
-                Text("\(current.name) reports to the conversation, not to you.")
-                  .font(.footnote)
-                  .foregroundStyle(Palette.dim)
-                  .frame(maxWidth: .infinity)
-                  .padding(.top, 4)
-
-                Color.clear.frame(height: 1).id(bottomAnchor)
-              }
-              .padding(.horizontal, 16)
-              .padding(.vertical, 12)
-            }
-            .defaultScrollAnchor(.bottom, for: .initialOffset)
-            .defaultScrollAnchor(atLatest ? .bottom : .top, for: .sizeChanges)
-            .scrollDismissesKeyboard(.immediately)
-            .onScrollGeometryChange(for: Bool.self) { geometry in
-              geometry.contentSize.height <= geometry.visibleRect.height + 24
-                || geometry.visibleRect.maxY >= geometry.contentSize.height - 120
-            } action: { _, near in
-              atLatest = near
-            }
-            .onChange(of: tailKey) { _, _ in
-              guard atLatest else { return }
-
-              Task { @MainActor in
-                await Task.yield()
-                proxy.scrollTo(bottomAnchor, anchor: .bottom)
-              }
-            }
-          }
-        }
-      }
-      .screenBackground()
-      .pinnedBar(.bottom, inset: false) { composerBar }
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .topBarLeading) {
-          Button("Close", systemImage: "xmark") { dismiss() }
-        }
-        ToolbarItem(placement: .principal) {
-          VStack(spacing: 1) {
-            HStack(spacing: 5) {
-              SubagentIcon(icon: current.icon, role: current.role, color: current.color, size: 14)
-              Text(current.name)
-                .font(.headline)
-                .foregroundStyle(Palette.named(current.tone))
-                .lineLimit(1)
-            }
-            Text(headerSubtitle)
-              .font(.caption2)
-              .foregroundStyle(Palette.muted)
-              .lineLimit(1)
-          }
-        }
-      }
-    }
-    .environment(\.mediaClient, .resolved(model.client))
-    .task(id: pollKey) { await pollTranscript() }
-    .presentsArtifacts()
-    .keepsTranscriptRows()
-    .drawer([.large])
-  }
-
-  private var headerSubtitle: String {
-    [
+    return [
       current.statusLabel,
       current.background == true ? "Background" : "Foreground",
       current.model,
@@ -280,76 +161,20 @@ struct SubagentSheet: View {
     .joined(separator: " · ")
   }
 
-  private var assignmentCard: some View {
-    DisclosureGroup(isExpanded: $showAssignment) {
-      MarkdownText(text: current.assignment)
-        .padding(.top, 6)
-    } label: {
-      Text("Assignment")
-        .font(.footnote.weight(.semibold))
-        .foregroundStyle(Palette.muted)
-    }
-    .tint(Palette.muted)
-    .padding(14)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .background(Palette.panelDark, in: .rect(cornerRadius: 14))
-  }
-
-  @ViewBuilder
-  private var composerBar: some View {
-    if canMessage {
-      VStack(alignment: .leading, spacing: 6) {
-        if let sendError {
-          Text(sendError)
-            .font(.caption)
-            .foregroundStyle(Palette.red)
-            .padding(.horizontal, 8)
-        }
-
-        HStack {
-          TextField(current.running ? "Message \(current.name)" : "Resume \(current.name)", text: $reply)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .glassEffect(Palette.glass.interactive(), in: .capsule)
-            .disabled(sending)
-          Button("Send", systemImage: "arrow.up") {
-            Task { await sendMessage() }
-          }
-          .labelStyle(.iconOnly)
-          .buttonStyle(.glassProminent)
-          .foregroundStyle(Palette.onAccent)
-          .buttonBorderShape(.circle)
-          .disabled(sending || reply.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        }
-      }
-      .padding(.horizontal, 16)
-    }
-  }
-
-  private func errorCard(_ message: String, retry: @escaping () -> Void) -> some View {
-    HStack(spacing: 10) {
-      Image(systemName: "exclamationmark.triangle").foregroundStyle(Palette.red)
-      Text(message).font(.footnote).foregroundStyle(Palette.text)
-      Spacer()
-      Button("Retry", action: retry).font(.footnote.weight(.semibold)).buttonStyle(.glass)
-    }
-    .padding(12)
-    .background(Palette.panelDark, in: .rect(cornerRadius: 12))
-  }
-
-  private func pollTranscript() async {
+  func poll(_ model: ConversationModel, in window: WindowVisibility) async {
     guard let client = model.client else { return }
 
     while !Task.isCancelled {
-      await fetchOnce(from: client)
+      await fetchOnce(model, from: client)
 
-      guard active else { return }
+      guard current(model).running || snapshotAgent(model)?.running == true else { return }
 
       try? await Task.sleep(for: .milliseconds(1500))
+      await window.seen()
     }
   }
 
-  private func fetchOnce(from client: VisorClient) async {
+  private func fetchOnce(_ model: ConversationModel, from client: VisorClient) async {
     do {
       let next = try await client.agentTranscript(agent.id, in: model.key)
 
@@ -366,6 +191,177 @@ struct SubagentSheet: View {
 
     loading = false
   }
+}
+
+struct SubagentSheet: View {
+  @Environment(ConversationModel.self) private var model
+  @Environment(\.windowVisibility) private var window
+  @Environment(\.dismiss) private var dismiss
+  @State private var feed: SubagentFeed
+
+  init(agent: StageAgent) { _feed = State(initialValue: SubagentFeed(agent: agent)) }
+
+  var body: some View {
+    let current = feed.current(model)
+
+    NavigationStack {
+      SubagentTranscript(feed: feed)
+        .inlineBarTitle()
+        .toolbar {
+          ToolbarItem(placement: .barClose) {
+            Button("Close", systemImage: "xmark") { dismiss() }
+          }
+          ToolbarItem(placement: .principal) {
+            VStack(spacing: 1) {
+              HStack(spacing: 5) {
+                SubagentIcon(icon: current.icon, role: current.role, color: current.color, size: 14)
+                Text(current.name)
+                  .font(.headline)
+                  .foregroundStyle(Palette.named(current.tone))
+                  .lineLimit(1)
+              }
+              Text(feed.subtitle(model))
+                .font(.caption2)
+                .foregroundStyle(Palette.muted)
+                .lineLimit(1)
+            }
+          }
+        }
+    }
+    .environment(\.mediaClient, .resolved(model.client))
+    .task(id: feed.pollKey(model)) { await feed.poll(model, in: window) }
+    .presentsArtifacts()
+    .keepsTranscriptRows()
+    .drawer([.large])
+  }
+}
+
+struct SubagentTranscript: View {
+  @Environment(ConversationModel.self) private var model
+  @Bindable var feed: SubagentFeed
+  @State private var sendError: String?
+  @State private var sending = false
+  @State private var reply = ""
+  @State private var atLatest = true
+
+  private let bottomAnchor = "subagent-latest"
+
+  private var current: StageAgent { feed.current(model) }
+
+  private var canMessage: Bool { current.running || current.council == nil }
+
+  private var tailKey: String {
+    "\(feed.items.count):\(feed.items.last?.id ?? ""):\(feed.transcript?.partial.count ?? 0):\(current.status)"
+  }
+
+  var body: some View {
+    Group {
+      if feed.loading && feed.transcript == nil {
+        VStack(alignment: .leading, spacing: SubagentLook.gap) {
+          assignmentCard
+          TranscriptGhost()
+        }
+        .padding(.horizontal, SubagentLook.side)
+        .padding(.vertical, SubagentLook.top)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+      } else {
+        ScrollViewReader { proxy in
+          ScrollView {
+            // oxlint-disable-next-line visor/comments -- SwiftUI's LazyVStack opens blank under a bottom initial anchor until scrolled, since it estimates unrendered row heights
+            VStack(alignment: .leading, spacing: SubagentLook.gap) {
+              assignmentCard
+
+              if let loadError = feed.loadError {
+                errorCard(loadError) { feed.refreshNonce += 1 }
+              }
+
+              if feed.items.isEmpty && (feed.transcript?.partial.isEmpty ?? true) {
+                if let summary = current.summary {
+                  AssistantMessage(text: summary, assistantName: current.name) {
+                    SubagentBadge(agent: current, side: 26)
+                  }
+                } else if current.running {
+                  Label("Working", systemImage: "circle.fill")
+                    .labelStyle(WorkingLabel())
+                    .foregroundStyle(Palette.muted)
+                }
+              } else {
+                ForEach(feed.items) { item in
+                  TimelineRow(item: item).id(item.id)
+                }
+
+                if let partial = feed.transcript?.partial, !partial.isEmpty {
+                  AssistantMessage(text: partial, assistantName: current.name) {
+                    SubagentBadge(agent: current, side: 26)
+                  }
+                } else if current.running, feed.transcript?.tools.isEmpty ?? true {
+                  Label("Working", systemImage: "circle.fill")
+                    .labelStyle(WorkingLabel())
+                    .foregroundStyle(Palette.muted)
+                }
+              }
+
+              Text("\(current.name) reports to the conversation, not to you.")
+                .font(.footnote)
+                .foregroundStyle(Palette.dim)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 4)
+
+              Color.clear.frame(height: 1).id(bottomAnchor)
+            }
+            .padding(.horizontal, SubagentLook.side)
+            .padding(.vertical, SubagentLook.top)
+          }
+          .defaultScrollAnchor(.bottom, for: .initialOffset)
+          .defaultScrollAnchor(atLatest ? .bottom : .top, for: .sizeChanges)
+          .scrollDismissesKeyboard(.immediately)
+          .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentSize.height <= geometry.visibleRect.height + 24
+              || geometry.visibleRect.maxY >= geometry.contentSize.height - 120
+          } action: { _, near in
+            atLatest = near
+          }
+          .onChange(of: tailKey) { _, _ in
+            guard atLatest else { return }
+
+            Task { @MainActor in
+              await Task.yield()
+              proxy.scrollTo(bottomAnchor, anchor: .bottom)
+            }
+          }
+        }
+      }
+    }
+    .screenBackground()
+    .pinnedBar(.bottom, inset: false) { composerBar }
+  }
+
+  private var assignmentCard: some View {
+    SubagentTask(assignment: current.assignment, expanded: $feed.showAssignment)
+  }
+
+  @ViewBuilder
+  private var composerBar: some View {
+    if canMessage {
+      SubagentReplyField(
+        prompt: current.running ? "Message \(current.name)" : "Resume \(current.name)", text: $reply,
+        sending: sending, error: sendError
+      ) {
+        await sendMessage()
+      }
+    }
+  }
+
+  private func errorCard(_ message: String, retry: @escaping () -> Void) -> some View {
+    HStack(spacing: 10) {
+      Image(systemName: "exclamationmark.triangle").foregroundStyle(Palette.red)
+      Text(message).font(.footnote).foregroundStyle(Palette.text)
+      Spacer()
+      Button("Retry", action: retry).font(.footnote.weight(.semibold)).buttonStyle(.glass)
+    }
+    .padding(12)
+    .background(Palette.panelDark, in: .rect(cornerRadius: 12))
+  }
 
   private func sendMessage() async {
     let text = reply.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -377,8 +373,8 @@ struct SubagentSheet: View {
     reply = ""
 
     do {
-      try await client.messageAgent(agent.id, text, in: model.key)
-      refreshNonce += 1
+      try await client.messageAgent(feed.agent.id, text, in: model.key)
+      feed.refreshNonce += 1
     } catch {
       reply = text
       sendError = error.localizedDescription

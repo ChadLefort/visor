@@ -1,0 +1,194 @@
+import SwiftUI
+import VisorKit
+
+struct ConversationReplies<Composer: View>: View {
+  let model: ConversationModel
+  @ViewBuilder let composer: Composer
+
+  var body: some View {
+    if let question = model.question {
+      QuestionPrompt(
+        items: [
+          .init(
+            question: question.question,
+            options: question.options.map { .init(label: $0.label, description: $0.description) },
+            command: question.command)
+        ],
+        sending: model.answering == question.id
+      ) { answers in
+        let answer = answers.first
+
+        model.answer(
+          answer?.custom ?? answer?.selected.first.map { question.options[$0].label } ?? "", to: question.id)
+      }
+      .id(question.id)
+    } else if let request = model.permission {
+      PermissionPrompt(request: request, sending: model.answering == request.id) {
+        model.answerPermission($0, to: request)
+      }
+      .id(request.id)
+    } else {
+      composer
+    }
+  }
+}
+
+extension WithdrawnMessage {
+  func appended(to draft: String) -> String {
+    [draft, content].filter { !$0.isEmpty }.joined(separator: "\n\n")
+  }
+}
+
+extension ConversationModel {
+  func voiceOn(_ app: AppModel, voice: ReplyVoice) -> Bool? {
+    guard instance == nil, let speech = app.dashboard?.speech, speech.speaking else { return nil }
+
+    return voice.choice ?? speech.listen
+  }
+}
+
+extension View {
+  func savesDraft(_ key: String, text: String, images: [ImageAttachment], quote: String?) -> some View {
+    onChange(of: text) { _, next in
+      DraftStore.shared.set(next, for: key)
+    }
+    .onChange(of: images) { _, next in
+      DraftStore.shared.setImages(next, for: key)
+    }
+    .onChange(of: quote) { _, next in
+      DraftStore.shared.setQuote(next, for: key)
+    }
+  }
+
+  func speaksReplies(_ model: ConversationModel, voice: ReplyVoice) -> some View {
+    modifier(RepliesSpoken(model: model, voice: voice))
+  }
+
+  func takesAsks(_ model: ConversationModel, perform: @escaping (ConversationAsk.What) -> Void) -> some View {
+    modifier(AsksTaken(model: model, perform: perform))
+  }
+
+  func opensCommits(_ links: CommitLinks, model: ConversationModel, opened: Binding<GitCommitRef?>) -> some View {
+    modifier(CommitsOpened(links: links, model: model, opened: opened))
+  }
+
+  func followsConversation(_ model: ConversationModel, voice: ReplyVoice, sideChat: Binding<String?>) -> some View {
+    modifier(ConversationFollowed(model: model, voice: voice, sideChat: sideChat))
+  }
+}
+
+private struct RepliesSpoken: ViewModifier {
+  @Environment(AppModel.self) private var app
+  let model: ConversationModel
+  let voice: ReplyVoice
+
+  func body(content: Content) -> some View {
+    content
+      .environment(model.voiceOn(app, voice: voice) == true ? voice : nil)
+      .onChange(of: model.newVoiceReply) { _, reply in speak(reply) }
+  }
+
+  private func speak(_ reply: String?) {
+    guard model.voiceOn(app, voice: voice) == true, let reply, let client = model.client,
+      let message = model.snapshot?.messages.last(where: { $0.id == reply })
+    else { return }
+
+    voice.listen(message.text, in: reply, client: client)
+  }
+}
+
+private struct AsksTaken: ViewModifier {
+  @Environment(AppModel.self) private var app
+  let model: ConversationModel
+  let perform: (ConversationAsk.What) -> Void
+  @State private var asked: ConversationAsk.What?
+
+  func body(content: Content) -> some View {
+    content
+      .task(id: app.conversationAsk) {
+        guard let ask = app.conversationAsk, ask.key == model.key, model.instance == nil else { return }
+
+        app.conversationAsk = nil
+        asked = ask.what
+      }
+      .task(id: model.ticket == nil ? nil : asked) {
+        guard model.ticket != nil, let asked else { return }
+
+        self.asked = nil
+        perform(asked)
+      }
+  }
+}
+
+private struct CommitsOpened: ViewModifier {
+  @Environment(AppModel.self) private var app
+  let links: CommitLinks
+  let model: ConversationModel
+  @Binding var opened: GitCommitRef?
+
+  func body(content: Content) -> some View {
+    content
+      .environment(links)
+      .environment(
+        \.openURL,
+        OpenURLAction { url in
+          guard let commit = links.commit(url) else { return app.openLink(url) }
+
+          opened = commit
+
+          return .handled
+        }
+      )
+      .task(id: [String(model.snapshot?.messages.count ?? 0), model.snapshot?.messages.last?.id ?? ""]) {
+        if model.ticket?.checkout != nil {
+          await links.resolve((model.snapshot?.messages ?? []).filter { $0.toolName == nil }.map(\.text), model.client)
+        }
+      }
+      .navigationDestination(item: $opened) { commit in
+        if let client = model.client {
+          GitCommitScreen(git: links.git, client: client, commit: commit)
+            .gitPrompts(links.git, client: client)
+        }
+      }
+      .onChange(of: links.git.asked) {
+        guard links.git.asked != nil else { return }
+
+        links.git.asked = nil
+        opened = nil
+      }
+  }
+}
+
+private struct ConversationFollowed: ViewModifier {
+  @Environment(AppModel.self) private var app
+  let model: ConversationModel
+  let voice: ReplyVoice
+  @Binding var sideChat: String?
+
+  func body(content: Content) -> some View {
+    content
+      .sheet(
+        item: Binding(get: { sideChat.map(SideQuestion.init) }, set: { sideChat = $0?.text }),
+        onDismiss: { app.presence.show(onScreen, as: model.key, on: model.client) }
+      ) { question in
+        SideChatSheet(question: question.text, parent: model.ticket).environment(model)
+      }
+      .task { await model.start(app) }
+      .onChange(of: app.wakes) { model.reconnect() }
+      .task(id: model.client == nil) {
+        await app.presence.follow { sideChat == nil ? (screen: onScreen, key: model.key, client: model.client) : nil }
+      }
+      .onDisappear {
+        app.presence.leave(onScreen, on: model.client)
+        model.stop()
+        voice.stop()
+      }
+  }
+
+  private var onScreen: OnScreen { OnScreen(.chat(model.key), on: model.instance?.url ?? app.viewing?.url) }
+}
+
+private struct SideQuestion: Identifiable {
+  let text: String
+  var id: String { text }
+}

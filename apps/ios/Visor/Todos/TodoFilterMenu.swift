@@ -31,34 +31,36 @@ struct TodoFilterMenu: View {
       }
 
       if filter.narrows {
-        Button("Clear filters", systemImage: "xmark") {
-          filter.state = nil
-          filter.general = false
-          filter.projects = []
-        }
+        Button("Clear filters", systemImage: "xmark", action: clear)
       }
     } label: {
       FilterLabel(title: "Filter todos", active: filter.narrows)
     }
   }
 
-  private var states: [TodoFilter.State] {
+  func clear() {
+    filter.state = nil
+    filter.general = false
+    filter.projects = []
+  }
+
+  var states: [TodoFilter.State] {
     TodoFilter.State.allCases.filter { $0 != .finished || count($0) > 0 || filter.state == $0 }
   }
 
-  private func count(_ state: TodoFilter.State) -> Int { TodoFilter.count(state, of: open, work: work) }
+  func count(_ state: TodoFilter.State) -> Int { TodoFilter.count(state, of: open, work: work) }
 
   private func labeled(_ name: String, _ count: Int) -> String { "\(name) (\(count))" }
 
-  private func name(_ path: String) -> String {
+  func name(_ path: String) -> String {
     app.dashboard?.projects?.first { $0.path == path }?.name ?? ProjectGroups.repositoryName(path)
   }
 
-  private func picked(_ state: TodoFilter.State) -> Binding<Bool> {
+  func picked(_ state: TodoFilter.State) -> Binding<Bool> {
     Binding(get: { filter.state == state }, set: { filter.state = $0 ? state : nil })
   }
 
-  private func picked(_ project: String) -> Binding<Bool> {
+  func picked(_ project: String) -> Binding<Bool> {
     let member = $filter.projects.contains(project)
 
     return Binding(
@@ -69,7 +71,7 @@ struct TodoFilterMenu: View {
       })
   }
 
-  private var general: Binding<Bool> {
+  var general: Binding<Bool> {
     Binding(
       get: { filter.general },
       set: { on in

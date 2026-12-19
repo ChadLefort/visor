@@ -15,6 +15,6 @@ struct NoticesView: View {
     }
     .screenBackground()
     .pageTitle("Open-source notices")
-    .navigationBarTitleDisplayMode(.inline)
+    .inlineBarTitle()
   }
 }

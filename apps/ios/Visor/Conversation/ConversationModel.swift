@@ -216,12 +216,22 @@ final class ConversationModel {
 
   // MARK: Actions
 
-  func send(_ text: String, images: [ImageAttachment] = [], files: [UploadedFile] = [], typed: Bool = false) {
+  func send(
+    _ text: String, images: [ImageAttachment] = [], files: [UploadedFile] = [], typed: Bool = false,
+    sent: @escaping (_ delivered: Bool) -> Void = { _ in }
+  ) {
     let content = UploadedFile.withFiles(text, files)
 
     sendRevision += 1
-    perform("Couldn't send") { [key] in
-      try await $0.sendMessage(content, images: images.isEmpty ? nil : images, readMentions: typed, to: key)
+
+    guard let client, let app else { return }
+
+    Task {
+      let done: Void? = await app.attempt("Couldn't send", on: client) { [key] in
+        try await $0.sendMessage(content, images: images.isEmpty ? nil : images, readMentions: typed, to: key)
+      }
+
+      sent(done != nil)
     }
   }
 
@@ -261,6 +271,12 @@ final class ConversationModel {
   func setMode(_ mode: WorkflowMode) {
     perform("Couldn't change the mode") { [key] in
       try await $0.setMode(mode, of: key)
+    }
+  }
+
+  func setRuntime(_ runtime: WorkspaceRuntime) {
+    perform("Couldn't change the runtime") { [key] in
+      try await $0.setWorkspaceRuntime(runtime, of: key)
     }
   }
 

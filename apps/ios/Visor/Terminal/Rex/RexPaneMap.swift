@@ -80,17 +80,17 @@ struct RexPaneMap: View {
     switch state {
     case .began:
       open()
-      app.panePeek?.track(point, in: window)
+      app.terminals.panePeek?.track(point, in: window)
     case .changed:
-      app.panePeek?.track(point, in: window)
+      app.terminals.panePeek?.track(point, in: window)
     case .ended:
-      if app.panePeek?.released(in: window) == true { app.panePeek = nil }
+      if app.terminals.panePeek?.released(in: window) == true { app.terminals.panePeek = nil }
     default:
-      _ = app.panePeek?.released(in: nil)
+      _ = app.terminals.panePeek?.released(in: nil)
     }
   }
 
   private func open() {
-    app.panePeek = RexPanePeek(window: window.id, list: list, current: current ?? window.shown, pick: pick)
+    app.terminals.panePeek = RexPanePeek(window: window.id, list: list, current: current ?? window.shown, pick: pick)
   }
 }

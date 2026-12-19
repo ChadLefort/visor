@@ -64,6 +64,9 @@ struct CronRunOptions: View {
         LabeledContent("Model", value: modelName)
       }
       .tint(Palette.text)
+      #if os(macOS)
+        .popover(isPresented: $pickingModel, arrowEdge: .trailing) { modelPicker }
+      #endif
 
       if let option, draft.model != nil, !option.thinkingLevels.isEmpty {
         Picker("Thinking", selection: thinking(option)) {
@@ -77,14 +80,17 @@ struct CronRunOptions: View {
     }
     .listRowBackground(Palette.panel)
     .task { if app.catalog.models.isEmpty { await app.catalog.load() } }
-    .sheet(isPresented: $pickingModel) {
-      ModelPickerSheet(
-        selected: draft.model?.reference,
-        useDefault: { draft.model = nil }
-      ) { option in
-        draft.choose(option)
-      }
-    }
+    #if !os(macOS)
+      .sheet(isPresented: $pickingModel) { modelPicker }
+    #endif
+  }
+
+  private var modelPicker: some View {
+    ModelPickerSheet(
+      selected: draft.model?.reference,
+      useDefault: { draft.model = nil },
+      pickModel: { option in draft.choose(option) }
+    )
   }
 
   private var option: ModelOption? {

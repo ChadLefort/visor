@@ -10,7 +10,7 @@ struct BeszelView: View {
   @State private var disconnecting = false
 
   var body: some View {
-    List {
+    SettingsList {
       if let saved = read.value {
         BeszelStatusSection(saved: saved)
         connection(saved)
@@ -32,7 +32,6 @@ struct BeszelView: View {
         GhostSections(label: "Loading Beszel", rows: [2, 2])
       }
     }
-    .listScreen()
     .pageTitle("Beszel")
     .overlay { ResourceStatus(resource: read, failure: "Couldn't load", ghosted: true) }
     .disabled(busy)
@@ -50,13 +49,11 @@ struct BeszelView: View {
   private func connection(_ saved: BeszelSettings) -> some View {
     Section {
       TextField("https://beszel.example.com", text: $url)
-        .keyboardType(.URL)
+        .keyboardKeys(.url)
         .textContentType(.URL)
-        .textInputAutocapitalization(.never)
-        .autocorrectionDisabled()
+        .verbatimInput()
       SecureField(saved.tokenSet ? "Saved. Type a new one to replace it." : "API token", text: $token)
-        .textInputAutocapitalization(.never)
-        .autocorrectionDisabled()
+        .verbatimInput()
     } header: {
       Text("Address and API token")
     } footer: {

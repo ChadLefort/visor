@@ -82,6 +82,9 @@ public struct CalendarSources: Decodable, Sendable, Hashable {
 public struct CalendarInfo: Decodable, Sendable, Hashable {
   public struct Style: Decodable, Sendable, Hashable {
     public let color: String?
+    let icon: String?
+
+    public var mark: CalendarIcon? { icon.flatMap(CalendarIcon.init(rawValue:)) }
   }
 
   public let key: String

@@ -71,9 +71,10 @@ struct PullMergeSheet: View {
             .listRowBackground(Palette.panel)
         }
       }
+      .formStyle(.grouped)
       .listScreen()
       .navigationTitle(stacked ? "Merge \(parts.count) pull requests?" : "Merge \(pull.number.issueReference)?")
-      .navigationBarTitleDisplayMode(.inline)
+      .inlineBarTitle()
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
         ToolbarItem(placement: .confirmationAction) {

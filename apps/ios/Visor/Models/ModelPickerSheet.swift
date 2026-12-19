@@ -50,119 +50,143 @@ struct ModelPickerSheet: View {
   }
 
   var body: some View {
-    ModelSheet(title: title) {
-      if let thinking, let pickThinking, let levels = current?.thinkingLevels, levels.count > 1 {
-        ThinkingLevelsSection(levels: levels.map(\.rawValue), selected: thinking.rawValue) { picked in
-          if let level = levels.first(where: { $0.rawValue == picked }) { pickThinking(level) }
-        }
-      }
-
-      if let fast, current?.fast == true {
-        SwipeCard(inset: 16) {
-          Toggle("Fast mode", isOn: Binding(get: { fast }, set: { pickFast($0) }))
-            .cardRowSurface()
-        }
-
-        Text("Quicker answers for about twice the usage.")
-          .cardFooter()
-      }
-
-      if let useDefault { defaultModelSection(useDefault) }
-
-      if app.catalog.models.isEmpty, app.catalog.loading {
-        SwipeCard(inset: 16) {
-          ForEach(0..<5, id: \.self) { index in
-            VStack(alignment: .leading, spacing: 3) {
-              Text(GhostSamples.line(index)).lineLimit(1)
-              Text(GhostSamples.line(index + 3)).font(.caption).lineLimit(1)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .ghostRow(index, label: "Loading models")
-            .cardRowSurface()
+    #if os(macOS)
+      ModelPopover(
+        title: title, current: app.catalog.models.first { ModelReference($0) == selectedReference }, fast: fast,
+        pick: {
+          pickModel($0)
+          dismiss()
+        }, pickFast: pickFast,
+        unset: useDefault.map { use in
+          ModelUnset(
+            name: unsetName ?? "Default model", detail: unsetName == nil ? app.catalog.defaultModel?.shortName : nil,
+            chosen: selectedReference == nil
+          ) {
+            use()
+            dismiss()
           }
-        }
-      } else if app.catalog.models.isEmpty {
-        unavailable
-      }
-
-      ForEach(groups, id: \.title) { group in
-        Text(group.title).cardTitle()
-
-        SwipeCard(inset: ModelRow.inset) {
-          ForEach(group.models) { option in row(option) }
-        }
-      }
-    }
-    .task { if app.catalog.models.isEmpty { await app.catalog.load() } }
+        })
+    #else
+      sheet
+    #endif
   }
 
-  private func defaultModelSection(_ action: @escaping () -> Void) -> some View {
-    SwipeCard(inset: ModelRow.inset) {
-      Button {
-        action()
+  #if !os(macOS)
+    private var sheet: some View {
+      ModelSheet(title: title) {
+        if let thinking, let pickThinking, let levels = current?.thinkingLevels, levels.count > 1 {
+          ThinkingLevelsSection(levels: levels.map(\.rawValue), selected: thinking.rawValue) { picked in
+            if let level = levels.first(where: { $0.rawValue == picked }) { pickThinking(level) }
+          }
+        }
+
+        if let fast, current?.fast == true {
+          RowGroup(inset: 16) {
+            Toggle("Fast mode", isOn: Binding(get: { fast }, set: { pickFast($0) }))
+              .listRowSurface()
+          }
+
+          Text("Quicker answers for about twice the usage.")
+            .cardFooter()
+        }
+
+        if let useDefault { defaultModelSection(useDefault) }
+
+        if app.catalog.models.isEmpty, app.catalog.loading {
+          RowGroup(inset: 16) {
+            ForEach(0..<5, id: \.self) { index in
+              VStack(alignment: .leading, spacing: 3) {
+                Text(GhostSamples.line(index)).lineLimit(1)
+                Text(GhostSamples.line(index + 3)).font(.caption).lineLimit(1)
+              }
+              .frame(maxWidth: .infinity, alignment: .leading)
+              .ghostRow(index, label: "Loading models")
+              .listRowSurface()
+            }
+          }
+        } else if app.catalog.models.isEmpty {
+          unavailable
+        }
+
+        ForEach(groups, id: \.title) { group in
+          Text(group.title).listTitle()
+
+          RowGroup(inset: ModelRow.inset) {
+            ForEach(group.models) { option in row(option) }
+          }
+        }
+      }
+      .task { if app.catalog.models.isEmpty { await app.catalog.load() } }
+    }
+
+    private func defaultModelSection(_ action: @escaping () -> Void) -> some View {
+      RowGroup(inset: ModelRow.inset) {
+        Button {
+          action()
+          dismiss()
+        } label: {
+          HStack(spacing: 12) {
+            Image(systemName: "sparkles").frame(width: 18).foregroundStyle(Palette.accent)
+            VStack(alignment: .leading, spacing: 2) {
+              Text(unsetName ?? "Default model").foregroundStyle(Palette.text)
+              if unsetName == nil, let fallback = app.catalog.defaultModel {
+                Text(fallback.shortName).font(.caption).foregroundStyle(Palette.muted)
+              }
+            }
+            Spacer()
+            if selectedReference == nil { Image(systemName: "checkmark").foregroundStyle(Palette.accent) }
+          }
+        }
+        .buttonStyle(ListRowStyle())
+      }
+    }
+
+    private var unavailable: some View {
+      RowGroup(inset: 16) {
+        Text(app.catalog.problem ?? "Visor didn't list any models.")
+          .foregroundStyle(Palette.muted)
+          .listRowSurface()
+
+        Button {
+          Task { await app.catalog.load() }
+        } label: {
+          Text("Try again")
+            .foregroundStyle(Palette.accent)
+        }
+        .buttonStyle(ListRowStyle())
+      }
+    }
+
+    private func row(_ option: ModelOption) -> some View {
+      let starred = app.catalog.favorites.contains(ModelReference(option))
+      let star = Button(starred ? "Unstar" : "Star", systemImage: starred ? "star.slash" : "star") {
+        Task {
+          _ = await app.attempt("Couldn't change your favorite models") { _ in
+            try await app.catalog.star(option, !starred)
+          }
+        }
+      }
+
+      return ModelRow(
+        provider: option.provider, name: option.name, starred: starred,
+        selected: option.id == selectedReference?.modelId && option.provider == selectedReference?.provider
+      ) {
+        pickModel(option)
         dismiss()
-      } label: {
-        HStack(spacing: 12) {
-          Image(systemName: "sparkles").frame(width: 18).foregroundStyle(Palette.accent)
-          VStack(alignment: .leading, spacing: 2) {
-            Text(unsetName ?? "Default model").foregroundStyle(Palette.text)
-            if unsetName == nil, let fallback = app.catalog.defaultModel {
-              Text(fallback.shortName).font(.caption).foregroundStyle(Palette.muted)
-            }
-          }
-          Spacer()
-          if selectedReference == nil { Image(systemName: "checkmark").foregroundStyle(Palette.accent) }
-        }
       }
-      .buttonStyle(CardRowStyle())
-    }
-  }
-
-  private var unavailable: some View {
-    SwipeCard(inset: 16) {
-      Text(app.catalog.problem ?? "Visor didn't list any models.")
-        .foregroundStyle(Palette.muted)
-        .cardRowSurface()
-
-      Button {
-        Task { await app.catalog.load() }
-      } label: {
-        Text("Try again")
-          .foregroundStyle(Palette.accent)
-      }
-      .buttonStyle(CardRowStyle())
-    }
-  }
-
-  private func row(_ option: ModelOption) -> some View {
-    let starred = app.catalog.favorites.contains(ModelReference(option))
-    let star = Button(starred ? "Unstar" : "Star", systemImage: starred ? "star.slash" : "star") {
-      Task {
-        _ = await app.attempt("Couldn't change your favorite models") { _ in
-          try await app.catalog.star(option, !starred)
-        }
-      }
+      .contextMenu { star }
+      .iconSwipeActions(edge: .leading) { star.swipe(.pin) }
     }
 
-    return ModelRow(
-      provider: option.provider, name: option.name, starred: starred,
-      selected: option.id == selectedReference?.modelId && option.provider == selectedReference?.provider
-    ) {
-      pickModel(option)
-      dismiss()
+    private var groups: [(title: String, models: [ModelOption])] {
+      let favorites = app.catalog.models.filter { app.catalog.favorites.contains(ModelReference($0)) }
+      let rest = app.catalog.models.filter { !app.catalog.favorites.contains(ModelReference($0)) }
+      let providers = Dictionary(grouping: rest, by: \.provider).map { (title: $0.key.capitalized, models: $0.value) }
+        .sorted { $0.title < $1.title }
+
+      return (favorites.isEmpty ? [] : [(title: "Favorites", models: favorites)]) + providers
     }
-    .contextMenu { star }
-    .iconSwipeActions(edge: .leading) { star.swipe(.pin) }
-  }
-
-  private var groups: [(title: String, models: [ModelOption])] {
-    let favorites = app.catalog.models.filter { app.catalog.favorites.contains(ModelReference($0)) }
-    let rest = app.catalog.models.filter { !app.catalog.favorites.contains(ModelReference($0)) }
-    let providers = Dictionary(grouping: rest, by: \.provider).map { (title: $0.key.capitalized, models: $0.value) }
-      .sorted { $0.title < $1.title }
-
-    return (favorites.isEmpty ? [] : [(title: "Favorites", models: favorites)]) + providers
-  }
+  #endif
 }
 
 struct ModelSheet<Content: View>: View {
@@ -177,10 +201,11 @@ struct ModelSheet<Content: View>: View {
 
   var body: some View {
     NavigationStack {
-      CardList { content }
+      ListPage { content }
         .navigationTitle(title)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
+        .toggleStyle(.switch)
+        .inlineBarTitle()
+        .toolbar { ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } } }
     }
     .drawer()
   }
@@ -192,7 +217,7 @@ struct ThinkingLevelsSection: View {
   let pick: (String) -> Void
 
   var body: some View {
-    Text("Thinking").cardTitle()
+    Text("Thinking").listTitle()
 
     Picker("Thinking", selection: Binding(get: { selected }, set: { if let level = $0 { pick(level) } })) {
       ForEach(levels, id: \.self) { Text($0.capitalized).tag(Optional($0)) }
@@ -231,6 +256,6 @@ struct ModelRow: View {
         if selected { Image(systemName: "checkmark").foregroundStyle(Palette.accent) }
       }
     }
-    .buttonStyle(CardRowStyle())
+    .buttonStyle(ListRowStyle())
   }
 }

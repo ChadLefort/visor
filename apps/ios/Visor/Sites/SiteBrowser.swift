@@ -1,5 +1,6 @@
+import CoreGraphics
+import Foundation
 import Observation
-import UIKit
 import VisorKit
 import WebKit
 

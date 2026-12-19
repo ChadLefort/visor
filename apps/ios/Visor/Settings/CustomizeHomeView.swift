@@ -19,7 +19,7 @@ struct CustomizeHomeView: View {
     let rows =
       cards.map { Row(card: $0, on: true) } + off.filter { !ids.contains($0.id) }.map { Row(card: $0, on: false) }
 
-    List {
+    SettingsList {
       Section {
         ForEach(rows) { row in
           CardRow(card: row.card, on: row.on, systems: app.homeSources.servers?.systems ?? []) { on in
@@ -79,8 +79,7 @@ struct CustomizeHomeView: View {
       }
       .listRowBackground(Palette.panel)
     }
-    .environment(\.editMode, .constant(.active))
-    .listScreen()
+    .alwaysEditing()
     .pageTitle("Customize Home")
     .task { await app.homeSources.loadServers() }
   }

@@ -16,10 +16,14 @@ struct WorkView: View {
   private var folds = Folds()
 
   var body: some View {
-    let listed = app.dashboard.map(filtered)
+    let listed = app.dashboard.map {
+      WorkListing(
+        rows.shown($0), query: query, chosen: chosen, waiting: app.live.needs.rows.compactMap(\.conversation),
+        order: moves.order($0.projects ?? []))
+    }
     let board = listed?.board
 
-    CardList {
+    ListPage {
       if let board {
         let places = RowPlaces(
           pinned: board.pinned.map(\.key),
@@ -38,7 +42,7 @@ struct WorkView: View {
 
         if !board.unsorted.isEmpty {
           FoldingSection(
-            title: "Unsorted", symbol: "tray", key: Self.unsortedKey, items: board.unsorted, folds: folds
+            title: "Unsorted", symbol: "tray", key: WorkListing.unsortedKey, items: board.unsorted, folds: folds
           ) {
             row($0, places: places)
           }
@@ -49,21 +53,21 @@ struct WorkView: View {
             project: section.project, known: section.known, count: section.rows.count, groups: board.order,
             moves: moves, folds: folds, edit: { editing = section.project }
           )
-          .cardHeader()
+          .listHeader()
 
           if !folds.contains(section.project.path) && !section.rows.isEmpty {
-            SwipeCard(color: section.project.rowBackground, inset: ConversationRow.inset) {
+            RowGroup(color: section.project.rowBackground, inset: ConversationRow.inset) {
               ForEach(section.rows) { row($0, places: places) }
             }
           }
         }
       } else {
         ForEach(0..<2, id: \.self) { part in
-          Text(part == 0 ? "Unsorted" : "Project").ghost(part * 3).font(.subheadline.weight(.semibold)).cardHeader()
+          Text(part == 0 ? "Unsorted" : "Project").ghost(part * 3).font(.subheadline.weight(.semibold)).listHeader()
 
-          SwipeCard(inset: ConversationRow.inset) {
+          RowGroup(inset: ConversationRow.inset) {
             ForEach(GhostSamples.tickets.indices.filter { $0 / 3 == part }, id: \.self) { index in
-              label(GhostSamples.tickets[index]).ghostRow(index, label: "Loading work").cardRowSurface()
+              label(GhostSamples.tickets[index]).ghostRow(index, label: "Loading work").listRowSurface()
             }
           }
         }
@@ -111,52 +115,20 @@ struct WorkView: View {
     .sheet(item: $editing) { ProjectSheet(project: $0) }
     .onChange(of: app.dashboard?.projects) { moves.settle() }
     .onChange(of: app.dashboard.map(RowMoves.Ordering.init)) { rows.settle($1) }
-    .conversationSelection(.work, shown: board.map(shown) ?? [], picked: $picked)
-    .searchInBar("Search work", text: $query, enabled: app.selecting != .work)
+    .conversationSelection(.work, shown: listed?.shown(folds, showAll: showAll) ?? [], picked: $picked)
+    .conversationSearch("Search work", text: $query, enabled: app.selecting != .work)
     .toolbar {
       if app.selecting != .work, (listed?.menu ?? []).showsMenu(chosen: chosen) {
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItem(placement: .barTrailing) {
           ConversationFilterMenu(label: "Filter work", headings: listed?.menu ?? [], chosen: $chosen)
         }
       }
     }
   }
 
-  private static let unsortedKey = "unsorted"
-
   private var showsAssigned: Bool { !searching && app.dashboard?.jira?.panel == true }
 
-  private var searching: Bool { !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !chosen.isEmpty }
-
-  private var waiting: Set<String> { Set(app.live.needs.rows.compactMap(\.conversation)) }
-
-  private func filtered(_ dashboard: Dashboard) -> (board: WorkBoard, menu: [ConversationFilters.Heading]) {
-    let waiting = self.waiting
-    let names = Dictionary((dashboard.projects ?? []).map { ($0.path, $0.name) }) { first, _ in first }
-    let searched = { (item: Ticket) in item.matches(query) { names[$0] } }
-    let options = ConversationFilters.work.options(
-      board(dashboard) { _ in true }.items, chosen: chosen, projects: dashboard.projects ?? [])
-    let shown = board(dashboard) { searched($0) && options.keeps($0, chosen: chosen, waiting: waiting) }
-
-    return (shown, options.menu(board(dashboard, keeping: searched).items, chosen: chosen, waiting: waiting))
-  }
-
-  private func board(_ dashboard: Dashboard, keeping keep: (Ticket) -> Bool) -> WorkBoard {
-    WorkBoard(
-      rows.shown(dashboard), keeping: keep, waiting: app.live.needs.rows.compactMap(\.conversation),
-      order: moves.order(dashboard.projects ?? []), narrowed: searching)
-  }
-
-  private func shown(_ board: WorkBoard) -> [Ticket] {
-    let needs = folds.needs(board.needs, showAll: showAll)
-    let pinned = folds.contains(Folds.pinned) ? [] : board.pinned
-    let unsorted = folds.contains(Self.unsortedKey) ? [] : board.unsorted
-
-    let projects = board.projects.filter { !folds.contains($0.project.path) }.flatMap(\.rows)
-    let snoozed = folds.contains(Folds.snoozed) ? [] : board.snoozed
-
-    return needs + pinned + unsorted + projects + snoozed
-  }
+  private var searching: Bool { WorkListing.searching(query: query, chosen: chosen) }
 
   private func loadAssigned() async {
     guard app.dashboard?.jira?.panel == true else { return }
@@ -178,12 +150,6 @@ struct WorkView: View {
   }
 
   private func label(_ item: Ticket, trailing: String? = nil, icon: String? = nil) -> some View {
-    VStack(alignment: .leading, spacing: 3) {
-      ConversationRow(item: item, trailing: trailing, icon: icon)
-
-      if !item.isChat {
-        Text(item.statusLine).font(.caption).foregroundStyle(Palette.dim).padding(.leading, 30)
-      }
-    }
+    ConversationRowLabel(item: item, trailing: trailing, icon: icon, status: item.isChat ? nil : item.statusLine)
   }
 }

@@ -67,7 +67,11 @@ private struct Reorderable: ViewModifier {
         case .entering, .active:
           let now = dragging.flatMap { landing($0, dropping.location.y > height / 2) }?.edge
 
-          if now != edge { edge = now }
+          if now != edge {
+            edge = now
+
+            if now != nil { SlotHaptic.play() }
+          }
         default: edge = nil
         }
       }

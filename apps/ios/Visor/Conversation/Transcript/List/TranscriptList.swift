@@ -1,29 +1,6 @@
 import SwiftUI
 import UIKit
 
-@Observable
-final class TranscriptScroll {
-  fileprivate(set) var atLatest = true
-  fileprivate(set) var userScrolling = false
-  fileprivate(set) var typingVisible = true
-  @ObservationIgnored fileprivate weak var owner: TranscriptController?
-
-  func toLatest() { owner?.toLatest() }
-}
-
-struct RowChange: Equatable {
-  let id: String
-  let apply: (() -> Void) -> Void
-
-  func callAsFunction(_ body: () -> Void) { apply(body) }
-
-  static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
-}
-
-extension EnvironmentValues {
-  @Entry var rowChange: RowChange?
-}
-
 struct TranscriptList<Entry: Identifiable & Equatable, Cell: View>: UIViewControllerRepresentable
 where Entry.ID == String {
   let entries: [Entry]
@@ -32,7 +9,7 @@ where Entry.ID == String {
   let tapped: () -> Void
   @ViewBuilder let cell: (Entry) -> Cell
 
-  func makeCoordinator() -> Coordinator { Coordinator() }
+  func makeCoordinator() -> TranscriptEntries<Entry> { TranscriptEntries() }
 
   func makeUIViewController(context: Context) -> TranscriptController { TranscriptController(scroll: scroll) }
 
@@ -45,33 +22,10 @@ where Entry.ID == String {
     controller.inset(top: insets.top, bottom: insets.bottom, animation: context.transaction.animation)
     controller.show(shown.ids, changed: shown.changed)
   }
-
-  final class Coordinator {
-    private(set) var entries: [String: Entry] = [:]
-
-    func take(_ next: [Entry]) -> (ids: [String], changed: Set<String>) {
-      var ids: [String] = []
-      var byId: [String: Entry] = [:]
-      var changed = Set<String>()
-
-      ids.reserveCapacity(next.count)
-
-      for entry in next where byId[entry.id] == nil {
-        byId[entry.id] = entry
-        ids.append(entry.id)
-
-        if let old = entries[entry.id], old != entry { changed.insert(entry.id) }
-      }
-
-      entries = byId
-
-      return (ids, changed)
-    }
-  }
 }
 
 final class TranscriptController: UIViewController, UICollectionViewDelegate, UIGestureRecognizerDelegate,
-  TranscriptLayoutOwner
+  TranscriptLayoutOwner, TranscriptScrolling
 {
   var tapped: () -> Void = {}
   var content: (String) -> AnyView = { _ in AnyView(EmptyView()) }
@@ -405,7 +359,7 @@ final class TranscriptController: UIViewController, UICollectionViewDelegate, UI
   func collectionView(
     _ collectionView: UICollectionView, willDisplay cell: UICollectionViewCell, forItemAt indexPath: IndexPath
   ) {
-    if (cell as? TranscriptCell)?.representedID == "partial-reply", !scroll.typingVisible {
+    if (cell as? TranscriptCell)?.representedID == TranscriptScroll.typingRow, !scroll.typingVisible {
       scroll.typingVisible = true
     }
   }
@@ -413,10 +367,10 @@ final class TranscriptController: UIViewController, UICollectionViewDelegate, UI
   func collectionView(
     _ collectionView: UICollectionView, didEndDisplaying cell: UICollectionViewCell, forItemAt indexPath: IndexPath
   ) {
-    guard (cell as? TranscriptCell)?.representedID == "partial-reply" else { return }
+    guard (cell as? TranscriptCell)?.representedID == TranscriptScroll.typingRow else { return }
 
     let stillVisible = collectionView.visibleCells.contains {
-      ($0 as? TranscriptCell)?.representedID == "partial-reply"
+      ($0 as? TranscriptCell)?.representedID == TranscriptScroll.typingRow
     }
 
     if scroll.typingVisible != stillVisible { scroll.typingVisible = stillVisible }

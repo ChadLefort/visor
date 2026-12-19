@@ -20,6 +20,9 @@
 		5A1E000000000000000000A0 /* VisorNotifications.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5A1E000000000000000000A1 /* VisorNotifications.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		5A1E000000000000000000A2 /* VisorKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1E000000000000000000A3 /* VisorKit */; };
 		5A1E000000000000000000C0 /* VisorKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1E000000000000000000C1 /* VisorKit */; };
+		5A1E000000000000000000DB /* VisorKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1E000000000000000000DA /* VisorKit */; };
+		5A1E000000000000000000DF /* WhisperCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1E000000000000000000DE /* WhisperCore */; };
+		5A1E000000000000000000E3 /* Sentry in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1E000000000000000000E2 /* Sentry */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -93,6 +96,7 @@
 		5A1E000000000000000000B0 /* VisorTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = VisorTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5A1E000000000000000000A1 /* VisorNotifications.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = VisorNotifications.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		5A1E0000000000000000006F /* Fixtures */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Fixtures; path = VisorKit/Tests/VisorKitTests/Fixtures; sourceTree = "<group>"; };
+		5A1E000000000000000000D0 /* VisorMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = VisorMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -139,6 +143,190 @@
 			);
 			target = 5A1E000000000000000000A9 /* VisorNotifications */;
 		};
+		5A1E000000000000000000D2 /* Exceptions for "VisorMac" folder in "VisorMac" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 5A1E000000000000000000D3 /* VisorMac */;
+		};
+		5A1E000000000000000000DC /* Exceptions for "Shared" folder in "VisorMac" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				ActivityViews.swift,
+				AppGroup.swift,
+				RunsActivityViews.swift,
+				VisorActivity.swift,
+				VisorIntents.swift,
+				VoiceActivity.swift,
+				WidgetViews.swift,
+			);
+			target = 5A1E000000000000000000D3 /* VisorMac */;
+		};
+		5A1E000000000000000000DD /* Exceptions for "Visor" folder in "VisorMac" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				App/BiometricConfirmation.swift,
+				App/RootView.swift,
+				Bot/ConnectorsView.swift,
+				Bot/CronsView.swift,
+				Bot/HeartbeatSections.swift,
+				Bot/MemoryEntriesView.swift,
+				Bot/MemoryView.swift,
+				Bot/PersonaView.swift,
+				Browser/PickCards.swift,
+				Calendar/CalendarPages.swift,
+				Calendar/CalendarView.swift,
+				Calendar/CalendarsView.swift,
+				Chats/ChatsView.swift,
+				Code/DirectoryViews.swift,
+				Code/EditorCommentSheets.swift,
+				Code/EditorScreen.swift,
+				Code/EditorWebView.swift,
+				Conversation/ChatFont.swift,
+				Conversation/Composer/Attachments.swift,
+				Conversation/Composer/ComposerKeys.swift,
+				Conversation/Composer/ComposerLook.swift,
+				Conversation/Composer/ComposerPicks.swift,
+				Conversation/Composer/NewChatProjectChip.swift,
+				Conversation/ConversationPanelScreen.swift,
+				Conversation/ConversationView.swift,
+				Conversation/RowActions.swift,
+				Conversation/Runs/SideChatSheet.swift,
+				Conversation/Runs/SubagentLook.swift,
+				Conversation/Transcript/ArtifactWebView.swift,
+				Conversation/Transcript/FilePreviews.swift,
+				Conversation/Transcript/InstructionsRow.swift,
+				Conversation/Transcript/List/TranscriptLayout.swift,
+				Conversation/Transcript/List/TranscriptList.swift,
+				Conversation/Transcript/PictureViewer.swift,
+				Conversation/Transcript/ProseTextView.swift,
+				Conversation/Transcript/SelectableLine.swift,
+				Conversation/Transcript/TranscriptActions.swift,
+				Conversation/Transcript/UserBubble.swift,
+				ConversationList/ConversationCardRow.swift,
+				ConversationList/ConversationFilterMenu.swift,
+				ConversationList/ConversationSelection.swift,
+				ConversationList/NeedsYouSection.swift,
+				Git/GitChangesList.swift,
+				Git/GitTabBar.swift,
+				GitHub/GithubFilterMenu.swift,
+				GitHub/GithubView.swift,
+				GitHub/PullDescriptionSheet.swift,
+				GitHub/PullFilesView.swift,
+				GitHub/PullView.swift,
+				GitHub/RunView.swift,
+				GroupHeaders/FoldingSection.swift,
+				GroupHeaders/GroupHeader.swift,
+				Home/DismissedNeedsView.swift,
+				Home/HomeCards.swift,
+				Home/HomeView.swift,
+				Home/NeedsYouView.swift,
+				Info.plist,
+				Jira/JiraAssigneeSheet.swift,
+				Jira/JiraBoardsSheet.swift,
+				Jira/JiraColumn.swift,
+				Jira/JiraDescriptionSheet.swift,
+				Jira/JiraFilterMenu.swift,
+				Jira/JiraIssueView.swift,
+				Jira/JiraMoveSheet.swift,
+				Jira/JiraView.swift,
+				Mascot/HoldToTalk.swift,
+				Mascot/MascotButton.swift,
+				Mascot/MascotPresenting.swift,
+				Mascot/MascotView.swift,
+				Mascot/QuickAsk.swift,
+				Models/ModelProvidersView.swift,
+				Navigation/NavigationSettingsView.swift,
+				Navigation/PlaceStore.swift,
+				Navigation/QuickActions.swift,
+				Navigation/TitleBarPull.swift,
+				Notifications/Notifications.swift,
+				Notifications/RelayAttest.swift,
+				Notifications/RelayRenewal.swift,
+				Projects/ProjectSheet.swift,
+				Search/CommandPalette.swift,
+				Search/PalettePull.swift,
+				Servers/ServerCardRow.swift,
+				Servers/ServerDetailView.swift,
+				Servers/ServersView.swift,
+				Settings/AccountView.swift,
+				Settings/McpServersView.swift,
+				Settings/ModelsView.swift,
+				Settings/NotificationsView.swift,
+				Settings/SettingsView.swift,
+				Settings/WorkflowView.swift,
+				SignIn/PairingScanner.swift,
+				Siri/Entities.swift,
+				Siri/SiriData.swift,
+				Siri/SiriIntents.swift,
+				Siri/SiriSnippets.swift,
+				Siri/SpotlightIndex.swift,
+				Siri/VisorShortcuts.swift,
+				Sites/DesktopControls.swift,
+				Sites/SiteFrame.swift,
+				Sites/SiteScreen.swift,
+				Sites/SiteWebView.swift,
+				Sites/SitesView.swift,
+				Surfaces/DemoActivities.swift,
+				Surfaces/DemoNotification.swift,
+				Surfaces/IntentHandler.swift,
+				Surfaces/Surfaces.swift,
+				Terminal/Chat/TerminalAgentSwitcher.swift,
+				Terminal/Chat/TerminalAgents.swift,
+				Terminal/Chat/TerminalChatChrome.swift,
+				Terminal/Chat/TerminalChatModel.swift,
+				Terminal/Chat/TerminalChatTranscript.swift,
+				Terminal/Chat/TerminalChatView.swift,
+				Terminal/Chat/TerminalComposer.swift,
+				Terminal/Keyboard/TerminalBar.swift,
+				Terminal/Keyboard/TerminalKeyboard.swift,
+				Terminal/Keyboard/TerminalNavPad.swift,
+				Terminal/Keyboard/TerminalPanel.swift,
+				Terminal/Keyboard/TerminalSnippets.swift,
+				Terminal/NewTerminalMenu.swift,
+				Terminal/Rex/AgentDestinations.swift,
+				Terminal/Rex/MachineNewMenu.swift,
+				Terminal/Rex/RexHostFilterMenu.swift,
+				Terminal/Rex/RexHostOrder.swift,
+				Terminal/Rex/RexListDrag.swift,
+				Terminal/Rex/RexListMenus.swift,
+				Terminal/Rex/RexListReorder.swift,
+				Terminal/Rex/RexMachines.swift,
+				Terminal/Rex/RexPaneMap.swift,
+				Terminal/Rex/RexPaneMove.swift,
+				Terminal/Rex/RexPanePeek.swift,
+				Terminal/Rex/RexProgramMark.swift,
+				Terminal/Rex/RexQuickSelect.swift,
+				Terminal/Rex/RexStart.swift,
+				Terminal/Rex/RexStatusMark.swift,
+				Terminal/Rex/RexViews.swift,
+				Terminal/Rex/RexWorkspace.swift,
+				Terminal/TerminalCanvas.swift,
+				Terminal/TerminalHost.swift,
+				Terminal/TerminalMenus.swift,
+				Terminal/TerminalSample.swift,
+				Terminal/TerminalScreen.swift,
+				Terminal/TerminalSession.swift,
+				Terminal/TerminalSettings.swift,
+				Terminal/TerminalSettingsView.swift,
+				Terminal/TerminalTheme.swift,
+				Terminal/Terminals.swift,
+				Terminal/TerminalsView.swift,
+				Theme/BarChrome.swift,
+				Theme/RingRefresh.swift,
+				Theme/ScrollHold.swift,
+				Theme/SearchInBar.swift,
+				Todos/TodosView.swift,
+				Usage/UsageSheet.swift,
+				Visor.entitlements,
+				VisorApp.swift,
+				Work/AssignedTicketRow.swift,
+				Work/AssignedTickets.swift,
+				Work/WorkView.swift,
+			);
+			target = 5A1E000000000000000000D3 /* VisorMac */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -146,6 +334,7 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				5A1E00000000000000000018 /* Exceptions for "Visor" folder in "Visor" target */,
+				5A1E000000000000000000DD /* Exceptions for "Visor" folder in "VisorMac" target */,
 			);
 			path = Visor;
 			sourceTree = "<group>";
@@ -162,6 +351,7 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				5A1E00000000000000000055 /* Exceptions for "Shared" folder in "VisorShare" target */,
+				5A1E000000000000000000DC /* Exceptions for "Shared" folder in "VisorMac" target */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -195,6 +385,14 @@
 				5A1E000000000000000000A6 /* Exceptions for "VisorNotifications" folder in "VisorNotifications" target */,
 			);
 			path = VisorNotifications;
+			sourceTree = "<group>";
+		};
+		5A1E000000000000000000D1 /* VisorMac */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				5A1E000000000000000000D2 /* Exceptions for "VisorMac" folder in "VisorMac" target */,
+			);
+			path = VisorMac;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -258,6 +456,16 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5A1E000000000000000000D5 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5A1E000000000000000000DB /* VisorKit in Frameworks */,
+				5A1E000000000000000000DF /* WhisperCore in Frameworks */,
+				5A1E000000000000000000E3 /* Sentry in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -267,6 +475,7 @@
 				5A1E00000000000000000024 /* Visor.xcconfig */,
 				5A1E00000000000000000003 /* Visor */,
 				5A1E00000000000000000004 /* VisorWidgets */,
+				5A1E000000000000000000D1 /* VisorMac */,
 				5A1E00000000000000000056 /* VisorShare */,
 				5A1E000000000000000000A7 /* VisorNotifications */,
 				5A1E00000000000000000028 /* Shared */,
@@ -282,6 +491,7 @@
 			isa = PBXGroup;
 			children = (
 				5A1E00000000000000000006 /* Visor.app */,
+				5A1E000000000000000000D0 /* VisorMac.app */,
 				5A1E00000000000000000007 /* VisorWidgets.appex */,
 				5A1E00000000000000000050 /* VisorShare.appex */,
 				5A1E000000000000000000A1 /* VisorNotifications.appex */,
@@ -466,6 +676,33 @@
 			productReference = 5A1E000000000000000000B0 /* VisorTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		5A1E000000000000000000D3 /* VisorMac */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5A1E000000000000000000D7 /* Build configuration list for PBXNativeTarget "VisorMac" */;
+			buildPhases = (
+				5A1E000000000000000000D4 /* Sources */,
+				5A1E000000000000000000D5 /* Frameworks */,
+				5A1E000000000000000000D6 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				5A1E000000000000000000D1 /* VisorMac */,
+				5A1E00000000000000000003 /* Visor */,
+				5A1E00000000000000000028 /* Shared */,
+			);
+			name = VisorMac;
+			packageProductDependencies = (
+				5A1E000000000000000000DA /* VisorKit */,
+				5A1E000000000000000000DE /* WhisperCore */,
+				5A1E000000000000000000E2 /* Sentry */,
+			);
+			productName = VisorMac;
+			productReference = 5A1E000000000000000000D0 /* VisorMac.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -490,6 +727,9 @@
 						CreatedOnToolsVersion = 27.2;
 					};
 					5A1E000000000000000000A9 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+					5A1E000000000000000000D3 = {
 						CreatedOnToolsVersion = 27.2;
 					};
 					5A1E00000000000000000063 = {
@@ -530,6 +770,7 @@
 				5A1E00000000000000000034 /* VisorUITests */,
 				5A1E00000000000000000063 /* VisorSnapshotTests */,
 				5A1E000000000000000000B7 /* VisorTests */,
+				5A1E000000000000000000D3 /* VisorMac */,
 			);
 		};
 /* End PBXProject section */
@@ -585,6 +826,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5A1E000000000000000000D6 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -631,6 +879,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		5A1E000000000000000000B2 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5A1E000000000000000000D4 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -1055,6 +1310,60 @@
 			};
 			name = Release;
 		};
+		5A1E000000000000000000D8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = VisorMac/VisorMac.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "$(VISOR_DEVELOPMENT_TEAM)";
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = VisorMac/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Visor Native";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(VISOR_BUNDLE_ID).mac";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+			};
+			name = Debug;
+		};
+		5A1E000000000000000000D9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = VisorMac/VisorMac.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "$(VISOR_DEVELOPMENT_TEAM)";
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_PREVIEWS = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = VisorMac/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Visor Native";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(VISOR_BUNDLE_ID).mac";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -1126,6 +1435,15 @@
 			buildConfigurations = (
 				5A1E000000000000000000B8 /* Debug */,
 				5A1E000000000000000000B9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5A1E000000000000000000D7 /* Build configuration list for PBXNativeTarget "VisorMac" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5A1E000000000000000000D8 /* Debug */,
+				5A1E000000000000000000D9 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -1206,6 +1524,20 @@
 		5A1E000000000000000000C1 /* VisorKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = VisorKit;
+		};
+		5A1E000000000000000000DA /* VisorKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = VisorKit;
+		};
+		5A1E000000000000000000DE /* WhisperCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5A1E00000000000000000092 /* XCLocalSwiftPackageReference "WhisperCore" */;
+			productName = WhisperCore;
+		};
+		5A1E000000000000000000E2 /* Sentry */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5A1E00000000000000000080 /* XCRemoteSwiftPackageReference "sentry-cocoa" */;
+			productName = Sentry;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

@@ -1,0 +1,68 @@
+import SwiftUI
+import VisorKit
+
+@Observable
+final class CronSwitches {
+  private var switched: [String: Bool] = [:]
+
+  func binding(_ cron: Cron, app: AppModel) -> Binding<Bool> {
+    Binding(get: { self.switched[cron.id] ?? cron.isEnabled }, set: { self.set(cron, $0, app: app) })
+  }
+
+  func settle(_ crons: [Cron]) {
+    switched = switched.filter { id, on in crons.first { $0.id == id }?.isEnabled != on }
+  }
+
+  private func set(_ cron: Cron, _ on: Bool, app: AppModel) {
+    switched[cron.id] = on
+
+    Task {
+      let worked: Void? = await app.attempt("Couldn't turn \(cron.title) \(on ? "on" : "off")") {
+        try await $0.setCron(cron.id, enabled: on)
+      }
+
+      if worked == nil { switched[cron.id] = nil }
+    }
+  }
+}
+
+struct CronRunButton: View {
+  @Environment(AppModel.self) private var app
+  let cron: Cron
+
+  var body: some View {
+    Button("Run now", systemImage: "play.fill") {
+      app.perform("Couldn't run \(cron.title)") { try await $0.runCron(cron.id) }
+    }
+    .swipe(.run)
+  }
+}
+
+struct CronRow: View {
+  let cron: Cron
+  @Binding var enabled: Bool
+  let open: () -> Void
+
+  var body: some View {
+    HStack(spacing: 12) {
+      Button(action: open) {
+        VStack(alignment: .leading, spacing: 3) {
+          Text(cron.title).foregroundStyle(Palette.text)
+          Text(cron.summary ?? "").font(.footnote).foregroundStyle(Palette.muted)
+          Text(CronRow.next(cron, enabled: enabled)).font(.footnote).foregroundStyle(Palette.dim)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(.rect)
+      }
+      .buttonStyle(.plain)
+
+      Toggle("Run \(cron.title) on schedule", isOn: $enabled).labelsHidden()
+    }
+  }
+
+  static func next(_ cron: Cron, enabled: Bool) -> String {
+    guard enabled else { return "Off" }
+
+    return cron.nextRunAt.map { "Next \(BotTime.text($0))" } ?? "Nothing scheduled"
+  }
+}

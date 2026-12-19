@@ -13,7 +13,7 @@ struct ThinkingTrace: View {
 
     VStack(alignment: .leading, spacing: 4) {
       Text(text)
-        .font(.subheadline.italic())
+        .font(ChatFont.subheadline.italic())
         .foregroundStyle(Palette.dim)
         .lineLimit((folds && !open) || streaming ? ThinkingFold.lines : nil)
         .truncationMode(streaming ? .head : .tail)
@@ -23,7 +23,7 @@ struct ThinkingTrace: View {
         Button(open ? "Show less" : "Show all thinking") {
           withAnimation(.snappy) { rows.toggle(id) }
         }
-        .font(.caption)
+        .font(ChatFont.caption)
         .foregroundStyle(Palette.muted)
         .buttonStyle(.plain)
       }

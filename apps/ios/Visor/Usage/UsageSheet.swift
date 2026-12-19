@@ -5,49 +5,38 @@ struct UsageSheet: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(AppModel.self) private var app: AppModel?
   @State private var logins = ModelLogins()
-  let accounts: [ProviderUsage]
-  let busy: Bool
-  let refresh: (() async -> Void)?
+  let accounts: UsageAccounts
 
-  init(usage: ProviderUsage?) {
-    accounts = usage.map { [$0] } ?? []
-    busy = false
-    refresh = nil
-  }
+  init(usage: ProviderUsage?) { accounts = UsageAccounts(usage: usage) }
 
-  init(all: [ProviderUsage], busy: Bool, refresh: @escaping () async -> Void) {
-    accounts = all.filter { $0.answered || $0.account?.needsSignIn == true }
-    self.busy = busy
-    self.refresh = refresh
-  }
+  init(_ app: AppModel) { accounts = UsageAccounts(app) }
 
   var body: some View {
     NavigationStack {
       List {
-        ForEach(Array(accounts.enumerated()), id: \.offset) { _, usage in
-          if let account = usage.account, Self.reports(account) {
+        ForEach(Array(accounts.all.enumerated()), id: \.offset) { _, usage in
+          if let account = usage.account, UsageAccounts.reports(account) {
             section(usage, account)
           } else if let account = usage.account, account.needsSignIn, let provider = usage.providerId {
             signInAgain(provider, account)
           }
         }
 
-        if !accounts.contains(where: { usage in
-          usage.account.map { Self.reports($0) || ($0.needsSignIn && usage.providerId != nil) } ?? false
-        }) {
+        if accounts.reported.isEmpty && accounts.signedOut.isEmpty {
           Text("Visor can't read this account's limits right now.").foregroundStyle(Palette.muted)
             .listRowBackground(Palette.panel)
         }
       }
       .scrollContentBackground(.hidden)
       .navigationTitle("Account limits")
-      .navigationBarTitleDisplayMode(.inline)
+      .inlineBarTitle()
       .toolbar {
-        ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } }
+        ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } }
 
-        if let refresh {
-          ToolbarItem(placement: .topBarTrailing) {
-            Button("Refresh usage", systemImage: "arrow.clockwise") { Task { await refresh() } }.disabled(busy)
+        if let refresh = accounts.refresh {
+          ToolbarItem(placement: .barTrailing) {
+            Button("Refresh usage", systemImage: "arrow.clockwise") { Task { await refresh() } }
+              .disabled(accounts.busy)
           }
         }
       }
@@ -56,10 +45,6 @@ struct UsageSheet: View {
     .sheet(item: $logins.chosen, onDismiss: loginClosed) { provider in
       ModelLoginSheet(logins: logins, provider: provider)
     }
-  }
-
-  private static func reports(_ account: ProviderUsage.Account) -> Bool {
-    !(account.limits ?? []).isEmpty || !(account.readings ?? []).isEmpty
   }
 
   private func loginClosed() {
@@ -71,8 +56,12 @@ struct UsageSheet: View {
   private func signInAgain(_ provider: String, _ account: ProviderUsage.Account) -> some View {
     Section {
       Text("Sign in again to read this account's usage.").foregroundStyle(Palette.muted)
-      Button("Sign in", systemImage: "person.badge.key") { Task { await signIn(provider, account) } }
-        .disabled(app == nil || logins.starting)
+      Button("Sign in", systemImage: "person.badge.key") {
+        guard let app else { return }
+
+        Task { await logins.signInAgain(provider, account, in: app) }
+      }
+      .disabled(app == nil || logins.starting)
     } header: {
       HStack(spacing: 6) {
         ProviderMark(provider: provider, size: 13)
@@ -80,26 +69,6 @@ struct UsageSheet: View {
       }
     }
     .listRowBackground(Palette.panel)
-  }
-
-  private func signIn(_ id: String, _ account: ProviderUsage.Account) async {
-    guard let app else { return }
-
-    await logins.load(app)
-
-    if let problem = logins.status.problem {
-      app.failure = problem
-
-      return
-    }
-
-    guard let provider = logins.status.value?.shown.first(where: { $0.id == id }), provider.canSignIn else {
-      app.failure = "Visor can't sign in to \(account.label ?? id) from here. Sign in to it on the Mac."
-
-      return
-    }
-
-    await logins.start(provider, provider.method, app)
   }
 
   private func section(_ usage: ProviderUsage, _ account: ProviderUsage.Account) -> some View {

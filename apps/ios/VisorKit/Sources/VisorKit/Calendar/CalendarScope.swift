@@ -124,8 +124,8 @@ public enum CalendarScope: String, CaseIterable, Sendable {
     (0..<12).map { Self.month.period($0, from: year.start, calendar: calendar) }
   }
 
-  public static func weekdays(calendar: Calendar = .current) -> [String] {
-    let symbols = calendar.veryShortStandaloneWeekdaySymbols
+  public static func weekdays(calendar: Calendar = .current, short: Bool = false) -> [String] {
+    let symbols = short ? calendar.shortStandaloneWeekdaySymbols : calendar.veryShortStandaloneWeekdaySymbols
     let first = calendar.firstWeekday - 1
 
     return Array(symbols[first...] + symbols[..<first])

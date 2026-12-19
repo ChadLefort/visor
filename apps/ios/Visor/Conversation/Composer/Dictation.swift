@@ -205,7 +205,7 @@ struct DictationBar: View {
         HStack(spacing: 10) {
           Bars(levels: dictation.levels, color: Palette.accent, width: 3, spacing: 2.5, height: 18)
           Text("Dictating...")
-            .font(.subheadline.weight(.medium))
+            .font(ChatFont.subheadline.weight(.medium))
             .foregroundStyle(Palette.text)
             .lineLimit(1)
         }
@@ -214,7 +214,7 @@ struct DictationBar: View {
         HStack(spacing: 10) {
           LoadingRing(size: .small)
           Text(label)
-            .font(.subheadline)
+            .font(ChatFont.subheadline)
             .foregroundStyle(Palette.muted)
             .lineLimit(1)
         }
@@ -229,14 +229,14 @@ struct DictationBar: View {
         HStack(spacing: 10) {
           Button("Cancel dictation", systemImage: "xmark") { dictation.cancel() }
             .labelStyle(.iconOnly)
-            .font(.footnote.weight(.semibold))
+            .font(ChatFont.footnote.weight(.semibold))
             .foregroundStyle(Palette.muted)
             .frame(width: 36, height: 36)
             .background(Palette.panelLight, in: .circle)
 
           Button("Finish dictation", systemImage: "checkmark") { dictation.finish() }
             .labelStyle(.iconOnly)
-            .font(.footnote.weight(.bold))
+            .font(ChatFont.footnote.weight(.bold))
             .foregroundStyle(Palette.onAccent)
             .frame(width: 36, height: 36)
             .background(Palette.accent, in: .circle)

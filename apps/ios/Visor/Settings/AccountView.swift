@@ -10,7 +10,7 @@ struct AccountView: View {
   @State private var busy = false
 
   var body: some View {
-    List {
+    SettingsList {
       Section {
         HStack(spacing: 16) {
           AccountAvatar(owner: app.owner, size: 64)
@@ -50,7 +50,6 @@ struct AccountView: View {
       }
       .listRowBackground(Palette.panel)
     }
-    .listScreen()
     .pageTitle("Account")
     .disabled(busy)
     .pinnedBar(.bottom, inset: false) {
@@ -98,27 +97,5 @@ struct AccountView: View {
 
     await app.attempt(what, action)
     await app.reloadProfile()
-  }
-}
-
-enum ProfilePhoto {
-  static func square(_ data: Data) -> Data? {
-    guard let image = UIImage(data: data) else { return nil }
-
-    let side = min(image.size.width, image.size.height)
-    let target = CGSize(width: 256, height: 256)
-    let scale = target.width / side
-    let format = UIGraphicsImageRendererFormat()
-
-    format.scale = 1
-
-    let squared = UIGraphicsImageRenderer(size: target, format: format).image { _ in
-      image.draw(
-        in: CGRect(
-          x: (target.width - image.size.width * scale) / 2, y: (target.height - image.size.height * scale) / 2,
-          width: image.size.width * scale, height: image.size.height * scale))
-    }
-
-    return squared.jpegData(compressionQuality: 0.9)
   }
 }

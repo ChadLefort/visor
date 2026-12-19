@@ -103,7 +103,7 @@ struct RexMachinesTests {
 
     app.group.keep(macClient, for: mac)
     await app.group.load()
-    await app.rex.load(cakeClient)
+    await app.terminals.rex.load(cakeClient)
 
     let machines = RexMachines()
 
@@ -119,13 +119,13 @@ struct RexMachinesTests {
 
     let midSwitch = machines.hosts(app, order: "")
 
-    #expect(app.rex.sessions == nil)
+    #expect(app.terminals.rex.sessions == nil)
     #expect(app.group.link == nil)
     #expect(Set(midSwitch.map(\.id)).count == midSwitch.count)
     #expect(midSwitch.allSatisfy { if case .linked = $0 { false } else { true } })
 
     await app.group.load()
-    await app.rex.load(macClient)
+    await app.terminals.rex.load(macClient)
     await machines.loadOthers(app)
 
     let onMac = machines.hosts(app, order: "")
@@ -140,13 +140,13 @@ struct RexMachinesTests {
 
     let returningHome = RexMachines().hosts(app, order: "")
 
-    #expect(app.rex.sessions?.sessions.map(\.id) == ["session:cake"])
+    #expect(app.terminals.rex.sessions?.sessions.map(\.id) == ["session:cake"])
     #expect(app.group.link?.selfURL == cake.url)
     #expect(returningHome.map(\.id) == [cake.url, mac.url])
     #expect(linkedSessions(returningHome) == ["session:mac"])
 
     await app.group.load()
-    await app.rex.load(cakeClient)
+    await app.terminals.rex.load(cakeClient)
     await machines.loadOthers(app)
 
     let backOnCake = machines.hosts(app, order: "")

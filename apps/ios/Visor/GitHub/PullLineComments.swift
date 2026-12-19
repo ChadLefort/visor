@@ -28,10 +28,11 @@ struct PullLineCommentSheet: View {
         }
         .listRowBackground(Palette.panel)
       }
+      .formStyle(.grouped)
       .listScreen()
       .navigationTitle(comment.side == .old ? "Old line \(comment.line)" : "Line \(comment.line)")
       .navigationSubtitle(comment.path)
-      .navigationBarTitleDisplayMode(.inline)
+      .inlineBarTitle()
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
         ToolbarItem(placement: .confirmationAction) {
@@ -57,6 +58,22 @@ struct PendingCommentCard: View {
   let comment: GithubReviewComment
   let edit: () -> Void
   let delete: () -> Void
+
+  var body: some View {
+    PendingComment(comment: comment, edit: edit, delete: delete)
+      .padding(12)
+      .containerRelativeFrame(.horizontal) { width, _ in width - 24 }
+      .panel(radius: 12)
+      .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.yellow.opacity(0.4)))
+      .padding(.horizontal, 12)
+      .padding(.vertical, 6)
+  }
+}
+
+struct PendingComment: View {
+  let comment: GithubReviewComment
+  let edit: () -> Void
+  let delete: () -> Void
   @State private var deleting = false
 
   var body: some View {
@@ -77,11 +94,5 @@ struct PendingCommentCard: View {
 
       Text(comment.body).foregroundStyle(Palette.text)
     }
-    .padding(12)
-    .containerRelativeFrame(.horizontal) { width, _ in width - 24 }
-    .panel(radius: 12)
-    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.yellow.opacity(0.4)))
-    .padding(.horizontal, 12)
-    .padding(.vertical, 6)
   }
 }

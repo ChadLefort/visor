@@ -69,6 +69,7 @@ public struct PlannedItem: Decodable, Sendable, Hashable, Identifiable {
     let color: String
 
     public var id: String { kind }
+    public var tint: CalendarTint { .named(color) }
   }
 
   public static var kinds: [Filter] { Contract.shared.plannedKinds }

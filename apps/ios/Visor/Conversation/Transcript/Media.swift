@@ -60,16 +60,16 @@ nonisolated struct PictureBox: Sendable {
 @MainActor
 final class MediaStore {
   static let shared = MediaStore()
-  private let pictures: NSCache<NSString, UIImage> = {
-    let cache = NSCache<NSString, UIImage>()
+  private let pictures: NSCache<NSString, PlatformImage> = {
+    let cache = NSCache<NSString, PlatformImage>()
 
     cache.countLimit = 32
     cache.totalCostLimit = 24 * 1024 * 1024
 
     return cache
   }()
-  private let previews: NSCache<NSString, UIImage> = {
-    let cache = NSCache<NSString, UIImage>()
+  private let previews: NSCache<NSString, PlatformImage> = {
+    let cache = NSCache<NSString, PlatformImage>()
 
     cache.countLimit = 24
     cache.totalCostLimit = 8 * 1024 * 1024
@@ -79,22 +79,10 @@ final class MediaStore {
   private var sizes: [String: CGSize] = [:]
 
   private init() {
-    NotificationCenter.default.addObserver(
-      forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main
-    ) { [weak self] _ in
-      MainActor.assumeIsolated {
-        self?.pictures.removeAllObjects()
-        self?.previews.removeAllObjects()
-      }
+    LowMemory.clears { [weak self] in
+      self?.pictures.removeAllObjects()
+      self?.previews.removeAllObjects()
     }
-  }
-
-  private static func byteCost(_ image: UIImage) -> Int {
-    if let cg = image.cgImage { return max(1, cg.bytesPerRow * cg.height) }
-
-    let scale = image.scale
-
-    return max(1, Int(image.size.width * scale * image.size.height * scale * 4))
   }
 
   private func name(_ picture: Picture, _ client: VisorClient?) -> String {
@@ -114,7 +102,7 @@ final class MediaStore {
     return String(safe)
   }
 
-  func cached(_ picture: Picture, _ client: VisorClient?, box: PictureBox?) -> UIImage? {
+  func cached(_ picture: Picture, _ client: VisorClient?, box: PictureBox?) -> PlatformImage? {
     pictures.object(forKey: key(picture, client, box: box))
   }
 
@@ -122,14 +110,14 @@ final class MediaStore {
     sizes[name(picture, client)]
   }
 
-  func preview(_ picture: Picture, _ client: VisorClient?) -> UIImage? {
+  func preview(_ picture: Picture, _ client: VisorClient?) -> PlatformImage? {
     previews.object(forKey: name(picture, client) as NSString)
   }
 
-  func load(_ picture: Picture, _ client: VisorClient?, box: PictureBox?) async throws -> UIImage {
+  func load(_ picture: Picture, _ client: VisorClient?, box: PictureBox?) async throws -> PlatformImage {
     if let image = cached(picture, client, box: box) { return image }
 
-    let image: UIImage
+    let image: PlatformImage
 
     if case .attached(let attachment) = picture, attachment.url == nil {
       image = try await Self.decoded(box: box) { attachment.bytes }
@@ -141,7 +129,7 @@ final class MediaStore {
       image = try await Self.decoded(box: box) { data }
     }
 
-    let cost = Self.byteCost(image)
+    let cost = image.byteCost
 
     pictures.setObject(image, forKey: key(picture, client, box: box), cost: cost)
     sizes[name(picture, client)] = image.size
@@ -154,18 +142,20 @@ final class MediaStore {
   // oxlint-disable-next-line visor/comments
   // UIImage(data:) decodes in the frame that first draws it, on the main thread, which stalls a scrolling transcript
   // for a full screenshot, so a picture is decoded here first.
-  @concurrent private static func decoded(box: PictureBox?, _ bytes: @Sendable () -> Data?) async throws -> UIImage {
+  @concurrent private static func decoded(
+    box: PictureBox?, _ bytes: @Sendable () -> Data?
+  ) async throws -> PlatformImage {
     guard let data = bytes(), let source = CGImageSourceCreateWithData(data as CFData, nil) else {
       throw CocoaError(.fileReadCorruptFile)
     }
 
     if let box, let side = side(source, drawn: box), let shrunk = ImageAttachment.thumbnail(source, side: side) {
-      return UIImage(cgImage: shrunk)
+      return TranscriptPlatform.image(shrunk)
     }
 
-    guard let image = UIImage(data: data) else { throw CocoaError(.fileReadCorruptFile) }
+    guard let image = TranscriptPlatform.decoded(data, source) else { throw CocoaError(.fileReadCorruptFile) }
 
-    return image.preparingForDisplay() ?? image
+    return image
   }
 
   nonisolated private static func side(_ source: CGImageSource, drawn box: PictureBox) -> Int? {
@@ -209,7 +199,7 @@ struct PictureView: View {
   var fill = false
   var radius: CGFloat = 14
   @Environment(\.displayScale) private var scale
-  @State private var image = Resource<UIImage>()
+  @State private var image = Resource<PlatformImage>()
 
   private var client: VisorClient? { mediaClient.client(or: app.client) }
   private var drawn: PictureBox {
@@ -223,10 +213,10 @@ struct PictureView: View {
     PictureFrame(aspect: size.map { $0.width / $0.height } ?? 4 / 3, largest: box) {
       Color.clear.overlay {
         if let shown {
-          Image(uiImage: shown).resizable().scaledToFill()
+          Image(platform: shown).resizable().scaledToFill()
         } else if image.problem != nil {
           Label("Picture unavailable", systemImage: "photo.badge.exclamationmark")
-            .font(.footnote)
+            .font(ChatFont.footnote)
             .foregroundStyle(Palette.muted)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Palette.panelLight)
@@ -259,7 +249,7 @@ private struct PictureFrame: Layout {
   }
 }
 
-extension Resource where Value == UIImage {
+extension Resource where Value == PlatformImage {
   func load(_ picture: Picture, _ client: VisorClient?, box: PictureBox?) async {
     if let cached = MediaStore.shared.cached(picture, client, box: box) { return set(cached) }
 
@@ -311,55 +301,18 @@ struct Pictures: View {
         }
       }
     }
-    .fullScreenCover(item: $opened) {
+    .coversScreen(item: $opened) {
       PictureViewer(pictures: pictures, selection: $0.index).environment(\.mediaClient, mediaClient)
     }
   }
 }
 
-struct PictureViewer: View {
-  @Environment(\.dismiss) private var dismiss
-  let pictures: [Picture]
-  @State var selection: Int
-  @State private var loaded: [Int: UIImage] = [:]
-
-  var body: some View {
-    NavigationStack {
-      TabView(selection: $selection) {
-        ForEach(Array(pictures.enumerated()), id: \.offset) { index, picture in
-          ZoomablePicture(picture: picture) { loaded[index] = $0 }.tag(index)
-        }
-      }
-      .tabViewStyle(.page(indexDisplayMode: pictures.count > 1 ? .always : .never))
-      .screenBackground()
-      .toolbarBackground(Palette.bg, for: .navigationBar)
-      .ignoresSafeArea(edges: .bottom)
-      .navigationTitle(pictures.count > 1 ? "\(selection + 1) of \(pictures.count)" : "")
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .topBarLeading) {
-          Button("Close", systemImage: "xmark") { dismiss() }
-        }
-
-        if let image = loaded[selection] {
-          ToolbarItem(placement: .topBarTrailing) {
-            Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.image = image }
-          }
-          ToolbarItem(placement: .topBarTrailing) {
-            ShareLink(item: Image(uiImage: image), preview: SharePreview("Picture", image: Image(uiImage: image)))
-          }
-        }
-      }
-    }
-  }
-}
-
-private struct ZoomablePicture: View {
+struct ZoomablePicture: View {
   @Environment(AppModel.self) private var app
   @Environment(\.mediaClient) private var mediaClient
   let picture: Picture
-  let loaded: (UIImage) -> Void
-  @State private var image = Resource<UIImage>()
+  let loaded: (PlatformImage) -> Void
+  @State private var image = Resource<PlatformImage>()
 
   private var client: VisorClient? { mediaClient.client(or: app.client) }
 
@@ -368,7 +321,7 @@ private struct ZoomablePicture: View {
       if let image = image.value {
         ZoomingImage(image: image)
       } else if let preview = MediaStore.shared.preview(picture, client) {
-        Image(uiImage: preview).resizable().aspectRatio(contentMode: .fit)
+        Image(platform: preview).resizable().aspectRatio(contentMode: .fit)
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       } else if image.problem != nil {
         Label("Picture unavailable", systemImage: "photo.badge.exclamationmark").foregroundStyle(Palette.muted)
@@ -380,65 +333,6 @@ private struct ZoomablePicture: View {
       await image.load(picture, client, box: nil)
 
       if let loaded = image.value { self.loaded(loaded) }
-    }
-  }
-}
-
-private struct ZoomingImage: UIViewRepresentable {
-  let image: UIImage
-
-  func makeUIView(context: Context) -> UIScrollView {
-    let scroll = UIScrollView()
-    let view = UIImageView(image: image)
-
-    view.contentMode = .scaleAspectFit
-    view.translatesAutoresizingMaskIntoConstraints = false
-    scroll.addSubview(view)
-    NSLayoutConstraint.activate([
-      view.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor),
-      view.heightAnchor.constraint(equalTo: scroll.frameLayoutGuide.heightAnchor),
-      view.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor),
-      view.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor),
-      view.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor),
-      view.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor),
-    ])
-    scroll.delegate = context.coordinator
-    scroll.minimumZoomScale = 1
-    scroll.maximumZoomScale = 5
-    scroll.showsHorizontalScrollIndicator = false
-    scroll.showsVerticalScrollIndicator = false
-
-    let twice = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.zoom(_:)))
-
-    twice.numberOfTapsRequired = 2
-    scroll.addGestureRecognizer(twice)
-    context.coordinator.view = view
-
-    return scroll
-  }
-
-  func updateUIView(_ scroll: UIScrollView, context: Context) {}
-
-  func makeCoordinator() -> Coordinator { Coordinator() }
-
-  final class Coordinator: NSObject, UIScrollViewDelegate {
-    weak var view: UIView?
-
-    func viewForZooming(in scrollView: UIScrollView) -> UIView? { view }
-
-    @objc func zoom(_ tap: UITapGestureRecognizer) {
-      guard let scroll = tap.view as? UIScrollView else { return }
-
-      if scroll.zoomScale > 1 {
-        scroll.setZoomScale(1, animated: true)
-      } else {
-        let point = tap.location(in: view)
-        let size = CGSize(width: scroll.bounds.width / 3, height: scroll.bounds.height / 3)
-
-        scroll.zoom(
-          to: CGRect(x: point.x - size.width / 2, y: point.y - size.height / 2, width: size.width, height: size.height),
-          animated: true)
-      }
     }
   }
 }
@@ -476,7 +370,7 @@ struct AttachedFiles: View {
             Text(file.name).foregroundStyle(Palette.text).lineLimit(1)
             Text(file.size).foregroundStyle(Palette.dim)
           }
-          .font(.subheadline)
+          .font(ChatFont.subheadline)
           .padding(.horizontal, 12)
           .padding(.vertical, 9)
           .background(Palette.panelDark, in: .capsule)
@@ -486,7 +380,7 @@ struct AttachedFiles: View {
         .accessibilityLabel("Open \(file.name)")
       }
     }
-    .fullScreenCover(item: $opened) {
+    .coversScreen(item: $opened) {
       FileViewer(opened: $0).environment(\.mediaClient, mediaClient)
     }
   }

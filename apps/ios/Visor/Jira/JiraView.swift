@@ -4,41 +4,35 @@ import VisorKit
 struct JiraView: View {
   @Environment(AppModel.self) private var app
   @AppStorage(JiraSettings.backlog) private var showsBacklog = false
-  @State private var model = JiraBoardModel()
-  @State private var reading = Resource<(issues: [JiraIssue], subtasks: [JiraIssue])>()
-  @State private var narrowing = JiraBoardFilter()
-  @State private var column: String?
+  @State private var page = JiraBoardPage()
   @State private var choosingBoard = false
-  @State private var results: [JiraIssue]?
-  @State private var searching = false
   @State private var moving: JiraIssue?
   @State private var place = ScrollPosition()
   @State private var scrolled = BoardScroll()
 
-  private var board: JiraBoard? { model.board }
-  private var boards: JiraBoards? { model.boards }
-  private var drag: BoardDrag { model.drag }
+  private var board: JiraBoard? { page.board }
+  private var drag: BoardDrag { page.drag }
 
   var body: some View {
     content
       .screenBackground()
       .pageTitle("Jira", subtitle: board?.name ?? " ")
-      .searchInBar("Filter, or search Jira", text: $narrowing.text)
-      .onSubmit { Task { await search() } }
-      .onChange(of: narrowing.text) { if narrowing.text.isEmpty { results = nil } }
+      .searchInBar("Filter, or search Jira", text: $page.narrowing.text)
+      .onSubmit { Task { await page.search(app) } }
+      .onChange(of: page.narrowing.text) { if page.narrowing.text.isEmpty { page.results = nil } }
       .toolbar { ToolbarItem(placement: .topBarTrailing) { filters } }
       .overlay { overlay }
-      .task { await load() }
+      .task { await page.load(app) }
       .sheet(item: $moving) { issue in
-        JiraMoveSheet(key: issue.key, status: issue.status, board: model) { await load() }
+        JiraMoveSheet(key: issue.key, status: issue.status, board: page.model) { await page.load(app) }
       }
       .sheet(isPresented: $choosingBoard) {
-        JiraBoardsSheet(current: board?.id, saved: boards) { id in
-          column = nil
-          model.choose(id)
-          await load()
+        JiraBoardsSheet(current: board?.id, saved: page.boards) { id in
+          page.column = nil
+          page.model.choose(id)
+          await page.load(app)
         } onChange: {
-          await load()
+          await page.load(app)
         }
       }
       .confirmationDialog(
@@ -47,7 +41,7 @@ struct JiraView: View {
         presenting: drag.asking ? drag.choice : nil
       ) { choice in
         ForEach(choice.moves) { move in
-          Button(move.status) { Task { await take(move, for: choice.issue, noting: choice.column) } }
+          Button(move.status) { Task { await page.take(move, for: choice.issue, noting: choice.column, app: app) } }
         }
       }
       .sensoryFeedback(.impact(weight: .medium), trigger: drag.lifted) { _, lifted in lifted != nil }
@@ -57,11 +51,11 @@ struct JiraView: View {
 
   @ViewBuilder
   private var content: some View {
-    if searching || results != nil {
+    if page.searching || page.results != nil {
       List { searchSection }.scrollContentBackground(.hidden)
-    } else if let board, issues != nil {
+    } else if let board, page.issues != nil {
       columns(board).transition(.opacity.animation(.easeOut(duration: 0.25)))
-    } else if reading.problem == nil {
+    } else if page.reading.problem == nil {
       GhostBoard().transition(.opacity.animation(.easeOut(duration: 0.25)))
     } else {
       Color.clear
@@ -69,18 +63,18 @@ struct JiraView: View {
   }
 
   private func columns(_ board: JiraBoard) -> some View {
-    let cards = cards(board)
+    let cards = page.cards(board)
     let linked = app.dashboard?.linkedTicketKeys ?? []
 
     return ScrollView(.horizontal) {
       HStack(alignment: .top, spacing: 12) {
-        ForEach(shownColumns(board, cards: cards), id: \.name) { item in
+        ForEach(page.shownColumns(board, cards: cards, backlog: showsBacklog), id: \.name) { item in
           JiraColumn(
             column: item, board: board, drag: drag, linked: linked,
             onMove: { moving = $0 },
-            onLift: { lift($0) },
+            onLift: { page.lift($0, app) },
             onDrop: { keys in drop(keys, on: item.name, cards: cards, board: board) },
-            onRefresh: { await load() }
+            onRefresh: { await page.load(app) }
           )
           .containerRelativeFrame(.horizontal) { length, _ in BoardScroll.width(length) }
           .frame(maxHeight: .infinity)
@@ -96,7 +90,8 @@ struct JiraView: View {
     // target here too.
     .overlay(alignment: .bottom) {
       if drag.lifted != nil {
-        DropStrip(columns: shownColumns(board, cards: cards), board: board, drag: drag) { column, keys in
+        DropStrip(columns: page.shownColumns(board, cards: cards, backlog: showsBacklog), board: board, drag: drag) {
+          column, keys in
           drop(keys, on: column, cards: cards, board: board, reveal: true)
         }
         .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -116,43 +111,14 @@ struct JiraView: View {
     }
   }
 
-  private func cards(_ board: JiraBoard) -> [JiraIssue] {
-    let issues = drag.pending(issues ?? [])
-
-    return issues + board.subtaskCards(issues: issues, subtasks: drag.pending(subtasks))
-  }
-
-  private func onBoard(_ board: JiraBoard) -> [JiraIssue] {
-    let hidden = showsBacklog ? nil : board.backlogColumn
-
-    return cards(board).filter { hidden == nil || board.column(of: $0) != hidden }
-  }
-
-  private func shownColumns(_ board: JiraBoard, cards: [JiraIssue]) -> [JiraColumn.Shown] {
-    let hidden = showsBacklog ? nil : board.backlogColumn
-    let shown = cards.filter(narrowing.holds)
-
-    return board.shownColumns.compactMap { item in
-      guard item.name != hidden, column == nil || column == item.name else { return nil }
-
-      return JiraColumn.Shown(
-        name: item.name, lanes: item.lanes, issues: shown.filter { board.column(of: $0) == item.name })
-    }
-  }
-
-  private var backlogCount: Int {
-    guard let board, let backlog = board.backlogColumn else { return 0 }
-
-    return cards(board).count { board.column(of: $0) == backlog }
-  }
-
   private var filters: some View {
-    let shown = board.map(onBoard) ?? []
+    let shown = board.map { page.onBoard($0, backlog: showsBacklog) } ?? []
 
     return JiraFilterMenu(
-      board: board, filter: $narrowing, column: $column, showsBacklog: $showsBacklog, backlogCount: backlogCount,
-      people: narrowing.people(shown: shown, all: board.map(cards) ?? []),
-      types: narrowing.types(shown: shown)
+      board: board, filter: $page.narrowing, column: $page.column, showsBacklog: $showsBacklog,
+      backlogCount: page.backlogCount,
+      people: page.narrowing.people(shown: shown, all: board.map(page.cards) ?? []),
+      types: page.narrowing.types(shown: shown)
     ) {
       choosingBoard = true
     }
@@ -161,20 +127,20 @@ struct JiraView: View {
   @ViewBuilder
   private var searchSection: some View {
     Section("Search Jira") {
-      if searching {
+      if page.searching {
         HStack {
           LoadingRing()
           Text("Searching…").foregroundStyle(Palette.dim)
         }
-      } else if let results, results.isEmpty {
-        Text("No issues match “\(narrowing.text)”.").foregroundStyle(Palette.dim)
+      } else if let results = page.results, results.isEmpty {
+        Text("No issues match “\(page.narrowing.text)”.").foregroundStyle(Palette.dim)
       } else {
         let linked = app.dashboard?.linkedTicketKeys ?? []
 
-        ForEach(results ?? []) { issue in
+        ForEach(page.results ?? []) { issue in
           NavigationLink(value: Route.jiraIssue(issue.key)) {
             JiraIssueRow(
-              issue: issue, stage: model.stage(issue.status, issue.statusCategory),
+              issue: issue, stage: page.model.stage(issue.status, issue.statusCategory),
               linked: linked.contains(issue.key), showsStatus: true)
           }
         }
@@ -183,112 +149,33 @@ struct JiraView: View {
     .listRowBackground(Palette.panel)
   }
 
-  private func search() async {
-    let typed = narrowing.text.trimmingCharacters(in: .whitespaces)
-
-    guard !typed.isEmpty else { return }
-
-    searching = true
-
-    defer { searching = false }
-
-    let found = await app.attempt("Couldn't search Jira") {
-      try await $0.searchJira(typed)
-    }
-
-    if let found { results = found }
-  }
-
   @ViewBuilder
   private var overlay: some View {
-    if issues == nil {
-      ResourceStatus(resource: reading, failure: "Can't read Jira", ghosted: true)
-    } else if let board, results == nil, !searching,
-      shownColumns(board, cards: cards(board)).allSatisfy(\.issues.isEmpty)
+    if page.issues == nil {
+      ResourceStatus(resource: page.reading, failure: "Can't read Jira", ghosted: true)
+    } else if let board, page.results == nil, !page.searching,
+      page.shownColumns(board, cards: page.cards(board), backlog: showsBacklog).allSatisfy(\.issues.isEmpty)
     {
       ContentUnavailableView(
         "Nothing here", systemImage: "rectangle.split.3x1",
         description: Text(
-          narrowing.text.isEmpty && !narrowing.narrows
+          page.narrowing.text.isEmpty && !page.narrowing.narrows
             ? "The board has no issues to show. Settings, Connectors shows whether Jira is connected."
             : "Nothing on the board matches."))
     }
   }
 
-  private func lift(_ issue: JiraIssue) {
-    guard drag.transitions(of: issue) == nil, let client = app.client else { return }
-
-    Task { _ = try? await drag.read(issue, client) }
-  }
-
-  // Drag data can come from anywhere, so only a single key of a card on this board is taken. A card
-  // dropped on the strip brings its column into view, to show where it went or why it didn't.
   private func drop(_ keys: [String], on column: String, cards: [JiraIssue], board: JiraBoard, reveal: Bool = false) {
-    guard keys.count == 1, let issue = cards.first(where: { $0.key == keys.first }), let client = app.client else {
-      return
-    }
-
-    let names = shownColumns(board, cards: cards).map(\.name)
+    let names = page.shownColumns(board, cards: cards, backlog: showsBacklog).map(\.name)
     let index = names.firstIndex(of: column)
-    let settle = { (revealed: Bool) -> String in
-      let at = revealed ? index : names.indices.contains(scrolled.nearestIndex) ? scrolled.nearestIndex : nil
+
+    page.drop(keys, on: column, cards: cards, board: board, app: app) { changed in
+      let at = reveal && changed ? index : names.indices.contains(scrolled.nearestIndex) ? scrolled.nearestIndex : nil
 
       withAnimation(.snappy) { place.scrollTo(x: at.map(scrolled.start) ?? scrolled.nearest) }
 
       return at.map { names[$0] } ?? column
     }
-
-    drag.land()
-
-    Task {
-      defer { drag.landed() }
-
-      let transitions: [JiraTransition]
-
-      do {
-        transitions = try await drag.read(issue, client)
-      } catch {
-        drag.refuse(settle(false), "Couldn't read where \(issue.key) can move: \(error.localizedDescription)")
-
-        return
-      }
-
-      let outcome = board.drop(issue, on: column, transitions: transitions)
-      let noted = settle(reveal && outcome != .stays)
-
-      switch outcome {
-      case .stays: break
-      case .unreachable: drag.refuse(noted, "Jira has no move from \(issue.status) to \(column).")
-      case .move(let move): await take(move, for: issue, noting: noted)
-      case .choose(let moves): drag.choice = .init(issue: issue, column: noted, moves: moves)
-      }
-    }
-  }
-
-  private func take(_ move: JiraTransition, for issue: JiraIssue, noting column: String) async {
-    guard let client = app.client else { return }
-
-    drag.notices[column] = nil
-    drag.moves[issue.key] = move
-    drag.dropped += 1
-
-    do {
-      try await client.move(issue.key, by: move)
-    } catch is CancellationError {
-    } catch {
-      drag.refuse(column, "Couldn't move \(issue.key) to \(move.status): \(error.localizedDescription)")
-    }
-
-    drag.forget(issue)
-    await load()
-    drag.moves[issue.key] = nil
-  }
-
-  private var issues: [JiraIssue]? { reading.value?.issues }
-  private var subtasks: [JiraIssue] { reading.value?.subtasks ?? [] }
-
-  private func load() async {
-    await reading.load(app.client) { try await model.loadIssues($0) }
   }
 }
 

@@ -13,7 +13,9 @@ struct ToolBatchView: View {
   // summary stays in the reply column and nothing in the header moves as the batch opens.
   private static let inset: CGFloat = 14
 
-  private var key: String { "batch:\(calls.first?.id ?? "")" }
+  private var key: String { Self.key(calls) }
+
+  static func key(_ calls: [ToolCall]) -> String { "batch:\(calls.first?.id ?? "")" }
 
   var body: some View {
     let expanded = rows.isOpen(key)
@@ -21,35 +23,51 @@ struct ToolBatchView: View {
 
     VStack(alignment: .leading, spacing: 0) {
       Button {
-        if let change, !still {
+        if ProseLook.toolLines, let call = single {
+          rows.show(call, onAsk: onAsk)
+        } else if let change, !still {
           change { rows.toggle(key) }
         } else {
           withAnimation(motion) { rows.toggle(key) }
         }
       } label: {
         HStack(spacing: 10) {
-          if calls.contains(where: \.running) {
-            LoadingRing(size: .small)
-          } else if calls.contains(where: \.failed) {
-            Image(systemName: "xmark").foregroundStyle(Palette.red)
+          if ProseLook.toolLines, let call = single {
+            ToolCallLine(call: call)
           } else {
-            Image(systemName: "checkmark").foregroundStyle(Palette.green)
-          }
+            if calls.contains(where: \.running) {
+              LoadingRing(size: .small)
+            } else if calls.contains(where: \.failed) {
+              Image(systemName: "xmark").foregroundStyle(Palette.red)
+            } else {
+              Image(systemName: "checkmark").foregroundStyle(Palette.green)
+            }
 
-          Text(calls.contains(where: \.running) ? Timeline.workingSummary(calls) : Timeline.summary(calls))
-            .font(.subheadline.weight(.medium))
-            .lineLimit(1)
-            .animation(motion) { $0.foregroundStyle(expanded ? Palette.text : Palette.muted) }
+            Text(calls.contains(where: \.running) ? Timeline.workingSummary(calls) : Timeline.summary(calls))
+              .font(ProseLook.tool)
+              .lineLimit(1)
+              .layoutPriority(1)
+              .animation(motion) { $0.foregroundStyle(expanded ? Palette.text : Palette.muted) }
+
+            if ProseLook.toolLines, let detail {
+              Text(detail).font(.mono(12.5)).foregroundStyle(Palette.dim).lineLimit(1).truncationMode(.middle)
+            }
+          }
 
           Spacer(minLength: 0)
 
           Image(systemName: "chevron.right")
-            .font(.caption.weight(.semibold))
+            .font(ChatFont.caption.weight(.semibold))
             .foregroundStyle(Palette.dim)
             .animation(motion) { $0.rotationEffect(.degrees(expanded ? 90 : 0)) }
         }
         .padding(.horizontal, Self.inset)
         .padding(.vertical, 12)
+        #if os(macOS)
+          // oxlint-disable-next-line visor/comments -- SwiftUI min-height frames answer a zero proposal with zero
+          // A min-height frame answers a zero-height proposal with zero, so the phone's batch would measure flat.
+          .frame(minHeight: ProseLook.toolHeight)
+        #endif
         .contentShape(.rect)
       }
       .buttonStyle(.plain)
@@ -67,13 +85,31 @@ struct ToolBatchView: View {
     }
     .modifier(BatchClip(cellClips: change != nil))
     .background {
-      RoundedRectangle(cornerRadius: 14)
+      RoundedRectangle(cornerRadius: ProseLook.toolRadius)
         .fill(Palette.panel)
-        .stroke(Palette.borderSubtle)
+        .stroke(ProseLook.toolEdge)
         .animation(motion) { $0.opacity(expanded ? 1 : 0) }
     }
     .underAssistant()
     .padding(.leading, -Self.inset)
+  }
+
+  private var single: ToolCall? { calls.count == 1 ? calls.first : nil }
+
+  private var detail: String? {
+    let shown = calls.map(ToolPresentation.init)
+    var subjects: [String] = []
+
+    for subject in shown.map({ $0.command ?? $0.subject }) where !subject.isEmpty && !subjects.contains(subject) {
+      subjects.append(subject)
+    }
+
+    let added = shown.map(\.added).reduce(0, +)
+    let removed = shown.map(\.removed).reduce(0, +)
+    let parts = [subjects.joined(separator: ", "), added + removed > 0 ? "+\(added) −\(removed)" : ""]
+      .filter { !$0.isEmpty }
+
+    return parts.isEmpty ? nil : parts.joined(separator: "  ")
   }
 
   private func unfolding(_ index: Int) -> AnyTransition {
@@ -95,7 +131,7 @@ private struct BatchClip: ViewModifier {
     if cellClips {
       content
     } else {
-      content.clipShape(.rect(cornerRadius: 14))
+      content.clipShape(.rect(cornerRadius: ProseLook.toolRadius))
     }
   }
 }

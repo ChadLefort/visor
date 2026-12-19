@@ -94,6 +94,6 @@ public struct Needs: Decodable, Sendable, Hashable {
   public init?(_ event: ServerSentEvent) throws {
     guard event.kind == .needs else { return nil }
 
-    self = try JSONDecoder().decode(Needs.self, from: Data(event.data.utf8))
+    self = try VisorClient.decoder.decode(Needs.self, from: Data(event.data.utf8))
   }
 }
