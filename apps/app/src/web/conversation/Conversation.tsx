@@ -12,14 +12,7 @@ import { MascotMark } from '@visor/ui/marks/MascotMark';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { scrollDistance } from '@visor/ui/vim/scroll-distance';
-import {
-  ArrowDown,
-  Clock3,
-  MessageSquare,
-  SendHorizontal,
-  SlidersHorizontal,
-  X,
-} from 'lucide-react';
+import { Clock3, MessageSquare, SendHorizontal, SlidersHorizontal, X } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import { Button } from 'react-aria-components';
@@ -49,6 +42,7 @@ import { useComposerDraft } from './composer/useComposerDraft';
 import { ConversationOutline } from './ConversationOutline';
 import { ConversationProgress } from './ConversationProgress';
 import { MessageSkeleton } from './ConversationSkeleton';
+import { JumpToLatest } from './JumpToLatest';
 import { LiveReplyMessage } from './messages/LiveReplyMessage';
 import { MessageItem } from './messages/MessageItem';
 import { ThinkingTrace } from './messages/ThinkingTrace';
@@ -640,14 +634,7 @@ const ConversationBottom = ({
           withdraw={withdraw}
         />
       )}
-      {!atBottom && (
-        <div className="conversation-navigation">
-          <Button className="latest-button" onPress={onJumpToLatest}>
-            <ArrowDown size={16} />
-            Jump to latest
-          </Button>
-        </div>
-      )}
+      <JumpToLatest shown={!atBottom} onJump={onJumpToLatest} />
       <ConversationProgress
         ticketKey={ticket.key}
         stages={ticket.stages}

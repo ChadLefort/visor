@@ -150,23 +150,51 @@
   inset: auto 0 100%;
   z-index: 2;
   display: flex;
-  justify-content: center;
-  padding-bottom: 8px;
+  justify-content: flex-end;
+  padding-inline: inherit;
+  padding-bottom: var(--space-2);
   pointer-events: none;
 }
 
-.conversation-navigation .latest-button {
-  position: static;
-  transform: none;
-  min-height: 32px;
-  padding: 4px 10px;
-  font-size: 14px;
+.jump-latest {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
   pointer-events: auto;
+  transition:
+    opacity var(--motion-fast) var(--ease-out),
+    scale var(--motion-fast) var(--ease-out),
+    background var(--motion-fast);
 }
 
-.conversation-navigation .latest-button:hover,
-.conversation-navigation .latest-button[data-focus-visible] {
-  background: var(--panel-light);
-  color: var(--text);
-  border-color: var(--border);
+.jump-latest[data-hovered] {
+  background: var(--surface-hover);
+}
+
+.jump-latest[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.conversation-navigation:not([data-shown]) .jump-latest {
+  visibility: hidden;
+  opacity: 0;
+  scale: 0.8;
+  transition:
+    opacity var(--motion-fast) var(--ease-in),
+    scale var(--motion-fast) var(--ease-in),
+    visibility 0s var(--motion-fast);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jump-latest,
+  .conversation-navigation:not([data-shown]) .jump-latest {
+    scale: none;
+  }
 }

@@ -5,11 +5,6 @@
   min-height: 0;
 }
 
-.conversation-bottom:has(.question-prompt) .conversation-navigation {
-  position: static;
-  flex-shrink: 0;
-}
-
 .question-prompt {
   display: grid;
   gap: var(--space-2);
