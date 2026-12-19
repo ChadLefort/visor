@@ -16,6 +16,7 @@ import { CardSettings } from './CardSettings';
 import type { PlacedCard } from './home-edit';
 import { HomeCardLibrary } from './HomeCardLibrary';
 import type { Editor } from './HomeEditor';
+import { UsageCornerSetting } from './UsageCornerSetting';
 
 type Row = { card: PlacedCard; on: boolean };
 
@@ -156,6 +157,7 @@ export const PhoneEditor: FC<{ editor: Editor }> = ({ editor }) => {
           phone
         />
       </section>
+      <UsageCornerSetting />
       <CardSettingsSheet
         editor={editor}
         card={opened}

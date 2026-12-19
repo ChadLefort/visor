@@ -6891,6 +6891,17 @@
         "kind": "todos"
       }
     ],
+    "usageCorners": [
+      "off",
+      "top-left",
+      "top-right"
+    ],
+    "usageCorner": "top-right",
+    "usageCornerLabels": {
+      "off": "Off",
+      "top-left": "Top left",
+      "top-right": "Top right"
+    },
     "presets": {
       "needs": {
         "small": {
@@ -7893,6 +7904,7 @@
       "newEventCalendar",
       "sidebarOrder",
       "homeCards",
+      "homeUsage",
       "showThinking",
       "errorReports",
       "memoryBudget",

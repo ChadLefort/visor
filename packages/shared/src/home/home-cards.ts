@@ -26,6 +26,26 @@ export const HOME_CARD_LABELS = {
   containers: { title: 'Busiest containers', hint: 'Across your servers' },
 } as const satisfies Record<HomeCardKind, { title: string; hint: string }>;
 
+export const HOME_USAGE_CORNERS = ['off', 'top-left', 'top-right'] as const;
+
+export const HomeUsageCornerSchema = z.enum(HOME_USAGE_CORNERS);
+
+export type HomeUsageCorner = z.infer<typeof HomeUsageCornerSchema>;
+
+export const DEFAULT_HOME_USAGE_CORNER: HomeUsageCorner = 'top-right';
+
+export const HOME_USAGE_CORNER_LABELS = {
+  off: 'Off',
+  'top-left': 'Top left',
+  'top-right': 'Top right',
+} as const satisfies Record<HomeUsageCorner, string>;
+
+export const homeUsageCornerOf = (value: unknown): HomeUsageCorner => {
+  const parsed = z.safeParse(HomeUsageCornerSchema, value);
+
+  return parsed.success ? parsed.data : DEFAULT_HOME_USAGE_CORNER;
+};
+
 export const HOME_CARDS_MAX = 24;
 
 const CARD_ROWS = 12;

@@ -22,6 +22,8 @@ import { useScopedFileMentions } from '~/web/conversation/file-mentions/useScope
 import { mentionedFiles } from '~/web/conversation/mentions/useMentionMenu';
 import { useMentionSources } from '~/web/conversation/mentions/useMentionSources';
 import { CustomizeHomeLink } from '~/web/home/CustomizeHomeLink';
+import { useHomeUsageCorner } from '~/web/home/home-layout';
+import { UsageCorner } from '~/web/home/UsageCorner';
 import { useWorkspaceSearch } from '~/web/router/workspace-state';
 import { unavailableModel, useModelMarks } from '~/web/runs/model/availability';
 import { ModelPickerOpener, useModelPickerOpener } from '~/web/runs/model/model-picker-opener';
@@ -200,6 +202,7 @@ export const NewChat: FC<NewChatProps> = (props) => {
   const directory = useDirectoryChoice(chat.links.choosePlace);
   const where = { project, place: chat.links.place, onChange: chat.links.choosePlace, directory };
   const greets = useGreetingPlays();
+  const usageCorner = useHomeUsageCorner();
 
   // It stays after the chat is made, until the chat it opens takes its place.
   const started =
@@ -222,6 +225,7 @@ export const NewChat: FC<NewChatProps> = (props) => {
   return (
     <section ref={watchTyping(greets)} className="new-chat" aria-labelledby="new-chat-title">
       {!project && !started && <CustomizeHomeLink />}
+      {!project && !started && usageCorner !== 'off' && <UsageCorner corner={usageCorner} />}
       {started ? (
         <NewChatStarting
           content={started.content}

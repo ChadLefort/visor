@@ -5,6 +5,7 @@ import { CardSettings } from './CardSettings';
 import { withBox } from './home-edit';
 import { HomeCardLibrary } from './HomeCardLibrary';
 import type { Editor } from './HomeEditor';
+import { UsageCornerSetting } from './UsageCornerSetting';
 
 // Home's cards and the drag code load in a chunk of their own: reached from this page directly,
 // the icons they share with other pages would regroup into Settings' first load.
@@ -45,6 +46,7 @@ export const DesktopEditor: FC<{ editor: Editor }> = ({ editor }) => {
       <aside className="se-panel se-add-panel" aria-label="Cards">
         <h2 className="hb-heading">Cards</h2>
         <HomeCardLibrary missing={editor.sources.missing} onAdd={(kind) => edits.add(kind)} />
+        <UsageCornerSetting />
       </aside>
       <main className="se-center hb-center" aria-label="Home">
         {dashboard && (

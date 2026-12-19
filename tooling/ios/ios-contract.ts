@@ -134,10 +134,13 @@ import { GITHUB_MERGE_METHOD_LABELS } from '@visor/shared/github/pull-merge';
 import { GREETINGS } from '@visor/shared/home/greeting';
 import {
   DEFAULT_HOME_CARDS,
+  DEFAULT_HOME_USAGE_CORNER,
   HOME_CARD_KINDS,
   HOME_CARD_LABELS,
   HOME_CARDS_MAX,
   HOME_GRID,
+  HOME_USAGE_CORNER_LABELS,
+  HOME_USAGE_CORNERS,
   HOME_WEATHER_SHOWS,
 } from '@visor/shared/home/home-cards';
 import { homeCardPresets } from '@visor/shared/home/home-grid';
@@ -495,6 +498,9 @@ const homeContract = () => ({
   kinds: HOME_CARD_KINDS,
   shows: HOME_WEATHER_SHOWS,
   defaults: DEFAULT_HOME_CARDS,
+  usageCorners: HOME_USAGE_CORNERS,
+  usageCorner: DEFAULT_HOME_USAGE_CORNER,
+  usageCornerLabels: HOME_USAGE_CORNER_LABELS,
   presets: Object.fromEntries(HOME_CARD_KINDS.map((kind) => [kind, homeCardPresets({ kind })])),
   weather: Object.fromEntries(
     HOME_WEATHER_SHOWS.map((shows) => [shows, homeCardPresets({ kind: 'weather', shows })]),

@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 
 import * as z from 'zod/mini';
 
-import { homeCardsOf, HomeCardsSchema, storedHomeCards } from './home-cards';
+import { homeCardsOf, HomeCardsSchema, homeUsageCornerOf, storedHomeCards } from './home-cards';
 import type { StoredHomeCard } from './home-cards';
 
 test('a card keeps a field a newer build adds', () => {
@@ -56,4 +56,11 @@ test('a box off the grid or a card of no kind is dropped, not the list', () => {
       { id: 'todos', kind: 'todos' },
     ]),
   ).toEqual([{ id: 'todos', kind: 'todos' }]);
+});
+
+test("Home's usage ring keeps a corner it knows and is top right otherwise", () => {
+  expect(homeUsageCornerOf('top-left')).toBe('top-left');
+  expect(homeUsageCornerOf('off')).toBe('off');
+  expect(homeUsageCornerOf(undefined)).toBe('top-right');
+  expect(homeUsageCornerOf('bottom-left')).toBe('top-right');
 });

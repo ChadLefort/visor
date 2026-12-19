@@ -14,8 +14,8 @@ import { ContextDetails } from './StatusDetails';
 const RADIUS = 8;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
-const Ring = ({ percent }: { percent: number | null }) => (
-  <svg className="runtime-ring" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
+export const Ring = ({ percent, size = 18 }: { percent: number | null; size?: number }) => (
+  <svg className="runtime-ring" width={size} height={size} viewBox="0 0 20 20" aria-hidden="true">
     <circle cx="10" cy="10" r={RADIUS} fill="none" strokeWidth="2.5" stroke="var(--border)" />
     {percent !== null && (
       <circle

@@ -59,6 +59,7 @@ const SCOPES = {
   newEventCalendar: 'portable',
   sidebarOrder: 'portable',
   homeCards: 'portable',
+  homeUsage: 'portable',
   sidebarOff: 'portable',
   showThinking: 'portable',
   memoryBudget: 'portable',

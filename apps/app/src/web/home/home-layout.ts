@@ -1,4 +1,4 @@
-import { homeCardsOf } from '@visor/shared/home/home-cards';
+import { homeCardsOf, homeUsageCornerOf } from '@visor/shared/home/home-cards';
 import type { HomeCard, HomeCardKind } from '@visor/shared/home/home-cards';
 import { viewOn } from '@visor/shared/navigation/views';
 import type { ViewId } from '@visor/shared/navigation/views';
@@ -19,17 +19,18 @@ export const hiddenBy = (card: HomeCard, off: readonly ViewId[]) => {
   return view && !viewOn(view, off) ? view : undefined;
 };
 
-const useSavedHomeCards = () => {
+const useSavedHome = () => {
   const home = useDashboardPart((dashboard) => dashboard.home).data;
   const settings = useSettings(false).data?.settings;
 
-  return home ? home.cards : settings?.homeCards;
+  return home ?? { cards: settings?.homeCards, usage: settings?.homeUsage };
 };
 
-const useCurrentHomeCards = () =>
-  showSetting(useSavedHomeCards(), 'homeCards', usePendingSettings());
+export const useHomeCards = () =>
+  homeCardsOf(showSetting(useSavedHome().cards, 'homeCards', usePendingSettings()));
 
-export const useHomeCards = () => homeCardsOf(useCurrentHomeCards());
+export const useHomeUsageCorner = () =>
+  homeUsageCornerOf(showSetting(useSavedHome().usage, 'homeUsage', usePendingSettings()));
 
 export const useShownHomeCards = () => {
   const off = useViewsOff();

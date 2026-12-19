@@ -9,7 +9,7 @@ import {
 import { ProjectInstructionsLimitSchema } from '../agents/project-instructions';
 import { ReminderSchema } from '../calendar/calendar';
 import { CalendarStylesSchema } from '../calendar/calendar-sources';
-import { HomeCardsSchema } from '../home/home-cards';
+import { HomeCardsSchema, HomeUsageCornerSchema } from '../home/home-cards';
 import { DEFAULT_JIRA_BOARD, JiraBoardSchema, JiraProjectKeySchema } from '../jira/jira-panel';
 import {
   InstanceColorSchema,
@@ -311,6 +311,7 @@ export const SETTINGS = {
     restart: 'live',
   },
   homeCards: { schema: z.optional(HomeCardsSchema), restart: 'live' },
+  homeUsage: { schema: z.optional(HomeUsageCornerSchema), restart: 'live' },
   showThinking: { schema: z.optional(z.boolean()), restart: 'live' },
   /** Sends crash and error reports to Sentry. Unset is off, and it's this machine's choice alone. */
   errorReports: { schema: z.optional(z.boolean()), restart: 'live' },

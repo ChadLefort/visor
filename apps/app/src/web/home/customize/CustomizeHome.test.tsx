@@ -74,3 +74,15 @@ test('Reset and then Undo puts back the cards as they were', async () => {
   await waitFor(() => expect(settings.saves).toHaveLength(2));
   expect(settings.saves[1]?.settings.homeCards).toEqual(SAVED);
 });
+
+test('the usage ring rests top right and moves to the corner picked', async () => {
+  const { settings, view } = await openWith(SAVED);
+
+  expect(screen.getByRole('radio', { name: 'Top right' })).toHaveProperty('checked', true);
+
+  await view.user.click(screen.getByRole('radio', { name: 'Top left' }));
+
+  await waitFor(() => expect(settings.saves).toHaveLength(1));
+  expect(settings.saves[0]?.settings.homeUsage).toBe('top-left');
+  expect(settings.saves[0]?.settings.homeCards).toEqual(SAVED);
+});

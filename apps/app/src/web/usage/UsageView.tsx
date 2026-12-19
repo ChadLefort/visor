@@ -29,14 +29,9 @@ import {
   useRememberHeights,
 } from '~/web/shared/remembered-heights';
 import { refreshUsage, usageQuery } from '~/web/usage/usage-query';
+import { firstRead, shown, signedIn, successLimits } from '~/web/usage/usage-reading';
 
 import './assets/usage.css';
-
-const signedIn = (usage: ProviderUsageSnapshot) => usage.reason !== 'account-not-configured';
-
-const firstRead = (usage: ProviderUsageSnapshot) => usage.state === 'loading' && !usage.account;
-
-const shown = (usage: ProviderUsageSnapshot) => signedIn(usage) && !firstRead(usage);
 
 const WindowBone = ({ index }: { index: number }) => (
   <div className="limits-window">
@@ -145,9 +140,6 @@ const withSortedLimits = (usage: ProviderUsageSnapshot): ProviderUsageSnapshot =
     limits: usage.account.limits.toSorted(mostUsedFirst),
   },
 });
-
-const successLimits = ({ account }: ProviderUsageSnapshot) =>
-  account?.status === 'success' ? account.limits : [];
 
 const providerPeak = (usage: ProviderUsageSnapshot) =>
   Math.max(-1, ...successLimits(usage).map((limit) => limit.percentage ?? -1));
