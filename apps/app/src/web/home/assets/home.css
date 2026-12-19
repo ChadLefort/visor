@@ -388,6 +388,10 @@
 }
 
 .home-usage[data-corner='top-right'] {
+  inset-inline-end: var(--space-2);
+}
+
+.home-customize:has(~ .home-usage[data-corner='top-right']) {
   inset-inline-end: calc(var(--space-2) + var(--touch-target) + var(--space-1));
 }
 

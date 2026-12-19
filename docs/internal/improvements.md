@@ -55,6 +55,14 @@ The Usage page's spend and tokens graphs only count Visor's own conversations (t
 - Skip sessions Visor started, so nothing counts twice, and have each instance report its own machine.
 - Every other harness waits until someone asks for it.
 
+### Talk to Visor on the web
+
+Bring the Mac's Talk to Visor drawer to the web desktop: the mascot button in the top bar opens a slide-out panel with the voice conversation, hands-free switch and typed fallback, sharing the Mac's behavior rather than a second design.
+
+### Panes and tiling on the web
+
+Bring the Mac's panes to the web desktop: split the window into tiled panes of any place (chat, terminal, code, todos and the rest), the pane map and pane mode keys, Ctrl+H/J/K/L across panes, saved workspaces, and popping a pane out into its own window where the browser allows. Reuse the pane layout rules the Mac app keeps in `packages/shared`, so the Mac and the web keep one model.
+
 ### Update all instances
 
 - Trigger a coordinated update across linked Visor instances (Settings → Instances / Linked machines) so peers can pull/install the latest release or build, drain running work, restart cleanly, and report version and sharing health back to the initiating instance instead of updating each machine manually.

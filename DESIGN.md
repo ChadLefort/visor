@@ -77,7 +77,7 @@ All toasts sit on a plain `panel` surface with an icon (`green`, `teal`, `info`,
 
 - **Accent rails.** Do not draw colored stripes along the edge of cards, rows, messages or notices. Use a tint, icon, dot or text instead. Markdown block quotes are the only exception.
 - **Cards in cards.** Do not nest bordered or filled boxes inside a card, disclosure or dialog. Group with spacing, labels or hairline dividers, and lay out stats as rows or a plain grid. Controls, code blocks and media keep their own backgrounds.
-- **Gradients.** Keep surfaces flat token colors. No background washes, radial glows, gradient buttons or gradient text.
+- **Gradients.** Keep surfaces flat token colors. No background washes, radial glows, gradient buttons or gradient text. Scroll edge fades (see [Edges and scrolling](#edges-and-scrolling)) are the only exception.
 - **Glows and heavy shadows.** the mascot's halo is the only glow. Popovers, menus and tooltips may use light neutral shadows; dialogs and the command palette have none.
 - **Frosted glass.** Use `--overlay-blur` behind overlays, not drawers. The Mac window's optional transparency is the only exception, where page surfaces follow opacity and floating layers stay solid.
 - **Filler chrome.** No eyebrow labels above headings, marketing copy, fake team controls, token prices or repeated status-line data.
@@ -87,6 +87,12 @@ All toasts sit on a plain `panel` surface with an icon (`green`, `teal`, `info`,
 `apps/site/` is the only place for marketing copy and download calls to action, and it may put a dot grid under sections. Every other rule still applies: One Dark tokens, flat surfaces, no accent rails, no em or en dashes, no emoji, React Aria for interactions and `prefers-reduced-motion`.
 
 Docs under `/docs` use Starlight styled with Visor's One Dark and GitHub Light themes, Roboto for text, JetBrains Mono for code and headings, and screenshots captured from the demo.
+
+## Edges and scrolling
+
+Content never ends at a hard cut. Where scrolling content meets a pinned header, tab row, toolbar or composer, or the end of a capped list, popover or sheet, it fades into the surface behind it over `--space-5`. Show the fade only once content runs past that edge, so a list at rest is not covered (`animation-timeline: scroll()` on the web, a scroll edge effect on Apple platforms). Pinned rows keep a solid surface so nothing shows through them.
+
+Nothing sits flush against an edge. Inset content and controls from a panel's sides and rounded corners by at least its padding token, and end a truncated line with an ellipsis rather than a clipped word.
 
 ## Layout and accessibility
 
