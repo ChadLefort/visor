@@ -8,7 +8,7 @@ export const whileAwake = (element: Element, live: () => () => void) => {
   const wake = () => {
     const awake = onscreen && document.visibilityState === 'visible' && !stillness();
 
-    element.toggleAttribute('data-awake', awake);
+    element.setAttribute('data-awake', String(awake));
 
     if (awake && !stop) {
       stop = live();

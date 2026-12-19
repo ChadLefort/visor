@@ -15,7 +15,7 @@ import { eyeOf } from './mascot-eye';
 
 export type MascotState = 'idle' | 'listening' | 'thinking' | 'speaking' | 'error';
 
-const stepped = <T>(steps: (T & { ms: number })[], frame: (step: T) => Keyframe) => {
+const stepped = <T, F>(steps: (T & { ms: number })[], frame: (step: T) => F) => {
   const total = steps.reduce((sum, { ms }) => sum + ms, 0);
   let at = 0;
 
@@ -32,7 +32,12 @@ const stepped = <T>(steps: (T & { ms: number })[], frame: (step: T) => Keyframe)
 };
 
 const BLINK = stepped(blinkFrames(), ({ lid }) => ({ transform: lidAt(lid) }));
-const SCAN = stepped(scanSteps(), ({ x }) => ({ translate: `${x}px 0` }));
+const SCAN = stepped(scanSteps(), ({ x }) => ({ x }));
+
+// oxlint-disable-next-line visor/comments -- the startup screen is in the server's HTML, before any script runs
+// The scan is CSS, so the startup screen's mascot looks around before the app's script runs.
+export const SCAN_CSS = `@media (prefers-reduced-motion: no-preference){.mascot-scanning:not([data-awake='false']) .mascot-pupil{animation:mascot-scan ${SCAN.total}ms infinite}}
+@keyframes mascot-scan{${SCAN.frames.map(({ offset, x }) => `${(offset * 100).toFixed(3)}%{translate:${String(x)}px 0;animation-timing-function:step-end}`).join('')}}`;
 
 export const cancelAll = (animations: (Animation | undefined)[]) => {
   for (const animation of animations) {
@@ -109,14 +114,6 @@ export const liveMascot = (mark: SVGSVGElement, state: MascotState) => {
       later(wander, between(WANDER.everyMs));
     };
 
-    // oxlint-disable-next-line visor/comments -- startup screens replace one another mid-scan
-    // Every scan keeps the page's time, so a loader that replaces another carries on its look.
-    const scan = () => {
-      const scanning = pupil?.animate(SCAN.frames, { duration: SCAN.total, iterations: Infinity });
-
-      if (scanning) scanning.startTime = 0;
-    };
-
     const LIVES: Record<MascotState, () => void> = {
       idle,
       listening: () => {
@@ -127,10 +124,7 @@ export const liveMascot = (mark: SVGSVGElement, state: MascotState) => {
         wander();
         blinking();
       },
-      thinking: () => {
-        scan();
-        blinking();
-      },
+      thinking: blinking,
       error: blinking,
     };
 
@@ -139,7 +133,7 @@ export const liveMascot = (mark: SVGSVGElement, state: MascotState) => {
     return () => {
       for (const timer of timers) clearTimeout(timer);
 
-      cancelAll([...(lid?.getAnimations() ?? []), ...(pupil?.getAnimations() ?? [])]);
+      cancelAll(lid?.getAnimations() ?? []);
 
       dilate(mark, false);
 

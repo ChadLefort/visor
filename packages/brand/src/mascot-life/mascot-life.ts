@@ -42,7 +42,10 @@ export const scanSteps = () => {
         : step,
     );
 
-  return [...hold(walk(-MASCOT_REACH, 1)), ...hold(walk(MASCOT_REACH, -1))];
+  const leftward = hold(walk(MASCOT_REACH, -1));
+  const middle = leftward.findIndex(({ x }) => x === 0);
+
+  return [...leftward.slice(middle), ...hold(walk(-MASCOT_REACH, 1)), ...leftward.slice(0, middle)];
 };
 
 export const BLINK = { rowsPerStep: 2, closeStepMs: 12, shutMs: 50, openStepMs: 14 };

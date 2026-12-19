@@ -1,6 +1,7 @@
+// oxlint-disable-next-line visor/comments -- the CLI's loader imports SCAN from here
 // The mascot's launch intro, which the installed app, the desktop window and the CLI all play: the
 // mark shows whole, its eye flickers on, then looks left and right once and comes back to centre.
-// The app's loader and the CLI's scan the same look around.
+// The CLI's loader scans the same look around.
 
 export const MASCOT_REACH = 3;
 

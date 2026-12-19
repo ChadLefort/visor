@@ -50,7 +50,7 @@ const usePerk = (hero: RefObject<HTMLSpanElement | null>, perked: boolean, size:
 
     was.current = perked;
 
-    if (!rising || !element?.hasAttribute('data-awake')) return;
+    if (!rising || element?.getAttribute('data-awake') !== 'true') return;
 
     const mark = element.querySelector('svg');
     const eye = eyeOf(() => element.querySelector('.mascot-pupil'));
@@ -75,13 +75,18 @@ const usePerk = (hero: RefObject<HTMLSpanElement | null>, perked: boolean, size:
 
     if (mark) dilate(mark, true);
 
-    const settle = setTimeout(() => {
+    const calm = () => {
       if (mark) dilate(mark, false);
 
       eye.look(0, 0);
-    }, total);
+    };
 
-    return () => clearTimeout(settle);
+    const settle = setTimeout(calm, total);
+
+    return () => {
+      clearTimeout(settle);
+      calm();
+    };
   }, [hero, perked, size]);
 };
 

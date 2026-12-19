@@ -49,7 +49,7 @@ const VoiceModeBar = ({ voice }: { voice: NonNullable<Dictating['voice']> }) => 
   <DictationBar
     levels={voice.levels}
     label={VOICE_LABELS[voice.phase]}
-    state={VOICE_MASCOT[voice.phase]}
+    state={voice.error ? 'error' : VOICE_MASCOT[voice.phase]}
     working={voice.phase === 'starting' || voice.phase === 'transcribing'}
   >
     <ToggleButton

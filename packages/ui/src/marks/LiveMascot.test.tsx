@@ -52,20 +52,20 @@ it('rests while its tab is hidden', () => {
   const hidden = spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
 
   onScreen();
-  expect(mark?.hasAttribute('data-awake')).toBe(false);
+  expect(mark?.getAttribute('data-awake')).toBe('false');
 
   hidden.mockReturnValue('visible');
   act(() => {
     document.dispatchEvent(new Event('visibilitychange'));
   });
-  expect(mark?.hasAttribute('data-awake')).toBe(true);
+  expect(mark?.getAttribute('data-awake')).toBe('true');
 
   hidden.mockReturnValue('hidden');
   act(() => {
     document.dispatchEvent(new Event('visibilitychange'));
   });
   pass(1000);
-  expect(mark?.hasAttribute('data-awake')).toBe(false);
+  expect(mark?.getAttribute('data-awake')).toBe('false');
   expect(pupilOf(container)).toBe('translate(0 0)');
 });
 
@@ -82,16 +82,5 @@ it('holds still under reduced motion, whatever its state', () => {
     pass(6000);
     expect(pupilOf(container)).toBe('translate(0 0)');
     expect(lid?.getAnimations()).toHaveLength(0);
-    expect(container.querySelector('.mascot-pupil')?.getAnimations()).toHaveLength(0);
   }
-});
-
-it('scans side to side while it thinks', () => {
-  const { container } = renderComponent(<LiveMascot state="thinking" />);
-  const pupil = container.querySelector('.mascot-pupil');
-
-  expect(pupil?.getAnimations()).toHaveLength(0);
-
-  onScreen();
-  expect(pupil?.getAnimations()).toHaveLength(1);
 });

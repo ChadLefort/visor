@@ -3,7 +3,7 @@ import { cssVars } from '@visor/shared/appearance/css-vars';
 import { useEffect, useRef } from 'react';
 import type { FC } from 'react';
 
-import { liveMascot } from './mascot-life';
+import { liveMascot, SCAN_CSS } from './mascot-life';
 import type { MascotState } from './mascot-life';
 import { MascotMark } from './MascotMark';
 
@@ -15,7 +15,12 @@ type LiveMascotProps = {
   label?: string;
 };
 
-export const LiveMascot: FC<LiveMascotProps> = ({ state = 'idle', level = 0, ...mark }) => {
+export const LiveMascot: FC<LiveMascotProps> = ({
+  state = 'idle',
+  level = 0,
+  className,
+  ...mark
+}) => {
   const own = useRef<SVGSVGElement>(null);
   const voiced = state === 'listening' || state === 'speaking';
 
@@ -25,11 +30,19 @@ export const LiveMascot: FC<LiveMascotProps> = ({ state = 'idle', level = 0, ...
     return liveMascot(own.current, state);
   }, [state]);
 
+  const scanning = state === 'thinking';
+
   return (
-    <MascotMark
-      {...mark}
-      ref={own}
-      style={voiced ? cssVars({ '--voice-swell': 1 + level * VOICE_SWELL }) : undefined}
-    />
+    <>
+      {scanning && <style>{SCAN_CSS}</style>}
+      <MascotMark
+        {...mark}
+        ref={own}
+        className={
+          [className, scanning && 'mascot-scanning'].filter(Boolean).join(' ') || undefined
+        }
+        style={voiced ? cssVars({ '--voice-swell': 1 + level * VOICE_SWELL }) : undefined}
+      />
+    </>
   );
 };
