@@ -102,6 +102,11 @@ final class TranscriptController: UIViewController, UICollectionViewDelegate, UI
     collection.frame = root.bounds
     collection.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     collection.backgroundColor = .clear
+    // oxlint-disable-next-line visor/comments -- UIKit scroll views ignore SwiftUI scrollEdgeEffectStyle
+    // A UIKit scroll view doesn't take SwiftUI's .scrollEdgeEffectStyle, and its automatic style draws a hard band
+    // under the bars.
+    collection.topEdgeEffect.style = .soft
+    collection.bottomEdgeEffect.style = .soft
     collection.contentInsetAdjustmentBehavior = .never
     collection.alwaysBounceVertical = true
     collection.keyboardDismissMode = .onDrag

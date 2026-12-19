@@ -3,12 +3,22 @@ import SwiftUI
 @MainActor
 final class HeaderFrames {
   private var frames: [String: CGRect] = [:]
+  private var hidden: [String: CGRect] = [:]
 
   func set(_ id: String, _ frame: CGRect) { frames[id] = frame }
 
-  func forget(_ id: String) { frames[id] = nil }
+  func hide(_ id: String) { hidden[id] = frames.removeValue(forKey: id) }
 
-  func id(at point: CGPoint) -> String? { frames.first { $0.value.contains(point) }?.key }
+  // oxlint-disable-next-line visor/comments -- SwiftUI's onGeometryChange doesn't fire for a view that reappears unmoved
+  /// A header that comes back unmoved (from another tab or a pushed page) reports no geometry change, so it takes back
+  /// the frame it had; without that its landing stays gone until the app restarts.
+  func show(_ id: String) {
+    if frames[id] == nil { frames[id] = hidden.removeValue(forKey: id) }
+  }
+
+  func id(at point: CGPoint) -> String? {
+    frames.filter { $0.value.contains(point) }.min { abs($0.value.midY - point.y) < abs($1.value.midY - point.y) }?.key
+  }
 }
 
 struct HeldHeader: Equatable {
@@ -55,7 +65,8 @@ extension View {
     } action: {
       if let landing { landing.frames.set(landing.id, $0) }
     }
-    .onDisappear { if let landing { landing.frames.forget(landing.id) } }
+    .onAppear { if let landing { landing.frames.show(landing.id) } }
+    .onDisappear { if let landing { landing.frames.hide(landing.id) } }
     .background {
       Capsule()
         .fill(landing.map { $0.held?.over == $0.id } == true ? Palette.accent.opacity(0.18) : .clear)
