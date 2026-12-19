@@ -5,30 +5,55 @@ import { usageBackend } from './usage-backend.fixture';
 
 type Options = NonNullable<Parameters<typeof usageBackend>[0]>;
 
-const openHeld = async (
+type Open = (entry: URL, options?: { search?: string }) => Promise<void>;
+
+const fixture = new URL('./Usage.fixture.tsx', import.meta.url);
+
+const openUsage = async (
   page: Page,
-  openFixture: (entry: URL) => Promise<void>,
-  options: Omit<Options, 'held'>,
+  openFixture: Open,
+  options: Options = {},
+  { route = '/usage/', vim = false } = {},
 ) => {
+  await fakeBackend(page, usageBackend(options));
+  await openFixture(fixture, {
+    search: `?route=${encodeURIComponent(route)}${vim ? '&vim' : ''}`,
+  });
+};
+
+const openHeld = async (page: Page, openFixture: Open, options: Omit<Options, 'held'>) => {
   const { promise: held, resolve: release } = Promise.withResolvers<void>();
 
-  await fakeBackend(page, usageBackend({ ...options, held }));
-  await openFixture(new URL('./Usage.fixture.tsx', import.meta.url));
+  await openUsage(page, openFixture, { ...options, held });
   await expect(page.getByRole('status', { name: 'Reading usage' })).toBeAttached();
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
   return release;
 };
 
+const location = (page: Page) =>
+  page.evaluate(() => {
+    const router = Reflect.get(window, 'usageRouter') as {
+      state: { location: { href: string } };
+    };
+
+    return router.state.location.href;
+  });
+
 const boxes = (page: Page) =>
   page.evaluate(() =>
-    ['.usage-heading', '.usage-tightest', '.usage-cards:not(:empty)', '.usage-card'].map(
-      (selector) =>
-        [...document.querySelectorAll(selector)].map((element) => {
-          const { left, top, width, height } = element.getBoundingClientRect();
+    [
+      '.page-header',
+      '.usage-totals',
+      '.usage-chart',
+      '.usage-cards:not(:empty)',
+      '.usage-card',
+    ].map((selector) =>
+      [...document.querySelectorAll(selector)].map((element) => {
+        const { left, top, width, height } = element.getBoundingClientRect();
 
-          return [left, top, width, height].map(Math.round);
-        }),
+        return [left, top, width, height].map(Math.round);
+      }),
     ),
   );
 
@@ -44,7 +69,7 @@ for (const [width, isMobile] of [
   test.describe(`at ${width}px`, () => {
     test.use({ viewport: { width, height: 900 }, isMobile });
 
-    test('the closest limit and both cards land where their bones were', async ({
+    test('totals, the chart and both cards land where their bones were', async ({
       page,
       openFixture,
     }) => {
@@ -63,14 +88,14 @@ for (const [width, isMobile] of [
       }
     });
 
-    test('banked resets, which a bone cannot know of, only lengthen the last card', async ({
+    test('banked resets, which a bone cannot know of, move nothing above the cards', async ({
       page,
       openFixture,
     }) => {
       const release = await openHeld(page, openFixture, { banked: true });
 
       try {
-        const [heading, tightest, cards, card] = await boxes(page);
+        const [header, totals, chart, , cards] = await boxes(page);
 
         release();
         await loaded(page);
@@ -78,10 +103,10 @@ for (const [width, isMobile] of [
 
         const after = await boxes(page);
 
-        expect(after.slice(0, 2)).toEqual([heading, tightest]);
-        expect(after[3]?.[0]).toEqual(card?.[0]);
-        expect(after[2]?.[0]?.slice(0, 3)).toEqual(cards?.[0]?.slice(0, 3));
-        expect(after[3]?.[1]?.slice(0, 3)).toEqual(card?.[1]?.slice(0, 3));
+        expect(after.slice(0, 3)).toEqual([header, totals, chart]);
+        expect(after[4]?.map((box) => box.slice(0, 3))).toEqual(
+          cards?.map((box) => box.slice(0, 3)),
+        );
       } finally {
         release();
       }
@@ -91,8 +116,7 @@ for (const [width, isMobile] of [
       page,
       openFixture,
     }) => {
-      await fakeBackend(page, usageBackend({ banked: true }));
-      await openFixture(new URL('./Usage.fixture.tsx', import.meta.url));
+      await openUsage(page, openFixture, { banked: true });
       await loaded(page);
       await expect(page.locator('.limits-banked')).toBeVisible();
 
@@ -120,7 +144,7 @@ for (const [width, isMobile] of [
         const loading = await boxes(page);
 
         release();
-        await expect(page.getByText('Anthropic', { exact: true })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Anthropic' })).toBeVisible();
         expect(await boxes(page)).toEqual(loading);
         codex.resolve();
         await loaded(page);
@@ -135,8 +159,7 @@ for (const [width, isMobile] of [
       page,
       openFixture,
     }) => {
-      await fakeBackend(page, usageBackend({ fable: true }));
-      await openFixture(new URL('./Usage.fixture.tsx', import.meta.url));
+      await openUsage(page, openFixture, { fable: true });
       await loaded(page);
       await expect(page.getByText('Fable Weekly', { exact: true })).toBeVisible();
 
@@ -156,6 +179,113 @@ for (const [width, isMobile] of [
   });
 }
 
+test('cards in a row stand as tall as each other, their spend along the bottom', async ({
+  page,
+  openFixture,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openUsage(page, openFixture, { banked: true });
+  await loaded(page);
+
+  const cards = await page.locator('.usage-card').evaluateAll((elements) =>
+    elements.map((card) => {
+      const box = card.getBoundingClientRect();
+      const spend = card.querySelector('.usage-card-spend')?.getBoundingClientRect();
+
+      const border = Number.parseFloat(getComputedStyle(card).borderBottomWidth);
+
+      return {
+        top: box.top,
+        height: box.height,
+        gap: spend ? Math.round(box.bottom - border - spend.bottom) : null,
+      };
+    }),
+  );
+
+  expect(cards[0]?.top).toBe(cards[1]?.top);
+  expect(cards[0]?.height).toBe(cards[1]?.height);
+  expect(cards.map((card) => card.gap)).toEqual([0, 0]);
+});
+
+test("a card opens its provider's page for the same range, which the address keeps", async ({
+  page,
+  openFixture,
+}) => {
+  await openUsage(page, openFixture);
+  await loaded(page);
+  await page.getByText('7 days', { exact: true }).click();
+  await expect.poll(() => location(page)).toBe('/usage?span=7d');
+
+  await page.getByRole('link', { name: 'Codex details' }).click();
+  await expect.poll(() => location(page)).toBe('/usage/openai-codex?span=7d');
+  await expect(page.getByRole('heading', { level: 1, name: 'Codex' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: '7 days' })).toBeChecked();
+  await expect(page.getByRole('row', { name: /Claude Opus 5\.5/ })).toBeVisible();
+
+  await page.getByText('90 days', { exact: true }).click();
+  await expect.poll(() => location(page)).toBe('/usage/openai-codex?span=90d');
+
+  await page
+    .getByRole('navigation', { name: 'Breadcrumb' })
+    .getByRole('link', { name: 'Usage' })
+    .click();
+  await expect.poll(() => location(page)).toBe('/usage?span=90d');
+});
+
+test("a provider's page shows its limits with their pace, totals, charts and where it went", async ({
+  page,
+  openFixture,
+}) => {
+  await openUsage(page, openFixture, {}, { route: '/usage/anthropic' });
+
+  const limits = page.getByRole('region', { name: 'Limits' });
+
+  await expect(limits.getByRole('meter', { name: 'Weekly limit usage' })).toBeVisible();
+  await expect(page.getByRole('term').filter({ hasText: 'Per day' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Spend by model' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Tokens over time' })).toBeVisible();
+
+  const places = page.getByRole('region', { name: 'Where it went' });
+
+  await expect(places.getByText('test-chambers')).toBeVisible();
+  await expect(places.getByRole('link', { name: 'Fix the login redirect loop' })).toBeVisible();
+});
+
+test('a provider with no spend in the range says so instead of drawing empty charts', async ({
+  page,
+  openFixture,
+}) => {
+  await openUsage(page, openFixture, {}, { route: '/usage/xai' });
+  await expect(page.getByText('Nothing spent through xai in these 30 days')).toBeVisible();
+  await expect(page.locator('.usage-chart')).toHaveCount(0);
+});
+
+test('Vim reaches the header, totals, chart and cards, and j and k move through the cards', async ({
+  page,
+  openFixture,
+}) => {
+  await openUsage(page, openFixture, {}, { vim: true });
+  await loaded(page);
+  await page.locator('#topbar-button').focus();
+
+  await page.keyboard.press('Control+j');
+  await expect(page.locator('.page-header :focus')).toHaveCount(1);
+  await page.keyboard.press('Control+j');
+  await expect(page.locator('.usage-chart :focus, .usage-totals :focus')).toHaveCount(1);
+
+  const cards = page.locator('.usage-cards :focus');
+
+  for (let step = 0; step < 4 && !(await cards.count()); step++) {
+    await page.keyboard.press('Control+j');
+  }
+
+  await expect(page.getByRole('link', { name: 'Anthropic details' })).toBeFocused();
+  await page.keyboard.press('j');
+  await expect(page.getByRole('link', { name: 'Codex details' })).toBeFocused();
+  await page.keyboard.press('k');
+  await expect(page.getByRole('link', { name: 'Anthropic details' })).toBeFocused();
+});
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 900 }, isMobile: true });
 
@@ -163,9 +293,8 @@ test.describe('on a phone', () => {
     page,
     openFixture,
   }) => {
-    await fakeBackend(page, usageBackend({ crowded: true }));
-    await openFixture(new URL('./Usage.fixture.tsx', import.meta.url));
-    await expect(page.locator('.usage-card')).toHaveCount(3);
+    await openUsage(page, openFixture, { crowded: true });
+    await expect(page.locator('.usage-card')).toHaveCount(4);
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
     const clashes = await page.evaluate(() => {
@@ -173,7 +302,7 @@ test.describe('on a phone', () => {
 
       for (const card of document.querySelectorAll('.usage-card')) {
         const edge = card.getBoundingClientRect();
-        const provider = card.querySelector('.limits-provider');
+        const provider = card.querySelector('.usage-card-title h3');
 
         if (provider && provider.getClientRects().length !== 1) {
           found.push(`${provider.textContent} wraps`);
@@ -233,51 +362,9 @@ test.describe('on a phone', () => {
 
     expect(clashes).toEqual([]);
   });
-
-  test('refresh sits inside the headline card without covering its heading or meter', async ({
-    page,
-    openFixture,
-  }) => {
-    await fakeBackend(page, usageBackend({}));
-    await openFixture(new URL('./Usage.fixture.tsx', import.meta.url));
-    await loaded(page);
-
-    const refresh = page.getByRole('button', { name: 'Refresh usage' });
-
-    await expect(refresh).toBeVisible();
-
-    const layout = await page.evaluate(() => {
-      const card = document.querySelector('.usage-tightest')?.getBoundingClientRect();
-      const heading = document.querySelector('.usage-tightest h2')?.getBoundingClientRect();
-      const meter = document.querySelector('.usage-tightest-meter')?.getBoundingClientRect();
-
-      const button = document
-        .querySelector<HTMLButtonElement>('button[aria-label="Refresh usage"]')
-        ?.getBoundingClientRect();
-
-      if (!card || !heading || !meter || !button) throw new Error('Missing headline layout.');
-
-      return {
-        insideCard:
-          button.left >= card.left &&
-          button.right <= card.right &&
-          button.top >= card.top &&
-          button.bottom <= card.bottom,
-        alignedWithHeading:
-          Math.abs(button.top + button.height / 2 - (heading.top + heading.height / 2)) <= 2,
-        aboveMeter: button.bottom <= meter.top + 1,
-      };
-    });
-
-    expect(layout).toEqual({
-      insideCard: true,
-      alignedWithHeading: true,
-      aboveMeter: true,
-    });
-  });
 });
 
-test('with no account signed in, the bones leave and nothing claims a limit', async ({
+test('with no account signed in and nothing spent, the bones leave and nothing claims a limit', async ({
   page,
   openFixture,
 }) => {
@@ -285,6 +372,6 @@ test('with no account signed in, the bones leave and nothing claims a limit', as
 
   release();
   await expect(page.locator('[aria-busy], .bone')).toHaveCount(0);
-  await expect(page.locator('.usage-tightest, .usage-card')).toHaveCount(0);
+  await expect(page.locator('.usage-card')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Usage' })).toBeVisible();
 });

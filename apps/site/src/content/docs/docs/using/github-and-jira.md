@@ -65,6 +65,6 @@ Copy a ticket key or link from its Jira page, details panel, or sidebar menu, an
 
 The details panel's Session section reports API-priced cost, cached input share, cache misses where a response read back under half the prior prompt, and context size.
 
-The Usage page reads provider limits, balances, spend, and banked Codex resets through `visor`; see [model settings](/docs/connect/models/).
+The Usage page reads provider limits, balances, spend, and banked Codex resets through `visor`, and charts what each provider and model spent over time from your chats; see [model settings](/docs/connect/models/#usage).
 
 Visor polls signed-in providers roughly every 5 minutes in the background, backing off on errors and marking unrefreshed readings out of date. Pi refreshes its own logins, and Visor refreshes Claude Code's credentials file before expiry. On macOS, Visor reads Claude Code's Keychain login without refreshing or writing it; see [Usage](/docs/connect/models/#usage).

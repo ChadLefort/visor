@@ -17,7 +17,7 @@ const costLabel = (cost: number) => {
   return `$${cost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 };
 
-const cacheHitPercent = (input: number, cacheRead: number, cacheWrite: number) => {
+export const cacheHitPercent = (input: number, cacheRead: number, cacheWrite: number) => {
   const prompt = input + cacheRead + cacheWrite;
 
   return prompt > 0 ? Math.round((cacheRead / prompt) * 100) : undefined;

@@ -161,6 +161,7 @@ try {
     { seedHeavyChat },
     { seedShapedChats },
     { seedRealChat },
+    { seedUsageHistory },
     { sealedOverrides, sealedSettings },
     { CHROME },
   ] = await Promise.all([
@@ -196,6 +197,7 @@ try {
     import('./demo/heavy-chat/history'),
     import('./demo/shaped-chat/seed'),
     import('./demo/real-chat/seed'),
+    import('./demo/usage-history'),
     import('./demo/sealed'),
     import('@visor/testing/browser/chrome'),
   ]);
@@ -577,6 +579,8 @@ try {
     if (shapedChats) await seedShapedChats(app, repository);
 
     if (realChat) await seedRealChat(app, repository, realChat);
+
+    await seedUsageHistory(app);
 
     await app.memory.save({
       soul: 'You are Visor, a calm and precise assistant with a dry sense of humor. Keep answers short, say what you did, and ask before anything you cannot undo.',

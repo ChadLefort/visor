@@ -112,8 +112,6 @@
   margin-top: var(--space-1);
 }
 
-/* TanStack Charts draws in the series colors, its axis labels in the dim tone, and its tooltip as
-   the app's popovers do. */
 .server-spark,
 .server-plot {
   --ts-chart-1: var(--series-first);
@@ -121,15 +119,6 @@
   --ts-chart-3: var(--teal);
   --ts-chart-4: var(--purple);
   --ts-chart-5: var(--yellow);
-  --ts-chart-focus-fill: var(--panel);
-  --ts-chart-crosshair-marker-fill: var(--panel);
-  --ts-chart-tooltip-background: var(--panel-light);
-  --ts-chart-tooltip-color: var(--text);
-  --ts-chart-tooltip-border: 1px solid var(--border);
-  --ts-chart-tooltip-border-radius: var(--radius-sm);
-  --ts-chart-tooltip-shadow: var(--shadow-popover);
-  color: var(--dim);
-  font-size: var(--text-xs);
 }
 
 .server-plot {

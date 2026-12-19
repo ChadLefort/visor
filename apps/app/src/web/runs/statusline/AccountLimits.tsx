@@ -112,7 +112,7 @@ const staleText = (
 
 type AccountLimitProps = { account: ProviderUsageShownAccount; globalStale: boolean; now: number };
 
-const AccountLimit: React.FC<AccountLimitProps> = ({ account, globalStale, now }) => (
+export const AccountLimit: React.FC<AccountLimitProps> = ({ account, globalStale, now }) => (
   <section className="limits-account" aria-label="Usage windows">
     {account.stale && !globalStale && (
       <p className="limits-stale">{staleText(account.observedAt, now, account.errorReason)}</p>
@@ -144,7 +144,7 @@ const AccountLimit: React.FC<AccountLimitProps> = ({ account, globalStale, now }
 
 type UsageNoticesProps = { usage?: ProviderUsageSnapshot; stale?: boolean; now: number };
 
-const UsageNotices: React.FC<UsageNoticesProps> = ({ usage, stale, now }) => (
+export const UsageNotices: React.FC<UsageNoticesProps> = ({ usage, stale, now }) => (
   <>
     {!usage && <p className="limits-state">Account usage is unavailable.</p>}
     {usage?.state === 'unavailable' && (

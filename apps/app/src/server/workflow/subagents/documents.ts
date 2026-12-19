@@ -17,12 +17,14 @@ export type StoredAgent = StageAgentRecord & {
 // Tidied-up subagents leave `agents` but stay in `retired`, so the session still counts their spend.
 // The first `folded` of them are summed into `retiredUsage`, so a snapshot reads one total rather
 // than every one's usage.
-export const AgentsDoc = defineDoc<{
+type AgentsState = {
   agents: Record<string, StoredAgent>;
   retired?: ConversationId[];
   retiredUsage?: UsageState;
   folded?: number;
-}>({
+};
+
+export const AgentsDoc = defineDoc<AgentsState>({
   kind: 'durable.agents',
   version: 1,
   ...LATEST_DOC_OPTIONS,
@@ -218,8 +220,10 @@ export const readSubagentUsage = async (tx: Tx, owner: ConversationId) => {
   return usage;
 };
 
-export const subagentConversations = async (tx: Tx, owner: ConversationId) => {
-  const { agents, retired = [] } = await tx.doc(AgentsDoc, owner);
+export const agentConversations = ({ agents, retired = [] }: AgentsState) => [
+  ...Object.values(agents).map((agent) => agent.conversationId),
+  ...retired,
+];
 
-  return [...Object.values(agents).map((agent) => agent.conversationId), ...retired];
-};
+export const subagentConversations = async (tx: Tx, owner: ConversationId) =>
+  agentConversations(await tx.doc(AgentsDoc, owner));

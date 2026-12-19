@@ -28,10 +28,10 @@ import { RadioGroup } from 'react-aria-components';
 import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
+import { Sparkline } from '~/web/shared/charts/Sparkline';
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 import { useNow } from '~/web/shared/useNow';
 
-import { Sparkline } from './charts';
 import { ContainerInspector } from './ContainerInspector';
 import type { InspectedContainer } from './ContainerInspector';
 import { ContainerTable } from './ContainerTable';
@@ -138,6 +138,9 @@ const SystemCard: FC<{ system: ServerCard; range: ServerRange }> = ({ system, ra
           </span>
         </span>
         <Sparkline
+          className="server-spark"
+          max={100}
+          height={48}
           values={system.spark.map(([, value]) => value)}
           label={`CPU over the ${SERVER_RANGE_SPANS[range]}, ${formatPercent(lowOf(system))} to ${formatPercent(peakOf(system))}`}
         />

@@ -192,6 +192,7 @@ import { createTodoActions } from '~/server/todos/actions';
 import type { TodoPeers } from '~/server/todos/peer-start';
 import { createTodoStart } from '~/server/todos/start';
 import { createUploads } from '~/server/uploads/uploads';
+import { createUsageHistory } from '~/server/usage-history/service';
 import { createVault } from '~/server/vault/bitwarden';
 import { createVaultConfigStore } from '~/server/vault/config';
 import { createVaultService } from '~/server/vault/service';
@@ -1378,6 +1379,12 @@ const createApplicationReads = (
     archived: archivedOf(core, parts),
     commits: parts.commits.counts,
     models,
+    usageHistory: createUsageHistory({
+      ...core.late,
+      projects: parts.projects.readProjects,
+      models: () => core.modelState.availableModels(),
+      ...(core.options.now ? { now: core.options.now } : {}),
+    }),
     vault: core.vault,
     discord: core.discord,
     google: core.google,

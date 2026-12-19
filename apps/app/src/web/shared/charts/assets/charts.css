@@ -1,0 +1,11 @@
+.chart-theme {
+  --ts-chart-focus-fill: var(--panel);
+  --ts-chart-crosshair-marker-fill: var(--panel);
+  --ts-chart-tooltip-background: var(--panel-light);
+  --ts-chart-tooltip-color: var(--text);
+  --ts-chart-tooltip-border: 1px solid var(--border);
+  --ts-chart-tooltip-border-radius: var(--radius-sm);
+  --ts-chart-tooltip-shadow: var(--shadow-popover);
+  color: var(--dim);
+  font-size: var(--text-xs);
+}

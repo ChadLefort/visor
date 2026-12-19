@@ -4,6 +4,13 @@ import type {
   ProviderUsageLimitKind,
   ProviderUsageSnapshot,
 } from '@visor/shared/models/provider-usage';
+import { USAGE_RANGE_DAYS, UsageRangeSchema } from '@visor/shared/models/usage-history';
+import type {
+  UsageHistory,
+  UsageProviderHistory,
+  UsageRange,
+  UsageSpend,
+} from '@visor/shared/models/usage-history';
 
 const OBSERVED = '2026-10-16T12:00:00.000Z';
 
@@ -108,6 +115,108 @@ const crowdedAccounts = (): ProviderUsageSnapshot[] => {
   ];
 };
 
+const daysOf = (range: UsageRange) =>
+  Array.from({ length: USAGE_RANGE_DAYS[range] }, (_, index) => {
+    const day = new Date(Date.UTC(2026, 9, 16 - USAGE_RANGE_DAYS[range] + 1 + index));
+
+    return day.toISOString().slice(0, 10);
+  });
+
+const daily = (days: readonly string[], scale: number) =>
+  days.map((_, index) => Math.round(((index * 7) % 11) * scale * 100) / 100);
+
+const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
+
+const spendOf = (cost: number, conversations: number): UsageSpend => ({
+  cost,
+  previousCost: cost * 0.8,
+  tokens: {
+    input: cost * 40_000,
+    output: cost * 20_000,
+    cacheRead: cost * 400_000,
+    cacheWrite: cost * 10_000,
+  },
+  cacheHitPercent: 89,
+  conversations,
+});
+
+const spending = (fable: boolean) => [
+  fable
+    ? { provider: 'claude-code', label: 'Claude Code', scale: 2 }
+    : { provider: 'anthropic', label: 'Anthropic', scale: 2 },
+  { provider: 'openai-codex', label: 'Codex', scale: 0.6 },
+];
+
+const historyOf = (range: UsageRange, fable: boolean): UsageHistory => {
+  const days = daysOf(range);
+
+  const providers = spending(fable).map(({ provider, label, scale }) => {
+    const dailyCost = daily(days, scale);
+
+    return { provider, label, spend: spendOf(sum(dailyCost), 4), dailyCost };
+  });
+
+  const cost = sum(providers.map((item) => item.spend.cost));
+
+  return { range, days, totals: spendOf(cost, 6), providers };
+};
+
+const providerHistoryOf = (provider: string, range: UsageRange): UsageProviderHistory => {
+  const days = daysOf(range);
+  const spent = spending(provider === 'claude-code').find((item) => item.provider === provider);
+  const scale = spent?.scale ?? 0;
+  const opus = daily(days, scale * 0.7);
+  const haiku = daily(days, scale * 0.3);
+  const cost = sum(opus) + sum(haiku);
+
+  const model = (modelId: string, name: string, dailyCost: number[]) => ({
+    provider,
+    modelId,
+    name,
+    cost: sum(dailyCost),
+    tokens: spendOf(sum(dailyCost), 3).tokens,
+    cacheHitPercent: 89,
+    conversations: 3,
+    share: cost ? Math.round((sum(dailyCost) / cost) * 1000) / 10 : 0,
+    dailyCost,
+  });
+
+  return {
+    provider,
+    label: spent?.label ?? provider,
+    range,
+    days,
+    totals: spendOf(cost, cost ? 4 : 0),
+    ...(cost ? { busiest: { day: days.at(-2) ?? '', cost: 20 } } : {}),
+    models: cost
+      ? [
+          model('claude-opus-5-5', 'Claude Opus 5.5', opus),
+          model('claude-haiku-5-5', 'Claude Haiku 5.5', haiku),
+        ]
+      : [],
+    dailyTokens: {
+      input: daily(days, scale * 40_000),
+      output: daily(days, scale * 20_000),
+      cacheRead: daily(days, scale * 400_000),
+      cacheWrite: daily(days, scale * 10_000),
+    },
+    places: cost
+      ? [
+          { kind: 'project', name: 'test-chambers', cost: cost * 0.6 },
+          {
+            kind: 'conversation',
+            name: 'Fix the login redirect loop',
+            key: 'TEST-428',
+            cost: cost * 0.2,
+          },
+        ]
+      : [],
+  };
+};
+
+const rangeOf = (url: URL) =>
+  UsageRangeSchema.safeParse(url.searchParams.get('range')).data ?? '30d';
+
 export const usageBackend = ({
   held,
   banked = false,
@@ -175,9 +284,26 @@ export const usageBackend = ({
   });
 
   return async (request: Request) => {
-    const path = new URL(request.url).pathname;
+    const url = new URL(request.url);
+    const spentThrough = /^\/api\/usage\/history\/([\w-]+)$/.exec(url.pathname)?.[1];
 
-    if (path !== '/api/usage') return undefined;
+    if (url.pathname === '/api/usage/history') {
+      await held;
+
+      return Response.json(
+        none
+          ? { ...historyOf(rangeOf(url), fable), providers: [] }
+          : historyOf(rangeOf(url), fable),
+      );
+    }
+
+    if (spentThrough) {
+      await held;
+
+      return Response.json(providerHistoryOf(spentThrough, rangeOf(url)));
+    }
+
+    if (url.pathname !== '/api/usage') return undefined;
 
     await held;
 

@@ -77,7 +77,7 @@ const account = (
     percentage,
     percentageMeaning: 'used',
     resetLabel: resetIn(startedAt, resetMinutes),
-    resetAt: null,
+    resetAt: new Date(startedAt + resetMinutes * 60_000).toISOString(),
   })),
 });
 

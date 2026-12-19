@@ -10,37 +10,9 @@ import { Bone } from '@visor/ui/feedback/Skeleton';
 import { useId } from 'react';
 import type { FC, ReactNode } from 'react';
 
+import '~/web/shared/charts/assets/charts.css';
+
 type Reading = { at: Date; value: number; series: string };
-
-type SparklineProps = { values: readonly number[]; label: string };
-
-const sparkChart = (values: readonly number[]) => {
-  const rows = values.map((value, index) => ({ index, value: Math.min(100, Math.max(0, value)) }));
-
-  return defineChart({
-    marks: [
-      areaY(rows, { x: 'index', y: 'value', fillOpacity: 0.1 }),
-      lineY(rows, { x: 'index', y: 'value', strokeWidth: 2 }),
-    ],
-    scales: {
-      x: { scale: scaleLinear().domain([0, Math.max(1, rows.length - 1)]) },
-      y: { scale: scaleLinear().domain([0, 100]) },
-    },
-    guides: false,
-    margin: 0,
-    focus: false,
-  });
-};
-
-export const Sparkline: FC<SparklineProps> = ({ values, label }) => (
-  <Chart
-    definition={sparkChart(values)}
-    className="server-spark"
-    height={48}
-    initialWidth={320}
-    ariaLabel={label}
-  />
-);
 
 export type ChartTone = 'first' | 'second' | 'third' | 'fourth' | 'fifth';
 
@@ -276,7 +248,7 @@ export const LineChart: FC<LineChartProps> = (props) => {
       </header>
       <Chart
         definition={lineChart(props)}
-        className="server-plot"
+        className="server-plot chart-theme"
         height={HEIGHT}
         initialWidth={640}
         ariaLabel={summary}
