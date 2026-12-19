@@ -1,11 +1,16 @@
 import { useDebouncer } from '@tanstack/react-pacer/debouncer';
-import { HOME_CARDS_MAX, HomeCardKindSchema } from '@visor/shared/home/home-cards';
+import {
+  DEFAULT_HOME_USAGE_CORNER,
+  HOME_CARDS_MAX,
+  HomeCardKindSchema,
+} from '@visor/shared/home/home-cards';
 import type { HomeCard, HomeCardKind } from '@visor/shared/home/home-cards';
 import { toast } from '@visor/ui/toasts/toast';
 import { useState } from 'react';
 import * as z from 'zod/mini';
 
 import { HOME_CARD_INFO } from '~/web/home/home-card-kinds';
+import { useHomeUsageCorner } from '~/web/home/home-layout';
 import { useSettingChanges } from '~/web/settings/setting-changes';
 
 import {
@@ -63,6 +68,8 @@ const useHomeSave = (cards: readonly HomeCard[]) => {
   const changes = useSettingChanges();
   const { saved, shown, setAhead } = useAheadCards(cards);
   const before = isDefault(cards) ? undefined : [...cards];
+  const corner = useHomeUsageCorner();
+  const usageBefore = corner === DEFAULT_HOME_USAGE_CORNER ? undefined : corner;
 
   const send = (next: readonly HomeCard[], failed = "save Home's cards") => {
     if (!sameCards(next, saved)) changes.set('homeCards', [...next], failed);
@@ -73,11 +80,15 @@ const useHomeSave = (cards: readonly HomeCard[]) => {
     onUnmount: (debouncer) => debouncer.flush(),
   });
 
-  const offerUndo = (text: string) =>
+  const offerUndo = (text: string, usage = false) =>
     toast.show(text, {
       action: {
         label: 'Undo',
-        onPress: () => changes.set('homeCards', before, "put Home's cards back"),
+        onPress: () => {
+          changes.set('homeCards', before, "put Home's cards back");
+
+          if (usage) changes.set('homeUsage', usageBefore, 'put the usage ring back');
+        },
       },
     });
 
@@ -107,10 +118,13 @@ const useHomeSave = (cards: readonly HomeCard[]) => {
   const resetSaved = () => {
     batch.cancel();
 
-    if (!before) return;
+    if (!before && !usageBefore) return;
 
     changes.set('homeCards', undefined, 'reset Home');
-    offerUndo('Home is back to its first cards.');
+
+    if (usageBefore) changes.set('homeUsage', undefined, 'reset the usage ring');
+
+    offerUndo('Home is back to its first cards.', Boolean(usageBefore));
   };
 
   return { shown, save, undoable, defer, resetSaved, flush: batch.flush };

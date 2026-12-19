@@ -2,7 +2,7 @@
 import { expect, test } from 'bun:test';
 
 import { act, screen, waitFor, within } from '@testing-library/react';
-import type { StoredHomeCard } from '@visor/shared/home/home-cards';
+import type { HomeUsageCorner, StoredHomeCard } from '@visor/shared/home/home-cards';
 
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 import { renderSettings } from '~/web/settings/settings-page.fixture';
@@ -16,15 +16,15 @@ const SAVED: StoredHomeCard[] = [
   { id: 'todos', kind: 'todos' },
 ];
 
-const openWith = async (cards: StoredHomeCard[]) => {
+const openWith = async (cards: StoredHomeCard[], usage?: HomeUsageCorner) => {
   const settings = fakeSettings({
     ...settingsFixture,
-    settings: { ...settingsFixture.settings, homeCards: cards },
+    settings: { ...settingsFixture.settings, homeCards: cards, homeUsage: usage },
   });
 
   const view = await renderSettings('/settings/home', settings.handleRequest, {
     ...settingsDashboard,
-    home: { cards },
+    home: { cards, usage },
   });
 
   const grid = await waitFor(() => screen.getByRole('group', { name: 'Cards on Home' }));
@@ -85,4 +85,21 @@ test('the usage ring rests top right and moves to the corner picked', async () =
   await waitFor(() => expect(settings.saves).toHaveLength(1));
   expect(settings.saves[0]?.settings.homeUsage).toBe('top-left');
   expect(settings.saves[0]?.settings.homeCards).toEqual(SAVED);
+});
+
+test('Reset puts the usage ring back top right, and Undo brings back its corner', async () => {
+  const { settings, view } = await openWith(SAVED, 'top-left');
+
+  await view.user.click(screen.getByRole('button', { name: 'Reset' }));
+  await waitFor(() => expect(settings.saves).toHaveLength(2));
+  expect(settings.saves[1]?.settings.homeUsage).toBeUndefined();
+  expect(screen.getByRole('radio', { name: 'Top right' })).toHaveProperty('checked', true);
+  await view.user.click(await waitFor(() => screen.getByRole('button', { name: 'Undo' })));
+  await waitFor(() => expect(settings.snapshot().settings.homeUsage).toBe('top-left'));
+});
+
+test('a Home with only its usage ring moved can still be reset', async () => {
+  await openWith([], 'off');
+
+  expect(screen.getByRole('button', { name: 'Reset' })).toHaveProperty('disabled', false);
 });

@@ -1,11 +1,12 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
+import { DEFAULT_HOME_USAGE_CORNER } from '@visor/shared/home/home-cards';
 import type { HomeCard } from '@visor/shared/home/home-cards';
 import { useMediaQuery } from '@visor/ui/responsive/media-query';
 import type { FC } from 'react';
 import * as z from 'zod/mini';
 
 import { useDashboard } from '~/web/data/dashboard';
-import { hiddenBy, useHomeCards } from '~/web/home/home-layout';
+import { hiddenBy, useHomeCards, useHomeUsageCorner } from '~/web/home/home-layout';
 import { useViewsOff } from '~/web/views/useViews';
 
 import { useCardSources } from './card-sources';
@@ -41,6 +42,7 @@ const usePicked = () => {
 
 const useEditor = () => {
   const saved = useHomeCards();
+  const corner = useHomeUsageCorner();
   const off = useViewsOff();
   const dashboard = useDashboard().data;
   const sources = useCardSources(dashboard, saved);
@@ -65,7 +67,7 @@ const useEditor = () => {
 
   return {
     cards,
-    isDefault: isDefault(saved),
+    isDefault: isDefault(saved) && corner === DEFAULT_HOME_USAGE_CORNER,
     picked,
     pick,
     edits,
