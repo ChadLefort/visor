@@ -1081,6 +1081,47 @@ input[data-vim]:not([data-vim='insert']) {
   }
 }
 
+.mascot-mark[data-dilated] .mascot-wide {
+  visibility: visible;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mascot-mark {
+    scale: var(--voice-swell, 1);
+    transition: scale 120ms ease-out;
+  }
+}
+
+.mascot-hero {
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  place-items: center;
+}
+
+.mascot-halo {
+  position: absolute;
+  z-index: -1;
+  top: calc(50% + var(--halo-below));
+  left: 50%;
+  width: var(--halo-across);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--halo-fill);
+  pointer-events: none;
+  translate: -50% -50%;
+}
+
+.mascot-hop {
+  display: grid;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .mascot-halo {
+    display: none;
+  }
+}
+
 /*
  * Toasts: news about something the owner just did, or that happened in the background, on a plain
  * panel whatever their kind; the icon and the words carry it. Top right on a wide screen, clear of

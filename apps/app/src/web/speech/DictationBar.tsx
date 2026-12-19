@@ -1,5 +1,6 @@
 import { LoadingRing } from '@visor/ui/feedback/LoadingRing';
-import { MascotMark } from '@visor/ui/marks/MascotMark';
+import { LiveMascot } from '@visor/ui/marks/LiveMascot';
+import type { MascotState } from '@visor/ui/marks/mascot-life';
 import type { FC, ReactNode } from 'react';
 
 import './assets/dictation.css';
@@ -7,13 +8,26 @@ import './assets/dictation.css';
 type DictationBarProps = {
   levels: number[];
   label: string;
+  state: MascotState;
   working?: boolean;
   children?: ReactNode;
 };
 
-export const DictationBar: FC<DictationBarProps> = ({ levels, label, working, children }) => (
+const loudness = (levels: number[]) => {
+  const recent = levels.slice(-4);
+
+  return recent.reduce((sum, level) => sum + level, 0) / Math.max(1, recent.length);
+};
+
+export const DictationBar: FC<DictationBarProps> = ({
+  levels,
+  label,
+  state,
+  working,
+  children,
+}) => (
   <div className="dictation-bar" data-working={working || undefined}>
-    <MascotMark size={24} />
+    <LiveMascot size={24} state={state} level={loudness(levels)} />
     {working ? (
       <LoadingRing />
     ) : (

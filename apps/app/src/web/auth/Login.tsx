@@ -13,7 +13,8 @@ import { Input } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { draftForm, onDraftSubmit } from '@visor/ui/forms/form';
 import { PasswordField } from '@visor/ui/forms/PasswordField';
-import { MascotMark } from '@visor/ui/marks/MascotMark';
+import { LiveMascot } from '@visor/ui/marks/LiveMascot';
+import { eyeOf, readAlong } from '@visor/ui/marks/mascot-eye';
 import { ArrowRight, Check, Fingerprint, KeyRound } from 'lucide-react';
 import { lazy, Suspense, useState, useSyncExternalStore } from 'react';
 import type { FC } from 'react';
@@ -27,7 +28,6 @@ import {
 } from 'react-aria-components';
 
 import '@visor/ui/controls/assets/checkbox.css';
-import { eyeOf, readAlong } from '~/web/shared/mascot-eye';
 import { TypedText } from '~/web/shared/TypedText';
 
 import {
@@ -358,7 +358,7 @@ export const Login: FC = () => {
   return (
     <main className="login-page">
       <div className="login-brand" ref={readName}>
-        <MascotMark size={96} />
+        <LiveMascot size={96} state={flow.busy ? 'thinking' : 'idle'} />
         <TypedText text={NAME} className="login-name" keepCaret />
       </div>
       {flow.challenge ? (

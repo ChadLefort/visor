@@ -8,7 +8,7 @@ import { conversationDirectory } from '@visor/shared/code/file-mentions';
 import { voiceRoles } from '@visor/shared/speech/voice-roles';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
-import { MascotMark } from '@visor/ui/marks/MascotMark';
+import { LiveMascot } from '@visor/ui/marks/LiveMascot';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { scrollDistance } from '@visor/ui/vim/scroll-distance';
@@ -403,7 +403,7 @@ const EarlierMessages = ({ earlier }: { earlier: Earlier }) => {
 const ConversationWelcome = () => (
   <div className="conversation-welcome">
     <span className="agent-avatar">
-      <MascotMark />
+      <LiveMascot />
     </span>
     <h3>No messages</h3>
     <p>Send a message to begin.</p>

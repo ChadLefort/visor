@@ -1,4 +1,5 @@
 import { IconButton } from '@visor/ui/controls/controls';
+import type { MascotState } from '@visor/ui/marks/mascot-life';
 import { Check, Mic, MicOff, X } from 'lucide-react';
 import { ToggleButton } from 'react-aria-components';
 
@@ -27,10 +28,28 @@ const VOICE_LABELS: Record<VoicePhase, string> = {
   muted: 'Muted',
 };
 
+const DICTATION_MASCOT: Record<DictationPhase, MascotState> = {
+  idle: 'idle',
+  starting: 'idle',
+  recording: 'listening',
+  preparing: 'thinking',
+  transcribing: 'thinking',
+};
+
+const VOICE_MASCOT: Record<VoicePhase, MascotState> = {
+  off: 'idle',
+  starting: 'idle',
+  listening: 'listening',
+  transcribing: 'thinking',
+  talking: 'speaking',
+  muted: 'idle',
+};
+
 const VoiceModeBar = ({ voice }: { voice: NonNullable<Dictating['voice']> }) => (
   <DictationBar
     levels={voice.levels}
     label={VOICE_LABELS[voice.phase]}
+    state={VOICE_MASCOT[voice.phase]}
     working={voice.phase === 'starting' || voice.phase === 'transcribing'}
   >
     <ToggleButton
@@ -58,6 +77,7 @@ export const ComposerDictation = ({ dictating }: { dictating: Dictating }) => {
     <DictationBar
       levels={dictation.levels}
       label={DICTATION_LABELS[dictation.phase]}
+      state={DICTATION_MASCOT[dictation.phase]}
       working={!recording}
     >
       {recording && (

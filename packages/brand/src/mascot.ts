@@ -73,7 +73,7 @@ export const MASCOT_PARTS = {
 
 const RUN = /M(\d+) (\d+)h(\d+)/g;
 
-const runs = (d: string) =>
+export const runs = (d: string) =>
   [...d.matchAll(RUN)].flatMap(([, x, y, width]) =>
     Array.from({ length: Number(width) }, (_, step) => [Number(x) + step, Number(y)] as const),
   );

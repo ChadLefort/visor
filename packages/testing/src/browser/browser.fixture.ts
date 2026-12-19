@@ -251,6 +251,9 @@ export const animationsDone = (element: Locator) =>
     Promise.all(
       root
         .getAnimations({ subtree: true })
+        // oxlint-disable-next-line visor/comments -- Web Animations never settles finished for an endless animation
+        // An endless one, like a loading ring's turn or the mascot's float, never finishes.
+        .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
         // One cancelled part way, as when what it animated went away, is done too.
         .map((animation) => animation.finished.catch(() => undefined)),
     ).then(() => undefined),

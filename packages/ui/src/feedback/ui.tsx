@@ -4,7 +4,7 @@ import { Radio } from 'lucide-react';
 import { lazy, Suspense } from 'react';
 import type { ReactNode } from 'react';
 
-import { ScanningMark } from '../marks/MascotMark';
+import { LiveMascot } from '../marks/LiveMascot';
 import { useWorkingPet } from '../pets/useWorkingPet';
 import { LoadingRing } from './LoadingRing';
 import { Bone, lineWidth, range, skeleton, wave } from './Skeleton';
@@ -83,7 +83,7 @@ const keepTime = (screen: HTMLDivElement | null) => {
 
 export const StartupLoading = ({ label, quiet }: { label: string; quiet?: boolean }) => (
   <div ref={keepTime} className="full-loading" role="status" aria-label={label}>
-    {!quiet && <ScanningMark className="startup-mark" size={STARTUP_MARK_SIZE} />}
+    {!quiet && <LiveMascot className="startup-mark" size={STARTUP_MARK_SIZE} state="thinking" />}
   </div>
 );
 
