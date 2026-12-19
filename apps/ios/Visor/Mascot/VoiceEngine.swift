@@ -18,7 +18,7 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
   }
 
   private let engine = AVAudioEngine()
-  private let voice = AVAudioPlayerNode()
+  private let voice = VoicePlayback()
   private var input: AsyncStream<AnalyzerInput>.Continuation?
   private var analyzer: SpeechAnalyzer?
   private var audioUse: AudioSession.Use?
@@ -231,11 +231,7 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
       converter = built
     }
 
-    if withPlayback {
-      if voice.engine == nil { engine.attach(voice) }
-
-      try engine.connectNode(voice, to: engine.mainMixerNode, format: nil)
-    }
+    if withPlayback { try voice.connect(to: engine) }
 
     try engine.inputNode.installAudioTap(onBus: 0, bufferSize: 2048, format: hardware) { [weak self] tapped, when in
       guard let self else { return }
@@ -429,7 +425,7 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
     else { throw CocoaError(.fileReadCorruptFile) }
 
     try clip.read(into: buffer)
-    try await play(buffer)
+    try await voice.play([buffer])
   }
 
   func say(_ text: String) async throws {
@@ -453,26 +449,15 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
       }
     }
 
-    for buffer in buffers where voice.engine != nil && !Task.isCancelled {
-      try await play(buffer)
-    }
+    guard voice.isConnected, !buffers.isEmpty, !Task.isCancelled else { return }
+
+    try await voice.play(buffers)
   }
 
-  private func play(_ buffer: AVAudioPCMBuffer) async throws {
-    let output = engine.mainMixerNode.outputFormat(forBus: 0)
-    let ready = PCM.convert(buffer, with: AVAudioConverter(from: buffer.format, to: output), to: output) ?? buffer
-
-    try voice.playAudio()
-
-    await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
-      voice.scheduleBuffer(ready, completionCallbackType: .dataPlayedBack) { _ in done.resume() }
-    }
-  }
-
-  func hush() { voice.stop() }
+  func hush() { voice.hush() }
 
   func stop() {
-    if voice.engine != nil { voice.stop() }
+    if voice.isConnected { voice.hush() }
 
     stopInput()
 
