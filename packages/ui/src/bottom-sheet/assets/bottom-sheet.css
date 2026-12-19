@@ -62,8 +62,23 @@
   top: 100%;
   height: var(--space-5);
   background: linear-gradient(var(--panel), transparent);
+  opacity: 0;
   content: '';
   pointer-events: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  .bottom-sheet-heading::after {
+    animation: bottom-sheet-scrolled linear both;
+    animation-timeline: scroll(nearest block);
+    animation-range: 0 var(--space-5);
+  }
+}
+
+@keyframes bottom-sheet-scrolled {
+  to {
+    opacity: 1;
+  }
 }
 
 .bottom-sheet-heading h2 {

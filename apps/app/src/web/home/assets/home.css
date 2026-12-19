@@ -348,11 +348,21 @@
 
 .home-customize {
   position: absolute;
-  inset-block-start: var(--space-2);
+  inset-block-start: 6px;
   inset-inline-end: var(--space-2);
   z-index: 1;
+  display: grid;
+  place-items: center;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  padding: 0;
   border-radius: 50%;
   background: var(--bg);
+}
+
+.home-customize[data-hovered],
+.home-customize:hover {
+  background: linear-gradient(var(--surface-hover), var(--surface-hover)) var(--bg);
 }
 
 .home-usage {
@@ -361,8 +371,8 @@
   z-index: 1;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: var(--touch-target);
+  height: var(--touch-target);
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -379,7 +389,7 @@
 }
 
 .home-usage[data-corner='top-right'] {
-  inset-inline-end: calc(var(--space-2) + 36px + var(--space-1));
+  inset-inline-end: calc(var(--space-2) + var(--touch-target) + var(--space-1));
 }
 
 .home-usage[data-hovered] {
