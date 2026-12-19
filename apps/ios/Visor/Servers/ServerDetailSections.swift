@@ -10,7 +10,6 @@ struct ServerStatusSection: View {
         ViewThatFits(in: .horizontal) {
           HStack(spacing: 12) {
             pill
-            temperature
             facts
             HStack(spacing: 6) { badges }.fixedSize()
           }
@@ -29,7 +28,9 @@ struct ServerStatusSection: View {
     VStack(alignment: .leading, spacing: 8) {
       HStack(spacing: 10) {
         pill
-        temperature
+        #if !os(macOS)
+          temperature
+        #endif
         Spacer(minLength: 0)
       }
 

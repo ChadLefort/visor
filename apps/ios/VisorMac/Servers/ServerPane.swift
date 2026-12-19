@@ -25,7 +25,8 @@ struct ServerPane: View {
               .foregroundStyle(Palette.text).lineLimit(1)
               .accessibilityAddTraits(.isHeader)
             Spacer(minLength: Space.md)
-            DeskSegments(label: "Range", selection: $range, choices: ServerRanges.all.map { ($0, $0) })
+            DeskSegments(
+              label: "Range", selection: $range, choices: ServerRanges.all.map { ($0, ServerRanges.label($0)) })
 
             Button("Close", systemImage: "xmark", action: close)
               .buttonStyle(ToolbarButtonStyle(iconOnly: true))

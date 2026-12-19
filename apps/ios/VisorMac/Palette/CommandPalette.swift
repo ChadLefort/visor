@@ -10,8 +10,12 @@ struct CommandPalette: View {
   @State private var scope = PaletteScope.all
   @FocusState private var typing: Bool
   @State private var hovered: String?
-  @State private var height: CGFloat = 900
+  @State private var frame = CGRect(x: 0, y: 0, width: 1440, height: 900)
+  @State private var acting = false
+  @State private var prompt: ConversationPrompt?
+  @State private var prompted: Ticket?
   private static let rowHeight: CGFloat = 36
+  private static let width: CGFloat = 760
 
   var body: some View {
     let results = PaletteResults(app: app, query: query, search: search)
@@ -25,114 +29,106 @@ struct CommandPalette: View {
       VStack(spacing: 0) {
         field(entries, current: current)
 
-        scopes.padding(.bottom, Space.sm)
+        PaletteScopes(scope: $scope, shown: shownScopes)
 
-        Rectangle().fill(Palette.text.opacity(0.1)).frame(height: 1)
+        Rectangle().fill(Palette.text.opacity(0.08)).frame(height: 1)
 
         ScrollViewReader { scroller in
           ScrollView {
             list(sections, current: current, results: results)
           }
           .contentMargins(.bottom, Space.xl, for: .scrollContent)
-          .frame(maxHeight: min(520, height * 0.5))
-          .fixedSize(horizontal: false, vertical: true)
-          .mask {
-            VStack(spacing: 0) {
-              Color.black
-              LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: Space.xl)
-            }
-          }
+          .fadesAtFoot()
           .onChange(of: current?.id) { _, id in if let id { scroller.scrollTo(id) } }
         }
+        .frame(maxHeight: .infinity)
 
-        Rectangle().fill(Palette.text.opacity(0.1)).frame(height: 1)
-
-        footer(current)
+        PaletteBar(primary: current.map(primary), acting: $acting) {
+          if let current { run(current) }
+        }
       }
-      .padding(Space.xs)
-      .frame(width: 680)
-      .background(Palette.panel, in: .rect(cornerRadius: Space.cardRadius))
-      .background(Palette.bg, in: .rect(cornerRadius: Space.cardRadius))
-      .overlay { RoundedRectangle(cornerRadius: Space.cardRadius).strokeBorder(Palette.text.opacity(0.1)) }.padding(
-        .top, 96)
+      .overlay(alignment: .bottomTrailing) {
+        PaletteActions(acting: $acting) {
+          if let current { actions(for: current) }
+        }
+      }
+      .animation(DeskMotion.hover, value: acting)
+      .frame(width: Self.width, height: PaletteFrame.height(in: frame.maxY))
+      .glassPanel(radius: Space.xl, tint: 0.9)
+      .padding(.top, PaletteFrame.top(in: frame.maxY))
+      .modifier(PalettePrompts(item: prompted, prompt: $prompt))
     }
-    .onGeometryChange(for: CGFloat.self) {
-      $0.size.height
+    .ignoresSafeArea()
+    .onGeometryChange(for: CGRect.self) {
+      $0.frame(in: .global)
     } action: {
-      height = $0
+      frame = $0
     }
     .onAppear { typing = true }
+    #if DEBUG
+      .showsForCapture("palette-actions") { acting = true }
+    #endif
     .task(id: query) { await search.run(query, app: app) }
-    .onChange(of: query) { picked = nil }
+    .onChange(of: query) {
+      picked = nil
+      acting = false
+    }
     .onChange(of: scope) { picked = nil }
   }
 
-  private var scopes: some View {
-    let shown = PaletteScope.allCases.filter { $0.place.map(app.reachable) ?? true }
-
-    return DeskSegments(label: "Search category", selection: $scope, choices: shown.map { ($0, $0.title) })
-      .frame(maxWidth: .infinity, alignment: .leading)
-  }
-
-  private func footer(_ current: PaletteEntry?) -> some View {
-    HStack {
-      Spacer()
-
-      Button {
-        if let current { run(current) }
-      } label: {
-        Label("Open", systemImage: "return").labelStyle(OpenLabelStyle())
-      }
-      .buttonStyle(BoardButtonStyle(prominent: true))
-      .disabled(current == nil)
-    }
-    .padding(.top, Space.sm)
-    .padding(.bottom, Space.xxs)
-    .padding(.horizontal, Space.sm)
+  private var shownScopes: [PaletteScope] {
+    PaletteScope.allCases.filter { $0.place.map(app.reachable) ?? true }
   }
 
   private func field(_ entries: [PaletteEntry], current: PaletteEntry?) -> some View {
     HStack(spacing: Space.sm) {
       Image(systemName: "magnifyingglass")
-        .font(.system(size: 14))
+        .font(.system(size: 17))
         .foregroundStyle(Palette.muted)
         .frame(width: 20, height: 20)
         .accessibilityHidden(true)
 
-      TextField("Go to a page, chat or ticket", text: $query)
+      TextField("Search Visor…", text: $query)
         .textFieldStyle(.plain)
-        .font(.system(size: 16))
+        .font(.system(size: 18))
         .focused($typing)
         .autocorrectionDisabled()
         .onSubmit { if let current { run(current) } }
         .onKeyPress(.downArrow) { step(1, entries, from: current) }
         .onKeyPress(.upArrow) { step(-1, entries, from: current) }
         .onKeyPress(keys: [.tab]) { press in cycle(press.modifiers.contains(.shift) ? -1 : 1) }
+        .onKeyPress(keys: ["k"]) { press in
+          guard press.modifiers == .command, current != nil else { return .ignored }
+
+          acting.toggle()
+
+          return .handled
+        }
         .onKeyPress(.escape) {
-          close()
+          if acting { acting = false } else { close() }
 
           return .handled
         }
         .foregroundStyle(Palette.text)
         .accessibilityAddTraits(.isSearchField)
     }
-    .padding(.horizontal, Space.sm)
-    .frame(height: 48)
+    .padding(.horizontal, Space.md)
+    .frame(height: 56)
   }
 
   private func list(_ sections: [PaletteSection], current: PaletteEntry?, results: PaletteResults) -> some View {
-    LazyVStack(alignment: .leading, spacing: 2) {
+    LazyVStack(alignment: .leading, spacing: 0) {
       if sections.isEmpty {
         Text("Nothing matches \(query)").font(.system(size: 13)).foregroundStyle(Palette.dim).padding(Space.sm)
       }
 
       ForEach(sections, id: \.title) { section in
         Text(section.title)
-          .font(.system(size: 12.5, weight: .medium))
+          .font(.system(size: 12))
           .foregroundStyle(Palette.dim)
           .accessibilityAddTraits(.isHeader)
-          .padding(.horizontal, Space.sm)
-          .padding(.top, section.title == sections.first?.title ? Space.xs : Space.md)
+          .padding(.horizontal, Space.xs)
+          .padding(.top, section.title == sections.first?.title ? Space.xs : Space.sm)
           .padding(.bottom, Space.xxs)
 
         if let note = section.note {
@@ -157,13 +153,14 @@ struct CommandPalette: View {
         }
       }
     }
+    .padding(.horizontal, Space.xs)
     .padding(.top, Space.xxs)
     .padding(.bottom, Space.xs)
   }
 
   private func row(_ entry: PaletteEntry, highlighted: Bool, results: PaletteResults) -> some View {
     HStack(spacing: Space.sm) {
-      mark(entry).frame(width: 20, height: 20).accessibilityHidden(true)
+      mark(entry).frame(width: 18, height: 18).accessibilityHidden(true)
 
       Text(results.lit(entry.label)).font(.system(size: 14)).foregroundStyle(Palette.text).lineLimit(1)
 
@@ -173,18 +170,35 @@ struct CommandPalette: View {
         if entry.id.hasPrefix(Self.command) {
           KeyCap(text: detail)
         } else {
-          Text(detail).font(.system(size: 12.5)).foregroundStyle(Palette.dim).lineLimit(1)
+          Text(detail).font(.system(size: 14)).foregroundStyle(Palette.muted).lineLimit(1)
         }
       }
     }
-    .padding(.horizontal, Space.sm)
+    .padding(.horizontal, Space.xs)
     .frame(minHeight: Self.rowHeight)
-    .background(fill(highlighted: highlighted, hovered: hovered == entry.id), in: .rect(cornerRadius: Space.rowRadius))
+    .background(fill(highlighted: highlighted, hovered: hovered == entry.id), in: .rect(cornerRadius: Space.sm))
     .contentShape(.rect)
   }
 
   private func fill(highlighted: Bool, hovered: Bool) -> Color {
-    highlighted ? Palette.accent.opacity(0.16) : Palette.text.opacity(hovered ? 0.05 : 0)
+    Palette.text.opacity(highlighted ? 0.08 : hovered ? 0.04 : 0)
+  }
+
+  private func primary(_ entry: PaletteEntry) -> String {
+    entry.id.hasPrefix(Self.command) ? "Run" : "Open"
+  }
+
+  @ViewBuilder
+  private func actions(for entry: PaletteEntry) -> some View {
+    Button(primary(entry), systemImage: "arrow.up.forward.square") { run(entry) }
+
+    if case .status(let item) = entry.mark {
+      Divider()
+      ConversationActionItems(item: item) {
+        prompted = item
+        prompt = $0
+      }
+    }
   }
 
   @ViewBuilder
@@ -257,7 +271,7 @@ struct CommandPalette: View {
   }
 
   private func cycle(_ by: Int) -> KeyPress.Result {
-    let shown = PaletteScope.allCases.filter { $0.place.map(app.reachable) ?? true }
+    let shown = shownScopes
     let index = shown.firstIndex(of: scope) ?? 0
 
     scope = shown[(index + by + shown.count) % shown.count]
@@ -271,49 +285,4 @@ struct CommandPalette: View {
   }
 
   private func close() { app.paletteOpen = false }
-}
-
-private struct OpenLabelStyle: LabelStyle {
-  func makeBody(configuration: Configuration) -> some View {
-    HStack(spacing: Space.xs) {
-      configuration.title
-      configuration.icon.font(.system(size: 12, weight: .semibold))
-    }
-  }
-}
-
-private enum PaletteScope: CaseIterable {
-  case all, chats, tickets, projects, jira, github, actions
-
-  var title: String {
-    switch self {
-    case .all: "All"
-    case .chats: "Chats"
-    case .tickets: "Tickets"
-    case .projects: "Projects"
-    case .jira: "Jira"
-    case .github: "GitHub"
-    case .actions: "Actions"
-    }
-  }
-
-  var place: Place? {
-    switch self {
-    case .jira: .jira
-    case .github: .github
-    default: nil
-    }
-  }
-
-  func shows(_ section: PaletteSection) -> Bool {
-    switch self {
-    case .all: true
-    case .chats: ["Recent chats", "Chats", "This chat", "Linked", "Archived"].contains(section.title)
-    case .tickets: ["Tickets", "This conversation", "Archived"].contains(section.title)
-    case .projects: section.title == "Projects"
-    case .jira: section.title == "Jira"
-    case .github: section.title == "GitHub"
-    case .actions: ["Actions", "Go to", "Commands"].contains(section.title)
-    }
-  }
 }

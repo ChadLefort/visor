@@ -23,6 +23,13 @@ struct TodosView: View {
       .pageTitle("Todos", subtitle: app.dashboard == nil ? nil : "\(todos.filter { !$0.done }.count) open")
       .toolbar { tools(work: work, jira: jira) }
       .task(id: app.dashboard?.todos) { await progress.load(app) }
+      #if DEBUG
+        // oxlint-disable-next-line visor/comments -- -todoOpen is passed by the screenshot capture scripts
+        /// For screenshots: `-todoOpen YES` opens the first open todo's drawer once the todos load.
+        .onChange(of: todos.isEmpty, initial: true) {
+          if UserDefaults.standard.bool(forKey: "todoOpen") { opened = todos.first { !$0.done } }
+        }
+      #endif
       .task { await settings.load(app.client) { try await $0.settings() } }
   }
 
@@ -280,7 +287,7 @@ extension View {
   fileprivate func todoPageRow(top: CGFloat = 0, bottom: CGFloat = 0) -> some View {
     padding(.top, top)
       .padding(.bottom, bottom)
-      .listRowInsets(EdgeInsets())
+      .listRowInsets(CardSlice.flush)
       .listRowBackground(Color.clear)
       .listRowSeparator(.hidden)
       .selectionDisabled()
@@ -289,9 +296,12 @@ extension View {
   fileprivate func todoHeadingRow() -> some View { todoPageRow(top: TodosView.headingTop, bottom: Space.xxs) }
 
   fileprivate func todoRow() -> some View {
-    listRowInsets(EdgeInsets(top: Space.xxs, leading: 0, bottom: Space.xxs, trailing: 0))
-      .listRowBackground(Color.clear)
-      .listRowSeparator(.hidden)
+    listRowInsets(
+      EdgeInsets(
+        top: Space.xxs, leading: CardSlice.flush.leading, bottom: Space.xxs, trailing: CardSlice.flush.trailing)
+    )
+    .listRowBackground(Color.clear)
+    .listRowSeparator(.hidden)
   }
 }
 

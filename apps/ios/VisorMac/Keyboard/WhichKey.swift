@@ -12,9 +12,9 @@ struct WhichKey: View {
       Text(pressed.map(\.macLabel).joined(separator: " ")).heading()
 
       Grid(alignment: .leading, horizontalSpacing: Space.sm, verticalSpacing: Space.xs) {
-        ForEach(entries, id: \.key) { entry in
+        ForEach(entries, id: \.label) { entry in
           GridRow {
-            KeyCap(text: entry.key)
+            HStack(spacing: Space.xxs) { ForEach(entry.keys, id: \.self) { KeyCap(text: $0, tint: Palette.teal) } }
             Text(entry.leads ? "+\(entry.label)" : entry.label)
               .font(.system(size: 13))
               .foregroundStyle(entry.leads ? Palette.accent : Palette.text)
@@ -33,7 +33,7 @@ struct WhichKey: View {
   }
 
   private struct Entry {
-    let key: String
+    var keys: [String]
     let label: String
     let leads: Bool
   }
@@ -46,10 +46,15 @@ struct WhichKey: View {
       for sequence in keys.sequences(action.id) where sequence.count > pressed.count && sequence.starts(with: pressed) {
         let key = sequence[pressed.count].macLabel
         let leads = sequence.count > pressed.count + 1
+        let label = leads ? action.chain ?? action.label : action.label
 
-        guard !entries.contains(where: { $0.key == key }) else { continue }
+        guard !entries.contains(where: { $0.keys.contains(key) }) else { continue }
 
-        entries.append(Entry(key: key, label: leads ? action.chain ?? action.label : action.label, leads: leads))
+        if let at = entries.firstIndex(where: { $0.label == label && $0.leads == leads }) {
+          entries[at].keys.append(key)
+        } else {
+          entries.append(Entry(keys: [key], label: label, leads: leads))
+        }
       }
     }
 
@@ -59,16 +64,17 @@ struct WhichKey: View {
 
 struct KeyCap: View {
   let text: String
+  var tint = Palette.muted
 
   var body: some View {
     Text(text)
       .font(.mono(12))
-      .foregroundStyle(Palette.text)
+      .foregroundStyle(tint)
       .lineLimit(1)
       .fixedSize()
-      .padding(.horizontal, 7)
-      .frame(minWidth: 26, minHeight: 24)
-      .background(Palette.text.opacity(0.08), in: .rect(cornerRadius: 6))
-      .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(Palette.text.opacity(0.14)) }
+      .padding(.horizontal, Space.xxs)
+      .padding(.vertical, 1)
+      .frame(minWidth: 22)
+      .overlay { RoundedRectangle(cornerRadius: Space.xxs).strokeBorder(Palette.borderStrong) }
   }
 }

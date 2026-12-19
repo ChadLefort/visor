@@ -77,7 +77,7 @@ struct PageSearch: View {
             .labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(Palette.dim)
         }
       }
-      .frame(width: 360)
+      .frame(width: 290)
       .searchGlass(height: ToolbarButtonStyle.height)
       .padding(.horizontal, ToolbarButtonStyle.itemGap)
       .onAppear { focused = open }

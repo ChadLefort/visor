@@ -40,6 +40,9 @@ extension View {
           }
         }
         .gitPrompts(git, client: client)
+        #if os(macOS)
+          .hostsDrawers()
+        #endif
       }
     }
   }

@@ -7,7 +7,13 @@ struct StageBanner: View {
   @State private var approved = 0
 
   var body: some View {
-    if let title {
+    if let status = Self.status(ticket) {
+      Label(status.text, systemImage: status.symbol)
+        .font(.system(size: 14))
+        .foregroundStyle(Palette.muted)
+        .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
+        .accessibilityAddTraits(.updatesFrequently)
+    } else if let title {
       let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
 
       HStack(alignment: blocked ? .top : .center, spacing: Space.md) {
@@ -48,6 +54,15 @@ struct StageBanner: View {
       .controlGlass(in: shape)
       .overlay { shape.strokeBorder(tint.opacity(blocked ? 0.35 : 0.18)) }
       .accessibilityElement(children: .contain)
+    }
+  }
+
+  private static func status(_ ticket: Ticket) -> (text: String, symbol: String)? {
+    switch ticket.status {
+    case .waiting: ("Visor is waiting for your reply", "questionmark.bubble")
+    case .running: ("Working on \(ticket.stageName)", "circle.dotted")
+    case .stopped: ("Stopped in \(ticket.stageName)", "pause.circle")
+    default: nil
     }
   }
 

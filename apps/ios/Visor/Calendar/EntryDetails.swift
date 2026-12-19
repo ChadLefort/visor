@@ -16,44 +16,51 @@ extension View {
     #if canImport(UIKit)
       sheet(isPresented: isPresented) { editor().drawer([.large]).failureAlert() }
     #else
-      modifier(InPlaceEditor(presented: isPresented.wrappedValue, editor: editor))
+      modifier(InPlaceEditor(presented: isPresented, editor: editor))
     #endif
   }
 }
 
 #if !canImport(UIKit)
   private struct InPlaceEditor<Editor: View>: ViewModifier {
-    let presented: Bool
+    @Binding var presented: Bool
     let editor: () -> Editor
 
     func body(content: Content) -> some View {
-      if presented { editor().failureAlert() } else { content }
+      if presented {
+        editor().failureAlert().environment(\.closeDrawer, CloseDrawer(id: "editor") { presented = false })
+      } else {
+        content
+      }
     }
   }
 
   private struct EntryDrawer<Item: Identifiable, Details: View>: ViewModifier {
     @Environment(DrawerWidths.self) private var drawers
+    @Environment(\.accessibilityReduceMotion) private var still
     @Binding var item: Item?
     let details: (Item) -> Details
 
     func body(content: Content) -> some View {
-      content
-        .overlay(alignment: .topTrailing) {
-          if let item {
-            let shape = RoundedRectangle(cornerRadius: Space.cardRadius, style: .continuous)
+      let room = item == nil ? 0 : drawers.details.opening + Space.floatInset * 2
 
+      content
+        .padding(.trailing, room)
+        .overlay(alignment: .trailing) {
+          if let item {
             details(item)
               .id(item.id)
+              .environment(\.closeDrawer, CloseDrawer(id: "\(item.id)") { self.item = nil })
               .frame(width: drawers.details.opening)
-              .background(Palette.panel, in: shape)
-              .overlay { shape.strokeBorder(Palette.text.opacity(0.10)) }
-              .clipShape(shape)
+              .frame(maxHeight: .infinity, alignment: .top)
+              .drawerSurface()
               .padding(Space.floatInset)
               .onExitCommand { self.item = nil }
-              .transition(.move(edge: .trailing).combined(with: .opacity))
+              .transition(DeskMotion.sheet(from: .trailing, still: still))
           }
         }
-        .animation(.snappy, value: item?.id)
+        .animation(DeskMotion.fade, value: item?.id)
+        .animation(DeskMotion.panel(), value: item == nil)
     }
   }
 #endif

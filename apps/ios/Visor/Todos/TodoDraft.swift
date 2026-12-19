@@ -114,7 +114,9 @@ struct TodoEditorSections: View {
   @Environment(AppModel.self) private var app
   @Bindable var draft: TodoDraft
   let close: () -> Void
-  @State private var deleting = false
+  #if !os(macOS)
+    @State private var deleting = false
+  #endif
 
   var body: some View {
     Section {
@@ -168,11 +170,13 @@ struct TodoEditorSections: View {
       .listRowBackground(Palette.panel)
     }
 
-    Section {
-      Button("Delete todo", role: .destructive) { deleting = true }
-        .todoDeletion(draft.todo, isPresented: $deleting, deleted: close)
-    }
-    .listRowBackground(Palette.panel)
+    #if !os(macOS)
+      Section {
+        Button("Delete todo", role: .destructive) { deleting = true }
+          .todoDeletion(draft.todo, isPresented: $deleting, deleted: close)
+      }
+      .listRowBackground(Palette.panel)
+    #endif
   }
 }
 

@@ -14,6 +14,24 @@
       notify_register_dispatch(name, &token, .main) { _ in
         MainActor.assumeIsolated { apply() }
       }
+
+      keepBehind()
+    }
+
+    // oxlint-disable-next-line visor/comments -- screencapture -l reads a window's own pixels even under other windows
+    /// Screenshot runs keep their windows below every other app's, so nothing opens over the owner's work, and
+    /// `screencapture -l` still reads a covered window. The bench measures frames in front, so it stays out of this.
+    private static func keepBehind() {
+      guard size != nil, UserDefaults.standard.string(forKey: "VisorBench") == nil else { return }
+
+      let behind = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 1)
+
+      NotificationCenter.default.addObserver(forName: NSApplication.didUpdateNotification, object: nil, queue: .main) {
+        _ in
+        MainActor.assumeIsolated {
+          for window in NSApp.windows where window.level == .normal { window.level = behind }
+        }
+      }
     }
 
     // oxlint-disable-next-line visor/comments -- -captureFrame is passed by the screenshot scripts and the bench

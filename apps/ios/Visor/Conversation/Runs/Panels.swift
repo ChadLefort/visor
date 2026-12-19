@@ -114,7 +114,7 @@ struct ProgressSections: View {
 
 extension View {
   func combinesRuns(_ runs: Binding<[Run]>) -> some View {
-    sheet(isPresented: Binding(get: { !runs.wrappedValue.isEmpty }, set: { if !$0 { runs.wrappedValue = [] } })) {
+    detailSheet(isPresented: Binding(get: { !runs.wrappedValue.isEmpty }, set: { if !$0 { runs.wrappedValue = [] } })) {
       CombineSheet(runs: runs.wrappedValue)
     }
   }
@@ -205,11 +205,11 @@ struct RunRow: View {
       } label: {
         Image(systemName: "ellipsis").frame(width: 32, height: 32)
       }
-      .sheet(isPresented: $moving) { MoveRunSheet(run: run) }
+      .detailSheet(isPresented: $moving) { MoveRunSheet(run: run) }
       .buttonStyle(.glass)
       .buttonBorderShape(.circle)
     }
-    .sheet(isPresented: $carrying) { CarryOnSheet(run: run) }
+    .detailSheet(isPresented: $carrying) { CarryOnSheet(run: run) }
   }
 
   private var stateColor: Color {

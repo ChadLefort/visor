@@ -12,9 +12,19 @@ struct EventDrawer: View {
   @State private var deleting = false
 
   var body: some View {
-    ViewThatFits(in: .vertical) {
-      details
-      ScrollView { details }.scrollBounceBehavior(.basedOnSize)
+    VStack(spacing: 0) {
+      DrawerHeader {
+        EmptyView()
+      } title: {
+        Text(event.title).font(.system(size: 16, weight: .semibold)).foregroundStyle(Palette.text).lineLimit(2)
+          .accessibilityAddTraits(.isHeader)
+      } actions: {
+        EmptyView()
+      }
+
+      ScrollView { details }.scrollBounceBehavior(.basedOnSize).frame(maxHeight: .infinity, alignment: .top)
+
+      DrawerFooter { actions }
     }
     .entryEditor(isPresented: $editing) {
       if case .visor(let visor) = event.source {
@@ -30,13 +40,22 @@ struct EventDrawer: View {
 
   private var details: some View {
     VStack(alignment: .leading, spacing: Space.md) {
-      header
+      calendarChip
 
       DrawerCard("When") {
         Label(EventWhen.text(start: event.start, end: event.end, allDay: event.allDay), systemImage: "clock")
           .eventRow()
         if let location = event.location {
           Label(location, systemImage: "mappin.and.ellipse").eventRow().cardHairline()
+        }
+        if let remind {
+          HStack {
+            Label("Reminder", systemImage: "bell")
+            Spacer(minLength: Space.sm)
+            Text(remind).foregroundStyle(Palette.muted)
+          }
+          .eventRow()
+          .cardHairline()
         }
       }
 
@@ -61,33 +80,25 @@ struct EventDrawer: View {
           }
         }
       }
-
-      actions
     }
-    .padding(Space.lg)
+    .padding(DrawerLook.side)
   }
 
-  private var header: some View {
-    VStack(alignment: .leading, spacing: Space.sm) {
-      HStack(spacing: Space.sm) {
-        Text(event.title).font(.system(size: 20, weight: .semibold)).foregroundStyle(Palette.text)
-          .fixedSize(horizontal: false, vertical: true)
+  private var calendarChip: some View {
+    Label(event.calendarName, systemImage: calendarSymbol)
+      .font(.system(size: 12.5, weight: .medium))
+      .foregroundStyle(Palette.text)
+      .labelStyle(TintedIconLabel(tint: EventRow.tint(event)))
+      .padding(.horizontal, 10)
+      .frame(height: 26)
+      .background(EventRow.tint(event).opacity(0.16), in: .capsule)
+  }
 
-        Spacer(minLength: 0)
+  private var remind: String? {
+    guard case .visor(let visor) = event.source else { return nil }
 
-        Button("Close", systemImage: "xmark", action: close)
-          .buttonStyle(ToolbarButtonStyle(iconOnly: true))
-          .help("Close (Esc)")
-      }
-
-      Label(event.calendarName, systemImage: calendarSymbol)
-        .font(.system(size: 12.5, weight: .medium))
-        .foregroundStyle(Palette.text)
-        .labelStyle(TintedIconLabel(tint: EventRow.tint(event)))
-        .padding(.horizontal, 10)
-        .frame(height: 26)
-        .background(EventRow.tint(event).opacity(0.16), in: .capsule)
-    }
+    return visor.reminder.flatMap(EventReminder.init)?.label
+      ?? EventReminder.defaultLabel(allDay: event.allDay, fallback: reminder)
   }
 
   private var calendarSymbol: String {
@@ -98,21 +109,17 @@ struct EventDrawer: View {
   }
 
   @ViewBuilder private var actions: some View {
-    HStack(spacing: Space.xs) {
-      if case .visor = event.source {
-        Button("Edit", systemImage: "pencil") { editing = true }.buttonStyle(BoardButtonStyle(prominent: true))
-        Button("Delete", systemImage: "trash", role: .destructive) { deleting = true }
-          .buttonStyle(BoardButtonStyle())
-          .eventDeletion(event, isPresented: $deleting) {
-            changed()
-            close()
-          }
-      }
+    if case .visor = event.source {
+      Button("Delete", systemImage: "trash", role: .destructive) { deleting = true }
+        .eventDeletion(event, isPresented: $deleting) {
+          changed()
+          close()
+        }
+      Button("Edit", systemImage: "pencil") { editing = true }.buttonStyle(BoardButtonStyle(prominent: true))
+    }
 
-      if case .google(let google) = event.source, let link = google.link.flatMap(URL.init(string:)) {
-        Button("Open in Google Calendar", systemImage: "arrow.up.right.square") { openURL(link) }
-          .buttonStyle(BoardButtonStyle())
-      }
+    if case .google(let google) = event.source, let link = google.link.flatMap(URL.init(string:)) {
+      Button("Open in Google Calendar", systemImage: "arrow.up.right.square") { openURL(link) }
     }
   }
 }

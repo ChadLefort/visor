@@ -148,6 +148,9 @@ private struct CommitsOpened: ViewModifier {
         if let client = model.client {
           GitCommitScreen(git: links.git, client: client, commit: commit)
             .gitPrompts(links.git, client: client)
+            #if os(macOS)
+              .hostsDrawers()
+            #endif
         }
       }
       .onChange(of: links.git.asked) {
@@ -167,7 +170,7 @@ private struct ConversationFollowed: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .sheet(
+      .detailSheet(
         item: Binding(get: { sideChat.map(SideQuestion.init) }, set: { sideChat = $0?.text }),
         onDismiss: { app.presence.show(onScreen, as: model.key, on: model.client) }
       ) { question in

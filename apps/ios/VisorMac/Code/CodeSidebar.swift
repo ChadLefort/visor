@@ -95,6 +95,7 @@ struct CodeSidebar: View {
     .scrollContentBackground(.hidden)
     .focusSection()
     .environment(\.defaultMinListRowHeight, 30)
+    .environment(\.sidebarRowSize, .small)
     .onKeyPress(.return) { act(on: picked, in: rows) { _ in true } }
     .onKeyPress(.rightArrow) { act(on: picked, in: rows) { $0.kind == .directory && !$0.isOpen } }
     .onKeyPress(.leftArrow) { act(on: picked, in: rows) { $0.kind == .directory && $0.isOpen } }

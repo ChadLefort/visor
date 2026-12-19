@@ -214,6 +214,15 @@ extension View {
   func searchGlass(height: CGFloat = 36) -> some View {
     padding(.horizontal, 14).frame(height: height).controlGlass(in: .capsule)
   }
+
+  func sidebarField() -> some View {
+    let shape = RoundedRectangle(cornerRadius: Space.xs, style: .continuous)
+
+    return padding(.horizontal, Space.sm)
+      .frame(height: 40)
+      .controlGlass(in: shape)
+      .overlay { shape.strokeBorder(Palette.border) }
+  }
 }
 
 struct DeskHeader<About: View, Controls: View>: View {

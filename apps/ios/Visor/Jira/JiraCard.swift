@@ -11,6 +11,7 @@ struct JiraCard: View {
     var detail: Font = .caption
     var avatar: CGFloat = 20
     var unassigned: CGFloat? = 17
+    var unassignedSymbol = "person.crop.circle.dashed"
     var mark: CGFloat = 14
     var markBox: CGFloat = 14
     var padding = EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12)
@@ -22,6 +23,7 @@ struct JiraCard: View {
     var priorityMark = false
     var outlinesMine = true
     var checksApproved = false
+    var linkAccent = false
   }
 
   let issue: JiraIssue
@@ -70,7 +72,7 @@ struct JiraCard: View {
 
         Spacer(minLength: 4)
 
-        if linked { LinkedMark() }
+        if linked { LinkedMark(tint: look.linkAccent ? Palette.accent : Palette.dim) }
       }
 
       if let parent = issue.parent {
@@ -109,7 +111,7 @@ struct JiraCard: View {
         if let assignee = issue.assignee {
           PersonPhoto(name: assignee.name, photo: assignee.avatar, source: .jira, size: look.avatar)
         } else if let unassigned = look.unassigned {
-          Image(systemName: "person.crop.circle.dashed").font(.system(size: unassigned))
+          Image(systemName: look.unassignedSymbol).font(.system(size: unassigned))
         }
 
         Text(issue.assignee?.name ?? "Unassigned").lineLimit(1)

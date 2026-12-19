@@ -23,9 +23,7 @@ struct ToolBatchView: View {
 
     VStack(alignment: .leading, spacing: 0) {
       Button {
-        if ProseLook.toolLines, let call = single {
-          rows.show(call, onAsk: onAsk)
-        } else if let change, !still {
+        if let change, !still {
           change { rows.toggle(key) }
         } else {
           withAnimation(motion) { rows.toggle(key) }
@@ -73,15 +71,7 @@ struct ToolBatchView: View {
       .buttonStyle(.plain)
       .accessibilityValue(expanded ? "Expanded" : "Collapsed")
 
-      if expanded {
-        ForEach(Array(calls.enumerated()), id: \.element.id) { index, call in
-          VStack(alignment: .leading, spacing: 0) {
-            Divider().overlay(Palette.borderSubtle)
-            ToolCallRow(call: call).onTapGesture { rows.show(call, onAsk: onAsk) }
-          }
-          .transition(unfolding(index))
-        }
-      }
+      if expanded { unfolded }
     }
     .modifier(BatchClip(cellClips: change != nil))
     .background {
@@ -95,6 +85,28 @@ struct ToolBatchView: View {
   }
 
   private var single: ToolCall? { calls.count == 1 ? calls.first : nil }
+
+  @ViewBuilder private var unfolded: some View {
+    #if os(macOS)
+      if ProseLook.toolLines, let call = single {
+        ToolInline(call: call) { rows.show(call, onAsk: onAsk) }.transition(unfolding(0))
+      } else {
+        rowsUnfolded
+      }
+    #else
+      rowsUnfolded
+    #endif
+  }
+
+  private var rowsUnfolded: some View {
+    ForEach(Array(calls.enumerated()), id: \.element.id) { index, call in
+      VStack(alignment: .leading, spacing: 0) {
+        Divider().overlay(Palette.borderSubtle)
+        ToolCallRow(call: call).onTapGesture { rows.show(call, onAsk: onAsk) }
+      }
+      .transition(unfolding(index))
+    }
+  }
 
   private var detail: String? {
     let shown = calls.map(ToolPresentation.init)

@@ -42,6 +42,16 @@ struct JiraView: View {
     .onChange(of: page.narrowing.text) { if page.narrowing.text.isEmpty { page.results = nil } }
     .overlay { overlay }
     .task { await page.load(app) }
+    #if DEBUG
+      // oxlint-disable-next-line visor/comments -- -jiraSearch is passed by the screenshot capture script
+      // For screenshots: `-jiraTab Search -jiraSearch <text>` searches Jira for the text once the board has loaded.
+      .task(id: page.issues == nil) {
+        guard page.issues != nil, let text = UserDefaults.standard.string(forKey: "jiraSearch") else { return }
+
+        page.narrowing.text = text
+        await page.search(app)
+      }
+    #endif
     .confirmationDialog(
       drag.choice.map { "Move \($0.issue.key) to" } ?? "", isPresented: drag.choosing, titleVisibility: .visible,
       presenting: drag.asking ? drag.choice : nil
@@ -86,11 +96,11 @@ struct JiraView: View {
       }
     } actions: {
       if shown == .search {
-        PageSearch(prompt: "Search Jira, then press Return", text: $page.narrowing.text) {
+        PageSearch(prompt: searchPrompt, text: $page.narrowing.text) {
           Task { await page.search(app) }
         }
       } else {
-        PageSearch(prompt: "Filter tickets", text: $page.narrowing.text) {
+        PageSearch(prompt: "Filter the board", text: $page.narrowing.text) {
           shown = .search
           Task { await page.search(app) }
         }
@@ -100,6 +110,8 @@ struct JiraView: View {
       RefreshButton { await page.load(app) }
     }
   }
+
+  private var searchPrompt: String { "Search \(JiraSearchResults.projects(board)), then press Return" }
 
   private func choose(_ id: Int) {
     page.column = nil
@@ -132,7 +144,7 @@ struct JiraView: View {
   @ViewBuilder
   private var content: some View {
     if shown == .search {
-      results
+      JiraSearchResults(page: page, cursor: $cursor, open: open)
     } else if let board, page.issues != nil {
       let cards = page.cards(board)
 
@@ -236,75 +248,6 @@ struct JiraView: View {
       types: page.narrowing.types(shown: shown))
   }
 
-  private var results: some View {
-    let linked = app.dashboard?.linkedTicketKeys ?? []
-
-    return List(selection: $cursor) {
-      Section {
-        ListHeading(title: "Search Jira", count: page.results?.count, tint: nil).cardHeading()
-
-        if page.searching {
-          HStack(spacing: Space.xs) {
-            LoadingRing(size: .small)
-            Text("Searching…").foregroundStyle(Palette.dim)
-          }
-          .font(.system(size: 13))
-          .listRowSurface()
-          .pageCardRow()
-          .selectionDisabled()
-        } else if let results = page.results {
-          if results.isEmpty {
-            searchNote("No issues match “\(page.narrowing.text)”.")
-          } else {
-            rows(results, linked: linked)
-          }
-        } else {
-          searchNote("Type in the search field, then press Return to ask Jira.")
-        }
-
-        CardEnd()
-      }
-    }
-    .cardList()
-    .scrollIndicators(.never)
-    .contentMargins(.bottom, DesktopPage.bottom, for: .scrollContent)
-    .safeAreaPadding(.horizontal, Space.lg)
-    .focusSection()
-    .onKeyPress(.return) {
-      guard let cursor else { return .ignored }
-
-      open(cursor)
-
-      return .handled
-    }
-  }
-
-  private func searchNote(_ text: String) -> some View {
-    Text(text).font(.system(size: 13)).foregroundStyle(Palette.dim)
-      .listRowSurface()
-      .pageCardRow()
-      .selectionDisabled()
-  }
-
-  private func rows(_ issues: [JiraIssue], linked: Set<String>) -> some View {
-    ForEach(issues) { issue in
-      JiraMoveAnchor(issue: issue, board: page.model, moved: { await page.load(app) }) { move in
-        JiraListRow(
-          issue: issue, stage: page.model.stage(issue.status, issue.statusCategory), linked: linked.contains(issue.key)
-        )
-        .contentShape(.rect)
-        .onTapGesture { open(issue.key) }
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction(.default) { open(issue.key) }
-        .itemActions { JiraIssueActions(issue: issue, open: { open(issue.key) }, move: move) }
-      }
-      .padding(.vertical, Space.xs)
-      .listRowSurface()
-      .pageCardRow(chosen: cursor == issue.key)
-      .tag(issue.key)
-    }
-  }
-
   @ViewBuilder
   private var overlay: some View {
     if page.issues == nil {
@@ -322,72 +265,6 @@ struct JiraView: View {
   }
 }
 
-private struct JiraListRow: View {
-  let issue: JiraIssue
-  let stage: String
-  let linked: Bool
-
-  var body: some View {
-    HStack(spacing: Space.lg) {
-      Text(issue.key).font(.mono(12.5)).foregroundStyle(Palette.dim).frame(minWidth: 84, alignment: .leading)
-
-      VStack(alignment: .leading, spacing: 3) {
-        Text(issue.summary).font(.system(size: 14.5, weight: .medium)).foregroundStyle(Palette.text)
-        Text(about).font(.system(size: 12.5)).foregroundStyle(Palette.dim)
-      }
-      .lineLimit(1)
-      .frame(maxWidth: .infinity, alignment: .leading)
-
-      if linked { LinkedMark() }
-
-      HStack(spacing: Space.xs) {
-        if let assignee = issue.assignee {
-          PersonPhoto(name: assignee.name, photo: assignee.avatar, source: .jira, size: 22)
-        }
-
-        Text(issue.assignee?.name ?? "Unassigned").foregroundStyle(issue.assignee == nil ? Palette.dim : Palette.muted)
-      }
-      .frame(width: 180, alignment: .leading)
-
-      HStack(spacing: 5) {
-        JiraPriorityMark(priority: issue.priority)
-        Text(issue.priority)
-      }
-      .foregroundStyle(Palette.dim)
-      .frame(width: 100, alignment: .leading)
-
-      StagePill(label: issue.status, stage: stage).font(.system(size: 12)).frame(width: 140, alignment: .trailing)
-    }
-    .font(.system(size: 12.5))
-    .lineLimit(1)
-    .contentShape(.rect)
-  }
-
-  private var about: String {
-    let progress = issue.subtaskCount.flatMap { $0.total > 0 ? "\($0.done) of \($0.total) sub-tasks done" : nil }
-
-    return [issue.parent.map { "Sub-task of \($0.key)" } ?? issue.type, progress].compactMap { $0 }.joined(
-      separator: " · ")
-  }
-}
-
-private struct ListHeading: View {
-  let title: String
-  let count: Int?
-  let tint: Color?
-
-  var body: some View {
-    HStack(spacing: 9) {
-      if let tint { Circle().fill(tint).frame(width: 9, height: 9) }
-      Text(title).font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.text).lineLimit(1)
-
-      if let count { CountBubble(note: "\(count)") }
-    }
-    .accessibilityElement(children: .combine)
-    .accessibilityAddTraits(.isHeader)
-  }
-}
-
 private struct PeopleFilter: View {
   let people: [JiraBoardFilter.Person]
   @Binding var chosen: Set<String>
@@ -401,19 +278,17 @@ private struct PeopleFilter: View {
         Button {
           if on { chosen.remove(item.id) } else { chosen.insert(item.id) }
         } label: {
-          HStack(spacing: Space.xs) {
+          HStack(spacing: Space.sm) {
             if let person = item.person {
-              PersonPhoto(name: person.name, photo: person.avatar, source: .jira, size: 24)
+              PersonPhoto(name: person.name, photo: person.avatar, source: .jira, size: 26)
             } else {
-              Image(systemName: "person").font(.system(size: 13)).foregroundStyle(Palette.muted).frame(width: 24)
+              Image(systemName: "person").font(.system(size: 15)).frame(width: 26)
             }
 
             Text(item.person == nil ? name : name.split(separator: " ").first.map(String.init) ?? name)
-              .font(.system(size: 13.5, weight: .medium))
-              .foregroundStyle(on ? Palette.accent : Palette.text)
           }
-          .padding(.leading, -Space.xxs)
-          .boardChip(open: on)
+          .padding(.leading, -Space.xs)
+          .filterChip(on: on)
         }
         .buttonStyle(.plain)
         .help(name)

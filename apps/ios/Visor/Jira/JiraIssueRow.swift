@@ -51,8 +51,10 @@ struct JiraIssueRow: View {
 }
 
 struct LinkedMark: View {
+  var tint = Palette.dim
+
   var body: some View {
-    Image(systemName: "link").font(.caption.weight(.semibold)).foregroundStyle(Palette.dim)
+    Image(systemName: "link").font(.caption.weight(.semibold)).foregroundStyle(tint)
       .accessibilityLabel("Linked to a chat")
   }
 }

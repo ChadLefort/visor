@@ -20,7 +20,7 @@ struct ServerCardRow: View {
           .fixedSize()
 
         if let os = system.os, !os.isEmpty {
-          Text(os).foregroundStyle(Palette.dim).lineLimit(1)
+          Text(os).foregroundStyle(Palette.dim).lineLimit(1).layoutPriority(1)
         }
 
         Spacer(minLength: Space.xxs)
@@ -31,6 +31,7 @@ struct ServerCardRow: View {
           .fixedSize()
       }
       .font(.system(size: 16))
+      .frame(minHeight: 28)
 
       VStack(alignment: .leading, spacing: Space.xxs) {
         HStack {
@@ -38,14 +39,14 @@ struct ServerCardRow: View {
           Spacer()
           Text("Now \(ServerText.percent(system.cpu)), peak \(ServerText.percent(peak))").monospacedDigit()
         }
-        .font(.system(size: 13))
+        .font(.system(size: 12))
         .foregroundStyle(Palette.dim)
 
         Spark(points: system.spark ?? []).frame(height: 48)
       }
       .opacity(dimmed ? 0.55 : 1)
 
-      VStack(alignment: .leading, spacing: Space.xs) {
+      VStack(alignment: .leading, spacing: 10) {
         ServerMeterBar(label: "CPU", percent: system.cpu)
         ServerMeterBar(
           label: "Memory", percent: system.memoryPercent, detail: system.memory.map(ServerText.usage))
@@ -68,6 +69,7 @@ struct ServerCardRow: View {
       .monospacedDigit()
       .foregroundStyle((system.unhealthyContainers ?? 0) > 0 ? Palette.red : Palette.muted)
       .lineLimit(1)
+      .frame(minHeight: 22)
       .padding(.top, Space.sm)
       .frame(maxWidth: .infinity, alignment: .leading)
       .overlay(alignment: .top) { Rectangle().fill(Palette.borderSubtle).frame(height: 1) }

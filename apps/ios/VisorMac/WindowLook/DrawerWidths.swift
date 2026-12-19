@@ -52,6 +52,7 @@ final class DrawerWidths {
   let navigation = Drawer("navigationWidth", SidebarLimits.shared.navigation)
   let details = Drawer("detailsWidth", SidebarLimits.shared.details)
   var window = Double.infinity
+  fileprivate var folded: Double?
   // oxlint-disable-next-line visor/comments -- SwiftUI can show a new view before the old one disappears
   /// A count, since one page's drawer can appear before the page it replaces lets go of its own.
   fileprivate var openDetails = 0
@@ -67,7 +68,7 @@ final class DrawerWidths {
       return navigation.shown(in: window, keeping: DesktopLayout.shared.mainRoom)
     }
 
-    let over = max(navigation.opening + details.opening + DesktopLayout.shared.conversationRoom - window, 0)
+    let over = max((folded ?? navigation.opening) + details.opening + DesktopLayout.shared.conversationRoom - window, 0)
     let detailsShown = max(details.limits.min, details.opening - over)
 
     return drawer === details
@@ -77,22 +78,28 @@ final class DrawerWidths {
 }
 
 extension View {
-  func navigationDrawer(_ drawer: DrawerWidths.Drawer) -> some View { modifier(NavigationDrawer(drawer: drawer)) }
+  func navigationDrawer(_ drawer: DrawerWidths.Drawer, folded: Double?) -> some View {
+    modifier(NavigationDrawer(drawer: drawer, folded: folded))
+  }
 
   func detailsDrawer(_ drawer: DrawerWidths.Drawer) -> some View { modifier(DetailsDrawer(drawer: drawer)) }
 }
 
 private struct NavigationDrawer: ViewModifier {
   let drawer: DrawerWidths.Drawer
+  let folded: Double?
 
   func body(content: Content) -> some View {
     let shown = DrawerWidths.shared.shown(drawer)
 
     content
-      .navigationSplitViewColumnWidth(shown)
+      .navigationSplitViewColumnWidth(folded ?? shown)
+      .onChange(of: folded, initial: true) { DrawerWidths.shared.folded = $1 }
       .overlay(alignment: .trailing) {
-        DrawerHandle(drawer: drawer, shown: shown, edge: .trailing)
-          .padding(.trailing, Space.floatInset - DrawerHandle.width / 2)
+        if folded == nil {
+          DrawerHandle(drawer: drawer, shown: shown, edge: .trailing)
+            .padding(.trailing, Space.floatInset - DrawerHandle.width / 2)
+        }
       }
   }
 }

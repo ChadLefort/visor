@@ -39,11 +39,19 @@ struct ConversationChanges: View {
           .accessibilityLabel("Ask Visor to commit")
 
           Button("Send review", systemImage: "paperplane") { sendReview() }
-            .buttonStyle(.glassProminent)
+            #if os(macOS)
+              .buttonStyle(BoardButtonStyle(prominent: true))
+            #else
+              .buttonStyle(.glassProminent)
+            #endif
             .disabled(sending || diff.drafts == 0)
             .accessibilityLabel("Send review to Visor")
         }
-        .controlSize(.small)
+        #if os(macOS)
+          .buttonStyle(BoardButtonStyle())
+        #else
+          .controlSize(.small)
+        #endif
       }
     }
     .onChange(of: statusSignature) { old, new in

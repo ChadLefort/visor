@@ -4,7 +4,7 @@ import VisorKit
 struct CombineSheet: View {
   @Environment(AppModel.self) private var app
   @Environment(ConversationModel.self) private var model
-  @Environment(\.dismiss) private var dismiss
+  private let dismiss = DetailDismiss()
   let runs: [Run]
   @State private var unticked: Set<String> = []
   @State private var stopsAfter: String?
@@ -14,53 +14,46 @@ struct CombineSheet: View {
   private var ticked: [String] { runs.map(\.key).filter { !unticked.contains($0) } }
 
   var body: some View {
-    NavigationStack {
-      List {
-        Section {
-          ForEach(runs) { run in
-            Button {
-              if unticked.remove(run.key) == nil { unticked.insert(run.key) }
-            } label: {
-              HStack(spacing: 12) {
-                Image(systemName: unticked.contains(run.key) ? "circle" : "checkmark.circle.fill")
-                  .foregroundStyle(unticked.contains(run.key) ? Palette.dim : Palette.accent)
-                VStack(alignment: .leading, spacing: 2) {
-                  Text(run.title).foregroundStyle(Palette.text).lineLimit(1)
-                  if let branch = run.branch {
-                    Text(branch).font(.mono(13)).foregroundStyle(Palette.cyan).lineLimit(1)
-                  }
+    List {
+      Section {
+        ForEach(runs) { run in
+          Button {
+            if unticked.remove(run.key) == nil { unticked.insert(run.key) }
+          } label: {
+            HStack(spacing: 12) {
+              Image(systemName: unticked.contains(run.key) ? "circle" : "checkmark.circle.fill")
+                .foregroundStyle(unticked.contains(run.key) ? Palette.dim : Palette.accent)
+              VStack(alignment: .leading, spacing: 2) {
+                Text(run.title).foregroundStyle(Palette.text).lineLimit(1)
+                if let branch = run.branch {
+                  Text(branch).font(.mono(13)).foregroundStyle(Palette.cyan).lineLimit(1)
                 }
               }
             }
           }
-        } header: {
-          Text("Branches to stack, in this order").textCase(nil)
-        } footer: {
-          if let problem = submission.problem { Text(problem).foregroundStyle(Palette.red) }
+        }
+      } header: {
+        Text("Branches to stack, in this order").textCase(nil)
+      } footer: {
+        if let problem = submission.problem { Text(problem).foregroundStyle(Palette.red) }
+      }
+      .listRowBackground(Palette.panel)
+
+      if let stages, !stages.isEmpty {
+        Section("Stops after") {
+          Picker("Stops after", selection: $stopsAfter) {
+            Text("Workflow's default").tag(String?.none)
+            ForEach(stages) { Text($0.name).tag(Optional($0.id)) }
+          }
+          .pickerStyle(.inline)
+          .labelsHidden()
         }
         .listRowBackground(Palette.panel)
-
-        if let stages, !stages.isEmpty {
-          Section("Stops after") {
-            Picker("Stops after", selection: $stopsAfter) {
-              Text("Workflow's default").tag(String?.none)
-              ForEach(stages) { Text($0.name).tag(Optional($0.id)) }
-            }
-            .pickerStyle(.inline)
-            .labelsHidden()
-          }
-          .listRowBackground(Palette.panel)
-        }
       }
-      .listScreen()
-      .navigationTitle("Combine into one stack")
-      .inlineBarTitle()
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-      }
-      .sheetAction("Combine \(ticked.count) runs", disabled: submission.sending || ticked.count < 2, action: combine)
     }
-    .drawer()
+    .listScreen()
+    .sheetAction("Combine \(ticked.count) runs", disabled: submission.sending || ticked.count < 2, action: combine)
+    .detailChrome("Combine into one stack")
     .task { await loadStages() }
   }
 
@@ -92,7 +85,7 @@ struct CombineSheet: View {
 struct MoveRunSheet: View {
   @Environment(AppModel.self) private var app
   @Environment(ConversationModel.self) private var model
-  @Environment(\.dismiss) private var dismiss
+  private let dismiss = DetailDismiss()
   let run: Run
   @State private var answers: RunInstances?
   @State private var target: String?
@@ -107,41 +100,34 @@ struct MoveRunSheet: View {
   }
 
   var body: some View {
-    NavigationStack {
-      List {
-        Section {
-          if run.instance != nil, let here {
-            choice(here, pickable: true) {
-              Image(systemName: "desktopcomputer").foregroundStyle(Palette.accent).frame(width: 24)
-              Text("This instance").foregroundStyle(Palette.text)
-            }
+    List {
+      Section {
+        if run.instance != nil, let here {
+          choice(here, pickable: true) {
+            Image(systemName: "desktopcomputer").foregroundStyle(Palette.accent).frame(width: 24)
+            Text("This instance").foregroundStyle(Palette.text)
           }
-
-          ForEach(targets) { option in
-            choice(option.id, pickable: option.pickable) {
-              InstanceBadge(instance: option.member, size: 24)
-              VStack(alignment: .leading, spacing: 1) {
-                Text(option.member.name).foregroundStyle(Palette.text)
-                Text(option.status).font(.caption).foregroundStyle(Palette.dim)
-              }
-            }
-          }
-        } header: {
-          Text("Where it carries on").textCase(nil)
-        } footer: {
-          if let problem = submission.problem { Text(problem).foregroundStyle(Palette.red) }
         }
-        .listRowBackground(Palette.panel)
+
+        ForEach(targets) { option in
+          choice(option.id, pickable: option.pickable) {
+            InstanceBadge(instance: option.member, size: 24)
+            VStack(alignment: .leading, spacing: 1) {
+              Text(option.member.name).foregroundStyle(Palette.text)
+              Text(option.status).font(.caption).foregroundStyle(Palette.dim)
+            }
+          }
+        }
+      } header: {
+        Text("Where it carries on").textCase(nil)
+      } footer: {
+        if let problem = submission.problem { Text(problem).foregroundStyle(Palette.red) }
       }
-      .listScreen()
-      .navigationTitle("Move \(run.title)")
-      .inlineBarTitle()
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-      }
-      .sheetAction("Move", disabled: submission.sending || target == nil, action: move)
+      .listRowBackground(Palette.panel)
     }
-    .drawer()
+    .listScreen()
+    .sheetAction("Move", disabled: submission.sending || target == nil, action: move)
+    .detailChrome("Move \(run.title)")
     .task {
       guard let project = run.project ?? model.ticket?.repository, let client = model.client else { return }
 

@@ -10,16 +10,22 @@ struct LinkedWork: View {
     let linked = LinkedChats.linked(app.dashboard?.conversations ?? [], to: target)
 
     BoardCard(symbol: "bubble.left.and.text.bubble.right", title: "Linked work") {
-      Button("Link", systemImage: "plus") { linking = true }
-        .buttonStyle(BoardButtonStyle(height: 28))
-        .help("Link a chat or run")
-        .popover(isPresented: $linking, arrowEdge: .bottom) {
-          LinkPicker(offer: offer, client: app.client, rules: rules(linked)) { choice, set in
-            guard case .chat(let chat) = choice else { return false }
+      Button {
+        linking = true
+      } label: {
+        Label("Link", systemImage: "plus")
+          .foregroundStyle(Palette.dim)
+          .quietControl(height: 28)
+          .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Palette.border, style: StrokeStyle(dash: [4, 3])) }
+      }
+      .help("Link a chat or run")
+      .popover(isPresented: $linking, arrowEdge: .bottom) {
+        LinkPicker(offer: offer, client: app.client, rules: rules(linked)) { choice, set in
+          guard case .chat(let chat) = choice else { return false }
 
-            return await change(chat, set: set)
-          }
+          return await change(chat, set: set)
         }
+      }
     } content: {
       if linked.isEmpty {
         Text("No chat or run is linked yet.").font(.system(size: 14)).foregroundStyle(Palette.muted)

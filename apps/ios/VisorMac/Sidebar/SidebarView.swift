@@ -2,6 +2,8 @@ import SwiftUI
 import VisorKit
 
 struct SidebarView: View {
+  static let railColumn = PlaceRail.width + 2 * SidebarPanel.inset
+  static let panelInset = SidebarPanel.inset
   @Environment(AppModel.self) private var app
   @State private var search = SidebarSearch()
 
@@ -15,24 +17,27 @@ struct SidebarView: View {
       HStack(spacing: 0) {
         PlaceRail()
 
-        Rectangle().fill(Palette.text.opacity(0.06)).frame(width: 1)
+        if Keyboard.shared.sidebarShown {
+          Rectangle().fill(Palette.text.opacity(0.06)).frame(width: 1)
 
-        VStack(alignment: .leading, spacing: 0) {
-          if settings {
-            SettingsSidebar().padding(.horizontal, Space.xs)
-          } else if place == .code {
-            CodeSidebar()
-          } else {
-            SearchedConversations(search: search, place: place).padding(.horizontal, Space.xs)
+          VStack(alignment: .leading, spacing: 0) {
+            if settings {
+              SettingsSidebar().padding(.horizontal, Space.xs)
+            } else if place == .code {
+              CodeSidebar()
+            } else {
+              SearchedConversations(search: search, place: place).padding(.horizontal, Space.xs)
+            }
+
+            if place != .code && !settings { SidebarFooter() }
           }
-
-          if place != .code && !settings { SidebarFooter() }
         }
       }
     }
     .padding([.horizontal, .bottom], SidebarPanel.inset)
     .ignoresSafeArea(.container, edges: .top)
     .background { SidebarPanel() }
+    .blursUnderModal()
     // oxlint-disable-next-line visor/comments -- AppKit lays the sidebar column over the window content
     // AppKit lays the sidebar column over the window's content, so the scrim the window draws behind Go to and the
     // key guide doesn't reach it.
@@ -53,17 +58,10 @@ struct SidebarView: View {
       ToolbarSpacer(.flexible)
 
       // oxlint-disable-next-line visor/comments -- AppKit keeps a hidden sidebar toolbar items in the title bar
-      // AppKit keeps a hidden sidebar's toolbar items in the title bar, beside the page's Show Sidebar.
-      if Keyboard.shared.columns != .detailOnly {
+      // AppKit keeps a hidden sidebar's toolbar items in the title bar, beside the page's own items.
+      if !Keyboard.shared.treeHidden && !settings && place != .code {
         ToolbarItem {
-          Button("Hide Sidebar", systemImage: "sidebar.left") { Keyboard.shared.toggleSidebar() }
-            .labelStyle(.iconOnly)
-            .buttonStyle(.plain)
-            .font(.system(size: 12))
-            .foregroundStyle(Palette.muted)
-            .frame(width: 18, height: 18)
-            .padding(.trailing, SidebarPanel.toolbarEnd)
-            .help("Hide Sidebar")
+          SidebarTools(search: search, place: place).padding(.trailing, SidebarPanel.toolbarEnd)
         }
         .sharedBackgroundVisibility(.hidden)
       }
@@ -85,16 +83,22 @@ private struct SearchedConversations: View {
         search, place: place, dashboard: app.dashboard, waiting: Set(app.live.needs.rows.compactMap(\.conversation)))
       : nil
 
-    SidebarSearchField(search: search, found: found, scope: scope, typing: $typing)
-      .padding(.horizontal, Space.xs)
-      .padding(.bottom, Space.xs)
+    if search.open || search.active {
+      SidebarSearchField(search: search, scope: scope, typing: $typing)
+        .padding(.horizontal, Space.xs)
+        .padding(.bottom, Space.xs)
+        .onAppear { typing = true }
+        .onChange(of: typing) { _, now in if !now && !search.active { search.open = false } }
+    }
     ConversationGroups(
       found: search.active ? found : nil, place: place, scope: scope, query: scope.conversations ? "" : search.query
     )
     .onChange(of: place) {
       search.query = ""
       search.chosen = []
+      search.open = false
     }
+    .onChange(of: Keyboard.shared.searching, initial: true) { _, asked in if asked { search.open = true } }
   }
 }
 
@@ -181,8 +185,8 @@ private struct ConversationGroups: View {
             }
 
             if group.more > 0 {
-              Text("Show \(group.more) more").font(.system(size: 13.5)).foregroundStyle(Palette.muted)
-                .padding(.leading, Space.xxs).tag(Self.more)
+              Text("Show \(group.more) more").font(.system(size: 14, weight: .medium)).foregroundStyle(Palette.muted)
+                .padding(.leading, Space.xxs).frame(height: 40).padding(.top, Space.xxs).tag(Self.more)
             }
           }
         } header: {
@@ -341,7 +345,7 @@ private struct SidebarHeader: View {
       }
     }
     .padding(.top, Space.sm)
-    .padding(.bottom, Space.xxs)
+    .padding(.bottom, Space.xs)
   }
 
   private func title(_ project: Project?) -> some View {
@@ -355,23 +359,19 @@ private struct SidebarHeader: View {
         .animation(DeskMotion.hover, value: open)
         .frame(width: 14)
 
-      if let project { ProjectIcon(project: project, size: 16) }
-
       Text(group.title)
-        .font(.system(size: 14.5, weight: .semibold))
-        .foregroundStyle(
-          project.map { $0.tint ?? (active ? Palette.accent : Palette.muted) } ?? Palette.text.opacity(0.82)
-        )
+        .font(.system(size: 14, weight: .semibold))
+        .foregroundStyle(project.map { $0.tint ?? (active ? Palette.accent : Palette.muted) } ?? Palette.muted)
         .lineLimit(1)
 
       if let count = group.count ?? (group.counted ? group.rows.count : nil) {
         Text(count, format: .number)
-          .font(.system(size: 11.5, weight: .semibold).monospacedDigit())
+          .font(.mono(12, weight: .medium))
           .contentTransition(.numericText(value: Double(count)))
           .animation(DeskMotion.enter, value: count)
           .foregroundStyle(Palette.muted)
-          .padding(.horizontal, 7)
-          .padding(.vertical, 1)
+          .padding(.horizontal, 6)
+          .frame(minHeight: 19)
           .background(Palette.text.opacity(0.08), in: .capsule)
       }
     }
@@ -389,6 +389,15 @@ private struct SidebarHeader: View {
 
   @ViewBuilder
   private func actions(_ project: Project?) -> some View {
+    let tools = HStack(spacing: 0) { buttons(project) }
+
+    if group.id == Dashboard.Section.chats || project != nil || group.id == "assigned" {
+      tools.frame(minHeight: 36)
+    }
+  }
+
+  @ViewBuilder
+  private func buttons(_ project: Project?) -> some View {
     if group.id == Dashboard.Section.chats {
       HeaderButton(title: "New chat", symbol: "plus") { app.compose = NewChatRequest() }
     } else if let project {
@@ -517,7 +526,7 @@ extension View {
 }
 
 private struct SidebarRowLabel: View {
-  static let height: CGFloat = 34
+  static let height: CGFloat = 37
   let row: SidebarRow
   let selected: Bool
 
@@ -542,10 +551,12 @@ private struct SidebarRowLabel: View {
         Text(key).font(.mono(12)).foregroundStyle(selected ? Palette.accent : Palette.dim).fixedSize()
       }
 
-      Text(row.title).font(.system(size: 13.5)).foregroundStyle(Palette.text).lineLimit(1)
+      Text(row.title).font(.system(size: 14)).foregroundStyle(Palette.text).lineLimit(1)
         .frame(maxWidth: .infinity, alignment: .leading)
 
       if let instance = row.need?.instance { InstanceBadge(instance: instance, size: 18) }
+
+      if case .assigned(let candidate) = row.target { AssignedStart(candidate: candidate) }
     }
     .frame(minHeight: Self.height - 2 * Space.xxs)
   }

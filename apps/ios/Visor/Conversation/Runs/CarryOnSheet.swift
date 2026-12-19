@@ -3,7 +3,7 @@ import VisorKit
 
 struct CarryOnSheet: View {
   @Environment(ConversationModel.self) private var model
-  @Environment(\.dismiss) private var dismiss
+  private let dismiss = DetailDismiss()
   let run: Run
   @State private var chosen: String?
   @State private var submission = Submission()
@@ -15,36 +15,29 @@ struct CarryOnSheet: View {
   }
 
   var body: some View {
-    NavigationStack {
-      List {
-        Section {
-          if later.isEmpty {
-            Text("It stopped after its workflow's last stage.").foregroundStyle(Palette.muted)
-          } else {
-            Picker("Carry on to", selection: Binding(get: { stage?.id ?? "" }, set: { chosen = $0 })) {
-              ForEach(later) { Text($0.name).tag($0.id) }
-            }
-            .pickerStyle(.inline)
-            .labelsHidden()
+    List {
+      Section {
+        if later.isEmpty {
+          Text("It stopped after its workflow's last stage.").foregroundStyle(Palette.muted)
+        } else {
+          Picker("Carry on to", selection: Binding(get: { stage?.id ?? "" }, set: { chosen = $0 })) {
+            ForEach(later) { Text($0.name).tag($0.id) }
           }
-        } header: {
-          Text("It picks up in the same worktree and stops after the stage you choose.").textCase(nil)
-        } footer: {
-          if let problem = submission.problem { Text(problem).foregroundStyle(Palette.red) }
+          .pickerStyle(.inline)
+          .labelsHidden()
         }
-        .listRowBackground(Palette.panel)
+      } header: {
+        Text("It picks up in the same worktree and stops after the stage you choose.").textCase(nil)
+      } footer: {
+        if let problem = submission.problem { Text(problem).foregroundStyle(Palette.red) }
       }
-      .listScreen()
-      .navigationTitle("Carry on \(run.title)")
-      .inlineBarTitle()
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-      }
-      .sheetAction(stage.map { "Carry on to \($0.name)" }, disabled: submission.sending) {
-        if let stage { carryOn(to: stage.id) }
-      }
+      .listRowBackground(Palette.panel)
     }
-    .drawer()
+    .listScreen()
+    .sheetAction(stage.map { "Carry on to \($0.name)" }, disabled: submission.sending) {
+      if let stage { carryOn(to: stage.id) }
+    }
+    .detailChrome("Carry on \(run.title)")
   }
 
   private func carryOn(to stage: String) {

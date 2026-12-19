@@ -19,6 +19,7 @@ struct TodoListRow: View {
   private static let height: CGFloat = 48
   private static let radius: CGFloat = 12
   private static let line: CGFloat = 36
+  private static let titleLine: CGFloat = 25
 
   var body: some View {
     let shape = RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
@@ -42,6 +43,7 @@ struct TodoListRow: View {
           due
           start(work)
         }
+        .fixedSize()
       }
     }
     .padding(EdgeInsets(top: 5, leading: 1, bottom: 5, trailing: 13))
@@ -92,6 +94,7 @@ struct TodoListRow: View {
       .foregroundStyle(todo.done ? Palette.dim : Palette.text)
       .strikethrough(todo.done, color: Palette.dim)
       .lineLimit(1)
+      .frame(minHeight: Self.titleLine)
       .help(todo.title)
   }
 
@@ -99,7 +102,7 @@ struct TodoListRow: View {
     if let words = todo.dueWords, let at = todo.due {
       HStack(spacing: Space.xxs) {
         Image(systemName: "calendar")
-        Text("\(words), \(at.formatted(date: .omitted, time: .shortened))")
+        Text(Self.moment(words, at))
       }
       .font(.system(size: 12))
       .foregroundStyle(todo.overdue ? Palette.yellow : Palette.muted)
@@ -158,14 +161,14 @@ struct TodoListRow: View {
 
     ForEach(linked) { chat in
       TodoChip(chat.summary, action: { app.show([.conversation(chat.key)]) }) {
-        StatusIcon(ticket: chat).chipMark()
+        StatusIcon(status: chat.status, question: chat.status == .waiting).chipMark()
       }
       .help("Open \(chat.summary)")
     }
 
     ForEach(runs) { cron in
       if let next = cron.nextRun {
-        TodoChip("Next \(next.formatted(.dateTime.month(.abbreviated).day().hour().minute()))") {
+        TodoChip("Next \(Self.moment(next.formatted(.dateTime.month(.abbreviated).day()), next))") {
           Image(systemName: "clock")
         }
         .help(cron.title)
@@ -178,6 +181,10 @@ struct TodoListRow: View {
       TodoChip(
         "Done? Check it off", tone: .accent, action: { app.toggle(todo) }, lead: { Image(systemName: "checkmark") })
     }
+  }
+
+  private static func moment(_ day: String, _ at: Date) -> String {
+    "\(day), \(at.formatted(date: .omitted, time: .shortened))"
   }
 
   private var runs: [Cron] {

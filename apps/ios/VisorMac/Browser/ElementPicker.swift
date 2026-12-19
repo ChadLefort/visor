@@ -42,7 +42,7 @@ enum ElementPicker {
   static func capture(_ web: WKWebView, _ chosen: Chosen?) async throws -> BrowserPick {
     let measured =
       try await web.callAsyncJavaScript(
-        PickerScript.find + "return (\(PickerScript.measure)).call(element, maxHtml);",
+        PickerScript.find + "return (\(BrowserPick.measure)).call(element, maxHtml);",
         arguments: [
           "token": chosen?.token ?? "", "x": chosen?.point.x ?? 0, "y": chosen?.point.y ?? 0,
           "maxHtml": BrowserPick.maxHtml,

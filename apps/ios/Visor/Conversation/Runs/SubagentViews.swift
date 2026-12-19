@@ -39,7 +39,6 @@ struct SubagentBadge: View {
 
 struct ConversationAgentPill: View {
   let agents: [StageAgent]
-  var chevron = true
   let onOpen: (StageAgent) -> Void
 
   var body: some View {
@@ -111,7 +110,7 @@ struct ConversationAgentPill: View {
 
       if let countText { Text(countText).foregroundStyle(Palette.dim) }
 
-      if chevron { Image(systemName: trailing).font(ChatFont.caption2.weight(.bold)).foregroundStyle(Palette.muted) }
+      Image(systemName: trailing).font(ChatFont.caption2.weight(.bold)).foregroundStyle(Palette.muted)
     }
     .font(ChatFont.caption.weight(.semibold))
     .padding(.horizontal, 11)

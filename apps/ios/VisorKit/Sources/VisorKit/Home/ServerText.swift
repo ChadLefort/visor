@@ -44,6 +44,7 @@ public enum ServerText {
     let containerHealthText: [String: String]
     let niceByteSteps: [Double]
     let busyContainers: Int
+    let rangeLabels: [String: String]
     let rangeSpans: [String: String]
     let pollMs: Int
   }

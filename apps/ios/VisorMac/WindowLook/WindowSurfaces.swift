@@ -16,6 +16,30 @@ extension View {
   func controlGlass(in shape: some Shape, tint: Color? = nil) -> some View {
     modifier(ControlGlass(shape: shape, tint: tint))
   }
+
+  func glassPanel(radius: CGFloat, tint: Double) -> some View {
+    modifier(GlassPanel(radius: radius, tint: tint))
+  }
+}
+
+private struct GlassPanel: ViewModifier {
+  let radius: CGFloat
+  let tint: Double
+  @Environment(\.accessibilityReduceTransparency) private var plain
+
+  func body(content: Content) -> some View {
+    let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+    let level = plain ? .solid : WindowLook.shared.glass
+
+    content
+      .background(Palette.panel.opacity(level == .solid ? 1 : tint), in: shape)
+      .glassEffect(level == .clear ? .clear : level == .solid ? .identity : .regular, in: shape)
+      .overlay { shape.strokeBorder(Palette.text.opacity(0.12)) }
+  }
+}
+
+extension Palette {
+  static var borderStrong: Color { border.mix(with: text, by: 0.1) }
 }
 
 enum WindowLayer {

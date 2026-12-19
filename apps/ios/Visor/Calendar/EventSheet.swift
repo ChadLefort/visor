@@ -166,62 +166,90 @@ struct EventEditor: View {
   }
 
   var body: some View {
-    NavigationStack {
-      Form {
-        Section {
-          TextField("Title", text: $title).font(.title3.weight(.medium))
-          TextField("Location", text: $location)
+    #if os(macOS)
+      VStack(spacing: 0) {
+        DrawerHeader {
+          EmptyView()
+        } title: {
+          Text(heading).font(.system(size: 16, weight: .semibold)).foregroundStyle(Palette.text)
+        } actions: {
+          Button("Save", action: save).buttonStyle(BoardButtonStyle(prominent: true))
+            .keyboardShortcut(.defaultAction)
+            .disabled(untitled)
         }
-        .listRowBackground(Palette.panel)
 
-        Section {
-          Toggle("All day", isOn: $allDay.animation())
-          DatePicker("Starts", selection: $start, displayedComponents: allDay ? .date : [.date, .hourAndMinute])
-          DatePicker(
-            "Ends", selection: $end, in: start..., displayedComponents: allDay ? .date : [.date, .hourAndMinute])
-        }
-        .listRowBackground(Palette.panel)
-
-        Section {
-          if event == nil, !calendars.writable.isEmpty {
-            Picker("Calendar", selection: $target) {
-              ForEach(calendars.writable, id: \.key) { Text($0.name).tag($0.key) }
+        form
+      }
+    #else
+      NavigationStack {
+        form
+          .navigationTitle(heading)
+          .inlineBarTitle()
+          .toolbar {
+            ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { close() } }
+            ToolbarItem(placement: .barConfirm) {
+              Button("Save", systemImage: "checkmark", action: save)
+                .buttonStyle(.glassProminent)
+                .disabled(untitled)
             }
           }
-
-          Picker("Remind me", selection: $reminder) {
-            Text("Default (\(EventReminder.defaultLabel(allDay: allDay, fallback: reminderDefault).lowercased()))")
-              .tag(EventReminder?.none)
-            ForEach(EventReminder.allCases, id: \.self) { Text($0.label).tag(Optional($0)) }
-          }
-        }
-        .listRowBackground(Palette.panel)
-
-        Section("Notes") {
-          TextField("Notes", text: $notes, axis: .vertical).lineLimit(3...10)
-        }
-        .listRowBackground(Palette.panel)
-
-        if google == nil {
-          LinkedSection(items: linked, remove: { change($0, set: false) }, linking: $linking) { linkPicker }
-        }
       }
-      .formStyle(.grouped)
-      .scrollContentBackground(.hidden)
-      .navigationTitle(event == nil ? "New event" : "Edit event")
-      .inlineBarTitle()
-      .toolbar {
-        ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { close() } }
-        ToolbarItem(placement: .barConfirm) {
-          Button("Save", systemImage: "checkmark", action: save)
-            .buttonStyle(.glassProminent)
-            .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty)
-        }
-      }
-    }
-    #if !os(macOS)
       .sheet(isPresented: $linking) { linkPicker }
     #endif
+  }
+
+  private var heading: String { event == nil ? "New event" : "Edit event" }
+
+  private var untitled: Bool { title.trimmingCharacters(in: .whitespaces).isEmpty }
+
+  private var form: some View {
+    Form {
+      Section {
+        TextField("Title", text: $title).font(.title3.weight(.medium))
+        TextField("Location", text: $location)
+      }
+      .listRowBackground(Palette.panel)
+
+      Section {
+        Toggle("All day", isOn: $allDay.animation())
+        DatePicker("Starts", selection: $start, displayedComponents: allDay ? .date : [.date, .hourAndMinute])
+        DatePicker(
+          "Ends", selection: $end, in: start..., displayedComponents: allDay ? .date : [.date, .hourAndMinute])
+      }
+      .listRowBackground(Palette.panel)
+
+      Section {
+        if event == nil, !calendars.writable.isEmpty {
+          Picker("Calendar", selection: $target) {
+            ForEach(calendars.writable, id: \.key) { Text($0.name).tag($0.key) }
+          }
+        }
+
+        Picker("Remind me", selection: $reminder) {
+          Text("Default (\(EventReminder.defaultLabel(allDay: allDay, fallback: reminderDefault).lowercased()))")
+            .tag(EventReminder?.none)
+          ForEach(EventReminder.allCases, id: \.self) { Text($0.label).tag(Optional($0)) }
+        }
+      }
+      .listRowBackground(Palette.panel)
+
+      Section("Notes") {
+        #if os(macOS)
+          TextField("Notes", text: $notes, prompt: Text("Add notes"), axis: .vertical).lineLimit(3...10)
+            .labelsHidden()
+            .multilineTextAlignment(.leading)
+        #else
+          TextField("Notes", text: $notes, axis: .vertical).lineLimit(3...10)
+        #endif
+      }
+      .listRowBackground(Palette.panel)
+
+      if google == nil {
+        LinkedSection(items: linked, remove: { change($0, set: false) }, linking: $linking) { linkPicker }
+      }
+    }
+    .formStyle(.grouped)
+    .scrollContentBackground(.hidden)
   }
 
   private var linkPicker: some View {

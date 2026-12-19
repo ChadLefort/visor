@@ -8,7 +8,6 @@ struct ConversationPane: View {
   @State private var commitLinks: CommitLinks
   @State private var voice: ReplyVoice
   @State private var openedCommit: GitCommitRef?
-  @Environment(\.openAgent) private var openAgent
   @State private var splitting = false
   @State private var sideChat: String?
   var composing: FocusState<Bool>.Binding
@@ -53,7 +52,9 @@ struct ConversationPane: View {
       .environment(\.artifactCardWidth, 420)
       .opensArtifactsInBrowserPane(model.key, offered: model.instance == nil)
       .opensCommits(commitLinks, model: model, opened: $openedCommit)
-      .sheet(isPresented: $splitting) { SplitSheet() }
+      #if DEBUG
+        .modifier(PaneDemos(model: model, splitting: $splitting, sideChat: $sideChat))
+      #endif
       .presentsArtifacts()
       .keepsTranscriptRows()
       .environment(model)
@@ -66,28 +67,27 @@ struct ConversationPane: View {
 
   private var bottom: some View {
     VStack(spacing: Space.sm) {
-      if !helpers.isEmpty {
-        ConversationAgentPill(agents: helpers, chevron: false) { openAgent($0) }
-          .buttonStyle(.plain)
-          .menuStyle(.button)
-          .menuIndicator(.hidden)
-          .frame(maxWidth: .infinity, alignment: .trailing)
-      }
-
-      if let todos = model.snapshot?.todos, !todos.isEmpty { ChecklistBar(todos: todos, agents: helpers) }
-
       if let failure = model.ticket?.failure { FailureBar(failure: failure) }
 
       if let ticket = model.ticket, ticket.kind.hasStages { StageBanner(ticket: ticket) { model.approve() } }
 
+      if let todos = model.snapshot?.todos, !todos.isEmpty { ChecklistBar(todos: todos, agents: helpers) }
+
+      if !helpers.isEmpty { AgentsBar(agents: helpers) }
+
       if model.instance == nil, let split = model.snapshot?.split, let lines = split.proposal?.lines, !lines.isEmpty {
-        SplitBar(split: split, count: lines.count) { splitting = true }
+        if splitting {
+          SplitSheet { splitting = false }.transition(.opacity)
+        } else {
+          SplitBar(split: split, count: lines.count) { splitting = true }
+        }
       }
 
       DraftedReply(model: model, draft: draft, voice: voice, composing: composing, sideChat: $sideChat)
     }
     .animation(DeskMotion.enter, value: model.suggestedReplies?.id)
     .animation(DeskMotion.enter, value: bars)
+    .animation(DeskMotion.enter, value: splitting)
     .overlay(alignment: .topTrailing) {
       if !scroll.atLatest {
         // oxlint-disable-next-line visor/comments -- macOS button styles add a bezel; SwiftUI offset takes no part in layout

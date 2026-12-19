@@ -3,47 +3,26 @@ import VisorKit
 
 private struct CommentPanel<Controls: View, Content: View, Footer: View>: View {
   let title: String
+  let close: () -> Void
   @ViewBuilder let controls: Controls
   @ViewBuilder let content: Content
   @ViewBuilder let footer: Footer
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 0) {
-      HStack(spacing: Space.sm) {
-        Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.text).lineLimit(1)
-          .truncationMode(.middle)
-          .accessibilityAddTraits(.isHeader)
-
-        Spacer(minLength: Space.md)
-
-        controls
-      }
-      .padding(.horizontal, Space.xl)
-      .padding(.top, Space.xl)
-      .padding(.bottom, Space.md)
-
+    DrawerPage(title) {
+      controls
+    } content: {
       ScrollView {
         VStack(alignment: .leading, spacing: Space.lg) { content }
           .frame(maxWidth: .infinity, alignment: .leading)
-          .padding(.horizontal, Space.xl)
-          .padding(.bottom, Space.lg)
+          .padding(.horizontal, DrawerLook.side)
+          .padding(.vertical, Space.lg)
       }
       .scrollBounceBehavior(.basedOnSize)
-
+    } footer: {
       footer
     }
-  }
-}
-
-private struct PanelFooter<Content: View>: View {
-  @ViewBuilder let content: Content
-
-  var body: some View {
-    HStack(spacing: Space.sm) { content }
-      .frame(maxWidth: .infinity, alignment: .trailing)
-      .padding(.horizontal, Space.xl)
-      .padding(.vertical, Space.md)
-      .overlay(alignment: .top) { Rectangle().fill(Palette.borderSubtle).frame(height: 1) }
+    .environment(\.closeDrawer, CloseDrawer(id: title, close: close))
   }
 }
 
@@ -125,6 +104,8 @@ struct CommentComposer: View {
 
   var body: some View {
     CommentPanel(title: request.draft.whole == true ? "Comment on the file" : "Comment") {
+      editor.composing = nil
+    } controls: {
       EmptyView()
     } content: {
       if !request.draft.text.isEmpty {
@@ -135,22 +116,17 @@ struct CommentComposer: View {
 
       DeskSection("Send to") { destination }
     } footer: {
-      PanelFooter {
-        Button("Cancel") { editor.composing = nil }.keyboardShortcut(.cancelAction).buttonStyle(BoardButtonStyle())
+      Button("Send") {
+        Task {
+          sending = true
 
-        Button("Send") {
-          Task {
-            sending = true
+          if await editor.send(request.draft, note: note, to: to, app: app) { editor.composing = nil }
 
-            if await editor.send(request.draft, note: note, to: to, app: app) { editor.composing = nil }
-
-            sending = false
-          }
+          sending = false
         }
-        .keyboardShortcut(.return, modifiers: .command)
-        .buttonStyle(BoardButtonStyle(prominent: true))
-        .disabled(sending || note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
       }
+      .keyboardShortcut(.return, modifiers: .command)
+      .disabled(sending || note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
     }
   }
 
@@ -213,7 +189,13 @@ struct CommentThreadView: View {
   private var thread: CodeThread? { editor.threads.first { $0.id == id } }
 
   var body: some View {
-    CommentPanel(title: thread?.label ?? "Comment") {
+    CommentPanel(title: thread?.label ?? "Comment", close: close) {
+      if let back {
+        Button("Back", systemImage: "chevron.backward", action: back)
+          .buttonStyle(ToolbarButtonStyle(iconOnly: true))
+          .help("Back to the comments")
+      }
+
       if let thread { menu(thread) }
     } content: {
       if let thread {
@@ -222,14 +204,7 @@ struct CommentThreadView: View {
         ContentUnavailableView("This comment is gone", systemImage: "text.bubble")
       }
     } footer: {
-      PanelFooter {
-        if let back {
-          Button("Back", action: back).buttonStyle(BoardButtonStyle())
-          Spacer()
-        }
-
-        Button("Done", action: close).keyboardShortcut(.cancelAction).buttonStyle(BoardButtonStyle())
-      }
+      EmptyView()
     }
   }
 
@@ -301,6 +276,8 @@ struct CommentList: View {
       CommentThreadView(id: opened, editor: editor, back: { self.opened = nil }, close: { editor.listing = false })
     } else {
       CommentPanel(title: "Comments") {
+        editor.listing = false
+      } controls: {
         EmptyView()
       } content: {
         if editor.threads.isEmpty {
@@ -316,9 +293,7 @@ struct CommentList: View {
           .padding(.top, -Space.headingGap)
         }
       } footer: {
-        PanelFooter {
-          Button("Done") { editor.listing = false }.keyboardShortcut(.cancelAction).buttonStyle(BoardButtonStyle())
-        }
+        EmptyView()
       }
     }
   }
@@ -368,20 +343,30 @@ private struct CommentDrawer: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .inspector(isPresented: Binding(get: { shown }, set: { if !$0 { close() } })) {
-        Group {
-          if let request = editor.composing {
-            CommentComposer(request: request, editor: editor).id(request.id)
-          } else if let id = editor.reading {
-            CommentThreadView(id: id, editor: editor, back: nil) { editor.reading = nil }.id(id)
-          } else if editor.listing {
-            CommentList(editor: editor)
+      .overlay(alignment: .trailing) {
+        if shown {
+          Group {
+            if let request = editor.composing {
+              CommentComposer(request: request, editor: editor).id(request.id)
+            } else if let id = editor.reading {
+              CommentThreadView(id: id, editor: editor, back: nil) { editor.reading = nil }.id(id)
+            } else if editor.listing {
+              CommentList(editor: editor)
+            }
           }
+          .frame(width: drawers.details.opening)
+          .padding(Space.floatInset)
+          .onExitCommand(perform: close)
+          .failureAlert()
+          .transition(DeskMotion.sheet(from: .trailing))
         }
-        .detailsDrawer(drawers.details)
-        .onExitCommand(perform: close)
-        .failureAlert()
       }
+      .animation(DeskMotion.fade, value: shown)
+      #if DEBUG
+        // oxlint-disable-next-line visor/comments -- -VisorShow is passed by the screenshot capture scripts
+        // For screenshots: `-VisorShow code-comments` opens the comment list.
+        .showsForCapture("code-comments", ready: editor.ready) { editor.listing = true }
+      #endif
   }
 
   private func close() {

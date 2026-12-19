@@ -25,6 +25,7 @@ private struct ServersBoard: View {
   @State private var inspected: ContainerItem?
   @State private var detailRange = ServerRanges.all.first ?? "1h"
   @State private var detailShown = false
+  @State private var width: CGFloat = 0
 
   init(opening: String?) {
     _chosen = State(initialValue: opening)
@@ -38,6 +39,11 @@ private struct ServersBoard: View {
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .onGeometryChange(for: CGFloat.self) {
+      $0.size.width
+    } action: {
+      width = $0
+    }
     .containerInspector($inspected)
     .pageTitle("Servers", subtitle: subtitle)
     .toolbar {
@@ -52,8 +58,16 @@ private struct ServersBoard: View {
         ToolbarSpacer(.fixed)
 
         ToolbarItem(placement: .primaryAction) {
-          DeskSegments(label: "Chart range", selection: $feed.range, choices: ServerRanges.overview.map { ($0, $0) })
-            .help("The span the cards' charts cover")
+          let choices = ServerRanges.overview.map { ($0, ServerRanges.label($0)) }
+
+          Group {
+            if width >= Self.segmentsRoom {
+              DeskSegments(label: "Chart range", selection: $feed.range, choices: choices)
+            } else {
+              BoardPicker(title: "Chart range", selection: $feed.range, choices: choices)
+            }
+          }
+          .help("The span the cards' charts cover")
         }
         .sharedBackgroundVisibility(.hidden)
       }
@@ -66,7 +80,10 @@ private struct ServersBoard: View {
             openURL(url)
           } label: {
             Label {
-              Text("Open Beszel")
+              HStack(spacing: Space.xxs) {
+                Text("Open Beszel")
+                Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .semibold))
+              }
             } icon: {
               Image("Brand-Beszel").resizable().scaledToFit().frame(width: 15, height: 15)
             }
@@ -86,6 +103,8 @@ private struct ServersBoard: View {
       .onAppear { if DemoMode.panel == "containers" { mode = .containers } }
     #endif
   }
+
+  private static let segmentsRoom: CGFloat = 1500
 
   private var subtitle: String? {
     switch mode {
@@ -217,7 +236,7 @@ private struct SystemsGrid: View {
               .font(.system(size: 14))
               .padding(.horizontal, Space.md)
               .padding(.vertical, Space.sm)
-              .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
+              .frame(maxWidth: .infinity, minHeight: 53, alignment: .leading)
               .contentShape(.rect)
             }
             .buttonStyle(.plain)

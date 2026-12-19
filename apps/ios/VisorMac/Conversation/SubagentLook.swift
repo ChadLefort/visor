@@ -2,8 +2,8 @@ import SwiftUI
 import VisorKit
 
 enum SubagentLook {
-  static let side: CGFloat = 30
-  static let top: CGFloat = 26
+  static let side = DrawerLook.side
+  static let top = DrawerLook.side
   static let gap: CGFloat = 18
 }
 

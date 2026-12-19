@@ -4,20 +4,36 @@ import VisorKit
 
 struct PiForkSheet: View {
   @Environment(ConversationModel.self) private var model
-  @Environment(\.dismiss) private var dismiss
+  private let dismiss = DetailDismiss()
   let ticket: Ticket
   @State private var fork = PiForkAttempt()
   @State private var saving: PiSession?
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Space.lg) {
-      VStack(alignment: .leading, spacing: Space.xs) {
-        Text("Fork \(ticket.shownKey ?? ticket.summary) to Pi").font(.system(size: 17, weight: .semibold))
-          .foregroundStyle(Palette.text)
-        Text("Copy the current conversation into the Pi CLI. The app keeps running, and changes don't sync back.")
-          .foregroundStyle(Palette.muted)
-          .fixedSize(horizontal: false, vertical: true)
+    PopoverPanel(width: PopoverWidth.rich + 60, maxHeight: 640) {
+      VStack(alignment: .leading, spacing: Space.md) {
+        Text("Fork \(ticket.shownKey ?? ticket.summary) to Pi")
+          .font(.system(size: 16, weight: .semibold)).foregroundStyle(Palette.text).lineLimit(1)
+          .accessibilityAddTraits(.isHeader)
+
+        details
+
+        HStack(spacing: Space.sm) { actions }.frame(maxWidth: .infinity, alignment: .trailing)
       }
+      .padding(Space.md)
+    }
+    .task { await fork.prepare(ticket.key, model.client) }
+    .fileExporter(
+      isPresented: Binding(get: { saving != nil }, set: { if !$0 { saving = nil } }), item: saving,
+      contentTypes: [.data], defaultFilename: saving?.filename
+    ) { _ in }
+  }
+
+  private var details: some View {
+    VStack(alignment: .leading, spacing: Space.lg) {
+      Text("Copy the current conversation into the Pi CLI. The app keeps running, and changes don't sync back.")
+        .foregroundStyle(Palette.muted)
+        .fixedSize(horizontal: false, vertical: true)
 
       DisclosureGroup("What's copied") {
         Text(
@@ -43,32 +59,24 @@ struct PiForkSheet: View {
           .fixedSize(horizontal: false, vertical: true)
       }
     }
-    .font(.system(size: 13))
-    .padding(Space.xl)
-    .frame(width: 520, alignment: .leading)
-    .toolbar { actions }
-    .task { await fork.prepare(ticket.key, model.client) }
-    .fileExporter(
-      isPresented: Binding(get: { saving != nil }, set: { if !$0 { saving = nil } }), item: saving,
-      contentTypes: [.data], defaultFilename: saving?.filename
-    ) { _ in }
+    .font(.system(size: 14))
+    .frame(maxWidth: .infinity, alignment: .leading)
   }
 
-  @ToolbarContentBuilder private var actions: some ToolbarContent {
-    if fork.made == nil {
-      ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-
-      ToolbarItem(placement: .confirmationAction) {
-        if fork.stale {
-          Button("Refresh Conversation") { Task { await fork.refresh(ticket.key, model.client) } }
-            .disabled(fork.busy)
-        } else {
-          Button(fork.createLabel) { Task { await fork.create(ticket.key, model.client) } }
-            .disabled(!fork.canCreate)
-        }
-      }
+  @ViewBuilder private var actions: some View {
+    if fork.made != nil {
+      Button("Done") { dismiss() }.keyboardShortcut(.defaultAction).buttonStyle(BoardButtonStyle(prominent: true))
+    } else if fork.stale {
+      Button("Refresh Conversation") { Task { await fork.refresh(ticket.key, model.client) } }
+        .buttonStyle(BoardButtonStyle(prominent: true))
+        .disabled(fork.busy)
     } else {
-      ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+      Button("Cancel") { dismiss() }.buttonStyle(BoardButtonStyle())
+
+      Button(fork.createLabel) { Task { await fork.create(ticket.key, model.client) } }
+        .keyboardShortcut(.defaultAction)
+        .buttonStyle(BoardButtonStyle(prominent: true))
+        .disabled(!fork.canCreate)
     }
   }
 

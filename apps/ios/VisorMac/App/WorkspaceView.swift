@@ -39,7 +39,8 @@ private struct Workspace: View {
         keyboard.show($0)
       }
     ) {
-      SidebarView().toolbar(removing: .sidebarToggle).navigationDrawer(drawers.navigation)
+      SidebarView().toolbar(removing: .sidebarToggle)
+        .navigationDrawer(drawers.navigation, folded: keyboard.sidebarShown ? nil : SidebarView.railColumn)
     } detail: {
       NavigationStack(path: path(of: place)) {
         Group {
@@ -58,14 +59,18 @@ private struct Workspace: View {
       .id("\(app.server?.origin.absoluteString ?? "") \(place.rawValue)")
       .scrollEdgeEffectStyle(.soft, for: .top)
       .overlay { NewChatComposer() }
+      .blursUnderModal()
     }
     // oxlint-disable-next-line visor/comments -- AppKit times the sidebar slide itself
     // AppKit times the sidebar's slide itself, about 230 ms easing in and out, whatever animation SwiftUI passes.
     .animation(still ? nil : DeskMotion.panel, value: keyboard.columns)
+    .animation(still ? nil : DeskMotion.panel, value: keyboard.sidebarShown)
     .environment(settings)
-    .windowChrome(sidebar: keyboard.columns != .detailOnly)
+    .windowChrome(
+      sidebar: keyboard.columns != .detailOnly,
+      rail: keyboard.sidebarShown ? nil : SidebarView.railColumn - SidebarView.panelInset
+    )
     .receivesExtensionPicks(open: shownConversation)
-    .talkDrawer()
     .overlay { TodoComposer() }
     .overlay { PullCommentComposer() }
     .modifier(WindowKeys(shownConversation: shownConversation))
@@ -81,6 +86,7 @@ private struct Workspace: View {
     } action: {
       drawers.window = $0
     }
+    .talkDrawer()
     .savesSelection()
   }
 
@@ -110,38 +116,53 @@ extension View {
     // oxlint-disable-next-line visor/comments -- SwiftUI toolbar ordering: the system title is the toolbar's flexible room
     // Pages title themselves with a toolbar item rather than the system title, which was the toolbar's flexible
     // room; declared outside the page, this room comes before the page's own items and keeps them trailing.
-    toolbar { ToolbarSpacer(.flexible) }
-      .overlay {
-        Color.clear
-          .allowsHitTesting(false)
-          .accessibilityHidden(true)
-          .toolbar {
-            if Keyboard.shared.columns == .detailOnly {
-              ToolbarItem(placement: .navigation) {
-                Button("Show Sidebar", systemImage: "sidebar.left") { Keyboard.shared.toggleSidebar() }
-              }
-            }
+    toolbar {
+      if !Keyboard.shared.sidebarShown && !Keyboard.shared.focusing {
+        ToolbarItem(placement: .navigation) { Color.clear.frame(width: WindowLights.span, height: 1) }
+          .sharedBackgroundVisibility(.hidden)
+      }
 
-            if app.path.last != .settings {
-              ToolbarItem(placement: .navigation) {
-                ToolbarOverview(place: app.path.last?.isConversation == true ? app.shownTab.title : nil)
-              }
-              .sharedBackgroundVisibility(.hidden)
-            }
-
-            if Keyboard.shared.columns == .detailOnly || app.shownTab == .code {
-              ToolbarItem(placement: .primaryAction) { NotificationsBell().buttonStyle(ToolbarButtonStyle()) }
-                .sharedBackgroundVisibility(.hidden)
-            }
-
-            // oxlint-disable-next-line visor/comments -- AppKit toolbar inset at the window's edge
-            // AppKit ends the toolbar 4 pt from the window's edge.
-            ToolbarItem(placement: .primaryAction) {
-              TalkButton().padding(.trailing, Space.md - ToolbarButtonStyle.itemGap)
+      ToolbarSpacer(.flexible)
+    }
+    .overlay {
+      Color.clear
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .toolbar {
+          if Keyboard.shared.columns == .detailOnly {
+            ToolbarItem(placement: .navigation) {
+              Button("Show Sidebar", systemImage: "sidebar.left") { Keyboard.shared.toggleSidebar() }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.plain)
+                .font(.system(size: 16))
+                .foregroundStyle(Palette.muted)
+                .frame(width: 28, height: 28)
+                .contentShape(.rect)
+                .help("Show Sidebar")
             }
             .sharedBackgroundVisibility(.hidden)
           }
-      }
+
+          if app.path.last != .settings {
+            ToolbarItem(placement: .navigation) {
+              ToolbarOverview(place: app.path.last?.isConversation == true ? app.shownTab.title : nil)
+            }
+            .sharedBackgroundVisibility(.hidden)
+          }
+
+          if Keyboard.shared.treeHidden || app.shownTab == .code {
+            ToolbarItem(placement: .primaryAction) { NotificationsBell().buttonStyle(ToolbarButtonStyle()) }
+              .sharedBackgroundVisibility(.hidden)
+          }
+
+          // oxlint-disable-next-line visor/comments -- AppKit toolbar inset at the window's edge
+          // AppKit ends the toolbar 4 pt from the window's edge.
+          ToolbarItem(placement: .primaryAction) {
+            TalkButton().padding(.trailing, Space.md - ToolbarButtonStyle.itemGap)
+          }
+          .sharedBackgroundVisibility(.hidden)
+        }
+    }
   }
 }
 

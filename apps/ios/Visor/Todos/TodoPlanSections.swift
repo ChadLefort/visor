@@ -12,6 +12,9 @@ struct TodoRepeatSection: View {
         ForEach(kinds, id: \.self) { Text($0.label).tag($0) }
       }
       .segmentedTabs(kind.wrappedValue)
+      #if os(macOS)
+        .labelsHidden()
+      #endif
 
       if TodoRepeat(schedule) == .weekly { WeekdayPicker(days: days) }
 
@@ -23,6 +26,10 @@ struct TodoRepeatSection: View {
         Text("At \(times) in \(zone.identifier.replacingOccurrences(of: "_", with: " ")).")
           .font(.footnote).foregroundStyle(Palette.muted)
       }
+    } header: {
+      #if os(macOS)
+        Text("Repeat")
+      #endif
     } footer: {
       Text("Completing an occurrence keeps it under Completed and adds the next one.")
     }
@@ -72,9 +79,13 @@ struct TodoStartSection: View {
         pickingModel = true
       } label: {
         LabeledContent("Model", value: modelName)
+          #if os(macOS)
+            .contentShape(.rect)
+          #endif
       }
       .tint(Palette.text)
       #if os(macOS)
+        .buttonStyle(.plain)
         .popover(isPresented: $pickingModel, arrowEdge: .trailing) { modelPicker }
       #endif
 

@@ -122,6 +122,12 @@ enum ServerState {
 }
 
 struct ServerMeterBar: View {
+  #if os(macOS)
+    private static let detailGap: CGFloat = 2
+  #else
+    private static let detailGap: CGFloat = 3
+  #endif
+
   let label: String
   let percent: Double
   var detail: String?
@@ -129,7 +135,7 @@ struct ServerMeterBar: View {
   private var clamped: Double { min(100, max(0, percent)) }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 3) {
+    VStack(alignment: .leading, spacing: Self.detailGap) {
       HStack(spacing: 10) {
         Text(label)
           .font(ServerType.label)
@@ -155,6 +161,9 @@ struct ServerMeterBar: View {
           .monospacedDigit()
           .frame(width: 42, alignment: .trailing)
       }
+      #if os(macOS)
+        .frame(minHeight: 25)
+      #endif
 
       if let detail, !detail.isEmpty {
         Text(detail)
@@ -214,6 +223,7 @@ private struct ChartPoint: Identifiable {
 struct ServerLineChart: View {
   #if os(macOS)
     private static let height: CGFloat = 220
+    private static let axisWidth: CGFloat = 52
   #else
     private static let height: CGFloat = 160
   #endif
@@ -270,48 +280,97 @@ struct ServerLineChart: View {
     .padding(.vertical, 4)
   }
 
-  @ViewBuilder
-  private var header: some View {
-    let selected = snappedIndex
+  #if os(macOS)
+    private var header: some View {
+      let selected = snappedIndex
 
-    VStack(alignment: .leading, spacing: 6) {
-      HStack(alignment: .firstTextBaseline) {
-        Text(title).font(ServerType.chartTitle).foregroundStyle(Palette.muted)
-        Spacer()
+      return ViewThatFits(in: .horizontal) {
+        HStack(alignment: .firstTextBaseline, spacing: Space.sm) {
+          heading(selected)
+          Spacer(minLength: Space.md)
+          legend(selected)
+        }
 
-        if let selected, dates.indices.contains(selected) {
-          Text(scrubbedTime(dates[selected])).font(ServerType.legend).foregroundStyle(Palette.dim)
-        } else if series.count == 1, let now {
-          Text(now).font(ServerType.value).foregroundStyle(nowColor ?? Palette.text)
+        VStack(alignment: .leading, spacing: Space.xxs) {
+          HStack(alignment: .firstTextBaseline, spacing: Space.sm) { heading(selected) }
+          legend(selected)
+        }
+      }
+    }
+
+    @ViewBuilder
+    private func heading(_ selected: Int?) -> some View {
+      Text(title).font(ServerType.chartTitle).foregroundStyle(Palette.muted)
+
+      if series.count == 1, let item = series.first {
+        if let selected, item.values.indices.contains(selected) {
+          let value = item.values[selected]
+
+          Text(format(value)).font(ServerType.value).monospacedDigit()
+            .foregroundStyle(thermal ? ServerState.temperatureTextColor(value) : Palette.text)
+        } else if let now {
+          Text(now).font(ServerType.value).monospacedDigit().foregroundStyle(nowColor ?? Palette.text)
         }
       }
 
-      if series.count == 1, let selected, let item = series.first, item.values.indices.contains(selected) {
-        let value = item.values[selected]
+      if let selected, dates.indices.contains(selected) {
+        Text(scrubbedTime(dates[selected])).font(ServerType.note).foregroundStyle(Palette.dim)
+      }
+    }
 
-        Text(format(value))
-          .font(ServerType.value)
-          .foregroundStyle(thermal ? ServerState.temperatureTextColor(value) : Palette.text)
-      } else if series.count > 1 {
-        ScrollView(.horizontal) {
-          HStack(spacing: 14) {
-            ForEach(series) { item in
-              let value =
-                selected.flatMap { item.values.indices.contains($0) ? item.values[$0] : nil }
-                ?? item.values.last ?? 0
+    @ViewBuilder
+    private func legend(_ selected: Int?) -> some View {
+      if series.count > 1 {
+        HStack(spacing: Space.md) {
+          ForEach(series) { item in legendEntry(item, selected: selected).monospacedDigit() }
+        }
+        .font(ServerType.note)
+        .fixedSize()
+      }
+    }
+  #else
+    @ViewBuilder
+    private var header: some View {
+      let selected = snappedIndex
 
-              HStack(spacing: 6) {
-                Circle().fill(item.color).frame(width: 8, height: 8)
-                Text("\(item.name) \(format(value))")
-                  .font(ServerType.legend)
-                  .foregroundStyle(selected != nil ? Palette.text : Palette.muted)
-                  .lineLimit(1)
-              }
-            }
+      VStack(alignment: .leading, spacing: 6) {
+        HStack(alignment: .firstTextBaseline) {
+          Text(title).font(ServerType.chartTitle).foregroundStyle(Palette.muted)
+          Spacer()
+
+          if let selected, dates.indices.contains(selected) {
+            Text(scrubbedTime(dates[selected])).font(ServerType.legend).foregroundStyle(Palette.dim)
+          } else if series.count == 1, let now {
+            Text(now).font(ServerType.value).foregroundStyle(nowColor ?? Palette.text)
           }
         }
-        .scrollIndicators(.hidden)
+
+        if series.count == 1, let selected, let item = series.first, item.values.indices.contains(selected) {
+          let value = item.values[selected]
+
+          Text(format(value))
+            .font(ServerType.value)
+            .foregroundStyle(thermal ? ServerState.temperatureTextColor(value) : Palette.text)
+        } else if series.count > 1 {
+          ScrollView(.horizontal) {
+            HStack(spacing: 14) {
+              ForEach(series) { item in legendEntry(item, selected: selected).font(ServerType.legend) }
+            }
+          }
+          .scrollIndicators(.hidden)
+        }
       }
+    }
+  #endif
+
+  private func legendEntry(_ item: ServerChartSeries, selected: Int?) -> some View {
+    let value = selected.flatMap { item.values.indices.contains($0) ? item.values[$0] : nil } ?? item.values.last ?? 0
+
+    return HStack(spacing: 6) {
+      Circle().fill(item.color).frame(width: 8, height: 8)
+      Text("\(item.name) \(format(value))")
+        .foregroundStyle(selected != nil ? Palette.text : Palette.muted)
+        .lineLimit(1)
     }
   }
 
@@ -381,6 +440,9 @@ struct ServerLineChart: View {
         AxisValueLabel {
           if let number = value.as(Double.self) {
             Text(format(number)).font(ServerType.axis).foregroundStyle(Palette.dim)
+              #if os(macOS)
+                .frame(minWidth: Self.axisWidth, alignment: .trailing)
+              #endif
           }
         }
       }

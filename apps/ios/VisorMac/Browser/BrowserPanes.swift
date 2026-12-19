@@ -1,5 +1,6 @@
 import SwiftUI
 import VisorKit
+import WebKit
 
 @Observable
 final class BrowserPanes {
@@ -69,11 +70,17 @@ final class BrowserSession {
     if tabs.isEmpty { add(reach, url: nil) }
   }
 
-  func add(_ reach: BrowserReach, url: URL?) {
-    let tab = BrowserTab(reach, url: url)
+  @discardableResult func add(_ reach: BrowserReach, url: URL?, opened: WKWebViewConfiguration? = nil) -> BrowserTab {
+    let tab = BrowserTab(reach, url: url, opened: opened) { [weak self] configuration in
+      self?.add(reach, url: nil, opened: configuration).web
+    } closes: { [weak self] web in
+      if let self, let closed = tabs.first(where: { $0.web === web }) { close(closed.id) }
+    }
 
     tabs.append(tab)
     select(tab.id)
+
+    return tab
   }
 
   func select(_ id: BrowserTab.ID) {

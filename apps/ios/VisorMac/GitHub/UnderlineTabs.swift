@@ -6,7 +6,7 @@ struct ExpandButton: View {
   var body: some View {
     Button(
       expanded ? "Exit full view" : "Full view",
-      systemImage: expanded ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right"
+      systemImage: expanded ? "arrow.up.right.and.arrow.down.left" : "arrow.down.left.and.arrow.up.right"
     ) {
       DeskMotion.panel { expanded.toggle() }
     }
@@ -45,7 +45,7 @@ struct UnderlineTabs<Value: Hashable>: View {
           .font(.system(size: 14, weight: .medium))
           .foregroundStyle(chosen ? Palette.text : Palette.muted)
           .padding(.horizontal, Space.md)
-          .padding(.vertical, Space.sm)
+          .frame(height: 48)
           .overlay(alignment: .bottom) {
             if chosen {
               Rectangle().fill(Palette.accent).frame(height: 2).matchedGeometryEffect(id: "line", in: line)

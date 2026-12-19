@@ -43,17 +43,37 @@ struct FilterPill: View {
     Button {
       open.toggle()
     } label: {
-      HStack(spacing: Space.xs) {
+      HStack(spacing: Space.sm) {
         Text(title).lineLimit(1)
-        Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold)).foregroundStyle(Palette.dim)
+        Image(systemName: "chevron.down").font(.system(size: 12, weight: .medium))
       }
-      .font(.system(size: 13, weight: .medium))
       .foregroundStyle(active ? Palette.accent : Palette.muted)
-      .boardChip(open: open)
+      .quietControl(open: open)
     }
     .buttonStyle(.plain)
     .accessibilityValue(active ? "Narrowed" : "Everything")
     .popover(isPresented: $open, arrowEdge: .bottom) { FilterChoices(groups: [group]) }
+  }
+}
+
+extension View {
+  func quietControl(open: Bool = false, height: CGFloat = 40) -> some View {
+    font(.system(size: 14, weight: .medium))
+      .padding(.horizontal, Space.md)
+      .frame(height: height)
+      .rowHighlight(pressed: open, radius: 8)
+      .fixedSize()
+  }
+
+  func filterChip(on: Bool, tint: Color = Palette.accent) -> some View {
+    font(.system(size: 14))
+      .foregroundStyle(on ? tint : Palette.muted)
+      .padding(.horizontal, Space.sm)
+      .frame(height: 34)
+      .background(on ? tint.opacity(0.12) : .clear, in: .capsule)
+      .overlay { Capsule().strokeBorder(on ? tint.opacity(0.5) : Palette.border) }
+      .contentShape(.capsule)
+      .fixedSize()
   }
 }
 

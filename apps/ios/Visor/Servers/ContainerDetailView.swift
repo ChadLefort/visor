@@ -197,7 +197,7 @@ private struct ContainerMetricsSections: View {
         }
         .pickerStyle(.segmented)
       #else
-        DeskSegments(label: "Range", selection: $range, choices: ServerRanges.all.map { ($0, $0) })
+        DeskSegments(label: "Range", selection: $range, choices: ServerRanges.all.map { ($0, ServerRanges.label($0)) })
       #endif
     }
     .listRowBackground(Palette.panel)

@@ -30,9 +30,14 @@ struct SettingsView: View {
       } action: {
         width = $0
       }
-      .safeAreaInset(edge: .top, spacing: 0) { notice }
+      .safeAreaInset(edge: .top, spacing: 0) {
+        VStack(alignment: .leading, spacing: Space.sm) {
+          heading(shown?.title ?? SettingsModel.account)
+          notice
+        }
+      }
       .tint(Palette.accent)
-      .pageTitle("Settings", subtitle: shown?.title ?? SettingsModel.account)
+      .pageTitle("Settings")
       .task(id: app.group.link?.linked == true) {
         if app.group.link?.linked == true { await app.group.backends.watch() }
       }
@@ -54,6 +59,16 @@ struct SettingsView: View {
     } else {
       ContentUnavailableView("Pick a setting", systemImage: "gearshape")
     }
+  }
+
+  private func heading(_ title: String) -> some View {
+    Text(title)
+      .font(.system(size: 28, weight: .semibold))
+      .foregroundStyle(Palette.text)
+      .accessibilityAddTraits(.isHeader)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .padding(.horizontal, max(Self.sides, (width - Self.column) / 2))
+      .padding(.top, Space.lg)
   }
 
   @ViewBuilder

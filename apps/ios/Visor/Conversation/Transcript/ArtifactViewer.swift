@@ -95,7 +95,7 @@ private struct ArtifactPresenter: ViewModifier {
   func body(content: Content) -> some View {
     content
       .environment(\.openArtifact, OpenArtifact(conversation: model.key) { opened = OpenedArtifact(id: $0) })
-      .sheet(item: $opened) { ArtifactViewer(id: $0.id).environment(model) }
+      .detailSheet(item: $opened) { ArtifactViewer(id: $0.id).environment(model) }
   }
 }
 
@@ -140,71 +140,161 @@ struct ClaudeArtifactCard: View {
 
 struct ArtifactViewer: View {
   @Environment(ConversationModel.self) private var model
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.openURL) private var openURL
+  private let dismiss = DetailDismiss()
   let id: String
+  @State private var chosen: String?
   @State private var version: Int?
   @State private var deleting = false
 
   var body: some View {
-    let artifact = model.snapshot?.artifacts?.first { $0.id == id }
+    let artifact = model.snapshot?.artifacts?.first { $0.id == (chosen ?? id) }
 
-    NavigationStack {
-      Group {
-        if let artifact, let client = model.client {
-          let path = VisorClient.artifactPath(model.key, artifact.id, version: version ?? artifact.versions.first)
-
-          if artifact.kind == .markdown {
-            MarkdownArtifact(path: path, client: client).id(path)
-          } else if let url = client.address(path) {
-            ArtifactPage(url: url, client: client).id(url)
-          }
-        } else {
-          ContentUnavailableView("Artifact deleted", systemImage: "trash")
-        }
+    #if os(macOS)
+      DrawerPage(artifact?.title ?? "Artifact", subtitle: artifact.map(subtitle)) {
+        if let artifact { deskActions(artifact) }
+      } content: {
+        page(artifact)
       }
-      .frame(maxWidth: .infinity, maxHeight: .infinity)
-      .screenBackground()
-      .navigationTitle(artifact?.title ?? "Artifact")
-      .navigationSubtitle(artifact.map(subtitle) ?? "")
-      .inlineBarTitle()
-      .barBackground(Palette.bg)
-      .toolbar {
-        ToolbarItem(placement: .barClose) {
-          Button("Close", systemImage: "xmark") { dismiss() }
-        }
+      .environment(\.mediaClient, .resolved(model.client))
+      .confirmsDeletion(of: artifact, isPresented: $deleting) { delete($0) }
+    #else
+      NavigationStack {
+        page(artifact)
+          .screenBackground()
+          .navigationTitle(artifact?.title ?? "Artifact")
+          .navigationSubtitle(artifact.map(subtitle) ?? "")
+          .inlineBarTitle()
+          .barBackground(Palette.bg)
+          .toolbar {
+            ToolbarItem(placement: .barClose) {
+              Button("Close", systemImage: "xmark") { dismiss() }
+            }
 
-        if let artifact {
-          ToolbarItem(placement: .barTrailing) { menu(artifact) }
+            if let artifact {
+              ToolbarItem(placement: .barTrailing) { menu(artifact) }
+            }
+          }
+      }
+      .tint(Palette.accent)
+      .environment(\.mediaClient, .resolved(model.client))
+    #endif
+  }
+
+  private func page(_ artifact: ArtifactSummary?) -> some View {
+    Group {
+      if let artifact, let client = model.client {
+        let path = VisorClient.artifactPath(model.key, artifact.id, version: version ?? artifact.versions.first)
+
+        if artifact.kind == .markdown {
+          MarkdownArtifact(path: path, client: client).id(path)
+        } else if let url = client.address(path) {
+          ArtifactPage(url: url, client: client).id(url)
         }
+      } else {
+        ContentUnavailableView("Artifact deleted", systemImage: "trash")
       }
     }
-    .tint(Palette.accent)
-    .environment(\.mediaClient, .resolved(model.client))
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
   }
 
   private func subtitle(_ artifact: ArtifactSummary) -> String {
-    [artifact.kindLabel, version.map { "version \($0)" } ?? artifact.updated?.ago].compactMap { $0 }
+    [artifact.kindLabel, version.map { "version \($0)" } ?? updated(artifact)].compactMap { $0 }
       .joined(separator: " · ")
   }
 
-  private func menu(_ artifact: ArtifactSummary) -> some View {
-    Menu("More", systemImage: "ellipsis") {
-      if artifact.versions.count > 1 {
-        Picker("Version", selection: $version) {
-          ForEach(Array(artifact.versions.enumerated()), id: \.element) { index, item in
-            Text(index == 0 ? "Version \(item) (latest)" : "Version \(item)").tag(index == 0 ? nil : Optional(item))
-          }
-        }
-      }
+  private func updated(_ artifact: ArtifactSummary) -> String? {
+    #if os(macOS)
+      artifact.updated?.formatted(.dateTime.month(.abbreviated).day().hour().minute())
+    #else
+      artifact.updated?.ago
+    #endif
+  }
 
-      Button("Delete", systemImage: "trash", role: .destructive) { deleting = true }
+  private func delete(_ artifact: ArtifactSummary) {
+    model.perform("Couldn't delete the artifact") { [key = model.key, id = artifact.id] in
+      try await $0.deleteArtifact(key, id)
     }
-    .confirmationDialog("Delete “\(artifact.title)”?", isPresented: $deleting, titleVisibility: .visible) {
-      Button("Delete", role: .destructive) {
-        model.perform("Couldn't delete the artifact") { [key = model.key, id] in try await $0.deleteArtifact(key, id) }
-        dismiss()
+    dismiss()
+  }
+
+  #if os(macOS)
+    @ViewBuilder private func deskActions(_ artifact: ArtifactSummary) -> some View {
+      let artifacts = model.snapshot?.artifacts ?? []
+
+      Group {
+        if artifacts.count > 1 {
+          Menu("Artifacts", systemImage: "list.bullet") {
+            Picker(
+              "Artifact",
+              selection: Binding(
+                get: { artifact.id },
+                set: {
+                  chosen = $0
+                  version = nil
+                })
+            ) {
+              ForEach(artifacts) { Text($0.title).tag($0.id) }
+            }
+            .pickerStyle(.inline)
+          }
+          .labelStyle(.iconOnly)
+          .help("Show another artifact")
+        }
+
+        if artifact.versions.count > 1 {
+          Menu(version.map { "Version \($0)" } ?? "Version \(artifact.versions[0]) (latest)") { versions(artifact) }
+        }
+
+        if let client = model.client,
+          let url = client.address(VisorClient.artifactPath(model.key, artifact.id, version: version))
+        {
+          Button("Open", systemImage: "arrow.up.right.square") {
+            dismiss()
+            openURL(url)
+          }
+          .help("Open it in the browser")
+        }
+
+        Button("Delete", systemImage: "trash", role: .destructive) { deleting = true }
       }
-    } message: {
+      .menuStyle(.button)
+      .menuIndicator(.hidden)
+      .buttonStyle(DrawerToolStyle())
+      .fixedSize()
+    }
+  #endif
+
+  private func versions(_ artifact: ArtifactSummary) -> some View {
+    Picker("Version", selection: $version) {
+      ForEach(Array(artifact.versions.enumerated()), id: \.element) { index, item in
+        Text(index == 0 ? "Version \(item) (latest)" : "Version \(item)").tag(index == 0 ? nil : Optional(item))
+      }
+    }
+  }
+
+  #if !os(macOS)
+    private func menu(_ artifact: ArtifactSummary) -> some View {
+      Menu("More", systemImage: "ellipsis") {
+        if artifact.versions.count > 1 { versions(artifact) }
+
+        Button("Delete", systemImage: "trash", role: .destructive) { deleting = true }
+      }
+      .confirmsDeletion(of: artifact, isPresented: $deleting) { delete($0) }
+    }
+  #endif
+}
+
+extension View {
+  fileprivate func confirmsDeletion(
+    of artifact: ArtifactSummary?, isPresented: Binding<Bool>, delete: @escaping (ArtifactSummary) -> Void
+  ) -> some View {
+    confirmationDialog(
+      "Delete “\(artifact?.title ?? "Artifact")”?", isPresented: isPresented, titleVisibility: .visible,
+      presenting: artifact
+    ) { artifact in
+      Button("Delete", role: .destructive) { delete(artifact) }
+    } message: { artifact in
       Text(
         "\(artifact.versions.count > 1 ? "All \(artifact.versions.count) versions are deleted." : "The artifact is deleted.") Its card stays in the conversation but no longer opens."
       )

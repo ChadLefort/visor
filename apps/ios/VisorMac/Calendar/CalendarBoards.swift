@@ -44,12 +44,14 @@ struct MonthBoard: View {
 
       GeometryReader { geometry in
         let height = geometry.size.height / CGFloat(max(weeks.count, 1))
-        let fits = max(0, Int((height - Space.xxs * 2 - Self.number) / (Self.chip + Self.between)))
+        let column = geometry.size.width / 7
+        let fits = max(
+          0, Int((height - Space.xxs - Space.xs - Self.number + Self.between) / (Self.chip + Self.between)))
 
         VStack(spacing: 0) {
           ForEach(weeks, id: \.first) { week in
             HStack(spacing: 0) {
-              ForEach(week, id: \.self) { date in cell(date, fits: fits).frame(height: height) }
+              ForEach(week, id: \.self) { date in cell(date, fits: fits).frame(width: column, height: height) }
             }
           }
         }
@@ -60,7 +62,7 @@ struct MonthBoard: View {
   }
 
   private func cell(_ date: Date, fits: Int) -> some View {
-    let entries = events.on(date)
+    let entries = events.on(date).sorted(by: Self.listed)
     let shown = min(entries.count, fits)
     let chosen = Calendar.current.isDate(date, inSameDayAs: day)
     let inside = month.holds(date)
@@ -102,6 +104,7 @@ struct MonthBoard: View {
     }
     .padding(.horizontal, Space.xs)
     .padding(.top, Space.xxs)
+    .padding(.bottom, Space.xs)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .background(isToday(date) ? Palette.accentSoft : .clear)
     .overlay { if chosen { Rectangle().strokeBorder(Palette.accent.opacity(0.6), lineWidth: 2) } }
@@ -113,6 +116,14 @@ struct MonthBoard: View {
     .accessibilityElement(children: .contain)
     .accessibilityLabel(date.formatted(date: .complete, time: .omitted))
     .accessibilityAddTraits(chosen ? .isSelected : [])
+  }
+
+  private static func listed(_ a: Occurrence, _ b: Occurrence) -> Bool {
+    if a.allDay != b.allDay { return a.allDay }
+
+    if !a.allDay, a.start != b.start { return a.start < b.start }
+
+    return a.title.localizedStandardCompare(b.title) == .orderedAscending
   }
 
   private func ghostChips(_ date: Date, fits: Int) -> some View {
@@ -271,14 +282,17 @@ struct AgendaList: View {
           .agendaRow(last: true)
           .selectionDisabled()
         } else {
-          ForEach(entries) { event in
+          ForEach(entries.map { AgendaEntry(day: date, event: $0) }) { entry in
+            let event = entry.event
+
             day(date, first: event.id == entries.first?.id) {
               DayEntryRow(event: event, mark: calendars.first { $0.key == event.calendarKey }?.style?.mark)
                 .padding(.horizontal, Space.sm)
-                .rowHighlight(chosen: cursor == event.id)
+                .padding(.vertical, Space.xs)
+                .rowHighlight(chosen: cursor == entry.id)
                 .contentShape(.rect)
                 .onTapGesture {
-                  cursor = event.id
+                  cursor = entry.id
                   open(event)
                 }
                 .accessibilityAddTraits(.isButton)
@@ -286,7 +300,7 @@ struct AgendaList: View {
                 .eventMenu(event, open: open)
             }
             .agendaRow(last: event.id == entries.last?.id)
-            .tag(event.id)
+            .tag(entry.id)
           }
         }
       }
@@ -294,7 +308,10 @@ struct AgendaList: View {
     .listStyle(.plain)
     .scrollContentBackground(.hidden)
     .onKeyPress(.return) {
-      guard let event = days.lazy.flatMap({ events.on($0) }).first(where: { $0.id == cursor }) else { return .ignored }
+      guard
+        let event = days.lazy.flatMap({ day in events.on(day).map { AgendaEntry(day: day, event: $0) } })
+          .first(where: { $0.id == cursor })?.event
+      else { return .ignored }
 
       open(event)
 
@@ -306,7 +323,7 @@ struct AgendaList: View {
     HStack(alignment: .top, spacing: Space.md) {
       VStack(alignment: .leading, spacing: Space.xxs) {
         if isToday(date) { Text("Today").font(.system(size: 14, weight: .medium)).foregroundStyle(Palette.teal) }
-        Text(date.formatted(.dateTime.weekday(.wide).month(.wide).day())).font(.system(size: 18, weight: .semibold))
+        Text(date.formatted(.dateTime.weekday(.wide).month(.wide).day())).font(.system(size: 18, weight: .bold))
           .foregroundStyle(Palette.text)
       }
       .padding(.vertical, Space.sm)
@@ -316,8 +333,18 @@ struct AgendaList: View {
       .contextMenu { Button("New event on \(date.formatted(.dateTime.month().day()))") { create(date) } }
 
       entry().frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(alignment: .top) { if !first { Rectangle().fill(Palette.borderSubtle).frame(height: 1) } }
     }
   }
+}
+
+// oxlint-disable-next-line visor/comments -- a List row's identity must be unique; a multi-day event repeats its id
+/// An event on one day of the agenda: an event spanning days shows under each, and a List needs each row's id once.
+private struct AgendaEntry: Identifiable {
+  let day: Date
+  let event: Occurrence
+
+  var id: String { "\(day.timeIntervalSinceReferenceDate)-\(event.id)" }
 }
 
 extension View {
@@ -397,19 +424,19 @@ private struct DayEntryRow: View {
   let mark: CalendarIcon?
 
   var body: some View {
-    HStack(alignment: .top, spacing: Space.sm) {
-      Image(systemName: symbol).font(.system(size: 14)).foregroundStyle(EventRow.tint(event))
+    HStack(spacing: Space.sm) {
+      Image(systemName: symbol).font(.system(size: 15)).foregroundStyle(EventRow.tint(event))
         .frame(width: 16, height: 16)
-        .padding(.top, 2)
 
-      VStack(alignment: .leading, spacing: Space.xxs) {
-        Text(event.title).font(.system(size: 15, weight: .medium)).foregroundStyle(Palette.text).lineLimit(2)
-        Text(meta).font(.system(size: 13.5)).foregroundStyle(Palette.muted).lineLimit(1)
+      VStack(alignment: .leading, spacing: 6) {
+        Text(event.title).font(.system(size: 16, weight: .medium)).foregroundStyle(Palette.text).lineLimit(2)
+          .frame(minHeight: 25)
+        Text(meta).font(.system(size: 14)).foregroundStyle(Palette.muted).lineLimit(1)
       }
 
       Spacer(minLength: 0)
     }
-    .padding(.vertical, Space.sm)
+    .padding(.vertical, 14)
     .frame(minHeight: 56)
     .help(event.title)
   }

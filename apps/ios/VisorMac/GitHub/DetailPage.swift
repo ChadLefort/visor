@@ -166,7 +166,32 @@ extension DetailHeading where Actions == EmptyView {
   }
 }
 
+extension Date {
+  var compactAgo: String { formatted(.relative(presentation: .named, unitsStyle: .abbreviated)) }
+}
+
+struct FeedAuthor: View {
+  let name: String
+  let photo: String?
+  let source: AvatarSource
+  let action: String
+  var at: Date?
+
+  var body: some View {
+    PersonPhoto(name: name, photo: photo, source: source, size: 24)
+    Text(name).font(.system(size: 14, weight: .bold)).foregroundStyle(Palette.text)
+    Text(action).foregroundStyle(Palette.muted)
+    Spacer(minLength: Space.xs)
+
+    if let at {
+      Text(at.compactAgo).foregroundStyle(Palette.dim)
+    }
+  }
+}
+
 struct FeedCard<Heading: View, Content: View>: View {
+  private static var header: CGFloat { 49 }
+
   var accent = false
   @ViewBuilder let heading: Heading
   @ViewBuilder let content: Content
@@ -176,7 +201,8 @@ struct FeedCard<Heading: View, Content: View>: View {
       HStack(spacing: Space.xs) { heading }
         .font(.system(size: 14))
         .padding(.horizontal, PageCard.side)
-        .frame(maxWidth: .infinity, minHeight: PageCard.header, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: Self.header, alignment: .leading)
+        .cardBand()
 
       content.frame(maxWidth: .infinity, alignment: .leading).cardHairline()
     }

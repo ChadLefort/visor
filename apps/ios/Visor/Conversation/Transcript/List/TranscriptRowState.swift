@@ -37,6 +37,6 @@ private struct TranscriptRowKeeper: ViewModifier {
 
     content
       .environment(rows)
-      .sheet(item: $kept.tool) { ToolSheet(call: $0.call, onAsk: $0.onAsk) }
+      .detailSheet(item: $kept.tool) { ToolSheet(call: $0.call, onAsk: $0.onAsk) }
   }
 }

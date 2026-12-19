@@ -3,8 +3,26 @@ import SwiftUI
 import VisorKit
 
 extension View {
-  func talkDrawer() -> some View {
-    overlay(alignment: .trailing) { TalkDrawerHost() }
+  func talkDrawer() -> some View { modifier(TalkDrawerRoom()) }
+}
+
+private struct TalkDrawerRoom: ViewModifier {
+  @Environment(\.accessibilityReduceMotion) private var still
+  @State private var width: CGFloat = 0
+
+  func body(content: Content) -> some View {
+    let room = TalkDrawer.width + TalkDrawer.inset
+    let takes = TalkPanel.shared.drawer != nil && width - room >= DrawerWidths.shared.leastWindow
+
+    content
+      .padding(.trailing, takes ? room : 0)
+      .animation(still ? nil : DeskMotion.panel, value: takes)
+      .overlay(alignment: .trailing) { TalkDrawerHost() }
+      .onGeometryChange(for: CGFloat.self) {
+        $0.size.width
+      } action: {
+        width = $0
+      }
   }
 }
 
@@ -61,7 +79,7 @@ private struct TalkDrawer: View {
     .animation(.smooth(duration: 0.35), value: conversationHeight)
     .frame(width: Self.width)
     .frame(maxHeight: .infinity)
-    .talkSurface(radius: Self.radius, tint: 0.88).focusSection()
+    .glassPanel(radius: Self.radius, tint: 0.88).focusSection()
     .accessibilityElement(children: .contain)
     .accessibilityLabel("Talk to Visor")
     .task {

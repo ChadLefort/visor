@@ -2,18 +2,25 @@ import AppKit
 import SwiftUI
 
 extension View {
-  func windowChrome(sidebar: Bool) -> some View {
-    background { WindowChrome(sidebar: sidebar) }
+  func windowChrome(sidebar: Bool, rail: CGFloat?) -> some View {
+    background { WindowChrome(sidebar: sidebar, rail: rail) }
   }
+}
+
+enum WindowLights {
+  static let gap: CGFloat = 20
+  static let span: CGFloat = 60
 }
 
 private struct WindowChrome: NSViewRepresentable {
   let sidebar: Bool
+  let rail: CGFloat?
 
   func makeNSView(context: Context) -> ChromeView { ChromeView() }
 
   func updateNSView(_ view: ChromeView, context: Context) {
     view.sidebar = sidebar
+    view.rail = rail
     view.apply()
   }
 }
@@ -24,6 +31,7 @@ private final class ChromeView: NSView {
   private static let firstLight = CGPoint(x: 33, y: 26)
 
   var sidebar = true
+  var rail: CGFloat?
   private var observers: [NSObjectProtocol] = []
   private let splits = NSHashTable<NSSplitView>.weakObjects()
 
@@ -99,8 +107,8 @@ private final class ChromeView: NSView {
 
     let step = buttons[1].frame.minX - buttons[0].frame.minX
     let size = buttons[0].frame.size
-    let target = bar.convert(
-      CGPoint(x: Self.firstLight.x, y: window.frame.height - Self.firstLight.y), from: nil)
+    let first = rail.map { CGPoint(x: $0 + WindowLights.gap + size.width / 2, y: Self.firstLight.y) } ?? Self.firstLight
+    let target = bar.convert(CGPoint(x: first.x, y: window.frame.height - first.y), from: nil)
     let placed = CGPoint(x: (target.x - size.width / 2).rounded(), y: (target.y - size.height / 2).rounded())
 
     guard buttons[0].frame.origin != placed else { return }

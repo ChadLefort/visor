@@ -10,15 +10,24 @@ final class BrowserTab: Identifiable {
   private(set) var favicon: NSImage?
   @ObservationIgnored let web: WKWebView
   @ObservationIgnored private let navigation: SiteWebView.Coordinator
+  @ObservationIgnored private let windows: BrowserTabWindows
+  @ObservationIgnored private let ownsConfiguration: Bool
   @ObservationIgnored private var iconPage: URL?
 
-  init(_ reach: BrowserReach, url: URL?) {
+  // oxlint-disable-next-line visor/comments -- WebKit requires a popup's web view to use the configuration it passes
+  /// A tab a page opens (window.open, target=_blank) is built on the configuration WebKit hands over, which keeps
+  /// window.opener and lets WebKit load the page into it.
+  init(
+    _ reach: BrowserReach, url: URL?, opened: WKWebViewConfiguration? = nil,
+    opens: @escaping (WKWebViewConfiguration) -> WKWebView?, closes: @escaping (WKWebView) -> Void
+  ) {
     let page = SiteBrowser(site: nil, start: url, layout: .desktop)
     let navigation = SiteWebView.Coordinator(browser: page, authority: reach.client.server.authority)
-    let web = WKWebView(frame: .zero, configuration: navigation.configuration())
+    let web = WKWebView(frame: .zero, configuration: opened ?? navigation.configuration())
+    let windows = BrowserTabWindows(site: navigation, opens: opens, closes: closes)
 
     web.navigationDelegate = navigation
-    web.uiDelegate = navigation
+    web.uiDelegate = windows
     web.allowsBackForwardNavigationGestures = true
     web.underPageBackgroundColor = NSColor(Palette.bg)
     #if DEBUG
@@ -28,10 +37,14 @@ final class BrowserTab: Identifiable {
 
     self.page = page
     self.navigation = navigation
+    self.windows = windows
     self.web = web
+    ownsConfiguration = opened == nil
   }
 
   var address: URL? { page.address }
+
+  var awaitsAddress: Bool { address == nil && ownsConfiguration }
 
   var label: String {
     if let title = page.title, !title.isEmpty { return title }
@@ -43,7 +56,7 @@ final class BrowserTab: Identifiable {
 
   func close() {
     web.stopLoading()
-    navigation.release(web)
+    if ownsConfiguration { navigation.release(web) }
     web.removeFromSuperview()
   }
 

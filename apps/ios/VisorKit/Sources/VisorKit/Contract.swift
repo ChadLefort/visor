@@ -535,12 +535,14 @@ struct BrowserPickRules: Decodable, Sendable {
 
   let most: Int
   let maxHtml: Int
+  let measure: String
   let receiver: Receiver
 }
 
 extension BrowserPick {
   public static var most: Int { Contract.shared.browserPicks.most }
   public static var maxHtml: Int { Contract.shared.browserPicks.maxHtml }
+  public static var measure: String { Contract.shared.browserPicks.measure }
 }
 
 extension DeviceInput {

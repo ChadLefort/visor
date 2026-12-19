@@ -17,6 +17,8 @@ struct PlaceRail: View {
     let here = app.path.last == .settings ? nil : app.shownTab
 
     VStack(spacing: 0) {
+      SidebarToggleTile(folded: !Keyboard.shared.sidebarShown).padding(.bottom, Space.xs)
+
       ScrollView {
         VStack(spacing: Self.gap) {
           ForEach(reorder.arranged(places, id: \.rawValue)) { place in
@@ -168,6 +170,23 @@ private struct SettingsButton: View {
     .help("Settings")
     .accessibilityLabel("Settings")
     .accessibilityAddTraits(open ? .isSelected : [])
+  }
+}
+
+private struct SidebarToggleTile: View {
+  let folded: Bool
+
+  var body: some View {
+    let title = folded ? "Show Sidebar" : "Hide Sidebar"
+
+    Button {
+      Keyboard.shared.toggleSidebar()
+    } label: {
+      Image(systemName: "sidebar.left").font(.system(size: 17)).frame(width: 36, height: 36)
+    }
+    .buttonStyle(QuietButtonStyle(selected: folded))
+    .help(title)
+    .accessibilityLabel(title)
   }
 }
 

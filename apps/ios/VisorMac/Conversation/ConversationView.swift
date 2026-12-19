@@ -126,14 +126,12 @@ struct ConversationView: View {
         git.opening = nil
         reviewing = nil
       }
-      .sheet(isPresented: $forking) {
-        if let ticket = model.ticket { PiForkSheet(ticket: ticket).environment(model) }
-      }
       .onChange(of: reviewing) {
         diff = reviewing.map { ConversationDiffScreen.diff(directory: model.ticket?.checkout ?? "", scope: $0.scope) }
       }
       .onChange(of: model.ticket?.awaitsReview) { readingTranscript = false }
       .agentDrawer($agent)
+      .hostsDrawers()
       .focusedSceneValue(
         \.conversationKeys,
         ConversationKeys(toggleDetails: { drawerOpen.toggle() }, focusComposer: { composing = true })
@@ -143,8 +141,8 @@ struct ConversationView: View {
       #if DEBUG
         .modifier(
           DemoSheets(
-            model: model, git: git, forking: $forking, reviewing: $reviewing, stageReview: $demoStageReview,
-            agent: $agent))
+            model: model, git: git, forking: $forking, reviewing: $reviewing,
+            stageReview: $demoStageReview, agent: $agent))
       #endif
   }
 
@@ -184,8 +182,19 @@ struct ConversationView: View {
 
   @ToolbarContentBuilder private var toolbar: some ToolbarContent {
     if showsDiff {
-      ToolbarItem(placement: .navigation) { PageTitleLabel(title: title, subtitle: subtitle) }
-        .sharedBackgroundVisibility(.hidden)
+      ToolbarItem(placement: .navigation) {
+        HStack(spacing: Space.xs) {
+          if reviewing != nil {
+            Button("Back to the conversation", systemImage: "chevron.backward") { reviewing = nil }
+              .labelStyle(.iconOnly)
+              .buttonStyle(ToolbarButtonStyle(iconOnly: true))
+              .help("Back to the conversation")
+          }
+
+          PageTitleLabel(title: title, subtitle: subtitle)
+        }
+      }
+      .sharedBackgroundVisibility(.hidden)
     }
 
     if !showsDiff, let ticket = model.ticket, ticket.kind.hasStages {
@@ -237,13 +246,6 @@ struct ConversationView: View {
             .help("Approve the review and carry on")
         }
         .sharedBackgroundVisibility(.hidden)
-      }
-    }
-
-    if reviewing != nil {
-      ToolbarItem(placement: .navigation) {
-        Button("Back to the conversation", systemImage: "chevron.backward") { reviewing = nil }
-          .help("Back to the conversation")
       }
     }
 
@@ -313,6 +315,7 @@ struct ConversationView: View {
         }
         .menuIndicator(.hidden)
         .help("More")
+        .popover(isPresented: $forking, arrowEdge: .bottom) { PiForkSheet(ticket: ticket).environment(model) }
         .conversationPrompts(ticket, prompt: $prompt, removed: { dismiss() })
         #if DEBUG
           .showsForCapture("rename") { prompt = .rename }

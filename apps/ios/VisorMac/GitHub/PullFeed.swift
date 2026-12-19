@@ -63,10 +63,8 @@ struct PullFeed: View {
 
   private func description(_ detail: GithubPullDetail) -> some View {
     FeedCard {
-      PersonPhoto(name: detail.pull.author, photo: detail.authorAvatar, source: .github, size: 20)
-      Text(detail.pull.author).font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.text)
-      Text("opened this pull request").foregroundStyle(Palette.muted)
-      Spacer(minLength: Space.xs)
+      FeedAuthor(
+        name: detail.pull.author, photo: detail.authorAvatar, source: .github, action: "opened this pull request")
 
       if detail.pull.editable == true {
         Button("Edit description", systemImage: "pencil") {
@@ -115,11 +113,9 @@ struct PullFeed: View {
         if !empty { toggle() }
       } label: {
         HStack(spacing: Space.xs) {
-          PersonPhoto(name: comment.author, photo: comment.avatar, source: .github, size: 20)
-          Text(comment.author).font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.text)
-          Text(Self.action(comment.review)).foregroundStyle(Palette.muted)
-          Spacer(minLength: Space.xs)
-          Text(ISO8601.date(comment.createdAt)?.ago ?? "").foregroundStyle(Palette.dim)
+          FeedAuthor(
+            name: comment.author, photo: comment.avatar, source: .github, action: Self.action(comment.review),
+            at: ISO8601.date(comment.createdAt))
         }
         .contentShape(.rect)
       }

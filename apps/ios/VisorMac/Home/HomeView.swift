@@ -5,20 +5,34 @@ struct HomeView: View {
   @Environment(AppModel.self) private var app
   @State private var edits = HomeEdits()
   @State private var customizing = Self.customizingAtLaunch
+  @State private var usageShown = Self.usageAtLaunch
   @State private var reorder = Reorder()
   @State private var composer: CGFloat = 0
   @State private var inspected: ContainerItem?
   @Environment(\.undoManager) private var undo
 
   var body: some View {
-    Group {
-      if customizing { HomeEditor(edits: edits) } else { overview }
+    if usageShown {
+      UsagePage()
+        .toolbar {
+          ToolbarItem(placement: .navigation) {
+            Button("Home", systemImage: "chevron.left") { usageShown = false }
+              .buttonStyle(ToolbarButtonStyle(iconOnly: true))
+              .help("Back to Home (Esc)")
+          }
+          .sharedBackgroundVisibility(.hidden)
+        }
+        .onExitCommand { usageShown = false }
+    } else {
+      Group {
+        if customizing { HomeEditor(edits: edits) } else { overview }
+      }
+      .pageTitle(customizing ? "Customize Home" : "Home", subtitle: customizing ? editCount : nil)
+      .toolbar {
+        if customizing { editorTools } else { homeTools }
+      }
+      .followsHomeSources()
     }
-    .pageTitle(customizing ? "Customize Home" : "Home", subtitle: customizing ? editCount : nil)
-    .toolbar {
-      if customizing { editorTools } else { homeTools }
-    }
-    .followsHomeSources()
   }
 
   private var editCount: String { "\(edits.cards(app).count) of \(HomeGrid.most) cards" }
@@ -28,14 +42,16 @@ struct HomeView: View {
     let shown = HomeGrid.arranged(cards, as: reorder.arranged(cards, id: \.id).map(\.id))
 
     return GeometryReader { pane in
-      ScrollView {
-        page(cards, shown: shown, width: HomeGridLayout.width(in: pane.size.width))
-          .frame(width: HomeGridLayout.width(in: pane.size.width))
-          .padding(.top, Self.top)
-          .padding(.bottom, Self.bottom)
-          .frame(maxWidth: .infinity, minHeight: pane.size.height - composer - Self.foot)
-      }
-      .safeAreaInset(edge: .bottom, spacing: 0) {
+      VStack(spacing: 0) {
+        ScrollView {
+          page(cards, shown: shown, width: HomeGridLayout.width(in: pane.size.width))
+            .frame(width: HomeGridLayout.width(in: pane.size.width))
+            .padding(.top, Self.top)
+            .padding(.bottom, Self.bottom)
+            .frame(maxWidth: .infinity, minHeight: pane.size.height - composer - Self.foot + Self.centring)
+        }
+        .fadesAtFoot()
+
         NewChatComposer(docked: true)
           .onGeometryChange(for: CGFloat.self) {
             $0.size.height.rounded()
@@ -54,10 +70,11 @@ struct HomeView: View {
 
   private static let top = Space.xl
   private static let bottom = Space.xxxl
+  private static let centring = Space.xxxl
   private static let foot = Space.md
   // oxlint-disable-next-line visor/comments -- SF's line box leaves room under the text
   /// Less the room SF's line box leaves under the summary.
-  private static let gap: CGFloat = 32
+  private static let gap: CGFloat = 40
   private static let mark: CGFloat = 128
 
   // oxlint-disable-next-line visor/comments -- JetBrains Mono line box is taller than the web's
@@ -66,7 +83,7 @@ struct HomeView: View {
     VStack(spacing: Self.gap) {
       HomeGreeting(
         gaps: HomeGreetingGaps(
-          title: 12, lines: 10, font: .system(size: 15.5), size: 36, weight: .ultraLight)
+          title: 12, lines: 14, font: .system(size: 15.5), size: 36, weight: .ultraLight)
       ) {
         MascotHero(eye: app.homeEye, perked: !app.live.needs.rows.isEmpty, covered: !app.path.isEmpty, size: Self.mark)
       } summary: {
@@ -136,6 +153,15 @@ struct HomeView: View {
       Button("Customize", systemImage: "square.grid.2x2") { customizing = true }.buttonStyle(ToolbarButtonStyle())
     }
     .sharedBackgroundVisibility(.hidden)
+
+    if let percent = app.catalog.defaultUsage?.primary?.percentage {
+      ToolbarSpacer(.fixed)
+
+      ToolbarItem(placement: .primaryAction) {
+        HomeUsageRing(percent: percent) { usageShown = true }
+      }
+      .sharedBackgroundVisibility(.hidden)
+    }
   }
 
   @ToolbarContentBuilder private var editorTools: some ToolbarContent {
@@ -159,7 +185,11 @@ struct HomeView: View {
     // oxlint-disable-next-line visor/comments -- launch argument read by the screenshot capture scripts
     /// For screenshots: `-customizeHome YES` opens Home in Customize.
     private static var customizingAtLaunch: Bool { UserDefaults.standard.bool(forKey: "customizeHome") }
+    // oxlint-disable-next-line visor/comments -- launch argument read by the screenshot capture scripts
+    /// For screenshots: `-openUsage YES` opens the Usage page.
+    private static var usageAtLaunch: Bool { UserDefaults.standard.bool(forKey: "openUsage") }
   #else
     private static let customizingAtLaunch = false
+    private static let usageAtLaunch = false
   #endif
 }

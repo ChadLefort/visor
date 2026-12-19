@@ -16,17 +16,22 @@ final class Keyboard {
 
   private init() {}
 
-  var columns: NavigationSplitViewVisibility { focusing || !sidebarShown ? .detailOnly : .all }
+  var columns: NavigationSplitViewVisibility { focusing ? .detailOnly : .all }
+
+  var treeHidden: Bool { focusing || !sidebarShown }
 
   func show(_ columns: NavigationSplitViewVisibility) {
-    sidebarShown = columns != .detailOnly
-
-    if sidebarShown { focusing = false }
+    if columns != .detailOnly {
+      sidebarShown = true
+      focusing = false
+    } else if !focusing {
+      sidebarShown = false
+    }
   }
 
   func toggleSidebar() {
+    sidebarShown = treeHidden
     focusing = false
-    sidebarShown.toggle()
   }
 
   func search() {

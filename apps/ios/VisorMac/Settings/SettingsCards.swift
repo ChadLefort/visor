@@ -10,10 +10,13 @@ struct SettingsCardForm: FormStyle {
 
 extension View {
   func settingsSpan() -> some View { containerValue(\.settingsSpan, true) }
+
+  func settingsBare() -> some View { containerValue(\.settingsBare, true) }
 }
 
 extension ContainerValues {
   @Entry fileprivate var settingsSpan = false
+  @Entry fileprivate var settingsBare = false
 }
 
 private enum SettingsLook {
@@ -32,6 +35,7 @@ private struct SettingsCards<Content: View>: View {
         let paired = width >= SettingsLook.pairedCard * 2 + SettingsCard.gap
 
         VStack(alignment: .leading, spacing: SettingsCard.gap) {
+
           ForEach(Self.rows(sections, paired: paired), id: \.self) { row in
             HStack(alignment: .top, spacing: SettingsCard.gap) {
               ForEach(row, id: \.self) { index in
@@ -60,7 +64,8 @@ private struct SettingsCards<Content: View>: View {
 
     for (index, section) in sections.enumerated() {
       let alone =
-        !paired || section.containerValues.settingsSpan || section.content.count > SettingsLook.pairedRows
+        !paired || section.containerValues.settingsSpan || section.containerValues.settingsBare
+        || section.content.count > SettingsLook.pairedRows
 
       if alone {
         if let held = waiting { rows.append([held]) }
@@ -89,6 +94,15 @@ private struct SectionCard: View {
   let section: SectionConfiguration
 
   var body: some View {
+    if section.containerValues.settingsBare {
+      section.content.frame(maxWidth: .infinity, alignment: .leading)
+    } else {
+      card
+    }
+  }
+
+  @ViewBuilder
+  private var card: some View {
     let titled = !section.header.isEmpty
     let block = section.containerValues.settingsSpan && section.content.count == 1
 

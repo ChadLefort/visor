@@ -1,11 +1,10 @@
 import type { ServerRange } from '@visor/shared/integrations/beszel';
+import { SERVER_RANGE_LABELS } from '@visor/shared/integrations/beszel';
 import { formatRate } from '@visor/shared/integrations/beszel-format';
 import type { ServerSystem } from '@visor/shared/integrations/beszel-system';
 import { Segment } from '@visor/ui/controls/controls';
 import type { FC } from 'react';
 import { RadioGroup } from 'react-aria-components';
-
-import { RANGE_LABELS } from './text';
 
 type RangePickerProps = {
   ranges: readonly ServerRange[];
@@ -27,7 +26,7 @@ export const RangePicker: FC<RangePickerProps> = ({ ranges, value, onChange }) =
     <div className="segmented">
       {ranges.map((range) => (
         <Segment key={range} value={range}>
-          {RANGE_LABELS[range]}
+          {SERVER_RANGE_LABELS[range]}
         </Segment>
       ))}
     </div>

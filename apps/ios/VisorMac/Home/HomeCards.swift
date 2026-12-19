@@ -67,27 +67,57 @@ private struct NeedCardRow: View {
     Button {
       app.openNeed(row)
     } label: {
-      HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
-        NeedIcon(row: row)
-
-        VStack(alignment: .leading, spacing: 2) {
-          Text(row.title).font(.system(size: HomeRoom.text)).foregroundStyle(Palette.text)
-          Text(meta).font(.mono(HomeRoom.detail)).foregroundStyle(Palette.dim)
+      Group {
+        if row.approval == nil {
+          ViewThatFits(in: .horizontal) {
+            line.frame(height: HomeRoom.row)
+            stacked
+          }
+        } else {
+          stacked
         }
-        .lineLimit(1)
-
-        Spacer(minLength: 0)
-        if let instance = row.instance { InstanceBadge(instance: instance, size: 18) }
-        start.hidden()
       }
       .padding(.horizontal, Space.xs)
-      .frame(maxHeight: .infinity)
     }
     .buttonStyle(HoverRowStyle())
     .overlay(alignment: .trailing) { start.padding(.trailing, Space.xs) }
     .padding(.horizontal, -Space.xs)
-    .frame(height: HomeRoom.tall)
     .needMenu(row)
+  }
+
+  private var line: some View {
+    HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
+      NeedIcon(row: row)
+      title.fixedSize()
+      Spacer(minLength: Space.sm)
+      metaText.fixedSize()
+      badge
+    }
+  }
+
+  private var stacked: some View {
+    HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
+      NeedIcon(row: row)
+
+      VStack(alignment: .leading, spacing: 2) {
+        title
+        metaText
+      }
+      .lineLimit(1)
+      .frame(maxWidth: .infinity, alignment: .leading)
+
+      badge
+      start.hidden()
+    }
+    .frame(height: HomeRoom.tall)
+  }
+
+  private var title: some View { Text(row.title).font(.system(size: HomeRoom.text)).foregroundStyle(Palette.text) }
+
+  private var metaText: some View { Text(meta).font(.mono(HomeRoom.detail)).foregroundStyle(Palette.dim) }
+
+  @ViewBuilder private var badge: some View {
+    if let instance = row.instance { InstanceBadge(instance: instance, size: 18) }
   }
 
   private var meta: String {
@@ -185,7 +215,7 @@ private struct TodosCard: View {
         }
 
         Spacer(minLength: 0)
-        if captures { TodoCapture().frame(height: Self.capture) }
+        if captures { TodoCapture(inset: true).frame(height: Self.capture) }
       }
     }
   }
@@ -200,6 +230,7 @@ private struct TodosCard: View {
       } trailing: {
         if let due = todo.dueWords { Text(due).foregroundStyle(soon ? Palette.yellow : Palette.dim) }
       }
+      .padding(.leading, Space.xs)
     }
     .frame(height: HomeRoom.todo)
     .todoMenu(todo)

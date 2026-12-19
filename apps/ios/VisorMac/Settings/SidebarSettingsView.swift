@@ -11,8 +11,13 @@ struct SidebarSettingsView: View {
 
     SettingsList {
       Section {
-        row(.home, locked: true)
+        Text("Turning a feature off hides it everywhere and stops its reminders.")
+          .font(.system(size: 14))
+          .foregroundStyle(Palette.muted)
+      }
+      .settingsBare()
 
+      Section {
         ForEach(rows, id: \.self) { at in
           if let place = Place(view: order[at]) {
             row(place, locked: Rail.locked(order[at]))
@@ -30,21 +35,25 @@ struct SidebarSettingsView: View {
           Haptics.alignment()
           Task { await store.saveRail(Rail.rebuilt(order, rows: moved, listed: listed), app: app) }
         }
-      } header: {
-        Text("Rail")
-      } footer: {
-        Text("Drag to reorder. Turning a feature off hides it everywhere and stops its reminders.")
       }
       .listRowBackground(Palette.panel)
 
       Section {
-        Button("Add divider", systemImage: "plus") { save(order: order + [Rail.divider]) }
-        Button("Reset to default", systemImage: "arrow.counterclockwise") {
-          Task { await store.save(app.client, remove: [.sidebarOrder, .sidebarOff]) }
+        HStack(spacing: Space.xs) {
+          Text("Drag a row to move it.").font(.system(size: 14)).foregroundStyle(Palette.muted)
+
+          Spacer(minLength: Space.md)
+
+          Button("Add divider", systemImage: "plus") { save(order: order + [Rail.divider]) }
+          Button("Reset to default") {
+            Task { await store.save(app.client, remove: [.sidebarOrder, .sidebarOff]) }
+          }
+          .disabled(store.value(.sidebarOrder) == nil && off.isEmpty)
         }
-        .disabled(store.value(.sidebarOrder) == nil && off.isEmpty)
+        .font(.system(size: 14, weight: .medium))
+        .buttonStyle(QuietButtonStyle())
       }
-      .listRowBackground(Palette.panel)
+      .settingsBare()
     }
   }
 
@@ -61,7 +70,7 @@ struct SidebarSettingsView: View {
     let on = locked || !place.isOff(off)
 
     return HStack(spacing: Space.sm) {
-      DragHandle(shown: place != .home)
+      DragHandle()
       RowIcon(symbol: place.symbol, size: 24, mark: place.mark, dimmed: !on)
 
       VStack(alignment: .leading, spacing: 2) {
@@ -85,20 +94,22 @@ struct SidebarSettingsView: View {
       }
     }
     .padding(.vertical, Space.xxs)
-    .moveDisabled(place == .home)
   }
 
   private func divider(remove: @escaping () -> Void) -> some View {
     HStack(spacing: Space.sm) {
-      DragHandle(shown: true)
+      DragHandle()
       Rectangle().fill(Palette.borderSubtle).frame(height: 1)
       Text("Divider").font(.system(size: 12)).foregroundStyle(Palette.dim)
       Rectangle().fill(Palette.borderSubtle).frame(height: 1)
 
-      Button("Remove divider", systemImage: "xmark.circle.fill", action: remove)
+      Button("Remove divider", systemImage: "xmark", action: remove)
         .labelStyle(.iconOnly)
-        .buttonStyle(.borderless)
-        .foregroundStyle(Palette.dim)
+        .buttonStyle(.plain)
+        .font(.system(size: 12, weight: .medium))
+        .foregroundStyle(Palette.muted)
+        .frame(width: 24, height: 24)
+        .contentShape(.rect)
     }
     .frame(minHeight: Space.xl)
   }
@@ -109,14 +120,17 @@ struct SidebarSettingsView: View {
 }
 
 private struct DragHandle: View {
-  let shown: Bool
-
   var body: some View {
-    Image(systemName: "line.3.horizontal")
-      .font(.system(size: 12, weight: .medium))
-      .foregroundStyle(Palette.dim)
-      .opacity(shown ? 1 : 0)
-      .frame(width: 16)
-      .accessibilityHidden(true)
+    VStack(spacing: 2.5) {
+      ForEach(0..<3, id: \.self) { _ in
+        HStack(spacing: 2.5) {
+          Circle().frame(width: 2.5, height: 2.5)
+          Circle().frame(width: 2.5, height: 2.5)
+        }
+      }
+    }
+    .foregroundStyle(Palette.dim)
+    .frame(width: 16)
+    .accessibilityHidden(true)
   }
 }

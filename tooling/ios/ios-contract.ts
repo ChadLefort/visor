@@ -67,7 +67,7 @@ import {
 } from '@visor/shared/auth/auth';
 import { MOBILE_SSO_CALLBACK, OIDC_PRESET_IDS } from '@visor/shared/auth/oidc';
 import { EXTENSION_RECEIVER_POLICY } from '@visor/shared/browser/browser-extension';
-import { MAX_PICK_HTML, MAX_PICKS } from '@visor/shared/browser/browser-pick';
+import { MAX_PICK_HTML, MAX_PICKS, PICK_MEASURE } from '@visor/shared/browser/browser-pick';
 import {
   DEFAULT_REMINDER,
   MAX_CALENDAR_RANGE_DAYS,
@@ -191,6 +191,7 @@ import { SAVED_IMAGE } from '@visor/shared/images/saved-image';
 import {
   BESZEL_POLL_MS,
   OVERVIEW_RANGES,
+  SERVER_RANGE_LABELS,
   SERVER_RANGE_SPANS,
   SERVER_RANGES,
 } from '@visor/shared/integrations/beszel';
@@ -617,6 +618,7 @@ const serversContract = () => ({
     containerHealthText: CONTAINER_HEALTH_TEXT,
     niceByteSteps: NICE_BYTE_STEPS,
     busyContainers: BUSY_CONTAINERS,
+    rangeLabels: SERVER_RANGE_LABELS,
     rangeSpans: SERVER_RANGE_SPANS,
     pollMs: BESZEL_POLL_MS,
   },
@@ -913,7 +915,12 @@ const desktopLayout = () => ({
 });
 
 const browserContract = () => ({
-  browserPicks: { most: MAX_PICKS, maxHtml: MAX_PICK_HTML, receiver: EXTENSION_RECEIVER_POLICY },
+  browserPicks: {
+    most: MAX_PICKS,
+    maxHtml: MAX_PICK_HTML,
+    measure: PICK_MEASURE,
+    receiver: EXTENSION_RECEIVER_POLICY,
+  },
   deviceInputBatch: DEVICE_INPUT_BATCH,
 });
 

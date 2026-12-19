@@ -26,7 +26,7 @@ struct VisorCommands: Commands {
 
     CommandGroup(replacing: .sidebar) {
       item("Command Menu", "app.palette", commands)
-      item(Keyboard.shared.columns == .detailOnly ? "Show Sidebar" : "Hide Sidebar", "app.sidebar", commands)
+      item(Keyboard.shared.treeHidden ? "Show Sidebar" : "Hide Sidebar", "app.sidebar", commands)
       item(Keyboard.shared.focusing ? "Leave Focus" : "Focus Conversation", "app.focus", commands)
       item("Search Conversations", "app.filter", commands)
       item("Toggle Run Details", "app.details", commands)

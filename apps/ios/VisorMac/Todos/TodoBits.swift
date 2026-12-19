@@ -29,6 +29,7 @@ struct TodoCheck: View {
 struct TodoCapture: View {
   @Environment(AppModel.self) private var app
   var withLinks = false
+  var inset = false
   @State private var text = ""
   @State private var links = TodoLinks()
   @State private var linking = false
@@ -36,10 +37,9 @@ struct TodoCapture: View {
   @FocusState private var focused: Bool
 
   static let height: CGFloat = 48
-  private static let radius: CGFloat = 12
 
   var body: some View {
-    let shape = RoundedRectangle(cornerRadius: Self.radius)
+    let shape = RoundedRectangle(cornerRadius: inset ? 8 : 12)
 
     HStack(spacing: Space.xs) {
       if withLinks { addButton }
@@ -60,10 +60,18 @@ struct TodoCapture: View {
         Button {
           linking = true
         } label: {
-          Label("Link", systemImage: "plus").font(.system(size: 14)).foregroundStyle(Palette.muted)
+          Label("Link", systemImage: "plus").font(.system(size: 14)).foregroundStyle(
+            linking ? Palette.text : Palette.muted
+          )
+          .padding(.horizontal, Space.sm)
+          .frame(height: 34)
+          .overlay {
+            Capsule().strokeBorder(
+              linking ? Palette.text.opacity(0.3) : Palette.border, style: StrokeStyle(dash: [4, 3]))
+          }
+          .contentShape(.capsule)
         }
         .buttonStyle(.plain)
-        .boardChip(open: linking)
         .help("Link a ticket, project, chat or web page")
         .popover(isPresented: $linking, arrowEdge: .bottom) { linkPicker }
       } else {
@@ -74,7 +82,7 @@ struct TodoCapture: View {
     .padding(.trailing, withLinks ? Space.xs : Space.xxs)
     .frame(maxHeight: .infinity)
     .background {
-      Color.clear.windowSurface(WindowLayer.sidebar, in: shape)
+      Color.clear.windowSurface(inset ? Palette.bg : WindowLayer.sidebar, in: shape)
         .overlay { shape.strokeBorder(focused ? Palette.accent : Palette.border) }
     }
     .onSubmit(add)

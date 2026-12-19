@@ -73,7 +73,7 @@ struct DeployPage: View {
       if desk.releases.count < options.apps.count {
         Button("Add another tag", systemImage: "plus") { desk.addRelease(options) }
           .buttonStyle(.plain)
-          .font(.system(size: 13))
+          .font(.system(size: 11))
           .foregroundStyle(Palette.accent)
           .pointerStyle(.link)
           .padding(.top, Space.xxs)
@@ -224,14 +224,9 @@ private struct DeployChip: View {
           Image(systemName: DeployMark.symbol(kind)).font(.system(size: 12)).foregroundStyle(DeployMark.tint(kind))
         }
 
-        Text(title).font(.system(size: 13, weight: chosen ? .medium : .regular))
+        Text(title)
       }
-      .foregroundStyle(chosen ? (production ? Palette.red : Palette.accent) : Palette.muted)
-      .padding(.horizontal, Space.sm)
-      .frame(minHeight: 34)
-      .fixedSize()
-      .controlGlass(in: .capsule, tint: chosen ? (production ? Palette.red : Palette.accent).opacity(0.3) : nil)
-      .contentShape(.capsule)
+      .filterChip(on: chosen, tint: production ? Palette.red : Palette.accent)
       .opacity(enabled ? 1 : 0.4)
     }
     .buttonStyle(.plain)

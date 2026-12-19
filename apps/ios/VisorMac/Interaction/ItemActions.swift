@@ -57,6 +57,7 @@ private struct PressArea: NSViewRepresentable {
 private struct QuickActions<Actions: View, Preview: View>: View {
   let preview: () -> Preview
   let actions: () -> Actions
+  @Environment(\.dismiss) private var dismiss
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -70,42 +71,80 @@ private struct QuickActions<Actions: View, Preview: View>: View {
         }
       }
 
-      VStack(alignment: .leading, spacing: 2) { actions() }
-        .buttonStyle(QuickActionStyle())
-        .labelStyle(QuickActionLabel())
-        .toggleStyle(.checkbox)
-        .menuStyle(.button)
-        .padding(Space.xs)
+      ActionList(actions: actions) { dismiss() }
     }
     .frame(minWidth: 280, idealWidth: 340, maxWidth: 420)
     .fixedSize(horizontal: false, vertical: true)
   }
 }
 
-private struct QuickActionStyle: PrimitiveButtonStyle {
+struct ActionList<Actions: View>: View {
+  @ViewBuilder let actions: () -> Actions
+  let close: () -> Void
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 2) { actions() }
+      .buttonStyle(QuickActionStyle(close: close))
+      .labelStyle(QuickActionLabel())
+      .toggleStyle(.checkbox)
+      .menuStyle(QuickMenuStyle())
+      .padding(Space.xs)
+  }
+}
+
+private struct QuickMenuStyle: MenuStyle {
+  @State private var hovering = false
+
   func makeBody(configuration: Configuration) -> some View {
-    QuickActionRow(configuration: configuration)
+    HStack(spacing: Space.xs) {
+      Menu(configuration)
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+
+      Image(systemName: "chevron.right")
+        .font(.system(size: 10, weight: .semibold))
+        .foregroundStyle(.secondary)
+        .accessibilityHidden(true)
+    }
+    .quickRow(hovering: hovering)
+    .foregroundStyle(Palette.text)
+    .onHover { hovering = $0 }
+  }
+}
+
+extension View {
+  fileprivate func quickRow(hovering: Bool) -> some View {
+    font(.system(size: 13))
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .padding(.horizontal, Space.sm)
+      .frame(minHeight: 32)
+      .background(Palette.text.opacity(hovering ? 0.08 : 0), in: .rect(cornerRadius: 7))
+      .contentShape(.rect)
+  }
+}
+
+private struct QuickActionStyle: PrimitiveButtonStyle {
+  let close: () -> Void
+
+  func makeBody(configuration: Configuration) -> some View {
+    QuickActionRow(configuration: configuration, close: close)
   }
 }
 
 private struct QuickActionRow: View {
   let configuration: PrimitiveButtonStyleConfiguration
-  @Environment(\.dismiss) private var dismiss
+  let close: () -> Void
   @State private var hovering = false
 
   var body: some View {
     Button {
-      dismiss()
+      close()
       configuration.trigger()
     } label: {
       configuration.label
-        .font(.system(size: 13))
         .foregroundStyle(configuration.role == .destructive ? Palette.red : Palette.text)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, Space.sm)
-        .frame(minHeight: 32)
-        .background(Palette.text.opacity(hovering ? 0.08 : 0), in: .rect(cornerRadius: 7))
-        .contentShape(.rect)
+        .quickRow(hovering: hovering)
     }
     .buttonStyle(.plain)
     .onHover { hovering = $0 }

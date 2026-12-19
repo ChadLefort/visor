@@ -204,31 +204,47 @@ struct PartEdit: Identifiable {
 }
 
 struct PartEditor: View {
-  @Environment(\.dismiss) private var dismiss
+  private let dismiss = DetailDismiss()
   @State var edit: PartEdit
   let save: (PartEdit) -> Void
 
   var body: some View {
-    NavigationStack {
-      Form {
-        TextField("Title", text: $edit.title)
-        TextField("What it does", text: $edit.brief, axis: .vertical).lineLimit(4...14)
+    #if os(macOS)
+      DrawerPage(title) {
+        form.formStyle(.grouped)
+      } footer: {
+        saveButton.buttonStyle(BoardButtonStyle(prominent: true)).keyboardShortcut(.defaultAction)
       }
-      .scrollContentBackground(.hidden)
-      .navigationTitle(edit.line == nil ? "New part" : "Edit part")
-      .inlineBarTitle()
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-        ToolbarItem(placement: .confirmationAction) {
-          Button(edit.line == nil ? "Add" : "Save") {
-            save(PartEdit(line: edit.line, title: trimmed(edit.title), brief: trimmed(edit.brief)))
-            dismiss()
+    #else
+      NavigationStack {
+        form
+          .navigationTitle(title)
+          .inlineBarTitle()
+          .toolbar {
+            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .confirmationAction) { saveButton }
           }
-          .disabled(trimmed(edit.title).isEmpty || trimmed(edit.brief).isEmpty)
-        }
       }
+      .drawer()
+    #endif
+  }
+
+  private var title: String { edit.line == nil ? "New part" : "Edit part" }
+
+  private var form: some View {
+    Form {
+      TextField("Title", text: $edit.title)
+      TextField("What it does", text: $edit.brief, axis: .vertical).lineLimit(4...14)
     }
-    .drawer()
+    .scrollContentBackground(.hidden)
+  }
+
+  private var saveButton: some View {
+    Button(edit.line == nil ? "Add" : "Save") {
+      save(PartEdit(line: edit.line, title: trimmed(edit.title), brief: trimmed(edit.brief)))
+      dismiss()
+    }
+    .disabled(trimmed(edit.title).isEmpty || trimmed(edit.brief).isEmpty)
   }
 
   private func trimmed(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }

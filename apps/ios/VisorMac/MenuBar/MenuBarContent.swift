@@ -214,9 +214,9 @@ struct MenuBarLabel: View {
 
     // oxlint-disable-next-line visor/comments -- macOS menu bar icon size and image centring
     // The menu bar's own icons are 16 pt. The bar centres the image on the count's line box, which sits above the
-    // digits' middle, so the mark is drawn a point low in a taller image to line up with them.
+    // digits' middle, so the mark is drawn half a point low in a taller image to line up with them.
     let renderer = ImageRenderer(
-      content: MascotMark(halo: 0).frame(width: 16, height: 16).padding(.top, 2).frame(width: 16, height: 18))
+      content: MascotMark(halo: 0).frame(width: 16, height: 16).padding(.top, 1).frame(width: 16, height: 17))
 
     renderer.scale = 2
 

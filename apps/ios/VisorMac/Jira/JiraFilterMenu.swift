@@ -15,13 +15,12 @@ struct JiraFilterMenu: View {
           Button {
             showsBacklog.toggle()
           } label: {
-            HStack(spacing: Space.xs) {
+            HStack(spacing: Space.sm) {
               Text("Backlog")
-              Text("\(backlogCount)").font(.mono(12)).foregroundStyle(Palette.dim)
+
+              if !showsBacklog { Text("\(backlogCount)").font(.mono(12, weight: .medium)).foregroundStyle(Palette.dim) }
             }
-            .font(.system(size: 13.5, weight: .medium))
-            .foregroundStyle(showsBacklog ? Palette.accent : Palette.text)
-            .boardChip(open: showsBacklog)
+            .filterChip(on: showsBacklog)
           }
           .buttonStyle(.plain)
           .accessibilityAddTraits(showsBacklog ? .isSelected : [])

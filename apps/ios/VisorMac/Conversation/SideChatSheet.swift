@@ -4,30 +4,26 @@ import VisorKit
 struct SideChatSheet: View {
   @Environment(ConversationModel.self) private var parentModel
   @Environment(AppModel.self) private var app
-  @Environment(\.dismiss) private var dismiss
+  private let dismiss = DetailDismiss()
   let question: String
   let parent: Ticket?
   @State private var key: String?
 
   var body: some View {
-    NavigationStack {
+    DrawerPage("Side chat", subtitle: String(question.prefix { !$0.isNewline })) {
+      if let key, parentModel.instance == nil {
+        Button("Open as a conversation", systemImage: "arrow.up.left.and.arrow.down.right") {
+          dismiss()
+          app.path.append(.conversation(key))
+        }
+        .buttonStyle(DrawerToolStyle())
+        .help("Open the side chat as its own conversation")
+      }
+    } content: {
       SideChatStart(question: question, parent: parent, margin: Space.xl, key: $key) { key in
         SideChat(key: key, instance: parentModel.instance)
       }
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
-
-        if let key, parentModel.instance == nil {
-          ToolbarItem(placement: .primaryAction) {
-            Button("Open as a conversation", systemImage: "arrow.up.left.and.arrow.down.right") {
-              dismiss()
-              app.path.append(.conversation(key))
-            }
-          }
-        }
-      }
     }
-    .frame(width: 640, height: 720)
   }
 }
 
@@ -47,6 +43,5 @@ private struct SideChat: View {
 
   var body: some View {
     ConversationPane(model: model, draft: draft, composing: $composing)
-      .navigationTitle(model.ticket?.summary ?? "Side chat")
   }
 }

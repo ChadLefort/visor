@@ -20,35 +20,12 @@ extension View {
 
 private struct AgentDrawerHost: ViewModifier {
   @Binding var agent: StageAgent?
-  @Environment(\.accessibilityReduceMotion) private var still
 
   func body(content: Content) -> some View {
     content
       .environment(\.openAgent, OpenAgent(shown: agent?.id) { agent = $0 })
-      .overlay(alignment: .trailing) {
-        ZStack(alignment: .trailing) {
-          if agent != nil {
-            Color.black.opacity(0.12)
-              .ignoresSafeArea()
-              .contentShape(.rect)
-              .onTapGesture { agent = nil }
-              .accessibilityHidden(true)
-              .transition(DeskMotion.scrim)
-          }
-
-          if let shown = agent {
-            SubagentDrawer(agent: shown) {
-              agent = $0
-            } close: {
-              agent = nil
-            }
-            .id(shown.id)
-            .containerRelativeFrame(.horizontal) { width, _ in min(max(width * 0.36, 560), 900) }
-            .padding(10)
-            .transition(DeskMotion.sheet(from: .trailing, still: still))
-          }
-        }
-        .animation(DeskMotion.fade, value: agent == nil)
+      .detailSheet(item: $agent) { shown in
+        SubagentDrawer(agent: shown) { agent = $0 }.id(shown.id)
       }
   }
 }
@@ -58,17 +35,16 @@ private struct SubagentDrawer: View {
   @Environment(\.windowVisibility) private var window
   @State private var feed: SubagentFeed
   @State private var showing = Showing.transcript
+  private let close = DetailDismiss()
   let open: (StageAgent) -> Void
-  let close: () -> Void
 
   private enum Showing: Hashable {
     case transcript, result
   }
 
-  init(agent: StageAgent, open: @escaping (StageAgent) -> Void, close: @escaping () -> Void) {
+  init(agent: StageAgent, open: @escaping (StageAgent) -> Void) {
     _feed = State(initialValue: SubagentFeed(agent: agent))
     self.open = open
-    self.close = close
   }
 
   var body: some View {
@@ -76,8 +52,6 @@ private struct SubagentDrawer: View {
 
     VStack(spacing: 0) {
       header(current)
-
-      Divider().overlay(Palette.borderSubtle)
 
       if showing == .result, let summary = current.summary {
         ScrollView {
@@ -93,7 +67,7 @@ private struct SubagentDrawer: View {
 
       footer(current)
     }
-    .floatingPanel(radius: 22, fill: Palette.bg).composerControls()
+    .drawerSurface().composerControls()
     .environment(\.mediaClient, .resolved(model.client))
     .task(id: feed.pollKey(model)) { await feed.poll(model, in: window) }
     .presentsArtifacts()
@@ -104,16 +78,18 @@ private struct SubagentDrawer: View {
   }
 
   private func header(_ current: StageAgent) -> some View {
-    HStack(spacing: 14) {
+    DrawerHeader {
       SubagentIcon(icon: current.icon, role: current.role, color: current.color, size: 18)
         .frame(width: 36, height: 36)
         .background(Palette.named(current.tone).opacity(0.16), in: .rect(cornerRadius: 11))
-
+    } title: {
       VStack(alignment: .leading, spacing: 2) {
         title(current)
 
         HStack(spacing: 6) {
-          Text(current.statusLabel).foregroundStyle(current.blocked ? Palette.red : Palette.muted)
+          Text(current.statusLabel).foregroundStyle(statusColor(current))
+
+          if let stage = current.stage { Text("· \(model.ticket?.stageName(stage) ?? stage)") }
 
           if current.background == true { Text("· Background") }
 
@@ -122,31 +98,16 @@ private struct SubagentDrawer: View {
             AgentRuntime(agent: current)
           }
         }
-        .font(.system(size: 12.5))
+        .font(.system(size: 14))
         .foregroundStyle(Palette.muted)
         .lineLimit(1)
       }
-      .frame(maxWidth: .infinity, alignment: .leading)
-
+    } actions: {
       if current.summary != nil {
         DeskSegments(
           label: "Show", selection: $showing, choices: [(.transcript, "Transcript"), (.result, "Result")])
       }
-
-      Button("Close", systemImage: "xmark", action: close)
-        .labelStyle(.iconOnly)
-        .font(.system(size: 13, weight: .semibold))
-        .foregroundStyle(Palette.muted)
-        .frame(width: 34, height: 34)
-        .background(Palette.text.opacity(0.08), in: .circle)
-        .contentShape(.circle)
-        .buttonStyle(.plain)
-        .keyboardShortcut(.cancelAction)
-        .help("Close (Esc)")
     }
-    .padding(.leading, 26)
-    .padding(.trailing, 22)
-    .frame(height: 72)
   }
 
   @ViewBuilder private func title(_ current: StageAgent) -> some View {
@@ -179,38 +140,30 @@ private struct SubagentDrawer: View {
     }
   }
 
-  @ViewBuilder private func footer(_ current: StageAgent) -> some View {
-    let steerable = current.running || current.council == nil
-    let field = steerable && showing == .transcript
-
-    if current.summary != nil || !steerable {
-      HStack(spacing: Space.xs) {
-        Text(
-          steerable
-            ? "Esc or a click outside closes it."
-            : "This council member has finished. Message the primary agent to follow up."
-        )
-        .font(.system(size: 13))
-        .foregroundStyle(Palette.dim)
-        .frame(maxWidth: .infinity, alignment: .leading)
-
-        if let summary = current.summary {
-          Button("Copy result") { Clipboard.copy(summary) }
-
-          Button("Ask a follow-up") {
-            model.quote = summary
-            close()
-          }
-          .help("Quote the result in your next message to Visor")
-        }
+  private func footer(_ current: StageAgent) -> some View {
+    DrawerFooter {
+      if current.council != nil, !current.running {
+        Text("This council member has finished. Message the primary agent to follow up.")
+          .font(.system(size: 13))
+          .foregroundStyle(Palette.dim)
+          .frame(maxWidth: .infinity, alignment: .leading)
       }
-      .buttonStyle(BoardButtonStyle())
-      .padding(.horizontal, 26)
-      .padding(.top, field ? 0 : Space.md)
-      .padding(.bottom, Space.lg)
-      .overlay(alignment: .top) {
-        if !field { Rectangle().fill(Palette.text.opacity(0.07)).frame(height: 1) }
+
+      if let summary = current.summary {
+        Button("Copy result") { Clipboard.copy(summary) }
+
+        Button("Ask a follow-up") {
+          model.quote = summary
+          close()
+        }
+        .help("Quote the result in your next message to Visor")
       }
     }
+  }
+
+  private func statusColor(_ current: StageAgent) -> Color {
+    if current.running { return Palette.yellow }
+
+    return current.blocked ? Palette.red : Palette.accent
   }
 }

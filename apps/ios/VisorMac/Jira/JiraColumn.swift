@@ -62,8 +62,8 @@ struct JiraColumn: View {
             Text("Nothing here").font(.system(size: 12)).foregroundStyle(Palette.dim).padding(.vertical, Space.xl)
           }
         }
-        .padding(.horizontal, Space.sm)
-        .padding(.bottom, Space.sm)
+        .padding(.horizontal, Self.inset)
+        .padding(.bottom, Self.inset)
         .frame(minHeight: 88, alignment: .top)
         .animation(DeskMotion.hover, value: targeted)
       }
@@ -78,9 +78,10 @@ struct JiraColumn: View {
     .accessibilityLabel("\(column.name), \(column.issues.count) issues")
   }
 
-  fileprivate static let radius: CGFloat = 20
+  fileprivate static let radius: CGFloat = 16
+  private static let inset: CGFloat = 9
   static let header = JiraColumnHeader.Look(
-    title: .system(size: 14.5, weight: .medium), dot: 9, countPill: true,
+    title: .system(size: 14, weight: .semibold), dot: 7, countPill: true,
     padding: EdgeInsets(top: Space.md, leading: Space.md + 2, bottom: Space.sm, trailing: Space.md))
 }
 
@@ -169,14 +170,14 @@ private struct JiraBoardCard: View {
 
 extension JiraCard.Look {
   static let desk = JiraCard.Look(
-    spacing: 10, key: .mono(12.5), chip: .mono(12, weight: .medium),
-    summary: .system(size: 15, weight: .medium), summaryLineSpacing: 3, detail: .system(size: 12.5), avatar: 22,
-    unassigned: 15,
+    spacing: Space.xs, key: .mono(12.5), chip: .mono(12, weight: .medium),
+    summary: .system(size: 16, weight: .medium), summaryLineSpacing: 3, detail: .system(size: 12), avatar: 22,
+    unassigned: 15, unassignedSymbol: "person",
     // oxlint-disable-next-line visor/comments -- Retina displays draw half points as whole pixels
     // Half a point per cell is whole pixels on Retina.
     mark: MascotLayer.canvas(showing: 25), markBox: 22,
-    padding: EdgeInsets(top: 14, leading: Space.sm, bottom: 14, trailing: Space.sm),
-    radius: 14,
+    padding: EdgeInsets(top: Space.sm, leading: Space.sm, bottom: Space.sm, trailing: Space.sm),
+    radius: Space.sm,
     border: Palette.borderSubtle, showsType: false, parentSummary: true, subtasksBesideKey: false, priorityMark: false,
-    outlinesMine: true, checksApproved: true)
+    outlinesMine: true, checksApproved: true, linkAccent: true)
 }

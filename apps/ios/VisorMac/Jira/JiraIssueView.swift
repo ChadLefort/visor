@@ -227,13 +227,12 @@ struct JiraIssueView: View {
 
     ForEach(detail.comments) { item in
       FeedCard {
-        PersonPhoto(name: item.author?.name ?? "?", photo: item.author?.avatar, source: .jira, size: 20)
-        Text(item.author?.name ?? "Someone").font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.text)
-        Text("commented").foregroundStyle(Palette.muted)
-        Spacer(minLength: Space.xs)
-        Text(ISO8601.date(item.created)?.ago ?? "").foregroundStyle(Palette.dim)
+        FeedAuthor(
+          name: item.author?.name ?? "Someone", photo: item.author?.avatar, source: .jira, action: "commented",
+          at: ISO8601.date(item.created))
         Button("Reply", systemImage: "arrowshape.turn.up.left") { reply(to: item) }
           .labelStyle(.titleAndIcon)
+          .font(.system(size: 12))
           .buttonStyle(.plain)
           .foregroundStyle(Palette.accent)
       } content: {
@@ -263,12 +262,12 @@ struct JiraIssueView: View {
   private func asideCards(_ detail: JiraIssueDetail) -> some View {
     BoardCard(symbol: nil, title: "Details") {
       VStack(alignment: .leading, spacing: Space.xs) {
-        fact("Assignee") {
+        fact("Assignee", height: Self.personRow) {
           Button {
             assigning = true
           } label: {
             HStack(spacing: Space.xxs) {
-              JiraPersonLabel(person: detail.issue.assignee)
+              JiraPersonLabel(person: detail.issue.assignee, size: 24)
               Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold)).foregroundStyle(Palette.dim)
             }
             .contentShape(.rect)
@@ -283,7 +282,7 @@ struct JiraIssueView: View {
           }
         }
 
-        fact("Reporter") { JiraPersonLabel(person: detail.reporter) }
+        fact("Reporter", height: Self.personRow) { JiraPersonLabel(person: detail.reporter, size: 24) }
 
         if !detail.issue.priority.isEmpty {
           fact("Priority") {
@@ -381,14 +380,16 @@ struct JiraIssueView: View {
     }
   }
 
-  private func fact(_ name: String, @ViewBuilder value: () -> some View) -> some View {
+  private static let personRow: CGFloat = 34
+
+  private func fact(_ name: String, height: CGFloat = 26, @ViewBuilder value: () -> some View) -> some View {
     HStack(spacing: Space.sm) {
       Text(name).foregroundStyle(Palette.muted).frame(width: 88, alignment: .leading)
       value().foregroundStyle(Palette.text).lineLimit(1)
       Spacer(minLength: 0)
     }
     .font(.system(size: 14))
-    .frame(minHeight: 31)
+    .frame(minHeight: height)
   }
 
   private func describe(over base: String) async {

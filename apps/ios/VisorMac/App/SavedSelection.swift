@@ -92,7 +92,8 @@ private struct SavedSelection: ViewModifier {
     // For screenshots: `-openRoute /github/owner/repo/pull/7` opens a deep link's path at launch, once its place opens,
     // `-openConversation KEY` one conversation, `-openPalette YES` Go to, `-openSettings YES` Settings (with
     // `-settings.page TITLE` picking its section), `-openKeyGuide YES` the key guide, `-focusMode YES` focus mode,
-    // `-leaderKeys "Space w"` which-key after those presses, and `-sidebarSearch TEXT` a search in the sidebar.
+    // `-leaderKeys "Space w"` which-key after those presses, `-sidebarSearch TEXT` a search in the sidebar, and
+    // `-sidebarHidden YES` the sidebar folded to its rail.
     private var launchRoutes: [Route]? {
       let defaults = UserDefaults.standard
 
@@ -100,6 +101,7 @@ private struct SavedSelection: ViewModifier {
 
       let asked = [
         "openConversation", "openPalette", "openSettings", "openKeyGuide", "focusMode", "leaderKeys", "sidebarSearch",
+        "sidebarHidden",
       ].contains { defaults.object(forKey: $0) != nil }
 
       return asked ? [] : nil
@@ -111,13 +113,16 @@ private struct SavedSelection: ViewModifier {
       app.paletteOpen = UserDefaults.standard.bool(forKey: "openPalette")
       keyboard.guideOpen = UserDefaults.standard.bool(forKey: "openKeyGuide")
       keyboard.focusing = UserDefaults.standard.bool(forKey: "focusMode")
+      keyboard.sidebarShown = !UserDefaults.standard.bool(forKey: "sidebarHidden")
       keyboard.leading = UserDefaults.standard.string(forKey: "leaderKeys").flatMap(KeyMap.sequence) ?? []
 
+      if let key = UserDefaults.standard.string(forKey: "openConversation") {
+        app.showConversation(key)
+      } else if let link = launchLink {
+        app.open(link)
+      }
+
       if UserDefaults.standard.bool(forKey: "openSettings") { app.showSettings() }
-
-      if let key = UserDefaults.standard.string(forKey: "openConversation") { return app.showConversation(key) }
-
-      if let link = launchLink { app.open(link) }
     }
 
     // oxlint-disable-next-line visor/comments -- -openRoute is passed by the screenshot capture scripts

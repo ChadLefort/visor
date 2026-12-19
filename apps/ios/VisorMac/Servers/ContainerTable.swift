@@ -15,7 +15,7 @@ struct ContainerTable: View {
     VStack(alignment: .leading, spacing: Space.md) {
       if let error = fleet.error { StaleReadings(error: error, retry: retry).padding(Space.md).boardCard() }
 
-      ServerPanel(title: "Containers", note: "\(items.count) containers") {
+      ServerPanel(title: "Containers", note: note(items)) {
         ContainerControls(narrowing: $narrowing, items: items, hosts: fleet.hosts)
         ContainersTable(items: shown, showsHost: true, inspect: inspect, openHost: openHost)
           .frame(maxHeight: ContainersTable.height(rows: shown.count))
@@ -26,6 +26,13 @@ struct ContainerTable: View {
     .padding(.top, Space.pageTop)
     .padding(.bottom, Space.pageBottom)
     .frame(maxWidth: .infinity)
+  }
+
+  private func note(_ items: [ContainerItem]) -> String {
+    let updates = items.count(where: \.updatable)
+    let count = "\(items.count) containers"
+
+    return updates == 0 ? count : "\(count) · \(updates) \(updates == 1 ? "update" : "updates")"
   }
 }
 
@@ -121,8 +128,8 @@ struct ContainerControls: View {
 }
 
 struct ContainersTable: View {
-  private static let cell: CGFloat = 40
-  private static let row: CGFloat = 48
+  private static let cell: CGFloat = 36
+  private static let row: CGFloat = 44
   private static let head: CGFloat = 32
 
   let items: [ContainerItem]
@@ -143,7 +150,7 @@ struct ContainersTable: View {
         HStack(spacing: Space.xs) {
           Circle().fill(ServerState.healthColor(item.health)).frame(width: 8, height: 8)
             .accessibilityLabel(ServerText.containerHealth(item.health))
-          Text(item.name).foregroundStyle(Palette.text)
+          Text(item.name).font(.mono(12.5)).foregroundStyle(Palette.text)
 
           if item.updatable {
             Image(systemName: "arrow.up.circle.fill").foregroundStyle(Palette.teal)
@@ -167,6 +174,15 @@ struct ContainersTable: View {
           .help(item.status ?? "")
       }
       .width(150)
+
+      TableColumn("Image") { item in
+        Text(item.image.map(ServerText.shortImage) ?? "")
+          .font(.mono(12.5))
+          .foregroundStyle(Palette.dim)
+          .truncationMode(.middle)
+          .help(item.image ?? "")
+      }
+      .width(min: 80, ideal: 80)
 
       TableColumn("Ports") { item in
         Text(item.ports ?? "–").foregroundStyle(Palette.dim).monospacedDigit().help(item.ports ?? "")
@@ -196,11 +212,6 @@ struct ContainersTable: View {
       }
       .width(156)
 
-      TableColumn("Image") { item in
-        Text(item.image.map(ServerText.shortImage) ?? "").foregroundStyle(Palette.dim).truncationMode(.middle)
-          .help(item.image ?? "")
-      }
-      .width(min: 80, ideal: 80)
     }
     .font(.system(size: 13))
     .lineLimit(1)

@@ -16,9 +16,14 @@ extension View {
         }
       }
     #else
-      toolbar {
-        if let title {
-          ToolbarItem(placement: .confirmationAction) { Button(title, action: action).disabled(disabled) }
+      safeAreaInset(edge: .bottom, spacing: 0) {
+        DrawerFooter {
+          if let title {
+            Button(title, action: action)
+              .buttonStyle(BoardButtonStyle(prominent: true))
+              .keyboardShortcut(.defaultAction)
+              .disabled(disabled)
+          }
         }
       }
     #endif

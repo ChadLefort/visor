@@ -22,7 +22,7 @@ struct SettingsSidebar: View {
             .labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(Palette.muted)
         }
       }
-      .searchGlass()
+      .sidebarField()
       .padding(.horizontal, Space.xs)
       .onChange(of: Keyboard.shared.searching, initial: true) { _, asked in
         guard asked else { return }

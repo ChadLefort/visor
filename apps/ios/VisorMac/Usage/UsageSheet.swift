@@ -6,10 +6,14 @@ struct UsageSheet: View {
   @Environment(AppModel.self) private var app: AppModel?
   @State private var logins = ModelLogins()
   let accounts: UsageAccounts
+  var openPage: (() -> Void)?
 
   init(usage: ProviderUsage?) { accounts = UsageAccounts(usage: usage) }
 
-  init(_ app: AppModel) { accounts = UsageAccounts(app) }
+  init(_ app: AppModel, openPage: (() -> Void)? = nil) {
+    accounts = UsageAccounts(app)
+    self.openPage = openPage
+  }
 
   var body: some View {
     let reported = accounts.reported
@@ -47,6 +51,12 @@ struct UsageSheet: View {
           Image(systemName: "arrow.clockwise").foregroundStyle(Palette.muted)
         }
         .disabled(accounts.busy)
+      }
+
+      if let openPage {
+        PopoverRow("Open Usage", action: openPage) {
+          Image(systemName: "gauge.with.dots.needle.67percent").foregroundStyle(Palette.muted)
+        }
       }
     }
     .onExitCommand { dismiss() }
@@ -95,7 +105,7 @@ struct UsageSheet: View {
       let notes = [limit.resetText.map(Self.resets), limit.amountLabel].compactMap { $0 }
 
       PopoverMeter(
-        label: limit.label, value: limit.percentage.map { "\(Int($0.rounded()))%" } ?? "Not reported",
+        label: limit.label, value: limit.percentage.map(UsagePercent.text) ?? "Not reported",
         fraction: (limit.percentage ?? 0) / 100, tint: RingChip.usage(limit.percentage),
         reset: notes.isEmpty ? nil : notes.joined(separator: " · "))
     }

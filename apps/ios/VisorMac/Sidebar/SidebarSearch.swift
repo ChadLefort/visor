@@ -5,6 +5,7 @@ import VisorKit
 final class SidebarSearch {
   var query = ""
   var chosen: Set<String> = []
+  var open = false
   let archived = Resource<[Ticket]>()
 
   #if DEBUG
@@ -56,7 +57,6 @@ struct SidebarFound {
 
 struct SidebarSearchField: View {
   @Bindable var search: SidebarSearch
-  let found: SidebarFound?
   let scope: SidebarGroup.Scope
   var typing: FocusState<Bool>.Binding
   @Environment(AppModel.self) private var app
@@ -93,17 +93,8 @@ struct SidebarSearchField: View {
         Text(key).font(.system(size: 11.5)).foregroundStyle(Palette.dim)
       }
 
-      if let found, found.menu.showsMenu(chosen: search.chosen) {
-        ConversationFilterMenu(label: found.label, headings: found.menu, chosen: $search.chosen)
-          .labelStyle(.iconOnly)
-          .menuStyle(.button)
-          .buttonStyle(.plain)
-          .menuIndicator(.hidden)
-          .fixedSize()
-          .help(found.label)
-      }
     }
-    .searchGlass()
+    .sidebarField()
     .task(id: search.query) { if scope.conversations { await search.findArchived(app.client) } }
     .onChange(of: keyboard.searching, initial: true) { _, asked in
       guard asked else { return }

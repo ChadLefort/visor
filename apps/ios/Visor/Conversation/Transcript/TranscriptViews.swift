@@ -411,10 +411,12 @@ struct ToolCallLine: View {
       } else {
         Text(shown.label).font(ProseLook.tool).foregroundStyle(Palette.muted).lineLimit(1).fixedSize()
         Text(shown.subject).font(.mono(14)).foregroundStyle(shown.path == nil ? Palette.text : Palette.cyan)
-          .lineLimit(1).truncationMode(.middle)
+          .lineLimit(1).truncationMode(shown.path == nil ? .tail : .middle)
       }
 
-      if !shown.note.isEmpty {
+      if call.failed {
+        Text("Failed").font(ChatFont.footnote).foregroundStyle(Palette.red).fixedSize().help(shown.note)
+      } else if !shown.note.isEmpty {
         Text(shown.note).font(ChatFont.footnote).foregroundStyle(Palette.red).lineLimit(1)
       }
 
@@ -487,73 +489,98 @@ private struct StageReportLine: View {
 struct ToolSheet: View {
   let call: ToolCall
   var onAsk: ((String) -> Void)?
-  @Environment(\.dismiss) private var dismiss
+  private let dismiss = DetailDismiss()
 
   var body: some View {
     let shown = ToolPresentation(call)
     let output = shown.output
 
-    NavigationStack {
-      ScrollView {
-        VStack(alignment: .leading, spacing: 14) {
-          if let command = shown.command {
-            HStack(alignment: .firstTextBaseline, spacing: 0) {
-              Text("$ ").font(.mono(17, weight: .semibold)).foregroundStyle(Palette.dim)
-              ShikiCodeText(text: command, language: "bash", fontSize: 17, weight: .semibold)
-            }
-            .textSelection(.enabled)
-          } else {
-            Text(shown.subject).font(.mono(15, weight: .medium)).foregroundStyle(Palette.cyan).textSelection(.enabled)
-          }
-
-          if !shown.diff.isEmpty { DiffLines(lines: shown.diff, path: shown.path) }
-
-          if let images = call.result?.images, !images.isEmpty { Pictures(pictures: images.map(Picture.attached)) }
-
-          if !output.isEmpty {
-            let outputLanguage = Self.outputLanguage(output, path: shown.path)
-
-            ScrollView(.horizontal, showsIndicators: false) {
-              ShikiCodeText(
-                text: output,
-                path: outputLanguage == nil ? shown.path : nil,
-                language: outputLanguage,
-                fontSize: 13
-              )
-              .textSelection(.enabled)
-              .padding(14)
-              .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .background(Palette.panelDark, in: .rect(cornerRadius: 14))
-          }
-        }
-        .padding(20)
-      }
-      .pinnedBar(.bottom, inset: false) {
+    #if os(macOS)
+      DrawerPage(call.running ? "Running" : shown.label, subtitle: shown.path) {
+        Button("Copy", systemImage: "doc.on.doc") { Clipboard.copy(output) }
+          .labelStyle(.iconOnly)
+          .buttonStyle(DrawerToolStyle())
+          .help("Copy the output")
+      } content: {
+        details(shown, output: output)
+      } footer: {
         if let onAsk {
-          Button {
-            onAsk("About the \(shown.label.lowercased()) call \(shown.command ?? shown.subject): ")
-            dismiss()
-          } label: {
-            Text("Ask about this").fontWeight(.semibold).frame(maxWidth: .infinity, minHeight: 30)
+          Button("Ask about this") { ask(shown, onAsk) }
+            .help("Quote this call in your next message")
+        }
+      }
+    #else
+      NavigationStack {
+        details(shown, output: output)
+          .pinnedBar(.bottom, inset: false) {
+            if let onAsk {
+              Button {
+                ask(shown, onAsk)
+              } label: {
+                Text("Ask about this").fontWeight(.semibold).frame(maxWidth: .infinity, minHeight: 30)
+              }
+              .buttonStyle(.glassProminent)
+              .foregroundStyle(Palette.onAccent)
+              .padding(.horizontal, 20)
+            }
           }
-          .buttonStyle(.glassProminent)
-          .foregroundStyle(Palette.onAccent)
-          .padding(.horizontal, 20)
+          .navigationTitle(call.running ? "Running" : shown.label)
+          .inlineBarTitle()
+          .toolbar {
+            ToolbarItem(placement: .barClose) {
+              Button("Close", systemImage: "xmark") { dismiss() }
+            }
+            ToolbarItem(placement: .barTrailing) {
+              Button("Copy", systemImage: "doc.on.doc") { Clipboard.copy(output) }
+            }
+          }
+      }
+      .drawer()
+    #endif
+  }
+
+  private func ask(_ shown: ToolPresentation, _ onAsk: (String) -> Void) {
+    onAsk("About the \(shown.label.lowercased()) call \(shown.command ?? shown.subject): ")
+    dismiss()
+  }
+
+  private func details(_ shown: ToolPresentation, output: String) -> some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: 14) {
+        if let command = shown.command {
+          HStack(alignment: .firstTextBaseline, spacing: 0) {
+            Text("$ ").font(.mono(ToolSheetLook.command, weight: .semibold)).foregroundStyle(Palette.dim)
+            ShikiCodeText(text: command, language: "bash", fontSize: ToolSheetLook.command, weight: .semibold)
+          }
+          .textSelection(.enabled)
+        } else if !ToolSheetLook.titled(shown) {
+          Text(shown.subject).font(.mono(ToolSheetLook.subject, weight: .medium)).foregroundStyle(Palette.cyan)
+            .textSelection(.enabled)
+        }
+
+        if !shown.diff.isEmpty { DiffLines(lines: shown.diff, path: shown.path) }
+
+        if let images = call.result?.images, !images.isEmpty { Pictures(pictures: images.map(Picture.attached)) }
+
+        if !output.isEmpty {
+          let outputLanguage = Self.outputLanguage(output, path: shown.path)
+
+          ScrollView(.horizontal, showsIndicators: false) {
+            ShikiCodeText(
+              text: output,
+              path: outputLanguage == nil ? shown.path : nil,
+              language: outputLanguage,
+              fontSize: 13
+            )
+            .textSelection(.enabled)
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+          }
+          .background(Palette.panelDark, in: .rect(cornerRadius: ToolSheetLook.radius))
         }
       }
-      .navigationTitle(call.running ? "Running" : shown.label)
-      .inlineBarTitle()
-      .toolbar {
-        ToolbarItem(placement: .barClose) {
-          Button("Close", systemImage: "xmark") { dismiss() }
-        }
-        ToolbarItem(placement: .barTrailing) {
-          Button("Copy", systemImage: "doc.on.doc") { Clipboard.copy(output) }
-        }
-      }
+      .padding(ToolSheetLook.padding)
     }
-    .drawer()
   }
 
   private static func outputLanguage(_ output: String, path: String?) -> String? {
@@ -567,6 +594,25 @@ struct ToolSheet: View {
 
     return nil
   }
+}
+
+private enum ToolSheetLook {
+  #if os(macOS)
+    static let command: CGFloat = 15
+    static let subject: CGFloat = 14
+    static let radius: CGFloat = 12
+    static let padding = EdgeInsets(
+      top: DrawerLook.side, leading: DrawerLook.side, bottom: 20, trailing: DrawerLook.side)
+
+    static func titled(_ shown: ToolPresentation) -> Bool { shown.subject == shown.path }
+  #else
+    static let command: CGFloat = 17
+    static let subject: CGFloat = 15
+    static let radius: CGFloat = 14
+    static let padding = EdgeInsets(top: 20, leading: 20, bottom: 20, trailing: 20)
+
+    static func titled(_ shown: ToolPresentation) -> Bool { false }
+  #endif
 }
 
 struct ShellMessage: View {

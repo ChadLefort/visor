@@ -291,6 +291,7 @@ public struct ConversationTodo: Decodable, Sendable, Hashable, Identifiable {
 
 public struct StageAgent: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
+  public let stage: String?
   public let role: String
   public let assignment: String
   public let agentName: String?

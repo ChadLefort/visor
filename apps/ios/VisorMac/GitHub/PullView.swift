@@ -110,6 +110,7 @@ struct PullView: View {
       }
 
       UnderlineTabs(label: "Pull request sections", selection: $tab, choices: Tab.allCases.map(choice))
+        .padding(.top, Space.xxs)
     }
   }
 
@@ -230,7 +231,7 @@ struct PullView: View {
     if detail.pull.state == .open {
       let pending = app.reviewDrafts.comments(model.draftKey).count
 
-      Button(pending > 0 ? "Review (\(pending))" : "Review", systemImage: "pencil") { reviewing.toggle() }
+      Button(pending > 0 ? "Review (\(pending))" : "Review", systemImage: "pencil.line") { reviewing.toggle() }
         .buttonStyle(ToolbarButtonStyle(prominent: true))
         .popover(isPresented: $reviewing, arrowEdge: .bottom) {
           PullReviewPopover(
@@ -248,7 +249,7 @@ struct PullView: View {
     switch tab {
     case .conversation:
       .init(value: tab, title: tab.rawValue, symbol: "bubble.left", count: model.pull.value?.comments.count)
-    case .files: .init(value: tab, title: tab.rawValue, symbol: "plus.forwardslash.minus", count: model.files?.count)
+    case .files: .init(value: tab, title: tab.rawValue, symbol: "doc.text", count: model.files?.count)
     case .checks: .init(value: tab, title: tab.rawValue, symbol: "checklist", count: model.pull.value?.checks.count)
     }
   }

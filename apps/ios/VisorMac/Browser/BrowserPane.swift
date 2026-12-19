@@ -176,7 +176,7 @@ private struct BrowserTabStrip: View {
             BrowserTabButton(tab: tab, chosen: tab.id == session.shown?.id) {
               session.select(tab.id)
             } close: {
-              withAnimation(.snappy) { session.close(tab.id) }
+              DeskMotion.panel { session.close(tab.id) }
             }
           }
         }
@@ -184,7 +184,7 @@ private struct BrowserTabStrip: View {
       }
       .scrollIndicators(.hidden)
 
-      Button("New Tab", systemImage: "plus") { withAnimation(.snappy) { session.add(reach, url: nil) } }
+      Button("New Tab", systemImage: "plus") { DeskMotion.panel { session.add(reach, url: nil) } }
         .labelStyle(.iconOnly)
         .buttonStyle(BarButtonStyle())
         .controlGlass(in: .circle)
@@ -428,7 +428,7 @@ private struct BrowserAddress: View {
     .onChange(of: tab.address, initial: true) { _, address in
       if !focused { typed = address?.absoluteString ?? "" }
     }
-    .task(id: tab.id) { if tab.address == nil { focused = true } }
+    .task(id: tab.id) { if tab.awaitsAddress { focused = true } }
     .background {
       Button("Go to Address") { focused = true }.keyboardShortcut("l", modifiers: .command).hidden()
     }

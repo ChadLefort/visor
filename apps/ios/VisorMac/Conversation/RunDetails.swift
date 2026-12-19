@@ -84,7 +84,7 @@ struct RunDetails: View {
       }
     }
     .scrollEdgeEffectStyle(.soft, for: .bottom)
-    .sheet(item: $artifact) { ArtifactViewer(id: $0.id).environment(model) }
+    .detailSheet(item: $artifact) { ArtifactViewer(id: $0.id).environment(model) }
     .task(id: ticket.key) { planning = try? await model.client?.planning(ticket.key) }
     .task(id: "\(ticket.key) \(model.working)") { misses = try? await model.client?.cacheMisses(ticket.key) }
     .alert(

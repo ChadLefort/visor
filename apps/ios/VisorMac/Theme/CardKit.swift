@@ -31,6 +31,10 @@ extension View {
       }
   }
 
+  func cardBand(in shape: some Shape = Rectangle()) -> some View {
+    windowSurface(Palette.panelDark, in: shape)
+  }
+
   func cardHairline(_ shown: Bool = true) -> some View {
     overlay(alignment: .top) { if shown { Rectangle().fill(CardLook.hairline).frame(height: 1) } }
   }
@@ -131,7 +135,7 @@ extension View {
       .frame(maxWidth: .infinity, minHeight: PageCard.header, alignment: .leading)
       .listRowInsets(CardSlice.insets)
       .listRowSeparator(.hidden)
-      .listRowBackground(CardSlice(first: true, last: false))
+      .listRowBackground(CardSlice(first: true, last: false, band: true))
       .selectionDisabled()
   }
 
@@ -142,11 +146,11 @@ extension View {
       .contentShape(.rect)
   }
 
-  func pageCardRow(chosen: Bool = false, hairline: Bool = true) -> some View {
+  func pageCardRow(chosen: Bool = false, hairline: Bool = true, first: Bool = false, last: Bool = false) -> some View {
     rowHighlight(chosen: chosen)
       .listRowInsets(CardSlice.insets)
       .listRowSeparator(.hidden)
-      .listRowBackground(CardSlice(first: false, last: false, hairline: hairline))
+      .listRowBackground(CardSlice(first: first, last: last, hairline: hairline))
   }
 
   func sectionCardRow(first: Bool, last: Bool) -> some View {
@@ -198,6 +202,7 @@ struct CardSlice: View {
   let last: Bool
   var hairline = true
   var top: CGFloat = 0
+  var band = false
 
   var body: some View {
     let radius = CardLook.radius
@@ -206,7 +211,9 @@ struct CardSlice: View {
       bottomTrailingRadius: last ? radius : 0, topTrailingRadius: first ? radius : 0, style: .continuous)
     let open: Edge.Set = [first ? [] : .top, last ? [] : .bottom]
 
-    Color.clear.cardSurface(shape, open: open)
+    Color.clear
+      .background { if band { Color.clear.cardBand(in: shape) } }
+      .cardSurface(shape, open: open)
       .cardHairline(!first && hairline)
       .clipped()
       .padding(.top, top)
@@ -227,7 +234,7 @@ struct BoardCard<Link: View, Content: View>: View {
   var body: some View {
     if section {
       VStack(alignment: .leading, spacing: Space.xs) {
-        heading.frame(minHeight: 22)
+        heading.frame(minHeight: 36)
         content
       }
       .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -239,6 +246,7 @@ struct BoardCard<Link: View, Content: View>: View {
           .padding(.horizontal, PageCard.side)
           .padding(.vertical, Space.sm)
           .frame(minHeight: PageCard.header)
+          .cardBand()
 
         content
       }
@@ -256,7 +264,7 @@ struct BoardCard<Link: View, Content: View>: View {
 
       Group {
         if section {
-          Text(title).font(.system(size: 14, weight: .medium)).foregroundStyle(Palette.muted)
+          Text(title).font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.muted)
         } else {
           Text(title).font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.text)
         }

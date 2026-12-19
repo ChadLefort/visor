@@ -27,7 +27,7 @@ struct MarkdownComposer<Preview: View>: View {
 
         Spacer(minLength: Space.sm)
 
-        DeskSegments(label: "Mode", selection: $previewing, choices: [(false, "Write"), (true, "Preview")])
+        ModeSwitch(previewing: $previewing)
 
         if title != nil { ExpandButton(expanded: $expanded) }
       }
@@ -38,7 +38,7 @@ struct MarkdownComposer<Preview: View>: View {
         Spacer()
 
         Button(sendTitle, action: send)
-          .buttonStyle(BoardButtonStyle(prominent: true, height: 36))
+          .buttonStyle(BoardButtonStyle(prominent: true, height: ToolbarButtonStyle.height))
           .keyboardShortcut(.return, modifiers: .command)
           .disabled(busy || !sendsEmpty && text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
       }
@@ -52,9 +52,9 @@ struct MarkdownComposer<Preview: View>: View {
           Button {
             apply(format)
           } label: {
-            format.glyph.frame(width: 28, height: 28).contentShape(.rect)
+            format.glyph.frame(width: 32, height: 32).contentShape(.rect)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(HoverRowStyle(radius: 8))
           .foregroundStyle(Palette.muted)
           .help(format.title)
           .accessibilityLabel(format.title)
@@ -92,8 +92,8 @@ struct MarkdownComposer<Preview: View>: View {
         }
       }
     }
-    .background(Palette.text.opacity(0.03), in: .rect(cornerRadius: 14))
-    .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Palette.border) }
+    .windowSurface(Palette.bg, in: .rect(cornerRadius: Space.sm))
+    .overlay { RoundedRectangle(cornerRadius: Space.sm).strokeBorder(Palette.border) }
   }
 
   private var selected: Range<String.Index> {
@@ -118,6 +118,33 @@ struct MarkdownComposer<Preview: View>: View {
 
     selection = nil
     focused.wrappedValue = true
+  }
+}
+
+private struct ModeSwitch: View {
+  @Binding var previewing: Bool
+
+  var body: some View {
+    HStack(spacing: 2) {
+      ForEach([false, true], id: \.self) { mode in
+        let chosen = mode == previewing
+
+        Button(mode ? "Preview" : "Write") { previewing = mode }
+          .buttonStyle(.plain)
+          .font(.system(size: 13, weight: .medium))
+          .foregroundStyle(chosen ? Palette.text : Palette.muted)
+          .padding(.horizontal, Space.sm)
+          .frame(height: 28)
+          .background(chosen ? Palette.panelLight : .clear, in: .rect(cornerRadius: 4))
+          .contentShape(.rect(cornerRadius: 4))
+          .accessibilityAddTraits(chosen ? .isSelected : [])
+      }
+    }
+    .padding(2)
+    .windowSurface(Palette.bg, in: .rect(cornerRadius: 8))
+    .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Palette.border) }
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel("Mode")
   }
 }
 
@@ -163,17 +190,17 @@ private enum MarkdownFormat: CaseIterable {
 
   @ViewBuilder var glyph: some View {
     switch self {
-    case .heading: Text("H\u{2082}").font(.system(size: 14, weight: .semibold))
-    case .bold: Text("B").font(.system(size: 14, weight: .bold))
-    case .italic: Text("I").font(.system(size: 14).italic())
-    case .strike: Text("S").font(.system(size: 14)).strikethrough()
-    case .code: Image(systemName: "chevron.left.forwardslash.chevron.right").font(.system(size: 12))
-    case .link: Image(systemName: "link").font(.system(size: 13))
-    case .bullets: Image(systemName: "list.bullet").font(.system(size: 13))
-    case .numbers: Image(systemName: "list.number").font(.system(size: 13))
-    case .tasks: Image(systemName: "checklist").font(.system(size: 13))
-    case .quote: Image(systemName: "quote.opening").font(.system(size: 12))
-    case .codeBlock: Image(systemName: "curlybraces.square").font(.system(size: 13))
+    case .heading: Text("H\u{2082}").font(.system(size: 16, weight: .semibold))
+    case .bold: Text("B").font(.system(size: 16, weight: .bold))
+    case .italic: Text("I").font(.system(size: 16).italic())
+    case .strike: Text("S").font(.system(size: 16)).strikethrough()
+    case .code: Image(systemName: "chevron.left.forwardslash.chevron.right").font(.system(size: 14))
+    case .link: Image(systemName: "link").font(.system(size: 15))
+    case .bullets: Image(systemName: "list.bullet").font(.system(size: 15))
+    case .numbers: Image(systemName: "list.number").font(.system(size: 15))
+    case .tasks: Image(systemName: "checklist").font(.system(size: 15))
+    case .quote: Image(systemName: "quote.opening").font(.system(size: 14))
+    case .codeBlock: Image(systemName: "curlybraces.square").font(.system(size: 15))
     }
   }
 }

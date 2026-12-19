@@ -19,13 +19,13 @@ struct NeedsYouView: View {
     List(selection: $cursor) {
       if !app.live.needsLoaded, app.live.needsProblem == nil {
         Section {
+          NeedsHeading(title: NeedGroups.all[0].title, count: nil).headingRow()
+
           ForEach(Array(GhostSamples.needs.enumerated()), id: \.offset) { index, row in
             NeedPageRow(row: row).ghostRow(index, label: "Loading what needs you")
               .sectionCardRow(first: index == 0, last: index == GhostSamples.needs.count - 1)
               .selectionDisabled()
           }
-        } header: {
-          NeedsHeading(title: NeedGroups.all[0].title, count: nil)
         }
       }
 
@@ -34,6 +34,8 @@ struct NeedsYouView: View {
 
         if !shown.isEmpty {
           Section {
+            NeedsHeading(title: group.title, count: shown.count).headingRow()
+
             ForEach(shown) { row in
               NeedPageRow(row: row, chosen: cursor == .need(row.id))
                 .opens {
@@ -43,14 +45,14 @@ struct NeedsYouView: View {
                 .sectionCardRow(first: row.id == shown.first?.id, last: row.id == shown.last?.id)
                 .tag(Cursor.need(row.id))
             }
-          } header: {
-            NeedsHeading(title: group.title, count: shown.count)
           }
         }
       }
 
       if !running.isEmpty {
         Section {
+          NeedsHeading(title: "Running", count: running.count).headingRow()
+
           ForEach(running) { item in
             RunningRow(item: item, chosen: cursor == .running(item.key))
               .opens {
@@ -60,25 +62,11 @@ struct NeedsYouView: View {
               .sectionCardRow(first: item.key == running.first?.key, last: item.key == running.last?.key)
               .tag(Cursor.running(item.key))
           }
-        } header: {
-          NeedsHeading(title: "Running", count: running.count)
         }
       }
 
       if !dismissed.isEmpty {
         Section {
-          if showsDismissed {
-            ForEach(dismissed) { dismissal in
-              DismissedRow(dismissal: dismissal)
-                .sectionCardRow(first: dismissal.id == dismissed.first?.id, last: dismissal.id == dismissed.last?.id)
-                .selectionDisabled()
-            }
-
-            Text("Restore one to show it in Needs you again.").font(.system(size: 12)).foregroundStyle(Palette.dim)
-              .listRowSeparator(.hidden)
-              .selectionDisabled()
-          }
-        } header: {
           Button {
             DeskMotion.panel { showsDismissed.toggle() }
           } label: {
@@ -93,6 +81,19 @@ struct NeedsYouView: View {
           .buttonStyle(.plain)
           .foregroundStyle(Palette.muted)
           .accessibilityAddTraits(showsDismissed ? .isSelected : [])
+          .headingRow()
+
+          if showsDismissed {
+            ForEach(dismissed) { dismissal in
+              DismissedRow(dismissal: dismissal)
+                .sectionCardRow(first: dismissal.id == dismissed.first?.id, last: dismissal.id == dismissed.last?.id)
+                .selectionDisabled()
+            }
+
+            Text("Restore one to show it in Needs you again.").font(.system(size: 12)).foregroundStyle(Palette.dim)
+              .listRowSeparator(.hidden)
+              .selectionDisabled()
+          }
         }
       }
     }
@@ -126,6 +127,15 @@ struct NeedsYouView: View {
   private static func count(_ count: Int) -> String { count == 0 ? "All clear" : "\(count) open" }
 }
 
+extension View {
+  fileprivate func headingRow() -> some View {
+    listRowInsets(EdgeInsets())
+      .listRowBackground(Color.clear)
+      .listRowSeparator(.hidden)
+      .selectionDisabled()
+  }
+}
+
 private struct NeedsHeading: View {
   let title: String
   let count: Int?
@@ -139,6 +149,7 @@ private struct NeedsHeading: View {
     .padding(.top, Space.xl)
     .padding(.bottom, Space.xs)
     .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(.isHeader)
   }
 }
 

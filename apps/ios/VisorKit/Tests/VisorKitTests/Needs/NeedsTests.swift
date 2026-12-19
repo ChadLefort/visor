@@ -15,6 +15,14 @@ import Testing
   #expect(needs.rows.flatMap(\.actions).allSatisfy { ids.contains($0.id) || $0.isReply })
 }
 
+@Test func namesThePullRequestsANeedSpeaksFor() throws {
+  let needs = try JSONDecoder().decode(Needs.self, from: fixture("needs.json"))
+  let handoff = try #require(needs.rows.first { $0.id == "jira:TEST-412:ready-for-qa" })
+
+  #expect(handoff.pulls == ["aperture/test-chambers#124"])
+  #expect(needs.rows.first { $0.kind == "approval" }?.pulls == [])
+}
+
 @Test func readsNeedsYouFromItsStream() throws {
   var parser = ServerSentEventParser()
   let events = parser.feed(try fixture("needs.sse"))

@@ -4,6 +4,10 @@ public enum ServerRanges {
   public static var all: [String] { Contract.shared.serverRanges }
   public static var overview: [String] { Contract.shared.serverOverviewRanges }
 
+  public static func label(_ range: String) -> String {
+    Contract.shared.beszel.rangeLabels[range] ?? range
+  }
+
   public static func span(_ range: String) -> String {
     Contract.shared.beszel.rangeSpans[range] ?? range
   }

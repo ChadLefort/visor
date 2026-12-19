@@ -50,7 +50,7 @@ struct CalendarView: View {
       HStack(alignment: .top, spacing: Space.sm) {
         board(period).frame(maxWidth: .infinity, maxHeight: .infinity)
 
-        if dayPanel && mode != .agenda {
+        if dayPanel && mode != .agenda && width - CalendarDayList.width(in: width) >= Self.boardLeast {
           dayList
             .frame(width: CalendarDayList.width(in: width))
             .focusSection()
@@ -139,6 +139,7 @@ struct CalendarView: View {
 
     if width >= Self.legendRoom {
       ToolbarItem(placement: .primaryAction) { CalendarLegend() }.sharedBackgroundVisibility(.hidden)
+      ToolbarSpacer(.fixed)
     }
 
     ToolbarItem(placement: .primaryAction) {
@@ -203,6 +204,7 @@ struct CalendarView: View {
   }
 
   private static let legendRoom: CGFloat = 1300
+  private static let boardLeast: CGFloat = 760
 
   private func open(_ event: Occurrence) { opened.open(event, in: app) }
 

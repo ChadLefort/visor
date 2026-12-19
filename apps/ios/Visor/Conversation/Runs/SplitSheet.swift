@@ -31,7 +31,11 @@ struct SplitBar: View {
 struct SplitSheet: View {
   @Environment(AppModel.self) private var app
   @Environment(ConversationModel.self) private var model
-  @Environment(\.dismiss) private var dismiss
+  #if os(macOS)
+    let close: () -> Void
+  #else
+    private let close = DetailDismiss()
+  #endif
   @State private var draft: Draft?
   @State private var workflows: RunWorkflows?
   @State private var submission = Submission()
@@ -50,50 +54,26 @@ struct SplitSheet: View {
   private var more: Bool { !(split?.runs.isEmpty ?? true) }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 12) {
-      VStack(alignment: .leading, spacing: 3) {
-        Text(
-          chat ? "Start runs from this chat" : more ? "More runs for this split" : "Split into separate conversations"
-        )
-        .font(.title3.weight(.bold))
-        if chat {
-          Text("This chat stays a chat. Each run stops where its line says and reports back here.")
-            .font(.footnote).foregroundStyle(Palette.muted)
-        }
-      }
-      .padding(.horizontal, 4)
-
-      ScrollView {
-        VStack(spacing: 10) {
-          ForEach(lines) { line in
-            SplitPartRow(
-              line: line, removable: lines.count > 1,
-              edit: { editing = PartEdit(line: line.id, title: line.title, brief: line.brief) },
-              remove: { removing = line }
-            ) {
-              SplitLineChoices(
-                line: line, home: model.ticket?.repository, workflows: workflows, stop: stop(line),
-                change: { next in change(lines.map { $0.id == next.id ? next : $0 }) })
-            }
-            .confirmationDialog("Remove this part?", isPresented: $removing.presents(line), titleVisibility: .visible) {
-              Button("Remove", role: .destructive) { change(lines.filter { $0.id != line.id }) }
-            } message: {
-              Text("\(line.title) won't start. You can add it back as a new part.")
-            }
+    Group {
+      #if os(macOS)
+        deskCard
+      #else
+        VStack(alignment: .leading, spacing: 12) {
+          VStack(alignment: .leading, spacing: 3) {
+            Text(heading).font(.title3.weight(.bold))
+            if chat { Text(note).font(.footnote).foregroundStyle(Palette.muted) }
           }
+          .padding(.horizontal, 4)
+
+          parts
+
+          footer
         }
-      }
-      .disabled(submission.sending)
-
-      if let problem = submission.problem {
-        Text(problem).font(.footnote).foregroundStyle(Palette.red)
-      }
-
-      footer
+        .padding(EdgeInsets(top: 22, leading: 14, bottom: 16, trailing: 14))
+        .drawer()
+        .presentationDragIndicator(.visible)
+      #endif
     }
-    .padding(EdgeInsets(top: 22, leading: 14, bottom: 16, trailing: 14))
-    .drawer()
-    .presentationDragIndicator(.visible)
     .task {
       guard let client = model.client else { return }
 
@@ -104,9 +84,85 @@ struct SplitSheet: View {
       }
     }
     .task { if app.catalog.models.isEmpty { await app.catalog.load() } }
-    .onChange(of: proposed.isEmpty) { _, empty in if empty { dismiss() } }
-    .sheet(item: $editing) { PartEditor(edit: $0, save: save) }
+    .onChange(of: proposed.isEmpty) { _, empty in if empty { close() } }
+    .detailSheet(item: $editing) { PartEditor(edit: $0, save: save) }
   }
+
+  private var heading: String {
+    chat ? "Start runs from this chat" : more ? "More runs for this split" : "Split into separate conversations"
+  }
+
+  private var note: String { "This chat stays a chat. Each run stops where its line says and reports back here." }
+
+  @ViewBuilder private var parts: some View {
+    ScrollView {
+      VStack(spacing: 10) {
+        ForEach(lines) { line in
+          SplitPartRow(
+            line: line, removable: lines.count > 1,
+            edit: { editing = PartEdit(line: line.id, title: line.title, brief: line.brief) },
+            remove: { removing = line }
+          ) {
+            SplitLineChoices(
+              line: line, home: model.ticket?.repository, workflows: workflows, stop: stop(line),
+              change: { next in change(lines.map { $0.id == next.id ? next : $0 }) })
+          }
+          .confirmationDialog("Remove this part?", isPresented: $removing.presents(line), titleVisibility: .visible) {
+            Button("Remove", role: .destructive) { change(lines.filter { $0.id != line.id }) }
+          } message: {
+            Text("\(line.title) won't start. You can add it back as a new part.")
+          }
+        }
+      }
+    }
+    .disabled(submission.sending)
+
+    if let problem = submission.problem {
+      Text(problem).font(.footnote).foregroundStyle(Palette.red)
+    }
+  }
+
+  #if os(macOS)
+    private var deskCard: some View {
+      VStack(alignment: .leading, spacing: 0) {
+        HStack(alignment: .top, spacing: Space.md) {
+          VStack(alignment: .leading, spacing: 2) {
+            Text(heading).font(.system(size: 16, weight: .semibold)).foregroundStyle(Palette.text)
+            if chat { Text(note).font(.system(size: 14)).foregroundStyle(Palette.muted) }
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+
+          Button("Hide the split", systemImage: "chevron.down") { close() }
+            .labelStyle(.iconOnly)
+            .buttonStyle(DrawerToolStyle())
+            .keyboardShortcut(.cancelAction)
+            .help("Hide the split (Esc)")
+        }
+        .padding(.horizontal, DrawerLook.side)
+        .padding(.vertical, Space.sm)
+
+        parts.frame(maxHeight: 420).fixedSize(horizontal: false, vertical: true).padding(.horizontal, DrawerLook.side)
+
+        DrawerFooter { deskFooter }
+      }
+      .boardCard()
+    }
+
+    private var deskFooter: some View {
+      HStack(spacing: Space.sm) {
+        Text("Or reply to change the split.").font(.system(size: 12.5)).foregroundStyle(Palette.dim)
+          .frame(maxWidth: .infinity, alignment: .leading)
+
+        Button("Add a part") { editing = PartEdit(line: nil, title: "", brief: "") }
+          .buttonStyle(BoardButtonStyle())
+
+        Button(startLabel, action: start)
+          .buttonStyle(BoardButtonStyle(prominent: true))
+          .keyboardShortcut(.defaultAction)
+      }
+      .disabled(submission.sending || lines.isEmpty)
+    }
+  #endif
 
   private var footer: some View {
     VStack(spacing: 8) {
@@ -185,7 +241,7 @@ struct SplitSheet: View {
       if edited { try await client.editSplit(key, lines: lines) }
 
       try await client.startSplit(key, lines: lines)
-      dismiss()
+      close()
     }
   }
 
