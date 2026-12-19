@@ -50,12 +50,6 @@
   font-size: var(--text-lg);
 }
 
-.command-palette-search > span {
-  display: flex;
-  align-items: center;
-  min-height: 32px;
-}
-
 .command-palette-search input {
   flex: 1;
   min-width: 0;

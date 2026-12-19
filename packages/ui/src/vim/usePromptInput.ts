@@ -44,6 +44,8 @@ export const promptKeyName = (event: KeyboardEvent<HTMLElement>) => {
   return event.key.length === 1 || NAMED_KEYS.has(event.key) ? event.key : undefined;
 };
 
+const copy = (text: string) => void navigator.clipboard?.writeText(text).catch(() => {});
+
 const travel = (history: History, action: 'undo' | 'redo', now: Snapshot) => {
   const [from, to] =
     action === 'undo' ? [history.undo, history.redo] : [history.redo, history.undo];
@@ -60,7 +62,7 @@ export const usePromptInput = (kind: PromptKind) => {
   const [pending, setPending] = useState(false);
 
   // Outside insert mode the input's selection only draws the cursor, so the prompt keeps its own.
-  const prompt = useRef<{ cursor: number; pending: string; mode: PromptMode }>({
+  const prompt = useRef<Omit<PromptState, 'text'>>({
     cursor: 0,
     pending: '',
     mode: 'insert',
@@ -69,7 +71,12 @@ export const usePromptInput = (kind: PromptKind) => {
   const history = useRef<History>({ undo: [], redo: [] });
 
   const show = (input: HTMLInputElement, state: PromptState) => {
-    prompt.current = { cursor: state.cursor, pending: state.pending, mode: state.mode };
+    prompt.current = {
+      cursor: state.cursor,
+      pending: state.pending,
+      mode: state.mode,
+      anchor: state.anchor,
+    };
     setMode(state.mode);
     setPending(Boolean(state.pending));
     input.setSelectionRange(...promptSelection(state));
@@ -125,6 +132,7 @@ export const usePromptInput = (kind: PromptKind) => {
     show(input, next);
 
     if (action?.kind === 'undo' || action?.kind === 'redo') travelTo(action.kind, input, before);
+    else if (action?.kind === 'yank') copy(action.text);
     else if (action) onOutcome?.(action);
   };
 

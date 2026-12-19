@@ -83,6 +83,36 @@ test('keeps configured shortcuts and Vim result navigation, and opens the key gu
   await expect(page.locator('main > button')).toBeFocused();
 });
 
+test('with Vim on, the prompt selects in visual mode, whose Esc goes back to normal and keeps it open', async ({
+  page,
+}) => {
+  const badge = page.locator('.command-palette-search .vim-mode');
+
+  await open(page);
+  await page.keyboard.insertText('find files');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('0');
+  await page.keyboard.press('v');
+  await page.keyboard.press('e');
+  await expect(badge).toHaveText('VISUAL');
+  expect(
+    await search(page).evaluate((input: HTMLInputElement) => [
+      input.selectionStart,
+      input.selectionEnd,
+    ]),
+  ).toEqual([0, 4]);
+  expect((await badge.boundingBox())?.height).toBe(22);
+
+  await page.keyboard.press('Escape');
+  await expect(badge).toHaveText('NORMAL');
+  await expect(overlay(page)).toHaveCount(1);
+  await page.keyboard.press('V');
+  await expect(badge).toHaveText('V-LINE');
+  await page.keyboard.press('d');
+  await expect(search(page)).toHaveValue('');
+  await expect(badge).toHaveText('NORMAL');
+});
+
 test('opens a result row clicked with the mouse', async ({ page }) => {
   await open(page);
   await page.keyboard.insertText('Work');

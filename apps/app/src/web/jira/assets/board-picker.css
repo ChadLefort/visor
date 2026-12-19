@@ -180,6 +180,6 @@
   }
 }
 
-.jira-board-dialog .picker-search[data-vim-mode='normal'] input {
+.jira-board-dialog .picker-search[data-vim-mode]:not([data-vim-mode='insert']) input {
   caret-color: transparent;
 }

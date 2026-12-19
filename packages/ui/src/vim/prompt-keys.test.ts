@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import { promptKey } from './prompt-keys';
+import { promptKey, promptSelection } from './prompt-keys';
 import type { PromptAction, PromptKind, PromptState } from './prompt-keys';
 
 const keys = (
@@ -144,4 +144,77 @@ it('edits a plain field as it does a prompt', () => {
   expect(keys('one two', 0, split('dw'), 'field').text).toBe('two');
   expect(keys('abc', 1, split('A'), 'field')).toMatchObject({ cursor: 3, mode: 'insert' });
   expect(keys('abc', 0, ['u'], 'field').actions).toEqual([{ kind: 'undo' }]);
+});
+
+it('selects with v, extends it with motions and counts, and yanks it to normal mode', () => {
+  expect(keys('one two three', 4, split('ve'))).toMatchObject({
+    mode: 'visual',
+    anchor: 4,
+    cursor: 6,
+  });
+  expect(keys('one two three', 4, split('vey'))).toMatchObject({
+    text: 'one two three',
+    mode: 'normal',
+    cursor: 4,
+    actions: [{ kind: 'yank', text: 'two' }],
+  });
+  expect(keys('one two three', 0, split('v2ey')).actions).toEqual([
+    { kind: 'yank', text: 'one two' },
+  ]);
+  expect(keys('one two three', 0, split('vwy')).actions).toEqual([{ kind: 'yank', text: 'one t' }]);
+  expect(keys('one two three', 0, split('v3ly')).actions).toEqual([{ kind: 'yank', text: 'one ' }]);
+  expect(keys('one two three', 6, split('vbhy')).actions).toEqual([{ kind: 'yank', text: ' two' }]);
+  expect(keys('one two three', 4, split('v$y')).actions).toEqual([
+    { kind: 'yank', text: 'two three' },
+  ]);
+  expect(keys('one two three', 4, split('v0y')).actions).toEqual([{ kind: 'yank', text: 'one t' }]);
+  expect(keys(' one', 2, split('v^y')).actions).toEqual([{ kind: 'yank', text: ' on' }]);
+});
+
+it('deletes and changes what visual mode selected, and o swaps its ends', () => {
+  expect(keys('one two three', 4, split('ved'))).toMatchObject({
+    text: 'one  three',
+    mode: 'normal',
+    cursor: 4,
+  });
+  expect(keys('one two three', 4, split('vex')).text).toBe('one  three');
+  expect(keys('one two three', 4, split('vec'))).toMatchObject({
+    text: 'one  three',
+    mode: 'insert',
+    cursor: 4,
+  });
+  expect(keys('abcdef', 2, split('vlloh'))).toMatchObject({ anchor: 4, cursor: 1 });
+  expect(keys('abcdef', 2, split('vllohd')).text).toBe('af');
+});
+
+it('selects the whole line with V, and v and V switch between them or back to normal', () => {
+  expect(keys('one two', 2, split('Vy')).actions).toEqual([{ kind: 'yank', text: 'one two' }]);
+  expect(keys('one two', 2, split('Vhd'))).toMatchObject({ text: '', mode: 'normal' });
+  expect(keys('one two', 2, split('vV')).mode).toBe('visual-line');
+  expect(keys('one two', 2, split('Vv')).mode).toBe('visual');
+  expect(keys('one two', 2, split('vv')).mode).toBe('normal');
+  expect(keys('one two', 2, split('VV')).mode).toBe('normal');
+});
+
+it('leaves visual mode on Esc without closing a picker or clearing a field', () => {
+  for (const kind of ['picker', 'field'] as const) {
+    expect(keys('one two', 2, ['v', 'l', 'Escape'], kind)).toMatchObject({
+      text: 'one two',
+      mode: 'normal',
+      cursor: 3,
+      actions: [],
+      passed: [],
+    });
+  }
+
+  expect(keys('one two', 2, split('vjq'), 'picker')).toMatchObject({ mode: 'visual', actions: [] });
+});
+
+it('selects what visual mode covers, the cursor at the end it moves', () => {
+  const at = (sequence: string) => promptSelection(keys('abcdef', 2, split(sequence)));
+
+  expect(at('vll')).toEqual([2, 5, 'forward']);
+  expect(at('vhh')).toEqual([0, 3, 'backward']);
+  expect(at('Vh')).toEqual([0, 6, 'backward']);
+  expect(at('')).toEqual([2, 3, 'forward']);
 });

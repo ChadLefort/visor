@@ -64,6 +64,7 @@ Navigation starts from the innermost focused pane; container panes land only on 
 - Inside a pane, `j`/`k` step rows, `h`/`l` step controls, `gg`/`G` jump ends, `{`/`}` jump sections, `Enter` activates, `H`/`L` switch tabs (or history), and `Space` opens the leader on buttons/links/tabs/rows while keeping native behavior on checkboxes, switches, radios, sliders, and options.
 - Normal-mode text inputs accept pane keys. Picker prompts keep `Ctrl+J`/`Ctrl+K` for results unless marked as their own pane; `data-vim-scope` views keep all keys except pane jumps.
 - Shared `Input` enables picker-style Vim via `useTextFieldVim` (`Esc` or `insert.leave`, default `jj`, sets `data-vim="normal"`), skipping fields where `Esc` closes a dialog, popover, combo box, or scope view. Pass `vim={false}` to disable.
+- One-line Vim (`prompt-keys.ts`, shared by these fields and picker prompts) has visual mode too: `v` and `V` select, motions and counts extend, `o` swaps ends, `y` yanks to the clipboard, `d`/`x` delete and `c`/`s` change. It stays separate from the composer's CodeMirror Vim to keep that out of the initial bundle. The field's ring takes its badge's mode color.
 
 ### Overrides
 

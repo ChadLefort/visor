@@ -1,16 +1,23 @@
 // Lightweight one-line Vim key handler to avoid pulling CodeMirror's Vim into the initial bundle.
 
-export type PromptMode = 'insert' | 'normal';
+export type PromptMode = 'insert' | 'normal' | 'visual' | 'visual-line';
 
 export type PromptKind = 'picker' | 'field';
 
-export type PromptState = { text: string; cursor: number; mode: PromptMode; pending: string };
+export type PromptState = {
+  text: string;
+  cursor: number;
+  mode: PromptMode;
+  pending: string;
+  anchor?: number;
+};
 
 export type PromptAction =
   | { kind: 'move'; motion: 'down' | 'up' | 'first' | 'last'; count?: number }
   | { kind: 'close' }
   | { kind: 'undo' }
-  | { kind: 'redo' };
+  | { kind: 'redo' }
+  | { kind: 'yank'; text: string };
 
 export type PromptKeyResult = {
   state: PromptState;
@@ -128,7 +135,7 @@ const done = (state: PromptState, next: Partial<PromptState>, action?: PromptAct
   const merged = { ...state, pending: '', ...next };
 
   const cursor =
-    merged.mode === 'normal' ? normalCursor(merged.text, merged.cursor) : merged.cursor;
+    merged.mode === 'insert' ? merged.cursor : normalCursor(merged.text, merged.cursor);
 
   return { state: { ...merged, cursor }, claim: true, ...(action ? { action } : {}) };
 };
@@ -189,6 +196,10 @@ const command = (state: PromptState, key: string, count: number) => {
       return remove(state, cursor, text.length, false);
     case 'C':
       return remove(state, cursor, text.length, true);
+    case 'v':
+      return done(state, { mode: 'visual', anchor: cursor });
+    case 'V':
+      return done(state, { mode: 'visual-line', anchor: cursor });
     case 'u':
       return done(state, {}, { kind: 'undo' });
     case '<C-r>':
@@ -265,6 +276,55 @@ const normalKey = (state: PromptState, key: string, kind: PromptKind): PromptKey
   return command(state, rest, given) ?? done(state, {});
 };
 
+const isVisual = (mode: PromptMode): mode is 'visual' | 'visual-line' => mode.startsWith('visual');
+
+const selected = ({ text, cursor, anchor = cursor, mode }: PromptState) =>
+  mode === 'visual-line'
+    ? { from: 0, to: text.length }
+    : { from: Math.min(cursor, anchor), to: Math.min(text.length, Math.max(cursor, anchor) + 1) };
+
+const VISUAL_KEYS: Record<string, 'visual' | 'visual-line'> = { v: 'visual', V: 'visual-line' };
+
+const VISUAL = /^(?<count>[1-9]\d*)?(?<rest>.*)$/;
+
+const visualKey = (state: PromptState, key: string): PromptKeyResult => {
+  const typed = state.pending + key;
+  const { count, rest = '' } = VISUAL.exec(typed)?.groups ?? {};
+  const { text, cursor, anchor = cursor, mode } = state;
+
+  if (LEAVE_INSERT.has(key)) return done(state, { mode: 'normal' });
+
+  if (rest === '') return { state: { ...state, pending: typed }, claim: true };
+
+  const switched = VISUAL_KEYS[rest];
+
+  if (switched) return done(state, { mode: switched === mode ? 'normal' : switched });
+
+  const { from, to } = selected(state);
+
+  switch (rest) {
+    case 'o':
+      return done(state, { cursor: anchor, anchor: cursor });
+    case 'y':
+      return done(
+        state,
+        { mode: 'normal', cursor: from },
+        { kind: 'yank', text: text.slice(from, to) },
+      );
+    case 'd':
+    case 'x':
+      return remove(state, from, to, false);
+    case 'c':
+    case 's':
+      return remove(state, from, to, true);
+    default: {
+      const motion = motionTo(text, cursor, rest, Number(count ?? 1));
+
+      return done(state, motion ? { cursor: motion.to } : {});
+    }
+  }
+};
+
 export const promptKey = (
   state: PromptState,
   key: string,
@@ -272,10 +332,23 @@ export const promptKey = (
 ): PromptKeyResult | undefined => {
   if (state.mode === 'normal') return normalKey(state, key, kind);
 
+  if (isVisual(state.mode)) return visualKey(state, key);
+
   if (!LEAVE_INSERT.has(key)) return undefined;
 
   return done(state, { mode: 'normal', cursor: state.cursor - 1 });
 };
 
-export const promptSelection = ({ text, cursor, mode }: PromptState): [number, number] =>
-  mode === 'normal' && cursor < text.length ? [cursor, cursor + 1] : [cursor, cursor];
+export const promptSelection = (state: PromptState): [number, number, 'forward' | 'backward'] => {
+  const { text, cursor, anchor = cursor, mode } = state;
+
+  if (isVisual(mode)) {
+    const { from, to } = selected(state);
+
+    return [from, to, cursor < anchor ? 'backward' : 'forward'];
+  }
+
+  return mode === 'normal' && cursor < text.length
+    ? [cursor, cursor + 1, 'forward']
+    : [cursor, cursor, 'forward'];
+};

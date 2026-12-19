@@ -880,6 +880,81 @@ test('with Vim on, quick capture has insert and normal modes, and pane keys leav
   await expect(searchButton(page)).toBeFocused();
 });
 
+const captureLooks = (page: Page) =>
+  page.evaluate(() => {
+    const input = document.querySelector('input[aria-label="Add a todo"]');
+    const badge = document.querySelector('.todo-capture .vim-mode');
+    const form = document.querySelector('.todo-capture-form');
+
+    if (!(input instanceof HTMLInputElement) || !badge || !form) {
+      throw new Error('No quick capture.');
+    }
+
+    const field = input.getBoundingClientRect();
+    const mode = badge.getBoundingClientRect();
+    const ring = getComputedStyle(form);
+
+    return {
+      selection: [input.selectionStart, input.selectionEnd],
+      ringMatchesBadge:
+        ring.outlineStyle !== 'none' && ring.outlineColor === getComputedStyle(badge).color,
+      textGap: Math.round(
+        mode.left - (field.right - Number.parseFloat(getComputedStyle(input).paddingRight)),
+      ),
+      centred: Math.abs(mode.top + mode.height / 2 - (field.top + field.height / 2)) < 1,
+    };
+  });
+
+test('with Vim on, quick capture selects in visual mode, and its ring takes each mode’s color', async ({
+  page,
+  openFixture,
+}) => {
+  // oxlint-disable-next-line visor/comments -- headless Chrome refuses clipboard writes
+  // A headless page can't write the clipboard, so the page keeps what a yank wrote.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async (text: string) => {
+          document.body.dataset.copied = text;
+        },
+      },
+    });
+  });
+  await open(page, openFixture);
+  await page.evaluate('window.vimMode(true)');
+  await capture(page).click();
+  await page.keyboard.type('one two three');
+  await expect(captureMode(page)).toHaveText('INSERT');
+  expect(await captureLooks(page)).toMatchObject({
+    ringMatchesBadge: true,
+    textGap: 12,
+    centred: true,
+  });
+
+  await page.keyboard.press('Escape');
+  await typeSequence(page, '0wve');
+  await expect(captureMode(page)).toHaveText('VISUAL');
+  expect(await captureLooks(page)).toMatchObject({ selection: [4, 7], ringMatchesBadge: true });
+  await typeSequence(page, 'y');
+  await expect(captureMode(page)).toHaveText('NORMAL');
+  await expect.poll(() => page.evaluate(() => document.body.dataset.copied)).toBe('two');
+  expect(await captureLooks(page)).toMatchObject({ selection: [4, 5], ringMatchesBadge: true });
+
+  await typeSequence(page, 'V');
+  await expect(captureMode(page)).toHaveText('V-LINE');
+  expect(await captureLooks(page)).toMatchObject({ selection: [0, 13], ringMatchesBadge: true });
+  await page.keyboard.press('Escape');
+  await expect(captureMode(page)).toHaveText('NORMAL');
+  await expect(capture(page)).toBeFocused();
+
+  await typeSequence(page, 'v2lohd');
+  await expect(capture(page)).toHaveValue('one three');
+  await typeSequence(page, 'vec');
+  await expect(captureMode(page)).toHaveText('INSERT');
+  await page.keyboard.type('X');
+  await expect(capture(page)).toHaveValue('oneX');
+});
+
 test('with Vim on, Enter adds the todo from either mode, and the next one types', async ({
   page,
   openFixture,

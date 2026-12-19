@@ -106,7 +106,7 @@ select {
   outline-offset: var(--focus-ring-offset);
 }
 
-[data-rac]:focus:not([data-focus-visible]) {
+[data-rac]:focus:not([data-focus-visible], [data-vim]) {
   outline: none;
 }
 
@@ -121,7 +121,7 @@ select {
     :root[data-tab-focus] :is(.search-field, .field-ring):has(input:focus),
     .field-ring[data-vim-mode]:has(input:focus),
     [data-vim-mode] > .field-ring:has(input:focus),
-    .search-field:has(> input[data-vim]:focus)
+    :is(.search-field, .field-ring):has(input[data-vim]:focus)
   ) {
     border-radius: var(--radius-sm);
   }
@@ -167,7 +167,8 @@ select {
       [type='image'],
       [type='button'],
       [type='submit'],
-      [type='reset']
+      [type='reset'],
+      [data-vim]
     )
   ):focus {
   outline: none;

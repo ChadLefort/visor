@@ -2,6 +2,7 @@
 .vim-mode {
   display: inline-flex;
   flex-shrink: 0;
+  align-self: center;
   align-items: center;
   min-height: 22px;
   padding: 0 var(--space-2);

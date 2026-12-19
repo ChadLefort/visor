@@ -885,39 +885,37 @@ details[open] > .disclosure-summary::before {
    with `field-ring`. */
 :root[data-tab-focus] :is(.search-field, .field-ring):has(input:focus),
 .field-ring[data-vim-mode]:has(input:focus),
-[data-vim-mode] > .field-ring:has(input:focus) {
+[data-vim-mode] > .field-ring:has(input:focus),
+:is(.search-field, .field-ring):has(input[data-vim]:focus) {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
 
-:is(.search-field, .field-ring) input:is(:focus-visible, [data-focus-visible]) {
+:is(.search-field, .field-ring) input:is(:focus-visible, [data-focus-visible], [data-vim]:focus) {
   outline: none;
+}
+
+input[data-vim]:focus {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 /* The ring takes the Vim mode's color, as its badge does. */
 .field-ring[data-vim-mode='insert']:has(input:focus),
-[data-vim-mode='insert'] > .field-ring:has(input:focus) {
+[data-vim-mode='insert'] > .field-ring:has(input:focus),
+:is(.search-field, .field-ring):has(input[data-vim='insert']:focus),
+input[data-vim='insert']:focus {
   outline-color: var(--accent);
 }
 
-/* A text field with its own Vim rings while it has focus, in its mode's color as the composer
-   does, and a search field rings as one. Normal mode draws its cursor as a block, not a caret. */
-input[data-vim]:focus,
-.search-field:has(> input[data-vim]:focus) {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
+.field-ring:is([data-vim-mode^='visual'], [data-vim-mode='search']):has(input:focus),
+:is([data-vim-mode^='visual'], [data-vim-mode='search']) > .field-ring:has(input:focus),
+:is(.search-field, .field-ring):has(input[data-vim^='visual']:focus),
+input[data-vim^='visual']:focus {
+  outline-color: var(--yellow);
 }
 
-.search-field > input[data-vim]:focus {
-  outline: none;
-}
-
-input[data-vim='insert']:focus,
-.search-field:has(> input[data-vim='insert']:focus) {
-  outline-color: var(--accent);
-}
-
-input[data-vim='normal'] {
+input[data-vim]:not([data-vim='insert']) {
   caret-color: transparent;
 }
 

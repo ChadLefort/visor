@@ -83,7 +83,7 @@
 }
 
 /* Normal mode moves through results, so the prompt shows no text cursor. */
-.finder-prompt[data-vim-mode='normal'] input {
+.finder-prompt[data-vim-mode]:not([data-vim-mode='insert']) input {
   caret-color: transparent;
 }
 
