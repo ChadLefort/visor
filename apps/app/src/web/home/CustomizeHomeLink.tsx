@@ -7,7 +7,7 @@ import { Focusable } from 'react-aria-components';
 export const CustomizeHomeLink: FC = () => (
   <TooltipTrigger>
     <Focusable>
-      <Link to="/settings/home" className="icon-button" aria-label="Customize Home">
+      <Link to="/settings/home" className="icon-button home-customize" aria-label="Customize Home">
         <Pencil size={18} aria-hidden="true" />
       </Link>
     </Focusable>

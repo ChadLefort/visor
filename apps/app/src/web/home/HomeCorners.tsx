@@ -5,8 +5,8 @@ import { CustomizeHomeLink } from './CustomizeHomeLink';
 import { UsageCorner } from './UsageCorner';
 
 export const HomeCorners: FC<{ usageCorner: HomeUsageCorner }> = ({ usageCorner }) => (
-  <div className="home-corners">
-    {usageCorner !== 'off' && <UsageCorner corner={usageCorner} />}
+  <>
     <CustomizeHomeLink />
-  </div>
+    {usageCorner !== 'off' && <UsageCorner corner={usageCorner} />}
+  </>
 );
