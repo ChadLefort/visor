@@ -31,6 +31,8 @@ export type BackupSettings = z.infer<typeof BackupSettingsSchema>;
 
 export const DEFAULT_BACKUP_SETTINGS: BackupSettings = { beforeUpdates: true, keep: 3 };
 
+export const BACKUP_RESTART_WAIT_MS = 5 * 60_000;
+
 export const BackupResultSchema = z.object({
   action: z.enum(['backup', 'restore']),
   outcome: z.enum(['done', 'skipped', 'failed']),

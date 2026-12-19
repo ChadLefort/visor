@@ -3,6 +3,8 @@ import { describe, expect, test } from 'bun:test';
 import { generalTicket } from '../home/dashboard.fixture';
 import { DEFAULT_WORKFLOW } from '../workflow/workflow-config';
 import { lifecycleSteps } from './lifecycle-steps';
+import fixtures from './lifecycle-steps.fixtures.json';
+import { TicketSchema, TicketStatusSchema } from './ticket';
 import type { Ticket } from './ticket';
 
 type StageResult = Ticket['results'][number];
@@ -141,4 +143,22 @@ describe('lifecycle steps for a pipeline of the owner’s own', () => {
     expect(label(waiting(2))).toBe('2 runs need you');
     expect(label(waiting(0))).toBeUndefined();
   });
+});
+
+describe('lifecycle steps the native apps share', () => {
+  test.each(fixtures.map((fixture) => [fixture.name, fixture] as const))(
+    '%s',
+    (_name, { ticket, steps }) => {
+      const read: Ticket = {
+        ...coding,
+        ...ticket,
+        status: TicketStatusSchema.parse(ticket.status),
+        results: TicketSchema.shape.results.parse(ticket.results),
+      };
+
+      expect<{ id: string; state: string; current: boolean }[]>(
+        lifecycleSteps(read).map(({ id, state, current }) => ({ id, state, current })),
+      ).toEqual(steps);
+    },
+  );
 });

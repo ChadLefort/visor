@@ -1,5 +1,6 @@
 import { expect, it } from 'bun:test';
 
+import { MessageSchema } from '@visor/shared/chats/transcript';
 import type { Message } from '@visor/shared/chats/transcript';
 import { conversationMessages } from '@visor/shared/transcript/conversation-messages';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
@@ -7,6 +8,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { ConversationOutline } from './ConversationOutline';
 import { atLatest, conversationOutline, outlineLocation } from './outline';
+import fixtures from './outline.fixtures.json';
 
 it('outlines actual user turns and recognized visible stage contexts, not tools or fabricated reviewer stages', () => {
   const messages: Message[] = [
@@ -145,3 +147,15 @@ it('resumes following within 96 pixels of the bottom', () => {
   expect(atLatest({ scrollHeight: 2000, clientHeight: 500, scrollTop: 1404 })).toBe(true);
   expect(atLatest({ scrollHeight: 200, clientHeight: 500, scrollTop: 0 })).toBe(true);
 });
+
+it.each(fixtures.map((fixture) => [fixture.name, fixture] as const))(
+  'outlines %s as the native apps do',
+  (_name, { messages, stages, outline }) => {
+    expect<{ index: number; kind: string; label: string }[]>(
+      conversationOutline(
+        messages.map((message) => MessageSchema.parse(message)),
+        stages,
+      ),
+    ).toEqual(outline);
+  },
+);

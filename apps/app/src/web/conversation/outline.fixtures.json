@@ -1,0 +1,304 @@
+[
+  {
+    "name": "the owner's words on one line, and an empty message",
+    "stages": [
+      {
+        "id": "research",
+        "name": "Research"
+      },
+      {
+        "id": "implement",
+        "name": "Build it"
+      }
+    ],
+    "messages": [
+      {
+        "id": "1",
+        "role": "user",
+        "text": "Fix   the\n  login loop"
+      },
+      {
+        "id": "2",
+        "role": "assistant",
+        "text": "Done."
+      },
+      {
+        "id": "3",
+        "role": "user",
+        "text": "   "
+      }
+    ],
+    "outline": [
+      {
+        "index": 0,
+        "kind": "user",
+        "label": "User: Fix the login loop"
+      },
+      {
+        "index": 2,
+        "kind": "user",
+        "label": "User: Empty message"
+      }
+    ]
+  },
+  {
+    "name": "a long message is cut at 100 characters",
+    "stages": [
+      {
+        "id": "research",
+        "name": "Research"
+      },
+      {
+        "id": "implement",
+        "name": "Build it"
+      }
+    ],
+    "messages": [
+      {
+        "id": "1",
+        "role": "user",
+        "text": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word "
+      }
+    ],
+    "outline": [
+      {
+        "index": 0,
+        "kind": "user",
+        "label": "User: word word word word word word word word word word word word word word word word word word word word …"
+      }
+    ]
+  },
+  {
+    "name": "stage instructions name their stage and ticket",
+    "stages": [
+      {
+        "id": "research",
+        "name": "Research"
+      },
+      {
+        "id": "implement",
+        "name": "Build it"
+      }
+    ],
+    "messages": [
+      {
+        "id": "1",
+        "role": "user",
+        "text": "Do it",
+        "source": "workflow",
+        "workflow": {
+          "stage": "implement",
+          "ticket": {
+            "key": "TEST-1",
+            "summary": "Fix it",
+            "description": "x"
+          }
+        }
+      },
+      {
+        "id": "2",
+        "role": "user",
+        "text": "Start",
+        "source": "workflow",
+        "workflow": {
+          "stage": "prototype"
+        }
+      }
+    ],
+    "outline": [
+      {
+        "index": 0,
+        "kind": "stage",
+        "label": "Workflow · Build it: TEST-1: Fix it"
+      },
+      {
+        "index": 1,
+        "kind": "stage",
+        "label": "Workflow · Prototype: Stage instructions"
+      }
+    ]
+  },
+  {
+    "name": "reports from background agents are not the owner's",
+    "stages": [
+      {
+        "id": "research",
+        "name": "Research"
+      },
+      {
+        "id": "implement",
+        "name": "Build it"
+      }
+    ],
+    "messages": [
+      {
+        "id": "1",
+        "role": "user",
+        "text": "Found it",
+        "source": "agent",
+        "agent": "Explorer"
+      },
+      {
+        "id": "2",
+        "role": "user",
+        "text": "Thanks"
+      }
+    ],
+    "outline": [
+      {
+        "index": 1,
+        "kind": "user",
+        "label": "User: Thanks"
+      }
+    ]
+  },
+  {
+    "name": "a skill block reads as the command that asked for it",
+    "stages": [
+      {
+        "id": "research",
+        "name": "Research"
+      },
+      {
+        "id": "implement",
+        "name": "Build it"
+      }
+    ],
+    "messages": [
+      {
+        "id": "1",
+        "role": "user",
+        "text": "<skill name=\"review\" location=\"/s/review/SKILL.md\">\nReferences are relative to /s/review.\n\nBody\n</skill>\n\ncheck the diff"
+      },
+      {
+        "id": "2",
+        "role": "user",
+        "text": "<skill name=\"ship\" location=\"/s/ship/SKILL.md\">\nReferences are relative to /s/ship.\n\nBody\n</skill>"
+      }
+    ],
+    "outline": [
+      {
+        "index": 0,
+        "kind": "user",
+        "label": "User: /skill:review check the diff"
+      },
+      {
+        "index": 1,
+        "kind": "user",
+        "label": "User: /skill:ship"
+      }
+    ]
+  },
+  {
+    "name": "a review hides the comment ids it carries for the agent",
+    "stages": [
+      {
+        "id": "research",
+        "name": "Research"
+      },
+      {
+        "id": "implement",
+        "name": "Build it"
+      }
+    ],
+    "messages": [
+      {
+        "id": "1",
+        "role": "user",
+        "text": "## Review\n<!-- Each comment below has its id under its heading. Once you have dealt with one, call `comment` with action `resolve`, that id and a short reason. -->\n\n### 1. Name the helper\n<!-- comment: c-1 -->\nCall it readSteps."
+      }
+    ],
+    "outline": [
+      {
+        "index": 0,
+        "kind": "user",
+        "label": "User: ## Review ### 1. Name the helper Call it readSteps."
+      }
+    ]
+  },
+  {
+    "name": "a voice message, a file and a picked element",
+    "stages": [
+      {
+        "id": "research",
+        "name": "Research"
+      },
+      {
+        "id": "implement",
+        "name": "Build it"
+      }
+    ],
+    "messages": [
+      {
+        "id": "1",
+        "role": "user",
+        "text": "🎙️ Turn it off\n\n<!-- voice:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb -->"
+      },
+      {
+        "id": "2",
+        "role": "user",
+        "text": "See this\n\n📎 notes.txt (12 B) /home/me/.visor/uploads/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/notes.txt"
+      },
+      {
+        "id": "3",
+        "role": "user",
+        "text": "Make this bigger\n\n<browser-pick kind=\"element\" page=\"https://example.com/a\" title=\"Example\">\nSelector: main > h1\nSource: src/App.tsx\nComponents (React): App › Heading\nText: Hi\nStyles: \nHTML:\n<h1>Hi</h1>\n</browser-pick>"
+      }
+    ],
+    "outline": [
+      {
+        "index": 0,
+        "kind": "user",
+        "label": "User: 🎙️ Turn it off"
+      },
+      {
+        "index": 1,
+        "kind": "user",
+        "label": "User: See this 📎 notes.txt"
+      },
+      {
+        "index": 2,
+        "kind": "user",
+        "label": "User: Make this bigger 🎯 src/App.tsx"
+      }
+    ]
+  },
+  {
+    "name": "a shell command the owner ran",
+    "stages": [
+      {
+        "id": "research",
+        "name": "Research"
+      },
+      {
+        "id": "implement",
+        "name": "Build it"
+      }
+    ],
+    "messages": [
+      {
+        "id": "1",
+        "role": "user",
+        "text": "make test",
+        "shell": {
+          "command": "make test",
+          "output": "",
+          "status": "done",
+          "exitCode": 0,
+          "shared": false,
+          "requestId": "6f1c2d3e-4b5a-4c6d-8e7f-9a0b1c2d3e4f",
+          "truncated": false,
+          "startedAt": 0,
+          "durationMs": 1
+        }
+      }
+    ],
+    "outline": [
+      {
+        "index": 0,
+        "kind": "user",
+        "label": "User: make test"
+      }
+    ]
+  }
+]

@@ -1,8 +1,7 @@
+import { CONVERSATION_ROOM, DEVICE_PANE_WIDTH } from '@visor/shared/layout/desktop-layout';
 import { latest, persistedStore } from '@visor/ui/state/persisted';
 import * as z from 'zod/mini';
 import { useStore } from 'zustand';
-
-import { CONVERSATION_ROOM } from '~/web/dashboard/resize/divider';
 
 export type SidePaneKind = 'browser' | 'device';
 
@@ -13,10 +12,10 @@ export type SidePaneVisibility = {
   toggle: () => void;
 };
 
-export const SIDE_PANE_MIN = 320;
-
-// The device panel starts at a phone's width; the browser takes half the space until dragged.
-const DEFAULT_WIDTH: Record<SidePaneKind, number | undefined> = { browser: undefined, device: 400 };
+const DEFAULT_WIDTH: Record<SidePaneKind, number | undefined> = {
+  browser: undefined,
+  device: DEVICE_PANE_WIDTH,
+};
 
 type SidePanes = {
   widths: Partial<Record<SidePaneKind, number>>;

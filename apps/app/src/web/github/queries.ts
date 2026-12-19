@@ -1,5 +1,6 @@
 import { keepPreviousData, queryOptions } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
+import { RUN_POLL_MS } from '@visor/shared/ci/view';
 import { splitRepository } from '@visor/shared/github/github';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
@@ -151,7 +152,8 @@ export const runOptions = (repository: string, id: number) =>
           { init: { signal } },
         ),
       ),
-    refetchInterval: (query) => (query.state.data?.run.state === 'running' ? 10_000 : 60_000),
+    refetchInterval: (query) =>
+      query.state.data?.run.state === 'running' ? RUN_POLL_MS.running : RUN_POLL_MS.idle,
   });
 
 export const logOptions = (repository: string, job: number) =>

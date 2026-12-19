@@ -132,6 +132,8 @@ export const fitsBudget = ({
   limit: number;
 }) => next <= limit || next <= current;
 
+// oxlint-disable-next-line visor/comments -- about four characters per token is a common estimate for English with model tokenizers
+/** Roughly what English text costs a model, for showing a budget in tokens. */
 export const CHARACTERS_PER_TOKEN = 4;
 
 export const aboutTokens = (characters: number) => Math.round(characters / CHARACTERS_PER_TOKEN);

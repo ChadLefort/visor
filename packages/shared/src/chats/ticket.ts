@@ -45,7 +45,7 @@ export const PullRequestSchema = z.object({
 
 export type PullRequest = z.infer<typeof PullRequestSchema>;
 
-export const StageResultSchema = z.object({
+const StageResultSchema = z.object({
   stage: StageSchema,
   outcome: z.enum(['completed', 'blocked', 'skipped', 'returned']),
   summary: z.string(),

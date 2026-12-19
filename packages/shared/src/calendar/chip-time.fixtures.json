@@ -1,0 +1,55 @@
+[
+  {
+    "name": "on the hour, without minutes",
+    "at": "2030-04-15T09:00:00.000Z",
+    "continues": false,
+    "timeZone": "UTC",
+    "chip": "9a"
+  },
+  {
+    "name": "in the afternoon, with minutes",
+    "at": "2030-04-15T13:30:00.000Z",
+    "continues": false,
+    "timeZone": "UTC",
+    "chip": "1:30p"
+  },
+  {
+    "name": "just after midnight",
+    "at": "2030-04-15T00:05:00.000Z",
+    "continues": false,
+    "timeZone": "UTC",
+    "chip": "12:05a"
+  },
+  {
+    "name": "at noon",
+    "at": "2030-04-15T12:00:00.000Z",
+    "continues": false,
+    "timeZone": "UTC",
+    "chip": "12p"
+  },
+  {
+    "name": "in the zone it shows in",
+    "at": "2030-04-15T13:00:00.000Z",
+    "continues": false,
+    "timeZone": "America/New_York",
+    "chip": "9a"
+  },
+  {
+    "name": "across the date line",
+    "at": "2030-04-15T20:40:00.000Z",
+    "continues": false,
+    "timeZone": "Pacific/Auckland",
+    "chip": "8:40a"
+  },
+  {
+    "name": "none for an event that continues",
+    "at": "2030-04-15T09:00:00.000Z",
+    "continues": true,
+    "timeZone": "UTC"
+  },
+  {
+    "name": "none without a start",
+    "continues": false,
+    "timeZone": "UTC"
+  }
+]

@@ -1,3 +1,9 @@
+import {
+  LANE_DROP,
+  LANE_GUTTER,
+  NODE_WIDTH,
+  SLOT,
+} from '@visor/shared/workflow/stage-canvas-units';
 import type { XYPosition } from '@xyflow/react';
 
 import { stageFork, stageSteps } from './stage-lanes';
@@ -5,10 +11,6 @@ import type { StageDraft } from './workflow-draft';
 
 // Where the canvas puts its stages and how tall it is, apart from React Flow's code, so the
 // stages' page can keep the canvas's place while that code loads.
-
-export const NODE_WIDTH = 96;
-
-const SLOT = 104;
 
 const ROW = 320;
 
@@ -36,8 +38,6 @@ const nextSlot = (previous: XYPosition | undefined, last: number): XYPosition =>
     : { x: previous.x + SLOT, y: previous.y };
 };
 
-const LANE_DROP = 168;
-
 type Slot = { id: string; column: number; low: boolean };
 
 // Each stage's column on a forked rail, its step less one, and whether it's in the split lane,
@@ -59,14 +59,6 @@ const forkSlots = (stages: readonly StageDraft[]): Slot[] => {
     { id: ADD_NODE, column: Math.max(...slots.map((slot) => slot.column)) + 1, low: false },
   ];
 };
-
-/**
- * The room a forked rail adds before the lanes start and again before the stage they rejoin at, so
- * the line down into the split lane and the one back up run straight through clear space. A tag
- * reads as one even where it's wider than its stage: the widest, Waits for Start, reaches about
- * 13px past a stage's box on either side, and this leaves twice that clear between two of them.
- */
-const LANE_GUTTER = 48;
 
 /**
  * The least a gutter shrinks to so the rail stays on one row: the widest tags' reach on both sides

@@ -405,6 +405,8 @@ export const WorkflowsSchema = z.array(NamedWorkflowSchema).check(
   ),
 );
 
+export const REVIEW_STAGE = 'review';
+
 const stage = (
   id: string,
   instructions: string,
@@ -487,7 +489,7 @@ export const DEFAULT_WORKFLOW: WorkflowConfig = {
       { returnsTo: ['implement'] },
     ),
     stage(
-      'review',
+      REVIEW_STAGE,
       "Get an independent review of the full branch diff, using a reviewer agent your instructions list when one exists. Address the findings that matter and say which ones you left and why. Then read every comment the branch adds and delete the ones that restate what the code plainly does; keep a comment only when it says why, or something a reader couldn't tell from the code. Leave comments the branch didn't add alone. If the review shows the change misses an acceptance criterion or needs real rework, go back to implement with `stage` action `return` instead of patching it here.",
       { returnsTo: ['implement', 'validate'] },
     ),

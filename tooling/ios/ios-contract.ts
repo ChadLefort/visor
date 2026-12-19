@@ -1,5 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { SECTION_ICONS } from '@visor/app/src/web/settings/section-icons';
+import { GROUPS, SECTIONS } from '@visor/app/src/web/settings/sections';
+import type { Section, SectionPlace } from '@visor/app/src/web/settings/sections';
+import { STEPS } from '@visor/app/src/web/setup/steps';
 import {
   IDLE_MS,
   INTRO_FADE_MS,
@@ -16,18 +21,36 @@ import { PERMISSION_ALLOW, PERMISSION_DECLINE } from '@visor/shared/agents/agent
 import { AGENT_TONE_FALLBACK, AGENT_TONES } from '@visor/shared/agents/agent-tones';
 import { COUNCIL_PHASES } from '@visor/shared/agents/council';
 import { CHOICE_LABELS, ROLE_HEADINGS, STATE_WORDS } from '@visor/shared/agents/council-progress';
-import { MEMORY_VERDICTS, MEMORY_WORDS, MemorySummarySchema } from '@visor/shared/agents/memory';
+import { INSTRUCTIONS_FILE_STATES } from '@visor/shared/agents/instructions';
+import {
+  CHARACTERS_PER_TOKEN,
+  MEMORY_BUDGET_DEFAULTS,
+  MEMORY_BUDGET_RANGE,
+  MEMORY_BUDGET_SETTINGS,
+  MEMORY_ENTRY_DEFAULT,
+  MEMORY_ENTRY_RANGE,
+  MEMORY_ENTRY_SETTING,
+  MEMORY_VERDICTS,
+  MEMORY_WORDS,
+  MemorySummarySchema,
+} from '@visor/shared/agents/memory';
+import { PROJECT_INSTRUCTIONS_RANGE } from '@visor/shared/agents/project-instructions';
 import { STAGE_AGENT_ROLES } from '@visor/shared/agents/stage-agents';
+import { SIDEBAR_LIMITS } from '@visor/shared/appearance/sidebar-widths';
 import { STAGE_COLORS } from '@visor/shared/appearance/stage-colors';
 import {
   BADGE_INK,
   BUILT_IN_THEMES,
+  MAX_THEME_NAME,
   PALETTE_KEYS,
+  PALETTE_LABELS,
   READABLE_CONTRAST,
   READABLE_SURFACES,
   readablePalette,
+  SYNTAX_THEMES,
   terminalPalette,
 } from '@visor/shared/appearance/themes';
+import { WINDOW_OPACITY } from '@visor/shared/appearance/window-look';
 import { WORKING_SHIMMER } from '@visor/shared/appearance/working-shimmer';
 import {
   APP_URL_SCHEME,
@@ -43,6 +66,8 @@ import {
   TWO_FACTOR_METHODS,
 } from '@visor/shared/auth/auth';
 import { MOBILE_SSO_CALLBACK, OIDC_PRESET_IDS } from '@visor/shared/auth/oidc';
+import { EXTENSION_RECEIVER_POLICY } from '@visor/shared/browser/browser-extension';
+import { MAX_PICK_HTML, MAX_PICKS } from '@visor/shared/browser/browser-pick';
 import {
   DEFAULT_REMINDER,
   MAX_CALENDAR_RANGE_DAYS,
@@ -69,7 +94,11 @@ import {
 } from '@visor/shared/chats/ticket';
 import { MessageSchema } from '@visor/shared/chats/transcript';
 import { CHECK_STATE } from '@visor/shared/ci/checks';
+import { RUN_POLL_MS } from '@visor/shared/ci/view';
+import { COMMENT_HINTS, COMMENT_ID_LINE } from '@visor/shared/code/comment-ids';
+import { EDITOR_LAUNCH_TIMEOUT_MS, EDITORS, SSH_HOST } from '@visor/shared/code/editor';
 import { MAX_HIGHLIGHT_LENGTH } from '@visor/shared/code/highlight';
+import { editorApiPath } from '@visor/shared/code/paths';
 import { MAX_QUOTE_LENGTH } from '@visor/shared/composer/quote';
 import { SLASH_COMMANDS } from '@visor/shared/composer/slash-commands';
 import { MAX_UPLOADS } from '@visor/shared/composer/uploads';
@@ -98,6 +127,7 @@ import {
   MAX_HEARTBEAT_INSTRUCTIONS,
   MAX_HEARTBEAT_WINDOWS,
 } from '@visor/shared/crons/heartbeat';
+import { DEVICE_INPUT_BATCH } from '@visor/shared/devices/devices';
 import {
   KEPT_CONTEXTS,
   MAX_MESSAGE,
@@ -159,6 +189,7 @@ import {
 import { LOCAL_IMAGE_PATH, MEDIA_EXTENSIONS } from '@visor/shared/images/local-images';
 import { SAVED_IMAGE } from '@visor/shared/images/saved-image';
 import {
+  BESZEL_POLL_MS,
   OVERVIEW_RANGES,
   SERVER_RANGE_SPANS,
   SERVER_RANGES,
@@ -183,6 +214,17 @@ import { MIN_HOME_ASSISTANT_TOKEN } from '@visor/shared/integrations/home-assist
 import { JIRA_ATTACHMENT_PATH } from '@visor/shared/jira/jira-attachments';
 import { CATEGORY_STAGES, COMMON_STAGES, JIRA_BOARD_TYPES } from '@visor/shared/jira/jira-boards';
 import { ASSIGNED_EMPTY, JIRA_KEY } from '@visor/shared/jira/jira-panel';
+import {
+  CONVERSATION_ROOM,
+  DEVICE_PANE_WIDTH,
+  HOME_GAP,
+  HOME_ROW,
+  HOME_WIDE,
+  HOME_WIDEST,
+  MAIN_ROOM,
+  PAGE_WIDTH,
+  SIDE_PANE_MIN,
+} from '@visor/shared/layout/desktop-layout';
 import { BACKEND_RESTART, BACKEND_RESTART_WORDS } from '@visor/shared/link/backend-restart';
 import { INSTANCE_ICONS } from '@visor/shared/link/instances';
 import { THINKING_LEVELS } from '@visor/shared/models/model-options';
@@ -192,7 +234,21 @@ import {
   USAGE_LEVELS,
   USAGE_LOADING_POLL_MS,
 } from '@visor/shared/models/provider-usage';
-import { DEFAULT_RAIL, DIVIDER, PLACES } from '@visor/shared/navigation/views';
+import {
+  definition,
+  EDITING,
+  INSTANCE_SWITCH_LIMIT,
+  KEY_GROUPS,
+  keyActions,
+  keyLabelOf,
+  MAX_CHORDS,
+  MAX_KEYS_PER_ACTION,
+  OWN_PLAIN_KEY,
+  RESERVED,
+  TERMINAL_ACTIONS,
+} from '@visor/shared/navigation/keybindings';
+import type { KeyGroup } from '@visor/shared/navigation/keybindings';
+import { DEFAULT_RAIL, DIVIDER, PLACES, VIEWS } from '@visor/shared/navigation/views';
 import { NEED_MARKS, NEEDS_YOU_TONES } from '@visor/shared/needs-you/needs-you';
 import {
   NEED_ACTIONS,
@@ -221,6 +277,8 @@ import {
   RELAY_CREDENTIAL,
 } from '@visor/shared/notifications/push';
 import { SNOOZE_MORNING_HOUR, SNOOZE_PRESETS } from '@visor/shared/notifications/snooze';
+import { objectKeys } from '@visor/shared/object-keys';
+import { BACKUP_KEEP, BACKUP_RESTART_WAIT_MS } from '@visor/shared/profile/backups';
 import {
   MAX_PROJECT_NAME,
   PROJECT_COLORS,
@@ -259,7 +317,7 @@ import {
 import { VISOR_SERVICE } from '@visor/shared/sharing/network-names';
 import { SITE_ORIGIN } from '@visor/shared/site';
 import { SITE_TICKET_PARAM, VISOR_TITLE } from '@visor/shared/sites/sites';
-import { SKILL_COMMAND } from '@visor/shared/skills/skill-block';
+import { SKILL_BLOCK, SKILL_COMMAND } from '@visor/shared/skills/skill-block';
 import { DICTATION } from '@visor/shared/speech/dictation';
 import { VOICE_MARKER } from '@visor/shared/speech/speech';
 import {
@@ -285,6 +343,7 @@ import { TerminalChatInterruptSchema } from '@visor/shared/terminal/terminal-har
 import { AGENT_CLIS, CHAT_HARNESS_IDS, TERMINAL_LIMITS } from '@visor/shared/terminal/terminals';
 import { MAX_LINKS, MAX_WEB_URL } from '@visor/shared/todos/planning-links';
 import { MAX_TODO_NOTES, MAX_TODO_TITLE } from '@visor/shared/todos/todo-list';
+import { MCP_TIER_INFO } from '@visor/shared/tools/agent-mcp';
 import {
   MCP_CONNECTING_POLL_MS,
   MCP_STATUS_WORDS,
@@ -300,12 +359,19 @@ import {
   SPLIT_THINKING_LEVEL,
   UNASKED_INSTANCE,
 } from '@visor/shared/workflow/orchestration';
+import { LANE_DROP, LANE_GUTTER, SLOT } from '@visor/shared/workflow/stage-canvas-units';
 import {
+  DEFAULT_WORKFLOW,
   DEFAULT_WORKFLOW_ID,
   DEFAULT_WORKFLOW_NAME,
+  REVIEW_STAGE,
   SHIPPED_WORKFLOWS,
+  STAGE_INSTRUCTIONS_LIMIT,
+  STAGE_LIMIT,
 } from '@visor/shared/workflow/workflow-config';
+import { SEQUENCE_MS } from '@visor/ui/keys/keymap';
 import { PROVIDER_MARKS } from '@visor/ui/marks/provider-marks';
+import { groupLook } from '@visor/ui/vim/key-looks';
 import * as z from 'zod/mini';
 
 import { ROOT } from '../repo';
@@ -369,10 +435,13 @@ const wireValues = () => ({
   usageErrorCodes: ProviderUsageAccountSchema.shape.errorCode.def.innerType.options,
   mcpServerStatuses: McpServerInfoSchema.shape.status.options,
   activityStatuses: LIVE_ACTIVITY_STATUSES,
+  instructionsFileStates: INSTRUCTIONS_FILE_STATES,
 });
 
-// A pattern as Swift's Regex reads it, its case-insensitive flag written inline.
-const pattern = (regex: RegExp) => `${regex.flags.includes('i') ? '(?i)' : ''}${regex.source}`;
+// oxlint-disable-next-line visor/comments -- Swift's Regex takes case-insensitive and multiline flags inline
+// A pattern as Swift's Regex reads it, its case-insensitive and multiline flags written inline.
+const pattern = (regex: RegExp) =>
+  `${regex.flags.includes('i') ? '(?i)' : ''}${regex.flags.includes('m') ? '(?m)' : ''}${regex.source}`;
 
 // Only how a call shows: what a conversation may use stays the server's business.
 const SHOWN = new Set([
@@ -549,6 +618,7 @@ const serversContract = () => ({
     niceByteSteps: NICE_BYTE_STEPS,
     busyContainers: BUSY_CONTAINERS,
     rangeSpans: SERVER_RANGE_SPANS,
+    pollMs: BESZEL_POLL_MS,
   },
 });
 
@@ -645,6 +715,7 @@ const authContract = () => ({
 const notificationsContract = () => ({
   actions: APNS_ACTIONS,
   categories: APNS_CATEGORIES,
+  approvalCategory: 'VISOR_APPROVAL' satisfies keyof typeof APNS_CATEGORIES,
   placeholder: ALERT_PLACEHOLDER,
   unreadableBody: ALERT_UNREADABLE_BODY,
   envelope: PUSH_ENVELOPE,
@@ -754,6 +825,46 @@ const railContract = () => ({
   divider: DIVIDER,
 });
 
+const keysContract = () => ({
+  groups: Object.entries(KEY_GROUPS).map(([id, { label }]) => ({ id, label })),
+  actions: keyActions().map((id) => {
+    const { group, label, keys, page, chain, runs } = definition(id);
+
+    return {
+      id,
+      group,
+      label,
+      keys,
+      macLabels: keys.map((text) => keyLabelOf(text, true)),
+      page,
+      chain,
+      runs,
+      view: VIEWS.find((view) => view.action === id)?.id,
+    };
+  }),
+  instanceSwitchLimit: INSTANCE_SWITCH_LIMIT,
+});
+
+const keyGroupLook = (group: KeyGroup) => {
+  const { icon } = groupLook(group);
+
+  if (!icon.displayName) throw new Error(`Key group ${group} has no icon name`);
+
+  return { icon: icon.displayName };
+};
+
+const keyRules = () => ({
+  kinds: Object.fromEntries(Object.entries(KEY_GROUPS).map(([id, { kind }]) => [id, kind])),
+  maxChords: MAX_CHORDS,
+  maxKeysPerAction: MAX_KEYS_PER_ACTION,
+  sequenceMs: SEQUENCE_MS,
+  reserved: [...RESERVED],
+  editing: [...EDITING],
+  ownPlainKey: OWN_PLAIN_KEY,
+  groupLooks: Object.fromEntries(objectKeys(KEY_GROUPS).map((id) => [id, keyGroupLook(id)])),
+  terminalActions: TERMINAL_ACTIONS,
+});
+
 const mascotMotion = () => ({
   typing: { letterMs: LETTER_MS, idleMs: IDLE_MS, reach: READ_REACH },
   look: { reach: MASCOT_REACH },
@@ -775,6 +886,121 @@ const liveActivity = () => ({
   hiddenOrigins: LIVE_ACTIVITY_HIDDEN_ORIGINS,
 });
 
+const cssPixels = (path: string, rule: RegExp) => {
+  const pixels = readFileSync(join(ROOT, path), 'utf8').match(rule)?.[1];
+
+  if (!pixels) throw new Error(`${path} no longer has ${rule}`);
+
+  return Number(pixels);
+};
+
+const PANELS_CSS = 'apps/app/src/web/panels/assets/panels.css';
+
+const MESSAGES_CSS = 'apps/app/src/web/conversation/assets/messages.css';
+
+const desktopLayout = () => ({
+  pageWidth: PAGE_WIDTH,
+  mainRoom: MAIN_ROOM,
+  conversationRoom: CONVERSATION_ROOM,
+  home: { row: HOME_ROW, gap: HOME_GAP, wide: HOME_WIDE, widest: HOME_WIDEST },
+  page: cssPixels(PANELS_CSS, /\n\.page \{[^}]*\bwidth: min\(100%, (\d+)px\)/),
+  pageWide: cssPixels(PANELS_CSS, /\n\.page-wide \{\s*width: min\(100%, (\d+)px\)/),
+  asideBreakpoint: cssPixels(PANELS_CSS, /@media \(max-width: (\d+)px\) \{\s*\.page-columns/),
+  jiraColumn: cssPixels(
+    'apps/app/src/web/jira/assets/board.css',
+    /\.board-columns \{[^}]*grid-auto-columns: minmax\((\d+)px, 1fr\)/,
+  ),
+});
+
+const browserContract = () => ({
+  browserPicks: { most: MAX_PICKS, maxHtml: MAX_PICK_HTML, receiver: EXTENSION_RECEIVER_POLICY },
+  deviceInputBatch: DEVICE_INPUT_BATCH,
+});
+
+const workflowContract = () => ({
+  reviewStage: REVIEW_STAGE,
+  stageCanvas: { slot: SLOT, laneDrop: LANE_DROP, laneGutter: LANE_GUTTER },
+  workflowLimits: { stages: STAGE_LIMIT, instructions: STAGE_INSTRUCTIONS_LIMIT },
+  defaultWorkflowConfig: DEFAULT_WORKFLOW,
+});
+
+const settingsPanesContract = () => ({
+  backupKeep: BACKUP_KEEP,
+  backupRestartWaitMs: BACKUP_RESTART_WAIT_MS,
+  themeEditor: {
+    paletteLabels: Object.entries(PALETTE_LABELS).map(([key, label]) => ({ key, label })),
+    syntaxThemes: SYNTAX_THEMES.map(([id, name, scheme]) => ({ id, name, scheme })),
+    maxName: MAX_THEME_NAME,
+  },
+  mcpTiers: MCP_TIER_INFO,
+  editors: {
+    choices: EDITORS,
+    sshHost: { max: SSH_HOST.max, pattern: pattern(SSH_HOST.pattern) },
+    targetPath: editorApiPath('editorTarget'),
+    launchTimeoutMs: EDITOR_LAUNCH_TIMEOUT_MS,
+  },
+});
+
+const NO_PLACE: SectionPlace = {
+  windowLook: false,
+  background: false,
+  permissions: false,
+  imageGeneration: false,
+};
+
+const shownWhen = ({ id, visible }: Section) => {
+  if (!visible) return undefined;
+
+  const flag = objectKeys(NO_PLACE).find((each) => visible({ ...NO_PLACE, [each]: true }));
+
+  if (!flag) throw new Error(`Settings section ${id} shows for no single place flag`);
+
+  return flag;
+};
+
+const sectionIcon = ({ id }: Section) => {
+  const icon = SECTION_ICONS[id];
+  const name = icon.displayName ?? '';
+
+  return 'brandColor' in icon
+    ? { icon: name.replace(/Icon$/, ''), brand: true }
+    : { icon: name, brand: false };
+};
+
+const settingsSectionsContract = () => ({
+  groups: GROUPS,
+  sections: SECTIONS.map((section) => ({
+    id: section.id,
+    group: section.group,
+    title: section.title,
+    ...sectionIcon(section),
+    terms: section.terms ?? [],
+    settings: section.settings.map(({ id, label }) => ({ id, label })),
+    shownWhen: shownWhen(section),
+  })),
+});
+
+const ownerMessage = () => {
+  const [, share, widest] =
+    readFileSync(join(ROOT, MESSAGES_CSS), 'utf8').match(
+      /\.message-user \.message-body \{[^}]*max-width: min\((\d+)%, (\d+)px\)/,
+    ) ?? [];
+
+  if (!share || !widest) throw new Error(`${MESSAGES_CSS} no longer caps the owner's messages`);
+
+  return { share: Number(share) / 100, widest: Number(widest) };
+};
+
+const memoryBudgets = () => ({
+  defaults: MEMORY_BUDGET_DEFAULTS,
+  range: MEMORY_BUDGET_RANGE,
+  settings: MEMORY_BUDGET_SETTINGS,
+  entry: { ...MEMORY_ENTRY_RANGE, default: MEMORY_ENTRY_DEFAULT },
+  entrySetting: MEMORY_ENTRY_SETTING,
+  projectInstructions: PROJECT_INSTRUCTIONS_RANGE,
+  charactersPerToken: CHARACTERS_PER_TOKEN,
+});
+
 const ownContract = () => ({
   instanceIcons: INSTANCE_ICONS,
   notifications: notificationsContract(),
@@ -783,6 +1009,35 @@ const ownContract = () => ({
   artifacts: { saved: pattern(SAVED_ARTIFACT), kinds: ARTIFACT_KIND_LABELS },
   ...errorReportsContract(),
 });
+
+const keyboardContract = () => ({
+  rail: railContract(),
+  keys: keysContract(),
+  keyRules: keyRules(),
+});
+
+const weatherWords = () =>
+  Object.fromEntries(Object.entries(FRAME_CONDITIONS).map(([name, { words }]) => [name, words]));
+
+const presentationContract = () => ({
+  greetings: GREETINGS,
+  homeCards: HOME_CARD_LABELS,
+  home: homeContract(),
+  ...mascotMotion(),
+  liveActivity: liveActivity(),
+  badgeInk: BADGE_INK,
+  burdenTones: BURDEN_TONES,
+  stageColors: STAGE_COLORS,
+});
+
+const desktopWindowContract = () => ({
+  windowOpacity: WINDOW_OPACITY,
+  sidebarLimits: SIDEBAR_LIMITS,
+  desktopLayout: desktopLayout(),
+  sidePanes: { min: SIDE_PANE_MIN, deviceWidth: DEVICE_PANE_WIDTH },
+});
+
+const memoryContract = () => ({ memory: MEMORY_WORDS, memoryBudgets: memoryBudgets() });
 
 export const iosContract = () =>
   `${JSON.stringify(
@@ -820,22 +1075,14 @@ export const iosContract = () =>
       modelLogin: { imageLogin: IMAGE_LOGIN, pollMs: MODEL_LOGIN_POLL_MS },
       themes: themesContract(),
       checkStates: CHECK_STATE,
+      runPollMs: RUN_POLL_MS,
       voiceMarker: pattern(VOICE_MARKER),
       dictation: DICTATION,
-      rail: railContract(),
-      weatherWords: Object.fromEntries(
-        Object.entries(FRAME_CONDITIONS).map(([name, { words }]) => [name, words]),
-      ),
+      ...keyboardContract(),
+      weatherWords: weatherWords(),
       search: search(),
       snooze: { presets: SNOOZE_PRESETS, morningHour: SNOOZE_MORNING_HOUR },
-      greetings: GREETINGS,
-      homeCards: HOME_CARD_LABELS,
-      home: homeContract(),
-      ...mascotMotion(),
-      liveActivity: liveActivity(),
-      badgeInk: BADGE_INK,
-      burdenTones: BURDEN_TONES,
-      stageColors: STAGE_COLORS,
+      ...presentationContract(),
       git: git(),
       pushEndpoints: pushEndpoints(),
       presenceEveryMs: PRESENCE_EVERY_MS,
@@ -852,12 +1099,21 @@ export const iosContract = () =>
       wireValues: wireValues(),
       slashCommands: SLASH_COMMANDS,
       skillCommand: SKILL_COMMAND,
+      skillBlock: pattern(SKILL_BLOCK),
+      commentIds: { line: pattern(COMMENT_ID_LINE), hints: COMMENT_HINTS },
       ...githubContract(),
       shimmer: WORKING_SHIMMER,
+      ...desktopWindowContract(),
       thinkingFold: THINKING_FOLD,
-      memory: MEMORY_WORDS,
+      ...memoryContract(),
       ...looksContract(),
       ...ownContract(),
+      ...browserContract(),
+      ...workflowContract(),
+      ...settingsPanesContract(),
+      settingsSections: settingsSectionsContract(),
+      setupSteps: STEPS,
+      ownerMessage: ownerMessage(),
     },
     null,
     2,

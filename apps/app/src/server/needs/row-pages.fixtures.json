@@ -152,7 +152,7 @@
     "link": "visor://jira/PROJ-9"
   },
   {
-    "name": "a server that's down opens the servers",
+    "name": "a server that's down opens that server",
     "row": {
       "id": "server:c0re:down",
       "kind": "other",
@@ -194,7 +194,7 @@
       },
       "mark": "server"
     },
-    "link": "visor://servers"
+    "link": "visor://servers/c0re"
   },
   {
     "name": "a model that fell back opens Settings",

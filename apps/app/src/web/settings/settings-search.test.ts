@@ -2,6 +2,7 @@ import { expect, it } from 'bun:test';
 
 import { SECTIONS } from './sections';
 import { searchSettings } from './settings-search';
+import cases from './settings-search.fixtures.json';
 
 it('finds controls by their labels and pages by their search terms', () => {
   const found = searchSettings(SECTIONS, '  todo rem  ');
@@ -68,4 +69,13 @@ it('finds the Councils group by its label, its page by what Pi calls a council, 
   expect(searchSettings(SECTIONS, 'best of n').map(({ section }) => section.id)).toEqual([
     'instructions',
   ]);
+});
+
+it.each(cases)('finds $name', ({ query, found }) => {
+  expect(
+    searchSettings(SECTIONS, query).map(({ section, results }): (typeof found)[number] => ({
+      section: section.id,
+      results,
+    })),
+  ).toEqual(found);
 });

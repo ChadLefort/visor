@@ -1,3 +1,5 @@
+import { AUTH_ENDPOINTS } from '@visor/shared/auth/auth';
+
 import { launchShownScript } from '~/web/pwa/launch-protocol';
 
 import { ownedOrigin } from './navigation';
@@ -34,7 +36,7 @@ const desktopSessionDelivery = (origin: string, claim?: string) => {
     try {
       ${
         claim
-          ? `signedIn = (await fetch('/api/auth/local-launch', {
+          ? `signedIn = (await fetch(${JSON.stringify(AUTH_ENDPOINTS.localLaunch)}, {
         method: 'POST', credentials: 'same-origin', redirect: 'error',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ claim: ${JSON.stringify(claim)} }),

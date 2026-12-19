@@ -1,15 +1,15 @@
 import { SIDEBAR_LIMITS } from '@visor/shared/appearance/sidebar-widths';
 import type { Ticket } from '@visor/shared/chats/ticket';
+import { CONVERSATION_ROOM, SIDE_PANE_MIN } from '@visor/shared/layout/desktop-layout';
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
 
 import { useDesktopBrowser } from '~/web/browser/hooks';
 import { drawsHere } from '~/web/browser/views';
 import { LEND_PANE, useBrowserVisibility } from '~/web/browser/visibility';
-import { CONVERSATION_ROOM } from '~/web/dashboard/resize/divider';
 import { useDeviceVisibility } from '~/web/devices/state';
 
-import { fitPaneWidth, SIDE_PANE_MIN, sidePaneRoom, useSidePaneWidth } from './state';
+import { fitPaneWidth, sidePaneRoom, useSidePaneWidth } from './state';
 import type { SidePaneKind } from './state';
 
 export type PaneSpace = { width?: number; max: number; expanded?: boolean };

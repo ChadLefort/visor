@@ -1,0 +1,221 @@
+{
+  "problems": [
+    {
+      "action": "app.palette",
+      "key": "p",
+      "problem": "This one works while typing, so hold ⌘, Ctrl or Alt with the key."
+    },
+    {
+      "action": "app.palette",
+      "key": "Mod+p Mod+p",
+      "problem": "This one works while typing, so it takes one key, not two."
+    },
+    {
+      "action": "edit.send",
+      "key": "Enter",
+      "problem": null
+    },
+    {
+      "action": "edit.stop-command",
+      "key": "Ctrl+c",
+      "problem": null
+    },
+    {
+      "action": "edit.stop-command",
+      "key": "Ctrl+v",
+      "problem": "Copy, paste, cut, select all and undo keep their keys."
+    },
+    {
+      "action": "editor.accept-suggestion",
+      "key": "Tab",
+      "problem": null
+    },
+    {
+      "action": "editor.accept-suggestion",
+      "key": "Enter",
+      "problem": "Enter, Esc, Tab, Backspace and Delete stay as they are; hold ⌘, Ctrl or Alt with them."
+    },
+    {
+      "action": "edit.send",
+      "key": "Tab",
+      "problem": "Enter, Esc, Tab, Backspace and Delete stay as they are; hold ⌘, Ctrl or Alt with them."
+    },
+    {
+      "action": "mac.new-chat",
+      "key": "Alt+n",
+      "problem": "Menu keys need ⌘ or Ctrl with one letter, number or symbol."
+    },
+    {
+      "action": "mac.new-chat",
+      "key": "Mod+Enter",
+      "problem": "Menu keys need ⌘ or Ctrl with one letter, number or symbol."
+    },
+    {
+      "action": "mac.new-chat",
+      "key": "Mod+n",
+      "problem": null
+    },
+    {
+      "action": "nav.down",
+      "key": "n",
+      "problem": null
+    },
+    {
+      "action": "nav.first",
+      "key": "g t",
+      "problem": null
+    },
+    {
+      "action": "nav.down",
+      "key": "5",
+      "problem": "Numbers are taken here."
+    },
+    {
+      "action": "app.palette",
+      "key": "Tab",
+      "problem": "Enter, Esc, Tab, Backspace and Delete stay as they are; hold ⌘, Ctrl or Alt with them."
+    },
+    {
+      "action": "nav.down",
+      "key": "Enter",
+      "problem": "Enter, Esc, Tab, Backspace and Delete stay as they are; hold ⌘, Ctrl or Alt with them."
+    },
+    {
+      "action": "edit.send",
+      "key": "Escape",
+      "problem": "Enter, Esc, Tab, Backspace and Delete stay as they are; hold ⌘, Ctrl or Alt with them."
+    },
+    {
+      "action": "edit.send",
+      "key": "Shift+Enter",
+      "problem": null
+    },
+    {
+      "action": "app.palette",
+      "key": "Mod+c",
+      "problem": "Copy, paste, cut, select all and undo keep their keys."
+    },
+    {
+      "action": "app.palette",
+      "key": "Mod+Shift+c",
+      "problem": null
+    },
+    {
+      "action": "app.terminal",
+      "key": "Ctrl+v",
+      "problem": "Copy, paste, cut, select all and undo keep their keys."
+    },
+    {
+      "action": "edit.bold",
+      "key": "Ctrl+a",
+      "problem": "Copy, paste, cut, select all and undo keep their keys."
+    },
+    {
+      "action": "picker.close",
+      "key": "Ctrl+c",
+      "problem": null
+    },
+    {
+      "action": "app.palette",
+      "key": "F5",
+      "problem": null
+    },
+    {
+      "action": "picker.next",
+      "key": "ArrowDown",
+      "problem": "This one works while typing, so hold ⌘, Ctrl or Alt with the key."
+    },
+    {
+      "action": "insert.leave",
+      "key": "j j",
+      "problem": null
+    },
+    {
+      "action": "nav.down",
+      "key": "Mod+P",
+      "problem": "That key can't be used."
+    },
+    {
+      "action": "nav.down",
+      "key": "Shift+n",
+      "problem": "That key can't be used."
+    },
+    {
+      "action": "nav.down",
+      "key": "N",
+      "problem": null
+    },
+    {
+      "action": "nav.down",
+      "key": "a b c d e",
+      "problem": "That key can't be used."
+    },
+    {
+      "action": "nav.down",
+      "key": "g  g",
+      "problem": "That key can't be used."
+    },
+    {
+      "action": "nav.down",
+      "key": "Hyper+j",
+      "problem": "That key can't be used."
+    },
+    {
+      "action": "nav.down",
+      "key": "Ctrl+",
+      "problem": "That key can't be used."
+    },
+    {
+      "action": "leader.go-rail",
+      "key": "Space w r",
+      "problem": null
+    },
+    {
+      "action": "app.palette",
+      "key": "Mod+Plus",
+      "problem": null
+    }
+  ],
+  "clashes": [
+    {
+      "bindings": {},
+      "action": "app.filter",
+      "key": "Mod+f",
+      "clashes": []
+    },
+    {
+      "bindings": {},
+      "action": "app.palette",
+      "key": "Mod+f",
+      "clashes": ["app.filter", "app.focus"]
+    },
+    {
+      "bindings": {},
+      "action": "nav.down",
+      "key": "g",
+      "clashes": ["nav.first"]
+    },
+    {
+      "bindings": {
+        "nav.up": ["j"]
+      },
+      "action": "nav.down",
+      "key": "j",
+      "clashes": ["nav.up"]
+    },
+    {
+      "bindings": {},
+      "action": "nav.down",
+      "key": "q",
+      "clashes": []
+    },
+    {
+      "bindings": {
+        "nav.first": []
+      },
+      "action": "nav.down",
+      "key": "g",
+      "clashes": []
+    }
+  ]
+}

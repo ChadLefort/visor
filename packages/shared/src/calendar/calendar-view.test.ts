@@ -3,6 +3,7 @@ import { describe, expect, it } from 'bun:test';
 import { parseDate } from '@internationalized/date';
 
 import { calendarRange, chipTime, periodLabel, showsDay } from './calendar-view';
+import chipTimes from './chip-time.fixtures.json';
 
 describe('calendar views', () => {
   it('covers six Monday weeks for a month, a Monday week, and seven days from an agenda day', () => {
@@ -36,12 +37,7 @@ describe('calendar views', () => {
     expect(periodLabel(parseDate('2026-12-30'), 'week')).toBe('Dec 28, 2026 to Jan 3, 2027');
   });
 
-  it('gives chips a short time in the zone, and none without a start or for a continuing event', () => {
-    expect(chipTime('2030-04-15T09:00:00.000Z', false, 'UTC')).toBe('9a');
-    expect(chipTime('2030-04-15T13:30:00.000Z', false, 'UTC')).toBe('1:30p');
-    expect(chipTime('2030-04-15T00:05:00.000Z', false, 'UTC')).toBe('12:05a');
-    expect(chipTime('2030-04-15T13:00:00.000Z', false, 'America/New_York')).toBe('9a');
-    expect(chipTime('2030-04-15T09:00:00.000Z', true, 'UTC')).toBeUndefined();
-    expect(chipTime(undefined, false, 'UTC')).toBeUndefined();
+  it.each(chipTimes)('gives a chip its short time: $name', ({ at, continues, timeZone, chip }) => {
+    expect(chipTime(at, continues, timeZone)).toBe(chip);
   });
 });

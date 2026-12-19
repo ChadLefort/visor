@@ -7,10 +7,11 @@ import {
   placeHomeCards,
 } from '@visor/shared/home/home-grid';
 import type { HomeBox } from '@visor/shared/home/home-grid';
+import { HOME_WIDE, HOME_WIDEST } from '@visor/shared/layout/desktop-layout';
 import { useState } from 'react';
 import type { ComponentProps, FC, ReactNode } from 'react';
 
-import { HOME_WIDE, HOME_WIDEST, homeCell } from './home-card-size';
+import { homeCell } from './home-card-size';
 import type { HomeCardSize } from './home-card-size';
 
 const closeUp = (shown: readonly HomeBox[], hidden: readonly HomeCard[]) => {

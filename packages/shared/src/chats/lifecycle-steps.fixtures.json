@@ -1,0 +1,650 @@
+[
+  {
+    "name": "shows completed, skipped, current and pending stages",
+    "ticket": {
+      "stage": "implement",
+      "status": "blocked",
+      "stages": [
+        {
+          "id": "research",
+          "name": "Research"
+        },
+        {
+          "id": "branch",
+          "name": "Branch"
+        },
+        {
+          "id": "reproduce",
+          "name": "Reproduce"
+        },
+        {
+          "id": "implement",
+          "name": "Implement"
+        },
+        {
+          "id": "validate",
+          "name": "Validate"
+        },
+        {
+          "id": "review",
+          "name": "Review"
+        },
+        {
+          "id": "publish",
+          "name": "Publish"
+        },
+        {
+          "id": "babysit",
+          "name": "Babysit"
+        }
+      ],
+      "results": [
+        {
+          "stage": "research",
+          "outcome": "blocked",
+          "summary": "Fixture",
+          "recordedAt": "2026-11-21T01:17:30.000Z"
+        },
+        {
+          "stage": "research",
+          "outcome": "completed",
+          "summary": "Fixture",
+          "recordedAt": "2026-11-21T01:17:30.000Z"
+        },
+        {
+          "stage": "branch",
+          "outcome": "completed",
+          "summary": "Fixture",
+          "recordedAt": "2026-11-21T01:17:30.000Z"
+        },
+        {
+          "stage": "reproduce",
+          "outcome": "skipped",
+          "summary": "Not needed.",
+          "recordedAt": "2026-11-21T01:17:30.000Z"
+        }
+      ]
+    },
+    "steps": [
+      {
+        "id": "research",
+        "state": "completed",
+        "current": false
+      },
+      {
+        "id": "branch",
+        "state": "completed",
+        "current": false
+      },
+      {
+        "id": "reproduce",
+        "state": "skipped",
+        "current": false
+      },
+      {
+        "id": "implement",
+        "state": "blocked",
+        "current": true
+      },
+      {
+        "id": "validate",
+        "state": "pending",
+        "current": false
+      },
+      {
+        "id": "review",
+        "state": "pending",
+        "current": false
+      },
+      {
+        "id": "publish",
+        "state": "pending",
+        "current": false
+      },
+      {
+        "id": "babysit",
+        "state": "pending",
+        "current": false
+      }
+    ]
+  },
+  {
+    "name": "stages run again after going back count as pending until done again",
+    "ticket": {
+      "stage": "validate",
+      "status": "running",
+      "stages": [
+        {
+          "id": "research",
+          "name": "Research"
+        },
+        {
+          "id": "branch",
+          "name": "Branch"
+        },
+        {
+          "id": "reproduce",
+          "name": "Reproduce"
+        },
+        {
+          "id": "implement",
+          "name": "Implement"
+        },
+        {
+          "id": "validate",
+          "name": "Validate"
+        },
+        {
+          "id": "review",
+          "name": "Review"
+        },
+        {
+          "id": "publish",
+          "name": "Publish"
+        },
+        {
+          "id": "babysit",
+          "name": "Babysit"
+        }
+      ],
+      "results": [
+        {
+          "stage": "research",
+          "outcome": "completed",
+          "summary": "Fixture",
+          "recordedAt": "2026-11-21T01:17:30.000Z"
+        },
+        {
+          "stage": "branch",
+          "outcome": "completed",
+          "summary": "Fixture",
+          "recordedAt": "2026-11-21T01:17:30.000Z"
+        },
+        {
+          "stage": "reproduce",
+          "outcome": "completed",
+          "summary": "Fixture",
+          "recordedAt": "2026-11-21T01:17:30.000Z"
+        },
+        {
+          "stage": "implement",
+          "outcome": "completed",
+          "summary": "Fixture",
+          "recordedAt": "2026-11-21T01:17:30.000Z"
+        },
+        {
+          "stage": "validate",
+          "outcome": "completed",
+          "summary": "Fixture",
+          "recordedAt": "2026-11-21T01:17:30.000Z"
+        },
+        {
+          "stage": "review",
+          "outcome": "completed",
+          "summary": "Fixture",
+          "recordedAt": "2026-11-21T01:17:30.000Z"
+        },
+        {
+          "stage": "publish",
+          "outcome": "completed",
+          "summary": "Fixture",
+          "recordedAt": "2026-11-21T01:17:30.000Z"
+        },
+        {
+          "stage": "babysit",
+          "outcome": "returned",
+          "summary": "Fixture",
+          "recordedAt": "2026-11-21T01:17:30.000Z",
+          "returnedTo": "implement"
+        },
+        {
+          "stage": "implement",
+          "outcome": "completed",
+          "summary": "Fixture",
+          "recordedAt": "2026-11-21T01:17:30.000Z"
+        }
+      ]
+    },
+    "steps": [
+      {
+        "id": "research",
+        "state": "completed",
+        "current": false
+      },
+      {
+        "id": "branch",
+        "state": "completed",
+        "current": false
+      },
+      {
+        "id": "reproduce",
+        "state": "completed",
+        "current": false
+      },
+      {
+        "id": "implement",
+        "state": "completed",
+        "current": false
+      },
+      {
+        "id": "validate",
+        "state": "running",
+        "current": true
+      },
+      {
+        "id": "review",
+        "state": "pending",
+        "current": false
+      },
+      {
+        "id": "publish",
+        "state": "pending",
+        "current": false
+      },
+      {
+        "id": "babysit",
+        "state": "pending",
+        "current": false
+      }
+    ]
+  },
+  {
+    "name": "a completed ticket has no current stage, its last one included",
+    "ticket": {
+      "stage": "babysit",
+      "status": "completed",
+      "stages": [
+        {
+          "id": "research",
+          "name": "Research"
+        },
+        {
+          "id": "branch",
+          "name": "Branch"
+        },
+        {
+          "id": "reproduce",
+          "name": "Reproduce"
+        },
+        {
+          "id": "implement",
+          "name": "Implement"
+        },
+        {
+          "id": "validate",
+          "name": "Validate"
+        },
+        {
+          "id": "review",
+          "name": "Review"
+        },
+        {
+          "id": "publish",
+          "name": "Publish"
+        },
+        {
+          "id": "babysit",
+          "name": "Babysit"
+        }
+      ],
+      "results": [
+        {
+          "stage": "research",
+          "outcome": "completed",
+          "summary": "Fixture",
+          "recordedAt": "2026-11-21T01:17:30.000Z"
+        },
+        {
+          "stage": "branch",
+          "outcome": "completed",
+          "summary": "Fixture",
+          "recordedAt": "2026-11-21T01:17:30.000Z"
+        },
+        {
+          "stage": "reproduce",
+          "outcome": "completed",
+          "summary": "Fixture",
+          "recordedAt": "2026-11-21T01:17:30.000Z"
+        },
+        {
+          "stage": "implement",
+          "outcome": "completed",
+          "summary": "Fixture",
+          "recordedAt": "2026-11-21T01:17:30.000Z"
+        },
+        {
+          "stage": "validate",
+          "outcome": "completed",
+          "summary": "Fixture",
+          "recordedAt": "2026-11-21T01:17:30.000Z"
+        },
+        {
+          "stage": "review",
+          "outcome": "completed",
+          "summary": "Fixture",
+          "recordedAt": "2026-11-21T01:17:30.000Z"
+        },
+        {
+          "stage": "publish",
+          "outcome": "completed",
+          "summary": "Fixture",
+          "recordedAt": "2026-11-21T01:17:30.000Z"
+        },
+        {
+          "stage": "babysit",
+          "outcome": "completed",
+          "summary": "Fixture",
+          "recordedAt": "2026-11-21T01:17:30.000Z"
+        }
+      ]
+    },
+    "steps": [
+      {
+        "id": "research",
+        "state": "completed",
+        "current": false
+      },
+      {
+        "id": "branch",
+        "state": "completed",
+        "current": false
+      },
+      {
+        "id": "reproduce",
+        "state": "completed",
+        "current": false
+      },
+      {
+        "id": "implement",
+        "state": "completed",
+        "current": false
+      },
+      {
+        "id": "validate",
+        "state": "completed",
+        "current": false
+      },
+      {
+        "id": "review",
+        "state": "completed",
+        "current": false
+      },
+      {
+        "id": "publish",
+        "state": "completed",
+        "current": false
+      },
+      {
+        "id": "babysit",
+        "state": "completed",
+        "current": false
+      }
+    ]
+  },
+  {
+    "name": "a pipeline of the owner’s own keeps its order",
+    "ticket": {
+      "stage": "code-review",
+      "status": "running",
+      "stages": [
+        {
+          "id": "plan",
+          "name": "Plan it"
+        },
+        {
+          "id": "build",
+          "name": "Build"
+        },
+        {
+          "id": "code-review",
+          "name": "Code review"
+        }
+      ],
+      "results": [
+        {
+          "stage": "plan",
+          "outcome": "completed",
+          "summary": "Fixture",
+          "recordedAt": "2026-11-21T01:17:30.000Z"
+        },
+        {
+          "stage": "build",
+          "outcome": "completed",
+          "summary": "Fixture",
+          "recordedAt": "2026-11-21T01:17:30.000Z"
+        },
+        {
+          "stage": "code-review",
+          "outcome": "returned",
+          "summary": "Fixture",
+          "recordedAt": "2026-11-21T01:17:30.000Z",
+          "returnedTo": "build"
+        },
+        {
+          "stage": "build",
+          "outcome": "completed",
+          "summary": "Fixture",
+          "recordedAt": "2026-11-21T01:17:30.000Z"
+        }
+      ]
+    },
+    "steps": [
+      {
+        "id": "plan",
+        "state": "completed",
+        "current": false
+      },
+      {
+        "id": "build",
+        "state": "completed",
+        "current": false
+      },
+      {
+        "id": "code-review",
+        "state": "running",
+        "current": true
+      }
+    ]
+  },
+  {
+    "name": "going back to a stage the workflow no longer has keeps only what came after",
+    "ticket": {
+      "stage": "implement",
+      "status": "running",
+      "stages": [
+        {
+          "id": "research",
+          "name": "Research"
+        },
+        {
+          "id": "branch",
+          "name": "Branch"
+        },
+        {
+          "id": "reproduce",
+          "name": "Reproduce"
+        },
+        {
+          "id": "implement",
+          "name": "Implement"
+        },
+        {
+          "id": "validate",
+          "name": "Validate"
+        },
+        {
+          "id": "review",
+          "name": "Review"
+        },
+        {
+          "id": "publish",
+          "name": "Publish"
+        },
+        {
+          "id": "babysit",
+          "name": "Babysit"
+        }
+      ],
+      "results": [
+        {
+          "stage": "research",
+          "outcome": "completed",
+          "summary": "Fixture",
+          "recordedAt": "2026-11-21T01:17:30.000Z"
+        },
+        {
+          "stage": "branch",
+          "outcome": "completed",
+          "summary": "Fixture",
+          "recordedAt": "2026-11-21T01:17:30.000Z"
+        },
+        {
+          "stage": "validate",
+          "outcome": "returned",
+          "summary": "Fixture",
+          "recordedAt": "2026-11-21T01:17:30.000Z",
+          "returnedTo": "prototype"
+        },
+        {
+          "stage": "reproduce",
+          "outcome": "skipped",
+          "summary": "Not needed.",
+          "recordedAt": "2026-11-21T01:17:30.000Z"
+        }
+      ]
+    },
+    "steps": [
+      {
+        "id": "research",
+        "state": "pending",
+        "current": false
+      },
+      {
+        "id": "branch",
+        "state": "pending",
+        "current": false
+      },
+      {
+        "id": "reproduce",
+        "state": "skipped",
+        "current": false
+      },
+      {
+        "id": "implement",
+        "state": "running",
+        "current": true
+      },
+      {
+        "id": "validate",
+        "state": "pending",
+        "current": false
+      },
+      {
+        "id": "review",
+        "state": "pending",
+        "current": false
+      },
+      {
+        "id": "publish",
+        "state": "pending",
+        "current": false
+      },
+      {
+        "id": "babysit",
+        "state": "pending",
+        "current": false
+      }
+    ]
+  },
+  {
+    "name": "a ticket on a stage the workflow no longer has has no current stage",
+    "ticket": {
+      "stage": "prototype",
+      "status": "running",
+      "stages": [
+        {
+          "id": "research",
+          "name": "Research"
+        },
+        {
+          "id": "branch",
+          "name": "Branch"
+        },
+        {
+          "id": "reproduce",
+          "name": "Reproduce"
+        },
+        {
+          "id": "implement",
+          "name": "Implement"
+        },
+        {
+          "id": "validate",
+          "name": "Validate"
+        },
+        {
+          "id": "review",
+          "name": "Review"
+        },
+        {
+          "id": "publish",
+          "name": "Publish"
+        },
+        {
+          "id": "babysit",
+          "name": "Babysit"
+        }
+      ],
+      "results": [
+        {
+          "stage": "research",
+          "outcome": "completed",
+          "summary": "Fixture",
+          "recordedAt": "2026-11-21T01:17:30.000Z"
+        }
+      ]
+    },
+    "steps": [
+      {
+        "id": "research",
+        "state": "completed",
+        "current": false
+      },
+      {
+        "id": "branch",
+        "state": "pending",
+        "current": false
+      },
+      {
+        "id": "reproduce",
+        "state": "pending",
+        "current": false
+      },
+      {
+        "id": "implement",
+        "state": "pending",
+        "current": false
+      },
+      {
+        "id": "validate",
+        "state": "pending",
+        "current": false
+      },
+      {
+        "id": "review",
+        "state": "pending",
+        "current": false
+      },
+      {
+        "id": "publish",
+        "state": "pending",
+        "current": false
+      },
+      {
+        "id": "babysit",
+        "state": "pending",
+        "current": false
+      }
+    ]
+  }
+]

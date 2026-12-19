@@ -1,0 +1,703 @@
+[
+  {
+    "name": "a ticket ready for its next stage names the stage as its workflow does",
+    "now": "2026-06-01T12:00:00.000Z",
+    "dashboard": {
+      "tickets": [
+        {
+          "source": "jira",
+          "kind": "coding",
+          "description": "",
+          "conversationId": "conversation-1",
+          "mode": "manual",
+          "stage": "implement",
+          "stages": [
+            {
+              "id": "plan",
+              "name": "Plan"
+            },
+            {
+              "id": "implement",
+              "name": "Build"
+            }
+          ],
+          "results": [],
+          "createdAt": "2026-06-01T08:00:00.000Z",
+          "updatedAt": "2026-06-01T09:00:00.000Z",
+          "key": "PROJ-1",
+          "summary": "Fix the login bug",
+          "status": "approval"
+        }
+      ],
+      "clearedNotices": []
+    },
+    "notices": [
+      {
+        "id": "PROJ-1:approval:implement:0",
+        "title": "PROJ-1 · Ready for Build",
+        "detail": "Fix the login bug",
+        "target": {
+          "ticket": "PROJ-1"
+        },
+        "status": "approval"
+      }
+    ]
+  },
+  {
+    "name": "a stage the workflow no longer names reads from its id",
+    "now": "2026-06-01T12:00:00.000Z",
+    "dashboard": {
+      "tickets": [
+        {
+          "source": "jira",
+          "kind": "coding",
+          "description": "",
+          "conversationId": "conversation-1",
+          "mode": "manual",
+          "stage": "reproduce",
+          "stages": [
+            {
+              "id": "plan",
+              "name": "Plan"
+            },
+            {
+              "id": "implement",
+              "name": "Build"
+            }
+          ],
+          "results": [],
+          "createdAt": "2026-06-01T08:00:00.000Z",
+          "updatedAt": "2026-06-01T09:00:00.000Z",
+          "key": "PROJ-1",
+          "summary": "Fix the login bug",
+          "status": "approval"
+        }
+      ],
+      "clearedNotices": []
+    },
+    "notices": [
+      {
+        "id": "PROJ-1:approval:reproduce:0",
+        "title": "PROJ-1 · Ready for Reproduce",
+        "detail": "Fix the login bug",
+        "target": {
+          "ticket": "PROJ-1"
+        },
+        "status": "approval"
+      }
+    ]
+  },
+  {
+    "name": "a blocked ticket says what blocks it",
+    "now": "2026-06-01T12:00:00.000Z",
+    "dashboard": {
+      "tickets": [
+        {
+          "source": "jira",
+          "kind": "coding",
+          "description": "",
+          "conversationId": "conversation-1",
+          "mode": "manual",
+          "stage": "implement",
+          "stages": [
+            {
+              "id": "plan",
+              "name": "Plan"
+            },
+            {
+              "id": "implement",
+              "name": "Build"
+            }
+          ],
+          "results": [],
+          "createdAt": "2026-06-01T08:00:00.000Z",
+          "updatedAt": "2026-06-01T09:00:00.000Z",
+          "key": "PROJ-2",
+          "summary": "Ship it",
+          "status": "blocked",
+          "blocker": "Which command?"
+        }
+      ],
+      "clearedNotices": []
+    },
+    "notices": [
+      {
+        "id": "PROJ-2:blocked:implement:0",
+        "title": "PROJ-2 · Blocked",
+        "detail": "Which command?",
+        "target": {
+          "ticket": "PROJ-2"
+        },
+        "status": "blocked"
+      }
+    ]
+  },
+  {
+    "name": "a ticket blocked without a reason repeats its summary",
+    "now": "2026-06-01T12:00:00.000Z",
+    "dashboard": {
+      "tickets": [
+        {
+          "source": "jira",
+          "kind": "coding",
+          "description": "",
+          "conversationId": "conversation-1",
+          "mode": "manual",
+          "stage": "implement",
+          "stages": [
+            {
+              "id": "plan",
+              "name": "Plan"
+            },
+            {
+              "id": "implement",
+              "name": "Build"
+            }
+          ],
+          "results": [],
+          "createdAt": "2026-06-01T08:00:00.000Z",
+          "updatedAt": "2026-06-01T09:00:00.000Z",
+          "key": "PROJ-2",
+          "summary": "Ship it",
+          "status": "blocked"
+        }
+      ],
+      "clearedNotices": []
+    },
+    "notices": [
+      {
+        "id": "PROJ-2:blocked:implement:0",
+        "title": "PROJ-2 · Blocked",
+        "detail": "Ship it",
+        "target": {
+          "ticket": "PROJ-2"
+        },
+        "status": "blocked"
+      }
+    ]
+  },
+  {
+    "name": "running and stopped tickets need nothing",
+    "now": "2026-06-01T12:00:00.000Z",
+    "dashboard": {
+      "tickets": [
+        {
+          "source": "jira",
+          "kind": "coding",
+          "description": "",
+          "conversationId": "conversation-1",
+          "mode": "manual",
+          "stage": "implement",
+          "stages": [
+            {
+              "id": "plan",
+              "name": "Plan"
+            },
+            {
+              "id": "implement",
+              "name": "Build"
+            }
+          ],
+          "results": [],
+          "createdAt": "2026-06-01T08:00:00.000Z",
+          "updatedAt": "2026-06-01T09:00:00.000Z",
+          "key": "PROJ-3",
+          "summary": "Busy",
+          "status": "running"
+        },
+        {
+          "source": "jira",
+          "kind": "coding",
+          "description": "",
+          "conversationId": "conversation-1",
+          "mode": "manual",
+          "stage": "implement",
+          "stages": [
+            {
+              "id": "plan",
+              "name": "Plan"
+            },
+            {
+              "id": "implement",
+              "name": "Build"
+            }
+          ],
+          "results": [],
+          "createdAt": "2026-06-01T08:00:00.000Z",
+          "updatedAt": "2026-06-01T09:00:00.000Z",
+          "key": "PROJ-4",
+          "summary": "Halted",
+          "status": "stopped"
+        }
+      ],
+      "clearedNotices": []
+    },
+    "notices": []
+  },
+  {
+    "name": "a finished ticket says so once",
+    "now": "2026-06-01T12:00:00.000Z",
+    "dashboard": {
+      "tickets": [
+        {
+          "source": "jira",
+          "kind": "coding",
+          "description": "",
+          "conversationId": "conversation-1",
+          "mode": "manual",
+          "stage": "implement",
+          "stages": [
+            {
+              "id": "plan",
+              "name": "Plan"
+            },
+            {
+              "id": "implement",
+              "name": "Build"
+            }
+          ],
+          "results": [
+            {
+              "stage": "implement",
+              "outcome": "completed",
+              "summary": "ok",
+              "recordedAt": "2026-06-01T10:00:00.000Z"
+            }
+          ],
+          "createdAt": "2026-06-01T08:00:00.000Z",
+          "updatedAt": "2026-06-01T09:00:00.000Z",
+          "key": "PROJ-5",
+          "summary": "Done work",
+          "status": "completed"
+        }
+      ],
+      "clearedNotices": []
+    },
+    "notices": [
+      {
+        "id": "PROJ-5:completed",
+        "title": "PROJ-5 · Completed",
+        "detail": "Done work",
+        "target": {
+          "ticket": "PROJ-5"
+        },
+        "status": "completed"
+      }
+    ]
+  },
+  {
+    "name": "a chat leads with its summary and asks its question in the detail",
+    "now": "2026-06-01T12:00:00.000Z",
+    "dashboard": {
+      "tickets": [
+        {
+          "source": "local",
+          "kind": "chat",
+          "description": "",
+          "conversationId": "conversation-1",
+          "mode": "manual",
+          "stage": "chat",
+          "stages": [],
+          "results": [],
+          "createdAt": "2026-06-01T08:00:00.000Z",
+          "updatedAt": "2026-06-01T09:00:00.000Z",
+          "key": "chat-abc",
+          "summary": "Plan the trip",
+          "status": "waiting",
+          "question": "Which plan?"
+        }
+      ],
+      "clearedNotices": []
+    },
+    "notices": [
+      {
+        "id": "chat-abc:waiting:chat:0:2026-06-01T09:00:00.000Z",
+        "title": "Plan the trip",
+        "detail": "Waiting for you: Which plan?",
+        "target": {
+          "ticket": "chat-abc"
+        },
+        "status": "waiting"
+      }
+    ]
+  },
+  {
+    "name": "a chat that replied waits for the owner",
+    "now": "2026-06-01T12:00:00.000Z",
+    "dashboard": {
+      "tickets": [
+        {
+          "source": "local",
+          "kind": "chat",
+          "description": "",
+          "conversationId": "conversation-1",
+          "mode": "manual",
+          "stage": "chat",
+          "stages": [],
+          "results": [],
+          "createdAt": "2026-06-01T08:00:00.000Z",
+          "updatedAt": "2026-06-01T09:00:00.000Z",
+          "key": "chat-abc",
+          "summary": "Plan the trip",
+          "status": "waiting"
+        }
+      ],
+      "clearedNotices": []
+    },
+    "notices": [
+      {
+        "id": "chat-abc:waiting:chat:0:2026-06-01T09:00:00.000Z",
+        "title": "Plan the trip",
+        "detail": "Waiting for you",
+        "target": {
+          "ticket": "chat-abc"
+        },
+        "status": "waiting"
+      }
+    ]
+  },
+  {
+    "name": "a ticket that replied waits with its summary",
+    "now": "2026-06-01T12:00:00.000Z",
+    "dashboard": {
+      "tickets": [
+        {
+          "source": "jira",
+          "kind": "coding",
+          "description": "",
+          "conversationId": "conversation-1",
+          "mode": "manual",
+          "stage": "implement",
+          "stages": [
+            {
+              "id": "plan",
+              "name": "Plan"
+            },
+            {
+              "id": "implement",
+              "name": "Build"
+            }
+          ],
+          "results": [],
+          "createdAt": "2026-06-01T08:00:00.000Z",
+          "updatedAt": "2026-06-01T09:00:00.000Z",
+          "key": "PROJ-6",
+          "summary": "Review copy",
+          "status": "waiting"
+        }
+      ],
+      "clearedNotices": []
+    },
+    "notices": [
+      {
+        "id": "PROJ-6:waiting:implement:0:2026-06-01T09:00:00.000Z",
+        "title": "PROJ-6 · Waiting for you",
+        "detail": "Review copy",
+        "target": {
+          "ticket": "PROJ-6"
+        },
+        "status": "waiting"
+      }
+    ]
+  },
+  {
+    "name": "a snooze still running hides it and one that ended shows it again",
+    "now": "2026-06-01T12:00:00.000Z",
+    "dashboard": {
+      "tickets": [
+        {
+          "source": "jira",
+          "kind": "coding",
+          "description": "",
+          "conversationId": "conversation-1",
+          "mode": "manual",
+          "stage": "implement",
+          "stages": [
+            {
+              "id": "plan",
+              "name": "Plan"
+            },
+            {
+              "id": "implement",
+              "name": "Build"
+            }
+          ],
+          "results": [],
+          "createdAt": "2026-06-01T08:00:00.000Z",
+          "updatedAt": "2026-06-01T09:00:00.000Z",
+          "key": "PROJ-7",
+          "summary": "Later",
+          "status": "blocked",
+          "snoozedUntil": "2026-06-01T13:00:00.000Z"
+        },
+        {
+          "source": "jira",
+          "kind": "coding",
+          "description": "",
+          "conversationId": "conversation-1",
+          "mode": "manual",
+          "stage": "implement",
+          "stages": [
+            {
+              "id": "plan",
+              "name": "Plan"
+            },
+            {
+              "id": "implement",
+              "name": "Build"
+            }
+          ],
+          "results": [],
+          "createdAt": "2026-06-01T08:00:00.000Z",
+          "updatedAt": "2026-06-01T09:00:00.000Z",
+          "key": "PROJ-8",
+          "summary": "Now",
+          "status": "blocked",
+          "snoozedUntil": "2026-06-01T11:00:00.000Z"
+        }
+      ],
+      "clearedNotices": []
+    },
+    "notices": [
+      {
+        "id": "PROJ-8:blocked:implement:0",
+        "title": "PROJ-8 · Blocked",
+        "detail": "Now",
+        "target": {
+          "ticket": "PROJ-8"
+        },
+        "status": "blocked"
+      }
+    ]
+  },
+  {
+    "name": "archived conversations and runs stay quiet",
+    "now": "2026-06-01T12:00:00.000Z",
+    "dashboard": {
+      "tickets": [
+        {
+          "source": "jira",
+          "kind": "coding",
+          "description": "",
+          "conversationId": "conversation-1",
+          "mode": "manual",
+          "stage": "implement",
+          "stages": [
+            {
+              "id": "plan",
+              "name": "Plan"
+            },
+            {
+              "id": "implement",
+              "name": "Build"
+            }
+          ],
+          "results": [],
+          "createdAt": "2026-06-01T08:00:00.000Z",
+          "updatedAt": "2026-06-01T09:00:00.000Z",
+          "key": "PROJ-9",
+          "summary": "Old",
+          "status": "completed",
+          "archivedAt": "2026-06-01T10:00:00.000Z"
+        },
+        {
+          "source": "local",
+          "kind": "chat",
+          "description": "",
+          "conversationId": "conversation-1",
+          "mode": "manual",
+          "stage": "chat",
+          "stages": [],
+          "results": [],
+          "createdAt": "2026-06-01T08:00:00.000Z",
+          "updatedAt": "2026-06-01T09:00:00.000Z",
+          "key": "chat-run",
+          "summary": "A run",
+          "status": "waiting",
+          "runOf": {
+            "key": "PROJ-1",
+            "summary": "Parent"
+          }
+        }
+      ],
+      "clearedNotices": []
+    },
+    "notices": []
+  },
+  {
+    "name": "runs waiting on the owner speak through the conversation that started them",
+    "now": "2026-06-01T12:00:00.000Z",
+    "dashboard": {
+      "tickets": [
+        {
+          "source": "jira",
+          "kind": "coding",
+          "description": "",
+          "conversationId": "conversation-1",
+          "mode": "manual",
+          "stage": "implement",
+          "stages": [
+            {
+              "id": "plan",
+              "name": "Plan"
+            },
+            {
+              "id": "implement",
+              "name": "Build"
+            }
+          ],
+          "results": [],
+          "createdAt": "2026-06-01T08:00:00.000Z",
+          "updatedAt": "2026-06-01T09:00:00.000Z",
+          "key": "PROJ-10",
+          "summary": "Split work",
+          "status": "running",
+          "runsWaiting": [
+            {
+              "key": "chat-r1",
+              "summary": "Update docs",
+              "kind": "question",
+              "since": "2026-06-01T11:30:00.000Z"
+            },
+            {
+              "key": "chat-r2",
+              "summary": "Fix tests",
+              "kind": "failure"
+            }
+          ]
+        }
+      ],
+      "clearedNotices": []
+    },
+    "notices": [
+      {
+        "id": "PROJ-10:runs:chat-r1:question:2026-06-01T11:30:00.000Z,chat-r2:failure:",
+        "title": "PROJ-10 · Waiting for you",
+        "detail": "Update docs asks a question",
+        "target": {
+          "ticket": "PROJ-10"
+        },
+        "status": "running"
+      }
+    ]
+  },
+  {
+    "name": "a decision the owner owes comes before the runs waiting",
+    "now": "2026-06-01T12:00:00.000Z",
+    "dashboard": {
+      "tickets": [
+        {
+          "source": "jira",
+          "kind": "coding",
+          "description": "",
+          "conversationId": "conversation-1",
+          "mode": "manual",
+          "stage": "implement",
+          "stages": [
+            {
+              "id": "plan",
+              "name": "Plan"
+            },
+            {
+              "id": "implement",
+              "name": "Build"
+            }
+          ],
+          "results": [],
+          "createdAt": "2026-06-01T08:00:00.000Z",
+          "updatedAt": "2026-06-01T09:00:00.000Z",
+          "key": "PROJ-11",
+          "summary": "Gate",
+          "status": "approval",
+          "runsWaiting": [
+            {
+              "key": "chat-r3",
+              "summary": "Lint",
+              "kind": "blocked"
+            }
+          ]
+        }
+      ],
+      "clearedNotices": []
+    },
+    "notices": [
+      {
+        "id": "PROJ-11:approval:implement:0",
+        "title": "PROJ-11 · Ready for Build",
+        "detail": "Gate",
+        "target": {
+          "ticket": "PROJ-11"
+        },
+        "status": "approval"
+      }
+    ]
+  },
+  {
+    "name": "a cleared notice stays cleared",
+    "now": "2026-06-01T12:00:00.000Z",
+    "dashboard": {
+      "tickets": [
+        {
+          "source": "jira",
+          "kind": "coding",
+          "description": "",
+          "conversationId": "conversation-1",
+          "mode": "manual",
+          "stage": "implement",
+          "stages": [
+            {
+              "id": "plan",
+              "name": "Plan"
+            },
+            {
+              "id": "implement",
+              "name": "Build"
+            }
+          ],
+          "results": [],
+          "createdAt": "2026-06-01T08:00:00.000Z",
+          "updatedAt": "2026-06-01T09:00:00.000Z",
+          "key": "PROJ-1",
+          "summary": "Fix the login bug",
+          "status": "approval"
+        },
+        {
+          "source": "jira",
+          "kind": "coding",
+          "description": "",
+          "conversationId": "conversation-1",
+          "mode": "manual",
+          "stage": "implement",
+          "stages": [
+            {
+              "id": "plan",
+              "name": "Plan"
+            },
+            {
+              "id": "implement",
+              "name": "Build"
+            }
+          ],
+          "results": [],
+          "createdAt": "2026-06-01T08:00:00.000Z",
+          "updatedAt": "2026-06-01T09:00:00.000Z",
+          "key": "PROJ-5",
+          "summary": "Done work",
+          "status": "completed"
+        }
+      ],
+      "clearedNotices": ["PROJ-5:completed"]
+    },
+    "notices": [
+      {
+        "id": "PROJ-1:approval:implement:0",
+        "title": "PROJ-1 · Ready for Build",
+        "detail": "Fix the login bug",
+        "target": {
+          "ticket": "PROJ-1"
+        },
+        "status": "approval"
+      }
+    ]
+  }
+]

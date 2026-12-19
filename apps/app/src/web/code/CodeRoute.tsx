@@ -1,6 +1,9 @@
 import { useNavigate, useRouter, useSearch } from '@tanstack/react-router';
 import { CodeBrowser } from '@visor/editor/browser/CodeBrowser';
+import { setFileTreeOpen } from '@visor/editor/browser/file-tree';
+import { useEffect } from 'react';
 
+import { useMacHost } from '~/web/phone-host/phone-host';
 import { useTerminalLayout } from '~/web/router/workspace-state';
 
 import { stepRouterHistory, useCloseCode, useCodeDirectory, useRememberDirectory } from './hooks';
@@ -12,8 +15,12 @@ export const CodeRoute = () => {
   const close = useCloseCode();
   const { folder: directory, folders: directories } = useCodeDirectory();
   const [docked, setDocked] = useTerminalLayout();
+  const mac = useMacHost();
 
   useRememberDirectory(directory);
+  useEffect(() => {
+    if (mac) setFileTreeOpen(false);
+  }, [mac]);
 
   return (
     <CodeBrowser

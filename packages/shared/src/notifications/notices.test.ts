@@ -1,8 +1,12 @@
 import { describe, expect, test } from 'bun:test';
 
+import * as z from 'zod/mini';
+
+import { TicketSchema, TicketStatusSchema } from '../chats/ticket';
 import type { Ticket } from '../chats/ticket';
 import type { Dashboard } from '../home/dashboard';
 import { isNoticePath, newNotices, notificationUrl, taskNotices, ticketNoticeId } from './notices';
+import cases from './notices.fixtures.json';
 
 const dashboard = (...tickets: Ticket[]): Dashboard => ({
   tickets,
@@ -164,3 +168,17 @@ test('a notice opens only a page of its own Visor, and never a Rex pane', () => 
     expect(isNoticePath(path)).toBe(false);
   }
 });
+
+test.each(cases)(
+  'a task notice: $name',
+  ({ dashboard: { tickets, clearedNotices }, now, notices }) => {
+    expect(
+      taskNotices(
+        { tickets: tickets.map((ticket) => z.parse(TicketSchema, ticket)), clearedNotices },
+        Date.parse(now),
+      ),
+    ).toEqual(
+      notices.map((notice) => ({ ...notice, status: z.parse(TicketStatusSchema, notice.status) })),
+    );
+  },
+);

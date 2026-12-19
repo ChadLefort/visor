@@ -11,6 +11,7 @@ import { HostedCodeFinder } from '~/web/code/HostedCodeFinder';
 import { BulkActions } from '~/web/conversation-actions/BulkActions';
 import { useOpenGit } from '~/web/git/open-git';
 import { usePresence } from '~/web/notifications/usePresence';
+import { useMacHost } from '~/web/phone-host/phone-host';
 import { DETAILS_LIMITS, useSidebarWidth } from '~/web/preferences/sidebar-widths';
 import { usePullRefresh } from '~/web/pull-refresh/usePullRefresh';
 import { RoutePending } from '~/web/router/RouteStates';
@@ -116,6 +117,7 @@ export const Workspace = ({ canLogout }: { canLogout: boolean }) => {
 
   const { dashboard, view, selected, select, zen, terminal } = workspace;
   const isMobile = useIsMobile();
+  const mac = useMacHost();
 
   // The fixed rail leaves the native buttons beside it, including in Code, and they stay there in
   // focus mode, where the navigation button takes the rail's corner.
@@ -153,9 +155,11 @@ export const Workspace = ({ canLogout }: { canLogout: boolean }) => {
           <a href="#main-content" className="skip-link">
             Skip to main content
           </a>
-          <DockedSidebar>
-            <Sidebar dashboard={dashboard.data} selected={selected} onSelect={select} />
-          </DockedSidebar>
+          {!mac && (
+            <DockedSidebar>
+              <Sidebar dashboard={dashboard.data} selected={selected} onSelect={select} />
+            </DockedSidebar>
+          )}
           <div className="workspace-main" ref={holdWorkspaceMain}>
             <WorkspaceHeader workspace={workspace} canLogout={canLogout} />
             <ConnectionPill />

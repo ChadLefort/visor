@@ -2,12 +2,13 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { HOME_GRID } from '@visor/shared/home/home-cards';
 import { clampHomeBox } from '@visor/shared/home/home-grid';
+import { HOME_GAP, HOME_ROW, HOME_WIDEST } from '@visor/shared/layout/desktop-layout';
 import { viewById } from '@visor/shared/navigation/views';
 import type { ViewId } from '@visor/shared/navigation/views';
 import type { FC } from 'react';
 import { mergeProps, useFocusRing, usePress } from 'react-aria';
 
-import { HOME_GAP, HOME_ROW, HOME_WIDEST, homeCell } from '~/web/home/home-card-size';
+import { homeCell } from '~/web/home/home-card-size';
 import { useHomeSources } from '~/web/home/home-sources';
 import type { HomeSources } from '~/web/home/home-sources';
 import { HomeCardView } from '~/web/home/HomeCardView';

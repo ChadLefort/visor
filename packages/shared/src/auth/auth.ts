@@ -141,6 +141,7 @@ export const AUTH_ENDPOINTS = {
   profile: '/api/profile',
   profilePhoto: '/api/profile/photo',
   session: '/api/session',
+  localLaunch: '/api/auth/local-launch',
 } as const;
 
 const IPV4_LITERAL = /^\d{1,3}(?:\.\d{1,3}){3}$/;

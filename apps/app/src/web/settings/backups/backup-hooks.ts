@@ -1,4 +1,5 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { BACKUP_RESTART_WAIT_MS } from '@visor/shared/profile/backups';
 import type { BackupSettings, BackupsView } from '@visor/shared/profile/backups';
 import { ApiError, call } from '@visor/ui/api';
 import { hc } from 'hono/client';
@@ -66,16 +67,11 @@ export const useReconnect = () => {
   return useMutation({
     retry: false,
     mutationFn: (bootId: string) =>
-      waitForNewBoot(
-        () => client.query({ ...backupsOptions, staleTime: 0 }),
-        bootId,
-        // The new start copies files before it serves, so it gets longer than a plain restart.
-        {
-          withinMs: 5 * 60_000,
-          timeout:
-            "Visor is still starting, or didn't come back. Check backend.log in ~/.config/visor.",
-        },
-      ),
+      waitForNewBoot(() => client.query({ ...backupsOptions, staleTime: 0 }), bootId, {
+        withinMs: BACKUP_RESTART_WAIT_MS,
+        timeout:
+          "Visor is still starting, or didn't come back. Check backend.log in ~/.config/visor.",
+      }),
     onSettled: () => client.invalidateQueries(),
   });
 };

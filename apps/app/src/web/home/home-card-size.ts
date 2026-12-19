@@ -1,17 +1,8 @@
 import type { CardSize } from '@visor/shared/frame/frame-cards';
 import { HOME_GRID } from '@visor/shared/home/home-cards';
+import { HOME_GAP, HOME_ROW, HOME_WIDEST } from '@visor/shared/layout/desktop-layout';
 import { coarsePointer } from '@visor/ui/responsive/media-query';
 import { createContext, use } from 'react';
-
-/** Home's grid in px, as home.css draws it. */
-export const HOME_ROW = 46;
-
-export const HOME_GAP = 16;
-
-/** The room the grid needs for its 12 columns; narrower, Home stacks its cards in reading order. */
-export const HOME_WIDE = 752;
-
-export const HOME_WIDEST = 1200;
 
 export const homeCell = (width: number) => ({
   width: (width + HOME_GAP) / HOME_GRID.columns,

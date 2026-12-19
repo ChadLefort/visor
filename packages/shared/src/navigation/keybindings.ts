@@ -711,6 +711,13 @@ const KEY_ACTIONS = {
 
 export type KeyAction = keyof typeof KEY_ACTIONS;
 
+export const TERMINAL_ACTIONS = [
+  'app.terminal',
+  'app.code-terminal',
+  'leader.terminal',
+  'leader.code-terminal',
+] as const satisfies readonly KeyAction[];
+
 export type LeaderAction = Extract<KeyAction, `leader.${string}`>;
 
 export type Keybindings = Partial<Record<KeyAction, string[]>> & { vimMappings?: VimMapping[] };
@@ -879,10 +886,10 @@ export const instanceSwitchChord = (index: number, mac: boolean): Chord | undefi
     : { mod: false, ctrl: false, alt: true, shift: true, key: String(index + 1) };
 };
 
-const RESERVED = new Set(['Enter', 'Escape', 'Tab', 'Backspace', 'Delete']);
-const EDITING = new Set(['c', 'v', 'x', 'a', 'z']);
+export const RESERVED = new Set(['Enter', 'Escape', 'Tab', 'Backspace', 'Delete']);
+export const EDITING = new Set(['c', 'v', 'x', 'a', 'z']);
 
-const OWN_PLAIN_KEY: Partial<Record<KeyAction, string>> = {
+export const OWN_PLAIN_KEY: Partial<Record<KeyAction, string>> = {
   'edit.send': 'Enter',
   'editor.accept-suggestion': 'Tab',
 };

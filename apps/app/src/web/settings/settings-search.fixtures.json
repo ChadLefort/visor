@@ -1,0 +1,115 @@
+[
+  {
+    "name": "a control by its label, trimmed and in any case",
+    "query": "  todo REM  ",
+    "found": [
+      {
+        "section": "notifications",
+        "results": [
+          {
+            "label": "Todo reminders",
+            "setting": "todoNotifications"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "a page by a search term",
+    "query": "cdp",
+    "found": [
+      {
+        "section": "browser",
+        "results": [
+          {
+            "label": "Browser"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "a page by its title and its controls",
+    "query": "appearance",
+    "found": [
+      {
+        "section": "appearance",
+        "results": [
+          {
+            "label": "Appearance"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "a page and a control named like it",
+    "query": "council",
+    "found": [
+      {
+        "section": "instructions",
+        "results": [
+          {
+            "label": "Instructions and subagents"
+          },
+          {
+            "label": "Councils",
+            "setting": "instructions.councils"
+          }
+        ]
+      },
+      {
+        "section": "stages",
+        "results": [
+          {
+            "label": "Council",
+            "setting": "stages.council"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "a term written as one word",
+    "query": "BESTOFN",
+    "found": [
+      {
+        "section": "instructions",
+        "results": [
+          {
+            "label": "Instructions and subagents"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "a page whose control has its title, once",
+    "query": "memory",
+    "found": [
+      {
+        "section": "memory",
+        "results": [
+          {
+            "label": "Memory",
+            "setting": "memory.enabled"
+          },
+          {
+            "label": "Memory budget",
+            "setting": "memory.budgets"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "nothing for blank text",
+    "query": "   ",
+    "found": []
+  },
+  {
+    "name": "nothing for text no section has",
+    "query": "zzz",
+    "found": []
+  }
+]

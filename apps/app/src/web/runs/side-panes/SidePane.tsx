@@ -1,3 +1,4 @@
+import { SIDE_PANE_MIN } from '@visor/shared/layout/desktop-layout';
 import { ToggleIconButton } from '@visor/ui/controls/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { useRef } from 'react';
@@ -8,7 +9,7 @@ import { useDividerDrag, useDividerKeys } from '~/web/dashboard/resize/divider';
 
 import { useSidePaneLayout } from './layout';
 import type { PaneSpace } from './layout';
-import { setSidePaneWidth, SIDE_PANE_MIN } from './state';
+import { setSidePaneWidth } from './state';
 import type { SidePaneKind, SidePaneVisibility } from './state';
 import '../assets/side-pane.css';
 

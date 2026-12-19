@@ -1,3 +1,4 @@
+import { useSearch } from '@tanstack/react-router';
 import { watchSelection } from '@visor/editor/file-editor/selection-watch';
 import { runCommand } from '@visor/ui/commands/registry';
 import { param, searchSchema } from '@visor/ui/search-params';
@@ -15,13 +16,15 @@ export type PhoneWindow = {
   document?: Document;
 };
 
-// oxlint-disable-next-line visor/comments
+// oxlint-disable-next-line visor/comments -- the iPhone and Mac apps open the editor with these query params
 /**
  * The iPhone app opens the editor with `?phone=true`, so its first paint already leaves out what the app's bar
- * replaces, and `theme` for the theme it draws in.
+ * replaces, and `theme` for the theme it draws in. The Mac app adds `mac`, since it draws its own sidebar and
+ * file tree beside the editor.
  */
 export const PhoneHostSearchSchema = searchSchema({
   phone: param(z.literal(true)),
+  mac: param(z.literal(true)),
   theme: param(z.string()),
 });
 
@@ -113,6 +116,12 @@ export const useServedInPhone = (hosted: { serve: () => unknown; stop?: () => vo
 const unchanging = () => () => {};
 
 const hasBridge = () => Boolean((window as PhoneWindow).webkit?.messageHandlers?.visorEditor);
+
+export const useMacHost = () => {
+  const [mac] = useState(useSearch({ from: '__root__' }).mac === true);
+
+  return mac;
+};
 
 /** Moving around the Code view drops the address's flag, so once found the app stays found. */
 export const usePhoneHost = (asked: boolean) => {

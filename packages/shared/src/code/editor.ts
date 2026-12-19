@@ -39,17 +39,19 @@ export type EditorId = z.infer<typeof EditorIdSchema>;
 export const editorInfo = (id: EditorId): EditorInfo =>
   EDITORS.find((editor) => editor.id === id) ?? EDITORS[0];
 
+export const EDITOR_LAUNCH_TIMEOUT_MS = 15_000;
+
 export const InstalledEditorsSchema = z.array(EditorIdSchema).check(z.maxLength(EDITORS.length));
+
+// Ports, keys and proxies belong in OpenSSH config, not a shell command or URL password.
+export const SSH_HOST = {
+  max: 253,
+  pattern: /^(?:[A-Za-z0-9_][A-Za-z0-9_.-]*@)?[A-Za-z0-9_][A-Za-z0-9_.-]*$/,
+} as const;
 
 const EditorHostSchema = z.object({
   origin: z.string().check(z.refine(isWebOrigin)),
-  // Ports, keys and proxies belong in OpenSSH config, not a shell command or URL password.
-  ssh: z
-    .string()
-    .check(
-      z.maxLength(253),
-      z.regex(/^(?:[A-Za-z0-9_][A-Za-z0-9_.-]*@)?[A-Za-z0-9_][A-Za-z0-9_.-]*$/),
-    ),
+  ssh: z.string().check(z.maxLength(SSH_HOST.max), z.regex(SSH_HOST.pattern)),
 });
 
 export type EditorHost = z.infer<typeof EditorHostSchema>;

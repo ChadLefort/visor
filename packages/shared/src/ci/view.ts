@@ -7,6 +7,8 @@ import { isIsoInstant } from '../wire';
 import { ExternalLinkSchema, plainText } from './external-links';
 import type { ExternalLink } from './external-links';
 
+export const RUN_POLL_MS = { running: 10_000, idle: 60_000 } as const;
+
 const identifier = plainText(200).check(z.minLength(1));
 const positiveId = z.int().check(z.gt(0));
 const isPositiveId = (value: number) => Number.isSafeInteger(value) && value > 0;

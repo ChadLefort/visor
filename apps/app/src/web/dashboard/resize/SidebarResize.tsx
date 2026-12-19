@@ -1,11 +1,12 @@
 import { clampSidebarWidth, SIDEBAR_LIMITS } from '@visor/shared/appearance/sidebar-widths';
 import type { SidebarSide } from '@visor/shared/appearance/sidebar-widths';
+import { CONVERSATION_ROOM, MAIN_ROOM } from '@visor/shared/layout/desktop-layout';
 import { useEffect, useRef, useState } from 'react';
 import type { FC } from 'react';
 
 import { commitSidebarWidth, setSidebarWidth } from '~/web/preferences/sidebar-widths';
 
-import { CONVERSATION_ROOM, MAIN_ROOM, useDividerDrag, useDividerKeys } from './divider';
+import { useDividerDrag, useDividerKeys } from './divider';
 import '../assets/sidebar-resize.css';
 
 const useSidebarSize = (side: SidebarSide) => {

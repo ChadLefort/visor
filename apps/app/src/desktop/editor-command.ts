@@ -1,3 +1,5 @@
+import { EDITOR_LAUNCH_TIMEOUT_MS } from '@visor/shared/code/editor';
+
 import { capture } from '~/server/processes/capture';
 
 import { resolveEditorBinary } from './editor-binary';
@@ -10,7 +12,7 @@ export const runEditorCommand: EditorRunner = async ({ binary, args }) => {
   const executable = await resolveEditorBinary(binary);
 
   const result = await capture([executable, ...args], {
-    timeout: 15_000,
+    timeout: EDITOR_LAUNCH_TIMEOUT_MS,
     maxBuffer: 1024 * 1024,
   }).catch(() => {
     throw new Error(`Could not launch ${binary}. Check that it is installed on this computer.`);

@@ -5907,7 +5907,8 @@
     "mobileRedeem": "/api/auth/mobile/redeem",
     "profile": "/api/profile",
     "profilePhoto": "/api/profile/photo",
-    "session": "/api/session"
+    "session": "/api/session",
+    "localLaunch": "/api/auth/local-launch"
   },
   "serverApiLevel": 5,
   "loopbackHosts": [
@@ -6510,6 +6511,10 @@
       "order": 4
     }
   },
+  "runPollMs": {
+    "running": 10000,
+    "idle": 60000
+  },
   "voiceMarker": "\\s*<!-- voice:([a-f0-9]{32}) -->\\s*$",
   "dictation": {
     "revision": "5359861c739e955e79d9a303bcbc70fb988958b1",
@@ -6640,6 +6645,2194 @@
       "usage"
     ],
     "divider": "divider"
+  },
+  "keys": {
+    "groups": [
+      {
+        "id": "app",
+        "label": "App"
+      },
+      {
+        "id": "mac",
+        "label": "Mac app menus"
+      },
+      {
+        "id": "navigation",
+        "label": "Vim mode: lists, trees and code"
+      },
+      {
+        "id": "leader",
+        "label": "Vim mode: leader keys"
+      },
+      {
+        "id": "scrolling",
+        "label": "Conversation and diff scrolling"
+      },
+      {
+        "id": "pickers",
+        "label": "Pickers"
+      },
+      {
+        "id": "editing",
+        "label": "Composer and editors"
+      },
+      {
+        "id": "resizing",
+        "label": "Sidebar resize handles"
+      },
+      {
+        "id": "insert",
+        "label": "Composer Vim mode"
+      }
+    ],
+    "actions": [
+      {
+        "id": "resize.left",
+        "group": "resizing",
+        "label": "Move divider left",
+        "keys": [
+          "ArrowLeft"
+        ],
+        "macLabels": [
+          "←"
+        ]
+      },
+      {
+        "id": "resize.right",
+        "group": "resizing",
+        "label": "Move divider right",
+        "keys": [
+          "ArrowRight"
+        ],
+        "macLabels": [
+          "→"
+        ]
+      },
+      {
+        "id": "resize.minimum",
+        "group": "resizing",
+        "label": "Minimum sidebar width",
+        "keys": [
+          "Home"
+        ],
+        "macLabels": [
+          "Home"
+        ]
+      },
+      {
+        "id": "resize.maximum",
+        "group": "resizing",
+        "label": "Maximum sidebar width",
+        "keys": [
+          "End"
+        ],
+        "macLabels": [
+          "End"
+        ]
+      },
+      {
+        "id": "app.palette",
+        "group": "app",
+        "label": "Command palette",
+        "keys": [
+          "Mod+p"
+        ],
+        "macLabels": [
+          "⌘P"
+        ]
+      },
+      {
+        "id": "app.find-files",
+        "group": "app",
+        "label": "Find files",
+        "keys": [
+          "Mod+o"
+        ],
+        "macLabels": [
+          "⌘O"
+        ]
+      },
+      {
+        "id": "app.search-code",
+        "group": "app",
+        "label": "Search code",
+        "keys": [
+          "Mod+k"
+        ],
+        "macLabels": [
+          "⌘K"
+        ]
+      },
+      {
+        "id": "app.replace-code",
+        "group": "app",
+        "label": "Replace in files",
+        "keys": [
+          "Mod+Shift+h"
+        ],
+        "macLabels": [
+          "⇧⌘H"
+        ]
+      },
+      {
+        "id": "app.sidebar",
+        "group": "app",
+        "label": "Toggle sidebar",
+        "keys": [
+          "Mod+e"
+        ],
+        "macLabels": [
+          "⌘E"
+        ]
+      },
+      {
+        "id": "app.terminal",
+        "group": "app",
+        "label": "Toggle terminal",
+        "keys": [
+          "Mod+t",
+          "Ctrl+`"
+        ],
+        "macLabels": [
+          "⌘T",
+          "⌃`"
+        ]
+      },
+      {
+        "id": "app.code-terminal",
+        "group": "app",
+        "label": "Terminal beside the file",
+        "keys": [
+          "Ctrl+/"
+        ],
+        "macLabels": [
+          "⌃/"
+        ],
+        "page": "code"
+      },
+      {
+        "id": "app.reopen-tab",
+        "group": "app",
+        "label": "Reopen closed tab",
+        "keys": [
+          "Mod+Shift+t",
+          "Ctrl+Shift+t"
+        ],
+        "macLabels": [
+          "⇧⌘T",
+          "⌃⇧T"
+        ],
+        "page": "code"
+      },
+      {
+        "id": "app.filter",
+        "group": "app",
+        "label": "Filter this page",
+        "keys": [
+          "Mod+f"
+        ],
+        "macLabels": [
+          "⌘F"
+        ],
+        "page": "lists"
+      },
+      {
+        "id": "app.focus",
+        "group": "app",
+        "label": "Focus conversation",
+        "keys": [
+          "Mod+f"
+        ],
+        "macLabels": [
+          "⌘F"
+        ],
+        "page": "runs"
+      },
+      {
+        "id": "app.details",
+        "group": "app",
+        "label": "Toggle run details",
+        "keys": [
+          "Mod+d"
+        ],
+        "macLabels": [
+          "⌘D"
+        ],
+        "page": "runs"
+      },
+      {
+        "id": "app.browser",
+        "group": "app",
+        "label": "Toggle browser",
+        "keys": [
+          "Mod+b"
+        ],
+        "macLabels": [
+          "⌘B"
+        ],
+        "page": "runs"
+      },
+      {
+        "id": "app.diff",
+        "group": "app",
+        "label": "Toggle Git",
+        "keys": [
+          "Mod+g"
+        ],
+        "macLabels": [
+          "⌘G"
+        ],
+        "page": "runs"
+      },
+      {
+        "id": "app.dictate",
+        "group": "app",
+        "label": "Dictate, or mute voice mode",
+        "keys": [
+          "Mod+Ctrl+Alt+Shift+d"
+        ],
+        "macLabels": [
+          "⌃⌥⇧⌘D"
+        ]
+      },
+      {
+        "id": "mac.new-chat",
+        "group": "mac",
+        "label": "New chat",
+        "keys": [
+          "Mod+n"
+        ],
+        "macLabels": [
+          "⌘N"
+        ]
+      },
+      {
+        "id": "mac.settings",
+        "group": "mac",
+        "label": "Settings",
+        "keys": [
+          "Mod+,"
+        ],
+        "macLabels": [
+          "⌘,"
+        ]
+      },
+      {
+        "id": "mac.back",
+        "group": "mac",
+        "label": "Back",
+        "keys": [
+          "Mod+["
+        ],
+        "macLabels": [
+          "⌘["
+        ]
+      },
+      {
+        "id": "mac.forward",
+        "group": "mac",
+        "label": "Forward",
+        "keys": [
+          "Mod+]"
+        ],
+        "macLabels": [
+          "⌘]"
+        ]
+      },
+      {
+        "id": "mac.go-chat",
+        "group": "mac",
+        "label": "Go to Chat",
+        "keys": [
+          "Mod+1"
+        ],
+        "macLabels": [
+          "⌘1"
+        ],
+        "view": "chat"
+      },
+      {
+        "id": "mac.go-work",
+        "group": "mac",
+        "label": "Go to Work",
+        "keys": [
+          "Mod+3"
+        ],
+        "macLabels": [
+          "⌘3"
+        ],
+        "view": "work"
+      },
+      {
+        "id": "mac.go-todos",
+        "group": "mac",
+        "label": "Go to Todos",
+        "keys": [],
+        "macLabels": [],
+        "view": "todos"
+      },
+      {
+        "id": "mac.go-calendar",
+        "group": "mac",
+        "label": "Go to Calendar",
+        "keys": [],
+        "macLabels": [],
+        "view": "calendar"
+      },
+      {
+        "id": "mac.go-code",
+        "group": "mac",
+        "label": "Go to Code",
+        "keys": [
+          "Mod+5"
+        ],
+        "macLabels": [
+          "⌘5"
+        ],
+        "view": "code"
+      },
+      {
+        "id": "mac.go-github",
+        "group": "mac",
+        "label": "Go to GitHub",
+        "keys": [
+          "Mod+6"
+        ],
+        "macLabels": [
+          "⌘6"
+        ],
+        "view": "github"
+      },
+      {
+        "id": "mac.go-jira",
+        "group": "mac",
+        "label": "Go to Jira",
+        "keys": [
+          "Mod+7"
+        ],
+        "macLabels": [
+          "⌘7"
+        ],
+        "view": "jira"
+      },
+      {
+        "id": "mac.go-bot",
+        "group": "mac",
+        "label": "Go to Bot",
+        "keys": [
+          "Mod+8"
+        ],
+        "macLabels": [
+          "⌘8"
+        ],
+        "view": "bot"
+      },
+      {
+        "id": "mac.go-servers",
+        "group": "mac",
+        "label": "Go to Servers",
+        "keys": [],
+        "macLabels": [],
+        "view": "servers"
+      },
+      {
+        "id": "mac.go-usage",
+        "group": "mac",
+        "label": "Go to Usage",
+        "keys": [
+          "Mod+9"
+        ],
+        "macLabels": [
+          "⌘9"
+        ],
+        "view": "usage"
+      },
+      {
+        "id": "nav.down",
+        "group": "navigation",
+        "label": "Down",
+        "keys": [
+          "j"
+        ],
+        "macLabels": [
+          "j"
+        ]
+      },
+      {
+        "id": "nav.up",
+        "group": "navigation",
+        "label": "Up",
+        "keys": [
+          "k"
+        ],
+        "macLabels": [
+          "k"
+        ]
+      },
+      {
+        "id": "nav.left",
+        "group": "navigation",
+        "label": "Left",
+        "keys": [
+          "h"
+        ],
+        "macLabels": [
+          "h"
+        ]
+      },
+      {
+        "id": "nav.right",
+        "group": "navigation",
+        "label": "Right",
+        "keys": [
+          "l"
+        ],
+        "macLabels": [
+          "l"
+        ]
+      },
+      {
+        "id": "nav.first",
+        "group": "navigation",
+        "label": "First",
+        "keys": [
+          "g g"
+        ],
+        "macLabels": [
+          "g g"
+        ]
+      },
+      {
+        "id": "nav.last",
+        "group": "navigation",
+        "label": "Last",
+        "keys": [
+          "G"
+        ],
+        "macLabels": [
+          "G"
+        ]
+      },
+      {
+        "id": "nav.center",
+        "group": "navigation",
+        "label": "Center the cursor",
+        "keys": [
+          "z z"
+        ],
+        "macLabels": [
+          "z z"
+        ]
+      },
+      {
+        "id": "nav.half-down",
+        "group": "navigation",
+        "label": "Half a page down",
+        "keys": [
+          "Ctrl+d"
+        ],
+        "macLabels": [
+          "⌃D"
+        ]
+      },
+      {
+        "id": "nav.half-up",
+        "group": "navigation",
+        "label": "Half a page up",
+        "keys": [
+          "Ctrl+u"
+        ],
+        "macLabels": [
+          "⌃U"
+        ]
+      },
+      {
+        "id": "nav.page-down",
+        "group": "navigation",
+        "label": "Page down",
+        "keys": [
+          "Ctrl+f"
+        ],
+        "macLabels": [
+          "⌃F"
+        ]
+      },
+      {
+        "id": "nav.page-up",
+        "group": "navigation",
+        "label": "Page up",
+        "keys": [
+          "Ctrl+b"
+        ],
+        "macLabels": [
+          "⌃B"
+        ]
+      },
+      {
+        "id": "nav.next-section",
+        "group": "navigation",
+        "label": "Next section",
+        "keys": [
+          "}"
+        ],
+        "macLabels": [
+          "}"
+        ]
+      },
+      {
+        "id": "nav.previous-section",
+        "group": "navigation",
+        "label": "Previous section",
+        "keys": [
+          "{"
+        ],
+        "macLabels": [
+          "{"
+        ]
+      },
+      {
+        "id": "nav.next-tab",
+        "group": "navigation",
+        "label": "Next tab, or forward without tabs",
+        "keys": [
+          "L"
+        ],
+        "macLabels": [
+          "L"
+        ]
+      },
+      {
+        "id": "nav.previous-tab",
+        "group": "navigation",
+        "label": "Previous tab, or back without tabs",
+        "keys": [
+          "H"
+        ],
+        "macLabels": [
+          "H"
+        ]
+      },
+      {
+        "id": "editor.save",
+        "group": "editing",
+        "label": "Save the file or form you’re editing",
+        "keys": [
+          "Ctrl+s",
+          "Mod+s"
+        ],
+        "macLabels": [
+          "⌃S",
+          "⌘S"
+        ]
+      },
+      {
+        "id": "editor.accept-suggestion",
+        "group": "editing",
+        "label": "Take Copilot’s suggestion",
+        "keys": [
+          "Tab"
+        ],
+        "macLabels": [
+          "⇥"
+        ],
+        "page": "code"
+      },
+      {
+        "id": "editor.accept-suggestion-word",
+        "group": "editing",
+        "label": "Take the next word of Copilot’s suggestion",
+        "keys": [
+          "Alt+ArrowRight"
+        ],
+        "macLabels": [
+          "⌥→"
+        ],
+        "page": "code"
+      },
+      {
+        "id": "nav.pane-left",
+        "group": "navigation",
+        "label": "Pane to the left",
+        "keys": [
+          "Ctrl+h",
+          "Ctrl+w h"
+        ],
+        "macLabels": [
+          "⌃H",
+          "⌃W h"
+        ]
+      },
+      {
+        "id": "nav.pane-right",
+        "group": "navigation",
+        "label": "Pane to the right",
+        "keys": [
+          "Ctrl+l",
+          "Ctrl+w l"
+        ],
+        "macLabels": [
+          "⌃L",
+          "⌃W l"
+        ]
+      },
+      {
+        "id": "nav.pane-down",
+        "group": "navigation",
+        "label": "Pane below",
+        "keys": [
+          "Ctrl+j",
+          "Ctrl+w j"
+        ],
+        "macLabels": [
+          "⌃J",
+          "⌃W j"
+        ]
+      },
+      {
+        "id": "nav.pane-up",
+        "group": "navigation",
+        "label": "Pane above",
+        "keys": [
+          "Ctrl+k",
+          "Ctrl+w k"
+        ],
+        "macLabels": [
+          "⌃K",
+          "⌃W k"
+        ]
+      },
+      {
+        "id": "nav.pane-other",
+        "group": "navigation",
+        "label": "Other pane",
+        "keys": [
+          "Ctrl+w w",
+          "Ctrl+w Ctrl+w"
+        ],
+        "macLabels": [
+          "⌃W w",
+          "⌃W ⌃W"
+        ],
+        "page": "code"
+      },
+      {
+        "id": "nav.pane-close",
+        "group": "navigation",
+        "label": "Close this pane",
+        "keys": [
+          "Ctrl+w q",
+          "Ctrl+w c"
+        ],
+        "macLabels": [
+          "⌃W q",
+          "⌃W c"
+        ],
+        "page": "code"
+      },
+      {
+        "id": "nav.split-right",
+        "group": "navigation",
+        "label": "Split to the right",
+        "keys": [
+          "Ctrl+w v"
+        ],
+        "macLabels": [
+          "⌃W v"
+        ],
+        "page": "code"
+      },
+      {
+        "id": "nav.split-below",
+        "group": "navigation",
+        "label": "Split below",
+        "keys": [
+          "Ctrl+w s"
+        ],
+        "macLabels": [
+          "⌃W s"
+        ],
+        "page": "code"
+      },
+      {
+        "id": "scroll.line-down",
+        "group": "scrolling",
+        "label": "Scroll down",
+        "keys": [
+          "j",
+          "Ctrl+e"
+        ],
+        "macLabels": [
+          "j",
+          "⌃E"
+        ]
+      },
+      {
+        "id": "scroll.line-up",
+        "group": "scrolling",
+        "label": "Scroll up",
+        "keys": [
+          "k",
+          "Ctrl+y"
+        ],
+        "macLabels": [
+          "k",
+          "⌃Y"
+        ]
+      },
+      {
+        "id": "scroll.half-down",
+        "group": "scrolling",
+        "label": "Half a page down",
+        "keys": [
+          "Ctrl+d"
+        ],
+        "macLabels": [
+          "⌃D"
+        ]
+      },
+      {
+        "id": "scroll.half-up",
+        "group": "scrolling",
+        "label": "Half a page up",
+        "keys": [
+          "Ctrl+u"
+        ],
+        "macLabels": [
+          "⌃U"
+        ]
+      },
+      {
+        "id": "scroll.page-down",
+        "group": "scrolling",
+        "label": "Page down",
+        "keys": [
+          "Ctrl+f"
+        ],
+        "macLabels": [
+          "⌃F"
+        ]
+      },
+      {
+        "id": "scroll.page-up",
+        "group": "scrolling",
+        "label": "Page up",
+        "keys": [
+          "Ctrl+b"
+        ],
+        "macLabels": [
+          "⌃B"
+        ]
+      },
+      {
+        "id": "leader.find-files",
+        "group": "leader",
+        "label": "Find files",
+        "keys": [
+          "Space Space",
+          "f f"
+        ],
+        "macLabels": [
+          "Space Space",
+          "f f"
+        ],
+        "runs": "app.find-files"
+      },
+      {
+        "id": "leader.search-code",
+        "group": "leader",
+        "label": "Search code",
+        "keys": [
+          "Space /"
+        ],
+        "macLabels": [
+          "Space /"
+        ],
+        "runs": "app.search-code"
+      },
+      {
+        "id": "leader.palette",
+        "group": "leader",
+        "label": "Command palette, to switch chats",
+        "keys": [
+          "Space :",
+          "Space o"
+        ],
+        "macLabels": [
+          "Space :",
+          "Space o"
+        ],
+        "runs": "app.palette"
+      },
+      {
+        "id": "leader.sidebar",
+        "group": "leader",
+        "label": "Toggle sidebar",
+        "keys": [
+          "Space e"
+        ],
+        "macLabels": [
+          "Space e"
+        ],
+        "runs": "app.sidebar"
+      },
+      {
+        "id": "leader.terminal",
+        "group": "leader",
+        "label": "Toggle terminal",
+        "keys": [
+          "Space t"
+        ],
+        "macLabels": [
+          "Space t"
+        ],
+        "page": "outside-code",
+        "runs": "app.terminal"
+      },
+      {
+        "id": "leader.diff",
+        "group": "leader",
+        "label": "Toggle Git",
+        "keys": [
+          "Space g g"
+        ],
+        "macLabels": [
+          "Space g g"
+        ],
+        "chain": "Git"
+      },
+      {
+        "id": "leader.git-history",
+        "group": "leader",
+        "label": "Git history",
+        "keys": [
+          "Space g l"
+        ],
+        "macLabels": [
+          "Space g l"
+        ],
+        "chain": "Git"
+      },
+      {
+        "id": "leader.go-git",
+        "group": "leader",
+        "label": "Go to Git",
+        "keys": [
+          "Space w g"
+        ],
+        "macLabels": [
+          "Space w g"
+        ],
+        "chain": "Windows"
+      },
+      {
+        "id": "leader.details",
+        "group": "leader",
+        "label": "Toggle run details",
+        "keys": [
+          "Space d"
+        ],
+        "macLabels": [
+          "Space d"
+        ],
+        "page": "runs",
+        "runs": "app.details"
+      },
+      {
+        "id": "leader.browser",
+        "group": "leader",
+        "label": "Toggle browser",
+        "keys": [
+          "Space b"
+        ],
+        "macLabels": [
+          "Space b"
+        ],
+        "page": "runs",
+        "runs": "app.browser"
+      },
+      {
+        "id": "leader.focus",
+        "group": "leader",
+        "label": "Focus conversation",
+        "keys": [
+          "Space z"
+        ],
+        "macLabels": [
+          "Space z"
+        ],
+        "page": "runs",
+        "runs": "app.focus"
+      },
+      {
+        "id": "leader.archive",
+        "group": "leader",
+        "label": "Archive or unarchive the conversation",
+        "keys": [
+          "Space a"
+        ],
+        "macLabels": [
+          "Space a"
+        ],
+        "page": "runs"
+      },
+      {
+        "id": "leader.filter",
+        "group": "leader",
+        "label": "Filter this page",
+        "keys": [
+          "Space f"
+        ],
+        "macLabels": [
+          "Space f"
+        ],
+        "page": "lists",
+        "runs": "app.filter"
+      },
+      {
+        "id": "leader.save",
+        "group": "leader",
+        "label": "Save file",
+        "keys": [
+          "Space f s"
+        ],
+        "macLabels": [
+          "Space f s"
+        ],
+        "page": "code",
+        "chain": "Files"
+      },
+      {
+        "id": "leader.split-right",
+        "group": "leader",
+        "label": "Split to the right",
+        "keys": [
+          "Space |",
+          "Space w v"
+        ],
+        "macLabels": [
+          "Space |",
+          "Space w v"
+        ],
+        "page": "code",
+        "chain": "Windows"
+      },
+      {
+        "id": "leader.split-below",
+        "group": "leader",
+        "label": "Split below",
+        "keys": [
+          "Space -",
+          "Space w s"
+        ],
+        "macLabels": [
+          "Space -",
+          "Space w s"
+        ],
+        "page": "code",
+        "chain": "Windows"
+      },
+      {
+        "id": "leader.close-pane",
+        "group": "leader",
+        "label": "Close this pane",
+        "keys": [
+          "Space w d"
+        ],
+        "macLabels": [
+          "Space w d"
+        ],
+        "page": "code",
+        "chain": "Windows"
+      },
+      {
+        "id": "leader.other-pane",
+        "group": "leader",
+        "label": "Other pane",
+        "keys": [
+          "Space w w"
+        ],
+        "macLabels": [
+          "Space w w"
+        ],
+        "page": "code",
+        "chain": "Windows"
+      },
+      {
+        "id": "leader.go-rail",
+        "group": "leader",
+        "label": "Go to the rail",
+        "keys": [
+          "Space w n"
+        ],
+        "macLabels": [
+          "Space w n"
+        ],
+        "page": "outside-code",
+        "chain": "Windows"
+      },
+      {
+        "id": "leader.go-sidebar",
+        "group": "leader",
+        "label": "Go to the sidebar",
+        "keys": [
+          "Space w s"
+        ],
+        "macLabels": [
+          "Space w s"
+        ],
+        "page": "outside-code",
+        "chain": "Windows"
+      },
+      {
+        "id": "leader.go-top-bar",
+        "group": "leader",
+        "label": "Go to the top bar",
+        "keys": [
+          "Space w t"
+        ],
+        "macLabels": [
+          "Space w t"
+        ],
+        "page": "outside-code",
+        "chain": "Windows"
+      },
+      {
+        "id": "leader.go-run-header",
+        "group": "leader",
+        "label": "Go to the run header",
+        "keys": [
+          "Space w l"
+        ],
+        "macLabels": [
+          "Space w l"
+        ],
+        "page": "outside-code",
+        "chain": "Windows"
+      },
+      {
+        "id": "leader.go-conversation-toolbar",
+        "group": "leader",
+        "label": "Go to the conversation toolbar",
+        "keys": [
+          "Space w a"
+        ],
+        "macLabels": [
+          "Space w a"
+        ],
+        "page": "outside-code",
+        "chain": "Windows"
+      },
+      {
+        "id": "leader.go-conversation",
+        "group": "leader",
+        "label": "Go to the conversation",
+        "keys": [
+          "Space w c"
+        ],
+        "macLabels": [
+          "Space w c"
+        ],
+        "page": "outside-code",
+        "chain": "Windows"
+      },
+      {
+        "id": "leader.go-composer",
+        "group": "leader",
+        "label": "Go to the message box",
+        "keys": [
+          "Space w i"
+        ],
+        "macLabels": [
+          "Space w i"
+        ],
+        "page": "outside-code",
+        "chain": "Windows"
+      },
+      {
+        "id": "leader.go-details",
+        "group": "leader",
+        "label": "Go to the details",
+        "keys": [
+          "Space w d"
+        ],
+        "macLabels": [
+          "Space w d"
+        ],
+        "page": "outside-code",
+        "chain": "Windows"
+      },
+      {
+        "id": "leader.code-terminal",
+        "group": "leader",
+        "label": "Terminal beside the file",
+        "keys": [
+          "Space f t"
+        ],
+        "macLabels": [
+          "Space f t"
+        ],
+        "page": "code",
+        "chain": "Files"
+      },
+      {
+        "id": "leader.run-test",
+        "group": "leader",
+        "label": "Run the test under the cursor",
+        "keys": [
+          "Space t r"
+        ],
+        "macLabels": [
+          "Space t r"
+        ],
+        "page": "code",
+        "chain": "Tests"
+      },
+      {
+        "id": "leader.run-test-file",
+        "group": "leader",
+        "label": "Run this file’s tests",
+        "keys": [
+          "Space t t"
+        ],
+        "macLabels": [
+          "Space t t"
+        ],
+        "page": "code",
+        "chain": "Tests"
+      },
+      {
+        "id": "leader.run-task",
+        "group": "leader",
+        "label": "Run a task",
+        "keys": [
+          "Space r t"
+        ],
+        "macLabels": [
+          "Space r t"
+        ],
+        "page": "code",
+        "chain": "Run"
+      },
+      {
+        "id": "leader.file-symbols",
+        "group": "leader",
+        "label": "Symbols in this file",
+        "keys": [
+          "Space s s"
+        ],
+        "macLabels": [
+          "Space s s"
+        ],
+        "page": "code",
+        "chain": "Search"
+      },
+      {
+        "id": "leader.project-symbols",
+        "group": "leader",
+        "label": "Symbols in this project",
+        "keys": [
+          "Space s S"
+        ],
+        "macLabels": [
+          "Space s S"
+        ],
+        "page": "code",
+        "chain": "Search"
+      },
+      {
+        "id": "leader.replace-code",
+        "group": "leader",
+        "label": "Replace in files",
+        "keys": [
+          "Space s r"
+        ],
+        "macLabels": [
+          "Space s r"
+        ],
+        "chain": "Search",
+        "runs": "app.replace-code"
+      },
+      {
+        "id": "leader.problems",
+        "group": "leader",
+        "label": "Problems in this file",
+        "keys": [
+          "Space x x"
+        ],
+        "macLabels": [
+          "Space x x"
+        ],
+        "page": "code",
+        "chain": "Problems"
+      },
+      {
+        "id": "leader.inlay-hints",
+        "group": "leader",
+        "label": "Toggle inlay hints",
+        "keys": [
+          "Space u h"
+        ],
+        "macLabels": [
+          "Space u h"
+        ],
+        "page": "code",
+        "chain": "Toggles"
+      },
+      {
+        "id": "leader.comment",
+        "group": "leader",
+        "label": "Comment on these lines",
+        "keys": [
+          "Space c c"
+        ],
+        "macLabels": [
+          "Space c c"
+        ],
+        "page": "code",
+        "chain": "Code"
+      },
+      {
+        "id": "leader.code-action",
+        "group": "leader",
+        "label": "Code actions",
+        "keys": [
+          "Space c a"
+        ],
+        "macLabels": [
+          "Space c a"
+        ],
+        "page": "code",
+        "chain": "Code"
+      },
+      {
+        "id": "leader.rename",
+        "group": "leader",
+        "label": "Rename",
+        "keys": [
+          "Space c r"
+        ],
+        "macLabels": [
+          "Space c r"
+        ],
+        "page": "code",
+        "chain": "Code"
+      },
+      {
+        "id": "leader.organize-imports",
+        "group": "leader",
+        "label": "Organize imports",
+        "keys": [
+          "Space c o"
+        ],
+        "macLabels": [
+          "Space c o"
+        ],
+        "page": "code",
+        "chain": "Code"
+      },
+      {
+        "id": "leader.preview",
+        "group": "leader",
+        "label": "Preview this file",
+        "keys": [
+          "Space c p"
+        ],
+        "macLabels": [
+          "Space c p"
+        ],
+        "page": "code",
+        "chain": "Code"
+      },
+      {
+        "id": "leader.symbol-map",
+        "group": "leader",
+        "label": "Toggle symbols beside the code",
+        "keys": [
+          "Space c s"
+        ],
+        "macLabels": [
+          "Space c s"
+        ],
+        "page": "code",
+        "chain": "Code"
+      },
+      {
+        "id": "leader.call-hierarchy",
+        "group": "leader",
+        "label": "Calls to and from this function",
+        "keys": [
+          "Space c h"
+        ],
+        "macLabels": [
+          "Space c h"
+        ],
+        "page": "code",
+        "chain": "Code"
+      },
+      {
+        "id": "leader.restart-language-server",
+        "group": "leader",
+        "label": "Restart the language server",
+        "keys": [
+          "Space c R"
+        ],
+        "macLabels": [
+          "Space c R"
+        ],
+        "page": "code",
+        "chain": "Code"
+      },
+      {
+        "id": "leader.undo-files",
+        "group": "leader",
+        "label": "Undo that change in every file",
+        "keys": [
+          "Space c u"
+        ],
+        "macLabels": [
+          "Space c u"
+        ],
+        "page": "code",
+        "chain": "Code"
+      },
+      {
+        "id": "leader.comment-file",
+        "group": "leader",
+        "label": "Comment on this file",
+        "keys": [
+          "Space C"
+        ],
+        "macLabels": [
+          "Space C"
+        ],
+        "page": "code"
+      },
+      {
+        "id": "leader.explain",
+        "group": "leader",
+        "label": "Explain this",
+        "keys": [
+          "Space a e"
+        ],
+        "macLabels": [
+          "Space a e"
+        ],
+        "page": "code",
+        "chain": "Ask Visor"
+      },
+      {
+        "id": "leader.fix",
+        "group": "leader",
+        "label": "Fix this",
+        "keys": [
+          "Space a f"
+        ],
+        "macLabels": [
+          "Space a f"
+        ],
+        "page": "code",
+        "chain": "Ask Visor"
+      },
+      {
+        "id": "leader.side-chats",
+        "group": "leader",
+        "label": "Reopen side chat",
+        "keys": [
+          "Space a s"
+        ],
+        "macLabels": [
+          "Space a s"
+        ],
+        "page": "code",
+        "chain": "Ask Visor"
+      },
+      {
+        "id": "leader.close-tab",
+        "group": "leader",
+        "label": "Close tab",
+        "keys": [
+          "Space b d"
+        ],
+        "macLabels": [
+          "Space b d"
+        ],
+        "page": "code",
+        "chain": "Buffers"
+      },
+      {
+        "id": "leader.other-tab",
+        "group": "leader",
+        "label": "Other tab",
+        "keys": [
+          "Space b b",
+          "Space `"
+        ],
+        "macLabels": [
+          "Space b b",
+          "Space `"
+        ],
+        "page": "code",
+        "chain": "Buffers"
+      },
+      {
+        "id": "leader.close-other-tabs",
+        "group": "leader",
+        "label": "Close other tabs",
+        "keys": [
+          "Space b o"
+        ],
+        "macLabels": [
+          "Space b o"
+        ],
+        "page": "code",
+        "chain": "Buffers"
+      },
+      {
+        "id": "leader.close-left-tabs",
+        "group": "leader",
+        "label": "Close tabs to the left",
+        "keys": [
+          "Space b l"
+        ],
+        "macLabels": [
+          "Space b l"
+        ],
+        "page": "code",
+        "chain": "Buffers"
+      },
+      {
+        "id": "leader.close-right-tabs",
+        "group": "leader",
+        "label": "Close tabs to the right",
+        "keys": [
+          "Space b r"
+        ],
+        "macLabels": [
+          "Space b r"
+        ],
+        "page": "code",
+        "chain": "Buffers"
+      },
+      {
+        "id": "leader.reopen-tab",
+        "group": "leader",
+        "label": "Reopen closed tab",
+        "keys": [
+          "Space b u"
+        ],
+        "macLabels": [
+          "Space b u"
+        ],
+        "page": "code",
+        "chain": "Buffers"
+      },
+      {
+        "id": "leader.recent-files",
+        "group": "leader",
+        "label": "Recent files",
+        "keys": [
+          "Space f r"
+        ],
+        "macLabels": [
+          "Space f r"
+        ],
+        "page": "code",
+        "chain": "Files"
+      },
+      {
+        "id": "leader.new-file",
+        "group": "leader",
+        "label": "New file",
+        "keys": [
+          "Space f n"
+        ],
+        "macLabels": [
+          "Space f n"
+        ],
+        "page": "code",
+        "chain": "Files"
+      },
+      {
+        "id": "leader.list-tabs",
+        "group": "leader",
+        "label": "Open tabs",
+        "keys": [
+          "Space ,"
+        ],
+        "macLabels": [
+          "Space ,"
+        ],
+        "page": "code"
+      },
+      {
+        "id": "leader.next-tab",
+        "group": "leader",
+        "label": "Next tab",
+        "keys": [
+          "Space n"
+        ],
+        "macLabels": [
+          "Space n"
+        ],
+        "page": "code"
+      },
+      {
+        "id": "leader.previous-tab",
+        "group": "leader",
+        "label": "Previous tab",
+        "keys": [
+          "Space p"
+        ],
+        "macLabels": [
+          "Space p"
+        ],
+        "page": "code"
+      },
+      {
+        "id": "leader.definition",
+        "group": "leader",
+        "label": "Go to definition",
+        "keys": [
+          "Space D"
+        ],
+        "macLabels": [
+          "Space D"
+        ],
+        "page": "code"
+      },
+      {
+        "id": "leader.references",
+        "group": "leader",
+        "label": "Find references",
+        "keys": [
+          "Space r r"
+        ],
+        "macLabels": [
+          "Space r r"
+        ],
+        "page": "code",
+        "chain": "Run"
+      },
+      {
+        "id": "leader.hover",
+        "group": "leader",
+        "label": "Show the type here",
+        "keys": [
+          "Space k"
+        ],
+        "macLabels": [
+          "Space k"
+        ],
+        "page": "code"
+      },
+      {
+        "id": "leader.next-error",
+        "group": "leader",
+        "label": "Next error",
+        "keys": [
+          "Space ]"
+        ],
+        "macLabels": [
+          "Space ]"
+        ],
+        "page": "code"
+      },
+      {
+        "id": "leader.previous-error",
+        "group": "leader",
+        "label": "Previous error",
+        "keys": [
+          "Space ["
+        ],
+        "macLabels": [
+          "Space ["
+        ],
+        "page": "code"
+      },
+      {
+        "id": "leader.send-error",
+        "group": "leader",
+        "label": "Add this error to next message",
+        "keys": [
+          "Space E"
+        ],
+        "macLabels": [
+          "Space E"
+        ],
+        "page": "code"
+      },
+      {
+        "id": "leader.word-wrap",
+        "group": "leader",
+        "label": "Toggle word wrap",
+        "keys": [
+          "Space u w"
+        ],
+        "macLabels": [
+          "Space u w"
+        ],
+        "page": "code",
+        "chain": "UI"
+      },
+      {
+        "id": "leader.relative-numbers",
+        "group": "leader",
+        "label": "Toggle relative line numbers",
+        "keys": [
+          "Space u L"
+        ],
+        "macLabels": [
+          "Space u L"
+        ],
+        "page": "code",
+        "chain": "UI"
+      },
+      {
+        "id": "leader.indent-guides",
+        "group": "leader",
+        "label": "Toggle indent guides",
+        "keys": [
+          "Space u g"
+        ],
+        "macLabels": [
+          "Space u g"
+        ],
+        "page": "code",
+        "chain": "UI"
+      },
+      {
+        "id": "leader.blame",
+        "group": "leader",
+        "label": "Blame this line",
+        "keys": [
+          "Space g B"
+        ],
+        "macLabels": [
+          "Space g B"
+        ],
+        "page": "code",
+        "chain": "Git"
+      },
+      {
+        "id": "leader.file-diff",
+        "group": "leader",
+        "label": "Open this file’s changes in the diff",
+        "keys": [
+          "Space g D"
+        ],
+        "macLabels": [
+          "Space g D"
+        ],
+        "page": "code",
+        "chain": "Git"
+      },
+      {
+        "id": "leader.show-change",
+        "group": "leader",
+        "label": "Show what HEAD has here",
+        "keys": [
+          "Space g h p",
+          "Space g d"
+        ],
+        "macLabels": [
+          "Space g h p",
+          "Space g d"
+        ],
+        "page": "code",
+        "chain": "Changes"
+      },
+      {
+        "id": "leader.revert-change",
+        "group": "leader",
+        "label": "Revert this change",
+        "keys": [
+          "Space g h r"
+        ],
+        "macLabels": [
+          "Space g h r"
+        ],
+        "page": "code",
+        "chain": "Changes"
+      },
+      {
+        "id": "leader.accept-review",
+        "group": "leader",
+        "label": "Accept this change",
+        "keys": [
+          "Space a a"
+        ],
+        "macLabels": [
+          "Space a a"
+        ],
+        "page": "code",
+        "chain": "Review"
+      },
+      {
+        "id": "leader.reject-review",
+        "group": "leader",
+        "label": "Reject this change",
+        "keys": [
+          "Space a r"
+        ],
+        "macLabels": [
+          "Space a r"
+        ],
+        "page": "code",
+        "chain": "Review"
+      },
+      {
+        "id": "leader.accept-all-review",
+        "group": "leader",
+        "label": "Accept all changes",
+        "keys": [
+          "Space a A"
+        ],
+        "macLabels": [
+          "Space a A"
+        ],
+        "page": "code",
+        "chain": "Review"
+      },
+      {
+        "id": "leader.reject-all-review",
+        "group": "leader",
+        "label": "Reject all changes",
+        "keys": [
+          "Space a R"
+        ],
+        "macLabels": [
+          "Space a R"
+        ],
+        "page": "code",
+        "chain": "Review"
+      },
+      {
+        "id": "leader.keys",
+        "group": "leader",
+        "label": "All keys",
+        "keys": [
+          "Space ?"
+        ],
+        "macLabels": [
+          "Space ?"
+        ]
+      },
+      {
+        "id": "leader.composer",
+        "group": "leader",
+        "label": "Focus the message box",
+        "keys": [
+          "i"
+        ],
+        "macLabels": [
+          "i"
+        ]
+      },
+      {
+        "id": "leader.back",
+        "group": "leader",
+        "label": "Back",
+        "keys": [
+          "Ctrl+o"
+        ],
+        "macLabels": [
+          "⌃O"
+        ]
+      },
+      {
+        "id": "leader.forward",
+        "group": "leader",
+        "label": "Forward",
+        "keys": [
+          "Ctrl+i"
+        ],
+        "macLabels": [
+          "⌃I"
+        ]
+      },
+      {
+        "id": "scroll.top",
+        "group": "scrolling",
+        "label": "Top",
+        "keys": [
+          "g g"
+        ],
+        "macLabels": [
+          "g g"
+        ]
+      },
+      {
+        "id": "scroll.bottom",
+        "group": "scrolling",
+        "label": "Bottom",
+        "keys": [
+          "G"
+        ],
+        "macLabels": [
+          "G"
+        ]
+      },
+      {
+        "id": "scroll.next-item",
+        "group": "scrolling",
+        "label": "Next message or file",
+        "keys": [
+          "}"
+        ],
+        "macLabels": [
+          "}"
+        ]
+      },
+      {
+        "id": "scroll.previous-item",
+        "group": "scrolling",
+        "label": "Previous message or file",
+        "keys": [
+          "{"
+        ],
+        "macLabels": [
+          "{"
+        ]
+      },
+      {
+        "id": "scroll.next-section",
+        "group": "scrolling",
+        "label": "Next turn",
+        "keys": [
+          "] ]"
+        ],
+        "macLabels": [
+          "] ]"
+        ]
+      },
+      {
+        "id": "scroll.previous-section",
+        "group": "scrolling",
+        "label": "Previous turn",
+        "keys": [
+          "[ ["
+        ],
+        "macLabels": [
+          "[ ["
+        ]
+      },
+      {
+        "id": "list.move-up",
+        "group": "app",
+        "label": "Move the focused project or row up",
+        "keys": [
+          "Alt+ArrowUp"
+        ],
+        "macLabels": [
+          "⌥↑"
+        ]
+      },
+      {
+        "id": "list.move-down",
+        "group": "app",
+        "label": "Move the focused project or row down",
+        "keys": [
+          "Alt+ArrowDown"
+        ],
+        "macLabels": [
+          "⌥↓"
+        ]
+      },
+      {
+        "id": "picker.next",
+        "group": "pickers",
+        "label": "Next result",
+        "keys": [
+          "Ctrl+n",
+          "Ctrl+j"
+        ],
+        "macLabels": [
+          "⌃N",
+          "⌃J"
+        ]
+      },
+      {
+        "id": "picker.previous",
+        "group": "pickers",
+        "label": "Previous result",
+        "keys": [
+          "Ctrl+p",
+          "Ctrl+k"
+        ],
+        "macLabels": [
+          "⌃P",
+          "⌃K"
+        ]
+      },
+      {
+        "id": "picker.close",
+        "group": "pickers",
+        "label": "Close",
+        "keys": [
+          "Ctrl+c"
+        ],
+        "macLabels": [
+          "⌃C"
+        ]
+      },
+      {
+        "id": "picker.preview-down",
+        "group": "pickers",
+        "label": "Scroll the preview down",
+        "keys": [
+          "Ctrl+d"
+        ],
+        "macLabels": [
+          "⌃D"
+        ]
+      },
+      {
+        "id": "picker.preview-up",
+        "group": "pickers",
+        "label": "Scroll the preview up",
+        "keys": [
+          "Ctrl+u"
+        ],
+        "macLabels": [
+          "⌃U"
+        ]
+      },
+      {
+        "id": "picker.toggle-match",
+        "group": "pickers",
+        "label": "Keep or leave out a match",
+        "keys": [
+          "Alt+x"
+        ],
+        "macLabels": [
+          "⌥X"
+        ]
+      },
+      {
+        "id": "picker.replace",
+        "group": "pickers",
+        "label": "Replace",
+        "keys": [
+          "Mod+Enter"
+        ],
+        "macLabels": [
+          "⌘↵"
+        ]
+      },
+      {
+        "id": "picker.undo-replace",
+        "group": "pickers",
+        "label": "Undo the replace",
+        "keys": [
+          "Alt+u"
+        ],
+        "macLabels": [
+          "⌥U"
+        ]
+      },
+      {
+        "id": "picker.match-case",
+        "group": "pickers",
+        "label": "Match case",
+        "keys": [
+          "Alt+c"
+        ],
+        "macLabels": [
+          "⌥C"
+        ]
+      },
+      {
+        "id": "picker.whole-word",
+        "group": "pickers",
+        "label": "Whole word",
+        "keys": [
+          "Alt+w"
+        ],
+        "macLabels": [
+          "⌥W"
+        ]
+      },
+      {
+        "id": "edit.stop-command",
+        "group": "editing",
+        "label": "Stop shell command",
+        "keys": [
+          "Ctrl+c"
+        ],
+        "macLabels": [
+          "⌃C"
+        ]
+      },
+      {
+        "id": "edit.send",
+        "group": "editing",
+        "label": "Send a message",
+        "keys": [
+          "Enter",
+          "Mod+Enter",
+          "Ctrl+Enter"
+        ],
+        "macLabels": [
+          "↵",
+          "⌘↵",
+          "⌃↵"
+        ],
+        "page": "composer"
+      },
+      {
+        "id": "edit.stash",
+        "group": "editing",
+        "label": "Stash the draft, or bring it back",
+        "keys": [
+          "Alt+s"
+        ],
+        "macLabels": [
+          "⌥S"
+        ],
+        "page": "composer"
+      },
+      {
+        "id": "edit.save",
+        "group": "editing",
+        "label": "Save a task or cron",
+        "keys": [
+          "Mod+Enter",
+          "Ctrl+Enter"
+        ],
+        "macLabels": [
+          "⌘↵",
+          "⌃↵"
+        ],
+        "page": "forms"
+      },
+      {
+        "id": "edit.bold",
+        "group": "editing",
+        "label": "Bold",
+        "keys": [
+          "Mod+b"
+        ],
+        "macLabels": [
+          "⌘B"
+        ]
+      },
+      {
+        "id": "edit.italic",
+        "group": "editing",
+        "label": "Italic",
+        "keys": [
+          "Mod+i"
+        ],
+        "macLabels": [
+          "⌘I"
+        ]
+      },
+      {
+        "id": "edit.code",
+        "group": "editing",
+        "label": "Inline code",
+        "keys": [
+          "Mod+e"
+        ],
+        "macLabels": [
+          "⌘E"
+        ]
+      },
+      {
+        "id": "edit.link",
+        "group": "editing",
+        "label": "Link",
+        "keys": [
+          "Mod+k"
+        ],
+        "macLabels": [
+          "⌘K"
+        ]
+      },
+      {
+        "id": "insert.leave",
+        "group": "insert",
+        "label": "Leave insert mode",
+        "keys": [
+          "j j",
+          "h h"
+        ],
+        "macLabels": [
+          "j j",
+          "h h"
+        ]
+      }
+    ],
+    "instanceSwitchLimit": 9
+  },
+  "keyRules": {
+    "kinds": {
+      "app": "typing",
+      "mac": "menu",
+      "navigation": "plain",
+      "leader": "plain",
+      "scrolling": "plain",
+      "pickers": "typing",
+      "editing": "typing",
+      "resizing": "plain",
+      "insert": "plain"
+    },
+    "maxChords": 4,
+    "maxKeysPerAction": 4,
+    "sequenceMs": 800,
+    "reserved": [
+      "Enter",
+      "Escape",
+      "Tab",
+      "Backspace",
+      "Delete"
+    ],
+    "editing": [
+      "c",
+      "v",
+      "x",
+      "a",
+      "z"
+    ],
+    "ownPlainKey": {
+      "edit.send": "Enter",
+      "editor.accept-suggestion": "Tab"
+    },
+    "groupLooks": {
+      "app": {
+        "icon": "LayoutGrid"
+      },
+      "mac": {
+        "icon": "SquareTerminal"
+      },
+      "navigation": {
+        "icon": "Compass"
+      },
+      "leader": {
+        "icon": "Keyboard"
+      },
+      "scrolling": {
+        "icon": "ArrowUpDown"
+      },
+      "pickers": {
+        "icon": "Search"
+      },
+      "editing": {
+        "icon": "PenLine"
+      },
+      "resizing": {
+        "icon": "MoveHorizontal"
+      },
+      "insert": {
+        "icon": "TextCursorInput"
+      }
+    },
+    "terminalActions": [
+      "app.terminal",
+      "app.code-terminal",
+      "leader.terminal",
+      "leader.code-terminal"
+    ]
   },
   "weatherWords": {
     "sunny": "sunny",
@@ -7674,7 +9867,8 @@
       "24h": "last 24 hours",
       "1w": "last week",
       "30d": "last 30 days"
-    }
+    },
+    "pollMs": 60000
   },
   "workspaceRuntimes": [
     "host",
@@ -8087,6 +10281,11 @@
       "reply",
       "completed",
       "done"
+    ],
+    "instructionsFileStates": [
+      "ready",
+      "missing",
+      "unreadable"
     ]
   },
   "slashCommands": {
@@ -8153,6 +10352,14 @@
     }
   },
   "skillCommand": "skill:",
+  "skillBlock": "^<skill name=\"([^\"]+)\" location=\"([^\"]+)\">\\n([\\s\\S]*?)\\n<\\/skill>(?:\\n\\n([\\s\\S]+))?$",
+  "commentIds": {
+    "line": "(?m)^(### \\d+\\. .*)\\n<!-- comment: ([\\w-]{1,64}) -->$",
+    "hints": [
+      "<!-- Each comment below has its id under its heading. Once you have dealt with one, call `comment` with action `resolve`, that id and a short reason. -->",
+      "<!-- Each comment below has its id under its heading. Once you have dealt with one, call `resolve_comment` with that id and a short reason. -->"
+    ]
+  },
   "reviewerStates": [
     "requested",
     "approved",
@@ -8251,6 +10458,41 @@
     "rise": 0.18,
     "fall": 0.36
   },
+  "windowOpacity": {
+    "min": 0,
+    "max": 1
+  },
+  "sidebarLimits": {
+    "navigation": {
+      "min": 220,
+      "max": 480,
+      "default": 320
+    },
+    "details": {
+      "min": 300,
+      "max": 640,
+      "default": 380
+    }
+  },
+  "desktopLayout": {
+    "pageWidth": 960,
+    "mainRoom": 480,
+    "conversationRoom": 420,
+    "home": {
+      "row": 46,
+      "gap": 16,
+      "wide": 752,
+      "widest": 1200
+    },
+    "page": 1080,
+    "pageWide": 1320,
+    "asideBreakpoint": 1000,
+    "jiraColumn": 240
+  },
+  "sidePanes": {
+    "min": 320,
+    "deviceWidth": 400
+  },
   "thinkingFold": {
     "lines": 4,
     "characters": 480
@@ -8303,6 +10545,39 @@
     },
     "entryLength": "Longest entry",
     "projectBudget": "Memory budget"
+  },
+  "memoryBudgets": {
+    "defaults": {
+      "memory": 5000,
+      "user": 5000,
+      "project": 5000,
+      "soul": 8000
+    },
+    "range": {
+      "min": 1000,
+      "max": 20000,
+      "step": 100
+    },
+    "settings": {
+      "memory": "memoryBudget",
+      "user": "userMemoryBudget",
+      "project": "projectMemoryBudget",
+      "soul": "soulBudget"
+    },
+    "entry": {
+      "min": 500,
+      "max": 8000,
+      "step": 25,
+      "default": 1000
+    },
+    "entrySetting": "memoryEntryLength",
+    "projectInstructions": {
+      "min": 10000,
+      "max": 200000,
+      "step": 1000,
+      "default": 60000
+    },
+    "charactersPerToken": 4
   },
   "readable": {
     "surfaces": [
@@ -8460,6 +10735,7 @@
       ],
       "VISOR_NOTICE": []
     },
+    "approvalCategory": "VISOR_APPROVAL",
     "placeholder": {
       "title": "Visor",
       "body": "Open Visor to see what's new."
@@ -8610,5 +10886,1471 @@
     "unavailable": "This build of Visor has no Sentry address, so it can't send reports.",
     "blocked": "{variable} is set in the environment Visor runs in, so reports stay off. Remove it and restart Visor to turn them on.",
     "canStop": "Turn it off any time and Visor stops sending right away."
+  },
+  "browserPicks": {
+    "most": 4,
+    "maxHtml": 1500,
+    "receiver": {
+      "pollMs": 2000,
+      "leaseMs": 8000,
+      "receiptMs": 300000,
+      "receipts": 128
+    }
+  },
+  "deviceInputBatch": 64,
+  "reviewStage": "review",
+  "stageCanvas": {
+    "slot": 104,
+    "laneDrop": 168,
+    "laneGutter": 48
+  },
+  "workflowLimits": {
+    "stages": 24,
+    "instructions": 8000
+  },
+  "defaultWorkflowConfig": {
+    "stages": [
+      {
+        "id": "research",
+        "name": "Research",
+        "instructions": "Read the ticket and the repository (AGENTS.md, relevant code, recent history). Work out the acceptance criteria, the affected code, the risks and a short plan. Decide whether the problem needs reproducing before changing code, and whether any code change is needed at all.",
+        "commands": [],
+        "enabled": true,
+        "readOnly": true,
+        "skippable": false,
+        "requiresPullRequest": false,
+        "movesJira": false,
+        "returnsTo": []
+      },
+      {
+        "id": "branch",
+        "name": "Branch",
+        "instructions": "Choose a branch name that starts with the ticket key, for example `PROJ-123-short-description`, based on the default branch. Decide which local services this task needs: any UI check needs its client and the APIs it depends on. `prepare_workspace` names the ones the repository can run when you pass none or one it lacks. The worktree is created next.",
+        "commands": [],
+        "enabled": true,
+        "readOnly": true,
+        "skippable": false,
+        "requiresPullRequest": false,
+        "movesJira": false,
+        "returnsTo": []
+      },
+      {
+        "id": "reproduce",
+        "name": "Reproduce",
+        "instructions": "Call `prepare_workspace` with the branch and services you chose. Then reproduce the problem in the worktree (tests, scripts or the browser) and record what you observed.",
+        "commands": [],
+        "enabled": true,
+        "readOnly": false,
+        "skippable": true,
+        "requiresPullRequest": false,
+        "movesJira": false,
+        "returnsTo": []
+      },
+      {
+        "id": "implement",
+        "name": "Implement",
+        "instructions": "Make the change in the worktree. Keep it focused on the ticket. Call `prepare_workspace` first if the worktree does not exist yet. Follow the repository's AGENTS.md and the conventions of the code you touch.",
+        "commands": [],
+        "enabled": true,
+        "readOnly": false,
+        "skippable": false,
+        "requiresPullRequest": false,
+        "movesJira": false,
+        "returnsTo": []
+      },
+      {
+        "id": "validate",
+        "name": "Validate",
+        "instructions": "Run the checks that cover what you changed: typecheck, lint and tests for the projects you touched, and a browser check for UI work. Fix what they find and rerun only what failed. Skip full-suite runs; CI runs everything on the pull request and Babysit fixes what it finds. For browser checks, call `prepare_workspace` once for setup, then manage services as its report says. After changing API source, migrations or env files, run `managed restart` for that service; dev servers may not reload them.",
+        "commands": [],
+        "enabled": true,
+        "readOnly": false,
+        "skippable": false,
+        "requiresPullRequest": false,
+        "movesJira": false,
+        "returnsTo": [
+          "implement"
+        ]
+      },
+      {
+        "id": "review",
+        "name": "Review",
+        "instructions": "Get an independent review of the full branch diff, using a reviewer agent your instructions list when one exists. Address the findings that matter and say which ones you left and why. Then read every comment the branch adds and delete the ones that restate what the code plainly does; keep a comment only when it says why, or something a reader couldn't tell from the code. Leave comments the branch didn't add alone. If the review shows the change misses an acceptance criterion or needs real rework, go back to implement with `stage` action `return` instead of patching it here.",
+        "commands": [],
+        "enabled": true,
+        "readOnly": false,
+        "skippable": false,
+        "requiresPullRequest": false,
+        "movesJira": false,
+        "returnsTo": [
+          "implement",
+          "validate"
+        ]
+      },
+      {
+        "id": "publish",
+        "name": "Publish",
+        "instructions": "Read the `pr-description` skill first and follow it for the description. Commit the change with a short message, push the branch and open the pull request with `gh pr create`, then call `link` with kind `pull_request`. When this item already has a pull request, push to its branch and update the description instead of opening another; a stacked part opens its pull request with the `gh-stack` skill so it targets the part below. If the ticket should move on in Jira now, do it with `jira issue move` alone, and never comment on the ticket. Never push the default branch.",
+        "commands": [],
+        "enabled": true,
+        "readOnly": false,
+        "skippable": false,
+        "requiresPullRequest": true,
+        "movesJira": true,
+        "returnsTo": [
+          "implement",
+          "validate",
+          "review"
+        ]
+      },
+      {
+        "id": "babysit",
+        "name": "Babysit",
+        "instructions": "Read the `pr-babysit` skill and follow it to drive the PR to green: watch `gh pr checks` and `gh pr view`, fix CI failures and actionable review feedback, and push again until checks pass. If the branch needs a rebase, do it with the `merge-conflict` skill, which also resolves its conflicts. Never merge the PR. If feedback or a re-read of the ticket shows a missed acceptance criterion, go back with `stage` action `return` rather than patching it here. When the ticket ships as stacked parts and this part is green, start the next one by returning to implement with `nextBranch`.",
+        "commands": [],
+        "enabled": true,
+        "readOnly": false,
+        "skippable": false,
+        "requiresPullRequest": false,
+        "movesJira": true,
+        "returnsTo": [
+          "implement",
+          "validate",
+          "review",
+          "publish"
+        ]
+      }
+    ],
+    "jira": {
+      "moveTo": []
+    },
+    "pullRequests": {
+      "draft": false
+    }
+  },
+  "backupKeep": {
+    "min": 1,
+    "max": 20
+  },
+  "backupRestartWaitMs": 300000,
+  "themeEditor": {
+    "paletteLabels": [
+      {
+        "key": "bg",
+        "label": "Background"
+      },
+      {
+        "key": "sidebar",
+        "label": "Sidebar"
+      },
+      {
+        "key": "panel",
+        "label": "Panels"
+      },
+      {
+        "key": "panelDark",
+        "label": "Inset panels"
+      },
+      {
+        "key": "panelLight",
+        "label": "Raised panels"
+      },
+      {
+        "key": "border",
+        "label": "Borders"
+      },
+      {
+        "key": "borderSubtle",
+        "label": "Faint borders"
+      },
+      {
+        "key": "text",
+        "label": "Text"
+      },
+      {
+        "key": "muted",
+        "label": "Secondary text"
+      },
+      {
+        "key": "dim",
+        "label": "Faint text"
+      },
+      {
+        "key": "accent",
+        "label": "Accent"
+      },
+      {
+        "key": "teal",
+        "label": "Teal"
+      },
+      {
+        "key": "blue",
+        "label": "Blue"
+      },
+      {
+        "key": "cyan",
+        "label": "Cyan"
+      },
+      {
+        "key": "green",
+        "label": "Green"
+      },
+      {
+        "key": "yellow",
+        "label": "Yellow"
+      },
+      {
+        "key": "orange",
+        "label": "Orange"
+      },
+      {
+        "key": "red",
+        "label": "Red"
+      },
+      {
+        "key": "purple",
+        "label": "Purple"
+      },
+      {
+        "key": "string",
+        "label": "Strings and inline code"
+      }
+    ],
+    "syntaxThemes": [
+      {
+        "id": "dark-plus",
+        "name": "Dark Plus",
+        "scheme": "dark"
+      },
+      {
+        "id": "one-dark-pro",
+        "name": "One Dark Pro",
+        "scheme": "dark"
+      },
+      {
+        "id": "dracula",
+        "name": "Dracula",
+        "scheme": "dark"
+      },
+      {
+        "id": "catppuccin-mocha",
+        "name": "Catppuccin Mocha",
+        "scheme": "dark"
+      },
+      {
+        "id": "tokyo-night",
+        "name": "Tokyo Night",
+        "scheme": "dark"
+      },
+      {
+        "id": "gruvbox-dark-medium",
+        "name": "Gruvbox Dark",
+        "scheme": "dark"
+      },
+      {
+        "id": "nord",
+        "name": "Nord",
+        "scheme": "dark"
+      },
+      {
+        "id": "rose-pine",
+        "name": "Rosé Pine",
+        "scheme": "dark"
+      },
+      {
+        "id": "github-dark",
+        "name": "GitHub Dark",
+        "scheme": "dark"
+      },
+      {
+        "id": "catppuccin-latte",
+        "name": "Catppuccin Latte",
+        "scheme": "light"
+      },
+      {
+        "id": "github-light",
+        "name": "GitHub Light",
+        "scheme": "light"
+      },
+      {
+        "id": "solarized-light",
+        "name": "Solarized Light",
+        "scheme": "light"
+      },
+      {
+        "id": "one-light",
+        "name": "One Light",
+        "scheme": "light"
+      }
+    ],
+    "maxName": 40
+  },
+  "mcpTiers": {
+    "read": {
+      "label": "Read",
+      "description": "Only tools that look things up."
+    },
+    "act": {
+      "label": "Act",
+      "description": "Also tools that change things: the browser, memory, todos, calendar, Home Assistant and Google Workspace."
+    },
+    "automation": {
+      "label": "Automation",
+      "description": "Everything, including starting chats, crons, your scripts and the login vault."
+    }
+  },
+  "editors": {
+    "choices": [
+      {
+        "id": "system",
+        "name": "System default",
+        "description": "Projects open in Finder. Files use their default app.",
+        "remoteOverSsh": false
+      },
+      {
+        "id": "vscode",
+        "name": "VS Code",
+        "remoteOverSsh": true,
+        "remoteNeeds": "Requires VS Code’s Remote - SSH extension."
+      },
+      {
+        "id": "zed",
+        "name": "Zed",
+        "remoteOverSsh": true
+      },
+      {
+        "id": "neovim",
+        "name": "Neovim",
+        "description": "Files open in a new tab of your multiplexer through Multiplexer Links.",
+        "remoteOverSsh": false
+      }
+    ],
+    "sshHost": {
+      "max": 253,
+      "pattern": "^(?:[A-Za-z0-9_][A-Za-z0-9_.-]*@)?[A-Za-z0-9_][A-Za-z0-9_.-]*$"
+    },
+    "targetPath": "/api/code/editor-target",
+    "launchTimeoutMs": 15000
+  },
+  "settingsSections": {
+    "groups": [
+      "General",
+      "AI",
+      "Work",
+      "Connections",
+      "This computer",
+      "Advanced"
+    ],
+    "sections": [
+      {
+        "id": "account",
+        "group": "General",
+        "title": "Account",
+        "icon": "CircleUser",
+        "brand": false,
+        "terms": [
+          "profile",
+          "password",
+          "sign out",
+          "owner",
+          "2fa",
+          "passkey",
+          "oidc",
+          "sso"
+        ],
+        "settings": [
+          {
+            "id": "profile.name",
+            "label": "Name"
+          },
+          {
+            "id": "account.signIn",
+            "label": "Sign-in"
+          },
+          {
+            "id": "account.password",
+            "label": "Change password"
+          },
+          {
+            "id": "account.security",
+            "label": "Additional sign-in methods"
+          },
+          {
+            "id": "account.twoFactor",
+            "label": "Two-factor authentication"
+          },
+          {
+            "id": "account.passkeys",
+            "label": "Passkeys"
+          },
+          {
+            "id": "account.oidc",
+            "label": "Single sign-on (OIDC)"
+          },
+          {
+            "id": "account.localTrust",
+            "label": "Device sign-in"
+          },
+          {
+            "id": "account.setup",
+            "label": "Setup"
+          }
+        ]
+      },
+      {
+        "id": "appearance",
+        "group": "General",
+        "title": "Appearance",
+        "icon": "Palette",
+        "brand": false,
+        "terms": [
+          "colors",
+          "dark",
+          "light",
+          "density",
+          "pets",
+          "bubbles",
+          "chat layout",
+          "thinking",
+          "reasoning"
+        ],
+        "settings": [
+          {
+            "id": "appearance.theme",
+            "label": "Theme"
+          },
+          {
+            "id": "appearance.pets",
+            "label": "Working pets"
+          },
+          {
+            "id": "appearance.sides",
+            "label": "Messages on opposite sides"
+          },
+          {
+            "id": "showThinking",
+            "label": "Show thinking"
+          },
+          {
+            "id": "appearance.sidebar",
+            "label": "Sidebar"
+          }
+        ]
+      },
+      {
+        "id": "keyboard",
+        "group": "General",
+        "title": "Keyboard",
+        "icon": "Keyboard",
+        "brand": false,
+        "terms": [
+          "shortcuts",
+          "keybindings",
+          "vim",
+          "leader"
+        ],
+        "settings": [
+          {
+            "id": "keyboard.vim",
+            "label": "Vim mode"
+          },
+          {
+            "id": "keyboard.keys",
+            "label": "Keys"
+          }
+        ]
+      },
+      {
+        "id": "editor",
+        "group": "General",
+        "title": "Editor",
+        "icon": "FilePenLine",
+        "brand": false,
+        "terms": [
+          "code",
+          "indent",
+          "ssh",
+          "neovim"
+        ],
+        "settings": [
+          {
+            "id": "editor.enabled",
+            "label": "Edit files in Visor"
+          },
+          {
+            "id": "editor.formatOnSave",
+            "label": "Format on save"
+          },
+          {
+            "id": "editor.autosave",
+            "label": "Autosave"
+          },
+          {
+            "id": "editor.copilot",
+            "label": "Copilot suggestions"
+          },
+          {
+            "id": "editor.wordWrap",
+            "label": "Word wrap"
+          },
+          {
+            "id": "editor.relativeNumbers",
+            "label": "Relative line numbers"
+          },
+          {
+            "id": "editor.indentGuides",
+            "label": "Indent guides"
+          },
+          {
+            "id": "editor.breadcrumbs",
+            "label": "Breadcrumbs"
+          },
+          {
+            "id": "editor.languages",
+            "label": "Languages"
+          },
+          {
+            "id": "editor.vimMappings",
+            "label": "Vim mappings"
+          },
+          {
+            "id": "editor.preferred",
+            "label": "Preferred editor"
+          }
+        ]
+      },
+      {
+        "id": "notifications",
+        "group": "General",
+        "title": "Notifications",
+        "icon": "Bell",
+        "brand": false,
+        "terms": [
+          "push",
+          "bell",
+          "alerts",
+          "apns",
+          "iphone",
+          "apple",
+          "relay",
+          "cloudflare"
+        ],
+        "settings": [
+          {
+            "id": "push.system",
+            "label": "System alerts"
+          },
+          {
+            "id": "push.apns",
+            "label": "iPhone notifications"
+          },
+          {
+            "id": "eventReminder",
+            "label": "Default event reminder"
+          },
+          {
+            "id": "eventNotifications",
+            "label": "Event reminders"
+          },
+          {
+            "id": "todoNotifications",
+            "label": "Todo reminders"
+          }
+        ]
+      },
+      {
+        "id": "calendars",
+        "group": "General",
+        "title": "Calendars",
+        "icon": "CalendarDays",
+        "brand": false,
+        "terms": [
+          "hidden calendars",
+          "google",
+          "home assistant",
+          "events",
+          "calendar colors",
+          "icons"
+        ],
+        "settings": [
+          {
+            "id": "newEventCalendar",
+            "label": "New events go to"
+          }
+        ]
+      },
+      {
+        "id": "sidebar",
+        "group": "General",
+        "title": "Sidebar",
+        "icon": "PanelLeft",
+        "brand": false,
+        "terms": [
+          "rail",
+          "divider",
+          "order",
+          "features",
+          "turn off",
+          "hide"
+        ],
+        "settings": [
+          {
+            "id": "sidebar.chat",
+            "label": "Chats"
+          },
+          {
+            "id": "sidebar.work",
+            "label": "Work"
+          },
+          {
+            "id": "sidebar.todos",
+            "label": "Todos"
+          },
+          {
+            "id": "sidebar.calendar",
+            "label": "Calendar"
+          },
+          {
+            "id": "sidebar.code",
+            "label": "Code"
+          },
+          {
+            "id": "sidebar.github",
+            "label": "GitHub"
+          },
+          {
+            "id": "sidebar.jira",
+            "label": "Jira"
+          },
+          {
+            "id": "sidebar.bot",
+            "label": "Bot"
+          },
+          {
+            "id": "sidebar.servers",
+            "label": "Servers"
+          },
+          {
+            "id": "sidebar.usage",
+            "label": "Usage"
+          },
+          {
+            "id": "sidebar.addDivider",
+            "label": "Add divider"
+          },
+          {
+            "id": "sidebar.reset",
+            "label": "Reset to default"
+          }
+        ]
+      },
+      {
+        "id": "models",
+        "group": "AI",
+        "title": "Models",
+        "icon": "Brain",
+        "brand": false,
+        "terms": [
+          "claude",
+          "openai",
+          "prompt cache",
+          "favorites",
+          "hidden models"
+        ],
+        "settings": [
+          {
+            "id": "models.default",
+            "label": "Default model"
+          },
+          {
+            "id": "thinkingLevel",
+            "label": "Thinking"
+          },
+          {
+            "id": "fastMode",
+            "label": "Fast mode"
+          },
+          {
+            "id": "promptCache",
+            "label": "Keep conversations cached for"
+          },
+          {
+            "id": "provider",
+            "label": "Provider ID"
+          },
+          {
+            "id": "model",
+            "label": "Model ID"
+          },
+          {
+            "id": "models.picker",
+            "label": "Models in the picker"
+          }
+        ]
+      },
+      {
+        "id": "instructions",
+        "group": "AI",
+        "title": "Instructions and subagents",
+        "icon": "ScrollText",
+        "brand": false,
+        "terms": [
+          "global instructions",
+          "system prompt",
+          "rules",
+          "prompt",
+          "agents",
+          "project",
+          "councils",
+          "best of n",
+          "bestOfN"
+        ],
+        "settings": [
+          {
+            "id": "instructions.files",
+            "label": "AGENTS.md"
+          },
+          {
+            "id": "instructions.subagents",
+            "label": "Subagents"
+          },
+          {
+            "id": "instructions.councils",
+            "label": "Councils"
+          },
+          {
+            "id": "agentsRoot",
+            "label": "Agents directory"
+          },
+          {
+            "id": "projectInstructionsLimit",
+            "label": "Project instructions length"
+          }
+        ]
+      },
+      {
+        "id": "memory",
+        "group": "AI",
+        "title": "Memory",
+        "icon": "BookBookmark",
+        "brand": false,
+        "terms": [
+          "USER.md",
+          "MEMORY.md",
+          "SOUL.md",
+          "notes",
+          "remember",
+          "review",
+          "outdated",
+          "flagged",
+          "budget",
+          "limit",
+          "characters",
+          "tokens"
+        ],
+        "settings": [
+          {
+            "id": "memory.enabled",
+            "label": "Memory"
+          },
+          {
+            "id": "memory.review",
+            "label": "Review on a schedule"
+          },
+          {
+            "id": "memory.list",
+            "label": "Memories"
+          },
+          {
+            "id": "memory.budgets",
+            "label": "Memory budget"
+          },
+          {
+            "id": "memory.budgets.entry",
+            "label": "Longest entry"
+          }
+        ]
+      },
+      {
+        "id": "providers",
+        "group": "AI",
+        "title": "Providers",
+        "icon": "KeyRound",
+        "brand": false,
+        "terms": [
+          "sign in",
+          "sign out",
+          "login",
+          "api key",
+          "accounts"
+        ],
+        "settings": [
+          {
+            "id": "models.providers",
+            "label": "Providers"
+          }
+        ]
+      },
+      {
+        "id": "image-generation",
+        "group": "AI",
+        "title": "Image generation",
+        "icon": "Image",
+        "brand": false,
+        "terms": [
+          "images",
+          "chatgpt"
+        ],
+        "settings": [
+          {
+            "id": "models.images",
+            "label": "Image generation"
+          }
+        ],
+        "shownWhen": "imageGeneration"
+      },
+      {
+        "id": "tools",
+        "group": "AI",
+        "title": "Tools, skills and MCP",
+        "icon": "Blocks",
+        "brand": false,
+        "terms": [
+          "folders",
+          "brave",
+          "firecrawl"
+        ],
+        "settings": [
+          {
+            "id": "webSearchProvider",
+            "label": "Web search"
+          },
+          {
+            "id": "webFetchProvider",
+            "label": "Reading web pages"
+          },
+          {
+            "id": "disabledTools",
+            "label": "Tools"
+          },
+          {
+            "id": "disabledSkills",
+            "label": "Skills"
+          },
+          {
+            "id": "disabledMcpServers",
+            "label": "MCP servers"
+          },
+          {
+            "id": "skillsRoot",
+            "label": "Skills directory"
+          },
+          {
+            "id": "mcp.clients",
+            "label": "MCP clients"
+          }
+        ]
+      },
+      {
+        "id": "workflow",
+        "group": "Work",
+        "title": "Workflow",
+        "icon": "Workflow",
+        "brand": false,
+        "terms": [
+          "manual",
+          "auto",
+          "cleanup",
+          "retention",
+          "cron",
+          "heartbeat",
+          "budget",
+          "cost"
+        ],
+        "settings": [
+          {
+            "id": "workflowDefaultMode",
+            "label": "Default mode for new tasks"
+          },
+          {
+            "id": "jiraEnabled",
+            "label": "Start assigned Jira tickets automatically"
+          },
+          {
+            "id": "jiraIntervalMs",
+            "label": "Check Jira every (seconds)"
+          },
+          {
+            "id": "automaticRunsPaused",
+            "label": "Pause automatic runs"
+          },
+          {
+            "id": "automaticSpendCap",
+            "label": "Daily spend cap for automatic runs"
+          },
+          {
+            "id": "botChatRetentionDays",
+            "label": "Keep bot chats (days)"
+          },
+          {
+            "id": "projectChatRetentionDays",
+            "label": "Keep project chats (days)"
+          }
+        ]
+      },
+      {
+        "id": "stages",
+        "group": "Work",
+        "title": "Workflow stages",
+        "icon": "ListChecks",
+        "brand": false,
+        "terms": [
+          "prompts",
+          "instructions",
+          "skills",
+          "validation",
+          "commands",
+          "pull requests",
+          "drafts",
+          "jira",
+          "import",
+          "export",
+          "pipeline",
+          "read-only"
+        ],
+        "settings": [
+          {
+            "id": "stages.workflows",
+            "label": "Workflows"
+          },
+          {
+            "id": "stages.file",
+            "label": "Import or export a workflow file"
+          },
+          {
+            "id": "stages.list",
+            "label": "Stages"
+          },
+          {
+            "id": "stages.stage",
+            "label": "What the agent is told"
+          },
+          {
+            "id": "stages.commands",
+            "label": "Commands that check the work"
+          },
+          {
+            "id": "stages.rules",
+            "label": "What Visor enforces here"
+          },
+          {
+            "id": "stages.council",
+            "label": "Council"
+          },
+          {
+            "id": "stages.returns",
+            "label": "Can go back to"
+          },
+          {
+            "id": "stages.kind",
+            "label": "What this stage does"
+          },
+          {
+            "id": "stages.handsBackAfter",
+            "label": "A run hands back after"
+          },
+          {
+            "id": "stages.draft",
+            "label": "Open pull requests as drafts"
+          },
+          {
+            "id": "stages.jira",
+            "label": "Jira ticket moves"
+          }
+        ]
+      },
+      {
+        "id": "projects",
+        "group": "Work",
+        "title": "Projects",
+        "icon": "FolderGit2",
+        "brand": false,
+        "terms": [
+          "worktrees",
+          "repositories",
+          "folders",
+          "visor",
+          "cli",
+          "VISOR_CLI_PATH",
+          "clone"
+        ],
+        "settings": [
+          {
+            "id": "projects.list",
+            "label": "Projects"
+          },
+          {
+            "id": "projects.cli",
+            "label": "Visor CLI"
+          },
+          {
+            "id": "cloneFolder",
+            "label": "Clone directory"
+          }
+        ]
+      },
+      {
+        "id": "github",
+        "group": "Work",
+        "title": "GitHub",
+        "icon": "Github",
+        "brand": true,
+        "terms": [
+          "pull requests",
+          "organizations"
+        ],
+        "settings": [
+          {
+            "id": "githubRepositories",
+            "label": "Repositories"
+          }
+        ]
+      },
+      {
+        "id": "jira",
+        "group": "Work",
+        "title": "Jira",
+        "icon": "Jira",
+        "brand": true,
+        "terms": [
+          "board",
+          "columns",
+          "statuses",
+          "mapping",
+          "stages",
+          "tickets",
+          "atlassian"
+        ],
+        "settings": [
+          {
+            "id": "jira.connection",
+            "label": "Connection"
+          },
+          {
+            "id": "jira.defaultBoard",
+            "label": "Default board"
+          },
+          {
+            "id": "jiraProjects",
+            "label": "Project keys Visor links"
+          },
+          {
+            "id": "jiraWorkflows",
+            "label": "Each project key's workflow"
+          },
+          {
+            "id": "jira.refresh",
+            "label": "Refresh boards"
+          },
+          {
+            "id": "jiraBoard",
+            "label": "Workflow"
+          },
+          {
+            "id": "jira.mappedBoard",
+            "label": "Board to map"
+          }
+        ]
+      },
+      {
+        "id": "instances",
+        "group": "Connections",
+        "title": "Instances",
+        "icon": "Network",
+        "brand": false,
+        "terms": [
+          "switcher",
+          "link",
+          "badge",
+          "sync"
+        ],
+        "settings": [
+          {
+            "id": "instanceName",
+            "label": "This instance's name"
+          },
+          {
+            "id": "instances.name",
+            "label": "Name"
+          },
+          {
+            "id": "instances.address",
+            "label": "Address"
+          },
+          {
+            "id": "instances.links",
+            "label": "Linked instances"
+          },
+          {
+            "id": "instances.invite",
+            "label": "Invite code"
+          },
+          {
+            "id": "instances.syncTodos",
+            "label": "Sync todos"
+          },
+          {
+            "id": "instances.syncCalendar",
+            "label": "Sync the calendar"
+          },
+          {
+            "id": "instances.sharing",
+            "label": "Share on this network"
+          },
+          {
+            "id": "instances.networkName",
+            "label": "Network name"
+          },
+          {
+            "id": "instances.ownAddress",
+            "label": "Use my own address instead"
+          },
+          {
+            "id": "instances.nearby",
+            "label": "Nearby Visors"
+          }
+        ]
+      },
+      {
+        "id": "browser",
+        "group": "Connections",
+        "title": "Browser",
+        "icon": "Globe",
+        "brand": false,
+        "terms": [
+          "chrome",
+          "cdp"
+        ],
+        "settings": [
+          {
+            "id": "chromeEndpoint",
+            "label": "Chrome debugging address (optional)"
+          },
+          {
+            "id": "linkedBrowserPane",
+            "label": "Let linked instances use this computer's browser pane"
+          }
+        ]
+      },
+      {
+        "id": "browser-extension",
+        "group": "Connections",
+        "title": "Browser extension",
+        "icon": "Puzzle",
+        "brand": false,
+        "terms": [
+          "chrome",
+          "captures"
+        ],
+        "settings": [
+          {
+            "id": "extension.pair",
+            "label": "Generate connection code"
+          },
+          {
+            "id": "extension.clients",
+            "label": "Connected extensions"
+          }
+        ]
+      },
+      {
+        "id": "frame",
+        "group": "Connections",
+        "title": "Frame",
+        "icon": "Frame",
+        "brand": false,
+        "terms": [
+          "photo frame",
+          "wall",
+          "kiosk",
+          "immich",
+          "album",
+          "recent photos",
+          "brightness",
+          "home assistant",
+          "adb",
+          "apk",
+          "update",
+          "tablet",
+          "tiles",
+          "columns",
+          "tabs"
+        ],
+        "settings": [
+          {
+            "id": "frame.open",
+            "label": "Open the dashboard"
+          },
+          {
+            "id": "frame.pair",
+            "label": "Pair a frame"
+          },
+          {
+            "id": "frame.now",
+            "label": "On the wall now"
+          },
+          {
+            "id": "frame.devices",
+            "label": "Where it shows"
+          },
+          {
+            "id": "frame.brightness",
+            "label": "Brightness"
+          },
+          {
+            "id": "frame.photos",
+            "label": "Photos"
+          },
+          {
+            "id": "frame.screens",
+            "label": "Screens"
+          },
+          {
+            "id": "frame.night",
+            "label": "Night"
+          },
+          {
+            "id": "frame.app",
+            "label": "Frame app"
+          }
+        ]
+      },
+      {
+        "id": "window",
+        "group": "This computer",
+        "title": "Mac app window",
+        "icon": "AppWindow",
+        "brand": false,
+        "terms": [
+          "transparency",
+          "glass"
+        ],
+        "settings": [
+          {
+            "id": "window.opacity",
+            "label": "Opacity"
+          },
+          {
+            "id": "window.blur",
+            "label": "Blur"
+          }
+        ],
+        "shownWhen": "windowLook"
+      },
+      {
+        "id": "background",
+        "group": "This computer",
+        "title": "Background",
+        "icon": "Power",
+        "brand": false,
+        "terms": [
+          "login",
+          "backend"
+        ],
+        "settings": [
+          {
+            "id": "background.login",
+            "label": "Start Visor when you log in"
+          },
+          {
+            "id": "background.environment",
+            "label": "Start with the environment from the last launch"
+          }
+        ],
+        "shownWhen": "background"
+      },
+      {
+        "id": "mac-permissions",
+        "group": "This computer",
+        "title": "macOS permissions",
+        "icon": "ShieldCheck",
+        "brand": false,
+        "terms": [
+          "accessibility",
+          "screen recording",
+          "microphone"
+        ],
+        "settings": [
+          {
+            "id": "permissions.mac",
+            "label": "macOS permissions"
+          }
+        ],
+        "shownWhen": "permissions"
+      },
+      {
+        "id": "devices",
+        "group": "This computer",
+        "title": "Simulators",
+        "icon": "Smartphone",
+        "brand": false,
+        "terms": [
+          "ios",
+          "android",
+          "xcode",
+          "emulator",
+          "device"
+        ],
+        "settings": [
+          {
+            "id": "devices.tools",
+            "label": "Simulators and emulators"
+          }
+        ]
+      },
+      {
+        "id": "backups",
+        "group": "Advanced",
+        "title": "Backups",
+        "icon": "ArchiveArrowUp",
+        "brand": false,
+        "terms": [
+          "backup",
+          "restore",
+          "update",
+          "profile",
+          "snapshot",
+          "undo"
+        ],
+        "settings": [
+          {
+            "id": "backups.beforeUpdates",
+            "label": "Back up before each update"
+          },
+          {
+            "id": "backups.keep",
+            "label": "Keep"
+          },
+          {
+            "id": "backups.now",
+            "label": "Back up now"
+          },
+          {
+            "id": "backups.list",
+            "label": "Backups"
+          }
+        ]
+      },
+      {
+        "id": "advanced",
+        "group": "Advanced",
+        "title": "Advanced",
+        "icon": "SlidersHorizontal",
+        "brand": false,
+        "terms": [
+          "network",
+          "host",
+          "ports",
+          "split",
+          "runs",
+          "sentry",
+          "crash",
+          "privacy"
+        ],
+        "settings": [
+          {
+            "id": "host",
+            "label": "Listen address"
+          },
+          {
+            "id": "port",
+            "label": "Port"
+          },
+          {
+            "id": "origin",
+            "label": "Browser address"
+          },
+          {
+            "id": "managedPortRange.min",
+            "label": "First port"
+          },
+          {
+            "id": "managedPortRange.max",
+            "label": "Last port"
+          },
+          {
+            "id": "orchestrator",
+            "label": "Orchestrator"
+          },
+          {
+            "id": "errorReports",
+            "label": "Send error reports"
+          }
+        ]
+      }
+    ]
+  },
+  "setupSteps": [
+    {
+      "id": "you",
+      "title": "You",
+      "hint": "Name and photo",
+      "heading": "Welcome to Visor",
+      "lead": "A few minutes of setup and Visor is ready to work on your tickets. First, how you show up in conversations."
+    },
+    {
+      "id": "appearance",
+      "title": "Appearance",
+      "hint": "Theme and window",
+      "heading": "Make it yours",
+      "lead": "Pick a theme. Everything you change applies right away, and it all lives in Settings later."
+    },
+    {
+      "id": "models",
+      "title": "Models",
+      "hint": "Sign in to a model",
+      "heading": "Connect a model",
+      "lead": "Visor needs a model to work. Sign in with a subscription you already have, then pick what new tasks start on."
+    },
+    {
+      "id": "tools",
+      "title": "Tools",
+      "hint": "CLIs and Copilot",
+      "heading": "Check your tools",
+      "lead": "Visor uses your own command-line tools and their sign-ins, and keeps no GitHub or Jira credentials of its own."
+    },
+    {
+      "id": "projects",
+      "title": "Projects",
+      "hint": "Your repositories",
+      "heading": "Where you work",
+      "lead": "Add the repositories you work in. Each task gets its own worktree beside its project, so your checkouts stay as they are."
+    },
+    {
+      "id": "jira",
+      "title": "Jira",
+      "hint": "Optional",
+      "heading": "Connect Jira",
+      "lead": "Pick the Jira board Visor follows and the projects its tickets work in. You can skip this and set it up in Settings later.",
+      "skip": "Skip Jira"
+    },
+    {
+      "id": "skills",
+      "title": "Skills",
+      "hint": "Agent skills",
+      "heading": "Install skills",
+      "lead": "Visor's stages follow these skills. They go in your skills directory, where you and other agents can use them."
+    },
+    {
+      "id": "done",
+      "title": "Ready",
+      "hint": "Review and start",
+      "heading": "You're all set",
+      "lead": "Here is what Visor starts with. All of it lives in Settings if you want to change it later."
+    }
+  ],
+  "ownerMessage": {
+    "share": 0.78,
+    "widest": 760
   }
 }

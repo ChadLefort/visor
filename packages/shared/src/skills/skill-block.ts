@@ -31,11 +31,11 @@ export const skillBlock = (
   return request ? `${block}\n\n${request}` : block;
 };
 
+export const SKILL_BLOCK =
+  /^<skill name="([^"]+)" location="([^"]+)">\n([\s\S]*?)\n<\/skill>(?:\n\n([\s\S]+))?$/;
+
 export const parseSkillBlock = (text: string): SkillBlock | undefined => {
-  const match =
-    /^<skill name="([^"]+)" location="([^"]+)">\n([\s\S]*?)\n<\/skill>(?:\n\n([\s\S]+))?$/.exec(
-      text,
-    );
+  const match = SKILL_BLOCK.exec(text);
 
   if (!match?.[1] || !match[2]) return undefined;
 

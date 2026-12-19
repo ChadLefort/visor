@@ -13,6 +13,8 @@
   grid-area: 1 / 2;
 }
 
+/* oxlint-disable-next-line visor/comments -- a web font swapping in changes line height */
+/* A set line height keeps the row as tall once the mono font loads. */
 @container (max-width: 560px) {
   .budget-slider .settings-slider output {
     grid-row: 2;

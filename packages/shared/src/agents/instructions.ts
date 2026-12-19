@@ -11,11 +11,13 @@ export const InstructionsChangeSchema = z.strictObject({
   text: z.string().check(z.maxLength(INSTRUCTIONS_LIMIT)),
 });
 
+export const INSTRUCTIONS_FILE_STATES = ['ready', 'missing', 'unreadable'] as const;
+
 export type InstructionsFile = {
   name: InstructionsName;
   path: string;
   target?: string;
-  state: 'ready' | 'missing' | 'unreadable';
+  state: (typeof INSTRUCTIONS_FILE_STATES)[number];
   writable: boolean;
   text: string;
   loaded?: string;

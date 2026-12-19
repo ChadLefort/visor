@@ -12,6 +12,7 @@ import {
   parseKeybindings,
   parseSequence,
 } from './keybindings';
+import cases from './keybindings.fixtures.json';
 
 test('keys read back as written, and malformed ones are refused', () => {
   for (const key of [
@@ -117,4 +118,22 @@ test('LazyVim’s leader keys each run a real app shortcut, and every default is
   }
 
   expect(bindingProblem('insert.leave', 'j j')).toBeUndefined();
+});
+
+const keyAction = (id: string) => {
+  const action = keyActions().find((each) => each === id);
+
+  if (!action) throw new Error(`${id} is no key action`);
+
+  return action;
+};
+
+test.each(cases.problems)('$action takes $key or says why not', ({ action, key, problem }) => {
+  expect(bindingProblem(keyAction(action), key) ?? null).toBe(problem);
+});
+
+test.each(cases.clashes)('$key for $action clashes as the editor shows', (each) => {
+  expect(clashes(parseKeybindings(each.bindings) ?? {}, keyAction(each.action), each.key)).toEqual(
+    each.clashes.map(keyAction),
+  );
 });

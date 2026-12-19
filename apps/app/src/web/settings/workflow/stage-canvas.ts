@@ -1,9 +1,10 @@
+import { NODE_WIDTH } from '@visor/shared/workflow/stage-canvas-units';
 import { stageLanes } from '@visor/shared/workflow/workflow-config';
 import { getSmoothStepPath, Position } from '@xyflow/react';
 import type { Connection, Edge, Node, NodeChange, XYPosition } from '@xyflow/react';
 
 import { stageFork, stageSteps } from './stage-lanes';
-import { ADD_NODE, NODE_WIDTH } from './stage-places';
+import { ADD_NODE } from './stage-places';
 import {
   canPlaceAfter,
   placeAfter,

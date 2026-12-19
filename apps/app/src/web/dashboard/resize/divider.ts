@@ -3,10 +3,6 @@ import { useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import { useMove } from 'react-aria';
 
-export const MAIN_ROOM = 480;
-
-export const CONVERSATION_ROOM = 420;
-
 const STEP = 24;
 
 type DividerKeysOptions = {
