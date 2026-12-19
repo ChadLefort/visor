@@ -47,6 +47,14 @@ Removed from main on 2026-12-05 to cut SSH and socket handling the owner rarely 
 
 - For a machine without Visor, read transcripts over SSH (`tail` from an offset, `lsof` for the open transcript), with a security review. Rex alone falls short: `download_begin` has no offset and gives no version for a file changed in the last second, so an active transcript downloads whole on every check, and Rex can't report a process's open files. OpenCode's SQLite sessions can't be read either way.
 
+### Usage from outside Visor
+
+The Usage page's spend and tokens graphs only count Visor's own conversations (the limit bars are account-wide already). Show work done outside Visor as its own "outside Visor" series:
+
+- Start with the harnesses the owner uses: Claude Code, Codex and Pi, read from their local session logs on each machine. One small reader per harness, behind a shared shape, so another harness is one more reader and no page change.
+- Skip sessions Visor started, so nothing counts twice, and have each instance report its own machine.
+- Every other harness waits until someone asks for it.
+
 ### Update all instances
 
 - Trigger a coordinated update across linked Visor instances (Settings → Instances / Linked machines) so peers can pull/install the latest release or build, drain running work, restart cleanly, and report version and sharing health back to the initiating instance instead of updating each machine manually.
