@@ -134,11 +134,10 @@ struct InstructionsView: View {
           Image(systemName: "plus").font(.system(size: 12, weight: .medium))
           Text("New").font(.system(size: 12.5, weight: .medium))
         }
-        .foregroundStyle(Palette.text)
         .padding(.horizontal, Space.xs)
         .frame(height: 28)
       }
-      .buttonStyle(HoverRowStyle(radius: Space.xs))
+      .buttonStyle(QuietButtonStyle())
       .hint("New \(kind.noun)")
     }
     .padding(.leading, Space.xs)
@@ -409,13 +408,9 @@ private struct AgentsDirectoryField: View {
         .foregroundStyle(Palette.text)
 
       TextField("~/.pi/agent/agents", text: $text)
-        .textFieldStyle(.plain)
-        .font(.system(size: 13))
-        .foregroundStyle(Palette.text)
+        .labelsHidden()
+        .boardField()
         .focused($focused)
-        .padding(.horizontal, Space.sm)
-        .frame(height: 36)
-        .fieldChrome(focused: focused, vimMode: nil)
         .onSubmit { Task { await commit() } }
         .onChange(of: focused) { _, isFocused in
           if !isFocused { Task { await commit() } }

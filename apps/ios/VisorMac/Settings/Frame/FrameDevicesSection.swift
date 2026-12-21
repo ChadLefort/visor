@@ -174,7 +174,7 @@ struct FrameWhereItShows: View {
     }
     .padding(.horizontal, 16)
     .padding(.vertical, 14)
-    .windowSurface(Palette.panelDark, in: .rect(cornerRadius: 12))
+    .boardCard()
   }
 
   private func voiceRow(_ satellite: FrameVoiceSatellite) -> some View {
@@ -199,7 +199,7 @@ struct FrameWhereItShows: View {
     }
     .padding(.horizontal, 16)
     .padding(.vertical, 14)
-    .windowSurface(Palette.panelDark, in: .rect(cornerRadius: 12))
+    .boardCard()
   }
 
   private func rowIcon(_ symbol: String) -> some View {
@@ -266,7 +266,7 @@ private struct PairedFrameRow: View {
     }
     .padding(.horizontal, 16)
     .padding(.vertical, 14)
-    .windowSurface(Palette.panelDark, in: .rect(cornerRadius: 12))
+    .boardCard()
   }
 
   @ViewBuilder
@@ -274,12 +274,7 @@ private struct PairedFrameRow: View {
     if editing {
       TextField("Frame name", text: $draftName)
         .labelsHidden()
-        .textFieldStyle(.plain)
-        .font(.system(size: 15, weight: .medium))
-        .padding(.horizontal, 10)
-        .frame(height: 32)
-        .background(Palette.bg, in: .rect(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Palette.accent))
+        .boardField()
         .focused($nameFocused)
         .disabled(savingName)
         .onSubmit { saveRename() }
@@ -305,8 +300,7 @@ private struct PairedFrameRow: View {
         }
         .labelStyle(.iconOnly)
         .font(.system(size: 12))
-        .buttonStyle(HoverRowStyle(radius: 6))
-        .foregroundStyle(Palette.dim)
+        .buttonStyle(QuietButtonStyle())
         .frame(width: 24, height: 24)
         .hint("Rename")
       }
@@ -420,7 +414,7 @@ struct FrameBrightnessCard: View {
     }
     .padding(.horizontal, 16)
     .padding(.vertical, 14)
-    .windowSurface(Palette.panelDark, in: .rect(cornerRadius: 12))
+    .boardCard()
     .onAppear {
       if let day = view.brightness.day { lastDay = day }
     }
@@ -464,7 +458,7 @@ struct FrameBrightnessCard: View {
         .foregroundStyle(Palette.dim)
         .frame(width: 72, alignment: .leading)
 
-      FrameCommitSlider(
+      FrameSlider(
         label: label,
         value: value,
         range: range,
@@ -481,79 +475,45 @@ struct FrameBrightnessCard: View {
   }
 }
 
-struct FrameCommitSlider: View {
+struct FrameSlider: View {
   let label: String
   let value: Int
   let range: ClosedRange<Int>
   var disabled = false
   let onMove: (Int) -> Void
   let onCommit: (Int) -> Void
-  @Environment(VimFocus.self) private var vimFocus
-  @FocusState private var focused: Bool
+  @State private var dragging = false
+  @State private var latest: Int?
 
   var body: some View {
-    let span = max(1, range.upperBound - range.lowerBound)
-    let clamped = min(max(value, range.lowerBound), range.upperBound)
-    let share = CGFloat(clamped - range.lowerBound) / CGFloat(span)
-
-    GeometryReader { proxy in
-      let width = max(20, proxy.size.width)
-      let thumb: CGFloat = 16
-
-      ZStack(alignment: .leading) {
-        Capsule()
-          .fill(Palette.text.opacity(0.14))
-          .frame(height: 4)
-
-        Capsule()
-          .fill(Palette.accent)
-          .frame(width: max(0, width * share), height: 4)
-
-        Circle()
-          .fill(Palette.accent)
-          .frame(width: thumb, height: thumb)
-          .offset(x: (width - thumb) * share)
+    Slider(
+      value: Binding<Double>(
+        get: { Double(min(max(value, range.lowerBound), range.upperBound)) },
+        set: { next in
+          let rounded = min(max(Int(next.rounded()), range.lowerBound), range.upperBound)
+          latest = rounded
+          if dragging {
+            onMove(rounded)
+          } else {
+            onCommit(rounded)
+          }
+        }
+      ),
+      in: Double(range.lowerBound)...Double(range.upperBound),
+      step: 1
+    ) {
+      Text(label)
+    } onEditingChanged: { editing in
+      dragging = editing
+      if !editing, let committed = latest {
+        latest = nil
+        onCommit(committed)
       }
-      .frame(maxHeight: .infinity)
-      .contentShape(.rect)
-      .gesture(
-        DragGesture(minimumDistance: 0)
-          .onChanged { drag in
-            guard !disabled else { return }
-            onMove(valueAt(drag.location.x, width: width))
-          }
-          .onEnded { drag in
-            guard !disabled else { return }
-            onCommit(valueAt(drag.location.x, width: width))
-          }
-      )
     }
-    .frame(height: 22)
-    .opacity(disabled ? 0.4 : 1)
-    .focusable(!disabled)
-    .focused($focused)
-    .vimFocusRing(focused && vimFocus.showsRing, in: Capsule())
-    .onKeyPress(.leftArrow) { step(-1) }
-    .onKeyPress(.rightArrow) { step(1) }
-    .accessibilityElement()
+    .labelsHidden()
+    .tint(Palette.accent)
+    .disabled(disabled)
     .accessibilityLabel(label)
-    .accessibilityValue("\(clamped)")
-    .accessibilityAdjustableAction { direction in
-      _ = step(direction == .increment ? 1 : -1)
-    }
-  }
-
-  private func valueAt(_ x: CGFloat, width: CGFloat) -> Int {
-    let share = min(max(x / max(1, width), 0), 1)
-    let span = Double(range.upperBound - range.lowerBound)
-    return min(max(range.lowerBound + Int((Double(share) * span).rounded()), range.lowerBound), range.upperBound)
-  }
-
-  private func step(_ delta: Int) -> KeyPress.Result {
-    guard !disabled else { return .ignored }
-    let next = min(max(value + delta, range.lowerBound), range.upperBound)
-    onCommit(next)
-    return .handled
   }
 }
 

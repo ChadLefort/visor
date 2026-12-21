@@ -16,36 +16,41 @@ struct FrameIconPicker: View {
         Text(label).font(.system(size: 12)).foregroundStyle(Palette.dim)
       }
 
-      HStack(spacing: 8) {
+      HStack(spacing: Space.xs) {
         Button {
           query = ""
           highlighted = value ?? FrameEditor.findIcons("").first?.name
           open.toggle()
         } label: {
-          HStack(spacing: 8) {
-            Group {
-              if let value {
-                FrameIconView(name: value, size: 15)
-              } else {
-                Image(systemName: "circle.dashed").font(.system(size: 15))
+          PopUpLabel {
+            HStack(spacing: 6) {
+              Group {
+                if let value {
+                  FrameIconView(name: value, size: 14)
+                } else {
+                  Image(systemName: "circle.dashed").font(.system(size: 14))
+                }
               }
+              .foregroundStyle(Palette.muted)
+
+              Text(value.map(FrameEditor.iconLabel) ?? "Search icons")
+                .foregroundStyle(value == nil ? Palette.dim : Palette.text)
             }
-            .foregroundStyle(Palette.muted)
-            .frame(width: 18)
-
-            Text(value.map(FrameEditor.iconLabel) ?? "Search icons")
-              .font(.system(size: 13.5))
-              .foregroundStyle(value == nil ? Palette.dim : Palette.text)
-              .lineLimit(1)
-              .frame(maxWidth: .infinity, alignment: .leading)
-
-            Image(systemName: "chevron.down")
-              .font(.system(size: 11, weight: .semibold))
-              .foregroundStyle(Palette.dim)
           }
-          .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .anchoredPopover(isPresented: $open, arrowEdge: .bottom) {
+          FrameIconSearchPopover(
+            selected: value,
+            query: $query,
+            highlighted: $highlighted,
+            onPick: { picked in
+              open = false
+              if picked != value { onChange(picked) }
+            },
+            onClose: { open = false }
+          )
+        }
 
         if value != nil {
           Button("Remove icon", systemImage: "xmark") {
@@ -53,27 +58,10 @@ struct FrameIconPicker: View {
           }
           .labelStyle(.iconOnly)
           .font(.system(size: 11, weight: .semibold))
-          .foregroundStyle(Palette.dim)
-          .buttonStyle(HoverRowStyle(radius: 5))
-          .frame(width: 22, height: 22)
+          .frame(width: 24, height: 24)
+          .buttonStyle(QuietButtonStyle())
           .hint("Remove icon")
         }
-      }
-      .padding(.horizontal, 10)
-      .frame(height: 36)
-      .windowSurface(Palette.bg, in: .rect(cornerRadius: 8))
-      .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(open ? Palette.accent : Palette.border))
-      .anchoredPopover(isPresented: $open, arrowEdge: .bottom) {
-        FrameIconSearchPopover(
-          selected: value,
-          query: $query,
-          highlighted: $highlighted,
-          onPick: { picked in
-            open = false
-            if picked != value { onChange(picked) }
-          },
-          onClose: { open = false }
-        )
       }
 
       if let hint {
@@ -108,13 +96,9 @@ struct FrameRoomIconButton: View {
           Image(systemName: "circle.dashed").font(.system(size: 16))
         }
       }
-      .foregroundStyle(Palette.muted)
-      .frame(width: 34, height: 34)
-      .windowSurface(Palette.panelDark, in: .rect(cornerRadius: 8))
-      .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(open ? Palette.accent : Palette.borderSubtle))
-      .contentShape(.rect(cornerRadius: 8))
+      .frame(width: 32, height: 32)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(QuietButtonStyle(selected: open))
     .accessibilityLabel("Icon for \(roomName)")
     .anchoredPopover(isPresented: $open, arrowEdge: .bottom) {
       FrameIconSearchPopover(

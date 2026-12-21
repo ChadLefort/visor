@@ -11209,6 +11209,13 @@
       "USAGE_UNAVAILABLE",
       "SIGN_IN_REQUIRED"
     ],
+    "usageErrorReasons": [
+      "network",
+      "timeout",
+      "rate-limited",
+      "provider-error",
+      "needs-cli"
+    ],
     "mcpServerStatuses": [
       "connecting",
       "connected",

@@ -112,21 +112,20 @@ struct JiraWorkflowMappingSection: View {
   }
 
   private var boardPickerRow: some View {
-    HStack(alignment: .center, spacing: Space.xl) {
-      Text("Board to map")
-        .font(.system(size: 14.5, weight: .medium))
-        .foregroundStyle(Palette.text)
-        .frame(maxWidth: .infinity, alignment: .leading)
+    let choices: [(value: Int?, name: String)] =
+      [(nil, "\(defaultBoard.name) (Default)")]
+      + otherBoards.compactMap { board in board.id.map { ($0, board.name) } }
 
-      JiraMappedBoardPicker(
-        defaultBoard: defaultBoard,
-        otherBoards: otherBoards,
-        mappedBoard: mappedBoard,
-        mappedIsDefault: mappedIsDefault,
-        disabled: disabled
-      ) { id in
-        pickedBoardId = id
-      }
+    return LabeledContent("Board to map") {
+      BoardPicker(
+        title: "Board to map",
+        selection: Binding<Int?>(
+          get: { mappedIsDefault ? nil : mappedBoard.id },
+          set: { pickedBoardId = $0 }
+        ),
+        choices: choices
+      )
+      .disabled(disabled)
     }
     .padding(.vertical, Space.xxs)
     .settingsRowHeight(0)
@@ -183,111 +182,6 @@ struct JiraWorkflowMappingSection: View {
     guard mappedBoard.stages[id] != place else { return }
 
     onChangeBoard(mappedBoard.placing(id, in: place))
-  }
-}
-
-private struct JiraMappedBoardPicker: View {
-  let defaultBoard: JiraBoard
-  let otherBoards: [JiraBoard]
-  let mappedBoard: JiraBoard
-  let mappedIsDefault: Bool
-  let disabled: Bool
-  let onPick: (Int?) -> Void
-
-  @State private var open = false
-  @State private var keyed: String?
-
-  private struct Choice: Identifiable {
-    let key: String
-    let board: JiraBoard
-    let isDefault: Bool
-    var id: String { key }
-  }
-
-  private var choices: [Choice] {
-    [Choice(key: "default", board: defaultBoard, isDefault: true)]
-      + otherBoards.compactMap { board in
-        board.id.map { Choice(key: String($0), board: board, isDefault: false) }
-      }
-  }
-
-  var body: some View {
-    Button {
-      open.toggle()
-    } label: {
-      ViewThatFits(in: .horizontal) {
-        mappedTriggerLabel(compact: true)
-        mappedTriggerLabel(compact: false)
-      }
-      .frame(maxWidth: 340, alignment: .trailing)
-    }
-    .buttonStyle(.plain)
-    .disabled(disabled)
-    .opacity(disabled ? 0.55 : 1)
-    .accessibilityLabel("Board to map")
-    .accessibilityValue(mappedBoard.name)
-    .anchoredPopover(isPresented: $open, arrowEdge: .bottom) {
-      PopoverPanel(width: PopoverWidth.short) {
-        ForEach(choices) { choice in
-          let selected = choice.isDefault ? mappedIsDefault : (!mappedIsDefault && choice.board.id == mappedBoard.id)
-
-          PopoverRow(
-            choice.board.name,
-            selected: selected,
-            highlighted: keyed == choice.key
-          ) {
-            open = false
-            onPick(choice.isDefault ? nil : choice.board.id)
-          } lead: {
-            EmptyView()
-          } trailing: {
-            if choice.isDefault {
-              Text("Default")
-                .font(.system(size: 12))
-                .foregroundStyle(Palette.dim)
-                .fixedSize()
-            }
-          }
-        }
-      }
-      .popoverKeys(
-        choices.map(\.key),
-        highlighted: $keyed,
-        close: { open = false },
-        choose: { key in
-          open = false
-          onPick(key == "default" ? nil : Int(key))
-        }
-      )
-    }
-  }
-
-  private func mappedTriggerLabel(compact: Bool) -> some View {
-    HStack(spacing: Space.sm) {
-      Text(mappedBoard.name)
-        .foregroundStyle(Palette.text)
-        .lineLimit(1)
-        .truncationMode(.tail)
-        .fixedSize(horizontal: compact, vertical: false)
-
-      Spacer(minLength: Space.xs)
-
-      if mappedIsDefault {
-        Text("Default")
-          .font(.system(size: 12.5))
-          .foregroundStyle(Palette.dim)
-          .fixedSize()
-      }
-
-      Image(systemName: "chevron.down")
-        .font(.system(size: 10.5, weight: .semibold))
-        .foregroundStyle(Palette.dim)
-    }
-    .font(.system(size: 13.5, weight: .medium))
-    .padding(.horizontal, 14)
-    .frame(minWidth: 220, minHeight: 34, maxHeight: 34)
-    .fixedSize(horizontal: compact, vertical: false)
-    .boardCapsule(prominent: false, pressed: false)
   }
 }
 

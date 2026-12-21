@@ -1,7 +1,12 @@
-import AppKit
 import Foundation
 import Observation
 import VisorKit
+
+#if canImport(UIKit)
+  import UIKit
+#else
+  import AppKit
+#endif
 
 @Observable
 final class FrameSettingsModel {
@@ -24,7 +29,7 @@ final class FrameSettingsModel {
   private(set) var catalog: FrameEntityCatalog?
   private(set) var albums: [FrameAlbum] = []
   private(set) var live = FrameLive()
-  private(set) var photoImages: [String: NSImage] = [:]
+  private(set) var photoImages: [String: PlatformImage] = [:]
   private var loadingPhotos: Set<String> = []
   private(set) var loading = false
   private(set) var problem: String?
@@ -146,7 +151,7 @@ final class FrameSettingsModel {
         defer { loadingPhotos.remove(id) }
 
         guard let data = try? await client.framePhotoData(id),
-          let image = NSImage(data: data)
+          let image = PlatformImage(data: data)
         else { return }
 
         photoImages[id] = image

@@ -70,15 +70,12 @@ struct StatusMappingCardView: View {
   let drag: JiraStatusDrag
   let onMove: (String) -> Void
 
-  @State private var menuOpen = false
   @State private var hovered = false
-  @State private var hoveredMore = false
-  @State private var keyed: String?
   @GestureState private var gestureActive = false
   @FocusState private var focused: Bool
 
   private var held: Bool { drag.active?.id == card.id }
-  private var showsMore: Bool { !disabled && !drag.isDragging && (hovered || focused || menuOpen) }
+  private var showsMore: Bool { !disabled && !drag.isDragging && (hovered || focused) }
 
   var body: some View {
     ZStack(alignment: .topTrailing) {
@@ -127,131 +124,50 @@ struct StatusMappingCardView: View {
           .strokeBorder(Palette.accent, lineWidth: 2)
       }
     }
-    .onKeyPress(.return) {
-      guard !disabled else { return .ignored }
-      menuOpen = true
-      return .handled
-    }
-    .contextMenu {
-      ForEach(JiraMappingRules.shared.mappings, id: \.self) { place in
-        let copy = JiraMappingRules.shared.copy(for: place)
-        let title = place == "ignore" ? "Ignore" : copy.name
-
-        Button {
-          onMove(place)
-        } label: {
-          if card.place == place {
-            Label(title, systemImage: "checkmark")
-          } else {
-            Text(title)
-          }
-        }
-        .disabled(disabled)
-      }
-    }
+    .contextMenu { moveMenuItems }
     .accessibilityElement(children: .combine)
     .accessibilityLabel(card.name)
-    .accessibilityHint("Drag to another stage, or press Return to move.")
-    .accessibilityAction(named: "Move \(card.name)") {
-      if !disabled { menuOpen = true }
+    .accessibilityHint("Drag to another stage, or use the Move menu.")
+  }
+
+  @ViewBuilder
+  private var moveMenuItems: some View {
+    ForEach(JiraMappingRules.shared.mappings, id: \.self) { place in
+      let copy = JiraMappingRules.shared.copy(for: place)
+      let title = place == "ignore" ? "Ignore" : copy.name
+
+      Button {
+        onMove(place)
+      } label: {
+        if card.place == place {
+          Label(title, systemImage: "checkmark")
+        } else {
+          Text(title)
+        }
+      }
+      .disabled(disabled)
     }
   }
 
   private var moveButton: some View {
-    Button {
-      menuOpen.toggle()
+    Menu {
+      moveMenuItems
     } label: {
       Image(systemName: "ellipsis")
         .font(.system(size: 12, weight: .semibold))
-        .foregroundStyle(hoveredMore ? Palette.text : Palette.muted)
+        .foregroundStyle(Palette.muted)
         .frame(width: 24, height: 24)
-        .background(hoveredMore ? Palette.panelLight : Palette.panel, in: .rect(cornerRadius: 5))
+        .background(Palette.panel, in: .rect(cornerRadius: 5))
         .contentShape(.rect(cornerRadius: 5))
     }
-    .buttonStyle(.plain)
+    .menuStyle(.borderlessButton)
+    .menuIndicator(.hidden)
+    .fixedSize()
     .padding(4)
     .opacity(showsMore ? 1 : 0)
     .allowsHitTesting(showsMore)
-    .onHover { hoveredMore = $0 }
     .disabled(disabled)
     .accessibilityLabel("Move \(card.name)")
     .help("Move to")
-    .anchoredPopover(isPresented: $menuOpen, arrowEdge: .bottom) {
-      movePopover
-    }
-  }
-
-  private var movePopover: some View {
-    let places = JiraMappingRules.shared.mappings
-
-    return PopoverPanel(width: PopoverWidth.short, maxHeight: 460) {
-      PopoverHeading("Move \(card.name)")
-
-      ForEach(places, id: \.self) { place in
-        MoveOptionRow(
-          place: place,
-          selected: card.place == place,
-          highlighted: keyed == place
-        ) {
-          menuOpen = false
-          onMove(place)
-        }
-      }
-    }
-    .popoverKeys(
-      places,
-      highlighted: $keyed,
-      close: { menuOpen = false },
-      choose: { place in
-        menuOpen = false
-        onMove(place)
-      }
-    )
-  }
-}
-
-private struct MoveOptionRow: View {
-  let place: String
-  let selected: Bool
-  let highlighted: Bool
-  let action: () -> Void
-
-  @Environment(VimFocus.self) private var vimFocus
-
-  private var copy: JiraMappingRules.StageCopy { JiraMappingRules.shared.copy(for: place) }
-  private var title: String { place == "ignore" ? "Ignore" : copy.name }
-
-  var body: some View {
-    Button(action: action) {
-      HStack(spacing: Space.sm) {
-        VStack(alignment: .leading, spacing: 2) {
-          HStack(spacing: 6) {
-            JiraStageDot(place: place)
-            Text(title)
-              .font(.system(size: 13.5, weight: .medium))
-              .foregroundStyle(place == "ignore" ? Palette.muted : Palette.stageText(place))
-
-            if copy.optional == true { JiraOptionalTag() }
-          }
-
-          Text(copy.meaning)
-            .font(.system(size: 12))
-            .foregroundStyle(Palette.dim)
-            .padding(.leading, 13)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-
-        if selected {
-          Image(systemName: "checkmark")
-            .font(.system(size: 12, weight: .semibold))
-            .foregroundStyle(Palette.accent)
-        }
-      }
-      .padding(.horizontal, Space.md)
-      .frame(minHeight: 48)
-      .rowHighlight(chosen: selected || highlighted, focused: highlighted && vimFocus.showsRing)
-    }
-    .buttonStyle(.plain)
-    .accessibilityAddTraits(selected ? .isSelected : [])
   }
 }

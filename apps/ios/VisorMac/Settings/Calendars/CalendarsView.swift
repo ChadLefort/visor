@@ -175,7 +175,7 @@ private struct CalendarStylePicker: View {
         .frame(width: 28, height: 28)
         .contentShape(.rect)
     }
-    .buttonStyle(StyleTriggerStyle())
+    .buttonStyle(QuietButtonStyle(selected: pickingColor))
     .hint("Color for \(calendar.name): \(chosen)")
     .anchoredPopover(isPresented: $pickingColor, arrowEdge: .bottom) {
       CalendarColorPopover(
@@ -197,7 +197,7 @@ private struct CalendarStylePicker: View {
         .frame(width: 28, height: 28)
         .contentShape(.rect)
     }
-    .buttonStyle(StyleTriggerStyle())
+    .buttonStyle(QuietButtonStyle(selected: pickingIcon))
     .hint("Icon for \(calendar.name): \(chosen)")
     .anchoredPopover(isPresented: $pickingIcon, arrowEdge: .bottom) {
       CalendarIconPopover(
@@ -278,39 +278,13 @@ private struct StyleOptionCell<Content: View>: View {
   let label: String
   let action: () -> Void
   @ViewBuilder let content: Content
-  @State private var hovered = false
 
   var body: some View {
     Button(action: action) {
-      content
-        .frame(width: 36, height: 36)
-        .background(
-          selected ? Palette.panelLight : hovered ? Palette.text.opacity(0.06) : .clear,
-          in: .rect(cornerRadius: Space.sm)
-        )
-        .overlay {
-          if selected {
-            RoundedRectangle(cornerRadius: Space.sm).strokeBorder(Palette.accent.opacity(0.65), lineWidth: 1)
-          }
-        }
-        .contentShape(.rect(cornerRadius: Space.sm))
+      content.frame(width: 36, height: 36)
     }
-    .buttonStyle(.plain)
-    .onHover { hovered = $0 }
+    .buttonStyle(QuietButtonStyle(selected: selected))
     .hint(label)
     .accessibilityAddTraits(selected ? .isSelected : [])
-  }
-}
-
-private struct StyleTriggerStyle: ButtonStyle {
-  @State private var hovered = false
-
-  func makeBody(configuration: Configuration) -> some View {
-    configuration.label
-      .background(
-        hovered || configuration.isPressed ? Palette.text.opacity(0.08) : .clear,
-        in: .rect(cornerRadius: Space.sm)
-      )
-      .onHover { hovered = $0 }
   }
 }

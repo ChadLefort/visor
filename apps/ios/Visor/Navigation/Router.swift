@@ -30,8 +30,9 @@ enum Route: Hashable {
   case server(String, String)
   case container(systemId: String, systemName: String, ref: String, containerId: String?, name: String)
   case editor(CodeDirectory, String)
+  case usage
   #if os(macOS)
-    case bot, usage
+    case bot
   #endif
 
   var hidesTabBar: Bool {
@@ -71,9 +72,9 @@ enum Route: Hashable {
     case .server: "server"
     case .container: "container"
     case .editor: "editor"
+    case .usage: "usage"
     #if os(macOS)
       case .bot: "bot"
-      case .usage: "usage"
     #endif
     }
   }
@@ -101,12 +102,12 @@ extension DeepLink {
     case .github: [.github]
     case .pull(let repository, let number): [.github, .pull(repository, number)]
     case .run(let repository, let id): [.github, .run(repository, id)]
+    case .usage: [.usage]
     #if os(macOS)
       case .bot: [.bot]
-      case .usage: [.usage]
       case .editor, .search, .mascot, .newChat, .linked: nil
     #else
-      case .editor, .search, .mascot, .newChat, .linked, .bot, .usage: nil
+      case .editor, .search, .mascot, .newChat, .linked, .bot: nil
     #endif
     }
   }

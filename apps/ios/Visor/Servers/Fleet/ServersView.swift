@@ -2,7 +2,7 @@ import SwiftUI
 import VisorKit
 
 private enum ServersMode: String, CaseIterable, Identifiable {
-  case systems, containers
+  case systems, containers, vms
 
   var id: String { rawValue }
 
@@ -10,6 +10,7 @@ private enum ServersMode: String, CaseIterable, Identifiable {
     switch self {
     case .systems: "Systems"
     case .containers: "Containers"
+    case .vms: "VMs"
     }
   }
 }
@@ -20,6 +21,10 @@ struct ServersView: View {
   @State private var mode: ServersMode = .systems
   @State private var feed = ServersFeed()
   @State private var narrowing = ContainerNarrowing()
+  @State private var vmQuery = ""
+  @State private var creatingVm = false
+
+  private var vms: Cached<[Vm]> { app.queries[VmsService.list] }
 
   var body: some View {
     List {
@@ -28,6 +33,8 @@ struct ServersView: View {
         systemsBody
       case .containers:
         containersBody
+      case .vms:
+        PhoneVmsSection(query: $vmQuery)
       }
     }
     .listScreen()
@@ -53,6 +60,12 @@ struct ServersView: View {
         }
       }
 
+      if mode == .vms {
+        ToolbarItem(placement: .topBarTrailing) {
+          Button("New VM", systemImage: "plus") { creatingVm = true }
+        }
+      }
+
       if let url = feed.beszel(app).flatMap(URL.init(string:)) {
         ToolbarItem(placement: .topBarTrailing) {
           Button("Open Beszel", systemImage: "safari") { openURL(url) }
@@ -60,16 +73,29 @@ struct ServersView: View {
       }
     }
     .overlay {
-      if mode == .systems {
+      switch mode {
+      case .systems:
         ResourceStatus(resource: feed.systems(app), failure: "Can't read the servers", ghosted: true)
-      } else {
+      case .containers:
         ResourceStatus(resource: feed.fleet(app), failure: "Can't read the containers", ghosted: true)
+      case .vms:
+        ResourceStatus(resource: vms, failure: "Can't read the VMs", ghosted: true)
       }
     }
+    .sheet(isPresented: $creatingVm) { PhoneCreateVmSheet() }
     .task(id: feed.range) { await feed.followSystems(app) }
     .task(id: mode) {
-      if mode == .containers { await feed.followFleet(app) }
+      switch mode {
+      case .systems: break
+      case .containers: await feed.followFleet(app)
+      case .vms: await vms.watch()
+      }
     }
+    #if DEBUG
+      .task {
+        if DemoMode.panel == "vms" { mode = .vms }
+      }
+    #endif
     .ringRefreshable { await refresh() }
   }
 
@@ -175,6 +201,10 @@ struct ServersView: View {
   }
 
   private func refresh() async {
-    if mode == .containers { await feed.loadFleet(app) } else { await feed.loadSystems(app) }
+    switch mode {
+    case .systems: await feed.loadSystems(app)
+    case .containers: await feed.loadFleet(app)
+    case .vms: await vms.refresh()
+    }
   }
 }

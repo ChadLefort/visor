@@ -26,7 +26,7 @@ public enum DeepLink: Codable, Sendable, Hashable {
     "mascot": .mascot, "new-chat": .newChat,
   ]
 
-  private static let macOnly: Set<DeepLink> = [.bot, .usage]
+  private static let macOnly: Set<DeepLink> = [.bot]
 
   public static func fromPath(_ path: String) -> DeepLink? {
     guard path.hasPrefix("/"), !path.hasPrefix("//") else { return nil }

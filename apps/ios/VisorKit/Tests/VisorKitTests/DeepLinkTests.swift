@@ -34,5 +34,6 @@ func aLinkReadsBackAsItself(_ link: DeepLink) {
   #expect(DeepLink.fromPath("/chat/TEST-436") == .chat("TEST-436"))
   #expect(DeepLink.fromPath("/servers/cake") == .server("cake"))
   #expect(DeepLink.fromPath("/servers") == .servers)
+  #expect(DeepLink.fromPath("/usage") == .usage)
   #expect(DeepLink.fromPath("//evil.example/chat/TEST-436") == nil)
 }

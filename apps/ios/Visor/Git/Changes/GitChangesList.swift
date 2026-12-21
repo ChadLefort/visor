@@ -11,6 +11,12 @@ struct GitChangesList: View {
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var unstaged = GitChangeSide()
 
+  private var cloneVm: Vm? {
+    guard case .directory(let folder) = git.target else { return nil }
+
+    return app.queries[VmsService.list].value?.first { $0.folder == folder && $0.clone }
+  }
+
   var body: some View {
     let status = git.status.value
 
@@ -18,6 +24,10 @@ struct GitChangesList: View {
       if let status {
         SwipeCard(inset: 16) {
           GitBranchRow(git: git, status: status, client: client).cardRowSurface()
+
+          if let vm = cloneVm {
+            PhoneVmFetchRow(vm: vm, git: git, client: client).cardRowSurface()
+          }
 
           if let operation = status.operation {
             GitOperationBanner(git: git, operation: operation, client: client)
@@ -42,6 +52,9 @@ struct GitChangesList: View {
       }
     }
     .followsChanges(git, staged: $staged, unstaged: $unstaged)
+    .task(id: git.target.directory) {
+      if case .directory = git.target { await app.queries[VmsService.list].load() }
+    }
     .ringRefreshable { await git.reload(client.map { app.queries(for: $0) }) }
   }
 

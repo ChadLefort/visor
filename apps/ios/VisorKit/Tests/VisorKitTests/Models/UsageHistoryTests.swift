@@ -40,3 +40,28 @@ import Testing
 
   #expect(banked.label == "↻ 2 banked resets · expires Jan 2, 2:10 AM")
 }
+
+@Test func formatsStaleUsageAgeAndDecodesErrorReasons() throws {
+  let now = try #require(ISO8601.date("2026-12-21T12:00:00.000Z"))
+
+  #expect(UsageLabels.stale(observedAt: nil, now: now) == "Couldn't refresh, showing older limits")
+  #expect(
+    UsageLabels.stale(observedAt: "2026-12-21T11:55:00.000Z", now: now)
+      == "Couldn't refresh, showing limits from 5 min ago")
+  #expect(
+    UsageLabels.stale(observedAt: "2026-12-21T09:00:00.000Z", now: now)
+      == "Couldn't refresh, showing limits from 3 hr ago")
+  #expect(
+    UsageLabels.stale(observedAt: "2026-12-19T12:00:00.000Z", now: now)
+      == "Couldn't refresh, showing limits from 2 days ago")
+
+  let json = """
+    {"state":"ready","providerId":"anthropic","stale":true,"observedAt":"2026-12-21T11:55:00.000Z",
+     "account":{"label":"Anthropic","status":"error","errorReason":"rate-limited","stale":true}}
+    """
+  let decoded = try JSONDecoder().decode(ProviderUsage.self, from: Data(json.utf8))
+
+  #expect(decoded.stale == true)
+  #expect(decoded.account?.stale == true)
+  #expect(decoded.account?.errorReason == .rateLimited)
+}

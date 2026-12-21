@@ -189,9 +189,8 @@ struct JiraSettingsNotice: View {
         Button("Dismiss", systemImage: "xmark", action: onDismiss)
           .labelStyle(.iconOnly)
           .font(.system(size: 11, weight: .semibold))
-          .foregroundStyle(Palette.muted)
           .frame(width: 22, height: 22)
-          .buttonStyle(HoverRowStyle(radius: 6))
+          .buttonStyle(QuietButtonStyle())
           .hint("Dismiss")
       }
     }

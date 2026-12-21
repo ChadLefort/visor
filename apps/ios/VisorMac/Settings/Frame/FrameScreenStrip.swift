@@ -173,37 +173,32 @@ struct FrameScreenStrip: View {
       : "\(FrameFormatting.idleLabel(current)) without a touch: back to photos"
 
     return Menu {
-      ForEach(FrameRules.server.idleAfter.choices, id: \.self) { seconds in
-        Button {
-          guard seconds != current else { return }
-          var next = layout
-          next.idleAfter = seconds
-          let done =
-            seconds == 0
-            ? "The frame stays on the dashboard."
-            : "The frame goes back to photos after \(FrameFormatting.idleLabel(seconds))."
-          onLayout(next, done)
-        } label: {
-          if seconds == current {
-            Label(FrameFormatting.idleLabel(seconds), systemImage: "checkmark")
-          } else {
-            Text(FrameFormatting.idleLabel(seconds))
+      Picker(
+        "Back to photos after",
+        selection: Binding<Int>(
+          get: { current },
+          set: { seconds in
+            guard seconds != current else { return }
+            var next = layout
+            next.idleAfter = seconds
+            let done =
+              seconds == 0
+              ? "The frame stays on the dashboard."
+              : "The frame goes back to photos after \(FrameFormatting.idleLabel(seconds))."
+            onLayout(next, done)
           }
+        )
+      ) {
+        ForEach(FrameRules.server.idleAfter.choices, id: \.self) { seconds in
+          Text(FrameFormatting.idleLabel(seconds)).tag(seconds)
         }
       }
+      .pickerStyle(.inline)
+      .labelsHidden()
     } label: {
-      Text(text)
-        .font(.system(size: 11.5))
-        .foregroundStyle(Palette.accent)
-        .padding(.horizontal, 9)
-        .padding(.vertical, 3)
-        .background(Palette.panelDark, in: .capsule)
-        .overlay(Capsule().strokeBorder(Palette.accent.opacity(0.45)))
+      PopUpLabel { Text(text) }
     }
-    .menuStyle(.button)
-    .buttonStyle(.plain)
-    .menuIndicator(.hidden)
-    .fixedSize()
+    .boardPopUp()
     .accessibilityLabel("Back to photos after")
   }
 

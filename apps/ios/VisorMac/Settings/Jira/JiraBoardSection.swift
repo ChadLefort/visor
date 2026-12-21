@@ -113,13 +113,8 @@ struct JiraBoardSection: View {
       }
       .frame(maxWidth: .infinity, alignment: .leading)
 
-      JiraDefaultBoardPicker(
-        defaultBoard: defaultBoard,
-        boardList: boardList,
-        switching: switchingBoard,
-        disabled: disabled || unsaved || switchingBoard || boardList == nil,
-        onSelect: onSelectDefaultBoard
-      )
+      defaultBoardMenu
+        .disabled(disabled || unsaved || switchingBoard || boardList == nil)
     }
   }
 
@@ -178,120 +173,53 @@ struct JiraBoardSection: View {
     if abs(date.timeIntervalSinceNow) < 60 { return "just now" }
     return relativeFormatter.localizedString(for: date, relativeTo: .now)
   }
-}
+  private var defaultBoardMenu: some View {
+    let boards = boardList?.boards ?? []
+    let selectedSummary = defaultBoard.id.flatMap { id in boards.first { $0.id == id } }
 
-private struct JiraDefaultBoardPicker: View {
-  let defaultBoard: JiraBoard
-  let boardList: JiraBoardList?
-  let switching: Bool
-  let disabled: Bool
-  let onSelect: (Int) -> Void
-
-  @State private var open = false
-  @State private var keyed: Int?
-
-  private var boards: [JiraBoardSummary] { boardList?.boards ?? [] }
-
-  private var selectedSummary: JiraBoardSummary? {
-    guard let id = defaultBoard.id else { return nil }
-    return boards.first { $0.id == id }
-  }
-
-  var body: some View {
-    Button {
-      open.toggle()
-    } label: {
-      ViewThatFits(in: .horizontal) {
-        triggerLabel(compact: true)
-        triggerLabel(compact: false)
-      }
-      .frame(maxWidth: 340, alignment: .trailing)
-    }
-    .buttonStyle(.plain)
-    .disabled(disabled)
-    .opacity(disabled ? 0.55 : 1)
-    .accessibilityLabel("Default board")
-    .accessibilityValue(defaultBoard.id == nil ? "Pick a board" : defaultBoard.name)
-    .anchoredPopover(isPresented: $open, arrowEdge: .bottom) {
-      PopoverPanel(width: PopoverWidth.short) {
-        if boards.isEmpty {
-          PopoverNote("Jira has no boards you can see.")
-        } else {
-          ForEach(boards) { board in
-            PopoverRow(
-              board.name,
-              selected: board.id == defaultBoard.id,
-              highlighted: keyed == board.id
-            ) {
-              open = false
-              if board.id != defaultBoard.id { onSelect(board.id) }
-            } lead: {
-              EmptyView()
-            } trailing: {
-              if let key = board.project?.key {
-                Text(key)
-                  .font(.system(size: 12))
-                  .foregroundStyle(Palette.dim)
-                  .fixedSize()
-              }
+    return Menu {
+      if boards.isEmpty {
+        Text("Jira has no boards you can see.")
+      } else {
+        Picker(
+          "Default board",
+          selection: Binding<Int?>(
+            get: { defaultBoard.id },
+            set: { id in
+              if let id, id != defaultBoard.id { onSelectDefaultBoard(id) }
             }
+          )
+        ) {
+          ForEach(boards) { board in
+            let title = if let key = board.project?.key { "\(board.name) (\(key))" } else { board.name }
+            Text(title).tag(Optional(board.id))
+          }
+        }
+        .pickerStyle(.inline)
+        .labelsHidden()
+      }
+    } label: {
+      PopUpLabel {
+        HStack(spacing: Space.xs) {
+          if boardList == nil {
+            Text("TEST Sprint board").ghost(label: "Loading boards")
+          } else if defaultBoard.id == nil {
+            Text("Pick a board").foregroundStyle(Palette.dim)
+          } else {
+            Text(selectedSummary?.name ?? defaultBoard.name)
+            if let key = selectedSummary?.project?.key {
+              Text(key).font(.system(size: 12.5)).foregroundStyle(Palette.dim)
+            }
+          }
+
+          if switchingBoard {
+            ProgressView().controlSize(.mini).frame(width: 12, height: 12)
           }
         }
       }
-      .popoverKeys(
-        boards.map(\.id),
-        highlighted: $keyed,
-        close: { open = false },
-        choose: { id in
-          open = false
-          if id != defaultBoard.id { onSelect(id) }
-        }
-      )
     }
-  }
-
-  private func triggerLabel(compact: Bool) -> some View {
-    HStack(spacing: Space.sm) {
-      if boardList == nil {
-        Text("TEST Sprint board")
-          .ghost(label: "Loading boards")
-          .fixedSize(horizontal: compact, vertical: false)
-      } else if defaultBoard.id == nil {
-        Text("Pick a board")
-          .foregroundStyle(Palette.dim)
-          .fixedSize(horizontal: compact, vertical: false)
-      } else {
-        Text(selectedSummary?.name ?? defaultBoard.name)
-          .foregroundStyle(Palette.text)
-          .lineLimit(1)
-          .truncationMode(.tail)
-          .fixedSize(horizontal: compact, vertical: false)
-      }
-
-      Spacer(minLength: Space.xs)
-
-      if let key = selectedSummary?.project?.key, boardList != nil, defaultBoard.id != nil {
-        Text(key)
-          .font(.system(size: 12.5))
-          .foregroundStyle(Palette.dim)
-          .fixedSize()
-      }
-
-      if switching {
-        ProgressView()
-          .controlSize(.mini)
-          .frame(width: 12, height: 12)
-      } else {
-        Image(systemName: "chevron.down")
-          .font(.system(size: 10.5, weight: .semibold))
-          .foregroundStyle(Palette.dim)
-      }
-    }
-    .font(.system(size: 13.5, weight: .medium))
-    .padding(.horizontal, 14)
-    .frame(minWidth: 220, minHeight: 34, maxHeight: 34)
-    .fixedSize(horizontal: compact, vertical: false)
-    .boardCapsule(prominent: false, pressed: false)
+    .boardPopUp()
+    .accessibilityLabel("Default board")
   }
 }
 

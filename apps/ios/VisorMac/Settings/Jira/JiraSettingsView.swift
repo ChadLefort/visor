@@ -279,13 +279,8 @@ private struct JiraSaveBar: View {
         Spacer(minLength: Space.sm)
 
         Button("Discard", action: discard)
-          .buttonStyle(.plain)
-          .font(.system(size: 13.5, weight: .medium))
-          .foregroundStyle(Palette.text)
-          .padding(.horizontal, 10)
-          .frame(height: 30)
+          .buttonStyle(BoardButtonStyle(height: 32))
           .disabled(saving || !dirty)
-          .opacity(saving || !dirty ? 0.45 : 1)
 
         Button(saving ? "Saving..." : "Save changes", action: save)
           .buttonStyle(BoardButtonStyle(prominent: true, height: 32))

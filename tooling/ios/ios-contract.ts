@@ -328,6 +328,7 @@ import { INSTANCE_ICONS } from '@visor/shared/link/instances';
 import { THINKING_LEVELS } from '@visor/shared/models/model-options';
 import { MAX_MODEL_ID_LENGTH, MAX_PROVIDER_LENGTH } from '@visor/shared/models/model-preferences';
 import {
+  PROVIDER_USAGE_ERROR_REASONS,
   ProviderUsageAccountSchema,
   USAGE_LEVELS,
   USAGE_LOADING_POLL_MS,
@@ -568,6 +569,7 @@ const wireValues = () => ({
     ({ shape: { type } }) => tagValues(type),
   ),
   usageErrorCodes: ProviderUsageAccountSchema.shape.errorCode.def.innerType.options,
+  usageErrorReasons: PROVIDER_USAGE_ERROR_REASONS,
   mcpServerStatuses: McpServerInfoSchema.shape.status.options,
   activityStatuses: LIVE_ACTIVITY_STATUSES,
   instructionsFileStates: INSTRUCTIONS_FILE_STATES,

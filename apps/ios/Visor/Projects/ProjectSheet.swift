@@ -6,6 +6,9 @@ struct ProjectSheet: View {
   @Environment(\.dismiss) private var dismiss
   @State private var edit: ProjectEdit
   @State private var saving = false
+  @State private var draggedBudget: Int?
+
+  private var settings: Cached<SettingsSnapshot> { app.queries[SettingsService.snapshot] }
 
   init(project: Project) {
     _edit = State(initialValue: ProjectEdit(project))
@@ -41,10 +44,15 @@ struct ProjectSheet: View {
           }
         }
         .listRowBackground(edit.preview.rowBackground)
+
+        if let budget = settings.value.flatMap({ MemoryBudget.project(in: $0.settings) }) {
+          memoryBudgetSection(budget)
+        }
       }
       .formStyle(.grouped)
       .scrollContentBackground(.hidden)
       .disabled(saving)
+      .task { await settings.load() }
       .navigationTitle("Edit project")
       .inlineBarTitle()
       .toolbar {
@@ -106,6 +114,48 @@ struct ProjectSheet: View {
     }
     .buttonStyle(.plain)
     .accessibilityAddTraits(edit.icon == icon.id ? .isSelected : [])
+  }
+
+  private func memoryBudgetSection(_ budget: MemoryBudget) -> some View {
+    let shown = draggedBudget ?? edit.memoryBudget ?? budget.fallback
+
+    return Section {
+      VStack(alignment: .leading, spacing: 6) {
+        HStack {
+          Text(budget.label)
+          Spacer()
+          if edit.memoryBudget != nil {
+            Button("Use global") {
+              draggedBudget = nil
+              edit.memoryBudget = nil
+            }
+            .font(.footnote)
+            .buttonStyle(.borderless)
+          } else {
+            Text("Global").font(.footnote).foregroundStyle(Palette.dim)
+          }
+        }
+
+        Slider(
+          value: Binding(get: { Double(shown) }, set: { draggedBudget = budget.snapped($0) }),
+          in: Double(budget.bounds.lowerBound)...Double(budget.bounds.upperBound),
+          step: Double(budget.step)
+        ) { editing in
+          if !editing, let value = draggedBudget {
+            draggedBudget = nil
+            edit.memoryBudget = value
+          }
+        }
+
+        Text("\(MemoryBudget.size(shown)) · Global budget \(budget.fallback.formatted())")
+          .font(.caption)
+          .foregroundStyle(Palette.muted)
+      }
+      .padding(.vertical, 4)
+    } header: {
+      Text("Memory budget")
+    }
+    .listRowBackground(Palette.panel)
   }
 
   private func save() async {

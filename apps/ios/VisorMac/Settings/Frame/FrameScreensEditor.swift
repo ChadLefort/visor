@@ -46,12 +46,10 @@ struct FrameScreensEditor: View {
           Image(systemName: "chevron.left").font(.system(size: 13, weight: .semibold))
           Text("Frame").font(.system(size: 14, weight: .medium))
         }
-        .foregroundStyle(Palette.muted)
         .padding(.horizontal, 8)
         .frame(height: 32)
-        .contentShape(.rect)
       }
-      .buttonStyle(HoverRowStyle(radius: 8))
+      .buttonStyle(QuietButtonStyle())
 
       Text("Screens")
         .font(.system(size: 17, weight: .semibold))

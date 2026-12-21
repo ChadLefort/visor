@@ -95,8 +95,9 @@ private struct FrameCopyCodeRow: View {
           }
         }
         .labelStyle(.iconOnly)
-        .buttonStyle(HoverRowStyle(radius: 6))
+        .buttonStyle(QuietButtonStyle())
         .foregroundStyle(copied ? Palette.accent : Palette.muted)
+        .frame(width: 28, height: 28)
         .hint(copied ? "Copied" : "Copy")
       }
       .padding(Space.sm)

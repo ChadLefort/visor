@@ -92,6 +92,7 @@ where Value: CaseIterable & RawRepresentable & Equatable, Value.RawValue == Stri
     "loginStatuses": rawValues(of: ModelLoginState.Status.self),
     "loginPrompts": rawValues(of: LoginPrompt.Kind.self),
     "usageErrorCodes": rawValues(of: ProviderUsage.ErrorCode.self),
+    "usageErrorReasons": rawValues(of: ProviderUsage.ErrorReason.self),
     "mcpServerStatuses": rawValues(of: McpServer.Status.self, but: .unknown),
     "workspaceModes": rawValues(of: WorkspaceMode.self),
     "instructionsFileStates": rawValues(of: InstructionsFile.State.self, but: .unknown),

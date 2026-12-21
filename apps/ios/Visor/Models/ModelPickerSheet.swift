@@ -14,6 +14,11 @@ struct ModelPickerSheet: View {
   var pickFast: (Bool) -> Void = { _ in }
   var useDefault: (() -> Void)?
   var unsetName: String?
+  #if !os(macOS)
+    @State private var query = ""
+    @State private var favoritesOnly = false
+    @State private var provider: String?
+  #endif
 
   init(
     current: ModelOption?, thinking: ThinkingLevel, fast: Bool? = nil,
@@ -75,51 +80,169 @@ struct ModelPickerSheet: View {
   }
 
   #if !os(macOS)
+    private var pickerList: ModelPickerList {
+      ModelPickerList(
+        models: app.catalog.models,
+        hidden: app.catalog.hidden,
+        selected: selectedReference,
+        favorites: app.catalog.favorites,
+        query: query,
+        favoritesOnly: favoritesOnly,
+        provider: provider)
+    }
+
     private var sheet: some View {
-      ModelSheet(title: title) {
-        if let thinking, let pickThinking, let levels = current?.thinkingLevels, levels.count > 1 {
-          ThinkingLevelsSection(levels: levels.map(\.rawValue), selected: thinking.rawValue) { picked in
-            if let level = levels.first(where: { $0.rawValue == picked }) { pickThinking(level) }
-          }
-        }
+      let list = pickerList
 
-        if let fast, current?.fast == true {
-          RowGroup(inset: 16) {
-            Toggle("Fast mode", isOn: Binding(get: { fast }, set: { pickFast($0) }))
-              .listRowSurface()
-          }
-
-          Text("Quicker answers for about twice the usage.")
-            .cardFooter()
-        }
-
-        if let useDefault { defaultModelSection(useDefault) }
-
-        if app.catalog.models.isEmpty, app.catalog.loading {
-          RowGroup(inset: 16) {
-            ForEach(0..<5, id: \.self) { index in
-              VStack(alignment: .leading, spacing: 3) {
-                Text(GhostSamples.line(index)).lineLimit(1)
-                Text(GhostSamples.line(index + 3)).font(.caption).lineLimit(1)
-              }
-              .frame(maxWidth: .infinity, alignment: .leading)
-              .ghostRow(index, label: "Loading models")
-              .listRowSurface()
+      return NavigationStack {
+        ListPage {
+          if let thinking, let pickThinking, let levels = current?.thinkingLevels, levels.count > 1 {
+            ThinkingLevelsSection(levels: levels.map(\.rawValue), selected: thinking.rawValue) { picked in
+              if let level = levels.first(where: { $0.rawValue == picked }) { pickThinking(level) }
             }
           }
-        } else if app.catalog.models.isEmpty {
-          unavailable
+
+          if let fast, current?.fast == true {
+            RowGroup(inset: 16) {
+              Toggle("Fast mode", isOn: Binding(get: { fast }, set: { pickFast($0) }))
+                .listRowSurface()
+            }
+
+            Text("Quicker answers for about twice the usage.")
+              .cardFooter()
+          }
+
+          if let useDefault { defaultModelSection(useDefault) }
+
+          if favoritesOnly || provider != nil {
+            activeFilterBar
+          }
+
+          if app.catalog.models.isEmpty, app.catalog.loading {
+            RowGroup(inset: 16) {
+              ForEach(0..<5, id: \.self) { index in
+                VStack(alignment: .leading, spacing: 3) {
+                  Text(GhostSamples.line(index)).lineLimit(1)
+                  Text(GhostSamples.line(index + 3)).font(.caption).lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .ghostRow(index, label: "Loading models")
+                .listRowSurface()
+              }
+            }
+          } else if list.models.isEmpty {
+            unavailable
+          } else if list.sections.isEmpty {
+            RowGroup(inset: 16) {
+              Text("No matching models.")
+                .foregroundStyle(Palette.muted)
+                .listRowSurface()
+
+              if !query.isEmpty || favoritesOnly || provider != nil {
+                Button {
+                  query = ""
+                  favoritesOnly = false
+                  provider = nil
+                } label: {
+                  Text("Clear filters").foregroundStyle(Palette.accent)
+                }
+                .buttonStyle(ListRowStyle())
+              }
+            }
+          } else {
+            ForEach(list.sections) { section in
+              Text(section.id == "favorites" ? section.title : section.title.capitalized).listTitle()
+
+              RowGroup(inset: ModelRow.inset) {
+                ForEach(section.models) { option in row(option, in: list) }
+              }
+            }
+
+            Text("\(list.filtered.count) of \(list.models.count) models")
+              .cardFooter()
+          }
         }
-
-        ForEach(groups, id: \.title) { group in
-          Text(group.title).listTitle()
-
-          RowGroup(inset: ModelRow.inset) {
-            ForEach(group.models) { option in row(option) }
+        .navigationTitle(title)
+        .toggleStyle(.switch)
+        .inlineBarTitle()
+        .searchable(
+          text: $query,
+          placement: .navigationBarDrawer(displayMode: .always),
+          prompt: "Find a model"
+        )
+        .textInputAutocapitalization(.never)
+        .autocorrectionDisabled()
+        .toolbar {
+          ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } }
+          if !list.models.isEmpty {
+            ToolbarItem(placement: .topBarTrailing) { filterMenu(providers: list.providers) }
           }
         }
       }
+      .drawer()
       .task { if app.catalog.models.isEmpty { await app.catalog.load() } }
+    }
+
+    private func filterMenu(providers: [String]) -> some View {
+      Menu {
+        Toggle("Favorites only", systemImage: "star", isOn: $favoritesOnly)
+
+        if providers.count > 1 {
+          Divider()
+          Picker("Provider", selection: $provider) {
+            Text("All providers").tag(Optional<String>.none)
+            ForEach(providers, id: \.self) { name in
+              Text(name.capitalized).tag(Optional(name))
+            }
+          }
+        }
+
+        if favoritesOnly || provider != nil {
+          Divider()
+          Button("Clear filters", role: .destructive) {
+            favoritesOnly = false
+            provider = nil
+          }
+        }
+      } label: {
+        Label(
+          "Filter",
+          systemImage: favoritesOnly || provider != nil
+            ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle"
+        )
+      }
+    }
+
+    private var activeFilterBar: some View {
+      HStack(spacing: 8) {
+        if favoritesOnly {
+          Label("Favorites", systemImage: "star.fill")
+            .font(.caption.weight(.medium))
+            .foregroundStyle(Palette.yellow)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(Palette.panel, in: .capsule)
+        }
+
+        if let provider {
+          Text(provider.capitalized)
+            .font(.caption.weight(.medium))
+            .foregroundStyle(Palette.accent)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(Palette.panel, in: .capsule)
+        }
+
+        Spacer()
+
+        Button("Clear") {
+          favoritesOnly = false
+          provider = nil
+        }
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(Palette.accent)
+      }
+      .padding(.horizontal, 4)
     }
 
     private func defaultModelSection(_ action: @escaping () -> Void) -> some View {
@@ -160,34 +283,37 @@ struct ModelPickerSheet: View {
       }
     }
 
-    private func row(_ option: ModelOption) -> some View {
-      let starred = app.catalog.favorites.contains(ModelReference(option))
-      let star = Button(starred ? "Unstar" : "Star", systemImage: starred ? "star.slash" : "star") {
+    private func row(_ option: ModelOption, in list: ModelPickerList) -> some View {
+      let reference = ModelReference(option)
+      let starred = app.catalog.favorites.contains(reference)
+      let toggleStar: @MainActor () -> Void = {
         Task {
           _ = await app.attempt("Couldn't change your favorite models") { _ in
             try await app.catalog.star(option, !starred)
           }
         }
       }
+      let starButton = Button(
+        starred ? "Unstar" : "Star", systemImage: starred ? "star.slash" : "star", action: toggleStar)
+      let distinction = list.distinction(for: option)
+      let hiddenTag = list.hiddenReference == reference ? "Hidden" : nil
+      let detail = [distinction, hiddenTag].compactMap { $0 }.joined(separator: " · ")
 
       return ModelRow(
-        provider: option.provider, name: option.name, starred: starred,
-        selected: option.id == selectedReference?.modelId && option.provider == selectedReference?.provider
+        provider: option.provider,
+        name: option.name,
+        detail: detail.isEmpty ? nil : detail,
+        starred: starred,
+        reasoning: option.supportsReasoning,
+        contextWindow: option.contextWindowLabel,
+        selected: option.id == selectedReference?.modelId && option.provider == selectedReference?.provider,
+        toggleStar: toggleStar
       ) {
         pickModel(option)
         dismiss()
       }
-      .contextMenu { star }
-      .iconSwipeActions(edge: .leading) { star.swipe(.pin) }
-    }
-
-    private var groups: [(title: String, models: [ModelOption])] {
-      let favorites = app.catalog.models.filter { app.catalog.favorites.contains(ModelReference($0)) }
-      let rest = app.catalog.models.filter { !app.catalog.favorites.contains(ModelReference($0)) }
-      let providers = Dictionary(grouping: rest, by: \.provider).map { (title: $0.key.capitalized, models: $0.value) }
-        .sorted { $0.title < $1.title }
-
-      return (favorites.isEmpty ? [] : [(title: "Favorites", models: favorites)]) + providers
+      .contextMenu { starButton }
+      .iconSwipeActions(edge: .leading) { starButton.swipe(.pin) }
     }
   #endif
 }
@@ -237,28 +363,54 @@ struct ModelRow: View {
   let name: String
   var detail: String?
   var starred = false
+  var reasoning = false
+  var contextWindow: String?
   let selected: Bool
+  var toggleStar: (() -> Void)?
   let pick: () -> Void
 
   var body: some View {
-    Button(action: pick) {
-      HStack(spacing: 12) {
-        ProviderMark(provider: provider, size: 18).frame(width: 18)
-        VStack(alignment: .leading, spacing: 2) {
-          HStack(spacing: 6) {
-            Text(name).foregroundStyle(Palette.text)
-
-            if starred {
-              Image(systemName: "star.fill").font(.caption2).foregroundStyle(Palette.yellow)
-                .accessibilityLabel("Favorite")
-            }
+    HStack(spacing: 8) {
+      Button(action: pick) {
+        HStack(spacing: 12) {
+          ProviderMark(provider: provider, size: 18).frame(width: 18)
+          VStack(alignment: .leading, spacing: 2) {
+            Text(name).foregroundStyle(Palette.text).lineLimit(1)
+            if let detail { Text(detail).font(.mono(11)).foregroundStyle(Palette.dim).lineLimit(1) }
           }
-          if let detail { Text(detail).font(.mono(11)).foregroundStyle(Palette.dim).lineLimit(1) }
+          Spacer(minLength: 4)
+          if reasoning {
+            Image(systemName: "brain.head.profile")
+              .font(.caption)
+              .foregroundStyle(Palette.dim)
+              .accessibilityLabel("Reasoning")
+          }
+          if let contextWindow {
+            Text(contextWindow)
+              .font(.mono(11))
+              .foregroundStyle(Palette.dim)
+          }
+          if selected { Image(systemName: "checkmark").foregroundStyle(Palette.accent) }
         }
-        Spacer()
-        if selected { Image(systemName: "checkmark").foregroundStyle(Palette.accent) }
+      }
+      .buttonStyle(ListRowStyle())
+
+      if let toggleStar {
+        Button(
+          starred ? "Unstar \(name)" : "Star \(name)", systemImage: starred ? "star.fill" : "star", action: toggleStar
+        )
+        .labelStyle(.iconOnly)
+        .font(.subheadline)
+        .foregroundStyle(starred ? Palette.yellow : Palette.dim)
+        .buttonStyle(.borderless)
+        .padding(.trailing, 14)
+      } else if starred {
+        Image(systemName: "star.fill")
+          .font(.caption2)
+          .foregroundStyle(Palette.yellow)
+          .padding(.trailing, 14)
+          .accessibilityLabel("Favorite")
       }
     }
-    .buttonStyle(ListRowStyle())
   }
 }

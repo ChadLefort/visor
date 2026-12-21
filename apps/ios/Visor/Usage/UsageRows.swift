@@ -6,6 +6,16 @@
     let usage: ProviderUsage
 
     var body: some View {
+      if usage.isStale {
+        TimelineView(.periodic(from: .now, by: 30)) { context in
+          if let stale = usage.staleNotice(now: context.date) {
+            Label(stale, systemImage: "clock.badge.exclamationmark")
+              .font(.footnote)
+              .foregroundStyle(Palette.yellow)
+          }
+        }
+      }
+
       if let notice = usage.notice {
         Text(notice.text).font(.subheadline).foregroundStyle(notice.problem ? Palette.red : Palette.muted)
       }
@@ -62,7 +72,7 @@
             .accessibilityHidden(true)
         }
 
-        let notes = [limit.resetText, limit.amountLabel].compactMap { $0 }
+        let notes = [limit.resetText ?? "Reset time unavailable", limit.amountLabel].compactMap { $0 }
 
         if !notes.isEmpty {
           VStack(alignment: .leading, spacing: 2) {

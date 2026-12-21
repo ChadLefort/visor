@@ -129,6 +129,16 @@ struct ConversationView: View {
             .animation(.easeOut(duration: 0.18), value: scroll.userScrolling || showsProgress)
         }
       }
+      .pinnedBar(.top, inset: true) {
+        if model.instance == nil, let vmFolder = model.ticket?.vmFolder {
+          HStack {
+            PhoneVmChip(folder: vmFolder)
+            Spacer()
+          }
+          .padding(.horizontal, 12)
+          .padding(.vertical, 4)
+        }
+      }
       .pinnedBar(.top, inset: false) { ConnectionBanner(trouble: model.status.trouble) { model.reconnect() } }
       .animation(.snappy, value: model.status.trouble == nil)
       .screenBackground()

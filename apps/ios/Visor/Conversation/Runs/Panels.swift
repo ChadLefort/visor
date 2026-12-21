@@ -238,6 +238,10 @@ struct TicketDetailsView: View {
   @State private var external: TicketLinks?
   @State private var linking = false
   @State private var artifact: ArtifactSummary?
+  #if !os(macOS)
+    @State private var pickingVm = false
+    @State private var inspectingVm = false
+  #endif
 
   var body: some View {
     List {
@@ -313,7 +317,7 @@ struct TicketDetailsView: View {
 
         detail("Project", ticket.repository.map { URL(fileURLWithPath: $0).lastPathComponent })
         detail("Branch", ticket.branch, mono: true, color: Palette.cyan)
-        detail("Runtime", ticket.workspaceRuntime.map(WorkspaceRuntime.label))
+        runtimeRows
 
       }
 
@@ -339,6 +343,18 @@ struct TicketDetailsView: View {
     }
     .sheet(isPresented: $linking) { ChatLinkPicker().environment(model) }
     .sheet(item: $artifact) { ArtifactViewer(id: $0.id).environment(model) }
+    #if !os(macOS)
+      .sheet(isPresented: $pickingVm) {
+        PhoneVmPickerSheet(selected: ticket.vm) { folder in
+          model.setRuntime(.vm, vm: folder)
+        }
+      }
+      .sheet(isPresented: $inspectingVm) {
+        if let vmFolder = ticket.vmFolder {
+          PhoneVmSheet(folder: vmFolder)
+        }
+      }
+    #endif
     .task {
       if let client = model.client {
         external = try? await app.queries(for: client).fetch(ChatsService.links(of: ticket.key))
@@ -360,6 +376,78 @@ struct TicketDetailsView: View {
   private var inApp: Bool { model.instance == nil }
 
   private var pages: TicketPages { TicketPages(ticket: ticket, external: external, inApp: inApp) }
+
+  @ViewBuilder
+  private var runtimeRows: some View {
+    #if os(macOS)
+      detail("Runtime", ticket.workspaceRuntime.map(WorkspaceRuntime.label))
+    #else
+      let editable = ticket.isChat && ticket.workspace == nil && model.instance == nil
+
+      if editable {
+        Picker(
+          "Runtime",
+          selection: Binding(
+            get: { WorkspaceRuntime(rawValue: ticket.workspaceRuntime ?? "") ?? .host },
+            set: { model.setRuntime($0) }
+          )
+        ) {
+          ForEach(WorkspaceRuntime.allCases, id: \.self) { choice in
+            Text(WorkspaceRuntime.label(choice.rawValue)).tag(choice)
+          }
+        }
+        .listRowBackground(Palette.panel)
+      } else {
+        detail("Runtime", ticket.workspaceRuntime.map(WorkspaceRuntime.label))
+      }
+
+      if ticket.runsInVm {
+        if editable {
+          Button {
+            pickingVm = true
+          } label: {
+            LabeledContent {
+              HStack(spacing: 6) {
+                Text(vmLabel).font(ticket.vm == nil ? .body : .mono(14)).foregroundStyle(Palette.muted)
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Palette.dim)
+              }
+            } label: {
+              Text("VM").foregroundStyle(Palette.text)
+            }
+          }
+          .listRowBackground(Palette.panel)
+        }
+
+        if let folder = ticket.vmFolder, !editable || ticket.vm != nil {
+          Button {
+            inspectingVm = true
+          } label: {
+            LabeledContent {
+              HStack(spacing: 6) {
+                Text(folder.split(separator: "/").last.map(String.init) ?? folder)
+                  .font(.mono(14))
+                  .foregroundStyle(Palette.accent)
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Palette.dim)
+              }
+            } label: {
+              Text(editable ? "VM controls" : "VM").foregroundStyle(Palette.text)
+            }
+          }
+          .listRowBackground(Palette.panel)
+        }
+      }
+    #endif
+  }
+
+  #if !os(macOS)
+    private var vmLabel: String {
+      guard let selected = ticket.vm else { return "Its own VM" }
+
+      return app.queries[VmsService.list].value?.first { $0.folder == selected }?.folderName
+        ?? selected.split(separator: "/").last.map(String.init)
+        ?? selected
+    }
+  #endif
 
   @ViewBuilder
   private func detail(_ label: String, _ value: String?, mono: Bool = false, color: Color = Palette.text) -> some View {

@@ -5,11 +5,15 @@ struct EditorScreen: View {
   @Environment(AppModel.self) private var app
   let directory: CodeDirectory
   let path: String
+  var line: Int?
   @State private var editor: EditorBridge
+  @State private var finderKind: CodeFinderState.PickerKind?
+  @State private var jumpedToInitialLine = false
 
-  init(directory: CodeDirectory, path: String) {
+  init(directory: CodeDirectory, path: String, line: Int? = nil) {
     self.directory = directory
     self.path = path
+    self.line = line
     _editor = State(initialValue: EditorBridge(directory: directory.path, menu: [.comment, .explain, .fix]))
   }
 
@@ -61,6 +65,17 @@ struct EditorScreen: View {
     .pageTitle(title, menu: editor.ready && !editor.tabs.isEmpty ? OpenFilesMenu(editor: editor) : nil)
     .navigationBarTitleDisplayMode(.inline)
     .commentSheets(editor)
+    .sheet(item: $finderKind) { kind in
+      PhoneCodeFinderSheet(initialKind: kind, directory: directory) { _, pickedPath, pickedLine in
+        Task { _ = await editor.opens(pickedPath, line: pickedLine) }
+      }
+    }
+    .onChange(of: editor.ready) { _, ready in
+      guard ready, let line, line > 0, !jumpedToInitialLine else { return }
+
+      jumpedToInitialLine = true
+      Task { _ = await editor.opens(path, line: line) }
+    }
     .toolbar {
       ToolbarItemGroup(placement: .topBarTrailing) {
         if editor.ready {
@@ -69,11 +84,10 @@ struct EditorScreen: View {
         }
 
         Menu("More", systemImage: "ellipsis") {
-          if editor.ready {
-            ForEach([EditorCommand.findFiles, .search], id: \.self) { command in
-              Button(command.title, systemImage: command.symbol) { editor.run(command) }
-            }
+          Button("Find file", systemImage: "doc.text.magnifyingglass") { finderKind = .files }
+          Button("Search code", systemImage: "magnifyingglass") { finderKind = .grep }
 
+          if editor.ready {
             Divider()
 
             ForEach([EditorCommand.comment, .explain, .fix, .definition, .save], id: \.self) { command in

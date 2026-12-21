@@ -7,6 +7,9 @@ struct SettingsView: View {
   @State private var voices = Resource<[SpeechVoice]>()
   @State private var logins = ModelLogins()
   @State private var query = ""
+  #if DEBUG
+    @State private var openedSection: String?
+  #endif
 
   var body: some View {
     List {
@@ -51,7 +54,19 @@ struct SettingsView: View {
     .task(id: app.group.link?.linked == true) {
       if app.group.link?.linked == true { await app.group.backends.watch() }
     }
-    .task { await pages.load() }
+    .task {
+      await pages.load()
+      #if DEBUG
+        if let asked = DemoMode.panel, asked.hasPrefix("settings:") {
+          openedSection = String(asked.dropFirst("settings:".count))
+        }
+      #endif
+    }
+    #if DEBUG
+      .navigationDestination(item: $openedSection) { id in
+        debugDestination(id).toolbarTitleDisplayMode(.inline)
+      }
+    #endif
     .alert(
       "Couldn't save",
       isPresented: Binding(get: { store.failure != nil }, set: { if !$0 { store.failure = nil } })
@@ -99,15 +114,78 @@ struct SettingsView: View {
 
   private var pages: SettingsPages { SettingsPages(app: app, store: store, voices: voices, logins: logins) }
 
+  private var aiGroup: SettingsGroup {
+    var rows = pages.ai.rows
+
+    if logins.status.value == nil || logins.status.value?.images != nil,
+      let section = Self.section("image-generation")
+    {
+      rows.insert(
+        SettingsRow(section: section) { ImageGenerationView(logins: logins) },
+        at: min(2, rows.count))
+    }
+
+    return SettingsGroup(title: pages.ai.title, rows: rows)
+  }
+
+  private var workGroup: SettingsGroup {
+    var rows = pages.work.rows
+
+    if let section = Self.section("github") {
+      let current = GithubRepositoryFilter.from(setting: store.value(.githubRepositories)?.string)
+
+      rows.append(
+        SettingsRow(section: section, value: current == .all ? "" : current.label) {
+          GithubSettingsView(store: store)
+        })
+    }
+
+    if let section = Self.section("jira") {
+      let boardName = store.value(.jiraBoard)?["name"]?.string ?? ""
+
+      rows.append(
+        SettingsRow(section: section, value: boardName) {
+          JiraSettingsView(store: store)
+        })
+    }
+
+    return SettingsGroup(title: pages.work.title, rows: rows)
+  }
+
+  private var editorRow: SettingsRow {
+    if let section = Self.section("editor") {
+      return SettingsRow(section: section) { EditorSettingsView(store: store) }
+    }
+
+    return SettingsRow("Editor", "chevron.left.forwardslash.chevron.right") { EditorSettingsView(store: store) }
+  }
+
+  private var frameRow: SettingsRow {
+    if let section = Self.section("frame") {
+      return SettingsRow(section: section) { PhoneFrameSettingsView() }
+    }
+
+    return SettingsRow("Frame", "photo.on.rectangle") { PhoneFrameSettingsView() }
+  }
+
+  private static func section(_ id: String) -> SettingsSection? {
+    SettingsSection.shown(on: [.imageGeneration]).first { $0.id == id }
+  }
+
   private var groups: [SettingsGroup] {
     let pages = pages
 
     return [
-      SettingsGroup(title: "This iPhone", rows: thisIPhone), pages.ai, pages.work,
+      SettingsGroup(title: "This iPhone", rows: thisIPhone),
+      aiGroup,
+      workGroup,
       SettingsGroup(
         title: "Visor",
-        rows: [pages.home, usage, SettingsRow("Navigation", "dock.rectangle") { NavigationSettingsView() }]
-          + pages.visor),
+        rows: [
+          pages.home, usage,
+          SettingsRow("Navigation", "dock.rectangle") { NavigationSettingsView() },
+          editorRow, frameRow,
+        ] + pages.visor),
       pages.about,
     ]
   }
@@ -144,12 +222,38 @@ struct SettingsView: View {
       Label {
         Text(row.title)
       } icon: {
-        RowIcon(symbol: row.icon)
+        if let brandMark = row.brandMark {
+          Image(brandMark)
+            .renderingMode(.template)
+            .resizable()
+            .scaledToFit()
+            .foregroundStyle(Palette.muted)
+            .frame(width: 17, height: 17)
+            .frame(width: 28, height: 28)
+        } else {
+          RowIcon(symbol: row.icon)
+        }
       }
       Spacer()
       Text(row.value).foregroundStyle(Palette.muted)
     }
   }
+
+  #if DEBUG
+    @ViewBuilder
+    private func debugDestination(_ id: String) -> some View {
+      switch id {
+      case "github": GithubSettingsView(store: store)
+      case "jira": JiraSettingsView(store: store)
+      case "image-generation": ImageGenerationView(logins: logins)
+      case "editor": EditorSettingsView(store: store)
+      case "frame": PhoneFrameSettingsView()
+      case "memory": MemoryView()
+      case "calendars": CalendarsView(store: store)
+      default: EmptyView()
+      }
+    }
+  #endif
 }
 
 struct ActionButtonView: View {

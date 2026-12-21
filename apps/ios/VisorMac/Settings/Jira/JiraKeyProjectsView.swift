@@ -60,13 +60,19 @@ struct JiraKeyProjectsView: View {
           }
         }
 
-        AddKeyProjectButton(
-          projectKey: key,
-          available: available,
-          disabled: disabled || available.isEmpty
-        ) { project in
-          updateLinks(key: key, paths: linked + [project.path])
+        Menu {
+          ForEach(available) { project in
+            Button(project.name, systemImage: "folder") {
+              updateLinks(key: key, paths: linked + [project.path])
+            }
+          }
+        } label: {
+          PopUpLabel { Label("Project", systemImage: "plus") }
         }
+        .boardPopUp()
+        .disabled(disabled || available.isEmpty)
+        .accessibilityLabel("Link a project to \(key)")
+        .help("Link a project to \(key)")
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       .accessibilityElement(children: .contain)
@@ -78,17 +84,20 @@ struct JiraKeyProjectsView: View {
           .foregroundStyle(Palette.muted)
           .fixedSize()
 
-        KeyWorkflowPicker(
-          projectKey: key,
-          choices: workflowChoices,
-          picked: pickedWorkflow(for: key),
-          disabled: disabled
-        ) { id in
-          var next = workflows
+        BoardPicker(
+          title: "Workflow for \(key) tickets",
+          selection: Binding<String>(
+            get: { pickedWorkflow(for: key) },
+            set: { id in
+              var next = workflows
 
-          next[key] = id == WorkflowDraft.defaultId ? nil : id
-          onWorkflowChange(next)
-        }
+              next[key] = id == WorkflowDraft.defaultId ? nil : id
+              onWorkflowChange(next)
+            }
+          ),
+          choices: workflowChoices.map { ($0.id, $0.name) }
+        )
+        .disabled(disabled)
       }
       .fixedSize()
       .gridColumnAlignment(.trailing)
@@ -162,8 +171,6 @@ private struct LinkedProjectChip: View {
   let disabled: Bool
   let onRemove: () -> Void
 
-  @State private var hoveredRemove = false
-
   var body: some View {
     HStack(spacing: 6) {
       Image(systemName: "folder")
@@ -177,19 +184,13 @@ private struct LinkedProjectChip: View {
         .frame(maxWidth: 210, alignment: .leading)
         .fixedSize(horizontal: true, vertical: false)
 
-      Button(action: onRemove) {
-        Image(systemName: "xmark")
-          .font(.system(size: 10, weight: .semibold))
-          .foregroundStyle(hoveredRemove ? Palette.text : Palette.muted)
-          .frame(width: 22, height: 22)
-          .background(hoveredRemove ? Palette.text.opacity(0.08) : .clear, in: .circle)
-          .contentShape(.circle)
-      }
-      .buttonStyle(.plain)
-      .disabled(disabled)
-      .onHover { hoveredRemove = $0 }
-      .accessibilityLabel("Remove link to \(name)")
-      .help("Remove link to \(name)")
+      Button("Remove link to \(name)", systemImage: "xmark", action: onRemove)
+        .labelStyle(.iconOnly)
+        .font(.system(size: 10, weight: .semibold))
+        .frame(width: 22, height: 22)
+        .buttonStyle(QuietButtonStyle())
+        .disabled(disabled)
+        .help("Remove link to \(name)")
     }
     .padding(.leading, 10)
     .padding(.trailing, 4)
@@ -197,134 +198,5 @@ private struct LinkedProjectChip: View {
     .background(Palette.panelDark, in: .capsule)
     .overlay(Capsule().strokeBorder(Palette.border, lineWidth: 1))
     .opacity(disabled ? 0.6 : 1)
-  }
-}
-
-private struct AddKeyProjectButton: View {
-  let projectKey: String
-  let available: [Project]
-  let disabled: Bool
-  let onAdd: (Project) -> Void
-
-  @State private var open = false
-  @State private var hovered = false
-  @State private var keyed: String?
-
-  var body: some View {
-    Button {
-      open.toggle()
-    } label: {
-      HStack(spacing: 5) {
-        Image(systemName: "plus")
-          .font(.system(size: 11, weight: .medium))
-        Text("Project")
-          .font(.system(size: 13, weight: .medium))
-      }
-      .foregroundStyle(disabled ? Palette.dim : hovered ? Palette.text : Palette.muted)
-      .padding(.horizontal, 11)
-      .frame(height: 30)
-      .background(hovered && !disabled ? Palette.text.opacity(0.06) : .clear, in: .capsule)
-      .overlay(
-        Capsule()
-          .strokeBorder(Palette.border, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
-      )
-      .contentShape(.capsule)
-    }
-    .buttonStyle(.plain)
-    .disabled(disabled)
-    .opacity(disabled ? 0.45 : 1)
-    .onHover { hovered = $0 }
-    .accessibilityLabel("Link a project to \(projectKey)")
-    .help("Link a project to \(projectKey)")
-    .anchoredPopover(isPresented: $open, arrowEdge: .bottom) {
-      PopoverPanel(width: PopoverWidth.short) {
-        PopoverHeading("Link a project to \(projectKey)")
-
-        ForEach(available) { project in
-          PopoverRow(project.name, highlighted: keyed == project.path) {
-            open = false
-            onAdd(project)
-          } lead: {
-            Image(systemName: "folder")
-              .font(.system(size: 13))
-              .foregroundStyle(Palette.muted)
-          }
-        }
-      }
-      .popoverKeys(
-        available.map(\.path),
-        highlighted: $keyed,
-        close: { open = false },
-        choose: { path in
-          if let project = available.first(where: { $0.path == path }) {
-            open = false
-            onAdd(project)
-          }
-        }
-      )
-    }
-  }
-}
-
-private struct KeyWorkflowPicker: View {
-  let projectKey: String
-  let choices: [WorkflowName]
-  let picked: String
-  let disabled: Bool
-  let onChange: (String) -> Void
-
-  @State private var open = false
-  @State private var keyed: String?
-
-  private var label: String {
-    choices.first { $0.id == picked }?.name ?? "Default"
-  }
-
-  var body: some View {
-    Button {
-      open.toggle()
-    } label: {
-      HStack(spacing: Space.xs) {
-        Text(label)
-          .foregroundStyle(Palette.text)
-          .lineLimit(1)
-          .frame(maxWidth: .infinity, alignment: .leading)
-        Image(systemName: "chevron.down")
-          .font(.system(size: 10.5, weight: .semibold))
-          .foregroundStyle(Palette.dim)
-      }
-      .font(.system(size: 13.5, weight: .medium))
-      .padding(.horizontal, 12)
-      .frame(width: 164, height: 34)
-      .boardCapsule(prominent: false, pressed: false)
-    }
-    .buttonStyle(.plain)
-    .disabled(disabled)
-    .opacity(disabled ? 0.55 : 1)
-    .accessibilityLabel("Workflow for \(projectKey) tickets")
-    .accessibilityValue(label)
-    .anchoredPopover(isPresented: $open, arrowEdge: .bottom) {
-      PopoverPanel(width: PopoverWidth.short) {
-        ForEach(choices) { choice in
-          PopoverRow(
-            choice.name,
-            selected: choice.id == picked,
-            highlighted: keyed == choice.id
-          ) {
-            open = false
-            if choice.id != picked { onChange(choice.id) }
-          }
-        }
-      }
-      .popoverKeys(
-        choices.map(\.id),
-        highlighted: $keyed,
-        close: { open = false },
-        choose: { id in
-          open = false
-          if id != picked { onChange(id) }
-        }
-      )
-    }
   }
 }

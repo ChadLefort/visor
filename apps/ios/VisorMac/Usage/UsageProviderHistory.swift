@@ -12,7 +12,7 @@ struct UsageProviderHistoryView: View {
       UsageTotals(totals: UsageTotal.provider(history, days: days))
 
       UsageDailyChart(
-        title: "Spend by model", days: history.days, series: UsageSeries.models(history), look: .areas,
+        title: "Spend by model", days: history.days, series: UsageSeries.models(history), look: .lines,
         format: UsageScale.cost)
 
       UsageDailyChart(

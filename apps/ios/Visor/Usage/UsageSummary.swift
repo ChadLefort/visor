@@ -11,8 +11,8 @@ struct UsageCard: Identifiable {
 
   var label: String { spend?.label ?? usage?.account?.label ?? provider.capitalized }
 
-  static func all(limits: [ProviderUsage], history: UsageHistory?) -> [UsageCard] {
-    let spending = history?.providers ?? []
+  static func all(limits: [ProviderUsage], history: UsageHistory?, reading: Set<String> = []) -> [UsageCard] {
+    let spending = (history?.providers ?? []).filter { !reading.contains($0.provider) }
     var order = spending.map(\.provider)
 
     for id in limits.compactMap(\.providerId) where !order.contains(id) { order.append(id) }

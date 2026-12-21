@@ -3,6 +3,17 @@ import Foundation
 public enum VmsService {
   public static let root = QueryKey("vms")
 
+  public static let available: Query<Bool> = {
+    nonisolated struct Tools: Decodable { let vm: Bool? }
+
+    return .get(
+      root.appending("available"), "/api/tools", as: Tools.self,
+      fresh: Contract.shared.queryTiming.installedTools.fresh
+    ) {
+      $0.vm != false
+    }
+  }()
+
   public static let list = Query<[Vm]>.get(
     root.appending("list"), "/api/vms", fresh: Contract.shared.queryTiming.servers.fresh)
 

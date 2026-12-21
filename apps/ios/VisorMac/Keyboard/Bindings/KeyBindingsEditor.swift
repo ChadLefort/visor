@@ -110,8 +110,7 @@ private struct KeyBindingsList: View {
         .fixedSize()
 
       if bindings.changedCount > 0 {
-        Button("Reset All", systemImage: "arrow.uturn.backward") { model.change(app: app) { $0.reset } }
-          .buttonStyle(KeyPlainButtonStyle())
+        quietAction("Reset All", systemImage: "arrow.uturn.backward") { model.change(app: app) { $0.reset } }
       }
     }
     .selectionDisabled()
@@ -159,8 +158,7 @@ private struct KeyBindingsList: View {
           Text("None").font(.system(size: 13)).foregroundStyle(Palette.dim).padding(.trailing, Space.xs)
         }
 
-        Button("Add key", systemImage: "plus") { recording = Recording(action: action.id, index: nil) }
-          .buttonStyle(KeyPlainButtonStyle())
+        quietAction("Add key", systemImage: "plus") { recording = Recording(action: action.id, index: nil) }
           .anchoredPopover(isPresented: recordingBinding(action, index: nil), arrowEdge: .bottom) {
             if full {
               PopoverPanel {
@@ -180,10 +178,9 @@ private struct KeyBindingsList: View {
           }
 
         if bindings.changed(action) {
-          Button("Reset", systemImage: "arrow.uturn.backward") {
+          quietAction("Reset", systemImage: "arrow.uturn.backward") {
             model.change(app: app) { $0.setting(action, to: nil) }
           }
-          .buttonStyle(KeyPlainButtonStyle())
         }
       }
     }
@@ -204,6 +201,16 @@ private struct KeyBindingsList: View {
         }
       }
     }
+  }
+
+  private func quietAction(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {
+    Button(action: action) {
+      Label(title, systemImage: systemImage)
+        .font(.system(size: 13, weight: .medium))
+        .padding(.horizontal, 10)
+        .frame(height: 28)
+    }
+    .buttonStyle(QuietButtonStyle())
   }
 
   private func recorder(_ action: KeyAction, take: @escaping (String) -> Void) -> some View {
@@ -290,32 +297,6 @@ private struct BoundKey: View {
     .onHover { hovering = $0 }
     .animation(DeskMotion.hover, value: hovering)
     .accessibilityAction(named: "Remove \(label)", remove)
-  }
-}
-
-private struct KeyPlainButtonStyle: ButtonStyle {
-  func makeBody(configuration: Configuration) -> some View {
-    KeyPlainButton(configuration: configuration)
-  }
-}
-
-private struct KeyPlainButton: View {
-  let configuration: ButtonStyleConfiguration
-  @State private var hovering = false
-
-  var body: some View {
-    let lit = hovering || configuration.isPressed
-
-    HStack(spacing: 6) {
-      configuration.label.labelStyle(.iconOnly).font(.system(size: 12, weight: .semibold))
-      configuration.label.labelStyle(.titleOnly).font(.system(size: 13, weight: .medium))
-    }
-    .foregroundStyle(lit ? Palette.text : Palette.muted)
-    .padding(.horizontal, 10)
-    .frame(height: 28)
-    .background(Palette.text.opacity(configuration.isPressed ? 0.12 : hovering ? 0.06 : 0), in: .capsule)
-    .contentShape(.capsule)
-    .onHover { hovering = $0 }
   }
 }
 

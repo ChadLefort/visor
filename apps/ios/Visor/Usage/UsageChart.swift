@@ -13,7 +13,7 @@ struct UsageSeries: Identifiable {
 }
 
 enum UsageChartLook {
-  case bars, areas
+  case bars, lines
 }
 
 struct UsageChart: View {
@@ -34,7 +34,11 @@ struct UsageChart: View {
   }
 
   private var ceiling: Double {
-    let peaks = dates.indices.map { index in series.map { $0.value(at: index) }.reduce(0, +) }
+    let peaks = dates.indices.map { index in
+      let values = series.map { $0.value(at: index) }
+
+      return look == .bars ? values.reduce(0, +) : (values.max() ?? 0)
+    }
 
     return UsageScale.ceiling(peaks.max() ?? 0)
   }
@@ -52,10 +56,16 @@ struct UsageChart: View {
             BarMark(x: .value("Day", day, unit: .day), y: .value("Amount", value), width: .ratio(0.7))
               .foregroundStyle(by: .value("Series", item.name))
               .cornerRadius(2)
-          case .areas:
-            AreaMark(x: .value("Day", day, unit: .day), y: .value("Amount", value), stacking: .standard)
+          case .lines:
+            LineMark(x: .value("Day", day, unit: .day), y: .value("Amount", value))
               .foregroundStyle(by: .value("Series", item.name))
-              .opacity(0.85)
+              .lineStyle(StrokeStyle(lineWidth: 2))
+
+            if let picked, Calendar.current.isDate(day, inSameDayAs: picked) {
+              PointMark(x: .value("Day", day, unit: .day), y: .value("Amount", value))
+                .foregroundStyle(by: .value("Series", item.name))
+                .symbolSize(36)
+            }
           }
         }
       }

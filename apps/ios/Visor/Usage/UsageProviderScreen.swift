@@ -32,6 +32,17 @@
         subtitle: usage?.detail
       )
       .pinnedBar(.top) { UsageRangePicker(range: $range) }
+      .toolbar {
+        ToolbarItem(placement: .topBarTrailing) {
+          Button("Refresh usage", systemImage: "arrow.clockwise") {
+            Task {
+              await accounts.refresh?()
+              await load()
+            }
+          }
+          .disabled(accounts.busy || history.loading || usage?.loading == true)
+        }
+      }
       .ringRefreshable {
         await accounts.refresh?()
         await load()
@@ -65,7 +76,7 @@
       } else {
         UsageTotalsGrid(totals: UsageTotal.provider(value, days: range.days))
         UsageChartSection(
-          title: "Spend by model", days: value.days, series: UsageSeries.models(value), look: .areas,
+          title: "Spend by model", days: value.days, series: UsageSeries.models(value), look: .lines,
           format: UsageScale.cost)
         UsageChartSection(
           title: "Tokens over time", days: value.days, series: UsageSeries.tokens(value), look: .bars,
@@ -129,7 +140,14 @@
     }
 
     private func details(_ model: UsageModel) -> String {
-      "\(UsageWords.conversations(model.conversations)) · \(UsageLabels.tokens(model.tokens.total)) tokens"
+      var parts = [
+        UsageWords.conversations(model.conversations),
+        "\(UsageLabels.tokens(model.tokens.total)) tokens",
+      ]
+
+      if let cache = model.cacheHitPercent { parts.append("\(Int(cache.rounded()))% cache") }
+
+      return parts.joined(separator: " · ")
     }
   }
 
@@ -163,7 +181,7 @@
           }
 
           HStack(spacing: 10) {
-            SegmentedBar(fraction: most > 0 ? place.cost / most : 0, tint: Palette.orange)
+            SegmentedBar(fraction: most > 0 ? place.cost / most : 0, tint: Palette.teal)
             Text(place.isProject ? "Project" : "Conversation").font(.caption).foregroundStyle(Palette.muted)
           }
         }

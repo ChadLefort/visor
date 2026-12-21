@@ -464,7 +464,10 @@ public struct ProviderUsage: Decodable, Sendable, Hashable {
     public let label: String?
     public let status: String
     public let errorCode: ErrorCode?
+    public let errorReason: ErrorReason?
     public let accountName: String?
+    public let observedAt: String?
+    public let stale: Bool?
     public let limits: [Limit]?
     public let readings: [Reading]?
     public let banked: Banked?
@@ -492,6 +495,37 @@ public struct ProviderUsage: Decodable, Sendable, Hashable {
       switch self {
       case .usageUnavailable: "USAGE_UNAVAILABLE"
       case .signInRequired: "SIGN_IN_REQUIRED"
+      case .unknown(let raw): raw
+      }
+    }
+  }
+
+  public enum ErrorReason: OpenEnum, Sendable, Hashable, CaseIterable {
+    case network, timeout, rateLimited, providerError, needsCli
+    case unknown(String)
+
+    public static let allCases: [ErrorReason] = [.network, .timeout, .rateLimited, .providerError, .needsCli]
+
+    public init?(rawValue: String) {
+      switch rawValue {
+      case "network": self = .network
+      case "timeout": self = .timeout
+      case "rate-limited": self = .rateLimited
+      case "provider-error": self = .providerError
+      case "needs-cli": self = .needsCli
+      default: return nil
+      }
+    }
+
+    public init(unknown: String) { self = .unknown(unknown) }
+
+    public var rawValue: String {
+      switch self {
+      case .network: "network"
+      case .timeout: "timeout"
+      case .rateLimited: "rate-limited"
+      case .providerError: "provider-error"
+      case .needsCli: "needs-cli"
       case .unknown(let raw): raw
       }
     }
@@ -525,9 +559,12 @@ public struct ProviderUsage: Decodable, Sendable, Hashable {
   }
 
   public let state: String
+  public let reason: String?
+  public let cliPath: String?
   public let providerId: String?
   public let account: Account?
   public let observedAt: String?
+  public let stale: Bool?
   /// None from a Visor too old to say.
   public let primary: Meter?
 

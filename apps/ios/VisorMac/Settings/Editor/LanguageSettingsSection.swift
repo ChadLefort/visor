@@ -81,11 +81,9 @@ private struct LanguageSettingRow: View {
         Spacer()
         Button("Remove settings for \(name)", systemImage: "xmark", action: remove)
           .labelStyle(.iconOnly)
-          .buttonStyle(.plain)
           .font(.system(size: 11, weight: .semibold))
-          .foregroundStyle(Palette.dim)
           .frame(width: 24, height: 24)
-          .contentShape(.rect)
+          .buttonStyle(QuietButtonStyle())
           .hint("Remove settings for \(name)")
       }
 

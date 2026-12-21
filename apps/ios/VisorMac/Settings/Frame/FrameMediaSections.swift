@@ -285,22 +285,12 @@ private struct FrameSecondsStepper: View {
   private var bounds: FrameRules.PhotoSeconds { FrameRules.server.photoSeconds }
 
   var body: some View {
-    HStack(spacing: 6) {
-      Button("Shorter", systemImage: "minus") { step(-5) }
-        .labelStyle(.iconOnly)
-        .buttonStyle(BoardButtonStyle())
-        .frame(width: 32)
-        .disabled(value <= bounds.min)
-
+    HStack(spacing: Space.xs) {
       TextField("Seconds", text: $draft)
         .labelsHidden()
-        .textFieldStyle(.plain)
-        .multilineTextAlignment(.center)
-        .font(.system(size: 13.5))
-        .foregroundStyle(Palette.text)
-        .frame(width: 64, height: 32)
-        .background(Palette.bg, in: .rect(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(focused ? Palette.accent : Palette.border))
+        .multilineTextAlignment(.trailing)
+        .boardField(mono: true)
+        .frame(width: 76)
         .focused($focused)
         .onSubmit { commitDraft() }
         .onChange(of: focused) { _, isFocused in
@@ -315,17 +305,17 @@ private struct FrameSecondsStepper: View {
           if !focused { draft = "\(next)s" }
         }
 
-      Button("Longer", systemImage: "plus") { step(5) }
-        .labelStyle(.iconOnly)
-        .buttonStyle(BoardButtonStyle())
-        .frame(width: 32)
-        .disabled(value >= bounds.max)
+      Stepper(
+        "Each photo",
+        value: Binding(
+          get: { value },
+          set: { next in onCommit(min(max(next, bounds.min), bounds.max)) }
+        ),
+        in: bounds.min...bounds.max,
+        step: 5
+      )
+      .labelsHidden()
     }
-  }
-
-  private func step(_ delta: Int) {
-    let next = min(max(value + delta, bounds.min), bounds.max)
-    onCommit(next)
   }
 
   private func commitDraft() {

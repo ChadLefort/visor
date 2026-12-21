@@ -147,23 +147,7 @@ struct FrameAddPanel: View {
   }
 
   private var searchBox: some View {
-    HStack(spacing: 8) {
-      Image(systemName: "magnifyingglass").font(.system(size: 12.5)).foregroundStyle(Palette.dim)
-      TextField("Search devices", text: $query)
-        .labelsHidden()
-        .textFieldStyle(.plain)
-        .font(.system(size: 13))
-      if !query.isEmpty {
-        Button("Clear search", systemImage: "xmark.circle.fill") { query = "" }
-          .labelStyle(.iconOnly)
-          .buttonStyle(.plain)
-          .foregroundStyle(Palette.dim)
-      }
-    }
-    .padding(.horizontal, 10)
-    .frame(height: 32)
-    .windowSurface(Palette.bg, in: .rect(cornerRadius: 8))
-    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Palette.border))
+    DeskSearchField(prompt: "Search devices", text: $query, width: nil)
   }
 
   private func filterMenu(
@@ -175,32 +159,16 @@ struct FrameAddPanel: View {
     let selectedName = choices.first { $0.id == selection.wrappedValue }?.name ?? anyLabel
 
     return Menu {
-      Button {
-        selection.wrappedValue = ""
-      } label: {
-        if selection.wrappedValue.isEmpty { Label(anyLabel, systemImage: "checkmark") } else { Text(anyLabel) }
-      }
-      ForEach(choices, id: \.id) { choice in
-        Button {
-          selection.wrappedValue = choice.id
-        } label: {
-          if selection.wrappedValue == choice.id {
-            Label(choice.name, systemImage: "checkmark")
-          } else {
-            Text(choice.name)
-          }
+      Picker(label, selection: selection) {
+        Text(anyLabel).tag("")
+        ForEach(choices, id: \.id) { choice in
+          Text(choice.name).tag(choice.id)
         }
       }
+      .pickerStyle(.inline)
+      .labelsHidden()
     } label: {
-      HStack(spacing: 4) {
-        Text(selectedName).font(.system(size: 12.5)).foregroundStyle(Palette.text).lineLimit(1)
-        Spacer(minLength: 0)
-        Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold)).foregroundStyle(Palette.dim)
-      }
-      .padding(.horizontal, 8)
-      .frame(maxWidth: .infinity, minHeight: 30)
-      .windowSurface(Palette.bg, in: .rect(cornerRadius: 8))
-      .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Palette.border))
+      PopUpLabel { Text(selectedName) }
     }
     .menuStyle(.button)
     .buttonStyle(.plain)
@@ -252,7 +220,6 @@ struct FrameAddPanel: View {
 private struct FrameLibraryRow: View {
   let item: FrameLibraryEntry
   let onAdd: () -> Void
-  @State private var hovering = false
 
   var body: some View {
     Button(action: onAdd) {
@@ -274,11 +241,8 @@ private struct FrameLibraryRow: View {
       }
       .padding(.horizontal, 8)
       .padding(.vertical, 6)
-      .background(hovering ? Palette.text.opacity(0.06) : Color.clear, in: .rect(cornerRadius: 10))
-      .contentShape(.rect(cornerRadius: 10))
     }
-    .buttonStyle(.plain)
-    .onHover { hovering = $0 }
+    .buttonStyle(QuietButtonStyle())
     .draggable(item.kind)
   }
 }
@@ -287,7 +251,6 @@ private struct FrameDeviceRow: View {
   let option: FrameEntityOption
   let placed: Bool
   let action: () -> Void
-  @State private var hovering = false
 
   var body: some View {
     let subtitle: String =
@@ -324,11 +287,8 @@ private struct FrameDeviceRow: View {
       }
       .padding(.horizontal, 8)
       .padding(.vertical, 6)
-      .background(hovering ? Palette.text.opacity(0.06) : Color.clear, in: .rect(cornerRadius: 10))
-      .contentShape(.rect(cornerRadius: 10))
     }
-    .buttonStyle(.plain)
+    .buttonStyle(QuietButtonStyle())
     .help(option.name)
-    .onHover { hovering = $0 }
   }
 }

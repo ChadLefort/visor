@@ -67,7 +67,7 @@ struct FramePickedPanel: View {
         ? "Photos"
         : (layout.tabs.first { $0.id == screen }?.title ?? "the tab")
 
-      Button {
+      Button(role: .destructive) {
         onPicked(nil)
         let remaining = FrameEditor.screenCards(layout, screen: screen, page: page).filter { $0.id != card.id }
         onLayout(
@@ -76,23 +76,18 @@ struct FramePickedPanel: View {
         )
       } label: {
         Label("Remove from \(whereName)", systemImage: "trash")
-          .font(.system(size: 13.5, weight: .medium))
-          .foregroundStyle(Palette.red)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(BoardButtonStyle())
       .padding(.top, 12)
     } else if let tab = layout.tabs.first(where: { $0.id == screen }) {
       let only = layout.tabs.count <= 1
 
-      Button {
+      Button(role: .destructive) {
         onLayout(FrameEditor.removeTab(layout, id: tab.id), "Removed the \(tab.title) tab.")
       } label: {
         Label("Remove this tab", systemImage: "trash")
-          .font(.system(size: 13.5, weight: .medium))
-          .foregroundStyle(Palette.red)
       }
-      .buttonStyle(.plain)
-      .opacity(only ? 0.4 : 1)
+      .buttonStyle(BoardButtonStyle())
       .disabled(only)
       .padding(.top, 12)
     }
@@ -301,40 +296,22 @@ private struct FrameCardInspector: View {
   }
 
   private var systemSection: some View {
-    let selectedName = systems.first { $0.id == card.system }?.name ?? (card.system ?? "System")
-
-    return VStack(alignment: .leading, spacing: 6) {
+    VStack(alignment: .leading, spacing: 6) {
       Text("System").font(.system(size: 12)).foregroundStyle(Palette.dim)
 
-      Menu {
-        ForEach(systems) { system in
-          Button {
-            guard system.id != card.system else { return }
+      BoardPicker(
+        title: "System",
+        selection: Binding<String>(
+          get: { card.system ?? "" },
+          set: { nextId in
+            guard nextId != card.system, let system = systems.first(where: { $0.id == nextId }) else { return }
             var next = card
             next.system = system.id
             saveCard(next, text: "The card shows \(system.name) now.")
-          } label: {
-            if system.id == card.system {
-              Label(system.name, systemImage: "checkmark")
-            } else {
-              Text(system.name)
-            }
           }
-        }
-      } label: {
-        HStack {
-          Text(selectedName).font(.system(size: 13.5)).foregroundStyle(Palette.text)
-          Spacer(minLength: 0)
-          Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(Palette.dim)
-        }
-        .padding(.horizontal, 10)
-        .frame(height: 36)
-        .windowSurface(Palette.bg, in: .rect(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Palette.border))
-      }
-      .menuStyle(.button)
-      .buttonStyle(.plain)
-      .menuIndicator(.hidden)
+        ),
+        choices: systems.map { ($0.id, $0.name) }
+      )
     }
   }
 

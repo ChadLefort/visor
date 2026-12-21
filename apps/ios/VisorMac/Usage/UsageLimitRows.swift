@@ -36,6 +36,15 @@ private struct UsageNotices: View {
   let usage: ProviderUsage
 
   var body: some View {
+    if usage.isStale {
+      TimelineView(.periodic(from: .now, by: 30)) { context in
+        if let stale = usage.staleNotice(now: context.date) {
+          Text(stale).font(.system(size: 13)).foregroundStyle(Palette.yellow)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+      }
+    }
+
     if let notice = usage.notice {
       Text(notice.text).font(.system(size: 13)).foregroundStyle(notice.problem ? Palette.red : Palette.muted)
         .fixedSize(horizontal: false, vertical: true)

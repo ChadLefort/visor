@@ -4,6 +4,8 @@ import VisorKit
 struct CodeView: View {
   @Environment(AppModel.self) private var app
   @State private var directories = Resource<[CodeDirectory]>()
+  @State private var finderKind: CodeFinderState.PickerKind?
+  @State private var openedTarget: OpenedCodeFile?
 
   var body: some View {
     List {
@@ -23,6 +25,32 @@ struct CodeView: View {
     }
     .listScreen()
     .pageTitle("Code")
+    .toolbar {
+      if directories.value?.isEmpty == false {
+        ToolbarItemGroup(placement: .topBarTrailing) {
+          Button("Find file", systemImage: "doc.text.magnifyingglass") { finderKind = .files }
+          Button("Search code", systemImage: "magnifyingglass") { finderKind = .grep }
+        }
+      }
+    }
+    #if DEBUG
+      .task(id: directories.value?.isEmpty) {
+        if directories.value?.isEmpty == false, DemoMode.panel == "finder" {
+          finderKind = .files
+        }
+      }
+    #endif
+    .sheet(item: $finderKind) { kind in
+      if let list = directories.value, let first = list.first {
+        PhoneCodeFinderSheet(initialKind: kind, directory: first, directories: list) { dir, path, line in
+          openedTarget = OpenedCodeFile(directory: dir, path: path, line: line)
+        }
+      }
+    }
+    .navigationDestination(item: $openedTarget) { target in
+      EditorScreen(directory: target.directory, path: target.path, line: target.line)
+        .toolbarTitleDisplayMode(.inline)
+    }
     .overlay {
       if directories.value?.isEmpty == true {
         ContentUnavailableView(
@@ -35,6 +63,18 @@ struct CodeView: View {
   }
 }
 
+private struct OpenedCodeFile: Identifiable, Hashable {
+  let directory: CodeDirectory
+  let path: String
+  let line: Int?
+
+  var id: String { "\(directory.path):\(path):\(line ?? 0)" }
+}
+
+extension CodeFinderState.PickerKind: Identifiable {
+  var id: String { rawValue }
+}
+
 struct DirectoryView: View {
   @Environment(AppModel.self) private var app
   let directory: CodeDirectory
@@ -42,6 +82,8 @@ struct DirectoryView: View {
   @State private var git: GitModel
   @State private var fileQuery = ""
   @State private var historyQuery = ""
+  @State private var finderKind: CodeFinderState.PickerKind?
+  @State private var openedTarget: OpenedCodeFile?
 
   init(directory: CodeDirectory) {
     self.directory = directory
@@ -80,7 +122,23 @@ struct DirectoryView: View {
       }
     }
     .toolbar {
-      if mode != .files { ToolbarItem(placement: .topBarTrailing) { GitMenu(git: git, client: app.client) } }
+      if mode == .files {
+        ToolbarItemGroup(placement: .topBarTrailing) {
+          Button("Find file", systemImage: "doc.text.magnifyingglass") { finderKind = .files }
+          Button("Search code", systemImage: "magnifyingglass") { finderKind = .grep }
+        }
+      } else {
+        ToolbarItem(placement: .topBarTrailing) { GitMenu(git: git, client: app.client) }
+      }
+    }
+    .sheet(item: $finderKind) { kind in
+      PhoneCodeFinderSheet(initialKind: kind, directory: directory) { dir, path, line in
+        openedTarget = OpenedCodeFile(directory: dir, path: path, line: line)
+      }
+    }
+    .navigationDestination(item: $openedTarget) { target in
+      EditorScreen(directory: target.directory, path: target.path, line: target.line)
+        .toolbarTitleDisplayMode(.inline)
     }
     .gitPrompts(git, client: app.client, isActive: git.opening == nil)
     .gitDestinations(git, client: app.client)

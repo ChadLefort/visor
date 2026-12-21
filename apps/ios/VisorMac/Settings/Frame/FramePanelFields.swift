@@ -20,13 +20,7 @@ struct FrameNameField: View {
 
       TextField(label, text: binding)
         .labelsHidden()
-        .textFieldStyle(.plain)
-        .font(.system(size: 14))
-        .foregroundStyle(Palette.text)
-        .padding(.horizontal, 10)
-        .frame(height: 36)
-        .windowSurface(Palette.bg, in: .rect(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(focused ? Palette.accent : Palette.border))
+        .boardField()
         .focused($focused)
         .onSubmit { commit() }
         .onKeyPress(.escape) {
@@ -65,7 +59,7 @@ struct FrameLookSlider: View {
         Text("\(value)\(unit)").font(.mono(12.5)).foregroundStyle(Palette.muted)
       }
 
-      FrameCommitSlider(
+      FrameSlider(
         label: label,
         value: value,
         range: range,
@@ -147,16 +141,14 @@ private struct StepBox: View {
   var body: some View {
     TextField(label, text: $text)
       .labelsHidden()
-      .textFieldStyle(.plain)
+      .textFieldStyle(.roundedBorder)
       .multilineTextAlignment(.center)
       .font(.mono(12.5))
-      .foregroundStyle(Palette.text)
-      .frame(maxWidth: .infinity, minHeight: 32)
-      .windowSurface(Palette.bg, in: .rect(cornerRadius: 8))
-      .overlay(
-        RoundedRectangle(cornerRadius: 8)
-          .strokeBorder(invalid ? Palette.red : focused ? Palette.accent : Palette.border)
-      )
+      .overlay {
+        if invalid {
+          RoundedRectangle(cornerRadius: 5).strokeBorder(Palette.red, lineWidth: 1)
+        }
+      }
       .focused($focused)
       .onSubmit { commit() }
       .onChange(of: focused) { _, isFocused in
@@ -275,24 +267,18 @@ struct FrameTabPagesList: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            Button {
+            Button("Remove page \(entry.index + 1)", systemImage: "trash", role: .destructive) {
               onLayout(
                 FrameEditor.removePage(layout, screen: tab.id, page: entry.index),
                 "Removed page \(entry.index + 1) from \(tab.title)."
               )
               onPage(max(0, min(page, tab.pages.count - 2)))
-            } label: {
-              Image(systemName: "trash")
-                .font(.system(size: 13))
-                .foregroundStyle(Palette.muted)
-                .frame(width: 30, height: 30)
-                .windowSurface(Palette.panelDark, in: .rect(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Palette.borderSubtle))
             }
-            .buttonStyle(.plain)
-            .opacity(only ? 0.4 : 1)
+            .labelStyle(.iconOnly)
+            .font(.system(size: 13))
+            .frame(width: 28, height: 28)
+            .buttonStyle(QuietButtonStyle())
             .disabled(only)
-            .accessibilityLabel("Remove page \(entry.index + 1)")
           }
           .padding(6)
           .background(selected ? Palette.accent.opacity(0.14) : Color.clear, in: .rect(cornerRadius: 8))
@@ -361,19 +347,10 @@ struct FrameMoveToPagePicker: View {
           .disabled(moved == nil)
         }
       } label: {
-        HStack {
-          Text("Page \(page + 1)").font(.system(size: 13.5)).foregroundStyle(Palette.text)
-          Spacer(minLength: 0)
-          Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(Palette.dim)
-        }
-        .padding(.horizontal, 10)
-        .frame(height: 36)
-        .windowSurface(Palette.bg, in: .rect(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Palette.border))
+        PopUpLabel { Text("Page \(page + 1)") }
       }
-      .menuStyle(.button)
-      .buttonStyle(.plain)
-      .menuIndicator(.hidden)
+      .boardPopUp()
+      .accessibilityLabel("Move to page")
     }
   }
 }

@@ -1,4 +1,3 @@
-import AppKit
 import SwiftUI
 import VisorKit
 
@@ -38,7 +37,7 @@ extension EnvironmentValues {
 }
 
 struct FrameStageView<Content: View>: View {
-  var photo: NSImage?
+  var photo: PlatformImage?
   var panelOpacity: Int?
   var panelBlur: Int?
   var tabs: [FrameStageTab]?
@@ -93,7 +92,7 @@ struct FrameStageView<Content: View>: View {
         Palette.bg
 
         if let photo {
-          Image(nsImage: photo)
+          Image(platform: photo)
             .resizable()
             .scaledToFill()
             .frame(width: Self.stageWidth, height: Self.stageHeight)
@@ -242,7 +241,7 @@ struct FrameScreenThumb: View {
   let header: Bool
   let kind: Kind
   var center = false
-  var photo: NSImage?
+  var photo: PlatformImage?
 
   var body: some View {
     let offset = kind == .tab && center ? FrameEditor.centerOffset(cards, top: 1) : FrameOffset(x: 0, y: 0)
@@ -303,7 +302,7 @@ struct FrameScreenThumb: View {
       FrameColors.night
     case .photos:
       if let photo {
-        Image(nsImage: photo).resizable().scaledToFill()
+        Image(platform: photo).resizable().scaledToFill()
       } else {
         FrameColors.photo
       }

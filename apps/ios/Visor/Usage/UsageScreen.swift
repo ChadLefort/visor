@@ -9,10 +9,14 @@
     @State private var provider: String?
 
     var body: some View {
-      let usage = (app.catalog.usage.value ?? []).filter(\.shownOnUsage)
+      let allLimits = app.catalog.usage.value ?? []
+      let usage = allLimits.filter(\.shownOnUsage)
+      let coming = allLimits.filter { $0.isSignedIn && $0.isFirstRead }
       let accounts = UsageAccounts(app)
-      let cards = UsageCard.all(limits: usage, history: history.value)
+      let cards = UsageCard.all(
+        limits: usage, history: history.value, reading: Set(coming.compactMap(\.providerId)))
       let reading = history.loading && history.value == nil || accounts.loading && usage.isEmpty
+      let refreshing = accounts.busy || history.loading || !coming.isEmpty
 
       List {
         if let value = history.value {
@@ -29,18 +33,39 @@
 
         if reading && cards.isEmpty {
           GhostSections(label: "Reading this account's limits", rows: [3, 2])
-        } else if cards.isEmpty {
+        } else if cards.isEmpty && coming.isEmpty {
           Text("Visor can't read any account's limits or spend right now.").foregroundStyle(Palette.muted)
             .listRowBackground(Palette.panel)
         } else {
+          Section {
+            EmptyView()
+          } header: {
+            Text("Providers")
+              .font(.headline)
+              .foregroundStyle(Palette.text)
+              .textCase(nil)
+          }
+
           ForEach(cards) { card in providerSection(card) }
+
+          if !coming.isEmpty {
+            GhostSections(label: "Reading remaining accounts", rows: Array(repeating: 2, count: coming.count))
+          }
         }
       }
       .listScreen()
       .pageTitle("Usage", subtitle: UsageCard.detail(cards, accounts) ?? (reading ? "Reading usage" : nil))
       .pinnedBar(.top) { UsageRangePicker(range: $range) }
       .toolbar {
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItemGroup(placement: .topBarTrailing) {
+          Button("Refresh usage", systemImage: "arrow.clockwise") {
+            Task {
+              await accounts.refresh?()
+              await load()
+            }
+          }
+          .disabled(refreshing)
+
           Menu("More", systemImage: "ellipsis") { HomeUsageCornerPicker() }
         }
       }

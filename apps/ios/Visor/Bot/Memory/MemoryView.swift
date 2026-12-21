@@ -6,6 +6,8 @@ struct MemoryView: View {
   @State private var overview = Resource<MemoryOverview>()
   @State private var opened: String?
 
+  private var settings: Cached<SettingsSnapshot> { app.queries[SettingsService.snapshot] }
+
   var body: some View {
     SettingsList {
       if let read = overview.value {
@@ -34,6 +36,10 @@ struct MemoryView: View {
             .listRowBackground(Palette.panel)
           }
         }
+
+        if settings.value != nil {
+          PhoneMemoryBudgetsSection(settings: settings, overview: overview)
+        }
       } else if overview.loading {
         GhostRows(label: "Loading memory", count: 4)
       }
@@ -42,8 +48,16 @@ struct MemoryView: View {
     .toggleStyle(.switch)
     .overlay { ResourceStatus(resource: overview, failure: "Couldn't load", ghosted: true) }
     .navigationDestination(item: $opened) { MemoryEntriesView(id: $0, overview: overview) }
-    .task { await overview.read(app.client) }
-    .ringRefreshable { await overview.read(app.client) }
+    .task {
+      async let readOverview: Void = overview.read(app.client)
+      async let readSettings: Void = settings.load()
+      _ = await (readOverview, readSettings)
+    }
+    .ringRefreshable {
+      async let readOverview: Void = overview.read(app.client)
+      async let readSettings: Void = settings.refresh()
+      _ = await (readOverview, readSettings)
+    }
   }
 
   private func turn(_ on: Bool) {
@@ -156,5 +170,89 @@ private struct MemoryReviewSection: View {
     let schedule = review.enabled ? "\(MemoryReviewSheet.daysText(review.days)) at \(review.time)." : "Off."
 
     return ([schedule] + review.status).joined(separator: " ")
+  }
+}
+
+private struct PhoneMemoryBudgetsSection: View {
+  @Environment(AppModel.self) private var app
+  let settings: Cached<SettingsSnapshot>
+  let overview: Resource<MemoryOverview>
+
+  var body: some View {
+    Section {
+      ForEach(MemoryBudget.all) { budget in
+        PhoneMemoryBudgetRow(
+          budget: budget,
+          saved: settings.value.flatMap { budget.saved(in: $0.settings) }
+        ) { next in
+          Task { await save(budget, next) }
+        }
+      }
+    } header: {
+      Text("Memory budget")
+    } footer: {
+      Text("How much text each memory file keeps in the prompt. Over-budget files are flagged, never trimmed.")
+    }
+    .listRowBackground(Palette.panel)
+  }
+
+  private func save(_ budget: MemoryBudget, _ value: Int?) async {
+    guard let snapshot = settings.value else { return }
+
+    var next = snapshot.settings
+
+    if let value { next[budget.key] = .number(Double(value)) } else { next.removeValue(forKey: budget.key) }
+
+    _ = await app.attempt(
+      "Couldn't save \(budget.label.lowercased())",
+      SettingsService.save(SettingsUpdate(settings: next, revision: snapshot.revision)))
+    await overview.read(app.client)
+  }
+}
+
+private struct PhoneMemoryBudgetRow: View {
+  let budget: MemoryBudget
+  let saved: Int?
+  let onCommit: (Int?) -> Void
+  @State private var dragged: Int?
+
+  var body: some View {
+    let shown = dragged ?? saved ?? budget.fallback
+
+    VStack(alignment: .leading, spacing: 6) {
+      HStack {
+        Text(budget.label).foregroundStyle(Palette.text)
+        Spacer()
+        if saved != nil {
+          Button("Reset") {
+            dragged = nil
+            onCommit(nil)
+          }
+          .font(.footnote)
+          .buttonStyle(.borderless)
+        } else {
+          Text("Default").font(.footnote).foregroundStyle(Palette.dim)
+        }
+      }
+
+      Slider(
+        value: Binding(
+          get: { Double(shown) },
+          set: { dragged = budget.snapped($0) }
+        ),
+        in: Double(budget.bounds.lowerBound)...Double(budget.bounds.upperBound),
+        step: Double(budget.step)
+      ) { editing in
+        if !editing, let value = dragged {
+          dragged = nil
+          onCommit(value == budget.fallback ? nil : value)
+        }
+      }
+
+      Text(MemoryBudget.size(shown))
+        .font(.caption)
+        .foregroundStyle(Palette.muted)
+    }
+    .padding(.vertical, 4)
   }
 }

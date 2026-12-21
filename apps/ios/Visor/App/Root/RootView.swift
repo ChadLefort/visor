@@ -451,6 +451,10 @@ struct Sidebar: View {
 
         return overview.systems.isEmpty ? nil : down == 0 ? ("all up", Palette.green) : ("\(down) down", Palette.red)
       }
+    case .usage:
+      HomeUsageLimit.tightest(app).first.map {
+        (UsagePercent.text($0.percent), RingChip.usage($0.percent))
+      }
     default: nil
     }
   }
