@@ -10,6 +10,8 @@ import {
 import type { CardSize } from '@visor/shared/frame/frame-cards';
 import { frameCondition, sunDown } from '@visor/shared/frame/frame-conditions';
 import { DIAL, dialFooter, dialPaths, dialPlan } from '@visor/shared/frame/frame-dial';
+import { cardLook, listRows } from '@visor/shared/frame/frame-editor';
+import type { CardLook } from '@visor/shared/frame/frame-editor';
 import { climateAction, climateStatus } from '@visor/shared/frame/frame-entity-text';
 import { dueLabel } from '@visor/shared/frame/frame-format';
 import { entityDomain } from '@visor/shared/frame/frame-layout';
@@ -39,8 +41,7 @@ import { useNow } from '~/web/shared/useNow';
 import { CardIcon } from './CardIcon';
 import { WeatherBackdrop, WeatherIcon } from './FrameIcon';
 import { stateText } from './kinds';
-import { cardLook, clockFace, listRows, rowTime } from './layout-editor';
-import type { CardLook } from './layout-editor';
+import { clockFace, rowTime } from './layout-editor';
 import type { FrameLive } from './use-frame-stream';
 
 export type FaceProps = {

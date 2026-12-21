@@ -7,6 +7,9 @@ public enum FrameService {
   public static let albums = Query<FrameAlbumsResponse>.get(
     QueryKey("frame-settings", "albums"), "/api/frame-settings/albums")
 
+  public static let entities = Query<FrameEntityCatalog>.get(
+    QueryKey("frame-settings", "entities"), "/api/frame-settings/entities")
+
   public static func save(_ update: FrameSettingsUpdate) -> Mutation<FrameSettingsView> {
     Mutation { try await $0.saveFrameSettings(update) }.settling { $0.set(settings, $1) }
   }
@@ -59,6 +62,22 @@ extension VisorClient {
 
   public func frameAlbums() async throws -> FrameAlbumsResponse {
     try await get("/api/frame-settings/albums")
+  }
+
+  public func frameEntities() async throws -> FrameEntityCatalog {
+    try await get("/api/frame-settings/entities")
+  }
+
+  public func framePhotoData(_ id: String) async throws -> Data {
+    try await download("\(FrameRules.server.apiPath)/photos/\(Self.escape(id))")
+  }
+
+  public func frameStream() -> LiveStream {
+    LiveStream(
+      client: self,
+      path: "\(FrameRules.server.apiPath)/stream",
+      staleAfter: .milliseconds(FrameRules.server.stream.silenceMs)
+    )
   }
 
   public func uploadFrameApp(_ file: URL) async throws -> FrameSettingsView {

@@ -775,6 +775,7 @@ const openConnectors = (
     lanAddress: options.lanAddress,
     changed: services.calendarSources.clear,
     appearance: options.settings.appearance,
+    live: options.homeAssistantLive,
   });
 
   const heartbeat = createHeartbeatService({

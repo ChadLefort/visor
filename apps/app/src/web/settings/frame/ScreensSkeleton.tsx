@@ -1,8 +1,8 @@
+import { CARD_LIBRARY } from '@visor/shared/frame/frame-editor';
 import { Bone, lineWidth, range, skeleton, wave } from '@visor/ui/feedback/Skeleton';
 import type { FC, ReactNode } from 'react';
 
 import { FrameStage } from './FrameStage';
-import { CARD_LIBRARY } from './layout-editor';
 import { useRememberedTabs } from './remembered-tabs';
 
 const ShotBone: FC<{ index: number }> = ({ index }) => (

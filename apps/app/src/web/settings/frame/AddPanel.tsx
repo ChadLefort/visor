@@ -5,6 +5,7 @@ import type {
   FrameEntityCatalog,
   FrameEntityOption,
 } from '@visor/shared/frame/frame';
+import { CARD_LIBRARY, NIGHT_SCREEN } from '@visor/shared/frame/frame-editor';
 import { Input } from '@visor/ui/controls/controls';
 import { Check, ChevronDown, Plus, Search, X } from 'lucide-react';
 import { useState } from 'react';
@@ -27,7 +28,7 @@ import { Segmented } from '~/web/layout-editor/Segmented';
 
 import { CardIcon } from './CardIcon';
 import { KINDS, stateText } from './kinds';
-import { CARD_DRAG, CARD_LIBRARY, NIGHT_SCREEN } from './layout-editor';
+import { CARD_DRAG } from './layout-editor';
 
 type PanelProps = {
   screen: string;

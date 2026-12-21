@@ -116,11 +116,12 @@ export const openHomeAssistant = (
     lanAddress?: () => LanAddress | undefined;
     changed: () => void;
     appearance: SettingsRepository['appearance'];
+    live?: HomeAssistantLive;
   },
 ) => {
   const { engine, modelState, config } = dependencies;
   const voiceAgent = createVoiceAgent(config, dependencies.agent);
-  const live = createHomeAssistantLive({ config: config.read });
+  const live = dependencies.live ?? createHomeAssistantLive({ config: config.read });
   const frame = openHomeAssistantFrame({ live, client: dependencies.client });
   const voicePe = openVoicePe(dependencies.appearance, live, dependencies.client, config);
 

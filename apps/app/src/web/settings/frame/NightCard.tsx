@@ -2,6 +2,7 @@ import type { Time } from '@internationalized/date';
 import { parseTime } from '@internationalized/date';
 import { frameClockMinutes } from '@visor/shared/frame/frame';
 import type { FrameNight, FrameSettingsView } from '@visor/shared/frame/frame';
+import { clockLabel } from '@visor/shared/frame/frame-editor';
 import { Moon } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import type { FC } from 'react';
@@ -12,7 +13,6 @@ import { useSliderState } from 'react-stately';
 import { useNow } from '~/web/shared/useNow';
 
 import type { useFrameChange } from './frame-save';
-import { clockLabel } from './layout-editor';
 
 const DAY = 24 * 60;
 const STEP = 15;

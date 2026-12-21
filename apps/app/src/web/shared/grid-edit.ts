@@ -1,14 +1,8 @@
+import { stepBox } from '@visor/shared/grid/grid';
+import type { CellDelta, GridBox, GridEditMode, GridShape } from '@visor/shared/grid/grid';
 import { useRef, useState } from 'react';
 import type { KeyboardEvent, RefObject } from 'react';
 import { useDrop, useMove } from 'react-aria';
-
-export type GridBox = { x: number; y: number; w: number; h: number };
-
-export type GridShape = { columns: number; rows?: number };
-
-export type GridEditMode = 'move' | 'resize';
-
-export type CellDelta = { dx: number; dy: number };
 
 type CellSize = { width: number; height: number };
 
@@ -26,27 +20,6 @@ const cellAt = ({ x, y }: { x: number; y: number }, cell: CellSize) => ({
   x: Math.floor(x / cell.width),
   y: Math.floor(y / cell.height),
 });
-
-/**
- * A box moved, or grown from its top left, by whole cells. Growing keeps it at least a cell and
- * inside the grid's columns, and its rows when it has an end; the caller's rules come after.
- */
-export const stepBox = <Box extends GridBox>(
-  box: Box,
-  { dx, dy }: CellDelta,
-  mode: GridEditMode,
-  { columns, rows }: GridShape,
-): Box => {
-  if (mode === 'move') return { ...box, x: box.x + dx, y: box.y + dy };
-
-  const h = Math.max(1, box.h + dy);
-
-  return {
-    ...box,
-    w: Math.min(Math.max(1, box.w + dx), columns - box.x),
-    h: rows === undefined ? h : Math.min(h, rows - box.y),
-  };
-};
 
 const snapBox = <Box extends GridBox>(
   box: Box,

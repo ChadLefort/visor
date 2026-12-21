@@ -1,4 +1,5 @@
 import type { FrameEntityOption } from '@visor/shared/frame/frame';
+import { FRAME_ENTITY_KIND_LABELS } from '@visor/shared/frame/frame-editor';
 import { stateWords } from '@visor/shared/frame/frame-entity-text';
 import {
   ArrowUpDown,
@@ -21,20 +22,20 @@ import type { LucideIcon } from 'lucide-react';
 type Kind = FrameEntityOption['kind'];
 
 export const KINDS: Record<Kind, { label: string; icon: LucideIcon }> = {
-  light: { label: 'Light', icon: Lightbulb },
-  switch: { label: 'Switch', icon: ToggleRight },
-  fan: { label: 'Fan', icon: Fan },
-  climate: { label: 'Climate', icon: Thermometer },
-  lock: { label: 'Lock', icon: Lock },
-  cover: { label: 'Cover', icon: ArrowUpDown },
-  media: { label: 'Media', icon: Tv },
-  scene: { label: 'Scene', icon: Sparkles },
-  sensor: { label: 'Sensor', icon: Gauge },
-  binary_sensor: { label: 'Sensor', icon: CircleDot },
-  camera: { label: 'Camera', icon: Video },
-  vacuum: { label: 'Vacuum', icon: Bot },
-  alarm: { label: 'Alarm', icon: ShieldCheck },
-  person: { label: 'Person', icon: User },
+  light: { label: FRAME_ENTITY_KIND_LABELS.light, icon: Lightbulb },
+  switch: { label: FRAME_ENTITY_KIND_LABELS.switch, icon: ToggleRight },
+  fan: { label: FRAME_ENTITY_KIND_LABELS.fan, icon: Fan },
+  climate: { label: FRAME_ENTITY_KIND_LABELS.climate, icon: Thermometer },
+  lock: { label: FRAME_ENTITY_KIND_LABELS.lock, icon: Lock },
+  cover: { label: FRAME_ENTITY_KIND_LABELS.cover, icon: ArrowUpDown },
+  media: { label: FRAME_ENTITY_KIND_LABELS.media, icon: Tv },
+  scene: { label: FRAME_ENTITY_KIND_LABELS.scene, icon: Sparkles },
+  sensor: { label: FRAME_ENTITY_KIND_LABELS.sensor, icon: Gauge },
+  binary_sensor: { label: FRAME_ENTITY_KIND_LABELS.binary_sensor, icon: CircleDot },
+  camera: { label: FRAME_ENTITY_KIND_LABELS.camera, icon: Video },
+  vacuum: { label: FRAME_ENTITY_KIND_LABELS.vacuum, icon: Bot },
+  alarm: { label: FRAME_ENTITY_KIND_LABELS.alarm, icon: ShieldCheck },
+  person: { label: FRAME_ENTITY_KIND_LABELS.person, icon: User },
 };
 
 export const stateText = ({

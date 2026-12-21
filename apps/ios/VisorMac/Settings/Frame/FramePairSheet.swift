@@ -16,7 +16,7 @@ struct FramePairSheet: View {
       }
 
       if !lan {
-        Text("Turn on Share on this network in Settings, Instances to pair a frame.")
+        Text("Turn on Share on this network to pair a frame.")
           .font(.system(size: 13.5))
           .foregroundStyle(Palette.muted)
       } else if model.creatingSetup {
@@ -27,7 +27,9 @@ struct FramePairSheet: View {
       } else if let problem = model.setupProblem {
         Text(problem).font(.system(size: 13)).foregroundStyle(Palette.red)
       } else if let created = model.setup {
-        setupDetails(created)
+        TimelineView(.periodic(from: .now, by: 10)) { context in
+          setupDetails(created, now: context.date)
+        }
       }
     }
     .padding(Space.xl)
@@ -38,15 +40,15 @@ struct FramePairSheet: View {
   }
 
   @ViewBuilder
-  private func setupDetails(_ created: FrameSetupCreated) -> some View {
+  private func setupDetails(_ created: FrameSetupCreated, now: Date) -> some View {
     let expires = Date(timeIntervalSince1970: created.expiresAt / 1000)
 
-    if expires < .now {
+    if expires <= now {
       Text("This setup code has expired. Make a new one to pair a frame.")
         .font(.system(size: 13))
         .foregroundStyle(Palette.muted)
     } else {
-      copyRow(
+      FrameCopyCodeRow(
         title: "Setup command",
         code: created.command,
         note: "Run on the computer the frame is plugged into, with adb."
@@ -57,15 +59,22 @@ struct FramePairSheet: View {
           " The frame trusts Visor's certificate authority \(FrameFormatting.shortFingerprint($0)), so renewals need no new code."
         } ?? ""
 
-      copyRow(
+      FrameCopyCodeRow(
         title: "Setup code",
         code: created.setup,
         note: "Works once. Expires \(expires.formatted(date: .omitted, time: .shortened)).\(caNote)"
       )
     }
   }
+}
 
-  private func copyRow(title: String, code: String, note: String) -> some View {
+private struct FrameCopyCodeRow: View {
+  let title: String
+  let code: String
+  let note: String
+  @State private var copied = false
+
+  var body: some View {
     VStack(alignment: .leading, spacing: Space.xs) {
       Text(title).font(.system(size: 13, weight: .medium)).foregroundStyle(Palette.text)
 
@@ -77,11 +86,18 @@ struct FramePairSheet: View {
           .lineLimit(2)
           .frame(maxWidth: .infinity, alignment: .leading)
 
-        Button("Copy", systemImage: "doc.on.doc") { Clipboard.copy(code) }
-          .labelStyle(.iconOnly)
-          .buttonStyle(HoverRowStyle(radius: 6))
-          .foregroundStyle(Palette.muted)
-          .hint("Copy")
+        Button(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc") {
+          Clipboard.copy(code)
+          copied = true
+          Task {
+            try? await Task.sleep(for: .seconds(2))
+            copied = false
+          }
+        }
+        .labelStyle(.iconOnly)
+        .buttonStyle(HoverRowStyle(radius: 6))
+        .foregroundStyle(copied ? Palette.accent : Palette.muted)
+        .hint(copied ? "Copied" : "Copy")
       }
       .padding(Space.sm)
       .background(Palette.bg.opacity(0.6), in: .rect(cornerRadius: 8))

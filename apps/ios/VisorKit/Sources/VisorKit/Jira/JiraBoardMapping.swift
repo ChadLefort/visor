@@ -116,7 +116,12 @@ extension JiraBoard {
 
     var needed = ["building"]
 
-    for place in lost where place != "ignore" && !needed.contains(place) { needed.append(place) }
+    for place in JiraMappingRules.shared.mappings
+    where place != "ignore" && lost.contains(place) && !needed.contains(place) {
+      needed.append(place)
+    }
+
+    for place in lost.sorted() where place != "ignore" && !needed.contains(place) { needed.append(place) }
 
     let uncovered: [JiraBoardWarning] = needed.compactMap { stage in
       covered.contains(stage) ? nil : .uncovered(stage: stage, removed: lost.contains(stage))

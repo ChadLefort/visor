@@ -2,9 +2,10 @@
 import { describe, expect, test } from 'bun:test';
 
 import { act, renderHook } from '@testing-library/react';
+import { stepBox } from '@visor/shared/grid/grid';
+import type { GridBox, GridEditMode, GridShape } from '@visor/shared/grid/grid';
 
-import { stepBox, useGridEdit } from './grid-edit';
-import type { GridBox, GridEditMode, GridShape } from './grid-edit';
+import { useGridEdit } from './grid-edit';
 
 const FRAME: Required<GridShape> = { columns: 16, rows: 10 };
 const ENDLESS: GridShape = { columns: 12 };

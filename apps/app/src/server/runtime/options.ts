@@ -20,6 +20,7 @@ import type { AvatarDependencies } from '~/server/git/avatars';
 import type { GhCommand } from '~/server/github/commands';
 import type { GithubFetch } from '~/server/github/rest';
 import type { GwsRunner } from '~/server/google/gws';
+import type { HomeAssistantLive } from '~/server/home-assistant/live';
 import type { LanAddress } from '~/server/home-assistant/service';
 import type { TicketCiDependencies } from '~/server/integrations/ticket-ci';
 import type { JiraReader } from '~/server/jira/jira';
@@ -87,6 +88,7 @@ export type ApplicationOptions = {
   backendRestart?: BackendRestart;
   discordGateway?: (token: string) => DiscordGateway;
   homeAssistantFetch?: typeof fetch;
+  homeAssistantLive?: HomeAssistantLive;
   immichFetch?: typeof fetch;
   beszelFetch?: typeof fetch;
   googleFetch?: typeof fetch;

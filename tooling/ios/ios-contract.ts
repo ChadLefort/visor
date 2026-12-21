@@ -176,20 +176,54 @@ import {
 import {
   FRAME_API_PATH,
   FRAME_BRIGHTNESS_RANGE,
+  FRAME_GRID,
   FRAME_IDLE_AFTER,
   FRAME_IDLE_AFTER_DEFAULT,
+  FRAME_IDLE_KINDS,
+  FRAME_LIGHT_STEPS,
   FRAME_LIMITS,
+  FRAME_PAGE_CARDS_MAX,
   FRAME_PAGE_PATH,
+  FRAME_PAGES_MAX,
+  FRAME_PANEL,
   FRAME_PHOTO_ORDERS,
   FRAME_PHOTO_SECONDS,
   FRAME_RECENT_PHOTOS,
   FRAME_RECENT_PHOTOS_NAME,
+  FRAME_SERVERS_EVENT,
+  FRAME_STREAM,
   FRAME_TABS_MAX,
+  FRAME_TITLE_MAX,
+  FrameCardKindSchema,
   FrameDeviceSchema,
   FrameLayoutSchema,
 } from '@visor/shared/frame/frame';
-import { FRAME_CONDITIONS } from '@visor/shared/frame/frame-conditions';
+import { CHIPS_CELL, FRAME_DIAL_RANGES } from '@visor/shared/frame/frame-cards';
+import { FRAME_CONDITIONS, FRAME_OTHER_CONDITION } from '@visor/shared/frame/frame-conditions';
+import {
+  CARD_LABELS,
+  CARD_LIBRARY,
+  FRAME_DEFAULT_ENTITY_PRESETS,
+  FRAME_ENTITY_KIND_LABELS,
+  FRAME_ENTITY_PRESETS,
+  FRAME_KIND_PRESETS,
+  SCALES,
+} from '@visor/shared/frame/frame-editor';
+import { FRAME_ICON_NAMES } from '@visor/shared/frame/frame-icon-names';
+import { FRAME_ICONS } from '@visor/shared/frame/frame-icons';
+import {
+  FRAME_DEFAULT_ENTITY_SIZE,
+  FRAME_ENTITY_SIZES,
+  FRAME_KIND_SIZES,
+} from '@visor/shared/frame/frame-layout';
+import { FRAME_WHITES } from '@visor/shared/frame/frame-lights';
 import { FRAME_APK_MAX_BYTES, FrameUpdateStateSchema } from '@visor/shared/frame/frame-update';
+import { FRAME_BACKDROP_ART, FRAME_NIGHT_BACKDROPS } from '@visor/shared/frame/frame-weather';
+import { FRAME_WEATHER_COLORS } from '@visor/shared/frame/frame-weather-colors';
+import {
+  FRAME_WEATHER_GLYPH_PARTS,
+  FRAME_WEATHER_GLYPHS,
+} from '@visor/shared/frame/frame-weather-glyphs';
 import { COMMIT_IN_TEXT, COMMIT_RESOLVE_LIMIT } from '@visor/shared/git/commit-ids';
 import { DEFAULT_DIFF_SCOPE, DIFF_SCOPE_LABELS, DIFF_SCOPES } from '@visor/shared/git/diff-scopes';
 import {
@@ -935,13 +969,23 @@ const githubContract = () => ({
   jiraBoardTypes: JIRA_BOARD_TYPES,
 });
 
+const svgNodes = (nodes: readonly (readonly [string, Readonly<Record<string, string>>])[]) =>
+  nodes.map(([tag, attrs]) => ({ tag, attrs }));
+
 const frameContract = () => ({
   pagePath: FRAME_PAGE_PATH,
   apiPath: FRAME_API_PATH,
+  grid: FRAME_GRID,
+  chipsCell: CHIPS_CELL,
   limits: {
     devices: FRAME_LIMITS.devices,
     deviceName: FRAME_LIMITS.deviceName,
     tabs: FRAME_TABS_MAX,
+    pages: FRAME_PAGES_MAX,
+    pageCards: FRAME_PAGE_CARDS_MAX,
+    titleMax: FRAME_TITLE_MAX,
+    idleMax: 8,
+    pinned: FRAME_LIMITS.pinned,
     apkMaxBytes: FRAME_APK_MAX_BYTES,
   },
   brightness: FRAME_BRIGHTNESS_RANGE,
@@ -949,10 +993,55 @@ const frameContract = () => ({
   photoOrders: FRAME_PHOTO_ORDERS,
   recentPhotos: { count: FRAME_RECENT_PHOTOS, name: FRAME_RECENT_PHOTOS_NAME },
   idleAfter: { choices: FRAME_IDLE_AFTER, default: FRAME_IDLE_AFTER_DEFAULT },
+  idleKinds: FRAME_IDLE_KINDS,
+  panel: FRAME_PANEL,
+  lightSteps: FRAME_LIGHT_STEPS,
+  lightWhites: FRAME_WHITES,
+  dialRanges: FRAME_DIAL_RANGES,
+  stream: { ...FRAME_STREAM, serversEvent: FRAME_SERVERS_EVENT },
   scales: FrameLayoutSchema.shape.scale.options,
+  scaleChoices: SCALES,
   photoFits: FrameLayoutSchema.shape.photoFit.options,
   updateStates: FrameUpdateStateSchema.options,
   trusts: FrameDeviceSchema.shape.trust.def.innerType.options,
+  cardKinds: FrameCardKindSchema.options,
+  cardLibrary: CARD_LIBRARY,
+  cardLabels: CARD_LABELS,
+  entityKindLabels: FRAME_ENTITY_KIND_LABELS,
+  defaultSizes: {
+    kinds: FRAME_KIND_SIZES,
+    entities: FRAME_ENTITY_SIZES,
+    fallbackEntity: FRAME_DEFAULT_ENTITY_SIZE,
+  },
+  presets: {
+    kinds: FRAME_KIND_PRESETS,
+    entities: FRAME_ENTITY_PRESETS,
+    fallbackEntity: FRAME_DEFAULT_ENTITY_PRESETS,
+  },
+  icons: FRAME_ICON_NAMES.map((name) => ({
+    name,
+    label: FRAME_ICONS[name].label,
+    elements: svgNodes(FRAME_ICONS[name].node),
+  })),
+  weatherColors: FRAME_WEATHER_COLORS,
+  weatherConditions: Object.fromEntries(
+    Object.entries(FRAME_CONDITIONS).map(([key, { label, icon, tone, backdrop }]) => [
+      key,
+      { label, icon, tone, backdrop },
+    ]),
+  ),
+  otherCondition: FRAME_OTHER_CONDITION,
+  weatherGlyphs: Object.fromEntries(
+    Object.entries(FRAME_WEATHER_GLYPHS).map(([name, nodes]) => [name, svgNodes(nodes)]),
+  ),
+  weatherGlyphParts: FRAME_WEATHER_GLYPH_PARTS,
+  weatherBackdrops: Object.fromEntries(
+    Object.entries(FRAME_BACKDROP_ART).map(([name, art]) => [
+      name,
+      { sky: art.sky, shapes: svgNodes(art.shapes) },
+    ]),
+  ),
+  weatherNightBackdrops: FRAME_NIGHT_BACKDROPS,
 });
 
 const pushEndpoints = () =>

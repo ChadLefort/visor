@@ -1,5 +1,13 @@
 import { FRAME_IDLE_AFTER_DEFAULT, FRAME_PAGES_MAX } from '@visor/shared/frame/frame';
 import type { FrameLayout, FrameNight, FrameScreen } from '@visor/shared/frame/frame';
+import {
+  addPage,
+  clockLabel,
+  IDLE_SCREEN,
+  idleLabel,
+  moveTabs,
+  NIGHT_SCREEN,
+} from '@visor/shared/frame/frame-editor';
 import { GripVertical, Image, Moon, Plus } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 import {
@@ -13,14 +21,6 @@ import {
 
 import { FrameIcon } from './FrameIcon';
 import { IdleSelect } from './IdleSelect';
-import {
-  addPage,
-  clockLabel,
-  IDLE_SCREEN,
-  idleLabel,
-  moveTabs,
-  NIGHT_SCREEN,
-} from './layout-editor';
 import { ScreenThumb } from './ScreenThumb';
 
 type StripProps = {

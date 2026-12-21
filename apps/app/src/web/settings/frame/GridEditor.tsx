@@ -1,6 +1,7 @@
 import { FRAME_GRID } from '@visor/shared/frame/frame';
 import type { FrameCard, FrameEntityCatalog, FrameLayout } from '@visor/shared/frame/frame';
 import { CHIPS_CELL } from '@visor/shared/frame/frame-cards';
+import { CARD_LABELS, cardName, cardVariant, dragCard } from '@visor/shared/frame/frame-editor';
 import { centerOffset, clampCard, firstRow } from '@visor/shared/frame/frame-layout';
 import { overlapping } from '@visor/shared/grid/grid';
 import type { FC } from 'react';
@@ -11,14 +12,7 @@ import { useGridCard, useGridEdit } from '~/web/shared/grid-edit';
 import { CardFace } from './CardFace';
 import { FrameStage } from './FrameStage';
 import type { AreaChip, StageTab } from './FrameStage';
-import {
-  CARD_DRAG,
-  CARD_LABELS,
-  cardName,
-  cardPlace,
-  cardVariant,
-  dragCard,
-} from './layout-editor';
+import { CARD_DRAG, cardPlace } from './layout-editor';
 import type { FrameLive } from './use-frame-stream';
 
 type Offset = { x: number; y: number };

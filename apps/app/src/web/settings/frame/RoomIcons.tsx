@@ -1,4 +1,5 @@
 import type { FrameEntityCatalog, FrameLayout, FrameScreen } from '@visor/shared/frame/frame';
+import { tabAreas } from '@visor/shared/frame/frame-editor';
 import type { FrameIconName } from '@visor/shared/frame/frame-icons';
 import { tabCards } from '@visor/shared/frame/frame-layout';
 import { CircleDashed } from 'lucide-react';
@@ -8,7 +9,6 @@ import { Button, Dialog, DialogTrigger, Popover } from 'react-aria-components';
 
 import { FrameIcon } from './FrameIcon';
 import { IconPicker } from './IconPicker';
-import { tabAreas } from './layout-editor';
 
 type RoomsProps = {
   layout: FrameLayout;

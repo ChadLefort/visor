@@ -1,5 +1,13 @@
 import { Link } from '@tanstack/react-router';
 import type { FrameLayout, FrameSettingsView } from '@visor/shared/frame/frame';
+import {
+  addTab,
+  IDLE_SCREEN,
+  idleLabel,
+  idleSentence,
+  NIGHT_SCREEN,
+  SCALES,
+} from '@visor/shared/frame/frame-editor';
 import { LayoutGrid, Plus } from 'lucide-react';
 import { useId } from 'react';
 import type { FC, ReactNode } from 'react';
@@ -9,14 +17,6 @@ import { Segmented } from '~/web/layout-editor/Segmented';
 
 import type { useFrameChange } from './frame-save';
 import { IdleSelect } from './IdleSelect';
-import {
-  addTab,
-  IDLE_SCREEN,
-  idleLabel,
-  idleSentence,
-  NIGHT_SCREEN,
-  SCALES,
-} from './layout-editor';
 import { ScreenThumb } from './ScreenThumb';
 import type { FrameLive } from './use-frame-stream';
 import { firstPhoto } from './use-frame-stream';

@@ -32,6 +32,7 @@
   "packages/shared/src/crons/cron-runs.fixtures.json",
   "packages/shared/src/crons/crons.fixtures.json",
   "packages/shared/src/error-reports/error-report-scrub.fixtures.json",
+  "packages/shared/src/frame/frame-editor.fixtures.json",
   "packages/shared/src/git/git.fixtures.json",
   "packages/shared/src/git/viewed-files.fixtures.json",
   "packages/shared/src/github/github.fixtures.json",

@@ -1,0 +1,276 @@
+{
+  "dragCard": [
+    {
+      "name": "clamps top to row 1 on a tab",
+      "cards": [
+        { "id": "c", "kind": "entity", "entity": "climate.hall", "x": 0, "y": 1, "w": 3, "h": 2 }
+      ],
+      "cardId": "c",
+      "dx": 0,
+      "dy": -1,
+      "mode": "move",
+      "idle": false,
+      "center": false,
+      "expected": { "x": 0, "y": 1, "w": 3, "h": 2 }
+    },
+    {
+      "name": "allows row 0 on idle photos",
+      "cards": [{ "id": "c", "kind": "clock", "x": 0, "y": 1, "w": 3, "h": 2 }],
+      "cardId": "c",
+      "dx": 0,
+      "dy": -1,
+      "mode": "move",
+      "idle": true,
+      "center": false,
+      "expected": { "x": 0, "y": 0, "w": 3, "h": 2 }
+    },
+    {
+      "name": "clamps right edge when moving",
+      "cards": [{ "id": "c", "kind": "clock", "x": 14, "y": 1, "w": 3, "h": 2 }],
+      "cardId": "c",
+      "dx": 5,
+      "dy": 0,
+      "mode": "move",
+      "idle": false,
+      "center": false,
+      "expected": { "x": 13, "y": 1, "w": 3, "h": 2 }
+    },
+    {
+      "name": "clamps width to grid columns when resizing",
+      "cards": [{ "id": "c", "kind": "clock", "x": 13, "y": 1, "w": 3, "h": 2 }],
+      "cardId": "c",
+      "dx": 2,
+      "dy": 0,
+      "mode": "resize",
+      "idle": false,
+      "center": false,
+      "expected": { "x": 13, "y": 1, "w": 3, "h": 2 }
+    },
+    {
+      "name": "clamps minimum width to 1 when resizing",
+      "cards": [{ "id": "c", "kind": "clock", "x": 0, "y": 1, "w": 3, "h": 2 }],
+      "cardId": "c",
+      "dx": -5,
+      "dy": 1,
+      "mode": "resize",
+      "idle": false,
+      "center": false,
+      "expected": { "x": 0, "y": 1, "w": 1, "h": 3 }
+    },
+    {
+      "name": "centered drag moves to row 8 when dragged 3 rows down",
+      "cards": [
+        {
+          "id": "thermostat",
+          "kind": "entity",
+          "entity": "climate.hall",
+          "x": 0,
+          "y": 1,
+          "w": 6,
+          "h": 7
+        },
+        {
+          "id": "lights",
+          "kind": "entity",
+          "entity": "light.office",
+          "x": 12,
+          "y": 1,
+          "w": 4,
+          "h": 3
+        },
+        { "id": "desk", "kind": "entity", "entity": "cover.desk", "x": 6, "y": 5, "w": 4, "h": 2 }
+      ],
+      "cardId": "desk",
+      "dx": 0,
+      "dy": 3,
+      "mode": "move",
+      "idle": false,
+      "center": true,
+      "expected": { "x": 6, "y": 8, "w": 4, "h": 2 }
+    },
+    {
+      "name": "centered drag resizes height to bottom of grid",
+      "cards": [
+        {
+          "id": "thermostat",
+          "kind": "entity",
+          "entity": "climate.hall",
+          "x": 0,
+          "y": 1,
+          "w": 6,
+          "h": 7
+        },
+        {
+          "id": "lights",
+          "kind": "entity",
+          "entity": "light.office",
+          "x": 12,
+          "y": 1,
+          "w": 4,
+          "h": 3
+        },
+        { "id": "desk", "kind": "entity", "entity": "cover.desk", "x": 6, "y": 5, "w": 4, "h": 2 }
+      ],
+      "cardId": "desk",
+      "dx": 0,
+      "dy": 3,
+      "mode": "resize",
+      "idle": false,
+      "center": true,
+      "expected": { "x": 6, "y": 5, "w": 4, "h": 5 }
+    },
+    {
+      "name": "alone on centered page stays put",
+      "cards": [{ "id": "alone", "kind": "clock", "x": 6, "y": 4, "w": 4, "h": 3 }],
+      "cardId": "alone",
+      "dx": 3,
+      "dy": 2,
+      "mode": "move",
+      "idle": false,
+      "center": true,
+      "expected": { "x": 6, "y": 4, "w": 4, "h": 3 }
+    }
+  ],
+  "dropCard": [
+    {
+      "name": "uncentered free cell lands there",
+      "cards": [{ "id": "thermostat", "kind": "clock", "x": 0, "y": 1, "w": 4, "h": 3 }],
+      "card": { "id": "clock", "kind": "clock", "x": 0, "y": 0, "w": 4, "h": 2 },
+      "drawn": { "x": 10, "y": 2 },
+      "idle": false,
+      "center": false,
+      "expected": { "x": 10, "y": 2 }
+    },
+    {
+      "name": "uncentered occupied cell returns nil",
+      "cards": [{ "id": "thermostat", "kind": "clock", "x": 0, "y": 1, "w": 4, "h": 3 }],
+      "card": { "id": "clock", "kind": "clock", "x": 0, "y": 0, "w": 4, "h": 2 },
+      "drawn": { "x": 1, "y": 2 },
+      "idle": false,
+      "center": false,
+      "expected": null
+    },
+    {
+      "name": "centered drop lands near drawn cell without overlapping",
+      "cards": [{ "id": "thermostat", "kind": "clock", "x": 0, "y": 1, "w": 4, "h": 3 }],
+      "card": { "id": "clock", "kind": "clock", "x": 0, "y": 0, "w": 4, "h": 2 },
+      "drawn": { "x": 11, "y": 4 },
+      "idle": false,
+      "center": true,
+      "expected": { "x": 10, "y": 1 }
+    }
+  ],
+  "addCard": [
+    {
+      "name": "climate entity gets default 6x4 at 0,1",
+      "cards": [],
+      "kind": "entity",
+      "entity": "climate.hall",
+      "idle": false,
+      "expected": { "id": "climate.hall", "x": 0, "y": 1, "w": 6, "h": 4 }
+    },
+    {
+      "name": "falls back to smallest preset when default does not fit",
+      "cards": [{ "id": "big", "kind": "clock", "x": 0, "y": 1, "w": 16, "h": 6 }],
+      "kind": "needs",
+      "idle": false,
+      "expected": { "id": "needs", "x": 0, "y": 7, "w": 4, "h": 3 }
+    },
+    {
+      "name": "falls back to 1x1 when smallest preset does not fit",
+      "cards": [{ "id": "big", "kind": "clock", "x": 0, "y": 1, "w": 16, "h": 7 }],
+      "kind": "needs",
+      "idle": false,
+      "expected": { "id": "needs", "x": 0, "y": 8, "w": 1, "h": 1 }
+    },
+    {
+      "name": "returns nil when grid is completely full",
+      "cards": [
+        { "id": "big", "kind": "clock", "x": 0, "y": 1, "w": 16, "h": 7 },
+        { "id": "row", "kind": "clock", "x": 0, "y": 8, "w": 16, "h": 2 }
+      ],
+      "kind": "needs",
+      "idle": false,
+      "expected": null
+    },
+    {
+      "name": "idle card starts at row 0",
+      "cards": [],
+      "kind": "clock",
+      "idle": true,
+      "expected": { "id": "clock", "x": 0, "y": 0, "w": 5, "h": 3 }
+    }
+  ],
+  "cardVariant": [
+    {
+      "card": {
+        "id": "a",
+        "kind": "entity",
+        "entity": "climate.hall",
+        "x": 0,
+        "y": 1,
+        "w": 6,
+        "h": 5
+      },
+      "look": "climate-dial",
+      "variant": "Dial and modes"
+    },
+    {
+      "card": {
+        "id": "a",
+        "kind": "entity",
+        "entity": "climate.hall",
+        "x": 0,
+        "y": 1,
+        "w": 6,
+        "h": 2
+      },
+      "look": "climate-row",
+      "variant": "Minus, target, plus"
+    },
+    {
+      "card": {
+        "id": "a",
+        "kind": "entity",
+        "entity": "sensor.out",
+        "x": 0,
+        "y": 1,
+        "w": 5,
+        "h": 2
+      },
+      "look": "sensor-graph",
+      "variant": "Value and 24 h graph"
+    },
+    {
+      "card": {
+        "id": "a",
+        "kind": "camera",
+        "entity": "camera.door",
+        "x": 0,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "look": "camera-video",
+      "variant": "Live video"
+    },
+    {
+      "card": { "id": "a", "kind": "containers", "x": 0, "y": 1, "w": 4, "h": 5 },
+      "look": "list",
+      "variant": "About 5 rows"
+    },
+    {
+      "card": { "id": "a", "kind": "events", "x": 0, "y": 1, "w": 5, "h": 4 },
+      "look": "list",
+      "variant": "About 4 rows"
+    }
+  ],
+  "iconSearch": [
+    { "query": "comp", "expected": ["monitor"] },
+    { "query": "lamp", "expected": ["lamp", "lamp-desk"] },
+    { "query": "room", "expected": ["sofa", "layout-grid", "bed-double", "bath"] },
+    { "query": "open", "expected": ["door-open", "lock-open"] },
+    { "query": "  TV ", "expected": ["tv", "cctv"] },
+    { "query": "zzz", "expected": [] }
+  ]
+}

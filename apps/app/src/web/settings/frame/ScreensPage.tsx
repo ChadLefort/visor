@@ -8,6 +8,19 @@ import type {
   FrameScreen,
   FrameSettingsView,
 } from '@visor/shared/frame/frame';
+import {
+  addCard,
+  addTab,
+  CARD_LABELS,
+  cardName,
+  dropCard,
+  IDLE_SCREEN,
+  nextSystem,
+  NIGHT_SCREEN,
+  screenCards,
+  tabAreas,
+  withCards,
+} from '@visor/shared/frame/frame-editor';
 import { packCards, tabCards } from '@visor/shared/frame/frame-layout';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
@@ -25,19 +38,6 @@ import { useFrameEntities } from './frame-hooks';
 import { FRAME_CHANGES, useFrameChange, useShownFrame } from './frame-save';
 import { FrameStage } from './FrameStage';
 import { GridEditor } from './GridEditor';
-import {
-  addCard,
-  addTab,
-  CARD_LABELS,
-  cardName,
-  dropCard,
-  IDLE_SCREEN,
-  nextSystem,
-  NIGHT_SCREEN,
-  screenCards,
-  tabAreas,
-  withCards,
-} from './layout-editor';
 import { PickedPanel } from './PickedPanel';
 import { REMEMBERED_TABS } from './remembered-tabs';
 import { ScreensSearchSchema } from './screens-search';

@@ -13,14 +13,14 @@ type Size = { w: number; h: number };
 
 export const entityDomain = (entity: string) => entity.slice(0, Math.max(0, entity.indexOf('.')));
 
-const ENTITY_SIZES: Record<string, Size> = {
+export const FRAME_ENTITY_SIZES: Readonly<Record<string, Size>> = {
   climate: { w: 6, h: 4 },
   media_player: { w: 6, h: 3 },
   light: { w: 4, h: 2 },
   sensor: { w: 4, h: 2 },
 };
 
-const KIND_SIZES: Record<Exclude<FrameCardKind, 'entity'>, Size> = {
+export const FRAME_KIND_SIZES: Readonly<Record<Exclude<FrameCardKind, 'entity'>, Size>> = {
   needs: { w: 5, h: 6 },
   events: { w: 5, h: 4 },
   calendar: { w: 16, h: 9 },
@@ -35,10 +35,12 @@ const KIND_SIZES: Record<Exclude<FrameCardKind, 'entity'>, Size> = {
   containers: { w: 5, h: 4 },
 };
 
+export const FRAME_DEFAULT_ENTITY_SIZE: Size = { w: 4, h: 2 };
+
 export const defaultCardSize = (kind: FrameCardKind, entity?: string): Size =>
   kind === 'entity'
-    ? (ENTITY_SIZES[entityDomain(entity ?? '')] ?? { w: 4, h: 2 })
-    : KIND_SIZES[kind];
+    ? (FRAME_ENTITY_SIZES[entityDomain(entity ?? '')] ?? FRAME_DEFAULT_ENTITY_SIZE)
+    : FRAME_KIND_SIZES[kind];
 
 export const firstRow = (idle: boolean) => (idle ? 0 : 1);
 

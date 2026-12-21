@@ -6,6 +6,21 @@ import type {
   FrameLayout,
   FrameScreen,
 } from '@visor/shared/frame/frame';
+import {
+  CARD_LABELS,
+  cardName,
+  cardPresets,
+  cardSizeHint,
+  changeCard,
+  changeTab,
+  hasRoom,
+  IDLE_SCREEN,
+  NIGHT_SCREEN,
+  removeTab,
+  screenCards,
+  withCards,
+} from '@visor/shared/frame/frame-editor';
+import type { SystemName } from '@visor/shared/frame/frame-editor';
 import { entityDomain, tabCards } from '@visor/shared/frame/frame-layout';
 import { Check, ChevronDown, Trash2 } from 'lucide-react';
 import { useId, useState } from 'react';
@@ -25,21 +40,6 @@ import {
 import { Segmented } from '~/web/layout-editor/Segmented';
 
 import { IconPicker } from './IconPicker';
-import {
-  CARD_LABELS,
-  cardLook,
-  cardName,
-  cardPresets,
-  changeCard,
-  changeTab,
-  hasRoom,
-  IDLE_SCREEN,
-  NIGHT_SCREEN,
-  removeTab,
-  screenCards,
-  withCards,
-} from './layout-editor';
-import type { SystemName } from './layout-editor';
 import { MoveToPage, TabPages } from './PageControls';
 import { LookSlider, NameField, StepsField } from './PanelFields';
 import { RoomIcons } from './RoomIcons';
@@ -86,34 +86,6 @@ const Remove: FC<{ label: string; onPress: () => void; disabled?: boolean }> = (
     {label}
   </Button>
 );
-
-const sizeHint = (card: FrameCard, screen: string) => {
-  const look = cardLook(card);
-
-  if (look.startsWith('camera')) {
-    return `From 4 by 3 it plays live video while ${screen} is on screen.`;
-  }
-
-  if (look.startsWith('climate')) {
-    return 'From 6 wide, minus and plus; from 5 by 4, a dial with its modes.';
-  }
-
-  if (look.startsWith('light')) return 'From 4 tall, a brightness bar beside it.';
-
-  if (look.startsWith('sensor')) return 'From 5 wide, a graph of the last day.';
-
-  if (look.startsWith('weather')) {
-    return 'From 4 by 3, the condition, high and low; from 6 tall, details.';
-  }
-
-  if (look === 'calendar') {
-    return 'Full month, week and agenda on the Android frame app; best at 16 by 9.';
-  }
-
-  if (look === 'list') return 'Taller shows more rows.';
-
-  return undefined;
-};
 
 const WEATHER: { id: FrameCardKind & `weather-${string}`; label: string }[] = [
   { id: 'weather-now', label: 'Now' },
@@ -276,7 +248,7 @@ type SizeProps = {
 const SizeField: FC<SizeProps> = ({ card, shown, where, onChange }) => {
   const presets = cardPresets(card);
   const preset = presets.find((item) => item.w === card.w && item.h === card.h);
-  const hint = sizeHint(card, where);
+  const hint = cardSizeHint(card, where);
 
   return (
     <div className="se-stack">

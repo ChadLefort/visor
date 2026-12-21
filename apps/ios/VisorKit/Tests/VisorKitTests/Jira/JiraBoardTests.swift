@@ -142,6 +142,23 @@ private struct BoardListFixtures: Decodable {
   #expect(JiraMappingRules.shared.endStages == ["merged", "done", "stopped"])
   #expect(JiraMappingRules.shared.isOptional("done"))
   #expect(!JiraMappingRules.shared.isOptional("building"))
+
+  let removedColumns = JiraBoard(
+    id: 43,
+    name: "Sprint",
+    projectKeys: ["TEST"],
+    columns: [
+      .init(name: "To Do", statuses: [.init(id: "1", name: "To Do")]),
+      .init(name: "In Progress", statuses: [.init(id: "2", name: "In Progress")]),
+    ],
+    stages: ["1": "new", "2": "building", "10": "testing", "11": "approved"]
+  )
+
+  #expect(
+    removedColumns.warnings == [
+      .uncovered(stage: "testing", removed: true),
+      .uncovered(stage: "approved", removed: true),
+    ])
 }
 
 @Test func readsWhetherTheDescriptionCanBeEdited() throws {

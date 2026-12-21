@@ -1,23 +1,23 @@
 import { FRAME_IDLE_AFTER_DEFAULT } from '@visor/shared/frame/frame';
 import type { FrameEntityCatalog, FrameSettingsView } from '@visor/shared/frame/frame';
 import { CHIPS_CELL } from '@visor/shared/frame/frame-cards';
-import { centerOffset, tabCards } from '@visor/shared/frame/frame-layout';
-import type { FC } from 'react';
-
-import { CardFace } from './CardFace';
-import { useFrameEntities } from './frame-hooks';
-import { FrameStage } from './FrameStage';
 import {
   CARD_LABELS,
   cardName,
-  cardPlace,
   IDLE_SCREEN,
   idleLabel,
   NIGHT_SCREEN,
   screenCards,
   showingText,
   tabAreas,
-} from './layout-editor';
+} from '@visor/shared/frame/frame-editor';
+import { centerOffset, tabCards } from '@visor/shared/frame/frame-layout';
+import type { FC } from 'react';
+
+import { CardFace } from './CardFace';
+import { useFrameEntities } from './frame-hooks';
+import { FrameStage } from './FrameStage';
+import { cardPlace } from './layout-editor';
 import { firstPhoto } from './use-frame-stream';
 import type { FrameLive } from './use-frame-stream';
 

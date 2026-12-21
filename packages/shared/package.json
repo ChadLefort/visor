@@ -148,6 +148,8 @@
     "./frame/frame-devices": "./src/frame/frame-devices.ts",
     "./frame/frame-dial": "./src/frame/frame-dial.ts",
     "./frame/frame-dial-text": "./src/frame/frame-dial-text.ts",
+    "./frame/frame-editor": "./src/frame/frame-editor.ts",
+    "./frame/frame-editor.fixtures.json": "./src/frame/frame-editor.fixtures.json",
     "./frame/frame-entity-text": "./src/frame/frame-entity-text.ts",
     "./frame/frame-fans": "./src/frame/frame-fans.ts",
     "./frame/frame-forecast": "./src/frame/frame-forecast.ts",

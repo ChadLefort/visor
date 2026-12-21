@@ -1,5 +1,6 @@
 import type { FrameCard, FrameLayout, FrameScreen } from '@visor/shared/frame/frame';
 import { FRAME_PAGES_MAX } from '@visor/shared/frame/frame';
+import { addPage, moveToPage, orderPages, removePage } from '@visor/shared/frame/frame-editor';
 import { ChevronDown, GripVertical, Plus, Trash2 } from 'lucide-react';
 import { useId } from 'react';
 import type { FC } from 'react';
@@ -16,7 +17,6 @@ import {
   useDragAndDrop,
 } from 'react-aria-components';
 
-import { addPage, moveToPage, orderPages, removePage } from './layout-editor';
 import { ScreenThumb } from './ScreenThumb';
 
 type PagesProps = {

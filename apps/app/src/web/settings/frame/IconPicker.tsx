@@ -1,3 +1,4 @@
+import { findIcons, iconLabel } from '@visor/shared/frame/frame-editor';
 import type { FrameIconName } from '@visor/shared/frame/frame-icons';
 import { IconButton, Input } from '@visor/ui/controls/controls';
 import { ChevronDown, CircleDashed, X } from 'lucide-react';
@@ -16,7 +17,6 @@ import {
 } from 'react-aria-components';
 
 import { FrameIcon } from './FrameIcon';
-import { findIcons, iconLabel } from './icon-search';
 
 type IconPickerProps = {
   value: FrameIconName | undefined;

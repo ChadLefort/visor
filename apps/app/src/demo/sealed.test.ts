@@ -181,6 +181,25 @@ test('settings keep the directories, browser and instances the demo set up', asy
     (await save({ instances: [{ url: 'http://127.0.0.1:9', name: 'Elsewhere' }] })).status,
   ).toBe(400);
   expect((await save({ botChatRetentionDays: 5 })).status).toBe(200);
+
+  const memory = createMemorySettings({
+    ...settings,
+    jiraProjects: { TEST: ['/repo/a'], GEL: ['/repo/a'], CORE: ['/repo/a'] },
+  });
+
+  const guarded = sealedSettings(memory);
+  const before = await guarded.read();
+
+  await expect(
+    guarded.update({
+      revision: before.revision,
+      settings: {
+        ...before.settings,
+        jiraProjects: { CORE: ['/repo/a'], GEL: ['/repo/a'], TEST: ['/repo/a'] },
+        botChatRetentionDays: 6,
+      },
+    }),
+  ).resolves.toMatchObject({ settings: { botChatRetentionDays: 6 } });
 });
 
 test('no request makes it reach another server, on this Mac or off it', async () => {

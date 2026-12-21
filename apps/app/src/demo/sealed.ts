@@ -13,6 +13,8 @@ import type { SettingsValues } from '@visor/shared/settings/settings';
 import { createDesktopBrowsers, DESKTOP_ENDPOINT } from '~/server/browser/desktop';
 import { profilePaths } from '~/server/database/profile-paths';
 import type { DiscordGateway } from '~/server/discord/gateway';
+import type { HomeAssistantLive } from '~/server/home-assistant/live';
+import { EMPTY_REGISTRY } from '~/server/home-assistant/registry';
 import { AWAY } from '~/server/push/desk';
 import type { ApplicationOptions } from '~/server/runtime/options';
 import type { SettingsRepository } from '~/server/settings/repository';
@@ -116,6 +118,23 @@ const sealedDiscord: DiscordGateway = {
   close: async () => {},
 };
 
+const sealedHomeLive: HomeAssistantLive = {
+  entities: () => new Map(),
+  areas: () => new Map(),
+  area: () => undefined,
+  areaIcon: () => undefined,
+  temperatureUnit: () => undefined,
+  registry: () => EMPTY_REGISTRY,
+  connected: () => false,
+  command: elsewhere,
+  attach: () => () => {},
+  onChange: () => () => {},
+  retain: () => () => {},
+  ready: async () => {},
+  reload: () => {},
+  close: () => {},
+};
+
 export const sealedOverrides = ({
   root,
   home,
@@ -140,6 +159,7 @@ export const sealedOverrides = ({
   speech: (choices) =>
     createSpeech({ folder: profilePaths(database).voice, ...choices, tools: {} }),
   discordGateway: () => sealedDiscord,
+  homeAssistantLive: sealedHomeLive,
   apnsRelayUrl: '',
   desktopBrowsers: createDesktopBrowsers(DESKTOP_ENDPOINT, { admit: async () => false }),
   vms: createDemoVms(home),
@@ -160,7 +180,7 @@ export const sealedSettings = (settings: SettingsRepository): SettingsRepository
     const current = (await settings.read()).settings;
     const next = input.settings;
 
-    if (HELD.some((key) => JSON.stringify(next[key]) !== JSON.stringify(current[key]))) {
+    if (HELD.some((key) => !Bun.deepEquals(next[key], current[key], true))) {
       throw new RequestError(
         'invalid-request',
         "This demo keeps its own directories, browser and instances, so those settings don't change.",

@@ -1,4 +1,5 @@
 import { FRAME_PHOTO_ORDERS } from '@visor/shared/frame/frame';
+import { SCALES } from '@visor/shared/frame/frame-editor';
 import { Bone, Lines, lineWidth, range, skeleton } from '@visor/ui/feedback/Skeleton';
 import { Image, LayoutGrid, Moon, Smartphone, Sun } from 'lucide-react';
 import type { FC } from 'react';
@@ -8,7 +9,6 @@ import { TextBones } from '~/web/settings/SettingsBones';
 
 import { FRAME_APP_INTRO, heldText } from './frame-app-text';
 import { FrameStage } from './FrameStage';
-import { SCALES } from './layout-editor';
 import { useRememberedTabs } from './remembered-tabs';
 import { Browser } from './WhereItShows';
 

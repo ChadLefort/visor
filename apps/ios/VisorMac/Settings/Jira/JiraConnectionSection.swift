@@ -4,36 +4,38 @@ import VisorKit
 struct JiraConnectionSection: View {
   let connection: JiraConnection?
   let problem: String?
+  let onRetry: () -> Void
+
+  private static let labelWidth: CGFloat = 128
 
   var body: some View {
     Section {
-      if let problem, connection == nil {
-        JiraSettingsNotice(text: problem, isError: true)
-      } else if let connection {
-        LabeledContent("Site") {
-          Text(connection.host ?? "Not set")
-            .font(.mono(13))
-            .foregroundStyle(Palette.text)
-        }
+      VStack(alignment: .leading, spacing: Space.sm) {
+        if let problem, connection == nil {
+          JiraSettingsNotice(text: problem, isError: true, actionTitle: "Try again", action: onRetry)
+        } else if let connection {
+          connectionRows(connection)
 
-        LabeledContent("Account") {
-          accountContent(connection)
+          if let error = connection.error, !error.isEmpty {
+            JiraSettingsNotice(text: error)
+              .padding(.top, Space.xxs)
+          }
+        } else {
+          loadingRows
         }
-
-        if let error = connection.error, !error.isEmpty {
-          JiraSettingsNotice(text: error)
-        }
-      } else {
-        loadingRows
       }
+      .padding(.vertical, Space.xxs)
+      .settingsSpan()
+      .settingsRowHeight(0)
     } header: {
       HStack(spacing: Space.xs) {
-        Image("Brand-Jira")
+        BrandMark.jira.image
           .renderingMode(.template)
           .resizable()
           .scaledToFit()
-          .frame(width: 16, height: 16)
-          .foregroundStyle(Palette.text)
+          .frame(width: 17, height: 17)
+          .foregroundStyle(Palette.blue)
+          .accessibilityHidden(true)
         Text("Connection")
       }
     } footer: {
@@ -42,46 +44,114 @@ struct JiraConnectionSection: View {
   }
 
   @ViewBuilder
-  private func accountContent(_ connection: JiraConnection) -> some View {
-    HStack(spacing: Space.md) {
+  private func connectionRows(_ connection: JiraConnection) -> some View {
+    HStack(alignment: .center, spacing: Space.sm) {
+      Text("Site")
+        .font(.system(size: 14, weight: .medium))
+        .foregroundStyle(Palette.text)
+        .frame(width: Self.labelWidth, alignment: .leading)
+
+      Text(connection.host ?? "Not set")
+        .font(.mono(13.5))
+        .foregroundStyle(Palette.text)
+        .textSelection(.enabled)
+
+      Spacer(minLength: 0)
+    }
+    .frame(minHeight: 28)
+
+    HStack(alignment: .center, spacing: Space.sm) {
+      Text("Account")
+        .font(.system(size: 14, weight: .medium))
+        .foregroundStyle(Palette.text)
+        .frame(width: Self.labelWidth, alignment: .leading)
+
       if let account = connection.account {
         HStack(spacing: Space.sm) {
           PersonPhoto(name: account.name, photo: account.avatar, source: .jira, size: 36)
+
           VStack(alignment: .leading, spacing: 2) {
             Text(account.name)
               .font(.system(size: 14, weight: .semibold))
               .foregroundStyle(Palette.text)
+
             if let email = account.email, !email.isEmpty {
               Text(email)
-                .font(.system(size: 12.5))
-                .foregroundStyle(Palette.dim)
+                .font(.system(size: 13))
+                .foregroundStyle(Palette.muted)
+                .textSelection(.enabled)
             }
           }
         }
       }
+
+      Spacer(minLength: Space.sm)
 
       HStack(spacing: 6) {
         Circle()
           .fill(connection.connected ? Palette.green : Palette.dim)
           .frame(width: 8, height: 8)
         Text(connection.text)
-          .font(.system(size: 13, weight: .medium))
-          .foregroundStyle(connection.connected ? Palette.green.mix(with: Palette.text, by: 0.3) : Palette.muted)
+          .font(.system(size: 13.5, weight: .medium))
+          .foregroundStyle(
+            connection.connected ? Palette.green.mix(with: Palette.text, by: 0.3) : Palette.muted
+          )
       }
     }
+    .frame(minHeight: 36)
   }
 
   @ViewBuilder
   private var loadingRows: some View {
-    LabeledContent("Site") {
+    HStack(alignment: .center, spacing: Space.sm) {
+      Text("Site")
+        .font(.system(size: 14, weight: .medium))
+        .foregroundStyle(Palette.text)
+        .frame(width: Self.labelWidth, alignment: .leading)
+
       Text("jira.aperture.example")
-        .font(.mono(13))
-        .ghost(label: "Loading the Jira site")
+        .font(.mono(13.5))
+        .ghost(0, label: "Loading the Jira connection")
+
+      Spacer(minLength: 0)
     }
-    LabeledContent("Account") {
-      Text("Connected")
-        .ghost(label: "Loading the Jira account")
+    .frame(minHeight: 28)
+
+    HStack(alignment: .center, spacing: Space.sm) {
+      Text("Account")
+        .font(.system(size: 14, weight: .medium))
+        .foregroundStyle(Palette.text)
+        .frame(width: Self.labelWidth, alignment: .leading)
+
+      HStack(spacing: Space.sm) {
+        Circle()
+          .fill(Palette.border)
+          .frame(width: 36, height: 36)
+          .ghost(1)
+
+        VStack(alignment: .leading, spacing: 2) {
+          Text("Chell Johnson")
+            .font(.system(size: 14, weight: .semibold))
+            .ghost(1)
+          Text("chell@aperture.example")
+            .font(.system(size: 13))
+            .ghost(2)
+        }
+      }
+
+      Spacer(minLength: Space.sm)
+
+      HStack(spacing: 6) {
+        Circle()
+          .fill(Palette.dim)
+          .frame(width: 8, height: 8)
+          .ghost(2)
+        Text("Connected")
+          .font(.system(size: 13.5, weight: .medium))
+          .ghost(2)
+      }
     }
+    .frame(minHeight: 36)
   }
 }
 
@@ -90,6 +160,7 @@ struct JiraSettingsNotice: View {
   var isError = false
   var actionTitle: String?
   var action: (() -> Void)?
+  var onDismiss: (() -> Void)?
 
   var body: some View {
     let tint = isError ? Palette.red : Palette.yellow
@@ -98,20 +169,36 @@ struct JiraSettingsNotice: View {
       Image(systemName: "exclamationmark.triangle.fill")
         .font(.system(size: 13))
         .foregroundStyle(tint)
+
       Text(text)
-        .font(.system(size: 13))
+        .font(.system(size: 13.5))
         .foregroundStyle(Palette.text)
         .fixedSize(horizontal: false, vertical: true)
-      Spacer(minLength: 0)
+
+      Spacer(minLength: Space.xs)
+
       if let actionTitle, let action {
         Button(actionTitle, action: action)
-          .buttonStyle(.bordered)
-          .controlSize(.small)
+          .font(.system(size: 13, weight: .medium))
+          .foregroundStyle(Palette.accent)
+          .buttonStyle(.plain)
+          .pointerStyle(.link)
+      }
+
+      if let onDismiss {
+        Button("Dismiss", systemImage: "xmark", action: onDismiss)
+          .labelStyle(.iconOnly)
+          .font(.system(size: 11, weight: .semibold))
+          .foregroundStyle(Palette.muted)
+          .frame(width: 22, height: 22)
+          .buttonStyle(HoverRowStyle(radius: 6))
+          .hint("Dismiss")
       }
     }
     .padding(.horizontal, Space.md)
-    .padding(.vertical, Space.sm)
-    .background(tint.opacity(0.12), in: .rect(cornerRadius: 10))
-    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(tint.opacity(0.28), lineWidth: 1))
+    .padding(.vertical, 10)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .background(tint.opacity(0.11), in: .rect(cornerRadius: 10))
+    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(tint.opacity(0.32), lineWidth: 1))
   }
 }

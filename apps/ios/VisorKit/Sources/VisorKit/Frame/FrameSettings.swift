@@ -1,61 +1,5 @@
 import Foundation
 
-public struct FrameRules: Decodable, Sendable {
-  public struct Limits: Decodable, Sendable {
-    public let devices: Int
-    public let deviceName: Int
-    public let tabs: Int
-    public let apkMaxBytes: Int
-  }
-
-  public struct BrightnessRange: Decodable, Sendable {
-    public struct Day: Decodable, Sendable {
-      public let min: Int
-      public let max: Int
-      public let start: Int
-    }
-
-    public struct Night: Decodable, Sendable {
-      public let min: Int
-      public let max: Int
-    }
-
-    public let day: Day
-    public let night: Night
-  }
-
-  public struct PhotoSeconds: Decodable, Sendable {
-    public let min: Int
-    public let max: Int
-    public let `default`: Int
-  }
-
-  public struct RecentPhotos: Decodable, Sendable {
-    public let count: Int
-    public let name: String
-  }
-
-  public struct IdleAfter: Decodable, Sendable {
-    public let choices: [Int]
-    public let `default`: Int
-  }
-
-  public let pagePath: String
-  public let apiPath: String
-  public let limits: Limits
-  public let brightness: BrightnessRange
-  public let photoSeconds: PhotoSeconds
-  public let photoOrders: [ContractChoice]
-  public let recentPhotos: RecentPhotos
-  public let idleAfter: IdleAfter
-  public let scales: [String]
-  public let photoFits: [String]
-  public let updateStates: [String]
-  public let trusts: [String]
-
-  public static var server: FrameRules { Contract.shared.frame }
-}
-
 public struct FrameNight: Codable, Sendable, Equatable {
   public var start: String
   public var end: String
@@ -109,7 +53,7 @@ public enum FramePhotoSource: Codable, Sendable, Equatable, Hashable {
 
 public struct FrameImmich: Codable, Sendable, Equatable {
   public let configured: Bool
-  public let source: FramePhotoSource?
+  public var source: FramePhotoSource?
   public let facesRefused: Bool?
   public let searchRefused: Bool?
 }
@@ -164,22 +108,42 @@ public struct FrameDevice: Codable, Sendable, Equatable, Identifiable {
 
 public struct FrameCard: Codable, Sendable, Equatable, Identifiable {
   public let id: String
-  public let kind: String
-  public let entity: String?
-  public let system: String?
-  public let x: Int
-  public let y: Int
-  public let w: Int
-  public let h: Int
-  public let title: String?
-  public let icon: String?
-  public let ring: Bool?
-  public let steps: [Int]?
-  public let controls: Bool?
+  public var kind: String
+  public var entity: String?
+  public var system: String?
+  public var x: Int
+  public var y: Int
+  public var w: Int
+  public var h: Int
+  public var title: String?
+  public var icon: String?
+  public var ring: Bool?
+  public var steps: [Int]?
+  public var controls: Bool?
+
+  public init(
+    id: String, kind: String, entity: String? = nil, system: String? = nil,
+    x: Int, y: Int, w: Int, h: Int, title: String? = nil, icon: String? = nil,
+    ring: Bool? = nil, steps: [Int]? = nil, controls: Bool? = nil
+  ) {
+    self.id = id
+    self.kind = kind
+    self.entity = entity
+    self.system = system
+    self.x = x
+    self.y = y
+    self.w = w
+    self.h = h
+    self.title = title
+    self.icon = icon
+    self.ring = ring
+    self.steps = steps
+    self.controls = controls
+  }
 }
 
 public struct FramePage: Codable, Sendable, Equatable {
-  public let cards: [FrameCard]
+  public var cards: [FrameCard]
 
   public init(cards: [FrameCard] = []) { self.cards = cards }
 }
@@ -215,32 +179,38 @@ public struct FrameLayout: Codable, Sendable, Equatable {
   public var panelOpacity: Int?
   public var panelBlur: Int?
 
-  public func addingTab() -> FrameLayout {
-    guard tabs.count < FrameRules.server.limits.tabs else { return self }
-
-    var next = self
-    let used = Set(tabs.map(\.id))
-    var number = tabs.count + 1
-
-    while used.contains("tab-\(number)") { number += 1 }
-
-    next.tabs.append(FrameScreen(id: "tab-\(number)", title: "Tab \(number)"))
-
-    return next
-  }
+  public func addingTab() -> FrameLayout { FrameEditor.addTab(self) }
 }
 
 public struct FrameSettingsView: Codable, Sendable, Equatable {
   public let devices: [FrameDevice]
-  public let photoSeconds: Int
-  public let photoOrder: String
-  public let night: FrameNight
-  public let brightness: FrameBrightness
-  public let immich: FrameImmich
+  public var photoSeconds: Int
+  public var photoOrder: String
+  public var night: FrameNight
+  public var brightness: FrameBrightness
+  public var immich: FrameImmich
   public let voice: [FrameVoiceSatellite]
   public let lan: Bool
-  public let layout: FrameLayout
+  public var layout: FrameLayout
   public let app: FrameApp?
+
+  public func applying(_ update: FrameSettingsUpdate) -> FrameSettingsView {
+    var next = self
+
+    if let photoSeconds = update.photoSeconds { next.photoSeconds = photoSeconds }
+    if let night = update.night { next.night = night }
+    if let brightness = update.brightness { next.brightness = brightness }
+    if let photoOrder = update.photoOrder { next.photoOrder = photoOrder }
+    if let layout = update.layout { next.layout = layout }
+    if let source = update.source {
+      switch source {
+      case .clear: next.immich.source = nil
+      case .set(let value): next.immich.source = value
+      }
+    }
+
+    return next
+  }
 }
 
 public struct FrameSetupCreated: Decodable, Sendable, Equatable {
@@ -350,16 +320,16 @@ public enum FrameFormatting {
     let effective = seconds ?? FrameRules.server.idleAfter.default
 
     return effective == 0
-      ? "It stays on the dashboard until you tap the photos button."
-      : "After \(idleLabel(effective)) without a touch it goes back to photos."
+      ? "It stays on the dashboard until someone taps the photos button."
+      : "After \(idleLabel(effective)) without a touch, the frame goes back to photos."
   }
 
   public static func showingText(_ layout: FrameLayout, _ screen: String?) -> String {
     switch screen {
-    case nil, "idle": "photos"
-    case "night": "the night clock"
+    case nil, FrameEditor.idleScreen: "photos"
+    case FrameEditor.nightScreen: "the night clock"
     case "voice": "Visor"
-    default: layout.tabs.first { $0.id == screen }?.title ?? screen ?? "photos"
+    default: layout.tabs.first { $0.id == screen }?.title ?? "a tab"
     }
   }
 

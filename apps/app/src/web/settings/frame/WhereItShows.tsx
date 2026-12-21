@@ -6,6 +6,7 @@ import type {
   FrameSettingsView,
   FrameSetupCreated,
 } from '@visor/shared/frame/frame';
+import { showingText } from '@visor/shared/frame/frame-editor';
 import { displayTime } from '@visor/shared/time/display-time';
 import { errorText } from '@visor/ui/api';
 import { Input, Modal } from '@visor/ui/controls/controls';
@@ -32,7 +33,7 @@ import { useExpired } from '~/web/shared/useExpired';
 
 import { shortFingerprint } from './frame-app-text';
 import { useCreateFrameSetup, useRenameFrame, useRevokeFrame } from './frame-hooks';
-import { shortDay, showingText } from './layout-editor';
+import { shortDay } from './layout-editor';
 
 const FrameName: FC<{ device: FrameDevice }> = ({ device }) => {
   const rename = useRenameFrame();
