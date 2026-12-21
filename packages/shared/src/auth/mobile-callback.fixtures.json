@@ -1,0 +1,78 @@
+{
+  "callbacks": [
+    { "name": "ipv4 loopback callback", "url": "http://127.0.0.1:54321/app/sso", "valid": true },
+    { "name": "ipv6 loopback callback", "url": "http://[::1]:54321/app/sso", "valid": true },
+    { "name": "lowest non-privileged port", "url": "http://127.0.0.1:1024/app/sso", "valid": true },
+    { "name": "highest port", "url": "http://[::1]:65535/app/sso", "valid": true },
+    { "name": "https loopback rejected", "url": "https://127.0.0.1:54321/app/sso", "valid": false },
+    {
+      "name": "localhost hostname rejected",
+      "url": "http://localhost:54321/app/sso",
+      "valid": false
+    },
+    {
+      "name": "non-127.0.0.1 loopback rejected",
+      "url": "http://127.0.0.2:54321/app/sso",
+      "valid": false
+    },
+    { "name": "shorthand ipv4 rejected", "url": "http://127.1:54321/app/sso", "valid": false },
+    {
+      "name": "expanded ipv6 rejected",
+      "url": "http://[0:0:0:0:0:0:0:1]:54321/app/sso",
+      "valid": false
+    },
+    { "name": "wildcard host rejected", "url": "http://0.0.0.0:54321/app/sso", "valid": false },
+    { "name": "remote host rejected", "url": "http://evil.example:54321/app/sso", "valid": false },
+    {
+      "name": "universal link rejected as callback param",
+      "url": "https://visor.chadlefort.com/app/sso",
+      "valid": false
+    },
+    { "name": "missing port rejected", "url": "http://127.0.0.1/app/sso", "valid": false },
+    { "name": "default http port rejected", "url": "http://127.0.0.1:80/app/sso", "valid": false },
+    { "name": "privileged port rejected", "url": "http://127.0.0.1:1023/app/sso", "valid": false },
+    {
+      "name": "leading zero port rejected",
+      "url": "http://127.0.0.1:054321/app/sso",
+      "valid": false
+    },
+    { "name": "overflow port rejected", "url": "http://127.0.0.1:65536/app/sso", "valid": false },
+    { "name": "wrong path rejected", "url": "http://127.0.0.1:54321/other", "valid": false },
+    { "name": "root path rejected", "url": "http://127.0.0.1:54321/", "valid": false },
+    { "name": "trailing slash rejected", "url": "http://127.0.0.1:54321/app/sso/", "valid": false },
+    {
+      "name": "dot segment rejected",
+      "url": "http://127.0.0.1:54321/app/../app/sso",
+      "valid": false
+    },
+    {
+      "name": "query string rejected",
+      "url": "http://127.0.0.1:54321/app/sso?claim=fake",
+      "valid": false
+    },
+    {
+      "name": "empty query marker rejected",
+      "url": "http://127.0.0.1:54321/app/sso?",
+      "valid": false
+    },
+    { "name": "fragment rejected", "url": "http://127.0.0.1:54321/app/sso#done", "valid": false },
+    {
+      "name": "userinfo rejected",
+      "url": "http://user:pass@127.0.0.1:54321/app/sso",
+      "valid": false
+    },
+    {
+      "name": "authority confusion rejected",
+      "url": "http://127.0.0.1:54321@evil.example/app/sso",
+      "valid": false
+    },
+    {
+      "name": "uppercase scheme rejected",
+      "url": "HTTP://127.0.0.1:54321/app/sso",
+      "valid": false
+    },
+    { "name": "javascript scheme rejected", "url": "javascript:alert(1)", "valid": false },
+    { "name": "custom scheme rejected", "url": "visor://app/sso", "valid": false },
+    { "name": "empty string rejected", "url": "", "valid": false }
+  ]
+}

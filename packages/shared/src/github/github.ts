@@ -213,6 +213,8 @@ export const GithubPullsSchema = z.object({
 
 export type GithubPulls = z.infer<typeof GithubPullsSchema>;
 
+export type GithubOverview = { open: GithubPulls; every: GithubPull[]; merged: GithubPulls };
+
 export const GithubCheckSchema = z.object({
   name: z.string(),
   workflow: z.optional(z.string()),

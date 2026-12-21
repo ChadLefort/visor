@@ -108,6 +108,8 @@ export type ModelVisibility = z.infer<typeof ModelVisibilitySchema>;
 
 export const MAX_EARLIER_PAGES = 50;
 
+export const EARLIER_SCROLL = { nearScreens: 2, nearPixels: 1600 } as const;
+
 export const ConversationSnapshotSchema = z.object({
   responseActivity: z.optional(
     z.object({

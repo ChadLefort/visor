@@ -51,6 +51,8 @@ export const PANE_CONTENTS = [
   'link',
 ] as const;
 
+export const PANE_KINDS = ['empty', ...PANE_CONTENTS, 'rex'] as const;
+
 const KEY = String.raw`[\w.-]{1,200}`;
 const REPOSITORY = String.raw`[\w.-]{1,100}/[\w.-]{1,100}`;
 
@@ -101,7 +103,7 @@ const share = z.number().check(z.minimum(0), z.maximum(1));
 const PaneSchema = z.strictObject({
   id: PaneIdSchema,
   number: z.number().check(z.int(), z.minimum(1)),
-  kind: z.enum(['empty', ...PANE_CONTENTS]),
+  kind: z.enum(PANE_KINDS),
   title: text,
   detail: z.optional(text),
   frame: z.strictObject({ x: share, y: share, width: share, height: share }),

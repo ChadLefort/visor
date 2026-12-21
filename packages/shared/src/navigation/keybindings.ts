@@ -50,7 +50,7 @@ type KeyActionDefinition = {
 };
 
 const APP_ACTIONS = {
-  'app.palette': { group: 'app', label: 'Command palette', keys: ['Mod+p'], macKeys: ['Mod+k'] },
+  'app.palette': { group: 'app', label: 'Command palette', keys: ['Mod+p'] },
   'app.find-files': { group: 'app', label: 'Find files', keys: ['Mod+o'] },
   'app.search-code': {
     group: 'app',
@@ -154,22 +154,24 @@ const PANE_ACTIONS = {
   'panes.grow-right': pane('Move pane edge right', 'Mod+Ctrl+ArrowRight'),
   'panes.grow-up': pane('Move pane edge up', 'Mod+Ctrl+ArrowUp'),
   'panes.grow-down': pane('Move pane edge down', 'Mod+Ctrl+ArrowDown'),
-  'panes.go-1': pane('Go to pane 1', 'Mod+1'),
-  'panes.go-2': pane('Go to pane 2', 'Mod+2'),
-  'panes.go-3': pane('Go to pane 3', 'Mod+3'),
-  'panes.go-4': pane('Go to pane 4', 'Mod+4'),
-  'panes.go-5': pane('Go to pane 5', 'Mod+5'),
-  'panes.go-6': pane('Go to pane 6', 'Mod+6'),
-  'panes.go-7': pane('Go to pane 7', 'Mod+7'),
-  'panes.go-8': pane('Go to pane 8', 'Mod+8'),
-  'panes.go-9': pane('Go to pane 9', 'Mod+9'),
+  'panes.tab-1': pane('Go to tab 1', 'Mod+1'),
+  'panes.tab-2': pane('Go to tab 2', 'Mod+2'),
+  'panes.tab-3': pane('Go to tab 3', 'Mod+3'),
+  'panes.tab-4': pane('Go to tab 4', 'Mod+4'),
+  'panes.tab-5': pane('Go to tab 5', 'Mod+5'),
+  'panes.tab-6': pane('Go to tab 6', 'Mod+6'),
+  'panes.tab-7': pane('Go to tab 7', 'Mod+7'),
+  'panes.tab-8': pane('Go to tab 8', 'Mod+8'),
+  'panes.last-tab': pane('Go to last tab', 'Mod+9'),
   'panes.maximize': pane('Maximize pane', 'Mod+Shift+Enter'),
   'panes.float': pane('Move pane to its own window', 'Mod+Alt+Enter'),
   'panes.even': pane('Even out panes', 'Mod+Ctrl+='),
-  'panes.map': pane('Pane map', 'Mod+p'),
-  'panes.new-workspace': pane('New workspace', 'Mod+t'),
-  'panes.previous-workspace': pane('Previous workspace', 'Mod+Shift+[', 'Ctrl+Shift+Tab'),
-  'panes.next-workspace': pane('Next workspace', 'Mod+Shift+]', 'Ctrl+Tab'),
+  'panes.change-content': pane('Change pane content', 'Mod+Alt+r'),
+  'panes.map': pane('Pane map', '`'),
+  'panes.new-tab': pane('New tab', 'Mod+t'),
+  'panes.rename-tab': pane('Rename tab'),
+  'panes.previous-tab': pane('Previous tab', 'Mod+Shift+[', 'Ctrl+Shift+Tab'),
+  'panes.next-tab': pane('Next tab', 'Mod+Shift+]', 'Ctrl+Tab'),
 };
 
 const KEY_ACTIONS = {
@@ -182,6 +184,10 @@ const KEY_ACTIONS = {
   'mac.settings': { group: 'mac', label: 'Settings', keys: ['Mod+,'] },
   'mac.back': { group: 'mac', label: 'Back', keys: ['Mod+['] },
   'mac.forward': { group: 'mac', label: 'Forward', keys: ['Mod+]'] },
+  'mac.checklist': { group: 'mac', label: 'Toggle checklist', keys: ['Mod+Shift+c'], page: 'runs' },
+  'mac.restart-backend': { group: 'mac', label: 'Restart backend', keys: [] },
+  'mac.stop-backend': { group: 'mac', label: 'Stop backend', keys: [] },
+  'mac.start-backend': { group: 'mac', label: 'Start backend', keys: [] },
   ...GO_ACTIONS,
   ...PANE_ACTIONS,
   'nav.down': { group: 'navigation', label: 'Down', keys: ['j'] },
@@ -961,6 +967,7 @@ export const EDITING = new Set(['c', 'v', 'x', 'a', 'z']);
 export const OWN_PLAIN_KEY: Partial<Record<KeyAction, string>> = {
   'edit.send': 'Enter',
   'editor.accept-suggestion': 'Tab',
+  'panes.map': '`',
 };
 
 const ownPlainKey = (action: KeyAction, chord: Chord) => OWN_PLAIN_KEY[action] === chord.key;
@@ -1001,7 +1008,9 @@ export const bindingProblem = (action: KeyAction, text: string) => {
   if (kind === 'menu') {
     const menuKey = first && (first.key.length === 1 || MENU_KEYS.has(first.key));
 
-    return chords.length === 1 && (first?.mod || first?.ctrl) && menuKey
+    return chords.length === 1 &&
+      (first?.mod || first?.ctrl || (first && !held(first) && ownPlainKey(action, first))) &&
+      menuKey
       ? undefined
       : 'Menu keys need ⌘ or Ctrl with a letter, number, symbol, arrow, Enter or Tab.';
   }

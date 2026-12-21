@@ -184,3 +184,57 @@ it('keeps a nested list tight under its item and drops paragraphs that only add 
     ),
   ).toBe('- Add\n  3. three\n  4. four\n\n---');
 });
+
+
+it('writes tables as GFM tables, one line a row, with every pipe escaped', () => {
+  const cell = (type: string, ...content: unknown[]) => ({ type, attrs: {}, content });
+  const row = (...content: unknown[]) => ({ type: 'tableRow', content });
+
+  expect(
+    adfMarkdown(
+      doc({
+        type: 'table',
+        content: [
+          row(
+            cell('tableHeader', paragraph(text('Run'))),
+            cell('tableHeader', paragraph(text('Wait p95'))),
+          ),
+          row(
+            cell('tableCell', paragraph(text('a|b')), paragraph(text('second'))),
+            cell('tableCell', paragraph(text('x || y', 'code'))),
+          ),
+          row(cell('tableCell', paragraph(text('short row')))),
+        ],
+      }),
+    ),
+  ).toBe(
+    [
+      '| Run | Wait p95 |',
+      '| --- | --- |',
+      '| a\\|b second | `x \\|\\| y` |',
+      '| short row |  |',
+    ].join('\n'),
+  );
+});
+
+it('writes panels as quotes, expands under their title, statuses as code and task lists', () => {
+  expect(
+    adfMarkdown(
+      doc(
+        { type: 'panel', attrs: { panelType: 'info' }, content: [paragraph(text('Heads up'))] },
+        {
+          type: 'expand',
+          attrs: { title: 'Details' },
+          content: [paragraph(text('Status '), { type: 'status', attrs: { text: 'DONE' } })],
+        },
+        {
+          type: 'taskList',
+          content: [
+            { type: 'taskItem', attrs: { state: 'DONE' }, content: [text('Ship')] },
+            { type: 'taskItem', attrs: { state: 'TODO' }, content: [text('Tell')] },
+          ],
+        },
+      ),
+    ),
+  ).toBe('> Heads up\n\n**Details**\n\nStatus `DONE`\n\n- [x] Ship\n- [ ] Tell');
+});

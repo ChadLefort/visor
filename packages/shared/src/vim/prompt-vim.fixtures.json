@@ -1,0 +1,2710 @@
+{
+  "prompt": [
+    {
+      "name": "j moves the results down",
+      "text": "query",
+      "cursor": 0,
+      "keys": ["j"],
+      "expect": {
+        "text": "query",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [
+          {
+            "kind": "move",
+            "motion": "down"
+          }
+        ],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "a count moves the results further up",
+      "text": "query",
+      "cursor": 0,
+      "keys": ["3", "k"],
+      "expect": {
+        "text": "query",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [
+          {
+            "kind": "move",
+            "motion": "up",
+            "count": 3
+          }
+        ],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "gg and G go to the first and last result",
+      "text": "query",
+      "cursor": 0,
+      "keys": ["g", "g", "G"],
+      "expect": {
+        "text": "query",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [
+          {
+            "kind": "move",
+            "motion": "first"
+          },
+          {
+            "kind": "move",
+            "motion": "last"
+          }
+        ],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "a count before G picks that result",
+      "text": "query",
+      "cursor": 0,
+      "keys": ["5", "G"],
+      "expect": {
+        "text": "query",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [
+          {
+            "kind": "move",
+            "motion": "last",
+            "count": 5
+          }
+        ],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "a count before gg picks that result",
+      "text": "query",
+      "cursor": 0,
+      "keys": ["3", "g", "g"],
+      "expect": {
+        "text": "query",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [
+          {
+            "kind": "move",
+            "motion": "first",
+            "count": 3
+          }
+        ],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "ArrowDown moves the results down",
+      "text": "query",
+      "cursor": 0,
+      "keys": ["ArrowDown"],
+      "expect": {
+        "text": "query",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [
+          {
+            "kind": "move",
+            "motion": "down"
+          }
+        ],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "a count before ArrowUp moves the results up",
+      "text": "query",
+      "cursor": 0,
+      "keys": ["2", "ArrowUp"],
+      "expect": {
+        "text": "query",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [
+          {
+            "kind": "move",
+            "motion": "up",
+            "count": 2
+          }
+        ],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "Esc closes the picker",
+      "text": "query",
+      "cursor": 0,
+      "keys": ["Escape"],
+      "expect": {
+        "text": "query",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [
+          {
+            "kind": "close"
+          }
+        ],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "q closes the picker",
+      "text": "query",
+      "cursor": 0,
+      "keys": ["q"],
+      "expect": {
+        "text": "query",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [
+          {
+            "kind": "close"
+          }
+        ],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "Esc drops a half typed operator",
+      "text": "query",
+      "cursor": 0,
+      "keys": ["d", "Escape"],
+      "expect": {
+        "text": "query",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "Esc drops a half typed count",
+      "text": "query",
+      "cursor": 0,
+      "keys": ["2", "Escape"],
+      "expect": {
+        "text": "query",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "q after a count closes nothing",
+      "text": "query",
+      "cursor": 0,
+      "keys": ["2", "q"],
+      "expect": {
+        "text": "query",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "j after an operator moves nothing",
+      "text": "query",
+      "cursor": 0,
+      "keys": ["d", "j"],
+      "expect": {
+        "text": "query",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "Enter goes on to the results",
+      "text": "query",
+      "cursor": 0,
+      "keys": ["Enter"],
+      "expect": {
+        "text": "query",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [],
+        "passed": ["Enter"],
+        "typed": []
+      }
+    },
+    {
+      "name": "Enter after an operator is swallowed",
+      "text": "query",
+      "cursor": 0,
+      "keys": ["d", "Enter"],
+      "expect": {
+        "text": "query",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "w moves to the next word",
+      "text": "one two three",
+      "cursor": 0,
+      "keys": ["w"],
+      "expect": {
+        "text": "one two three",
+        "cursor": 4,
+        "mode": "normal",
+        "pending": "",
+        "selection": [4, 5, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "a count repeats w",
+      "text": "one two three",
+      "cursor": 0,
+      "keys": ["2", "w"],
+      "expect": {
+        "text": "one two three",
+        "cursor": 8,
+        "mode": "normal",
+        "pending": "",
+        "selection": [8, 9, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "w stops at punctuation",
+      "text": "a.b",
+      "cursor": 0,
+      "keys": ["w"],
+      "expect": {
+        "text": "a.b",
+        "cursor": 1,
+        "mode": "normal",
+        "pending": "",
+        "selection": [1, 2, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "w past the last word goes to the end",
+      "text": "one two three",
+      "cursor": 9,
+      "keys": ["w"],
+      "expect": {
+        "text": "one two three",
+        "cursor": 12,
+        "mode": "normal",
+        "pending": "",
+        "selection": [12, 13, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "b moves to the start of the word",
+      "text": "one two three",
+      "cursor": 12,
+      "keys": ["b"],
+      "expect": {
+        "text": "one two three",
+        "cursor": 8,
+        "mode": "normal",
+        "pending": "",
+        "selection": [8, 9, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "a count repeats b",
+      "text": "one two three",
+      "cursor": 12,
+      "keys": ["2", "b"],
+      "expect": {
+        "text": "one two three",
+        "cursor": 4,
+        "mode": "normal",
+        "pending": "",
+        "selection": [4, 5, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "b at the start stays",
+      "text": "one two three",
+      "cursor": 0,
+      "keys": ["b"],
+      "expect": {
+        "text": "one two three",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "e moves to the end of the word",
+      "text": "one two three",
+      "cursor": 0,
+      "keys": ["e"],
+      "expect": {
+        "text": "one two three",
+        "cursor": 2,
+        "mode": "normal",
+        "pending": "",
+        "selection": [2, 3, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "a count repeats e",
+      "text": "one two three",
+      "cursor": 0,
+      "keys": ["3", "e"],
+      "expect": {
+        "text": "one two three",
+        "cursor": 12,
+        "mode": "normal",
+        "pending": "",
+        "selection": [12, 13, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "e at a word end goes to the next one",
+      "text": "one two three",
+      "cursor": 2,
+      "keys": ["e"],
+      "expect": {
+        "text": "one two three",
+        "cursor": 6,
+        "mode": "normal",
+        "pending": "",
+        "selection": [6, 7, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "$ goes to the last character",
+      "text": "one two three",
+      "cursor": 0,
+      "keys": ["$"],
+      "expect": {
+        "text": "one two three",
+        "cursor": 12,
+        "mode": "normal",
+        "pending": "",
+        "selection": [12, 13, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "0 goes to the start",
+      "text": "one two three",
+      "cursor": 9,
+      "keys": ["0"],
+      "expect": {
+        "text": "one two three",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "^ goes to the start",
+      "text": " one",
+      "cursor": 3,
+      "keys": ["^"],
+      "expect": {
+        "text": " one",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "h moves left",
+      "text": "abc",
+      "cursor": 2,
+      "keys": ["h", "h"],
+      "expect": {
+        "text": "abc",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "h stops at the start",
+      "text": "abc",
+      "cursor": 1,
+      "keys": ["3", "h"],
+      "expect": {
+        "text": "abc",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "l stops on the last character",
+      "text": "abc",
+      "cursor": 0,
+      "keys": ["l", "l", "l"],
+      "expect": {
+        "text": "abc",
+        "cursor": 2,
+        "mode": "normal",
+        "pending": "",
+        "selection": [2, 3, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "a count with a 0 in it moves that far",
+      "text": "abcdefghijklmnop",
+      "cursor": 0,
+      "keys": ["1", "0", "l"],
+      "expect": {
+        "text": "abcdefghijklmnop",
+        "cursor": 10,
+        "mode": "normal",
+        "pending": "",
+        "selection": [10, 11, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "ArrowLeft and ArrowRight move like h and l",
+      "text": "abcdef",
+      "cursor": 2,
+      "keys": ["ArrowRight", "ArrowRight", "ArrowLeft"],
+      "expect": {
+        "text": "abcdef",
+        "cursor": 3,
+        "mode": "normal",
+        "pending": "",
+        "selection": [3, 4, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "Backspace moves left",
+      "text": "abcdef",
+      "cursor": 4,
+      "keys": ["2", "Backspace"],
+      "expect": {
+        "text": "abcdef",
+        "cursor": 2,
+        "mode": "normal",
+        "pending": "",
+        "selection": [2, 3, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "an unknown key is swallowed",
+      "text": "abc",
+      "cursor": 0,
+      "keys": ["Z", "y"],
+      "expect": {
+        "text": "abc",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "dw deletes a word",
+      "text": "one two three",
+      "cursor": 0,
+      "keys": ["d", "w"],
+      "expect": {
+        "text": "two three",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "d$ deletes to the end",
+      "text": "one two three",
+      "cursor": 4,
+      "keys": ["d", "$"],
+      "expect": {
+        "text": "one ",
+        "cursor": 3,
+        "mode": "normal",
+        "pending": "",
+        "selection": [3, 4, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "db deletes back a word",
+      "text": "one two three",
+      "cursor": 4,
+      "keys": ["d", "b"],
+      "expect": {
+        "text": "two three",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "d2w deletes two words",
+      "text": "one two three",
+      "cursor": 0,
+      "keys": ["d", "2", "w"],
+      "expect": {
+        "text": "three",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "2dw deletes two words",
+      "text": "one two three",
+      "cursor": 0,
+      "keys": ["2", "d", "w"],
+      "expect": {
+        "text": "three",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "2d3w deletes six words",
+      "text": "a b c d e f g h",
+      "cursor": 0,
+      "keys": ["2", "d", "3", "w"],
+      "expect": {
+        "text": "g h",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "de deletes to the end of the word",
+      "text": "one two three",
+      "cursor": 0,
+      "keys": ["d", "e"],
+      "expect": {
+        "text": " two three",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "dl deletes a character",
+      "text": "abc",
+      "cursor": 1,
+      "keys": ["d", "l"],
+      "expect": {
+        "text": "ac",
+        "cursor": 1,
+        "mode": "normal",
+        "pending": "",
+        "selection": [1, 2, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "dh deletes the character before",
+      "text": "abc",
+      "cursor": 1,
+      "keys": ["d", "h"],
+      "expect": {
+        "text": "bc",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "d0 deletes to the start",
+      "text": "one two three",
+      "cursor": 4,
+      "keys": ["d", "0"],
+      "expect": {
+        "text": "two three",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "d^ deletes to the start",
+      "text": "one two three",
+      "cursor": 4,
+      "keys": ["d", "^"],
+      "expect": {
+        "text": "two three",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "dArrowLeft deletes the character before",
+      "text": "abc",
+      "cursor": 2,
+      "keys": ["d", "ArrowLeft"],
+      "expect": {
+        "text": "ac",
+        "cursor": 1,
+        "mode": "normal",
+        "pending": "",
+        "selection": [1, 2, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "dBackspace deletes the character before",
+      "text": "abc",
+      "cursor": 2,
+      "keys": ["d", "Backspace"],
+      "expect": {
+        "text": "ac",
+        "cursor": 1,
+        "mode": "normal",
+        "pending": "",
+        "selection": [1, 2, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "diw deletes the inner word",
+      "text": "one two three",
+      "cursor": 5,
+      "keys": ["d", "i", "w"],
+      "expect": {
+        "text": "one  three",
+        "cursor": 4,
+        "mode": "normal",
+        "pending": "",
+        "selection": [4, 5, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "daw takes the space after",
+      "text": "one two three",
+      "cursor": 5,
+      "keys": ["d", "a", "w"],
+      "expect": {
+        "text": "one three",
+        "cursor": 4,
+        "mode": "normal",
+        "pending": "",
+        "selection": [4, 5, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "daw on the last word takes the space before",
+      "text": "one two three",
+      "cursor": 9,
+      "keys": ["d", "a", "w"],
+      "expect": {
+        "text": "one two",
+        "cursor": 6,
+        "mode": "normal",
+        "pending": "",
+        "selection": [6, 7, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "diw on spaces deletes the spaces",
+      "text": "one   two",
+      "cursor": 4,
+      "keys": ["d", "i", "w"],
+      "expect": {
+        "text": "onetwo",
+        "cursor": 3,
+        "mode": "normal",
+        "pending": "",
+        "selection": [3, 4, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "dd deletes the line",
+      "text": "one two",
+      "cursor": 0,
+      "keys": ["d", "d"],
+      "expect": {
+        "text": "",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 0, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "dd on an empty prompt stays empty",
+      "text": "",
+      "cursor": 0,
+      "keys": ["d", "d"],
+      "expect": {
+        "text": "",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 0, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "an unknown target after an operator does nothing",
+      "text": "abc",
+      "cursor": 0,
+      "keys": ["d", "z"],
+      "expect": {
+        "text": "abc",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "cw changes to the end of the word",
+      "text": "one two",
+      "cursor": 0,
+      "keys": ["c", "w", "x", "Escape"],
+      "expect": {
+        "text": "x two",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": ["x"]
+      }
+    },
+    {
+      "name": "cw on a space changes up to the next word",
+      "text": "one  two",
+      "cursor": 3,
+      "keys": ["c", "w"],
+      "expect": {
+        "text": "onetwo",
+        "cursor": 3,
+        "mode": "insert",
+        "pending": "",
+        "selection": [3, 3, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "ciw changes the inner word",
+      "text": "one two",
+      "cursor": 5,
+      "keys": ["c", "i", "w"],
+      "expect": {
+        "text": "one ",
+        "cursor": 4,
+        "mode": "insert",
+        "pending": "",
+        "selection": [4, 4, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "caw changes a word and its space",
+      "text": "one two three",
+      "cursor": 4,
+      "keys": ["c", "a", "w"],
+      "expect": {
+        "text": "one three",
+        "cursor": 4,
+        "mode": "insert",
+        "pending": "",
+        "selection": [4, 4, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "cc changes the line",
+      "text": "one two",
+      "cursor": 3,
+      "keys": ["c", "c"],
+      "expect": {
+        "text": "",
+        "cursor": 0,
+        "mode": "insert",
+        "pending": "",
+        "selection": [0, 0, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "c$ changes to the end",
+      "text": "one two three",
+      "cursor": 4,
+      "keys": ["c", "$"],
+      "expect": {
+        "text": "one ",
+        "cursor": 4,
+        "mode": "insert",
+        "pending": "",
+        "selection": [4, 4, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "ce changes to the end of the word",
+      "text": "one two three",
+      "cursor": 4,
+      "keys": ["c", "e"],
+      "expect": {
+        "text": "one  three",
+        "cursor": 4,
+        "mode": "insert",
+        "pending": "",
+        "selection": [4, 4, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "cb changes back a word",
+      "text": "one two three",
+      "cursor": 8,
+      "keys": ["c", "b"],
+      "expect": {
+        "text": "one three",
+        "cursor": 4,
+        "mode": "insert",
+        "pending": "",
+        "selection": [4, 4, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "a types after the cursor",
+      "text": "abc",
+      "cursor": 1,
+      "keys": ["a"],
+      "expect": {
+        "text": "abc",
+        "cursor": 2,
+        "mode": "insert",
+        "pending": "",
+        "selection": [2, 2, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "a at the end types at the end",
+      "text": "abc",
+      "cursor": 2,
+      "keys": ["a"],
+      "expect": {
+        "text": "abc",
+        "cursor": 3,
+        "mode": "insert",
+        "pending": "",
+        "selection": [3, 3, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "A types at the end",
+      "text": "abc",
+      "cursor": 1,
+      "keys": ["A"],
+      "expect": {
+        "text": "abc",
+        "cursor": 3,
+        "mode": "insert",
+        "pending": "",
+        "selection": [3, 3, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "I types at the start",
+      "text": "abc",
+      "cursor": 1,
+      "keys": ["I"],
+      "expect": {
+        "text": "abc",
+        "cursor": 0,
+        "mode": "insert",
+        "pending": "",
+        "selection": [0, 0, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "i types at the cursor",
+      "text": "abc",
+      "cursor": 1,
+      "keys": ["i"],
+      "expect": {
+        "text": "abc",
+        "cursor": 1,
+        "mode": "insert",
+        "pending": "",
+        "selection": [1, 1, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "Esc leaves insert a character back",
+      "text": "abc",
+      "cursor": 2,
+      "keys": ["i", "Escape"],
+      "expect": {
+        "text": "abc",
+        "cursor": 1,
+        "mode": "normal",
+        "pending": "",
+        "selection": [1, 2, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "Esc at the start stays at the start",
+      "text": "abc",
+      "cursor": 0,
+      "keys": ["i", "Escape"],
+      "expect": {
+        "text": "abc",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "Ctrl+[ leaves insert",
+      "text": "abc",
+      "cursor": 2,
+      "keys": ["i", "<C-[>"],
+      "expect": {
+        "text": "abc",
+        "cursor": 1,
+        "mode": "normal",
+        "pending": "",
+        "selection": [1, 2, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "typed keys go in, and Esc leaves on the last",
+      "text": "abc",
+      "cursor": 0,
+      "keys": ["A", "d", "Escape"],
+      "expect": {
+        "text": "abcd",
+        "cursor": 3,
+        "mode": "normal",
+        "pending": "",
+        "selection": [3, 4, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": ["d"]
+      }
+    },
+    {
+      "name": "insert mode leaves its keys to the input",
+      "text": "",
+      "cursor": 0,
+      "mode": "insert",
+      "keys": ["j"],
+      "expect": {
+        "text": "j",
+        "cursor": 1,
+        "mode": "insert",
+        "pending": "",
+        "selection": [1, 1, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": ["j"]
+      }
+    },
+    {
+      "name": "x deletes counted characters",
+      "text": "abc",
+      "cursor": 0,
+      "keys": ["2", "x"],
+      "expect": {
+        "text": "c",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "x past the end deletes to it",
+      "text": "abc",
+      "cursor": 1,
+      "keys": ["5", "x"],
+      "expect": {
+        "text": "a",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "x on an empty prompt does nothing",
+      "text": "",
+      "cursor": 0,
+      "keys": ["x"],
+      "expect": {
+        "text": "",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 0, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "X deletes the character before",
+      "text": "abc",
+      "cursor": 2,
+      "keys": ["X"],
+      "expect": {
+        "text": "ac",
+        "cursor": 1,
+        "mode": "normal",
+        "pending": "",
+        "selection": [1, 2, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "X at the start does nothing",
+      "text": "abc",
+      "cursor": 0,
+      "keys": ["X"],
+      "expect": {
+        "text": "abc",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "D deletes to the end",
+      "text": "abc def",
+      "cursor": 2,
+      "keys": ["D"],
+      "expect": {
+        "text": "ab",
+        "cursor": 1,
+        "mode": "normal",
+        "pending": "",
+        "selection": [1, 2, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "C changes to the end",
+      "text": "abc def",
+      "cursor": 2,
+      "keys": ["C"],
+      "expect": {
+        "text": "ab",
+        "cursor": 2,
+        "mode": "insert",
+        "pending": "",
+        "selection": [2, 2, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "s substitutes a character",
+      "text": "abc",
+      "cursor": 1,
+      "keys": ["s", "z"],
+      "expect": {
+        "text": "azc",
+        "cursor": 2,
+        "mode": "insert",
+        "pending": "",
+        "selection": [2, 2, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": ["z"]
+      }
+    },
+    {
+      "name": "a count substitutes that many",
+      "text": "abcdef",
+      "cursor": 1,
+      "keys": ["3", "s"],
+      "expect": {
+        "text": "aef",
+        "cursor": 1,
+        "mode": "insert",
+        "pending": "",
+        "selection": [1, 1, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "S changes the line",
+      "text": "abc",
+      "cursor": 1,
+      "keys": ["S"],
+      "expect": {
+        "text": "",
+        "cursor": 0,
+        "mode": "insert",
+        "pending": "",
+        "selection": [0, 0, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "u and Ctrl+R hand undo and redo on",
+      "text": "abc",
+      "cursor": 0,
+      "keys": ["u", "<C-r>"],
+      "expect": {
+        "text": "abc",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [
+          {
+            "kind": "undo"
+          },
+          {
+            "kind": "redo"
+          }
+        ],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "Esc in a field goes on",
+      "kind": "field",
+      "text": "query",
+      "cursor": 0,
+      "keys": ["Escape"],
+      "expect": {
+        "text": "query",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [],
+        "passed": ["Escape"],
+        "typed": []
+      }
+    },
+    {
+      "name": "Enter in a field goes on",
+      "kind": "field",
+      "text": "query",
+      "cursor": 0,
+      "keys": ["Enter"],
+      "expect": {
+        "text": "query",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [],
+        "passed": ["Enter"],
+        "typed": []
+      }
+    },
+    {
+      "name": "Esc after an operator in a field is kept",
+      "kind": "field",
+      "text": "query",
+      "cursor": 0,
+      "keys": ["d", "Escape"],
+      "expect": {
+        "text": "query",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "Esc from insert in a field is kept",
+      "kind": "field",
+      "text": "query",
+      "cursor": 0,
+      "keys": ["i", "x", "Escape"],
+      "expect": {
+        "text": "xquery",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": ["x"]
+      }
+    },
+    {
+      "name": "j in a field stays on its line",
+      "kind": "field",
+      "text": " query",
+      "cursor": 3,
+      "keys": ["j"],
+      "expect": {
+        "text": " query",
+        "cursor": 3,
+        "mode": "normal",
+        "pending": "",
+        "selection": [3, 4, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "k in a field stays on its line",
+      "kind": "field",
+      "text": " query",
+      "cursor": 3,
+      "keys": ["k"],
+      "expect": {
+        "text": " query",
+        "cursor": 3,
+        "mode": "normal",
+        "pending": "",
+        "selection": [3, 4, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "a counted j in a field stays",
+      "kind": "field",
+      "text": " query",
+      "cursor": 3,
+      "keys": ["3", "j"],
+      "expect": {
+        "text": " query",
+        "cursor": 3,
+        "mode": "normal",
+        "pending": "",
+        "selection": [3, 4, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "q in a field stays",
+      "kind": "field",
+      "text": " query",
+      "cursor": 3,
+      "keys": ["q"],
+      "expect": {
+        "text": " query",
+        "cursor": 3,
+        "mode": "normal",
+        "pending": "",
+        "selection": [3, 4, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "arrows in a field stay",
+      "kind": "field",
+      "text": " query",
+      "cursor": 3,
+      "keys": ["ArrowDown", "ArrowUp"],
+      "expect": {
+        "text": " query",
+        "cursor": 3,
+        "mode": "normal",
+        "pending": "",
+        "selection": [3, 4, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "gg in a field goes to the first non-blank",
+      "kind": "field",
+      "text": " query",
+      "cursor": 4,
+      "keys": ["g", "g"],
+      "expect": {
+        "text": " query",
+        "cursor": 1,
+        "mode": "normal",
+        "pending": "",
+        "selection": [1, 2, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "G in a field goes to the first non-blank",
+      "kind": "field",
+      "text": " query",
+      "cursor": 4,
+      "keys": ["G"],
+      "expect": {
+        "text": " query",
+        "cursor": 1,
+        "mode": "normal",
+        "pending": "",
+        "selection": [1, 2, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "G on a blank field goes to the start",
+      "kind": "field",
+      "text": "   ",
+      "cursor": 2,
+      "keys": ["G"],
+      "expect": {
+        "text": "   ",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "dw in a field",
+      "kind": "field",
+      "text": "one two",
+      "cursor": 0,
+      "keys": ["d", "w"],
+      "expect": {
+        "text": "two",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "A in a field",
+      "kind": "field",
+      "text": "abc",
+      "cursor": 1,
+      "keys": ["A"],
+      "expect": {
+        "text": "abc",
+        "cursor": 3,
+        "mode": "insert",
+        "pending": "",
+        "selection": [3, 3, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "u in a field",
+      "kind": "field",
+      "text": "abc",
+      "cursor": 0,
+      "keys": ["u"],
+      "expect": {
+        "text": "abc",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 1, "forward"],
+        "actions": [
+          {
+            "kind": "undo"
+          }
+        ],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "v and e select a word",
+      "text": "one two three",
+      "cursor": 4,
+      "keys": ["v", "e"],
+      "expect": {
+        "text": "one two three",
+        "cursor": 6,
+        "mode": "visual",
+        "pending": "",
+        "anchor": 4,
+        "selection": [4, 7, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "y yanks the selection",
+      "text": "one two three",
+      "cursor": 4,
+      "keys": ["v", "e", "y"],
+      "expect": {
+        "text": "one two three",
+        "cursor": 4,
+        "mode": "normal",
+        "pending": "",
+        "anchor": 4,
+        "selection": [4, 5, "forward"],
+        "actions": [
+          {
+            "kind": "yank",
+            "text": "two"
+          }
+        ],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "counted e extends the selection",
+      "text": "one two three",
+      "cursor": 0,
+      "keys": ["v", "2", "e", "y"],
+      "expect": {
+        "text": "one two three",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "anchor": 0,
+        "selection": [0, 1, "forward"],
+        "actions": [
+          {
+            "kind": "yank",
+            "text": "one two"
+          }
+        ],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "w extends onto the next word",
+      "text": "one two three",
+      "cursor": 0,
+      "keys": ["v", "w", "y"],
+      "expect": {
+        "text": "one two three",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "anchor": 0,
+        "selection": [0, 1, "forward"],
+        "actions": [
+          {
+            "kind": "yank",
+            "text": "one t"
+          }
+        ],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "counted l extends",
+      "text": "one two three",
+      "cursor": 0,
+      "keys": ["v", "3", "l", "y"],
+      "expect": {
+        "text": "one two three",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "anchor": 0,
+        "selection": [0, 1, "forward"],
+        "actions": [
+          {
+            "kind": "yank",
+            "text": "one "
+          }
+        ],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "b and h extend backward",
+      "text": "one two three",
+      "cursor": 6,
+      "keys": ["v", "b", "h", "y"],
+      "expect": {
+        "text": "one two three",
+        "cursor": 3,
+        "mode": "normal",
+        "pending": "",
+        "anchor": 6,
+        "selection": [3, 4, "forward"],
+        "actions": [
+          {
+            "kind": "yank",
+            "text": " two"
+          }
+        ],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "$ extends to the end",
+      "text": "one two three",
+      "cursor": 4,
+      "keys": ["v", "$", "y"],
+      "expect": {
+        "text": "one two three",
+        "cursor": 4,
+        "mode": "normal",
+        "pending": "",
+        "anchor": 4,
+        "selection": [4, 5, "forward"],
+        "actions": [
+          {
+            "kind": "yank",
+            "text": "two three"
+          }
+        ],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "0 extends to the start",
+      "text": "one two three",
+      "cursor": 4,
+      "keys": ["v", "0", "y"],
+      "expect": {
+        "text": "one two three",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "anchor": 4,
+        "selection": [0, 1, "forward"],
+        "actions": [
+          {
+            "kind": "yank",
+            "text": "one t"
+          }
+        ],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "^ extends to the start",
+      "text": " one",
+      "cursor": 2,
+      "keys": ["v", "^", "y"],
+      "expect": {
+        "text": " one",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "anchor": 2,
+        "selection": [0, 1, "forward"],
+        "actions": [
+          {
+            "kind": "yank",
+            "text": " on"
+          }
+        ],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "d deletes the selection",
+      "text": "one two three",
+      "cursor": 4,
+      "keys": ["v", "e", "d"],
+      "expect": {
+        "text": "one  three",
+        "cursor": 4,
+        "mode": "normal",
+        "pending": "",
+        "anchor": 4,
+        "selection": [4, 5, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "x deletes the selection",
+      "text": "one two three",
+      "cursor": 4,
+      "keys": ["v", "e", "x"],
+      "expect": {
+        "text": "one  three",
+        "cursor": 4,
+        "mode": "normal",
+        "pending": "",
+        "anchor": 4,
+        "selection": [4, 5, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "c changes the selection",
+      "text": "one two three",
+      "cursor": 4,
+      "keys": ["v", "e", "c"],
+      "expect": {
+        "text": "one  three",
+        "cursor": 4,
+        "mode": "insert",
+        "pending": "",
+        "anchor": 4,
+        "selection": [4, 4, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "s changes the selection",
+      "text": "one two three",
+      "cursor": 4,
+      "keys": ["v", "e", "s"],
+      "expect": {
+        "text": "one  three",
+        "cursor": 4,
+        "mode": "insert",
+        "pending": "",
+        "anchor": 4,
+        "selection": [4, 4, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "o swaps the ends",
+      "text": "abcdef",
+      "cursor": 2,
+      "keys": ["v", "l", "l", "o", "h"],
+      "expect": {
+        "text": "abcdef",
+        "cursor": 1,
+        "mode": "visual",
+        "pending": "",
+        "anchor": 4,
+        "selection": [1, 5, "backward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "o then d deletes the swapped selection",
+      "text": "abcdef",
+      "cursor": 2,
+      "keys": ["v", "l", "l", "o", "h", "d"],
+      "expect": {
+        "text": "af",
+        "cursor": 1,
+        "mode": "normal",
+        "pending": "",
+        "anchor": 4,
+        "selection": [1, 2, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "V yanks the line",
+      "text": "one two",
+      "cursor": 2,
+      "keys": ["V", "y"],
+      "expect": {
+        "text": "one two",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "anchor": 2,
+        "selection": [0, 1, "forward"],
+        "actions": [
+          {
+            "kind": "yank",
+            "text": "one two"
+          }
+        ],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "V deletes the line",
+      "text": "one two",
+      "cursor": 2,
+      "keys": ["V", "h", "d"],
+      "expect": {
+        "text": "",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "anchor": 2,
+        "selection": [0, 0, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "V changes the line",
+      "text": "one two",
+      "cursor": 2,
+      "keys": ["V", "c"],
+      "expect": {
+        "text": "",
+        "cursor": 0,
+        "mode": "insert",
+        "pending": "",
+        "anchor": 2,
+        "selection": [0, 0, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "v then V selects the line",
+      "text": "one two",
+      "cursor": 2,
+      "keys": ["v", "V"],
+      "expect": {
+        "text": "one two",
+        "cursor": 2,
+        "mode": "visual-line",
+        "pending": "",
+        "anchor": 2,
+        "selection": [0, 7, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "V then v selects characters",
+      "text": "one two",
+      "cursor": 2,
+      "keys": ["V", "v"],
+      "expect": {
+        "text": "one two",
+        "cursor": 2,
+        "mode": "visual",
+        "pending": "",
+        "anchor": 2,
+        "selection": [2, 3, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "v again goes back to normal",
+      "text": "one two",
+      "cursor": 2,
+      "keys": ["v", "v"],
+      "expect": {
+        "text": "one two",
+        "cursor": 2,
+        "mode": "normal",
+        "pending": "",
+        "anchor": 2,
+        "selection": [2, 3, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "V again goes back to normal",
+      "text": "one two",
+      "cursor": 2,
+      "keys": ["V", "V"],
+      "expect": {
+        "text": "one two",
+        "cursor": 2,
+        "mode": "normal",
+        "pending": "",
+        "anchor": 2,
+        "selection": [2, 3, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "Esc leaves visual without closing a picker",
+      "text": "one two",
+      "cursor": 2,
+      "keys": ["v", "l", "Escape"],
+      "expect": {
+        "text": "one two",
+        "cursor": 3,
+        "mode": "normal",
+        "pending": "",
+        "anchor": 2,
+        "selection": [3, 4, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "Esc leaves visual without clearing a field",
+      "kind": "field",
+      "text": "one two",
+      "cursor": 2,
+      "keys": ["v", "l", "Escape"],
+      "expect": {
+        "text": "one two",
+        "cursor": 3,
+        "mode": "normal",
+        "pending": "",
+        "anchor": 2,
+        "selection": [3, 4, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "Ctrl+[ leaves visual",
+      "text": "one two",
+      "cursor": 2,
+      "keys": ["v", "l", "<C-[>"],
+      "expect": {
+        "text": "one two",
+        "cursor": 3,
+        "mode": "normal",
+        "pending": "",
+        "anchor": 2,
+        "selection": [3, 4, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "j and q in visual do nothing to a picker",
+      "text": "one two",
+      "cursor": 2,
+      "keys": ["v", "j", "q"],
+      "expect": {
+        "text": "one two",
+        "cursor": 2,
+        "mode": "visual",
+        "pending": "",
+        "anchor": 2,
+        "selection": [2, 3, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "gg in visual does nothing",
+      "text": "one two",
+      "cursor": 4,
+      "keys": ["v", "g", "g"],
+      "expect": {
+        "text": "one two",
+        "cursor": 4,
+        "mode": "visual",
+        "pending": "",
+        "anchor": 4,
+        "selection": [4, 5, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "l in visual stops on the last character",
+      "text": "abc",
+      "cursor": 2,
+      "keys": ["v", "l"],
+      "expect": {
+        "text": "abc",
+        "cursor": 2,
+        "mode": "visual",
+        "pending": "",
+        "anchor": 2,
+        "selection": [2, 3, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "l selects forward",
+      "text": "abcdef",
+      "cursor": 2,
+      "keys": ["v", "l", "l"],
+      "expect": {
+        "text": "abcdef",
+        "cursor": 4,
+        "mode": "visual",
+        "pending": "",
+        "anchor": 2,
+        "selection": [2, 5, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "h selects backward",
+      "text": "abcdef",
+      "cursor": 2,
+      "keys": ["v", "h", "h"],
+      "expect": {
+        "text": "abcdef",
+        "cursor": 0,
+        "mode": "visual",
+        "pending": "",
+        "anchor": 2,
+        "selection": [0, 3, "backward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "V with h selects the line backward",
+      "text": "abcdef",
+      "cursor": 2,
+      "keys": ["V", "h"],
+      "expect": {
+        "text": "abcdef",
+        "cursor": 1,
+        "mode": "visual-line",
+        "pending": "",
+        "anchor": 2,
+        "selection": [0, 6, "backward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "normal mode selects the cursor's character",
+      "text": "abcdef",
+      "cursor": 2,
+      "keys": [],
+      "expect": {
+        "text": "abcdef",
+        "cursor": 2,
+        "mode": "normal",
+        "pending": "",
+        "selection": [2, 3, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "normal mode on an empty prompt selects nothing",
+      "text": "",
+      "cursor": 0,
+      "keys": [],
+      "expect": {
+        "text": "",
+        "cursor": 0,
+        "mode": "normal",
+        "pending": "",
+        "selection": [0, 0, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "insert mode selects nothing",
+      "text": "abc",
+      "cursor": 1,
+      "mode": "insert",
+      "keys": [],
+      "expect": {
+        "text": "abc",
+        "cursor": 1,
+        "mode": "insert",
+        "pending": "",
+        "selection": [1, 1, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "an accented letter is not a word character",
+      "text": "café au",
+      "cursor": 0,
+      "keys": ["w"],
+      "expect": {
+        "text": "café au",
+        "cursor": 3,
+        "mode": "normal",
+        "pending": "",
+        "selection": [3, 4, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "a no-break space is a space",
+      "text": "a b",
+      "cursor": 0,
+      "keys": ["w"],
+      "expect": {
+        "text": "a b",
+        "cursor": 2,
+        "mode": "normal",
+        "pending": "",
+        "selection": [2, 3, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "an emoji is counted in UTF-16 units",
+      "text": "a😀b",
+      "cursor": 0,
+      "keys": ["w"],
+      "expect": {
+        "text": "a😀b",
+        "cursor": 1,
+        "mode": "normal",
+        "pending": "",
+        "selection": [1, 2, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "l can stop inside an emoji",
+      "text": "a😀b",
+      "cursor": 0,
+      "keys": ["l", "l"],
+      "expect": {
+        "text": "a😀b",
+        "cursor": 2,
+        "mode": "normal",
+        "pending": "",
+        "selection": [2, 3, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "diw deletes a whole emoji",
+      "text": "a😀b",
+      "cursor": 1,
+      "keys": ["d", "i", "w"],
+      "expect": {
+        "text": "ab",
+        "cursor": 1,
+        "mode": "normal",
+        "pending": "",
+        "selection": [1, 2, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    },
+    {
+      "name": "$ lands on the last UTF-16 unit",
+      "text": "ab😀",
+      "cursor": 0,
+      "keys": ["$"],
+      "expect": {
+        "text": "ab😀",
+        "cursor": 3,
+        "mode": "normal",
+        "pending": "",
+        "selection": [3, 4, "forward"],
+        "actions": [],
+        "passed": [],
+        "typed": []
+      }
+    }
+  ],
+  "motions": [
+    {
+      "name": "j reads down",
+      "steps": [
+        {
+          "key": "j",
+          "at": 10,
+          "read": {
+            "motion": "down"
+          }
+        }
+      ]
+    },
+    {
+      "name": "k, h and l read their ways",
+      "steps": [
+        {
+          "key": "k",
+          "at": 10,
+          "read": {
+            "motion": "up"
+          }
+        },
+        {
+          "key": "h",
+          "at": 20,
+          "read": {
+            "motion": "left"
+          }
+        },
+        {
+          "key": "l",
+          "at": 30,
+          "read": {
+            "motion": "right"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a count goes with the motion",
+      "steps": [
+        {
+          "key": "1",
+          "at": 10,
+          "read": "pending"
+        },
+        {
+          "key": "2",
+          "at": 20,
+          "read": "pending"
+        },
+        {
+          "key": "k",
+          "at": 30,
+          "read": {
+            "motion": "up",
+            "count": 12
+          }
+        }
+      ]
+    },
+    {
+      "name": "a count before G",
+      "steps": [
+        {
+          "key": "4",
+          "at": 10,
+          "read": "pending"
+        },
+        {
+          "key": "2",
+          "at": 20,
+          "read": "pending"
+        },
+        {
+          "key": "G",
+          "at": 30,
+          "read": {
+            "motion": "last",
+            "count": 42
+          }
+        }
+      ]
+    },
+    {
+      "name": "a count can hold a 0",
+      "steps": [
+        {
+          "key": "1",
+          "at": 10,
+          "read": "pending"
+        },
+        {
+          "key": "0",
+          "at": 20,
+          "read": "pending"
+        },
+        {
+          "key": "j",
+          "at": 30,
+          "read": {
+            "motion": "down",
+            "count": 10
+          }
+        }
+      ]
+    },
+    {
+      "name": "gg reads first",
+      "steps": [
+        {
+          "key": "g",
+          "at": 10,
+          "read": "pending"
+        },
+        {
+          "key": "g",
+          "at": 20,
+          "read": {
+            "motion": "first"
+          }
+        }
+      ]
+    },
+    {
+      "name": "zz reads center",
+      "steps": [
+        {
+          "key": "z",
+          "at": 10,
+          "read": "pending"
+        },
+        {
+          "key": "z",
+          "at": 20,
+          "read": {
+            "motion": "center"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ctrl chords read pages",
+      "steps": [
+        {
+          "key": "d",
+          "ctrl": true,
+          "at": 10,
+          "read": {
+            "motion": "half-down"
+          }
+        },
+        {
+          "key": "u",
+          "ctrl": true,
+          "at": 20,
+          "read": {
+            "motion": "half-up"
+          }
+        },
+        {
+          "key": "f",
+          "ctrl": true,
+          "at": 30,
+          "read": {
+            "motion": "page-down"
+          }
+        },
+        {
+          "key": "b",
+          "ctrl": true,
+          "at": 40,
+          "read": {
+            "motion": "page-up"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a count goes with a Ctrl chord",
+      "steps": [
+        {
+          "key": "3",
+          "at": 10,
+          "read": "pending"
+        },
+        {
+          "key": "d",
+          "ctrl": true,
+          "at": 20,
+          "read": {
+            "motion": "half-down",
+            "count": 3
+          }
+        }
+      ]
+    },
+    {
+      "name": "Shift spoils a Ctrl chord",
+      "steps": [
+        {
+          "key": "D",
+          "ctrl": true,
+          "shift": true,
+          "at": 10,
+          "read": null
+        }
+      ]
+    },
+    {
+      "name": "Cmd spoils a plain key",
+      "steps": [
+        {
+          "key": "j",
+          "meta": true,
+          "at": 10,
+          "read": null
+        }
+      ]
+    },
+    {
+      "name": "a reset drops a count and half a pair",
+      "steps": [
+        {
+          "key": "5",
+          "at": 10,
+          "read": "pending"
+        },
+        {
+          "key": "g",
+          "at": 20,
+          "read": "pending"
+        },
+        {
+          "reset": true
+        },
+        {
+          "key": "g",
+          "at": 30,
+          "read": "pending"
+        },
+        {
+          "key": "g",
+          "at": 40,
+          "read": {
+            "motion": "first"
+          }
+        },
+        {
+          "key": "j",
+          "at": 50,
+          "read": {
+            "motion": "down"
+          }
+        }
+      ]
+    },
+    {
+      "name": "another key drops a count",
+      "steps": [
+        {
+          "key": "5",
+          "at": 10,
+          "read": "pending"
+        },
+        {
+          "key": "x",
+          "at": 20,
+          "read": null
+        },
+        {
+          "key": "j",
+          "at": 30,
+          "read": {
+            "motion": "down"
+          }
+        }
+      ]
+    },
+    {
+      "name": "another pair start drops half a pair",
+      "steps": [
+        {
+          "key": "g",
+          "at": 10,
+          "read": "pending"
+        },
+        {
+          "key": "z",
+          "at": 20,
+          "read": "pending"
+        },
+        {
+          "key": "g",
+          "at": 30,
+          "read": "pending"
+        }
+      ]
+    },
+    {
+      "name": "0 alone is no motion",
+      "steps": [
+        {
+          "key": "0",
+          "at": 10,
+          "read": null
+        }
+      ]
+    },
+    {
+      "name": "half a pair runs out after a wait",
+      "steps": [
+        {
+          "key": "g",
+          "at": 0,
+          "read": "pending"
+        },
+        {
+          "key": "g",
+          "at": 5000,
+          "read": "pending"
+        }
+      ]
+    }
+  ]
+}

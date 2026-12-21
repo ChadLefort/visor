@@ -234,6 +234,61 @@ const renderItem = (node: AdfNode, options: AdfMarkdownOptions) =>
 const renderChildren = (node: AdfNode, options: AdfMarkdownOptions) =>
   node.content?.map((child) => renderNode(child, options)).join('') ?? '';
 
+const renderQuote = (node: AdfNode, options: AdfMarkdownOptions) =>
+  `${renderChildren(node, options).trim().replaceAll(/^/gm, '> ')}\n\n`;
+
+// A Markdown cell is one line, so a cell's blocks share it. GFM ends a cell at any pipe, code too.
+const renderCell = (node: AdfNode, options: AdfMarkdownOptions) =>
+  (node.content ?? [])
+    .map((child) => renderNode(child, options).trim())
+    .filter(Boolean)
+    .join(' ')
+    .replaceAll(/\s*\n\s*/g, ' ')
+    .replaceAll(/(?<!\\)\|/g, String.raw`\|`);
+
+const tableLine = (cells: string[]) => `| ${cells.join(' | ')} |`;
+
+// A Markdown table always has a header row, so Jira's first row is it, header cells or not.
+const renderTable = (node: AdfNode, options: AdfMarkdownOptions) => {
+  const rows = (node.content ?? []).map((row) =>
+    (row.content ?? []).map((cell) => renderCell(cell, options)),
+  );
+  const width = Math.max(0, ...rows.map((row) => row.length));
+  const [head, ...body] = rows.map((row) => Array.from({ length: width }, (_, at) => row[at] ?? ''));
+
+  if (!head || !width) return '';
+
+  return `${[tableLine(head), tableLine(head.map(() => '---')), ...body.map(tableLine)].join('\n')}\n\n`;
+};
+
+const renderTasks = (node: AdfNode, options: AdfMarkdownOptions): string =>
+  `${(node.content ?? [])
+    .map((item) =>
+      item.type === 'taskItem'
+        ? `- [${item.attrs?.state === 'DONE' ? 'x' : ' '}] ${renderInline(item, options)}`
+        : renderNode(item, options).trim().replaceAll(/^/gm, '  '),
+    )
+    .join('\n')}\n\n`;
+
+// An expand's title leads its content, which always shows, since Markdown can't fold.
+const renderExpand = (node: AdfNode, options: AdfMarkdownOptions) => {
+  const title = typeof node.attrs?.title === 'string' ? node.attrs.title.trim() : '';
+
+  return `${title ? `**${escape(title)}**\n\n` : ''}${renderChildren(node, options)}`;
+};
+
+// Jira draws a status as a lozenge; inline code is the pill Markdown has.
+const renderStatus = (node: AdfNode) =>
+  typeof node.attrs?.text === 'string' && node.attrs.text.trim()
+    ? inlineCode(node.attrs.text.trim())
+    : '';
+
+const renderDate = (node: AdfNode) => {
+  const time = Number(node.attrs?.timestamp);
+
+  return Number.isFinite(time) && time > 0 ? new Date(time).toISOString().slice(0, 10) : '';
+};
+
 type Render = (node: AdfNode, options: AdfMarkdownOptions) => string;
 
 const RENDERERS: Partial<Record<string, Render>> = {
@@ -254,8 +309,15 @@ const RENDERERS: Partial<Record<string, Render>> = {
   // Hashes ending a heading would read as its closing marker.
   heading: (node, options) =>
     `${'#'.repeat(headingLevel(node))} ${renderInline(node, options).replace(/(^|\s)(#+)$/, String.raw`$1\$2`)}\n\n`,
-  blockquote: (node, options) =>
-    `${renderChildren(node, options).trim().replaceAll(/^/gm, '> ')}\n\n`,
+  blockquote: renderQuote,
+  // A panel's color and icon have no Markdown; its content reads as a quote.
+  panel: renderQuote,
+  table: renderTable,
+  taskList: renderTasks,
+  expand: renderExpand,
+  nestedExpand: renderExpand,
+  status: renderStatus,
+  date: renderDate,
   mention: renderMention,
   emoji: (node) => {
     const { text, shortName } = node.attrs ?? {};
@@ -268,7 +330,7 @@ const RENDERERS: Partial<Record<string, Render>> = {
   mediaSingle: renderImage,
 };
 
-const CONTAINERS = new Set(['doc', 'panel', 'tableRow', 'tableCell', 'tableHeader']);
+const CONTAINERS = new Set(['doc']);
 
 const renderNode = (node: AdfNode, options: AdfMarkdownOptions): string => {
   const render = RENDERERS[node.type];

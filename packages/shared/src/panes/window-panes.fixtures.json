@@ -128,7 +128,7 @@
   "layouts": [
     {
       "window": {
-        "name": "Chad's MacBook Pro"
+        "name": "MacBook Pro"
       },
       "workspace": {
         "id": "a1b2c3d4",
@@ -199,7 +199,7 @@
     },
     {
       "window": {
-        "name": "Chad's MacBook Pro"
+        "name": "MacBook Pro"
       },
       "workspace": {
         "id": "a1b2c3d4",
@@ -218,6 +218,56 @@
         }
       ],
       "panes": []
+    },
+    {
+      "window": {
+        "name": "MacBook Pro"
+      },
+      "workspace": {
+        "id": "a1b2c3d4",
+        "name": "Morning"
+      },
+      "workspaces": [
+        {
+          "id": "a1b2c3d4",
+          "name": "Morning",
+          "panes": 2
+        }
+      ],
+      "panes": [
+        {
+          "id": "0a1b2c3d",
+          "number": 1,
+          "kind": "conversation",
+          "title": "Fix the login redirect loop",
+          "detail": "TEST-428",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 0.5,
+            "height": 1
+          },
+          "focused": false,
+          "maximized": false,
+          "floating": false
+        },
+        {
+          "id": "3d4e5f6a",
+          "number": 2,
+          "kind": "rex",
+          "title": "test-chambers › agents",
+          "detail": "Rex · This Mac",
+          "frame": {
+            "x": 0.5,
+            "y": 0,
+            "width": 0.5,
+            "height": 1
+          },
+          "focused": true,
+          "maximized": false,
+          "floating": false
+        }
+      ]
     }
   ],
   "refusals": [

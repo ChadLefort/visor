@@ -1,23 +1,61 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { parseArgs } from 'node:util';
 
+import { ROOT } from '../repo';
 import { BENCH_APP, bytesIn, env, OPTIMIZED, xcodebuild } from './bench-build';
 import { linkGhostty } from './ios-ghostty';
 import { keptDerivedData, MAC_SIGNING, SIGNAL_EXITS } from './xcode';
 
-const DERIVED = keptDerivedData('visor-mac-bench');
+const DERIVED = keptDerivedData(`visor-mac-bench-${basename(ROOT)}`);
 const APP = join(DERIVED, 'test/Build/Products/Debug/VisorMac.app');
 const RELEASE = join(DERIVED, 'release/Build/Products/Release/VisorMac.app');
 
 // oxlint-disable-next-line visor/comments -- menu bar height on a 2560x1440 display
 // The owner's display is 2560x1440, which leaves this under the menu bar.
-const WINDOW = '2560x1410';
+const LARGEST_WINDOW = { width: 2560, height: 1410 };
 const ITERATIONS = 5;
+const SUITES = ['frames', 'shaped', 'places', 'lists', 'panes', 'code', 'busy'] as const;
+
+const SCENARIOS = [
+  'launch',
+  'fresh',
+  'idle',
+  'browse',
+  'busy-launch',
+  'visits',
+  ...SUITES,
+] as const;
+
+const VISIT_LAUNCHES = 3;
+
+type Scenario = (typeof SCENARIOS)[number];
+
+// oxlint-disable-next-line visor/comments -- Swift treats warnings as errors per target, not per file
+// A warning in code the bench doesn't own mustn't stop it measuring, and Swift fails on warnings
+// for a whole target or none, so the bench reads its own files' warnings from the log instead.
+const MEASURE_ONLY = ['SWIFT_TREAT_WARNINGS_AS_ERRORS=NO'];
+
+const OWN_FILES = [
+  '/apps/ios/VisorMac/Bench/',
+  '/apps/ios/VisorKit/Sources/VisorKit/Client/RequestTally.swift',
+];
+
+const failOwnWarnings = (log: string) => {
+  const own = new Set(
+    log
+      .split('\n')
+      .filter(
+        (line) => line.includes(': warning: ') && OWN_FILES.some((path) => line.includes(path)),
+      ),
+  );
+
+  if (own.size) throw new Error(`The bench's own code has warnings:\n${[...own].join('\n')}`);
+};
 
 const build = () => {
-  xcodebuild('VisorMac', 'build', [
+  const log = xcodebuild('VisorMac', 'build', [
     '-configuration',
     'Debug',
     '-destination',
@@ -31,7 +69,10 @@ const build = () => {
     // A build signed without a team can't load the frameworks signed with one under the hardened
     // runtime, which the bench's build goes without.
     'ENABLE_HARDENED_RUNTIME=NO',
+    ...MEASURE_ONLY,
   ]);
+
+  failOwnWarnings(log);
   xcodebuild('VisorMac', 'build', [
     '-configuration',
     'Release',
@@ -40,6 +81,7 @@ const build = () => {
     '-derivedDataPath',
     join(DERIVED, 'release'),
     'CODE_SIGNING_ALLOWED=NO',
+    ...MEASURE_ONLY,
   ]);
 };
 
@@ -68,16 +110,129 @@ const benchIdentity = () => {
 
 type Identity = ReturnType<typeof benchIdentity>;
 
-type Run = { server: string; chat: string; heavyChat: string; out: string };
-
-const LAUNCH_MS = 600_000;
-
-const quitApp = () => {
-  Bun.spawnSync(['pkill', '-KILL', '-f', join(APP, 'Contents/MacOS/VisorMac')]);
+type Run = {
+  server: string;
+  chat: string;
+  heavyChat: string;
+  out: string;
+  scenarios: readonly Scenario[];
+  shaped: string;
+  busy: { layout: string; stream: string };
 };
 
-const launch = async (scenario: string, run: Run, scratch: string, fresh: string) => {
-  const out = join(scratch, `${scenario}-${crypto.randomUUID()}.json`);
+// oxlint-disable-next-line visor/comments -- NSScreen.screens[0] has the menu bar; the Dock may cover a window, the menu bar can't
+// The room on the display with the menu bar, below the menu bar: the largest window the app can take
+// there, up to the owner's display's.
+const windowSize = () => {
+  const [width, height] = read([
+    'osascript',
+    '-l',
+    'JavaScript',
+    '-e',
+    "ObjC.import('AppKit'); const s = $.NSScreen.screens.objectAtIndex(0); const f = s.frame; const v = s.visibleFrame; f.size.width + ' ' + (v.origin.y + v.size.height - f.origin.y)",
+  ])
+    .split(' ')
+    .map(Number);
+
+  return `${Math.min(width, LARGEST_WINDOW.width)}x${Math.min(height, LARGEST_WINDOW.height)}`;
+};
+
+type Launch = { run: Run; scratch: string; fresh: string; window: string; bundle: string };
+
+const LAUNCH_MS = 1_200_000;
+
+// oxlint-disable-next-line visor/comments -- other agents may run separate VisorMac instances on this Mac
+// The app each launch started, from the file it writes its process id to: other agents may run their
+// own copies of the app on this Mac, which the bench never touches.
+const launched = new Set<number>();
+
+const quitApps = () => {
+  if (launched.size) {
+    Bun.spawnSync(['kill', '-KILL', ...[...launched].map(String)], {
+      stdout: 'ignore',
+      stderr: 'ignore',
+    });
+  }
+
+  launched.clear();
+};
+
+const watchPid = async (out: string, exited: Promise<unknown>) => {
+  let running = true;
+
+  void exited.then(() => {
+    running = false;
+  });
+
+  while (running && !(await Bun.file(`${out}.pid`).exists())) await Bun.sleep(100);
+
+  if (running) launched.add(Number(await Bun.file(`${out}.pid`).text()));
+};
+
+const busyLayout = (scenario: string, { busy }: Run) =>
+  scenario.startsWith('busy')
+    ? [
+        '-openPanes',
+        busy.layout,
+        '-paneWorkspaces',
+        'Busy,Second',
+        '-VisorBenchStreamKey',
+        busy.stream,
+      ]
+    : [];
+
+const target = (scenario: string, { run }: Launch) => [
+  '-VisorServer',
+  run.server,
+  '-VisorBenchChat',
+  run.chat,
+  '-VisorBenchHeavyChat',
+  run.heavyChat,
+  '-VisorBenchShaped',
+  run.shaped,
+  ...busyLayout(scenario, run),
+];
+
+const FLOAT_MS = 20_000;
+
+// oxlint-disable-next-line visor/comments -- AeroSpace tiles every new window unless its CLI floats it
+// AeroSpace, a tiling window manager, tiles each new window to a share of the screen unless its
+// command line floats it, after which the app takes the size it asks for. Floating a window again
+// moves it back to where AeroSpace last floated it, so each is floated once.
+const floatWindows = async (bundle: string, exited: Promise<unknown>) => {
+  if (!Bun.which('aerospace')) return;
+
+  let running = true;
+  const floated = new Set<string>();
+
+  void exited.then(() => {
+    running = false;
+  });
+
+  for (const deadline = Date.now() + FLOAT_MS; running && Date.now() < deadline;) {
+    const listed = Bun.spawnSync(
+      ['aerospace', 'list-windows', '--all', '--format', '%{window-id}|%{app-bundle-id}'],
+      { stdout: 'pipe', stderr: 'ignore' },
+    );
+
+    for (const line of listed.stdout.toString().split('\n')) {
+      const [window, owner] = line.split('|');
+
+      if (owner === bundle && !floated.has(window)) {
+        floated.add(window);
+        Bun.spawnSync(['aerospace', 'layout', '--window-id', window, 'floating'], {
+          stdout: 'ignore',
+          stderr: 'ignore',
+        });
+      }
+    }
+
+    await Bun.sleep(200);
+  }
+};
+
+const launch = async (scenario: string, context: Launch) => {
+  const out = join(context.scratch, `${scenario}-${crypto.randomUUID()}.json`);
 
   // oxlint-disable-next-line visor/comments -- macOS only brings an app forward when launched through LaunchServices
   // Through LaunchServices, as the Dock launches it: macOS brings an app to the front only then.
@@ -89,32 +244,32 @@ const launch = async (scenario: string, run: Run, scratch: string, fresh: string
       '-a',
       APP,
       '--args',
-      '-VisorServer',
-      run.server,
+      ...target(scenario, context),
       '-VisorBench',
       scenario,
       '-VisorBenchOut',
       out,
-      '-VisorBenchChat',
-      run.chat,
-      '-VisorBenchHeavyChat',
-      run.heavyChat,
       '-captureFrame',
-      WINDOW,
+      context.window,
       '-VisorFresh',
-      fresh,
+      context.fresh,
       '-ApplePersistenceIgnoreState',
       'YES',
     ],
     { stdout: 'ignore', stderr: 'ignore' },
   );
 
-  const late = setTimeout(quitApp, LAUNCH_MS);
+  const late = setTimeout(quitApps, LAUNCH_MS);
 
   try {
-    await app.exited;
+    await Promise.all([
+      app.exited,
+      floatWindows(context.bundle, app.exited),
+      watchPid(out, app.exited),
+    ]);
   } finally {
     clearTimeout(late);
+    launched.clear();
   }
 
   if (!(await Bun.file(out).exists())) {
@@ -157,14 +312,54 @@ const forget = ({ id, keychain }: Identity) => {
   rmSync(join(tmpdir(), `${id}.savedState`), { recursive: true, force: true });
 };
 
+const measure = async (context: Launch, identity: Identity) => {
+  const wanted = new Set(context.run.scenarios);
+  const start = (scenario: string) => () => launch(scenario, context);
+  const measured: Record<string, unknown> = {};
+
+  if (wanted.has('launch')) measured.launches = await repeated(ITERATIONS, start('launch'));
+
+  if (wanted.has('fresh')) {
+    measured.fresh = await repeated(ITERATIONS, () => {
+      forget(identity);
+
+      return launch('launch', context);
+    });
+  }
+
+  if (wanted.has('idle')) measured.idle = await launch('idle', context);
+
+  if (wanted.has('browse')) measured.browse = await repeated(ITERATIONS, start('browse'));
+
+  if (wanted.has('visits')) measured.visits = await repeated(VISIT_LAUNCHES, start('visits'));
+
+  if (wanted.has('busy-launch')) {
+    measured.busyLaunches = await repeated(ITERATIONS, start('busy-launch'));
+  }
+
+  const suites: Record<string, unknown> = {};
+
+  for (const suite of SUITES) {
+    if (wanted.has(suite)) suites[suite] = await launch(suite, context);
+  }
+
+  return { ...measured, suites };
+};
+
 const test = async (run: Run) => {
   const identity = benchIdentity();
   const scratch = mkdtempSync(join(tmpdir(), 'visor-mac-bench-'));
-  const fresh = crypto.randomUUID();
-  const start = (scenario: string) => () => launch(scenario, run, scratch, fresh);
+
+  const context: Launch = {
+    run,
+    scratch,
+    fresh: crypto.randomUUID(),
+    window: windowSize(),
+    bundle: identity.id,
+  };
 
   const cleanUp = () => {
-    quitApp();
+    quitApps();
     forget(identity);
     rmSync(scratch, { recursive: true, force: true });
   };
@@ -182,22 +377,16 @@ const test = async (run: Run) => {
     // oxlint-disable-next-line visor/comments -- macOS checks a new binary on its first launch
     // The first launch after a build pays for macOS checking the new binary, and leaves the window
     // at the size the others open at.
-    await launch('launch', run, scratch, fresh);
+    await launch('launch', context);
 
-    const launches = await repeated(ITERATIONS, start('launch'));
-    const idle = await launch('idle', run, scratch, fresh);
-    const browse = await repeated(ITERATIONS, start('browse'));
-    const frames = await launch('frames', run, scratch, fresh);
+    const measured = await measure(context, identity);
 
     writeFileSync(
       run.out,
       JSON.stringify({
         os: `macOS ${read(['sw_vers', '-productVersion'])}`,
         appBytes: bytesIn(RELEASE),
-        launches,
-        idle,
-        browse,
-        frames,
+        ...measured,
       }),
     );
   } finally {
@@ -206,7 +395,9 @@ const test = async (run: Run) => {
 };
 
 const USAGE = `Usage: bun tooling/ios/mac-bench.ts build
-       bun tooling/ios/mac-bench.ts test --server origin --chat title --heavy-chat title --out file`;
+       bun tooling/ios/mac-bench.ts test --server origin --chat title --heavy-chat title --out file
+                                         --shaped name|title|... --busy-layout panes --busy-stream key
+                                         [--scenarios ${SCENARIOS.join(',')}]`;
 
 const { positionals, values } = parseArgs({
   args: process.argv.slice(2),
@@ -216,10 +407,19 @@ const { positionals, values } = parseArgs({
     chat: { type: 'string' },
     'heavy-chat': { type: 'string' },
     out: { type: 'string' },
+    scenarios: { type: 'string', default: SCENARIOS.filter((name) => name !== 'lists').join(',') },
+    shaped: { type: 'string' },
+    'busy-layout': { type: 'string' },
+    'busy-stream': { type: 'string' },
   },
 });
 
 const [command] = positionals;
+
+const isScenario = (name: string): name is Scenario =>
+  SCENARIOS.some((scenario) => scenario === name);
+
+const scenarios = values.scenarios.split(',');
 
 if (command === 'build' && positionals.length === 1) {
   await linkGhostty();
@@ -230,13 +430,20 @@ if (command === 'build' && positionals.length === 1) {
   values.server &&
   values.chat &&
   values['heavy-chat'] &&
-  values.out
+  values.out &&
+  values.shaped &&
+  values['busy-layout'] &&
+  values['busy-stream'] &&
+  scenarios.every(isScenario)
 ) {
   await test({
     server: values.server,
     chat: values.chat,
     heavyChat: values['heavy-chat'],
     out: values.out,
+    scenarios: scenarios.filter(isScenario),
+    shaped: values.shaped,
+    busy: { layout: values['busy-layout'], stream: values['busy-stream'] },
   });
 } else {
   console.error(USAGE);

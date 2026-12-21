@@ -1,7 +1,7 @@
 import { CALENDAR_ICONS, calendarColor } from './calendar-sources';
 import type { CalendarIcon, CalendarMark, CalendarStyle } from './calendar-sources';
 
-const CALENDAR_ICON_WORDS: Record<CalendarIcon, readonly string[]> = {
+export const CALENDAR_ICON_WORDS: Record<CalendarIcon, readonly string[]> = {
   calendar: [],
   cake: ['birthday'],
   trash: ['garbage', 'trash', 'bin'],

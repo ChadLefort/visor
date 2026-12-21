@@ -65,16 +65,24 @@ import {
   TWO_FACTOR_COOKIE_SUFFIX,
   TWO_FACTOR_METHODS,
 } from '@visor/shared/auth/auth';
+import { MOBILE_LOOPBACK_CALLBACK } from '@visor/shared/auth/mobile-callback';
 import { MOBILE_SSO_CALLBACK, OIDC_PRESET_IDS } from '@visor/shared/auth/oidc';
 import { EXTENSION_RECEIVER_POLICY } from '@visor/shared/browser/browser-extension';
 import { MAX_PICK_HTML, MAX_PICKS, PICK_MEASURE } from '@visor/shared/browser/browser-pick';
+import {
+  bundleLayout,
+  DESKTOP_RUNTIME,
+  LOCAL_LAUNCH_ERRORS,
+} from '@visor/shared/build/desktop-runtime';
 import {
   DEFAULT_REMINDER,
   MAX_CALENDAR_RANGE_DAYS,
   REMINDER_LABELS,
   REMINDERS,
 } from '@visor/shared/calendar/calendar';
+import { CALENDAR_ICON_WORDS } from '@visor/shared/calendar/calendar-icons';
 import {
+  CALENDAR_COLORS,
   CALENDAR_ICONS,
   CALENDAR_SOURCES,
   PICKED_CALENDAR_COLORS,
@@ -85,7 +93,11 @@ import { ARTIFACT_KIND_LABELS, SAVED_ARTIFACT } from '@visor/shared/chats/artifa
 import { CHAT_FILTERS, WORK_FILTERS } from '@visor/shared/chats/chat-filters';
 import { MAX_TICKET_SUMMARY, NewChatSchema } from '@visor/shared/chats/chats';
 import { BURDEN_TONES } from '@visor/shared/chats/context-burden';
-import { CONTEXT_LEVELS } from '@visor/shared/chats/conversation';
+import {
+  CONTEXT_LEVELS,
+  EARLIER_SCROLL,
+  MAX_EARLIER_PAGES,
+} from '@visor/shared/chats/conversation';
 import { THINKING_FOLD } from '@visor/shared/chats/thinking';
 import {
   TICKET_KINDS,
@@ -97,8 +109,24 @@ import { CHECK_STATE } from '@visor/shared/ci/checks';
 import { RUN_POLL_MS } from '@visor/shared/ci/view';
 import { COMMENT_HINTS, COMMENT_ID_LINE } from '@visor/shared/code/comment-ids';
 import { EDITOR_LAUNCH_TIMEOUT_MS, EDITORS, SSH_HOST } from '@visor/shared/code/editor';
+import {
+  AUTOSAVE_LABELS,
+  AUTOSAVE_MODES,
+  DEFAULT_EDITOR_SETTINGS,
+  EDITOR_SETTINGS_KEY,
+  MAX_INDENT_WIDTH,
+  USUAL_LANGUAGES,
+} from '@visor/shared/code/editor-settings';
 import { MAX_HIGHLIGHT_LENGTH } from '@visor/shared/code/highlight';
 import { editorApiPath } from '@visor/shared/code/paths';
+import {
+  VIM_MAPPING_MAX_KEYS_LENGTH,
+  VIM_MAPPING_MAX_MAPPINGS,
+  VIM_MAPPING_MODES,
+  VIM_MAPPING_MODIFIERS,
+  VIM_MAPPING_NAMED_KEYS,
+  VIM_MAPPING_OTHER_NAMES,
+} from '@visor/shared/code/vim-mappings';
 import { MAX_QUOTE_LENGTH } from '@visor/shared/composer/quote';
 import { SLASH_COMMANDS } from '@visor/shared/composer/slash-commands';
 import { MAX_UPLOADS } from '@visor/shared/composer/uploads';
@@ -140,6 +168,7 @@ import {
 } from '@visor/shared/error-reports/error-reports';
 import { FRAME_CONDITIONS } from '@visor/shared/frame/frame-conditions';
 import { COMMIT_IN_TEXT, COMMIT_RESOLVE_LIMIT } from '@visor/shared/git/commit-ids';
+import { DEFAULT_DIFF_SCOPE, DIFF_SCOPE_LABELS, DIFF_SCOPES } from '@visor/shared/git/diff-scopes';
 import {
   GIT_LANE_COLORS,
   GIT_PILLS,
@@ -149,6 +178,11 @@ import {
   GitSegmentSchema,
   MAX_COMMIT_MESSAGE_LENGTH,
 } from '@visor/shared/git/git';
+import {
+  MAX_VIEWED_FILES,
+  REVIEW_STORAGE_KEY,
+  TEST_FILE_PATTERN,
+} from '@visor/shared/git/viewed-files';
 import {
   BRANCH_NAME,
   GITHUB_REVIEW_LABELS,
@@ -251,6 +285,7 @@ import {
   MAX_KEYS_PER_ACTION,
   MENU_KEYS,
   OWN_PLAIN_KEY,
+  parseSequence,
   RESERVED,
   TERMINAL_ACTIONS,
 } from '@visor/shared/navigation/keybindings';
@@ -289,18 +324,25 @@ import {
   PANE_CONTENTS,
   PANE_HOST_COMMAND,
   PANE_HOST_ROUTES,
+  PANE_KINDS,
   PANE_LIMITS,
   PANE_TEXT_LENGTH,
   PANES_ACTIONS,
 } from '@visor/shared/panes/window-panes';
 import { BACKUP_KEEP, BACKUP_RESTART_WAIT_MS } from '@visor/shared/profile/backups';
+import { BACKEND_LOG, VISOR_PROFILE } from '@visor/shared/profile/profile-layout';
 import {
   MAX_PROJECT_NAME,
   PROJECT_COLORS,
   PROJECT_ICON_LABELS,
   PROJECT_ICONS,
 } from '@visor/shared/projects/projects';
-import { REX_EVENTS, REX_STATUSES, RexActionSchema } from '@visor/shared/rex/rex';
+import {
+  REX_EVENTS,
+  REX_SHELL_PROGRAMS,
+  REX_STATUSES,
+  RexActionSchema,
+} from '@visor/shared/rex/rex';
 import {
   EVENTS_AFTER,
   EVENTS_BEFORE,
@@ -326,6 +368,8 @@ import type { SettingId } from '@visor/shared/settings/settings';
 import {
   IMAGE_LOGIN,
   LoginMethodSchema,
+  MAC_PERMISSION_INFO,
+  MAC_PERMISSIONS,
   MODEL_LOGIN_POLL_MS,
   ModelLoginStateSchema,
 } from '@visor/shared/setup/setup';
@@ -335,6 +379,8 @@ import { SITE_TICKET_PARAM, VISOR_TITLE } from '@visor/shared/sites/sites';
 import { SKILL_BLOCK, SKILL_COMMAND } from '@visor/shared/skills/skill-block';
 import { DICTATION } from '@visor/shared/speech/dictation';
 import { VOICE_MARKER } from '@visor/shared/speech/speech';
+import { QUERY_TIMING } from '@visor/shared/streams/query-timing';
+import { DASHBOARD_NOTICES, QUERY_ROOTS } from '@visor/shared/streams/stream-notices';
 import {
   SSE_BACKOFF_FIRST_MS,
   SSE_BACKOFF_MAX_MS,
@@ -371,6 +417,7 @@ import {
 } from '@visor/shared/tools/capabilities';
 import { MCP_TOOL_NAME, TOOL_CATALOG } from '@visor/shared/tools/tool-catalog';
 import type { ToolMetadata } from '@visor/shared/tools/tool-catalog';
+import { PROMPT_KEYS, PROMPT_MODES } from '@visor/shared/vim/prompt-vim';
 import {
   ADD_RUN,
   CRON_THINKING_LEVEL,
@@ -392,6 +439,8 @@ import {
 import { SEQUENCE_MS } from '@visor/ui/keys/keymap';
 import { PROVIDER_MARKS } from '@visor/ui/marks/provider-marks';
 import { groupLook } from '@visor/ui/vim/key-looks';
+import { MOTIONS } from '@visor/ui/vim/motions';
+import { vimModeLabel } from '@visor/ui/vim/vim-modes';
 import * as z from 'zod/mini';
 
 import { ROOT } from '../repo';
@@ -524,6 +573,16 @@ const git = () => ({
   pills: GIT_PILLS,
   commitInText: pattern(COMMIT_IN_TEXT),
   commitResolveLimit: COMMIT_RESOLVE_LIMIT,
+  diffScopes: {
+    defaultScope: DEFAULT_DIFF_SCOPE,
+    named: DIFF_SCOPES,
+    labels: DIFF_SCOPE_LABELS,
+  },
+  viewedFiles: {
+    storageKey: REVIEW_STORAGE_KEY,
+    maxViewed: MAX_VIEWED_FILES,
+    testFilePattern: pattern(TEST_FILE_PATTERN),
+  },
   routes: Object.fromEntries(
     Object.entries(GIT_ROUTES).map(([name, { method, path }]) => [name, { method, path }]),
   ),
@@ -686,6 +745,7 @@ const terminalContract = () => ({
   limits: TERMINAL_LIMITS,
   rexActions: rexActions(),
   rexStatuses: REX_STATUSES,
+  rexShellPrograms: REX_SHELL_PROGRAMS,
   agentMarks: AGENT_CLIS.map(({ command, mark }) => ({ command, mark })),
   chatHarnesses: CHAT_HARNESS_IDS,
   chatHarnessNames: CHAT_HARNESS_NAMES,
@@ -723,6 +783,7 @@ const authContract = () => ({
   twoFactorCookieSuffix: TWO_FACTOR_COOKIE_SUFFIX,
   appUrlScheme: APP_URL_SCHEME,
   mobileSsoCallback: MOBILE_SSO_CALLBACK,
+  mobileLoopbackCallback: MOBILE_LOOPBACK_CALLBACK,
   totpCodeLength: TOTP_CODE_LENGTH,
   backupCodeMinLength: BACKUP_CODE_MIN_LENGTH,
   trustDeviceDays: TRUST_DEVICE_DAYS,
@@ -754,7 +815,9 @@ const looksContract = () => ({
   readable: { surfaces: READABLE_SURFACES, contrast: READABLE_CONTRAST },
   agentTones: { colors: AGENT_TONES, fallback: AGENT_TONE_FALLBACK },
   stageAgentRoles: STAGE_AGENT_ROLES,
+  calendarColors: CALENDAR_COLORS,
   pickedCalendarColors: PICKED_CALENDAR_COLORS,
+  calendarIconWords: CALENDAR_ICON_WORDS,
   roseRedShare: ROSE_RED_SHARE,
   plannedKinds: Object.entries(PLANNED_KINDS).map(([kind, look]) => ({ kind, ...look })),
   projects: {
@@ -825,6 +888,11 @@ const chatsContract = () => ({
   },
   council: councilWords(),
   ticketKinds: ticketKinds(),
+  earlierMessages: {
+    maxPages: MAX_EARLIER_PAGES,
+    nearScreens: EARLIER_SCROLL.nearScreens,
+    nearPixels: EARLIER_SCROLL.nearPixels,
+  },
 });
 
 const githubContract = () => ({
@@ -838,7 +906,13 @@ const pushEndpoints = () =>
   Object.fromEntries(Object.entries(PUSH_ROUTES).map(([name, path]) => [name, `/api${path}`]));
 
 const calendarSources = () =>
-  CALENDAR_SOURCES.map(({ id, name, hideable, writes }) => ({ id, name, hideable, writes }));
+  CALENDAR_SOURCES.map(({ id, name, hideable, styled, writes }) => ({
+    id,
+    name,
+    hideable,
+    styled,
+    writes,
+  }));
 
 const railContract = () => ({
   views: railPlaces(),
@@ -933,6 +1007,11 @@ const desktopLayout = () => ({
     'apps/app/src/web/jira/assets/board.css',
     /\.board-columns \{[^}]*grid-auto-columns: minmax\((\d+)px, 1fr\)/,
   ),
+  selectionShare:
+    cssPixels(
+      'packages/ui/src/assets/styles/base.css',
+      /::selection \{\s*background: color-mix\(in srgb, var\(--accent\) (\d+)%, transparent\)/,
+    ) / 100,
 });
 
 const browserContract = () => ({
@@ -966,6 +1045,21 @@ const settingsPanesContract = () => ({
     sshHost: { max: SSH_HOST.max, pattern: pattern(SSH_HOST.pattern) },
     targetPath: editorApiPath('editorTarget'),
     launchTimeoutMs: EDITOR_LAUNCH_TIMEOUT_MS,
+  },
+  editorSettings: {
+    storageKey: EDITOR_SETTINGS_KEY,
+    defaults: DEFAULT_EDITOR_SETTINGS,
+    autosaveModes: AUTOSAVE_MODES.map((id) => ({ id, label: AUTOSAVE_LABELS[id] })),
+    maxIndentWidth: MAX_INDENT_WIDTH,
+    usualLanguages: USUAL_LANGUAGES,
+  },
+  vimMappings: {
+    modes: VIM_MAPPING_MODES,
+    maxMappings: VIM_MAPPING_MAX_MAPPINGS,
+    maxKeysLength: VIM_MAPPING_MAX_KEYS_LENGTH,
+    namedKeys: VIM_MAPPING_NAMED_KEYS,
+    otherNames: VIM_MAPPING_OTHER_NAMES,
+    modifiers: VIM_MAPPING_MODIFIERS,
   },
 });
 
@@ -1029,6 +1123,48 @@ const memoryBudgets = () => ({
   charactersPerToken: CHARACTERS_PER_TOKEN,
 });
 
+const VIM_CSS = 'packages/ui/src/vim/assets/vim.css';
+const TOOLTIP_CSS = 'packages/ui/src/controls/assets/tooltip.css';
+
+const hintContract = () => ({
+  delayMs: cssPixels(
+    'packages/ui/src/controls/controls.tsx',
+    /<AriaTooltipTrigger delay=\{(\d+)\}/,
+  ),
+  maxWidth: cssPixels(TOOLTIP_CSS, /max-width: min\((\d+)px/),
+  paddingY: cssPixels(TOOLTIP_CSS, /padding: (\d+)px \d+px;/),
+  paddingX: cssPixels(TOOLTIP_CSS, /padding: \d+px (\d+)px;/),
+  fontSize: cssPixels(TOOLTIP_CSS, /font-size: (\d+)px;/),
+  radius: cssPixels('packages/ui/src/assets/styles/tokens.css', /--radius-sm:\s*(\d+)px;/),
+});
+
+const TOKENS_CSS = 'packages/ui/src/assets/styles/tokens.css';
+
+const vimContract = () => ({
+  modes: PROMPT_MODES,
+  modeLabels: Object.fromEntries(PROMPT_MODES.map((mode) => [mode, vimModeLabel(mode)])),
+  keys: PROMPT_KEYS,
+  sequenceMs: SEQUENCE_MS,
+  landing: {
+    opacity: cssPixels(VIM_CSS, /html\[data-vim-dimmed\][^}]*opacity:\s*([0-9.]+);/),
+    durationMs: cssPixels(VIM_CSS, /transition:\s*opacity\s+(\d+)ms\s+ease;/),
+  },
+  focusRing: {
+    width: cssPixels(TOKENS_CSS, /--focus-ring:\s*(\d+)px\s+solid/),
+    offset: cssPixels(TOKENS_CSS, /--focus-ring-offset:\s*(-?\d+)px;/),
+    defaultRadius: cssPixels(TOKENS_CSS, /--radius-sm:\s*(\d+)px;/),
+  },
+  motions: objectKeys(MOTIONS).map((action) => ({
+    action,
+    motion: MOTIONS[action],
+    keys: definition(action).keys.flatMap((key) => {
+      const chords = parseSequence(key);
+
+      return chords ? [chords] : [];
+    }),
+  })),
+});
+
 const ownContract = () => ({
   instanceIcons: INSTANCE_ICONS,
   notifications: notificationsContract(),
@@ -1066,8 +1202,25 @@ const paneHost = () => ({
   command: PANE_HOST_COMMAND,
   actions: PANES_ACTIONS,
   contents: PANE_CONTENTS,
+  kinds: PANE_KINDS,
   textLength: PANE_TEXT_LENGTH,
 });
+
+export const CHECKOUT_BACKEND_CLI = 'apps/app/src/server/local-backend/cli.ts';
+
+const localBackendContract = () => {
+  const mac = bundleLayout('macos-arm64');
+
+  return {
+    bun: mac.bun,
+    cli: `${mac.app}/${DESKTOP_RUNTIME.cli}`,
+    checkoutCli: CHECKOUT_BACKEND_CLI,
+    resources: mac.app,
+    profile: VISOR_PROFILE,
+    logFile: BACKEND_LOG,
+    errorCodes: LOCAL_LAUNCH_ERRORS,
+  };
+};
 
 const desktopWindowContract = () => ({
   windowOpacity: WINDOW_OPACITY,
@@ -1076,6 +1229,7 @@ const desktopWindowContract = () => ({
   sidePanes: { min: SIDE_PANE_MIN, deviceWidth: DEVICE_PANE_WIDTH },
   paneLimits: PANE_LIMITS,
   paneHost: paneHost(),
+  localBackend: localBackendContract(),
 });
 
 const memoryContract = () => ({ memory: MEMORY_WORDS, memoryBudgets: memoryBudgets() });
@@ -1102,6 +1256,9 @@ const siteContract = () => ({
   siteTicketParam: SITE_TICKET_PARAM,
   siteOrigin: SITE_ORIGIN,
   eventStream: eventStream(),
+  queryRoots: QUERY_ROOTS,
+  dashboardNotices: DASHBOARD_NOTICES,
+  queryTiming: QUERY_TIMING,
   ...authContract(),
   loopbackHosts: LOOPBACK_HOSTS,
   modelLogin: { imageLogin: IMAGE_LOGIN, pollMs: MODEL_LOGIN_POLL_MS },
@@ -1175,7 +1332,10 @@ export const iosContract = () =>
       ...settingsPanesContract(),
       settingsSections: settingsSectionsContract(),
       setupSteps: STEPS,
+      macPermissions: MAC_PERMISSIONS.map((id) => ({ id, ...MAC_PERMISSION_INFO[id] })),
       ownerMessage: ownerMessage(),
+      vim: vimContract(),
+      hint: hintContract(),
     },
     null,
     2,

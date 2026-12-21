@@ -1,5 +1,7 @@
 export const VISOR_PROFILE = '.config/visor';
 
+export const BACKEND_LOG = 'backend.log';
+
 export const PI_DIRECTORY = '.pi';
 
 export const PI_AGENT = `${PI_DIRECTORY}/agent`;

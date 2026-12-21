@@ -143,6 +143,46 @@ export const PermissionCheckSchema = z.object({
 
 export type PermissionCheck = z.infer<typeof PermissionCheckSchema>;
 
+type MacPermissionInfo = {
+  name: string;
+  purpose: string;
+  pane: string;
+  addByHand: boolean;
+};
+
+export const MAC_PERMISSION_INFO: Record<MacPermission, MacPermissionInfo> = {
+  notifications: {
+    name: 'Notifications',
+    purpose: 'Alerts when work needs your attention.',
+    pane: 'x-apple.systempreferences:com.apple.Notifications-Settings.extension',
+    addByHand: false,
+  },
+  'app-management': {
+    name: 'App Management',
+    purpose: 'Let agents update other apps.',
+    pane: 'x-apple.systempreferences:com.apple.preference.security?Privacy_AppBundles',
+    addByHand: true,
+  },
+  'local-network': {
+    name: 'Local Network',
+    purpose: 'Connect to linked instances and nearby devices.',
+    pane: 'x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork',
+    addByHand: false,
+  },
+  'full-disk': {
+    name: 'Full Disk Access',
+    purpose: 'Optional access to protected files.',
+    pane: 'x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles',
+    addByHand: true,
+  },
+  accessibility: {
+    name: 'Accessibility',
+    purpose: 'Let the bot see and use other apps.',
+    pane: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility',
+    addByHand: true,
+  },
+};
+
 export const SkillCheckSchema = z.object({
   name: z.string(),
   description: z.string(),

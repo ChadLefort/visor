@@ -1,0 +1,54 @@
+{
+  "cases": [
+    {
+      "name": "colors and resets",
+      "text": "\u001b[31mred\u001b[0m plain \u001b[1;32mbold green\u001b[22m\u001b[39m",
+      "plain": "red plain bold green"
+    },
+    {
+      "name": "256 colors and truecolor",
+      "text": "\u001b[38;5;208mwarn\u001b[0m \u001b[48;2;10;20;30mshade\u001b[0m",
+      "plain": "warn shade"
+    },
+    {
+      "name": "cursor and erase sequences",
+      "text": "\u001b[2K\u001b[1Gdone\u001b[?25h",
+      "plain": "done"
+    },
+    {
+      "name": "hyperlinks ended by BEL or ST",
+      "text": "\u001b]8;;https://example.com\u0007link\u001b]8;;\u001b\\ after",
+      "plain": "link after"
+    },
+    {
+      "name": "a two-byte escape",
+      "text": "\u001b(Bascii",
+      "plain": "ascii"
+    },
+    {
+      "name": "an unfinished color",
+      "text": "cut \u001b[31",
+      "plain": "cut 31"
+    },
+    {
+      "name": "an escape alone at the end of a line",
+      "text": "cut\u001b\nnext\u001b",
+      "plain": "cut\nnext"
+    },
+    {
+      "name": "Windows line ends",
+      "text": "one\r\ntwo\r\n",
+      "plain": "one\ntwo\n"
+    },
+    {
+      "name": "a progress line keeps its carriage returns",
+      "text": "50%\r100%",
+      "plain": "50%\r100%"
+    },
+    {
+      "name": "text with no escapes",
+      "text": "plain [31m text",
+      "plain": "plain [31m text"
+    }
+  ]
+}

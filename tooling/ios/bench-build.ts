@@ -26,6 +26,8 @@ export const xcodebuild = (
 
     throw new Error(`xcodebuild ${action} failed:\n${worth.slice(-40).join('\n')}`);
   }
+
+  return log;
 };
 
 export const BENCH_APP = ['-xcconfig', `${IOS}/Bench.xcconfig`];

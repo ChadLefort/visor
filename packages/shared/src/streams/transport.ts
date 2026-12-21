@@ -30,20 +30,32 @@ export const VIEW_STREAMS = {
   snapshot: { event: SSE_EVENTS.snapshot, notice: SSE_EVENTS.controlChanged },
 } as const;
 
-export type DashboardWindow = 'own' | { paneHost: string };
+export type DashboardWindow = 'own' | { debugPort: number } | { paneHost: string };
 
 export const dashboardEventsPath = (window?: DashboardWindow) => {
   if (window === undefined) return '/api/events';
 
-  return window === 'own'
-    ? '/api/events?desktop=1'
-    : `/api/events?${new URLSearchParams({ paneHost: window.paneHost })}`;
+  if (window === 'own') return '/api/events?desktop=1';
+
+  if ('debugPort' in window) {
+    return `/api/events?${new URLSearchParams({ desktop: '1', debugPort: String(window.debugPort) })}`;
+  }
+
+  return `/api/events?${new URLSearchParams({ paneHost: window.paneHost })}`;
 };
 
 // Checked as written, since the address must match a linked member's exactly.
 const PaneHostSchema = z.string().check(
   z.maxLength(2048),
   z.refine((value) => URL.canParse(value)),
+);
+
+const DebugPortSchema = z.pipe(
+  z.pipe(
+    z.string().check(z.regex(/^\d{4,5}$/)),
+    z.transform((value) => Number(value)),
+  ),
+  z.number().check(z.int(), z.gte(1024), z.lte(65535)),
 );
 
 /**
@@ -53,10 +65,21 @@ const PaneHostSchema = z.string().check(
 export const DashboardEventsQuerySchema = z.pipe(
   z.object({
     desktop: z.catch(z.optional(z.literal('1')), undefined),
+    debugPort: z.optional(z.unknown()),
     paneHost: z.optional(z.unknown()),
   }),
-  z.transform(({ desktop, paneHost }): DashboardWindow | undefined => {
-    if (paneHost === undefined) return desktop && 'own';
+  z.transform(({ desktop, debugPort, paneHost }): DashboardWindow | undefined => {
+    if (paneHost === undefined) {
+      if (!desktop) return undefined;
+
+      if (debugPort !== undefined) {
+        const parsed = DebugPortSchema.safeParse(debugPort);
+
+        if (parsed.success) return { debugPort: parsed.data };
+      }
+
+      return 'own';
+    }
 
     const named = PaneHostSchema.safeParse(paneHost);
 

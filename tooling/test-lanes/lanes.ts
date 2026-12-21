@@ -14,6 +14,7 @@ import { changeReach, namedBeside, UNIMPORTED } from './import-graph';
  * run here too, so what they hold for the process can't reach other files.
  */
 const HEAVY_TESTS = [
+  'apps/app/desktop/backend-payload-launch.test.ts',
   'apps/app/src/build/auth-startup.test.ts',
   'apps/app/src/dev-server.test.ts',
   'apps/app/src/server/code/search/fff-watch.test.ts',

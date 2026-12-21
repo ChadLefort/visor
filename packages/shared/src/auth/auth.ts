@@ -1,5 +1,6 @@
 import * as z from 'zod/mini';
 
+import { MobileLoopbackCallbackSchema } from './mobile-callback';
 import { OidcConfigInputSchema, OidcPublicMethodSchema, OidcStatusSchema } from './oidc';
 
 export const AuthenticationSourceSchema = z.enum(['password', 'passkey', 'oidc', 'trusted-local']);
@@ -41,7 +42,7 @@ export const OwnerSchema = z.object({ id: z.string(), username: z.string(), name
  * when the app comes to need something an older server doesn't send: an app built against a level
  * asks the owner to update a server below it, rather than failing to read what that server says.
  */
-export const SERVER_API_LEVEL = 5;
+export const SERVER_API_LEVEL = 6;
 
 export const SessionSchema = z.object({
   authenticated: z.boolean(),
@@ -137,6 +138,7 @@ export const AUTH_ENDPOINTS = {
   oidcLinkStart: '/api/auth/oidc/link/start',
   oidcUnlink: '/api/auth/oidc/unlink',
   oidcMobileStart: '/api/auth/oidc/mobile/start',
+  oidcMobileApprove: '/api/auth/oidc/mobile/approve',
   mobileRedeem: '/api/auth/mobile/redeem',
   profile: '/api/profile',
   profilePhoto: '/api/profile/photo',
@@ -311,12 +313,27 @@ export const PkceCodeVerifierSchema = z
     ),
   );
 
-export const MOBILE_PASSKEY_PAGE = '/sign-in/phone';
+// oxlint-disable-next-line visor/comments -- RFC 8252 8.6: any local program can listen on a loopback port
+/**
+ * The page on Visor's own origin where the owner signs an app in. A loopback callback could be any
+ * local program listening on a port, so the owner approves it here first (RFC 8252 section 8.6).
+ */
+export const MOBILE_SIGN_IN_PAGE = '/sign-in/phone';
+
+export const MobileSignInMethodSchema = z.enum(['passkey', 'oidc']);
+
+export type MobileSignInMethod = z.infer<typeof MobileSignInMethodSchema>;
 
 export const PasskeyVerifyMobileSchema = z.strictObject({
   response: z.record(z.string(), z.unknown()),
   origin: z.optional(PasskeyOriginSchema),
   codeChallenge: PkceCodeChallengeSchema,
+  callback: z.optional(MobileLoopbackCallbackSchema),
+});
+
+export const OidcMobileApproveSchema = z.strictObject({
+  codeChallenge: PkceCodeChallengeSchema,
+  callback: MobileLoopbackCallbackSchema,
 });
 
 export const MobileRedeemSchema = z.strictObject({

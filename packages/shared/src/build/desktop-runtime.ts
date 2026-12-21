@@ -10,6 +10,15 @@ export const LINUX_APP_DIRECTORY = `/opt/${LINUX_PACKAGE}`;
 
 export const PROFILE_DATABASE = 'state.sqlite';
 
+export const LOCAL_LAUNCH_ERRORS = [
+  'newer-backend',
+  'refused',
+  'start-failed',
+  'no-claim',
+] as const;
+
+export type LocalLaunchErrorCode = (typeof LOCAL_LAUNCH_ERRORS)[number];
+
 // oxlint-disable-next-line visor/comments -- CDP port is an outside protocol contract
 /** The desktop app's browser pane serves CDP here on loopback. */
 export const DESKTOP_DEBUG_PORT = 9433;

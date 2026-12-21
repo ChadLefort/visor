@@ -10,6 +10,21 @@ export const RexSessionIdSchema = rexId('session');
 
 export const REX_SHELL_FLAVOR = 'com.superlogical.terminal.shell';
 
+export const REX_SHELL_PROGRAMS = [
+  'sh',
+  'bash',
+  'zsh',
+  'fish',
+  'dash',
+  'ash',
+  'csh',
+  'tcsh',
+  'ksh',
+  'nu',
+  'elvish',
+  'pwsh',
+] as const;
+
 export const RexBlockIdSchema = rexId('block');
 
 const fraction = z.number().check(z.gte(0), z.lte(1));

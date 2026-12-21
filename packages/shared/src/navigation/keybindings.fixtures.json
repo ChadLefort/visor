@@ -61,6 +61,11 @@
       "problem": "Menu keys need ⌘ or Ctrl with a letter, number, symbol, arrow, Enter or Tab."
     },
     {
+      "action": "panes.map",
+      "key": "`",
+      "problem": null
+    },
+    {
       "action": "mac.new-chat",
       "key": "Mod+n",
       "problem": null

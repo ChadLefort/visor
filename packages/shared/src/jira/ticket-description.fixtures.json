@@ -70,9 +70,9 @@
     "markdown": "before"
   },
   {
-    "name": "a panel keeps its text",
+    "name": "a panel keeps its text, as a quote",
     "raw": "{\"type\":\"doc\",\"version\":1,\"content\":[{\"type\":\"panel\",\"attrs\":{\"panelType\":\"info\"},\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"heads up\"}]}]}]}",
-    "markdown": "heads up"
+    "markdown": "> heads up"
   },
   {
     "name": "a rule",

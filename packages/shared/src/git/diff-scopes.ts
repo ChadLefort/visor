@@ -8,6 +8,22 @@ export type NamedDiffScope = (typeof DIFF_SCOPES)[number];
 
 export type DiffScope = NamedDiffScope | `commit:${string}`;
 
+export const DEFAULT_DIFF_SCOPE: DiffScope = 'working';
+
+export const DIFF_SCOPE_LABELS: Record<NamedDiffScope, { full: string; short: string }> = {
+  working: { full: 'Working tree', short: 'Working' },
+  branch: { full: 'Against main', short: 'Main' },
+  base: { full: 'Against its base branch', short: 'Base' },
+};
+
+export const diffScopeLabels = (scope: DiffScope) => {
+  if (isNamedScope(scope)) return DIFF_SCOPE_LABELS[scope];
+
+  const short = shortCommit(scopeCommit(scope) ?? '');
+
+  return { full: `Against ${short}`, short };
+};
+
 export const DIFF_SCOPE = new RegExp(`^(${DIFF_SCOPES.join('|')}|commit:[0-9a-f]{7,40})$`);
 
 // One pattern rather than a union of the names and a commit's, since the app's first load carries it.

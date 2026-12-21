@@ -1,0 +1,41 @@
+{
+  "testFiles": [
+    { "path": "src/web/diff/review.test.ts", "expected": true },
+    { "path": "app/models/user.spec.rb", "expected": true },
+    { "path": "e2e/checkout.ts", "expected": true },
+    { "path": "packages/api/__tests__/auth.ts", "expected": true },
+    { "path": "packages/api/__mocks__/auth.ts", "expected": true },
+    { "path": "pkg/server_test.go", "expected": true },
+    { "path": "tests/smoke.ts", "expected": true },
+    { "path": "src/web/diff/review.ts", "expected": false },
+    { "path": "src/latest/index.ts", "expected": false }
+  ],
+  "fingerprints": [
+    {
+      "name": "src/a.ts",
+      "prevObjectId": "111",
+      "newObjectId": "222",
+      "deletionLines": [],
+      "additionLines": ["a"],
+      "expected": "src/a.ts:111..222"
+    },
+    {
+      "name": "src/a.ts",
+      "deletionLines": [],
+      "additionLines": ["a"],
+      "expected": "src/a.ts:cngbhm"
+    },
+    {
+      "name": "src/a.ts",
+      "deletionLines": ["old line"],
+      "additionLines": ["new line", "second"],
+      "expected": "src/a.ts:evtkrm"
+    },
+    {
+      "name": "emoji.txt",
+      "deletionLines": ["😀"],
+      "additionLines": ["🚀"],
+      "expected": "emoji.txt:bgwub3"
+    }
+  ]
+}

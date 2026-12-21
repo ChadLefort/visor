@@ -7,6 +7,7 @@ import { VISOR_SERVICE } from '@visor/shared/sharing/network-names';
 
 import { ROOT } from '../repo';
 import {
+  CHECKOUT_BACKEND_CLI,
   GLYPH_FONT,
   GLYPH_LICENSE,
   IOS_CONTRACT,
@@ -67,6 +68,10 @@ test('every open enum the iPhone app reads has a contract line and reads a value
 
     for (const source of tests) expect(named.test(source), name).toBe(true);
   }
+});
+
+test("a Debug Mac app runs this checkout's backend CLI", async () => {
+  expect(await Bun.file(join(ROOT, CHECKOUT_BACKEND_CLI)).exists()).toBe(true);
 });
 
 test('the iPhone app may browse for the service other Visors advertise', async () => {

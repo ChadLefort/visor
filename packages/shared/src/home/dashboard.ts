@@ -141,9 +141,13 @@ export const linksOf = (item: Ticket) => ({
   ],
 });
 
-const linkedIds = (dashboard: Dashboard, kind: keyof ReturnType<typeof linksOf>) =>
+type BoardConversations = Pick<Dashboard, 'tickets' | 'chats'>;
+
+const linkedIds = (dashboard: BoardConversations, kind: keyof ReturnType<typeof linksOf>) =>
   new Set(conversationsOf(dashboard).flatMap((item) => linksOf(item)[kind].map(({ id }) => id)));
 
-export const linkedPullUrls = (dashboard: Dashboard) => linkedIds(dashboard, 'pulls');
+export const linkedPullUrls = (dashboard: BoardConversations) => linkedIds(dashboard, 'pulls');
 
-export const linkedTicketKeys = (dashboard: Dashboard) => [...linkedIds(dashboard, 'tickets')];
+export const linkedTicketKeys = (dashboard: BoardConversations) => [
+  ...linkedIds(dashboard, 'tickets'),
+];

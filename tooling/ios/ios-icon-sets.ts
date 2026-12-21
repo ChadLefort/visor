@@ -34,7 +34,7 @@ import { ROOT } from '../repo';
 
 export const ASSETS = join(ROOT, 'apps/ios/Visor/Assets.xcassets');
 export const WIDGET_ASSETS = join(ROOT, 'apps/ios/VisorWidgets/Assets.xcassets');
-export const FILE_ICONS = join(ROOT, 'apps/ios/Visor/Code/file-icons.json');
+export const FILE_ICONS = join(ROOT, 'apps/ios/Visor/Code/Files/file-icons.json');
 export const INFO = { author: 'xcode', version: 1 };
 
 const ONE_DARK = BUILT_IN_THEMES[0]?.palette;
