@@ -25,6 +25,9 @@
 @end
 
 static BOOL gHandlingSendEvent = NO;
+// Chromium activates the app on its own (window setup, focus changes), which would pull Visor in
+// front of whatever the owner is using. Calls made from inside CEF are dropped; Visor's own stay.
+static int gInsideCef = 0;
 
 @implementation NSApplication (VisorCEFBridge)
 - (BOOL)isHandlingSendEvent {
@@ -39,7 +42,21 @@ static BOOL gHandlingSendEvent = NO;
     Method orig = class_getInstanceMethod(self, @selector(sendEvent:));
     Method swiz = class_getInstanceMethod(self, @selector(visor_cef_sendEvent:));
     if (orig && swiz) method_exchangeImplementations(orig, swiz);
+    Method activateOld = class_getInstanceMethod(self, @selector(activateIgnoringOtherApps:));
+    Method activateOldSwiz = class_getInstanceMethod(self, @selector(visor_cef_activateIgnoringOtherApps:));
+    if (activateOld && activateOldSwiz) method_exchangeImplementations(activateOld, activateOldSwiz);
+    Method activate = class_getInstanceMethod(self, @selector(activate));
+    Method activateSwiz = class_getInstanceMethod(self, @selector(visor_cef_activate));
+    if (activate && activateSwiz) method_exchangeImplementations(activate, activateSwiz);
   });
+}
+- (void)visor_cef_activateIgnoringOtherApps:(BOOL)flag {
+  if (gInsideCef) return;
+  [self visor_cef_activateIgnoringOtherApps:flag];
+}
+- (void)visor_cef_activate {
+  if (gInsideCef) return;
+  [self visor_cef_activate];
 }
 - (void)visor_cef_sendEvent:(NSEvent*)event {
   BOOL was = gHandlingSendEvent;
@@ -122,14 +139,14 @@ static void schedule_pump(int64_t delay_ms) {
       gPumpScheduled = YES;
       dispatch_async(dispatch_get_main_queue(), ^{
         gPumpScheduled = NO;
-        if (gInitialized && p_cef_do_message_loop_work) p_cef_do_message_loop_work();
+        if (gInitialized && p_cef_do_message_loop_work) { gInsideCef++; p_cef_do_message_loop_work(); gInsideCef--; }
       });
     } else {
       int64_t clamped = delay_ms > 50 ? 50 : delay_ms;
       dispatch_after(
           dispatch_time(DISPATCH_TIME_NOW, clamped * NSEC_PER_MSEC),
           dispatch_get_main_queue(), ^{
-            if (gInitialized && p_cef_do_message_loop_work) p_cef_do_message_loop_work();
+            if (gInitialized && p_cef_do_message_loop_work) { gInsideCef++; p_cef_do_message_loop_work(); gInsideCef--; }
           });
     }
   });
@@ -600,7 +617,9 @@ int visor_cef_init(
   settings.main_bundle_path = make_cef_string(main_bundle_dir);
   settings.root_cache_path = make_cef_string(cache_dir);
 
+  gInsideCef++;
   int ok = p_cef_initialize(&main_args, &settings, &gApp, NULL);
+  gInsideCef--;
   p_cef_string_utf16_clear(&settings.framework_dir_path);
   p_cef_string_utf16_clear(&settings.main_bundle_path);
   p_cef_string_utf16_clear(&settings.root_cache_path);
@@ -614,7 +633,7 @@ int visor_cef_init(
                                                          block:^(NSTimer* t) {
                                                            (void)t;
                                                            if (gInitialized && p_cef_do_message_loop_work) {
-                                                             p_cef_do_message_loop_work();
+                                                             { gInsideCef++; p_cef_do_message_loop_work(); gInsideCef--; }
                                                            }
                                                          }];
   return 1;
@@ -750,8 +769,10 @@ void* visor_cef_create_browser(
   cef_request_context_t* reqCtx = (cef_request_context_t*)context;
   if (reqCtx) reqCtx->base.base.add_ref(&reqCtx->base.base);
 
+  gInsideCef++;
   int ok = p_cef_browser_host_create_browser(
       &winfo, &client->client, &url, &bsettings, NULL, reqCtx);
+  gInsideCef--;
   p_cef_string_utf16_clear(&url);
 
   if (!ok) {
