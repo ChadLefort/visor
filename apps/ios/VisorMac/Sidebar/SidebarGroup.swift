@@ -73,10 +73,10 @@ struct SidebarRow: Identifiable {
     }
   }
 
-  func open(_ app: AppModel) {
+  func open(_ app: AppModel, from place: Place? = nil) {
     switch target {
-    case .conversation: app.showConversation(id)
-    case .need(let need, _): app.showNeed(need)
+    case .conversation: app.showConversation(id, from: place)
+    case .need(let need, _): app.showNeed(need, from: place)
     case .pull(let pull): app.show([.github, .pull(pull.repository, pull.number)])
     case .issue(let issue, _): app.show([.jira, .jiraIssue(issue.key)])
     case .assigned(let candidate): app.show([.work, .jiraIssue(candidate.key)])
@@ -149,19 +149,19 @@ struct SidebarGroup: Identifiable {
 
     let running = SidebarGroup(
       id: "running", title: "Working", rows: fresh(dashboard.running.map(SidebarRow.init)), counted: true)
-    let sections = arranged(dashboard.sections ?? [], projects).filter { shows($0, in: scope) }.map { section in
+    let nonProject = (dashboard.sections ?? []).filter { $0.project == nil && shows($0, in: scope) }.map { section in
       SidebarGroup(
-        id: section.id, title: title(section, in: dashboard),
+        id: section.id, title: section.id == Dashboard.Section.chats ? "Chats" : "Unsorted",
         rows: fresh(section.keys.compactMap(dashboard.conversation).map(SidebarRow.init)),
-        counted: section.id == Dashboard.Section.chats, project: section.project, isSection: true)
+        counted: section.id == Dashboard.Section.chats, isSection: true)
     }
-    let named = sections.filter { $0.project != nil && !$0.rows.isEmpty }
+    let named = scope == .work ? projectGroups(dashboard, order: projects, fresh: fresh) : []
     let heading =
       scope == .work && !named.isEmpty
       ? [SidebarGroup(id: projectsHeading, title: "Projects", rows: [], heads: true, count: named.count)] : []
 
-    return ([waiting, running] + sections.filter { $0.project == nil } + heading + named + assigned(dashboard, scope))
-      .filter { !$0.rows.isEmpty || $0.heads }
+    return ([waiting, running] + nonProject).filter { !$0.rows.isEmpty } + heading + named
+      + assigned(dashboard, scope).filter { !$0.rows.isEmpty }
   }
 
   static func pulls(_ pulls: GithubPulls?, needs: Needs, viewing: String?, searching: Bool) -> [SidebarGroup] {
@@ -229,21 +229,45 @@ struct SidebarGroup: Identifiable {
     }
   }
 
-  private static func arranged(_ sections: [Dashboard.Section], _ projects: [String]?) -> [Dashboard.Section] {
-    guard let projects else { return sections }
+  private static func projectGroups(
+    _ dashboard: Dashboard, order: [String]?, fresh: ([SidebarRow]) -> [SidebarRow]
+  ) -> [SidebarGroup] {
+    let known = ordered(dashboard.projects ?? [], by: order)
+    let knownPaths = Set(known.map(\.path))
+    let sections = Dictionary(
+      (dashboard.sections ?? []).compactMap { section in section.project.map { ($0, section) } }
+    ) { first, _ in first }
 
-    var moved = sections.filter { $0.project != nil }
-      .sorted {
-        (projects.firstIndex(of: $0.project ?? "") ?? .max) < (projects.firstIndex(of: $1.project ?? "") ?? .max)
-      }
-      .makeIterator()
+    let listed = known.map { project in
+      let section = sections[project.path]
 
-    return sections.map { $0.project == nil ? $0 : moved.next() ?? $0 }
+      return SidebarGroup(
+        id: section?.id ?? "project:\(project.path)", title: project.name,
+        rows: fresh((section?.keys ?? []).compactMap(dashboard.conversation).map(SidebarRow.init)),
+        project: project.path, isSection: true)
+    }
+    let others = (dashboard.sections ?? []).compactMap { section -> SidebarGroup? in
+      guard let path = section.project, !knownPaths.contains(path) else { return nil }
+
+      let rows = fresh(section.keys.compactMap(dashboard.conversation).map(SidebarRow.init))
+
+      guard !rows.isEmpty else { return nil }
+
+      return SidebarGroup(
+        id: section.id, title: ProjectGroups.repositoryName(path), rows: rows, project: path, isSection: true)
+    }
+
+    return listed + others
   }
 
-  private static func title(_ section: Dashboard.Section, in dashboard: Dashboard) -> String {
-    guard let path = section.project else { return section.id == Dashboard.Section.chats ? "Chats" : "Unsorted" }
+  private static func ordered(_ known: [Project], by order: [String]?) -> [Project] {
+    guard let order else { return known }
 
-    return (dashboard.projects?.first { $0.path == path } ?? Project(path: path)).name
+    return known.enumerated()
+      .sorted {
+        (order.firstIndex(of: $0.element.path) ?? .max, $0.offset)
+          < (order.firstIndex(of: $1.element.path) ?? .max, $1.offset)
+      }
+      .map(\.element)
   }
 }

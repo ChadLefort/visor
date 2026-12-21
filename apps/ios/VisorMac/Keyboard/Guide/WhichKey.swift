@@ -41,20 +41,25 @@ struct WhichKey: View {
   private var entries: [Entry] {
     var entries: [Entry] = []
     let keys = commands.keyboard.preferences.keys
+    let matching = KeyMap.actions
+      .filter { $0.group == "leader" && commands.command($0.id)?.enabled == true }
+      .flatMap { action in
+        keys.sequences(action.id)
+          .filter { $0.count > pressed.count && $0.starts(with: pressed) }
+          .map { (action: action, sequence: $0) }
+      }
 
-    for action in KeyMap.actions where action.group == "leader" && commands.command(action.id)?.enabled == true {
-      for sequence in keys.sequences(action.id) where sequence.count > pressed.count && sequence.starts(with: pressed) {
-        let key = sequence[pressed.count].macLabel
-        let leads = sequence.count > pressed.count + 1
-        let label = leads ? action.chain ?? action.label : action.label
+    for match in PaneKeys.scoped(matching, action: \.action, sequence: \.sequence) {
+      let key = match.sequence[pressed.count].macLabel
+      let leads = match.sequence.count > pressed.count + 1
+      let label = leads ? match.action.chain ?? match.action.label : match.action.label
 
-        guard !entries.contains(where: { $0.keys.contains(key) }) else { continue }
+      guard !entries.contains(where: { $0.keys.contains(key) }) else { continue }
 
-        if let at = entries.firstIndex(where: { $0.label == label && $0.leads == leads }) {
-          entries[at].keys.append(key)
-        } else {
-          entries.append(Entry(keys: [key], label: label, leads: leads))
-        }
+      if let at = entries.firstIndex(where: { $0.label == label && $0.leads == leads }) {
+        entries[at].keys.append(key)
+      } else {
+        entries.append(Entry(keys: [key], label: label, leads: leads))
       }
     }
 

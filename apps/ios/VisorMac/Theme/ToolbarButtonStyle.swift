@@ -9,6 +9,7 @@ struct ToolbarButtonStyle: ButtonStyle {
   var diameter = Self.height
   static let height: CGFloat = 40
   @Environment(\.isEnabled) private var enabled
+  @Environment(\.toolbarItemSpaced) private var spaced
 
   func makeBody(configuration: Configuration) -> some View {
     label(configuration)
@@ -17,8 +18,9 @@ struct ToolbarButtonStyle: ButtonStyle {
       .padding(.horizontal, iconOnly ? 0 : 18)
       .frame(width: iconOnly ? diameter : nil, height: iconOnly ? diameter : Self.height)
       .boardCapsule(prominent: prominent, pressed: configuration.isPressed)
+      .vimKeyboardRing(in: Capsule())
       .opacity(enabled ? 1 : 0.5)
-      .padding(.horizontal, Self.itemGap)
+      .padding(.horizontal, spaced ? 0 : Self.itemGap)
   }
 
   static let itemGap = Space.sm / 2
@@ -31,6 +33,10 @@ struct ToolbarButtonStyle: ButtonStyle {
       configuration.label.labelStyle(ToolbarLabelStyle())
     }
   }
+}
+
+extension EnvironmentValues {
+  @Entry var toolbarItemSpaced = false
 }
 
 private struct ToolbarLabelStyle: LabelStyle {

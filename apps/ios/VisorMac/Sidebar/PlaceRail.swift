@@ -14,7 +14,8 @@ struct PlaceRail: View {
     let groups = PlaceStore.shared.rail(app.dashboard?.sidebar, reachable: app.reachable)
     let places = groups.flatMap(\.self)
     let starts = Set(groups.dropFirst().compactMap(\.first))
-    let here = app.path.last == .settings ? nil : app.shownTab
+    let sidebar = PaneStore.shared.sidebar
+    let here = sidebar.settings ? nil : sidebar.place
 
     VStack(spacing: 0) {
       SidebarToggleTile(folded: !Keyboard.shared.sidebarShown).padding(.bottom, Space.xs)
@@ -39,6 +40,7 @@ struct PlaceRail: View {
         .frame(maxWidth: .infinity)
       }
       .scrollIndicators(.never)
+      .scrollEdgeFades()
 
       SettingsButton(lit: lit).padding(.vertical, Space.sm)
     }
@@ -85,7 +87,7 @@ struct PlaceRail: View {
   }
 
   private func save(_ dropped: [String], shown: [Place]) async {
-    await settings.load(app.client)
+    await settings.load(app.queries)
 
     let order = settings.railOrder
     let listed = Set(shown.filter { $0 != .home }.compactMap(\.view))
@@ -125,8 +127,8 @@ private struct RailTile: View {
     }
     .buttonStyle(RailTileStyle(here: here, lit: lit))
     .countBadge(count)
-    .help(place.title)
-    .accessibilityLabel(count.map { "\(place.title), \($0) due today" } ?? place.title)
+    .hint(place.title, placement: .beside)
+    .accessibilityValue(count.map { "\($0) due today" } ?? "")
     .accessibilityAddTraits(here ? .isSelected : [])
   }
 }
@@ -149,6 +151,7 @@ private struct RailTileStyle: ButtonStyle {
         }
       }
       .contentShape(.rect(cornerRadius: Space.md, style: .continuous))
+      .vimFocusRing(here && VimFocus.shared.showsRing(in: .rail), in: shape)
       .onHover { hovered = $0 }
       .animation(DeskMotion.hover, value: hovered)
   }
@@ -159,16 +162,22 @@ private struct SettingsButton: View {
   let lit: Namespace.ID
 
   var body: some View {
-    let open = app.path.last == .settings
+    let sidebar = PaneStore.shared.sidebar
+    let open = sidebar.settings
 
     Button {
-      if open { app.path.removeLast() } else { app.showSettings() }
+      if open {
+        PaneStore.shared.docked.navigation.paths[sidebar.place]?.removeLast()
+      } else if app.path.last == .settings {
+        app.path.removeLast()
+      } else {
+        app.showSettings()
+      }
     } label: {
       Image(systemName: "gearshape").font(.system(size: 17)).frame(width: 44, height: 44)
     }
     .buttonStyle(RailTileStyle(here: open, lit: lit))
-    .help("Settings")
-    .accessibilityLabel("Settings")
+    .hint("Settings", action: "mac.settings", placement: .beside)
     .accessibilityAddTraits(open ? .isSelected : [])
   }
 }
@@ -177,7 +186,7 @@ private struct SidebarToggleTile: View {
   let folded: Bool
 
   var body: some View {
-    let title = folded ? "Show Sidebar" : "Hide Sidebar"
+    let title = folded ? "Show sidebar" : "Hide sidebar"
 
     Button {
       Keyboard.shared.toggleSidebar()
@@ -185,23 +194,26 @@ private struct SidebarToggleTile: View {
       Image(systemName: "sidebar.left").font(.system(size: 17)).frame(width: 36, height: 36)
     }
     .buttonStyle(QuietButtonStyle(selected: folded))
-    .help(title)
-    .accessibilityLabel(title)
+    .hint(title, action: "app.sidebar", placement: .beside)
   }
 }
 
 struct RailMascot: View {
+  private static let size: CGFloat = 32
   @Environment(AppModel.self) private var app
 
   var body: some View {
     Button {
       app.show(Place.home.path)
     } label: {
-      MascotMark(halo: 0).frame(width: 24, height: 24).frame(width: PlaceRail.width, height: SidebarView.header)
+      MascotMark(halo: 0)
+        .frame(width: Self.size, height: Self.size)
+        // oxlint-disable-next-line visor/comments -- mascot cells sit 1/64 above the 64x64 frame centre
+        .offset(y: Self.size / 64)
+        .frame(width: PlaceRail.width, height: SidebarView.headerRow)
         .contentShape(.rect)
     }
     .buttonStyle(.plain)
-    .help("Home")
-    .accessibilityLabel("Home")
+    .hint("Home", placement: .beside)
   }
 }

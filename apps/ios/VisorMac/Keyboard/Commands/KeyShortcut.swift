@@ -9,9 +9,11 @@ extension KeyChord {
   ]
 
   // oxlint-disable-next-line visor/comments -- AppKit menu items take only single-press shortcuts
-  /// The menu shortcut for a single press held with ⌘ or Ctrl, the only kind a menu item can take.
+  /// The menu shortcut for a single press held with ⌘ or Ctrl, plus backtick for pane mode.
   var shortcut: KeyboardShortcut? {
-    guard mod || ctrl, let key = Self.named[key] ?? key.first.map({ KeyEquivalent($0) }) else { return nil }
+    guard mod || ctrl || (!held && !shift && key == "`"),
+      let key = Self.named[key] ?? key.first.map({ KeyEquivalent($0) })
+    else { return nil }
 
     let modifiers: EventModifiers = [
       mod ? .command : [], ctrl ? .control : [], alt ? .option : [], shift ? .shift : [],

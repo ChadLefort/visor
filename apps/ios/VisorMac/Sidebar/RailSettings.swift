@@ -14,17 +14,17 @@ extension SettingsStore {
   var railOrder: [String] { Rail.arranged(value(.sidebarOrder)?.array?.compactMap(\.string)) }
 
   func saveRail(_ order: [String], app: AppModel) async {
-    await save(app.client, now: [.sidebarOrder: .array(Rail.saved(order).map(JSONValue.string))])
+    await save(app.queries, now: [.sidebarOrder: .array(Rail.saved(order).map(JSONValue.string))])
     await app.live.refresh()
   }
 
   func turn(_ view: String, on: Bool, app: AppModel) async {
-    await load(app.client)
+    await load(app.queries)
 
     let next = on ? railOff.filter { $0 != view } : railOff + [view]
 
     await save(
-      app.client, now: next.isEmpty ? [:] : [.sidebarOff: .array(next.map(JSONValue.string))],
+      app.queries, now: next.isEmpty ? [:] : [.sidebarOff: .array(next.map(JSONValue.string))],
       remove: next.isEmpty ? [.sidebarOff] : [])
     await app.live.refresh()
   }

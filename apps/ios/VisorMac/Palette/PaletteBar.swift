@@ -62,16 +62,3 @@ struct PaletteActions<Actions: View>: View {
     }
   }
 }
-
-struct PalettePrompts: ViewModifier {
-  let item: Ticket?
-  @Binding var prompt: ConversationPrompt?
-
-  func body(content: Content) -> some View {
-    if let item {
-      content.conversationPrompts(item, prompt: $prompt)
-    } else {
-      content
-    }
-  }
-}

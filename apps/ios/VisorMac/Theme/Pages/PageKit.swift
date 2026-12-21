@@ -8,16 +8,45 @@ enum PageColumn {
 
   static func side(in pane: CGFloat) -> CGFloat { pane > 0 && pane < narrow ? Space.md : Space.pageMargin }
 
-  static func margin(in pane: CGFloat) -> CGFloat { max(side(in: pane), (pane - width) / 2) }
+  static func margin(in pane: CGFloat, width: CGFloat = Self.width, side: CGFloat? = nil) -> CGFloat {
+    max(side ?? Self.side(in: pane), (pane - width) / 2)
+  }
+}
+
+struct PageColumnSpec: Equatable {
+  var width: CGFloat
+  var side: CGFloat?
+}
+
+extension EnvironmentValues {
+  @Entry var pageColumnSpec = PageColumnSpec(width: PageColumn.width, side: nil)
+  @Entry var pageListInset: CGFloat = 0
 }
 
 extension View {
-  func pageColumn() -> some View {
-    frame(maxWidth: PageColumn.width, alignment: .leading)
-      .pageSides()
-      .padding(.top, Space.pageTop)
-      .padding(.bottom, Space.pageBottom)
+  func pageColumn(
+    width: CGFloat = PageColumn.width, side: CGFloat? = nil,
+    top: CGFloat = Space.pageTop, bottom: CGFloat = Space.pageBottom
+  ) -> some View {
+    frame(maxWidth: width, alignment: .leading)
+      .modifier(PageSides(fixed: side))
+      .padding(.top, top)
+      .padding(.bottom, bottom)
       .frame(maxWidth: .infinity)
+  }
+
+  func pageColumnWidth(_ width: CGFloat = PageColumn.width, side: CGFloat? = nil) -> some View {
+    frame(maxWidth: width, alignment: .leading)
+      .modifier(PageSides(fixed: side))
+      .frame(maxWidth: .infinity)
+  }
+
+  func pageListColumn(width: CGFloat = PageColumn.width, side: CGFloat? = nil) -> some View {
+    modifier(PageListColumn(width: width, side: side))
+  }
+
+  func pageListRowInset() -> some View {
+    modifier(PageListRowInset())
   }
 
   func listPage() -> some View {
@@ -31,32 +60,50 @@ extension View {
 }
 
 private struct PageSides: ViewModifier {
+  var fixed: CGFloat?
   @Environment(\.paneWidth) private var pane
 
   func body(content: Content) -> some View {
-    content.padding(.horizontal, PageColumn.side(in: pane ?? .infinity))
+    content.padding(.horizontal, fixed ?? PageColumn.side(in: pane ?? .infinity))
+  }
+}
+
+private struct PageListColumn: ViewModifier {
+  let width: CGFloat
+  let side: CGFloat?
+  @State private var pane: CGFloat = 0
+
+  func body(content: Content) -> some View {
+    content
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .environment(\.pageListInset, PageColumn.margin(in: pane, width: width, side: side))
+      .onGeometryChange(for: CGFloat.self) {
+        $0.size.width
+      } action: {
+        pane = $0
+      }
+  }
+}
+
+private struct PageListRowInset: ViewModifier {
+  @Environment(\.pageListInset) private var inset
+
+  func body(content: Content) -> some View {
+    content.padding(.horizontal, inset)
   }
 }
 
 private struct ListPageStyle: ViewModifier {
-  @State private var width: CGFloat = 0
-
-  // oxlint-disable-next-line visor/comments -- contentMargins is ignored by an inset List on macOS
-  // contentMargins(.horizontal) has no effect on an inset List on macOS; a safe area padding moves the rows in and
-  // leaves the scroller at the edge.
   func body(content: Content) -> some View {
     content
       .listStyle(.inset)
       .scrollContentBackground(.hidden)
-      .safeAreaPadding(.horizontal, PageColumn.margin(in: width))
+      .pageListColumn()
       .contentMargins(.top, Space.pageTop, for: .scrollContent)
       .contentMargins(.bottom, Space.pageBottom, for: .scrollContent)
       .environment(\.defaultMinListRowHeight, Space.rowHeight)
-      .onGeometryChange(for: CGFloat.self) {
-        $0.size.width
-      } action: {
-        width = $0
-      }
+      .scrollEdgeFades()
+      .listSelectionHidden()
   }
 }
 
@@ -67,6 +114,7 @@ struct ListPage<Content: View>: View {
     ScrollView {
       LazyVStack(alignment: .leading, spacing: 0) { content }.pageColumn()
     }
+    .scrollEdgeFades()
   }
 }
 
@@ -110,7 +158,7 @@ struct RowGroup<Content: View>: View {
       Group(subviews: content) { rows in
         ForEach(rows) { row in
           if row.id != rows.first?.id {
-            Rectangle().fill(CardLook.hairline).frame(height: 1).padding(.leading, inset - Space.groupInset)
+            Rectangle().fill(CardLook.hairline).frame(height: 1).padding(.leading, inset)
               .padding(.trailing, Space.rowX)
           }
 
@@ -118,7 +166,6 @@ struct RowGroup<Content: View>: View {
         }
       }
     }
-    .padding(Space.groupInset)
     .boardCard()
     .padding(.top, Space.headingGap)
   }
@@ -138,30 +185,10 @@ extension View {
       .frame(minHeight: Space.rowHeight)
       .contentShape(.rect)
   }
-
-  func rowHighlight(chosen: Bool = false, pressed: Bool = false, radius: CGFloat = Space.rowRadius) -> some View {
-    modifier(RowHighlight(chosen: chosen, pressed: pressed, radius: radius))
-  }
-}
-
-private struct RowHighlight: ViewModifier {
-  let chosen: Bool
-  let pressed: Bool
-  let radius: CGFloat
-  @State private var hovering = false
-
-  func body(content: Content) -> some View {
-    let fill = chosen ? Palette.accentSoft : Palette.text.opacity(pressed ? 0.1 : hovering ? 0.06 : 0)
-
-    content
-      .contentShape(.rect(cornerRadius: radius))
-      .background { RoundedRectangle(cornerRadius: radius).fill(fill).animation(DeskMotion.hover, value: fill) }
-      .onHover { hovering = $0 }
-  }
 }
 
 struct HoverRowStyle: ButtonStyle {
-  var radius: CGFloat = Space.xs
+  var radius: CGFloat = 0
   var chosen = false
 
   func makeBody(configuration: Configuration) -> some View {
@@ -197,20 +224,37 @@ struct DeskSearchField: View {
   @Binding var text: String
   var width: CGFloat? = 240
   var height = ToolbarButtonStyle.height
+  var registration = TextVimRegistration(kind: .field, multiline: false, styled: true)
+  var focusRequest: Binding<Bool>?
+  @Environment(\.toolbarItemSpaced) private var spaced
+  @FocusState private var focused: Bool
 
   var body: some View {
-    HStack(spacing: Space.xs) {
+    let vimMode: PromptMode? = focused && Keyboard.shared.preferences.vim ? TextVim.shared.mode : nil
+
+    HStack(spacing: Space.sm) {
       Image(systemName: "magnifyingglass").font(.system(size: 12.5)).foregroundStyle(Palette.dim)
-      TextField(prompt, text: $text).textFieldStyle(.plain).font(.system(size: 13.5))
+      TextField(prompt, text: $text).fieldText().focused($focused)
+
+      if let vimMode { VimModeBadge(mode: vimMode, pending: TextVim.shared.pending) }
 
       if !text.isEmpty {
         Button("Clear", systemImage: "xmark.circle.fill") { text = "" }
           .labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(Palette.dim)
+          .hint("Clear search")
       }
     }
     .frame(width: width)
     .searchGlass(height: height)
-    .padding(.horizontal, ToolbarButtonStyle.itemGap)
+    .vimFieldRing(mode: vimMode, in: Capsule())
+    .vimTextField(registration)
+    .padding(.horizontal, spaced ? 0 : ToolbarButtonStyle.itemGap)
+    .onChange(of: focusRequest?.wrappedValue == true, initial: true) { _, asked in
+      guard asked else { return }
+
+      focused = true
+      focusRequest?.wrappedValue = false
+    }
   }
 }
 
@@ -265,10 +309,28 @@ struct DeskSegments<Value: Hashable>: View {
   let label: String
   @Binding var selection: Value
   let choices: [(value: Value, title: String)]
+  var tabs = false
   @Namespace private var thumb
   @Environment(\.accessibilityReduceMotion) private var still
 
   var body: some View {
+    keyed(segments)
+  }
+
+  @ViewBuilder
+  private func keyed(_ row: some View) -> some View {
+    if tabs { row.vimTabs(step: step) } else { row }
+  }
+
+  private func step(_ by: Int) {
+    guard let at = choices.firstIndex(where: { $0.value == selection }) else { return }
+
+    let next = choices[(at + by + choices.count) % choices.count].value
+
+    withAnimation(still ? nil : DeskMotion.enter) { selection = next }
+  }
+
+  private var segments: some View {
     HStack(spacing: 0) {
       ForEach(choices, id: \.value) { choice in
         let chosen = choice.value == selection

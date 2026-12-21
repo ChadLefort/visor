@@ -13,6 +13,7 @@ struct QuietButtonStyle: ButtonStyle {
       .foregroundStyle(selected || hovered ? Palette.text : Palette.muted)
       .background(selected ? Palette.active : Palette.text.opacity(lift), in: shape)
       .overlay { shape.strokeBorder(selected ? Palette.borderStrong : .clear) }
+      .vimKeyboardRing(in: shape)
       .contentShape(shape)
       .opacity(enabled ? 1 : 0.5)
       .onHover { hovered = $0 }

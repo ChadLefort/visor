@@ -5,29 +5,33 @@ struct CommandPalette: View {
   @Environment(AppModel.self) private var app
   let commands: KeyCommands
   @State private var query = ""
-  @State private var search = PaletteSearch()
   @State private var picked: String?
   @State private var scope = PaletteScope.all
   @FocusState private var typing: Bool
-  @State private var hovered: String?
   @State private var frame = CGRect(x: 0, y: 0, width: 1440, height: 900)
   @State private var acting = false
-  @State private var prompt: ConversationPrompt?
-  @State private var prompted: Ticket?
+  @State private var promptHost = ConversationPromptHost()
+  @State private var model: PaletteModel
   private static let rowHeight: CGFloat = 36
   private static let width: CGFloat = 760
 
-  var body: some View {
-    let results = PaletteResults(app: app, query: query, search: search)
-    let sections = withCommands(results.sections).filter { scope.shows($0) }
-    let entries = sections.flatMap(\.entries)
-    let current = entries.first { $0.id == picked } ?? entries.first
+  init(commands: KeyCommands) {
+    self.commands = commands
+    _model = State(initialValue: PaletteModel(commands: commands))
+  }
 
-    ZStack(alignment: .top) {
+  var body: some View {
+    #if DEBUG
+      let _ = HitchMeter.body("CommandPalette")
+    #endif
+    model.commands = commands
+    let current = model.current(picked: picked)
+
+    return ZStack(alignment: .top) {
       ModalScrim(label: "Close Go to") { close() }
 
       VStack(spacing: 0) {
-        field(entries, current: current)
+        field(current: current)
 
         PaletteScopes(scope: $scope, shown: shownScopes)
 
@@ -35,10 +39,10 @@ struct CommandPalette: View {
 
         ScrollViewReader { scroller in
           ScrollView {
-            list(sections, current: current, results: results)
+            list(model.sections, current: current)
           }
           .contentMargins(.bottom, Space.xl, for: .scrollContent)
-          .fadesAtFoot()
+          .scrollEdgeFades()
           .onChange(of: current?.id) { _, id in if let id { scroller.scrollTo(id) } }
         }
         .frame(maxHeight: .infinity)
@@ -56,8 +60,9 @@ struct CommandPalette: View {
       .frame(width: Self.width, height: PaletteFrame.height(in: frame.maxY))
       .glassPanel(radius: Space.xl, tint: 0.9)
       .padding(.top, PaletteFrame.top(in: frame.maxY))
-      .modifier(PalettePrompts(item: prompted, prompt: $prompt))
+      .conversationPromptHost(promptHost)
     }
+    .background { PaletteSourceSync(model: model) }
     .ignoresSafeArea()
     .onGeometryChange(for: CGRect.self) {
       $0.frame(in: .global)
@@ -68,20 +73,29 @@ struct CommandPalette: View {
     #if DEBUG
       .showsForCapture("palette-actions") { acting = true }
     #endif
-    .task(id: query) { await search.run(query, app: app) }
-    .onChange(of: query) {
+    .task(id: PaletteSearchKey(query: query, reach: shownScopes)) { await model.search.run(query, app: app) }
+    .onChange(of: query) { _, next in
       picked = nil
       acting = false
+      model.setQuery(next, app: app)
     }
-    .onChange(of: scope) { picked = nil }
+    .onChange(of: scope) { _, next in
+      picked = nil
+      model.setScope(next, app: app)
+    }
+    .onChange(of: shownScopes) { _, shown in
+      if !shown.contains(scope) { scope = .all }
+    }
   }
 
   private var shownScopes: [PaletteScope] {
     PaletteScope.allCases.filter { $0.place.map(app.reachable) ?? true }
   }
 
-  private func field(_ entries: [PaletteEntry], current: PaletteEntry?) -> some View {
-    HStack(spacing: Space.sm) {
+  private func field(current: PaletteEntry?) -> some View {
+    let vimMode: PromptMode? = typing && Keyboard.shared.preferences.vim ? TextVim.shared.mode : nil
+
+    return HStack(spacing: Space.sm) {
       Image(systemName: "magnifyingglass")
         .font(.system(size: 17))
         .foregroundStyle(Palette.muted)
@@ -94,8 +108,8 @@ struct CommandPalette: View {
         .focused($typing)
         .autocorrectionDisabled()
         .onSubmit { if let current { run(current) } }
-        .onKeyPress(.downArrow) { step(1, entries, from: current) }
-        .onKeyPress(.upArrow) { step(-1, entries, from: current) }
+        .onKeyPress(.downArrow) { step(1, from: current) }
+        .onKeyPress(.upArrow) { step(-1, from: current) }
         .onKeyPress(keys: [.tab]) { press in cycle(press.modifiers.contains(.shift) ? -1 : 1) }
         .onKeyPress(keys: ["k"]) { press in
           guard press.modifiers == .command, current != nil else { return .ignored }
@@ -111,12 +125,41 @@ struct CommandPalette: View {
         }
         .foregroundStyle(Palette.text)
         .accessibilityAddTraits(.isSearchField)
+
+      if let vimMode { VimModeBadge(mode: vimMode, pending: TextVim.shared.pending) }
     }
     .padding(.horizontal, Space.md)
     .frame(height: 56)
+    .vimFieldRing(
+      mode: vimMode,
+      in: UnevenRoundedRectangle(
+        topLeadingRadius: Space.xl, bottomLeadingRadius: 0, bottomTrailingRadius: 0, topTrailingRadius: Space.xl,
+        style: .continuous)
+    )
+    .vimTextField(
+      TextVimRegistration(
+        kind: .picker, multiline: false, styled: true,
+        onPickerMove: { move, count in pickerMove(move, count: count, from: current) },
+        onPickerClose: { if acting { acting = false } else { close() } })
+    )
   }
 
-  private func list(_ sections: [PaletteSection], current: PaletteEntry?, results: PaletteResults) -> some View {
+  private func pickerMove(_ move: PromptAction.Move, count: Int?, from current: PaletteEntry?) {
+    let entries = model.entries
+
+    guard !entries.isEmpty else { return }
+
+    let steps = count ?? 1
+
+    switch move {
+    case .down: _ = step(steps, from: current)
+    case .up: _ = step(-steps, from: current)
+    case .first: picked = entries[min(max(steps - 1, 0), entries.count - 1)].id
+    case .last: picked = entries[count.map { min(max($0 - 1, 0), entries.count - 1) } ?? (entries.count - 1)].id
+    }
+  }
+
+  private func list(_ sections: [PaletteSection], current: PaletteEntry?) -> some View {
     LazyVStack(alignment: .leading, spacing: 0) {
       if sections.isEmpty {
         Text("Nothing matches \(query)").font(.system(size: 13)).foregroundStyle(Palette.dim).padding(Space.sm)
@@ -127,12 +170,12 @@ struct CommandPalette: View {
           .font(.system(size: 12))
           .foregroundStyle(Palette.dim)
           .accessibilityAddTraits(.isHeader)
-          .padding(.horizontal, Space.xs)
-          .padding(.top, section.title == sections.first?.title ? Space.xs : Space.sm)
+          .padding(.horizontal, Space.md)
+          .padding(.top, section.title == sections.first?.title ? Space.sm : Space.md)
           .padding(.bottom, Space.xxs)
 
         if let note = section.note {
-          Text(note).font(.system(size: 12)).foregroundStyle(Palette.dim).padding(.horizontal, Space.sm)
+          Text(note).font(.system(size: 12)).foregroundStyle(Palette.dim).padding(.horizontal, Space.md)
             .padding(.vertical, Space.xs)
         }
 
@@ -141,51 +184,49 @@ struct CommandPalette: View {
             Button {
               run(entry)
             } label: {
-              row(entry, highlighted: entry.id == current?.id, results: results)
+              row(entry, highlighted: entry.id == current?.id)
             }
             .buttonStyle(.plain),
             for: entry
           )
-          // oxlint-disable-next-line visor/comments -- AppKit reports hover for a pointer resting where a view appears
-          // Hovering only lights a row: AppKit reports hover for a pointer resting where the palette opens.
-          .onHover { hovered = $0 ? entry.id : hovered == entry.id ? nil : hovered }
           .id(entry.id)
         }
       }
     }
-    .padding(.horizontal, Space.xs)
-    .padding(.top, Space.xxs)
-    .padding(.bottom, Space.xs)
   }
 
-  private func row(_ entry: PaletteEntry, highlighted: Bool, results: PaletteResults) -> some View {
+  private func row(_ entry: PaletteEntry, highlighted: Bool) -> some View {
     HStack(spacing: Space.sm) {
       mark(entry).frame(width: 18, height: 18).accessibilityHidden(true)
 
-      Text(results.lit(entry.label)).font(.system(size: 14)).foregroundStyle(Palette.text).lineLimit(1)
+      Group {
+        if let lit = entry.litLabel {
+          Text(lit)
+        } else {
+          Text(entry.label)
+        }
+      }
+      .font(.system(size: 14))
+      .foregroundStyle(Palette.text)
+      .lineLimit(1)
 
       Spacer(minLength: Space.xs)
 
       if let detail = entry.detail {
-        if entry.id.hasPrefix(Self.command) {
+        if entry.id.hasPrefix(PaletteModel.commandPrefix) {
           KeyCap(text: detail)
         } else {
           Text(detail).font(.system(size: 14)).foregroundStyle(Palette.muted).lineLimit(1)
         }
       }
     }
-    .padding(.horizontal, Space.xs)
+    .padding(.horizontal, Space.md)
     .frame(minHeight: Self.rowHeight)
-    .background(fill(highlighted: highlighted, hovered: hovered == entry.id), in: .rect(cornerRadius: Space.sm))
-    .contentShape(.rect)
-  }
-
-  private func fill(highlighted: Bool, hovered: Bool) -> Color {
-    Palette.text.opacity(highlighted ? 0.08 : hovered ? 0.04 : 0)
+    .rowHighlight(chosen: highlighted, focused: highlighted && Keyboard.shared.preferences.vim)
   }
 
   private func primary(_ entry: PaletteEntry) -> String {
-    entry.id.hasPrefix(Self.command) ? "Run" : "Open"
+    entry.id.hasPrefix(PaletteModel.commandPrefix) ? "Run" : "Open"
   }
 
   @ViewBuilder
@@ -194,17 +235,19 @@ struct CommandPalette: View {
 
     if case .status(let item) = entry.mark {
       Divider()
-      ConversationActionItems(item: item) {
-        prompted = item
-        prompt = $0
-      }
+      ConversationActionItems(item: item) { promptHost.ask($0, for: item) }
     }
   }
 
   @ViewBuilder
   private func actions(_ button: some View, for entry: PaletteEntry) -> some View {
     if case .status(let item) = entry.mark {
-      button.conversationMenu(item)
+      button.itemActions {
+        ConversationActionItems(item: item) { promptHost.ask($0, for: item) }
+      } preview: {
+        ConversationGlance(item: item)
+      }
+      .conversationPromptAnchor(item)
     } else {
       button.itemActions {
         Button("Open", systemImage: "arrow.up.forward.square") { run(entry) }
@@ -221,64 +264,16 @@ struct CommandPalette: View {
       case .status(let item): StatusIcon(ticket: item)
       case .brand(let brand): brand.image.resizable().scaledToFit().frame(width: 16, height: 16)
       case .symbol(let symbol): Image(systemName: symbol).font(.system(size: 14)).foregroundStyle(Palette.muted)
+      case .project(let project): ProjectIcon(project: project, size: 16)
       case nil: Color.clear
       }
     }
   }
 
-  private func withCommands(_ sections: [PaletteSection]) -> [PaletteSection] {
-    let entries = commandEntries
+  private func step(_ by: Int, from current: PaletteEntry?) -> KeyPress.Result {
+    guard let next = model.step(by: by, from: current) else { return .ignored }
 
-    guard !entries.isEmpty else { return sections }
-
-    guard let at = sections.firstIndex(where: { $0.title == "Actions" }) else {
-      return sections + [PaletteSection(title: "Actions", entries: entries)]
-    }
-
-    var merged = sections
-    merged[at] = PaletteSection(title: "Actions", entries: sections[at].entries + entries, note: sections[at].note)
-
-    return merged
-  }
-
-  private var commandEntries: [PaletteEntry] {
-    let keyboard = commands.keyboard
-    let ids = [
-      "leader.keys", "app.find-files", "app.search-code", "leader.go-composer", "app.details", "app.sidebar",
-      "app.focus", "app.filter", "mac.back", "mac.forward",
-    ]
-    let typed = query.trimmingCharacters(in: .whitespaces)
-    var entries: [PaletteEntry] = ids.compactMap { id in
-      guard let action = KeyMap.action(id), let command = commands.command(id), command.enabled else { return nil }
-
-      return PaletteEntry(
-        id: Self.command + id, label: action.label, detail: commands.labels(id).first, mark: .symbol("command")
-      ) {
-        command.run()
-      }
-    }
-    let vim = keyboard.preferences.vim
-
-    if app.viewing == nil {
-      entries.append(
-        PaletteEntry(
-          id: Self.command + "vim", label: vim ? "Turn Vim keys off" : "Turn Vim keys on", mark: .symbol("keyboard")
-        ) {
-          Task { await keyboard.setVim(!vim, app: app) }
-        })
-    }
-
-    return entries.filter { typed.isEmpty || $0.label.localizedStandardContains(typed) }
-  }
-
-  private static let command = "command:"
-
-  private func step(_ by: Int, _ entries: [PaletteEntry], from current: PaletteEntry?) -> KeyPress.Result {
-    guard !entries.isEmpty else { return .ignored }
-
-    let index = current.flatMap { now in entries.firstIndex { $0.id == now.id } } ?? 0
-
-    picked = entries[min(max(index + by, 0), entries.count - 1)].id
+    picked = next.id
 
     return .handled
   }
@@ -298,4 +293,169 @@ struct CommandPalette: View {
   }
 
   private func close() { app.paletteOpen = false }
+}
+
+private struct PaletteSearchKey: Equatable {
+  let query: String
+  let reach: [PaletteScope]
+}
+
+private struct PaletteSourceSync: View {
+  @Environment(AppModel.self) private var app
+  let model: PaletteModel
+
+  var body: some View {
+    Color.clear
+      .onAppear { model.load(app: app) }
+      .onChange(of: app.dashboard) { _, dashboard in model.setDashboard(dashboard, app: app) }
+      .onChange(of: app.viewing == nil) { _, _ in model.refreshCommands(app: app) }
+      .onChange(of: model.keyboard.preferences.vim) { _, _ in model.refreshCommands(app: app) }
+      .onChange(of: app.group.now) { _, _ in model.rebuild(app: app) }
+      .onChange(of: app.group.link?.others) { _, _ in model.rebuild(app: app) }
+      .onChange(of: app.live.needs.rows.count) { _, _ in model.rebuild(app: app) }
+      .onChange(of: app.path.last) { _, _ in model.rebuild(app: app) }
+      .onChange(of: model.search.revision) { _, _ in model.rebuild(app: app) }
+      .onChange(of: PaletteScope.allCases.compactMap(\.place).map(app.reachable)) { _, _ in model.rebuild(app: app) }
+  }
+}
+
+@Observable @MainActor
+private final class PaletteModel {
+  static let commandPrefix = "command:"
+  private static let commandIds = [
+    "leader.keys", "app.find-files", "app.search-code", "leader.go-composer", "app.details", "app.diff",
+    "leader.git-history", "leader.go-git", "app.browser", "app.sidebar", "app.focus", "app.filter", "mac.back",
+    "mac.forward", "panes.change-content", "panes.new-tab", "panes.rename-tab",
+  ]
+
+  @ObservationIgnored var commands: KeyCommands
+  @ObservationIgnored let search = PaletteSearch()
+  private(set) var sections: [PaletteSection] = []
+  private(set) var entries: [PaletteEntry] = []
+
+  @ObservationIgnored private var query = ""
+  @ObservationIgnored private var scope = PaletteScope.all
+  @ObservationIgnored private var sortedOpen: [Ticket] = []
+  @ObservationIgnored private var cachedCommands: [PaletteEntry] = []
+  @ObservationIgnored private var indexById: [String: Int] = [:]
+
+  var keyboard: Keyboard { commands.keyboard }
+
+  init(commands: KeyCommands) {
+    self.commands = commands
+  }
+
+  func load(app: AppModel) {
+    sortedOpen = (app.dashboard?.conversations ?? []).filter { !$0.isArchived }.newestFirst
+    cachedCommands = buildCommands(app: app)
+    rebuild(app: app)
+  }
+
+  func setDashboard(_ dashboard: Dashboard?, app: AppModel) {
+    sortedOpen = (dashboard?.conversations ?? []).filter { !$0.isArchived }.newestFirst
+    rebuild(app: app)
+  }
+
+  func refreshCommands(app: AppModel) {
+    cachedCommands = buildCommands(app: app)
+    rebuild(app: app)
+  }
+
+  func setQuery(_ next: String, app: AppModel) {
+    query = next
+    rebuild(app: app)
+  }
+
+  func setScope(_ next: PaletteScope, app: AppModel) {
+    scope = next
+    rebuild(app: app)
+  }
+
+  func current(picked: String?) -> PaletteEntry? {
+    if let picked, let index = indexById[picked], entries.indices.contains(index) {
+      return entries[index]
+    }
+
+    return entries.first
+  }
+
+  func step(by delta: Int, from current: PaletteEntry?) -> PaletteEntry? {
+    guard !entries.isEmpty else { return nil }
+
+    let index = current.flatMap { indexById[$0.id] } ?? 0
+
+    return entries[min(max(index + delta, 0), entries.count - 1)]
+  }
+
+  func rebuild(app: AppModel) {
+    let typed = query.trimmingCharacters(in: .whitespaces)
+    let results = PaletteResults(app: app, query: query, search: search, preSortedOpen: sortedOpen)
+    let merged = withCommands(results.sections, typed: typed)
+    let filtered = merged.filter { scope.shows($0) }
+    let flat = filtered.flatMap(\.entries)
+    var index: [String: Int] = [:]
+    index.reserveCapacity(flat.count)
+
+    for (offset, entry) in flat.enumerated() {
+      index[entry.id] = offset
+    }
+
+    sections = filtered
+    entries = flat
+    indexById = index
+  }
+
+  private func withCommands(_ sections: [PaletteSection], typed: String) -> [PaletteSection] {
+    let matched: [PaletteEntry]
+
+    if typed.isEmpty {
+      matched = cachedCommands
+    } else {
+      matched = cachedCommands.compactMap { entry in
+        guard entry.label.localizedStandardContains(typed) else { return nil }
+
+        var highlighted = entry
+        highlighted.litLabel = PaletteResults.lit(entry.label, matching: typed)
+
+        return highlighted
+      }
+    }
+
+    guard !matched.isEmpty else { return sections }
+
+    guard let at = sections.firstIndex(where: { $0.title == "Actions" }) else {
+      return sections + [PaletteSection(title: "Actions", entries: matched)]
+    }
+
+    var merged = sections
+    merged[at] = PaletteSection(title: "Actions", entries: sections[at].entries + matched, note: sections[at].note)
+
+    return merged
+  }
+
+  private func buildCommands(app: AppModel) -> [PaletteEntry] {
+    let keyboard = commands.keyboard
+    var built: [PaletteEntry] = Self.commandIds.compactMap { id in
+      guard let action = KeyMap.action(id), let command = commands.command(id), command.enabled else { return nil }
+
+      return PaletteEntry(
+        id: Self.commandPrefix + id, label: action.label, detail: commands.labels(id).first, mark: .symbol("command")
+      ) {
+        command.run()
+      }
+    }
+    let vim = keyboard.preferences.vim
+
+    if app.viewing == nil {
+      built.append(
+        PaletteEntry(
+          id: Self.commandPrefix + "vim", label: vim ? "Turn Vim keys off" : "Turn Vim keys on",
+          mark: .symbol("keyboard")
+        ) {
+          Task { await keyboard.setVim(!vim, app: app) }
+        })
+    }
+
+    return built
+  }
 }

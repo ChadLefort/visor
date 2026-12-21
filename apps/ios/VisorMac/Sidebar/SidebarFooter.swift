@@ -3,8 +3,11 @@ import VisorKit
 
 struct SidebarFooter: View {
   @Environment(AppModel.self) private var app
+  @State private var switcherOpen = false
 
   var body: some View {
+    let switchable = app.group.members.count > 1 && (app.viewing ?? app.shownInstance) != nil
+
     HStack(spacing: Space.sm) {
       switcher
 
@@ -16,7 +19,7 @@ struct SidebarFooter: View {
         .foregroundStyle(Palette.muted)
         .contentShape(.rect)
     }
-    .padding(.leading, Space.md)
+    .padding(.leading, switchable ? Space.xs : Space.md)
     .padding(.trailing, Space.sm)
     .frame(height: 60)
   }
@@ -26,22 +29,34 @@ struct SidebarFooter: View {
     let members = app.group.members
 
     if members.count > 1, let shown = app.viewing ?? app.shownInstance {
-      Menu {
-        VisorSwitchMenuItems(members: members, shown: shown)
+      Button {
+        switcherOpen.toggle()
       } label: {
-        identity
+        identity(switchable: true)
+          .padding(.horizontal, Space.xs)
+          .padding(.vertical, 6)
+          .rowHighlight(chosen: switcherOpen, focused: false, radius: Space.rowRadius)
       }
-      .menuStyle(.button)
       .buttonStyle(.plain)
-      .menuIndicator(.hidden)
+      .vimKeyboardRing(radius: Space.rowRadius)
+      .help("Switch instance")
+      .accessibilityLabel("\(name), \(words)")
+      .accessibilityHint("Switch instance")
+      .accessibilityIdentifier("instance-switcher")
+      .anchoredPopover(isPresented: $switcherOpen, attachmentAnchor: .point(.topTrailing), arrowEdge: .top) {
+        InstanceSwitcherPopover(members: members, shown: shown) { switcherOpen = false }
+      }
+      #if DEBUG
+        .showsForCapture("instance-switcher", ready: members.count > 1) { switcherOpen = true }
+      #endif
     } else {
-      identity
+      identity(switchable: false)
     }
   }
 
   private static let badge: CGFloat = 26
 
-  private var identity: some View {
+  private func identity(switchable: Bool) -> some View {
     ViewThatFits(in: .horizontal) {
       HStack(spacing: 11) {
         badge
@@ -52,6 +67,13 @@ struct SidebarFooter: View {
         }
         .lineLimit(1)
         .fixedSize()
+
+        if switchable {
+          Image(systemName: "chevron.up.chevron.down")
+            .font(.system(size: 10, weight: .semibold))
+            .foregroundStyle(Palette.dim)
+            .padding(.leading, 2)
+        }
       }
 
       badge.help("\(name), \(words)")
@@ -71,21 +93,9 @@ struct SidebarFooter: View {
     (app.switchingTo ?? app.viewing ?? app.shownInstance)?.name ?? app.server?.origin.host() ?? "Visor"
   }
 
-  private var words: String {
-    if app.switchingTo != nil { return "Switching…" }
+  private var status: InstanceStatus { app.switchingTo != nil ? .connecting("Switching…") : .current(app) }
 
-    if let problem = app.live.problem { return problem }
+  private var words: String { status.summary }
 
-    return switch app.live.status {
-    case .connected: "Connected"
-    case .connecting: "Connecting"
-    case .failing(let trouble): trouble.problem.message
-    }
-  }
-
-  private var color: Color {
-    if app.live.problem != nil || app.live.status.trouble != nil { return Palette.red }
-
-    return app.live.status == .connected ? Palette.green : Palette.muted
-  }
+  private var color: Color { status.dotColor }
 }

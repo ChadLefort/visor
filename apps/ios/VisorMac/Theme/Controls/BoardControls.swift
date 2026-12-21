@@ -1,4 +1,5 @@
 import SwiftUI
+import VisorKit
 
 struct BoardSwitchStyle: ToggleStyle {
   @Environment(\.isEnabled) private var enabled
@@ -18,6 +19,7 @@ struct BoardSwitchStyle: ToggleStyle {
         .opacity(enabled ? 1 : 0.5)
     }
     .buttonStyle(.plain)
+    .vimKeyboardRing(in: Capsule())
     .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label } }
   }
 }
@@ -52,6 +54,7 @@ struct BoardSlider: View {
     )
     .focusable()
     .focused($focused)
+    .vimFocusRing(focused && VimFocus.shared.showsRing, in: Capsule())
     .onKeyPress(.leftArrow) { step(-1) }
     .onKeyPress(.rightArrow) { step(1) }
     .accessibilityElement()
@@ -80,6 +83,7 @@ struct BoardButtonStyle: ButtonStyle {
       .padding(.horizontal, height > 32 ? Space.lg : 14)
       .frame(height: height)
       .boardCapsule(prominent: prominent, pressed: configuration.isPressed)
+      .vimKeyboardRing(in: Capsule())
       .opacity(enabled ? 1 : 0.5)
   }
 }
@@ -143,27 +147,4 @@ extension View {
       .contentShape(.capsule)
   }
 
-  func boardField(height: CGFloat = BoardField.height) -> some View {
-    modifier(BoardField(height: height))
-  }
-}
-
-struct BoardField: ViewModifier {
-  static let height: CGFloat = 40
-  let height: CGFloat
-  @FocusState private var focused: Bool
-
-  func body(content: Content) -> some View {
-    let shape = RoundedRectangle(cornerRadius: Space.xs, style: .continuous)
-
-    content
-      .textFieldStyle(.plain)
-      .font(.system(size: 16))
-      .focused($focused)
-      .padding(.horizontal, Space.sm)
-      .frame(height: height)
-      .windowSurface(Palette.bg, in: shape)
-      .overlay { shape.strokeBorder(focused ? Palette.accent : Palette.border).allowsHitTesting(false) }
-      .animation(DeskMotion.hover, value: focused)
-  }
 }

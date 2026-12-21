@@ -2,7 +2,6 @@ import SwiftUI
 
 enum CardLook {
   static let radius = Space.cardRadius
-  static let inset = Space.xs
   static let side: CGFloat = 22
   static let header = Space.xxl + Space.xl
   static let gap = Space.xl
@@ -22,8 +21,9 @@ extension View {
     return cardSurface(shape).clipShape(shape)
   }
 
-  fileprivate func cardSurface(_ shape: some InsettableShape, open: Edge.Set = []) -> some View {
+  fileprivate func cardSurface(_ shape: some InsettableShape, open: Edge.Set = [], wash: Color? = nil) -> some View {
     windowSurface(WindowLayer.card, in: shape)
+      .overlay { if let wash { shape.fill(wash) } }
       .overlay {
         shape.strokeBorder(CardLook.edge)
           .padding(.top, open.contains(.top) ? -1 : 0)
@@ -85,7 +85,7 @@ struct HeaderButton: View {
       .frame(width: 22, height: 22)
       .contentShape(.rect)
       .buttonStyle(HoverRowStyle(radius: 6))
-      .help(title)
+      .hint(title)
   }
 }
 
@@ -96,44 +96,48 @@ extension View {
     listStyle(.inset)
       .scrollContentBackground(.hidden)
       .environment(\.defaultMinListRowHeight, 1)
+      .scrollEdgeFades()
+      .listSelectionHidden()
   }
 
   func cardPageRow() -> some View {
     frame(maxWidth: .infinity, alignment: .leading)
+      .pageListRowInset()
       .listRowInsets(CardSlice.flush)
       .listRowSeparator(.hidden)
       .listRowBackground(Color.clear)
       .selectionDisabled()
   }
 
-  func cardHeader(open: Bool) -> some View {
-    padding(.horizontal, CardLook.side - CardLook.inset)
+  func cardHeader(open: Bool, wash: Color? = nil) -> some View {
+    padding(.horizontal, CardLook.side)
       .frame(maxWidth: .infinity, minHeight: CardLook.header, alignment: .leading)
       .padding(.top, CardLook.gap)
-      .listRowInsets(CardSlice.insets)
+      .pageListRowInset()
+      .listRowInsets(CardSlice.flush)
       .listRowSeparator(.hidden)
       .listSectionSeparator(.hidden)
-      .listRowBackground(CardSlice(first: true, last: !open, top: CardLook.gap))
+      .listRowBackground(CardSlice(first: true, last: !open, top: CardLook.gap, wash: wash))
       .selectionDisabled()
   }
 
   func cardRow(first: Bool = false, last: Bool, chosen: Bool? = nil, hairline: Bool = true) -> some View {
     frame(maxWidth: .infinity, alignment: .leading)
-      .padding(.horizontal, CardLook.side - CardLook.inset)
-      .highlighted(chosen)
-      .padding(.vertical, CardLook.inset / 2)
-      .padding(.top, first ? CardLook.gap + CardLook.inset / 2 : 0)
-      .padding(.bottom, last ? CardLook.inset / 2 : 0)
-      .listRowInsets(CardSlice.insets)
+      .padding(.horizontal, CardLook.side)
+      .highlighted(chosen, first: first, last: last)
+      .padding(.top, first ? CardLook.gap : 0)
+      .pageListRowInset()
+      .listRowInsets(CardSlice.flush)
       .listRowSeparator(.hidden)
       .listSectionSeparator(.hidden)
       .listRowBackground(CardSlice(first: first, last: last, hairline: hairline, top: first ? CardLook.gap : 0))
   }
 
   func cardHeading() -> some View {
-    padding(.horizontal, PageCard.side - CardLook.inset)
+    padding(.horizontal, PageCard.side)
       .frame(maxWidth: .infinity, minHeight: PageCard.header, alignment: .leading)
-      .listRowInsets(CardSlice.insets)
+      .pageListRowInset()
+      .listRowInsets(CardSlice.flush)
       .listRowSeparator(.hidden)
       .listRowBackground(CardSlice(first: true, last: false, band: true))
       .selectionDisabled()
@@ -141,70 +145,69 @@ extension View {
 
   func cardRowSurface() -> some View {
     frame(maxWidth: .infinity, alignment: .leading)
-      .padding(.horizontal, PageCard.side - CardLook.inset)
+      .padding(.horizontal, PageCard.side)
       .padding(.vertical, Space.sm)
       .contentShape(.rect)
   }
 
-  func pageCardRow(chosen: Bool = false, hairline: Bool = true, first: Bool = false, last: Bool = false) -> some View {
-    rowHighlight(chosen: chosen)
-      .listRowInsets(CardSlice.insets)
+  func pageCardRow(
+    chosen: Bool = false, focused: Bool? = nil, hairline: Bool = true, first: Bool = false, last: Bool = false
+  ) -> some View {
+    let shape = CardSlice.shape(first: first, last: last)
+
+    return rowHighlight(chosen: chosen, focused: focused, in: shape)
+      .clipShape(shape)
+      .pageListRowInset()
+      .listRowInsets(CardSlice.flush)
       .listRowSeparator(.hidden)
       .listRowBackground(CardSlice(first: first, last: last, hairline: hairline))
   }
 
   @ViewBuilder
-  fileprivate func highlighted(_ chosen: Bool?) -> some View {
+  fileprivate func highlighted(_ chosen: Bool?, first: Bool, last: Bool) -> some View {
     if let chosen {
-      rowHighlight(chosen: chosen)
-        .overlay {
-          RoundedRectangle(cornerRadius: Space.rowRadius).strokeBorder(Palette.accent.opacity(chosen ? 0.3 : 0))
-        }
+      let shape = CardSlice.shape(first: first, last: last)
+
+      rowHighlight(chosen: chosen, in: shape).clipShape(shape)
     } else {
       self
     }
   }
 }
 
-struct CardEnd: View {
-  var body: some View {
-    Color.clear.frame(height: CardLook.inset)
-      .listRowInsets(EdgeInsets())
-      .listRowSeparator(.hidden)
-      .listRowBackground(CardSlice(first: false, last: true, hairline: false))
-      .selectionDisabled()
-      .accessibilityHidden(true)
-  }
-}
-
 struct CardSlice: View {
   // oxlint-disable-next-line visor/comments -- AppKit indents inset List rows by its own margin
-  /// AppKit indents an inset List's rows by its own margin on top of their insets; these take it back, so the card
-  /// keeps its edge where the List's content starts and the highlights sit `inset` from it.
-  static let insets = EdgeInsets(
-    top: 0, leading: CardLook.inset - listMargin, bottom: 0, trailing: CardLook.inset - listMargin)
+  /// AppKit indents an inset List's rows by its own margin on top of their insets; `flush` takes it back so the card
+  /// and its row highlights reach the card edges.
   static let flush = EdgeInsets(top: 0, leading: -listMargin, bottom: 0, trailing: -listMargin)
   private static let listMargin: CGFloat = 16
+
+  static func shape(first: Bool, last: Bool) -> UnevenRoundedRectangle {
+    let radius = CardLook.radius
+
+    return UnevenRoundedRectangle(
+      topLeadingRadius: first ? radius : 0, bottomLeadingRadius: last ? radius : 0,
+      bottomTrailingRadius: last ? radius : 0, topTrailingRadius: first ? radius : 0, style: .continuous)
+  }
 
   let first: Bool
   let last: Bool
   var hairline = true
   var top: CGFloat = 0
   var band = false
+  var wash: Color?
 
   var body: some View {
-    let radius = CardLook.radius
-    let shape = UnevenRoundedRectangle(
-      topLeadingRadius: first ? radius : 0, bottomLeadingRadius: last ? radius : 0,
-      bottomTrailingRadius: last ? radius : 0, topTrailingRadius: first ? radius : 0, style: .continuous)
+    let shape = Self.shape(first: first, last: last)
     let open: Edge.Set = [first ? [] : .top, last ? [] : .bottom]
 
     Color.clear
       .background { if band { Color.clear.cardBand(in: shape) } }
-      .cardSurface(shape, open: open)
+      .cardSurface(shape, open: open, wash: wash)
       .cardHairline(!first && hairline)
       .clipped()
       .padding(.top, top)
+      .pageListRowInset()
   }
 }
 

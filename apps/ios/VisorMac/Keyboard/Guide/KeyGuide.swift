@@ -28,7 +28,7 @@ struct KeyGuide: View {
             }
         }
         .frame(maxHeight: contentHeight)
-        .fadesAtFoot()
+        .scrollEdgeFades()
         .onGeometryChange(for: CGFloat.self) {
           $0.size.width
         } action: {
@@ -71,7 +71,7 @@ struct KeyGuide: View {
 
   private var columns: some View {
     let count = max(1, Int((width - Space.xxl * 2 + Space.xxl) / (Self.columnWidth + Space.xxl)))
-    var stacks = Array(repeating: [(group: KeyGroup, rows: [Row])](), count: count)
+    var stacks = Array(repeating: [Section](), count: count)
     var heights = Array(repeating: 0, count: count)
 
     for group in groups {
@@ -84,16 +84,16 @@ struct KeyGuide: View {
     return HStack(alignment: .top, spacing: Space.xxl) {
       ForEach(stacks.indices, id: \.self) { index in
         VStack(alignment: .leading, spacing: Space.xxl) {
-          ForEach(stacks[index], id: \.group.id) { group in section(group) }
+          ForEach(stacks[index], id: \.id) { group in section(group) }
         }
         .frame(maxWidth: .infinity, alignment: .top)
       }
     }
   }
 
-  private func section(_ group: (group: KeyGroup, rows: [Row])) -> some View {
+  private func section(_ group: Section) -> some View {
     VStack(alignment: .leading, spacing: Space.headingGap) {
-      Text(group.group.label).sectionLabel().padding(.horizontal, Space.xxs)
+      Text(group.label).sectionLabel().padding(.horizontal, Space.xxs)
 
       VStack(spacing: 0) {
         ForEach(group.rows, id: \.id) { row in
@@ -116,7 +116,19 @@ struct KeyGuide: View {
     }
   }
 
-  private func close() { commands.keyboard.guideOpen = false }
+  private func close() {
+    commands.keyboard.guideOpen = false
+
+    let store = PaneStore.shared
+
+    if store.chrome {
+      DispatchQueue.main.async {
+        store.canvas?.giveKeys(to: store.shown.focused)
+        PaneFocus.focusPaneTable(store.shown.focused, in: store.canvas?.window)
+        VimFocus.shared.syncResponder(in: store.canvas?.window)
+      }
+    }
+  }
 
   private struct Row {
     let id: String
@@ -124,11 +136,24 @@ struct KeyGuide: View {
     let keys: [String]
   }
 
-  private var groups: [(group: KeyGroup, rows: [Row])] {
-    let taken = KeyMap.actions.filter { commands.command($0.id)?.enabled == true }.map { commands.labels($0.id) }
+  private struct Section {
+    let id: String
+    let label: String
+    let rows: [Row]
+  }
 
-    return KeyMap.groups.compactMap { group in
-      let rows = KeyMap.actions.filter { $0.group == group.id }
+  private var groups: [Section] {
+    let taken = KeyMap.actions.filter { commands.command($0.id)?.enabled == true }.map { commands.labels($0.id) }
+    var sections: [Section] = []
+
+    for group in KeyMap.groups {
+      let ordered = KeyMap.actions.filter { $0.group == group.id }
+      let actions =
+        group.id == "panes"
+        ? ordered.filter { $0.id == "panes.map" } + ordered.filter { $0.id != "panes.map" }
+        : ordered
+      let rows =
+        actions
         .compactMap { action -> Row? in
           guard let command = commands.command(action.id) else { return nil }
 
@@ -138,7 +163,17 @@ struct KeyGuide: View {
             ? nil : Row(id: action.id, label: action.label, keys: keys)
         }
 
-      return rows.isEmpty ? nil : (group, rows)
+      if !rows.isEmpty { sections.append(Section(id: group.id, label: group.label, rows: rows)) }
+
+      if group.id == "panes" {
+        let modeRows = PaneKeyLegend.entries(commands.keyboard.preferences.keys).map { entry in
+          Row(id: "pane-mode.\(entry.label)", label: entry.label, keys: [entry.keys])
+        }
+
+        sections.append(Section(id: "pane-mode", label: "Pane mode", rows: modeRows))
+      }
     }
+
+    return sections
   }
 }

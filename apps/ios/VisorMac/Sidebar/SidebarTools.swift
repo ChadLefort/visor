@@ -21,14 +21,15 @@ struct SidebarTools: View {
 
         search.open = !closes
       }
-      .help(closes ? "Close search" : scope.prompt)
+      .hint(closes ? "Close search" : scope.prompt)
 
       if let found, found.menu.showsMenu(chosen: search.chosen) {
-        ConversationFilterMenu(label: found.label, headings: found.menu, chosen: $search.chosen).help(found.label)
+        ConversationFilterMenu(label: found.label, headings: found.menu, chosen: $search.chosen)
       }
     }
     .labelStyle(QuietIconLabel())
     .font(.system(size: 15))
     .buttonStyle(QuietButtonStyle())
+    .underPaneMap()
   }
 }

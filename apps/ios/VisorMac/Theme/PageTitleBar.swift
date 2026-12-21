@@ -9,6 +9,7 @@ struct PageTitleBar<TitleMenu: View>: ViewModifier {
   let menu: TitleMenu?
   @Environment(\.pageTitled) private var titled
   @Environment(\.paneModel) private var pane
+  @Environment(\.placeBehind) private var behind
 
   @ViewBuilder
   func body(content: Content) -> some View {
@@ -21,10 +22,12 @@ struct PageTitleBar<TitleMenu: View>: ViewModifier {
     } else {
       content
         .environment(\.pageTitled, true)
-        .navigationTitle(shown)
-        .navigationSubtitle(subtitle ?? "")
+        .navigationTitle(behind ? "" : shown)
+        .navigationSubtitle(behind ? "" : subtitle ?? "")
         .toolbar(removing: .title)
-        .toolbar { ToolbarItem(placement: .navigation) { label(shown) }.sharedBackgroundVisibility(.hidden) }
+        .toolbar {
+          if !behind { ToolbarItem(placement: .navigation) { label(shown) }.sharedBackgroundVisibility(.hidden) }
+        }
     }
   }
 

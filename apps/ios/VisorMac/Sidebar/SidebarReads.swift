@@ -4,14 +4,18 @@ import VisorKit
 
 @Observable
 final class SidebarReads {
-  let pulls = Resource<GithubPulls>()
-  let issues = Resource<[JiraIssue]>()
   let jira = JiraBoardModel()
 
-  func load(_ scope: SidebarGroup.Scope, client: VisorClient?) async {
+  func overview(_ queries: QueryStore) -> Cached<GithubOverview> { queries[GitHubService.overview] }
+
+  func issues(_ queries: QueryStore) -> Cached<[JiraIssue]>? { jira.issueQueries(queries).map { queries[$0.issues] } }
+
+  func watch(_ scope: SidebarGroup.Scope, _ queries: QueryStore) async {
     switch scope {
-    case .github: await pulls.load(client) { try await $0.githubPulls() }
-    case .jira: await issues.load(client) { [jira] in try await jira.loadIssues($0).issues }
+    case .github: await overview(queries).watch()
+    case .jira:
+      await queries[SettingsService.snapshot].load()
+      await issues(queries)?.watch()
     default: break
     }
   }

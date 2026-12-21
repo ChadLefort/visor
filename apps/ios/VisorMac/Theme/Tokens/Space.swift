@@ -13,6 +13,7 @@ enum Space {
   static let pageMargin: CGFloat = 56
   static let pageTop = lg
   static let pageBottom = xxxl
+  static let belowToolbar: CGFloat = 6
   static let groupGap = xxxl
   static let headingGap = xs
   static let sectionGap = xxl

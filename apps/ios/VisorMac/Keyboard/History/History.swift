@@ -9,16 +9,24 @@ struct PageHistory {
   let forward: () -> Void
 }
 
+extension View {
+  func pageBack(enabled: Bool = true, _ back: @escaping () -> Void) -> some View {
+    paneValue(
+      \.pageHistory,
+      enabled ? PageHistory(canGoBack: true, canGoForward: false, back: back, forward: {}) : nil)
+  }
+}
+
 @Observable
 final class History {
-  struct Spot: Equatable {
+  struct Spot: Hashable {
     let place: Place
     let path: [Route]
   }
 
   private(set) var back: [Spot] = []
   private(set) var forward: [Spot] = []
-  @ObservationIgnored private var current: Spot?
+  @ObservationIgnored private(set) var current: Spot?
 
   func saw(_ spot: Spot) {
     guard spot != current else { return }

@@ -7,12 +7,6 @@ extension View {
       .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
   }
 
-  // oxlint-disable-next-line visor/comments -- NavigationStack keeps the page below drawn
-  /// A stack keeps the page below drawn.
-  func pageBackdrop() -> some View {
-    background { WindowBackdrop().ignoresSafeArea() }
-  }
-
   func controlGlass(in shape: some Shape, tint: Color? = nil) -> some View {
     modifier(ControlGlass(shape: shape, tint: tint))
   }
