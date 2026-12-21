@@ -57,6 +57,27 @@ Every other test sets up what it needs itself through the demo's API (`DemoAPI`)
 - **Transparency.** Settings has the window's opacity, within `WINDOW_OPACITY` from `packages/shared/src/appearance/window-look.ts`, and how clear its glass is. Both stay on that Mac, and Reduce Transparency turns them off. The window paints the one background, so panes leave theirs clear.
 - **Checks.** `bun run test:swift` builds it, signed to run locally.
 
+### Native Mac release
+
+`bun run mac:release` (`tooling/ios/mac-release.ts`) builds and packages the shipping native Mac app as `Visor.app` inside a signed DMG, reusing `apps/app/desktop/backend-payload.ts`, `apps/app/desktop/release-signing.ts`, `apps/app/desktop/mac-release.ts`, and `tooling/ios/ios-cef.ts` so Electrobun and native releases share one owner for payload staging, inside-out signing, DMG creation, notarization, and verification.
+
+- **Bundle identity.** Builds `VisorMac` in `Release` configuration with `MARKETING_VERSION` from `apps/app/package.json`, `CFBundleName` and `CFBundleDisplayName` set to `Visor`, `CFBundleIdentifier` set to `dev.visor.desktop` (`BUNDLE_ID`, overridable via `--bundle-id`), and `VisorKeychainService` set to `visor`. `CFBundleExecutable` stays `VisorMac` so `Contents/MacOS/Visor` remains free for the backend login agent.
+- **Signing and verification.** Bundles the backend payload (fresh via `stageDesktop()`, or reused via `--payload <dir>`) and Chromium (`tooling/ios/ios-cef.ts`), then runs `signMacRelease` inside-out with hardened runtime, secure timestamp, and per-binary entitlements (`apps/app/desktop/entitlements.plist` for the backend payload and `apps/ios/VisorMac/VisorMac.entitlements` for `Visor.app` and the CEF helper bundles, updating `build.json`'s Bun SHA-256 before sealing `Visor.app`). Produces `Visor-<version>.dmg` + `.sha256`, signs the DMG, and verifies with `codesign --verify --deep --strict` and `spctl --assess`.
+- **Opt-in notarization.** `bun run mac:release` does not submit to Apple unless explicitly asked. Either pass `--notarize --notary-profile <profile>` during the build (which notarizes and staples both `Visor.app` and the DMG and enforces strict `spctl` + `xcrun stapler validate`), or run the separate step on a built DMG or app:
+
+```sh
+bun run mac:release --identity "Developer ID Application: <Name> (<TEAMID>)" --notarize --notary-profile <profile>
+# Or build first, then notarize separately:
+bun run mac:release --identity "Developer ID Application: <Name> (<TEAMID>)"
+bun run mac:release notarize apps/app/desktop-release/Visor-<version>.dmg --notary-profile <profile>
+# Local dry run (no Apple submission):
+bun run mac:release --identity "Apple Development: Chad" --no-notarize --output /tmp/visor-release
+```
+
+- **Owner prerequisites.** A shipping release requires: (1) a `Developer ID Application` certificate installed in the keychain (passed via `--identity` or `VISOR_SIGN_IDENTITY`) so redeploys keep a stable code signature and do not drop Local Network permission; and (2) a `notarytool` keychain profile created once with `xcrun notarytool store-credentials <profile> --apple-id <id> --team-id <team> --password <app-specific-password>` (passed via `--notary-profile` or `APPLE_NOTARY_PROFILE`, or CI env `APPLE_ID` / `APPLE_APP_PASSWORD` / `APPLE_TEAM_ID`).
+- **macOS 27 minimum.** `VisorMac` targets `MACOSX_DEPLOYMENT_TARGET = 27.0` on Apple silicon (`arm64`) for macOS 27 Liquid Glass and SwiftUI/AppKit APIs. When cutting over the primary Mac download and Homebrew cask (`tooling/release/homebrew-cask.ts`) to the native app, list macOS 27+ on the site download page, update the cask's `depends_on macos:` constraint for macOS 27, and keep the Electrobun Mac DMG (`bun run desktop:release`) as a secondary download for macOS 15 and macOS 26 Macs.
+- **Updater plan (proposal).** Recommend **Sparkle 2** (via SwiftPM, linked into `VisorMac` only) over reusing Electrobun's updater: the native app does not ship Electrobun, and Sparkle 2 is the standard macOS updater with EdDSA-signed `appcast.xml` feeds hosted on GitHub Releases, `sparkle:minimumSystemVersion` (`27.0`) gating so older Macs stay on the Electrobun track, and clean in-place swaps that preserve the stable Developer ID signature and Local Network permission. Quitting the native UI already leaves the local backend running, so Sparkle's relaunch can swap the UI cleanly and let `LocalBackend` reconcile any backend version bump on reconnect. As a lightweight day-one fallback before Sparkle is wired, pair `brew upgrade --cask visor` with a GitHub Releases version check banner in-app.
+
 ## Staying in step with the web
 
 - **Hand-written wire types.** `VisorKit` decodes only fields it uses, makes new fields optional, and preserves unknown enum values. When the app needs a field an older server doesn't send, or renames a request field an older server would drop, raise `SERVER_API_LEVEL` (`packages/shared/src/auth/auth.ts`) so the app asks the owner to update that server instead of misreading it. There is no OpenAPI spec.

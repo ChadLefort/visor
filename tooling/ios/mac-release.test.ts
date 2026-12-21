@@ -1,0 +1,65 @@
+import { expect, test } from 'bun:test';
+import { resolve } from 'node:path';
+
+import { BUNDLE_ID } from '@visor/shared/build/desktop-runtime';
+
+import { parseMacReleaseArgs } from './mac-release';
+
+test('build command reads identity from flag or env and keeps notarization off by default', () => {
+  const fromFlag = parseMacReleaseArgs(
+    ['--identity', 'Apple Development: Chad', '--output', '/tmp/out', '--dry-run'],
+    {},
+  );
+
+  expect(fromFlag.kind).toBe('build');
+
+  if (fromFlag.kind !== 'build') throw new Error('expected build');
+
+  expect(fromFlag.identity).toBe('Apple Development: Chad');
+  expect(fromFlag.bundleId).toBe(BUNDLE_ID);
+  expect(fromFlag.output).toBe(resolve('/tmp/out'));
+  expect(fromFlag.notarize).toBe(false);
+  expect(fromFlag.dryRun).toBe(true);
+
+  const fromEnv = parseMacReleaseArgs([], {
+    VISOR_SIGN_IDENTITY: 'Developer ID Application: Test (TEAM123456)',
+  });
+
+  expect(fromEnv.kind).toBe('build');
+
+  if (fromEnv.kind !== 'build') throw new Error('expected build');
+
+  expect(fromEnv.identity).toBe('Developer ID Application: Test (TEAM123456)');
+  expect(fromEnv.notarize).toBe(false);
+});
+
+test('build command requires an identity unless --ad-hoc is passed and rejects conflicting flags', () => {
+  expect(() => parseMacReleaseArgs([], {})).toThrow('Signing identity is required');
+  expect(() => parseMacReleaseArgs(['--ad-hoc', '--notarize'], {})).toThrow(
+    'Notarizing requires a Developer ID signing identity',
+  );
+  expect(() =>
+    parseMacReleaseArgs(
+      ['--identity', 'Apple Development: Chad', '--notarize', '--no-notarize'],
+      {},
+    ),
+  ).toThrow('cannot be combined');
+  expect(() =>
+    parseMacReleaseArgs(['--identity', 'Apple Development: Chad', '--dry-run', '--notarize'], {}),
+  ).toThrow('cannot be combined');
+});
+
+test('notarize subcommand parses target path and keychain profile', () => {
+  const parsed = parseMacReleaseArgs(
+    ['notarize', '/tmp/Visor-0.1.0.dmg', '--notary-profile', 'visor-notary'],
+    {},
+  );
+
+  expect(parsed).toEqual({
+    kind: 'notarize',
+    target: resolve('/tmp/Visor-0.1.0.dmg'),
+    notaryProfile: 'visor-notary',
+  });
+
+  expect(() => parseMacReleaseArgs(['notarize'], {})).toThrow('Usage:');
+});

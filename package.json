@@ -56,6 +56,7 @@
     "mac:bench": "bun tooling/ios/mac-bench.ts",
     "mac:cef": "bun tooling/ios/ios-cef.ts",
     "mac:payload": "bun run --cwd apps/app desktop:payload:app",
+    "mac:release": "bun tooling/ios/mac-release.ts",
     "ios:ui": "bun tooling/ios/ios-ui.ts",
     "test:browser:affected": "bun tooling/test-lanes/browser-affected.ts",
     "test:ci": "bun tooling/test-lanes/test-lanes.ts --parallel=1 && bun run frame:test:kotlin && bun run test:swift",

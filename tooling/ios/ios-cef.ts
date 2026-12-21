@@ -136,7 +136,10 @@ const compileArtifacts = async (cefRoot: string, outDir: string) => {
   return { dylib, helper };
 };
 
-const installCefIntoApp = async (app: string, identity: string) => {
+export const installCefIntoApp = async (
+  app: string,
+  { identity = '-', sign: signAll = true }: { identity?: string; sign?: boolean } = {},
+) => {
   const { version, framework: cachedFramework } = await locateElectrobunCef();
   const distDir = await ensureCefDistribution(version);
   const frameworkSrc = cachedFramework ?? join(distDir, 'Release', CEF_FRAMEWORK);
@@ -201,11 +204,11 @@ const installCefIntoApp = async (app: string, identity: string) => {
     helperApps.push(helperApp);
   }
 
-  const sign = async (target: string, withEntitlements = false) => {
-    const args = ['codesign', '--force', '--sign', identity, '--options', 'runtime'];
+  const signTarget = async (target: string, targetIdentity: string, withEntitlements = false) => {
+    const args = ['codesign', '--force', '--sign', targetIdentity, '--options', 'runtime'];
 
     // Notarization rejects code without a secure timestamp; ad hoc signatures can't carry one.
-    if (identity !== '-') args.push('--timestamp');
+    if (targetIdentity !== '-') args.push('--timestamp');
 
     if (withEntitlements) args.push('--entitlements', ENTITLEMENTS);
 
@@ -213,21 +216,25 @@ const installCefIntoApp = async (app: string, identity: string) => {
     await run(args);
   };
 
-  const libsDir = join(destFramework, 'Libraries');
+  if (signAll) {
+    const libsDir = join(destFramework, 'Libraries');
 
-  if (await exists(libsDir)) {
-    for (const file of await readdir(libsDir)) {
-      if (file.endsWith('.dylib')) await sign(join(libsDir, file));
+    if (await exists(libsDir)) {
+      for (const file of await readdir(libsDir)) {
+        if (file.endsWith('.dylib')) await signTarget(join(libsDir, file), identity);
+      }
     }
+
+    await signTarget(destFramework, identity);
+    await signTarget(destDylib, identity);
+
+    for (const helperApp of helperApps) await signTarget(helperApp, identity, true);
+
+    await signTarget(app, identity, true);
+    await run(['codesign', '--verify', '--deep', '--strict', app]);
+  } else {
+    for (const helperApp of helperApps) await signTarget(helperApp, '-', true);
   }
-
-  await sign(destFramework);
-  await sign(destDylib);
-
-  for (const helperApp of helperApps) await sign(helperApp, true);
-
-  await sign(app, true);
-  await run(['codesign', '--verify', '--deep', '--strict', app]);
 
   return { version, app, destFramework, destDylib, helpers: helperApps.length };
 };
@@ -245,7 +252,7 @@ if (import.meta.main) {
     process.exit(1);
   }
 
-  const result = await installCefIntoApp(resolve(app), identity);
+  const result = await installCefIntoApp(resolve(app), { identity });
 
   console.log(JSON.stringify(result, null, 2));
 }

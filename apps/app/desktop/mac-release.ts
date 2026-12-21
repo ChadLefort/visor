@@ -1,8 +1,11 @@
-import { rm } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
 import { DMG_WINDOW } from '@visor/brand/templates/dmg-background';
 
+import { capture } from '../src/lib/processes/capture';
+import { SYSTEM_PATH } from './identity';
 import { signMacRelease } from './release-signing';
 
 export const runCommand = async (command: string[], cwd?: string) => {
@@ -29,18 +32,124 @@ const dmgBackground = async (directory: string) => {
   return tiff;
 };
 
-const notaryCredentials = () => {
-  const { APPLE_NOTARY_PROFILE, APPLE_ID, APPLE_APP_PASSWORD, APPLE_TEAM_ID } = process.env;
+export const notaryCredentials = (profile?: string, env: NodeJS.ProcessEnv = process.env) => {
+  const keychainProfile = profile ?? env.APPLE_NOTARY_PROFILE;
+  const { APPLE_ID, APPLE_APP_PASSWORD, APPLE_TEAM_ID } = env;
 
-  if (APPLE_NOTARY_PROFILE) return ['--keychain-profile', APPLE_NOTARY_PROFILE];
+  if (keychainProfile) return ['--keychain-profile', keychainProfile];
 
   if (APPLE_ID && APPLE_APP_PASSWORD && APPLE_TEAM_ID) {
     return ['--apple-id', APPLE_ID, '--password', APPLE_APP_PASSWORD, '--team-id', APPLE_TEAM_ID];
   }
 
   throw new Error(
-    'Notarizing needs APPLE_NOTARY_PROFILE, or APPLE_ID, APPLE_APP_PASSWORD and APPLE_TEAM_ID.',
+    'Notarizing needs --notary-profile / APPLE_NOTARY_PROFILE, or APPLE_ID, APPLE_APP_PASSWORD and APPLE_TEAM_ID.',
   );
+};
+
+export type NotarizeOptions = {
+  profile?: string;
+  run?: (command: string[]) => Promise<void>;
+};
+
+export const notarizeAndStaple = async (
+  path: string,
+  { profile, run = runCommand }: NotarizeOptions = {},
+) => {
+  const credentials = notaryCredentials(profile);
+
+  if (path.endsWith('.app')) {
+    // oxlint-disable-next-line visor/comments -- stapler staples an app, not a zip
+    // Notarizing a zip of the app lets its ticket be stapled before it goes in the DMG.
+    const scratch = await mkdtemp(join(tmpdir(), 'visor-notarize-'));
+    const zip = join(scratch, `${basename(path, '.app')}.zip`);
+
+    try {
+      await run(['/usr/bin/ditto', '-c', '-k', '--keepParent', path, zip]);
+      await run(['/usr/bin/xcrun', 'notarytool', 'submit', zip, ...credentials, '--wait']);
+      await run(['/usr/bin/xcrun', 'stapler', 'staple', path]);
+    } finally {
+      await rm(scratch, { recursive: true, force: true });
+    }
+
+    return;
+  }
+
+  await run(['/usr/bin/xcrun', 'notarytool', 'submit', path, ...credentials, '--wait']);
+  await run(['/usr/bin/xcrun', 'stapler', 'staple', path]);
+};
+
+export type SpctlAssessment = {
+  accepted: boolean;
+  output: string;
+};
+
+export type VerifyMacReleaseResult = {
+  app: SpctlAssessment;
+  dmg?: SpctlAssessment;
+};
+
+const assessSpctl = async (args: string[]): Promise<SpctlAssessment> => {
+  const { code, stdout, stderr } = await capture(['/usr/sbin/spctl', ...args], {
+    env: { PATH: SYSTEM_PATH },
+  });
+
+  const output = `${stdout}${stderr}`.trim();
+
+  return { accepted: code === 0, output };
+};
+
+export const verifyMacRelease = async (
+  paths: { app?: string; dmg?: string },
+  {
+    signed,
+    notarized,
+    run = runCommand,
+    assess = assessSpctl,
+  }: {
+    signed: boolean;
+    notarized: boolean;
+    run?: (command: string[]) => Promise<void>;
+    assess?: (args: string[]) => Promise<SpctlAssessment>;
+  },
+): Promise<VerifyMacReleaseResult> => {
+  const result: VerifyMacReleaseResult = { app: { accepted: false, output: '' } };
+
+  if (paths.app) {
+    await run(['/usr/bin/codesign', '--verify', '--deep', '--strict', '--verbose=2', paths.app]);
+
+    if (notarized) await run(['/usr/bin/xcrun', 'stapler', 'validate', paths.app]);
+
+    result.app = await assess(['--assess', '--type', 'execute', '-vv', paths.app]);
+
+    if (notarized && !result.app.accepted) {
+      throw new Error(`spctl rejected ${paths.app}: ${result.app.output}`);
+    }
+  }
+
+  if (paths.dmg) {
+    if (signed) {
+      await run(['/usr/bin/codesign', '--verify', '--strict', '--verbose=2', paths.dmg]);
+    }
+
+    if (notarized) await run(['/usr/bin/xcrun', 'stapler', 'validate', paths.dmg]);
+
+    result.dmg = await assess([
+      '--assess',
+      '--type',
+      'open',
+      '--context',
+      'context:primary-signature',
+      '-vv',
+      paths.dmg,
+    ]);
+
+    if (notarized && !result.dmg.accepted) {
+      throw new Error(`spctl rejected ${paths.dmg}: ${result.dmg.output}`);
+    }
+  }
+
+  return result;
 };
 
 type MacRelease = {
@@ -49,39 +158,20 @@ type MacRelease = {
   output: string;
   contents: string;
   identity?: string;
+  notarize?: boolean;
+  notaryProfile?: string;
 } & Pick<Parameters<typeof signMacRelease>[1], 'entitlements' | 'host'>;
 
-const notarize = async (path: string, identity?: string) => {
-  if (!identity) return;
+const signAndNotarize = async (app: string, release: MacRelease, shouldNotarize: boolean) => {
+  const { identity, entitlements, host, notaryProfile } = release;
 
-  await runCommand([
-    '/usr/bin/xcrun',
-    'notarytool',
-    'submit',
-    path,
-    ...notaryCredentials(),
-    '--wait',
-  ]);
-};
-
-const staple = (path: string, identity?: string) =>
-  identity ? runCommand(['/usr/bin/xcrun', 'stapler', 'staple', path]) : undefined;
-
-const signAndNotarize = async (app: string, release: MacRelease) => {
-  const { identity, entitlements, host, output } = release;
-
-  console.log(identity ? `Signing as ${identity}…` : 'Signing ad hoc (no VISOR_SIGN_IDENTITY)…');
+  console.log(
+    identity ? `Signing as ${identity}...` : 'Signing ad hoc (no VISOR_SIGN_IDENTITY)...',
+  );
 
   await signMacRelease(app, { identity, entitlements, host, run: runCommand });
 
-  // oxlint-disable-next-line visor/comments -- stapler staples an app, not a zip
-  // Notarizing a zip of the app lets its ticket be stapled before it goes in the DMG.
-  const zip = join(output, `${basename(app, '.app')}.zip`);
-
-  await runCommand(['/usr/bin/ditto', '-c', '-k', '--keepParent', app, zip]);
-  await notarize(zip, identity);
-  await staple(app, identity);
-  await rm(zip);
+  if (shouldNotarize) await notarizeAndStaple(app, { profile: notaryProfile });
 };
 
 export const packageMacRelease = async (app: string, release: MacRelease) => {
@@ -89,9 +179,15 @@ export const packageMacRelease = async (app: string, release: MacRelease) => {
 
   if (!dmgbuild) throw new Error('Building the DMG needs uv: brew install uv.');
 
-  await signAndNotarize(app, release);
+  const { title, version, output, contents, identity, notaryProfile } = release;
+  const shouldNotarize = release.notarize ?? Boolean(identity);
 
-  const { title, version, output, contents, identity } = release;
+  if (shouldNotarize && !identity) {
+    throw new Error('Notarizing requires a signing identity.');
+  }
+
+  await signAndNotarize(app, release, shouldNotarize);
+
   const dmg = join(output, `${title.replaceAll(' ', '-')}-${version}.dmg`);
 
   // oxlint-disable-next-line visor/comments -- dmgbuild writes .DS_Store without Finder
@@ -116,8 +212,7 @@ export const packageMacRelease = async (app: string, release: MacRelease) => {
 
   if (identity) await runCommand(['/usr/bin/codesign', '--timestamp', '--sign', identity, dmg]);
 
-  await notarize(dmg, identity);
-  await staple(dmg, identity);
+  if (shouldNotarize) await notarizeAndStaple(dmg, { profile: notaryProfile });
 
   return dmg;
 };
