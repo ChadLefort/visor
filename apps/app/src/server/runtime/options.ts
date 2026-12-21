@@ -7,6 +7,7 @@ import type { VoiceId } from '@visor/shared/speech/speech';
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import type { DesktopBrowsers } from '~/server/browser/desktop';
 import type { DevServer } from '~/server/browser/dev-servers';
+import type { BrowserSuggestions } from '~/server/browser/suggestions';
 import type { CliCapabilitiesReader } from '~/server/cli/capabilities';
 import type { CliInUse } from '~/server/cli/executable';
 import type { LanguageServer } from '~/server/code/lsp/sessions';
@@ -73,6 +74,7 @@ export type ApplicationOptions = {
   jiraReader?: JiraReader;
   readJiraSite?: (signal?: AbortSignal) => Promise<string | undefined>;
   desktopBrowsers?: DesktopBrowsers;
+  browserSuggestions?: BrowserSuggestions;
   home?: string;
   confineTo?: string;
   codeFinders?: CodeFinderOptions;

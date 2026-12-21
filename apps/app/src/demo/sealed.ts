@@ -11,6 +11,7 @@ import { RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings/settings';
 
 import { createDesktopBrowsers, DESKTOP_ENDPOINT } from '~/server/browser/desktop';
+import type { BrowserSuggestions } from '~/server/browser/suggestions';
 import { profilePaths } from '~/server/database/profile-paths';
 import type { DiscordGateway } from '~/server/discord/gateway';
 import type { HomeAssistantLive } from '~/server/home-assistant/live';
@@ -135,6 +136,32 @@ const sealedHomeLive: HomeAssistantLive = {
   close: () => {},
 };
 
+const SEALED_SUGGESTIONS = [
+  'chat gpt',
+  'canva',
+  'copilot',
+  'cbs sports',
+  'calculator',
+  'calendar',
+  'swiftui popover',
+  'swiftui macos',
+  'apple developer',
+  'visor docs',
+] as const;
+
+const sealedBrowserSuggestions: BrowserSuggestions = async (rawQuery) => {
+  const query = rawQuery.trim().toLowerCase();
+
+  return {
+    suggestions: query
+      ? SEALED_SUGGESTIONS.filter((item) => item.startsWith(query) || item.includes(query)).slice(
+          0,
+          6,
+        )
+      : [],
+  };
+};
+
 export const sealedOverrides = ({
   root,
   home,
@@ -162,6 +189,7 @@ export const sealedOverrides = ({
   homeAssistantLive: sealedHomeLive,
   apnsRelayUrl: '',
   desktopBrowsers: createDesktopBrowsers(DESKTOP_ENDPOINT, { admit: async () => false }),
+  browserSuggestions: sealedBrowserSuggestions,
   vms: createDemoVms(home),
 });
 

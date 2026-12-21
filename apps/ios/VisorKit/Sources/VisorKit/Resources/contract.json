@@ -11978,6 +11978,10 @@
     "blocked": "{variable} is set in the environment Visor runs in, so reports stay off. Remove it and restart Visor to turn them on.",
     "canStop": "Turn it off any time and Visor stops sending right away."
   },
+  "browserSearch": {
+    "name": "DuckDuckGo",
+    "searchUrl": "https://duckduckgo.com/?q={query}"
+  },
   "browserPicks": {
     "most": 4,
     "maxHtml": 1500,

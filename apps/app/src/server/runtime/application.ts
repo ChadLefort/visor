@@ -842,6 +842,7 @@ const openApplicationCore = async (
     ...runtime,
     tools: services.tools,
     listDevServers: options.devServers,
+    suggestions: options.browserSuggestions,
   });
 
   const uploads = createUploads(profilePaths(config.database).uploads);

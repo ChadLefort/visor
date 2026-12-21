@@ -141,6 +141,7 @@ struct Contract: Decodable, Sendable {
   let hint: HintLook
   let presenceEveryMs: Int
   let backendRestart: BackendRestart.Rules
+  let browserSearch: BrowserSearch
   let browserPicks: BrowserPickRules
   let browserRelay: BrowserRelayRules
   let deviceInputBatch: Int

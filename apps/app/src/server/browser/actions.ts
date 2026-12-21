@@ -12,6 +12,8 @@ import { abortable, memoPromise } from '~/server/cache/promises';
 import type { Engine } from '~/server/workflow/engine';
 
 import { listDevServers } from './dev-servers';
+import { createBrowserSuggestions } from './suggestions';
+import type { BrowserSuggestions } from './suggestions';
 
 const logger = getLogger(['visor', 'browser', 'actions']);
 
@@ -25,6 +27,7 @@ type BrowserActionsOptions = {
   engine: Engine;
   tools: { desktopBrowsers: DesktopBrowsers; panes: ChatPanes };
   listDevServers?: typeof listDevServers;
+  suggestions?: BrowserSuggestions;
 };
 
 const sharedDevServers = (list = listDevServers) => {
@@ -85,6 +88,7 @@ export const createBrowserActions = (options: BrowserActionsOptions) => {
   return {
     devServers: sharedDevServers(options.listDevServers),
     favicon: desktopBrowsers.favicon,
+    suggestions: options.suggestions ?? createBrowserSuggestions(),
     connectWindow: panes.connect,
     openBrowser: async (key: string, url?: string) => panes.open(await idOf(key), url),
     stopBrowser,

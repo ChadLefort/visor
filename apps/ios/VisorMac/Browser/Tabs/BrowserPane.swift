@@ -31,12 +31,13 @@ struct BrowserPaneView: View {
             .overlay(alignment: .top) { loading(tab) }
             .clipShape(PaneLook.shape)
             .overlay { PaneLook.shape.strokeBorder(Palette.borderSubtle) }
+            .padding(.top, Space.xs)
             .padding([.horizontal, .bottom], Space.floatInset)
         }
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .windowSurface(Palette.panel, in: .rect)
+    .clipped()
     .onGeometryChange(for: Bool.self) {
       $0.size.width >= 560
     } action: {
@@ -72,8 +73,10 @@ struct BrowserPaneView: View {
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(.horizontal, Space.md)
       .padding(.vertical, Space.xs)
-      .background(Palette.accentSoft)
-      .overlay(alignment: .bottom) { Divider().overlay(Palette.borderSubtle) }
+      .background(Palette.accentSoft, in: .rect(cornerRadius: Space.xs))
+      .overlay { RoundedRectangle(cornerRadius: Space.xs).strokeBorder(Palette.borderSubtle) }
+      .padding(.horizontal, Space.floatInset)
+      .padding(.top, Space.xs)
       .accessibilityAddTraits(.updatesFrequently)
   }
 
@@ -145,8 +148,8 @@ private struct BrowserTabStrip: View {
         .hint("New tab")
         .keyboardShortcut("t", modifiers: [.command, .option])
     }
-    .padding(.horizontal, Space.sm)
-    .padding(.top, Space.sm)
+    .padding(.horizontal, Space.floatInset)
+    .padding(.top, Space.xs)
     .padding(.bottom, Space.xs)
   }
 }
@@ -233,7 +236,7 @@ private struct BrowserBar: View {
       if wide {
         HStack(spacing: Space.xs) {
           navigation
-          BrowserAddress(tab: tab)
+          BrowserAddress(session: session, tab: tab)
           tools
         }
       } else {
@@ -244,16 +247,21 @@ private struct BrowserBar: View {
             tools
           }
 
-          BrowserAddress(tab: tab)
+          BrowserAddress(session: session, tab: tab)
         }
       }
     }
     .labelStyle(.iconOnly)
     .font(.system(size: 14))
     .foregroundStyle(Palette.text)
-    .padding(.horizontal, Space.sm)
-    .padding(.bottom, Space.sm)
-    .overlay(alignment: .bottom) { Divider().overlay(Palette.borderSubtle) }
+    .padding(.horizontal, Space.floatInset)
+    .padding(.bottom, Space.xs)
+    .overlay(alignment: .bottom) {
+      Rectangle()
+        .fill(Palette.borderSubtle)
+        .frame(height: 1)
+        .padding(.horizontal, Space.floatInset)
+    }
     .confirmationDialog("Sign out of this browser?", isPresented: $signingOut) {
       Button("Sign Out", role: .destructive) {
         CEFRuntime.shared.clearStorage()
@@ -336,73 +344,5 @@ struct BarButtonStyle: ButtonStyle {
       .frame(width: 40, height: 34)
       .opacity(enabled ? (configuration.isPressed ? 0.6 : 1) : 0.35)
       .contentShape(.capsule)
-  }
-}
-
-private struct BrowserAddress: View {
-  @Environment(AppModel.self) private var app
-  let tab: BrowserTab
-  @State private var typed = ""
-  @FocusState private var focused: Bool
-
-  var body: some View {
-    HStack(spacing: Space.xs) {
-      BrowserFavicon(image: tab.address == nil ? nil : tab.favicon)
-
-      TextField("Search or enter an address", text: $typed)
-        .textFieldStyle(.plain)
-        .autocorrectionDisabled()
-        .focused($focused)
-        .font(.system(size: 13))
-        .textInputSuggestions {
-          ForEach(suggestions, id: \.url) { suggestion in
-            Text(suggestion.title).textInputCompletion(suggestion.url)
-          }
-        }
-        .onSubmit {
-          if let url = BrowserHistory.address(typed) {
-            tab.open(url)
-            focused = false
-          } else {
-            tab.notice = "That isn't a web address."
-          }
-        }
-        .onExitCommand(perform: leave)
-
-      VimFieldBadge(focused: focused)
-    }
-    .padding(.horizontal, Space.sm)
-    .frame(maxWidth: .infinity, minHeight: 36)
-    .controlGlass(in: .capsule)
-    .vimFieldChrome(focused: focused, in: Capsule(), badge: nil, onLeave: leave)
-    .onChange(of: tab.address, initial: true) { _, address in
-      if !focused { typed = address?.absoluteString ?? "" }
-    }
-    .task(id: tab.id) { if tab.awaitsAddress { focused = true } }
-    .background {
-      Button("Go to Address") { focused = true }.keyboardShortcut("l", modifiers: .command).hidden()
-    }
-    .accessibilityLabel("Browser address")
-  }
-
-  private func leave() {
-    focused = false
-    typed = tab.address?.absoluteString ?? ""
-  }
-
-  private var suggestions: [(title: String, url: String)] {
-    guard focused else { return [] }
-
-    let query = typed == tab.address?.absoluteString ? "" : typed
-    let visits = BrowserHistory.matching(query, current: tab.address).map {
-      ($0.title.isEmpty ? $0.url : $0.title, $0.url)
-    }
-    let text = query.trimmingCharacters(in: .whitespaces).lowercased()
-    let sites = app.sites.running
-      .filter { text.isEmpty || $0.localUrl.lowercased().contains(text) || $0.shownTitle.lowercased().contains(text) }
-      .map { ($0.shownTitle, $0.localUrl) }
-      .filter { site in !visits.contains { $0.1 == site.1 } }
-
-    return (visits + sites).map { (title: $0.0, url: $0.1) }
   }
 }
