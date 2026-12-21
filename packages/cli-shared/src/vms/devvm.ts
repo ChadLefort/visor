@@ -1,12 +1,10 @@
 import { mkdir, realpath } from 'node:fs/promises';
-import { homedir } from 'node:os';
-import { join } from 'node:path';
 
 import { contains } from '@visor/shared/profile/paths.node';
 import { singleQuote } from '@visor/shared/terminal/shell-quote';
 import { devvmSshConfig } from '@visor/shared/vms/ssh-config.node';
 import { VmSchema } from '@visor/shared/vms/vm-protocol';
-import type { Vm, VmDesktop, VmNetwork } from '@visor/shared/vms/vm-protocol';
+import type { Vm, VmDesktop, VmRequest } from '@visor/shared/vms/vm-protocol';
 import { execa } from 'execa';
 import * as z from 'zod/mini';
 
@@ -21,25 +19,17 @@ export type DevvmRun = (
   command: 'devvm' | 'ssh',
   args: string[],
   options?: SuperviseOptions & { cwd?: string },
-) => Promise<{ stdout: string; exitCode: number }>;
+) => Promise<{ stdout: string; output: string; exitCode: number }>;
 
-// oxlint-disable-next-line visor/comments -- launchd starts apps with a short PATH
-// A desktop app starts with launchd's short PATH, so Homebrew's folders are added to it.
-const searchPath = () =>
-  [process.env.PATH, '/opt/homebrew/bin', '/usr/local/bin', join(homedir(), '.local/bin')]
-    .filter(Boolean)
-    .join(':');
+const MISSING = {
+  devvm: "devvm isn't installed. Install it from https://devvm.dev to run commands in a VM.",
+  ssh: "ssh isn't installed.",
+};
 
-const executable = (command: 'devvm' | 'ssh') => {
-  const found = Bun.which(command, { PATH: searchPath() });
+const executable = (command: keyof typeof MISSING) => {
+  const found = Bun.which(command);
 
-  if (!found) {
-    throw new VmError(
-      command === 'devvm'
-        ? "devvm isn't installed. Install it from https://devvm.dev to run commands in a VM."
-        : "ssh isn't installed.",
-    );
-  }
+  if (!found) throw new VmError(MISSING[command]);
 
   return found;
 };
@@ -52,25 +42,29 @@ const runDevvm: DevvmRun = async (command, args, options = {}) => {
     stdin: options.heartbeat ? 'pipe' : 'ignore',
     stdout: options.stream ? 'inherit' : 'pipe',
     stderr: options.stream ? 'inherit' : 'pipe',
+    all: true,
     reject: false,
   });
 
   const detach = forwardSignals(child, options);
 
   try {
-    const result = await child;
-    const exitCode = result.exitCode ?? 2;
+    const { stdout, all, exitCode } = await child;
 
-    if (!options.stream && exitCode !== 0) {
-      throw new VmError(
-        `${command} ${args[0] ?? ''} failed: ${`${result.stderr}`.trim().slice(-500)}`,
-      );
-    }
-
-    return { stdout: typeof result.stdout === 'string' ? result.stdout : '', exitCode };
+    return { stdout: stdout ?? '', output: all ?? '', exitCode: exitCode ?? 2 };
   } finally {
     detach();
   }
+};
+
+const devvm = async (args: string[], run: DevvmRun, cwd?: string) => {
+  const { stdout, output, exitCode } = await run('devvm', args, { cwd });
+
+  if (exitCode !== 0) {
+    throw new VmError(`devvm ${args.join(' ')} failed: ${output.trim().slice(-500)}`);
+  }
+
+  return stdout;
 };
 
 const DevvmListSchema = z.object({
@@ -87,9 +81,9 @@ const DevvmListSchema = z.object({
 });
 
 export const listVms = async (run: DevvmRun = runDevvm): Promise<Vm[]> => {
-  const { stdout } = await run('devvm', ['ls', '--json']);
+  const listed = await devvm(['ls', '--json'], run);
 
-  return DevvmListSchema.parse(JSON.parse(stdout)).vms.map((vm) =>
+  return DevvmListSchema.parse(JSON.parse(listed)).vms.map((vm) =>
     VmSchema.parse({
       name: vm.name,
       folder: vm.folder,
@@ -110,7 +104,7 @@ const vmOf = async (folder: string, run: DevvmRun) => {
   return (await listVms(run)).find((vm) => vm.folder === real);
 };
 
-const requireVm = async (folder: string, run: DevvmRun) => {
+export const requireVm = async (folder: string, run: DevvmRun = runDevvm) => {
   const vm = await vmOf(folder, run);
 
   if (!vm) throw new VmError(`No VM belongs to ${folder}. Make one first.`);
@@ -119,16 +113,17 @@ const requireVm = async (folder: string, run: DevvmRun) => {
 };
 
 export const createVm = async (
-  folder: string,
-  { network, clone }: { network: VmNetwork; clone: boolean },
+  { folder, network }: VmRequest<'create'>,
   run: DevvmRun = runDevvm,
 ) => {
   await mkdir(folder, { recursive: true });
 
   if (!(await vmOf(folder, run))) {
-    const flags = ['--network', network, '--agents', 'none', '--ports', 'none'];
-
-    await run('devvm', ['--no-input', ...flags, ...(clone ? ['--clone'] : [])], { cwd: folder });
+    await devvm(
+      ['--no-input', '--network', network, '--agents', 'none', '--ports', 'none'],
+      run,
+      folder,
+    );
   }
 
   return requireVm(folder, run);
@@ -136,9 +131,8 @@ export const createVm = async (
 
 const inFolder = async (folder: string, args: string[], run: DevvmRun) => {
   const vm = await requireVm(folder, run);
-  const { stdout } = await run('devvm', [...args, '--no-input'], { cwd: vm.folder });
 
-  return stdout;
+  return devvm([...args, '--no-input'], run, vm.folder);
 };
 
 export const startVm = async (folder: string, run: DevvmRun = runDevvm) => {
@@ -170,7 +164,7 @@ export const rebuildVm = async (folder: string, run: DevvmRun = runDevvm) => {
 };
 
 export const removeVm = async (folder: string, run: DevvmRun = runDevvm) => {
-  await inFolder(folder, ['rm', '--force', '--no-export'], run);
+  if (await vmOf(folder, run)) await inFolder(folder, ['rm', '--force', '--no-export'], run);
 
   return { removed: true as const };
 };
@@ -180,8 +174,6 @@ export const fetchClone = async (folder: string, run: DevvmRun = runDevvm): Prom
 
 const IN_FOLDER = 'cd -- "$1" && shift && exec "$@"';
 
-// oxlint-disable-next-line visor/comments -- ssh hands its command to the VM's login shell, which may be zsh
-// The VM's login shell parses what ssh sends, so every word after bash -c goes quoted.
 type ExecOptions = { detached?: boolean; capture?: boolean };
 
 export const vmExec = async (
@@ -199,8 +191,10 @@ export const vmExec = async (
 
   // oxlint-disable-next-line visor/comments -- devvm's ssh port can change at each start
   // Starting a running VM only refreshes its ssh entry, whose port can change at each start.
-  await run('devvm', ['host', '--no-input'], { cwd: folder });
+  await devvm(['host', '--no-input'], run, vm.folder);
 
+  // oxlint-disable-next-line visor/comments -- ssh hands its command to the VM's login shell, which may be zsh
+  // The VM's login shell parses what ssh sends, so every word after bash -c goes quoted.
   const remote = [
     'exec',
     'bash',
@@ -233,8 +227,12 @@ export const forwardPort = async (folder: string, port: number, run: DevvmRun = 
 // With DEVVM_MESSAGES=names devvm prints this line once its relay listens on this machine.
 const DESKTOP_READY = /desktop_ready address=127\.0\.0\.1:(\d+) password=([a-z2-9]+)/;
 
-export const serveDesktop = async (folder: string, onReady: (desktop: VmDesktop) => void) => {
-  const vm = await requireVm(folder, runDevvm);
+export const serveDesktop = async (
+  folder: string,
+  onReady: (desktop: VmDesktop) => void,
+  run: DevvmRun = runDevvm,
+) => {
+  const vm = await requireVm(folder, run);
 
   if (!vm.desktop) {
     throw new VmError(

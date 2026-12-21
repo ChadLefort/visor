@@ -44,6 +44,13 @@ const CONFIRM_KEYS = [
 
 const OVERVIEW_CHROME = 8;
 
+const MODE_LABELS: Record<RoutedWorktree['mode'], string> = {
+  host: 'host',
+  new: 'host',
+  container: 'dev container',
+  vm: 'VM',
+};
+
 const STATE_LABELS: Record<string, string> = {
   running: 'running',
   exited: 'stopped',
@@ -111,7 +118,7 @@ const WorktreeRow = ({ worktree, focused }: { worktree: RoutedWorktree; focused:
       </span>
       <span fg={hex.blue}>{`  ${worktree.host ?? 'no name yet'}`}</span>
       <span fg={status.color}>{`  ${status.label}`}</span>
-      <span fg={hex.muted}>{`  ${worktree.mode === 'container' ? 'dev container' : 'host'}`}</span>
+      <span fg={hex.muted}>{`  ${MODE_LABELS[worktree.mode]}`}</span>
     </text>
   );
 };
@@ -338,7 +345,7 @@ const Worktree = ({ controller, worktree }: StepProps & { worktree: RoutedWorktr
           {[
             worktree.host ?? 'no name yet',
             running ? 'Running' : 'Stopped',
-            worktree.mode === 'container' ? 'dev container' : 'host',
+            MODE_LABELS[worktree.mode],
             worktree.branch,
           ].join(' · ')}
         </text>

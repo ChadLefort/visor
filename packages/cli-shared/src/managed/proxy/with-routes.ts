@@ -7,10 +7,10 @@ import type { ManagedEndpoint as Endpoint } from '@visor/shared/cli/managed-serv
 import { isMissing } from '@visor/shared/fs-errors';
 import { execa } from 'execa';
 
-import { isContainer } from '../containers/container';
 import { runContainer } from '../containers/run';
 import type { ContainerRun } from '../containers/run';
 import type { ManagedProvider } from '../provider';
+import { savedMode } from '../workspaces/saved-mode';
 import { status } from '../workspaces/services';
 import {
   awaitRoutes,
@@ -112,7 +112,7 @@ export const withRoutes = async <T>(
 
   if (!root || !Object.keys(ports).length) return action({ state: 'unrouted' });
 
-  if (await isContainer(root)) return action({ state: 'elsewhere' });
+  if ((await savedMode(root)) === 'container') return action({ state: 'elsewhere' });
 
   const unmanaged = await unmanagedPorts(root, ports);
 

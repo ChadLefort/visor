@@ -18,22 +18,21 @@ export const VmSchema = z.object({
 
 export type Vm = z.infer<typeof VmSchema>;
 
+const network = z._default(VmNetworkSchema, 'allowlist');
+
+export const VmFolderSchema = z.object({ folder: absolute });
+
 export const VmRequests = {
   list: z.object({}),
-  create: z.object({
-    folder: absolute,
-    network: z._default(VmNetworkSchema, 'allowlist'),
-    clone: z._default(z.boolean(), false),
-  }),
-  start: z.object({ folder: absolute }),
-  stop: z.object({ folder: absolute }),
-  restart: z.object({ folder: absolute }),
-  rebuild: z.object({ folder: absolute }),
-  remove: z.object({ folder: absolute }),
-  fetch: z.object({ folder: absolute }),
-  desktop: z.object({ folder: absolute }),
-  exec: z.object({
-    folder: absolute,
+  create: z.extend(VmFolderSchema, { network }),
+  start: VmFolderSchema,
+  stop: VmFolderSchema,
+  restart: VmFolderSchema,
+  rebuild: VmFolderSchema,
+  remove: VmFolderSchema,
+  fetch: VmFolderSchema,
+  desktop: VmFolderSchema,
+  exec: z.extend(VmFolderSchema, {
     cwd: absolute,
     argv: z
       .array(z.string().check(z.refine((value) => !value.includes('\0'))))
@@ -52,7 +51,7 @@ export type VmDesktop = z.infer<typeof VmDesktopSchema>;
 
 export const VmCreateSchema = z.object({
   name: z.string().check(z.regex(/^[a-z0-9][a-z0-9-]{0,39}$/)),
-  network: z._default(VmNetworkSchema, 'allowlist'),
+  network,
 });
 
 export const VM_ACTIONS = ['start', 'stop', 'restart', 'rebuild', 'remove', 'fetch'] as const;
@@ -60,6 +59,10 @@ export const VM_ACTIONS = ['start', 'stop', 'restart', 'rebuild', 'remove', 'fet
 export type VmAction = (typeof VM_ACTIONS)[number];
 
 export type VmCommand = keyof typeof VmRequests;
+
+type VmRequestTypes = { [C in VmCommand]: z.infer<(typeof VmRequests)[C]> };
+
+export type VmRequest<C extends VmCommand> = VmRequestTypes[C];
 
 export const VmResults = {
   list: z.array(VmSchema),
@@ -78,3 +81,5 @@ export const VmResults = {
   desktop: VmDesktopSchema,
   exec: z.int().check(z.minimum(0), z.maximum(255)),
 };
+
+export type VmResult<C extends VmCommand> = z.infer<(typeof VmResults)[C]>;

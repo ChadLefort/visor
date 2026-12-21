@@ -20,12 +20,16 @@ import { which } from '~/server/processes/search-path';
 import { createRepositoryProvider } from '~/server/repositories/repositories';
 import type { ApplicationOptions } from '~/server/runtime/options';
 import type { ReadSettings } from '~/server/settings/repository';
-import { vmsAvailable } from '~/server/vms/vm-cli';
 
 export const createIntegrations = (
   options: Pick<
     ApplicationOptions,
-    'integrationCommands' | 'jiraReader' | 'cliCapabilities' | 'cliInUse' | 'repositoryProvider'
+    | 'integrationCommands'
+    | 'jiraReader'
+    | 'cliCapabilities'
+    | 'cliInUse'
+    | 'repositoryProvider'
+    | 'vms'
   >,
   readSettings: ReadSettings,
 ) => {
@@ -70,16 +74,12 @@ export const createIntegrations = (
       offeredBy(await cliCapabilities()).includes('deploy'),
     ),
     installedTools: async (): Promise<InstalledTools> => {
-      const [answered, inUse, vm] = await Promise.all([
-        cliCapabilities(),
-        visorInUse(),
-        vmsAvailable(),
-      ]);
+      const [answered, inUse] = await Promise.all([cliCapabilities(), visorInUse()]);
 
       return {
         gh: ghInstalled(),
         cli: offeredBy(answered),
-        vm,
+        vm: options.vms !== undefined || (offers(answered, 'vms') && which('devvm') !== undefined),
         visor: { inUse, capabilities: answered },
       };
     },

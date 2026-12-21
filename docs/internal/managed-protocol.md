@@ -116,9 +116,9 @@ An in-container Bash supervisor wraps installs and agent commands while the CLI 
 
 ### VM mode
 
-- `prepare` with `mode: "vm"` and an optional `vm` folder makes the worktree without a host install or checkout hooks, makes that folder's devvm VM when it has none (the worktree's own folder by default), records the folder in `managed-vm.json` in the worktree's Git dir, and runs the frozen install inside the VM. The mode is locked like container mode.
+- `prepare` with `mode: "vm"` and an optional `vm` folder makes the worktree without a host install or checkout hooks, records the VM's folder in `managed-vm.json` in the worktree's Git dir, and runs the frozen install inside the VM. Without `vm` it makes a devvm VM for the worktree's own folder. A chosen `vm` must already exist and hold the worktree. The mode is locked like container mode.
 - `start`, `restart`, `stop` and `status` use the host services code, but each service is a detached `visor vm exec` on the host that runs the launch inside the VM with `PORT` and the launch env. `devvm ports add` forwards its leased port to the same host port, so readiness checks, `local` URLs and proxy routes work as on the host. Stopping the host process stops the VM command through the heartbeat supervisor.
-- `exec` runs argv in the VM at the same path. `remove` stops services and deletes the VM when it was made for this worktree alone.
+- `exec` runs argv in the VM at the same path. `remove` stops services and deletes the VM when it was made for this worktree alone, and succeeds when that VM is already gone.
 - `phone` refuses VM worktrees.
 
 ### Limits and validation status

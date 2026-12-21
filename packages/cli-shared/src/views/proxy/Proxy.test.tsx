@@ -366,7 +366,7 @@ test('stops a host worktree and starts the services it ran again', async () => {
   await view.waitFor('Started hosted.');
 
   expect(view.requests('stop')).toEqual([{ workspace: hosted, services: undefined }]);
-  expect(view.requests('start')).toEqual([{ workspace: hosted, services: ['api'], mode: 'host' }]);
+  expect(view.requests('start')).toEqual([{ workspace: hosted, services: ['api'] }]);
 });
 
 test("starts a stopped dev container worktree with the repository's services", async () => {
@@ -407,9 +407,7 @@ test('starts and stops one service of a host worktree, keeping the rest', async 
   await view.choose('Stop it');
   await view.waitFor('Stopped api.');
 
-  expect(view.requests('start')).toEqual([
-    { workspace: hosted, services: ['api', 'app'], mode: 'host' },
-  ]);
+  expect(view.requests('start')).toEqual([{ workspace: hosted, services: ['api', 'app'] }]);
   expect(view.requests('stop')).toEqual([{ workspace: hosted, services: ['api'] }]);
 });
 

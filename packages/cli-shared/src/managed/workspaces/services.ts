@@ -24,7 +24,6 @@ import type {
 } from '@visor/shared/cli/managed-services';
 import { z } from 'zod';
 
-import { isContainer } from '../containers/container';
 import { runContainer } from '../containers/run';
 import type { ContainerRun } from '../containers/run';
 import { exists, hasPackages } from '../files';
@@ -45,6 +44,7 @@ import type { ProxyProbe, Routing } from '../proxy/proxy';
 import { vmFolderOf, vmLaunch } from '../vms/vm-workspace';
 import { workspaceFiles } from '../workspace-files';
 import type { WorkspaceFiles } from '../workspace-files';
+import { savedMode } from './saved-mode';
 
 const RecordedSchema = z.object({ ...ManagedEndpointSchema.shape, ...ProcessOwnerSchema.shape });
 
@@ -148,7 +148,9 @@ const readState = async (files: WorkspaceFiles): Promise<State | undefined> =>
   );
 
 export const describeWorkspace = async (workspace: string) => {
-  if (await isContainer(workspace)) return { mode: 'container' as const };
+  const saved = await savedMode(workspace);
+
+  if (saved) return { mode: saved };
 
   const recorded = await exists((await workspaceFiles(workspace)).state);
   const host = recorded || (await hasPackages(workspace));
@@ -405,14 +407,7 @@ const launchServices = async (
 
     if (!endpoint) throw new ManagedError(`No port for ${launch.service}.`);
 
-    const started = vm
-      ? {
-          ...launch,
-          ...(await vmLaunch(vm, launch, endpoint.port, launch.cwd ?? workspace)),
-          env: {},
-          cwd: workspace,
-        }
-      : launch;
+    const started = vm ? await vmLaunch(vm, launch, endpoint.port, workspace) : launch;
 
     const { pid } = spawnService(system, started, workspace, endpoint, files);
 

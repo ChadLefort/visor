@@ -1,4 +1,4 @@
-import { VM_ACTIONS, VmCreateSchema } from '@visor/shared/vms/vm-protocol';
+import { VM_ACTIONS, VmCreateSchema, VmFolderSchema } from '@visor/shared/vms/vm-protocol';
 import type { Vm, VmAction, VmDesktop } from '@visor/shared/vms/vm-protocol';
 import { Hono } from 'hono';
 import * as z from 'zod';
@@ -23,8 +23,6 @@ const action = paramOf(z.object({ action: z.enum(VM_ACTIONS) }), () =>
   json(404, { error: 'VM endpoint not found.' }),
 );
 
-const FolderSchema = z.object({ folder: z.string().startsWith('/') });
-
 export const createVmRoutes = (vms: Vms) =>
   new Hono<ApiEnv>()
     .basePath('/vms')
@@ -39,14 +37,14 @@ export const createVmRoutes = (vms: Vms) =>
     )
     .post(
       '/desktop',
-      jsonBody(FolderSchema, { message: "Name the VM's folder." }),
+      jsonBody(VmFolderSchema, { message: "Name the VM's folder." }),
       signedIn,
       async (c) => c.json(await vms.desktop(c.req.valid('json').folder)),
     )
     .post(
       '/:action',
       action,
-      jsonBody(FolderSchema, { message: "Name the VM's folder." }),
+      jsonBody(VmFolderSchema, { message: "Name the VM's folder." }),
       signedIn,
       async (c) => c.json(await vms.act(c.req.valid('param').action, c.req.valid('json').folder)),
     );

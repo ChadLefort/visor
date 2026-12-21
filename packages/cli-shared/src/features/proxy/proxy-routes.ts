@@ -252,5 +252,5 @@ export const startWorktree = async (
     return;
   }
 
-  await managed.start({ workspace: worktree.path, services, mode: 'host' });
+  await managed.start({ workspace: worktree.path, services });
 };

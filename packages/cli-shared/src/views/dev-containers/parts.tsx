@@ -38,6 +38,8 @@ export const useRetryKeys = (onRetry: () => void, onBack: () => void) =>
 const statusOf = (hex: CliColors, worktree: DevWorktree): { label: string; color: string } => {
   if (worktree.mode === 'host') return { label: 'on the host', color: hex.warn };
 
+  if (worktree.mode === 'vm') return { label: 'in a VM', color: hex.warn };
+
   if (worktree.mode === 'new') return { label: 'not set up', color: hex.muted };
 
   if (worktree.error) return { label: 'status unknown', color: hex.error };

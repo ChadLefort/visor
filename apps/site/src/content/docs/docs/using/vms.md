@@ -24,7 +24,7 @@ Or use devvm's install script, which also offers to install Lima if you don't ha
 curl -fsSL https://github.com/devvmhq/devvm/releases/latest/download/install.sh | bash
 ```
 
-[devvm's install page](https://devvm.dev/docs/getting-started/install/) lists what it needs. Visor looks for `devvm` on your `PATH` and in Homebrew's folders. Until it finds it, the cron editor says devvm isn't installed, and the VM options appear once it does.
+[devvm's install page](https://devvm.dev/docs/getting-started/install/) lists what it needs. Visor looks for `devvm` on your `PATH` and in Homebrew's folders. Until it finds it, the cron editor asks you to install devvm, and the VM options appear once you have. If you use [your own `visor`](/docs/settings/cli/#using-your-own-visor), rebuild it when the cron editor says to update it.
 
 The first VM is slow, because devvm builds its base image first. That took about 20 minutes on an Apple silicon Mac. VMs made after that are ready in under a minute.
 
@@ -66,7 +66,7 @@ A worktree can only use a VM whose folder holds it, so keep Visor's worktree fol
 
 Several crons can share a VM. The VM keeps running after a run ends, since devvm doesn't stop idle VMs. Stop it with `devvm stop` in its folder.
 
-Each run's chat starts in the VM's folder, unless the cron's project is inside it, in which case the chat starts in the project. A cron saved before VMs existed refuses commands until you pick a VM for it.
+Each run's chat starts in the VM's folder, unless the cron's project is inside it, in which case the chat starts in the project. A cron that was sandboxed before VMs existed refuses commands until you pick a VM for it. Saving other changes to it leaves it sandboxed.
 
 ## Run a ticket's worktree in a VM
 

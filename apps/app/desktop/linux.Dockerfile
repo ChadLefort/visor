@@ -5,14 +5,13 @@ FROM ubuntu:24.04
 ENV DEBIAN_FRONTEND=noninteractive
 
 # What Electrobun's Linux wrapper and CEF link against, the compiler for the launcher, librsvg's
-# converter for the icon, bubblewrap for the command sandbox, and Xvfb with screenshots for the
-# smoke test.
+# converter for the icon, and Xvfb with screenshots for the smoke test.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates curl file git unzip xz-utils zstd build-essential librsvg2-bin \
     libgtk-3-0t64 libwebkit2gtk-4.1-0 libayatana-appindicator3-1 librsvg2-2 \
     libnss3 libatk-bridge2.0-0t64 libcups2t64 libxcomposite1 libxdamage1 libxrandr2 \
     libgbm1 libxkbcommon0 libasound2t64 libxss1 libdrm2 libpango-1.0-0 libnotify-bin \
-    xvfb xauth x11-apps imagemagick dbus-x11 bubblewrap \
+    xvfb xauth x11-apps imagemagick dbus-x11 \
   && rm -rf /var/lib/apt/lists/*
 
 # Bun 1.5.0, like CI and package.json's engines, at a pinned release and checksum.

@@ -2,16 +2,17 @@ import { spawn } from 'node:child_process';
 import { constants, copyFile, mkdir } from 'node:fs/promises';
 import { dirname, isAbsolute, join, normalize } from 'node:path';
 
+import { runsOffHost } from '@visor/shared/chats/ticket';
 import type { ManagedRequest } from '@visor/shared/cli/managed-protocol';
 import { errorCode } from '@visor/shared/fs-errors';
 import { execa } from 'execa';
 
 import { exists } from '../files';
 import { findGitDir } from '../git-dir';
-import { getInstallCommand, getPackageManagerLockfile } from '../plan';
 import { ManagedError } from '../provider';
 import type { ManagedProvider } from '../provider';
 import { saveRouting, validateHost } from '../proxy/proxy';
+import { installPackages } from './install';
 
 const git = async (cwd: string, args: string[]) =>
   (await execa('git', args, { cwd })).stdout.trim();
@@ -67,16 +68,7 @@ const copySetupFiles = async (sourceRepo: string, workspace: string, files: stri
   return copied;
 };
 
-const install = async (workspace: string) => {
-  if (!(await exists(join(workspace, 'package.json')))) return undefined;
-
-  // oxlint-disable-next-line visor/comments -- a git worktree checks out the whole repository
-  // The worktree is the repository root, so a lockfile found in a parent directory isn't its own.
-  const lockfile = getPackageManagerLockfile(workspace);
-
-  if (!lockfile || lockfile.startsWith('..')) return undefined;
-
-  const { command, args } = getInstallCommand(workspace, { frozen: true });
+const installOnHost = async (workspace: string, command: string, args: string[]) => {
   const output: string[] = [];
   const child = spawn(command, args, { cwd: workspace, stdio: ['ignore', 'pipe', 'pipe'] });
 
@@ -84,16 +76,12 @@ const install = async (workspace: string) => {
     stream.on('data', (chunk: Buffer) => output.push(chunk.toString()));
   }
 
-  const code = await new Promise<number | null>((resolve, reject) => {
+  const exitCode = await new Promise<number | null>((resolve, reject) => {
     child.once('error', reject);
     child.once('close', resolve);
   });
 
-  if (code !== 0) {
-    throw new ManagedError(`${command} ${args.join(' ')} failed:\n${output.join('').slice(-2000)}`);
-  }
-
-  return `${command} ${args.join(' ')}`;
+  return { output: output.join(''), exitCode };
 };
 
 const ensureWorktree = async (workspace: string, input: ManagedRequest<'prepare'>) => {
@@ -116,7 +104,7 @@ const ensureWorktree = async (workspace: string, input: ManagedRequest<'prepare'
 
     // A repo's checkout hooks run on the host, where one like `pnpm run clean` becomes a full host
     // install under pnpm 11. A container worktree sets itself up inside the container instead.
-    const hooks = input.mode === 'host' || !input.mode ? [] : ['-c', 'core.hooksPath=/dev/null'];
+    const hooks = runsOffHost(input.mode) ? ['-c', 'core.hooksPath=/dev/null'] : [];
 
     await git(input.sourceRepo, [...hooks, 'worktree', 'add', ...args]);
   } else if ((await git(workspace, ['rev-parse', '--abbrev-ref', 'HEAD'])) !== input.branch) {
@@ -152,9 +140,8 @@ export const prepare = async (provider: ManagedProvider, input: ManagedRequest<'
   const copied = await copySetupFiles(input.sourceRepo, workspace, setupFiles);
 
   const installed =
-    (input.mode === 'host' || !input.mode) &&
-    (created || !(await exists(join(workspace, 'node_modules'))))
-      ? await install(workspace)
+    !runsOffHost(input.mode) && (created || !(await exists(join(workspace, 'node_modules'))))
+      ? await installPackages(workspace, (command, args) => installOnHost(workspace, command, args))
       : undefined;
 
   const baseCommit = await git(workspace, [

@@ -107,9 +107,10 @@ Visor asks `visor capabilities` once per CLI build which features it supports, a
 - **Workspaces.** `visor managed` prepares worktrees and dev servers.
 - **Environment checks.** `visor status` checks a repository's env files.
 - **Skills.** `visor skill` installs and updates the [bundled skills](/docs/install/first-launch/#7-skills) for setup and Settings.
+- **VMs.** `visor vm` makes and runs [devvm VMs](/docs/using/vms/) for crons and worktrees.
 - **Deploys.** GitHub's Deploy tab, for a CLI that defines deploys.
 
-Every build offers workspaces, environment checks and skills. An older CLI, or one whose answer this Visor can't read, gets none of this extra UI. Settings, Projects labels the CLI by the name it reports (or its id), and `visor` also selects the worktree provider per repository, shown beside each project.
+Every build offers all of these except deploys. An older CLI offers only what it knew when it was built, and one whose answer this Visor can't read gets none of this extra UI. Settings, Projects labels the CLI by the name it reports (or its id), and `visor` also selects the worktree provider per repository, shown beside each project.
 
 ## Using your own visor
 

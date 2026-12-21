@@ -4,8 +4,8 @@ import type { Mock } from 'bun:test';
 await mock.module('./containers/container', () => ({
   containerCommand: mock(),
   containerExec: mock(),
-  isContainer: mock(),
 }));
+await mock.module('./workspaces/saved-mode', () => ({ savedMode: mock() }));
 await mock.module('./workspaces/worktree', () => ({ prepare: mock() }));
 await mock.module('./vms/vm-workspace', () => ({
   prepareVm: mock(),
@@ -29,7 +29,8 @@ import type { ManagedCommand } from '@visor/shared/cli/managed-protocol';
 import type { ManagedProvider } from './provider';
 
 const { managedReply, runManaged } = await import('./cli');
-const { containerCommand, containerExec, isContainer } = await import('./containers/container');
+const { containerCommand, containerExec } = await import('./containers/container');
+const { savedMode } = await import('./workspaces/saved-mode');
 const { phone, restart, start, stop } = await import('./workspaces/services');
 const { prepare } = await import('./workspaces/worktree');
 const { findGitDir } = await import('./git-dir');
@@ -56,7 +57,7 @@ const input = {
 
 beforeEach(() => {
   vi.resetAllMocks();
-  (isContainer as Mock<typeof isContainer>).mockResolvedValue(false);
+  (savedMode as Mock<typeof savedMode>).mockResolvedValue(undefined);
   (vmFolderOf as Mock<typeof vmFolderOf>).mockResolvedValue(undefined);
   (findGitDir as Mock<typeof findGitDir>).mockResolvedValue('/worktrees/ticket/.git');
   (prepare as Mock<typeof prepare>).mockResolvedValue({
@@ -94,7 +95,7 @@ it('validates restart requests and refuses container restart before any lifecycl
     expect(await reply(provider, 'restart', input)).toEqual(refused());
   }
 
-  (isContainer as Mock<typeof isContainer>).mockResolvedValue(true);
+  (savedMode as Mock<typeof savedMode>).mockResolvedValue('container');
   expect(await reply(provider, 'restart', { workspace: '/worktrees/ticket' })).toEqual(
     refused('only available for host workspaces'),
   );
@@ -110,16 +111,24 @@ it('rejects unsupported container preparation without creating a worktree', asyn
   expect(prepare).not.toHaveBeenCalled();
 });
 
-it('refuses a host prepare of a container worktree with what to do instead', async () => {
-  (isContainer as Mock<typeof isContainer>).mockResolvedValue(true);
-  expect(await reply(provider, 'prepare', { ...input, mode: 'host' })).toEqual(
-    refused('Prepare it in container mode, or use another branch for a host worktree.'),
-  );
-  expect(prepare).not.toHaveBeenCalled();
-});
+it.each([
+  ['container', 'host'],
+  ['container', 'vm'],
+  ['vm', 'host'],
+  ['vm', 'container'],
+] as const)(
+  'refuses to prepare a %s worktree in %s mode, with what to do instead',
+  async (saved, mode) => {
+    (savedMode as Mock<typeof savedMode>).mockResolvedValue(saved);
+    expect(await reply(provider, 'prepare', { ...input, mode })).toEqual(
+      refused(`Prepare it in ${saved} mode, or use another branch for a ${mode} worktree.`),
+    );
+    expect(prepare).not.toHaveBeenCalled();
+  },
+);
 
 it('uses saved mode for lifecycle commands and rejects conflicting mode and port range', async () => {
-  (isContainer as Mock<typeof isContainer>).mockResolvedValue(true);
+  (savedMode as Mock<typeof savedMode>).mockResolvedValue('container');
   await reply(provider, 'stop', { workspace: '/worktrees/ticket' });
   expect(containerCommand).toHaveBeenCalledWith(provider, '/worktrees/ticket', 'stop');
   expect(
@@ -145,15 +154,13 @@ it('routes remove to container cleanup or host stop and returns the removal resu
     result: { removed: true },
   });
   expect(stop).toHaveBeenCalledWith('/worktrees/ticket', undefined);
-  (isContainer as Mock<typeof isContainer>).mockResolvedValue(true);
+  (savedMode as Mock<typeof savedMode>).mockResolvedValue('container');
   await reply(provider, 'remove', { workspace: '/worktrees/ticket' });
   expect(containerCommand).toHaveBeenCalledWith(provider, '/worktrees/ticket', 'remove');
 });
 
 it('keeps a VM worktree in its VM: installs, exec and removal happen there', async () => {
-  (prepareVm as Mock<typeof prepareVm>).mockResolvedValue(
-    'bun install --frozen-lockfile in the VM',
-  );
+  (prepareVm as Mock<typeof prepareVm>).mockResolvedValue('bun install --frozen-lockfile');
 
   expect(await reply(provider, 'prepare', { ...input, mode: 'vm', vm: '/worktrees' })).toEqual({
     ok: true,
@@ -162,9 +169,8 @@ it('keeps a VM worktree in its VM: installs, exec and removal happen there', asy
   expect(prepareVm).toHaveBeenCalledWith('/worktrees/ticket', '/worktrees');
 
   (vmFolderOf as Mock<typeof vmFolderOf>).mockResolvedValue('/worktrees');
-  expect(await reply(provider, 'prepare', { ...input, mode: 'host' })).toEqual(refused('VM mode'));
-
-  (vmExec as Mock<typeof vmExec>).mockResolvedValue({ stdout: '', exitCode: 0 });
+  (savedMode as Mock<typeof savedMode>).mockResolvedValue('vm');
+  (vmExec as Mock<typeof vmExec>).mockResolvedValue({ stdout: '', output: '', exitCode: 0 });
   await reply(provider, 'exec', { workspace: '/worktrees/ticket', argv: ['uname'], cwd: 'apps' });
   expect(vmExec).toHaveBeenCalledWith('/worktrees', '/worktrees/ticket/apps', ['uname']);
   expect(containerExec).not.toHaveBeenCalled();
@@ -179,7 +185,7 @@ it('supports generic dev containers without changing prepare results or saved mo
   await reply(generic, 'prepare', { ...input, mode: 'container' });
   expect(prepare).toHaveBeenCalledWith(generic, { ...input, mode: 'container' });
   expect(containerCommand).toHaveBeenCalledWith(generic, '/worktrees/ticket', 'prepare');
-  (isContainer as Mock<typeof isContainer>).mockResolvedValue(true);
+  (savedMode as Mock<typeof savedMode>).mockResolvedValue('container');
   await reply(generic, 'prepare', input);
   expect(prepare).toHaveBeenLastCalledWith(generic, { ...input, mode: 'container' });
 });
@@ -354,7 +360,7 @@ it('passes host through prepare and both launch modes without changing response 
 
   await reply(provider, 'start', startInput);
   expect(start).toHaveBeenCalledWith(provider, startInput);
-  (isContainer as Mock<typeof isContainer>).mockResolvedValue(true);
+  (savedMode as Mock<typeof savedMode>).mockResolvedValue('container');
   await reply(provider, 'start', startInput);
   expect(containerCommand).toHaveBeenCalledWith(
     provider,
@@ -416,22 +422,26 @@ it('checks the prepared branch as well as the source before any container comman
 it("stops only the given services of a host worktree, and a dev container's whole stack", async () => {
   await reply(provider, 'stop', { workspace: '/worktrees/ticket', services: ['web'] });
   expect(stop).toHaveBeenCalledWith('/worktrees/ticket', ['web']);
-  (isContainer as Mock<typeof isContainer>).mockResolvedValue(true);
+  (savedMode as Mock<typeof savedMode>).mockResolvedValue('container');
   expect(
     await reply(provider, 'stop', { workspace: '/worktrees/ticket', services: ['web'] }),
   ).toEqual(refused('A dev container stops as a whole'));
   expect(containerCommand).not.toHaveBeenCalled();
 });
 
-it('starts phone mode with the exact input and rejects containers before launch', async () => {
+it('starts phone mode with the exact input and rejects containers and VMs before launch', async () => {
   const input = { workspace: '/worktrees/ticket', service: 'web-client' };
 
   await reply(provider, 'phone', input);
   expect(phone).toHaveBeenCalledWith(provider, input);
   (phone as Mock<typeof phone>).mockClear();
-  (isContainer as Mock<typeof isContainer>).mockResolvedValue(true);
+  (savedMode as Mock<typeof savedMode>).mockResolvedValue('container');
   expect(await reply(provider, 'phone', input)).toEqual(
     refused("Phone mode isn't available for dev container worktrees yet."),
+  );
+  (savedMode as Mock<typeof savedMode>).mockResolvedValue('vm');
+  expect(await reply(provider, 'phone', input)).toEqual(
+    refused("Phone mode isn't available for VM worktrees yet."),
   );
   expect(phone).not.toHaveBeenCalled();
   expect(containerCommand).not.toHaveBeenCalled();

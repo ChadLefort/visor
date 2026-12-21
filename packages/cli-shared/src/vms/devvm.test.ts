@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { execa } from 'execa';
 
-import { listVms, vmExec } from './devvm';
+import { listVms, serveDesktop, vmExec } from './devvm';
 import type { DevvmRun } from './devvm';
 
 let folder = '';
@@ -16,7 +16,9 @@ beforeEach(async () => {
 
 afterEach(() => rm(folder, { recursive: true, force: true }));
 
-const listing = (status = 'Running') =>
+type FakeVm = { status?: string; image?: string };
+
+const listing = ({ status = 'Running', image = 'docker+desktop' }: FakeVm) =>
   JSON.stringify({
     version: 1,
     vms: [
@@ -26,17 +28,19 @@ const listing = (status = 'Running') =>
         status,
         git: 'clone',
         net: 'allowlist',
-        image: 'docker+desktop',
+        image,
       },
     ],
   });
 
 let printed = '';
 
-const fakeVm = (status?: string) =>
+const fakeVm = (vm: FakeVm = {}) =>
   mock<DevvmRun>(async (command, args, options) => {
     if (command === 'devvm') {
-      return { stdout: args[0] === 'ls' ? listing(status) : '', exitCode: 0 };
+      const stdout = args[0] === 'ls' ? listing(vm) : '';
+
+      return { stdout, output: stdout, exitCode: 0 };
     }
 
     const remote = args.at(-1) ?? '';
@@ -58,11 +62,11 @@ const fakeVm = (status?: string) =>
 
     printed = result.stdout;
 
-    return { stdout: '', exitCode: result.exitCode ?? 2 };
+    return { stdout: '', output: '', exitCode: result.exitCode ?? 2 };
   });
 
 it('lists VMs by the folder each mounts, with a desktop when their image has its layer', async () => {
-  const run = fakeVm('Stopped');
+  const run = fakeVm({ status: 'Stopped' });
 
   expect(await listVms(run)).toEqual([
     {
@@ -106,4 +110,13 @@ it('refuses a folder without a VM and a cwd the VM cannot see', async () => {
   );
   await expect(vmExec(folder, tmpdir(), ['true'], {}, run)).rejects.toThrow("isn't inside");
   expect(run.mock.calls.some(([command]) => command === 'ssh')).toBe(false);
+});
+
+it('says how to give a VM a desktop when its image has none', async () => {
+  const onReady = mock();
+
+  await expect(serveDesktop(folder, onReady, fakeVm({ image: 'docker' }))).rejects.toThrow(
+    `Run devvm layer add desktop in ${folder}`,
+  );
+  expect(onReady).not.toHaveBeenCalled();
 });

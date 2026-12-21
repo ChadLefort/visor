@@ -13,21 +13,12 @@ afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();
 });
 
-const fakeCli = async (desktop: boolean) => {
+const fakeCli = async () => {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'vm-desktop-')));
   const folder = join(root, 'vm');
   const binary = join(root, 'visor');
   const starts = join(root, 'starts');
-
-  const vm = {
-    name: 'devvm-vm-1a2b',
-    folder,
-    running: true,
-    clone: false,
-    network: 'allowlist',
-    image: desktop ? 'desktop' : 'base',
-    desktop,
-  };
+  const refusing = join(root, 'refusing');
 
   const reply = (result: unknown) => singleQuote(JSON.stringify({ ok: true, result }));
 
@@ -36,9 +27,12 @@ const fakeCli = async (desktop: boolean) => {
     [
       '#!/bin/sh',
       'case "$2" in',
-      `  list) cat > /dev/null; printf '%s\\n' ${reply([vm])} ;;`,
       `  stop) cat > /dev/null; printf '%s\\n' ${reply({ stopped: true })} ;;`,
       `  desktop) echo started >> ${singleQuote(starts)}`,
+      `    if [ -e ${singleQuote(refusing)} ]; then`,
+      `      printf '%s\\n' ${singleQuote(JSON.stringify({ ok: false, error: 'No desktop yet.' }))}`,
+      '      exit 1',
+      '    fi',
       `    printf '%s\\n' ${reply({ host: '127.0.0.1', port: 5901, password: 'abcdefgh' })}`,
       '    exec cat > /dev/null ;;',
       'esac',
@@ -60,11 +54,11 @@ const fakeCli = async (desktop: boolean) => {
   const started = async () =>
     (await readFile(starts, 'utf8').catch(() => '')).split('\n').filter(Boolean).length;
 
-  return { vms: createVms(root), folder, started };
+  return { vms: createVms(root), folder, refusing, started };
 };
 
 test("a VM's desktop starts one relay for every caller, and a new one once the VM stops", async () => {
-  const { vms, folder, started } = await fakeCli(true);
+  const { vms, folder, started } = await fakeCli();
   const [first, second] = await Promise.all([vms.desktop(folder), vms.desktop(folder)]);
 
   expect(first).toEqual({ host: '127.0.0.1', port: 5901, password: 'abcdefgh' });
@@ -79,9 +73,20 @@ test("a VM's desktop starts one relay for every caller, and a new one once the V
   await vms.act('stop', folder);
 });
 
-test('a VM without the desktop layer is refused without starting a relay', async () => {
-  const { vms, folder, started } = await fakeCli(false);
+test('a desktop the CLI refuses says why, and the next open tries again', async () => {
+  const { vms, folder, refusing } = await fakeCli();
 
-  await expect(vms.desktop(folder)).rejects.toThrow('devvm layer add desktop');
-  expect(await started()).toBe(0);
+  await Bun.write(refusing, '');
+  await expect(vms.desktop(folder)).rejects.toThrow('No desktop yet.');
+
+  await rm(refusing);
+  expect(await vms.desktop(folder)).toMatchObject({ port: 5901 });
+
+  await vms.act('stop', folder);
+});
+
+test("a visor that can't answer about VMs says so instead of failing on its output", async () => {
+  const { vms } = await fakeCli();
+
+  await expect(vms.list()).rejects.toThrow("didn't answer about VMs");
 });

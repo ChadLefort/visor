@@ -5,7 +5,7 @@ import type { Context } from '@earendil-works/chord/context';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation, ConversationId, Harness, Tx } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
-import { isChat } from '@visor/shared/chats/ticket';
+import { isChat, runsOffHost } from '@visor/shared/chats/ticket';
 import type { Ticket, TicketService, WorkspaceRuntime } from '@visor/shared/chats/ticket';
 import type { ManagedEndpoint, ManagedService } from '@visor/shared/cli/managed-services';
 import { ticketHost } from '@visor/shared/cli/managed-workspace';
@@ -23,6 +23,12 @@ import type { ManagedCli } from './managed-cli';
 import { installPushHook } from './push-hook';
 
 const logger = getLogger(['visor', 'workspaces', 'managed']);
+
+export const RUNTIME_NAMES: Record<WorkspaceRuntime, string> = {
+  host: 'the host',
+  container: 'a dev container',
+  vm: 'a VM',
+};
 
 type WorkspaceRequest = {
   key: string;
@@ -289,7 +295,7 @@ const removeUnfinished = async (
   }
 
   const cli = cliFor(options, claimed.sourceRepo);
-  const action = claimed.mode && claimed.mode !== 'host' ? cli.remove : cli.stop;
+  const action = runsOffHost(claimed.mode) ? cli.remove : cli.stop;
 
   try {
     await action(claimed.workspace, context.abortSignal);
@@ -360,7 +366,7 @@ const abandon = async (
   error: unknown,
   context: Context,
 ): Promise<never> => {
-  if (input.mode !== 'host') {
+  if (runsOffHost(input.mode)) {
     const workspace = join(input.root, input.name);
     const cli = cliFor(state.options, input.sourceRepo);
 
@@ -392,7 +398,7 @@ const createWorktree = async (
   const mode = input.mode;
 
   // Prepare can start infrastructure before returning, so even a failed prepare needs cleanup.
-  if (mode !== 'host') state.started.add(owner);
+  if (runsOffHost(mode)) state.started.add(owner);
 
   progress('Creating the worktree and installing dependencies');
 
@@ -446,9 +452,9 @@ const prepare = async (
   if (moving && live) {
     await refuseHeld(state.options, owner, checkedOut, request.branch, context);
 
-    if (existing?.mode && existing.mode !== 'host') {
+    if (existing?.mode && runsOffHost(existing.mode)) {
       throw new ManagedError(
-        `This conversation's worktree runs in a ${existing.mode === 'vm' ? 'VM' : 'dev container'}, so it can't move to ${checkedOut}. Remove it first.`,
+        `This conversation's worktree runs in ${RUNTIME_NAMES[existing.mode]}, so it can't move to ${checkedOut}. Remove it first.`,
       );
     }
 
@@ -499,10 +505,26 @@ const stopReason = (error: unknown) => {
   return /[.!?]$/.test(line) ? line : `${line}.`;
 };
 
-const stopFailure = (workspace: string, mode: WorkspaceRuntime, error: unknown) =>
-  mode === 'container'
-    ? `Visor couldn't stop the containers for ${workspace}. ${stopReason(error)} They may still be running; Docker Desktop lists them. Try again to remove it anyway.`
-    : `Visor couldn't stop the dev servers in ${workspace}. ${stopReason(error)} They may still be running: run visor ports to list them and visor kill with a port to stop one. Try again to remove it anyway.`;
+const STOP_FAILURES: Record<WorkspaceRuntime, { what: string; next: string }> = {
+  host: {
+    what: 'stop the dev servers in',
+    next: 'They may still be running: run visor ports to list them and visor kill with a port to stop one.',
+  },
+  container: {
+    what: 'stop the containers for',
+    next: 'They may still be running; Docker Desktop lists them.',
+  },
+  vm: {
+    what: 'clean up the VM for',
+    next: 'Its dev servers or VM may still be running: run visor ports and devvm ls to list them.',
+  },
+};
+
+const stopFailure = (workspace: string, mode: WorkspaceRuntime, error: unknown) => {
+  const { what, next } = STOP_FAILURES[mode];
+
+  return `Visor couldn't ${what} ${workspace}. ${stopReason(error)} ${next} Try again to remove it anyway.`;
+};
 
 // Stopping is cleanup on the way out, so Remove refuses once, saying what may still run, and the
 // next Remove goes ahead whether or not the services stop then.
@@ -514,7 +536,7 @@ const stopServices = async (
   context: Context,
 ) => {
   const cli = cliFor(state.options, doc.sourceRepo);
-  const action = remove && doc.mode && doc.mode !== 'host' ? cli.remove : cli.stop;
+  const action = remove && runsOffHost(doc.mode) ? cli.remove : cli.stop;
 
   try {
     await action(doc.workspace, context.abortSignal);
@@ -545,7 +567,7 @@ const stop = async (
 
   if (!doc?.sourceRepo || !doc.workspace) return;
 
-  if (!doc.services?.length && doc.mode !== 'container') {
+  if (!doc.services?.length && !runsOffHost(doc.mode)) {
     const item = (await options.harness().snapshot(ItemDoc, owner, context))?.item;
 
     if (!item?.phone?.length) return;

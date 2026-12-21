@@ -231,6 +231,10 @@ it('keeps a named worktree eligible for either runtime', async () => {
   await saveRouting(root, undefined, root);
   expect(await describeWorkspace(root)).toEqual({ mode: 'new' });
 
+  await writeFile(join(await gitDir(root), 'managed-vm.json'), JSON.stringify({ folder: root }));
+  expect(await describeWorkspace(root)).toEqual({ mode: 'vm' });
+  await rm(join(await gitDir(root), 'managed-vm.json'));
+
   await writeFile(join(await gitDir(root), 'managed-container.json'), '{}');
   expect(await describeWorkspace(root)).toEqual({ mode: 'container' });
 });

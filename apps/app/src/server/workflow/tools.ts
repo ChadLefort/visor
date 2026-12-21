@@ -3,7 +3,7 @@ import { StringEnum } from '@earendil-works/pi-ai';
 import { configure, defineTool } from '@earendil-works/pi-durable';
 import type { ConversationId, ToolExecutionApi, Tx } from '@earendil-works/pi-durable';
 import { arr, bool, obj, opt, str } from '@earendil-works/pi-schema';
-import { hasStages, isChat } from '@visor/shared/chats/ticket';
+import { hasStages, isChat, WorkspaceRuntimeSchema } from '@visor/shared/chats/ticket';
 import type { WorkspaceRuntime } from '@visor/shared/chats/ticket';
 import { BRANCH_NAME, PULL_REQUEST_IN_TEXT } from '@visor/shared/github/github';
 import { JIRA_KEY } from '@visor/shared/jira/jira-panel';
@@ -22,6 +22,7 @@ import { ticketProjects } from '~/server/jira/ticket-projects';
 import { splitWait } from '~/server/orchestration/stages';
 import type { ReadSettings } from '~/server/settings/repository';
 import { textOutput } from '~/server/tools/text-output';
+import { RUNTIME_NAMES } from '~/server/workspaces/managed';
 import type { Workspaces } from '~/server/workspaces/managed';
 
 import { clearCompletedTodos } from './checklist';
@@ -252,8 +253,6 @@ const workspaceReport = (
   ].join('\n');
 };
 
-const RUNTIME_NAMES = { host: 'the host', container: 'a dev container', vm: 'a VM' } as const;
-
 // The owner asked for a runtime in words rather than in the app; it's theirs until a worktree exists.
 const chooseRuntime = (api: ToolExecutionApi, runtime: WorkspaceRuntime, context: Context) =>
   api.commit(async (tx) => {
@@ -296,7 +295,7 @@ const prepareWorkspaceTool = (workspaces: () => Workspaces, readWorkflows: ReadW
     parameters: obj({
       branch: str({ pattern: BRANCH_NAME.source }),
       services: arr(str({ maxLength: 60 }), { maxItems: 10 }),
-      runtime: opt(StringEnum(['host', 'container', 'vm'] as const)),
+      runtime: opt(StringEnum(WorkspaceRuntimeSchema.options)),
     }),
     execute: async (args, api, context) => {
       await refuseSubagent(api, api.conversationId, 'prepare_workspace', context);

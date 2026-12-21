@@ -62,6 +62,37 @@ test.each([false, true])(
 );
 
 test.each([
+  [['workspaces', 'vms'], true, true],
+  [['workspaces', 'vms'], false, false],
+  [['workspaces'], true, false],
+] as const)(
+  'VMs show only when the CLI offers them and devvm is installed (%j, %p)',
+  async (offered, installed, shown) => {
+    const app = await openFixtureApplication({
+      config: await testConfig(),
+      storage: new MemoryStorage(),
+      modelOptions: createFixtureModels().options,
+      cliCapabilities: async () => ({
+        status: 'ready',
+        cli: { id: 'outside', version: '0.3.0' },
+        capabilities: [...offered],
+        others: [],
+      }),
+    });
+
+    cleanups.push(() => app.close());
+
+    const which = Bun.which;
+
+    spyOn(Bun, 'which').mockImplementation((command, options) =>
+      command === 'devvm' ? (installed ? '/fixture/devvm' : null) : which(command, options),
+    );
+
+    expect((await app.installedTools()).vm).toBe(shown);
+  },
+);
+
+test.each([
   [
     {
       status: 'ready',

@@ -5,12 +5,13 @@ import type { ManagedClient } from '@visor/cli-shared/managed/client';
 import { DEVCONTAINER_CONFIGS } from '@visor/cli-shared/managed/containers/devcontainer';
 import { exists } from '@visor/cli-shared/managed/files';
 import { describeWorkspace } from '@visor/cli-shared/managed/workspaces/services';
+import type { WorkspaceRuntime } from '@visor/shared/chats/ticket';
 import type { ManagedResult } from '@visor/shared/cli/managed-protocol';
 
 import { listWorktrees } from '../worktrees/git';
 import type { Worktree } from '../worktrees/git';
 
-export type WorktreeMode = 'container' | 'host' | 'new';
+export type WorktreeMode = WorkspaceRuntime | 'new';
 
 export type DevWorktree = Worktree & {
   mode: WorktreeMode;

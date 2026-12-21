@@ -107,8 +107,13 @@ export const WorkspaceRuntimeSchema = z.enum(['host', 'container', 'vm']);
 
 export type WorkspaceRuntime = z.infer<typeof WorkspaceRuntimeSchema>;
 
+export const runsOffHost = (runtime: WorkspaceRuntime = 'host') => runtime !== 'host';
+
 export const WorkspaceRuntimeInputSchema = z.strictObject({
   workspaceRuntime: z.optional(WorkspaceRuntimeSchema),
+});
+
+export const ChatRuntimeInputSchema = z.extend(WorkspaceRuntimeInputSchema, {
   vm: z.optional(z.string().check(z.startsWith('/'))),
 });
 

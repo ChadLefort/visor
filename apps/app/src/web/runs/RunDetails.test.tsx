@@ -19,6 +19,7 @@ import { RunHeader } from './RunHeader';
 test.each([
   ['host', true],
   ['container', false],
+  ['vm', false],
 ] as const)('a %s worktree offers its app on a phone: %p', async (mode, offered) => {
   const snapshot = activitySnapshot('waiting', '2026-01-01T00:00:00Z');
 

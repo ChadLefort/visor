@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { runsOffHost } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { IMAGE_REFS_HEADERS } from '@visor/shared/images/attachments';
 import { call } from '@visor/ui/api';
@@ -39,7 +40,7 @@ export const usePhone = (ticket: Ticket) => {
     ({ service, kind }) =>
       ticket.workspace &&
       ticket.branch &&
-      ticket.workspaceRuntime !== 'container' &&
+      !runsOffHost(ticket.workspaceRuntime) &&
       !ticket.container &&
       kind === 'client' &&
       !ticket.phone?.some((entry) => entry.service === service),

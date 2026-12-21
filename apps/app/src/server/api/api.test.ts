@@ -333,6 +333,25 @@ const ticketActionTests = () => {
 };
 
 const jiraStartActionTests = () => {
+  it("refuses a chosen VM for an assigned ticket's Start, which makes its own", async () => {
+    const { app, request, login } = await start();
+    const cookie = await login();
+
+    spyOn(app.jira, 'readAssignedJiraTickets').mockResolvedValue([
+      { key: 'PROJ-1234', summary: 'Fixture', description: '' },
+    ]);
+
+    const createTicket = spyOn(app.jira, 'createTicket').mockRejectedValue(new Error('started'));
+
+    const response = await request('/api/jira/PROJ-1234/start', cookie, 'POST', {
+      workspaceRuntime: 'vm',
+      vm: '/fixture/vm',
+    });
+
+    expect(response.status).toBe(400);
+    expect(createTicket).not.toHaveBeenCalled();
+  });
+
   it.each([
     [new ManagedError('Setup files must stay inside the repository: ../x'), 409],
     [new RequestError('unavailable', 'The configured model is unavailable.'), 503],

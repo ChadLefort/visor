@@ -109,18 +109,27 @@ const Pick = ({ controller }: StepProps) => {
   );
 };
 
-const HostWorktree = ({ controller, worktree }: StepProps & { worktree: DevWorktree }) => {
+const ELSEWHERE = {
+  host: {
+    title: 'runs on the host',
+    reason: 'It has packages installed or managed services run on the host',
+  },
+  vm: { title: 'runs in a VM', reason: 'Its packages are installed in its VM' },
+};
+
+const WorktreeElsewhere = ({ controller, worktree }: StepProps & { worktree: DevWorktree }) => {
   const hex = useHex();
+
+  const { title, reason } = ELSEWHERE[worktree.mode === 'vm' ? 'vm' : 'host'];
 
   return (
     <Screen hints={MENU_KEYS}>
       <text fg={hex.warn} attributes={TextAttributes.BOLD}>
-        {`${icons.warning}  ${worktree.name} runs on the host`}
+        {`${icons.warning}  ${worktree.name} ${title}`}
       </text>
       <text fg={hex.secondary}>
-        It has packages installed or managed services run on the host, and a worktree keeps the
-        runtime it started with, so it can't move into a dev container. Start one in a new worktree,
-        or remove this one and set it up again.
+        {reason}, and a worktree keeps the runtime it started with, so it can't move into a dev
+        container. Start one in a new worktree, or remove this one and set it up again.
       </text>
       <SelectMenu
         onBack={controller.toPick}
@@ -309,8 +318,8 @@ const WorktreeStep = ({ controller, worktree }: StepProps & { worktree: DevWorkt
   const { state } = controller;
 
   switch (state.step) {
-    case 'host':
-      return <HostWorktree controller={controller} worktree={worktree} />;
+    case 'elsewhere':
+      return <WorktreeElsewhere controller={controller} worktree={worktree} />;
     case 'services':
       return <Services controller={controller} worktree={worktree} />;
     case 'generic-config':

@@ -42,6 +42,13 @@ const setWorkspaceRuntime = async (
       throw new RequestError('invalid-request', 'Only chats can change their workspace runtime.');
     }
 
+    if (item.sandboxed) {
+      throw new RequestError(
+        'invalid-request',
+        "A sandboxed chat runs in its cron's VM, so it has no workspace runtime to change.",
+      );
+    }
+
     const workspace = await tx.doc(WorkspaceDoc, conversation.id);
 
     if (item.workspace || workspace.workspace) {

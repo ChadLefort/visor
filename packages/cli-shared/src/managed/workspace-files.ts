@@ -7,6 +7,7 @@ export const workspaceFilesIn = (directory: string) => ({
   state: join(directory, 'managed.json'),
   routing: join(directory, 'managed-routing.json'),
   container: join(directory, 'managed-container.json'),
+  vm: join(directory, 'managed-vm.json'),
   compose: join(directory, 'managed-compose.json'),
   devcontainer: join(directory, 'devcontainer.json'),
   containerLog: join(directory, 'managed-container.log'),

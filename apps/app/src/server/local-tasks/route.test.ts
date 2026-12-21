@@ -11,7 +11,7 @@ import { openApplication } from '~/server/runtime/application';
 import { createFixtureModels } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 import { createMemorySettings } from '~/server/settings/settings.fixture';
-import { WorkspaceDoc } from '~/server/workflow/documents';
+import { requireItem, WorkspaceDoc } from '~/server/workflow/documents';
 
 const cleanups: (() => Promise<void>)[] = [];
 
@@ -180,4 +180,24 @@ it('chat runtime changes are owner-only and stop when a worktree is recorded', a
   }, BACKGROUND_CONTEXT);
   expect((await request(path, cookie, { workspaceRuntime: 'host' })).status).toBe(409);
   expect((await app.conversations.snapshot(chat.key)).ticket.workspaceRuntime).toBe('container');
+});
+
+it("a sandboxed cron chat keeps its cron's VM when asked to change runtime", async () => {
+  const { app, request, cookie, owner } = await fixture();
+  const chat = await app.chats.createChat({ content: 'Hello', mode: 'folder' }, owner);
+  const id = await app.conversations.conversationId(chat.key);
+
+  await app.harness.commit(async (tx) => {
+    Object.assign(await requireItem(tx, id), { sandboxed: true, vm: '/fixture/cron-vm' });
+  }, BACKGROUND_CONTEXT);
+
+  const asked = await request(`/api/tickets/${chat.key}/workspace-runtime`, cookie, {
+    workspaceRuntime: 'vm',
+    vm: '/fixture/other-vm',
+  });
+
+  expect(asked.status).toBe(400);
+  expect(
+    await app.harness.commit(async (tx) => (await requireItem(tx, id)).vm, BACKGROUND_CONTEXT),
+  ).toBe('/fixture/cron-vm');
 });

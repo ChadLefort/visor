@@ -27,7 +27,7 @@ type DevContainerStep =
   | 'load-error'
   | 'pick'
   | 'create'
-  | 'host'
+  | 'elsewhere'
   | 'services'
   | 'generic-config'
   | 'running'
@@ -179,7 +179,9 @@ export const useDevContainers = ({ onBack, onNavigate }: UseDevContainersOptions
 
     if (!worktree) return;
 
-    if (worktree.mode === 'host') return update({ step: 'host', selected: worktree });
+    if (worktree.mode === 'host' || worktree.mode === 'vm') {
+      return update({ step: 'elsewhere', selected: worktree });
+    }
 
     if (worktree.mode === 'container') {
       return update({ step: 'manage', selected: worktree, flash: '', notes: [] });

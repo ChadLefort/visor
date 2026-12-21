@@ -11,7 +11,8 @@ import { execa } from 'execa';
 import type { ManagedProvider } from '../provider';
 import { readRouting, saveRouting } from '../proxy/proxy';
 import { workspaceFiles } from '../workspace-files';
-import { containerCommand, containerExec, isContainer } from './container';
+import { savedMode } from '../workspaces/saved-mode';
+import { containerCommand, containerExec } from './container';
 import type { ContainerRun } from './run';
 
 const originalEnv = { ...process.env };
@@ -123,7 +124,7 @@ describe('container managed lifecycle', () => {
       'stop',
     ]);
     expect(JSON.parse(await readFile(files.container, 'utf8')).initialized).toBe(true);
-    expect(await isContainer(workspace)).toBe(true);
+    expect(await savedMode(workspace)).toBe('container');
     expect(await containerCommand(provider, workspace, 'status', [], run)).toEqual<unknown>({
       running: false,
       services: [],
@@ -186,7 +187,7 @@ describe('container managed lifecycle', () => {
     await expect(containerCommand(provider, workspace, 'stop', [], run)).rejects.toThrow(
       'Docker down',
     );
-    expect(await isContainer(workspace)).toBe(true);
+    expect(await savedMode(workspace)).toBe('container');
   });
 
   it('requires stop before changing a running service set', async () => {
@@ -210,7 +211,7 @@ it('does not replace a host-managed workspace', async () => {
     'already ran on the host',
   );
   expect(run).not.toHaveBeenCalled();
-  expect(await isContainer(workspace)).toBe(false);
+  expect(await savedMode(workspace)).toBeUndefined();
 });
 
 it('reuses initialized volumes on start after stop and only passes credentials to install', async () => {

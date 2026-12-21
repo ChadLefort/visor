@@ -18,6 +18,7 @@ export const CLI_CAPABILITIES = [
   'environment-check',
   'phone',
   'skills',
+  'vms',
 ] as const;
 
 export type CliCapability = (typeof CLI_CAPABILITIES)[number];

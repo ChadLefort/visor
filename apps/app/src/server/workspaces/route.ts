@@ -1,5 +1,5 @@
 import { RepositoryInputSchema } from '@visor/shared/chats/conversation';
-import { PhoneInputSchema, WorkspaceRuntimeInputSchema } from '@visor/shared/chats/ticket';
+import { ChatRuntimeInputSchema, PhoneInputSchema } from '@visor/shared/chats/ticket';
 import { wantsImageRefs } from '@visor/shared/images/attachments';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';
 import { Hono } from 'hono';
@@ -12,7 +12,7 @@ import type { Application } from '~/server/runtime/application.ts';
 
 export const createWorkspaceRoutes = (app: Application['workspaces']) =>
   new Hono<ApiEnv>()
-    .post(`${TICKET}/workspace-runtime`, jsonBody(WorkspaceRuntimeInputSchema), async (c) =>
+    .post(`${TICKET}/workspace-runtime`, jsonBody(ChatRuntimeInputSchema), async (c) =>
       c.json(
         await app.setWorkspaceRuntime(
           c.req.param('key'),

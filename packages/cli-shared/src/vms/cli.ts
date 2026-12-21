@@ -1,9 +1,9 @@
 import { ownKey } from '@visor/shared/object-keys';
 import { VmRequests, VmResults } from '@visor/shared/vms/vm-protocol';
-import type { VmCommand } from '@visor/shared/vms/vm-protocol';
+import type { VmCommand, VmRequest } from '@visor/shared/vms/vm-protocol';
+import * as z from 'zod/mini';
 
-import { readJsonInput } from '../cli/json-input';
-import { errorMessage } from '../error-message';
+import { commandError, failExec, readJsonInput } from '../cli/json-command';
 import {
   createVm,
   fetchClone,
@@ -17,71 +17,61 @@ import {
   vmExec,
 } from './devvm';
 
-const runVmCommand = async (command: VmCommand, input: unknown) => {
-  switch (command) {
-    case 'list':
-      return listVms();
-    case 'create': {
-      const { folder, ...options } = VmRequests.create.parse(input);
+type Answered = Exclude<VmCommand, 'desktop' | 'exec'>;
 
-      return createVm(folder, options);
-    }
-    case 'start':
-      return startVm(VmRequests.start.parse(input).folder);
-    case 'stop':
-      return stopVm(VmRequests.stop.parse(input).folder);
-    case 'restart':
-      return restartVm(VmRequests.restart.parse(input).folder);
-    case 'rebuild':
-      return rebuildVm(VmRequests.rebuild.parse(input).folder);
-    case 'remove':
-      return removeVm(VmRequests.remove.parse(input).folder);
-    case 'fetch':
-      return fetchClone(VmRequests.fetch.parse(input).folder);
-    case 'desktop':
-      throw new Error('A desktop serves until it stops, so it has no single result.');
-    case 'exec': {
-      const { folder, cwd, argv, detached } = VmRequests.exec.parse(input);
+const REQUESTS: { [C in VmCommand]: z.core.$ZodType<VmRequest<C>> } = VmRequests;
 
-      return (await vmExec(folder, cwd, argv, { detached })).exitCode;
-    }
+const ANSWERS: { [C in Answered]: (input: VmRequest<C>) => Promise<unknown> } = {
+  list: () => listVms(),
+  create: (input) => createVm(input),
+  start: ({ folder }) => startVm(folder),
+  stop: ({ folder }) => stopVm(folder),
+  restart: ({ folder }) => restartVm(folder),
+  rebuild: ({ folder }) => rebuildVm(folder),
+  remove: ({ folder }) => removeVm(folder),
+  fetch: ({ folder }) => fetchClone(folder),
+};
+
+const writeReply = (reply: { ok: true; result: unknown } | { ok: false; error: string }) =>
+  process.stdout.write(`${JSON.stringify(reply)}\n`);
+
+const answer = async <C extends Answered>(command: C, input: unknown) => {
+  const result = await ANSWERS[command](z.parse(REQUESTS[command], input));
+
+  writeReply({ ok: true, result: VmResults[command].parse(result) });
+
+  return 0;
+};
+
+const execInVm = async (inline?: string) => {
+  try {
+    const { folder, cwd, argv, detached } = VmRequests.exec.parse(await readJsonInput(inline));
+
+    return VmResults.exec.parse((await vmExec(folder, cwd, argv, { detached })).exitCode);
+  } catch (error) {
+    return failExec(error);
   }
 };
 
-export const runVm = async (args: string[]) => {
-  const command = args[0] === undefined ? undefined : ownKey(VmRequests, args[0]);
+export const runVm = async ([name = '', inline, ...rest]: string[]) => {
+  const command = ownKey(VmRequests, name);
+
+  if (command === 'exec') return execInVm(inline);
 
   try {
-    const inline =
-      (command === 'exec' || command === 'desktop') && args.length === 2 ? args[1] : undefined;
-
-    if (!command || (args.length !== 1 && inline === undefined)) {
-      throw new Error(`Usage: vm <${Object.keys(VmRequests).join('|')}>`);
+    if (!command || rest.length) {
+      throw new Error(`Usage: vm <${Object.keys(VmRequests).join('|')}> [json]`);
     }
 
-    const input = inline === undefined ? await readJsonInput() : (JSON.parse(inline) as unknown);
+    const input = await readJsonInput(inline);
 
-    if (command === 'desktop') {
-      return await serveDesktop(VmRequests.desktop.parse(input).folder, (desktop) => {
-        process.stdout.write(`${JSON.stringify({ ok: true, result: desktop })}\n`);
-      });
-    }
+    if (command !== 'desktop') return await answer(command, input);
 
-    const result = VmResults[command].parse(await runVmCommand(command, input));
-
-    if (command === 'exec') return Number(result);
-
-    process.stdout.write(`${JSON.stringify({ ok: true, result })}\n`);
-
-    return 0;
+    return await serveDesktop(VmRequests.desktop.parse(input).folder, (desktop) =>
+      writeReply({ ok: true, result: desktop }),
+    );
   } catch (error) {
-    if (command === 'exec') {
-      process.stderr.write(`${errorMessage(error).replaceAll(/[\r\n]+/g, ' ')}\n`);
-
-      return 2;
-    }
-
-    process.stdout.write(`${JSON.stringify({ ok: false, error: errorMessage(error) })}\n`);
+    writeReply({ ok: false, error: commandError(error) });
 
     return 1;
   }

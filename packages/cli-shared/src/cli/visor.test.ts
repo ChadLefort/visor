@@ -46,7 +46,7 @@ it('answers capabilities with its id, name, version and what its hooks add', asy
   expect(readCliCapabilities(JSON.parse(stdout))).toEqual({
     status: 'ready',
     cli: { id: 'outside', version: '9.1.0', name: 'Acme' },
-    capabilities: ['workspaces', 'deploy', 'environment-check', 'skills', 'phone'],
+    capabilities: ['workspaces', 'deploy', 'environment-check', 'skills', 'vms', 'phone'],
     others: [],
   });
 });

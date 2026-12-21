@@ -1,5 +1,5 @@
 import type { WorkspaceRuntime } from '@visor/shared/chats/ticket';
-import { objectKeys } from '@visor/shared/object-keys';
+import { objectKeys, ownKey } from '@visor/shared/object-keys';
 import { IconButton } from '@visor/ui/controls/controls';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { ChevronDown } from 'lucide-react';
@@ -51,7 +51,9 @@ export const WorkspaceRuntimeChoice: React.FC<WorkspaceRuntimeChoiceProps> = ({
           disallowEmptySelection
           selectedKeys={[value]}
           onAction={(key) => {
-            if (key === 'host' || key === 'container' || key === 'vm') onChange(key);
+            const runtime = ownKey(RUNTIMES, String(key));
+
+            if (runtime) onChange(runtime);
           }}
         >
           {objectKeys(RUNTIMES).map((id) => {

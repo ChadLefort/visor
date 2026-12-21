@@ -1,5 +1,6 @@
 import * as z from 'zod/mini';
 
+import { WorkspaceRuntimeSchema } from '../chats/ticket';
 import { ManagedPortRangeSchema } from '../network';
 import {
   ManagedEndpointSchema,
@@ -8,7 +9,7 @@ import {
 } from './managed-services';
 
 const absolute = z.string().check(z.startsWith('/'));
-const mode = z.optional(z.enum(['host', 'container', 'vm']));
+const mode = z.optional(WorkspaceRuntimeSchema);
 const workspace = z.object({ workspace: absolute });
 
 // POSIX worktrees run on macOS and Linux; reject traversal without a Node dependency.

@@ -29,6 +29,7 @@ import {
 } from '../proxy/proxy';
 import type { Routing } from '../proxy/proxy';
 import { workspaceFiles } from '../workspace-files';
+import { savedMode } from '../workspaces/saved-mode';
 import { assertNeverHosted, devcontainerCommand, devcontainerExec } from './devcontainer';
 import { runContainerExec } from './exec';
 import { reportFailure } from './failure';
@@ -72,9 +73,6 @@ const containerFiles = async (workspace: string) => {
 };
 
 type Files = Awaited<ReturnType<typeof containerFiles>>;
-
-export const isContainer = async (workspace: string) =>
-  exists((await containerFiles(workspace)).state);
 
 type Context = {
   provider: ManagedProvider;
@@ -479,7 +477,7 @@ export const containerExec = async (
   cwd = '.',
   run: ContainerRun = runContainer,
 ) => {
-  if (!(await isContainer(workspace))) return hostExec(workspace, argv, cwd);
+  if ((await savedMode(workspace)) !== 'container') return hostExec(workspace, argv, cwd);
 
   const files = await containerFiles(workspace);
   const release = await lockProject(files.project);

@@ -5,6 +5,7 @@ import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { MemoryStorage } from '@earendil-works/pi-durable';
+import type { WorkspaceRuntime } from '@visor/shared/chats/ticket';
 import { defaultWorktreeDirectory } from '@visor/shared/projects/projects';
 
 import type { Application } from '~/server/runtime/application';
@@ -110,9 +111,9 @@ const openApp = async (parent: string, cli: ManagedCli) => {
       workspace: string;
       branch?: string;
       services?: string[];
-      mode?: 'host' | 'container';
+      mode?: WorkspaceRuntime;
     },
-    workspaceRuntime: 'host' | 'container' = 'host',
+    workspaceRuntime: WorkspaceRuntime = 'host',
   ) => {
     await app.jira.createTicket({
       key,
@@ -510,7 +511,7 @@ test('closing while dev servers start waits for them, then stops them', async ()
   expect(calls).toEqual([`stop ${directory}`]);
 });
 
-const modeFixture = async (mode: 'host' | 'container') => {
+const modeFixture = async (mode: WorkspaceRuntime) => {
   const parent = await mkdtemp(join(tmpdir(), 'pi-workspace-mode-'));
   const site = await repository('site', parent);
   const { cli, calls } = fakeCli();
@@ -565,7 +566,7 @@ const modeFixture = async (mode: 'host' | 'container') => {
   return { app, site, owner, workspaces, prepare, requests, starts, calls, folder: directory };
 };
 
-test.each(['host', 'container'] as const)(
+test.each(['host', 'container', 'vm'] as const)(
   '%s mode is fixed at preparation and controls ports and cleanup',
   async (mode) => {
     const {
@@ -588,7 +589,7 @@ test.each(['host', 'container'] as const)(
         service: 'web',
         kind: 'client',
         origin: 'http://proj-1.app.example.localhost',
-        ...(mode === 'host' ? { local: 'http://localhost:3001' } : {}),
+        ...(mode === 'container' ? {} : { local: 'http://localhost:3001' }),
       },
     ]);
     expect((await app.conversations.snapshot('PROJ-1')).ticket.container).toEqual(
@@ -605,7 +606,7 @@ test.each(['host', 'container'] as const)(
     for (const input of starts) {
       expect(input.mode).toBe(mode);
       expect(Object.hasOwn(input, 'host')).toBe(false);
-      expect(Object.hasOwn(input, 'portRange')).toBe(mode === 'host');
+      expect(Object.hasOwn(input, 'portRange')).toBe(mode !== 'container');
     }
 
     await workspaces.close();
@@ -613,7 +614,7 @@ test.each(['host', 'container'] as const)(
     expect((await app.conversations.snapshot('PROJ-1')).ticket.container).toBeUndefined();
     expect(calls).toEqual([`stop ${directory}`]);
     await app.chats.remove('PROJ-1');
-    expect(calls.at(-1)).toBe(`${mode === 'container' ? 'remove' : 'stop'} ${directory}`);
+    expect(calls.at(-1)).toBe(`${mode === 'host' ? 'stop' : 'remove'} ${directory}`);
   },
 );
 
@@ -637,30 +638,33 @@ test('a prepared container with no services starts and stops on shutdown', async
   expect(calls).toEqual([`stop ${directory}`]);
 });
 
-test('Stop leaves a container running like host services, and Remove deletes one without requested services', async () => {
-  const parent = await mkdtemp(join(tmpdir(), 'pi-container-stop-'));
-  const { cli, calls } = fakeCli();
-  const { app, ticket } = await openApp(parent, cli);
-  const directory = await repository('container', parent);
+test.each(['container', 'vm'] as const)(
+  'Stop leaves a %s running like host services, and Remove deletes one without requested services',
+  async (mode) => {
+    const parent = await mkdtemp(join(tmpdir(), 'pi-container-stop-'));
+    const { cli, calls } = fakeCli();
+    const { app, ticket } = await openApp(parent, cli);
+    const directory = await repository('container', parent);
 
-  await ticket('PROJ-1', {
-    sourceRepo: parent,
-    workspace: directory,
-    services: [],
-    mode: 'container',
-  });
-  await ticket('PROJ-2', {
-    sourceRepo: parent,
-    workspace: directory,
-    services: ['web'],
-    mode: 'host',
-  });
-  await app.conversations.stop('PROJ-1');
-  await app.conversations.stop('PROJ-2');
-  expect(calls).toEqual([]);
-  await app.chats.remove('PROJ-1');
-  expect(calls).toEqual([`remove ${directory}`]);
-});
+    await ticket('PROJ-1', {
+      sourceRepo: parent,
+      workspace: directory,
+      services: [],
+      mode,
+    });
+    await ticket('PROJ-2', {
+      sourceRepo: parent,
+      workspace: directory,
+      services: ['web'],
+      mode: 'host',
+    });
+    await app.conversations.stop('PROJ-1');
+    await app.conversations.stop('PROJ-2');
+    expect(calls).toEqual([]);
+    await app.chats.remove('PROJ-1');
+    expect(calls).toEqual([`remove ${directory}`]);
+  },
+);
 
 test('closing during container preparation waits, and a failed one removes what it started', async () => {
   const parent = await mkdtemp(join(tmpdir(), 'pi-container-preparing-'));
@@ -981,7 +985,10 @@ test.each([
   },
 );
 
-test('Remove of a container whose stack would not go names Docker Desktop', async () => {
+test.each([
+  ['container', 'Docker Desktop lists them'],
+  ['vm', 'devvm ls'],
+] as const)('Remove of a %s that would not go says where to look: %s', async (mode, where) => {
   const parent = await mkdtemp(join(tmpdir(), 'visor-remove-container-'));
   const executable = await brokenVisor(parent, 'exit 1');
   const { app, ticket } = await openApp(parent, managedCli(executable));
@@ -991,12 +998,10 @@ test('Remove of a container whose stack would not go names Docker Desktop', asyn
     sourceRepo: directory,
     workspace: directory,
     services: [],
-    mode: 'container',
+    mode,
   });
 
-  await expect(app.chats.remove('PROJ-1')).rejects.toThrow(
-    "Visor couldn't stop the containers for",
-  );
+  await expect(app.chats.remove('PROJ-1')).rejects.toThrow(where);
   await app.chats.remove('PROJ-1');
   expect((await app.dashboard()).tickets).toEqual([]);
 });

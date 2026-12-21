@@ -1,8 +1,4 @@
-import {
-  ManagedReplySchema,
-  ManagedRequests,
-  ManagedResults,
-} from '@visor/shared/cli/managed-protocol';
+import { ManagedRequests, ManagedResults } from '@visor/shared/cli/managed-protocol';
 import type {
   ManagedCommand,
   ManagedRequest,
@@ -12,8 +8,10 @@ import { RequestError } from '@visor/shared/responses';
 import * as z from 'zod/mini';
 
 import { cliExecutable } from '~/server/cli/executable';
+import { readReply } from '~/server/cli/reply';
 import { capture } from '~/server/processes/capture';
 import { BACKEND_ONLY_ENVIRONMENT } from '~/server/processes/environment';
+import { VM_BUILD_TIMEOUT_MS } from '~/server/vms/vm-cli';
 
 export type ManagedCli = {
   services: (sourceRepo: string, signal?: AbortSignal) => Promise<ManagedResult<'services'>>;
@@ -74,12 +72,9 @@ const run = async ({ executable, timeout, signal }: Run, command: string, input:
     throw new ManagedError(`${name} failed: ${ABORTED}`, timer.aborted ? 'timeout' : 'unavailable');
   }
 
-  const line = stdout.trim().split('\n').at(-1) ?? '';
-  let reply: z.infer<typeof ManagedReplySchema>;
+  const reply = readReply(stdout);
 
-  try {
-    reply = ManagedReplySchema.parse(JSON.parse(line));
-  } catch {
+  if (!reply) {
     throw new ManagedError(
       `${name} gave no answer.${stderr ? ` ${stderr.trim().slice(-500)}` : ''}`,
       'unavailable',
@@ -88,7 +83,7 @@ const run = async ({ executable, timeout, signal }: Run, command: string, input:
 
   if (reply.ok) return reply.result;
 
-  throw new ManagedError(reply.error ?? `${name} failed.`, 'refused');
+  throw new ManagedError(reply.error, 'refused');
 };
 
 const requests: { [C in ManagedCommand]: z.core.$ZodType<ManagedRequest<C>> } = ManagedRequests;
@@ -121,7 +116,14 @@ export const managedCli = (
   { stopTimeout = STOP_TIMEOUT_MS }: { stopTimeout?: number } = {},
 ): ManagedCli => ({
   services: (sourceRepo, signal) => call(executable, 'services', { sourceRepo }, signal),
-  prepare: (input, signal) => call(executable, 'prepare', input, signal),
+  prepare: (input, signal) =>
+    call(
+      executable,
+      'prepare',
+      input,
+      signal,
+      input.mode === 'vm' ? VM_BUILD_TIMEOUT_MS + TIMEOUT_MS : TIMEOUT_MS,
+    ),
   start: (input, signal) => call(executable, 'start', input, signal),
   phone: (workspace, service, signal) => call(executable, 'phone', { workspace, service }, signal),
   status: (workspace, signal) => call(executable, 'status', { workspace }, signal, stopTimeout),

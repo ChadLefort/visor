@@ -3,6 +3,7 @@ import { basename, isAbsolute, relative } from 'node:path';
 
 import type { Context } from '@earendil-works/chord/context';
 import type { BashExecution } from '@earendil-works/pi-durable/tools';
+import { runsOffHost } from '@visor/shared/chats/ticket';
 import { ManagedRequests } from '@visor/shared/cli/managed-protocol';
 import { isMissing } from '@visor/shared/fs-errors';
 import { singleQuote } from '@visor/shared/terminal/shell-quote';
@@ -47,14 +48,7 @@ export const prepareWorkspaceExecution = async (
   const owner = await readOwner(api, api.conversationId, context);
   const workspace = await api.snapshot(WorkspaceDoc, owner, context);
 
-  if (
-    workspace?.mode === 'host' ||
-    !workspace?.mode ||
-    !workspace.workspace ||
-    !workspace.sourceRepo
-  ) {
-    return;
-  }
+  if (!workspace?.workspace || !workspace.sourceRepo || !runsOffHost(workspace.mode)) return;
 
   const root = await realpath(workspace.workspace).catch((error: unknown) => {
     if (isMissing(error)) return undefined;
