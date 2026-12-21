@@ -19,7 +19,7 @@ final class HintPanel {
   private var pending: Task<Void, Never>?
   private var monitor: Any?
   private var resizing: (any NSObjectProtocol)?
-  private let host = NSHostingView(rootView: HintBubble(tip: HintTip(label: "", keys: nil)))
+  private let host = NSHostingController(rootView: HintBubble(tip: HintTip(label: "", keys: nil)))
 
   private lazy var panel: NSPanel = {
     let panel = NSPanel(
@@ -32,7 +32,7 @@ final class HintPanel {
     panel.animationBehavior = .none
     panel.isReleasedWhenClosed = false
     panel.collectionBehavior = [.transient, .ignoresCycle, .fullScreenAuxiliary]
-    panel.contentView = host
+    panel.contentView = host.view
 
     return panel
   }()
@@ -73,7 +73,9 @@ final class HintPanel {
     host.rootView = HintBubble(tip: tip)
     panel.appearance = window.effectiveAppearance
 
-    let size = host.fittingSize
+    // oxlint-disable-next-line visor/comments -- fittingSize measures SwiftUI text unwrapped, so long hints were cut
+    // fittingSize lays text out on one unbounded line; proposing the hint's widest width makes long labels wrap.
+    let size = host.sizeThatFits(in: NSSize(width: HintLook.shared.maxWidth, height: .greatestFiniteMagnitude))
     let spot = window.convertToScreen(anchor.convert(anchor.bounds, to: nil))
     let room = (window.screen?.visibleFrame ?? window.frame).intersection(window.frame)
       .insetBy(dx: Self.edge, dy: Self.edge)
