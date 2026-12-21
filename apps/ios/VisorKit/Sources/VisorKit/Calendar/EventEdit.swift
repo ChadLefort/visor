@@ -9,7 +9,7 @@ extension VisorEvent {
   ) -> [String: JSONValue] {
     var body: [String: JSONValue] = [
       "title": .string(title.trimmingCharacters(in: .whitespaces)), "body": .string(notes),
-      "time": time(allDay: allDay, start: start, end: end, zone: zone),
+      "time": time(allDay: allDay, start: start, end: end, zone: event?.time.timeZone ?? zone.identifier),
     ]
 
     if !location.isEmpty { body["location"] = .string(location) }
@@ -48,8 +48,8 @@ extension VisorEvent {
   }
 
   /// An all-day event's days, its end the day after its last as the server counts them, or a timed
-  /// one's instants in the owner's zone.
-  static func time(allDay: Bool, start: Date, end: Date, zone: TimeZone) -> JSONValue {
+  /// one's instants in the zone it belongs to.
+  static func time(allDay: Bool, start: Date, end: Date, zone: String) -> JSONValue {
     if allDay {
       let calendar = Calendar.current
       let first = calendar.startOfDay(for: start)
@@ -64,7 +64,7 @@ extension VisorEvent {
     return .object([
       "kind": .string("timed"), "start": .string(ISO8601.string(start)),
       "end": .string(ISO8601.string(max(end, start.addingTimeInterval(shortest)))),
-      "timeZone": .string(zone.identifier),
+      "timeZone": .string(zone),
     ])
   }
 }

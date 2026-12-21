@@ -73,6 +73,16 @@ private func calendars(_ json: String) throws -> [CalendarInfo] {
   #expect(body["revision"] == nil)
 }
 
+@Test func editingAnEventKeepsItsOwnTimeZone() throws {
+  let event = try JSONDecoder().decode(VisorEvent.self, from: Data(linked.utf8))
+  let start = Date(timeIntervalSince1970: 1_800_000_000)
+  let body = VisorEvent.edit(
+    event, title: "Call", notes: "", location: "", allDay: false, start: start, end: start.addingTimeInterval(3600),
+    zone: try #require(TimeZone(identifier: "Europe/Paris")))
+
+  #expect(body["time"]?.object?["timeZone"] == .string("UTC"))
+}
+
 @Test func anAllDayEventEndsTheDayAfterItsLast() throws {
   let calendar = Calendar.current
   let first = try #require(calendar.date(from: DateComponents(year: 2026, month: 11, day: 21, hour: 15)))
