@@ -185,7 +185,7 @@ const mermaidPage = (title: string, source: string) => `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${Bun.escapeHTML(title)}</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:${ONE_DARK.bg};color:${ONE_DARK.text};font-family:system-ui,sans-serif}.mermaid{padding:24px}.failed{place-content:center}.failed .mermaid{margin:0;white-space:pre-wrap;font:14px/1.5 ui-monospace,Menlo,monospace}.problem{margin:24px 24px 0;color:${ONE_DARK.red}}</style>
+<style>body{box-sizing:border-box;margin:0;min-height:100vh;padding:24px;display:grid;place-items:center;background:${ONE_DARK.bg};color:${ONE_DARK.text};font-family:system-ui,sans-serif}.mermaid{margin:0}.failed{place-content:center}.failed .mermaid{white-space:pre-wrap;font:14px/1.5 ui-monospace,Menlo,monospace}.problem{margin:0 0 24px;color:${ONE_DARK.red}}</style>
 </head>
 <body>
 <pre class="mermaid">${Bun.escapeHTML(source)}</pre>

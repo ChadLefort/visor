@@ -20,28 +20,28 @@ This file lists the third-party software in the `visor` CLI, with the licence te
 | Component | Version | Licence | Copyright |
 | --- | --- | --- | --- |
 | @anthropic-ai/sdk | 0.129.0 | MIT | Copyright 2023 Anthropic, PBC. |
-| @earendil-works/pi-agent-core | 1.8.0 | MIT | Copyright (c) 2025 Mario Zechner |
-| @earendil-works/pi-ai | 1.8.0 | MIT | Copyright (c) 2025 Mario Zechner |
-| @earendil-works/pi-codemode | 1.8.0 | MIT | Copyright (c) 2025 Mario Zechner |
-| @earendil-works/pi-coding-agent | 1.8.0 | MIT | Copyright (c) 2025 Mario Zechner |
-| @earendil-works/pi-mcp | 1.8.0 | MIT | Copyright (c) 2025 Mario Zechner |
-| @earendil-works/pi-schema | 1.8.0 | MIT | Copyright (c) 2025 Mario Zechner |
-| @earendil-works/pi-telemetry | 1.8.0 | MIT | Copyright (c) 2025 Mario Zechner |
-| @earendil-works/pi-tui | 1.8.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-agent-core | 1.10.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-ai | 1.10.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-codemode | 1.10.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-coding-agent | 1.10.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-mcp | 1.10.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-schema | 1.10.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-telemetry | 1.10.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-tui | 1.10.0 | MIT | Copyright (c) 2025 Mario Zechner |
 | @google/genai | 3.6.1 | Apache-2.0 | Not stated |
 | @isaacs/nonrecursive-glob-match | 1.1.0 | BlueOak-1.0.0 | Not stated |
-| @narumitw/pi-tui-kit | 0.75.1 | MIT | Copyright (c) 2026 narumiruna |
-| @narumitw/pi-usage | 0.71.0 | MIT | Copyright (c) 2026 narumiruna |
-| @opentui/core | 0.9.17 | MIT | Copyright (c) 2025 opentui |
-| @opentui/core-darwin-arm64 (darwin-arm64 only) | 0.9.17 | MIT AND LGPL-2.1-or-later | Copyright (c) 2025 opentui; Copyright (C) 1998, 1999 by Lucent Technologies; Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors; Copyright (c) 2026 Jacob Sandlund; Copyright (c) 2008-2009 Bjoern Hoehrmann <bjoern@hoehrmann.de>; Copyright (c) 1991-2025 Unicode, Inc. |
-| @opentui/core-linux-x64 (linux-x64 only) | 0.9.17 | MIT AND LGPL-2.1-or-later | Copyright (c) 2025 opentui; Copyright (C) 1998, 1999 by Lucent Technologies; Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors; Copyright (c) 2026 Jacob Sandlund; Copyright (c) 2008-2009 Bjoern Hoehrmann <bjoern@hoehrmann.de>; Copyright (c) 1991-2025 Unicode, Inc. |
-| @opentui/react | 0.9.17 | MIT | Copyright (c) 2025 opentui |
+| @narumitw/pi-tui-kit | 0.80.0 | MIT | Copyright (c) 2026 なるみ |
+| @narumitw/pi-usage | 0.72.0 | MIT | Copyright (c) 2026 なるみ |
+| @opentui/core | 0.9.19 | MIT | Copyright (c) 2025 opentui |
+| @opentui/core-darwin-arm64 (darwin-arm64 only) | 0.9.19 | MIT AND LGPL-2.1-or-later | Copyright (c) 2025 opentui; Copyright (C) 1998, 1999 by Lucent Technologies; Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors; Copyright (c) 2026 Jacob Sandlund; Copyright (c) 2008-2009 Bjoern Hoehrmann <bjoern@hoehrmann.de>; Copyright (c) 1991-2025 Unicode, Inc. |
+| @opentui/core-linux-x64 (linux-x64 only) | 0.9.19 | MIT AND LGPL-2.1-or-later | Copyright (c) 2025 opentui; Copyright (C) 1998, 1999 by Lucent Technologies; Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors; Copyright (c) 2026 Jacob Sandlund; Copyright (c) 2008-2009 Bjoern Hoehrmann <bjoern@hoehrmann.de>; Copyright (c) 1991-2025 Unicode, Inc. |
+| @opentui/react | 0.9.19 | MIT | Copyright (c) 2025 opentui |
 | @sec-ant/readable-stream | 0.4.1 | MIT | Copyright (c) 2022 Ze-Zheng Wu |
 | @silvia-odwyer/photon-node | 0.3.4 | Apache-2.0 | Copyright 2023, Silvia O'Dwyer |
 | @sindresorhus/merge-streams | 4.0.0 | MIT | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com) |
 | @stablelib/base64 | 1.0.1 | MIT | Copyright (C) 2016 Dmitry Chestnykh |
-| @tanstack/query-core | 5.108.7 | MIT | Copyright (c) 2021-present Tanner Linsley |
-| @tanstack/react-query | 5.108.7 | MIT | Copyright (c) 2021-present Tanner Linsley |
+| @tanstack/query-core | 5.108.9 | MIT | Copyright (c) 2021-present Tanner Linsley |
+| @tanstack/react-query | 5.108.9 | MIT | Copyright (c) 2021-present Tanner Linsley |
 | agent-base | 7.1.4 | MIT | Copyright (c) 2013 Nathan Rajlich <nathan@tootallnate.net> |
 | balanced-match | 4.0.4 | MIT | Not stated |
 | base64-js | 1.5.1 | MIT | Copyright (c) 2014 Jameson Little |
@@ -70,7 +70,7 @@ This file lists the third-party software in the `visor` CLI, with the licence te
 | graceful-fs | 4.2.12 | BlueOak-1.0.0 | Not stated |
 | grok-mermaid | 0.2.3 | Apache-2.0 | Copyright 2023-2026 SpaceXAI; Copyright 2026 Alexey Zaytsev |
 | highlight.js | 10.7.3 | BSD-3-Clause | Copyright (c) 2006, Ivan Sagalaev. |
-| highlight.js | 11.12.0 | BSD-3-Clause | Copyright (c) 2006, Ivan Sagalaev. |
+| highlight.js | 11.13.0 | BSD-3-Clause | Copyright (c) 2006, Ivan Sagalaev. |
 | hosted-git-info | 9.0.3 | ISC | Copyright (c) 2015, Rebecca Turner |
 | https-proxy-agent | 7.0.6 | MIT | Copyright (c) 2013 Nathan Rajlich <nathan@tootallnate.net> |
 | human-signals | 8.0.1 | Apache-2.0 | Copyright 2025 ehmicky <ehmicky@gmail.com> |
@@ -84,7 +84,7 @@ This file lists the third-party software in the `visor` CLI, with the licence te
 | jwa | 2.0.1 | MIT | Copyright (c) 2013 Brian J. Brennan |
 | jws | 4.0.1 | MIT | Copyright (c) 2013 Brian J. Brennan |
 | lovely-mermaid | 0.3.3 | Apache-2.0 | Copyright 2023-2026 SpaceXAI; Copyright 2026 Alexey Zaytsev |
-| lru-cache | 11.5.4 | BlueOak-1.0.0 | Copyright (c) Isaac Z. Schlueter |
+| lru-cache | 11.6.4 | BlueOak-1.0.0 | Copyright (c) Isaac Z. Schlueter |
 | marked | 18.0.11 | MIT | Copyright (c) 2018+, MarkedJS (https://github.com/markedjs/); Copyright (c) 2011-2018, Christopher Jeffrey (https://github.com/chjj/); Copyright © 2004, John Gruber |
 | marked-cjk-friendly | 0.1.2 | MIT | Copyright (c) 2024 Tatsunori Uchino, and authors and contributors of original packages |
 | minimatch | 11.0.9 | BlueOak-1.0.0 | Copyright (c) Isaac Z. Schlueter |
@@ -147,7 +147,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-### @earendil-works/pi-agent-core 1.8.0, @earendil-works/pi-ai 1.8.0, @earendil-works/pi-codemode 1.8.0, @earendil-works/pi-coding-agent 1.8.0, @earendil-works/pi-mcp 1.8.0, @earendil-works/pi-schema 1.8.0, @earendil-works/pi-telemetry 1.8.0, @earendil-works/pi-tui 1.8.0
+### @earendil-works/pi-agent-core 1.10.0, @earendil-works/pi-ai 1.10.0, @earendil-works/pi-codemode 1.10.0, @earendil-works/pi-coding-agent 1.10.0, @earendil-works/pi-mcp 1.10.0, @earendil-works/pi-schema 1.10.0, @earendil-works/pi-telemetry 1.10.0, @earendil-works/pi-tui 1.10.0
 
 Pi-MIT.txt:
 
@@ -383,7 +383,7 @@ Apache License
    limitations under the License.
 ~~~~
 
-### @isaacs/nonrecursive-glob-match 1.1.0, graceful-fs 4.2.12, lru-cache 11.5.4
+### @isaacs/nonrecursive-glob-match 1.1.0, graceful-fs 4.2.12, lru-cache 11.6.4
 
 LICENSE.md:
 
@@ -445,14 +445,14 @@ will be liable to anyone for any damages related to this
 software or this license, under any kind of legal claim.***
 ~~~~
 
-### @narumitw/pi-tui-kit 0.75.1, @narumitw/pi-usage 0.71.0
+### @narumitw/pi-tui-kit 0.80.0, @narumitw/pi-usage 0.72.0
 
 LICENSE:
 
 ~~~~text
 MIT License
 
-Copyright (c) 2026 narumiruna
+Copyright (c) 2026 なるみ
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -473,7 +473,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @opentui/core 0.9.17, @opentui/react 0.9.17
+### @opentui/core 0.9.19, @opentui/react 0.9.19
 
 LICENSE:
 
@@ -501,7 +501,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @opentui/core-darwin-arm64 0.9.17, @opentui/core-linux-x64 0.9.17
+### @opentui/core-darwin-arm64 0.9.19, @opentui/core-linux-x64 0.9.19
 
 LICENSE:
 
@@ -2196,7 +2196,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @tanstack/query-core 5.108.7, @tanstack/react-query 5.108.7
+### @tanstack/query-core 5.108.9, @tanstack/react-query 5.108.9
 
 LICENSE:
 
@@ -3126,7 +3126,7 @@ Copyright 2026 Alexey Zaytsev
    limitations under the License.
 ~~~~
 
-### highlight.js 10.7.3, highlight.js 11.12.0
+### highlight.js 10.7.3, highlight.js 11.13.0
 
 LICENSE:
 

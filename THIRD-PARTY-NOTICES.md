@@ -6,7 +6,7 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 
 | Download | Notices | In the download | Components |
 | --- | --- | --- | --- |
-| the Visor desktop app for macOS and Linux | [apps/app/desktop/licenses/THIRD-PARTY-NOTICES.md](apps/app/desktop/licenses/THIRD-PARTY-NOTICES.md) | the app’s `licenses` directory | 652 |
+| the Visor desktop app for macOS and Linux | [apps/app/desktop/licenses/THIRD-PARTY-NOTICES.md](apps/app/desktop/licenses/THIRD-PARTY-NOTICES.md) | the app’s `licenses` directory | 651 |
 | the `visor` CLI | [apps/cli/src/licenses/THIRD-PARTY-NOTICES.md](apps/cli/src/licenses/THIRD-PARTY-NOTICES.md) | the binary, which prints it with `visor licenses` | 103 |
 | the Visor browser extension | [apps/browser-extension/THIRD-PARTY-NOTICES.md](apps/browser-extension/THIRD-PARTY-NOTICES.md) | the extension’s directory | 25 |
 | the Visor Frame Android app | [apps/frame/android/src/main/assets/THIRD-PARTY-NOTICES.md](apps/frame/android/src/main/assets/THIRD-PARTY-NOTICES.md) | the APK’s assets | 9 |
@@ -16,7 +16,7 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 
 | Licence | Components |
 | --- | --- |
-| MIT | 498 |
+| MIT | 497 |
 | Apache-2.0 | 83 |
 | ISC | 34 |
 | BSD-3-Clause | 21 |
@@ -40,8 +40,8 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 - **@img/sharp-libvips-darwin-arm64 1.3.5**: LGPL-3.0-or-later: the LGPL part must stay replaceable by the user, and its source (or a written offer of it) must come with the download.
 - **@node-datachannel/darwin-arm64 0.33.6**: MPL-2.0: file-level copyleft. Visor ships the files unchanged; where they're bundled or minified, the download must say where their source is, which this file does by naming the npm release, and a changed file would have to stay MPL.
 - **@node-datachannel/linux-x64-gnu 0.33.6**: MPL-2.0: file-level copyleft. Visor ships the files unchanged; where they're bundled or minified, the download must say where their source is, which this file does by naming the npm release, and a changed file would have to stay MPL.
-- **@opentui/core-darwin-arm64 0.9.17**: MIT AND LGPL-2.1-or-later: the LGPL part must stay replaceable by the user, and its source (or a written offer of it) must come with the download.
-- **@opentui/core-linux-x64 0.9.17**: MIT AND LGPL-2.1-or-later: the LGPL part must stay replaceable by the user, and its source (or a written offer of it) must come with the download.
+- **@opentui/core-darwin-arm64 0.9.19**: MIT AND LGPL-2.1-or-later: the LGPL part must stay replaceable by the user, and its source (or a written offer of it) must come with the download.
+- **@opentui/core-linux-x64 0.9.19**: MIT AND LGPL-2.1-or-later: the LGPL part must stay replaceable by the user, and its source (or a written offer of it) must come with the download.
 - **Bun 1.5.0**: Bun statically links JavaScriptCore (LGPL-2) and tinycc (LGPL-2.1). Bun publishes its WebKit fork and how to relink at https://github.com/oven-sh/webkit, which a binary download must point at.
 - **JetBrains Mono font**: OFL-1.1: the font stays under the OFL and may not be sold alone.
 - **Roboto font**: OFL-1.1: the font stays under the OFL and may not be sold alone.
@@ -63,15 +63,15 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 - **@aws-sdk/credential-provider-http 3.972.86**: the package ships no licence text.
 - **@aws-sdk/credential-provider-login 3.972.92**: the package ships no licence text.
 - **@aws-sdk/nested-clients 3.998.3**: the package ships no licence text.
-- **@ff-labs/fff-bin-darwin-arm64 0.11.0**: the package ships no licence text.
-- **@ff-labs/fff-bin-linux-x64-gnu 0.11.0**: the package ships no licence text.
-- **@ff-labs/fff-bun 0.11.0**: the package ships no licence text.
+- **@ff-labs/fff-bin-darwin-arm64 0.12.1**: the package ships no licence text.
+- **@ff-labs/fff-bin-linux-x64-gnu 0.12.1**: the package ships no licence text.
+- **@ff-labs/fff-bun 0.12.1**: the package ships no licence text.
 - **@img/sharp-libvips-darwin-arm64 1.3.5**: the package ships no licence text.
 - **@node-datachannel/darwin-arm64 0.33.6**: the package ships no licence text.
 - **@node-datachannel/linux-x64-gnu 0.33.6**: the package ships no licence text.
 - **@sapphire/async-queue 1.5.5**: the package ships no licence text.
 - **@sapphire/snowflake 3.5.5**: the package ships no licence text.
-- **@tanstack/markdown 1.2.1**: the package ships no licence text.
+- **@tanstack/markdown 1.2.3**: the package ships no licence text.
 - **Chromium Embedded Framework 156.0.7**: Chromium's credits (hundreds of licences, some LGPL and MPL) aren't in the app; CEF builds them into chrome://credits, but the app doesn't carry them as a file.
 - **Electrobun 2.0.8**: Electrobun's bspatch and zig-zstd helpers carry bsdiff (BSD-2-Clause) and Zstandard (BSD-3-Clause OR GPL-2.0); Electrobun's release ships no notices for them.
 - **Nerd Fonts glyphs font**: The file describes the glyph sources but holds no MIT, Apache 2.0 or CC BY 4.0 text; CC BY 4.0 (Codicons) needs attribution with a link to the licence.

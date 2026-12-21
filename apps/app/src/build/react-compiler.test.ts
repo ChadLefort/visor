@@ -6,21 +6,9 @@ import { join } from 'node:path';
 import { checkReactCompiler } from './react-compiler';
 
 const FIXTURES = {
-  'LayoutCanvas.tsx': `export function LayoutCanvas({ changes }: { changes: { dragging?: boolean }[] }) {
-  const onChanges = () => {
-    let ended = false;
-    for (const change of changes) ended ||= change.dragging === false;
-    return ended;
-  };
-  return <div onClick={onChanges} />;
-}
-`,
-  'views.ts': `export const mergeViews = (views: Map<string, number>, key: string) => {
-  let found = views.get(key);
-  found ??= 0;
-  found ||= 1;
-  return found;
-};
+  'boxes.ts': `export type Box = { area: number };
+
+export const boxOf = (size: number): Box => ({ get area() { return size * size; } });
 `,
   'RefInRender.tsx': `import { useRef } from 'react';
 
@@ -58,27 +46,22 @@ const diagnosticsFor = (diagnostics: string[], name: string) =>
 it('fails a component the build would refuse, naming the file, the line and the message', async () => {
   const { files, diagnostics } = await checkReactCompiler([directory]);
 
-  expect(files).toBe(4);
+  expect(files).toBe(3);
 
-  const [canvas] = diagnosticsFor(diagnostics, 'LayoutCanvas.tsx');
+  const [getter] = diagnosticsFor(diagnostics, 'GetterInRender.tsx');
 
-  expect(canvas).toContain(
-    'React Compiler: Logical assignment operators (||=, &&=, ??=) are not yet supported',
-  );
-  expect(canvas).toContain(`${join(directory, 'web', 'LayoutCanvas.tsx')}:4:`);
-  expect(canvas).toContain('React Compiler skipped optimizing this component or hook');
+  expect(getter).toContain('Handle get functions in ObjectExpression');
+  expect(getter).toContain(`${join(directory, 'web', 'GetterInRender.tsx')}:2:`);
+  expect(getter).toContain('React Compiler skipped optimizing this component or hook');
 });
 
 it('leaves modules without components or hooks alone and flags what else the compiler refuses', async () => {
   const { diagnostics } = await checkReactCompiler([directory]);
 
-  expect(diagnosticsFor(diagnostics, 'views.ts')).toEqual([]);
-  expect(diagnosticsFor(diagnostics, 'LayoutCanvas.test.tsx')).toEqual([]);
+  expect(diagnosticsFor(diagnostics, 'boxes.ts')).toEqual([]);
+  expect(diagnosticsFor(diagnostics, 'GetterInRender.test.tsx')).toEqual([]);
   expect(diagnosticsFor(diagnostics, 'RefInRender.tsx').join('\n')).toContain(
     'React Compiler: Cannot access refs during render',
   );
-  expect(diagnosticsFor(diagnostics, 'GetterInRender.tsx').join('\n')).toContain(
-    'Handle get functions in ObjectExpression',
-  );
-  expect(diagnostics).toHaveLength(3);
+  expect(diagnostics).toHaveLength(2);
 });

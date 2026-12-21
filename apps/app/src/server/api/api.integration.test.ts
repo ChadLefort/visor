@@ -142,7 +142,7 @@ it("serves its own Mermaid to a diagram's opaque origin, with no session, under 
   expect(response.headers.get('content-security-policy')).toContain(
     'sandbox allow-scripts allow-popups',
   );
-  expect(await response.text()).toContain('globalThis["mermaid"]');
+  expect(await response.text()).toContain('Third-party notices for mermaid');
 
   const elsewhere = await f.request(MERMAID_SCRIPT_PATH, {
     headers: { ...headers, host: 'evil.test' },

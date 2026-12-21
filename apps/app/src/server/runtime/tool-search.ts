@@ -30,7 +30,7 @@ const notFound = (offered: readonly string[]) =>
         ]
       : []),
     ...(offered.includes(TOOL_NAMES.codemode)
-      ? ['Script-only MCP tools are found inside `codemode` with `searchTools()`.']
+      ? ['Script-only MCP tools are found inside `codemode` with `api()`.']
       : []),
   ].join(' ');
 

@@ -11,9 +11,9 @@
     "dev": "bun bin/visor.ts"
   },
   "dependencies": {
-    "@opentui/core": "0.9.17",
-    "@opentui/react": "0.9.17",
-    "@tanstack/react-query": "5.108.7",
+    "@opentui/core": "0.9.19",
+    "@opentui/react": "0.9.19",
+    "@tanstack/react-query": "5.108.9",
     "@visor/brand": "workspace:*",
     "@visor/cli-shared": "workspace:*",
     "@visor/shared": "workspace:*",
@@ -23,8 +23,8 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@types/node": "26.6.11",
-    "@types/react": "19.3.3",
-    "rolldown": "1.4.0"
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "rolldown": "1.5.1"
   }
 }

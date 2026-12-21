@@ -17,30 +17,30 @@
     "preview": "bun run build && WRANGLER_SEND_METRICS=false bunx wrangler@4.168.0 dev"
   },
   "dependencies": {
-    "@astrojs/react": "7.1.9",
-    "@astrojs/starlight": "0.43.2",
+    "@astrojs/react": "7.1.11",
+    "@astrojs/starlight": "0.43.4",
     "@visor/brand": "workspace:*",
     "@visor/shared": "workspace:*",
     "@visor/ui": "workspace:*",
-    "astro": "7.4.14",
-    "lucide-react": "1.89.0",
+    "astro": "7.5.3",
+    "lucide-react": "1.94.0",
     "react": "19.3.1",
     "react-aria-components": "1.23.0",
     "react-dom": "19.3.1",
-    "shiki": "4.6.1",
+    "shiki": "4.7.0",
     "zod": "4.6.7",
     "zustand": "5.1.0"
   },
   "devDependencies": {
-    "@astrojs/ts-content-mapper": "0.2.0",
-    "@playwright/test": "1.65.2",
+    "@astrojs/ts-content-mapper": "0.2.1",
+    "@playwright/test": "1.66.1",
     "@types/bun": "1.5.0",
-    "@types/react": "19.3.3",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@visor/testing": "workspace:*",
-    "oxc-transform-react": "0.158.0",
-    "playwright": "1.65.2",
+    "oxc-transform-react": "0.164.0",
+    "playwright": "1.66.1",
     "sharp": "0.35.6",
-    "typescript": "7.1.0-beta"
+    "typescript": "7.1.2"
   }
 }

@@ -116,10 +116,10 @@
     "e2e:visual:update": "bun run --cwd apps/app e2e:visual:update"
   },
   "devDependencies": {
-    "@pierre/trees": "1.1.1",
-    "@playwright/test": "1.65.2",
+    "@pierre/trees": "1.5.0",
+    "@playwright/test": "1.66.1",
     "@types/bun": "1.5.0",
-    "@types/node": "26.6.11",
+    "@types/node": "26.6.12",
     "@visor/app": "workspace:*",
     "@visor/brand": "workspace:*",
     "@visor/frame": "workspace:*",
@@ -128,18 +128,18 @@
     "@visor/testing": "workspace:*",
     "@visor/ui": "workspace:*",
     "oxlint-plugin-react-doctor": "0.9.23",
-    "playwright": "1.65.2",
+    "playwright": "1.66.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "typescript": "7.1.0-beta",
+    "typescript": "7.1.2",
     "zod": "4.6.7"
   },
   "overrides": {
     "bun-types": "1.5.0",
     "d3-selection": "3.0.1",
     "d3-zoom": "3.0.1",
-    "glob": "14.0.2",
-    "hono": "5.0.0"
+    "glob": "14.0.9",
+    "hono": "5.0.4"
   },
   "engines": {
     "bun": ">=1.5.0"
@@ -147,8 +147,8 @@
   "patchedDependencies": {
     "react-aria-components@1.23.0": "patches/react-aria-components@1.23.0.patch",
     "react-aria@3.54.0": "patches/react-aria@3.54.0.patch",
-    "pi-antigravity-acp-provider@0.1.25": "patches/pi-antigravity-acp-provider@0.1.25.patch",
-    "@codemirror/view@6.44.2": "patches/@codemirror%2Fview@6.44.2.patch",
+    "pi-antigravity-acp-provider@0.1.27": "patches/pi-antigravity-acp-provider@0.1.27.patch",
+    "@codemirror/view@6.44.3": "patches/@codemirror%2Fview@6.44.3.patch",
     "@earendil-works/pi-claude-code@github:earendil-works/pi-claude-code#d5b5e04": "patches/@earendil-works%2Fpi-claude-code@github%3Aearendil-works%2Fpi-claude-code#d5b5e04.patch"
   }
 }

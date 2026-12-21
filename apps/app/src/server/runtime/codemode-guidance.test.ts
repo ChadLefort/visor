@@ -91,7 +91,7 @@ it('lists the tools scripts can call only where the conversation is offered code
   expect(await listing?.render(inputWith(['read']), BACKGROUND_CONTEXT)).toBeUndefined();
 });
 
-it('lists only un-offered script tools plus bash and read, placing bash before MCP namespaces', async () => {
+it('says what offered tools resolve to in scripts and names the namespaces only scripts can call', async () => {
   const docsExtension = defineExtension({
     name: 'durable.mcp.docs',
     namespace: { name: 'docs', description: 'Project documentation.' },
@@ -110,63 +110,7 @@ it('lists only un-offered script tools plus bash and read, placing bash before M
     BACKGROUND_CONTEXT,
   );
 
-  expect(text).toBeDefined();
-  expect(text).not.toContain('### `edit`');
-  expect(text).toContain('### `bash`');
-  expect(text).toContain('### `read`');
-  expect(text).toContain('## docs\nProject documentation.');
-  expect(text).toContain('mcp__docs__search');
-  expect(text!.indexOf('### `bash`')).toBeLessThan(text!.indexOf('## docs'));
-});
-
-it('keeps bash in the listing even when namespace tools exhaust the inline budget', async () => {
-  const heavyMcp = schemaTool('mcp__docs__search', 'Search docs. '.repeat(40));
-
-  const heavyBash = schemaTool('bash', 'Run a shell command. '.repeat(20), {
-    structuredOutputSchema: {
-      type: 'object',
-      properties: { output: { type: 'string' }, exitCode: { type: 'number' } },
-    },
-  });
-
-  const docsExtension = defineExtension({
-    name: 'durable.mcp.docs',
-    namespace: { name: 'docs', description: 'Project documentation.' },
-    tools: [heavyMcp as never],
-  });
-
-  const listing = codemodeListing(
-    createCodemodeExtension({
-      sandbox: {} as never,
-      models: false,
-      inlineBudget: 220,
-    }),
-  ).sections?.[0];
-
-  const text = await listing?.render(
-    inputWith(['codemode', 'bash', 'read'], [heavyBash, READ, heavyMcp], [docsExtension]),
-    BACKGROUND_CONTEXT,
-  );
-
-  expect(text).toBeDefined();
-  expect(text).toContain('### `read`');
-  expect(text).toContain('### `mcp__docs__search`');
-  expect(text).toContain('### `bash`');
-  expect(text).toContain('Run a shell command.');
-  expect(text).toContain('exitCode');
-});
-
-it('does not append bash when bash is deferred', async () => {
-  const deferredBash = schemaTool('bash', 'Run a shell command.', { deferred: true });
-
-  const listing = codemodeListing(
-    defineExtension({
-      name: 'codemode',
-      sections: [section('codemode', () => 'Tools scripts can call.')],
-    }),
-  ).sections?.[0];
-
-  expect(
-    await listing?.render(inputWith(['codemode', 'bash'], [deferredBash]), BACKGROUND_CONTEXT),
-  ).toBe('Tools scripts can call.');
+  expect(text).toContain('`tools.bash()` to `{ output?, exitCode? }`');
+  expect(text).toContain('- docs: Project documentation.');
+  expect(text).not.toContain('edit');
 });

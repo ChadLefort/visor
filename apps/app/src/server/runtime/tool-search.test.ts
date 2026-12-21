@@ -157,9 +157,9 @@ describe('tool search', () => {
       'with bash, or a codemode script when several are needed.',
     );
     expect(textOf(await search('jira', conversation([], ['bash', 'codemode'])))).toContain(
-      'searchTools()',
+      '`api()`',
     );
-    expect(textOf(await search('jira', conversation([], ['bash'])))).not.toContain('searchTools()');
+    expect(textOf(await search('jira', conversation([], ['bash'])))).not.toContain('`api()`');
   });
 
   it('never loads nothing_to_add, which Visor offers once a conversation hands work off', async () => {

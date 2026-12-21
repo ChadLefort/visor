@@ -1,7 +1,7 @@
 {
-  "version": "1.578.0",
+  "version": "1.582.0",
   "integrity": {
-    "darwin-arm64": "sha512-geZvDBJKa6bCtqE/xPOlk2HxBAI4umEkC/Cs6z85zQtZfKkfL32K84iooMq9sg7pCRs4azq39KaOI8+g8KyqVQ==",
-    "linux-x64": "sha512-e/hzYID+/utJvkjkIYd02rmnzh+u3YgpE9nMXrLaGPPtZi8SyJnTnDjhYIVchbCpxNRLbQl2velZWjOAEFapng=="
+    "darwin-arm64": "sha512-amX4qojE/rkqOUP+4q/sl4eQf6+0G6ip/36dgQGTeGrjYFkLVcrywzq6tDrtrQDUGvo3rCG5aRj+fSLTJg06tA==",
+    "linux-x64": "sha512-6JZGqK6bAUTzQ6DIRcmMLCyJ5kgi9CrK5gp6rRSQlW6qb0ubpBYl4V7kEtHGQezMFpTZKvUGx8Nr2xrWcBpT2Q=="
   }
 }

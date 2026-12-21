@@ -2,7 +2,7 @@ diff --git a/src/acp/connection.ts b/src/acp/connection.ts
 index 1a65990790978fab5b20e161dd6ca3df16695e72..186a441c43c2ba1b4e1f6b0f075ff284de018f22 100644
 --- a/src/acp/connection.ts
 +++ b/src/acp/connection.ts
-@@ -491,7 +491,7 @@ export class AntigravityAcpConnection {
+@@ -491,24 +491,32 @@ export class AntigravityAcpConnection {
  		watchdog.arm();
  		try {
  			return await this.diagnostics.operation("session/prompt", () => Promise.race([
@@ -11,7 +11,10 @@ index 1a65990790978fab5b20e161dd6ca3df16695e72..186a441c43c2ba1b4e1f6b0f075ff284
  				this.protocolFailure, this.processFailure, stalled,
  			]));
  		} finally {
-@@ -502,13 +502,21 @@ export class AntigravityAcpConnection {
+ 			watchdog.dispose();
+ 			exhaustion.dispose();
+ 			this.watchdogs.delete(request.sessionId);
+ 			this.exhaustion.delete(request.sessionId);
  		}
  	}
  
@@ -37,10 +40,10 @@ index 1a65990790978fab5b20e161dd6ca3df16695e72..186a441c43c2ba1b4e1f6b0f075ff284
  				this.processFailure,
  				new Promise<never>((_resolve, reject) => {
 diff --git a/src/acp/process.ts b/src/acp/process.ts
-index 17654bf8b7bfe4dbad3b015097b90aad4daa9921..55c4d8aa04bbea95774397f279c94a138ea6937d 100644
+index bcfa92c5b19f30c87266ae2c12c7353ca1bf9605..185cf0d345063b768ef9d111958e1ef13f69f00e 100644
 --- a/src/acp/process.ts
 +++ b/src/acp/process.ts
-@@ -181,7 +181,7 @@ export class AntigravityProcess {
+@@ -180,7 +180,7 @@ export class AntigravityProcess {
  			this.finish(resolveExit, code, signal, this.stderr);
  		});
  
@@ -50,7 +53,7 @@ index 17654bf8b7bfe4dbad3b015097b90aad4daa9921..55c4d8aa04bbea95774397f279c94a13
  	}
  
 diff --git a/src/models.ts b/src/models.ts
-index b0b00ab0b0f5cc57c05b4650da798969af16db7c..6d4e41ebd3400500c5a17e6acf7d29536029e055 100644
+index f3719476c5fdc3eb58b627a41377f32040ffba2c..4fd44dd17a6d84fc5fb42d7c2e575dd5d8083cf3 100644
 --- a/src/models.ts
 +++ b/src/models.ts
 @@ -5,7 +5,7 @@ import type {
@@ -60,13 +63,13 @@ index b0b00ab0b0f5cc57c05b4650da798969af16db7c..6d4e41ebd3400500c5a17e6acf7d2953
 -export const PROVIDER_ID = "antigravity-acp";
 +export const PROVIDER_ID = "antigravity";
  export const API_ID = "antigravity-acp";
- 
- const ZERO_COST = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } as const;
+ export const MAX_CONTEXT_WINDOW = 1_000_000;
+ export const MAX_OUTPUT_TOKENS = 65_536;
 diff --git a/src/runtime.ts b/src/runtime.ts
-index d0a4284327e8165f0f7f0082ae2c6c720895da47..7f596e47243540d2d74e97ae6886479215da69ae 100644
+index 114c6ffb90e0f7101f4d0b970c3f799720ac0729..2ecbef3835d44339f3c642665638836b2d9d9162 100644
 --- a/src/runtime.ts
 +++ b/src/runtime.ts
-@@ -346,7 +346,11 @@ export class AntigravityRuntime {
+@@ -365,7 +365,11 @@ export class AntigravityRuntime {
  		const epoch = this.bindingEpoch;
  		const env = { ...process.env };
  		delete env.GEMINI_API_KEY;
