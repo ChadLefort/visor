@@ -21,6 +21,29 @@ Nothing right now. A web settings section classified `'to-add'` in the parity te
 
 Left on the web on purpose: workflow stages, Jira column mapping, subagents and councils, AGENTS.md, the theme editor, keyboard and editor settings, image generation, GitHub repositories, the browser and its extension, two-factor, passkeys, OIDC and password changes, linking and pairing instances, adding projects, backups, deploys, Frame settings, which the frame and the desktop app already cover, and the This computer sections (Mac app window, background, macOS permissions and simulators), which only apply to the Mac.
 
+## Mac app parity
+
+The native Mac app (`apps/ios/VisorMac`) should match the web feature for feature. These are the known gaps.
+
+### Settings to add
+
+The Mac's Settings (`apps/ios/VisorMac/Settings/Page/SettingsModel.swift`) lacks these web sections (`apps/app/src/web/settings/sections.ts`). Until then they're set on the web.
+
+- Jira: the connection, the on or off switch, board, projects, workflows and column mapping, and how often it checks. This is the largest one; agree on its layout first.
+- GitHub: the account and repositories.
+- Image generation.
+- Frame.
+
+### Native release
+
+- Ship the native app as just "Visor": a notarized DMG and the Homebrew cask, with the Electrobun Mac build kept as a secondary download for older Macs.
+- Still open: the bundle ID, the macOS 27 minimum shown on the site, and an updater.
+- Sign builds with a stable identity, so a redeploy doesn't drop the backend's Local Network permission.
+
+### Native extras
+
+Planned after parity, in no set order: actionable notifications, a Dock badge and menu, a Share extension and Services item ("Send to Visor"), separate windows and tabs, launch at login, Quick Look, and offering a just-taken screenshot in the composer. App Intents should surface through Shortcuts and Raycast rather than a Spotlight index.
+
 ## Later features
 
 Agree on scope before starting.
