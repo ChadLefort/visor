@@ -3,6 +3,7 @@ import VisorKit
 extension AppModel {
   func chat(about detail: GithubPullDetail, guided: Bool) async {
     let pull = detail.pull
+    let navigation = navigation
     let open = LinkedChats.linked(dashboard?.conversations ?? [], to: .pull(url: pull.url))
     let what = guided ? "Couldn't start the guided review" : "Couldn't start a chat"
     let archived: [Ticket]? = await attempt(what) { try await $0.archived(linkedTo: pull.url) }
@@ -14,7 +15,7 @@ extension AppModel {
     let existing = guided ? guide : linked.max { $0.updated < $1.updated }
 
     if let existing {
-      path.append(.conversation(existing.key))
+      navigation.paths[navigation.shown(among: tabs), default: []].append(.conversation(existing.key))
 
       return
     }
@@ -25,6 +26,8 @@ extension AppModel {
       return try await client.startChat(chat.start(about: pull, guided: guided))
     }
 
-    if let started { path.append(.conversation(started.key)) }
+    if let started {
+      navigation.paths[navigation.shown(among: tabs), default: []].append(.conversation(started.key))
+    }
   }
 }

@@ -9,10 +9,6 @@ struct PageHistory {
   let forward: () -> Void
 }
 
-extension FocusedValues {
-  @Entry var pageHistory: PageHistory?
-}
-
 @Observable
 final class History {
   struct Spot: Equatable {

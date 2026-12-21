@@ -4,12 +4,9 @@ import VisorKit
 struct VisorCommands: Commands {
   let app: AppModel
   @Environment(\.openWindow) private var openWindow
-  @FocusedValue(\.conversationKeys) private var conversationKeys
-  @FocusedValue(\.pageHistory) private var pageHistory
 
   var body: some Commands {
-    let commands = KeyCommands(
-      app: app, keyboard: Keyboard.shared, conversationKeys: conversationKeys, pageHistory: pageHistory)
+    let commands = KeyCommands(app: app)
     let keys = Keyboard.shared.preferences.keys
 
     CommandGroup(replacing: .appSettings) {
@@ -25,7 +22,7 @@ struct VisorCommands: Commands {
     }
 
     CommandGroup(replacing: .sidebar) {
-      item("Command Menu", "app.palette", commands)
+      item("Command Menu", "app.palette", commands, keyed: !app.paletteOpen)
       item(Keyboard.shared.treeHidden ? "Show Sidebar" : "Hide Sidebar", "app.sidebar", commands)
       item(Keyboard.shared.focusing ? "Leave Focus" : "Focus Conversation", "app.focus", commands)
       item("Search Conversations", "app.filter", commands)
@@ -49,6 +46,7 @@ struct VisorCommands: Commands {
     }
 
     InspectorCommands()
+    PaneCommands(app: app)
 
     CommandMenu("Go") {
       item("Back", "mac.back", commands)
@@ -63,7 +61,9 @@ struct VisorCommands: Commands {
 
         ForEach(group) { place in
           Button(place.title) { show { app.show(place.path) } }
-            .shortcut(place.view.flatMap { view in KeyMap.actions.first { $0.view == view }?.id }, in: keys)
+            .shortcut(
+              PaneKeys.free(place.view.flatMap { view in KeyMap.actions.first { $0.view == view }?.id }, in: keys),
+              in: keys)
         }
       }
 
@@ -73,11 +73,12 @@ struct VisorCommands: Commands {
     }
   }
 
-  private func item(_ title: String, _ action: String, _ commands: KeyCommands) -> some View {
+  private func item(_ title: String, _ action: String, _ commands: KeyCommands, keyed: Bool = true) -> some View {
     let command = commands.command(action)
+    let keys = Keyboard.shared.preferences.keys
 
     return Button(title) { show { commands.command(action)?.run() } }
-      .shortcut(action, in: Keyboard.shared.preferences.keys)
+      .shortcut(keyed ? PaneKeys.free(action, in: keys) : nil, in: keys)
       .disabled(app.signedOut || command?.enabled != true)
   }
 

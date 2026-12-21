@@ -19,36 +19,39 @@
  * The gutter gives the code what width a phone has. Folds stay on Vim's keys, the change bar thins,
  * and the plus a finger shows covers its line's number, which is where the drag starts.
  */
-:root[data-phone-host] .cm-editor .cm-foldGutter {
+:root[data-phone-host]:not([data-mac-host]) .cm-editor .cm-foldGutter {
   display: none;
 }
 
-:root[data-phone-host] .cm-editor .cm-lineNumbers .cm-gutterElement {
+:root[data-phone-host]:not([data-mac-host]) .cm-editor .cm-lineNumbers .cm-gutterElement {
   padding: 0 4px 0 6px;
   cursor: default;
 }
 
-:root[data-phone-host] .cm-editor .cm-lineNumbers .cm-gutterElement.cm-comment-drag-touched::after {
+:root[data-phone-host]:not([data-mac-host])
+  .cm-editor
+  .cm-lineNumbers
+  .cm-gutterElement.cm-comment-drag-touched::after {
   right: 0;
   left: 0;
   width: auto;
 }
 
-:root[data-phone-host] .cm-editor .cm-git-gutter,
-:root[data-phone-host] .cm-editor .cm-git-removed::before,
-:root[data-phone-host] .cm-editor .cm-git-removed-top::before {
+:root[data-phone-host]:not([data-mac-host]) .cm-editor .cm-git-gutter,
+:root[data-phone-host]:not([data-mac-host]) .cm-editor .cm-git-removed::before,
+:root[data-phone-host]:not([data-mac-host]) .cm-editor .cm-git-removed-top::before {
   width: 3px;
 }
 
-:root[data-phone-host] .cm-editor .cm-git-added,
-:root[data-phone-host] .cm-editor .cm-git-changed {
+:root[data-phone-host]:not([data-mac-host]) .cm-editor .cm-git-added,
+:root[data-phone-host]:not([data-mac-host]) .cm-editor .cm-git-changed {
   border-left-width: 2px;
 }
 
-:root[data-phone-host] .cm-editor .cm-thread-gutter .cm-gutterElement {
+:root[data-phone-host]:not([data-mac-host]) .cm-editor .cm-thread-gutter .cm-gutterElement {
   width: 12px;
 }
 
-:root[data-phone-host] .cm-editor .cm-line {
+:root[data-phone-host]:not([data-mac-host]) .cm-editor .cm-line {
   padding-left: 4px;
 }

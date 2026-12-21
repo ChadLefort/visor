@@ -6,12 +6,27 @@ public enum TerminalOutput: Sendable, Equatable {
   case snapshot(Data)
   case data(Data)
   case resize(columns: Int, rows: Int)
+  case foreground(TerminalForeground)
   case exit
 
   var fromStream: Bool {
     if case .opened = self { return false }
 
     return true
+  }
+}
+
+public struct TerminalForeground: Decodable, Equatable, Sendable {
+  public let program: String
+  public let folder: String
+  public let label: String
+  public let busy: Bool
+
+  public init(program: String, folder: String, label: String, busy: Bool) {
+    self.program = program
+    self.folder = folder
+    self.label = label
+    self.busy = busy
   }
 }
 

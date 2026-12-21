@@ -97,6 +97,8 @@ import { createVoiceNoteExtension } from '~/server/speech/tool';
 import type { Vault } from '~/server/vault/bitwarden';
 import type { ItemRuntime } from '~/server/vms/project-runtime';
 import { createWebTools } from '~/server/web/tools';
+import { createPanesExtension } from '~/server/window-panes/tools';
+import type { WindowPanes } from '~/server/window-panes/tools';
 import { createArtifactTool } from '~/server/workflow/artifacts';
 import { askHook, askSection, askTool } from '~/server/workflow/ask';
 import { checklistTool } from '~/server/workflow/checklist';
@@ -118,6 +120,7 @@ type ExtensionDependencies = {
   shellTask: ShellTask;
   sendNow: Pick<SendNow, 'extension'>;
   connectedTabs: () => ConnectedTabControl;
+  windowPanes: () => WindowPanes;
   deviceScreens: () => DeviceScreens;
   config: Config;
   confinement: Confinement;
@@ -294,6 +297,7 @@ const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffT
       ),
     }),
     createConnectedTabExtension(dependencies.connectedTabs),
+    createPanesExtension(dependencies.windowPanes),
     createSkillsExtension(readSettings),
     createToolSearchExtension({
       generate_image: hasImageLogin,

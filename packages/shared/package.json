@@ -264,6 +264,8 @@
     "./order/order": "./src/order/order.ts",
     "./package-manager/package-manager": "./src/package-manager/package-manager.ts",
     "./palette/palette-entries": "./src/palette/palette-entries.ts",
+    "./panes/window-panes": "./src/panes/window-panes.ts",
+    "./panes/window-panes.fixtures.json": "./src/panes/window-panes.fixtures.json",
     "./profile/backups": "./src/profile/backups.ts",
     "./profile/os-account.node": "./src/profile/os-account.node.ts",
     "./profile/owned-json.node": "./src/profile/owned-json.node.ts",

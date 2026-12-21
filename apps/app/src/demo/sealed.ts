@@ -68,6 +68,13 @@ const createSealedTerminals = (): Terminals => {
     foreground: async () => undefined,
     watchHarnesses: () => () => {},
     folder: (id) => sessions.get(id)?.cwd,
+    shells: () =>
+      [...sessions].map(([id, session]) => ({
+        id,
+        watched: session.listeners.size > 0,
+        unwatchedSince: 0,
+        busy: false,
+      })),
     replay: (id) => (sessions.has(id) ? SEALED_SCREEN : ''),
     write: () => {},
     resize: () => {},

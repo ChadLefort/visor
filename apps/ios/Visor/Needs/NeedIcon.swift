@@ -2,6 +2,8 @@ import SwiftUI
 import VisorKit
 
 struct NeedIcon: View {
+  static let size: CGFloat = 20
+
   let kind: NeedKind
   var mark: NeedMark?
   var calendar: CalendarMark?
@@ -29,7 +31,7 @@ struct NeedIcon: View {
       }
     }
     .foregroundStyle(calendar.map { Palette.calendar($0.tint) } ?? SurfaceColors.theme(role))
-    .frame(width: 20, height: 20)
+    .frame(width: Self.size, height: Self.size)
   }
 
   private static func role(tone: String?) -> ColorRole {

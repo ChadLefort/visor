@@ -8,6 +8,8 @@ struct SimulatorsPane: View {
 
   var body: some View {
     List {
+      SettingsHeadingRow()
+
       Section {
         SettingsCardTitle(title: "Simulators and emulators", detail: "What the device pane found on this machine.")
           .settingsCardHeader(first: true)

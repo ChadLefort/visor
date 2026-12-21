@@ -22,6 +22,40 @@ import Testing
   #expect(ShellConnection.output(from: event, opening: false) == .data(Data("$ ls".utf8)))
 }
 
+@Test func readsWhatTheShellHasInFront() {
+  let event = ServerSentEvent(
+    event: "foreground", data: #"{"program":"vim","folder":"/Users/owner/notes","label":"~/notes","busy":true}"#)
+
+  #expect(
+    ShellConnection.output(from: event, opening: false)
+      == .foreground(TerminalForeground(program: "vim", folder: "/Users/owner/notes", label: "~/notes", busy: true)))
+  #expect(ShellConnection.output(from: ServerSentEvent(event: "foreground", data: "{}"), opening: false) == nil)
+}
+
+private struct PaneShellFixtures: Decodable {
+  let places: [[String: String]]
+  let shells: [PaneShell]
+}
+
+@Test func aPaneShellsPlaceGoesOutAsTheServerReadsIt() throws {
+  let fixtures: PaneShellFixtures = try sharedFixture("packages/shared/src/terminal/pane-shells.fixtures.json")
+  let places: [PaneShellPlace] = [
+    .home, .folder("work"), .conversation("TEST-1"), .here(from: "pane-00000000000000aa"),
+  ]
+
+  #expect(
+    try places.map { try JSONDecoder().decode([String: String].self, from: JSONEncoder().encode($0)) }
+      == fixtures.places)
+}
+
+@Test func readsThePaneShellsTheServerLists() throws {
+  let fixtures: PaneShellFixtures = try sharedFixture("packages/shared/src/terminal/pane-shells.fixtures.json")
+
+  #expect(fixtures.shells.map(\.id) == ["pane-00000000000000aa", "pane-00000000000000bb"])
+  #expect(fixtures.shells.map(\.busy) == [true, false])
+  #expect(fixtures.shells.map(\.attached) == [false, true])
+}
+
 @Test func skipsWhatItDoesntKnow() {
   #expect(ShellConnection.output(from: ServerSentEvent(event: "message", data: "x"), opening: true) == nil)
   #expect(ShellConnection.output(from: ServerSentEvent(event: "data", data: "not json"), opening: true) == nil)

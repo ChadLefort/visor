@@ -3,64 +3,175 @@ import VisorKit
 
 struct StageBar: View {
   let ticket: Ticket
-
-  var body: some View {
-    ViewThatFits(in: .horizontal) {
-      StageLine(ticket: ticket, stacked: false)
-      StageLine(ticket: ticket, stacked: true)
-    }
-    .padding(.vertical, Space.xs)
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel("Stage \(ticket.stageName)")
-  }
-}
-
-private struct StageLine: View {
-  let ticket: Ticket
-  let stacked: Bool
+  @State private var room: CGFloat = 0
+  @State private var edges = StageEdges()
 
   var body: some View {
     let steps = ticket.stageSteps
 
-    if stacked {
-      HStack(alignment: .top, spacing: 0) {
-        ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
-          if index > 0 { connector(after: steps[index - 1]).padding(.horizontal, Space.xxs) }
+    ScrollViewReader { reader in
+      ScrollView(.horizontal) {
+        StageStrip(fill: room, spacing: Space.xs) {
+          ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
+            StageHead(step: step, number: index + 1, ticket: ticket).id(step.id)
+            StageBadge(step: step, ticket: ticket).layoutValue(key: StageRole.self, value: .badge)
 
-          VStack(spacing: 6) {
-            StageMarker(step: step, number: index + 1, ticket: ticket)
-            StageName(step: step).font(.system(size: 13))
-            StageBadge(step: step, ticket: ticket)
-          }
-          .fixedSize()
-        }
-      }
-      .frame(maxWidth: .infinity, alignment: .leading)
-    } else {
-      HStack(alignment: .top, spacing: Space.xs) {
-        ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
-          HStack(alignment: .top, spacing: Space.xs) {
-            StageMarker(step: step, number: index + 1, ticket: ticket)
-
-            VStack(alignment: .leading, spacing: Space.xxs) {
-              StageName(step: step).font(.system(size: 14)).frame(height: StageMarker.side)
-              StageBadge(step: step, ticket: ticket)
-            }
-            .fixedSize()
-
-            if index < steps.count - 1 { connector(after: step).padding(.leading, Space.xxs) }
+            if index < steps.count - 1 { connector(after: step).layoutValue(key: StageRole.self, value: .connector) }
           }
         }
+        .padding(.vertical, Space.xxs)
       }
-      .frame(maxWidth: .infinity, alignment: .leading)
+      .scrollIndicators(.never)
+      .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+      .onScrollGeometryChange(for: StageEdges.self) {
+        StageEdges($0)
+      } action: { _, now in
+        edges = now
+      }
+      .mask { StageFade(edges: edges) }
+      .onGeometryChange(for: CGFloat.self) {
+        $0.size.width
+      } action: {
+        room = $0
+      }
+      .onChange(of: room) {
+        if let current = steps.first(where: \.isCurrent) { reader.scrollTo(current.id, anchor: .center) }
+      }
     }
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel("Stage \(ticket.stageName)")
   }
 
   private func connector(after step: StageStep) -> some View {
     Rectangle()
       .fill(step.finished ? Palette.accent.opacity(0.4) : Palette.text.opacity(0.14))
-      .frame(minWidth: Space.xs, maxWidth: .infinity, maxHeight: 1)
-      .frame(height: StageMarker.side)
+      .frame(height: 1)
+  }
+}
+
+private struct StageEdges: Equatable {
+  var leading = false
+  var trailing = false
+
+  init() {}
+
+  init(_ scroll: ScrollGeometry) {
+    leading = scroll.contentOffset.x > 1
+    trailing = scroll.contentSize.width - scroll.contentOffset.x - scroll.containerSize.width > 1
+  }
+}
+
+private struct StageFade: View {
+  let edges: StageEdges
+
+  var body: some View {
+    HStack(spacing: 0) {
+      LinearGradient(colors: [edges.leading ? .clear : .black, .black], startPoint: .leading, endPoint: .trailing)
+        .frame(width: Space.xl)
+      Color.black
+      LinearGradient(colors: [.black, edges.trailing ? .clear : .black], startPoint: .leading, endPoint: .trailing)
+        .frame(width: Space.xl)
+    }
+  }
+}
+
+nonisolated private enum StageRole {
+  case head
+  case badge
+  case connector
+}
+
+nonisolated extension StageRole: LayoutValueKey {
+  static let defaultValue = StageRole.head
+}
+
+// oxlint-disable-next-line visor/comments -- mirrors the desktop's flex: 1 1 auto stage grid in lifecycle.css
+/// Lays stages out as the desktop does: each stage's name, then a connector, with any badge under the name
+/// spanning the connector, so connectors share the spare width equally and a badge never widens its name.
+private struct StageStrip: Layout {
+  let fill: CGFloat
+  let spacing: CGFloat
+
+  private struct Step {
+    var head: LayoutSubview
+    var badge: LayoutSubview?
+    var connector: LayoutSubview?
+  }
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    let steps = Self.steps(subviews)
+
+    return CGSize(width: max(fill, least(steps)), height: height(steps))
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    let steps = Self.steps(subviews)
+    let joined = steps.filter { $0.connector != nil }.count
+    let share = joined == 0 ? 0 : max(bounds.width - least(steps), 0) / CGFloat(joined)
+    var x = bounds.minX
+
+    for step in steps {
+      let head = step.head.sizeThatFits(.unspecified)
+
+      step.head.place(at: CGPoint(x: x, y: bounds.minY), proposal: ProposedViewSize(head))
+      step.badge?.place(
+        at: CGPoint(x: x + StageMarker.side + spacing, y: bounds.minY + head.height + spacing / 2),
+        proposal: .unspecified)
+
+      let width = basis(step) + (step.connector == nil ? 0 : share)
+
+      if let connector = step.connector {
+        let from = x + head.width + spacing / 2
+
+        connector.place(
+          at: CGPoint(x: from, y: bounds.minY + StageMarker.side / 2), anchor: .leading,
+          proposal: ProposedViewSize(width: max(x + width - from, 0), height: 1))
+      }
+
+      x += width + spacing
+    }
+  }
+
+  private static func steps(_ subviews: Subviews) -> [Step] {
+    subviews.reduce(into: []) { steps, view in
+      switch view[StageRole.self] {
+      case .head: steps.append(Step(head: view))
+      case .badge: steps[steps.count - 1].badge = view
+      case .connector: steps[steps.count - 1].connector = view
+      }
+    }
+  }
+
+  private func basis(_ step: Step) -> CGFloat {
+    let head = step.head.sizeThatFits(.unspecified).width + (step.connector == nil ? 0 : spacing / 2 + spacing * 2)
+    let badge = step.badge.map { StageMarker.side + spacing + $0.sizeThatFits(.unspecified).width } ?? 0
+
+    return max(head, badge)
+  }
+
+  private func least(_ steps: [Step]) -> CGFloat {
+    steps.map(basis).reduce(0, +) + spacing * CGFloat(max(steps.count - 1, 0))
+  }
+
+  private func height(_ steps: [Step]) -> CGFloat {
+    let head = steps.map { $0.head.sizeThatFits(.unspecified).height }.max() ?? 0
+    let badge = steps.compactMap { $0.badge?.sizeThatFits(.unspecified).height }.filter { $0 > 0 }.max()
+
+    return head + (badge.map { spacing / 2 + $0 } ?? 0)
+  }
+}
+
+private struct StageHead: View {
+  let step: StageStep
+  let number: Int
+  let ticket: Ticket
+
+  var body: some View {
+    HStack(spacing: Space.xs) {
+      StageMarker(step: step, number: number, ticket: ticket)
+      StageName(step: step).font(.system(size: 14))
+    }
+    .fixedSize()
   }
 }
 

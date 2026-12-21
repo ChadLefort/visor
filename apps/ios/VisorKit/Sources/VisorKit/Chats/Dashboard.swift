@@ -87,6 +87,7 @@ public struct Dashboard: Decodable, Sendable, Hashable {
 
   public struct Home: Decodable, Sendable, Hashable {
     public let cards: [JSONValue]?
+    public let usage: String?
   }
 
   public let jira: JiraState?
@@ -113,6 +114,7 @@ public struct Dashboard: Decodable, Sendable, Hashable {
     public let theme: String
     public let custom: [VisorTheme]?
     public let messageSides: Bool?
+    public let sidebarDensity: String?
   }
 
   public var theme: VisorTheme {
@@ -122,6 +124,8 @@ public struct Dashboard: Decodable, Sendable, Hashable {
   }
 
   public var messageSides: Bool { appearance?.messageSides == true }
+
+  public var compactSidebar: Bool { appearance?.sidebarDensity != "comfortable" }
 
   public init(tickets: [Ticket], chats: [Ticket]? = nil, archivedCount: Int = 0) {
     self.tickets = tickets

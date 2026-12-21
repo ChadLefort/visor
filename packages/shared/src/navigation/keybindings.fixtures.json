@@ -43,12 +43,22 @@
     {
       "action": "mac.new-chat",
       "key": "Alt+n",
-      "problem": "Menu keys need ⌘ or Ctrl with one letter, number or symbol."
+      "problem": "Menu keys need ⌘ or Ctrl with a letter, number, symbol, arrow, Enter or Tab."
     },
     {
       "action": "mac.new-chat",
       "key": "Mod+Enter",
-      "problem": "Menu keys need ⌘ or Ctrl with one letter, number or symbol."
+      "problem": null
+    },
+    {
+      "action": "panes.focus-left",
+      "key": "Mod+Alt+ArrowLeft",
+      "problem": null
+    },
+    {
+      "action": "panes.focus-left",
+      "key": "Mod+Home",
+      "problem": "Menu keys need ⌘ or Ctrl with a letter, number, symbol, arrow, Enter or Tab."
     },
     {
       "action": "mac.new-chat",

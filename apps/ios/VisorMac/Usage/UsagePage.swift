@@ -1,205 +1,234 @@
 import SwiftUI
 import VisorKit
 
+@Observable
+final class UsageSpot {
+  static let shared = UsageSpot()
+
+  var range = UsageRange.standard
+  private(set) var provider: String?
+  private var forward: String?
+
+  var history: PageHistory? {
+    if provider != nil {
+      return PageHistory(canGoBack: true, canGoForward: false, back: leave, forward: {})
+    }
+
+    return forward.map { next in
+      PageHistory(canGoBack: false, canGoForward: true, back: {}, forward: { [self] in open(next) })
+    }
+  }
+
+  func open(_ next: String?) {
+    forward = nil
+    provider = next
+  }
+
+  func leave() {
+    forward = provider
+    provider = nil
+  }
+}
+
 struct UsagePage: View {
   @Environment(AppModel.self) private var app
+  @Bindable private var spot = UsageSpot.shared
+  @State private var history = Resource<UsageHistory>()
 
   var body: some View {
-    let accounts = UsageAccounts(app)
-    let reported = accounts.reported.sorted { Self.peak($0.account) > Self.peak($1.account) }
-
-    ScrollView {
-      VStack(alignment: .leading, spacing: Space.md) {
-        if let watched = Self.watched(reported) { UsageHeadline(usage: watched.usage, limit: watched.limit) }
-
-        if reported.isEmpty {
-          if accounts.loading { UsageGhost() } else { empty }
-        } else {
-          VStack(spacing: 0) {
-            ForEach(Array(reported.enumerated()), id: \.offset) { index, entry in
-              UsageProvider(usage: entry.usage, account: entry.account).cardHairline(index > 0)
-            }
-          }
-          .boardCard()
-        }
+    Group {
+      if let provider = spot.provider {
+        UsageProviderPage(provider: provider, range: $spot.range, back: spot.leave)
+          .onExitCommand(perform: spot.leave)
+      } else {
+        overview
       }
-      .frame(maxWidth: PageColumn.width)
-      .padding(.horizontal, Space.lg)
-      .padding(.top, Space.xl)
-      .padding(.bottom, Space.xxl)
-      .frame(maxWidth: .infinity)
     }
     .pageTitle("Usage")
-    .toolbar {
-      ToolbarSpacer(.flexible)
+    .animation(DeskMotion.enter, value: spot.provider)
+    .paneValue(\.pageHistory, spot.history)
+    #if DEBUG
+      .task { if let asked = UsageCard.providerAtLaunch { spot.open(asked) } }
+    #endif
+  }
 
-      if let refresh = accounts.refresh {
-        ToolbarItem(placement: .primaryAction) {
-          Button("Refresh Usage", systemImage: "arrow.clockwise") { Task { await refresh() } }
-            .buttonStyle(ToolbarButtonStyle(iconOnly: true))
-            .disabled(accounts.busy)
-            .help("Read the limits again")
+  private var overview: some View {
+    let usage = (app.catalog.usage.value ?? []).filter(\.shownOnUsage)
+    let accounts = UsageAccounts(app)
+    let reading = history.loading && history.value == nil || accounts.loading && usage.isEmpty
+    let cards = UsageCard.all(limits: usage, history: history.value)
+
+    return ScrollView {
+      VStack(alignment: .leading, spacing: Space.lg) {
+        UsageHeader(
+          title: "Usage", detail: UsageCard.detail(cards, accounts), range: $spot.range,
+          refresh: UsageHeader.Refresh(busy: accounts.busy) {
+            await accounts.refresh?()
+            await load()
+          })
+
+        if let value = history.value {
+          UsageTotals(totals: UsageTotal.overview(value, days: spot.range.days))
+          spendChart(value)
+        } else if let problem = history.problem, !history.loading {
+          UsageProblem(text: problem) { Task { await load() } }
+        } else {
+          UsageTotals.ghost(["Spend", "Tokens", "Cache hits", "Top model"])
+          UsageDailyChart.ghost(title: "Spend over time")
         }
-        .sharedBackgroundVisibility(.hidden)
+
+        UsageProviderCards(cards: cards, reading: reading, days: spot.range.days, open: spot.open)
+      }
+      .usagePage()
+    }
+    .task(id: spot.range) { await follow() }
+  }
+
+  private func load() async {
+    let range = spot.range
+
+    await history.load(app.client) { try await $0.usageHistory(range) }
+  }
+
+  private func follow() async {
+    let range = spot.range
+
+    await load()
+    await history.poll(app.client, every: .seconds(60)) { try await $0.usageHistory(range) }
+  }
+
+  private func spendChart(_ value: UsageHistory) -> some View {
+    UsageDailyChart(
+      title: "Spend over time", days: value.days, series: UsageSeries.providers(value), look: .bars,
+      format: UsageScale.cost)
+  }
+}
+
+struct UsageHeader<Lead: View>: View {
+  struct Refresh {
+    let busy: Bool
+    let run: () async -> Void
+  }
+
+  let title: String
+  var detail: String?
+  @Binding var range: UsageRange
+  let refresh: Refresh
+  @ViewBuilder var lead: Lead
+
+  var body: some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(alignment: .center, spacing: Space.md) {
+        heading
+        Spacer(minLength: Space.md)
+        controls
+      }
+
+      VStack(alignment: .leading, spacing: Space.md) {
+        heading
+        controls
       }
     }
   }
 
-  private var empty: some View {
-    Text("Visor can't read this account's limits right now.")
+  private var heading: some View {
+    HStack(alignment: .center, spacing: Space.md) {
+      lead
+
+      VStack(alignment: .leading, spacing: Space.xxs) {
+        Text(title).font(.system(size: 22, weight: .bold)).foregroundStyle(Palette.text).lineLimit(1)
+          .accessibilityAddTraits(.isHeader)
+
+        if let detail { Text(detail).font(.system(size: 14)).foregroundStyle(Palette.muted).lineLimit(1) }
+      }
+    }
+  }
+
+  private var controls: some View {
+    HStack(spacing: Space.sm) {
+      DeskSegments(label: "Range", selection: $range, choices: UsageRange.all.map { ($0, "\($0.days) days") })
+
+      Button("Refresh Usage", systemImage: "arrow.clockwise") { Task { await refresh.run() } }
+        .buttonStyle(ToolbarButtonStyle(iconOnly: true))
+        .disabled(refresh.busy)
+        .help("Read the limits and spend again")
+    }
+  }
+}
+
+extension UsageHeader where Lead == EmptyView {
+  init(title: String, detail: String?, range: Binding<UsageRange>, refresh: Refresh) {
+    self.init(title: title, detail: detail, range: range, refresh: refresh) { EmptyView() }
+  }
+}
+
+struct UsageNote: View {
+  let text: String
+
+  var body: some View {
+    Text(text)
       .font(.system(size: 14))
       .foregroundStyle(Palette.muted)
       .padding(Space.lg)
       .frame(maxWidth: .infinity, alignment: .leading)
       .boardCard()
   }
-
-  private static func peak(_ account: ProviderUsage.Account) -> Double {
-    (account.limits ?? []).compactMap(\.percentage).max() ?? -1
-  }
-
-  private static func watched(
-    _ reported: [(usage: ProviderUsage, account: ProviderUsage.Account)]
-  ) -> (usage: ProviderUsage, limit: ProviderUsage.Limit)? {
-    let candidates = reported.compactMap { entry -> (ProviderUsage, ProviderUsage.Limit)? in
-      guard let primary = entry.usage.primary,
-        let limit = entry.account.limits?.first(where: { $0.label == primary.label })
-      else { return nil }
-
-      return (entry.usage, limit)
-    }
-
-    return candidates.max { ($0.1.percentage ?? -1) < ($1.1.percentage ?? -1) }
-  }
 }
 
-private struct UsageHeadline: View {
-  let usage: ProviderUsage
-  let limit: ProviderUsage.Limit
+struct UsageProblem: View {
+  let text: String
+  let retry: () -> Void
 
   var body: some View {
-    let percent = limit.percentage ?? 0
-    let tint = RingChip.usage(percent)
-
-    VStack(alignment: .leading, spacing: Space.sm) {
-      HStack(spacing: Space.xs) {
-        if let provider = usage.providerId { ProviderMark(provider: provider, size: 18) }
-
-        Text("\(usage.account?.label ?? "Account") · \(limit.label)")
-          .font(.system(size: 16, weight: .medium))
-          .foregroundStyle(Palette.text)
-          .lineLimit(1)
-
-        Spacer(minLength: Space.sm)
-
-        if let reset = limit.resetText {
-          Text(reset).font(.mono(14)).foregroundStyle(Palette.muted)
-        }
+    HStack(alignment: .firstTextBaseline, spacing: 9) {
+      Image(systemName: "exclamationmark.circle").font(.system(size: 15))
+      Text(text).frame(maxWidth: .infinity, alignment: .leading).fixedSize(horizontal: false, vertical: true)
+      Button(action: retry) {
+        Label("Try again", systemImage: "arrow.up.right").labelStyle(TrailingIconLabel())
       }
-
-      HStack(spacing: Space.lg) {
-        Text(UsagePercent.text(percent)).font(.mono(44, weight: .bold)).foregroundStyle(tint)
-        SegmentedBar(fraction: percent / 100, tint: tint, size: .large).accessibilityHidden(true)
-      }
+      .buttonStyle(.plain)
+      .foregroundStyle(Palette.accent)
+      .pointerStyle(.link)
     }
-    .padding(Space.lg)
-    .boardCard()
-    .overlay {
-      RoundedRectangle(cornerRadius: CardLook.radius, style: .continuous).strokeBorder(tint.opacity(0.45))
-    }
-    .accessibilityElement(children: .combine)
-    .accessibilityLabel("Limit to watch, \(usage.account?.label ?? "") \(limit.label)")
-  }
-}
-
-private struct UsageProvider: View {
-  let usage: ProviderUsage
-  let account: ProviderUsage.Account
-
-  var body: some View {
-    let limits = (account.limits ?? []).sorted { ($0.percentage ?? -1) > ($1.percentage ?? -1) }
-
-    VStack(alignment: .leading, spacing: Space.xs) {
-      HStack(spacing: Space.xs) {
-        if let provider = usage.providerId { ProviderMark(provider: provider, size: 18) }
-
-        Text(account.label ?? usage.providerId?.capitalized ?? "Account")
-          .font(.system(size: 16, weight: .medium))
-          .foregroundStyle(Palette.text)
-          .accessibilityAddTraits(.isHeader)
-
-        Spacer(minLength: Space.sm)
-      }
-
-      VStack(spacing: 0) {
-        ForEach(limits) { UsageWindow(limit: $0) }
-
-        ForEach(Array((account.readings ?? []).enumerated()), id: \.offset) { _, reading in
-          HStack {
-            Text(reading.label).font(.system(size: 14)).foregroundStyle(Palette.muted)
-            Spacer(minLength: Space.md)
-            Text(reading.valueLabel).font(.mono(14, weight: .bold)).foregroundStyle(Palette.text)
-          }
-          .frame(minHeight: UsageWindow.height)
-        }
-      }
-    }
-    .padding(.horizontal, Space.lg)
-    .padding(.vertical, Space.md)
-  }
-}
-
-private struct UsageWindow: View {
-  static let height: CGFloat = 36
-
-  let limit: ProviderUsage.Limit
-
-  var body: some View {
-    let tint = RingChip.usage(limit.percentage)
-
-    VStack(alignment: .leading, spacing: 0) {
-      HStack(spacing: Space.md) {
-        Text(limit.label).font(.system(size: 14)).foregroundStyle(Palette.muted).lineLimit(1)
-          .frame(width: 172, alignment: .leading)
-
-        SegmentedBar(fraction: (limit.percentage ?? 0) / 100, tint: tint).accessibilityHidden(true)
-
-        Text(limit.percentage.map(UsagePercent.text) ?? "Not reported")
-          .font(.mono(14, weight: .bold)).foregroundStyle(tint)
-          .frame(width: 60, alignment: .trailing)
-
-        Text(limit.resetText ?? "").font(.mono(14)).foregroundStyle(Palette.muted).lineLimit(1)
-          .frame(width: 176, alignment: .leading)
-      }
-      .frame(minHeight: Self.height)
-
-      if let amount = limit.amountLabel {
-        Text(amount).font(.mono(12)).foregroundStyle(Palette.muted)
-          .padding(.leading, 172 + Space.md)
-          .padding(.bottom, Space.xs)
-      }
-    }
+    .font(.system(size: 13))
+    .foregroundStyle(Palette.red)
+    .padding(Space.sm)
+    .background(Palette.red.opacity(0.03), in: .rect(cornerRadius: 8))
+    .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Palette.red.opacity(0.22)) }
     .accessibilityElement(children: .combine)
   }
 }
 
-private struct UsageGhost: View {
-  var body: some View {
-    VStack(alignment: .leading, spacing: Space.xs) {
-      Text("Anthropic").font(.system(size: 16, weight: .medium)).ghost(0, label: "Reading usage")
-
-      ForEach(0..<2, id: \.self) { index in
-        SegmentedBar(fraction: 0, tint: Palette.border).frame(minHeight: UsageWindow.height).ghost(index + 1)
-      }
+private struct TrailingIconLabel: LabelStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    HStack(spacing: 6) {
+      configuration.title
+      configuration.icon.font(.system(size: 12, weight: .semibold))
     }
-    .padding(.horizontal, Space.lg)
-    .padding(.vertical, Space.md)
-    .boardCard()
   }
 }
 
-enum UsagePercent {
-  static func text(_ percent: Double) -> String {
-    percent.formatted(.number.precision(.fractionLength(0...1))) + "%"
+extension View {
+  func usagePage(top: CGFloat = Space.xl) -> some View { modifier(UsagePageFrame(top: top)) }
+}
+
+private struct UsagePageFrame: ViewModifier {
+  let top: CGFloat
+  @State private var pane: CGFloat = 0
+
+  func body(content: Content) -> some View {
+    let width = DesktopLayout.shared.pageWide
+
+    content
+      .frame(maxWidth: width)
+      .padding(.horizontal, DesktopPage.margin(in: pane, width: width))
+      .padding(.top, top)
+      .padding(.bottom, Space.pageBottom)
+      .frame(maxWidth: .infinity)
+      .onGeometryChange(for: CGFloat.self) {
+        $0.size.width
+      } action: {
+        pane = $0
+      }
   }
 }

@@ -1,10 +1,12 @@
 import VisorKit
 
 extension AppModel {
-  func showConversation(_ key: String) {
+  func showConversation(_ key: String) { show(routes(toConversation: key)) }
+
+  func routes(toConversation key: String) -> [Route] {
     let place: Place? = conversation(key).map { $0.isChat ? .chats : .work }
 
-    show((place?.path ?? []) + [.conversation(key)])
+    return (place?.path ?? []) + [.conversation(key)]
   }
 
   func showNeed(_ row: NeedRow) {

@@ -87,6 +87,16 @@ struct SettingsView: View {
     ]
   }
 
+  private var usage: SettingsRow {
+    SettingsRow(
+      "Usage", "gauge.open.with.lines.needle.33percent",
+      value: HomeUsageLimit.tightest(app).first.map { UsagePercent.text($0.percent) } ?? "",
+      terms: ["Limits", "Spend", "Tokens", "Usage ring"]
+    ) {
+      UsageScreen()
+    }
+  }
+
   private var pages: SettingsPages { SettingsPages(app: app, store: store, voices: voices, logins: logins) }
 
   private var groups: [SettingsGroup] {
@@ -96,7 +106,8 @@ struct SettingsView: View {
       SettingsGroup(title: "This iPhone", rows: thisIPhone), pages.ai, pages.work,
       SettingsGroup(
         title: "Visor",
-        rows: [pages.home, SettingsRow("Navigation", "dock.rectangle") { NavigationSettingsView() }] + pages.visor),
+        rows: [pages.home, usage, SettingsRow("Navigation", "dock.rectangle") { NavigationSettingsView() }]
+          + pages.visor),
       pages.about,
     ]
   }

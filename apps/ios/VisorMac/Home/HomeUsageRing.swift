@@ -2,24 +2,22 @@ import SwiftUI
 import VisorKit
 
 struct HomeUsageRing: View {
-  @Environment(AppModel.self) private var app
-  let percent: Double
-  let openPage: () -> Void
+  let tightest: HomeUsageLimit?
+  let openPage: (String?) -> Void
   @State private var open = false
 
   var body: some View {
     Button {
       open.toggle()
     } label: {
-      UsageRing(percent: percent)
+      UsageRingFace(tightest: tightest)
     }
     .buttonStyle(ToolbarButtonStyle(iconOnly: true))
-    .help("Usage")
-    .accessibilityLabel("Usage \(UsagePercent.text(percent))")
+    .help(tightest.map { "\($0.label) · \($0.limit.resets)" } ?? "Usage")
     .popover(isPresented: $open, arrowEdge: .bottom) {
-      UsageSheet(app) {
+      HomeUsagePopover { provider in
         open = false
-        openPage()
+        openPage(provider)
       }
       .failureAlert()
     }

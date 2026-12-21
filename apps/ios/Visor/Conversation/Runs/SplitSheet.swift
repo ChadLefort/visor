@@ -9,22 +9,17 @@ struct SplitBar: View {
   var body: some View {
     HStack {
       VStack(alignment: .leading, spacing: 2) {
-        Text(split.chat ? "Runs ready to start" : "A split is ready to start").font(.subheadline.weight(.semibold))
-        Text(count == 1 ? "1 part waits for you" : "\(count) parts wait for you").font(.caption)
+        Text(split.chat ? "Runs ready to start" : "A split is ready to start").font(
+          ChatFont.subheadline.weight(.semibold))
+        Text(count == 1 ? "1 part waits for you" : "\(count) parts wait for you").font(ChatFont.caption)
           .foregroundStyle(Palette.muted)
       }
 
       Spacer()
 
-      Button("Review", action: open)
-        .fontWeight(.semibold)
-        .buttonStyle(.glassProminent)
-        .foregroundStyle(Palette.onAccent)
+      Button("Review", action: open).composerBarAction()
     }
-    .padding(.horizontal, 16)
-    .padding(.vertical, 10)
-    .glassEffect(Palette.glass, in: .rect(cornerRadius: 22))
-    .padding(.horizontal, 12)
+    .composerBar()
   }
 }
 

@@ -8,7 +8,6 @@ struct AuthEndpoints: Decodable, Sendable {
   let password: String
   let passwordChange: String
   let localTrustRevoke: String
-  let localLaunch: String
   let twoFactorBackupCodes: String
   let passkey: String
   let passkeyList: String

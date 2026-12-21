@@ -23,6 +23,24 @@ import Testing
   #expect(needs.rows.first { $0.kind == "approval" }?.pulls == [])
 }
 
+@Test func aNeedSaysItsReasonUnderItsTitleAsTheWebDoes() throws {
+  let needs = try JSONDecoder().decode(Needs.self, from: fixture("needs.json"))
+  let handoff = try #require(needs.rows.first { $0.id == "jira:TEST-412:ready-for-qa" })
+  let approval = try #require(needs.rows.first { $0.kind == "approval" })
+
+  #expect(handoff.needAction == "Move to In QA")
+  #expect(handoff.needLine == "TEST-412 · Code Review · test-chambers#124 approved")
+  #expect(approval.needLine == approval.subtitle)
+
+  let due = try #require(needs.rows.first { $0.need == .todo && $0.needAction == "Overdue" })
+
+  #expect(due.needLine == "Todo due Nov 19, 4:00 PM")
+
+  let event = try #require(needs.rows.first { $0.need == .event })
+
+  #expect(event.needLine == "Releases · until 9:18 PM")
+}
+
 @Test func readsNeedsYouFromItsStream() throws {
   var parser = ServerSentEventParser()
   let events = parser.feed(try fixture("needs.sse"))

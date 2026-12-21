@@ -134,19 +134,17 @@ struct WorkView: View {
       }
     #endif
     .onChange(of: app.dashboard.map(RowMoves.Ordering.init)) { rows.settle($1) }
-    .toolbar {
+    .pageTools {
       // oxlint-disable-next-line visor/comments -- macOS popover placement near the window edge
       // The filter before the search field, so its popover opens inside the window rather than past its edge.
       if (listed?.menu ?? []).showsMenu(chosen: chosen) {
-        ToolbarItem(placement: .primaryAction) {
+        PageTool {
           ConversationFilterMenu(label: "Filter work", headings: listed?.menu ?? [], chosen: $chosen)
             .buttonStyle(ToolbarButtonStyle(iconOnly: true))
         }
-        .sharedBackgroundVisibility(.hidden)
       }
 
-      ToolbarItem(placement: .primaryAction) { DeskSearchField(prompt: "Search work", text: $query) }
-        .sharedBackgroundVisibility(.hidden)
+      PageTool { DeskSearchField(prompt: "Search work", text: $query) }
     }
   }
 

@@ -43,7 +43,7 @@ struct HomeEditor: View {
     .overlay(alignment: .topTrailing) {
       HomeInspector(
         cards: cards, picked: cards.first { $0.id == picked }, place: place, change: { save($0, "Change Card") },
-        remove: remove, add: add
+        remove: remove, add: add, moveRing: { edits.move($0, in: app, undo: undo) }
       )
       .frame(width: HomeInspector.width)
       .padding([.top, .trailing, .bottom], Space.lg)

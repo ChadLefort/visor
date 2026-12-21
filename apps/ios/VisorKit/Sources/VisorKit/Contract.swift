@@ -33,6 +33,7 @@ struct Contract: Decodable, Sendable {
   let heartbeat: HeartbeatLimits
   let levels: Levels
   let usagePoll: UsagePollRules
+  let usageHistory: UsageRange.Rules
   let visorService: String
   let visorTitle: String
   let siteTicketParam: String
@@ -138,6 +139,8 @@ struct Contract: Decodable, Sendable {
   let runPollMs: RunPoll
   let keyRules: KeyRules
   let sidePanes: SidePaneWidths
+  let paneLimits: PaneLimits
+  let paneHost: PaneHostRules
   let stageCanvas: StageCanvasUnits
   let themeEditor: ThemeEditorRules
   let mcpTiers: [String: McpTierInfo]
@@ -575,7 +578,6 @@ extension BackupsSnapshot {
 
 public struct RunPoll: Decodable, Sendable {
   let running: Int
-  let idle: Int
 
   public static var running: Duration { .milliseconds(Contract.shared.runPollMs.running) }
 }

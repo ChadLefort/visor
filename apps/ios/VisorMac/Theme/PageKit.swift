@@ -4,13 +4,17 @@ import VisorKit
 enum PageColumn {
   static var width: CGFloat { DesktopLayout.shared.page }
 
-  static func margin(in pane: CGFloat) -> CGFloat { max(Space.pageMargin, (pane - width) / 2) }
+  static let narrow: CGFloat = 560
+
+  static func side(in pane: CGFloat) -> CGFloat { pane > 0 && pane < narrow ? Space.md : Space.pageMargin }
+
+  static func margin(in pane: CGFloat) -> CGFloat { max(side(in: pane), (pane - width) / 2) }
 }
 
 extension View {
   func pageColumn() -> some View {
     frame(maxWidth: PageColumn.width, alignment: .leading)
-      .padding(.horizontal, Space.pageMargin)
+      .pageSides()
       .padding(.top, Space.pageTop)
       .padding(.bottom, Space.pageBottom)
       .frame(maxWidth: .infinity)
@@ -20,17 +24,17 @@ extension View {
     modifier(ListPageStyle())
   }
 
-  func pageListRow(chosen: Bool = false) -> some View {
-    listRowSurface()
-      .rowHighlight(chosen: chosen)
-      .listRowInsets(EdgeInsets(top: 1, leading: 0, bottom: 1, trailing: 0))
-      .listRowBackground(Color.clear)
-      .listRowSeparator(.hidden)
+  func pageSides() -> some View {
+    modifier(PageSides())
   }
 
-  func pageListHeading() -> some View {
-    heading().padding(.horizontal, Space.rowX).padding(.top, Space.groupGap - Space.headingGap)
-      .padding(.bottom, Space.headingGap)
+}
+
+private struct PageSides: ViewModifier {
+  @Environment(\.paneWidth) private var pane
+
+  func body(content: Content) -> some View {
+    content.padding(.horizontal, PageColumn.side(in: pane ?? .infinity))
   }
 }
 
@@ -191,7 +195,7 @@ struct DeskGroupButtonStyle: ButtonStyle {
 struct DeskSearchField: View {
   let prompt: String
   @Binding var text: String
-  var width: CGFloat = 240
+  var width: CGFloat? = 240
   var height = ToolbarButtonStyle.height
 
   var body: some View {
@@ -213,31 +217,6 @@ struct DeskSearchField: View {
 extension View {
   func searchGlass(height: CGFloat = ToolbarButtonStyle.height) -> some View {
     padding(.horizontal, 14).frame(height: height).controlGlass(in: .capsule)
-  }
-}
-
-struct DeskHeader<About: View, Controls: View>: View {
-  let title: String
-  var titleLines = 1
-  @ViewBuilder let about: About
-  @ViewBuilder let controls: Controls
-
-  var body: some View {
-    HStack(spacing: Space.sm) {
-      VStack(alignment: .leading, spacing: Space.xxs) {
-        Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.text)
-          .lineLimit(titleLines).truncationMode(.tail).textSelection(.enabled)
-          .accessibilityAddTraits(.isHeader)
-
-        about.font(.system(size: 12)).foregroundStyle(Palette.muted).lineLimit(1)
-      }
-      .frame(maxWidth: .infinity, alignment: .leading)
-
-      controls
-    }
-    .padding(.horizontal, Space.xl)
-    .padding(.top, Space.lg)
-    .padding(.bottom, Space.md)
   }
 }
 
@@ -282,21 +261,6 @@ enum DeskColumns {
   static func fit(_ pane: CGFloat) -> Bool { pane >= aside + main }
 }
 
-struct DeskAside<Content: View>: View {
-  @ViewBuilder let content: Content
-
-  var body: some View {
-    ScrollView {
-      VStack(alignment: .leading, spacing: Space.sectionGap) { content }
-        .padding(Space.xl)
-    }
-    .containerRelativeFrame(.horizontal) { width, _ in DeskColumns.aside(in: width) }
-    .frame(maxHeight: .infinity)
-    .windowSurface(Palette.named("sidebar"), in: .rect)
-    .overlay(alignment: .leading) { Rectangle().fill(Palette.borderSubtle).frame(width: 1) }
-  }
-}
-
 struct DeskSegments<Value: Hashable>: View {
   let label: String
   @Binding var selection: Value
@@ -335,13 +299,6 @@ struct DeskSegments<Value: Hashable>: View {
 }
 
 extension View {
-  func deskRow() -> some View {
-    font(.system(size: 13))
-      .padding(.vertical, Space.rowY)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .overlay(alignment: .bottom) { Rectangle().fill(Palette.borderSubtle).frame(height: 1) }
-  }
-
   func deskPanel(_ fill: Color = Palette.panel, radius: CGFloat = Space.groupRadius) -> some View {
     windowSurface(fill, in: .rect(cornerRadius: radius))
       .overlay { RoundedRectangle(cornerRadius: radius).strokeBorder(Palette.borderSubtle) }

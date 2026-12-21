@@ -32,7 +32,7 @@ struct ConversationListPage<Content: View, Aside: View>: View {
       open(keys)
     }
     .frame(maxWidth: PageColumn.width)
-    .padding(.horizontal, Space.pageMargin)
+    .pageSides()
     .frame(maxWidth: .infinity)
     .environment(
       \.conversationRowMenu,
@@ -102,7 +102,7 @@ struct ConversationListPage<Content: View, Aside: View>: View {
     .padding(Space.xs)
     .controlGlass(in: .capsule)
     .frame(maxWidth: PageColumn.width)
-    .padding(.horizontal, Space.pageMargin)
+    .pageSides()
     .padding(.bottom, Space.md)
     .transition(.move(edge: .bottom).combined(with: .opacity))
   }

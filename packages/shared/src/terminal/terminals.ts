@@ -52,6 +52,49 @@ export type StartAgent = z.infer<typeof StartAgentSchema>;
 
 export const AGENT_TERMINAL = /^agent-[0-9a-f]{16}$/;
 
+export const PANE_TERMINAL = /^pane-[0-9a-f]{16}$/;
+
+export const PANE_SHELL_LIMIT = 16;
+
+export const PANE_SHELLS_ROUTE = '/terminals/panes';
+
+const PaneShellPlaceSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('home') }),
+  z.object({
+    kind: z.literal('folder'),
+    path: z.string().check(z.minLength(1), z.maxLength(4096)),
+  }),
+  z.object({ kind: z.literal('conversation'), key: z.string().check(z.maxLength(200)) }),
+  z.object({ kind: z.literal('here'), from: z.string().check(z.maxLength(200)) }),
+]);
+
+export type PaneShellPlace = z.infer<typeof PaneShellPlaceSchema>;
+
+export const StartPaneShellSchema = z.object({
+  place: PaneShellPlaceSchema,
+  host: z.uuid(),
+  agent: z.optional(z.boolean()),
+});
+
+export type StartPaneShell = z.infer<typeof StartPaneShellSchema>;
+
+export const PaneShellsQuerySchema = z.object({ host: z.uuid() });
+
+export type PaneShell = {
+  id: string;
+  folder: string;
+  program: string;
+  busy: boolean;
+  attached: boolean;
+};
+
+export type TerminalForeground = {
+  program: string;
+  folder: string;
+  label: string;
+  busy: boolean;
+};
+
 export const CHAT_HARNESS_IDS = ['claude', 'pi', 'codex', 'antigravity', 'opencode'] as const;
 
 export const ChatHarnessSchema = z.enum(CHAT_HARNESS_IDS);

@@ -189,7 +189,7 @@ private struct BrowserTabStrip: View {
         .buttonStyle(BarButtonStyle())
         .controlGlass(in: .circle)
         .help("New tab")
-        .keyboardShortcut("t", modifiers: .command)
+        .keyboardShortcut("t", modifiers: [.command, .option])
     }
     .padding(.horizontal, Space.sm)
     .padding(.top, Space.sm)

@@ -236,6 +236,11 @@ import {
   USAGE_LOADING_POLL_MS,
 } from '@visor/shared/models/provider-usage';
 import {
+  DEFAULT_USAGE_RANGE,
+  USAGE_RANGE_DAYS,
+  USAGE_RANGES,
+} from '@visor/shared/models/usage-history';
+import {
   definition,
   EDITING,
   INSTANCE_SWITCH_LIMIT,
@@ -244,6 +249,7 @@ import {
   keyLabelOf,
   MAX_CHORDS,
   MAX_KEYS_PER_ACTION,
+  MENU_KEYS,
   OWN_PLAIN_KEY,
   RESERVED,
   TERMINAL_ACTIONS,
@@ -279,6 +285,14 @@ import {
 } from '@visor/shared/notifications/push';
 import { SNOOZE_MORNING_HOUR, SNOOZE_PRESETS } from '@visor/shared/notifications/snooze';
 import { objectKeys } from '@visor/shared/object-keys';
+import {
+  PANE_CONTENTS,
+  PANE_HOST_COMMAND,
+  PANE_HOST_ROUTES,
+  PANE_LIMITS,
+  PANE_TEXT_LENGTH,
+  PANES_ACTIONS,
+} from '@visor/shared/panes/window-panes';
 import { BACKUP_KEEP, BACKUP_RESTART_WAIT_MS } from '@visor/shared/profile/backups';
 import {
   MAX_PROJECT_NAME,
@@ -341,7 +355,12 @@ import {
   terminalMenu,
 } from '@visor/shared/terminal/terminal-chat';
 import { TerminalChatInterruptSchema } from '@visor/shared/terminal/terminal-harness';
-import { AGENT_CLIS, CHAT_HARNESS_IDS, TERMINAL_LIMITS } from '@visor/shared/terminal/terminals';
+import {
+  AGENT_CLIS,
+  CHAT_HARNESS_IDS,
+  PANE_SHELLS_ROUTE,
+  TERMINAL_LIMITS,
+} from '@visor/shared/terminal/terminals';
 import { MAX_LINKS, MAX_WEB_URL } from '@visor/shared/todos/planning-links';
 import { MAX_TODO_NOTES, MAX_TODO_TITLE } from '@visor/shared/todos/todo-list';
 import { MCP_TIER_INFO } from '@visor/shared/tools/agent-mcp';
@@ -830,7 +849,8 @@ const railContract = () => ({
 const keysContract = () => ({
   groups: Object.entries(KEY_GROUPS).map(([id, { label }]) => ({ id, label })),
   actions: keyActions().map((id) => {
-    const { group, label, keys, page, chain, runs } = definition(id);
+    const { group, label, keys: shared, macKeys, page, chain, runs } = definition(id);
+    const keys = macKeys ?? shared;
 
     return {
       id,
@@ -861,6 +881,7 @@ const keyRules = () => ({
   maxKeysPerAction: MAX_KEYS_PER_ACTION,
   sequenceMs: SEQUENCE_MS,
   reserved: [...RESERVED],
+  menuKeys: [...MENU_KEYS],
   editing: [...EDITING],
   ownPlainKey: OWN_PLAIN_KEY,
   groupLooks: Object.fromEntries(objectKeys(KEY_GROUPS).map((id) => [id, keyGroupLook(id)])),
@@ -905,7 +926,7 @@ const desktopLayout = () => ({
   mainRoom: MAIN_ROOM,
   conversationRoom: CONVERSATION_ROOM,
   home: { row: HOME_ROW, gap: HOME_GAP, wide: HOME_WIDE, widest: HOME_WIDEST },
-  page: cssPixels(PANELS_CSS, /\n\.page \{[^}]*\bwidth: min\(100%, (\d+)px\)/),
+  page: cssPixels('packages/ui/src/assets/styles/tokens.css', /--content-width: (\d+)px;/),
   pageWide: cssPixels(PANELS_CSS, /\n\.page-wide \{\s*width: min\(100%, (\d+)px\)/),
   asideBreakpoint: cssPixels(PANELS_CSS, /@media \(max-width: (\d+)px\) \{\s*\.page-columns/),
   jiraColumn: cssPixels(
@@ -1037,14 +1058,75 @@ const presentationContract = () => ({
   stageColors: STAGE_COLORS,
 });
 
+const paneHost = () => ({
+  ...Object.fromEntries(
+    Object.entries(PANE_HOST_ROUTES).map(([name, path]) => [name, `/api${path}`]),
+  ),
+  shells: `/api${PANE_SHELLS_ROUTE}`,
+  command: PANE_HOST_COMMAND,
+  actions: PANES_ACTIONS,
+  contents: PANE_CONTENTS,
+  textLength: PANE_TEXT_LENGTH,
+});
+
 const desktopWindowContract = () => ({
   windowOpacity: WINDOW_OPACITY,
   sidebarLimits: SIDEBAR_LIMITS,
   desktopLayout: desktopLayout(),
   sidePanes: { min: SIDE_PANE_MIN, deviceWidth: DEVICE_PANE_WIDTH },
+  paneLimits: PANE_LIMITS,
+  paneHost: paneHost(),
 });
 
 const memoryContract = () => ({ memory: MEMORY_WORDS, memoryBudgets: memoryBudgets() });
+
+const needsContract = () => ({
+  needKinds: NEED_ROW_KINDS,
+  needMarks: NEED_MARKS,
+  needTones: NEEDS_YOU_TONES,
+  calendarIcons: CALENDAR_ICONS,
+  calendarSources: calendarSources(),
+  needActions: { ids: NEED_ACTIONS, snoozeSeconds: NEED_SNOOZE_SECONDS },
+  permission: { allow: PERMISSION_ALLOW, decline: PERMISSION_DECLINE },
+});
+
+const usageContract = () => ({
+  levels: { usage: USAGE_LEVELS, context: CONTEXT_LEVELS },
+  usagePoll: { loadingMs: USAGE_LOADING_POLL_MS },
+  usageHistory: { ranges: USAGE_RANGES, range: DEFAULT_USAGE_RANGE, days: USAGE_RANGE_DAYS },
+});
+
+const siteContract = () => ({
+  visorService: VISOR_SERVICE,
+  visorTitle: VISOR_TITLE,
+  siteTicketParam: SITE_TICKET_PARAM,
+  siteOrigin: SITE_ORIGIN,
+  eventStream: eventStream(),
+  ...authContract(),
+  loopbackHosts: LOOPBACK_HOSTS,
+  modelLogin: { imageLogin: IMAGE_LOGIN, pollMs: MODEL_LOGIN_POLL_MS },
+});
+
+const runContract = () => ({
+  themes: themesContract(),
+  checkStates: CHECK_STATE,
+  runPollMs: RUN_POLL_MS,
+  voiceMarker: pattern(VOICE_MARKER),
+  dictation: DICTATION,
+  ...keyboardContract(),
+  weatherWords: weatherWords(),
+  search: search(),
+  snooze: { presets: SNOOZE_PRESETS, morningHour: SNOOZE_MORNING_HOUR },
+});
+
+const promptToolsContract = () => ({
+  slashCommands: SLASH_COMMANDS,
+  skillCommand: SKILL_COMMAND,
+  skillBlock: pattern(SKILL_BLOCK),
+  commentIds: { line: pattern(COMMENT_ID_LINE), hints: COMMENT_HINTS },
+  ...githubContract(),
+  shimmer: WORKING_SHIMMER,
+});
 
 export const iosContract = () =>
   `${JSON.stringify(
@@ -1058,37 +1140,15 @@ export const iosContract = () =>
       media: MEDIA_EXTENSIONS,
       events: contractEvents(),
       terminal: terminalContract(),
-      needKinds: NEED_ROW_KINDS,
-      needMarks: NEED_MARKS,
-      needTones: NEEDS_YOU_TONES,
-      calendarIcons: CALENDAR_ICONS,
-      calendarSources: calendarSources(),
-      needActions: { ids: NEED_ACTIONS, snoozeSeconds: NEED_SNOOZE_SECONDS },
-      permission: { allow: PERMISSION_ALLOW, decline: PERMISSION_DECLINE },
+      ...needsContract(),
       ...linkPatterns(),
       jiraStages: { named: Object.fromEntries(COMMON_STAGES), categories: CATEGORY_STAGES },
       assignedEmpty: ASSIGNED_EMPTY,
       limits: limits(),
       heartbeat: heartbeat(),
-      levels: { usage: USAGE_LEVELS, context: CONTEXT_LEVELS },
-      usagePoll: { loadingMs: USAGE_LOADING_POLL_MS },
-      visorService: VISOR_SERVICE,
-      visorTitle: VISOR_TITLE,
-      siteTicketParam: SITE_TICKET_PARAM,
-      siteOrigin: SITE_ORIGIN,
-      eventStream: eventStream(),
-      ...authContract(),
-      loopbackHosts: LOOPBACK_HOSTS,
-      modelLogin: { imageLogin: IMAGE_LOGIN, pollMs: MODEL_LOGIN_POLL_MS },
-      themes: themesContract(),
-      checkStates: CHECK_STATE,
-      runPollMs: RUN_POLL_MS,
-      voiceMarker: pattern(VOICE_MARKER),
-      dictation: DICTATION,
-      ...keyboardContract(),
-      weatherWords: weatherWords(),
-      search: search(),
-      snooze: { presets: SNOOZE_PRESETS, morningHour: SNOOZE_MORNING_HOUR },
+      ...usageContract(),
+      ...siteContract(),
+      ...runContract(),
       ...presentationContract(),
       git: git(),
       pushEndpoints: pushEndpoints(),
@@ -1104,12 +1164,7 @@ export const iosContract = () =>
       settings: settingsContract(),
       webProviders: webProviders(),
       wireValues: wireValues(),
-      slashCommands: SLASH_COMMANDS,
-      skillCommand: SKILL_COMMAND,
-      skillBlock: pattern(SKILL_BLOCK),
-      commentIds: { line: pattern(COMMENT_ID_LINE), hints: COMMENT_HINTS },
-      ...githubContract(),
-      shimmer: WORKING_SHIMMER,
+      ...promptToolsContract(),
       ...desktopWindowContract(),
       thinkingFold: THINKING_FOLD,
       ...memoryContract(),

@@ -2,10 +2,11 @@ import { basename } from 'node:path';
 
 import { chatHarnessForProgram } from '@visor/shared/terminal/terminal-chat';
 import type { TerminalChatStatus } from '@visor/shared/terminal/terminal-harness';
-import type { TerminalSize } from '@visor/shared/terminal/terminals';
+import type { TerminalForeground, TerminalSize } from '@visor/shared/terminal/terminals';
 import type { Subprocess } from 'bun';
 
 import { readProcessCwd, readProcessTable } from '~/server/processes/inspect';
+import { homeDirectory } from '~/server/runtime/home';
 
 import { createHarnessWatch } from './harness-watch';
 import type { HarnessWatch } from './harness-watch';
@@ -27,10 +28,7 @@ const programFromRow = ({ comm, args }: ProcessRow): string => {
   return script ? basename(script).replace(/^-/, '') : base;
 };
 
-const parseProcessTable = (
-  output: string,
-  rootPid: number,
-): { pid: number; program: string } | undefined => {
+const indexProcessTable = (output: string, rootPid: number) => {
   const byParent = new Map<number, ProcessRow[]>();
   let rootRow: ProcessRow | undefined;
 
@@ -59,6 +57,10 @@ const parseProcessTable = (
     byParent.set(row.ppid, children);
   }
 
+  return { byParent, rootRow };
+};
+
+const collectDescendants = (byParent: ReadonlyMap<number, ProcessRow[]>, rootPid: number) => {
   const descendants: ProcessRow[] = [];
   const queue = [...(byParent.get(rootPid) ?? [])];
   const seen = new Set<number>([rootPid]);
@@ -77,6 +79,16 @@ const parseProcessTable = (
       queue.push(child);
     }
   }
+
+  return descendants;
+};
+
+const parseProcessTable = (
+  output: string,
+  rootPid: number,
+): { pid: number; program: string } | undefined => {
+  const { byParent, rootRow } = indexProcessTable(output, rootPid);
+  const descendants = collectDescendants(byParent, rootPid);
 
   for (let index = descendants.length - 1; index >= 0; index -= 1) {
     const row = descendants[index];
@@ -112,7 +124,11 @@ const foregroundProgram = async (pid: number): Promise<ForegroundProgram | undef
 // Enough scrollback to redraw a reopened panel without keeping a whole session in memory.
 const REPLAY_BYTES = 256 * 1024;
 
-type Listener = { data: (text: string) => void; exit: () => void };
+type Listener = {
+  data: (text: string) => void;
+  exit: () => void;
+  foreground?: (foreground: TerminalForeground) => void;
+};
 
 type Session = {
   terminal: Bun.Terminal;
@@ -122,6 +138,8 @@ type Session = {
   replay: string[];
   replayBytes: number;
   listeners: Set<Listener>;
+  unwatchedSince: number;
+  foreground?: TerminalForeground;
   harness: HarnessWatch;
 };
 
@@ -129,6 +147,8 @@ type TerminalOptions = {
   shell?: string;
   environment?: () => Record<string, string | undefined>;
   detect?: (pid: number) => Promise<ForegroundProgram | undefined>;
+  cwd?: (pid: number) => Promise<string | undefined>;
+  home?: () => string;
 };
 
 type Sessions = Map<string, Session>;
@@ -140,7 +160,45 @@ type TerminalContext = {
   shell: string;
   environment: () => Record<string, string | undefined>;
   detect: (pid: number) => Promise<ForegroundProgram | undefined>;
+  cwd: (pid: number) => Promise<string | undefined>;
+  home: () => string;
   harnessListeners: Set<HarnessListener>;
+};
+
+const folderLabel = (folder: string, home: string) => {
+  if (folder === home) return '~';
+
+  return folder.startsWith(`${home}/`) ? `~${folder.slice(home.length)}` : folder;
+};
+
+// oxlint-disable-next-line visor/comments -- a shell only changes directory while it's at its prompt
+// A running program keeps the shell where it was, so the folder is read only once the shell is back in front.
+const lookAt = async (
+  context: TerminalContext,
+  session: Session,
+): Promise<TerminalForeground | undefined> => {
+  const shell = session.process.pid;
+  const found = await context.detect(shell);
+
+  if (!found) return undefined;
+
+  const busy = found.pid !== shell;
+  const folder = (busy ? session.foreground?.folder : await context.cwd(shell)) ?? session.cwd;
+
+  return { program: found.program, folder, label: folderLabel(folder, context.home()), busy };
+};
+
+const sameForeground = (one: TerminalForeground | undefined, other: TerminalForeground) =>
+  one?.program === other.program && one.folder === other.folder && one.busy === other.busy;
+
+const showForeground = (session: Session, foreground: TerminalForeground | undefined) => {
+  if (!foreground || sameForeground(session.foreground, foreground)) return;
+
+  session.foreground = foreground;
+
+  for (const listener of session.listeners) {
+    listener.foreground?.(foreground);
+  }
 };
 
 const remember = (session: Session, text: string) => {
@@ -150,6 +208,62 @@ const remember = (session: Session, text: string) => {
   while (session.replayBytes > REPLAY_BYTES && session.replay.length > 1) {
     session.replayBytes -= session.replay.shift()?.length ?? 0;
   }
+};
+
+const handleTerminalData = (sessions: Sessions, id: string, bytes: Uint8Array) => {
+  const session = sessions.get(id);
+
+  if (!session) {
+    return;
+  }
+
+  const text = session.decoder.decode(bytes, { stream: true });
+
+  remember(session, text);
+  session.harness.output();
+
+  for (const listener of session.listeners) {
+    listener.data(text);
+  }
+};
+
+const spawnShell = (context: TerminalContext, id: string, cwd: string, size: TerminalSize) => {
+  // oxlint-disable-next-line visor/comments -- Bun gives a shell its controlling terminal only when spawn makes the Terminal
+  // Spawn makes the Terminal, so the shell leads a session of its own with the Terminal in its control.
+  // One made first and passed in is in nobody's control: Ctrl+C then reaches nothing the shell runs, a
+  // resize never reaches the shell, and the SIGHUP the shell forwards to its jobs reaches this process.
+  // A login shell on a PTY is interactive too, so it reads the owner's whole zsh profile.
+  const child = Bun.spawn([context.shell, '-l'], {
+    cwd,
+    terminal: {
+      ...size,
+      name: 'xterm-256color',
+      data: (_terminal, bytes) => handleTerminalData(context.sessions, id, bytes),
+    },
+    env: { ...context.environment(), TERM: 'xterm-256color', COLORTERM: 'truecolor' },
+  });
+
+  if (!child.terminal) {
+    throw new Error('The shell started without a terminal.');
+  }
+
+  return { child, terminal: child.terminal };
+};
+
+const wireSessionExit = (sessions: Sessions, id: string, session: Session) => {
+  void session.process.exited.then(() => {
+    if (sessions.get(id) !== session) {
+      return;
+    }
+
+    sessions.delete(id);
+    session.terminal.close();
+    session.harness.ended();
+
+    for (const listener of session.listeners) {
+      listener.exit();
+    }
+  });
 };
 
 const openSession = (context: TerminalContext, id: string, cwd: string, size: TerminalSize) => {
@@ -162,37 +276,7 @@ const openSession = (context: TerminalContext, id: string, cwd: string, size: Te
     return existing.cwd;
   }
 
-  const terminal = new Bun.Terminal({
-    ...size,
-    name: 'xterm-256color',
-    data: (_terminal, bytes) => {
-      const session = sessions.get(id);
-
-      if (!session) {
-        return;
-      }
-
-      const text = session.decoder.decode(bytes, { stream: true });
-
-      remember(session, text);
-      session.harness.output();
-
-      for (const listener of session.listeners) {
-        listener.data(text);
-      }
-    },
-  });
-
-  // A login shell on a PTY is interactive too, so it reads the owner's whole zsh profile.
-  const child = Bun.spawn([context.shell, '-l'], {
-    cwd,
-    terminal,
-    // oxlint-disable-next-line visor/comments -- Bun only calls setsid for a Terminal it makes itself
-    // A Terminal passed in isn't the shell's controlling terminal, so without a session of its own
-    // the shell shares this process's group, and the SIGHUP it forwards to its jobs reaches us too.
-    detached: true,
-    env: { ...context.environment(), TERM: 'xterm-256color', COLORTERM: 'truecolor' },
-  });
+  const { child, terminal } = spawnShell(context, id, cwd, size);
 
   const session: Session = {
     terminal,
@@ -202,31 +286,20 @@ const openSession = (context: TerminalContext, id: string, cwd: string, size: Te
     replay: [],
     replayBytes: 0,
     listeners: new Set(),
+    unwatchedSince: Date.now(),
     harness: createHarnessWatch(
-      async () => (await context.detect(child.pid))?.program,
+      () => lookAt(context, session),
       (status) => {
         for (const listener of harnessListeners) {
           listener(id, status);
         }
       },
+      (foreground) => showForeground(session, foreground),
     ),
   };
 
   sessions.set(id, session);
-
-  void child.exited.then(() => {
-    if (sessions.get(id) !== session) {
-      return;
-    }
-
-    sessions.delete(id);
-    terminal.close();
-    session.harness.ended();
-
-    for (const listener of session.listeners) {
-      listener.exit();
-    }
-  });
+  wireSessionExit(sessions, id, session);
 
   return cwd;
 };
@@ -241,9 +314,16 @@ const subscribe = (sessions: Sessions, id: string, listener: Listener) => {
   }
 
   listener.data(session.replay.join(''));
+
+  if (session.foreground) listener.foreground?.(session.foreground);
+
   session.listeners.add(listener);
 
-  return () => session.listeners.delete(listener);
+  return () => {
+    if (session.listeners.delete(listener) && session.listeners.size === 0) {
+      session.unwatchedSince = Date.now();
+    }
+  };
 };
 
 const closeSession = (sessions: Sessions, id: string) => {
@@ -263,49 +343,67 @@ const closeSession = (sessions: Sessions, id: string) => {
   }
 };
 
+const readForeground = async (
+  context: TerminalContext,
+  id: string,
+): Promise<(ForegroundProgram & { cwd?: string }) | undefined> => {
+  const pid = context.sessions.get(id)?.process.pid;
+  const found = pid ? await context.detect(pid) : undefined;
+  const folder = found && (await context.cwd(found.pid));
+
+  return found && folder ? { ...found, cwd: folder } : found;
+};
+
+const watchSessionHarnesses = (context: TerminalContext, listener: HarnessListener) => {
+  for (const [id, session] of context.sessions) {
+    const status = session.harness.current();
+
+    if (status) {
+      listener(id, status);
+    }
+  }
+
+  context.harnessListeners.add(listener);
+
+  return () => {
+    context.harnessListeners.delete(listener);
+  };
+};
+
 export const createTerminals = ({
   shell = process.env.SHELL || '/bin/zsh',
   environment = () => process.env,
   detect = foregroundProgram,
+  cwd = readProcessCwd,
+  home = homeDirectory,
 }: TerminalOptions = {}) => {
   const context: TerminalContext = {
     sessions: new Map(),
     shell,
     environment,
     detect,
+    cwd,
+    home,
     harnessListeners: new Set(),
   };
 
-  const { sessions, harnessListeners } = context;
+  const { sessions } = context;
   const close = (id: string) => closeSession(sessions, id);
 
   return {
     open: (id: string, cwd: string, size: TerminalSize) => openSession(context, id, cwd, size),
     subscribe: (id: string, listener: Listener) => subscribe(sessions, id, listener),
     close,
-    foreground: async (id: string): Promise<(ForegroundProgram & { cwd?: string }) | undefined> => {
-      const pid = sessions.get(id)?.process.pid;
-      const found = pid ? await detect(pid) : undefined;
-      const cwd = found && (await readProcessCwd(found.pid));
-
-      return found && cwd ? { ...found, cwd } : found;
-    },
-    watchHarnesses: (listener: HarnessListener) => {
-      for (const [id, session] of sessions) {
-        const status = session.harness.current();
-
-        if (status) {
-          listener(id, status);
-        }
-      }
-
-      harnessListeners.add(listener);
-
-      return () => {
-        harnessListeners.delete(listener);
-      };
-    },
+    foreground: (id: string) => readForeground(context, id),
+    watchHarnesses: (listener: HarnessListener) => watchSessionHarnesses(context, listener),
     folder: (id: string) => sessions.get(id)?.cwd,
+    shells: () =>
+      [...sessions].map(([id, session]) => ({
+        id,
+        watched: session.listeners.size > 0,
+        unwatchedSince: session.unwatchedSince,
+        busy: session.foreground?.busy ?? false,
+      })),
     replay: (id: string) => sessions.get(id)?.replay.join('') ?? '',
     write: (id: string, data: string) => {
       const session = sessions.get(id);

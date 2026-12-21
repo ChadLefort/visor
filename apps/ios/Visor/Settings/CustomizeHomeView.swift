@@ -41,6 +41,11 @@ struct CustomizeHomeView: View {
       }
       .listRowBackground(Palette.panel)
 
+      Section("Usage ring") {
+        HomeUsageCornerPicker().labelsHidden()
+      }
+      .listRowBackground(Palette.panel)
+
       Section("Add a card") {
         ForEach(HomeCard.Kind.allCases, id: \.self) { kind in
           let missing = kind.needs(

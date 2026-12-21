@@ -2,7 +2,7 @@ import AppKit
 import TerminalCore
 import VisorKit
 
-final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient {
+final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuItemValidation {
   var terminal: Terminal? { didSet { resized(force: true) } }
   var send: ([UInt8]) -> Void = { _ in }
   var paste: (String) -> Void = { _ in }
@@ -12,6 +12,12 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient {
   var fontSize = CGFloat(TerminalSettings.defaultFontSize) { didSet { if fontSize != oldValue { fontChanged() } } }
   var fixedGrid = false
   var acceptsInput = true
+  // oxlint-disable-next-line visor/comments -- AppKit gives keys to one view per window, and only once it is in one
+  /// The terminal is the one the owner types into. It takes the keys when that becomes so, and when it first
+  /// reaches its window, rather than on every update, which would pull them back from a palette or a field.
+  var wantsKeys = false {
+    didSet { if wantsKeys, !oldValue { focus() } }
+  }
 
   private var fonts = TerminalFonts(size: CGFloat(TerminalSettings.defaultFontSize))
   private var grid = (columns: 0, rows: 0)
@@ -22,6 +28,7 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient {
   private var anchor: GridPoint?
   private var selection: (start: GridPoint, end: GridPoint)?
   private var marked = ""
+  private var hostWatch: NSKeyValueObservation?
 
   init() {
     super.init(frame: .zero)
@@ -144,9 +151,30 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient {
     super.viewWillMove(toWindow: next)
   }
 
+  override func viewDidMoveToWindow() {
+    super.viewDidMoveToWindow()
+
+    hostWatch = window?.observe(\.firstResponder) { [weak self] _, _ in
+      Task { @MainActor in self?.takeKeysFromHost() }
+    }
+
+    if wantsKeys { focus() }
+  }
+
+  // oxlint-disable-next-line visor/comments -- a pane with no view of its own to name gives its keys to the view hosting its page
+  /// A pane hands its keys to the view that hosts its page when it has no view of its own to name, as when it is
+  /// focused again from the sidebar. The terminal is what that pane types into, so it takes them from there.
+  private func takeKeysFromHost() {
+    guard wantsKeys, let holder = window?.firstResponder as? NSView, holder.superview is PaneContainerView,
+      isDescendant(of: holder)
+    else { return }
+
+    focus()
+  }
+
   @objc private func keyChanged() { needsDisplay = true }
 
-  func focus() {
+  private func focus() {
     guard let window, window.firstResponder !== self else { return }
 
     window.makeFirstResponder(self)
@@ -174,21 +202,55 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient {
   override func performKeyEquivalent(with event: NSEvent) -> Bool {
     let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
 
-    guard window?.firstResponder === self, flags.subtracting(.shift) == .command else {
+    guard window?.firstResponder === self, flags.subtracting([.shift, .capsLock]) == .command else {
       return super.performKeyEquivalent(with: event)
     }
 
     switch event.charactersIgnoringModifiers {
     case "c" where selection != nil: copy(nil)
     case "v": paste(nil)
-    case "=", "+": setFontSize(fontSize + 1)
-    case "-": setFontSize(fontSize - 1)
-    case "0": setFontSize(CGFloat(TerminalSettings.defaultFontSize))
+    case "=", "+": biggerText(nil)
+    case "-": smallerText(nil)
+    case "0": usualText(nil)
     default: return super.performKeyEquivalent(with: event)
     }
 
     return true
   }
+
+  override func menu(for event: NSEvent) -> NSMenu? {
+    let menu = NSMenu()
+
+    menu.addItem(withTitle: "Copy", action: #selector(copy(_:)), keyEquivalent: "")
+    menu.addItem(withTitle: "Paste", action: #selector(paste(_:)), keyEquivalent: "")
+    menu.addItem(.separator())
+    menu.addItem(withTitle: "Bigger Text", action: #selector(biggerText(_:)), keyEquivalent: "")
+    menu.addItem(withTitle: "Smaller Text", action: #selector(smallerText(_:)), keyEquivalent: "")
+    menu.addItem(withTitle: "Usual Text Size", action: #selector(usualText(_:)), keyEquivalent: "")
+
+    for item in menu.items { item.target = self }
+
+    return menu
+  }
+
+  func validateMenuItem(_ item: NSMenuItem) -> Bool {
+    let sizes = TerminalSettings.fontSizes
+
+    switch item.action {
+    case #selector(copy(_:)): return selection != nil
+    case #selector(paste(_:)): return acceptsInput && NSPasteboard.general.string(forType: .string) != nil
+    case #selector(biggerText(_:)): return fontSize < sizes.upperBound
+    case #selector(smallerText(_:)): return fontSize > sizes.lowerBound
+    case #selector(usualText(_:)): return fontSize != CGFloat(TerminalSettings.defaultFontSize)
+    default: return true
+    }
+  }
+
+  @objc private func biggerText(_ sender: Any?) { setFontSize(fontSize + 1) }
+
+  @objc private func smallerText(_ sender: Any?) { setFontSize(fontSize - 1) }
+
+  @objc private func usualText(_ sender: Any?) { setFontSize(CGFloat(TerminalSettings.defaultFontSize)) }
 
   @objc func copy(_ sender: Any?) {
     guard let text = terminal?.selectedText(), !text.isEmpty else { return }
@@ -198,7 +260,7 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient {
   }
 
   @objc func paste(_ sender: Any?) {
-    guard let text = NSPasteboard.general.string(forType: .string) else { return }
+    guard acceptsInput, let text = NSPasteboard.general.string(forType: .string) else { return }
 
     paste(text)
     followOutput()

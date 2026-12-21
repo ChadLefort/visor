@@ -118,6 +118,9 @@ public enum HomeGrid {
     let defaults: [JSONValue]
     let presets: [String: [String: Size]]
     let weather: [String: [String: Size]]
+    let usageCorners: [String]
+    let usageCorner: String
+    let usageCornerLabels: [String: String]
   }
 
   public static let columns = Contract.shared.home.columns

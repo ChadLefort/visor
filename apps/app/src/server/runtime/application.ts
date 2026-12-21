@@ -180,6 +180,7 @@ import { createSharingService } from '~/server/sharing/service';
 import type { SharingService } from '~/server/sharing/service';
 import { createServiceKinds } from '~/server/sites/service-kinds';
 import { createSites } from '~/server/sites/sites';
+import type { Sites } from '~/server/sites/sites';
 import { setSkillSlashOnly } from '~/server/skills/catalog';
 import { createSpeechActions } from '~/server/speech/actions';
 import { readDictation } from '~/server/speech/chosen-dictation';
@@ -222,6 +223,7 @@ type LateParts = {
   removeChat: ChatRemoval;
   link: LinkService;
   connectedTabs: ConnectedTabControl;
+  windowPanes: WindowPanes;
   deviceScreens: DeviceScreens;
   needs: NeedsService;
 };
@@ -232,6 +234,7 @@ const NOT_OPEN: Record<keyof LateParts, string> = {
   removeChat: 'Chat removal is',
   link: 'Linked instances are',
   connectedTabs: 'Connected tabs are',
+  windowPanes: 'Mac windows are',
   deviceScreens: 'Devices are',
   needs: 'Needs you is',
 };
@@ -244,6 +247,7 @@ type LateServices = FeatureContext & {
   removeChat: ChatRemoval;
   link: () => LinkService;
   connectedTabs: () => ConnectedTabControl;
+  windowPanes: () => WindowPanes;
   deviceScreens: () => DeviceScreens;
   needs: () => NeedsService;
 };
@@ -270,6 +274,7 @@ const createLateServices = () => {
     removeChat: (key, options) => get('removeChat')(key, options),
     link: () => get('link'),
     connectedTabs: () => get('connectedTabs'),
+    windowPanes: () => get('windowPanes'),
     deviceScreens: () => get('deviceScreens'),
     needs: () => get('needs'),
   };
@@ -637,6 +642,7 @@ const prepareServices = async (
         projectRuntime: (project) =>
           projectRuntime(late.harness(), late.root(), late.context, project),
         connectedTabs: late.connectedTabs,
+        windowPanes: late.windowPanes,
         deviceScreens: late.deviceScreens,
         home: { client: local.homeClient },
         ownerPlanning: ownerPlanning(late, options, piEvents, calendars.calendarSources),
@@ -1707,6 +1713,22 @@ const openGit = (
   );
 };
 
+const openWindowPanes = (
+  core: ApplicationCore,
+  opened: Pick<ReturnType<typeof createApplicationReads>, 'code'> & { sites: Sites },
+): WindowPanes => ({
+  hosts: createPaneHosts(),
+  origin: core.config.origin,
+  conversation: async (key) => (await readBoardKeys(core.harness, core.root)).has(key),
+  directory: opened.code.allowed,
+  file: async (directory, path) =>
+    opened.code.file(directory, path).then(
+      () => true,
+      () => false,
+    ),
+  sites: async (signal) => (await opened.sites.list(signal)).sites.map(({ id }) => id),
+});
+
 export const openApplication = async (options: ApplicationOptions) => {
   options.signal?.throwIfAborted();
 
@@ -1736,8 +1758,10 @@ export const openApplication = async (options: ApplicationOptions) => {
 
     const needs = openNeeds(opened, core.integrations.ghInstalled);
     const git = openGit(core, profile, opened);
+    const windowPanes = openWindowPanes(core, opened);
 
     lateServices.opened.needs = needs;
+    lateServices.opened.windowPanes = windowPanes;
 
     return {
       ...opened,
@@ -1750,8 +1774,10 @@ export const openApplication = async (options: ApplicationOptions) => {
       errorReports: core.errorReports,
       needs,
       git,
+      paneHosts: windowPanes.hosts,
       background: createBackground(),
       close: () => {
+        windowPanes.hosts.close();
         frame.close();
         parts.sharing.close();
 

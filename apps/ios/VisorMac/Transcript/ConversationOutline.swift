@@ -8,6 +8,7 @@ protocol TranscriptShowing: TranscriptScrolling {
 struct ConversationOutlineRail: View {
   let model: ConversationModel
   let scroll: TranscriptScroll
+  let pane: CGFloat
 
   var body: some View {
     let marks = ConversationOutline.marks(model.items, stages: model.ticket?.stages ?? [])
@@ -41,7 +42,14 @@ struct ConversationOutlineRail: View {
       }
       .accessibilityElement(children: .contain)
       .accessibilityLabel("Conversation outline")
+      .padding(.trailing, inset)
     }
+  }
+
+  private var inset: CGFloat {
+    let gutter = (pane - ReadingColumn.width(in: max(pane - ReadingColumn.side * 2, 0))) / 2
+
+    return min(max((gutter - Tick.side) / 2, Space.xxs), Space.md)
   }
 
   private func current(_ marks: [OutlineMark]) -> String? {

@@ -12,6 +12,7 @@ final class Reorder {
   fileprivate let space = UUID()
   @ObservationIgnored private var start = CGRect.zero
   @ObservationIgnored private var passed: String?
+  @ObservationIgnored private var released = false
 
   func arranged<Item>(_ items: [Item], id: (Item) -> String) -> [Item] {
     guard let live else { return items }
@@ -23,7 +24,23 @@ final class Reorder {
       .map(\.element)
   }
 
+  func release() {
+    guard let id = held else { return }
+
+    released = true
+    passed = nil
+
+    withAnimation(Motion.settle) {
+      held = nil
+      live = nil
+    } completion: {
+      if self.held == nil, self.lifted == id { self.lifted = nil }
+    }
+  }
+
   fileprivate func drag(_ id: String, _ value: DragGesture.Value, in area: ReorderArea) {
+    guard !released else { return }
+
     if held == nil {
       start = frames[id] ?? .zero
       origin = start.origin
@@ -75,6 +92,8 @@ final class Reorder {
   }
 
   fileprivate func drop(_ id: String, in area: ReorderArea) {
+    released = false
+
     guard held == id else { return }
 
     let dropped = live

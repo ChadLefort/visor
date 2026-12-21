@@ -297,6 +297,7 @@ const workRoutes = (app: Application, hooks: Hooks) =>
         app.agentPanes.list,
       ),
     )
+    .route('/', createPaneHostRoutes(app.paneHosts, hooks))
     .route('/', createInstalledToolsRoutes(app.installedTools))
     .route('/', createVmRoutes(app.vms))
     .route('/', createDeployRoutes(app))

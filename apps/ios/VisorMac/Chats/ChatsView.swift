@@ -108,26 +108,23 @@ struct ChatsView: View {
         if DemoMode.panel == "archived", !loading, app.path.isEmpty { showArchived() }
       }
     #endif
-    .toolbar {
+    .pageTools {
       // oxlint-disable-next-line visor/comments -- AppKit popovers anchored at the toolbar's trailing edge open past the window
       // The filter before the search field, so its popover opens inside the window rather than past its edge.
       if (listed?.menu ?? []).showsMenu(chosen: chosen) {
-        ToolbarItem(placement: .primaryAction) {
+        PageTool {
           ConversationFilterMenu(label: "Filter chats", headings: listed?.menu ?? [], chosen: $chosen)
             .buttonStyle(ToolbarButtonStyle(iconOnly: true))
         }
-        .sharedBackgroundVisibility(.hidden)
       }
 
-      ToolbarItem(placement: .primaryAction) { DeskSearchField(prompt: "Search chats", text: $query) }
-        .sharedBackgroundVisibility(.hidden)
+      PageTool { DeskSearchField(prompt: "Search chats", text: $query) }
 
-      ToolbarItem(placement: .primaryAction) {
+      PageTool {
         Button("New chat", systemImage: "square.and.pencil") { app.compose = NewChatRequest() }
           .buttonStyle(ToolbarButtonStyle(iconOnly: true))
           .help("New chat")
       }
-      .sharedBackgroundVisibility(.hidden)
     }
   }
 
@@ -270,9 +267,8 @@ struct ArchivedView: View {
       }
     }
     .task(id: app.dashboard?.archivedCount) { await archived.load(app.client) { try await $0.archived() } }
-    .toolbar {
-      ToolbarItem(placement: .primaryAction) { DeskSearchField(prompt: "Search archived", text: $query) }
-        .sharedBackgroundVisibility(.hidden)
+    .pageTools {
+      PageTool { DeskSearchField(prompt: "Search archived", text: $query) }
     }
   }
 

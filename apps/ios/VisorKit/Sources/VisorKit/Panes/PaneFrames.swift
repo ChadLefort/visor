@@ -1,0 +1,139 @@
+import CoreGraphics
+import Foundation
+
+public struct PaneDivider: Equatable, Sendable {
+  public let path: [Int]
+  public let index: Int
+  public let axis: PaneAxis
+  public let frame: CGRect
+  public let start: Double
+  public let end: Double
+  public let leastLeading: Double
+  public let leastTrailing: Double
+
+  public var middle: Double { axis == .row ? frame.midX : frame.midY }
+
+  public func share(at position: Double, gap: Double) -> Double {
+    let room = end - start - gap
+
+    guard room > 0 else { return 0.5 }
+
+    let low = min(leastLeading / room, 0.5)
+    let high = max(1 - leastTrailing / room, 0.5)
+
+    return min(max((position - gap / 2 - start) / room, low), high)
+  }
+
+  public func position(of share: Double, gap: Double) -> Double { start + gap / 2 + (end - start - gap) * share }
+}
+
+public struct PaneFrames: Equatable, Sendable {
+  public static let gap = 8.0
+
+  public let panes: [PaneID: CGRect]
+  public let dividers: [PaneDivider]
+
+  public static func solve(_ root: PaneNode, in bounds: CGRect, gap: Double, least: CGSize) -> PaneFrames {
+    var panes: [PaneID: CGRect] = [:]
+    var dividers: [PaneDivider] = []
+
+    place(root, in: bounds, path: [], Solving(gap: gap, least: least), &panes, &dividers)
+
+    return PaneFrames(panes: panes, dividers: dividers)
+  }
+
+  public func neighbor(of pane: PaneID, _ side: PaneSide, recent: [PaneID]) -> PaneID? {
+    guard let from = panes[pane] else { return nil }
+
+    let reach = panes.compactMap { id, frame -> Reach? in
+      guard id != pane else { return nil }
+
+      let row = side.axis == .row
+      let distance: Double =
+        switch side {
+        case .left: from.minX - frame.maxX
+        case .right: frame.minX - from.maxX
+        case .up: from.minY - frame.maxY
+        case .down: frame.minY - from.maxY
+        }
+      let shared =
+        row
+        ? min(from.maxY, frame.maxY) - max(from.minY, frame.minY)
+        : min(from.maxX, frame.maxX) - max(from.minX, frame.minX)
+
+      return distance > -1 && shared > 0
+        ? Reach(pane: id, distance: distance, shared: shared, age: recent.firstIndex(of: id) ?? .max) : nil
+    }
+
+    guard let nearest = reach.map(\.distance).min() else { return nil }
+
+    return reach.filter { $0.distance - nearest < 1 }
+      .min { ($1.shared, $0.age) < ($0.shared, $1.age) }?
+      .pane
+  }
+
+  private struct Reach {
+    let pane: PaneID
+    let distance: Double
+    let shared: Double
+    let age: Int
+  }
+
+  private struct Solving {
+    let gap: Double
+    let least: CGSize
+  }
+
+  private static func place(
+    _ node: PaneNode, in bounds: CGRect, path: [Int], _ solving: Solving, _ panes: inout [PaneID: CGRect],
+    _ dividers: inout [PaneDivider]
+  ) {
+    switch node {
+    case .leaf(let pane):
+      panes[pane] = bounds
+    case .split(let axis, let children, let shares):
+      let row = axis == .row
+      let gap = solving.gap
+      let origin = row ? bounds.minX : bounds.minY
+      let room = (row ? bounds.width : bounds.height) - gap * Double(children.count - 1)
+      let least = row ? solving.least.width : solving.least.height
+      var edges: [(start: Double, end: Double)] = []
+      var taken = 0.0
+
+      for (index, share) in shares.enumerated() {
+        let start = (origin + taken * room).rounded() + gap * Double(index)
+
+        taken += share
+
+        let end =
+          index == shares.count - 1
+          ? origin + room + gap * Double(index) : (origin + taken * room).rounded() + gap * Double(index)
+
+        edges.append((start, end))
+      }
+
+      for (index, child) in children.enumerated() {
+        let edge = edges[index]
+        let frame =
+          row
+          ? CGRect(x: edge.start, y: bounds.minY, width: edge.end - edge.start, height: bounds.height)
+          : CGRect(x: bounds.minX, y: edge.start, width: bounds.width, height: edge.end - edge.start)
+
+        place(child, in: frame, path: path + [index], solving, &panes, &dividers)
+
+        guard index + 1 < children.count else { continue }
+
+        let bar =
+          row
+          ? CGRect(x: edge.end, y: bounds.minY, width: gap, height: bounds.height)
+          : CGRect(x: bounds.minX, y: edge.end, width: bounds.width, height: gap)
+
+        dividers.append(
+          PaneDivider(
+            path: path, index: index, axis: axis, frame: bar, start: edge.start, end: edges[index + 1].end,
+            leastLeading: child.least(along: axis, gap: gap, pane: least),
+            leastTrailing: children[index + 1].least(along: axis, gap: gap, pane: least)))
+      }
+    }
+  }
+}

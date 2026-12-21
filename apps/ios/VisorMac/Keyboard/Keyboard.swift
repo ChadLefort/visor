@@ -12,9 +12,10 @@ final class Keyboard {
   var sidebarShown = true
   var focusing = false
   var searching = false
-  let history = History()
 
   private init() {}
+
+  var history: History { PaneStore.shared.active.history }
 
   var columns: NavigationSplitViewVisibility { focusing ? .detailOnly : .all }
 

@@ -11,6 +11,7 @@ type KeyGroupKind = 'typing' | 'plain' | 'menu';
 export const KEY_GROUPS = {
   app: { label: 'App', kind: 'typing' },
   mac: { label: 'Mac app menus', kind: 'menu' },
+  panes: { label: 'Mac app panes', kind: 'menu' },
   navigation: { label: 'Vim mode: lists, trees and code', kind: 'plain' },
   leader: { label: 'Vim mode: leader keys', kind: 'plain' },
   scrolling: { label: 'Conversation and diff scrolling', kind: 'plain' },
@@ -42,15 +43,21 @@ type KeyActionDefinition = {
   group: KeyGroup;
   label: string;
   keys: readonly string[];
+  macKeys?: readonly string[];
   page?: 'code' | 'lists' | 'runs' | 'outside-code' | 'composer' | 'forms';
   runs?: ShortcutAction;
   chain?: LeaderChain;
 };
 
 const APP_ACTIONS = {
-  'app.palette': { group: 'app', label: 'Command palette', keys: ['Mod+p'] },
+  'app.palette': { group: 'app', label: 'Command palette', keys: ['Mod+p'], macKeys: ['Mod+k'] },
   'app.find-files': { group: 'app', label: 'Find files', keys: ['Mod+o'] },
-  'app.search-code': { group: 'app', label: 'Search code', keys: ['Mod+k'] },
+  'app.search-code': {
+    group: 'app',
+    label: 'Search code',
+    keys: ['Mod+k'],
+    macKeys: ['Mod+Shift+f'],
+  },
   'app.replace-code': { group: 'app', label: 'Replace in files', keys: ['Mod+Shift+h'] },
   'app.sidebar': { group: 'app', label: 'Toggle sidebar', keys: ['Mod+e'] },
   'app.terminal': { group: 'app', label: 'Toggle terminal', keys: ['Mod+t', 'Ctrl+`'] },
@@ -68,7 +75,13 @@ const APP_ACTIONS = {
   },
   'app.filter': { group: 'app', label: 'Filter this page', keys: ['Mod+f'], page: 'lists' },
   'app.focus': { group: 'app', label: 'Focus conversation', keys: ['Mod+f'], page: 'runs' },
-  'app.details': { group: 'app', label: 'Toggle run details', keys: ['Mod+d'], page: 'runs' },
+  'app.details': {
+    group: 'app',
+    label: 'Toggle run details',
+    keys: ['Mod+d'],
+    macKeys: ['Mod+Shift+d'],
+    page: 'runs',
+  },
   'app.browser': { group: 'app', label: 'Toggle browser', keys: ['Mod+b'], page: 'runs' },
   'app.diff': { group: 'app', label: 'Toggle Git', keys: ['Mod+g'], page: 'runs' },
   'app.dictate': {
@@ -114,17 +127,63 @@ const AREA_ACTIONS = {
   'leader.go-details': goToArea('the details', 'd'),
 };
 
+const pane = (label: string, ...keys: string[]): KeyActionDefinition => ({
+  group: 'panes',
+  label,
+  keys,
+});
+
+const PANE_ACTIONS = {
+  'panes.split-right': pane('Split right', 'Mod+n'),
+  'panes.split-down': pane('Split down', 'Mod+Shift+n'),
+  'panes.close': pane('Close pane', 'Mod+d'),
+  'panes.reopen': pane('Reopen closed pane', 'Mod+Shift+t'),
+  'panes.back': pane('Back in pane', 'Mod+Alt+['),
+  'panes.forward': pane('Forward in pane', 'Mod+Alt+]'),
+  'panes.previous': pane('Previous pane', 'Mod+['),
+  'panes.next': pane('Next pane', 'Mod+]'),
+  'panes.focus-left': pane('Pane to the left', 'Mod+Alt+ArrowLeft'),
+  'panes.focus-right': pane('Pane to the right', 'Mod+Alt+ArrowRight'),
+  'panes.focus-up': pane('Pane above', 'Mod+Alt+ArrowUp'),
+  'panes.focus-down': pane('Pane below', 'Mod+Alt+ArrowDown'),
+  'panes.move-left': pane('Move pane left', 'Mod+Alt+Shift+ArrowLeft'),
+  'panes.move-right': pane('Move pane right', 'Mod+Alt+Shift+ArrowRight'),
+  'panes.move-up': pane('Move pane up', 'Mod+Alt+Shift+ArrowUp'),
+  'panes.move-down': pane('Move pane down', 'Mod+Alt+Shift+ArrowDown'),
+  'panes.grow-left': pane('Move pane edge left', 'Mod+Ctrl+ArrowLeft'),
+  'panes.grow-right': pane('Move pane edge right', 'Mod+Ctrl+ArrowRight'),
+  'panes.grow-up': pane('Move pane edge up', 'Mod+Ctrl+ArrowUp'),
+  'panes.grow-down': pane('Move pane edge down', 'Mod+Ctrl+ArrowDown'),
+  'panes.go-1': pane('Go to pane 1', 'Mod+1'),
+  'panes.go-2': pane('Go to pane 2', 'Mod+2'),
+  'panes.go-3': pane('Go to pane 3', 'Mod+3'),
+  'panes.go-4': pane('Go to pane 4', 'Mod+4'),
+  'panes.go-5': pane('Go to pane 5', 'Mod+5'),
+  'panes.go-6': pane('Go to pane 6', 'Mod+6'),
+  'panes.go-7': pane('Go to pane 7', 'Mod+7'),
+  'panes.go-8': pane('Go to pane 8', 'Mod+8'),
+  'panes.go-9': pane('Go to pane 9', 'Mod+9'),
+  'panes.maximize': pane('Maximize pane', 'Mod+Shift+Enter'),
+  'panes.float': pane('Move pane to its own window', 'Mod+Alt+Enter'),
+  'panes.even': pane('Even out panes', 'Mod+Ctrl+='),
+  'panes.map': pane('Pane map', 'Mod+p'),
+  'panes.new-workspace': pane('New workspace', 'Mod+t'),
+  'panes.previous-workspace': pane('Previous workspace', 'Mod+Shift+[', 'Ctrl+Shift+Tab'),
+  'panes.next-workspace': pane('Next workspace', 'Mod+Shift+]', 'Ctrl+Tab'),
+};
+
 const KEY_ACTIONS = {
   'resize.left': { group: 'resizing', label: 'Move divider left', keys: ['ArrowLeft'] },
   'resize.right': { group: 'resizing', label: 'Move divider right', keys: ['ArrowRight'] },
   'resize.minimum': { group: 'resizing', label: 'Minimum sidebar width', keys: ['Home'] },
   'resize.maximum': { group: 'resizing', label: 'Maximum sidebar width', keys: ['End'] },
   ...APP_ACTIONS,
-  'mac.new-chat': { group: 'mac', label: 'New chat', keys: ['Mod+n'] },
+  'mac.new-chat': { group: 'mac', label: 'New chat', keys: ['Mod+n'], macKeys: ['Mod+Alt+n'] },
   'mac.settings': { group: 'mac', label: 'Settings', keys: ['Mod+,'] },
   'mac.back': { group: 'mac', label: 'Back', keys: ['Mod+['] },
   'mac.forward': { group: 'mac', label: 'Forward', keys: ['Mod+]'] },
   ...GO_ACTIONS,
+  ...PANE_ACTIONS,
   'nav.down': { group: 'navigation', label: 'Down', keys: ['j'] },
   'nav.up': { group: 'navigation', label: 'Up', keys: ['k'] },
   'nav.left': { group: 'navigation', label: 'Left', keys: ['h'] },
@@ -705,7 +764,7 @@ const KEY_ACTIONS = {
   'edit.bold': { group: 'editing', label: 'Bold', keys: ['Mod+b'] },
   'edit.italic': { group: 'editing', label: 'Italic', keys: ['Mod+i'] },
   'edit.code': { group: 'editing', label: 'Inline code', keys: ['Mod+e'] },
-  'edit.link': { group: 'editing', label: 'Link', keys: ['Mod+k'] },
+  'edit.link': { group: 'editing', label: 'Link', keys: ['Mod+k'], macKeys: ['Mod+Shift+k'] },
   'insert.leave': { group: 'insert', label: 'Leave insert mode', keys: ['j j', 'h h'] },
 } as const satisfies Record<string, KeyActionDefinition>;
 
@@ -887,6 +946,16 @@ export const instanceSwitchChord = (index: number, mac: boolean): Chord | undefi
 };
 
 export const RESERVED = new Set(['Enter', 'Escape', 'Tab', 'Backspace', 'Delete']);
+
+export const MENU_KEYS = new Set([
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+  'Enter',
+  'Tab',
+]);
+
 export const EDITING = new Set(['c', 'v', 'x', 'a', 'z']);
 
 export const OWN_PLAIN_KEY: Partial<Record<KeyAction, string>> = {
@@ -930,9 +999,11 @@ export const bindingProblem = (action: KeyAction, text: string) => {
   if (reserved) return reserved;
 
   if (kind === 'menu') {
-    return chords.length === 1 && (first?.mod || first?.ctrl) && first.key.length === 1
+    const menuKey = first && (first.key.length === 1 || MENU_KEYS.has(first.key));
+
+    return chords.length === 1 && (first?.mod || first?.ctrl) && menuKey
       ? undefined
-      : 'Menu keys need ⌘ or Ctrl with one letter, number or symbol.';
+      : 'Menu keys need ⌘ or Ctrl with a letter, number, symbol, arrow, Enter or Tab.';
   }
 
   if (kind === 'typing') {

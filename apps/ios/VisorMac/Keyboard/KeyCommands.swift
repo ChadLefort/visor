@@ -31,7 +31,7 @@ struct KeyCommands {
 
     if let motion = Self.motions[id] { return KeyCommand(doing: .press(motion)) }
 
-    return appAction(id) ?? historyAction(id) ?? leaderAction(id) ?? goAction(id)
+    return PaneKeys.command(id) ?? appAction(id) ?? historyAction(id) ?? leaderAction(id) ?? goAction(id)
   }
 
   func labels(_ id: String) -> [String] { keyboard.preferences.keys.labels(id) }
@@ -69,13 +69,13 @@ struct KeyCommands {
     let history = keyboard.history
 
     return switch id {
-    case "mac.back", "leader.back", "nav.previous-tab":
+    case "mac.back", "panes.back", "leader.back", "nav.previous-tab":
       if let page = pageHistory, page.canGoBack {
         KeyCommand(doing: .run(page.back))
       } else {
         KeyCommand(doing: .run { history.goBack(app) }, enabled: !history.back.isEmpty)
       }
-    case "mac.forward", "leader.forward", "nav.next-tab":
+    case "mac.forward", "panes.forward", "leader.forward", "nav.next-tab":
       if let page = pageHistory, page.canGoForward {
         KeyCommand(doing: .run(page.forward))
       } else {

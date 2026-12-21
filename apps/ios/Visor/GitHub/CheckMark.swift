@@ -6,10 +6,16 @@ extension Palette {
     switch state {
     case .failed: red
     case .running: yellow
-    case .passed: green
+    case .passed: passedCheck
     case .neutral, .none: dim
     }
   }
+
+  #if os(macOS)
+    private static var passedCheck: Color { accent }
+  #else
+    private static var passedCheck: Color { green }
+  #endif
 }
 
 struct CheckMark: View {

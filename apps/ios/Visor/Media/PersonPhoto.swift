@@ -19,7 +19,7 @@ struct PersonPhoto: View {
           .font(initialsFont)
           .foregroundStyle(neutral ? Palette.text : Palette.onAccent)
           .frame(maxWidth: .infinity, maxHeight: .infinity)
-          .background(neutral ? Palette.text.opacity(0.06) : tint)
+          .background(neutral ? Palette.panelLight : tint)
       }
     }
     .frame(width: size, height: size)

@@ -1,0 +1,208 @@
+import { randomBytes } from 'node:crypto';
+import { dirname, isAbsolute, resolve } from 'node:path';
+
+import { PANE_LIMITS } from '@visor/shared/panes/window-panes';
+import { isTaskKey } from '@visor/shared/tasks/local-tasks';
+import { PANE_SHELL_LIMIT, PANE_TERMINAL } from '@visor/shared/terminal/terminals';
+import type { PaneShell, PaneShellPlace, StartPaneShell } from '@visor/shared/terminal/terminals';
+
+import type { KnownDirectory } from '~/server/code/directories';
+import { directoryOrHome, homeDirectory } from '~/server/runtime/home';
+
+import type { Terminals } from './sessions';
+
+// oxlint-disable-next-line visor/comments -- the Mac names, opens and watches a pane shell in three separate requests
+// A pane names its shell, opens it and watches it in three requests, so one that is not opened yet
+// has been given up only once it has stayed that way longer than those take.
+const UNOPENED_MS = 10_000;
+
+const IDLE_MS = 60 * 60 * 1000;
+const SWEEP_EVERY_MS = 5 * 60 * 1000;
+
+type PaneShellTerminals = Pick<Terminals, 'close' | 'shells' | 'folder' | 'foreground'>;
+
+type WaitingShell = { folder: string; since: number };
+
+type ShellOwner = { host: string; agent: boolean };
+
+type PaneShellOptions = {
+  terminals: PaneShellTerminals;
+  workingDirectory: (conversation: string) => Promise<string>;
+  known: KnownDirectory;
+  home?: () => string;
+  limit?: number;
+  agentLimit?: number;
+  now?: () => number;
+};
+
+type FolderLookup = {
+  terminals: PaneShellTerminals;
+  workingDirectory: (conversation: string) => Promise<string>;
+  known: KnownDirectory;
+  home: () => string;
+};
+
+const inKnown = async (known: KnownDirectory, folder: string): Promise<boolean> => {
+  if (await known(folder)) return true;
+
+  const parent = dirname(folder);
+
+  return parent !== folder && inKnown(known, parent);
+};
+
+const knownFolder = async (known: KnownDirectory, home: () => string, path: string) => {
+  if (!isAbsolute(path)) return home();
+
+  const folder = resolve(path);
+
+  return folder === home() || (await inKnown(known, folder))
+    ? directoryOrHome(folder, home())
+    : home();
+};
+
+const folderForPlace = async (
+  place: PaneShellPlace,
+  { terminals, workingDirectory, known, home }: FolderLookup,
+) => {
+  switch (place.kind) {
+    case 'home':
+      return home();
+    case 'folder':
+      return knownFolder(known, home, place.path);
+    case 'conversation':
+      return isTaskKey(place.key) ? workingDirectory(place.key).catch(home) : home();
+    default:
+      return directoryOrHome(
+        (await terminals.foreground(place.from))?.cwd ?? terminals.folder(place.from),
+        home(),
+      );
+  }
+};
+
+type PaneShellState = FolderLookup & {
+  waiting: Map<string, WaitingShell>;
+  owners: Map<string, ShellOwner>;
+  limit: number;
+  agentLimit: number;
+  now: () => number;
+};
+
+const forgetShell = (state: PaneShellState, id: string) => {
+  state.waiting.delete(id);
+  state.owners.delete(id);
+};
+
+const openPaneShells = ({ terminals, waiting, owners }: PaneShellState) => {
+  const shells = terminals.shells().filter(({ id }) => PANE_TERMINAL.test(id));
+  const ids = new Set(shells.map(({ id }) => id));
+
+  for (const id of ids) waiting.delete(id);
+
+  for (const id of owners.keys()) {
+    if (!ids.has(id) && !waiting.has(id)) owners.delete(id);
+  }
+
+  return shells;
+};
+
+const capacityRefusal = (state: PaneShellState, openCount: number, agent: boolean) => {
+  const agents = [...state.owners.values()].filter((owner) => owner.agent).length;
+
+  if (agent && agents >= state.agentLimit) {
+    return `An agent can have ${state.agentLimit} terminals open. Close one first.`;
+  }
+
+  if (openCount + state.waiting.size < state.limit) return undefined;
+
+  const givenUp = state.now() - UNOPENED_MS;
+  const [unopened] = [...state.waiting].find(([, { since }]) => since <= givenUp) ?? [];
+
+  if (!unopened) return `${state.limit} terminals is the most. Close one first.`;
+
+  forgetShell(state, unopened);
+
+  return undefined;
+};
+
+const listHostShells = (state: PaneShellState, host: string): Promise<PaneShell[]> =>
+  Promise.all(
+    openPaneShells(state)
+      .filter(({ id }) => state.owners.get(id)?.host === host)
+      .map(async ({ id, watched, busy }) => {
+        const front = await state.terminals.foreground(id);
+
+        return {
+          id,
+          folder: front?.cwd ?? state.terminals.folder(id) ?? state.home(),
+          program: front?.program ?? '',
+          busy,
+          attached: watched,
+        };
+      }),
+  );
+
+const sweepIdleShells = (state: PaneShellState) => {
+  const idle = state.now() - IDLE_MS;
+
+  for (const { id, watched, busy, unwatchedSince } of openPaneShells(state)) {
+    if (!watched && !busy && unwatchedSince <= idle) state.terminals.close(id);
+  }
+
+  for (const [id, { since }] of state.waiting) {
+    if (since <= idle) forgetShell(state, id);
+  }
+};
+
+export const createPaneShells = ({
+  terminals,
+  workingDirectory,
+  known,
+  home = homeDirectory,
+  limit = PANE_SHELL_LIMIT,
+  agentLimit = PANE_LIMITS.agentShells,
+  now = Date.now,
+}: PaneShellOptions) => {
+  const state: PaneShellState = {
+    terminals,
+    workingDirectory,
+    known,
+    home,
+    waiting: new Map(),
+    owners: new Map(),
+    limit,
+    agentLimit,
+    now,
+  };
+
+  let timer: ReturnType<typeof setInterval> | undefined;
+
+  const sweep = () => {
+    sweepIdleShells(state);
+
+    if (openPaneShells(state).length + state.waiting.size === 0) {
+      clearInterval(timer);
+      timer = undefined;
+    }
+  };
+
+  return {
+    start: async ({ place, host, agent = false }: StartPaneShell) => {
+      const folder = await folderForPlace(place, state);
+      const error = capacityRefusal(state, openPaneShells(state).length, agent);
+
+      if (error) return { error };
+
+      const id = `pane-${randomBytes(8).toString('hex')}`;
+
+      state.waiting.set(id, { folder, since: now() });
+      state.owners.set(id, { host, agent });
+      timer ??= setInterval(sweep, SWEEP_EVERY_MS).unref();
+
+      return { id, folder };
+    },
+    list: (host: string): Promise<PaneShell[]> => listHostShells(state, host),
+    sweep,
+    forget: (id: string) => forgetShell(state, id),
+    folder: (id: string) => terminals.folder(id) ?? state.waiting.get(id)?.folder,
+  };
+};

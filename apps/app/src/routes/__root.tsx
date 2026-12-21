@@ -29,7 +29,12 @@ import { useFrameInsets } from '~/web/instances/useFrameInsets';
 import { useResume } from '~/web/instances/useResume';
 import { KeymapSync } from '~/web/keys/KeymapSync';
 import { NotificationListener } from '~/web/notifications/useNotificationNavigation';
-import { PhoneHostContext, PhoneHostSearchSchema, usePhoneHost } from '~/web/phone-host/phone-host';
+import {
+  PhoneHostContext,
+  PhoneHostSearchSchema,
+  useMacHost,
+  usePhoneHost,
+} from '~/web/phone-host/phone-host';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { launchIntroScript } from '~/web/pwa/launch-intro';
 import { LaunchIntro } from '~/web/pwa/LaunchIntro';
@@ -92,12 +97,13 @@ const RootPage = () => {
   const { queryClient } = Route.useRouteContext();
   const search = Route.useSearch();
   const phone = usePhoneHost(search.phone === true);
+  const mac = useMacHost();
   // oxlint-disable-next-line visor/comments
   // Moving around the Code view drops the address's theme too, so the first one stays.
   const [theme] = useState(search.theme);
 
   return (
-    <html lang="en" data-phone-host={phone ? '' : undefined}>
+    <html lang="en" data-phone-host={phone ? '' : undefined} data-mac-host={mac ? '' : undefined}>
       <head>
         <HeadContent />
       </head>

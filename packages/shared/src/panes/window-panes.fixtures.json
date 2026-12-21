@@ -1,0 +1,252 @@
+{
+  "commands": [
+    {
+      "id": "4f0c6f4e-2b53-4f0e-9c56-3d0a5f0f7a11",
+      "expiresAt": 1797700000000,
+      "command": {
+        "action": "list"
+      }
+    },
+    {
+      "id": "4f0c6f4e-2b53-4f0e-9c56-3d0a5f0f7a11",
+      "expiresAt": 1797700000000,
+      "command": {
+        "action": "open",
+        "content": "chat",
+        "direction": "right"
+      }
+    },
+    {
+      "id": "4f0c6f4e-2b53-4f0e-9c56-3d0a5f0f7a11",
+      "expiresAt": 1797700000000,
+      "command": {
+        "action": "open",
+        "content": "place",
+        "place": "todos",
+        "direction": "down",
+        "pane": "0a1b2c3d"
+      }
+    },
+    {
+      "id": "4f0c6f4e-2b53-4f0e-9c56-3d0a5f0f7a11",
+      "expiresAt": 1797700000000,
+      "command": {
+        "action": "open",
+        "content": "conversation",
+        "conversation": "TEST-428",
+        "direction": "replace",
+        "focus": true
+      }
+    },
+    {
+      "id": "4f0c6f4e-2b53-4f0e-9c56-3d0a5f0f7a11",
+      "expiresAt": 1797700000000,
+      "command": {
+        "action": "open",
+        "content": "terminal",
+        "directory": "/code/visor",
+        "workspace": "new"
+      }
+    },
+    {
+      "id": "4f0c6f4e-2b53-4f0e-9c56-3d0a5f0f7a11",
+      "expiresAt": 1797700000000,
+      "command": {
+        "action": "open",
+        "content": "page",
+        "url": "https://example.com/docs"
+      }
+    },
+    {
+      "id": "4f0c6f4e-2b53-4f0e-9c56-3d0a5f0f7a11",
+      "expiresAt": 1797700000000,
+      "command": {
+        "action": "open",
+        "content": "file",
+        "directory": "/code/visor",
+        "file": "README.md"
+      }
+    },
+    {
+      "id": "4f0c6f4e-2b53-4f0e-9c56-3d0a5f0f7a11",
+      "expiresAt": 1797700000000,
+      "command": {
+        "action": "open",
+        "content": "link",
+        "path": "/github/acme/test-chambers/pull/137"
+      }
+    },
+    {
+      "id": "4f0c6f4e-2b53-4f0e-9c56-3d0a5f0f7a11",
+      "expiresAt": 1797700000000,
+      "command": {
+        "action": "split",
+        "direction": "down"
+      }
+    },
+    {
+      "id": "4f0c6f4e-2b53-4f0e-9c56-3d0a5f0f7a11",
+      "expiresAt": 1797700000000,
+      "command": {
+        "action": "focus",
+        "pane": "1b2c3d4e"
+      }
+    },
+    {
+      "id": "4f0c6f4e-2b53-4f0e-9c56-3d0a5f0f7a11",
+      "expiresAt": 1797700000000,
+      "command": {
+        "action": "close",
+        "pane": "1b2c3d4e"
+      }
+    },
+    {
+      "id": "4f0c6f4e-2b53-4f0e-9c56-3d0a5f0f7a11",
+      "expiresAt": 1797700000000,
+      "command": {
+        "action": "float",
+        "pane": "1b2c3d4e"
+      }
+    },
+    {
+      "id": "4f0c6f4e-2b53-4f0e-9c56-3d0a5f0f7a11",
+      "expiresAt": 1797700000000,
+      "command": {
+        "action": "maximize"
+      }
+    },
+    {
+      "id": "4f0c6f4e-2b53-4f0e-9c56-3d0a5f0f7a11",
+      "expiresAt": 1797700000000,
+      "command": {
+        "action": "dock",
+        "pane": "1b2c3d4e",
+        "direction": "right"
+      }
+    }
+  ],
+  "layouts": [
+    {
+      "window": {
+        "name": "Chad's MacBook Pro"
+      },
+      "workspace": {
+        "id": "a1b2c3d4",
+        "name": "Morning"
+      },
+      "workspaces": [
+        {
+          "id": "a1b2c3d4",
+          "name": "Morning",
+          "panes": 3
+        },
+        {
+          "id": "e5f6a7b8",
+          "name": "Review",
+          "panes": 1
+        }
+      ],
+      "panes": [
+        {
+          "id": "0a1b2c3d",
+          "number": 1,
+          "kind": "conversation",
+          "title": "Fix the flaky login test",
+          "detail": "TEST-428",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 0.57,
+            "height": 1
+          },
+          "focused": true,
+          "maximized": false,
+          "floating": false
+        },
+        {
+          "id": "1b2c3d4e",
+          "number": 2,
+          "kind": "place",
+          "title": "Todos",
+          "frame": {
+            "x": 0.57,
+            "y": 0,
+            "width": 0.43,
+            "height": 0.44
+          },
+          "focused": false,
+          "maximized": false,
+          "floating": false
+        },
+        {
+          "id": "2c3d4e5f",
+          "number": 3,
+          "kind": "page",
+          "title": "Storybook",
+          "detail": "http://localhost:6006/iframe.html?token=secret#story",
+          "frame": {
+            "x": 0.57,
+            "y": 0.44,
+            "width": 0.43,
+            "height": 0.56
+          },
+          "focused": false,
+          "maximized": false,
+          "floating": false
+        }
+      ],
+      "changed": "2c3d4e5f"
+    },
+    {
+      "window": {
+        "name": "Chad's MacBook Pro"
+      },
+      "workspace": {
+        "id": "a1b2c3d4",
+        "name": "Morning"
+      },
+      "workspaces": [
+        {
+          "id": "a1b2c3d4",
+          "name": "Morning",
+          "panes": 3
+        },
+        {
+          "id": "e5f6a7b8",
+          "name": "Review",
+          "panes": 1
+        }
+      ],
+      "panes": []
+    }
+  ],
+  "refusals": [
+    {
+      "error": "9 panes is the most."
+    },
+    {
+      "error": "There is no pane b41c9a02."
+    }
+  ],
+  "links": {
+    "allowed": [
+      "/chat/TEST-428",
+      "/github/acme/test-chambers/pull/137",
+      "/github/acme/test-chambers/runs/9",
+      "/jira/TEST-431",
+      "/servers/atlas"
+    ],
+    "refused": [
+      "/mascot",
+      "/editor?folder=/etc&file=passwd",
+      "/terminal/home",
+      "/linked/x",
+      "/reply/TEST-428",
+      "/new-chat",
+      "/rex/a/b",
+      "/chat/TEST-428/../../mascot",
+      "/github/acme/test-chambers/pull/137?x=1",
+      "chat/TEST-428"
+    ]
+  }
+}

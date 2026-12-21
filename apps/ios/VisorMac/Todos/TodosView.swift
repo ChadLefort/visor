@@ -21,7 +21,7 @@ struct TodosView: View {
     list(todos: todos, kept: kept, rows: rows, jira: jira)
       .entryDetails(item: $opened, detents: { _ in [] }) { todo in TodoDrawer(todo: todo) { opened = nil } }
       .pageTitle("Todos", subtitle: app.dashboard == nil ? nil : "\(todos.filter { !$0.done }.count) open")
-      .toolbar { tools(work: work, jira: jira) }
+      .pageTools { tools(work: work, jira: jira) }
       .task(id: app.dashboard?.todos) { await progress.load(app) }
       #if DEBUG
         // oxlint-disable-next-line visor/comments -- -todoOpen is passed by the screenshot capture scripts
@@ -90,26 +90,23 @@ struct TodosView: View {
     }
   }
 
-  @ToolbarContentBuilder private func tools(work: [String: TodoWork], jira: [String: [String]]) -> some ToolbarContent {
-    ToolbarSpacer(.flexible)
+  @PageToolsBuilder private func tools(work: [String: TodoWork], jira: [String: [String]]) -> some PageTools {
+    PageGap(flexible: true)
 
-    ToolbarItem(placement: .primaryAction) {
+    PageTool {
       DeskSegments(label: "Group by", selection: $byProject, choices: [(false, "When"), (true, "Project")])
     }
-    .sharedBackgroundVisibility(.hidden)
 
-    ToolbarSpacer(.fixed)
+    PageGap()
 
-    ToolbarItem(placement: .primaryAction) {
+    PageTool {
       TodoFilterMenu(
         filter: $filter, open: (app.dashboard?.todos ?? []).filter { !$0.done }, work: work, jiraProjects: jira
       )
       .button
     }
-    .sharedBackgroundVisibility(.hidden)
 
-    ToolbarItem(placement: .primaryAction) { DeskSearchField(prompt: "Search todos", text: $filter.text) }
-      .sharedBackgroundVisibility(.hidden)
+    PageTool { DeskSearchField(prompt: "Search todos", text: $filter.text) }
   }
 
   fileprivate static let headingTop = Space.lg

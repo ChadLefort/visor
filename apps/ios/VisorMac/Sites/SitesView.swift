@@ -105,7 +105,7 @@ struct SiteGroups: View {
       if let newPage {
         Button("New page", systemImage: "plus", action: newPage)
           .buttonStyle(ToolbarButtonStyle(prominent: true))
-          .keyboardShortcut("t", modifiers: .command)
+          .keyboardShortcut("t", modifiers: [.command, .option])
       }
     }
   }
@@ -203,7 +203,6 @@ private struct SiteHeading: View {
 
 private struct SiteListRow: View {
   private static let dot: CGFloat = 8
-  static let textInset = Space.rowX + dot + Space.rowGap
 
   let site: Site
   let running: Bool

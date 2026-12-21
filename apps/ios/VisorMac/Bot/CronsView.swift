@@ -2,41 +2,49 @@ import SwiftUI
 import VisorKit
 
 struct CronsView: View {
+  enum Showing: String, CaseIterable {
+    case all = "All crons"
+    case attention = "Needs attention"
+    case on = "On"
+    case off = "Off"
+  }
+
   @Environment(AppModel.self) private var app
   @State private var switches = CronSwitches()
-  @State private var chosen: String?
+  @State private var query = ""
+  @State private var showing = Showing.all
   @State private var opened: String?
   @State private var creating = false
   @State private var editing: Cron?
   @State private var deleting: Cron?
 
   var body: some View {
-    List(selection: $chosen) {
-      if !crons.isEmpty { header }
+    ScrollView {
+      VStack(alignment: .leading, spacing: Space.md) {
+        header
 
-      ForEach(crons) { cron in
-        let enabled = switches.binding(cron, app: app)
-
-        CronListRow(cron: cron, enabled: enabled, edit: { editing = cron }, delete: { deleting = cron })
-          .tag(cron.id)
-          .itemActions {
+        ForEach(shown) { cron in
+          CronCard(cron: cron, enabled: switches.binding(cron, app: app)) {
+            editing = cron
+          } delete: {
+            deleting = cron
+          }
+          .contextMenu {
             Button("Open", systemImage: "arrow.up.forward") { opened = cron.id }
-            CronRunButton(cron: cron)
             Button("Edit", systemImage: "pencil") { editing = cron }
-            Button(enabled.wrappedValue ? "Turn off" : "Turn on", systemImage: "power") {
-              enabled.wrappedValue.toggle()
-            }
             Divider()
             Button("Delete", systemImage: "trash", role: .destructive) { deleting = cron }
           }
-          .settingsCardRow(last: cron.id == crons.last?.id, chosen: chosen == cron.id)
           .cronDeletion(cron, isPresented: $deleting.presents(cron))
+        }
+
+        if !crons.isEmpty, shown.isEmpty {
+          Text("No crons match.").font(.system(size: 14)).foregroundStyle(Palette.muted).padding(.vertical, Space.lg)
+        }
       }
-    }
-    .settingsPane()
-    .contextMenu(forSelectionType: String.self) { _ in
-    } primaryAction: { ids in
-      opened = ids.first
+      .frame(maxWidth: PageColumn.width, alignment: .leading)
+      .frame(maxWidth: .infinity)
+      .padding(.bottom, Space.pageBottom)
     }
     .overlay {
       if app.dashboard != nil, crons.isEmpty {
@@ -53,85 +61,155 @@ struct CronsView: View {
 
   private var crons: [Cron] { app.dashboard?.crons ?? [] }
 
-  private var header: some View {
-    HStack(spacing: Space.md) {
-      SettingsCardTitle(
-        title: "Crons",
-        detail: "\(crons.filter { switches.binding($0, app: app).wrappedValue }.count) of \(crons.count) on schedule")
+  private var shown: [Cron] {
+    crons.filter { cron in
+      let on = switches.binding(cron, app: app).wrappedValue
+      let fits =
+        switch showing {
+        case .all: true
+        case .attention: on && cron.runs?.first?.failed == true
+        case .on: on
+        case .off: !on
+        }
 
-      Spacer(minLength: Space.md)
-
-      Button("New cron") { creating = true }.buttonStyle(BoardButtonStyle())
+      return fits
+        && (query.isEmpty || [cron.title, cron.prompt ?? ""].contains { $0.localizedStandardContains(query) })
     }
-    .settingsCardHeader(first: true)
+  }
+
+  @ViewBuilder private var header: some View {
+    if !crons.isEmpty {
+      HStack(alignment: .center) {
+        Text("Crons").font(.system(size: 20, weight: .semibold)).foregroundStyle(Palette.text)
+          .accessibilityAddTraits(.isHeader)
+        Spacer(minLength: Space.md)
+        Button("New cron", systemImage: "plus") { creating = true }.buttonStyle(BoardButtonStyle(prominent: true))
+      }
+
+      HStack(spacing: Space.sm) {
+        ViewThatFits(in: .horizontal) {
+          DeskSearchField(prompt: "Filter crons", text: $query, width: 400)
+          DeskSearchField(prompt: "Filter crons", text: $query, width: 180)
+        }
+        .padding(.horizontal, -ToolbarButtonStyle.itemGap)
+
+        Menu {
+          Picker("Show crons", selection: $showing) {
+            ForEach(Showing.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+          }
+          .pickerStyle(.inline)
+        } label: {
+          HStack(spacing: Space.xxs) {
+            Text(showing == .all ? "Show crons" : showing.rawValue)
+            Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold))
+          }
+        }
+        .menuStyle(.button)
+        .buttonStyle(ToolbarButtonStyle())
+        .fixedSize()
+      }
+      .padding(.bottom, Space.xxs)
+    }
   }
 }
 
-private struct RowIconButtonStyle: ButtonStyle {
-  @State private var hovering = false
-
-  func makeBody(configuration: Configuration) -> some View {
-    configuration.label
-      .font(.system(size: 15))
-      .foregroundStyle(Palette.muted)
-      .frame(width: 30, height: 30)
-      .background(Palette.text.opacity(configuration.isPressed ? 0.12 : hovering ? 0.07 : 0), in: .circle)
-      .contentShape(.circle)
-      .onHover { hovering = $0 }
-  }
-}
-
-private struct CronListRow: View {
+private struct CronCard: View {
   @Environment(AppModel.self) private var app
   let cron: Cron
   @Binding var enabled: Bool
   let edit: () -> Void
   let delete: () -> Void
+  @State private var earlier = false
 
   var body: some View {
-    HStack(spacing: Space.md) {
-      VStack(alignment: .leading, spacing: 3) {
-        Text(cron.title).font(.system(size: 14.5)).foregroundStyle(Palette.text)
+    VStack(alignment: .leading, spacing: Space.md) {
+      HStack(alignment: .top, spacing: Space.md) {
+        VStack(alignment: .leading, spacing: Space.xxs) {
+          Text(cron.title).font(.system(size: 17, weight: .semibold))
+            .foregroundStyle(enabled ? Palette.text : Palette.muted)
+          Text([cron.summary, CronRow.next(cron, enabled: enabled)].compactMap { $0 }.joined(separator: " · "))
+            .font(.system(size: 13)).foregroundStyle(Palette.dim).monospacedDigit()
+        }
+        .lineLimit(1)
 
-        Text([cron.summary, CronRow.next(cron, enabled: enabled)].compactMap { $0 }.joined(separator: " · "))
-          .foregroundStyle(Palette.dim)
-          .monospacedDigit()
+        Spacer(minLength: Space.md)
 
-        lastRun
+        Toggle("Run \(cron.title) on schedule", isOn: $enabled).labelsHidden().toggleStyle(BoardSwitch())
       }
-      .font(.system(size: 12.5))
-      .lineLimit(1)
 
-      Spacer(minLength: Space.md)
-
-      CronRunButton(cron: cron).labelStyle(.titleOnly).buttonStyle(BoardButtonStyle())
-
-      HStack(spacing: Space.xxs) {
-        Button("Edit \(cron.title)", systemImage: "pencil", action: edit).help("Edit")
-        Button("Delete \(cron.title)", systemImage: "trash", action: delete).help("Delete")
+      if let prompt = cron.prompt, !prompt.isEmpty {
+        Text(Self.plain(prompt)).font(.system(size: 14.5))
+          .foregroundStyle(Palette.text.opacity(enabled ? 0.9 : 0.6)).lineLimit(2)
+          .frame(maxWidth: .infinity, alignment: .leading)
       }
-      .labelStyle(.iconOnly)
-      .buttonStyle(RowIconButtonStyle())
 
-      Toggle("Run \(cron.title) on schedule", isOn: $enabled).labelsHidden().toggleStyle(BoardSwitch())
+      Rectangle().fill(Palette.borderSubtle).frame(height: 1)
+
+      HStack(alignment: .top, spacing: Space.md) {
+        runs
+        Spacer(minLength: Space.md)
+        actions
+      }
     }
-    .padding(.vertical, Space.sm)
-    .contentShape(.rect)
-    .help(cron.prompt ?? cron.summary ?? cron.title)
+    .padding(Space.xl)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .boardCard()
   }
 
-  @ViewBuilder private var lastRun: some View {
-    if let run = cron.runs?.first {
-      HStack(spacing: Space.xs) {
-        Text(run.label).foregroundStyle(run.failed ? Palette.red : Palette.green)
-        Text(BotTime.text(run.at)).foregroundStyle(Palette.dim).monospacedDigit()
+  private static func plain(_ prompt: String) -> String {
+    let inline =
+      (try? AttributedString(markdown: prompt, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
+      .map { String($0.characters) } ?? prompt
 
-        if let chat = run.chat {
-          Button("Open chat") { app.showConversation(chat) }.buttonStyle(.borderless).foregroundStyle(Palette.accent)
+    return inline.split(whereSeparator: \.isNewline)
+      .map { $0.trimmingPrefix(/\s*(#+|[-*>]|\d+\.)\s+/) }
+      .filter { !$0.isEmpty }
+      .joined(separator: " ")
+  }
+
+  @ViewBuilder private var runs: some View {
+    let all = cron.runs ?? []
+
+    if let last = all.first {
+      VStack(alignment: .leading, spacing: Space.xs) {
+        run(last)
+
+        if all.count > 1 {
+          DisclosureGroup("Earlier runs (\(all.count - 1))", isExpanded: $earlier) {
+            VStack(alignment: .leading, spacing: Space.xs) {
+              ForEach(Array(all.dropFirst().enumerated()), id: \.offset) { _, item in run(item) }
+            }
+            .padding(.top, Space.xs)
+          }
+          .font(.system(size: 13))
+          .foregroundStyle(Palette.muted)
         }
       }
     } else {
-      Text("No runs yet").foregroundStyle(Palette.dim)
+      Text("No runs yet.").font(.system(size: 13)).foregroundStyle(Palette.dim).frame(minHeight: 30)
     }
+  }
+
+  private func run(_ run: CronRun) -> some View {
+    HStack(spacing: Space.sm) {
+      Text(run.label).foregroundStyle(run.failed ? Palette.red : Palette.green)
+      Text(BotTime.text(run.at)).foregroundStyle(Palette.muted).monospacedDigit()
+
+      if let chat = run.chat {
+        Button("Open chat") { app.showConversation(chat) }.buttonStyle(.plain).foregroundStyle(Palette.text)
+          .pointerStyle(.link)
+      }
+    }
+    .font(.system(size: 13))
+    .frame(minHeight: 30)
+  }
+
+  private var actions: some View {
+    HStack(spacing: Space.xxs) {
+      CronRunButton(cron: cron)
+      Button("Edit", systemImage: "pencil", action: edit)
+      Button("Delete", systemImage: "trash", action: delete)
+    }
+    .buttonStyle(ToolbarButtonStyle())
   }
 }

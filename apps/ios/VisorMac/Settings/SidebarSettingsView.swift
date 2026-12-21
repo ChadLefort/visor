@@ -40,14 +40,15 @@ struct SidebarSettingsView: View {
 
             return .handled
           }
+          .settingsRowHeight(Place(view: order[at]) == nil ? 54 : 65)
         }
       }
       .listRowBackground(Palette.panel)
 
       Section {
         HStack(spacing: Space.xs) {
-          Text("Drag a row, or focus it and press ⌥↑ or ⌥↓, to move it.").font(.system(size: 14))
-            .foregroundStyle(Palette.muted)
+          Text("Keyboard: focus a row, then ⌥↑ or ⌥↓ to move it.").font(.system(size: 14))
+            .foregroundStyle(Palette.dim)
 
           Spacer(minLength: Space.md)
 
@@ -83,17 +84,17 @@ struct SidebarSettingsView: View {
       RowIcon(symbol: place.symbol, size: 24, mark: place.mark, dimmed: !on)
 
       VStack(alignment: .leading, spacing: 2) {
-        Text(place.title).font(.system(size: 16)).foregroundStyle(on ? Palette.text : Palette.muted)
+        Text(place.title).font(.system(size: 16, weight: .medium)).foregroundStyle(on ? Palette.text : Palette.muted)
 
         if let note = place.view.flatMap(Rail.note) {
-          Text(note).font(.system(size: 14)).foregroundStyle(Palette.dim)
+          Text(note).font(.system(size: 14)).foregroundStyle(Palette.muted)
         }
       }
 
       Spacer(minLength: Space.md)
 
       if locked {
-        Text("Always on").font(.system(size: 12)).foregroundStyle(Palette.dim)
+        Text("Always on").font(.system(size: 14)).foregroundStyle(Palette.dim)
       } else if let view = place.view {
         Toggle(
           place.title, isOn: Binding(get: { on }, set: { on in Task { await store.turn(view, on: on, app: app) } })
@@ -102,7 +103,6 @@ struct SidebarSettingsView: View {
         .toggleStyle(BoardSwitchStyle())
       }
     }
-    .padding(.vertical, Space.xxs)
   }
 
   private func divider(remove: @escaping () -> Void) -> some View {
@@ -120,7 +120,6 @@ struct SidebarSettingsView: View {
         .frame(width: 24, height: 24)
         .contentShape(.rect)
     }
-    .frame(minHeight: Space.xl)
   }
 
   private func save(order: [String]) {

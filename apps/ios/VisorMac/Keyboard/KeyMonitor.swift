@@ -45,12 +45,13 @@ final class KeyMonitor {
     }
 
     let presses = pressed + [chord]
-    let found = KeyMap.actions.filter { Self.groups.contains($0.group) }.flatMap { action in
+    let matching = KeyMap.actions.filter { Self.groups.contains($0.group) }.flatMap { action in
       commands.keyboard.preferences.keys.sequences(action.id)
         .filter { $0.starts(with: presses) }
         .map { (action: action, sequence: $0) }
     }
-    .filter { commands.command($0.action.id)?.enabled == true }
+    let found = PaneKeys.scoped(matching, action: \.action, sequence: \.sequence)
+      .filter { commands.command($0.action.id)?.enabled == true }
 
     if found.contains(where: { $0.sequence.count > presses.count }) {
       pressed = presses
@@ -80,7 +81,7 @@ final class KeyMonitor {
     guard
       let window = event.window, window.isMainWindow, window.attachedSheet == nil,
       !event.modifierFlags.contains(.command), commands?.app.paletteOpen == false,
-      commands?.keyboard.guideOpen == false
+      commands?.keyboard.guideOpen == false, !PaneMap.shared.open
     else { return false }
 
     return !typing(window.firstResponder)

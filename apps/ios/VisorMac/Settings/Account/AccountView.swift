@@ -14,81 +14,31 @@ struct AccountView: View {
 
   var body: some View {
     SettingsList {
-      Section {
-        HStack(spacing: Space.md) {
-          AccountAvatar(owner: app.owner, size: 52)
-            .overlay {
-              if dropping { RoundedRectangle(cornerRadius: 14).stroke(Palette.accent, lineWidth: 3) }
-            }
-            .dropDestination(for: Data.self) { items, _ in
-              guard let data = items.first else { return false }
-
-              Task { await savePhoto(data) }
-
-              return true
-            } isTargeted: {
-              dropping = $0
-            }
-
-          VStack(alignment: .leading, spacing: 2) {
-            Text(app.owner?.name ?? "").font(.system(size: 17, weight: .semibold)).foregroundStyle(Palette.text)
-            Text([app.owner?.username, app.server?.origin.host()].compactMap { $0 }.joined(separator: " · "))
-              .font(.system(size: 13)).foregroundStyle(Palette.muted)
-          }
-
-          Spacer(minLength: Space.md)
-
-          Button("Sign Out…", role: .destructive) { signingOut = true }
-            .buttonStyle(BoardButtonStyle())
-            .help("This Mac forgets its sign-in. Other devices stay signed in.")
-        }
-        .padding(.vertical, Space.sm)
-      }
-      .listRowBackground(Palette.panel)
+      Section { identity }.settingsBare()
 
       Section {
-        LabeledContent {
-          HStack(spacing: Space.sm) {
-            TextField("Name", text: $name, prompt: Text("Your name"))
-              .labelsHidden()
-              .textContentType(.name)
-              .boardField()
-              .frame(width: 260)
-              .onSubmit { Task { await rename() } }
-
-            Button("Save") { Task { await rename() } }
-              .buttonStyle(BoardButtonStyle(prominent: true))
-              .disabled(renamed == nil)
-          }
-        } label: {
-          Text("Name")
-          Text("Visor calls you this on every device.")
+        VStack(alignment: .leading, spacing: Space.lg) {
+          photo
+          nameField
         }
-
-        SettingsAction(
-          title: "Photo", detail: "Drop a picture on your photo to use it. Visor shows it on every device."
-        ) {
-          Button(app.ownerPhoto == nil ? "Choose Photo…" : "Change Photo…") { choosing = true }
-
-          if app.ownerPhoto != nil { Button("Remove Photo…") { removingPhoto = true } }
-        }
+        .padding(.vertical, Space.xs)
       } header: {
         Text("Profile")
       }
-      .listRowBackground(Palette.panel)
+      .settingsSpan()
 
       if let rerunSetup {
         Section {
-          SettingsAction(
-            title: "Rerun setup",
-            detail: "Walks through the first-run steps again. Everything you set stays as it is until you change it."
-          ) {
-            Button("Rerun Setup…") { Task { await rerunSetup() } }
+          LabeledContent {
+            Button("Run setup again", systemImage: "arrow.counterclockwise") { Task { await rerunSetup() } }
+              .buttonStyle(BoardButtonStyle())
+          } label: {
+            Text("Everything you set before stays until you change it.").foregroundStyle(Palette.muted)
           }
         } header: {
           Text("Setup")
         }
-        .listRowBackground(Palette.panel)
+        .settingsSpan()
       }
     }
     .disabled(busy)
@@ -109,6 +59,73 @@ struct AccountView: View {
     }
     .onAppear { name = app.owner?.name ?? "" }
     .onChange(of: app.owner?.name) { name = $1 ?? "" }
+  }
+
+  private var identity: some View {
+    HStack(spacing: Space.md) {
+      AccountAvatar(owner: app.owner, size: 40)
+
+      VStack(alignment: .leading, spacing: 2) {
+        Text(app.owner?.name ?? "").font(.system(size: 16, weight: .semibold)).foregroundStyle(Palette.text)
+        Text(app.owner.map { "@\($0.username)" } ?? "").font(.system(size: 14)).foregroundStyle(Palette.muted)
+      }
+
+      Spacer(minLength: Space.md)
+
+      Button("Sign out", systemImage: "rectangle.portrait.and.arrow.right") { signingOut = true }
+        .buttonStyle(BoardButtonStyle())
+        .help("This Mac forgets its sign-in. Other devices stay signed in.")
+    }
+  }
+
+  private var photo: some View {
+    HStack(spacing: Space.lg) {
+      AccountAvatar(owner: app.owner, size: 72)
+        .overlay {
+          if dropping { RoundedRectangle(cornerRadius: 72 * 0.24).stroke(Palette.accent, lineWidth: 3) }
+        }
+        .dropDestination(for: Data.self) { items, _ in
+          guard let data = items.first else { return false }
+
+          Task { await savePhoto(data) }
+
+          return true
+        } isTargeted: {
+          dropping = $0
+        }
+
+      VStack(alignment: .leading, spacing: Space.xs) {
+        HStack(spacing: Space.sm) {
+          Button(app.ownerPhoto == nil ? "Add a photo" : "Change photo", systemImage: "camera") { choosing = true }
+
+          if app.ownerPhoto != nil { Button("Remove photo", systemImage: "trash") { removingPhoto = true } }
+        }
+        .buttonStyle(BoardButtonStyle())
+
+        Text("Cropped to a square. Shown beside your messages, or drop a picture on it.")
+          .font(.system(size: 14)).foregroundStyle(Palette.muted)
+      }
+    }
+  }
+
+  private var nameField: some View {
+    VStack(alignment: .leading, spacing: Space.xs) {
+      Text("Name").font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.text)
+
+      HStack(spacing: Space.sm) {
+        TextField("Name", text: $name, prompt: Text("Your name"))
+          .labelsHidden()
+          .textContentType(.name)
+          .boardField()
+          .frame(maxWidth: 400)
+          .onSubmit { Task { await rename() } }
+
+        Button("Save name") { Task { await rename() } }
+          .buttonStyle(BoardButtonStyle())
+          .fixedSize()
+          .disabled(renamed == nil)
+      }
+    }
   }
 
   private var renamed: String? {

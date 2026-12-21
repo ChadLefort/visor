@@ -28,10 +28,12 @@ private struct CodeEditor: View {
   @State private var attempt = 0
   @Environment(\.isPresented) private var pushed
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.paneModel) private var pane
   @State private var editorProblem: String?
 
   var body: some View {
     let editor = session.editor
+    let radius = pane == nil ? Self.radius : 0
 
     VStack(spacing: 0) {
       if editor.ready && !pushed { EditorHeader(editor: editor) }
@@ -60,10 +62,12 @@ private struct CodeEditor: View {
       .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
     .animation(DeskMotion.enter, value: editor.ready)
-    .windowSurface(Palette.panel, in: .rect(cornerRadius: Self.radius))
-    .clipShape(.rect(cornerRadius: Self.radius))
-    .overlay { RoundedRectangle(cornerRadius: Self.radius).strokeBorder(Palette.borderSubtle) }
-    .padding([.horizontal, .bottom], Space.sm)
+    .windowSurface(Palette.panel, in: .rect(cornerRadius: radius))
+    .clipShape(.rect(cornerRadius: radius))
+    .overlay {
+      if pane == nil { RoundedRectangle(cornerRadius: radius).strokeBorder(Palette.borderSubtle) }
+    }
+    .padding([.horizontal, .bottom], pane == nil ? Space.sm : 0)
     .overlay {
       if let problem = editor.problem {
         ContentUnavailableView {
@@ -86,7 +90,7 @@ private struct CodeEditor: View {
     .commentSheets(editor)
     .onChange(of: editor.ready) { if editor.ready { session.pageReady() } }
     .pageTitle(title, subtitle: subtitle)
-    .toolbar { if editor.ready && !pushed { tools(editor) } }
+    .pageTools { if editor.ready && !pushed { tools(editor) } }
     .alert(
       "Couldn't open the editor",
       isPresented: Binding(get: { editorProblem != nil }, set: { if !$0 { editorProblem = nil } })
@@ -115,32 +119,29 @@ private struct CodeEditor: View {
     return ([name] + folders.split(separator: "/").map(String.init) + [title]).joined(separator: " › ")
   }
 
-  @ToolbarContentBuilder private func tools(_ editor: EditorBridge) -> some ToolbarContent {
-    ToolbarItem(placement: .primaryAction) { tool(.findFiles, editor) }
-      .sharedBackgroundVisibility(.hidden)
+  @PageToolsBuilder private func tools(_ editor: EditorBridge) -> some PageTools {
+    PageTool { tool(.findFiles, editor) }
 
-    ToolbarSpacer(.fixed)
+    PageGap()
 
-    ToolbarItem(placement: .primaryAction) { tool(.search, editor) }
-      .sharedBackgroundVisibility(.hidden)
+    PageTool { tool(.search, editor) }
 
     if !editor.threads.isEmpty {
-      ToolbarSpacer(.fixed)
+      PageGap()
 
-      ToolbarItem(placement: .primaryAction) {
+      PageTool {
         Button(editor.threads.open > 0 ? "Comments \(editor.threads.open)" : "Comments", systemImage: "text.bubble") {
           editor.listing = true
         }
         .buttonStyle(ToolbarButtonStyle())
         .help("Comments")
       }
-      .sharedBackgroundVisibility(.hidden)
     }
 
     if session.directory != nil {
-      ToolbarSpacer(.fixed)
+      PageGap()
 
-      ToolbarItem(placement: .primaryAction) {
+      PageTool {
         Button {
           openInEditor(editor.active)
         } label: {
@@ -153,7 +154,6 @@ private struct CodeEditor: View {
         .buttonStyle(ToolbarButtonStyle())
         .help("Open the file in \(ExternalEditor.name)")
       }
-      .sharedBackgroundVisibility(.hidden)
     }
   }
 
@@ -219,7 +219,8 @@ private struct EditorHeader: View {
       .padding(.horizontal, Space.sm)
     }
     .scrollIndicators(.hidden)
-    .frame(height: 48)
+    .frame(height: 37)
+    .windowSurface(Palette.named("sidebar"), in: .rect)
     .overlay(alignment: .bottom) { Rectangle().fill(Palette.borderSubtle).frame(height: 1) }
   }
 }
@@ -253,11 +254,11 @@ private struct EditorTab: View {
         .opacity(hovered || active ? 1 : 0)
         .help("Close")
     }
-    .font(.system(size: 13))
+    .font(.system(size: 14))
     .foregroundStyle(active ? Palette.text : Palette.muted)
     .padding(.leading, Space.sm)
     .padding(.trailing, Space.xs)
-    .frame(height: 32)
+    .frame(height: 28)
     .background(Palette.text.opacity(active ? 0.09 : hovered ? 0.05 : 0), in: .rect(cornerRadius: 8))
     .onHover { hovered = $0 }
     .help(tab.folder.map { "\($0)/\(tab.name)" } ?? tab.path)

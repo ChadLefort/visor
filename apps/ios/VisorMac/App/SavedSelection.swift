@@ -40,7 +40,9 @@ private struct SavedSelection: ViewModifier {
     let moved: Bool
   }
 
-  private var moved: Bool { app.tab != .home || !app.paths.values.allSatisfy(\.isEmpty) }
+  private var moved: Bool {
+    PaneStore.shared.chrome || app.tab != .home || !app.paths.values.allSatisfy(\.isEmpty)
+  }
 
   private var shown: Selection? {
     guard case .conversation(let key)? = app.path.last else {
@@ -101,7 +103,7 @@ private struct SavedSelection: ViewModifier {
 
       let asked = [
         "openConversation", "openPalette", "openSettings", "openKeyGuide", "focusMode", "leaderKeys", "sidebarSearch",
-        "sidebarHidden", "openTerminal",
+        "sidebarHidden", "openTerminal", "openPanes", "paneState", "paneWorkspaces",
       ].contains { defaults.object(forKey: $0) != nil }
 
       return asked ? [] : nil

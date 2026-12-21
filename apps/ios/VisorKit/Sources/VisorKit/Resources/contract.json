@@ -184,6 +184,19 @@
         "submit": "Submit in connected tab"
       }
     },
+    "panes": {
+      "label": "Arrange panes",
+      "actionLabels": {
+        "list": "List panes",
+        "open": "Open a pane",
+        "split": "Split a pane",
+        "focus": "Focus a pane",
+        "close": "Close a pane",
+        "float": "Float a pane",
+        "maximize": "Maximize a pane",
+        "dock": "Dock a pane"
+      }
+    },
     "memory": {},
     "search_chats": {},
     "home_assistant": {},
@@ -4823,6 +4836,7 @@
     "data",
     "exit",
     "terminal-harness",
+    "foreground",
     "resize",
     "status",
     "sessions",
@@ -5834,6 +5848,19 @@
   "usagePoll": {
     "loadingMs": 2000
   },
+  "usageHistory": {
+    "ranges": [
+      "7d",
+      "30d",
+      "90d"
+    ],
+    "range": "30d",
+    "days": {
+      "7d": 7,
+      "30d": 30,
+      "90d": 90
+    }
+  },
   "visorService": "_visor._tcp",
   "visorTitle": "Visor",
   "siteTicketParam": "visor-site-ticket",
@@ -6657,6 +6684,10 @@
         "label": "Mac app menus"
       },
       {
+        "id": "panes",
+        "label": "Mac app panes"
+      },
+      {
         "id": "navigation",
         "label": "Vim mode: lists, trees and code"
       },
@@ -6735,10 +6766,10 @@
         "group": "app",
         "label": "Command palette",
         "keys": [
-          "Mod+p"
+          "Mod+k"
         ],
         "macLabels": [
-          "⌘P"
+          "⌘K"
         ]
       },
       {
@@ -6757,10 +6788,10 @@
         "group": "app",
         "label": "Search code",
         "keys": [
-          "Mod+k"
+          "Mod+Shift+f"
         ],
         "macLabels": [
-          "⌘K"
+          "⇧⌘F"
         ]
       },
       {
@@ -6853,10 +6884,10 @@
         "group": "app",
         "label": "Toggle run details",
         "keys": [
-          "Mod+d"
+          "Mod+Shift+d"
         ],
         "macLabels": [
-          "⌘D"
+          "⇧⌘D"
         ],
         "page": "runs"
       },
@@ -6900,10 +6931,10 @@
         "group": "mac",
         "label": "New chat",
         "keys": [
-          "Mod+n"
+          "Mod+Alt+n"
         ],
         "macLabels": [
-          "⌘N"
+          "⌥⌘N"
         ]
       },
       {
@@ -7046,6 +7077,406 @@
           "⌘9"
         ],
         "view": "usage"
+      },
+      {
+        "id": "panes.split-right",
+        "group": "panes",
+        "label": "Split right",
+        "keys": [
+          "Mod+n"
+        ],
+        "macLabels": [
+          "⌘N"
+        ]
+      },
+      {
+        "id": "panes.split-down",
+        "group": "panes",
+        "label": "Split down",
+        "keys": [
+          "Mod+Shift+n"
+        ],
+        "macLabels": [
+          "⇧⌘N"
+        ]
+      },
+      {
+        "id": "panes.close",
+        "group": "panes",
+        "label": "Close pane",
+        "keys": [
+          "Mod+d"
+        ],
+        "macLabels": [
+          "⌘D"
+        ]
+      },
+      {
+        "id": "panes.reopen",
+        "group": "panes",
+        "label": "Reopen closed pane",
+        "keys": [
+          "Mod+Shift+t"
+        ],
+        "macLabels": [
+          "⇧⌘T"
+        ]
+      },
+      {
+        "id": "panes.back",
+        "group": "panes",
+        "label": "Back in pane",
+        "keys": [
+          "Mod+Alt+["
+        ],
+        "macLabels": [
+          "⌥⌘["
+        ]
+      },
+      {
+        "id": "panes.forward",
+        "group": "panes",
+        "label": "Forward in pane",
+        "keys": [
+          "Mod+Alt+]"
+        ],
+        "macLabels": [
+          "⌥⌘]"
+        ]
+      },
+      {
+        "id": "panes.previous",
+        "group": "panes",
+        "label": "Previous pane",
+        "keys": [
+          "Mod+["
+        ],
+        "macLabels": [
+          "⌘["
+        ]
+      },
+      {
+        "id": "panes.next",
+        "group": "panes",
+        "label": "Next pane",
+        "keys": [
+          "Mod+]"
+        ],
+        "macLabels": [
+          "⌘]"
+        ]
+      },
+      {
+        "id": "panes.focus-left",
+        "group": "panes",
+        "label": "Pane to the left",
+        "keys": [
+          "Mod+Alt+ArrowLeft"
+        ],
+        "macLabels": [
+          "⌥⌘←"
+        ]
+      },
+      {
+        "id": "panes.focus-right",
+        "group": "panes",
+        "label": "Pane to the right",
+        "keys": [
+          "Mod+Alt+ArrowRight"
+        ],
+        "macLabels": [
+          "⌥⌘→"
+        ]
+      },
+      {
+        "id": "panes.focus-up",
+        "group": "panes",
+        "label": "Pane above",
+        "keys": [
+          "Mod+Alt+ArrowUp"
+        ],
+        "macLabels": [
+          "⌥⌘↑"
+        ]
+      },
+      {
+        "id": "panes.focus-down",
+        "group": "panes",
+        "label": "Pane below",
+        "keys": [
+          "Mod+Alt+ArrowDown"
+        ],
+        "macLabels": [
+          "⌥⌘↓"
+        ]
+      },
+      {
+        "id": "panes.move-left",
+        "group": "panes",
+        "label": "Move pane left",
+        "keys": [
+          "Mod+Alt+Shift+ArrowLeft"
+        ],
+        "macLabels": [
+          "⌥⇧⌘←"
+        ]
+      },
+      {
+        "id": "panes.move-right",
+        "group": "panes",
+        "label": "Move pane right",
+        "keys": [
+          "Mod+Alt+Shift+ArrowRight"
+        ],
+        "macLabels": [
+          "⌥⇧⌘→"
+        ]
+      },
+      {
+        "id": "panes.move-up",
+        "group": "panes",
+        "label": "Move pane up",
+        "keys": [
+          "Mod+Alt+Shift+ArrowUp"
+        ],
+        "macLabels": [
+          "⌥⇧⌘↑"
+        ]
+      },
+      {
+        "id": "panes.move-down",
+        "group": "panes",
+        "label": "Move pane down",
+        "keys": [
+          "Mod+Alt+Shift+ArrowDown"
+        ],
+        "macLabels": [
+          "⌥⇧⌘↓"
+        ]
+      },
+      {
+        "id": "panes.grow-left",
+        "group": "panes",
+        "label": "Move pane edge left",
+        "keys": [
+          "Mod+Ctrl+ArrowLeft"
+        ],
+        "macLabels": [
+          "⌃⌘←"
+        ]
+      },
+      {
+        "id": "panes.grow-right",
+        "group": "panes",
+        "label": "Move pane edge right",
+        "keys": [
+          "Mod+Ctrl+ArrowRight"
+        ],
+        "macLabels": [
+          "⌃⌘→"
+        ]
+      },
+      {
+        "id": "panes.grow-up",
+        "group": "panes",
+        "label": "Move pane edge up",
+        "keys": [
+          "Mod+Ctrl+ArrowUp"
+        ],
+        "macLabels": [
+          "⌃⌘↑"
+        ]
+      },
+      {
+        "id": "panes.grow-down",
+        "group": "panes",
+        "label": "Move pane edge down",
+        "keys": [
+          "Mod+Ctrl+ArrowDown"
+        ],
+        "macLabels": [
+          "⌃⌘↓"
+        ]
+      },
+      {
+        "id": "panes.go-1",
+        "group": "panes",
+        "label": "Go to pane 1",
+        "keys": [
+          "Mod+1"
+        ],
+        "macLabels": [
+          "⌘1"
+        ]
+      },
+      {
+        "id": "panes.go-2",
+        "group": "panes",
+        "label": "Go to pane 2",
+        "keys": [
+          "Mod+2"
+        ],
+        "macLabels": [
+          "⌘2"
+        ]
+      },
+      {
+        "id": "panes.go-3",
+        "group": "panes",
+        "label": "Go to pane 3",
+        "keys": [
+          "Mod+3"
+        ],
+        "macLabels": [
+          "⌘3"
+        ]
+      },
+      {
+        "id": "panes.go-4",
+        "group": "panes",
+        "label": "Go to pane 4",
+        "keys": [
+          "Mod+4"
+        ],
+        "macLabels": [
+          "⌘4"
+        ]
+      },
+      {
+        "id": "panes.go-5",
+        "group": "panes",
+        "label": "Go to pane 5",
+        "keys": [
+          "Mod+5"
+        ],
+        "macLabels": [
+          "⌘5"
+        ]
+      },
+      {
+        "id": "panes.go-6",
+        "group": "panes",
+        "label": "Go to pane 6",
+        "keys": [
+          "Mod+6"
+        ],
+        "macLabels": [
+          "⌘6"
+        ]
+      },
+      {
+        "id": "panes.go-7",
+        "group": "panes",
+        "label": "Go to pane 7",
+        "keys": [
+          "Mod+7"
+        ],
+        "macLabels": [
+          "⌘7"
+        ]
+      },
+      {
+        "id": "panes.go-8",
+        "group": "panes",
+        "label": "Go to pane 8",
+        "keys": [
+          "Mod+8"
+        ],
+        "macLabels": [
+          "⌘8"
+        ]
+      },
+      {
+        "id": "panes.go-9",
+        "group": "panes",
+        "label": "Go to pane 9",
+        "keys": [
+          "Mod+9"
+        ],
+        "macLabels": [
+          "⌘9"
+        ]
+      },
+      {
+        "id": "panes.maximize",
+        "group": "panes",
+        "label": "Maximize pane",
+        "keys": [
+          "Mod+Shift+Enter"
+        ],
+        "macLabels": [
+          "⇧⌘↵"
+        ]
+      },
+      {
+        "id": "panes.float",
+        "group": "panes",
+        "label": "Move pane to its own window",
+        "keys": [
+          "Mod+Alt+Enter"
+        ],
+        "macLabels": [
+          "⌥⌘↵"
+        ]
+      },
+      {
+        "id": "panes.even",
+        "group": "panes",
+        "label": "Even out panes",
+        "keys": [
+          "Mod+Ctrl+="
+        ],
+        "macLabels": [
+          "⌃⌘="
+        ]
+      },
+      {
+        "id": "panes.map",
+        "group": "panes",
+        "label": "Pane map",
+        "keys": [
+          "Mod+p"
+        ],
+        "macLabels": [
+          "⌘P"
+        ]
+      },
+      {
+        "id": "panes.new-workspace",
+        "group": "panes",
+        "label": "New workspace",
+        "keys": [
+          "Mod+t"
+        ],
+        "macLabels": [
+          "⌘T"
+        ]
+      },
+      {
+        "id": "panes.previous-workspace",
+        "group": "panes",
+        "label": "Previous workspace",
+        "keys": [
+          "Mod+Shift+[",
+          "Ctrl+Shift+Tab"
+        ],
+        "macLabels": [
+          "⇧⌘[",
+          "⌃⇧⇥"
+        ]
+      },
+      {
+        "id": "panes.next-workspace",
+        "group": "panes",
+        "label": "Next workspace",
+        "keys": [
+          "Mod+Shift+]",
+          "Ctrl+Tab"
+        ],
+        "macLabels": [
+          "⇧⌘]",
+          "⌃⇥"
+        ]
       },
       {
         "id": "nav.down",
@@ -8743,10 +9174,10 @@
         "group": "editing",
         "label": "Link",
         "keys": [
-          "Mod+k"
+          "Mod+Shift+k"
         ],
         "macLabels": [
-          "⌘K"
+          "⇧⌘K"
         ]
       },
       {
@@ -8769,6 +9200,7 @@
     "kinds": {
       "app": "typing",
       "mac": "menu",
+      "panes": "menu",
       "navigation": "plain",
       "leader": "plain",
       "scrolling": "plain",
@@ -8787,6 +9219,14 @@
       "Backspace",
       "Delete"
     ],
+    "menuKeys": [
+      "ArrowUp",
+      "ArrowDown",
+      "ArrowLeft",
+      "ArrowRight",
+      "Enter",
+      "Tab"
+    ],
     "editing": [
       "c",
       "v",
@@ -8804,6 +9244,9 @@
       },
       "mac": {
         "icon": "SquareTerminal"
+      },
+      "panes": {
+        "icon": "Columns2"
       },
       "navigation": {
         "icon": "Compass"
@@ -10499,6 +10942,44 @@
   "sidePanes": {
     "min": 320,
     "deviceWidth": 400
+  },
+  "paneLimits": {
+    "panes": 9,
+    "workspaces": 9,
+    "minWidth": 320,
+    "minHeight": 200,
+    "floating": 6,
+    "floatingMinWidth": 360,
+    "floatingMinHeight": 240,
+    "workspaceName": 24,
+    "agentShells": 4
+  },
+  "paneHost": {
+    "events": "/api/window-panes/host/events",
+    "active": "/api/window-panes/host/active",
+    "result": "/api/window-panes/host/result",
+    "shells": "/api/terminals/panes",
+    "command": "command",
+    "actions": [
+      "list",
+      "open",
+      "split",
+      "focus",
+      "close",
+      "float",
+      "maximize",
+      "dock"
+    ],
+    "contents": [
+      "chat",
+      "place",
+      "conversation",
+      "terminal",
+      "page",
+      "file",
+      "link"
+    ],
+    "textLength": 200
   },
   "thinkingFold": {
     "lines": 4,

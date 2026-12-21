@@ -284,33 +284,54 @@ extension View {
 }
 
 private struct ContainerDrawer: ViewModifier {
+  private static let sheet = CGSize(width: 520, height: 560)
+
   @Environment(DrawerWidths.self) private var drawers
+  @Environment(\.paneModel) private var pane
   @Binding var item: ContainerItem?
 
+  // oxlint-disable-next-line visor/comments -- AppKit throws on an inspector's toolbar separator from a nested hosting view
+  /// A pane is a hosting view of its own, and an inspector on its stack's first page asks the window's toolbar for a
+  /// tracking separator, which AppKit refuses with an exception. A pane shows the container in a sheet instead.
   func body(content: Content) -> some View {
-    content
-      .inspector(isPresented: Binding(get: { item != nil }, set: { if !$0 { item = nil } })) {
+    let shown = Binding(get: { item != nil }, set: { if !$0 { item = nil } })
+
+    if pane == nil {
+      content.inspector(isPresented: shown) {
         if let item {
-          NavigationStack {
-            ContainerDetailView(
-              systemId: item.systemId, systemName: item.systemName, ref: item.ref, containerId: item.containerId,
-              name: item.name
-            )
-            .routes()
-            .toolbar {
-              ToolbarItem(placement: .primaryAction) {
-                Button("Close", systemImage: "xmark") { self.item = nil }
-                  .buttonStyle(ToolbarButtonStyle(iconOnly: true))
-                  .help("Close the container (Esc)")
-              }
-              .sharedBackgroundVisibility(.hidden)
-            }
-          }
-          .id(item.id)
-          .detailsDrawer(drawers.details)
-          .onExitCommand { self.item = nil }
-          .failureAlert()
+          detail(item)
+            .detailsDrawer(drawers.details)
+            .onExitCommand { self.item = nil }
+            .failureAlert()
         }
       }
+    } else {
+      content.sheet(isPresented: shown) {
+        if let item {
+          detail(item)
+            .frame(minWidth: Self.sheet.width, minHeight: Self.sheet.height)
+            .onExitCommand { self.item = nil }
+            .failureAlert()
+        }
+      }
+    }
+  }
+
+  private func detail(_ item: ContainerItem) -> some View {
+    NavigationStack {
+      ContainerDetailView(
+        systemId: item.systemId, systemName: item.systemName, ref: item.ref, containerId: item.containerId,
+        name: item.name
+      )
+      .routes()
+      .pageTools {
+        PageTool {
+          Button("Close", systemImage: "xmark") { self.item = nil }
+            .buttonStyle(ToolbarButtonStyle(iconOnly: true))
+            .help("Close the container (Esc)")
+        }
+      }
+    }
+    .id(item.id)
   }
 }

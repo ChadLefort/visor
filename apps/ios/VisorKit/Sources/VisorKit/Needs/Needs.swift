@@ -57,7 +57,10 @@ extension NeedRow {
   struct Source: Decodable, Sendable, Hashable {
     struct Need: Decodable, Sendable, Hashable {
       let state: String
+      let label: String
       let action: String
+      let reason: String
+      let detail: String?
       let pulls: [String]
     }
 
@@ -71,6 +74,13 @@ extension NeedRow {
   public var needTone: String? { source?.need.flatMap { Contract.shared.needTones[$0.state] } }
 
   public var pulls: [String] { source?.need?.pulls ?? [] }
+
+  // oxlint-disable-next-line visor/comments -- NeedsYouRow.tsx leaves the label out when the need has a detail
+  public var needLine: String {
+    guard let need = source?.need else { return subtitle }
+
+    return need.detail == nil ? "\(need.label) · \(need.reason)" : need.reason
+  }
 }
 
 struct NeedActions: Decodable, Sendable {

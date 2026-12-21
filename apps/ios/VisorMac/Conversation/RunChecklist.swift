@@ -13,7 +13,7 @@ struct RunProgress: View {
     let runs = snapshot.split?.runs ?? []
 
     if !agents.isEmpty {
-      DrawerCard("Subagents", symbol: "person.2") {
+      DetailsSection("Subagents", symbol: "person.2") {
         Text(agents.contains(where: \.running) ? "\(agents.filter(\.running).count) working" : "\(agents.count)")
           .foregroundStyle(Palette.dim)
       } content: {
@@ -39,7 +39,7 @@ struct RunProgress: View {
     if !todos.isEmpty { Checklist(todos: todos, agents: agents) }
 
     if !runs.isEmpty {
-      DrawerCard("Runs", symbol: "square.stack.3d.up") {
+      DetailsSection("Runs", symbol: "square.stack.3d.up") {
         Text("\(runs.count)").foregroundStyle(Palette.dim)
       } content: {
         VStack(alignment: .leading, spacing: 0) {
@@ -76,7 +76,7 @@ struct Checklist: View {
     let done = todos.filter(\.done)
     let open = todos.filter(\.working) + todos.filter { !$0.done && !$0.working }
 
-    DrawerCard("Checklist", symbol: "checklist") {
+    DetailsSection("Checklist", symbol: "checklist") {
       Text("\(done.count) of \(todos.count) done").foregroundStyle(Palette.dim)
     } content: {
       Capsule().fill(Palette.borderSubtle).frame(height: 4)

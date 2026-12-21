@@ -19,7 +19,7 @@ struct CommandPalette: View {
 
   var body: some View {
     let results = PaletteResults(app: app, query: query, search: search)
-    let sections = (results.sections + commandSection).filter { scope.shows($0) }
+    let sections = withCommands(results.sections).filter { scope.shows($0) }
     let entries = sections.flatMap(\.entries)
     let current = entries.first { $0.id == picked } ?? entries.first
 
@@ -64,7 +64,7 @@ struct CommandPalette: View {
     } action: {
       frame = $0
     }
-    .onAppear { typing = true }
+    .takesWindowFocus { typing = true }
     #if DEBUG
       .showsForCapture("palette-actions") { acting = true }
     #endif
@@ -226,11 +226,26 @@ struct CommandPalette: View {
     }
   }
 
-  private var commandSection: [PaletteSection] {
+  private func withCommands(_ sections: [PaletteSection]) -> [PaletteSection] {
+    let entries = commandEntries
+
+    guard !entries.isEmpty else { return sections }
+
+    guard let at = sections.firstIndex(where: { $0.title == "Actions" }) else {
+      return sections + [PaletteSection(title: "Actions", entries: entries)]
+    }
+
+    var merged = sections
+    merged[at] = PaletteSection(title: "Actions", entries: sections[at].entries + entries, note: sections[at].note)
+
+    return merged
+  }
+
+  private var commandEntries: [PaletteEntry] {
     let keyboard = commands.keyboard
     let ids = [
-      "leader.go-composer", "app.details", "app.sidebar", "app.focus", "app.filter", "mac.back", "mac.forward",
-      "leader.keys",
+      "leader.keys", "app.find-files", "app.search-code", "leader.go-composer", "app.details", "app.sidebar",
+      "app.focus", "app.filter", "mac.back", "mac.forward",
     ]
     let typed = query.trimmingCharacters(in: .whitespaces)
     var entries: [PaletteEntry] = ids.compactMap { id in
@@ -253,9 +268,7 @@ struct CommandPalette: View {
         })
     }
 
-    let shown = entries.filter { typed.isEmpty || $0.label.localizedStandardContains(typed) }
-
-    return shown.isEmpty ? [] : [PaletteSection(title: "Commands", entries: shown)]
+    return entries.filter { typed.isEmpty || $0.label.localizedStandardContains(typed) }
   }
 
   private static let command = "command:"

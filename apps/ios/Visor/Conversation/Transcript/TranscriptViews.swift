@@ -462,7 +462,8 @@ private struct StageReportLine: View {
           Text(ToolCatalog.label("stage", action: "finish") ?? "").font(ProseLook.tool).foregroundStyle(Palette.muted)
             .fixedSize()
           Text(stage).font(.mono(13.5, weight: .medium)).foregroundStyle(Palette.text).fixedSize()
-          Text(report.outcome + summary).font(.mono(12.5)).foregroundStyle(Palette.dim).lineLimit(1)
+          Text("Reported outcome: " + report.outcome + summary).font(.mono(12.5)).foregroundStyle(Palette.dim)
+            .lineLimit(1)
 
           Spacer(minLength: 0)
 

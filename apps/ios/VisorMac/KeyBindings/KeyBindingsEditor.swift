@@ -8,7 +8,6 @@ struct KeyBindingsEditor: View {
   @State private var filter = ""
   @State private var chosen: String?
   @State private var recording: Recording?
-  @State private var filterWidth: CGFloat = 0
 
   var body: some View {
     list(model.bindings)
@@ -35,6 +34,8 @@ struct KeyBindingsEditor: View {
     let groups = groups(bindings)
 
     return List(selection: $chosen) {
+      SettingsHeadingRow()
+
       Section {
         CardHeading(
           title: "Keys", systemImage: "keyboard",
@@ -101,17 +102,7 @@ struct KeyBindingsEditor: View {
 
   private func keys(_ bindings: KeyBindings) -> some View {
     HStack(spacing: Space.md) {
-      Color.clear
-        .frame(maxWidth: .infinity)
-        .frame(height: 36)
-        .onGeometryChange(for: CGFloat.self) {
-          $0.size.width
-        } action: {
-          filterWidth = $0
-        }
-        .overlay(alignment: .leading) {
-          DeskSearchField(prompt: "Filter keys", text: $filter, width: max(filterWidth, 1))
-        }
+      DeskSearchField(prompt: "Filter keys", text: $filter, width: nil)
 
       Text(bindings.changedCount == 0 ? "All defaults" : "\(bindings.changedCount) changed")
         .font(.system(size: 13))
@@ -215,7 +206,7 @@ struct KeyBindingsEditor: View {
     }
   }
 
-  private func recorder(_ action: KeyAction, take: @escaping @Sendable (String) -> Void) -> some View {
+  private func recorder(_ action: KeyAction, take: @escaping (String) -> Void) -> some View {
     KeyRecorder(action: action) { key in
       recording = nil
       take(key)

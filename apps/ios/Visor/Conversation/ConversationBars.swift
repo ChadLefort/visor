@@ -20,14 +20,9 @@ struct ApprovalBar: View {
         approve()
       }
       .sensoryFeedback(.success, trigger: approved)
-      .fontWeight(.semibold)
-      .buttonStyle(.glassProminent)
-      .foregroundStyle(Palette.onAccent)
+      .composerBarAction()
     }
-    .padding(.horizontal, 16)
-    .padding(.vertical, 10)
-    .glassEffect(Palette.glass, in: .rect(cornerRadius: 22))
-    .padding(.horizontal, 12)
+    .composerBar()
   }
 }
 
@@ -43,10 +38,7 @@ struct FailureBar: View {
       Text("Send a message to try again.").font(ChatFont.caption).foregroundStyle(Palette.muted)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .padding(.horizontal, 16)
-    .padding(.vertical, 10)
-    .glassEffect(Palette.glass, in: .rect(cornerRadius: 22))
-    .padding(.horizontal, 12)
+    .composerBar()
   }
 }
 

@@ -60,6 +60,7 @@ export const chainLook = (chain: LeaderChain | undefined) => (chain ? CHAINS[cha
 const GROUPS: Record<KeyGroup, KeyLook> = {
   app: look(LayoutGrid, 'blue'),
   mac: look(SquareTerminal, 'cyan'),
+  panes: look(Columns2, 'teal'),
   navigation: look(Compass, 'purple'),
   leader: look(Keyboard, 'teal'),
   scrolling: look(ArrowUpDown, 'green'),

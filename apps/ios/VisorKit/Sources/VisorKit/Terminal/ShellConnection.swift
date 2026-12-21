@@ -29,6 +29,8 @@ public struct ShellConnection: TerminalTransport {
       (try? JSONDecoder().decode(String.self, from: Data(event.data.utf8))).map {
         opening ? .replay(Data($0.utf8)) : .data(Data($0.utf8))
       }
+    case .foreground:
+      (try? JSONDecoder().decode(TerminalForeground.self, from: Data(event.data.utf8))).map(TerminalOutput.foreground)
     case .exit: .exit
     default: nil
     }
@@ -52,5 +54,64 @@ public struct ShellConnection: TerminalTransport {
 
   public func close() async throws {
     try await client.send(path("close"))
+  }
+}
+
+public struct PaneShell: Decodable, Sendable, Hashable, Identifiable {
+  public let id: String
+  public let folder: String
+  public let program: String
+  public let busy: Bool
+  public let attached: Bool
+}
+
+public enum PaneShellPlace: Encodable, Sendable, Hashable {
+  case home
+  case folder(String)
+  case conversation(String)
+  case here(from: String)
+
+  private enum CodingKeys: String, CodingKey { case kind, path, key, from }
+
+  public func encode(to encoder: any Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+
+    switch self {
+    case .home: try container.encode("home", forKey: .kind)
+    case .folder(let path):
+      try container.encode("folder", forKey: .kind)
+      try container.encode(path, forKey: .path)
+    case .conversation(let key):
+      try container.encode("conversation", forKey: .kind)
+      try container.encode(key, forKey: .key)
+    case .here(let from):
+      try container.encode("here", forKey: .kind)
+      try container.encode(from, forKey: .from)
+    }
+  }
+}
+
+extension ShellConnection {
+  public static func startPaneShell(
+    _ client: VisorClient, in place: PaneShellPlace, host: UUID, agent: Bool = false
+  ) async throws -> String {
+    nonisolated struct Request: Encodable {
+      let place: PaneShellPlace
+      let host: String
+      let agent: Bool
+    }
+    nonisolated struct Started: Decodable { let id: String }
+
+    let request = Request(place: place, host: host.uuidString.lowercased(), agent: agent)
+
+    return try await client.post(PaneHostRules.shared.shells, request, as: Started.self).id
+  }
+
+  public static func paneShells(_ client: VisorClient, host: UUID) async throws -> [PaneShell] {
+    nonisolated struct Listed: Decodable { let shells: [PaneShell] }
+
+    let path = VisorClient.path(PaneHostRules.shared.shells, ["host": host.uuidString.lowercased()])
+
+    return try await client.get(path, as: Listed.self).shells
   }
 }

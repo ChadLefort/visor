@@ -1,0 +1,35 @@
+{
+  "places": [
+    {
+      "kind": "home"
+    },
+    {
+      "kind": "folder",
+      "path": "work"
+    },
+    {
+      "kind": "conversation",
+      "key": "TEST-1"
+    },
+    {
+      "kind": "here",
+      "from": "pane-00000000000000aa"
+    }
+  ],
+  "shells": [
+    {
+      "id": "pane-00000000000000aa",
+      "folder": "/Users/owner/visor",
+      "program": "bun",
+      "busy": true,
+      "attached": false
+    },
+    {
+      "id": "pane-00000000000000bb",
+      "folder": "/Users/owner",
+      "program": "zsh",
+      "busy": false,
+      "attached": true
+    }
+  ]
+}

@@ -20,6 +20,6 @@ import Testing
 @Test func leavesAnUnreadableBindingAtItsDefault() {
   let keys = KeyMap(saved: ["app.palette": ["Mod+Shift+P"], "app.sidebar": ["Hyper+e"]])
 
-  #expect(keys.labels("app.palette") == ["⌘P"])
+  #expect(keys.labels("app.palette") == ["⌘K"])
   #expect(keys.labels("app.sidebar") == ["⌘E"])
 }

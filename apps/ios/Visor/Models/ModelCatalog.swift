@@ -57,12 +57,6 @@ final class ModelCatalog {
     }
   }
 
-  var defaultUsage: ProviderUsage? {
-    let usage = usage.value ?? []
-
-    return usage.first { $0.providerId == defaultModel?.provider } ?? usage.first { $0.primary != nil }
-  }
-
   func load() async {
     guard let client, !loading else { return }
 

@@ -17,6 +17,8 @@ final class HomeSources {
   private(set) var today: [Occurrence]?
   private var saved: [HomeCard]?
   @ObservationIgnored private var savedLanded = false
+  private var savedCorner: HomeUsageCorner?
+  @ObservationIgnored private var cornerLanded = false
   @ObservationIgnored private var client: VisorClient?
   @ObservationIgnored private var cache: [URL: Snapshot] = [:]
 
@@ -29,6 +31,8 @@ final class HomeSources {
     self.client = client
     saved = nil
     savedLanded = false
+    savedCorner = nil
+    cornerLanded = false
 
     guard let client else {
       cache = [:]
@@ -59,24 +63,49 @@ final class HomeSources {
   /// A dashboard sent after a save has landed carries the saved cards, so it takes over from them.
   func dashboardArrived() {
     if savedLanded { saved = nil }
+    if cornerLanded { savedCorner = nil }
+  }
+
+  func usageCorner(_ dashboard: Dashboard?) -> HomeUsageCorner {
+    savedCorner ?? HomeUsageCorner(saved: dashboard?.home?.usage)
+  }
+
+  func save(_ corner: HomeUsageCorner) async throws {
+    guard client != nil else { return }
+
+    savedCorner = corner
+    cornerLanded = false
+
+    do {
+      try await write(.homeUsage, corner == .standard ? nil : .string(corner.rawValue))
+      cornerLanded = true
+    } catch {
+      savedCorner = nil
+
+      throw error
+    }
   }
 
   func save(_ cards: [HomeCard]?) async throws {
-    guard let client else { return }
+    guard client != nil else { return }
 
     saved = cards ?? HomeCard.defaults
     savedLanded = false
 
     do {
-      try await SettingsStore().write(
-        client, now: cards.map { [.homeCards: .array($0.map(\.json))] } ?? [:],
-        remove: cards == nil ? [.homeCards] : [])
+      try await write(.homeCards, cards.map { .array($0.map(\.json)) })
       savedLanded = true
     } catch {
       saved = nil
 
       throw error
     }
+  }
+
+  private func write(_ key: SettingKey, _ value: JSONValue?) async throws {
+    guard let client else { return }
+
+    try await SettingsStore().write(client, now: value.map { [key: $0] } ?? [:], remove: value == nil ? [key] : [])
   }
 
   func load(for cards: [HomeCard], dashboard: Dashboard?) async {

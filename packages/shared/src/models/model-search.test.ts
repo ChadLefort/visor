@@ -23,6 +23,12 @@ test.each(fixtures.mentions)('@$query mentions $found', ({ query, found }) => {
   ).toEqual(found);
 });
 
+test.each(fixtures.words)('the picker filter "$query" finds $found', ({ query, found }) => {
+  expect(
+    fixtures.models.filter((model) => modelMatches(model, query, 'words')).map(({ id }) => id),
+  ).toEqual(found);
+});
+
 test.each(fixtures.cases)('/model finds $found for "$typed"', ({ typed, found }) => {
   expect(findModel(fixtures.models, typed)?.id ?? null).toBe(found);
 });

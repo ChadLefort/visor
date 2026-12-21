@@ -79,7 +79,7 @@ struct CalendarView: View {
     .environment(feed)
     .toggleStyle(.switch)
     .pageTitle("Calendar", subtitle: title(period))
-    .toolbar { tools(period) }
+    .pageTools { tools(period) }
   }
 
   private var dayList: some View {
@@ -105,51 +105,47 @@ struct CalendarView: View {
     }
   }
 
-  @ToolbarContentBuilder private func tools(_ period: DateInterval) -> some ToolbarContent {
-    ToolbarSpacer(.flexible)
+  @PageToolsBuilder private func tools(_ period: DateInterval) -> some PageTools {
+    PageGap(flexible: true)
     stepping
     viewing
   }
 
-  @ToolbarContentBuilder private var stepping: some ToolbarContent {
-    ToolbarItem(placement: .primaryAction) {
+  @PageToolsBuilder private var stepping: some PageTools {
+    PageTool {
       Button("Previous", systemImage: "chevron.left") { day = mode.moved(day, by: -1) }
         .buttonStyle(ToolbarButtonStyle(iconOnly: true))
         .keyboardShortcut(.leftArrow, modifiers: .command)
         .help("Previous \(mode.rawValue)")
     }
-    .sharedBackgroundVisibility(.hidden)
 
-    ToolbarItem(placement: .primaryAction) {
+    PageTool {
       Button("Today") { day = Calendar.current.startOfDay(for: .now) }.buttonStyle(ToolbarButtonStyle())
     }
-    .sharedBackgroundVisibility(.hidden)
 
-    ToolbarItem(placement: .primaryAction) {
+    PageTool {
       Button("Next", systemImage: "chevron.right") { day = mode.moved(day, by: 1) }
         .buttonStyle(ToolbarButtonStyle(iconOnly: true))
         .keyboardShortcut(.rightArrow, modifiers: .command)
         .help("Next \(mode.rawValue)")
     }
-    .sharedBackgroundVisibility(.hidden)
   }
 
-  @ToolbarContentBuilder private var viewing: some ToolbarContent {
-    ToolbarSpacer(.fixed)
+  @PageToolsBuilder private var viewing: some PageTools {
+    PageGap()
 
     if width >= Self.legendRoom {
-      ToolbarItem(placement: .primaryAction) { CalendarLegend() }.sharedBackgroundVisibility(.hidden)
-      ToolbarSpacer(.fixed)
+      PageTool { CalendarLegend() }
+      PageGap()
     }
 
-    ToolbarItem(placement: .primaryAction) {
+    PageTool {
       DeskSegments(label: "Calendar view", selection: $mode, choices: CalendarMode.allCases.map { ($0, $0.title) })
     }
-    .sharedBackgroundVisibility(.hidden)
 
-    ToolbarSpacer(.fixed)
+    PageGap()
 
-    ToolbarItem(placement: .primaryAction) {
+    PageTool {
       Button("Go to a date", systemImage: "calendar") { jumping = true }
         .buttonStyle(ToolbarButtonStyle(iconOnly: true))
         .help("Go to a date")
@@ -164,32 +160,28 @@ struct CalendarView: View {
           }
         }
     }
-    .sharedBackgroundVisibility(.hidden)
 
-    ToolbarItem(placement: .primaryAction) {
+    PageTool {
       CalendarFilterMenu(
         calendars: feed.reading.value?.calendars.calendars ?? [], schedules: feed.schedules(app.dashboard),
         hiddenKeys: $hiddenKeys
       )
       .button
     }
-    .sharedBackgroundVisibility(.hidden)
 
     if mode != .agenda {
-      ToolbarItem(placement: .primaryAction) {
+      PageTool {
         Button(dayPanel ? "Hide day panel" : "Show day panel", systemImage: "sidebar.right") { dayPanel.toggle() }
           .buttonStyle(ToolbarButtonStyle(iconOnly: true))
           .help(dayPanel ? "Hide day panel" : "Show day panel")
       }
-      .sharedBackgroundVisibility(.hidden)
     }
 
-    ToolbarItem(placement: .primaryAction) {
+    PageTool {
       Button("New event", systemImage: "plus") { opened.entry = .new(day) }
         .buttonStyle(ToolbarButtonStyle(prominent: true, iconOnly: true))
         .help("New event")
     }
-    .sharedBackgroundVisibility(.hidden)
   }
 
   private func title(_ period: DateInterval) -> String {

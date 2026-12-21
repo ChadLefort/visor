@@ -20,15 +20,19 @@ struct ConversationDiffScreen: View {
   }
 }
 
-struct ConversationDiffItems: ToolbarContent {
+struct ConversationDiffItems: PageTools {
   let git: GitModel
   let diff: EditorBridge
   let client: VisorClient?
   @Binding var picking: Bool
   @Binding var comparing: Bool
 
-  var body: some ToolbarContent {
-    ToolbarItemGroup(placement: .primaryAction) {
+  func bar(_ edge: PageToolEdge) -> some View { group.bar(edge) }
+
+  var items: some ToolbarContent { group.items }
+
+  private var group: some PageTools {
+    PageToolGroup {
       if diff.ready, diff.changes?.files.isEmpty == false {
         Button("Files", systemImage: "list.bullet.indent") { picking = true }
           .shortcut("app.find-files", in: Keyboard.shared.preferences.keys)

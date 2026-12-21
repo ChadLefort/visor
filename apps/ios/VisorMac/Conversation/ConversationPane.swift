@@ -10,7 +10,7 @@ struct ConversationPane: View {
   @State private var openedCommit: GitCommitRef?
   @State private var splitting = false
   @State private var sideChat: String?
-  @State private var height: CGFloat = 0
+  @State private var room = CGSize.zero
   var composing: FocusState<Bool>.Binding
 
   init(model: ConversationModel, draft: ConversationDraft, composing: FocusState<Bool>.Binding) {
@@ -23,10 +23,10 @@ struct ConversationPane: View {
 
   var body: some View {
     Color.clear
-      .onGeometryChange(for: CGFloat.self) {
-        $0.size.height
+      .onGeometryChange(for: CGSize.self) {
+        $0.size
       } action: {
-        height = $0
+        room = $0
       }
       .background {
         ConversationRows(model: model, scroll: scroll, tapped: { composing.wrappedValue = false }) { restored in
@@ -47,7 +47,7 @@ struct ConversationPane: View {
         .animation(DeskMotion.enter, value: model.snapshot == nil)
       }
       .overlay(alignment: .trailing) {
-        ConversationOutlineRail(model: model, scroll: scroll).padding(.trailing, Space.md)
+        ConversationOutlineRail(model: model, scroll: scroll, pane: room.width)
       }
       .pinnedBar(.top, inset: false) { ConnectionBanner(trouble: model.status.trouble) { model.reconnect() } }
       .animation(DeskMotion.enter, value: model.status.trouble == nil)
@@ -72,13 +72,13 @@ struct ConversationPane: View {
 
   private var bottom: some View {
     VStack(spacing: Space.sm) {
-      if let failure = model.ticket?.failure { FailureBar(failure: failure) }
+      if let ticket = model.ticket { StageBanner(ticket: ticket) { model.approve() } }
 
-      if let ticket = model.ticket, ticket.kind.hasStages { StageBanner(ticket: ticket) { model.approve() } }
+      if let todos = model.snapshot?.todos, !todos.isEmpty {
+        ChecklistBar(todos: todos, agents: helpers, pane: room.height)
+      }
 
-      if let todos = model.snapshot?.todos, !todos.isEmpty { ChecklistBar(todos: todos, agents: helpers, pane: height) }
-
-      if !helpers.isEmpty { AgentsBar(agents: helpers, pane: height) }
+      if !helpers.isEmpty { AgentsBar(agents: helpers, pane: room.height) }
 
       if model.instance == nil, let split = model.snapshot?.split, let lines = split.proposal?.lines, !lines.isEmpty {
         if splitting {

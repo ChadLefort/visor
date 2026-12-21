@@ -457,8 +457,10 @@ public struct ProviderUsage: Decodable, Sendable, Hashable {
     public let label: String?
     public let status: String
     public let errorCode: ErrorCode?
+    public let accountName: String?
     public let limits: [Limit]?
     public let readings: [Reading]?
+    public let banked: Banked?
 
     public var needsSignIn: Bool { errorCode == .signInRequired }
   }
@@ -490,11 +492,19 @@ public struct ProviderUsage: Decodable, Sendable, Hashable {
 
   public struct Limit: Decodable, Sendable, Hashable, Identifiable {
     public let label: String
+    public let kind: String?
+    public let windowMinutes: Int?
     public let percentage: Double?
+    public let resetAt: String?
     public let resetText: String?
     public let amountLabel: String?
 
     public var id: String { label }
+  }
+
+  public struct Banked: Decodable, Sendable, Hashable {
+    public let count: Int
+    public let expiresLabel: String?
   }
 
   public struct Reading: Decodable, Sendable, Hashable {
@@ -510,6 +520,7 @@ public struct ProviderUsage: Decodable, Sendable, Hashable {
   public let state: String
   public let providerId: String?
   public let account: Account?
+  public let observedAt: String?
   /// None from a Visor too old to say.
   public let primary: Meter?
 

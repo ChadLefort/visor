@@ -45,7 +45,9 @@ struct SidebarView: View {
     // AppKit lays the sidebar column over the window's content, so the scrim the window draws behind Go to and the
     // key guide doesn't reach it.
     .overlay {
-      if app.paletteOpen || Keyboard.shared.guideOpen {
+      if PaneMap.shared.open {
+        PaneMapScrim(map: .shared).transition(DeskMotion.scrim)
+      } else if app.paletteOpen || Keyboard.shared.guideOpen {
         ModalScrim(label: "Close") {
           app.paletteOpen = false
           Keyboard.shared.guideOpen = false
@@ -53,7 +55,7 @@ struct SidebarView: View {
         .transition(DeskMotion.scrim)
       }
     }
-    .animation(DeskMotion.fade, value: app.paletteOpen || Keyboard.shared.guideOpen)
+    .animation(DeskMotion.fade, value: app.paletteOpen || Keyboard.shared.guideOpen || PaneMap.shared.open)
     // oxlint-disable-next-line visor/comments -- AppKit backs the sidebar column with its own glass
     // AppKit backs the sidebar column with glass of its own.
     .background { WindowBackdrop().ignoresSafeArea() }
@@ -224,6 +226,7 @@ private struct ConversationGroups: View {
       await reads.load(scope, client: app.client)
     }
     .onChange(of: app.dashboard.map(RowMoves.Ordering.init)) { moves.settle($1) }
+    .onChange(of: moves.dragging) { PaneDrag.shared.lift(conversation: $1) }
     .onChange(of: app.dashboard?.projects) { projects.settle() }
     .listStyle(.sidebar)
     // oxlint-disable-next-line visor/comments -- AppStorage hands the List the change outside the header animation

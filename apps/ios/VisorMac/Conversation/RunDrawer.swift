@@ -32,9 +32,9 @@ struct RunDrawer: View {
             ticket: ticket, git: git,
             review: coding && !reviewing ? { review(DiffReview()) } : nil, external: external, addRun: addRun)
         } else {
-          VStack(spacing: Space.md) {
+          VStack(spacing: 0) {
             ForEach(0..<3, id: \.self) { card in
-              DrawerCard(GhostSamples.line(card + 2)) {
+              DetailsSection(GhostSamples.line(card + 2)) {
                 ForEach(0..<(card == 0 ? 2 : 3), id: \.self) { row in
                   Text(GhostSamples.line(card * 3 + row)).lineLimit(1).drawerRow()
                 }

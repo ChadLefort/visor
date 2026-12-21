@@ -170,26 +170,65 @@ struct TodosCard: View {
   var body: some View {
     let open = app.dashboard?.openTodos ?? []
 
-    HomeCardFrame(kind: .todos, link: ("Todos", Route.todos)) {
+    HomeCardFrame(kind: .todos, link: open.isEmpty ? nil : ("All \(open.count)", Route.todos)) {
       if app.dashboard == nil {
-        ForEach(Array(GhostSamples.todos.prefix(3).enumerated()), id: \.offset) { index, todo in
-          TodoRow(todo: todo, toggle: {}, open: {})
-            .padding(.horizontal, 16)
-            .padding(.vertical, 6)
-            .ghostRow(index, label: "Loading todos")
+        ForEach(Array(GhostSamples.todos.prefix(Self.shown).enumerated()), id: \.offset) { index, todo in
+          HomeTodoRow(todo: todo) {}.ghostRow(index, label: "Loading todos")
         }
-        .padding(.bottom, 6)
       } else if open.isEmpty {
         HomeEmpty(symbol: "checkmark.circle", title: "All done", detail: "New todos show here.")
       } else {
-        ForEach(open.prefix(4)) { todo in
-          TodoRow(todo: todo, toggle: { app.toggle(todo) }, open: { app.path.append(.todos) })
-            .padding(.horizontal, 16)
-            .padding(.vertical, 6)
-        }
-        .padding(.bottom, 6)
+        ForEach(open.prefix(Self.shown)) { todo in HomeTodoRow(todo: todo) { app.toggle(todo) } }
       }
+
+      Button {
+        app.addingTodo = true
+      } label: {
+        HStack(spacing: 10) {
+          Text("What needs doing?").foregroundStyle(Palette.dim)
+          Spacer(minLength: 0)
+          Image(systemName: "plus").foregroundStyle(Palette.muted)
+        }
+        .padding(.horizontal, 14)
+        .frame(minHeight: 44)
+        .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Palette.border) }
+        .contentShape(.rect)
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel("Add a todo")
+      .padding(.horizontal, 16)
+      .padding(.top, 6)
+      .padding(.bottom, 16)
     }
+  }
+
+  private static let shown = 4
+}
+
+private struct HomeTodoRow: View {
+  let todo: OwnerTodo
+  let toggle: () -> Void
+
+  var body: some View {
+    HStack(spacing: 12) {
+      TodoCircle(todo: todo, toggle: toggle)
+
+      NavigationLink(value: Route.todos) {
+        HStack(spacing: 8) {
+          Text(todo.title).foregroundStyle(Palette.text).lineLimit(1)
+          Spacer(minLength: 0)
+
+          if let due = todo.dueLine(time: false) {
+            Text(due).font(.footnote).foregroundStyle(todo.overdue ? Palette.yellow : Palette.dim).lineLimit(1)
+              .layoutPriority(1)
+          }
+        }
+        .contentShape(.rect)
+      }
+      .buttonStyle(.plain)
+    }
+    .padding(.horizontal, 16)
+    .padding(.vertical, 9)
   }
 }
 

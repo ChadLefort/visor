@@ -20,13 +20,12 @@ struct RunDetails: View {
     VStack(spacing: 0) {
       sections
 
-      if let review, ticket.branch == nil {
+      if let review {
         Button("Review changes", systemImage: "chevron.left.forwardslash.chevron.right", action: review)
           .buttonStyle(BoardButtonStyle())
           .help("The whole diff, where you can comment on lines and send the review to Visor")
           .padding(.vertical, Space.md)
           .frame(maxWidth: .infinity)
-          .overlay(alignment: .top) { Rectangle().fill(Palette.borderSubtle).frame(height: 1) }
       }
     }
     .detailSheet(item: $artifact) { ArtifactViewer(id: $0.id).environment(model) }
@@ -43,19 +42,17 @@ struct RunDetails: View {
 
   private var sections: some View {
     ScrollView {
-      VStack(alignment: .leading, spacing: Space.md) {
-        DrawerCard(ticket.isChat ? "Chat details" : "Ticket details", symbol: "list.clipboard") {
+      VStack(alignment: .leading, spacing: 0) {
+        DetailsSection(ticket.isChat ? "Chat details" : "Ticket details", symbol: "list.clipboard") {
           VStack(alignment: .leading, spacing: 0) { details }
         }
-
-        if let branch = ticket.branch { branchCard(branch) }
 
         if let planning, !planning.todos.isEmpty || !planning.events.isEmpty { PlanningCard(planning: planning) }
 
         if let snapshot = model.snapshot { RunProgress(snapshot: snapshot, addRun: addRun) }
 
         if let next {
-          DrawerCard("Next", symbol: "arrow.forward.circle") {
+          DetailsSection("Next", symbol: "arrow.forward.circle") {
             Text(next).lineSpacing(2).foregroundStyle(Palette.text).padding(.bottom, Space.xxs)
           }
         }
@@ -64,7 +61,7 @@ struct RunDetails: View {
 
         artifacts
 
-        DrawerCard("Linked", symbol: "link") {
+        DetailsSection("Linked", symbol: "link") {
           ForEach(pages.linked) { item in
             Button {
               if let page = item.page { app.path.append(page) } else if let url = item.url { openURL(url) }
@@ -97,83 +94,42 @@ struct RunDetails: View {
       }
       .buttonStyle(.plain)
       .padding(.top, Space.xxs)
-      .padding(.bottom, Space.md)
     }
+    .contentMargins(.bottom, Space.xxxl, for: .scrollContent)
+    .fadesAtFoot()
     .scrollIndicators(.never)
   }
 
-  private func branchCard(_ branch: String) -> some View {
+  private func branchFact(_ branch: String) -> some View {
     let status = git.status.value
-    let files = (status?.staged ?? []) + (status?.unstaged ?? [])
     let remote = status?.remotes.contains("origin") == true ? "origin" : status?.remotes.first
 
-    return DrawerCard("Branch", symbol: "arrow.triangle.branch") {
-      HStack(alignment: .top, spacing: 10) {
-        Image.gitBranch.foregroundStyle(Palette.green)
-          .padding(.top, 1)
-
-        VStack(alignment: .leading, spacing: 3) {
-          Text(branch).font(.mono(13)).foregroundStyle(Palette.text).lineLimit(1).truncationMode(.middle)
-            .textSelection(.enabled)
-
-          if let line = branchLine(status) { Text(line).font(.system(size: 12)).foregroundStyle(Palette.muted) }
-        }
-      }
-      .padding(.top, Space.xs)
-      .padding(.bottom, Space.sm)
-      .itemActions {
-        Button("Copy Branch", systemImage: "doc.on.doc") { Clipboard.copy(branch) }
-
-        if let workspace = ticket.workspace {
-          Button("Copy Worktree Path", systemImage: "folder") { Clipboard.copy(workspace) }
-        }
-      }
-
-      if !files.isEmpty {
-        HStack(spacing: Space.xxs) {
-          Text("Changes").foregroundStyle(Palette.muted)
-          Spacer(minLength: 0)
-          Text(files.count == 1 ? "1 file," : "\(files.count) files,").foregroundStyle(Palette.text)
-          Text("+\(files.compactMap(\.added).reduce(0, +))").foregroundStyle(Palette.green)
-          Text("−\(files.compactMap(\.removed).reduce(0, +))").foregroundStyle(Palette.red)
-        }
-        .drawerRow()
-      }
-
-      HStack(spacing: Space.xs) {
-        if let folder = ticket.workspace ?? ticket.checkout, let client = model.client, model.instance == nil {
-          Button("Editor") {
-            Task {
-              do { try await ExternalEditor.open(client: client, folder: folder) } catch {
-                editorFailure = ExternalEditor.message(error)
-              }
+    return Fact("Branch") {
+      Text(branch).font(.mono(12)).foregroundStyle(Palette.text).truncationMode(.middle).textSelection(.enabled)
+    }
+    .itemActions {
+      if let folder = ticket.workspace ?? ticket.checkout, let client = model.client, model.instance == nil {
+        Button("Open in Editor", systemImage: "square.and.pencil") {
+          Task {
+            do { try await ExternalEditor.open(client: client, folder: folder) } catch {
+              editorFailure = ExternalEditor.message(error)
             }
           }
-          .help("Open the worktree in your editor")
-        }
-
-        if let remote, status?.upstream?.ahead != 0 {
-          Button("Push") { Task { await git.ask(.push(branch, to: remote), model.client) } }
-            .help("Push \(branch) to \(remote)")
-        }
-
-        if let review {
-          Button("Review", action: review).help("The whole diff, where you can comment on lines")
         }
       }
-      .buttonStyle(BoardButtonStyle())
-      .padding(.top, Space.xxs)
+
+      if let remote, status?.upstream?.ahead != 0 {
+        Button("Push to \(remote)", systemImage: "arrow.up") {
+          Task { await git.ask(.push(branch, to: remote), model.client) }
+        }
+      }
+
+      Button("Copy Branch", systemImage: "doc.on.doc") { Clipboard.copy(branch) }
+
+      if let workspace = ticket.workspace {
+        Button("Copy Worktree Path", systemImage: "folder") { Clipboard.copy(workspace) }
+      }
     }
-  }
-
-  private func branchLine(_ status: GitStatus?) -> String? {
-    guard let main = status?.main else { return nil }
-
-    guard main.ahead > 0 || main.behind > 0 else { return "from \(main.name)" }
-
-    let ahead = main.ahead == 1 ? "1 commit ahead" : "\(main.ahead) commits ahead"
-
-    return main.behind > 0 ? "from \(main.name) · \(ahead), \(main.behind) behind" : "from \(main.name) · \(ahead)"
   }
 
   private var pages: TicketPages { TicketPages(ticket: ticket, external: external, inApp: model.instance == nil) }
@@ -235,6 +191,8 @@ struct RunDetails: View {
 
     if let workspace = ticket.workspace { WorkspacePath(path: workspace) }
 
+    if let branch = ticket.branch { branchFact(branch) }
+
     Fact("Runtime") {
       if ticket.isChat, ticket.workspace == nil, model.instance == nil {
         BoardPicker(
@@ -257,7 +215,7 @@ struct RunDetails: View {
       HStack(spacing: Space.xs) {
         Button(key) { openTicket(key, url: url) }
           .font(.mono(12))
-          .foregroundStyle(url == nil ? Palette.text : Palette.cyan)
+          .foregroundStyle(Palette.text)
           .disabled(url == nil)
           .help("Open the ticket")
 
@@ -307,7 +265,7 @@ struct RunDetails: View {
     let claude = model.snapshot?.claudeArtifacts ?? []
 
     if !artifacts.isEmpty || !claude.isEmpty {
-      DrawerCard("Artifacts", symbol: "doc.richtext") {
+      DetailsSection("Artifacts", symbol: "doc.richtext") {
         ForEach(artifacts) { item in
           Button {
             artifact = item
@@ -343,22 +301,17 @@ struct RunDetails: View {
 
 private struct StageResults: View {
   let ticket: Ticket
-  @State private var open = false
 
   var body: some View {
-    DrawerCard("Stage results", symbol: "doc.badge.ellipsis") {
-      Button(open ? "Hide \(ticket.results.count)" : "Show \(ticket.results.count)") {
-        DeskMotion.panel { open.toggle() }
-      }
+    DetailsSection("Stage results", symbol: "doc.badge.ellipsis", open: false) {
+      DetailsCount(count: ticket.results.count)
     } content: {
-      if open {
-        if ticket.results.isEmpty {
-          Text("No stage results yet.").foregroundStyle(Palette.muted).drawerRow()
-        } else {
-          VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(ticket.results.enumerated()), id: \.offset) { index, result in
-              StageResultRow(ticket: ticket, result: result, expanded: index == ticket.results.count - 1)
-            }
+      if ticket.results.isEmpty {
+        Text("No stage results yet.").foregroundStyle(Palette.muted).drawerRow()
+      } else {
+        VStack(alignment: .leading, spacing: 0) {
+          ForEach(Array(ticket.results.enumerated()), id: \.offset) { index, result in
+            StageResultRow(ticket: ticket, result: result, expanded: index == ticket.results.count - 1)
           }
         }
       }
@@ -448,7 +401,7 @@ private struct SessionSection: View {
   let misses: CacheMisses?
 
   var body: some View {
-    DrawerCard("Session", symbol: "cpu") {
+    DetailsSection("Session", symbol: "cpu") {
       VStack(alignment: .leading, spacing: Space.md) {
         HStack(spacing: Space.sm) {
           if let cost = usage.costLabel { stat("dollarsign.circle", "Cost", cost, note: "At API prices") }
@@ -545,7 +498,7 @@ private struct PlanningCard: View {
   let planning: LinkedPlanning
 
   var body: some View {
-    DrawerCard("Todos and events", symbol: "calendar.badge.checkmark") {
+    DetailsSection("Todos and events", symbol: "calendar.badge.checkmark") {
       ForEach(planning.todos, id: \.id) { todo in
         Button {
           app.path.append(.todos)

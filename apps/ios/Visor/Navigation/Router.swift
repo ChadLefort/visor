@@ -30,6 +30,9 @@ enum Route: Hashable {
   case server(String, String)
   case container(systemId: String, systemName: String, ref: String, containerId: String?, name: String)
   case editor(CodeDirectory, String)
+  #if os(macOS)
+    case bot, usage
+  #endif
 
   var hidesTabBar: Bool {
     switch self {
@@ -61,7 +64,13 @@ extension DeepLink {
     case .github: [.github]
     case .pull(let repository, let number): [.github, .pull(repository, number)]
     case .run(let repository, let id): [.github, .run(repository, id)]
-    case .editor, .search, .mascot, .newChat, .linked: nil
+    #if os(macOS)
+      case .bot: [.bot]
+      case .usage: [.usage]
+      case .editor, .search, .mascot, .newChat, .linked: nil
+    #else
+      case .editor, .search, .mascot, .newChat, .linked, .bot, .usage: nil
+    #endif
     }
   }
 }
@@ -73,11 +82,13 @@ extension AppModel {
 
     guard ["http", "https"].contains(url.scheme?.lowercased() ?? ""), let client else { return .systemAction }
 
+    let navigation = navigation
+
     Task {
       await sites.load(client)
 
       if let (site, address) = Site.listed(url, in: sites.listed) {
-        path.append(.site(site.at(address)))
+        navigation.paths[navigation.shown(among: tabs), default: []].append(.site(site.at(address)))
       } else {
         await SystemLinks.open(url)
       }

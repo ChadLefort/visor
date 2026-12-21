@@ -18,6 +18,7 @@ final class TerminalSession {
   let transport: any TerminalTransport
   private(set) var status: Status = .connecting
   private(set) var directory: String?
+  private(set) var foreground: TerminalForeground?
   private(set) var title = ""
   private(set) var palette: TerminalPalette
   private(set) var selection: TerminalColor
@@ -119,6 +120,7 @@ final class TerminalSession {
     case .snapshot(let bytes): restore(Array(bytes))
     case .data(let bytes): terminal.write(bytes)
     case .resize(let columns, let rows): terminal.resize(columns: columns, rows: rows)
+    case .foreground(let foreground): self.foreground = foreground
     case .exit: status = .ended
     }
 

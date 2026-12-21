@@ -1,3 +1,4 @@
+import Foundation
 import VisorKit
 
 struct UsageAccounts {
@@ -31,6 +32,8 @@ struct UsageAccounts {
       }
     }
   }
+
+  var observed: Date? { reported.compactMap { $0.usage.observedAt.flatMap(ISO8601.date) }.max() }
 
   static func reports(_ account: ProviderUsage.Account) -> Bool {
     !(account.limits ?? []).isEmpty || !(account.readings ?? []).isEmpty

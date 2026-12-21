@@ -330,7 +330,6 @@ private struct SlashPanel: View {
               pick(command)
             } label: {
               HStack(spacing: 14) {
-                ComposerMenuTile(chosen: index == chosen)
                 Text(command.text + (command.argument == nil ? "" : " …")).composerMenuName(chosen: index == chosen)
                 Text(command.description).font(ComposerLook.menuDetail).foregroundStyle(Palette.muted).lineLimit(1)
                 Spacer(minLength: 0)

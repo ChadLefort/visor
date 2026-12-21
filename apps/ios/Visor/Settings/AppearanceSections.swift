@@ -78,7 +78,7 @@ struct ConversationLookSection: View {
 
     Task {
       do {
-        try await client.saveMessageSides(on)
+        try await client.saveAppearance("messageSides", on ? .bool(true) : nil)
         await app.live.refresh()
       } catch {
         store.failure = error.localizedDescription

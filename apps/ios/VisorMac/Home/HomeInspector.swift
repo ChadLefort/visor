@@ -11,6 +11,7 @@ struct HomeInspector: View {
   let change: ([HomeCard]) -> Void
   let remove: (String) -> Void
   let add: (HomeCard.Kind) -> Void
+  let moveRing: (HomeUsageCorner) -> Void
 
   var body: some View {
     ScrollView {
@@ -28,6 +29,10 @@ struct HomeInspector: View {
         Divider().overlay(Palette.borderSubtle)
 
         VStack(alignment: .leading, spacing: Space.xxs) { library }
+
+        Divider().overlay(Palette.borderSubtle)
+
+        HomeUsageCornerSetting(move: moveRing)
       }
       .padding(Space.xl)
     }

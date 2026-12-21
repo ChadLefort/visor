@@ -43,12 +43,22 @@ struct HomeView: View {
           .composerFade()
       }
     }
-    .usageSheet(isPresented: $showsUsage)
+    .navigationDestination(isPresented: $showsUsage) { UsageScreen() }
+    #if DEBUG
+      .task { if DemoMode.panel == "usage-page" { showsUsage = true } }
+    #endif
     .toolbar {
+      let corner = app.homeSources.usageCorner(app.dashboard)
+
       ToolbarItem(placement: .topBarLeading) {
         Button("Sidebar", systemImage: "sidebar.left") {
           withAnimation(.snappy) { app.sidebarOpen = true }
         }
+      }
+
+      if corner == .topLeft {
+        ToolbarItem(placement: .topBarLeading) { HomeRingButton { showsUsage = true } }
+          .sharedBackgroundVisibility(.hidden)
       }
 
       if let shown = app.viewing ?? app.shownInstance {
@@ -85,18 +95,9 @@ struct HomeView: View {
         }
       }
 
-      if let percent = app.catalog.defaultUsage?.primary?.percentage {
-        ToolbarItem(placement: .topBarTrailing) {
-          // A plain view keeps its number; a toolbar button would draw it as a one-color symbol.
-          UsageRing(percent: percent)
-            .frame(width: 44, height: 44)
-            .glassEffect(Palette.glass.interactive(), in: .circle)
-            .onTapGesture { showsUsage = true }
-            .accessibilityElement()
-            .accessibilityLabel("Usage \(Int(percent))%")
-            .accessibilityAddTraits(.isButton)
-        }
-        .sharedBackgroundVisibility(.hidden)
+      if corner == .topRight {
+        ToolbarItem(placement: .topBarTrailing) { HomeRingButton { showsUsage = true } }
+          .sharedBackgroundVisibility(.hidden)
       }
     }
   }

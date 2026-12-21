@@ -3,6 +3,7 @@ import VisorKit
 
 struct ConversationHeader: View {
   @Environment(ConversationModel.self) private var model
+  @Environment(\.paneModel) private var pane
   let title: String
   let external: TicketLinks?
 
@@ -10,16 +11,18 @@ struct ConversationHeader: View {
     VStack(alignment: .leading, spacing: Space.sm) {
       HStack(alignment: .center, spacing: Space.md) {
         HStack(alignment: .firstTextBaseline, spacing: Space.md) {
-          Text(title)
-            .font(.system(size: 24, weight: .medium))
-            .tracking(-0.4)
-            .foregroundStyle(Palette.text)
-            .lineLimit(1)
-            .truncationMode(.tail)
-            .help(title)
-            .accessibilityAddTraits(.isHeader)
+          if pane == nil {
+            Text(title)
+              .font(.system(size: 24, weight: .medium))
+              .tracking(-0.4)
+              .foregroundStyle(Palette.text)
+              .lineLimit(1)
+              .truncationMode(.tail)
+              .help(title)
+              .accessibilityAddTraits(.isHeader)
 
-          if let key { Text(key).font(.mono(13)).foregroundStyle(Palette.muted).lineLimit(1).fixedSize() }
+            if let key { Text(key).font(.mono(13)).foregroundStyle(Palette.muted).lineLimit(1).fixedSize() }
+          }
         }
         .frame(minWidth: 100, maxWidth: .infinity, minHeight: 34, alignment: .leading)
 
@@ -160,7 +163,7 @@ private struct HeaderLinks: View {
       open(pull)
     } label: {
       HeaderChipLabel(
-        mark: .github, title: fit == .full ? Self.label(pull) : pull.number.issueReference,
+        mark: .github, title: fit == .dots ? pull.number.issueReference : Self.label(pull),
         status: detail.map { ($0.statusLabel, $0.stage) }, fit: fit)
     }
     .help(detail.map { "Open the pull request · \($0.statusLabel)" } ?? "Open the pull request")
@@ -268,11 +271,11 @@ private struct HeaderChipLabel: View {
         HStack(spacing: 6) {
           Circle().fill(Palette.stage(status.stage)).frame(width: 7, height: 7)
 
-          if fit != .dots {
+          if fit == .full {
             Text(status.label).foregroundStyle(Palette.stage(status.stage).mix(with: Palette.text, by: 0.3))
           }
         }
-        .padding(.horizontal, fit == .dots ? 9 : 10)
+        .padding(.horizontal, fit == .full ? 10 : 9)
         .frame(maxHeight: .infinity)
         .background(Palette.text.opacity(0.05))
       }

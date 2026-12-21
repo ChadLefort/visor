@@ -50,8 +50,7 @@ final class AppModel {
   /// This one stays signed in until that sign-in works.
   private(set) var changingServer = false
 
-  var tab: Place = .home
-  var paths: [Place: [Route]] = [:]
+  var navigation = Navigation()
   var sidebarOpen = false
   var paletteOpen = false
   var palettePull: CGFloat = 0
@@ -114,9 +113,19 @@ final class AppModel {
     }
   #endif
 
+  var tab: Place {
+    get { navigation.tab }
+    set { navigation.tab = newValue }
+  }
+
+  var paths: [Place: [Route]] {
+    get { navigation.paths }
+    set { navigation.paths = newValue }
+  }
+
   var tabs: [Place] { PlaceStore.shared.bar(reachable) }
 
-  var shownTab: Place { tabs.contains(tab) ? tab : .home }
+  var shownTab: Place { navigation.shown(among: tabs) }
 
   var path: [Route] {
     get { paths[shownTab] ?? [] }
@@ -125,20 +134,7 @@ final class AppModel {
 
   func show(_ routes: [Route]) {
     sidebarOpen = false
-
-    guard let root = routes.first else {
-      tab = .home
-      paths[.home] = []
-
-      return
-    }
-
-    if let place = Place(root: root), tabs.contains(place) {
-      tab = place
-      paths[place] = Array(routes.dropFirst())
-    } else {
-      path = routes
-    }
+    navigation.show(routes, among: tabs)
   }
 
   var dashboard: Dashboard? { live.dashboard }

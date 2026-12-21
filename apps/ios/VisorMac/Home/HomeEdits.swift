@@ -27,6 +27,36 @@ final class HomeEdits {
     save(next, in: app)
   }
 
+  func reset(in app: AppModel, undo: UndoManager?) {
+    let before = cards(app)
+    let corner = app.homeSources.usageCorner(app.dashboard)
+
+    guard before != HomeCard.defaults || corner != .standard else { return }
+
+    undo?.registerUndo(withTarget: self) { [app] edits in
+      MainActor.assumeIsolated {
+        edits.save(before, in: app)
+        edits.move(corner, in: app, undo: nil)
+      }
+    }
+    undo?.setActionName("Reset Home")
+    save(nil, in: app)
+    move(.standard, in: app, undo: nil)
+  }
+
+  func move(_ corner: HomeUsageCorner, in app: AppModel, undo: UndoManager?) {
+    let before = app.homeSources.usageCorner(app.dashboard)
+
+    guard corner != before else { return }
+
+    undo?.registerUndo(withTarget: self) { [app] edits in
+      MainActor.assumeIsolated { edits.move(before, in: app, undo: nil) }
+    }
+    undo?.setActionName("Move Usage Ring")
+
+    Task { await app.attempt("Couldn't move the usage ring") { _ in try await app.homeSources.save(corner) } }
+  }
+
   func save(_ cards: [HomeCard]?, in app: AppModel, after pause: Duration? = nil) {
     ahead = cards ?? HomeCard.defaults
     waiting = cards.map(Change.cards) ?? .defaults

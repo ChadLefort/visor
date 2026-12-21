@@ -46,18 +46,17 @@ private struct ServersBoard: View {
     }
     .containerInspector($inspected)
     .pageTitle("Servers", subtitle: subtitle)
-    .toolbar {
-      ToolbarSpacer(.flexible)
+    .pageTools {
+      PageGap(flexible: true)
 
-      ToolbarItem(placement: .primaryAction) {
+      PageTool {
         DeskSegments(label: "View", selection: $mode, choices: Mode.allCases.map { ($0, $0.rawValue.capitalized) })
       }
-      .sharedBackgroundVisibility(.hidden)
 
       if mode == .systems && !detailShown {
-        ToolbarSpacer(.fixed)
+        PageGap()
 
-        ToolbarItem(placement: .primaryAction) {
+        PageTool {
           let choices = ServerRanges.overview.map { ($0, ServerRanges.label($0)) }
 
           Group {
@@ -69,13 +68,12 @@ private struct ServersBoard: View {
           }
           .help("The span the cards' charts cover")
         }
-        .sharedBackgroundVisibility(.hidden)
       }
 
       if let url = feed.beszel(app).flatMap(URL.init(string:)) {
-        ToolbarSpacer(.fixed)
+        PageGap()
 
-        ToolbarItem(placement: .primaryAction) {
+        PageTool {
           Button {
             openURL(url)
           } label: {
@@ -91,7 +89,6 @@ private struct ServersBoard: View {
           .buttonStyle(ToolbarButtonStyle())
           .help("Open Beszel in the browser")
         }
-        .sharedBackgroundVisibility(.hidden)
       }
     }
     .task(id: feed.range) { await feed.followSystems(app) }

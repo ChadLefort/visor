@@ -1,8 +1,8 @@
 import Foundation
 import Observation
+import SwiftUI
 import VisorKit
 
-/// Sends the keys the phone doesn't know back as read, with the revision. Switches save at once; typed changes wait for the save bar.
 @Observable
 final class SettingsStore {
   let read = Resource<SettingsSnapshot>()
@@ -25,6 +25,17 @@ final class SettingsStore {
     if let number = value.number, key.range?.allows(number) == false { return }
 
     pending[key] = value == (saved[key.rawValue] ?? .null) ? nil : value
+  }
+
+  func text(_ key: SettingKey) -> Binding<String> {
+    Binding(
+      get: { self.value(key)?.string ?? "" },
+      set: { text in
+        let trimmed = String(text.trimmingCharacters(in: .whitespaces).prefix(key.longest ?? .max))
+
+        self.stage(key, trimmed.isEmpty ? .null : .string(trimmed))
+      }
+    )
   }
 
   func discard() { pending = [:] }
@@ -52,15 +63,14 @@ final class SettingsStore {
       read.set(current)
     }
 
+    let staged = now.isEmpty && remove.isEmpty
     var settings = current.settings
 
-    for (key, value) in pending.merging(now, uniquingKeysWith: { _, new in new }) {
-      settings[key.rawValue] = value == .null ? nil : value
-    }
+    for (key, value) in staged ? pending : now { settings[key.rawValue] = value == .null ? nil : value }
 
     for key in remove { settings[key.rawValue] = nil }
 
     read.set(try await client.save(SettingsUpdate(settings: settings, revision: current.revision)))
-    pending = [:]
+    pending = staged ? [:] : pending.filter { now[$0.key] == nil && !remove.contains($0.key) }
   }
 }

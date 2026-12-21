@@ -7,7 +7,8 @@ struct NeedsYouView: View {
   var body: some View {
     CardList {
       if !app.live.needsLoaded, app.live.needsProblem == nil {
-        Text("Waiting on approval").ghost().cardTitle()
+        CountHeading(title: "Waiting on approval", count: GhostSamples.needs.count, counting: "needs").ghost()
+          .cardHeader()
 
         SwipeCard {
           ForEach(Array(GhostSamples.needs.enumerated()), id: \.offset) { index, row in
@@ -19,7 +20,8 @@ struct NeedsYouView: View {
       ForEach(NeedGroups.all, id: \.title) { group in section(group.title, group.kinds) }
 
       if let running = app.dashboard?.running, !running.isEmpty {
-        Text("Running").cardTitle()
+        CountHeading(title: "Running", count: running.count, counting: running.count == 1 ? "chat" : "chats")
+          .cardHeader()
 
         SwipeCard(inset: ConversationRow.inset) {
           ForEach(running) { item in
@@ -60,7 +62,7 @@ struct NeedsYouView: View {
     let rows = app.live.needs.rows.filter { kinds.contains($0.need) }
 
     if !rows.isEmpty {
-      Text(title).cardTitle()
+      CountHeading(title: title, count: rows.count, counting: rows.count == 1 ? "need" : "needs").cardHeader()
 
       SwipeCard {
         ForEach(rows) { row in

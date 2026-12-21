@@ -6,14 +6,10 @@ struct UsageSheet: View {
   @Environment(AppModel.self) private var app: AppModel?
   @State private var logins = ModelLogins()
   let accounts: UsageAccounts
-  var openPage: (() -> Void)?
 
   init(usage: ProviderUsage?) { accounts = UsageAccounts(usage: usage) }
 
-  init(_ app: AppModel, openPage: (() -> Void)? = nil) {
-    accounts = UsageAccounts(app)
-    self.openPage = openPage
-  }
+  init(_ app: AppModel) { accounts = UsageAccounts(app) }
 
   var body: some View {
     let reported = accounts.reported
@@ -52,12 +48,6 @@ struct UsageSheet: View {
         }
         .disabled(accounts.busy)
       }
-
-      if let openPage {
-        PopoverRow("Open Usage", action: openPage) {
-          Image(systemName: "gauge.with.dots.needle.67percent").foregroundStyle(Palette.muted)
-        }
-      }
     }
     .onExitCommand { dismiss() }
     .sheet(item: $logins.chosen, onDismiss: loginClosed) { provider in
@@ -86,10 +76,6 @@ struct UsageSheet: View {
     .disabled(app == nil || logins.starting)
   }
 
-  private static func resets(_ text: String) -> String {
-    text.hasPrefix("↻ ") ? "Resets \(text.dropFirst(2))" : text
-  }
-
   private func name(_ usage: ProviderUsage, _ account: ProviderUsage.Account) -> String {
     account.label ?? usage.providerId?.capitalized ?? "Account"
   }
@@ -102,7 +88,7 @@ struct UsageSheet: View {
     }
 
     ForEach(account.limits ?? []) { limit in
-      let notes = [limit.resetText.map(Self.resets), limit.amountLabel].compactMap { $0 }
+      let notes = [limit.resets, limit.amountLabel].compactMap { $0 }
 
       PopoverMeter(
         label: limit.label, value: limit.percentage.map(UsagePercent.text) ?? "Not reported",

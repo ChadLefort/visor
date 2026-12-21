@@ -31,7 +31,10 @@ struct PlanCard: View {
       VStack(alignment: .leading, spacing: Space.md) {
         content
       }
-      .cardBlock()
+      .padding(.horizontal, PageCard.side)
+      .padding(.top, Space.sm)
+      .padding(.bottom, Space.md)
+      .frame(maxWidth: .infinity, alignment: .leading)
     }
   }
 
@@ -52,8 +55,7 @@ struct PlanCard: View {
       Text(
         "Choose where it goes, a tag and its apps, and the workflows Visor would start show here, one column for each environment."
       )
-      .font(.system(size: 13)).foregroundStyle(Palette.dim)
-      .fixedSize(horizontal: false, vertical: true)
+      .deployNote()
     }
 
     if finished, let sending = desk.sending { summary(sending) }
@@ -211,6 +213,13 @@ private struct RunMark: View {
   }
 }
 
+extension View {
+  func deployNote() -> some View {
+    font(.system(size: 14)).foregroundStyle(Palette.muted).lineSpacing(5).padding(.vertical, 2.5)
+      .fixedSize(horizontal: false, vertical: true)
+  }
+}
+
 struct EnvBadge: View {
   let env: String
   let production: Bool
@@ -249,7 +258,7 @@ struct RecentDeploys: View {
     BoardCard(symbol: nil, title: "Recent deploys") {
       if let runs = desk.runs.value {
         if runs.isEmpty {
-          Text("No deploys from Visor yet.").font(.system(size: 13)).foregroundStyle(Palette.dim).boardCardRow()
+          Text("No deploys from Visor yet.").deployNote().cardBlock()
         } else {
           ForEach(runs.prefix(15)) { RecentDeploy(run: $0, options: options).boardCardRow(minHeight: 52) }
         }

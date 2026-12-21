@@ -12,7 +12,7 @@ struct DeployPage: View {
         PlanCard(desk: desk, options: options) { planned in Task { await desk.send(planned, app) } }
           .fixedSize(horizontal: false, vertical: true)
         RecentDeploys(desk: desk, options: options)
-          .padding(.top, Space.md)
+          .padding(.top, Space.lg)
       }
       .task(id: desk.selection(options)) { await desk.replan(app) }
     } else if desk.options.loading {
@@ -42,7 +42,7 @@ struct DeployPage: View {
   private func form(_ options: DeployOptions) -> some View {
     @Bindable var desk = desk
 
-    return VStack(alignment: .leading, spacing: Space.sm) {
+    return VStack(alignment: .leading, spacing: 0) {
       FormHeading("Environments")
 
       WrappingRow(spacing: Space.xs) {
@@ -50,13 +50,13 @@ struct DeployPage: View {
           DeployChip(title: env, chosen: $desk.envs.contains(env), production: options.isProduction(env))
         }
       }
+      .padding(.top, Space.sm)
 
-      FormHeading("Releases").padding(.top, Space.md)
+      FormHeading("Releases").padding(.top, Space.lg)
 
       Text("Each app goes out from one tag. Add another tag to ship some apps from a different release.")
-        .font(.system(size: 14))
-        .foregroundStyle(Palette.muted)
-        .fixedSize(horizontal: false, vertical: true)
+        .deployNote()
+        .padding(.top, Space.xxs)
 
       VStack(alignment: .leading, spacing: Space.sm) {
         ForEach($desk.releases) { $release in
@@ -68,15 +68,16 @@ struct DeployPage: View {
           }
         }
       }
-      .padding(.top, Space.xxs)
+      .padding(.top, Space.sm)
 
       if desk.releases.count < options.apps.count {
         Button("Add another tag", systemImage: "plus") { desk.addRelease(options) }
           .buttonStyle(.plain)
           .font(.system(size: 11))
+          .frame(minHeight: 17)
           .foregroundStyle(Palette.accent)
           .pointerStyle(.link)
-          .padding(.top, Space.xxs)
+          .padding(.top, Space.sm)
       }
     }
     .padding(Space.lg)
@@ -94,6 +95,7 @@ private struct FormHeading: View {
 
   var body: some View {
     Text(title).font(.system(size: 16, weight: .semibold)).foregroundStyle(Palette.text)
+      .frame(minHeight: 25)
       .accessibilityAddTraits(.isHeader)
   }
 }
@@ -161,7 +163,7 @@ private struct TagPicker: View {
     } label: {
       HStack(spacing: Space.xs) {
         Image(systemName: "tag").font(.system(size: 12)).foregroundStyle(Palette.muted)
-        Text(tag.isEmpty ? "Choose a tag" : tag).font(.mono(13, weight: .medium)).foregroundStyle(Palette.text)
+        Text(tag.isEmpty ? "Choose a tag" : tag).font(.mono(14)).foregroundStyle(Palette.text)
         Spacer(minLength: Space.xs)
         Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(Palette.muted)
       }

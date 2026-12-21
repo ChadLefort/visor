@@ -25,7 +25,8 @@ private struct UnderModal: ViewModifier {
     let covered = app.paletteOpen || Keyboard.shared.guideOpen
 
     content
-      .blur(radius: covered ? 6 : 0)
+      .blur(radius: PaneMap.shared.open ? 14 : covered ? 6 : 0)
       .animation(DeskMotion.fade, value: covered)
+      .animation(DeskMotion.fade, value: PaneMap.shared.open)
   }
 }

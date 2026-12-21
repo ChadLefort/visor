@@ -63,7 +63,7 @@ enum PaletteScope: CaseIterable {
     case .projects: section.title == "Projects"
     case .jira: section.title == "Jira"
     case .github: section.title == "GitHub"
-    case .actions: ["Actions", "Go to", "Commands"].contains(section.title)
+    case .actions: ["Actions", "Go to"].contains(section.title)
     }
   }
 }

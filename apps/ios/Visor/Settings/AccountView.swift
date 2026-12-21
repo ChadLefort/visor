@@ -36,10 +36,16 @@ struct AccountView: View {
       .listRowBackground(Palette.panel)
 
       Section {
-        TextField("Name", text: $name)
-          .textContentType(.name)
-          .submitLabel(.done)
-          .onSubmit { Task { await rename() } }
+        SettingsField(title: "Name") {
+          TextField("Name", text: $name, prompt: Text("Your name"))
+            .textContentType(.name)
+            .submitLabel(.done)
+            .onSubmit { Task { await rename() } }
+        }
+      }
+      .listRowBackground(Palette.panel)
+
+      Section {
         LabeledContent("Username", value: app.owner?.username ?? "")
         LabeledContent("Server", value: app.server?.origin.host() ?? "")
       }

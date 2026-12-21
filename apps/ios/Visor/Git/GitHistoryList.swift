@@ -181,10 +181,7 @@ struct GitHistoryRow: View {
         Text("+\(pills.count - shown)").font(.mono(10)).foregroundStyle(Palette.dim)
       }
       GitAuthorAvatar(author: row.author, size: 16)
-      Text(byline).font(.caption).foregroundStyle(Palette.muted).lineLimit(1)
-        #if os(macOS)
-          .layoutPriority(1)
-        #endif
+      Text(byline).font(.caption).foregroundStyle(Palette.muted).lineLimit(1).layoutPriority(1)
     }
   }
 

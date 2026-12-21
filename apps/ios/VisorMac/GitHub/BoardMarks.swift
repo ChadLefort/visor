@@ -3,7 +3,7 @@ import VisorKit
 
 struct CheckGlyph: View {
   let state: GithubCheckState
-  var size: CGFloat = 17
+  var size: CGFloat = 14.5
 
   var body: some View {
     Group {

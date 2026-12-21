@@ -37,6 +37,17 @@ enum ComposerLook {
 extension View {
   func composerControls() -> some View { self }
 
+  func composerBar() -> some View {
+    padding(.horizontal, 16)
+      .padding(.vertical, 10)
+      .glassEffect(Palette.glass, in: .rect(cornerRadius: 22))
+      .padding(.horizontal, 12)
+  }
+
+  func composerBarAction() -> some View {
+    fontWeight(.semibold).buttonStyle(.glassProminent).foregroundStyle(Palette.onAccent)
+  }
+
   func overlaidComposer() -> some View {
     // oxlint-disable-next-line visor/comments
     // The tab bar's edges, measured on an iPhone 17.
@@ -110,12 +121,6 @@ extension View {
   {
     sheet(isPresented: isPresented, content: content)
   }
-}
-
-struct ComposerMenuTile: View {
-  let chosen: Bool
-
-  var body: some View { EmptyView() }
 }
 
 struct FullnessChip: View {

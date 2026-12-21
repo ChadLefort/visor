@@ -19,9 +19,10 @@ enum ComposerLook {
   static let cardStack: CGFloat = 14
   static let fieldTop = Space.xxs
   static let control = CGSize(width: 34, height: 34)
+  static let barAction: CGFloat = 40
   static let glyph: CGFloat = 16
-  static let menuName = Font.mono(14, weight: .semibold)
-  static let menuDetail = Font.system(size: 13.5)
+  static let menuName = Font.mono(14)
+  static let menuDetail = Font.system(size: 14)
   static let menuInset: CGFloat = 0
   static let commandToken = true
   static let menusInStack = false
@@ -42,6 +43,20 @@ extension View {
     buttonStyle(.borderless).textFieldStyle(.plain)
   }
 
+  func composerBar(alert: Bool = false) -> some View {
+    let shape = RoundedRectangle(cornerRadius: ComposerLook.radius, style: .continuous)
+
+    return padding(.vertical, alert ? Space.sm : Space.xs)
+      .padding(.horizontal, Space.md)
+      .background(Palette.red.opacity(alert ? 0.06 : 0), in: shape)
+      .controlGlass(in: shape)
+      .overlay { if alert { shape.strokeBorder(Palette.red.opacity(0.35)) } }
+  }
+
+  func composerBarAction() -> some View {
+    buttonStyle(BoardButtonStyle(prominent: true, height: ComposerLook.barAction))
+  }
+
   func composerCard() -> some View {
     controlGlass(in: RoundedRectangle(cornerRadius: ComposerLook.radius, style: .continuous))
       .coordinateSpace(.named(ComposerChipLift.space))
@@ -49,8 +64,8 @@ extension View {
 
   func composerMenuRow(chosen: Bool) -> some View {
     padding(.horizontal, Space.sm)
-      .frame(minHeight: 46)
-      .background(chosen ? Palette.accent.opacity(0.18) : .clear, in: .rect(cornerRadius: 11))
+      .frame(minHeight: 36)
+      .background(Palette.text.opacity(chosen ? 0.05 : 0), in: .rect(cornerRadius: Space.rowRadius))
   }
 
   func composerMenuName(chosen: Bool) -> some View {
@@ -64,8 +79,10 @@ extension View {
   func composerAttach() -> some View { padding(.trailing, Space.xxs) }
 
   func composerMenus<Menus: View>(_ menus: Menus) -> some View {
-    overlay(alignment: .topLeading) {
-      menus.fixedSize(horizontal: false, vertical: true).alignmentGuide(.top) { $0[.bottom] + Space.sm }
+    let gap = Space.sm
+
+    return overlay(alignment: .topLeading) {
+      menus.fixedSize(horizontal: false, vertical: true).alignmentGuide(.top) { $0[.bottom] + gap }
     }
   }
 
@@ -115,11 +132,9 @@ extension View {
       .overlay(alignment: .top) { Rectangle().fill(Palette.text.opacity(0.07)).frame(height: 1) }
       .padding(.top, Space.xxs)
     }
-    .padding(Space.xs)
-    .background(PopoverSurface.fill, in: .rect(cornerRadius: PopoverWidth.radius))
+    .padding(Space.xxs)
+    .controlGlass(in: RoundedRectangle(cornerRadius: PopoverWidth.radius, style: .continuous))
     .overlay { PopoverSurface.edge }
-    .overlay(alignment: .bottomLeading) { ComposerMenuBeak().offset(x: 44, y: 7) }.frame(maxWidth: 640)
-    .frame(maxWidth: .infinity, alignment: .leading)
     .modifier(ComposerMenuNameColumn())
   }
 
@@ -154,7 +169,7 @@ private struct ComposerMenuName: ViewModifier {
   @Environment(\.composerMenuNameColumn) private var column
 
   func body(content: Content) -> some View {
-    content.font(ComposerLook.menuName).foregroundStyle(Palette.text).lineLimit(1).fixedSize()
+    content.font(ComposerLook.menuName).foregroundStyle(Palette.accent).lineLimit(1).fixedSize()
       .background { GeometryReader { Color.clear.preference(key: MenuNameWidth.self, value: $0.size.width) } }
       .frame(width: column, alignment: .leading)
   }
@@ -170,22 +185,6 @@ private struct ComposerMenuNameColumn: ViewModifier {
   }
 }
 
-private struct ComposerMenuBeak: View {
-  var body: some View {
-    Rectangle()
-      .fill(PopoverSurface.fill)
-      .overlay(alignment: .bottomTrailing) {
-        Rectangle().fill(Palette.text.opacity(0.12)).frame(height: 1)
-      }
-      .overlay(alignment: .trailing) {
-        Rectangle().fill(Palette.text.opacity(0.12)).frame(width: 1)
-      }
-      .frame(width: 14, height: 14)
-      .rotationEffect(.degrees(45))
-      .accessibilityHidden(true)
-  }
-}
-
 extension EnvironmentValues {
   @Entry var composerChipLift: CGFloat = 0
 }
@@ -195,9 +194,12 @@ struct ComposerChipLift: ViewModifier {
   @State private var lift: CGFloat = 0
 
   func body(content: Content) -> some View {
-    content
+    let space = Self.space
+
+    return
+      content
       .onGeometryChange(for: CGFloat.self) {
-        $0.frame(in: .named(Self.space)).minY
+        $0.frame(in: .named(space)).minY
       } action: {
         lift = $0
       }
@@ -314,18 +316,6 @@ private struct Grabber: View {
       .accessibilityAdjustableAction { direction in
         height = min(max(height + (direction == .increment ? 40 : -40), 0), ComposerRoom.most)
       }
-  }
-}
-
-struct ComposerMenuTile: View {
-  let chosen: Bool
-
-  var body: some View {
-    Image(systemName: "rays")
-      .font(.system(size: 15))
-      .foregroundStyle(chosen ? Palette.accent : Palette.muted)
-      .frame(width: 30, height: 30)
-      .background(chosen ? Palette.accent.opacity(0.25) : Palette.text.opacity(0.07), in: .rect(cornerRadius: 9))
   }
 }
 

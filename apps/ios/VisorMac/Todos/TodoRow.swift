@@ -43,8 +43,8 @@ struct TodoListRow: View {
       TodoCheck(todo: todo).frame(height: 30)
 
       VStack(alignment: .leading, spacing: 6) {
-        title
-        TodoDetails(todo: todo, working: work?.key)
+        title.frame(minHeight: 24)
+        TodoDetails(todo: todo, working: work?.key).frame(minHeight: 20)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -88,7 +88,7 @@ struct TodoListRow: View {
 
   private var title: some View {
     Text(todo.title)
-      .font(.system(size: 15, weight: todo.done ? .regular : .medium))
+      .font(.system(size: 16, weight: todo.done ? .regular : .medium))
       .foregroundStyle(todo.done ? Palette.dim : Palette.text)
       .strikethrough(todo.done, color: Palette.dim)
       .lineLimit(1)

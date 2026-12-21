@@ -2,6 +2,7 @@ import Foundation
 
 public enum DeepLink: Codable, Sendable, Hashable {
   case home, needs, chats, terminals, settings, todos, calendar, code, work, github, servers, browser, search, mascot
+  case bot, usage
   case newChat
   case chat(String)
   /// A conversation with its composer open, as a Live Activity's Reply opens it, since an intent
@@ -21,14 +22,16 @@ public enum DeepLink: Codable, Sendable, Hashable {
   private static let plain: [String: DeepLink] = [
     "home": .home, "needs": .needs, "chats": .chats, "terminals": .terminals, "settings": .settings,
     "todos": .todos, "calendar": .calendar, "code": .code, "work": .work, "servers": .servers, "search": .search,
-    "github": .github, "browser": .browser,
+    "github": .github, "browser": .browser, "bot": .bot, "usage": .usage,
     "mascot": .mascot, "new-chat": .newChat,
   ]
+
+  private static let macOnly: Set<DeepLink> = [.bot, .usage]
 
   public static func fromPath(_ path: String) -> DeepLink? {
     guard path.hasPrefix("/"), !path.hasPrefix("//") else { return nil }
 
-    return URL(string: "\(scheme):/" + path).flatMap(DeepLink.init)
+    return URL(string: "\(scheme):/" + path).flatMap(DeepLink.init).flatMap { macOnly.contains($0) ? nil : $0 }
   }
 
   public init?(_ url: URL) {
@@ -98,6 +101,8 @@ public enum DeepLink: Codable, Sendable, Hashable {
       case .github: "\(base)github"
       case .servers: "\(base)servers"
       case .browser: "\(base)browser"
+      case .bot: "\(base)bot"
+      case .usage: "\(base)usage"
       case .search: "\(base)search"
       case .mascot: "\(base)mascot"
       case .newChat: "\(base)new-chat"

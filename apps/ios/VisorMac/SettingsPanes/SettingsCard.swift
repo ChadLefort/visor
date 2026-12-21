@@ -8,19 +8,11 @@ enum SettingsCard {
   static let gap: CGFloat = 28
   // oxlint-disable-next-line visor/comments -- AppKit plain table row inset
   /// AppKit's plain table already holds a row's content this far in from the row's edges.
-  fileprivate static let tableInset = Space.xs
+  static let tableInset = Space.xs
 }
 
 extension View {
-  func settingsPane(trailing: CGFloat = Space.pageMargin) -> some View {
-    listStyle(.plain)
-      .scrollContentBackground(.hidden)
-      .safeAreaPadding(.trailing, trailing)
-      .safeAreaPadding(.top, Space.pageTop)
-      .safeAreaPadding(.bottom, Space.pageBottom)
-      .environment(\.defaultMinListRowHeight, 1)
-      .focusSection()
-  }
+  func settingsPane() -> some View { modifier(SettingsPane()) }
 
   func settingsCardHeader(first: Bool = false, open: Bool = true) -> some View {
     frame(maxWidth: .infinity, alignment: .leading)

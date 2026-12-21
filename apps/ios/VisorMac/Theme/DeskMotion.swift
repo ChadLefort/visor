@@ -15,7 +15,9 @@ enum DeskMotion {
 
   static let hover = easeOut(fast)
   static let enter = easeOut(base)
-  static let panel = Animation.timingCurve(0.2, 0, 0, 1, duration: panelDuration)
+  static let panelCurve = UnitCurve.bezier(
+    startControlPoint: UnitPoint(x: 0.2, y: 0), endControlPoint: UnitPoint(x: 0, y: 1))
+  static let panel = Animation.timingCurve(panelCurve, duration: panelDuration)
   static let fade = easeOut(base)
 
   static func panel(still: Bool = still) -> Animation { still ? fade : panel }

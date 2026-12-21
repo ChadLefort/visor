@@ -10,10 +10,16 @@ afterEach(() => vi.useRealTimers());
 const shell = (initial = 'zsh') => {
   let program = initial;
   const heard: TerminalChatStatus['harness'][] = [];
-  const detect = vi.fn(async () => program);
-  const watch = createHarnessWatch(detect, (status) => heard.push(status.harness));
+  const seen: (string | undefined)[] = [];
+  const detect = vi.fn(async () => ({ program }));
 
-  return { watch, detect, heard, run: (next: string) => (program = next) };
+  const watch = createHarnessWatch(
+    detect,
+    (status) => heard.push(status.harness),
+    (found) => seen.push(found?.program),
+  );
+
+  return { watch, detect, heard, seen, run: (next: string) => (program = next) };
 };
 
 const answered = async () => {
@@ -38,13 +44,14 @@ test("a new shell's first output looks once, and says what it found", async () =
   expect(watch.current()?.harness).toBe('claude');
 });
 
-test('nothing looks again while the shell is idle or a program streams output', async () => {
-  const { watch, detect } = shell();
+test('an idle shell is never looked at, and a program that streams output is looked at as it starts and after its last output', async () => {
+  const { watch, detect, seen, run } = shell();
 
   await wait(60_000);
 
   expect(detect).not.toHaveBeenCalled();
 
+  run('make');
   watch.output();
 
   for (let tick = 0; tick < 50; tick++) {
@@ -52,9 +59,13 @@ test('nothing looks again while the shell is idle or a program streams output', 
     watch.output();
   }
 
+  expect(seen).toEqual(['make']);
+
+  run('zsh');
   await wait(60_000);
 
-  expect(detect).toHaveBeenCalledTimes(1);
+  expect(detect).toHaveBeenCalledTimes(2);
+  expect(seen).toEqual(['make', 'zsh']);
 });
 
 test('a line ending looks once its keys settle, and other keys never do', async () => {
@@ -132,8 +143,8 @@ test('a shell that ends reads as no harness, even with a look still on its way',
 
   const detect = vi.fn(
     () =>
-      new Promise<string>((resolve) => {
-        answer = resolve;
+      new Promise<{ program: string }>((resolve) => {
+        answer = (program) => resolve({ program });
       }),
   );
 

@@ -15,17 +15,27 @@ struct UsageRing: View {
   }
 }
 
-extension View {
-  func usageSheet(isPresented: Binding<Bool>) -> some View { modifier(UsagePresenting(isPresented: isPresented)) }
-}
+struct UsageRingFace: View {
+  let tightest: HomeUsageLimit?
 
-private struct UsagePresenting: ViewModifier {
-  @Environment(AppModel.self) private var app
-  @Binding var isPresented: Bool
-
-  func body(content: Content) -> some View {
-    content.sheet(isPresented: $isPresented) {
-      UsageSheet(app).failureAlert()
+  var body: some View {
+    Group {
+      if let tightest {
+        UsageRing(percent: tightest.percent)
+      } else {
+        Ring(percent: 0, color: Palette.dim)
+          .overlay { empty }
+          .frame(width: 28, height: 28)
+      }
     }
+    .accessibilityLabel(tightest.map { "Usage \(UsagePercent.text($0.percent))" } ?? "Usage")
+  }
+
+  @ViewBuilder private var empty: some View {
+    #if os(iOS)
+      Image(systemName: "gauge.open.with.lines.needle.33percent")
+        .font(.system(size: 11, weight: .semibold))
+        .foregroundStyle(Palette.dim)
+    #endif
   }
 }

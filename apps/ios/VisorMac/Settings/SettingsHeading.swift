@@ -1,0 +1,76 @@
+import SwiftUI
+
+struct SettingsHeading: Equatable {
+  let title: String
+  let notice: String?
+}
+
+extension EnvironmentValues {
+  @Entry var settingsHeading: SettingsHeading?
+}
+
+struct SettingsHeadingView: View {
+  let heading: SettingsHeading
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: Space.sm) {
+      Text(heading.title)
+        .font(.system(size: 28, weight: .semibold))
+        .foregroundStyle(Palette.text)
+        .accessibilityAddTraits(.isHeader)
+        .frame(maxWidth: .infinity, alignment: .leading)
+
+      if let notice = heading.notice {
+        Text(notice)
+          .font(.system(size: 12))
+          .foregroundStyle(Palette.muted)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .padding(.horizontal, Space.panelPadding)
+          .padding(.vertical, Space.sm)
+          .background(Palette.yellow.opacity(0.08), in: .rect(cornerRadius: Space.rowRadius))
+      }
+    }
+  }
+}
+
+struct SettingsHeadingRow: View {
+  @Environment(\.settingsHeading) private var heading
+
+  var body: some View {
+    if let heading {
+      SettingsHeadingView(heading: heading)
+        .padding(.horizontal, -SettingsCard.tableInset)
+        .padding(.bottom, SettingsCard.gap)
+        .listRowInsets(EdgeInsets())
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+        .selectionDisabled()
+    }
+  }
+}
+
+struct SettingsHeadingAbove: ViewModifier {
+  @Environment(\.settingsHeading) private var heading
+
+  func body(content: Content) -> some View {
+    VStack(alignment: .leading, spacing: 0) {
+      if let heading { SettingsHeadingView(heading: heading).padding(.bottom, Space.lg) }
+
+      content.environment(\.settingsHeading, nil)
+    }
+  }
+}
+
+struct SettingsPane: ViewModifier {
+  @Environment(\.settingsHeading) private var heading
+
+  func body(content: Content) -> some View {
+    content
+      .listStyle(.plain)
+      .scrollContentBackground(.hidden)
+      .safeAreaPadding(.top, heading == nil ? Space.pageTop : 0)
+      .safeAreaPadding(.bottom, Space.pageBottom)
+      .environment(\.defaultMinListRowHeight, 1)
+      .focusSection()
+  }
+}

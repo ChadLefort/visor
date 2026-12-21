@@ -59,12 +59,15 @@ private struct Workspace: View {
       .id("\(app.server?.origin.absoluteString ?? "") \(place.rawValue)")
       .scrollEdgeEffectStyle(.soft, for: .top)
       .overlay { NewChatComposer() }
+      .paneHost { PaneArea().windowItems(app) }
+      .followsHistorySwipe()
       .blursUnderModal()
     }
     // oxlint-disable-next-line visor/comments -- AppKit times the sidebar slide itself
     // AppKit times the sidebar's slide itself, about 230 ms easing in and out, whatever animation SwiftUI passes.
     .animation(still ? nil : DeskMotion.panel, value: keyboard.columns)
     .animation(still ? nil : DeskMotion.panel, value: keyboard.sidebarShown)
+    .paneOverlay()
     .environment(settings)
     .windowChrome(
       sidebar: keyboard.columns != .detailOnly,
@@ -98,12 +101,13 @@ private struct Workspace: View {
 
   // oxlint-disable-next-line visor/comments -- a replaced SwiftUI NavigationStack clears its path binding on the way out
   // Each place's stack keeps its own path: switching places replaces the stack, and the one leaving clears
-  // its path as it goes, which must not land on the place just opened.
+  // its path as it goes, which must not land on the place just opened, nor on the pane that has the keys once
+  // the window is drawn as panes and this stack is the one leaving.
   private func path(of place: Place) -> Binding<[Route]> {
     Binding {
       app.paths[place] ?? []
     } set: {
-      app.paths[place] = $0
+      if !PaneStore.shared.chrome { app.paths[place] = $0 }
     }
   }
 }
@@ -143,7 +147,7 @@ extension View {
             .sharedBackgroundVisibility(.hidden)
           }
 
-          if app.path.last != .settings {
+          if app.path.last != .settings, !PaneStore.shared.chrome {
             ToolbarItem(placement: .navigation) {
               ToolbarOverview(place: app.path.last?.isConversation == true ? app.shownTab.title : nil)
             }
@@ -174,12 +178,8 @@ extension View {
 /// the frame leaves reading them to the views that use the commands.
 private struct ShownCommands: DynamicProperty {
   @Environment(AppModel.self) private var app
-  @FocusedValue(\.conversationKeys) private var conversationKeys
-  @FocusedValue(\.pageHistory) private var pageHistory
 
-  var commands: KeyCommands {
-    KeyCommands(app: app, keyboard: Keyboard.shared, conversationKeys: conversationKeys, pageHistory: pageHistory)
-  }
+  var commands: KeyCommands { KeyCommands(app: app) }
 }
 
 private struct PageKeys: ViewModifier {
@@ -223,9 +223,13 @@ private struct WindowKeys: ViewModifier {
             .transition(.asymmetric(insertion: .opacity.animation(DeskMotion.hover.delay(0.3)), removal: .identity))
         }
       }
-      .onAppear { KeyMonitor.shared.start() }
+      .onAppear {
+        KeyMonitor.shared.start()
+        HistorySwipe.shared.start()
+      }
       .onChange(of: KeysReach(commands, shown: shownConversation), initial: true) {
         KeyMonitor.shared.commands = commands
+        HistorySwipe.shared.commands = commands
       }
   }
 }

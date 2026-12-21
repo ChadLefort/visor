@@ -8,9 +8,14 @@ final class PlaceStore {
   }
 
   func rail(_ sidebar: Dashboard.Sidebar?, reachable: (Place) -> Bool) -> [[Place]] {
-    [[.home]]
-      + Rail.groups(sidebar?.order) { Place(view: $0).map(reachable) ?? false }
+    var groups = Rail.groups(sidebar?.order) { Place(view: $0).map(reachable) ?? false }
       .map { $0.compactMap(Place.init(view:)) }
       .filter { !$0.isEmpty }
+
+    if groups.isEmpty { return [[.home]] }
+
+    groups[0].insert(.home, at: 0)
+
+    return groups
   }
 }

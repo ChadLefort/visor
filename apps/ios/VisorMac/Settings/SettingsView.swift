@@ -19,8 +19,10 @@ struct SettingsView: View {
   var body: some View {
     let store = settings.store
     let shown = settings.shown(in: settings.groups(app))
+    let heading = SettingsHeading(title: shown?.title ?? SettingsModel.account, notice: notice)
 
     detail(shown)
+      .environment(\.settingsHeading, heading)
       // oxlint-disable-next-line visor/comments -- SwiftUI scroll views take safe area padding as content inset
       // The pane's own scroll view takes this as room inside it, so its scroller stays at the window's edge.
       .safeAreaPadding(.horizontal, max(Self.sides, (width - Self.column) / 2))
@@ -29,12 +31,6 @@ struct SettingsView: View {
         $0.size.width
       } action: {
         width = $0
-      }
-      .safeAreaBar(edge: .top, spacing: 0) {
-        VStack(alignment: .leading, spacing: Space.sm) {
-          heading(shown?.title ?? SettingsModel.account)
-          notice
-        }
       }
       .scrollEdgeEffectStyle(.soft, for: .top)
       .tint(Palette.accent)
@@ -62,35 +58,11 @@ struct SettingsView: View {
     }
   }
 
-  private func heading(_ title: String) -> some View {
-    Text(title)
-      .font(.system(size: 28, weight: .semibold))
-      .foregroundStyle(Palette.text)
-      .accessibilityAddTraits(.isHeader)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .padding(.horizontal, max(Self.sides, (width - Self.column) / 2))
-  }
-
-  @ViewBuilder
-  private var notice: some View {
+  private var notice: String? {
     let store = settings.store
 
-    if let problem = store.read.problem, store.read.value == nil {
-      banner("Can't read Visor's settings: \(problem)")
-    } else if store.restartRequired {
-      banner("Restart Visor's backend to apply saved changes.")
-    }
-  }
+    if let problem = store.read.problem, store.read.value == nil { return "Can't read Visor's settings: \(problem)" }
 
-  private func banner(_ text: String) -> some View {
-    Text(text)
-      .font(.system(size: 12))
-      .foregroundStyle(Palette.muted)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .padding(.horizontal, Space.panelPadding)
-      .padding(.vertical, Space.sm)
-      .background(Palette.yellow.opacity(0.08), in: .rect(cornerRadius: Space.rowRadius))
-      .frame(maxWidth: Self.column - 2 * Self.sides)
-      .padding(.horizontal, Self.sides)
+    return store.restartRequired ? "Restart Visor's backend to apply saved changes." : nil
   }
 }

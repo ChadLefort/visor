@@ -22,6 +22,11 @@ struct NewChatComposer: View {
   @State private var sending = false
   @State private var dictation = Dictation()
   @State private var mentions = MentionSearch()
+  #if os(macOS)
+    @Environment(\.paneFocused) private var leads
+  #else
+    private let leads = true
+  #endif
 
   var body: some View {
     Group {
@@ -34,8 +39,10 @@ struct NewChatComposer: View {
             .frame(maxWidth: DesktopLayout.shared.pageWidth)
             .frame(maxWidth: .infinity)
           #endif
-          .onAppear { NewChatDock.shared.shown += 1 }
-          .onDisappear { NewChatDock.shared.shown -= 1 }
+          .onChange(of: leads, initial: true) { was, now in
+            if now { NewChatDock.shared.shown += 1 } else if was { NewChatDock.shared.shown -= 1 }
+          }
+          .onDisappear { if leads { NewChatDock.shared.shown -= 1 } }
       } else {
         // Always here, though empty while it's put away, so the draft and the sheets outlive it.
         ComposerOverlay(shown: app.compose != nil && !NewChatDock.shared.answers, dismiss: dismiss) { card }
@@ -236,7 +243,7 @@ struct NewChatComposer: View {
   }
 
   private func take(_ request: NewChatRequest?) {
-    guard docked == NewChatDock.shared.answers else { return }
+    guard docked ? leads : !NewChatDock.shared.answers else { return }
 
     guard let request else {
       if !docked, dictation.active { dictation.cancel() }
@@ -282,6 +289,8 @@ struct NewChatComposer: View {
 
     sending = true
 
+    let navigation = app.navigation
+
     Task {
       defer { sending = false }
 
@@ -305,7 +314,7 @@ struct NewChatComposer: View {
       links = NewChatDraft()
       place = .directory
       dismiss()
-      app.path.append(.conversation(key))
+      navigation.paths[navigation.shown(among: app.tabs), default: []].append(.conversation(key))
     }
   }
 }

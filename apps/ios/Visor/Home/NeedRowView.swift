@@ -5,18 +5,19 @@ struct NeedRowView: View {
   @Environment(AppModel.self) private var app
   let row: NeedRow
 
+  private static let gap: CGFloat = 12
+
   var body: some View {
-    HStack(spacing: 12) {
+    VStack(alignment: .leading, spacing: 8) {
       Button {
         app.openNeed(row)
       } label: {
-        HStack(spacing: 12) {
+        HStack(spacing: Self.gap) {
           NeedIcon(row: row)
 
           VStack(alignment: .leading, spacing: 2) {
-            Text(row.title).font(.body).foregroundStyle(Palette.text).lineLimit(2)
-            Text(row.subtitle)
-              .font(.footnote).foregroundStyle(Palette.dim).lineLimit(2)
+            row.headline.font(.body).foregroundStyle(Palette.text).lineLimit(2)
+            Text(row.needLine).font(.footnote).foregroundStyle(Palette.dim).lineLimit(2)
           }
 
           Spacer(minLength: 0)
@@ -34,6 +35,7 @@ struct NeedRowView: View {
           .buttonStyle(.glass)
           .controlSize(.small)
           .tint(Palette.accent)
+          .padding(.leading, NeedIcon.size + Self.gap)
       }
     }
     .cardRowSurface()

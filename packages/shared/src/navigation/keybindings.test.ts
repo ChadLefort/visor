@@ -56,7 +56,8 @@ test('each group takes only keys that work where it does', () => {
   expect(bindingProblem('editor.accept-suggestion', 'Enter')).toContain('stay as they are');
   expect(bindingProblem('edit.send', 'Tab')).toContain('stay as they are');
   expect(bindingProblem('mac.new-chat', 'Alt+n')).toContain('Menu keys');
-  expect(bindingProblem('mac.new-chat', 'Mod+Enter')).toContain('Menu keys');
+  expect(bindingProblem('mac.new-chat', 'Mod+Enter')).toBeUndefined();
+  expect(bindingProblem('panes.focus-left', 'Mod+Home')).toContain('Menu keys');
   expect(bindingProblem('nav.down', 'n')).toBeUndefined();
   expect(bindingProblem('nav.first', 'g t')).toBeUndefined();
   expect(bindingProblem('nav.down', '5')).toContain('Numbers');
@@ -89,6 +90,12 @@ test('the defaults clash nowhere, and a clash is only within a group and its pag
   for (const action of keyActions()) {
     for (const key of keysOf({}, action)) {
       expect([action, clashes({}, action, key)]).toEqual([action, []]);
+    }
+  }
+
+  for (const action of keyActions()) {
+    for (const key of definition(action).macKeys ?? []) {
+      expect([action, key, bindingProblem(action, key)]).toEqual([action, key, undefined]);
     }
   }
 

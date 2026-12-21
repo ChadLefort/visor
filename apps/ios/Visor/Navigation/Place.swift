@@ -3,6 +3,9 @@ import VisorKit
 
 enum Place: String, CaseIterable, Codable, Identifiable {
   case home, needs, work, chats, todos, calendar, code, terminal, sites, jira, github, servers
+  #if os(macOS)
+    case bot, usage
+  #endif
 
   var id: String { rawValue }
 
@@ -20,6 +23,10 @@ enum Place: String, CaseIterable, Codable, Identifiable {
     case .github: "GitHub"
     case .jira: "Jira"
     case .servers: "Servers"
+    #if os(macOS)
+      case .bot: "Bot"
+      case .usage: "Usage"
+    #endif
     }
   }
 
@@ -37,6 +44,10 @@ enum Place: String, CaseIterable, Codable, Identifiable {
     case .github: "arrow.triangle.pull"
     case .jira: "rectangle.split.3x1"
     case .servers: "server.rack"
+    #if os(macOS)
+      case .bot: "cpu"
+      case .usage: "gauge.open.with.lines.needle.33percent"
+    #endif
     }
   }
 
@@ -54,6 +65,10 @@ enum Place: String, CaseIterable, Codable, Identifiable {
     case .github: .github
     case .jira: .jira(nil)
     case .servers: .servers
+    #if os(macOS)
+      case .bot: .bot
+      case .usage: .usage
+    #endif
     }
   }
 
@@ -87,6 +102,10 @@ enum Place: String, CaseIterable, Codable, Identifiable {
     case .github: "github"
     case .jira: "jira"
     case .servers: "servers"
+    #if os(macOS)
+      case .bot: "bot"
+      case .usage: "usage"
+    #endif
     default: nil
     }
   }

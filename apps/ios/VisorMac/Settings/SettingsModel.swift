@@ -42,14 +42,14 @@ final class SettingsModel {
               "Import", "Export", "Pipeline", "Read-only",
             ]
           ) {
-            WorkflowStagesEditor(store: self.store)
+            WorkflowStagesEditor(store: self.store).modifier(SettingsHeadingAbove())
           },
-          pages.projects, pages.crons, pages.heartbeat,
+          pages.projects,
         ]),
       SettingsGroup(title: "Connections", rows: connections(pages)),
       SettingsGroup(title: "This computer", rows: thisMac),
       SettingsGroup(title: "Advanced", rows: advanced(pages)),
-      pages.about,
+      SettingsGroup(title: pages.about.title, rows: pages.about.rows.map(headedAbove)),
     ]
   }
 
@@ -103,9 +103,6 @@ final class SettingsModel {
       ) {
         SidebarSettingsView(store: self.store)
       },
-      SettingsRow("Voice", "mic", value: pages.voiceSummary, terms: ["Dictation", "Speech", "Whisper", "Apple"]) {
-        VoiceView()
-      },
     ]
   }
 
@@ -119,7 +116,7 @@ final class SettingsModel {
           "Best of N",
         ]
       ) {
-        InstructionsView()
+        InstructionsView().modifier(SettingsHeadingAbove())
       },
       pages.memory,
       renamed(pages.providers, "Providers"),
@@ -130,14 +127,21 @@ final class SettingsModel {
           "Reading web pages", "Brave", "Firecrawl",
         ]
       ) {
-        McpServersView(store: self.store)
+        McpServersView(store: self.store).modifier(SettingsHeadingAbove())
       },
-      pages.persona,
     ]
   }
 
   private func renamed(_ row: SettingsRow, _ title: String) -> SettingsRow {
     SettingsRow(title, row.icon, value: row.value, terms: row.terms + [row.title], destination: row.destination)
+  }
+
+  private func headedAbove(_ row: SettingsRow) -> SettingsRow {
+    guard row.page == nil else { return row }
+
+    return SettingsRow(row.title, row.icon, value: row.value, terms: row.terms) {
+      row.destination().modifier(SettingsHeadingAbove())
+    }
   }
 
   private func connections(_ pages: SettingsPages) -> [SettingsRow] {
@@ -159,7 +163,6 @@ final class SettingsModel {
       SettingsRow("Browser extension", "puzzlepiece.extension", terms: ["Chrome", "Connection code", "Captures"]) {
         BrowserExtensionView()
       },
-      pages.connectors,
     ]
   }
 

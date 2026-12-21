@@ -45,7 +45,7 @@ private struct SitePage: View {
       .overlay(alignment: .top) { SiteLoadOverlay(browser: browser) }
       .background { SiteHistorySync(browser: browser) }
       .safeAreaBar(edge: .top, spacing: 0) { SiteBar(browser: browser) }
-      .focusedSceneValue(
+      .paneValue(
         \.pageHistory,
         PageHistory(
           canGoBack: browser.canGoBack, canGoForward: browser.canGoForward, back: browser.back,

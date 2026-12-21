@@ -17,7 +17,11 @@ struct NotificationsBell: View {
     Button {
       shown.toggle()
     } label: {
-      Image(systemName: "bell").frame(width: 30, height: 30).countBadge(notices.count)
+      Image(systemName: "bell")
+        .frame(width: 30, height: 30)
+        .overlay(alignment: .topTrailing) {
+          if !notices.isEmpty { CountBadge(count: notices.count).fixedSize().offset(x: 4, y: -4) }
+        }
     }
     .help("Notifications")
     .accessibilityLabel(notices.isEmpty ? "Notifications" : "Notifications, \(notices.count) updates")

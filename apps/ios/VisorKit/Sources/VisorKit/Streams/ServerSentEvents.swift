@@ -11,7 +11,7 @@ public struct ServerSentEvent: Sendable, Equatable {
 }
 
 public enum StreamEvent: String, Sendable, CaseIterable {
-  case dashboard, snapshot, patch, ping, data, exit, resize, needs, status, sessions
+  case dashboard, snapshot, patch, ping, data, exit, resize, needs, status, sessions, foreground
 }
 
 extension ServerSentEvent {

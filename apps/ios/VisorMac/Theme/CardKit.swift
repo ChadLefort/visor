@@ -153,18 +153,6 @@ extension View {
       .listRowBackground(CardSlice(first: first, last: last, hairline: hairline))
   }
 
-  func sectionCardRow(first: Bool, last: Bool) -> some View {
-    padding(.horizontal, Space.groupInset)
-      .padding(.top, first ? Space.groupInset : 0)
-      .padding(.bottom, last ? Space.groupInset : 0)
-      .listRowInsets(EdgeInsets())
-      .listRowSeparator(.hidden)
-      .listRowBackground(
-        CardSlice(first: first, last: last, hairline: false).overlay(alignment: .top) {
-          if !first { Rectangle().fill(CardLook.hairline).frame(height: 1).padding(.horizontal, Space.lg) }
-        })
-  }
-
   @ViewBuilder
   fileprivate func highlighted(_ chosen: Bool?) -> some View {
     if let chosen {

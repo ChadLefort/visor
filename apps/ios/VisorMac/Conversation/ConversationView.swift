@@ -28,6 +28,7 @@ struct ConversationView: View {
   #endif
   @FocusState private var composing: Bool
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.paneWidth) private var paneWidth
 
   init(key: String, instance: LinkMember? = nil) {
     let model = ConversationModel(key: key, instance: instance)
@@ -59,6 +60,10 @@ struct ConversationView: View {
   }
 
   private var showsDiff: Bool { showsReview || reviewing != nil }
+
+  private var drawerFits: Bool {
+    paneWidth.map { $0 >= DrawerWidths.shared.details.limits.min + DesktopLayout.shared.mainRoom } ?? true
+  }
 
   var body: some View {
     ConversationPane(model: model, draft: draft, composing: $composing)
@@ -92,10 +97,11 @@ struct ConversationView: View {
       // The window keeps the title for its Window menu.
       .navigationTitle(title)
       .navigationSubtitle(subtitle)
+      .paneTitle(PaneTitle(title: title, subtitle: subtitle))
       .toolbar(removing: .title)
       .inspector(
         isPresented: Binding(
-          get: { drawerOpen && !showsDiff && !sidePaneShown },
+          get: { drawerOpen && drawerFits && !showsDiff && !sidePaneShown },
           set: { if !showsDiff, !sidePaneShown { drawerOpen = $0 } })
       ) {
         RunDrawer(
@@ -107,7 +113,7 @@ struct ConversationView: View {
         .detailsDrawer(DrawerWidths.shared.details)
         .pageBackdrop()
       }
-      .toolbar { toolbar }
+      .pageTools { toolbar }
       .task(id: model.ticket?.updatedAt) {
         if model.ticket != nil { external = try? await model.client?.links(of: model.key) }
       }
@@ -132,7 +138,7 @@ struct ConversationView: View {
       .onChange(of: model.ticket?.awaitsReview) { readingTranscript = false }
       .agentDrawer($agent)
       .hostsDrawers()
-      .focusedSceneValue(
+      .paneValue(
         \.conversationKeys,
         ConversationKeys(toggleDetails: { drawerOpen.toggle() }, focusComposer: { composing = true })
       )
@@ -180,9 +186,9 @@ struct ConversationView: View {
 
   private var keys: KeyMap { Keyboard.shared.preferences.keys }
 
-  @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+  @PageToolsBuilder private var toolbar: some PageTools {
     if showsDiff {
-      ToolbarItem(placement: .navigation) {
+      PageTool(.leading) {
         HStack(spacing: Space.xs) {
           if reviewing != nil {
             Button("Back to the conversation", systemImage: "chevron.backward") { reviewing = nil }
@@ -194,58 +200,51 @@ struct ConversationView: View {
           PageTitleLabel(title: title, subtitle: subtitle)
         }
       }
-      .sharedBackgroundVisibility(.hidden)
     }
 
     if !showsDiff, let ticket = model.ticket, ticket.kind.hasStages {
-      ToolbarItem(placement: .primaryAction) {
+      PageTool {
         DeskSegments(
           label: "Mode", selection: Binding(get: { ticket.mode }, set: { model.setMode($0) }),
           choices: [(WorkflowMode.manual, "Manual"), (.auto, "Auto")]
         )
         .help("Manual waits for you before each stage; auto carries on")
       }
-      .sharedBackgroundVisibility(.hidden)
     }
 
     if model.instance == nil, reviewAwaited, model.ticket?.checkout != nil, reviewing == nil {
-      ToolbarItem(placement: .navigation) {
+      PageTool(.leading) {
         DeskSegments(
           label: "Show", selection: $readingTranscript, choices: [(false, "Review"), (true, "Conversation")]
         )
         .help("The branch's diff for review, or the conversation")
       }
-      .sharedBackgroundVisibility(.hidden)
     }
 
     if showsReview {
-      ToolbarItem(placement: .primaryAction) {
+      PageTool {
         DeskSegments(
           label: "Diff layout", selection: $layout, choices: [DiffLayout.unified, .split].map { ($0, $0.label) }
         )
         .help("Show changes side by side or in one column")
       }
-      .sharedBackgroundVisibility(.hidden)
 
-      ToolbarItem(placement: .primaryAction) {
+      PageTool {
         Button("Refresh", systemImage: "arrow.clockwise") { Task { await review.load(model.client) } }
           .buttonStyle(ToolbarButtonStyle(iconOnly: true))
           .help("Read the branch's changes again")
       }
-      .sharedBackgroundVisibility(.hidden)
 
-      ToolbarItem(placement: .primaryAction) {
+      PageTool {
         RequestChangesButton().buttonStyle(ToolbarButtonStyle())
       }
-      .sharedBackgroundVisibility(.hidden)
 
       if model.ticket?.status == .approval {
-        ToolbarItem(placement: .primaryAction) {
+        PageTool {
           Button("Approve") { model.approve() }
             .buttonStyle(ToolbarButtonStyle(prominent: true))
             .help("Approve the review and carry on")
         }
-        .sharedBackgroundVisibility(.hidden)
       }
     }
 
@@ -254,7 +253,7 @@ struct ConversationView: View {
     }
 
     if model.working {
-      ToolbarItem(placement: .primaryAction) {
+      PageToolGroup {
         Button("Stop", systemImage: "stop.fill") { model.stopTurn() }
           .tint(Palette.red)
           .keyboardShortcut(".", modifiers: .command)
@@ -264,8 +263,8 @@ struct ConversationView: View {
     if !showsDiff { runItems }
   }
 
-  @ToolbarContentBuilder private var runItems: some ToolbarContent {
-    ToolbarItemGroup(placement: .primaryAction) {
+  @PageToolsBuilder private var runItems: some PageTools {
+    PageToolGroup {
       if model.ticket?.checkout != nil {
         Button {
           toggleChanges()
@@ -302,9 +301,9 @@ struct ConversationView: View {
     }
 
     if model.instance == nil, let ticket = model.ticket {
-      ToolbarSpacer(.fixed, placement: .primaryAction)
+      PageGap(placement: .primaryAction)
 
-      ToolbarItem(placement: .primaryAction) {
+      PageToolGroup {
         Menu("More", systemImage: "ellipsis") {
           if ticket.repository != nil {
             Button("Fork to Pi", systemImage: "arrow.up.forward.app") { forking = true }

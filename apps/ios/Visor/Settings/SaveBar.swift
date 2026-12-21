@@ -15,6 +15,12 @@ struct SaveBar: View {
   let discard: () -> Void
   let save: () async -> Void
 
+  #if canImport(UIKit)
+    private static let saveTitle = "Save"
+  #else
+    private static let saveTitle = "Save changes"
+  #endif
+
   var body: some View {
     HStack(spacing: 14) {
       VStack(alignment: .leading, spacing: 1) {
@@ -26,7 +32,7 @@ struct SaveBar: View {
 
       Button("Discard", action: discard).foregroundStyle(Palette.text)
 
-      Button("Save changes") { Task { await save() } }
+      Button(Self.saveTitle) { Task { await save() } }
         .fontWeight(.semibold)
         .buttonStyle(.glassProminent)
         .foregroundStyle(Palette.onAccent)

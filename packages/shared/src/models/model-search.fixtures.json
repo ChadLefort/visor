@@ -86,5 +86,27 @@
       "query": "",
       "found": ["claude-opus-5-5", "gpt-6-astra", "opus"]
     }
+  ],
+  "words": [
+    {
+      "query": "opus anthropic",
+      "found": ["claude-opus-5-5", "opus"]
+    },
+    {
+      "query": "Anthropic  OPUS 5.5",
+      "found": ["claude-opus-5-5"]
+    },
+    {
+      "query": "gpt 6",
+      "found": ["gpt-6-astra"]
+    },
+    {
+      "query": "opus-5.5",
+      "found": []
+    },
+    {
+      "query": " ",
+      "found": ["claude-opus-5-5", "gpt-6-astra", "opus"]
+    }
   ]
 }

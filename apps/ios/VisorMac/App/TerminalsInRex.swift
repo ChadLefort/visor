@@ -19,11 +19,28 @@ struct TerminalRouteScreen: View {
   private static let rex = "com.superlogical.rex"
 
   let route: Route
+  @State private var model: TerminalPaneModel?
 
   var body: some View {
+    Group {
+      if let model { TerminalPane(model: model) } else { inRex }
+    }
+    .task { model = model ?? source.map(TerminalPaneModel.init(source:)) }
+    .onDisappear { model?.detach() }
+  }
+
+  private var source: TerminalSource? {
+    switch route {
+    case .terminal(let id, let member): .shell(id, on: member)
+    case .rexTerminal(let session, let block, let member): .rex(session: session, block: block, on: member)
+    default: nil
+    }
+  }
+
+  private var inRex: some View {
     let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: Self.rex)
 
-    ContentUnavailableView {
+    return ContentUnavailableView {
       Label("This terminal is in Rex", systemImage: "apple.terminal")
     } description: {
       Text(app == nil ? "Install Rex to use Visor's terminals on this Mac." : "Visor's terminals open in Rex on a Mac.")

@@ -10,6 +10,7 @@ struct AppearanceView: View {
     SettingsList {
       ThemeGrid()
       WindowLookSection()
+      SidebarDensitySection(store: store)
       ConversationLookSection(store: store)
     }
     .onChange(of: override) { Appearance.update(app.dashboard) }

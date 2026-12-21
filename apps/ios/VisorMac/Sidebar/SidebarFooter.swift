@@ -17,7 +17,7 @@ struct SidebarFooter: View {
         .contentShape(.rect)
     }
     .padding(.leading, Space.md)
-    .padding(.trailing, Space.xs)
+    .padding(.trailing, Space.sm)
     .frame(height: 60)
   }
 

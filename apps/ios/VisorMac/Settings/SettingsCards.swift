@@ -12,11 +12,14 @@ extension View {
   func settingsSpan() -> some View { containerValue(\.settingsSpan, true) }
 
   func settingsBare() -> some View { containerValue(\.settingsBare, true) }
+
+  func settingsRowHeight(_ height: CGFloat) -> some View { containerValue(\.settingsRowHeight, height) }
 }
 
 extension ContainerValues {
   @Entry fileprivate var settingsSpan = false
   @Entry fileprivate var settingsBare = false
+  @Entry fileprivate var settingsRowHeight = SettingsCard.rowHeight
 }
 
 private enum SettingsLook {
@@ -28,6 +31,7 @@ private enum SettingsLook {
 private struct SettingsCards<Content: View>: View {
   let content: Content
   @State private var width: CGFloat = 0
+  @Environment(\.settingsHeading) private var heading
 
   var body: some View {
     ScrollView {
@@ -35,6 +39,7 @@ private struct SettingsCards<Content: View>: View {
         let paired = width >= SettingsLook.pairedCard * 2 + SettingsCard.gap
 
         VStack(alignment: .leading, spacing: SettingsCard.gap) {
+          if let heading { SettingsHeadingView(heading: heading) }
 
           ForEach(Self.rows(sections, paired: paired), id: \.self) { row in
             HStack(alignment: .top, spacing: SettingsCard.gap) {
@@ -46,7 +51,7 @@ private struct SettingsCards<Content: View>: View {
           }
         }
       }
-      .padding(.top, Space.lg)
+      .padding(.top, heading == nil ? Space.lg : 0)
       .padding(.bottom, Space.xxxl)
       .onGeometryChange(for: CGFloat.self) {
         $0.size.width
@@ -120,7 +125,7 @@ private struct SectionCard: View {
       ForEach(Array(section.content.enumerated()), id: \.element.id) { index, row in
         row
           .padding(.vertical, Space.sm)
-          .frame(maxWidth: .infinity, minHeight: SettingsCard.rowHeight, alignment: .leading)
+          .frame(maxWidth: .infinity, minHeight: row.containerValues.settingsRowHeight, alignment: .leading)
           .padding(.horizontal, SettingsCard.sides)
           .overlay(alignment: .top) {
             if titled && !block || index > 0 { Rectangle().fill(CardLook.hairline).frame(height: 1) }

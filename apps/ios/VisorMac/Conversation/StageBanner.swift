@@ -7,82 +7,88 @@ struct StageBanner: View {
   @State private var approved = 0
 
   var body: some View {
-    if let status = Self.status(ticket) {
-      Label(status.text, systemImage: status.symbol)
-        .font(.system(size: 14))
-        .foregroundStyle(Palette.muted)
-        .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
-        .accessibilityAddTraits(.updatesFrequently)
-    } else if let title {
-      let shape = RoundedRectangle(cornerRadius: ComposerLook.radius, style: .continuous)
+    if let failure = ticket.failure {
+      alert("Visor's last response failed", message: failure.message, detail: "Send a message to try again.")
+    }
 
-      HStack(alignment: blocked ? .top : .center, spacing: Space.md) {
-        Image(systemName: blocked ? "exclamationmark.triangle" : "pause.circle")
-          .font(.system(size: 19))
-          .foregroundStyle(tint)
-
-        VStack(alignment: .leading, spacing: Space.xxs) {
-          Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(blocked ? tint : Palette.text)
-
-          ForEach(lines, id: \.text) { line in
-            Text(line.text)
-              .font(.system(size: 13))
-              .foregroundStyle(line.strong ? Palette.text : Palette.muted)
-              .lineSpacing(2)
-              .fixedSize(horizontal: false, vertical: true)
-          }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-
-        if ticket.status == .approval || (ticket.awaitsReview && !blocked) {
-          RequestChangesButton().buttonStyle(BoardButtonStyle(height: 34))
-        }
-
-        if ticket.status == .approval {
-          Button("Start \(ticket.stageName)", systemImage: "play.fill") {
-            approved += 1
-            approve()
-          }
-          .sensoryFeedback(.success, trigger: approved)
-          .buttonStyle(BoardButtonStyle(prominent: true, height: 34))
-          .help("Start \(ticket.stageName)")
-        }
+    if shown {
+      if ticket.status == .blocked {
+        alert(
+          "\(ticket.stageName) is blocked", message: ticket.blocker,
+          detail: "Reply below and Visor continues this stage.")
+      } else {
+        activity
       }
-      .padding(.vertical, Space.md)
-      .padding(.horizontal, Space.lg)
-      .background(tint.opacity(blocked ? 0.06 : 0.08), in: shape)
-      .controlGlass(in: shape)
-      .overlay { shape.strokeBorder(tint.opacity(blocked ? 0.35 : 0.18)) }
-      .accessibilityElement(children: .contain)
     }
   }
 
-  private static func status(_ ticket: Ticket) -> (text: String, symbol: String)? {
-    switch ticket.status {
-    case .waiting: ("Visor is waiting for your reply", "questionmark.bubble")
-    case .running: ("Working on \(ticket.stageName)", "circle.dotted")
-    case .stopped: ("Stopped in \(ticket.stageName)", "pause.circle")
-    default: nil
-    }
+  private var shown: Bool {
+    guard ticket.kind.hasStages, ticket.status != .completed else { return false }
+
+    return ticket.failure == nil || (ticket.status != .running && ticket.status != .waiting)
   }
 
-  private var blocked: Bool { ticket.status == .blocked }
+  private var activity: some View {
+    HStack(spacing: Space.xs) {
+      Label(label, systemImage: symbol)
+        .foregroundStyle(tint)
+        .frame(maxWidth: .infinity, minHeight: ComposerLook.barAction, alignment: .leading)
+        .accessibilityAddTraits(.updatesFrequently)
 
-  private var tint: Color { blocked ? Palette.red : Palette.yellow }
+      if ticket.status == .approval {
+        Button("Start \(ticket.stageName)", systemImage: "play") {
+          approved += 1
+          approve()
+        }
+        .sensoryFeedback(.success, trigger: approved)
+        .composerBarAction()
+        .help("Start \(ticket.stageName)")
+      }
+    }
+    .font(.system(size: 16))
+    .composerBar()
+    .accessibilityElement(children: .contain)
+  }
 
-  private var title: String? {
+  private func alert(_ title: String, message: String?, detail: String) -> some View {
+    VStack(alignment: .leading, spacing: 6) {
+      Label(title, systemImage: "exclamationmark.triangle").fontWeight(.medium).foregroundStyle(Palette.red)
+
+      Group {
+        if let message { Text(message).foregroundStyle(Palette.text).textSelection(.enabled) }
+
+        Text(detail).foregroundStyle(Palette.muted)
+      }
+      .padding(.leading, Space.xl)
+      .fixedSize(horizontal: false, vertical: true)
+    }
+    .font(.system(size: 16))
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .composerBar(alert: true)
+    .accessibilityElement(children: .contain)
+  }
+
+  private var label: String {
     switch ticket.status {
     case .approval: "\(ticket.stageName) is ready to start"
-    case .blocked: "\(ticket.stageName) is blocked"
-    default: nil
+    case .waiting: "Visor is waiting for your reply"
+    case .stopped: "Stopped in \(ticket.stageName)"
+    default: "Working on \(ticket.stageName)"
     }
   }
 
-  private var lines: [(text: String, strong: Bool)] {
-    if blocked {
-      return (ticket.blocker.map { [($0, true)] } ?? []) + [("Reply below and Visor continues this stage.", false)]
+  private var symbol: String {
+    switch ticket.status {
+    case .approval, .stopped: "pause.circle"
+    case .waiting: "questionmark.bubble"
+    default: "smallcircle.filled.circle"
     }
+  }
 
-    return [("\(ticket.statusLine). Approve to start \(ticket.stageName), or request changes.", false)]
+  private var tint: Color {
+    switch ticket.status {
+    case .approval, .waiting: Palette.yellow
+    default: Palette.accent
+    }
   }
 }

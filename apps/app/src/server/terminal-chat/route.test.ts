@@ -421,6 +421,7 @@ describe('Rex & Terminals terminal chat routes', () => {
         subscribe: () => () => {},
         close: () => {},
         folder: (id) => (id === 'home' ? home : undefined),
+        shells: () => [],
         foreground: async (id) => (id === 'home' ? { pid: 501, program: 'pi', cwd } : undefined),
         watchHarnesses: () => () => {},
         replay: () => '',
@@ -490,6 +491,7 @@ describe('terminal chat send now', () => {
         subscribe: () => () => {},
         close: () => {},
         folder: (id) => (id === 'home' ? home : undefined),
+        shells: () => [],
         foreground: async (id) =>
           id === 'home' ? { pid: 501, program: 'claude', cwd } : undefined,
         watchHarnesses: () => () => {},

@@ -23,6 +23,7 @@ struct PlaceRail: View {
         VStack(spacing: Self.gap) {
           ForEach(reorder.arranged(places, id: \.rawValue)) { place in
             RailTile(place: place, here: here == place, count: count(place), lit: lit) { app.show(place.path) }
+              .paneDragMark(place)
               .padding(.top, starts.contains(place) ? 2 * Self.gap + 1 : 0)
               .overlay(alignment: .top) {
                 if starts.contains(place) {
@@ -30,6 +31,7 @@ struct PlaceRail: View {
                 }
               }
               .reorderItem(place.rawValue, disabled: place == .home || place.view.map(Rail.phoneOnly) == true)
+              .paneDragSource(place, leaving: reorder)
               .itemActions { actions(place) }
           }
         }
@@ -195,7 +197,7 @@ struct RailMascot: View {
     Button {
       app.show(Place.home.path)
     } label: {
-      MascotMark(halo: 0).frame(width: 34, height: 34).frame(width: PlaceRail.width, height: SidebarView.header)
+      MascotMark(halo: 0).frame(width: 24, height: 24).frame(width: PlaceRail.width, height: SidebarView.header)
         .contentShape(.rect)
     }
     .buttonStyle(.plain)

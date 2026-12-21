@@ -1,0 +1,231 @@
+import CoreGraphics
+import Foundation
+
+public struct PaneWorkspace: Codable, Identifiable, Equatable, Sendable {
+  public let id: String
+  public var name: String
+  public private(set) var root: PaneNode
+  public private(set) var focused: PaneID
+  public private(set) var maximized: PaneID?
+  public private(set) var focusOrder: [PaneID]
+
+  public init(id: String = PaneID().raw, name: String, pane: PaneID) {
+    self.id = id
+    self.name = name
+    root = .leaf(pane)
+    focused = pane
+    focusOrder = [pane]
+  }
+
+  public init?(id: String = PaneID().raw, name: String, root: PaneNode, focused: PaneID?) {
+    let root = root.normalized()
+    let panes = root.leaves
+
+    guard let first = panes.first, Set(panes).count == panes.count, panes.count <= PaneLimits.shared.panes else {
+      return nil
+    }
+
+    self.id = id
+    self.name = name
+    self.root = root
+    self.focused = focused.flatMap { panes.contains($0) ? $0 : nil } ?? first
+    focusOrder = [self.focused]
+  }
+
+  public var panes: [PaneID] { root.leaves }
+
+  public var sound: Bool {
+    let panes = panes
+
+    return root == root.normalized() && Set(panes).count == panes.count && panes.contains(focused)
+      && panes.count <= PaneLimits.shared.panes && maximized.map(panes.contains) != false
+  }
+
+  public func frames(in bounds: CGRect) -> PaneFrames {
+    PaneFrames.solve(root, in: bounds, gap: PaneFrames.gap, least: PaneLimits.shared.least)
+  }
+
+  public mutating func focus(_ pane: PaneID) {
+    guard panes.contains(pane) else { return }
+
+    focused = pane
+    focusOrder = [pane] + focusOrder.filter { $0 != pane }
+
+    if maximized != nil { maximized = pane }
+  }
+
+  public func splitting(_ target: PaneID, _ side: PaneSide, new: PaneID, in bounds: CGRect) -> PaneWorkspace? {
+    guard panes.contains(target), !panes.contains(new), panes.count < PaneLimits.shared.panes else { return nil }
+
+    var next = self
+
+    next.root = root.inserting(new, beside: target, side).normalized()
+    next.maximized = nil
+
+    let frames = next.frames(in: bounds).panes
+    let least = PaneLimits.shared.least
+
+    guard
+      [target, new].allSatisfy({ (frames[$0]?.width ?? 0) >= least.width && (frames[$0]?.height ?? 0) >= least.height })
+    else { return nil }
+
+    next.focus(new)
+
+    return next
+  }
+
+  public func splittingRoot(_ side: PaneSide, new: PaneID, in bounds: CGRect) -> PaneWorkspace? {
+    guard !panes.contains(new), panes.count < PaneLimits.shared.panes else { return nil }
+
+    var next = self
+
+    next.root = root.inserting(new, along: side).normalized()
+    next.maximized = nil
+
+    let least = PaneLimits.shared.least
+
+    guard next.frames(in: bounds).panes.values.allSatisfy({ $0.width >= least.width && $0.height >= least.height })
+    else { return nil }
+
+    next.focus(new)
+
+    return next
+  }
+
+  public mutating func close(_ pane: PaneID) -> Bool {
+    guard panes.contains(pane), let rest = root.removing(pane) else { return false }
+
+    root = rest.normalized()
+    focusOrder.removeAll { $0 == pane }
+
+    if maximized == pane { maximized = nil }
+
+    if focused == pane, let next = focusOrder.first ?? panes.first { focus(next) }
+
+    return true
+  }
+
+  public func moving(_ pane: PaneID, beside target: PaneID, _ side: PaneSide, in bounds: CGRect) -> PaneWorkspace? {
+    guard pane != target, panes.contains(target), let rest = root.removing(pane) else { return nil }
+
+    return placing(pane, in: rest.normalized().inserting(pane, beside: target, side), bounds)
+  }
+
+  public func moving(_ pane: PaneID, along side: PaneSide, in bounds: CGRect) -> PaneWorkspace? {
+    guard let rest = root.removing(pane) else { return nil }
+
+    return placing(pane, in: rest.normalized().inserting(pane, along: side), bounds)
+  }
+
+  public func swapping(_ pane: PaneID, with other: PaneID) -> PaneWorkspace? {
+    guard pane != other, panes.contains(pane), panes.contains(other) else { return nil }
+
+    let held = PaneID()
+    var next = self
+
+    next.root = root.replacing(pane, with: held).replacing(other, with: pane).replacing(held, with: other)
+    next.maximized = nil
+    next.focus(pane)
+
+    return next
+  }
+
+  private func placing(_ pane: PaneID, in moved: PaneNode, _ bounds: CGRect) -> PaneWorkspace? {
+    var next = self
+
+    next.root = moved.normalized()
+    next.maximized = nil
+
+    let least = PaneLimits.shared.least
+    let frames = next.frames(in: bounds)
+
+    guard next.panes.contains(pane), frames.panes != self.frames(in: bounds).panes,
+      frames.panes.values.allSatisfy({ $0.width >= least.width && $0.height >= least.height })
+    else { return nil }
+
+    next.focus(pane)
+
+    return next
+  }
+
+  public mutating func replace(_ pane: PaneID, with new: PaneID) {
+    guard panes.contains(pane), !panes.contains(new) else { return }
+
+    root = root.replacing(pane, with: new)
+    focusOrder = focusOrder.map { $0 == pane ? new : $0 }
+
+    if focused == pane { focused = new }
+
+    if maximized == pane { maximized = new }
+  }
+
+  public mutating func resize(_ divider: PaneDivider, to share: Double) {
+    root = root.changing(at: divider.path[...]) { _, _, shares in
+      guard shares.indices.contains(divider.index + 1) else { return shares }
+
+      var parts = shares
+      let both = shares[divider.index] + shares[divider.index + 1]
+
+      parts[divider.index] = both * share
+      parts[divider.index + 1] = both * (1 - share)
+
+      return parts
+    }
+    .normalized()
+  }
+
+  public mutating func evenAll() { root = root.evened() }
+
+  public mutating func toggleMaximized(_ pane: PaneID) {
+    guard panes.contains(pane), panes.count > 1 else { return }
+
+    if maximized == pane {
+      maximized = nil
+    } else {
+      focus(pane)
+      maximized = pane
+    }
+  }
+}
+
+public struct FloatingPane: Codable, Equatable, Sendable {
+  public let pane: PaneID
+  public var frame: CGRect
+
+  public init(pane: PaneID, frame: CGRect) {
+    self.pane = pane
+    self.frame = frame
+  }
+}
+
+public struct PaneLayout: Codable, Equatable, Sendable {
+  public var workspaces: [PaneWorkspace]
+  public var shown: String
+  public var floating: [FloatingPane]
+  public var contents: [String: PaneContent]
+
+  public init(
+    workspaces: [PaneWorkspace], shown: String, floating: [FloatingPane] = [], contents: [String: PaneContent]
+  ) {
+    self.workspaces = workspaces
+    self.shown = shown
+    self.floating = floating
+    self.contents = contents
+  }
+
+  public var sound: Bool {
+    let panes = workspaces.flatMap(\.panes) + floating.map(\.pane)
+
+    return !workspaces.isEmpty && workspaces.count <= PaneLimits.shared.workspaces
+      && workspaces.allSatisfy(\.sound) && Set(panes).count == panes.count
+      && floating.count <= PaneLimits.shared.floating
+      && Set(workspaces.map(\.id)).count == workspaces.count && workspaces.contains { $0.id == shown }
+  }
+}
+
+public enum PaneContent: Codable, Equatable, Sendable {
+  case empty
+  case newChat
+  case page(place: String, paths: [String])
+  case terminal(shell: String, folder: String? = nil, fontSize: Double? = nil)
+}

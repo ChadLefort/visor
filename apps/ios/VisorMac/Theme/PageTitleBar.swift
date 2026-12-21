@@ -8,14 +8,17 @@ struct PageTitleBar<TitleMenu: View>: ViewModifier {
   let subtitle: String?
   let menu: TitleMenu?
   @Environment(\.pageTitled) private var titled
+  @Environment(\.paneModel) private var pane
 
   @ViewBuilder
   func body(content: Content) -> some View {
+    let shown = [title, more].compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: " ")
+
     if titled {
       content
+    } else if pane != nil {
+      content.environment(\.pageTitled, true).paneTitle(PaneTitle(title: shown, subtitle: subtitle))
     } else {
-      let shown = [title, more].compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: " ")
-
       content
         .environment(\.pageTitled, true)
         .navigationTitle(shown)

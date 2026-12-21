@@ -5,7 +5,7 @@ import Testing
 
 @Test(arguments: [
   DeepLink.home, .needs, .chats, .terminals, .settings, .todos, .calendar, .code, .work, .mascot, .newChat, .search,
-  .servers, .server("cake"), .browser, .chat("chat-79c4f538"), .chat("TEST-428"),
+  .servers, .server("cake"), .browser, .bot, .usage, .chat("chat-79c4f538"), .chat("TEST-428"),
   .reply("TEST-429"), .linked("TEST-430", instance: "https://visor-m3.local:3141"),
   .terminal("home"),
   .rex(session: "session:01a1", block: "block:01a2"), .jira(nil), .jira("TEST-428"), .github,

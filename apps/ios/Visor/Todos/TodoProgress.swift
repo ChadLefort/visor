@@ -22,8 +22,6 @@ final class TodoProgress {
 }
 
 extension OwnerTodo {
-  var overdue: Bool { !done && (due.map { $0 < .now } ?? false) }
-
   var dueDetail: String? {
     guard let due else { return repeats ? "Repeats" : nil }
 
