@@ -40,6 +40,7 @@ final class HistorySwipe {
   private var pendingX: CGFloat = 0
   private var pendingY: CGFloat = 0
   private var swallowingMomentum = false
+  private var held: [NSEvent] = []
   private var gesture: ActiveGesture?
   private var sidePress: Int?
 
@@ -73,8 +74,10 @@ final class HistorySwipe {
   }
 
   func navigate(_ direction: HistoryDirection, app: AppModel) {
-    let model = PaneStore.shared.active
+    play(direction, in: PaneStore.shared.active, app: app)
+  }
 
+  private func play(_ direction: HistoryDirection, in model: PaneModel, app: AppModel) {
     if let stage = stages[model.id]?.view { stage.finishPendingCommitIfNeeded() }
 
     guard let step = resolveStep(for: model, direction: direction, app: app) else { return }
@@ -101,8 +104,8 @@ final class HistorySwipe {
     case .scrollWheel:
       return scrolled(event)
     case .swipe:
-      if canAct(on: event, requireInsideStage: false) {
-        trigger(direction: event.deltaX > 0 ? .back : .forward)
+      if let target = activeTarget(for: event, requireInsideStage: false) {
+        play(event.deltaX > 0 ? .back : .forward, in: target.model, app: PaneStore.shared.app)
       }
 
       return true
@@ -110,9 +113,11 @@ final class HistorySwipe {
     // Both halves of the press are kept from the view under the pointer, so a web view (the editor, a site) doesn't
     // also step its own history.
     // oxlint-disable-next-line visor/comments -- AppKit numbers a mouse's side buttons 3 and 4
-    case .otherMouseDown where [3, 4].contains(event.buttonNumber) && canAct(on: event, requireInsideStage: false):
+    case .otherMouseDown where [3, 4].contains(event.buttonNumber):
+      guard let target = activeTarget(for: event, requireInsideStage: false) else { return true }
+
       sidePress = event.buttonNumber
-      trigger(direction: event.buttonNumber == 3 ? .back : .forward)
+      play(event.buttonNumber == 3 ? .back : .forward, in: target.model, app: PaneStore.shared.app)
 
       return false
     case .otherMouseUp where event.buttonNumber == sidePress:
@@ -122,10 +127,6 @@ final class HistorySwipe {
     default:
       return true
     }
-  }
-
-  private func trigger(direction: HistoryDirection) {
-    navigate(direction, app: PaneStore.shared.app)
   }
 
   private func scrolled(_ event: NSEvent) -> Bool {
@@ -147,6 +148,7 @@ final class HistorySwipe {
       deciding = true
       pendingX = 0
       pendingY = 0
+      held = []
     }
 
     if gesture != nil { return handleActiveScroll(event) }
@@ -158,7 +160,7 @@ final class HistorySwipe {
       pendingX = 0
       pendingY = 0
 
-      return true
+      return handBack()
     }
 
     guard event.phase == .began || event.phase == .changed else { return true }
@@ -168,20 +170,41 @@ final class HistorySwipe {
 
     let lean = HistorySwipePhysics.lean(x: pendingX, y: pendingY)
 
-    guard lean != .undecided else { return true }
+    // oxlint-disable-next-line visor/comments -- NSScrollView takes the rest of a gesture to its own thread once it begins
+    // Responsive scrolling keeps the rest of a gesture from the event monitor once a scroll view has its first
+    // events, so the transcript gets none until the gesture has picked a direction, then all of them in order.
+    guard lean != .undecided else {
+      held.append(event)
+
+      return false
+    }
 
     deciding = false
 
-    guard lean == .across, NSEvent.isSwipeTrackingFromScrollEventsEnabled else { return true }
+    guard lean == .across, NSEvent.isSwipeTrackingFromScrollEventsEnabled else { return handBack() }
 
     let direction: HistoryDirection = pendingX > 0 ? .back : .forward
 
-    guard let target = activeTarget(for: event, requireInsideStage: true) else { return true }
+    guard let target = activeTarget(for: event, requireInsideStage: true),
+      !scrollsAcross(at: target.location, in: target.window, back: direction == .back)
+    else { return handBack() }
 
-    guard !scrollsAcross(at: target.location, in: target.window, back: direction == .back) else { return true }
-
-    return beginGesture(
+    let starts = !beginGesture(
       target: (target.model, target.stage), direction: direction, initialDeltaX: pendingX, timestamp: event.timestamp)
+
+    if starts { held = [] }
+
+    return starts ? false : handBack()
+  }
+
+  private func handBack() -> Bool {
+    let events = held
+
+    held = []
+
+    for event in events { event.window?.sendEvent(event) }
+
+    return true
   }
 
   private func beginGesture(
@@ -381,10 +404,6 @@ final class HistorySwipe {
     return History.Spot(place: place, path: model.navigation.paths[place] ?? [])
   }
 
-  private func canAct(on event: NSEvent, requireInsideStage: Bool) -> Bool {
-    activeTarget(for: event, requireInsideStage: requireInsideStage) != nil
-  }
-
   private func activeTarget(
     for event: NSEvent, requireInsideStage: Bool
   ) -> (model: PaneModel, stage: HistorySwipeStageView, window: NSWindow, location: NSPoint)? {
@@ -402,6 +421,8 @@ final class HistorySwipe {
 
     if let paneWindow = window as? PaneWindow, let floating = PaneStore.shared.models[paneWindow.pane] {
       model = floating
+    } else if let hovered = pane(under: location, in: window) {
+      model = hovered
     } else {
       model = PaneStore.shared.active
     }
@@ -418,6 +439,16 @@ final class HistorySwipe {
     }
 
     return (model, stage, window, location)
+  }
+
+  private func pane(under location: NSPoint, in window: NSWindow) -> PaneModel? {
+    let hovered = stages.first { _, stage in
+      guard let view = stage.view, view.window === window, !view.isHiddenOrHasHiddenAncestor else { return false }
+
+      return view.containsWindowPoint(location)
+    }
+
+    return hovered.flatMap { PaneStore.shared.models[$0.key] }
   }
 
   private var reduceMotion: Bool {
@@ -462,9 +493,10 @@ final class HistorySwipe {
     var view = content.hitTest(content.convert(location, from: nil))
 
     while let next = view {
-      // oxlint-disable-next-line visor/comments -- a web view's own overflow is out of AppKit's sight
-      // A web page's sideways overflow is out of AppKit's sight, and a site keeps its own history swipe.
-      if next is WKWebView { return true }
+      // oxlint-disable-next-line visor/comments -- WebKit, Chromium and terminal views scroll inside themselves
+      // A web page's or a terminal's own scrolling is out of AppKit's sight, and a site keeps its own history swipe.
+      // Chromium's page view and the terminal take text input themselves, unlike a text view.
+      if next is WKWebView || (next is any NSTextInputClient && !(next is NSText)) { return true }
 
       if let scroller = next as? NSScrollView, Self.scrolls(scroller, back: back) { return true }
 

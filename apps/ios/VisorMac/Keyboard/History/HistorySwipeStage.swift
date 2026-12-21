@@ -43,18 +43,17 @@ final class HistorySwipeStageView: NSView {
   }
 
   // oxlint-disable-next-line visor/comments -- a page SwiftUI just swapped in can take several frames to fill
-  /// After a commit the stage stays over the new page until the main thread has drawn several frames on time, then
-  /// fades, so a page still filling in (a transcript laying out its rows) never shows half drawn.
+  /// After a commit the stage stays over the new page until the main thread has drawn several frames on time, so a
+  /// page still filling in (a transcript laying out its rows) never shows half drawn. It then leaves at once: a fade
+  /// would show the snapshot and the live page, never quite in the same place, both at once.
   struct SettleState {
     static let least: CFTimeInterval = 0.1
     static let most: CFTimeInterval = 0.7
     static let calmFrames = 8
-    static let fade: CFTimeInterval = 0.14
 
     var started: CFTimeInterval?
     var last: CFTimeInterval?
     var calm = 0
-    var fading: CFTimeInterval?
   }
 
   struct FadeState {
@@ -83,6 +82,8 @@ final class HistorySwipeStageView: NSView {
   var mode: Mode = .idle
   var link: CADisplayLink?
   var hasDestinationSnapshot = false
+  var topSnapshot: HistorySnapshot?
+  var underSnapshot: HistorySnapshot?
   var lastChevronKey: String?
   #if DEBUG
     var frameLog = HistorySwipeFrameLog()

@@ -54,7 +54,8 @@ extension HistorySwipeStageView {
       frameLog.lastCaptureMs = (CACurrentMediaTime() - started) * 1000
     #endif
 
-    return HistorySnapshot(image: image, pointSize: captureRect.size, scale: scale, isDark: isDarkAppearance)
+    return HistorySnapshot(
+      image: image, windowRect: target.convert(captureRect, to: nil), scale: scale, isDark: isDarkAppearance)
   }
 
   private static func hideSDFLayers(in layer: CALayer, hidden: inout [CALayer]) {
@@ -86,6 +87,11 @@ extension HistorySwipeStageView {
     addSubview(stageContentView)
 
     guard let root = stageContentView.layer else { return }
+
+    // oxlint-disable-next-line visor/comments -- CALayer.frame is undefined once a layer has a transform
+    // The sheets and pictures move by transform, so layout places them by bounds and position from their corner,
+    // which a transform leaves alone, instead of by frame.
+    for moving in [topSheetLayer, topImageLayer, underImageLayer, shadowLayer] { moving.anchorPoint = .zero }
 
     root.masksToBounds = true
     stageLayer.masksToBounds = true
@@ -133,9 +139,6 @@ extension HistorySwipeStageView {
       topEdgeLineLayer.backgroundColor = (dark ? NSColor.white : NSColor.black).cgColor
     }
 
-    let topSnapshot: HistorySnapshot?
-    let underSnapshot: HistorySnapshot?
-
     if reduceMotion || !hasDestination || direction == .back {
       topSnapshot = current
       underSnapshot = destination
@@ -144,8 +147,10 @@ extension HistorySwipeStageView {
       underSnapshot = current
     }
 
-    apply(snapshot: topSnapshot, to: topImageLayer)
-    apply(snapshot: underSnapshot, to: underImageLayer)
+    topImageLayer.contents = topSnapshot?.image
+    topImageLayer.contentsScale = topSnapshot?.scale ?? 1
+    underImageLayer.contents = underSnapshot?.image
+    underImageLayer.contentsScale = underSnapshot?.scale ?? 1
 
     topSheetLayer.isHidden = topSnapshot == nil
     underClipLayer.isHidden = underSnapshot == nil
@@ -164,9 +169,16 @@ extension HistorySwipeStageView {
     stageLayer.frame = CGRect(origin: .zero, size: size)
     backdropLayer.frame = CGRect(origin: .zero, size: size)
     underDimLayer.frame = CGRect(origin: .zero, size: size)
-    shadowLayer.frame = CGRect(x: 0, y: 0, width: HistorySwipePhysics.shadowWidth, height: size.height)
-    topSheetLayer.frame = CGRect(origin: .zero, size: size)
+    Self.place(shadowLayer, at: CGRect(x: 0, y: 0, width: HistorySwipePhysics.shadowWidth, height: size.height))
+    Self.place(topSheetLayer, at: CGRect(origin: .zero, size: size))
     topEdgeLineLayer.frame = CGRect(x: 0, y: 0, width: 1, height: size.height)
+
+    // oxlint-disable-next-line visor/comments -- each page's stage starts at its own height under the toolbar
+    // A stage changes size when the page under it changes, so the pictures keep the place in the window they were
+    // taken from and stay lined up with the live page they stand in for.
+    if let topSnapshot { Self.place(topImageLayer, at: convert(topSnapshot.windowRect, from: nil)) }
+
+    if let underSnapshot { Self.place(underImageLayer, at: convert(underSnapshot.windowRect, from: nil)) }
 
     if underImageLayer.contents == nil { underClipLayer.frame = CGRect(origin: .zero, size: size) }
 
@@ -265,8 +277,9 @@ extension HistorySwipeStageView {
     link = nil
     mode = .idle
     hasDestinationSnapshot = false
+    topSnapshot = nil
+    underSnapshot = nil
     isHidden = true
-    alphaValue = 1
     behindBlur.isHidden = true
 
     CATransaction.begin()
@@ -347,48 +360,21 @@ extension HistorySwipeStageView {
   }
 
   private func settle(_ state: SettleState, at now: CFTimeInterval, refresh: CFTimeInterval) {
-    var next = state
     let started = state.started ?? now
+    let onTime = state.last.map { now - $0 <= max(refresh, 1.0 / 240) * 1.5 } ?? false
+    let calm = onTime ? state.calm + 1 : 0
+    let elapsed = now - started
 
-    next.started = started
-
-    if let fading = state.fading {
-      let part = min(max(0, now - fading) / SettleState.fade, 1)
-
-      alphaValue = 1 - part
-
-      if part >= 1 { return tearDown() }
-    } else {
-      let onTime = state.last.map { now - $0 <= max(refresh, 1.0 / 240) * 1.5 } ?? false
-
-      next.calm = onTime ? state.calm + 1 : 0
-
-      let elapsed = now - started
-
-      if elapsed >= SettleState.most || (elapsed >= SettleState.least && next.calm >= SettleState.calmFrames) {
-        next.fading = now
-      }
+    if elapsed >= SettleState.most || (elapsed >= SettleState.least && calm >= SettleState.calmFrames) {
+      return tearDown()
     }
 
-    next.last = now
-    mode = .settling(next)
+    mode = .settling(SettleState(started: started, last: now, calm: calm))
   }
 
-  private func apply(snapshot: HistorySnapshot?, to imageLayer: CALayer) {
-    guard let snapshot else {
-      imageLayer.contents = nil
-
-      return
-    }
-
-    let visible = captureTarget().map { convert($0.bounds, from: $0).intersection(bounds) } ?? bounds
-    let topY = visible.isEmpty ? bounds.height : visible.maxY
-
-    imageLayer.contents = snapshot.image
-    imageLayer.contentsScale = snapshot.scale
-    imageLayer.frame = CGRect(
-      x: 0, y: topY - snapshot.pointSize.height,
-      width: snapshot.pointSize.width, height: snapshot.pointSize.height)
+  private static func place(_ layer: CALayer, at rect: CGRect) {
+    layer.bounds = CGRect(origin: .zero, size: rect.size)
+    layer.position = rect.origin
   }
 
   private func updateFallbackChevron(direction: HistoryDirection, gap: CGFloat, armed: Bool) {

@@ -15,7 +15,7 @@ struct HistorySnapshotKey: Hashable {
 
 struct HistorySnapshot {
   let image: CGImage
-  let pointSize: CGSize
+  let windowRect: CGRect
   let scale: CGFloat
   let isDark: Bool
 
