@@ -125,9 +125,6 @@ struct SelectableLine: NSViewRepresentable {
         }
       }
 
-      #if DEBUG
-        TranscriptScrollProbe.shared.bump("selectableFit")
-      #endif
       let laid = container.size
 
       container.size = CGSize(width: width, height: .greatestFiniteMagnitude)

@@ -32,13 +32,7 @@ struct PullView: View {
     self.repository = repository
     self.number = number
     _model = State(initialValue: PullFilesModel(repository, number))
-    #if DEBUG
-      // oxlint-disable-next-line visor/comments -- -pullTab is passed by the screenshot capture script
-      // For screenshots: `-pullTab Files` opens a pull request on its diff, which no link reaches yet.
-      _tab = State(initialValue: UserDefaults.standard.string(forKey: "pullTab").flatMap(Tab.init) ?? tab)
-    #else
-      _tab = State(initialValue: tab)
-    #endif
+    _tab = State(initialValue: tab)
   }
 
   var body: some View {

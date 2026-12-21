@@ -2,8 +2,9 @@ import SwiftUI
 import VisorKit
 
 struct PaneToolbarLeading: View {
+  @Environment(PaneStore.self) private var store
+
   var body: some View {
-    let store = PaneStore.shared
 
     VStack(alignment: .leading, spacing: 2) {
       Text("Tab \(store.tabNumber(store.shownID) ?? 1)").font(.system(size: 14, weight: .bold))
@@ -29,17 +30,15 @@ struct PaneTabs: View {
   private static let roomPerTab = 120.0
   private static let otherChrome = 520.0
 
+  @Environment(PaneStore.self) private var store
+  @Environment(Keyboard.self) private var keyboard
   @State private var reorder = Reorder()
   @State private var plusHovered = false
 
   var body: some View {
-    #if DEBUG
-      let _ = PaneMotionProbe.shared.bump("paneTabs")
-    #endif
-    let store = PaneStore.shared
     let hovered = store.dropTab
     let full = store.workspaces.count >= PaneLimits.shared.workspaces
-    let key = Keyboard.shared.preferences.keys.labels("panes.new-tab").first
+    let key = keyboard.preferences.keys.labels("panes.new-tab").first
     let tip = full ? "\(PaneLimits.shared.workspaces) tabs is the most" : "New tab"
     let compact = store.area.width < Self.otherChrome + Double(store.workspaces.count) * Self.roomPerTab
 
@@ -110,18 +109,19 @@ private struct PaneTab: View {
   let shown: Bool
   let dropping: Bool
   let compact: Bool
+  @Environment(PaneStore.self) private var store
+  @Environment(Keyboard.self) private var keyboard
   @State private var hovered = false
   @FocusState private var typing: Bool
 
   var body: some View {
-    let store = PaneStore.shared
     let alone = store.workspaces.count == 1
     let editing = store.renamingTab == workspace.id
     let active = editing && typing
     let number = store.tabNumber(workspace.id) ?? 1
     let name = store.tabName(workspace)
     let key = number < 9 ? "panes.tab-\(number)" : "panes.last-tab"
-    let tip = [store.tabLabel(workspace), Keyboard.shared.preferences.keys.labels(key).first].compactMap(\.self)
+    let tip = [store.tabLabel(workspace), keyboard.preferences.keys.labels(key).first].compactMap(\.self)
       .joined(separator: " ")
 
     HStack(spacing: Space.xs) {
@@ -139,7 +139,7 @@ private struct PaneTab: View {
     .font(.system(size: 12.5, weight: .medium))
     .foregroundStyle(shown || dropping ? Palette.text : hovered ? Palette.text : Palette.muted)
     .lineLimit(1)
-    .padding(.vertical, active && Keyboard.shared.preferences.vim ? 3 : 6)
+    .padding(.vertical, active && keyboard.preferences.vim ? 3 : 6)
     .padding(.horizontal, 12)
     .background(fill, in: Capsule())
     .overlay { if dropping { Capsule().strokeBorder(Palette.accent.opacity(0.6)) } }
@@ -190,6 +190,7 @@ private struct PaneTab: View {
 private struct PaneTabName: View {
   let workspace: PaneWorkspace
   var typing: FocusState<Bool>.Binding
+  @Environment(PaneStore.self) private var store
   @State private var name = ""
 
   var body: some View {
@@ -200,16 +201,16 @@ private struct PaneTabName: View {
       .frame(minWidth: 40)
       .fixedSize()
       .onSubmit {
-        PaneStore.shared.renameTab(workspace.id, to: name)
-        PaneStore.shared.renamingTab = nil
+        store.renameTab(workspace.id, to: name)
+        store.renamingTab = nil
       }
-      .onExitCommand { PaneStore.shared.renamingTab = nil }
+      .onExitCommand { store.renamingTab = nil }
       .onChange(of: name) { name = String(name.prefix(PaneLimits.shared.workspaceName)) }
       .onChange(of: typing.wrappedValue) {
-        if !typing.wrappedValue { PaneStore.shared.renamingTab = nil }
+        if !typing.wrappedValue { store.renamingTab = nil }
       }
       .onAppear {
-        name = PaneStore.shared.tabName(workspace)
+        name = store.tabName(workspace)
         typing.wrappedValue = true
       }
   }

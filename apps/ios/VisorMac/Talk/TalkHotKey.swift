@@ -78,14 +78,4 @@ enum TalkHotKey {
     default: AppModel.shared.summonMascot()
     }
   }
-
-  #if DEBUG
-    // oxlint-disable-next-line visor/comments -- screenshot capture runs leave the global hot key unregistered
-    /// Screenshot runs leave ⌥Space to the owner's own Visor, so nothing registers it; this shows its label anyway,
-    /// so captures draw the key hints.
-    static func labelForCapture() {
-      label = keys.joined()
-      shortcut = KeyboardShortcut(.space, modifiers: .option)
-    }
-  #endif
 }

@@ -353,10 +353,11 @@ private struct ConditionalDim: ViewModifier {
 
 private struct VimLandingDimModifier: ViewModifier {
   let area: VimArea
+  @Environment(VimFocus.self) private var vimFocus
   @Environment(\.accessibilityReduceMotion) private var still
 
   func body(content: Content) -> some View {
-    let dimmed = VimFocus.shared.isDimmed(area)
+    let dimmed = vimFocus.isDimmed(area)
     let landing = VimLanding.shared
 
     content
@@ -367,17 +368,20 @@ private struct VimLandingDimModifier: ViewModifier {
 
 private struct VimAreaAnchor: NSViewRepresentable {
   let area: VimArea
+  @Environment(VimFocus.self) private var vimFocus
 
-  func makeNSView(context: Context) -> VimAreaAnchorView { VimAreaAnchorView(area: area) }
+  func makeNSView(context: Context) -> VimAreaAnchorView { VimAreaAnchorView(area: area, focus: vimFocus) }
 
   func updateNSView(_ view: VimAreaAnchorView, context: Context) { view.setArea(area) }
 }
 
 final class VimAreaAnchorView: NSView {
   private(set) var area: VimArea
+  private let focus: VimFocus
 
-  init(area: VimArea) {
+  init(area: VimArea, focus: VimFocus) {
     self.area = area
+    self.focus = focus
     super.init(frame: .zero)
   }
 
@@ -391,16 +395,16 @@ final class VimAreaAnchorView: NSView {
 
     area = next
 
-    if window != nil { VimFocus.shared.register(self, for: area) }
+    if window != nil { focus.register(self, for: area) }
   }
 
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()
 
     if window != nil {
-      VimFocus.shared.register(self, for: area)
+      focus.register(self, for: area)
     } else {
-      VimFocus.shared.unregister(self)
+      focus.unregister(self)
     }
   }
 }

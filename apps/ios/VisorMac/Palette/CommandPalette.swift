@@ -3,6 +3,7 @@ import VisorKit
 
 struct CommandPalette: View {
   @Environment(AppModel.self) private var app
+  @Environment(Keyboard.self) private var keyboard
   let commands: KeyCommands
   @State private var query = ""
   @State private var picked: String?
@@ -70,9 +71,6 @@ struct CommandPalette: View {
       frame = $0
     }
     .takesWindowFocus { typing = true }
-    #if DEBUG
-      .showsForCapture("palette-actions") { acting = true }
-    #endif
     .task(id: PaletteSearchKey(query: query, reach: shownScopes)) { await model.search.run(query, app: app) }
     .onChange(of: query) { _, next in
       picked = nil
@@ -93,7 +91,7 @@ struct CommandPalette: View {
   }
 
   private func field(current: PaletteEntry?) -> some View {
-    let vimMode: PromptMode? = typing && Keyboard.shared.preferences.vim ? TextVim.shared.mode : nil
+    let vimMode: PromptMode? = typing && keyboard.preferences.vim ? TextVim.shared.mode : nil
 
     return HStack(spacing: Space.sm) {
       Image(systemName: "magnifyingglass")
@@ -222,7 +220,7 @@ struct CommandPalette: View {
     }
     .padding(.horizontal, Space.md)
     .frame(minHeight: Self.rowHeight)
-    .rowHighlight(chosen: highlighted, focused: highlighted && Keyboard.shared.preferences.vim)
+    .rowHighlight(chosen: highlighted, focused: highlighted && keyboard.preferences.vim)
   }
 
   private func primary(_ entry: PaletteEntry) -> String {

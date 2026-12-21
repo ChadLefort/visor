@@ -375,7 +375,7 @@ private struct GitCommitSheet: View {
         .accessibilityLabel("Commit message model: \(chosenModelLabel)")
         .accessibilityIdentifier("git-commit-model")
         #if os(macOS)
-          .popover(isPresented: $pickingModel, arrowEdge: .top) { modelPicker }
+          .anchoredPopover(isPresented: $pickingModel, arrowEdge: .top) { modelPicker }
         #endif
 
         Spacer(minLength: 0)

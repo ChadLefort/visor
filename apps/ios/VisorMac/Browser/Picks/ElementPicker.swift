@@ -38,19 +38,6 @@ enum ElementPicker {
     }
   }
 
-  #if DEBUG
-    static func point(at selector: String, take: Bool, in tab: BrowserTab) async -> Bool {
-      guard let target = try? await tab.cdpTarget(), let cdp = try? CDPClient.connect(to: target) else { return false }
-      defer { cdp.close() }
-
-      let escaped = selector.replacing("\\", with: "\\\\").replacing("'", with: "\\'")
-      let expr = "Boolean(document.querySelector('\(escaped)'))"
-      let reply = try? await cdp.send("Runtime.evaluate", params: ["expression": expr, "returnByValue": true])
-      let found = (reply?["result"] as? [String: Any])?["value"] as? Bool ?? false
-      return found && !take
-    }
-  #endif
-
   static func capture(_ tab: BrowserTab, backendNodeID: Int?) async throws -> BrowserPick {
     let target = try await tab.cdpTarget()
     let cdp = try CDPClient.connect(to: target)

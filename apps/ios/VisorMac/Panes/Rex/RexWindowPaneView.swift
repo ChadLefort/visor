@@ -7,6 +7,7 @@ struct RexWindowPaneView: View {
   let pane: PaneModel
   let active: Bool
   @Environment(AppModel.self) private var app
+  @Environment(PaneStore.self) private var paneStore
 
   var body: some View {
     Group {
@@ -28,7 +29,7 @@ struct RexWindowPaneView: View {
         } actions: {
           Button("Pick Something Else") { pane.showPicker() }.buttonStyle(BoardButtonStyle(prominent: true))
 
-          Button("Close Pane") { PaneStore.shared.close(pane.id) }.buttonStyle(BoardButtonStyle())
+          Button("Close Pane") { paneStore.close(pane.id) }.buttonStyle(BoardButtonStyle())
         }
       } else if let window = model.window {
         VStack(spacing: 0) {
@@ -85,8 +86,8 @@ struct RexWindowPaneView: View {
   private func focus(_ block: String) {
     model.focus(block)
 
-    if PaneStore.shared.shown.focused != pane.id, !PaneStore.shared.floats(pane.id) {
-      PaneStore.shared.focus(pane.id, keys: false)
+    if paneStore.shown.focused != pane.id, !paneStore.floats(pane.id) {
+      paneStore.focus(pane.id, keys: false)
     }
   }
 }

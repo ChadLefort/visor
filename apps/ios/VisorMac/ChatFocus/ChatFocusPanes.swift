@@ -7,18 +7,18 @@ struct ChatFocusPanes: ViewModifier {
     let pane: PaneID
   }
 
+  @Environment(PaneStore.self) private var store
+  @Environment(Keyboard.self) private var keyboard
   @State private var maximized: PaneID?
 
   func body(content: Content) -> some View {
-    let store = PaneStore.shared
-
     content
-      .toolbar(Keyboard.shared.focusing ? .hidden : .automatic, for: .windowToolbar)
-      .onChange(of: Keyboard.shared.focusing) { _, on in
+      .toolbar(keyboard.focusing ? .hidden : .automatic, for: .windowToolbar)
+      .onChange(of: keyboard.focusing) { _, on in
         if on { maximize(store) } else { restore(store) }
       }
       .onChange(of: Spot(workspace: store.shownID, pane: store.shown.focused)) {
-        if Keyboard.shared.focusing { Keyboard.shared.focus(false) }
+        if keyboard.focusing { keyboard.focus(false) }
       }
   }
 

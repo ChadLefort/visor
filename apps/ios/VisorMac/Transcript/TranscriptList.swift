@@ -15,16 +15,19 @@ where Entry.ID == String {
   let prewarm: ([String]) -> Void
   let tapped: () -> Void
   @ViewBuilder let cell: (Entry) -> Cell
+  @Environment(DrawerWidths.self) private var drawers
+  @Environment(Keyboard.self) private var keyboard
 
   func makeCoordinator() -> Coordinator { Coordinator() }
 
   func makeNSViewController(context: Context) -> TranscriptController {
     let coordinator = context.coordinator
     let pool = TranscriptCellPool<Cell> { id in coordinator.entries[id].map(cell) }
+    let drawers = drawers
 
     coordinator.pool = pool
 
-    return TranscriptController(scroll: scroll, pool: pool)
+    return TranscriptController(scroll: scroll, pool: pool) { drawers.slideHeldUntil }
   }
 
   static func dismantleNSViewController(_ controller: TranscriptController, coordinator: Coordinator) {
@@ -42,7 +45,7 @@ where Entry.ID == String {
     controller.hasEarlier = hasEarlier
     controller.loadingEarlier = loadingEarlier
     controller.inset(top: insets.top, bottom: insets.bottom)
-    controller.widen(to: ReadingColumn.widening)
+    controller.widen(to: ReadingColumn.widening(focusing: keyboard.focusing))
     controller.show(shown.ids, changed: shown.changed, kinds: shown.kinds, outlineMarks: outlineMarkIDs)
   }
 

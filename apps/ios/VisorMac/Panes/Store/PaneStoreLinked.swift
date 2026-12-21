@@ -193,6 +193,7 @@ extension View {
 
 private struct AgentToolPaneOpener: ViewModifier {
   @Environment(AppModel.self) private var app
+  @Environment(PaneStore.self) private var store
   let model: ConversationModel
   let pane: PaneID?
   @State private var seenTools: Set<String> = []
@@ -206,24 +207,9 @@ private struct AgentToolPaneOpener: ViewModifier {
           handle(tool)
         }
       }
-      #if DEBUG
-        .task {
-          guard model.instance == nil, let url = BrowserLaunch.url, let client = app.client else { return }
-
-          let store = PaneStore.shared
-
-          if let id = store.openLinkedPane(for: model.key, kind: .browser, from: pane, focusing: false),
-            let browser = store.models[id]?.browserPane
-          {
-            browser.session.open(url, BrowserReach(client: client, linkedHosts: app.group.hosts)) { _ in false }
-          }
-        }
-      #endif
   }
 
   private func handle(_ tool: LiveTool) {
-    let store = PaneStore.shared
-
     if tool.name == "connected_tab" {
       _ = store.openLinkedPane(for: model.key, kind: .browser, from: pane, focusing: false)
 

@@ -8,6 +8,7 @@ struct JiraView: View {
   }
 
   @Environment(AppModel.self) private var app
+  @Environment(\.desktopLayout) private var desktopLayout
   @AppStorage(JiraSettings.backlog) private var showsBacklog = false
   @AppStorage("jiraTab") private var shown = Shown.board
   @State private var page = JiraBoardPage()
@@ -16,10 +17,10 @@ struct JiraView: View {
 
   static let gap = Space.sm
 
-  static func laneWidth(in width: CGFloat, count: Int) -> CGFloat {
+  static func laneWidth(in width: CGFloat, count: Int, minWidth: CGFloat = DesktopLayout.shared.jiraColumn) -> CGFloat {
     let count = CGFloat(max(count, 1))
 
-    return max(DesktopLayout.shared.jiraColumn, (width - gap * (count - 1)) / count)
+    return max(minWidth, (width - gap * (count - 1)) / count)
   }
 
   private var board: JiraBoard? { page.board(app) }
@@ -41,16 +42,6 @@ struct JiraView: View {
     .onChange(of: page.narrowing.text) { if page.narrowing.text.isEmpty { page.results = nil } }
     .overlay { overlay }
     .task(id: "\(page.model.choice) \(page.boards(app) != nil)") { await page.watch(app) }
-    #if DEBUG
-      // oxlint-disable-next-line visor/comments -- -jiraSearch is passed by the screenshot capture script
-      // For screenshots: `-jiraTab Search -jiraSearch <text>` searches Jira for the text once the board has loaded.
-      .task(id: page.issues(app) == nil) {
-        guard page.issues(app) != nil, let text = UserDefaults.standard.string(forKey: "jiraSearch") else { return }
-
-        page.narrowing.text = text
-        await page.search(app)
-      }
-    #endif
     .confirmationDialog(
       drag.choice.map { "Move \($0.issue.key) to" } ?? "", isPresented: drag.choosing, titleVisibility: .visible,
       presenting: drag.asking ? drag.choice : nil
@@ -171,7 +162,7 @@ struct JiraView: View {
     let runs = runs
 
     return GeometryReader { geometry in
-      let width = Self.laneWidth(in: geometry.size.width, count: shown.count)
+      let width = Self.laneWidth(in: geometry.size.width, count: shown.count, minWidth: desktopLayout.jiraColumn)
 
       ScrollViewReader { proxy in
         ScrollView(.horizontal) {

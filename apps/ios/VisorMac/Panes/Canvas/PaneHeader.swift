@@ -12,6 +12,7 @@ struct PaneHeader: View {
   let focused: Bool
   let pointed: Bool
   @Environment(AppModel.self) private var app
+  @Environment(PaneStore.self) private var store
   @State private var fit = HeaderFit()
   @FocusState private var keyed: Bool
 
@@ -19,7 +20,6 @@ struct PaneHeader: View {
     #if DEBUG
       let _ = HitchMeter.body("PaneHeader")
     #endif
-    let store = PaneStore.shared
     let face = app.face(of: model)
     let shown = pointed || focused || keyed
     let layout = fit
@@ -198,12 +198,12 @@ extension AppModel {
 
 private struct LinkedConversationChip: View {
   @Environment(AppModel.self) private var app
+  @Environment(PaneStore.self) private var store
   let conversation: String
   let pane: PaneID
   @State private var hovered = false
 
   var body: some View {
-    let store = PaneStore.shared
     let ticket = app.conversation(conversation)
     let state = store.conversationState(for: conversation)
     let label = Self.label(for: ticket, fallback: conversation)
@@ -257,6 +257,7 @@ struct PaneHeaderButton: View {
   let label: String
   let key: String?
   let run: () -> Void
+  @Environment(Keyboard.self) private var keyboard
   @State private var hovered = false
   @Environment(\.isEnabled) private var enabled
 
@@ -275,15 +276,15 @@ struct PaneHeaderButton: View {
     .buttonStyle(.plain)
     .onHover { hovered = $0 }
     .animation(DeskMotion.hover, value: hovered)
-    .hint(label, keys: key.flatMap { Keyboard.shared.preferences.keys.labels($0).first })
+    .hint(label, keys: key.flatMap { keyboard.preferences.keys.labels($0).first })
   }
 }
 
 struct PaneMenu: View {
   let pane: PaneID
+  @Environment(PaneStore.self) private var store
 
   var body: some View {
-    let store = PaneStore.shared
     let alone = store.shown.panes.count == 1
     let others = store.workspaces.filter { $0.id != store.shownID }
 

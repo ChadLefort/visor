@@ -7,9 +7,11 @@ struct PanePickerBar: View {
   let wide: Bool
   let open: () -> Void
   let cancel: () -> Void
+  @Environment(Keyboard.self) private var keyboard
+  @Environment(PaneStore.self) private var paneStore
 
   var body: some View {
-    let keys = Keyboard.shared.preferences.keys
+    let keys = keyboard.preferences.keys
     let down = origin?.side.axis == .column
     let other = down ? "panes.split-right" : "panes.split-down"
 
@@ -45,7 +47,7 @@ struct PanePickerBar: View {
       } else if origin != nil {
         if wide, let chord = keys.sequences(other).first(where: { $0.count == 1 })?.first {
           PaneKeyHint(title: down ? "Split right" : "Split down", caps: chord.caps) {
-            PaneStore.shared.split(down ? .right : .down)
+            paneStore.split(down ? .right : .down)
           }
         }
 

@@ -226,11 +226,12 @@ struct DeskSearchField: View {
   var height = ToolbarButtonStyle.height
   var registration = TextVimRegistration(kind: .field, multiline: false, styled: true)
   var focusRequest: Binding<Bool>?
+  @Environment(Keyboard.self) private var keyboard
   @Environment(\.toolbarItemSpaced) private var spaced
   @FocusState private var focused: Bool
 
   var body: some View {
-    let vimMode: PromptMode? = focused && Keyboard.shared.preferences.vim ? TextVim.shared.mode : nil
+    let vimMode: PromptMode? = focused && keyboard.preferences.vim ? TextVim.shared.mode : nil
 
     HStack(spacing: Space.sm) {
       Image(systemName: "magnifyingglass").font(.system(size: 12.5)).foregroundStyle(Palette.dim)

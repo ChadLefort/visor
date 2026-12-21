@@ -4,10 +4,6 @@ import SwiftUI
 
 extension HistorySwipeStageView {
   func captureSnapshot() -> HistorySnapshot? {
-    #if DEBUG
-      let started = CACurrentMediaTime()
-    #endif
-
     guard let window, !bounds.isEmpty, let target = captureTarget() else { return nil }
 
     let captureRect = convert(bounds, to: target).intersection(target.bounds).integral
@@ -49,10 +45,6 @@ extension HistorySwipeStageView {
 
     let scale =
       captureRect.width > 0 ? CGFloat(image.width) / captureRect.width : max(window.backingScaleFactor, 1)
-
-    #if DEBUG
-      frameLog.lastCaptureMs = (CACurrentMediaTime() - started) * 1000
-    #endif
 
     return HistorySnapshot(
       image: image, windowRect: target.convert(captureRect, to: nil), scale: scale, isDark: isDarkAppearance)
@@ -270,9 +262,6 @@ extension HistorySwipeStageView {
   }
 
   func tearDown() {
-    #if DEBUG
-      frameLog.finishIfActive()
-    #endif
     link?.invalidate()
     link = nil
     mode = .idle
@@ -294,10 +283,6 @@ extension HistorySwipeStageView {
   }
 
   @objc private func tick(_ displayLink: CADisplayLink) {
-    #if DEBUG
-      frameLog.record(timestamp: displayLink.timestamp, targetTimestamp: displayLink.targetTimestamp)
-    #endif
-
     switch mode {
     case .idle, .interactive:
       return
@@ -335,18 +320,8 @@ extension HistorySwipeStageView {
   }
 
   private func finishFlight(committing: Bool, onCommit: (() -> Void)?) {
-    #if DEBUG
-      frameLog.markFlightEnd()
-    #endif
-
     if committing {
-      #if DEBUG
-        let started = CACurrentMediaTime()
-      #endif
       onCommit?()
-      #if DEBUG
-        frameLog.commitMs = (CACurrentMediaTime() - started) * 1000
-      #endif
 
       if hasDestinationSnapshot {
         mode = .settling(SettleState())
@@ -486,123 +461,3 @@ enum HistorySwipeArtwork {
     return image.cgImage(forProposedRect: &proposed, context: nil, hints: [.ctm: AffineTransform(scale: scale)])
   }
 }
-
-#if DEBUG
-  struct HistorySwipeFrameLog {
-    var kind = ""
-    var direction: HistoryDirection = .back
-    var hasSnapshot = false
-    var size = CGSize.zero
-    var scale: CGFloat = 1
-    var lastCaptureMs: Double = 0
-    var commitMs: Double = 0
-    var hapticFired = false
-    private var active = false
-    private var startedAt: CFTimeInterval = 0
-    private var lastTimestamp: CFTimeInterval?
-    private var refreshMs: Double = 0
-    private var frames: [Double] = []
-    private var flightFrameCount = 0
-
-    mutating func begin(
-      kind: String, direction: HistoryDirection, hasSnapshot: Bool, size: CGSize, scale: CGFloat
-    ) {
-      guard Self.path != nil else { return }
-
-      self.kind = kind
-      self.direction = direction
-      self.hasSnapshot = hasSnapshot
-      self.size = size
-      self.scale = scale
-      commitMs = 0
-      hapticFired = false
-      active = true
-      startedAt = CACurrentMediaTime()
-      lastTimestamp = nil
-      refreshMs = 0
-      flightFrameCount = 0
-      frames.removeAll(keepingCapacity: true)
-    }
-
-    mutating func markFlightEnd() {
-      guard active else { return }
-
-      flightFrameCount = frames.count
-    }
-
-    mutating func record(timestamp: CFTimeInterval, targetTimestamp: CFTimeInterval) {
-      guard active else { return }
-
-      let refresh = (targetTimestamp - timestamp) * 1000
-
-      if refresh > 0 { refreshMs = refresh }
-
-      if let lastTimestamp { frames.append((timestamp - lastTimestamp) * 1000) }
-
-      lastTimestamp = timestamp
-    }
-
-    mutating func finishIfActive() {
-      guard active, let path = Self.path else { return }
-
-      active = false
-
-      let refresh = refreshMs > 0 ? refreshMs : 8.33
-      let flightCount = flightFrameCount > 0 ? min(flightFrameCount, frames.count) : frames.count
-      let flightFrames = Array(frames.prefix(flightCount))
-      let flightSorted = flightFrames.sorted()
-      let flightDropped = flightFrames.filter { $0 >= refresh * 1.5 }.reduce(0) {
-        $0 + max(1, Int(($1 / refresh).rounded()) - 1)
-      }
-      let sorted = frames.sorted()
-      let dropped = frames.filter { $0 >= refresh * 1.5 }.reduce(0) { $0 + max(1, Int(($1 / refresh).rounded()) - 1) }
-      let record: [String: Any] = [
-        "kind": kind,
-        "direction": direction == .back ? "back" : "forward",
-        "hasSnapshot": hasSnapshot,
-        "haptic": hapticFired,
-        "width": Int(size.width.rounded()),
-        "height": Int(size.height.rounded()),
-        "scale": scale,
-        "captureMs": Self.round(lastCaptureMs),
-        "commitMs": Self.round(commitMs),
-        "durationMs": Self.round((CACurrentMediaTime() - startedAt) * 1000),
-        "frames": frames.count,
-        "animFrames": flightFrames.count,
-        "refreshMs": Self.round(refresh),
-        "p50Ms": Self.round(Self.percentile(flightSorted, 0.5)),
-        "p95Ms": Self.round(Self.percentile(flightSorted, 0.95)),
-        "animWorstMs": Self.round(flightSorted.last ?? 0),
-        "animDropped": flightDropped,
-        "worstMs": Self.round(sorted.last ?? 0),
-        "dropped": dropped,
-      ]
-
-      guard var data = try? JSONSerialization.data(withJSONObject: record, options: [.sortedKeys]) else { return }
-
-      data.append(0x0A)
-
-      if let handle = FileHandle(forWritingAtPath: path) {
-        handle.seekToEndOfFile()
-        handle.write(data)
-        handle.closeFile()
-      } else {
-        try? data.write(to: URL(filePath: path))
-      }
-    }
-
-    private static var path: String? {
-      let value = UserDefaults.standard.string(forKey: "historySwipeLog")
-
-      return value?.isEmpty == false ? value : nil
-    }
-
-    private static func percentile(_ sorted: [Double], _ part: Double) -> Double {
-      guard !sorted.isEmpty else { return 0 }
-
-      return sorted[min(sorted.count - 1, Int((Double(sorted.count - 1) * part).rounded()))]
-    }
-
-    private static func round(_ value: Double) -> Double { (value * 100).rounded() / 100 }
-  }
-#endif

@@ -15,9 +15,6 @@ protocol TranscriptCellManaging: AnyObject {
   func recycle(_ id: String)
   func recycleOutside(keeping: (String) -> Bool, focused: NSView?)
   func removeAll()
-  #if DEBUG
-    var overlaps: Int { get }
-  #endif
 }
 
 struct TranscriptCellRoot<Cell: View>: View {
@@ -104,9 +101,6 @@ final class TranscriptCellPool<Cell: View>: TranscriptCellManaging {
       reused.host.rootView = root
       reused.host.view.isHidden = false
       active[id] = reused
-      #if DEBUG
-        TranscriptScrollProbe.shared.bump("rowReuse")
-      #endif
 
       return reused.host.view
     }
@@ -116,9 +110,6 @@ final class TranscriptCellPool<Cell: View>: TranscriptCellManaging {
     parent.addChild(created.host)
     document.addSubview(created.host.view)
     active[id] = created
-    #if DEBUG
-      TranscriptScrollProbe.shared.bump("rowCreate")
-    #endif
 
     return created.host.view
   }
@@ -155,9 +146,6 @@ final class TranscriptCellPool<Cell: View>: TranscriptCellManaging {
 
     cell.host.view.removeFromSuperview()
     cell.host.removeFromParent()
-    #if DEBUG
-      TranscriptScrollProbe.shared.bump("rowDrop")
-    #endif
   }
 
   func recycleOutside(keeping: (String) -> Bool, focused: NSView?) {
@@ -171,14 +159,6 @@ final class TranscriptCellPool<Cell: View>: TranscriptCellManaging {
 
     for id in dropping { recycle(id) }
   }
-
-  #if DEBUG
-    var overlaps: Int {
-      let frames = active.values.map(\.host.view.frame).filter { $0.height > 0 }.sorted { $0.minY < $1.minY }
-
-      return zip(frames, frames.dropFirst()).count { $0.maxY > $1.minY + 0.5 }
-    }
-  #endif
 
   func removeAll() {
     for cell in Array(active.values) + parked.values.flatMap(\.self) {

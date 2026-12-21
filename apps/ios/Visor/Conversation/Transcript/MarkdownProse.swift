@@ -118,12 +118,6 @@ nonisolated final class MarkdownRead: @unchecked Sendable {
 
     if let read = cache.object(forKey: text as NSString) { return read }
 
-    #if DEBUG && os(macOS)
-      if Thread.isMainThread {
-        MainActor.assumeIsolated { TranscriptScrollProbe.shared.bump("markdownParse") }
-      }
-    #endif
-
     let read = MarkdownRead(text)
 
     cache.setObject(read, forKey: text as NSString, cost: max(256, text.utf8.count * 8))
@@ -141,12 +135,6 @@ nonisolated final class MarkdownRead: @unchecked Sendable {
     let look = Look(theme: style.theme, size: style.size, commits: relevant)
 
     if let cached = drawn.withLock({ $0?.look == look ? $0?.pieces : nil }) { return cached }
-
-    #if DEBUG && os(macOS)
-      if Thread.isMainThread {
-        MainActor.assumeIsolated { TranscriptScrollProbe.shared.bump("markdownPieces") }
-      }
-    #endif
 
     let built = MarkdownPiece.pieces(blocks, commits: relevant, style: style)
 

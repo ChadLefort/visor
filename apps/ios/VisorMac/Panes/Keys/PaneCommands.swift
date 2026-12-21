@@ -13,11 +13,12 @@ extension KeyCommands {
 
 struct PaneCommands: Commands {
   let app: AppModel
+  var store = PaneStore.shared
+  var keyboard = Keyboard.shared
   @Environment(\.openWindow) private var openWindow
 
   var body: some Commands {
     CommandMenu("Panes") {
-      let store = PaneStore.shared
 
       item("Split Right", "panes.split-right")
       item("Split Down", "panes.split-down")
@@ -65,7 +66,7 @@ struct PaneCommands: Commands {
     }
 
     CommandGroup(before: .windowList) {
-      tabs(PaneStore.shared)
+      tabs(store)
     }
   }
 
@@ -110,7 +111,7 @@ struct PaneCommands: Commands {
 
       command?.run()
     }
-    .shortcut(PaneKeys.claims(action) ? action : nil, in: Keyboard.shared.preferences.keys)
+    .shortcut(PaneKeys.claims(action) ? action : nil, in: keyboard.preferences.keys)
     .disabled(!enabled)
   }
 }

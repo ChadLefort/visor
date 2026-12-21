@@ -87,7 +87,7 @@ struct TodoStartSection: View {
       .tint(Palette.text)
       #if os(macOS)
         .buttonStyle(.plain)
-        .popover(isPresented: $pickingModel, arrowEdge: .trailing) { modelPicker }
+        .anchoredPopover(isPresented: $pickingModel, arrowEdge: .trailing) { modelPicker }
       #endif
 
       if !instances.isEmpty { instancePicker }

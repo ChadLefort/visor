@@ -48,6 +48,8 @@ struct MarkdownEditor<Preview: View>: View {
   @State private var width: CGFloat = 0
   @State private var id = UUID()
   @FocusState private var typing: Bool
+  @Environment(MarkdownFocus.self) private var markdownFocus
+  @Environment(Keyboard.self) private var keyboard
 
   init(
     _ title: String?, text: Binding<String>, prompt: String, limit: Int? = nil,
@@ -77,21 +79,21 @@ struct MarkdownEditor<Preview: View>: View {
       field
     }
     .onDisappear {
-      if MarkdownFocus.shared.shown?.id == id { MarkdownFocus.shared.close() }
+      if markdownFocus.shown?.id == id { markdownFocus.close() }
     }
   }
 
   private var expanded: Binding<Bool> {
     Binding {
-      MarkdownFocus.shared.shown?.id == id
+      markdownFocus.shown?.id == id
     } set: { open in
       if open {
-        MarkdownFocus.shared.open(
+        markdownFocus.open(
           MarkdownFocus.Shown(
             id: id, title: title ?? prompt, text: $text, prompt: prompt, limit: limit,
             preview: { AnyView(preview($0)) }))
       } else {
-        MarkdownFocus.shared.close()
+        markdownFocus.close()
       }
     }
   }
@@ -99,7 +101,7 @@ struct MarkdownEditor<Preview: View>: View {
   private var field: some View {
     let shape = RoundedRectangle(cornerRadius: FieldLook.radius, style: .continuous)
     let writing = focus.wrappedValue && !previewing
-    let vimMode: PromptMode? = writing && Keyboard.shared.preferences.vim ? TextVim.shared.mode : nil
+    let vimMode: PromptMode? = writing && keyboard.preferences.vim ? TextVim.shared.mode : nil
 
     return Group {
       if previewing {

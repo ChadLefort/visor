@@ -56,9 +56,6 @@ struct ToolbarOverview: View {
       .anchoredPopover(isPresented: $needsOpen, arrowEdge: .bottom) {
         NeedsPopover(rows: needs) { needsOpen = false }
       }
-      #if DEBUG
-        .showsForCapture("needs-menu", ready: !needs.isEmpty) { needsOpen = true }
-      #endif
     }
   }
 

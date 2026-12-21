@@ -4,10 +4,11 @@ import VisorKit
 struct SettingsSidebar: View {
   @Environment(AppModel.self) private var app
   @Environment(SettingsModel.self) private var settings
-  @Bindable private var keyboard = Keyboard.shared
+  @Environment(Keyboard.self) private var keyboard
 
   var body: some View {
     @Bindable var settings = settings
+    @Bindable var keyboard = keyboard
     let groups = settings.groups(app)
 
     VStack(alignment: .leading, spacing: Space.sm) {

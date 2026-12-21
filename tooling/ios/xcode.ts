@@ -106,7 +106,16 @@ export const xcodebuildArgs = (action: string, scheme: string, args: readonly st
   ...args,
 ];
 
-export const SIGNAL_EXITS = { SIGHUP: 129, SIGINT: 130, SIGTERM: 143 } as const;
+const SIGNAL_EXITS = { SIGHUP: 129, SIGINT: 130, SIGTERM: 143 } as const;
+
+export const exitOnSignal = (cleanUp: () => void) => {
+  for (const [signal, code] of Object.entries(SIGNAL_EXITS)) {
+    process.once(signal, () => {
+      cleanUp();
+      process.exit(code);
+    });
+  }
+};
 
 // oxlint-disable-next-line visor/comments -- a signal skips finally
 // Ctrl-C, a timeout's SIGTERM or a closed terminal's SIGHUP ends Bun without running finally, which

@@ -26,13 +26,6 @@ struct TodosView: View {
       .pageTitle("Todos", subtitle: app.dashboard == nil ? nil : "\(todos.filter { !$0.done }.count) open")
       .pageTools { tools(work: work, jira: jira) }
       .task { await TodoProgress.watch(app) }
-      #if DEBUG
-        // oxlint-disable-next-line visor/comments -- -todoOpen is passed by the screenshot capture scripts
-        /// For screenshots: `-todoOpen YES` opens the first open todo's drawer once the todos load.
-        .onChange(of: todos.isEmpty, initial: true) {
-          if UserDefaults.standard.bool(forKey: "todoOpen") { opened = todos.first { !$0.done } }
-        }
-      #endif
       .task { await settings.watch() }
   }
 

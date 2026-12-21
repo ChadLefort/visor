@@ -3,13 +3,13 @@ import VisorKit
 
 struct GitHistoryList: View {
   @Environment(AppModel.self) private var app
+  @Environment(\.drawerSlide) private var drawerSlide
   let git: GitModel
   let client: VisorClient?
   private var queries: QueryStore? { client.map { app.queries(for: $0) } }
   var compare: ((GitGraphRow) -> Void)?
   let query: String
   let open: (GitGraphRow) -> Void
-  @State private var gateID = UUID()
   @State private var atEnd = false
 
   var body: some View {
@@ -25,7 +25,9 @@ struct GitHistoryList: View {
       }
     }
     .onChange(of: query) { if query.isEmpty { Task { await git.search("", queries) } } }
-    .onDisappear { DrawerSlideGate.remove(gateID) }
+    .onChange(of: drawerSlide.isSliding) { _, sliding in
+      if !sliding, atEnd { Task { await git.readHistory(queries) } }
+    }
     .overlay {
       if git.history.isEmpty {
         if let problem = git.historyProblem {
@@ -105,13 +107,7 @@ struct GitHistoryList: View {
       if row == git.history.last {
         atEnd = true
 
-        if DrawerSlideGate.isSliding {
-          DrawerSlideGate.whenSettled(gateID) {
-            if atEnd { Task { await git.readHistory(queries) } }
-          }
-        } else {
-          Task { await git.readHistory(queries) }
-        }
+        if !drawerSlide.isSliding { Task { await git.readHistory(queries) } }
       }
     }
     .onDisappear { if row == git.history.last { atEnd = false } }
@@ -316,34 +312,22 @@ struct GitGraphGutter: View {
   }
 }
 
+@Observable
 @MainActor
-enum DrawerSlideGate {
-  private static var activeCount = 0
-  private static var onSettled: [UUID: () -> Void] = [:]
+final class DrawerSlideState {
+  static let idle = DrawerSlideState()
 
-  static var isSliding: Bool { activeCount > 0 }
+  private var activeCount = 0
 
-  static func begin() { activeCount += 1 }
+  var isSliding: Bool { activeCount > 0 }
 
-  static func end() {
-    activeCount = max(activeCount - 1, 0)
+  func begin() { activeCount += 1 }
 
-    guard activeCount == 0 else { return }
+  func end() { activeCount = max(activeCount - 1, 0) }
+}
 
-    let pending = Array(onSettled.values)
-
-    onSettled.removeAll()
-
-    for notify in pending { notify() }
-  }
-
-  static func whenSettled(_ id: UUID, perform: @escaping () -> Void) {
-    onSettled[id] = perform
-  }
-
-  static func remove(_ id: UUID) {
-    onSettled[id] = nil
-  }
+extension EnvironmentValues {
+  @Entry var drawerSlide = DrawerSlideState.idle
 }
 
 // oxlint-disable-next-line visor/comments -- macOS text styles run about 4 pt smaller than iOS ones

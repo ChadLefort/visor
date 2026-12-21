@@ -129,9 +129,6 @@ final class PaneCanvasView: NSView {
       return
     }
 
-    #if DEBUG
-      PaneMotionProbe.shared.bump("canvasShow")
-    #endif
     let old = Dictionary(
       uniqueKeysWithValues: hosts.filter { $0.value.superview === self && !$0.value.isHidden }
         .map { ($0.key, $0.value.visualFrame) })

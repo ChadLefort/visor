@@ -5,6 +5,7 @@ struct CodeSidebar: View {
   var session: CodeSession = .focused
   var area: VimArea = .sidebar
   @Environment(AppModel.self) private var app
+  @Environment(VimFocus.self) private var vimFocus
   @Environment(\.windowVisibility) private var window
   @State private var editorProblem: String?
   @State private var picked: String?
@@ -56,29 +57,6 @@ struct CodeSidebar: View {
         await window.seen()
       }
     }
-    #if DEBUG
-      .onReceive(
-        DistributedNotificationCenter.default().publisher(for: Notification.Name("com.visor.mac.code-tree-click"))
-      ) { note in
-        guard session === CodeSession.focused, let path = note.object as? String else { return }
-
-        if path == "__collapse_all__" {
-          session.collapseAll()
-        } else if let row = session.visibleRows.first(where: { $0.path == path }) {
-          picked = row.path
-          act(row)
-        }
-      }
-      .onReceive(
-        DistributedNotificationCenter.default().publisher(for: Notification.Name("com.visor.mac.code-pick-dir"))
-      ) { note in
-        guard session === CodeSession.focused, let name = note.object as? String,
-          let directory = session.directories.value?.first(where: { $0.name == name })
-        else { return }
-
-        session.pick(directory, client: app.client)
-      }
-    #endif
   }
 
   private var tree: some View {
@@ -90,7 +68,7 @@ struct CodeSidebar: View {
         set: { next in
           picked = next
 
-          if !VimFocus.shared.keyboardFocused, let next, let row = rows.first(where: { $0.path == next }) {
+          if !vimFocus.keyboardFocused, let next, let row = rows.first(where: { $0.path == next }) {
             ListRowClick.handleSelection { act(row) }
           }
         })
@@ -138,11 +116,11 @@ struct CodeSidebar: View {
     .focusSection()
     .environment(\.defaultMinListRowHeight, 30)
     .environment(\.sidebarRowSize, .small)
-    .onChange(of: VimFocus.shared.focusedArea) { _, focused in
+    .onChange(of: vimFocus.focusedArea) { _, focused in
       if focused == area, picked == nil { picked = session.editor.active ?? rows.first?.path }
     }
     .onChange(of: rows.first?.path) { _, first in
-      if VimFocus.shared.focusedArea == area, picked == nil { picked = session.editor.active ?? first }
+      if vimFocus.focusedArea == area, picked == nil { picked = session.editor.active ?? first }
     }
     .onKeyPress(.return) { act(on: picked, in: rows) { _ in true } }
     .onKeyPress(.rightArrow) { act(on: picked, in: rows) { $0.kind == .directory && !$0.isOpen } }
@@ -297,6 +275,7 @@ private struct CodeTreeRow: View {
   let shown: Bool
   let selected: Bool
   let area: VimArea
+  @Environment(VimFocus.self) private var vimFocus
 
   private var tint: Color { FileIcon.tint(row.status, base: Palette.text) }
 
@@ -333,7 +312,7 @@ private struct CodeTreeRow: View {
     }
     .padding(.trailing, Space.sm)
     .frame(height: 30)
-    .rowHighlight(chosen: shown || selected, focused: selected && VimFocus.shared.showsRing(in: area), radius: Space.sm)
+    .rowHighlight(chosen: shown || selected, focused: selected && vimFocus.showsRing(in: area), radius: Space.sm)
     .help(row.path)
     .accessibilityLabel(row.kind == .directory ? "\(row.name), directory" : row.name)
     .accessibilityValue(row.kind == .directory ? (row.isOpen ? "Expanded" : "Collapsed") : row.status ?? "")

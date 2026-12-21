@@ -22,6 +22,7 @@ struct EditorScreen: View {
 
 private struct CodeEditor: View {
   @Environment(AppModel.self) private var app
+  @Environment(PaneStore.self) private var paneStore
   let directory: CodeDirectory?
   let file: String?
   let pushed: Bool
@@ -32,12 +33,12 @@ private struct CodeEditor: View {
   @State private var editorProblem: String?
   @State private var paneTreeOpen = true
 
-  private var session: CodeSession { CodeSession.of(pane?.id ?? PaneStore.shared.docked.id) }
+  private var session: CodeSession { CodeSession.of(pane?.id ?? paneStore.docked.id) }
 
   var body: some View {
     let editor = session.editor
     let radius = pane == nil ? Self.radius : 0
-    let usesWindowSidebar = PaneStore.shared.ownsSidebar(pane)
+    let usesWindowSidebar = paneStore.ownsSidebar(pane)
     let showsInlineSidebar = !usesWindowSidebar && !pushed && paneTreeOpen
 
     HStack(spacing: 0) {
@@ -147,7 +148,7 @@ private struct CodeEditor: View {
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .onChange(of: bodyBranch, initial: true) { _, next in
       CodeLog.info(
-        "bodyBranch=\(next) pushed=\(pushed) \(session.sessionLabel) pane=\(pane.map { String(describing: $0.id) } ?? "nil") docked=\(PaneStore.shared.docked.id) dir=\(session.directory?.name ?? "none")"
+        "bodyBranch=\(next) pushed=\(pushed) \(session.sessionLabel) pane=\(pane.map { String(describing: $0.id) } ?? "nil") docked=\(paneStore.docked.id) dir=\(session.directory?.name ?? "none")"
       )
     }
   }

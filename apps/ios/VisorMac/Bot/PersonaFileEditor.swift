@@ -3,6 +3,7 @@ import VisorKit
 
 struct PersonaFileEditor: View {
   @Environment(AppModel.self) private var app
+  @Environment(\.desktopLayout) private var desktopLayout
   let file: MemoryFiles.File
   let files: Resource<MemoryFiles>
   @State private var text: String
@@ -20,7 +21,7 @@ struct PersonaFileEditor: View {
 
   var body: some View {
     MarkdownEditor(file.placeholder, text: $text, prompt: file.placeholder, limit: limit, height: .fills)
-      .frame(maxWidth: DesktopLayout.shared.pageWidth)
+      .frame(maxWidth: desktopLayout.pageWidth)
       .padding(.horizontal, Space.xxl)
       .padding(.top, Space.pageTop)
       .padding(.bottom, Space.xl)

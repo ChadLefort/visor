@@ -20,9 +20,6 @@ struct HomeUsageRing: View {
       }
       .failureAlert()
     }
-    #if DEBUG
-      .showsForCapture("usage", ready: tightest != nil) { open = true }
-    #endif
   }
 }
 

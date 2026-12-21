@@ -52,10 +52,11 @@ struct PopoverSearchField: View {
   let prompt: String
   @Binding var text: String
   var width = PopoverWidth.rich
+  @Environment(Keyboard.self) private var keyboard
   @FocusState private var typing: Bool
 
   var body: some View {
-    let vimMode: PromptMode? = typing && Keyboard.shared.preferences.vim ? TextVim.shared.mode : nil
+    let vimMode: PromptMode? = typing && keyboard.preferences.vim ? TextVim.shared.mode : nil
 
     HStack(spacing: Space.sm) {
       Image(systemName: "magnifyingglass").font(.system(size: 12.5)).foregroundStyle(Palette.dim)
@@ -117,6 +118,7 @@ struct PopoverRow<Lead: View, Trailing: View>: View {
   let action: () -> Void
   @ViewBuilder let lead: Lead
   @ViewBuilder let trailing: Trailing
+  @Environment(VimFocus.self) private var vimFocus
 
   init(
     _ title: String, detail: String? = nil, selected: Bool = false, highlighted: Bool = false,
@@ -151,7 +153,7 @@ struct PopoverRow<Lead: View, Trailing: View>: View {
       }
       .padding(.horizontal, Space.md)
       .frame(minHeight: detail == nil ? 40 : 50)
-      .rowHighlight(chosen: selected || highlighted, focused: highlighted && VimFocus.shared.showsRing)
+      .rowHighlight(chosen: selected || highlighted, focused: highlighted && vimFocus.showsRing)
     }
     .buttonStyle(.plain)
     .accessibilityAddTraits(selected ? .isSelected : [])
@@ -261,9 +263,11 @@ private struct PopoverKeys<ID: Hashable>: ViewModifier {
   let vimOverride: Bool?
   let close: (() -> Void)?
   let choose: (ID) -> Void
+  @Environment(Keyboard.self) private var keyboard
+  @Environment(VimFocus.self) private var vimFocus
   @FocusState private var focused: Bool
 
-  private var vim: Bool { vimOverride ?? Keyboard.shared.preferences.vim }
+  private var vim: Bool { vimOverride ?? keyboard.preferences.vim }
 
   func body(content: Content) -> some View {
     content
@@ -319,14 +323,14 @@ private struct PopoverKeys<ID: Hashable>: ViewModifier {
     case "g":
       guard let first = ids.first else { return .ignored }
 
-      VimFocus.shared.keyboardActed(in: NSApp.keyWindow, lift: true)
+      vimFocus.keyboardActed(in: NSApp.keyWindow, lift: true)
       highlighted = first
 
       return .handled
     case "G":
       guard let last = ids.last else { return .ignored }
 
-      VimFocus.shared.keyboardActed(in: NSApp.keyWindow, lift: true)
+      vimFocus.keyboardActed(in: NSApp.keyWindow, lift: true)
       highlighted = last
 
       return .handled
@@ -337,7 +341,7 @@ private struct PopoverKeys<ID: Hashable>: ViewModifier {
   private func step(_ by: Int) -> KeyPress.Result {
     guard !ids.isEmpty else { return .ignored }
 
-    VimFocus.shared.keyboardActed(in: NSApp.keyWindow, lift: true)
+    vimFocus.keyboardActed(in: NSApp.keyWindow, lift: true)
     let at = highlighted.flatMap(ids.firstIndex(of:)) ?? (by > 0 ? -1 : ids.count)
 
     highlighted = ids[min(max(at + by, 0), ids.count - 1)]
@@ -382,11 +386,17 @@ private struct ClickClosesPopover: ViewModifier {
 
       if !shown {
         closing = event.type == .leftMouseDown ? (event.eventNumber, event.timestamp) : nil
-      } else if let closing, event.type == .leftMouseUp,
-        closing.number == event.eventNumber || event.timestamp - closing.time < NSEvent.doubleClickInterval
-      {
-        self.closing = nil
-        isPresented = false
+      } else {
+        let sameClick =
+          closing.map {
+            event.type == .leftMouseUp
+              && ($0.number != 0
+                ? $0.number == event.eventNumber
+                : event.eventNumber == 0 && event.timestamp - $0.time < NSEvent.doubleClickInterval)
+          } ?? false
+
+        closing = nil
+        if sameClick { isPresented = false }
       }
     }
   }

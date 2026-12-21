@@ -8,12 +8,6 @@ final class SidebarSearch {
   var open = false
   let archived = Resource<[Ticket]>()
 
-  #if DEBUG
-    // oxlint-disable-next-line visor/comments -- launch argument read by the screenshot capture script
-    // For screenshots, `-sidebarSearch TEXT` starts with a search.
-    init() { query = UserDefaults.standard.string(forKey: "sidebarSearch") ?? "" }
-  #endif
-
   var active: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty || !chosen.isEmpty }
 
   func findArchived(_ client: VisorClient?) async {
@@ -60,9 +54,9 @@ struct SidebarSearchField: View {
   let scope: SidebarGroup.Scope
   var typing: FocusState<Bool>.Binding
   @Environment(AppModel.self) private var app
+  @Environment(Keyboard.self) private var keyboard
 
   var body: some View {
-    let keyboard = Keyboard.shared
     let vimMode: PromptMode? = typing.wrappedValue && keyboard.preferences.vim ? TextVim.shared.mode : nil
 
     HStack(spacing: Space.sm) {

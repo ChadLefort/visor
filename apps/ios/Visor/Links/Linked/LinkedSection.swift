@@ -24,7 +24,7 @@ struct LinkedSection<Picker: View>: View {
 
       LinkButton { linking = true }
         #if os(macOS)
-          .popover(isPresented: $linking, arrowEdge: .trailing, content: picker)
+          .anchoredPopover(isPresented: $linking, arrowEdge: .trailing, content: picker)
         #endif
     } header: {
       Text("Links")

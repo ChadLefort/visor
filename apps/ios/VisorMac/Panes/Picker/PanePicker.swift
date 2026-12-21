@@ -10,6 +10,8 @@ struct PanePicker: View {
   let model: PaneModel
   let focused: Bool
   @Environment(AppModel.self) private var app
+  @Environment(Keyboard.self) private var keyboard
+  @Environment(PaneStore.self) private var store
   @State private var size = CGSize.zero
   @State private var query = ""
   @State private var selected = ""
@@ -42,8 +44,8 @@ struct PanePicker: View {
   private var small: Bool { size.width < Self.roomy.width || size.height < Self.roomy.height }
 
   private var covered: Bool {
-    PaneMap.shared.open || app.paletteOpen || Keyboard.shared.guideOpen || app.compose != nil
-      || PaneStore.shared.renamingTab != nil
+    PaneMap.shared.open || app.paletteOpen || keyboard.guideOpen || app.compose != nil
+      || store.renamingTab != nil
   }
 
   private var picker: some View {
@@ -92,7 +94,7 @@ struct PanePicker: View {
       model.choosing = model.replacing || !query.isEmpty
     }
     .task {
-      async let shells = PaneStore.shared.detachedShells()
+      async let shells = store.detachedShells()
       async let loadRex: Void = rexMachines.load(app)
       detached = await shells
       await loadRex
@@ -215,14 +217,14 @@ struct PanePicker: View {
   private func endShell(_ end: @escaping () async -> Void) {
     Task {
       await end()
-      detached = await PaneStore.shared.detachedShells()
+      detached = await store.detachedShells()
     }
   }
 
   // MARK: Keys
 
   private func pressed(_ press: KeyPress, _ shown: Shown, current: PanePickerEntry?) -> KeyPress.Result {
-    let keys = Keyboard.shared.preferences.keys
+    let keys = keyboard.preferences.keys
 
     switch press.key {
     case .escape:
@@ -371,8 +373,6 @@ struct PanePicker: View {
   }
 
   private func openRexWindow(machine: String?, session: String, window: String) {
-    let store = PaneStore.shared
-
     store.focus(model.id, keys: false)
     model.show(RexWindowPaneModel(machine: machine, session: session, window: window))
     Task { store.focus(model.id) }
@@ -381,7 +381,6 @@ struct PanePicker: View {
   private func open(_ entry: PanePickerEntry, staying: Bool = false) {
     guard entry.offered else { return }
 
-    let store = PaneStore.shared
     let origin = model.origin?.pane
 
     store.focus(model.id, keys: false)
@@ -395,9 +394,9 @@ struct PanePicker: View {
 
   private func cancel() {
     if model.replacing {
-      PaneStore.shared.keepContent(model.id)
+      store.keepContent(model.id)
     } else if model.origin != nil {
-      PaneStore.shared.cancelSplit(model.id)
+      store.cancelSplit(model.id)
     } else if opened {
       opened = false
     }

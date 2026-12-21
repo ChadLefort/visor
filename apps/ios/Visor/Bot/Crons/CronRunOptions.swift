@@ -65,7 +65,7 @@ struct CronRunOptions: View {
       }
       .tint(Palette.text)
       #if os(macOS)
-        .popover(isPresented: $pickingModel, arrowEdge: .trailing) { modelPicker }
+        .anchoredPopover(isPresented: $pickingModel, arrowEdge: .trailing) { modelPicker }
       #endif
 
       if let option, draft.model != nil, !option.thinkingLevels.isEmpty {

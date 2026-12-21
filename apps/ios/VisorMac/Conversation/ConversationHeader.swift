@@ -85,9 +85,6 @@ private struct HeaderLinks: View {
         .headerChip(open: linking)
         .help("Link a ticket, pull request, todo or event")
         .anchoredPopover(isPresented: $linking, arrowEdge: .bottom) { ChatLinkPicker().environment(model) }
-        #if DEBUG
-          .showsForCapture("header-link") { linking = true }
-        #endif
       }
     }
     .fixedSize()
@@ -202,9 +199,6 @@ private struct HeaderLinks: View {
     }
     .headerChip(open: checking)
     .help("The pull request's checks")
-    #if DEBUG
-      .showsForCapture("checks") { checking = true }
-    #endif
     .anchoredPopover(isPresented: $checking, arrowEdge: .bottom) {
       PullChecksView(repository: repository, checks: detail.checks) {
         guard let shown, let parts = PullRequestURL.parts(shown.url) else { return }

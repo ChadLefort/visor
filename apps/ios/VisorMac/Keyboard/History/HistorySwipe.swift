@@ -395,37 +395,12 @@ final class HistorySwipe {
     return hovered.flatMap { PaneStore.shared.models[$0.key] }
   }
 
-  private var reduceMotion: Bool {
-    #if DEBUG
-      if UserDefaults.standard.bool(forKey: "historySwipeReduceMotion") { return true }
-    #endif
-
-    return DeskMotion.still
-  }
+  private var reduceMotion: Bool { DeskMotion.still }
 
   private func resolveWindow(for event: NSEvent) -> (window: NSWindow, location: NSPoint)? {
-    if let window = event.window { return (window, event.locationInWindow) }
+    guard let window = event.window else { return nil }
 
-    #if DEBUG
-      // oxlint-disable-next-line visor/comments -- postToPid scroll events arrive with window == nil when the real pointer is elsewhere
-      guard CaptureFrame.size != nil, let cgPoint = event.cgEvent?.location, let primary = NSScreen.screens.first else {
-        return nil
-      }
-
-      let screenPoint = NSPoint(x: cgPoint.x, y: primary.frame.height - cgPoint.y)
-
-      guard
-        let window = NSApp.windows.first(where: {
-          $0.isVisible && PaneWindows.shared.holdsPanes($0) && $0.frame.contains(screenPoint)
-        })
-      else {
-        return nil
-      }
-
-      return (window, window.convertPoint(fromScreen: screenPoint))
-    #else
-      return nil
-    #endif
+    return (window, event.locationInWindow)
   }
 
   // oxlint-disable-next-line visor/comments -- Safari scrolls sideways content to its edge before it swipes

@@ -46,9 +46,10 @@ extension View {
 
 struct VimFieldBadge: View {
   let focused: Bool
+  @Environment(Keyboard.self) private var keyboard
 
   var body: some View {
-    if focused, Keyboard.shared.preferences.vim {
+    if focused, keyboard.preferences.vim {
       VimModeBadge(mode: TextVim.shared.mode, pending: TextVim.shared.pending)
     }
   }
@@ -60,9 +61,11 @@ private struct VimFieldChrome<S: InsettableShape>: ViewModifier {
   let multiline: Bool
   let badge: Alignment?
   let onLeave: (() -> Void)?
+  @Environment(Keyboard.self) private var keyboard
+  @Environment(VimFocus.self) private var vimFocus
 
   func body(content: Content) -> some View {
-    let vimMode: PromptMode? = focused && Keyboard.shared.preferences.vim ? TextVim.shared.mode : nil
+    let vimMode: PromptMode? = focused && keyboard.preferences.vim ? TextVim.shared.mode : nil
 
     content
       .overlay(alignment: badge ?? .trailing) {
@@ -78,8 +81,8 @@ private struct VimFieldChrome<S: InsettableShape>: ViewModifier {
       .onChange(of: focused) { _, isFocused in
         guard isFocused else { return }
 
-        VimFocus.shared.syncResponder()
-        Task { VimFocus.shared.syncResponder() }
+        vimFocus.syncResponder()
+        Task { vimFocus.syncResponder() }
       }
   }
 
@@ -95,10 +98,11 @@ private struct VimFieldChrome<S: InsettableShape>: ViewModifier {
 struct BoardField: ViewModifier {
   let mono: Bool
   let multiline: Bool
+  @Environment(Keyboard.self) private var keyboard
   @FocusState private var focused: Bool
 
   func body(content: Content) -> some View {
-    let vimMode: PromptMode? = focused && Keyboard.shared.preferences.vim ? TextVim.shared.mode : nil
+    let vimMode: PromptMode? = focused && keyboard.preferences.vim ? TextVim.shared.mode : nil
     let shape = RoundedRectangle(cornerRadius: FieldLook.radius, style: .continuous)
 
     HStack(alignment: multiline ? .bottom : .center, spacing: Space.sm) {
@@ -121,10 +125,11 @@ struct BoardEditor: ViewModifier {
   let prompt: String
   let empty: Bool
   let mono: Bool
+  @Environment(Keyboard.self) private var keyboard
   @FocusState private var focused: Bool
 
   func body(content: Content) -> some View {
-    let vimMode: PromptMode? = focused && Keyboard.shared.preferences.vim ? TextVim.shared.mode : nil
+    let vimMode: PromptMode? = focused && keyboard.preferences.vim ? TextVim.shared.mode : nil
     let shape = RoundedRectangle(cornerRadius: FieldLook.radius, style: .continuous)
 
     content

@@ -21,15 +21,14 @@ enum PaneLook {
 struct PaneRoot: View {
   let model: PaneModel
   @Environment(AppModel.self) private var app
+  @Environment(PaneStore.self) private var store
+  @Environment(Keyboard.self) private var keyboard
+  @Environment(VimFocus.self) private var vimFocus
   @State private var hovering = false
   @State private var width: Double?
   @State private var measured = WidthBox()
 
   var body: some View {
-    #if DEBUG
-      let _ = PaneMotionProbe.shared.bump("paneRoot")
-    #endif
-    let store = PaneStore.shared
     let floating = store.floats(model.id)
     let focused = store.leads(model.id)
     let dragging = !floating && PaneDrag.shared.item?.pane == model.id
@@ -39,8 +38,8 @@ struct PaneRoot: View {
       width ?? (floating ? nil : store.shown.frames(in: store.bounds).panes[model.id].map { Double($0.width) })
 
     VStack(spacing: 0) {
-      if !floating, !(focused && Keyboard.shared.focusing) {
-        PaneHeader(model: model, focused: focused, pointed: pointed(store))
+      if !floating, !(focused && keyboard.focusing) {
+        PaneHeader(model: model, focused: focused, pointed: hovering)
       }
 
       PaneBody(model: model, focused: focused, floating: floating)
@@ -54,7 +53,7 @@ struct PaneRoot: View {
     .overlay {
       if !floating { PaneEdge(focused: focused, jumped: store.vimJumped == model.id) }
     }
-    .vimFocusRing(!floating && VimFocus.shared.showsPaneBodyRing(for: .pane(model.id)), in: shape)
+    .vimFocusRing(!floating && vimFocus.showsPaneBodyRing(for: .pane(model.id)), in: shape)
     .paneWindow(model, floating: floating)
     .overlay { PanePulseEdge(pane: model.id, radius: radius) }
     .vimArea(.pane(model.id), dims: !floating)
@@ -66,7 +65,7 @@ struct PaneRoot: View {
     } action: {
       measured.value = $0
 
-      if !PaneStore.shared.isResizingDivider, width != $0 { width = $0 }
+      if !store.isResizingDivider, width != $0 { width = $0 }
     }
     .onChange(of: PaneDividerOverlay.shared.resizeRevision) {
       if let latest = measured.value, width != latest { width = latest }
@@ -79,14 +78,6 @@ struct PaneRoot: View {
     .accessibilityLabel(label(store))
     .accessibilityAddTraits(focused ? .isSelected : [])
     .modifier(FloatingPictureHost(floating: floating))
-  }
-
-  private func pointed(_ store: PaneStore) -> Bool {
-    #if DEBUG
-      if store.hoverForCapture == model.id { return true }
-    #endif
-
-    return hovering
   }
 
   private func label(_ store: PaneStore) -> String {
@@ -106,10 +97,11 @@ extension View {
 }
 
 private struct InspectorSurface: ViewModifier {
+  @Environment(PaneStore.self) private var store
   @Environment(\.paneModel) private var pane
 
   func body(content: Content) -> some View {
-    let floating = pane.map { PaneStore.shared.floats($0.id) } ?? true
+    let floating = pane.map { store.floats($0.id) } ?? true
 
     content.background {
       WindowBackdrop()
@@ -160,6 +152,7 @@ private struct PaneBody: View {
   let model: PaneModel
   let focused: Bool
   let floating: Bool
+  @Environment(PaneStore.self) private var store
 
   var body: some View {
     let replacing = model.replacing
@@ -173,7 +166,7 @@ private struct PaneBody: View {
       if replacing {
         PanePicker(model: model, focused: true)
           .onChange(of: focused) { _, now in
-            if !now { PaneStore.shared.keepContent(model.id) }
+            if !now { store.keepContent(model.id) }
           }
       }
     }
@@ -197,6 +190,7 @@ private struct PanePage: View {
   let model: PaneModel
   let floating: Bool
   @Environment(AppModel.self) private var app
+  @Environment(PaneStore.self) private var store
   @Environment(\.paneWidth) private var paneWidth
 
   var body: some View {
@@ -229,7 +223,7 @@ private struct PanePage: View {
 
   @ViewBuilder
   private func screen(_ route: Route) -> some View {
-    if route == .settings, !PaneStore.shared.ownsSidebar(model) {
+    if route == .settings, !store.ownsSidebar(model) {
       HStack(spacing: 0) {
         SettingsSidebar()
           .padding(.horizontal, Space.xs)
@@ -253,7 +247,6 @@ private struct PanePage: View {
     Binding {
       navigation.paths[place] ?? []
     } set: {
-      let store = PaneStore.shared
       let live =
         store.models[model.id] === model && store.floats(model.id) == floating
         && (floating || (store.chrome && store.shown.panes.contains(model.id)))

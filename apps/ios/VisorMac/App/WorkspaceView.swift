@@ -9,13 +9,7 @@ struct WorkspaceView: View {
   /// it straight after.
   @State private var windowShown = false
 
-  private var showingSignIn: Bool {
-    #if DEBUG
-      app.signedOut || DemoMode.panel?.hasPrefix("sign-in") == true
-    #else
-      app.signedOut
-    #endif
-  }
+  private var showingSignIn: Bool { app.signedOut }
 
   var body: some View {
     Group {
@@ -69,7 +63,10 @@ extension AppModel {
 private struct Workspace: View {
   @Environment(AppModel.self) private var app
   @Environment(DrawerWidths.self) private var drawers
-  @Bindable private var keyboard = Keyboard.shared
+  @Environment(Keyboard.self) private var keyboard
+  @Environment(PaneStore.self) private var paneStore
+  @Environment(VimFocus.self) private var vimFocus
+  @Environment(\.desktopLayout) private var desktopLayout
   @State private var settings = SettingsModel()
   // oxlint-disable-next-line visor/comments -- SwiftUI builds a page's whole view graph again each time it's shown anew
   /// The places shown last, newest last, whose pages stay built behind the shown one, so going back to one is instant.
@@ -83,10 +80,10 @@ private struct Workspace: View {
     #if DEBUG
       let _ = HitchMeter.body("Workspace")
     #endif
-    let docked = PaneStore.shared.docked.navigation
+    let docked = paneStore.docked.navigation
     let place = docked.shown(among: app.tabs)
     let stack = docked.paths[place] ?? []
-    let paneChrome = PaneStore.shared.chrome
+    let paneChrome = paneStore.chrome
 
     NavigationSplitView(
       columnVisibility: Binding {
@@ -146,13 +143,13 @@ private struct Workspace: View {
       // A page wider than the room it has would otherwise push the sidebar off the window's leading edge.
       .frame(minWidth: 0, maxWidth: .infinity)
       .onGeometryChange(for: Bool.self) {
-        $0.size.width < DesktopLayout.shared.asideBreakpoint
+        $0.size.width < desktopLayout.asideBreakpoint
       } action: {
         narrow = $0
       }
       .environment(\.toolbarNarrow, narrow)
       .id(app.server?.origin.absoluteString ?? "")
-      .vimFocusRing(!paneChrome && VimFocus.shared.showsPaneBodyRing(for: .content), radius: Space.md)
+      .vimFocusRing(!paneChrome && vimFocus.showsPaneBodyRing(for: .content), radius: Space.md)
       .vimArea(.content, dims: !paneChrome)
       .overlay { NewChatComposer().mounted(at: .overlays) }
       .paneHost { PaneArea().windowItems(app) }
@@ -187,7 +184,7 @@ private struct Workspace: View {
     .onChange(of: app.server?.origin) {
       kept = []
       HistorySnapshotCache.shared.clear()
-      for model in PaneStore.shared.models.values { model.history.forget() }
+      for model in paneStore.models.values { model.history.forget() }
     }
     .modifier(DockedSpot())
     .onGeometryChange(for: Double.self) {
@@ -200,7 +197,7 @@ private struct Workspace: View {
   }
 
   private var shownConversation: String? {
-    let docked = PaneStore.shared.docked.navigation
+    let docked = paneStore.docked.navigation
     let place = docked.shown(among: app.tabs)
 
     guard case .conversation(let key)? = (docked.paths[place] ?? []).last else { return nil }
@@ -214,9 +211,9 @@ private struct Workspace: View {
   // the window is drawn as panes and this stack is the one leaving.
   private func path(of place: Place, in navigation: Navigation) -> Binding<[Route]> {
     Binding {
-      PaneStore.shared.chrome ? [] : (navigation.paths[place] ?? [])
+      paneStore.chrome ? [] : (navigation.paths[place] ?? [])
     } set: {
-      if !PaneStore.shared.chrome, PaneStore.shared.docked.navigation === navigation,
+      if !paneStore.chrome, paneStore.docked.navigation === navigation,
         navigation.shown(among: app.tabs) == place
       {
         navigation.paths[place] = $0
@@ -227,27 +224,30 @@ private struct Workspace: View {
 
 private struct DockedSpot: ViewModifier {
   @Environment(AppModel.self) private var app
+  @Environment(PaneStore.self) private var paneStore
+  @Environment(Keyboard.self) private var keyboard
 
   func body(content: Content) -> some View {
-    let docked = PaneStore.shared.docked
-    let recording = !PaneStore.shared.chrome
+    let docked = paneStore.docked
+    let recording = !paneStore.chrome
 
     content
       .recordsHistory(docked, while: recording)
       .onChange(of: docked.navigation.spot(among: app.tabs), initial: true) { _, spot in
-        if !PaneStore.shared.chrome, !(spot.path.last?.isConversation ?? false) { Keyboard.shared.focusing = false }
+        if !paneStore.chrome, !(spot.path.last?.isConversation ?? false) { keyboard.focusing = false }
       }
   }
 }
 
 private struct SidebarLayerOverlay: View {
   @Environment(DrawerWidths.self) private var drawers
+  @Environment(Keyboard.self) private var keyboard
 
   var body: some View {
     let slide = drawers.slide
     let openWidth = drawers.navigationShown
-    let focusing = Keyboard.shared.focusing
-    let shown = Keyboard.shared.sidebarShown
+    let focusing = keyboard.focusing
+    let shown = keyboard.sidebarShown
 
     SidebarLayerHost(
       slide: slide, openWidth: openWidth, wingInteractive: shown, hidden: focusing
@@ -278,23 +278,34 @@ extension View {
   /// SwiftUI lists a window's toolbar items outer view first, and an overlay's after the content's, so declaring them
   /// in an overlay puts them after the page's own items, Talk last.
   fileprivate func windowItems(_ app: AppModel) -> some View {
+    modifier(WindowItems(app: app))
+  }
+}
+
+private struct WindowItems: ViewModifier {
+  let app: AppModel
+  @Environment(PaneStore.self) private var paneStore
+  @Environment(Keyboard.self) private var keyboard
+
+  func body(content: Content) -> some View {
     // oxlint-disable-next-line visor/comments -- SwiftUI toolbar ordering: the system title is the toolbar's flexible room
     // Pages title themselves with a toolbar item rather than the system title, which was the toolbar's flexible
     // room; declared outside the page, this room comes before the page's own items and keeps them trailing.
-    modifier(WindowLeadingToolbar(app: app))
+    content
+      .modifier(WindowLeadingToolbar(app: app))
       .overlay {
         Group {
           Color.clear
             .allowsHitTesting(false)
             .accessibilityHidden(true)
             .toolbar {
-              let docked = PaneStore.shared.docked.navigation
+              let docked = paneStore.docked.navigation
               let place = docked.shown(among: app.tabs)
               let path = docked.paths[place] ?? []
 
-              if Keyboard.shared.columns == .detailOnly {
+              if keyboard.columns == .detailOnly {
                 ToolbarItem(placement: .navigation) {
-                  Button("Show sidebar", systemImage: "sidebar.left") { Keyboard.shared.toggleSidebar() }
+                  Button("Show sidebar", systemImage: "sidebar.left") { keyboard.toggleSidebar() }
                     .labelStyle(QuietIconLabel())
                     .buttonStyle(QuietButtonStyle())
                     .font(.system(size: 16))
@@ -305,7 +316,7 @@ extension View {
                 .sharedBackgroundVisibility(.hidden)
               }
 
-              if path.last != .settings, !PaneStore.shared.chrome {
+              if path.last != .settings, !paneStore.chrome {
                 ToolbarItem(placement: .navigation) {
                   ToolbarOverview(place: path.last?.isConversation == true ? place.title : nil)
                     .vimControls(.topBar)
@@ -334,12 +345,13 @@ extension View {
 
 private struct WindowLeadingToolbar: ViewModifier {
   let app: AppModel
+  @Environment(PaneStore.self) private var paneStore
 
   func body(content: Content) -> some View {
     content.toolbar {
       // oxlint-disable-next-line visor/comments -- SwiftUI puts a navigation stack's own back button before every item
       // The stack's own back button would come before the room kept for the window's buttons, under them.
-      if let pop = popShown(app) {
+      if let pop = popShown(app, in: paneStore) {
         ToolbarItem(placement: .navigation) {
           Button("Back", systemImage: "chevron.left", action: pop)
             .buttonStyle(ToolbarButtonStyle(iconOnly: true))
@@ -358,11 +370,13 @@ private struct WindowLeadingToolbar: ViewModifier {
 
 private struct TrailingWindowTools: View {
   @Environment(DrawerWidths.self) private var drawers
+  @Environment(Keyboard.self) private var keyboard
+  @Environment(PaneStore.self) private var paneStore
 
   var body: some View {
     let showBell =
-      Keyboard.shared.focusing || !drawers.slide.columnOpen
-      || PaneStore.shared.sidebar.place == .code || DiffSidebarStore.shared.current != nil
+      keyboard.focusing || !drawers.slide.columnOpen
+      || paneStore.sidebar.place == .code || DiffSidebarStore.shared.current != nil
 
     HStack(spacing: Space.xs) {
       if showBell {
@@ -388,12 +402,11 @@ private struct ShownCommands: DynamicProperty {
 
 private struct PageKeys: ViewModifier {
   @Environment(AppModel.self) private var app
+  @Environment(Keyboard.self) private var keyboard
   @Environment(\.accessibilityReduceMotion) private var still
   private var shown = ShownCommands()
 
   func body(content: Content) -> some View {
-    let keyboard = Keyboard.shared
-
     content
       .overlay {
         ZStack {
@@ -413,12 +426,12 @@ private struct PageKeys: ViewModifier {
 
 private struct WindowKeys: ViewModifier {
   let shownConversation: String?
+  @Environment(Keyboard.self) private var keyboard
   private var shown = ShownCommands()
 
   init(shownConversation: String?) { self.shownConversation = shownConversation }
 
   func body(content: Content) -> some View {
-    let keyboard = Keyboard.shared
     let commands = shown.commands
 
     content
@@ -456,12 +469,12 @@ private struct KeysReach: Equatable {
 // oxlint-disable-next-line visor/comments -- a conversation opened from a place stands in for that place's page
 /// Pops the shown place's stack, when its top page has somewhere to go back to: a conversation opened straight from a
 /// place stands in for the place's own page.
-private func popShown(_ app: AppModel) -> (() -> Void)? {
-  let docked = PaneStore.shared.docked.navigation
+private func popShown(_ app: AppModel, in paneStore: PaneStore) -> (() -> Void)? {
+  let docked = paneStore.docked.navigation
   let place = docked.shown(among: app.tabs)
   let path = docked.paths[place] ?? []
 
-  guard let top = path.last, !(top.isConversation && path.first == top), !PaneStore.shared.chrome else { return nil }
+  guard let top = path.last, !(top.isConversation && path.first == top), !paneStore.chrome else { return nil }
 
   return { docked.paths[place]?.removeLast() }
 }

@@ -60,6 +60,7 @@ test("the board shows this instance's own pane first", async () => {
 
 test('connect forwards a native debugPort to the local desktop browser registry', () => {
   const seen: (string | undefined)[] = [];
+
   const own = {
     available: () => seen.length > 0,
     connect: (endpoint?: string) => {

@@ -45,7 +45,17 @@ struct DetailPage<Heading: View, Main: View, Aside: View>: View {
 
 extension View {
   func detailColumn(bottom: CGFloat = DesktopPage.bottom) -> some View {
-    frame(maxWidth: DesktopLayout.shared.pageWide, alignment: .topLeading)
+    modifier(DetailColumn(bottom: bottom))
+  }
+}
+
+private struct DetailColumn: ViewModifier {
+  let bottom: CGFloat
+  @Environment(\.desktopLayout) private var desktopLayout
+
+  func body(content: Content) -> some View {
+    content
+      .frame(maxWidth: desktopLayout.pageWide, alignment: .topLeading)
       .padding(.horizontal, Space.lg)
       .padding(.top, DesktopPage.top)
       .padding(.bottom, bottom)

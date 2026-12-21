@@ -469,10 +469,12 @@ test("the app's hourly pass closes a pruned chat's browser pane too", async () =
 
 test('pruning never runs a clean filter configured in the worktree', async () => {
   const app = await openApp();
+
   const { root, path: worktree } = await makeRepo({
     '.gitattributes': '* filter=a=b\n',
     'a.txt': 'one\n',
   });
+
   const marker = join(root, 'prune-filter-ran');
   const later = new Date(Date.now() + 60_000);
 

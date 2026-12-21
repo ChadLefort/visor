@@ -3,6 +3,7 @@ import VisorKit
 
 struct PullFilesColumn: View {
   @Environment(AppModel.self) private var app
+  @Environment(Keyboard.self) private var keyboard
   let model: PullFilesModel
   let detail: GithubPullDetail
   let layout: DiffLayout
@@ -43,7 +44,7 @@ struct PullFilesColumn: View {
       .overlay(alignment: .topLeading) {
         if !files.isEmpty {
           Button("Find files") { pickingFile = true }
-            .shortcut("app.find-files", in: Keyboard.shared.preferences.keys)
+            .shortcut("app.find-files", in: keyboard.preferences.keys)
             .opacity(0)
             .frame(width: 0, height: 0)
             .accessibilityHidden(true)

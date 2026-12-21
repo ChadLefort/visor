@@ -21,6 +21,8 @@ struct ModelPopover: View {
 
   @Environment(AppModel.self) private var app
   @Environment(SettingsModel.self) private var settings
+  @Environment(Keyboard.self) private var keyboard
+  @Environment(VimFocus.self) private var vimFocus
   @Environment(\.dismiss) private var dismiss
 
   var title = "Model"
@@ -151,7 +153,7 @@ struct ModelPopover: View {
   }
 
   private var searchField: some View {
-    let vimMode: PromptMode? = searchFocused && Keyboard.shared.preferences.vim ? TextVim.shared.mode : nil
+    let vimMode: PromptMode? = searchFocused && keyboard.preferences.vim ? TextVim.shared.mode : nil
     let shape = RoundedRectangle(cornerRadius: Space.xs, style: .continuous)
 
     return HStack(spacing: Space.xs) {
@@ -383,7 +385,7 @@ struct ModelPopover: View {
   }
 
   private func handleEscape() -> KeyPress.Result {
-    if searchFocused, Keyboard.shared.preferences.vim, TextVim.shared.mode == .insert {
+    if searchFocused, keyboard.preferences.vim, TextVim.shared.mode == .insert {
       return .ignored
     }
 
@@ -393,7 +395,7 @@ struct ModelPopover: View {
   }
 
   private func handleKey(_ press: KeyPress, in ids: [String]) -> KeyPress.Result {
-    let vim = Keyboard.shared.preferences.vim
+    let vim = keyboard.preferences.vim
 
     if press.modifiers == .control {
       switch press.characters.lowercased() {
@@ -419,14 +421,14 @@ struct ModelPopover: View {
     case "g":
       guard let first = ids.first else { return .ignored }
 
-      VimFocus.shared.keyboardActed(in: NSApp.keyWindow, lift: true)
+      vimFocus.keyboardActed(in: NSApp.keyWindow, lift: true)
       highlighted = first
 
       return .handled
     case "G":
       guard let last = ids.last else { return .ignored }
 
-      VimFocus.shared.keyboardActed(in: NSApp.keyWindow, lift: true)
+      vimFocus.keyboardActed(in: NSApp.keyWindow, lift: true)
       highlighted = last
 
       return .handled
@@ -437,7 +439,7 @@ struct ModelPopover: View {
   private func step(_ by: Int, in ids: [String]) -> KeyPress.Result {
     guard !ids.isEmpty else { return .ignored }
 
-    VimFocus.shared.keyboardActed(in: NSApp.keyWindow, lift: true)
+    vimFocus.keyboardActed(in: NSApp.keyWindow, lift: true)
     let at = highlighted.flatMap(ids.firstIndex(of:)) ?? (by > 0 ? -1 : ids.count)
 
     highlighted = ids[min(max(at + by, 0), ids.count - 1)]
@@ -456,6 +458,7 @@ private struct ModelPickerRow: View {
   let selectable: Bool
   let select: () -> Void
   let toggleStar: () -> Void
+  @Environment(VimFocus.self) private var vimFocus
 
   var body: some View {
     HStack(spacing: Space.xs) {
@@ -536,7 +539,7 @@ private struct ModelPickerRow: View {
     .padding(.trailing, Space.sm)
     .opacity(selectable ? 1 : 0.55)
     .rowHighlight(
-      chosen: isHighlighted, focused: isHighlighted && VimFocus.shared.showsRing, in: Rectangle()
+      chosen: isHighlighted, focused: isHighlighted && vimFocus.showsRing, in: Rectangle()
     )
     .accessibilityAddTraits(isCurrent ? .isSelected : [])
   }

@@ -39,13 +39,6 @@ struct MemoryView: View {
     .overlay { ResourceStatus(resource: overview, failure: "Couldn't load", ghosted: true) }
     .ringRefreshable { await overview.read(app.client) }
     .navigationDestination(item: $opened) { MemoryEntriesView(id: $0, overview: overview) }
-    #if DEBUG
-      // oxlint-disable-next-line visor/comments -- -VisorShow is passed by the screenshot capture scripts
-      // For screenshots: `-VisorShow memory-entries` opens the first memory's entries once they've loaded.
-      .onChange(of: overview.value?.memories.first?.id) { _, first in
-        if DemoMode.panel == "memory-entries", opened == nil { opened = first }
-      }
-    #endif
     .task {
       async let budgets: Void = settings.load()
 

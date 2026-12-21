@@ -8,6 +8,7 @@ struct MacGitCommitView: View {
   @State private var model: MacGitCommitModel
   @State private var visibleFiles: Set<String> = []
   @State private var pickingFile = false
+  @Environment(Keyboard.self) private var keyboard
   @Environment(\.conversationDrawer) private var conversationDrawer
   @AppStorage("conversation.drawer") private var drawerOpen = true
   @AppStorage("review.layout") private var layout = DiffLayout.unified
@@ -98,7 +99,7 @@ struct MacGitCommitView: View {
       // Quick file jump kept behind the find-files shortcut, matching the web.
       if !model.files.isEmpty {
         Button("Find files") { pickingFile = true }
-          .shortcut("app.find-files", in: Keyboard.shared.preferences.keys)
+          .shortcut("app.find-files", in: keyboard.preferences.keys)
           .opacity(0)
           .frame(width: 0, height: 0)
           .accessibilityHidden(true)

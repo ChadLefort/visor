@@ -42,7 +42,7 @@ file_length:
 custom_rules:
   raw_popover:
     name: Raw popover
-    regex: '\bpopover\((isPresented|item):'
+    regex: '\bpopover\([\s\n]*(isPresented|item):'
     match_kinds: identifier
     included: 'VisorMac/.*\.swift'
     excluded: '.*/PopoverKit\.swift'

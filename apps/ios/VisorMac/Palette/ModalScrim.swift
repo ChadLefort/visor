@@ -5,12 +5,12 @@ enum WindowModal: Equatable {
   case picture(fullScreen: Bool)
   case sheet
 
-  static func active(in app: AppModel) -> Self? {
+  static func active(in app: AppModel, keyboard: Keyboard) -> Self? {
     if PaneMap.shared.open { return .paneMap }
 
     if PictureLightbox.shared.isOpen { return .picture(fullScreen: PictureLightbox.shared.isFullScreen) }
 
-    if app.paletteOpen || Keyboard.shared.guideOpen { return .sheet }
+    if app.paletteOpen || keyboard.guideOpen { return .sheet }
 
     return nil
   }
@@ -62,9 +62,10 @@ extension View {
 
 private struct UnderModal: ViewModifier {
   @Environment(AppModel.self) private var app
+  @Environment(Keyboard.self) private var keyboard
 
   func body(content: Content) -> some View {
-    let blurred = WindowModal.active(in: app)?.blursContent == true
+    let blurred = WindowModal.active(in: app, keyboard: keyboard)?.blursContent == true
 
     content
       .blur(radius: blurred ? 6 : 0)
@@ -74,9 +75,10 @@ private struct UnderModal: ViewModifier {
 
 private struct SidebarModalScrim: ViewModifier {
   @Environment(AppModel.self) private var app
+  @Environment(Keyboard.self) private var keyboard
 
   func body(content: Content) -> some View {
-    let active = WindowModal.active(in: app)
+    let active = WindowModal.active(in: app, keyboard: keyboard)
 
     content
       .overlay {
@@ -90,7 +92,7 @@ private struct SidebarModalScrim: ViewModifier {
         case .sheet:
           ModalScrim(label: "Close") {
             app.paletteOpen = false
-            Keyboard.shared.guideOpen = false
+            keyboard.guideOpen = false
           }
           .transition(DeskMotion.scrim)
         case nil:
@@ -103,9 +105,10 @@ private struct SidebarModalScrim: ViewModifier {
 
 private struct ToolbarUnderModal: ViewModifier {
   @Environment(AppModel.self) private var app
+  @Environment(Keyboard.self) private var keyboard
 
   func body(content: Content) -> some View {
-    let active = WindowModal.active(in: app)
+    let active = WindowModal.active(in: app, keyboard: keyboard)
 
     content
       .opacity(active?.toolbarOpacity ?? 1)

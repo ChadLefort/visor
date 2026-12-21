@@ -9,6 +9,7 @@ struct GithubView: View {
   }
 
   @Environment(AppModel.self) private var app
+  @Environment(\.desktopLayout) private var desktopLayout
   @State private var list = GithubList()
   @State private var expandedStacks: [String: Bool] = [:]
   @State private var deploys = false
@@ -158,7 +159,7 @@ struct GithubView: View {
       }
     }
     .cardList()
-    .pageListColumn(width: DesktopLayout.shared.page, side: Space.lg)
+    .pageListColumn(width: desktopLayout.page, side: Space.lg)
     .contentMargins(.bottom, DesktopPage.bottom, for: .scrollContent)
     .ringRefreshable { if !deploying { await refresh() } }
     .focusSection()

@@ -7,6 +7,7 @@ struct InstanceSwitcherPopover: View {
 
   @Environment(AppModel.self) private var app
   @Environment(SettingsModel.self) private var settings
+  @Environment(VimFocus.self) private var vimFocus
   let members: [LinkMember]
   let shown: LinkMember
   let close: () -> Void
@@ -83,7 +84,7 @@ struct InstanceSwitcherPopover: View {
       }
       .padding(.horizontal, Space.md)
       .frame(height: 40)
-      .rowHighlight(chosen: active, focused: active && VimFocus.shared.showsRing)
+      .rowHighlight(chosen: active, focused: active && vimFocus.showsRing)
     }
     .buttonStyle(.plain)
     .accessibilityIdentifier("manage-instances")
@@ -345,6 +346,7 @@ private struct InstanceSwitcherRow: View {
   let row: InstanceRowModel
   let highlighted: Bool
   let action: () -> Void
+  @Environment(VimFocus.self) private var vimFocus
 
   var body: some View {
     if row.isDisabled {
@@ -356,7 +358,7 @@ private struct InstanceSwitcherRow: View {
     } else {
       Button(action: action) {
         content
-          .rowHighlight(chosen: highlighted, focused: highlighted && VimFocus.shared.showsRing)
+          .rowHighlight(chosen: highlighted, focused: highlighted && vimFocus.showsRing)
       }
       .buttonStyle(.plain)
       .optionalHelp(row.helpText)

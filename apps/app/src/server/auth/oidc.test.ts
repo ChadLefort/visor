@@ -1231,6 +1231,7 @@ it('redirects OIDC mobile sign-in to an explicit loopback callback for IPv4 and 
   idp.setIdentity({ sub: 'sub-other-9', email: 'other@idp.example', name: 'Wrong Account' });
 
   const begun = await approveLoopback(f, pkce.challenge, loopback);
+
   const denied = await finishAtProvider(
     f,
     idp,
@@ -1310,6 +1311,7 @@ it('sends a loopback sign-in to the owner for approval, and only that approval s
   const elsewhere = (await (await approveLoopback(f, pkce.challenge, loopback)).json()) as {
     url: string;
   };
+
   const unbound = await finishAtProvider(f, idp, new Response(), elsewhere.url);
 
   expect(new URL(unbound.headers.get('location')!).searchParams.get('claim')).toBeNull();

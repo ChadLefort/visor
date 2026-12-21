@@ -40,12 +40,13 @@ extension PageHistory: PaneValue {
 private struct PaneValued<Value: PaneValue>: ViewModifier {
   let path: WritableKeyPath<PaneValues, Value?>
   let value: Value?
+  @Environment(PaneStore.self) private var paneStore
   @Environment(\.paneModel) private var pane
   @Environment(\.placeBehind) private var behind
   @State private var page = UUID()
 
   func body(content: Content) -> some View {
-    let model = pane ?? PaneStore.shared.docked
+    let model = pane ?? paneStore.docked
 
     content
       .onChange(of: value?.stamp, initial: true) { give(model) }
@@ -251,6 +252,8 @@ enum PageToolsBuilder {
 
 private struct PageToolbar<Tools: PageTools>: ViewModifier {
   let tools: Tools
+  @Environment(Keyboard.self) private var keyboard
+  @Environment(PaneStore.self) private var paneStore
   @Environment(\.paneModel) private var pane
   @Environment(\.placeBehind) private var behind
 
@@ -262,7 +265,7 @@ private struct PageToolbar<Tools: PageTools>: ViewModifier {
       content
     } else {
       VStack(spacing: 0) {
-        if !Keyboard.shared.focusing || pane.map({ !PaneStore.shared.leads($0.id) }) == true {
+        if !keyboard.focusing || pane.map({ !paneStore.leads($0.id) }) == true {
           PageBar(leading: tools.bar(.leading), trailing: tools.bar(.trailing))
         }
 

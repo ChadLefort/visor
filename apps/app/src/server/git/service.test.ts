@@ -82,6 +82,7 @@ test('a clean filter whose name contains = never runs during status or diff', as
     '.gitattributes': '* filter=a=b\n',
     'a.txt': 'one\n',
   });
+
   const marker = join(root, 'equals-filter-ran');
   const { git } = gitPanel(join(root, 'passes'));
   const later = new Date(Date.now() + 60_000);

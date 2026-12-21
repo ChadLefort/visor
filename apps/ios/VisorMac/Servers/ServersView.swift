@@ -90,11 +90,6 @@ private struct ServersBoard: View {
     .task(id: feed.range) { await feed.followSystems(app) }
     .onChange(of: feed.range) { detailRange = feed.range }
     .task(id: mode) { if mode == .containers { await feed.followFleet(app) } }
-    #if DEBUG
-      // oxlint-disable-next-line visor/comments -- -VisorShow is passed by the screenshot capture tooling
-      // For screenshots: `-VisorShow containers` opens the Containers view.
-      .onAppear { if DemoMode.panel == "containers" { mode = .containers } }
-    #endif
   }
 
   private static let segmentsRoom: CGFloat = 1500
@@ -204,6 +199,7 @@ private struct SystemsGrid: View {
   static let columns = [GridItem(.adaptive(minimum: least), spacing: gap, alignment: .top)]
 
   @Environment(AppModel.self) private var app
+  @Environment(VimFocus.self) private var vimFocus
   @Environment(\.openURL) private var openURL
   @Environment(\.vimArea) private var area
   let overview: ServersOverview
@@ -286,7 +282,7 @@ private struct SystemsGrid: View {
     .boardCard()
     .overlay {
       if picked {
-        let vimRing = area.map { VimFocus.shared.showsRing(in: $0) } ?? VimFocus.shared.showsRing
+        let vimRing = area.map { vimFocus.showsRing(in: $0) } ?? vimFocus.showsRing
 
         RoundedRectangle(cornerRadius: Self.radius)
           .strokeBorder(vimRing ? Palette.blue : Palette.accent, lineWidth: VimFocusRing.shared.width)

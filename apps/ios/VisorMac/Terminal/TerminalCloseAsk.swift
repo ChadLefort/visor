@@ -13,9 +13,9 @@ extension View {
 
 private struct TerminalCloseAsk: ViewModifier {
   let pane: PaneID
+  @Environment(PaneStore.self) private var store
 
   func body(content: Content) -> some View {
-    let store = PaneStore.shared
     let asking = Binding {
       store.closing?.anchor == pane
     } set: { shown in
@@ -30,10 +30,9 @@ private struct TerminalCloseAsk: ViewModifier {
 
 private struct TerminalCloseQuestion: View {
   let closing: PaneClosing
+  @Environment(PaneStore.self) private var store
 
   var body: some View {
-    let store = PaneStore.shared
-
     PopoverPanel {
       VStack(alignment: .leading, spacing: Space.sm) {
         Text(question).font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.text)

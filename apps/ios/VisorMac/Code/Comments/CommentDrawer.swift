@@ -362,11 +362,6 @@ private struct CommentDrawer: ViewModifier {
       }
     }
     .animation(DeskMotion.fade, value: shown)
-    #if DEBUG
-      // oxlint-disable-next-line visor/comments -- -VisorShow is passed by the screenshot capture scripts
-      // For screenshots: `-VisorShow code-comments` opens the comment list.
-      .showsForCapture("code-comments", ready: editor.ready) { editor.listing = true }
-    #endif
   }
 
   private func close() {

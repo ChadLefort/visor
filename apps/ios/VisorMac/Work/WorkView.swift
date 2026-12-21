@@ -124,18 +124,6 @@ struct WorkView: View {
       }
     }
     .onChange(of: app.dashboard?.projects) { moves.settle() }
-    #if DEBUG
-      // oxlint-disable-next-line visor/comments -- -VisorShow is passed by the screenshot capture script; resizing closes popovers
-      // For screenshots: `-VisorShow edit-project` opens the first project's editor once the capture has sized the
-      // window, since resizing it closes a popover.
-      .task(id: board?.projects.first?.project) {
-        guard DemoMode.panel == "edit-project", let project = board?.projects.first?.project else { return }
-
-        try? await Task.sleep(for: .seconds(4))
-
-        if !Task.isCancelled { editing = project }
-      }
-    #endif
     .onChange(of: app.dashboard.map(RowMoves.Ordering.init)) { rows.settle($1) }
     .pageTools {
       // oxlint-disable-next-line visor/comments -- macOS popover placement near the window edge

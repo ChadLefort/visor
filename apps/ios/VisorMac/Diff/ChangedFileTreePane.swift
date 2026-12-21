@@ -92,6 +92,7 @@ private struct DiffSidebarModifier<File: ChangedFile>: ViewModifier {
   let commentCounts: [String: Int]
   let onSelect: (String) -> Void
 
+  @Environment(PaneStore.self) private var paneStore
   @Environment(\.paneModel) private var pane
   @Environment(\.vimCovered) private var covered
   @Environment(\.placeBehind) private var behind
@@ -108,7 +109,7 @@ private struct DiffSidebarModifier<File: ChangedFile>: ViewModifier {
   }
 
   private var active: Bool {
-    !covered && !behind && !files.isEmpty && PaneStore.shared.ownsSidebar(pane)
+    !covered && !behind && !files.isEmpty && paneStore.ownsSidebar(pane)
   }
 
   private var mappedFiles: [DiffSidebarFile] {
@@ -162,6 +163,7 @@ private struct DiffSidebarModifier<File: ChangedFile>: ViewModifier {
 struct ChangedFileTreePane: View {
   let content: DiffSidebarContent
   var area: VimArea = .sidebar
+  @Environment(VimFocus.self) private var vimFocus
 
   @State private var tree = FileTree(changed: [DiffSidebarFile]())
   @State private var byPath: [String: DiffSidebarFile] = [:]
@@ -190,9 +192,9 @@ struct ChangedFileTreePane: View {
     }
     .onChange(of: files, initial: true) { _, _ in syncTree() }
     .onChange(of: content.current) { _, next in
-      if let next, !VimFocus.shared.showsRing(in: area) { chosen = next }
+      if let next, !vimFocus.showsRing(in: area) { chosen = next }
     }
-    .onChange(of: VimFocus.shared.focusedArea) { _, focused in
+    .onChange(of: vimFocus.focusedArea) { _, focused in
       if focused == area, chosen == nil { chosen = content.current ?? rows.first?.path }
     }
   }
@@ -318,7 +320,7 @@ struct ChangedFileTreePane: View {
 
   private func folderRow(_ row: FileTree.Row) -> some View {
     let selected = chosen == row.path
-    let focused = selected && VimFocus.shared.showsRing(in: area)
+    let focused = selected && vimFocus.showsRing(in: area)
 
     return Button {
       chosen = row.path
@@ -363,7 +365,7 @@ struct ChangedFileTreePane: View {
   private func fileRow(_ row: FileTree.Row, file: DiffSidebarFile) -> some View {
     let active = file.path == content.current
     let keyed = chosen == row.path
-    let focused = keyed && VimFocus.shared.showsRing(in: area)
+    let focused = keyed && vimFocus.showsRing(in: area)
     let seen = content.viewed?.contains(file.path) ?? false
 
     return HStack(spacing: Space.xxs) {

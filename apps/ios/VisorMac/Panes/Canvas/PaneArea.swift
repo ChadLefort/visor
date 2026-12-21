@@ -16,10 +16,10 @@ extension View {
 
 private struct PaneHost<Panes: View>: ViewModifier {
   let panes: Panes
-  @State private var hosted = PaneStore.shared.chrome
+  @Environment(PaneStore.self) private var store
+  @State private var hosted = false
 
   func body(content: Content) -> some View {
-    let store = PaneStore.shared
     let asPanes = store.chrome || hosted
 
     Group {
@@ -33,12 +33,12 @@ private struct PaneHost<Panes: View>: ViewModifier {
     // oxlint-disable-next-line visor/comments -- NavigationSplitView pops the detail stack when sidebar selection changes on the same pass
     // Let the sidebar selection settle to the remaining pane before mounting the one-pane detail stack, or
     // NavigationSplitView's selection sync pops its pushed route back to root.
-    .onChange(of: store.chrome) { _, now in
+    .onChange(of: store.chrome, initial: true) { _, now in
       if now {
         hosted = true
       } else {
         Task { @MainActor in
-          if !PaneStore.shared.chrome { hosted = false }
+          if !store.chrome { hosted = false }
         }
       }
     }
@@ -62,13 +62,15 @@ private struct PaneHost<Panes: View>: ViewModifier {
 }
 
 struct PaneArea: View {
+  @Environment(PaneStore.self) private var store
+
   static func room(in size: CGSize) -> CGRect {
     CGRect(x: 0, y: 0, width: max(0, size.width - PaneFrames.gap), height: max(0, size.height - PaneFrames.gap))
   }
 
   var body: some View {
     Color.clear
-      .navigationTitle(PaneStore.shared.tabLabel(PaneStore.shared.shown))
+      .navigationTitle(store.tabLabel(store.shown))
       .toolbar(removing: .title)
       .toolbar {
         ToolbarItem(placement: .navigation) {
@@ -88,13 +90,10 @@ struct PaneArea: View {
 private struct PaneLayer: View {
   @Environment(AppModel.self) private var app
   @Environment(SettingsModel.self) private var settings
+  @Environment(PaneStore.self) private var store
   @Environment(\.rerunSetup) private var rerunSetup
 
   var body: some View {
-    #if DEBUG
-      let _ = PaneMotionProbe.shared.bump("paneLayer")
-    #endif
-    let store = PaneStore.shared
     let environment = PaneEnvironment(app: app, settings: settings, rerunSetup: rerunSetup)
 
     PaneWindowsAnchor(environment: environment)

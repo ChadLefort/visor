@@ -33,11 +33,12 @@ private struct RowHighlight<S: InsettableShape>: ViewModifier {
   let pressed: Bool
   let shape: S
   @State private var hovering = false
+  @Environment(VimFocus.self) private var vimFocus
   @Environment(\.vimArea) private var area
   @Environment(\.asideSections) private var aside
 
   func body(content: Content) -> some View {
-    let ring = focused ?? (chosen && (area.map { VimFocus.shared.showsRing(in: $0) } ?? VimFocus.shared.showsRing))
+    let ring = focused ?? (chosen && (area.map { vimFocus.showsRing(in: $0) } ?? vimFocus.showsRing))
     let active = chosen || ring
     let fill = Palette.text.opacity(pressed ? 0.1 : active ? 0.08 : hovering ? 0.04 : 0)
 

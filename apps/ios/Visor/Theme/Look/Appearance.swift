@@ -35,3 +35,7 @@ enum Appearance {
     Surfaces.wear(icon: name)
   }
 }
+
+extension EnvironmentValues {
+  @Entry var desktopLayout = DesktopLayout.shared
+}

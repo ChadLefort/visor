@@ -28,6 +28,7 @@ struct BoardSlider: View {
   @Binding var value: Double
   let range: ClosedRange<Double>
   var width: CGFloat = 260
+  @Environment(VimFocus.self) private var vimFocus
   @FocusState private var focused: Bool
 
   var body: some View {
@@ -54,7 +55,7 @@ struct BoardSlider: View {
     )
     .focusable()
     .focused($focused)
-    .vimFocusRing(focused && VimFocus.shared.showsRing, in: Capsule())
+    .vimFocusRing(focused && vimFocus.showsRing, in: Capsule())
     .onKeyPress(.leftArrow) { step(-1) }
     .onKeyPress(.rightArrow) { step(1) }
     .accessibilityElement()

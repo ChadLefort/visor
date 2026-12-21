@@ -2,10 +2,11 @@ import SwiftUI
 
 struct TalkButton: View {
   @Environment(AppModel.self) private var app
+  @Environment(TalkPanel.self) private var talkPanel
   private static let rim: CGFloat = 8
 
   var body: some View {
-    let open = TalkPanel.shared.drawer != nil
+    let open = talkPanel.drawer != nil
 
     Button {
       app.toggleTalkDrawer()

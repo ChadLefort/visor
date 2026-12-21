@@ -21,6 +21,7 @@ struct PanePickerRow: View {
   let entry: PanePickerEntry
   let title: AttributedString
   let lit: Bool
+  @Environment(VimFocus.self) private var vimFocus
 
   var body: some View {
     let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
@@ -47,7 +48,7 @@ struct PanePickerRow: View {
     .padding(.horizontal, 10)
     .frame(height: Self.height)
     .background(Palette.text.opacity(lit ? 0.06 : 0), in: shape)
-    .vimFocusRing(lit && VimFocus.shared.showsRing, in: shape)
+    .vimFocusRing(lit && vimFocus.showsRing, in: shape)
     .contentShape(shape)
     .opacity(entry.offered ? 1 : 0.4)
     .animation(DeskMotion.hover, value: lit)

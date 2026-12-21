@@ -13,11 +13,21 @@ private struct SceneRoot: ViewModifier {
   let app: AppModel
 
   func body(content: Content) -> some View {
+    let drawers = DrawerWidths.shared
+    let keyboard = Keyboard.shared
+
     content
       .environment(app)
-      .environment(DrawerWidths.shared)
+      .environment(drawers)
+      .environment(\.drawerSlide, drawers.slideState)
+      .environment(\.desktopLayout, DesktopLayout.shared)
+      .environment(keyboard)
+      .environment(VimFocus.shared)
+      .environment(MarkdownFocus.shared)
+      .environment(PaneStore.shared)
+      .environment(TalkPanel.shared)
       .tint(Palette.accent)
       .preferredColorScheme(ThemeStore.shared.theme.light ? .light : .dark)
-      .onChange(of: app.dashboard?.keyPreferences, initial: true) { Keyboard.shared.load(app.dashboard) }
+      .onChange(of: app.dashboard?.keyPreferences, initial: true) { keyboard.load(app.dashboard) }
   }
 }

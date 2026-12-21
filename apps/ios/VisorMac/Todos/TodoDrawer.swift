@@ -3,6 +3,7 @@ import VisorKit
 
 struct TodoDrawer: View {
   @Environment(AppModel.self) private var app
+  @Environment(Keyboard.self) private var keyboard
   @State private var draft: TodoDraft
   @State private var deleting = false
   @FocusState private var titleFocused: Bool
@@ -18,7 +19,7 @@ struct TodoDrawer: View {
       DrawerHeader {
         TodoCheck(todo: app.dashboard?.todos?.first { $0.id == draft.todo.id } ?? draft.todo)
       } title: {
-        let vimMode: PromptMode? = titleFocused && Keyboard.shared.preferences.vim ? TextVim.shared.mode : nil
+        let vimMode: PromptMode? = titleFocused && keyboard.preferences.vim ? TextVim.shared.mode : nil
 
         HStack(spacing: Space.sm) {
           TextField("Title", text: $draft.title, axis: .vertical)

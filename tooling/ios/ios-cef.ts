@@ -23,6 +23,7 @@ const HELPERS = [
 
 const run = async (cmd: string[]) => {
   const proc = Bun.spawn(cmd, { stdout: 'pipe', stderr: 'pipe' });
+
   const [stdout, stderr, code] = await Promise.all([
     new Response(proc.stdout).text(),
     new Response(proc.stderr).text(),
@@ -39,6 +40,7 @@ const run = async (cmd: string[]) => {
 const exists = async (path: string) => {
   try {
     await lstat(path);
+
     return true;
   } catch {
     return false;
@@ -53,6 +55,7 @@ const locateElectrobunCef = async () => {
 
   if (await exists(releasesDir)) {
     const entries = (await readdir(releasesDir)).sort().reverse();
+
     for (const entry of entries) {
       const root = join(releasesDir, entry, 'macos-arm64');
       const versionFile = join(root, 'api/shared/cef-version.ts');
@@ -62,6 +65,7 @@ const locateElectrobunCef = async () => {
         const text = await readFile(versionFile, 'utf8');
         const cef = /CEF_VERSION\s*=\s*[`'"]([^`'"]+)[`'"]/.exec(text)?.[1];
         const chromium = /CHROMIUM_VERSION\s*=\s*[`'"]([^`'"]+)[`'"]/.exec(text)?.[1];
+
         if (cef && chromium) version = `${cef}+chromium-${chromium}`;
       }
 
@@ -82,6 +86,7 @@ const ensureCefDistribution = async (version: string) => {
   if (await exists(includeDir)) return cacheDir;
 
   await mkdir(cacheDir, { recursive: true });
+
   const encoded = encodeURIComponent(version);
   const url = `https://cef-builds.spotifycdn.com/cef_binary_${encoded}_macosarm64_minimal.tar.bz2`;
   const archive = join(cacheDir, 'cef.tar.bz2');
@@ -95,6 +100,7 @@ const ensureCefDistribution = async (version: string) => {
 
 const compileArtifacts = async (cefRoot: string, outDir: string) => {
   await mkdir(outDir, { recursive: true });
+
   const dylib = join(outDir, 'libVisorCEF.dylib');
   const helper = join(outDir, 'visor-cef-helper');
 
@@ -143,29 +149,37 @@ const installCefIntoApp = async (app: string, identity: string) => {
   const { dylib, helper } = await compileArtifacts(distDir, buildDir);
 
   const info = await readInfoPlist(join(app, 'Contents/Info.plist'));
+
   const bundleId =
     typeof info?.CFBundleIdentifier === 'string' ? info.CFBundleIdentifier : undefined;
+
   const appName =
     typeof info?.CFBundleExecutable === 'string' ? info.CFBundleExecutable : 'VisorMac';
+
   const appVersion =
     typeof info?.CFBundleShortVersionString === 'string' ? info.CFBundleShortVersionString : '1.0';
+
   const buildVersion = typeof info?.CFBundleVersion === 'string' ? info.CFBundleVersion : '1';
 
   if (!bundleId) throw new Error(`Missing CFBundleIdentifier in ${app}`);
 
   const frameworks = join(app, 'Contents/Frameworks');
+
   await mkdir(frameworks, { recursive: true });
 
   const destFramework = join(frameworks, CEF_FRAMEWORK);
+
   await rm(destFramework, { recursive: true, force: true });
   // APFS clone avoids copying 276 MB on local dev builds.
   await run(['cp', '-cR', frameworkSrc, destFramework]);
   await keepEnglishLocales(destFramework);
 
   const destDylib = join(frameworks, 'libVisorCEF.dylib');
+
   await copyFile(dylib, destDylib);
 
   const helperApps: string[] = [];
+
   for (const [variant, suffix] of HELPERS) {
     const helperName = `${appName} Helper${variant}`;
     const helperApp = join(frameworks, `${helperName}.app`);
@@ -189,22 +203,29 @@ const installCefIntoApp = async (app: string, identity: string) => {
 
   const sign = async (target: string, withEntitlements = false) => {
     const args = ['codesign', '--force', '--sign', identity, '--options', 'runtime'];
+
     // Notarization rejects code without a secure timestamp; ad hoc signatures can't carry one.
     if (identity !== '-') args.push('--timestamp');
+
     if (withEntitlements) args.push('--entitlements', ENTITLEMENTS);
+
     args.push(target);
     await run(args);
   };
 
   const libsDir = join(destFramework, 'Libraries');
+
   if (await exists(libsDir)) {
     for (const file of await readdir(libsDir)) {
       if (file.endsWith('.dylib')) await sign(join(libsDir, file));
     }
   }
+
   await sign(destFramework);
   await sign(destDylib);
+
   for (const helperApp of helperApps) await sign(helperApp, true);
+
   await sign(app, true);
   await run(['codesign', '--verify', '--deep', '--strict', app]);
 
@@ -225,5 +246,6 @@ if (import.meta.main) {
   }
 
   const result = await installCefIntoApp(resolve(app), identity);
+
   console.log(JSON.stringify(result, null, 2));
 }

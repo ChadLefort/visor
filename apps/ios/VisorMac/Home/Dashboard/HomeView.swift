@@ -4,7 +4,7 @@ import VisorKit
 struct HomeView: View {
   @Environment(AppModel.self) private var app
   @State private var edits = HomeEdits()
-  @State private var customizing = Self.customizingAtLaunch
+  @State private var customizing = false
   @State private var reorder = Reorder()
   @State private var composer: CGFloat = 0
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
@@ -186,12 +186,4 @@ struct HomeView: View {
         .keyboardShortcut(.cancelAction)
     }
   }
-
-  #if DEBUG
-    // oxlint-disable-next-line visor/comments -- launch argument read by the screenshot capture scripts
-    /// For screenshots: `-customizeHome YES` opens Home in Customize.
-    private static var customizingAtLaunch: Bool { UserDefaults.standard.bool(forKey: "customizeHome") }
-  #else
-    private static let customizingAtLaunch = false
-  #endif
 }

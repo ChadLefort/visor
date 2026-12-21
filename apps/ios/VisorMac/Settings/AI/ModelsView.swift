@@ -3,6 +3,7 @@ import VisorKit
 
 struct ModelsView: View {
   @Environment(AppModel.self) private var app
+  @Environment(\.desktopLayout) private var desktopLayout
   let store: SettingsStore
   @State private var picker = PickerModels()
 
@@ -12,7 +13,7 @@ struct ModelsView: View {
         LabeledContent {
           ModelMenu(
             title: "Default model", purpose: "For new tasks and chats", none: "Use default model",
-            captureKey: "settings-model", selection: defaultModel)
+            selection: defaultModel)
         } label: {
           Text("Default model")
           Text(savedModel?.rawValue ?? "Visor's default")
@@ -69,7 +70,7 @@ struct ModelsView: View {
       if !store.pending.isEmpty {
         SaveBar(count: store.pending.count, discard: store.discard) { await store.save(app.queries) }
           .padding(.bottom, Space.md)
-          .frame(maxWidth: DesktopLayout.shared.pageWidth)
+          .frame(maxWidth: desktopLayout.pageWidth)
       }
     }
     .onDisappear { store.discard() }
@@ -237,7 +238,6 @@ private struct ModelMenu: View {
   let title: String
   var purpose: String?
   let none: String
-  var captureKey: String?
   @Binding var selection: ModelReference?
   @State private var open = false
 
@@ -267,8 +267,5 @@ private struct ModelMenu: View {
         showsManageLink: false
       )
     }
-    #if DEBUG
-      .showsForCapture(captureKey ?? "") { if captureKey != nil { open = true } }
-    #endif
   }
 }

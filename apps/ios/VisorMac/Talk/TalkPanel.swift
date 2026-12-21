@@ -59,25 +59,6 @@ final class TalkPanel {
     return NSRect(
       x: area.midX - size.width / 2, y: area.minY + lift - margin, width: size.width, height: size.height)
   }
-
-  #if DEBUG
-    // oxlint-disable-next-line visor/comments -- launch argument read by the screenshot capture script
-    /// `-openTalk listener` (or YES) floats the listener once the app has signed in, `-openTalk drawer` opens
-    /// the drawer, and `-openTalk typing` opens it on its Type field, so a capture can show them.
-    static let openingForCapture = UserDefaults.standard.string(forKey: "openTalk")
-
-    static func openForCapture() {
-      guard let open = openingForCapture else { return }
-
-      TalkHotKey.labelForCapture()
-
-      Task {
-        while AppModel.shared.signedOut || AppModel.shared.connecting { try? await Task.sleep(for: .milliseconds(200)) }
-
-        if open == "drawer" || open == "typing" { AppModel.shared.openMascot() } else { AppModel.shared.listen() }
-      }
-    }
-  #endif
 }
 
 // oxlint-disable-next-line visor/comments -- AppKit non-activating panel takes clicks without the keyboard
@@ -106,10 +87,11 @@ private final class ListenerPanel: NSPanel {
 
 private struct ListenerRoot: View {
   @Environment(AppModel.self) private var app
+  @Environment(TalkPanel.self) private var talkPanel
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
-    let request = TalkPanel.shared.listener
+    let request = talkPanel.listener
 
     ZStack(alignment: .bottom) {
       if let request, !app.signedOut {

@@ -537,10 +537,6 @@ extension PaneCanvasView {
   @objc private func tick(_ displayLink: CADisplayLink) {
     guard var run else { return }
 
-    #if DEBUG
-      PaneMotionProbe.shared.bump("canvasTick")
-    #endif
-
     let start = run.started ?? displayLink.timestamp
 
     if run.started == nil {

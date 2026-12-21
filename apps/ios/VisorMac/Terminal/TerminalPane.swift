@@ -9,13 +9,15 @@ struct TerminalPane: View {
   var onFocus: (() -> Void)?
   var onNavigate: ((PaneSide) -> Bool)?
   @Environment(AppModel.self) private var app
+  @Environment(Keyboard.self) private var keyboard
+  @Environment(PaneStore.self) private var paneStore
   @Environment(\.paneModel) private var pane
 
   var body: some View {
     @Bindable var model = model
     let keyed =
-      active && !PaneMap.shared.open && !app.paletteOpen && !Keyboard.shared.guideOpen && app.compose == nil
-      && PaneStore.shared.closing == nil && PaneStore.shared.renamingTab == nil
+      active && !PaneMap.shared.open && !app.paletteOpen && !keyboard.guideOpen && app.compose == nil
+      && paneStore.closing == nil && paneStore.renamingTab == nil
 
     Group {
       if let session = model.session {
@@ -49,6 +51,7 @@ private struct TerminalFailureView: View {
   let model: TerminalPaneModel
   let message: String
   @Environment(AppModel.self) private var app
+  @Environment(PaneStore.self) private var paneStore
   @State private var detached: [PaneShell] = []
 
   var body: some View {
@@ -89,8 +92,8 @@ private struct TerminalFailureView: View {
 
               Button("End") {
                 Task {
-                  await PaneStore.shared.endShell(shell.id)
-                  detached = await PaneStore.shared.detachedShells()
+                  await paneStore.endShell(shell.id)
+                  detached = await paneStore.detachedShells()
                 }
               }
               .buttonStyle(BoardButtonStyle(height: 26))
@@ -105,7 +108,7 @@ private struct TerminalFailureView: View {
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .task { detached = await PaneStore.shared.detachedShells() }
+    .task { detached = await paneStore.detachedShells() }
   }
 }
 
@@ -124,6 +127,8 @@ private struct TerminalNotice: View {
   let model: TerminalPaneModel
   let session: TerminalSession
   let active: Bool
+  @Environment(Keyboard.self) private var keyboard
+  @Environment(PaneStore.self) private var paneStore
   @Environment(\.paneModel) private var pane
   @Environment(\.paneWidth) private var paneWidth
 
@@ -165,7 +170,7 @@ private struct TerminalNotice: View {
   }
 
   private var endedButtons: some View {
-    let keys = Keyboard.shared.preferences.keys
+    let keys = keyboard.preferences.keys
 
     return HStack(spacing: Space.xs) {
       Button {
@@ -182,7 +187,7 @@ private struct TerminalNotice: View {
 
       if let pane {
         Button {
-          PaneStore.shared.close(pane.id)
+          paneStore.close(pane.id)
         } label: {
           HStack(spacing: Space.xs) {
             Text("Close Pane").fixedSize()

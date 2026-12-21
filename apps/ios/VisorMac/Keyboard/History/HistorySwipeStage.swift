@@ -85,9 +85,6 @@ final class HistorySwipeStageView: NSView {
   var topSnapshot: HistorySnapshot?
   var underSnapshot: HistorySnapshot?
   var lastChevronKey: String?
-  #if DEBUG
-    var frameLog = HistorySwipeFrameLog()
-  #endif
 
   init(pane: PaneID) {
     self.pane = pane
@@ -176,13 +173,6 @@ final class HistorySwipeStageView: NSView {
     } else {
       applySheets(topX: startTopX, direction: direction, hasDestination: hasDestination, armed: false)
     }
-
-    #if DEBUG
-      frameLog.begin(
-        kind: hasDestination ? "interactive" : "rubberband", direction: direction,
-        hasSnapshot: destination != nil, size: bounds.size, scale: window?.backingScaleFactor ?? 1)
-      startLink()
-    #endif
   }
 
   func updateInteractive(rawTranslation: CGFloat, armed: Bool, hapticFired: Bool = false) {
@@ -209,10 +199,6 @@ final class HistorySwipeStageView: NSView {
           currentTopX: topX, progress: 0, armed: armed))
       applySheets(topX: topX, direction: state.direction, hasDestination: state.hasDestination, armed: armed)
     }
-
-    #if DEBUG
-      if hapticFired { frameLog.hapticFired = true }
-    #endif
   }
 
   func finishInteractive(commit: Bool, velocity: CGFloat, onCommit: (() -> Void)?) {
@@ -220,10 +206,6 @@ final class HistorySwipeStageView: NSView {
 
     let width = max(bounds.width, 1)
     let committing = commit && state.hasDestination
-
-    #if DEBUG
-      if state.hasDestination { frameLog.kind = committing ? "interactive-commit" : "interactive-cancel" }
-    #endif
 
     if state.reduceMotion {
       let currentAlpha = Float(1 - state.progress * 0.85)
@@ -269,12 +251,6 @@ final class HistorySwipeStageView: NSView {
       direction: direction, current: current, destination: destination, hasDestination: true,
       reduceMotion: reduceMotion)
     showStage()
-
-    #if DEBUG
-      frameLog.begin(
-        kind: reduceMotion ? "reduce-motion" : "triggered", direction: direction,
-        hasSnapshot: destination != nil, size: bounds.size, scale: window?.backingScaleFactor ?? 1)
-    #endif
 
     if reduceMotion {
       applyCrossfade(topOpacity: 1)

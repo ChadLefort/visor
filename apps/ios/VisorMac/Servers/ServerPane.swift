@@ -71,12 +71,6 @@ struct ServerPane: View {
     }
     .scrollEdgeFades()
     .ringRefreshable { await load() }
-    #if DEBUG
-      // oxlint-disable-next-line visor/comments -- -VisorShow is passed by the screenshot capture tooling
-      // For screenshots: `-VisorShow server-containers` keeps the pane at its foot, where the containers are.
-      .defaultScrollAnchor(DemoMode.panel == "server-containers" ? .bottom : nil)
-      .defaultScrollAnchor(DemoMode.panel == "server-containers" ? .bottom : nil, for: .sizeChanges)
-    #endif
     .task(id: range) { await reading.watch() }
   }
 

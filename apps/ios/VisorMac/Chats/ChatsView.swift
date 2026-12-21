@@ -102,13 +102,6 @@ struct ChatsView: View {
       }
     }
     .onChange(of: app.dashboard.map(RowMoves.Ordering.init)) { moves.settle($1) }
-    #if DEBUG
-      // oxlint-disable-next-line visor/comments -- -VisorShow is passed by the screenshot capture scripts
-      // For screenshots: `-VisorShow archived` opens the archive once the dashboard has loaded.
-      .onChange(of: app.dashboard == nil, initial: true) { _, loading in
-        if DemoMode.panel == "archived", !loading, app.path.isEmpty { showArchived() }
-      }
-    #endif
     .pageTools {
       // oxlint-disable-next-line visor/comments -- AppKit popovers anchored at the toolbar's trailing edge open past the window
       // The filter before the search field, so its popover opens inside the window rather than past its edge.

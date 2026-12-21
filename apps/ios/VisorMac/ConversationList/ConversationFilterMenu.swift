@@ -7,9 +7,6 @@ struct ConversationFilterMenu: View {
   @Binding var chosen: Set<String>
   @State private var open = false
   @State private var keyed: String?
-  #if DEBUG
-    @State private var place = CGRect.zero
-  #endif
   private static let clear = "clear"
   private static let oneColumn = 8
 
@@ -48,23 +45,6 @@ struct ConversationFilterMenu: View {
         columns.flatMap { $0 }.flatMap { $0.choices.filter { !$0.disabled }.map(\.id) } + clearKey,
         highlighted: $keyed, choose: toggle)
     }
-    #if DEBUG
-      // oxlint-disable-next-line visor/comments -- -VisorShow is passed by the screenshot capture script
-      // For screenshots: `-VisorShow filter` opens the popover once the button has held still a moment, since a
-      // capture resizes the window and moving the button closes its popover.
-      .onGeometryChange(for: CGRect.self) {
-        $0.frame(in: .global)
-      } action: {
-        place = $0
-      }
-      .task(id: place) {
-        guard DemoMode.panel == "filter" else { return }
-
-        try? await Task.sleep(for: .seconds(1))
-
-        if !Task.isCancelled { open = true }
-      }
-    #endif
   }
 
   private func section(_ heading: ConversationFilters.Heading) -> some View {

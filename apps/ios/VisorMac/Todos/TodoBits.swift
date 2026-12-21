@@ -28,6 +28,7 @@ struct TodoCheck: View {
 
 struct TodoCapture: View {
   @Environment(AppModel.self) private var app
+  @Environment(Keyboard.self) private var keyboard
   var withLinks = false
   var inset = false
   @State private var text = ""
@@ -40,7 +41,7 @@ struct TodoCapture: View {
 
   var body: some View {
     let shape = RoundedRectangle(cornerRadius: inset ? 8 : 12)
-    let vimMode: PromptMode? = focused && Keyboard.shared.preferences.vim ? TextVim.shared.mode : nil
+    let vimMode: PromptMode? = focused && keyboard.preferences.vim ? TextVim.shared.mode : nil
 
     HStack(spacing: Space.sm) {
       if withLinks { addButton }
@@ -140,7 +141,7 @@ struct TodoCapture: View {
       text = ""
       links = TodoLinks()
       focused = true
-      if Keyboard.shared.preferences.vim { Task { TextVim.shared.resetToInsert() } }
+      if keyboard.preferences.vim { Task { TextVim.shared.resetToInsert() } }
     }
   }
 }

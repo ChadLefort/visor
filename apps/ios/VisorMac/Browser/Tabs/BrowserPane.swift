@@ -57,13 +57,6 @@ struct BrowserPaneView: View {
     )
     .accessibilityElement(children: .contain)
     .accessibilityLabel("Browser")
-    #if DEBUG
-      .task(id: model.conversation) {
-        guard model.conversation != nil else { return }
-
-        await drivePicker(session)
-      }
-    #endif
   }
 
   private func status(_ tab: BrowserTab) -> String? {
@@ -71,36 +64,6 @@ struct BrowserPaneView: View {
 
     return session.picker?.problem ?? tab.notice
   }
-
-  #if DEBUG
-    // oxlint-disable-next-line visor/comments -- -browserPickTake and -browserPick are passed by the screenshot capture scripts
-    /// Picks and points for `-browserPickTake` and `-browserPick` once the page has loaded, polling, since a capture has
-    /// no pointer to wait on.
-    private func drivePicker(_ session: BrowserSession) async {
-      guard BrowserLaunch.take != nil || BrowserLaunch.hover != nil else { return }
-
-      for _ in 0..<150 {
-        if let tab = session.shown, tab.address != nil, !tab.loading, tab.progress >= 1 {
-          session.picker?.toggleElements(in: tab)
-
-          if let take = BrowserLaunch.take { await point(at: take, take: true, in: tab) }
-          if let hover = BrowserLaunch.hover { await point(at: hover, take: false, in: tab) }
-
-          return
-        }
-
-        do { try await Task.sleep(for: .milliseconds(200)) } catch { return }
-      }
-    }
-
-    private func point(at selector: String, take: Bool, in tab: BrowserTab) async {
-      for _ in 0..<150 {
-        if await ElementPicker.point(at: selector, take: take, in: tab) { return }
-
-        do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
-      }
-    }
-  #endif
 
   private func statusLine(_ text: String) -> some View {
     Text(text)

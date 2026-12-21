@@ -579,6 +579,7 @@ test('looking at a peer run never runs a clean filter configured in its workspac
   if (!serve) throw new Error('Mac is not open.');
 
   const body = JSON.stringify({ action: 'look', origin: 'PROJ-1', run: run?.key ?? '' });
+
   const response = await serve(
     new Request(`${MAC}${LINK_RUN_PATH}`, {
       method: 'POST',

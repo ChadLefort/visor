@@ -4,6 +4,7 @@ import VisorKit
 struct ConversationDiffScreen: View {
   let git: GitModel
   let diff: EditorBridge
+  @Environment(Keyboard.self) private var keyboard
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var sending = false
   @State private var pickingFile = false
@@ -29,7 +30,7 @@ struct ConversationDiffScreen: View {
       .overlay(alignment: .topLeading) {
         if diff.ready, !files.isEmpty {
           Button("Find files") { pickingFile = true }
-            .shortcut("app.find-files", in: Keyboard.shared.preferences.keys)
+            .shortcut("app.find-files", in: keyboard.preferences.keys)
             .opacity(0)
             .frame(width: 0, height: 0)
             .accessibilityHidden(true)
@@ -98,9 +99,6 @@ struct ConversationDiffItems: PageTools {
             diff.compare(DiffChangesReport.commitScope($0.id))
           }
         }
-        #if DEBUG
-          .showsForCapture("commits") { comparing = true }
-        #endif
 
         Toggle("Details", systemImage: "sidebar.right", isOn: $drawerOpen)
           .hint(drawerOpen ? "Hide details" : "Show details", action: "app.details")

@@ -24,6 +24,7 @@ struct FloatingPictureHost: ViewModifier {
 
 private struct PictureLightboxHost: View {
   @Environment(AppModel.self) private var app
+  @Environment(Keyboard.self) private var keyboard
   @State private var hostWindow = PictureAnchorBox()
 
   var body: some View {
@@ -36,7 +37,7 @@ private struct PictureLightboxHost: View {
       }
     }
     .background { HostWindowProbe(box: hostWindow) }
-    .onChange(of: app.paletteOpen || Keyboard.shared.guideOpen || PaneMap.shared.open) { _, covered in
+    .onChange(of: app.paletteOpen || keyboard.guideOpen || PaneMap.shared.open) { _, covered in
       if covered, lightbox.isOpen { lightbox.close() }
     }
     .onDisappear {

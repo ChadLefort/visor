@@ -7,16 +7,7 @@ struct BotPage: View {
   }
 
   @Environment(AppModel.self) private var app
-  @State private var tab: Tab
-
-  init() {
-    #if DEBUG
-      // oxlint-disable-next-line visor/comments -- -botTab is passed by the screenshot capture scripts
-      _tab = State(initialValue: UserDefaults.standard.string(forKey: "botTab").flatMap(Tab.init) ?? .crons)
-    #else
-      _tab = State(initialValue: .crons)
-    #endif
-  }
+  @State private var tab = Tab.crons
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -38,9 +29,6 @@ struct BotPage: View {
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
-      #if DEBUG
-        .debugScrollOffset()
-      #endif
     }
     .pageTitle("Bot")
   }

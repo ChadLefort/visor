@@ -170,15 +170,3 @@ struct BrowserReach {
   let client: VisorClient
   let linkedHosts: Set<String>
 }
-
-#if DEBUG
-  // oxlint-disable-next-line visor/comments -- launch arguments passed by the screenshot capture scripts
-  /// For screenshots: `-openBrowser URL` opens the pane beside the conversation shown on that page, `-browserPickTake
-  /// SELECTOR` picks that element into the draft once it loads, and `-browserPick SELECTOR` leaves pick mode on with the
-  /// element highlighted, both through the picker's own pointer path.
-  enum BrowserLaunch {
-    static let url = UserDefaults.standard.string(forKey: "openBrowser").flatMap(URL.init(string:))
-    static let take = UserDefaults.standard.string(forKey: "browserPickTake")
-    static let hover = UserDefaults.standard.string(forKey: "browserPick")
-  }
-#endif

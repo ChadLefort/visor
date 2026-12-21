@@ -403,34 +403,6 @@ final class PaneDrag {
     origin = nil
     outside = false
   }
-
-  #if DEBUG
-    // oxlint-disable-next-line visor/comments -- -paneState is passed by the screenshot capture scripts
-    /// For screenshots: a place held over one side of a pane, or of the whole layout with no pane, as a drag off the
-    /// rail leaves it.
-    func pose(_ place: Place, over pane: PaneID?, _ side: PaneSide) {
-      guard let frame = pane.map({ store.shown.frames(in: store.bounds).panes[$0] }) ?? store.bounds else { return }
-
-      stopSettling()
-      cancelled = false
-
-      let across = side.axis == .row ? frame.width : frame.height
-      let depth =
-        pane == nil
-        ? PaneDrop.edgeReach / 2
-        : min(max(across / 4, PaneDrop.zoneDepth.lowerBound), PaneDrop.zoneDepth.upperBound) * 0.75
-      let point =
-        switch side {
-        case .left: CGPoint(x: frame.minX + depth, y: frame.minY + frame.height * 0.6)
-        case .right: CGPoint(x: frame.maxX - depth, y: frame.minY + frame.height * 0.6)
-        case .up: CGPoint(x: frame.minX + frame.width * 0.6, y: frame.minY + depth)
-        case .down: CGPoint(x: frame.minX + frame.width * 0.6, y: frame.maxY - depth)
-        }
-
-      setPointer(CGPoint(x: store.area.minX + point.x, y: store.area.minY + point.y))
-      aim(PaneDragItem(place: place), at: point)
-    }
-  #endif
 }
 
 extension PaneStore {

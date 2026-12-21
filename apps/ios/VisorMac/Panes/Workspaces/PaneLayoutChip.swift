@@ -2,11 +2,12 @@ import SwiftUI
 import VisorKit
 
 struct PaneLayoutChip: View {
+  @Environment(PaneStore.self) private var store
+  @Environment(Keyboard.self) private var keyboard
   @State private var hovered = false
 
   var body: some View {
-    let store = PaneStore.shared
-    let key = Keyboard.shared.preferences.keys.labels("panes.map").first
+    let key = keyboard.preferences.keys.labels("panes.map").first
     let tip = ["Panes", key].compactMap(\.self).joined(separator: " ")
 
     Button {

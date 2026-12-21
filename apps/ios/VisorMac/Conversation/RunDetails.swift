@@ -92,9 +92,6 @@ struct RunDetails: View {
             .foregroundStyle(Palette.accent)
             .drawerRow()
             .anchoredPopover(isPresented: $linking, arrowEdge: .leading) { ChatLinkPicker().environment(model) }
-            #if DEBUG
-              .showsForCapture("details-link") { linking = true }
-            #endif
         }
 
         if let usage = model.snapshot?.usage {

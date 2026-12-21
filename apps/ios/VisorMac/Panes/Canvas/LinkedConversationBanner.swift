@@ -5,9 +5,9 @@ struct LinkedConversationBanner: View {
   let conversation: String
   let pane: PaneID
   let kind: String
+  @Environment(PaneStore.self) private var store
 
   var body: some View {
-    let store = PaneStore.shared
     let state = store.conversationState(for: conversation)
 
     if let notice = state.notice {

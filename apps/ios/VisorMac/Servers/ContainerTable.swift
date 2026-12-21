@@ -6,6 +6,7 @@ struct ContainerTable: View {
   let retry: () async -> Void
   let inspect: (ContainerItem) -> Void
   let openHost: (String) -> Void
+  @Environment(\.desktopLayout) private var desktopLayout
   @State private var narrowing = ContainerNarrowing()
 
   var body: some View {
@@ -21,7 +22,7 @@ struct ContainerTable: View {
           .frame(maxHeight: ContainersTable.height(rows: shown.count))
       }
     }
-    .frame(maxWidth: DesktopLayout.shared.pageWide, maxHeight: .infinity, alignment: .top)
+    .frame(maxWidth: desktopLayout.pageWide, maxHeight: .infinity, alignment: .top)
     .padding(.horizontal, Space.pageMargin)
     .padding(.top, Space.pageTop)
     .padding(.bottom, Space.pageBottom)

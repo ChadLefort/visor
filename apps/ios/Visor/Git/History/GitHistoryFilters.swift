@@ -88,7 +88,7 @@ struct GitHistorySearch: View {
       .accessibilityIdentifier("git-authors")
       .hint("Authors")
       #if os(macOS)
-        .popover(isPresented: $pickingAuthors, arrowEdge: .bottom) { GitAuthorsSheet(git: git, client: client) }
+        .anchoredPopover(isPresented: $pickingAuthors, arrowEdge: .bottom) { GitAuthorsSheet(git: git, client: client) }
       #endif
   }
 

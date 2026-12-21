@@ -61,6 +61,8 @@ final class DrawerWidths {
   let navigation = Drawer("navigationWidth", SidebarLimits.shared.navigation)
   let details = Drawer("detailsWidth", SidebarLimits.shared.details)
   let slide = SidebarSlide(open: true)
+  let slideState = DrawerSlideState()
+  @ObservationIgnored private(set) var slideHeldUntil: CFTimeInterval = 0
   private(set) var navigationShown: Double
   private(set) var detailsShown: Double
   var window = Double.infinity {
@@ -78,6 +80,12 @@ final class DrawerWidths {
   var detailsTaken: Double { openDetails > 0 ? detailsShown : 0 }
 
   var leastWindow: Double { navigation.limits.min + details.limits.min + DesktopLayout.shared.conversationRoom }
+
+  func holdSlide(for duration: Double = DeskMotion.drawerDuration + 0.04) {
+    guard !DeskMotion.still else { return }
+
+    slideHeldUntil = max(slideHeldUntil, CACurrentMediaTime() + duration)
+  }
 
   private init() {
     navigationShown = navigation.opening
@@ -248,7 +256,7 @@ private struct SlidingDetailsDrawer<DrawerContent: View>: ViewModifier {
       }
       .onChange(of: isPresented) { _, next in
         syncOpenCount(next)
-        TranscriptGlide.holdDuringSlide()
+        drawers.holdSlide()
 
         if next {
           if !mounted {
@@ -276,14 +284,14 @@ private struct SlidingDetailsDrawer<DrawerContent: View>: ViewModifier {
     guard !gateActive else { return }
 
     gateActive = true
-    DrawerSlideGate.begin()
+    drawers.slideState.begin()
   }
 
   private func endGate() {
     guard gateActive else { return }
 
     gateActive = false
-    DrawerSlideGate.end()
+    drawers.slideState.end()
   }
 
   private func animateIn() {

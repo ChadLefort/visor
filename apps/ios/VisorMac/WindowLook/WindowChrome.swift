@@ -87,18 +87,20 @@ private struct WindowLightsClearance: ViewModifier {
   @Environment(\.paneModel) private var pane
   @Environment(AppModel.self) private var app
   @Environment(DrawerWidths.self) private var drawers
+  @Environment(Keyboard.self) private var keyboard
+  @Environment(PaneStore.self) private var paneStore
 
   func body(content: Content) -> some View {
-    let needed = pane == nil && !drawers.slide.columnOpen && !Keyboard.shared.focusing
-    let takes = needed && (forBack || !Self.hasBackButton(app))
+    let needed = pane == nil && !drawers.slide.columnOpen && !keyboard.focusing
+    let takes = needed && (forBack || !hasBackButton)
 
     content.padding(.leading, takes ? WindowLights.span : 0)
   }
 
-  private static func hasBackButton(_ app: AppModel) -> Bool {
-    guard !PaneStore.shared.chrome else { return false }
+  private var hasBackButton: Bool {
+    guard !paneStore.chrome else { return false }
 
-    let docked = PaneStore.shared.docked.navigation
+    let docked = paneStore.docked.navigation
     let place = docked.shown(among: app.tabs)
     let path = docked.paths[place] ?? []
 

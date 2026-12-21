@@ -16,13 +16,7 @@ private struct PaneHostLink: ViewModifier {
   @State private var awake = true
   @State private var open = true
 
-  private static var enabled: Bool {
-    #if DEBUG
-      if UserDefaults.standard.bool(forKey: "paneHostLink") { return true }
-    #endif
-
-    return !PaneStore.capturing
-  }
+  private static var enabled: Bool { !PaneStore.capturing }
 
   private static func isMain(_ object: Any?) -> Bool {
     (object as? NSWindow)?.identifier?.rawValue.hasPrefix(VisorWindow.main) == true
@@ -54,7 +48,6 @@ private struct PaneHostLink: ViewModifier {
 
         Task { try? await client.usingPanes(host: host) }
       }
-      .runsPaneToolAtLaunch()
   }
 
   // oxlint-disable-next-line visor/comments -- -captureFrame launches come from the screenshot capture scripts

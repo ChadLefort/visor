@@ -139,6 +139,7 @@ private struct NeedsPopoverRow: View {
   let provider: String?
   let highlighted: Bool
   let action: () -> Void
+  @Environment(VimFocus.self) private var vimFocus
 
   var body: some View {
     Button(action: action) {
@@ -177,7 +178,7 @@ private struct NeedsPopoverRow: View {
       .padding(.horizontal, Space.md)
       .padding(.vertical, 7)
       .frame(minHeight: detail == nil ? 38 : 48)
-      .rowHighlight(chosen: highlighted, focused: highlighted && VimFocus.shared.showsRing)
+      .rowHighlight(chosen: highlighted, focused: highlighted && vimFocus.showsRing)
     }
     .buttonStyle(.plain)
     .needMenu(row)

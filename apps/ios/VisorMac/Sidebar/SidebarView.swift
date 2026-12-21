@@ -56,10 +56,11 @@ struct SidebarView: View {
 
 private struct SidebarTree: View {
   let search: SidebarSearch
+  @Environment(PaneStore.self) private var paneStore
   @Environment(\.accessibilityReduceMotion) private var still
 
   var body: some View {
-    let sidebar = PaneStore.shared.sidebar
+    let sidebar = paneStore.sidebar
     let place = sidebar.place
     let settings = sidebar.settings
     let diff = settings ? nil : DiffSidebarStore.shared.current
@@ -67,7 +68,7 @@ private struct SidebarTree: View {
 
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 0) {
-        if PaneStore.shared.chrome { FocusedPlaceMark(place: place, settings: settings) }
+        if paneStore.chrome { FocusedPlaceMark(place: place, settings: settings) }
 
         Spacer(minLength: 0)
 
@@ -112,6 +113,7 @@ private struct SidebarTree: View {
 
 private struct SearchedConversations: View {
   @Environment(AppModel.self) private var app
+  @Environment(Keyboard.self) private var keyboard
   let search: SidebarSearch
   let place: Place
   @FocusState private var typing: Bool
@@ -134,7 +136,7 @@ private struct SearchedConversations: View {
     ConversationGroups(
       found: search.active ? found : nil, place: place, query: scope.conversations ? "" : search.query
     )
-    .onChange(of: Keyboard.shared.searching, initial: true) { _, asked in if asked { search.open = true } }
+    .onChange(of: keyboard.searching, initial: true) { _, asked in if asked { search.open = true } }
   }
 }
 
@@ -144,6 +146,8 @@ extension View {
 
 private struct ConversationGroups: View {
   @Environment(AppModel.self) private var app
+  @Environment(PaneStore.self) private var paneStore
+  @Environment(VimFocus.self) private var vimFocus
   let found: SidebarFound?
   let place: Place
   let query: String
@@ -171,7 +175,7 @@ private struct ConversationGroups: View {
     let rows = groups.flatMap(\.rows)
     let arranging = found == nil ? Arranging(groups: listed, dashboard: dashboard, moves: moves, app: app) : nil
     let active = cursor ?? selected
-    let ring = VimFocus.shared.showsRing(in: .sidebar)
+    let ring = vimFocus.showsRing(in: .sidebar)
 
     List(
       selection: Binding {
@@ -179,7 +183,7 @@ private struct ConversationGroups: View {
       } set: { id in
         cursor = id
 
-        if !VimFocus.shared.keyboardFocused {
+        if !vimFocus.keyboardFocused {
           ListRowClick.handleOrRun { open(id, rows: rows) }
         }
       }
@@ -211,12 +215,12 @@ private struct ConversationGroups: View {
       return .handled
     }
     .onChange(of: selected) { _, next in
-      if !VimFocus.shared.showsRing(in: .sidebar) { cursor = next }
+      if !vimFocus.showsRing(in: .sidebar) { cursor = next }
     }
-    .onChange(of: VimFocus.shared.showsRing(in: .sidebar)) { _, showing in
+    .onChange(of: vimFocus.showsRing(in: .sidebar)) { _, showing in
       if !showing { cursor = selected }
     }
-    .onChange(of: VimFocus.shared.focusedArea) { _, area in
+    .onChange(of: vimFocus.focusedArea) { _, area in
       if area == .sidebar, cursor == nil { cursor = selected ?? rows.first?.id }
     }
     .overlay {
@@ -367,7 +371,7 @@ private struct ConversationGroups: View {
   }
 
   private var selected: String? {
-    switch PaneStore.shared.sidebar.path.last {
+    switch paneStore.sidebar.path.last {
     case .conversation(let key)?: key
     case .pull(let repository, let number)?: SidebarRow.pullId(repository, number)
     case .jiraIssue(let key)?: SidebarRow.issueId(key)

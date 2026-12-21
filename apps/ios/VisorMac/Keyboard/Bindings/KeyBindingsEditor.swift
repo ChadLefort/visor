@@ -16,7 +16,7 @@ private struct KeyBindingsList: View {
   let saved: KeyBindings
   let off: [String]
   @Environment(AppModel.self) private var app
-  @Bindable private var keyboard = Keyboard.shared
+  @Environment(Keyboard.self) private var keyboard
   @State private var model = KeyBindingsModel()
   @State private var filter = ""
   @State private var chosen: String?
@@ -26,20 +26,6 @@ private struct KeyBindingsList: View {
     list(model.bindings)
       .settingsPane()
       .onChange(of: saved, initial: true) { model.follow($1) }
-      #if DEBUG
-        // oxlint-disable-next-line visor/comments -- launch arguments read by screenshot capture
-        // For screenshots: `-VisorShow key-recorder` opens the first action's recorder, and
-        // `-VisorShow key-filter:<text>` filters the keys.
-        .task {
-          guard let panel = DemoMode.panel else { return }
-
-          if panel == "key-recorder" {
-            recording = groups(model.bindings).first?.actions.first.map { Recording(action: $0.id, index: nil) }
-          } else if panel.hasPrefix("key-filter:") {
-            filter = String(panel.dropFirst("key-filter:".count))
-          }
-        }
-      #endif
   }
 
   private func list(_ bindings: KeyBindings) -> some View {

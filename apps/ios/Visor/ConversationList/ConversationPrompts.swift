@@ -54,30 +54,12 @@ private struct ConversationPromptAnchor: ViewModifier {
   let item: Ticket
 
   func body(content: Content) -> some View {
-    let anchored = content.background {
+    content.background {
       if let host, host.item?.key == item.key, host.prompt?.anchored == true {
         AnchoredPromptPresenter(host: host)
       }
     }
-
-    #if os(macOS) && DEBUG
-      // oxlint-disable-next-line visor/comments -- -VisorShow is passed by the screenshot scripts
-      // For screenshots, `-VisorShow "prompt rename <key>"` (or snooze) asks about that row as its menu would.
-      if let prompt = Self.captured, DemoMode.panel == "prompt \(prompt.rawValue) \(item.key)" {
-        anchored.showsForCapture("prompt \(prompt.rawValue) \(item.key)") { host?.ask(prompt, for: item) }
-      } else {
-        anchored
-      }
-    #else
-      anchored
-    #endif
   }
-
-  #if os(macOS) && DEBUG
-    private static let captured = DemoMode.panel.flatMap { name in
-      ConversationPrompt.allCases.first { name.hasPrefix("prompt \($0.rawValue) ") }
-    }
-  #endif
 }
 
 private struct AnchoredPromptPresenter: View {

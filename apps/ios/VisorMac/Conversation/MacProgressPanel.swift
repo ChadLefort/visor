@@ -7,6 +7,7 @@ struct MacProgressPanel: View {
   let snapshot: ConversationSnapshot
   let close: () -> Void
   let addRun: () -> Void
+  @Environment(Keyboard.self) private var keyboard
   @Environment(\.openAgent) private var openAgent
   @State private var combining: [Run] = []
   @FocusState private var focused: Bool
@@ -18,7 +19,7 @@ struct MacProgressPanel: View {
   private var runningCount: Int { agents.filter(\.running).count }
 
   private var shortcutLabel: String {
-    Keyboard.shared.preferences.keys.labels("mac.checklist").first ?? "⇧⌘C"
+    keyboard.preferences.keys.labels("mac.checklist").first ?? "⇧⌘C"
   }
 
   var body: some View {

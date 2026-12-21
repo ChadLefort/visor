@@ -23,13 +23,6 @@ struct PermissionsList: View {
     .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
       refresh(permissions)
     }
-    #if DEBUG
-      .showsForCapture("permissionGuide", ready: !model.states.isEmpty) {
-        if let off = permissions.first(where: { $0.addByHand && model.states[$0.id] != .granted }) {
-          Task { await model.turnOn(off, of: permissions, client: app.homeClient) }
-        }
-      }
-    #endif
   }
 
   private func rows(_ permissions: [Permission]) -> some View {

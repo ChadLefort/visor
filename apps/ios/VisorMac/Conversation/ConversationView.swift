@@ -21,16 +21,15 @@ struct ConversationView: View {
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var agent: StageAgent?
   @State private var showsChecklist = false
-  #if DEBUG
-    // oxlint-disable-next-line visor/comments -- -VisorShow is passed by the VisorUITests screenshot walk
-    /// `-VisorShow stagereview` puts the review stage's diff over a run in another stage, so it can be captured.
-    @State private var demoStageReview = false
-  #endif
   @FocusState private var composing: Bool
   @Environment(\.dismiss) private var dismiss
   @Environment(\.paneWidth) private var paneWidth
   @Environment(\.paneModel) private var paneModel
   @Environment(\.accessibilityReduceMotion) private var still
+  @Environment(DrawerWidths.self) private var drawers
+  @Environment(Keyboard.self) private var keyboard
+  @Environment(PaneStore.self) private var paneStore
+  @Environment(\.desktopLayout) private var desktopLayout
 
   init(key: String, instance: LinkMember? = nil) {
     let model = ConversationModel(key: key, instance: instance)
@@ -54,10 +53,6 @@ struct ConversationView: View {
       return false
     }
 
-    #if DEBUG
-      if demoStageReview { return true }
-    #endif
-
     return reviewAwaited
   }
 
@@ -66,7 +61,7 @@ struct ConversationView: View {
   private var showsDiff: Bool { showsReview || reviewing != nil }
 
   private var drawerFits: Bool {
-    paneWidth.map { $0 >= DrawerWidths.shared.details.limits.min + DesktopLayout.shared.mainRoom } ?? true
+    paneWidth.map { $0 >= drawers.details.limits.min + desktopLayout.mainRoom } ?? true
   }
 
   var body: some View {
@@ -88,7 +83,7 @@ struct ConversationView: View {
       }
       .safeAreaBar(edge: .top, spacing: 0) {
         VStack(spacing: 0) {
-          if Keyboard.shared.focusing, !showsDiff { ChatFocusTitle(title: summary, subtitle: subtitle) }
+          if keyboard.focusing, !showsDiff { ChatFocusTitle(title: summary, subtitle: subtitle) }
 
           if !showsDiff { ConversationHeader(external: external).vimControls(.runHeader) }
         }
@@ -108,7 +103,7 @@ struct ConversationView: View {
       .navigationSubtitle(subtitle)
       .paneTitle(PaneTitle(title: title, subtitle: subtitle))
       .toolbar(removing: .title)
-      .slidingDetailsDrawer(isPresented: drawerOpen && drawerFits && !Keyboard.shared.focusing) { runDrawer }
+      .slidingDetailsDrawer(isPresented: drawerOpen && drawerFits && !keyboard.focusing) { runDrawer }
       .pageTools { toolbar }
       .task(id: model.ticket != nil) { if model.ticket != nil { await links?.watch() } }
       .takesAsks(model) { asked in
@@ -142,18 +137,12 @@ struct ConversationView: View {
           toggleChanges: model.ticket?.checkout == nil ? nil : { toggleChanges() },
           showGit: model.ticket?.checkout == nil ? nil : { showGit($0) },
           toggleBrowser: model.instance == nil
-            ? { PaneStore.shared.toggleLinkedPane(for: model.key, kind: .browser, from: paneModel?.id) } : nil)
+            ? { paneStore.toggleLinkedPane(for: model.key, kind: .browser, from: paneModel?.id) } : nil)
       )
       .opensArtifactsInBrowserPane(model.key, offered: model.instance == nil)
       .opensLinkedPanesForTools(model: model, pane: paneModel?.id)
       .environment(\.conversationDrawer, ConversationDrawer { AnyView(runDrawer.environment(model)) })
       .environment(model)
-      #if DEBUG
-        .modifier(
-          DemoSheets(
-            model: model, git: git, forking: $forking, reviewing: $reviewing,
-            stageReview: $demoStageReview, agent: $agent, showsChecklist: $showsChecklist))
-      #endif
   }
 
   private var runDrawer: some View {
@@ -252,7 +241,7 @@ struct ConversationView: View {
     return app.project(at: ticket.repository)
   }
 
-  private var keys: KeyMap { Keyboard.shared.preferences.keys }
+  private var keys: KeyMap { keyboard.preferences.keys }
 
   @PageToolsBuilder private var toolbar: some PageTools {
     if showsDiff {
@@ -373,7 +362,8 @@ struct ConversationView: View {
 
   @PageToolsBuilder private var runItems: some PageTools {
     RunTools(
-      model: model, pane: paneModel?.id, keys: keys, drawerOpen: $drawerOpen, toggleChanges: toggleChanges)
+      model: model, pane: paneModel?.id, store: paneStore, keys: keys, drawerOpen: $drawerOpen,
+      toggleChanges: toggleChanges)
 
     if model.instance == nil, let ticket = model.ticket {
       PageGap(placement: .primaryAction)
@@ -391,9 +381,6 @@ struct ConversationView: View {
         .hint("More")
         .anchoredPopover(isPresented: $forking, arrowEdge: .bottom) { PiForkSheet(ticket: ticket).environment(model) }
         .conversationPrompts(ticket, prompt: $prompt, removed: { dismiss() })
-        #if DEBUG
-          .showsForCapture("rename") { prompt = .rename }
-        #endif
       }
     }
   }
@@ -426,6 +413,7 @@ struct DiffReview: Hashable, Identifiable {
 private struct RunTools: PageTools {
   let model: ConversationModel
   let pane: PaneID?
+  let store: PaneStore
   let keys: KeyMap
   @Binding var drawerOpen: Bool
   let toggleChanges: () -> Void
@@ -467,7 +455,6 @@ private struct RunTools: PageTools {
 
   @ViewBuilder private var panes: some View {
     if model.instance == nil {
-      let store = PaneStore.shared
       let browser = store.linkedPane(for: model.key, kind: .browser)
       let browserLabel = browser.map { store.isLinkedPaneFocused($0) ? "Close browser" : "Focus browser" } ?? "Browser"
 

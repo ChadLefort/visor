@@ -130,6 +130,7 @@ private struct JiraBoardCard: View {
   let model: JiraBoardModel
   let open: () -> Void
   let moved: () async -> Void
+  @Environment(VimFocus.self) private var vimFocus
   @Environment(\.vimArea) private var area
   @State private var hovered = false
 
@@ -160,7 +161,7 @@ private struct JiraBoardCard: View {
       }
       .overlay {
         if chosen {
-          let vimRing = area.map { VimFocus.shared.showsRing(in: $0) } ?? VimFocus.shared.showsRing
+          let vimRing = area.map { vimFocus.showsRing(in: $0) } ?? vimFocus.showsRing
 
           RoundedRectangle(cornerRadius: JiraCard.Look.desk.radius)
             .strokeBorder(vimRing ? Palette.blue : Palette.accent, lineWidth: VimFocusRing.shared.width)

@@ -34,14 +34,15 @@ extension EnvironmentValues {
 struct ComposerVimBadge: View {
   let focused: Bool
   @Environment(AppModel.self) private var app
+  @Environment(Keyboard.self) private var keyboard
 
   var body: some View {
-    if Keyboard.shared.preferences.vim, app.viewing == nil {
+    if keyboard.preferences.vim, app.viewing == nil {
       let mode: PromptMode = focused ? TextVim.shared.mode : .normal
       let pending = focused ? TextVim.shared.pending : ""
 
       VimModeBadge(mode: mode, pending: pending) {
-        Task { await Keyboard.shared.setVim(false, app: app) }
+        Task { await keyboard.setVim(false, app: app) }
       }
       .padding(.horizontal, Space.sm)
     }
@@ -107,13 +108,15 @@ private struct ComposerKeyboard: ViewModifier {
   let send: () -> Void
   let leave: () -> Void
   let removeLastClip: () -> Bool
+  @Environment(Keyboard.self) private var keyboard
+  @Environment(VimFocus.self) private var vimFocus
   @Environment(\.composerIntake) private var intake
   @Environment(\.composerVimHost) private var host
   @State private var dropping = false
 
   func body(content: Content) -> some View {
     let shape = RoundedRectangle(cornerRadius: ComposerLook.radius, style: .continuous)
-    let mode: PromptMode? = focused && Keyboard.shared.preferences.vim ? TextVim.shared.mode : nil
+    let mode: PromptMode? = focused && keyboard.preferences.vim ? TextVim.shared.mode : nil
 
     content
       .vimFieldRing(mode: mode, shell: focused && shell, in: shape)
@@ -126,7 +129,7 @@ private struct ComposerKeyboard: ViewModifier {
           onLeave: {
             leave()
             if let host { host.leave() } else { NSApp.keyWindow?.makeFirstResponder(nil) }
-            VimFocus.shared.keyboardActed(in: NSApp.keyWindow, lift: true)
+            vimFocus.keyboardActed(in: NSApp.keyWindow, lift: true)
           },
           onScroll: host?.scroll)
       )
@@ -142,7 +145,7 @@ private struct ComposerKeyboard: ViewModifier {
   private func handle(_ event: NSEvent) -> Bool {
     let flags = event.modifierFlags.intersection([.command, .option, .control, .shift])
 
-    if !Keyboard.shared.preferences.vim, event.specialKey == .carriageReturn || event.specialKey == .enter {
+    if !keyboard.preferences.vim, event.specialKey == .carriageReturn || event.specialKey == .enter {
       switch flags {
       case []:
         if canSend { send() }

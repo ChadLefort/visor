@@ -14,13 +14,7 @@ protocol PermissionSource {
 }
 
 enum PermissionSources {
-  static let current: any PermissionSource = {
-    #if DEBUG
-      if let fixture = FixturePermissions.launched { return fixture }
-    #endif
-
-    return LivePermissions()
-  }()
+  static let current: any PermissionSource = LivePermissions()
 }
 
 private struct LivePermissions: PermissionSource {

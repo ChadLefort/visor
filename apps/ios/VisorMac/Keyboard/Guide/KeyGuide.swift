@@ -3,6 +3,8 @@ import VisorKit
 
 struct KeyGuide: View {
   let commands: KeyCommands
+  @Environment(PaneStore.self) private var paneStore
+  @Environment(VimFocus.self) private var vimFocus
   @State private var width: CGFloat = 0
   @State private var contentHeight: CGFloat = 0
   @FocusState private var focused: Bool
@@ -119,13 +121,14 @@ struct KeyGuide: View {
   private func close() {
     commands.keyboard.guideOpen = false
 
-    let store = PaneStore.shared
+    let store = paneStore
+    let focus = vimFocus
 
     if store.chrome {
       DispatchQueue.main.async {
         store.canvas?.giveKeys(to: store.shown.focused)
         PaneFocus.focusPaneTable(store.shown.focused, in: store.canvas?.window)
-        VimFocus.shared.syncResponder(in: store.canvas?.window)
+        focus.syncResponder(in: store.canvas?.window)
       }
     }
   }

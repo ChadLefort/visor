@@ -33,23 +33,6 @@ final class PermissionGuide: NSObject, NSWindowDelegate {
     }
   }
 
-  #if DEBUG
-    // oxlint-disable-next-line visor/comments -- -VisorShow permissionGuide is passed by the screenshot capture scripts
-    /// For screenshots: the guide as it would dock, kept behind every other window and with no Settings opened.
-    func preview(_ permission: Permission, closed: @escaping () -> Void) {
-      close()
-      self.closed = closed
-
-      let panel = makePanel(
-        GuideWords(permission, on: GuideWords.macOS),
-        level: NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 1))
-
-      panel.setFrameOrigin(NSPoint(x: 80, y: 80))
-      panel.orderFrontRegardless()
-      self.panel = panel
-    }
-  #endif
-
   func close() {
     watching?.cancel()
     watching = nil
@@ -161,20 +144,7 @@ struct GuideWords {
   let fallback: String?
   let drag: Bool
 
-  static var macOS: OperatingSystemVersion {
-    #if DEBUG
-      // oxlint-disable-next-line visor/comments -- -permissionMacOS is passed by the screenshot capture scripts
-      // For screenshots: `-permissionMacOS 27.3` shows the guide as that macOS would.
-      if let asked = UserDefaults.standard.string(forKey: "permissionMacOS")?.split(separator: ".").compactMap({
-        Int($0)
-      }), !asked.isEmpty {
-        return OperatingSystemVersion(
-          majorVersion: asked[0], minorVersion: asked.count > 1 ? asked[1] : 0, patchVersion: 0)
-      }
-    #endif
-
-    return ProcessInfo.processInfo.operatingSystemVersion
-  }
+  static var macOS: OperatingSystemVersion { ProcessInfo.processInfo.operatingSystemVersion }
 
   static func protectedLists(on version: OperatingSystemVersion) -> Bool { at(version, least: 27, 3) }
 

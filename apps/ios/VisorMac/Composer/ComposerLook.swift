@@ -65,9 +65,7 @@ extension View {
   }
 
   func composerMenuRow(chosen: Bool) -> some View {
-    padding(.horizontal, Space.sm)
-      .frame(minHeight: 36)
-      .rowHighlight(chosen: chosen, focused: chosen && Keyboard.shared.preferences.vim)
+    modifier(ComposerMenuRow(chosen: chosen))
   }
 
   func composerMenuName(chosen: Bool) -> some View {
@@ -176,6 +174,18 @@ extension EnvironmentValues {
   @Entry fileprivate var composerMenuNameColumn: CGFloat = 110
 }
 
+private struct ComposerMenuRow: ViewModifier {
+  let chosen: Bool
+  @Environment(Keyboard.self) private var keyboard
+
+  func body(content: Content) -> some View {
+    content
+      .padding(.horizontal, Space.sm)
+      .frame(minHeight: 36)
+      .rowHighlight(chosen: chosen, focused: chosen && keyboard.preferences.vim)
+  }
+}
+
 private struct ComposerMenuName: ViewModifier {
   @Environment(\.composerMenuNameColumn) private var column
 
@@ -232,7 +242,7 @@ private struct ChipPopover<Popover: View>: ViewModifier {
       } action: {
         width = $0
       }
-      .popover(
+      .anchoredPopover(
         isPresented: $isPresented,
         attachmentAnchor: .rect(.rect(CGRect(x: width / 2, y: -lift - Space.xs, width: 1, height: 1))),
         arrowEdge: .top
@@ -383,9 +393,6 @@ struct ThinkingChip: View {
         .popoverKeys(levels, highlighted: $keyed, choose: pick)
         .onAppear { keyed = level }
       }
-      #if DEBUG
-        .task { if DemoMode.panel == "thinking" { open = true } }
-      #endif
     }
   }
 

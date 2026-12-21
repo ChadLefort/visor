@@ -35,9 +35,6 @@ struct CalendarView: View {
   @State private var opened = CalendarOpened()
   @State private var jumping = false
   @State private var width: CGFloat = 0
-  #if DEBUG
-    @State private var openedAtLaunch = false
-  #endif
 
   var body: some View {
     let period = mode.period(day)
@@ -73,9 +70,6 @@ struct CalendarView: View {
     .onChange(of: hiddenKeys) { feed.hide(hiddenKeys) }
     .onChange(of: period) { follow(period) }
     .calendarOpening($opened, feed: feed)
-    #if DEBUG
-      .onChange(of: feed.loading, initial: true) { openAtLaunch() }
-    #endif
     .environment(feed)
     .toggleStyle(.switch)
     .pageTitle("Calendar", subtitle: title(period))
@@ -198,27 +192,6 @@ struct CalendarView: View {
   private static let boardLeast: CGFloat = 760
 
   private func open(_ event: Occurrence) { opened.open(event, in: app) }
-
-  #if DEBUG
-    // oxlint-disable-next-line visor/comments -- -calendarOpen is passed by the screenshot capture scripts
-    /// For screenshots: `-calendarOpen new` opens New event, `-calendarOpen event` the day's first timed calendar
-    /// event once the day's events load.
-    private func openAtLaunch() {
-      guard !openedAtLaunch, let what = UserDefaults.standard.string(forKey: "calendarOpen") else { return }
-
-      if what == "new" {
-        opened.entry = .new(day)
-      } else if let event = feed.days.on(day).first(where: { event in
-        if case .planned = event.source { false } else { !event.allDay }
-      }) {
-        open(event)
-      } else {
-        return
-      }
-
-      openedAtLaunch = true
-    }
-  #endif
 
   private func create(_ on: Date) { opened.entry = .new(on) }
 

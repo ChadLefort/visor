@@ -67,9 +67,6 @@ struct MacAgentPill: View {
       .anchoredPopover(isPresented: $menuOpen, arrowEdge: .bottom) {
         menu
       }
-      #if DEBUG
-        .showsForCapture("agents", ready: agents.count > 1) { menuOpen = true }
-      #endif
     }
   }
 

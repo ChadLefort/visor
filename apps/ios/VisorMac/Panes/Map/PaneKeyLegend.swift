@@ -2,9 +2,11 @@ import SwiftUI
 import VisorKit
 
 struct PaneKeyLegend: View {
+  @Environment(Keyboard.self) private var keyboard
+
   var body: some View {
     PaneLegendFlow(across: 18, down: 8) {
-      ForEach(Self.entries(Keyboard.shared.preferences.keys), id: \.label) { entry in
+      ForEach(Self.entries(keyboard.preferences.keys), id: \.label) { entry in
         HStack(spacing: 7) {
           Text(entry.keys)
             .font(.system(size: 11.5, weight: .medium))

@@ -15,9 +15,9 @@ extension Snapshots {
       Dashboard.JiraState.Candidate.self,
       from: Data(#"{"key":"TEST-426","summary":"Cake countdown on the rewards page is off by one"}"#.utf8))
     let candidates = captured + [another]
-    let assigned = Resource<[Dashboard.JiraState.Candidate]>()
+    let assigned = app.queries[JiraService.assigned]
 
-    assigned.set(candidates)
+    app.queries.set(JiraService.assigned, candidates)
 
     try assertLook(
       NavigationStack {

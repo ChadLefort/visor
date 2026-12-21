@@ -89,22 +89,12 @@ extension View {
 
 private struct VimKeyboardRingModifier<S: InsettableShape>: ViewModifier {
   let shape: S
+  @Environment(VimFocus.self) private var vimFocus
   @FocusState private var focused: Bool
 
   func body(content: Content) -> some View {
     content
       .focused($focused)
-      .vimFocusRing(focused && VimFocus.shared.showsRing || RingCapture.on, in: shape)
+      .vimFocusRing(focused && vimFocus.showsRing, in: shape)
   }
-
-}
-
-private enum RingCapture {
-  #if DEBUG
-    // oxlint-disable-next-line visor/comments -- -VisorShow is passed by the screenshot scripts
-    /// For screenshots: `-VisorShow vim-rings` rings every keyboard-ringed control, so a capture can check none is cut.
-    static let on = DemoMode.panel == "vim-rings"
-  #else
-    static let on = false
-  #endif
 }

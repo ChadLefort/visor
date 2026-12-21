@@ -8,12 +8,12 @@ extension PaneLook {
 }
 
 struct PaneZones: View {
+  @Environment(PaneStore.self) private var store
+
   var body: some View {
     let drag = PaneDrag.shared
 
     if drag.item != nil || drag.lifted != nil {
-      let store = PaneStore.shared
-
       GeometryReader { proxy in
         let origin = proxy.frame(in: .global).origin
         let room = PaneArea.room(in: store.area.size)
@@ -28,6 +28,7 @@ struct PaneZones: View {
 
 private struct PaneZoneRoom: View {
   @Environment(AppModel.self) private var app
+  @Environment(PaneStore.self) private var store
 
   var body: some View {
     let drag = PaneDrag.shared
@@ -68,8 +69,6 @@ private struct PaneZoneRoom: View {
   private func sentence(_ drop: PaneDrop, _ item: PaneDragItem) -> String {
     switch drop.target {
     case .onto(let pane) where item.pane != nil:
-      let store = PaneStore.shared
-
       if let source = item.pane, store.floats(source), case .empty? = store.models[pane]?.showing {
         return "Drop to show \(item.title) here"
       }
@@ -81,7 +80,7 @@ private struct PaneZoneRoom: View {
       return (drop.full ? "\(PaneLimits.shared.panes) panes is the most. " : "") + "Drop to show \(item.title) here"
     case .beside(let pane, let side):
       let beside = [PaneSide.left: "left of", .right: "right of", .up: "above", .down: "below"][side] ?? ""
-      let name = PaneStore.shared.models[pane].map { app.face(of: $0).title } ?? "this pane"
+      let name = store.models[pane].map { app.face(of: $0).title } ?? "this pane"
 
       return "Drop to put \(item.title) \(beside) \(name)"
     case .along(let side):

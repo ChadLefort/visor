@@ -3,6 +3,7 @@ import VisorKit
 
 struct ReviewDiffPane: View {
   @Environment(ConversationModel.self) private var model
+  @Environment(Keyboard.self) private var keyboard
   let review: ReviewDiff
   let layout: DiffLayout
   @State private var visibleFiles: Set<String> = []
@@ -24,7 +25,7 @@ struct ReviewDiffPane: View {
       .overlay(alignment: .topLeading) {
         if !review.files.isEmpty {
           Button("Find files") { pickingFile = true }
-            .shortcut("app.find-files", in: Keyboard.shared.preferences.keys)
+            .shortcut("app.find-files", in: keyboard.preferences.keys)
             .opacity(0)
             .frame(width: 0, height: 0)
             .accessibilityHidden(true)

@@ -325,7 +325,8 @@ private func history(_ commits: Commits) -> PagedQuery<CommitPage> {
 @MainActor
 @Test func anExpiredCursorStartsTheListAgainFromTheTop() async throws {
   let commits = Commits()
-  let pages = store(Clock())[history(commits)]
+  let queries = store(Clock())
+  let pages = queries[history(commits)]
 
   await pages.load()
   await commits.expireNext()

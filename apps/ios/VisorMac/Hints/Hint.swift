@@ -3,11 +3,22 @@ import VisorKit
 
 extension View {
   func hint(_ label: String, action: String, placement: HintPlacement = .below) -> some View {
-    hint(label, keys: Keyboard.shared.preferences.keys.labels(action).first, placement: placement)
+    modifier(ActionHint(label: label, action: action, placement: placement))
   }
 
   func hint(_ label: String, keys: String? = nil, placement: HintPlacement = .below, shown: Bool = true) -> some View {
     modifier(HintTrigger(tip: HintTip(label: label, keys: keys, placement: placement), shown: shown))
+  }
+}
+
+private struct ActionHint: ViewModifier {
+  let label: String
+  let action: String
+  let placement: HintPlacement
+  @Environment(Keyboard.self) private var keyboard
+
+  func body(content: Content) -> some View {
+    content.hint(label, keys: keyboard.preferences.keys.labels(action).first, placement: placement)
   }
 }
 
@@ -28,25 +39,12 @@ private struct HintTrigger: ViewModifier {
   @State private var hovering = false
 
   func body(content: Content) -> some View {
-    let trigger =
-      content
+    content
       .accessibilityLabel(tip.label)
       .onHover { hovering = $0 && shown }
       .background {
         if hovering { HintAnchor(tip: tip) }
       }
-
-    #if DEBUG
-      // oxlint-disable-next-line visor/comments -- pointer moves posted to the app don't reach SwiftUI's hover tracking
-      // For screenshots, `-VisorShow "hint <label>"` holds that control's hint open as a hover would.
-      if DemoMode.panel == "hint \(tip.label)" {
-        trigger.showsForCapture("hint \(tip.label)") { hovering = true }
-      } else {
-        trigger
-      }
-    #else
-      trigger
-    #endif
   }
 }
 

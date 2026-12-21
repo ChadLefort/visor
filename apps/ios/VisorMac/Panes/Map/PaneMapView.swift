@@ -4,6 +4,8 @@ import VisorKit
 
 struct PaneMapLayer: View {
   @Environment(AppModel.self) private var app
+  @Environment(Keyboard.self) private var keyboard
+  @Environment(PaneStore.self) private var store
 
   var body: some View {
     let map = PaneMap.shared
@@ -13,7 +15,7 @@ struct PaneMapLayer: View {
     }
     .allowsHitTesting(map.open)
     .animation(DeskMotion.fade, value: map.open)
-    .onChange(of: app.paletteOpen || Keyboard.shared.guideOpen || PaneStore.shared.closing != nil) { _, covered in
+    .onChange(of: app.paletteOpen || keyboard.guideOpen || store.closing != nil) { _, covered in
       if covered { map.close() }
     }
   }
@@ -59,12 +61,12 @@ private struct PaneMapView: View {
 
   let map: PaneMap
   @Environment(AppModel.self) private var app
+  @Environment(PaneStore.self) private var store
   @Environment(\.accessibilityReduceMotion) private var still
   @State private var settled = false
   @State private var pointer = PointerBox()
 
   var body: some View {
-    let store = PaneStore.shared
     let workspace = store.shown
 
     GeometryReader { proxy in

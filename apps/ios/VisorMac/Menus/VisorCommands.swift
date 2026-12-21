@@ -3,6 +3,7 @@ import VisorKit
 
 struct VisorCommands: Commands {
   let app: AppModel
+  var keyboard = Keyboard.shared
   @Environment(\.openWindow) private var openWindow
 
   private var unavailable: Bool {
@@ -14,7 +15,7 @@ struct VisorCommands: Commands {
       let _ = HitchMeter.body("VisorCommands")
     #endif
     let commands = KeyCommands(app: app)
-    let keys = Keyboard.shared.preferences.keys
+    let keys = keyboard.preferences.keys
 
     CommandGroup(replacing: .appSettings) {
       item("Settings…", "mac.settings", commands)
@@ -46,7 +47,7 @@ struct VisorCommands: Commands {
 
       item("Command Menu", "app.palette", commands, keyed: !(app.paletteOpen && paletteUsesK))
       item("Toggle Sidebar", "app.sidebar", commands)
-      item(Keyboard.shared.focusing ? "Leave Focus" : "Focus Conversation", "app.focus", commands)
+      item(keyboard.focusing ? "Leave Focus" : "Focus Conversation", "app.focus", commands)
       item("Search Conversations", "app.filter", commands)
       item("Toggle Run Details", "app.details", commands)
       item("Toggle Checklist", "mac.checklist", commands)
@@ -56,14 +57,14 @@ struct VisorCommands: Commands {
       Toggle(
         "Vim Keys",
         isOn: Binding {
-          Keyboard.shared.preferences.vim
+          keyboard.preferences.vim
         } set: { on in
-          Task { await Keyboard.shared.setVim(on, app: app) }
+          Task { await keyboard.setVim(on, app: app) }
         }
       )
       .disabled(unavailable || app.viewing != nil)
 
-      Button("Show All Keys") { show { Keyboard.shared.guideOpen = true } }.disabled(unavailable)
+      Button("Show All Keys") { show { keyboard.guideOpen = true } }.disabled(unavailable)
 
       Divider()
     }
@@ -98,7 +99,7 @@ struct VisorCommands: Commands {
 
   private func item(_ title: String, _ action: String, _ commands: KeyCommands, keyed: Bool = true) -> some View {
     let command = commands.command(action)
-    let keys = Keyboard.shared.preferences.keys
+    let keys = keyboard.preferences.keys
 
     return Button(title) { show { commands.command(action)?.run() } }
       .shortcut(keyed ? PaneKeys.free(action, in: keys) : nil, in: keys)
@@ -107,7 +108,7 @@ struct VisorCommands: Commands {
 
   private func backendItem(_ title: String, _ action: String, _ commands: KeyCommands) -> some View {
     let command = commands.command(action)
-    let keys = Keyboard.shared.preferences.keys
+    let keys = keyboard.preferences.keys
 
     return Button(title) { show { commands.command(action)?.run() } }
       .shortcut(PaneKeys.free(action, in: keys), in: keys)

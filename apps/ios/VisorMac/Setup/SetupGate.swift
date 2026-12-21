@@ -20,21 +20,12 @@ extension EnvironmentValues {
 private struct SetupGate: ViewModifier {
   @Environment(AppModel.self) private var app
   @State private var snapshot: SettingsSnapshot?
-  #if DEBUG
-    // oxlint-disable-next-line visor/comments -- -openSetup is passed by the screenshot capture tooling
-    /// For screenshots: `-openSetup YES` shows the flow without marking anything on the server.
-    @State private var preview = UserDefaults.standard.bool(forKey: "openSetup")
-  #endif
 
   func body(content: Content) -> some View {
     Group {
       if let snapshot, shown(snapshot) {
         SetupFlow(snapshot: snapshot) { finished in
           self.snapshot = finished
-
-          #if DEBUG
-            preview = false
-          #endif
         }
         .transition(.opacity)
       } else {
@@ -46,13 +37,7 @@ private struct SetupGate: ViewModifier {
     .task(id: app.server?.origin) { snapshot = try? await app.queries.fetch(SettingsService.snapshot) }
   }
 
-  private func shown(_ snapshot: SettingsSnapshot) -> Bool {
-    #if DEBUG
-      if preview { return true }
-    #endif
-
-    return SetupProgress.unfinished(snapshot)
-  }
+  private func shown(_ snapshot: SettingsSnapshot) -> Bool { SetupProgress.unfinished(snapshot) }
 
   private func rerun() async {
     if let marked = await app.attempt("Couldn't start setup again", SetupService.mark(done: false)) {

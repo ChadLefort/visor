@@ -5,6 +5,7 @@ struct PlaceRail: View {
   static let width: CGFloat = 60 - Space.floatInset
   private static let gap = Space.xxs
   @Environment(AppModel.self) private var app
+  @Environment(PaneStore.self) private var paneStore
   @State private var settings = SettingsStore()
   @State private var reorder = Reorder()
   @Environment(\.accessibilityReduceMotion) private var still
@@ -14,7 +15,7 @@ struct PlaceRail: View {
     let groups = PlaceStore.shared.rail(app.dashboard?.sidebar, reachable: app.reachable)
     let places = groups.flatMap(\.self)
     let starts = Set(groups.dropFirst().compactMap(\.first))
-    let sidebar = PaneStore.shared.sidebar
+    let sidebar = paneStore.sidebar
     let here = sidebar.settings ? nil : sidebar.place
 
     VStack(spacing: 0) {
@@ -136,6 +137,7 @@ private struct RailTile: View {
 private struct RailTileStyle: ButtonStyle {
   let here: Bool
   let lit: Namespace.ID
+  @Environment(VimFocus.self) private var vimFocus
   @State private var hovered = false
 
   func makeBody(configuration: Configuration) -> some View {
@@ -151,7 +153,7 @@ private struct RailTileStyle: ButtonStyle {
         }
       }
       .contentShape(.rect(cornerRadius: Space.md, style: .continuous))
-      .vimFocusRing(here && VimFocus.shared.showsRing(in: .rail), in: shape)
+      .vimFocusRing(here && vimFocus.showsRing(in: .rail), in: shape)
       .onHover { hovered = $0 }
       .animation(DeskMotion.hover, value: hovered)
   }
@@ -159,15 +161,16 @@ private struct RailTileStyle: ButtonStyle {
 
 private struct SettingsButton: View {
   @Environment(AppModel.self) private var app
+  @Environment(PaneStore.self) private var paneStore
   let lit: Namespace.ID
 
   var body: some View {
-    let sidebar = PaneStore.shared.sidebar
+    let sidebar = paneStore.sidebar
     let open = sidebar.settings
 
     Button {
       if open {
-        PaneStore.shared.docked.navigation.paths[sidebar.place]?.removeLast()
+        paneStore.docked.navigation.paths[sidebar.place]?.removeLast()
       } else if app.path.last == .settings {
         app.path.removeLast()
       } else {
@@ -183,12 +186,14 @@ private struct SettingsButton: View {
 }
 
 private struct SidebarToggleTile: View {
+  @Environment(Keyboard.self) private var keyboard
+
   var body: some View {
-    let folded = !Keyboard.shared.sidebarShown
+    let folded = !keyboard.sidebarShown
     let title = folded ? "Show sidebar" : "Hide sidebar"
 
     Button {
-      Keyboard.shared.toggleSidebar()
+      keyboard.toggleSidebar()
     } label: {
       Image(systemName: "sidebar.left").font(.system(size: 17)).frame(width: 36, height: 36)
     }

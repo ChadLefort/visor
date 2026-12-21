@@ -3,6 +3,7 @@ import VisorKit
 
 struct WorkflowView: View {
   @Environment(AppModel.self) private var app
+  @Environment(\.desktopLayout) private var desktopLayout
   let store: SettingsStore
   @State private var askingJira = false
 
@@ -79,7 +80,7 @@ struct WorkflowView: View {
       if !store.pending.isEmpty {
         SaveBar(count: store.pending.count, discard: store.discard) { await store.save(app.queries) }
           .padding(.bottom, Space.md)
-          .frame(maxWidth: DesktopLayout.shared.pageWidth)
+          .frame(maxWidth: desktopLayout.pageWidth)
       }
     }
     .confirmationDialog("Start assigned Jira tickets automatically?", isPresented: $askingJira) {

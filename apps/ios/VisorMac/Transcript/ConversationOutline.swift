@@ -11,11 +11,10 @@ struct ConversationOutlineRail: View {
   let model: ConversationModel
   let scroll: TranscriptScroll
   let pane: CGFloat
+  @Environment(Keyboard.self) private var keyboard
+  @Environment(\.desktopLayout) private var desktopLayout
 
   var body: some View {
-    #if DEBUG
-      let _ = TranscriptScrollProbe.shared.bump("outlineBody")
-    #endif
     let marks = model.outlineMarks
 
     if marks.count > 1 {
@@ -31,7 +30,10 @@ struct ConversationOutlineRail: View {
   }
 
   private var inset: CGFloat {
-    let gutter = (pane - ReadingColumn.width(in: max(pane - ReadingColumn.side * 2, 0))) / 2
+    let column = ReadingColumn.width(
+      in: max(pane - ReadingColumn.side * 2, 0), widening: ReadingColumn.widening(focusing: keyboard.focusing),
+      pageWidth: desktopLayout.pageWidth)
+    let gutter = (pane - column) / 2
 
     return min(max((gutter - Tick.side) / 2, Space.xxs), Space.md)
   }

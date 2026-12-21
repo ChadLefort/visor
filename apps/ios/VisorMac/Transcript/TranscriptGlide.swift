@@ -6,15 +6,13 @@ import QuartzCore
 /// settles rather than on every frame of it.
 final class TranscriptGlide {
   private static let quiet: CFTimeInterval = 0.12
-  private static var slideUntil: CFTimeInterval = 0
+  private let slideUntil: () -> CFTimeInterval
   private var changed: CFTimeInterval = 0
   private var seen: CGFloat = 0
   private var settling: DispatchWorkItem?
 
-  static func holdDuringSlide(for duration: Double = DeskMotion.drawerDuration + 0.04) {
-    guard !DeskMotion.still else { return }
-
-    slideUntil = max(slideUntil, CACurrentMediaTime() + duration)
+  init(slideUntil: @escaping () -> CFTimeInterval = { 0 }) {
+    self.slideUntil = slideUntil
   }
 
   func holds(_ width: CGFloat, after laid: CGFloat, settled: @escaping () -> Void) -> Bool {
@@ -22,7 +20,8 @@ final class TranscriptGlide {
 
     guard width != seen else { return settling != nil }
 
-    let forced = laid > 0 && now < Self.slideUntil
+    let until = slideUntil()
+    let forced = laid > 0 && now < until
     let sliding = forced || (laid > 0 && now - changed < Self.quiet)
 
     seen = width
@@ -32,7 +31,7 @@ final class TranscriptGlide {
 
     guard sliding else { return false }
 
-    let wait = forced ? max(Self.slideUntil - now, 0.02) : Self.quiet
+    let wait = forced ? max(until - now, 0.02) : Self.quiet
     let settle = DispatchWorkItem { [weak self] in
       self?.changed = 0
       self?.settling = nil

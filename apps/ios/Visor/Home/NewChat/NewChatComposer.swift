@@ -4,6 +4,7 @@ import VisorKit
 struct NewChatComposer: View {
   var docked = false
   @Environment(AppModel.self) private var app
+  @Environment(\.desktopLayout) private var desktopLayout
   @FocusState private var focused: Bool
   @State private var buffer = ComposerTextBuffer()
   @State private var directory: Project?
@@ -41,7 +42,7 @@ struct NewChatComposer: View {
           #if os(macOS)
             .readingWidth()
           #else
-            .frame(maxWidth: DesktopLayout.shared.pageWidth)
+            .frame(maxWidth: desktopLayout.pageWidth)
             .frame(maxWidth: .infinity)
           #endif
           .onChange(of: leads, initial: true) { was, now in
@@ -75,13 +76,6 @@ struct NewChatComposer: View {
       }
     }
     .onDisappear { dictation.cancel() }
-    #if os(macOS) && DEBUG
-      // oxlint-disable-next-line visor/comments -- -VisorShow is passed by the screenshot capture script
-      // `-VisorShow newchat` opens the New chat composer over the place shown, so it can be captured.
-      .showsForCapture("newchat", ready: !docked && !NewChatDock.shared.answers && app.compose == nil) {
-        app.compose = NewChatRequest()
-      }
-    #endif
   }
 
   private var card: some View {
@@ -155,9 +149,6 @@ struct NewChatComposer: View {
         isPresented: $picking, current: current, thinking: thinking, fast: fast, pick: choose,
         pickThinking: { thinking = $0 }, pickFast: { fast = $0 }
       )
-      #if os(macOS) && DEBUG
-        .showsForCapture("newchat-model", ready: docked) { picking = true }
-      #endif
 
       ThinkingChip(levels: current?.thinkingLevels ?? [], level: thinking) { thinking = $0 }
 
@@ -168,12 +159,6 @@ struct NewChatComposer: View {
   @ViewBuilder private var placeChips: some View {
     #if os(macOS)
       NewChatProjectChip(directory: $directory, choosing: $choosingDirectory, projects: app.dashboard?.projects ?? [])
-        #if DEBUG
-          // oxlint-disable-next-line visor/comments -- launch argument the screenshot capture passes
-          // `-VisorShow project`, `link` or `where` opens that chip's popover on a docked composer.
-          .showsForCapture("project", ready: docked) { choosingDirectory = true }
-          .showsForCapture("where", ready: docked) { directory = app.dashboard?.projects?.first }
-        #endif
 
       Button {
         linking = true
@@ -182,9 +167,6 @@ struct NewChatComposer: View {
       }
       .help("Link a ticket, pull request, todo or event")
       .chipPopover(isPresented: $linking) { linkPicker }
-      #if DEBUG
-        .showsForCapture("link", ready: docked) { linking = true }
-      #endif
     #else
       NewChatProjectChip(directory: $directory)
     #endif
@@ -198,9 +180,6 @@ struct NewChatComposer: View {
       .accessibilityLabel("Where Visor edits: \(place.label)")
       #if os(macOS)
         .chipPopover(isPresented: $choosingPlace) { placePicker }
-          #if DEBUG
-            .showsForCapture("where", ready: docked) { choosingPlace = true }
-          #endif
       #endif
     }
   }

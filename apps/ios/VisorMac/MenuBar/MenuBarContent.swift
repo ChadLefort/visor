@@ -4,6 +4,7 @@ import VisorKit
 
 struct MenuBarContent: View {
   @Environment(AppModel.self) private var app
+  @Environment(Keyboard.self) private var keyboard
   @Environment(\.openWindow) private var openWindow
   @Environment(\.dismiss) private var dismiss
   @State private var settings = SettingsStore()
@@ -46,7 +47,7 @@ struct MenuBarContent: View {
       }
 
       if !unavailable {
-        command("New chat", shortcut: Keyboard.shared.preferences.keys.labels("mac.new-chat").first ?? "") {
+        command("New chat", shortcut: keyboard.preferences.keys.labels("mac.new-chat").first ?? "") {
           app.compose = NewChatRequest()
         }
         command("Talk to Visor", shortcut: TalkHotKey.label ?? "", show: false) { app.summonMascot() }

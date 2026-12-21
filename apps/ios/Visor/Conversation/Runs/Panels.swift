@@ -413,9 +413,15 @@ struct StageRow: View {
           .font(.footnote.weight(.medium))
           .foregroundStyle(Palette.dim)
           .accessibilityHint("Shows why \(stage.name) was skipped")
-          .popover(isPresented: $showsReason) {
-            Text(result.summary).font(.subheadline).padding(16).presentationCompactAdaptation(.popover)
-          }
+          #if os(macOS)
+            .anchoredPopover(isPresented: $showsReason) {
+              Text(result.summary).font(.subheadline).padding(16).presentationCompactAdaptation(.popover)
+            }
+          #else
+            .popover(isPresented: $showsReason) {
+              Text(result.summary).font(.subheadline).padding(16).presentationCompactAdaptation(.popover)
+            }
+          #endif
       } else if let result, result.completed, let at = ISO8601.date(result.recordedAt) {
         Text(at.formatted(date: .omitted, time: .shortened)).font(.mono(13)).foregroundStyle(Palette.dim)
       }

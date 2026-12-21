@@ -7,12 +7,14 @@ extension View {
 }
 
 private struct TalkDrawerRoom: ViewModifier {
+  @Environment(TalkPanel.self) private var talkPanel
+  @Environment(DrawerWidths.self) private var drawers
   @Environment(\.accessibilityReduceMotion) private var still
   @State private var width: CGFloat = 0
 
   func body(content: Content) -> some View {
     let room = TalkDrawer.width + TalkDrawer.inset
-    let takes = TalkPanel.shared.drawer != nil && width - room >= DrawerWidths.shared.leastWindow
+    let takes = talkPanel.drawer != nil && width - room >= drawers.leastWindow
 
     content
       .padding(.trailing, takes ? room : 0)
@@ -27,10 +29,11 @@ private struct TalkDrawerRoom: ViewModifier {
 }
 
 private struct TalkDrawerHost: View {
+  @Environment(TalkPanel.self) private var talkPanel
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
-    let request = TalkPanel.shared.drawer
+    let request = talkPanel.drawer
 
     ZStack(alignment: .trailing) {
       if let request {
@@ -79,13 +82,7 @@ private struct TalkDrawer: View {
     .glassPanel(radius: Self.radius, tint: 0.88).focusSection()
     .accessibilityElement(children: .contain)
     .accessibilityLabel("Talk to Visor")
-    .task {
-      start()
-
-      #if DEBUG
-        if TalkPanel.openingForCapture == "typing" { startTyping() }
-      #endif
-    }
+    .task { start() }
     .onChange(of: request.ask) { model.summoned() }
     .onChange(of: handsFree) { start() }
     .onChange(of: model.phase) { _, phase in

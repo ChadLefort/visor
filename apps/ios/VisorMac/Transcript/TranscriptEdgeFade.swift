@@ -21,9 +21,6 @@ final class TranscriptEdgeFade {
     guard current != last else { return }
 
     last = current
-    #if DEBUG
-      TranscriptScrollProbe.shared.bump("fadeUpdate")
-    #endif
 
     // oxlint-disable-next-line visor/comments -- Core Animation unit coordinates in unflipped views
     let top: CGFloat = list.isFlipped ? 0 : 1

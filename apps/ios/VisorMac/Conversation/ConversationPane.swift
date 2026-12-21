@@ -68,9 +68,6 @@ struct ConversationPane: View {
       .environment(\.composerVimHost, vimHost)
       .opensArtifactsInBrowserPane(model.key, offered: model.instance == nil)
       .opensCommits(commitLinks, model: model, opened: $openedCommit)
-      #if DEBUG
-        .modifier(PaneDemos(model: model, splitting: $splitting, sideChat: $sideChat))
-      #endif
       .presentsArtifacts()
       .keepsTranscriptRows()
       .environment(model)

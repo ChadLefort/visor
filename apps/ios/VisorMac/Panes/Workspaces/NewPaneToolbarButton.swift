@@ -2,11 +2,12 @@ import SwiftUI
 import VisorKit
 
 struct NewPaneToolbarButton: View {
-  var body: some View {
-    let store = PaneStore.shared
+  @Environment(PaneStore.self) private var store
+  @Environment(Keyboard.self) private var keyboard
 
+  var body: some View {
     Menu {
-      menuItems(store)
+      menuItems
     } label: {
       Label("New Pane", systemImage: "plus")
     } primaryAction: {
@@ -15,13 +16,13 @@ struct NewPaneToolbarButton: View {
     .menuStyle(.button)
     .menuIndicator(.hidden)
     .buttonStyle(ToolbarButtonStyle(iconOnly: true))
-    .contextMenu { menuItems(store) }
+    .contextMenu { menuItems }
     .hint("New pane", action: "panes.split-right")
   }
 
   @ViewBuilder
-  private func menuItems(_ store: PaneStore) -> some View {
-    let keys = Keyboard.shared.preferences.keys
+  private var menuItems: some View {
+    let keys = keyboard.preferences.keys
 
     Button(title("Split Right", key: keys.labels("panes.split-right").first), systemImage: "rectangle.split.2x1") {
       store.split(.right)

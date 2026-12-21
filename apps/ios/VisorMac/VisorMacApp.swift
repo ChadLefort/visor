@@ -15,11 +15,9 @@ struct VisorMacApp: App {
     _app = State(initialValue: AppModel.shared)
     StartupTimeline.mark("model")
     #if DEBUG
-      // oxlint-disable-next-line visor/comments -- -captureFrame is passed by the screenshot capture script
-      // Screenshot runs launch with -captureFrame and leave the owner's ⌥Space to the Visor they use.
+      // oxlint-disable-next-line visor/comments -- -captureFrame is passed by the bench and editor check
+      // Bench runs launch with -captureFrame and leave the owner's ⌥Space to the Visor they use.
       if UserDefaults.standard.string(forKey: "captureFrame") == nil { TalkHotKey.register() }
-      CaptureFrame.listen()
-      TalkPanel.openForCapture()
       MacBench.start()
       HitchSurvey.start()
     #else
@@ -30,7 +28,6 @@ struct VisorMacApp: App {
   var body: some Scene {
     Window("Visor", id: VisorWindow.main) {
       WorkspaceView()
-        .terminalAtLaunch()
         .prewarmsCode()
         .windowBackdrop()
         .followsWindowVisibility()

@@ -3,6 +3,7 @@ import VisorKit
 
 struct ConnectedTabBadge: View {
   @Environment(AppModel.self) private var app
+  @Environment(PaneStore.self) private var store
   @Environment(\.windowVisibility) private var window
   @Environment(\.paneModel) private var paneModel
   let conversation: String
@@ -15,7 +16,6 @@ struct ConnectedTabBadge: View {
   private var tabs: [ControlledTab] { read.value ?? [] }
 
   var body: some View {
-    let store = PaneStore.shared
     let linked = store.linkedPane(for: conversation, kind: .browser)
 
     ZStack {
@@ -40,7 +40,7 @@ struct ConnectedTabBadge: View {
     let label = "An agent can control Chrome" + (place.map { " on \($0)" } ?? "")
 
     Button {
-      _ = PaneStore.shared.openLinkedPane(for: conversation, kind: .browser, from: paneModel?.id, focusing: true)
+      _ = store.openLinkedPane(for: conversation, kind: .browser, from: paneModel?.id, focusing: true)
     } label: {
       HStack(spacing: Space.xxs + 2) {
         Image(systemName: "globe").font(.system(size: 11, weight: .semibold))
@@ -65,7 +65,7 @@ struct ConnectedTabBadge: View {
     let label = "Browser pane: \(place)"
 
     Button {
-      PaneStore.shared.focusPane(pane)
+      store.focusPane(pane)
     } label: {
       HStack(spacing: Space.xxs + 2) {
         Image(systemName: "globe").font(.system(size: 11, weight: .semibold))

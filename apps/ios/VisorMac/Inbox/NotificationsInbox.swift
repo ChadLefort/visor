@@ -7,9 +7,6 @@ struct NotificationsBell: View {
   @Environment(AppModel.self) private var app
   @State private var shown = false
   @State private var cleared: Set<String> = []
-  #if DEBUG
-    @State private var place: CGRect = .zero
-  #endif
 
   var body: some View {
     let notices = app.dashboard?.notices(clearing: cleared) ?? []
@@ -28,32 +25,8 @@ struct NotificationsBell: View {
     .anchoredPopover(isPresented: $shown, arrowEdge: .top) {
       NotificationsInbox(notices: notices, cleared: $cleared) { shown = false }
     }
-    #if DEBUG
-      // oxlint-disable-next-line visor/comments -- launch argument read by screenshot capture; moving an anchor closes its popover
-      // For screenshots: `-VisorShow notifications` opens the list once the dashboard has loaded and the bell has
-      // held still a moment, since a capture resizes the window and moving the bell closes its popover.
-      .onGeometryChange(for: CGRect.self) {
-        $0.frame(in: .global)
-      } action: {
-        place = $0
-      }
-      .task(id: Showing(loaded: app.dashboard != nil, place: place)) {
-        guard app.dashboard != nil, DemoMode.panel == "notifications" else { return }
-
-        try? await Task.sleep(for: .seconds(1))
-
-        if !Task.isCancelled { shown = true }
-      }
-    #endif
   }
 }
-
-#if DEBUG
-  private struct Showing: Equatable {
-    let loaded: Bool
-    let place: CGRect
-  }
-#endif
 
 private struct NotificationsInbox: View {
   @Environment(AppModel.self) private var app

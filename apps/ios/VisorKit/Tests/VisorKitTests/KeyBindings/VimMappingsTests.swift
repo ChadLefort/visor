@@ -1,4 +1,5 @@
 import Testing
+
 @testable import VisorKit
 
 @Suite("Vim mappings")

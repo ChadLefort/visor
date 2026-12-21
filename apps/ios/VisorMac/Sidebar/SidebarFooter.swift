@@ -46,9 +46,6 @@ struct SidebarFooter: View {
       .anchoredPopover(isPresented: $switcherOpen, attachmentAnchor: .point(.topTrailing), arrowEdge: .top) {
         InstanceSwitcherPopover(members: members, shown: shown) { switcherOpen = false }
       }
-      #if DEBUG
-        .showsForCapture("instance-switcher", ready: members.count > 1) { switcherOpen = true }
-      #endif
     } else {
       identity(switchable: false)
     }

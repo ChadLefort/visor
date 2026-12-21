@@ -47,9 +47,6 @@ struct UsagePage: View {
     .pageTitle("Usage")
     .animation(DeskMotion.enter, value: spot.provider)
     .paneValue(\.pageHistory, spot.history)
-    #if DEBUG
-      .task { if let asked = UsageCard.providerAtLaunch { spot.open(asked) } }
-    #endif
   }
 
   private var overview: some View {
@@ -210,10 +207,11 @@ extension View {
 
 private struct UsagePageFrame: ViewModifier {
   let top: CGFloat
+  @Environment(\.desktopLayout) private var desktopLayout
   @State private var pane: CGFloat = 0
 
   func body(content: Content) -> some View {
-    let width = DesktopLayout.shared.pageWide
+    let width = desktopLayout.pageWide
 
     content
       .frame(maxWidth: width)

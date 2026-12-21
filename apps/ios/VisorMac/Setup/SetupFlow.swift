@@ -64,17 +64,6 @@ struct SetupFlow: View {
     .onAppear {
       if SetupProgress.rerunning(snapshot) { reached = SetupStep.allCases.count - 1 }
 
-      #if DEBUG
-        // oxlint-disable-next-line visor/comments -- -setupStep is passed by the screenshot capture tooling
-        // For screenshots: `-setupStep N` opens on step N, counted from 1, with the steps before it reached.
-        let asked = UserDefaults.standard.integer(forKey: "setupStep") - 1
-
-        if SetupStep.allCases.indices.contains(asked) {
-          current = asked
-          reached = max(reached, asked)
-        }
-      #endif
-
       draft.name = app.owner?.name ?? ""
     }
     .task { await logins.load(app) }

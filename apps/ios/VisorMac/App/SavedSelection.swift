@@ -15,6 +15,7 @@ private struct Selection: Codable, Equatable {
 
 private struct SavedSelection: ViewModifier {
   @Environment(AppModel.self) private var app
+  @Environment(PaneStore.self) private var paneStore
   @AppStorage(AccountDefaults.key("macSelection")) private var saved = Data()
   @State private var restored: Set<URL> = []
 
@@ -41,11 +42,11 @@ private struct SavedSelection: ViewModifier {
   }
 
   private var moved: Bool {
-    PaneStore.shared.chrome || app.tab != .home || !app.paths.values.allSatisfy(\.isEmpty)
+    paneStore.chrome || app.tab != .home || !app.paths.values.allSatisfy(\.isEmpty)
   }
 
   private var shown: Selection? {
-    let sidebar = PaneStore.shared.sidebar
+    let sidebar = paneStore.sidebar
 
     guard case .conversation(let key)? = sidebar.path.last else {
       return sidebar.path.isEmpty ? Selection(place: sidebar.place, conversation: nil) : nil
@@ -62,12 +63,10 @@ private struct SavedSelection: ViewModifier {
     guard let origin = app.server?.origin, app.dashboard != nil, !restored.contains(origin) else { return }
 
     #if DEBUG
-      if let routes = launchRoutes {
-        guard opens(routes) || moved else { return }
-
+      if skipsRestoreForLaunch {
         restored.insert(origin)
 
-        return openAtLaunch()
+        return
       }
     #endif
 
@@ -92,49 +91,10 @@ private struct SavedSelection: ViewModifier {
   }
 
   #if DEBUG
-    // oxlint-disable-next-line visor/comments -- launch arguments passed by the screenshot capture scripts
-    // For screenshots: `-openRoute /github/owner/repo/pull/7` opens a deep link's path at launch, once its place opens,
-    // `-openConversation KEY` one conversation, `-openPalette YES` Go to, `-openSettings YES` Settings (with
-    // `-settings.page TITLE` picking its section), `-openKeyGuide YES` the key guide, `-focusMode YES` focus mode,
-    // `-leaderKeys "Space w"` which-key after those presses, `-sidebarSearch TEXT` a search in the sidebar, and
-    // `-sidebarHidden YES` the sidebar folded to its rail. `-openTerminal` is TerminalLaunch's.
-    private var launchRoutes: [Route]? {
+    private var skipsRestoreForLaunch: Bool {
       let defaults = UserDefaults.standard
 
-      if let link = launchLink { return link.routes ?? [] }
-
-      let asked = [
-        "openConversation", "openPalette", "openSettings", "openKeyGuide", "focusMode", "leaderKeys", "sidebarSearch",
-        "sidebarHidden", "openTerminal", "openPanes", "paneState", "paneWorkspaces",
-      ].contains { defaults.object(forKey: $0) != nil }
-
-      return asked ? [] : nil
-    }
-
-    private func openAtLaunch() {
-      let keyboard = Keyboard.shared
-
-      app.paletteOpen = UserDefaults.standard.bool(forKey: "openPalette")
-      keyboard.guideOpen = UserDefaults.standard.bool(forKey: "openKeyGuide")
-      keyboard.focusing = UserDefaults.standard.bool(forKey: "focusMode")
-      keyboard.sidebarShown = !UserDefaults.standard.bool(forKey: "sidebarHidden")
-      keyboard.leading = UserDefaults.standard.string(forKey: "leaderKeys").flatMap(KeyMap.sequence) ?? []
-
-      if let key = UserDefaults.standard.string(forKey: "openConversation") {
-        app.showConversation(key)
-      } else if let link = launchLink {
-        app.open(link)
-      }
-
-      if UserDefaults.standard.bool(forKey: "openSettings") { app.showSettings() }
-    }
-
-    // oxlint-disable-next-line visor/comments -- -openRoute is passed by the screenshot capture scripts
-    /// The deep link `-openRoute` names, with or without its leading slash.
-    private var launchLink: DeepLink? {
-      guard let path = UserDefaults.standard.string(forKey: "openRoute") else { return nil }
-
-      return DeepLink.fromPath(path.hasPrefix("/") ? path : "/" + path)
+      return defaults.object(forKey: "openPanes") != nil || defaults.object(forKey: "paneWorkspaces") != nil
     }
   #endif
 }

@@ -88,22 +88,6 @@ struct Composer: View {
         .chipPopover(isPresented: $showsContext) {
           if let agent = model.agent { ContextPopover(agent: agent).environment(model) }
         }
-        #if DEBUG
-          // oxlint-disable-next-line visor/comments -- -VisorShow is passed by the screenshot capture script
-          // `-VisorShow` with the composer's own name, or one of its chips' or popovers' names, opens it first.
-          .task {
-            let panel = DemoMode.panel ?? ""
-
-            if Self.captured.contains(panel) { compose() }
-
-            if ComposerClipDemo.panels.contains(panel) {
-              ComposerClipDemo.seed(
-                panel: panel, conversation: model.key, files: &files, images: &images, quote: &model.quote)
-              compose()
-            }
-          }
-          .showsForCapture("composer-link") { linking = true }
-        #endif
       #else
         .sheet(isPresented: $linking) { ChatLinkPicker().environment(model) }
         .sheet(isPresented: $showsContext) {
@@ -122,10 +106,6 @@ struct Composer: View {
       .task(id: linksKey) { if model.ticket != nil { await loadLinks() } }
       .environment(\.composerHold, hold)
   }
-
-  #if os(macOS) && DEBUG
-    private static let captured: Set = ["composer", "composer-link", "thinking", "model", "context", "usage"]
-  #endif
 
   private func rest() {
     if !focused.wrappedValue && !drafting && !dictation.active && !held {

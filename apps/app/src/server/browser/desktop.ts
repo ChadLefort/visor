@@ -210,12 +210,14 @@ const openPane = async (
   signal: AbortSignal,
 ) => {
   const { browsers } = registry;
+
   // Visor Native starts Chromium with a chat's first pane, so nothing answers until that pane appears.
   const targets = await listTargets(registry.origin, signal).catch((error: unknown) => {
     if (error instanceof BrowserUnreachable) return [];
 
     throw error;
   });
+
   const previous = browsers.get(owner);
   const previousTab = previous && activeTab(previous);
   const live = targets.find((target) => target.id === previousTab?.targetId);

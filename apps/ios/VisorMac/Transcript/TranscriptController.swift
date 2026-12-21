@@ -16,8 +16,8 @@ final class TranscriptController: NSViewController, TranscriptShowing {
   private static let pad = (top: Space.lg, bottom: Space.xl)
   private let rows = TranscriptRowFrames(
     top: pad.top, side: ReadingColumn.side, bottom: pad.bottom, keepsWidths: true, spacing: Space.xl,
-    widest: ReadingColumn.width(in:))
-  private var widening = ReadingColumn.widening
+    widest: { ReadingColumn.width(in: $0, widening: WindowLook.shared.readingWidth) })
+  private var widening = WindowLook.shared.readingWidth
   private let list = NSScrollView()
   private let edge = TranscriptEdgeFade()
   private let document = TranscriptDocument()
@@ -38,16 +38,19 @@ final class TranscriptController: NSViewController, TranscriptShowing {
   private var jumping = false
   private var arranging = false
   private var deferredFillScheduled = false
-  private let glide = TranscriptGlide()
+  private let glide: TranscriptGlide
   private var measuringAhead = false
   private var shortEarlierScheduled = false
   private var lastScrollY: CGFloat = 0
   private var lastPrewarmIndex = -1000
   private let near: CGFloat = 8
 
-  init(scroll: TranscriptScroll, pool: any TranscriptCellManaging) {
+  init(
+    scroll: TranscriptScroll, pool: any TranscriptCellManaging, slideUntil: @escaping () -> CFTimeInterval = { 0 }
+  ) {
     self.scroll = scroll
     self.pool = pool
+    self.glide = TranscriptGlide(slideUntil: slideUntil)
     super.init(nibName: nil, bundle: nil)
     scroll.owner = self
   }
@@ -91,9 +94,6 @@ final class TranscriptController: NSViewController, TranscriptShowing {
       self, selector: #selector(liveScrollStarted), name: NSScrollView.willStartLiveScrollNotification, object: list)
     center.addObserver(
       self, selector: #selector(liveScrollEnded), name: NSScrollView.didEndLiveScrollNotification, object: list)
-    #if DEBUG
-      TranscriptScrollProbe.shared.attach(self)
-    #endif
     view = list
   }
 
@@ -262,9 +262,6 @@ final class TranscriptController: NSViewController, TranscriptShowing {
     arranging = true
     needsArrange = false
     defer { arranging = false }
-    #if DEBUG
-      TranscriptScrollProbe.shared.bump("arrange")
-    #endif
 
     let rewraps = rows.rowWidth(across: viewport.width) != rows.rowWidth(across: across)
     let sliding = glide.holds(viewport.width, after: across) { [weak self] in self?.arrange() }
@@ -281,9 +278,6 @@ final class TranscriptController: NSViewController, TranscriptShowing {
     }
 
     if !placed {
-      #if DEBUG
-        TranscriptScrollProbe.shared.bump("place")
-      #endif
       rows.place(count: ids.count, across: across) { [ids] in ids[$0] }
       placed = true
     }
@@ -309,15 +303,6 @@ final class TranscriptController: NSViewController, TranscriptShowing {
       owed = 0
     }
 
-    #if DEBUG
-      if let target = DebugScrollOffset.target, target != "bottom", bottomEdge > 1 {
-        following = false
-        let want = target == "top" ? 0 : min(max(CGFloat(Double(target) ?? 0), 0), bottomEdge)
-
-        go(to: want)
-      }
-    #endif
-
     if following && !jumping && !scroll.userScrolling { go(to: bottomEdge) }
 
     lay()
@@ -334,9 +319,6 @@ final class TranscriptController: NSViewController, TranscriptShowing {
 
     repeat {
       if !placed {
-        #if DEBUG
-          TranscriptScrollProbe.shared.bump("place")
-        #endif
         rows.place(count: ids.count, across: across) { [ids] in ids[$0] }
         placed = true
       }
@@ -356,9 +338,6 @@ final class TranscriptController: NSViewController, TranscriptShowing {
     } while !hitBudget && passes < 6 && (!placed || changed || owed != 0)
 
     if !placed {
-      #if DEBUG
-        TranscriptScrollProbe.shared.bump("place")
-      #endif
       rows.place(count: ids.count, across: across) { [ids] in ids[$0] }
       placed = true
     }
@@ -410,13 +389,7 @@ final class TranscriptController: NSViewController, TranscriptShowing {
 
       guard !knownHeight else { continue }
 
-      #if DEBUG
-        let started = CACurrentMediaTime()
-      #endif
       guard let rawHeight = pool.measure(id: id, width: width) else { continue }
-      #if DEBUG
-        TranscriptScrollProbe.shared.recordMeasure(CACurrentMediaTime() - started)
-      #endif
 
       if take(rounded(rawHeight), at: index, id: id) { changed = true }
     }
@@ -491,9 +464,6 @@ final class TranscriptController: NSViewController, TranscriptShowing {
       let id = ids[index]
 
       bind(id, owner: owner)
-      #if DEBUG
-        TranscriptScrollProbe.shared.bump("measureAhead")
-      #endif
 
       guard let height = pool.measure(id: id, width: width) else { break }
 
@@ -759,52 +729,3 @@ extension TranscriptController {
     prewarm(Array(ids[start..<end]))
   }
 }
-
-#if DEBUG
-  extension TranscriptController: TranscriptProbing {
-    var probeScrollView: NSScrollView { list }
-
-    var probeState: [String: Any] {
-      [
-        "rowCount": ids.count,
-        "hostedCount": pool.activeCount,
-        "overlaps": pool.overlaps,
-        "parkedCount": pool.parkedCount,
-        "documentHeight": documentHeight,
-        "scrollY": list.contentView.bounds.minY,
-        "bottomEdge": bottomEdge,
-        "distanceToBottom": distanceToBottom,
-        "atLatest": scroll.atLatest,
-        "following": following,
-        "hasEarlier": hasEarlier,
-        "loadingEarlier": loadingEarlier,
-        "viewportWidth": list.contentView.bounds.width,
-        "rowWidth": rows.rowWidth(across: across),
-        "hostWidths": Set(ids.compactMap { pool.view(for: $0)?.frame.width }).sorted(),
-        "viewportHeight": list.contentView.bounds.height,
-      ]
-    }
-
-    func probeBeginLiveScroll() { liveScrollStarted() }
-
-    func probeEndLiveScroll() { liveScrollEnded() }
-
-    func probeJumpToLatest() { toLatest() }
-
-    func probeScroll(to y: CGFloat) {
-      jumping = false
-      following = false
-      held = nil
-      go(to: y)
-      arrange()
-    }
-
-    func probeAnchor() -> (id: String, y: CGFloat)? { anchors().first }
-
-    func probeAnchorY(for id: String) -> CGFloat? {
-      guard let index = indexByID[id], let frame = frame(index) else { return nil }
-
-      return frame.minY - list.contentView.bounds.minY
-    }
-  }
-#endif
