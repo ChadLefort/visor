@@ -151,6 +151,7 @@ private struct ConversationGroups: View {
   let place: Place
   let query: String
   @AppStorage("sidebar.folded") private var folded = Folded()
+  @AppStorage("sidebar.archived.open") private var archivedOpen = false
   @Environment(\.accessibilityReduceMotion) private var still
   @State private var moves = RowMoves()
   @State private var projects = ProjectMoves()
@@ -171,7 +172,8 @@ private struct ConversationGroups: View {
         dashboard, needs: app.live.needs, scope: scope, projects: dashboard?.projects.map(projects.order),
         own: own.map { $0.matching(query) }, allNeeds: allNeeds)
     let groups = listed.filter { $0.project == nil || !folded.ids.contains(SidebarGroup.projectsHeading) }
-    let rows = groups.flatMap(\.rows)
+    let archived = archivedGroup(dashboard)
+    let rows = (groups + [archived].compactMap(\.self)).flatMap(\.rows)
     let arranging = found == nil ? Arranging(groups: listed, dashboard: dashboard, moves: moves, app: app) : nil
     let active = cursor ?? selected
     let ring = vimFocus.showsRing(in: .sidebar)
@@ -195,14 +197,8 @@ private struct ConversationGroups: View {
         Text(empty.text).font(.system(size: 13)).foregroundStyle(empty.color).selectionDisabled()
       }
 
-      if found == nil, scope.conversations, let archived = dashboard?.archivedCount, archived > 0 {
-        SidebarHeader(
-          group: SidebarGroup(id: Self.archived, title: "Archived", rows: [], count: archived),
-          open: .constant(false), ruled: false, active: false
-        )
-        .help("Show archived conversations")
-        .sidebarRow(chosen: false, focused: ring && active == Self.archived)
-        .tag(Self.archived)
+      if let archived {
+        groupSection(archived, in: groups, active: active, ring: ring, rows: rows, arranging: nil, open: $archivedOpen)
       }
     }
     .listSelectionHidden()
@@ -227,6 +223,9 @@ private struct ConversationGroups: View {
         ContentUnavailableView.search(text: found.query)
       }
     }
+    .task(id: archived != nil && archivedOpen) {
+      if archived != nil, archivedOpen { await archivedPages.watch() }
+    }
     .task(id: Reading(scope: scope, needs: app.live.needs.rows.map(\.id))) {
       await reads.watch(scope, app.queries)
     }
@@ -249,9 +248,9 @@ private struct ConversationGroups: View {
   @ViewBuilder
   private func groupSection(
     _ group: SidebarGroup, in groups: [SidebarGroup], active: String?, ring: Bool, rows: [SidebarRow],
-    arranging: Arranging?
+    arranging: Arranging?, open folding: Binding<Bool>? = nil
   ) -> some View {
-    let open = $folded.open(group.id)
+    let open = folding ?? $folded.open(group.id)
 
     // oxlint-disable-next-line visor/comments -- AppKit draws a trailing disclosure chevron on section headers
     // AppKit's own section chevron sits trailing, so it's left out.
@@ -273,7 +272,18 @@ private struct ConversationGroups: View {
               self.open(row.id, rows: rows)
             }
           }
+          .overlay(alignment: .trailing) {
+            if group.id == Self.archived, case .conversation(let ticket) = row.target { unarchive(ticket) }
+          }
           .tag(row.id)
+        }
+
+        if group.id == Self.archived, !archivedPages.ended {
+          Text(archivedPages.fetching ? "Loading…" : "Show more")
+            .font(.system(size: 14, weight: .medium)).foregroundStyle(Palette.muted)
+            .padding(.leading, Space.xxs).frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+            .sidebarRow(chosen: false, focused: ring && active == Self.archivedMore)
+            .tag(Self.archivedMore)
         }
 
         if group.more > 0 {
@@ -295,7 +305,7 @@ private struct ConversationGroups: View {
 
   private func open(_ id: String?, rows: [SidebarRow]) {
     switch id {
-    case Self.archived: app.path.append(.archived)
+    case Self.archivedMore: Task { await archivedPages.more() }
     case Self.more: allNeeds = true
     default: rows.first { $0.id == id }?.open(app, from: place)
     }
@@ -362,7 +372,30 @@ private struct ConversationGroups: View {
   }
 
   private static let archived = "archived"
+  private static let archivedMore = "archived.more"
   private static let more = "needs.more"
+
+  private var archivedPages: Pages<ArchivedPage> { app.queries[ChatsService.archivedPages()] }
+
+  /// Archived chats fold open in place under the other groups, as on the web, and load a page at a time.
+  private func archivedGroup(_ dashboard: Dashboard?) -> SidebarGroup? {
+    guard found == nil, scope.conversations, let count = dashboard?.archivedCount, count > 0 else { return nil }
+
+    let rows = archivedOpen ? archivedPages.items.map(SidebarRow.init) : []
+
+    return SidebarGroup(id: Self.archived, title: "Archived", rows: rows, count: count)
+  }
+
+  private func unarchive(_ ticket: Ticket) -> some View {
+    Button("Unarchive \(ticket.summary)", systemImage: "tray.and.arrow.up") {
+      app.perform(.archive(ticket.key, false))
+    }
+    .labelStyle(.iconOnly)
+    .buttonStyle(.plain)
+    .foregroundStyle(Palette.muted)
+    .padding(.trailing, Space.sm)
+    .hint("Unarchive")
+  }
 
   private struct Reading: Hashable {
     let scope: SidebarGroup.Scope
