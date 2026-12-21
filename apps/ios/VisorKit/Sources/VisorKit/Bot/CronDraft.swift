@@ -9,6 +9,10 @@ public struct CronDraft: Sendable, Hashable {
     case off, channel, dm
   }
 
+  public enum ReuseChat: String, Sendable, CaseIterable {
+    case new, today, unresolved
+  }
+
   public static var minuteRange: ClosedRange<Int> { Contract.shared.crons.minutes.range }
   public static var hourRange: ClosedRange<Int> { Contract.shared.crons.hours.range }
   public static var monthDayRange: ClosedRange<Int> { Contract.shared.crons.monthDays.range }
@@ -41,14 +45,20 @@ public struct CronDraft: Sendable, Hashable {
   public var project: String?
   public var discord = Discord.off
   public var keepFinishedRuns = false
+  public var reuseChat = ReuseChat.new
   public var script: String?
   public var scriptMinutes = Self.defaultScriptMinutes
   public var model: ChosenModel?
   public var fast = false
   public var sandboxed = false
-  public private(set) var vm: String?
+  public var vm: String?
   public let timeZone: String
   public let editsSchedule: Bool
+
+  public mutating func setVm(_ folder: String?) {
+    vm = folder
+    sandboxed = folder != nil
+  }
 
   public init(_ cron: Cron?, now: Date = .now, zone: TimeZone = .current) {
     timeZone = cron?.timeZone ?? zone.identifier
@@ -66,6 +76,7 @@ public struct CronDraft: Sendable, Hashable {
     enabled = cron.isEnabled
     project = cron.stored["project"]?.string
     keepFinishedRuns = cron.stored["keepFinishedRuns"]?.bool == true
+    reuseChat = cron.stored["reuseChat"]?.string.flatMap(ReuseChat.init) ?? .new
     script = cron.stored["script"]?.string
     scriptMinutes = cron.stored["scriptTimeoutMinutes"]?.number.map { Int($0) } ?? Self.defaultScriptMinutes
     model = ChosenModel(cron.stored["model"])
@@ -111,6 +122,11 @@ public struct CronDraft: Sendable, Hashable {
 
     if prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "Write a prompt." }
 
+    if script != nil, !Self.scriptMinutesRange.contains(scriptMinutes) {
+      return
+        "Use whole minutes from \(Self.scriptMinutesRange.lowerBound) to \(Self.scriptMinutesRange.upperBound) for the script time limit."
+    }
+
     guard editsSchedule else { return nil }
 
     if let problem = schedule.problem { return Contract.shared.crons.problems[problem] ?? problem }
@@ -136,6 +152,7 @@ public struct CronDraft: Sendable, Hashable {
     for (flag, on) in Self.discordTargets[discord.rawValue] ?? [:] { body[flag] = .bool(on) }
 
     body["keepFinishedRuns"] = keepFinishedRuns ? .bool(true) : nil
+    body["reuseChat"] = reuseChat == .new ? nil : .string(reuseChat.rawValue)
     body["script"] = script.map(JSONValue.string)
     body["scriptTimeoutMinutes"] = script == nil ? nil : .number(Double(scriptMinutes))
     body["model"] = model?.json

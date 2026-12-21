@@ -21,7 +21,13 @@ struct CronDetail: View {
       }
     }
     .sheet(isPresented: $editing) {
-      if let cron { CronEditor(cron: cron).failureAlert() }
+      if let cron {
+        #if os(macOS)
+          MacCronEditor(cron: cron).failureAlert()
+        #else
+          CronEditor(cron: cron).failureAlert()
+        #endif
+      }
     }
   }
 

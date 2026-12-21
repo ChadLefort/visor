@@ -54,8 +54,8 @@ struct CronsView: View {
       }
     }
     .navigationDestination(item: $opened) { CronDetail(id: $0, switches: switches) }
-    .sheet(isPresented: $creating) { CronEditor(cron: nil).failureAlert() }
-    .sheet(item: $editing) { CronEditor(cron: $0).failureAlert() }
+    .sheet(isPresented: $creating) { MacCronEditor(cron: nil).failureAlert() }
+    .sheet(item: $editing) { MacCronEditor(cron: $0).failureAlert() }
     .onChange(of: app.dashboard?.crons) { switches.settle(crons) }
   }
 

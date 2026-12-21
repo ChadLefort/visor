@@ -189,3 +189,47 @@ private func namesAndJudgesRunsAsTheWebDoes(_ test: RunCase) {
   draft.choose(try option(#"["off","low"]"#))
   #expect(draft.thinking == .off)
 }
+
+@Test func readsAndWritesReuseChatAndVm() throws {
+  let reused = try cron(
+    #","schedule":{"kind":"weekly","days":[1],"times":["07:00"]},"reuseChat":"unresolved","sandboxed":true,"vm":"/vms/work""#
+  )
+  var draft = CronDraft(reused)
+
+  #expect(draft.reuseChat == .unresolved)
+  #expect(draft.sandboxed && draft.vm == "/vms/work")
+  #expect(draft.body(for: reused)["reuseChat"] == .string("unresolved"))
+  #expect(draft.body(for: reused)["vm"] == .string("/vms/work"))
+  #expect(draft.body(for: reused)["sandboxed"] == .bool(true))
+
+  draft.reuseChat = .today
+  #expect(draft.body(for: reused)["reuseChat"] == .string("today"))
+
+  draft.reuseChat = .new
+  draft.setVm(nil)
+
+  let cleared = draft.body(for: reused)
+
+  #expect(cleared["reuseChat"] == nil)
+  #expect(cleared["sandboxed"] == nil)
+  #expect(cleared["vm"] == nil)
+
+  draft.setVm("/vms/other")
+  let chosen = draft.body(for: reused)
+
+  #expect(chosen["sandboxed"] == .bool(true))
+  #expect(chosen["vm"] == .string("/vms/other"))
+}
+
+@Test func validatesScriptTimeoutMinutesWhenScriptIsChosen() throws {
+  var draft = CronDraft(try cron(#","schedule":{"kind":"weekly","days":[1],"times":["07:00"]},"script":"check.ts""#))
+
+  draft.scriptMinutes = 0
+  #expect(draft.problem() == "Use whole minutes from 1 to 60 for the script time limit.")
+
+  draft.scriptMinutes = 61
+  #expect(draft.problem() == "Use whole minutes from 1 to 60 for the script time limit.")
+
+  draft.script = nil
+  #expect(draft.problem() == nil)
+}
