@@ -39,12 +39,19 @@ final class TerminalPaneModel {
     proven = false
   }
 
-  init(shell id: String? = nil, in place: PaneShellPlace = .home, fontSize: Double? = nil, agent: Bool = false) {
+  init(
+    shell id: String? = nil, in place: PaneShellPlace = .home, fontSize: Double? = nil, agent: Bool = false,
+    proven: Bool? = nil
+  ) {
     self.agent = agent
     shell = .own(id: id, place: place)
     self.fontSize = fontSize ?? TerminalSettings.defaultFontSize
-    proven = id != nil
+    self.proven = proven ?? (id != nil)
   }
+
+  isolated deinit { session?.stop() }
+
+  var isAgent: Bool { agent }
 
   private var source: TerminalSource? {
     switch shell {
@@ -143,6 +150,18 @@ final class TerminalPaneModel {
 
       if self.run == run { opening = nil }
     }
+  }
+
+  func attach(_ id: String, folder: String) {
+    guard let app else { return }
+
+    session?.stop()
+    session = nil
+    failure = nil
+    ended = false
+    shell = .own(id: id, place: .folder(folder))
+    proven = true
+    open(app)
   }
 
   func restart() {
@@ -244,7 +263,7 @@ final class TerminalPaneModel {
     do {
       return try await ShellConnection.startPaneShell(client, in: place, host: PaneInstall.id, agent: agent)
     } catch let error as VisorError {
-      guard error.status == 409, await PaneStore.shared.endClosedShell() else { throw error }
+      guard error.status == 409, await PaneStore.shared.endClosedShell(agentFirst: agent) else { throw error }
 
       return try await ShellConnection.startPaneShell(client, in: place, host: PaneInstall.id, agent: agent)
     }

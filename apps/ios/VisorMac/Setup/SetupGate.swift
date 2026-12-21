@@ -43,7 +43,7 @@ private struct SetupGate: ViewModifier {
     }
     .animation(.smooth(duration: 0.3), value: snapshot.map(shown))
     .environment(\.rerunSetup, RerunSetup { await rerun() })
-    .task(id: app.server?.origin) { snapshot = try? await app.client?.settings() }
+    .task(id: app.server?.origin) { snapshot = try? await app.queries.fetch(SettingsService.snapshot) }
   }
 
   private func shown(_ snapshot: SettingsSnapshot) -> Bool {
@@ -55,8 +55,8 @@ private struct SetupGate: ViewModifier {
   }
 
   private func rerun() async {
-    await app.attempt("Couldn't start setup again") { client in
-      snapshot = try await client.markSetup(done: false, in: try await client.settings())
+    if let marked = await app.attempt("Couldn't start setup again", SetupService.mark(done: false)) {
+      snapshot = marked
     }
   }
 }

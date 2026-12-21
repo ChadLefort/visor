@@ -43,7 +43,8 @@ struct GroupHeader<Icon: View>: View {
         Button("Edit project", systemImage: "slider.horizontal.3", action: edit)
           .labelStyle(.iconOnly)
           .foregroundStyle(Palette.dim)
-          .help("Edit project")
+          .buttonStyle(HoverRowStyle(radius: 6))
+          .hint("Edit project")
       }
 
       if let link {

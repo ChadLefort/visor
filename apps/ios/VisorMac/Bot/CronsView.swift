@@ -42,10 +42,10 @@ struct CronsView: View {
           Text("No crons match.").font(.system(size: 14)).foregroundStyle(Palette.muted).padding(.vertical, Space.lg)
         }
       }
-      .frame(maxWidth: PageColumn.width, alignment: .leading)
-      .frame(maxWidth: .infinity)
-      .padding(.bottom, Space.pageBottom)
+      .pageColumn(top: Space.lg, bottom: Space.pageBottom)
     }
+    .scrollEdgeFades()
+    .ringRefreshable { await app.refresh() }
     .overlay {
       if app.dashboard != nil, crons.isEmpty {
         MascotEmptyState(
@@ -119,6 +119,7 @@ private struct CronCard: View {
   @Binding var enabled: Bool
   let edit: () -> Void
   let delete: () -> Void
+  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var earlier = false
 
   var body: some View {

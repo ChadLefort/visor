@@ -28,15 +28,39 @@ private struct ItemActions<Actions: View, Preview: View>: ViewModifier {
       .scaleEffect(holding && !reduceMotion ? 0.96 : 1)
       .opacity(holding && reduceMotion ? 0.7 : 1)
       .animation(
-        holding ? .easeIn(duration: 0.4).delay(0.1) : .snappy(duration: 0.2), value: holding
+        holding ? .easeIn(duration: 0.4) : .snappy(duration: 0.2), value: holding
       )
       .onHover { hovered = $0 }
-      .background(PressArea(hovered: hovered, holding: $holding) { shown = true })
+      .background {
+        if hovered || holding || shown {
+          ItemActionsOverlay(
+            hovered: hovered, holding: $holding, shown: $shown, preview: preview, actions: actions
+          )
+        }
+      }
       .contextMenu(menuItems: actions)
-      .popover(isPresented: $shown, arrowEdge: .bottom) {
+      .accessibilityAction(named: "Show actions") { shown = true }
+  }
+}
+
+private struct ItemActionsOverlay<Actions: View, Preview: View>: View {
+  let hovered: Bool
+  @Binding var holding: Bool
+  @Binding var shown: Bool
+  let preview: () -> Preview
+  let actions: () -> Actions
+
+  var body: some View {
+    Color.clear
+      .allowsHitTesting(false)
+      .background {
+        if hovered || holding {
+          PressArea(hovered: hovered, holding: $holding) { shown = true }
+        }
+      }
+      .anchoredPopover(isPresented: $shown, arrowEdge: .bottom) {
         QuickActions(preview: preview, actions: actions)
       }
-      .accessibilityAction(named: "Show actions") { shown = true }
   }
 }
 
@@ -51,6 +75,10 @@ private struct PressArea: NSViewRepresentable {
     view.hovered = hovered
     view.holding = { if holding != $0 { holding = $0 } }
     view.open = open
+  }
+
+  static func dismantleNSView(_ view: PressTarget, coordinator: ()) {
+    PressMonitor.shared.remove(view)
   }
 }
 

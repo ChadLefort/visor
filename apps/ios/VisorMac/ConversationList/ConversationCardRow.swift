@@ -3,10 +3,9 @@ import VisorKit
 
 struct ConversationCardRow<Label: View>: View {
   @Environment(\.conversationRowMenu) private var menu
+  @Environment(\.conversationPromptHost) private var promptHost
   let item: Ticket
-  var places: RowPlaces?
   @ViewBuilder let label: Label
-  @State private var prompt: ConversationPrompt?
 
   var body: some View {
     let steps = menu?.steps(item.key) ?? []
@@ -21,12 +20,12 @@ struct ConversationCardRow<Label: View>: View {
         if let menu, menu.picked.count > 1, menu.picked.contains(item.key) {
           BulkMenuItems(picker: menu.picker)
         } else {
-          ConversationActionItems(item: item, steps: steps) { prompt = $0 }
+          ConversationActionItems(item: item, steps: steps) { promptHost?.ask($0, for: item) }
         }
       } preview: {
         ConversationGlance(item: item)
       }
-      .conversationPrompts(item, prompt: $prompt)
+      .conversationPromptAnchor(item)
       .tag(item.key)
   }
 }
@@ -61,6 +60,7 @@ struct CardRows<Row: View>: View {
       .cardRow(
         first: !headed && item.id == items.first?.id, last: !continues && item.id == items.last?.id,
         chosen: menu?.picked.contains(item.key) ?? false)
+      .opensConversationRow(item.key)
     }
   }
 }

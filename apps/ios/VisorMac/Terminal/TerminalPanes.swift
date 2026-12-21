@@ -35,8 +35,18 @@ extension PaneStore {
     for shell in await detachedShells() where !shell.busy && !shell.attached { await endShell(shell.id) }
   }
 
-  func endClosedShell() async -> Bool {
-    guard let at = closed.lastIndex(where: { $0.model.shellID != nil }) else { return false }
+  func endClosedShell(agentFirst: Bool = false) async -> Bool {
+    let at =
+      (agentFirst
+        ? closed.lastIndex { entry in
+          if case .terminal(let terminal) = entry.model.showing {
+            terminal.shellID != nil && terminal.isAgent
+          } else {
+            false
+          }
+        } : nil) ?? closed.lastIndex { $0.model.shellID != nil }
+
+    guard let at else { return false }
 
     await closed.remove(at: at).model.end()?.value
 

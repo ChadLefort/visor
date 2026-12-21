@@ -5,6 +5,7 @@ struct TodoDrawer: View {
   @Environment(AppModel.self) private var app
   @State private var draft: TodoDraft
   @State private var deleting = false
+  @FocusState private var titleFocused: Bool
   let close: () -> Void
 
   init(todo: OwnerTodo, close: @escaping () -> Void) {
@@ -17,33 +18,42 @@ struct TodoDrawer: View {
       DrawerHeader {
         TodoCheck(todo: app.dashboard?.todos?.first { $0.id == draft.todo.id } ?? draft.todo)
       } title: {
-        TextField("Title", text: $draft.title, axis: .vertical)
-          .textFieldStyle(.plain)
-          .font(.system(size: 16, weight: .semibold))
-          .foregroundStyle(draft.todo.done ? Palette.dim : Palette.text)
-          .lineLimit(1...3)
+        let vimMode: PromptMode? = titleFocused && Keyboard.shared.preferences.vim ? TextVim.shared.mode : nil
+
+        HStack(spacing: Space.sm) {
+          TextField("Title", text: $draft.title, axis: .vertical)
+            .textFieldStyle(.plain)
+            .font(.system(size: 16, weight: .semibold))
+            .foregroundStyle(draft.todo.done ? Palette.dim : Palette.text)
+            .lineLimit(1...3)
+            .focused($titleFocused)
+
+          if let vimMode { VimModeBadge(mode: vimMode, pending: TextVim.shared.pending) }
+        }
+        .padding(.horizontal, Space.xs)
+        .padding(.vertical, Space.xxs)
+        .vimFieldRing(mode: vimMode, in: RoundedRectangle(cornerRadius: Space.xs, style: .continuous))
+        .vimTextField(TextVimRegistration(kind: .field, multiline: true, styled: true))
       } actions: {
         EmptyView()
       }
 
       Form {
-        Section("Notes") {
-          TextField("Notes", text: $draft.notes, prompt: Text("Add notes"), axis: .vertical)
-            .labelsHidden()
-            .multilineTextAlignment(.leading)
-            .lineLimit(3...12)
+        Section {
+          MarkdownEditor("Notes", text: $draft.notes, prompt: "Add notes", height: .grows(min: 120, max: 360))
         }
 
         TodoEditorSections(draft: draft) { close() }
       }
       .formStyle(.grouped)
       .scrollContentBackground(.hidden)
+      .scrollEdgeFades()
       .frame(maxHeight: .infinity, alignment: .top)
 
       DrawerFooter {
         Button("Delete", systemImage: "trash", role: .destructive) { deleting = true }
           .labelStyle(.iconOnly)
-          .help("Delete this todo")
+          .hint("Delete todo")
           .todoDeletion(draft.todo, isPresented: $deleting, deleted: close)
 
         Spacer(minLength: 0)

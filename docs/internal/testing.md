@@ -143,5 +143,6 @@ Never edit shipped migrations or run `drizzle-kit push`. Inspect profiles only o
 See [bench](bench.md) for commands and metrics.
 
 - Prove performance changes with `bun run bench --compare`. After intentional shifts, run three times, update with `bun run bench:baseline`, and commit.
+- Prove native Mac app performance changes with `bun run bench --only mac --compare` on mac-m1, the quiet machine its baseline comes from (`bun run bench:baseline --only mac` after three runs there). `bun run bench:nightly --only mac` is its nightly lane. See [Mac](bench.md#mac).
 - Bundle sizes gate first loads, failing the build past [`first-load-budget.ts`](../../apps/app/desktop/first-load-budget.ts) or 500 kB per chunk (raise budgets only for pre-render necessities).
 - Count operations instead of timing them via [`work-count.fixture.ts`](../../apps/app/src/server/work-count.fixture.ts), marking known costs with `it.failing`. Colocate microbenchmarks as `<module>.bench.ts`.

@@ -3,10 +3,12 @@
   import VisorKit
 
   final class BenchScript {
-    private let app = AppModel.shared
-    private let window: NSWindow
-    private let frames: BenchFrames
-    private static let scrollSpeed: Double = 2400
+    let app = AppModel.shared
+    let window: NSWindow
+    let frames: BenchFrames
+    static let fast: Double = 2400
+    static let slow: Double = 600
+    private var shownKey: String?
 
     init(window: NSWindow, frames: BenchFrames) {
       self.window = window
@@ -18,17 +20,24 @@
     }
 
     func show(_ routes: [Route]) async throws {
+      shownKey = nil
       app.show(routes)
       try await frames.until("The conversation stayed on screen.") { [window] in
         BenchWindow.transcript(in: window) == nil
       }
     }
 
-    @discardableResult
-    func open(_ title: String) async throws -> String {
+    private func key(_ title: String) throws -> String {
       guard let key = app.dashboard?.conversations.first(where: { $0.summary == title })?.key else {
         throw BenchFailure("The demo has no chat named \(title).")
       }
+
+      return key
+    }
+
+    @discardableResult
+    func open(_ title: String) async throws -> String {
+      let key = try key(title)
 
       try await show([])
       app.showConversation(key)
@@ -47,32 +56,82 @@
         return still >= 0.5
       }
 
+      shownKey = key
+
       return key
     }
 
-    @discardableResult
-    func scroll(for seconds: Double, back: Bool) async throws -> [Double] {
-      guard let list = BenchWindow.transcript(in: window), let document = list.documentView else {
-        throw BenchFailure("No transcript to scroll.")
-      }
+    /// The chat's key, opening it only when another one shows.
+    func opened(_ title: String) async throws -> String {
+      let key = try key(title)
 
-      let clip = list.contentView
-      var before = 0.0
-
-      return await frames.record { elapsed in
-        let step = (elapsed - before) * Self.scrollSpeed
-        let lowest = max(0, document.frame.height - clip.bounds.height)
-
-        before = elapsed
-        clip.setBoundsOrigin(
-          CGPoint(x: 0, y: min(max(clip.bounds.minY + (elapsed <= seconds ? -step : step), 0), lowest)))
-        list.reflectScrolledClipView(clip)
-
-        return elapsed < (back ? seconds * 2 : seconds)
-      }
+      return shownKey == key ? key : try await open(title)
     }
 
-    func dragDrawer() async throws -> [Double] {
+    func openTimed(_ title: String) async throws -> BenchSample {
+      let key = try key(title)
+
+      try await show([])
+      try await rest(0.5)
+
+      let tall = { [window] in
+        guard let list = BenchWindow.transcript(in: window), let document = list.documentView else { return false }
+
+        return document.frame.height > list.contentView.bounds.height
+      }
+      let sample = try await frames.timed("\(title) didn't open.", until: tall, act: { app.showConversation(key) })
+
+      shownKey = key
+
+      return sample
+    }
+
+    func scrollTranscript(for seconds: Double, speed: Double) async throws -> BenchSample {
+      guard let list = BenchWindow.transcript(in: window) else { throw BenchFailure("No transcript to scroll.") }
+
+      return await scroll(list, for: seconds, speed: -speed)
+    }
+
+    // oxlint-disable-next-line visor/comments -- AppKit posts these live-scroll notifications around a trackpad or wheel scroll
+    /// Moves `list` at `speed` points a second, negative toward its top, for `seconds`, then back, a step each frame,
+    /// between the notifications AppKit posts around a trackpad's scroll.
+    func scroll(_ list: NSScrollView, for seconds: Double, speed: Double) async -> BenchSample {
+      await travel(list, for: seconds, speed: speed).sample
+    }
+
+    /// `scroll`, with how far the list got from where it started.
+    private func travel(
+      _ list: NSScrollView, for seconds: Double, speed: Double
+    ) async -> (
+      sample: BenchSample, farthest: CGFloat
+    ) {
+      let clip = list.contentView
+      let center = NotificationCenter.default
+      let start = clip.bounds.minY
+      var before = 0.0
+      var farthest: CGFloat = 0
+
+      center.post(name: NSScrollView.willStartLiveScrollNotification, object: list)
+
+      let sample = await frames.sample { elapsed in
+        let lowest = max(0, BenchWindow.room(list))
+        let step = (elapsed - before) * (elapsed <= seconds ? speed : -speed)
+
+        before = elapsed
+        clip.setBoundsOrigin(CGPoint(x: clip.bounds.minX, y: min(max(clip.bounds.minY + step, 0), lowest)))
+        list.reflectScrolledClipView(clip)
+        center.post(name: NSScrollView.didLiveScrollNotification, object: list)
+        farthest = max(farthest, abs(clip.bounds.minY - start))
+
+        return elapsed < seconds * 2
+      }
+
+      center.post(name: NSScrollView.didEndLiveScrollNotification, object: list)
+
+      return (sample, farthest)
+    }
+
+    func dragDrawer() async throws -> BenchSample {
       let drawer = DrawerWidths.shared.details
       let start = DrawerWidths.shared.detailsTaken
 
@@ -82,7 +141,7 @@
         (0.0, start), (0.5, drawer.limits.min), (2, drawer.limits.max), (3.5, drawer.limits.min), (4, start),
       ]
 
-      let durations = await frames.record { elapsed in
+      let sample = await frames.sample { elapsed in
         let next = stops.firstIndex { $0.0 >= elapsed } ?? stops.count - 1
         let (from, to) = (stops[max(next - 1, 0)], stops[next])
         let along = to.0 > from.0 ? min(max((elapsed - from.0) / (to.0 - from.0), 0), 1) : 1
@@ -94,10 +153,10 @@
 
       drawer.benchEndDrag()
 
-      return durations
+      return sample
     }
 
-    func stream(into key: String) async throws -> [Double] {
+    func stream(into key: String) async throws -> BenchSample {
       guard let client = app.client else { throw BenchFailure("Not connected to the demo.") }
 
       try await client.sendMessage("Explain it at length.", to: key)
@@ -105,7 +164,7 @@
       var began = false
       var ended = false
 
-      let durations = await frames.record { [app] elapsed in
+      let sample = await frames.sample { [app] elapsed in
         let running = app.conversation(key)?.status == .running
 
         began = began || running
@@ -116,26 +175,12 @@
 
       guard ended else { throw BenchFailure(began ? "The reply didn't finish." : "The reply didn't start.") }
 
-      return durations
+      return sample
     }
 
-    func type(into key: String) async throws -> [Double] {
-      try await frames.until("The message box didn't take the keys.") { [window] in
-        window.firstResponder is NSTextView
-      }
-
-      guard let field = window.firstResponder as? NSTextView else {
-        throw BenchFailure("The message box didn't take the keys.")
-      }
-
-      var left = Self.typed[...]
-
-      let durations = await frames.record { _ in
-        field.insertText(String(left.removeFirst()), replacementRange: field.selectedRange())
-
-        return !left.isEmpty
-      }
-
+    func type(into key: String) async throws -> BenchSample {
+      let field = try composer()
+      let sample = try await press(Self.typed)
       let draft = { DraftStore.shared.draft(for: DraftStore.chatKey(key, instance: nil)) }
 
       await frames.next()
@@ -147,12 +192,79 @@
 
       guard draft().isEmpty else { throw BenchFailure("The cleared draft stayed.") }
 
-      return durations
+      return sample
     }
 
+    /// The message box of the chat the step uses, the largest transcript's, focused.
+    func composer() throws -> NSTextView {
+      guard let list = BenchWindow.transcripts(in: window).max(by: { $0.frame.height < $1.frame.height }),
+        let box = BenchWindow.editor(below: list, in: window), window.makeFirstResponder(box),
+        let field = window.firstResponder as? NSTextView
+      else { throw BenchFailure("No message box took the keys: \(BenchWindow.describeEditors(in: window)).") }
+
+      return field
+    }
+
+    /// Scrolls the page's longest list fast, away from the end it rests at and back, once its rows have stopped
+    /// arriving; it must travel the whole way.
+    func scrollList() async throws -> BenchSample {
+      var room: CGFloat = -1
+      var still = 0.0
+
+      try await frames.until("The page's lists kept changing: \(BenchWindow.describeLists(in: window)).") {
+        [window, frames] in
+        let now = BenchWindow.pageList(in: window).map(BenchWindow.room) ?? -1
+
+        still = now > 0 && now == room ? still + frames.refresh : 0
+        room = now
+
+        return still >= 0.5
+      }
+
+      guard let list = BenchWindow.pageList(in: window) else {
+        throw BenchFailure("Nothing scrolls there: \(BenchWindow.describeLists(in: window)).")
+      }
+
+      let lowest = BenchWindow.room(list)
+      let down = list.contentView.bounds.minY < lowest - 1
+      let needed = Self.fast * Self.listSeconds
+      let (sample, farthest) = await travel(list, for: Self.listSeconds, speed: down ? Self.fast : -Self.fast)
+
+      guard farthest >= needed - 1 else {
+        throw BenchFailure("\(BenchWindow.describe(list)) scrolled \(Int(farthest)) pt, short of \(Int(needed)).")
+      }
+
+      return sample
+    }
+
+    // oxlint-disable-next-line visor/comments -- AppKit posts these around a resize the pointer drags
+    /// Narrows the window by up to 360 points and widens it back over two seconds, between the notifications AppKit
+    /// posts around a drag of the window's edge.
+    func resize() async -> BenchSample {
+      let start = window.frame
+      let center = NotificationCenter.default
+
+      center.post(name: NSWindow.willStartLiveResizeNotification, object: window)
+
+      let sample = await frames.sample { [window] elapsed in
+        let part = min(elapsed / 2, 1)
+        let width = (start.width - 360 * sin(part * .pi)).rounded()
+
+        window.setFrame(NSRect(x: start.minX, y: start.minY, width: width, height: start.height), display: true)
+
+        return part < 1
+      }
+
+      window.setFrame(start, display: true)
+      center.post(name: NSWindow.didEndLiveResizeNotification, object: window)
+
+      return sample
+    }
+
+    private static let listSeconds = 1.0
+
     // oxlint-disable-next-line visor/comments -- macOS autocorrect would change the typed text
-    /// 200 characters with no word a Mac corrects and none that opens a menu, as a slash or an at sign would.
-    private static let typed = String(
-      String(repeating: "The quick brown fox jumps over the lazy dog. ", count: 5).prefix(200))
+    /// 200 lowercase characters, which `press` has keys for, with no word a Mac corrects.
+    static let typed = String(String(repeating: "the quick brown fox jumps over the lazy dog ", count: 5).prefix(200))
   }
 #endif

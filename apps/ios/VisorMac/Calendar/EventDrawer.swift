@@ -22,7 +22,8 @@ struct EventDrawer: View {
         EmptyView()
       }
 
-      ScrollView { details }.scrollBounceBehavior(.basedOnSize).frame(maxHeight: .infinity, alignment: .top)
+      ScrollView { details }.scrollBounceBehavior(.basedOnSize).scrollEdgeFades()
+        .frame(maxHeight: .infinity, alignment: .top)
 
       DrawerFooter { actions }
     }

@@ -93,6 +93,7 @@ struct NeedsYouView: View {
             }
 
             Text("Restore one to show it in Needs you again.").font(.system(size: 12)).foregroundStyle(Palette.dim)
+              .pageListRowInset()
               .listRowSeparator(.hidden)
               .selectionDisabled()
           }
@@ -100,6 +101,7 @@ struct NeedsYouView: View {
       }
     }
     .listPage()
+    .ringRefreshable { await app.refresh() }
     .onKeyPress(.return) {
       switch cursor {
       case .need(let id):
@@ -132,6 +134,7 @@ extension View {
   fileprivate func headingRow() -> some View {
     padding(.top, Space.lg)
       .padding(.bottom, Space.xxs)
+      .pageListRowInset()
       .listRowInsets(CardSlice.flush)
       .listRowBackground(Color.clear)
       .listRowSeparator(.hidden)
@@ -192,13 +195,12 @@ private struct NeedPageRow: View {
         .frame(width: 32, height: 32)
         .controlGlass(in: .circle)
         .contentShape(.circle)
-        .help(action.label)
+        .hint(action.label)
     }
   }
 }
 
 private struct RunningRow: View {
-  @Environment(AppModel.self) private var app
   let item: Ticket
 
   var body: some View {

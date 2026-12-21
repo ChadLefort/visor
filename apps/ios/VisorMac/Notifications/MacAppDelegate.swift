@@ -19,17 +19,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
   }
 
   func applicationDidBecomeActive(_ notification: Notification) {
+    Diagnostics.breadcrumb(.lifecycle, "foreground")
     app.presence.foreground()
+    app.queries.paused = false
+    app.queries.refetchStale()
     Task { await ErrorReporting.ask(app.homeClient) }
   }
 
   func applicationDidResignActive(_ notification: Notification) {
+    Diagnostics.breadcrumb(.lifecycle, "background")
     app.presence.background()
+    app.queries.paused = true
   }
 
   // oxlint-disable-next-line visor/comments -- macOS keeps an app running through sleep
   // macOS keeps the app running while the Mac sleeps, so its streams wake stale.
   @objc private func woke() {
+    Diagnostics.breadcrumb(.lifecycle, "wake")
     app.wake()
   }
 

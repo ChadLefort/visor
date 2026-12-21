@@ -5,6 +5,9 @@ import VisorKit
 struct TerminalPane: View {
   let model: TerminalPaneModel
   var active = true
+  var backdrop = false
+  var onFocus: (() -> Void)?
+  var onNavigate: ((PaneSide) -> Bool)?
   @Environment(AppModel.self) private var app
   @Environment(\.paneModel) private var pane
 
@@ -12,34 +15,97 @@ struct TerminalPane: View {
     @Bindable var model = model
     let keyed =
       active && !PaneMap.shared.open && !app.paletteOpen && !Keyboard.shared.guideOpen && app.compose == nil
+      && PaneStore.shared.closing == nil && PaneStore.shared.renamingTab == nil
 
     Group {
       if let session = model.session {
-        TerminalSurface(session: session, fontSize: $model.fontSize, active: keyed)
-          .id(ObjectIdentifier(session))
-          .padding(.horizontal, 10)
-          .padding(.vertical, 8)
-          .background { if pane == nil { TerminalBackdrop(palette: session.palette) } }
-          .overlay(alignment: model.activity == .ended ? .bottom : .top) {
-            TerminalNotice(model: model, session: session)
-          }
-      } else if case .failed(let message) = model.activity {
-        ContentUnavailableView {
-          Label("The terminal didn't start", systemImage: "apple.terminal")
-        } description: {
-          Text(message)
-        } actions: {
-          Button("Try Again") { model.open(app) }.buttonStyle(BoardButtonStyle(prominent: true))
+        TerminalSurface(
+          session: session, fontSize: $model.fontSize, active: keyed, onFocus: onFocus, onNavigate: onNavigate
+        )
+        .id(ObjectIdentifier(session))
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .background { if pane == nil || backdrop { TerminalBackdrop(palette: session.palette) } }
+        .overlay(alignment: model.activity == .ended ? .bottom : .top) {
+          TerminalNotice(model: model, session: session, active: keyed)
         }
+      } else if case .failed(let message) = model.activity {
+        TerminalFailureView(model: model, message: message)
       } else {
         LoadingRing()
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .task { model.open(app) }
+    .onAppear { model.watched = active }
+    .onDisappear { model.watched = false }
     .onChange(of: active, initial: true) { model.watched = active }
     .onChange(of: ThemeStore.shared.theme) { _, theme in model.session?.apply(theme) }
     .id(ObjectIdentifier(model))
+  }
+}
+
+private struct TerminalFailureView: View {
+  let model: TerminalPaneModel
+  let message: String
+  @Environment(AppModel.self) private var app
+  @State private var detached: [PaneShell] = []
+
+  var body: some View {
+    VStack(spacing: Space.md) {
+      ContentUnavailableView {
+        Label("The terminal didn't start", systemImage: "apple.terminal")
+      } description: {
+        Text(message)
+      } actions: {
+        Button("Try Again") { model.open(app) }.buttonStyle(BoardButtonStyle(prominent: true))
+      }
+      .fixedSize(horizontal: false, vertical: true)
+
+      if !detached.isEmpty {
+        VStack(alignment: .leading, spacing: Space.xs) {
+          Text("DETACHED TERMINALS")
+            .font(.system(size: 11.5, weight: .semibold))
+            .tracking(0.5)
+            .foregroundStyle(Palette.dim)
+
+          ForEach(detached) { shell in
+            HStack(spacing: Space.sm) {
+              VStack(alignment: .leading, spacing: 2) {
+                Text(shell.program.isEmpty ? "Shell" : shell.program)
+                  .font(.system(size: 13, weight: .medium))
+                  .foregroundStyle(Palette.text)
+                Text(TerminalPaneModel.short(shell.folder))
+                  .font(.mono(11.5))
+                  .foregroundStyle(Palette.dim)
+                  .lineLimit(1)
+                  .truncationMode(.head)
+              }
+
+              Spacer(minLength: 0)
+
+              Button("Attach") { model.attach(shell.id, folder: shell.folder) }
+                .buttonStyle(BoardButtonStyle(height: 26))
+
+              Button("End") {
+                Task {
+                  await PaneStore.shared.endShell(shell.id)
+                  detached = await PaneStore.shared.detachedShells()
+                }
+              }
+              .buttonStyle(BoardButtonStyle(height: 26))
+            }
+            .padding(.horizontal, Space.sm)
+            .padding(.vertical, Space.xs)
+            .background(Palette.text.opacity(0.04), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+          }
+        }
+        .frame(maxWidth: 420)
+        .padding(.horizontal, Space.lg)
+      }
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .task { detached = await PaneStore.shared.detachedShells() }
   }
 }
 
@@ -57,41 +123,34 @@ private struct TerminalBackdrop: View {
 private struct TerminalNotice: View {
   let model: TerminalPaneModel
   let session: TerminalSession
+  let active: Bool
   @Environment(\.paneModel) private var pane
+  @Environment(\.paneWidth) private var paneWidth
 
   var body: some View {
     if model.activity == .ended, model.ownsShell {
-      let keys = Keyboard.shared.preferences.keys
+      let narrow = (paneWidth ?? 500) < 400
+      let shape = RoundedRectangle(cornerRadius: narrow ? 14 : 999, style: .continuous)
 
-      HStack(spacing: Space.sm) {
-        Text("The shell ended.")
-
-        Button {
-          model.restart()
-        } label: {
-          HStack(spacing: Space.xs) {
-            Text("New Shell")
-
-            PaneKeyCap(text: KeyChord.plain("Enter").macLabel, tint: Palette.onAccent)
+      Group {
+        if narrow {
+          VStack(spacing: Space.xs) {
+            Text("The shell ended.").fixedSize()
+            endedButtons
           }
-        }
-        .buttonStyle(BoardButtonStyle(prominent: true, height: 26))
-        .keyboardShortcut(.defaultAction)
-
-        if let pane {
-          Button {
-            PaneStore.shared.close(pane.id)
-          } label: {
-            HStack(spacing: Space.xs) {
-              Text("Close Pane")
-
-              if let key = keys.labels("panes.close").first { PaneKeyCap(text: key) }
-            }
+        } else {
+          HStack(spacing: Space.sm) {
+            Text("The shell ended.").fixedSize()
+            endedButtons
           }
-          .buttonStyle(BoardButtonStyle(height: 26))
         }
       }
-      .modifier(TerminalNoticeLook())
+      .font(.system(size: 12))
+      .foregroundStyle(Palette.muted)
+      .padding(.horizontal, 12)
+      .padding(.vertical, narrow ? 8 : 6)
+      .controlGlass(in: shape)
+      .padding(12)
     } else if let text {
       Text(text)
         .modifier(TerminalNoticeLook())
@@ -103,6 +162,50 @@ private struct TerminalNotice: View {
           if !Task.isCancelled { model.settled() }
         }
     }
+  }
+
+  private var endedButtons: some View {
+    let keys = Keyboard.shared.preferences.keys
+
+    return HStack(spacing: Space.xs) {
+      Button {
+        model.restart()
+      } label: {
+        HStack(spacing: Space.xs) {
+          Text("New Shell").fixedSize()
+          prominentKeyCap(KeyChord.plain("Enter").macLabel)
+        }
+      }
+      .buttonStyle(BoardButtonStyle(prominent: true, height: 26))
+      .fixedSize()
+      .keyboardShortcut(active ? .defaultAction : nil)
+
+      if let pane {
+        Button {
+          PaneStore.shared.close(pane.id)
+        } label: {
+          HStack(spacing: Space.xs) {
+            Text("Close Pane").fixedSize()
+
+            if let key = keys.labels("panes.close").first { PaneKeyCap(text: key) }
+          }
+        }
+        .buttonStyle(BoardButtonStyle(height: 26))
+        .fixedSize()
+      }
+    }
+  }
+
+  private func prominentKeyCap(_ text: String) -> some View {
+    let shape = RoundedRectangle(cornerRadius: 5, style: .continuous)
+
+    return Text(text)
+      .font(.system(size: 11, weight: .medium))
+      .foregroundStyle(Palette.onAccent)
+      .padding(.horizontal, 5)
+      .frame(minWidth: 20, minHeight: 20)
+      .background(Palette.onAccent.opacity(0.14), in: shape)
+      .overlay { shape.strokeBorder(Palette.onAccent.opacity(0.2)) }
   }
 
   private var text: String? {
@@ -131,6 +234,8 @@ private struct TerminalSurface: NSViewRepresentable {
   let session: TerminalSession
   @Binding var fontSize: Double
   let active: Bool
+  let onFocus: (() -> Void)?
+  let onNavigate: ((PaneSide) -> Bool)?
 
   func makeNSView(context: Context) -> TerminalCanvas {
     let canvas = TerminalCanvas()
@@ -148,6 +253,8 @@ private struct TerminalSurface: NSViewRepresentable {
       session?.start()
     }
     canvas.onFontSize = { size in fontSize = Double(size) }
+    canvas.onFocus = onFocus
+    canvas.onNavigate = onNavigate
     canvas.wantsKeys = active
     session.canvas = canvas
 
@@ -158,6 +265,8 @@ private struct TerminalSurface: NSViewRepresentable {
     canvas.fontSize = CGFloat(fontSize)
     canvas.selectionColor = session.selection
     canvas.acceptsInput = session.status != .ended
+    canvas.onFocus = onFocus
+    canvas.onNavigate = onNavigate
     canvas.wantsKeys = active
   }
 }

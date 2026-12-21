@@ -208,7 +208,7 @@ private struct JiraSection: View {
     } footer: {
       Text("Set it up with the jira CLI and JIRA_API_TOKEN on the Mac.")
     }
-    .task { await read.load(app.client) { try await $0.jiraConnection() } }
+    .task { await read.load(app.client) { _ in try await app.queries.fetch(JiraService.connection) } }
   }
 }
 

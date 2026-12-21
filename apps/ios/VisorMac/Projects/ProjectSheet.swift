@@ -6,7 +6,7 @@ struct ProjectSheet: View {
   @Environment(\.dismiss) private var dismiss
   @State private var edit: ProjectEdit
   @State private var saving = false
-  @State private var settings = Resource<SettingsSnapshot>()
+  private var settings: Cached<SettingsSnapshot> { app.queries[SettingsService.snapshot] }
   @State private var dragged: Int?
 
   init(project: Project) {
@@ -26,7 +26,7 @@ struct ProjectSheet: View {
       }
 
       field("Worktree directory", about: "Where this project's worktrees go. Empty keeps them beside the project.") {
-        TextField("Beside the project", text: $edit.worktreeFolder).font(.mono(13)).onSubmit(submit)
+        TextField("Beside the project", text: $edit.worktreeFolder).onSubmit(submit)
       }
 
       PopoverHeading("Color")
@@ -63,7 +63,7 @@ struct ProjectSheet: View {
     }
     .disabled(saving)
     .failureAlert()
-    .task { await settings.load(app.client) { try await $0.settings() } }
+    .task { await settings.watch() }
   }
 
   private func memoryBudget(_ budget: MemoryBudget) -> some View {
@@ -119,7 +119,7 @@ struct ProjectSheet: View {
 
       input()
         .foregroundStyle(Palette.text)
-        .boardField(height: 36)
+        .boardField()
         .padding(.horizontal, Space.sm)
 
       if let about {
@@ -152,8 +152,7 @@ struct ProjectSheet: View {
         .contentShape(.circle)
     }
     .buttonStyle(.plain)
-    .help(color.capitalized)
-    .accessibilityLabel(color.capitalized)
+    .hint(color.capitalized)
     .accessibilityAddTraits(chosen ? .isSelected : [])
   }
 

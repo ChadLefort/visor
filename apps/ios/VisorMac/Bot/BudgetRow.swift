@@ -37,7 +37,7 @@ struct BudgetReset: View {
       .foregroundStyle(Palette.accent)
       .frame(width: 20, height: 20)
       .contentShape(.rect)
-      .help(title)
+      .hint(title)
       .opacity(saved == nil ? 0 : 1)
       .disabled(saved == nil)
       .accessibilityHidden(saved == nil)

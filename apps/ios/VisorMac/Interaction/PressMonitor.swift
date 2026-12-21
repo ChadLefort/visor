@@ -1,9 +1,11 @@
 import AppKit
+import QuartzCore
 
 @MainActor
 final class PressMonitor {
   static let shared = PressMonitor()
   static let hold: Duration = .milliseconds(500)
+  private static let feedbackDelay: Duration = .milliseconds(100)
   private static let slop: CGFloat = 5
 
   private var targets: [ObjectIdentifier: Weak] = [:]
@@ -12,6 +14,18 @@ final class PressMonitor {
   private var down = NSPoint.zero
   private var timer: Task<Void, Never>?
   private var opened = false
+  private var lastOpened: CFTimeInterval = 0
+
+  func consumeOpened() -> Bool {
+    let recent = opened || CACurrentMediaTime() - lastOpened < 0.25
+
+    if recent {
+      opened = false
+      lastOpened = 0
+    }
+
+    return recent
+  }
 
   func add(_ target: PressTarget) {
     targets[ObjectIdentifier(target)] = Weak(target: target)
@@ -38,6 +52,7 @@ final class PressMonitor {
     switch event.type {
     case .leftMouseDown:
       cancel()
+      lastOpened = 0
 
       guard event.clickCount == 1, event.modifierFlags.isDisjoint(with: [.control, .command, .shift]),
         let target = target(at: event)
@@ -45,7 +60,6 @@ final class PressMonitor {
 
       pressed = target
       down = event.locationInWindow
-      target.holding(true)
       timer = Task { [weak self] in await self?.watch() }
     case .leftMouseDragged:
       if !opened, hypot(event.locationInWindow.x - down.x, event.locationInWindow.y - down.y) > Self.slop {
@@ -55,6 +69,7 @@ final class PressMonitor {
       if event.stage >= 2, pressed != nil, !opened { open() }
     case .leftMouseUp:
       let swallow = opened
+      if swallow { lastOpened = CACurrentMediaTime() }
       cancel()
 
       // oxlint-disable-next-line visor/comments -- AppKit controls release without acting outside the window
@@ -72,7 +87,10 @@ final class PressMonitor {
   // this monitor, so the press is watched until it opens: the button still down, the pointer still where it pressed.
   private func watch() async {
     let clock = ContinuousClock()
-    let end = clock.now + Self.hold
+    let start = clock.now
+    let feedback = start + Self.feedbackDelay
+    let end = start + Self.hold
+    var shownFeedback = false
 
     while clock.now < end {
       try? await Task.sleep(for: .milliseconds(50))
@@ -80,6 +98,11 @@ final class PressMonitor {
       if Task.isCancelled { return }
 
       guard stillPressed else { return cancel() }
+
+      if !shownFeedback, clock.now >= feedback {
+        shownFeedback = true
+        pressed?.holding(true)
+      }
     }
 
     open()
@@ -98,6 +121,7 @@ final class PressMonitor {
 
     timer?.cancel()
     opened = true
+    lastOpened = CACurrentMediaTime()
     pressed.holding(false)
     Haptics.levelChange()
     pressed.open()

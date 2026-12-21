@@ -33,7 +33,7 @@ final class UsageSpot {
 struct UsagePage: View {
   @Environment(AppModel.self) private var app
   @Bindable private var spot = UsageSpot.shared
-  @State private var history = Resource<UsageHistory>()
+  private var history: Cached<UsageHistory> { app.queries[UsageService.history(spot.range)] }
 
   var body: some View {
     Group {
@@ -81,21 +81,17 @@ struct UsagePage: View {
       }
       .usagePage()
     }
+    .scrollEdgeFades()
+    .ringRefreshable {
+      await accounts.refresh?()
+      await load()
+    }
     .task(id: spot.range) { await follow() }
   }
 
-  private func load() async {
-    let range = spot.range
+  private func load() async { await history.refresh() }
 
-    await history.load(app.client) { try await $0.usageHistory(range) }
-  }
-
-  private func follow() async {
-    let range = spot.range
-
-    await load()
-    await history.poll(app.client, every: .seconds(60)) { try await $0.usageHistory(range) }
-  }
+  private func follow() async { await history.watch() }
 
   private func spendChart(_ value: UsageHistory) -> some View {
     UsageDailyChart(
@@ -151,7 +147,7 @@ struct UsageHeader<Lead: View>: View {
       Button("Refresh Usage", systemImage: "arrow.clockwise") { Task { await refresh.run() } }
         .buttonStyle(ToolbarButtonStyle(iconOnly: true))
         .disabled(refresh.busy)
-        .help("Read the limits and spend again")
+        .hint("Refresh usage")
     }
   }
 }

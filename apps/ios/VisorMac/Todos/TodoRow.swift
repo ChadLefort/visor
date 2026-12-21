@@ -1,10 +1,79 @@
 import SwiftUI
 import VisorKit
 
+struct TodoLookup {
+  struct CronNext {
+    let id: String
+    let label: String
+  }
+
+  let conversationsByKey: [String: Ticket]
+  let projectsByPath: [String: Project]
+  let cronsBySeriesID: [String: [CronNext]]
+
+  static let empty = TodoLookup(conversationsByKey: [:], projectsByPath: [:], cronsBySeriesID: [:])
+
+  init(
+    conversationsByKey: [String: Ticket], projectsByPath: [String: Project], cronsBySeriesID: [String: [CronNext]]
+  ) {
+    self.conversationsByKey = conversationsByKey
+    self.projectsByPath = projectsByPath
+    self.cronsBySeriesID = cronsBySeriesID
+  }
+
+  init(_ dashboard: Dashboard?) {
+    guard let dashboard else {
+      self = .empty
+
+      return
+    }
+
+    let all = dashboard.conversations
+    var byKey: [String: Ticket] = [:]
+    byKey.reserveCapacity(all.count)
+
+    for item in all where byKey[item.key] == nil {
+      byKey[item.key] = item
+    }
+
+    var byPath: [String: Project] = [:]
+
+    if let projects = dashboard.projects {
+      byPath.reserveCapacity(projects.count)
+
+      for project in projects where byPath[project.path] == nil {
+        byPath[project.path] = project
+      }
+    }
+
+    var bySeries: [String: [CronNext]] = [:]
+
+    for cron in dashboard.crons ?? [] {
+      guard let next = cron.nextRun, let ids = cron.stored["context"]?["todoIds"]?.array else { continue }
+
+      let entry = CronNext(
+        id: cron.id,
+        label: "Next \(TodoDetails.moment(next.formatted(.dateTime.month(.abbreviated).day()), next))")
+
+      for value in ids {
+        guard let seriesID = value.string else { continue }
+
+        bySeries[seriesID, default: []].append(entry)
+      }
+    }
+
+    conversationsByKey = byKey
+    projectsByPath = byPath
+    cronsBySeriesID = bySeries
+  }
+}
+
 struct TodoRowsContext {
   let order: [String]
   let work: [String: TodoWork]
   let opened: String?
+  var lookup: TodoLookup = .empty
+  var narrow = false
   let open: (OwnerTodo) -> Void
 }
 
@@ -35,26 +104,56 @@ struct TodoListRow: View {
   @State private var deleting = false
 
   var body: some View {
+    #if DEBUG
+      let _ = HitchMeter.body("TodoListRow")
+    #endif
     let work = rows.work[todo.id]
     let run = TodoRun(work)
     let near = hovering || chosen || rows.opened == todo.id
 
-    HStack(spacing: 14) {
-      TodoCheck(todo: todo).frame(height: 30)
+    Group {
+      if rows.narrow {
+        HStack(alignment: .top, spacing: 10) {
+          TodoCheck(todo: todo).frame(height: 30)
 
-      VStack(alignment: .leading, spacing: 6) {
-        title.frame(minHeight: 24)
-        TodoDetails(todo: todo, working: work?.key).frame(minHeight: 20)
-      }
-      .frame(maxWidth: .infinity, alignment: .leading)
+          VStack(alignment: .leading, spacing: 6) {
+            title.frame(minHeight: 24)
 
-      HStack(spacing: Space.sm) {
-        if !todo.done {
-          progress(run, work: work)
-          due
+            if !todo.done, hasStatus(run) {
+              HStack(spacing: Space.sm) {
+                progress(run, work: work)
+                due(compact: true)
+              }
+            }
+
+            TodoDetails(todo: todo, working: work?.key, lookup: rows.lookup).frame(minHeight: 20)
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .overlay(alignment: .topTrailing) {
+          actions(run, shown: near)
+            .background(near ? WindowLayer.card.opacity(0.92) : .clear, in: .capsule)
+            .allowsHitTesting(near)
+        }
+      } else {
+        HStack(spacing: 14) {
+          TodoCheck(todo: todo).frame(height: 30)
 
-        actions(run, shown: near)
+          VStack(alignment: .leading, spacing: 6) {
+            title.frame(minHeight: 24)
+            TodoDetails(todo: todo, working: work?.key, lookup: rows.lookup).frame(minHeight: 20)
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+
+          HStack(spacing: Space.sm) {
+            if !todo.done {
+              progress(run, work: work)
+              due(compact: false)
+            }
+
+            actions(run, shown: near)
+          }
+        }
       }
     }
     .padding(.leading, Self.lead)
@@ -65,6 +164,10 @@ struct TodoListRow: View {
     .onHover { hovering = $0 }
     .accessibilityAction(named: "Open details") { rows.open(todo) }
     .todoMenu(todo, deleting: $deleting) { rows.open(todo) }
+  }
+
+  private func hasStatus(_ run: TodoRun) -> Bool {
+    run != .idle || (todo.dueWords != nil && todo.due != nil)
   }
 
   // oxlint-disable-next-line visor/comments -- SwiftUI List onMove takes the drag from the whole row
@@ -95,17 +198,17 @@ struct TodoListRow: View {
       .help(todo.title)
   }
 
-  @ViewBuilder private var due: some View {
+  @ViewBuilder private func due(compact: Bool) -> some View {
     if let words = todo.dueWords, let at = todo.due {
       HStack(spacing: Space.xxs) {
-        Image(systemName: "calendar").font(.system(size: 12)).accessibilityHidden(true)
-        Text(TodoDetails.moment(words, at))
+        Image(systemName: "calendar").font(.system(size: compact ? 11 : 12)).accessibilityHidden(true)
+        Text(TodoDetails.moment(words, at)).lineLimit(1)
       }
-      .font(.system(size: 14))
+      .font(.system(size: compact ? 13 : 14))
       .foregroundStyle(todo.dueTint)
       .monospacedDigit()
       .lineLimit(1)
-      .fixedSize()
+      .fixedSize(horizontal: !compact, vertical: true)
     }
   }
 
@@ -113,7 +216,7 @@ struct TodoListRow: View {
     switch run {
     case .working(let needsYou):
       let words = needsYou ? "Needs you" : "Working"
-      let chat = app.dashboard?.conversations.first { $0.key == work?.key }
+      let chat = work?.key.flatMap { rows.lookup.conversationsByKey[$0] }
       let there = work?.on.flatMap { URL(string: $0)?.host() ?? $0 }
 
       let label = HStack(spacing: Space.xxs) {
@@ -147,7 +250,7 @@ struct TodoListRow: View {
       if !todo.done, run == .idle {
         Button("Start chat", systemImage: "play") { Task { await app.startChat(todo) } }
           .buttonStyle(TodoStartStyle())
-          .help("Start a chat that works on this todo")
+          .hint("Start a chat")
       }
 
       Menu("More", systemImage: "ellipsis") {
@@ -156,7 +259,7 @@ struct TodoListRow: View {
       .menuStyle(.button)
       .menuIndicator(.hidden)
       .buttonStyle(QuietButtonStyle())
-      .help("More")
+      .hint("More")
     }
     .labelStyle(TodoActionLabel())
     .font(.system(size: 13))
@@ -185,6 +288,7 @@ struct TodoDetails: View {
   @Environment(AppModel.self) private var app
   let todo: OwnerTodo
   let working: String?
+  let lookup: TodoLookup
 
   var body: some View {
     let items = details
@@ -204,8 +308,12 @@ struct TodoDetails: View {
   }
 
   private var details: [TodoDetail] {
-    let keys = Set(todo.conversationKeys ?? []).subtracting(working.map { [$0] } ?? [])
-    let linked = app.dashboard?.conversations.filter { keys.contains($0.key) } ?? []
+    var seen: Set<String> = []
+    let linked = (todo.conversationKeys ?? []).compactMap { key -> Ticket? in
+      guard key != working, seen.insert(key).inserted else { return nil }
+
+      return lookup.conversationsByKey[key]
+    }
     let links = todo.urls?.count ?? 0
     let answered = linked.allSatisfy { $0.status == .waiting || $0.status == .completed }
     var items: [TodoDetail] = []
@@ -213,7 +321,7 @@ struct TodoDetails: View {
     if let ticket = todo.ticket { items.append(TodoDetail(ticket, lead: .jira, mono: true, tint: Palette.blue)) }
 
     if let path = todo.project {
-      let project = app.dashboard?.projects?.first { $0.path == path }
+      let project = lookup.projectsByPath[path]
 
       items.append(
         TodoDetail(
@@ -229,11 +337,9 @@ struct TodoDetails: View {
       }
     }
 
-    items += runs.compactMap { cron in
-      cron.nextRun.map { next in
-        TodoDetail(
-          "Next \(Self.moment(next.formatted(.dateTime.month(.abbreviated).day()), next))", lead: .symbol("clock"),
-          id: cron.id)
+    if !(todo.done && todo.repeats) {
+      items += (lookup.cronsBySeriesID[todo.seriesID] ?? []).map { cron in
+        TodoDetail(cron.label, lead: .symbol("clock"), id: cron.id)
       }
     }
 
@@ -249,15 +355,6 @@ struct TodoDetails: View {
 
   static func moment(_ day: String, _ at: Date) -> String {
     "\(day), \(at.formatted(date: .omitted, time: .shortened))"
-  }
-
-  private var runs: [Cron] {
-    guard !(todo.done && todo.repeats) else { return [] }
-
-    return (app.dashboard?.crons ?? []).filter { cron in
-      cron.nextRun != nil
-        && cron.stored["context"]?["todoIds"]?.array?.contains { $0.string == todo.seriesID } == true
-    }
   }
 
   private var repeating: String? {
@@ -309,11 +406,25 @@ private struct TodoDetail: Identifiable {
   private var label: some View {
     HStack(spacing: Space.xxs) {
       mark.frame(width: 14, height: 14).accessibilityHidden(true)
-      Text(text).font(mono ? .mono(13) : nil)
+      Text(text).font(mono ? .mono(13) : nil).lineLimit(1)
     }
     .foregroundStyle(tint ?? Palette.muted)
+    .padding(.horizontal, projectTint == nil ? 0 : 6)
+    .padding(.vertical, projectTint == nil ? 0 : 1)
+    .background {
+      if let projectTint { Capsule().fill(projectTint.opacity(0.12)) }
+    }
+    .overlay {
+      if let projectTint { Capsule().strokeBorder(projectTint.opacity(0.35)) }
+    }
     .frame(minWidth: flexible ? 80 : nil, maxWidth: flexible ? 280 : nil, alignment: .leading)
     .layoutPriority(flexible ? 0 : 1)
+  }
+
+  private var projectTint: Color? {
+    guard case .project(let project?) = lead else { return nil }
+
+    return project.tint
   }
 
   @ViewBuilder private var mark: some View {

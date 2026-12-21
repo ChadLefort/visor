@@ -22,7 +22,7 @@ struct TodoCheck: View {
         .contentShape(.rect)
     }
     .buttonStyle(.plain)
-    .accessibilityLabel(todo.done ? "Reopen \(todo.title)" : "Complete \(todo.title)")
+    .hint(todo.done ? "Reopen \(todo.title)" : "Complete \(todo.title)")
   }
 }
 
@@ -40,11 +40,14 @@ struct TodoCapture: View {
 
   var body: some View {
     let shape = RoundedRectangle(cornerRadius: inset ? 8 : 12)
+    let vimMode: PromptMode? = focused && Keyboard.shared.preferences.vim ? TextVim.shared.mode : nil
 
-    HStack(spacing: Space.xs) {
+    HStack(spacing: Space.sm) {
       if withLinks { addButton }
 
       TextField("What needs doing?", text: $text).textFieldStyle(.plain).font(.system(size: 16)).focused($focused)
+
+      if let vimMode { VimModeBadge(mode: vimMode, pending: TextVim.shared.pending) }
 
       if withLinks {
         ForEach(linked) { choice in
@@ -73,7 +76,7 @@ struct TodoCapture: View {
         }
         .buttonStyle(.plain)
         .help("Link a ticket, project, chat or web page")
-        .popover(isPresented: $linking, arrowEdge: .bottom) { linkPicker }
+        .anchoredPopover(isPresented: $linking, arrowEdge: .bottom) { linkPicker }
       } else {
         addButton
       }
@@ -83,8 +86,10 @@ struct TodoCapture: View {
     .frame(maxHeight: .infinity)
     .background {
       Color.clear.windowSurface(inset ? Palette.bg : WindowLayer.sidebar, in: shape)
-        .overlay { shape.strokeBorder(focused ? Palette.accent : Palette.border) }
+        .overlay { if vimMode == nil { shape.strokeBorder(focused ? Palette.accent : Palette.border) } }
     }
+    .vimFieldRing(mode: vimMode, in: shape)
+    .vimTextField(TextVimRegistration(kind: .field, multiline: false, styled: true))
     .onSubmit(add)
     .disabled(sending)
   }
@@ -97,7 +102,7 @@ struct TodoCapture: View {
       .foregroundStyle(text.isEmpty ? Palette.dim : Palette.accent)
       .frame(width: 36, height: 36)
       .contentShape(.rect)
-      .help("Add todo")
+      .hint("Add todo")
       .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
   }
 
@@ -135,6 +140,7 @@ struct TodoCapture: View {
       text = ""
       links = TodoLinks()
       focused = true
+      if Keyboard.shared.preferences.vim { Task { TextVim.shared.resetToInsert() } }
     }
   }
 }

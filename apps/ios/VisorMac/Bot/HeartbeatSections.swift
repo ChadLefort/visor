@@ -171,7 +171,7 @@ struct HeartbeatWindowRow: View {
           .labelStyle(.iconOnly)
           .buttonStyle(.borderless)
           .foregroundStyle(Palette.muted)
-          .help("Remove hours")
+          .hint("Remove hours")
       }
       .fixedSize()
     } label: {
@@ -218,28 +218,18 @@ struct HeartbeatInstructionsSection: View {
 
   var body: some View {
     Section {
-      TextEditor(
+      MarkdownEditor(
+        "HEARTBEAT.md",
         text: Binding(
           get: { store.value(.instructions)?.string ?? "" },
-          set: { store.stage(.instructions, .string($0)) })
+          set: { store.stage(.instructions, .string($0)) }),
+        prompt: "What Visor checks on each heartbeat", limit: HeartbeatLimits.server.instructions,
+        height: .grows(min: 220, max: 560)
       )
-      .font(.mono(13))
-      .scrollContentBackground(.hidden)
-      .padding(Space.sm)
-      .frame(minHeight: 220)
-      .background(Palette.text.opacity(0.04), in: .rect(cornerRadius: Space.rowRadius))
-      .overlay { RoundedRectangle(cornerRadius: Space.rowRadius).strokeBorder(Palette.text.opacity(0.08)) }
       .padding(.vertical, Space.xs)
-    } header: {
-      Text("HEARTBEAT.md")
-    } footer: {
-      Text("\(count.formatted()) of \(HeartbeatLimits.server.instructions.formatted()) characters")
-        .foregroundStyle(count > HeartbeatLimits.server.instructions ? Palette.red : Palette.dim)
     }
     .settingsSpan()
   }
-
-  private var count: Int { (store.value(.instructions)?.string ?? "").utf16.count }
 }
 
 struct HeartbeatChecksSection: View {

@@ -3,10 +3,11 @@
   import VisorKit
 
   // oxlint-disable-next-line visor/comments -- the bench's launch arguments
-  /// What `bun run bench --only mac` has the app do (`tooling/ios/mac-bench.ts`). Launched with `-VisorBench launch`,
-  /// `idle`, `browse` or `frames` against the demo `-VisorServer` names, it sizes its window to `-captureFrame`, runs
-  /// that script with no input from outside, writes what it measured as JSON to the file `-VisorBenchOut` names, and
-  /// quits. `-VisorBenchChat` and `-VisorBenchHeavyChat` are the titles of the demo's long and heavy chats.
+  /// What `bun run bench --only mac` has the app do (`tooling/ios/mac-bench.ts`). Launched with `-VisorBench` and a
+  /// script (`launch`, `busy-launch`, `idle`, `browse`, or a suite `BenchSuites` names) against the demo
+  /// `-VisorServer` names, it sizes its window to `-captureFrame`, runs that script with no input from outside, writes
+  /// what it measured as JSON to the file `-VisorBenchOut` names, and quits. `-VisorBenchChat` and `-VisorBenchHeavyChat` are the titles of the demo's long
+  /// and heavy chats.
   enum MacBench {
     private static let defaults = UserDefaults.standard
     private static let iterations = 5
@@ -14,6 +15,9 @@
     static func start() {
       guard let scenario = defaults.string(forKey: "VisorBench"), let out = defaults.string(forKey: "VisorBenchOut")
       else { return }
+
+      try? Data("\(getpid())".utf8).write(to: URL(filePath: "\(out).pid"))
+      RequestTally.start()
 
       Task {
         var report: [String: Any]
@@ -33,36 +37,29 @@
     }
 
     private static func run(_ scenario: String) async throws -> [String: Any] {
-      let app = AppModel.shared
       let window = try await BenchWindow.main()
       let openedAtSize = try BenchWindow.size(window)
       let frames = try BenchFrames(window: window)
-
-      await frames.next()
-
-      let firstFrame = BenchUsage.sinceLaunch
-
-      try await frames.until("Home showed no demo row.") {
-        !app.connecting && app.dashboard != nil && !app.live.needs.rows.isEmpty
-      }
-      await frames.next()
-
-      let content = BenchUsage.sinceLaunch
+      var report: [String: Any] = ["launch": try await launch(frames, openedAtSize)]
 
       try await BenchWindow.bringToFront(window)
 
       let script = BenchScript(window: window, frames: frames)
 
-      var report: [String: Any] = [
-        "launch": ["firstFrameMs": firstFrame, "contentMs": content, "openedAtSize": openedAtSize]
-      ]
-
       switch scenario {
       case "launch": break
+      case "busy-launch": report["busy"] = try await busyLaunch(script)
       case "idle": report["idle"] = try await idle(window, script)
       case "browse": report["browse"] = try await browse(script)
-      case "frames": report["frames"] = try await measureFrames(script)
-      default: throw BenchFailure("-VisorBench \(scenario) isn't a scenario.")
+      case "visits": report["visits"] = try await script.visits(heavy: try chat("VisorBenchHeavyChat"))
+      default:
+        guard
+          let steps = BenchSuites.steps(
+            scenario, script, long: try chat("VisorBenchChat"), heavy: try chat("VisorBenchHeavyChat"),
+            stream: defaults.string(forKey: "VisorBenchStreamKey"))
+        else { throw BenchFailure("-VisorBench \(scenario) isn't a scenario.") }
+
+        (report["steps"], report["failures"]) = await measure(steps, script)
       }
 
       report["display"] = [
@@ -73,7 +70,81 @@
       return report
     }
 
-    private static func chat(_ argument: String) throws -> String {
+    /// `StartupTimeline`'s marks for the launch: the window's first frame, its first content and the first time it
+    /// waited for input, in milliseconds since the kernel started the process, once Home shows the demo's rows.
+    private static func launch(_ frames: BenchFrames, _ openedAtSize: Bool) async throws -> [String: Any] {
+      let app = AppModel.shared
+
+      try await frames.until("Home showed no demo row.", within: 90) {
+        !app.connecting && app.dashboard != nil && !app.live.needs.rows.isEmpty
+      }
+      try await frames.until("Visor never waited for input.") { StartupTimeline.marked("interactive") != nil }
+
+      let marks = ["firstFrameMs": "firstFrame", "contentMs": "content", "interactiveMs": "interactive"]
+        .compactMapValues { StartupTimeline.marked($0) }
+
+      guard marks.count == 3 else { throw BenchFailure("The startup timeline marked only \(marks.keys.sorted()).") }
+
+      return (marks as [String: Any]).merging(["openedAtSize": openedAtSize]) { $1 }
+    }
+
+    /// Each step once to warm up, then `iterations` times; a step that fails is named, and the suite goes on.
+    private static func measure(_ steps: [BenchStep], _ script: BenchScript) async -> ([String: Any], [String: String])
+    {
+      var measured: [String: Any] = [:]
+      var failures: [String: String] = [:]
+
+      for step in steps {
+        do {
+          measured[step.name] = try await repeating(step, script)
+        } catch {
+          failures[step.name] = error.localizedDescription
+        }
+      }
+
+      return (measured, failures)
+    }
+
+    // oxlint-disable-next-line visor/comments -- a tiling window manager may resize a new window after it first shows
+    /// A step's iterations, taken again once if something resized the window while they ran, as a tiling window
+    /// manager can a while after the window opens.
+    private static func repeating(_ step: BenchStep, _ script: BenchScript) async throws -> [[String: Any]] {
+      for _ in 0..<2 {
+        if try !BenchWindow.size(script.window) { try await script.rest(0.5) }
+
+        try await step.prepare()
+        _ = try await step.run()
+
+        var samples: [[String: Any]] = []
+
+        for _ in 0..<iterations {
+          try await script.rest(0.5)
+          try await step.prepare()
+          samples.append(try await step.run().report)
+        }
+
+        if try BenchWindow.size(script.window) { return samples }
+      }
+
+      throw BenchFailure("Something resized the window twice.")
+    }
+
+    /// When the busy layout showed every pane, then its CPU time and footprint at rest with all of it open.
+    private static func busyLaunch(_ script: BenchScript) async throws -> [String: Any] {
+      try await script.frames.until("The busy layout didn't show all its panes.", within: 60) { script.busyShown }
+
+      let shown = StartupTimeline.sinceLaunch
+
+      try await script.rest(3)
+
+      let cpu = BenchUsage.cpu
+
+      try await script.rest(10)
+
+      return ["layoutMs": shown, "cpuMs": BenchUsage.cpu - cpu, "footprint": BenchUsage.footprint]
+    }
+
+    static func chat(_ argument: String) throws -> String {
       guard let title = defaults.string(forKey: argument) else { throw BenchFailure("-\(argument) names no chat.") }
 
       return title
@@ -110,43 +181,13 @@
 
       for argument in ["VisorBenchChat", "VisorBenchHeavyChat"] {
         try await script.open(try chat(argument))
-        try await script.scroll(for: 2, back: false)
+        _ = try await script.scrollTranscript(for: 2, speed: BenchScript.fast)
       }
 
       try await script.show([])
       try await script.rest(2)
 
       return ["footprint": BenchUsage.footprint, "peak": BenchUsage.peakFootprint]
-    }
-
-    private static func measureFrames(_ script: BenchScript) async throws -> [String: Any] {
-      var measured: [String: [[Double]]] = [:]
-
-      for (name, argument) in [("scroll long chat", "VisorBenchChat"), ("scroll heavy chat", "VisorBenchHeavyChat")] {
-        for _ in 0..<iterations {
-          try await script.open(try chat(argument))
-          measured[name, default: []].append(try await script.scroll(for: 3, back: true))
-        }
-      }
-
-      let long = try await script.open(try chat("VisorBenchChat"))
-
-      for _ in 0..<iterations {
-        measured["drawer drag", default: []].append(try await script.dragDrawer())
-        try await script.rest(0.5)
-      }
-
-      for _ in 0..<iterations {
-        measured["streaming", default: []].append(try await script.stream(into: long))
-        try await script.rest(1)
-      }
-
-      for _ in 0..<iterations {
-        measured["typing", default: []].append(try await script.type(into: long))
-        try await script.rest(0.5)
-      }
-
-      return measured
     }
   }
 #endif

@@ -40,6 +40,13 @@ file_length:
   ignore_comment_only_lines: true
 
 custom_rules:
+  raw_popover:
+    name: Raw popover
+    regex: '\bpopover\((isPresented|item):'
+    match_kinds: identifier
+    included: 'VisorMac/.*\.swift'
+    excluded: '.*/PopoverKit\.swift'
+    message: Use anchoredPopover, so a click on the anchor closes the popover like a toggle.
   no_print:
     name: No print
     regex: '\b(print|debugPrint|dump|NSLog)\('

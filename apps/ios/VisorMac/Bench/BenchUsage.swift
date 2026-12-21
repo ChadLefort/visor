@@ -2,20 +2,6 @@
   import Foundation
 
   enum BenchUsage {
-    // oxlint-disable-next-line visor/comments -- the kernel start time predates dyld
-    /// Milliseconds since the kernel started the process, before dyld loaded anything.
-    static var sinceLaunch: Double {
-      var process = kinfo_proc()
-      var size = MemoryLayout<kinfo_proc>.stride
-      var name = [CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()]
-      var now = timeval()
-
-      sysctl(&name, UInt32(name.count), &process, &size, nil, 0)
-      gettimeofday(&now, nil)
-
-      return milliseconds(now) - milliseconds(process.kp_proc.p_un.__p_starttime)
-    }
-
     static var cpu: Double {
       var usage = rusage()
 

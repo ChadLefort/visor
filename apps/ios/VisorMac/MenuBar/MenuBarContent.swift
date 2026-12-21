@@ -10,9 +10,25 @@ struct MenuBarContent: View {
 
   private static let shown = 6
 
+  private var unavailable: Bool {
+    app.signedOut || app.localBackend.busy || app.localBackend.stopped || app.localBackend.failure != nil
+  }
+
   var body: some View {
     VStack(alignment: .leading, spacing: Space.xxs) {
-      if app.signedOut {
+      if let problem = app.localBackend.failure {
+        Text(problem.title).font(.system(size: 13)).foregroundStyle(Palette.red)
+          .padding(Space.sm)
+      } else if app.localBackend.busy {
+        HStack(spacing: Space.xs) {
+          LoadingRing(size: .small)
+          Text(localBackendBusyCaption).font(.system(size: 13)).foregroundStyle(Palette.muted)
+        }
+        .padding(Space.sm)
+      } else if app.localBackend.stopped {
+        Text("Visor backend is stopped.").font(.system(size: 13)).foregroundStyle(Palette.muted)
+          .padding(Space.sm)
+      } else if app.signedOut {
         Text("Sign in to Visor in its window.").font(.system(size: 13)).foregroundStyle(Palette.muted)
           .padding(Space.sm)
       } else {
@@ -25,7 +41,11 @@ struct MenuBarContent: View {
       command("Open Visor", shortcut: "⌘0") {}
         .keyboardShortcut("0")
 
-      if !app.signedOut {
+      if app.showsLocalBackendControls, app.localBackend.stopped || app.localBackend.failure != nil {
+        command("Start Backend", shortcut: "") { app.launchLocalBackend() }
+      }
+
+      if !unavailable {
         command("New chat", shortcut: Keyboard.shared.preferences.keys.labels("mac.new-chat").first ?? "") {
           app.compose = NewChatRequest()
         }
@@ -35,7 +55,15 @@ struct MenuBarContent: View {
     }
     .padding(Space.sm)
     .frame(width: 380)
-    .task(id: app.client?.server) { await settings.load(app.client) }
+    .task(id: app.client?.server) { await settings.load(app.queries) }
+  }
+
+  private var localBackendBusyCaption: String {
+    switch app.localBackend.phase {
+    case .restarting: "Restarting Visor…"
+    case .stopping: "Stopping Visor…"
+    default: "Starting Visor…"
+    }
   }
 
   @ViewBuilder
@@ -44,12 +72,12 @@ struct MenuBarContent: View {
 
     Button {
       Task {
-        await settings.load(app.client)
+        await settings.load(app.queries)
 
         let paused = settings.value(.automaticRunsPaused)?.bool == true
 
         await settings.save(
-          app.client, now: paused ? [:] : [.automaticRunsPaused: .bool(true)],
+          app.queries, now: paused ? [:] : [.automaticRunsPaused: .bool(true)],
           remove: paused ? [.automaticRunsPaused] : [])
       }
     } label: {
@@ -57,7 +85,7 @@ struct MenuBarContent: View {
         .commandRow()
     }
     .buttonStyle(.plain)
-    .disabled(settings.read.value == nil)
+    .disabled(settings.snapshot == nil)
 
     if let failure = settings.failure { empty(failure) }
   }
@@ -185,6 +213,9 @@ struct MenuBarLabel: View {
   let app: AppModel
 
   var body: some View {
+    #if DEBUG
+      let _ = HitchMeter.body("MenuBarLabel")
+    #endif
     let count = app.live.needs.rows.count
     let mark = Image(nsImage: Self.mark(ThemeStore.shared.theme))
 
@@ -248,6 +279,6 @@ extension View {
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(.horizontal, Space.sm)
       .frame(height: 32)
-      .rowHighlight(radius: Space.xs)
+      .rowHighlight()
   }
 }

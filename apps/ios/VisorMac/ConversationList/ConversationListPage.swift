@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import VisorKit
 
@@ -17,7 +18,20 @@ struct ConversationListPage<Content: View, Aside: View>: View {
     let rows = PickedRow.all(shown, picked: picked, app)
     let picker = picker(rows)
 
-    List(selection: $picked) {
+    List(
+      selection: Binding {
+        picked
+      } set: { next in
+        picked = next
+
+        if next.count == 1, let key = next.first {
+          ListRowClick.handleSelection {
+            picked = []
+            openRow(key)
+          }
+        }
+      }
+    ) {
       Group {
         content
         aside
@@ -25,19 +39,19 @@ struct ConversationListPage<Content: View, Aside: View>: View {
       .listSectionSeparator(.hidden)
     }
     .cardList()
+    .pageListColumn()
     .contentMargins(.top, Space.pageTop, for: .scrollContent)
     .contentMargins(.bottom, Space.pageBottom, for: .scrollContent)
     .contextMenu(forSelectionType: String.self) { _ in
     } primaryAction: { keys in
       open(keys)
     }
-    .frame(maxWidth: PageColumn.width)
-    .pageSides()
-    .frame(maxWidth: .infinity)
     .environment(
       \.conversationRowMenu,
-      ConversationRowMenu(picked: picked, picker: picker, steps: { places?.steps($0) ?? [] })
+      ConversationRowMenu(
+        picked: picked, picker: picker, steps: { places?.steps($0) ?? [] }, tap: tap, open: openRow)
     )
+    .conversationPromptHost()
     .pinnedBar(.bottom) {
       if rows.count > 1 { bar(picker, count: rows.count) }
     }
@@ -55,9 +69,20 @@ struct ConversationListPage<Content: View, Aside: View>: View {
     }
   }
 
+  private func tap(_ key: String) {
+    ListRowClick.handleTap {
+      picked = []
+      openRow(key)
+    }
+  }
+
   private func open(_ keys: Set<String>) {
     guard let key = keys.first, keys.count == 1 else { return }
 
+    openRow(key)
+  }
+
+  private func openRow(_ key: String) {
     if let open = opens[key] {
       open()
     } else {

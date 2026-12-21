@@ -115,8 +115,9 @@ struct PiForkSheet: View {
           fork.copied = true
         }
         .labelStyle(.iconOnly)
-        .buttonStyle(.borderless)
-        .help("Copy the command")
+        .buttonStyle(HoverRowStyle(radius: 6))
+        .foregroundStyle(Palette.muted)
+        .hint("Copy command")
       }
       .padding(Space.md)
       .deskPanel(Palette.panelDark, radius: Space.rowRadius)

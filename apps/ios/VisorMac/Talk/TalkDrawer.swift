@@ -38,7 +38,7 @@ private struct TalkDrawerHost: View {
           .transition(DeskMotion.sheet(from: .trailing, still: reduceMotion))
       }
     }
-    .padding(.top, TalkDrawer.belowToolbar)
+    .padding(.top, Space.belowToolbar)
     .padding([.bottom, .trailing], TalkDrawer.inset)
     .frame(maxHeight: .infinity)
     .animation(DeskMotion.fade, value: request == nil)
@@ -59,9 +59,6 @@ private struct TalkDrawer: View {
 
   static let width: CGFloat = 640
   static let inset: CGFloat = 10
-  // oxlint-disable-next-line visor/comments -- AppKit unified toolbar is 52 pt tall
-  /// AppKit's unified toolbar is 52 pt.
-  static let belowToolbar: CGFloat = 22
   private static let radius: CGFloat = 24
   private static let eye: CGFloat = 125
 
@@ -128,8 +125,7 @@ private struct TalkDrawer: View {
       }
       .buttonStyle(.plain)
       .padding(.leading, Space.xs)
-      .help("Close Talk to Visor")
-      .accessibilityLabel("Close")
+      .hint("Close")
     }
     .padding(.leading, 22)
     .padding(.trailing, 18)
@@ -145,8 +141,7 @@ private struct TalkDrawer: View {
       }
       .buttonStyle(.plain)
       .disabled(handsFree)
-      .help("Talk")
-      .accessibilityLabel("Talk")
+      .hint("Talk")
 
       Text(state.title).font(.system(size: 17, weight: .semibold)).foregroundStyle(Palette.text)
 
@@ -214,6 +209,7 @@ private struct TalkDrawer: View {
     }
     .defaultScrollAnchor(.bottom)
     .scrollIndicators(.automatic)
+    .scrollEdgeFades()
     .frame(maxHeight: conversationHeight)
     .overlay(alignment: .top) { hairline }
   }
@@ -357,7 +353,7 @@ private struct TalkDrawer: View {
     }
     .buttonStyle(TalkPillStyle(kind: .bordered))
     .help("Choose the microphone")
-    .popover(isPresented: $choosingMicrophone, arrowEdge: .top) {
+    .anchoredPopover(isPresented: $choosingMicrophone, arrowEdge: .top) {
       MicrophonePicker { start() }
     }
   }
@@ -365,7 +361,7 @@ private struct TalkDrawer: View {
   private var field: some View {
     HStack(spacing: Space.sm) {
       TextField("Ask Visor anything", text: $draft)
-        .boardField(height: 36)
+        .boardField()
         .focused($fieldFocused)
         .onSubmit(send)
 

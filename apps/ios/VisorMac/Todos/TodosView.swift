@@ -5,24 +5,27 @@ struct TodosView: View {
   @Environment(AppModel.self) private var app
   @AppStorage("todosByProject") private var byProject = false
   @State private var filter = TodoFilter()
-  @State private var progress = TodoProgress()
-  @State private var settings = Resource<SettingsSnapshot>()
+  private var settings: Cached<SettingsSnapshot> { app.queries[SettingsService.snapshot] }
   @State private var opened: OwnerTodo?
   @State private var cursor: String?
   @State private var showsDone = false
+  @State private var narrow = false
 
   var body: some View {
     let todos = app.dashboard?.todos ?? []
-    let work = progress.work(todos)
+    let work = TodoProgress.work(todos, app.queries)
     let jira = TodoFilter.jiraProjects(settings.value?.settings ?? [:])
     let kept = todos.filter { filter.keeps($0, work: work, jiraProjects: jira) }
-    let rows = TodoRowsContext(order: todos.map(\.id), work: work, opened: opened?.id) { opened = $0 }
+    let lookup = TodoLookup(app.dashboard)
+    let rows = TodoRowsContext(
+      order: todos.map(\.id), work: work, opened: opened?.id, lookup: lookup, narrow: narrow
+    ) { opened = $0 }
 
     list(todos: todos, kept: kept, rows: rows, jira: jira)
       .entryDetails(item: $opened, detents: { _ in [] }) { todo in TodoDrawer(todo: todo) { opened = nil } }
       .pageTitle("Todos", subtitle: app.dashboard == nil ? nil : "\(todos.filter { !$0.done }.count) open")
       .pageTools { tools(work: work, jira: jira) }
-      .task(id: app.dashboard?.todos) { await progress.load(app) }
+      .task { await TodoProgress.watch(app) }
       #if DEBUG
         // oxlint-disable-next-line visor/comments -- -todoOpen is passed by the screenshot capture scripts
         /// For screenshots: `-todoOpen YES` opens the first open todo's drawer once the todos load.
@@ -30,7 +33,7 @@ struct TodosView: View {
           if UserDefaults.standard.bool(forKey: "todoOpen") { opened = todos.first { !$0.done } }
         }
       #endif
-      .task { await settings.load(app.client) { try await $0.settings() } }
+      .task { await settings.watch() }
   }
 
   private func list(
@@ -42,15 +45,29 @@ struct TodosView: View {
     let filtered = filter.narrows || !filter.text.isEmpty
     let open = todos.filter { !$0.done }.count
     let shown = kept.filter { !$0.done }.count
+    let pageWidth = PageColumn.width
+    let smallCutoff = PageColumn.narrow
+    let smallSide = Space.md
+    let wideSide = Space.pageMargin
 
-    return List(selection: $cursor) {
+    return List(
+      selection: Binding {
+        cursor
+      } set: { next in
+        cursor = next
+
+        if let id = next, let todo = todos.first(where: { $0.id == id }) {
+          ListRowClick.handleSelection { opened = todo }
+        }
+      }
+    ) {
       TodoCapture(withLinks: true).frame(height: TodoCapture.height).todoPageRow()
 
       if app.dashboard == nil {
         SectionHeading(title: "Today", count: GhostSamples.todos.count).todoHeadingRow()
 
         ForEach(Array(GhostSamples.todos.enumerated()), id: \.offset) { index, todo in
-          TodoListRow(todo: todo, rows: TodoRowsContext(order: [], work: [:], opened: nil) { _ in })
+          TodoListRow(todo: todo, rows: TodoRowsContext(order: [], work: [:], opened: nil, narrow: narrow) { _ in })
             .ghostRow(index, label: "Loading todos")
             .todoRow(first: index == 0, last: index == GhostSamples.todos.count - 1)
             .selectionDisabled()
@@ -63,9 +80,11 @@ struct TodosView: View {
       } else {
         if shown > 0 || !filtered {
           if byProject {
-            ForEach(projects(groups, jira: jira), id: \.path) { group in
-              SectionHeading(title: group.name, count: group.todos.count) { projectMark(group.path) }
-                .todoHeadingRow()
+            ForEach(projects(groups, jira: jira, lookup: rows.lookup), id: \.path) { group in
+              SectionHeading(title: group.name, count: group.todos.count) {
+                projectMark(group.path, lookup: rows.lookup)
+              }
+              .todoHeadingRow()
 
               rowsOf(group.todos, rows: rows)
             }
@@ -81,6 +100,19 @@ struct TodosView: View {
     }
     .environment(\.defaultMinListRowHeight, 0)
     .listPage()
+    .ringRefreshable {
+      await app.refresh()
+      app.queries.invalidate(TodosService.root)
+    }
+    .onGeometryChange(for: Bool.self) { proxy in
+      let width = proxy.size.width
+      let side = width > 0 && width < smallCutoff ? smallSide : wideSide
+      let margin = max(side, (width - pageWidth) / 2)
+
+      return width > 0 && width - 2 * margin < 480
+    } action: { _, next in
+      narrow = next
+    }
     .onKeyPress(.return) {
       guard opened == nil, let todo = todos.first(where: { $0.id == cursor }) else { return .ignored }
 
@@ -96,8 +128,6 @@ struct TodosView: View {
     PageTool {
       DeskSegments(label: "Group by", selection: $byProject, choices: [(false, "When"), (true, "Project")])
     }
-
-    PageGap()
 
     PageTool {
       TodoFilterMenu(
@@ -141,6 +171,7 @@ struct TodosView: View {
           .padding(.bottom, Space.xxs)
           .accessibilityAddTraits(.isHeader)
           .frame(maxWidth: .infinity, alignment: .leading)
+          .pageListRowInset()
           .listRowInsets(CardSlice.flush)
           .listRowSeparator(.hidden)
           .listRowBackground(CardSlice(first: first, last: false))
@@ -207,12 +238,15 @@ struct TodosView: View {
     ForEach(todos) { todo in
       TodoListRow(todo: todo, rows: rows, sortable: sortable, chosen: cursor == todo.id)
         .onTapGesture {
-          cursor = todo.id
-          opened = todo
+          ListRowClick.handleTap {
+            cursor = todo.id
+            opened = todo
+          }
         }
         .todoRow(
           first: opens && todo.id == todos.first?.id, last: closes && todo.id == todos.last?.id,
-          hairline: todo.id != todos.first?.id, chosen: cursor == todo.id || opened?.id == todo.id
+          hairline: todo.id != todos.first?.id, chosen: cursor == todo.id || opened?.id == todo.id,
+          focused: cursor == todo.id ? nil : false
         )
         .tag(todo.id)
     }
@@ -228,12 +262,12 @@ struct TodosView: View {
     guard let landing = TodoDrop(order, moving: moving.id, onto: target.id) else { return }
 
     Haptics.alignment()
-    app.perform("Couldn't move the todo") { try await $0.move(moving, before: landing.before) }
+    Task { await app.attempt("Couldn't move the todo", TodosService.move(moving, before: landing.before)) }
   }
 
   @ViewBuilder
-  private func projectMark(_ path: String) -> some View {
-    if let project = app.dashboard?.projects?.first(where: { $0.path == path }) {
+  private func projectMark(_ path: String, lookup: TodoLookup) -> some View {
+    if let project = lookup.projectsByPath[path] {
       ProjectIcon(project: project, size: 16)
     } else {
       Image(systemName: "folder").font(.system(size: 13)).foregroundStyle(Palette.dim)
@@ -241,21 +275,23 @@ struct TodosView: View {
   }
 
   private func projects(
-    _ groups: TodoGroups, jira: [String: [String]]
+    _ groups: TodoGroups, jira: [String: [String]], lookup: TodoLookup
   ) -> [(
     path: String, name: String, todos: [OwnerTodo]
   )] {
     let open = groups.today + groups.upcoming.flatMap(\.todos) + groups.someday
     let byPath = Dictionary(grouping: open) { TodoFilter.project(of: $0, jiraProjects: jira) ?? "" }
 
-    return byPath.map { path, todos in (path: path, name: path.isEmpty ? "General" : name(path), todos: todos) }
-      .sorted {
-        ($0.path.isEmpty ? 1 : 0, $0.name.lowercased()) < ($1.path.isEmpty ? 1 : 0, $1.name.lowercased())
-      }
+    return byPath.map { path, todos in
+      (path: path, name: path.isEmpty ? "General" : name(path, lookup: lookup), todos: todos)
+    }
+    .sorted {
+      ($0.path.isEmpty ? 1 : 0, $0.name.lowercased()) < ($1.path.isEmpty ? 1 : 0, $1.name.lowercased())
+    }
   }
 
-  private func name(_ path: String) -> String {
-    app.dashboard?.projects?.first { $0.path == path }?.name ?? ProjectGroups.repositoryName(path)
+  private func name(_ path: String, lookup: TodoLookup) -> String {
+    lookup.projectsByPath[path]?.name ?? ProjectGroups.repositoryName(path)
   }
 }
 
@@ -263,25 +299,19 @@ extension View {
   fileprivate func todoPageRow(top: CGFloat = 0, bottom: CGFloat = 0) -> some View {
     padding(.top, top)
       .padding(.bottom, bottom)
+      .pageListRowInset()
       .listRowInsets(CardSlice.flush)
       .listRowBackground(Color.clear)
       .listRowSeparator(.hidden)
       .selectionDisabled()
   }
 
-  fileprivate func todoHeadingRow() -> some View { todoPageRow(top: TodosView.headingTop, bottom: Space.xxs) }
+  fileprivate func todoHeadingRow() -> some View { todoPageRow(top: TodosView.headingTop, bottom: Space.xs) }
 
-  fileprivate func todoRow(first: Bool, last: Bool, hairline: Bool = true, chosen: Bool = false) -> some View {
-    let radius = CardLook.radius
-    let corners = UnevenRoundedRectangle(
-      topLeadingRadius: first ? radius : 0, bottomLeadingRadius: last ? radius : 0,
-      bottomTrailingRadius: last ? radius : 0, topTrailingRadius: first ? radius : 0, style: .continuous)
-
-    return rowHighlight(chosen: chosen, radius: 0)
-      .clipShape(corners)
-      .listRowInsets(CardSlice.flush)
-      .listRowSeparator(.hidden)
-      .listRowBackground(CardSlice(first: first, last: last, hairline: hairline && !first))
+  fileprivate func todoRow(
+    first: Bool, last: Bool, hairline: Bool = true, chosen: Bool = false, focused: Bool? = nil
+  ) -> some View {
+    pageCardRow(chosen: chosen, focused: focused, hairline: hairline && !first, first: first, last: last)
   }
 }
 

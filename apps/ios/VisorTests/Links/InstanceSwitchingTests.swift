@@ -120,10 +120,12 @@ struct InstanceSwitchingTests {
     let live = LiveDashboard()
     let catalog = ModelCatalog()
     let sources = HomeSources()
+    let homeQueries = QueryStore(client: home, disk: nil)
+    let remoteQueries = QueryStore(client: remote, disk: nil)
 
-    live.follow(home, surfaces: false, arrived: { _ in }, signedOut: {})
+    live.follow(homeQueries, surfaces: false, arrived: { _ in }, signedOut: {})
     catalog.attach(home)
-    sources.attach(home)
+    sources.attach(homeQueries)
     await live.refresh()
     await catalog.load()
     await sources.loadWeather(nil)
@@ -133,9 +135,9 @@ struct InstanceSwitchingTests {
     #expect(catalog.models.first?.id == "claude-mac")
     #expect(sources.weather?.temperature == 72)
 
-    live.follow(remote, surfaces: false, arrived: { _ in }, signedOut: {})
+    live.follow(remoteQueries, surfaces: false, arrived: { _ in }, signedOut: {})
     catalog.attach(remote)
-    sources.attach(remote)
+    sources.attach(remoteQueries)
     #expect(live.dashboard == nil)
     #expect(catalog.models.isEmpty)
     #expect(sources.weather == nil)
@@ -147,27 +149,29 @@ struct InstanceSwitchingTests {
     #expect(catalog.models.first?.id == "claude-studio")
     #expect(sources.weather?.temperature == 48)
 
-    live.follow(home, surfaces: false, arrived: { _ in }, signedOut: {})
+    live.follow(homeQueries, surfaces: false, arrived: { _ in }, signedOut: {})
     catalog.attach(home)
-    sources.attach(home)
+    sources.attach(homeQueries)
     #expect(live.dashboard?.chats?.first?.summary == "Mac chat")
     #expect(live.needsLoaded == true)
     #expect(catalog.models.first?.id == "claude-mac")
     #expect(sources.weather?.temperature == 72)
 
-    live.follow(remote, surfaces: false, arrived: { _ in }, signedOut: {})
+    live.follow(remoteQueries, surfaces: false, arrived: { _ in }, signedOut: {})
     catalog.attach(remote)
-    sources.attach(remote)
+    sources.attach(remoteQueries)
     #expect(live.dashboard?.chats?.first?.summary == "Studio chat")
     #expect(catalog.models.first?.id == "claude-studio")
     #expect(sources.weather?.temperature == 48)
 
     live.follow(nil, surfaces: false, arrived: { _ in }, signedOut: {})
     catalog.attach(nil)
-    sources.attach(nil)
-    live.follow(home, surfaces: false, arrived: { _ in }, signedOut: {})
+    sources.attach(QueryStore(client: nil, disk: nil))
+    let fresh = QueryStore(client: home, disk: nil)
+
+    live.follow(fresh, surfaces: false, arrived: { _ in }, signedOut: {})
     catalog.attach(home)
-    sources.attach(home)
+    sources.attach(fresh)
     #expect(live.dashboard == nil)
     #expect(catalog.models.isEmpty)
     #expect(sources.weather == nil)
@@ -246,5 +250,22 @@ struct InstanceSwitchingTests {
     #expect(app.switchGeneration > afterHome)
     #expect(app.viewing == nil)
     #expect(app.switchingTo == nil)
+  }
+
+  @Test func groupRemembersLastSeenWhenPeerAnswersAndClearsOnForget() async throws {
+    let (home, _) = try makeClients()
+    let group = LinkedGroup()
+
+    group.follow(home) {}
+    defer { group.forget() }
+
+    await group.load()
+
+    let studioMember = try #require(group.members.first { $0.url == studio })
+
+    #expect(group.lastSeen(on: studioMember) != nil)
+
+    group.forget()
+    #expect(group.lastSeen(on: studioMember) == nil)
   }
 }

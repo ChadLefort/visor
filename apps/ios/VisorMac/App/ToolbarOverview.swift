@@ -4,48 +4,31 @@ import VisorKit
 struct ToolbarOverview: View {
   @Environment(AppModel.self) private var app
   let place: String?
+  @Environment(\.toolbarNarrow) private var narrow
+  @State private var needsOpen = false
 
   var body: some View {
     let running = app.dashboard?.running ?? []
     let needs = app.live.needs.rows
 
     HStack(spacing: Space.xs) {
-      if let place {
-        Text(place).font(.system(size: 14, weight: .medium)).foregroundStyle(Palette.text)
-          .padding(.trailing, Space.xs)
-      }
-
-      chip(running.count, one: "active run", many: "active runs", symbol: "waveform.path.ecg") {
-        ForEach(running) { ticket in
-          Button(ticket.summary) { app.showConversation(ticket.key) }
-        }
-      }
-
-      chip(needs.count, one: "need you", many: "need you", symbol: "checkmark.shield") {
-        ForEach(needs) { need in
-          Button(need.title) { app.showNeed(need) }
-        }
-      }
+      runningChip(running)
+      needsChip(needs)
     }
-    .padding(.leading, Space.xs)
+    .padding(.leading, place == nil ? Space.lg : 0)
   }
 
   @ViewBuilder
-  private func chip(
-    _ count: Int, one: String, many: String, symbol: String, @ViewBuilder items: () -> some View
-  ) -> some View {
-    let label = HStack(spacing: 6) {
-      Image(systemName: symbol).font(.system(size: 13)).foregroundStyle(Palette.accent)
-      Text(count, format: .number).font(.mono(14)).foregroundStyle(Palette.text)
-      Text(count == 1 ? one : many).font(.system(size: 14)).foregroundStyle(Palette.muted)
-    }
-    .boardChip()
+  private func runningChip(_ running: [Ticket]) -> some View {
+    let label = chipLabel(running.count, one: "active run", many: "active runs", symbol: "waveform.path.ecg")
 
-    if count == 0 {
+    if running.isEmpty {
       label.accessibilityElement(children: .combine)
     } else {
       Menu {
-        items()
+        ForEach(running) { ticket in
+          Button(ticket.summary) { app.showConversation(ticket.key) }
+        }
       } label: {
         label
       }
@@ -55,4 +38,45 @@ struct ToolbarOverview: View {
       .fixedSize()
     }
   }
+
+  @ViewBuilder
+  private func needsChip(_ needs: [NeedRow]) -> some View {
+    let label = chipLabel(needs.count, one: "need you", many: "need you", symbol: "checkmark.shield", open: needsOpen)
+
+    if needs.isEmpty {
+      label.accessibilityElement(children: .combine)
+    } else {
+      Button {
+        needsOpen.toggle()
+      } label: {
+        label
+      }
+      .buttonStyle(.plain)
+      .fixedSize()
+      .anchoredPopover(isPresented: $needsOpen, arrowEdge: .bottom) {
+        NeedsPopover(rows: needs) { needsOpen = false }
+      }
+      #if DEBUG
+        .showsForCapture("needs-menu", ready: !needs.isEmpty) { needsOpen = true }
+      #endif
+    }
+  }
+
+  private func chipLabel(_ count: Int, one: String, many: String, symbol: String, open: Bool = false) -> some View {
+    HStack(spacing: 6) {
+      Image(systemName: symbol).font(.system(size: 13)).foregroundStyle(Palette.accent)
+      Text(count, format: .number).font(.mono(14)).foregroundStyle(Palette.text)
+
+      if !narrow { Text(count == 1 ? one : many).font(.system(size: 14)).foregroundStyle(Palette.muted) }
+    }
+    .boardChip(open: open)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel("\(count) \(count == 1 ? one : many)")
+  }
+}
+
+extension EnvironmentValues {
+  // oxlint-disable-next-line visor/comments -- the web's page-columns breakpoint, carried in the contract
+  /// The page column is narrower than the web's single-column breakpoint, so toolbar chips drop their words.
+  @Entry var toolbarNarrow = false
 }

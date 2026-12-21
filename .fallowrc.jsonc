@@ -343,7 +343,7 @@
   },
   // System tools the scripts and tests call by name; no package provides them. Fallow is installed
   // globally, and `visor mcp connect` runs the owner's own Claude Code.
-  "ignoreBinaries": ["chflags", "claude", "fallow", "loginctl", "pipx", "rex", "uvx", "zig"],
+  "ignoreBinaries": ["aerospace", "claude", "fallow", "loginctl", "pipx", "rex", "uvx", "zig"],
   "ignoreDependencies": [
     // Copilot's language server ships as each platform's native binary, found by name at runtime.
     "@github/copilot-language-server-*",

@@ -28,8 +28,9 @@ struct PersonaView: View {
       }
     }
     .overlay { ResourceStatus(resource: files, failure: "Couldn't load", ghosted: true) }
+    .ringRefreshable { await files.load(app.client) { try await $0.memory() } }
     .navigationDestination(item: $opened) { file in
-      MemoryFileEditor(file: file, files: files, text: files.value?.text(file) ?? "")
+      PersonaFileEditor(file: file, files: files, text: files.value?.text(file) ?? "")
     }
     .task { await files.load(app.client) { try await $0.memory() } }
   }

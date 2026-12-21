@@ -46,7 +46,7 @@
       let frontmost = { NSApp.isActive && NSWorkspace.shared.frontmostApplication == .current }
 
       do {
-        try await poll("") { sized() && window.isKeyWindow && frontmost() }
+        try await poll("") { (try? size(window)) == true && sized() && window.isKeyWindow && frontmost() }
       } catch {
         throw BenchFailure(
           "The window was \(Int(window.frame.width))x\(Int(window.frame.height))"
@@ -76,6 +76,77 @@
       window.contentView.flatMap(transcript)
     }
 
+    /// Every transcript the window shows, taller than its room, as each pane of a busy tab has one.
+    static func transcripts(in window: NSWindow) -> [NSScrollView] {
+      scrollViews(under: window.contentView).filter { list in
+        list.accessibilityIdentifier() == "transcript"
+          && (list.documentView?.frame.height ?? 0) > list.contentView.bounds.height
+      }
+    }
+
+    // oxlint-disable-next-line visor/comments -- AppKit window coordinates grow upward
+    /// The message box of `list`'s chat: the editable text view over the lower half of its column, or nearest below
+    /// it, as the transcript scrolls on under its composer. Window coordinates grow upward.
+    static func editor(below list: NSScrollView, in window: NSWindow) -> NSView? {
+      let room = list.convert(list.bounds, to: nil)
+
+      return editors(under: window.contentView)
+        .filter { field in
+          let frame = field.convert(field.bounds, to: nil)
+
+          return frame.midY < room.midY && frame.midX > room.minX && frame.midX < room.maxX
+        }
+        .max { $0.convert($0.bounds, to: nil).maxY < $1.convert($1.bounds, to: nil).maxY }
+    }
+
+    static func describeEditors(in window: NSWindow) -> String {
+      "\(editors(under: window.contentView).count) editable fields"
+    }
+
+    // oxlint-disable-next-line visor/comments -- an NSTextField edits through its window's shared field editor
+    /// Editable text views and text fields; a text field types into its window's field editor once it's focused.
+    private static func editors(under view: NSView?) -> [NSView] {
+      guard let view else { return [] }
+
+      let editable = (view as? NSTextView)?.isEditable == true || (view as? NSTextField)?.isEditable == true
+
+      return (editable ? [view] : []) + view.subviews.flatMap(editors)
+    }
+
+    // oxlint-disable-next-line visor/comments -- the sidebar is the window's leftmost 300 points or so
+    /// The list with the most room to scroll in the page, beside the sidebar.
+    static func pageList(in window: NSWindow) -> NSScrollView? {
+      lists(in: window)
+        .filter { list in
+          let shown = list.convert(list.visibleRect, to: nil)
+
+          return !shown.isEmpty && list.alphaValue > 0 && shown.midX > 300
+        }
+        .max { room($0) < room($1) }
+    }
+
+    static func room(_ list: NSScrollView) -> CGFloat {
+      (list.documentView?.frame.height ?? 0) - list.contentView.bounds.height
+    }
+
+    static func describeLists(in window: NSWindow) -> String {
+      lists(in: window).map(describe).joined(separator: "; ")
+    }
+
+    static func describe(_ list: NSScrollView) -> String {
+      let shown = list.convert(list.visibleRect, to: nil)
+
+      return
+        "\(type(of: list)) \(Int(shown.minX)),\(Int(shown.minY)) \(Int(shown.width))x\(Int(shown.height)) with \(Int(room(list))) pt to scroll"
+    }
+
+    private static func lists(in window: NSWindow) -> [NSScrollView] {
+      scrollViews(under: window.contentView).filter { list in
+        !list.isHiddenOrHasHiddenAncestor
+          && (list.documentView?.frame.height ?? 0) > list.contentView.bounds.height + 20
+      }
+    }
+
     private static func transcript(under view: NSView) -> NSScrollView? {
       if let list = view as? NSScrollView, list.accessibilityIdentifier() == "transcript" { return list }
 
@@ -84,6 +155,12 @@
       }
 
       return nil
+    }
+
+    private static func scrollViews(under view: NSView?) -> [NSScrollView] {
+      guard let view else { return [] }
+
+      return ((view as? NSScrollView).map { [$0] } ?? []) + view.subviews.flatMap(scrollViews)
     }
 
     // oxlint-disable-next-line visor/comments -- the display link stops while its window is hidden

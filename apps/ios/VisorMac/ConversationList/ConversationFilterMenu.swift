@@ -21,8 +21,8 @@ struct ConversationFilterMenu: View {
     } label: {
       FilterLabel(title: label, active: !chosen.isEmpty)
     }
-    .help(label)
-    .popover(isPresented: $open, arrowEdge: .bottom) {
+    .hint(label)
+    .anchoredPopover(isPresented: $open, arrowEdge: .bottom) {
       PopoverPanel(width: columns.count > 1 ? PopoverWidth.rich : PopoverWidth.short) {
         HStack(alignment: .top, spacing: Space.xxs) {
           ForEach(columns.indices, id: \.self) { column in

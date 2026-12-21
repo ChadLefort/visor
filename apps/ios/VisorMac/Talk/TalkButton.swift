@@ -20,6 +20,6 @@ struct TalkButton: View {
     .background { if open { Circle().fill(Palette.accent.opacity(0.22)) } }
     .overlay { if open { Circle().strokeBorder(Palette.accent.opacity(0.5)) } }
     .accessibilityAddTraits(open ? .isSelected : [])
-    .help(TalkHotKey.label.map { "Talk to Visor (\($0))" } ?? "Talk to Visor")
+    .hint("Talk to Visor", keys: TalkHotKey.label)
   }
 }

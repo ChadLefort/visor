@@ -6,7 +6,7 @@ struct UsageProviderPage: View {
   let provider: String
   @Binding var range: UsageRange
   let back: () -> Void
-  @State private var history = Resource<UsageProviderHistory>()
+  private var history: Cached<UsageProviderHistory> { app.queries[UsageService.history(of: provider, range)] }
 
   var body: some View {
     let accounts = UsageAccounts(app)
@@ -40,21 +40,17 @@ struct UsageProviderPage: View {
       }
       .usagePage(top: Space.lg)
     }
+    .scrollEdgeFades()
+    .ringRefreshable {
+      await accounts.refresh?()
+      await load()
+    }
     .task(id: range) { await follow() }
   }
 
-  private func load() async {
-    let range = range
+  private func load() async { await history.refresh() }
 
-    await history.load(app.client) { try await $0.usageHistory(of: provider, range) }
-  }
-
-  private func follow() async {
-    let range = range
-
-    await load()
-    await history.poll(app.client, every: .seconds(60)) { try await $0.usageHistory(of: provider, range) }
-  }
+  private func follow() async { await history.watch() }
 
   private func label(_ usage: ProviderUsage?) -> String {
     history.value?.label ?? usage?.account?.label ?? provider.capitalized

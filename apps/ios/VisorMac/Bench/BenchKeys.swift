@@ -1,0 +1,89 @@
+#if DEBUG
+  import AppKit
+
+  // oxlint-disable-next-line visor/comments -- ANSI virtual key codes, which key handlers read alongside the characters
+  /// Key presses posted to the bench's window as the keyboard would send them, with the ANSI key code each key
+  /// handler reads beside the characters.
+  extension BenchScript {
+    private static let keyCodes: [Character: UInt16] = [
+      "a": 0, "s": 1, "d": 2, "f": 3, "h": 4, "g": 5, "z": 6, "x": 7, "c": 8, "v": 9, "b": 11, "q": 12, "w": 13,
+      "e": 14, "r": 15, "y": 16, "t": 17, "o": 31, "u": 32, "i": 34, "p": 35, "l": 37, "j": 38, "k": 40, "n": 45,
+      "m": 46, " ": 49,
+    ]
+
+    /// Presses each key of `text` (lowercase letters and spaces) once the frame after the last one showed; each
+    /// key's time runs from pressing it to that frame.
+    func press(_ text: some StringProtocol) async throws -> BenchSample {
+      guard let field = window.firstResponder as? NSTextView else {
+        throw BenchFailure(
+          "No text view has the keys; the first responder is \(window.firstResponder.map { "\(Swift.type(of: $0))" } ?? "none")."
+        )
+      }
+
+      var left = text[...]
+      var sent: CFTimeInterval?
+      var walls: [Double] = []
+      let typed = field.string
+      let meter = BenchMeter()
+      let frames = await frames.record { _ in
+        if let at = sent {
+          walls.append((CACurrentMediaTime() - at) * 1000)
+          sent = nil
+
+          return !left.isEmpty
+        }
+
+        let key = left.removeFirst()
+
+        sent = CACurrentMediaTime()
+        self.send(key, .keyDown)
+        self.send(key, .keyUp)
+
+        return true
+      }
+      let sample = meter.stop(frames: frames, walls: walls)
+
+      guard field.string == typed + text else { throw BenchFailure("The keys didn't all land in the text view.") }
+
+      return sample
+    }
+
+    /// Holds a key, repeating it as the keyboard does (a page key every quarter second), for `seconds`.
+    func hold(_ key: Character, control: Bool = false, for seconds: Double) async -> BenchSample {
+      let every = control ? 0.25 : 1.0 / 30
+      var next = 0.0
+
+      let sample = await frames.sample { elapsed in
+        guard elapsed < seconds else { return false }
+
+        if elapsed >= next {
+          self.send(key, .keyDown, control: control, repeating: next > 0)
+          next += every
+        }
+
+        return true
+      }
+
+      send(key, .keyUp, control: control)
+
+      return sample
+    }
+
+    // oxlint-disable-next-line visor/comments -- AppKit's characters for control and a letter are the ASCII control codes
+    /// Control with a letter types the letter's control code, as a keyboard does.
+    private func send(_ key: Character, _ type: NSEvent.EventType, control: Bool = false, repeating: Bool = false) {
+      let bare = String(key)
+      let typed = control ? key.asciiValue.map { String(UnicodeScalar($0 & 0x1F)) } ?? bare : bare
+
+      guard
+        let event = NSEvent.keyEvent(
+          with: type, location: .zero, modifierFlags: control ? [.control] : [],
+          timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
+          characters: typed, charactersIgnoringModifiers: bare, isARepeat: repeating,
+          keyCode: Self.keyCodes[key] ?? 49)
+      else { return }
+
+      NSApp.sendEvent(event)
+    }
+  }
+#endif

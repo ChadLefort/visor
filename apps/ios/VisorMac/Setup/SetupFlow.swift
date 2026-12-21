@@ -43,6 +43,7 @@ struct SetupFlow: View {
         }
       }
       .frame(maxHeight: contentHeight)
+      .scrollEdgeFades()
 
       footer(step)
         .frame(maxWidth: Self.column)
@@ -127,7 +128,7 @@ struct SetupFlow: View {
 
       Spacer()
 
-      if busy { ProgressView().controlSize(.small) }
+      if busy { LoadingRing(size: .small) }
 
       if current > 0 {
         Button {
@@ -165,10 +166,9 @@ struct SetupFlow: View {
 
     if step != .done { return go(to: current + 1) }
 
-    await app.attempt("Couldn't finish setup") { client in
-      try? await client.refreshSetup()
-      finished(try await client.markSetup(done: true, in: try await client.settings()))
-    }
+    try? await app.client?.refreshSetup()
+
+    if let marked = await app.attempt("Couldn't finish setup", SetupService.mark(done: true)) { finished(marked) }
   }
 }
 

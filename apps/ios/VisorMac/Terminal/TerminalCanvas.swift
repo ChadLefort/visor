@@ -3,11 +3,19 @@ import TerminalCore
 import VisorKit
 
 final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuItemValidation {
-  var terminal: Terminal? { didSet { resized(force: true) } }
+  var terminal: Terminal? {
+    didSet {
+      anchor = nil
+      selection = nil
+      resized(force: true)
+    }
+  }
   var send: ([UInt8]) -> Void = { _ in }
   var paste: (String) -> Void = { _ in }
   var onResize: (_ columns: Int, _ rows: Int) -> Void = { _, _ in }
   var onFontSize: (CGFloat) -> Void = { _ in }
+  var onFocus: (() -> Void)?
+  var onNavigate: ((PaneSide) -> Bool)?
   var selectionColor: TerminalColor? { didSet { if selectionColor != oldValue { needsDisplay = true } } }
   var fontSize = CGFloat(TerminalSettings.defaultFontSize) { didSet { if fontSize != oldValue { fontChanged() } } }
   var fixedGrid = false
@@ -48,7 +56,7 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
 
   override var isOpaque: Bool { false }
 
-  override var acceptsFirstResponder: Bool { acceptsInput }
+  override var acceptsFirstResponder: Bool { true }
 
   override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
@@ -73,11 +81,16 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
 
     let fits = TerminalSize(columns: Int(bounds.width / cell.width), rows: Int(bounds.height / cell.height))
 
-    guard force || fits.cols != grid.columns || fits.rows != grid.rows else { return markDirty() }
+    guard force || fits.cols != grid.columns || fits.rows != grid.rows else {
+      if fixedGrid { markDirty() }
+
+      return
+    }
 
     grid = (fits.cols, fits.rows)
 
     if !fixedGrid {
+      clearSelection()
       terminal?.resize(columns: fits.cols, rows: fits.rows, cellWidth: Int(cell.width), cellHeight: Int(cell.height))
     }
 
@@ -109,7 +122,7 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
 
     context.clear(dirtyRect)
     context.translateBy(x: -offsetX, y: -offsetY)
-    painter.draw(frame, columns: span.columns, focused: focused && marked.isEmpty, in: context)
+    painter.draw(frame, columns: span.columns, focused: focused && acceptsInput && marked.isEmpty, in: context)
 
     if !marked.isEmpty, let cursor = frame.cursor { drawMarked(at: painter.cursorBox(cursor), frame: frame) }
   }
@@ -165,7 +178,8 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
   /// A pane hands its keys to the view that hosts its page when it has no view of its own to name, as when it is
   /// focused again from the sidebar. The terminal is what that pane types into, so it takes them from there.
   private func takeKeysFromHost() {
-    guard wantsKeys, let holder = window?.firstResponder as? NSView, holder.superview is PaneContainerView,
+    guard wantsKeys, let holder = window?.firstResponder as? NSView,
+      holder is PaneContainerView || holder.superview is PaneContainerView || holder === window?.contentView,
       isDescendant(of: holder)
     else { return }
 
@@ -183,9 +197,12 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
   // MARK: Keys
 
   override func keyDown(with event: NSEvent) {
-    guard let terminal, acceptsInput else { return super.keyDown(with: event) }
+    if let onNavigate, let side = Self.paneMove(event), onNavigate(side) { return }
+
+    guard let terminal, acceptsInput, !event.modifierFlags.contains(.command) else { return super.keyDown(with: event) }
 
     if marked.isEmpty, let key = Self.key(event) {
+      clearSelection()
       send(terminal.encode(key.key, modifiers: key.modifiers))
       followOutput()
 
@@ -206,12 +223,15 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
       return super.performKeyEquivalent(with: event)
     }
 
-    switch event.charactersIgnoringModifiers {
-    case "c" where selection != nil: copy(nil)
-    case "v": paste(nil)
+    let shifted = flags.contains(.shift)
+
+    switch event.charactersIgnoringModifiers?.lowercased() {
+    case "a" where !shifted: selectAll(nil)
+    case "c" where !shifted && selection != nil: copy(nil)
+    case "v" where !shifted: paste(nil)
     case "=", "+": biggerText(nil)
-    case "-": smallerText(nil)
-    case "0": usualText(nil)
+    case "-" where !shifted: smallerText(nil)
+    case "0" where !shifted: usualText(nil)
     default: return super.performKeyEquivalent(with: event)
     }
 
@@ -223,6 +243,7 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
 
     menu.addItem(withTitle: "Copy", action: #selector(copy(_:)), keyEquivalent: "")
     menu.addItem(withTitle: "Paste", action: #selector(paste(_:)), keyEquivalent: "")
+    menu.addItem(withTitle: "Select All", action: #selector(selectAll(_:)), keyEquivalent: "")
     menu.addItem(.separator())
     menu.addItem(withTitle: "Bigger Text", action: #selector(biggerText(_:)), keyEquivalent: "")
     menu.addItem(withTitle: "Smaller Text", action: #selector(smallerText(_:)), keyEquivalent: "")
@@ -239,6 +260,7 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
     switch item.action {
     case #selector(copy(_:)): return selection != nil
     case #selector(paste(_:)): return acceptsInput && NSPasteboard.general.string(forType: .string) != nil
+    case #selector(selectAll(_:)): return terminal != nil
     case #selector(biggerText(_:)): return fontSize < sizes.upperBound
     case #selector(smallerText(_:)): return fontSize > sizes.lowerBound
     case #selector(usualText(_:)): return fontSize != CGFloat(TerminalSettings.defaultFontSize)
@@ -259,9 +281,20 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
     NSPasteboard.general.setString(text, forType: .string)
   }
 
+  @objc override func selectAll(_ sender: Any?) {
+    guard let terminal else { return }
+
+    let size = terminal.gridSize
+
+    guard size.columns > 0, size.rows > 0 else { return }
+
+    select((0, 0), (size.columns - 1, size.rows - 1))
+  }
+
   @objc func paste(_ sender: Any?) {
     guard acceptsInput, let text = NSPasteboard.general.string(forType: .string) else { return }
 
+    clearSelection()
     paste(text)
     followOutput()
   }
@@ -274,6 +307,17 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
 
     fontSize = size
     onFontSize(size)
+  }
+
+  private static func paneMove(_ event: NSEvent) -> PaneSide? {
+    guard let chord = KeyChord(event) else { return nil }
+
+    let keys = Keyboard.shared.preferences.keys
+    let pairs: [(String, PaneSide)] = [
+      ("nav.pane-left", .left), ("nav.pane-right", .right), ("nav.pane-up", .up), ("nav.pane-down", .down),
+    ]
+
+    return pairs.first { keys.sequences($0.0).contains([chord]) }?.1
   }
 
   private static let named: [UInt16: TerminalKey] = [
@@ -313,6 +357,7 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
   func insertText(_ string: Any, replacementRange: NSRange) {
     guard let terminal else { return }
 
+    clearSelection()
     marked = ""
 
     for character in Self.text(string) {
@@ -329,6 +374,7 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
 
   func setMarkedText(_ string: Any, selectedRange: NSRange, replacementRange: NSRange) {
     marked = Self.text(string)
+    if !marked.isEmpty { clearSelection() }
     needsDisplay = true
   }
 
@@ -375,6 +421,7 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
 
   override func mouseDown(with event: NSEvent) {
     window?.makeFirstResponder(self)
+    onFocus?()
 
     guard let terminal else { return }
 
@@ -385,6 +432,9 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
 
       anchor = nil
       select(word.start, word.end)
+    } else if event.clickCount == 3 {
+      anchor = nil
+      select((0, at.row), (max(terminal.gridSize.columns - 1, 0), at.row))
     } else {
       anchor = at
       clearSelection()
@@ -400,8 +450,11 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
   override func mouseUp(with event: NSEvent) { anchor = nil }
 
   private func select(_ start: GridPoint, _ end: GridPoint) {
-    selection = (start, end)
-    terminal?.select(from: start, to: end)
+    let ordered = start.row < end.row || (start.row == end.row && start.column <= end.column)
+    let (first, last) = ordered ? (start, end) : (end, start)
+
+    selection = (first, last)
+    terminal?.select(from: first, to: last)
     needsDisplay = true
   }
 

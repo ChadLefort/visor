@@ -67,9 +67,9 @@ struct CalendarView: View {
     .padding(.horizontal, Space.sm)
     .padding(.top, Space.xs)
     .padding(.bottom, Space.sm)
-    .task(id: feed.window) { await feed.load(app.client) }
-    .task(id: feed.window) { await feed.loadPlanned(app.client) }
-    .onChange(of: app.dashboard) { Task { await feed.loadPlanned(app.client) } }
+    .task(id: feed.window) { await feed.follow(app.queries) }
+    .task(id: feed.window) { await feed.followPlanned(app.queries) }
+    .onChange(of: app.dashboard) { app.queries.invalidate(CalendarService.root.appending("planned")) }
     .onChange(of: hiddenKeys) { feed.hide(hiddenKeys) }
     .onChange(of: period) { follow(period) }
     .calendarOpening($opened, feed: feed)
@@ -85,7 +85,9 @@ struct CalendarView: View {
   private var dayList: some View {
     CalendarDayList(
       day: day, events: feed.days.on(day), calendars: feed.reading.value?.calendars.calendars ?? [],
-      loading: feed.loading, open: open, create: create)
+      loading: feed.loading, open: open, create: create
+    )
+    .ringRefreshable { await feed.load(app.queries) }
   }
 
   @ViewBuilder private func board(_ period: DateInterval) -> some View {
@@ -101,7 +103,9 @@ struct CalendarView: View {
     case .agenda:
       AgendaList(
         period: period, events: feed.days, calendars: feed.reading.value?.calendars.calendars ?? [],
-        loading: feed.loading, open: open, create: create)
+        loading: feed.loading, open: open, create: create
+      )
+      .ringRefreshable { await feed.load(app.queries) }
     }
   }
 
@@ -116,7 +120,7 @@ struct CalendarView: View {
       Button("Previous", systemImage: "chevron.left") { day = mode.moved(day, by: -1) }
         .buttonStyle(ToolbarButtonStyle(iconOnly: true))
         .keyboardShortcut(.leftArrow, modifiers: .command)
-        .help("Previous \(mode.rawValue)")
+        .hint("Previous \(mode.rawValue)")
     }
 
     PageTool {
@@ -127,29 +131,24 @@ struct CalendarView: View {
       Button("Next", systemImage: "chevron.right") { day = mode.moved(day, by: 1) }
         .buttonStyle(ToolbarButtonStyle(iconOnly: true))
         .keyboardShortcut(.rightArrow, modifiers: .command)
-        .help("Next \(mode.rawValue)")
+        .hint("Next \(mode.rawValue)")
     }
   }
 
   @PageToolsBuilder private var viewing: some PageTools {
-    PageGap()
-
     if width >= Self.legendRoom {
       PageTool { CalendarLegend() }
-      PageGap()
     }
 
     PageTool {
       DeskSegments(label: "Calendar view", selection: $mode, choices: CalendarMode.allCases.map { ($0, $0.title) })
     }
 
-    PageGap()
-
     PageTool {
       Button("Go to a date", systemImage: "calendar") { jumping = true }
         .buttonStyle(ToolbarButtonStyle(iconOnly: true))
-        .help("Go to a date")
-        .popover(isPresented: $jumping, arrowEdge: .bottom) {
+        .hint("Go to a date")
+        .anchoredPopover(isPresented: $jumping, arrowEdge: .bottom) {
           PopoverPanel {
             PopoverHeading("Go to")
             DatePicker("Go to", selection: $day, displayedComponents: .date)
@@ -173,14 +172,14 @@ struct CalendarView: View {
       PageTool {
         Button(dayPanel ? "Hide day panel" : "Show day panel", systemImage: "sidebar.right") { dayPanel.toggle() }
           .buttonStyle(ToolbarButtonStyle(iconOnly: true))
-          .help(dayPanel ? "Hide day panel" : "Show day panel")
+          .hint(dayPanel ? "Hide day panel" : "Show day panel")
       }
     }
 
     PageTool {
       Button("New event", systemImage: "plus") { opened.entry = .new(day) }
         .buttonStyle(ToolbarButtonStyle(prominent: true, iconOnly: true))
-        .help("New event")
+        .hint("New event")
     }
   }
 

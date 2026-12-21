@@ -54,8 +54,6 @@ private struct ServersBoard: View {
       }
 
       if mode == .systems && !detailShown {
-        PageGap()
-
         PageTool {
           let choices = ServerRanges.overview.map { ($0, ServerRanges.label($0)) }
 
@@ -71,8 +69,6 @@ private struct ServersBoard: View {
       }
 
       if let url = feed.beszel(app).flatMap(URL.init(string:)) {
-        PageGap()
-
         PageTool {
           Button {
             openURL(url)
@@ -106,7 +102,7 @@ private struct ServersBoard: View {
   private var subtitle: String? {
     switch mode {
     case .systems: feed.overview(app).map { ServersReadLine($0).line }
-    case .containers: feed.fleet.value.map { ServersReadLine($0).line }
+    case .containers: feed.fleet(app).value.map { ServersReadLine($0).line }
     }
   }
 
@@ -125,6 +121,7 @@ private struct ServersBoard: View {
             if shown == nil || beside {
               SystemsGrid(overview: overview, feed: feed, chosen: picked)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .clipped()
                 .focusSection()
             }
 
@@ -134,8 +131,9 @@ private struct ServersBoard: View {
               }
               .id(shown.id)
               .focusSection()
-              .padding(.leading, beside ? 0 : Space.pageMargin)
-              .frame(width: beside ? Self.detailWidth(in: width) : width)
+              .padding(.leading, beside ? 0 : PageColumn.side(in: width))
+              .frame(width: beside ? Self.detailWidth(in: width) : width, alignment: .leading)
+              .clipped()
               .transition(DeskMotion.slide(from: .trailing))
             }
           }
@@ -160,6 +158,7 @@ private struct ServersBoard: View {
         .padding(Space.lg)
         .frame(maxWidth: .infinity)
       }
+      .scrollEdgeFades()
     }
   }
 
@@ -177,7 +176,7 @@ private struct ServersBoard: View {
   }
 
   @ViewBuilder private var containers: some View {
-    if let fleet = feed.fleet.value {
+    if let fleet = feed.fleet(app).value {
       if fleet.containers.isEmpty {
         NoContainers(fleet: fleet)
       } else {
@@ -189,10 +188,10 @@ private struct ServersBoard: View {
           }
         )
       }
-    } else if feed.fleet.loading {
+    } else if feed.fleet(app).loading {
       ContainersGhost()
     } else {
-      ResourceStatus(resource: feed.fleet, failure: "Can't read the containers", ghosted: true)
+      ResourceStatus(resource: feed.fleet(app), failure: "Can't read the containers", ghosted: true)
     }
   }
 }
@@ -206,6 +205,7 @@ private struct SystemsGrid: View {
 
   @Environment(AppModel.self) private var app
   @Environment(\.openURL) private var openURL
+  @Environment(\.vimArea) private var area
   let overview: ServersOverview
   @Bindable var feed: ServersFeed
   @Binding var chosen: String?
@@ -257,6 +257,8 @@ private struct SystemsGrid: View {
         .padding(.bottom, Space.pageBottom)
         .frame(maxWidth: .infinity)
       }
+      .scrollEdgeFades()
+      .ringRefreshable { await feed.loadSystems(app) }
       .focusable()
       .focusEffectDisabled()
       .onMoveCommand { direction in
@@ -283,7 +285,12 @@ private struct SystemsGrid: View {
     .buttonStyle(HoverRowStyle(radius: Self.radius))
     .boardCard()
     .overlay {
-      if picked { RoundedRectangle(cornerRadius: Self.radius).strokeBorder(Palette.accent, lineWidth: 2) }
+      if picked {
+        let vimRing = area.map { VimFocus.shared.showsRing(in: $0) } ?? VimFocus.shared.showsRing
+
+        RoundedRectangle(cornerRadius: Self.radius)
+          .strokeBorder(vimRing ? Palette.blue : Palette.accent, lineWidth: VimFocusRing.shared.width)
+      }
     }
     .accessibilityAddTraits(picked ? .isSelected : [])
     .itemActions {

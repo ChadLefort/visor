@@ -11,11 +11,12 @@ struct ServerPane: View {
   @Binding var range: String
   let inspect: (ContainerItem) -> Void
   let close: () -> Void
-  @State private var reading = Resource<ServerDetail>()
+  private var reading: Cached<ServerDetail> { app.queries[ServersService.server(id, range: range)] }
   @State private var width: CGFloat = 0
 
   var body: some View {
     let across = width >= Self.chartLeast * 2 + Space.lg ? 2 : 1
+    let rangeChoices = ServerRanges.all.map { ($0, ServerRanges.label($0)) }
 
     ScrollView {
       VStack(alignment: .leading, spacing: Space.lg) {
@@ -25,12 +26,16 @@ struct ServerPane: View {
               .foregroundStyle(Palette.text).lineLimit(1)
               .accessibilityAddTraits(.isHeader)
             Spacer(minLength: Space.md)
-            DeskSegments(
-              label: "Range", selection: $range, choices: ServerRanges.all.map { ($0, ServerRanges.label($0)) })
+
+            if width == 0 || width >= 560 {
+              DeskSegments(label: "Range", selection: $range, choices: rangeChoices)
+            } else {
+              BoardPicker(title: "Range", selection: $range, choices: rangeChoices)
+            }
 
             Button("Close", systemImage: "xmark", action: close)
               .buttonStyle(ToolbarButtonStyle(iconOnly: true))
-              .help("Close the details (Esc)")
+              .hint("Close details", keys: KeyChord.plain("Escape").macLabel)
           }
 
           if let detail = reading.value {
@@ -54,6 +59,7 @@ struct ServerPane: View {
           SectionPanels(across: across) { ServerDetailGhost(name: name) }
         }
       }
+      .frame(maxWidth: .infinity, alignment: .leading)
       .onGeometryChange(for: CGFloat.self) {
         $0.size.width
       } action: {
@@ -61,21 +67,20 @@ struct ServerPane: View {
       }
       .padding(.top, Space.pageTop)
       .padding(.bottom, Space.pageBottom)
-      .padding(.trailing, Space.pageMargin)
+      .padding(.trailing, width > 0 && width < PageColumn.narrow ? Space.md : Space.pageMargin)
     }
+    .scrollEdgeFades()
+    .ringRefreshable { await load() }
     #if DEBUG
       // oxlint-disable-next-line visor/comments -- -VisorShow is passed by the screenshot capture tooling
       // For screenshots: `-VisorShow server-containers` keeps the pane at its foot, where the containers are.
       .defaultScrollAnchor(DemoMode.panel == "server-containers" ? .bottom : nil)
       .defaultScrollAnchor(DemoMode.panel == "server-containers" ? .bottom : nil, for: .sizeChanges)
     #endif
-    .task(id: range) {
-      await load()
-      await reading.poll(app.client, every: ServerText.poll) { try await $0.server(id, range: range) }
-    }
+    .task(id: range) { await reading.watch() }
   }
 
-  private func load() async { await reading.load(app.client) { try await $0.server(id, range: range) } }
+  private func load() async { await reading.refresh() }
 }
 
 private struct NowCard: View {

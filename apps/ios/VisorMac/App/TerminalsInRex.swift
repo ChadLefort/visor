@@ -6,11 +6,34 @@ import VisorKit
 final class Terminals {
   static let havePlace = false
 
-  func attach(_ client: VisorClient?) {}
+  let rex = RexList()
+  @ObservationIgnored private var linked: [String: RexList] = [:]
 
-  func wake() async {}
+  func list(for member: LinkMember?) -> RexList {
+    guard let member else { return rex }
 
-  func forget() {}
+    if let existing = linked[member.url] { return existing }
+
+    let created = RexList()
+
+    linked[member.url] = created
+
+    return created
+  }
+
+  func attach(_ client: VisorClient?) {
+    rex.attach(client)
+  }
+
+  func wake() async {
+    for list in [rex] + Array(linked.values) { await list.wake() }
+  }
+
+  func forget() {
+    for list in linked.values { list.attach(nil) }
+
+    linked = [:]
+  }
 }
 
 // oxlint-disable-next-line visor/comments -- Rex's documented URL scheme only opens its settings

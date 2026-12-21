@@ -22,7 +22,7 @@ private struct TerminalCloseAsk: ViewModifier {
       if !shown, store.closing?.anchor == pane { store.closing = nil }
     }
 
-    content.popover(isPresented: asking, arrowEdge: .bottom) {
+    content.anchoredPopover(isPresented: asking, arrowEdge: .bottom) {
       if let closing = store.closing { TerminalCloseQuestion(closing: closing) }
     }
   }

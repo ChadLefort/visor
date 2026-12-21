@@ -24,8 +24,7 @@ struct PairingScannerSheet: View {
         .font(.subheadline).foregroundStyle(Palette.muted)
 
       TextField("Pairing link", text: $text, prompt: Text("visor://pair?…"))
-        .boardField()
-        .font(.mono(13))
+        .boardField(mono: true)
         .onSubmit(pair)
 
       if !text.isEmpty, link == nil {

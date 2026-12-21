@@ -12,8 +12,6 @@ enum Notifications {
       intentIdentifiers: [])
   ]
 
-  static let listedDevice: String? = nil
-
   private static var told: [String: Bool]?
 
   static func requestPermission() async {

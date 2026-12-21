@@ -6,7 +6,7 @@ struct DeployPage: View {
   let desk: DeployDesk
 
   var body: some View {
-    if let options = desk.options.value {
+    if let options = desk.options(app.queries).value {
       VStack(spacing: Space.md) {
         form(options)
         PlanCard(desk: desk, options: options) { planned in Task { await desk.send(planned, app) } }
@@ -15,10 +15,10 @@ struct DeployPage: View {
           .padding(.top, Space.lg)
       }
       .task(id: desk.selection(options)) { await desk.replan(app) }
-    } else if desk.options.loading {
+    } else if desk.options(app.queries).loading {
       ghost
     } else {
-      ResourceStatus(resource: desk.options, failure: "Can't read what Visor deploys")
+      ResourceStatus(resource: desk.options(app.queries), failure: "Can't read what Visor deploys")
         .frame(maxWidth: .infinity, minHeight: 240)
     }
   }
@@ -115,11 +115,9 @@ private struct ReleaseRow: View {
 
         if removable {
           Button("Remove \(release.tag.isEmpty ? "this tag" : release.tag)", systemImage: "xmark", action: remove)
-            .labelStyle(.iconOnly)
-            .buttonStyle(.plain)
-            .foregroundStyle(Palette.dim)
-            .frame(width: 28, height: 28)
-            .contentShape(.circle)
+            .labelStyle(QuietIconLabel())
+            .buttonStyle(QuietButtonStyle())
+            .hint("Remove \(release.tag.isEmpty ? "this tag" : release.tag)")
         }
       }
 
@@ -176,7 +174,7 @@ private struct TagPicker: View {
     }
     .buttonStyle(.plain)
     .accessibilityLabel("Tag \(tag)")
-    .popover(isPresented: $open, arrowEdge: .bottom) {
+    .anchoredPopover(isPresented: $open, arrowEdge: .bottom) {
       VStack(spacing: 0) {
         PopoverSearchField(prompt: "Search tags, or type one", text: $query, width: PopoverWidth.short)
           .onSubmit {

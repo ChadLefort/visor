@@ -45,11 +45,13 @@ private struct SavedSelection: ViewModifier {
   }
 
   private var shown: Selection? {
-    guard case .conversation(let key)? = app.path.last else {
-      return app.path.isEmpty ? Selection(place: app.shownTab, conversation: nil) : nil
+    let sidebar = PaneStore.shared.sidebar
+
+    guard case .conversation(let key)? = sidebar.path.last else {
+      return sidebar.path.isEmpty ? Selection(place: sidebar.place, conversation: nil) : nil
     }
 
-    return Selection(place: app.shownTab, conversation: key)
+    return Selection(place: sidebar.place, conversation: key)
   }
 
   private var selections: [String: Selection] {

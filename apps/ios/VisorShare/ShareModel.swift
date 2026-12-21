@@ -56,7 +56,7 @@ final class ShareModel {
 
     self.client = client
 
-    async let dashboard = client.dashboard()
+    async let dashboard = ChatsService.dashboard.run(on: client)
     async let choice = try? ModelChoice.load(client)
 
     items = await SharedItems.load(inputs, into: directory)

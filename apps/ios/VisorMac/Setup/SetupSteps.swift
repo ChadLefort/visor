@@ -2,15 +2,30 @@ import SwiftUI
 import VisorKit
 
 enum SetupStep: String, CaseIterable {
-  case you, appearance, models, tools, projects, skills, done
+  case you, appearance, models, tools, projects, skills, permissions, done
 
-  static var allCases: [SetupStep] { SetupStepWords.all.compactMap { SetupStep(rawValue: $0.id) } }
+  static var allCases: [SetupStep] {
+    let shared = SetupStepWords.all.compactMap { SetupStep(rawValue: $0.id) }
 
-  var title: String { words?.title ?? "" }
-  var heading: String { words?.heading ?? "" }
-  var lead: String { words?.lead ?? "" }
+    return shared.filter { $0 != .done } + [.permissions] + shared.filter { $0 == .done }
+  }
 
-  private var words: SetupStepWords? { SetupStepWords.all.first { $0.id == rawValue } }
+  var title: String { words.title }
+  var heading: String { words.heading }
+  var lead: String { words.lead }
+
+  private var words: (title: String, heading: String, lead: String) {
+    guard self != .permissions else {
+      return (
+        "Permissions", "Let Visor work on this Mac",
+        "Turn on what you'll use. Each button opens the right place in System Settings, with a guide beside it."
+      )
+    }
+
+    let shared = SetupStepWords.all.first { $0.id == rawValue }
+
+    return (shared?.title ?? "", shared?.heading ?? "", shared?.lead ?? "")
+  }
 }
 
 @MainActor
@@ -58,6 +73,7 @@ struct SetupStepBody: View {
     case .tools: SetupTools(draft: draft)
     case .projects: SetupProjects()
     case .skills: SetupSkills(draft: draft)
+    case .permissions: PermissionsList(layout: .tiles)
     case .done: SetupReady(draft: draft, logins: logins, edit: edit)
     }
   }
@@ -70,13 +86,8 @@ struct SetupStepBody: View {
         Text("Your name").sectionLabel()
 
         TextField("Your name", text: $draft.name, prompt: Text("Your name"))
-          .textFieldStyle(.plain)
-          .font(.system(size: 20))
           .textContentType(.name)
-          .padding(.horizontal, Space.md)
-          .frame(height: 48)
-          .background(Palette.text.opacity(0.06), in: .rect(cornerRadius: Space.rowRadius))
-          .overlay { RoundedRectangle(cornerRadius: Space.rowRadius).strokeBorder(Palette.borderSubtle) }
+          .boardField()
 
         Text("Visor shows it, and your photo from Settings, Account, on every device.")
           .font(.system(size: 12.5)).foregroundStyle(Palette.dim)
@@ -353,7 +364,7 @@ private struct SetupLoading<Value>: View {
     if let problem = resource.problem {
       ContentUnavailableView("Couldn't check", systemImage: "exclamationmark.triangle", description: Text(problem))
     } else if resource.value == nil {
-      ProgressView()
+      LoadingRing()
     }
   }
 }

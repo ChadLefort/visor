@@ -52,6 +52,8 @@ Every other test sets up what it needs itself through the demo's API (`DemoAPI`)
 `VisorMac` is an early native Mac app in the same Xcode project. It aims for the iPhone app's look with the desktop app's features, and the Electrobun app stays the shipping one until then. Today it shows the sidebar and one conversation, where you can send, stop and approve. It has no sign-in, so it runs against a demo: start `bun run dev:demo`, then launch the `VisorMac` scheme with `-VisorServer http://127.0.0.1:3142`.
 
 - **Sharing with the phone.** The target builds `apps/ios/VisorMac` and the single files it lists from `Shared` and `Visor`, through exception sets in the project file. Add an iPhone file there instead of copying it, and put its UIKit parts behind `#if canImport(UIKit)`.
+- **Local backend.** When no remote or LAN Visor is saved, `VisorMac` launches the bundled backend payload off the main thread (`Contents/MacOS/bun --no-env-file Contents/Resources/app/server/backend-cli.js launch`), trades its one-time claim at `POST /api/auth/local-launch`, saves the session in Keychain (`VisorKeychainService`), and connects. Quitting leaves the backend running; a remote or LAN Visor saved in Keychain stays as is. Keep the native executable name off `Visor` (it ships as `VisorMac`, unsandboxed) so `Contents/MacOS/Visor` remains free for the login agent.
+- **Preview install with the payload.** After building `VisorMac.app`, copy it to `"/Applications/Visor Native.app"`, set `CFBundleIdentifier` to `com.visor.ios.mac.preview` and `VisorKeychainService` to `visor.preview`, stage the backend payload into its `Contents` with `bun run mac:payload "/Applications/Visor Native.app"` (or pass `--from /absolute/payload/directory` to reuse a payload staged by `bun run --cwd apps/app desktop:payload`), and then sign it with `codesign --force --deep --preserve-metadata=entitlements -s "Apple Development: Chad" "/Applications/Visor Native.app"`.
 - **Transparency.** Settings has the window's opacity, within `WINDOW_OPACITY` from `packages/shared/src/appearance/window-look.ts`, and how clear its glass is. Both stay on that Mac, and Reduce Transparency turns them off. The window paints the one background, so panes leave theirs clear.
 - **Checks.** `bun run test:swift` builds it, signed to run locally.
 
@@ -68,7 +70,7 @@ Every other test sets up what it needs itself through the demo's API (`DemoAPI`)
 
 ## Talking to the backend
 
-- **Session auth.** `SignInView` reads `GET /api/auth/methods` and keeps `visor.session_token`, plus any `trust_device` cookie, in the Keychain. OIDC and passkeys both go through `ASWebAuthenticationSession` with a PKCE S256 challenge and come back on the universal link `https://visor.chadlefort.com/app/sso` (`MOBILE_SSO_CALLBACK`), which iOS hands only to this app. The app redeems the claim with `POST /api/auth/mobile/redeem`, so session cookies never go in a URL. A native passkey would need the app's `webcredentials` to name every self-hosted Visor's host, so passkeys run on Visor's own `/sign-in/phone` page (`MOBILE_PASSKEY_PAGE`). Passkeys made on another of a Visor's origins don't work on the phone.
+- **Session auth.** `SignInView` reads `GET /api/auth/methods` and keeps `visor.session_token`, plus any `trust_device` cookie, in the Keychain. OIDC and passkeys both go through `ASWebAuthenticationSession` with a PKCE S256 challenge and come back on the universal link `https://visor.chadlefort.com/app/sso` (`MOBILE_SSO_CALLBACK`), which iOS hands only to this app. The app redeems the claim with `POST /api/auth/mobile/redeem`, so session cookies never go in a URL. A native passkey would need the app's `webcredentials` to name every self-hosted Visor's host, so passkeys run on Visor's own `/sign-in/phone` page (`MOBILE_SIGN_IN_PAGE`). The Mac app opens the default browser with a loopback callback instead (`MOBILE_LOOPBACK_CALLBACK`). Any local program can listen on a loopback port, so both methods then stop on that page, which names the port, and SSO starts only when the owner presses Continue there (`POST /api/auth/oidc/mobile/approve`). Passkeys made on another of a Visor's origins don't work on the phone.
 - **Origin header.** Every non-GET request sends `Origin`; `request-policy.ts` and the LAN proxy reject POSTs without it.
 - **Certificates.** Trusts phone-trusted certs, plus the Visor CA from `visor://pair` or a nearby advert, but only for Visor's own hosts: each `VisorClient` anchors it for its own origin (linked instances get their own client with the group CA), the editor for the Visor origin, and Browser for that origin, the linked members and the hosts `/api/sites` mirrors (`ServerTrust.anchor`). Every other host gets system trust only.
 - **Pairing.** A `visor://pair` link only offers its Visor: `AppModel.trustOffer` asks the owner first, naming the origin and the CA's SHA-256 fingerprint in Apple's pairs, and warns when it would replace the certificate trusted for this phone's own origin (`PairingLink.offer`). Nothing is fetched before that, the CA comes only from `caUrl` on the origin's own host (otherwise the phone signs in with system trust and adopts the CA after sign-in), and a signed-in phone shows sign-in over the app (`changingServer`), keeping the old session until the new sign-in works. Links in the app's own text (`openLink`) never pair; the scanner and links opened from outside do, after the question. Nearby adverts show the same question, and adverts that claim one id with different addresses or CAs list as conflicts (`NearbyVisor.grouped`).
@@ -103,8 +105,8 @@ Every other test sets up what it needs itself through the demo's API (`DemoAPI`)
 
 - **Single audio engine.** `VoiceEngine`, wrapped by `VoiceSession`, owns the mic and playback for voice chat, dictation through Apple's on-device `SpeechAnalyzer`, and the 16 kHz mono capture local Whisper needs. Hands-off turns find speech with `SpeechActivity` in `VisorKit`.
 - **Local Whisper.** Runs via the local `WhisperCore` package (`apps/ios/WhisperCore`, wrapping `whisper.xcframework` / `whisper.cpp`, and passing `"en"`, since every offered model is English only). `WhisperStore` downloads models from `ggerganov/whisper.cpp` at pinned commit `5359861c739e955e79d9a303bcbc70fb988958b1` and stream-verifies SHA-256 with `CryptoKit`.
-- **The mascot button.** Drawn over the iOS 27 `.prominent` tab (`Mascot/MascotButton.swift`) because system tabs don't report long presses; the underlying tab reserves space and is hidden from VoiceOver. The mascot opens as an overlay in `RootView`, not a full-screen cover, which would take the tabs out of the window and cancel the held button's touch.
-- **Action button.** It fires only on press-and-hold and can't report the release, so both voice controls end a turn at a pause. Ask Visor (`Mascot/QuickAsk.swift`) runs only in the app (`allowedExecutionTargets = .main`), since the widget extension has no handler, and keeps recording in the background through the `audio` background mode.
+- **The mascot button.** Drawn over the iOS 27 `.prominent` tab (`Mascot/Look/MascotButton.swift`) because system tabs don't report long presses; the underlying tab reserves space and is hidden from VoiceOver. The mascot opens as an overlay in `RootView`, not a full-screen cover, which would take the tabs out of the window and cancel the held button's touch.
+- **Action button.** It fires only on press-and-hold and can't report the release, so both voice controls end a turn at a pause. Ask Visor (`Mascot/Chat/QuickAsk.swift`) runs only in the app (`allowedExecutionTargets = .main`), since the widget extension has no handler, and keeps recording in the background through the `audio` background mode.
 - **Backend path.** Uses Home Assistant's `voice.ask` route so turns land in the daily voice chat, speaking via `/api/speech/speak` with local TTS fallback.
 
 ## Siri and Spotlight
@@ -119,11 +121,37 @@ Every other test sets up what it needs itself through the demo's API (`DemoAPI`)
 
 ## Error reports
 
-- **App target only.** Sentry Cocoa links into the main app alone (see **Packages** under [How the app is built](#how-the-app-is-built)).
+- **App targets only.** Sentry Cocoa links into `Visor` and `VisorMac` (never `VisorKit` or extensions). Both apps call `ErrorReporting.install()` at launch so `VisorKit`'s `Diagnostics` forwards failures and explicit state-change breadcrumbs to Sentry while opted in.
 - **Server-controlled.** `GET /api/error-reports` returns `unavailable`, `blocked` (naming `DO_NOT_TRACK` or `DISABLE_ERROR_REPORTING`), `off`, or `on` with the iOS DSN. The app stores no DSN or env checks; toggling Settings > Error reports saves `errorReports` and re-queries.
 - **No launch persistence.** Sentry starts only after `ErrorReporting.ask` hears `on` (on sign-in and foreground), so a crash before that answer goes unreported. Any other answer, an unreachable server or sign-out closes Sentry.
-- **Scrubbing.** `ErrorReporting.start` disables sessions, performance tracing, app hangs, network/failed-request capture, MetricKit, swizzling, breadcrumbs, screenshots, and view hierarchies. `beforeSend` strips user ID, server name, extra, breadcrumbs, request, transaction and modules, keeps only the contexts `scrubReport` keeps (`ErrorReportScrub.contexts`, from `contract.json` `KEPT_CONTEXTS`, so Cocoa's device, app and culture contexts stay home), and scrubs messages/exceptions with `ErrorReportScrub` (from `contract.json` `MESSAGE_RULES`, verified by `error-report-scrub.fixtures.json`). Settings, Error reports shows `ErrorReportFacts` from the same contract as the web.
-- **Manual capture.** Each signed-in `VisorClient` is given `ErrorReporting.serverFailed`, which it calls on HTTP >=500 with only the status code and first path segment (e.g. `tickets`), never response bodies. Sign-in probes, widgets and the share extension pass none.
+- **Scrubbing.** `ErrorReporting.start` disables sessions, performance tracing, app hangs, network/failed-request capture, MetricKit, swizzling, automatic breadcrumbs, screenshots, and view hierarchies. `beforeSend` strips user ID, server name, extra, request, transaction and modules, keeps only the contexts `scrubReport` keeps (`ErrorReportScrub.contexts`, from `contract.json` `KEPT_CONTEXTS`), and scrubs messages, exceptions and explicit breadcrumbs with `ErrorReportScrub` (from `contract.json` `MESSAGE_RULES`, verified by `error-report-scrub.fixtures.json`). Settings, Error reports shows `ErrorReportFacts` from the same contract as the web.
+- **Manual capture and grouping.** Signed-in `VisorClient` instances pass `ErrorReporting.serverFailed` for HTTP >=500, and `Diagnostics.recordFailure` / `Diagnostics.recordError` capture client, stream, decode, keychain and web-page failures grouped by `[category, area, kind]` so one outage groups into a single issue.
+
+## Diagnostics and logging
+
+`VisorKit/Diagnostics` (`Log`, `Diagnostics`, `LogExport`) owns unified logging (`os.Logger`) across `VisorKit`, `Visor`, and `VisorMac`. The subsystem is `Bundle.main.bundleIdentifier` (`com.visor.ios` on iPhone, `com.visor.ios.mac` on Mac, or the preview/bench bundle id), with one category per feature: `Network`, `Stream`, `Query`, `Auth`, `Keychain`, `Navigation`, `Code`, `Terminal`, `Browser`, `Push`, `Lifecycle`, `LocalBackend`, and `Diagnostics`. File contents, message text, tokens, cookies, keychain values, and query strings are never logged (`Log.safePath` strips query strings and fragments).
+
+- **In-app export.** Settings > About > Diagnostics on both iPhone and Mac reads the current process's recent entries for `Log.subsystem` through `OSLogStore`, copies them to the clipboard, or exports a text file for sharing or saving.
+- **Mac live stream (all categories):**
+
+```sh
+log stream --level debug --predicate 'subsystem == "com.visor.ios.mac"'
+```
+
+- **Mac live stream (one category, e.g. `Network`, `Stream`, `Code`):**
+
+```sh
+log stream --level debug --predicate 'subsystem == "com.visor.ios.mac" AND category == "Stream"'
+```
+
+- **Mac recent history (last 30 minutes, one category):**
+
+```sh
+log show --last 30m --info --debug --predicate 'subsystem == "com.visor.ios.mac" AND category == "Network"'
+```
+
+- **Preview Mac build:** replace `com.visor.ios.mac` with `com.visor.ios.mac.preview` (or `com.visor.bench.mac` for bench builds).
+- **iPhone via Console.app:** connect the iPhone to the Mac, open **Console.app**, select the iPhone under **Devices**, click **Start**, and filter by `subsystem:com.visor.ios` (or add `category:Stream`, `category:Network`, `category:Auth`, etc.). To include debug messages, enable **Action > Include Debug Messages** and **Action > Include Info Messages**.
 
 ## App Store
 

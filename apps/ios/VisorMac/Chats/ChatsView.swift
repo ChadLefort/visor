@@ -35,7 +35,7 @@ struct ChatsView: View {
             title: "Pinned", symbol: "pin", key: Folds.pinned, items: sections.pinned, places: places,
             takes: places.pin, folds: folds
           ) {
-            row($0, places: places)
+            row($0)
           }
         }
 
@@ -44,7 +44,7 @@ struct ChatsView: View {
             title: "Chats", symbol: Place.chats.symbol, key: ChatListing.chatsKey, items: sections.chats,
             newChat: ("New chat", { app.compose = NewChatRequest() }), places: places, folds: folds
           ) {
-            row($0, places: places)
+            row($0)
           }
         }
       } else {
@@ -82,6 +82,7 @@ struct ChatsView: View {
           ArchivedRow(count: archived)
             .tag(Self.archivedTag)
             .cardRow(first: !snoozedOpen, last: true, chosen: picked.contains(Self.archivedTag))
+            .opensConversationRow(Self.archivedTag)
         }
       }
     }
@@ -123,7 +124,7 @@ struct ChatsView: View {
       PageTool {
         Button("New chat", systemImage: "square.and.pencil") { app.compose = NewChatRequest() }
           .buttonStyle(ToolbarButtonStyle(iconOnly: true))
-          .help("New chat")
+          .hint("New chat", action: "mac.new-chat")
       }
     }
   }
@@ -166,8 +167,8 @@ struct ChatsView: View {
     now.items.filter { query.isEmpty || $0.summary.localizedStandardContains(query) }
   }
 
-  private func row(_ item: Ticket, places: RowPlaces? = nil, status: String? = nil, icon: String? = nil) -> some View {
-    ConversationCardRow(item: item, places: places) {
+  private func row(_ item: Ticket, status: String? = nil, icon: String? = nil) -> some View {
+    ConversationCardRow(item: item) {
       ConversationRowLabel(item: item, status: status, icon: icon)
     }
   }
@@ -236,6 +237,7 @@ private struct OtherVisorSection: View {
           }
           .tag(Self.tag(item, on: now))
           .cardRow(last: item.id == items.last?.id, chosen: menu?.picked.contains(Self.tag(item, on: now)) ?? false)
+          .opensConversationRow(Self.tag(item, on: now))
       }
     }
   }
@@ -243,7 +245,8 @@ private struct OtherVisorSection: View {
 
 struct ArchivedView: View {
   @Environment(AppModel.self) private var app
-  @State private var archived = Resource<[Ticket]>()
+  private var archived: Cached<[Ticket]> { app.queries[ChatsService.archived()] }
+  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var picked: Set<String> = []
   @State private var query = ""
 
@@ -266,7 +269,7 @@ struct ArchivedView: View {
         ResourceStatus(resource: archived, failure: "Couldn't load", ghosted: true)
       }
     }
-    .task(id: app.dashboard?.archivedCount) { await archived.load(app.client) { try await $0.archived() } }
+    .task { await archived.watch() }
     .pageTools {
       PageTool { DeskSearchField(prompt: "Search archived", text: $query) }
     }

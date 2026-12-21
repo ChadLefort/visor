@@ -2,6 +2,7 @@ import SwiftUI
 import VisorKit
 
 struct PlanCard: View {
+  @Environment(AppModel.self) private var app
   let desk: DeployDesk
   let options: DeployOptions
   let send: (DeployDesk.Planned) -> Void
@@ -18,7 +19,7 @@ struct PlanCard: View {
         .buttonStyle(BoardButtonStyle(prominent: true, height: 40))
         .disabled(!desk.ready(options) || desk.running)
         .help(desk.ready(options) ? "Start these workflows" : "Choose where it goes, a tag and its apps first")
-        .popover(item: $confirming, arrowEdge: .bottom) { planned in
+        .anchoredPopover(item: $confirming, arrowEdge: .bottom) { planned in
           DeployConfirm(repo: options.repo, planned: planned) {
             confirming = nil
             send(planned)
@@ -114,7 +115,7 @@ struct PlanCard: View {
         .foregroundStyle(Palette.text)
       }
 
-      Button("Plan another deploy", systemImage: "plus") { desk.planAnother() }
+      Button("Plan another deploy", systemImage: "plus") { desk.planAnother(app.queries) }
         .buttonStyle(.plain)
         .foregroundStyle(Palette.accent)
     }
@@ -206,8 +207,8 @@ private struct RunMark: View {
   var body: some View {
     CheckGlyph(state: run.value?.run.state ?? .none, size: 12)
       .task(id: run.value?.run.state) {
-        await run.poll(app.client, every: RunPoll.running, while: run.value?.run.state == .running) {
-          try await $0.run(repository, runId)
+        await run.poll(app.client, every: RunPoll.running, while: run.value?.run.state == .running) { _ in
+          try await app.queries.fetch(GitHubService.run(repository, runId))
         }
       }
   }
@@ -251,18 +252,19 @@ struct AppsLabel: View {
 }
 
 struct RecentDeploys: View {
+  @Environment(AppModel.self) private var app
   let desk: DeployDesk
   let options: DeployOptions
 
   var body: some View {
     BoardCard(symbol: nil, title: "Recent deploys") {
-      if let runs = desk.runs.value {
+      if let runs = desk.runs(app.queries).value {
         if runs.isEmpty {
           Text("No deploys from Visor yet.").deployNote().cardBlock()
         } else {
           ForEach(runs.prefix(15)) { RecentDeploy(run: $0, options: options).boardCardRow(minHeight: 52) }
         }
-      } else if let problem = desk.runs.problem {
+      } else if let problem = desk.runs(app.queries).problem {
         Text(problem).font(.system(size: 13)).foregroundStyle(Palette.red).boardCardRow()
       } else {
         BoardCardGhostRows(label: "Loading recent deploys", count: 4, wave: 3)
@@ -327,7 +329,9 @@ private struct RecentDeploy: View {
         .padding(.bottom, Space.md)
       }
     }
-    .task { await detail.load(app.client) { try await $0.run(repository, run.runId) } }
+    .task {
+      await detail.load(app.client) { _ in try await app.queries.fetch(GitHubService.run(repository, run.runId)) }
+    }
   }
 }
 

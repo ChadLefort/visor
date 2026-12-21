@@ -309,6 +309,8 @@ struct AgendaList: View {
     }
     .listStyle(.plain)
     .scrollContentBackground(.hidden)
+    .scrollEdgeFades()
+    .listSelectionHidden()
     .onKeyPress(.return) {
       guard
         let event = days.lazy.flatMap({ day in events.on(day).map { AgendaEntry(day: day, event: $0) } })
@@ -383,6 +385,7 @@ struct CalendarDayList: View {
       .padding(.vertical, Space.xs)
     }
     .scrollBounceBehavior(.basedOnSize)
+    .scrollEdgeFades()
     .contextMenu { Button("New event") { create(day) } }
   }
 }
@@ -407,9 +410,9 @@ private struct CalendarEntries: View {
         } label: {
           DayEntryRow(event: event, mark: calendars.first { $0.key == event.calendarKey }?.style?.mark)
             .padding(.horizontal, Space.sm)
+            .padding(.vertical, Space.xs)
         }
-        .buttonStyle(HoverRowStyle(radius: 10))
-        .padding(.vertical, Space.xs)
+        .buttonStyle(HoverRowStyle())
         .overlay(alignment: .top) {
           if event.id != events.first?.id { Rectangle().fill(Palette.borderSubtle).frame(height: 1) }
         }
@@ -487,7 +490,7 @@ private struct EventMenu: ViewModifier {
       } preview: {
         EventPreview(event: event)
       }
-      .eventDeletion(event, isPresented: $deleting) { Task { await feed.load(app.client) } }
+      .eventDeletion(event, isPresented: $deleting) { Task { await feed.load(app.queries) } }
   }
 }
 

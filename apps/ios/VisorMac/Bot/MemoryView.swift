@@ -4,7 +4,7 @@ import VisorKit
 struct MemoryView: View {
   @Environment(AppModel.self) private var app
   @State private var overview = Resource<MemoryOverview>()
-  @State private var settings = Resource<SettingsSnapshot>()
+  private var settings: Cached<SettingsSnapshot> { app.queries[SettingsService.snapshot] }
   @State private var opened: String?
 
   var body: some View {
@@ -13,13 +13,8 @@ struct MemoryView: View {
         Section {
           Toggle(isOn: Binding(get: { read.enabled }, set: turn)) {
             Text("Use memory")
-
-            if !read.enabled { Text(MemoryWords.about) }
+            Text(read.enabled ? MemoryWords.intro : MemoryWords.about)
           }
-        } header: {
-          Text("Memory")
-        } footer: {
-          Text(MemoryWords.intro)
         }
 
         MemoryReviewSection(overview: overview)
@@ -42,6 +37,7 @@ struct MemoryView: View {
       }
     }
     .overlay { ResourceStatus(resource: overview, failure: "Couldn't load", ghosted: true) }
+    .ringRefreshable { await overview.read(app.client) }
     .navigationDestination(item: $opened) { MemoryEntriesView(id: $0, overview: overview) }
     #if DEBUG
       // oxlint-disable-next-line visor/comments -- -VisorShow is passed by the screenshot capture scripts
@@ -51,7 +47,7 @@ struct MemoryView: View {
       }
     #endif
     .task {
-      async let budgets: Void = settings.load(app.client) { try await $0.settings() }
+      async let budgets: Void = settings.load()
 
       await overview.read(app.client)
       await budgets
@@ -256,7 +252,7 @@ private struct MemoryReviewSection: View {
 
 private struct MemoryBudgetSection: View {
   @Environment(AppModel.self) private var app
-  let settings: Resource<SettingsSnapshot>
+  let settings: Cached<SettingsSnapshot>
   let overview: Resource<MemoryOverview>
 
   var body: some View {
@@ -279,10 +275,10 @@ private struct MemoryBudgetSection: View {
   }
 
   private func save(_ budget: MemoryBudget, _ value: Int?) async {
-    guard let next = await app.attempt("Couldn't change \(budget.label)", { try await $0.save(budget, to: value) })
-    else { return }
+    let change = SettingsService.change([budget.key: value.map { .number(Double($0)) }])
 
-    settings.set(next)
+    guard await app.attempt("Couldn't change \(budget.label)", change) != nil else { return }
+
     await overview.read(app.client)
   }
 }

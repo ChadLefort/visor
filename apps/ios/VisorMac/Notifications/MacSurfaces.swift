@@ -1,7 +1,7 @@
 import AppKit
 import VisorKit
 
-enum Surfaces: AppSurfaces {
+enum Surfaces {
   static func arrived(_ needs: Needs) {
     guard !needs.loading else { return }
 

@@ -5,7 +5,14 @@ struct VisorCommands: Commands {
   let app: AppModel
   @Environment(\.openWindow) private var openWindow
 
+  private var unavailable: Bool {
+    app.signedOut || app.localBackend.starting || app.localBackend.stopped || app.localBackend.failure != nil
+  }
+
   var body: some Commands {
+    #if DEBUG
+      let _ = HitchMeter.body("VisorCommands")
+    #endif
     let commands = KeyCommands(app: app)
     let keys = Keyboard.shared.preferences.keys
 
@@ -13,20 +20,36 @@ struct VisorCommands: Commands {
       item("Settings…", "mac.settings", commands)
     }
 
+    CommandGroup(after: .appSettings) {
+      if app.showsLocalBackendControls {
+        Divider()
+
+        if app.localBackend.stopped || app.localBackend.failure != nil {
+          backendItem("Start Backend", "mac.start-backend", commands)
+        } else {
+          backendItem("Restart Backend", "mac.restart-backend", commands)
+          backendItem("Stop Backend", "mac.stop-backend", commands)
+        }
+      }
+    }
+
     CommandGroup(replacing: .newItem) {
       item("New Chat", "mac.new-chat", commands)
 
       Button("Talk to Visor") { app.summonMascot() }
         .keyboardShortcut(TalkHotKey.label == nil ? nil : KeyboardShortcut(.space, modifiers: .option))
-        .disabled(app.signedOut)
+        .disabled(unavailable)
     }
 
     CommandGroup(replacing: .sidebar) {
-      item("Command Menu", "app.palette", commands, keyed: !app.paletteOpen)
+      let paletteUsesK = keys.sequences("app.palette").first == [KeyChord(mod: true, key: "k")]
+
+      item("Command Menu", "app.palette", commands, keyed: !(app.paletteOpen && paletteUsesK))
       item(Keyboard.shared.treeHidden ? "Show Sidebar" : "Hide Sidebar", "app.sidebar", commands)
       item(Keyboard.shared.focusing ? "Leave Focus" : "Focus Conversation", "app.focus", commands)
       item("Search Conversations", "app.filter", commands)
       item("Toggle Run Details", "app.details", commands)
+      item("Toggle Checklist", "mac.checklist", commands)
 
       Divider()
 
@@ -38,9 +61,9 @@ struct VisorCommands: Commands {
           Task { await Keyboard.shared.setVim(on, app: app) }
         }
       )
-      .disabled(app.signedOut || app.viewing != nil)
+      .disabled(unavailable || app.viewing != nil)
 
-      Button("Show All Keys") { show { Keyboard.shared.guideOpen = true } }.disabled(app.signedOut)
+      Button("Show All Keys") { show { Keyboard.shared.guideOpen = true } }.disabled(unavailable)
 
       Divider()
     }
@@ -79,7 +102,16 @@ struct VisorCommands: Commands {
 
     return Button(title) { show { commands.command(action)?.run() } }
       .shortcut(keyed ? PaneKeys.free(action, in: keys) : nil, in: keys)
-      .disabled(app.signedOut || command?.enabled != true)
+      .disabled(unavailable || command?.enabled != true)
+  }
+
+  private func backendItem(_ title: String, _ action: String, _ commands: KeyCommands) -> some View {
+    let command = commands.command(action)
+    let keys = Keyboard.shared.preferences.keys
+
+    return Button(title) { show { commands.command(action)?.run() } }
+      .shortcut(PaneKeys.free(action, in: keys), in: keys)
+      .disabled(command?.enabled != true)
   }
 
   @ViewBuilder

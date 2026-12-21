@@ -23,9 +23,9 @@ struct NotificationsBell: View {
           if !notices.isEmpty { CountBadge(count: notices.count).fixedSize().offset(x: 4, y: -4) }
         }
     }
-    .help("Notifications")
-    .accessibilityLabel(notices.isEmpty ? "Notifications" : "Notifications, \(notices.count) updates")
-    .popover(isPresented: $shown, arrowEdge: .top) {
+    .hint("Notifications")
+    .accessibilityValue(notices.isEmpty ? "" : "\(notices.count) updates")
+    .anchoredPopover(isPresented: $shown, arrowEdge: .top) {
       NotificationsInbox(notices: notices, cleared: $cleared) { shown = false }
     }
     #if DEBUG
@@ -174,7 +174,9 @@ private struct NoticeMark: View {
 enum SystemAlerts {
   // oxlint-disable-next-line visor/comments -- macOS keeps alert permission in System Settings
   /// Notifications in System Settings, where macOS keeps whether Visor may show alerts.
-  static let settings = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension")
+  static let settings = MacPermissionInfo.all.first { $0.id == Permission.notifications }.flatMap {
+    URL(string: $0.pane)
+  }
 }
 
 private struct SystemAlertsRow: View {

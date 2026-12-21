@@ -24,8 +24,6 @@ final class DeployDesk {
     var error: String?
   }
 
-  let options = Resource<DeployOptions>()
-  let runs = Resource<[DeployRun]>()
   var envs: Set<String> = []
   var releases: [Release] = []
   private(set) var planned: Planned?
@@ -71,12 +69,17 @@ final class DeployDesk {
 
   func ready(_ options: DeployOptions) -> Bool { current(options)?.plan.dispatches.isEmpty == false }
 
-  func load(_ app: AppModel) async {
-    await options.load(app.client) { try await $0.deployOptions() }
+  func options(_ queries: QueryStore) -> Cached<DeployOptions> { queries[DeployService.options] }
+  func runs(_ queries: QueryStore) -> Cached<[DeployRun]> { queries[DeployService.runs] }
 
-    if releases.isEmpty, let options = options.value { releases = [Release(id: 1, tag: options.tags.first ?? "")] }
+  func watch(_ queries: QueryStore) async {
+    await options(queries).load()
 
-    await runs.load(app.client) { try await $0.deployRuns() }
+    if releases.isEmpty, let options = options(queries).value {
+      releases = [Release(id: 1, tag: options.tags.first ?? "")]
+    }
+
+    await runs(queries).watch()
   }
 
   func addRelease(_ options: DeployOptions) {
@@ -92,7 +95,9 @@ final class DeployDesk {
   }
 
   func replan(_ app: AppModel) async {
-    guard sending == nil, let client = app.client, let options = options.value, complete(options) else { return }
+    guard sending == nil, let client = app.client, let options = options(app.queries).value, complete(options) else {
+      return
+    }
 
     let chosen = selection(options)
 
@@ -134,16 +139,16 @@ final class DeployDesk {
     }
 
     running = false
-    await runs.load(app.client) { try await $0.deployRuns() }
+    app.queries.invalidate(DeployService.runs.key)
   }
 
-  func planAnother() {
+  func planAnother(_ queries: QueryStore) {
     guard !running else { return }
 
     sending = nil
     planned = nil
     problem = nil
     envs = []
-    releases = [Release(id: 1, tag: options.value?.tags.first ?? "")]
+    releases = [Release(id: 1, tag: options(queries).value?.tags.first ?? "")]
   }
 }

@@ -7,7 +7,7 @@ import VisorKit
 struct AssignedTickets: View {
   @Environment(\.conversationRowMenu) private var menu
   let candidates: [Dashboard.JiraState.Candidate]
-  let assigned: Resource<[Dashboard.JiraState.Candidate]>
+  let assigned: Cached<[Dashboard.JiraState.Candidate]>
   let empty: String?
   let folds: Folds
 
@@ -35,6 +35,7 @@ struct AssignedTickets: View {
           .tag(Self.tag(candidate))
           .cardRow(
             last: candidate.id == candidates.last?.id, chosen: menu?.picked.contains(Self.tag(candidate)) ?? false)
+          .opensConversationRow(Self.tag(candidate))
       }
     }
   }

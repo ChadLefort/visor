@@ -79,52 +79,70 @@ struct ContainerControls: View {
     let stopped = items.count { ServerText.isContainerStopped($0.status) }
 
     VStack(alignment: .leading, spacing: Space.sm) {
-      HStack(spacing: Space.xs) {
-        search
-
-        if unhealthy + updatable + stopped > 0 {
-          chip(.all, label: "All (\(items.count))")
-          if unhealthy > 0 { chip(.unhealthy, label: "Unhealthy (\(unhealthy))", danger: true) }
-          if updatable > 0 { chip(.updatable, label: "Updates (\(updatable))") }
-          if stopped > 0 { chip(.stopped, label: "Stopped (\(stopped))") }
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: Space.xs) {
+          search
+          filterChips(unhealthy: unhealthy, updatable: updatable, stopped: stopped)
+          Spacer(minLength: Space.md)
+          sortPicker
         }
 
-        Spacer(minLength: Space.md)
+        VStack(alignment: .leading, spacing: Space.xs) {
+          HStack(spacing: Space.xs) {
+            search
+            Spacer(minLength: Space.xs)
+            sortPicker
+          }
 
-        DeskSegments(
-          label: "Sort by", selection: $narrowing.sort, choices: ContainerSort.allCases.map { ($0, $0.title) })
+          if unhealthy + updatable + stopped > 0 {
+            ScrollView(.horizontal) {
+              HStack(spacing: Space.xs) {
+                filterChips(unhealthy: unhealthy, updatable: updatable, stopped: stopped)
+              }
+            }
+            .scrollIndicators(.hidden)
+            .scrollEdgeFades(.horizontal)
+          }
+        }
       }
 
       if hosts.count > 1 {
-        HStack(spacing: Space.xs) {
-          hostChip(nil, name: "All hosts")
-          ForEach(hosts, id: \.id) { hostChip($0.id, name: $0.name) }
+        ScrollView(.horizontal) {
+          HStack(spacing: Space.xs) {
+            hostChip(nil, name: "All hosts")
+            ForEach(hosts, id: \.id) { hostChip($0.id, name: $0.name) }
+          }
         }
+        .scrollIndicators(.hidden)
+        .scrollEdgeFades(.horizontal)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Filter by host")
       }
     }
   }
 
-  private var search: some View {
-    HStack(spacing: Space.xs) {
-      Image(systemName: "magnifyingglass").font(.system(size: 12.5)).foregroundStyle(Palette.dim)
-        .accessibilityHidden(true)
-      TextField(
-        hosts.isEmpty ? "Filter containers, images, ports…" : "Filter containers, hosts, images, ports…",
-        text: $narrowing.query
-      )
-      .textFieldStyle(.plain)
-      .font(.system(size: 13.5))
-      .verbatimInput()
+  private var sortPicker: some View {
+    DeskSegments(label: "Sort by", selection: $narrowing.sort, choices: ContainerSort.allCases.map { ($0, $0.title) })
+  }
 
-      if !narrowing.query.isEmpty {
-        Button("Clear", systemImage: "xmark.circle.fill") { narrowing.query = "" }
-          .labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(Palette.dim)
-      }
+  @ViewBuilder
+  private func filterChips(unhealthy: Int, updatable: Int, stopped: Int) -> some View {
+    if unhealthy + updatable + stopped > 0 {
+      chip(.all, label: "All (\(items.count))")
+      if unhealthy > 0 { chip(.unhealthy, label: "Unhealthy (\(unhealthy))", danger: true) }
+      if updatable > 0 { chip(.updatable, label: "Updates (\(updatable))") }
+      if stopped > 0 { chip(.stopped, label: "Stopped (\(stopped))") }
     }
+  }
+
+  private var search: some View {
+    DeskSearchField(
+      prompt: hosts.isEmpty ? "Filter containers, images, ports…" : "Filter containers, hosts, images, ports…",
+      text: $narrowing.query, width: nil
+    )
+    .verbatimInput()
+    .environment(\.toolbarItemSpaced, true)
     .frame(maxWidth: 340)
-    .searchGlass()
   }
 
   private func hostChip(_ id: String?, name: String) -> some View {
@@ -172,6 +190,7 @@ struct ContainersTable: View {
   let showsHost: Bool
   let inspect: (ContainerItem) -> Void
   let openHost: (String) -> Void
+  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var selected: ContainerItem.ID?
   @State private var width: CGFloat = 0
 
@@ -253,6 +272,7 @@ struct ContainersTable: View {
     .lineLimit(1)
     .tableStyle(.inset(alternatesRowBackgrounds: false))
     .scrollContentBackground(.hidden)
+    .scrollEdgeFades()
     .onGeometryChange(for: CGFloat.self) {
       $0.size.width
     } action: {
@@ -301,6 +321,7 @@ private struct ContainerDrawer: ViewModifier {
         if let item {
           detail(item)
             .detailsDrawer(drawers.details)
+            .inspectorSurface()
             .onExitCommand { self.item = nil }
             .failureAlert()
         }
@@ -328,7 +349,7 @@ private struct ContainerDrawer: ViewModifier {
         PageTool {
           Button("Close", systemImage: "xmark") { self.item = nil }
             .buttonStyle(ToolbarButtonStyle(iconOnly: true))
-            .help("Close the container (Esc)")
+            .hint("Close container", keys: KeyChord.plain("Escape").macLabel)
         }
       }
     }

@@ -3,22 +3,65 @@ import VisorKit
 
 struct WorkspaceView: View {
   @Environment(AppModel.self) private var app
+  // oxlint-disable-next-line visor/comments -- a window's first frame waits until SwiftUI has built everything its first update holds
+  /// The window goes on screen empty first, and the workspace, which takes a few hundred milliseconds to build, fills
+  /// it straight after.
+  @State private var windowShown = false
+
+  private var showingSignIn: Bool {
+    #if DEBUG
+      app.signedOut || DemoMode.panel?.hasPrefix("sign-in") == true
+    #else
+      app.signedOut
+    #endif
+  }
 
   var body: some View {
     Group {
-      if app.signedOut {
+      if showingSignIn {
         SignInView()
-      } else if app.connecting {
-        MascotLoading(caption: "Connecting to \(app.server?.origin.host() ?? "Visor")", size: 120)
+      } else if let problem = app.localBackend.failure {
+        LocalBackendErrorView(failure: problem)
+      } else if app.localBackend.stopped {
+        LocalBackendStoppedView()
+      } else if !windowShown {
+        Color.clear.afterFirstFrame { windowShown = true }
+      } else if app.loadingWorkspace {
+        MascotLoading(
+          caption: app.localBackend.starting
+            ? "Starting Visor"
+            : "Connecting to \(app.server?.origin.host() ?? "Visor")",
+          size: 120)
       } else {
-        Workspace().setupGate()
+        Workspace().setupGate().stagesLaunch()
       }
     }
     .frame(minWidth: DrawerWidths.shared.leastWindow, minHeight: 600)
+    .timesStartup(content: windowShown && !app.loadingWorkspace)
     .onOpenURL { app.open($0) }
     .environment(\.openURL, OpenURLAction { app.openLink($0) })
     .failureAlert()
     .changingServer()
+    .confirmationDialog(
+      LocalBackendLifecycle.stopConfirmationTitle(runningCount: app.runningChatCount),
+      isPresented: Binding {
+        app.localBackend.confirmingStop
+      } set: {
+        app.localBackend.confirmingStop = $0
+      },
+      titleVisibility: .visible
+    ) {
+      Button("Stop Backend", role: .destructive) { app.stopLocalBackend() }
+      Button("Cancel", role: .cancel) {}
+    } message: {
+      Text(LocalBackendLifecycle.stopConfirmationMessage)
+    }
+  }
+}
+
+extension AppModel {
+  var loadingWorkspace: Bool {
+    (localBackend.starting || connecting) && dashboard == nil
   }
 }
 
@@ -27,10 +70,22 @@ private struct Workspace: View {
   @Environment(DrawerWidths.self) private var drawers
   @Bindable private var keyboard = Keyboard.shared
   @State private var settings = SettingsModel()
+  // oxlint-disable-next-line visor/comments -- SwiftUI builds a page's whole view graph again each time it's shown anew
+  /// The places shown last, newest last, whose pages stay built behind the shown one, so going back to one is instant.
+  @State private var kept: [Place] = []
+  @State private var frozen: [Place: CGSize] = [:]
+  @State private var room = PlaceRoom()
+  @State private var narrow = false
   @Environment(\.accessibilityReduceMotion) private var still
 
   var body: some View {
-    let place = app.shownTab
+    #if DEBUG
+      let _ = HitchMeter.body("Workspace")
+    #endif
+    let docked = PaneStore.shared.docked.navigation
+    let place = docked.shown(among: app.tabs)
+    let stack = docked.paths[place] ?? []
+    let paneChrome = PaneStore.shared.chrome
 
     NavigationSplitView(
       columnVisibility: Binding {
@@ -39,34 +94,69 @@ private struct Workspace: View {
         keyboard.show($0)
       }
     ) {
-      SidebarView().toolbar(removing: .sidebarToggle)
+      SidebarView().mounted(at: .sidebar).toolbar(removing: .sidebarToggle)
         .navigationDrawer(drawers.navigation, folded: keyboard.sidebarShown ? nil : SidebarView.railColumn)
     } detail: {
-      NavigationStack(path: path(of: place)) {
-        Group {
-          if let root = place.path.first { RouteScreen(route: root) } else { HomeView() }
+      NavigationStack(path: path(of: place, in: docked)) {
+        ZStack(alignment: .topLeading) {
+          ForEach(kept.contains(place) ? kept : kept + [place], id: \.self) { root in
+            let top = root == place && stack.isEmpty && !paneChrome
+
+            Group {
+              if let first = root.path.first { RouteScreen(route: first) } else { HomeView() }
+            }
+            .modifier(DeskMotion.PageArrival())
+            .opacity(top ? 1 : 0)
+            .allowsHitTesting(top)
+            .accessibilityHidden(!top)
+            .environment(\.vimCovered, !top)
+            .environment(\.placeBehind, root != place)
+            .frame(
+              width: root == place ? nil : frozen[root]?.width, height: root == place ? nil : frozen[root]?.height,
+              alignment: .topLeading)
+          }
+        }
+        .onGeometryChange(for: CGSize.self) {
+          $0.size
+        } action: {
+          room.size = $0
         }
         .windowItems(app)
         .navigationDestination(for: Route.self) { route in
+          let top = stack.last == route && !paneChrome
+
           RouteScreen(route: route)
+            .opacity(top ? 1 : 0)
+            .allowsHitTesting(top)
+            .accessibilityHidden(!top)
+            .environment(\.vimCovered, !top)
+            .blursUnderModal()
             .windowItems(app)
-            .pageBackdrop()
             .toolbarTitleDisplayMode(.inline)
-            .navigationBarBackButtonHidden(route.isConversation && app.paths[place]?.first == route)
+            .navigationBarBackButtonHidden()
         }
       }
-      .modifier(DeskMotion.PageArrival())
-      .id("\(app.server?.origin.absoluteString ?? "") \(place.rawValue)")
-      .scrollEdgeEffectStyle(.soft, for: .top)
-      .overlay { NewChatComposer() }
+      // oxlint-disable-next-line visor/comments -- NSSplitView gives a column at least its content's minimum width
+      // A page wider than the room it has would otherwise push the sidebar off the window's leading edge.
+      .frame(minWidth: 0, maxWidth: .infinity)
+      .onGeometryChange(for: Bool.self) {
+        $0.size.width < DesktopLayout.shared.asideBreakpoint
+      } action: {
+        narrow = $0
+      }
+      .environment(\.toolbarNarrow, narrow)
+      .id(app.server?.origin.absoluteString ?? "")
+      .vimFocusRing(!paneChrome && VimFocus.shared.showsPaneBodyRing(for: .content), radius: Space.md)
+      .vimArea(.content, dims: !paneChrome)
+      .overlay { NewChatComposer().mounted(at: .overlays) }
       .paneHost { PaneArea().windowItems(app) }
-      .followsHistorySwipe()
       .blursUnderModal()
     }
     // oxlint-disable-next-line visor/comments -- AppKit times the sidebar slide itself
     // AppKit times the sidebar's slide itself, about 230 ms easing in and out, whatever animation SwiftUI passes.
     .animation(still ? nil : DeskMotion.panel, value: keyboard.columns)
     .animation(still ? nil : DeskMotion.panel, value: keyboard.sidebarShown)
+    .followsDockedHistorySwipe()
     .paneOverlay()
     .environment(settings)
     .windowChrome(
@@ -74,12 +164,26 @@ private struct Workspace: View {
       rail: SidebarView.railColumn - SidebarView.panelInset
     )
     .receivesExtensionPicks(open: shownConversation)
-    .overlay { TodoComposer() }
-    .overlay { PullCommentComposer() }
+    .overlay { TodoComposer().mounted(at: .overlays) }
+    .overlay { MarkdownFocusLayer().mounted(at: .overlays) }
+    .modifier(ChatFocusPanes())
+    .overlay { PullCommentComposer().mounted(at: .overlays) }
     .modifier(WindowKeys(shownConversation: shownConversation))
     .modifier(PageKeys())
-    .onChange(of: app.server?.origin) { keyboard.history.forget() }
-    .onChange(of: History.Spot(place: place, path: app.path), initial: true) { _, spot in
+    .onChange(of: place, initial: true) { left, place in
+      if left != place { frozen[left] = room.size }
+
+      kept = Array((kept.filter { $0 != place } + [place]).suffix(3))
+      frozen = frozen.filter { kept.contains($0.key) }
+    }
+    .onChange(of: app.server?.origin) {
+      kept = []
+      HistorySnapshotCache.shared.clear()
+      for model in PaneStore.shared.models.values { model.history.forget() }
+    }
+    .onChange(of: History.Spot(place: place, path: docked.paths[place] ?? []), initial: true) { _, spot in
+      guard !PaneStore.shared.chrome else { return }
+
       keyboard.history.saw(spot)
 
       if !(spot.path.last?.isConversation ?? false) { keyboard.focusing = false }
@@ -94,7 +198,10 @@ private struct Workspace: View {
   }
 
   private var shownConversation: String? {
-    guard case .conversation(let key)? = app.path.last else { return nil }
+    let docked = PaneStore.shared.docked.navigation
+    let place = docked.shown(among: app.tabs)
+
+    guard case .conversation(let key)? = (docked.paths[place] ?? []).last else { return nil }
 
     return key
   }
@@ -103,13 +210,24 @@ private struct Workspace: View {
   // Each place's stack keeps its own path: switching places replaces the stack, and the one leaving clears
   // its path as it goes, which must not land on the place just opened, nor on the pane that has the keys once
   // the window is drawn as panes and this stack is the one leaving.
-  private func path(of place: Place) -> Binding<[Route]> {
+  private func path(of place: Place, in navigation: Navigation) -> Binding<[Route]> {
     Binding {
-      app.paths[place] ?? []
+      PaneStore.shared.chrome ? [] : (navigation.paths[place] ?? [])
     } set: {
-      if !PaneStore.shared.chrome { app.paths[place] = $0 }
+      if !PaneStore.shared.chrome, PaneStore.shared.docked.navigation === navigation,
+        navigation.shown(among: app.tabs) == place
+      {
+        navigation.paths[place] = $0
+      }
     }
   }
+}
+
+// oxlint-disable-next-line visor/comments -- SwiftUI lays a hidden view out again whenever the room it's offered changes
+/// The room the shown page has, kept out of observation so a live resize or a sliding sidebar doesn't redraw the
+/// workspace; a page sent behind keeps the room it had, so it isn't laid out again on every frame of either.
+private final class PlaceRoom {
+  var size = CGSize.zero
 }
 
 extension View {
@@ -126,48 +244,80 @@ extension View {
           .sharedBackgroundVisibility(.hidden)
       }
 
+      // oxlint-disable-next-line visor/comments -- SwiftUI puts a navigation stack's own back button before every item
+      // The stack's own back button would come before the room kept for the window's buttons, under them.
+      if let pop = popShown(app) {
+        ToolbarItem(placement: .navigation) {
+          Button("Back", systemImage: "chevron.left", action: pop)
+            .buttonStyle(ToolbarButtonStyle(iconOnly: true))
+            .underPaneMap()
+            .vimLandingDim(.toolbar)
+            .hint("Back")
+        }
+        .sharedBackgroundVisibility(.hidden)
+      }
+
       ToolbarSpacer(.flexible)
     }
     .overlay {
-      Color.clear
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-        .toolbar {
-          if Keyboard.shared.columns == .detailOnly {
-            ToolbarItem(placement: .navigation) {
-              Button("Show Sidebar", systemImage: "sidebar.left") { Keyboard.shared.toggleSidebar() }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.plain)
-                .font(.system(size: 16))
-                .foregroundStyle(Palette.muted)
-                .frame(width: 28, height: 28)
-                .contentShape(.rect)
-                .help("Show Sidebar")
-            }
-            .sharedBackgroundVisibility(.hidden)
-          }
+      Group {
+        Color.clear
+          .allowsHitTesting(false)
+          .accessibilityHidden(true)
+          .toolbar {
+            let docked = PaneStore.shared.docked.navigation
+            let place = docked.shown(among: app.tabs)
+            let path = docked.paths[place] ?? []
 
-          if app.path.last != .settings, !PaneStore.shared.chrome {
-            ToolbarItem(placement: .navigation) {
-              ToolbarOverview(place: app.path.last?.isConversation == true ? app.shownTab.title : nil)
+            if Keyboard.shared.columns == .detailOnly {
+              ToolbarItem(placement: .navigation) {
+                Button("Show sidebar", systemImage: "sidebar.left") { Keyboard.shared.toggleSidebar() }
+                  .labelStyle(QuietIconLabel())
+                  .buttonStyle(QuietButtonStyle())
+                  .font(.system(size: 16))
+                  .underPaneMap()
+                  .vimLandingDim(.toolbar)
+                  .hint("Show sidebar", action: "app.sidebar")
+              }
+              .sharedBackgroundVisibility(.hidden)
             }
-            .sharedBackgroundVisibility(.hidden)
-          }
 
-          if Keyboard.shared.treeHidden || app.shownTab == .code {
+            if path.last != .settings, !PaneStore.shared.chrome {
+              ToolbarItem(placement: .navigation) {
+                ToolbarOverview(place: path.last?.isConversation == true ? place.title : nil)
+                  .vimControls(.topBar)
+                  .underPaneMap()
+                  .vimLandingDim(.toolbar)
+              }
+              .sharedBackgroundVisibility(.hidden)
+            }
+
+            if Keyboard.shared.treeHidden || PaneStore.shared.sidebar.place == .code
+              || DiffSidebarStore.shared.current != nil
+            {
+              ToolbarItem(placement: .primaryAction) {
+                NotificationsBell().buttonStyle(ToolbarButtonStyle(iconOnly: true))
+                  .underPaneMap()
+                  .vimLandingDim(.toolbar)
+              }
+              .sharedBackgroundVisibility(.hidden)
+            }
+
             ToolbarItem(placement: .primaryAction) {
-              NotificationsBell().buttonStyle(ToolbarButtonStyle(iconOnly: true))
+              NewPaneToolbarButton().underPaneMap().vimLandingDim(.toolbar)
+            }
+            .sharedBackgroundVisibility(.hidden)
+
+            // oxlint-disable-next-line visor/comments -- AppKit toolbar inset at the window's edge
+            // AppKit ends the toolbar 4 pt from the window's edge, so this sets the last button as far from the window's
+            // side as from its top, in step with the rounded corner.
+            ToolbarItem(placement: .primaryAction) {
+              TalkButton().padding(.trailing, Space.xs / 2).underPaneMap().vimLandingDim(.toolbar)
             }
             .sharedBackgroundVisibility(.hidden)
           }
-
-          // oxlint-disable-next-line visor/comments -- AppKit toolbar inset at the window's edge
-          // AppKit ends the toolbar 4 pt from the window's edge.
-          ToolbarItem(placement: .primaryAction) {
-            TalkButton().padding(.trailing, Space.md - ToolbarButtonStyle.itemGap)
-          }
-          .sharedBackgroundVisibility(.hidden)
-        }
+      }
+      .mounted(at: .toolbar)
     }
   }
 }
@@ -203,6 +353,7 @@ private struct PageKeys: ViewModifier {
         if keyboard.guideOpen { KeyGuide(commands: shown.commands).transition(DeskMotion.dialog(still: still)) }
       }
       .animation(DeskMotion.fade, value: keyboard.guideOpen)
+      .pictureLightbox()
   }
 }
 
@@ -236,16 +387,29 @@ private struct WindowKeys: ViewModifier {
 
 private struct KeysReach: Equatable {
   let shown: String?
-  let conversation: Bool
+  let conversation: ConversationKeys.Reach?
   let pageBack: Bool?
   let pageForward: Bool?
 
   init(_ commands: KeyCommands, shown: String?) {
     self.shown = shown
-    conversation = commands.conversationKeys != nil
+    conversation = commands.conversationKeys?.reach
     pageBack = commands.pageHistory?.canGoBack
     pageForward = commands.pageHistory?.canGoForward
   }
+}
+
+// oxlint-disable-next-line visor/comments -- a conversation opened from a place stands in for that place's page
+/// Pops the shown place's stack, when its top page has somewhere to go back to: a conversation opened straight from a
+/// place stands in for the place's own page.
+private func popShown(_ app: AppModel) -> (() -> Void)? {
+  let docked = PaneStore.shared.docked.navigation
+  let place = docked.shown(among: app.tabs)
+  let path = docked.paths[place] ?? []
+
+  guard let top = path.last, !(top.isConversation && path.first == top), !PaneStore.shared.chrome else { return nil }
+
+  return { docked.paths[place]?.removeLast() }
 }
 
 extension Route {

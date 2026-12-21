@@ -7,22 +7,26 @@ struct BotPage: View {
   }
 
   @Environment(AppModel.self) private var app
-  @State private var tab = Tab.crons
-  @State private var width: CGFloat = 0
+  @State private var tab: Tab
+
+  init() {
+    #if DEBUG
+      // oxlint-disable-next-line visor/comments -- -botTab is passed by the screenshot capture scripts
+      _tab = State(initialValue: UserDefaults.standard.string(forKey: "botTab").flatMap(Tab.init) ?? .crons)
+    #else
+      _tab = State(initialValue: .crons)
+    #endif
+  }
 
   var body: some View {
-    let side = PageColumn.margin(in: width)
-
     VStack(alignment: .leading, spacing: 0) {
       VStack(alignment: .leading, spacing: Space.lg) {
         BotStatus()
         BotTabs(selection: $tab, choices: Tab.allCases.map(choice))
       }
       .padding(.top, DesktopPage.top)
-      .padding(.bottom, Space.lg)
-      .frame(maxWidth: PageColumn.width, alignment: .leading)
-      .frame(maxWidth: .infinity)
-      .padding(.horizontal, side)
+      .padding(.bottom, Space.xxs)
+      .pageColumnWidth()
 
       Group {
         switch tab {
@@ -33,13 +37,10 @@ struct BotPage: View {
         case .connectors: ConnectorsView()
         }
       }
-      .safeAreaPadding(.horizontal, side)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-    .onGeometryChange(for: CGFloat.self) {
-      $0.size.width
-    } action: {
-      width = $0
+      #if DEBUG
+        .debugScrollOffset()
+      #endif
     }
     .pageTitle("Bot")
   }
@@ -107,6 +108,7 @@ struct BotTabs: View {
       tabs(titled: true)
       tabs(titled: false)
     }
+    .vimTabs($selection, among: choices.map(\.value))
     .accessibilityElement(children: .contain)
     .accessibilityLabel("Bot sections")
   }
@@ -136,8 +138,7 @@ struct BotTabs: View {
           .contentShape(.capsule)
         }
         .buttonStyle(.plain)
-        .help(choice.title)
-        .accessibilityLabel(choice.title)
+        .hint(choice.title, shown: !titled)
         .accessibilityAddTraits(chosen ? .isSelected : [])
       }
     }
