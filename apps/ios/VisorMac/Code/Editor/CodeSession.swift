@@ -5,8 +5,6 @@ import WebKit
 
 @Observable
 final class CodeSession {
-  @ObservationIgnored private static var byPane: [PaneID: CodeSession] = [:]
-  @ObservationIgnored private static var spare: CodeSession?
   @ObservationIgnored private static var nextSessionID = 0
 
   @ObservationIgnored let sessionLabel: String
@@ -26,91 +24,25 @@ final class CodeSession {
   @ObservationIgnored private var greeted = false
   @ObservationIgnored private var describedActive: String?
   @ObservationIgnored private var origin: URL?
-  @ObservationIgnored private var directoryCache: [String: CachedDirectory] = [:]
+  private let trees = CodeTreeCache()
   @ObservationIgnored private var webHost: CodeWebViewHost?
-  @ObservationIgnored private var boxes: [WeakBox] = []
-  @ObservationIgnored private var refreshInFlight: [String: Task<Void, Never>] = [:]
-  @ObservationIgnored private var treeInFlight: [String: Task<CodeTree, any Error>] = [:]
-  @ObservationIgnored private var statusInFlight: [String: Task<GitStatus?, Never>] = [:]
-
-  private struct WeakBox {
-    weak var box: EditorBox?
-  }
+  private let placement = EditorPlacement()
 
   init() {
     Self.nextSessionID += 1
     sessionLabel = "sess#\(Self.nextSessionID)"
   }
 
-  private struct CachedDirectory {
-    var rawTree: CodeTree
-    var tree: FileTree
-    var status: GitStatus?
-    var refreshedAt: ContinuousClock.Instant
-  }
-
   private static let chosenKey = AccountDefaults.key("macCodeFolder")
-  private static let freshWindow: Duration = .seconds(5)
   private static let answerWithin: Duration = .seconds(10)
   private static let recoveryLimit = 2
 
-  static func of(_ pane: PaneID) -> CodeSession {
-    if let found = byPane[pane] { return found }
-
-    let live = PaneStore.shared.models
-
-    for (closed, session) in byPane where live[closed] == nil {
-      byPane.removeValue(forKey: closed)
-
-      if spare == nil { spare = session } else { session.resetWebView() }
-    }
-
-    let session = spare ?? CodeSession()
-
-    spare = nil
-    byPane[pane] = session
-
-    return session
-  }
-
-  static var focused: CodeSession { of(PaneStore.shared.docked.id) }
-
   var shownWebView: WKWebView? { webHost?.web }
-
-  static func languagesSeen() async -> [String] {
-    var seen = Set<String>()
-    let webs = (Array(byPane.values) + (spare.map { [$0] } ?? [])).compactMap { $0.webHost?.web }
-
-    for web in webs {
-      seen.formUnion(await EditorLanguagesSeen.read(from: web))
-    }
-
-    return seen.sorted()
-  }
 
   func run(_ command: EditorCommand) {
     editor.run(command)
 
-    if let web = webHost?.web { web.window?.makeFirstResponder(web) }
-  }
-
-  static func prewarm(_ client: VisorClient) {
-    guard byPane.isEmpty, spare == nil else { return }
-
-    let session = CodeSession()
-
-    spare = session
-    Task { await session.warm(client) }
-  }
-
-  private func warm(_ client: VisorClient) async {
-    await show(nil, file: nil, client: client)
-
-    guard webHost == nil, let directory, let url = Self.page(client, directory: directory.path, file: nil) else {
-      return
-    }
-
-    _ = webView(url: url, client: client, editor: editor, environment: EnvironmentValues()) { _ in }
+    webHost?.takeFocus()
   }
 
   func show(_ directory: CodeDirectory?, file: String?, client: VisorClient?) async {
@@ -120,22 +52,15 @@ final class CodeSession {
       origin = client.server.origin
       directories = Resource()
       self.directory = nil
-      directoryCache = [:]
-      for task in refreshInFlight.values { task.cancel() }
-      refreshInFlight = [:]
-      for task in treeInFlight.values { task.cancel() }
-      treeInFlight = [:]
-      for task in statusInFlight.values { task.cancel() }
-      statusInFlight = [:]
+      trees.reset()
       resetWebView()
     }
 
     let savedPath = UserDefaults.standard.string(forKey: Self.chosenKey)
 
     if directories.value == nil {
-      if let prefetchPath = directory?.path ?? savedPath, directoryCache[prefetchPath] == nil {
-        prefetchTree(prefetchPath, client: client)
-        prefetchStatus(prefetchPath, client: client)
+      if let prefetchPath = directory?.path ?? savedPath, trees[prefetchPath] == nil {
+        trees.prefetch(prefetchPath, client: client)
       }
 
       await directories.load(client) { try await CodeService.directories.run(on: $0) }
@@ -170,7 +95,7 @@ final class CodeSession {
     restore = nil
     browsing = FileTree.Browsing(open: OpenDirectories.read(directory.path))
 
-    if let cached = directoryCache[directory.path] {
+    if let cached = trees[directory.path] {
       files = Resource()
       files.set(cached.tree)
       status = cached.status
@@ -198,10 +123,7 @@ final class CodeSession {
     }
 
     if let client {
-      if !isFresh(for: directory.path) || files.value == nil {
-        prefetchTree(directory.path, client: client)
-        prefetchStatus(directory.path, client: client)
-      }
+      if !trees.isFresh(directory.path) || files.value == nil { trees.prefetch(directory.path, client: client) }
 
       Task { await refresh(client, force: false) }
     }
@@ -273,7 +195,7 @@ final class CodeSession {
   /// A file the listing leaves out can only come from a restored tab or a link, so the editor drops it instead of
   /// showing why it can't open it.
   func lists(_ path: String) -> Bool? {
-    guard let directory, let tree = directoryCache[directory.path]?.rawTree else { return nil }
+    guard let directory, let tree = trees[directory.path]?.raw else { return nil }
 
     return tree.files.contains { $0.path == path }
   }
@@ -368,44 +290,23 @@ final class CodeSession {
     if let directory { OpenDirectories.keep(browsing.open, for: directory.path) }
   }
 
-  func isFresh(for path: String) -> Bool {
-    guard let cached = directoryCache[path] else { return false }
-
-    return cached.refreshedAt.duration(to: ContinuousClock.now) < Self.freshWindow
-  }
-
   func refresh(_ client: VisorClient?, force: Bool = true) async {
     guard let directory, let client else { return }
 
     let path = directory.path
 
-    if !force, isFresh(for: path), files.value != nil { return }
+    if !force, trees.isFresh(path), files.value != nil { return }
 
-    if let running = refreshInFlight[path] {
-      await running.value
-
-      return
-    }
-
-    let task = Task { await performRefresh(directory: directory, client: client) }
-
-    refreshInFlight[path] = task
-    await task.value
-
-    if refreshInFlight[path] == task { refreshInFlight.removeValue(forKey: path) }
+    await trees.once(path) { await self.performRefresh(directory: directory, client: client) }
   }
 
   private func performRefresh(directory: CodeDirectory, client: VisorClient) async {
     let path = directory.path
     async let treeResult = refreshTree(directory: directory, client: client)
-    async let statusRead = refreshStatus(directory: directory, client: client)
+    async let statusRead = trees.status(path, client: client)
     let (tree, readStatus) = await (treeResult, statusRead)
 
-    if let (rawTree, built) = tree {
-      directoryCache[path] = CachedDirectory(
-        rawTree: rawTree, tree: built, status: readStatus ?? directoryCache[path]?.status,
-        refreshedAt: ContinuousClock.now)
-    }
+    if let (raw, built) = tree { trees.keep(path, raw: raw, tree: built, status: readStatus) }
 
     guard directory == self.directory else { return }
 
@@ -415,12 +316,12 @@ final class CodeSession {
   private func refreshTree(directory: CodeDirectory, client: VisorClient) async -> (CodeTree, FileTree)? {
     let files = files
     let path = directory.path
-    let existingRaw = directoryCache[path]?.rawTree
-    let existingTree = directoryCache[path]?.tree
+    let existingRaw = trees[path]?.raw
+    let existingTree = trees[path]?.tree
     var capturedRaw: CodeTree?
 
     await files.load(client) { client in
-      let read = try await self.fetchTree(path, client: client)
+      let read = try await self.trees.tree(path, client: client)
 
       capturedRaw = read
 
@@ -434,14 +335,6 @@ final class CodeSession {
     guard let capturedRaw, let built = files.value else { return nil }
 
     return (capturedRaw, built)
-  }
-
-  private func refreshStatus(directory: CodeDirectory, client: VisorClient) async -> GitStatus? {
-    if let pending = statusInFlight.removeValue(forKey: directory.path) {
-      return await pending.value
-    }
-
-    return try? await client.gitStatus(.directory(directory.path))
   }
 
   func webView(
@@ -475,10 +368,7 @@ final class CodeSession {
   }
 
   func registerBox(_ box: EditorBox, reason: String) {
-    boxes.removeAll { $0.box == nil }
-
-    if !boxes.contains(where: { $0.box === box }) { boxes.append(WeakBox(box: box)) }
-
+    placement.add(box)
     placeWebView(trigger: reason, requester: box)
   }
 
@@ -487,62 +377,16 @@ final class CodeSession {
   }
 
   func unregisterBox(_ box: EditorBox) {
-    let holds = webHost?.web.superview === box
+    let held = placement.remove(box, holding: webHost?.web)
 
-    CodeLog.info("dismantle \(box.label) \(sessionLabel) holdsWeb=\(holds)")
-    boxes.removeAll { $0.box == nil || $0.box === box }
-
-    if holds { webHost?.web.removeFromSuperview() }
-
+    CodeLog.info("dismantle \(box.label) \(sessionLabel) holdsWeb=\(held)")
     placeWebView(trigger: "dismantle", requester: nil)
   }
 
   private func placeWebView(trigger: String, requester: EditorBox?) {
-    boxes.removeAll { $0.box == nil }
+    guard let webHost, placement.place(webHost.web, trigger: trigger, requester: requester) else { return }
 
-    guard let webHost else { return }
-
-    let web = webHost.web
-    let target = boxes.last(where: { $0.box?.window != nil })?.box
-    let prev =
-      (web.superview as? EditorBox)?.label ?? (web.superview.map { String(describing: type(of: $0)) } ?? "none")
-
-    guard let target else {
-      if let requester, web.superview !== requester {
-        CodeLog.info(
-          "decline \(requester.label) trigger=\(trigger) \(web.label) heldBy=\(prev) reason=no-box-in-window")
-      }
-
-      return
-    }
-
-    if web.superview === target {
-      if let requester, requester !== target {
-        let reason = requester.window == nil ? "no-window" : "older-box"
-
-        CodeLog.info(
-          "decline \(requester.label) trigger=\(trigger) \(web.label) heldBy=\(target.label) reason=\(reason)")
-      }
-
-      return
-    }
-
-    CodeLog.info(
-      "claim \(target.label) trigger=\(trigger) \(web.label) from=\(prev) boxWin=true webWin=\(web.window != nil)")
-    target.attach(web)
-    reattachedWebView(web)
-  }
-
-  func reattachedWebView(_ web: WKWebView) {
-    guard let webHost, webHost.web === web else { return }
-
-    webHost.resetFocus()
-    CodeLog.info("editor moved into a pane, ready \(editor.ready)")
-
-    Task {
-      try? await Task.sleep(for: .milliseconds(500))
-      webHost.describe(reason: "reattached", activePath: editor.active)
-    }
+    webHost.movedIntoBox()
   }
 
   func resetWebView() {
@@ -556,36 +400,9 @@ final class CodeSession {
   }
 
   #if DEBUG
-    static func dumpAll() {
-      let entries: [(String, CodeSession)] =
-        byPane.map { ("pane:\($0.key)", $0.value) } + (spare.map { [("spare", $0)] } ?? [])
-
-      CodeLog.notice("dump: \(entries.count) session(s)")
-
-      for (label, session) in entries {
-        session.dumpState(label: label)
-      }
-    }
-
-    private func dumpState(label: String) {
-      let webInfo: String
-
-      if let webHost {
-        let web = webHost.web
-        let box =
-          (web.superview as? EditorBox)?.label ?? (web.superview.map { String(describing: type(of: $0)) } ?? "none")
-        let win = web.window.map { "win#\($0.windowNumber)" } ?? "none"
-        let winVis = web.window.map { String($0.occlusionState.contains(.visible)) } ?? "none"
-        let frame = "\(Int(web.frame.width))x\(Int(web.frame.height))"
-
-        webInfo =
-          "\(web.label) box=\(box) win=\(win) winVis=\(winVis) frame=\(frame) loading=\(web.isLoading) \(web.cover)"
-      } else {
-        webInfo = "no-webHost"
-      }
-
+    func dumpState(label: String) {
       CodeLog.notice(
-        "dump [\(label)] dir=\(directory?.name ?? "none") ready=\(editor.ready) tabsReported=\(editor.tabsReported) tabs=\(editor.tabs.count) active=\(editor.active ?? "none") pending=\(pending ?? "none") opening=\(opening ?? "none") restore=\(restore ?? "none") dialog=\(editor.dialog) unavail=\(editor.unavailable?.path ?? "none") problem=\(editor.problem ?? "none") recoveries=\(recoveries) \(webInfo)"
+        "dump [\(label)] dir=\(directory?.name ?? "none") ready=\(editor.ready) tabsReported=\(editor.tabsReported) tabs=\(editor.tabs.count) active=\(editor.active ?? "none") pending=\(pending ?? "none") opening=\(opening ?? "none") restore=\(restore ?? "none") dialog=\(editor.dialog) unavail=\(editor.unavailable?.path ?? "none") problem=\(editor.problem ?? "none") recoveries=\(recoveries) \(webHost?.dumped ?? "no-webHost")"
       )
       webHost?.describe(reason: "dump", activePath: editor.active)
     }
@@ -593,184 +410,5 @@ final class CodeSession {
 
   private func updateVisibleRows() {
     visibleRows = files.value?.rows(browsing) ?? []
-  }
-
-  private func prefetchTree(_ path: String, client: VisorClient) {
-    guard treeInFlight[path] == nil else { return }
-
-    // oxlint-disable-next-line visor/comments -- detached so HTTP starts while WKWebView.init occupies the main actor
-    treeInFlight[path] = Task.detached { try await CodeService.tree(path).run(on: client) }
-  }
-
-  private func prefetchStatus(_ path: String, client: VisorClient) {
-    guard statusInFlight[path] == nil else { return }
-
-    statusInFlight[path] = Task.detached { try? await client.gitStatus(.directory(path)) }
-  }
-
-  private func fetchTree(_ path: String, client: VisorClient) async throws -> CodeTree {
-    if let pending = treeInFlight.removeValue(forKey: path) {
-      return try await pending.value
-    }
-
-    return try await CodeService.tree(path).run(on: client)
-  }
-}
-
-final class CodeEditorWebView: WKWebView {
-  private static var nextID = 0
-  let label: String
-
-  override init(frame: CGRect, configuration: WKWebViewConfiguration) {
-    Self.nextID += 1
-    self.label = "web#\(Self.nextID)"
-    super.init(frame: frame, configuration: configuration)
-  }
-
-  @available(*, unavailable)
-  required init?(coder: NSCoder) { nil }
-
-  override func viewDidMoveToSuperview() {
-    super.viewDidMoveToSuperview()
-    logLocation("superview")
-  }
-
-  override func viewDidMoveToWindow() {
-    super.viewDidMoveToWindow()
-    logLocation("window")
-  }
-
-  private func logLocation(_ event: String) {
-    let box =
-      (superview as? EditorBox)?.label ?? (superview.map { String(describing: type(of: $0)) } ?? "none")
-    let win = window.map { "win#\($0.windowNumber)" } ?? "none"
-    let vis = window.map { String($0.occlusionState.contains(.visible)) } ?? "none"
-
-    CodeLog.info("web moved (\(event)) \(label) box=\(box) win=\(win) winVis=\(vis)")
-  }
-}
-
-@MainActor
-private final class CodeWebViewHost {
-  let web: CodeEditorWebView
-  let origin: URL
-  let editor: EditorBridge
-  let client: VisorClient
-  let navigation: EditorWebView.Coordinator
-  let external: ExternalEditorHost
-  var leave: @MainActor (URL) -> Void
-  private var environment: EnvironmentValues
-  private var watching: [NSKeyValueObservation] = []
-  private var focused = false
-
-  init(
-    url: URL, client: VisorClient, editor: EditorBridge, environment: EnvironmentValues,
-    leave: @escaping @MainActor (URL) -> Void, loading: @escaping @MainActor (Bool) -> Void
-  ) {
-    self.origin = client.server.origin
-    self.editor = editor
-    self.client = client
-    self.leave = leave
-    self.environment = environment
-    self.navigation = EditorWebView.Coordinator(server: client.server, editor: editor)
-    editor.appKey = { KeyMonitor.shared.run($0) }
-    self.external = ExternalEditorHost(client: client)
-
-    let configuration = navigation.configuration()
-
-    external.install(in: configuration.userContentController)
-    EditorWindowLook.install(environment, in: configuration)
-
-    let web = CodeEditorWebView(frame: .zero, configuration: configuration)
-
-    web.navigationDelegate = navigation
-    EditorWindowLook.clear(web)
-    #if DEBUG
-      web.isInspectable = true
-      CodeFaults.watch(web)
-    #endif
-    self.web = web
-
-    watching = [
-      web.observe(\.url) { [weak self] web, _ in
-        MainActor.assumeIsolated {
-          guard let self, let page = web.url, page.sameOrigin(as: self.origin), page.path() != "/code" else { return }
-
-          self.leave(page)
-          web.goBack()
-        }
-      },
-      web.observe(\.isLoading) { [weak self] web, _ in
-        MainActor.assumeIsolated {
-          if let self, !web.isLoading {
-            EditorWindowLook.reapply(self.environment, to: web)
-          }
-
-          loading(web.isLoading)
-        }
-      },
-    ]
-    editor.load(url, in: web, client: client)
-  }
-
-  func matches(origin: URL, editor: EditorBridge) -> Bool {
-    self.origin == origin && self.editor === editor
-  }
-
-  func reload(directory: String, file: String?, editor: EditorBridge) {
-    guard let url = CodeSession.page(client, directory: directory, file: file) else { return }
-
-    editor.load(url, in: web, client: client)
-  }
-
-  func resetFocus() {
-    focused = false
-  }
-
-  // oxlint-disable-next-line visor/comments -- WebKit stops drawing a page whose window AppKit reports as covered
-  /// Logs what the page draws, never its text, and whether AppKit counts the window as visible.
-  func describe(reason: String, activePath: String?) {
-    let script = """
-      const editor = document.querySelector('.cm-editor')?.getBoundingClientRect();
-      const urlFile = new URLSearchParams(location.search).get('file') || 'none';
-      return [
-        'vis=' + document.visibilityState,
-        'rect=' + (editor ? Math.round(editor.width) + 'x' + Math.round(editor.height) : 'none'),
-        'lines=' + document.querySelectorAll('.cm-line').length,
-        'urlFile=' + urlFile
-      ].join(' ');
-      """
-    let webLabel = web.label
-    let boxLabel =
-      (web.superview as? EditorBox)?.label ?? (web.superview.map { String(describing: type(of: $0)) } ?? "none")
-    let winTag = web.window.map { "win#\($0.windowNumber)" } ?? "none"
-    let visible = web.window.map { String($0.occlusionState.contains(.visible)) } ?? "none"
-    let active = activePath ?? "none"
-
-    web.callAsyncJavaScript(script, in: nil, in: .page) { result in
-      let page = (try? result.get()) as? String ?? "no answer"
-
-      CodeLog.notice(
-        "page [\(reason)] \(webLabel) box=\(boxLabel) win=\(winTag) winVis=\(visible) active=\(active) \(page)")
-    }
-  }
-
-  func apply(environment: EnvironmentValues, focus: Bool) {
-    self.environment = environment
-    EditorWindowLook.apply(environment, to: web)
-
-    guard focus, !focused else { return }
-
-    focused = true
-    web.needsLayout = true
-    web.needsDisplay = true
-    web.window?.makeFirstResponder(web)
-  }
-
-  func teardown() {
-    watching.removeAll()
-    web.removeFromSuperview()
-    navigation.release(web)
-    ExternalEditorHost.remove(from: web.configuration.userContentController)
   }
 }

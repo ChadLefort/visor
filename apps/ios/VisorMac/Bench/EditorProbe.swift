@@ -71,7 +71,12 @@
     private func uncovered(_ web: WKWebView) throws {
       let frame = web.convert(web.bounds, to: nil)
 
-      for point in [CGPoint(x: frame.midX, y: frame.midY), CGPoint(x: frame.minX + 120, y: frame.maxY - 80)] {
+      let points = [
+        CGPoint(x: frame.midX, y: frame.midY), CGPoint(x: frame.minX + 120, y: frame.maxY - 80),
+        CGPoint(x: frame.minX + 8, y: frame.midY), CGPoint(x: frame.maxX - 8, y: frame.midY),
+      ]
+
+      for point in points {
         guard let frameView = window.contentView?.superview, let hit = frameView.hitTest(point) else {
           throw BenchFailure("Nothing in the window takes a click at \(Self.describe(point)).")
         }
