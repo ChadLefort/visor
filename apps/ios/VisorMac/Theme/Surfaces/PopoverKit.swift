@@ -377,23 +377,30 @@ private struct ClickClosesPopover: ViewModifier {
 
   func body(content: Content) -> some View {
     content.onChange(of: isPresented) { _, shown in
-      let event = NSApp.currentEvent
-      let kind: PopoverClickGate.EventKind =
-        switch event?.type {
-        case .leftMouseDown: .leftMouseDown
-        case .leftMouseUp: .leftMouseUp
-        default: .other
-        }
+      if shown { PopoverPress.watch() }
 
-      if gate.shouldCancelReopen(
-        shown: shown,
-        event: kind,
-        eventNumber: kind == .other ? 0 : (event?.eventNumber ?? 0),
-        timestamp: event?.timestamp ?? 0,
-        doubleClickInterval: NSEvent.doubleClickInterval
-      ) {
-        isPresented = false
-      }
+      if gate.shouldCancelReopen(shown: shown, press: PopoverPress.latest) { isPresented = false }
+    }
+  }
+}
+
+// oxlint-disable-next-line visor/comments -- SwiftUI runs onChange after the event, when NSApp.currentEvent is already the trackpad's next one
+/// By the time a popover reports that it closed, the current event is no longer the press that closed it.
+private enum PopoverPress {
+  private(set) static var latest: Int?
+  private static var count = 0
+  private static var monitor: Any?
+
+  static func watch() {
+    guard monitor == nil else { return }
+
+    monitor = NSEvent.addLocalMonitorForEvents(
+      matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown, .keyDown]
+    ) { event in
+      count += 1
+      latest = event.type == .leftMouseDown ? count : nil
+
+      return event
     }
   }
 }
