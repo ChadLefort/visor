@@ -60,6 +60,7 @@
         BenchStep("vim page keys", prepare: inHeavy) { try await script.holdPageKeys() },
         BenchStep("drawer toggle", prepare: inHeavy) { try await script.toggleDrawer(on: .details) },
         BenchStep("history drawer toggle", prepare: inHeavy) { try await script.toggleDrawer(on: .history) },
+        BenchStep("open commit") { try await script.openCommit() },
         BenchStep("drawer drag", prepare: opening(script, long)) { try await script.dragDrawer() },
         BenchStep("chat sidebar toggle", prepare: inHeavy) { try await script.toggleSidebar() },
         BenchStep("chat window resize", prepare: inHeavy) { await script.resize() },

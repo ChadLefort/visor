@@ -43,6 +43,38 @@
       return hidden + shown
     }
 
+    // oxlint-disable-next-line visor/comments -- a layout pass that never ends stops the display link, so only the bench's launch timeout ends the step
+    /// Opens the newest commit from the History drawer of a chat with a checkout, then goes back. An update loop
+    /// between the chat and the page it pushes freezes the app here, and the bench fails when its launch times out.
+    func openCommit() async throws -> BenchSample {
+      let defaults = UserDefaults.standard
+
+      defaults.set(ConversationTab.history.rawValue, forKey: ConversationTab.storageKey)
+      defaults.set(true, forKey: Self.drawer)
+      defer { defaults.removeObject(forKey: ConversationTab.storageKey) }
+
+      try await show([])
+      app.showConversation("TEST-429")
+
+      var commit: AnyObject?
+
+      try await frames.until("The History drawer showed no commit.") { [window] in
+        commit = BenchWindow.element("commit:", in: window)
+
+        return commit != nil
+      }
+
+      let pane = PaneStore.shared.active
+      let sample = try await frames.timed(
+        "The commit didn't open.", settle: 0.6, until: { pane.values.pageHistory != nil },
+        act: { _ = commit?.accessibilityPerformPress?() })
+
+      pane.values.pageHistory?.back()
+      try await frames.until("The commit didn't close.") { pane.values.pageHistory == nil }
+
+      return sample
+    }
+
     func backToChat(_ title: String) async throws -> BenchSample {
       let key = try await opened(title)
 

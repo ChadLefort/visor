@@ -113,6 +113,20 @@
       return (editable ? [view] : []) + view.subviews.flatMap(editors)
     }
 
+    // oxlint-disable-next-line visor/comments -- SwiftUI's accessibility nodes answer NSAccessibility's methods without declaring the protocol
+    /// The first accessibility element whose identifier starts with `prefix`.
+    static func element(_ prefix: String, in window: NSWindow) -> AnyObject? { element(prefix, under: window) }
+
+    private static func element(_ prefix: String, under node: AnyObject) -> AnyObject? {
+      for case let child as AnyObject in node.accessibilityChildren?() ?? [] {
+        if child.accessibilityIdentifier?()?.hasPrefix(prefix) == true { return child }
+
+        if let found = element(prefix, under: child) { return found }
+      }
+
+      return nil
+    }
+
     static func pageList(in window: NSWindow) -> NSScrollView? {
       lists(in: window)
         .filter { list in

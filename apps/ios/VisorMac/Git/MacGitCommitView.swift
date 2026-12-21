@@ -4,6 +4,7 @@ import VisorKit
 struct MacGitCommitView: View {
   let git: GitModel
   let client: VisorClient
+  let commit: GitCommitRef
   @State private var activeCommit: GitCommitRef
   @State private var model: MacGitCommitModel
   @State private var visibleFiles: Set<String> = []
@@ -16,6 +17,7 @@ struct MacGitCommitView: View {
   init(git: GitModel, client: VisorClient, commit: GitCommitRef) {
     self.git = git
     self.client = client
+    self.commit = commit
     _activeCommit = State(initialValue: commit)
     _model = State(initialValue: MacGitCommitModel(target: git.target, commitID: commit.id))
   }
@@ -66,6 +68,7 @@ struct MacGitCommitView: View {
         }
       }
     }
+    .onChange(of: commit) { activeCommit = commit }
     .task(id: activeCommit.id) {
       await model.load(client, commitID: activeCommit.id)
     }

@@ -94,6 +94,7 @@ const STEPS: Record<string, { suite: Suite; settles?: true; hitch?: number; wall
   'vim page keys': { suite: 'frames', hitch: 200 },
   'drawer toggle': { suite: 'frames', settles: true, hitch: 700, wall: 150 },
   'history drawer toggle': { suite: 'frames', settles: true, hitch: 750, wall: 150 },
+  'open commit': { suite: 'frames', settles: true },
   'drawer drag': { suite: 'frames' },
   'chat sidebar toggle': { suite: 'frames', settles: true, hitch: 600, wall: 200 },
   'chat window resize': { suite: 'frames' },

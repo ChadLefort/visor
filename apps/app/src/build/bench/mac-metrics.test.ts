@@ -34,6 +34,7 @@ const STEPS = {
     'vim page keys',
     'drawer toggle',
     'history drawer toggle',
+    'open commit',
     'chat sidebar toggle',
     'chat window resize',
     'scroll long chat',

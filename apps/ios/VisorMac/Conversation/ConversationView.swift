@@ -22,7 +22,6 @@ struct ConversationView: View {
   @State private var agent: StageAgent?
   @State private var showsChecklist = false
   @FocusState private var composing: Bool
-  @Environment(\.dismiss) private var dismiss
   @Environment(\.paneWidth) private var paneWidth
   @Environment(\.paneModel) private var paneModel
   @Environment(\.accessibilityReduceMotion) private var still
@@ -380,7 +379,7 @@ struct ConversationView: View {
         .menuIndicator(.hidden)
         .hint("More")
         .anchoredPopover(isPresented: $forking, arrowEdge: .bottom) { PiForkSheet(ticket: ticket).environment(model) }
-        .conversationPrompts(ticket, prompt: $prompt, removed: { dismiss() })
+        .modifier(LeavingPrompts(ticket: ticket, prompt: $prompt))
       }
     }
   }
@@ -404,6 +403,20 @@ struct DiffReview: Hashable, Identifiable {
   var scope: String?
 
   var id: String { scope ?? "" }
+}
+
+// oxlint-disable-next-line visor/comments -- SwiftUI replaces \.dismiss whenever a navigationDestination updates
+/// The chat's prompts, which leave the page once the chat is removed. SwiftUI replaces `\.dismiss` each time a page is
+/// pushed or its destination updates, so `ConversationView` reading it would rebuild the drawer it hands to its Git
+/// pages, update their destination and never finish laying out.
+private struct LeavingPrompts: ViewModifier {
+  @Environment(\.dismiss) private var dismiss
+  let ticket: Ticket
+  @Binding var prompt: ConversationPrompt?
+
+  func body(content: Content) -> some View {
+    content.conversationPrompts(ticket, prompt: $prompt, removed: { dismiss() })
+  }
 }
 
 // oxlint-disable-next-line visor/comments -- SwiftUI rebuilds every button of a toolbar item group whose buttons change
