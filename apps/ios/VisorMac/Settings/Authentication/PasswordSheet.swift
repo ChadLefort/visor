@@ -21,10 +21,10 @@ struct PasswordSheet: View {
   var body: some View {
     Form {
       Section {
-        if kind == .change { SecureField("Current password", text: $current).textContentType(.password) }
+        if kind == .change { SecureField("Current password", text: $current).textContentType(.password).boardField() }
 
-        SecureField("New password", text: $new).textContentType(.newPassword)
-        SecureField("Confirm new password", text: $again).textContentType(.newPassword)
+        SecureField("New password", text: $new).textContentType(.newPassword).boardField()
+        SecureField("Confirm new password", text: $again).textContentType(.newPassword).boardField()
       } header: {
         Text(kind == .change ? "Change Password" : "Set a Password").font(.title3.weight(.semibold))
       } footer: {
@@ -88,7 +88,10 @@ struct BackupCodesSheet: View {
     Form {
       Section {
         if codes.isEmpty {
-          SecureField("Password", text: $password).textContentType(.password).onSubmit { Task { await make() } }
+          SecureField("Password", text: $password)
+            .textContentType(.password)
+            .boardField()
+            .onSubmit { Task { await make() } }
         } else {
           LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: Space.xs) {
             ForEach(codes, id: \.self) { Text($0).font(.mono(14)).textSelection(.enabled) }

@@ -41,6 +41,7 @@ struct SettingsHeadingRow: View {
       SettingsHeadingView(heading: heading)
         .padding(.horizontal, -SettingsCard.tableInset)
         .padding(.bottom, SettingsCard.gap)
+        .pageListRowInset()
         .listRowInsets(EdgeInsets())
         .listRowSeparator(.hidden)
         .listRowBackground(Color.clear)
@@ -51,10 +52,15 @@ struct SettingsHeadingRow: View {
 
 struct SettingsHeadingAbove: ViewModifier {
   @Environment(\.settingsHeading) private var heading
+  @Environment(\.pageColumnSpec) private var column
 
   func body(content: Content) -> some View {
     VStack(alignment: .leading, spacing: 0) {
-      if let heading { SettingsHeadingView(heading: heading).padding(.bottom, Space.lg) }
+      if let heading {
+        SettingsHeadingView(heading: heading)
+          .padding(.bottom, Space.lg)
+          .pageColumnWidth(column.width, side: column.side)
+      }
 
       content.environment(\.settingsHeading, nil)
     }
@@ -63,14 +69,18 @@ struct SettingsHeadingAbove: ViewModifier {
 
 struct SettingsPane: ViewModifier {
   @Environment(\.settingsHeading) private var heading
+  @Environment(\.pageColumnSpec) private var column
 
   func body(content: Content) -> some View {
     content
       .listStyle(.plain)
       .scrollContentBackground(.hidden)
-      .safeAreaPadding(.top, heading == nil ? Space.pageTop : 0)
-      .safeAreaPadding(.bottom, Space.pageBottom)
+      .pageListColumn(width: column.width, side: column.side)
+      .contentMargins(.top, heading == nil ? Space.pageTop : 0, for: .scrollContent)
+      .contentMargins(.bottom, Space.pageBottom, for: .scrollContent)
       .environment(\.defaultMinListRowHeight, 1)
+      .edgeFades()
+      .listSelectionHidden()
       .focusSection()
   }
 }

@@ -27,7 +27,10 @@ struct AddPhoneSheet: View {
         } else if let problem {
           Text(problem).foregroundStyle(Palette.red).multilineTextAlignment(.center)
         } else {
-          ProgressView("Making a code…")
+          VStack(spacing: Space.sm) {
+            LoadingRing()
+            Text("Making a code…").font(.system(size: 13)).foregroundStyle(Palette.muted)
+          }
         }
       }
       .frame(minHeight: 244)

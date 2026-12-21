@@ -54,7 +54,7 @@ struct SidebarSettingsView: View {
 
           Button("Add divider", systemImage: "plus") { save(order: order + [Rail.divider]) }
           Button("Reset to default") {
-            Task { await store.save(app.client, remove: [.sidebarOrder, .sidebarOff]) }
+            Task { await store.save(app.queries, remove: [.sidebarOrder, .sidebarOff]) }
           }
         }
         .font(.system(size: 14, weight: .medium))
@@ -114,11 +114,12 @@ struct SidebarSettingsView: View {
 
       Button("Remove divider", systemImage: "xmark", action: remove)
         .labelStyle(.iconOnly)
-        .buttonStyle(.plain)
+        .buttonStyle(HoverRowStyle(radius: 6))
         .font(.system(size: 12, weight: .medium))
         .foregroundStyle(Palette.muted)
         .frame(width: 24, height: 24)
         .contentShape(.rect)
+        .hint("Remove divider")
     }
   }
 

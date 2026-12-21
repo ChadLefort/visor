@@ -17,7 +17,7 @@ struct AdvancedView: View {
             set: { on in
               Task {
                 await store.save(
-                  app.client, now: on ? [.orchestrator: .bool(true)] : [:], remove: on ? [] : [.orchestrator])
+                  app.queries, now: on ? [.orchestrator: .bool(true)] : [:], remove: on ? [] : [.orchestrator])
               }
             })
         )
@@ -39,7 +39,7 @@ struct AdvancedView: View {
 
         if store.value(.managedPortRange) != nil {
           SettingsAction(title: "Custom range") {
-            Button("Use Default Range") { Task { await store.save(app.client, remove: [.managedPortRange]) } }
+            Button("Use Default Range") { Task { await store.save(app.queries, remove: [.managedPortRange]) } }
           }
         }
       } header: {
@@ -80,7 +80,7 @@ struct AdvancedView: View {
 
     Task {
       await store.save(
-        app.client, now: [.managedPortRange: .object(["min": .number(Double(min)), "max": .number(Double(max))])])
+        app.queries, now: [.managedPortRange: .object(["min": .number(Double(min)), "max": .number(Double(max))])])
     }
   }
 }

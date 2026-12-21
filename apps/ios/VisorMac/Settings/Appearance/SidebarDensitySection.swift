@@ -14,7 +14,7 @@ struct SidebarDensitySection: View {
           selection: Binding(get: { saving ?? app.dashboard?.compactSidebar ?? true }, set: save),
           choices: [(false, "Comfortable"), (true, "Compact")])
       } label: {
-        Text("Sidebar")
+        Text("Density")
         Text("How much each conversation in the sidebar shows")
       }
       .disabled(app.client == nil || saving != nil)

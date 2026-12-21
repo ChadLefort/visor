@@ -4,6 +4,7 @@ import VisorKit
 
 struct WorkflowStagesEditor: View {
   @Environment(AppModel.self) private var app
+  @Environment(\.pageColumnSpec) private var column
   let store: SettingsStore
 
   @State private var draft: WorkflowDraft?
@@ -23,7 +24,7 @@ struct WorkflowStagesEditor: View {
     Group {
       if let draft {
         page(draft)
-      } else if let problem = store.read.problem {
+      } else if let problem = store.problem {
         ContentUnavailableView(
           "Couldn't load the workflow", systemImage: "exclamationmark.triangle", description: Text(problem))
       } else {
@@ -31,7 +32,7 @@ struct WorkflowStagesEditor: View {
       }
     }
     .task { await councils.load(app.client) { try await $0.allCouncils() } }
-    .onChange(of: store.read.value?.revision, initial: true) { start() }
+    .onChange(of: store.snapshot?.revision, initial: true) { start() }
   }
 
   private func page(_ draft: WorkflowDraft) -> some View {
@@ -55,10 +56,13 @@ struct WorkflowStagesEditor: View {
       }
       .padding(.top, Space.pageTop)
       .padding(.bottom, Space.pageBottom)
+      .pageColumnWidth(column.width, side: column.side)
     }
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
     .scrollContentBackground(.hidden)
+    .edgeFades()
     .safeAreaInset(edge: .bottom, spacing: 0) {
-      if draft != saved || problem != nil { saveBar }
+      if draft != saved || problem != nil { saveBar.pageColumnWidth(column.width, side: column.side) }
     }
     .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { read($0) }
     .fileExporter(
@@ -96,6 +100,7 @@ struct WorkflowStagesEditor: View {
     return VStack(alignment: .leading, spacing: Space.sm) {
       HStack(spacing: Space.sm) {
         BoardPicker(title: "Workflow", selection: $workflow, choices: draft.choices.map { ($0.id, $0.name) })
+          .vimTabs($workflow, among: draft.choices.map(\.id))
 
         Menu {
           Button("New Workflow", systemImage: "plus") { workflow = self.draft?.adding() ?? workflow }
@@ -146,24 +151,22 @@ struct WorkflowStagesEditor: View {
   }
 
   private func rules(_ draft: WorkflowDraft) -> some View {
-    DeskSection("Pull requests and Jira") {
-      VStack(alignment: .leading, spacing: Space.md) {
-        Text("These apply to every workflow.").font(.system(size: 12)).foregroundStyle(Palette.muted)
+    VStack(alignment: .leading, spacing: Space.lg) {
+      SettingsCardTitle(title: "Pull requests and Jira", detail: "These apply to every workflow.")
 
-        Toggle(isOn: binding(\.config.pullRequests.draft, in: draft)) {
-          Text("Open pull requests as drafts")
-          Text("You mark them ready for review.")
-        }
-        .toggleStyle(SettingsRowSwitch())
-
-        StatusList(
-          title: "Statuses tickets can move to", empty: "Any status",
-          statuses: binding(\.config.jira.moveTo, in: draft))
+      Toggle(isOn: binding(\.config.pullRequests.draft, in: draft)) {
+        Text("Open pull requests as drafts")
+        Text("You mark them ready for review.")
       }
-      .padding(Space.lg)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .deskPanel()
+      .toggleStyle(SettingsRowSwitch())
+
+      StatusList(
+        title: "Statuses tickets can move to", empty: "Any status",
+        statuses: binding(\.config.jira.moveTo, in: draft))
     }
+    .padding(Space.xl)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .deskPanel()
   }
 
   private var saveBar: some View {
@@ -218,7 +221,7 @@ struct WorkflowStagesEditor: View {
   }
 
   private func start(over: Bool = false) {
-    guard let settings = store.read.value?.settings else { return }
+    guard let settings = store.snapshot?.settings else { return }
 
     let read = WorkflowDraft(settings)
 
@@ -245,7 +248,7 @@ struct WorkflowStagesEditor: View {
   }
 
   private func save() async {
-    guard let client = app.client, let draft, let saved, let snapshot = store.read.value else { return }
+    guard let draft, let saved, let snapshot = store.snapshot else { return }
 
     saving = true
     problem = nil
@@ -253,7 +256,9 @@ struct WorkflowStagesEditor: View {
     defer { saving = false }
 
     do {
-      store.read.set(try await client.save(draft.saving(into: snapshot.settings, from: saved), at: snapshot.revision))
+      _ = try await app.queries.mutate(
+        SettingsService.save(
+          SettingsUpdate(settings: draft.saving(into: snapshot.settings, from: saved), revision: snapshot.revision)))
       start(over: true)
     } catch {
       problem = error.localizedDescription
@@ -304,7 +309,7 @@ private struct StatusList: View {
         }
 
         TextField("Add a status", text: $typed)
-          .boardField(height: 30)
+          .boardField()
           .frame(width: 160)
           .onSubmit {
             let status = typed.trimmingCharacters(in: .whitespaces)

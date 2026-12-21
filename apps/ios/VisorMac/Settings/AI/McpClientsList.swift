@@ -103,7 +103,7 @@ private struct NewMcpClient: View {
   private var form: some View {
     VStack(alignment: .leading, spacing: Space.lg) {
       Form {
-        TextField("Client name", text: $name, prompt: Text("Claude Code"))
+        TextField("Client name", text: $name, prompt: Text("Claude Code")).boardField()
 
         LabeledContent("Access") {
           DeskSegments(label: "Access", selection: $tier, choices: McpClient.Tier.allCases.map { ($0, $0.title) })
@@ -111,6 +111,7 @@ private struct NewMcpClient: View {
 
         SecureField("Current password", text: $password)
           .textContentType(.password)
+          .boardField()
       }
       .formStyle(.columns)
 

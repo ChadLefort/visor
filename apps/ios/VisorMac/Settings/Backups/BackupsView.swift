@@ -25,7 +25,13 @@ struct BackupsView: View {
     SettingsList {
       if let shown = view.value {
         if let waiting {
-          Section { ProgressView(waiting).controlSize(.small) }.listRowBackground(Palette.panel)
+          Section {
+            HStack(spacing: Space.xs) {
+              LoadingRing(size: .small)
+              Text(waiting).foregroundStyle(Palette.muted)
+            }
+          }
+          .listRowBackground(Palette.panel)
         }
 
         settings(shown)
@@ -79,8 +85,6 @@ struct BackupsView: View {
       SettingsAction(title: "Back up now") {
         Button("Back Up Now…") { choice = .backUp }.disabled(!shown.available)
       }
-    } header: {
-      Text("Backups")
     } footer: {
       Text(footer(shown)).foregroundStyle(shown.last?.outcome == "failed" ? Palette.red : Palette.muted)
     }

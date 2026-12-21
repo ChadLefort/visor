@@ -9,12 +9,21 @@ struct BrowserSettingsView: View {
   var body: some View {
     SettingsList {
       Section {
-        SettingsField(title: "Chrome debugging address (optional)") {
+        LabeledContent {
           TextField("Chrome debugging address", text: $endpoint, prompt: Text(verbatim: "http://127.0.0.1:9222"))
+            .labelsHidden()
+            .boardField()
+            .frame(width: 320)
             .onSubmit(saveEndpoint)
+        } label: {
+          Text("Debugging address")
+          Text("Optional")
         }
       } header: {
-        Text("Chrome")
+        HStack(spacing: Space.xs) {
+          Image("Brand-Chrome").resizable().scaledToFit().frame(width: 18, height: 18)
+          Text("Chrome")
+        }
       } footer: {
         Text(
           "For a Chrome that's already running with remote debugging, like http://127.0.0.1:9222 with no path. Press Return to save."
@@ -31,7 +40,7 @@ struct BrowserSettingsView: View {
 
     Task {
       await store.save(
-        app.client, now: typed.isEmpty ? [:] : [.chromeEndpoint: .string(typed)],
+        app.queries, now: typed.isEmpty ? [:] : [.chromeEndpoint: .string(typed)],
         remove: typed.isEmpty ? [.chromeEndpoint] : [])
     }
   }
@@ -39,7 +48,9 @@ struct BrowserSettingsView: View {
 
 struct BrowserExtensionView: View {
   @Environment(AppModel.self) private var app
-  @State private var pairings = Resource<[ExtensionPairing]>()
+  private var pairings: Cached<[ExtensionPairing]>? {
+    app.homeClient.map { app.queries(for: $0)[BrowserExtensionService.pairings] }
+  }
   @State private var code: ExtensionCode?
   @State private var revoking: ExtensionPairing?
 
@@ -50,25 +61,31 @@ struct BrowserExtensionView: View {
           LabeledContent("Connection code") {
             HStack(spacing: Space.sm) {
               Text(code.code).font(.mono(13)).textSelection(.enabled).lineLimit(1).truncationMode(.middle)
-              Button("Copy", systemImage: "doc.on.doc") { Clipboard.copy(code.code) }.labelStyle(.iconOnly).buttonStyle(
-                .borderless)
+              Button("Copy", systemImage: "doc.on.doc") { Clipboard.copy(code.code) }
+                .labelStyle(.iconOnly)
+                .buttonStyle(HoverRowStyle(radius: 6))
+                .foregroundStyle(Palette.muted)
+                .hint("Copy code")
             }
           }
         }
 
         SettingsAction(title: "Connect an extension") { Button("New Connection Code") { newCode() } }
       } header: {
-        Text("Chrome extension")
+        HStack(spacing: Space.xs) {
+          Image("Brand-Chrome").resizable().scaledToFit().frame(width: 18, height: 18)
+          Text("Chrome extension")
+        }
       } footer: {
         Text(codeFooter)
       }
       .listRowBackground(Palette.panel)
 
       Section {
-        let connected = pairings.value?.filter { $0.revokedAt == nil } ?? []
+        let connected = pairings?.value?.filter { $0.revokedAt == nil } ?? []
 
         if connected.isEmpty {
-          Text(pairings.problem ?? "No extensions connected.").foregroundStyle(Palette.muted)
+          Text(pairings?.problem ?? "No extensions connected.").foregroundStyle(Palette.muted)
         } else {
           ForEach(connected) { pairing in row(pairing) }
         }
@@ -84,7 +101,9 @@ struct BrowserExtensionView: View {
     } message: { _ in
       Text("That extension stops reaching Visor until it connects with a new code.")
     }
-    .task { await pairings.poll(app.homeClient, every: .seconds(10)) { try await $0.extensionPairings() } }
+    .task {
+      if let every = BrowserExtensionService.pairingPoll { await pairings?.poll(every: every, while: true) }
+    }
   }
 
   private var codeFooter: String {
@@ -101,7 +120,7 @@ struct BrowserExtensionView: View {
 
   private func row(_ pairing: ExtensionPairing) -> some View {
     HStack(spacing: Space.sm) {
-      Image(systemName: "puzzlepiece.extension").foregroundStyle(Palette.muted).frame(width: 22)
+      Image("Brand-Chrome").resizable().scaledToFit().frame(width: 18, height: 18).frame(width: 22)
 
       VStack(alignment: .leading, spacing: 2) {
         Text(
@@ -123,7 +142,7 @@ struct BrowserExtensionView: View {
 
     Task {
       code = await app.attempt("Couldn't make a connection code", on: client) { try await $0.newExtensionCode() }
-      await pairings.load(client) { try await $0.extensionPairings() }
+      await pairings?.refresh()
     }
   }
 
@@ -132,7 +151,7 @@ struct BrowserExtensionView: View {
 
     Task {
       await app.attempt("Couldn't revoke the extension", on: client) { try await $0.revokeExtension(pairing.id) }
-      await pairings.load(client) { try await $0.extensionPairings() }
+      await pairings?.refresh()
     }
   }
 }

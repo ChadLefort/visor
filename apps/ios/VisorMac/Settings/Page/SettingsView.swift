@@ -14,7 +14,6 @@ struct SettingsView: View {
 
   @Environment(AppModel.self) private var app
   @Environment(SettingsModel.self) private var settings
-  @State private var width: CGFloat = 0
 
   var body: some View {
     let store = settings.store
@@ -23,15 +22,8 @@ struct SettingsView: View {
 
     detail(shown)
       .environment(\.settingsHeading, heading)
-      // oxlint-disable-next-line visor/comments -- SwiftUI scroll views take safe area padding as content inset
-      // The pane's own scroll view takes this as room inside it, so its scroller stays at the window's edge.
-      .safeAreaPadding(.horizontal, max(Self.sides, (width - Self.column) / 2))
+      .environment(\.pageColumnSpec, PageColumnSpec(width: Self.column, side: Self.sides))
       .frame(maxWidth: .infinity, maxHeight: .infinity)
-      .onGeometryChange(for: CGFloat.self) {
-        $0.size.width
-      } action: {
-        width = $0
-      }
       .scrollEdgeEffectStyle(.soft, for: .top)
       .tint(Palette.accent)
       .pageTitle("Settings")
@@ -61,7 +53,7 @@ struct SettingsView: View {
   private var notice: String? {
     let store = settings.store
 
-    if let problem = store.read.problem, store.read.value == nil { return "Can't read Visor's settings: \(problem)" }
+    if let problem = store.problem, store.snapshot == nil { return "Can't read Visor's settings: \(problem)" }
 
     return store.restartRequired ? "Restart Visor's backend to apply saved changes." : nil
   }

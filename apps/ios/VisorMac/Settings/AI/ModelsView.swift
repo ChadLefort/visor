@@ -11,7 +11,8 @@ struct ModelsView: View {
       Section {
         LabeledContent {
           ModelMenu(
-            title: "Default model", none: "Use default model", models: app.catalog.models, selection: defaultModel)
+            title: "Default model", purpose: "For new tasks and chats", none: "Use default model",
+            captureKey: "settings-model", selection: defaultModel)
         } label: {
           Text("Default model")
           Text(savedModel?.rawValue ?? "Visor's default")
@@ -29,7 +30,7 @@ struct ModelsView: View {
 
         Toggle(isOn: fast) {
           Text("Fast mode")
-          Text("About twice the usage.")
+          Text("Faster answers for about twice the usage, on models that have it.")
         }
 
         LabeledContent {
@@ -38,23 +39,22 @@ struct ModelsView: View {
             choices: PromptCache.choices.map { ($0.id, $0.label) })
         } label: {
           Text("Keep conversations cached for")
-          Text("The hour costs a little more.")
+          Text("Replies within this time are faster and cheaper. The hour costs a little more to keep.")
         }
 
         DisclosureGroup("Custom model IDs") {
-          SettingsField(title: "Provider ID") { TextField("Provider ID", text: store.text(.provider)) }
-          SettingsField(title: "Model ID") { TextField("Model ID", text: store.text(.model)) }
+          SettingsField(title: "Provider ID") { TextField("Provider ID", text: store.text(.provider)).boardField() }
+          SettingsField(title: "Model ID") { TextField("Model ID", text: store.text(.model)).boardField() }
         }
       } header: {
-        Text("Models")
-      } footer: {
-        Text("For new tasks and chats.")
+        Text("New tasks and chats")
       }
 
       Section {
         LabeledContent("Model") {
           ModelMenu(
-            title: "Commit message model", none: "Same as new chats", models: app.catalog.models, selection: commitModel
+            title: "Commit message model", purpose: "For commit messages", none: "Same as new chats",
+            selection: commitModel
           )
         }
       } header: {
@@ -67,7 +67,7 @@ struct ModelsView: View {
     }
     .safeAreaInset(edge: .bottom, spacing: 0) {
       if !store.pending.isEmpty {
-        SaveBar(count: store.pending.count, discard: store.discard) { await store.save(app.client) }
+        SaveBar(count: store.pending.count, discard: store.discard) { await store.save(app.queries) }
           .padding(.bottom, Space.md)
           .frame(maxWidth: DesktopLayout.shared.pageWidth)
       }
@@ -86,12 +86,7 @@ struct ModelsView: View {
   @ViewBuilder
   private var pickerModels: some View {
     Section {
-      HStack(spacing: Space.xs) {
-        Image(systemName: "magnifyingglass").font(.system(size: 12.5)).foregroundStyle(Palette.dim)
-        TextField("Find a model", text: $picker.filter, prompt: Text("Find a model…")).labelsHidden()
-          .textFieldStyle(.plain)
-      }
-      .searchGlass()
+      DeskSearchField(prompt: "Find a model", text: $picker.filter, width: nil)
     } header: {
       Text("Models in the picker")
     } footer: {
@@ -158,9 +153,8 @@ struct ModelsView: View {
     } label: {
       Image(systemName: on ? "star.fill" : "star").foregroundStyle(on ? Palette.yellow : Palette.dim)
     }
-    .buttonStyle(.borderless)
-    .help(on ? "Remove from favorites" : "Add to favorites")
-    .accessibilityLabel(on ? "Remove \(model.name) from favorites" : "Add \(model.name) to favorites")
+    .buttonStyle(HoverRowStyle(radius: 6))
+    .hint(on ? "Remove \(model.name) from favorites" : "Add \(model.name) to favorites")
   }
 
   // MARK: Defaults
@@ -171,7 +165,7 @@ struct ModelsView: View {
     return ModelReference(provider: provider, modelId: model)
   }
 
-  private var chosen: ModelOption? { app.catalog.models.first { ModelReference($0) == savedModel } }
+  private var chosen: ModelOption? { app.catalog.option(for: savedModel) }
 
   private var defaultModel: Binding<ModelReference?> {
     Binding(
@@ -179,9 +173,9 @@ struct ModelsView: View {
       set: { model in
         Task {
           if let model {
-            await store.save(app.client, now: [.provider: .string(model.provider), .model: .string(model.modelId)])
+            await store.save(app.queries, now: [.provider: .string(model.provider), .model: .string(model.modelId)])
           } else {
-            await store.save(app.client, remove: [.provider, .model, .thinkingLevel])
+            await store.save(app.queries, remove: [.provider, .model, .thinkingLevel])
           }
         }
       }
@@ -201,7 +195,7 @@ struct ModelsView: View {
       set: { level in
         Task {
           await store.save(
-            app.client, now: level.isEmpty ? [:] : [.thinkingLevel: .string(level)],
+            app.queries, now: level.isEmpty ? [:] : [.thinkingLevel: .string(level)],
             remove: level.isEmpty ? [.thinkingLevel] : [])
         }
       }
@@ -211,14 +205,14 @@ struct ModelsView: View {
   private var fast: Binding<Bool> {
     Binding(
       get: { store.value(.fastMode)?.bool ?? false },
-      set: { on in Task { await store.save(app.client, now: [.fastMode: .bool(on)]) } }
+      set: { on in Task { await store.save(app.queries, now: [.fastMode: .bool(on)]) } }
     )
   }
 
   private var cache: Binding<String> {
     Binding(
       get: { store.value(.promptCache)?.string ?? PromptCache.standard },
-      set: { cache in Task { await store.save(app.client, now: [.promptCache: .string(cache)]) } }
+      set: { cache in Task { await store.save(app.queries, now: [.promptCache: .string(cache)]) } }
     )
   }
 
@@ -228,9 +222,9 @@ struct ModelsView: View {
       set: { model in
         Task {
           if let model {
-            await store.save(app.client, now: [.gitCommitModel: .string(model.rawValue)])
+            await store.save(app.queries, now: [.gitCommitModel: .string(model.rawValue)])
           } else {
-            await store.save(app.client, remove: [.gitCommitModel])
+            await store.save(app.queries, remove: [.gitCommitModel])
           }
         }
       }
@@ -239,35 +233,42 @@ struct ModelsView: View {
 }
 
 private struct ModelMenu: View {
+  @Environment(AppModel.self) private var app
   let title: String
+  var purpose: String?
   let none: String
-  let models: [ModelOption]
+  var captureKey: String?
   @Binding var selection: ModelReference?
+  @State private var open = false
 
   var body: some View {
-    let picked = models.first { ModelReference($0) == selection }
+    let picked = app.catalog.option(for: selection)
 
-    Menu {
-      Picker(title, selection: $selection) {
-        Text(none).tag(ModelReference?.none)
-
-        ForEach(models.byProvider, id: \.provider) { group in
-          Section(group.provider) {
-            ForEach(group.models) { Text($0.name).tag(Optional(ModelReference($0))) }
-          }
-        }
-
-        if let selection, picked == nil { Text("\(selection.rawValue) (not listed)").tag(Optional(selection)) }
-      }
-      .pickerStyle(.inline)
-      .labelsHidden()
+    Button {
+      open = true
     } label: {
       PopUpLabel {
         if let selection { ProviderMark(provider: selection.provider, size: 16) }
         Text(picked?.name ?? selection?.rawValue ?? none)
       }
     }
+    .buttonStyle(.plain)
     .boardPopUp()
     .accessibilityLabel(title)
+    .anchoredPopover(isPresented: $open, arrowEdge: .bottom) {
+      ModelPopover(
+        title: title,
+        context: .defaults,
+        purpose: purpose,
+        current: picked,
+        selectedReference: selection,
+        pick: { selection = ModelReference($0) },
+        unset: ModelUnset(name: none, detail: nil, chosen: selection == nil) { selection = nil },
+        showsManageLink: false
+      )
+    }
+    #if DEBUG
+      .showsForCapture(captureKey ?? "") { if captureKey != nil { open = true } }
+    #endif
   }
 }

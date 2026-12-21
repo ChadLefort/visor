@@ -7,6 +7,10 @@ struct StageInspector: View {
   let councils: [CouncilFile]?
   let pick: (String) -> Void
   let change: ([WorkflowStage]) -> Void
+  @State private var wide = true
+
+  private static let wordsWidth: CGFloat = 420
+  private static let rulesWidth: CGFloat = 340
 
   var body: some View {
     let index = stages.index(of: stage.id) ?? 0
@@ -17,16 +21,24 @@ struct StageInspector: View {
 
       notes(index: index)
 
-      ViewThatFits(in: .horizontal) {
-        HStack(alignment: .top, spacing: Space.xxl) {
-          words.frame(minWidth: 420, maxWidth: .infinity)
-          rules(index: index).frame(width: 340)
+      Group {
+        if wide {
+          HStack(alignment: .top, spacing: Space.xxl) {
+            words.frame(minWidth: Self.wordsWidth, maxWidth: .infinity)
+            rules(index: index).frame(width: Self.rulesWidth)
+          }
+        } else {
+          VStack(alignment: .leading, spacing: Space.xl) {
+            words
+            rules(index: index)
+          }
         }
-
-        VStack(alignment: .leading, spacing: Space.xl) {
-          words
-          rules(index: index)
-        }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .onGeometryChange(for: Bool.self) { [split = Self.wordsWidth + Self.rulesWidth + Space.xxl] in
+        $0.size.width >= split
+      } action: {
+        wide = $0
       }
     }
     .padding(Space.xl)
@@ -47,10 +59,10 @@ struct StageInspector: View {
       ControlGroup {
         Button("Move Earlier", systemImage: "arrow.left") { change(stages.moving(stage.id, by: -1)) }
           .disabled(!stages.canMove(stage.id, by: -1))
-          .help("Move earlier")
+          .hint("Move earlier")
         Button("Move Later", systemImage: "arrow.right") { change(stages.moving(stage.id, by: 1)) }
           .disabled(!stages.canMove(stage.id, by: 1))
-          .help("Move later")
+          .hint("Move later")
       }
       .labelStyle(.iconOnly)
       .fixedSize()
@@ -101,25 +113,17 @@ struct StageInspector: View {
         TextField("Name", text: edit(\.name), prompt: Text("Name the stage"))
           .boardField()
           .labelsHidden()
-          .controlSize(.large)
       }
 
-      field("What the agent is told", about: "Markdown. Up to 8,000 characters.") {
-        TextEditor(text: edit(\.instructions))
-          .font(.system(size: 13))
-          .scrollContentBackground(.hidden)
-          .padding(Space.xs)
-          .frame(minHeight: 220)
-          .deskPanel(Palette.bg, radius: Space.rowRadius)
-      }
+      MarkdownEditor(
+        "What the agent is told", text: edit(\.instructions),
+        prompt: "What this stage does, and what it hands to the next", limit: WorkflowDraft.instructionsLimit,
+        height: .grows(min: 220, max: 560))
 
       field("Commands that check the work", about: "One per line, like bun run check.") {
         TextEditor(text: commands)
-          .font(.mono(12.5))
-          .scrollContentBackground(.hidden)
-          .padding(Space.xs)
+          .boardEditor("bun run check", empty: stage.commands.allSatisfy(\.isEmpty), mono: true)
           .frame(minHeight: 88)
-          .deskPanel(Palette.bg, radius: Space.rowRadius)
       }
     }
   }

@@ -2,19 +2,13 @@ import Foundation
 import VisorKit
 
 extension SettingsStore {
-  func save(_ client: VisorClient?, named key: String, _ value: JSONValue?) async {
-    guard let client, let snapshot = read.value else { return }
-
-    var settings = snapshot.settings
-
-    settings[key] = value
+  func save(_ queries: QueryStore, named key: String, _ value: JSONValue?) async {
     failure = nil
 
     do {
-      read.set(try await client.save(settings, at: snapshot.revision))
+      _ = try await queries.mutate(SettingsService.change([key: value]))
     } catch {
       failure = error.localizedDescription
-      await load(client)
     }
   }
 

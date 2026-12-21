@@ -4,32 +4,18 @@ import VisorKit
 struct SettingsSidebar: View {
   @Environment(AppModel.self) private var app
   @Environment(SettingsModel.self) private var settings
-  @FocusState private var typing: Bool
+  @Bindable private var keyboard = Keyboard.shared
 
   var body: some View {
     @Bindable var settings = settings
     let groups = settings.groups(app)
 
     VStack(alignment: .leading, spacing: Space.sm) {
-      HStack(spacing: Space.xs) {
-        Image(systemName: "magnifyingglass").font(.system(size: 12.5)).foregroundStyle(Palette.muted)
-          .accessibilityHidden(true)
-        TextField("Search settings", text: $settings.query).textFieldStyle(.plain).font(.system(size: 13.5))
-          .focused($typing)
-
-        if !settings.query.isEmpty {
-          Button("Clear search", systemImage: "xmark.circle.fill") { settings.query = "" }
-            .labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(Palette.muted)
-        }
-      }
-      .searchGlass()
-      .padding(.horizontal, Space.xs)
-      .onChange(of: Keyboard.shared.searching, initial: true) { _, asked in
-        guard asked else { return }
-
-        typing = true
-        Keyboard.shared.searching = false
-      }
+      DeskSearchField(
+        prompt: "Search settings", text: $settings.query, width: nil,
+        focusRequest: $keyboard.searching
+      )
+      .padding(.horizontal, Space.xxs)
 
       sections(groups, chosen: settings.shown(in: groups)?.id)
     }
@@ -101,10 +87,15 @@ private struct SectionLabel: View {
         .foregroundStyle(chosen ? Palette.accent : Palette.dim)
         .frame(width: 18)
       Text(row.title).font(.system(size: 14)).foregroundStyle(chosen ? Palette.accent : Palette.muted)
+
+      if !row.value.isEmpty {
+        Spacer(minLength: Space.xs)
+        Text(row.value).font(.system(size: 12)).foregroundStyle(Palette.dim).truncationMode(.tail)
+      }
     }
     .lineLimit(1)
     .padding(.horizontal, Space.sm)
     .frame(maxWidth: .infinity, minHeight: 38, alignment: .leading)
-    .rowHighlight(chosen: chosen)
+    .rowHighlight(chosen: chosen, radius: Space.sm)
   }
 }

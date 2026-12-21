@@ -86,9 +86,13 @@ final class SettingsModel {
       },
       SettingsRow(
         "Editor", "chevron.left.forwardslash.chevron.right",
-        terms: ["Code", "VS Code", "Zed", "Neovim", "Finder", "SSH", "Open in editor", "Preferred editor"]
+        terms: [
+          "Code", "Edit files in Visor", "Format on save", "Autosave", "Copilot", "Copilot suggestions",
+          "Word wrap", "Relative line numbers", "Indent guides", "Breadcrumbs", "Languages", "Indent",
+          "Vim mappings", "VS Code", "Zed", "Neovim", "Finder", "SSH", "Open in editor", "Preferred editor",
+        ]
       ) {
-        ExternalEditorSettings()
+        EditorSettingsView()
       },
       SettingsRow(
         "Notifications", "bell",
@@ -170,6 +174,15 @@ final class SettingsModel {
     [
       SettingsRow("Background", "power", terms: ["Open at login", "Start Visor when you log in", "Login", "Startup"]) {
         BackgroundView()
+      },
+      SettingsRow(
+        "Permissions", "checkmark.shield",
+        terms: [
+          "Privacy", "Security", "System Settings", "Accessibility", "Full Disk Access", "App Management",
+          "Local Network", "Microphone", "Speech Recognition", "Notifications",
+        ]
+      ) {
+        PermissionsList()
       },
       SettingsRow(
         "Simulators", "iphone", terms: ["Simulators and emulators", "Xcode", "Android SDK", "Emulator", "Devices"]

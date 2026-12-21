@@ -19,15 +19,16 @@ struct McpServersView: View {
   }
 
   @Environment(AppModel.self) private var app
+  @Environment(\.pageColumnSpec) private var column
   let store: SettingsStore
   @AppStorage("settings.capabilities.part") private var part = Part.tools
-  @State private var capabilities = Resource<Capabilities>()
+  private var capabilities: Cached<Capabilities> { app.queries[CapabilitiesService.capabilities] }
   @State private var query = ""
 
   var body: some View {
     VStack(spacing: 0) {
       HStack(spacing: Space.md) {
-        DeskSegments(label: "Show", selection: $part, choices: Part.allCases.map { ($0, $0.title) })
+        DeskSegments(label: "Show", selection: $part, choices: Part.allCases.map { ($0, $0.title) }, tabs: true)
 
         if part.lists {
           DeskSearchField(prompt: "Find \(part.title.lowercased())", text: $query, width: 220, height: 36)
@@ -37,6 +38,7 @@ struct McpServersView: View {
       }
       .padding(.top, Space.md)
       .padding(.bottom, Space.sm)
+      .pageColumnWidth(column.width, side: column.side)
 
       switch part {
       case .web: WebSearchView(store: store)
@@ -50,17 +52,15 @@ struct McpServersView: View {
     .task(id: connecting) {
       guard connecting else { return }
 
-      await capabilities.poll(app.client, every: McpServer.connectingPoll, while: connecting) {
-        try await $0.capabilities()
-      }
+      await capabilities.poll(every: McpServer.connectingPoll, while: connecting)
     }
   }
 
   private var connecting: Bool { capabilities.value?.mcpServers.contains { $0.status == .connecting } == true }
 
   private func load() async {
-    async let settings: Void = store.load(app.client)
-    async let read: Void = capabilities.load(app.client) { try await $0.capabilities() }
+    async let settings: Void = store.load(app.queries)
+    async let read: Void = capabilities.load()
 
     _ = await (settings, read)
   }
@@ -79,11 +79,19 @@ struct McpServersView: View {
         if !mine.isEmpty {
           Section {
             ForEach(mine) { tool in
-              Toggle(isOn: turn(tool.name, in: Self.disabledTools, off: off)) {
-                CapabilityRow(name: tool.name, about: tool.description, tokens: tool.tokens)
+              if tool.required {
+                HStack(spacing: Space.md) {
+                  CapabilityRow(name: tool.name, about: tool.description, tokens: tool.tokens)
+                  Image(systemName: "lock").font(.system(size: 13)).foregroundStyle(Palette.dim)
+                    .hint("Always on: Visor needs it.")
+                }
+                .help("Stages or other tools need it, so it stays on.")
+              } else {
+                Toggle(isOn: turn(tool.name, in: Self.disabledTools, off: off)) {
+                  CapabilityRow(name: tool.name, about: tool.description, tokens: tool.tokens)
+                }
+                .help(tool.description)
               }
-              .disabled(tool.required)
-              .help(tool.required ? "Stages or other tools need it, so it stays on." : tool.description)
             }
           } header: {
             Text(deferred ? "Loaded on demand" : "Sent with every chat")
@@ -144,7 +152,10 @@ struct McpServersView: View {
 
               if !server.description.isEmpty { Text(server.description).foregroundStyle(Palette.muted) }
 
-              Text(server.summary).foregroundStyle(server.status == .error ? Palette.red : Palette.muted)
+              HStack(spacing: Space.xs) {
+                Circle().fill(Self.statusColor(server.status)).frame(width: 7, height: 7)
+                Text(server.summary).foregroundStyle(server.status == .error ? Palette.red : Palette.muted)
+              }
 
               if let error = server.error { Text(error).foregroundStyle(Palette.red) }
             }
@@ -169,8 +180,8 @@ struct McpServersView: View {
         let next = McpServer.disabled(Array(off).sorted(), turning: name, on: on)
 
         Task {
-          await store.save(app.client, named: key, next.isEmpty ? nil : .array(next.map(JSONValue.string)))
-          await capabilities.load(app.client) { try await $0.capabilities() }
+          await store.save(app.queries, named: key, next.isEmpty ? nil : .array(next.map(JSONValue.string)))
+          await capabilities.refresh()
         }
       }
     )
@@ -186,7 +197,7 @@ struct McpServersView: View {
               "Couldn't change \(skill.name)", { try await $0.setSkill(skill.name, slashOnly: on) })
           else { return }
 
-          capabilities.set(next)
+          app.queries.set(CapabilitiesService.capabilities, next)
         }
       }
     )
@@ -201,10 +212,19 @@ struct McpServersView: View {
   fileprivate static func compact(_ tokens: Double) -> String {
     tokens.formatted(.number.notation(.compactName).precision(.significantDigits(2)))
   }
+
+  private static func statusColor(_ status: McpServer.Status) -> Color {
+    switch status {
+    case .connected: Palette.green
+    case .connecting: Palette.yellow
+    case .error: Palette.red
+    case .off, .unknown: Palette.dim
+    }
+  }
 }
 
 private struct CapabilityList<Content: View>: View {
-  let resource: Resource<Capabilities>
+  let resource: Cached<Capabilities>
   let empty: String?
   @ViewBuilder let content: Content
 

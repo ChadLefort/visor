@@ -87,7 +87,7 @@ struct JiraKeySection: View {
 
     let value: JSONValue? = next.isEmpty ? nil : .object(next.mapValues { .array($0.map(JSONValue.string)) })
 
-    Task { await store.save(app.client, named: SettingKey.jiraProjects.rawValue, value) }
+    Task { await store.save(app.queries, named: SettingKey.jiraProjects.rawValue, value) }
   }
 
   private func workflow(_ key: String) -> Binding<String> {
@@ -104,7 +104,7 @@ struct JiraKeySection: View {
 
         next[key] = id == WorkflowDraft.defaultId ? nil : .string(id)
 
-        Task { await store.save(app.client, named: "jiraWorkflows", next.isEmpty ? nil : .object(next)) }
+        Task { await store.save(app.queries, named: "jiraWorkflows", next.isEmpty ? nil : .object(next)) }
       }
     )
   }

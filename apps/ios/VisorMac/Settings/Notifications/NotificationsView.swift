@@ -42,13 +42,24 @@ struct NotificationsView: View {
       .listRowBackground(Palette.panel)
 
       Section {
-        LabeledContent("Default event reminder") {
+        LabeledContent {
           BoardPicker(
             title: "Default event reminder", selection: reminders.reminder,
             choices: EventReminder.allCases.map { ($0, $0.label) })
+        } label: {
+          Text("Default event reminder")
+          Text("For events without their own. All-day events show the morning of unless they have one.")
         }
-        Toggle("Event reminders", isOn: reminders.on(.eventNotifications))
-        Toggle("Todo reminders", isOn: reminders.on(.todoNotifications))
+
+        Toggle(isOn: reminders.on(.eventNotifications)) {
+          Text("Event reminders")
+          Text("Notify before calendar events, from Visor and Home Assistant.")
+        }
+
+        Toggle(isOn: reminders.on(.todoNotifications)) {
+          Text("Todo reminders")
+          Text("Notify when a todo comes due. Needs you still lists both.")
+        }
       } header: {
         Text("Reminders")
       } footer: {
@@ -74,7 +85,7 @@ struct NotificationsView: View {
       Text("It stops getting notifications from Visor.")
     }
     .task {
-      async let settings: Void = store.load(app.client)
+      async let settings: Void = store.load(app.queries)
       async let devices: Void = push.load(app.homeClient) { try await $0.pushSettings() }
 
       _ = await (settings, devices)
@@ -93,17 +104,16 @@ struct NotificationsView: View {
 
   private func iPhone(_ settings: PushSettings) -> some View {
     Section {
-      Toggle(
-        "iPhone notifications",
-        isOn: Binding(get: { settings.apns == true }, set: { on in setIPhone(on) })
-      ).disabled(settings.apnsSwitch != .available)
-    } footer: {
-      Text(iPhoneFooter(settings))
+      Toggle(isOn: Binding(get: { settings.apns == true }, set: { on in setIPhone(on) })) {
+        Text("iPhone notifications")
+        Text(iPhoneNote(settings))
+      }
+      .disabled(settings.apnsSwitch != .available)
     }
     .listRowBackground(Palette.panel)
   }
 
-  private func iPhoneFooter(_ settings: PushSettings) -> String {
+  private func iPhoneNote(_ settings: PushSettings) -> String {
     switch settings.apnsSwitch {
     case .noRelay: "Off on this Visor because it has no push relay."
     case .managed(let host): "Managed on \(host). Turn it on there."

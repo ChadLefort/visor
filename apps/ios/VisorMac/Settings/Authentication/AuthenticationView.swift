@@ -136,6 +136,7 @@ struct AuthenticationView: View {
         .menuIndicator(.hidden)
         .labelStyle(.iconOnly)
         .fixedSize()
+        .hint("Actions")
     }
     .padding(.vertical, Space.xxs)
     .contextMenu { passkeyActions(passkey) }

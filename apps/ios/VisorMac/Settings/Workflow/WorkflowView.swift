@@ -38,7 +38,11 @@ struct WorkflowView: View {
           }
         }
       } header: {
-        Text("Jira")
+        HStack(spacing: Space.xs) {
+          Image("Brand-Jira").renderingMode(.template).resizable().scaledToFit()
+            .frame(width: 16, height: 16).foregroundStyle(Palette.text)
+          Text("Jira")
+        }
       }
 
       JiraKeySection(store: store)
@@ -46,7 +50,7 @@ struct WorkflowView: View {
       Section {
         Toggle(isOn: paused) {
           Text("Pause automatic runs")
-          Text("Run now and Check now still work.")
+          Text("Scheduled crons and heartbeat checks skip. Run now and Check now still work.")
         }
 
         LabeledContent {
@@ -73,13 +77,13 @@ struct WorkflowView: View {
     .onDisappear { store.discard() }
     .safeAreaInset(edge: .bottom, spacing: 0) {
       if !store.pending.isEmpty {
-        SaveBar(count: store.pending.count, discard: store.discard) { await store.save(app.client) }
+        SaveBar(count: store.pending.count, discard: store.discard) { await store.save(app.queries) }
           .padding(.bottom, Space.md)
           .frame(maxWidth: DesktopLayout.shared.pageWidth)
       }
     }
     .confirmationDialog("Start assigned Jira tickets automatically?", isPresented: $askingJira) {
-      Button("Turn On") { Task { await store.save(app.client, now: [.jiraEnabled: .bool(true)]) } }
+      Button("Turn On") { Task { await store.save(app.queries, now: [.jiraEnabled: .bool(true)]) } }
     } message: {
       Text("Once Visor's backend restarts, agents start work on new tickets assigned to you without asking.")
     }
@@ -88,7 +92,7 @@ struct WorkflowView: View {
   private var mode: Binding<WorkflowMode> {
     Binding(
       get: { WorkflowMode(rawValue: store.value(.workflowDefaultMode)?.string ?? "") ?? .manual },
-      set: { mode in Task { await store.save(app.client, now: [.workflowDefaultMode: .string(mode.rawValue)]) } }
+      set: { mode in Task { await store.save(app.queries, now: [.workflowDefaultMode: .string(mode.rawValue)]) } }
     )
   }
 
@@ -99,7 +103,7 @@ struct WorkflowView: View {
         if on {
           askingJira = true
         } else {
-          Task { await store.save(app.client, now: [.jiraEnabled: .bool(false)]) }
+          Task { await store.save(app.queries, now: [.jiraEnabled: .bool(false)]) }
         }
       }
     )
@@ -118,7 +122,7 @@ struct WorkflowView: View {
       set: { paused in
         Task {
           await store.save(
-            app.client, now: paused ? [.automaticRunsPaused: .bool(true)] : [:],
+            app.queries, now: paused ? [.automaticRunsPaused: .bool(true)] : [:],
             remove: paused ? [] : [.automaticRunsPaused])
         }
       }
