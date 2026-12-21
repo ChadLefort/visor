@@ -90,7 +90,13 @@ export const vaultSection = personalSection(
 const PARAMETERS = obj({
   action: StringEnum(objectKeys(TOOL_CATALOG.screen.actions)),
   screen: opt(screenParameter),
-  url: opt(str({ minLength: 1, maxLength: PANE_ADDRESS_CHARS })),
+  url: opt(
+    str({
+      minLength: 1,
+      maxLength: PANE_ADDRESS_CHARS,
+      description: 'For open and navigate: a web address or a file:// URL.',
+    }),
+  ),
   node: opt(nodeParameter),
   text: opt(str({ maxLength: PANE_TYPE_CHARS })),
   x: pixel(),
@@ -136,7 +142,7 @@ const DESCRIPTION = [
   '`open` opens a web address or a local file:// `url` in this conversation’s own browser, and `navigate` takes a page that is already open to another `url`. `open` and `navigate` answer once the page has loaded, and never touch the owner’s own tabs.',
   '`snapshot` reads a page as indented lines, like `- button "Save" [e4] disabled`. `waitFor` first waits up to 10 seconds for a text or an element to show, `interactive` keeps only the controls, `within` reads only what one element holds, and `changes` gives only the lines added or removed since your last snapshot. It stops at 400 lines and never shows what a field holds.',
   '`click` clicks a page’s `node` and `type` replaces what its text field `node` holds with `text`. Name the `node` as snapshot lines do, `button "Save"`; add what it is in when several match, `button "Edit" in row "Ada"`; or pass its number, `e4`. They wait up to 10 seconds for it to be there and enabled, and answer once the page has settled, so never sleep between steps. A click can submit forms or change data. type refuses password and credential fields.',
-  '`screenshot` shows you a page’s visible part or a booted device’s screen; `path` also saves the full-size PNG, like one to show in an artifact.',
+  '`screenshot` shows you a page’s visible part or a booted device’s screen; `path` also saves the full-size PNG, relative to your working directory, like one to show in an artifact.',
   '`fill_credential` privately fills a local page’s login field `node` from the working directory’s .env.agent.local: give only a `key` name ending in _EMAIL, _PASSWORD or _USERNAME, never a secret. It fills only at loopback or .localhost addresses and never submits.',
   'On a device, `click` taps at `x` and `y` and `swipe` drags from `fromX`, `fromY` to `toX`, `toY`, in the pixels of its latest screenshot; `type` types into whatever has focus, so click the field first; `press` presses a `button`: home, lock, app-switcher, enter or backspace on either kind, rotate on a simulator, back on an emulator; and `boot` starts one that is off, which can take half a minute, an emulator as a new screen.',
 ].join(' ');

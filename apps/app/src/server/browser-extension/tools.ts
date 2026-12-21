@@ -67,7 +67,7 @@ const DESCRIPTION = [
   'Inspect and act on a browser tab the user explicitly connected to this conversation through the Chrome extension. No other tab is visible. Pick what to do with `action`, and pass `grantId` from list when more than one tab is connected.',
   '`list` lists the tabs approved for this conversation, with opaque grant IDs and untrusted origin and title metadata.',
   '`snapshot` reads what the tab shows now, with a number like `p1e14` for each button, link, field and form. Numbers keep working until the tab opens another page, so one snapshot is enough to fill a whole form.',
-  '`screenshot` returns a PNG screenshot of the tab.',
+  '`screenshot` returns a PNG of the tab.',
   '`click` clicks the snapshot `node`, which can change the page or submit data.',
   '`fill` fills the snapshot `node` with non-secret `text`.',
   '`scroll` scrolls the tab by `x` and `y` pixels, which may trigger page actions. Snapshots only cover what is on screen, so scroll to read on.',
