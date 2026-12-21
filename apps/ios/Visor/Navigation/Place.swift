@@ -125,9 +125,22 @@ enum Place: String, CaseIterable, Codable, Identifiable {
 
   func isOff(_ off: [String]) -> Bool { view.map(off.contains) ?? false }
 
-  func reachable(_ dashboard: Dashboard?, gh: Bool) -> Bool {
+  func reachable(_ rail: RailShape, gh: Bool) -> Bool {
     guard let view else { return true }
 
-    return Rail.shown(view, off: dashboard?.sidebar?.off ?? [], gh: gh, jira: dashboard?.jira?.panel == true)
+    return Rail.shown(view, off: rail.off, gh: gh, jira: rail.jira)
+  }
+}
+
+// oxlint-disable-next-line visor/comments -- SwiftUI redraws every reader of an observed value whenever it's set
+/// The part of the dashboard the rail reads, kept apart so a reply starting or a title changing doesn't redraw the
+/// rail, menus and window chrome that only ask which places are on.
+struct RailShape: Equatable {
+  let off: [String]
+  let jira: Bool
+
+  init(_ dashboard: Dashboard?) {
+    off = dashboard?.sidebar?.off ?? []
+    jira = dashboard?.jira?.panel == true
   }
 }

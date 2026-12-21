@@ -1,6 +1,6 @@
 import SwiftUI
 
-// oxlint-disable-next-line visor/comments
+// oxlint-disable-next-line visor/comments -- the Dynamic Island's size and the metaball blur trick
 // Go to's field dripping out of the Dynamic Island as the title bar is pulled, joined to it by a liquid neck
 // until it's pulled clear, the way the system's search drops in. The neck is the metaball trick: both shapes
 // blurred, then cut at half opacity. The island is 126 by 37 points, 11 below the screen's top.

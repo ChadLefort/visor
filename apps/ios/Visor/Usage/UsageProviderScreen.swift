@@ -79,14 +79,16 @@
     private func load() async {
       let range = range
 
-      await history.load(app.client) { try await $0.usageHistory(of: provider, range) }
+      await history.load(app.client) { _ in try await app.queries.fetch(UsageService.history(of: provider, range)) }
     }
 
     private func follow() async {
       let range = range
 
       await load()
-      await history.poll(app.client, every: .seconds(60)) { try await $0.usageHistory(of: provider, range) }
+      await history.poll(app.client, every: .seconds(60)) { _ in
+        try await app.queries.fetch(UsageService.history(of: provider, range))
+      }
     }
   }
 

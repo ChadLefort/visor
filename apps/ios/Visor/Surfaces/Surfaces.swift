@@ -5,7 +5,7 @@ import UIKit
 import UserNotifications
 import VisorKit
 
-enum Surfaces: AppSurfaces {
+enum Surfaces {
   static func update(needs: Needs, dashboard: Dashboard?, client: VisorClient?) {
     let previous = AppGroup.snapshot
     let next = WidgetSnapshot.from(needs: needs, dashboard: dashboard, previous: previous)

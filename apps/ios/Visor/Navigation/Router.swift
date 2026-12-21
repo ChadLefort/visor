@@ -40,6 +40,43 @@ enum Route: Hashable {
     default: false
     }
   }
+
+  var diagnosticKind: String {
+    switch self {
+    case .conversation: "conversation"
+    case .linked: "linked"
+    case .terminal: "terminal"
+    case .terminals: "terminals"
+    case .rexTerminal: "rexTerminal"
+    case .needsYou: "needsYou"
+    case .archived: "archived"
+    case .chats: "chats"
+    case .todos: "todos"
+    case .calendar: "calendar"
+    case .code: "code"
+    case .work: "work"
+    case .directory: "directory"
+    case .file: "file"
+    case .jira: "jira"
+    case .jiraIssue: "jiraIssue"
+    case .github: "github"
+    case .pull: "pull"
+    case .pullFiles: "pullFiles"
+    case .run: "run"
+    case .settings: "settings"
+    case .servers: "servers"
+    case .sites: "sites"
+    case .site: "site"
+    case .newPage: "newPage"
+    case .server: "server"
+    case .container: "container"
+    case .editor: "editor"
+    #if os(macOS)
+      case .bot: "bot"
+      case .usage: "usage"
+    #endif
+    }
+  }
 }
 
 extension DeepLink {
@@ -80,12 +117,12 @@ extension AppModel {
     // Text in the app, like an agent's reply, never pairs: iOS would hand the link back as if opened from outside.
     if PairingLink(url) != nil { return .discarded }
 
-    guard ["http", "https"].contains(url.scheme?.lowercased() ?? ""), let client else { return .systemAction }
+    guard ["http", "https"].contains(url.scheme?.lowercased() ?? ""), client != nil else { return .systemAction }
 
     let navigation = navigation
 
     Task {
-      await sites.load(client)
+      await sites.load(queries)
 
       if let (site, address) = Site.listed(url, in: sites.listed) {
         navigation.paths[navigation.shown(among: tabs), default: []].append(.site(site.at(address)))

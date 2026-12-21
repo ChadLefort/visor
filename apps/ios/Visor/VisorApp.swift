@@ -10,6 +10,7 @@ struct VisorApp: App {
   @Environment(\.scenePhase) private var scenePhase
 
   init() {
+    ErrorReporting.install()
     Fonts.register()
     Fonts.styleTitles()
     Chrome.styleSegments()
@@ -25,11 +26,16 @@ struct VisorApp: App {
         .onChange(of: scenePhase) { _, phase in
           if phase == .background {
             wasBackground = true
+            Diagnostics.breadcrumb(.lifecycle, "background")
             app.presence.background()
+            app.queries.paused = true
           }
 
           if phase == .active {
+            Diagnostics.breadcrumb(.lifecycle, "foreground")
             app.presence.foreground()
+            app.queries.paused = false
+            app.queries.refetchStale()
             if wasBackground {
               wasBackground = false
               app.wake()

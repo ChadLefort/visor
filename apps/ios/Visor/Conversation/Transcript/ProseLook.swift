@@ -84,7 +84,7 @@ enum ProseLook {
     }
   #endif
 
-  static func styled(_ font: PlatformFont, bold: Bool, italic: Bool) -> PlatformFont {
+  nonisolated static func styled(_ font: PlatformFont, bold: Bool, italic: Bool) -> PlatformFont {
     guard bold || italic else { return font }
 
     #if canImport(UIKit)

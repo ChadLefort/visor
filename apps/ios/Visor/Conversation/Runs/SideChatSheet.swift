@@ -7,6 +7,7 @@ struct SideChatSheet: View {
   @Environment(\.dismiss) private var dismiss
   let question: String
   let parent: Ticket?
+  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var key: String?
 
   var body: some View {

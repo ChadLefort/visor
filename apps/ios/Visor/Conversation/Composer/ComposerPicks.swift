@@ -12,7 +12,10 @@ struct ComposerPicks {
 
   var waiting: Bool { false }
 
-  var chips: some View { EmptyView() }
+  var clips: [AttachedPick] { [] }
+
+  @discardableResult
+  func removeLast() -> Bool { false }
 
   func message(_ text: String, images: [ImageAttachment]) throws -> Message { Message(text: text, images: images) {} }
 }

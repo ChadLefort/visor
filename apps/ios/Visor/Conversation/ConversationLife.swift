@@ -120,37 +120,61 @@ private struct AsksTaken: ViewModifier {
   }
 }
 
+@MainActor
+private final class CommitURLOpener {
+  var handle: (URL) -> OpenURLAction.Result = { _ in .systemAction }
+  lazy var action = OpenURLAction { [weak self] url in
+    self?.handle(url) ?? .systemAction
+  }
+}
+
 private struct CommitsOpened: ViewModifier {
   @Environment(AppModel.self) private var app
   let links: CommitLinks
   let model: ConversationModel
   @Binding var opened: GitCommitRef?
+  @State private var opener = CommitURLOpener()
 
   func body(content: Content) -> some View {
-    content
+    opener.handle = { url in
+      guard let commit = links.commit(url) else { return app.openLink(url) }
+
+      opened = commit
+
+      return .handled
+    }
+
+    return
+      content
       .environment(links)
-      .environment(
-        \.openURL,
-        OpenURLAction { url in
-          guard let commit = links.commit(url) else { return app.openLink(url) }
-
-          opened = commit
-
-          return .handled
-        }
-      )
-      .task(id: [String(model.snapshot?.messages.count ?? 0), model.snapshot?.messages.last?.id ?? ""]) {
-        if model.ticket?.checkout != nil {
-          await links.resolve((model.snapshot?.messages ?? []).filter { $0.toolName == nil }.map(\.text), model.client)
-        }
-      }
+      .environment(\.openURL, opener.action)
+      .background { CommitLinkResolver(links: links, model: model, opened: $opened) }
       .navigationDestination(item: $opened) { commit in
         if let client = model.client {
           GitCommitScreen(git: links.git, client: client, commit: commit)
             .gitPrompts(links.git, client: client)
             #if os(macOS)
               .hostsDrawers()
+              .pageBack { opened = nil }
             #endif
+        }
+      }
+  }
+}
+
+private struct CommitLinkResolver: View {
+  @Environment(AppModel.self) private var app
+  let links: CommitLinks
+  let model: ConversationModel
+  @Binding var opened: GitCommitRef?
+
+  var body: some View {
+    Color.clear
+      .task(id: [String(model.snapshot?.messages.count ?? 0), model.snapshot?.messages.last?.id ?? ""]) {
+        if model.ticket?.checkout != nil {
+          await links.resolve(
+            (model.snapshot?.messages ?? []).filter { $0.toolName == nil }.map(\.text),
+            model.client.map { app.queries(for: $0) })
         }
       }
       .onChange(of: links.git.asked) {

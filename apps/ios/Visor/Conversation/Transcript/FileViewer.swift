@@ -49,6 +49,7 @@ struct FileViewer: View {
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .scrollEdgeFades([.vertical, .horizontal])
       } else {
         QuickLookFile(url: opened.url)
       }
@@ -107,6 +108,7 @@ private struct AudioFileView: View {
         Button("Back 15 seconds", systemImage: "gobackward.15") { playback.seek(playback.position - 15) }
           .font(.system(size: 26))
           .foregroundStyle(Palette.text)
+          .hint("Back 15 seconds")
 
         Button {
           Task {
@@ -130,11 +132,12 @@ private struct AudioFileView: View {
             .frame(width: 76, height: 76)
             .background(Palette.accent, in: .circle)
         }
-        .accessibilityLabel(playback.isPlaying ? "Pause \(file.name)" : "Play \(file.name)")
+        .hint(playback.isPlaying ? "Pause \(file.name)" : "Play \(file.name)")
 
         Button("Ahead 15 seconds", systemImage: "goforward.15") { playback.seek(playback.position + 15) }
           .font(.system(size: 26))
           .foregroundStyle(Palette.text)
+          .hint("Ahead 15 seconds")
       }
       .labelStyle(.iconOnly)
       .buttonStyle(.plain)

@@ -9,11 +9,19 @@ struct ComposerOverlay<Card: View>: View {
   var body: some View {
     ZStack(alignment: .bottom) {
       if shown {
-        Palette.bg.opacity(0.55)
-          .ignoresSafeArea()
-          .onTapGesture(perform: dismiss)
-          .accessibilityHidden(true)
-          .transition(.opacity)
+        #if os(macOS)
+          Color.clear
+            .ignoresSafeArea()
+            .contentShape(.rect)
+            .onTapGesture(perform: dismiss)
+            .accessibilityHidden(true)
+        #else
+          Palette.bg.opacity(0.55)
+            .ignoresSafeArea()
+            .onTapGesture(perform: dismiss)
+            .accessibilityHidden(true)
+            .transition(.opacity)
+        #endif
 
         card()
           .overlaidComposer()

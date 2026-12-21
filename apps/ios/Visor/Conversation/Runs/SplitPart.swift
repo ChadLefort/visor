@@ -22,6 +22,7 @@ struct SplitPartRow<Choices: View>: View {
           .foregroundStyle(Palette.dim)
           .frame(width: 32, height: 32)
           .disabled(!removable)
+          .hint("Remove \(line.title)")
       }
 
       WrappingRow(spacing: 6) {
@@ -237,6 +238,7 @@ struct PartEditor: View {
       TextField("What it does", text: $edit.brief, axis: .vertical).lineLimit(4...14)
     }
     .scrollContentBackground(.hidden)
+    .scrollEdgeFades()
   }
 
   private var saveButton: some View {

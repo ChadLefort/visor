@@ -4,6 +4,7 @@ import VisorKit
 struct PaletteEntry: Identifiable {
   let id: String
   let label: String
+  var litLabel: AttributedString?
   var detail: String?
   var matched = false
   var instance: LinkMember?
@@ -15,6 +16,7 @@ enum PaletteMark {
   case symbol(String)
   case status(Ticket)
   case brand(BrandMark)
+  case project(Project)
 }
 
 struct PaletteSection {
@@ -23,14 +25,20 @@ struct PaletteSection {
   var note: String?
 }
 
+@Observable @MainActor
 final class PaletteSearch {
   let archived = Resource<[Ticket]>()
   let issues = Resource<[JiraIssue]>()
   let pulls = Resource<[PullResult]>()
+  private(set) var revision = 0
 
   func run(_ query: String, app: AppModel) async {
-    async let archive: Void = search(archived, query, on: true, app) { try await $0.archived(matching: $1) }
-    async let jira: Void = search(issues, query, on: app.reachable(.jira), app) { try await $0.searchJira($1) }
+    async let archive: Void = search(archived, query, on: true, app) {
+      try await ChatsService.archived(matching: $1).run(on: $0)
+    }
+    async let jira: Void = search(issues, query, on: app.reachable(.jira), app) { _, text in
+      try await app.queries.fetch(JiraService.search(text))
+    }
     async let github: Void = search(pulls, query, on: app.reachable(.github), app) {
       try await $0.get(LinkSearch.PullSource.search($1).path, as: [PullResult].self)
     }
@@ -44,9 +52,15 @@ final class PaletteSearch {
   ) async {
     let term = LinkSearch.term(query)
 
-    guard on, !term.isEmpty else { return found.set([]) }
+    guard on, !term.isEmpty else {
+      found.set([])
+      revision += 1
+
+      return
+    }
 
     await found.load(after: LinkSearch.pause, app.client) { try await read($0, term) }
+    revision += 1
   }
 }
 
@@ -54,13 +68,35 @@ struct PaletteResults {
   let app: AppModel
   let query: String
   let search: PaletteSearch
+  var preSortedOpen: [Ticket]?
 
   var sections: [PaletteSection] {
-    let typed = !query.trimmingCharacters(in: .whitespaces).isEmpty
+    let typed = query.trimmingCharacters(in: .whitespaces)
+    let hasQuery = !typed.isEmpty
+    let open = preSortedOpen ?? (app.dashboard?.conversations ?? []).filter { !$0.isArchived }.newestFirst
+    var chats: [PaletteEntry] = []
+    var tickets: [PaletteEntry] = []
+
+    for item in open {
+      if item.isChat {
+        chats.append(
+          PaletteEntry(id: "chat:\(item.key)", label: item.summary, detail: "Chat", mark: .status(item)) {
+            app.show([.conversation(item.key)])
+          })
+      } else {
+        tickets.append(
+          PaletteEntry(
+            id: "ticket:\(item.key)", label: item.summary, detail: item.shownKey, mark: .status(item)
+          ) {
+            app.show([.conversation(item.key)])
+          })
+      }
+    }
+
     // oxlint-disable-next-line visor/comments -- Jira and GitHub searches answer slower than local ones
     // Jira and GitHub answer last, so they go below and the rows above don't move when they arrive.
     let all: [PaletteSection?] =
-      typed
+      hasQuery
       ? [
         PaletteSection(title: "Chats", entries: chats), PaletteSection(title: "Tickets", entries: tickets),
         PaletteSection(title: "Linked", entries: linked), PaletteSection(title: "Archived", entries: archivedEntries),
@@ -80,7 +116,20 @@ struct PaletteResults {
     return all.compactMap { section in
       guard let section else { return nil }
 
-      let shown = section.entries.filter { matches($0) }
+      let shown: [PaletteEntry]
+
+      if hasQuery {
+        shown = section.entries.compactMap { entry in
+          guard Self.matches(entry, typed: typed) else { return nil }
+
+          var highlighted = entry
+          highlighted.litLabel = Self.lit(entry.label, matching: typed)
+
+          return highlighted
+        }
+      } else {
+        shown = section.entries
+      }
 
       return shown.isEmpty && section.note == nil
         ? nil : PaletteSection(title: section.title, entries: shown, note: section.note)
@@ -114,28 +163,6 @@ struct PaletteResults {
     }
   }
 
-  private var open: [Ticket] {
-    (app.dashboard?.conversations ?? []).filter { !$0.isArchived }.newestFirst
-  }
-
-  private var chats: [PaletteEntry] {
-    open.filter(\.isChat).map { chat in
-      PaletteEntry(id: "chat:\(chat.key)", label: chat.summary, detail: "Chat", mark: .status(chat)) {
-        app.show([.conversation(chat.key)])
-      }
-    }
-  }
-
-  private var tickets: [PaletteEntry] {
-    open.filter { !$0.isChat }.map { ticket in
-      PaletteEntry(
-        id: "ticket:\(ticket.key)", label: ticket.summary, detail: ticket.shownKey, mark: .status(ticket)
-      ) {
-        app.show([.conversation(ticket.key)])
-      }
-    }
-  }
-
   private var linked: [PaletteEntry] {
     app.group.now.flatMap { now in
       now.items.map { item in
@@ -165,7 +192,7 @@ struct PaletteResults {
     (app.dashboard?.projects ?? []).map { project in
       PaletteEntry(
         id: "project:\(project.path)", label: "New chat in \(project.name)", detail: "Project",
-        mark: .symbol("folder")
+        mark: .project(project)
       ) {
         app.compose = NewChatRequest(directory: project)
       }
@@ -227,23 +254,22 @@ struct PaletteResults {
 
   // MARK: Matching
 
-  private func matches(_ entry: PaletteEntry) -> Bool {
-    let typed = query.trimmingCharacters(in: .whitespaces)
-
-    guard !typed.isEmpty else { return true }
-
-    return entry.matched || entry.label.localizedStandardContains(typed)
+  private static func matches(_ entry: PaletteEntry, typed: String) -> Bool {
+    entry.matched || entry.label.localizedStandardContains(typed)
       || entry.detail?.localizedStandardContains(typed) == true
   }
 
-  func lit(_ text: String) -> AttributedString {
+  static func lit(_ text: String, matching typed: String) -> AttributedString {
     var shown = AttributedString(text)
-    let typed = query.trimmingCharacters(in: .whitespaces)
 
     if !typed.isEmpty, let range = shown.range(of: typed, options: .caseInsensitive) {
       shown[range].foregroundColor = Palette.accent
     }
 
     return shown
+  }
+
+  func lit(_ text: String) -> AttributedString {
+    Self.lit(text, matching: query.trimmingCharacters(in: .whitespaces))
   }
 }

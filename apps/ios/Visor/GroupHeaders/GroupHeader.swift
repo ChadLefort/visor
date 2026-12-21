@@ -63,7 +63,7 @@ struct GroupHeader<Icon: View>: View {
           .background(tint?.opacity(0.18) ?? Palette.panelLight, in: .capsule)
         Spacer(minLength: 0)
       }
-      // oxlint-disable-next-line visor/comments
+      // oxlint-disable-next-line visor/comments -- fading a view that holds a SwiftUI Menu ends the hold's touch
       // Fading a row that holds a Menu ends the hold's touch, so only the label fades.
       .opacity(dragged ? 0.4 : 1)
       .sensoryFeedback(.success, trigger: landed)

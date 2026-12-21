@@ -52,14 +52,18 @@ struct ModelPickerSheet: View {
   var body: some View {
     #if os(macOS)
       ModelPopover(
-        title: title, current: app.catalog.models.first { ModelReference($0) == selectedReference }, fast: fast,
+        title: title,
+        context: useDefault != nil ? .defaults : .conversation,
+        current: app.catalog.option(for: selectedReference),
+        selectedReference: selectedReference,
         pick: {
           pickModel($0)
           dismiss()
-        }, pickFast: pickFast,
+        },
         unset: useDefault.map { use in
           ModelUnset(
-            name: unsetName ?? "Default model", detail: unsetName == nil ? app.catalog.defaultModel?.shortName : nil,
+            name: unsetName ?? "Use default model",
+            detail: unsetName == nil ? app.catalog.defaultModel?.shortName : nil,
             chosen: selectedReference == nil
           ) {
             use()

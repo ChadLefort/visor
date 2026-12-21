@@ -17,6 +17,7 @@ struct ConversationView: View {
   @State private var draftImages: [ImageAttachment] = []
   @State private var scroll = TranscriptScroll()
   @State private var commitLinks: CommitLinks
+  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var openedCommit: GitCommitRef?
   @State private var voice: ReplyVoice
 

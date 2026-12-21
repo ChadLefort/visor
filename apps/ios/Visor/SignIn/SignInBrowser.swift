@@ -13,7 +13,9 @@ final class SignInBrowser: NSObject, ASWebAuthenticationPresentationContextProvi
     defer { session = nil }
 
     return try await withCheckedThrowingContinuation { continuation in
-      let authSession = ASWebAuthenticationSession(url: url, callback: callback) { callbackURL, error in
+      // oxlint-disable-next-line visor/comments -- AuthenticationServices calls back off the main queue
+      // macOS calls this from a background queue, and a main-actor closure traps there.
+      let authSession = ASWebAuthenticationSession(url: url, callback: callback) { @Sendable callbackURL, error in
         if let callbackURL {
           continuation.resume(returning: callbackURL)
         } else {
@@ -22,7 +24,7 @@ final class SignInBrowser: NSObject, ASWebAuthenticationPresentationContextProvi
       }
 
       authSession.presentationContextProvider = self
-      // oxlint-disable-next-line visor/comments
+      // oxlint-disable-next-line visor/comments -- ASWebAuthenticationSession's ephemeral session hides IdP passkeys
       // A shared Safari session lets IdP passkeys and existing logins work.
       authSession.prefersEphemeralWebBrowserSession = false
       session = authSession
@@ -35,26 +37,28 @@ final class SignInBrowser: NSObject, ASWebAuthenticationPresentationContextProvi
 
   func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor { anchor }
 
-  static func isCertificateError(_ error: any Error) -> Bool {
-    let nsError = error as NSError
+  #if canImport(UIKit)
+    static func isCertificateError(_ error: any Error) -> Bool {
+      let nsError = error as NSError
 
-    if nsError.domain == NSURLErrorDomain {
-      let certCodes: Set<Int> = [
-        NSURLErrorSecureConnectionFailed,
-        NSURLErrorServerCertificateHasBadDate,
-        NSURLErrorServerCertificateUntrusted,
-        NSURLErrorServerCertificateHasUnknownRoot,
-        NSURLErrorServerCertificateNotYetValid,
-        NSURLErrorClientCertificateRejected,
-      ]
+      if nsError.domain == NSURLErrorDomain {
+        let certCodes: Set<Int> = [
+          NSURLErrorSecureConnectionFailed,
+          NSURLErrorServerCertificateHasBadDate,
+          NSURLErrorServerCertificateUntrusted,
+          NSURLErrorServerCertificateHasUnknownRoot,
+          NSURLErrorServerCertificateNotYetValid,
+          NSURLErrorClientCertificateRejected,
+        ]
 
-      if certCodes.contains(nsError.code) { return true }
+        if certCodes.contains(nsError.code) { return true }
+      }
+
+      if let underlying = nsError.userInfo[NSUnderlyingErrorKey] as? NSError {
+        return isCertificateError(underlying)
+      }
+
+      return false
     }
-
-    if let underlying = nsError.userInfo[NSUnderlyingErrorKey] as? NSError {
-      return isCertificateError(underlying)
-    }
-
-    return false
-  }
+  #endif
 }

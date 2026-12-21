@@ -143,7 +143,7 @@ struct ChatsView: View {
 
   private var open: [Ticket] { (app.dashboard?.conversations ?? []).filter { !$0.isArchived } }
 
-  // oxlint-disable-next-line visor/comments
+  // oxlint-disable-next-line visor/comments -- linked Visors don't say what started an item
   // Linked items don't say what started them, so filters leave other Visors out.
   private var linkedShown: [LinkedNow] {
     app.group.now.filter { chosen.isEmpty && (!linked($0).isEmpty || ($0.error != nil && !app.group.quiet($0))) }
@@ -191,6 +191,8 @@ struct ArchivedView: View {
     .pageTitle("Archived")
     .overlay { ResourceStatus(resource: archived, failure: "Couldn't load", ghosted: true) }
     .conversationSelection(.archived, shown: archived.value ?? [], picked: $picked)
-    .task(id: app.dashboard?.archivedCount) { await archived.load(app.client) { try await $0.archived() } }
+    .task(id: app.dashboard?.archivedCount) {
+      await archived.load(app.client) { _ in try await app.queries.fetch(ChatsService.archived()) }
+    }
   }
 }

@@ -14,6 +14,7 @@ final class TranscriptRowFrames {
   private let keepsWidths: Bool
   private var heights: [Key: CGFloat] = [:]
   private var estimates: [Key: CGFloat] = [:]
+  private var keptWidths: [Int] = []
   private var measured: (total: CGFloat, count: Int) = (0, 0)
   private var width = 0
   private(set) var frames: [CGRect] = []
@@ -57,7 +58,13 @@ final class TranscriptRowFrames {
     var y = top
     var drawn = false
 
-    if !keepsWidths { rewrap(to: Int(width.rounded())) }
+    let roundedWidth = Int(width.rounded())
+
+    if !keepsWidths {
+      rewrap(to: roundedWidth)
+    } else if roundedWidth != self.width {
+      rememberWidth(roundedWidth)
+    }
 
     frames.removeAll(keepingCapacity: true)
 
@@ -90,6 +97,57 @@ final class TranscriptRowFrames {
     heights = [:]
     width = next
   }
+
+  private func rememberWidth(_ next: Int) {
+    let previous = width
+
+    width = next
+
+    if let existing = keptWidths.firstIndex(of: next) { keptWidths.remove(at: existing) }
+
+    keptWidths.append(next)
+
+    if previous > 0 {
+      for (key, height) in heights where key.width == previous {
+        let target = Key(id: key.id, width: next)
+
+        if heights[target] == nil && estimates[target] == nil { estimates[target] = height }
+      }
+    }
+
+    while keptWidths.count > 4 {
+      let dropped = keptWidths.removeFirst()
+
+      heights = heights.filter { $0.key.width != dropped }
+      estimates = estimates.filter { $0.key.width != dropped }
+    }
+  }
+
+  #if os(macOS)
+    func hasHeight(_ id: String?, across: CGFloat) -> Bool {
+      key(id, across: across).map { heights[$0] != nil } ?? false
+    }
+
+    func updateHeight(at index: Int, id: String?, across: CGFloat, to newHeight: CGFloat) -> (
+      old: CGFloat, needsPlace: Bool
+    )? {
+      guard let old = measure(index, id: id, across: across, as: newHeight), frames.indices.contains(index) else {
+        return nil
+      }
+
+      guard old > 0 && newHeight > 0 else { return (old, true) }
+
+      let delta = newHeight - old
+
+      frames[index].size.height = newHeight
+
+      for next in (index + 1)..<frames.count { frames[next].origin.y += delta }
+
+      height += delta
+
+      return (old, false)
+    }
+  #endif
 
   // oxlint-disable-next-line visor/comments -- running-average estimates made the screen jump as rows came on
   // A row keeps the estimate it was first given until it is measured: estimates that followed the running average

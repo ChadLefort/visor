@@ -6,12 +6,14 @@ import VisorKit
 final class ModelCatalog {
   private struct Snapshot {
     let models: [ModelOption]
+    let hidden: [ModelOption]
     let defaultModel: ModelOption?
     let favorites: Set<ModelReference>
     let usage: [ProviderUsage]?
   }
 
   private(set) var models: [ModelOption] = []
+  private(set) var hidden: [ModelOption] = []
   private(set) var defaultModel: ModelOption?
   private(set) var favorites: Set<ModelReference> = []
   private(set) var problem: String?
@@ -26,7 +28,7 @@ final class ModelCatalog {
       !models.isEmpty || usage.value != nil
     {
       cache[previous.server.origin] = Snapshot(
-        models: models, defaultModel: defaultModel, favorites: favorites, usage: usage.value)
+        models: models, hidden: hidden, defaultModel: defaultModel, favorites: favorites, usage: usage.value)
     }
 
     self.client = client
@@ -36,6 +38,7 @@ final class ModelCatalog {
     guard let client else {
       cache = [:]
       models = []
+      hidden = []
       defaultModel = nil
       favorites = []
       usage = Resource()
@@ -45,12 +48,14 @@ final class ModelCatalog {
 
     if let cached = cache[client.server.origin] {
       models = cached.models
+      hidden = cached.hidden
       defaultModel = cached.defaultModel
       favorites = cached.favorites
       usage = Resource()
       if let cachedUsage = cached.usage { usage.set(cachedUsage) }
     } else {
       models = []
+      hidden = []
       defaultModel = nil
       favorites = []
       usage = Resource()
@@ -86,8 +91,15 @@ final class ModelCatalog {
     }
 
     models = choice.models
+    hidden = choice.hidden
     defaultModel = choice.defaultModel
     favorites = Set(choice.favorites)
+  }
+
+  func option(for reference: ModelReference?) -> ModelOption? {
+    guard let reference else { return nil }
+
+    return models.first { ModelReference($0) == reference } ?? hidden.first { ModelReference($0) == reference }
   }
 
   func star(_ model: ModelOption, _ favorite: Bool) async throws {

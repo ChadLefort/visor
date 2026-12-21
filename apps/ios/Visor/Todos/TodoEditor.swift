@@ -24,6 +24,7 @@ struct TodoEditor: View {
       }
       .formStyle(.grouped)
       .scrollContentBackground(.hidden)
+      .scrollEdgeFades()
       .navigationTitle(draft.todo.done ? "Done" : "Todo")
       .inlineBarTitle()
       .toolbar {

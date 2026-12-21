@@ -19,7 +19,7 @@ enum SavedSignIn: Sendable {
 }
 
 enum SavedSession {
-  private static let log = Logger(subsystem: "visor", category: "auth")
+  private static let log = Log.auth
   private static let passwordItem = KeychainItem.app("password")
   private static let usernameItem = KeychainItem.app("username")
   private static let trustDeviceItem = KeychainItem.app("trust_device")
@@ -102,7 +102,19 @@ enum SavedSession {
     return cookie
   }
 
-  static func keep(_ server: Server, cookie: SessionCookie?) throws {
+  #if os(macOS)
+    static func signInLocally(server: Server, claim: String) async throws -> SessionCookie {
+      let probe = VisorClient(server: server, cookie: nil)
+      let cookie = try await probe.redeemLocalLaunch(claim: claim)
+
+      clearCredentials()
+      try keep(server, cookie: cookie)
+
+      return cookie
+    }
+  #endif
+
+  nonisolated static func keep(_ server: Server, cookie: SessionCookie?) throws {
     guard let session = AppGroup.session else { throw VisorError(status: 0, message: "This build has no app group.") }
 
     try session.save(server: server, cookie: cookie)

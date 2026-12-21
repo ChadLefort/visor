@@ -4,8 +4,6 @@ import VisorKit
 
 @Observable
 final class TerminalAgents {
-  static let shared = TerminalAgents()
-
   private var byOrigin: [URL: [AgentCLI]] = [:]
 
   func installed(at origin: URL?) -> [AgentCLI] { origin.flatMap { byOrigin[$0] } ?? [] }
@@ -79,11 +77,11 @@ struct AgentKeys: View {
   let origin: URL
   let projects: [Project]
   let start: (AgentCLI, AgentPlace) -> Void
-  @State private var agents = TerminalAgents.shared
+  @Environment(AppModel.self) private var app
 
   var body: some View {
     HStack(spacing: 6) {
-      ForEach(agents.installed(at: origin)) { key($0) }
+      ForEach(app.terminals.agents.installed(at: origin)) { key($0) }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }

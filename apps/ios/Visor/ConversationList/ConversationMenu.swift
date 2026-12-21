@@ -39,37 +39,46 @@ enum ConversationList {
 }
 
 private struct ConversationMenu: ViewModifier {
-  @Environment(AppModel.self) private var app
+  @Environment(\.conversationPromptHost) private var promptHost
+  let item: Ticket
+  let swipes: ConversationList?
+  let steps: [RowStep]
+
+  func body(content: Content) -> some View {
+    if let promptHost {
+      content.modifier(
+        ConversationMenuBody(item: item, swipes: swipes, steps: steps) { promptHost.ask($0, for: item) }
+      )
+      .conversationPromptAnchor(item)
+    } else {
+      content.modifier(LocalConversationMenu(item: item, swipes: swipes, steps: steps))
+    }
+  }
+}
+
+private struct LocalConversationMenu: ViewModifier {
   let item: Ticket
   let swipes: ConversationList?
   let steps: [RowStep]
   @State private var prompt: ConversationPrompt?
-  @State private var choosing: ConversationAction?
+
+  func body(content: Content) -> some View {
+    content
+      .modifier(ConversationMenuBody(item: item, swipes: swipes, steps: steps) { prompt = $0 })
+      .conversationPrompts(item, prompt: $prompt)
+  }
+}
+
+private struct ConversationMenuBody: ViewModifier {
+  let item: Ticket
+  let swipes: ConversationList?
+  let steps: [RowStep]
+  let ask: (ConversationPrompt) -> Void
 
   func body(content: Content) -> some View {
     Group {
       if let swipes {
-        let actions = app.actions(for: item).flatMap { $0 }
-        let leading = swipes.leading.compactMap { id in actions.first { $0.id == id } }
-        let trailing = swipes.trailing.compactMap { id in actions.first { $0.id == id } }
-
-        content
-          .iconSwipeActions(edge: .leading, allowsFullSwipe: leading.first?.runsAtOnce ?? false) {
-            ConversationSwipeButtons(actions: leading, ask: { prompt = $0 }, choose: { choosing = $0 })
-          }
-          .iconSwipeActions(edge: .trailing, allowsFullSwipe: trailing.first?.runsAtOnce ?? false) {
-            ConversationSwipeButtons(actions: trailing, ask: { prompt = $0 }, choose: { choosing = $0 })
-          }
-          .confirmationDialog(
-            choosing?.label ?? "", isPresented: Binding(get: { choosing != nil }, set: { if !$0 { choosing = nil } }),
-            titleVisibility: .visible, presenting: choosing
-          ) { action in
-            if case .choose(_, let choices) = action.perform {
-              ForEach(choices) { ConversationActionButton(action: $0) { prompt = $0 } }
-            }
-          } message: { action in
-            if case .choose(let note?, _) = action.perform { Text(note) }
-          }
+        content.modifier(ConversationSwipeMenu(item: item, swipes: swipes, ask: ask))
       } else {
         content
       }
@@ -78,11 +87,42 @@ private struct ConversationMenu: ViewModifier {
       ForEach(steps) { Button($0.label, action: $0.run) }
     }
     .pressMenu {
-      ConversationActionItems(item: item, steps: steps) { prompt = $0 }
+      ConversationActionItems(item: item, steps: steps, ask: ask)
     } preview: {
       ConversationGlance(item: item)
     }
-    .conversationPrompts(item, prompt: $prompt)
+  }
+}
+
+private struct ConversationSwipeMenu: ViewModifier {
+  @Environment(AppModel.self) private var app
+  let item: Ticket
+  let swipes: ConversationList
+  let ask: (ConversationPrompt) -> Void
+  @State private var choosing: ConversationAction?
+
+  func body(content: Content) -> some View {
+    let actions = app.actions(for: item).flatMap { $0 }
+    let leading = swipes.leading.compactMap { id in actions.first { $0.id == id } }
+    let trailing = swipes.trailing.compactMap { id in actions.first { $0.id == id } }
+
+    content
+      .iconSwipeActions(edge: .leading, allowsFullSwipe: leading.first?.runsAtOnce ?? false) {
+        ConversationSwipeButtons(actions: leading, ask: ask, choose: { choosing = $0 })
+      }
+      .iconSwipeActions(edge: .trailing, allowsFullSwipe: trailing.first?.runsAtOnce ?? false) {
+        ConversationSwipeButtons(actions: trailing, ask: ask, choose: { choosing = $0 })
+      }
+      .confirmationDialog(
+        choosing?.label ?? "", isPresented: Binding(get: { choosing != nil }, set: { if !$0 { choosing = nil } }),
+        titleVisibility: .visible, presenting: choosing
+      ) { action in
+        if case .choose(_, let choices) = action.perform {
+          ForEach(choices) { ConversationActionButton(action: $0, ask: ask) }
+        }
+      } message: { action in
+        if case .choose(let note?, _) = action.perform { Text(note) }
+      }
   }
 }
 

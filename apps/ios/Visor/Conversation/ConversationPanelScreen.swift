@@ -2,6 +2,7 @@ import SwiftUI
 import VisorKit
 
 struct ConversationPanelScreen: View {
+  @Environment(AppModel.self) private var app
   @Environment(ConversationModel.self) private var model
   @Environment(\.dismiss) private var dismiss
   @AppStorage(ConversationTab.storageKey) private var stored = ConversationTab.details.rawValue
@@ -10,6 +11,7 @@ struct ConversationPanelScreen: View {
   @State private var historyQuery = ""
   @State private var picking = false
   @State private var comparing = false
+  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var sendingReview = false
   private let coding: Bool
 
@@ -110,7 +112,7 @@ struct ConversationPanelScreen: View {
     .gitPrompts(git, client: model.client, isActive: git.opening == nil)
     .gitDestinations(git, client: model.client)
     .task {
-      if coding { await git.refresh(model.client) }
+      if coding { await git.refresh(model.client.map { app.queries(for: $0) }) }
     }
   }
 

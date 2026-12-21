@@ -2,6 +2,7 @@ import SwiftUI
 import VisorKit
 
 struct ConversationChanges: View {
+  @Environment(AppModel.self) private var app
   @Environment(ConversationModel.self) private var model
   let git: GitModel
   let diff: EditorBridge
@@ -72,7 +73,7 @@ struct ConversationChanges: View {
         let before = statusSignature
 
         refreshingFromDiff = true
-        await git.refresh(model.client)
+        await git.refresh(model.client.map { app.queries(for: $0) })
         if statusSignature == before { refreshingFromDiff = false }
       }
     }

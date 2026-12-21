@@ -6,7 +6,7 @@ import VisorKit
 /// dashboard, which leaves out every ticket already on the board; `assigned` is only the read that refreshes it.
 struct AssignedTickets: View {
   let candidates: [Dashboard.JiraState.Candidate]
-  let assigned: Resource<[Dashboard.JiraState.Candidate]>
+  let assigned: Cached<[Dashboard.JiraState.Candidate]>
   let empty: String?
   let folds: Folds
 

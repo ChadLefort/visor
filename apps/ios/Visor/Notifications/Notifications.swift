@@ -214,7 +214,7 @@ enum Notifications {
         delivered.map { ($0.request.identifier, $0.request.content.userInfo) }, cleared: Set(ids)))
   }
 
-  // oxlint-disable-next-line visor/comments
+  // oxlint-disable-next-line visor/comments -- iOS may hold silent pushes back
   // iOS may hold silent pushes back, so coming to the front takes away what was cleared meanwhile.
   static func syncCleared(on client: VisorClient?) async {
     await removeCleared((try? await client?.clearedNotices()) ?? [])

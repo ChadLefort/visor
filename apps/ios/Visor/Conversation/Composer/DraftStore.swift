@@ -48,7 +48,9 @@ final class DraftStore {
   static let shared = DraftStore()
 
   private static let storageKey = "visor.composer.drafts"
-  private static let writePause: Duration = .milliseconds(500)
+  // oxlint-disable-next-line visor/comments -- SwiftUI redraws every reader of a stored setting on any defaults write
+  /// Typing writes once it pauses: each write to the defaults redraws every view that reads a stored setting.
+  private static let writePause: Duration = .seconds(1)
 
   // oxlint-disable-next-line visor/comments -- iOS ends a backgrounded app without notice
   // The last moment the app is sure to run: a phone's app is ended in the background without a word, and a Mac's
@@ -131,8 +133,7 @@ final class DraftStore {
   }
 
   private func persistSoon() {
-    guard writing == nil else { return }
-
+    writing?.cancel()
     writing = Task {
       try? await Task.sleep(for: Self.writePause)
 

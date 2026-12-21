@@ -7,27 +7,34 @@ struct ProgressPanel: View {
   let addRun: () -> Void
 
   var body: some View {
-    let todos = snapshot.todos ?? []
+    #if os(macOS)
+      MacProgressPanel(snapshot: snapshot, close: close, addRun: addRun)
+    #else
+      let todos = snapshot.todos ?? []
 
-    ScrollView {
-      VStack(alignment: .leading, spacing: 14) {
-        HStack {
-          Label("Checklist", systemImage: "checklist").font(.subheadline.weight(.semibold)).foregroundStyle(
-            Palette.muted)
-          Text("\(todos.filter(\.done).count)/\(todos.count)").font(.caption.weight(.semibold)).padding(.horizontal, 7)
+      ScrollView {
+        VStack(alignment: .leading, spacing: 14) {
+          HStack {
+            Label("Checklist", systemImage: "checklist").font(.subheadline.weight(.semibold)).foregroundStyle(
+              Palette.muted)
+            Text("\(todos.filter(\.done).count)/\(todos.count)").font(.caption.weight(.semibold)).padding(
+              .horizontal, 7
+            )
             .padding(.vertical, 2)
             .background(Palette.panelLight, in: .capsule)
-          Spacer()
-          Button("Close", systemImage: "chevron.up", action: close).labelStyle(.iconOnly).foregroundStyle(Palette.muted)
-        }
+            Spacer()
+            Button("Close", systemImage: "chevron.up", action: close).labelStyle(.iconOnly).foregroundStyle(
+              Palette.muted)
+          }
 
-        ProgressSections(snapshot: snapshot, addRun: addRun)
+          ProgressSections(snapshot: snapshot, addRun: addRun)
+        }
+        .padding(18)
       }
-      .padding(18)
-    }
-    .frame(maxHeight: 460)
-    .fixedSize(horizontal: false, vertical: true)
-    .glassEffect(Palette.glass, in: .rect(cornerRadius: 24))
+      .frame(maxHeight: 460)
+      .fixedSize(horizontal: false, vertical: true)
+      .glassEffect(Palette.glass, in: .rect(cornerRadius: 24))
+    #endif
   }
 }
 
@@ -208,6 +215,7 @@ struct RunRow: View {
       .detailSheet(isPresented: $moving) { MoveRunSheet(run: run) }
       .buttonStyle(.glass)
       .buttonBorderShape(.circle)
+      .hint("More")
     }
     .detailSheet(isPresented: $carrying) { CarryOnSheet(run: run) }
   }
@@ -332,9 +340,11 @@ struct TicketDetailsView: View {
     .sheet(isPresented: $linking) { ChatLinkPicker().environment(model) }
     .sheet(item: $artifact) { ArtifactViewer(id: $0.id).environment(model) }
     .task {
-      external = try? await model.client?.links(of: ticket.key)
+      if let client = model.client {
+        external = try? await app.queries(for: client).fetch(ChatsService.links(of: ticket.key))
+      }
     }
-    .task { if inApp { await app.sites.load(app.client) } }
+    .task { if inApp { await app.sites.load(app.queries) } }
     .listScreen()
     .inlineBarTitle()
   }

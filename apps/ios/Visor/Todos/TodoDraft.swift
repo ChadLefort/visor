@@ -14,7 +14,6 @@ final class TodoDraft {
   var linking = false
   private(set) var starting = false
   let events = Resource<[VisorEvent]>()
-  let settings = Resource<SettingsSnapshot>()
 
   init(todo: OwnerTodo) {
     self.todo = todo
@@ -106,7 +105,9 @@ extension AppModel {
   }
 
   func toggle(_ todo: OwnerTodo) {
-    perform(todo.done ? "Couldn't reopen the todo" : "Couldn't complete the todo") { try await $0.toggle(todo) }
+    Task {
+      await attempt(todo.done ? "Couldn't reopen the todo" : "Couldn't complete the todo", TodosService.toggle(todo))
+    }
   }
 }
 
@@ -146,7 +147,8 @@ struct TodoEditorSections: View {
 
     if !draft.todo.done {
       TodoStartSection(
-        start: $draft.start, links: draft.links, workflows: WorkflowName.all(draft.settings.value?.settings ?? [:]))
+        start: $draft.start, links: draft.links,
+        workflows: WorkflowName.all(app.queries[SettingsService.snapshot].value?.settings ?? [:]))
 
       Section {
         Button {
@@ -194,7 +196,7 @@ private struct TodoDrafting: ViewModifier {
         .sheet(isPresented: $draft.linking) { TodoLinkPicker(draft: draft) }
       #endif
       .task { await draft.loadEvents(app) }
-      .task { await draft.settings.load(app.client) { try await $0.settings() } }
+      .task { await app.queries[SettingsService.snapshot].watch() }
   }
 }
 

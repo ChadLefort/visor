@@ -1,17 +1,92 @@
 import SwiftUI
 import VisorKit
 
-enum ConversationPrompt: String, Identifiable {
+enum ConversationPrompt: String, Identifiable, CaseIterable {
   case rename, remove, removeWithRuns, deleteTask, snooze
 
   var id: String { rawValue }
+
+  var anchored: Bool { self == .rename || self == .snooze }
+}
+
+@Observable @MainActor
+final class ConversationPromptHost {
+  var item: Ticket?
+  var prompt: ConversationPrompt?
+
+  func ask(_ prompt: ConversationPrompt, for item: Ticket) {
+    self.item = item
+    self.prompt = prompt
+  }
+}
+
+extension EnvironmentValues {
+  @Entry var conversationPromptHost: ConversationPromptHost?
 }
 
 extension View {
+  func conversationPromptHost(removed: @escaping () -> Void = {}) -> some View {
+    modifier(ConversationPromptHostView(removed: removed))
+  }
+
+  func conversationPromptHost(_ host: ConversationPromptHost, removed: @escaping () -> Void = {}) -> some View {
+    environment(\.conversationPromptHost, host)
+      .background { ConversationPromptPresenter(host: host, removed: removed) }
+  }
+
   func conversationPrompts(
     _ item: Ticket, prompt: Binding<ConversationPrompt?>, removed: @escaping () -> Void = {}
   ) -> some View {
     modifier(ConversationPrompts(item: item, prompt: prompt, removed: removed))
+      .modifier(AnchoredConversationPrompts(item: item, prompt: prompt))
+  }
+
+  // oxlint-disable-next-line visor/comments -- a popover points at the view it is attached to
+  /// A row the shared host can ask about: rename and snooze open as popovers on this row, attached only while the host
+  /// holds its item, so idle rows carry no presentation.
+  func conversationPromptAnchor(_ item: Ticket) -> some View {
+    modifier(ConversationPromptAnchor(item: item))
+  }
+}
+
+private struct ConversationPromptAnchor: ViewModifier {
+  @Environment(\.conversationPromptHost) private var host
+  let item: Ticket
+
+  func body(content: Content) -> some View {
+    let anchored = content.background {
+      if let host, host.item?.key == item.key, host.prompt?.anchored == true {
+        AnchoredPromptPresenter(host: host)
+      }
+    }
+
+    #if os(macOS) && DEBUG
+      // oxlint-disable-next-line visor/comments -- -VisorShow is passed by the screenshot scripts
+      // For screenshots, `-VisorShow "prompt rename <key>"` (or snooze) asks about that row as its menu would.
+      if let prompt = Self.captured, DemoMode.panel == "prompt \(prompt.rawValue) \(item.key)" {
+        anchored.showsForCapture("prompt \(prompt.rawValue) \(item.key)") { host?.ask(prompt, for: item) }
+      } else {
+        anchored
+      }
+    #else
+      anchored
+    #endif
+  }
+
+  #if os(macOS) && DEBUG
+    private static let captured = DemoMode.panel.flatMap { name in
+      ConversationPrompt.allCases.first { name.hasPrefix("prompt \($0.rawValue) ") }
+    }
+  #endif
+}
+
+private struct AnchoredPromptPresenter: View {
+  @Bindable var host: ConversationPromptHost
+
+  var body: some View {
+    Color.clear
+      .allowsHitTesting(false)
+      .modifier(AnchoredConversationPrompts(item: host.item, prompt: $host.prompt))
   }
 }
 
@@ -44,16 +119,36 @@ enum RemovalWords {
   }
 }
 
+private struct ConversationPromptHostView: ViewModifier {
+  let removed: () -> Void
+  @State private var host = ConversationPromptHost()
+
+  func body(content: Content) -> some View {
+    content.conversationPromptHost(host, removed: removed)
+  }
+}
+
+private struct ConversationPromptPresenter: View {
+  @Bindable var host: ConversationPromptHost
+  let removed: () -> Void
+
+  var body: some View {
+    Color.clear
+      .allowsHitTesting(false)
+      .modifier(ConversationPrompts(item: host.item, prompt: $host.prompt, removed: removed))
+  }
+}
+
 private struct ConversationPrompts: ViewModifier {
   @Environment(AppModel.self) private var app
-  let item: Ticket
+  let item: Ticket?
   @Binding var prompt: ConversationPrompt?
   let removed: () -> Void
   @State private var deleting: LocalTask?
 
   private func showing(_ which: ConversationPrompt) -> Binding<Bool> {
     Binding(
-      get: { prompt == which },
+      get: { item != nil && prompt == which },
       set: { shown in
         if !shown, prompt == which { prompt = nil }
       })
@@ -62,15 +157,16 @@ private struct ConversationPrompts: ViewModifier {
   func body(content: Content) -> some View {
     content
       .onChange(of: prompt) { _, next in
-        deleting = next == .deleteTask ? app.dashboard?.localTask(item.key) : nil
+        deleting = next == .deleteTask ? item.flatMap { app.dashboard?.localTask($0.key) } : nil
       }
-      .choiceSheet(isPresented: showing(.rename), arrowEdge: .top) {
-        InputSheet("Rename chat", text: item.summary, placeholder: "Title") { app.rename(item.key, to: $0) }
-      }
-      .confirmationDialog(RemovalWords.title(item), isPresented: showing(.remove), titleVisibility: .visible) {
-        Button("Remove", role: .destructive) {
-          app.remove(item.key)
-          removed()
+      .confirmationDialog(
+        item.map(RemovalWords.title) ?? "", isPresented: showing(.remove), titleVisibility: .visible
+      ) {
+        if let item {
+          Button("Remove", role: .destructive) {
+            app.remove(item.key)
+            removed()
+          }
         }
       } message: {
         Text(RemovalWords.outcome)
@@ -91,9 +187,34 @@ private struct ConversationPrompts: ViewModifier {
           Text("The task changed. Cancel and review it before deleting.")
         }
       }
-      .sheet(isPresented: showing(.removeWithRuns)) { RemoveWithRunsSheet(item: item, removed: removed) }
+      .sheet(isPresented: showing(.removeWithRuns)) {
+        if let item { RemoveWithRunsSheet(item: item, removed: removed) }
+      }
+  }
+}
+
+private struct AnchoredConversationPrompts: ViewModifier {
+  @Environment(AppModel.self) private var app
+  let item: Ticket?
+  @Binding var prompt: ConversationPrompt?
+
+  private func showing(_ which: ConversationPrompt) -> Binding<Bool> {
+    Binding(
+      get: { item != nil && prompt == which },
+      set: { shown in
+        if !shown, prompt == which { prompt = nil }
+      })
+  }
+
+  func body(content: Content) -> some View {
+    content
+      .choiceSheet(isPresented: showing(.rename), arrowEdge: .top) {
+        if let item {
+          InputSheet("Rename chat", text: item.summary, placeholder: "Title") { app.rename(item.key, to: $0) }
+        }
+      }
       .choiceSheet(isPresented: showing(.snooze), arrowEdge: .top) {
-        SnoozeTimePicker(key: item.key)
+        if let item { SnoozeTimePicker(key: item.key) }
       }
   }
 }

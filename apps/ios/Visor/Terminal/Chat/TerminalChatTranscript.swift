@@ -157,7 +157,7 @@ struct TerminalChatTranscript: View {
           HStack(spacing: 14) {
             Text("Queued").foregroundStyle(Palette.dim)
 
-            // oxlint-disable-next-line visor/comments
+            // oxlint-disable-next-line visor/comments -- the server's send-now sends the whole queue
             // Send now sends everything queued, so the control shows once, by the last.
             if snapshot.canSendNow == true && queued.id == snapshot.waiting.last?.id {
               Button("Send now", action: onSendNow).foregroundStyle(Palette.accent)

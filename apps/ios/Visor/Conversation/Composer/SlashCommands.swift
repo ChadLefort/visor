@@ -22,7 +22,7 @@ extension SlashCommand {
 }
 
 struct ComposerCommandSources {
-  let skills: [SkillInfo]
+  let skills: [Capabilities.Skill]
   let links: TicketLinks?
   let openURL: OpenURLAction
   let btw: (String) -> Void
@@ -141,6 +141,10 @@ enum SlashCommands {
 
     commands.append(.init("resume") { _ in app.paletteOpen = true })
 
+    #if os(macOS)
+      if app.viewing == nil { commands.append(vim(app: app)) }
+    #endif
+
     if let voice = sources.voice {
       let words = SlashCommandWords.of("voice")?.description ?? ""
 
@@ -156,9 +160,25 @@ enum SlashCommands {
     model: ModelOption?, thinking now: ThinkingLevel, app: AppModel, setModel: @escaping (ModelOption) -> Void,
     setThinking: @escaping (ThinkingLevel) -> Void
   ) -> [SlashCommand] {
-    [thinking(levels: model?.thinkingLevels ?? [], now: now, app: app, set: setThinking)]
+    var commands =
+      [thinking(levels: model?.thinkingLevels ?? [], now: now, app: app, set: setThinking)]
       + self.model(now: model?.shortName, app: app, set: setModel)
+
+    #if os(macOS)
+      if app.viewing == nil { commands.append(vim(app: app)) }
+    #endif
+
+    return commands
   }
+
+  #if os(macOS)
+    @MainActor
+    private static func vim(app: AppModel) -> SlashCommand {
+      .init("vim") { _ in
+        Task { await Keyboard.shared.setVim(!Keyboard.shared.preferences.vim, app: app) }
+      }
+    }
+  #endif
 
   @MainActor
   static func terminal(
@@ -229,18 +249,16 @@ enum SlashCommands {
 
   @MainActor
   private static func showThinking(_ on: Bool?, app: AppModel) {
-    guard let client = app.client else { return }
-
     Task {
       let store = SettingsStore()
 
       do {
-        await store.load(client)
+        await store.load(app.queries)
 
         let next = on ?? !(store.value(.showThinking)?.bool ?? false)
 
         try await store.write(
-          client, now: next ? [.showThinking: .bool(true)] : [:], remove: next ? [] : [.showThinking])
+          app.queries, now: next ? [.showThinking: .bool(true)] : [:], remove: next ? [] : [.showThinking])
       } catch {
         app.failure = "Couldn't change whether chats show thinking: \(error.localizedDescription)"
       }
@@ -263,43 +281,55 @@ enum SlashCommands {
 }
 
 struct ComposerMenus: View {
-  @Binding var text: String
+  let textSource: ComposerTextSource
   let commands: [SlashCommand]
   let mentions: MentionSearch?
   var focused = true
   @State private var chosen = 0
   @State private var closedAt: String?
 
+  init(textSource: ComposerTextSource, commands: [SlashCommand], mentions: MentionSearch?, focused: Bool = true) {
+    self.textSource = textSource
+    self.commands = commands
+    self.mentions = mentions
+    self.focused = focused
+  }
+
+  init(text: Binding<String>, commands: [SlashCommand], mentions: MentionSearch?, focused: Bool = true) {
+    self.init(textSource: .binding(text), commands: commands, mentions: mentions, focused: focused)
+  }
+
   var body: some View {
+    let text = textSource.text
     let matches = SlashMatching.matching(text, in: commands, name: \.name, searchOnly: \.searchOnly)
 
     if closedAt == text {
       EmptyView()
     } else if !matches.isEmpty {
-      SlashPanel(commands: matches, chosen: chosen, note: note, pick: pick)
+      SlashPanel(commands: matches, chosen: chosen, note: note(for: text), pick: pick)
         .menuKeys(focused: focused, count: matches.count, chosen: $chosen) {
           pick(matches[$0])
         } close: {
-          closedAt = text
+          closedAt = textSource.text
         }
         .onChange(of: matches.map(\.id)) { chosen = 0 }
-    } else if let mentions, let query = MentionSearch.query(in: text) {
+    } else if let mentions, MenuKeys.allowsMentions, let query = MentionSearch.query(in: text) {
       let options = mentions.ordered
       let highlighted = MenuKeys.highlights && options.indices.contains(chosen) ? options[chosen].id : nil
 
       MentionPanel(search: mentions, chosen: highlighted) { token in
-        text = MentionSearch.replacing(query: query, in: text, with: token)
+        textSource.setText(MentionSearch.replacing(query: query, in: textSource.text, with: token))
       }
       .menuKeys(focused: focused, count: options.count, chosen: $chosen) {
-        text = MentionSearch.replacing(query: query, in: text, with: options[$0].token)
+        textSource.setText(MentionSearch.replacing(query: query, in: textSource.text, with: options[$0].token))
       } close: {
-        closedAt = text
+        closedAt = textSource.text
       }
       .onChange(of: options.map(\.id)) { chosen = 0 }
     }
   }
 
-  private var note: String? {
+  private func note(for text: String) -> String? {
     let query = text.dropFirst()
 
     return query.isEmpty ? nil : "Matching “\(query)”"
@@ -308,9 +338,9 @@ struct ComposerMenus: View {
   private func pick(_ command: SlashCommand) {
     if command.argument == nil {
       command.run("")
-      text = ""
+      textSource.setText("")
     } else {
-      text = command.text + " "
+      textSource.setText(command.text + " ")
     }
   }
 }
@@ -349,6 +379,7 @@ private struct SlashPanel: View {
     }
     .frame(maxHeight: 300)
     .fixedSize(horizontal: false, vertical: true)
+    .scrollEdgeFades()
     .composerMenuChrome("Commands", note: note, returns: "run")
   }
 }

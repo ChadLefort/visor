@@ -233,6 +233,7 @@ struct DictationBar: View {
             .foregroundStyle(Palette.muted)
             .frame(width: 36, height: 36)
             .background(Palette.panelLight, in: .circle)
+            .hint("Cancel dictation")
 
           Button("Finish dictation", systemImage: "checkmark") { dictation.finish() }
             .labelStyle(.iconOnly)
@@ -240,6 +241,7 @@ struct DictationBar: View {
             .foregroundStyle(Palette.onAccent)
             .frame(width: 36, height: 36)
             .background(Palette.accent, in: .circle)
+            .hint("Finish dictation")
         }
         .transition(Motion.handOff)
       }

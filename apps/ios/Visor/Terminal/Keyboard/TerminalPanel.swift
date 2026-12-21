@@ -4,7 +4,6 @@ import VisorKit
 struct TerminalSnippetsPanel: View {
   @Environment(AppModel.self) private var app
   let host: TerminalHost
-  @State private var snippets = TerminalSnippets.shared
   @AppStorage(TerminalSettings.panelTab) private var tab: TerminalPanelTab = .shell
   @State private var adding: TerminalSnippet.Group?
 
@@ -46,7 +45,7 @@ struct TerminalSnippetsPanel: View {
       .padding(.horizontal, 2)
 
       if let group = shown.group {
-        PanelGrid(items: snippets.members(of: group)) { tile($0) }
+        PanelGrid(items: app.terminals.snippets.members(of: group)) { tile($0) }
       } else if case .rex(let workspace) = host.place {
         RexTiles(workspace: workspace)
       }
@@ -62,8 +61,8 @@ struct TerminalSnippetsPanel: View {
     .padding(14)
     .glassEffect(Palette.glass, in: .rect(cornerRadius: 30))
     .padding(.horizontal, 8)
-    .sheet(item: $adding) { group in SnippetsSheet(adding: group) }
-    .task { await TerminalAgents.shared.load(host.client) }
+    .sheet(item: $adding) { group in SnippetsSheet(snippets: app.terminals.snippets, adding: group) }
+    .task { await app.terminals.agents.load(host.client) }
   }
 
   private var shown: TerminalPanelTab { host.panelTabs.contains(tab) ? tab : .shell }

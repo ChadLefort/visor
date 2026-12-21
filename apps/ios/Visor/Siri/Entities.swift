@@ -56,7 +56,7 @@ nonisolated struct ConversationQuery: EntityStringQuery, IndexedEntityQuery {
   func entities(for identifiers: [String]) async throws -> [ConversationEntity] {
     var dashboard = try await SiriData.dashboard()
 
-    // oxlint-disable-next-line visor/comments
+    // oxlint-disable-next-line visor/comments -- Shortcuts chains intents faster than the dashboard streams
     // A chat another intent just started, as a Shortcut chains them, isn't in the streamed dashboard yet.
     if identifiers.contains(where: { dashboard.conversation($0) == nil }) {
       dashboard = try await SiriData.dashboard(fresh: true)

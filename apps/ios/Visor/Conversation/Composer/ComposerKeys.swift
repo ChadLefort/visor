@@ -2,6 +2,13 @@ import SwiftUI
 
 enum MenuKeys {
   static let highlights = false
+  static let allowsMentions = true
+}
+
+struct ComposerVimBadge: View {
+  let focused: Bool
+
+  var body: some View { EmptyView() }
 }
 
 extension View {
@@ -11,5 +18,10 @@ extension View {
     self
   }
 
-  func composerKeys(focused: Bool, canSend: Bool, send: @escaping () -> Void) -> some View { self }
+  func composerKeys(
+    focused: Bool, shell: Bool = false, canSend: Bool, send: @escaping () -> Void, leave: @escaping () -> Void = {},
+    removeLastClip: @escaping () -> Bool = { false }
+  ) -> some View {
+    self
+  }
 }

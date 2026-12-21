@@ -6,7 +6,7 @@ struct Composer: View {
   @Environment(AppModel.self) private var app
   @Environment(ConversationModel.self) private var model
   @Environment(\.openURL) private var openURL
-  @Binding var text: String
+  let source: ComposerTextSource
   var focused: FocusState<Bool>.Binding
   @Binding var open: Bool
   @Binding var images: [ImageAttachment]
@@ -20,14 +20,47 @@ struct Composer: View {
   @State private var linking = false
   @State private var mentions = MentionSearch()
   @State private var dictation = Dictation()
-  @State private var skills: [SkillInfo] = []
   @State private var links: TicketLinks?
   @State private var showsContext = false
   @State private var sendingPicks = false
   @State private var held = false
+  @State private var hold = ComposerHold()
+
+  init(
+    buffer: ComposerTextBuffer, focused: FocusState<Bool>.Binding, open: Binding<Bool>,
+    images: Binding<[ImageAttachment]>, atLatest: Bool = true, toLatest: @escaping () -> Void = {},
+    voice: ChatVoiceSwitch? = nil, onBtw: @escaping (String) -> Void
+  ) {
+    source = .buffer(buffer)
+    self.focused = focused
+    _open = open
+    _images = images
+    self.atLatest = atLatest
+    self.toLatest = toLatest
+    self.voice = voice
+    self.onBtw = onBtw
+  }
+
+  init(
+    text: Binding<String>, focused: FocusState<Bool>.Binding, open: Binding<Bool>,
+    images: Binding<[ImageAttachment]>, atLatest: Bool = true, toLatest: @escaping () -> Void = {},
+    voice: ChatVoiceSwitch? = nil, onBtw: @escaping (String) -> Void
+  ) {
+    source = .binding(text)
+    self.focused = focused
+    _open = open
+    _images = images
+    self.atLatest = atLatest
+    self.toLatest = toLatest
+    self.voice = voice
+    self.onBtw = onBtw
+  }
 
   var body: some View {
-    VStack(spacing: ComposerLook.stack) { content }
+    hold.take = { held = true }
+    hold.release = release
+
+    return VStack(spacing: ComposerLook.stack) { content }
       .padding(ComposerLook.outer)
       .animation(ComposerLook.opening, value: open)
       .animation(.snappy, value: atLatest)
@@ -39,12 +72,12 @@ struct Composer: View {
 
         rest()
       }
-      .onChange(of: text) { before, typed in
-        if !typed.isEmpty { open = true }
+      .onChange(of: source.isEmpty) { wasEmpty, isEmpty in
+        if !isEmpty { open = true }
 
-        if !shell, before.isEmpty, typed.hasPrefix("!") {
+        if !shell, wasEmpty, !isEmpty, source.text.hasPrefix("!") {
           shell = true
-          text = String(typed.dropFirst())
+          source.setText(String(source.text.dropFirst()))
         }
       }
       .onChange(of: model.quote) { _, quote in
@@ -58,7 +91,17 @@ struct Composer: View {
         #if DEBUG
           // oxlint-disable-next-line visor/comments -- -VisorShow is passed by the screenshot capture script
           // `-VisorShow` with the composer's own name, or one of its chips' or popovers' names, opens it first.
-          .task { if Self.captured.contains(DemoMode.panel ?? "") { compose() } }
+          .task {
+            let panel = DemoMode.panel ?? ""
+
+            if Self.captured.contains(panel) { compose() }
+
+            if ComposerClipDemo.panels.contains(panel) {
+              ComposerClipDemo.seed(
+                panel: panel, conversation: model.key, files: &files, images: &images, quote: &model.quote)
+              compose()
+            }
+          }
           .showsForCapture("composer-link") { linking = true }
         #endif
       #else
@@ -68,16 +111,16 @@ struct Composer: View {
         }
       #endif
       .onDisappear { dictation.cancel() }
-      .task(id: MentionSearch.query(in: text)) {
-        if let query = MentionSearch.query(in: text) {
+      .task(id: source.mentionQuery) {
+        if let query = source.mentionQuery {
           await mentions.search(
             query, app: app, client: model.client, directory: model.ticket?.workspace ?? model.ticket?.repository,
             ticket: model.ticket?.key)
         }
       }
-      .task(id: model.client?.server.origin) { await loadSkills() }
-      .task(id: linksKey) { await loadLinks() }
-      .environment(\.composerHold, ComposerHold(take: { held = true }, release: release))
+      .task(id: model.client?.server.origin) { await capabilities?.load() }
+      .task(id: linksKey) { if model.ticket != nil { await loadLinks() } }
+      .environment(\.composerHold, hold)
   }
 
   #if os(macOS) && DEBUG
@@ -98,7 +141,7 @@ struct Composer: View {
   }
 
   private var drafting: Bool {
-    !text.isEmpty || !images.isEmpty || !files.isEmpty || model.quote != nil || (picks.waiting && !sendingPicks)
+    !source.isEmpty || !images.isEmpty || !files.isEmpty || model.quote != nil || (picks.waiting && !sendingPicks)
   }
 
   private var picks: ComposerPicks { ComposerPicks(conversation: model.key) }
@@ -125,7 +168,7 @@ struct Composer: View {
       compose()
     } dictate: {
       compose()
-      dictation.start(into: $text)
+      dictation.start(into: source.binding)
     }
   }
 
@@ -133,7 +176,7 @@ struct Composer: View {
   private var above: some View {
     if ComposerLook.menusInStack { menus }
 
-    if !files.isEmpty {
+    if !ComposerLook.clipsInTray, !files.isEmpty {
       ComposerChips {
         ForEach(files) { file in
           Button {
@@ -144,38 +187,75 @@ struct Composer: View {
         }
       }
     }
-
-    if !shell { picks.chips }
   }
 
-  private var menus: some View {
-    ComposerMenus(
-      text: $text, commands: !shell && SlashMatching.isQuery(text) ? commands : [], mentions: shell ? nil : mentions,
-      focused: focused.wrappedValue)
+  @ViewBuilder private var menus: some View {
+    if !shell && (source.isSlashQuery || source.mentionQuery != nil) {
+      ComposerMenus(
+        textSource: source, commands: source.isSlashQuery ? commands : [], mentions: mentions,
+        focused: focused.wrappedValue)
+    }
   }
 
   private var card: some View {
-    let canSend =
-      !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !images.isEmpty || !files.isEmpty
-      || (!shell && picks.waiting && !sendingPicks)
+    let hasClips =
+      !images.isEmpty || !files.isEmpty || (picks.waiting && !sendingPicks)
+      || (ComposerLook.clipsInTray && model.quote != nil)
+    let canSend = source.hasContent || (!shell && hasClips)
 
     return ComposerCard(
-      text: $text, focused: focused, placeholder: placeholder, mode: shell ? .shell : .message, dictation: dictation,
-      canSend: canSend, working: model.working, attach: { attaching = true }, tray: tray,
+      textSource: source, focused: focused, placeholder: placeholder, mode: shell ? .shell : .message,
+      dictation: dictation, canSend: canSend, working: model.working, attach: { attaching = true }, tray: tray,
       chips: shell || model.agent != nil ? chips : nil, send: submit, stop: model.stopTurn,
-      slim: !open && !drafting && !dictation.active
+      slim: !open && !drafting && !dictation.active,
+      removeLastClip: removeLastClip
     )
     .composerMenus(menus)
   }
 
   private var tray: AttachmentTray? {
-    guard !images.isEmpty || model.quote != nil else { return nil }
+    let trayFiles = ComposerLook.clipsInTray && !shell ? files : []
+    let trayPicks = ComposerLook.clipsInTray && !shell && !sendingPicks ? picks.clips : []
+    let trayImages = ComposerLook.clipsInTray && shell ? [] : images
+    let trayQuote = ComposerLook.clipsInTray && shell ? nil : model.quote
+
+    guard !trayImages.isEmpty || trayQuote != nil || !trayFiles.isEmpty || !trayPicks.isEmpty else { return nil }
 
     return AttachmentTray(
-      items: images.enumerated().map { AttachmentThumb(id: "image-\($0.offset)", picture: .encoded($0.element)) },
-      remove: { images.remove(at: $0) },
+      items: trayImages.enumerated().map { AttachmentThumb(id: "image-\($0.offset)", picture: .encoded($0.element)) },
+      remove: { index in withAnimation(ComposerLook.clipChange) { _ = images.remove(at: index) } },
       markUp: { if images.indices.contains($0) { images[$0] = $1 } },
-      comment: model.quote.map { quote in AttachedComment(text: quote) { model.quote = nil } })
+      comment: trayQuote.map { quote in
+        AttachedComment(text: quote) { withAnimation(ComposerLook.clipChange) { model.quote = nil } }
+      },
+      files: trayFiles,
+      removeFile: { file in withAnimation(ComposerLook.clipChange) { files.removeAll { $0.id == file.id } } },
+      picks: trayPicks)
+  }
+
+  private func removeLastClip() -> Bool {
+    guard ComposerLook.clipsInTray, !shell else { return false }
+
+    return withAnimation(ComposerLook.clipChange) {
+      if !sendingPicks, picks.removeLast() { return true }
+
+      if !files.isEmpty {
+        files.removeLast()
+        return true
+      }
+
+      if !images.isEmpty {
+        images.removeLast()
+        return true
+      }
+
+      if model.quote != nil {
+        model.quote = nil
+        return true
+      }
+
+      return false
+    }
   }
 
   private var commands: [SlashCommand] {
@@ -186,13 +266,11 @@ struct Composer: View {
         voice: voice))
   }
 
-  private func loadSkills() async {
-    let found = try? await model.client?.skills()
-
-    guard !Task.isCancelled else { return }
-
-    skills = found ?? []
+  private var capabilities: Cached<Capabilities>? {
+    model.client.map { app.queries(for: $0)[CapabilitiesService.capabilities] }
   }
+
+  private var skills: [Capabilities.Skill] { capabilities?.value?.skills ?? [] }
 
   private var linksKey: [String?] {
     let ticket = model.ticket
@@ -203,7 +281,9 @@ struct Composer: View {
   }
 
   private func loadLinks() async {
-    let linked = try? await model.client?.links(of: model.key)
+    guard let client = model.client else { return }
+
+    let linked = try? await app.queries(for: client).fetch(ChatsService.links(of: model.key))
 
     guard !Task.isCancelled else { return }
 
@@ -240,19 +320,19 @@ struct Composer: View {
   }
 
   private func submit() {
-    let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    let trimmed = source.text.trimmingCharacters(in: .whitespacesAndNewlines)
 
     if dictation.active { dictation.cancel() }
 
     if shell {
       model.runShell(trimmed)
-      text = ""
+      source.setText("")
 
       return
     }
 
     if SlashCommands.run(trimmed, in: commands) {
-      text = ""
+      source.setText("")
 
       return
     }
@@ -278,19 +358,29 @@ struct Composer: View {
       if delivered { message.sent() }
     }
     model.quote = nil
-    text = ""
+    source.setText("")
     images = []
     files = []
   }
 }
 
-struct ComposerHold {
-  var take: () -> Void = {}
-  var release: (_ refocus: Bool) -> Void = { _ in }
+@MainActor
+final class ComposerHold: Equatable {
+  var take: () -> Void
+  var release: (_ refocus: Bool) -> Void
+
+  init(take: @escaping () -> Void = {}, release: @escaping (_ refocus: Bool) -> Void = { _ in }) {
+    self.take = take
+    self.release = release
+  }
+
+  static let idle = ComposerHold()
+
+  static func == (lhs: ComposerHold, rhs: ComposerHold) -> Bool { lhs === rhs }
 }
 
 extension EnvironmentValues {
-  @Entry var composerHold = ComposerHold()
+  @Entry var composerHold = ComposerHold.idle
 }
 
 struct OfferedReplies: View {
@@ -316,7 +406,7 @@ struct LatestButton: View {
     }
     .foregroundStyle(Palette.text)
     .glassEffect(Palette.glass.interactive(), in: .circle)
-    .accessibilityLabel("Latest message")
+    .hint("Latest message")
     .transition(.scale.combined(with: .opacity))
   }
 }

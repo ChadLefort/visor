@@ -1,4 +1,3 @@
-import AuthenticationServices
 import SwiftUI
 import VisorKit
 
@@ -9,6 +8,9 @@ struct SignInView: View {
   @State private var password = ""
   @State private var working = false
   @State private var browserWorking: MobileSignInMethod?
+  #if os(macOS)
+    @State private var browserTask: Task<Void, Never>?
+  #endif
   @State private var error: String?
   @State private var browserNote: String?
   @State private var scanning = false
@@ -48,6 +50,7 @@ struct SignInView: View {
     }
     .animation(.snappy, value: app.pendingTwoFactor != nil)
     .scrollDismissesKeyboard(.interactively)
+    .scrollEdgeFades()
     .screenBackground()
     // What was scanned is offered once the sheet is gone, as its question can't show over the sheet.
     .sheet(isPresented: $scanning, onDismiss: offerScanned) { PairingScannerSheet { scanned = $0 } }
@@ -57,7 +60,13 @@ struct SignInView: View {
       nearby.start()
     }
     .task(id: resolvedServer) { await probeAuthMethods(for: resolvedServer) }
-    .onDisappear { nearby.stop() }
+    .onDisappear {
+      cancelBrowserSignIn()
+      nearby.stop()
+    }
+    .onChange(of: resolvedServer) { previous, next in
+      if previous != nil, previous != next, browserWorking != nil { cancelBrowserSignIn() }
+    }
     .onChange(of: app.wakes) { nearby.wake() }
     .onChange(of: app.pairing) { _, server in
       if let server { address = server.origin.absoluteString }
@@ -110,8 +119,7 @@ struct SignInView: View {
         }
         .frame(maxWidth: .infinity, minHeight: 30)
       }
-      .buttonStyle(.glassProminent)
-      .foregroundStyle(Palette.onAccent)
+      .signInActionStyle(tint: Palette.accent, ink: Palette.onAccent)
       .disabled(working || browserWorking != nil || resolvedServer == nil)
 
       Button {
@@ -120,7 +128,7 @@ struct SignInView: View {
         Label(PairingScannerSheet.title, systemImage: PairingScannerSheet.symbol).frame(
           maxWidth: .infinity, minHeight: 30)
       }
-      .buttonStyle(.glass)
+      .signInActionStyle()
       .disabled(working || browserWorking != nil)
 
       if app.pairing?.authority != nil {
@@ -134,27 +142,15 @@ struct SignInView: View {
 
   private func browserSection(_ methods: AuthMethods, server: Server) -> some View {
     VStack(spacing: 14) {
-      if let oidc = methods.oidc {
-        Button {
-          Task { await signInInBrowser(.oidc, server: server) }
-        } label: {
-          browserLabel(.oidc, "Sign in with \(oidc.displayName)", icon: Self.oidcIcon(for: oidc.presetKind))
+      #if os(macOS)
+        if browserWorking != nil {
+          MacBrowserWaitingCard(cancel: cancelBrowserSignIn)
+        } else {
+          browserButtons(methods, server: server)
         }
-        .buttonStyle(.glassProminent)
-        .tint(Color(hexString: oidc.color) ?? Palette.accent)
-        .foregroundStyle(Color(hexString: oidc.ink) ?? .white)
-        .disabled(working || browserWorking != nil)
-      }
-
-      if methods.passkey {
-        Button {
-          Task { await signInInBrowser(.passkey, server: server) }
-        } label: {
-          browserLabel(.passkey, "Sign in with a passkey", icon: Image(systemName: "person.badge.key"))
-        }
-        .buttonStyle(.glass)
-        .disabled(working || browserWorking != nil)
-      }
+      #else
+        browserButtons(methods, server: server)
+      #endif
 
       if let browserNote {
         Text(browserNote).font(.footnote).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
@@ -166,6 +162,32 @@ struct SignInView: View {
         Rectangle().fill(Palette.borderSubtle).frame(height: 1)
       }
       .accessibilityHidden(true)
+    }
+  }
+
+  @ViewBuilder
+  private func browserButtons(_ methods: AuthMethods, server: Server) -> some View {
+    if let oidc = methods.oidc {
+      Button {
+        startBrowserSignIn(.oidc, server: server)
+      } label: {
+        browserLabel(.oidc, "Sign in with \(oidc.displayName)", icon: Self.oidcIcon(for: oidc.presetKind))
+      }
+      .signInActionStyle(
+        tint: Color(hexString: oidc.color) ?? Palette.accent,
+        ink: Color(hexString: oidc.ink) ?? .white
+      )
+      .disabled(working || browserWorking != nil)
+    }
+
+    if methods.passkey {
+      Button {
+        startBrowserSignIn(.passkey, server: server)
+      } label: {
+        browserLabel(.passkey, "Sign in with a passkey", icon: Image(systemName: "person.badge.key"))
+      }
+      .signInActionStyle()
+      .disabled(working || browserWorking != nil)
     }
   }
 
@@ -204,6 +226,25 @@ struct SignInView: View {
   }
 
   private func seedAddressIfNeeded() {
+    #if DEBUG && os(macOS)
+      if DemoMode.panel?.hasPrefix("sign-in") == true {
+        address = BrowserSignIn.previewAddress
+        authMethods = BrowserSignIn.previewMethods
+        probedOrigin = resolvedServer?.origin
+
+        if DemoMode.panel == "sign-in-waiting", browserTask == nil {
+          browserWorking = .oidc
+          browserTask = Task {
+            await BrowserSignIn.waitForPreviewCancel()
+            browserWorking = nil
+            browserTask = nil
+          }
+        }
+
+        return
+      }
+    #endif
+
     guard address.isEmpty else { return }
 
     if let server = app.pairing ?? app.signInServer ?? app.pendingTwoFactor?.server {
@@ -212,6 +253,10 @@ struct SignInView: View {
   }
 
   private func probeAuthMethods(for server: Server?) async {
+    #if DEBUG && os(macOS)
+      if DemoMode.panel?.hasPrefix("sign-in") == true { return }
+    #endif
+
     guard let server else {
       authMethods = nil
       probedOrigin = nil
@@ -275,51 +320,53 @@ struct SignInView: View {
     working = false
   }
 
+  private func startBrowserSignIn(_ method: MobileSignInMethod, server: Server) {
+    #if os(macOS)
+      guard browserWorking == nil else { return }
+
+      browserTask = Task { await signInInBrowser(method, server: server) }
+    #else
+      Task { await signInInBrowser(method, server: server) }
+    #endif
+  }
+
+  private func cancelBrowserSignIn() {
+    #if os(macOS)
+      browserTask?.cancel()
+      browserTask = nil
+    #endif
+    browserWorking = nil
+  }
+
   private func signInInBrowser(_ method: MobileSignInMethod, server: Server) async {
-    guard let anchor = SignInBrowser.keyWindow() else {
-      error = "Couldn't open the sign-in browser window."
-
-      return
-    }
-
     browserWorking = method
     error = nil
     browserNote = nil
 
-    do {
-      let pkce = try PkceChallenge()
-      let client = VisorClient(server: server, cookie: nil)
+    let outcome = await BrowserSignIn.authenticate(method: method, server: server)
 
-      guard let startURL = client.mobileSignInURL(method, codeChallenge: pkce.challenge) else {
-        throw VisorError(status: 0, message: "Couldn't build the sign-in address.")
-      }
+    guard !Task.isCancelled else { return }
 
-      let callbackURL = try await SignInBrowser(anchor: anchor).authenticate(
-        url: startURL, callback: .https(host: MobileAuthCallback.host, path: MobileAuthCallback.path))
-
-      switch MobileAuthCallback(callbackURL) {
-      case .claim(let claim):
-        try await app.signInWithClaim(server: server, claim: claim, codeVerifier: pkce.verifier)
-      case .error(let code):
-        throw VisorError(status: 0, message: MobileAuthCallback.errorMessage(for: code))
-      case nil:
-        throw VisorError(status: 0, message: "Visor didn't return a sign-in claim. Try again.")
-      }
-    } catch let authError as ASWebAuthenticationSessionError where authError.code == .canceledLogin {
-      if server.authority != nil {
-        browserNote =
-          "\(SignInBrowser.browserName) didn't trust this self-signed LAN certificate. \(SignInBrowser.trustAdvice), or sign in with your password."
-      }
-    } catch {
-      if SignInBrowser.isCertificateError(error) {
-        self.error =
-          "\(SignInBrowser.browserName) doesn't trust this self-signed LAN certificate. \(SignInBrowser.trustAdvice), or sign in with your password."
-      } else {
+    switch outcome {
+    case .claim(let claim, let verifier):
+      do {
+        try await app.signInWithClaim(server: server, claim: claim, codeVerifier: verifier)
+      } catch {
         self.error = error.localizedDescription
       }
+    case .cancelled(let note):
+      browserNote = note
+    case .failed(let message, let note):
+      error = message
+      browserNote = note
     }
 
+    guard !Task.isCancelled else { return }
+
     browserWorking = nil
+    #if os(macOS)
+      browserTask = nil
+    #endif
   }
 
   private static func oidcIcon(for preset: OidcPreset) -> Image {
@@ -330,7 +377,7 @@ struct SignInView: View {
     case .keycloak: Image(systemName: "key.fill")
     case .zitadel: Image(systemName: "checkmark.shield.fill")
     case .okta: Image(systemName: "circle.inset.filled")
-    case .google: Image(systemName: "globe")
+    case .google: BrandMark.google.image
     case .github: BrandMark.github.image
     case .microsoft: Image(systemName: "square.grid.2x2.fill")
     case .custom: Image(systemName: "person.badge.shield.checkmark.fill")

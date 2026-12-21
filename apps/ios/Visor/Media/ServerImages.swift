@@ -19,15 +19,37 @@ enum ServerImages {
     return cache
   }()
 
+  private static var inFlight: [NSString: Task<PlatformImage?, Never>] = [:]
+
+  static func cached(_ path: String, from client: VisorClient) -> PlatformImage? {
+    cache.object(forKey: key(path, from: client))
+  }
+
   static func load(_ path: String, from client: VisorClient) async -> PlatformImage? {
-    let key = (client.server.origin.absoluteString + path) as NSString
+    let key = key(path, from: client)
 
     if let known = cache.object(forKey: key) { return known }
 
-    guard let data = try? await client.download(path), let loaded = PlatformImage(data: data) else { return nil }
+    if let running = inFlight[key] { return await running.value }
 
-    cache.setObject(loaded, forKey: key, cost: loaded.byteCost)
+    let task = Task<PlatformImage?, Never> {
+      guard let data = try? await client.download(path), let loaded = PlatformImage(data: data) else { return nil }
+
+      cache.setObject(loaded, forKey: key, cost: loaded.byteCost)
+
+      return loaded
+    }
+
+    inFlight[key] = task
+
+    let loaded = await task.value
+
+    if inFlight[key] == task { inFlight.removeValue(forKey: key) }
 
     return loaded
+  }
+
+  private static func key(_ path: String, from client: VisorClient) -> NSString {
+    (client.server.origin.absoluteString + path) as NSString
   }
 }

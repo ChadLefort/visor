@@ -51,7 +51,7 @@ final class Presence {
     Notifications.tell(client) { [page] in try await $0.present(nil, page: page) }
   }
 
-  // oxlint-disable-next-line visor/comments
+  // oxlint-disable-next-line visor/comments -- how the server counts a closed app
   // The server counts a closed app as looking for up to two missed reports, taking what finished as seen.
   func background() {
     away = true

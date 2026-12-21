@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-// oxlint-disable-next-line visor/comments
+// oxlint-disable-next-line visor/comments -- SwiftUI never sees touches on UIKit's navigation bars
 // The navigation bars are UIKit's, so SwiftUI never sees their touches. This finds each tab's bar and adds a
 // pull-down of its own, which runs beside the bar's taps.
 struct TitleBarPull: UIViewRepresentable {
@@ -38,7 +38,7 @@ struct TitleBarPull: UIViewRepresentable {
       attach()
     }
 
-    // oxlint-disable-next-line visor/comments
+    // oxlint-disable-next-line visor/comments -- a tab builds its navigation controller the first time it shows
     // A tab builds its navigation controller the first time it shows, so this looks again a moment later.
     func attach() {
       Task { @MainActor [weak self] in

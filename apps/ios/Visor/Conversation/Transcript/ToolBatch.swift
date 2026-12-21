@@ -102,14 +102,23 @@ struct ToolBatchView: View {
     ForEach(Array(calls.enumerated()), id: \.element.id) { index, call in
       VStack(alignment: .leading, spacing: 0) {
         Divider().overlay(Palette.borderSubtle)
-        ToolCallRow(call: call).onTapGesture { rows.show(call, onAsk: onAsk) }
+
+        #if os(macOS)
+          if ProseLook.toolLines {
+            CallFold(call: call, onAsk: onAsk)
+          } else {
+            ToolCallRow(call: call).onTapGesture { rows.show(call, onAsk: onAsk) }
+          }
+        #else
+          ToolCallRow(call: call).onTapGesture { rows.show(call, onAsk: onAsk) }
+        #endif
       }
       .transition(unfolding(index))
     }
   }
 
   private var detail: String? {
-    let shown = calls.map(ToolPresentation.init)
+    let shown = calls.map(ToolPresentationCache.of)
     var subjects: [String] = []
 
     for subject in shown.map({ $0.command ?? $0.subject }) where !subject.isEmpty && !subjects.contains(subject) {
@@ -133,6 +142,50 @@ struct ToolBatchView: View {
       removal: .opacity.combined(with: .offset(y: -4)).animation(Motion.crossfade))
   }
 }
+
+#if os(macOS)
+  private struct CallFold: View {
+    @Environment(TranscriptRowState.self) private var rows
+    @Environment(\.accessibilityReduceMotion) private var still
+    @Environment(\.rowChange) private var change
+    let call: ToolCall
+    var onAsk: ((String) -> Void)?
+
+    var body: some View {
+      let open = rows.isOpen(key)
+
+      VStack(alignment: .leading, spacing: 0) {
+        Button(action: toggle) {
+          HStack(spacing: 10) {
+            ToolCallLine(call: call)
+
+            Image(systemName: "chevron.right")
+              .font(ChatFont.caption.weight(.semibold))
+              .foregroundStyle(Palette.dim)
+              .rotationEffect(.degrees(open ? 90 : 0))
+          }
+          .padding(.horizontal, 14)
+          .padding(.vertical, 11)
+          .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(open ? "Expanded" : "Collapsed")
+
+        if open { ToolInline(call: call) { rows.show(call, onAsk: onAsk) } }
+      }
+    }
+
+    private var key: String { "call:\(call.id)" }
+
+    private func toggle() {
+      if let change, !still {
+        change { rows.toggle(key) }
+      } else {
+        withAnimation(Motion.unfold(still: still)) { rows.toggle(key) }
+      }
+    }
+  }
+#endif
 
 // oxlint-disable-next-line visor/comments
 // Rows fading out draw below the shrunk batch. A transcript cell clips them as it eases shut; elsewhere the batch does.

@@ -1,20 +1,19 @@
 import SwiftUI
 import VisorKit
 
-@Observable
-final class TodoProgress {
-  private let here = Resource<[String: TodoWork]>()
-  private let there = Resource<[String: TodoWork]>()
+enum TodoProgress {
+  static func work(_ todos: [OwnerTodo], _ queries: QueryStore) -> [String: TodoWork] {
+    let there = queries[TodosService.linkedProgress]
 
-  func work(_ todos: [OwnerTodo]) -> [String: TodoWork] {
-    TodoWork.of(todos, here: here.value, there: there.problem == nil ? there.value : [:])
+    return TodoWork.of(
+      todos, here: queries[TodosService.progress].value, there: there.problem == nil ? there.value : [:])
   }
 
-  func load(_ app: AppModel) async {
-    async let mine: Void = here.load(app.client) { try await $0.todoProgress() }
+  static func watch(_ app: AppModel) async {
+    async let mine: Void = app.queries[TodosService.progress].watch()
 
     if app.dashboard?.todos?.contains(where: \.mayRunElsewhere) == true {
-      await there.load(app.client) { try await $0.linkedTodoProgress() }
+      await app.queries[TodosService.linkedProgress].watch()
     }
 
     await mine

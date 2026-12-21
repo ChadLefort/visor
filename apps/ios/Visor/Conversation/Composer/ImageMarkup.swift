@@ -67,7 +67,7 @@ struct ImageMarkupView: View {
             .background(tool == choice ? Palette.panelLight : .clear, in: .capsule)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Self.name(choice))
+        .hint(Self.name(choice))
         .accessibilityAddTraits(tool == choice ? .isSelected : [])
       }
     }

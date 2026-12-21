@@ -110,6 +110,7 @@ struct SplitSheet: View {
         }
       }
     }
+    .scrollEdgeFades()
     .disabled(submission.sending)
 
     if let problem = submission.problem {
@@ -131,7 +132,7 @@ struct SplitSheet: View {
             .labelStyle(.iconOnly)
             .buttonStyle(DrawerToolStyle())
             .keyboardShortcut(.cancelAction)
-            .help("Hide the split (Esc)")
+            .hint("Hide the split", keys: KeyChord.plain("Escape").macLabel)
         }
         .padding(.horizontal, DrawerLook.side)
         .padding(.vertical, Space.sm)

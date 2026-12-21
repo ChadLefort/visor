@@ -112,7 +112,7 @@ struct VoicePlayer: View {
       }
       .buttonStyle(.plain)
       .disabled(loaded == nil)
-      .accessibilityLabel(playback.isPlaying ? "Pause the voice message" : "Play the voice message")
+      .hint(playback.isPlaying ? "Pause the voice message" : "Play the voice message")
 
       wave
 

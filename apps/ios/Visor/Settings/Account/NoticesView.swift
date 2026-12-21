@@ -1,0 +1,21 @@
+import SwiftUI
+
+struct NoticesView: View {
+  private let notices = Bundle.main.url(forResource: "THIRD-PARTY-NOTICES", withExtension: "md")
+    .flatMap { try? String(contentsOf: $0, encoding: .utf8) }
+
+  var body: some View {
+    ScrollView {
+      Text(notices ?? "This build has no notices file.")
+        .font(.mono(12))
+        .foregroundStyle(Palette.text)
+        .textSelection(.enabled)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+    }
+    .scrollEdgeFades()
+    .screenBackground()
+    .pageTitle("Open-source notices")
+    .inlineBarTitle()
+  }
+}

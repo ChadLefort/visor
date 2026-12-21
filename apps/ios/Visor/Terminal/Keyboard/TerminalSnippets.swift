@@ -50,8 +50,6 @@ extension TerminalSnippet {
 
 @Observable
 final class TerminalSnippets {
-  static let shared = TerminalSnippets()
-
   @ObservationIgnored private let store: SnippetStore
 
   var all: [TerminalSnippet] { didSet { store.save(all) } }
@@ -70,7 +68,7 @@ final class TerminalSnippets {
 
 struct SnippetsSheet: View {
   @Environment(\.dismiss) private var dismiss
-  @Bindable var snippets = TerminalSnippets.shared
+  @Bindable var snippets: TerminalSnippets
   var adding: TerminalSnippet.Group?
   @State private var group: TerminalSnippet.Group = .shell
 

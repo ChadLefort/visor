@@ -7,13 +7,17 @@ struct TimelineRow: View {
   let item: TimelineItem
 
   var body: some View {
+    row.environment(\.pictureMessageID, item.pictureMessageID)
+  }
+
+  @ViewBuilder
+  private var row: some View {
     let ask: (String) -> Void = { model.send($0) }
     let comment = ReplyComment(conversation: model.key) { model.quote = Quote.kept($0) }
-    let listen = { (message: Message) in
-      model.voiceRoles[message.id] == nil ? nil : voice?.listening(to: message.id, on: model.client)
+    let listen: (Message) -> ReplyListen? = {
+      model.voiceRoleIDs.contains($0.id) ? voice?.listening(to: $0.id, on: model.client) : nil
     }
-
-    let artifacts = item.claudeArtifacts(latest: model.snapshot?.latestClaudeArtifacts ?? [:])
+    let artifacts = item.claudeArtifacts(latest: model.latestClaudeArtifacts)
 
     switch item {
     case .batch(_, let calls):
@@ -41,15 +45,21 @@ struct TimelineRow: View {
         } else if message.isReport {
           NoteMessage(message: message)
         } else if message.isInstructions {
-          InstructionsRow(message: message, stage: message.workflowStage.map { model.ticket?.stageName($0) ?? $0 })
+          let stage = message.workflowStage.map { id in
+            model.stages.first { $0.id == id }?.name ?? Ticket.fallbackStageName(id)
+          }
+
+          InstructionsRow(message: message, stage: stage)
         } else {
           UserBubble(message: message)
         }
       case .assistant:
         if let thinking = message.thinking {
           ThinkingTrace(id: message.id, text: thinking)
-        } else if let reply = model.replies?.stored[message.id], !message.text.isEmpty {
-          TypingReply(typing: model.typing(reply), text: message.text, images: message.images ?? [], ended: true)
+        } else if model.liveStoredReplyIDs.contains(message.id), let reply = model.replies?.stored[message.id],
+          !message.text.isEmpty
+        {
+          LiveTypingRow(typing: model.typing(reply), text: message.text, images: message.images ?? [], ended: true)
             .environment(\.replyComment, comment).environment(\.replyListen, listen(message))
         } else if !message.text.isEmpty || !(message.images ?? []).isEmpty {
           AssistantMessage(text: message.text, images: message.images ?? [])
@@ -199,15 +209,7 @@ struct StandaloneTool: View {
   var body: some View {
     if let result = call.result, let note = VoiceNote(ToolPresentation.readable(result.text)) {
       VoiceNoteView(note: note).underAssistant()
-    } else if ProseLook.toolLines {
-      VStack(alignment: .leading, spacing: 4) {
-        if let images = call.result?.images, !images.isEmpty {
-          Pictures(pictures: images.map(Picture.attached)).underAssistant()
-        }
-
-        ToolBatchView(calls: [call], onAsk: onAsk)
-      }
-    } else if (call.result?.images ?? []).isEmpty {
+    } else if !ProseLook.toolLines, (call.result?.images ?? []).isEmpty {
       ToolCallRow(call: call)
         .onTapGesture { rows.show(call, onAsk: onAsk) }
         .background(Palette.panel, in: .rect(cornerRadius: ProseLook.toolRadius))
@@ -261,7 +263,7 @@ struct ToolCallRow: View {
   let call: ToolCall
 
   var body: some View {
-    let shown = ToolPresentation(call)
+    let shown = ToolPresentationCache.of(call)
 
     VStack(alignment: .leading, spacing: 8) {
       HStack(spacing: 10) {
@@ -309,55 +311,6 @@ struct ToolCallRow: View {
   }
 }
 
-struct DiffLines: View {
-  @Environment(AppModel.self) private var app
-  @Environment(\.mediaClient) private var mediaClient
-  let lines: [ToolPresentation.DiffLine]
-  var path: String?
-  @State private var highlight: CodeHighlight?
-
-  var body: some View {
-    let source = lines.map(\.text).joined(separator: "\n")
-    let targetClient = mediaClient.client(or: app.client)
-    let taskKey =
-      "\(targetClient?.server.origin.absoluteString ?? ""):\(path ?? ""):\(ThemeStore.shared.theme.id):\(source.hashValue)"
-
-    VStack(alignment: .leading, spacing: 0) {
-      ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
-        let marker = line.kind == .added ? "+ " : line.kind == .removed ? "- " : "  "
-        let tone = line.kind == .added ? Palette.green : line.kind == .removed ? Palette.red : Palette.muted
-
-        HStack(alignment: .top, spacing: 0) {
-          Text(marker).foregroundStyle(tone)
-
-          if let colored = highlight?.attributed(line: index, text: line.text, fontSize: 13) {
-            Text(colored)
-          } else {
-            Text(line.text).foregroundStyle(tone)
-          }
-        }
-        .font(.mono(13))
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 2)
-        .background(
-          line.kind == .added ? Palette.green.opacity(0.1) : line.kind == .removed ? Palette.red.opacity(0.1) : .clear
-        )
-      }
-    }
-    .clipShape(.rect(cornerRadius: 8))
-    .task(id: taskKey) {
-      guard let path, !source.isEmpty else {
-        highlight = nil
-
-        return
-      }
-
-      highlight = await Highlighter.highlight(.init(text: source, path: path), client: targetClient)
-    }
-  }
-}
-
 struct StageReportCard: View {
   let report: StageReport
   let ticket: Ticket?
@@ -390,7 +343,7 @@ struct ToolCallLine: View {
   let call: ToolCall
 
   var body: some View {
-    let shown = ToolPresentation(call)
+    let shown = ToolPresentationCache.of(call)
 
     HStack(spacing: 10) {
       Group {
@@ -501,7 +454,7 @@ struct ToolSheet: View {
         Button("Copy", systemImage: "doc.on.doc") { Clipboard.copy(output) }
           .labelStyle(.iconOnly)
           .buttonStyle(DrawerToolStyle())
-          .help("Copy the output")
+          .hint("Copy the output")
       } content: {
         details(shown, output: output)
       } footer: {
@@ -561,39 +514,32 @@ struct ToolSheet: View {
 
         if !shown.diff.isEmpty { DiffLines(lines: shown.diff, path: shown.path) }
 
-        if let images = call.result?.images, !images.isEmpty { Pictures(pictures: images.map(Picture.attached)) }
+        if let images = call.result?.images, !images.isEmpty {
+          Pictures(pictures: images.map(Picture.attached)).environment(
+            \.pictureMessageID, call.result?.id ?? call.message.id)
+        }
+
+        if let input = shown.inputCode {
+          Text(input.label).font(ChatFont.footnote.weight(.semibold)).foregroundStyle(Palette.muted)
+          codePanel(input.code)
+        }
 
         if !output.isEmpty {
-          let outputLanguage = Self.outputLanguage(output, path: shown.path)
-
-          ScrollView(.horizontal, showsIndicators: false) {
-            ShikiCodeText(
-              text: output,
-              path: outputLanguage == nil ? shown.path : nil,
-              language: outputLanguage,
-              fontSize: 13
-            )
-            .textSelection(.enabled)
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-          }
-          .background(Palette.panelDark, in: .rect(cornerRadius: ToolSheetLook.radius))
+          codePanel(shown.outputCode(output) ?? CodeHighlight.Request(text: output))
         }
       }
       .padding(ToolSheetLook.padding)
     }
+    .scrollEdgeFades()
   }
 
-  private static func outputLanguage(_ output: String, path: String?) -> String? {
-    guard path == nil else { return nil }
-
-    let trimmed = output.trimmingCharacters(in: .whitespacesAndNewlines)
-
-    if (trimmed.hasPrefix("{") && trimmed.hasSuffix("}")) || (trimmed.hasPrefix("[") && trimmed.hasSuffix("]")) {
-      return "json"
+  private func codePanel(_ code: CodeHighlight.Request) -> some View {
+    ScrollView(.horizontal, showsIndicators: false) {
+      ShikiCodeText(text: code.text, path: code.path, language: code.language, fontSize: 13)
+        .textSelection(.enabled).padding(14).frame(maxWidth: .infinity, alignment: .leading)
     }
-
-    return nil
+    .scrollEdgeFades(.horizontal)
+    .background(Palette.panelDark, in: .rect(cornerRadius: ToolSheetLook.radius))
   }
 }
 

@@ -3,7 +3,7 @@ import VisorKit
 
 @Observable
 final class CommitLinks {
-  static let scheme = "visor-commit"
+  nonisolated static let scheme = "visor-commit"
 
   let git: GitModel
   private(set) var ids: [String: String] = [:]
@@ -12,31 +12,43 @@ final class CommitLinks {
 
   init(key: String) { git = GitModel(target: .conversation(key)) }
 
-  func resolve(_ texts: [String], _ client: VisorClient?) async {
-    guard let client else { return }
+  func resolve(_ texts: [String], _ queries: QueryStore?) async {
+    guard let queries, let client = queries.client else { return }
 
     var seen = asked
     let fresh = texts.flatMap(CommitMentions.candidates).filter { seen.insert($0).inserted }
+    let target = git.target
+    let known = fresh.filter { queries[GitService.commit(target, $0)].value != nil }
+    let missing = fresh.filter { !known.contains($0) }
     let limit = CommitMentions.resolveLimit
 
-    for start in stride(from: 0, to: fresh.count, by: limit) {
-      let batch = Array(fresh[start..<min(start + limit, fresh.count)])
+    asked.formUnion(known)
+    show(Dictionary(uniqueKeysWithValues: known.map { ($0, queries[GitService.commit(target, $0)].value ?? nil) }))
 
-      guard let answer = try? await client.gitResolve(git.target, batch) else { continue }
+    for start in stride(from: 0, to: missing.count, by: limit) {
+      let batch = Array(missing[start..<min(start + limit, missing.count)])
+
+      guard let answer = try? await client.gitResolve(target, batch) else { continue }
 
       asked.formUnion(batch)
 
-      var found: [String: String] = [:]
+      for hash in batch { queries.set(GitService.commit(target, hash), answer.commits[hash]) }
 
-      for (hash, named) in answer.commits {
-        if let commit = named.commit {
-          found[hash] = commit.id
-          commits[commit.id] = commit
-        }
-      }
-
-      if !found.isEmpty { ids.merge(found) { $1 } }
+      show(answer.commits.mapValues(Optional.some))
     }
+  }
+
+  private func show(_ resolved: [String: GitResolvedCommit?]) {
+    var found: [String: String] = [:]
+
+    for (hash, named) in resolved {
+      if let commit = named?.commit {
+        found[hash] = commit.id
+        commits[commit.id] = commit
+      }
+    }
+
+    if !found.isEmpty { ids.merge(found) { $1 } }
   }
 
   func commit(_ url: URL) -> GitCommitRef? {

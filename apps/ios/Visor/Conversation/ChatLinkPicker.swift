@@ -50,7 +50,7 @@ struct ChatLinkPicker: View {
 
     guard own, let client = model.client else { return }
 
-    guard let read = try? await client.planning(key) else { return }
+    guard let read = try? await app.queries(for: client).fetch(ChatsService.planning(key)) else { return }
 
     let stored = await withTaskGroup(of: VisorEvent?.self) { group in
       for event in read.events {
@@ -88,6 +88,8 @@ struct ChatLinkPicker: View {
       case .chat, .project, .url: break
       }
     }
+
+    app.queries(for: client).invalidate(ChatsService.conversation(key))
 
     switch choice {
     case .todo, .event: await loadPlanning()

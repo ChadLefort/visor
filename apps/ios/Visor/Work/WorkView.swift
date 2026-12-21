@@ -8,12 +8,11 @@ struct WorkView: View {
   @State private var showAll = false
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var picked: Set<String> = []
-  @State private var assigned = Resource<[Dashboard.JiraState.Candidate]>()
-  @State private var boards = Resource<JiraBoards>()
   @State private var moves = ProjectMoves()
   @State private var rows = RowMoves()
   @State private var editing: Project?
   private var folds = Folds()
+  private let jira = JiraBoardModel()
 
   var body: some View {
     let listed = app.dashboard.map {
@@ -76,7 +75,7 @@ struct WorkView: View {
       if showsAssigned {
         AssignedTickets(
           candidates: app.dashboard?.jira?.candidates ?? [], assigned: assigned,
-          empty: boards.value?.defaultBoard?.assignedEmpty, folds: folds)
+          empty: jira.boards(app.queries)?.defaultBoard?.assignedEmpty, folds: folds)
       }
 
       if let board, !board.snoozed.isEmpty {
@@ -87,12 +86,12 @@ struct WorkView: View {
     }
     .pageTitle("Work")
     .ringRefreshable {
-      async let assignedRead: Void = loadAssigned()
+      async let assignedRead: Void = assigned.refresh()
 
       await app.refresh()
       await assignedRead
     }
-    .task(id: app.dashboard?.jira?.panel) { await loadAssigned() }
+    .task(id: app.dashboard?.jira?.panel) { await watchAssigned() }
     .overlay {
       if board?.isEmpty == true, searching {
         ContentUnavailableView.search(text: query)
@@ -130,13 +129,15 @@ struct WorkView: View {
 
   private var searching: Bool { WorkListing.searching(query: query, chosen: chosen) }
 
-  private func loadAssigned() async {
+  private var assigned: Cached<[Dashboard.JiraState.Candidate]> { app.queries[JiraService.assigned] }
+
+  private func watchAssigned() async {
     guard app.dashboard?.jira?.panel == true else { return }
 
-    async let board: Void = boards.load(app.client) { try await $0.jiraBoards() }
+    async let shape: Void = app.queries[SettingsService.snapshot].watch()
 
-    await assigned.load(app.client) { try await $0.assignedJira() }
-    await board
+    await assigned.watch()
+    await shape
   }
 
   private func row(

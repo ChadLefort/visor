@@ -16,6 +16,18 @@ final class ConversationModel {
   private(set) var status: StreamStatus = .connecting
   private(set) var moreEarlier: Bool?
   private(set) var loadingEarlier = false
+  #if os(macOS)
+    private(set) var earlierFailed = false
+    private(set) var itemsRevision = 0
+    private(set) var outlineMarks: [OutlineMark] = []
+    private(set) var outlineMarkIDs: Set<String> = []
+    @ObservationIgnored private var outlined: ConversationOutline.Source?
+  #endif
+  private(set) var latestClaudeArtifacts: [String: ClaudeArtifact] = [:]
+  private(set) var stages: [TicketStage] = []
+  private(set) var liveStoredReplyIDs: Set<String> = []
+  private(set) var voiceRoleIDs: Set<String> = []
+  @ObservationIgnored private var waiting: ConversationTranscript.Update?
   @ObservationIgnored private var earlierPages = 0
 
   private(set) var replies: LiveReplies?
@@ -124,6 +136,30 @@ final class ConversationModel {
   }
 
   private func receive(_ outcome: ConversationTranscript.Outcome) {
+    guard case .updated(let update) = outcome else {
+      flush()
+      handle(outcome)
+
+      return
+    }
+
+    let first = waiting == nil
+
+    waiting = waiting.map(update.merging(over:)) ?? update
+
+    // oxlint-disable-next-line visor/comments -- a stream's events arrive as separate main-actor hops, often several a frame
+    // Applied on the main queue's next turn, so a burst of events redraws once.
+    if first { DispatchQueue.main.async { [weak self] in MainActor.assumeIsolated { self?.flush() } } }
+  }
+
+  private func flush() {
+    guard let update = waiting else { return }
+
+    waiting = nil
+    apply(update)
+  }
+
+  private func handle(_ outcome: ConversationTranscript.Outcome) {
     switch outcome {
     case .updated(let update):
       apply(update)
@@ -136,7 +172,21 @@ final class ConversationModel {
   }
 
   private func apply(_ update: ConversationTranscript.Update) {
-    if let next = update.snapshot { snapshot = next }
+    if let next = update.snapshot {
+      snapshot = next
+      let nextArtifacts = next.latestClaudeArtifacts
+
+      if latestClaudeArtifacts != nextArtifacts { latestClaudeArtifacts = nextArtifacts }
+
+      let nextStages = next.ticket.stages
+
+      if stages != nextStages {
+        stages = nextStages
+        #if os(macOS)
+          refreshOutline(items: update.items ?? items, stages: nextStages)
+        #endif
+      }
+    }
 
     if partial != update.partial { partial = update.partial }
 
@@ -144,16 +194,49 @@ final class ConversationModel {
 
     if hasPartial != nextHasPartial { hasPartial = nextHasPartial }
 
-    if let next = update.replies { replies = next }
+    if let next = update.replies {
+      replies = next
+      let nextStored = Set(next.stored.keys)
 
-    if let next = update.items { items = next }
+      if liveStoredReplyIDs != nextStored { liveStoredReplyIDs = nextStored }
+    }
 
-    if let next = update.voiceRoles { voiceRoles = next }
+    if let next = update.items {
+      items = next
+      #if os(macOS)
+        itemsRevision += 1
+        refreshOutline(items: next, stages: stages)
+      #endif
+    }
+
+    if let next = update.voiceRoles {
+      voiceRoles = next
+      let nextVoice = Set(next.roles.keys)
+
+      if voiceRoleIDs != nextVoice { voiceRoleIDs = nextVoice }
+    }
 
     if let reply = update.newVoiceReply { newVoiceReply = reply }
 
     if let next = update.snapshot { markSeen(next.ticket) }
   }
+
+  #if os(macOS)
+    private func refreshOutline(items: [TimelineItem], stages: [TicketStage]) {
+      let source = ConversationOutline.Source(items, stages: stages)
+
+      guard source != outlined else { return }
+
+      outlined = source
+
+      let next = ConversationOutline.marks(items, stages: stages)
+
+      guard outlineMarks != next else { return }
+
+      outlineMarks = next
+      outlineMarkIDs = Set(next.map(\.id))
+    }
+  #endif
 
   func typing(_ reply: LiveReply) -> ReplyTyping {
     if let typing = typings[reply.key] { return typing }
@@ -165,13 +248,22 @@ final class ConversationModel {
     return typing
   }
 
-  var hasEarlier: Bool { moreEarlier ?? (snapshot?.earlier == true) }
+  var hasEarlier: Bool {
+    earlierPages < EarlierMessagesRules.shared.maxPages && (moreEarlier ?? (snapshot?.earlier == true))
+  }
+
+  #if os(macOS)
+    var canLoadEarlier: Bool { hasEarlier && !loadingEarlier && !earlierFailed }
+  #endif
 
   func loadEarlier() {
-    guard let client, !loadingEarlier else { return }
+    guard let client, !loadingEarlier, hasEarlier else { return }
 
     earlierPages += 1
     loadingEarlier = true
+    #if os(macOS)
+      if earlierFailed { earlierFailed = false }
+    #endif
 
     let pages = earlierPages
 
@@ -182,12 +274,15 @@ final class ConversationModel {
 
       var read: (messages: [Message], more: Bool)?
 
-      await app?.attempt("Couldn't show earlier messages", on: client) { [key] in
-        read = try await $0.earlierMessages(key, pages: pages)
+      await app?.attempt("Couldn't show earlier messages", on: client) { [key, app] in
+        read = try await app?.queries(for: $0).fetch(ChatsService.earlier(key, pages: pages))
       }
 
       guard let page = read else {
         earlierPages -= 1
+        #if os(macOS)
+          earlierFailed = true
+        #endif
         await transcript.keepSlidMessages(earlierPages > 0)
 
         return
@@ -199,8 +294,7 @@ final class ConversationModel {
     }
   }
 
-  // Marks the finished reply read once it's on screen. A snapshot's ticket doesn't say whether it's unread,
-  // so a repeat mark is harmless; a failure isn't surfaced, as the next update marks it again.
+  // Matches web useConversationSeen: the server owns seen state (and older servers omit unseenCompletion on snapshots).
   private func markSeen(_ ticket: Ticket) {
     guard let completion = ticket.completion?.id, completion != seenCompletion, let client else { return }
 

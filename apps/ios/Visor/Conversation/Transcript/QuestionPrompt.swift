@@ -35,7 +35,7 @@ struct QuestionPrompt: View {
       VStack(alignment: .leading, spacing: 8) {
         ViewThatFits(in: .vertical) {
           asked(current)
-          ScrollView { asked(current) }.scrollBounceBehavior(.basedOnSize)
+          ScrollView { asked(current) }.scrollBounceBehavior(.basedOnSize).scrollEdgeFades()
         }
 
         ownAnswer(current)
@@ -179,6 +179,10 @@ struct QuestionPrompt: View {
       }
       .disabled(sending)
 
+      #if os(macOS)
+        VimFieldBadge(focused: typing)
+      #endif
+
       if !item.multiSelect {
         SendButton(enabled: !text.isEmpty && !sending) {
           advance(with: Answer(selected: [], custom: text))
@@ -191,6 +195,9 @@ struct QuestionPrompt: View {
     .padding(.vertical, 4)
     .frame(minHeight: 48)
     .row()
+    #if os(macOS)
+      .vimFieldChrome(focused: typing, in: RoundedRectangle(cornerRadius: 12, style: .continuous), badge: nil)
+    #endif
   }
 
   private func multiSubmitButton(_ item: Item) -> some View {
@@ -266,6 +273,7 @@ private struct CommandBlock: View {
         text
         ScrollView { text }
           .scrollDisabled(!expanded)
+          .scrollEdgeFades()
           .onAppear { clipped = true }
       }
       .frame(maxHeight: Self.lineHeight * (expanded ? 14 : 4))

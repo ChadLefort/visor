@@ -176,6 +176,7 @@ struct MentionPanel: View {
     }
     .frame(maxHeight: 320)
     .fixedSize(horizontal: false, vertical: true)
+    .scrollEdgeFades()
     .composerMenuChrome("Mentions")
     .opacity(search.options.isEmpty ? 0 : 1)
   }

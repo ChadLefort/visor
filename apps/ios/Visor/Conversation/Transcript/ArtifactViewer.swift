@@ -239,7 +239,7 @@ struct ArtifactViewer: View {
             .pickerStyle(.inline)
           }
           .labelStyle(.iconOnly)
-          .help("Show another artifact")
+          .hint("Show another artifact")
         }
 
         if artifact.versions.count > 1 {
@@ -316,6 +316,7 @@ private struct MarkdownArtifact: View {
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .scrollEdgeFades()
       } else if let problem = text.problem {
         ContentUnavailableView(
           "Can't show the artifact", systemImage: "exclamationmark.triangle", description: Text(problem))

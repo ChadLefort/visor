@@ -1,0 +1,251 @@
+import SwiftUI
+import VisorKit
+import WebKit
+
+@Observable
+final class EditorBridge {
+  var directory: String
+  let menu: [EditorCommand]
+  var ready = false
+  var selected = false
+  var dialog = false
+  var problem: String?
+  var threads: [CodeThread] = []
+  var composing: CodeCommentRequest?
+  var reading: String?
+  var listing = false
+  var tabs: [EditorTabsReport.Tab] = []
+  var tabsReported = false
+  var active: String?
+  var changes: DiffChangesReport?
+  var commit: GitCommitReport?
+  var gitFile: GitFileReport?
+  var drafts = 0
+  var unavailable: EditorUnavailable?
+  @ObservationIgnored private var comparing: String?
+  #if DEBUG
+    var logs: [String] = []
+  #endif
+  @ObservationIgnored private weak var web: WKWebView?
+
+  init(directory: String, menu: [EditorCommand]) {
+    self.directory = directory
+    self.menu = menu
+  }
+
+  func load(_ url: URL, in web: WKWebView, client: VisorClient) {
+    self.web = web
+    ready = false
+
+    let request = URLRequest(url: url.appending(queryItems: [.init(name: "theme", value: ThemeStore.shared.theme.id)]))
+
+    guard let cookie = client.webCookie(for: url) else {
+      web.load(request)
+
+      return
+    }
+
+    web.configuration.websiteDataStore.httpCookieStore.setCookie(cookie) { web.load(request) }
+  }
+
+  func receive(_ message: EditorMessage) {
+    CodeLog.bridgeIn(message)
+
+    switch message {
+    case .ready:
+      ready = true
+    case .selection(let selected): self.selected = selected
+    case .dialog(let open): dialog = open
+    case .comments(let report): received(report)
+    case .compose(let request): composing = request
+    case .open(let ids): open(ids)
+    case .tabs(let report):
+      guard report.folder == directory else {
+        CodeLog.error("tabs for \(report.folder) while showing \(directory)")
+
+        return
+      }
+
+      tabs = report.tabs
+      tabsReported = true
+      active = report.active
+
+      if unavailable?.path != report.active { unavailable = nil }
+    case .changes(let report): received(report)
+    case .commit(let report): commit = report
+    case .gitFile(let report): gitFile = report
+    case .review(let drafts): self.drafts = drafts
+    case .unavailable(let file):
+      guard file.folder == directory else { return }
+
+      unavailable = file
+    case .log(let text):
+      #if DEBUG
+        logs.append(text)
+      #endif
+    }
+  }
+
+  func run(_ command: EditorCommand) {
+    Task { _ = try? await call(.run, command.rawValue) }
+  }
+
+  private func received(_ report: DiffChangesReport) {
+    changes = report
+
+    guard let scope = comparing else { return }
+
+    comparing = nil
+    if report.scope != scope { compare(scope) }
+  }
+
+  private func received(_ report: CodeCommentReport) {
+    guard report.folder == directory else { return }
+
+    threads = report.threads.ordered()
+  }
+
+  func openTab(_ path: String) {
+    unavailable = nil
+    tabCall(.openTab, path)
+  }
+
+  func opens(_ path: String) async -> Bool {
+    unavailable = nil
+
+    do {
+      return try await call(.openTab, ["path": path]) as? Bool != false
+    } catch {
+      return false
+    }
+  }
+
+  func closeTab(_ path: String) { tabCall(.closeTab, path) }
+
+  func closeOtherTabs(_ path: String) { tabCall(.closeOtherTabs, path) }
+
+  func showFile(_ path: String) { tabCall(.showFile, path) }
+
+  func switchFolder(_ folder: String, file: String?) async -> Bool {
+    directory = folder
+    tabs = []
+    active = nil
+    threads = []
+    selected = false
+    composing = nil
+    reading = nil
+    listing = false
+    unavailable = nil
+    tabsReported = false
+
+    var input: [String: Any] = ["folder": folder]
+
+    if let file { input["file"] = file }
+
+    do {
+      _ = try await call(.openFolder, input)
+
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  private func tabCall(_ method: EditorMethod, _ path: String) {
+    Task { _ = try? await call(method, ["path": path]) }
+  }
+
+  func compare(_ scope: String) {
+    Task { _ = try? await call(.scope, scope) }
+  }
+
+  func compareOnceLoaded(_ scope: String) {
+    comparing = scope
+  }
+
+  func showSide(_ side: String) {
+    Task { _ = try? await call(.side, side) }
+  }
+
+  func sendReview() async throws {
+    try await call(.sendReview)
+  }
+
+  func refresh() async {
+    _ = try? await call(.refresh)
+  }
+
+  private func open(_ ids: [String]) {
+    if ids.count == 1 { reading = ids.first } else if !ids.isEmpty { listing = true }
+  }
+
+  /// Asks the page, with arguments rather than script text, so nothing written can run.
+  @discardableResult
+  func call(_ method: EditorMethod, _ input: Any = [String: Any]()) async throws -> Any? {
+    CodeLog.bridgeOut(method, input: input)
+
+    guard let web else {
+      let error = VisorError(status: 0, message: "The editor isn't open.")
+      CodeLog.bridgeOutError(method, input: input, error: error)
+      throw error
+    }
+
+    do {
+      return try await web.callAsyncJavaScript(
+        "return await window.visorPhone[method](input)", arguments: ["method": method.rawValue, "input": input],
+        contentWorld: .page)
+    } catch {
+      CodeLog.bridgeOutError(method, input: input, error: error)
+      throw error
+    }
+  }
+}
+
+extension EditorCommand {
+  var title: String {
+    switch self {
+    case .comment: "Comment"
+    case .explain: "Explain"
+    case .fix: "Fix"
+    case .definition: "Definition"
+    case .findFiles: "Find file"
+    case .search: "Search"
+    case .save: "Save"
+    case .replace: "Replace"
+    }
+  }
+
+  var symbol: String {
+    switch self {
+    case .comment: "text.bubble"
+    case .explain: "questionmark.bubble"
+    case .fix: "wrench.adjustable"
+    case .definition: "arrow.up.forward.square"
+    case .findFiles: "doc.text.magnifyingglass"
+    case .search: "text.magnifyingglass"
+    case .save: "square.and.arrow.down"
+    case .replace: "arrow.left.arrow.right"
+    }
+  }
+}
+
+extension View {
+  func bridgeProbes(_ editor: EditorBridge) -> some View {
+    #if DEBUG
+      overlay(alignment: .topLeading) {
+        Text(editor.logs.joined(separator: " | ")).font(.system(size: 1)).opacity(0.01).accessibilityIdentifier(
+          "editor-log")
+
+        if editor.ready { Text("ready").font(.system(size: 1)).opacity(0.01).accessibilityIdentifier("editor-ready") }
+
+        Text(
+          "threads "
+            + editor.threads.map { "\($0.count)-\($0.isResolved ? "resolved" : "open")" }.joined(separator: ",")
+        )
+        .font(.system(size: 1)).opacity(0.01).accessibilityIdentifier("editor-threads")
+      }
+    #else
+      self
+    #endif
+  }
+}

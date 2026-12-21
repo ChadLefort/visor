@@ -28,6 +28,8 @@ struct StatusChips: View {
 
       ThinkingChip(levels: agent.model.thinkingLevels, level: agent.thinkingLevel) { model.choose(thinking: $0) }
 
+      FastChip(available: agent.model.fast == true, fast: agent.fast) { model.choose(fast: $0) }
+
       Button {
         sheet = .context
       } label: {
@@ -152,6 +154,7 @@ struct ContextUsageSheet<Burden: View>: View {
         .listRowBackground(Palette.panel)
       }
       .scrollContentBackground(.hidden)
+      .scrollEdgeFades()
       .navigationTitle("Context")
       .inlineBarTitle()
       .toolbar { ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } } }

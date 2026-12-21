@@ -32,6 +32,8 @@ enum ComposerLook {
   static let slimCard = card
   static let restsSlim = false
   static let opening = Animation.snappy
+  static let clipsInTray = false
+  static let clipChange = Animation.snappy
 }
 
 extension View {
@@ -93,6 +95,8 @@ extension View {
 
   func composerMenus<Menus: View>(_ menus: Menus) -> some View { self }
 
+  func clipActions(markUp: (() -> Void)? = nil, remove: @escaping () -> Void) -> some View { self }
+
   func modelPopover(
     isPresented: Binding<Bool>, current: ModelOption?, thinking: ThinkingLevel, fast: Bool? = nil,
     pick: @escaping (ModelOption) -> Void, pickThinking: @escaping (ThinkingLevel) -> Void,
@@ -138,11 +142,15 @@ struct ChipModelMark: View {
 }
 
 struct ThinkingChip: View {
-  let levels: [ThinkingLevel]
-  let level: ThinkingLevel
-  let choose: (ThinkingLevel) -> Void
+  init(levels _: [ThinkingLevel], level _: ThinkingLevel, choose _: @escaping (ThinkingLevel) -> Void) {}
 
   static func inModelChip(_ level: ThinkingLevel) -> ThinkingLevel { level }
+
+  var body: some View { EmptyView() }
+}
+
+struct FastChip: View {
+  init(available _: Bool, fast _: Bool, toggle _: @escaping (Bool) -> Void) {}
 
   var body: some View { EmptyView() }
 }

@@ -22,6 +22,7 @@ struct ModelLoginSheet: View {
           open: browse)
       }
       .scrollContentBackground(.hidden)
+      .scrollEdgeFades()
       .navigationTitle(LoginSteps.title(provider, login))
       .inlineBarTitle()
       .toolbar {
@@ -191,6 +192,7 @@ private struct DeviceCodeSection: View {
         Spacer()
         Button("Copy code", systemImage: "doc.on.doc") { Clipboard.copy(code.userCode) }
           .labelStyle(.iconOnly)
+          .hint("Copy code")
       }
 
       if let page {

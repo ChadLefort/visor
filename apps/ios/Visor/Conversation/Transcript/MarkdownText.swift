@@ -2,17 +2,8 @@ import SwiftUI
 import VisorKit
 
 struct MarkdownText: View {
-  private struct CursorKey: Hashable {
-    let lit: Bool
-    let emTenths: Int
-    let theme: VisorTheme
-  }
-
-  private static var cursorImages: [CursorKey: Image] = [:]
-
   let text: String
-  var precomputedBlocks: [MarkdownBlock]?
-  var cursor: Bool?
+  var typed: TypedMarkdown?
   var images = ImagePolicy.none
   var hugs = false
   @Environment(CommitLinks.self) private var links: CommitLinks?
@@ -20,21 +11,27 @@ struct MarkdownText: View {
   @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
-    if let comment, cursor == nil {
+    if let comment, typed == nil {
       selectable(comment)
     } else {
-      let read = cursor == nil && precomputedBlocks == nil ? MarkdownRead.of(text) : nil
-      let blocks = precomputedBlocks ?? read?.blocks ?? MarkdownBlocks.read(text)
+      let read = typed == nil ? MarkdownRead.of(text) : nil
+      let blocks = typed.map { $0.blocks.map(\.block) } ?? read?.blocks ?? []
       let commits = read.map(commits) ?? links?.ids ?? [:]
 
       VStack(alignment: .leading, spacing: 0) {
         ForEach(Array(blocks.enumerated()), id: \.offset) { index, block in
-          view(block, commits: commits)
+          view(block, commits: commits, reveal: typed?.reveal(index))
             .padding(.top, index == 0 ? 0 : Self.gap(after: blocks[index - 1], before: block))
         }
 
-        if let cursor, !text.contains(TypingUnits.cursorMark) {
-          Self.cursor(cursor, em: ProseLook.em(.body)).padding(.top, blocks.isEmpty ? 0 : 6)
+        if let typed, !typed.blocks.contains(where: \.cursor) {
+          let size = Caret.size(ProseLook.em(.body))
+
+          Rectangle()
+            .fill(typed.lit ? Palette.accent : .clear)
+            .frame(width: size.width, height: size.height)
+            .padding(.leading, Caret.gap(ProseLook.em(.body)))
+            .padding(.top, blocks.isEmpty ? 0 : 6)
         }
       }
     }
@@ -52,7 +49,7 @@ struct MarkdownText: View {
             SelectableLine(spec: SelectableSpec(text: prose), comment: comment)
               .frame(maxWidth: hugs ? nil : .infinity, alignment: .leading)
           case .block(let block):
-            view(block, commits: [:])
+            view(block, commits: [:], reveal: nil)
           }
         }
         .padding(.top, piece.gap)
@@ -67,40 +64,34 @@ struct MarkdownText: View {
   // The web's margins: 1em under a block, 1.2em over a heading and 0.5em under it. A list or quote
   // split in two, as a typing reply's settled head and tail split one, sits as its items or lines do.
   static func gap(after previous: MarkdownBlock, before block: MarkdownBlock) -> CGFloat {
-    switch (previous, block) {
-    case (_, .heading): 22
-    case (.heading, _): 8
-    case (.list, .list): 6
-    case (.quote, .quote): 5
-    default: 14
-    }
+    MarkdownProse.gap(after: previous, before: block)
   }
 
   @ViewBuilder
-  private func view(_ block: MarkdownBlock, commits: [String: String]) -> some View {
+  private func view(_ block: MarkdownBlock, commits: [String: String], reveal: TextReveal?) -> some View {
     switch block {
     case .paragraph(let line):
-      paragraph(line, commits)
+      paragraph(line, commits, reveal: reveal)
     case .heading(let level, let line):
-      heading(level, line, commits)
+      heading(level, line, commits, reveal: reveal)
     case .list(let items):
       VStack(alignment: .leading, spacing: 6) {
-        ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+        ForEach(Array(items.enumerated()), id: \.offset) { index, item in
           HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(item.marker)
               .foregroundStyle(item.marker.first?.isNumber == true ? Palette.muted : Palette.text)
               .frame(minWidth: 14, alignment: .leading)
-            paragraph(item.text, commits)
+            paragraph(item.text, commits, reveal: index == items.count - 1 ? reveal : nil)
           }
           .padding(.leading, CGFloat(item.depth) * 20 + 4)
         }
       }
     case .code(let code, let language):
-      CodeBlock(code: code, language: language, cursor: cursor)
+      CodeBlock(code: code, language: language, reveal: reveal)
     case .table(let rows):
-      MarkdownTable(rows: rows, cursor: cursor)
+      MarkdownTable(rows: rows)
     case .quote(let quoted):
-      paragraph(quoted, commits, color: Palette.muted)
+      paragraph(quoted, commits, color: Palette.muted, reveal: reveal)
         .padding(.leading, 14)
         .overlay(alignment: .leading) { Rectangle().fill(Palette.border).frame(width: 3) }
     case .rule:
@@ -116,64 +107,52 @@ struct MarkdownText: View {
   }
 
   // The web reads Markdown at 1.7 times its size; the system's body leaves about 5 points of that.
-  private func paragraph(_ line: String, _ commits: [String: String], color: Color = Palette.text) -> some View {
-    words(line, commits)
+  private func paragraph(
+    _ line: String, _ commits: [String: String], color: Color = Palette.text, reveal: TextReveal? = nil
+  ) -> some View {
+    Text(Self.inline(line, commits: commits))
       .font(ProseLook.body)
       .foregroundStyle(color)
       .lineSpacing(MarkdownProse.bodySpacing)
       .textSelection(.enabled)
       .frame(maxWidth: hugs ? nil : .infinity, alignment: .leading)
+      .revealed(reveal, em: ProseLook.em(.body))
   }
 
-  private func heading(_ level: Int, _ line: String, _ commits: [String: String]) -> some View {
-    words(line, commits, style: MarkdownProse.headingStyle(level))
+  private func heading(_ level: Int, _ line: String, _ commits: [String: String], reveal: TextReveal?) -> some View {
+    Text(Self.inline(line, commits: commits))
       .font(ProseLook.heading(level))
       .foregroundStyle(Palette.text)
       .textSelection(.enabled)
       .frame(maxWidth: hugs ? nil : .infinity, alignment: .leading)
+      .revealed(reveal, em: ProseLook.em(MarkdownProse.headingStyle(level)))
   }
 
-  private func words(_ line: String, _ commits: [String: String], style: PlatformFont.TextStyle = .body) -> Text {
-    Self.words(line, cursor: cursor, em: ProseLook.em(style), commits: commits)
-  }
+  private nonisolated(unsafe) static let inlineCache: NSCache<NSString, CachedInline> = {
+    let cache = NSCache<NSString, CachedInline>()
 
-  static func words(_ line: String, cursor: Bool?, em: CGFloat, commits: [String: String] = [:]) -> Text {
-    guard let mark = line.range(of: TypingUnits.cursorMark) else { return Text(inline(line, commits: commits)) }
+    #if os(macOS)
+      cache.countLimit = 4000
+    #else
+      cache.countLimit = 400
+    #endif
 
-    let before = Text(inline(String(line[..<mark.lowerBound]), commits: commits))
-    let after = Text(inline(String(line[mark.upperBound...]), commits: commits))
+    return cache
+  }()
 
-    guard let cursor else { return Text("\(before)\(after)") }
+  private nonisolated final class CachedInline: NSObject {
+    let theme: VisorTheme
+    let value: AttributedString
 
-    return Text("\(before)\(Self.cursor(cursor, em: em))\(after)")
-  }
-
-  /// The caret a tenth of an em under the baseline. The gap is part of the picture and a word joiner
-  /// holds it to the letter before it, so it never wraps onto a line of its own.
-  static func cursor(_ lit: Bool, em: CGFloat) -> Text {
-    let key = CursorKey(lit: lit, emTenths: Int((em * 10).rounded()), theme: ThemeStore.shared.theme)
-    let image: Image
-
-    if let cached = cursorImages[key] {
-      image = cached
-    } else {
-      let gap = Caret.gap(em).rounded()
-      let size = Caret.size(em)
-      let block = CGRect(x: gap, y: 0, width: size.width.rounded(), height: size.height.rounded())
-      let rendered = Image(size: CGSize(width: block.maxX, height: block.height)) { context in
-        context.fill(Path(block), with: .color(lit ? Palette.accent : .clear))
-      }
-
-      if cursorImages.count >= 16 { cursorImages.removeAll(keepingCapacity: true) }
-
-      cursorImages[key] = rendered
-      image = rendered
+    init(theme: VisorTheme, value: AttributedString) {
+      self.theme = theme
+      self.value = value
     }
-
-    return Text("\u{2060}\(Text(image).baselineOffset(-em * 0.1))")
   }
 
-  private static func linkCommits(_ text: inout AttributedString, _ commits: [String: String]) {
+  private nonisolated static func linkCommits(
+    _ text: inout AttributedString, _ commits: [String: String], style: MarkdownStyle
+  ) {
     let word = { (character: Character?) in
       character.map { $0.isLetter || $0.isNumber || $0 == "_" || $0 == "-" } ?? false
     }
@@ -190,8 +169,8 @@ struct MarkdownText: View {
 
         if !word(before), !word(after) {
           text[range].link = url
-          text[range].font = .mono(ProseLook.inlineCode)
-          text[range].backgroundColor = Palette.panelLight
+          text[range].font = Font.custom(style.monoSwiftUI, size: style.inlineCodeSize)
+          text[range].backgroundColor = style.panelLightColor
         }
 
         from = range.upperBound
@@ -199,7 +178,7 @@ struct MarkdownText: View {
     }
   }
 
-  static func isPlainInline(_ line: String) -> Bool {
+  nonisolated static func isPlainInline(_ line: String) -> Bool {
     for byte in line.utf8 {
       switch byte {
       case 0x2A, 0x5F, 0x60, 0x5B, 0x5D, 0x7E, 0x5C, 0x3C, 0x26, 0x3A:
@@ -213,22 +192,54 @@ struct MarkdownText: View {
   }
 
   static func inline(_ line: String, commits: [String: String] = [:]) -> AttributedString {
+    inline(line, commits: commits, style: MarkdownStyle.current(size: .large))
+  }
+
+  nonisolated static func inline(
+    _ line: String, commits: [String: String], style: MarkdownStyle
+  ) -> AttributedString {
     if commits.isEmpty && isPlainInline(line) { return AttributedString(line) }
 
-    var text =
-      (try? AttributedString(markdown: line, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
-      ?? AttributedString(line)
-
-    for run in text.runs where run.inlinePresentationIntent?.contains(.code) == true {
-      text[run.range].font = .mono(ProseLook.inlineCode)
-      text[run.range].foregroundColor = ProseLook.codeText
-      text[run.range].backgroundColor = ProseLook.codeFill
+    if commits.isEmpty, let cached = inlineCache.object(forKey: line as NSString), cached.theme == style.theme {
+      return cached.value
     }
 
-    if !commits.isEmpty { linkCommits(&text, commits) }
+    let text = parse(line, commits: commits, style: style)
+
+    if commits.isEmpty {
+      inlineCache.setObject(CachedInline(theme: style.theme, value: text), forKey: line as NSString)
+    }
+
+    return text
+  }
+
+  /// How many UTF-16 units of `line` draw once its Markdown is read.
+  nonisolated static func drawnLength(_ line: String) -> Int {
+    isPlainInline(line) ? line.utf16.count : String(read(line).characters).utf16.count
+  }
+
+  private nonisolated static func read(_ line: String) -> AttributedString {
+    (try? AttributedString(markdown: line, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
+      ?? AttributedString(line)
+  }
+
+  private nonisolated static func parse(
+    _ line: String, commits: [String: String], style: MarkdownStyle
+  ) -> AttributedString {
+    if commits.isEmpty && isPlainInline(line) { return AttributedString(line) }
+
+    var text = read(line)
+
+    for run in text.runs where run.inlinePresentationIntent?.contains(.code) == true {
+      text[run.range].font = Font.custom(style.monoSwiftUI, size: style.inlineCodeSize)
+      text[run.range].foregroundColor = style.codeTextColor
+      text[run.range].backgroundColor = style.codeFillColor
+    }
+
+    if !commits.isEmpty { linkCommits(&text, commits, style: style) }
 
     for run in text.runs where run.link != nil {
-      text[run.range].foregroundColor = Palette.accent
+      text[run.range].foregroundColor = style.accentColor
     }
 
     return text
@@ -243,7 +254,7 @@ enum Caret {
 struct CodeBlock: View {
   let code: String
   var language: String?
-  var cursor: Bool?
+  var reveal: TextReveal?
 
   var body: some View {
     ScrollView(.horizontal, showsIndicators: false) {
@@ -252,35 +263,25 @@ struct CodeBlock: View {
         .padding(12)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
+    .horizontalTranscriptFade()
     .background(Palette.panelDark, in: .rect(cornerRadius: 10))
     .overlay(RoundedRectangle(cornerRadius: 10).stroke(Palette.borderSubtle))
-    .copiesCode(code.replacingOccurrences(of: TypingUnits.cursorMark, with: ""))
+    .copiesCode(code)
   }
 
   @ViewBuilder
   private var content: some View {
-    if let language, !code.contains(TypingUnits.cursorMark) {
+    if let language, reveal == nil {
       ShikiCodeText(text: code, language: language, fontSize: 13)
     } else {
-      text.font(.mono(13)).foregroundStyle(Palette.text)
+      Text(code).font(.mono(13)).foregroundStyle(Palette.text).revealed(reveal, em: 13)
     }
-  }
-
-  // A typing reply's cursor goes after the code it has typed, never inside it as a character.
-  private var text: Text {
-    guard let mark = code.range(of: TypingUnits.cursorMark) else { return Text(code) }
-
-    let typed = Text(code.replacingCharacters(in: mark, with: ""))
-
-    guard let cursor else { return typed }
-
-    return Text("\(typed)\(MarkdownText.cursor(cursor, em: 13))")
   }
 }
 
 struct MarkdownTable: View {
   let rows: [[String]]
-  var cursor: Bool?
+  @Environment(\.transcriptColumnWidth) private var columnWidth
   @State private var room: CGFloat = 0
 
   var body: some View {
@@ -289,6 +290,7 @@ struct MarkdownTable: View {
 
   private var lined: some View {
     let edge = Palette.text.opacity(0.1)
+    let minWidth = columnWidth.map { max(0, $0 - AssistantMark.size - AssistantMark.gap) } ?? room
 
     return ScrollView(.horizontal, showsIndicators: false) {
       Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
@@ -297,7 +299,7 @@ struct MarkdownTable: View {
 
           GridRow {
             ForEach(Array(row.enumerated()), id: \.offset) { column, cell in
-              MarkdownText.words(cell, cursor: cursor, em: ProseLook.em(.subheadline))
+              Text(MarkdownText.inline(cell))
                 .font(index == 0 ? ProseLook.table.weight(.semibold) : ProseLook.table)
                 .foregroundStyle(Palette.text)
                 .fixedSize()
@@ -312,15 +314,12 @@ struct MarkdownTable: View {
           }
         }
       }
-      .frame(minWidth: room, alignment: .leading)
+      .frame(minWidth: minWidth, alignment: .leading)
       .clipShape(.rect(cornerRadius: 10))
       .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(edge) }
     }
-    .onGeometryChange(for: CGFloat.self) {
-      $0.size.width
-    } action: {
-      room = $0
-    }
+    .horizontalTranscriptFade()
+    .modifier(FallbackWidthReader(enabled: columnWidth == nil, room: $room))
   }
 
   private var plain: some View {
@@ -329,7 +328,7 @@ struct MarkdownTable: View {
         ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
           GridRow {
             ForEach(Array(row.enumerated()), id: \.offset) { _, cell in
-              MarkdownText.words(cell, cursor: cursor, em: ProseLook.em(.subheadline))
+              Text(MarkdownText.inline(cell))
                 .font(index == 0 ? ProseLook.table.weight(.semibold) : ProseLook.table)
                 .foregroundStyle(index == 0 ? Palette.text : Palette.muted)
                 .fixedSize()
@@ -341,6 +340,79 @@ struct MarkdownTable: View {
       }
       .padding(12)
     }
+    .horizontalTranscriptFade()
     .background(Palette.panelDark, in: .rect(cornerRadius: 10))
   }
 }
+
+private struct FallbackWidthReader: ViewModifier {
+  let enabled: Bool
+  @Binding var room: CGFloat
+
+  @ViewBuilder
+  func body(content: Content) -> some View {
+    if enabled {
+      content.onGeometryChange(for: CGFloat.self) {
+        $0.size.width
+      } action: {
+        room = $0
+      }
+    } else {
+      content
+    }
+  }
+}
+
+extension EnvironmentValues {
+  @Entry var transcriptColumnWidth: CGFloat?
+}
+
+extension View {
+  func horizontalTranscriptFade() -> some View {
+    #if os(macOS)
+      modifier(HorizontalTranscriptFade())
+    #else
+      self
+    #endif
+  }
+}
+
+#if os(macOS)
+  private struct HorizontalTranscriptFade: ViewModifier {
+    @State private var edges: (leading: CGFloat, trailing: CGFloat) = (0, 0)
+
+    func body(content: Content) -> some View {
+      let tracked =
+        content
+        .scrollEdgeEffectHidden(true, for: .all)
+        .onScrollGeometryChange(for: CGSize.self) { geometry in
+          let leadingPast = geometry.contentOffset.x + geometry.contentInsets.leading
+          let trailingPast =
+            geometry.contentSize.width + geometry.contentInsets.trailing - geometry.containerSize.width
+            - geometry.contentOffset.x
+
+          return CGSize(
+            width: ScrollFadeReach.fade(leadingPast),
+            height: ScrollFadeReach.fade(trailingPast))
+        } action: { _, next in
+          if edges.leading != next.width || edges.trailing != next.height {
+            edges = (next.width, next.height)
+          }
+        }
+
+      if edges.leading > 0 || edges.trailing > 0 {
+        tracked.mask {
+          HStack(spacing: 0) {
+            LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
+              .frame(width: edges.leading)
+            Color.black
+            LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
+              .frame(width: edges.trailing)
+          }
+        }
+      } else {
+        tracked
+      }
+    }
+  }
+#endif

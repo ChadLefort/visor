@@ -9,11 +9,11 @@ enum SiriData {
   static func dashboard(fresh: Bool = false) async throws -> Dashboard {
     if !fresh, let dashboard = AppModel.shared.ownDashboard { return dashboard }
 
-    return try await client().dashboard()
+    return try await ChatsService.dashboard.run(on: client())
   }
 
   static func needs() async throws -> Needs {
-    try await client().needs()
+    try await NeedsService.needs.run(on: client())
   }
 
   static func conversation(_ key: String) async throws -> Ticket {

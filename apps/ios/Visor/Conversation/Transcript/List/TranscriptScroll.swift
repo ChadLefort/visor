@@ -7,7 +7,9 @@ final class TranscriptScroll {
   var atLatest = true
   var userScrolling = false
   var typingVisible = true
-  var readingRow: String?
+  #if os(macOS)
+    var readingMark: String?
+  #endif
   @ObservationIgnored weak var owner: (any TranscriptScrolling)?
 
   func toLatest() { owner?.toLatest() }

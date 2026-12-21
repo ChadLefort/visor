@@ -66,7 +66,7 @@ enum RexHost: Identifiable {
 
 @Observable
 final class RexMachines {
-  private static let log = Logger(subsystem: "visor", category: "terminal")
+  private static let log = Log.terminal
 
   private(set) var shown: RexMachine?
   @ObservationIgnored private var asked = 0
@@ -185,7 +185,7 @@ final class RexMachines {
 
     let list = app.terminals.linkedRex.list(for: member)
 
-    Task { await TerminalAgents.shared.load(client) }
+    Task { await app.terminals.agents.load(client) }
     await list.load(client)
 
     if let error = list.error {

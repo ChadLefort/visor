@@ -8,14 +8,14 @@ struct TodosView: View {
   @State private var deleting: OwnerTodo?
   @State private var completed = 0
   @State private var moved = 0
+  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var dragging: String?
   @State private var showsDone = false
   @State private var filter = TodoFilter()
-  @State private var progress = TodoProgress()
-  @State private var settings = Resource<SettingsSnapshot>()
+  private var settings: Cached<SettingsSnapshot> { app.queries[SettingsService.snapshot] }
 
   var body: some View {
-    let work = progress.work(todos)
+    let work = TodoProgress.work(todos, app.queries)
     let jira = TodoFilter.jiraProjects(settings.value?.settings ?? [:])
     let kept = todos.filter { filter.keeps($0, work: work, jiraProjects: jira) }
     let groups = TodoGroups(kept)
@@ -43,10 +43,10 @@ struct TodosView: View {
     .searchable(text: $filter.text, prompt: "Search todos")
     .ringRefreshable {
       await app.refresh()
-      await progress.load(app)
+      app.queries.invalidate(TodosService.root)
     }
-    .task(id: app.dashboard?.todos) { await progress.load(app) }
-    .task { await settings.load(app.client) { try await $0.settings() } }
+    .task { await TodoProgress.watch(app) }
+    .task { await settings.watch() }
     .sensoryFeedback(.success, trigger: completed)
     .sensoryFeedback(.impact(flexibility: .soft), trigger: moved)
     .overlay {
@@ -170,7 +170,7 @@ struct TodosView: View {
       guard let held = todos.first(where: { $0.id == id }) else { return }
 
       moved += 1
-      app.perform("Couldn't move the todo") { try await $0.move(held, before: before) }
+      Task { await app.attempt("Couldn't move the todo", TodosService.move(held, before: before)) }
     }
     .todoDeletion(todo, isPresented: $deleting.presents(todo))
   }
