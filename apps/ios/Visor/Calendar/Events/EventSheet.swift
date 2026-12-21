@@ -116,9 +116,7 @@ private struct EventDeletion: ViewModifier {
     guard case .visor(let visor) = event.source else { return }
 
     Task {
-      guard await app.attempt("Couldn't delete the event", { try await $0.delete(visor) }) != nil else { return }
-
-      deleted()
+      if await app.delete(visor) { deleted() }
     }
   }
 }
@@ -126,181 +124,98 @@ private struct EventDeletion: ViewModifier {
 #if canImport(UIKit)
   struct EventEditor: View {
     @Environment(AppModel.self) private var app
-    let event: VisorEvent?
-    let reminderDefault: String?
-    let calendars: CalendarList
+    @State private var draft: EventDraft
+    let reminder: String?
     let saved: () -> Void
     let close: () -> Void
-    @State private var title: String
-    @State private var allDay: Bool
-    @State private var start: Date
-    @State private var end: Date
-    @State private var location: String
-    @State private var notes: String
-    @State private var links: VisorEvent.Links
-    // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
-    @State private var linking = false
-    @State private var reminder: EventReminder?
-    @State private var target: String
 
     init(
-      event: VisorEvent?, day: Date, reminder: String?, calendars: CalendarList = CalendarList(),
+      event: VisorEvent?, day: Date, reminder: String?, calendar: String? = nil,
       saved: @escaping () -> Void, close: @escaping () -> Void
     ) {
-      self.event = event
+      _draft = State(initialValue: EventDraft(event: event, day: day, calendar: calendar))
+      self.reminder = reminder
       self.saved = saved
       self.close = close
-      reminderDefault = reminder
-      self.calendars = calendars
-      _reminder = State(initialValue: event?.reminder.flatMap(EventReminder.init))
-      _target = State(initialValue: calendars.newEvents ?? "pi")
-
-      let calendar = Calendar.current
-      let hour = calendar.nextDate(after: .now, matching: DateComponents(minute: 0), matchingPolicy: .nextTime) ?? .now
-      let first =
-        calendar.isDateInToday(day) ? hour : (calendar.date(bySettingHour: 9, minute: 0, second: 0, of: day) ?? day)
-      let interval = event?.time.interval
-
-      _title = State(initialValue: event?.title ?? "")
-      _allDay = State(initialValue: event?.time.allDay ?? false)
-      _start = State(initialValue: interval?.start ?? first)
-      _end = State(initialValue: interval?.end ?? first.addingTimeInterval(3600))
-      _location = State(initialValue: event?.location ?? "")
-      _notes = State(initialValue: event?.body ?? "")
-      _links = State(initialValue: event?.links ?? VisorEvent.Links())
     }
 
     var body: some View {
       NavigationStack {
         form
-          .navigationTitle(heading)
+          .navigationTitle(draft.heading)
           .inlineBarTitle()
           .toolbar {
-            ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { close() } }
+            ToolbarItem(placement: .barClose) {
+              Button("Close", systemImage: "xmark") { close() }.disabled(draft.saving)
+            }
             ToolbarItem(placement: .barConfirm) {
               Button("Save", systemImage: "checkmark", action: save)
                 .buttonStyle(.glassProminent)
-                .disabled(untitled)
+                .disabled(!draft.savable)
             }
           }
       }
-      .sheet(isPresented: $linking) { linkPicker }
+      .sheet(isPresented: $draft.linking) { EventLinkPicker(draft: draft) }
     }
-
-    private var heading: String { event == nil ? "New event" : "Edit event" }
-
-    private var untitled: Bool { title.trimmingCharacters(in: .whitespaces).isEmpty }
 
     private var form: some View {
       Form {
         Section {
-          TextField("Title", text: $title).font(.title3.weight(.medium))
-          TextField("Location", text: $location)
+          TextField("Title", text: $draft.title).font(.title3.weight(.medium))
+          TextField("Location", text: $draft.location)
         }
         .listRowBackground(Palette.panel)
 
         Section {
-          Toggle("All day", isOn: $allDay.animation())
-          DatePicker("Starts", selection: $start, displayedComponents: allDay ? .date : [.date, .hourAndMinute])
-          DatePicker(
-            "Ends", selection: $end, in: start..., displayedComponents: allDay ? .date : [.date, .hourAndMinute])
+          Toggle("All day", isOn: $draft.times.allDay.animation())
+          DatePicker(draft.startLabel, selection: $draft.times.start, displayedComponents: components)
+          DatePicker(draft.endLabel, selection: $draft.times.end, displayedComponents: components)
+        } footer: {
+          if let problem = draft.times.problem { Text(problem).foregroundStyle(Palette.red) }
         }
         .listRowBackground(Palette.panel)
 
         Section {
-          if event == nil, !calendars.writable.isEmpty {
-            Picker("Calendar", selection: $target) {
-              ForEach(calendars.writable, id: \.key) { Text($0.name).tag($0.key) }
+          let calendars = draft.calendars(app)
+
+          if !calendars.isEmpty {
+            Picker("Calendar", selection: $draft.target) {
+              ForEach(calendars, id: \.key) { Text($0.name).tag($0.key) }
             }
           }
 
-          Picker("Remind me", selection: $reminder) {
-            Text("Default (\(EventReminder.defaultLabel(allDay: allDay, fallback: reminderDefault).lowercased()))")
-              .tag(EventReminder?.none)
-            ForEach(EventReminder.allCases, id: \.self) { Text($0.label).tag(Optional($0)) }
+          Picker("Remind me", selection: $draft.reminder) {
+            ForEach(draft.reminderChoices(fallback: reminder), id: \.value) { Text($0.name).tag($0.value) }
           }
         }
         .listRowBackground(Palette.panel)
 
         Section("Notes") {
-          TextField("Notes", text: $notes, axis: .vertical).lineLimit(3...10)
+          TextField("Notes", text: $draft.notes, axis: .vertical).lineLimit(3...10)
         }
         .listRowBackground(Palette.panel)
 
-        if google == nil {
-          LinkedSection(items: linked, remove: { change($0, set: false) }, linking: $linking) { linkPicker }
+        if draft.linkable(app) {
+          LinkedSection(
+            items: draft.linked(app), remove: { draft.link($0, set: false, in: app) }, linking: $draft.linking
+          ) { EventLinkPicker(draft: draft) }
         }
       }
       .formStyle(.grouped)
       .scrollContentBackground(.hidden)
       .scrollEdgeFades()
+      .disabled(draft.saving)
     }
 
-    private var linkPicker: some View {
-      LinkPicker(offer: offer, client: app.client, rules: rules) { choice, set in
-        change(choice, set: set)
-
-        return true
-      }
-    }
-
-    private var todos: [OwnerTodo] { app.dashboard?.todos ?? [] }
-
-    private var linked: [LinkChoice] {
-      let conversations = app.dashboard?.conversations ?? []
-      let todoRows = (links.todoIds ?? []).map { id in
-        LinkChoice.todo(OwnerTodo.linked(todos, id).map(LinkTodo.init) ?? LinkTodo(id: id, title: id))
-      }
-      let chats = (links.conversationKeys ?? []).map { key in
-        LinkChoice.chat(conversations.first { $0.key == key }.map(LinkChat.init) ?? LinkChat(key: key))
-      }
-
-      return todoRows + chats
-    }
-
-    private var offer: LinkOffer {
-      LinkOffer(
-        todos: OwnerTodo.linkable(todos, linked: []).map(LinkTodo.init),
-        chats: (app.dashboard?.conversations ?? []).map(LinkChat.init))
-    }
-
-    private var rules: LinkRules {
-      LinkRules(
-        linked: Set(linked.map(\.id)),
-        full: LinkRules.full([.todo: (links.todoIds ?? []).count, .chat: (links.conversationKeys ?? []).count]))
-    }
-
-    private func change(_ choice: LinkChoice, set: Bool) {
-      switch choice {
-      case .todo(let todo):
-        // A repeating todo is linked by any of its occurrences, so taking it off takes off every one.
-        let kept = (links.todoIds ?? []).filter { seriesID($0) != seriesID(todo.id) }
-
-        links.todoIds = set ? kept + [todo.id] : kept
-      case .chat(let chat): links.conversationKeys = TodoLinks.with(links.conversationKeys ?? [], chat.key, set: set)
-      default: break
-      }
-    }
-
-    private func seriesID(_ id: String) -> String { todos.first { $0.id == id }?.seriesID ?? id }
-
-    private var google: String? {
-      event == nil ? calendars.writable.first { $0.key == target }?.googleID : nil
-    }
+    private var components: DatePickerComponents { draft.times.allDay ? .date : [.date, .hourAndMinute] }
 
     private func save() {
-      let body = VisorEvent.edit(
-        event, title: title, notes: notes, location: location, allDay: allDay, start: start, end: end, links: links,
-        reminder: reminder)
-      let google = google
-
-      app.perform("Couldn't save the event") {
-        if let google { try await $0.addGoogleEvent(calendar: google, body) } else { try await $0.save(event, body) }
+      Task {
+        guard await draft.save(app) else { return }
 
         saved()
+        close()
       }
-
-      close()
     }
   }
 #endif

@@ -35,10 +35,6 @@ struct EventDrawer: View {
             changed()
             close()
           },
-          deleted: {
-            changed()
-            close()
-          },
           close: {
             editing = false
           })

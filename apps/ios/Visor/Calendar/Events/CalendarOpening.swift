@@ -73,7 +73,7 @@ private struct CalendarOpening: ViewModifier {
       #if canImport(UIKit)
         EventEditor(
           event: nil, day: day, reminder: feed.reading.value?.reminder,
-          calendars: feed.reading.value?.calendars ?? CalendarList()
+          calendar: feed.reading.value?.calendars.newEvents
         ) {
           reload()
         } close: {
@@ -82,7 +82,7 @@ private struct CalendarOpening: ViewModifier {
       #else
         MacEventEditor(
           event: nil, day: day, reminder: feed.reading.value?.reminder,
-          calendars: feed.reading.value?.calendars ?? CalendarList()
+          calendar: feed.reading.value?.calendars.newEvents
         ) {
           reload()
         } close: {
