@@ -77,7 +77,7 @@ Error reporting is opt-in to Sentry. [`apps/app/src/server/error-reports`](../..
 
 ### Processes and safety
 
-- `Bun.spawn` and `Bun.which` miss variables loaded later by the owner's shell. Run processes via [`processes/capture.ts`](../../apps/app/src/server/processes/capture.ts) or pass `env: process.env`, and resolve binaries with `which` from [`processes/search-path.ts`](../../apps/app/src/server/processes/search-path.ts).
+- `Bun.spawn` and `Bun.which` miss variables loaded later by the owner's shell. Run processes via [`processes/capture.ts`](../../apps/app/src/lib/processes/capture.ts) or pass `env: process.env`, and resolve binaries with `which` from [`processes/search-path.ts`](../../apps/app/src/server/processes/search-path.ts).
 - [Pass fixture binary paths in tests](testing.md#how) instead of mutating PATH.
 - Keep execution and credentials server-only. Log via LogTape (`getLogger(['visor', 'feature'])`) without tokens, request bodies, or file contents; only human-facing CLI output may use `console`.
 - Only `app.chats.createChat` (`POST /api/chats`) may start a chat outside configured projects via `ownerDirectory` (`checkOwnerDirectory` in `apps/app/src/server/directories/owner-directories.ts`), allowing real paths only and blocking home, its ancestors, Visor's profile, system directories, `~/Library`, and hidden directories in home. Agent tools, crons, Discord, and linked instances stay inside projects and worktrees.

@@ -34,7 +34,8 @@ struct AssignedTickets: View {
         AssignedTicketRow(candidate: candidate)
           .tag(Self.tag(candidate))
           .cardRow(
-            last: candidate.id == candidates.last?.id, chosen: menu?.picked.contains(Self.tag(candidate)) ?? false)
+            last: candidate.id == candidates.last?.id, chosen: menu?.picked.contains(Self.tag(candidate)) ?? false
+          )
           .opensConversationRow(Self.tag(candidate))
       }
     }

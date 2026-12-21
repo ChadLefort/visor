@@ -59,7 +59,8 @@ struct CardRows<Row: View>: View {
       }
       .cardRow(
         first: !headed && item.id == items.first?.id, last: !continues && item.id == items.last?.id,
-        chosen: menu?.picked.contains(item.key) ?? false)
+        chosen: menu?.picked.contains(item.key) ?? false
+      )
       .opensConversationRow(item.key)
     }
   }

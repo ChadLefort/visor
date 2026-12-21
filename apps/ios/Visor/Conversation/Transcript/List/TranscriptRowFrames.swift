@@ -128,7 +128,9 @@ final class TranscriptRowFrames {
       key(id, across: across).map { heights[$0] != nil } ?? false
     }
 
-    func updateHeight(at index: Int, id: String?, across: CGFloat, to newHeight: CGFloat) -> (
+    func updateHeight(
+      at index: Int, id: String?, across: CGFloat, to newHeight: CGFloat
+    ) -> (
       old: CGFloat, needsPlace: Bool
     )? {
       guard let old = measure(index, id: id, across: across, as: newHeight), frames.indices.contains(index) else {
