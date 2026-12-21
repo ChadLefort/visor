@@ -40,6 +40,14 @@ struct VisorCommands: Commands {
       Button("Talk to Visor") { app.summonMascot() }
         .keyboardShortcut(TalkHotKey.label == nil ? nil : KeyboardShortcut(.space, modifiers: .option))
         .disabled(unavailable)
+
+      Divider()
+
+      Button("Capture Screenshot") {
+        ComposerScreenshot.captureIntoFocused(app: app)
+      }
+      .keyboardShortcut("s", modifiers: [.command, .shift])
+      .disabled(unavailable || !ComposerScreenshot.canCapture)
     }
 
     CommandGroup(replacing: .sidebar) {

@@ -2,6 +2,7 @@
 #define VISOR_CEF_BRIDGE_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #ifdef __cplusplus
@@ -28,11 +29,19 @@ typedef struct {
   void (*on_before_close)(void* user_data);
 } visor_cef_callbacks_t;
 
+typedef void (*visor_cef_devtools_message_fn)(
+    void* user_data,
+    const void* json_bytes,
+    size_t json_length);
+
+typedef void (*visor_cef_devtools_detached_fn)(void* user_data);
+
 int visor_cef_init(
     const char* framework_dir,
     const char* main_bundle_dir,
     const char* cache_dir,
-    int debug_port);
+    const char* keychain_service_name,
+    const char* keychain_account_name);
 
 void visor_cef_shutdown(void);
 
@@ -40,6 +49,7 @@ void visor_cef_shutdown(void);
 void* visor_cef_create_private_context(void);
 void visor_cef_release_context(void* context);
 void visor_cef_clear_storage(void* context);
+void visor_cef_flush_cookies(void);
 
 // Returns an opaque tab handle; the underlying CEF browser handle arrives via on_created.
 void* visor_cef_create_browser(
@@ -57,6 +67,21 @@ void visor_cef_reload(void* tab_handle);
 void visor_cef_stop_load(void* tab_handle);
 void visor_cef_close_browser(void* tab_handle);
 void visor_cef_destroy_tab(void* tab_handle);
+
+size_t visor_cef_get_url(void* tab_handle, char* out_buf, size_t out_size);
+
+void* visor_cef_devtools_attach(
+    void* tab_handle,
+    visor_cef_devtools_message_fn on_message,
+    visor_cef_devtools_detached_fn on_detached,
+    void* user_data);
+
+int visor_cef_devtools_send(
+    void* tab_handle,
+    const void* json_bytes,
+    size_t json_length);
+
+void visor_cef_devtools_detach(void* observer_handle);
 
 #ifdef __cplusplus
 }

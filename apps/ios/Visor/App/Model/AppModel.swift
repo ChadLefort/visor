@@ -231,12 +231,10 @@ final class AppModel {
     showQueries(client)
     githubInstalled = client.flatMap { githubCache[$0.server.origin] }
     #if os(macOS)
-      let debugPort = CEFRuntime.shared.debugPort
-    #else
-      let debugPort: Int? = nil
+      BrowserRelayLink.shared.attach(client)
     #endif
     live.follow(
-      client.map { _ in queries }, surfaces: viewing == nil, desktopDebugPort: debugPort,
+      client.map { _ in queries }, surfaces: viewing == nil,
       arrived: { [weak self] in self?.dashboardArrived($0) },
       noticed: { [weak self] in self?.queries.noticed($0) }, signedOut: { [weak self] in await self?.sessionEnded() })
     homeSources.attach(queries)
@@ -679,6 +677,7 @@ struct NotLinked: LocalizedError {
 struct NewChatRequest: Equatable {
   var directory: Project?
   var instance: LinkMember?
+  var text: String?
 }
 
 struct ConversationAsk: Equatable {

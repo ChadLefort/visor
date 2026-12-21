@@ -11326,6 +11326,10 @@
       ]
     }
   },
+  "githubRepositories": [
+    "mine",
+    "organizations"
+  ],
   "jiraBoardTypes": {
     "scrum": "Scrum",
     "kanban": "Kanban",
@@ -11913,6 +11917,14 @@
       "receipts": 128
     }
   },
+  "browserRelay": {
+    "events": "/api/browser/relay/events",
+    "reply": "/api/browser/relay/reply",
+    "event": "/api/browser/relay/event",
+    "command": "command",
+    "replyBytes": 37748736,
+    "tooLargeError": "response-too-large"
+  },
   "deviceInputBatch": 64,
   "reviewStage": "review",
   "stageCanvas": {
@@ -12341,6 +12353,80 @@
       "m": "M",
       "s": "S"
     }
+  },
+  "frame": {
+    "pagePath": "/frame/",
+    "apiPath": "/api/frame",
+    "limits": {
+      "devices": 8,
+      "deviceName": 60,
+      "tabs": 6,
+      "apkMaxBytes": 67108864
+    },
+    "brightness": {
+      "day": {
+        "min": 5,
+        "max": 100,
+        "start": 100
+      },
+      "night": {
+        "min": 1,
+        "max": 40
+      }
+    },
+    "photoSeconds": {
+      "min": 5,
+      "max": 3600,
+      "default": 30
+    },
+    "photoOrders": [
+      {
+        "id": "album",
+        "label": "In order"
+      },
+      {
+        "id": "shuffle",
+        "label": "Shuffled"
+      }
+    ],
+    "recentPhotos": {
+      "count": 120,
+      "name": "Recent photos"
+    },
+    "idleAfter": {
+      "choices": [
+        30,
+        60,
+        120,
+        300,
+        600,
+        0
+      ],
+      "default": 60
+    },
+    "scales": [
+      "compact",
+      "standard",
+      "large"
+    ],
+    "photoFits": [
+      "fit",
+      "fill"
+    ],
+    "updateStates": [
+      "sent",
+      "downloading",
+      "downloaded",
+      "waiting",
+      "installing",
+      "blocked",
+      "failed",
+      "installed"
+    ],
+    "trusts": [
+      "authority",
+      "certificate"
+    ]
   },
   "settingsSections": {
     "groups": [

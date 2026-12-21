@@ -210,6 +210,9 @@ private struct PictureRemoveButton: View {
 private struct AttachedFileClip: View {
   let file: UploadedFile
   let remove: () -> Void
+  #if os(macOS)
+    @Environment(AppModel.self) private var app
+  #endif
 
   var body: some View {
     ClipTile(label: "Remove \(file.name)", remove: remove) {
@@ -219,6 +222,24 @@ private struct AttachedFileClip: View {
       Text(UploadedFile.formatSize(file.size)).font(ChatFont.caption2.monospacedDigit()).foregroundStyle(Palette.dim)
     }
     .accessibilityIdentifier("attached-file")
+    #if os(macOS)
+      .focusable()
+      .onKeyPress(.space) {
+        guard let client = app.client else { return .ignored }
+
+        QuickLookPreview.shared.toggleUploaded(file, client: client, app: app)
+
+        return .handled
+      }
+      .contextMenu {
+        Button("Quick Look", systemImage: "eye") {
+          if let client = app.client {
+            QuickLookPreview.shared.toggleUploaded(file, client: client, app: app)
+          }
+        }
+        Button("Remove", systemImage: "trash", role: .destructive, action: remove)
+      }
+    #endif
   }
 }
 

@@ -29,6 +29,7 @@ struct AttachmentPickers: ViewModifier {
   func body(content: Content) -> some View {
     intake.accepts = accepts
     intake.take = take
+    intake.takeFiles = take
 
     return
       content
@@ -74,6 +75,7 @@ struct AttachmentPickers: ViewModifier {
       PopoverHeading("Attach")
       option(videos ? "Photo or video" : "Photo", "photo.on.rectangle") { choosingPhotos = true }
       option(files == nil ? "Picture file" : "File", "doc") { choosingFiles = true }
+      option("Screenshot", "camera.viewfinder") { ComposerScreenshot.capture(into: intake, app: app) }
 
       if let link { option("Link", "link", link) }
 

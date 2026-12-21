@@ -111,7 +111,7 @@ const scopeOf = (
   return {
     ...memory,
     config: {
-      chromeEndpoint: endpoint,
+      ...(registry.transport ? { transport: registry.transport } : { chromeEndpoint: endpoint }),
       ...relayed,
       owned: {
         list: async () => registry.pages(key),

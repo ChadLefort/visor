@@ -4,6 +4,7 @@ import VisorKit
 struct SettingsRow: Identifiable {
   let title: String
   let icon: String
+  let brandMark: String?
   let value: String
   let terms: [String]
   let destination: () -> AnyView
@@ -17,14 +18,28 @@ struct SettingsRow: Identifiable {
   }
 
   init<Destination: View>(
-    _ title: String, _ icon: String, value: String = "", terms: [String] = [],
+    _ title: String, _ icon: String, brandMark: String? = nil, value: String = "", terms: [String] = [],
     @ViewBuilder destination: @escaping () -> Destination
   ) {
     self.title = title
     self.icon = icon
+    self.brandMark = brandMark
     self.value = value
     self.terms = terms
     self.destination = { AnyView(destination()) }
+  }
+
+  init<Destination: View>(
+    section: SettingsSection, value: String = "", extraTerms: [String] = [],
+    @ViewBuilder destination: @escaping () -> Destination
+  ) {
+    self.init(
+      section.title,
+      section.systemImage,
+      brandMark: section.brandMark,
+      value: value,
+      terms: section.terms + section.settings.map(\.label) + extraTerms,
+      destination: destination)
   }
 }
 

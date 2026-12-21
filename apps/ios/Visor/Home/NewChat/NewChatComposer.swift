@@ -277,6 +277,10 @@ struct NewChatComposer: View {
       buffer.text = MentionHandle.token(instance.name) + " " + buffer.text.dropFirst(lead?.count ?? 0)
     }
 
+    if let text = request.text, !text.isEmpty {
+      buffer.text = buffer.text.isEmpty ? text : buffer.text + text
+    }
+
     focused = true
     // oxlint-disable-next-line visor/comments -- SwiftUI puts the caret near the start on focus
     // SwiftUI puts the caret near the start as the field takes focus, so it moves to the end after.

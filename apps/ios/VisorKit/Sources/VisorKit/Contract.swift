@@ -113,6 +113,7 @@ struct Contract: Decodable, Sendable {
   let reviewerStates: [String]
   let pullReviews: [String: PullReview.Badge]
   let github: GithubContract
+  let githubRepositories: [String]
   let jiraBoardTypes: [String: String]
   let shimmer: ThinkingLabel.Shimmer
   let thinkingFold: ThinkingFold.Rules
@@ -140,6 +141,7 @@ struct Contract: Decodable, Sendable {
   let presenceEveryMs: Int
   let backendRestart: BackendRestart.Rules
   let browserPicks: BrowserPickRules
+  let browserRelay: BrowserRelayRules
   let deviceInputBatch: Int
   let reviewStage: String
   let workflowLimits: WorkflowLimits
@@ -160,6 +162,7 @@ struct Contract: Decodable, Sendable {
   let vimMappings: VimMappingRules
   let skillBlock: String
   let commentIds: CommentIdRules
+  let frame: FrameRules
   let settingsSections: SettingsSections
   let setupSteps: [SetupStepWords]
   let macPermissions: [MacPermissionInfo]
@@ -561,25 +564,6 @@ public struct ServerLimits: Decodable, Sendable {
 struct CommentIdRules: Decodable, Sendable {
   let line: String
   let hints: [String]
-}
-
-struct BrowserPickRules: Decodable, Sendable {
-  struct Receiver: Decodable, Sendable {
-    let pollMs: Int
-    let receiptMs: Int
-    let receipts: Int
-  }
-
-  let most: Int
-  let maxHtml: Int
-  let measure: String
-  let receiver: Receiver
-}
-
-extension BrowserPick {
-  public static var most: Int { Contract.shared.browserPicks.most }
-  public static var maxHtml: Int { Contract.shared.browserPicks.maxHtml }
-  public static var measure: String { Contract.shared.browserPicks.measure }
 }
 
 extension DeviceInput {

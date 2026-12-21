@@ -18,6 +18,8 @@ final class BrowserTab: Identifiable {
 
   @ObservationIgnored let containerView: NSView
   @ObservationIgnored private var cefHandle: UnsafeMutableRawPointer?
+  @ObservationIgnored private var devTools: CEFDevToolsClient?
+  @ObservationIgnored private var browserReady = false
   @ObservationIgnored private var selfBox: Unmanaged<BrowserTab>?
   @ObservationIgnored private let onPopup: (URL) -> Void
   @ObservationIgnored private let onClose: () -> Void
@@ -54,6 +56,25 @@ final class BrowserTab: Identifiable {
 
   var markerTitle: String? { serverTabID.map { "visor:\($0)" } }
 
+  var relayTargetID: String { id.uuidString.lowercased() }
+
+  var relayTarget: BrowserRelayTarget? {
+    guard browserReady, let cefHandle else { return nil }
+
+    let liveURL = CEFRuntime.shared.currentURL(cefHandle)
+    let isMarker =
+      liveURL == nil || liveURL?.isEmpty == true || liveURL == "about:blank"
+      || liveURL?.hasPrefix("data:text/html,<title>visor:") == true
+
+    if isMarker {
+      return BrowserRelayTarget(id: relayTargetID, title: markerTitle ?? "", url: "about:blank")
+    }
+
+    return BrowserRelayTarget(
+      id: relayTargetID, title: title ?? "", url: liveURL ?? address?.absoluteString ?? "about:blank",
+      faviconUrl: iconURL)
+  }
+
   func open(_ url: URL) {
     problem = nil
     notice = nil
@@ -82,6 +103,10 @@ final class BrowserTab: Identifiable {
   func close() {
     iconTask?.cancel()
     iconTask = nil
+    browserReady = false
+    BrowserTabRegistry.shared.unregister(relayTargetID)
+    devTools?.invalidate()
+    devTools = nil
     if let cefHandle {
       CEFRuntime.shared.closeBrowser(cefHandle)
       CEFRuntime.shared.destroyTab(cefHandle)
@@ -92,10 +117,24 @@ final class BrowserTab: Identifiable {
     selfBox = nil
   }
 
-  func cdpTarget() async throws -> CDPTarget {
-    guard let port = CEFRuntime.shared.debugPort else { throw CDPError.unavailable }
+  func ensureDevTools() throws -> CEFDevToolsClient {
+    if let devTools { return devTools }
 
-    return try await CDPClient.findTarget(port: port, url: address, title: title, marker: markerTitle)
+    guard browserReady, let cefHandle, let created = CEFDevToolsClient(tabHandle: cefHandle) else {
+      throw CDPError.unavailable
+    }
+
+    devTools = created
+    return created
+  }
+
+  func removeDevToolsListener(_ token: UUID) {
+    devTools?.removeListener(token)
+  }
+
+  private func handleCreated() {
+    browserReady = true
+    BrowserTabRegistry.shared.register(self)
   }
 
   private func startCEF(initialURL: URL?, conversation: String?, isGeneral: Bool) {
@@ -202,7 +241,11 @@ final class BrowserTab: Identifiable {
 
   private static func makeCallbacks() -> VisorCEFCallbacks {
     VisorCEFCallbacks(
-      onCreated: { _, _ in },
+      onCreated: { user, _ in
+        guard let tab = BrowserTab.tab(from: user) else { return }
+
+        tab.handleCreated()
+      },
       onAddressChange: { user, cUrl in
         guard let tab = BrowserTab.tab(from: user), let cUrl else { return }
 
@@ -243,6 +286,10 @@ final class BrowserTab: Identifiable {
       onBeforeClose: { user in
         guard let tab = BrowserTab.tab(from: user) else { return }
 
+        tab.browserReady = false
+        BrowserTabRegistry.shared.unregister(tab.relayTargetID)
+        tab.devTools?.invalidate()
+        tab.devTools = nil
         tab.onClose()
       }
     )

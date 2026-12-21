@@ -9,12 +9,13 @@ import { fetchPageIcon } from '~/server/images/remote-image';
 
 import {
   BrowserUnreachable,
-  connect,
   debuggerUrl,
   endpointUrl,
   navigateTo,
+  openCdp,
   targetList,
 } from './cdp';
+import type { CdpConnect, CdpTargetHandle, CdpTransport } from './cdp';
 import { deliverInFrame } from './frame-delivery';
 import { pageOrigin, TooLate } from './frames';
 import { BrowserRefusal } from './refusal';
@@ -27,7 +28,14 @@ type Tab = { id: string; url: string; title: string; favicon?: string };
 
 type DesktopBrowser = { id: string; url: string; tabs: Tab[]; active: string };
 
-export type Target = { id: string; title: string; url: string; favicon?: string; debuggerUrl: URL };
+export type Target = {
+  id: string;
+  title: string;
+  url: string;
+  favicon?: string;
+  debuggerUrl?: URL;
+  connect?: CdpConnect;
+};
 
 type Admit = (target: Target, owner: string, signal: AbortSignal) => Promise<boolean>;
 
@@ -37,6 +45,7 @@ const TAB_ID = /^[0-9a-f-]{36}(?:-[0-9a-f]{8})?$/;
 
 type Registry = {
   origin: URL;
+  transport?: CdpTransport;
   browsers: Map<string, Entry>;
   favicons: LRUCache<string, string>;
   admit?: Admit;
@@ -47,6 +56,14 @@ const MAX_FAVICONS = 500;
 
 const isPage = (url: string) => /^https?:/.test(url);
 
+const targetHandle = (target: Target): CdpTargetHandle => {
+  if (target.connect) return target.connect;
+
+  if (target.debuggerUrl) return target.debuggerUrl;
+
+  throw new Error('Browser target has no debugger connection.');
+};
+
 const TargetSchema = z.object({
   type: z.literal('page'),
   id: z.string(),
@@ -56,7 +73,24 @@ const TargetSchema = z.object({
   faviconUrl: z.catch(z.optional(z.string()), undefined),
 });
 
-const listTargets = async (origin: URL, signal: AbortSignal): Promise<Target[]> => {
+const listTargets = async (
+  { origin, transport }: Pick<Registry, 'origin' | 'transport'>,
+  signal: AbortSignal,
+): Promise<Target[]> => {
+  if (transport) {
+    return (await transport.listTargets(signal)).map((page) => {
+      const favicon = page.faviconUrl && isPage(page.faviconUrl) ? page.faviconUrl : undefined;
+
+      return {
+        id: page.id,
+        title: page.title,
+        url: page.url,
+        ...(favicon ? { favicon } : {}),
+        connect: page.connect,
+      };
+    });
+  }
+
   const list = await targetList(origin, signal);
 
   return list.flatMap((value) => {
@@ -96,7 +130,7 @@ const paneMissing = () =>
 // A build that refuses the reset still opens the tab, keeping the old back history.
 const startHistory = async (target: Target, signal: AbortSignal) => {
   try {
-    const cdp = await connect(target.debuggerUrl, signal);
+    const cdp = await openCdp(targetHandle(target), signal);
 
     try {
       await cdp.send('Page.resetNavigationHistory');
@@ -111,12 +145,12 @@ const startHistory = async (target: Target, signal: AbortSignal) => {
 
 const PANE_WAIT_MS = 15_000;
 
-const findTarget = async ({ origin }: Registry, tabId: string, signal: AbortSignal) => {
+const findTarget = async (registry: Registry, tabId: string, signal: AbortSignal) => {
   const deadline = Date.now() + PANE_WAIT_MS;
 
   while (Date.now() < deadline) {
     const target = (
-      await listTargets(origin, signal).catch((error: unknown) => {
+      await listTargets(registry, signal).catch((error: unknown) => {
         // Chrome can publish a newly opened target after its window appears.
         logger.debug('Listing desktop browser targets failed; retrying: {error}', { error });
 
@@ -191,7 +225,7 @@ const navigate = async (
   signal: AbortSignal,
 ) => {
   const cdp = await logged('connecting to the pane', pane, () =>
-    connect(target.debuggerUrl, signal),
+    openCdp(targetHandle(target), signal),
   );
 
   try {
@@ -212,7 +246,7 @@ const openPane = async (
   const { browsers } = registry;
 
   // Visor Native starts Chromium with a chat's first pane, so nothing answers until that pane appears.
-  const targets = await listTargets(registry.origin, signal).catch((error: unknown) => {
+  const targets = await listTargets(registry, signal).catch((error: unknown) => {
     if (error instanceof BrowserUnreachable) return [];
 
     throw error;
@@ -308,7 +342,7 @@ const changeTab = async (
 };
 
 const targetOrigin = async (target: Target, signal: AbortSignal) => {
-  const cdp = await connect(target.debuggerUrl, signal);
+  const cdp = await openCdp(targetHandle(target), signal);
 
   try {
     return await pageOrigin(cdp.send);
@@ -350,12 +384,12 @@ const stopped = (reason: string) => {
  * has already checked that the opener's page opened the popup; both must be tabs of this browser.
  */
 const frameMessage = async (
-  { origin: endpoint, browsers }: Registry,
+  registry: Registry,
   owner: string,
   { popup, opener, frame, origin, data }: BrowserFrameInput,
   signal: AbortSignal,
 ) => {
-  const tabs = browsers.get(owner)?.tabs ?? [];
+  const tabs = registry.browsers.get(owner)?.tabs ?? [];
   const popupId = tabs.find((tab) => tab.id === popup)?.targetId;
   const openerId = tabs.find((tab) => tab.id === opener)?.targetId;
 
@@ -365,7 +399,7 @@ const frameMessage = async (
   const deadline = AbortSignal.any([signal, AbortSignal.timeout(DELIVERY_MS)]);
 
   try {
-    const targets = await step('listing pages', deadline, () => listTargets(endpoint, deadline));
+    const targets = await step('listing pages', deadline, () => listTargets(registry, deadline));
     const sender = targets.find((target) => target.id === popupId);
     const page = targets.find((target) => target.id === openerId);
 
@@ -380,7 +414,7 @@ const frameMessage = async (
     }
 
     const delivery = await step('delivering in the frame', deadline, () =>
-      deliverInFrame(page.debuggerUrl, frame, verified, data, { signal: deadline, until }),
+      deliverInFrame(targetHandle(page), frame, verified, data, { signal: deadline, until }),
     );
 
     if (!delivery.found) return stopped('no frame target');
@@ -399,11 +433,13 @@ const frameMessage = async (
   }
 };
 
-const refreshPanes = async ({ origin, browsers, favicons }: Registry, signal: AbortSignal) => {
+const refreshPanes = async (registry: Registry, signal: AbortSignal) => {
+  const { browsers, favicons } = registry;
+
   if (!browsers.size) return;
 
   const live = new Map(
-    (await listTargets(origin, signal).catch(() => [])).map((target) => [target.id, target]),
+    (await listTargets(registry, signal).catch(() => [])).map((target) => [target.id, target]),
   );
 
   for (const [owner, entry] of browsers) {
@@ -442,17 +478,20 @@ const publicBrowser = (entry: Entry): DesktopBrowser => ({
   active: entry.active,
 });
 
+type DesktopOptions = { admit?: Admit; readTransport?: () => CdpTransport | undefined };
+
 export const createDesktopBrowsers = (
   endpoint = DESKTOP_ENDPOINT,
-  { admit }: { admit?: Admit } = {},
+  { admit, readTransport }: DesktopOptions = {},
 ) => {
   const defaultOrigin = endpointUrl(endpoint);
-  const endpoints: URL[] = [];
-  const currentOrigin = () => endpoints.at(-1) ?? defaultOrigin;
+  const connections: { transport?: CdpTransport }[] = [];
+  const currentTransport = () => readTransport?.() ?? connections.at(-1)?.transport;
 
   const registry: Registry = {
-    get origin() {
-      return currentOrigin();
+    origin: defaultOrigin,
+    get transport() {
+      return currentTransport();
     },
     browsers: new Map(),
     favicons: new LRUCache({ max: MAX_FAVICONS }),
@@ -462,28 +501,44 @@ export const createDesktopBrowsers = (
 
   const { browsers } = registry;
 
+  const findLiveTarget = async (owner: string, signal: AbortSignal, tab?: string) => {
+    const entry = browsers.get(owner);
+
+    const chosen =
+      entry && (tab === undefined ? activeTab(entry) : entry.tabs.find((item) => item.id === tab));
+
+    const targetId = chosen?.targetId;
+    const live = targetId ? await listTargets(registry, signal) : [];
+
+    return live.find((target) => target.id === targetId);
+  };
+
   return {
     get endpoint() {
-      return currentOrigin().origin;
+      return defaultOrigin.origin;
     },
-    guarded: (gate: Admit) => createDesktopBrowsers(endpoint, { admit: gate }),
-    connect: (override?: string) => {
+    get transport() {
+      return currentTransport();
+    },
+    guarded: (gate: Admit) =>
+      createDesktopBrowsers(endpoint, { admit: gate, readTransport: currentTransport }),
+    connect: (transport?: CdpTransport) => {
       let open = true;
-      const target = override ? endpointUrl(override) : defaultOrigin;
+      const entry = { transport };
 
-      endpoints.push(target);
+      connections.push(entry);
 
       return () => {
         if (!open) return;
 
         open = false;
 
-        const index = endpoints.lastIndexOf(target);
+        const index = connections.lastIndexOf(entry);
 
-        if (index !== -1) endpoints.splice(index, 1);
+        if (index !== -1) connections.splice(index, 1);
       };
     },
-    available: () => endpoints.length > 0,
+    available: () => connections.length > 0,
     get: (owner: string): DesktopBrowser | undefined => {
       const entry = browsers.get(owner);
 
@@ -510,18 +565,13 @@ export const createDesktopBrowsers = (
 
       return page ? fetchPageIcon(url, page, signal) : undefined;
     },
-    debuggerUrl: async (owner: string, signal: AbortSignal, tab?: string) => {
-      const entry = browsers.get(owner);
+    target: async (owner: string, signal: AbortSignal, tab?: string) => {
+      const found = await findLiveTarget(owner, signal, tab);
 
-      const chosen =
-        entry &&
-        (tab === undefined ? activeTab(entry) : entry.tabs.find((item) => item.id === tab));
-
-      const targetId = chosen?.targetId;
-      const live = targetId ? await listTargets(registry.origin, signal) : [];
-
-      return live.find((target) => target.id === targetId)?.debuggerUrl;
+      return found ? targetHandle(found) : undefined;
     },
+    debuggerUrl: async (owner: string, signal: AbortSignal, tab?: string) =>
+      (await findLiveTarget(owner, signal, tab))?.debuggerUrl,
     stop: (owner: string) => {
       browsers.delete(owner);
       registry.admitted.delete(owner);

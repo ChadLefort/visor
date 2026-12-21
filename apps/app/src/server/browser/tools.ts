@@ -40,7 +40,7 @@ import {
 import type { DeviceScope } from './device-tools';
 import {
   arrived,
-  browserEndpoint,
+  assertBrowser,
   capture,
   mutate,
   navigatePage,
@@ -170,7 +170,7 @@ const listScreens = async (
   const { config, privateValues } = scope;
   const devices = await listedDevices(scope);
 
-  const listed = config.chromeEndpoint ? await pages(config, signal) : [];
+  const listed = config.transport || config.chromeEndpoint ? await pages(config, signal) : [];
 
   return output(privateValues, [
     ...listed.map((page) => ({
@@ -252,7 +252,7 @@ const screenshotScreen = async (
 };
 
 const openOwned = async (config: BrowserConfig, url: string, signal?: AbortSignal) => {
-  browserEndpoint(config);
+  assertBrowser(config);
 
   if (!config.owned) throw new Error('No browser is available to open the page.');
 
@@ -471,7 +471,11 @@ export const createBrowserTools = (
     execute: async (args, api, context) => {
       const scoped = await resolveScope(api, context);
 
-      const key = JSON.stringify([scoped.chromeEndpoint, scoped.workspace, Boolean(scoped.vault)]);
+      const key = JSON.stringify([
+        scoped.transport ? 'native-relay' : scoped.chromeEndpoint,
+        scoped.workspace,
+        Boolean(scoped.vault),
+      ]);
 
       let memory = scopes.get(key);
 

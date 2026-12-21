@@ -84,9 +84,11 @@ export const createBrowserActions = (options: BrowserActionsOptions) => {
 
       ownOnly(id, "Picking doesn't work in a pane on another computer yet.");
 
-      const url = await desktopBrowsers.debuggerUrl(id, signal, tab);
+      const target =
+        (await desktopBrowsers.target?.(id, signal, tab)) ??
+        (await desktopBrowsers.debuggerUrl(id, signal, tab));
 
-      if (!url) {
+      if (!target) {
         throw new RequestError(
           'unavailable',
           tab && desktopBrowsers.get(id)
@@ -95,7 +97,7 @@ export const createBrowserActions = (options: BrowserActionsOptions) => {
         );
       }
 
-      return mode === 'view' ? captureView(url, signal) : pickElement(url, signal);
+      return mode === 'view' ? captureView(target, signal) : pickElement(target, signal);
     },
   };
 };

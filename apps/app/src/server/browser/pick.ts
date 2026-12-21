@@ -2,8 +2,8 @@ import { BoxSchema, MAX_PICK_HTML, PickedElementSchema } from '@visor/shared/bro
 import type { BrowserPick } from '@visor/shared/browser/browser-pick';
 import * as z from 'zod/mini';
 
-import { captureScreenshot, connect, parseReply, resolveNode } from './cdp';
-import type { Cdp } from './cdp';
+import { captureScreenshot, openCdp, parseReply, resolveNode } from './cdp';
+import type { Cdp, CdpTargetHandle } from './cdp';
 
 /** Screenshots arrive base64 encoded on the same socket, so the picker gets more room. */
 const PICK_BYTES = 24_000_000;
@@ -225,8 +225,8 @@ const screenshot = async (cdp: Cdp, measured: Measured): Promise<BrowserPick> =>
   };
 };
 
-export const captureView = async (url: URL, signal: AbortSignal) => {
-  const cdp = await connect(url, signal, { maxBytes: PICK_BYTES });
+export const captureView = async (target: CdpTargetHandle, signal: AbortSignal) => {
+  const cdp = await openCdp(target, signal, { maxBytes: PICK_BYTES });
 
   try {
     return await screenshot(cdp, await measure(cdp));
@@ -265,11 +265,11 @@ const untilPicked = (cdp: Cdp, signal: AbortSignal) =>
     signal.addEventListener('abort', abandon, { once: true });
   });
 
-export const pickElement = async (url: URL, signal: AbortSignal) => {
+export const pickElement = async (target: CdpTargetHandle, signal: AbortSignal) => {
   // Its own lifetime, so turning the picker off still works after the request goes away.
   const connection = new AbortController();
   const waiting = AbortSignal.any([signal, AbortSignal.timeout(PICK_TIMEOUT_MS)]);
-  const cdp = await connect(url, connection.signal, { maxBytes: PICK_BYTES });
+  const cdp = await openCdp(target, connection.signal, { maxBytes: PICK_BYTES });
 
   try {
     await cdp.send('DOM.enable');

@@ -15,7 +15,7 @@ import { refuseExtraFields, requireField } from '~/server/tools/action-fields';
 import type { LoginField } from '~/server/vault/bitwarden';
 
 import {
-  browserEndpoint,
+  assertBrowser,
   logFailure,
   mutate,
   newestPage,
@@ -91,7 +91,7 @@ export const fillCredential = async (
 ) => {
   if (relay) throw credentialsRefused(relay);
 
-  browserEndpoint(scope.config);
+  assertBrowser(scope.config);
 
   const pageId = pageOf(screen);
   const value = await credential(scope, key);

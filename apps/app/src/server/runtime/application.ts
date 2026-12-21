@@ -27,6 +27,7 @@ import { openBeszel } from '~/server/beszel/service';
 import { createBrowserExtension } from '~/server/browser-extension/service';
 import type { ConnectedTabControl } from '~/server/browser-extension/tools';
 import { createBrowserActions } from '~/server/browser/actions';
+import { createBrowserRelay } from '~/server/browser/native-relay';
 import { createRelayedPanes } from '~/server/browser/relay/client';
 import { createLentPanes } from '~/server/browser/relay/host';
 import { createCalendarActions } from '~/server/calendar/actions';
@@ -1774,6 +1775,7 @@ export const openApplication = async (options: ApplicationOptions) => {
     const needs = openNeeds(opened, core.integrations.ghInstalled);
     const git = openGit(core, profile, opened);
     const windowPanes = openWindowPanes(core, opened);
+    const browserRelay = createBrowserRelay(core.tools.desktopBrowsers.connect);
 
     lateServices.opened.needs = needs;
     lateServices.opened.windowPanes = windowPanes;
@@ -1790,8 +1792,10 @@ export const openApplication = async (options: ApplicationOptions) => {
       needs,
       git,
       paneHosts: windowPanes.hosts,
+      browserRelay,
       background: createBackground(),
       close: () => {
+        browserRelay.close();
         windowPanes.hosts.close();
         frame.close();
         parts.sharing.close();

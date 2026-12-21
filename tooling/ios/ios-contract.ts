@@ -70,6 +70,12 @@ import { MOBILE_SSO_CALLBACK, OIDC_PRESET_IDS } from '@visor/shared/auth/oidc';
 import { EXTENSION_RECEIVER_POLICY } from '@visor/shared/browser/browser-extension';
 import { MAX_PICK_HTML, MAX_PICKS, PICK_MEASURE } from '@visor/shared/browser/browser-pick';
 import {
+  BROWSER_RELAY_COMMAND,
+  BROWSER_RELAY_ERROR_TOO_LARGE,
+  BROWSER_RELAY_REPLY_BYTES,
+  BROWSER_RELAY_ROUTES,
+} from '@visor/shared/browser/native-browser-relay';
+import {
   bundleLayout,
   DESKTOP_RUNTIME,
   LOCAL_LAUNCH_ERRORS,
@@ -166,7 +172,23 @@ import {
   ErrorReportsStatusSchema,
   REPORTING_OFF_VARIABLES,
 } from '@visor/shared/error-reports/error-reports';
+import {
+  FRAME_API_PATH,
+  FRAME_BRIGHTNESS_RANGE,
+  FRAME_IDLE_AFTER,
+  FRAME_IDLE_AFTER_DEFAULT,
+  FRAME_LIMITS,
+  FRAME_PAGE_PATH,
+  FRAME_PHOTO_ORDERS,
+  FRAME_PHOTO_SECONDS,
+  FRAME_RECENT_PHOTOS,
+  FRAME_RECENT_PHOTOS_NAME,
+  FRAME_TABS_MAX,
+  FrameDeviceSchema,
+  FrameLayoutSchema,
+} from '@visor/shared/frame/frame';
 import { FRAME_CONDITIONS } from '@visor/shared/frame/frame-conditions';
+import { FRAME_APK_MAX_BYTES, FrameUpdateStateSchema } from '@visor/shared/frame/frame-update';
 import { COMMIT_IN_TEXT, COMMIT_RESOLVE_LIMIT } from '@visor/shared/git/commit-ids';
 import { DEFAULT_DIFF_SCOPE, DIFF_SCOPE_LABELS, DIFF_SCOPES } from '@visor/shared/git/diff-scopes';
 import {
@@ -356,6 +378,7 @@ import { projectSection } from '@visor/shared/sections/sections';
 import type { SectionId } from '@visor/shared/sections/sections';
 import {
   DEFAULT_PROMPT_CACHE,
+  GITHUB_REPOSITORIES,
   PROMPT_CACHE_LABELS,
   PROMPT_CACHES,
   SETTINGS,
@@ -901,7 +924,28 @@ const githubContract = () => ({
   reviewerStates: GithubReviewerSchema.shape.state.options,
   pullReviews: PULL_REVIEWS,
   github: GITHUB,
+  githubRepositories: GITHUB_REPOSITORIES,
   jiraBoardTypes: JIRA_BOARD_TYPES,
+});
+
+const frameContract = () => ({
+  pagePath: FRAME_PAGE_PATH,
+  apiPath: FRAME_API_PATH,
+  limits: {
+    devices: FRAME_LIMITS.devices,
+    deviceName: FRAME_LIMITS.deviceName,
+    tabs: FRAME_TABS_MAX,
+    apkMaxBytes: FRAME_APK_MAX_BYTES,
+  },
+  brightness: FRAME_BRIGHTNESS_RANGE,
+  photoSeconds: FRAME_PHOTO_SECONDS,
+  photoOrders: FRAME_PHOTO_ORDERS,
+  recentPhotos: { count: FRAME_RECENT_PHOTOS, name: FRAME_RECENT_PHOTOS_NAME },
+  idleAfter: { choices: FRAME_IDLE_AFTER, default: FRAME_IDLE_AFTER_DEFAULT },
+  scales: FrameLayoutSchema.shape.scale.options,
+  photoFits: FrameLayoutSchema.shape.photoFit.options,
+  updateStates: FrameUpdateStateSchema.options,
+  trusts: FrameDeviceSchema.shape.trust.def.innerType.options,
 });
 
 const pushEndpoints = () =>
@@ -1023,6 +1067,14 @@ const browserContract = () => ({
     maxHtml: MAX_PICK_HTML,
     measure: PICK_MEASURE,
     receiver: EXTENSION_RECEIVER_POLICY,
+  },
+  browserRelay: {
+    ...Object.fromEntries(
+      Object.entries(BROWSER_RELAY_ROUTES).map(([name, path]) => [name, `/api${path}`]),
+    ),
+    command: BROWSER_RELAY_COMMAND,
+    replyBytes: BROWSER_RELAY_REPLY_BYTES,
+    tooLargeError: BROWSER_RELAY_ERROR_TOO_LARGE,
   },
   deviceInputBatch: DEVICE_INPUT_BATCH,
 });
@@ -1335,6 +1387,7 @@ export const iosContract = () =>
       ...browserContract(),
       ...workflowContract(),
       ...settingsPanesContract(),
+      frame: frameContract(),
       settingsSections: settingsSectionsContract(),
       setupSteps: STEPS,
       macPermissions: MAC_PERMISSIONS.map((id) => ({ id, ...MAC_PERMISSION_INFO[id] })),

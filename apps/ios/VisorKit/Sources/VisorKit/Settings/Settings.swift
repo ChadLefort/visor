@@ -25,7 +25,7 @@ public enum SettingKey: String, CaseIterable, Sendable {
     eventReminder, eventNotifications, todoNotifications, webSearchProvider, webFetchProvider, hiddenCalendars,
     calendarStyles, newEventCalendar, disabledMcpServers, sidebarOrder, sidebarOff, orchestrator, chromeEndpoint,
     managedPortRange,
-    disabledTools, disabledSkills, jiraWorkflows, editor
+    disabledTools, disabledSkills, jiraWorkflows, editor, githubRepositories
 
   public var range: SettingRange? { Contract.shared.settings.ranges[rawValue] }
 
@@ -56,4 +56,28 @@ struct SettingRules: Decodable, Sendable {
 public enum PromptCache {
   public static var choices: [ContractChoice] { Contract.shared.promptCaches.choices }
   public static var standard: String { Contract.shared.promptCaches.default.id }
+}
+
+public enum GithubRepositoryFilter: String, Sendable, Hashable, Identifiable {
+  case all, mine, organizations
+
+  public var id: String { rawValue }
+
+  public var settingValue: String? { self == .all ? nil : rawValue }
+
+  public var label: String {
+    switch self {
+    case .all: "All"
+    case .mine: "Only mine"
+    case .organizations: "Only my organizations'"
+    }
+  }
+
+  public static var choices: [GithubRepositoryFilter] {
+    [.all] + Contract.shared.githubRepositories.compactMap(GithubRepositoryFilter.init(rawValue:))
+  }
+
+  public static func from(setting: String?) -> GithubRepositoryFilter {
+    setting.flatMap(GithubRepositoryFilter.init(rawValue:)) ?? .all
+  }
 }

@@ -1,5 +1,22 @@
+import AppKit
 import SwiftUI
 import VisorKit
+
+enum MainWindowOpener {
+  static var open: (() -> Void)?
+
+  static func show() {
+    NSApp.activate()
+
+    if let main = PaneWindows.main {
+      if main.isMiniaturized { main.deminiaturize(nil) }
+
+      main.makeKeyAndOrderFront(nil)
+    } else {
+      open?()
+    }
+  }
+}
 
 extension View {
   // oxlint-disable-next-line visor/comments -- SwiftUI scenes each start with an empty environment
@@ -11,6 +28,7 @@ extension View {
 
 private struct SceneRoot: ViewModifier {
   let app: AppModel
+  @Environment(\.openWindow) private var openWindow
 
   func body(content: Content) -> some View {
     let drawers = DrawerWidths.shared
@@ -28,6 +46,7 @@ private struct SceneRoot: ViewModifier {
       .environment(TalkPanel.shared)
       .tint(Palette.accent)
       .preferredColorScheme(ThemeStore.shared.theme.light ? .light : .dark)
+      .onAppear { MainWindowOpener.open = { openWindow(id: VisorWindow.main) } }
       .onChange(of: app.dashboard?.keyPreferences, initial: true) { keyboard.load(app.dashboard) }
   }
 }

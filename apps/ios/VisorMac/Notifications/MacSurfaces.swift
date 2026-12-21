@@ -5,12 +5,12 @@ enum Surfaces {
   static func arrived(_ needs: Needs) {
     guard !needs.loading else { return }
 
-    NSApp.dockTile.badgeLabel = needs.rows.isEmpty ? nil : "\(needs.rows.count)"
+    DockBadge.update(needs: needs)
     Notifications.deliver(needs)
   }
 
   static func leave() {
-    NSApp.dockTile.badgeLabel = nil
+    DockBadge.clear()
     Notifications.clear()
   }
 

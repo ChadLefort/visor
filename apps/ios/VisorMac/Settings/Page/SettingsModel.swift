@@ -32,20 +32,7 @@ final class SettingsModel {
       SettingsGroup(title: "AI", rows: ai(pages)),
       SettingsGroup(
         title: "Work",
-        rows: [
-          pages.workflow,
-          SettingsRow(
-            "Workflow stages", "list.bullet.indent",
-            terms: [
-              "Stages", "Prompts", "Instructions", "Skills", "Validation", "Commands", "Pull requests", "Drafts",
-              "Jira",
-              "Import", "Export", "Pipeline", "Read-only",
-            ]
-          ) {
-            WorkflowStagesEditor(store: self.store).modifier(SettingsHeadingAbove())
-          },
-          pages.projects,
-        ]),
+        rows: work(pages)),
       SettingsGroup(title: "Connections", rows: connections(pages)),
       SettingsGroup(title: "This computer", rows: thisMac),
       SettingsGroup(title: "Advanced", rows: advanced(pages)),
@@ -57,6 +44,12 @@ final class SettingsModel {
     let off = store.value(.sidebarOff)?.array?.count ?? 0
 
     return [
+      SettingsRow(
+        "General", "gearshape", value: LaunchAtLogin.shared.isEnabled ? "At login" : "",
+        terms: ["Launch at login", "Open at login", "Start Visor when you log in", "Login", "Startup", "Background"]
+      ) {
+        GeneralSettingsView()
+      },
       SettingsRow(
         Self.account, "person.crop.circle", value: app.owner?.name ?? "",
         terms: ["Profile", "Name", "Sign out", "Owner", "Setup", "Rerun setup"]
@@ -111,7 +104,7 @@ final class SettingsModel {
   }
 
   private func ai(_ pages: SettingsPages) -> [SettingsRow] {
-    [
+    var rows: [SettingsRow] = [
       pages.models,
       SettingsRow(
         "Instructions and subagents", "text.document",
@@ -124,6 +117,18 @@ final class SettingsModel {
       },
       pages.memory,
       renamed(pages.providers, "Providers"),
+    ]
+
+    if logins.status.value == nil || logins.status.value?.images != nil,
+      let section = Self.section("image-generation")
+    {
+      rows.append(
+        SettingsRow(section: section) {
+          ImageGenerationView(logins: self.logins)
+        })
+    }
+
+    rows.append(
       SettingsRow(
         "Tools, skills and MCP", "wrench.and.screwdriver", value: pages.mcpServersOff,
         terms: [
@@ -132,8 +137,39 @@ final class SettingsModel {
         ]
       ) {
         McpServersView(store: self.store).modifier(SettingsHeadingAbove())
+      })
+
+    return rows
+  }
+
+  private func work(_ pages: SettingsPages) -> [SettingsRow] {
+    var rows: [SettingsRow] = [
+      pages.workflow,
+      SettingsRow(
+        "Workflow stages", "list.bullet.indent",
+        terms: [
+          "Stages", "Prompts", "Instructions", "Skills", "Validation", "Commands", "Pull requests", "Drafts",
+          "Jira",
+          "Import", "Export", "Pipeline", "Read-only",
+        ]
+      ) {
+        WorkflowStagesEditor(store: self.store).modifier(SettingsHeadingAbove())
       },
+      pages.projects,
     ]
+
+    if let section = Self.section("github") {
+      rows.append(
+        SettingsRow(section: section) {
+          GithubSettingsView(store: self.store)
+        })
+    }
+
+    return rows
+  }
+
+  private static func section(_ id: String) -> SettingsSection? {
+    SettingsSection.shown(on: [.windowLook, .background, .permissions, .imageGeneration]).first { $0.id == id }
   }
 
   private func renamed(_ row: SettingsRow, _ title: String) -> SettingsRow {
@@ -149,7 +185,7 @@ final class SettingsModel {
   }
 
   private func connections(_ pages: SettingsPages) -> [SettingsRow] {
-    [
+    var rows: [SettingsRow] = [
       SettingsRow(
         "Instances", "link",
         terms: SettingsSearch.linkedTerms + [
@@ -168,13 +204,19 @@ final class SettingsModel {
         BrowserExtensionView()
       },
     ]
+
+    if let section = Self.section("frame") {
+      rows.append(
+        SettingsRow(section: section) {
+          FrameSettingsPage()
+        })
+    }
+
+    return rows
   }
 
   private var thisMac: [SettingsRow] {
     [
-      SettingsRow("Background", "power", terms: ["Open at login", "Start Visor when you log in", "Login", "Startup"]) {
-        BackgroundView()
-      },
       SettingsRow(
         "Permissions", "checkmark.shield",
         terms: [

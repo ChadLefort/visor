@@ -14,6 +14,7 @@ enum MenuKeys {
 final class ComposerIntake: Equatable {
   var accepts: (NSPasteboard) -> Bool = { _ in false }
   var take: (NSPasteboard) -> Void = { _ in }
+  var takeFiles: ([URL]) -> Void = { _ in }
 
   static func == (lhs: ComposerIntake, rhs: ComposerIntake) -> Bool { lhs === rhs }
 }
@@ -134,7 +135,7 @@ private struct ComposerKeyboard: ViewModifier {
           onScroll: host?.scroll)
       )
       .overlay {
-        KeyCatcher(order: .composer, intake: intake, dropping: $dropping) { event in
+        KeyCatcher(order: .composer, focused: focused, intake: intake, dropping: $dropping) { event in
           guard focused else { return false }
 
           return handle(event)
@@ -181,6 +182,7 @@ private struct ComposerKeyboard: ViewModifier {
 
 private struct KeyCatcher: NSViewRepresentable {
   let order: KeyCatcherView.Order
+  var focused = false
   var intake: ComposerIntake?
   var dropping: Binding<Bool>?
   let handle: (NSEvent) -> Bool
@@ -188,6 +190,7 @@ private struct KeyCatcher: NSViewRepresentable {
   func makeNSView(context: Context) -> KeyCatcherView { KeyCatcherView(order: order) }
 
   func updateNSView(_ view: KeyCatcherView, context: Context) {
+    view.isFocusedComposer = focused
     view.handle = handle
     view.intake = intake
     view.dropping = { dropping?.wrappedValue = $0 }
@@ -202,6 +205,7 @@ final class KeyCatcherView: NSView {
   private static var shown: [KeyCatcherView] = []
 
   let order: Order
+  var isFocusedComposer = false
   var handle: (NSEvent) -> Bool = { _ in false }
   var dropping: (Bool) -> Void = { _ in }
   private var acceptsDrops = false
@@ -215,6 +219,13 @@ final class KeyCatcherView: NSView {
 
       if enabled { registerForDraggedTypes([.fileURL, .png, .tiff]) } else { unregisterDraggedTypes() }
     }
+  }
+
+  static func activeIntake(in window: NSWindow? = nil) -> ComposerIntake? {
+    let target = window ?? NSApp.keyWindow ?? PaneWindows.main
+    let matching = shown.filter { $0.order == .composer && $0.window === target && $0.intake != nil }
+
+    return matching.last(where: \.isFocusedComposer)?.intake ?? matching.last?.intake
   }
 
   init(order: Order) {

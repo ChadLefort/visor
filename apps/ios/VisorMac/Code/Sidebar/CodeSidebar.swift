@@ -97,6 +97,7 @@ struct CodeSidebar: View {
               Button(row.isOpen ? "Collapse" : "Expand", systemImage: "folder") { act(row) }
             } else {
               Button("Open", systemImage: "doc") { session.open(row.path) }
+              Button("Quick Look", systemImage: "eye") { quickLook(row.path) }
               Button("Open in \(ExternalEditor.name)", systemImage: "arrow.up.forward.app") { openInEditor(row.path) }
             }
 
@@ -123,8 +124,23 @@ struct CodeSidebar: View {
       if vimFocus.focusedArea == area, picked == nil { picked = session.editor.active ?? first }
     }
     .onKeyPress(.return) { act(on: picked, in: rows) { _ in true } }
+    .onKeyPress(.space) { preview(picked, in: rows) }
     .onKeyPress(.rightArrow) { act(on: picked, in: rows) { $0.kind == .directory && !$0.isOpen } }
     .onKeyPress(.leftArrow) { act(on: picked, in: rows) { $0.kind == .directory && $0.isOpen } }
+  }
+
+  private func preview(_ path: String?, in rows: [FileTree.Row]) -> KeyPress.Result {
+    guard let row = rows.first(where: { $0.path == path }), row.kind == .file else { return .ignored }
+
+    quickLook(row.path)
+
+    return .handled
+  }
+
+  private func quickLook(_ path: String) {
+    guard let client = app.client, let folder = session.directory?.path else { return }
+
+    QuickLookPreview.shared.toggleCodeFile(path: path, in: folder, client: client, app: app)
   }
 
   private func act(on path: String?, in rows: [FileTree.Row], when: (FileTree.Row) -> Bool) -> KeyPress.Result {

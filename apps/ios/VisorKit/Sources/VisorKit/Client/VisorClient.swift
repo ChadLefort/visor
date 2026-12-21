@@ -298,15 +298,21 @@ public final class VisorClient: Sendable {
     try await data(for: request(path)).0
   }
 
-  public func post<T: Decodable>(_ path: String, bodyFile: URL, as type: T.Type = T.self) async throws -> T {
+  public func post<T: Decodable>(
+    _ path: String, bodyFile: URL, contentType: String = "application/octet-stream", as type: T.Type = T.self
+  ) async throws -> T {
     var request = try request(path, method: "POST")
 
-    request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
+    request.setValue(contentType, forHTTPHeaderField: "Content-Type")
     let started = ContinuousClock.now
     let (data, response) = try await reaching { try await session.upload(for: request, fromFile: bodyFile) }
     let (body, _) = try checked(data, response, method: "POST", path: Log.safePath(path), started: started)
 
     return try decode(type, from: body, path: path)
+  }
+
+  public func delete(_ path: String) async throws {
+    try await data(for: request(path, method: "DELETE"))
   }
 
   public func send(_ path: String, _ body: some Encodable = [String: String]()) async throws {

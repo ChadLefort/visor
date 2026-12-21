@@ -9,7 +9,7 @@ enum AgentBrowserSync {
     let reach = BrowserReach(client: client, linkedHosts: linkedHosts)
     let store = PaneStore.shared
 
-    for ticket in dashboard.tickets {
+    for ticket in dashboard.tickets + (dashboard.chats ?? []) {
       if let serverBrowser = ticket.browser, !serverBrowser.tabs.isEmpty {
         if let paneID = store.openLinkedPane(for: ticket.key, kind: .browser, focusing: false),
           let browser = store.models[paneID]?.browserPane

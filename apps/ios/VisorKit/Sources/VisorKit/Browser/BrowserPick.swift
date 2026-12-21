@@ -179,3 +179,22 @@ public struct MessagePick: Sendable, Hashable {
       .replacingOccurrences(of: "&amp;", with: "&", options: .literal)
   }
 }
+
+struct BrowserPickRules: Decodable, Sendable {
+  struct Receiver: Decodable, Sendable {
+    let pollMs: Int
+    let receiptMs: Int
+    let receipts: Int
+  }
+
+  let most: Int
+  let maxHtml: Int
+  let measure: String
+  let receiver: Receiver
+}
+
+extension BrowserPick {
+  public static var most: Int { Contract.shared.browserPicks.most }
+  public static var maxHtml: Int { Contract.shared.browserPicks.maxHtml }
+  public static var measure: String { Contract.shared.browserPicks.measure }
+}

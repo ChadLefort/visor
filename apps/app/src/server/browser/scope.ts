@@ -107,9 +107,11 @@ export const resolveBrowserScope = (
     }
 
     if (desktopBrowsers.available() && !stayInChrome) {
+      const { transport } = desktopBrowsers;
+
       return {
         ...scope,
-        chromeEndpoint: desktopBrowsers.endpoint,
+        ...(transport ? { transport } : { chromeEndpoint: desktopBrowsers.endpoint }),
         owned: {
           list: async () => desktopBrowsers.pages(ownerKey),
           open: fallback(async (url, signal) =>

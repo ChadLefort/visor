@@ -68,13 +68,8 @@ export const createChatPanes = (own: DesktopBrowsers, linked: RelayedPanes) => {
       void linked.refresh(AbortSignal.timeout(RELAYED_REFRESH_MS));
       await own.refresh(AbortSignal.timeout(OWN_REFRESH_MS));
     },
-    connect: (window: DashboardWindow) => {
-      if (window === 'own') return own.connect();
-
-      if ('debugPort' in window) return own.connect(`http://127.0.0.1:${window.debugPort}`);
-
-      return linked.connect(window.paneHost);
-    },
+    connect: (window: DashboardWindow) =>
+      window === 'own' ? own.connect() : linked.connect(window.paneHost),
   };
 };
 

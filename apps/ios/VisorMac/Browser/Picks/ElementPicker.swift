@@ -14,9 +14,7 @@ enum ElementPicker {
   ]
 
   static func choose(in tab: BrowserTab) async throws -> Int? {
-    let target = try await tab.cdpTarget()
-    let cdp = try CDPClient.connect(to: target)
-    defer { cdp.close() }
+    let cdp = try tab.ensureDevTools()
 
     try await cdp.send("DOM.enable")
     try await cdp.send("Overlay.enable")
@@ -31,17 +29,14 @@ enum ElementPicker {
 
   static func cancel(in tab: BrowserTab) {
     Task {
-      guard let target = try? await tab.cdpTarget(), let cdp = try? CDPClient.connect(to: target) else { return }
-      defer { cdp.close() }
+      guard let cdp = try? tab.ensureDevTools() else { return }
 
       _ = try? await cdp.send("Overlay.setInspectMode", params: ["mode": "none", "highlightConfig": [:]])
     }
   }
 
   static func capture(_ tab: BrowserTab, backendNodeID: Int?) async throws -> BrowserPick {
-    let target = try await tab.cdpTarget()
-    let cdp = try CDPClient.connect(to: target)
-    defer { cdp.close() }
+    let cdp = try tab.ensureDevTools()
 
     let measured: [String: Any]?
     if let backendNodeID {

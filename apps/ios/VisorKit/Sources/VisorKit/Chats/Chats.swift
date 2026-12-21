@@ -173,12 +173,8 @@ extension VisorClient {
     return state
   }
 
-  public func dashboardStream(desktopDebugPort: Int? = nil) -> LiveStream {
-    let path =
-      desktopDebugPort.map { Self.path(Self.dashboardStreamPath, ["desktop": "1", "debugPort": String($0)]) }
-      ?? Self.dashboardStreamPath
-
-    return LiveStream(client: self, path: path)
+  public func dashboardStream() -> LiveStream {
+    LiveStream(client: self, path: Self.dashboardStreamPath)
   }
 
   public func needsStream() -> LiveStream {

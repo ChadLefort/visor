@@ -641,21 +641,22 @@ test("a popup's message that a slow Chrome leaves no time to answer is never pos
   expect(popupLog()).toEqual(['timeout while delivering in the frame']);
 });
 
-test('a connected native window overrides the CDP endpoint until it disconnects', () => {
+test('a connected native transport takes precedence over the default endpoint until it disconnects', () => {
   const browsers = createDesktopBrowsers('http://127.0.0.1:9433');
+  const transport = { listTargets: async () => [] };
 
   expect(browsers.available()).toBe(false);
-  expect(browsers.endpoint).toBe('http://127.0.0.1:9433');
+  expect(browsers.transport).toBeUndefined();
 
   const releaseElectrobun = browsers.connect();
-  const releaseNative = browsers.connect('http://127.0.0.1:19433');
+  const releaseNative = browsers.connect(transport);
 
   expect(browsers.available()).toBe(true);
-  expect(browsers.endpoint).toBe('http://127.0.0.1:19433');
+  expect(browsers.transport).toBe(transport);
 
   releaseNative();
   expect(browsers.available()).toBe(true);
-  expect(browsers.endpoint).toBe('http://127.0.0.1:9433');
+  expect(browsers.transport).toBeUndefined();
 
   releaseElectrobun();
   expect(browsers.available()).toBe(false);

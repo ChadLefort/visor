@@ -8,12 +8,15 @@
 #include "include/capi/cef_app_capi.h"
 #include "include/capi/cef_browser_capi.h"
 #include "include/capi/cef_browser_process_handler_capi.h"
+#include "include/capi/cef_callback_capi.h"
 #include "include/capi/cef_client_capi.h"
 #include "include/capi/cef_command_line_capi.h"
 #include "include/capi/cef_cookie_capi.h"
+#include "include/capi/cef_devtools_message_observer_capi.h"
 #include "include/capi/cef_display_handler_capi.h"
 #include "include/capi/cef_life_span_handler_capi.h"
 #include "include/capi/cef_load_handler_capi.h"
+#include "include/capi/cef_registration_capi.h"
 #include "include/capi/cef_request_context_capi.h"
 #include "include/cef_api_hash.h"
 #include "visor-cef-bridge.h"
@@ -82,6 +85,7 @@ typedef int (*cef_string_utf8_to_utf16_fn)(const char*, size_t, cef_string_utf16
 typedef int (*cef_string_utf16_to_utf8_fn)(const char16_t*, size_t, cef_string_utf8_t*);
 typedef void (*cef_string_utf16_clear_fn)(cef_string_utf16_t*);
 typedef void (*cef_string_utf8_clear_fn)(cef_string_utf8_t*);
+typedef void (*cef_string_userfree_utf16_free_fn)(cef_string_userfree_utf16_t);
 typedef size_t (*cef_string_list_size_fn)(cef_string_list_t);
 typedef int (*cef_string_list_value_fn)(cef_string_list_t, size_t, cef_string_t*);
 
@@ -96,6 +100,7 @@ static cef_string_utf8_to_utf16_fn p_cef_string_utf8_to_utf16;
 static cef_string_utf16_to_utf8_fn p_cef_string_utf16_to_utf8;
 static cef_string_utf16_clear_fn p_cef_string_utf16_clear;
 static cef_string_utf8_clear_fn p_cef_string_utf8_clear;
+static cef_string_userfree_utf16_free_fn p_cef_string_userfree_utf16_free;
 static cef_string_list_size_fn p_cef_string_list_size;
 static cef_string_list_value_fn p_cef_string_list_value;
 
@@ -188,19 +193,9 @@ static void CEF_CALLBACK on_before_cmd_line(
     cef_app_t* self, const cef_string_t* process_type, cef_command_line_t* cmd) {
   (void)self;
   (void)process_type;
-  cef_string_t k1 = make_cef_string("remote-debugging-address");
-  cef_string_t v1 = make_cef_string("127.0.0.1");
-  cmd->append_switch_with_value(cmd, &k1, &v1);
+  cef_string_t k1 = make_cef_string("enable-media-stream");
+  cmd->append_switch(cmd, &k1);
   p_cef_string_utf16_clear(&k1);
-  p_cef_string_utf16_clear(&v1);
-
-  cef_string_t k2 = make_cef_string("use-mock-keychain");
-  cmd->append_switch(cmd, &k2);
-  p_cef_string_utf16_clear(&k2);
-
-  cef_string_t k3 = make_cef_string("enable-media-stream");
-  cmd->append_switch(cmd, &k3);
-  p_cef_string_utf16_clear(&k3);
 }
 
 static cef_browser_process_handler_t* CEF_CALLBACK get_bph(cef_app_t* self) {
@@ -562,7 +557,8 @@ int visor_cef_init(
     const char* framework_dir,
     const char* main_bundle_dir,
     const char* cache_dir,
-    int debug_port) {
+    const char* keychain_service_name,
+    const char* keychain_account_name) {
   if (gInitialized) return 1;
   if (!framework_dir || !main_bundle_dir || !cache_dir) return 0;
 
@@ -590,6 +586,8 @@ int visor_cef_init(
       (cef_string_utf16_to_utf8_fn)dlsym(handle, "cef_string_utf16_to_utf8");
   p_cef_string_utf16_clear = (cef_string_utf16_clear_fn)dlsym(handle, "cef_string_utf16_clear");
   p_cef_string_utf8_clear = (cef_string_utf8_clear_fn)dlsym(handle, "cef_string_utf8_clear");
+  p_cef_string_userfree_utf16_free =
+      (cef_string_userfree_utf16_free_fn)dlsym(handle, "cef_string_userfree_utf16_free");
   p_cef_string_list_size = (cef_string_list_size_fn)dlsym(handle, "cef_string_list_size");
   p_cef_string_list_value = (cef_string_list_value_fn)dlsym(handle, "cef_string_list_value");
 
@@ -611,18 +609,31 @@ int visor_cef_init(
   settings.size = sizeof(cef_settings_t);
   settings.no_sandbox = 1;
   settings.external_message_pump = 1;
-  settings.remote_debugging_port = debug_port;
+  settings.remote_debugging_port = 0;
   settings.log_severity = LOGSEVERITY_WARNING;
   settings.framework_dir_path = make_cef_string(framework_dir);
   settings.main_bundle_path = make_cef_string(main_bundle_dir);
+  settings.cache_path = make_cef_string(cache_dir);
   settings.root_cache_path = make_cef_string(cache_dir);
+#if CEF_API_ADDED(15600)
+  settings.keychain_service_name = make_cef_string(keychain_service_name);
+  settings.keychain_account_name = make_cef_string(keychain_account_name);
+#else
+  (void)keychain_service_name;
+  (void)keychain_account_name;
+#endif
 
   gInsideCef++;
   int ok = p_cef_initialize(&main_args, &settings, &gApp, NULL);
   gInsideCef--;
   p_cef_string_utf16_clear(&settings.framework_dir_path);
   p_cef_string_utf16_clear(&settings.main_bundle_path);
+  p_cef_string_utf16_clear(&settings.cache_path);
   p_cef_string_utf16_clear(&settings.root_cache_path);
+#if CEF_API_ADDED(15600)
+  p_cef_string_utf16_clear(&settings.keychain_service_name);
+  p_cef_string_utf16_clear(&settings.keychain_account_name);
+#endif
 
   if (!ok) return 0;
 
@@ -676,6 +687,86 @@ void visor_cef_clear_storage(void* context) {
     manager->base.release(&manager->base);
   }
   if (owns) ctx->base.base.release(&ctx->base.base);
+}
+
+typedef struct {
+  cef_completion_callback_t callback;
+  _Atomic int ref_count;
+  _Atomic bool done;
+} VisorFlushCallback;
+
+static void CEF_CALLBACK VisorFlushCallback_add_ref(cef_base_ref_counted_t* base) {
+  VisorFlushCallback* self = (VisorFlushCallback*)base;
+  atomic_fetch_add_explicit(&self->ref_count, 1, memory_order_relaxed);
+}
+
+static int CEF_CALLBACK VisorFlushCallback_release(cef_base_ref_counted_t* base) {
+  VisorFlushCallback* self = (VisorFlushCallback*)base;
+  if (atomic_fetch_sub_explicit(&self->ref_count, 1, memory_order_acq_rel) == 1) {
+    free(self);
+    return 1;
+  }
+  return 0;
+}
+
+static int CEF_CALLBACK VisorFlushCallback_has_one_ref(cef_base_ref_counted_t* base) {
+  VisorFlushCallback* self = (VisorFlushCallback*)base;
+  return atomic_load_explicit(&self->ref_count, memory_order_acquire) == 1;
+}
+
+static int CEF_CALLBACK VisorFlushCallback_has_at_least_one_ref(cef_base_ref_counted_t* base) {
+  VisorFlushCallback* self = (VisorFlushCallback*)base;
+  return atomic_load_explicit(&self->ref_count, memory_order_acquire) >= 1;
+}
+
+static void CEF_CALLBACK VisorFlushCallback_on_complete(cef_completion_callback_t* base) {
+  VisorFlushCallback* self = (VisorFlushCallback*)base;
+  atomic_store_explicit(&self->done, true, memory_order_release);
+}
+
+void visor_cef_flush_cookies(void) {
+  if (!gInitialized || !p_cef_request_context_get_global_context) return;
+  cef_request_context_t* ctx = p_cef_request_context_get_global_context();
+  if (!ctx) return;
+  cef_cookie_manager_t* manager = ctx->get_cookie_manager(ctx, NULL);
+  if (!manager) {
+    ctx->base.base.release(&ctx->base.base);
+    return;
+  }
+
+  VisorFlushCallback* cb = (VisorFlushCallback*)calloc(1, sizeof(VisorFlushCallback));
+  // One ref stays here for polling completion; the second transfers to CEF.
+  atomic_init(&cb->ref_count, 2);
+  atomic_init(&cb->done, false);
+  cb->callback.base.size = sizeof(cef_completion_callback_t);
+  cb->callback.base.add_ref = VisorFlushCallback_add_ref;
+  cb->callback.base.release = VisorFlushCallback_release;
+  cb->callback.base.has_one_ref = VisorFlushCallback_has_one_ref;
+  cb->callback.base.has_at_least_one_ref = VisorFlushCallback_has_at_least_one_ref;
+  cb->callback.on_complete = VisorFlushCallback_on_complete;
+
+  gInsideCef++;
+  int ok = manager->flush_store(manager, &cb->callback);
+  gInsideCef--;
+  manager->base.release(&manager->base);
+  ctx->base.base.release(&ctx->base.base);
+
+  if (ok) {
+    CFAbsoluteTime deadline = CFAbsoluteTimeGetCurrent() + 0.5;
+    while (!atomic_load_explicit(&cb->done, memory_order_acquire) &&
+           CFAbsoluteTimeGetCurrent() < deadline) {
+      if (p_cef_do_message_loop_work) {
+        gInsideCef++;
+        p_cef_do_message_loop_work();
+        gInsideCef--;
+      }
+      [[NSRunLoop currentRunLoop]
+          runMode:NSDefaultRunLoopMode
+       beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.005]];
+    }
+  }
+
+  VisorFlushCallback_release(&cb->callback.base);
 }
 
 void* visor_cef_create_browser(
@@ -854,4 +945,195 @@ void visor_cef_destroy_tab(void* tab_handle) {
   tab->closed = YES;
   tab->user_data = NULL;
   tab_release(tab);
+}
+
+size_t visor_cef_get_url(void* tab_handle, char* out_buf, size_t out_size) {
+  if (!gInitialized || !tab_handle || !out_buf || out_size == 0) return 0;
+  out_buf[0] = '\0';
+  VisorCefTab* tab = (VisorCefTab*)tab_handle;
+  if (tab->closed || !tab->browser) return 0;
+
+  cef_frame_t* frame = tab->browser->get_main_frame(tab->browser);
+  if (!frame) return 0;
+
+  cef_string_userfree_t url = frame->get_url(frame);
+  frame->base.release(&frame->base);
+  if (!url) return 0;
+
+  NSString* str = nsstring_from_cef(url);
+  if (p_cef_string_userfree_utf16_free) p_cef_string_userfree_utf16_free(url);
+
+  const char* utf8 = str.UTF8String;
+  if (!utf8) return 0;
+  size_t len = strlen(utf8);
+  if (len >= out_size) len = out_size - 1;
+  memcpy(out_buf, utf8, len);
+  out_buf[len] = '\0';
+  return len;
+}
+
+// In-process DevTools observer (no open remote debugging port).
+typedef struct {
+  cef_dev_tools_message_observer_t observer;
+  _Atomic int ref_count;
+  visor_cef_devtools_message_fn on_message;
+  visor_cef_devtools_detached_fn on_detached;
+  void* user_data;
+  _Atomic bool detached;
+} VisorDevToolsObserver;
+
+typedef struct {
+  VisorDevToolsObserver* observer;
+  cef_registration_t* registration;
+} VisorDevToolsHandle;
+
+static void CEF_CALLBACK VisorDevToolsObserver_add_ref(cef_base_ref_counted_t* base) {
+  VisorDevToolsObserver* self = (VisorDevToolsObserver*)base;
+  atomic_fetch_add_explicit(&self->ref_count, 1, memory_order_relaxed);
+}
+
+static int CEF_CALLBACK VisorDevToolsObserver_release(cef_base_ref_counted_t* base) {
+  VisorDevToolsObserver* self = (VisorDevToolsObserver*)base;
+  if (atomic_fetch_sub_explicit(&self->ref_count, 1, memory_order_acq_rel) == 1) {
+    free(self);
+    return 1;
+  }
+  return 0;
+}
+
+static int CEF_CALLBACK VisorDevToolsObserver_has_one_ref(cef_base_ref_counted_t* base) {
+  VisorDevToolsObserver* self = (VisorDevToolsObserver*)base;
+  return atomic_load_explicit(&self->ref_count, memory_order_acquire) == 1;
+}
+
+static int CEF_CALLBACK VisorDevToolsObserver_has_at_least_one_ref(cef_base_ref_counted_t* base) {
+  VisorDevToolsObserver* self = (VisorDevToolsObserver*)base;
+  return atomic_load_explicit(&self->ref_count, memory_order_acquire) >= 1;
+}
+
+static int CEF_CALLBACK dto_on_dev_tools_message(
+    cef_dev_tools_message_observer_t* base,
+    cef_browser_t* browser,
+    const void* message,
+    size_t message_size) {
+  if (browser) browser->base.release(&browser->base);
+  VisorDevToolsObserver* self = (VisorDevToolsObserver*)base;
+  if (atomic_load_explicit(&self->detached, memory_order_acquire) || !message ||
+      message_size == 0) {
+    return 1;
+  }
+
+  NSData* copy = [NSData dataWithBytes:message length:message_size];
+  VisorDevToolsObserver_add_ref(&self->observer.base);
+  dispatch_async(dispatch_get_main_queue(), ^{
+    if (!atomic_load_explicit(&self->detached, memory_order_acquire) && self->on_message) {
+      self->on_message(self->user_data, copy.bytes, copy.length);
+    }
+    VisorDevToolsObserver_release(&self->observer.base);
+  });
+  return 1;
+}
+
+static void CEF_CALLBACK dto_on_dev_tools_agent_attached(
+    cef_dev_tools_message_observer_t* base, cef_browser_t* browser) {
+  (void)base;
+  if (browser) browser->base.release(&browser->base);
+}
+
+static void CEF_CALLBACK dto_on_dev_tools_agent_detached(
+    cef_dev_tools_message_observer_t* base, cef_browser_t* browser) {
+  if (browser) browser->base.release(&browser->base);
+  VisorDevToolsObserver* self = (VisorDevToolsObserver*)base;
+  if (atomic_load_explicit(&self->detached, memory_order_acquire)) return;
+
+  VisorDevToolsObserver_add_ref(&self->observer.base);
+  dispatch_async(dispatch_get_main_queue(), ^{
+    if (!atomic_load_explicit(&self->detached, memory_order_acquire) && self->on_detached) {
+      self->on_detached(self->user_data);
+    }
+    VisorDevToolsObserver_release(&self->observer.base);
+  });
+}
+
+void* visor_cef_devtools_attach(
+    void* tab_handle,
+    visor_cef_devtools_message_fn on_message,
+    visor_cef_devtools_detached_fn on_detached,
+    void* user_data) {
+  if (!gInitialized || !tab_handle || !on_message) return NULL;
+  VisorCefTab* tab = (VisorCefTab*)tab_handle;
+  if (tab->closed || !tab->browser) return NULL;
+
+  cef_browser_host_t* host = tab->browser->get_host(tab->browser);
+  if (!host) return NULL;
+
+  VisorDevToolsObserver* obs =
+      (VisorDevToolsObserver*)calloc(1, sizeof(VisorDevToolsObserver));
+  // One ref stays with our handle; the second transfers to CEF.
+  atomic_init(&obs->ref_count, 2);
+  atomic_init(&obs->detached, false);
+  obs->on_message = on_message;
+  obs->on_detached = on_detached;
+  obs->user_data = user_data;
+  obs->observer.base.size = sizeof(cef_dev_tools_message_observer_t);
+  obs->observer.base.add_ref = VisorDevToolsObserver_add_ref;
+  obs->observer.base.release = VisorDevToolsObserver_release;
+  obs->observer.base.has_one_ref = VisorDevToolsObserver_has_one_ref;
+  obs->observer.base.has_at_least_one_ref = VisorDevToolsObserver_has_at_least_one_ref;
+  obs->observer.on_dev_tools_message = dto_on_dev_tools_message;
+  obs->observer.on_dev_tools_agent_attached = dto_on_dev_tools_agent_attached;
+  obs->observer.on_dev_tools_agent_detached = dto_on_dev_tools_agent_detached;
+
+  gInsideCef++;
+  cef_registration_t* reg = host->add_dev_tools_message_observer(host, &obs->observer);
+  gInsideCef--;
+  host->base.release(&host->base);
+
+  if (!reg) {
+    atomic_store_explicit(&obs->detached, true, memory_order_release);
+    obs->user_data = NULL;
+    VisorDevToolsObserver_release(&obs->observer.base);
+    return NULL;
+  }
+
+  VisorDevToolsHandle* handle = (VisorDevToolsHandle*)calloc(1, sizeof(VisorDevToolsHandle));
+  handle->observer = obs;
+  handle->registration = reg;
+  return handle;
+}
+
+int visor_cef_devtools_send(void* tab_handle, const void* json_bytes, size_t json_length) {
+  if (!gInitialized || !tab_handle || !json_bytes || json_length == 0) return 0;
+  VisorCefTab* tab = (VisorCefTab*)tab_handle;
+  if (tab->closed || !tab->browser) return 0;
+
+  cef_browser_host_t* host = tab->browser->get_host(tab->browser);
+  if (!host) return 0;
+
+  gInsideCef++;
+  int ok = host->send_dev_tools_message(host, json_bytes, json_length);
+  gInsideCef--;
+  host->base.release(&host->base);
+  if (ok) schedule_pump(0);
+  return ok;
+}
+
+void visor_cef_devtools_detach(void* observer_handle) {
+  if (!observer_handle) return;
+  VisorDevToolsHandle* handle = (VisorDevToolsHandle*)observer_handle;
+  if (handle->observer) {
+    atomic_store_explicit(&handle->observer->detached, true, memory_order_release);
+    handle->observer->user_data = NULL;
+  }
+  if (handle->registration) {
+    gInsideCef++;
+    handle->registration->base.release(&handle->registration->base);
+    gInsideCef--;
+    handle->registration = NULL;
+  }
+  if (handle->observer) {
+    VisorDevToolsObserver_release(&handle->observer->observer.base);
+    handle->observer = NULL;
+  }
+  free(handle);
 }

@@ -1,4 +1,5 @@
 import AppKit
+import QuickLookUI
 import UserNotifications
 import VisorKit
 
@@ -16,6 +17,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     NSWorkspace.shared.notificationCenter.addObserver(
       self, selector: #selector(woke), name: NSWorkspace.didWakeNotification, object: nil)
     following = Task { await followSignIn() }
+  }
+
+  func applicationDidFinishLaunching(_ notification: Notification) {
+    NSApp.servicesProvider = SendToVisorService.shared
+  }
+
+  func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
+    DockMenu.shared.build(app: app)
+  }
+
+  nonisolated override func acceptsPreviewPanelControl(_ panel: QLPreviewPanel!) -> Bool {
+    true
+  }
+
+  nonisolated override func beginPreviewPanelControl(_ panel: QLPreviewPanel!) {
+    MainActor.assumeIsolated {
+      QuickLookPreview.shared.attach(to: panel)
+    }
+  }
+
+  nonisolated override func endPreviewPanelControl(_ panel: QLPreviewPanel!) {
+    MainActor.assumeIsolated {
+      QuickLookPreview.shared.detach(from: panel)
+    }
   }
 
   func applicationDidBecomeActive(_ notification: Notification) {

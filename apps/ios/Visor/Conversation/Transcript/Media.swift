@@ -499,6 +499,16 @@ struct AttachedFiles: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Open \(file.name)")
+        #if os(macOS)
+          .onKeyPress(.space) {
+            quickLook(file)
+            return .handled
+          }
+          .contextMenu {
+            Button("Quick Look", systemImage: "eye") { quickLook(file) }
+            Button("Open", systemImage: "doc") { open(file) }
+          }
+        #endif
       }
     }
     .coversScreen(item: $opened) {
@@ -530,4 +540,12 @@ struct AttachedFiles: View {
       }
     }
   }
+
+  #if os(macOS)
+    private func quickLook(_ file: UploadedFile.Listed) {
+      guard let client else { return }
+
+      QuickLookPreview.shared.toggleAttachment(file, client: client, app: app)
+    }
+  #endif
 }

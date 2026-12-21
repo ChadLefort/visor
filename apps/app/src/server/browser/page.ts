@@ -23,7 +23,6 @@ import {
   captureScreenshot,
   CommandFailed,
   CommandTimedOut,
-  connect,
   debuggerUrl,
   endpointUrl,
   evaluate,
@@ -31,12 +30,13 @@ import {
   isolatedWorld,
   navigateTo,
   NavigationFailed,
+  openCdp,
   parseReply,
   resolveNode,
   ResponseTooLarge,
   targetList,
 } from './cdp';
-import type { Cdp } from './cdp';
+import type { Cdp, CdpTargetHandle, CdpTransport } from './cdp';
 import { matching, noneMatch, readWanted, severalMatch } from './elements';
 import type { Wanted } from './elements';
 import { isThisComputer, reachedHosts } from './local-address';
@@ -52,6 +52,7 @@ export type OwnedPages = {
 };
 
 export type BrowserConfig = Pick<Config, 'chromeEndpoint'> & {
+  transport?: CdpTransport;
   workspace?: string;
   // oxlint-disable-next-line visor/comments -- Chrome runs on the host and reads its files
   // A sandboxed conversation's browser stays on the web, since Chrome reads files outside its VM.
@@ -63,7 +64,7 @@ export type BrowserConfig = Pick<Config, 'chromeEndpoint'> & {
   vault?: Vault;
 };
 
-type Page = { id: string; url: string; debuggerUrl: URL };
+type Page = { id: string; url: string; target: CdpTargetHandle };
 
 type Frame = { id: string; loaderId: string; url: string };
 
@@ -335,10 +336,16 @@ export const output = (
   ],
 });
 
-export const browserEndpoint = (config: BrowserConfig) => {
+const browserEndpoint = (config: BrowserConfig) => {
   if (!config.chromeEndpoint) throw new Error('Browser tools are disabled without a browser.');
 
   return endpointUrl(config.chromeEndpoint);
+};
+
+export const assertBrowser = (config: BrowserConfig) => {
+  if (config.transport) return;
+
+  browserEndpoint(config);
 };
 
 const PageEntrySchema = z.object({
@@ -348,13 +355,54 @@ const PageEntrySchema = z.object({
   webSocketDebuggerUrl: z.optional(z.unknown()),
 });
 
+const validateTargetId = (raw: unknown) => {
+  const id = text(raw, TargetIdSchema);
+
+  if (!/^[a-zA-Z0-9_-]+$/.test(id)) throw new Error('Invalid Chrome target identifier.');
+
+  return id;
+};
+
+const transportPages = async (
+  config: BrowserConfig,
+  transport: CdpTransport,
+  owned: Set<string> | undefined,
+  signal: AbortSignal,
+): Promise<Page[]> => {
+  const list = await transport.listTargets(signal);
+  const result: Page[] = [];
+
+  for (const entry of list) {
+    if (result.length === 200) break;
+
+    const id = validateTargetId(entry.id);
+
+    if (owned && !owned.has(id)) continue;
+
+    const url = address(entry.url);
+
+    try {
+      await webUrl(url, config);
+      result.push({ id, url, target: entry.connect });
+    } catch {
+      continue;
+    }
+  }
+
+  return result;
+};
+
 export const pages = async (config: BrowserConfig, signal?: AbortSignal): Promise<Page[]> => {
-  const endpoint = browserEndpoint(config);
   const owned = await config.owned?.list();
 
   if (owned?.size === 0) return [];
 
-  const list = await targetList(endpoint, signal ?? AbortSignal.timeout(10_000));
+  const deadline = signal ?? AbortSignal.timeout(10_000);
+
+  if (config.transport) return transportPages(config, config.transport, owned, deadline);
+
+  const endpoint = browserEndpoint(config);
+  const list = await targetList(endpoint, deadline);
 
   const result: Page[] = [];
 
@@ -366,9 +414,7 @@ export const pages = async (config: BrowserConfig, signal?: AbortSignal): Promis
 
     if (page.type !== 'page') continue;
 
-    const id = text(page.id, TargetIdSchema);
-
-    if (!/^[a-zA-Z0-9_-]+$/.test(id)) throw new Error('Invalid Chrome target identifier.');
+    const id = validateTargetId(page.id);
 
     // oxlint-disable-next-line visor/comments -- Chrome lists a page it just opened before it has its address
     if ((owned && !owned.has(id)) || page.url === '') continue;
@@ -381,7 +427,7 @@ export const pages = async (config: BrowserConfig, signal?: AbortSignal): Promis
       result.push({
         id,
         url,
-        debuggerUrl: debuggerUrl(text(page.webSocketDebuggerUrl, AddressSchema), endpoint, id),
+        target: debuggerUrl(text(page.webSocketDebuggerUrl, AddressSchema), endpoint, id),
       });
     } catch {
       continue;
@@ -409,7 +455,7 @@ const connected = async <T>(
     );
   }
 
-  const cdp = await connect(page.debuggerUrl, signal ?? AbortSignal.timeout(30_000), { maxBytes });
+  const cdp = await openCdp(page.target, signal ?? AbortSignal.timeout(30_000), { maxBytes });
 
   try {
     return await work(cdp, await frame(cdp));
@@ -497,7 +543,7 @@ export const navigatePage = async (
 
   const { href: url } = await webUrl(value, config);
 
-  browserEndpoint(config);
+  assertBrowser(config);
 
   return connected(
     config,

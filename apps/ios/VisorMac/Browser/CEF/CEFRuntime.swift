@@ -22,7 +22,10 @@ struct VisorCEFCallbacks {
 final class CEFRuntime {
   static let shared = CEFRuntime()
 
-  typealias InitFn = @convention(c) (UnsafePointer<CChar>, UnsafePointer<CChar>, UnsafePointer<CChar>, Int32) -> Int32
+  typealias InitFn =
+    @convention(c) (
+      UnsafePointer<CChar>, UnsafePointer<CChar>, UnsafePointer<CChar>, UnsafePointer<CChar>, UnsafePointer<CChar>
+    ) -> Int32
   typealias ShutdownFn = @convention(c) () -> Void
   typealias CreatePrivateContextFn = @convention(c) () -> UnsafeMutableRawPointer?
   typealias ReleaseContextFn = @convention(c) (UnsafeMutableRawPointer?) -> Void
@@ -35,17 +38,27 @@ final class CEFRuntime {
   typealias ReparentFn = @convention(c) (UnsafeMutableRawPointer?, UnsafeMutableRawPointer?) -> Void
   typealias NavigateFn = @convention(c) (UnsafeMutableRawPointer?, UnsafePointer<CChar>) -> Void
   typealias VoidTabFn = @convention(c) (UnsafeMutableRawPointer?) -> Void
+  typealias GetURLFn = @convention(c) (UnsafeMutableRawPointer?, UnsafeMutablePointer<CChar>, Int) -> Int
+  typealias DevToolsMessageCallback = @convention(c) (UnsafeMutableRawPointer?, UnsafeRawPointer?, Int) -> Void
+  typealias DevToolsDetachedCallback = @convention(c) (UnsafeMutableRawPointer?) -> Void
+  typealias DevToolsAttachFn =
+    @convention(c) (
+      UnsafeMutableRawPointer?, DevToolsMessageCallback?, DevToolsDetachedCallback?, UnsafeMutableRawPointer?
+    ) -> UnsafeMutableRawPointer?
+  typealias DevToolsSendFn = @convention(c) (UnsafeMutableRawPointer?, UnsafeRawPointer, Int) -> Int32
+  typealias DevToolsDetachFn = @convention(c) (UnsafeMutableRawPointer?) -> Void
 
   private var dylib: UnsafeMutableRawPointer?
   private(set) var started = false
   private var privateContexts: [String: UnsafeMutableRawPointer] = [:]
-  private var allocatedPort: Int?
+  private var terminateObserver: NSObjectProtocol?
 
   private var fnInit: InitFn?
   private var fnShutdown: ShutdownFn?
   private var fnCreatePrivateContext: CreatePrivateContextFn?
   private var fnReleaseContext: ReleaseContextFn?
   private var fnClearStorage: ClearStorageFn?
+  private var fnFlushCookies: ShutdownFn?
   private var fnCreateBrowser: CreateBrowserFn?
   private var fnReparent: ReparentFn?
   private var fnNavigate: NavigateFn?
@@ -55,6 +68,10 @@ final class CEFRuntime {
   private var fnStopLoad: VoidTabFn?
   private var fnCloseBrowser: VoidTabFn?
   private var fnDestroyTab: VoidTabFn?
+  private var fnGetURL: GetURLFn?
+  private var fnDevToolsAttach: DevToolsAttachFn?
+  private var fnDevToolsSend: DevToolsSendFn?
+  private var fnDevToolsDetach: DevToolsDetachFn?
 
   private init() {}
 
@@ -69,25 +86,23 @@ final class CEFRuntime {
     return FileManager.default.fileExists(atPath: dylibPath) && FileManager.default.fileExists(atPath: cefPath)
   }
 
-  // Allocates a free private loopback port once, without loading CEF yet.
-  var debugPort: Int? {
-    guard isBundled else { return nil }
+  static var keychainServiceName: String {
+    let configured =
+      (Bundle.main.object(forInfoDictionaryKey: "VisorKeychainService") as? String)
+      .flatMap { $0.isEmpty ? nil : $0 }
 
-    if let allocatedPort { return allocatedPort }
+    if let configured, configured != "visor" { return "\(configured) Safe Storage" }
 
-    if let port = Self.pickLoopbackPort() {
-      allocatedPort = port
-      return port
-    }
-
-    return nil
+    return "Visor Safe Storage"
   }
+
+  static let keychainAccountName = "Visor"
 
   @discardableResult
   func ensureStarted() -> Bool {
     if started { return true }
 
-    guard isBundled, let port = debugPort, let frameworks = Bundle.main.privateFrameworksPath else { return false }
+    guard isBundled, let frameworks = Bundle.main.privateFrameworksPath else { return false }
 
     let dylibPath = (frameworks as NSString).appendingPathComponent("libVisorCEF.dylib")
     guard let handle = dlopen(dylibPath, RTLD_LAZY | RTLD_LOCAL) else {
@@ -96,38 +111,38 @@ final class CEFRuntime {
     }
 
     dylib = handle
-    fnInit = loadSymbol(handle, "visor_cef_init")
-    fnShutdown = loadSymbol(handle, "visor_cef_shutdown")
-    fnCreatePrivateContext = loadSymbol(handle, "visor_cef_create_private_context")
-    fnReleaseContext = loadSymbol(handle, "visor_cef_release_context")
-    fnClearStorage = loadSymbol(handle, "visor_cef_clear_storage")
-    fnCreateBrowser = loadSymbol(handle, "visor_cef_create_browser")
-    fnReparent = loadSymbol(handle, "visor_cef_reparent")
-    fnNavigate = loadSymbol(handle, "visor_cef_navigate")
-    fnGoBack = loadSymbol(handle, "visor_cef_go_back")
-    fnGoForward = loadSymbol(handle, "visor_cef_go_forward")
-    fnReload = loadSymbol(handle, "visor_cef_reload")
-    fnStopLoad = loadSymbol(handle, "visor_cef_stop_load")
-    fnCloseBrowser = loadSymbol(handle, "visor_cef_close_browser")
-    fnDestroyTab = loadSymbol(handle, "visor_cef_destroy_tab")
+    loadBridgeSymbols(handle)
 
     guard let fnInit else { return false }
 
     let fwDir = (frameworks as NSString).appendingPathComponent("Chromium Embedded Framework.framework")
     let bundleDir = Bundle.main.bundlePath
     let cacheDir = Self.profileDirectory()
+    let keychainService = Self.keychainServiceName
+    let keychainAccount = Self.keychainAccountName
 
     let ok = fwDir.withCString { fw in
       bundleDir.withCString { bundle in
         cacheDir.withCString { cache in
-          fnInit(fw, bundle, cache, Int32(port))
+          keychainService.withCString { service in
+            keychainAccount.withCString { account in
+              fnInit(fw, bundle, cache, service, account)
+            }
+          }
         }
       }
     }
 
     started = ok != 0
     if started {
-      Log.browser.info("CEF started on 127.0.0.1:\(port, privacy: .public)")
+      if terminateObserver == nil {
+        terminateObserver = NotificationCenter.default.addObserver(
+          forName: NSApplication.willTerminateNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+          self?.flushCookies()
+        }
+      }
+      Log.browser.info("CEF started (in-process DevTools, keychain: \(keychainService, privacy: .public))")
     } else {
       Log.browser.error("CEF initialization failed")
     }
@@ -158,6 +173,12 @@ final class CEFRuntime {
     guard started else { return }
 
     fnClearStorage?(context)
+  }
+
+  func flushCookies() {
+    guard started else { return }
+
+    fnFlushCookies?()
   }
 
   func createBrowser(
@@ -194,6 +215,64 @@ final class CEFRuntime {
   func closeBrowser(_ tab: UnsafeMutableRawPointer?) { fnCloseBrowser?(tab) }
   func destroyTab(_ tab: UnsafeMutableRawPointer?) { fnDestroyTab?(tab) }
 
+  func currentURL(_ tab: UnsafeMutableRawPointer?) -> String? {
+    guard let fnGetURL, let tab else { return nil }
+
+    var buffer = [CChar](repeating: 0, count: 8193)
+    let length = buffer.withUnsafeMutableBufferPointer { ptr in
+      ptr.baseAddress.map { fnGetURL(tab, $0, ptr.count) } ?? 0
+    }
+
+    guard length > 0 else { return nil }
+
+    return String(decoding: buffer.prefix(length).map { UInt8(bitPattern: $0) }, as: UTF8.self)
+  }
+
+  func attachDevTools(
+    _ tab: UnsafeMutableRawPointer?,
+    onMessage: DevToolsMessageCallback,
+    onDetached: DevToolsDetachedCallback,
+    userData: UnsafeMutableRawPointer
+  ) -> UnsafeMutableRawPointer? {
+    fnDevToolsAttach?(tab, onMessage, onDetached, userData)
+  }
+
+  func sendDevTools(_ tab: UnsafeMutableRawPointer?, json: Data) -> Bool {
+    guard let fnDevToolsSend, let tab, !json.isEmpty else { return false }
+
+    return json.withUnsafeBytes { bytes in
+      guard let base = bytes.baseAddress else { return false }
+
+      return fnDevToolsSend(tab, base, bytes.count) != 0
+    }
+  }
+
+  func detachDevTools(_ observer: UnsafeMutableRawPointer?) {
+    fnDevToolsDetach?(observer)
+  }
+
+  private func loadBridgeSymbols(_ handle: UnsafeMutableRawPointer) {
+    fnInit = loadSymbol(handle, "visor_cef_init")
+    fnShutdown = loadSymbol(handle, "visor_cef_shutdown")
+    fnCreatePrivateContext = loadSymbol(handle, "visor_cef_create_private_context")
+    fnReleaseContext = loadSymbol(handle, "visor_cef_release_context")
+    fnClearStorage = loadSymbol(handle, "visor_cef_clear_storage")
+    fnFlushCookies = loadSymbol(handle, "visor_cef_flush_cookies")
+    fnCreateBrowser = loadSymbol(handle, "visor_cef_create_browser")
+    fnReparent = loadSymbol(handle, "visor_cef_reparent")
+    fnNavigate = loadSymbol(handle, "visor_cef_navigate")
+    fnGoBack = loadSymbol(handle, "visor_cef_go_back")
+    fnGoForward = loadSymbol(handle, "visor_cef_go_forward")
+    fnReload = loadSymbol(handle, "visor_cef_reload")
+    fnStopLoad = loadSymbol(handle, "visor_cef_stop_load")
+    fnCloseBrowser = loadSymbol(handle, "visor_cef_close_browser")
+    fnDestroyTab = loadSymbol(handle, "visor_cef_destroy_tab")
+    fnGetURL = loadSymbol(handle, "visor_cef_get_url")
+    fnDevToolsAttach = loadSymbol(handle, "visor_cef_devtools_attach")
+    fnDevToolsSend = loadSymbol(handle, "visor_cef_devtools_send")
+    fnDevToolsDetach = loadSymbol(handle, "visor_cef_devtools_detach")
+  }
+
   private func loadSymbol<T>(_ handle: UnsafeMutableRawPointer, _ name: String) -> T? {
     guard let sym = dlsym(handle, name) else { return nil }
 
@@ -209,34 +288,5 @@ final class CEFRuntime {
       "cef-profile", isDirectory: true)
     try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     return dir.path
-  }
-
-  private static func pickLoopbackPort() -> Int? {
-    let fd = socket(AF_INET, SOCK_STREAM, 0)
-    guard fd >= 0 else { return nil }
-    defer { Darwin.close(fd) }
-
-    var addr = sockaddr_in()
-    addr.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
-    addr.sin_family = sa_family_t(AF_INET)
-    addr.sin_port = 0
-    addr.sin_addr = in_addr(s_addr: inet_addr("127.0.0.1"))
-
-    let bound = withUnsafePointer(to: &addr) { ptr in
-      ptr.withMemoryRebound(to: sockaddr.self, capacity: 1) { sockPtr in
-        Darwin.bind(fd, sockPtr, socklen_t(MemoryLayout<sockaddr_in>.size))
-      }
-    }
-    guard bound == 0 else { return nil }
-
-    var len = socklen_t(MemoryLayout<sockaddr_in>.size)
-    let named = withUnsafeMutablePointer(to: &addr) { ptr in
-      ptr.withMemoryRebound(to: sockaddr.self, capacity: 1) { sockPtr in
-        Darwin.getsockname(fd, sockPtr, &len)
-      }
-    }
-    guard named == 0 else { return nil }
-
-    return Int(UInt16(bigEndian: addr.sin_port))
   }
 }

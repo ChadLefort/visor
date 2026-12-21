@@ -4,8 +4,8 @@ import { PositiveIdSchema } from '@visor/shared/shown-text';
 import { JsonObjectSchema, parseOrThrow } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
-const MAX_BYTES = 1_000_000;
-const TIMEOUT_MS = 2000;
+export const CDP_MAX_BYTES = 1_000_000;
+export const CDP_TIMEOUT_MS = 2000;
 
 /**
  * `Page.navigate` answers once the page's server starts responding, which a dev server compiling on
@@ -21,7 +21,7 @@ const NAVIGATE_MS = 20_000;
  */
 const READ_PAGE_MS = 10_000;
 
-const READS_PAGE = new Set<Method>([
+const READS_PAGE = new Set<CdpMethod>([
   'Page.captureScreenshot',
   'Accessibility.getFullAXTree',
   'Page.getFrameTree',
@@ -29,10 +29,10 @@ const READS_PAGE = new Set<Method>([
   'Runtime.evaluate',
 ]);
 
-const commandLimit = (method: Method) => {
+export const commandLimit = (method: CdpMethod) => {
   if (method === 'Page.navigate') return NAVIGATE_MS;
 
-  return READS_PAGE.has(method) ? READ_PAGE_MS : TIMEOUT_MS;
+  return READS_PAGE.has(method) ? READ_PAGE_MS : CDP_TIMEOUT_MS;
 };
 
 const invalidResponse = () => new Error('Invalid Chrome response.');
@@ -118,7 +118,7 @@ export const metadata = async (
   { path = '/json/list' }: { path?: '/json/list' | '/json/version' } = {},
 ): Promise<unknown> => {
   const response = await fetch(new URL(path, endpoint), {
-    signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(CDP_TIMEOUT_MS)]),
     redirect: 'error',
   }).catch((error: unknown) => {
     // A cancelled call and a redirect say so themselves; anything else found no browser answering.
@@ -129,7 +129,7 @@ export const metadata = async (
 
   if (!response.ok || !response.body) throw new Error('Chrome page discovery failed.');
 
-  return readBoundedJson(response.body, { limit: MAX_BYTES }).catch((error: unknown) => {
+  return readBoundedJson(response.body, { limit: CDP_MAX_BYTES }).catch((error: unknown) => {
     if (!(error instanceof BoundedBodyError)) throw error;
 
     throw new Error(
@@ -140,7 +140,7 @@ export const metadata = async (
   });
 };
 
-type Method =
+export type CdpMethod =
   | 'Page.getFrameTree'
   | 'Page.navigate'
   | 'Page.resetNavigationHistory'
@@ -180,7 +180,7 @@ export class NavigationFailed extends Error {
 }
 
 export class CommandTimedOut extends Error {
-  constructor(readonly method: Method) {
+  constructor(readonly method: CdpMethod) {
     super(`Chrome didn't answer ${method} in time.`);
   }
 }
@@ -191,7 +191,7 @@ export class ResponseTooLarge extends Error {
   }
 }
 
-class ConnectionClosed extends Error {
+export class ConnectionClosed extends Error {
   constructor() {
     super('Chrome connection closed.');
   }
@@ -203,7 +203,7 @@ type Pending = {
   timer: ReturnType<typeof setTimeout>;
 };
 
-type EventListener = (params: Record<string, unknown>) => void;
+export type CdpEventListener = (params: Record<string, unknown>) => void;
 
 const MessageSchema = z.union([
   z.object({ id: z.number(), result: z.optional(z.unknown()), error: z.optional(z.unknown()) }),
@@ -212,7 +212,7 @@ const MessageSchema = z.union([
 
 const settleReply = (
   pending: Map<number, Pending>,
-  listeners: Map<string, EventListener>,
+  listeners: Map<string, CdpEventListener>,
   data: unknown,
 ) => {
   if (typeof data !== 'string') throw new Error('Invalid Chrome message.');
@@ -244,7 +244,7 @@ const sendCommand = (
   socket: WebSocket,
   pending: Map<number, Pending>,
   id: number,
-  command: { method: Method; params: Record<string, unknown>; sessionId?: string },
+  command: { method: CdpMethod; params: Record<string, unknown>; sessionId?: string },
   fail: () => void,
 ) =>
   new Promise<unknown>((resolve, reject) => {
@@ -290,12 +290,33 @@ const untilOpen = (
     );
   });
 
-export const connect = async (url: URL, signal: AbortSignal, { maxBytes = MAX_BYTES } = {}) => {
+export const createCdpClient = (
+  close: () => void,
+  listeners: Map<string, CdpEventListener>,
+  setOnClose: (listener: () => void) => void,
+  send: (
+    method: CdpMethod,
+    params: Record<string, unknown>,
+    sessionId?: string,
+  ) => Promise<unknown>,
+) => ({
+  close,
+  /** One listener per event; a later one replaces it. */
+  on: (method: string, listener: CdpEventListener) => {
+    listeners.set(method, listener);
+  },
+  onClose: setOnClose,
+  /** A `sessionId` sends to a target attached with `flatten`, like a frame from another site. */
+  send: (method: CdpMethod, params: Record<string, unknown> = {}, sessionId?: string) =>
+    send(method, params, sessionId),
+});
+
+export const connect = async (url: URL, signal: AbortSignal, { maxBytes = CDP_MAX_BYTES } = {}) => {
   signal.throwIfAborted();
 
   const socket = new WebSocket(url);
   const pending = new Map<number, Pending>();
-  const listeners = new Map<string, EventListener>();
+  const listeners = new Map<string, CdpEventListener>();
   let onClose = () => {};
   let nextId = 0;
   let bytes = 0;
@@ -325,7 +346,7 @@ export const connect = async (url: URL, signal: AbortSignal, { maxBytes = MAX_BY
     close(cancelled);
   };
 
-  const openTimer = setTimeout(() => fail(), TIMEOUT_MS);
+  const openTimer = setTimeout(() => fail(), CDP_TIMEOUT_MS);
 
   signal.addEventListener('abort', abort, { once: true });
   socket.addEventListener('close', () => fail());
@@ -350,17 +371,13 @@ export const connect = async (url: URL, signal: AbortSignal, { maxBytes = MAX_BY
     rejectOpen = reject;
   });
 
-  return {
-    close: () => close(),
-    /** One listener per event; a later one replaces it. */
-    on: (method: string, listener: EventListener) => {
-      listeners.set(method, listener);
-    },
-    onClose: (listener: () => void) => {
+  return createCdpClient(
+    () => close(),
+    listeners,
+    (listener) => {
       onClose = listener;
     },
-    /** A `sessionId` sends to a target attached with `flatten`, like a frame from another site. */
-    send: (method: Method, params: Record<string, unknown> = {}, sessionId?: string) =>
+    (method, params, sessionId) =>
       closed || signal.aborted
         ? Promise.reject(new ConnectionClosed())
         : sendCommand(
@@ -370,10 +387,32 @@ export const connect = async (url: URL, signal: AbortSignal, { maxBytes = MAX_BY
             { method, params, ...(sessionId ? { sessionId } : {}) },
             fail,
           ),
-  };
+  );
 };
 
 export type Cdp = Awaited<ReturnType<typeof connect>>;
+
+export type CdpConnect = (signal: AbortSignal, options?: { maxBytes?: number }) => Promise<Cdp>;
+
+export type CdpTargetHandle = URL | CdpConnect;
+
+export const openCdp = (
+  target: CdpTargetHandle,
+  signal: AbortSignal,
+  options?: { maxBytes?: number },
+) => (typeof target === 'function' ? target(signal, options) : connect(target, signal, options));
+
+export type CdpPageTarget = {
+  id: string;
+  title: string;
+  url: string;
+  faviconUrl?: string;
+  connect: CdpConnect;
+};
+
+export type CdpTransport = {
+  listTargets: (signal: AbortSignal) => Promise<CdpPageTarget[]>;
+};
 
 const NavigatedSchema = z.object({ errorText: z.optional(z.unknown()) });
 

@@ -26,7 +26,7 @@ final class LiveDashboard {
   var needsLoaded: Bool { needsCell?.value != nil }
 
   func follow(
-    _ queries: QueryStore?, surfaces: Bool, desktopDebugPort: Int? = nil, arrived: @escaping (Dashboard) -> Void,
+    _ queries: QueryStore?, surfaces: Bool, arrived: @escaping (Dashboard) -> Void,
     noticed: @escaping (String) -> Void = { _ in }, signedOut: @escaping @Sendable () async -> Void
   ) {
     holding?.cancel()
@@ -51,7 +51,7 @@ final class LiveDashboard {
     guard let queries, let client else { return }
 
     holding = hold(queries)
-    stream = followDashboard(client, desktopDebugPort: desktopDebugPort, signedOut: signedOut)
+    stream = followDashboard(client, signedOut: signedOut)
     needsStream = followNeeds(client)
   }
 
@@ -87,9 +87,9 @@ final class LiveDashboard {
   }
 
   private func followDashboard(
-    _ client: VisorClient, desktopDebugPort: Int?, signedOut: @escaping @Sendable () async -> Void
+    _ client: VisorClient, signedOut: @escaping @Sendable () async -> Void
   ) -> LiveStream {
-    let stream = client.dashboardStream(desktopDebugPort: desktopDebugPort)
+    let stream = client.dashboardStream()
 
     stream.start(
       status: { [weak self] status in

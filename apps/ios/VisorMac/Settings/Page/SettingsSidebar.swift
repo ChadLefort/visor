@@ -83,10 +83,20 @@ private struct SectionLabel: View {
 
   var body: some View {
     HStack(spacing: 11) {
-      Image(systemName: row.icon)
-        .font(.system(size: 13.5, weight: .light))
-        .foregroundStyle(chosen ? Palette.accent : Palette.dim)
-        .frame(width: 18)
+      if let brandMark = row.brandMark {
+        Image(brandMark)
+          .renderingMode(.template)
+          .resizable()
+          .scaledToFit()
+          .foregroundStyle(chosen ? Palette.accent : Palette.dim)
+          .frame(width: 14, height: 14)
+          .frame(width: 18)
+      } else {
+        Image(systemName: row.icon)
+          .font(.system(size: 13.5, weight: .light))
+          .foregroundStyle(chosen ? Palette.accent : Palette.dim)
+          .frame(width: 18)
+      }
       Text(row.title).font(.system(size: 14)).foregroundStyle(chosen ? Palette.accent : Palette.muted)
 
       if !row.value.isEmpty {

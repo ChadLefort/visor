@@ -34,6 +34,7 @@ import {
   createExtensionOwnerRoutes,
 } from '~/server/browser-extension/route';
 import { createConversationBrowserRoutes } from '~/server/browser/conversation-route';
+import { createBrowserRelayRoutes } from '~/server/browser/native-relay-route';
 import { createPaneCheckRoutes } from '~/server/browser/relay/check-route';
 import { createBrowserRoutes } from '~/server/browser/route';
 import { createCalendarRoutes } from '~/server/calendar/route';
@@ -285,6 +286,7 @@ const workRoutes = (app: Application, hooks: Hooks) =>
   new Hono<ApiEnv>()
     .route('/', createExtensionOwnerRoutes(app.browserExtension))
     .route('/', createBrowserRoutes(app.browser))
+    .route('/', createBrowserRelayRoutes(app.browserRelay, hooks))
     .route('/', createSiteRoutes(app.sites))
     .route('/', createDeviceRoutes(app.devices, hooks))
     .route('/', createPushRoutes(app.push, hooks))

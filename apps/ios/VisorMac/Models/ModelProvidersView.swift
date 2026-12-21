@@ -100,21 +100,6 @@ struct ModelProvidersView: View {
       }
       .settingsSpan()
     }
-
-    if let images = status.images {
-      Section {
-        row(images) {
-          Button(images.configured ? "Reconnect" : "Sign in") {
-            Task { await logins.start(images, .oauth, app) }
-          }
-        }
-      } header: {
-        Text("Image generation")
-      } footer: {
-        Text("Uses your ChatGPT plan's image quota, separate from your OpenAI model sign-in.")
-      }
-      .settingsSpan()
-    }
   }
 
   private func row(_ provider: ModelLoginProvider, @ViewBuilder actions: () -> some View) -> some View {
