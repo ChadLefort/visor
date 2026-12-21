@@ -56,7 +56,7 @@ export const installGitHooks = async (cwd: string) => {
   if (found === undefined) return 'skipped';
 
   const directory = resolve(cwd, found.trim());
-  const results: Partial<Record<HookName, 'installed' | 'kept'>> = {};
+  const results: Partial<Record<HookName, 'installed' | 'current' | 'kept'>> = {};
 
   for (const name of objectKeys(HOOKS)) {
     const path = join(directory, name);
@@ -67,6 +67,13 @@ export const installGitHooks = async (cwd: string) => {
 
     if (existing !== undefined && !existing.includes(MARKER)) {
       results[name] = 'kept';
+      continue;
+    }
+
+    // oxlint-disable-next-line visor/comments -- devvm locks the hooks of a folder a VM shares
+    // Writing to a locked hook fails, even with the same text.
+    if (existing === HOOKS[name]) {
+      results[name] = 'current';
       continue;
     }
 
