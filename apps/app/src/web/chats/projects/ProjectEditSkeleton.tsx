@@ -1,9 +1,12 @@
+import { MEMORY_WORDS } from '@visor/shared/agents/memory';
 import { repositoryName } from '@visor/shared/projects/project-groups';
 import { PROJECT_COLORS, PROJECT_ICONS } from '@visor/shared/projects/projects';
 import { Bone, lineWidth, skeleton, wave } from '@visor/ui/feedback/Skeleton';
 import type { FC, ReactNode } from 'react';
 
 import { projectStyle } from './project-style';
+import '~/web/settings/assets/budget-slider.css';
+import '~/web/settings/assets/settings-slider.css';
 import '../assets/chat.css';
 import '../assets/project.css';
 
@@ -16,6 +19,26 @@ const Field: FC<{ label: string; index: number; children?: ReactNode }> = ({
     <span className="react-aria-Label">{label}</span>
     <Bone height="var(--control-height)" className="bone-field" />
     {children}
+  </div>
+);
+
+const BudgetFieldSkeleton: FC<{ index: number }> = ({ index }) => (
+  <div className="budget-slider" style={wave(index)}>
+    <div className="settings-slider">
+      <span className="react-aria-Label">{MEMORY_WORDS.projectBudget}</span>
+      <output className="react-aria-SliderOutput">
+        <Bone width={180} />
+      </output>
+      <div className="settings-slider-track">
+        <span className="settings-slider-thumb" />
+      </div>
+      <span className="budget-slider-about">
+        <Bone width={160} />
+      </span>
+    </div>
+    <span className="button button-quiet budget-slider-reset" data-disabled>
+      Use the global budget
+    </span>
   </div>
 );
 
@@ -42,7 +65,8 @@ export const ProjectEditSkeleton: FC<{ path?: string }> = ({ path }) => (
           For local tasks and chats in this project. Jira tickets follow their key's workflow.
         </span>
       </Field>
-      <div className="field" style={wave(3)}>
+      <BudgetFieldSkeleton index={3} />
+      <div className="field" style={wave(4)}>
         <span className="react-aria-Label">Bar color</span>
         <div className="segmented project-color-choices">
           {PROJECT_COLORS.map((color) => (
@@ -57,7 +81,7 @@ export const ProjectEditSkeleton: FC<{ path?: string }> = ({ path }) => (
           ))}
         </div>
       </div>
-      <div className="field" style={wave(4)}>
+      <div className="field" style={wave(5)}>
         <span className="react-aria-Label">Icon</span>
         <div className="segmented project-icon-choices">
           {PROJECT_ICONS.map((icon, index) => (
@@ -68,7 +92,7 @@ export const ProjectEditSkeleton: FC<{ path?: string }> = ({ path }) => (
           ))}
         </div>
       </div>
-      <section className="project-preview" style={wave(5)}>
+      <section className="project-preview" style={wave(6)}>
         <h2>Sidebar preview</h2>
         <div className="card project-preview-surface">
           <div className="project-row">

@@ -30,9 +30,9 @@ import { useResume } from '~/web/instances/useResume';
 import { KeymapSync } from '~/web/keys/KeymapSync';
 import { NotificationListener } from '~/web/notifications/useNotificationNavigation';
 import {
+  MacHostContext,
   PhoneHostContext,
   PhoneHostSearchSchema,
-  useMacHost,
   usePhoneHost,
 } from '~/web/phone-host/phone-host';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
@@ -98,9 +98,9 @@ const RootPage = () => {
   const { queryClient } = Route.useRouteContext();
   const search = Route.useSearch();
   const phone = usePhoneHost(search.phone === true);
-  const mac = useMacHost();
-  // oxlint-disable-next-line visor/comments
-  // Moving around the Code view drops the address's theme too, so the first one stays.
+  // oxlint-disable-next-line visor/comments -- moving around Code drops URL search params
+  // Moving around the Code view drops the address's theme and host flags too, so the first ones stay.
+  const [mac] = useState(search.mac === true);
   const [theme] = useState(search.theme);
 
   return (
@@ -115,23 +115,25 @@ const RootPage = () => {
             <ExtensionReceiver />
             <ErrorReportsGate />
             <ContextMenuProvider desktop={desktop}>
-              {/* At the root so Settings, outside the workspace, walks history the same way. */}
-              <DesktopHistory />
-              <InstanceLinks>
-                <PhoneHostContext value={phone}>
-                  <ThemeChoice value={theme}>
-                    <Outlet />
-                  </ThemeChoice>
-                </PhoneHostContext>
-              </InstanceLinks>
-              <KeymapSync />
-              <EditorSettingsSync />
-              <CommandPalette />
-              <AppKeys />
-              <InstanceFrame />
-              <NotificationListener />
-              <PairingPrompt />
-              <Toasts />
+              <MacHostContext value={mac}>
+                {/* At the root so Settings, outside the workspace, walks history the same way. */}
+                <DesktopHistory />
+                <InstanceLinks>
+                  <PhoneHostContext value={phone}>
+                    <ThemeChoice value={theme}>
+                      <Outlet />
+                    </ThemeChoice>
+                  </PhoneHostContext>
+                </InstanceLinks>
+                <KeymapSync />
+                <EditorSettingsSync />
+                <CommandPalette />
+                <AppKeys />
+                <InstanceFrame />
+                <NotificationListener />
+                <PairingPrompt />
+                <Toasts />
+              </MacHostContext>
               {Devtools && (
                 <ClientOnly>
                   <Suspense>

@@ -1,4 +1,3 @@
-import { useSearch } from '@tanstack/react-router';
 import { watchSelection } from '@visor/editor/file-editor/selection-watch';
 import { hostedEditorOwner } from '@visor/shared/navigation/keybindings';
 import type { KeyAction } from '@visor/shared/navigation/keybindings';
@@ -106,6 +105,8 @@ export const held = <Actions>() => {
 
 export const PhoneHostContext = createContext(false);
 
+export const MacHostContext = createContext(false);
+
 const useIsPhoneHost = () => use(PhoneHostContext);
 
 export const useServedInPhone = (hosted: { serve: () => unknown; stop?: () => void }) => {
@@ -144,11 +145,7 @@ export const useAppKeys = () => {
   };
 };
 
-export const useMacHost = () => {
-  const [mac] = useState(useSearch({ from: '__root__' }).mac === true);
-
-  return mac;
-};
+export const useMacHost = () => use(MacHostContext);
 
 /** Moving around the Code view drops the address's flag, so once found the app stays found. */
 export const usePhoneHost = (asked: boolean) => {

@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   createMemoryHistory,
-  createRootRoute,
+  createRootRouteWithContext,
   createRoute,
   createRouter,
   Outlet,
@@ -47,7 +47,7 @@ const initialEntries =
       : ['/work', '/code'];
 
 const history = createMemoryHistory({ initialEntries });
-const root = createRootRoute();
+const root = createRootRouteWithContext<{ queryClient: QueryClient }>()();
 
 const workspaceRoute = createRoute({
   getParentRoute: () => root,
@@ -79,13 +79,14 @@ const codeRoute = WorkspaceCodeRoute.update({
   getParentRoute: () => workspaceRoute,
 } as never);
 
+const client = new QueryClient({
+  defaultOptions: { queries: { retry: false } },
+});
+
 const router = createRouter({
   routeTree: root.addChildren([workspaceRoute.addChildren([workRoute, codeRoute])]),
   history,
-});
-
-const client = new QueryClient({
-  defaultOptions: { queries: { retry: false } },
+  context: { queryClient: client },
 });
 
 Object.assign(window, {

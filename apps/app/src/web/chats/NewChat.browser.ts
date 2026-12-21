@@ -636,15 +636,18 @@ test("Home has Customize Home in its corner under the top bar, and a project's n
 
   await expect(customize).toHaveAttribute('href', '/settings/home');
 
-  const [link, main, header] = await Promise.all([
+  const [link, main, header, corner] = await Promise.all([
     customize.boundingBox(),
     page.locator('.main-content').boundingBox(),
     page.locator('.topbar').boundingBox(),
+    page.locator('.home-usage[data-corner="top-right"]').boundingBox(),
   ]);
 
   if (!link || !main || !header) throw new Error('Home is missing a part.');
 
-  expect(main.x + main.width - (link.x + link.width)).toBeLessThan(16);
+  const rightEdge = corner ? corner.x : main.x + main.width;
+
+  expect(rightEdge - (link.x + link.width)).toBeLessThan(16);
   expect(link.y - main.y).toBeLessThan(16);
   expect(link.y).toBeGreaterThanOrEqual(header.y + header.height);
 

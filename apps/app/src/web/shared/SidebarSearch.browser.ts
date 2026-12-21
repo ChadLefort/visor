@@ -23,7 +23,12 @@ const touch = async (page: Page, selector: string) => {
           !element.closest('[data-entering], [inert]') &&
           top >= 0 &&
           bottom <= window.innerHeight &&
-          !document.getAnimations().some((animation) => animation.playState === 'running')
+          !document
+            .getAnimations()
+            .some(
+              (animation) =>
+                animation.timeline instanceof DocumentTimeline && animation.playState === 'running',
+            )
         );
       }),
     )

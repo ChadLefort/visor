@@ -1084,9 +1084,31 @@ const openView = (session: FileSession, parent: HTMLElement, events: SessionEven
   return { view, reused: Boolean(reused) };
 };
 
+const syncSelectionOnFocus = (view: EditorView) => {
+  const onFocus = () => {
+    const selection = view.contentDOM.ownerDocument.getSelection();
+
+    if (!selection) return;
+
+    const { anchor, head } = view.state.selection.main;
+    const from = view.domAtPos(anchor);
+    const to = head === anchor ? from : view.domAtPos(head);
+
+    selection.setBaseAndExtent(from.node, from.offset, to.node, to.offset);
+  };
+
+  view.contentDOM.addEventListener('focus', onFocus, { once: true });
+
+  return () => view.contentDOM.removeEventListener('focus', onFocus);
+};
+
 export const attachSession = (session: FileSession, parent: HTMLElement, events: SessionEvents) => {
   const twinView = showing.get(session.key)?.view;
   const { view, reused } = openView(session, parent, events);
+  // oxlint-disable-next-line visor/comments -- CodeMirror caches selectionRange across DOM detach
+  // A reused view's DOM was detached, so focusing it resets the browser selection to offset 0 while
+  // CodeMirror's cached selectionRange still holds the old node; sync DOM selection on first focus.
+  const stopFocusSync = reused ? syncSelectionOnFocus(view) : undefined;
   const releaseServer = connectLanguageServer(session, view);
 
   const releaseCopilot = connectCopilot(view, {
@@ -1130,6 +1152,7 @@ export const attachSession = (session: FileSession, parent: HTMLElement, events:
   }
 
   return () => {
+    stopFocusSync?.();
     leftFile(session.folder, cursorJump(session, view));
     stopWatching();
     releaseServer();
