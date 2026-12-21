@@ -29,12 +29,19 @@ struct EventDrawer: View {
     }
     .entryEditor(isPresented: $editing) {
       if case .visor(let visor) = event.source {
-        EventEditor(event: visor, day: event.start, reminder: reminder) {
-          changed()
-          close()
-        } close: {
-          editing = false
-        }
+        MacEventEditor(
+          event: visor, day: event.start, reminder: reminder,
+          saved: {
+            changed()
+            close()
+          },
+          deleted: {
+            changed()
+            close()
+          },
+          close: {
+            editing = false
+          })
       }
     }
   }

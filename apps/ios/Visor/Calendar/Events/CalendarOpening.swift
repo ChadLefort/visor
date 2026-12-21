@@ -70,14 +70,25 @@ private struct CalendarOpening: ViewModifier {
         TodoDrawer(todo: todo) { opened.entry = nil }
       #endif
     case .new(let day):
-      EventEditor(
-        event: nil, day: day, reminder: feed.reading.value?.reminder,
-        calendars: feed.reading.value?.calendars ?? CalendarList()
-      ) {
-        reload()
-      } close: {
-        opened.entry = nil
-      }
+      #if canImport(UIKit)
+        EventEditor(
+          event: nil, day: day, reminder: feed.reading.value?.reminder,
+          calendars: feed.reading.value?.calendars ?? CalendarList()
+        ) {
+          reload()
+        } close: {
+          opened.entry = nil
+        }
+      #else
+        MacEventEditor(
+          event: nil, day: day, reminder: feed.reading.value?.reminder,
+          calendars: feed.reading.value?.calendars ?? CalendarList()
+        ) {
+          reload()
+        } close: {
+          opened.entry = nil
+        }
+      #endif
     }
   }
 

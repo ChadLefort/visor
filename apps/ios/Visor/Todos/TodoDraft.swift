@@ -130,7 +130,11 @@ struct TodoEditorSections: View {
       }
 
       if draft.hasDue {
-        DatePicker("When", selection: $draft.due).datePickerStyle(.compact)
+        #if os(macOS)
+          DatePicker("When", selection: $draft.due).datePickerStyle(.stepperField)
+        #else
+          DatePicker("When", selection: $draft.due).datePickerStyle(.compact)
+        #endif
       }
     }
     .listRowBackground(Palette.panel)
