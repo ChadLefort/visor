@@ -5,6 +5,7 @@ struct PanePickerEntry: Identifiable {
   enum Mark {
     case icon(Image)
     case status(Ticket)
+    case project(Project)
   }
 
   let id: String
@@ -21,12 +22,14 @@ struct PanePickerSection: Identifiable {
   let title: String
   let entries: [PanePickerEntry]
   var note: String?
+  var rex: [RexPickerGroup] = []
 
   var id: String { title }
 }
 
 struct PanePickerSource {
   static let places = "Places"
+  static let rexTitle = "Rex"
   static let recentRows = 6
   private static let kept: Set<String> = ["Chats", "Tickets", "Archived", "Go to", "Jira", "GitHub"]
 
@@ -35,15 +38,19 @@ struct PanePickerSource {
   let query: String
   let search: PaletteSearch
   let detached: [PaneShell]
+  let machines: [MacRexMachine]
 
   var sections: [PanePickerSection] {
+    let rexSection = rexSection
+
     guard !query.isEmpty else {
       return [
         PanePickerSection(title: Self.places, entries: picks),
+        rexSection,
         PanePickerSection(title: "Recent", entries: recent),
         PanePickerSection(title: "Detached terminals", entries: shells),
       ]
-      .filter { !$0.entries.isEmpty }
+      .filter { !$0.entries.isEmpty || !$0.rex.isEmpty }
     }
 
     let found = PaletteResults(app: app, query: query, search: search).sections
@@ -51,10 +58,11 @@ struct PanePickerSource {
       .map { PanePickerSection(title: $0.title, entries: $0.entries.filter(goes).map(entry), note: $0.note) }
     let own = [
       PanePickerSection(title: Self.places, entries: picks.filter { $0.title.localizedStandardContains(query) }),
+      rexSection,
       PanePickerSection(title: "Projects", entries: projects),
     ]
 
-    return ([own[0]] + found + [own[1]]).filter { !$0.entries.isEmpty || $0.note != nil }
+    return ([own[0], own[1]] + found + [own[2]]).filter { !$0.entries.isEmpty || !$0.rex.isEmpty || $0.note != nil }
   }
 
   private var picks: [PanePickerEntry] {
@@ -69,7 +77,9 @@ struct PanePickerSource {
 
   private var recent: [PanePickerEntry] {
     let store = PaneStore.shared
-    let showing = Set(store.models.values.compactMap { app.pages(in: $0).last.flatMap(PaneRoutes.path) })
+    let visible = store.shown.panes + store.floating.map(\.pane)
+    let showing = Set(
+      visible.compactMap { store.models[$0] }.compactMap { app.pages(in: $0).last.flatMap(PaneRoutes.path) })
     let chats = (app.dashboard?.conversations ?? []).filter { !$0.isArchived }.newestFirst
       .compactMap { app.recent(.conversation($0.key)) }
     var seen = showing
@@ -81,11 +91,37 @@ struct PanePickerSource {
 
         return PanePickerEntry(
           id: "recent:\(recent.path)", title: live?.title ?? recent.title, kind: recent.kind,
-          mark: .icon(route?.paneIcon ?? Image(systemName: "doc"))
+          mark: .icon(Self.icon(for: route))
         ) {
-          app.show(PaneRoutes.pages(recent.path, app: app))
+          let pages = Self.pages(for: recent.path, route: route, app: app)
+
+          if !pages.isEmpty { PaneStore.shared.fill(pane.id, with: pages) }
         }
       }
+  }
+
+  private static func icon(for route: Route?) -> Image {
+    if let icon = route?.paneIcon { return icon }
+
+    switch route {
+    case .editor: return Place.code.paneIcon
+    case .site: return Place.sites.paneIcon
+    default: return Image(systemName: "doc")
+    }
+  }
+
+  private static func pages(for path: String, route: Route?, app: AppModel) -> [Route] {
+    let pages = PaneRoutes.pages(path, app: app)
+
+    if !pages.isEmpty { return pages }
+
+    guard let route else { return [] }
+
+    switch route {
+    case .editor: return [.code, route]
+    case .site: return [.sites, route]
+    default: return []
+    }
   }
 
   private var shells: [PanePickerEntry] {
@@ -100,12 +136,61 @@ struct PanePickerSource {
     }
   }
 
+  private var rexSection: PanePickerSection {
+    let groups = rexGroups
+
+    return PanePickerSection(title: Self.rexTitle, entries: groups.flatMap(\.entries), rex: groups)
+  }
+
+  private var rexGroups: [RexPickerGroup] {
+    let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+    let wantsAll = trimmed.isEmpty || "rex".localizedStandardContains(trimmed)
+
+    return machines.compactMap { machine -> RexPickerGroup? in
+      let machineMatches = wantsAll || machine.name.localizedStandardContains(trimmed)
+      let sessionGroups = machine.sessions.compactMap { session -> RexPickerGroup.SessionGroup? in
+        let sessionMatches = machineMatches || session.name.localizedStandardContains(trimmed)
+        let windows = session.windows.enumerated().compactMap {
+          windowIndex, window -> RexPickerGroup.SessionGroup.WindowEntry? in
+          guard !window.panes.isEmpty else { return nil }
+
+          let name = window.name(windowIndex + 1)
+          let matches =
+            sessionMatches || name.localizedStandardContains(trimmed)
+            || window.panes.contains { pane in
+              pane.label.localizedStandardContains(trimmed)
+                || (pane.program?.localizedStandardContains(trimmed) == true)
+            }
+
+          guard matches else { return nil }
+
+          let entry = PanePickerEntry(
+            id: "rex:\(machine.id):\(session.id):\(window.id)", title: name, kind: window.paneCount,
+            mark: .icon(PanePick.terminal.icon)
+          ) {
+            pane.show(RexWindowPaneModel(machine: machine.member?.url, session: session.id, window: window.id))
+          }
+
+          return RexPickerGroup.SessionGroup.WindowEntry(entry: entry, window: window, name: name)
+        }
+
+        guard !windows.isEmpty || sessionMatches else { return nil }
+
+        return RexPickerGroup.SessionGroup(session: session, windows: windows)
+      }
+
+      guard !sessionGroups.isEmpty || machineMatches else { return nil }
+
+      return RexPickerGroup(machine: machine, sessions: sessionGroups)
+    }
+  }
+
   private var projects: [PanePickerEntry] {
     (app.dashboard?.projects ?? []).filter { $0.name.localizedStandardContains(query) }.flatMap { project in
       [
         PanePickerEntry(
           id: "project:\(project.path)", title: "New chat in \(project.name)", kind: "Project",
-          mark: .icon(Image(systemName: "folder"))
+          mark: .project(project)
         ) {
           pane.showNewChat(NewChatRequest(directory: project))
         },
@@ -129,6 +214,7 @@ struct PanePickerSource {
       case .status(let ticket): .status(ticket)
       case .brand(let brand): .icon(brand.image.renderingMode(.template))
       case .symbol(let symbol): .icon(Image(systemName: symbol))
+      case .project(let project): .project(project)
       case nil: .icon(Image(systemName: "arrow.up.forward"))
       }
 
@@ -138,7 +224,8 @@ struct PanePickerSource {
   private func offered(_ pick: PanePick) -> Bool {
     switch pick {
     case .chat: true
-    case .terminal: app.client != nil
+    case .terminal, .device: app.client != nil
+    case .sites: app.client != nil
     default: pick.place.map(app.tabs.contains) ?? false
     }
   }
@@ -149,6 +236,8 @@ struct PanePickerSource {
     switch pick {
     case .chat: pane.showNewChat()
     case .terminal: store.openTerminal(in: pane.id)
+    case .sites: pane.show(BrowserPaneModel())
+    case .device: pane.show(DevicePaneModel())
     default: store.fill(pane.id, with: pick.place?.path ?? [])
     }
   }

@@ -6,7 +6,8 @@ extension KeyCommands {
     let values = PaneStore.shared.active.values
 
     self.init(
-      app: app, keyboard: .shared, conversationKeys: values.conversationKeys, pageHistory: values.pageHistory)
+      app: app, keyboard: .shared, conversationKeys: values.conversationKeys, pageHistory: values.pageHistory,
+      diffKeys: values.diffKeys)
   }
 }
 
@@ -20,17 +21,20 @@ struct PaneCommands: Commands {
 
       item("Split Right", "panes.split-right")
       item("Split Down", "panes.split-down")
-      item(store.shown.maximized == nil || store.keyed != nil ? "Maximize Pane" : "Restore Panes", "panes.maximize")
+      item(
+        store.outline.shown.maximized == nil || store.keyed != nil ? "Maximize Pane" : "Restore Panes",
+        "panes.maximize")
       item(store.keyed == nil ? "Move Pane to Own Window" : "Dock Pane", "panes.float")
       item("Even Out Panes", "panes.even")
+      item("Change Pane Content…", "panes.change-content")
       item("Pane Map", "panes.map")
 
       Divider()
 
       item("Close Pane", "panes.close")
 
-      Button("Close Other Panes") { store.closeOthers(store.shown.focused) }
-        .disabled(app.signedOut || store.shown.panes.count == 1)
+      Button("Close Other Panes") { store.closeOthers(store.outline.shown.focused) }
+        .disabled(app.signedOut || store.outline.shown.panes.count == 1)
 
       item("Reopen Closed Pane", "panes.reopen")
 
@@ -41,7 +45,7 @@ struct PaneCommands: Commands {
 
       Divider()
 
-      focusing(store)
+      focusing()
 
       Divider()
 
@@ -58,43 +62,55 @@ struct PaneCommands: Commands {
         item("Edge Up", "panes.grow-up")
         item("Edge Down", "panes.grow-down")
       }
+    }
 
-      Divider()
-
-      item("New Workspace", "panes.new-workspace")
-      item("Previous Workspace", "panes.previous-workspace")
-      item("Next Workspace", "panes.next-workspace")
+    CommandGroup(before: .windowList) {
+      tabs(PaneStore.shared)
     }
   }
 
   @ViewBuilder
-  private func focusing(_ store: PaneStore) -> some View {
+  private func tabs(_ store: PaneStore) -> some View {
+    item("New Tab", "panes.new-tab")
+    item("Rename Tab…", "panes.rename-tab")
+    item("Previous Tab", "panes.previous-tab")
+    item("Next Tab", "panes.next-tab")
+
+    Divider()
+
+    ForEach(Array(store.outline.tabs.enumerated()), id: \.element.id) { at, tab in
+      item(store.tabLabel(tab), at < 8 ? "panes.tab-\(at + 1)" : "panes.last-tab")
+    }
+
+    if store.outline.tabs.count <= 8 { item("Last Tab", "panes.last-tab") }
+
+    Divider()
+  }
+
+  @ViewBuilder
+  private func focusing() -> some View {
     item("Previous Pane", "panes.previous")
     item("Next Pane", "panes.next")
     item("Pane to the Left", "panes.focus-left")
     item("Pane to the Right", "panes.focus-right")
     item("Pane Above", "panes.focus-up")
     item("Pane Below", "panes.focus-down")
-
-    ForEach(1...PaneLimits.shared.panes, id: \.self) { number in
-      if number <= store.shown.panes.count, store.chrome { item("Pane \(number)", "panes.go-\(number)") }
-    }
   }
 
   // oxlint-disable-next-line visor/comments -- macOS menus work with no window open
   /// A menu works with the window closed too, so it brings the window back first, unless the key is for a floating
   /// pane's window alone. The command is read first, while it still knows which window had the keys.
   private func item(_ title: String, _ action: String) -> some View {
-    let commands = KeyCommands(app: app)
+    let enabled = !app.signedOut && KeyCommands(app: app).command(action)?.enabled == true
 
     return Button(title) {
-      let command = commands.command(action)
+      let command = KeyCommands(app: app).command(action)
 
       if !PaneKeys.staysInWindow(action) { openWindow(id: VisorWindow.main) }
 
       command?.run()
     }
     .shortcut(PaneKeys.claims(action) ? action : nil, in: Keyboard.shared.preferences.keys)
-    .disabled(app.signedOut || commands.command(action)?.enabled != true)
+    .disabled(!enabled)
   }
 }

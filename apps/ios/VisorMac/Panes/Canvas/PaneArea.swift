@@ -16,12 +16,31 @@ extension View {
 
 private struct PaneHost<Panes: View>: ViewModifier {
   let panes: Panes
+  @State private var hosted = PaneStore.shared.chrome
 
   func body(content: Content) -> some View {
     let store = PaneStore.shared
+    let asPanes = store.chrome || hosted
 
     Group {
-      if store.chrome { panes } else { content }
+      if asPanes {
+        NavigationStack { panes }
+      } else {
+        content
+      }
+    }
+    .id(asPanes)
+    // oxlint-disable-next-line visor/comments -- NavigationSplitView pops the detail stack when sidebar selection changes on the same pass
+    // Let the sidebar selection settle to the remaining pane before mounting the one-pane detail stack, or
+    // NavigationSplitView's selection sync pops its pushed route back to root.
+    .onChange(of: store.chrome) { _, now in
+      if now {
+        hosted = true
+      } else {
+        Task { @MainActor in
+          if !PaneStore.shared.chrome { hosted = false }
+        }
+      }
     }
     // oxlint-disable-next-line visor/comments -- SwiftUI pops the detail stack when its own geometry is observed
     // Measured from a background: with onGeometryChange on the stack itself, the split view pops a route pushed
@@ -49,12 +68,16 @@ struct PaneArea: View {
 
   var body: some View {
     Color.clear
-      .navigationTitle(PaneStore.shared.shown.name)
+      .navigationTitle(PaneStore.shared.tabLabel(PaneStore.shared.shown))
       .toolbar(removing: .title)
       .toolbar {
-        ToolbarItem(placement: .navigation) { PaneToolbarLeading() }.sharedBackgroundVisibility(.hidden)
-
-        ToolbarItem(placement: .navigation) { PaneTabs() }.sharedBackgroundVisibility(.hidden)
+        ToolbarItem(placement: .navigation) {
+          HStack(spacing: 0) {
+            PaneToolbarLeading()
+            PaneTabs()
+          }
+        }
+        .sharedBackgroundVisibility(.hidden)
 
         ToolbarItem(placement: .primaryAction) { PaneLayoutChip() }.sharedBackgroundVisibility(.hidden)
       }
@@ -67,6 +90,9 @@ private struct PaneLayer: View {
   @Environment(\.rerunSetup) private var rerunSetup
 
   var body: some View {
+    #if DEBUG
+      let _ = PaneMotionProbe.shared.bump("paneLayer")
+    #endif
     let store = PaneStore.shared
     let environment = PaneEnvironment(app: app, settings: settings, rerunSetup: rerunSetup)
 
@@ -82,7 +108,6 @@ private struct PaneLayer: View {
         let room = PaneArea.room(in: area.size)
 
         PaneCanvas(workspace: store.shown, models: store.models, environment: environment)
-          .overlay { PaneDividerLook(mark: store.divider).allowsHitTesting(false) }
           .frame(width: room.width, height: room.height)
           .offset(x: area.minX, y: area.minY)
           .blursUnderModal()

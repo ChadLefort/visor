@@ -31,7 +31,17 @@ enum PaneRoutes {
   static func route(_ path: String) -> Route? { asked(path) ?? DeepLink.fromPath(path)?.routes?.last }
 
   static func pages(_ path: String, app: AppModel) -> [Route] {
-    let link = DeepLink.fromPath(path)
+    let normalized = path.hasPrefix("/") ? path : "/" + path
+
+    if let route = asked(normalized) {
+      switch route {
+      case .site: return [.sites, route]
+      case .editor: return [.code, route]
+      default: return [route]
+      }
+    }
+
+    let link = DeepLink.fromPath(normalized)
 
     if case .chat(let key) = link { return app.routes(toConversation: key) }
 

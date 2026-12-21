@@ -1,0 +1,836 @@
+#import <Cocoa/Cocoa.h>
+#import <dlfcn.h>
+#import <objc/runtime.h>
+#import <stdatomic.h>
+#import <stdlib.h>
+#import <string.h>
+
+#include "include/capi/cef_app_capi.h"
+#include "include/capi/cef_browser_capi.h"
+#include "include/capi/cef_browser_process_handler_capi.h"
+#include "include/capi/cef_client_capi.h"
+#include "include/capi/cef_command_line_capi.h"
+#include "include/capi/cef_cookie_capi.h"
+#include "include/capi/cef_display_handler_capi.h"
+#include "include/capi/cef_life_span_handler_capi.h"
+#include "include/capi/cef_load_handler_capi.h"
+#include "include/capi/cef_request_context_capi.h"
+#include "include/cef_api_hash.h"
+#include "visor-cef-bridge.h"
+
+// CEF requires NSApplication to conform to CrAppControlProtocol on macOS.
+@interface NSApplication (VisorCEFBridge)
+- (BOOL)isHandlingSendEvent;
+- (void)setHandlingSendEvent:(BOOL)handlingSendEvent;
+@end
+
+static BOOL gHandlingSendEvent = NO;
+
+@implementation NSApplication (VisorCEFBridge)
+- (BOOL)isHandlingSendEvent {
+  return gHandlingSendEvent;
+}
+- (void)setHandlingSendEvent:(BOOL)handlingSendEvent {
+  gHandlingSendEvent = handlingSendEvent;
+}
++ (void)load {
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{
+    Method orig = class_getInstanceMethod(self, @selector(sendEvent:));
+    Method swiz = class_getInstanceMethod(self, @selector(visor_cef_sendEvent:));
+    if (orig && swiz) method_exchangeImplementations(orig, swiz);
+  });
+}
+- (void)visor_cef_sendEvent:(NSEvent*)event {
+  BOOL was = gHandlingSendEvent;
+  gHandlingSendEvent = YES;
+  [self visor_cef_sendEvent:event];
+  gHandlingSendEvent = was;
+}
+@end
+
+// Dynamically resolved CEF C API functions.
+typedef const char* (*cef_api_hash_fn)(int, int);
+typedef int (*cef_initialize_fn)(
+    const cef_main_args_t*, const cef_settings_t*, cef_app_t*, void*);
+typedef void (*cef_do_message_loop_work_fn)(void);
+typedef void (*cef_shutdown_fn)(void);
+typedef int (*cef_browser_host_create_browser_fn)(
+    const cef_window_info_t*, cef_client_t*, const cef_string_t*,
+    const cef_browser_settings_t*, cef_dictionary_value_t*, cef_request_context_t*);
+typedef cef_request_context_t* (*cef_request_context_create_context_fn)(
+    const cef_request_context_settings_t*, cef_request_context_handler_t*);
+typedef cef_request_context_t* (*cef_request_context_get_global_context_fn)(void);
+typedef int (*cef_string_utf8_to_utf16_fn)(const char*, size_t, cef_string_utf16_t*);
+typedef int (*cef_string_utf16_to_utf8_fn)(const char16_t*, size_t, cef_string_utf8_t*);
+typedef void (*cef_string_utf16_clear_fn)(cef_string_utf16_t*);
+typedef void (*cef_string_utf8_clear_fn)(cef_string_utf8_t*);
+typedef size_t (*cef_string_list_size_fn)(cef_string_list_t);
+typedef int (*cef_string_list_value_fn)(cef_string_list_t, size_t, cef_string_t*);
+
+static cef_api_hash_fn p_cef_api_hash;
+static cef_initialize_fn p_cef_initialize;
+static cef_do_message_loop_work_fn p_cef_do_message_loop_work;
+static cef_shutdown_fn p_cef_shutdown;
+static cef_browser_host_create_browser_fn p_cef_browser_host_create_browser;
+static cef_request_context_create_context_fn p_cef_request_context_create_context;
+static cef_request_context_get_global_context_fn p_cef_request_context_get_global_context;
+static cef_string_utf8_to_utf16_fn p_cef_string_utf8_to_utf16;
+static cef_string_utf16_to_utf8_fn p_cef_string_utf16_to_utf8;
+static cef_string_utf16_clear_fn p_cef_string_utf16_clear;
+static cef_string_utf8_clear_fn p_cef_string_utf8_clear;
+static cef_string_list_size_fn p_cef_string_list_size;
+static cef_string_list_value_fn p_cef_string_list_value;
+
+static BOOL gInitialized = NO;
+static BOOL gPumpScheduled = NO;
+static NSTimer* gFallbackPumpTimer = nil;
+
+static cef_string_t make_cef_string(const char* s) {
+  cef_string_t out = {0};
+  if (s && s[0] && p_cef_string_utf8_to_utf16) {
+    p_cef_string_utf8_to_utf16(s, strlen(s), &out);
+  }
+  return out;
+}
+
+static NSString* nsstring_from_cef(const cef_string_t* s) {
+  if (!s || !s->str || s->length == 0 || !p_cef_string_utf16_to_utf8) return @"";
+  cef_string_utf8_t utf8 = {0};
+  p_cef_string_utf16_to_utf8(s->str, s->length, &utf8);
+  NSString* result = utf8.str ? [[NSString alloc] initWithBytes:utf8.str
+                                                         length:utf8.length
+                                                       encoding:NSUTF8StringEncoding]
+                              : @"";
+  p_cef_string_utf8_clear(&utf8);
+  return result ?: @"";
+}
+
+static void on_main(dispatch_block_t block) {
+  if ([NSThread isMainThread]) {
+    block();
+  } else {
+    dispatch_async(dispatch_get_main_queue(), block);
+  }
+}
+
+static void schedule_pump(int64_t delay_ms) {
+  dispatch_async(dispatch_get_main_queue(), ^{
+    if (!gInitialized) return;
+    if (delay_ms <= 0) {
+      if (gPumpScheduled) return;
+      gPumpScheduled = YES;
+      dispatch_async(dispatch_get_main_queue(), ^{
+        gPumpScheduled = NO;
+        if (gInitialized && p_cef_do_message_loop_work) p_cef_do_message_loop_work();
+      });
+    } else {
+      int64_t clamped = delay_ms > 50 ? 50 : delay_ms;
+      dispatch_after(
+          dispatch_time(DISPATCH_TIME_NOW, clamped * NSEC_PER_MSEC),
+          dispatch_get_main_queue(), ^{
+            if (gInitialized && p_cef_do_message_loop_work) p_cef_do_message_loop_work();
+          });
+    }
+  });
+}
+
+// Static immortal ref-count callbacks for app-lifetime singletons.
+static void CEF_CALLBACK noop_add_ref(cef_base_ref_counted_t* self) { (void)self; }
+static int CEF_CALLBACK noop_release(cef_base_ref_counted_t* self) {
+  (void)self;
+  return 0;
+}
+static int CEF_CALLBACK noop_has_one_ref(cef_base_ref_counted_t* self) {
+  (void)self;
+  return 1;
+}
+static int CEF_CALLBACK noop_has_at_least_one_ref(cef_base_ref_counted_t* self) {
+  (void)self;
+  return 1;
+}
+
+static void init_static_base(cef_base_ref_counted_t* base, size_t size) {
+  base->size = size;
+  base->add_ref = noop_add_ref;
+  base->release = noop_release;
+  base->has_one_ref = noop_has_one_ref;
+  base->has_at_least_one_ref = noop_has_at_least_one_ref;
+}
+
+static cef_browser_process_handler_t gBrowserProcessHandler;
+static cef_app_t gApp;
+
+static void CEF_CALLBACK on_schedule_work(
+    cef_browser_process_handler_t* self, int64_t delay_ms) {
+  (void)self;
+  schedule_pump(delay_ms);
+}
+
+static void CEF_CALLBACK on_before_cmd_line(
+    cef_app_t* self, const cef_string_t* process_type, cef_command_line_t* cmd) {
+  (void)self;
+  (void)process_type;
+  cef_string_t k1 = make_cef_string("remote-debugging-address");
+  cef_string_t v1 = make_cef_string("127.0.0.1");
+  cmd->append_switch_with_value(cmd, &k1, &v1);
+  p_cef_string_utf16_clear(&k1);
+  p_cef_string_utf16_clear(&v1);
+
+  cef_string_t k2 = make_cef_string("use-mock-keychain");
+  cmd->append_switch(cmd, &k2);
+  p_cef_string_utf16_clear(&k2);
+
+  cef_string_t k3 = make_cef_string("enable-media-stream");
+  cmd->append_switch(cmd, &k3);
+  p_cef_string_utf16_clear(&k3);
+}
+
+static cef_browser_process_handler_t* CEF_CALLBACK get_bph(cef_app_t* self) {
+  (void)self;
+  return &gBrowserProcessHandler;
+}
+
+// Per-tab ref-counted state shared between Swift and CEF handlers.
+typedef struct VisorCefTab {
+  _Atomic int ref_count;
+  visor_cef_callbacks_t callbacks;
+  void* user_data;
+  cef_browser_t* browser;
+  __weak NSView* parent_view;
+  NSString* pending_url;
+  BOOL closed;
+} VisorCefTab;
+
+static void tab_retain(VisorCefTab* tab) {
+  if (tab) atomic_fetch_add_explicit(&tab->ref_count, 1, memory_order_relaxed);
+}
+
+static void tab_release(VisorCefTab* tab) {
+  if (!tab) return;
+  if (atomic_fetch_sub_explicit(&tab->ref_count, 1, memory_order_acq_rel) == 1) {
+    tab->parent_view = nil;
+    tab->pending_url = nil;
+    free(tab);
+  }
+}
+
+typedef struct {
+  cef_display_handler_t handler;
+  _Atomic int ref_count;
+  VisorCefTab* tab;
+} VisorDisplayHandler;
+
+typedef struct {
+  cef_load_handler_t handler;
+  _Atomic int ref_count;
+  VisorCefTab* tab;
+} VisorLoadHandler;
+
+typedef struct {
+  cef_life_span_handler_t handler;
+  _Atomic int ref_count;
+  VisorCefTab* tab;
+} VisorLifeSpanHandler;
+
+typedef struct {
+  cef_client_t client;
+  _Atomic int ref_count;
+  VisorCefTab* tab;
+  VisorDisplayHandler* display;
+  VisorLoadHandler* load;
+  VisorLifeSpanHandler* life;
+} VisorClient;
+
+#define DEFINE_REFCOUNT(Type, field)                                                    \
+  static void CEF_CALLBACK Type##_add_ref(cef_base_ref_counted_t* base) {               \
+    Type* self = (Type*)base;                                                           \
+    atomic_fetch_add_explicit(&self->ref_count, 1, memory_order_relaxed);               \
+  }                                                                                     \
+  static int CEF_CALLBACK Type##_release(cef_base_ref_counted_t* base) {                \
+    Type* self = (Type*)base;                                                           \
+    if (atomic_fetch_sub_explicit(&self->ref_count, 1, memory_order_acq_rel) == 1) {    \
+      tab_release(self->tab);                                                           \
+      free(self);                                                                       \
+      return 1;                                                                         \
+    }                                                                                   \
+    return 0;                                                                           \
+  }                                                                                     \
+  static int CEF_CALLBACK Type##_has_one_ref(cef_base_ref_counted_t* base) {            \
+    Type* self = (Type*)base;                                                           \
+    return atomic_load_explicit(&self->ref_count, memory_order_acquire) == 1;           \
+  }                                                                                     \
+  static int CEF_CALLBACK Type##_has_at_least_one_ref(cef_base_ref_counted_t* base) {   \
+    Type* self = (Type*)base;                                                           \
+    return atomic_load_explicit(&self->ref_count, memory_order_acquire) >= 1;           \
+  }
+
+DEFINE_REFCOUNT(VisorDisplayHandler, handler)
+DEFINE_REFCOUNT(VisorLoadHandler, handler)
+DEFINE_REFCOUNT(VisorLifeSpanHandler, handler)
+
+static void CEF_CALLBACK VisorClient_add_ref(cef_base_ref_counted_t* base) {
+  VisorClient* self = (VisorClient*)base;
+  atomic_fetch_add_explicit(&self->ref_count, 1, memory_order_relaxed);
+}
+static int CEF_CALLBACK VisorClient_release(cef_base_ref_counted_t* base) {
+  VisorClient* self = (VisorClient*)base;
+  if (atomic_fetch_sub_explicit(&self->ref_count, 1, memory_order_acq_rel) == 1) {
+    self->display->handler.base.release(&self->display->handler.base);
+    self->load->handler.base.release(&self->load->handler.base);
+    self->life->handler.base.release(&self->life->handler.base);
+    tab_release(self->tab);
+    free(self);
+    return 1;
+  }
+  return 0;
+}
+static int CEF_CALLBACK VisorClient_has_one_ref(cef_base_ref_counted_t* base) {
+  VisorClient* self = (VisorClient*)base;
+  return atomic_load_explicit(&self->ref_count, memory_order_acquire) == 1;
+}
+static int CEF_CALLBACK VisorClient_has_at_least_one_ref(cef_base_ref_counted_t* base) {
+  VisorClient* self = (VisorClient*)base;
+  return atomic_load_explicit(&self->ref_count, memory_order_acquire) >= 1;
+}
+
+// Display handler callbacks
+static void CEF_CALLBACK dh_on_address_change(
+    cef_display_handler_t* base, cef_browser_t* browser, cef_frame_t* frame, const cef_string_t* url) {
+  if (!frame || !frame->is_main(frame)) {
+    if (frame) frame->base.release(&frame->base);
+    if (browser) browser->base.release(&browser->base);
+    return;
+  }
+  NSString* str = nsstring_from_cef(url);
+  VisorCefTab* tab = ((VisorDisplayHandler*)base)->tab;
+  tab_retain(tab);
+  frame->base.release(&frame->base);
+  browser->base.release(&browser->base);
+  on_main(^{
+    if (!tab->closed && tab->callbacks.on_address_change) {
+      tab->callbacks.on_address_change(tab->user_data, str.UTF8String);
+    }
+    tab_release(tab);
+  });
+}
+
+static void CEF_CALLBACK dh_on_title_change(
+    cef_display_handler_t* base, cef_browser_t* browser, const cef_string_t* title) {
+  NSString* str = nsstring_from_cef(title);
+  VisorCefTab* tab = ((VisorDisplayHandler*)base)->tab;
+  tab_retain(tab);
+  if (browser) browser->base.release(&browser->base);
+  on_main(^{
+    if (!tab->closed && tab->callbacks.on_title_change) {
+      tab->callbacks.on_title_change(tab->user_data, str.UTF8String);
+    }
+    tab_release(tab);
+  });
+}
+
+static void CEF_CALLBACK dh_on_favicon_urlchange(
+    cef_display_handler_t* base, cef_browser_t* browser, cef_string_list_t icon_urls) {
+  NSString* icon = @"";
+  if (icon_urls && p_cef_string_list_size && p_cef_string_list_value) {
+    size_t count = p_cef_string_list_size(icon_urls);
+    if (count > 0) {
+      cef_string_t val = {0};
+      if (p_cef_string_list_value(icon_urls, 0, &val)) {
+        icon = nsstring_from_cef(&val);
+        p_cef_string_utf16_clear(&val);
+      }
+    }
+  }
+  VisorCefTab* tab = ((VisorDisplayHandler*)base)->tab;
+  tab_retain(tab);
+  if (browser) browser->base.release(&browser->base);
+  on_main(^{
+    if (!tab->closed && tab->callbacks.on_favicon_url_change && icon.length > 0) {
+      tab->callbacks.on_favicon_url_change(tab->user_data, icon.UTF8String);
+    }
+    tab_release(tab);
+  });
+}
+
+static void CEF_CALLBACK dh_on_loading_progress_change(
+    cef_display_handler_t* base, cef_browser_t* browser, double progress) {
+  VisorCefTab* tab = ((VisorDisplayHandler*)base)->tab;
+  tab_retain(tab);
+  if (browser) browser->base.release(&browser->base);
+  on_main(^{
+    if (!tab->closed && tab->callbacks.on_loading_progress_change) {
+      tab->callbacks.on_loading_progress_change(tab->user_data, progress);
+    }
+    tab_release(tab);
+  });
+}
+
+// Load handler callbacks
+static void CEF_CALLBACK lh_on_loading_state_change(
+    cef_load_handler_t* base, cef_browser_t* browser, int isLoading, int canGoBack, int canGoForward) {
+  VisorCefTab* tab = ((VisorLoadHandler*)base)->tab;
+  tab_retain(tab);
+  if (browser) browser->base.release(&browser->base);
+  on_main(^{
+    if (!tab->closed && tab->callbacks.on_loading_state_change) {
+      tab->callbacks.on_loading_state_change(
+          tab->user_data, isLoading != 0, canGoBack != 0, canGoForward != 0);
+    }
+    tab_release(tab);
+  });
+}
+
+static void CEF_CALLBACK lh_on_load_error(
+    cef_load_handler_t* base,
+    cef_browser_t* browser,
+    cef_frame_t* frame,
+    cef_errorcode_t errorCode,
+    const cef_string_t* errorText,
+    const cef_string_t* failedUrl) {
+  if (errorCode == ERR_ABORTED || !frame || !frame->is_main(frame)) {
+    if (frame) frame->base.release(&frame->base);
+    if (browser) browser->base.release(&browser->base);
+    return;
+  }
+  NSString* err = nsstring_from_cef(errorText);
+  NSString* url = nsstring_from_cef(failedUrl);
+  VisorCefTab* tab = ((VisorLoadHandler*)base)->tab;
+  tab_retain(tab);
+  frame->base.release(&frame->base);
+  browser->base.release(&browser->base);
+  on_main(^{
+    if (!tab->closed && tab->callbacks.on_load_error) {
+      tab->callbacks.on_load_error(tab->user_data, (int)errorCode, err.UTF8String, url.UTF8String);
+    }
+    tab_release(tab);
+  });
+}
+
+// Life span handler callbacks
+static int CEF_CALLBACK lsh_on_before_popup(
+    cef_life_span_handler_t* base,
+    cef_browser_t* browser,
+    cef_frame_t* frame,
+    int popup_id,
+    const cef_string_t* target_url,
+    const cef_string_t* target_frame_name,
+    cef_window_open_disposition_t target_disposition,
+    int user_gesture,
+    const cef_popup_features_t* popupFeatures,
+    cef_window_info_t* windowInfo,
+    cef_client_t** client,
+    cef_browser_settings_t* settings,
+    cef_dictionary_value_t** extra_info,
+    int* no_javascript_access) {
+  (void)popup_id;
+  (void)target_frame_name;
+  (void)target_disposition;
+  (void)user_gesture;
+  (void)popupFeatures;
+  (void)windowInfo;
+  (void)client;
+  (void)settings;
+  (void)extra_info;
+  (void)no_javascript_access;
+
+  NSString* url = nsstring_from_cef(target_url);
+  VisorCefTab* tab = ((VisorLifeSpanHandler*)base)->tab;
+  tab_retain(tab);
+  if (frame) frame->base.release(&frame->base);
+  if (browser) browser->base.release(&browser->base);
+  if (url.length > 0) {
+    on_main(^{
+      if (!tab->closed && tab->callbacks.on_before_popup) {
+        tab->callbacks.on_before_popup(tab->user_data, url.UTF8String);
+      }
+      tab_release(tab);
+    });
+  } else {
+    tab_release(tab);
+  }
+  return 1;
+}
+
+static void attach_browser_view(cef_browser_t* browser, NSView* parent) {
+  if (!browser || !parent) return;
+  cef_browser_host_t* host = browser->get_host(browser);
+  if (!host) return;
+  NSView* view = (__bridge NSView*)host->get_window_handle(host);
+  host->base.release(&host->base);
+  if (!view) return;
+  if (view.superview != parent) {
+    [view removeFromSuperview];
+    view.frame = parent.bounds;
+    view.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+    [parent addSubview:view];
+  } else {
+    view.frame = parent.bounds;
+  }
+}
+
+static void CEF_CALLBACK lsh_on_after_created(
+    cef_life_span_handler_t* base, cef_browser_t* browser) {
+  VisorCefTab* tab = ((VisorLifeSpanHandler*)base)->tab;
+  tab_retain(tab);
+  // Keep our own reference to browser until on_before_close.
+  browser->base.add_ref(&browser->base);
+  on_main(^{
+    if (tab->closed) {
+      cef_browser_host_t* host = browser->get_host(browser);
+      if (host) {
+        host->close_browser(host, 1);
+        host->base.release(&host->base);
+      }
+      browser->base.release(&browser->base);
+      tab_release(tab);
+      return;
+    }
+    tab->browser = browser;
+    attach_browser_view(browser, tab->parent_view);
+    if (tab->pending_url.length > 0) {
+      cef_frame_t* mainFrame = browser->get_main_frame(browser);
+      if (mainFrame) {
+        cef_string_t s = make_cef_string(tab->pending_url.UTF8String);
+        mainFrame->load_url(mainFrame, &s);
+        p_cef_string_utf16_clear(&s);
+        mainFrame->base.release(&mainFrame->base);
+      }
+      tab->pending_url = nil;
+    }
+    if (tab->callbacks.on_created) {
+      tab->callbacks.on_created(tab->user_data, browser);
+    }
+    tab_release(tab);
+  });
+  browser->base.release(&browser->base);
+}
+
+static void CEF_CALLBACK lsh_on_before_close(
+    cef_life_span_handler_t* base, cef_browser_t* browser) {
+  VisorCefTab* tab = ((VisorLifeSpanHandler*)base)->tab;
+  tab_retain(tab);
+  if (browser) browser->base.release(&browser->base);
+  on_main(^{
+    if (tab->browser) {
+      tab->browser->base.release(&tab->browser->base);
+      tab->browser = NULL;
+    }
+    if (!tab->closed && tab->callbacks.on_before_close) {
+      tab->callbacks.on_before_close(tab->user_data);
+    }
+    tab_release(tab);
+  });
+}
+
+// Client getters
+static cef_display_handler_t* CEF_CALLBACK client_get_display(cef_client_t* base) {
+  VisorClient* self = (VisorClient*)base;
+  self->display->handler.base.add_ref(&self->display->handler.base);
+  return &self->display->handler;
+}
+static cef_load_handler_t* CEF_CALLBACK client_get_load(cef_client_t* base) {
+  VisorClient* self = (VisorClient*)base;
+  self->load->handler.base.add_ref(&self->load->handler.base);
+  return &self->load->handler;
+}
+static cef_life_span_handler_t* CEF_CALLBACK client_get_life_span(cef_client_t* base) {
+  VisorClient* self = (VisorClient*)base;
+  self->life->handler.base.add_ref(&self->life->handler.base);
+  return &self->life->handler;
+}
+
+// Public C ABI
+int visor_cef_init(
+    const char* framework_dir,
+    const char* main_bundle_dir,
+    const char* cache_dir,
+    int debug_port) {
+  if (gInitialized) return 1;
+  if (!framework_dir || !main_bundle_dir || !cache_dir) return 0;
+
+  NSString* binPath = [[NSString stringWithUTF8String:framework_dir]
+      stringByAppendingPathComponent:@"Chromium Embedded Framework"];
+  void* handle = dlopen(binPath.UTF8String, RTLD_LAZY | RTLD_LOCAL | RTLD_FIRST);
+  if (!handle) {
+    fprintf(stderr, "VisorCEF dlopen failed: %s\n", dlerror());
+    return 0;
+  }
+
+  p_cef_api_hash = (cef_api_hash_fn)dlsym(handle, "cef_api_hash");
+  p_cef_initialize = (cef_initialize_fn)dlsym(handle, "cef_initialize");
+  p_cef_do_message_loop_work = (cef_do_message_loop_work_fn)dlsym(handle, "cef_do_message_loop_work");
+  p_cef_shutdown = (cef_shutdown_fn)dlsym(handle, "cef_shutdown");
+  p_cef_browser_host_create_browser =
+      (cef_browser_host_create_browser_fn)dlsym(handle, "cef_browser_host_create_browser");
+  p_cef_request_context_create_context =
+      (cef_request_context_create_context_fn)dlsym(handle, "cef_request_context_create_context");
+  p_cef_request_context_get_global_context =
+      (cef_request_context_get_global_context_fn)dlsym(handle, "cef_request_context_get_global_context");
+  p_cef_string_utf8_to_utf16 =
+      (cef_string_utf8_to_utf16_fn)dlsym(handle, "cef_string_utf8_to_utf16");
+  p_cef_string_utf16_to_utf8 =
+      (cef_string_utf16_to_utf8_fn)dlsym(handle, "cef_string_utf16_to_utf8");
+  p_cef_string_utf16_clear = (cef_string_utf16_clear_fn)dlsym(handle, "cef_string_utf16_clear");
+  p_cef_string_utf8_clear = (cef_string_utf8_clear_fn)dlsym(handle, "cef_string_utf8_clear");
+  p_cef_string_list_size = (cef_string_list_size_fn)dlsym(handle, "cef_string_list_size");
+  p_cef_string_list_value = (cef_string_list_value_fn)dlsym(handle, "cef_string_list_value");
+
+  if (!p_cef_api_hash || !p_cef_initialize || !p_cef_browser_host_create_browser) return 0;
+
+  p_cef_api_hash(CEF_API_VERSION, 0);
+
+  init_static_base(&gBrowserProcessHandler.base, sizeof(gBrowserProcessHandler));
+  gBrowserProcessHandler.on_schedule_message_pump_work = on_schedule_work;
+
+  init_static_base(&gApp.base, sizeof(gApp));
+  gApp.on_before_command_line_processing = on_before_cmd_line;
+  gApp.get_browser_process_handler = get_bph;
+
+  char* fake_argv[] = {(char*)"VisorMac", NULL};
+  cef_main_args_t main_args = {1, fake_argv};
+
+  cef_settings_t settings = {0};
+  settings.size = sizeof(cef_settings_t);
+  settings.no_sandbox = 1;
+  settings.external_message_pump = 1;
+  settings.remote_debugging_port = debug_port;
+  settings.log_severity = LOGSEVERITY_WARNING;
+  settings.framework_dir_path = make_cef_string(framework_dir);
+  settings.main_bundle_path = make_cef_string(main_bundle_dir);
+  settings.root_cache_path = make_cef_string(cache_dir);
+
+  int ok = p_cef_initialize(&main_args, &settings, &gApp, NULL);
+  p_cef_string_utf16_clear(&settings.framework_dir_path);
+  p_cef_string_utf16_clear(&settings.main_bundle_path);
+  p_cef_string_utf16_clear(&settings.root_cache_path);
+
+  if (!ok) return 0;
+
+  gInitialized = YES;
+  // Light fallback pump keeps CEF responsive if a timer coalesces while hidden.
+  gFallbackPumpTimer = [NSTimer scheduledTimerWithTimeInterval:0.05
+                                                       repeats:YES
+                                                         block:^(NSTimer* t) {
+                                                           (void)t;
+                                                           if (gInitialized && p_cef_do_message_loop_work) {
+                                                             p_cef_do_message_loop_work();
+                                                           }
+                                                         }];
+  return 1;
+}
+
+void visor_cef_shutdown(void) {
+  if (!gInitialized) return;
+  gInitialized = NO;
+  [gFallbackPumpTimer invalidate];
+  gFallbackPumpTimer = nil;
+  if (p_cef_shutdown) p_cef_shutdown();
+}
+
+void* visor_cef_create_private_context(void) {
+  if (!gInitialized || !p_cef_request_context_create_context) return NULL;
+  cef_request_context_settings_t settings = {0};
+  settings.size = sizeof(cef_request_context_settings_t);
+  // Empty cache_path creates an isolated in-memory (off-the-record) context.
+  return p_cef_request_context_create_context(&settings, NULL);
+}
+
+void visor_cef_release_context(void* context) {
+  if (!context) return;
+  cef_request_context_t* ctx = (cef_request_context_t*)context;
+  ctx->base.base.release(&ctx->base.base);
+}
+
+void visor_cef_clear_storage(void* context) {
+  if (!gInitialized) return;
+  cef_request_context_t* ctx = (cef_request_context_t*)context;
+  BOOL owns = NO;
+  if (!ctx && p_cef_request_context_get_global_context) {
+    ctx = p_cef_request_context_get_global_context();
+    owns = YES;
+  }
+  if (!ctx) return;
+  cef_cookie_manager_t* manager = ctx->get_cookie_manager(ctx, NULL);
+  if (manager) {
+    manager->delete_cookies(manager, NULL, NULL, NULL);
+    manager->base.release(&manager->base);
+  }
+  if (owns) ctx->base.base.release(&ctx->base.base);
+}
+
+void* visor_cef_create_browser(
+    void* parent_nsview,
+    const char* initial_url,
+    void* context,
+    const visor_cef_callbacks_t* callbacks,
+    void* user_data) {
+  if (!gInitialized || !parent_nsview) return NULL;
+
+  VisorCefTab* tab = (VisorCefTab*)calloc(1, sizeof(VisorCefTab));
+  atomic_init(&tab->ref_count, 1);
+  if (callbacks) tab->callbacks = *callbacks;
+  tab->user_data = user_data;
+  tab->parent_view = (__bridge NSView*)parent_nsview;
+
+  VisorDisplayHandler* dh = (VisorDisplayHandler*)calloc(1, sizeof(VisorDisplayHandler));
+  atomic_init(&dh->ref_count, 1);
+  dh->tab = tab;
+  tab_retain(tab);
+  dh->handler.base.size = sizeof(cef_display_handler_t);
+  dh->handler.base.add_ref = VisorDisplayHandler_add_ref;
+  dh->handler.base.release = VisorDisplayHandler_release;
+  dh->handler.base.has_one_ref = VisorDisplayHandler_has_one_ref;
+  dh->handler.base.has_at_least_one_ref = VisorDisplayHandler_has_at_least_one_ref;
+  dh->handler.on_address_change = dh_on_address_change;
+  dh->handler.on_title_change = dh_on_title_change;
+  dh->handler.on_favicon_urlchange = dh_on_favicon_urlchange;
+  dh->handler.on_loading_progress_change = dh_on_loading_progress_change;
+
+  VisorLoadHandler* lh = (VisorLoadHandler*)calloc(1, sizeof(VisorLoadHandler));
+  atomic_init(&lh->ref_count, 1);
+  lh->tab = tab;
+  tab_retain(tab);
+  lh->handler.base.size = sizeof(cef_load_handler_t);
+  lh->handler.base.add_ref = VisorLoadHandler_add_ref;
+  lh->handler.base.release = VisorLoadHandler_release;
+  lh->handler.base.has_one_ref = VisorLoadHandler_has_one_ref;
+  lh->handler.base.has_at_least_one_ref = VisorLoadHandler_has_at_least_one_ref;
+  lh->handler.on_loading_state_change = lh_on_loading_state_change;
+  lh->handler.on_load_error = lh_on_load_error;
+
+  VisorLifeSpanHandler* lsh = (VisorLifeSpanHandler*)calloc(1, sizeof(VisorLifeSpanHandler));
+  atomic_init(&lsh->ref_count, 1);
+  lsh->tab = tab;
+  tab_retain(tab);
+  lsh->handler.base.size = sizeof(cef_life_span_handler_t);
+  lsh->handler.base.add_ref = VisorLifeSpanHandler_add_ref;
+  lsh->handler.base.release = VisorLifeSpanHandler_release;
+  lsh->handler.base.has_one_ref = VisorLifeSpanHandler_has_one_ref;
+  lsh->handler.base.has_at_least_one_ref = VisorLifeSpanHandler_has_at_least_one_ref;
+  lsh->handler.on_before_popup = lsh_on_before_popup;
+  lsh->handler.on_after_created = lsh_on_after_created;
+  lsh->handler.on_before_close = lsh_on_before_close;
+
+  VisorClient* client = (VisorClient*)calloc(1, sizeof(VisorClient));
+  atomic_init(&client->ref_count, 1);
+  client->tab = tab;
+  tab_retain(tab);
+  client->display = dh;
+  client->load = lh;
+  client->life = lsh;
+  client->client.base.size = sizeof(cef_client_t);
+  client->client.base.add_ref = VisorClient_add_ref;
+  client->client.base.release = VisorClient_release;
+  client->client.base.has_one_ref = VisorClient_has_one_ref;
+  client->client.base.has_at_least_one_ref = VisorClient_has_at_least_one_ref;
+  client->client.get_display_handler = client_get_display;
+  client->client.get_load_handler = client_get_load;
+  client->client.get_life_span_handler = client_get_life_span;
+
+  NSView* parent = (__bridge NSView*)parent_nsview;
+  NSRect bounds = parent.bounds;
+  if (bounds.size.width < 1) bounds.size.width = 800;
+  if (bounds.size.height < 1) bounds.size.height = 600;
+
+  cef_window_info_t winfo = {0};
+  winfo.size = sizeof(cef_window_info_t);
+  winfo.parent_view = parent_nsview;
+  winfo.bounds.x = 0;
+  winfo.bounds.y = 0;
+  winfo.bounds.width = (int)bounds.size.width;
+  winfo.bounds.height = (int)bounds.size.height;
+  winfo.runtime_style = CEF_RUNTIME_STYLE_ALLOY;
+
+  cef_browser_settings_t bsettings = {0};
+  bsettings.size = sizeof(cef_browser_settings_t);
+
+  cef_string_t url = make_cef_string(initial_url ? initial_url : "about:blank");
+
+  cef_request_context_t* reqCtx = (cef_request_context_t*)context;
+  if (reqCtx) reqCtx->base.base.add_ref(&reqCtx->base.base);
+
+  int ok = p_cef_browser_host_create_browser(
+      &winfo, &client->client, &url, &bsettings, NULL, reqCtx);
+  p_cef_string_utf16_clear(&url);
+
+  if (!ok) {
+    tab->closed = YES;
+    tab_release(tab);
+    return NULL;
+  }
+
+  return tab;
+}
+
+void visor_cef_reparent(void* tab_handle, void* parent_nsview) {
+  if (!tab_handle || !parent_nsview) return;
+  VisorCefTab* tab = (VisorCefTab*)tab_handle;
+  NSView* parent = (__bridge NSView*)parent_nsview;
+  tab->parent_view = parent;
+  if (tab->browser) attach_browser_view(tab->browser, parent);
+}
+
+void visor_cef_navigate(void* tab_handle, const char* url) {
+  if (!tab_handle || !url) return;
+  VisorCefTab* tab = (VisorCefTab*)tab_handle;
+  if (tab->closed) return;
+  if (!tab->browser) {
+    tab->pending_url = [NSString stringWithUTF8String:url];
+    return;
+  }
+  cef_frame_t* frame = tab->browser->get_main_frame(tab->browser);
+  if (!frame) return;
+  cef_string_t s = make_cef_string(url);
+  frame->load_url(frame, &s);
+  p_cef_string_utf16_clear(&s);
+  frame->base.release(&frame->base);
+}
+
+void visor_cef_go_back(void* tab_handle) {
+  if (!tab_handle) return;
+  VisorCefTab* tab = (VisorCefTab*)tab_handle;
+  if (!tab->closed && tab->browser) tab->browser->go_back(tab->browser);
+}
+
+void visor_cef_go_forward(void* tab_handle) {
+  if (!tab_handle) return;
+  VisorCefTab* tab = (VisorCefTab*)tab_handle;
+  if (!tab->closed && tab->browser) tab->browser->go_forward(tab->browser);
+}
+
+void visor_cef_reload(void* tab_handle) {
+  if (!tab_handle) return;
+  VisorCefTab* tab = (VisorCefTab*)tab_handle;
+  if (!tab->closed && tab->browser) tab->browser->reload(tab->browser);
+}
+
+void visor_cef_stop_load(void* tab_handle) {
+  if (!tab_handle) return;
+  VisorCefTab* tab = (VisorCefTab*)tab_handle;
+  if (!tab->closed && tab->browser) tab->browser->stop_load(tab->browser);
+}
+
+void visor_cef_close_browser(void* tab_handle) {
+  if (!tab_handle) return;
+  VisorCefTab* tab = (VisorCefTab*)tab_handle;
+  tab->closed = YES;
+  tab->user_data = NULL;
+  if (tab->browser) {
+    cef_browser_host_t* host = tab->browser->get_host(tab->browser);
+    if (host) {
+      NSView* view = (__bridge NSView*)host->get_window_handle(host);
+      [view removeFromSuperview];
+      host->close_browser(host, 1);
+      host->base.release(&host->base);
+    }
+  }
+}
+
+void visor_cef_destroy_tab(void* tab_handle) {
+  if (!tab_handle) return;
+  VisorCefTab* tab = (VisorCefTab*)tab_handle;
+  tab->closed = YES;
+  tab->user_data = NULL;
+  tab_release(tab);
+}

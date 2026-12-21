@@ -27,7 +27,6 @@ private struct PaneSaved: ViewModifier {
   private static let settle = Duration.milliseconds(500)
 
   @Environment(AppModel.self) private var app
-  @State private var restored: String?
 
   func body(content: Content) -> some View {
     let store = PaneStore.shared
@@ -43,11 +42,14 @@ private struct PaneSaved: ViewModifier {
       .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in
         save(store)
       }
+      .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
+        save(store)
+        store.forgetClosed()
+      }
       .onChange(of: app.signedOut) { _, out in
         guard out else { return }
 
         store.leave()
-        restored = nil
       }
   }
 
@@ -65,11 +67,13 @@ private struct PaneSaved: ViewModifier {
   }
 
   private func restore(_ origin: String?, into store: PaneStore) {
-    guard let origin, app.dashboard != nil, restored != origin else { return }
+    guard let origin, app.dashboard != nil, store.restoredOrigin != origin else { return }
 
-    let moved = restored != nil
+    if let previous = store.restoredOrigin { save(store, for: previous) }
 
-    restored = origin
+    let moved = store.restoredOrigin != nil
+
+    store.restoredOrigin = origin
 
     guard !PaneStore.capturing else { return }
 
@@ -80,12 +84,14 @@ private struct PaneSaved: ViewModifier {
     Task { await store.endIdleOrphans() }
   }
 
-  private func save(_ store: PaneStore) {
-    guard let restored, restored == app.server?.origin.absoluteString, !PaneStore.capturing else { return }
+  private func save(_ store: PaneStore, for target: String? = nil) {
+    let origin = target ?? store.restoredOrigin
+
+    guard let origin, target != nil || origin == app.server?.origin.absoluteString, !PaneStore.capturing else { return }
 
     var file = file
 
-    file.layouts[restored] = store.chrome ? store.layout : nil
+    file.layouts[origin] = store.chrome || !store.floating.isEmpty ? store.layout : nil
 
     if let data = try? JSONEncoder().encode(file) { UserDefaults.standard.set(data, forKey: Self.key) }
   }

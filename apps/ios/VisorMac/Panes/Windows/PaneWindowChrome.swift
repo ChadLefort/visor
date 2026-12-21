@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import VisorKit
 
@@ -21,7 +22,7 @@ private struct InPaneWindow: ViewModifier {
       }
       .background {
         if floating {
-          WindowBackdrop().overlay { Color.clear.windowSurface(Palette.panel, in: Rectangle()) }.ignoresSafeArea()
+          WindowBackdrop().overlay { Color.clear.windowSurface(Palette.bg, in: Rectangle()) }.ignoresSafeArea()
         }
       }
       .toolbar {
@@ -62,16 +63,46 @@ private struct PaneWindowTitle: View {
 
     HStack(spacing: Space.xs) {
       if app.poppable(model) {
-        Button("Back", systemImage: "chevron.left") { model.navigation.paths[app.place(in: model)]?.removeLast() }
+        Button("Back", systemImage: "chevron.left") { app.pop(model) }
           .buttonStyle(ToolbarButtonStyle(iconOnly: true))
-          .help("Back")
+          .hint("Back")
       }
 
-      PaneIcon(image: face.icon, size: 16).foregroundStyle(active ? Palette.accent : Palette.dim)
+      HStack(spacing: Space.xs) {
+        if let ticket = face.ticket, ActivityStatus(ticket) == .running || ActivityStatus(ticket).needsOwner {
+          StatusIcon(ticket: ticket).font(.system(size: 14)).frame(width: 16, height: 16)
+        } else {
+          PaneIcon(image: face.icon, size: 16).foregroundStyle(active ? Palette.accent : Palette.dim)
+        }
 
-      PageTitleLabel(title: face.title, subtitle: face.subtitle)
+        PageTitleLabel(title: face.crumb.map { "\(face.title) › \($0)" } ?? face.title, subtitle: face.subtitle)
+
+        if let status = terminalStatus { RexStatusMark(status: status) }
+      }
+      .overlay { WindowTitleDragHandle() }
     }
     .padding(.leading, Space.xs)
+  }
+
+  private var terminalStatus: RexStatus? {
+    switch model.showing {
+    case .terminal(let terminal): terminal.status
+    case .rex(let rex): rex.status
+    default: nil
+    }
+  }
+}
+
+private struct WindowTitleDragHandle: NSViewRepresentable {
+  func makeNSView(context: Context) -> WindowTitleDragView { WindowTitleDragView() }
+
+  func updateNSView(_ view: WindowTitleDragView, context: Context) {}
+}
+
+final class WindowTitleDragView: NSView {
+  override func mouseDown(with event: NSEvent) {
+    (window as? PaneWindow)?.beginTitleDrag(with: event)
+    super.mouseDown(with: event)
   }
 }
 
@@ -98,11 +129,8 @@ private struct PaneDockButtons: View {
   }
 
   private func button(_ label: String, _ symbol: String, _ key: String, run: @escaping () -> Void) -> some View {
-    let tip = [label, Keyboard.shared.preferences.keys.labels(key).first].compactMap(\.self).joined(separator: " ")
-
-    return Button(label, systemImage: symbol, action: run)
+    Button(label, systemImage: symbol, action: run)
       .buttonStyle(ToolbarButtonStyle(iconOnly: true))
-      .help(tip)
-      .accessibilityLabel(tip)
+      .hint(label, action: key)
   }
 }

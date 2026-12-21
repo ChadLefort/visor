@@ -5,8 +5,9 @@ struct PaneToolbarLeading: View {
   var body: some View {
     let store = PaneStore.shared
 
-    VStack(alignment: .leading, spacing: 1) {
-      Text(store.shown.name).font(.system(size: 14, weight: .bold)).foregroundStyle(Palette.text)
+    VStack(alignment: .leading, spacing: 2) {
+      Text("Tab \(store.tabNumber(store.shownID) ?? 1)").font(.system(size: 14, weight: .bold))
+        .foregroundStyle(Palette.text)
 
       Text(PaneDrag.shared.item.map { "Dragging \($0.title)" } ?? store.countLine)
         .font(.system(size: 11.5))
@@ -23,118 +24,193 @@ struct PaneToolbarLeading: View {
 }
 
 struct PaneTabs: View {
-  @State private var renaming: String?
+  private static let switchHover = Duration.milliseconds(600)
+
+  private static let roomPerTab = 120.0
+  private static let otherChrome = 520.0
+
   @State private var reorder = Reorder()
+  @State private var plusHovered = false
 
   var body: some View {
+    #if DEBUG
+      let _ = PaneMotionProbe.shared.bump("paneTabs")
+    #endif
     let store = PaneStore.shared
+    let hovered = store.dropTab
     let full = store.workspaces.count >= PaneLimits.shared.workspaces
-    let key = Keyboard.shared.preferences.keys.labels("panes.new-workspace").first
-    let tip =
-      full
-      ? "\(PaneLimits.shared.workspaces) workspaces is the most"
-      : ["New workspace", key].compactMap(\.self).joined(separator: " ")
+    let key = Keyboard.shared.preferences.keys.labels("panes.new-tab").first
+    let tip = full ? "\(PaneLimits.shared.workspaces) tabs is the most" : "New tab"
+    let compact = store.area.width < Self.otherChrome + Double(store.workspaces.count) * Self.roomPerTab
 
     HStack(spacing: 2) {
       HStack(spacing: 2) {
         ForEach(reorder.arranged(store.workspaces, id: \.id)) { workspace in
-          PaneTab(workspace: workspace, shown: workspace.id == store.shownID, renaming: $renaming)
-            .reorderItem(workspace.id, disabled: renaming != nil, shape: AnyShape(Capsule()))
+          PaneTab(
+            workspace: workspace, shown: workspace.id == store.shownID,
+            dropping: hovered == workspace.id && workspace.id != store.shownID, compact: compact
+          )
+          .background {
+            Color.clear.onGeometryChange(for: CGRect.self) {
+              $0.frame(in: .global)
+            } action: {
+              PaneDrag.shared.tabFrames[workspace.id] = $0
+            }
+          }
+          .reorderItem(workspace.id, disabled: store.renamingTab != nil, shape: AnyShape(Capsule()))
         }
       }
       .reorderArea(reorder, order: store.workspaces.map(\.id), axis: .horizontal) { store.arrange($0) }
 
       Button {
-        _ = store.newWorkspace()
+        _ = store.newTab()
       } label: {
         Image(systemName: "plus")
           .font(.system(size: 12, weight: .medium))
-          .foregroundStyle(Palette.dim)
+          .foregroundStyle(plusHovered && !full ? Palette.text : Palette.dim)
           .padding(.vertical, 6)
           .padding(.horizontal, 8)
+          .background(Palette.text.opacity(plusHovered && !full ? 0.06 : 0), in: Capsule())
           .contentShape(Capsule())
       }
       .buttonStyle(.plain)
+      .onHover { plusHovered = $0 }
+      .animation(DeskMotion.hover, value: plusHovered)
       .disabled(full)
       .opacity(full ? 0.4 : 1)
-      .help(tip)
-      .accessibilityLabel(tip)
+      .hint(tip, keys: full ? nil : key)
     }
     .padding(3)
     .controlGlass(in: Capsule())
     .fixedSize()
     .underPaneMap()
+    .onChange(of: store.workspaces.map(\.id)) { _, ids in
+      let live = Set(ids)
+
+      PaneDrag.shared.tabFrames = PaneDrag.shared.tabFrames.filter { live.contains($0.key) }
+    }
+    .task(id: hovered) {
+      guard let target = hovered, target != store.shownID else { return }
+
+      try? await Task.sleep(for: Self.switchHover)
+
+      if !Task.isCancelled, PaneDrag.shared.item != nil, store.dropTab == target { store.show(target) }
+    }
+    .onDisappear {
+      PaneDrag.shared.tabFrames = [:]
+      store.dropTab = nil
+    }
     .accessibilityElement(children: .contain)
-    .accessibilityLabel("Workspaces")
+    .accessibilityLabel("Tabs")
   }
 }
 
 private struct PaneTab: View {
   let workspace: PaneWorkspace
   let shown: Bool
-  @Binding var renaming: String?
+  let dropping: Bool
+  let compact: Bool
+  @State private var hovered = false
+  @FocusState private var typing: Bool
 
   var body: some View {
     let store = PaneStore.shared
     let alone = store.workspaces.count == 1
+    let editing = store.renamingTab == workspace.id
+    let active = editing && typing
+    let number = store.tabNumber(workspace.id) ?? 1
+    let name = store.tabName(workspace)
+    let key = number < 9 ? "panes.tab-\(number)" : "panes.last-tab"
+    let tip = [store.tabLabel(workspace), Keyboard.shared.preferences.keys.labels(key).first].compactMap(\.self)
+      .joined(separator: " ")
 
-    Group {
-      if renaming == workspace.id {
-        PaneTabName(workspace: workspace, renaming: $renaming)
-      } else {
-        Text(workspace.name)
+    HStack(spacing: Space.xs) {
+      Text("\(number)").monospacedDigit().foregroundStyle(shown ? Palette.accent : Palette.dim)
+
+      if editing {
+        PaneTabName(workspace: workspace, typing: $typing)
+        VimFieldBadge(focused: active)
+      } else if !compact {
+        Text(name).frame(maxWidth: 160, alignment: .leading)
+
+        if workspace.panes.count > 1 { Text("+\(workspace.panes.count - 1)").foregroundStyle(Palette.dim) }
       }
     }
     .font(.system(size: 12.5, weight: .medium))
-    .foregroundStyle(shown ? Palette.text : Palette.muted)
+    .foregroundStyle(shown || dropping ? Palette.text : hovered ? Palette.text : Palette.muted)
     .lineLimit(1)
-    .padding(.vertical, 6)
+    .padding(.vertical, active && Keyboard.shared.preferences.vim ? 3 : 6)
     .padding(.horizontal, 12)
-    .background(Palette.text.opacity(shown ? 0.14 : 0), in: Capsule())
+    .background(fill, in: Capsule())
+    .overlay { if dropping { Capsule().strokeBorder(Palette.accent.opacity(0.6)) } }
+    .vimFieldChrome(focused: active, in: Capsule(), badge: nil)
     .contentShape(Capsule())
-    .onTapGesture(count: 2) { renaming = workspace.id }
-    .onTapGesture { store.show(workspace.id) }
+    .onHover { hovered = $0 }
+    .onTapGesture {
+      if NSApp.currentEvent?.clickCount == 2 { store.renamingTab = workspace.id } else { store.show(workspace.id) }
+    }
+    .help(tip)
     .contextMenu {
-      Button("Rename") { renaming = workspace.id }
+      Button("Rename…") { store.renamingTab = workspace.id }
 
       Button("Duplicate") { store.duplicate(workspace.id) }
         .disabled(store.workspaces.count >= PaneLimits.shared.workspaces)
 
       Divider()
 
-      Button("Close Workspace") { store.closeWorkspace(workspace.id) }.disabled(alone)
+      Button("Move Left") { store.moveTab(workspace.id, by: -1) }.disabled(number == 1)
 
-      Button("Close Other Workspaces") { store.closeOtherWorkspaces(workspace.id) }.disabled(alone)
+      Button("Move Right") { store.moveTab(workspace.id, by: 1) }.disabled(number == store.workspaces.count)
+
+      Divider()
+
+      Button("Close Tab") { store.closeTab(workspace.id) }.disabled(alone)
+
+      Button("Close Other Tabs") { store.closeOtherTabs(workspace.id) }.disabled(alone)
     }
     .animation(DeskMotion.hover, value: shown)
-    .accessibilityElement(children: .combine)
+    .animation(DeskMotion.hover, value: hovered)
+    .animation(DeskMotion.hover, value: dropping)
+    .accessibilityElement(children: editing ? .contain : .combine)
     .accessibilityAddTraits(shown ? [.isButton, .isSelected] : .isButton)
+    .accessibilityLabel(tip)
     .accessibilityAction { store.show(workspace.id) }
+    .accessibilityAction(named: "Rename") { store.renamingTab = workspace.id }
+  }
+
+  private var fill: Color {
+    if dropping { return Palette.accent.opacity(0.16) }
+
+    if shown { return Palette.text.opacity(0.14) }
+
+    return Palette.text.opacity(hovered ? 0.06 : 0)
   }
 }
 
 private struct PaneTabName: View {
   let workspace: PaneWorkspace
-  @Binding var renaming: String?
+  var typing: FocusState<Bool>.Binding
   @State private var name = ""
-  @FocusState private var typing: Bool
 
   var body: some View {
     TextField("Name", text: $name)
       .textFieldStyle(.plain)
-      .focused($typing)
+      .focused(typing)
+      .background { PickerFieldFocus(active: true) { typing.wrappedValue = true } }
       .frame(minWidth: 40)
       .fixedSize()
       .onSubmit {
-        PaneStore.shared.rename(workspace.id, to: name)
-        renaming = nil
+        PaneStore.shared.renameTab(workspace.id, to: name)
+        PaneStore.shared.renamingTab = nil
       }
-      .onExitCommand { renaming = nil }
+      .onExitCommand { PaneStore.shared.renamingTab = nil }
       .onChange(of: name) { name = String(name.prefix(PaneLimits.shared.workspaceName)) }
-      .onChange(of: typing) { if !typing { renaming = nil } }
+      .onChange(of: typing.wrappedValue) {
+        if !typing.wrappedValue { PaneStore.shared.renamingTab = nil }
+      }
       .onAppear {
-        name = workspace.name
-        typing = true
+        name = PaneStore.shared.tabName(workspace)
+        typing.wrappedValue = true
       }
   }
 }

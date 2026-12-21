@@ -10,6 +10,7 @@ extension View {
 private struct ArtifactsInPane: ViewModifier {
   @Environment(AppModel.self) private var app
   @Environment(\.openURL) private var onward
+  @Environment(\.paneModel) private var paneModel
   let conversation: String
   let offered: Bool
 
@@ -23,11 +24,14 @@ private struct ArtifactsInPane: ViewModifier {
           return .handled
         }
 
-        let panes = BrowserPanes.shared
+        let store = PaneStore.shared
 
-        panes.set(conversation, true)
-        panes.session(conversation).open(url, BrowserReach(client: client, linkedHosts: app.group.hosts)) {
-          Self.artifact($0) == id
+        if let pane = store.openLinkedPane(for: conversation, kind: .browser, from: paneModel?.id, focusing: true),
+          let browser = store.models[pane]?.browserPane
+        {
+          browser.session.open(url, BrowserReach(client: client, linkedHosts: app.group.hosts)) {
+            Self.artifact($0) == id
+          }
         }
 
         return .handled

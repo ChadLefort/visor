@@ -1,29 +1,33 @@
+import AppKit
 import SwiftUI
 import VisorKit
 
 struct PaneHeader: View {
   static let height = 38.0
-  static let buttonsWidth = 5 * PaneHeaderButton.side + 4 * 2 + 8
-  private static let subtitleRoom = 240.0
-  private static let titleRoom = 48.0
+  static let buttonsWidth = 6 * PaneHeaderButton.side + 5 * 2 + 8
+  @MainActor private static let titleFont = NSFont.systemFont(ofSize: 13, weight: .semibold)
+  @MainActor private static let subtitleFont = NSFont.systemFont(ofSize: 12)
 
   let model: PaneModel
   let focused: Bool
   let pointed: Bool
   @Environment(AppModel.self) private var app
+  @State private var fit = HeaderFit()
   @FocusState private var keyed: Bool
 
   var body: some View {
+    #if DEBUG
+      let _ = HitchMeter.body("PaneHeader")
+    #endif
     let store = PaneStore.shared
     let face = app.face(of: model)
     let shown = pointed || focused || keyed
+    let layout = fit
 
     HStack(spacing: 8) {
       if app.poppable(model) {
-        PaneHeaderButton(symbol: "chevron.left", label: "Back", key: nil) {
-          model.navigation.paths[app.place(in: model)]?.removeLast()
-        }
-        .padding(.leading, -6)
+        PaneHeaderButton(symbol: "chevron.left", label: "Back", key: nil) { app.pop(model) }
+          .padding(.leading, -6)
       }
 
       mark(face)
@@ -31,70 +35,125 @@ struct PaneHeader: View {
       Text(face.title)
         .font(.system(size: 13, weight: .semibold))
         .foregroundStyle(focused ? Palette.text : Palette.muted)
-        .frame(minWidth: Self.titleRoom, alignment: .leading)
+        .layoutPriority(layout.preferSubtitle ? 0.5 : 1)
 
-      if let subtitle = face.subtitle, !subtitle.isEmpty {
+      if let crumb = face.crumb {
+        Text("›").font(.system(size: 13)).foregroundStyle(Palette.dim)
+
+        Text(crumb)
+          .font(.system(size: 13, weight: .medium))
+          .foregroundStyle(Palette.muted)
+          .layoutPriority(layout.preferSubtitle ? 0.5 : 0.9)
+      }
+
+      if layout.showSubtitle, let subtitle = face.subtitle {
         Text(subtitle)
           .font(.system(size: 12))
           .foregroundStyle(Palette.dim)
           .truncationMode(face.subtitleKeeps)
-          .frame(maxWidth: Self.subtitleRoom, alignment: .leading)
-          .layoutPriority(1)
+          .layoutPriority(layout.preferSubtitle ? 1 : 0)
       }
 
-      if case .terminal(let terminal) = model.showing { RexStatusMark(status: terminal.status) }
+      if let status = terminalStatus { RexStatusMark(status: status) }
+
+      if let conversation = model.linkedConversation {
+        LinkedConversationChip(conversation: conversation, pane: model.id)
+      }
 
       Spacer(minLength: 0)
     }
     .lineLimit(1)
     .padding(.leading, 14)
-    .padding(.trailing, shown ? Self.buttonsWidth : 8)
+    .padding(.trailing, shown ? Self.buttonsWidth + 8 : 8)
     .frame(height: Self.height)
     .contentShape(Rectangle())
     .onTapGesture(count: 2) { store.toggleMaximized(model.id) }
     .gesture(
-      DragGesture(minimumDistance: 8)
+      DragGesture(minimumDistance: 6)
         .onChanged { _ in PaneDrag.shared.carry(PaneDragItem(pane: model.id, title: face.title, icon: face.icon)) }
-        .onEnded { _ in PaneDrag.shared.release() }
+        .onEnded { _ in
+          if PaneDrag.shared.item?.pane == model.id, let tab = store.dropTab, tab != store.shownID {
+            store.move(model.id, toWorkspace: tab)
+            store.dropTab = nil
+          }
+
+          PaneDrag.shared.release()
+        }
     )
     .overlay(alignment: .trailing) {
-      buttons(store).opacity(shown ? 1 : 0).focused($keyed).padding(.trailing, 8)
+      buttons(store, shown: shown).opacity(shown ? 1 : 0).focused($keyed).padding(.trailing, 8)
     }
     .contextMenu { PaneMenu(pane: model.id) }
     .overlay(alignment: .bottom) { Palette.text.opacity(0.06).frame(height: 1) }
     .animation(DeskMotion.hover, value: shown)
     .accessibilityElement(children: .contain)
     .accessibilityLabel(face.title)
+    .onGeometryChange(for: HeaderFit.self) { [room = headerRoom(face: face, shown: shown)] in
+      room?.fit(in: $0.size.width) ?? HeaderFit()
+    } action: {
+      fit = $0
+    }
+  }
+
+  private var terminalStatus: RexStatus? {
+    switch model.showing {
+    case .terminal(let terminal): terminal.status
+    case .rex(let rex): rex.status
+    default: nil
+    }
+  }
+
+  private func headerRoom(face: PaneFace, shown: Bool) -> HeaderRoom? {
+    guard let subtitle = face.subtitle, !subtitle.isEmpty else { return nil }
+
+    let buttons = shown ? Self.buttonsWidth + 8 : 8
+    let back = app.poppable(model) ? 28.0 : 0
+    let mark: Double = terminalStatus != nil ? 18 : 0
+    let chip: Double = model.linkedConversation != nil ? 116 : 0
+    let crumbWidth: Double =
+      face.crumb.map { ($0 as NSString).size(withAttributes: [.font: Self.titleFont]).width + 20 } ?? 0
+
+    return HeaderRoom(
+      taken: buttons + back + mark + chip + crumbWidth + 36,
+      title: (face.title as NSString).size(withAttributes: [.font: Self.titleFont]).width,
+      subtitle: (subtitle as NSString).size(withAttributes: [.font: Self.subtitleFont]).width)
   }
 
   @ViewBuilder
   private func mark(_ face: PaneFace) -> some View {
-    if let ticket = face.ticket, ticket.status == .running || ticket.question != nil {
-      StatusIcon(ticket: ticket).font(.system(size: 13)).frame(width: 16, height: 16)
+    if let ticket = face.ticket, ActivityStatus(ticket) == .running || ActivityStatus(ticket).needsOwner {
+      StatusIcon(ticket: ticket).font(.system(size: 13)).frame(width: 14, height: 14)
     } else {
       face.icon
         .resizable()
         .scaledToFit()
         .fontWeight(.medium)
         .foregroundStyle(focused ? Palette.accent : Palette.dim)
-        .frame(width: 15, height: 14)
+        .frame(width: 14, height: 14)
         .accessibilityHidden(true)
     }
   }
 
-  private func buttons(_ store: PaneStore) -> some View {
+  private func buttons(_ store: PaneStore, shown: Bool) -> some View {
     let maximized = store.shown.maximized == model.id
+    let canRight = shown && store.canSplit(.right, from: model.id)
+    let canDown = shown && store.canSplit(.down, from: model.id)
 
     return HStack(spacing: 2) {
+      PaneHeaderButton(symbol: "arrow.left.arrow.right", label: "Change content", key: "panes.change-content") {
+        store.changeContent(model.id)
+      }
+      .disabled(!store.canChangeContent(model.id))
+
       PaneHeaderButton(symbol: "rectangle.split.2x1", label: "Split right", key: "panes.split-right") {
         store.split(.right, from: model.id)
       }
-      .disabled(!store.canSplit(.right, from: model.id))
+      .disabled(!canRight)
 
       PaneHeaderButton(symbol: "rectangle.split.1x2", label: "Split down", key: "panes.split-down") {
         store.split(.down, from: model.id)
       }
-      .disabled(!store.canSplit(.down, from: model.id))
+      .disabled(!canDown)
 
       PaneHeaderButton(
         symbol: maximized ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right",
@@ -129,6 +188,66 @@ extension AppModel {
 
     return pane.isPage && !pages.isEmpty
   }
+
+  func pop(_ pane: PaneModel) {
+    guard poppable(pane) else { return }
+
+    pane.navigation.paths[place(in: pane)]?.removeLast()
+  }
+}
+
+private struct LinkedConversationChip: View {
+  @Environment(AppModel.self) private var app
+  let conversation: String
+  let pane: PaneID
+  @State private var hovered = false
+
+  var body: some View {
+    let store = PaneStore.shared
+    let ticket = app.conversation(conversation)
+    let state = store.conversationState(for: conversation)
+    let label = Self.label(for: ticket, fallback: conversation)
+    let stale = state != .open
+
+    Button {
+      store.focusConversation(conversation, from: pane)
+    } label: {
+      HStack(spacing: 4) {
+        Image(systemName: "bubble.left")
+          .font(.system(size: 10, weight: .semibold))
+        Text(label)
+          .font(.system(size: 11.5, weight: .medium))
+          .lineLimit(1)
+          .truncationMode(.tail)
+      }
+      .foregroundStyle(stale ? Palette.yellow : (hovered ? Palette.text : Palette.muted))
+      .padding(.horizontal, 8)
+      .frame(height: 22)
+      .frame(maxWidth: 140)
+      .background(
+        stale
+          ? Palette.yellow.opacity(hovered ? 0.2 : 0.12)
+          : Palette.text.opacity(hovered ? 0.1 : 0.06),
+        in: .capsule
+      )
+      .contentShape(.capsule)
+    }
+    .buttonStyle(.plain)
+    .onHover { hovered = $0 }
+    .animation(DeskMotion.hover, value: hovered)
+    .help(state.notice.map { "\($0) - click to reopen \(label)" } ?? "Focus conversation \(label)")
+    .accessibilityLabel("Linked conversation \(label)")
+  }
+
+  private static func label(for ticket: Ticket?, fallback: String) -> String {
+    guard let ticket else { return fallback }
+
+    if let key = ticket.shownKey, !key.isEmpty, !ticket.isChat { return key }
+
+    let summary = String(ticket.summary.prefix { !$0.isNewline }).trimmingCharacters(in: .whitespaces)
+
+    return summary.isEmpty ? (ticket.shownKey ?? fallback) : summary
+  }
 }
 
 struct PaneHeaderButton: View {
@@ -143,8 +262,6 @@ struct PaneHeaderButton: View {
 
   var body: some View {
     let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
-    let tip = [label, key.flatMap { Keyboard.shared.preferences.keys.labels($0).first }].compactMap(\.self)
-      .joined(separator: " ")
 
     Button(action: run) {
       Image(systemName: symbol)
@@ -158,8 +275,7 @@ struct PaneHeaderButton: View {
     .buttonStyle(.plain)
     .onHover { hovered = $0 }
     .animation(DeskMotion.hover, value: hovered)
-    .help(tip)
-    .accessibilityLabel(tip)
+    .hint(label, keys: key.flatMap { Keyboard.shared.preferences.keys.labels($0).first })
   }
 }
 
@@ -179,9 +295,19 @@ struct PaneMenu: View {
 
     Button("Move to Own Window") { PaneWindows.shared.float(pane) }.disabled(!PaneWindows.shared.room)
 
-    Menu("Move to Workspace") {
-      ForEach(others) { workspace in
-        Button(workspace.name) { store.move(pane, toWorkspace: workspace.id) }
+    Button("Change Content…") { store.changeContent(pane) }.disabled(!store.canChangeContent(pane))
+
+    Menu("Move Pane") {
+      Button("Left") { store.move(pane, .left) }.disabled(!store.canMove(pane, .left))
+      Button("Right") { store.move(pane, .right) }.disabled(!store.canMove(pane, .right))
+      Button("Up") { store.move(pane, .up) }.disabled(!store.canMove(pane, .up))
+      Button("Down") { store.move(pane, .down) }.disabled(!store.canMove(pane, .down))
+    }
+    .disabled(alone)
+
+    Menu("Move to Tab") {
+      ForEach(others) { tab in
+        Button(store.tabLabel(tab)) { store.move(pane, toWorkspace: tab.id) }
       }
     }
     .disabled(alone || others.isEmpty)
@@ -191,5 +317,29 @@ struct PaneMenu: View {
     Button("Close Pane") { store.close(pane) }
 
     Button("Close Other Panes") { store.closeOthers(pane) }.disabled(alone)
+  }
+}
+
+// oxlint-disable-next-line visor/comments -- SwiftUI redraws every reader of an environment value each time it changes
+/// What the header's room allows, read from its own width, so dragging a divider redraws the header only when this
+/// changes instead of on every frame the pane's width does.
+nonisolated private struct HeaderFit: Equatable, Sendable {
+  var showSubtitle = false
+  var preferSubtitle = false
+}
+
+nonisolated private struct HeaderRoom: Sendable {
+  let taken: Double
+  let title: Double
+  let subtitle: Double
+
+  func fit(in width: Double) -> HeaderFit {
+    let available = width - taken
+
+    if available - title >= min(subtitle, 64) + 8 { return HeaderFit(showSubtitle: true) }
+
+    if available >= 320, subtitle <= 160 { return HeaderFit(showSubtitle: true, preferSubtitle: true) }
+
+    return HeaderFit()
   }
 }

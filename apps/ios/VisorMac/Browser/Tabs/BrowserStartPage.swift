@@ -55,8 +55,9 @@ struct BrowserStartPage: View {
       .frame(maxWidth: .infinity)
     }
     .defaultScrollAnchor(.center)
+    .scrollEdgeFades()
     .background(Palette.bg)
-    .task(id: app.client?.server.origin) { await app.sites.load(app.client) }
+    .task(id: app.client?.server.origin) { await app.sites.load(app.queries) }
   }
 
   private static func address(_ site: Site) -> String { URL(string: site.localUrl)?.hostAndPort ?? site.localUrl }

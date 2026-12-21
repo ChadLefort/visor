@@ -10,12 +10,15 @@ struct PaneMapKeys: NSViewRepresentable {
 
   func makeNSView(context: Context) -> PaneMapKeyView { PaneMapKeyView(map: map) }
 
-  func updateNSView(_ view: PaneMapKeyView, context: Context) {}
+  func updateNSView(_ view: PaneMapKeyView, context: Context) {
+    if map.open { view.claim() }
+  }
 }
 
 final class PaneMapKeyView: NSView {
   private let map: PaneMap
   private weak var previous: NSResponder?
+  private var selection: NSRange?
 
   init(map: PaneMap) {
     self.map = map
@@ -27,18 +30,14 @@ final class PaneMapKeyView: NSView {
 
   override var acceptsFirstResponder: Bool { true }
 
+  var holdsKeys: Bool { window?.firstResponder === self }
+
   override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()
 
-    guard let window else { return }
-
-    let holder = window.firstResponder
-
-    previous = (holder as? PaneMapKeyView)?.previous ?? Self.owner(of: holder)
-    map.keys = self
-    window.makeFirstResponder(self)
+    if map.open { claim() }
   }
 
   override func viewWillMove(toWindow next: NSWindow?) {
@@ -47,17 +46,39 @@ final class PaneMapKeyView: NSView {
     if next == nil { giveBack() }
   }
 
+  func claim() {
+    guard let window, window.firstResponder !== self else { return }
+
+    let holder = window.firstResponder
+
+    previous = (holder as? PaneMapKeyView)?.previous ?? Self.owner(of: holder)
+    selection = (holder as? NSTextView)?.selectedRange()
+    map.keys = self
+    window.makeFirstResponder(self)
+  }
+
   func giveBack() {
     guard let window, window.firstResponder === self else { return }
 
-    if let previous, (previous as? NSView)?.window === window || previous === window {
-      window.makeFirstResponder(previous)
-    } else {
-      map.returnKeys()
+    if let view = previous as? NSView, view.window === window, window.makeFirstResponder(view) {
+      // oxlint-disable-next-line visor/comments -- AppKit selects a text field's whole text when it takes focus
+      // AppKit selects all of a text field's text when it becomes first responder, which the next key would replace.
+      if let selection, let editor = window.firstResponder as? NSTextView { editor.setSelectedRange(selection) }
+
+      return
     }
+
+    map.returnKeys()
+
+    if window.firstResponder === self { window.makeFirstResponder(nil) }
   }
 
   override func keyDown(with event: NSEvent) {
+    guard map.open else {
+      super.keyDown(with: event)
+      return
+    }
+
     if let chord = KeyChord(event) { map.press(chord) }
   }
 

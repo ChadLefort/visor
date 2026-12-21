@@ -10,6 +10,7 @@ struct PaneTitle: Equatable {
 struct PaneValues {
   var conversationKeys: ConversationKeys?
   var pageHistory: PageHistory?
+  var diffKeys: DiffKeys?
 }
 
 @Observable
@@ -17,6 +18,9 @@ final class PaneModel: Identifiable {
   enum Showing {
     case empty, newChat, page
     case terminal(TerminalPaneModel)
+    case rex(RexWindowPaneModel)
+    case browser(BrowserPaneModel)
+    case device(DevicePaneModel)
   }
 
   struct Origin {
@@ -31,10 +35,12 @@ final class PaneModel: Identifiable {
   private(set) var showing: Showing
   var origin: Origin?
   var choosing = false
+  var replacing = false
   var gone: String?
   var composing: NewChatRequest?
   private(set) var values = PaneValues()
   private var titles: [Int: Published] = [:]
+  private var lastTitle: (spot: History.Spot, title: String)?
   private var owners: [PartialKeyPath<PaneValues>: UUID] = [:]
 
   private struct Published {
@@ -60,6 +66,12 @@ final class PaneModel: Identifiable {
         shell: shell.isEmpty ? nil : shell, in: folder.map(PaneShellPlace.folder) ?? .home, fontSize: fontSize)
 
       self.init(id: id, showing: .terminal(terminal))
+    case .rex(let machine, let session, let window):
+      self.init(id: id, showing: .rex(RexWindowPaneModel(machine: machine, session: session, window: window)))
+    case .browser(let conversation, let urls, let active):
+      self.init(id: id, showing: .browser(BrowserPaneModel(conversation: conversation, urls: urls, active: active)))
+    case .device(let conversation, let deviceId):
+      self.init(id: id, showing: .device(DevicePaneModel(conversation: conversation, deviceId: deviceId)))
     case .page(let place, let paths):
       let navigation = Navigation()
       let place = Place(rawValue: place) ?? .home
@@ -74,11 +86,43 @@ final class PaneModel: Identifiable {
     if case .page = showing { true } else { false }
   }
 
+  var showsLiveTerminal: Bool {
+    switch showing {
+    case .terminal(let terminal):
+      terminal.activity == .live || terminal.activity == .starting || terminal.activity == .reconnecting
+    case .rex(let rex): rex.showsLiveTerminal
+    default: false
+    }
+  }
+
+  var rexWindow: RexWindowPaneModel? {
+    if case .rex(let rex) = showing { rex } else { nil }
+  }
+
+  var browserPane: BrowserPaneModel? {
+    if case .browser(let browser) = showing { browser } else { nil }
+  }
+
+  var devicePane: DevicePaneModel? {
+    if case .device(let device) = showing { device } else { nil }
+  }
+
+  var linkedConversation: String? {
+    switch showing {
+    case .browser(let browser): browser.conversation
+    case .device(let device): device.conversation
+    default: nil
+    }
+  }
+
   var content: PaneContent {
     switch showing {
     case .empty: return .empty
     case .newChat: return .newChat
     case .terminal(let terminal): return terminal.stored ?? .empty
+    case .rex(let rex): return rex.stored
+    case .browser(let browser): return browser.stored
+    case .device(let device): return device.stored
     case .page:
       let pages = (navigation.paths[navigation.tab] ?? []).map(PaneRoutes.path).prefix { $0 != nil }
 
@@ -93,6 +137,14 @@ final class PaneModel: Identifiable {
 
   func show(_ terminal: TerminalPaneModel) { turn(to: .terminal(terminal)) }
 
+  func show(_ rex: RexWindowPaneModel) { turn(to: .rex(rex)) }
+
+  func show(_ browser: BrowserPaneModel) { turn(to: .browser(browser)) }
+
+  func show(_ device: DevicePaneModel) { turn(to: .device(device)) }
+
+  func showPicker() { turn(to: .empty) }
+
   func showNewChat(_ request: NewChatRequest = NewChatRequest()) {
     turn(to: .newChat)
     composing = request
@@ -100,7 +152,16 @@ final class PaneModel: Identifiable {
 
   @discardableResult
   func end() -> Task<Void, Never>? {
-    if case .terminal(let terminal) = showing { terminal.end() } else { nil }
+    switch showing {
+    case .terminal(let terminal): return terminal.end()
+    case .rex(let rex):
+      rex.detach()
+      return nil
+    case .browser(let browser):
+      browser.end()
+      return nil
+    default: return nil
+    }
   }
 
   var shellID: String? {
@@ -108,10 +169,25 @@ final class PaneModel: Identifiable {
   }
 
   func detach() {
-    if case .terminal(let terminal) = showing { terminal.detach() }
+    switch showing {
+    case .terminal(let terminal): terminal.detach()
+    case .rex(let rex): rex.detach()
+    default: break
+    }
   }
 
-  func publish(_ title: PaneTitle, at depth: Int, by page: UUID) { titles[depth] = Published(title: title, page: page) }
+  func publish(_ title: PaneTitle, at depth: Int, by page: UUID) {
+    titles[depth] = Published(title: title, page: page)
+
+    if depth == spot.path.count { lastTitle = (spot, title.title) }
+  }
+
+  // oxlint-disable-next-line visor/comments -- a page leaves the view tree while its tab isn't showing
+  /// What the top page last called itself, which outlives the page while its tab is hidden, as long as the pane
+  /// still shows that page.
+  var steadyTitle: String? { lastTitle.flatMap { $0.spot == spot ? $0.title : nil } }
+
+  private var spot: History.Spot { History.Spot(place: navigation.tab, path: navigation.paths[navigation.tab] ?? []) }
 
   func publish<Value>(_ value: Value, to path: WritableKeyPath<PaneValues, Value?>, by page: UUID) {
     values[keyPath: path] = value
@@ -135,6 +211,7 @@ final class PaneModel: Identifiable {
     end()
     origin = nil
     choosing = false
+    replacing = false
     gone = nil
     composing = nil
     showing = next

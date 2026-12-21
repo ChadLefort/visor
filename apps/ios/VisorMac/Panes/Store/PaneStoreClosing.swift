@@ -6,6 +6,7 @@ struct PaneClosing: Equatable {
     case pane(PaneID)
     case others(PaneID)
     case workspace(String)
+    case otherWorkspaces(String)
   }
 
   let what: What
@@ -39,7 +40,8 @@ extension PaneStore {
     switch closing.what {
     case .pane(let pane): close(pane, endingProgram: true)
     case .others(let pane): closeOthers(pane, endingProgram: true)
-    case .workspace(let workspace): closeWorkspace(workspace, endingProgram: true)
+    case .workspace(let workspace): closeTab(workspace, endingProgram: true)
+    case .otherWorkspaces(let workspace): closeOtherTabs(workspace, endingProgram: true)
     }
   }
 

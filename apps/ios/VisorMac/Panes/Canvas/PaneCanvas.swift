@@ -1,4 +1,5 @@
 import AppKit
+import QuartzCore
 import SwiftUI
 import VisorKit
 
@@ -35,43 +36,20 @@ struct PaneCanvas: NSViewRepresentable {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- AppKit asks every view in a window for a key equivalent
-/// AppKit offers a ⌘ key to every view in the window, so a pane that isn't the focused one turns it down for the
-/// page inside it.
-final class PaneContainerView: NSView {
-  let pane: PaneID
-  let page: NSView
-  weak var lastResponder: NSView?
-  private let focused: () -> Bool
-
-  init(pane: PaneID, page: NSView, focused: @escaping () -> Bool) {
-    self.pane = pane
-    self.page = page
-    self.focused = focused
-    super.init(frame: .zero)
-    clipsToBounds = true
-    page.autoresizingMask = [.width, .height]
-    addSubview(page)
-  }
-
-  @available(*, unavailable)
-  required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
-
-  override var isFlipped: Bool { true }
-
-  override func performKeyEquivalent(with event: NSEvent) -> Bool {
-    focused() && super.performKeyEquivalent(with: event)
-  }
-}
-
 final class PaneCanvasView: NSView {
-  private let store: PaneStore
+  let store: PaneStore
   private let environment: PaneEnvironment
-  private var hosts: [PaneID: PaneContainerView] = [:]
-  private var bars: [PaneDividerView] = []
-  private var workspace: PaneWorkspace?
-  private var run: PaneFrameRun?
-  private var link: CADisplayLink?
+  let backdropView = PaneLayerStageView()
+  let borderView = PaneLayerStageView()
+  private let dividerOverlay = PaneDividerOverlayView()
+  var hosts: [PaneID: PaneContainerView] = [:]
+  var bars: [PaneDividerView] = []
+  var workspace: PaneWorkspace?
+  var run: PaneFrameRun?
+  var link: CADisplayLink?
+  var dragLink: CADisplayLink?
+  var liveDrag: PaneLiveDividerDrag?
+  var reflowTask: Task<Void, Never>?
   private var monitor: Any?
   private var wantsKeys: PaneID?
   private var laid = CGSize.zero
@@ -81,6 +59,18 @@ final class PaneCanvasView: NSView {
     self.store = store
     self.environment = environment
     super.init(frame: .zero)
+    wantsLayer = true
+    backdropView.autoresizingMask = [.width, .height]
+    borderView.autoresizingMask = [.width, .height]
+    dividerOverlay.autoresizingMask = [.width, .height]
+    backdropView.layer?.zPosition = -1
+    borderView.layer?.zPosition = 2
+    dividerOverlay.layer?.zPosition = 3
+    addSubview(backdropView)
+    addSubview(borderView)
+    addSubview(dividerOverlay)
+    PaneDividerOverlay.shared.onMarkChange = { [weak self] mark in self?.dividerOverlay.update(mark) }
+    dividerOverlay.update(PaneDividerOverlay.shared.mark)
     store.canvas = self
   }
 
@@ -88,12 +78,21 @@ final class PaneCanvasView: NSView {
   required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
   isolated deinit {
+    PaneDividerOverlay.shared.onMarkChange = nil
+    reflowTask?.cancel()
+    dragLink?.invalidate()
+    link?.invalidate()
+
     if let monitor { NSEvent.removeMonitor(monitor) }
   }
 
   override var isFlipped: Bool { true }
 
   var dividers: [PaneDivider] { bars.map(\.divider) }
+
+  #if DEBUG
+    var dividerViews: [PaneDividerView] { bars }
+  #endif
 
   var holdsKeys: Bool {
     guard let responder = window?.firstResponder as? NSView else { return false }
@@ -103,17 +102,57 @@ final class PaneCanvasView: NSView {
 
   func show(_ next: PaneWorkspace, models: [PaneID: PaneModel], animated: Bool) {
     let before = workspace
+    let hostsMatch = next.panes.allSatisfy { pane in
+      hosts[pane]?.model === models[pane] && hosts[pane]?.superview === self && !store.floats(pane)
+    }
+
+    if let before, before == next, liveDrag == nil, hostsMatch {
+      if let pane = wantsKeys, hosts[pane]?.superview === self {
+        wantsKeys = nil
+        giveKeys(to: pane)
+      }
+
+      return
+    }
+
+    let sameStructure =
+      before?.id == next.id && before?.root == next.root && before?.maximized == next.maximized && hostsMatch
+
+    if sameStructure, run != nil {
+      workspace = next
+
+      if let pane = wantsKeys, hosts[pane]?.superview === self {
+        wantsKeys = nil
+        giveKeys(to: pane)
+      }
+
+      return
+    }
+
+    #if DEBUG
+      PaneMotionProbe.shared.bump("canvasShow")
+    #endif
     let old = Dictionary(
-      uniqueKeysWithValues: hosts.filter { $0.value.superview === self }.map { ($0.key, $0.value.frame) })
+      uniqueKeysWithValues: hosts.filter { $0.value.superview === self && !$0.value.isHidden }
+        .map { ($0.key, $0.value.visualFrame) })
 
     workspace = next
+    recent = ([next.id] + recent.filter { $0 != next.id }).prefix(Self.kept).map(\.self)
+
+    var departing: [PaneContainerView] = []
 
     // oxlint-disable-next-line visor/comments -- an NSHostingView's toolbar items go where it was made to send them
     // A pane out in a window of its own is drawn there by a view made for that window, whose toolbar its page's
     // controls go in; the view made here would keep sending them to this window's.
-    for (pane, host) in hosts where models[pane] == nil || store.floats(pane) || !keeps(pane, showing: next) {
-      host.removeFromSuperview()
+    for (pane, host) in hosts
+    where models[pane] !== host.model || store.floats(pane) || !keeps(pane) {
       hosts[pane] = nil
+
+      if animated, before?.id == next.id, models[pane] == nil, host.superview === self, !host.isHidden {
+        departing.append(host)
+      } else {
+        host.removeFromSuperview()
+      }
     }
 
     for pane in next.panes where hosts[pane] == nil {
@@ -124,17 +163,20 @@ final class PaneCanvasView: NSView {
       if !next.panes.contains(pane) {
         host.removeFromSuperview()
       } else if host.superview !== self {
-        addSubview(host, positioned: .below, relativeTo: bars.first)
+        addSubview(host, positioned: .below, relativeTo: bars.first ?? borderView)
       }
     }
 
     layoutBars(next)
 
+    let switched = before != nil && before?.id != next.id
     let moved = before?.id == next.id && (before?.root != next.root || before?.maximized != next.maximized)
 
-    if animated, moved, window != nil, !bounds.isEmpty {
-      animate(next, from: old)
+    if animated, switched || moved, window != nil, !bounds.isEmpty {
+      animate(next, from: old, departing: departing, switched: switched)
     } else {
+      for host in departing { host.removeFromSuperview() }
+
       finish()
       place(next)
     }
@@ -148,9 +190,7 @@ final class PaneCanvasView: NSView {
   // oxlint-disable-next-line visor/comments -- a hidden NSHostingView keeps its whole SwiftUI tree alive
   /// A workspace left behind keeps its panes' views, pages and all, for as long as it is one of the last few
   /// shown. An older one's are let go, and made again from their models when it is shown.
-  private func keeps(_ pane: PaneID, showing next: PaneWorkspace) -> Bool {
-    recent = ([next.id] + recent.filter { $0 != next.id }).prefix(Self.kept).map(\.self)
-
+  private func keeps(_ pane: PaneID) -> Bool {
     guard let home = store.workspaces.first(where: { $0.panes.contains(pane) }) else { return false }
 
     return recent.contains(home.id)
@@ -173,7 +213,30 @@ final class PaneCanvasView: NSView {
       return
     }
 
-    window.makeFirstResponder(host.lastResponder.flatMap { $0.window === window ? $0 : nil } ?? host.page)
+    if host.model?.showsLiveTerminal == true,
+      let terminal = Self.terminal(in: host, activeOnly: true) ?? Self.terminal(in: host, activeOnly: false),
+      window.makeFirstResponder(terminal)
+    {
+      return
+    }
+
+    if let previous = host.lastResponder, previous.window === window, previous.isDescendant(of: host),
+      window.makeFirstResponder(previous)
+    {
+      return
+    }
+
+    if !window.makeFirstResponder(host.page) { window.makeFirstResponder(host) }
+  }
+
+  private static func terminal(in view: NSView, activeOnly: Bool) -> TerminalCanvas? {
+    if let canvas = view as? TerminalCanvas, !activeOnly || canvas.wantsKeys { return canvas }
+
+    for child in view.subviews {
+      if let found = terminal(in: child, activeOnly: activeOnly) { return found }
+    }
+
+    return nil
   }
 
   override func layout() {
@@ -183,6 +246,9 @@ final class PaneCanvasView: NSView {
 
     laid = bounds.size
     store.bounds = bounds
+    backdropView.frame = bounds
+    borderView.frame = bounds
+    dividerOverlay.frame = bounds
 
     guard let workspace else { return }
 
@@ -198,7 +264,11 @@ final class PaneCanvasView: NSView {
 
     monitor = nil
 
-    guard window != nil else { return finish() }
+    guard window != nil else {
+      endDividerDrag()
+
+      return finish()
+    }
 
     let watched: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown, .otherMouseDown, .keyDown]
 
@@ -219,7 +289,7 @@ final class PaneCanvasView: NSView {
     // A docked pane's page keeps its controls in its own bar, so nothing of it goes to the window's toolbar.
     page.sceneBridgingOptions = []
 
-    return PaneContainerView(pane: pane, page: page) { [weak store] in store?.shown.focused == pane }
+    return PaneContainerView(model: model, page: page) { [weak store] in store?.shown.focused == pane }
   }
 
   func screenFrame(of pane: PaneID) -> CGRect? {
@@ -228,25 +298,32 @@ final class PaneCanvasView: NSView {
     return window.convertToScreen(host.convert(host.bounds, to: nil))
   }
 
-  private func frames(_ workspace: PaneWorkspace) -> [PaneID: CGRect] {
+  func frames(_ workspace: PaneWorkspace) -> [PaneID: CGRect] {
     guard let maximized = workspace.maximized else { return workspace.frames(in: bounds).panes }
 
     return [maximized: bounds]
   }
 
-  private func place(_ workspace: PaneWorkspace) {
+  func place(_ workspace: PaneWorkspace) {
     let frames = frames(workspace)
 
     for pane in workspace.panes {
       guard let host = hosts[pane] else { continue }
 
-      host.isHidden = frames[pane] == nil
-      host.alphaValue = 1
+      let hidden = frames[pane] == nil
 
-      if let frame = frames[pane] { host.frame = frame }
+      if host.isHidden != hidden { host.isHidden = hidden }
+
+      if host.alphaValue != 1 { host.alphaValue = 1 }
+
+      if host.layer?.opacity != 1 { host.layer?.opacity = 1 }
+
+      if let frame = frames[pane], host.frame != frame { host.frame = frame }
     }
 
-    for bar in bars { bar.isHidden = workspace.maximized != nil }
+    let hideBars = workspace.maximized != nil
+
+    for bar in bars where bar.isHidden != hideBars { bar.isHidden = hideBars }
   }
 
   private func layoutBars(_ workspace: PaneWorkspace) {
@@ -257,83 +334,10 @@ final class PaneCanvasView: NSView {
 
       bars = dividers.map { PaneDividerView(divider: $0, store: store, canvas: self) }
 
-      for bar in bars { addSubview(bar) }
+      for bar in bars { addSubview(bar, positioned: .below, relativeTo: borderView) }
     }
 
-    for (bar, divider) in zip(bars, dividers) { bar.divider = divider }
-  }
-
-  // MARK: Motion
-
-  private func animate(_ workspace: PaneWorkspace, from old: [PaneID: CGRect]) {
-    finish()
-
-    let targets = frames(workspace)
-    var moves: [PaneFrameRun.Move] = []
-
-    for (pane, target) in targets {
-      guard let host = hosts[pane] else { continue }
-
-      let arriving = old[pane] == nil || host.isHidden
-      let start = old[pane].map { host.isHidden ? target : $0 } ?? Self.entry(of: target, among: old, targets)
-
-      host.isHidden = false
-      host.frame = start
-      host.alphaValue = arriving ? 0 : 1
-      moves.append(PaneFrameRun.Move(host: host, from: start, to: target, arriving: arriving))
-    }
-
-    for pane in workspace.panes where targets[pane] == nil { hosts[pane]?.isHidden = true }
-
-    for bar in bars { bar.isHidden = true }
-
-    run = PaneFrameRun(moves: moves, started: CACurrentMediaTime())
-    link = displayLink(target: self, selector: #selector(tick))
-    link?.add(to: .main, forMode: .common)
-  }
-
-  private static func entry(of target: CGRect, among old: [PaneID: CGRect], _ targets: [PaneID: CGRect]) -> CGRect {
-    let middle = CGPoint(x: target.midX, y: target.midY)
-
-    guard let (giver, was) = old.first(where: { $0.value.contains(middle) }), let now = targets[giver] else {
-      return target
-    }
-
-    if target.minX >= now.maxX { return CGRect(x: was.maxX, y: was.minY, width: 0, height: was.height) }
-
-    if target.minY >= now.maxY { return CGRect(x: was.minX, y: was.maxY, width: was.width, height: 0) }
-
-    if target.maxX <= now.minX { return CGRect(x: was.minX, y: was.minY, width: 0, height: was.height) }
-
-    return CGRect(x: was.minX, y: was.minY, width: was.width, height: 0)
-  }
-
-  @objc private func tick() {
-    guard let run else { return }
-
-    let part = min((CACurrentMediaTime() - run.started) / DeskMotion.panelDuration, 1)
-    let eased = DeskMotion.panelCurve.value(at: part)
-
-    for move in run.moves {
-      move.host.frame = CGRect(
-        x: move.from.minX + (move.to.minX - move.from.minX) * eased,
-        y: move.from.minY + (move.to.minY - move.from.minY) * eased,
-        width: move.from.width + (move.to.width - move.from.width) * eased,
-        height: move.from.height + (move.to.height - move.from.height) * eased)
-
-      if move.arriving { move.host.alphaValue = max(0, (part - 0.4) / 0.6) }
-    }
-
-    if part >= 1, let workspace {
-      finish()
-      place(workspace)
-    }
-  }
-
-  private func finish() {
-    link?.invalidate()
-    link = nil
-    run = nil
+    for (bar, divider) in zip(bars, dividers) where bar.divider != divider { bar.divider = divider }
   }
 
   // MARK: Focus
@@ -345,7 +349,8 @@ final class PaneCanvasView: NSView {
       return (event.window === window || event.window is PaneWindow) && KeyChord(event).map(PaneKeys.second) == true
     }
 
-    guard let window, event.window === window, let content = window.contentView, let workspace,
+    guard let window, event.window === window, window.attachedSheet == nil, !store.app.paletteOpen,
+      !Keyboard.shared.guideOpen, !PaneMap.shared.open, let content = window.contentView, let workspace,
       let hit = content.hitTest(
         content.superview?.convert(event.locationInWindow, from: nil) ?? event.locationInWindow),
       let host = hosts.values.first(where: { hit.isDescendant(of: $0) })
@@ -361,11 +366,13 @@ final class PaneCanvasView: NSView {
       return true
     }
 
-    guard host.pane != workspace.focused else { return false }
-
     if at.y < PaneHeader.height, at.x > host.bounds.width - PaneHeader.buttonsWidth { return false }
 
-    store.focus(host.pane, keys: false)
+    if host.pane != workspace.focused {
+      store.focus(host.pane, keys: false)
+    } else if holdsKeys {
+      return false
+    }
 
     DispatchQueue.main.async { [weak self] in
       if (window.firstResponder as? NSView)?.isDescendant(of: host) != true { self?.giveKeys(to: host.pane) }
@@ -373,16 +380,4 @@ final class PaneCanvasView: NSView {
 
     return false
   }
-}
-
-private struct PaneFrameRun {
-  struct Move {
-    let host: PaneContainerView
-    let from: CGRect
-    let to: CGRect
-    let arriving: Bool
-  }
-
-  let moves: [Move]
-  let started: CFTimeInterval
 }

@@ -1,6 +1,49 @@
 import AppKit
+import Observation
+import QuartzCore
 import SwiftUI
 import VisorKit
+
+@Observable
+final class PaneDividerOverlay {
+  static let shared = PaneDividerOverlay()
+
+  @ObservationIgnored private(set) var mark: PaneDividerMark?
+  @ObservationIgnored var onMarkChange: ((PaneDividerMark?) -> Void)?
+  private(set) var resizeRevision = 0
+  private(set) var suppressesEdge = false
+  @ObservationIgnored private var flashTask: Task<Void, Never>?
+
+  func set(_ next: PaneDividerMark?) {
+    guard mark != next else { return }
+
+    mark = next
+    onMarkChange?(next)
+  }
+
+  func setSuppressesEdge(_ next: Bool) {
+    guard suppressesEdge != next else { return }
+
+    suppressesEdge = next
+  }
+
+  func flash(_ next: PaneDividerMark, for duration: Duration) {
+    set(next)
+    flashTask?.cancel()
+    flashTask = Task {
+      try? await Task.sleep(for: duration)
+
+      if !Task.isCancelled { set(nil) }
+    }
+  }
+
+  func cancelFlash() {
+    flashTask?.cancel()
+    flashTask = nil
+  }
+
+  func didEndResize() { resizeRevision += 1 }
+}
 
 final class PaneDividerView: NSView {
   static let reach = 2.0
@@ -10,8 +53,9 @@ final class PaneDividerView: NSView {
   var divider: PaneDivider {
     didSet {
       let row = divider.axis == .row
+      let target = divider.frame.insetBy(dx: row ? -Self.reach : 0, dy: row ? 0 : -Self.reach)
 
-      frame = divider.frame.insetBy(dx: row ? -Self.reach : 0, dy: row ? 0 : -Self.reach)
+      if frame != target { frame = target }
     }
   }
 
@@ -19,6 +63,7 @@ final class PaneDividerView: NSView {
   private weak var canvas: PaneCanvasView?
   private var waiting: Task<Void, Never>?
   private var inside = false
+  private var dragging = false
   private var grab = 0.0
   private var snappedAt: Double?
 
@@ -36,8 +81,25 @@ final class PaneDividerView: NSView {
 
   override var isFlipped: Bool { true }
 
+  override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
   override func resetCursorRects() {
     addCursorRect(bounds, cursor: divider.axis == .row ? .columnResize : .rowResize)
+  }
+
+  override func viewDidMoveToWindow() {
+    super.viewDidMoveToWindow()
+
+    guard window == nil else { return }
+
+    waiting?.cancel()
+    inside = false
+
+    if dragging {
+      dragging = false
+      canvas?.endDividerDrag()
+      PaneDividerOverlay.shared.set(nil)
+    }
   }
 
   override func mouseEntered(with event: NSEvent) {
@@ -45,7 +107,9 @@ final class PaneDividerView: NSView {
     waiting = Task {
       try? await Task.sleep(for: Self.dwell)
 
-      if !Task.isCancelled, store.divider == nil { store.divider = mark(at: divider.middle, dragging: false) }
+      if !Task.isCancelled, PaneDividerOverlay.shared.mark == nil {
+        PaneDividerOverlay.shared.set(mark(at: divider.middle, dragging: false))
+      }
     }
   }
 
@@ -53,26 +117,30 @@ final class PaneDividerView: NSView {
     inside = false
     waiting?.cancel()
 
-    if store.divider?.dragging == false { store.divider = nil }
+    if PaneDividerOverlay.shared.mark?.dragging == false { PaneDividerOverlay.shared.set(nil) }
   }
 
   override func mouseDown(with event: NSEvent) {
     waiting?.cancel()
+    PaneDividerOverlay.shared.cancelFlash()
 
     if event.clickCount == 2 {
       if event.modifierFlags.contains(.option) { store.evenAll() } else { store.resize(divider, to: 0.5) }
+
+      Haptics.alignment()
 
       return
     }
 
     grab = position(event) - divider.middle
     snappedAt = nil
-    store.animates = false
-    store.divider = mark(at: divider.middle, dragging: true)
+    dragging = true
+    canvas?.beginDividerDrag(divider)
+    PaneDividerOverlay.shared.set(mark(at: divider.middle, dragging: true))
   }
 
   override func mouseDragged(with event: NSEvent) {
-    guard store.divider?.dragging == true else { return }
+    guard dragging else { return }
 
     let wanted = position(event) - grab
     let settled =
@@ -83,14 +151,19 @@ final class PaneDividerView: NSView {
     if settled.snapped, snappedAt != settled.position { Haptics.alignment() }
 
     snappedAt = settled.snapped ? settled.position : nil
-    move(to: divider.share(at: settled.position, gap: PaneFrames.gap))
+
+    let share = divider.share(at: settled.position, gap: PaneFrames.gap)
+    let nextMark = mark(at: divider.position(of: share, gap: PaneFrames.gap), dragging: true)
+
+    canvas?.updateDividerDrag(to: share, mark: nextMark)
   }
 
   override func mouseUp(with event: NSEvent) {
-    guard store.divider?.dragging == true else { return }
+    guard dragging else { return }
 
-    store.animates = true
-    store.divider = inside ? mark(at: divider.middle, dragging: false) : nil
+    dragging = false
+    canvas?.endDividerDrag()
+    PaneDividerOverlay.shared.set(inside ? mark(at: divider.middle, dragging: false) : nil)
   }
 
   // MARK: Keys
@@ -102,13 +175,13 @@ final class PaneDividerView: NSView {
   override var canBecomeKeyView: Bool { NSApp.isFullKeyboardAccessEnabled }
 
   override func becomeFirstResponder() -> Bool {
-    store.divider = mark(at: divider.middle, dragging: false)
+    PaneDividerOverlay.shared.set(mark(at: divider.middle, dragging: false))
 
     return true
   }
 
   override func resignFirstResponder() -> Bool {
-    if store.divider?.dragging == false { store.divider = nil }
+    if PaneDividerOverlay.shared.mark?.dragging == false { PaneDividerOverlay.shared.set(nil) }
 
     return true
   }
@@ -135,10 +208,12 @@ final class PaneDividerView: NSView {
   private func settle(at share: Double) {
     store.resize(divider, to: share)
 
+    if abs(share - 0.5) < 0.005 { Haptics.alignment() }
+
     DispatchQueue.main.async { [weak self] in
       guard let self, self.window?.firstResponder === self else { return }
 
-      self.store.divider = self.mark(at: self.divider.middle, dragging: false)
+      PaneDividerOverlay.shared.set(self.mark(at: self.divider.middle, dragging: false))
     }
   }
 
@@ -176,11 +251,6 @@ final class PaneDividerView: NSView {
 
   private var share: Double { divider.share(at: divider.middle, gap: PaneFrames.gap) }
 
-  private func move(to share: Double) {
-    store.resize(divider, to: share)
-    store.divider = mark(at: divider.position(of: share, gap: PaneFrames.gap), dragging: true)
-  }
-
   private func position(_ event: NSEvent) -> Double {
     guard let canvas else { return divider.middle }
 
@@ -203,64 +273,199 @@ final class PaneDividerView: NSView {
   }
 }
 
-struct PaneDividerLook: View {
-  private static let grip = CGSize(width: 24, height: 28)
+final class PaneDividerOverlayView: NSView {
+  private static let gripSize = CGSize(width: 24, height: 28)
   private static let past = 15.0
-  private static let chipRoom = CGSize(width: 96, height: 28)
+  private static let margin = 8.0
+  private static let chipRadius = 8.0
 
-  let mark: PaneDividerMark?
+  private let barLayer = CALayer()
+  private let gripView = NSView()
+  private let gripIcon = NSImageView()
+  private let chipView = NSView()
+  private let chipLabel = NSTextField(labelWithString: "")
+  private var lastMark: PaneDividerMark?
+  private var lastAxis: PaneAxis?
+  private var lastLeading: Int?
+  private var chipSize = CGSize.zero
+  private var gripBox = CGSize.zero
 
-  var body: some View {
-    GeometryReader { proxy in
-      if let mark {
-        let row = mark.axis == .row
-        let middle = CGPoint(x: mark.frame.midX, y: mark.frame.midY)
+  override init(frame frameRect: NSRect) {
+    super.init(frame: frameRect)
+    wantsLayer = true
+    layer?.masksToBounds = false
 
-        Capsule()
-          .fill(Palette.accent)
-          .frame(width: row ? 4 : mark.frame.width, height: row ? mark.frame.height : 4)
-          .position(middle)
-          .transition(.opacity)
+    barLayer.cornerRadius = 2
+    barLayer.cornerCurve = .continuous
+    barLayer.opacity = 0
+    layer?.addSublayer(barLayer)
 
-        if mark.dragging {
-          let reach = Self.grip.height / 2 + Self.past
-          let after =
-            row
-            ? middle.y + reach + Self.chipRoom.height <= proxy.size.height
-            : middle.x + reach + Self.chipRoom.width <= proxy.size.width
-          let by = after ? reach : -reach
+    gripView.wantsLayer = true
+    gripView.layer?.cornerRadius = Self.chipRadius
+    gripView.layer?.cornerCurve = .continuous
+    gripView.layer?.borderWidth = 1
+    gripView.isHidden = true
+    gripIcon.imageScaling = .scaleNone
+    gripView.addSubview(gripIcon)
+    addSubview(gripView)
 
-          grip(row: row).position(middle)
+    chipView.wantsLayer = true
+    chipView.layer?.cornerRadius = Self.chipRadius
+    chipView.layer?.cornerCurve = .continuous
+    chipView.layer?.borderWidth = 1
+    chipView.isHidden = true
+    chipLabel.font = NSFont.monospacedSystemFont(ofSize: 11.5, weight: .medium)
+    chipLabel.alignment = .center
+    chipLabel.lineBreakMode = .byClipping
+    chipView.addSubview(chipLabel)
+    addSubview(chipView)
 
-          shares(mark)
-            .frame(width: 0, height: 0, alignment: row ? (after ? .top : .bottom) : (after ? .leading : .trailing))
-            .position(x: middle.x + (row ? 0 : by), y: middle.y + (row ? by : 0))
-        }
-      }
+    applyPalette()
+  }
+
+  @available(*, unavailable)
+  required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+  override var isFlipped: Bool { true }
+
+  override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+  override func viewDidChangeEffectiveAppearance() {
+    super.viewDidChangeEffectiveAppearance()
+    applyPalette()
+  }
+
+  override func layout() {
+    super.layout()
+
+    if let lastMark { apply(lastMark, animated: false) }
+  }
+
+  func update(_ mark: PaneDividerMark?) {
+    let visibilityChanged = (lastMark == nil) != (mark == nil)
+
+    if visibilityChanged, mark != nil { applyPalette() }
+
+    lastMark = mark
+    apply(mark, animated: visibilityChanged && !DeskMotion.still)
+  }
+
+  private func applyPalette() {
+    let accent = NSColor(Palette.accent)
+
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    barLayer.backgroundColor = accent.cgColor
+    gripIcon.contentTintColor = accent
+    gripView.layer?.backgroundColor = NSColor(Palette.panel.opacity(0.95)).cgColor
+    gripView.layer?.borderColor = accent.cgColor
+    chipLabel.textColor = NSColor(Palette.muted)
+    chipView.layer?.backgroundColor = NSColor(Palette.bg.mix(with: .black, by: 0.25)).cgColor
+    chipView.layer?.borderColor = NSColor(Palette.text.opacity(0.12)).cgColor
+    CATransaction.commit()
+  }
+
+  private func apply(_ mark: PaneDividerMark?, animated: Bool) {
+    guard let mark else {
+      CATransaction.begin()
+      CATransaction.setDisableActions(!animated)
+      CATransaction.setAnimationDuration(DeskMotion.fast)
+      barLayer.opacity = 0
+      CATransaction.commit()
+      gripView.isHidden = true
+      chipView.isHidden = true
+
+      return
     }
-    .animation(DeskMotion.hover, value: mark == nil)
-    .accessibilityHidden(true)
+
+    let row = mark.axis == .row
+    let middle = CGPoint(x: mark.frame.midX, y: mark.frame.midY)
+    let barRect =
+      row
+      ? CGRect(x: middle.x - 2, y: mark.frame.minY, width: 4, height: mark.frame.height)
+      : CGRect(x: mark.frame.minX, y: middle.y - 2, width: mark.frame.width, height: 4)
+
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    barLayer.frame = barRect
+
+    if mark.dragging {
+      let box = row ? Self.gripSize : CGSize(width: Self.gripSize.height, height: Self.gripSize.width)
+
+      if lastAxis != mark.axis || gripBox != box {
+        lastAxis = mark.axis
+        gripBox = box
+
+        let config = NSImage.SymbolConfiguration(pointSize: 12, weight: .semibold)
+        let name = row ? "arrow.left.and.right" : "arrow.up.and.down"
+
+        gripIcon.image = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
+          .withSymbolConfiguration(config)
+        gripView.layer?.transform = CATransform3DIdentity
+        gripView.frame = CGRect(origin: .zero, size: box)
+        gripIcon.frame = CGRect(origin: .zero, size: box)
+      }
+
+      gripView.layer?.transform = CATransform3DMakeTranslation(
+        (middle.x - gripBox.width / 2).rounded(), (middle.y - gripBox.height / 2).rounded(), 0)
+      gripView.isHidden = false
+
+      if lastLeading != mark.leading {
+        lastLeading = mark.leading
+        chipLabel.stringValue = "\(mark.leading)% · \(100 - mark.leading)%"
+        chipLabel.sizeToFit()
+
+        let labelSize = chipLabel.frame.size
+        let nextChipSize = CGSize(width: ceil(labelSize.width) + 16, height: ceil(labelSize.height) + 10)
+
+        if chipSize != nextChipSize {
+          chipSize = nextChipSize
+          chipView.layer?.transform = CATransform3DIdentity
+          chipView.frame = CGRect(origin: .zero, size: nextChipSize)
+        }
+
+        chipLabel.frame = CGRect(
+          x: ((nextChipSize.width - labelSize.width) / 2).rounded(),
+          y: ((nextChipSize.height - labelSize.height) / 2).rounded(),
+          width: labelSize.width, height: labelSize.height)
+      }
+
+      let reach = Self.gripSize.height / 2 + Self.past
+      let after =
+        row
+        ? middle.y + reach + chipSize.height + Self.margin <= bounds.height
+        : middle.x + reach + chipSize.width + Self.margin <= bounds.width
+      let chipOrigin: CGPoint =
+        if row {
+          CGPoint(
+            x: Self.clamp(middle.x, half: chipSize.width / 2, in: bounds.width) - chipSize.width / 2,
+            y: after ? middle.y + reach : middle.y - reach - chipSize.height)
+        } else {
+          CGPoint(
+            x: after ? middle.x + reach : middle.x - reach - chipSize.width,
+            y: Self.clamp(middle.y, half: chipSize.height / 2, in: bounds.height) - chipSize.height / 2)
+        }
+
+      chipView.layer?.transform = CATransform3DMakeTranslation(chipOrigin.x.rounded(), chipOrigin.y.rounded(), 0)
+      chipView.isHidden = false
+    } else {
+      gripView.isHidden = true
+      chipView.isHidden = true
+    }
+
+    CATransaction.commit()
+
+    CATransaction.begin()
+    CATransaction.setDisableActions(!animated)
+    CATransaction.setAnimationDuration(DeskMotion.fast)
+    barLayer.opacity = 1
+    CATransaction.commit()
   }
 
-  private static let chip = RoundedRectangle(cornerRadius: 8, style: .continuous)
+  private static func clamp(_ value: Double, half: Double, in limit: Double) -> Double {
+    let low = half + margin
+    let high = max(low, limit - half - margin)
 
-  private func shares(_ mark: PaneDividerMark) -> some View {
-    Text("\(mark.leading)% · \(100 - mark.leading)%")
-      .font(.mono(11.5, weight: .medium))
-      .foregroundStyle(Palette.muted)
-      .padding(.vertical, 5)
-      .padding(.horizontal, 8)
-      .background(PaneLook.shade, in: Self.chip)
-      .overlay { Self.chip.strokeBorder(Palette.text.opacity(0.12)) }
-      .fixedSize()
-  }
-
-  private func grip(row: Bool) -> some View {
-    Image(systemName: row ? "arrow.left.and.right" : "arrow.up.and.down")
-      .font(.system(size: 12, weight: .semibold))
-      .foregroundStyle(Palette.accent)
-      .frame(width: row ? Self.grip.width : Self.grip.height, height: row ? Self.grip.height : Self.grip.width)
-      .background(Palette.panel, in: Self.chip)
-      .overlay { Self.chip.strokeBorder(Palette.accent) }
+    return min(max(value, low), high)
   }
 }

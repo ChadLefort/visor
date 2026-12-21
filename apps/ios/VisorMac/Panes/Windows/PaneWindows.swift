@@ -12,6 +12,12 @@ final class PaneWindows: NSObject, NSWindowDelegate {
   private let store: PaneStore
   private let app: AppModel
   private var windows: [PaneID: PaneWindow] = [:]
+  private var dragging: PaneID?
+  private var draggingItem: PaneDragItem?
+  private var dragCancelled = false
+  private var dragUp: Any?
+  private var dragEscape: Any?
+  private var dragPoll: Timer?
   // oxlint-disable-next-line visor/comments -- an NSHostingView made during a SwiftUI update sends its toolbar to that scene
   /// What a pane's page reads from the main window. It arrives during the main window's update, and a view made
   /// then would send its toolbar items to the main window's toolbar, so the windows wait for the update to end.
@@ -82,13 +88,19 @@ final class PaneWindows: NSObject, NSWindowDelegate {
 
   func holdsPanes(_ window: NSWindow) -> Bool { window is PaneWindow || window === Self.main }
 
+  func isMain(_ window: NSWindow) -> Bool { window === Self.main }
+
   func close(_ pane: PaneID) { windows[pane]?.performClose(nil) }
 
   func zoom(_ pane: PaneID) { windows[pane]?.zoom(nil) }
 
+  #if DEBUG
+    func floatingWindow(for pane: PaneID) -> PaneWindow? { windows[pane] }
+  #endif
+
   // MARK: Windows
 
-  private static var main: NSWindow? {
+  static var main: NSWindow? {
     NSApp.windows.first { $0.identifier?.rawValue.hasPrefix(VisorWindow.main) == true }
   }
 
@@ -125,15 +137,23 @@ final class PaneWindows: NSObject, NSWindowDelegate {
     // A screenshot run keeps the main window below every other app's, and a floating pane's goes where it is.
     let window = PaneWindow(pane: floated.pane, page: page, level: Self.main?.level ?? .normal)
     let frame = origin == nil ? Self.onScreen(floated.frame) : floated.frame
+    let animate = origin != nil && !DeskMotion.still
+    let startOrigin = origin.map {
+      CGPoint(x: ($0.midX - frame.width / 2).rounded(), y: ($0.midY - frame.height / 2).rounded())
+    }
 
     windows[floated.pane] = window
     window.delegate = self
-    window.setFrame(origin ?? frame, display: false)
+    window.setFrame(
+      CGRect(origin: animate ? (startOrigin ?? frame.origin) : frame.origin, size: frame.size), display: false)
+
+    if animate { window.alphaValue = 0 }
+
     name(window, after: model)
 
     if keys { window.makeKeyAndOrderFront(nil) } else { window.orderFront(nil) }
 
-    window.travel(to: frame, animated: origin != nil && !DeskMotion.still)
+    if animate { window.travel(to: frame.origin) }
   }
 
   private func retire(_ window: PaneWindow) {
@@ -224,7 +244,166 @@ final class PaneWindows: NSObject, NSWindowDelegate {
     return false
   }
 
-  func windowDidMove(_ notification: Notification) { placed(notification.object as? PaneWindow) }
+  func windowDidMove(_ notification: Notification) {
+    guard let window = notification.object as? PaneWindow, !window.traveling else { return }
+
+    if window.manualDragging { return }
+
+    placed(window)
+    window.clearTitleDrag()
+    dragged(window)
+  }
+
+  func dragMoved(_ window: PaneWindow, at screenPoint: CGPoint, manual: Bool) {
+    guard !dragCancelled, !window.traveling, !window.styleMask.contains(.fullScreen), let main = Self.main,
+      main.isVisible, let height = main.contentView?.bounds.height, let model = store.models[window.pane]
+    else { return }
+
+    let point = main.convertPoint(fromScreen: screenPoint)
+    let local: CGPoint =
+      if let canvas = store.canvas, canvas.window === main {
+        canvas.convert(point, from: nil)
+      } else {
+        CGPoint(x: point.x - store.area.minX, y: height - point.y - store.area.minY)
+      }
+
+    guard store.bounds.contains(local) else {
+      if dragging == window.pane {
+        if window.alphaValue != 1 { window.alphaValue = 1 }
+
+        draggingItem = nil
+        PaneDrag.shared.leave()
+      }
+
+      return
+    }
+
+    let item: PaneDragItem
+
+    if dragging == window.pane, let cached = draggingItem {
+      item = cached
+    } else {
+      let face = app.face(of: model)
+
+      item = PaneDragItem(pane: window.pane, title: face.title, icon: face.icon)
+      draggingItem = item
+    }
+
+    dragging = window.pane
+    PaneDrag.shared.hover(item, at: local)
+
+    let nextAlpha: CGFloat = PaneDrag.shared.drop == nil ? 1 : 0.65
+
+    if window.alphaValue != nextAlpha { window.alphaValue = nextAlpha }
+
+    watchDrag(poll: !manual)
+  }
+
+  func endManualDrag(_ window: PaneWindow) {
+    finishDrag()
+
+    if windows[window.pane] === window { placed(window) }
+  }
+
+  func finishDrag() {
+    if let dragUp { NSEvent.removeMonitor(dragUp) }
+
+    if let dragEscape { NSEvent.removeMonitor(dragEscape) }
+
+    dragUp = nil
+    dragEscape = nil
+    dragPoll?.invalidate()
+    dragPoll = nil
+
+    let cancelled = dragCancelled
+
+    dragCancelled = false
+
+    guard !cancelled, let pane = dragging else {
+      if let pane = dragging { windows[pane]?.alphaValue = 1 }
+
+      dragging = nil
+      draggingItem = nil
+      PaneDrag.shared.leave()
+
+      return
+    }
+
+    dragging = nil
+    draggingItem = nil
+    windows[pane]?.alphaValue = 1
+
+    let target = PaneDrag.shared.drop?.target
+
+    PaneDrag.shared.leave()
+
+    if let target {
+      Task {
+        if await dock(pane, to: target, keys: true) { Haptics.levelChange() }
+      }
+    }
+  }
+
+  private func dragged(_ window: PaneWindow?) {
+    let held = NSEvent.pressedMouseButtons & 1 != 0 || NSApp.currentEvent?.type == .leftMouseDragged
+
+    guard let window, held else { return }
+
+    let screenPoint: CGPoint =
+      if let current = NSApp.currentEvent, current.type == .leftMouseDragged, let currentWindow = current.window {
+        currentWindow.convertPoint(toScreen: current.locationInWindow)
+      } else {
+        NSEvent.mouseLocation
+      }
+
+    dragMoved(window, at: screenPoint, manual: false)
+  }
+
+  private func watchDrag(poll shouldPoll: Bool) {
+    if dragEscape == nil {
+      dragEscape = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+        guard let chord = KeyChord(event), chord.key == "Escape", !chord.held else { return event }
+
+        MainActor.assumeIsolated { self?.cancelDrag() }
+
+        return nil
+      }
+    }
+
+    guard shouldPoll else { return }
+
+    if dragUp == nil {
+      dragUp = NSEvent.addLocalMonitorForEvents(matching: .leftMouseUp) { [weak self] event in
+        MainActor.assumeIsolated { self?.finishDrag() }
+
+        return event
+      }
+    }
+
+    // oxlint-disable-next-line visor/comments -- WindowServer title bar drags consume leftMouseUp before local monitors
+    if dragPoll == nil {
+      let poll = Timer(timeInterval: 0.05, repeats: true) { [weak self] _ in
+        Task { @MainActor in
+          if NSEvent.pressedMouseButtons & 1 == 0, NSApp.currentEvent?.type != .leftMouseDragged {
+            self?.finishDrag()
+          }
+        }
+      }
+
+      RunLoop.main.add(poll, forMode: .common)
+      dragPoll = poll
+    }
+  }
+
+  private func cancelDrag() {
+    dragCancelled = true
+
+    if let pane = dragging { windows[pane]?.alphaValue = 1 }
+
+    dragging = nil
+    draggingItem = nil
+    PaneDrag.shared.leave()
+  }
 
   func windowDidResize(_ notification: Notification) { placed(notification.object as? PaneWindow) }
 
@@ -267,6 +446,8 @@ struct PaneWindowsAnchor: NSViewRepresentable {
 
 final class PaneWindowsAnchorView: NSView {
   private var observer: NSObjectProtocol?
+
+  isolated deinit { observer.map(NotificationCenter.default.removeObserver) }
 
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()

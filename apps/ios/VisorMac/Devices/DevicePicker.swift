@@ -26,7 +26,7 @@ struct DevicePicker: View {
     .buttonStyle(.plain)
     .fixedSize()
     .help("Choose a simulator or emulator")
-    .popover(isPresented: $open, arrowEdge: .bottom) {
+    .anchoredPopover(isPresented: $open, arrowEdge: .bottom) {
       PopoverPanel(width: PopoverWidth.rich) {
         ForEach(Array(platforms.enumerated()), id: \.element.platform) { index, group in
           if index > 0 { PopoverSeparator() }

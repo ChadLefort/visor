@@ -6,21 +6,35 @@ import VisorKit
 struct DevicePane: View {
   @Environment(AppModel.self) private var app
   @Environment(\.windowVisibility) private var window
-  let close: () -> Void
+  let model: DevicePaneModel
+  let pane: PaneID
   @State private var devices = Resource<DeviceList>()
   @AppStorage(AccountDefaults.key("devicePane.device")) private var remembered = ""
   @State private var problem: String?
 
+  private var chosenBinding: Binding<String> {
+    Binding(
+      get: { model.deviceId ?? remembered },
+      set: {
+        model.deviceId = $0.isEmpty ? nil : $0
+        remembered = $0
+      })
+  }
+
   var body: some View {
     let list = devices.value
-    let device = list.flatMap { Self.pick($0.devices, remembered) }
+    let device = list.flatMap { Self.pick($0.devices, model.deviceId ?? remembered) }
 
     VStack(spacing: 0) {
-      DeviceToolbar(list: list, device: device, chosen: $remembered, report: report, close: close)
+      if let conversation = model.conversation {
+        LinkedConversationBanner(conversation: conversation, pane: pane, kind: "device")
+      }
+
+      DeviceToolbar(list: list, device: device, chosen: chosenBinding, report: report)
 
       Divider().overlay(Palette.borderSubtle)
 
-      DeviceStage(devices: devices, device: device, chosen: $remembered, report: report, retry: load)
+      DeviceStage(devices: devices, device: device, chosen: chosenBinding, report: report, retry: load)
         .id(device?.id)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(Space.xl)
@@ -37,7 +51,10 @@ struct DevicePane: View {
     }
     .background(Palette.panel)
     .animation(DeskMotion.enter, value: problem)
-    .onChange(of: device?.id) { problem = nil }
+    .onChange(of: device?.id, initial: true) {
+      problem = nil
+      model.deviceName = device?.name
+    }
     .task(id: app.client?.server.origin) {
       while !Task.isCancelled {
         await load()
@@ -68,7 +85,6 @@ private struct DeviceToolbar: View {
   let device: Device?
   @Binding var chosen: String
   let report: (String?) -> Void
-  let close: () -> Void
   @State private var stopping = false
 
   var body: some View {
@@ -81,10 +97,10 @@ private struct DeviceToolbar: View {
 
       Spacer(minLength: Space.xs)
 
-      HStack(spacing: Space.xs) {
-        if let device, device.booted { tools(device) }
-
-        tool("Close device", "xmark", action: close)
+      if let device, device.booted {
+        HStack(spacing: Space.xs) {
+          tools(device)
+        }
       }
     }
     .padding(.horizontal, Space.lg)
@@ -108,7 +124,7 @@ private struct DeviceToolbar: View {
   private func tool(_ label: String, _ symbol: String, action: @escaping () -> Void) -> some View {
     Button(label, systemImage: symbol, action: action)
       .buttonStyle(ToolbarButtonStyle(iconOnly: true))
-      .help(label)
+      .hint(label)
   }
 
   private func send(_ device: Device, _ input: DeviceInput) {
@@ -271,7 +287,7 @@ struct DeviceMessage<Action: View>: View {
   var body: some View {
     VStack(spacing: Space.sm) {
       if working {
-        ProgressView().controlSize(.regular)
+        LoadingRing()
       } else if let symbol {
         Image(systemName: symbol).font(.system(size: 26, weight: .regular))
           .foregroundStyle(danger ? Palette.red : Palette.muted)

@@ -63,6 +63,8 @@ extension View {
         if case .layout(let layout) = outcome { changed = layout.changed ?? changed }
 
         outcomes.append(outcome)
+
+        if command.action != .list { try? await Task.sleep(for: .milliseconds(300)) }
       }
 
       guard let file = argument("paneToolAnswers"), let data = try? JSONEncoder().encode(outcomes) else { return }

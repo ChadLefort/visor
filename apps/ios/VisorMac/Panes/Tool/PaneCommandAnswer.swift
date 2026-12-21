@@ -21,8 +21,10 @@ extension PaneCommandRunner {
 
     return PanesAnswer(
       window: Host.current().localizedName ?? "Mac",
-      workspace: PanesAnswer.Workspace(id: workspace.id, name: workspace.name),
-      workspaces: store.workspaces.map { PanesAnswer.Workspace(id: $0.id, name: $0.name, panes: $0.panes.count) },
+      workspace: PanesAnswer.Workspace(id: workspace.id, name: store.tabLabel(workspace)),
+      workspaces: store.workspaces.map {
+        PanesAnswer.Workspace(id: $0.id, name: store.tabLabel($0), panes: $0.panes.count)
+      },
       panes: (docked + floating).enumerated().compactMap { at, placed in
         let (pane, frame) = placed
 
@@ -33,12 +35,15 @@ extension PaneCommandRunner {
 
         return PanesAnswer.Pane(
           id: pane, number: at + 1, kind: kind, title: title(of: model), detail: detail, frame: frame,
-          focused: floats ? store.keyed == pane : store.keyed == nil && workspace.focused == pane,
+          focused: floats
+            ? store.keyed == pane : store.keyed == nil && workspace.id == store.shownID && workspace.focused == pane,
           maximized: workspace.maximized == pane, floating: floats)
       }, changed: changed)
   }
 
   private func title(of model: PaneModel) -> String {
+    if case .rex(let rex) = model.showing { return rex.title }
+
     let pages = app.pages(in: model)
 
     if model.isPage, model.published(at: pages.count) == nil, case .conversation(let key) = pages.last,
@@ -55,6 +60,9 @@ extension PaneCommandRunner {
     case .empty: return (.empty, nil)
     case .newChat: return (.chat, nil)
     case .terminal(let terminal): return (.terminal, terminal.subtitle)
+    case .rex(let rex): return (.rex, rex.subtitle)
+    case .browser(let browser): return (.page, browser.session.shown?.address.map(PanesAnswer.address))
+    case .device(let device): return (.place, device.deviceName ?? device.deviceId)
     case .page:
       switch app.pages(in: model).last {
       case .conversation(let key): return (.conversation, key)

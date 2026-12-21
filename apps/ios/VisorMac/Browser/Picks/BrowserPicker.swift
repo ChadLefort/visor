@@ -1,6 +1,5 @@
 import AppKit
 import VisorKit
-import WebKit
 
 @Observable
 final class BrowserPicker {
@@ -10,7 +9,7 @@ final class BrowserPicker {
   private(set) var mode: Mode?
   private(set) var problem: String?
   @ObservationIgnored private var running: Task<Void, Never>?
-  @ObservationIgnored private weak var page: WKWebView?
+  @ObservationIgnored private weak var targetTab: BrowserTab?
   @ObservationIgnored private var escape: Any?
 
   init(conversation: String) { self.conversation = conversation }
@@ -24,18 +23,18 @@ final class BrowserPicker {
   func toggleElements(in tab: BrowserTab) {
     if mode != nil { return stop() }
 
-    begin(.element, in: tab) { [weak self] web in
-      while let self, !Task.isCancelled, try await self.takeOne(from: web) {}
+    begin(.element, in: tab) { [weak self] tab in
+      while let self, !Task.isCancelled, try await self.takeOne(from: tab) {}
     }
   }
 
   func capturePage(in tab: BrowserTab) {
     guard mode == nil else { return }
 
-    begin(.view, in: tab) { [weak self] web in
+    begin(.view, in: tab) { [weak self] tab in
       guard let self else { return }
 
-      self.add(try await ElementPicker.capture(web, nil))
+      self.add(try await ElementPicker.capture(tab, backendNodeID: nil))
     }
   }
 
@@ -44,27 +43,25 @@ final class BrowserPicker {
 
     running?.cancel()
 
-    if let page { ElementPicker.cancel(in: page) }
+    if let targetTab { ElementPicker.cancel(in: targetTab) }
 
     finish()
   }
 
-  private func begin(_ next: Mode, in tab: BrowserTab, work: @escaping (WKWebView) async throws -> Void) {
+  private func begin(_ next: Mode, in tab: BrowserTab, work: @escaping (BrowserTab) async throws -> Void) {
     guard room else {
       problem = Self.full
 
       return
     }
 
-    let web = tab.web
-
     mode = next
     problem = nil
-    page = web
+    targetTab = tab
     watchEscape()
     running = Task { [weak self] in
       do {
-        try await work(web)
+        try await work(tab)
       } catch {
         if !Task.isCancelled { self?.problem = "Couldn't pick from this page. \(error.localizedDescription)" }
       }
@@ -73,16 +70,16 @@ final class BrowserPicker {
     }
   }
 
-  private func takeOne(from web: WKWebView) async throws -> Bool {
+  private func takeOne(from tab: BrowserTab) async throws -> Bool {
     guard room else {
       problem = Self.full
 
       return false
     }
 
-    guard let chosen = try await ElementPicker.choose(in: web), !Task.isCancelled else { return false }
+    guard let chosen = try await ElementPicker.choose(in: tab), !Task.isCancelled else { return false }
 
-    return add(try await ElementPicker.capture(web, chosen))
+    return add(try await ElementPicker.capture(tab, backendNodeID: chosen))
   }
 
   @discardableResult
@@ -98,7 +95,7 @@ final class BrowserPicker {
 
   private func finish() {
     running = nil
-    page = nil
+    targetTab = nil
     mode = nil
 
     if let escape { NSEvent.removeMonitor(escape) }

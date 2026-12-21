@@ -45,7 +45,16 @@ final class PaneRecents {
 
 extension AppModel {
   func recent(_ route: Route, titled published: String? = nil) -> PaneRecent? {
-    guard let path = PaneRoutes.path(route), let kind = kind(of: route) else { return nil }
+    guard let path = PaneRoutes.path(route) else { return nil }
+
+    let kind: String? =
+      switch route {
+      case .editor: "File"
+      case .site: "Page"
+      default: kind(of: route)
+      }
+
+    guard let kind else { return nil }
 
     let title: String? =
       switch route {
@@ -54,10 +63,22 @@ extension AppModel {
       case .pull(let repository, let number): published ?? "\(repository) #\(number)"
       case .run(let repository, let id): published ?? "\(repository) run \(id)"
       case .server(_, let name): name
+      case .editor(_, let file): file
+      case .site(let site, _): published ?? (site.title.isEmpty ? Self.siteLabel(site) : site.title)
       default: nil
       }
 
     return title.map { PaneRecent(path: path, title: $0, kind: kind) }
+  }
+
+  private static func siteLabel(_ site: Site) -> String {
+    let raw = site.address?.absoluteString ?? site.localUrl
+
+    for prefix in ["https://", "http://"] where raw.hasPrefix(prefix) {
+      return String(raw.dropFirst(prefix.count))
+    }
+
+    return raw
   }
 }
 
@@ -67,15 +88,38 @@ extension View {
 
 private struct PaneRecentsWatch: View {
   @Environment(AppModel.self) private var app
+  @State private var recorded: [PaneID: Seen] = [:]
 
   var body: some View {
-    let title = PaneStore.shared.active.published(at: app.path.count)?.title
+    let active = PaneStore.shared.active
+    let route = app.path.last
+    let title = active.published(at: app.path.count)?.title
+    let origin = [app.server?.origin.absoluteString, app.viewing?.url].compactMap(\.self).joined(separator: " ")
+    let seen = Seen(route: route, title: title)
 
     Color.clear
-      .onChange(of: app.server?.origin.absoluteString, initial: true) { _, origin in PaneRecents.shared.load(origin) }
-      .onChange(of: Seen(route: app.path.last, title: title), initial: true) { _, seen in
-        if let recent = seen.route.flatMap({ app.recent($0, titled: seen.title) }) { PaneRecents.shared.saw(recent) }
+      .onChange(of: origin, initial: true) { _, next in
+        recorded = [:]
+        PaneRecents.shared.load(next.isEmpty ? nil : next)
       }
+      .onChange(of: Visit(pane: active.id, seen: seen), initial: true) { _, visit in
+        let live = Set(PaneStore.shared.models.keys)
+
+        recorded = recorded.filter { live.contains($0.key) }
+
+        guard recorded[visit.pane] != visit.seen else { return }
+
+        recorded[visit.pane] = visit.seen
+
+        if let recent = visit.seen.route.flatMap({ app.recent($0, titled: visit.seen.title) }) {
+          PaneRecents.shared.saw(recent)
+        }
+      }
+  }
+
+  private struct Visit: Equatable {
+    let pane: PaneID
+    let seen: Seen
   }
 
   private struct Seen: Equatable {

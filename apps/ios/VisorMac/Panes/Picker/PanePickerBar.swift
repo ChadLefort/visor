@@ -3,6 +3,7 @@ import VisorKit
 
 struct PanePickerBar: View {
   let origin: PaneModel.Origin?
+  let replacing: Bool
   let wide: Bool
   let open: () -> Void
   let cancel: () -> Void
@@ -13,7 +14,17 @@ struct PanePickerBar: View {
     let other = down ? "panes.split-right" : "panes.split-down"
 
     HStack(spacing: 14) {
-      if origin != nil {
+      if replacing {
+        HStack(spacing: 6) {
+          Image(systemName: "arrow.left.arrow.right")
+            .font(.system(size: 14))
+            .foregroundStyle(Palette.accent)
+            .accessibilityHidden(true)
+
+          Text("Change content")
+        }
+        .fixedSize()
+      } else if origin != nil {
         HStack(spacing: 6) {
           Image(systemName: down ? "rectangle.split.1x2" : "rectangle.split.2x1")
             .font(.system(size: 14))
@@ -22,13 +33,16 @@ struct PanePickerBar: View {
 
           Text(down ? "Split down" : "Split right")
         }
+        .fixedSize()
       }
 
       Spacer(minLength: 8)
 
       PaneKeyHint(title: "Open in pane", caps: KeyChord.plain("Enter").caps, run: open)
 
-      if origin != nil {
+      if replacing {
+        PaneKeyHint(title: "Cancel", caps: KeyChord.plain("Escape").caps, run: cancel)
+      } else if origin != nil {
         if wide, let chord = keys.sequences(other).first(where: { $0.count == 1 })?.first {
           PaneKeyHint(title: down ? "Split right" : "Split down", caps: chord.caps) {
             PaneStore.shared.split(down ? .right : .down)
@@ -62,18 +76,21 @@ private struct PaneKeyHint: View {
   let title: String
   let caps: [String]
   let run: () -> Void
+  @State private var hovered = false
 
   var body: some View {
     Button(action: run) {
       HStack(spacing: 6) {
-        Text(title)
+        Text(title).foregroundStyle(hovered ? Palette.text : Palette.muted)
 
-        ForEach(caps, id: \.self) { PaneKeyCap(text: $0) }
+        ForEach(caps, id: \.self) { PaneKeyCap(text: $0, tint: hovered ? Palette.text : Palette.muted) }
       }
       .contentShape(.rect)
     }
     .buttonStyle(.plain)
     .fixedSize()
+    .onHover { hovered = $0 }
+    .animation(DeskMotion.hover, value: hovered)
     .accessibilityLabel("\(title), \(caps.joined())")
   }
 }

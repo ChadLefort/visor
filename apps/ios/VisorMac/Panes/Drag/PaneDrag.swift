@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import Observation
 import SwiftUI
 import VisorKit
@@ -37,17 +38,48 @@ struct PaneDragItem: Equatable {
 
 @Observable
 final class PaneDrag {
+  struct Settling: Equatable {
+    let id: UUID
+    let item: PaneDragItem
+    let from: CGPoint
+    let to: CGPoint
+    let dropped: Bool
+  }
+
   static let shared = PaneDrag(store: .shared, app: .shared)
 
   private static let leaving = 40.0
+  private static let escapeSignature = OSType(0x5044_5247)
+  private static let escapeID: UInt32 = 1
+
+  private struct DropCache {
+    let workspaceID: String
+    let root: PaneNode
+    let maximized: PaneID?
+    let bounds: CGRect
+    let draggedPane: PaneID?
+    var index: PaneDropIndex
+    var allowed: [PaneDropTarget: Bool] = [:]
+  }
 
   private let store: PaneStore
   private let app: AppModel
   private(set) var item: PaneDragItem?
   private(set) var drop: PaneDrop?
-  private(set) var pointer: CGPoint?
+  private(set) var hasPointer = false
   private(set) var lifted: PaneDragItem?
+  private(set) var settling: Settling?
+  @ObservationIgnored private(set) var pointer: CGPoint?
+  @ObservationIgnored var onPointerMove: ((CGPoint?) -> Void)?
+  @ObservationIgnored var tabFrames: [String: CGRect] = [:]
+  @ObservationIgnored private var dropCache: DropCache?
   @ObservationIgnored private var escape: Any?
+  @ObservationIgnored private var escapeHotKey: EventHotKeyRef?
+  @ObservationIgnored private var escapeHandler: EventHandlerRef?
+  @ObservationIgnored private var resign: NSObjectProtocol?
+  @ObservationIgnored private var origin: CGPoint?
+  @ObservationIgnored private var outside = false
+  @ObservationIgnored private var settleTask: Task<Void, Never>?
   // oxlint-disable-next-line visor/comments -- SwiftUI keeps sending a gesture's changes after Escape
   /// SwiftUI keeps reporting a gesture until the button comes up, so one cancelled with Escape stays cancelled
   /// until then, and its release drops nothing.
@@ -58,21 +90,33 @@ final class PaneDrag {
     self.app = app
   }
 
-  func track(_ item: PaneDragItem, at pointer: CGPoint) {
+  isolated deinit {
+    stopSettling()
+    clear()
+  }
+
+  var isCancelled: Bool { cancelled }
+
+  func track(_ item: PaneDragItem, at pointer: CGPoint, from start: CGPoint? = nil) {
     guard !cancelled else { return }
 
-    if escape == nil {
-      escape = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-        guard KeyChord(event)?.key == "Escape" else { return event }
+    if settling != nil { stopSettling() }
 
-        MainActor.assumeIsolated { self?.cancel() }
+    if origin == nil { origin = start ?? pointer }
 
-        return nil
-      }
-    }
+    watchEscape()
 
-    self.pointer = pointer
+    setPointer(pointer)
+    updateDropTab(at: pointer)
     aim(item, at: CGPoint(x: pointer.x - store.area.minX, y: pointer.y - store.area.minY))
+
+    if item.pane != nil {
+      let far = outsideWindow(pointer) && PaneWindows.shared.room
+
+      if far, !outside { Haptics.levelChange() }
+
+      outside = far
+    }
   }
 
   // oxlint-disable-next-line visor/comments -- a pane's NSHostingView has its own global coordinate space
@@ -81,15 +125,33 @@ final class PaneDrag {
   func carry(_ item: PaneDragItem) {
     guard let canvas = store.canvas, let window = canvas.window else { return }
 
-    let at = canvas.convert(window.mouseLocationOutsideOfEventStream, from: nil)
+    let point =
+      if let current = NSApp.currentEvent, current.window === window {
+        current.locationInWindow
+      } else {
+        window.mouseLocationOutsideOfEventStream
+      }
+    let at = canvas.convert(point, from: nil)
+    let start: CGPoint? =
+      origin == nil
+      ? item.pane.flatMap { pane in
+        store.shown.frames(in: store.bounds).panes[pane].map {
+          CGPoint(x: store.area.minX + $0.midX, y: store.area.minY + $0.minY + PaneHeader.height / 2)
+        }
+      }
+      : nil
 
-    track(item, at: CGPoint(x: store.area.minX + at.x, y: store.area.minY + at.y))
+    track(item, at: CGPoint(x: store.area.minX + at.x, y: store.area.minY + at.y), from: start)
   }
 
   func lift(conversation key: String?) {
-    lifted = key.flatMap { key in
-      app.conversation(key).map { PaneDragItem(title: $0.summary, pages: app.routes(toConversation: key)) }
+    let next = key.flatMap { key in
+      app.conversation(key).map {
+        PaneDragItem(title: $0.summary.isEmpty ? $0.key : $0.summary, pages: app.routes(toConversation: key))
+      }
     }
+
+    if lifted != next { lifted = next }
 
     if lifted == nil, pointer == nil { clear() }
   }
@@ -100,53 +162,246 @@ final class PaneDrag {
     if pointer == nil { clear() }
   }
 
+  func retreat() { clear() }
+
+  func abort() {
+    if let held = item, let current = pointer, let start = origin {
+      beginSettle(item: held, from: current, to: start, dropped: false)
+    }
+
+    cancelled = false
+    clear()
+  }
+
   func release() {
     let held = cancelled ? nil : item
+    let current = pointer
+    let targetDrop = drop
+    let start = origin
 
     cancelled = false
 
-    if let held, land(held) { Haptics.levelChange() }
+    if let held {
+      switch land(held) {
+      case .docked:
+        Haptics.levelChange()
+
+        if current == nil { lifted = nil }
+
+        if let current, let lit = targetDrop?.lit {
+          let to = CGPoint(x: store.area.minX + lit.midX, y: store.area.minY + lit.midY)
+
+          beginSettle(item: held, from: current, to: to, dropped: true)
+        }
+      case .floated:
+        break
+      case .none:
+        let stillHere = held.pane.map { store.shown.panes.contains($0) } ?? true
+
+        if stillHere, let current, let start { beginSettle(item: held, from: current, to: start, dropped: false) }
+      }
+    }
 
     clear()
   }
 
-  private func land(_ item: PaneDragItem) -> Bool {
-    guard let pane = item.pane else { return drop.map { store.land(item.pages, on: $0.target) } ?? false }
+  private enum Outcome {
+    case none, docked, floated
+  }
 
-    if let drop { return store.move(pane, to: drop.target) }
+  private func land(_ item: PaneDragItem) -> Outcome {
+    guard let pane = item.pane else {
+      return drop.map { store.land(item.pages, on: $0.target) } == true ? .docked : .none
+    }
 
-    guard let pointer, !store.area.insetBy(dx: -Self.leaving, dy: -Self.leaving).contains(pointer),
-      PaneWindows.shared.room
-    else { return false }
+    if let drop { return store.move(pane, to: drop.target) ? .docked : .none }
+
+    guard let pointer, outsideWindow(pointer), PaneWindows.shared.room else { return .none }
 
     PaneWindows.shared.float(pane)
 
-    return store.floats(pane)
+    return store.floats(pane) ? .floated : .none
+  }
+
+  private func outsideWindow(_ pointer: CGPoint) -> Bool {
+    if let canvas = store.canvas, let window = canvas.window {
+      let inCanvas = CGPoint(x: pointer.x - store.area.minX, y: pointer.y - store.area.minY)
+      let inWindow = canvas.convert(inCanvas, to: nil)
+      let frame = CGRect(origin: .zero, size: window.frame.size)
+
+      return !frame.insetBy(dx: -Self.leaving, dy: -Self.leaving).contains(inWindow)
+    }
+
+    let frame = CGRect(origin: .zero, size: CGSize(width: store.area.maxX, height: store.area.maxY))
+
+    return !frame.insetBy(dx: -Self.leaving, dy: -Self.leaving).contains(pointer)
+  }
+
+  private func watchEscape() {
+    if escape == nil {
+      escape = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+        guard let chord = KeyChord(event), chord.key == "Escape", !chord.held else { return event }
+
+        MainActor.assumeIsolated { self?.cancel() }
+
+        return nil
+      }
+    }
+
+    // oxlint-disable-next-line visor/comments -- AppKit drops keyDown before sendEvent during DragGesture tracking
+    if escapeHotKey == nil, NSApp.isActive, self === Self.shared {
+      var pressed = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+      let installed = InstallEventHandler(
+        GetApplicationEventTarget(),
+        { _, event, _ in
+          var key = EventHotKeyID()
+          let read = GetEventParameter(
+            event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID), nil,
+            MemoryLayout<EventHotKeyID>.size, nil, &key)
+
+          guard read == noErr else { return OSStatus(eventNotHandledErr) }
+
+          return MainActor.assumeIsolated {
+            guard key.signature == PaneDrag.escapeSignature, key.id == PaneDrag.escapeID else {
+              return OSStatus(eventNotHandledErr)
+            }
+
+            PaneDrag.shared.cancel()
+
+            return noErr
+          }
+        }, 1, &pressed, nil, &escapeHandler)
+
+      if installed == noErr {
+        let id = EventHotKeyID(signature: Self.escapeSignature, id: Self.escapeID)
+
+        if RegisterEventHotKey(UInt32(kVK_Escape), 0, id, GetApplicationEventTarget(), 0, &escapeHotKey) != noErr {
+          if let escapeHandler { RemoveEventHandler(escapeHandler) }
+
+          escapeHandler = nil
+          escapeHotKey = nil
+        }
+      }
+    }
+
+    if resign == nil {
+      resign = NotificationCenter.default.addObserver(
+        forName: NSApplication.didResignActiveNotification, object: NSApp, queue: .main
+      ) { [weak self] _ in
+        MainActor.assumeIsolated { self?.abort() }
+      }
+    }
   }
 
   private func cancel() {
+    if let held = item, let current = pointer, let start = origin {
+      beginSettle(item: held, from: current, to: start, dropped: false)
+    }
+
     cancelled = true
     clear()
   }
 
   private func aim(_ item: PaneDragItem, at point: CGPoint) {
-    var next = PaneDrop.find(at: point, in: store.shown, bounds: store.bounds)
+    let workspace = store.shown
+    let bounds = store.bounds
+    var cache = dropCache
 
-    if let pane = item.pane, let target = next?.target, !store.canMove(pane, to: target) { next = nil }
+    if cache == nil || cache?.workspaceID != workspace.id || cache?.root != workspace.root
+      || cache?.maximized != workspace.maximized || cache?.bounds != bounds || cache?.draggedPane != item.pane
+    {
+      cache = DropCache(
+        workspaceID: workspace.id, root: workspace.root, maximized: workspace.maximized, bounds: bounds,
+        draggedPane: item.pane, index: PaneDropIndex(workspace: workspace, bounds: bounds))
+    }
+
+    var next = cache?.index.find(at: point)
+
+    if let pane = item.pane, let target = next?.target {
+      let allowed: Bool
+
+      if let cached = cache?.allowed[target] {
+        allowed = cached
+      } else {
+        allowed = store.canMove(pane, to: target)
+        cache?.allowed[target] = allowed
+      }
+
+      if !allowed { next = nil }
+    }
+
+    dropCache = cache
 
     if next?.target != drop?.target { Haptics.alignment() }
 
-    self.item = item
-    drop = next
+    if self.item != item { self.item = item }
+
+    if drop != next { drop = next }
+  }
+
+  private func setPointer(_ next: CGPoint?) {
+    pointer = next
+
+    let present = next != nil
+
+    if hasPointer != present { hasPointer = present }
+
+    onPointerMove?(next)
+  }
+
+  private func updateDropTab(at point: CGPoint) {
+    let hovered = tabFrames.first { $0.value.contains(point) }?.key
+
+    if store.dropTab != hovered { store.dropTab = hovered }
+  }
+
+  private func beginSettle(item: PaneDragItem, from: CGPoint, to: CGPoint, dropped: Bool) {
+    stopSettling()
+    settling = Settling(id: UUID(), item: item, from: from, to: to, dropped: dropped)
+
+    let ms = dropped ? 220 : 280
+
+    settleTask = Task {
+      try? await Task.sleep(for: .milliseconds(ms))
+
+      guard !Task.isCancelled else { return }
+
+      settling = nil
+    }
+  }
+
+  private func stopSettling() {
+    settleTask?.cancel()
+    settleTask = nil
+
+    if settling != nil { settling = nil }
   }
 
   private func clear() {
     if let escape { NSEvent.removeMonitor(escape) }
 
+    if let escapeHotKey { UnregisterEventHotKey(escapeHotKey) }
+
+    if let escapeHandler { RemoveEventHandler(escapeHandler) }
+
+    if let resign { NotificationCenter.default.removeObserver(resign) }
+
     escape = nil
-    item = nil
-    drop = nil
-    pointer = nil
+    escapeHotKey = nil
+    escapeHandler = nil
+    resign = nil
+    dropCache = nil
+
+    if item != nil { item = nil }
+
+    if drop != nil { drop = nil }
+
+    if pointer != nil || hasPointer { setPointer(nil) }
+
+    if store.dropTab != nil { store.dropTab = nil }
+
+    origin = nil
+    outside = false
   }
 
   #if DEBUG
@@ -155,6 +410,9 @@ final class PaneDrag {
     /// rail leaves it.
     func pose(_ place: Place, over pane: PaneID?, _ side: PaneSide) {
       guard let frame = pane.map({ store.shown.frames(in: store.bounds).panes[$0] }) ?? store.bounds else { return }
+
+      stopSettling()
+      cancelled = false
 
       let across = side.axis == .row ? frame.width : frame.height
       let depth =
@@ -169,7 +427,7 @@ final class PaneDrag {
         case .down: CGPoint(x: frame.minX + frame.width * 0.6, y: frame.maxY - depth)
         }
 
-      pointer = CGPoint(x: store.area.minX + point.x, y: store.area.minY + point.y)
+      setPointer(CGPoint(x: store.area.minX + point.x, y: store.area.minY + point.y))
       aim(PaneDragItem(place: place), at: point)
     }
   #endif

@@ -2,90 +2,36 @@ import AppKit
 import SwiftUI
 import VisorKit
 
-extension View {
-  func browserPane(_ conversation: String, offered: Bool) -> some View {
-    modifier(BrowserSidePane(conversation: conversation, offered: offered))
-  }
-}
-
-private struct BrowserSidePane: ViewModifier {
+struct BrowserPaneView: View {
   @Environment(AppModel.self) private var app
-  let conversation: String
-  let offered: Bool
-  @State private var panes = BrowserPanes.shared
-
-  func body(content: Content) -> some View {
-    let session = panes.session(conversation)
-    let shown = offered && panes.shows(conversation)
-
-    content
-      .sidePane(panes.width, shown: shown, expanded: session.expanded, label: "Browser pane width") {
-        BrowserPane(session: session) { panes.close(conversation) }
-      }
-      .onChange(of: shown) { if !shown { session.picker.stop() } }
-      #if DEBUG
-        .task {
-          guard offered, let url = BrowserLaunch.url, let client = app.client else { return }
-
-          panes.set(conversation, true)
-          session.open(url, BrowserReach(client: client, linkedHosts: app.group.hosts)) { _ in false }
-          await drivePicker(session)
-        }
-      #endif
-  }
-
-  #if DEBUG
-    // oxlint-disable-next-line visor/comments -- -browserPickTake and -browserPick are passed by the screenshot capture scripts
-    /// Picks and points for `-browserPickTake` and `-browserPick` once the page has loaded, polling, since a capture has
-    /// no pointer to wait on.
-    private func drivePicker(_ session: BrowserSession) async {
-      guard BrowserLaunch.take != nil || BrowserLaunch.hover != nil else { return }
-
-      for _ in 0..<150 {
-        if let tab = session.shown, tab.address != nil, !tab.page.loading, tab.page.progress >= 1 {
-          session.picker.toggleElements(in: tab)
-
-          if let take = BrowserLaunch.take { await point(at: take, take: true, in: tab) }
-          if let hover = BrowserLaunch.hover { await point(at: hover, take: false, in: tab) }
-
-          return
-        }
-
-        do { try await Task.sleep(for: .milliseconds(200)) } catch { return }
-      }
-    }
-
-    private func point(at selector: String, take: Bool, in tab: BrowserTab) async {
-      for _ in 0..<150 {
-        if await ElementPicker.point(at: selector, take: take, in: tab.web) { return }
-
-        do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
-      }
-    }
-  #endif
-}
-
-private struct BrowserPane: View {
-  @Environment(AppModel.self) private var app
-  let session: BrowserSession
-  let close: () -> Void
+  let model: BrowserPaneModel
+  var pane: PaneID?
   @State private var wide = true
+
+  private var session: BrowserSession { model.session }
 
   var body: some View {
     VStack(spacing: 0) {
+      if let conversation = model.conversation, let pane {
+        LinkedConversationBanner(conversation: conversation, pane: pane, kind: "browser")
+      }
+
       if let client = app.client {
         let reach = BrowserReach(client: client, linkedHosts: app.group.hosts)
 
         BrowserTabStrip(session: session, reach: reach)
 
         if let tab = session.shown {
-          BrowserBar(session: session, tab: tab, wide: wide, close: close)
+          BrowserBar(session: session, tab: tab, wide: wide)
 
           if let status = status(tab) { statusLine(status) }
 
           BrowserPage(tab: tab)
             .id(tab.id)
             .overlay(alignment: .top) { loading(tab) }
+            .clipShape(PaneLook.shape)
+            .overlay { PaneLook.shape.strokeBorder(Palette.borderSubtle) }
+            .padding([.horizontal, .bottom], Space.floatInset)
         }
       }
     }
@@ -99,17 +45,62 @@ private struct BrowserPane: View {
     .task(id: app.client?.server.origin) {
       guard let client = app.client else { return }
 
-      session.start(BrowserReach(client: client, linkedHosts: app.group.hosts))
+      model.start(BrowserReach(client: client, linkedHosts: app.group.hosts))
     }
+    .paneValue(
+      \.pageHistory,
+      session.shown.map { tab in
+        PageHistory(
+          canGoBack: tab.canGoBack, canGoForward: tab.canGoForward, back: tab.back,
+          forward: tab.forward)
+      }
+    )
     .accessibilityElement(children: .contain)
     .accessibilityLabel("Browser")
+    #if DEBUG
+      .task(id: model.conversation) {
+        guard model.conversation != nil else { return }
+
+        await drivePicker(session)
+      }
+    #endif
   }
 
   private func status(_ tab: BrowserTab) -> String? {
-    if session.picker.mode == .element { return BrowserPicker.hint }
+    if session.picker?.mode == .element { return BrowserPicker.hint }
 
-    return session.picker.problem ?? tab.page.notice
+    return session.picker?.problem ?? tab.notice
   }
+
+  #if DEBUG
+    // oxlint-disable-next-line visor/comments -- -browserPickTake and -browserPick are passed by the screenshot capture scripts
+    /// Picks and points for `-browserPickTake` and `-browserPick` once the page has loaded, polling, since a capture has
+    /// no pointer to wait on.
+    private func drivePicker(_ session: BrowserSession) async {
+      guard BrowserLaunch.take != nil || BrowserLaunch.hover != nil else { return }
+
+      for _ in 0..<150 {
+        if let tab = session.shown, tab.address != nil, !tab.loading, tab.progress >= 1 {
+          session.picker?.toggleElements(in: tab)
+
+          if let take = BrowserLaunch.take { await point(at: take, take: true, in: tab) }
+          if let hover = BrowserLaunch.hover { await point(at: hover, take: false, in: tab) }
+
+          return
+        }
+
+        do { try await Task.sleep(for: .milliseconds(200)) } catch { return }
+      }
+    }
+
+    private func point(at selector: String, take: Bool, in tab: BrowserTab) async {
+      for _ in 0..<150 {
+        if await ElementPicker.point(at: selector, take: take, in: tab) { return }
+
+        do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
+      }
+    }
+  #endif
 
   private func statusLine(_ text: String) -> some View {
     Text(text)
@@ -125,9 +116,9 @@ private struct BrowserPane: View {
 
   @ViewBuilder
   private func loading(_ tab: BrowserTab) -> some View {
-    if tab.page.loading, tab.address != nil {
+    if tab.loading, tab.address != nil {
       GeometryReader { space in
-        Capsule().fill(Palette.accent).frame(width: space.size.width * max(0.08, tab.page.progress), height: 2)
+        Capsule().fill(Palette.accent).frame(width: space.size.width * max(0.08, tab.progress), height: 2)
       }
       .frame(height: 2)
       .transition(.opacity)
@@ -144,22 +135,21 @@ private struct BrowserPage: View {
       .overlay {
         if tab.address == nil {
           BrowserStartPage { tab.open($0) }
-        } else if let problem = tab.page.problem {
+        } else if let problem = tab.problem {
           ContentUnavailableView {
             Label("Can't open the page", systemImage: "globe")
           } description: {
             Text(problem)
           } actions: {
-            Button("Try Again") { tab.page.reload() }.buttonStyle(BoardButtonStyle())
+            Button("Try Again") { tab.reload() }.buttonStyle(BoardButtonStyle())
           }
           .background(Palette.bg)
         }
       }
-      .task(id: "\(tab.address?.absoluteString ?? "") \(tab.page.loading)") {
-        guard let address = tab.address, !tab.page.loading else { return }
+      .task(id: "\(tab.address?.absoluteString ?? "") \(tab.loading)") {
+        guard let address = tab.address, !tab.loading else { return }
 
-        BrowserHistory.remember(address, title: tab.page.title)
-        await tab.loadIcon()
+        BrowserHistory.remember(address, title: tab.title)
       }
   }
 }
@@ -183,12 +173,13 @@ private struct BrowserTabStrip: View {
         .padding(.vertical, 2)
       }
       .scrollIndicators(.hidden)
+      .scrollEdgeFades(.horizontal)
 
       Button("New Tab", systemImage: "plus") { DeskMotion.panel { session.add(reach, url: nil) } }
         .labelStyle(.iconOnly)
         .buttonStyle(BarButtonStyle())
         .controlGlass(in: .circle)
-        .help("New tab")
+        .hint("New tab")
         .keyboardShortcut("t", modifiers: [.command, .option])
     }
     .padding(.horizontal, Space.sm)
@@ -231,7 +222,7 @@ private struct BrowserTabButton: View {
         .contentShape(.circle)
         .buttonStyle(.plain)
         .opacity(chosen || hovering ? 1 : 0)
-        .help("Close tab")
+        .hint("Close tab")
     }
     .padding(.leading, Space.sm)
     .padding(.trailing, 6)
@@ -272,7 +263,6 @@ private struct BrowserBar: View {
   let session: BrowserSession
   let tab: BrowserTab
   let wide: Bool
-  let close: () -> Void
   @State private var signingOut = false
 
   var body: some View {
@@ -303,27 +293,25 @@ private struct BrowserBar: View {
     .overlay(alignment: .bottom) { Divider().overlay(Palette.borderSubtle) }
     .confirmationDialog("Sign out of this browser?", isPresented: $signingOut) {
       Button("Sign Out", role: .destructive) {
-        Task {
-          await SiteWebView.forgetStorage()
-          tab.page.reload()
-        }
+        CEFRuntime.shared.clearStorage()
+        tab.reload()
       }
     } message: {
-      Text("Every site in this browser signs out, and its pages reload. Sites shares it, so it signs out there too.")
+      Text("Every site in this browser signs out, and its pages reload.")
     }
   }
 
   private var navigation: some View {
     HStack(spacing: 0) {
-      Button("Back", systemImage: "chevron.backward") { tab.page.back() }
-        .disabled(!tab.page.canGoBack)
-        .help("Back")
-      Button("Forward", systemImage: "chevron.forward") { tab.page.forward() }
-        .disabled(!tab.page.canGoForward)
-        .help("Forward")
-      Button("Reload", systemImage: "arrow.clockwise") { tab.page.reload() }
+      Button("Back", systemImage: "chevron.backward") { tab.back() }
+        .disabled(!tab.canGoBack)
+        .hint("Back")
+      Button("Forward", systemImage: "chevron.forward") { tab.forward() }
+        .disabled(!tab.canGoForward)
+        .hint("Forward")
+      Button("Reload", systemImage: "arrow.clockwise") { tab.reload() }
         .disabled(tab.address == nil)
-        .help("Reload")
+        .hint("Reload")
     }
     .buttonStyle(BarButtonStyle())
     .padding(2)
@@ -331,61 +319,60 @@ private struct BrowserBar: View {
   }
 
   private var tools: some View {
-    let picker = session.picker
-    let picking = picker.mode == .element
     let page = tab.address != nil
 
     return HStack(spacing: Space.xs) {
-      HStack(spacing: 0) {
-        Button(picking ? "Stop Picking" : "Pick an Element", systemImage: "cursorarrow.rays") {
-          picker.toggleElements(in: tab)
-        }
-        .foregroundStyle(picking ? Palette.onAccent : Palette.text)
-        .background { if picking { Capsule().fill(Palette.accent).padding(1) } }
-        .disabled(!page || picker.mode == .view)
-        .help(picking ? "Stop picking" : "Pick an element for Visor")
-        .accessibilityAddTraits(picking ? .isSelected : [])
+      if let picker = session.picker {
+        let picking = picker.mode == .element
 
-        Button("Capture the Page", systemImage: "camera") { picker.capturePage(in: tab) }
-          .disabled(!page || picker.mode != nil)
-          .help("Capture the page for Visor")
-      }
-      .buttonStyle(BarButtonStyle())
-      .padding(2)
-      .controlGlass(in: .capsule)
-
-      HStack(spacing: 0) {
-        Menu("More", systemImage: "ellipsis") {
-          if let address = tab.address {
-            Button("Open in Your Browser", systemImage: "safari") { NSWorkspace.shared.open(address) }
-            Button("Copy Address", systemImage: "link") { Clipboard.copy(address.absoluteString) }
-
-            Divider()
+        HStack(spacing: 0) {
+          Button(picking ? "Stop Picking" : "Pick an Element", systemImage: "cursorarrow.rays") {
+            picker.toggleElements(in: tab)
           }
+          .foregroundStyle(picking ? Palette.onAccent : Palette.text)
+          .background { if picking { Capsule().fill(Palette.accent).padding(1) } }
+          .disabled(!page || picker.mode == .view)
+          .hint(picking ? "Stop picking" : "Pick an element")
+          .accessibilityAddTraits(picking ? .isSelected : [])
 
-          Button("Sign Out of This Browser…", systemImage: "rectangle.portrait.and.arrow.right") { signingOut = true }
+          Button("Capture the Page", systemImage: "camera") { picker.capturePage(in: tab) }
+            .disabled(!page || picker.mode != nil)
+            .hint("Capture the page")
         }
-        .menuStyle(.button)
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .help("More")
-
-        Button(
-          session.expanded ? "Collapse Browser" : "Expand Browser",
-          systemImage: session.expanded
-            ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right"
-        ) {
-          session.expanded.toggle()
-        }
-        .help(session.expanded ? "Collapse browser" : "Expand browser")
-
-        Button("Close Browser", systemImage: "xmark", action: close)
-          .help("Close browser")
+        .buttonStyle(BarButtonStyle())
+        .padding(2)
+        .controlGlass(in: .capsule)
       }
+
+      Menu("More", systemImage: "ellipsis") {
+        if let address = tab.address {
+          Button("Open in Your Browser", systemImage: "safari") { NSWorkspace.shared.open(address) }
+          Button("Copy Address", systemImage: "link") { Clipboard.copy(address.absoluteString) }
+
+          Divider()
+        }
+
+        Button("Sign Out of This Browser…", systemImage: "rectangle.portrait.and.arrow.right") { signingOut = true }
+      }
+      .menuStyle(.button)
+      .menuIndicator(.hidden)
+      .fixedSize()
       .buttonStyle(BarButtonStyle())
       .padding(2)
       .controlGlass(in: .capsule)
+      .hint("More")
     }
+  }
+}
+
+struct BarButtonStyle: ButtonStyle {
+  @Environment(\.isEnabled) private var enabled
+
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .frame(width: 40, height: 34)
+      .opacity(enabled ? (configuration.isPressed ? 0.6 : 1) : 0.35)
+      .contentShape(.capsule)
   }
 }
 
@@ -414,17 +401,17 @@ private struct BrowserAddress: View {
             tab.open(url)
             focused = false
           } else {
-            tab.page.notice = "That isn't a web address."
+            tab.notice = "That isn't a web address."
           }
         }
-        .onExitCommand {
-          focused = false
-          typed = tab.address?.absoluteString ?? ""
-        }
+        .onExitCommand(perform: leave)
+
+      VimFieldBadge(focused: focused)
     }
     .padding(.horizontal, Space.sm)
     .frame(maxWidth: .infinity, minHeight: 36)
     .controlGlass(in: .capsule)
+    .vimFieldChrome(focused: focused, in: Capsule(), badge: nil, onLeave: leave)
     .onChange(of: tab.address, initial: true) { _, address in
       if !focused { typed = address?.absoluteString ?? "" }
     }
@@ -433,6 +420,11 @@ private struct BrowserAddress: View {
       Button("Go to Address") { focused = true }.keyboardShortcut("l", modifiers: .command).hidden()
     }
     .accessibilityLabel("Browser address")
+  }
+
+  private func leave() {
+    focused = false
+    typed = tab.address?.absoluteString ?? ""
   }
 
   private var suggestions: [(title: String, url: String)] {

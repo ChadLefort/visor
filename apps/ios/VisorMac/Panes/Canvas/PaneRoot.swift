@@ -4,6 +4,18 @@ import VisorKit
 enum PaneLook {
   static let radius = 14.0
   static let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+
+  static func ring(active: Bool, strong: Bool) -> Color { Palette.accent.opacity(strong ? 1 : active ? 0.6 : 0.3) }
+
+  static func fill(floating: Bool) -> Color { floating ? .clear : Palette.bg }
+
+  static func sidebarWidth(in paneWidth: Double?) -> CGFloat {
+    let rail = PlaceRail.width + SidebarView.panelInset
+    let least = SidebarLimits.shared.navigation.min - rail
+    let ideal = SidebarLimits.shared.navigation.default - rail
+
+    return min(ideal, max(least, ((paneWidth ?? 640) * 0.36).rounded()))
+  }
 }
 
 struct PaneRoot: View {
@@ -11,44 +23,64 @@ struct PaneRoot: View {
   @Environment(AppModel.self) private var app
   @State private var hovering = false
   @State private var width: Double?
+  @State private var measured = WidthBox()
 
   var body: some View {
+    #if DEBUG
+      let _ = PaneMotionProbe.shared.bump("paneRoot")
+    #endif
     let store = PaneStore.shared
     let floating = store.floats(model.id)
     let focused = store.leads(model.id)
+    let dragging = !floating && PaneDrag.shared.item?.pane == model.id
     let radius = floating ? 0 : PaneLook.radius
     let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+    let paneWidth =
+      width ?? (floating ? nil : store.shown.frames(in: store.bounds).panes[model.id].map { Double($0.width) })
 
     VStack(spacing: 0) {
-      if !floating { PaneHeader(model: model, focused: focused, pointed: pointed(store)) }
+      if !floating, !(focused && Keyboard.shared.focusing) {
+        PaneHeader(model: model, focused: focused, pointed: pointed(store))
+      }
 
-      PaneBody(model: model, focused: focused)
+      PaneBody(model: model, focused: focused, floating: floating)
         .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
+        .followsHistorySwipe(pane: model.id)
         .clipped()
     }
     .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
-    .windowSurface(floating ? .clear : Palette.panel, in: shape)
+    .windowSurface(PaneLook.fill(floating: floating), in: shape)
     .clipShape(shape)
     .overlay {
-      if !floating { PaneEdge(focused: focused) }
+      if !floating { PaneEdge(focused: focused, jumped: store.vimJumped == model.id) }
     }
+    .vimFocusRing(!floating && VimFocus.shared.showsPaneBodyRing(for: .pane(model.id)), in: shape)
     .paneWindow(model, floating: floating)
     .overlay { PanePulseEdge(pane: model.id, radius: radius) }
+    .vimArea(.pane(model.id), dims: !floating)
+    .opacity(dragging ? 0.4 : 1)
+    .animation(DeskMotion.hover, value: dragging)
     .onHover { hovering = $0 }
     .onGeometryChange(for: Double.self) {
       $0.size.width
     } action: {
-      width = $0
+      measured.value = $0
+
+      if !PaneStore.shared.isResizingDivider, width != $0 { width = $0 }
+    }
+    .onChange(of: PaneDividerOverlay.shared.resizeRevision) {
+      if let latest = measured.value, width != latest { width = latest }
     }
     .onChange(of: History.Spot(place: app.place(in: model), path: app.pages(in: model)), initial: true) { _, spot in
       if model.isPage { model.history.saw(spot) }
     }
-    .environment(\.paneWidth, width)
+    .environment(\.paneWidth, paneWidth)
     .environment(\.paneModel, model)
     .environment(\.paneFocused, focused)
     .accessibilityElement(children: .contain)
     .accessibilityLabel(label(store))
     .accessibilityAddTraits(focused ? .isSelected : [])
+    .modifier(FloatingPictureHost(floating: floating))
   }
 
   private func pointed(_ store: PaneStore) -> Bool {
@@ -68,78 +100,167 @@ struct PaneRoot: View {
   }
 }
 
+extension View {
+  // oxlint-disable-next-line visor/comments -- AppKit backs an inspector column with Liquid Glass of its own
+  /// AppKit backs an inspector column with glass of its own, so the column paints the surface it stands on: the
+  /// window's backdrop, and inside a pane the pane's fill over it.
+  func inspectorSurface() -> some View { modifier(InspectorSurface()) }
+}
+
+private struct InspectorSurface: ViewModifier {
+  @Environment(\.paneModel) private var pane
+
+  func body(content: Content) -> some View {
+    let floating = pane.map { PaneStore.shared.floats($0.id) } ?? true
+
+    content.background {
+      WindowBackdrop()
+        .overlay { Color.clear.windowSurface(PaneLook.fill(floating: floating), in: .rect) }
+        .ignoresSafeArea()
+    }
+  }
+}
+
+private final class WidthBox {
+  var value: Double?
+}
+
 private struct PaneEdge: View {
   let focused: Bool
+  let jumped: Bool
   @Environment(\.appearsActive) private var active
   @Environment(\.colorSchemeContrast) private var contrast
+  @Environment(\.accessibilityReduceMotion) private var still
 
   var body: some View {
-    let strong = contrast == .increased
+    let strong = contrast == .increased || jumped
+    let hidden = PaneDividerOverlay.shared.suppressesEdge
 
     ZStack {
-      PaneLook.shape.strokeBorder(edge(strong), lineWidth: focused && strong ? 1.5 : 1)
+      PaneLook.shape.strokeBorder(edge(strong), lineWidth: (focused && strong) || jumped ? 1.5 : 1)
 
       if focused, active, !strong {
         PaneLook.shape.inset(by: 1).strokeBorder(Palette.accent.opacity(0.4), lineWidth: 0.5)
       }
     }
-    .animation(DeskMotion.hover, value: focused)
+    .opacity(hidden ? 0 : 1)
+    .animation(still ? nil : DeskMotion.hover, value: focused)
+    .animation(still ? nil : DeskMotion.hover, value: jumped)
     .allowsHitTesting(false)
   }
 
   private func edge(_ strong: Bool) -> Color {
+    if jumped { return Palette.accent }
+
     guard focused else { return Palette.text.opacity(strong ? 0.2 : 0.07) }
 
-    return Palette.accent.opacity(strong ? 1 : active ? 0.6 : 0.3)
+    return PaneLook.ring(active: active, strong: strong)
   }
 }
 
 private struct PaneBody: View {
   let model: PaneModel
   let focused: Bool
+  let floating: Bool
 
   var body: some View {
+    let replacing = model.replacing
+
+    ZStack {
+      content(active: focused && !replacing)
+        .opacity(replacing ? 0 : 1)
+        .allowsHitTesting(!replacing)
+        .accessibilityHidden(replacing)
+
+      if replacing {
+        PanePicker(model: model, focused: true)
+          .onChange(of: focused) { _, now in
+            if !now { PaneStore.shared.keepContent(model.id) }
+          }
+      }
+    }
+  }
+
+  @ViewBuilder
+  private func content(active: Bool) -> some View {
     switch model.showing {
     case .empty: PanePicker(model: model, focused: focused)
-    case .newChat: PaneNewChat(model: model, focused: focused)
-    case .terminal(let terminal): TerminalPane(model: terminal, active: focused)
-    case .page: PanePage(model: model)
+    case .newChat: PaneNewChat(model: model, focused: active)
+    case .terminal(let terminal): TerminalPane(model: terminal, active: active)
+    case .rex(let rex): RexWindowPaneView(model: rex, pane: model, active: active)
+    case .browser(let browser): BrowserPaneView(model: browser, pane: model.id)
+    case .device(let device): DevicePane(model: device, pane: model.id)
+    case .page: PanePage(model: model, floating: floating)
     }
   }
 }
 
 private struct PanePage: View {
   let model: PaneModel
+  let floating: Bool
   @Environment(AppModel.self) private var app
+  @Environment(\.paneWidth) private var paneWidth
 
   var body: some View {
     let navigation = model.navigation
     let place = navigation.shown(among: app.tabs)
+    let stack = navigation.paths[place] ?? []
 
     NavigationStack(path: path(of: place, in: navigation)) {
       Group {
         if let root = place.path.first { RouteScreen(route: root) } else { HomeView() }
       }
+      .opacity(stack.isEmpty ? 1 : 0)
+      .allowsHitTesting(stack.isEmpty)
+      .accessibilityHidden(!stack.isEmpty)
+      .environment(\.vimCovered, !stack.isEmpty)
       .navigationDestination(for: Route.self) { route in
-        RouteScreen(route: route)
+        let top = stack.last == route
+
+        screen(route)
+          .opacity(top ? 1 : 0)
+          .allowsHitTesting(top)
+          .accessibilityHidden(!top)
+          .environment(\.vimCovered, !top)
           .environment(\.paneDepth, (navigation.paths[place]?.firstIndex(of: route) ?? 0) + 1)
-          // oxlint-disable-next-line visor/comments -- a pushed SwiftUI destination is drawn with no background of its own
-          // A pushed page is drawn over the one under it with nothing behind it, so it takes the pane's surface.
-          .background { Color.clear.windowSurface(Palette.panel, in: Rectangle()) }
           .navigationBarBackButtonHidden()
       }
     }
     .id("\(app.server?.origin.absoluteString ?? "") \(place.rawValue)")
-    .scrollEdgeEffectStyle(.soft, for: .top)
+  }
+
+  @ViewBuilder
+  private func screen(_ route: Route) -> some View {
+    if route == .settings, !PaneStore.shared.ownsSidebar(model) {
+      HStack(spacing: 0) {
+        SettingsSidebar()
+          .padding(.horizontal, Space.xs)
+          .padding(.top, Space.sm)
+          .frame(width: PaneLook.sidebarWidth(in: paneWidth))
+          .windowSurface(Palette.named("sidebar"), in: .rect)
+
+        Rectangle().fill(Palette.borderSubtle).frame(width: 1)
+
+        RouteScreen(route: route)
+      }
+    } else {
+      RouteScreen(route: route)
+    }
   }
 
   // oxlint-disable-next-line visor/comments -- a replaced SwiftUI NavigationStack clears its path binding on the way out
-  /// A stack that is replaced when its pane changes place clears its path as it goes, which that place keeps.
+  /// A stack that is replaced when its pane changes place, leaves pane mode or floats clears its path as it goes,
+  /// which the pane keeps.
   private func path(of place: Place, in navigation: Navigation) -> Binding<[Route]> {
     Binding {
       navigation.paths[place] ?? []
     } set: {
-      if navigation.shown(among: app.tabs) == place { navigation.paths[place] = $0 }
+      let store = PaneStore.shared
+      let live =
+        store.models[model.id] === model && store.floats(model.id) == floating
+        && (floating || (store.chrome && store.shown.panes.contains(model.id)))
+
+      if live, navigation.shown(among: app.tabs) == place { navigation.paths[place] = $0 }
     }
   }
 }

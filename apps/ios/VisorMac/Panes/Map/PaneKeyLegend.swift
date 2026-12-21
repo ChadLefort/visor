@@ -24,45 +24,26 @@ struct PaneKeyLegend: View {
     .foregroundStyle(Palette.muted)
   }
 
-  private static func entries(_ keys: KeyMap) -> [(keys: String, label: String)] {
-    let one: [(String, String)] = [
-      ("panes.split-right", "Split right"), ("panes.split-down", "Split down"), ("panes.close", "Close pane"),
+  static func entries(_ keys: KeyMap) -> [(keys: String, label: String)] {
+    let toggle = keys.labels("panes.map").first ?? "`"
+
+    return [
+      ("1–\(PaneLimits.shared.panes)", "Jump to pane"),
+      ("h j k l · arrows", "Move selection"),
+      ("↵", "Focus pane"),
+      ("n", "Split right"),
+      ("N", "Split down"),
+      ("d", "Close"),
+      ("m", "Maximize"),
+      ("f", "Float or dock"),
+      ("r", "Change content"),
+      ("w", "New tab"),
+      ("\(toggle) · Esc", "Close map"),
     ]
-    let more: [(String, String)] = [
-      ("panes.maximize", "Maximize pane"), ("panes.new-workspace", "New workspace"), ("panes.map", "This map"),
-    ]
-    let steps = ["panes.previous", "panes.next"].compactMap { keys.labels($0).first }
-    let arrows = ["left", "right", "up", "down"].compactMap { chord("panes.focus-\($0)", keys) }
-    let numbers = (1...PaneLimits.shared.panes).compactMap { chord("panes.go-\($0)", keys) }
-    var entries = one.compactMap { id, label in keys.labels(id).first.map { ($0, label) } }
-
-    if steps.count == 2 { entries.append((steps.joined(separator: " "), "Previous, next")) }
-
-    if arrows.count == 4, let held = sharedHeld(arrows), arrows.allSatisfy({ $0.key.hasPrefix("Arrow") }) {
-      entries.append(("\(held) arrows", "Move focus"))
-    }
-
-    if numbers.count == PaneLimits.shared.panes, let held = sharedHeld(numbers),
-      numbers.map(\.key) == (1...numbers.count).map(String.init)
-    {
-      entries.append(("\(held)1 to \(numbers.count)", "Go to pane"))
-    }
-
-    return entries + more.compactMap { id, label in keys.labels(id).first.map { ($0, label) } }
-  }
-
-  private static func chord(_ id: String, _ keys: KeyMap) -> KeyChord? {
-    keys.sequences(id).first { $0.count == 1 }?.first
-  }
-
-  private static func sharedHeld(_ chords: [KeyChord]) -> String? {
-    let held = Set(chords.map { $0.caps.dropLast().joined() })
-
-    return held.count == 1 ? held.first : nil
   }
 }
 
-private struct PaneLegendFlow: Layout {
+struct PaneLegendFlow: Layout {
   let across: Double
   let down: Double
 

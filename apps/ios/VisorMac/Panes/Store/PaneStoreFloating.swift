@@ -24,16 +24,19 @@ extension PaneStore {
     return true
   }
 
-  func canDock(_ pane: PaneID, _ side: PaneSide = .right) -> Bool {
-    if case .empty? = models[shown.focused]?.showing { return true }
-
-    return shown.splitting(shown.focused, side, new: pane, in: bounds) != nil
+  func canDock(_ pane: PaneID, to target: PaneDropTarget) -> Bool {
+    switch target {
+    case .beside(let beside, let side): shown.splitting(beside, side, new: pane, in: bounds) != nil
+    case .along(let side): shown.splittingRoot(side, new: pane, in: bounds) != nil
+    case .onto(let onto): shown.panes.contains(onto)
+    }
   }
 
   func dock(_ pane: PaneID, _ target: PaneDropTarget? = nil, focusing: Bool = true) -> Bool {
     guard let at = floating.firstIndex(where: { $0.pane == pane }) else { return false }
 
     let before = shown.focused
+    var swapped: PaneID?
 
     switch target {
     case .beside(let beside, let side)?:
@@ -45,26 +48,49 @@ extension PaneStore {
 
       set(next)
     case .onto(let onto)?:
+      guard shown.panes.contains(onto) else { return false }
+
       update { $0.replace(onto, with: pane) }
-      forget([onto])
+
+      if case .empty? = models[onto]?.showing {
+        forget([onto])
+      } else {
+        swapped = onto
+      }
     case nil:
       if let waiting = models[before], case .empty = waiting.showing {
         update { $0.replace(before, with: pane) }
         forget([before])
-      } else if let next = shown.splitting(before, .right, new: pane, in: bounds) {
+      } else if let next = dockRoom(for: pane, beside: before) {
         set(next)
       } else {
         return false
       }
     }
 
-    floating.remove(at: at)
+    if let swapped {
+      floating[at] = FloatingPane(pane: swapped, frame: floating[at].frame)
+    } else {
+      floating.remove(at: at)
+    }
 
     if keyed == pane { keyed = nil }
 
     if focusing || !shown.panes.contains(before) { focus(pane) } else { focus(before, keys: false) }
 
     return true
+  }
+
+  private func dockRoom(for pane: PaneID, beside before: PaneID) -> PaneWorkspace? {
+    let workspace = shown
+    let room = bounds
+    let frames = workspace.frames(in: room).panes
+    let area = { (id: PaneID) in (frames[id]?.width ?? 0) * (frames[id]?.height ?? 0) }
+    let others = workspace.panes.filter { $0 != before }.sorted { area($0) > area($1) }
+    let spots = ([before] + others).flatMap { [($0, PaneSide.right), ($0, .down)] }
+
+    return spots.lazy.compactMap { workspace.splitting($0.0, $0.1, new: pane, in: room) }.first
+      ?? [PaneSide.right, .down].lazy.compactMap { workspace.splittingRoot($0, new: pane, in: room) }.first
   }
 
   func closeFloating(_ pane: PaneID) {

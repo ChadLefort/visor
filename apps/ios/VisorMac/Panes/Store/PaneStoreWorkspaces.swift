@@ -2,13 +2,11 @@ import AppKit
 import VisorKit
 
 extension PaneStore {
-  func newWorkspace(showing: Bool = true) -> PaneID? {
+  func newTab(showing: Bool = true) -> PaneID? {
     guard workspaces.count < PaneLimits.shared.workspaces else { return nil }
 
     let model = PaneModel(showing: .empty)
-    let taken = Set(workspaces.map(\.name))
-    let name = (1...workspaces.count + 1).map(String.init).first { !taken.contains($0) } ?? ""
-    let workspace = PaneWorkspace(name: name, pane: model.id)
+    let workspace = PaneWorkspace(pane: model.id)
 
     models[model.id] = model
     workspaces.append(workspace)
@@ -33,7 +31,7 @@ extension PaneStore {
       models[copy.id] = copy
     }
 
-    let name = String("\(source.name) copy".prefix(PaneLimits.shared.workspaceName))
+    let name = source.name.isEmpty ? "" : "\(source.name) copy"
     let root = Self.copied(source.root, copies)
 
     guard let made = PaneWorkspace(name: name, root: root, focused: copies[source.focused]) else {
@@ -49,16 +47,20 @@ extension PaneStore {
 
     canvas?.rememberKeys()
     shownID = workspace
-    focus(shown.focused)
+    focus(shown.focused, keys: !PaneMap.shared.open)
   }
 
-  func stepWorkspace(_ by: Int) {
+  func showTab(_ number: Int) {
+    if workspaces.indices.contains(number - 1) { show(workspaces[number - 1].id) }
+  }
+
+  func stepTab(_ by: Int) {
     guard workspaces.count > 1, let at = workspaces.firstIndex(where: { $0.id == shownID }) else { return }
 
     show(workspaces[(at + by + workspaces.count) % workspaces.count].id)
   }
 
-  func closeWorkspace(_ workspace: String, endingProgram: Bool = false) {
+  func closeTab(_ workspace: String, endingProgram: Bool = false) {
     guard workspaces.count > 1, let at = workspaces.firstIndex(where: { $0.id == workspace }) else {
       return NSSound.beep()
     }
@@ -78,16 +80,76 @@ extension PaneStore {
     focus(shown.focused)
   }
 
-  func closeOtherWorkspaces(_ workspace: String) {
-    for other in workspaces.map(\.id) where other != workspace { closeWorkspace(other) }
+  func closeOtherTabs(_ workspace: String, endingProgram: Bool = false) {
+    let others = workspaces.filter { $0.id != workspace }
+
+    guard !others.isEmpty else { return NSSound.beep() }
+
+    let panes = others.flatMap(\.panes)
+
+    guard endingProgram || !asks(.otherWorkspaces(workspace), about: panes, at: shown.focused) else { return }
+
+    closing = nil
+
+    for other in others {
+      for pane in other.panes { remember(pane, of: other) }
+
+      drop(other.panes)
+    }
+
+    workspaces.removeAll { $0.id != workspace }
+    shownID = workspace
+    focus(shown.focused)
   }
 
-  func rename(_ workspace: String, to name: String) {
-    let name = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(PaneLimits.shared.workspaceName))
+  func renameTab(_ workspace: String, to name: String) {
+    guard let at = workspaces.firstIndex(where: { $0.id == workspace }) else { return }
 
-    guard !name.isEmpty, let at = workspaces.firstIndex(where: { $0.id == workspace }) else { return }
+    let name = PaneWorkspace.ownName(name)
 
-    workspaces[at].name = name
+    workspaces[at].name = name == automaticName(of: PaneOutline.Tab(workspaces[at])) ? "" : name
+  }
+
+  func moveTab(_ workspace: String, by: Int) {
+    guard let at = workspaces.firstIndex(where: { $0.id == workspace }), workspaces.indices.contains(at + by) else {
+      return
+    }
+
+    workspaces.swapAt(at, at + by)
+  }
+
+  func tabNumber(_ workspace: String) -> Int? { outline.tabs.firstIndex { $0.id == workspace }.map { $0 + 1 } }
+
+  func tabName(_ workspace: PaneWorkspace) -> String { tabName(PaneOutline.Tab(workspace)) }
+
+  func tabLabel(_ workspace: PaneWorkspace) -> String { tabLabel(PaneOutline.Tab(workspace)) }
+
+  func tabLabel(_ tab: PaneOutline.Tab) -> String {
+    let more = tab.panes.count > 1 ? "+\(tab.panes.count - 1)" : nil
+
+    return [tabNumber(tab.id).map(String.init), tabName(tab), more].compactMap(\.self).joined(separator: " ")
+  }
+
+  private func tabName(_ tab: PaneOutline.Tab) -> String { tab.name.isEmpty ? automaticName(of: tab) : tab.name }
+
+  private func automaticName(of tab: PaneOutline.Tab) -> String {
+    (tab.maximized ?? tab.panes.first).flatMap { models[$0] }.map(automaticName) ?? "New tab"
+  }
+
+  private func automaticName(of model: PaneModel) -> String {
+    let face = app.face(of: model)
+
+    switch model.showing {
+    case .rex(let rex): return "Rex · \(rex.sessionName)"
+    case .page:
+      let place = app.place(in: model)
+      let title = model.steadyTitle ?? face.title
+
+      guard app.pages(in: model).isEmpty else { return title }
+
+      return title == place.title ? place.title : "\(place.title) · \(title)"
+    default: return face.title
+    }
   }
 
   func arrange(_ order: [String]) {
@@ -124,7 +186,13 @@ extension PaneStore {
     floating = layout.floating
     keyed = nil
 
-    if alone { Task { self.focus(self.shown.focused) } } else { focus(shown.focused) }
+    if alone && chrome {
+      if let model = models[shown.focused] { activate(model) }
+
+      Task { self.focus(self.shown.focused) }
+    } else {
+      focus(shown.focused)
+    }
 
     return true
   }
@@ -136,7 +204,7 @@ extension PaneStore {
     navigation.paths = app.paths
 
     let first = PaneModel(navigation: navigation, showing: .page)
-    let workspace = PaneWorkspace(name: "1", pane: first.id)
+    let workspace = PaneWorkspace(pane: first.id)
 
     _ = adopt(PaneLayout(workspaces: [workspace], shown: workspace.id, contents: [:]), models: [first.id: first])
   }
@@ -144,6 +212,7 @@ extension PaneStore {
   func leave() {
     for model in models.values { model.end() }
 
+    restoredOrigin = nil
     reset()
   }
 
@@ -170,7 +239,7 @@ extension PaneStore {
   private func missing(_ model: PaneModel) -> String? {
     let place = model.navigation.tab
 
-    if !app.tabs.contains(place), place != .home { return "\(place.title) is turned off." }
+    if place != .home, !place.reachable(app.live.rail, gh: true) { return "\(place.title) is turned off." }
 
     if case .conversation(let key) = model.navigation.paths[place]?.last, app.conversation(key) == nil {
       return "That chat was deleted."
@@ -182,10 +251,15 @@ extension PaneStore {
 
 extension PaneContent {
   fileprivate var fresh: PaneContent {
-    if case .terminal(_, let folder, let fontSize) = self {
+    switch self {
+    case .terminal(_, let folder, let fontSize):
       return .terminal(shell: "", folder: folder, fontSize: fontSize)
+    case .browser(_, let urls, let active):
+      return .browser(conversation: nil, urls: urls, active: active)
+    case .device(_, let deviceId):
+      return .device(conversation: nil, deviceId: deviceId)
+    default:
+      return self
     }
-
-    return self
   }
 }

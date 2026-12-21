@@ -2,7 +2,7 @@ import SwiftUI
 import VisorKit
 
 enum PanePick: String, CaseIterable, Identifiable {
-  case chat, terminal, work, todos, calendar, jira, code, sites, github, servers
+  case chat, terminal, work, todos, calendar, jira, code, sites, device, github, servers
 
   var id: String { rawValue }
 
@@ -12,6 +12,7 @@ enum PanePick: String, CaseIterable, Identifiable {
     switch self {
     case .chat: "New chat"
     case .terminal: "Terminal"
+    case .device: "Simulator"
     default: place?.title ?? ""
     }
   }
@@ -20,12 +21,13 @@ enum PanePick: String, CaseIterable, Identifiable {
     switch self {
     case .chat: Image(systemName: "bubble.left")
     case .terminal: Image(systemName: "terminal")
+    case .device: Image(systemName: "iphone")
     default: place?.paneIcon ?? Image(systemName: "questionmark")
     }
   }
 
-  var digit: String {
-    let at = Self.allCases.firstIndex(of: self) ?? 0
+  var digit: String? {
+    guard let at = Self.allCases.firstIndex(of: self), at < 10 else { return nil }
 
     return "\((at + 1) % 10)"
   }

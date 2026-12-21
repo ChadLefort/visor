@@ -6,14 +6,22 @@ import VisorKit
 final class PaneWindow: NSWindow {
   let pane: PaneID
   private(set) var traveling = false
+  private(set) var manualDragging = false
   var afterFullScreen: (() -> Void)?
   private var travel: Travel?
   private var link: CADisplayLink?
+  private var titleDrag: TitleDrag?
 
   private struct Travel {
-    let from: CGRect
-    let to: CGRect
-    let started: CFTimeInterval
+    let from: CGPoint
+    let to: CGPoint
+    var started: CFTimeInterval?
+  }
+
+  private struct TitleDrag {
+    let startScreen: CGPoint
+    let startOrigin: CGPoint
+    var moved = false
   }
 
   init(pane: PaneID, page: NSView, level: NSWindow.Level) {
@@ -35,29 +43,36 @@ final class PaneWindow: NSWindow {
     contentView = page
   }
 
-  func travel(to frame: CGRect, animated: Bool) {
+  func travel(to destination: CGPoint) {
     arrive()
-
-    guard animated, frame != self.frame else { return setFrame(frame, display: true) }
-
     traveling = true
-    travel = Travel(from: self.frame, to: frame, started: CACurrentMediaTime())
+    travel = Travel(from: frame.origin, to: destination, started: nil)
     link = displayLink(target: self, selector: #selector(step))
     link?.add(to: .main, forMode: .common)
   }
 
-  @objc private func step() {
-    guard let travel else { return }
+  @objc private func step(_ displayLink: CADisplayLink) {
+    guard var travel else { return }
 
-    let part = min((CACurrentMediaTime() - travel.started) / DeskMotion.panelDuration, 1)
+    let start = travel.started ?? displayLink.timestamp
+
+    if travel.started == nil {
+      travel.started = start
+      self.travel = travel
+    }
+
+    let elapsed = max(0, displayLink.timestamp - start)
+    let part = min(elapsed / DeskMotion.panelDuration, 1)
     let eased = DeskMotion.panelCurve.value(at: part)
-    let (from, to) = (travel.from, travel.to)
+    let next = CGPoint(
+      x: (travel.from.x + (travel.to.x - travel.from.x) * eased).rounded(),
+      y: (travel.from.y + (travel.to.y - travel.from.y) * eased).rounded())
 
-    setFrame(
-      CGRect(
-        x: from.minX + (to.minX - from.minX) * eased, y: from.minY + (to.minY - from.minY) * eased,
-        width: from.width + (to.width - from.width) * eased, height: from.height + (to.height - from.height) * eased),
-      display: true)
+    if frame.origin != next { setFrameOrigin(next) }
+
+    let alpha = min(CGFloat(elapsed / DeskMotion.fast), 1)
+
+    if abs(alphaValue - alpha) > 0.005 { alphaValue = alpha }
 
     if part >= 1 { arrive() }
   }
@@ -65,12 +80,121 @@ final class PaneWindow: NSWindow {
   private func arrive() {
     link?.invalidate()
     link = nil
+
+    let destination = travel?.to
+
     travel = nil
     traveling = false
+
+    if alphaValue != 1 { alphaValue = 1 }
+
+    if let destination, frame.origin != destination { setFrameOrigin(destination) }
+  }
+
+  func beginTitleDrag(with event: NSEvent) {
+    guard !traveling, !styleMask.contains(.fullScreen) else { return }
+
+    titleDrag = TitleDrag(startScreen: Self.screenPoint(of: event, in: self), startOrigin: frame.origin)
+  }
+
+  func clearTitleDrag() {
+    titleDrag = nil
+    manualDragging = false
+  }
+
+  override func sendEvent(_ event: NSEvent) {
+    switch event.type {
+    case .leftMouseDown:
+      if canDragTitlebar(at: event) {
+        beginTitleDrag(with: event)
+      } else {
+        titleDrag = nil
+      }
+
+      super.sendEvent(event)
+    case .leftMouseDragged:
+      if var drag = titleDrag {
+        let point = Self.screenPoint(of: event, in: self)
+        let dx = point.x - drag.startScreen.x
+        let dy = point.y - drag.startScreen.y
+
+        if !drag.moved, hypot(dx, dy) >= 3 { drag.moved = true }
+
+        titleDrag = drag
+
+        if drag.moved {
+          manualDragging = true
+          setFrameOrigin(CGPoint(x: (drag.startOrigin.x + dx).rounded(), y: (drag.startOrigin.y + dy).rounded()))
+          PaneWindows.shared.dragMoved(self, at: point, manual: true)
+
+          return
+        }
+      }
+
+      super.sendEvent(event)
+    case .leftMouseUp:
+      if let drag = titleDrag {
+        titleDrag = nil
+
+        if drag.moved {
+          manualDragging = false
+          PaneWindows.shared.endManualDrag(self)
+
+          return
+        }
+      }
+
+      manualDragging = false
+      super.sendEvent(event)
+    default:
+      super.sendEvent(event)
+    }
   }
 
   override func close() {
+    titleDrag = nil
+    manualDragging = false
     arrive()
     super.close()
+  }
+
+  private func canDragTitlebar(at event: NSEvent) -> Bool {
+    guard !traveling, !styleMask.contains(.fullScreen) else { return false }
+
+    let bar = max(frame.height - contentLayoutRect.maxY, 52)
+
+    guard event.locationInWindow.y >= frame.height - bar else { return false }
+
+    guard let hit = contentView?.superview?.hitTest(event.locationInWindow) else { return true }
+
+    var view: NSView? = hit
+
+    while let current = view {
+      if current is WindowTitleDragView { return true }
+
+      if current is NSControl || current is NSText { return false }
+
+      if current === contentView { return true }
+
+      view = current.superview
+    }
+
+    view = hit
+
+    while let current = view {
+      if NSStringFromClass(type(of: current)).contains("NSHostingView") { return false }
+
+      view = current.superview
+    }
+
+    return true
+  }
+
+  private static func screenPoint(of event: NSEvent, in window: NSWindow) -> CGPoint {
+    if let cg = event.cgEvent?.location, let primary = NSScreen.screens.first {
+      return CGPoint(x: cg.x, y: primary.frame.height - cg.y)
+    }
+
+    return window.convertPoint(toScreen: event.locationInWindow)
   }
 }

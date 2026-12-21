@@ -1,3 +1,5 @@
+import AppKit
+import QuartzCore
 import SwiftUI
 import VisorKit
 
@@ -27,33 +29,13 @@ private struct PaneZoneRoom: View {
     let drag = PaneDrag.shared
 
     ZStack(alignment: .topLeading) {
-      if let item = drag.item {
-        GeometryReader { proxy in
-          ZStack(alignment: .topLeading) {
-            if let dimmed = drag.drop?.dimmed {
-              PaneLook.shape.fill(PaneLook.shade.opacity(0.35)).placed(in: dimmed)
-            }
+      let item = drag.item
+      let drop = item != nil ? drag.drop : nil
+      let pill = item.flatMap { active in drop.map { (text: sentence($0, active), symbol: Self.symbol($0.target)) } }
 
-            if let drop = drag.drop {
-              PaneLook.shape.fill(Palette.accent.opacity(0.13))
-                .overlay {
-                  PaneLook.shape.strokeBorder(Palette.accent, style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
-                }
-                .overlay { PaneDropPill(text: sentence(drop, item), symbol: Self.symbol(drop.target)) }
-                .placed(in: drop.lit)
-            }
-
-            ForEach(PaneSide.allCases, id: \.self) { side in
-              Capsule().fill(Palette.accent.opacity(drag.drop?.target == .along(side) ? 1 : 0.33))
-                .placed(in: Self.band(side, in: proxy.size))
-            }
-          }
-          .animation(DeskMotion.enter, value: drag.drop)
-        }
+      PaneZonesOverlay(active: item != nil, drop: drop, pillText: pill?.text, pillSymbol: pill?.symbol)
         .allowsHitTesting(false)
-        .transition(.opacity)
         .accessibilityHidden(true)
-      }
 
       if let lifted = drag.lifted {
         Color.clear
@@ -70,16 +52,6 @@ private struct PaneZoneRoom: View {
           }
       }
     }
-    .animation(DeskMotion.fade, value: drag.item != nil)
-  }
-
-  private static func band(_ side: PaneSide, in room: CGSize) -> CGRect {
-    switch side {
-    case .left: CGRect(x: -2, y: room.height * 0.2, width: 6, height: room.height * 0.6)
-    case .right: CGRect(x: room.width - 4, y: room.height * 0.2, width: 6, height: room.height * 0.6)
-    case .up: CGRect(x: room.width * 0.3, y: -2, width: room.width * 0.4, height: 6)
-    case .down: CGRect(x: room.width * 0.3, y: room.height - 4, width: room.width * 0.4, height: 6)
-    }
   }
 
   private static func symbol(_ target: PaneDropTarget) -> String {
@@ -92,9 +64,15 @@ private struct PaneZoneRoom: View {
   private func sentence(_ drop: PaneDrop, _ item: PaneDragItem) -> String {
     switch drop.target {
     case .onto(let pane) where item.pane != nil:
-      let name = PaneStore.shared.models[pane].map { app.face(of: $0).title } ?? "this pane"
+      let store = PaneStore.shared
 
-      return "Drop to swap \(item.title) with \(name)"
+      if let source = item.pane, store.floats(source), case .empty? = store.models[pane]?.showing {
+        return "Drop to show \(item.title) here"
+      }
+
+      let name = store.models[pane].map { app.face(of: $0).title } ?? "this pane"
+
+      return "Drop to swap with \(name)"
     case .onto:
       return (drop.full ? "\(PaneLimits.shared.panes) panes is the most. " : "") + "Drop to show \(item.title) here"
     case .beside(let pane, let side):
@@ -110,29 +88,326 @@ private struct PaneZoneRoom: View {
   }
 }
 
-private struct PaneDropPill: View {
-  let text: String
-  let symbol: String
+private struct PaneZonesOverlay: NSViewRepresentable {
+  let active: Bool
+  let drop: PaneDrop?
+  let pillText: String?
+  let pillSymbol: String?
 
-  var body: some View {
-    HStack(spacing: 8) {
-      Image(systemName: symbol).font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.accent)
+  func makeNSView(context: Context) -> PaneZonesOverlayView {
+    let view = PaneZonesOverlayView()
 
-      Text(text).font(.system(size: 13, weight: .medium)).foregroundStyle(Palette.text)
-    }
-    .lineLimit(1)
-    .truncationMode(.middle)
-    .padding(.vertical, 8)
-    .padding(.horizontal, 14)
-    .background(PaneLook.shade.opacity(0.85), in: Capsule())
-    .overlay { Capsule().strokeBorder(Palette.accent.opacity(0.53)) }
-    .padding(.horizontal, 12)
+    view.apply(active: active, drop: drop, pillText: pillText, pillSymbol: pillSymbol, animated: false)
+
+    return view
+  }
+
+  func updateNSView(_ view: PaneZonesOverlayView, context: Context) {
+    view.apply(active: active, drop: drop, pillText: pillText, pillSymbol: pillSymbol, animated: !DeskMotion.still)
   }
 }
 
-extension View {
-  fileprivate func placed(in frame: CGRect) -> some View {
-    self.frame(width: frame.width, height: frame.height).offset(x: frame.minX, y: frame.minY)
+private final class PaneZonesOverlayView: NSView {
+  private static let easeOut = CAMediaTimingFunction(controlPoints: 0.22, 1, 0.36, 1)
+
+  private let dimmedLayer = CALayer()
+  private let litFillLayer = CALayer()
+  private let litStrokeLayer = CAShapeLayer()
+  private let edgeLayers: [PaneSide: CALayer]
+  private let pillView = PaneDropPillView()
+  private var lastActive = false
+  private var lastDrop: PaneDrop?
+  private var lastLitRect: CGRect?
+
+  override init(frame frameRect: NSRect) {
+    var edges: [PaneSide: CALayer] = [:]
+
+    for side in PaneSide.allCases {
+      let edge = CALayer()
+
+      edge.cornerRadius = 3
+      edge.cornerCurve = .continuous
+      edge.opacity = 0
+      edges[side] = edge
+    }
+
+    edgeLayers = edges
+    super.init(frame: frameRect)
+    wantsLayer = true
+    layer?.masksToBounds = false
+
+    dimmedLayer.cornerRadius = PaneLook.radius
+    dimmedLayer.cornerCurve = .continuous
+    dimmedLayer.opacity = 0
+    layer?.addSublayer(dimmedLayer)
+
+    litFillLayer.cornerRadius = PaneLook.radius
+    litFillLayer.cornerCurve = .continuous
+    litFillLayer.opacity = 0
+    layer?.addSublayer(litFillLayer)
+
+    litStrokeLayer.fillColor = nil
+    litStrokeLayer.lineWidth = 1.5
+    litStrokeLayer.lineDashPattern = [6, 4]
+    litStrokeLayer.opacity = 0
+    layer?.addSublayer(litStrokeLayer)
+
+    for side in PaneSide.allCases {
+      if let edge = edgeLayers[side] { layer?.addSublayer(edge) }
+    }
+
+    pillView.layer?.opacity = 0
+    addSubview(pillView)
+    applyPalette()
+  }
+
+  @available(*, unavailable)
+  required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+  override var isFlipped: Bool { true }
+
+  override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+  override func viewDidChangeEffectiveAppearance() {
+    super.viewDidChangeEffectiveAppearance()
+    applyPalette()
+  }
+
+  override func layout() {
+    super.layout()
+
+    if lastActive {
+      layoutEdges(active: true, drop: lastDrop, animated: false)
+
+      if let drop = lastDrop { placePill(in: drop.lit, animated: false) }
+    }
+  }
+
+  private func applyPalette() {
+    let accent = NSColor(Palette.accent).cgColor
+
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    dimmedLayer.backgroundColor = NSColor(PaneLook.shade.opacity(0.35)).cgColor
+    litFillLayer.backgroundColor = NSColor(Palette.accent.opacity(0.13)).cgColor
+    litStrokeLayer.strokeColor = accent
+
+    for side in PaneSide.allCases { edgeLayers[side]?.backgroundColor = accent }
+
+    CATransaction.commit()
+    pillView.applyPalette()
+  }
+
+  func apply(active: Bool, drop: PaneDrop?, pillText: String?, pillSymbol: String?, animated: Bool) {
+    let wasActive = lastActive
+    let hadDrop = lastDrop != nil
+    let animateMove = animated && active && hadDrop && drop != nil
+
+    if active && !wasActive { applyPalette() }
+
+    lastActive = active
+    lastDrop = active ? drop : nil
+
+    CATransaction.begin()
+    CATransaction.setDisableActions(!animateMove && !(animated && wasActive != active))
+    CATransaction.setAnimationDuration(wasActive != active && !animateMove ? DeskMotion.fast : DeskMotion.base)
+    CATransaction.setAnimationTimingFunction(Self.easeOut)
+
+    if active, let dimmed = drop?.dimmed {
+      dimmedLayer.frame = dimmed
+      dimmedLayer.opacity = 1
+    } else {
+      dimmedLayer.opacity = 0
+    }
+
+    if active, let drop {
+      let inset = drop.lit.insetBy(dx: 0.75, dy: 0.75)
+      let radius = max(0, PaneLook.radius - 0.75)
+      let nextPath = CGPath(roundedRect: inset, cornerWidth: radius, cornerHeight: radius, transform: nil)
+
+      litFillLayer.frame = drop.lit
+      litFillLayer.opacity = 1
+      litStrokeLayer.frame = bounds
+      litStrokeLayer.opacity = 1
+
+      if animateMove, let previous = litStrokeLayer.presentation()?.path ?? litStrokeLayer.path,
+        lastLitRect != drop.lit
+      {
+        let morph = CABasicAnimation(keyPath: "path")
+
+        morph.fromValue = previous
+        morph.toValue = nextPath
+        morph.duration = DeskMotion.base
+        morph.timingFunction = Self.easeOut
+        litStrokeLayer.add(morph, forKey: "path")
+      }
+
+      litStrokeLayer.path = nextPath
+      lastLitRect = drop.lit
+    } else {
+      litFillLayer.opacity = 0
+      litStrokeLayer.opacity = 0
+      lastLitRect = nil
+    }
+
+    CATransaction.commit()
+
+    layoutEdges(active: active, drop: active ? drop : nil, animated: animated)
+
+    if active, let drop, let pillText, let pillSymbol {
+      pillView.configure(text: pillText, symbol: pillSymbol, maxWidth: max(drop.lit.width - 24, 48))
+      placePill(in: drop.lit, animated: animateMove)
+      CATransaction.begin()
+      CATransaction.setDisableActions(!animated)
+      CATransaction.setAnimationDuration(DeskMotion.fast)
+      pillView.layer?.opacity = 1
+      CATransaction.commit()
+    } else {
+      CATransaction.begin()
+      CATransaction.setDisableActions(!animated)
+      CATransaction.setAnimationDuration(DeskMotion.fast)
+      pillView.layer?.opacity = 0
+      CATransaction.commit()
+    }
+  }
+
+  private func placePill(in lit: CGRect, animated: Bool) {
+    let size = pillView.pillSize
+    let x = (lit.midX - size.width / 2).rounded()
+    let y = (lit.midY - size.height / 2).rounded()
+    let nextTransform = CATransform3DMakeTranslation(x, y, 0)
+
+    if pillView.bounds.size != size {
+      CATransaction.begin()
+      CATransaction.setDisableActions(true)
+      pillView.layer?.transform = CATransform3DIdentity
+      pillView.frame = CGRect(origin: .zero, size: size)
+      pillView.layer?.transform = nextTransform
+      CATransaction.commit()
+    } else if animated, let layer = pillView.layer {
+      let current = layer.presentation()?.transform ?? layer.transform
+      let slide = CABasicAnimation(keyPath: "transform")
+
+      slide.fromValue = NSValue(caTransform3D: current)
+      slide.toValue = NSValue(caTransform3D: nextTransform)
+      slide.duration = DeskMotion.base
+      slide.timingFunction = Self.easeOut
+      layer.add(slide, forKey: "transform")
+      CATransaction.begin()
+      CATransaction.setDisableActions(true)
+      layer.transform = nextTransform
+      CATransaction.commit()
+    } else {
+      CATransaction.begin()
+      CATransaction.setDisableActions(true)
+      pillView.layer?.transform = nextTransform
+      CATransaction.commit()
+    }
+  }
+
+  private func layoutEdges(active: Bool, drop: PaneDrop?, animated: Bool) {
+    CATransaction.begin()
+    CATransaction.setDisableActions(!animated)
+    CATransaction.setAnimationDuration(active ? DeskMotion.base : DeskMotion.fast)
+    CATransaction.setAnimationTimingFunction(Self.easeOut)
+
+    for side in PaneSide.allCases {
+      guard let edge = edgeLayers[side] else { continue }
+
+      edge.frame = Self.band(side, in: bounds.size)
+      edge.opacity = active ? (drop?.target == .along(side) ? 1 : 0.33) : 0
+    }
+
+    CATransaction.commit()
+  }
+
+  private static func band(_ side: PaneSide, in room: CGSize) -> CGRect {
+    switch side {
+    case .left: CGRect(x: -2, y: room.height * 0.2, width: 6, height: room.height * 0.6)
+    case .right: CGRect(x: room.width - 4, y: room.height * 0.2, width: 6, height: room.height * 0.6)
+    case .up: CGRect(x: room.width * 0.3, y: -2, width: room.width * 0.4, height: 6)
+    case .down: CGRect(x: room.width * 0.3, y: room.height - 4, width: room.width * 0.4, height: 6)
+    }
+  }
+}
+
+private final class PaneDropPillView: NSView {
+  private static let padX: CGFloat = 14
+  private static let padY: CGFloat = 8
+  private static let gap: CGFloat = 8
+  private static let iconBox: CGFloat = 18
+
+  private let iconView = NSImageView()
+  private let label = NSTextField(labelWithString: "")
+  private var lastSymbol: String?
+  private var lastText: String?
+  private var lastMaxWidth: CGFloat = 0
+  private(set) var pillSize = CGSize(width: 80, height: 34)
+
+  override init(frame frameRect: NSRect) {
+    super.init(frame: frameRect)
+    wantsLayer = true
+    layer?.borderWidth = 1
+
+    iconView.imageScaling = .scaleProportionallyDown
+    addSubview(iconView)
+
+    label.font = NSFont.systemFont(ofSize: 13, weight: .medium)
+    label.lineBreakMode = .byTruncatingMiddle
+    label.maximumNumberOfLines = 1
+    label.usesSingleLineMode = true
+    addSubview(label)
+
+    applyPalette()
+  }
+
+  @available(*, unavailable)
+  required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+  override var isFlipped: Bool { true }
+
+  override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+  func applyPalette() {
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    layer?.backgroundColor = NSColor(PaneLook.shade.opacity(0.85)).cgColor
+    layer?.borderColor = NSColor(Palette.accent.opacity(0.53)).cgColor
+    iconView.contentTintColor = NSColor(Palette.accent)
+    label.textColor = NSColor(Palette.text)
+    CATransaction.commit()
+  }
+
+  func configure(text: String, symbol: String, maxWidth: CGFloat) {
+    let clampedMax = max(maxWidth, Self.padX * 2 + Self.iconBox + Self.gap + 24)
+
+    if lastSymbol != symbol {
+      lastSymbol = symbol
+
+      let config = NSImage.SymbolConfiguration(pointSize: 14, weight: .semibold)
+
+      iconView.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?.withSymbolConfiguration(config)
+    }
+
+    if lastText == text, abs(lastMaxWidth - clampedMax) < 1 { return }
+
+    lastText = text
+    lastMaxWidth = clampedMax
+    label.stringValue = text
+
+    let availableText = max(16, clampedMax - Self.padX * 2 - Self.iconBox - Self.gap)
+    let fit = label.sizeThatFits(CGSize(width: 10000, height: 24))
+    let textW = min(ceil(fit.width), availableText)
+    let textH = ceil(fit.height)
+    let width = Self.padX * 2 + Self.iconBox + Self.gap + textW
+    let height = max(textH + Self.padY * 2, 34)
+
+    pillSize = CGSize(width: width, height: height)
+    layer?.cornerRadius = height / 2
+    iconView.frame = CGRect(
+      x: Self.padX, y: ((height - Self.iconBox) / 2).rounded(), width: Self.iconBox, height: Self.iconBox)
+    label.frame = CGRect(
+      x: Self.padX + Self.iconBox + Self.gap, y: ((height - textH) / 2).rounded(), width: textW, height: textH)
   }
 }
 
@@ -177,7 +452,7 @@ private struct PaneDragSource: ViewModifier {
 
   func body(content: Content) -> some View {
     let drag = PaneDrag.shared
-    let held = drag.item?.place == place
+    let edge = frame.midX + PlaceRail.width / 2
 
     content
       .onGeometryChange(for: CGRect.self) {
@@ -189,14 +464,26 @@ private struct PaneDragSource: ViewModifier {
         DragGesture(minimumDistance: 6, coordinateSpace: .global)
           .updating($dragging) { _, state, _ in state = true }
           .onChanged { value in
-            guard held || value.location.x > frame.midX + PlaceRail.width / 2 + Self.handoff else { return }
+            let held = drag.item?.place == place
+
+            if value.location.x <= edge {
+              if held { drag.retreat() }
+
+              return
+            }
+
+            guard held || value.location.x > edge + Self.handoff else { return }
 
             reorder.release()
-            drag.track(PaneDragItem(place: place), at: value.location)
+            drag.track(
+              PaneDragItem(place: place), at: value.location, from: CGPoint(x: frame.midX, y: frame.midY))
+          }
+          .onEnded { _ in
+            if drag.item?.place == place || drag.isCancelled { drag.release() }
           }
       )
       .onChange(of: dragging) {
-        if !dragging { drag.release() }
+        if !dragging, drag.item?.place == place || drag.isCancelled { drag.abort() }
       }
   }
 }

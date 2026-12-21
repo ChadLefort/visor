@@ -28,20 +28,26 @@ struct PanePickerRow: View {
     HStack(spacing: 10) {
       PanePickerMark(mark: entry.mark, size: 15).foregroundStyle(Palette.dim)
 
-      Text(title).font(.system(size: 13.5)).foregroundStyle(Palette.text)
-
-      Spacer(minLength: 0)
+      Text(title)
+        .font(.system(size: 13.5))
+        .foregroundStyle(Palette.text)
+        .frame(minWidth: 80, maxWidth: .infinity, alignment: .leading)
 
       if let digit = entry.digit {
-        Text(digit).font(.mono(10.5, weight: .medium)).foregroundStyle(Palette.dim)
+        Text(digit).font(.mono(10.5, weight: .medium)).foregroundStyle(Palette.dim).fixedSize()
       } else if let kind = entry.kind {
-        Text(kind).font(.system(size: 12.5)).foregroundStyle(Palette.dim).layoutPriority(-1)
+        Text(kind)
+          .font(.system(size: 12.5))
+          .foregroundStyle(Palette.dim)
+          .truncationMode(.head)
+          .layoutPriority(1)
       }
     }
     .lineLimit(1)
     .padding(.horizontal, 10)
     .frame(height: Self.height)
     .background(Palette.text.opacity(lit ? 0.06 : 0), in: shape)
+    .vimFocusRing(lit && VimFocus.shared.showsRing, in: shape)
     .contentShape(shape)
     .opacity(entry.offered ? 1 : 0.4)
     .animation(DeskMotion.hover, value: lit)
@@ -59,6 +65,7 @@ struct PanePickerMark: View {
       switch mark {
       case .icon(let image): PaneIcon(image: image, size: size)
       case .status(let ticket): StatusIcon(ticket: ticket)
+      case .project(let project): ProjectIcon(project: project, size: size)
       }
     }
     .frame(width: size, height: size)
@@ -73,7 +80,13 @@ struct PaneWaiting: View {
     VStack(spacing: 10) {
       MascotMark(halo: 0).frame(width: 30, height: 30)
 
-      Text(reason ?? "Type to pick what goes here").font(.system(size: 13)).foregroundStyle(Palette.dim)
+      VStack(spacing: 4) {
+        if let reason, !reason.isEmpty {
+          Text(reason).font(.system(size: 13, weight: .medium)).foregroundStyle(Palette.muted)
+        }
+
+        Text("Type to pick what goes here").font(.system(size: 13)).foregroundStyle(Palette.dim)
+      }
     }
     .multilineTextAlignment(.center)
     .padding(.horizontal, 12)

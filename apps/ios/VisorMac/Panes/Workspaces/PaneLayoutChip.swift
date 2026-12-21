@@ -2,6 +2,8 @@ import SwiftUI
 import VisorKit
 
 struct PaneLayoutChip: View {
+  @State private var hovered = false
+
   var body: some View {
     let store = PaneStore.shared
     let key = Keyboard.shared.preferences.keys.labels("panes.map").first
@@ -13,7 +15,8 @@ struct PaneLayoutChip: View {
       HStack(spacing: 8) {
         PaneMiniMap(workspace: store.shown).frame(width: 44, height: 28)
 
-        Text(store.count).font(.system(size: 12, weight: .medium)).foregroundStyle(Palette.muted)
+        Text(store.count).font(.system(size: 12, weight: .medium)).foregroundStyle(
+          hovered ? Palette.text : Palette.muted)
       }
       .padding(.vertical, 4)
       .padding(.leading, 6)
@@ -22,7 +25,10 @@ struct PaneLayoutChip: View {
       .contentShape(Capsule())
     }
     .buttonStyle(.plain)
+    .onHover { hovered = $0 }
+    .animation(DeskMotion.hover, value: hovered)
     .fixedSize()
+    .padding(.horizontal, ToolbarButtonStyle.itemGap)
     .underPaneMap()
     .help(tip)
     .accessibilityLabel("\(tip), \(store.countLine)")
@@ -31,10 +37,8 @@ struct PaneLayoutChip: View {
 
 extension View {
   // oxlint-disable-next-line visor/comments -- AppKit draws toolbar items above the window's content
-  /// The toolbar's items are drawn above the window's content, the map's scrim included, so they dim themselves.
-  func underPaneMap() -> some View {
-    opacity(PaneMap.shared.open ? 0.35 : 1).animation(DeskMotion.fade, value: PaneMap.shared.open)
-  }
+  /// The toolbar's items are drawn above the window's content, the modal's scrim included, so they dim themselves.
+  func underPaneMap() -> some View { underWindowModal() }
 }
 
 struct PaneMiniMap: View {

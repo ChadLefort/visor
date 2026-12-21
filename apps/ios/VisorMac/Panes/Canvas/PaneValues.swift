@@ -5,6 +5,7 @@ extension EnvironmentValues {
   @Entry var paneFocused = true
   @Entry var paneDepth = 0
   @Entry var paneWidth: Double?
+  @Entry var placeBehind = false
 }
 
 extension View {
@@ -29,7 +30,7 @@ protocol PaneValue {
 }
 
 extension ConversationKeys: PaneValue {
-  var stamp: Bool { true }
+  var stamp: Reach { reach }
 }
 
 extension PageHistory: PaneValue {
@@ -40,6 +41,7 @@ private struct PaneValued<Value: PaneValue>: ViewModifier {
   let path: WritableKeyPath<PaneValues, Value?>
   let value: Value?
   @Environment(\.paneModel) private var pane
+  @Environment(\.placeBehind) private var behind
   @State private var page = UUID()
 
   func body(content: Content) -> some View {
@@ -48,11 +50,12 @@ private struct PaneValued<Value: PaneValue>: ViewModifier {
     content
       .onChange(of: value?.stamp, initial: true) { give(model) }
       .onChange(of: ObjectIdentifier(model)) { give(model) }
+      .onChange(of: behind) { give(model) }
       .onDisappear { model.retract(path, by: page) }
   }
 
   private func give(_ model: PaneModel) {
-    if let value { model.publish(value, to: path, by: page) } else { model.retract(path, by: page) }
+    if let value, !behind { model.publish(value, to: path, by: page) } else { model.retract(path, by: page) }
   }
 }
 
@@ -68,13 +71,20 @@ protocol PageTools {
   associatedtype Bar: View
   associatedtype Items: ToolbarContent
 
+  var isEmpty: Bool { get }
   @ViewBuilder func bar(_ edge: PageToolEdge) -> Bar
   @ToolbarContentBuilder var items: Items { get }
+}
+
+extension PageTools {
+  var isEmpty: Bool { false }
 }
 
 struct PageTool<Content: View>: PageTools {
   let edge: PageToolEdge
   let content: Content
+
+  var isEmpty: Bool { false }
 
   init(_ edge: PageToolEdge = .trailing, @ViewBuilder content: () -> Content) {
     self.edge = edge
@@ -82,12 +92,18 @@ struct PageTool<Content: View>: PageTools {
   }
 
   func bar(_ edge: PageToolEdge) -> some View {
-    if edge == self.edge { content }
+    if edge == self.edge { content.vimControls(.pageTools) }
   }
 
   var items: some ToolbarContent {
-    ToolbarItem(placement: edge == .leading ? .navigation : .primaryAction) { content }
-      .sharedBackgroundVisibility(.hidden)
+    ToolbarItem(placement: edge == .leading ? .navigation : .primaryAction) {
+      content
+        .vimControls(.pageTools)
+        .environment(\.toolbarItemSpaced, true)
+        .padding(.horizontal, ToolbarButtonStyle.itemGap)
+        .underPaneMap()
+    }
+    .sharedBackgroundVisibility(.hidden)
   }
 }
 
@@ -97,11 +113,14 @@ struct PageTool<Content: View>: PageTools {
 struct PageToolGroup<Content: View>: PageTools {
   let content: Content
 
+  var isEmpty: Bool { false }
+
   init(@ViewBuilder content: () -> Content) { self.content = content() }
 
   func bar(_ edge: PageToolEdge) -> some View {
     if edge == .trailing {
       HStack(spacing: Space.md) { content }
+        .vimControls(.pageTools)
         .labelStyle(.iconOnly)
         .buttonStyle(.plain)
         .toggleStyle(.button)
@@ -115,12 +134,16 @@ struct PageToolGroup<Content: View>: PageTools {
     }
   }
 
-  var items: some ToolbarContent { ToolbarItemGroup(placement: .primaryAction) { content } }
+  var items: some ToolbarContent {
+    ToolbarItemGroup(placement: .primaryAction) { content.vimControls(.pageTools).underPaneMap() }
+  }
 }
 
 struct PageGap: PageTools {
   var flexible = false
   var placement = ToolbarItemPlacement.automatic
+
+  var isEmpty: Bool { true }
 
   func bar(_ edge: PageToolEdge) -> some View { EmptyView() }
 
@@ -130,6 +153,8 @@ struct PageGap: PageTools {
 struct PageToolPair<First: PageTools, Second: PageTools>: PageTools {
   let first: First
   let second: Second
+
+  var isEmpty: Bool { first.isEmpty && second.isEmpty }
 
   func bar(_ edge: PageToolEdge) -> some View {
     first.bar(edge)
@@ -145,6 +170,8 @@ struct PageToolPair<First: PageTools, Second: PageTools>: PageTools {
 struct PageToolIf<Wrapped: PageTools>: PageTools {
   let wrapped: Wrapped?
 
+  var isEmpty: Bool { wrapped?.isEmpty ?? true }
+
   func bar(_ edge: PageToolEdge) -> some View {
     if let wrapped { wrapped.bar(edge) }
   }
@@ -154,9 +181,36 @@ struct PageToolIf<Wrapped: PageTools>: PageTools {
   }
 }
 
+extension PageTools {
+  // oxlint-disable-next-line visor/comments -- AppKit builds a toolbar item's view anew each time the item is added
+  /// Keeps the tools' toolbar items while they're hidden, for tools that come and go with the page's state, since
+  /// AppKit builds an added toolbar item's view anew. The page's own bar leaves hidden tools out.
+  func hidden(_ hidden: Bool) -> PageToolHidden<Self> { PageToolHidden(wrapped: self, hidden: hidden) }
+}
+
+struct PageToolHidden<Wrapped: PageTools>: PageTools {
+  let wrapped: Wrapped
+  let hidden: Bool
+
+  var isEmpty: Bool { hidden || wrapped.isEmpty }
+
+  func bar(_ edge: PageToolEdge) -> some View {
+    if !hidden { wrapped.bar(edge) }
+  }
+
+  var items: some ToolbarContent { wrapped.items.hidden(hidden) }
+}
+
 enum PageToolEither<First: PageTools, Second: PageTools>: PageTools {
   case first(First)
   case second(Second)
+
+  var isEmpty: Bool {
+    switch self {
+    case .first(let tools): tools.isEmpty
+    case .second(let tools): tools.isEmpty
+    }
+  }
 
   func bar(_ edge: PageToolEdge) -> some View {
     switch self {
@@ -176,8 +230,6 @@ enum PageToolEither<First: PageTools, Second: PageTools>: PageTools {
 @MainActor
 @resultBuilder
 enum PageToolsBuilder {
-  static func buildBlock() -> PageToolIf<PageGap> { PageToolIf(wrapped: nil) }
-
   static func buildPartialBlock<Tools: PageTools>(first: Tools) -> Tools { first }
 
   static func buildPartialBlock<First: PageTools, Second: PageTools>(
@@ -200,14 +252,19 @@ enum PageToolsBuilder {
 private struct PageToolbar<Tools: PageTools>: ViewModifier {
   let tools: Tools
   @Environment(\.paneModel) private var pane
+  @Environment(\.placeBehind) private var behind
 
   @ViewBuilder
   func body(content: Content) -> some View {
     if pane == nil {
-      content.toolbar { tools.items }
+      content.toolbar { if !behind { tools.items } }
+    } else if tools.isEmpty {
+      content
     } else {
       VStack(spacing: 0) {
-        PageBar(leading: tools.bar(.leading), trailing: tools.bar(.trailing))
+        if !Keyboard.shared.focusing || pane.map({ !PaneStore.shared.leads($0.id) }) == true {
+          PageBar(leading: tools.bar(.leading), trailing: tools.bar(.trailing))
+        }
 
         content.frame(maxWidth: .infinity, maxHeight: .infinity)
       }
@@ -218,13 +275,31 @@ private struct PageToolbar<Tools: PageTools>: ViewModifier {
 private struct PageBar<Leading: View, Trailing: View>: View {
   let leading: Leading
   let trailing: Trailing
+  @State private var barWidth: CGFloat = 0
+  @State private var scrolls = false
 
   var body: some View {
-    ViewThatFits(in: .horizontal) {
-      row
+    let limit = barWidth
 
-      ScrollView(.horizontal) { row }.scrollIndicators(.hidden)
+    ScrollView(.horizontal) {
+      row(trailing: scrolls ? Space.lg : 8 - ToolbarButtonStyle.itemGap)
+        .frame(minWidth: limit)
+        .onGeometryChange(for: Bool.self) {
+          limit > 0 && $0.size.width > limit + 0.5
+        } action: { _, next in
+          scrolls = next
+        }
     }
+    .scrollIndicators(.hidden)
+    .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+    .scrollDisabled(!scrolls)
+    .scrollEdgeFades(.horizontal)
+    .onGeometryChange(for: CGFloat.self) {
+      $0.size.width
+    } action: { _, next in
+      barWidth = next
+    }
+    .scrollClipDisabled()
     .frame(height: Self.height)
     .overlay(alignment: .bottom) { Palette.text.opacity(0.06).frame(height: 1) }
   }
@@ -233,7 +308,7 @@ private struct PageBar<Leading: View, Trailing: View>: View {
   /// The kit's controls are the toolbar's own 40 pt ones, which this bar is sized around.
   private static var height: CGFloat { ToolbarButtonStyle.height + Space.xs }
 
-  private var row: some View {
+  private func row(trailing edge: CGFloat) -> some View {
     HStack(spacing: Space.xs) {
       leading
 
@@ -242,7 +317,7 @@ private struct PageBar<Leading: View, Trailing: View>: View {
       trailing
     }
     .padding(.leading, 14 - ToolbarButtonStyle.itemGap)
-    .padding(.trailing, 8 - ToolbarButtonStyle.itemGap)
+    .padding(.trailing, edge)
     .frame(height: Self.height)
   }
 }

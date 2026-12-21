@@ -14,43 +14,116 @@ final class PaneStore {
   static let shared = PaneStore(app: .shared)
 
   let app: AppModel
-  var workspaces: [PaneWorkspace]
-  var shownID: String
+  var workspaces: [PaneWorkspace] { didSet { reshape() } }
+  var shownID: String { didSet { reshape() } }
+  // oxlint-disable-next-line visor/comments -- Observation invalidates every reader of a property on any write to it
+  /// The parts of the shown tab that the window's frame, sidebar and menus follow, kept apart from its shares so a
+  /// divider drag redraws only the panes.
+  private(set) var outline: PaneOutline
   var models: [PaneID: PaneModel]
   private(set) var active: PaneModel
   var floating: [FloatingPane] = []
   var keyed: PaneID?
-  var divider: PaneDividerMark?
   var closing: PaneClosing?
   var closed: [PaneClosed] = []
+  var dropTab: String?
+  var renamingTab: String?
+  var vimJumped: PaneID?
   #if DEBUG
     var hoverForCapture: PaneID?
   #endif
   @ObservationIgnored var animates = true
-  @ObservationIgnored var bounds = CGRect.zero
+  @ObservationIgnored var isResizingDivider = false
+  @ObservationIgnored var bounds = CGRect.zero { didSet { reshape() } }
   var area = CGRect.zero
   @ObservationIgnored weak var canvas: PaneCanvasView?
+  @ObservationIgnored var restoredOrigin: String?
+  @ObservationIgnored private var jumpFlash: Task<Void, Never>?
 
   init(app: AppModel) {
     let first = PaneModel(navigation: app.navigation, showing: .page)
-    let workspace = PaneWorkspace(name: "1", pane: first.id)
+    let workspace = PaneWorkspace(pane: first.id)
 
     self.app = app
     workspaces = [workspace]
     shownID = workspace.id
+    outline = PaneOutline([workspace], showing: workspace.id, in: .zero)
     models = [first.id: first]
     active = first
   }
 
+  struct PaneOutline: Equatable {
+    struct Tab: Equatable {
+      let id: String
+      let name: String
+      let panes: [PaneID]
+      let focused: PaneID
+      let maximized: PaneID?
+
+      init(_ workspace: PaneWorkspace) {
+        id = workspace.id
+        name = workspace.name
+        panes = workspace.panes
+        focused = workspace.focused
+        maximized = workspace.maximized
+      }
+    }
+
+    let tabs: [Tab]
+    let shown: Tab
+    let splits: Set<PaneSide>
+    let neighbors: [PaneSide: PaneID]
+
+    init(_ workspaces: [PaneWorkspace], showing id: String, in bounds: CGRect) {
+      let workspace = workspaces.first { $0.id == id } ?? workspaces[0]
+      let frames = workspace.frames(in: bounds)
+
+      tabs = workspaces.map(Tab.init)
+      shown = Tab(workspace)
+      splits = Set(
+        PaneSide.allCases.filter { workspace.splitting(workspace.focused, $0, new: PaneID(), in: bounds) != nil })
+      neighbors = PaneSide.allCases.reduce(into: [:]) { found, side in
+        found[side] = frames.neighbor(of: workspace.focused, side, recent: workspace.focusOrder)
+      }
+    }
+  }
+
+  private func reshape() {
+    let next = PaneOutline(workspaces, showing: shownID, in: bounds)
+
+    if next != outline { outline = next }
+  }
+
+  struct SidebarState: Equatable {
+    let place: Place
+    let path: [Route]
+
+    var settings: Bool { path.last == .settings }
+  }
+
   var shown: PaneWorkspace { workspaces.first { $0.id == shownID } ?? workspaces[0] }
 
-  var docked: PaneModel { models[shown.focused] ?? active }
+  var docked: PaneModel { models[outline.shown.focused] ?? active }
 
-  // oxlint-disable-next-line visor/comments -- the one-page window's NavigationStack follows AppModel's navigation
-  /// One page alone looks as the window always has. A pane out in a window of its own keeps the rest drawn as
-  /// panes: the one-page window's stack follows the app's navigation, which a floating pane takes with the keys.
+  var sidebar: SidebarState {
+    let model = docked
+
+    guard model.isPage else { return SidebarState(place: .home, path: []) }
+
+    let place = model.navigation.shown(among: app.tabs)
+
+    return SidebarState(place: place, path: model.navigation.paths[place] ?? [])
+  }
+
+  func ownsSidebar(_ pane: PaneModel?) -> Bool {
+    guard let pane else { return true }
+
+    return !floats(pane.id)
+  }
+
   var chrome: Bool {
-    workspaces.count > 1 || shown.panes.count > 1 || !floating.isEmpty || models[shown.focused]?.isPage == false
+    outline.tabs.count > 1 || outline.shown.panes.count > 1
+      || models[outline.shown.focused].map { !$0.isPage || $0.replacing } == true
   }
 
   var count: String {
@@ -61,12 +134,15 @@ final class PaneStore {
 
   var countLine: String {
     let panes = shown.panes
+    let base: String
 
     if let maximized = shown.maximized, let at = panes.firstIndex(of: maximized) {
-      return "\(at + 1) of \(panes.count), maximized"
+      base = "\(at + 1) of \(panes.count), maximized"
+    } else {
+      base = count
     }
 
-    return count
+    return floating.isEmpty ? base : "\(base) · \(floating.count) floating"
   }
 
   func focus(_ pane: PaneID, keys: Bool = true) {
@@ -80,11 +156,26 @@ final class PaneStore {
 
     activate(model)
 
-    if keys { canvas?.giveKeys(to: pane) }
+    if keys, !PaneMap.shared.open { canvas?.giveKeys(to: pane) }
+  }
+
+  func jump(_ pane: PaneID) {
+    focus(pane)
+    PaneFocus.focusPaneTable(pane, in: canvas?.window)
+    VimFocus.shared.land(on: .pane(pane), in: canvas?.window)
+    jumpFlash?.cancel()
+    vimJumped = pane
+    jumpFlash = Task {
+      try? await Task.sleep(for: .milliseconds(300))
+
+      if !Task.isCancelled, vimJumped == pane { vimJumped = nil }
+    }
   }
 
   func canSplit(_ side: PaneSide, from pane: PaneID? = nil) -> Bool {
-    shown.splitting(pane ?? shown.focused, side, new: PaneID(), in: bounds) != nil
+    guard let pane, pane != outline.shown.focused else { return outline.splits.contains(side) }
+
+    return shown.splitting(pane, side, new: PaneID(), in: bounds) != nil
   }
 
   func split(_ side: PaneSide, from pane: PaneID? = nil) {
@@ -140,7 +231,7 @@ final class PaneStore {
 
     guard shown.panes.count > 1 else {
       if workspaces.count > 1 {
-        closeWorkspace(shownID, endingProgram: true)
+        closeTab(shownID, endingProgram: true)
       } else if let model = models[target], !model.isPage {
         model.show([], among: app.tabs)
       } else {
@@ -159,6 +250,33 @@ final class PaneStore {
     say(
       "Pane \(number) closed. \(models[shown.focused].map { app.face(of: $0).title } ?? ""), \(place(of: shown.focused))."
     )
+  }
+
+  func canChangeContent(_ pane: PaneID? = nil) -> Bool {
+    guard let model = models[pane ?? keyed ?? shown.focused], !model.replacing else { return false }
+
+    if case .empty = model.showing { return false }
+
+    return true
+  }
+
+  func changeContent(_ pane: PaneID? = nil) {
+    let target = pane ?? keyed ?? shown.focused
+
+    guard canChangeContent(target), let model = models[target] else { return NSSound.beep() }
+
+    if !floats(target) { focus(target, keys: false) }
+
+    model.replacing = true
+    say("Change pane content. Pick what goes in this pane, or press Escape to keep it.")
+  }
+
+  func keepContent(_ pane: PaneID) {
+    guard let model = models[pane], model.replacing else { return }
+
+    model.replacing = false
+
+    if !floats(pane) { focus(pane) }
   }
 
   func closeOthers(_ pane: PaneID, endingProgram: Bool = false) {
@@ -185,19 +303,11 @@ final class PaneStore {
     focus(panes[(at + by + panes.count) % panes.count])
   }
 
-  func focusNumber(_ number: Int) {
-    let panes = shown.panes
-
-    if panes.indices.contains(number - 1) { focus(panes[number - 1]) }
-  }
-
   func focusOther() {
     if let other = shown.focusOrder.dropFirst().first { focus(other) }
   }
 
-  func neighbor(_ side: PaneSide) -> PaneID? {
-    shown.frames(in: bounds).neighbor(of: shown.focused, side, recent: shown.focusOrder)
-  }
+  func neighbor(_ side: PaneSide) -> PaneID? { outline.neighbors[side] }
 
   func toggleMaximized(_ pane: PaneID? = nil, keys: Bool = true) {
     guard shown.panes.count > 1 else { return }

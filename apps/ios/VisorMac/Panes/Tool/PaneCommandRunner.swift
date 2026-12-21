@@ -1,19 +1,13 @@
 import AppKit
 import VisorKit
 
-private struct PaneRefusal: Error {
+struct PaneRefusal: Error {
   let message: String
 
   init(_ message: String) { self.message = message }
 }
 
 struct PaneCommandRunner {
-  private enum Filling {
-    case picker, chat
-    case pages([Route])
-    case terminal(folder: String?)
-  }
-
   let app: AppModel
   let store: PaneStore
   private let windows = PaneWindows.shared
@@ -35,10 +29,7 @@ struct PaneCommandRunner {
     case .open:
       return try await open(command)
     case .split:
-      let filling = try await filling(command)
-      let pane = try make(command.direction, beside: try docked(command.pane), for: command, filling)
-
-      return answer(changed: pane)
+      return try await split(command)
     case .focus:
       let pane = try known(command.pane)
 
@@ -67,10 +58,17 @@ struct PaneCommandRunner {
   }
 
   private func give(_ pane: PaneID) {
-    windows.focus(store.floats(pane) ? pane : nil)
+    let floats = store.floats(pane)
 
-    if let workspace = store.workspaces.first(where: { $0.panes.contains(pane) }) {
-      store.show(workspace.id)
+    windows.focus(floats ? pane : nil)
+
+    if floats {
+      store.follow(pane)
+    } else if let workspace = store.workspaces.first(where: { $0.panes.contains(pane) }) {
+      store.follow(nil)
+
+      if workspace.id != store.shownID { store.show(workspace.id) }
+
       store.focus(pane)
     }
   }
@@ -89,9 +87,10 @@ struct PaneCommandRunner {
 
   private func dock(_ pane: PaneID, _ command: PaneCommand) async throws -> PanesAnswer {
     let limits = PaneLimits.shared
-    let target = command.direction == .down ? PaneDropTarget.beside(store.shown.focused, .down) : nil
 
     guard store.floats(pane) else { throw PaneRefusal("Pane \(pane.raw) is not in a window of its own.") }
+
+    let target = dockTarget(for: pane, direction: command.direction)
 
     guard await windows.dock(pane, to: target, keys: command.focus == true) else {
       throw PaneRefusal(
@@ -101,6 +100,32 @@ struct PaneCommandRunner {
     }
 
     return answer(changed: pane)
+  }
+
+  private func dockTarget(for pane: PaneID, direction: PaneCommand.Direction?) -> PaneDropTarget? {
+    if direction == .down { return .beside(store.shown.focused, .down) }
+
+    if direction == .right { return nil }
+
+    let focused = store.shown.focused
+
+    if case .empty? = store.models[focused]?.showing { return nil }
+
+    let frames = store.shown.frames(in: store.bounds).panes
+    let area = { (id: PaneID) in (frames[id]?.width ?? 0) * (frames[id]?.height ?? 0) }
+    let others = store.shown.panes.filter { $0 != focused }.sorted { area($0) > area($1) }
+    let beside = ([focused] + others).flatMap { [PaneDropTarget.beside($0, .right), .beside($0, .down)] }
+    let places = beside + [.along(.right), .along(.down)]
+
+    return places.first { fits($0, pane: pane) }
+  }
+
+  private func fits(_ target: PaneDropTarget, pane: PaneID) -> Bool {
+    switch target {
+    case .beside(let beside, let side): store.shown.splitting(beside, side, new: pane, in: store.bounds) != nil
+    case .along(let side): store.shown.splittingRoot(side, new: pane, in: store.bounds) != nil
+    case .onto: true
+    }
   }
 
   // MARK: Panes
@@ -125,9 +150,9 @@ struct PaneCommandRunner {
     let pane = try docked(pane)
 
     guard store.shown.panes.contains(pane) else {
-      let name = store.workspaces.first { $0.panes.contains(pane) }?.name ?? ""
+      let name = store.workspaces.first { $0.panes.contains(pane) }.map(store.tabLabel) ?? ""
 
-      throw PaneRefusal("Pane \(pane.raw) is in the workspace \(name), which is not showing. Focus it first.")
+      throw PaneRefusal("Pane \(pane.raw) is in the tab \(name), which is not showing. Focus it first.")
     }
 
     return pane
@@ -136,26 +161,48 @@ struct PaneCommandRunner {
   private func workspace(named asked: String?) throws -> PaneWorkspace {
     guard let asked else { return store.shown }
 
-    guard let workspace = store.workspaces.first(where: { $0.id == asked || $0.name == asked }) else {
-      throw PaneRefusal("There is no workspace \(asked).")
+    let named = { (tab: PaneWorkspace) in
+      [tab.id, store.tabLabel(tab), store.tabName(tab), store.tabNumber(tab.id).map(String.init)].contains(asked)
     }
+
+    guard let workspace = store.workspaces.first(where: named) else { throw PaneRefusal("There is no tab \(asked).") }
 
     return workspace
   }
 
-  private func open(_ command: PaneCommand) async throws -> PanesAnswer {
-    let filling = try await filling(command)
+  private func split(_ command: PaneCommand) async throws -> PanesAnswer {
+    let target = try docked(command.pane)
+    let home = store.workspaces.first { $0.panes.contains(target) } ?? store.shown
 
+    if let code = existingCode(for: command, in: home) {
+      let filling = try await filling(command, beside: code)
+
+      return try replace(code, with: filling, focus: command.focus == true)
+    }
+
+    try requireSplitRoom(command.direction, beside: target, in: home)
+
+    let filling = try await filling(command, beside: target)
+
+    return answer(changed: try make(command.direction, beside: target, for: command, filling))
+  }
+
+  private func open(_ command: PaneCommand) async throws -> PanesAnswer {
     if command.workspace == "new" {
       let limit = PaneLimits.shared.workspaces
 
-      guard store.workspaces.count < limit else { throw PaneRefusal("\(limit) workspaces is the most.") }
+      guard store.workspaces.count < limit else { throw PaneRefusal("\(limit) tabs is the most.") }
 
-      guard let pane = store.newWorkspace(showing: command.focus == true) else {
-        throw PaneRefusal("\(limit) workspaces is the most.")
+      let filling = try await filling(command, beside: nil)
+
+      guard let pane = store.newTab(showing: command.focus == true) else {
+        discard(filling)
+        throw PaneRefusal("\(limit) tabs is the most.")
       }
 
       fill(pane, with: filling)
+
+      if command.focus == true { give(pane) }
 
       return answer(changed: pane)
     }
@@ -165,29 +212,42 @@ struct PaneCommandRunner {
     let home = store.workspaces.first { $0.panes.contains(target) } ?? store.shown
 
     guard command.workspace == nil || home.id == asked.id else {
-      throw PaneRefusal("Pane \(target.raw) is not in the workspace \(asked.name).")
+      throw PaneRefusal("Pane \(target.raw) is not in the tab \(store.tabLabel(asked)).")
     }
 
     var direction = command.direction ?? (replaces(target, in: home) ? .replace : .right)
 
-    // oxlint-disable-next-line visor/comments -- CodeSession.shared is one editor session for the whole app
-    // Code keeps one editor session for the app, so a file goes to the pane that already shows Code.
-    if command.content == .file, let code = home.panes.first(where: showsCode) {
+    if let code = existingCode(for: command, in: home) {
       target = code
       direction = .replace
     }
 
-    guard direction != .replace else {
+    if direction == .replace {
       guard store.models[target]?.choosing != true else { throw PaneRefusal("The owner is choosing in that pane.") }
 
-      fill(target, with: filling)
+      let filling = try await filling(command, beside: target)
 
-      if command.focus == true { give(target) }
-
-      return answer(changed: target)
+      return try replace(target, with: filling, focus: command.focus == true)
     }
 
+    try requireSplitRoom(direction, beside: target, in: home)
+
+    let filling = try await filling(command, beside: target)
+
     return answer(changed: try make(direction, beside: target, for: command, filling))
+  }
+
+  private func replace(_ target: PaneID, with filling: Filling, focus: Bool) throws -> PanesAnswer {
+    guard store.models[target]?.choosing != true else {
+      discard(filling)
+      throw PaneRefusal("The owner is choosing in that pane.")
+    }
+
+    fill(target, with: filling)
+
+    if focus { give(target) }
+
+    return answer(changed: target)
   }
 
   private func replaces(_ pane: PaneID, in home: PaneWorkspace) -> Bool {
@@ -202,22 +262,46 @@ struct PaneCommandRunner {
     store.models[pane].map { $0.isPage && app.place(in: $0) == .code } ?? false
   }
 
+  private func existingCode(for command: PaneCommand, in home: PaneWorkspace) -> PaneID? {
+    guard command.content == .file || (command.content == .place && command.place == "code") else { return nil }
+
+    return home.panes.first(where: showsCode)
+  }
+
+  private func requireSplitRoom(
+    _ direction: PaneCommand.Direction?, beside target: PaneID, in home: PaneWorkspace
+  ) throws {
+    let limits = PaneLimits.shared
+
+    guard home.panes.count < limits.panes else { throw PaneRefusal("\(limits.panes) panes is the most.") }
+
+    let side: PaneSide = direction == .down ? .down : .right
+
+    guard home.splitting(target, side, new: PaneID(), in: store.bounds) != nil else {
+      throw PaneRefusal("No room to split: a pane would be under \(Int(limits.minWidth)) by \(Int(limits.minHeight)).")
+    }
+  }
+
   private func make(
     _ direction: PaneCommand.Direction?, beside target: PaneID, for command: PaneCommand, _ filling: Filling
   ) throws -> PaneID {
     let limits = PaneLimits.shared
     let home = store.workspaces.first { $0.panes.contains(target) } ?? store.shown
 
-    guard home.panes.count < limits.panes else { throw PaneRefusal("\(limits.panes) panes is the most.") }
-
-    if command.focus == true { give(target) }
+    guard home.panes.count < limits.panes else {
+      discard(filling)
+      throw PaneRefusal("\(limits.panes) panes is the most.")
+    }
 
     guard let pane = store.open(direction == .down ? .down : .right, beside: target, focusing: command.focus == true)
     else {
+      discard(filling)
       throw PaneRefusal("No room to split: a pane would be under \(Int(limits.minWidth)) by \(Int(limits.minHeight)).")
     }
 
     fill(pane, with: filling)
+
+    if command.focus == true { give(pane) }
 
     return pane
   }
@@ -232,71 +316,5 @@ struct PaneCommandRunner {
     store.close(pane)
 
     return answer()
-  }
-
-  // MARK: Content
-
-  private func filling(_ command: PaneCommand) async throws -> Filling {
-    switch command.content {
-    case nil: return .picker
-    case .chat: return .chat
-    case .terminal:
-      guard app.client != nil else { throw PaneRefusal("Visor is not reachable.") }
-
-      return .terminal(folder: command.directory)
-    case .place:
-      guard let place = command.place.flatMap(Place.init(view:)) else {
-        throw PaneRefusal("The Mac app has no such place.")
-      }
-
-      return .pages(try reachable(place.path))
-    case .conversation:
-      let key = command.conversation ?? ""
-
-      guard app.conversation(key) != nil else { throw PaneRefusal("There is no conversation \(key).") }
-
-      return .pages(app.routes(toConversation: key))
-    case .link:
-      let pages = PaneRoutes.pages(command.path ?? "", app: app)
-
-      guard pages.count > 1 else { throw PaneRefusal("That link opens nothing in the Mac app.") }
-
-      return .pages(try reachable(pages))
-    case .page:
-      return .pages(try reachable([.sites, .site(try await site(command.url ?? ""))]))
-    case .file:
-      let directory = command.directory ?? ""
-      let folder = CodeDirectory(path: directory, name: (directory as NSString).lastPathComponent)
-
-      return .pages(try reachable([.code, .editor(folder, command.file ?? "")]))
-    }
-  }
-
-  private func reachable(_ pages: [Route]) throws -> [Route] {
-    if let place = pages.first.flatMap(Place.init(root:)), !app.tabs.contains(place) {
-      throw PaneRefusal("\(place.title) is turned off in this Visor.")
-    }
-
-    return pages
-  }
-
-  private func site(_ address: String) async throws -> Site {
-    guard let url = URL(string: address), let typed = Site.typed(address) else {
-      throw PaneRefusal("That address is not a web page.")
-    }
-
-    await app.sites.load(app.client)
-
-    return Site.listed(url, in: app.sites.listed).map { $0.site.at($0.address) } ?? typed
-  }
-
-  private func fill(_ pane: PaneID, with filling: Filling) {
-    switch filling {
-    case .picker: break
-    case .pages(let pages): store.fill(pane, with: pages)
-    case .terminal(let folder?): store.models[pane]?.show(TerminalPaneModel(in: .folder(folder), agent: true))
-    case .terminal(nil): store.openTerminal(in: pane, agent: true)
-    case .chat: store.models[pane]?.showNewChat()
-    }
   }
 }
