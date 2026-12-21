@@ -25,7 +25,7 @@
     { "name": "remote host rejected", "url": "http://evil.example:54321/app/sso", "valid": false },
     {
       "name": "universal link rejected as callback param",
-      "url": "https://visor.chadlefort.com/app/sso",
+      "url": "https://visor.example.com/app/sso",
       "valid": false
     },
     { "name": "missing port rejected", "url": "http://127.0.0.1/app/sso", "valid": false },

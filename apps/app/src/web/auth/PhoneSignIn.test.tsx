@@ -8,7 +8,7 @@ import { PhoneSignIn } from './PhoneSignIn';
 
 const ASSERTION = { id: 'credential', type: 'public-key' };
 const CHALLENGE = 'c'.repeat(43);
-const CALLBACK = 'https://visor.chadlefort.com/app/sso?claim=minted';
+const CALLBACK = 'https://visor.example.com/app/sso?claim=minted';
 
 const webAuthn = await import('@simplewebauthn/browser');
 
