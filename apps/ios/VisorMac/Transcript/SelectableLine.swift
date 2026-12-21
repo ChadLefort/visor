@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import VisorKit
 
 // oxlint-disable-next-line visor/comments -- SwiftUI selectable Text accepts no context menu items
 /// SwiftUI's selectable Text takes no menu items, so a reply's prose is an NSTextView to offer Comment.
@@ -19,35 +20,44 @@ struct SelectableLine: NSViewRepresentable {
     coordinator.comment = comment
     coordinator.listen = listen
     coordinator.openURL = openURL
-    view.linkTextAttributes = [.foregroundColor: NSColor(Palette.accent), .cursor: NSCursor.pointingHand]
-    coordinator.show(spec)
+    coordinator.applyThemeIfNeeded(to: view)
+    coordinator.show(spec, in: view)
   }
 
-  // oxlint-disable-next-line visor/comments -- SwiftUI calls sizeThatFits before updateNSView
-  // SwiftUI can ask for a size before it updates the view with a new spec, so the spec is shown first.
+  // oxlint-disable-next-line visor/comments -- SwiftUI calls sizeThatFits before updateNSView and probes width 0
   func sizeThatFits(_ proposal: ProposedViewSize, nsView: NSTextView, context: Context) -> CGSize? {
     let coordinator = context.coordinator
 
-    coordinator.show(spec)
+    coordinator.show(spec, in: nsView)
 
     guard let width = proposal.width, width.isFinite else { return coordinator.fit(.greatestFiniteMagnitude) }
 
-    return CGSize(width: width, height: coordinator.fit(max(width, 1)).height)
+    guard width > 0 else { return CGSize(width: 0, height: 18) }
+
+    return CGSize(width: width, height: coordinator.fit(width).height)
   }
+
+  private struct FitKey: Hashable {
+    let textID: ObjectIdentifier
+    let widthTenths: Int
+  }
+
+  // oxlint-disable-next-line visor/comments -- ObjectIdentifier values are reused once an object is freed
+  private static var globalFits: [FitKey: (text: NSAttributedString, size: CGSize)] = [:]
 
   final class Coordinator: NSObject, NSTextViewDelegate {
     var comment: ReplyComment?
     var listen: ReplyListen?
     var openURL: OpenURLAction?
+    private var appliedTheme: VisorTheme?
     private var shown: NSAttributedString?
-    private var fits: [CGFloat: CGSize] = [:]
+    private var fits: [Int: CGSize] = [:]
     private var picked = ""
     private let storage = NSTextStorage()
     private let layout = MarkdownLayoutManager()
     private let container = NSTextContainer(size: CGSize(width: 0, height: CGFloat.greatestFiniteMagnitude))
 
-    // oxlint-disable-next-line visor/comments -- TextKit 1 layout and drawing behaviour
-    // TextKit 1 lays the whole text out when asked its size, and its layout manager is what draws a quote's bar.
+    // oxlint-disable-next-line visor/comments -- TextKit 1 lays out whole text for sizing and draws quote bars
     func makeView() -> NSTextView {
       container.widthTracksTextView = true
       container.lineFragmentPadding = 0
@@ -62,14 +72,38 @@ struct SelectableLine: NSViewRepresentable {
       view.isHorizontallyResizable = false
       view.drawsBackground = false
       view.textContainerInset = .zero
+      view.isAutomaticLinkDetectionEnabled = false
+      view.isAutomaticDataDetectionEnabled = false
+      view.isAutomaticQuoteSubstitutionEnabled = false
+      view.isAutomaticDashSubstitutionEnabled = false
+      view.isAutomaticTextReplacementEnabled = false
+      view.isAutomaticSpellingCorrectionEnabled = false
+      view.isContinuousSpellCheckingEnabled = false
+      view.isGrammarCheckingEnabled = false
+      view.smartInsertDeleteEnabled = false
+      view.allowsUndo = false
+      view.usesFindBar = false
+      view.usesFindPanel = false
       view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
       view.delegate = self
 
       return view
     }
 
-    func show(_ spec: SelectableSpec) {
+    func applyThemeIfNeeded(to view: NSTextView) {
+      let current = ThemeStore.shared.theme
+
+      guard appliedTheme != current else { return }
+
+      appliedTheme = current
+      view.linkTextAttributes = [.foregroundColor: NSColor(Palette.accent), .cursor: NSCursor.pointingHand]
+      TextSelectionLook.apply(to: view)
+    }
+
+    func show(_ spec: SelectableSpec, in view: NSTextView) {
       guard shown !== spec.text else { return }
+
+      if view.selectedRange().length > 0 { view.setSelectedRange(NSRange(location: 0, length: 0)) }
 
       storage.setAttributedString(spec.text)
       shown = spec.text
@@ -77,8 +111,23 @@ struct SelectableLine: NSViewRepresentable {
     }
 
     func fit(_ width: CGFloat) -> CGSize {
-      if let known = fits[width] { return known }
+      let key = width.isFinite ? Int((width * 10).rounded()) : -1
 
+      if let known = fits[key] { return known }
+
+      if let shown {
+        let globalKey = FitKey(textID: ObjectIdentifier(shown), widthTenths: key)
+
+        if let cached = SelectableLine.globalFits[globalKey], cached.text === shown {
+          fits[key] = cached.size
+
+          return cached.size
+        }
+      }
+
+      #if DEBUG
+        TranscriptScrollProbe.shared.bump("selectableFit")
+      #endif
       let laid = container.size
 
       container.size = CGSize(width: width, height: .greatestFiniteMagnitude)
@@ -88,7 +137,13 @@ struct SelectableLine: NSViewRepresentable {
       let size = CGSize(width: used.width.rounded(.up), height: used.height.rounded(.up))
 
       container.size = laid
-      fits[width] = size
+      fits[key] = size
+
+      if let shown {
+        if SelectableLine.globalFits.count >= 4096 { SelectableLine.globalFits.removeAll(keepingCapacity: true) }
+
+        SelectableLine.globalFits[FitKey(textID: ObjectIdentifier(shown), widthTenths: key)] = (shown, size)
+      }
 
       return size
     }

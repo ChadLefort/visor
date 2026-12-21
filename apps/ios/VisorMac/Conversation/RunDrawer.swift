@@ -2,6 +2,7 @@ import SwiftUI
 import VisorKit
 
 struct RunDrawer: View {
+  @Environment(AppModel.self) private var app
   @Environment(ConversationModel.self) private var model
   @AppStorage(ConversationTab.storageKey) private var stored = ConversationTab.details.rawValue
   let git: GitModel
@@ -19,10 +20,12 @@ struct RunDrawer: View {
       if coding {
         DeskSegments(
           label: "Show", selection: Binding(get: { tab }, set: { stored = $0.rawValue }),
-          choices: ConversationTab.allCases.map { ($0, title($0)) }
+          choices: ConversationTab.allCases.map { ($0, title($0)) }, tabs: true
         )
         .frame(maxWidth: .infinity)
-        .padding(.bottom, Space.md)
+        .padding(.bottom, Space.sm)
+
+        SidebarDivider()
       }
 
       switch tab {
@@ -34,7 +37,7 @@ struct RunDrawer: View {
         } else {
           VStack(spacing: 0) {
             ForEach(0..<3, id: \.self) { card in
-              DetailsSection(GhostSamples.line(card + 2)) {
+              DetailsSection(GhostSamples.line(card + 2), ruled: card > 0) {
                 ForEach(0..<(card == 0 ? 2 : 3), id: \.self) { row in
                   Text(GhostSamples.line(card * 3 + row)).lineLimit(1).drawerRow()
                 }
@@ -51,10 +54,10 @@ struct RunDrawer: View {
     .padding(.horizontal, Space.md)
     .padding(.top, 14)
     .floatingPanel()
-    .padding([.horizontal, .bottom], 10)
+    .padding([.horizontal, .bottom], Space.floatInset)
     .focusSection()
     .task(id: coding) {
-      if coding { await git.refresh(model.client) }
+      if coding { await git.refresh(model.client.map { app.queries(for: $0) }) }
     }
   }
 
@@ -65,20 +68,19 @@ struct RunDrawer: View {
   }
 
   private var changes: some View {
-    GitChangesList(git: git, client: model.client) { git.opening = .file($0.path, staged: $1) }
-      .safeAreaInset(edge: .bottom, spacing: 0) {
-        GitCommitBox(git: git, client: model.client).padding(.vertical, Space.md)
-      }
+    VStack(spacing: 0) {
+      GitChangesList(git: git, client: model.client) { git.opening = .file($0.path, staged: $1) }
+      GitCommitBox(git: git, client: model.client).padding(.vertical, Space.md)
+    }
   }
 
   private var history: some View {
-    GitHistoryList(
-      git: git, client: model.client, compare: { review(DiffReview(scope: DiffChangesReport.commitScope($0.id))) },
-      query: historyQuery
-    ) { git.opening = .commit($0) }
-    .safeAreaInset(edge: .top, spacing: 0) {
-      GitHistorySearch(git: git, client: model.client, text: $historyQuery).textFieldStyle(.plain)
-        .padding(.bottom, Space.xs)
+    VStack(spacing: 0) {
+      GitHistorySearch(git: git, client: model.client, text: $historyQuery)
+      GitHistoryList(
+        git: git, client: model.client, compare: { review(DiffReview(scope: DiffChangesReport.commitScope($0.id))) },
+        query: historyQuery
+      ) { git.opening = .commit($0) }
     }
   }
 }

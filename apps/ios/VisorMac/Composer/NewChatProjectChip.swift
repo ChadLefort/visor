@@ -2,18 +2,25 @@ import SwiftUI
 import VisorKit
 
 struct NewChatProjectChip: View {
+  @Environment(AppModel.self) private var app
   @Binding var directory: Project?
   @Binding var choosing: Bool
   let projects: [Project]
   @State private var keyed: String?
 
   var body: some View {
+    let shown = app.project(at: directory?.path)
+
     Button {
       choosing = true
     } label: {
       HStack(spacing: 5) {
-        Image(systemName: "folder").font(ChatFont.caption)
-        Text(directory?.name ?? "No directory").font(ChatFont.chip).lineLimit(1)
+        if let shown {
+          ProjectIcon(project: shown, size: 13)
+        } else {
+          Image(systemName: "folder").font(ChatFont.caption)
+        }
+        Text(shown?.name ?? "No directory").font(ChatFont.chip).lineLimit(1)
         ChipChevron()
       }
       .foregroundStyle(directory != nil ? Palette.accent : Palette.muted)
@@ -40,11 +47,16 @@ struct NewChatProjectChip: View {
 
   private func row(_ project: Project?) -> some View {
     PopoverRow(
-      project?.name ?? "No directory", selected: project == directory, highlighted: keyed == project?.path ?? ""
+      project?.name ?? "No directory", selected: project?.path == directory?.path,
+      highlighted: keyed == project?.path ?? ""
     ) {
       pick(project)
     } lead: {
-      Image(systemName: project == nil ? "bubble.left" : "folder").foregroundStyle(Palette.muted)
+      if let project {
+        ProjectIcon(project: project, size: 16)
+      } else {
+        Image(systemName: "bubble.left").foregroundStyle(Palette.muted)
+      }
     }
   }
 

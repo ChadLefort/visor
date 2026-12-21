@@ -8,8 +8,7 @@ struct ToolInline: View {
   private static let maxHeight: CGFloat = 360
 
   var body: some View {
-    let shown = ToolPresentation(call)
-    let output = shown.output
+    let shown = ToolPresentationCache.of(call)
 
     VStack(alignment: .leading, spacing: 0) {
       Divider().overlay(Palette.borderSubtle)
@@ -17,11 +16,8 @@ struct ToolInline: View {
       Group {
         if !shown.diff.isEmpty {
           DiffLines(lines: shown.diff, path: shown.path).padding(Space.sm)
-        } else if output.isEmpty {
-          Text(call.running ? "Running…" : "No output").font(.system(size: 13)).foregroundStyle(Palette.dim)
-            .padding(Space.md)
         } else {
-          NumberedCode(text: output, path: shown.path)
+          ToolCode(shown: shown, running: call.running)
         }
       }
       .frame(maxWidth: .infinity, maxHeight: Self.maxHeight, alignment: .topLeading)
@@ -30,33 +26,65 @@ struct ToolInline: View {
         Button("Show the whole call", systemImage: "arrow.up.left.and.arrow.down.right", action: expand)
           .labelStyle(.iconOnly)
           .buttonStyle(DrawerToolStyle())
-          .help("Show the whole call")
+          .hint("Show the whole call")
           .padding(Space.xs)
       }
     }
   }
 }
 
-private struct NumberedCode: View {
-  let text: String
-  let path: String?
+private struct ToolCode: View {
+  let shown: ToolPresentation
+  let running: Bool
 
   var body: some View {
-    let count = text.split(separator: "\n", omittingEmptySubsequences: false).count
+    let output = shown.output
+    let result = shown.outputCode(output)
 
     ScrollView([.vertical, .horizontal]) {
-      HStack(alignment: .top, spacing: Space.md) {
-        Text((1...max(count, 1)).map(String.init).joined(separator: "\n"))
-          .font(.mono(13))
-          .foregroundStyle(Palette.dim)
-          .multilineTextAlignment(.trailing)
-          .accessibilityHidden(true)
+      VStack(alignment: .leading, spacing: Space.sm) {
+        if let command = shown.command {
+          HStack(alignment: .firstTextBaseline, spacing: 0) {
+            Text("$ ").font(.mono(13)).foregroundStyle(Palette.dim)
+            ShikiCodeText(text: command, language: "bash", fontSize: 13)
+          }
+        }
 
-        ShikiCodeText(text: text, path: path, fontSize: 13).textSelection(.enabled).fixedSize()
+        if let input = shown.inputCode { NumberedCode(code: input.code, from: 1) }
+
+        if let result, let start = shown.startLine, !output.isEmpty {
+          NumberedCode(code: result, from: start)
+        } else if !output.isEmpty {
+          ShikiCodeText(text: result?.text ?? output, language: result?.language, fontSize: 13).fixedSize()
+        } else if shown.inputCode == nil {
+          Text(running ? "Running…" : "No output").font(.system(size: 13)).foregroundStyle(Palette.dim)
+        }
       }
+      .textSelection(.enabled)
       .padding(.horizontal, Space.md)
       .padding(.vertical, Space.sm + 2)
     }
     .scrollBounceBehavior(.basedOnSize)
+    .scrollEdgeFades([.vertical, .horizontal])
+  }
+}
+
+private struct NumberedCode: View {
+  let code: CodeHighlight.Request
+  let from: Int
+
+  var body: some View {
+    let count = code.text.split(separator: "\n", omittingEmptySubsequences: false).count
+
+    HStack(alignment: .top, spacing: Space.md) {
+      Text((from..<from + max(count, 1)).map(String.init).joined(separator: "\n"))
+        .font(.mono(13))
+        .foregroundStyle(Palette.dim)
+        .multilineTextAlignment(.trailing)
+        .accessibilityHidden(true)
+        .selectionDisabled()
+
+      ShikiCodeText(text: code.text, path: code.path, language: code.language, fontSize: 13).fixedSize()
+    }
   }
 }

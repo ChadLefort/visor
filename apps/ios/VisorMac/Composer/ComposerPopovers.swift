@@ -1,107 +1,6 @@
 import SwiftUI
 import VisorKit
 
-struct ModelPopover: View {
-  @Environment(AppModel.self) private var app
-  var title = "Model"
-  let current: ModelOption?
-  var fast: Bool?
-  let pick: (ModelOption) -> Void
-  var pickFast: (Bool) -> Void = { _ in }
-  var unset: ModelUnset?
-  @State private var keyed: String?
-
-  var body: some View {
-    let groups = groups
-
-    PopoverPanel(width: PopoverWidth.rich) {
-      PopoverHeading(title, note: groups.filter { $0.title != "Favorites" }.map(\.title).joined(separator: " · "))
-
-      if let unset {
-        PopoverRow(unset.name, detail: unset.detail, selected: unset.chosen, highlighted: keyed == "") {
-          unset.pick()
-        } lead: {
-          Image(systemName: "sparkles").foregroundStyle(Palette.accent)
-        }
-        PopoverSeparator()
-      }
-
-      if app.catalog.models.isEmpty, app.catalog.loading {
-        ForEach(0..<4, id: \.self) { index in
-          PopoverRow(String(GhostSamples.line(index + 2).prefix(16)), detail: "Anthropic") {
-          } lead: {
-            Circle().fill(Palette.border).frame(width: 15, height: 15)
-          }
-          .ghostRow(index, label: "Loading models")
-        }
-      } else if app.catalog.models.isEmpty {
-        PopoverNote(app.catalog.problem ?? "Visor didn't list any models.")
-        PopoverRow("Try again") { Task { await app.catalog.load() } }
-      }
-
-      ForEach(Array(groups.enumerated()), id: \.element.title) { index, group in
-        if index > 0 { PopoverSeparator() }
-
-        ForEach(group.models) { option in row(option) }
-      }
-
-      if let fast, current?.fast == true {
-        PopoverSeparator()
-        PopoverRow("Fast mode", detail: "Quicker answers for about twice the usage", selected: fast) {
-          pickFast(!fast)
-        } lead: {
-          Image(systemName: "hare").foregroundStyle(Palette.muted)
-        }
-      }
-    }
-    .popoverKeys((unset == nil ? [] : [""]) + groups.flatMap(\.models).map(\.reference), highlighted: $keyed) {
-      reference in
-      if reference.isEmpty { unset?.pick() }
-      if let option = app.catalog.models.first(where: { $0.reference == reference }) { pick(option) }
-    }
-    .onAppear { keyed = current?.reference ?? (unset?.chosen == true ? "" : nil) }
-    .task { if app.catalog.models.isEmpty { await app.catalog.load() } }
-  }
-
-  private func row(_ option: ModelOption) -> some View {
-    let starred = app.catalog.favorites.contains(ModelReference(option))
-
-    return PopoverRow(
-      option.name, detail: option.provider.capitalized, selected: option.reference == current?.reference,
-      highlighted: option.reference == keyed
-    ) {
-      pick(option)
-    } lead: {
-      ProviderMark(provider: option.provider, size: 15)
-    }
-    .contextMenu {
-      Button(starred ? "Unstar" : "Star", systemImage: starred ? "star.slash" : "star") {
-        Task {
-          _ = await app.attempt("Couldn't change your favorite models") { _ in
-            try await app.catalog.star(option, !starred)
-          }
-        }
-      }
-    }
-  }
-
-  private var groups: [(title: String, models: [ModelOption])] {
-    let favorites = app.catalog.models.filter { app.catalog.favorites.contains(ModelReference($0)) }
-    let rest = app.catalog.models.filter { !app.catalog.favorites.contains(ModelReference($0)) }
-    let providers = Dictionary(grouping: rest, by: \.provider).map { (title: $0.key.capitalized, models: $0.value) }
-      .sorted { $0.title < $1.title }
-
-    return (favorites.isEmpty ? [] : [(title: "Favorites", models: favorites)]) + providers
-  }
-}
-
-struct ModelUnset {
-  let name: String
-  let detail: String?
-  let chosen: Bool
-  let pick: () -> Void
-}
-
 struct ContextPopover: View {
   @Environment(ConversationModel.self) private var model
   let agent: AgentStatus
@@ -154,13 +53,9 @@ struct ContextPopover: View {
       PopoverSeparator()
 
       TextField("What to keep in mind (optional)", text: $focus, axis: .vertical)
-        .textFieldStyle(.plain)
-        .font(.system(size: 13.5))
         .lineLimit(1...4)
+        .boardField(multiline: true)
         .padding(.horizontal, Space.sm)
-        .padding(.vertical, 10)
-        .background(Palette.text.opacity(0.05), in: .rect(cornerRadius: Space.rowRadius))
-        .padding(.horizontal, Space.xxs)
         .padding(.vertical, Space.xxs)
 
       PopoverRow("Compact now") {
@@ -204,11 +99,11 @@ extension View {
   ) -> some View {
     chipPopover(isPresented: isPresented) {
       ModelPopover(
-        current: current, fast: fast,
+        current: current,
         pick: {
           pick($0)
           isPresented.wrappedValue = false
-        }, pickFast: pickFast
+        }
       )
     }
   }

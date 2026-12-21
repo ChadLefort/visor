@@ -31,6 +31,7 @@ private struct AgentDrawerHost: ViewModifier {
 }
 
 private struct SubagentDrawer: View {
+  @Environment(AppModel.self) private var app
   @Environment(ConversationModel.self) private var model
   @Environment(\.windowVisibility) private var window
   @State private var feed: SubagentFeed
@@ -61,6 +62,7 @@ private struct SubagentDrawer: View {
             .padding(.vertical, SubagentLook.top)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .scrollEdgeFades()
       } else {
         SubagentTranscript(feed: feed)
       }
@@ -69,7 +71,7 @@ private struct SubagentDrawer: View {
     }
     .drawerSurface().composerControls()
     .environment(\.mediaClient, .resolved(model.client))
-    .task(id: feed.pollKey(model)) { await feed.poll(model, in: window) }
+    .task(id: feed.pollKey(model)) { await feed.poll(model, in: window, model.client.map { app.queries(for: $0) }) }
     .presentsArtifacts()
     .keepsTranscriptRows()
     .accessibilityElement(children: .contain)

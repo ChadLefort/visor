@@ -4,7 +4,9 @@ import VisorKit
 enum ReadingColumn {
   static let side: CGFloat = 28
 
-  static func width(in room: CGFloat) -> CGFloat { width(in: room, widening: WindowLook.shared.readingWidth) }
+  static var widening: Double { Keyboard.shared.focusing ? 0 : WindowLook.shared.readingWidth }
+
+  static func width(in room: CGFloat) -> CGFloat { width(in: room, widening: widening) }
 
   nonisolated static func width(in room: CGFloat, widening: Double) -> CGFloat {
     let compact = min(DesktopLayout.shared.pageWidth, room)
@@ -15,11 +17,11 @@ enum ReadingColumn {
 
 extension View {
   func readingColumn() -> some View {
-    ReadingColumnLayout(side: ReadingColumn.side, widening: WindowLook.shared.readingWidth) { self }
+    ReadingColumnLayout(side: ReadingColumn.side, widening: ReadingColumn.widening) { self }
   }
 
   func readingWidth() -> some View {
-    ReadingColumnLayout(side: 0, widening: WindowLook.shared.readingWidth) { self }
+    ReadingColumnLayout(side: 0, widening: ReadingColumn.widening) { self }
   }
 }
 

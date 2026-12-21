@@ -13,8 +13,6 @@ struct RunDetails: View {
   @State private var linking = false
   @State private var artifact: ArtifactSummary?
   @State private var editorFailure: String?
-  @State private var planning: LinkedPlanning?
-  @State private var misses: CacheMisses?
 
   var body: some View {
     VStack(spacing: 0) {
@@ -29,8 +27,12 @@ struct RunDetails: View {
       }
     }
     .detailSheet(item: $artifact) { ArtifactViewer(id: $0.id).environment(model) }
-    .task(id: ticket.key) { planning = try? await model.client?.planning(ticket.key) }
-    .task(id: "\(ticket.key) \(model.working)") { misses = try? await model.client?.cacheMisses(ticket.key) }
+    .task(id: ticket.key) {
+      async let planned: Void? = read(ChatsService.planning(ticket.key))?.watch()
+      async let missed: Void? = read(ChatsService.cacheMisses(ticket.key))?.watch()
+
+      _ = await (planned, missed)
+    }
     .alert(
       "Couldn't open the editor", isPresented: Binding(get: { editorFailure != nil }, set: { _ in editorFailure = nil })
     ) {
@@ -40,10 +42,17 @@ struct RunDetails: View {
     }
   }
 
+  private func read<Value>(_ query: Query<Value>) -> Cached<Value>? {
+    model.client.map { app.queries(for: $0)[query] }
+  }
+
+  private var planning: LinkedPlanning? { read(ChatsService.planning(ticket.key))?.value }
+  private var misses: CacheMisses? { read(ChatsService.cacheMisses(ticket.key))?.value }
+
   private var sections: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
-        DetailsSection(ticket.isChat ? "Chat details" : "Ticket details", symbol: "list.clipboard") {
+        DetailsSection(ticket.isChat ? "Chat details" : "Ticket details", symbol: "list.clipboard", ruled: false) {
           VStack(alignment: .leading, spacing: 0) { details }
         }
 
@@ -82,7 +91,7 @@ struct RunDetails: View {
           Button("Link a ticket or page", systemImage: "plus") { linking = true }
             .foregroundStyle(Palette.accent)
             .drawerRow()
-            .popover(isPresented: $linking, arrowEdge: .leading) { ChatLinkPicker().environment(model) }
+            .anchoredPopover(isPresented: $linking, arrowEdge: .leading) { ChatLinkPicker().environment(model) }
             #if DEBUG
               .showsForCapture("details-link") { linking = true }
             #endif
@@ -96,7 +105,7 @@ struct RunDetails: View {
       .padding(.top, Space.xxs)
     }
     .contentMargins(.bottom, Space.xxxl, for: .scrollContent)
-    .fadesAtFoot()
+    .scrollEdgeFades()
     .scrollIndicators(.never)
   }
 
@@ -137,8 +146,11 @@ struct RunDetails: View {
   @ViewBuilder private var details: some View {
     if ticket.isChat {
       Fact("Directory") {
-        Text(ticket.repository.map { Project(path: $0).name } ?? "No project").font(.mono(12))
-          .foregroundStyle(Palette.text)
+        if let project = app.project(at: ticket.repository) {
+          ProjectLabel(project: project, iconSize: 13, font: .mono(12))
+        } else {
+          Text("No project").font(.mono(12)).foregroundStyle(Palette.text)
+        }
       }
 
       Fact("Edits") {
@@ -171,8 +183,8 @@ struct RunDetails: View {
 
       if let key = ticket.shownKey { ticketKey(key) }
 
-      if let project = ticket.repository.map({ Project(path: $0).name }) {
-        Fact("Project") { Text(project).font(.mono(12)).foregroundStyle(Palette.text) }
+      if let project = app.project(at: ticket.repository) {
+        Fact("Project") { ProjectLabel(project: project, iconSize: 13, font: .mono(12)) }
       }
     }
 
@@ -222,13 +234,15 @@ struct RunDetails: View {
         Button("Copy Key", systemImage: "doc.on.doc") { Clipboard.copy(key) }
           .labelStyle(.iconOnly)
           .foregroundStyle(Palette.muted)
-          .help("Copy the ticket key")
+          .buttonStyle(HoverRowStyle(radius: 6))
+          .hint("Copy ticket key")
 
         if let url {
           Button("Copy Link", systemImage: "link") { Clipboard.copy(url) }
             .labelStyle(.iconOnly)
             .foregroundStyle(Palette.muted)
-            .help("Copy the ticket link")
+            .buttonStyle(HoverRowStyle(radius: 6))
+            .hint("Copy ticket link")
         }
       }
     }
@@ -303,9 +317,7 @@ private struct StageResults: View {
   let ticket: Ticket
 
   var body: some View {
-    DetailsSection("Stage results", symbol: "doc.badge.ellipsis", open: false) {
-      DetailsCount(count: ticket.results.count)
-    } content: {
+    DetailsSection("Stage results", symbol: "doc.badge.ellipsis", count: ticket.results.count, open: false) {
       if ticket.results.isEmpty {
         Text("No stage results yet.").foregroundStyle(Palette.muted).drawerRow()
       } else {
@@ -403,14 +415,18 @@ private struct SessionSection: View {
   var body: some View {
     DetailsSection("Session", symbol: "cpu") {
       VStack(alignment: .leading, spacing: Space.md) {
-        HStack(spacing: Space.sm) {
+        HStack(spacing: Space.md) {
           if let cost = usage.costLabel { stat("dollarsign.circle", "Cost", cost, note: "At API prices") }
+
+          if usage.costLabel != nil, usage.cacheHitPercent != nil {
+            Rectangle().fill(Palette.text.opacity(0.08)).frame(width: 1).padding(.vertical, Space.xxs)
+          }
 
           if let hits = usage.cacheHitPercent {
             stat("bolt", "Cache hits", "\(Int(hits.rounded()))%", note: "Of what was sent")
           }
         }
-        .padding(.top, Space.xxs)
+        .padding(.vertical, Space.xs)
 
         if let context, let tokens = context.tokens { contextMeter(tokens, window: context.window) }
 
@@ -451,9 +467,7 @@ private struct SessionSection: View {
       Text(amount).font(.mono(15)).foregroundStyle(Palette.text)
       Text(note).font(.system(size: 11)).foregroundStyle(Palette.dim)
     }
-    .padding(Space.sm)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .deskPanel(radius: Space.rowRadius)
   }
 
   private func contextMeter(_ tokens: Double, window: Double?) -> some View {
@@ -533,7 +547,7 @@ private struct PlanningCard: View {
     }
     .padding(.horizontal, Space.sm)
     .padding(.vertical, Space.sm)
-    .rowHighlight(radius: 11)
+    .rowHighlight()
     .padding(.horizontal, -Space.sm)
     .overlay(alignment: .top) { Rectangle().fill(Palette.text.opacity(0.05)).frame(height: 1) }
     .contentShape(.rect)
@@ -593,7 +607,7 @@ private struct DrawerLink: View {
     }
     .padding(.horizontal, Space.sm)
     .frame(minHeight: 44)
-    .rowHighlight(radius: 11)
+    .rowHighlight()
     .padding(.horizontal, -Space.sm)
     .overlay(alignment: .top) { Rectangle().fill(Palette.text.opacity(0.05)).frame(height: 1) }
   }
@@ -608,11 +622,8 @@ private struct WorkspacePath: View {
       Text(path).font(.mono(11.5)).foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true)
         .textSelection(.enabled)
     }
-    .padding(Space.sm)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .background(Palette.text.opacity(0.04), in: .rect(cornerRadius: 8))
     .padding(.vertical, Space.xs)
-    .cardHairline()
+    .drawerRow()
     .itemActions { Button("Copy Worktree Path", systemImage: "folder") { Clipboard.copy(path) } }
   }
 }

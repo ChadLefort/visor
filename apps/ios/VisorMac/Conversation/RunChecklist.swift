@@ -71,6 +71,7 @@ struct Checklist: View {
   let agents: [StageAgent]
   @State private var showsDone = false
   @State private var adding = ""
+  @FocusState private var addingFocused: Bool
 
   var body: some View {
     let done = todos.filter(\.done)
@@ -118,9 +119,14 @@ struct Checklist: View {
           .frame(width: TodoLine.mark)
         TextField("Add an item", text: $adding)
           .textFieldStyle(.plain)
+          .focused($addingFocused)
           .onSubmit(add)
       }
-      .drawerRow()
+      .padding(.horizontal, Space.xs)
+      .frame(maxWidth: .infinity, minHeight: 38, alignment: .leading)
+      .vimFieldChrome(focused: addingFocused, in: RoundedRectangle(cornerRadius: Space.xs, style: .continuous))
+      .padding(.horizontal, -Space.xs)
+      .cardHairline()
       .help("Adds an item to this conversation's checklist, as /todo does")
     }
   }
@@ -265,8 +271,8 @@ struct AgentLine: View {
     .padding(.horizontal, Space.sm)
     .padding(.vertical, Space.xs)
     .frame(minHeight: Space.rowHeight)
-    .background(open ? Palette.accent.opacity(0.14) : .clear, in: .rect(cornerRadius: 11))
-    .rowHighlight(radius: 11)
+    .background(open ? Palette.accent.opacity(0.14) : .clear)
+    .rowHighlight()
     .padding(.horizontal, -Space.sm)
     .overlay(alignment: .top) { Rectangle().fill(Palette.text.opacity(0.05)).frame(height: 1) }
   }

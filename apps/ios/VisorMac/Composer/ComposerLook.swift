@@ -34,6 +34,8 @@ enum ComposerLook {
   static let slimCard = EdgeInsets(top: Space.xs, leading: card.leading, bottom: Space.xs, trailing: Space.xs)
   static let restsSlim = true
   static var opening: Animation { DeskMotion.panel() }
+  static let clipsInTray = true
+  static var clipChange: Animation { DeskMotion.enter }
 }
 
 extension View {
@@ -65,7 +67,7 @@ extension View {
   func composerMenuRow(chosen: Bool) -> some View {
     padding(.horizontal, Space.sm)
       .frame(minHeight: 36)
-      .background(Palette.text.opacity(chosen ? 0.05 : 0), in: .rect(cornerRadius: Space.rowRadius))
+      .rowHighlight(chosen: chosen, focused: chosen && Keyboard.shared.preferences.vim)
   }
 
   func composerMenuName(chosen: Bool) -> some View {
@@ -86,7 +88,16 @@ extension View {
     }
   }
 
-  func overlaidComposer() -> some View { composerControls().composerColumn() }
+  func clipActions(markUp: (() -> Void)? = nil, remove: @escaping () -> Void) -> some View {
+    itemActions {
+      if let markUp { Button("Mark Up…", systemImage: "pencil.tip.crop.circle", action: markUp) }
+      Button("Remove", systemImage: "xmark", role: .destructive, action: remove)
+    }
+  }
+
+  func overlaidComposer() -> some View {
+    composerControls().shadow(color: .black.opacity(0.28), radius: 22, y: 10).composerColumn()
+  }
 
   func composerColumn() -> some View { readingColumn().padding(.bottom, Space.xl) }
 }
@@ -381,5 +392,30 @@ struct ThinkingChip: View {
   private func pick(_ level: ThinkingLevel) {
     choose(level)
     open = false
+  }
+}
+
+struct FastChip: View {
+  let available: Bool
+  let fast: Bool
+  let toggle: (Bool) -> Void
+
+  var body: some View {
+    if available {
+      Button {
+        toggle(!fast)
+      } label: {
+        HStack(spacing: 5) {
+          Image(systemName: fast ? "bolt.fill" : "bolt").font(ChatFont.caption)
+          Text("fast").font(ChatFont.chipName)
+        }
+        .foregroundStyle(fast ? Palette.yellow : Palette.muted)
+        .chip(open: fast)
+      }
+      .accessibilityLabel("Fast mode")
+      .accessibilityValue(fast ? "On" : "Off")
+      .accessibilityAddTraits(fast ? .isSelected : [])
+      .help("Fast mode answers sooner for about twice the usage.")
+    }
   }
 }

@@ -2,22 +2,32 @@ import Foundation
 import Observation
 import VisorKit
 
-@Observable
+@Observable @MainActor
 final class ConversationDraft {
   let key: String
-  var text: String
-  var images: [ImageAttachment]
+  let buffer: ComposerTextBuffer
+  var images: [ImageAttachment] {
+    didSet { DraftStore.shared.setImages(images, for: key) }
+  }
+
+  var text: String {
+    get { buffer.text }
+    set { buffer.text = newValue }
+  }
 
   init(key: String, instance: LinkMember?) {
-    self.key = DraftStore.chatKey(key, instance: instance?.id)
-    text = DraftStore.shared.draft(for: self.key)
-    images = DraftStore.shared.images(for: self.key)
+    let draftKey = DraftStore.chatKey(key, instance: instance?.id)
+    self.key = draftKey
+    let buffer = ComposerTextBuffer(DraftStore.shared.draft(for: draftKey))
+    buffer.onChange = { _, next in DraftStore.shared.set(next, for: draftKey) }
+    self.buffer = buffer
+    images = DraftStore.shared.images(for: draftKey)
   }
 
   var quote: String? { DraftStore.shared.quote(for: key) }
 
   func restore(_ message: WithdrawnMessage) {
-    text = message.appended(to: text)
+    buffer.text = message.appended(to: buffer.text)
     images += message.images
   }
 }

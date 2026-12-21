@@ -11,16 +11,16 @@ struct ConversationView: View {
   @State private var prompt: ConversationPrompt?
   @State private var reviewing: DiffReview?
   @State private var diff: EditorBridge?
-  @State private var pickingFile = false
+  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var comparing = false
+  @State private var pickingReviewCommit = false
   @State private var review: ReviewDiff
   @AppStorage("review.layout") private var layout = DiffLayout.split
   @State private var readingTranscript = false
   @State private var forking = false
-  @State private var devices = DevicePanes.shared
-  @State private var browsers = BrowserPanes.shared
+  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var agent: StageAgent?
-  @State private var external: TicketLinks?
+  @State private var showsChecklist = false
   #if DEBUG
     // oxlint-disable-next-line visor/comments -- -VisorShow is passed by the VisorUITests screenshot walk
     /// `-VisorShow stagereview` puts the review stage's diff over a run in another stage, so it can be captured.
@@ -29,6 +29,8 @@ struct ConversationView: View {
   @FocusState private var composing: Bool
   @Environment(\.dismiss) private var dismiss
   @Environment(\.paneWidth) private var paneWidth
+  @Environment(\.paneModel) private var paneModel
+  @Environment(\.accessibilityReduceMotion) private var still
 
   init(key: String, instance: LinkMember? = nil) {
     let model = ConversationModel(key: key, instance: instance)
@@ -40,6 +42,12 @@ struct ConversationView: View {
     _git = State(initialValue: GitModel(target: .conversation(key)))
     _review = State(initialValue: ReviewDiff(key: key))
   }
+
+  private var links: Cached<TicketLinks>? {
+    model.client.map { app.queries(for: $0)[ChatsService.links(of: model.key)] }
+  }
+
+  private var external: TicketLinks? { links?.value }
 
   private var showsReview: Bool {
     guard model.instance == nil, model.ticket?.checkout != nil, !readingTranscript, reviewing == nil else {
@@ -55,10 +63,6 @@ struct ConversationView: View {
 
   private var reviewAwaited: Bool { model.ticket?.awaitsReview == true && model.ticket?.status != .blocked }
 
-  private var sidePaneShown: Bool {
-    (model.instance == nil && browsers.shows(model.key)) || devices.shows(model.key)
-  }
-
   private var showsDiff: Bool { showsReview || reviewing != nil }
 
   private var drawerFits: Bool {
@@ -66,7 +70,10 @@ struct ConversationView: View {
   }
 
   var body: some View {
-    ConversationPane(model: model, draft: draft, composing: $composing)
+    #if DEBUG
+      let _ = HitchMeter.body("ConversationView")
+    #endif
+    ConversationPane(model: model, draft: draft, showsChecklist: showsChecklist, composing: $composing)
       .opacity(reviewing != nil || showsReview ? 0 : 1)
       .disabled(reviewing != nil || showsReview)
       .accessibilityHidden(reviewing != nil || showsReview)
@@ -81,7 +88,9 @@ struct ConversationView: View {
       }
       .safeAreaBar(edge: .top, spacing: 0) {
         VStack(spacing: 0) {
-          if !showsDiff { ConversationHeader(title: summary, external: external) }
+          if Keyboard.shared.focusing, !showsDiff { ChatFocusTitle(title: summary, subtitle: subtitle) }
+
+          if !showsDiff { ConversationHeader(external: external).vimControls(.runHeader) }
         }
         .overlay(alignment: .bottomTrailing) {
           if model.instance == nil {
@@ -91,18 +100,17 @@ struct ConversationView: View {
           }
         }
       }
-      .browserPane(model.key, offered: model.instance == nil)
-      .devicePane(shown: devices.shows(model.key)) { devices.set(model.key, false) }
+      .overlay(alignment: .topLeading) { checklistOverlay }
+      .animation(DeskMotion.panel(still: still), value: showsChecklist)
       // oxlint-disable-next-line visor/comments -- macOS lists windows in the Window menu by title
       // The window keeps the title for its Window menu.
       .navigationTitle(title)
       .navigationSubtitle(subtitle)
       .paneTitle(PaneTitle(title: title, subtitle: subtitle))
       .toolbar(removing: .title)
-      .inspector(
-        isPresented: Binding(
-          get: { drawerOpen && drawerFits && !showsDiff && !sidePaneShown },
-          set: { if !showsDiff, !sidePaneShown { drawerOpen = $0 } })
+      .slidingDetailsDrawer(
+        DrawerWidths.shared.details,
+        isPresented: drawerOpen && drawerFits && !showsDiff && !Keyboard.shared.focusing
       ) {
         RunDrawer(
           git: git, coding: model.ticket?.checkout != nil, reviewing: reviewing != nil, review: { reviewing = $0 },
@@ -110,13 +118,9 @@ struct ConversationView: View {
         ) {
           draft.text = Split.addingRun(to: draft.text)
         }
-        .detailsDrawer(DrawerWidths.shared.details)
-        .pageBackdrop()
       }
       .pageTools { toolbar }
-      .task(id: model.ticket?.updatedAt) {
-        if model.ticket != nil { external = try? await model.client?.links(of: model.key) }
-      }
+      .task(id: model.ticket != nil) { if model.ticket != nil { await links?.watch() } }
       .takesAsks(model) { asked in
         switch asked {
         case .prompt(let next): prompt = next
@@ -136,20 +140,71 @@ struct ConversationView: View {
         diff = reviewing.map { ConversationDiffScreen.diff(directory: model.ticket?.checkout ?? "", scope: $0.scope) }
       }
       .onChange(of: model.ticket?.awaitsReview) { readingTranscript = false }
+      .onChange(of: showsDiff) { if showsDiff { showsChecklist = false } }
       .agentDrawer($agent)
       .hostsDrawers()
+      .pageBack(enabled: reviewing != nil && git.opening == nil) { reviewing = nil }
       .paneValue(
         \.conversationKeys,
-        ConversationKeys(toggleDetails: { drawerOpen.toggle() }, focusComposer: { composing = true })
+        ConversationKeys(
+          conversation: model.key, toggleDetails: { drawerOpen.toggle() }, focusComposer: { composing = true },
+          toggleChecklist: { toggleChecklist() }, dismissChecklist: { dismissChecklist() },
+          toggleChanges: model.ticket?.checkout == nil ? nil : { toggleChanges() },
+          showGit: model.ticket?.checkout == nil ? nil : { showGit($0) },
+          toggleBrowser: model.instance == nil
+            ? { PaneStore.shared.toggleLinkedPane(for: model.key, kind: .browser, from: paneModel?.id) } : nil)
       )
       .opensArtifactsInBrowserPane(model.key, offered: model.instance == nil)
+      .opensLinkedPanesForTools(model: model, pane: paneModel?.id)
       .environment(model)
       #if DEBUG
         .modifier(
           DemoSheets(
             model: model, git: git, forking: $forking, reviewing: $reviewing,
-            stageReview: $demoStageReview, agent: $agent))
+            stageReview: $demoStageReview, agent: $agent, showsChecklist: $showsChecklist))
       #endif
+  }
+
+  @ViewBuilder private var checklistOverlay: some View {
+    if showsChecklist, !showsDiff, let snapshot = model.snapshot {
+      ZStack(alignment: .topLeading) {
+        Color.clear
+          .ignoresSafeArea(edges: [.bottom, .horizontal])
+          .contentShape(.rect)
+          .onTapGesture { closeChecklist() }
+          .accessibilityHidden(true)
+
+        ProgressPanel(snapshot: snapshot, close: closeChecklist) {
+          draft.text = Split.addingRun(to: draft.text)
+          closeChecklist()
+          composing = true
+        }
+        .frame(maxWidth: min(600, max((paneWidth ?? 1200) - 44, 300)))
+        .padding(.top, Space.xs)
+        .padding(.leading, 22)
+        .transition(DeskMotion.palette(still: still))
+      }
+    }
+  }
+
+  private func toggleChecklist() {
+    guard !showsDiff else { return }
+
+    if !showsChecklist { composing = false }
+
+    DeskMotion.panel { showsChecklist.toggle() }
+  }
+
+  private func closeChecklist() {
+    DeskMotion.panel { showsChecklist = false }
+  }
+
+  private func dismissChecklist() -> Bool {
+    guard showsChecklist else { return false }
+
+    closeChecklist()
+
+    return true
   }
 
   private var title: String { showsDiff ? "Changes" : summary }
@@ -170,7 +225,7 @@ struct ConversationView: View {
 
     return [
       model.instance?.name, ticket.isLocal && !ticket.isChat ? "Local · \(ticket.kind.label)" : ticket.shownKey,
-      ticket.repository.map { Project(path: $0).name },
+      app.project(at: ticket.repository)?.name,
     ]
     .compactMap(\.self).joined(separator: " · ")
   }
@@ -184,6 +239,22 @@ struct ConversationView: View {
     return "\(summary) · \(files.count) \(files.count == 1 ? "file" : "files"), +\(added) −\(removed)\(against)"
   }
 
+  private var pillSubtitle: String {
+    guard let ticket = model.ticket else { return model.instance?.name ?? "" }
+
+    let keyPart = ticket.isLocal && !ticket.isChat ? "Local · \(ticket.kind.label)" : ticket.shownKey
+    let stagePart = ticket.isChat ? nil : ticket.stageName
+    let parts = [model.instance?.name, keyPart, stagePart].compactMap(\.self)
+
+    return parts.isEmpty && pillProject == nil ? (model.working ? "Working" : "Chat") : parts.joined(separator: " · ")
+  }
+
+  private var pillProject: Project? {
+    guard let ticket = model.ticket, ticket.isChat else { return nil }
+
+    return app.project(at: ticket.repository)
+  }
+
   private var keys: KeyMap { Keyboard.shared.preferences.keys }
 
   @PageToolsBuilder private var toolbar: some PageTools {
@@ -194,11 +265,18 @@ struct ConversationView: View {
             Button("Back to the conversation", systemImage: "chevron.backward") { reviewing = nil }
               .labelStyle(.iconOnly)
               .buttonStyle(ToolbarButtonStyle(iconOnly: true))
-              .help("Back to the conversation")
+              .hint("Back to the conversation")
           }
 
           PageTitleLabel(title: title, subtitle: subtitle)
         }
+      }
+    } else {
+      PageTool(.leading) {
+        ConversationTitlePill(
+          title: summary, subtitle: pillSubtitle, project: pillProject, working: model.working,
+          todos: model.snapshot?.todos ?? [],
+          open: showsChecklist, shortcut: keys.labels("mac.checklist").first, toggle: toggleChecklist)
       }
     }
 
@@ -223,6 +301,36 @@ struct ConversationView: View {
 
     if showsReview {
       PageTool {
+        Menu {
+          Picker(
+            "Compare",
+            selection: Binding(
+              get: { review.scope },
+              set: { next in Task { await review.load(model.client, scope: next) } })
+          ) {
+            ForEach(DiffScope.options(including: review.scope), id: \.self) { scope in
+              Text(DiffScope.labels(for: scope).full).tag(scope)
+            }
+          }
+          .pickerStyle(.inline)
+
+          Button("Against a commit…", systemImage: "clock.arrow.circlepath") {
+            pickingReviewCommit = true
+          }
+          .disabled(git.status.value?.head == nil)
+        } label: {
+          PopUpLabel { Text(DiffScope.labels(for: review.scope).short) }
+        }
+        .boardPopUp()
+        .hint("Compare with")
+        .anchoredPopover(isPresented: $pickingReviewCommit, arrowEdge: .bottom) {
+          CommitPickerSheet(target: git.target, branch: git.status.value?.branch, client: model.client) { commit in
+            Task { await review.load(model.client, scope: DiffScope.commit(commit.id)) }
+          }
+        }
+      }
+
+      PageTool {
         DeskSegments(
           label: "Diff layout", selection: $layout, choices: [DiffLayout.unified, .split].map { ($0, $0.label) }
         )
@@ -232,7 +340,7 @@ struct ConversationView: View {
       PageTool {
         Button("Refresh", systemImage: "arrow.clockwise") { Task { await review.load(model.client) } }
           .buttonStyle(ToolbarButtonStyle(iconOnly: true))
-          .help("Read the branch's changes again")
+          .hint("Refresh")
       }
 
       PageTool {
@@ -249,56 +357,23 @@ struct ConversationView: View {
     }
 
     if reviewing != nil, let diff {
-      ConversationDiffItems(git: git, diff: diff, client: model.client, picking: $pickingFile, comparing: $comparing)
+      ConversationDiffItems(git: git, diff: diff, client: model.client, comparing: $comparing)
     }
 
-    if model.working {
-      PageToolGroup {
-        Button("Stop", systemImage: "stop.fill") { model.stopTurn() }
-          .tint(Palette.red)
-          .keyboardShortcut(".", modifiers: .command)
-      }
+    PageToolGroup {
+      Button("Stop", systemImage: "stop.fill") { model.stopTurn() }
+        .tint(Palette.red)
+        .keyboardShortcut(model.working ? KeyboardShortcut(".", modifiers: .command) : nil)
+        .hint("Stop")
     }
+    .hidden(!model.working)
 
     if !showsDiff { runItems }
   }
 
   @PageToolsBuilder private var runItems: some PageTools {
-    PageToolGroup {
-      if model.ticket?.checkout != nil {
-        Button {
-          toggleChanges()
-        } label: {
-          Label {
-            Text("Changes")
-          } icon: {
-            Image.gitBranch
-          }
-        }
-        .shortcut("app.diff", in: keys)
-        .help("Changes")
-      }
-
-      if model.instance == nil {
-        let label = browsers.label(model.key)
-
-        Button(label, systemImage: "globe") { browsers.set(model.key, !browsers.shows(model.key)) }
-          .shortcut("app.browser", in: keys)
-          .help(label)
-      }
-
-      if model.instance == nil {
-        let shown = devices.shows(model.key)
-
-        Button(shown ? "Close device" : "Open device", systemImage: "iphone") { devices.set(model.key, !shown) }
-          .help(shown ? "Close device" : "Open device")
-      }
-
-      if !sidePaneShown {
-        Toggle("Details", systemImage: "sidebar.right", isOn: $drawerOpen)
-          .help(drawerOpen ? "Hide details" : "Show details")
-      }
-    }
+    RunTools(
+      model: model, pane: paneModel?.id, keys: keys, drawerOpen: $drawerOpen, toggleChanges: toggleChanges)
 
     if model.instance == nil, let ticket = model.ticket {
       PageGap(placement: .primaryAction)
@@ -313,8 +388,8 @@ struct ConversationView: View {
           ConversationActionItems(item: ticket) { prompt = $0 }
         }
         .menuIndicator(.hidden)
-        .help("More")
-        .popover(isPresented: $forking, arrowEdge: .bottom) { PiForkSheet(ticket: ticket).environment(model) }
+        .hint("More")
+        .anchoredPopover(isPresented: $forking, arrowEdge: .bottom) { PiForkSheet(ticket: ticket).environment(model) }
         .conversationPrompts(ticket, prompt: $prompt, removed: { dismiss() })
         #if DEBUG
           .showsForCapture("rename") { prompt = .rename }
@@ -331,10 +406,89 @@ struct ConversationView: View {
     panelTab = tab.opening(over: panelTab).rawValue
     drawerOpen = true
   }
+
+  private func showGit(_ tab: ConversationTab) {
+    panelTab = tab.rawValue
+    drawerOpen = true
+  }
 }
 
 struct DiffReview: Hashable, Identifiable {
   var scope: String?
 
   var id: String { scope ?? "" }
+}
+
+// oxlint-disable-next-line visor/comments -- SwiftUI rebuilds every button of a toolbar item group whose buttons change
+/// The run's buttons, one capsule in the page's own bar. In the window's toolbar SwiftUI rebuilds a whole item group
+/// when its buttons change, so each button that comes and goes is a group of its own that hides instead; groups side
+/// by side still share one glass capsule there.
+private struct RunTools: PageTools {
+  let model: ConversationModel
+  let pane: PaneID?
+  let keys: KeyMap
+  @Binding var drawerOpen: Bool
+  let toggleChanges: () -> Void
+
+  private var coding: Bool { model.ticket?.checkout != nil }
+
+  func bar(_ edge: PageToolEdge) -> some View {
+    PageToolGroup {
+      if coding { changes }
+
+      panes
+
+      details
+    }
+    .bar(edge)
+  }
+
+  var items: some ToolbarContent {
+    PageToolGroup { changes }.hidden(!coding).items
+
+    if model.instance == nil { PageToolGroup { panes }.items }
+
+    PageToolGroup { details }.items
+  }
+
+  private var changes: some View {
+    Button {
+      toggleChanges()
+    } label: {
+      Label {
+        Text("Changes")
+      } icon: {
+        Image.gitBranch
+      }
+    }
+    .shortcut(coding ? "app.diff" : nil, in: keys)
+    .hint("Changes", action: "app.diff")
+  }
+
+  @ViewBuilder private var panes: some View {
+    if model.instance == nil {
+      let store = PaneStore.shared
+      let browser = store.linkedPane(for: model.key, kind: .browser)
+      let browserLabel = browser.map { store.isLinkedPaneFocused($0) ? "Close browser" : "Focus browser" } ?? "Browser"
+
+      Button(browserLabel, systemImage: "globe") {
+        store.toggleLinkedPane(for: model.key, kind: .browser, from: pane)
+      }
+      .shortcut("app.browser", in: keys)
+      .hint(browserLabel, action: "app.browser")
+
+      let device = store.linkedPane(for: model.key, kind: .device)
+      let deviceLabel = device.map { store.isLinkedPaneFocused($0) ? "Close device" : "Focus device" } ?? "Open device"
+
+      Button(deviceLabel, systemImage: "iphone") {
+        store.toggleLinkedPane(for: model.key, kind: .device, from: pane)
+      }
+      .hint(deviceLabel)
+    }
+  }
+
+  private var details: some View {
+    Toggle("Details", systemImage: "sidebar.right", isOn: $drawerOpen)
+      .hint(drawerOpen ? "Hide details" : "Show details", action: "app.details")
+  }
 }

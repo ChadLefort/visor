@@ -4,7 +4,6 @@ import VisorKit
 struct StageBar: View {
   let ticket: Ticket
   @State private var room: CGFloat = 0
-  @State private var edges = StageEdges()
 
   var body: some View {
     let steps = ticket.stageSteps
@@ -23,12 +22,7 @@ struct StageBar: View {
       }
       .scrollIndicators(.never)
       .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-      .onScrollGeometryChange(for: StageEdges.self) {
-        StageEdges($0)
-      } action: { _, now in
-        edges = now
-      }
-      .mask { StageFade(edges: edges) }
+      .scrollEdgeFades(.horizontal)
       .onGeometryChange(for: CGFloat.self) {
         $0.size.width
       } action: {
@@ -46,32 +40,6 @@ struct StageBar: View {
     Rectangle()
       .fill(step.finished ? Palette.accent.opacity(0.4) : Palette.text.opacity(0.14))
       .frame(height: 1)
-  }
-}
-
-private struct StageEdges: Equatable {
-  var leading = false
-  var trailing = false
-
-  init() {}
-
-  init(_ scroll: ScrollGeometry) {
-    leading = scroll.contentOffset.x > 1
-    trailing = scroll.contentSize.width - scroll.contentOffset.x - scroll.containerSize.width > 1
-  }
-}
-
-private struct StageFade: View {
-  let edges: StageEdges
-
-  var body: some View {
-    HStack(spacing: 0) {
-      LinearGradient(colors: [edges.leading ? .clear : .black, .black], startPoint: .leading, endPoint: .trailing)
-        .frame(width: Space.xl)
-      Color.black
-      LinearGradient(colors: [.black, edges.trailing ? .clear : .black], startPoint: .leading, endPoint: .trailing)
-        .frame(width: Space.xl)
-    }
   }
 }
 
@@ -208,7 +176,7 @@ private struct StageBadge: View {
         .modifier(StageBadgeLook(color: Palette.muted))
         .pointerStyle(.link)
         .accessibilityLabel("Why \(step.stage.name) was skipped")
-        .popover(isPresented: $showsReason, arrowEdge: .bottom) {
+        .anchoredPopover(isPresented: $showsReason, arrowEdge: .bottom) {
           Text(reason ?? "Not required for this ticket.")
             .font(.system(size: 13))
             .foregroundStyle(Palette.text)
@@ -239,7 +207,7 @@ private struct StageBadgeLook: ViewModifier {
 }
 
 private struct StageMarker: View {
-  static let side: CGFloat = 22
+  nonisolated static let side: CGFloat = 22
   let step: StageStep
   let number: Int
   let ticket: Ticket

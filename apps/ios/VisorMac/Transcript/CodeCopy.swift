@@ -24,8 +24,7 @@ private struct CodeCopy: ViewModifier {
             .overlay(RoundedRectangle(cornerRadius: 7).stroke(Palette.borderSubtle))
         }
         .buttonStyle(.plain)
-        .help(copied ? "Copied" : "Copy")
-        .accessibilityLabel("Copy the code")
+        .hint(copied ? "Copied" : "Copy code")
         .padding(6)
         .opacity(hovering || copied ? 1 : 0)
       }
@@ -33,6 +32,10 @@ private struct CodeCopy: ViewModifier {
         hovering = inside
 
         if !inside { copied = false }
+      }
+      .onChange(of: code) {
+        copied = false
+        hovering = false
       }
   }
 }

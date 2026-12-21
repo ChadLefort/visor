@@ -1,17 +1,51 @@
 import AppKit
 import SwiftUI
+import VisorKit
 
 enum MenuKeys {
   static let highlights = true
+
+  static var allowsMentions: Bool {
+    !Keyboard.shared.preferences.vim || TextVim.shared.mode == .insert
+  }
 }
 
-struct ComposerIntake {
-  let accepts: (NSPasteboard) -> Bool
-  let take: (NSPasteboard) -> Void
+@MainActor
+final class ComposerIntake: Equatable {
+  var accepts: (NSPasteboard) -> Bool = { _ in false }
+  var take: (NSPasteboard) -> Void = { _ in }
+
+  static func == (lhs: ComposerIntake, rhs: ComposerIntake) -> Bool { lhs === rhs }
+}
+
+@MainActor
+final class ComposerVimHost: Equatable {
+  var scroll: (VimMotion) -> Void = { _ in }
+  var leave: () -> Void = {}
+
+  static func == (lhs: ComposerVimHost, rhs: ComposerVimHost) -> Bool { lhs === rhs }
 }
 
 extension EnvironmentValues {
   @Entry var composerIntake: ComposerIntake? = nil
+  @Entry var composerVimHost: ComposerVimHost? = nil
+}
+
+struct ComposerVimBadge: View {
+  let focused: Bool
+  @Environment(AppModel.self) private var app
+
+  var body: some View {
+    if Keyboard.shared.preferences.vim, app.viewing == nil {
+      let mode: PromptMode = focused ? TextVim.shared.mode : .normal
+      let pending = focused ? TextVim.shared.pending : ""
+
+      VimModeBadge(mode: mode, pending: pending) {
+        Task { await Keyboard.shared.setVim(false, app: app) }
+      }
+      .padding(.horizontal, Space.sm)
+    }
+  }
 }
 
 extension View {
@@ -33,8 +67,13 @@ extension View {
     }
   }
 
-  func composerKeys(focused: Bool, canSend: Bool, send: @escaping () -> Void) -> some View {
-    modifier(ComposerKeyboard(focused: focused, canSend: canSend, send: send))
+  func composerKeys(
+    focused: Bool, shell: Bool = false, canSend: Bool, send: @escaping () -> Void, leave: @escaping () -> Void = {},
+    removeLastClip: @escaping () -> Bool = { false }
+  ) -> some View {
+    modifier(
+      ComposerKeyboard(
+        focused: focused, shell: shell, canSend: canSend, send: send, leave: leave, removeLastClip: removeLastClip))
   }
 }
 
@@ -57,21 +96,40 @@ private enum MenuStep {
 }
 
 private enum KeyCode {
+  static let backspace: UInt16 = 51
   static let escape: UInt16 = 53
 }
 
 private struct ComposerKeyboard: ViewModifier {
   let focused: Bool
+  let shell: Bool
   let canSend: Bool
   let send: () -> Void
+  let leave: () -> Void
+  let removeLastClip: () -> Bool
   @Environment(\.composerIntake) private var intake
+  @Environment(\.composerVimHost) private var host
   @State private var dropping = false
 
   func body(content: Content) -> some View {
+    let shape = RoundedRectangle(cornerRadius: ComposerLook.radius, style: .continuous)
+    let mode: PromptMode? = focused && Keyboard.shared.preferences.vim ? TextVim.shared.mode : nil
+
     content
+      .vimFieldRing(mode: mode, shell: focused && shell, in: shape)
       .overlay {
-        RoundedRectangle(cornerRadius: 26).strokeBorder(Palette.accent, lineWidth: 2).opacity(dropping ? 1 : 0)
+        shape.strokeBorder(Palette.accent, lineWidth: 2).opacity(dropping ? 1 : 0).allowsHitTesting(false)
       }
+      .vimTextField(
+        TextVimRegistration(
+          kind: .field, multiline: true, styled: true, leader: true, canSend: { canSend }, onSend: send,
+          onLeave: {
+            leave()
+            if let host { host.leave() } else { NSApp.keyWindow?.makeFirstResponder(nil) }
+            VimFocus.shared.keyboardActed(in: NSApp.keyWindow, lift: true)
+          },
+          onScroll: host?.scroll)
+      )
       .overlay {
         KeyCatcher(order: .composer, intake: intake, dropping: $dropping) { event in
           guard focused else { return false }
@@ -84,7 +142,7 @@ private struct ComposerKeyboard: ViewModifier {
   private func handle(_ event: NSEvent) -> Bool {
     let flags = event.modifierFlags.intersection([.command, .option, .control, .shift])
 
-    if event.specialKey == .carriageReturn || event.specialKey == .enter {
+    if !Keyboard.shared.preferences.vim, event.specialKey == .carriageReturn || event.specialKey == .enter {
       switch flags {
       case []:
         if canSend { send() }
@@ -98,7 +156,14 @@ private struct ComposerKeyboard: ViewModifier {
       }
     }
 
-    guard flags == .command, event.charactersIgnoringModifiers == "v", let intake, Self.attaches(.general, intake)
+    if flags.isEmpty, Self.isBackspace(event), let textView = event.window?.firstResponder as? NSTextView,
+      textView.string.isEmpty, textView.selectedRange() == NSRange(location: 0, length: 0)
+    {
+      return removeLastClip()
+    }
+
+    guard flags == .command, event.charactersIgnoringModifiers == "v", let intake,
+      ComposerPasteBridge.attaches(.general, intake)
     else { return false }
 
     intake.take(.general)
@@ -106,13 +171,8 @@ private struct ComposerKeyboard: ViewModifier {
     return true
   }
 
-  // oxlint-disable-next-line visor/comments -- apps often put an image of copied text on the pasteboard too
-  // Copied text stays text, though apps often copy a picture of it too; copied files attach.
-  private static func attaches(_ board: NSPasteboard, _ intake: ComposerIntake) -> Bool {
-    guard intake.accepts(board) else { return false }
-
-    return board.canReadObject(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true])
-      || board.string(forType: .string) == nil
+  private static func isBackspace(_ event: NSEvent) -> Bool {
+    event.keyCode == KeyCode.backspace || event.charactersIgnoringModifiers == "\u{7F}"
   }
 }
 
@@ -131,26 +191,35 @@ private struct KeyCatcher: NSViewRepresentable {
   }
 }
 
-private final class KeyCatcherView: NSView {
+final class KeyCatcherView: NSView {
   enum Order: Int {
     case menu, composer
   }
 
   private static var shown: [KeyCatcherView] = []
-  private static var monitor: Any?
 
   let order: Order
   var handle: (NSEvent) -> Bool = { _ in false }
   var dropping: (Bool) -> Void = { _ in }
+  private var acceptsDrops = false
   var intake: ComposerIntake? {
     didSet {
-      if intake == nil { unregisterDraggedTypes() } else { registerForDraggedTypes([.fileURL, .png, .tiff]) }
+      let enabled = intake != nil
+
+      guard enabled != acceptsDrops else { return }
+
+      acceptsDrops = enabled
+
+      if enabled { registerForDraggedTypes([.fileURL, .png, .tiff]) } else { unregisterDraggedTypes() }
     }
   }
 
   init(order: Order) {
     self.order = order
     super.init(frame: .zero)
+    ComposerPasteBridge.lookup = { window in
+      Self.shown.last { $0.order == .composer && $0.window === window && $0.intake != nil }?.intake
+    }
   }
 
   @available(*, unavailable)
@@ -165,8 +234,6 @@ private final class KeyCatcherView: NSView {
     Self.shown.removeAll { $0 === self }
 
     if window != nil { Self.shown.append(self) }
-
-    Self.listen()
   }
 
   override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
@@ -189,27 +256,11 @@ private final class KeyCatcherView: NSView {
     return true
   }
 
-  private static func listen() {
-    if shown.isEmpty, let monitor {
-      NSEvent.removeMonitor(monitor)
-      self.monitor = nil
-    } else if !shown.isEmpty, monitor == nil {
-      monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-        let handled = MainActor.assumeIsolated { route(event) }
-
-        return handled ? nil : event
-      }
-    }
-  }
-
-  // oxlint-disable-next-line visor/comments -- input methods use these keys to finish marked text
-  // Keys that finish a word an input method is still composing are the input method's.
-  private static func route(_ event: NSEvent) -> Bool {
+  static func route(_ order: Order, event: NSEvent) -> Bool {
     guard let window = event.window, (window.firstResponder as? NSTextView)?.hasMarkedText() != true,
       window.firstResponder is NSTextView
     else { return false }
 
-    return shown.filter { $0.window === window }.sorted { $0.order.rawValue < $1.order.rawValue }
-      .contains { $0.handle(event) }
+    return shown.filter { $0.order == order && $0.window === window }.contains { $0.handle(event) }
   }
 }

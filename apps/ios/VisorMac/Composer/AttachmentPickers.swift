@@ -23,11 +23,26 @@ struct AttachmentPickers: ViewModifier {
   @State private var picking: [PhotosPickerItem] = []
   @State private var choosingPhotos = false
   @State private var choosingFiles = false
+  @State private var armed = false
+  @State private var intake = ComposerIntake()
 
   func body(content: Content) -> some View {
-    content
-      .environment(\.composerIntake, ComposerIntake(accepts: accepts, take: take))
+    intake.accepts = accepts
+    intake.take = take
+
+    return
+      content
+      .environment(\.composerIntake, intake)
       .attachMenuPopover(isPresented: $attaching) { menu }
+      .onChange(of: attaching) { if attaching { armed = true } }
+      .background { if armed { pickers } }
+  }
+
+  // oxlint-disable-next-line visor/comments -- SwiftUI sets up photosPicker and fileImporter wherever they sit in the tree, shown or not
+  /// Joins the composer when the Attach menu first opens, so the composers on screen at launch don't set up pickers
+  /// nobody has asked for yet.
+  private var pickers: some View {
+    Color.clear
       .photosPicker(
         isPresented: $choosingPhotos, selection: $picking, maxSelectionCount: AttachmentLimits.server.images,
         matching: videos ? .any(of: [.images, .videos]) : .images
@@ -165,7 +180,9 @@ extension View {
   func attachMenuPopover<Content: View>(
     isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> Content
   ) -> some View {
-    popover(isPresented: isPresented, attachmentAnchor: AttachmentPickers.anchor, arrowEdge: .top, content: content)
-      .holdsComposer(isPresented.wrappedValue)
+    anchoredPopover(
+      isPresented: isPresented, attachmentAnchor: AttachmentPickers.anchor, arrowEdge: .top, content: content
+    )
+    .holdsComposer(isPresented.wrappedValue)
   }
 }

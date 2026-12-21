@@ -56,18 +56,13 @@ extension View {
     frame(maxWidth: .infinity, minHeight: 38, alignment: .leading).cardHairline()
   }
 
-  func drawerCardRows() -> some View {
-    padding(CardLook.radius - Space.rowRadius).frame(maxWidth: .infinity, alignment: .leading).boardCard()
-  }
-
-  func floatingPanel(radius: CGFloat = 20, fill: Color = Palette.text.opacity(0.045)) -> some View {
+  func floatingPanel(radius: CGFloat = 20, fill: Color = WindowLayer.sidebar) -> some View {
     let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+    let inner = shape.inset(by: 1)
 
-    return background(fill, in: shape)
-      .overlay { shape.strokeBorder(Palette.text.opacity(0.10)) }
-      .overlay(alignment: .top) {
-        shape.strokeBorder(Palette.text.opacity(0.12)).mask(alignment: .top) { Rectangle().frame(height: 1) }
-      }
+    return windowSurface(fill, in: shape)
+      .overlay { shape.strokeBorder(Palette.text.opacity(0.1)) }
+      .overlay { inner.subtracting(inner.offset(y: 1)).fill(Palette.text.opacity(0.08)) }
       .clipShape(shape)
   }
 }

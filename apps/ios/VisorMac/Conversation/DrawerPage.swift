@@ -1,4 +1,5 @@
 import SwiftUI
+import VisorKit
 
 struct DrawerPage<Actions: View, Content: View, Footer: View>: View {
   let title: String
@@ -39,6 +40,7 @@ struct DrawerPage<Actions: View, Content: View, Footer: View>: View {
       DrawerFooter { footer }
     }
     .drawerSurface()
+    .vimArea(.drawer, dims: false)
     .accessibilityElement(children: .contain)
     .accessibilityLabel(title)
     .accessibilityAddTraits(.isModal)
@@ -94,7 +96,7 @@ struct DrawerHeader<Lead: View, Title: View, Actions: View>: View {
         .labelStyle(.iconOnly)
         .buttonStyle(DrawerToolStyle())
         .keyboardShortcut(.cancelAction)
-        .help("Close (Esc)")
+        .hint("Close", keys: KeyChord.plain("Escape").macLabel)
     }
     .padding(.horizontal, DrawerLook.side)
     .padding(.vertical, Space.md)
@@ -135,6 +137,7 @@ struct DrawerToolStyle: ButtonStyle {
       .padding(.horizontal, Space.sm + 2)
       .frame(minWidth: size, minHeight: size)
       .background(Palette.text.opacity(configuration.isPressed ? 0.1 : hovering ? 0.06 : 0), in: .rect(cornerRadius: 8))
+      .vimKeyboardRing(radius: 8)
       .contentShape(.rect(cornerRadius: 8))
       .onHover { hovering = $0 }
       .opacity(enabled ? 1 : 0.5)

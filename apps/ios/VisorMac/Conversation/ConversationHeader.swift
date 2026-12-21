@@ -3,48 +3,32 @@ import VisorKit
 
 struct ConversationHeader: View {
   @Environment(ConversationModel.self) private var model
-  @Environment(\.paneModel) private var pane
-  let title: String
   let external: TicketLinks?
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Space.sm) {
-      HStack(alignment: .center, spacing: Space.md) {
-        HStack(alignment: .firstTextBaseline, spacing: Space.md) {
-          if pane == nil {
-            Text(title)
-              .font(.system(size: 24, weight: .medium))
-              .tracking(-0.4)
-              .foregroundStyle(Palette.text)
-              .lineLimit(1)
-              .truncationMode(.tail)
-              .help(title)
-              .accessibilityAddTraits(.isHeader)
+    if let ticket = model.ticket {
+      let hasLinks =
+        ticket.isChat || !ticket.pulls.isEmpty || external?.jira.available != nil || ticket.source == "jira"
+      let hasStages = ticket.kind.hasStages
 
-            if let key { Text(key).font(.mono(13)).foregroundStyle(Palette.muted).lineLimit(1).fixedSize() }
+      if hasLinks || hasStages {
+        VStack(alignment: .leading, spacing: Space.sm) {
+          if hasLinks {
+            HeaderLinks(ticket: ticket, external: external)
+              .frame(maxWidth: .infinity, alignment: .trailing)
           }
+
+          if hasStages { StageBar(ticket: ticket) }
         }
-        .frame(minWidth: 100, maxWidth: .infinity, minHeight: 34, alignment: .leading)
-
-        if let ticket = model.ticket { HeaderLinks(ticket: ticket, external: external).layoutPriority(1) }
+        .readingColumn()
+        .padding(.top, Space.sm)
+        .padding(.bottom, Space.sm)
       }
-
-      if let ticket = model.ticket, ticket.kind.hasStages { StageBar(ticket: ticket) }
     }
-    .readingColumn()
-    .padding(.top, Space.md)
-    .padding(.bottom, Space.sm)
-  }
-
-  private var key: String? {
-    let local = model.ticket.flatMap { $0.isLocal && !$0.isChat ? "Local · \($0.kind.label)" : nil }
-    let parts = [model.instance?.name, local].compactMap(\.self)
-
-    return parts.isEmpty ? nil : parts.joined(separator: " · ")
   }
 }
 
-private enum ChipFit: CaseIterable {
+nonisolated private enum ChipFit: Equatable, Sendable {
   case full
   case short
   case dots
@@ -56,30 +40,18 @@ private struct HeaderLinks: View {
   @Environment(\.openURL) private var openURL
   let ticket: Ticket
   let external: TicketLinks?
-  @State private var issues: [String: JiraIssueDetail] = [:]
-  @State private var pulls: [String: GithubPullDetail] = [:]
   @State private var board = JiraBoardModel()
-  @State private var planning: LinkedPlanning?
   @State private var checking = false
   @State private var linking = false
-
   var body: some View {
     ViewThatFits(in: .horizontal) {
-      ForEach(ChipFit.allCases, id: \.self) { fit in chips(fit) }
+      chips(.full)
+      chips(.short)
+      chips(.dots)
     }
+    .frame(maxWidth: .infinity, alignment: .trailing)
     .buttonStyle(.plain)
-    .task(id: ticket.key) { await board.loadBoards(model.client) }
-    .task(id: ticket.key) { if ticket.isChat { planning = try? await model.client?.planning(ticket.key) } }
-    .task(id: "\(jiraKeys) \(ticket.updatedAt)") {
-      for key in jiraKeys { issues[key] = try? await model.client?.jiraIssue(key) }
-    }
-    .task(id: "\(ticket.pulls.map(\.url)) \(ticket.updatedAt)") {
-      for pull in ticket.pulls {
-        guard let parts = PullRequestURL.parts(pull.url) else { continue }
-
-        pulls[pull.url] = try? await model.client?.pull("\(parts.owner)/\(parts.name)", parts.number)
-      }
-    }
+    .task(id: "\(ticket.key) \(jiraKeys) \(ticket.pulls.map(\.url)) \(ticket.updatedAt)") { await load() }
   }
 
   private func chips(_ fit: ChipFit) -> some View {
@@ -92,7 +64,7 @@ private struct HeaderLinks: View {
         pullChip(pull, fit: fit)
       }
 
-      if let shown, let detail = pulls[shown.url], let repository = PullRequestURL.parts(shown.url) {
+      if let shown, let detail = pullDetail(shown.url), let repository = PullRequestURL.parts(shown.url) {
         checksChip(detail, repository: "\(repository.owner)/\(repository.name)")
       }
 
@@ -112,13 +84,37 @@ private struct HeaderLinks: View {
         }
         .headerChip(open: linking)
         .help("Link a ticket, pull request, todo or event")
-        .popover(isPresented: $linking, arrowEdge: .bottom) { ChatLinkPicker().environment(model) }
+        .anchoredPopover(isPresented: $linking, arrowEdge: .bottom) { ChatLinkPicker().environment(model) }
         #if DEBUG
           .showsForCapture("header-link") { linking = true }
         #endif
       }
     }
     .fixedSize()
+  }
+
+  private func cell<Value>(_ query: Query<Value>) -> Cached<Value>? {
+    model.client.map { app.queries(for: $0)[query] }
+  }
+
+  private func pullQuery(_ url: String) -> Query<GithubPullDetail>? {
+    PullRequestURL.parts(url).map { GitHubService.pull("\($0.owner)/\($0.name)", $0.number) }
+  }
+
+  private var planning: LinkedPlanning? { ticket.isChat ? cell(ChatsService.planning(ticket.key))?.value : nil }
+  private func issue(_ key: String) -> JiraIssueDetail? { cell(JiraService.issue(key))?.value }
+  private func pullDetail(_ url: String) -> GithubPullDetail? { pullQuery(url).flatMap { cell($0)?.value } }
+
+  private func load() async {
+    let planning = ticket.isChat ? cell(ChatsService.planning(ticket.key)) : nil
+    let issues = jiraKeys.compactMap { cell(JiraService.issue($0)) }
+    let pulls = ticket.pulls.compactMap { pull in pullQuery(pull.url).flatMap { cell($0) } }
+
+    await withTaskGroup(of: Void.self) { group in
+      if let planning { group.addTask { await planning.load() } }
+      for issue in issues { group.addTask { await issue.load() } }
+      for pull in pulls { group.addTask { await pull.load() } }
+    }
   }
 
   private var pages: TicketPages { TicketPages(ticket: ticket, external: external, inApp: model.instance == nil) }
@@ -136,14 +132,14 @@ private struct HeaderLinks: View {
   }
 
   private func jiraChip(_ key: String, fit: ChipFit) -> some View {
-    let issue = issues[key]?.issue
+    let issue = issue(key)?.issue
 
     return Button {
       if model.instance == nil { app.path.append(.jiraIssue(key)) } else if let url = jiraURL(key) { openURL(url) }
     } label: {
       HeaderChipLabel(
         mark: .jira, title: key,
-        status: issue.map { ($0.status, board.stage($0.status, $0.statusCategory)) }, fit: fit)
+        status: issue.map { ($0.status, board.stage($0.status, $0.statusCategory, app.queries)) }, fit: fit)
     }
     .help(issue.map { "Open \(key) · \($0.status)" } ?? "Open \(key)")
     .itemActions {
@@ -157,7 +153,7 @@ private struct HeaderLinks: View {
   }
 
   private func pullChip(_ pull: PullRequest, fit: ChipFit) -> some View {
-    let detail = pulls[pull.url]?.pull
+    let detail = pullDetail(pull.url)?.pull
 
     return Button {
       open(pull)
@@ -209,11 +205,11 @@ private struct HeaderLinks: View {
     #if DEBUG
       .showsForCapture("checks") { checking = true }
     #endif
-    .popover(isPresented: $checking, arrowEdge: .bottom) {
+    .anchoredPopover(isPresented: $checking, arrowEdge: .bottom) {
       PullChecksView(repository: repository, checks: detail.checks) {
         guard let shown, let parts = PullRequestURL.parts(shown.url) else { return }
 
-        pulls[shown.url] = try? await model.client?.pull(repository, parts.number)
+        await cell(GitHubService.pull(repository, parts.number))?.refresh()
       }
       .frame(width: 960, height: 600)
     }
@@ -235,7 +231,7 @@ private struct HeaderLinks: View {
       .padding(.horizontal, 10)
     }
     .headerChip()
-    .help(title)
+    .hint(title, shown: fit == .dots)
   }
 
   private func open(_ pull: PullRequest) {

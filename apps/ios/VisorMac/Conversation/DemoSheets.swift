@@ -7,12 +7,14 @@
   /// review, stagereview, pifork, subagent, commits, commit or discard here, and tool, toolinline, artifact, split or
   /// sidechat from the conversation's pane.
   struct DemoSheets: ViewModifier {
+    @Environment(AppModel.self) private var app
     let model: ConversationModel
     let git: GitModel
     @Binding var forking: Bool
     @Binding var reviewing: DiffReview?
     @Binding var stageReview: Bool
     @Binding var agent: StageAgent?
+    @Binding var showsChecklist: Bool
 
     func body(content: Content) -> some View {
       content
@@ -27,9 +29,10 @@
       case "stagereview": stageReview = true
       case "pifork": forking = true
       case "subagent": agent = model.snapshot?.agents?.first
+      case "checklist": showsChecklist = true
       case "commit": git.composingCommit = true
       case "discard":
-        await git.refresh(model.client)
+        await git.refresh(model.client.map { app.queries(for: $0) })
         if let path = git.status.value?.unstaged.first?.path { await git.ask(.discard([path]), model.client) }
       default: break
       }
