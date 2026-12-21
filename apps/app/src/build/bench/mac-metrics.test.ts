@@ -60,6 +60,7 @@ const STEPS = {
     'palette switch',
     'palette typing',
     'sidebar toggle',
+    'sidebar toggle interrupted',
     'tab switch',
   ],
   panes: ['pane divider drag', 'maximize restore', 'pane drag to dock', 'pane focus'],

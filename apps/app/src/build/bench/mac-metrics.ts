@@ -120,6 +120,7 @@ const STEPS: Record<string, { suite: Suite; settles?: true; hitch?: number; wall
   'palette switch': { suite: 'places', settles: true, hitch: 550, wall: 350 },
   'palette typing': { suite: 'places', hitch: 900, wall: 150 },
   'sidebar toggle': { suite: 'places', settles: true, hitch: 350, wall: 200 },
+  'sidebar toggle interrupted': { suite: 'places', settles: true },
   'home sidebar toggle': { suite: 'places', settles: true, hitch: 300, wall: 200 },
   'tab switch': { suite: 'places', settles: true, hitch: 400, wall: 200 },
   'jira window resize': { suite: 'places' },

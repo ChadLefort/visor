@@ -335,6 +335,7 @@ const measureMacGroup = async (
       `\nThe Mac editor check failed: ${error instanceof Error ? error.message : String(error)}\n`,
     );
   }
+
   progress(
     `\nThe Mac beside the web:\n${formatMacVersusWeb(metrics, (await webLoads()).metrics)}\n`,
   );

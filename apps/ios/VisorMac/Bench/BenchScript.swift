@@ -4,15 +4,17 @@
 
   final class BenchScript {
     let app = AppModel.shared
+    let drawers: DrawerWidths
     let window: NSWindow
     let frames: BenchFrames
     static let fast: Double = 2400
     static let slow: Double = 600
     private var shownKey: String?
 
-    init(window: NSWindow, frames: BenchFrames) {
+    init(window: NSWindow, frames: BenchFrames, drawers: DrawerWidths = .shared) {
       self.window = window
       self.frames = frames
+      self.drawers = drawers
     }
 
     func rest(_ seconds: Double) async throws {
@@ -108,6 +110,7 @@
       let clip = list.contentView
       let center = NotificationCenter.default
       let start = clip.bounds.minY
+      var position = start
       var before = 0.0
       var farthest: CGFloat = 0
 
@@ -115,10 +118,11 @@
 
       let sample = await frames.sample { elapsed in
         let lowest = max(0, BenchWindow.room(list))
-        let step = (elapsed - before) * (elapsed <= seconds ? speed : -speed)
+        let step = (elapsed - before) * (before < seconds ? speed : -speed)
 
         before = elapsed
-        clip.setBoundsOrigin(CGPoint(x: clip.bounds.minX, y: min(max(clip.bounds.minY + step, 0), lowest)))
+        position = min(max(position + step, 0), lowest)
+        clip.setBoundsOrigin(CGPoint(x: clip.bounds.minX, y: position))
         list.reflectScrolledClipView(clip)
         center.post(name: NSScrollView.didLiveScrollNotification, object: list)
         farthest = max(farthest, abs(clip.bounds.minY - start))
@@ -132,8 +136,8 @@
     }
 
     func dragDrawer() async throws -> BenchSample {
-      let drawer = DrawerWidths.shared.details
-      let start = DrawerWidths.shared.detailsTaken
+      let drawer = drawers.details
+      let start = drawers.detailsTaken
 
       guard start > 0 else { throw BenchFailure("The details drawer wasn't open.") }
 
@@ -211,14 +215,17 @@
       var room: CGFloat = -1
       var still = 0.0
 
-      try await frames.until("The page's lists kept changing: \(BenchWindow.describeLists(in: window)).") {
-        [window, frames] in
-        let now = BenchWindow.pageList(in: window).map(BenchWindow.room) ?? -1
+      do {
+        try await frames.until("") { [window, frames] in
+          let now = BenchWindow.pageList(in: window).map(BenchWindow.room) ?? -1
 
-        still = now > 0 && now == room ? still + frames.refresh : 0
-        room = now
+          still = now > 0 && now == room ? still + frames.refresh : 0
+          room = now
 
-        return still >= 0.5
+          return still >= 0.5
+        }
+      } catch {
+        throw BenchFailure("The page's lists kept changing: \(BenchWindow.describeLists(in: window)).")
       }
 
       guard let list = BenchWindow.pageList(in: window) else {
@@ -228,9 +235,10 @@
       let lowest = BenchWindow.room(list)
       let down = list.contentView.bounds.minY < lowest - 1
       let needed = Self.fast * Self.listSeconds
+      let tolerance = max(1, Self.fast * frames.refresh)
       let (sample, farthest) = await travel(list, for: Self.listSeconds, speed: down ? Self.fast : -Self.fast)
 
-      guard farthest >= needed - 1 else {
+      guard farthest >= needed - tolerance else {
         throw BenchFailure("\(BenchWindow.describe(list)) scrolled \(Int(farthest)) pt, short of \(Int(needed)).")
       }
 

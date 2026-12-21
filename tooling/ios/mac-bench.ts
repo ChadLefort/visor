@@ -12,7 +12,7 @@ import {
   serveEditorCheck,
 } from './editor-check';
 import { linkGhostty } from './ios-ghostty';
-import { keptDerivedData, MAC_SIGNING, SIGNAL_EXITS } from './xcode';
+import { exitOnSignal, keptDerivedData, MAC_SIGNING } from './xcode';
 
 const DERIVED = keptDerivedData(`visor-mac-bench-${basename(ROOT)}`);
 const APP = join(DERIVED, 'test/Build/Products/Debug/VisorMac.app');
@@ -391,12 +391,7 @@ const test = async (run: Run) => {
 
   // oxlint-disable-next-line visor/comments -- open launches the app outside this process tree
   // The app isn't this process's child, so a signal that ends the bench has to quit it too.
-  for (const [signal, code] of Object.entries(SIGNAL_EXITS)) {
-    process.once(signal, () => {
-      cleanUp();
-      process.exit(code);
-    });
-  }
+  exitOnSignal(cleanUp);
 
   try {
     // oxlint-disable-next-line visor/comments -- macOS checks a new binary on its first launch

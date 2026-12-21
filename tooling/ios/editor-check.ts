@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { ROOT } from '../repo';
-import { SIGNAL_EXITS } from './xcode';
+import { exitOnSignal } from './xcode';
 
 // oxlint-disable-next-line visor/comments -- SwiftUI builds its accessibility elements for clients in other processes
 // The Mac app's editor check (apps/ios/VisorMac/Bench/EditorCheck.swift) clicks and types in itself, but it can't
@@ -21,6 +21,7 @@ const run = (command: string[]) => {
 /** Builds the helper that finds and presses controls and brings an app back to the front. */
 export const buildEditorCheckHelper = (scratch: string) => {
   const helper = join(scratch, 'editor-check');
+
   const built = Bun.spawnSync(['swiftc', '-O', HELPER, '-o', helper], {
     stdout: 'pipe',
     stderr: 'pipe',
@@ -103,6 +104,7 @@ if (import.meta.main) {
 
   const helper = buildEditorCheckHelper(scratch);
   const front = frontmostApp(helper);
+
   const app = Bun.spawn(
     [
       'open',
@@ -129,6 +131,7 @@ if (import.meta.main) {
   );
 
   const out = values.out;
+
   const cleanUp = () => {
     if (existsSync(`${out}.pid`)) run(['kill', readFileSync(`${out}.pid`, 'utf8').trim()]);
 
@@ -138,12 +141,7 @@ if (import.meta.main) {
 
   // oxlint-disable-next-line visor/comments -- open launches the app outside this process tree
   // The app isn't this process's child, so a signal that ends the check has to quit it and give the front back too.
-  for (const [signal, code] of Object.entries(SIGNAL_EXITS)) {
-    process.once(signal, () => {
-      cleanUp();
-      process.exit(code);
-    });
-  }
+  exitOnSignal(cleanUp);
 
   try {
     await Promise.all([app.exited, serveEditorCheck(helper, out, app.exited)]);
