@@ -334,11 +334,7 @@ const syntaxPainter = ViewPlugin.fromClass(
       this.decorations = buildVisibleDecorations(view, cache);
 
       if (!hasVisibleLines(view, cache)) {
-        queueMicrotask(() => {
-          if (this.view.dom.isConnected && !this.isOpen()) {
-            this.open();
-          }
-        });
+        this.open();
       }
     }
 

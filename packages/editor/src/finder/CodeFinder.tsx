@@ -5,12 +5,10 @@ import type { ComponentType, FC } from 'react';
 import { useStore } from 'zustand';
 
 import { editorSettings } from '../settings/store';
-import { FIND_FILES, SEARCH_CODE } from '../tab-commands';
+import { FIND_FILES, REPLACE_CODE, SEARCH_CODE } from '../tab-commands';
 import type { FinderControlProps } from './Finder';
 import type { GrepMode, Picker } from './FinderParts';
 import type { GrepChoices } from './GrepFilters';
-
-const REPLACE_CODE = 'replace-code';
 
 type CodeFinderProps = {
   /** `FinderDialog`, given where the owner is. It only mounts, and asks, once the finder opens. */

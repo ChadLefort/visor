@@ -151,7 +151,7 @@ export const highlightHtml = async (code: string, options: HighlightOptions) => 
   return `<pre class="highlights"${rootStyle ? ` style="${rootStyle}"` : ''}><code>${lines}</code></pre>`;
 };
 
-type TokenRun = Pick<ThemedToken, 'content' | 'color' | 'fontStyle'>;
+type TokenRun = Pick<ThemedToken, 'content' | 'color' | 'bgColor' | 'fontStyle'>;
 
 // oxlint-disable-next-line visor/comments -- sliced packing needs color indexes shared across calls
 // One color table across every call, so lines packed a slice at a time share their indexes.
@@ -173,14 +173,16 @@ export const tokenPacker = (foreground: string) => {
     return colors.length - 1;
   };
 
+  const packRun = ({ content, color, bgColor, fontStyle = 0 }: TokenRun): CodeRun => {
+    if (bgColor) return [content.length, colorOf(color), fontStyle, colorOf(bgColor)];
+
+    return fontStyle > 0
+      ? [content.length, colorOf(color), fontStyle]
+      : [content.length, colorOf(color)];
+  };
+
   const packTokenLines = (tokenLines: readonly (readonly TokenRun[])[]) =>
-    tokenLines.map((line) =>
-      line.map(({ content, color, fontStyle }): CodeRun =>
-        fontStyle && fontStyle > 0
-          ? [content.length, colorOf(color), fontStyle]
-          : [content.length, colorOf(color)],
-      ),
-    );
+    tokenLines.map((line) => line.map(packRun));
 
   return { colors, packTokenLines };
 };

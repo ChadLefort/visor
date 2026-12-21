@@ -4,11 +4,12 @@ import { codeImageType } from '@visor/shared/images/local-images';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { useSyntaxTheme } from '@visor/ui/themes/syntax';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, use, useEffect } from 'react';
 import type { FC } from 'react';
 import { useStore } from 'zustand';
 
 import { FileEditor } from '../file-editor/load-editor';
+import { EditorHostContext } from '../host';
 import { OpenInEditor } from '../open-in/OpenInEditor';
 import { codeLargeFileOptions, shownCodeFileOptions } from '../queries';
 import { editorSettings } from '../settings/store';
@@ -54,13 +55,13 @@ const CodeFileText: FC<CodeFileProps> = ({
 
   if (!file.data) {
     return (
-      <ErrorNotice
-        retry={() => {
-          void file.refetch();
-        }}
-      >
-        {errorText(file.error)}
-      </ErrorNotice>
+      <FailedCodeFile
+        directory={directory}
+        path={path}
+        error={file.error}
+        editor={editor}
+        retry={() => void file.refetch()}
+      />
     );
   }
 
@@ -126,6 +127,7 @@ const FileWithoutText: FC<FileWithoutTextProps> = ({
         file={file}
         line={line}
         isPlaceholder={isPlaceholder}
+        editor={editor}
       />
     );
   }
@@ -163,13 +165,13 @@ const LargeCodeFile: FC<LargeCodeFileProps> = ({
 
   if (!file.data) {
     return (
-      <ErrorNotice
-        retry={() => {
-          void file.refetch();
-        }}
-      >
-        {errorText(file.error)}
-      </ErrorNotice>
+      <FailedCodeFile
+        directory={directory}
+        path={path}
+        error={file.error}
+        editor
+        retry={() => void file.refetch()}
+      />
     );
   }
 
@@ -180,6 +182,7 @@ const LargeCodeFile: FC<LargeCodeFileProps> = ({
         file={file.data}
         line={line}
         isPlaceholder={false}
+        editor
       />
     );
   }
@@ -197,7 +200,31 @@ const LargeCodeFile: FC<LargeCodeFileProps> = ({
   );
 };
 
-type UnavailableCodeFileProps = Pick<CodeFileProps, 'directory' | 'line'> & {
+const useNativeUnavailable = (
+  report: boolean | undefined,
+  directory: string,
+  path: string,
+  reason: string,
+) => {
+  const native = use(EditorHostContext)?.surface?.files;
+
+  useEffect(() => {
+    if (report) native?.unavailable(directory, path, reason);
+  }, [native, report, directory, path, reason]);
+};
+
+type FailedCodeFileProps = Pick<CodeFileProps, 'directory' | 'path' | 'editor'> & {
+  error: unknown;
+  retry: () => void;
+};
+
+const FailedCodeFile: FC<FailedCodeFileProps> = ({ directory, path, error, editor, retry }) => {
+  useNativeUnavailable(editor, directory, path, errorText(error));
+
+  return <ErrorNotice retry={retry}>{errorText(error)}</ErrorNotice>;
+};
+
+type UnavailableCodeFileProps = Pick<CodeFileProps, 'directory' | 'line' | 'editor'> & {
   file: Extract<FileContent, { unavailable: string }>;
   isPlaceholder: boolean;
 };
@@ -207,20 +234,25 @@ const UnavailableCodeFile: FC<UnavailableCodeFileProps> = ({
   file,
   line,
   isPlaceholder,
-}) => (
-  <>
-    <div className="editor-file-actions">
-      <OpenInEditor
-        external
-        folder={directory}
-        path={file.path}
-        line={line}
-        isDisabled={isPlaceholder}
-      />
-    </div>
-    <p className="code-unavailable">{file.unavailable}</p>
-  </>
-);
+  editor,
+}) => {
+  useNativeUnavailable(editor && !isPlaceholder, directory, file.path, file.unavailable);
+
+  return (
+    <>
+      <div className="editor-file-actions">
+        <OpenInEditor
+          external
+          folder={directory}
+          path={file.path}
+          line={line}
+          isDisabled={isPlaceholder}
+        />
+      </div>
+      <p className="code-unavailable">{file.unavailable}</p>
+    </>
+  );
+};
 
 type ReadableCodeFileProps = Omit<CodeFileProps, 'path' | 'autoFocus'> & {
   file: Extract<FileContent, { text: string }>;

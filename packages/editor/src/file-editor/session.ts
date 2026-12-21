@@ -179,6 +179,7 @@ export type FileSession = {
   replacing?: boolean;
   mixedEndings: boolean;
   editorConfig?: CodeEditorConfig;
+  languageLoaded?: boolean;
   fileUndo?: FileUndo;
   noteEdit?: () => void;
   onSaved?: SessionEvents['onSaved'];
@@ -891,16 +892,31 @@ const handlersOf = (session: FileSession, view: EditorView, events: SessionEvent
 const keepForLater = (session: FileSession, view: EditorView) => {
   const { commenting } = session.status;
 
-  if (session.large) return;
+  if (session.large) {
+    view.destroy();
+
+    return;
+  }
+
+  const scrollTop = view.scrollDOM.scrollTop;
+  const scrollLeft = view.scrollDOM.scrollLeft;
+  const scroll = view.scrollSnapshot();
+
+  viewHandlers.delete(view);
+  // A later visit connects again, to a server that may not be this one.
+  view.dispatch({ effects: [lspFeatures([]), copilotFeatures([])] });
+  view.dom.remove();
 
   keepDraft(session.key, {
-    // A later visit connects again, to a server that may not be this one.
-    state: view.state.update({
-      effects: [lspFeatures([]), copilotFeatures([])],
-    }).state,
+    state: view.state,
+    view,
+    editorConfig: session.editorConfig,
+    languageLoaded: session.languageLoaded,
+    scrollTop,
+    scrollLeft,
     saved: session.saved,
     revision: session.revision,
-    scroll: view.scrollSnapshot(),
+    scroll,
     vim: session.vim,
     crlf: session.crlf,
     mixedEndings: session.mixedEndings,
@@ -1015,16 +1031,33 @@ const openView = (session: FileSession, parent: HTMLElement, events: SessionEven
   const twin = showing.get(session.key);
   const twinView = twin?.view;
   const draft = twinView ? undefined : readDraft(session.key);
+  const reused = draft?.view;
 
   reopenDraft(session.key);
 
   if (twin && twinView) joinTwin(session, twin);
 
-  const view = new EditorView({
-    state: twinView ? stateFromTwin(session, twinView) : openState(session),
-    parent,
-    ...(draft?.scroll ? { scrollTo: draft.scroll } : {}),
-  });
+  let view: EditorView;
+
+  if (reused) {
+    draft.view = undefined;
+    session.editorConfig = draft.editorConfig;
+    session.languageLoaded = draft.languageLoaded;
+    parent.append(reused.dom);
+    reused.requestMeasure();
+
+    if (draft.scrollTop !== undefined) reused.scrollDOM.scrollTop = draft.scrollTop;
+
+    if (draft.scrollLeft !== undefined) reused.scrollDOM.scrollLeft = draft.scrollLeft;
+
+    view = reused;
+  } else {
+    view = new EditorView({
+      state: twinView ? stateFromTwin(session, twinView) : openState(session),
+      parent,
+      ...(draft?.scroll ? { scrollTo: draft.scroll } : {}),
+    });
+  }
 
   session.view = view;
   viewHandlers.set(view, handlersOf(session, view, events));
@@ -1037,12 +1070,12 @@ const openView = (session: FileSession, parent: HTMLElement, events: SessionEven
 
   view.dispatch({ effects: applyReadOnly(session.readOnly) });
 
-  return view;
+  return { view, reused: Boolean(reused) };
 };
 
 export const attachSession = (session: FileSession, parent: HTMLElement, events: SessionEvents) => {
   const twinView = showing.get(session.key)?.view;
-  const view = openView(session, parent, events);
+  const { view, reused } = openView(session, parent, events);
   const releaseServer = connectLanguageServer(session, view);
 
   const releaseCopilot = connectCopilot(view, {
@@ -1061,8 +1094,15 @@ export const attachSession = (session: FileSession, parent: HTMLElement, events:
   placeComments(session);
 
   if (!session.large) {
-    void loadLanguage(view, session.path);
-    void adoptEditorConfig(session, view);
+    if (!session.languageLoaded) {
+      void loadLanguage(view, session.path).then(() => {
+        session.languageLoaded = true;
+      });
+    }
+
+    if (!reused || session.editorConfig === undefined) {
+      void adoptEditorConfig(session, view);
+    }
   }
 
   noteLanguageSeen(languageName(session.path));
@@ -1081,18 +1121,19 @@ export const attachSession = (session: FileSession, parent: HTMLElement, events:
   return () => {
     leftFile(session.folder, cursorJump(session, view));
     stopWatching();
+    releaseServer();
+    releaseCopilot();
 
-    if (session.twin) handToTwin(session, session.twin);
-    else {
+    if (session.twin) {
+      handToTwin(session, session.twin);
+      view.destroy();
+    } else {
       if (showing.get(session.key) === session) showing.delete(session.key);
 
       keepForLater(session, view);
       saveOnLeaving(session, events);
     }
 
-    view.destroy();
     session.view = undefined;
-    releaseServer();
-    releaseCopilot();
   };
 };

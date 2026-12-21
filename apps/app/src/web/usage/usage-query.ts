@@ -1,6 +1,7 @@
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import { USAGE_LOADING_POLL_MS } from '@visor/shared/models/provider-usage';
 import type { UsageRange } from '@visor/shared/models/usage-history';
+import { QUERY_TIMING } from '@visor/shared/streams/query-timing';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
@@ -20,7 +21,9 @@ export const usageQuery = queryOptions({
   queryFn: ({ signal }) => call(models.usage.$get(undefined, { init: { signal } })),
   // The backend caches each provider for minutes, so polling only picks up finished reads.
   refetchInterval: (query) =>
-    query.state.data?.some((item) => item.state === 'loading') ? USAGE_LOADING_POLL_MS : 60_000,
+    query.state.data?.some((item) => item.state === 'loading')
+      ? USAGE_LOADING_POLL_MS
+      : QUERY_TIMING.usage.every,
 });
 
 export const usageHistoryQuery = (range: UsageRange) =>
@@ -28,7 +31,7 @@ export const usageHistoryQuery = (range: UsageRange) =>
     queryKey: [...HISTORY_KEY, 'overview', range],
     queryFn: ({ signal }) =>
       call(history.usage.history.$get({ query: { range } }, { init: { signal } })),
-    refetchInterval: 60_000,
+    refetchInterval: QUERY_TIMING.usage.every,
     placeholderData: keepPreviousData,
   });
 
@@ -42,7 +45,7 @@ export const providerHistoryQuery = (provider: string, range: UsageRange) =>
           { init: { signal } },
         ),
       ),
-    refetchInterval: 60_000,
+    refetchInterval: QUERY_TIMING.usage.every,
     placeholderData: keepPreviousData,
   });
 

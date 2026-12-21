@@ -26,6 +26,21 @@ const useEditorHost = () => {
     phoneEditor(
       client,
       (line) => void navigate({ to: '/code', search: (previous) => ({ ...previous, line }) }),
+      undefined,
+      {
+        folder: (folder, file) =>
+          void navigate({
+            to: '/code',
+            search: (previous) => ({ ...previous, folder, file, line: undefined }),
+            replace: true,
+          }),
+        file: (file) =>
+          void navigate({
+            to: '/code',
+            search: (previous) => ({ ...previous, file, line: undefined }),
+            replace: true,
+          }),
+      },
     ),
   );
 

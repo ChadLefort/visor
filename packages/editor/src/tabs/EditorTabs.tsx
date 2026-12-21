@@ -85,12 +85,17 @@ const useTabsTree = (directory: string) => {
   const { watchDirectoryChanges } = useEditorHost();
   const { paths } = useDirectoryTabs(directory);
 
+  const treeKey = codeTreeOptions(directory).queryKey;
+
   // The watch hears removals, but not a commit, which moves HEAD without touching a file; open
   // editors read HEAD moves from this list's Git status. A list taken mid-scan can't close
   // anything, and a scan ending sends no change, so it asks sooner then.
   const check = useQuery({
     ...codeTabsTreeOptions(directory),
     enabled: paths.length > 0,
+    initialData: () => client.getQueryData(treeKey),
+    initialDataUpdatedAt: () => client.getQueryState(treeKey)?.dataUpdatedAt,
+    staleTime: CHECK_MS,
     refetchInterval: (query) => (query.state.data?.scanning ? SCANNING_CHECK_MS : CHECK_MS),
   });
 

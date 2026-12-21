@@ -4,11 +4,13 @@ import type { Lang } from '@pierre/highlights';
 
 import { HIGHLIGHT_LANGUAGES } from './languages';
 
-export const isBundledLanguage = (language: string): language is Lang =>
+const isBundledLanguage = (language: string): language is Lang =>
   HIGHLIGHT_LANGUAGES.has(language.toLowerCase());
 
 export const highlightLanguage = (name: string, named?: string): Lang => {
   const language = (named ?? getFiletypeFromFileName(name)).toLowerCase();
+
+  if (named !== undefined && language === 'ansi') return 'ansi';
 
   return isBundledLanguage(language) ? language : 'text';
 };

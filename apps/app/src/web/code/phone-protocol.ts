@@ -58,6 +58,7 @@ const PhoneTabSchema = z.object({
 export const PhoneMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('ready') }),
   z.object({ type: z.literal('selection'), selected: z.boolean() }),
+  z.object({ type: z.literal('dialog'), open: z.boolean() }),
   z.object({
     type: z.literal('comments'),
     folder: z.string(),
@@ -107,6 +108,12 @@ export const PhoneMessageSchema = z.discriminatedUnion('type', [
     hunks: z.int(),
   }),
   z.object({ type: z.literal('review'), drafts: z.int() }),
+  z.object({
+    type: z.literal('unavailable'),
+    folder: z.string(),
+    path: z.string(),
+    reason: z.string(),
+  }),
   z.object({ type: z.literal('log'), text: z.string() }),
 ]);
 
@@ -133,6 +140,10 @@ export const PhoneInputs = {
   openTab: TabInputSchema,
   closeTab: TabInputSchema,
   closeOtherTabs: TabInputSchema,
+  openFolder: z.object({
+    folder: DirectorySchema.check(z.minLength(1)),
+    file: z.optional(z.string()),
+  }),
   showFile: TabInputSchema,
   scope: DiffScopeSchema,
   side: GitSideSchema,
@@ -148,4 +159,4 @@ export type DiffMethod = 'showFile' | 'scope' | 'sendReview';
 
 export type GitFileMethod = 'side';
 
-export type EditorMethod = 'openTab' | 'closeTab' | 'closeOtherTabs';
+export type EditorMethod = 'openTab' | 'closeTab' | 'closeOtherTabs' | 'openFolder';

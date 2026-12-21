@@ -107,7 +107,9 @@ const WorkspaceTerminal = ({ workspace }: WorkspaceTerminalProps) => {
 };
 
 export const Workspace = ({ canLogout }: { canLogout: boolean }) => {
-  usePresence();
+  const mac = useMacHost();
+
+  usePresence(!mac);
   useOpenGit();
 
   const workspace = useWorkspace();
@@ -117,7 +119,6 @@ export const Workspace = ({ canLogout }: { canLogout: boolean }) => {
 
   const { dashboard, view, selected, select, zen, terminal } = workspace;
   const isMobile = useIsMobile();
-  const mac = useMacHost();
 
   // The fixed rail leaves the native buttons beside it, including in Code, and they stay there in
   // focus mode, where the navigation button takes the rail's corner.
@@ -161,8 +162,8 @@ export const Workspace = ({ canLogout }: { canLogout: boolean }) => {
             </DockedSidebar>
           )}
           <div className="workspace-main" ref={holdWorkspaceMain}>
-            <WorkspaceHeader workspace={workspace} canLogout={canLogout} />
-            <ConnectionPill />
+            {!mac && <WorkspaceHeader workspace={workspace} canLogout={canLogout} />}
+            {!mac && <ConnectionPill />}
             <WorkspaceMain workspace={workspace} />
             {terminal && <WorkspaceTerminal workspace={workspace} />}
           </div>

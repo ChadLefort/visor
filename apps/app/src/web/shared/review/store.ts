@@ -27,5 +27,13 @@ export const review = persistedStore<z.infer<typeof ReviewSchema>>({
 
 export const readViewed = () => review.getState().viewed;
 
+<<<<<<< HEAD
 export const saveViewed = (viewed: Iterable<string>) =>
   review.setState({ viewed: keptViewed(viewed) });
+||||||| parent of b279c13b (Web and editor changes the native app leans on)
+export const saveViewed = (files: Iterable<string>) =>
+  review.setState({ viewed: [...files].slice(-MAX_VIEWED) });
+=======
+export const saveViewed = (files: Iterable<string>) =>
+  review.setState({ viewed: [...files].slice(-MAX_VIEWED_FILES) });
+>>>>>>> b279c13b (Web and editor changes the native app leans on)

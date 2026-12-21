@@ -6,6 +6,7 @@ import {
 } from '@visor/shared/settings/settings';
 import type { SettingsUpdate, SettingsValues } from '@visor/shared/settings/settings';
 import { SettingsFileSchema } from '@visor/shared/settings/settings-file';
+import { QUERY_ROOTS } from '@visor/shared/streams/stream-notices';
 import { ApiError, call, request } from '@visor/ui/api';
 import { hc } from 'hono/client';
 import * as z from 'zod/mini';
@@ -14,7 +15,7 @@ import type { CapabilitiesApp } from '~/server/setup/route';
 
 import { SETTINGS_API, settingsClient, settingsPath } from './paths';
 
-export const SETTINGS_KEY = ['settings'] as const;
+export const SETTINGS_KEY = QUERY_ROOTS.settings;
 export const SETTINGS_SAVE_KEY = ['settings', 'save'] as const;
 const CAPABILITIES_KEY = ['capabilities'] as const;
 

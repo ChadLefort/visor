@@ -56,3 +56,17 @@ test('two pages keep their own tabs', () => {
 
   expect(done).toEqual([]);
 });
+
+test('with no tabs up a pick opens the file, and the app hears whether it landed', () => {
+  const opened: string[] = [];
+  const noop = () => {};
+  const { tabs, methods } = phoneTabs(recordingPhone().host, (path) => opened.push(path));
+
+  expect(methods.openTab({ path: 'src/a.ts' })).toBe(true);
+
+  tabs.handle({ open: (path) => opened.push(`tab ${path}`), close: noop, closeOthers: noop });
+
+  expect(methods.openTab({ path: 'src/b.ts' })).toBe(true);
+  expect(phoneTabs(recordingPhone().host).methods.openTab({ path: 'src/c.ts' })).toBe(false);
+  expect(opened).toEqual(['src/a.ts', 'tab src/b.ts']);
+});

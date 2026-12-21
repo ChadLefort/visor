@@ -174,22 +174,27 @@ const useGitPanel = (search: CodeViewSearch, navigate: CodeNavigate) => {
   return { gitTab: git && search.git, toggleGit: git && toggle };
 };
 
-const useTreeToggle = (isMobile: boolean, linkedFile?: string) => {
+const useTreeToggle = (isMobile: boolean, linkedFile: string | undefined, embedded: boolean) => {
   // Phones show the tree or the file; the tree comes first unless a link names a file.
-  const showTree = useFileTreeOpen() ?? !(isMobile && linkedFile);
+  const chosen = useFileTreeOpen() ?? !(isMobile && linkedFile);
+  const showTree = !embedded && chosen;
   const toggleTree = setFileTreeOpen;
 
   // Code has no sidebar list to hide, so what would hide it hides the file tree.
-  useCommands([
-    {
-      id: FILE_TREE_COMMAND_ID,
-      label: showTree ? 'Hide file tree' : 'Show file tree',
-      icon: PanelLeft,
-      keys: 'app.sidebar',
-      replaces: 'sidebar',
-      run: () => toggleFileTree(showTree),
-    },
-  ]);
+  useCommands(
+    embedded
+      ? []
+      : [
+          {
+            id: FILE_TREE_COMMAND_ID,
+            label: showTree ? 'Hide file tree' : 'Show file tree',
+            icon: PanelLeft,
+            keys: 'app.sidebar',
+            replaces: 'sidebar',
+            run: () => toggleFileTree(showTree),
+          },
+        ],
+  );
 
   return { showTree, toggleTree };
 };
@@ -352,6 +357,7 @@ type CodeBrowserProps = {
   close: () => void;
   docked: boolean;
   closeDocked: () => void;
+  embedded?: boolean;
 };
 
 const useMissingWorktreeRedirect = (
@@ -398,11 +404,11 @@ const useMissingWorktreeRedirect = (
   return canRedirect;
 };
 
-const useCodeFiles = ({ directory, directories, search, navigate }: CodeBrowserProps) => {
+const useCodeFiles = ({ directory, directories, search, navigate, embedded }: CodeBrowserProps) => {
   const tree = useQuery({ ...codeTreeOptions(directory ?? ''), enabled: Boolean(directory) });
   const redirecting = useMissingWorktreeRedirect(directory, directories.data, tree, navigate);
   const isMobile = useIsMobile();
-  const { showTree, toggleTree } = useTreeToggle(isMobile, search.file);
+  const { showTree, toggleTree } = useTreeToggle(isMobile, search.file, Boolean(embedded));
   const reveals = useRevealInTree(toggleTree);
   const { symbolsOpen, symbolPanel } = useSymbolMapToggle(isMobile);
 
@@ -526,12 +532,17 @@ type CodeBrowserBodyProps = {
 const CodeBrowserBody: FC<CodeBrowserBodyProps> = ({ code, panes }) => {
   const { directory, directories, showTree, show } = code;
 
-  if (directories.isPending) {
+  const toolbar = (controls: ReactNode) =>
+    !code.embedded && (
+      <CodeToolbar showTree={showTree} onToggleTree={() => toggleFileTree(showTree)}>
+        {controls}
+      </CodeToolbar>
+    );
+
+  if (directories.isPending && !directory) {
     return (
       <>
-        <CodeToolbar showTree={showTree} onToggleTree={() => toggleFileTree(showTree)}>
-          <DirectoryPickerBone />
-        </CodeToolbar>
+        {toolbar(<DirectoryPickerBone />)}
         <CodeContentSkeleton label="Finding your directories" tree={showTree} />
       </>
     );
@@ -562,19 +573,25 @@ const CodeBrowserBody: FC<CodeBrowserBodyProps> = ({ code, panes }) => {
 
   return (
     <>
-      <CodeToolbar showTree={showTree} onToggleTree={() => toggleFileTree(showTree)}>
-        <DirectoryControls
-          directories={directories.data ?? []}
-          directory={directory}
-          onDirectory={(next) => show({ folder: next, file: undefined })}
-          git={code.gitTab}
-          onGit={code.toggleGit}
-        />
-      </CodeToolbar>
+      {toolbar(
+        directories.isPending ? (
+          <DirectoryPickerBone />
+        ) : (
+          <DirectoryControls
+            directories={directories.data ?? []}
+            directory={directory}
+            onDirectory={(next) => show({ folder: next, file: undefined })}
+            git={code.gitTab}
+            onGit={code.toggleGit}
+          />
+        ),
+      )}
       <CodeDirectoryContent code={code} panes={panes} folder={directory} />
     </>
   );
 };
+
+const EMPTY_TREE: CodeTree = { files: [], truncated: false };
 
 const CodeDirectoryContent: FC<CodeBrowserBodyProps & { folder: string }> = ({
   code,
@@ -583,11 +600,15 @@ const CodeDirectoryContent: FC<CodeBrowserBodyProps & { folder: string }> = ({
 }) => {
   const { tree } = code;
 
-  if (tree.isPending || code.redirecting) {
+  if (code.redirecting) {
     return <CodeContentSkeleton label="Indexing the directory" tree={code.showTree} />;
   }
 
-  if (!tree.data) {
+  if (tree.isPending && (code.showTree || !code.firstFile)) {
+    return <CodeContentSkeleton label="Indexing the directory" tree={code.showTree} />;
+  }
+
+  if (!tree.data && !tree.isPending) {
     return (
       <CodeNavigationState>
         <ErrorNotice
@@ -615,7 +636,7 @@ const CodeDirectoryContent: FC<CodeBrowserBodyProps & { folder: string }> = ({
       <CodeContent
         code={code}
         directory={directory}
-        data={tree.data}
+        data={tree.data ?? EMPTY_TREE}
         pane={panes.pane}
         treePane={panes.treePane}
         codePane={panes.codePane}

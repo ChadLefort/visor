@@ -4,7 +4,7 @@ import { Hono } from 'hono';
 
 import { DEMO_CI_JOBS } from '~/demo/ci';
 import { createDemoGithub } from '~/demo/github';
-import { createDemoJira, DEMO_GITHUB_JOBS, demoGh } from '~/demo/integrations';
+import { createDemoGh, createDemoJira, DEMO_GITHUB_JOBS } from '~/demo/integrations';
 import { DEMO_JIRA_BOARD } from '~/demo/jira-boards';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { createGithubPanel } from '~/server/github/panel';
@@ -15,7 +15,7 @@ import { createJiraRoutes } from '~/server/jira/route';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 
 const github = createGithubPanel(
-  demoGh,
+  createDemoGh(),
   createDemoGithub({ ...DEMO_CI_JOBS, ...DEMO_GITHUB_JOBS }),
 );
 

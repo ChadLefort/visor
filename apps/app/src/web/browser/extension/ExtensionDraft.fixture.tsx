@@ -11,6 +11,7 @@ import {
 import type { AnyRootRoute } from '@tanstack/react-router';
 import type { AgentStatus } from '@visor/shared/chats/conversation';
 import type { Ticket } from '@visor/shared/chats/ticket';
+import { QUERY_ROOTS } from '@visor/shared/streams/stream-notices';
 import { useState } from 'react';
 import { Button } from 'react-aria-components';
 import { createRoot } from 'react-dom/client';
@@ -28,7 +29,6 @@ import { SETTINGS_KEY } from '~/web/settings/data';
 import { extensionPick, extensionTicket as ticket } from './extension-draft.fixture';
 import { ExtensionReceiver } from './ExtensionReceiver';
 import { BrowserExtensionSettings } from './settings/BrowserExtensionSettings';
-import { EXTENSION_PAIRINGS_KEY } from './settings/hooks';
 
 // Fixture pages leave out tokens.css, so the touch target their rules read is set here.
 document.documentElement.style.setProperty('--touch-target', '44px');
@@ -76,8 +76,8 @@ export const extensionDraftClient = (signedOut: boolean) => {
 
 export const pairingsChanged = (client: QueryClient) =>
   client
-    .cancelQueries({ queryKey: EXTENSION_PAIRINGS_KEY })
-    .then(() => client.invalidateQueries({ queryKey: EXTENSION_PAIRINGS_KEY }));
+    .cancelQueries({ queryKey: QUERY_ROOTS.extensionPairings })
+    .then(() => client.invalidateQueries({ queryKey: QUERY_ROOTS.extensionPairings }));
 
 export const extensionDraftRequests = () => {
   const requests: string[] = [];

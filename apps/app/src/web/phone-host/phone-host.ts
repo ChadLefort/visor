@@ -8,6 +8,8 @@ import * as z from 'zod/mini';
 import { PhoneInputs, PhoneMessageSchema } from '~/web/code/phone-protocol';
 import type { PhoneMessage, PhoneMethods } from '~/web/code/phone-protocol';
 
+import { watchDialogs } from './dialog-watch';
+
 type PhoneBridge = { postMessage: (message: PhoneMessage) => void };
 
 export type PhoneWindow = {
@@ -33,11 +35,11 @@ export const createPhoneHost = (win: PhoneWindow) => {
   const bridge = () => win.webkit?.messageHandlers?.visorEditor;
   const last = new Map<PhoneMessage['type'], string>();
   const tell = (message: PhoneMessage) => bridge()?.postMessage(message);
-  let stopSelection: (() => void) | undefined;
+  let stopWatching: (() => void) | undefined;
 
   const stop = () => {
-    stopSelection?.();
-    stopSelection = undefined;
+    stopWatching?.();
+    stopWatching = undefined;
   };
 
   const report = (message: PhoneMessage) => {
@@ -63,9 +65,16 @@ export const createPhoneHost = (win: PhoneWindow) => {
     stop();
 
     if (win.document) {
-      stopSelection = watchSelection(win.document, (selected) =>
+      const stopSelection = watchSelection(win.document, (selected) =>
         report({ type: 'selection', selected }),
       );
+
+      const stopDialogs = watchDialogs(win.document, (open) => report({ type: 'dialog', open }));
+
+      stopWatching = () => {
+        stopSelection();
+        stopDialogs();
+      };
     }
 
     found.postMessage({ type: 'ready' });

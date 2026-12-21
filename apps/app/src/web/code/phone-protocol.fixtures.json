@@ -8,6 +8,10 @@
       "selected": true
     },
     {
+      "type": "dialog",
+      "open": true
+    },
+    {
       "type": "comments",
       "folder": "/repo",
       "path": "src/banner.ts",
@@ -238,6 +242,12 @@
       "drafts": 2
     },
     {
+      "type": "unavailable",
+      "folder": "/repo",
+      "path": "assets/logo.bin",
+      "reason": "This looks like a binary file, so it is not shown."
+    },
+    {
       "type": "log",
       "text": "host true run object hydrated true"
     }
@@ -287,6 +297,10 @@
     "closeOtherTabs": {
       "path": "README.md"
     },
+    "openFolder": {
+      "folder": "/repo",
+      "file": "src/index.ts"
+    },
     "showFile": {
       "path": "src/cart.ts"
     },
@@ -302,6 +316,7 @@
     "go-to-definition",
     "find-files",
     "search-code",
-    "save-file"
+    "save-file",
+    "replace-code"
   ]
 }

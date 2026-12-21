@@ -13,6 +13,7 @@ import type {
 } from '@visor/shared/calendar/calendar';
 import type { GoogleEventInput } from '@visor/shared/calendar/calendar-sources';
 import { CALENDAR_SETTING_KEYS } from '@visor/shared/settings/settings';
+import { QUERY_TIMING } from '@visor/shared/streams/query-timing';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 import { useEffect, useRef } from 'react';
@@ -33,7 +34,7 @@ export const calendarEventsOptions = (range: CalendarRange) =>
     meta: CALENDAR_SETTINGS,
     queryFn: ({ signal }) => call(calendar.sources.$get({ query: range }, { init: { signal } })),
     retry: false,
-    refetchInterval: 30_000,
+    refetchInterval: QUERY_TIMING.calendarEvents.every,
   });
 
 export const useCalendarEvents = (range: CalendarRange) => useQuery(calendarEventsOptions(range));

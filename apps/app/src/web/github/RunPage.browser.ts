@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 
-import { DEMO_GITHUB_JOBS, demoGh } from '~/demo/integrations';
+import { createDemoGh, DEMO_GITHUB_JOBS } from '~/demo/integrations';
 import { createGithubPanel } from '~/server/github/panel';
 import { pageBoxes, settledOn } from '~/web/panels/page-boxes.fixture';
 
@@ -16,7 +16,7 @@ const jobLog = (id: number) => {
 };
 
 const runBackend = (run?: Promise<void>, log?: Promise<void>) => {
-  const panel = createGithubPanel(demoGh);
+  const panel = createGithubPanel(createDemoGh());
 
   return async (request: Request) => {
     const { pathname } = new URL(request.url);

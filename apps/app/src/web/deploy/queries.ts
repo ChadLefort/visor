@@ -3,6 +3,7 @@ import { DEPLOY_LIMITS, DeployEventSchema } from '@visor/shared/cli/deploy';
 import type { DeployEvent, DeploySelection } from '@visor/shared/cli/deploy';
 import { ErrorSchema } from '@visor/shared/responses';
 import { readLines } from '@visor/shared/streams/lines';
+import { QUERY_TIMING } from '@visor/shared/streams/query-timing';
 import { ApiError, call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
@@ -18,13 +19,13 @@ const deployPlanKey = (selection: DeploySelection) => ['deploy', 'plan', selecti
 export const deployOptions = queryOptions({
   queryKey: DEPLOY_OPTIONS_KEY,
   queryFn: ({ signal }) => call(api.deploy.options.$get(undefined, { init: { signal } })),
-  staleTime: 5 * 60_000,
+  staleTime: QUERY_TIMING.deployOptions.fresh,
 });
 
 export const deployRunsOptions = queryOptions({
   queryKey: DEPLOY_RUNS_KEY,
   queryFn: ({ signal }) => call(api.deploy.runs.$get(undefined, { init: { signal } })),
-  refetchInterval: 30_000,
+  refetchInterval: QUERY_TIMING.deployRuns.every,
 });
 
 export const deployPlanOptions = (selection: DeploySelection, complete: boolean) =>

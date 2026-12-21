@@ -4,6 +4,7 @@ import type { Ticket } from '@visor/shared/chats/ticket';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { assignedEmptyText, boardStatuses, orList } from '@visor/shared/jira/jira-panel';
+import { QUERY_TIMING } from '@visor/shared/streams/query-timing';
 import { call, errorText } from '@visor/ui/api';
 import { IconButton, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { LoadingRing } from '@visor/ui/feedback/LoadingRing';
@@ -26,8 +27,6 @@ import { SectionToggle } from '~/web/shared/SectionToggle';
 
 import { TicketItem } from './TicketItem';
 
-const ASSIGNED_FRESH_MS = 60_000;
-
 const useAssigned = (dashboard: Dashboard) => {
   const client = useQueryClient();
 
@@ -43,8 +42,8 @@ const useAssigned = (dashboard: Dashboard) => {
 
       return list;
     },
-    staleTime: ASSIGNED_FRESH_MS,
-    refetchInterval: ASSIGNED_FRESH_MS,
+    staleTime: QUERY_TIMING.jiraAssigned.fresh,
+    refetchInterval: QUERY_TIMING.jiraAssigned.every,
     retry: false,
   });
 

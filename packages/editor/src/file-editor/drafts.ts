@@ -1,4 +1,6 @@
 import type { EditorState, StateEffect, Text } from '@codemirror/state';
+import type { EditorView } from '@codemirror/view';
+import type { CodeEditorConfig } from '@visor/shared/code/code';
 import { useEffect } from 'react';
 import { createStore, useStore } from 'zustand';
 
@@ -14,6 +16,11 @@ export type FileUndo = {
 
 export type FileDraft = {
   state: EditorState;
+  view?: EditorView;
+  editorConfig?: CodeEditorConfig;
+  languageLoaded?: boolean;
+  scrollTop?: number;
+  scrollLeft?: number;
   saved: Text;
   revision: string;
   scroll?: StateEffect<unknown>;
@@ -27,6 +34,7 @@ export type FileDraft = {
 };
 
 const MAX_CLEAN_DRAFTS = 8;
+const MAX_LIVE_VIEWS = 8;
 
 const drafts = new Map<string, FileDraft>();
 const reviewing = new Set<string>();
@@ -37,6 +45,13 @@ const retainable = (key: string, draft: FileDraft) =>
   dirty.getState().keys.has(key) ||
   reviewing.has(key) ||
   Boolean(draft.commenting || draft.fileUndo || draft.comparing || draft.gone);
+
+const destroyView = (draft: FileDraft | undefined) => {
+  if (!draft?.view) return;
+
+  draft.view.destroy();
+  draft.view = undefined;
+};
 
 const trimCleanDrafts = () => {
   let clean = 0;
@@ -49,8 +64,26 @@ const trimCleanDrafts = () => {
     if (clean <= MAX_CLEAN_DRAFTS) break;
 
     if (!retainable(key, draft)) {
+      destroyView(draft);
       drafts.delete(key);
       clean -= 1;
+    }
+  }
+};
+
+const trimLiveViews = () => {
+  let live = 0;
+
+  for (const draft of drafts.values()) {
+    if (draft.view) live += 1;
+  }
+
+  for (const draft of drafts.values()) {
+    if (live <= MAX_LIVE_VIEWS) break;
+
+    if (draft.view) {
+      destroyView(draft);
+      live -= 1;
     }
   }
 };
@@ -96,22 +129,33 @@ export const useLeaveGuard = () => {
 };
 
 export const keepDraft = (key: string, draft: FileDraft) => {
+  const previous = drafts.get(key);
+
+  if (previous?.view && previous.view !== draft.view) destroyView(previous);
+
   if (discarded.delete(key)) {
+    destroyView(draft);
     drafts.delete(key);
   } else {
     drafts.delete(key);
     drafts.set(key, draft);
     trimCleanDrafts();
+    trimLiveViews();
   }
 };
 
 export const keepSavedDraft = (key: string, saved: Text, revision: string, state?: EditorState) => {
   const draft = drafts.get(key);
 
-  if (draft) drafts.set(key, { ...draft, ...(state ? { state } : {}), saved, revision });
+  if (!draft) return;
+
+  if (state && draft.view && draft.view.state !== state) destroyView(draft);
+
+  drafts.set(key, { ...draft, ...(state ? { state } : {}), saved, revision });
 };
 
 export const discardDraft = (key: string) => {
+  destroyView(drafts.get(key));
   drafts.delete(key);
   discarded.add(key);
   reviewing.delete(key);

@@ -16,6 +16,7 @@ export const JUMP_FORWARD = 'jump-forward';
 export const SAVE_FILE = 'save-file';
 export const FIND_FILES = 'find-files';
 export const SEARCH_CODE = 'search-code';
+export const REPLACE_CODE = 'replace-code';
 export const SAVE_AS = 'save-as';
 export const SAVE_ALL = 'save-all';
 export const SAVE_ALL_AND_CLOSE = 'save-all-and-close';

@@ -1,10 +1,11 @@
-import { isBundledLanguage } from '@visor/editor/code-view/highlight-language';
+import { highlightLanguage } from '@visor/editor/code-view/highlight-language';
 import type { SyntaxTheme } from '@visor/shared/appearance/themes';
-import { withoutTerminalColors } from '@visor/shared/terminal/terminal-colors';
+import { withoutTerminalEscapes } from '@visor/shared/terminal/terminal-escapes';
 import { useSyntaxTheme } from '@visor/ui/themes/syntax';
 import { LRUCache } from 'lru-cache';
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
+
 import './assets/code-output.css';
 
 const MAX_HIGHLIGHT_CHARS = 100_000;
@@ -95,7 +96,7 @@ const useNearViewport = (enabled: boolean) => {
 };
 
 export const CodeOutput = ({ text, language, plain = false, startLine }: CodeOutputProps) => {
-  const lang = language === 'ansi' || isBundledLanguage(language) ? language : 'text';
+  const lang = highlightLanguage('', language);
   const { theme } = useSyntaxTheme();
   const key = cacheKey(theme, lang, text);
   const cached = !plain && text.length <= MAX_HIGHLIGHT_CHARS ? htmlCache.get(key) : undefined;
@@ -141,7 +142,7 @@ export const CodeOutput = ({ text, language, plain = false, startLine }: CodeOut
   }
 
   // Terminal colors only mean something once highlighted, so plain text drops them.
-  const shown = lang === 'ansi' ? withoutTerminalColors(text) : text;
+  const shown = lang === 'ansi' ? withoutTerminalEscapes(text) : text;
 
   return (
     <div ref={host} className="tool-code" {...numbered}>

@@ -151,12 +151,13 @@ export const verifyPasskeyAuthentication = (response: unknown, rememberMe?: bool
   });
 };
 
-export const verifyPhonePasskey = (response: unknown, codeChallenge: string) => {
+export const verifyPhonePasskey = (response: unknown, codeChallenge: string, callback?: string) => {
   const origin = browserOrigin();
 
   return post(AUTH_ENDPOINTS.passkeyMobileVerify, RedirectResponseSchema, {
     response,
     codeChallenge,
+    ...(callback ? { callback } : {}),
     ...(origin ? { origin } : {}),
   });
 };
@@ -177,3 +178,6 @@ export const unlinkOidc = () => post(AUTH_ENDPOINTS.oidcUnlink, OidcStatusSchema
 
 export const startOidcSignIn = (options?: { rememberMe?: boolean; returnPath?: string }) =>
   post(AUTH_ENDPOINTS.oidcStart, RedirectResponseSchema, options ?? {});
+
+export const approveMobileSso = (codeChallenge: string, callback: string) =>
+  post(AUTH_ENDPOINTS.oidcMobileApprove, RedirectResponseSchema, { codeChallenge, callback });

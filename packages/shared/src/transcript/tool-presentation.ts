@@ -3,7 +3,7 @@ import * as z from 'zod/mini';
 import { stageNameOf } from '../chats/ticket';
 import type { TicketStage } from '../chats/ticket';
 import type { Message } from '../chats/transcript';
-import { withoutTerminalColors } from '../terminal/terminal-colors';
+import { withoutTerminalEscapes } from '../terminal/terminal-escapes';
 import { callLabel, mcpToolParts, TOOL_NAMES, toolInfo } from '../tools/tool-catalog';
 import { editStats, failureLine } from '../tools/tool-summary';
 import { JsonObjectSchema, MAX_PARSE_LENGTH } from '../wire';
@@ -32,7 +32,7 @@ const parse = (text: string): unknown => {
 
 // A summary only needs the start, so a long running output isn't scanned whole on every update.
 const short = (text: string) => {
-  const line = withoutTerminalColors(text.slice(0, 2000)).replaceAll(/\s+/g, ' ').trim();
+  const line = withoutTerminalEscapes(text.slice(0, 2000)).replaceAll(/\s+/g, ' ').trim();
 
   return line.length > 220 ? `${line.slice(0, 220)}…` : line;
 };

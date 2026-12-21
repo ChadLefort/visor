@@ -30,16 +30,12 @@ const createBackend = (origin: string) =>
       instanceColor: '#4ec9b0',
       instanceIcon: 'laptop',
     }),
-    dashboard: async () => ({
+    conversations: async () => ({
       tickets: [],
       chats: [
         extensionTicket,
         { ...extensionTicket, key: 'chat-next', summary: 'Next conversation' },
       ],
-      jira: { enabled: false, baseline: false },
-      archivedCount: 0,
-      doneTodos: 0,
-      capabilities: { chrome: false },
     }),
     instanceStatus: async () => ({}),
     link: {

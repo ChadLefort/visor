@@ -1,3 +1,4 @@
+import { MAC_PERMISSION_INFO } from '@visor/shared/setup/setup';
 import type { MacPermission, PermissionCheck } from '@visor/shared/setup/setup';
 import { IconButton } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
@@ -14,35 +15,15 @@ const privacy = (pane: string) =>
 
 const NOT_LISTED = 'If it isn’t listed, press + and choose Visor.';
 
-const LABELS = {
-  notifications: {
-    name: 'Notifications',
-    purpose: 'Alerts when work needs your attention.',
-    guide: undefined,
-  },
-  'app-management': {
-    name: 'App Management',
-    purpose: 'Let agents update other apps.',
-    guide: `${privacy('App Management')} ${NOT_LISTED}`,
-  },
-  'local-network': {
-    name: 'Local Network',
-    purpose: 'Connect to linked instances and nearby devices.',
-    guide: `Allow it when macOS asks. If it doesn’t ask: ${privacy('Local Network')}`,
-  },
-  'full-disk': {
-    name: 'Full Disk Access',
-    purpose: 'Optional access to protected files.',
-    guide: `${privacy('Full Disk Access')} ${NOT_LISTED}`,
-  },
-  accessibility: {
-    name: 'Accessibility',
-    purpose: 'Let the bot see and use other apps.',
-    guide: `${privacy('Accessibility')} ${NOT_LISTED}`,
-  },
-};
+const guideFor = (permission: MacPermission) => {
+  const { name, addByHand } = MAC_PERMISSION_INFO[permission];
 
-const MANUAL = new Set<MacPermission>(['app-management', 'full-disk', 'accessibility']);
+  if (permission === 'notifications') return undefined;
+
+  if (addByHand) return `${privacy(name)} ${NOT_LISTED}`;
+
+  return `Allow it when macOS asks. If it doesn’t ask: ${privacy(name)}`;
+};
 
 const statusOf = ({ permission, granted }: PermissionCheck) => {
   if (granted === undefined) return 'Can’t confirm';
@@ -82,8 +63,8 @@ const PermissionActions: FC<PermissionRowProps> = (props) => {
   const network = permission === 'local-network';
   const requestable = enable || (network && granted !== true);
   const notificationLabel = granted ? 'Enable notifications' : 'Allow notifications';
-  const manual = MANUAL.has(permission);
-  const settingsLabel = `Open ${LABELS[permission].name} Settings`;
+  const { name, addByHand: manual } = MAC_PERMISSION_INFO[permission];
+  const settingsLabel = `Open ${name} Settings`;
   const openSettings = () => action.mutate({ action: 'open', permission });
 
   return (
@@ -153,7 +134,8 @@ const PermissionFeedback: FC<PermissionFeedbackProps> = ({ check, setup }) => {
 export const PermissionRow: FC<PermissionRowProps> = ({ check, onRecheck }) => {
   const verified = check.granted === true;
   const Icon = verified ? CircleCheck : CircleHelp;
-  const label = LABELS[check.permission];
+  const label = MAC_PERMISSION_INFO[check.permission];
+  const guide = guideFor(check.permission);
 
   return (
     <li className="mac-permission-row" data-verified={verified}>
@@ -166,9 +148,7 @@ export const PermissionRow: FC<PermissionRowProps> = ({ check, onRecheck }) => {
           </span>
         </div>
         <span className="setup-muted">{label.purpose}</span>
-        {!verified && label.guide && (
-          <span className="setup-muted mac-permission-guide">{label.guide}</span>
-        )}
+        {!verified && guide && <span className="setup-muted mac-permission-guide">{guide}</span>}
       </div>
       <PermissionActions check={check} onRecheck={onRecheck} />
     </li>

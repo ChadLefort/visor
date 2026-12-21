@@ -5,6 +5,7 @@ import { createPhoneHost } from '~/web/phone-host/phone-host';
 import type { PhoneHost } from '~/web/phone-host/phone-host';
 
 import { phoneCommentMethods, phoneComments } from './phone-comments';
+import { PhoneInputs } from './phone-protocol';
 import type { DiffMethod, GitFileMethod, PhoneMethods } from './phone-protocol';
 import { phoneTabs } from './phone-tabs';
 
@@ -12,13 +13,27 @@ export const phoneEditor = (
   client: QueryClient,
   reveal: (line: number) => void,
   host: PhoneHost = createPhoneHost(globalThis),
+  open?: { folder: (folder: string, file?: string) => void; file: (path: string) => void },
 ) => {
-  const { tabs, methods } = phoneTabs(host);
-  const surface: EditorSurface = { comments: phoneComments(client, host), tabs };
+  const { tabs, methods } = phoneTabs(host, open?.file);
+
+  const surface: EditorSurface = {
+    comments: phoneComments(client, host),
+    tabs,
+    files: {
+      unavailable: (folder, path, reason) =>
+        host.report({ type: 'unavailable', folder, path, reason }),
+    },
+  };
 
   const served: Omit<PhoneMethods, 'run' | DiffMethod | GitFileMethod> = {
     ...phoneCommentMethods(client, ({ line }) => reveal(line)),
     ...methods,
+    openFolder: (input: unknown) => {
+      const { folder, file } = PhoneInputs.openFolder.parse(input);
+
+      open?.folder(folder, file);
+    },
   };
 
   return { surface, serve: () => host.serve(served), stop: host.stop };

@@ -4,8 +4,8 @@ import {
   setLanguageSettings,
   useLanguageSettings,
 } from '@visor/editor/file-editor/language-settings';
-import { IndentWidthSchema } from '@visor/editor/settings/store';
-import type { LanguageSetting } from '@visor/editor/settings/store';
+import { IndentWidthSchema, USUAL_LANGUAGES } from '@visor/shared/code/editor-settings';
+import type { LanguageSetting } from '@visor/shared/code/editor-settings';
 import { IconButton, Input } from '@visor/ui/controls/controls';
 import { ChevronDown, X } from 'lucide-react';
 import type { FC } from 'react';
@@ -19,8 +19,6 @@ import {
   SelectValue,
   TextField,
 } from 'react-aria-components';
-
-const USUAL_LANGUAGES = ['CSS', 'Go', 'HTML', 'JSON', 'Markdown', 'Python', 'TSX', 'TypeScript'];
 
 type Choice = 'default' | 'first' | 'second';
 

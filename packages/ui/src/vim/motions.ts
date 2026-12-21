@@ -19,7 +19,7 @@ export type Motion =
 
 export type MotionKey = { motion: Motion; count?: number };
 
-const MOTIONS = {
+export const MOTIONS = {
   'nav.down': 'down',
   'nav.up': 'up',
   'nav.left': 'left',

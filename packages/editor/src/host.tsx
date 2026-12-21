@@ -54,7 +54,11 @@ export type NativeTabs = {
   handle: (actions: TabActions) => () => void;
 };
 
-export type EditorSurface = { comments: NativeComments; tabs: NativeTabs };
+export type NativeFiles = {
+  unavailable: (directory: string, path: string, reason: string) => void;
+};
+
+export type EditorSurface = { comments: NativeComments; tabs: NativeTabs; files: NativeFiles };
 
 type GitPanelProps = {
   directory: string;

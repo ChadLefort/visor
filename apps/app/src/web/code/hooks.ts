@@ -108,9 +108,12 @@ export const useCodeDirectory = (enabled = true) => {
 
   const preferred = viewing ?? item?.workspace ?? item?.repository ?? search.project ?? remembered;
 
-  const directory = directories.data?.some((candidate) => candidate.path === preferred)
-    ? preferred
-    : directories.data?.[0]?.path;
+  const directory =
+    !directories.data && viewing
+      ? viewing
+      : directories.data?.some((candidate) => candidate.path === preferred)
+        ? preferred
+        : directories.data?.[0]?.path;
 
   return { folder: directory, folders: directories };
 };

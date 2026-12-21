@@ -1,8 +1,10 @@
+import { PROMPT_KEYS } from '@visor/shared/vim/prompt-vim';
+import type { PromptMode } from '@visor/shared/vim/prompt-vim';
 import { useRef, useState } from 'react';
 import type { ClipboardEvent, KeyboardEvent } from 'react';
 
 import { promptKey, promptSelection } from './prompt-keys';
-import type { PromptAction, PromptKind, PromptMode, PromptState } from './prompt-keys';
+import type { PromptAction, PromptKind, PromptState } from './prompt-keys';
 import { isPaneLanding } from './regions';
 
 type Snapshot = { text: string; cursor: number };
@@ -16,14 +18,14 @@ export const writeValue = (input: HTMLInputElement, text: string) => {
   input.dispatchEvent(new Event('input', { bubbles: true }));
 };
 
-const NAMED_KEYS = new Set([
-  'Escape',
-  'Enter',
-  'Backspace',
-  'ArrowDown',
-  'ArrowUp',
-  'ArrowLeft',
-  'ArrowRight',
+const NAMED_KEYS = new Set<string>([
+  PROMPT_KEYS.escape,
+  PROMPT_KEYS.enter,
+  PROMPT_KEYS.backspace,
+  PROMPT_KEYS.down,
+  PROMPT_KEYS.up,
+  PROMPT_KEYS.left,
+  PROMPT_KEYS.right,
 ]);
 
 // WebKit sends the keydown that ends a composition after compositionend, so only its keyCode

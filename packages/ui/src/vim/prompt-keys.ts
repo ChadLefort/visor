@@ -1,6 +1,7 @@
 // Lightweight one-line Vim key handler to avoid pulling CodeMirror's Vim into the initial bundle.
 
-export type PromptMode = 'insert' | 'normal' | 'visual' | 'visual-line';
+import { PROMPT_KEYS } from '@visor/shared/vim/prompt-vim';
+import type { PromptMode } from '@visor/shared/vim/prompt-vim';
 
 export type PromptKind = 'picker' | 'field';
 
@@ -25,13 +26,13 @@ export type PromptKeyResult = {
   action?: PromptAction;
 };
 
-const LEAVE_INSERT = new Set(['Escape', '<C-[>']);
+const LEAVE_INSERT = new Set<string>([PROMPT_KEYS.escape, PROMPT_KEYS.leave]);
 
 const RESULT_MOVES: Record<string, 'down' | 'up' | 'last'> = {
   j: 'down',
   k: 'up',
-  ArrowDown: 'down',
-  ArrowUp: 'up',
+  [PROMPT_KEYS.down]: 'down',
+  [PROMPT_KEYS.up]: 'up',
   G: 'last',
 };
 
@@ -87,11 +88,11 @@ const repeat = (count: number, at: number, step: (at: number) => number) => {
 const motionTo = (text: string, cursor: number, key: string, count: number) => {
   switch (key) {
     case 'h':
-    case 'ArrowLeft':
-    case 'Backspace':
+    case PROMPT_KEYS.left:
+    case PROMPT_KEYS.backspace:
       return { to: Math.max(0, cursor - count) };
     case 'l':
-    case 'ArrowRight':
+    case PROMPT_KEYS.right:
       return { to: Math.min(text.length, cursor + count) };
     case '0':
     case '^':
@@ -202,7 +203,7 @@ const command = (state: PromptState, key: string, count: number) => {
       return done(state, { mode: 'visual-line', anchor: cursor });
     case 'u':
       return done(state, {}, { kind: 'undo' });
-    case '<C-r>':
+    case PROMPT_KEYS.redo:
       return done(state, {}, { kind: 'redo' });
     default:
       return undefined;
@@ -217,10 +218,12 @@ const startsCommand = (operator: string | undefined, rest: string) =>
 const resultKey = (state: PromptState, key: string, count: number | undefined) => {
   const quiet = !state.pending;
 
-  if (quiet && (key === 'Escape' || key === 'q')) return done(state, {}, { kind: 'close' });
+  if (quiet && (key === PROMPT_KEYS.escape || key === 'q')) {
+    return done(state, {}, { kind: 'close' });
+  }
 
   // Enter opens the highlighted row, which Autocomplete does on its own.
-  if (key === 'Enter') return { ...done(state, {}), claim: false };
+  if (key === PROMPT_KEYS.enter) return { ...done(state, {}), claim: false };
 
   const move = RESULT_MOVES[key];
 
@@ -236,7 +239,9 @@ const firstNonBlank = (text: string) => Math.max(0, text.search(/\S/));
 const fieldKey = (state: PromptState, key: string) => {
   const quiet = !state.pending;
 
-  if ((quiet && key === 'Escape') || key === 'Enter') return { ...done(state, {}), claim: false };
+  if ((quiet && key === PROMPT_KEYS.escape) || key === PROMPT_KEYS.enter) {
+    return { ...done(state, {}), claim: false };
+  }
 
   if ((RESULT_MOVES[key] || key === 'q') && (quiet || /^\d+$/.test(state.pending))) {
     return done(state, key === 'G' ? { cursor: firstNonBlank(state.text) } : {});
@@ -257,7 +262,7 @@ const normalKey = (state: PromptState, key: string, kind: PromptKind): PromptKey
 
   if (result) return result;
 
-  if (key === 'Escape') return done(state, {});
+  if (key === PROMPT_KEYS.escape) return done(state, {});
 
   if (!operator && rest === 'gg') {
     return kind === 'picker'

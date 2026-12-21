@@ -1,3 +1,4 @@
+import { EARLIER_SCROLL } from '@visor/shared/chats/conversation';
 import { useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 
@@ -5,15 +6,9 @@ export type Earlier = { more: boolean; loading: boolean; error?: unknown; show: 
 
 export const EARLIER_PLACEHOLDER = 'data-earlier-placeholder';
 
-/**
- * How far from the top a reader scrolling up is when the page above is asked for: two screens, or
- * this many pixels on a short one, so it has usually landed before they get there.
- */
-const NEAR_SCREENS = 2;
-const NEAR_PIXELS = 1600;
-
 const near = (element: HTMLElement) =>
-  element.scrollTop < Math.max(element.clientHeight * NEAR_SCREENS, NEAR_PIXELS);
+  element.scrollTop <
+  Math.max(element.clientHeight * EARLIER_SCROLL.nearScreens, EARLIER_SCROLL.nearPixels);
 
 // The placeholders say more is coming, so once any of them shows, it is.
 const placeholderShows = (element: HTMLElement) =>

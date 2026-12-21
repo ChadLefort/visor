@@ -14,13 +14,15 @@ const api = hc<PushApp>('/api');
 
 const PAGE = crypto.randomUUID();
 
-export const usePresence = () => {
+export const usePresence = (enabled = true) => {
   const [key] = useSelectedTicket();
   const notifies = useStore(preferences, (state) => state.notifications);
   // Behind another instance's frame, the conversation here isn't what's being looked at.
   const conversation = useFramedInstance() === null ? key : undefined;
 
   useEffect(() => {
+    if (!enabled) return undefined;
+
     const send = (keepalive = false) => {
       const shown = document.visibilityState === 'visible';
       const alerts = notifies && pushSupport() && Notification.permission === 'granted';
@@ -53,5 +55,5 @@ export const usePresence = () => {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', change);
     };
-  }, [conversation, notifies]);
+  }, [conversation, enabled, notifies]);
 };
