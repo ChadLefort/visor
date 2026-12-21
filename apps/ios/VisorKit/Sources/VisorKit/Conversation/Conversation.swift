@@ -99,10 +99,14 @@ public struct Message: Decodable, Sendable, Hashable, Identifiable {
   public let council: CouncilReportNote?
 
   public struct ShellCommand: Decodable, Sendable, Hashable {
+    public let requestId: String?
+    public let shared: Bool?
     public let command: String
     public let output: String
+    public let truncated: Bool?
     public let status: String
     public let exitCode: Int?
+    public let durationMs: Double?
 
     public var running: Bool { status == "running" }
   }

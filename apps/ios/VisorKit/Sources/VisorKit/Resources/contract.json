@@ -5862,6 +5862,8 @@
     "modelId": 200,
     "calendarRangeDays": 366,
     "quote": 4000,
+    "message": 20000,
+    "fileMentions": 10,
     "attachments": {
       "images": 6,
       "imageLength": 2000000,
@@ -11305,6 +11307,12 @@
   },
   "skillCommand": "skill:",
   "skillBlock": "^<skill name=\"([^\"]+)\" location=\"([^\"]+)\">\\n([\\s\\S]*?)\\n<\\/skill>(?:\\n\\n([\\s\\S]+))?$",
+  "mentionRules": {
+    "workflowPrefix": "workflow:",
+    "councilPrefix": "council:",
+    "agentPrefix": "agent:",
+    "newAgent": "subagent"
+  },
   "commentIds": {
     "line": "(?m)^(### \\d+\\. .*)\\n<!-- comment: ([\\w-]{1,64}) -->$",
     "hints": [

@@ -56,11 +56,13 @@ extension View {
   ) -> some View {
     background {
       KeyCatcher(order: .menu) { event in
-        guard focused, count > 0, let step = MenuStep(event) else { return false }
+        guard focused, count > 0, let step = MenuStep(event, keys: Keyboard.shared.preferences.keys) else {
+          return false
+        }
 
         switch step {
-        case .up: chosen.wrappedValue = max(chosen.wrappedValue - 1, 0)
-        case .down: chosen.wrappedValue = min(chosen.wrappedValue + 1, max(count - 1, 0))
+        case .up: chosen.wrappedValue = (min(chosen.wrappedValue, count - 1) - 1 + count) % count
+        case .down: chosen.wrappedValue = (min(chosen.wrappedValue, count - 1) + 1) % count
         case .pick: if (0..<count).contains(chosen.wrappedValue) { pick(chosen.wrappedValue) }
         case .close: close()
         }
@@ -71,19 +73,40 @@ extension View {
 
   func composerKeys(
     focused: Bool, shell: Bool = false, canSend: Bool, send: @escaping () -> Void, leave: @escaping () -> Void = {},
-    removeLastClip: @escaping () -> Bool = { false }
+    removeLastClip: @escaping () -> Bool = { false }, onExitShell: (() -> Void)? = nil,
+    onStopShell: (() -> Void)? = nil, onStash: (() -> Void)? = nil
   ) -> some View {
     modifier(
       ComposerKeyboard(
-        focused: focused, shell: shell, canSend: canSend, send: send, leave: leave, removeLastClip: removeLastClip))
+        focused: focused, shell: shell, canSend: canSend, send: send, leave: leave, removeLastClip: removeLastClip,
+        onExitShell: onExitShell, onStopShell: onStopShell, onStash: onStash))
   }
 }
 
 private enum MenuStep {
   case up, down, pick, close
 
-  init?(_ event: NSEvent) {
-    guard event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty else { return nil }
+  init?(_ event: NSEvent, keys: KeyMap) {
+    let bare = event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty
+
+    if let chord = KeyChord(event) {
+      if keys.sequences("picker.next").contains([chord]) {
+        self = .down
+        return
+      }
+
+      if keys.sequences("picker.previous").contains([chord]) {
+        self = .up
+        return
+      }
+
+      if keys.sequences("picker.close").contains([chord]) {
+        self = .close
+        return
+      }
+    }
+
+    guard bare else { return nil }
 
     switch event.specialKey {
     case .upArrow: self = .up
@@ -109,6 +132,9 @@ private struct ComposerKeyboard: ViewModifier {
   let send: () -> Void
   let leave: () -> Void
   let removeLastClip: () -> Bool
+  let onExitShell: (() -> Void)?
+  let onStopShell: (() -> Void)?
+  let onStash: (() -> Void)?
   @Environment(Keyboard.self) private var keyboard
   @Environment(VimFocus.self) private var vimFocus
   @Environment(\.composerIntake) private var intake
@@ -126,16 +152,16 @@ private struct ComposerKeyboard: ViewModifier {
       }
       .vimTextField(
         TextVimRegistration(
-          kind: .field, multiline: true, styled: true, leader: true, canSend: { canSend }, onSend: send,
+          kind: .field, multiline: true, styled: true, leader: true, shell: shell, canSend: { canSend }, onSend: send,
           onLeave: {
             leave()
             if let host { host.leave() } else { NSApp.keyWindow?.makeFirstResponder(nil) }
             vimFocus.keyboardActed(in: NSApp.keyWindow, lift: true)
           },
-          onScroll: host?.scroll)
+          onScroll: host?.scroll, onStopShell: onStopShell, onStash: onStash)
       )
       .overlay {
-        KeyCatcher(order: .composer, focused: focused, intake: intake, dropping: $dropping) { event in
+        KeyCatcher(order: .composer, focused: focused, intake: shell ? nil : intake, dropping: $dropping) { event in
           guard focused else { return false }
 
           return handle(event)
@@ -145,28 +171,59 @@ private struct ComposerKeyboard: ViewModifier {
 
   private func handle(_ event: NSEvent) -> Bool {
     let flags = event.modifierFlags.intersection([.command, .option, .control, .shift])
+    let keys = keyboard.preferences.keys
 
-    if !keyboard.preferences.vim, event.specialKey == .carriageReturn || event.specialKey == .enter {
-      switch flags {
-      case []:
-        if canSend { send() }
+    if let chord = KeyChord(event) {
+      if let onStopShell, keys.sequences("edit.stop-command").contains([chord]) {
+        onStopShell()
 
         return true
-      case .shift:
+      }
+
+      if let onStash, keys.sequences("edit.stash").contains([chord]) {
+        onStash()
+
+        return true
+      }
+    }
+
+    if !keyboard.preferences.vim {
+      if event.specialKey == .carriageReturn || event.specialKey == .enter, flags == .shift {
+        if let textView = event.window?.firstResponder as? LiveMarkdownNSTextView, textView.handleMarkupNewline() {
+          return true
+        }
+
         (event.window?.firstResponder as? NSTextView)?.insertNewlineIgnoringFieldEditor(nil)
 
         return true
-      default: return false
+      }
+
+      if let chord = KeyChord(event), keys.sequences("edit.send").contains([chord]) {
+        if canSend { send() }
+
+        return true
+      }
+
+      if shell, flags.isEmpty, event.keyCode == KeyCode.escape, let onExitShell {
+        onExitShell()
+
+        return true
       }
     }
 
     if flags.isEmpty, Self.isBackspace(event), let textView = event.window?.firstResponder as? NSTextView,
       textView.string.isEmpty, textView.selectedRange() == NSRange(location: 0, length: 0)
     {
+      if shell, let onExitShell {
+        onExitShell()
+
+        return true
+      }
+
       return removeLastClip()
     }
 
-    guard flags == .command, event.charactersIgnoringModifiers == "v", let intake,
+    guard !shell, flags == .command, event.charactersIgnoringModifiers == "v", let intake,
       ComposerPasteBridge.attaches(.general, intake)
     else { return false }
 

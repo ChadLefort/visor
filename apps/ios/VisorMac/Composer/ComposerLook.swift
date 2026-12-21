@@ -3,7 +3,7 @@ import SwiftUI
 import VisorKit
 
 enum ComposerText {
-  private static let size: CGFloat = 16
+  static let size: CGFloat = 16
   static let font = Font.system(size: size)
   static var platformFont: PlatformFont { .systemFont(ofSize: size) }
   static let lines = 1...8
@@ -104,7 +104,7 @@ extension EnvironmentValues {
   @Entry var composerPlace = "conversation"
 }
 
-private enum ComposerRoom {
+enum ComposerRoom {
   static let compact: CGFloat = 22
   static let tall: CGFloat = 260
   static let most: CGFloat = 560
@@ -280,6 +280,17 @@ private struct ComposerFieldRoom: ViewModifier {
   }
 }
 
+struct StoredComposerRoom<Content: View>: View {
+  @Environment(\.composerPlace) private var place
+  let content: (CGFloat) -> Content
+
+  init(@ViewBuilder content: @escaping (CGFloat) -> Content) {
+    self.content = content
+  }
+
+  var body: some View { StoredRoom(place: place, content: content) }
+}
+
 private struct StoredRoom<Content: View>: View {
   @AppStorage private var height: Double
   let content: (CGFloat) -> Content
@@ -423,6 +434,50 @@ struct FastChip: View {
       .accessibilityValue(fast ? "On" : "Off")
       .accessibilityAddTraits(fast ? .isSelected : [])
       .help("Fast mode answers sooner for about twice the usage.")
+    }
+  }
+}
+
+struct ShellModeControls: View {
+  let mode: ShellComposerMode
+  let toggle: () -> Void
+  let exit: () -> Void
+
+  var body: some View {
+    HStack(spacing: 6) {
+      Button(action: toggle) {
+        Text(mode.badgeLabel)
+          .font(.mono(12, weight: .semibold))
+          .foregroundStyle(Palette.purple)
+          .lineLimit(1)
+          .fixedSize()
+          .padding(.horizontal, Space.xs)
+          .frame(minHeight: 26)
+          .overlay {
+            RoundedRectangle(cornerRadius: Space.xs, style: .continuous)
+              .strokeBorder(Palette.purple)
+          }
+          .contentShape(.rect)
+      }
+      .fixedSize()
+      .buttonStyle(.plain)
+      .accessibilityLabel(mode.badgeLabel)
+      .accessibilityHint("Share the command with the agent")
+      .help(
+        mode.isShared
+          ? "Command output is shared with Visor (click for private)"
+          : "Command output is not shared with Visor (click to share)")
+
+      Button(action: exit) {
+        Image(systemName: "xmark")
+          .font(.system(size: 12, weight: .medium))
+          .foregroundStyle(Palette.muted)
+          .frame(width: 26, height: 26)
+          .contentShape(.rect)
+      }
+      .buttonStyle(HoverRowStyle(radius: 6))
+      .accessibilityLabel("Exit shell mode")
+      .help("Exit shell mode")
     }
   }
 }

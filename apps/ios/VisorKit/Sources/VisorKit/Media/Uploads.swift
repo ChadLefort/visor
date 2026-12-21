@@ -1,6 +1,6 @@
 import Foundation
 
-public struct UploadedFile: Decodable, Sendable, Hashable, Identifiable {
+public struct UploadedFile: Codable, Sendable, Hashable, Identifiable {
   public let id: String
   public let name: String
   public let size: Double

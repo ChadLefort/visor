@@ -44,8 +44,10 @@ struct MarkdownEditor<Preview: View>: View {
   let focused: FocusState<Bool>.Binding?
   let preview: (String) -> Preview
   @State private var previewing: Bool
-  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
-  @State private var selection: TextSelection?
+  @State private var selectionRange = NSRange(location: 0, length: 0)
+  @State private var pendingFormat: MarkdownFormatAction?
+  @State private var editorFocused = false
+  @State private var focusRequest = 0
   @State private var width: CGFloat = 0
   @State private var id = UUID()
   @FocusState private var typing: Bool
@@ -101,7 +103,7 @@ struct MarkdownEditor<Preview: View>: View {
 
   private var field: some View {
     let shape = RoundedRectangle(cornerRadius: FieldLook.radius, style: .continuous)
-    let writing = focus.wrappedValue && !previewing
+    let writing = editorFocused && !previewing
     let vimMode: PromptMode? = writing && keyboard.preferences.vim ? TextVim.shared.mode : nil
 
     return Group {
@@ -109,10 +111,14 @@ struct MarkdownEditor<Preview: View>: View {
         MarkdownPreviewBody(text: text, preview: preview)
       } else {
         VStack(spacing: 0) {
-          MarkdownFormatBar(text: $text, selection: $selection) { focus.wrappedValue = true }
+          MarkdownFormatBar { action in
+            focusRequest += 1
+            pendingFormat = action
+          }
           Rectangle().fill(Palette.borderSubtle).frame(height: 1)
-          MarkdownTextArea(text: $text, selection: $selection, prompt: prompt, inset: Space.sm)
-            .focused(focus)
+          MarkdownTextArea(
+            text: $text, selectionRange: $selectionRange, isFocused: $editorFocused, focusTrigger: focus,
+            focusRequest: focusRequest, prompt: prompt, inset: Space.sm, limit: limit, formatTrigger: $pendingFormat)
         }
       }
     }
@@ -186,29 +192,23 @@ struct MarkdownEditorBar: View {
 
 struct MarkdownTextArea: View {
   @Binding var text: String
-  @Binding var selection: TextSelection?
+  @Binding var selectionRange: NSRange
+  @Binding var isFocused: Bool
+  var focusTrigger: FocusState<Bool>.Binding? = nil
+  var focusRequest = 0
   let prompt: String
   let inset: CGFloat
   var size = FieldLook.size
+  var limit: Int? = nil
+  var formatTrigger: Binding<MarkdownFormatAction?>? = nil
 
   var body: some View {
-    TextEditor(text: $text, selection: $selection)
-      .font(.system(size: size))
-      .lineSpacing(MarkdownLook.lineSpacing)
-      .scrollContentBackground(.hidden)
-      .padding(.horizontal, inset - FieldLook.lineInset)
-      .padding(.vertical, inset)
-      .overlay(alignment: .topLeading) {
-        if text.isEmpty {
-          Text(prompt)
-            .font(.system(size: size))
-            .foregroundStyle(FieldLook.placeholder)
-            .padding(inset)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-        }
-      }
-      .accessibilityLabel(prompt)
+    MarkdownTextView(
+      text: $text, selectionRange: $selectionRange, isFocused: $isFocused, focusTrigger: focusTrigger,
+      focusRequest: focusRequest, placeholder: prompt, mode: .markdown, baseSize: size,
+      lineSpacing: MarkdownLook.lineSpacing,
+      inset: EdgeInsets(top: inset, leading: inset, bottom: inset, trailing: inset), expandsToFill: true,
+      maxLength: limit, submitsOnReturn: false, accessibilityLabelText: prompt, formatTrigger: formatTrigger)
   }
 }
 

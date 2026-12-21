@@ -95,6 +95,7 @@ public struct NewChat: Encodable, Sendable {
   public var links: NewChatLinks?
   public var planningSource: PlanningSource?
   public var images: [ImageAttachment]?
+  public var fileMentions: [FileMention]?
   public var folder: String?
   public var mode: WorkspaceMode = .folder
   public var worktree: String?
@@ -105,12 +106,14 @@ public struct NewChat: Encodable, Sendable {
 
   public init(
     content: String, links: NewChatLinks? = nil, planningSource: PlanningSource? = nil,
-    images: [ImageAttachment]? = nil, folder: String? = nil, agent: AgentSettings? = nil, sideOf: String? = nil
+    images: [ImageAttachment]? = nil, fileMentions: [FileMention]? = nil, folder: String? = nil,
+    agent: AgentSettings? = nil, sideOf: String? = nil
   ) {
     self.content = content
     self.links = links
     self.planningSource = planningSource
     self.images = images
+    self.fileMentions = fileMentions
     self.folder = folder
     self.agent = agent
     self.sideOf = sideOf
@@ -138,6 +141,7 @@ public struct AgentSettings: Encodable, Sendable, Hashable {
 private struct OutgoingMessage: Encodable {
   let content: String
   let images: [ImageAttachment]?
+  var fileMentions: [FileMention]?
   var readMentions: Bool?
   // swiftlint:disable:next unused_declaration - the synthesized encoding reads it, which the analyzer can't see
   let requestId = UUID().uuidString
@@ -212,11 +216,14 @@ extension VisorClient {
   }
 
   public func sendMessage(
-    _ text: String, images: [ImageAttachment]? = nil, readMentions: Bool = false, to key: String
+    _ text: String, images: [ImageAttachment]? = nil, fileMentions: [FileMention]? = nil,
+    readMentions: Bool = false, to key: String
   ) async throws {
     try await send(
       Self.conversationPath(key, "messages"),
-      OutgoingMessage(content: text, images: images, readMentions: readMentions ? true : nil))
+      OutgoingMessage(
+        content: text, images: images, fileMentions: fileMentions?.isEmpty == true ? nil : fileMentions,
+        readMentions: readMentions ? true : nil))
   }
 
   public func earlierMessages(_ key: String, pages: Int) async throws -> (messages: [Message], more: Bool) {
@@ -269,7 +276,9 @@ extension VisorClient {
     try await send(Self.conversationPath(key, "todos"), ["subject": subject])
   }
 
-  public func runShell(_ command: String, in key: String) async throws {
+  public func runShell(
+    _ command: String, shared: Bool = true, requestId: String = UUID().uuidString.lowercased(), in key: String
+  ) async throws {
     nonisolated struct Input: Encodable {
       let command: String
       let shared: Bool
@@ -278,7 +287,11 @@ extension VisorClient {
 
     try await send(
       Self.conversationPath(key, "shell"),
-      Input(command: command, shared: true, requestId: UUID().uuidString.lowercased()))
+      Input(command: command, shared: shared, requestId: requestId))
+  }
+
+  public func stopShell(_ requestId: String, in key: String) async throws {
+    try await send(Self.conversationPath(key, "shell/stop"), ["requestId": requestId])
   }
 
   public func agentTranscript(_ id: String, in key: String) async throws -> AgentTranscript {

@@ -6,6 +6,9 @@ struct NewChatComposer: View {
   @Environment(AppModel.self) private var app
   @Environment(\.desktopLayout) private var desktopLayout
   @FocusState private var focused: Bool
+  @State private var macFocused = false
+  @State private var focusRequest = 0
+  @State private var blurRequest = 0
   @State private var buffer = ComposerTextBuffer()
   @State private var directory: Project?
   @State private var model: ModelOption?
@@ -19,6 +22,7 @@ struct NewChatComposer: View {
   @State private var choosingPlace = false
   @State private var images: [ImageAttachment] = []
   @State private var files: [UploadedFile] = []
+  @State private var fileMentions: [FileMention] = []
   @State private var picking = false
   @State private var sending = false
   @State private var dictation = Dictation()
@@ -32,7 +36,9 @@ struct NewChatComposer: View {
 
   var body: some View {
     #if os(macOS)
-      hold.release = { refocus in if refocus { focused = true } }
+      hold.release = { refocus in
+        if refocus { focusRequest += 1 }
+      }
     #endif
 
     return Group {
@@ -58,7 +64,11 @@ struct NewChatComposer: View {
       $attaching, images: $images, files: $files, client: app.client, link: { linking = true },
       directory: (directory?.name, { choosingDirectory = true })
     ) {
-      focused = true
+      #if os(macOS)
+        focusRequest += 1
+      #else
+        focused = true
+      #endif
     }
     #if os(macOS)
       .environment(\.composerHold, hold)
@@ -72,10 +82,23 @@ struct NewChatComposer: View {
     .onChange(of: directory) { move(to: .directory) }
     .task(id: buffer.mentionQuery) {
       if let query = buffer.mentionQuery {
-        await mentions.search(query, app: app, client: app.client, directory: directory?.path, ticket: nil)
+        let mentionedCount = MentionQuery.mentionedFiles(in: buffer.text, from: fileMentions).count
+
+        await mentions.search(
+          query, app: app, client: app.client, directory: directory?.path, ticket: nil,
+          fileLimitReached: mentionedCount >= ServerLimits.server.fileMentions)
       }
     }
+    .task(id: app.client?.server.origin) { await capabilities?.load() }
     .onDisappear { dictation.cancel() }
+  }
+
+  private var isFocused: Bool {
+    #if os(macOS)
+      macFocused
+    #else
+      focused
+    #endif
   }
 
   private var card: some View {
@@ -87,6 +110,8 @@ struct NewChatComposer: View {
         placeholder: docked ? "Ask Visor to start something…" : "Ask Visor anything",
         dictation: dictation, canSend: canSend, attach: { attaching = true }, tray: tray,
         lead: ComposerLook.newChatPlaceAbove ? AnyView(ComposerChips { placeChips }) : nil, chips: chips, send: send,
+        mentionTokens: mentions.knownTokens(app: app, runningAgents: [], fileMentions: fileMentions),
+        macFocused: $macFocused, focusRequest: focusRequest, blurRequest: blurRequest,
         removeLastClip: removeLastClip
       )
       .composerMenus(menus)
@@ -97,15 +122,35 @@ struct NewChatComposer: View {
   }
 
   @ViewBuilder private var menus: some View {
-    if buffer.isSlashQuery || buffer.mentionQuery != nil {
-      ComposerMenus(textSource: .buffer(buffer), commands: commands, mentions: mentions, focused: focused)
+    if buffer.isSlashQuery || buffer.activeMention != nil {
+      ComposerMenus(
+        textSource: .buffer(buffer), commands: commands, mentions: mentions, focused: isFocused,
+        onPickFile: addFileMention)
     }
+  }
+
+  private func addFileMention(_ path: String) {
+    guard let folder = directory?.path else { return }
+
+    let kept = MentionQuery.mentionedFiles(in: buffer.text, from: fileMentions).filter { $0.path != path }
+
+    fileMentions = kept + [FileMention(folder: folder, path: path)]
+  }
+
+  private var capabilities: Cached<Capabilities>? {
+    app.client.map { app.queries(for: $0)[CapabilitiesService.capabilities] }
   }
 
   private var commands: [SlashCommand] {
     SlashCommands.newChat(
       model: current, thinking: thinking, app: app,
-      setModel: choose, setThinking: { thinking = $0 })
+      setModel: choose, setThinking: { thinking = $0 },
+      setMode: directory == nil ? nil : { mode in move(to: mode == .worktree ? .newWorktree : .directory) },
+      skills: capabilities?.value?.skills ?? [],
+      runSkill: { name, request in
+        buffer.replaceAll(with: "/\(SlashCommandWords.skill(name))" + (request.isEmpty ? "" : " \(request)"))
+        send(runCommands: false)
+      })
   }
 
   private func choose(_ picked: ModelOption) {
@@ -281,7 +326,11 @@ struct NewChatComposer: View {
       buffer.text = buffer.text.isEmpty ? text : buffer.text + text
     }
 
-    focused = true
+    #if os(macOS)
+      focusRequest += 1
+    #else
+      focused = true
+    #endif
     // oxlint-disable-next-line visor/comments -- SwiftUI puts the caret near the start on focus
     // SwiftUI puts the caret near the start as the field takes focus, so it moves to the end after.
     buffer.moveCaretToEnd()
@@ -293,18 +342,21 @@ struct NewChatComposer: View {
     if dictation.active { dictation.cancel() }
 
     focused = false
+    blurRequest += 1
     app.compose = nil
   }
 
-  private func send() {
+  private func send() { send(runCommands: true) }
+
+  private func send(runCommands: Bool) {
     let content = buffer.text.trimmingCharacters(in: .whitespacesAndNewlines)
 
     guard canSend else { return }
 
     if dictation.active { dictation.cancel() }
 
-    if SlashCommands.run(content, in: commands) {
-      buffer.text = ""
+    if runCommands, SlashCommands.run(content, in: commands) {
+      buffer.replaceAll(with: "")
 
       return
     }
@@ -312,6 +364,7 @@ struct NewChatComposer: View {
     sending = true
 
     let navigation = app.navigation
+    let mentioned = MentionQuery.mentionedFiles(in: content, from: fileMentions)
 
     Task {
       defer { sending = false }
@@ -319,7 +372,8 @@ struct NewChatComposer: View {
       let agent = current?.settings(thinking: thinking, fast: current?.fast == true ? fast : nil)
       var chat = NewChat(
         content: UploadedFile.withFiles(content, files), links: links.request, planningSource: links.source,
-        images: images.isEmpty ? nil : images, folder: directory?.path, agent: agent)
+        images: images.isEmpty ? nil : images, fileMentions: mentioned.isEmpty ? nil : mentioned,
+        folder: directory?.path, agent: agent)
 
       chat.readMentions = true
 
@@ -330,9 +384,10 @@ struct NewChatComposer: View {
 
       guard let key = await app.attempt("Couldn't start the chat", { try await $0.startChat(chat).key }) else { return }
 
-      buffer.text = ""
+      buffer.replaceAll(with: "")
       images = []
       files = []
+      fileMentions = []
       links = NewChatDraft()
       place = .directory
       dismiss()

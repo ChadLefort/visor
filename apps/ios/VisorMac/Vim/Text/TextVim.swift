@@ -28,6 +28,7 @@ final class TextVim {
     var undo: [Snapshot] = []
     var redo: [Snapshot] = []
     var insertStart: Snapshot?
+    var multiline = MultilineVimMemory()
   }
 
   @ObservationIgnored var sessions: [ObjectIdentifier: Session] = [:]
@@ -160,8 +161,10 @@ final class TextVim {
     if session.mode != .insert {
       let state = PromptState(
         text: textView.string, cursor: session.cursor, mode: session.mode, pending: "", anchor: session.anchor)
+      let reg = registration(for: textView)
+      let selection = reg.multiline ? MultilineVim.selection(of: state) : PromptVim.selection(of: state)
 
-      applySelection(PromptVim.selection(of: state), to: textView)
+      applySelection(selection, to: textView)
     }
   }
 
@@ -338,57 +341,6 @@ final class TextVim {
     VimFocus.shared.bump()
   }
 
-  private func handleComposerSpecials(
-    _ event: NSEvent, in textView: NSTextView, session: inout Session, owner: NSObject, reg: TextVimRegistration
-  ) -> Bool? {
-    guard let send = reg.onSend else { return nil }
-
-    let flags = event.modifierFlags.intersection([.command, .option, .control, .shift])
-
-    if session.mode == .insert, event.specialKey == .carriageReturn || event.specialKey == .enter, flags == .shift {
-      textView.insertNewlineIgnoringFieldEditor(nil)
-      return true
-    }
-
-    if let chord = KeyChord(event),
-      let matched = Keyboard.shared.preferences.keys.sequences("edit.send").first(where: { $0 == [chord] })?.first
-    {
-      if matched.held || session.mode == .insert || session.mode == .normal {
-        if reg.canSend?() == true {
-          send()
-          resetToInsert(in: textView)
-        }
-
-        return true
-      }
-    }
-
-    if session.mode == .normal, session.pending.isEmpty {
-      if flags == .control, let letter = event.charactersIgnoringModifiers?.lowercased(), let scroll = reg.onScroll {
-        let motion: VimMotion? =
-          switch letter {
-          case "d": .halfDown
-          case "u": .halfUp
-          case "f": .pageDown
-          case "b": .pageUp
-          default: nil
-          }
-
-        if let motion {
-          scroll(motion)
-          return true
-        }
-      }
-
-      if event.keyCode == 53, flags.isEmpty, let leave = reg.onLeave {
-        leave()
-        return true
-      }
-    }
-
-    return nil
-  }
-
   private func handleLeaveSequence(
     _ event: NSEvent, in textView: NSTextView, session: inout Session, owner: NSObject, reg: TextVimRegistration
   ) -> Bool {
@@ -416,58 +368,7 @@ final class TextVim {
     return applyEngine(PromptVim.keyNames.escape, in: textView, session: &session, owner: owner, reg: reg)
   }
 
-  private func handleMultiline(
-    _ key: String, in textView: NSTextView, session: inout Session, owner: NSObject, reg: TextVimRegistration
-  ) -> Bool? {
-    guard reg.multiline, session.mode != .insert else { return nil }
-
-    let text = textView.string
-    let state = currentState(text: text, textView: textView, session: session)
-
-    if session.mode == .normal, session.pending.isEmpty, key == "o" || key == "O" {
-      let next = TextVimMultiline.openLine(in: state, above: key == "O")
-
-      commit(
-        next, action: nil, before: Snapshot(text: text, cursor: state.cursor), in: textView, session: &session,
-        owner: owner, reg: reg)
-      return true
-    }
-
-    let keys = PromptVim.keyNames
-
-    if key == "j" || key == keys.down || key == "k" || key == keys.up,
-      session.pending.isEmpty || session.pending.allSatisfy(\.isNumber)
-    {
-      let steps = max(1, Int(session.pending) ?? 1)
-      let down = key == "j" || key == keys.down
-
-      if let next = TextVimMultiline.moveVertical(in: state, down: down, steps: steps) {
-        commit(
-          next, action: nil, before: Snapshot(text: text, cursor: state.cursor), in: textView, session: &session,
-          owner: owner, reg: reg)
-        return true
-      }
-    }
-
-    return nil
-  }
-
-  private func applyEngine(
-    _ key: String, in textView: NSTextView, session: inout Session, owner: NSObject, reg: TextVimRegistration
-  ) -> Bool {
-    let text = textView.string
-    let state = currentState(text: text, textView: textView, session: session)
-
-    guard let result = PromptVim.press(key, on: state, kind: reg.kind) else { return false }
-
-    commit(
-      result.state, action: result.action, before: Snapshot(text: text, cursor: state.cursor), in: textView,
-      session: &session, owner: owner, reg: reg)
-
-    return result.claim
-  }
-
-  private func currentState(text: String, textView: NSTextView, session: Session) -> PromptState {
+  func currentState(text: String, textView: NSTextView, session: Session) -> PromptState {
     let length = (text as NSString).length
     let cursor = min(length, session.mode == .insert ? textView.selectedRange().location : session.cursor)
 
@@ -475,13 +376,17 @@ final class TextVim {
       text: text, cursor: cursor, mode: session.mode, pending: session.pending, anchor: session.anchor)
   }
 
-  private func commit(
+  func commit(
     _ next: PromptState, action: PromptAction?, before: Snapshot, in textView: NSTextView, session: inout Session,
     owner: NSObject, reg: TextVimRegistration
   ) {
     let wasInsert = session.mode == .insert
 
     if wasInsert, next.mode != .insert, let start = session.insertStart, start.text != before.text {
+      if reg.multiline, let inserted = MultilineVim.insertedText(from: start.text, at: start.cursor, to: before.text) {
+        session.multiline.lastInsertedText = inserted
+      }
+
       session.undo.append(start)
       session.redo = []
       session.insertStart = nil
@@ -489,7 +394,10 @@ final class TextVim {
       session.undo.append(before)
       session.redo = []
 
-      if next.mode == .insert { session.insertStart = Snapshot(text: next.text, cursor: next.cursor) }
+      if next.mode == .insert {
+        session.insertStart = Snapshot(text: next.text, cursor: next.cursor)
+        session.multiline.lastInsertedText = ""
+      }
     }
 
     session.cursor = next.cursor
@@ -501,7 +409,9 @@ final class TextVim {
 
     sessions[ObjectIdentifier(owner)] = session
     publish(session, owner: owner, editor: textView)
-    applySelection(PromptVim.selection(of: next), to: textView)
+    let selection = reg.multiline ? MultilineVim.selection(of: next) : PromptVim.selection(of: next)
+
+    applySelection(selection, to: textView)
 
     guard let action else { return }
 

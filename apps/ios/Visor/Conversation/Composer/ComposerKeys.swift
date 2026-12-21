@@ -20,7 +20,8 @@ extension View {
 
   func composerKeys(
     focused: Bool, shell: Bool = false, canSend: Bool, send: @escaping () -> Void, leave: @escaping () -> Void = {},
-    removeLastClip: @escaping () -> Bool = { false }
+    removeLastClip: @escaping () -> Bool = { false }, onExitShell: (() -> Void)? = nil,
+    onStopShell: (() -> Void)? = nil, onStash: (() -> Void)? = nil
   ) -> some View {
     self
   }

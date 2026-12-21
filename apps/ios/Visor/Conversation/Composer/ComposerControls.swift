@@ -1,123 +1,6 @@
 import SwiftUI
 import VisorKit
 
-enum ComposerMode {
-  case message
-  case shell
-  case terminal(back: () -> Void)
-
-  var isShell: Bool {
-    if case .shell = self { true } else { false }
-  }
-}
-
-@Observable @MainActor
-final class ComposerTextBuffer {
-  var text: String {
-    didSet {
-      guard text != oldValue else { return }
-
-      sync()
-      onChange?(oldValue, text)
-    }
-  }
-
-  private(set) var isEmpty: Bool
-  private(set) var hasContent: Bool
-  private(set) var isSlashQuery: Bool
-  private(set) var mentionQuery: String?
-  private(set) var caretRevision = 0
-
-  @ObservationIgnored var onChange: ((String, String) -> Void)?
-
-  init(_ initial: String = "") {
-    text = initial
-    isEmpty = initial.isEmpty
-    hasContent = initial.contains { !$0.isWhitespace && !$0.isNewline }
-    isSlashQuery = SlashMatching.isQuery(initial)
-    mentionQuery = MentionSearch.query(in: initial)
-  }
-
-  func moveCaretToEnd() {
-    caretRevision += 1
-  }
-
-  private func sync() {
-    let nextEmpty = text.isEmpty
-    if isEmpty != nextEmpty { isEmpty = nextEmpty }
-
-    let nextContent = text.contains { !$0.isWhitespace && !$0.isNewline }
-    if hasContent != nextContent { hasContent = nextContent }
-
-    let nextSlash = SlashMatching.isQuery(text)
-    if isSlashQuery != nextSlash { isSlashQuery = nextSlash }
-
-    let nextMention = MentionSearch.query(in: text)
-    if mentionQuery != nextMention { mentionQuery = nextMention }
-  }
-}
-
-enum ComposerTextSource {
-  case buffer(ComposerTextBuffer)
-  case binding(Binding<String>)
-
-  @MainActor var text: String {
-    switch self {
-    case .buffer(let buffer): buffer.text
-    case .binding(let binding): binding.wrappedValue
-    }
-  }
-
-  @MainActor var isEmpty: Bool {
-    switch self {
-    case .buffer(let buffer): buffer.isEmpty
-    case .binding(let binding): binding.wrappedValue.isEmpty
-    }
-  }
-
-  @MainActor var hasContent: Bool {
-    switch self {
-    case .buffer(let buffer): buffer.hasContent
-    case .binding(let binding): binding.wrappedValue.contains { !$0.isWhitespace && !$0.isNewline }
-    }
-  }
-
-  @MainActor var isSlashQuery: Bool {
-    switch self {
-    case .buffer(let buffer): buffer.isSlashQuery
-    case .binding(let binding): SlashMatching.isQuery(binding.wrappedValue)
-    }
-  }
-
-  @MainActor var mentionQuery: String? {
-    switch self {
-    case .buffer(let buffer): buffer.mentionQuery
-    case .binding(let binding): MentionSearch.query(in: binding.wrappedValue)
-    }
-  }
-
-  @MainActor var caretRevision: Int {
-    switch self {
-    case .buffer(let buffer): buffer.caretRevision
-    case .binding: 0
-    }
-  }
-
-  @MainActor var binding: Binding<String> {
-    switch self {
-    case .buffer(let buffer): Binding(get: { buffer.text }, set: { buffer.text = $0 })
-    case .binding(let binding): binding
-    }
-  }
-
-  @MainActor func setText(_ next: String) {
-    switch self {
-    case .buffer(let buffer): buffer.text = next
-    case .binding(let binding): binding.wrappedValue = next
-    }
-  }
-}
-
 struct ComposerCard<Chips: View>: View {
   let textSource: ComposerTextSource
   var focused: FocusState<Bool>.Binding
@@ -132,9 +15,20 @@ struct ComposerCard<Chips: View>: View {
   let chips: Chips?
   let send: () -> Void
   var stop: () -> Void = {}
+  var stopLabel = "Stop"
   var showDictationAlert = true
   var slim = false
+  var mentionTokens: Set<String> = []
+  var onShellTrigger: ((String, Bool) -> Bool)?
+  var onExitShell: (() -> Void)?
+  var onStopShell: (() -> Void)?
+  var onStash: (() -> Void)?
+  var macFocused: Binding<Bool>?
+  var focusRequest = 0
+  var blurRequest = 0
   @Environment(\.accessibilityReduceMotion) private var still
+  @State private var ownMacFocused = false
+  @State private var ownBlurRequest = 0
   var caret: Binding<TextSelection?>?
   var removeLastClip: (() -> Bool)?
 
@@ -142,8 +36,12 @@ struct ComposerCard<Chips: View>: View {
     textSource: ComposerTextSource, focused: FocusState<Bool>.Binding, placeholder: String,
     mode: ComposerMode = .message, dictation: Dictation, canSend: Bool, working: Bool = false,
     attach: (() -> Void)? = nil, tray: AttachmentTray? = nil, lead: AnyView? = nil, chips: Chips?,
-    send: @escaping () -> Void, stop: @escaping () -> Void = {}, showDictationAlert: Bool = true, slim: Bool = false,
-    caret: Binding<TextSelection?>? = nil, removeLastClip: (() -> Bool)? = nil
+    send: @escaping () -> Void, stop: @escaping () -> Void = {}, stopLabel: String = "Stop",
+    showDictationAlert: Bool = true, slim: Bool = false, mentionTokens: Set<String> = [],
+    onShellTrigger: ((String, Bool) -> Bool)? = nil, onExitShell: (() -> Void)? = nil,
+    onStopShell: (() -> Void)? = nil, onStash: (() -> Void)? = nil, macFocused: Binding<Bool>? = nil,
+    focusRequest: Int = 0, blurRequest: Int = 0, caret: Binding<TextSelection?>? = nil,
+    removeLastClip: (() -> Bool)? = nil
   ) {
     self.textSource = textSource
     self.focused = focused
@@ -158,8 +56,17 @@ struct ComposerCard<Chips: View>: View {
     self.chips = chips
     self.send = send
     self.stop = stop
+    self.stopLabel = stopLabel
     self.showDictationAlert = showDictationAlert
     self.slim = slim
+    self.mentionTokens = mentionTokens
+    self.onShellTrigger = onShellTrigger
+    self.onExitShell = onExitShell
+    self.onStopShell = onStopShell
+    self.onStash = onStash
+    self.macFocused = macFocused
+    self.focusRequest = focusRequest
+    self.blurRequest = blurRequest
     self.caret = caret
     self.removeLastClip = removeLastClip
   }
@@ -168,13 +75,29 @@ struct ComposerCard<Chips: View>: View {
     text: Binding<String>, focused: FocusState<Bool>.Binding, placeholder: String, mode: ComposerMode = .message,
     dictation: Dictation, canSend: Bool, working: Bool = false, attach: (() -> Void)? = nil,
     tray: AttachmentTray? = nil, lead: AnyView? = nil, chips: Chips?, send: @escaping () -> Void,
-    stop: @escaping () -> Void = {}, showDictationAlert: Bool = true, slim: Bool = false,
+    stop: @escaping () -> Void = {}, stopLabel: String = "Stop", showDictationAlert: Bool = true, slim: Bool = false,
+    mentionTokens: Set<String> = [], onShellTrigger: ((String, Bool) -> Bool)? = nil,
+    onExitShell: (() -> Void)? = nil, onStopShell: (() -> Void)? = nil, onStash: (() -> Void)? = nil,
+    macFocused: Binding<Bool>? = nil, focusRequest: Int = 0, blurRequest: Int = 0,
     caret: Binding<TextSelection?>? = nil, removeLastClip: (() -> Bool)? = nil
   ) {
     self.init(
       textSource: .binding(text), focused: focused, placeholder: placeholder, mode: mode, dictation: dictation,
       canSend: canSend, working: working, attach: attach, tray: tray, lead: lead, chips: chips, send: send,
-      stop: stop, showDictationAlert: showDictationAlert, slim: slim, caret: caret, removeLastClip: removeLastClip)
+      stop: stop, stopLabel: stopLabel, showDictationAlert: showDictationAlert, slim: slim,
+      mentionTokens: mentionTokens, onShellTrigger: onShellTrigger, onExitShell: onExitShell,
+      onStopShell: onStopShell, onStash: onStash, macFocused: macFocused, focusRequest: focusRequest,
+      blurRequest: blurRequest, caret: caret, removeLastClip: removeLastClip)
+  }
+
+  private var macFocusBinding: Binding<Bool> { macFocused ?? $ownMacFocused }
+
+  private var isFocused: Bool {
+    #if os(macOS)
+      macFocusBinding.wrappedValue
+    #else
+      focused.wrappedValue
+    #endif
   }
 
   var body: some View {
@@ -184,8 +107,10 @@ struct ComposerCard<Chips: View>: View {
       if let tray, !slim { tray.padding(.top, 4) }
 
       ComposerTextField(
-        source: textSource, focused: focused, placeholder: placeholder, mono: mono, dictation: dictation, slim: slim,
-        trayPresent: tray != nil, caret: caret)
+        source: textSource, focused: focused, macFocused: macFocusBinding, focusRequest: focusRequest,
+        blurRequest: blurRequest + ownBlurRequest, placeholder: placeholder, mode: mode, dictation: dictation,
+        slim: slim, trayPresent: tray != nil, mentionTokens: mentionTokens, onShellTrigger: onShellTrigger,
+        caret: caret)
 
       if dictation.active {
         DictationBar(dictation: dictation).transition(Motion.handOff)
@@ -193,12 +118,14 @@ struct ComposerCard<Chips: View>: View {
         HStack(spacing: 2) {
           if !slim { tools }
 
-          if !slim { ComposerVimBadge(focused: focused.wrappedValue) }
+          if !slim { ComposerVimBadge(focused: isFocused) }
 
-          icon(.symbol("mic"), "Dictate", tint: Palette.text) { dictation.start(into: textSource.binding) }
+          if !mode.isShell {
+            icon(.symbol("mic"), "Dictate", tint: Palette.text) { dictation.start(into: textSource.binding) }
+          }
 
           if working && !canSend {
-            StopButton(action: stop)
+            StopButton(label: stopLabel, action: stop)
           } else {
             SendButton(enabled: canSend, action: send)
           }
@@ -210,8 +137,13 @@ struct ComposerCard<Chips: View>: View {
     .composerCard()
     .composerHandle(shown: !slim)
     .composerKeys(
-      focused: focused.wrappedValue, shell: mode.isShell, canSend: canSend, send: send,
-      leave: { focused.wrappedValue = false }, removeLastClip: { removeLastClip?() ?? false }
+      focused: isFocused, shell: mode.isShell, canSend: canSend, send: send,
+      leave: {
+        focused.wrappedValue = false
+        ownBlurRequest += 1
+      },
+      removeLastClip: { removeLastClip?() ?? false }, onExitShell: onExitShell, onStopShell: onStopShell,
+      onStash: onStash
     )
     .animation(Motion.unfold(still: still), value: dictation.phase)
     .dictationFailureAlert(showDictationAlert ? dictation : nil)
@@ -224,7 +156,9 @@ struct ComposerCard<Chips: View>: View {
   }
 
   @ViewBuilder private var tools: some View {
-    if let attach { icon(.symbol("plus"), "Add attachment", tint: Palette.text, attach).composerAttach() }
+    if let attach, !mode.isShell {
+      icon(.symbol("plus"), "Add attachment", tint: Palette.text, attach).composerAttach()
+    }
 
     if case .terminal(let back) = mode { icon(.prompt, "Back to the terminal", tint: Palette.text, back) }
 
@@ -233,10 +167,6 @@ struct ComposerCard<Chips: View>: View {
     } else {
       Spacer(minLength: 8)
     }
-  }
-
-  private var mono: Bool {
-    if case .message = mode { false } else { true }
   }
 
   private func icon(_ glyph: ComposerGlyph, _ label: String, tint: Color, _ action: @escaping () -> Void) -> some View {
@@ -251,69 +181,118 @@ struct ComposerCard<Chips: View>: View {
 private struct ComposerTextField: View {
   let source: ComposerTextSource
   var focused: FocusState<Bool>.Binding
+  @Binding var macFocused: Bool
+  var focusRequest = 0
+  var blurRequest = 0
   let placeholder: String
-  let mono: Bool
+  let mode: ComposerMode
   let dictation: Dictation
   let slim: Bool
   let trayPresent: Bool
+  let mentionTokens: Set<String>
+  var onShellTrigger: ((String, Bool) -> Bool)?
   var caret: Binding<TextSelection?>?
   @Environment(\.composerCaret) private var caretEye
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var ownCaret: TextSelection?
+  @State private var fallbackSelection = NSRange(location: 0, length: 0)
   @State private var typed = ""
   @State private var fieldWidth: CGFloat = 0
 
   var body: some View {
     let text = source.text
     let revealing = dictation.heard.flatMap { $0.text == text ? $0 : nil }
-    let commandToken = ComposerLook.commandToken && SlashMatching.isQuery(text)
+    let commandToken = ComposerLook.commandToken && !mode.isShell && SlashMatching.isQuery(text)
     let font: Font = commandToken ? .mono(16) : mono ? .mono(15) : ComposerText.font
 
-    ZStack(alignment: .topLeading) {
-      TextField(
-        placeholder, text: typing, selection: selection, prompt: Text(placeholder).foregroundStyle(Palette.dim),
-        axis: .vertical
-      )
-      .lineLimit(ComposerText.lines)
-      .font(font)
-      .foregroundStyle(commandToken ? AnyShapeStyle(Palette.accent) : AnyShapeStyle(.primary))
-      .animation(nil) { $0.opacity(revealing == nil ? 1 : 0) }
-      .focused(focused)
-      .onGeometryChange(for: CGFloat.self) {
-        $0.size.width
-      } action: {
-        fieldWidth = $0
-      }
+    #if os(macOS)
+      let editorMode: MarkdownEditorMode =
+        switch mode {
+        case .message: .markdown
+        case .shell: .shell
+        case .terminal: .plain
+        }
 
-      if let revealing {
-        DictationReveal(heard: revealing, lines: ComposerText.lines) { dictation.revealed(revealing) }
-          .font(font)
-          .transition(.identity)
-          .id(revealing.count)
-      }
-    }
-    .composerField(stored: !slim)
-    .padding(.horizontal, 6)
-    .padding(.top, slim ? 0 : !trayPresent ? ComposerLook.fieldTop : 4)
-    .padding(.bottom, slim ? 0 : 4)
-    // Focusing sets the caret for the first time, which isn't the owner moving it.
-    .onChange(of: selection.wrappedValue) { before, _ in
-      if before != nil { reportCaret() }
-    }
-    // oxlint-disable-next-line visor/comments -- SwiftUI leaves a bound caret at its old offset on outside edits
-    // SwiftUI keeps a bound caret at its old offset when the text changes from outside the field, so a picked
-    // mention or command would take the next words in its middle. Deferred like NewChatComposer's, past focusing.
-    .onChange(of: text) { _, next in
-      guard next != typed else { return }
+      StoredComposerRoom { storedHeight in
+        ZStack(alignment: .topLeading) {
+          MarkdownTextView(
+            text: typing, selectionRange: source.selectionBinding(fallback: $fallbackSelection),
+            isFocused: $macFocused, focusTrigger: focused, focusRequest: focusRequest, blurRequest: blurRequest,
+            placeholder: placeholder, mode: editorMode, baseSize: ComposerText.size,
+            lineSpacing: MarkdownLook.lineSpacing,
+            inset: EdgeInsets(top: slim ? 2 : 0, leading: 0, bottom: slim ? 2 : 0, trailing: 0),
+            minHeight: slim ? 0 : storedHeight,
+            maxHeight: slim ? 36 : max(320, storedHeight),
+            maxLength: ServerLimits.server.message, submitsOnReturn: true, commandToken: ComposerLook.commandToken,
+            mentionTokens: mode.isShell ? [] : mentionTokens, caretRevision: source.caretRevision,
+            selectionRevision: source.selectionRevision, accessibilityLabelText: placeholder,
+            accessibilityIdentifierText: "composer-field", onShellTrigger: onShellTrigger,
+            onCaretAcross: caretEye.map { eye in { eye.follow($0) } }
+          )
+          .animation(nil) { $0.opacity(revealing == nil ? 1 : 0) }
 
-      typed = next
-      Task { selection.wrappedValue = TextSelection(insertionPoint: source.text.endIndex) }
-    }
-    .onChange(of: source.caretRevision, initial: true) { _, revision in
-      if revision > 0 {
+          if let revealing {
+            DictationReveal(heard: revealing, lines: ComposerText.lines) { dictation.revealed(revealing) }
+              .font(font)
+              .transition(.identity)
+              .id(revealing.count)
+          }
+        }
+      }
+      .padding(.horizontal, 6)
+      .padding(.top, slim ? 0 : !trayPresent ? ComposerLook.fieldTop : 4)
+      .padding(.bottom, slim ? 0 : 4)
+    #else
+      ZStack(alignment: .topLeading) {
+        TextField(
+          placeholder, text: typing, selection: selection, prompt: Text(placeholder).foregroundStyle(Palette.dim),
+          axis: .vertical
+        )
+        .lineLimit(ComposerText.lines)
+        .font(font)
+        .foregroundStyle(commandToken ? AnyShapeStyle(Palette.accent) : AnyShapeStyle(.primary))
+        .animation(nil) { $0.opacity(revealing == nil ? 1 : 0) }
+        .focused(focused)
+        .onGeometryChange(for: CGFloat.self) {
+          $0.size.width
+        } action: {
+          fieldWidth = $0
+        }
+
+        if let revealing {
+          DictationReveal(heard: revealing, lines: ComposerText.lines) { dictation.revealed(revealing) }
+            .font(font)
+            .transition(.identity)
+            .id(revealing.count)
+        }
+      }
+      .composerField(stored: !slim)
+      .padding(.horizontal, 6)
+      .padding(.top, slim ? 0 : !trayPresent ? ComposerLook.fieldTop : 4)
+      .padding(.bottom, slim ? 0 : 4)
+      // Focusing sets the caret for the first time, which isn't the owner moving it.
+      .onChange(of: selection.wrappedValue) { before, _ in
+        if before != nil { reportCaret() }
+      }
+      // oxlint-disable-next-line visor/comments -- SwiftUI leaves a bound caret at its old offset on outside edits
+      // SwiftUI keeps a bound caret at its old offset when the text changes from outside the field, so a picked
+      // mention or command would take the next words in its middle. Deferred like NewChatComposer's, past focusing.
+      .onChange(of: text) { _, next in
+        guard next != typed else { return }
+
+        typed = next
         Task { selection.wrappedValue = TextSelection(insertionPoint: source.text.endIndex) }
       }
-    }
+      .onChange(of: source.caretRevision, initial: true) { _, revision in
+        if revision > 0 {
+          Task { selection.wrappedValue = TextSelection(insertionPoint: source.text.endIndex) }
+        }
+      }
+    #endif
+  }
+
+  private var mono: Bool {
+    if case .message = mode { false } else { true }
   }
 
   private var selection: Binding<TextSelection?> { caret ?? $ownCaret }
@@ -323,7 +302,7 @@ private struct ComposerTextField: View {
       source.text
     } set: {
       typed = $0
-      source.setText($0)
+      source.updateTyped($0)
     }
   }
 
@@ -379,12 +358,14 @@ struct SendButton: View {
     .tint(enabled ? Palette.accent : Palette.panelLight)
     .foregroundStyle(enabled ? Palette.onAccent : Palette.dim)
     .disabled(!enabled)
+    .id(enabled)
     .sensoryFeedback(.impact(weight: .light), trigger: sent)
     .hint("Send")
   }
 }
 
 struct StopButton: View {
+  var label = "Stop"
   let action: () -> Void
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var spinning = false
@@ -413,7 +394,7 @@ struct StopButton: View {
           .onAppear { spinning = true }
       }
     }
-    .hint("Stop")
+    .hint(label)
   }
 }
 

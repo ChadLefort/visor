@@ -39,6 +39,8 @@ final class KeyMonitor {
   private static let paneMoves: Set<String> = ["nav.pane-left", "nav.pane-right", "nav.pane-down", "nav.pane-up"]
   private static let history: Set<String> = ["leader.back", "leader.forward"]
   private static let fieldKeys = paneMoves.union(history)
+  static func lands(_ id: String) -> Bool { paneMoves.contains(id) || id.hasPrefix("leader.go-") }
+
   private static let prefixWait = Duration.seconds(2)
 
   private func answer(_ event: NSEvent) -> Answer {
@@ -205,10 +207,18 @@ final class KeyMonitor {
 
       if TextVim.shared.handle(event, in: textView) { return .take }
 
-      if TextVim.shared.mode == .insert, KeyCatcherView.route(.composer, event: event) { return .take }
+      if TextVim.shared.mode == .insert {
+        if let markdown = textView as? LiveMarkdownNSTextView, markdown.handleFormattingShortcut(event) {
+          return .take
+        }
+
+        if KeyCatcherView.route(.composer, event: event) { return .take }
+      }
 
       return .pass
     }
+
+    if let markdown = textView as? LiveMarkdownNSTextView, markdown.handleFormattingShortcut(event) { return .take }
 
     if KeyCatcherView.route(.composer, event: event) { return .take }
 
@@ -328,9 +338,7 @@ final class KeyMonitor {
       return .pass
     }
 
-    let landing = Self.paneMoves.contains(match.action.id) || match.action.id.hasPrefix("leader.go-")
-
-    if !landing { VimFocus.shared.keyboardActed(in: event.window, lift: true) }
+    if !Self.lands(match.action.id) { VimFocus.shared.keyboardActed(in: event.window, lift: true) }
 
     switch command.doing {
     case .run: command.run()
@@ -538,7 +546,15 @@ extension KeyMonitor {
       commands.keyboard.preferences.keys.sequences("app.sidebar").contains([chord])
     else { return nil }
 
+    if let markdown = window.firstResponder as? LiveMarkdownNSTextView,
+      !commands.keyboard.preferences.vim || TextVim.shared.mode == .insert,
+      markdown.willHandleFormattingShortcut(event)
+    {
+      return nil
+    }
+
     reset()
+    VimFocus.shared.liftLanding()
     commands.keyboard.toggleSidebar()
 
     return .take

@@ -12,6 +12,36 @@ extension NSAttributedString.Key {
   nonisolated static let markdownQuote = NSAttributedString.Key("VisorMarkdownQuote")
   nonisolated static let markdownMarker = NSAttributedString.Key("VisorMarkdownMarker")
   nonisolated static let markdownBlock = NSAttributedString.Key("VisorMarkdownBlock")
+  nonisolated static let markdownCodeBlock = NSAttributedString.Key("VisorMarkdownCodeBlock")
+  nonisolated static let markdownCodeChipBorder = NSAttributedString.Key("VisorMarkdownCodeChipBorder")
+  nonisolated static let markdownMention = NSAttributedString.Key("VisorMarkdownMention")
+  nonisolated static let markdownHidden = NSAttributedString.Key("VisorMarkdownHidden")
+  nonisolated static let markdownSymbol = NSAttributedString.Key("VisorMarkdownSymbol")
+  nonisolated static let markdownTaskCheckbox = NSAttributedString.Key("VisorMarkdownTaskCheckbox")
+}
+
+nonisolated final class MarkdownCodeBlockStyle: NSObject {
+  let fill: ProseColor
+  let border: ProseColor
+
+  init(fill: ProseColor, border: ProseColor) {
+    self.fill = fill
+    self.border = border
+  }
+}
+
+nonisolated final class MarkdownTaskCheckboxStyle: NSObject {
+  let checked: Bool
+  let fill: ProseColor
+  let border: ProseColor
+  let check: ProseColor
+
+  init(checked: Bool, fill: ProseColor, border: ProseColor, check: ProseColor) {
+    self.checked = checked
+    self.fill = fill
+    self.border = border
+    self.check = check
+  }
 }
 
 nonisolated final class MarkdownSpan: NSObject {

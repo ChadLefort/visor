@@ -15,6 +15,7 @@ struct ConversationPane: View {
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var sideChat: String?
   @State private var vimHost = ComposerVimHost()
+  @State private var blurComposer = 0
   var composing: FocusState<Bool>.Binding
 
   init(
@@ -35,7 +36,13 @@ struct ConversationPane: View {
 
     return Color.clear
       .background {
-        ConversationRows(model: model, scroll: scroll, tapped: { composing.wrappedValue = false }) { restored in
+        ConversationRows(
+          model: model, scroll: scroll,
+          tapped: {
+            composing.wrappedValue = false
+            blurComposer += 1
+          }
+        ) { restored in
           draft.restore(restored)
           composing.wrappedValue = true
         }
@@ -63,6 +70,7 @@ struct ConversationPane: View {
       .safeAreaInset(edge: .bottom) { bottom }
       .speaksReplies(model, voice: voice)
       .onChange(of: model.sendRevision) { scroll.toLatest() }
+      .onChange(of: showsChecklist) { _, open in if open { blurComposer += 1 } }
       .environment(\.mediaClient, .resolved(model.client))
       .environment(\.artifactCardWidth, 420)
       .environment(\.composerVimHost, vimHost)
@@ -89,7 +97,8 @@ struct ConversationPane: View {
         }
       }
 
-      DraftedReply(model: model, draft: draft, voice: voice, composing: composing, sideChat: $sideChat)
+      DraftedReply(
+        model: model, draft: draft, voice: voice, composing: composing, blurComposer: blurComposer, sideChat: $sideChat)
     }
     .animation(DeskMotion.enter, value: model.suggestedReplies?.id)
     .animation(DeskMotion.enter, value: bars)
@@ -169,6 +178,7 @@ private struct DraftedReply: View {
   @Bindable var draft: ConversationDraft
   let voice: ReplyVoice
   var composing: FocusState<Bool>.Binding
+  let blurComposer: Int
   @Binding var sideChat: String?
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var open = false
@@ -178,8 +188,11 @@ private struct DraftedReply: View {
 
     ConversationReplies(model: model) {
       Composer(
-        buffer: draft.buffer, focused: composing, open: $open, images: $draft.images,
-        voice: model.voiceOn(app, voice: voice).map { on in ChatVoiceSwitch(on: on) { voice.choose(!on) } }
+        buffer: draft.buffer, focused: composing, open: $open, images: $draft.images, files: $draft.files,
+        fileMentions: $draft.fileMentions,
+        voice: model.voiceOn(app, voice: voice).map { on in ChatVoiceSwitch(on: on) { voice.choose(!on) } },
+        blurRequest: blurComposer, onStash: { draft.stash() }, onUnstash: { draft.unstash() },
+        onPutBack: { draft.putBack($0) }
       ) { sideChat = $0 }
       .environment(model)
     }

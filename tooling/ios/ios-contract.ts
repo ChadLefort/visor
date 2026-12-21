@@ -106,6 +106,7 @@ import {
   EARLIER_SCROLL,
   MAX_EARLIER_PAGES,
 } from '@visor/shared/chats/conversation';
+import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
 import { THINKING_FOLD } from '@visor/shared/chats/thinking';
 import {
   TICKET_KINDS,
@@ -125,6 +126,7 @@ import {
   MAX_INDENT_WIDTH,
   USUAL_LANGUAGES,
 } from '@visor/shared/code/editor-settings';
+import { MAX_FILE_MENTIONS } from '@visor/shared/code/file-mentions';
 import { MAX_HIGHLIGHT_LENGTH } from '@visor/shared/code/highlight';
 import { editorApiPath } from '@visor/shared/code/paths';
 import {
@@ -135,6 +137,7 @@ import {
   VIM_MAPPING_NAMED_KEYS,
   VIM_MAPPING_OTHER_NAMES,
 } from '@visor/shared/code/vim-mappings';
+import { agentToken, COUNCIL_PREFIX, WORKFLOW_PREFIX } from '@visor/shared/composer/mentions';
 import { MAX_QUOTE_LENGTH } from '@visor/shared/composer/quote';
 import { SLASH_COMMANDS } from '@visor/shared/composer/slash-commands';
 import { MAX_UPLOADS } from '@visor/shared/composer/uploads';
@@ -680,6 +683,8 @@ const limits = () => ({
   modelId: MAX_MODEL_ID_LENGTH,
   calendarRangeDays: MAX_CALENDAR_RANGE_DAYS,
   quote: MAX_QUOTE_LENGTH,
+  message: MAX_MESSAGE_LENGTH,
+  fileMentions: MAX_FILE_MENTIONS,
   attachments: {
     images: MAX_IMAGES,
     imageLength: MAX_IMAGE_LENGTH,
@@ -1435,6 +1440,12 @@ const promptToolsContract = () => ({
   slashCommands: SLASH_COMMANDS,
   skillCommand: SKILL_COMMAND,
   skillBlock: pattern(SKILL_BLOCK),
+  mentionRules: {
+    workflowPrefix: WORKFLOW_PREFIX,
+    councilPrefix: COUNCIL_PREFIX,
+    agentPrefix: agentToken({ id: '' }).slice(1),
+    newAgent: 'subagent',
+  },
   commentIds: { line: pattern(COMMENT_ID_LINE), hints: COMMENT_HINTS },
   ...githubContract(),
   shimmer: WORKING_SHIMMER,

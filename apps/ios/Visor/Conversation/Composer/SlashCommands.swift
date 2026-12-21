@@ -28,6 +28,11 @@ struct ComposerCommandSources {
   let btw: (String) -> Void
   let showContext: () -> Void
   let voice: ChatVoiceSwitch?
+  var openCode: (() -> Void)? = nil
+  var showDiff: (() -> Void)? = nil
+  var showFork: (() -> Void)? = nil
+  var showKeys: (() -> Void)? = nil
+  var toggleProgress: (() -> Void)? = nil
 }
 
 enum SlashCommands {
@@ -121,6 +126,18 @@ enum SlashCommands {
       .init("context") { _ in sources.showContext() },
     ]
 
+    if let openCode = sources.openCode, ticket.checkout != nil {
+      commands.append(.init(name: "code", description: "Open the code view in this directory") { _ in openCode() })
+    }
+
+    if let showDiff = sources.showDiff, ticket.checkout != nil {
+      commands.append(.init(name: "diff", description: "Show the diff") { _ in showDiff() })
+    }
+
+    if let showFork = sources.showFork, ticket.repository != nil {
+      commands.append(.init(name: "fork", description: "Fork this conversation to Visor") { _ in showFork() })
+    }
+
     if let url = sources.links?.github.available {
       commands.append(
         .init("pr") { _ in
@@ -141,6 +158,17 @@ enum SlashCommands {
 
     commands.append(.init("resume") { _ in app.paletteOpen = true })
 
+    if let showKeys = sources.showKeys {
+      commands.append(.init(name: "keys", description: "Show all keyboard shortcuts") { _ in showKeys() })
+    }
+
+    if let toggleProgress = sources.toggleProgress {
+      commands.append(
+        .init(name: "progress", description: "Show or hide the todos, agents and review checklist") { _ in
+          toggleProgress()
+        })
+    }
+
     #if os(macOS)
       if app.viewing == nil { commands.append(vim(app: app)) }
     #endif
@@ -157,16 +185,39 @@ enum SlashCommands {
 
   @MainActor
   static func newChat(
-    model: ModelOption?, thinking now: ThinkingLevel, app: AppModel, setModel: @escaping (ModelOption) -> Void,
-    setThinking: @escaping (ThinkingLevel) -> Void
+    model: ModelOption?, thinking now: ThinkingLevel, app: AppModel,
+    setModel: @escaping (ModelOption) -> Void, setThinking: @escaping (ThinkingLevel) -> Void,
+    setMode: ((WorkspaceMode) -> Void)? = nil, skills: [Capabilities.Skill] = [],
+    runSkill: ((String, String) -> Void)? = nil
   ) -> [SlashCommand] {
-    var commands =
+    var commands: [SlashCommand] = []
+
+    if let setMode {
+      commands += [
+        .init(name: "worktree", description: "Start this chat in its own worktree") { _ in setMode(.worktree) },
+        .init(name: "folder", description: "Start this chat in the project directory") { _ in setMode(.folder) },
+      ]
+    }
+
+    commands +=
       [thinking(levels: model?.thinkingLevels ?? [], now: now, app: app, set: setThinking)]
       + self.model(now: model?.shortName, app: app, set: setModel)
 
     #if os(macOS)
       if app.viewing == nil { commands.append(vim(app: app)) }
     #endif
+
+    if let runSkill {
+      commands += skills.map { skill in
+        let name = SlashCommandWords.skill(skill.name)
+
+        return SlashCommand(
+          name: name, argument: "[request]", description: skill.description, searchOnly: true
+        ) { request in
+          runSkill(skill.name, request)
+        }
+      }
+    }
 
     return commands
   }
@@ -285,14 +336,19 @@ struct ComposerMenus: View {
   let commands: [SlashCommand]
   let mentions: MentionSearch?
   var focused = true
+  var onPickFile: ((String) -> Void)? = nil
   @State private var chosen = 0
   @State private var closedAt: String?
 
-  init(textSource: ComposerTextSource, commands: [SlashCommand], mentions: MentionSearch?, focused: Bool = true) {
+  init(
+    textSource: ComposerTextSource, commands: [SlashCommand], mentions: MentionSearch?, focused: Bool = true,
+    onPickFile: ((String) -> Void)? = nil
+  ) {
     self.textSource = textSource
     self.commands = commands
     self.mentions = mentions
     self.focused = focused
+    self.onPickFile = onPickFile
   }
 
   init(text: Binding<String>, commands: [SlashCommand], mentions: MentionSearch?, focused: Bool = true) {
@@ -313,15 +369,15 @@ struct ComposerMenus: View {
           closedAt = textSource.text
         }
         .onChange(of: matches.map(\.id)) { chosen = 0 }
-    } else if let mentions, MenuKeys.allowsMentions, let query = MentionSearch.query(in: text) {
+    } else if let mentions, MenuKeys.allowsMentions, let query = textSource.activeMention {
       let options = mentions.ordered
       let highlighted = MenuKeys.highlights && options.indices.contains(chosen) ? options[chosen].id : nil
 
-      MentionPanel(search: mentions, chosen: highlighted) { token in
-        textSource.setText(MentionSearch.replacing(query: query, in: textSource.text, with: token))
+      MentionPanel(search: mentions, chosen: highlighted) { option in
+        pickMention(option, replacing: query)
       }
       .menuKeys(focused: focused, count: options.count, chosen: $chosen) {
-        textSource.setText(MentionSearch.replacing(query: query, in: textSource.text, with: options[$0].token))
+        if options.indices.contains($0), !options[$0].disabled { pickMention(options[$0], replacing: query) }
       } close: {
         closedAt = textSource.text
       }
@@ -342,6 +398,14 @@ struct ComposerMenus: View {
     } else {
       textSource.setText(command.text + " ")
     }
+  }
+
+  private func pickMention(_ option: MentionSearch.Option, replacing query: MentionQuery) {
+    if let path = option.filePath { onPickFile?(path) }
+
+    let suffix = option.addsSpace ? " " : ""
+
+    textSource.replaceMention(query, with: "@" + option.token + suffix)
   }
 }
 
@@ -377,7 +441,7 @@ private struct SlashPanel: View {
         if commands.indices.contains(chosen) { reader.scrollTo(commands[chosen].id) }
       }
     }
-    .frame(maxHeight: 300)
+    .frame(maxHeight: 240)
     .fixedSize(horizontal: false, vertical: true)
     .scrollEdgeFades()
     .composerMenuChrome("Commands", note: note, returns: "run")

@@ -563,6 +563,7 @@ private enum ToolSheetLook {
 }
 
 struct ShellMessage: View {
+  @Environment(ConversationModel.self) private var model
   let shell: Message.ShellCommand
 
   var body: some View {
@@ -576,6 +577,38 @@ struct ShellMessage: View {
         }
 
         Text("$ " + shell.command).font(.mono(14, weight: .medium)).foregroundStyle(Palette.text).lineLimit(2)
+
+        Spacer(minLength: 4)
+
+        if shell.running, let requestId = shell.requestId {
+          Button("Stop command") { model.stopShell(requestId) }
+            .font(ChatFont.caption.weight(.medium))
+            .foregroundStyle(Palette.purple)
+            .buttonStyle(.plain)
+        }
+      }
+
+      HStack(spacing: 8) {
+        if shell.shared == false {
+          Text("Not shared")
+            .font(ChatFont.caption2.weight(.semibold))
+            .foregroundStyle(Palette.purple)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(Palette.purple.opacity(0.14), in: .capsule)
+        }
+
+        Text(statusLabel).font(ChatFont.caption).foregroundStyle(Palette.dim)
+
+        if let duration = shell.durationMs {
+          Text(String(format: "%.1fs", duration / 1000))
+            .font(ChatFont.caption.monospacedDigit())
+            .foregroundStyle(Palette.dim)
+        }
+
+        if shell.truncated == true {
+          Text("(earlier output truncated)").font(ChatFont.caption).foregroundStyle(Palette.dim)
+        }
       }
 
       if !shell.output.isEmpty {
@@ -590,6 +623,15 @@ struct ShellMessage: View {
     .frame(maxWidth: .infinity, alignment: .leading)
     .background(Palette.panelDark, in: .rect(cornerRadius: 12))
     .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.borderSubtle))
+  }
+
+  private var statusLabel: String {
+    switch shell.status {
+    case "running": "Running"
+    case "stopped": "Stopped"
+    case "failed": "Failed"
+    default: shell.exitCode.map { "Exit \($0)" } ?? shell.status.capitalized
+    }
   }
 }
 

@@ -59,85 +59,18 @@ struct LeaveSequenceReader {
   }
 }
 
-enum TextVimMultiline {
-  static func openLine(in state: PromptState, above: Bool) -> PromptState {
-    let units = Array(state.text.utf16)
-    let clamped = min(max(state.cursor, 0), units.count)
-    let (lineStart, lineEnd) = lineBounds(in: units, at: clamped)
-    var updated = units
-    let nextCursor: Int
-
-    if above {
-      updated.insert(0x0A, at: lineStart)
-      nextCursor = lineStart
-    } else {
-      updated.insert(0x0A, at: lineEnd)
-      nextCursor = lineEnd + 1
-    }
-
-    return PromptState(
-      text: String(decoding: updated, as: UTF16.self), cursor: nextCursor, mode: .insert, pending: "", anchor: nil)
-  }
-
-  static func moveVertical(in state: PromptState, down: Bool, steps: Int) -> PromptState? {
-    let units = Array(state.text.utf16)
-
-    guard units.contains(0x0A) else { return nil }
-
-    let lines = lineRanges(in: units)
-    let clamped = min(max(state.cursor, 0), max(0, units.count - 1))
-
-    guard let row = lines.firstIndex(where: { clamped >= $0.start && clamped <= $0.end }) else { return nil }
-
-    let column = clamped - lines[row].start
-    let targetRow = min(max(row + (down ? steps : -steps), 0), lines.count - 1)
-
-    guard targetRow != row else { return nil }
-
-    let target = lines[targetRow]
-    let length = target.end - target.start
-    let offset = length == 0 ? 0 : min(column, length - 1)
-
-    return PromptState(
-      text: state.text, cursor: target.start + offset, mode: state.mode, pending: "", anchor: state.anchor)
-  }
-
-  private static func lineBounds(in units: [UInt16], at index: Int) -> (start: Int, end: Int) {
-    var start = index
-
-    while start > 0, units[start - 1] != 0x0A { start -= 1 }
-
-    var end = index
-
-    while end < units.count, units[end] != 0x0A { end += 1 }
-
-    return (start, end)
-  }
-
-  private static func lineRanges(in units: [UInt16]) -> [(start: Int, end: Int)] {
-    var result: [(start: Int, end: Int)] = []
-    var start = 0
-
-    for index in units.indices where units[index] == 0x0A {
-      result.append((start, index))
-      start = index + 1
-    }
-
-    result.append((start, units.count))
-
-    return result
-  }
-}
-
 struct TextVimRegistration {
   var kind: PromptKind = .field
   var multiline = false
   var styled = true
   var leader = false
+  var shell = false
   var canSend: (() -> Bool)?
   var onSend: (() -> Void)?
   var onLeave: (() -> Void)?
   var onScroll: ((VimMotion) -> Void)?
+  var onStopShell: (() -> Void)?
+  var onStash: (() -> Void)?
   var onPickerMove: ((PromptAction.Move, Int?) -> Void)?
   var onPickerClose: (() -> Void)?
 }

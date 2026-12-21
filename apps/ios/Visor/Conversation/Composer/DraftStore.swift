@@ -7,6 +7,27 @@ import VisorKit
   import AppKit
 #endif
 
+struct ComposerStash: Codable, Equatable {
+  var content: String
+  var images: [ImageAttachment]
+  var files: [UploadedFile]
+  var fileMentions: [FileMention]
+
+  static let empty = ComposerStash(content: "", images: [], files: [], fileMentions: [])
+
+  var isEmpty: Bool {
+    content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && images.isEmpty && files.isEmpty
+  }
+
+  static func joined(_ first: ComposerStash, _ second: ComposerStash) -> ComposerStash {
+    let text = [first.content, second.content].filter { !$0.isEmpty }.joined(separator: "\n\n")
+
+    return ComposerStash(
+      content: text, images: first.images + second.images, files: first.files + second.files,
+      fileMentions: first.fileMentions + second.fileMentions)
+  }
+}
+
 struct DraftCache<Value> {
   private(set) var storage: [String: Value]
   private var order: [String]
@@ -48,6 +69,7 @@ final class DraftStore {
   static let shared = DraftStore()
 
   private static let storageKey = "visor.composer.drafts"
+  private static let stashStorageKey = "visor.composer.stashes"
   // oxlint-disable-next-line visor/comments -- SwiftUI redraws every reader of a stored setting on any defaults write
   /// Typing writes once it pauses: each write to the defaults redraws every view that reads a stored setting.
   private static let writePause: Duration = .seconds(1)
@@ -62,14 +84,21 @@ final class DraftStore {
   #endif
 
   private var drafts: DraftCache<String>
+  private var stashes: DraftCache<ComposerStash>
   private var chatImages = DraftCache<[ImageAttachment]>(limit: 16)
+  private var chatFiles = DraftCache<[UploadedFile]>(limit: 16)
+  private var chatFileMentions = DraftCache<[FileMention]>(limit: 32)
   private var quotes = DraftCache<String>(limit: 16)
   private var writing: Task<Void, Never>?
 
   private init() {
     let saved = UserDefaults.standard.dictionary(forKey: Self.storageKey) as? [String: String] ?? [:]
+    let savedStashes: [String: ComposerStash] =
+      UserDefaults.standard.data(forKey: Self.stashStorageKey)
+      .flatMap { try? JSONDecoder().decode([String: ComposerStash].self, from: $0) } ?? [:]
 
     drafts = DraftCache(initial: saved, limit: 64)
+    stashes = DraftCache(initial: savedStashes, limit: 32)
     _ = NotificationCenter.default.addObserver(forName: Self.leaving, object: nil, queue: .main) { [self] _ in
       MainActor.assumeIsolated { writeWaiting() }
     }
@@ -110,6 +139,30 @@ final class DraftStore {
     }
   }
 
+  func files(for key: String) -> [UploadedFile] {
+    chatFiles[key] ?? []
+  }
+
+  func setFiles(_ files: [UploadedFile], for key: String) {
+    if files.isEmpty {
+      chatFiles.remove(key)
+    } else {
+      chatFiles.set(files, for: key)
+    }
+  }
+
+  func fileMentions(for key: String) -> [FileMention] {
+    chatFileMentions[key] ?? []
+  }
+
+  func setFileMentions(_ mentions: [FileMention], for key: String) {
+    if mentions.isEmpty {
+      chatFileMentions.remove(key)
+    } else {
+      chatFileMentions.set(mentions, for: key)
+    }
+  }
+
   func quote(for key: String) -> String? {
     quotes[key]
   }
@@ -122,14 +175,42 @@ final class DraftStore {
     }
   }
 
+  func hasStash(for key: String) -> Bool {
+    stashes[key] != nil
+  }
+
+  func swapStash(_ current: ComposerStash, for key: String) -> ComposerStash? {
+    let parked = stashes.remove(key)
+
+    if parked == nil && current.isEmpty { return nil }
+
+    if !current.isEmpty { stashes.set(current, for: key) }
+
+    persistStashes()
+
+    return parked ?? .empty
+  }
+
+  func takeStash(for key: String) -> ComposerStash? {
+    guard let parked = stashes.remove(key) else { return nil }
+
+    persistStashes()
+
+    return parked
+  }
+
   /// Drops every draft, as signing out does: they're the owner's words, kept in the clear.
   func forget() {
     drafts = DraftCache(limit: 64)
+    stashes = DraftCache(limit: 32)
     chatImages = DraftCache(limit: 16)
+    chatFiles = DraftCache(limit: 16)
+    chatFileMentions = DraftCache(limit: 32)
     quotes = DraftCache(limit: 16)
     writing?.cancel()
     writing = nil
     UserDefaults.standard.removeObject(forKey: Self.storageKey)
+    UserDefaults.standard.removeObject(forKey: Self.stashStorageKey)
   }
 
   private func persistSoon() {
@@ -149,5 +230,13 @@ final class DraftStore {
     writing?.cancel()
     writing = nil
     UserDefaults.standard.set(drafts.storage, forKey: Self.storageKey)
+  }
+
+  private func persistStashes() {
+    if stashes.storage.isEmpty {
+      UserDefaults.standard.removeObject(forKey: Self.stashStorageKey)
+    } else if let encoded = try? JSONEncoder().encode(stashes.storage) {
+      UserDefaults.standard.set(encoded, forKey: Self.stashStorageKey)
+    }
   }
 }

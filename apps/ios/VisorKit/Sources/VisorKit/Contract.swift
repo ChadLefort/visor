@@ -163,6 +163,7 @@ struct Contract: Decodable, Sendable {
   let editorSettings: EditorSettingsRules
   let vimMappings: VimMappingRules
   let skillBlock: String
+  let mentionRules: MentionRules
   let commentIds: CommentIdRules
   let frame: FrameRules
   let settingsSections: SettingsSections
@@ -558,6 +559,8 @@ public struct ServerLimits: Decodable, Sendable {
   let modelId: Int
   let calendarRangeDays: Int
   let quote: Int
+  public let message: Int
+  public let fileMentions: Int
   let attachments: AttachmentLimits
 
   public static var server: ServerLimits { Contract.shared.limits }

@@ -45,8 +45,10 @@ private struct MarkdownWritingSurface: View {
   /// The surface keeps its own copy, so Write and Preview always show the same text; each edit is passed back.
   @State private var draft = ""
   @State private var previewing = false
-  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
-  @State private var selection: TextSelection?
+  @State private var selectionRange = NSRange(location: 0, length: 0)
+  @State private var pendingFormat: MarkdownFormatAction?
+  @State private var editorFocused = false
+  @State private var focusRequest = 0
   @FocusState private var typing: Bool
 
   private static let inset = Space.xxl
@@ -61,7 +63,11 @@ private struct MarkdownWritingSurface: View {
       .padding(.vertical, Space.sm)
 
       if !previewing {
-        MarkdownFormatBar(text: $draft, selection: $selection) { typing = true }.column(width: desktopLayout.pageWidth)
+        MarkdownFormatBar { action in
+          focusRequest += 1
+          pendingFormat = action
+        }
+        .column(width: desktopLayout.pageWidth)
       }
 
       Rectangle().fill(Palette.borderSubtle).frame(height: 1)
@@ -71,13 +77,16 @@ private struct MarkdownWritingSurface: View {
           MarkdownPreviewBody(text: draft, preview: shown.preview, inset: Self.inset).column(
             width: desktopLayout.pageWidth)
         } else {
-          MarkdownTextArea(text: $draft, selection: $selection, prompt: shown.prompt, inset: Self.inset)
-            .focused($typing)
-            .overlay(alignment: .topTrailing) {
-              VimFieldBadge(focused: typing).padding(Space.sm).allowsHitTesting(false)
-            }
-            .column(width: desktopLayout.pageWidth)
-            .vimTextField(TextVimRegistration(kind: .field, multiline: true, styled: true))
+          MarkdownTextArea(
+            text: $draft, selectionRange: $selectionRange, isFocused: $editorFocused, focusTrigger: $typing,
+            focusRequest: focusRequest, prompt: shown.prompt, inset: Self.inset, limit: shown.limit,
+            formatTrigger: $pendingFormat
+          )
+          .overlay(alignment: .topTrailing) {
+            VimFieldBadge(focused: editorFocused).padding(Space.sm).allowsHitTesting(false)
+          }
+          .column(width: desktopLayout.pageWidth)
+          .vimTextField(TextVimRegistration(kind: .field, multiline: true, styled: true))
         }
       }
       .frame(maxHeight: .infinity)
@@ -91,10 +100,10 @@ private struct MarkdownWritingSurface: View {
     }
     .onAppear {
       draft = shown.text.wrappedValue
-      typing = true
+      focusRequest += 1
     }
     .onChange(of: draft) { _, now in shown.text.wrappedValue = now }
-    .onChange(of: typing) { _, now in
+    .onChange(of: editorFocused) { _, now in
       if now { vimFocus.syncResponder() }
     }
     .accessibilityElement(children: .contain)

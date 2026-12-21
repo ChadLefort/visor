@@ -305,18 +305,25 @@ final class ConversationModel {
   // MARK: Actions
 
   func send(
-    _ text: String, images: [ImageAttachment] = [], files: [UploadedFile] = [], typed: Bool = false,
+    _ text: String, images: [ImageAttachment] = [], files: [UploadedFile] = [],
+    fileMentions: [FileMention] = [], typed: Bool = false,
     sent: @escaping (_ delivered: Bool) -> Void = { _ in }
   ) {
     let content = UploadedFile.withFiles(text, files)
 
     sendRevision += 1
 
-    guard let client, let app else { return }
+    guard let client, let app else {
+      sent(false)
+
+      return
+    }
 
     Task {
       let done: Void? = await app.attempt("Couldn't send", on: client) { [key] in
-        try await $0.sendMessage(content, images: images.isEmpty ? nil : images, readMentions: typed, to: key)
+        try await $0.sendMessage(
+          content, images: images.isEmpty ? nil : images,
+          fileMentions: fileMentions.isEmpty ? nil : fileMentions, readMentions: typed, to: key)
       }
 
       sent(done != nil)
@@ -405,9 +412,30 @@ final class ConversationModel {
     }
   }
 
-  func runShell(_ command: String) {
-    guard !command.isEmpty else { return }
+  var runningShell: Message.ShellCommand? {
+    snapshot?.messages.last { $0.shell?.running == true }?.shell
+  }
 
-    perform("Couldn't run the command") { [key] in try await $0.runShell(command, in: key) }
+  func runShell(
+    _ command: String, shared: Bool = true, requestId: String = UUID().uuidString.lowercased(),
+    done: @escaping (_ started: Bool) -> Void = { _ in }
+  ) {
+    guard !command.isEmpty, let client, let app else {
+      done(false)
+
+      return
+    }
+
+    Task {
+      let sent: Void? = await app.attempt("Couldn't run the command", on: client) { [key] in
+        try await $0.runShell(command, shared: shared, requestId: requestId, in: key)
+      }
+
+      done(sent != nil)
+    }
+  }
+
+  func stopShell(_ requestId: String) {
+    perform("Couldn't stop the command") { [key] in try await $0.stopShell(requestId, in: key) }
   }
 }

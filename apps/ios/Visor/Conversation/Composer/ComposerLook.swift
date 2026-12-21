@@ -154,3 +154,24 @@ struct FastChip: View {
 
   var body: some View { EmptyView() }
 }
+
+struct ShellModeControls: View {
+  let mode: ShellComposerMode
+  let toggle: () -> Void
+  let exit: () -> Void
+
+  var body: some View {
+    HStack(spacing: 6) {
+      Button(action: toggle) {
+        ChipLabel(mode.badgeLabel, mono: true, active: true)
+      }
+      .accessibilityLabel(mode.badgeLabel)
+      .accessibilityHint("Share the command with the agent")
+
+      Button(action: exit) {
+        ChipLabel("Exit", systemImage: "xmark")
+      }
+      .accessibilityLabel("Exit shell mode")
+    }
+  }
+}

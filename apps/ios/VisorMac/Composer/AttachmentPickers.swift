@@ -19,6 +19,7 @@ struct AttachmentPickers: ViewModifier {
   var files: (([URL], AppModel) async -> Void)?
   var link: (() -> Void)?
   var directory: (name: String?, pick: () -> Void)?
+  var shell: (() -> Void)?
   var dismissed: () -> Void = {}
   @State private var picking: [PhotosPickerItem] = []
   @State private var choosingPhotos = false
@@ -78,6 +79,8 @@ struct AttachmentPickers: ViewModifier {
       option("Screenshot", "camera.viewfinder") { ComposerScreenshot.capture(into: intake, app: app) }
 
       if let link { option("Link", "link", link) }
+
+      if let shell { option("Shell mode", "terminal", shell) }
 
       if let directory {
         option(directory.name.map { "Directory: \($0)" } ?? "Directory", "folder", directory.pick)

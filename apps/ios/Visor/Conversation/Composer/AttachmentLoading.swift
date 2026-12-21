@@ -108,33 +108,62 @@ extension View {
   func attachmentPickers(
     _ attaching: Binding<Bool>, images: Binding<[ImageAttachment]>, files: Binding<[UploadedFile]>,
     client: VisorClient?, link: @escaping () -> Void, directory: (name: String?, pick: () -> Void)? = nil,
-    added: @escaping () -> Void = {}
+    shell: (() -> Void)? = nil, added: @escaping () -> Void = {}
   ) -> some View {
-    modifier(
-      AttachmentPickers(
-        attaching: attaching, videos: false,
-        took: { shot in
-          if case .photo(let image) = shot {
-            images.wrappedValue.append(image)
-            added()
-          }
-        },
-        picked: { items, app in
-          let loaded = await ImageAttachments.load(items) { app.failure = $0 }
+    #if os(macOS)
+      modifier(
+        AttachmentPickers(
+          attaching: attaching, videos: false,
+          took: { shot in
+            if case .photo(let image) = shot {
+              images.wrappedValue.append(image)
+              added()
+            }
+          },
+          picked: { items, app in
+            let loaded = await ImageAttachments.load(items) { app.failure = $0 }
 
-          if !loaded.isEmpty {
-            images.wrappedValue += loaded
-            added()
-          }
-        },
-        files: { urls, app in
-          let sent = await Uploads.send(urls, client: client, app: app)
+            if !loaded.isEmpty {
+              images.wrappedValue += loaded
+              added()
+            }
+          },
+          files: { urls, app in
+            let sent = await Uploads.send(urls, client: client, app: app)
 
-          if !sent.isEmpty {
-            files.wrappedValue += sent
-            added()
-          }
-        },
-        link: link, directory: directory))
+            if !sent.isEmpty {
+              files.wrappedValue += sent
+              added()
+            }
+          },
+          link: link, directory: directory, shell: shell))
+    #else
+      modifier(
+        AttachmentPickers(
+          attaching: attaching, videos: false,
+          took: { shot in
+            if case .photo(let image) = shot {
+              images.wrappedValue.append(image)
+              added()
+            }
+          },
+          picked: { items, app in
+            let loaded = await ImageAttachments.load(items) { app.failure = $0 }
+
+            if !loaded.isEmpty {
+              images.wrappedValue += loaded
+              added()
+            }
+          },
+          files: { urls, app in
+            let sent = await Uploads.send(urls, client: client, app: app)
+
+            if !sent.isEmpty {
+              files.wrappedValue += sent
+              added()
+            }
+          },
+          link: link, directory: directory))
+    #endif
   }
 }
