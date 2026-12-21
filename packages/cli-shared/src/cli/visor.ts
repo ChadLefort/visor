@@ -9,6 +9,8 @@ import type { CliProviders } from '../managed/client';
 import type { CliConfig } from './config';
 import type { CommandContext } from './program';
 
+export { visorCommand } from './visor-command';
+
 export type VisorCli<Config extends CliConfig> = {
   id: string;
   name?: string;

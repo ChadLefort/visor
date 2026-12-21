@@ -7,6 +7,12 @@ await mock.module('./containers/container', () => ({
   isContainer: mock(),
 }));
 await mock.module('./workspaces/worktree', () => ({ prepare: mock() }));
+await mock.module('./vms/vm-workspace', () => ({
+  prepareVm: mock(),
+  removeOwnVm: mock(),
+  vmFolderOf: mock(),
+}));
+await mock.module('../vms/devvm', () => ({ vmExec: mock() }));
 await mock.module('./git-dir', () => ({ findGitDir: mock() }));
 await mock.module('./workspaces/services', () => ({
   phone: mock(),
@@ -27,6 +33,8 @@ const { containerCommand, containerExec, isContainer } = await import('./contain
 const { phone, restart, start, stop } = await import('./workspaces/services');
 const { prepare } = await import('./workspaces/worktree');
 const { findGitDir } = await import('./git-dir');
+const { prepareVm, removeOwnVm, vmFolderOf } = await import('./vms/vm-workspace');
+const { vmExec } = await import('../vms/devvm');
 
 const provider: ManagedProvider = { name: 'fixture', services: [], launches: () => [] };
 
@@ -49,6 +57,7 @@ const input = {
 beforeEach(() => {
   vi.resetAllMocks();
   (isContainer as Mock<typeof isContainer>).mockResolvedValue(false);
+  (vmFolderOf as Mock<typeof vmFolderOf>).mockResolvedValue(undefined);
   (findGitDir as Mock<typeof findGitDir>).mockResolvedValue('/worktrees/ticket/.git');
   (prepare as Mock<typeof prepare>).mockResolvedValue({
     workspace: '/worktrees/ticket',
@@ -139,6 +148,29 @@ it('routes remove to container cleanup or host stop and returns the removal resu
   (isContainer as Mock<typeof isContainer>).mockResolvedValue(true);
   await reply(provider, 'remove', { workspace: '/worktrees/ticket' });
   expect(containerCommand).toHaveBeenCalledWith(provider, '/worktrees/ticket', 'remove');
+});
+
+it('keeps a VM worktree in its VM: installs, exec and removal happen there', async () => {
+  (prepareVm as Mock<typeof prepareVm>).mockResolvedValue(
+    'bun install --frozen-lockfile in the VM',
+  );
+
+  expect(await reply(provider, 'prepare', { ...input, mode: 'vm', vm: '/worktrees' })).toEqual({
+    ok: true,
+    result: expect.objectContaining({ installed: 'bun install --frozen-lockfile in the VM' }),
+  });
+  expect(prepareVm).toHaveBeenCalledWith('/worktrees/ticket', '/worktrees');
+
+  (vmFolderOf as Mock<typeof vmFolderOf>).mockResolvedValue('/worktrees');
+  expect(await reply(provider, 'prepare', { ...input, mode: 'host' })).toEqual(refused('VM mode'));
+
+  (vmExec as Mock<typeof vmExec>).mockResolvedValue({ stdout: '', exitCode: 0 });
+  await reply(provider, 'exec', { workspace: '/worktrees/ticket', argv: ['uname'], cwd: 'apps' });
+  expect(vmExec).toHaveBeenCalledWith('/worktrees', '/worktrees/ticket/apps', ['uname']);
+  expect(containerExec).not.toHaveBeenCalled();
+
+  await reply(provider, 'remove', { workspace: '/worktrees/ticket' });
+  expect(removeOwnVm).toHaveBeenCalledWith('/worktrees/ticket');
 });
 
 it('supports generic dev containers without changing prepare results or saved mode', async () => {
