@@ -76,14 +76,30 @@ const sshConfig = () =>
   join(process.env.XDG_DATA_HOME || join(homedir(), '.local/share'), 'devvm', 'ssh_config');
 
 const DevvmListSchema = z.object({
-  vms: z.array(z.object({ name: z.string(), folder: z.string(), status: z.string() })),
+  vms: z.array(
+    z.object({
+      name: z.string(),
+      folder: z.string(),
+      status: z.string(),
+      git: z.optional(z.string()),
+      net: z.optional(z.string()),
+      image: z.optional(z.string()),
+    }),
+  ),
 });
 
 export const listVms = async (run: DevvmRun = runDevvm): Promise<Vm[]> => {
   const { stdout } = await run('devvm', ['ls', '--json']);
 
   return DevvmListSchema.parse(JSON.parse(stdout)).vms.map((vm) =>
-    VmSchema.parse({ name: vm.name, folder: vm.folder, running: vm.status === 'Running' }),
+    VmSchema.parse({
+      name: vm.name,
+      folder: vm.folder,
+      running: vm.status === 'Running',
+      clone: vm.git === 'clone',
+      network: vm.net ?? '',
+      image: vm.image ?? '',
+    }),
   );
 };
 
@@ -95,24 +111,41 @@ const vmOf = async (folder: string, run: DevvmRun) => {
   return (await listVms(run)).find((vm) => vm.folder === real);
 };
 
-export const createVm = async (folder: string, network: VmNetwork, run: DevvmRun = runDevvm) => {
+const requireVm = async (folder: string, run: DevvmRun) => {
+  const vm = await vmOf(folder, run);
+
+  if (!vm) throw new VmError(`No VM belongs to ${folder}. Make one first.`);
+
+  return vm;
+};
+
+export const createVm = async (
+  folder: string,
+  { network, clone }: { network: VmNetwork; clone: boolean },
+  run: DevvmRun = runDevvm,
+) => {
   await mkdir(folder, { recursive: true });
 
   if (!(await vmOf(folder, run))) {
-    await run(
-      'devvm',
-      ['--no-input', '--network', network, '--agents', 'none', '--ports', 'none'],
-      {
-        cwd: folder,
-      },
-    );
+    const flags = ['--network', network, '--agents', 'none', '--ports', 'none'];
+
+    await run('devvm', ['--no-input', ...flags, ...(clone ? ['--clone'] : [])], { cwd: folder });
   }
 
-  const vm = await vmOf(folder, run);
+  return requireVm(folder, run);
+};
 
-  if (!vm) throw new VmError(`devvm made no VM for ${folder}.`);
+const inFolder = async (folder: string, args: string[], run: DevvmRun) => {
+  const vm = await requireVm(folder, run);
+  const { stdout } = await run('devvm', [...args, '--no-input'], { cwd: vm.folder });
 
-  return vm;
+  return stdout;
+};
+
+export const startVm = async (folder: string, run: DevvmRun = runDevvm) => {
+  await inFolder(folder, ['host'], run);
+
+  return requireVm(folder, run);
 };
 
 export const stopVm = async (folder: string, run: DevvmRun = runDevvm) => {
@@ -120,24 +153,46 @@ export const stopVm = async (folder: string, run: DevvmRun = runDevvm) => {
 
   if (!vm?.running) return { stopped: false };
 
-  await run('devvm', ['stop', '--no-input'], { cwd: folder });
+  await inFolder(folder, ['stop'], run);
 
   return { stopped: true };
 };
+
+export const restartVm = async (folder: string, run: DevvmRun = runDevvm) => {
+  await inFolder(folder, ['restart'], run);
+
+  return requireVm(folder, run);
+};
+
+export const rebuildVm = async (folder: string, run: DevvmRun = runDevvm) => {
+  await inFolder(folder, ['update', '--force', '--no-export'], run);
+
+  return requireVm(folder, run);
+};
+
+export const removeVm = async (folder: string, run: DevvmRun = runDevvm) => {
+  await inFolder(folder, ['rm', '--force', '--no-export'], run);
+
+  return { removed: true as const };
+};
+
+export const fetchClone = async (folder: string, run: DevvmRun = runDevvm): Promise<unknown> =>
+  JSON.parse(await inFolder(folder, ['clone', 'fetch', '--json'], run));
 
 const IN_FOLDER = 'cd -- "$1" && shift && exec "$@"';
 
 // oxlint-disable-next-line visor/comments -- ssh hands its command to the VM's login shell, which may be zsh
 // The VM's login shell parses what ssh sends, so every word after bash -c goes quoted.
+type ExecOptions = { detached?: boolean; capture?: boolean };
+
 export const vmExec = async (
   folder: string,
   cwd: string,
   argv: string[],
+  { detached = false, capture = false }: ExecOptions = {},
   run: DevvmRun = runDevvm,
 ) => {
-  const vm = await vmOf(folder, run);
-
-  if (!vm) throw new VmError(`No VM belongs to ${folder}. Make one first.`);
+  const vm = await requireVm(folder, run);
 
   if (!contains(vm.folder, await realpath(cwd).catch(() => cwd))) {
     throw new VmError(`${cwd} isn't inside ${vm.folder}, the folder the VM mounts.`);
@@ -164,11 +219,13 @@ export const vmExec = async (
     .map((word, index) => (index < 3 ? word : singleQuote(word)))
     .join(' ');
 
-  const { exitCode } = await run(
-    'ssh',
-    ['-F', sshConfig(), '-T', '-o', 'LogLevel=ERROR', vm.name, '--', remote],
-    { stream: true, heartbeat: true },
-  );
+  return run('ssh', ['-F', sshConfig(), '-T', '-o', 'LogLevel=ERROR', vm.name, '--', remote], {
+    stream: !capture,
+    heartbeat: true,
+    detached,
+  });
+};
 
-  return exitCode;
+export const forwardPort = async (folder: string, port: number, run: DevvmRun = runDevvm) => {
+  await inFolder(folder, ['ports', 'add', String(port)], run);
 };

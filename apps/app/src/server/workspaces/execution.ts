@@ -31,7 +31,7 @@ const runsOnHost = (command: string, managed: ReadonlySet<string>) => {
     )
   ) {
     throw new Error(
-      'Run git, gh, jira and managed commands in separate shell calls from container commands, in code mode too.',
+      'Run git, gh, jira and managed commands in separate shell calls from commands for the worktree, in code mode too.',
     );
   }
 
@@ -47,7 +47,14 @@ export const prepareWorkspaceExecution = async (
   const owner = await readOwner(api, api.conversationId, context);
   const workspace = await api.snapshot(WorkspaceDoc, owner, context);
 
-  if (workspace?.mode !== 'container' || !workspace.workspace || !workspace.sourceRepo) return;
+  if (
+    workspace?.mode === 'host' ||
+    !workspace?.mode ||
+    !workspace.workspace ||
+    !workspace.sourceRepo
+  ) {
+    return;
+  }
 
   const root = await realpath(workspace.workspace).catch((error: unknown) => {
     if (isMissing(error)) return undefined;

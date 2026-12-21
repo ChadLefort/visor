@@ -103,12 +103,13 @@ const BrowserTabSchema = z.object({
   favicon: z.optional(z.string()),
 });
 
-export const WorkspaceRuntimeSchema = z.enum(['host', 'container']);
+export const WorkspaceRuntimeSchema = z.enum(['host', 'container', 'vm']);
 
 export type WorkspaceRuntime = z.infer<typeof WorkspaceRuntimeSchema>;
 
 export const WorkspaceRuntimeInputSchema = z.strictObject({
   workspaceRuntime: z.optional(WorkspaceRuntimeSchema),
+  vm: z.optional(z.string().check(z.startsWith('/'))),
 });
 
 const ItemLinkSchema = z.object({
@@ -223,6 +224,7 @@ export const TicketSchema = z.object({
   repository: z.optional(z.string()),
   workspace: z.optional(z.string()),
   workspaceRuntime: z.optional(WorkspaceRuntimeSchema),
+  vm: z.optional(z.string()),
   branch: z.optional(z.string()),
   services: z.optional(z.array(TicketServiceSchema)),
   phone: z.optional(z.array(TicketPhoneSchema)),

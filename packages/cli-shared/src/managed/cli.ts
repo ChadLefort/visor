@@ -46,6 +46,17 @@ const prepareWorkspace = async (provider: ManagedProvider, input: unknown) => {
 
   if (container) parsed.mode = 'container';
 
+  const { prepareVm, vmFolderOf } = await import('./vms/vm-workspace');
+  const inVm = await vmFolderOf(target).catch(() => undefined);
+
+  if (inVm && parsed.mode && parsed.mode !== 'vm') {
+    throw new ManagedError(
+      'This worktree was prepared in VM mode and stays that way. Prepare it in VM mode, or use another branch.',
+    );
+  }
+
+  if (inVm) parsed.mode = 'vm';
+
   if (parsed.mode === 'container' && !provider.container) {
     throw new ManagedError(
       `${provider.name} does not support container workspaces. Prepare a host worktree instead.`,
@@ -73,15 +84,26 @@ const prepareWorkspace = async (provider: ManagedProvider, input: unknown) => {
     await containerCommand(provider, result.workspace, 'prepare');
   }
 
+  if (parsed.mode === 'vm') {
+    const installed = await prepareVm(result.workspace, parsed.vm);
+
+    return { ...result, ...(installed ? { installed } : {}) };
+  }
+
   return result;
 };
 
 const startWorkspace = async (provider: ManagedProvider, input: unknown) => {
   const parsed = COMMANDS.start.parse(input);
-  const { containerCommand, isContainer } = await import('./containers/container');
-  const container = await isContainer(parsed.workspace);
 
-  const saved = container ? 'container' : 'host';
+  const [{ containerCommand, isContainer }, { vmFolderOf }] = await Promise.all([
+    import('./containers/container'),
+    import('./vms/vm-workspace'),
+  ]);
+
+  const container = await isContainer(parsed.workspace);
+  const inVm = !container && (await vmFolderOf(parsed.workspace)) !== undefined;
+  const saved = container ? 'container' : inVm ? 'vm' : 'host';
 
   if (parsed.mode && parsed.mode !== saved) {
     throw new ManagedError(
@@ -159,7 +181,13 @@ const stopWorkspace = async (
 
   const result = await stop(path, services);
 
-  return command === 'remove' ? { removed: true } : result;
+  if (command !== 'remove') return result;
+
+  const { removeOwnVm } = await import('./vms/vm-workspace');
+
+  await removeOwnVm(path);
+
+  return { removed: true };
 };
 
 const HostInputSchema = z.object({ host: z.optional(z.unknown()) });
@@ -199,6 +227,12 @@ const runManagedCommand = async (provider: ManagedProvider, command: Command, in
         throw new ManagedError("Phone mode isn't available for dev container worktrees yet.");
       }
 
+      const { vmFolderOf } = await import('./vms/vm-workspace');
+
+      if (await vmFolderOf(parsed.workspace)) {
+        throw new ManagedError("Phone mode isn't available for VM worktrees yet.");
+      }
+
       return phone(provider, parsed);
     }
     case 'stop':
@@ -207,6 +241,16 @@ const runManagedCommand = async (provider: ManagedProvider, command: Command, in
       return stopWorkspace(provider, command, input);
     case 'exec': {
       const parsed = COMMANDS.exec.parse(input);
+      const { vmFolderOf } = await import('./vms/vm-workspace');
+      const vm = await vmFolderOf(parsed.workspace);
+
+      if (vm) {
+        const { vmExec } = await import('../vms/devvm');
+        const cwd = join(parsed.workspace, parsed.cwd || '.');
+
+        return (await vmExec(vm, cwd, parsed.argv)).exitCode;
+      }
+
       const { containerExec } = await import('./containers/container');
 
       return containerExec(provider, parsed.workspace, parsed.argv, parsed.cwd || '.');

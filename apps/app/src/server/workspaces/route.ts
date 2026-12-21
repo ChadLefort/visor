@@ -17,6 +17,7 @@ export const createWorkspaceRoutes = (app: Application['workspaces']) =>
         await app.setWorkspaceRuntime(
           c.req.param('key'),
           c.req.valid('json').workspaceRuntime ?? 'host',
+          c.req.valid('json').vm,
           wantsImageRefs(c.req.raw.headers) ? { imageRefs: true } : undefined,
         ),
       ),

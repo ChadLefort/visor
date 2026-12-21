@@ -116,7 +116,7 @@ const ensureWorktree = async (workspace: string, input: ManagedRequest<'prepare'
 
     // A repo's checkout hooks run on the host, where one like `pnpm run clean` becomes a full host
     // install under pnpm 11. A container worktree sets itself up inside the container instead.
-    const hooks = input.mode === 'container' ? ['-c', 'core.hooksPath=/dev/null'] : [];
+    const hooks = input.mode === 'host' || !input.mode ? [] : ['-c', 'core.hooksPath=/dev/null'];
 
     await git(input.sourceRepo, [...hooks, 'worktree', 'add', ...args]);
   } else if ((await git(workspace, ['rev-parse', '--abbrev-ref', 'HEAD'])) !== input.branch) {
@@ -152,7 +152,8 @@ export const prepare = async (provider: ManagedProvider, input: ManagedRequest<'
   const copied = await copySetupFiles(input.sourceRepo, workspace, setupFiles);
 
   const installed =
-    input.mode !== 'container' && (created || !(await exists(join(workspace, 'node_modules'))))
+    (input.mode === 'host' || !input.mode) &&
+    (created || !(await exists(join(workspace, 'node_modules'))))
       ? await install(workspace)
       : undefined;
 

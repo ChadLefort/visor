@@ -77,7 +77,7 @@ test("a sandboxed chat's command goes to its VM through visor vm exec, with its 
   expect(printed.join('')).toContain('from the vm');
   expect(await request(record)).toEqual({
     args: 'vm exec',
-    input: { folder, cwd: join(folder, 'src'), argv: ['bash', '-lc', command] },
+    input: { folder, cwd: join(folder, 'src'), argv: ['bash', '-lc', command], detached: false },
   });
 });
 

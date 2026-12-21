@@ -30,6 +30,7 @@ const setWorkspaceRuntime = async (
   snapshot: SnapshotReader,
   key: string,
   mode: NonNullable<Ticket['workspaceRuntime']>,
+  vm: string | undefined,
   options?: SnapshotOptions,
 ) => {
   const conversation = await engine.conversationFor(key);
@@ -48,6 +49,10 @@ const setWorkspaceRuntime = async (
     }
 
     item.workspaceRuntime = mode;
+
+    if (mode === 'vm' && vm) item.vm = vm;
+    else delete item.vm;
+
     item.updatedAt = new Date().toISOString();
   }, context);
 
@@ -93,8 +98,9 @@ export const createWorkspaceActions = (
   setWorkspaceRuntime: (
     key: string,
     mode: NonNullable<Ticket['workspaceRuntime']>,
+    vm?: string,
     options?: SnapshotOptions,
-  ) => setWorkspaceRuntime(core, snapshot, key, mode, options),
+  ) => setWorkspaceRuntime(core, snapshot, key, mode, vm, options),
   phone: async (key: string, service: string, signal: AbortSignal, options?: SnapshotOptions) => {
     const conversation = await core.engine.conversationFor(key);
 

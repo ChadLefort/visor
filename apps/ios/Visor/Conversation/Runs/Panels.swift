@@ -305,7 +305,7 @@ struct TicketDetailsView: View {
 
         detail("Project", ticket.repository.map { URL(fileURLWithPath: $0).lastPathComponent })
         detail("Branch", ticket.branch, mono: true, color: Palette.cyan)
-        detail("Runtime", ticket.workspaceRuntime.map { $0 == WorkspaceRuntime.host.rawValue ? "Host" : "Container" })
+        detail("Runtime", ticket.workspaceRuntime.map(WorkspaceRuntime.label))
 
       }
 

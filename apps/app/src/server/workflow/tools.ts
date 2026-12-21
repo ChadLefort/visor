@@ -230,6 +230,11 @@ const workspaceReport = (
           'Shell commands run in the dev container. Use relative paths and run git, gh, jira and the managed commands below in separate shell calls on the host, in code mode too.',
         ]
       : []),
+    ...(prepared.mode === 'vm'
+      ? [
+          'Shell commands run in a Linux VM that sees the worktree at the same path. Run git, gh, jira and the managed commands below in separate shell calls, which Visor runs on the host, in code mode too.',
+        ]
+      : []),
     ...running,
     `Host CLI path (checkout-built or bundled, not PATH; shown as JSON, not shell syntax): ${JSON.stringify(executable)}`,
     "Manage only this workspace's managed services. Never kill arbitrary ports or touch another workspace's services unless the owner asks you to. Call `prepare_workspace` once for setup; calling it again can stop and start services and reassign their ports.",
@@ -247,6 +252,8 @@ const workspaceReport = (
   ].join('\n');
 };
 
+const RUNTIME_NAMES = { host: 'the host', container: 'a dev container', vm: 'a VM' } as const;
+
 // The owner asked for a runtime in words rather than in the app; it's theirs until a worktree exists.
 const chooseRuntime = (api: ToolExecutionApi, runtime: WorkspaceRuntime, context: Context) =>
   api.commit(async (tx) => {
@@ -257,7 +264,7 @@ const chooseRuntime = (api: ToolExecutionApi, runtime: WorkspaceRuntime, context
     // A claim without a branch is a prepare that never finished, not a worktree.
     if (workspace.workspace && workspace.branch && current !== runtime) {
       throw new Error(
-        `This worktree already runs on ${current === 'host' ? 'the host' : 'a dev container'}; its runtime is fixed once it exists.`,
+        `This worktree already runs on ${RUNTIME_NAMES[current]}; its runtime is fixed once it exists.`,
       );
     }
 
@@ -289,7 +296,7 @@ const prepareWorkspaceTool = (workspaces: () => Workspaces, readWorkflows: ReadW
     parameters: obj({
       branch: str({ pattern: BRANCH_NAME.source }),
       services: arr(str({ maxLength: 60 }), { maxItems: 10 }),
-      runtime: opt(StringEnum(['host', 'container'] as const)),
+      runtime: opt(StringEnum(['host', 'container', 'vm'] as const)),
     }),
     execute: async (args, api, context) => {
       await refuseSubagent(api, api.conversationId, 'prepare_workspace', context);

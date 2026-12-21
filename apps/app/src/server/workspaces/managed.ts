@@ -45,7 +45,7 @@ const endpoints = (
       service,
       origin,
       ...(kind ? { kind } : {}),
-      ...(mode === 'host' && new URL(origin).hostname.endsWith('.localhost')
+      ...(mode !== 'container' && new URL(origin).hostname.endsWith('.localhost')
         ? { local: `http://localhost:${port}` }
         : {}),
     };
@@ -162,7 +162,9 @@ const startServices = async (state: ManagedState, owner: ConversationId, context
 
   const cli = cliFor(options, doc.sourceRepo);
   const mode = doc.mode ?? 'host';
-  const ports = mode === 'host' ? { portRange: (await options.settings()).managedPortRange } : {};
+
+  const ports =
+    mode !== 'container' ? { portRange: (await options.settings()).managedPortRange } : {};
 
   state.started.add(owner);
 
@@ -287,7 +289,7 @@ const removeUnfinished = async (
   }
 
   const cli = cliFor(options, claimed.sourceRepo);
-  const action = claimed.mode === 'container' ? cli.remove : cli.stop;
+  const action = claimed.mode && claimed.mode !== 'host' ? cli.remove : cli.stop;
 
   try {
     await action(claimed.workspace, context.abortSignal);
@@ -346,6 +348,7 @@ const prepareInput = async (
       // A worktree that's already checked out keeps the name its dev servers answer at.
       host: checkedOut ? undefined : ticketHost(item),
       mode,
+      ...(mode === 'vm' && item.vm ? { vm: item.vm } : {}),
     };
   }, context);
 };
@@ -357,7 +360,7 @@ const abandon = async (
   error: unknown,
   context: Context,
 ): Promise<never> => {
-  if (input.mode === 'container') {
+  if (input.mode !== 'host') {
     const workspace = join(input.root, input.name);
     const cli = cliFor(state.options, input.sourceRepo);
 
@@ -389,7 +392,7 @@ const createWorktree = async (
   const mode = input.mode;
 
   // Prepare can start infrastructure before returning, so even a failed prepare needs cleanup.
-  if (mode === 'container') state.started.add(owner);
+  if (mode !== 'host') state.started.add(owner);
 
   progress('Creating the worktree and installing dependencies');
 
@@ -443,9 +446,9 @@ const prepare = async (
   if (moving && live) {
     await refuseHeld(state.options, owner, checkedOut, request.branch, context);
 
-    if (existing?.mode === 'container') {
+    if (existing?.mode && existing.mode !== 'host') {
       throw new ManagedError(
-        `This conversation's worktree runs in a dev container, so it can't move to ${checkedOut}. Remove it first.`,
+        `This conversation's worktree runs in a ${existing.mode === 'vm' ? 'VM' : 'dev container'}, so it can't move to ${checkedOut}. Remove it first.`,
       );
     }
 
@@ -511,7 +514,7 @@ const stopServices = async (
   context: Context,
 ) => {
   const cli = cliFor(state.options, doc.sourceRepo);
-  const action = remove && doc.mode === 'container' ? cli.remove : cli.stop;
+  const action = remove && doc.mode && doc.mode !== 'host' ? cli.remove : cli.stop;
 
   try {
     await action(doc.workspace, context.abortSignal);

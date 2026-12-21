@@ -8,19 +8,23 @@ import { toast } from '@visor/ui/toasts/toast';
 import { conversation, keyed } from '~/web/data/conversations';
 import { snapshotKey } from '~/web/data/query-keys';
 import { refreshDashboard } from '~/web/data/update-dashboard';
+import { VmPicker } from '~/web/vms/VmPicker';
 
+import { runtimeLabel } from './workspace-runtimes';
 import { WorkspaceRuntimeChoice } from './WorkspaceRuntimeChoice';
+
+type RuntimeChange = { workspaceRuntime: NonNullable<Ticket['workspaceRuntime']>; vm?: string };
 
 export const TicketRuntime: React.FC<{ ticket: Ticket }> = ({ ticket }) => {
   const client = useQueryClient();
 
   const change = useMutation({
-    mutationFn: (workspaceRuntime: NonNullable<Ticket['workspaceRuntime']>) =>
+    mutationFn: ({ workspaceRuntime, vm }: RuntimeChange) =>
       call(
         conversation['workspace-runtime'].$post(
           {
             ...keyed(ticket.key),
-            json: { workspaceRuntime },
+            json: { workspaceRuntime, ...(vm ? { vm } : {}) },
           },
           { init: { headers: IMAGE_REFS_HEADERS } },
         ),
@@ -35,13 +39,22 @@ export const TicketRuntime: React.FC<{ ticket: Ticket }> = ({ ticket }) => {
     <div className="context-property">
       <span>Runtime</span>
       {isChat(ticket) && !ticket.workspace ? (
-        <WorkspaceRuntimeChoice
-          value={ticket.workspaceRuntime ?? 'host'}
-          onChange={(mode) => change.mutate(mode)}
-          isDisabled={change.isPending}
-        />
+        <>
+          <WorkspaceRuntimeChoice
+            value={ticket.workspaceRuntime ?? 'host'}
+            onChange={(workspaceRuntime) => change.mutate({ workspaceRuntime })}
+            isDisabled={change.isPending}
+          />
+          {ticket.workspaceRuntime === 'vm' && (
+            <VmPicker
+              value={ticket.vm}
+              onChange={(vm) => change.mutate({ workspaceRuntime: 'vm', ...(vm ? { vm } : {}) })}
+              isDisabled={change.isPending}
+            />
+          )}
+        </>
       ) : (
-        <span>{ticket.workspaceRuntime === 'container' ? 'Dev container' : 'Host'}</span>
+        <span>{runtimeLabel(ticket.workspaceRuntime)}</span>
       )}
     </div>
   );

@@ -47,7 +47,15 @@ struct TicketKindRules: Decodable, Sendable {
 }
 
 public enum WorkspaceRuntime: String, Sendable, CaseIterable {
-  case host, container
+  case host, container, vm
+
+  public static func label(_ raw: String) -> String {
+    switch Self(rawValue: raw) {
+    case .container: "Container"
+    case .vm: "VM"
+    default: "Host"
+    }
+  }
 }
 
 /// How staged work moves on; an unknown mode reads as manual, which never skips a decision.

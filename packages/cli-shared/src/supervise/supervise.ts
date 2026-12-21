@@ -40,7 +40,12 @@ wait "$group"
 exit $?
 `;
 
-export type SuperviseOptions = { input?: string; stream?: boolean; heartbeat?: boolean };
+export type SuperviseOptions = {
+  input?: string;
+  stream?: boolean;
+  heartbeat?: boolean;
+  detached?: boolean;
+};
 
 export const forwardSignals = (child: ResultPromise, options: SuperviseOptions) => {
   let heartbeat: ReturnType<typeof setInterval> | undefined;
@@ -67,7 +72,7 @@ export const forwardSignals = (child: ResultPromise, options: SuperviseOptions) 
     child.stdin?.on('error', () => clearInterval(heartbeat));
     child.stdin?.write(`${Buffer.from(options.input ?? '').toString('base64')}\n`);
     heartbeat = setInterval(() => {
-      if (process.ppid !== parent) return terminate();
+      if (!options.detached && process.ppid !== parent) return terminate();
 
       if (!child.stdin?.writableNeedDrain) child.stdin?.write('\n');
     }, 500);

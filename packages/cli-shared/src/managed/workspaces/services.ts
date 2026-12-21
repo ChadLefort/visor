@@ -42,6 +42,7 @@ import {
   writeRoutes,
 } from '../proxy/proxy';
 import type { ProxyProbe, Routing } from '../proxy/proxy';
+import { vmFolderOf, vmLaunch } from '../vms/vm-workspace';
 import { workspaceFiles } from '../workspace-files';
 import type { WorkspaceFiles } from '../workspace-files';
 
@@ -397,13 +398,23 @@ const launchServices = async (
   onRecord?: () => Promise<void>,
 ) => {
   const byService = new Map(endpoints.map((endpoint) => [endpoint.service, endpoint]));
+  const vm = await vmFolderOf(workspace);
 
   for (const launch of launches) {
     const endpoint = byService.get(launch.service);
 
     if (!endpoint) throw new ManagedError(`No port for ${launch.service}.`);
 
-    const { pid } = spawnService(system, launch, workspace, endpoint, files);
+    const started = vm
+      ? {
+          ...launch,
+          ...(await vmLaunch(vm, launch, endpoint.port, launch.cwd ?? workspace)),
+          env: {},
+          cwd: workspace,
+        }
+      : launch;
+
+    const { pid } = spawnService(system, started, workspace, endpoint, files);
 
     if (!pid) throw new ManagedError(`${launch.service} did not start.`);
 

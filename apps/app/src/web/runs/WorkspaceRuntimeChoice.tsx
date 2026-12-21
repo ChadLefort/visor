@@ -2,9 +2,10 @@ import type { WorkspaceRuntime } from '@visor/shared/chats/ticket';
 import { objectKeys } from '@visor/shared/object-keys';
 import { IconButton } from '@visor/ui/controls/controls';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
-import { ChevronDown, Container, Laptop } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { Button, Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
+
+import { RUNTIMES } from './workspace-runtimes';
 
 type WorkspaceRuntimeChoiceProps = {
   value: WorkspaceRuntime;
@@ -12,16 +13,6 @@ type WorkspaceRuntimeChoiceProps = {
   isDisabled?: boolean;
   compact?: boolean;
 };
-
-const RUNTIMES: Record<WorkspaceRuntime, { label: string; description: string; icon: LucideIcon }> =
-  {
-    host: { label: 'Host', description: 'Runs on this Mac', icon: Laptop },
-    container: {
-      label: 'Dev container',
-      description: 'Its own Docker stack and database',
-      icon: Container,
-    },
-  };
 
 export const WorkspaceRuntimeChoice: React.FC<WorkspaceRuntimeChoiceProps> = ({
   value,
@@ -60,7 +51,7 @@ export const WorkspaceRuntimeChoice: React.FC<WorkspaceRuntimeChoiceProps> = ({
           disallowEmptySelection
           selectedKeys={[value]}
           onAction={(key) => {
-            if (key === 'host' || key === 'container') onChange(key);
+            if (key === 'host' || key === 'container' || key === 'vm') onChange(key);
           }}
         >
           {objectKeys(RUNTIMES).map((id) => {

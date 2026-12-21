@@ -8,7 +8,7 @@ import {
 } from './managed-services';
 
 const absolute = z.string().check(z.startsWith('/'));
-const mode = z.optional(z.enum(['host', 'container']));
+const mode = z.optional(z.enum(['host', 'container', 'vm']));
 const workspace = z.object({ workspace: absolute });
 
 // POSIX worktrees run on macOS and Linux; reject traversal without a Node dependency.
@@ -38,6 +38,7 @@ export const ManagedRequests = {
     name: z.string().check(z.regex(/^[\w.-]+$/)),
     branch: z.string().check(z.regex(/^[\w./-]+$/)),
     setupFiles: z._default(z.array(z.string()), []),
+    vm: z.optional(absolute),
   }),
   start: z.extend(workspace, {
     mode,

@@ -1,17 +1,28 @@
-import { VmCreateSchema } from '@visor/shared/vms/vm-protocol';
-import type { Vm } from '@visor/shared/vms/vm-protocol';
+import { VM_ACTIONS, VmCreateSchema } from '@visor/shared/vms/vm-protocol';
+import type { Vm, VmAction } from '@visor/shared/vms/vm-protocol';
 import { Hono } from 'hono';
+import * as z from 'zod';
 import type * as zm from 'zod/mini';
 
-import { jsonBody, stillSignedIn } from '~/lib/http/middleware.server';
+import { jsonBody, paramOf, stillSignedIn } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
+import { json } from '~/lib/http/response.server';
+
+import type { actOnVm } from './vm-cli';
 
 export type Vms = {
   list: () => Promise<Vm[]>;
   create: (input: zm.infer<typeof VmCreateSchema>) => Promise<Vm>;
+  act: (action: VmAction, folder: string) => ReturnType<typeof actOnVm>;
 };
 
 const signedIn = stillSignedIn('Sign in to manage VMs.');
+
+const action = paramOf(z.object({ action: z.enum(VM_ACTIONS) }), () =>
+  json(404, { error: 'VM endpoint not found.' }),
+);
+
+const FolderSchema = z.object({ folder: z.string().startsWith('/') });
 
 export const createVmRoutes = (vms: Vms) =>
   new Hono<ApiEnv>()
@@ -24,6 +35,13 @@ export const createVmRoutes = (vms: Vms) =>
       }),
       signedIn,
       async (c) => c.json(await vms.create(c.req.valid('json')), 201),
+    )
+    .post(
+      '/:action',
+      action,
+      jsonBody(FolderSchema, { message: "Name the VM's folder." }),
+      signedIn,
+      async (c) => c.json(await vms.act(c.req.valid('param').action, c.req.valid('json').folder)),
     );
 
 export type VmsApp = ReturnType<typeof createVmRoutes>;

@@ -9,13 +9,6 @@ import type { CliProviders } from '../managed/client';
 import type { CliConfig } from './config';
 import type { CommandContext } from './program';
 
-/**
- * This visor as a command another shell can run: the compiled binary itself, or Bun on the entry it
- * runs from in a checkout. Never a `visor` found on PATH.
- */
-export const visorCommand = () =>
-  Bun.main.startsWith('/$bunfs/') ? [process.execPath] : [process.execPath, Bun.main];
-
 export type VisorCli<Config extends CliConfig> = {
   id: string;
   name?: string;
