@@ -7,22 +7,24 @@ description: What agents can use in Visor, how the sandbox and workflow guard li
 
 Ordinary conversations run without a sandbox, like the Pi CLI. A chat works in its project, its worktree, or a directory you pick. Only you choose that directory, and Visor blocks your home directory, system directories, and hidden directories like `~/.ssh`. See [starting a chat where it works](/docs/using/conversations/#start-a-chat-where-it-works).
 
-Turn on **Run in a sandbox** on a cron when it reads untrusted content such as email, web pages, or issue comments. Sandboxed commands run under bubblewrap on Linux or `sandbox-exec` on macOS, and file and code search tools enforce the same blocked paths. Linux packages recommend bubblewrap for apt and dnf; on Arch, run `pacman -S bubblewrap`.
+Pick a VM under **Run in a VM** on a cron when it reads untrusted content such as email, web pages, or issue comments. Its commands then run in a [devvm](https://devvm.dev) virtual machine instead of on your computer, and its file and code search tools enforce the blocked paths below. Choose a VM you already have or make a new one; several crons can share one. Visor makes new VMs in its profile's `vms` folder, on devvm's allowlist network.
+
+VMs need devvm, which runs on Macs with Apple silicon and on Linux with KVM. Install it with `brew install devvmhq/tap/devvm` or devvm's install script. Your own devvm layers, such as one with your shell setup, apply to the VMs Visor makes.
 
 ### When to use it, and when not
 
-Turn the sandbox on for jobs that read external text like mail, web pages, feeds, or issue comments. Prompt injection in external text can try to steer the agent, and the sandbox limits what a steered agent can read or modify.
+Use a VM for jobs that read external text like mail, web pages, feeds, or issue comments. Prompt injection in external text can try to steer the agent, and the VM limits what a steered agent's commands can reach.
 
-Leave the sandbox off for jobs that must act as you, including pushing branches, opening pull requests, publishing packages, SSHing to servers, installing tools, or updating macOS. The sandbox removes those capabilities without an override switch.
+Leave it off for jobs that must act as you, including pushing branches, opening pull requests, publishing packages, SSHing to servers, installing tools, or updating macOS. A VM has none of your logins, with no override switch.
 
 ### What a sandboxed chat can still do
 
-- Search the web, read pages, and use the network from shell commands.
-- Read and write files in its chat directory, your projects, and most of your home directory.
-- Run local commands such as `git` status, diffs, commits, and clones of public repositories.
-- Run your scripts via `run_script`. Scripts run outside the sandbox with their own secrets.
+- Search the web and read pages with Visor's tools, and use the network from commands as far as the VM's devvm network tier allows.
+- Run commands in its VM, which sees only the VM's folder, at the same path as on your computer.
+- Read and write files through its file tools in its chat directory, your projects, and most of your home directory.
+- Run your scripts via `run_script`. Scripts run on your computer with their own secrets.
 - Use Home Assistant and Google Workspace for the bot's own mail, calendar, tasks, and contacts, without file access.
-- Read memory, start chats, and save crons. Any chat it starts or cron it saves is also sandboxed.
+- Read memory, start chats, and save crons. Any chat it starts or cron it saves is sandboxed in the same VM.
 
 ### What it can't read
 
@@ -36,41 +38,26 @@ Leave the sandbox off for jobs that must act as you, including pushing branches,
 
 ### What it can't sign in with
 
-A sandboxed chat has no credentials to push or publish as you:
-
-- GitHub and GitLab CLI logins in `~/.config/gh`, `~/.config/hub` and `~/.config/glab-cli`, so `gh` runs signed out.
-- SSH keys and agents, including `~/.ssh`, the SSH agent, and the 1Password agent on macOS.
-- Signing keys in `~/.gnupg`.
-- Git credentials in `~/.git-credentials` and `~/.netrc`, the credential cache, and the macOS Keychain, which also covers Keychain-only logins like Claude Code's.
-- Package registries and cloud logins, including `~/.npmrc`, `~/.yarnrc.yml`, `~/.pypirc`, Cargo, RubyGems, `~/.docker/config.json`, `~/.aws`, `~/.azure`, `~/.config/gcloud`, `~/.kube`, Terraform, and the 1Password CLI.
-- Linux desktop session bus and keyring sockets.
-
-Commands like `git push`, `gh pr create`, `npm publish`, and `ssh` fail as if you never signed in. Tokens stored inside a project's `.git/config` or `.env` are not hidden because they belong to the project.
+Its commands run in the VM, which holds none of your logins: no GitHub or GitLab CLI login, SSH keys or agent, signing keys, Git credentials, Keychain, package registry or cloud logins. Commands like `git push`, `gh pr create`, `npm publish`, and `ssh` fail as if you never signed in. Tokens stored inside the VM folder's own `.git/config` or `.env` are not hidden because they belong to that folder.
 
 ### What it can't change
 
-Files that run automatically outside the sandbox open read-only. That includes shell startup files, Git and Bun config, the Antigravity server, login items, command directories like Homebrew, your scripts, memory, and Pi settings. Sandboxed chats cannot install tools with Homebrew or edit `.zshrc`.
-
-Sandboxed commands also cannot rename, delete, or replace parent directories of protected paths, including your home directory and `~/.config`. Other files inside them stay writable.
+Its file tools open files that run automatically on your computer read-only. That includes shell startup files, Git and Bun config, the Antigravity server, login items, command directories like Homebrew, your scripts, memory, and Pi settings.
 
 Sandboxed chats lose host-acting tools. They cannot write memory, prepare workspaces or services, control browser tabs or devices, delete crons they could not have created, or use Google Drive, attachments, or file operations in Google Workspace.
 
 ### What the sandbox doesn't do
 
-The sandbox protects only the listed paths. Other files in your home directory stay readable, and outbound network access stays open, so a steered agent could still exfiltrate readable files or use your scripts, Home Assistant, and bot mail.
+The file tools protect only the listed paths. Other files in your home directory stay readable through them, so a steered agent could still read them or use your scripts, Home Assistant, and bot mail. Its commands can change anything in the VM's folder, which is mounted read and write.
 
-Platform limits:
-
-- **Local ports.** macOS blocks the DevTools ports and Visor's own port. Bubblewrap on Linux cannot block individual ports, so Linux sandboxed commands can reach configured Chrome DevTools ports and Visor's port. Visor's port still asks for a sign-in or an [MCP token](#visor-as-an-mcp-server), and a sandboxed command can read neither.
-- **Missing or symlinked dotfiles on Linux.** Bubblewrap protects existing files, not paths that do not exist yet. A command on Linux could create a missing `~/.zshenv` or replace a symlinked dotfile, though the symlink target stays read-only. macOS blocks both.
-- **Root and setuid Linux.** When Visor runs as root on Linux or bubblewrap is setuid, sandboxed commands get an isolated PID namespace, so background jobs exit with the command, and drop root privileges. They cannot `chown`, write files owned by other users, bind ports below 1024, or run `apt-get` or `ping`. If a container blocks PID namespaces, sandboxed commands fail closed instead of running unconfined.
-- **Antigravity models.** Refused in sandboxed chats because Antigravity's built-in file and shell tools run locally on the host inside the Antigravity ACP server outside Visor's sandbox.
+- **Antigravity models.** Refused in sandboxed chats because Antigravity's built-in file and shell tools run on your computer inside the Antigravity ACP server, outside the VM.
+- **Memory reviews.** They run sandboxed without a VM, so they read with file tools and run no commands.
 
 ### Failure and inheritance rules
 
-Sandboxed chats stay sandboxed. Their `cron` tool cannot disable sandboxing on a cron, and any cron or chat they create inherits the sandbox.
+Sandboxed chats stay sandboxed. Their `cron` tool cannot take a cron out of its VM, and any cron or chat they create inherits the sandbox and the VM.
 
-If bubblewrap is unavailable on Linux, sandboxed chats refuse all commands rather than running unconfined, and the cron editor flags this. On macOS, launchd blocks loading jobs from a sandboxed process, so `brew services restart` can stop a service and fail to restart it. Leave sandboxing off for machine-maintenance crons.
+A sandboxed chat without a VM, such as a cron saved before VMs, refuses all commands rather than running them on your computer. Pick a VM for its cron to give it commands again. Without devvm, the cron editor says so.
 
 ## Workflow guard
 

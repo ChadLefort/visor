@@ -7,7 +7,7 @@ import type { CliInUse } from '~/server/cli/executable';
 export type InstalledTools = {
   gh: boolean;
   cli: CliCapability[];
-  sandbox: boolean;
+  vm: boolean;
   visor: { inUse: CliInUse; capabilities: CliCapabilities };
 };
 

@@ -57,4 +57,4 @@ You can move a general chat into a project or convert staged work into a plain c
 - Workflow agents never merge pull requests, push to the default branch or deploy. In Jira they only transition tickets (by default at Publish and Babysit). For any other Jira change, like a comment or a new ticket, the agent asks you with the exact command, and Visor runs it once if you choose **Allow**.
 - Setting dates, linking context or completing todos never starts agent work; agents start only from Start, Send, Run now or an enabled schedule.
 - Staged work without a project runs read-only outside your projects and ends after Research.
-- Normal conversations run unsandboxed (like Pi in a terminal). Scheduled crons can opt into sandboxing, and memory reviews always run sandboxed ([agent tools and sandboxing](/docs/using/agent-tools/#sandbox)).
+- Normal conversations run unsandboxed (like Pi in a terminal). Scheduled crons can run sandboxed in a VM, and memory reviews always run sandboxed ([agent tools and sandboxing](/docs/using/agent-tools/#sandbox)).

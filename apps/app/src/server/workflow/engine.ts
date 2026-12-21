@@ -127,6 +127,7 @@ type Admission = {
   /** Its first message is text the owner didn't write, so nothing in it is read, comment ids too. */
   literal?: true;
   sandboxed?: true;
+  vm?: string;
   unattended?: true;
   readOnly?: string[];
 };

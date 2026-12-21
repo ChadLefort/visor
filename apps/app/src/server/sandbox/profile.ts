@@ -1,8 +1,5 @@
 import { delimiter, dirname, join } from 'node:path';
 
-import { isLoopbackHost } from '@visor/shared/network';
-
-import { DESKTOP_ENDPOINT } from '~/server/browser/desktop';
 import { namedCli } from '~/server/cli/executable';
 import { profilePaths } from '~/server/database/profile-paths';
 import { searchPath } from '~/server/processes/search-path';
@@ -53,25 +50,3 @@ export const profileRules = (
     }),
   ];
 };
-
-const address = (endpoint: string) => {
-  const url = URL.parse(endpoint);
-
-  if (!url?.port) return [];
-
-  return [`${isLoopbackHost(url.hostname) ? 'localhost' : '*'}:${url.port}`];
-};
-
-/**
- * The addresses a sandboxed command is kept from. The DevTools of the desktop app's browser pane
- * and of a configured Chrome ask nobody who is calling, and whoever reaches one drives that
- * browser. Visor's own port asks for a sign-in or a token, and a sandboxed command has no business
- * trying either, at this machine's loopback or its LAN address.
- */
-export const blockedAddresses = (config: Pick<Config, 'chromeEndpoint' | 'port'>) => [
-  ...new Set([
-    ...address(DESKTOP_ENDPOINT),
-    ...(config.chromeEndpoint ? address(config.chromeEndpoint) : []),
-    `*:${config.port}`,
-  ]),
-];

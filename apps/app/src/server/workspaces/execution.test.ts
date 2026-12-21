@@ -96,7 +96,6 @@ test('bash streams managed exec output, preserves its exit code and quotes JSON 
 
   const tool = createSandboxedCodingTools({
     rules: [],
-    sandbox: null,
     prepareWorkspace: prepareWorkspaceExecution,
   }).tools!.find((tool) => tool.name === 'bash')!;
 
@@ -212,7 +211,6 @@ test.each([true, false])(
 
     const tool = createSandboxedCodingTools({
       rules: [],
-      sandbox: null,
       prepareWorkspace: prepareWorkspaceExecution,
     }).tools!.find((tool) => tool.name === 'bash')!;
 
@@ -309,7 +307,6 @@ test('a stopped container reports exec exit 2 without falling back to the host',
 
   const tool = createSandboxedCodingTools({
     rules: [],
-    sandbox: null,
     prepareWorkspace: prepareWorkspaceExecution,
   }).tools!.find((tool) => tool.name === 'bash')!;
 
@@ -334,7 +331,6 @@ test('cancelling bash cancels the managed exec invocation through its existing e
 
   const tool = createSandboxedCodingTools({
     rules: [],
-    sandbox: null,
     prepareWorkspace: prepareWorkspaceExecution,
   }).tools!.find((tool) => tool.name === 'bash')!;
 

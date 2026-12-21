@@ -100,6 +100,8 @@ const SaveSchema = z.strictObject({
 
 type Fields = Omit<z.infer<typeof SaveSchema>, 'id'>;
 
+type Confinement = { sandboxed: boolean; vm?: string };
+
 const CronSchema = z.strictObject({
   action: z.enum(objectKeys(TOOL_CATALOG.cron.actions)),
   ...SaveSchema.shape,
@@ -123,7 +125,7 @@ const schema = <T extends z.ZodMiniType>(type: T) => z.toJSONSchema(type) as Sch
 const merged = (
   current: Partial<Cron>,
   { discord, script, scriptTimeoutMinutes, project, reuseChat, ...rest }: Fields,
-  sandboxed: boolean,
+  { sandboxed, vm }: Confinement,
 ) => ({
   name: current.name,
   prompt: current.prompt,
@@ -134,6 +136,7 @@ const merged = (
   context: current.context,
   keepFinishedRuns: current.keepFinishedRuns,
   ...(current.sandboxed || sandboxed ? { sandboxed: true } : {}),
+  ...((current.vm ?? vm) ? { vm: current.vm ?? vm } : {}),
   enabled: current.enabled ?? true,
   script: script === undefined ? current.script : (script ?? undefined),
   scriptTimeoutMinutes:
@@ -157,11 +160,13 @@ type Act = (
 
 const save: Act = async (crons, { action: _action, id, ...fields }, api, context) => {
   // A sandboxed chat's crons work in the sandbox too, so it can't schedule its way out.
-  const sandboxed = await sandboxedConversation(api, context);
+  const { item } = await readOwnedItem(api, api.conversationId, context);
+  const sandboxed = item?.sandboxed === true;
+  const confinement = { sandboxed, ...(sandboxed && item?.vm ? { vm: item.vm } : {}) };
 
   if (!id) {
     return cronLines(
-      await crons.createCron(parseCronInput(merged({}, fields, sandboxed)), undefined, {
+      await crons.createCron(parseCronInput(merged({}, fields, confinement)), undefined, {
         sandboxed,
       }),
     );
@@ -180,7 +185,7 @@ const save: Act = async (crons, { action: _action, id, ...fields }, api, context
   return cronLines(
     await crons.editCron(
       id,
-      parseCronEdit({ ...merged(current, fields, sandboxed), revision: current.revision }),
+      parseCronEdit({ ...merged(current, fields, confinement), revision: current.revision }),
       { sandboxed },
     ),
   );

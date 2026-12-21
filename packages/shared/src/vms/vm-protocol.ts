@@ -23,6 +23,11 @@ export const VmRequests = {
   }),
 };
 
+export const VmCreateSchema = z.object({
+  name: z.string().check(z.regex(/^[a-z0-9][a-z0-9-]{0,39}$/)),
+  network: z._default(VmNetworkSchema, 'allowlist'),
+});
+
 export type VmCommand = keyof typeof VmRequests;
 
 export const VmResults = {

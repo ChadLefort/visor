@@ -34,12 +34,12 @@ import {
 } from 'react-aria-components';
 
 import { useDashboardPart } from '~/web/data/dashboard';
-import { useInstalledTools } from '~/web/data/installed-tools';
 import { RepositoryPicker } from '~/web/repositories/RepositoryPicker';
 import { ModelField } from '~/web/runs/model/ModelField';
 import { draftSave } from '~/web/shared/markdown-editor/editor-save';
 import { LazyMarkdownEditor } from '~/web/shared/markdown-editor/LazyMarkdownEditor';
 import { browserTimeZone } from '~/web/shared/time-zone';
+import { VmField } from '~/web/vms/VmField';
 
 import { CronContext } from './CronContext';
 import { DeleteCron } from './DeleteCron';
@@ -71,7 +71,7 @@ type CronDraft = Pick<CronInput, 'name' | 'prompt' | 'project' | 'enabled' | 'sc
   scriptTimeoutMinutes: number;
   discord: CronDiscordTarget;
   fast: boolean;
-  sandboxed: boolean;
+  vm: string | undefined;
   keepFinishedRuns: boolean;
   reuseChat: RunsChoice;
   schedule: ScheduleDraft;
@@ -91,7 +91,7 @@ const initialDraft = (
   scriptTimeoutMinutes: cron?.scriptTimeoutMinutes ?? SCRIPT_TIMEOUT_MINUTES,
   model: cron?.model,
   fast: cron?.fast ?? false,
-  sandboxed: cron?.sandboxed ?? false,
+  vm: cron?.vm,
   keepFinishedRuns: cron?.keepFinishedRuns ?? false,
   reuseChat: cron?.reuseChat ?? 'new',
   schedule: draftFromSchedule(cron?.schedule ?? template?.schedule, timeZone),
@@ -148,7 +148,7 @@ const cronInput = (draft: CronDraft, schedule: CronSchedule, timeZone: string) =
     : {}),
   ...(draft.model ? { model: draft.model } : {}),
   ...(draft.fast ? { fast: true } : {}),
-  ...(draft.sandboxed ? { sandboxed: true } : {}),
+  ...(draft.vm ? { sandboxed: true, vm: draft.vm } : {}),
   ...(draft.keepFinishedRuns ? { keepFinishedRuns: true } : {}),
   ...(draft.reuseChat === 'new' ? {} : { reuseChat: draft.reuseChat }),
   enabled: draft.enabled,
@@ -397,20 +397,6 @@ const RunsField: FC<RunsFieldProps> = ({ value, onChange, isDisabled }) => (
   </RadioGroup>
 );
 
-const SandboxHint: FC = () => {
-  const tools = useInstalledTools();
-
-  if (tools?.sandbox !== false) return null;
-
-  return (
-    <p className="cron-hint" role="status">
-      This machine has no working sandbox, so a sandboxed run&apos;s commands won&apos;t run.
-      Install bubblewrap: <code>sudo apt install bubblewrap</code>,{' '}
-      <code>sudo dnf install bubblewrap</code> or <code>sudo pacman -S bubblewrap</code>.
-    </p>
-  );
-};
-
 type ToggleFieldProps = {
   label: string;
   isSelected: boolean;
@@ -466,23 +452,9 @@ const CronSchedulePanel: FC<CronDraftProps> = ({ draft }) => {
           />
         )}
       </form.Field>
-      <form.Field name="sandboxed">
+      <form.Field name="vm">
         {(field) => (
-          <>
-            <ToggleField
-              label="Run in a sandbox"
-              isSelected={field.state.value}
-              onChange={field.handleChange}
-              isDisabled={pending}
-            />
-            {field.state.value && (
-              <p className="cron-hint">
-                It can use the web and your files, but can&apos;t sign in as you: no pushing, pull
-                requests, SSH or publishing. Leave it off for a job that needs those.
-              </p>
-            )}
-            {field.state.value && <SandboxHint />}
-          </>
+          <VmField value={field.state.value} onChange={field.handleChange} isDisabled={pending} />
         )}
       </form.Field>
       <form.Field name="keepFinishedRuns">

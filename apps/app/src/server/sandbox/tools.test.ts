@@ -32,7 +32,7 @@ const setup = async () => {
   await writeFile(join(root, 'secret', 'token.txt'), 'secret token');
 
   const rules: SandboxRule[] = [{ path: join(root, 'secret'), access: 'hidden' }];
-  const tools = createSandboxedCodingTools({ rules, sandbox: null }).tools ?? [];
+  const tools = createSandboxedCodingTools({ rules }).tools ?? [];
 
   const failure = async (name: string, args: Record<string, unknown>, sandboxed = true) => {
     const api = {
@@ -141,7 +141,7 @@ test("no chat writes another program's own files, like Antigravity's runtime, sa
   directories.push(root);
 
   const rules: SandboxRule[] = [{ path: runtime, access: 'read', owned: true }];
-  const tools = createSandboxedCodingTools({ rules, sandbox: null }).tools ?? [];
+  const tools = createSandboxedCodingTools({ rules }).tools ?? [];
 
   const write = (sandboxed: boolean) =>
     tools
@@ -168,7 +168,7 @@ test("no chat writes another program's own files, like Antigravity's runtime, sa
 
 test('a memory review reads files and writes none', async () => {
   const { root } = await setup();
-  const tools = createSandboxedCodingTools({ rules: [], sandbox: null }).tools ?? [];
+  const tools = createSandboxedCodingTools({ rules: [] }).tools ?? [];
 
   const api = {
     env: new NodeExecutionEnv({ cwd: root }),
@@ -189,7 +189,7 @@ test('a memory review reads files and writes none', async () => {
 
 test("a council's worker writes only in its own worktree, not in the conversation's", async () => {
   const { root } = await setup();
-  const tools = createSandboxedCodingTools({ rules: [], sandbox: null }).tools ?? [];
+  const tools = createSandboxedCodingTools({ rules: [] }).tools ?? [];
   const primary = '/visor-council-primary';
   const worktree = '/visor-council-worker';
 

@@ -28,7 +28,7 @@ Setting `VISOR_CLI_PATH` in the backend environment makes `cliExecutable` (`apps
 
 - Must be an absolute path to an existing executable. Invalid values throw with no fallback, PATH search, or `~` expansion.
 - All callers route through `cliExecutable` or `cliBuild`, covering capabilities, providers, deploys, usage, and managed workspaces.
-- `BACKEND_ONLY_ENVIRONMENT` (`apps/app/src/server/processes/environment.ts`) strips `VISOR_CLI_PATH`, `VISOR_CLI_ENTRY`, and `VISOR_CLI_OUT` from chat shells and `visor managed` runs, and the sandbox omits them. Sandbox rules allow reading the binary only (`visorCliRules` in `apps/app/src/server/sandbox/profile.ts`) since the backend runs it unsandboxed.
+- `BACKEND_ONLY_ENVIRONMENT` (`apps/app/src/server/processes/environment.ts`) strips `VISOR_CLI_PATH`, `VISOR_CLI_ENTRY`, and `VISOR_CLI_OUT` from chat shells and `visor managed` runs. Sandbox rules let file tools read the binary only (`visorCliRules` in `apps/app/src/server/sandbox/profile.ts`) since the backend runs it unsandboxed.
 - In container workspaces, commands invoking the CLI with `managed` stay on the host regardless of binary filename.
 - Tests, Playwright, and the demo clear all three variables so they run the checkout CLI or a test fixture. `bun run dev` and the installed app keep them.
 
@@ -58,6 +58,7 @@ Visor invokes these subcommands with stable arguments and JSON shapes:
 
 - `visor capabilities` (see [above](#capabilities))
 - `visor managed <command>` for worktree prep and dev servers via the provider claiming `sourceRepo` or `workspace` ([managed contract](managed-protocol.md)). Agents may run `visor managed restart` on their own host workspace ([managed service recovery](managed-protocol.md#managed-service-recovery)).
+- `visor vm <list|create|stop|exec>` drives [devvm](https://devvm.dev) VMs, which each mount one folder at the same path ([`vm-protocol.ts`](../../packages/shared/src/vms/vm-protocol.ts), `packages/cli-shared/src/vms`). It speaks the managed JSON reply; `exec` runs argv over devvm's ssh entry under the same heartbeat supervisor as containers and exits with its status. Sandboxed chats' bash goes through it (`apps/app/src/server/vms/execution.ts`).
 - `visor --ai-usage-json` for sanitized provider account limits ([usage protocol v4](../../apps/cli/USAGE-PROTOCOL.md))
 - `visor durable <start|status|stop|share|unshare|instances|usage>` for backend control and JSON output, and `visor durable appearance [--theme ID]` for JSON appearance output
 - `visor durable mcp token <create NAME [--tier TIER]|list|revoke NAME> [--json]` and `visor durable mcp status [--json]` for the owner's MCP clients over the control socket. `visor mcp` forwards to these and adds `connect`, which writes a harness's own config ([Visor's MCP server](mcp.md#other-harnesses))

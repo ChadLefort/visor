@@ -20,6 +20,7 @@ import { which } from '~/server/processes/search-path';
 import { createRepositoryProvider } from '~/server/repositories/repositories';
 import type { ApplicationOptions } from '~/server/runtime/options';
 import type { ReadSettings } from '~/server/settings/repository';
+import { vmsAvailable } from '~/server/vms/vm-cli';
 
 export const createIntegrations = (
   options: Pick<
@@ -27,7 +28,6 @@ export const createIntegrations = (
     'integrationCommands' | 'jiraReader' | 'cliCapabilities' | 'cliInUse' | 'repositoryProvider'
   >,
   readSettings: ReadSettings,
-  sandbox: boolean,
 ) => {
   const cliCapabilities = options.cliCapabilities ?? createCliCapabilities();
   const visorInUse = options.cliInUse ?? cliInUse;
@@ -69,15 +69,17 @@ export const createIntegrations = (
     deploy: createDeploy(commands?.deploy ?? deployJson(), async () =>
       offeredBy(await cliCapabilities()).includes('deploy'),
     ),
-    // GitHub needs gh, and `cli` is what the app's visor offers, like deploys. `sandbox` is whether
-    // this machine can run a sandboxed cron, bubblewrap on Linux. `visor` is for Settings.
     installedTools: async (): Promise<InstalledTools> => {
-      const [answered, inUse] = await Promise.all([cliCapabilities(), visorInUse()]);
+      const [answered, inUse, vm] = await Promise.all([
+        cliCapabilities(),
+        visorInUse(),
+        vmsAvailable(),
+      ]);
 
       return {
         gh: ghInstalled(),
         cli: offeredBy(answered),
-        sandbox,
+        vm,
         visor: { inUse, capabilities: answered },
       };
     },

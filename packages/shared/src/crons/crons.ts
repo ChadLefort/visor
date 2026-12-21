@@ -169,6 +169,7 @@ const CRON_FIELDS = {
    * turns it off; an agent's cron tools keep it, and a sandboxed chat's crons get it too.
    */
   sandboxed: z.optional(z.boolean()),
+  vm: z.optional(z.string().check(z.startsWith('/'), z.maxLength(4096))),
   context: z.optional(CronContextSchema),
   keepFinishedRuns: z.optional(z.boolean()),
   /**

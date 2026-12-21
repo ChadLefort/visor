@@ -67,9 +67,6 @@ const packageConfig = ({ app, icon, entry, version }: PackageFiles) => {
     version,
     maintainer: 'Chad Lefort',
     description: 'Local development dashboard',
-    // Only sandboxed crons need it: apt and dnf install it by default, and pacman lists it as
-    // optional.
-    recommends: ['bubblewrap'],
     overrides: Object.fromEntries(
       PACKAGERS.map((packager) => [packager, { depends: DEPENDS[packager] }]),
     ),

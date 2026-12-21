@@ -107,6 +107,7 @@ import { createTodoRoutes } from '~/server/todos/route';
 import { createUploadRoutes } from '~/server/uploads/route';
 import { createUsageHistoryRoutes } from '~/server/usage-history/route';
 import { createVaultRoutes } from '~/server/vault/route';
+import { createVmRoutes } from '~/server/vms/route';
 import { mermaidScriptResponse } from '~/server/workflow/artifacts';
 import { createTicketRoutes } from '~/server/workflow/route';
 import { createWorkspaceRoutes } from '~/server/workspaces/route';
@@ -297,6 +298,7 @@ const workRoutes = (app: Application, hooks: Hooks) =>
       ),
     )
     .route('/', createInstalledToolsRoutes(app.installedTools))
+    .route('/', createVmRoutes(app.vms))
     .route('/', createDeployRoutes(app))
     .route('/', createGithubImageRoutes(app.panels))
     .route('/', createJiraImageRoutes(app.panels))

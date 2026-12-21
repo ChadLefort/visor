@@ -217,7 +217,7 @@ const startChat = async (
             },
           }
         : {}),
-      ...(cron.sandboxed ? { sandboxed: true as const } : {}),
+      ...(cron.sandboxed ? { sandboxed: true as const, ...(cron.vm ? { vm: cron.vm } : {}) } : {}),
       ...(prepared.agent ? { agent: prepared.agent } : {}),
     },
     cron.owner,

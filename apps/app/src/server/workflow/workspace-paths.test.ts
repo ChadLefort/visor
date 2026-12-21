@@ -32,7 +32,7 @@ test('the executing environment confines normalized tool paths and resolved link
     snapshot: async () => ({ item: { kind: 'coding', workspace } }),
   } as unknown as ToolExecutionApi;
 
-  const write = createSandboxedCodingTools({ rules: [], sandbox: null }).tools!.find(
+  const write = createSandboxedCodingTools({ rules: [] }).tools!.find(
     ({ name }) => name === 'write',
   )!;
 

@@ -77,7 +77,7 @@ const renderVisor = async (visor: InstalledTools['visor']) => {
   queryClient.setQueryData(installedToolsOptions.queryKey, {
     gh: true,
     cli: [],
-    sandbox: false,
+    vm: false,
     visor,
   });
   await renderWebComponent(

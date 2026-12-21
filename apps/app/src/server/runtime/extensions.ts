@@ -83,7 +83,6 @@ import { toolSearchExtension } from '~/server/runtime/tool-search';
 import { enabledTools, installExtensions } from '~/server/runtime/tool-settings';
 import type { NativeToolsGate } from '~/server/sandbox/native-tools';
 import type { SandboxRule } from '~/server/sandbox/rules';
-import type { Sandbox } from '~/server/sandbox/shell';
 import { createSandboxedCodingTools } from '~/server/sandbox/tools';
 import type { Scripts } from '~/server/scripts/scripts';
 import { createScriptsExtension } from '~/server/scripts/tool';
@@ -117,7 +116,6 @@ type ExtensionDependencies = {
   deviceScreens: () => DeviceScreens;
   config: Config;
   rules: readonly SandboxRule[];
-  sandbox: Sandbox | null;
   discordConnected: () => boolean;
   fast: FastMode;
   nativeTools: NativeToolsGate;
@@ -251,7 +249,6 @@ const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffT
     }),
     createSandboxedCodingTools({
       rules,
-      sandbox: dependencies.sandbox,
       prepareWorkspace: prepareWorkspaceExecution,
       onFileUse: createDirectoryInstructionsNote(places),
     }),

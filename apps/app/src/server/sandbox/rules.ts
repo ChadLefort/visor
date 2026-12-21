@@ -222,7 +222,7 @@ const places = new WeakMap<readonly SandboxRule[], Set<string>[]>();
  * command makes, something writes a secret through, and a later command removes would otherwise
  * leave what it led to covered by nothing.
  */
-export const everCompiled = (rules: readonly SandboxRule[]) => {
+const everCompiled = (rules: readonly SandboxRule[]) => {
   const seen = places.get(rules) ?? rules.map(() => new Set<string>());
 
   places.set(rules, seen);

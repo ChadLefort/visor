@@ -7757,6 +7757,7 @@
       "model",
       "fast",
       "sandboxed",
+      "vm",
       "context",
       "keepFinishedRuns",
       "reuseChat",

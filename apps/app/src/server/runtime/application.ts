@@ -165,9 +165,8 @@ import type { ApplicationOptions } from '~/server/runtime/options';
 import { reviveCutOffTasks } from '~/server/runtime/revive';
 import { startupBuild, timeStartup, timeStartupAsync } from '~/server/runtime/startup-timing';
 import { createNativeToolsGate } from '~/server/sandbox/native-tools';
-import { blockedAddresses, profileRules } from '~/server/sandbox/profile';
+import { profileRules } from '~/server/sandbox/profile';
 import { compileSandboxRules } from '~/server/sandbox/rules';
-import { findSandbox, withBlocked } from '~/server/sandbox/shell';
 import { prepareShellExecution } from '~/server/sandbox/tools';
 import { createProfileScripts } from '~/server/scripts/runtime';
 import { createSectionContext } from '~/server/sections/sections';
@@ -197,6 +196,7 @@ import { createUsageHistory } from '~/server/usage-history/service';
 import { createVault } from '~/server/vault/bitwarden';
 import { createVaultConfigStore } from '~/server/vault/config';
 import { createVaultService } from '~/server/vault/service';
+import { createVms } from '~/server/vms/vms';
 import type { AdmissionLink, Engine } from '~/server/workflow/engine';
 import { runCommand } from '~/server/workflow/owner-command';
 import { createWorkflow } from '~/server/workflow/runtime';
@@ -533,29 +533,16 @@ const createBackgroundTasks = (dependencies: BackgroundDependencies) => {
   };
 };
 
-// Built once: on Linux, finding the sandbox runs bubblewrap.
-const prepareSandbox = (config: ApplicationOptions['config']) => {
-  const found = findSandbox();
+const prepareSandbox = (config: ApplicationOptions['config']) => ({
+  // Where each path really is, found once: a link moved later still leaves what it led to covered.
+  rules: timeStartup('sandbox rules', () => compileSandboxRules(profileRules(config))),
+  nativeTools: createNativeToolsGate(),
+});
 
-  return {
-    // Where each path really is, found once: a link moved later still leaves what it led to covered.
-    rules: timeStartup('sandbox rules', () => compileSandboxRules(profileRules(config))),
-    sandbox: found ? withBlocked(found, blockedAddresses(config)) : null,
-    nativeTools: createNativeToolsGate(),
-  };
-};
-
-const createOwnerShell = (
-  options: ApplicationOptions,
-  sandbox: ReturnType<typeof prepareSandbox>,
-  late: LateServices,
-) =>
+const createOwnerShell = (late: LateServices) =>
   createShellTask(
     late.harness,
-    prepareShellExecution({
-      ...sandbox,
-      prepareWorkspace: prepareWorkspaceExecution,
-    }),
+    prepareShellExecution({ prepareWorkspace: prepareWorkspaceExecution }),
   );
 
 const createAgentServices = (
@@ -598,7 +585,7 @@ const prepareServices = async (
   const local = createLocalServices(options, late);
   const sandbox = prepareSandbox(config);
 
-  const integrations = createIntegrations(options, readSettings, Boolean(sandbox.sandbox));
+  const integrations = createIntegrations(options, readSettings);
 
   const piEvents = createCalendarActions({ ...late, owner: options.owner });
 
@@ -626,7 +613,7 @@ const prepareServices = async (
   const fast = createFastMode();
   const sendNow = createSendNow(late.harness);
   const agent = createAgentServices(options, late, readSettings);
-  const shellTask = createOwnerShell(options, sandbox, late);
+  const shellTask = createOwnerShell(late);
 
   const tools = await timeStartupAsync('tools', () =>
     createToolRegistry(
@@ -1426,6 +1413,7 @@ const createApplicationReads = (
     panels: createPanels(core.integrations, parts.projects.readProjects, settings),
     deploy: core.integrations.deploy,
     installedTools: core.integrations.installedTools,
+    vms: createVms(profilePaths(core.options.config.database).root),
     code,
     lspSessions: parts.lspSessions,
     copilot: parts.copilot,

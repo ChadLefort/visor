@@ -98,7 +98,7 @@ const CronMeta: FC<{ cron: Cron }> = ({ cron }) => {
       {cron.sandboxed && (
         <span className="cron-card-project">
           <Shield size={15} aria-hidden="true" />
-          Runs in a sandbox
+          {cron.vm ? `Runs in VM ${cron.vm.split('/').at(-1)}` : 'Needs a VM to run commands'}
         </span>
       )}
     </p>

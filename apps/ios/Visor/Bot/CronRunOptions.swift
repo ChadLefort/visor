@@ -12,12 +12,14 @@ struct CronRunOptions: View {
     model
 
     Section {
-      Toggle("Run in a sandbox", isOn: $draft.sandboxed)
+      Toggle("Run in a VM", isOn: $draft.sandboxed)
     } footer: {
-      if draft.sandboxed {
+      if draft.sandboxed, let vm = draft.vm {
         Text(
-          "It can use the web and your files, but can't sign in as you: no pushing, pull requests, SSH "
-            + "or publishing. Leave it off for a job that needs those.")
+          "Its commands run in \((vm as NSString).lastPathComponent), and it can't sign in as you: no "
+            + "pushing, pull requests, SSH or publishing.")
+      } else if draft.sandboxed {
+        Text("Pick its VM in Visor on the web. Until then its commands don't run.")
       }
     }
     .listRowBackground(Palette.panel)

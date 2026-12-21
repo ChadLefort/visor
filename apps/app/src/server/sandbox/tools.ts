@@ -22,13 +22,12 @@ import { councilMemberRule, ownWorktree } from '~/server/council/access';
 import { canonicalPath, FileAccessDenied, fileEnvironment } from '~/server/files/access';
 import { imageProcessor } from '~/server/images/processor';
 import type { DirectoryInstructionsNote } from '~/server/instructions/project-instructions';
+import { vmExecution } from '~/server/vms/execution';
 import { readOwnedItem } from '~/server/workflow/documents';
 import { keepsToWorktree } from '~/server/workflow/guard';
 
 import { accessTo, ownedPath } from './rules';
 import type { SandboxRule } from './rules';
-import { sandboxExecution } from './shell';
-import type { Sandbox } from './shell';
 
 const PRIVATE = "That's private to the app: no conversation can read or change it.";
 
@@ -40,8 +39,8 @@ const READ_ONLY =
 const ANTIGRAVITY =
   "That's Antigravity's own runtime or sign-in, which Google's terms keep other software from changing.";
 
-const UNCONFINED =
-  "This chat runs in a sandbox, and this machine has none that works, so its commands are off until it does. On Linux that takes bubblewrap, and as root one that can mount /proc. Or turn off the cron's sandbox.";
+const NO_VM =
+  "This chat runs sandboxed, and its commands run only in a VM, which it hasn't been given. Read with read and find_files, or ask the owner to pick a VM for its cron.";
 
 type ReadableOptions = {
   api: ToolExecutionApi;
@@ -52,7 +51,6 @@ type ReadableOptions = {
 
 type SandboxOptions = {
   rules: readonly SandboxRule[];
-  sandbox: Sandbox | null;
   prepareWorkspace?: (
     execution: BashExecution,
     api: ShellPreparationApi,
@@ -239,7 +237,6 @@ const guarded = <T extends ToolRegistration>(
 
 export const createSandboxedCodingTools = ({
   rules,
-  sandbox,
   prepareWorkspace,
   onFileUse,
 }: SandboxOptions) => {
@@ -252,14 +249,14 @@ export const createSandboxedCodingTools = ({
       guarded(createWriteTool(), options),
       guarded(createEditTool(), options),
       createBashTool({
-        prepare: prepareShellExecution({ rules, sandbox, prepareWorkspace }),
+        prepare: prepareShellExecution({ prepareWorkspace }),
       }),
     ],
   });
 };
 
 export const prepareShellExecution =
-  ({ rules, sandbox, prepareWorkspace }: SandboxOptions) =>
+  ({ prepareWorkspace }: Pick<SandboxOptions, 'prepareWorkspace'>) =>
   async (execution: BashExecution, api: ShellPreparationApi, context: Context) => {
     const { item } = await readOwnedItem(api, api.conversationId, context);
 
@@ -269,8 +266,7 @@ export const prepareShellExecution =
       return;
     }
 
-    // Without a sandbox the shell could read every secret, so these commands stop instead.
-    if (!sandbox) throw new Error(UNCONFINED);
+    if (!item.vm) throw new Error(NO_VM);
 
-    sandboxExecution(execution, sandbox, rules, item.readOnly);
+    await vmExecution(execution, item.vm);
   };
