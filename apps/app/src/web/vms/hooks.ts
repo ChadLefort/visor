@@ -19,7 +19,7 @@ export const useCreateVm = () => {
   const client = useQueryClient();
 
   return useMutation({
-    mutationFn: (name: string) => call(vms.$post({ json: { name, network: 'allowlist' } })),
+    mutationFn: (name: string) => call(vms.$post({ json: { name } })),
     onSuccess: () => client.invalidateQueries({ queryKey: VMS_KEY }),
   });
 };

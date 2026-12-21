@@ -1,3 +1,5 @@
+import type { CronInput } from '@visor/shared/crons/crons';
+import { repositoryName } from '@visor/shared/projects/project-groups';
 import { Input } from '@visor/ui/controls/controls';
 import { useState } from 'react';
 import type { FC } from 'react';
@@ -12,13 +14,13 @@ import {
 } from 'react-aria-components';
 
 import { useInstalledTools } from '~/web/data/installed-tools';
+import { useCreateVm, useVms } from '~/web/vms/hooks';
 
-import { useCreateVm, useVms } from './hooks';
-import './assets/vms.css';
+export type CronSandbox = Pick<CronInput, 'vm'> | undefined;
 
-type VmFieldProps = {
-  value: string | undefined;
-  onChange: (folder: string | undefined) => void;
+type CronVmFieldProps = {
+  value: CronSandbox;
+  onChange: (sandbox: CronSandbox) => void;
   isDisabled: boolean;
 };
 
@@ -32,7 +34,7 @@ const NewVm: FC<{ onMade: (folder: string) => void; isDisabled: boolean }> = ({
   const create = useCreateVm();
 
   return (
-    <div className="vm-new">
+    <div className="cron-new-vm">
       <TextField
         value={name}
         onChange={setName}
@@ -69,14 +71,16 @@ const NewVm: FC<{ onMade: (folder: string) => void; isDisabled: boolean }> = ({
   );
 };
 
-export const VmField: FC<VmFieldProps> = ({ value, onChange, isDisabled }) => {
-  const available = useInstalledTools()?.vm !== false;
-  const { data: vms = [] } = useVms(available);
+export const CronVmField: FC<CronVmFieldProps> = ({ value, onChange, isDisabled }) => {
+  const tools = useInstalledTools();
+  const { data: vms = [] } = useVms(tools?.vm === true);
 
-  if (!available) {
+  if (tools?.vm === false) {
     return (
       <p className="cron-hint" role="status">
-        Install devvm from devvm.dev to run this cron&apos;s commands in a VM.
+        {tools.cli.includes('vms')
+          ? "Install devvm from devvm.dev to run this cron's commands in a VM."
+          : "Update your Visor CLI to run this cron's commands in a VM. The one in use can't make VMs."}
       </p>
     );
   }
@@ -84,8 +88,8 @@ export const VmField: FC<VmFieldProps> = ({ value, onChange, isDisabled }) => {
   return (
     <RadioGroup
       className="field"
-      value={value ?? NONE}
-      onChange={(chosen) => onChange(chosen || undefined)}
+      value={value ? (value.vm ?? null) : NONE}
+      onChange={(folder) => onChange(folder === NONE ? undefined : { vm: folder })}
       isDisabled={isDisabled}
     >
       <Label>Run in a VM</Label>
@@ -99,17 +103,18 @@ export const VmField: FC<VmFieldProps> = ({ value, onChange, isDisabled }) => {
         <RadioField key={vm.folder} value={vm.folder}>
           <RadioButton className="radio-row">
             <span className="radio-indicator" aria-hidden="true" />
-            {vm.folder.split('/').at(-1)}
+            {repositoryName(vm.folder)}
           </RadioButton>
         </RadioField>
       ))}
-      {value ? (
+      {value && (
         <Text slot="description">
-          Its commands run only in this VM, and it can&apos;t sign in as you: no pushing, pull
-          requests, SSH or publishing.
+          {value.vm
+            ? "Its commands run only in this VM, and it can't sign in as you: no pushing, pull requests, SSH or publishing."
+            : "This cron is sandboxed, so it can't run commands until you pick a VM."}
         </Text>
-      ) : null}
-      <NewVm onMade={onChange} isDisabled={isDisabled} />
+      )}
+      <NewVm onMade={(vm) => onChange({ vm })} isDisabled={isDisabled} />
     </RadioGroup>
   );
 };

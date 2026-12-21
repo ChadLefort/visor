@@ -3,8 +3,10 @@ import { afterEach, expect, it } from 'bun:test';
 
 import { QueryClient } from '@tanstack/react-query';
 import { act, screen, waitFor } from '@testing-library/react';
+import type { CliCapability } from '@visor/shared/cli/cli-capabilities';
 import { dashboard } from '@visor/shared/home/dashboard.fixture';
 
+import { installedToolsOptions } from '~/web/data/installed-tools';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { CronEditor } from './CronEditor';
@@ -190,3 +192,92 @@ it('a schedule made from a todo or event reads as a schedule when it is edited t
   expect(await screen.findByRole('heading', { name: 'Edit schedule' })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Save schedule' })).toBeTruthy();
 });
+
+const openSandboxedCron = async (cli: CliCapability[], vm: boolean) => {
+  const saved: unknown[] = [];
+  const queryClient = new QueryClient({ defaultOptions: { queries: { enabled: false } } });
+
+  queryClient.setQueryData(installedToolsOptions.queryKey, {
+    gh: false,
+    cli,
+    vm,
+    visor: {
+      inUse: { source: 'checkout' },
+      capabilities: { status: 'missing' },
+    },
+  });
+
+  const { user } = await renderWebComponent(
+    <CronEditor cron={{ ...cronFixture, runs: [], sandboxed: true }} onClose={() => undefined} />,
+    {
+      queryClient,
+      dashboard,
+      handleRequest: async (request) => {
+        const { pathname } = new URL(request.url);
+
+        if (pathname === `/api/crons/${cronFixture.id}/edit`) {
+          saved.push(await request.json());
+
+          return Response.json({});
+        }
+
+        if (pathname === '/api/vms') {
+          return Response.json([
+            {
+              name: 'devvm-work',
+              folder: '/fixture/work',
+              running: true,
+              clone: false,
+              network: 'allowlist',
+              image: 'docker',
+              desktop: false,
+            },
+          ]);
+        }
+
+        return pathname.startsWith('/api/')
+          ? Response.json({ error: 'No live services in this fixture' }, { status: 404 })
+          : undefined;
+      },
+    },
+  );
+
+  const save = async () => {
+    const count = saved.length;
+    const button = await screen.findByRole<HTMLButtonElement>('button', { name: 'Save cron' });
+
+    await waitFor(() => expect(button.disabled).toBe(false));
+    await user.click(button);
+    await waitFor(() => expect(saved).toHaveLength(count + 1));
+
+    return saved.at(-1);
+  };
+
+  return { user, save };
+};
+
+it('editing a sandboxed cron keeps it sandboxed until someone picks a VM or runs it as themselves', async () => {
+  const { user, save } = await openSandboxedCron(['vms'], true);
+  const vm = await screen.findByRole<HTMLInputElement>('radio', { name: 'work' });
+  const none = screen.getByRole<HTMLInputElement>('radio', { name: 'No VM, runs as you' });
+
+  expect([vm.checked, none.checked]).toEqual([false, false]);
+  expect(await save()).toMatchObject({ sandboxed: true });
+
+  await user.click(vm);
+  expect(await save()).toMatchObject({ sandboxed: true, vm: '/fixture/work' });
+
+  await user.click(none);
+  expect(await save()).not.toHaveProperty('sandboxed');
+});
+
+it.each([
+  [['vms'], 'Install devvm'],
+  [[], 'Update your Visor CLI'],
+] as [CliCapability[], string][])(
+  'without VMs, a CLI offering %j says what to do: %s',
+  async (cli, advice) => {
+    await openSandboxedCron(cli, false);
+    expect(await screen.findByText(new RegExp(advice))).toBeTruthy();
+  },
+);
