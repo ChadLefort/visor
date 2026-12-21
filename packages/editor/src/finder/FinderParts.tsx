@@ -3,7 +3,6 @@ import { IconButton, Input, Modal, Segment } from '@visor/ui/controls/controls';
 import { KeyHint } from '@visor/ui/keys/KeyHint';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import type { VimModeName } from '@visor/ui/vim/vim-modes';
-import { VimMode } from '@visor/ui/vim/VimMode';
 import { Search, X } from 'lucide-react';
 import type { FC, KeyboardEvent, ReactNode, Ref } from 'react';
 import { Dialog, ModalOverlay, RadioGroup, TextField } from 'react-aria-components';
@@ -110,7 +109,6 @@ export const FinderPrompt: FC<FinderPromptProps> = ({
     <span className="finder-count" aria-live="polite">
       {count}
     </span>
-    <VimMode mode={mode} />
   </div>
 );
 

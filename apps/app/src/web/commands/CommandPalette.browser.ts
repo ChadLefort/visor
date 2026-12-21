@@ -1,13 +1,18 @@
 // Chrome for what happy-dom can't give: trusted key events, which the palette's Vim prompt
 // and picker keys answer only to, the Vim pane moves' layout and the narrow viewport's geometry.
 import type { Page } from '@playwright/test';
-import { animationsDone, expect, test } from '@visor/testing/browser/browser.fixture';
+import { expect, test } from '@visor/testing/browser/browser.fixture';
+
+import { expectVimRing } from '~/web/vim/vim-ring.fixture';
 
 const search = (page: Page) => page.locator('.command-palette-search input');
 const row = (page: Page, key: string) => page.locator(`[data-key="${key}"]`);
 const focusedRow = (page: Page, key: string) => page.locator(`[data-key="${key}"][data-focused]`);
 const overlay = (page: Page) => page.locator('.command-palette-overlay');
 const filter = (page: Page) => page.locator('.command-palette-filters [aria-checked=true]');
+
+const inNormal = (page: Page) =>
+  expect(page.locator('.command-palette-header')).toHaveAttribute('data-vim-mode', 'normal');
 
 const open = async (page: Page) => {
   await page.locator('main > button').click();
@@ -47,7 +52,7 @@ test('keeps configured shortcuts and Vim result navigation, and opens the key gu
   await page.keyboard.insertText('files');
   await expect(focusedRow(page, 'fixture.find-files')).toBeAttached();
   await page.keyboard.press('Escape');
-  await expect(page.locator('.vim-mode[data-mode="normal"]')).toBeAttached();
+  await inNormal(page);
   await page.keyboard.press('j');
   await expect(search(page)).toHaveValue('files');
   await page.keyboard.press('Enter');
@@ -63,7 +68,7 @@ test('keeps configured shortcuts and Vim result navigation, and opens the key gu
   await page.keyboard.press('Control+l');
   await expect(focusedRow(page, 'fixture.search-code')).toBeAttached();
   await page.keyboard.press('Escape');
-  await expect(page.locator('.vim-mode[data-mode="normal"]')).toBeAttached();
+  await inNormal(page);
   await page.keyboard.press('k');
   await expect(focusedRow(page, 'fixture.find-files')).toBeAttached();
   await page.keyboard.press('j');
@@ -86,7 +91,8 @@ test('keeps configured shortcuts and Vim result navigation, and opens the key gu
 test('with Vim on, the prompt selects in visual mode, whose Esc goes back to normal and keeps it open', async ({
   page,
 }) => {
-  const badge = page.locator('.command-palette-search .vim-mode');
+  const header = page.locator('.command-palette-header');
+  const ring = page.locator('.command-palette-search');
 
   await open(page);
   await page.keyboard.insertText('find files');
@@ -94,24 +100,25 @@ test('with Vim on, the prompt selects in visual mode, whose Esc goes back to nor
   await page.keyboard.press('0');
   await page.keyboard.press('v');
   await page.keyboard.press('e');
-  await expect(badge).toHaveText('VISUAL');
+  await expect(header).toHaveAttribute('data-vim-mode', 'visual');
+  await expectVimRing(ring, 'visual');
   expect(
     await search(page).evaluate((input: HTMLInputElement) => [
       input.selectionStart,
       input.selectionEnd,
     ]),
   ).toEqual([0, 4]);
-  await animationsDone(overlay(page));
-  expect((await badge.boundingBox())?.height).toBe(22);
 
   await page.keyboard.press('Escape');
-  await expect(badge).toHaveText('NORMAL');
+  await expect(header).toHaveAttribute('data-vim-mode', 'normal');
+  await expectVimRing(ring, 'normal');
   await expect(overlay(page)).toHaveCount(1);
   await page.keyboard.press('V');
-  await expect(badge).toHaveText('V-LINE');
+  await expect(header).toHaveAttribute('data-vim-mode', 'visual-line');
+  await expectVimRing(ring, 'visual-line');
   await page.keyboard.press('d');
   await expect(search(page)).toHaveValue('');
-  await expect(badge).toHaveText('NORMAL');
+  await expect(header).toHaveAttribute('data-vim-mode', 'normal');
 });
 
 test('opens a result row clicked with the mouse', async ({ page }) => {

@@ -4,7 +4,6 @@ import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { pressMotion } from '@visor/ui/vim/keys';
 import { usePickerKeys } from '@visor/ui/vim/usePickerKeys';
 import type { PickerExtras } from '@visor/ui/vim/usePickerKeys';
-import { VimMode } from '@visor/ui/vim/VimMode';
 /* oxlint-disable react-doctor/only-export-components -- The keys for these filters sit beside them. */
 import { CaseSensitive, FolderSearch, Replace as ReplaceIcon, WholeWord } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -107,7 +106,6 @@ export const FinderField: FC<FinderFieldProps> = ({
           <Input noPasswordManager spellCheck={false} placeholder={placeholder} />
         </TextField>
         {children}
-        <VimMode mode={mode} />
       </div>
     </FieldInputContext.Provider>
   );

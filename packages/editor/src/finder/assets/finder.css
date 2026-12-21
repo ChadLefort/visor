@@ -367,10 +367,6 @@
     white-space: normal;
   }
 
-  .finder-prompt .vim-mode {
-    display: none;
-  }
-
   .finder-count {
     flex-shrink: 0;
     font-size: var(--text-xs);

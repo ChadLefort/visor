@@ -144,10 +144,6 @@
   outline: none;
 }
 
-.picker-search .vim-mode {
-  margin-inline-start: var(--space-3);
-}
-
 .picker-search input::placeholder {
   color: var(--dim);
 }

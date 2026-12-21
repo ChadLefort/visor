@@ -18,7 +18,6 @@ import { sharesProviderIcon } from '@visor/ui/marks/provider-marks';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { intoResultsPane, usePickerKeys } from '@visor/ui/vim/usePickerKeys';
-import { VimMode } from '@visor/ui/vim/VimMode';
 import { Brain, Check, Search, Star, X } from 'lucide-react';
 import type * as React from 'react';
 import { useState } from 'react';
@@ -256,7 +255,6 @@ const ModelSearch: React.FC<ModelSearchProps> = ({ onDismiss }) => {
             }
           }}
         />
-        <VimMode mode={keys.mode} />
         <TooltipTrigger>
           <Button aria-label="Clear model search">
             <X size={16} />

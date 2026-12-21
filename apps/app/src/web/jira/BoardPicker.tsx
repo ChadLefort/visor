@@ -10,7 +10,6 @@ import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { intoResultsPane, usePickerKeys } from '@visor/ui/vim/usePickerKeys';
-import { VimMode } from '@visor/ui/vim/VimMode';
 import { Check, ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
@@ -161,7 +160,6 @@ const BoardSearch: FC<BoardSearchProps> = ({ query, onChange, onClose }) => {
         onKeyDown={intoResultsPane('.jira-board-list [role="row"]')}
         {...{ [VIM.paneFocus]: true }}
       />
-      <VimMode mode={keys.mode} />
     </SearchField>
   );
 };

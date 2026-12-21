@@ -10,6 +10,7 @@ import { DEMO_JIRA_BOARD, demoTransitions } from '~/demo/jira-boards';
 import type { JiraRest } from '~/server/jira/panel';
 import { settledOn } from '~/web/panels/page-boxes.fixture';
 import { openSettings } from '~/web/settings/settings-layout.fixture';
+import { expectVimRing } from '~/web/vim/vim-ring.fixture';
 
 import { jiraBackend } from './jira-backend.fixture';
 
@@ -144,12 +145,13 @@ test.describe('the board picker with Vim on', () => {
     const focused = page.locator('.jira-board-list [role="row"]:focus');
 
     await expect(search).toBeFocused();
-    await expect(prompt.locator('.vim-mode')).toHaveText('INSERT');
+    await expect(prompt).toHaveAttribute('data-vim-mode', 'insert');
+    await expectVimRing(prompt, 'insert');
     await page.keyboard.type('gel');
     await expect(search).toHaveValue('gel');
     await page.keyboard.press('Escape');
     await expect(prompt).toHaveAttribute('data-vim-mode', 'normal');
-    await expect(prompt.locator('.vim-mode')).toHaveText('NORMAL');
+    await expectVimRing(prompt, 'normal');
 
     await page.keyboard.press('d');
     await page.keyboard.press('d');

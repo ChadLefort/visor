@@ -8,6 +8,8 @@ import {
   test,
 } from '@visor/testing/browser/browser.fixture';
 
+import { expectVimRing } from '~/web/vim/vim-ring.fixture';
+
 const TRIGGER = '[aria-label^="Model (applies"]';
 const INPUT = 'input[aria-label="Search models"]';
 
@@ -465,6 +467,7 @@ test.describe('with Vim on', () => {
 
     const search = page.locator(INPUT);
     const prompt = page.locator('.model-search-field');
+    const ring = prompt.locator('.model-search');
     const rows = page.locator('.model-row');
     const focused = page.locator('.model-row:focus');
 
@@ -473,11 +476,12 @@ test.describe('with Vim on', () => {
     );
 
     await expect(search).toBeFocused();
-    await expect(prompt.locator('.vim-mode')).toHaveText('INSERT');
+    await expect(prompt).toHaveAttribute('data-vim-mode', 'insert');
+    await expectVimRing(ring, 'insert');
     await page.keyboard.type('gpt');
     await page.keyboard.press('Escape');
     await expect(prompt).toHaveAttribute('data-vim-mode', 'normal');
-    await expect(prompt.locator('.vim-mode')).toHaveText('NORMAL');
+    await expectVimRing(ring, 'normal');
     await expect(search).toHaveValue('gpt');
     await keepScreen(page, 'model-vim-normal');
     await expect(grid(page)).toBeAttached();

@@ -4,6 +4,7 @@ import { expect, fakeBackend, test, typeSequence } from '@visor/testing/browser/
 import * as z from 'zod/mini';
 
 import { cronFixture } from '~/web/crons/sidebar-conversations.fixture';
+import { expectVimRing } from '~/web/vim/vim-ring.fixture';
 
 import { todosBackend } from './todos-backend.fixture';
 import type { TodosSeed } from './todos-backend.fixture';
@@ -912,7 +913,7 @@ test('a new pick of a ticket replaces the one linked, and its chip removes it', 
 
 const capture = (page: Page) => page.locator('input[aria-label="Add a todo"]');
 
-const captureMode = (page: Page) => page.locator('.todo-capture .vim-mode');
+const captureRing = (page: Page) => page.locator('.todo-capture-form');
 
 const CreatedTodoSchema = z.object({ title: z.string() });
 
@@ -933,16 +934,17 @@ test('with Vim on, quick capture has insert and normal modes, and pane keys leav
   await page.keyboard.press('Control+j');
   await expect(capture(page)).toBeFocused();
   await expect(capture(page)).toHaveAttribute('data-vim', 'normal');
-  await expect(captureMode(page)).toHaveText('NORMAL');
+  await expectVimRing(captureRing(page), 'normal');
 
   await page.keyboard.press('i');
-  await expect(captureMode(page)).toHaveText('INSERT');
+  await expect(capture(page)).toHaveAttribute('data-vim', 'insert');
+  await expectVimRing(captureRing(page), 'insert');
   await page.keyboard.type('Buy milk');
   await expect(capture(page)).toHaveValue('Buy milk');
   // Insert mode types; macOS's own Ctrl+K is an editing key there.
   await page.keyboard.press('Escape');
   await expect(capture(page)).toHaveAttribute('data-vim', 'normal');
-  await expect(captureMode(page)).toHaveText('NORMAL');
+  await expectVimRing(captureRing(page), 'normal');
   await page.keyboard.press('Control+k');
   await expect(searchButton(page)).toBeFocused();
   await expect(capture(page)).toHaveValue('Buy milk');
@@ -959,30 +961,8 @@ test('with Vim on, quick capture has insert and normal modes, and pane keys leav
   await expect(searchButton(page)).toBeFocused();
 });
 
-const captureLooks = (page: Page) =>
-  page.evaluate(() => {
-    const input = document.querySelector('input[aria-label="Add a todo"]');
-    const badge = document.querySelector('.todo-capture .vim-mode');
-    const form = document.querySelector('.todo-capture-form');
-
-    if (!(input instanceof HTMLInputElement) || !badge || !form) {
-      throw new Error('No quick capture.');
-    }
-
-    const field = input.getBoundingClientRect();
-    const mode = badge.getBoundingClientRect();
-    const ring = getComputedStyle(form);
-
-    return {
-      selection: [input.selectionStart, input.selectionEnd],
-      ringMatchesBadge:
-        ring.outlineStyle !== 'none' && ring.outlineColor === getComputedStyle(badge).color,
-      textGap: Math.round(
-        mode.left - (field.right - Number.parseFloat(getComputedStyle(input).paddingRight)),
-      ),
-      centred: Math.abs(mode.top + mode.height / 2 - (field.top + field.height / 2)) < 1,
-    };
-  });
+const captureSelection = (page: Page) =>
+  capture(page).evaluate((input: HTMLInputElement) => [input.selectionStart, input.selectionEnd]);
 
 test('with Vim on, quick capture selects in visual mode, and its ring takes each mode’s color', async ({
   page,
@@ -1003,33 +983,32 @@ test('with Vim on, quick capture selects in visual mode, and its ring takes each
   await page.evaluate('window.vimMode(true)');
   await capture(page).click();
   await page.keyboard.type('one two three');
-  await expect(captureMode(page)).toHaveText('INSERT');
-  expect(await captureLooks(page)).toMatchObject({
-    ringMatchesBadge: true,
-    textGap: 12,
-    centred: true,
-  });
+  await expect(capture(page)).toHaveAttribute('data-vim', 'insert');
+  await expectVimRing(captureRing(page), 'insert');
 
   await page.keyboard.press('Escape');
   await typeSequence(page, '0wve');
-  await expect(captureMode(page)).toHaveText('VISUAL');
-  expect(await captureLooks(page)).toMatchObject({ selection: [4, 7], ringMatchesBadge: true });
+  await expect(capture(page)).toHaveAttribute('data-vim', 'visual');
+  await expectVimRing(captureRing(page), 'visual');
+  expect(await captureSelection(page)).toEqual([4, 7]);
   await typeSequence(page, 'y');
-  await expect(captureMode(page)).toHaveText('NORMAL');
+  await expect(capture(page)).toHaveAttribute('data-vim', 'normal');
   await expect.poll(() => page.evaluate(() => document.body.dataset.copied)).toBe('two');
-  expect(await captureLooks(page)).toMatchObject({ selection: [4, 5], ringMatchesBadge: true });
+  await expectVimRing(captureRing(page), 'normal');
+  expect(await captureSelection(page)).toEqual([4, 5]);
 
   await typeSequence(page, 'V');
-  await expect(captureMode(page)).toHaveText('V-LINE');
-  expect(await captureLooks(page)).toMatchObject({ selection: [0, 13], ringMatchesBadge: true });
+  await expect(capture(page)).toHaveAttribute('data-vim', 'visual-line');
+  await expectVimRing(captureRing(page), 'visual-line');
+  expect(await captureSelection(page)).toEqual([0, 13]);
   await page.keyboard.press('Escape');
-  await expect(captureMode(page)).toHaveText('NORMAL');
+  await expect(capture(page)).toHaveAttribute('data-vim', 'normal');
   await expect(capture(page)).toBeFocused();
 
   await typeSequence(page, 'v2lohd');
   await expect(capture(page)).toHaveValue('one three');
   await typeSequence(page, 'vec');
-  await expect(captureMode(page)).toHaveText('INSERT');
+  await expect(capture(page)).toHaveAttribute('data-vim', 'insert');
   await page.keyboard.type('X');
   await expect(capture(page)).toHaveValue('oneX');
 });
@@ -1073,7 +1052,6 @@ test('with Vim off, quick capture types every key and Esc leaves the text', asyn
   await page.keyboard.type('!');
   await expect(capture(page)).toHaveValue('jj kk!');
   await expect(capture(page)).not.toHaveAttribute('data-vim');
-  await expect(captureMode(page)).toHaveCount(0);
 });
 
 const listBoxes = (page: Page) =>

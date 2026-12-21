@@ -4,7 +4,7 @@ Storybook: [`packages/ui/src/vim/VimMode.stories.tsx`](../../../../packages/ui/s
 
 The current Vim mode as a small mono badge, styled like the composer's, beside a Vim-enabled field.
 
-**Use it** wherever Vim keys are on: the composer, the finder, the palette and the Markdown editor. `VimMode` in `packages/ui/src/vim/VimMode.tsx` renders `NORMAL`, `INSERT`, `VISUAL`, `V-LINE`, `SEARCH` or `COMMAND`.
+**Use it** in text areas and larger editors where Vim keys are on: the composer, the Markdown editor, code fields and the file editor's status line. Single-line fields, like the finder, the palette, pickers and quick capture, show the mode only through their ring's color. `VimMode` in `packages/ui/src/vim/VimMode.tsx` renders `NORMAL`, `INSERT`, `VISUAL`, `V-LINE`, `SEARCH` or `COMMAND`.
 
 - Insert: `accent` text and `accent-border`.
 - Normal and command: `info` text and `info-border`.

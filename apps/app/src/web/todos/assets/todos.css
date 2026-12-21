@@ -107,16 +107,6 @@
 
 .todo-capture {
   --capture-height: 48px;
-  --vim-mode-width: 62px;
-  --vim-mode-end: var(--space-3);
-}
-
-.todo-capture[data-inset] {
-  --vim-mode-end: calc(var(--capture-height) + var(--space-1));
-}
-
-.todo-capture[data-links] {
-  --vim-mode-end: var(--space-1);
 }
 
 .todo-capture-form input {
@@ -168,10 +158,6 @@
   background: transparent;
 }
 
-.todo-capture[data-links] .todo-capture-form .vim-mode {
-  top: 19px;
-}
-
 .todo-capture[data-links]
   .todo-capture-form
   input:not([data-vim]):is(:focus-visible, [data-focus-visible]) {
@@ -199,24 +185,6 @@
   width: calc(var(--capture-height) - 8px);
   min-width: calc(var(--capture-height) - 8px);
   height: calc(var(--capture-height) - 8px);
-}
-
-.todo-capture-form > .field {
-  position: relative;
-}
-
-.todo-capture-form .vim-mode {
-  position: absolute;
-  top: calc(var(--capture-height) / 2);
-  right: var(--vim-mode-end);
-  justify-content: center;
-  width: var(--vim-mode-width);
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-
-.todo-capture .todo-capture-form input[data-vim] {
-  padding-inline-end: calc(var(--vim-mode-end) + var(--vim-mode-width) + var(--space-3));
 }
 
 .todo-capture [role='alert'] {

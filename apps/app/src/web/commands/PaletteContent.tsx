@@ -2,7 +2,6 @@ import { Input, Modal } from '@visor/ui/controls/controls';
 import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { usePickerKeys } from '@visor/ui/vim/usePickerKeys';
-import { VimMode } from '@visor/ui/vim/VimMode';
 import { Search } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
@@ -82,7 +81,6 @@ const PaletteHeader: FC<PaletteHeaderProps> = ({
     >
       <Search size={18} aria-hidden="true" />
       <Input {...{ [VIM.paneFocus]: true }} noPasswordManager placeholder="Search Visor…" />
-      <VimMode mode={keys.mode} />
     </TextField>
     <ToggleButtonGroup
       className="command-palette-filters"

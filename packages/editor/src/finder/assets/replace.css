@@ -24,10 +24,6 @@
   gap: var(--space-2);
 }
 
-.finder-paths .vim-mode {
-  display: none;
-}
-
 .finder-choice[data-selected] {
   background: var(--accent-soft);
   color: var(--accent);
@@ -106,10 +102,6 @@
 .finder-row:has(.finder-pick) {
   content-visibility: auto;
   contain-intrinsic-size: auto 36px;
-}
-
-.finder-dialog .finder-prompt:not(:focus-within) .vim-mode {
-  visibility: hidden;
 }
 
 /* Portaled after the finder, and a confirmation goes on top of what it's asking about. */

@@ -5,7 +5,6 @@ import { Bone } from '@visor/ui/feedback/Skeleton';
 import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/forms/form';
 import { toast } from '@visor/ui/toasts/toast';
 import { useTextFieldVim } from '@visor/ui/vim/useTextFieldVim';
-import { VimMode } from '@visor/ui/vim/VimMode';
 import { Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { FC } from 'react';
@@ -103,7 +102,6 @@ export const QuickCapture: FC<QuickCaptureProps> = ({ inset, ticketIn = NO_TICKE
               maxLength={MAX_TODO_TITLE}
             >
               <Input ref={input} vim={vim} placeholder="What needs doing?" />
-              <VimMode mode={vim.mode} />
               <FieldError />
             </TextField>
           )}
