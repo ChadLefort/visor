@@ -32,7 +32,7 @@ struct CommandPalette: View {
       ModalScrim(label: "Close Go to") { close() }
 
       VStack(spacing: 0) {
-        field(current: current)
+        field()
 
         PaletteScopes(scope: $scope, shown: shownScopes)
 
@@ -49,7 +49,7 @@ struct CommandPalette: View {
         .frame(maxHeight: .infinity)
 
         PaletteBar(primary: current.map(primary), acting: $acting) {
-          if let current { run(current) }
+          if let entry = model.current(picked: picked) { run(entry) }
         }
       }
       .overlay(alignment: .bottomTrailing) {
@@ -90,7 +90,7 @@ struct CommandPalette: View {
     PaletteScope.allCases.filter { $0.place.map(app.reachable) ?? true }
   }
 
-  private func field(current: PaletteEntry?) -> some View {
+  private func field() -> some View {
     let vimMode: PromptMode? = typing && keyboard.preferences.vim ? TextVim.shared.mode : nil
 
     return HStack(spacing: Space.sm) {
@@ -105,12 +105,13 @@ struct CommandPalette: View {
         .font(.system(size: 18))
         .focused($typing)
         .autocorrectionDisabled()
-        .onSubmit { if let current { run(current) } }
-        .onKeyPress(.downArrow) { step(1, from: current) }
-        .onKeyPress(.upArrow) { step(-1, from: current) }
+        // oxlint-disable-next-line visor/comments -- SwiftUI on macOS 27 keeps TextField's initial onSubmit closure
+        .onSubmit { if let entry = model.current(picked: picked) { run(entry) } }
+        .onKeyPress(.downArrow) { step(1, from: model.current(picked: picked)) }
+        .onKeyPress(.upArrow) { step(-1, from: model.current(picked: picked)) }
         .onKeyPress(keys: [.tab]) { press in cycle(press.modifiers.contains(.shift) ? -1 : 1) }
         .onKeyPress(keys: ["k"]) { press in
-          guard press.modifiers == .command, current != nil else { return .ignored }
+          guard press.modifiers == .command, model.current(picked: picked) != nil else { return .ignored }
 
           acting.toggle()
 
@@ -137,7 +138,7 @@ struct CommandPalette: View {
     .vimTextField(
       TextVimRegistration(
         kind: .picker, multiline: false, styled: true,
-        onPickerMove: { move, count in pickerMove(move, count: count, from: current) },
+        onPickerMove: { move, count in pickerMove(move, count: count, from: model.current(picked: picked)) },
         onPickerClose: { if acting { acting = false } else { close() } })
     )
   }

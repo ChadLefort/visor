@@ -45,13 +45,13 @@ struct CodeFinderView: View {
             model.chosenDirectory = next
             model.picked = nil
           },
-          onSubmit: { if let active { open(active) } },
+          onSubmit: { if let active = model.active { open(active) } },
           onStep: { model.step(by: $0) },
           onClose: close)
 
         Rectangle().fill(Palette.text.opacity(0.08)).frame(height: 1)
 
-        promptField(active: active)
+        promptField()
 
         Rectangle().fill(Palette.text.opacity(0.08)).frame(height: 1)
 
@@ -104,7 +104,7 @@ struct CodeFinderView: View {
       client: app.client, directory: directory, picker: picker, grep: state.grep, options: state.options)
   }
 
-  private func promptField(active: FinderRow?) -> some View {
+  private func promptField() -> some View {
     let vimMode: PromptMode? = typing && keyboard.preferences.vim ? TextVim.shared.mode : nil
 
     return HStack(spacing: Space.sm) {
@@ -123,7 +123,8 @@ struct CodeFinderView: View {
       .foregroundStyle(Palette.text)
       .focused($typing)
       .autocorrectionDisabled()
-      .onSubmit { if let active { open(active) } }
+      // oxlint-disable-next-line visor/comments -- SwiftUI on macOS 27 keeps TextField's initial onSubmit closure
+      .onSubmit { if let active = model.active { open(active) } }
       .onKeyPress(.downArrow) {
         model.step(by: 1)
         return .handled

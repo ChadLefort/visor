@@ -217,13 +217,13 @@
         try await frames.until("") { [window, frames] in
           let now = BenchWindow.pageList(in: window).map(BenchWindow.room) ?? -1
 
-          still = now > 0 && now == room ? still + frames.refresh : 0
+          still = now >= Self.minListTravel && now == room ? still + frames.refresh : 0
           room = now
 
           return still >= 0.5
         }
       } catch {
-        throw BenchFailure("The page's lists kept changing: \(BenchWindow.describeLists(in: window)).")
+        throw BenchFailure("The page's lists didn't settle: \(BenchWindow.describeLists(in: window)).")
       }
 
       guard let list = BenchWindow.pageList(in: window) else {
@@ -232,9 +232,16 @@
 
       let lowest = BenchWindow.room(list)
       let down = list.contentView.bounds.minY < lowest - 1
-      let needed = Self.fast * Self.listSeconds
+      let needed = min(lowest, Self.fast * Self.listSeconds)
+      let seconds = Double(needed) / Self.fast
       let tolerance = max(1, Self.fast * frames.refresh)
-      let (sample, farthest) = await travel(list, for: Self.listSeconds, speed: down ? Self.fast : -Self.fast)
+
+      guard needed >= Self.minListTravel else {
+        throw BenchFailure(
+          "\(BenchWindow.describe(list)) has only \(Int(lowest)) pt to scroll, short of \(Int(Self.minListTravel)).")
+      }
+
+      let (sample, farthest) = await travel(list, for: seconds, speed: down ? Self.fast : -Self.fast)
 
       guard farthest >= needed - tolerance else {
         throw BenchFailure("\(BenchWindow.describe(list)) scrolled \(Int(farthest)) pt, short of \(Int(needed)).")
@@ -268,6 +275,7 @@
     }
 
     private static let listSeconds = 1.0
+    private static let minListTravel: CGFloat = 500
 
     // oxlint-disable-next-line visor/comments -- macOS autocorrect would change the typed text
     /// 200 lowercase characters, which `press` has keys for, with no word a Mac corrects.
