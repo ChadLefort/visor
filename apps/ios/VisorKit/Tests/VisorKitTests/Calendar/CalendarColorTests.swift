@@ -72,3 +72,32 @@ private struct ReadableCase: Decodable {
     #expect(theme.readable(item.color) == item.readable, "\(item.name)")
   }
 }
+
+@Test func calendarIconsInferFromTheCalendarsNameAsOnTheWeb() {
+  #expect(CalendarIcon.inferred(from: "Birthdays") == .cake)
+  #expect(CalendarIcon.inferred(from: "Garbage Collection") == .trash)
+  #expect(CalendarIcon.inferred(from: "Holidays") == .party)
+  #expect(CalendarIcon.inferred(from: "Parents") == .users)
+  #expect(CalendarIcon.inferred(from: "Personal") == .user)
+  #expect(CalendarIcon.inferred(from: "Work") == .briefcase)
+  #expect(CalendarIcon.inferred(from: "Classes") == .school)
+  #expect(CalendarIcon.inferred(from: "Releases") == .calendar)
+  #expect(!CalendarTint.allColors.isEmpty)
+  #expect(CalendarSourceRule.all.first { $0.id == "pi" }?.styled == false)
+  #expect(CalendarSourceRule.all.first { $0.id == "home-assistant" }?.styled == true)
+  #expect(CalendarSourceRule.all.first { $0.id == "google" }?.styled == true)
+}
+
+@Test func updatingCalendarStylesRemovesEmptyEntriesAndMap() {
+  let added = CalendarList.styles(nil, key: "home-assistant:work", style: .init(color: "rose", icon: "briefcase"))
+
+  #expect(added == ["home-assistant:work": .object(["color": .string("rose"), "icon": .string("briefcase")])])
+
+  let colorOnly = CalendarList.styles(added, key: "home-assistant:work", style: .init(color: "rose", icon: nil))
+
+  #expect(colorOnly == ["home-assistant:work": .object(["color": .string("rose")])])
+
+  let cleared = CalendarList.styles(colorOnly, key: "home-assistant:work", style: .init(color: nil, icon: nil))
+
+  #expect(cleared == nil)
+}

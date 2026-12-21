@@ -198,10 +198,8 @@ public struct SiteList: Decodable, Sendable {
   }
 }
 
-extension VisorClient {
-  public func siteList() async throws -> SiteList {
-    try await get("/api/sites", as: SiteList.self)
-  }
+public enum SitesService {
+  public static let list = Query<SiteList>.get(QueryKey("sites"), "/api/sites", saved: false)
 }
 
 public enum SiteKind: String, Codable, Sendable {

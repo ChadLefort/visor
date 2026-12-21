@@ -247,6 +247,7 @@ public struct ModelOption: Decodable, Sendable, Hashable, Identifiable {
   public let provider: String
   public let id: String
   public let name: String
+  public let contextWindow: Double?
   public let thinkingLevels: [ThinkingLevel]
   public let fast: Bool?
 
@@ -254,6 +255,12 @@ public struct ModelOption: Decodable, Sendable, Hashable, Identifiable {
 
   public var shortName: String {
     name.hasPrefix("Claude ") ? String(name.dropFirst("Claude ".count)) : name
+  }
+
+  public var supportsReasoning: Bool { thinkingLevels.contains { $0 != .off } }
+
+  public var contextWindowLabel: String? {
+    contextWindow.flatMap { $0 > 0 ? UsageLabels.tokens($0) : nil }
   }
 }
 

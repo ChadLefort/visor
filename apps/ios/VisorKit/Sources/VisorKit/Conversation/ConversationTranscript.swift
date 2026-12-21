@@ -8,6 +8,13 @@ public actor ConversationTranscript {
     public let replies: LiveReplies?
     public let voiceRoles: VoiceRoles?
     public let newVoiceReply: String?
+
+    public func merging(over earlier: Update) -> Update {
+      Update(
+        snapshot: snapshot ?? earlier.snapshot, partial: partial, items: items ?? earlier.items,
+        replies: replies ?? earlier.replies, voiceRoles: voiceRoles ?? earlier.voiceRoles,
+        newVoiceReply: newVoiceReply ?? earlier.newVoiceReply)
+    }
   }
 
   public enum Outcome: Sendable {

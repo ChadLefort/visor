@@ -72,8 +72,12 @@ public struct Server: Codable, Sendable, Hashable {
     return parts.url.map { Server(origin: $0, authority: authority) }
   }
 
+  public var isLoopback: Bool {
+    origin.scheme == "http" && Contract.shared.loopbackHosts.contains(origin.host()?.lowercased() ?? "")
+  }
+
   public var staysPrivate: Bool {
-    origin.scheme == "https" || Contract.shared.loopbackHosts.contains(origin.host()?.lowercased() ?? "")
+    origin.scheme == "https" || isLoopback
   }
 }
 
@@ -192,19 +196,59 @@ public final class VisorClient: Sendable {
 
   @discardableResult
   func data(for request: URLRequest) async throws -> (Data, HTTPURLResponse) {
-    let (data, response) = try await reaching { try await session.data(for: request) }
+    let started = ContinuousClock.now
+    let method = request.httpMethod ?? "GET"
+    let path = Log.safePath(request.url)
+    let data: Data
+    let response: URLResponse
 
-    return try checked(data, response)
+    do {
+      (data, response) = try await reaching { try await session.data(for: request) }
+    } catch {
+      let ms = Int(started.duration(to: .now).timeInterval * 1000)
+
+      if let visor = error as? VisorError, visor.kind == .offline {
+        Log.network.info("\(method, privacy: .public) \(path, privacy: .public) offline \(ms)ms")
+      } else {
+        Diagnostics.recordError(
+          error, category: .network, area: Log.area(forPath: path),
+          context: "\(method) \(path) \(ms)ms")
+      }
+
+      throw error
+    }
+
+    let (body, http) = try checked(data, response, method: method, path: path, started: started)
+    let ms = Int(started.duration(to: .now).timeInterval * 1000)
+
+    Log.network.debug(
+      "\(method, privacy: .public) \(path, privacy: .public) \(http.statusCode) \(ms)ms \(body.count)B")
+
+    return (body, http)
   }
 
-  private func checked(_ data: Data, _ response: URLResponse) throws -> (Data, HTTPURLResponse) {
+  func checked(
+    _ data: Data, _ response: URLResponse, method: String = "GET", path: String? = nil,
+    started: ContinuousClock.Instant? = nil
+  ) throws -> (Data, HTTPURLResponse) {
     guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
 
-    guard (200..<300).contains(http.statusCode) else {
-      if http.statusCode >= 500 {
-        let area = http.url?.pathComponents.dropFirst(2).first ?? "api"
+    let route = path ?? Log.safePath(http.url)
 
+    guard (200..<300).contains(http.statusCode) else {
+      let area = Log.area(forPath: route)
+      let ms = started.map { Int($0.duration(to: .now).timeInterval * 1000) } ?? 0
+
+      if http.statusCode >= 500 {
+        Log.network.error(
+          "\(method, privacy: .public) \(route, privacy: .public) failed \(http.statusCode) \(ms)ms")
         serverFailed?(http.statusCode, area)
+      } else if http.statusCode != 401 {
+        Diagnostics.recordFailure(
+          category: .network, area: area, kind: "VisorError.server(\(http.statusCode))", code: http.statusCode,
+          message: "\(method) \(route) \(http.statusCode) \(ms)ms")
+      } else {
+        Log.network.info("\(method, privacy: .public) \(route, privacy: .public) 401 \(ms)ms")
       }
 
       let message = (try? Self.decoder.decode([String: JSONValue].self, from: data))?["error"]?.string
@@ -215,10 +259,21 @@ public final class VisorClient: Sendable {
     return (data, http)
   }
 
+  private func decode<T: Decodable>(_ type: T.Type, from data: Data, path: String) throws -> T {
+    do {
+      return try Self.decoder.decode(type, from: data)
+    } catch {
+      Diagnostics.recordError(
+        error, category: .network, area: Log.area(forPath: path),
+        context: "decode \(Log.safePath(path))")
+      throw error
+    }
+  }
+
   public func get<T: Decodable>(
     _ path: String, headers: [String: String] = [:], as type: T.Type = T.self
   ) async throws -> T {
-    try Self.decoder.decode(type, from: await data(for: request(path, headers: headers)).0)
+    try decode(type, from: await data(for: request(path, headers: headers)).0, path: path)
   }
 
   public func post<T: Decodable>(
@@ -227,7 +282,7 @@ public final class VisorClient: Sendable {
     let (data, _) = try await data(
       for: request(path, method: "POST", body: try Self.encoder.encode(body)))
 
-    return try Self.decoder.decode(type, from: data.isEmpty ? Data("null".utf8) : data)
+    return try decode(type, from: data.isEmpty ? Data("null".utf8) : data, path: path)
   }
 
   public func put<T: Decodable>(
@@ -236,7 +291,7 @@ public final class VisorClient: Sendable {
     let (data, _) = try await data(
       for: request(path, method: "PUT", body: try Self.encoder.encode(body)))
 
-    return try Self.decoder.decode(type, from: data)
+    return try decode(type, from: data, path: path)
   }
 
   public func download(_ path: String) async throws -> Data {
@@ -247,9 +302,11 @@ public final class VisorClient: Sendable {
     var request = try request(path, method: "POST")
 
     request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
+    let started = ContinuousClock.now
     let (data, response) = try await reaching { try await session.upload(for: request, fromFile: bodyFile) }
+    let (body, _) = try checked(data, response, method: "POST", path: Log.safePath(path), started: started)
 
-    return try Self.decoder.decode(type, from: try checked(data, response).0)
+    return try decode(type, from: body, path: path)
   }
 
   public func send(_ path: String, _ body: some Encodable = [String: String]()) async throws {
@@ -353,6 +410,10 @@ final class TrustDelegate: NSObject, URLSessionTaskDelegate, Sendable {
     _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
     newRequest request: URLRequest
   ) async -> URLRequest? { nil }
+
+  #if DEBUG
+    func urlSession(_ session: URLSession, didCreateTask task: URLSessionTask) { RequestTally.began(task) }
+  #endif
 }
 
 public enum ServerTrust {

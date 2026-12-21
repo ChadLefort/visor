@@ -25,6 +25,7 @@ func readsEveryMessageThePagePosts(_ raw: JSONValue) throws {
   switch message {
   case .ready: #expect(type == "ready")
   case .selection(let selected): #expect(raw["selected"] == .bool(selected))
+  case .dialog(let open): #expect(raw["open"] == .bool(open))
   case .comments(let report):
     #expect(report.path == raw["path"]?.string)
     #expect(report.threads.map(\.label) == each(raw, "threads", "label"))
@@ -50,6 +51,9 @@ func readsEveryMessageThePagePosts(_ raw: JSONValue) throws {
     #expect(report.side == raw["side"]?.string)
     #expect(Double(report.hunks) == raw["hunks"]?.number)
   case .review(let drafts): #expect(Double(drafts) == raw["drafts"]?.number)
+  case .unavailable(let file):
+    #expect(file.path == raw["path"]?.string)
+    #expect(file.reason == raw["reason"]?.string)
   case .log(let text): #expect(text == raw["text"]?.string)
   }
 }

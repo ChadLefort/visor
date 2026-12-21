@@ -25,9 +25,3 @@ public struct CacheMisses: Decodable, Sendable, Hashable {
   public let cost: Double
   public let costLabel: String
 }
-
-extension VisorClient {
-  public func cacheMisses(_ key: String) async throws -> CacheMisses {
-    try await get(Self.conversationPath(key, "cache-misses"))
-  }
-}

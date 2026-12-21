@@ -2,19 +2,23 @@ import Foundation
 
 public struct ModelChoice: Sendable {
   public let models: [ModelOption]
+  public let hidden: [ModelOption]
   public let defaultModel: ModelOption?
   public let favorites: [ModelReference]
 
   public static func load(_ client: VisorClient) async throws -> ModelChoice {
-    async let saved = try? client.settings().settings
+    async let saved = try? SettingsService.snapshot.run(on: client).settings
 
     let catalog = try await client.get("/api/models/available", as: Catalog.self)
     let models = catalog.models
+    let hidden = catalog.hidden ?? []
     let settings = await saved
+    let all = models + hidden
 
     return ModelChoice(
       models: models,
-      defaultModel: models.first {
+      hidden: hidden,
+      defaultModel: all.first {
         $0.provider == settings?[SettingKey.provider.rawValue]?.string
           && $0.id == settings?[SettingKey.model.rawValue]?.string
       } ?? models.first,
@@ -27,6 +31,7 @@ public struct ModelChoice: Sendable {
     }
 
     let models: [ModelOption]
+    let hidden: [ModelOption]?
     let preferences: Preferences?
   }
 }

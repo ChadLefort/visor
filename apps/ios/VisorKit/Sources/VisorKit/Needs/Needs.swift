@@ -71,6 +71,8 @@ extension NeedRow {
 
   public var needAction: String? { source?.need?.action }
 
+  public var needReason: String? { source?.need?.reason }
+
   public var needTone: String? { source?.need.flatMap { Contract.shared.needTones[$0.state] } }
 
   public var pulls: [String] { source?.need?.pulls ?? [] }

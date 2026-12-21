@@ -52,19 +52,3 @@ public struct JiraBoardList: Decodable, Sendable, Hashable {
     }
   }
 }
-
-extension VisorClient {
-  public func jiraBoardList() async throws -> JiraBoardList { try await get("/api/jira/boards") }
-
-  public func searchJiraBoards(_ query: String) async throws -> [JiraBoardSummary] {
-    try await get(Self.path("/api/jira/boards/search", ["q": query]))
-  }
-
-  public func openJiraBoard(_ id: Int) async throws { try await send("/api/jira/boards/\(id)/open") }
-
-  public func defaultJiraBoard(_ id: Int) async throws { try await send("/api/jira/boards/\(id)/default") }
-
-  public func refreshJiraBoards() async throws -> JiraBoardList {
-    try await post("/api/jira/boards/refresh", as: JiraBoardList.self)
-  }
-}

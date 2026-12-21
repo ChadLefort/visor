@@ -15,7 +15,7 @@ public struct OwnerTodo: Decodable, Sendable, Hashable, Identifiable {
   public let start: JSONValue?
   public let asked: [String]?
   public let revision: Int
-  public let completedAt: String?
+  public internal(set) var completedAt: String?
   public let createdAt: String
   public let updatedAt: String
 
@@ -82,16 +82,12 @@ public struct TodoDrop: Sendable, Hashable {
 }
 
 extension VisorClient {
-  private static func todoPath(_ todo: OwnerTodo, _ action: String) -> String {
+  static func todoPath(_ todo: OwnerTodo, _ action: String) -> String {
     "/api/todos/\(escape(todo.id))/\(action)"
   }
 
   public func addTodo(_ todo: NewTodo) async throws {
     try await send("/api/todos", todo)
-  }
-
-  public func toggle(_ todo: OwnerTodo) async throws {
-    try await send(Self.todoPath(todo, todo.done ? "reopen" : "complete"), ["revision": todo.revision])
   }
 
   public func delete(_ todo: OwnerTodo) async throws {
@@ -101,10 +97,6 @@ extension VisorClient {
   @discardableResult
   public func edit(_ todo: OwnerTodo, _ body: [String: JSONValue]) async throws -> OwnerTodo {
     try await post(Self.todoPath(todo, "edit"), body)
-  }
-
-  public func move(_ todo: OwnerTodo, before: String?) async throws {
-    try await send(Self.todoPath(todo, "move"), ["beforeId": before.map(JSONValue.string) ?? .null])
   }
 
   public func start(_ todo: OwnerTodo) async throws -> TodoStarted? {

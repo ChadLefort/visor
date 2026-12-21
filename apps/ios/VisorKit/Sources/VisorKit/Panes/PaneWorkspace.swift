@@ -9,15 +9,19 @@ public struct PaneWorkspace: Codable, Identifiable, Equatable, Sendable {
   public private(set) var maximized: PaneID?
   public private(set) var focusOrder: [PaneID]
 
-  public init(id: String = PaneID().raw, name: String, pane: PaneID) {
+  private enum CodingKeys: String, CodingKey {
+    case id, name, root, focused, maximized, focusOrder
+  }
+
+  public init(id: String = PaneID().raw, name: String = "", pane: PaneID) {
     self.id = id
-    self.name = name
+    self.name = Self.ownName(name)
     root = .leaf(pane)
     focused = pane
     focusOrder = [pane]
   }
 
-  public init?(id: String = PaneID().raw, name: String, root: PaneNode, focused: PaneID?) {
+  public init?(id: String = PaneID().raw, name: String = "", root: PaneNode, focused: PaneID?) {
     let root = root.normalized()
     let panes = root.leaves
 
@@ -26,13 +30,30 @@ public struct PaneWorkspace: Codable, Identifiable, Equatable, Sendable {
     }
 
     self.id = id
-    self.name = name
+    self.name = Self.ownName(name)
     self.root = root
     self.focused = focused.flatMap { panes.contains($0) ? $0 : nil } ?? first
     focusOrder = [self.focused]
   }
 
+  public init(from decoder: Decoder) throws {
+    let box = try decoder.container(keyedBy: CodingKeys.self)
+
+    id = try box.decode(String.self, forKey: .id)
+    name = Self.ownName(try box.decode(String.self, forKey: .name))
+    root = try box.decode(PaneNode.self, forKey: .root)
+    focused = try box.decode(PaneID.self, forKey: .focused)
+    maximized = try box.decodeIfPresent(PaneID.self, forKey: .maximized)
+    focusOrder = try box.decode([PaneID].self, forKey: .focusOrder)
+  }
+
   public var panes: [PaneID] { root.leaves }
+
+  public static func ownName(_ name: String) -> String {
+    let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+
+    return name.allSatisfy(\.isNumber) ? "" : String(name.prefix(PaneLimits.shared.workspaceName))
+  }
 
   public var sound: Bool {
     let panes = panes
@@ -228,4 +249,7 @@ public enum PaneContent: Codable, Equatable, Sendable {
   case newChat
   case page(place: String, paths: [String])
   case terminal(shell: String, folder: String? = nil, fontSize: Double? = nil)
+  case rex(machine: String?, session: String, window: String)
+  case browser(conversation: String? = nil, urls: [String] = [], active: Int = 0)
+  case device(conversation: String? = nil, deviceId: String? = nil)
 }

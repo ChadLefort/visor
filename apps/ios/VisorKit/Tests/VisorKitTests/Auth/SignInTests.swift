@@ -98,10 +98,10 @@ private func seenJSON() throws -> [String: JSONValue] {
 
     StubProtocol.answer = (204, [:], "")
 
-    try await client.rerun("aperture/test chambers", job: 7)
+    try await GitHubService.rerun("aperture/test chambers", job: 7, of: 1).run(on: client)
     #expect(StubProtocol.seen?.url?.path(percentEncoded: true) == "/api/github/jobs/aperture/test%20chambers/7/rerun")
 
-    try await client.assign("TEST/1", to: nil)
+    try await JiraService.assign("TEST/1", to: nil).run(on: client)
     #expect(StubProtocol.seen?.url?.path(percentEncoded: true) == "/api/jira/issues/TEST%2F1/assignee")
 
     try await client.stop("chat/1")
@@ -468,5 +468,24 @@ private func seenJSON() throws -> [String: JSONValue] {
         URLQueryItem(name: "name", value: "a & b+c.mov"), URLQueryItem(name: "terminal", value: "1"),
       ])
     #expect(StubProtocol.seen?.value(forHTTPHeaderField: "Content-Type") == "application/octet-stream")
+  }
+
+  @Test func redeemsLocalLaunchClaimForSessionCookie() async throws {
+    StubProtocol.handler = nil
+    StubProtocol.answer = (
+      200,
+      ["Set-Cookie": "visor.session_token=local.sess; Path=/; HttpOnly; SameSite=Strict"],
+      #"{"ok":true}"#
+    )
+
+    let client = try stubbed("http://127.0.0.1:3141")
+    let cookie = try await client.redeemLocalLaunch(claim: "secret-local-claim-token")
+
+    #expect(StubProtocol.seen?.httpMethod == "POST")
+    #expect(StubProtocol.seen?.url?.path == "/api/auth/local-launch")
+    #expect(StubProtocol.seen?.value(forHTTPHeaderField: "Origin") == "http://127.0.0.1:3141")
+    #expect(StubProtocol.seen?.value(forHTTPHeaderField: "Content-Type") == "application/json")
+    #expect(try seenJSON() == ["claim": .string("secret-local-claim-token")])
+    #expect(cookie == SessionCookie(name: "visor.session_token", value: "local.sess"))
   }
 }

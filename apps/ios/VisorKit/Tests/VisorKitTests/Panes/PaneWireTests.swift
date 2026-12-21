@@ -23,9 +23,11 @@ struct PaneWireTests {
   @Test func theActionsAndContentsAreTheServers() {
     #expect(PaneCommand.Action.allCases.map(\.rawValue) == PaneHostRules.shared.actions)
     #expect(PaneCommand.Content.allCases.map(\.rawValue) == PaneHostRules.shared.contents)
+    #expect(PanesAnswer.Pane.Kind.allCases.map(\.rawValue) == PaneHostRules.shared.kinds)
   }
 
   @Test func everyCommandTheServerSendsDecodes() throws {
+    #expect(fixtures.commands.allSatisfy { UUID(uuidString: $0.id) != nil })
     #expect(Set(fixtures.commands.map(\.command.action)) == Set(PaneCommand.Action.allCases))
     #expect(Set(fixtures.commands.compactMap(\.command.content)) == Set(PaneCommand.Content.allCases))
 

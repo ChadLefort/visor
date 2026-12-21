@@ -15,8 +15,26 @@ public enum ISO8601 {
     return formatter
   }
 
+  // oxlint-disable-next-line visor/comments -- ISO8601DateFormatter parses through ICU, which is slow; NSCache is thread-safe
+  // Lists sort by the same timestamps every redraw, so each is parsed once.
+  nonisolated(unsafe) private static let parsed: NSCache<NSString, NSDate> = {
+    let cache = NSCache<NSString, NSDate>()
+
+    cache.countLimit = 4000
+
+    return cache
+  }()
+
   public static func date(_ text: String) -> Date? {
-    precise.date(from: text) ?? whole.date(from: text) ?? zoneless.date(from: text)
+    if let known = parsed.object(forKey: text as NSString) { return known as Date }
+
+    guard let date = precise.date(from: text) ?? whole.date(from: text) ?? zoneless.date(from: text) else {
+      return nil
+    }
+
+    parsed.setObject(date as NSDate, forKey: text as NSString)
+
+    return date
   }
 
   public static func day(_ text: String) -> Date? {

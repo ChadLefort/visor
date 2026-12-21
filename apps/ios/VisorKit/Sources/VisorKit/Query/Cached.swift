@@ -1,0 +1,285 @@
+import Foundation
+import Observation
+
+@MainActor
+protocol StoredQuery: AnyObject {
+  var key: QueryKey { get }
+  var unused: Bool { get }
+  var lastUsed: Date { get }
+  var kept: Duration { get }
+  var watched: Bool { get }
+  var stale: Bool { get }
+  func invalidate()
+  func clear()
+  func touch()
+  func revalidate(force: Bool) async
+  func snapshot() -> @MainActor () -> Void
+}
+
+@MainActor
+final class Waiter {
+  var gone = false
+}
+
+@MainActor
+@Observable
+public final class Cached<Value: Sendable>: StoredQuery {
+  public private(set) var value: Value?
+  public private(set) var problem: String?
+  public private(set) var fetching = false
+  public private(set) var updated: Date?
+
+  @ObservationIgnored let query: Query<Value>
+  @ObservationIgnored private weak var store: QueryStore?
+  @ObservationIgnored private(set) var lastUsed: Date
+  @ObservationIgnored private var watchers = 0
+  @ObservationIgnored private var wanting = 0
+  @ObservationIgnored private var invalid = false
+  @ObservationIgnored private var generation = 0
+  @ObservationIgnored private var running: Task<Void, Never>?
+  @ObservationIgnored private var fetches = 0
+  @ObservationIgnored private var restoring: Task<Void, Never>?
+  @ObservationIgnored private var version: Query<Value>.Version?
+
+  init(_ query: Query<Value>, store: QueryStore) {
+    self.query = query
+    self.store = store
+    lastUsed = store.now()
+  }
+
+  public var loading: Bool { value == nil && problem == nil }
+
+  var key: QueryKey { query.key }
+  var kept: Duration { query.kept }
+  var watched: Bool { watchers > 0 }
+  var unused: Bool { watchers == 0 && wanting == 0 }
+
+  public var stale: Bool {
+    guard !invalid, let updated, let store else { return true }
+
+    return store.now().timeIntervalSince(updated) >= query.fresh.seconds
+  }
+
+  public func watch() async {
+    watchers += 1
+    lastUsed = store?.now() ?? lastUsed
+
+    defer {
+      watchers -= 1
+      lastUsed = store?.now() ?? lastUsed
+    }
+
+    restore()
+    await revalidate(force: false)
+
+    while !Task.isCancelled {
+      do {
+        try await Task.sleep(for: query.every ?? .seconds(86_400))
+      } catch {
+        return
+      }
+
+      if query.every != nil, store?.paused == false { await revalidate(force: true) }
+    }
+  }
+
+  public func hold() async {
+    watchers += 1
+
+    defer {
+      watchers -= 1
+      lastUsed = store?.now() ?? lastUsed
+    }
+
+    restore()
+
+    while !Task.isCancelled {
+      do { try await Task.sleep(for: .seconds(86_400)) } catch { return }
+    }
+  }
+
+  public func kept() async -> Value? {
+    restore()
+    await restoring?.value
+
+    return value
+  }
+
+  public func load() async {
+    restore()
+    await revalidate(force: false)
+  }
+
+  public func refresh() async { await revalidate(force: true) }
+
+  public func poll(every interval: Duration, while keepGoing: @autoclosure () -> Bool) async {
+    watchers += 1
+
+    defer {
+      watchers -= 1
+      lastUsed = store?.now() ?? lastUsed
+    }
+
+    await load()
+
+    while keepGoing() {
+      do { try await Task.sleep(for: interval) } catch { return }
+
+      await refresh()
+    }
+  }
+
+  func revalidate(force: Bool) async {
+    if let running { return await join(running) }
+
+    guard force || stale else { return }
+
+    fetches += 1
+
+    let number = fetches
+    let task = Task { await fetch(number) }
+
+    running = task
+    await join(task)
+  }
+
+  func invalidate() {
+    invalid = true
+
+    if running != nil {
+      generation += 1
+      running = nil
+      fetching = false
+    }
+
+    if watched { Task { await revalidate(force: true) } }
+  }
+
+  func clear() {
+    generation += 1
+    value = nil
+    updated = nil
+    problem = nil
+    version = nil
+    restoring = nil
+
+    if watched { Task { await revalidate(force: true) } }
+  }
+
+  func set(_ value: Value) {
+    generation += 1
+    version = nil
+    accept(value)
+  }
+
+  func touch() { lastUsed = store?.now() ?? lastUsed }
+
+  func snapshot() -> @MainActor () -> Void {
+    let value = value
+    let updated = updated
+
+    return { [weak self] in
+      guard let self else { return }
+
+      generation += 1
+      self.value = value
+      self.updated = updated
+    }
+  }
+
+  var fresh: Value? { stale ? nil : value }
+
+  private func accept(_ value: Value) {
+    self.value = value
+    updated = store?.now()
+    problem = nil
+    invalid = false
+  }
+
+  private func restore() {
+    guard value == nil, restoring == nil, let decode = query.restore, let disk = store?.disk else { return }
+
+    let started = generation
+    let key = query.key
+
+    restoring = Task {
+      guard let kept = await disk.read(key, decode), value == nil, generation == started else { return }
+
+      Log.query.debug("cache hit disk key=\(key.logLabel, privacy: .public)")
+      value = kept
+    }
+  }
+
+  private func join(_ task: Task<Void, Never>) async {
+    let waiter = Waiter()
+
+    wanting += 1
+    await withTaskCancellationHandler {
+      await task.value
+    } onCancel: {
+      Task { @MainActor in self.drop(waiter) }
+    }
+    drop(waiter)
+  }
+
+  private func drop(_ waiter: Waiter) {
+    guard !waiter.gone else { return }
+
+    waiter.gone = true
+    wanting -= 1
+
+    if wanting == 0 { running?.cancel() }
+  }
+
+  private func fetch(_ number: Int) async {
+    defer {
+      if fetches == number {
+        fetching = false
+        running = nil
+      }
+    }
+
+    guard let store, let client = store.client else { return }
+
+    let started = generation
+
+    fetching = true
+    Log.query.debug("fetch key=\(self.query.key.logLabel, privacy: .public)")
+
+    do {
+      let last = value == nil ? nil : version
+      let answer = try await store.reading(client) { try await query.read(client, last) }
+
+      guard generation == started, !Task.isCancelled, store.client === client else { return }
+
+      guard let fresh = answer.value ?? value else { return }
+
+      accept(fresh)
+      version = answer.version
+
+      if answer.saved, answer.value != nil, let data = answer.version?.data { store.save(data, for: query.key) }
+    } catch {
+      guard let failure = VisorError.reaching(client.host, failed: error), !Task.isCancelled else { return }
+
+      Log.query.error(
+        "fetch failed key=\(self.query.key.logLabel, privacy: .public) error=\(Log.errorType(failure), privacy: .public)"
+      )
+
+      if generation == started { problem = failure.message }
+    }
+  }
+}
+
+extension Duration {
+  var seconds: Double { Double(components.seconds) + Double(components.attoseconds) / 1e18 }
+}
+
+extension VisorError {
+  var transient: Bool {
+    switch kind {
+    case .unreachable: true
+    case .server: status >= 500 || status == 408 || status == 429
+    case .offline, .untrusted: false
+    }
+  }
+}

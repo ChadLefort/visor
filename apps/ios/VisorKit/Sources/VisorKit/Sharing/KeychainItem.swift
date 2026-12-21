@@ -16,7 +16,7 @@ public struct KeychainItem: Sendable {
   public let account: String
   public let group: String?
 
-  private static let log = Logger(subsystem: "visor", category: "keychain")
+  private static let log = Log.keychain
 
   public init(service: String, account: String, group: String? = nil) {
     self.service = service
@@ -44,7 +44,13 @@ public struct KeychainItem: Sendable {
     let status = SecItemCopyMatching(query as CFDictionary, &result)
 
     if status != errSecSuccess && status != errSecItemNotFound {
-      Self.log.error("Keychain read failed for \(account, privacy: .public): \(status)")
+      if status == errSecUserCanceled {
+        Self.log.info("Keychain read cancelled for \(account, privacy: .public)")
+      } else {
+        Diagnostics.recordFailure(
+          category: .keychain, area: account, kind: "OSStatus(\(status))", code: Int(status),
+          message: "Keychain read failed for \(account): \(status)")
+      }
     }
 
     return status == errSecSuccess ? result as? Data : nil
@@ -67,7 +73,9 @@ public struct KeychainItem: Sendable {
       else {
         let status = error.map { OSStatus(CFErrorGetCode($0.takeRetainedValue())) } ?? errSecParam
 
-        Self.log.error("Keychain access control creation failed for \(account, privacy: .public): \(status)")
+        Diagnostics.recordFailure(
+          category: .keychain, area: account, kind: "OSStatus(\(status))", code: Int(status),
+          message: "Keychain access control creation failed for \(account): \(status)")
         throw KeychainRefused(status: status)
       }
 
@@ -79,7 +87,9 @@ public struct KeychainItem: Sendable {
     let status = SecItemAdd(item as CFDictionary, nil)
 
     guard status == errSecSuccess else {
-      Self.log.error("Keychain write failed for \(account, privacy: .public): \(status)")
+      Diagnostics.recordFailure(
+        category: .keychain, area: account, kind: "OSStatus(\(status))", code: Int(status),
+        message: "Keychain write failed for \(account): \(status)")
       throw KeychainRefused(status: status)
     }
   }
@@ -88,7 +98,9 @@ public struct KeychainItem: Sendable {
     let status = SecItemDelete(query as CFDictionary)
 
     if status != errSecSuccess && status != errSecItemNotFound {
-      Self.log.error("Keychain delete failed for \(account, privacy: .public): \(status)")
+      Diagnostics.recordFailure(
+        category: .keychain, area: account, kind: "OSStatus(\(status))", code: Int(status),
+        message: "Keychain delete failed for \(account): \(status)")
     }
   }
 

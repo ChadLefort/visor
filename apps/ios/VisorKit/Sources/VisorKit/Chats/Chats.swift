@@ -173,13 +173,13 @@ extension VisorClient {
     return state
   }
 
-  public func dashboard() async throws -> Dashboard { try await get("/api/dashboard") }
+  public func dashboardStream(desktopDebugPort: Int? = nil) -> LiveStream {
+    let path =
+      desktopDebugPort.map { Self.path(Self.dashboardStreamPath, ["desktop": "1", "debugPort": String($0)]) }
+      ?? Self.dashboardStreamPath
 
-  public func needs() async throws -> Needs {
-    try await get(Self.path("/api/needs", ["timeZone": TimeZone.current.identifier]))
+    return LiveStream(client: self, path: path)
   }
-
-  public func dashboardStream() -> LiveStream { LiveStream(client: self, path: Self.dashboardStreamPath) }
 
   public func needsStream() -> LiveStream {
     LiveStream(client: self, path: Self.path("/api/needs/events", ["timeZone": TimeZone.current.identifier]))
@@ -204,7 +204,7 @@ extension VisorClient {
     "/api/tickets/\(escape(key))/\(action)"
   }
 
-  // oxlint-disable-next-line visor/comments
+  // oxlint-disable-next-line visor/comments -- older servers ignore the header
   // Asks for message pictures as paths the server serves rather than inline base64; a server
   // without it ignores the header and sends them inline.
   public func conversationStream(_ key: String) -> LiveStream {
@@ -296,12 +296,6 @@ extension VisorClient {
       Self.conversationPath(key, "agents/\(Self.escape(id))/messages"), OutgoingMessage(content: text, images: nil))
   }
 
-  public func links(of key: String) async throws -> TicketLinks { try await get(Self.conversationPath(key, "links")) }
-
-  public func planning(_ key: String) async throws -> LinkedPlanning {
-    try await get("/api/planning/\(Self.escape(key))")
-  }
-
   public func agentDefinitions() async throws -> [AgentDefinition] { try await get("/api/agent-definitions") }
 
   /// `stage` is the one the owner saw waiting; the server refuses when another waits by now.
@@ -351,29 +345,9 @@ extension VisorClient {
         ?? ["key": JSONValue.string(key), "seconds": .null])
   }
 
-  public func archive(_ key: String, _ archived: Bool) async throws {
-    try await send("/api/conversations/archive", ["key": JSONValue.string(key), "archived": .bool(archived)])
-  }
-
   public func pin(_ key: String, _ pinned: Bool) async throws {
     try await send(
       "/api/pins", ["pin": JSONValue.object(["kind": .string("item"), "key": .string(key)]), "pinned": .bool(pinned)])
-  }
-
-  public func archived(matching query: String? = nil) async throws -> [Ticket] {
-    try await archivedPage(query.map { Self.path(Self.archivedPath, ["q": $0]) } ?? Self.archivedPath)
-  }
-
-  public func archived(linkedTo target: String) async throws -> [Ticket] {
-    try await archivedPage(Self.path(Self.archivedPath, ["linked": target]))
-  }
-
-  private static let archivedPath = "/api/conversations/archived"
-
-  private func archivedPage(_ path: String) async throws -> [Ticket] {
-    nonisolated struct Page: Decodable { let items: [Ticket] }
-
-    return try await get(path, as: Page.self).items
   }
 
   public func dismissNeed(_ dismissal: JSONValue) async throws {

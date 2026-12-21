@@ -50,8 +50,6 @@ public struct CreatedMcpClient: Decodable, Sendable, Hashable {
 }
 
 extension VisorClient {
-  public func capabilities() async throws -> Capabilities { try await get("/api/capabilities") }
-
   public func setSkill(_ name: String, slashOnly: Bool) async throws -> Capabilities {
     nonisolated struct Change: Encodable {
       let name: String

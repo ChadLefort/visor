@@ -25,4 +25,19 @@ extension CalendarList {
 
     return keys.contains(key) ? keys : keys + [key]
   }
+
+  public static func styles(
+    _ current: [String: JSONValue]?, key: String, style: CalendarInfo.Style
+  ) -> [String: JSONValue]? {
+    var next = current ?? [:]
+    var entry: [String: JSONValue] = [:]
+
+    if let color = style.color { entry["color"] = .string(color) }
+
+    if let icon = style.icon { entry["icon"] = .string(icon) }
+
+    if entry.isEmpty { next.removeValue(forKey: key) } else { next[key] = .object(entry) }
+
+    return next.isEmpty ? nil : next
+  }
 }

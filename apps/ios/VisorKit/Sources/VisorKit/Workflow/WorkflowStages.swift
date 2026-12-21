@@ -228,8 +228,4 @@ extension VisorClient {
 
     return answer.councils
   }
-
-  public func save(_ settings: [String: JSONValue], at revision: Int) async throws -> SettingsSnapshot {
-    try await save(SettingsUpdate(settings: settings, revision: revision))
-  }
 }

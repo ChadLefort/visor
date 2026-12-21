@@ -141,6 +141,20 @@ public struct TicketLinks: Decodable, Sendable, Hashable {
   public let linkedJira: [String: Link]?
 }
 
+public struct TicketBrowser: Decodable, Sendable, Hashable {
+  public struct Tab: Decodable, Sendable, Hashable, Identifiable {
+    public let id: String
+    public let url: String
+    public let title: String
+    public let favicon: String?
+  }
+
+  public let id: String
+  public let url: String
+  public let tabs: [Tab]
+  public let active: String
+}
+
 public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
   public let key: String
   public let source: String
@@ -179,6 +193,7 @@ public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
   public let runOf: RunOf?
   public let runs: [RunRow]?
   public let runsWaiting: [RunWaiting]?
+  public let browser: TicketBrowser?
 
   public struct RunOf: Decodable, Sendable, Hashable {
     public let key: String
@@ -213,7 +228,7 @@ public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
     stages.first { $0.id == id }?.name ?? Self.fallbackStageName(id)
   }
 
-  static func fallbackStageName(_ id: String) -> String { id.prefix(1).uppercased() + id.dropFirst() }
+  public static func fallbackStageName(_ id: String) -> String { id.prefix(1).uppercased() + id.dropFirst() }
 
   public var stageName: String { stageName(stage) }
 
@@ -267,5 +282,5 @@ public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
 }
 
 extension Sequence<Ticket> {
-  public var newestFirst: [Ticket] { sorted { $0.updated > $1.updated } }
+  public var newestFirst: [Ticket] { map { ($0, $0.updated) }.sorted { $0.1 > $1.1 }.map(\.0) }
 }

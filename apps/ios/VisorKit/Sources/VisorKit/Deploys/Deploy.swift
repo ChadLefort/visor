@@ -124,17 +124,27 @@ public func deployRunRepository(_ url: String?, fallback: String) -> String {
   return "\(match.1)/\(match.2)"
 }
 
-extension VisorClient {
-  public func deploys() async throws -> Bool {
+public enum DeployService {
+  public static let root = QueryKey("deploy")
+
+  public static let available: Query<Bool> = {
     nonisolated struct Tools: Decodable { let cli: [String] }
 
-    return try await get("/api/tools", as: Tools.self).cli.contains("deploy")
-  }
+    return .get(
+      root.appending("available"), "/api/tools", as: Tools.self, fresh: Contract.shared.queryTiming.installedTools.fresh
+    ) {
+      $0.cli.contains("deploy")
+    }
+  }()
 
-  public func deployOptions() async throws -> DeployOptions { try await get("/api/deploy/options") }
+  public static let options = Query<DeployOptions>.get(
+    root.appending("options"), "/api/deploy/options", fresh: Contract.shared.queryTiming.deployOptions.fresh)
 
-  public func deployRuns() async throws -> [DeployRun] { try await get("/api/deploy/runs") }
+  public static let runs = Query<[DeployRun]>.get(
+    root.appending("runs"), "/api/deploy/runs", every: Contract.shared.queryTiming.deployRuns.every)
+}
 
+extension VisorClient {
   public func deployPlan(_ selection: DeploySelection) async throws -> DeployPlan {
     try await post("/api/deploy/plan", selection)
   }

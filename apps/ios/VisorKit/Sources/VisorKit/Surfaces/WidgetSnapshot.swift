@@ -116,8 +116,8 @@ public struct WidgetSnapshot: Codable, Equatable, Hashable, Sendable {
   public static func fetch(
     using client: VisorClient, previous: WidgetSnapshot? = nil, now: Date = .now
   ) async -> (snapshot: WidgetSnapshot?, dashboard: Dashboard?) {
-    async let needs = try? client.needs()
-    async let dashboard = try? client.dashboard()
+    async let needs = try? NeedsService.needs.run(on: client)
+    async let dashboard = try? ChatsService.dashboard.run(on: client)
     let (latestNeeds, latestDashboard) = await (needs, dashboard)
 
     guard latestNeeds != nil || latestDashboard != nil else { return (nil, nil) }

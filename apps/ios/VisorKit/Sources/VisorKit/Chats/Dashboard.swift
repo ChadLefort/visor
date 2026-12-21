@@ -38,15 +38,19 @@ public struct Dashboard: Decodable, Sendable, Hashable {
     public let voice: String
   }
 
-  public let tickets: [Ticket]
-  public let chats: [Ticket]?
-  public let archivedCount: Int
+  public internal(set) var tickets: [Ticket] {
+    didSet { conversationIndex = ConversationIndex(tickets: tickets, chats: chats) }
+  }
+  public internal(set) var chats: [Ticket]? {
+    didSet { conversationIndex = ConversationIndex(tickets: tickets, chats: chats) }
+  }
+  public internal(set) var archivedCount: Int
   public let projects: [Project]?
   public let speech: Speech?
   public let appearance: Appearance?
   public let homeAssistant: HomeAssistantStatus?
   public let crons: [Cron]?
-  public let todos: [OwnerTodo]?
+  public internal(set) var todos: [OwnerTodo]?
   public let home: Home?
   public let sidebar: Sidebar?
   public var pins: [Pin]?
@@ -56,6 +60,40 @@ public struct Dashboard: Decodable, Sendable, Hashable {
   let keybindings: [String: JSONValue]?
   let vim: Bool?
   let clearedNotices: [String]?
+  public let jira: JiraState?
+  private var conversationIndex: ConversationIndex
+
+  private enum CodingKeys: String, CodingKey {
+    case tickets, chats, archivedCount, projects, speech, appearance, homeAssistant, crons, todos, home, sidebar, pins,
+      sections, localTasks, scripts, keybindings, vim, clearedNotices, jira
+  }
+
+  public init(from decoder: Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    let tickets = try container.decode([Ticket].self, forKey: .tickets)
+    let chats = try container.decodeIfPresent([Ticket].self, forKey: .chats)
+
+    self.tickets = tickets
+    self.chats = chats
+    archivedCount = try container.decode(Int.self, forKey: .archivedCount)
+    projects = try container.decodeIfPresent([Project].self, forKey: .projects)
+    speech = try container.decodeIfPresent(Speech.self, forKey: .speech)
+    appearance = try container.decodeIfPresent(Appearance.self, forKey: .appearance)
+    homeAssistant = try container.decodeIfPresent(HomeAssistantStatus.self, forKey: .homeAssistant)
+    crons = try container.decodeIfPresent([Cron].self, forKey: .crons)
+    todos = try container.decodeIfPresent([OwnerTodo].self, forKey: .todos)
+    home = try container.decodeIfPresent(Home.self, forKey: .home)
+    sidebar = try container.decodeIfPresent(Sidebar.self, forKey: .sidebar)
+    pins = try container.decodeIfPresent([Pin].self, forKey: .pins)
+    sections = try container.decodeIfPresent([Section].self, forKey: .sections)
+    localTasks = try container.decodeIfPresent([LocalTask].self, forKey: .localTasks)
+    scripts = try container.decodeIfPresent(Scripts.self, forKey: .scripts)
+    keybindings = try container.decodeIfPresent([String: JSONValue].self, forKey: .keybindings)
+    vim = try container.decodeIfPresent(Bool.self, forKey: .vim)
+    clearedNotices = try container.decodeIfPresent([String].self, forKey: .clearedNotices)
+    jira = try container.decodeIfPresent(JiraState.self, forKey: .jira)
+    conversationIndex = ConversationIndex(tickets: tickets, chats: chats)
+  }
 
   public var keyPreferences: KeyPreferences { KeyPreferences(saved: keybindings ?? [:], vim: vim == true) }
 
@@ -89,8 +127,6 @@ public struct Dashboard: Decodable, Sendable, Hashable {
     public let cards: [JSONValue]?
     public let usage: String?
   }
-
-  public let jira: JiraState?
 
   public struct JiraState: Decodable, Sendable, Hashable {
     public struct Candidate: Decodable, Sendable, Hashable, Identifiable {
@@ -147,12 +183,25 @@ public struct Dashboard: Decodable, Sendable, Hashable {
     keybindings = nil
     vim = nil
     clearedNotices = nil
+    conversationIndex = ConversationIndex(tickets: tickets, chats: chats)
   }
 
-  public var conversations: [Ticket] { tickets + (chats ?? []) }
+  public var conversations: [Ticket] { conversationIndex.all }
 
   public func conversation(_ key: String) -> Ticket? {
-    conversations.first { $0.key == key }
+    conversationIndex.byKey[key]
+  }
+
+  public func knownProject(at path: String?) -> Project? {
+    guard let path else { return nil }
+
+    return projects?.first { $0.path == path }
+  }
+
+  public func project(at path: String?) -> Project? {
+    guard let path else { return nil }
+
+    return knownProject(at: path) ?? Project(path: path)
   }
 
   public var linkedTicketKeys: Set<String> {
@@ -162,4 +211,26 @@ public struct Dashboard: Decodable, Sendable, Hashable {
   public var running: [Ticket] {
     conversations.filter { $0.status == .running && !$0.isArchived }.newestFirst
   }
+}
+
+private struct ConversationIndex: Sendable, Hashable {
+  let all: [Ticket]
+  let byKey: [String: Ticket]
+
+  init(tickets: [Ticket], chats: [Ticket]?) {
+    let all = tickets + (chats ?? [])
+    var byKey: [String: Ticket] = [:]
+    byKey.reserveCapacity(all.count)
+
+    for item in all where byKey[item.key] == nil {
+      byKey[item.key] = item
+    }
+
+    self.all = all
+    self.byKey = byKey
+  }
+
+  static func == (lhs: Self, rhs: Self) -> Bool { true }
+
+  func hash(into hasher: inout Hasher) {}
 }

@@ -18,7 +18,21 @@ public struct PatchFile: Sendable, Hashable, ChangedFile {
   public var path: String
   public var from: String?
   public var change = "modified"
+  public var prevObjectId: String?
+  public var newObjectId: String?
   public var hunks: [Hunk] = []
+
+  public init(
+    path: String, from: String? = nil, change: String = "modified",
+    prevObjectId: String? = nil, newObjectId: String? = nil, hunks: [Hunk] = []
+  ) {
+    self.path = path
+    self.from = from
+    self.change = change
+    self.prevObjectId = prevObjectId
+    self.newObjectId = newObjectId
+    self.hunks = hunks
+  }
 
   public var id: String { path }
   public var added: Int { hunks.reduce(0) { $0 + $1.lines.filter { $0.kind == .added }.count } }
@@ -65,6 +79,17 @@ public struct PatchFile: Sendable, Hashable, ChangedFile {
           file.change = "deleted"
         } else if line.hasPrefix("rename to ") {
           file.path = String(line.dropFirst("rename to ".count))
+        } else if line.hasPrefix("index "), file.hunks.isEmpty {
+          let spec = line.dropFirst("index ".count).split(separator: " ").first ?? ""
+          let ids = spec.components(separatedBy: "..")
+
+          if ids.count == 2 {
+            let prev = ids[0]
+            let next = ids[1]
+
+            file.prevObjectId = prev.allSatisfy { $0 == "0" } ? nil : prev
+            file.newObjectId = next.allSatisfy { $0 == "0" } ? nil : next
+          }
         } else if line.hasPrefix("+++ "), file.hunks.isEmpty, let to = path(line.dropFirst(4), dropping: "b/") {
           file.path = to
         } else if !line.hasPrefix("@@") {

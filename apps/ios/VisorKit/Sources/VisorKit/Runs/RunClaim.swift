@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 
-// oxlint-disable-next-line visor/comments
+// oxlint-disable-next-line visor/comments -- the push relay accepts any token holder
 /// Anyone holding a Live Activity's token can push to it through the relay, so its buttons act only on a
 /// MAC under a key this phone keeps. Mirrors `runMac` in `apps/app/src/server/push/envelope.ts`.
 public struct RunClaim: Sendable, Hashable {

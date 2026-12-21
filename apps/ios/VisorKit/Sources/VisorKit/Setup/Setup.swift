@@ -24,6 +24,21 @@ public struct LinkedTool: Decodable, Sendable, Hashable {
   public let addToPath: PathLine?
 }
 
+public struct MacPermissionInfo: Decodable, Sendable, Hashable, Identifiable {
+  public let id: String
+  public let name: String
+  public let purpose: String
+  public let pane: String
+  public let addByHand: Bool
+
+  public static var all: [MacPermissionInfo] { Contract.shared.macPermissions }
+}
+
+public struct PermissionCheck: Decodable, Sendable, Hashable {
+  public let permission: String
+  public let granted: Bool?
+}
+
 public struct SkillCheck: Decodable, Sendable, Hashable, Identifiable {
   public let name: String
   public let description: String
@@ -63,6 +78,8 @@ extension VisorClient {
     try await post("/api/setup/tools/link", ["tool": tool])
   }
 
+  public func setupPermissions() async throws -> [PermissionCheck] { try await get("/api/setup/permissions") }
+
   public func setupSkills() async throws -> SkillChecks { try await get("/api/setup/skills") }
 
   public func installSetupSkills(_ names: [String]) async throws -> SkillChecks {
@@ -73,10 +90,6 @@ extension VisorClient {
     nonisolated struct Answer: Decodable { let ok: Bool }
 
     _ = try await post("/api/setup/refresh", as: Answer.self)
-  }
-
-  public func markSetup(done: Bool, in snapshot: SettingsSnapshot) async throws -> SettingsSnapshot {
-    try await save(SetupProgress.marked(snapshot, done: done))
   }
 }
 
@@ -89,4 +102,15 @@ public struct SetupStepWords: Decodable, Sendable, Hashable, Identifiable {
   public let skip: String?
 
   public static var all: [SetupStepWords] { Contract.shared.setupSteps }
+}
+
+public enum SetupService {
+  public static func mark(done: Bool) -> Mutation<SettingsSnapshot> {
+    Mutation { client in
+      let current = try await SettingsService.snapshot.run(on: client)
+
+      return try await SettingsService.save(SetupProgress.marked(current, done: done)).run(on: client)
+    }
+    .settling { $0.set(SettingsService.snapshot, $1) }
+  }
 }

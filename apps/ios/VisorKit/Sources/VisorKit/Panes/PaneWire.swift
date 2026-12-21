@@ -83,8 +83,8 @@ public struct PanesAnswer: Codable, Equatable, Sendable {
   }
 
   public struct Pane: Codable, Equatable, Sendable {
-    public enum Kind: String, Codable, Sendable {
-      case empty, chat, place, conversation, terminal, page, file, link
+    public enum Kind: String, Codable, CaseIterable, Sendable {
+      case empty, chat, place, conversation, terminal, page, file, link, rex
     }
 
     public let id: PaneID
@@ -170,6 +170,7 @@ struct PaneHostRules: Decodable, Sendable {
   let command: String
   let actions: [String]
   let contents: [String]
+  let kinds: [String]
   let textLength: Int
 
   static var shared: PaneHostRules { Contract.shared.paneHost }

@@ -71,7 +71,7 @@ public struct KeyBindings: Equatable, Sendable {
     case "menu":
       let keyed = first.key.count == 1 || rules.menuKeys.contains(first.key)
 
-      return chords.count == 1 && (first.mod || first.ctrl) && keyed
+      return chords.count == 1 && (first.mod || first.ctrl || (!first.held && ownPlainKey(action, first))) && keyed
         ? nil : "Menu keys need ⌘ or Ctrl with a letter, number, symbol, arrow, Enter or Tab."
     case "typing":
       if chords.count > 1 { return "This one works while typing, so it takes one key, not two." }

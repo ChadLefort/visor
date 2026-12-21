@@ -65,13 +65,41 @@ public enum TypingUnits {
   /// Where a streaming reply's settled head ends: at its last blank line outside a code fence that
   /// the next line starts at the margin after. The head stays the same as the reply grows.
   public static func settled(_ text: String) -> Int {
+    var scan = SettledScan()
+
+    return settled(text, resuming: &scan)
+  }
+
+  public static func settled(_ text: String, resuming scan: inout SettledScan) -> Int {
+    if !text.hasPrefix(scan.read) { scan = SettledScan() }
+
+    let whole = text as NSString
+    let length = whole.length
+    let from = (scan.read as NSString).length
+    var lines = whole.substring(from: from).components(separatedBy: "\n")
+    let arriving = lines.removeLast()
+    var offset = from
+
+    for line in lines { offset = scan.take(line, at: offset, of: length) }
+
+    scan.read += whole.substring(with: NSRange(location: from, length: offset - from))
+
+    var last = scan
+
+    _ = last.take(arriving, at: offset, of: length)
+
+    return last.split
+  }
+
+  public struct SettledScan: Sendable {
+    var read = ""
     var fence: Fence?
     var split = 0
     var blank: Int?
-    var offset = 0
-    let length = (text as NSString).length
 
-    for line in text.components(separatedBy: "\n") {
+    public init() {}
+
+    mutating func take(_ line: String, at offset: Int, of length: Int) -> Int {
       let end = offset + (line as NSString).length + 1
 
       if let open = fence {
@@ -86,10 +114,8 @@ public enum TypingUnits {
         fence = fenceAt(line)
       }
 
-      offset = end
+      return end
     }
-
-    return split
   }
 
   public static func withCursor(_ text: String) -> String? {

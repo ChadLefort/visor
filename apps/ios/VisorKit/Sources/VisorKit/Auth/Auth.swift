@@ -18,6 +18,7 @@ struct AuthEndpoints: Decodable, Sendable {
   let oidcMobileStart: String
   let passkeyMobileStart: String
   let mobileRedeem: String
+  let localLaunch: String
   let signOut: String
 }
 
@@ -131,6 +132,18 @@ public enum MobileAuthCallback: Sendable, Hashable {
 
   public static var host: String { Contract.shared.mobileSsoCallback.host }
   public static var path: String { Contract.shared.mobileSsoCallback.path }
+  public static var loopbackPath: String { Contract.shared.mobileLoopbackCallback.path }
+  public static var loopbackParam: String { Contract.shared.mobileLoopbackCallback.param }
+  public static var loopbackTimeout: Duration { .milliseconds(Contract.shared.mobileLoopbackCallback.timeoutMs) }
+
+  public static func loopbackURL(port: UInt16) -> URL? {
+    let rule = Contract.shared.mobileLoopbackCallback
+    let numeric = Int(port)
+
+    guard (rule.minPort...rule.maxPort).contains(numeric) else { return nil }
+
+    return URL(string: "http://127.0.0.1:\(port)\(rule.path)")
+  }
 
   public init?(_ url: URL) {
     guard
@@ -140,13 +153,30 @@ public enum MobileAuthCallback: Sendable, Hashable {
       let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
     else { return nil }
 
-    if let claim = items.first(where: { $0.name == "claim" })?.value, !claim.isEmpty {
+    self.init(queryItems: items)
+  }
+
+  public init?(queryItems: [URLQueryItem]) {
+    if let claim = queryItems.first(where: { $0.name == "claim" })?.value, !claim.isEmpty {
       self = .claim(claim)
-    } else if let error = items.first(where: { $0.name == "error" })?.value, !error.isEmpty {
+    } else if let error = queryItems.first(where: { $0.name == "error" })?.value, !error.isEmpty {
       self = .error(error)
     } else {
       return nil
     }
+  }
+
+  public static func isKnownErrorCode(_ code: String) -> Bool {
+    let codes = Contract.shared.mobileSignInErrorCodes
+
+    return [
+      codes.oidcUnavailable,
+      codes.passkeyUnavailable,
+      codes.providerUnavailable,
+      codes.invalidRequest,
+      codes.unauthorized,
+      codes.accessDenied,
+    ].contains(code)
   }
 
   public static func errorMessage(for code: String) -> String {
@@ -172,9 +202,17 @@ public enum MobileAuthCallback: Sendable, Hashable {
 }
 
 extension VisorClient {
-  public func mobileSignInURL(_ method: MobileSignInMethod, codeChallenge: String) -> URL? {
-    let path = VisorClient.path(
-      method.startPath, ["code_challenge": codeChallenge, "code_challenge_method": "S256"])
+  public func mobileSignInURL(
+    _ method: MobileSignInMethod, codeChallenge: String, callback: URL? = nil
+  ) -> URL? {
+    var query: [(key: String, value: String)] = [
+      (key: "code_challenge", value: codeChallenge),
+      (key: "code_challenge_method", value: "S256"),
+    ]
+
+    if let callback { query.append((key: MobileAuthCallback.loopbackParam, value: callback.absoluteString)) }
+
+    let path = VisorClient.path(method.startPath, query)
 
     return URL(string: path, relativeTo: server.origin)?.absoluteURL
   }

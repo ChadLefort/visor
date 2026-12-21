@@ -261,7 +261,7 @@ public struct GithubPullDetail: Decodable, Sendable, Hashable {
   public let authorAvatar: String?
   public let viewer: String
   public let body: String
-  // oxlint-disable-next-line visor/comments
+  // oxlint-disable-next-line visor/comments -- GitHub asks for triage access to change labels
   /// Changing labels takes triage access to the repository.
   public let labelable: Bool?
   public let checks: [GithubCheck]
@@ -347,61 +347,5 @@ public struct GithubJobLog: Decodable, Sendable, Hashable {
 extension VisorClient {
   static func repositoryPath(_ base: String, _ repository: String, _ rest: String) -> String {
     "/api/github/\(base)/" + repository.split(separator: "/").map { escape(String($0)) }.joined(separator: "/") + rest
-  }
-
-  public func githubPulls(_ state: PullState = .open) async throws -> GithubPulls {
-    try await get(Self.path("/api/github/pulls", ["state": state.rawValue]))
-  }
-
-  public func everyGithubPull(_ state: PullState = .open) async throws -> [GithubPull] {
-    try await get(Self.path("/api/github/pulls/all", ["state": state.rawValue]))
-  }
-
-  public func githubRuns() async throws -> [GithubRun] { try await get("/api/github/runs") }
-
-  public func ticketPulls(_ key: String) async throws -> [GithubPull] {
-    try await get("/api/github/tickets/\(Self.escape(key))/pulls")
-  }
-
-  public func pull(_ repository: String, _ number: Int) async throws -> GithubPullDetail {
-    try await get(Self.repositoryPath("pulls", repository, "/\(number)"))
-  }
-
-  public func viewedFiles(_ repository: String, _ number: Int) async throws -> Set<String> {
-    nonisolated struct Viewed: Decodable { let paths: [String] }
-
-    return Set(try await get(Self.repositoryPath("pulls", repository, "/\(number)/viewed"), as: Viewed.self).paths)
-  }
-
-  public func markViewed(_ repository: String, _ number: Int, path: String, viewed: Bool) async throws {
-    nonisolated struct Mark: Encodable {
-      let path: String
-      let viewed: Bool
-    }
-
-    try await send(Self.repositoryPath("pulls", repository, "/\(number)/viewed"), Mark(path: path, viewed: viewed))
-  }
-
-  public func pullDiff(_ repository: String, _ number: Int) async throws -> [PatchFile] {
-    nonisolated struct Diff: Decodable { let patch: String }
-
-    return PatchFile.parse(
-      try await get(Self.repositoryPath("pulls", repository, "/\(number)/diff"), as: Diff.self).patch)
-  }
-
-  public func run(_ repository: String, _ id: Int) async throws -> GithubRunDetail {
-    try await get(Self.repositoryPath("runs", repository, "/\(id)"))
-  }
-
-  public func jobLog(_ repository: String, _ job: Int) async throws -> GithubJobLog {
-    try await get(Self.repositoryPath("jobs", repository, "/\(job)/log"))
-  }
-
-  public func rerun(_ repository: String, run id: Int, failedOnly: Bool) async throws {
-    try await send(Self.repositoryPath("runs", repository, "/\(id)/rerun"), ["mode": failedOnly ? "failed" : "all"])
-  }
-
-  public func rerun(_ repository: String, job: Int) async throws {
-    try await send(Self.repositoryPath("jobs", repository, "/\(job)/rerun"))
   }
 }

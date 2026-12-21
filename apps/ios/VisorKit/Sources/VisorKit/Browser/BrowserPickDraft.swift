@@ -132,12 +132,6 @@ public enum ExtensionReceiverPolicy {
 }
 
 extension VisorClient {
-  public func extensionPaired() async throws -> Bool {
-    let read: ExtensionPairings = try await get("/api/browser-extension/pairings")
-
-    return read.pairings.contains { $0.revokedAt == nil }
-  }
-
   public func receiveCaptures(
     receiver: UUID, open key: String?
   ) async throws -> [Result<ExtensionCapture, CaptureRefusal>] {
@@ -180,12 +174,6 @@ public struct CaptureRefusal: Error, Sendable {
   }
 
   public let id: String?
-}
-
-nonisolated private struct ExtensionPairings: Decodable {
-  struct Pairing: Decodable { let revokedAt: Double? }
-
-  let pairings: [Pairing]
 }
 
 nonisolated private struct ReceiverRegistration: Encodable {

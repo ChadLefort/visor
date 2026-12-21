@@ -48,23 +48,21 @@ extension MemoryBudget {
     }
   }
 
+  public static var projectInstructions: MemoryBudget {
+    MemoryBudget(
+      key: "projectInstructionsLimit",
+      label: "Project instructions length, per file",
+      bounds: rules.projectInstructions.min...rules.projectInstructions.max,
+      step: rules.projectInstructions.step,
+      fallback: rules.projectInstructions.default ?? rules.projectInstructions.min)
+  }
+
   public static func size(_ characters: Int) -> String {
     "\(characters.formatted()) characters, about \(tokens(characters).formatted()) tokens"
   }
 
   public static func tokens(_ characters: Int) -> Int {
     Int((Double(characters) / Double(rules.charactersPerToken)).rounded())
-  }
-}
-
-extension VisorClient {
-  public func save(_ budget: MemoryBudget, to value: Int?) async throws -> SettingsSnapshot {
-    let current = try await settings()
-    var next = current.settings
-
-    next[budget.key] = value.map { .number(Double($0)) }
-
-    return try await save(SettingsUpdate(settings: next, revision: current.revision))
   }
 }
 

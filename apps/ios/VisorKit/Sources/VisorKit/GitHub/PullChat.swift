@@ -21,9 +21,3 @@ public enum PullChat {
     chat.pulls.contains { $0.url == pull && $0.guidedReview == true }
   }
 }
-
-extension VisorClient {
-  public func pullChat(_ repository: String, _ number: Int, guided: Bool) async throws -> GithubPullChat {
-    try await get(Self.path(Self.pullPath(repository, number, "/chat"), ["kind": guided ? "guided" : "ask"]))
-  }
-}

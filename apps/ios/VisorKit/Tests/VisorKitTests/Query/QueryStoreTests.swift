@@ -1,0 +1,373 @@
+import Foundation
+import Synchronization
+import Testing
+
+@testable import VisorKit
+
+private final class Clock: Sendable {
+  private let moment = Mutex(Date(timeIntervalSince1970: 1_800_000_000))
+
+  var now: Date { moment.withLock { $0 } }
+
+  func pass(_ seconds: Double) { moment.withLock { $0 += seconds } }
+}
+
+private actor Reads {
+  private(set) var count = 0
+  private var held: [CheckedContinuation<Void, Never>] = []
+  private var holding = false
+
+  func hold() { holding = true }
+
+  func release() {
+    holding = false
+    for waiting in held { waiting.resume() }
+    held = []
+  }
+
+  func read(_ answer: Int) async -> Int {
+    count += 1
+
+    if holding { await withCheckedContinuation { held.append($0) } }
+
+    return answer + count
+  }
+}
+
+private struct TimedOut: Error {}
+
+@MainActor
+private func until(_ done: () async -> Bool) async throws {
+  for _ in 0..<100_000 {
+    if await done() { return }
+
+    await Task.yield()
+  }
+
+  throw TimedOut()
+}
+
+@MainActor
+private func store(_ clock: Clock, disk: QueryDisk? = nil) -> QueryStore {
+  QueryStore(
+    client: VisorClient(server: Server(origin: URL(string: "https://glados.aperture.example")!), cookie: nil),
+    disk: disk, now: { clock.now })
+}
+
+private func saved(in folder: URL) -> Int {
+  ((try? FileManager.default.subpathsOfDirectory(atPath: folder.path())) ?? []).filter { $0.hasSuffix(".json") }.count
+}
+
+private func counted(_ key: QueryKey, _ reads: Reads, fresh: Duration = .seconds(30)) -> Query<Int> {
+  Query(key, fresh: fresh) { _ in await reads.read(0) }
+}
+
+@MainActor
+@Test func aFreshAnswerIsShownWithoutReadingAgainAndAStaleOneIsReadAgain() async throws {
+  let clock = Clock()
+  let reads = Reads()
+  let queries = store(clock)
+  let query = counted(QueryKey("todos"), reads)
+
+  #expect(try await queries.fetch(query) == 1)
+
+  clock.pass(10)
+  #expect(try await queries.fetch(query) == 1)
+  #expect(await reads.count == 1)
+
+  clock.pass(30)
+  #expect(queries[query].value == 1 && queries[query].stale)
+  #expect(try await queries.fetch(query) == 2)
+}
+
+@MainActor
+@Test func screensAskingForTheSameKeyAtOnceShareOneRead() async throws {
+  let reads = Reads()
+  let queries = store(Clock())
+  let query = counted(QueryKey("settings"), reads)
+
+  await reads.hold()
+
+  async let first = queries.fetch(query)
+  async let second = queries.fetch(query)
+
+  try await until { await reads.count > 0 }
+
+  await reads.release()
+
+  #expect(try await [first, second] == [1, 1])
+  #expect(await reads.count == 1)
+}
+
+@MainActor
+@Test func invalidatingAKeyMakesEveryKeyUnderItStaleAndNoOther() async throws {
+  let reads = Reads()
+  let queries = store(Clock())
+  let board = counted(QueryKey("jira", "board", "7"), reads)
+  let issue = counted(QueryKey("jira", "issue", "AP-1"), reads)
+  let pulls = counted(QueryKey("github", "pulls"), reads)
+
+  for query in [board, issue, pulls] { _ = try await queries.fetch(query) }
+
+  queries.invalidate(QueryKey("jira"))
+
+  #expect(queries[board].stale && queries[issue].stale)
+  #expect(!queries[pulls].stale)
+}
+
+@MainActor
+@Test func aWatchedQueryReadsAgainWhenInvalidated() async throws {
+  let reads = Reads()
+  let queries = store(Clock())
+  let query = counted(QueryKey("calendar", "events"), reads)
+  let cell = queries[query]
+  let watching = Task { await cell.watch() }
+
+  try await until { cell.value != nil }
+
+  queries.invalidate(QueryKey("calendar"))
+
+  try await until { cell.value != 1 }
+
+  #expect(cell.value == 2)
+  watching.cancel()
+}
+
+@MainActor
+@Test func aSavedAnswerIsShownByTheNextLaunchBeforeTheNetworkAnswers() async throws {
+  let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  let reads = Reads()
+  let query = Query<Int>(
+    QueryKey("usage", "30d"), fresh: .seconds(30), kept: .seconds(300), every: nil,
+    read: { _, _ in
+      let value = await reads.read(41)
+
+      return .init(value: value, version: .init(tag: nil, data: Data("\(value)".utf8)), saved: true)
+    },
+    restore: { Int(String(decoding: $0, as: UTF8.self)) ?? -1 })
+  let first = store(Clock(), disk: QueryDisk(folder: folder))
+
+  #expect(try await first.fetch(query) == 42)
+  await first.signedIn(as: "chell")
+
+  try await until { saved(in: folder) == 1 }
+
+  let relaunched = store(Clock(), disk: QueryDisk(folder: folder))
+  let cell = relaunched[query]
+
+  await reads.hold()
+
+  let watching = Task { await cell.watch() }
+
+  try await until { cell.value != nil }
+
+  #expect(cell.value == 42)
+  await reads.release()
+
+  try await until { cell.value != 42 }
+
+  #expect(cell.value == 43)
+  watching.cancel()
+  try? FileManager.default.removeItem(at: folder)
+}
+
+@MainActor
+@Test func aFailedWriteUndoesItsOptimisticEditAndStillRereads() async throws {
+  let reads = Reads()
+  let queries = store(Clock())
+  let query = counted(QueryKey("todos"), reads)
+
+  _ = try await queries.fetch(query)
+
+  let failing = Mutation<Void> { _ in throw VisorError(status: 409, message: "Turret in the way") }
+    .editing { $0.set(query, 99) }
+    .invalidating(QueryKey("todos"))
+
+  await #expect(throws: VisorError.self) { try await queries.mutate(failing) }
+  #expect(queries[query].value == 1 && queries[query].stale)
+
+  let passing = Mutation<Void> { _ in }.editing { $0.set(query, 7) }
+
+  try await queries.mutate(passing)
+  #expect(queries[query].value == 7)
+}
+
+@MainActor
+@Test func anAnswerVisorSaysIsUnchangedKeepsWhatIsShownAndCountsAsFresh() async throws {
+  let clock = Clock()
+  let reads = Reads()
+  let query = Query<Int>(
+    QueryKey("servers", "1h"), fresh: .seconds(15), kept: .seconds(300), every: nil,
+    read: { _, last in
+      _ = await reads.read(0)
+
+      return last == nil
+        ? .init(value: 5, version: .init(tag: "W/\"a\"", data: Data("5".utf8)), saved: false)
+        : .init(value: nil, version: last, saved: false)
+    },
+    restore: nil)
+  let queries = store(clock)
+
+  #expect(try await queries.fetch(query) == 5)
+
+  clock.pass(20)
+  #expect(queries[query].stale)
+  #expect(try await queries.fetch(query) == 5)
+  #expect(!queries[query].stale && queries[query].value == 5)
+  #expect(await reads.count == 2)
+}
+
+@MainActor
+@Test func aHeldAnswerStaysTheStoresOwnWhileItKeepsBeingRead() async throws {
+  let clock = Clock()
+  let reads = Reads()
+  let queries = store(clock)
+  let settings = counted(QueryKey("settings"), reads)
+
+  _ = try await queries.fetch(settings)
+
+  let held = queries[settings]
+
+  for _ in 0..<4 {
+    clock.pass(100)
+    _ = queries[settings]
+    _ = queries[counted(QueryKey("other", UUID().uuidString), reads)]
+  }
+
+  queries.set(settings, 9)
+  #expect(held.value == 9)
+}
+
+@MainActor
+@Test func answersSavedForOneOwnerAreWipedWhenAnotherSignsIn() async throws {
+  let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  let reads = Reads()
+  let query = Query<Int>(
+    QueryKey("todos"), fresh: .seconds(30), kept: .seconds(300), every: nil,
+    read: { _, _ in
+      let value = await reads.read(0)
+
+      return .init(value: value, version: .init(tag: nil, data: Data("\(value)".utf8)), saved: true)
+    },
+    restore: { Int(String(decoding: $0, as: UTF8.self)) ?? -1 })
+  let chell = store(Clock(), disk: QueryDisk(folder: folder))
+
+  await chell.signedIn(as: "chell")
+  _ = try await chell.fetch(query)
+  try await until { saved(in: folder) == 1 }
+
+  let relaunched = store(Clock(), disk: QueryDisk(folder: folder))
+
+  #expect(await relaunched[query].kept() == 1)
+
+  await relaunched.signedIn(as: "wheatley")
+
+  #expect(relaunched[query].value == nil)
+  #expect(saved(in: folder) == 0)
+  try? FileManager.default.removeItem(at: folder)
+}
+
+private actor Commits {
+  private(set) var reads: [String?] = []
+  private var expire = false
+
+  func expireNext() { expire = true }
+
+  func page(after cursor: String?) throws -> (rows: [Int], next: String?) {
+    reads.append(cursor)
+
+    if expire, cursor != nil {
+      expire = false
+
+      throw VisorError(status: 409, message: "The refs moved.")
+    }
+
+    let start = Int(cursor ?? "0") ?? 0
+
+    return (Array(start..<start + 2), start + 2 < 6 ? String(start + 2) : nil)
+  }
+}
+
+private nonisolated struct CommitPage: Sendable {
+  let rows: [Int]
+  let next: String?
+}
+
+private func history(_ commits: Commits) -> PagedQuery<CommitPage> {
+  PagedQuery(
+    QueryKey("git", "history"), fresh: .seconds(30), expired: { $0.status == 409 }, next: \.next,
+    read: { _, cursor in
+      let page = try await commits.page(after: cursor)
+
+      return CommitPage(rows: page.rows, next: page.next)
+    })
+}
+
+@MainActor
+@Test func morePagesAppendUntilTheLastAndAnotherScreenSeesThemAll() async throws {
+  let commits = Commits()
+  let queries = store(Clock())
+  let pages = queries[history(commits)]
+
+  await pages.load()
+  await pages.more()
+  await pages.more()
+  await pages.more()
+
+  #expect(pages.pages.flatMap(\.rows) == [0, 1, 2, 3, 4, 5])
+  #expect(pages.ended)
+  #expect(await commits.reads == [nil, "2", "4"])
+
+  await queries[history(commits)].load()
+  #expect(await commits.reads.count == 3)
+}
+
+@MainActor
+@Test func anExpiredCursorStartsTheListAgainFromTheTop() async throws {
+  let commits = Commits()
+  let pages = store(Clock())[history(commits)]
+
+  await pages.load()
+  await commits.expireNext()
+  await pages.more()
+
+  #expect(pages.pages.flatMap(\.rows) == [0, 1])
+  #expect(pages.problem == nil)
+  #expect(await commits.reads == [nil, "2", nil])
+}
+
+@MainActor
+@Test func aRestoredDiskCopyNeverHidesNewerStreamState() async throws {
+  let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  let query = Query<Int>(
+    QueryKey("needs"), fresh: .seconds(30), kept: .seconds(300), every: nil,
+    read: { _, _ in .init(value: 1, version: .init(tag: nil, data: Data("1".utf8)), saved: true) },
+    restore: { Int(String(decoding: $0, as: UTF8.self)) ?? -1 })
+
+  let first = store(Clock(), disk: QueryDisk(folder: folder))
+
+  await first.signedIn(as: "chell")
+  _ = try await first.fetch(query)
+  try await until { saved(in: folder) == 1 }
+
+  // Live stream arrives before disk restore finishes: disk copy must not overwrite it.
+  let race = store(Clock(), disk: QueryDisk(folder: folder))
+  let raceCell = race[query]
+  let holding = Task { await raceCell.hold() }
+
+  race.set(query, 2, saving: Data("2".utf8))
+  try await Task.sleep(for: .milliseconds(50))
+  #expect(raceCell.value == 2)
+  holding.cancel()
+
+  // Live stream arrives after disk restore finishes: stream value replaces the restored copy.
+  let after = store(Clock(), disk: QueryDisk(folder: folder))
+  let afterCell = after[query]
+  let afterHold = Task { await afterCell.hold() }
+
+  try await until { afterCell.value == 1 }
+  after.set(query, 3, saving: Data("3".utf8))
+  #expect(afterCell.value == 3)
+  afterHold.cancel()
+  try? FileManager.default.removeItem(at: folder)
+}

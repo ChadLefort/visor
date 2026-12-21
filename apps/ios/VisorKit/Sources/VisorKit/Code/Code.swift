@@ -4,13 +4,16 @@ public struct CodeDirectory: Decodable, Sendable, Hashable, Identifiable {
   public let path: String
   public let name: String
   public let detail: String?
+  public let mainCheckout: String?
 
   public var id: String { path }
+  public var projectPath: String { mainCheckout ?? path }
 
-  public init(path: String, name: String, detail: String? = nil) {
+  public init(path: String, name: String, detail: String? = nil, mainCheckout: String? = nil) {
     self.path = path
     self.name = name
     self.detail = detail
+    self.mainCheckout = mainCheckout
   }
 }
 
@@ -105,12 +108,6 @@ public struct CodeFileSave: Encodable, Sendable {
 }
 
 extension VisorClient {
-  public func codeDirectories() async throws -> [CodeDirectory] { try await get("/api/code/folders") }
-
-  public func codeTree(_ directory: String) async throws -> CodeTree {
-    try await get(Self.path("/api/code/tree", ["folder": directory]))
-  }
-
   public func codeFile(_ path: String, in directory: String) async throws -> CodeFile {
     try await get(Self.path("/api/code/file", ["folder": directory, "path": path]))
   }

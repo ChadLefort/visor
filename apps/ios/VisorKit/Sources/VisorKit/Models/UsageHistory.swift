@@ -159,13 +159,3 @@ extension ProviderUsage.Banked {
     return "\(name) \(Int(match.2) ?? 0), \(match.3):\(match.4) \(match.5)"
   }
 }
-
-extension VisorClient {
-  public func usageHistory(_ range: UsageRange) async throws -> UsageHistory {
-    try await get(Self.path("/api/usage/history", ["range": range.id]))
-  }
-
-  public func usageHistory(of provider: String, _ range: UsageRange) async throws -> UsageProviderHistory {
-    try await get(Self.path("/api/usage/history/\(Self.escape(provider))", ["range": range.id]))
-  }
-}

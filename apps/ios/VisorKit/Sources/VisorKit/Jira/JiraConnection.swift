@@ -17,7 +17,3 @@ public struct JiraConnection: Decodable, Sendable, Hashable {
   public var host: String? { site.flatMap { URL(string: $0)?.host() } }
   public var text: String { connected ? "Connected" : "Not connected" }
 }
-
-extension VisorClient {
-  public func jiraConnection() async throws -> JiraConnection { try await get("/api/jira/connection") }
-}

@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 
 @testable import VisorKit
 
-// oxlint-disable-next-line visor/comments
+// oxlint-disable-next-line visor/comments -- ImageIO reads a header before the pixels
 /// A picture of noise, so it doesn't compress below the header ImageIO reads first.
 func noisyPicture(width: Int, height: Int, type: UTType = .png, orientation: Int = 1) throws -> String {
   var generator = SystemRandomNumberGenerator()

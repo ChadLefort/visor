@@ -40,6 +40,7 @@ public final class LiveStream: Sendable {
 
   private let events: @Sendable () -> AsyncThrowingStream<ServerSentEvent, any Error>
   private let host: String
+  private let path: String
   private let staleAfter: Duration
   private let wait: @Sendable (Duration) async -> Void
   private let task: Mutex<Task<Void, Never>?> = Mutex(nil)
@@ -51,17 +52,19 @@ public final class LiveStream: Sendable {
   private let wasRefused = Shared(false)
 
   public convenience init(client: VisorClient, path: String, headers: [String: String] = [:]) {
-    self.init(events: { client.events(path, headers: headers) }, host: client.host)
+    self.init(events: { client.events(path, headers: headers) }, host: client.host, path: Log.safePath(path))
   }
 
   init(
     events: @escaping @Sendable () -> AsyncThrowingStream<ServerSentEvent, any Error>,
     host: String = "visor.test",
+    path: String = "/stream",
     staleAfter: Duration = .milliseconds(Contract.shared.eventStream.staleMs),
     wait: @escaping @Sendable (Duration) async -> Void = { try? await Task.sleep(for: $0) }
   ) {
     self.events = events
     self.host = host
+    self.path = path
     self.staleAfter = staleAfter
     self.wait = wait
   }
@@ -95,10 +98,16 @@ public final class LiveStream: Sendable {
   }
 
   public func stop() {
-    task.withLock {
+    let hadTask = task.withLock {
+      let running = $0 != nil
+
       $0?.cancel()
       $0 = nil
+
+      return running
     }
+
+    if hadTask { Log.stream.debug("closed \(self.path, privacy: .public)") }
   }
 
   private func start(_ given: Handlers) {
@@ -107,6 +116,7 @@ public final class LiveStream: Sendable {
     wasRefused.value = false
 
     let open = open
+    let path = path
     let handlers = Handlers(
       onOpen: given.onOpen,
       status: { status in
@@ -131,10 +141,11 @@ public final class LiveStream: Sendable {
 
         while !Task.isCancelled {
           hurry.value = false
+          Log.stream.debug("connecting \(path, privacy: .public)")
           await handlers.status(
             trouble.map { .failing(StreamTrouble(problem: $0.problem, retry: nil, heard: heard)) } ?? .connecting)
 
-          let reading = Task { await Self.read(events(), staleAfter: staleAfter, handlers: handlers) }
+          let reading = Task { await Self.read(events(), path: path, staleAfter: staleAfter, handlers: handlers) }
 
           attempt.value = reading
 
@@ -149,20 +160,29 @@ public final class LiveStream: Sendable {
           switch ending {
           case .refused(let error):
             wasRefused.value = true
+            Diagnostics.recordError(
+              error, category: .stream, area: Log.area(forPath: path), context: "refused \(path)")
 
             return await handlers.refused(error)
-          case .heard:
+          case .heard(let reason):
             heard = .now
             trouble = nil
             backoff.reset()
+            Diagnostics.breadcrumb(.stream, "disconnected", data: ["path": path, "reason": reason])
           case .failed(let problem):
-            if hurry.value { continue }
+            if hurry.value {
+              Log.stream.info("reconnecting \(path, privacy: .public) reason=hurry")
+              continue
+            }
 
+            Self.reportFailure(problem, path: path)
             trouble = StreamTrouble(problem: problem ?? .unreachable(host), retry: nil, heard: heard)
           }
 
           let delay = backoff.next()
 
+          Log.stream.debug(
+            "reconnect \(path, privacy: .public) in \(Int(delay.timeInterval * 1000))ms")
           trouble = trouble.map { StreamTrouble(problem: $0.problem, retry: .now + delay.timeInterval, heard: heard) }
           await handlers.status(trouble.map { .failing($0) } ?? .connecting)
 
@@ -183,8 +203,22 @@ public final class LiveStream: Sendable {
     }
   }
 
+  private static func reportFailure(_ problem: VisorError?, path: String) {
+    if let problem, problem.kind == .offline {
+      Log.stream.info("stream offline \(path, privacy: .public)")
+    } else {
+      Diagnostics.recordFailure(
+        category: .stream,
+        area: Log.area(forPath: path),
+        kind: problem.map(Log.errorType) ?? "stream.silent",
+        code: problem?.status ?? 0,
+        message: "stream failed \(path)"
+      )
+    }
+  }
+
   enum Ending: Equatable {
-    case heard
+    case heard(String)
     /// Nothing came, with what went wrong if anything was thrown. Silence on a network that drops
     /// what's sent, like a VPN that's down, throws nothing.
     case failed(VisorError?)
@@ -192,7 +226,7 @@ public final class LiveStream: Sendable {
   }
 
   private static func read(
-    _ events: AsyncThrowingStream<ServerSentEvent, any Error>, staleAfter: Duration, handlers: Handlers
+    _ events: AsyncThrowingStream<ServerSentEvent, any Error>, path: String, staleAfter: Duration, handlers: Handlers
   ) async -> Ending {
     let heardAt = Shared(ContinuousClock.now)
     let heard = Shared(false)
@@ -207,6 +241,7 @@ public final class LiveStream: Sendable {
 
             if !heard.value {
               heard.value = true
+              Diagnostics.breadcrumb(.stream, "connected", data: ["path": path])
               await handlers.status(.connected)
             }
 
@@ -215,10 +250,10 @@ public final class LiveStream: Sendable {
         } catch let error as VisorError where error.refused {
           return .refused(error)
         } catch {
-          return heard.value ? .heard : .failed(error as? VisorError)
+          return heard.value ? .heard(Log.errorType(error)) : .failed(error as? VisorError)
         }
 
-        return heard.value ? .heard : .failed(nil)
+        return heard.value ? .heard("eof") : .failed(nil)
       }
 
       group.addTask {
@@ -230,7 +265,7 @@ public final class LiveStream: Sendable {
           if heardAt.value + staleAfter <= .now { break }
         }
 
-        return heard.value ? .heard : .failed(nil)
+        return heard.value ? .heard("stale") : .failed(nil)
       }
 
       let ending = await group.next() ?? .failed(nil)

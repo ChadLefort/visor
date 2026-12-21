@@ -30,6 +30,14 @@ public struct PaneDivider: Equatable, Sendable {
 public struct PaneFrames: Equatable, Sendable {
   public static let gap = 8.0
 
+  public static func lerp(_ from: CGRect, to: CGRect, by part: Double) -> CGRect {
+    CGRect(
+      x: from.minX + (to.minX - from.minX) * part,
+      y: from.minY + (to.minY - from.minY) * part,
+      width: from.width + (to.width - from.width) * part,
+      height: from.height + (to.height - from.height) * part)
+  }
+
   public let panes: [PaneID: CGRect]
   public let dividers: [PaneDivider]
 
@@ -43,10 +51,16 @@ public struct PaneFrames: Equatable, Sendable {
   }
 
   public func neighbor(of pane: PaneID, _ side: PaneSide, recent: [PaneID]) -> PaneID? {
-    guard let from = panes[pane] else { return nil }
+    Self.neighbor(of: pane, side, in: panes, recent: recent)
+  }
 
-    let reach = panes.compactMap { id, frame -> Reach? in
-      guard id != pane else { return nil }
+  public static func neighbor<ID: Hashable>(
+    of item: ID, _ side: PaneSide, in frames: [ID: CGRect], recent: [ID]
+  ) -> ID? {
+    guard let from = frames[item] else { return nil }
+
+    let reach = frames.compactMap { id, frame -> Reach<ID>? in
+      guard id != item else { return nil }
 
       let row = side.axis == .row
       let distance: Double =
@@ -72,8 +86,8 @@ public struct PaneFrames: Equatable, Sendable {
       .pane
   }
 
-  private struct Reach {
-    let pane: PaneID
+  private struct Reach<ID> {
+    let pane: ID
     let distance: Double
     let shared: Double
     let age: Int

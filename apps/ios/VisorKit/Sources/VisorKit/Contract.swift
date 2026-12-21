@@ -39,11 +39,15 @@ struct Contract: Decodable, Sendable {
   let siteTicketParam: String
   let siteOrigin: String
   let eventStream: EventStreamRules
+  let queryRoots: QueryRoots
+  let dashboardNotices: [StreamNotice]
+  let queryTiming: QueryTimings
   let sessionCookieSuffix: String
   let trustDeviceCookieSuffix: String
   let twoFactorCookieSuffix: String
   let appUrlScheme: String
   let mobileSsoCallback: MobileSsoCallback
+  let mobileLoopbackCallback: MobileLoopbackCallback
   let totpCodeLength: Int
   let backupCodeMinLength: Int
   let trustDeviceDays: Int
@@ -114,7 +118,9 @@ struct Contract: Decodable, Sendable {
   let agentTones: AgentTones
   let stageAgentRoles: [String]
   let readable: ReadableRule
+  let calendarColors: [String]
   let pickedCalendarColors: [String]
+  let calendarIconWords: [String: [String]]
   let roseRedShare: Double
   let plannedKinds: [PlannedItem.Filter]
   let instanceIcons: [String]
@@ -127,6 +133,8 @@ struct Contract: Decodable, Sendable {
   let errorReportFacts: ErrorReportFacts
   let git: GitContract
   let pushEndpoints: PushEndpoints
+  let vim: VimRules
+  let hint: HintLook
   let presenceEveryMs: Int
   let backendRestart: BackendRestart.Rules
   let browserPicks: BrowserPickRules
@@ -141,15 +149,20 @@ struct Contract: Decodable, Sendable {
   let sidePanes: SidePaneWidths
   let paneLimits: PaneLimits
   let paneHost: PaneHostRules
+  let localBackend: LocalBackendRules
   let stageCanvas: StageCanvasUnits
   let themeEditor: ThemeEditorRules
   let mcpTiers: [String: McpTierInfo]
   let editors: EditorRules
+  let editorSettings: EditorSettingsRules
+  let vimMappings: VimMappingRules
   let skillBlock: String
   let commentIds: CommentIdRules
   let settingsSections: SettingsSections
   let setupSteps: [SetupStepWords]
+  let macPermissions: [MacPermissionInfo]
   let ownerMessage: OwnerMessageWidth
+  let earlierMessages: EarlierMessagesRules
   let memoryBudgets: MemoryBudgetRules
 
   // It ships inside the app, so one that doesn't read is a broken build, not something to carry on
@@ -165,6 +178,14 @@ struct Contract: Decodable, Sendable {
       fatalError("contract.json didn't load: \(error)")
     }
   }()
+}
+
+// oxlint-disable-next-line visor/comments -- the first read of Contract.shared decodes all of contract.json, which blocks whoever reads it
+/// Starts reading the contract on another thread, so the app's first read waits on less of it or none.
+public enum ContractPreload {
+  public static func start() {
+    Task.detached(priority: .userInitiated) { _ = Contract.shared }
+  }
 }
 
 public enum VisorSite {
@@ -236,6 +257,15 @@ struct MobileSsoCallback: Decodable, Sendable {
   let path: String
 }
 
+struct MobileLoopbackCallback: Decodable, Sendable {
+  let hosts: [String]
+  let path: String
+  let param: String
+  let minPort: Int
+  let maxPort: Int
+  let timeoutMs: Int
+}
+
 struct MobileSignInErrorCodes: Decodable, Sendable {
   let oidcUnavailable: String
   let passkeyUnavailable: String
@@ -297,6 +327,7 @@ struct TerminalContract: Decodable, Sendable {
   let limits: [String: Limit]
   let rexActions: [String]
   let rexStatuses: [String]
+  let rexShellPrograms: [String]
   let agentMarks: [AgentMark]
   let chatHarnesses: [String]
   let chatHarnessNames: [String]
@@ -479,6 +510,7 @@ public struct CalendarSourceRule: Decodable, Sendable, Hashable {
   public let id: String
   public let name: String
   public let hideable: Bool
+  public let styled: Bool
   public let writes: String
 
   public static var all: [CalendarSourceRule] { Contract.shared.calendarSources }
@@ -672,4 +704,16 @@ public struct OwnerMessageWidth: Decodable, Sendable {
   public static var shared: OwnerMessageWidth { Contract.shared.ownerMessage }
 
   public func width(in row: Double) -> Double { min(row * share, widest) }
+}
+
+public struct EarlierMessagesRules: Decodable, Sendable {
+  public let maxPages: Int
+  public let nearScreens: Double
+  public let nearPixels: Double
+
+  public static var shared: EarlierMessagesRules { Contract.shared.earlierMessages }
+
+  public func prefetchReach(in viewportHeight: Double) -> Double {
+    max(viewportHeight * nearScreens, nearPixels)
+  }
 }

@@ -88,7 +88,7 @@ public struct RunsActivity: Codable, Sendable, Hashable {
     public var id: String { instance.map { RunsActivity.linkedID($0.url, key) } ?? key }
     public var isChat: Bool { chat == true }
 
-    // oxlint-disable-next-line visor/comments
+    // oxlint-disable-next-line visor/comments -- the key format the TypeScript side writes
     /// The Rex pane an agent's row stands for, read from its key, `rexPaneKey` in `packages/shared/src/rex/rex.ts`.
     public var pane: (session: String, block: String)? {
       guard key.hasPrefix("rex:") else { return nil }

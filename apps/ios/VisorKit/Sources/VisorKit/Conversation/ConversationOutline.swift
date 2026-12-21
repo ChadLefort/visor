@@ -12,6 +12,18 @@ public struct OutlineMark: Sendable, Hashable, Identifiable {
 }
 
 public enum ConversationOutline {
+  public struct Source: Equatable {
+    let messages: [Message]
+    let stages: [TicketStage]
+
+    public init(_ items: [TimelineItem], stages: [TicketStage]) {
+      messages = items.compactMap { item in
+        if case .message(let message) = item, message.role == .user { message } else { nil }
+      }
+      self.stages = stages
+    }
+  }
+
   public static func marks(_ items: [TimelineItem], stages: [TicketStage]) -> [OutlineMark] {
     items.compactMap { item in
       guard case .message(let message) = item, message.role == .user else { return nil }

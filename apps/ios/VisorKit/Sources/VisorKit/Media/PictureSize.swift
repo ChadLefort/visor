@@ -2,7 +2,7 @@ import Foundation
 import ImageIO
 
 extension ImageAttachment {
-  // oxlint-disable-next-line visor/comments
+  // oxlint-disable-next-line visor/comments -- where PNG and JPEG keep their size
   // A PNG says its size in its first few bytes and a JPEG before its pixels, after any EXIF or
   // color profile, so most pictures need only this much of their base64 decoded.
   static let headerLength = 16_384
@@ -31,7 +31,7 @@ extension ImageAttachment {
       width > 0, height > 0
     else { return nil }
 
-    // oxlint-disable-next-line visor/comments
+    // oxlint-disable-next-line visor/comments -- what EXIF orientations 5 to 8 mean
     // EXIF orientations 5 to 8 turn the picture a quarter, so it's drawn with its sides swapped.
     let turned = (5...8).contains(properties[kCGImagePropertyOrientation] as? Int ?? 1)
 

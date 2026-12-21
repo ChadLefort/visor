@@ -255,6 +255,9 @@ public struct GitAction: Codable, Sendable, Hashable {
   public static func stage(_ paths: [String]) -> Self { Self(.stage, selection(paths)) }
   public static func unstage(_ paths: [String]) -> Self { Self(.unstage, selection(paths)) }
   public static func discard(_ paths: [String]) -> Self { Self(.discard, selection(paths)) }
+  public static func stage(path: String, hunk: String) -> Self { Self(.stage, hunkSelection(path, hunk)) }
+  public static func unstage(path: String, hunk: String) -> Self { Self(.unstage, hunkSelection(path, hunk)) }
+  public static func discard(path: String, hunk: String) -> Self { Self(.discard, hunkSelection(path, hunk)) }
   public static func commit(_ message: String) -> Self { Self(.commit, ["message": .string(message)]) }
   public static let pull = Self(.pull)
   public static func push(_ branch: String, to remote: String, force: Bool = false) -> Self {
@@ -271,6 +274,42 @@ public struct GitAction: Codable, Sendable, Hashable {
   private static func selection(_ paths: [String]) -> [String: JSONValue] {
     ["selection": .object(["paths": .array(paths.map(JSONValue.string))])]
   }
+
+  private static func hunkSelection(_ path: String, _ hunk: String) -> [String: JSONValue] {
+    ["selection": .object(["path": .string(path), "hunk": .string(hunk)])]
+  }
+}
+
+public struct GitHunk: Decodable, Sendable, Hashable, Identifiable {
+  public let id: String
+  public let header: String
+  public let oldStart: Int
+  public let oldLines: Int
+  public let newStart: Int
+  public let newLines: Int
+  public let text: String
+}
+
+public struct GitFileDiff: Decodable, Sendable, Hashable {
+  public let path: String
+  public let patch: String
+  public let head: String
+  public let hunks: [GitHunk]
+  public let binary: Bool
+
+  public func hunkAsPatch(_ hunk: GitHunk) -> String { "\(head)\n\(hunk.text)\n" }
+}
+
+public struct GitCommit: Decodable, Sendable, Hashable, Identifiable {
+  public let id: String
+  public let short: String
+  public let parents: [String]
+  public let subject: String
+  public let body: String
+  public let author: GitPerson
+  public let date: String
+  public let pills: [GitPill]
+  public let files: [GitFileChange]
 }
 
 public struct GitPreview: Decodable, Sendable, Hashable {
@@ -409,7 +448,8 @@ public enum CommitMentions {
 
 struct GitContract: Decodable, Sendable {
   struct Routes: Decodable, Sendable {
-    let status, graph, refs, authors, preview, action, undo, ask, commitMessage, resolve: Route
+    let status, file, graph, refs, authors, commit, commitFile, preview, action, undo, ask, commitMessage,
+      resolve: Route
   }
 
   struct Route: Decodable, Sendable {
@@ -417,39 +457,66 @@ struct GitContract: Decodable, Sendable {
     let path: String
   }
 
+  struct ScopeLabel: Decodable, Sendable {
+    let full: String
+    let short: String
+  }
+
+  struct DiffScopes: Decodable, Sendable {
+    let defaultScope: String
+    let named: [String]
+    let labels: [String: ScopeLabel]
+  }
+
+  struct ViewedFilesRules: Decodable, Sendable {
+    let storageKey: String
+    let maxViewed: Int
+    let testFilePattern: String
+  }
+
   let routes: Routes
   let refusals: [String]
   let pills: [String]
   let commitInText: String
   let commitResolveLimit: Int
+  let diffScopes: DiffScopes
+  let viewedFiles: ViewedFilesRules
 }
 
 extension VisorClient {
   /// The phone draws at most this many lanes, the overflow lane included, and the server folds the rest.
   public static let gitLanes = 3
 
-  private func git<T: Decodable>(
+  func git<T: Decodable>(
     _ route: KeyPath<GitContract.Routes, GitContract.Route>, _ target: GitTarget, _ query: [(String, String)] = [],
     body: (some Encodable)? = String?.none
   ) async throws -> T {
-    let route = Contract.shared.git.routes[keyPath: route]
-    let path = Self.path(route.path, [target.query] + query.map { (key: $0.0, value: $0.1) })
     let (data, _) = try await data(
-      for: request(path, method: route.method, body: try body.map { try Self.encoder.encode($0) }))
+      for: request(
+        Self.gitPath(route, target, query), method: Contract.shared.git.routes[keyPath: route].method,
+        body: try body.map { try Self.encoder.encode($0) }))
 
     return try Self.decoder.decode(T.self, from: data)
   }
 
+  static func gitPath(
+    _ route: KeyPath<GitContract.Routes, GitContract.Route>, _ target: GitTarget, _ query: [(String, String)] = []
+  ) -> String {
+    path(Contract.shared.git.routes[keyPath: route].path, [target.query] + query.map { (key: $0.0, value: $0.1) })
+  }
+
   public func gitStatus(_ target: GitTarget) async throws -> GitStatus { try await git(\.status, target) }
 
-  /// A 409 means the cursor expired or refs moved; callers should start again.
-  public func gitGraph(
-    _ target: GitTarget, all: Bool = false, filters: GitHistoryFilters = .init(), cursor: String? = nil
-  ) async throws -> GitGraphPage {
-    try await git(
-      \.graph, target,
-      [("scope", all ? "all" : "branch"), ("lanes", String(Self.gitLanes))] + filters.pairs
-        + (cursor.map { [("cursor", $0)] } ?? []))
+  public func gitFileDiff(_ target: GitTarget, path: String, side: String) async throws -> GitFileDiff {
+    try await git(\.file, target, [("path", path), ("side", side)])
+  }
+
+  public func gitCommit(_ target: GitTarget, id: String) async throws -> GitCommit {
+    try await git(\.commit, target, [("id", id)])
+  }
+
+  public func gitCommitFile(_ target: GitTarget, id: String, path: String) async throws -> GitFileDiff {
+    try await git(\.commitFile, target, [("id", id), ("path", path)])
   }
 
   public func gitAuthors(_ target: GitTarget, query: String = "", cursor: String? = nil) async throws -> GitAuthorsPage

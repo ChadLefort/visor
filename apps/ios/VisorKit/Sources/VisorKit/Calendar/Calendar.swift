@@ -82,7 +82,12 @@ public struct CalendarSources: Decodable, Sendable, Hashable {
 public struct CalendarInfo: Decodable, Sendable, Hashable {
   public struct Style: Decodable, Sendable, Hashable {
     public let color: String?
-    let icon: String?
+    public let icon: String?
+
+    public init(color: String? = nil, icon: String? = nil) {
+      self.color = color
+      self.icon = icon
+    }
 
     public var mark: CalendarIcon? { icon.flatMap(CalendarIcon.init(rawValue:)) }
   }
@@ -96,6 +101,10 @@ public struct CalendarInfo: Decodable, Sendable, Hashable {
   public let hidden: Bool?
 
   public var googleID: String? { source == "google" ? String(key.dropFirst("google:".count)) : nil }
+  public var defaultIcon: CalendarIcon { CalendarIcon.inferred(from: name) }
+  public var resolvedIcon: CalendarIcon { style?.mark ?? defaultIcon }
+  public var defaultTint: CalendarTint { CalendarTint.of(key: key, color: color, style: nil) }
+  public var resolvedTint: CalendarTint { CalendarTint.of(key: key, color: color, style: style) }
 }
 
 public struct CalendarList: Decodable, Sendable, Hashable {
@@ -119,6 +128,30 @@ public struct CalendarList: Decodable, Sendable, Hashable {
 public enum CalendarIcon: String, Sendable, CaseIterable {
   case calendar, cake, trash, recycle, party, users, user, briefcase, school, trophy, plane, health, pet, receipt
   case church
+
+  private static let words: [String: CalendarIcon] = {
+    var map: [String: CalendarIcon] = [:]
+
+    for icon in allCases {
+      for word in Contract.shared.calendarIconWords[icon.rawValue] ?? [] { map[word] = icon }
+    }
+
+    return map
+  }()
+
+  public static func inferred(from name: String) -> CalendarIcon {
+    for raw in name.lowercased().split(whereSeparator: { !$0.isASCII || !$0.isLetter }) {
+      let word = String(raw)
+
+      if let icon = words[word] { return icon }
+
+      if word.hasSuffix("s"), let icon = words[String(word.dropLast())] { return icon }
+
+      if word.hasSuffix("es"), let icon = words[String(word.dropLast(2))] { return icon }
+    }
+
+    return .calendar
+  }
 }
 
 public struct CalendarMark: Decodable, Sendable, Hashable {
@@ -153,6 +186,8 @@ public struct CalendarMark: Decodable, Sendable, Hashable {
 public enum CalendarTint: Sendable, Hashable {
   case named(String)
   case source(String)
+
+  public static var allColors: [String] { Contract.shared.calendarColors }
 
   public static func of(key: String, color: String?, style: CalendarInfo.Style?) -> CalendarTint {
     if let named = style?.color { return .named(named) }
@@ -293,13 +328,5 @@ public struct Occurrence: Sendable, Hashable, Identifiable {
     guard let end = calendar.date(byAdding: .day, value: 1, to: start) else { return false }
 
     return self.start < end && self.end > start
-  }
-}
-
-extension VisorClient {
-  public func calendars() async throws -> CalendarList { try await get("/api/calendar/calendars") }
-
-  public func calendar(from start: Date, to end: Date) async throws -> CalendarSources {
-    try await get(CalendarSources.path(from: start, to: end))
   }
 }

@@ -3,7 +3,7 @@ import Observation
 
 @MainActor
 @Observable
-public final class Resource<Value> {
+public final class Resource<Value>: Fetching {
   public private(set) var value: Value?
   public private(set) var problem: String?
 

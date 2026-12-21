@@ -10,7 +10,10 @@ public struct ToolPresentation: Sendable, Hashable {
   public let added: Int
   public let removed: Int
   public let diff: [DiffLine]
+  public let inputCode: InputCode?
+  public let startLine: Int?
   private let rawOutput: String
+  private let running: Bool
 
   public var output: String { Self.readable(rawOutput) }
 
@@ -19,9 +22,14 @@ public struct ToolPresentation: Sendable, Hashable {
     public let text: String
   }
 
+  public struct InputCode: Sendable, Hashable {
+    public let label: String
+    public let code: CodeHighlight.Request
+  }
+
   public init(live: LiveTool) {
     self.init(
-      name: live.name, arguments: live.arguments, rawOutput: live.output, failed: false)
+      name: live.name, arguments: live.arguments, rawOutput: live.output, failed: false, running: true)
   }
 
   public init(_ call: ToolCall) {
@@ -29,10 +37,11 @@ public struct ToolPresentation: Sendable, Hashable {
       name: call.name,
       arguments: call.message.toolArguments ?? "",
       rawOutput: call.live?.output ?? call.result?.text ?? "",
-      failed: call.failed)
+      failed: call.failed,
+      running: call.running)
   }
 
-  private init(name: String, arguments: String, rawOutput: String, failed: Bool) {
+  private init(name: String, arguments: String, rawOutput: String, failed: Bool, running: Bool) {
     let info = ToolCatalog.info(name)
     let mcp = ToolCatalog.mcpParts(name)
     let fields = JSONValue.parse(arguments)?.object ?? [:]
@@ -50,8 +59,13 @@ public struct ToolPresentation: Sendable, Hashable {
       ?? (ToolCatalog.kind(name) == "mcp" ? "puzzlepiece.extension" : "wrench.and.screwdriver")
     self.command = command
     self.path = path
+    startLine =
+      Self.reads(name, info: info, path: path)
+      ? max(1, fields["offset"]?.number.flatMap { Int(exactly: $0.rounded()) } ?? 1) : nil
+    inputCode = Self.inputCode(name, info: info, fields: fields, path: path)
 
     self.rawOutput = rawOutput
+    self.running = running
     note = failed ? Self.short(Self.failureLine(Self.readable(rawOutput))) : ""
 
     var lines: [DiffLine] = []
@@ -81,6 +95,40 @@ public struct ToolPresentation: Sendable, Hashable {
 
     added = stats.added
     removed = stats.removed
+  }
+
+  /// How the output is colored, if at all: a read file by its path, a finished command's terminal colors, or
+  /// JSON.
+  public func outputCode(_ output: String) -> CodeHighlight.Request? {
+    if startLine != nil, let path { return CodeHighlight.Request(text: output, path: path) }
+
+    if command != nil, !running, rawOutput.unicodeScalars.contains("\u{1B}") {
+      return CodeHighlight.Request(text: Self.joined(rawOutput), language: "ansi")
+    }
+
+    let trimmed = output.trimmingCharacters(in: .whitespacesAndNewlines)
+    let structured =
+      (trimmed.hasPrefix("{") && trimmed.hasSuffix("}")) || (trimmed.hasPrefix("[") && trimmed.hasSuffix("]"))
+
+    return path == nil && structured ? CodeHighlight.Request(text: output, language: "json") : nil
+  }
+
+  private static func reads(_ name: String, info: ToolInfo?, path: String?) -> Bool {
+    info?.role == "read" && !(name == "read" && path?.hasSuffix("SKILL.md") == true)
+  }
+
+  private static func inputCode(
+    _ name: String, info: ToolInfo?, fields: [String: JSONValue], path: String?
+  )
+    -> InputCode?
+  {
+    if name == "codemode", let code = fields["code"]?.string {
+      return InputCode(label: "Script", code: CodeHighlight.Request(text: code, language: "javascript"))
+    }
+
+    guard info?.role == "write", let content = fields["content"]?.string else { return nil }
+
+    return InputCode(label: "Submitted changes", code: CodeHighlight.Request(text: content, path: path))
   }
 
   // oxlint-disable-next-line visor/comments -- kept in step with the TypeScript port by shared fixtures
@@ -121,16 +169,14 @@ public struct ToolPresentation: Sendable, Hashable {
     }
   }
 
-  public static func readable(_ text: String) -> String {
-    guard text.hasPrefix("["), let parts = JSONValue.parse(text)?.array else { return strip(text) }
+  public static func readable(_ text: String) -> String { TerminalText.plain(joined(text)) }
+
+  private static func joined(_ text: String) -> String {
+    guard text.hasPrefix("["), let parts = JSONValue.parse(text)?.array else { return text }
 
     let texts = parts.compactMap { $0["type"]?.string == "text" ? $0["text"]?.string : nil }
 
-    return texts.isEmpty ? strip(text) : strip(texts.joined(separator: "\n"))
-  }
-
-  private static func strip(_ text: String) -> String {
-    text.contains("\u{1B}") ? text.replacing(/\u{1B}\[[0-9;]*m/, with: "") : text
+    return texts.isEmpty ? text : texts.joined(separator: "\n")
   }
 
   static func short(_ text: String) -> String {

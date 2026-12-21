@@ -21,6 +21,10 @@ public struct InstructionsFile: Decodable, Sendable, Hashable, Identifiable {
 public struct DefinitionFile: Decodable, Sendable, Hashable, Identifiable {
   public struct Look: Decodable, Sendable, Hashable {
     public let description: String?
+    public let icon: String?
+    public let color: String?
+    public let model: String?
+    public let thinking: String?
     public let enabled: Bool?
   }
 
@@ -35,6 +39,7 @@ public struct DefinitionFile: Decodable, Sendable, Hashable, Identifiable {
   public let error: String?
   public let file: String?
   public let replaced: Bool?
+  public let replaces: Bool?
 
   public var id: String { path }
   public var off: Bool { look?.enabled == false }

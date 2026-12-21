@@ -70,38 +70,3 @@ public struct GithubReviewComment: Encodable, Sendable, Hashable, Identifiable {
     try container.encode(body, forKey: .body)
   }
 }
-
-extension VisorClient {
-  public func labels(_ repository: String) async throws -> [GithubLabel] {
-    try await get(Self.repositoryPath("repos", repository, "/labels"))
-  }
-
-  public func changeLabel(_ repository: String, _ number: Int, _ action: GithubLabelAction, name: String) async throws {
-    try await send(Self.pullPath(repository, number, "/labels"), ["action": action.rawValue, "name": name])
-  }
-
-  public func reviewerCandidates(
-    _ repository: String, _ number: Int, query: String
-  ) async throws
-    -> [GithubReviewerCandidate]
-  {
-    try await get(Self.path(Self.pullPath(repository, number, "/reviewer-candidates"), ["q": query]))
-  }
-
-  public func changeReviewer(
-    _ repository: String, _ number: Int, _ action: GithubReviewerAction, login: String, team: String?
-  ) async throws {
-    nonisolated struct Change: Encodable {
-      let action: String
-      let login: String
-      let team: String?
-    }
-
-    try await send(
-      Self.pullPath(repository, number, "/reviewers"), Change(action: action.rawValue, login: login, team: team))
-  }
-
-  public func describePull(_ repository: String, _ number: Int, body: String) async throws {
-    try await send(Self.pullPath(repository, number, "/description"), ["body": body])
-  }
-}

@@ -108,17 +108,3 @@ public struct TodoFilter: Sendable, Hashable {
     return work[todo.id]?.state == state.rawValue
   }
 }
-
-extension VisorClient {
-  public func todoProgress() async throws -> [String: TodoWork] {
-    nonisolated struct Progress: Decodable { let items: [String: TodoWork] }
-
-    return try await get("/api/todos/progress", as: Progress.self).items
-  }
-
-  public func linkedTodoProgress() async throws -> [String: TodoWork] {
-    nonisolated struct Progress: Decodable { let items: [String: TodoWork] }
-
-    return try await get("/api/todos/progress/linked", as: Progress.self).items
-  }
-}

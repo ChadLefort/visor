@@ -1,6 +1,6 @@
 import Foundation
 
-// oxlint-disable-next-line visor/comments
+// oxlint-disable-next-line visor/comments -- kept in step with the web's tree by shared fixtures
 /// Mirrors the web's file tree (`@pierre/trees` in `DirectoryTree.tsx`); `file-tree.fixtures.json` holds both
 /// to the same rows.
 public struct FileTree: Sendable {
@@ -31,7 +31,6 @@ public struct FileTree: Sendable {
   }
 
   private let roots: [Node]
-  private let searchable: [(text: String, path: String)]
 
   public init(_ tree: CodeTree) {
     self.init(files: tree.files.map { ($0.path, $0.status) }, directories: tree.folders ?? [])
@@ -42,20 +41,13 @@ public struct FileTree: Sendable {
   }
 
   init(files: [(path: String, status: String?)], directories: [String]) {
-    let root = Builder(path: "")
+    let root = Builder(path: "", name: "")
 
-    for file in files { root.add(file.path.split(separator: "/").map(String.init), status: file.status) }
+    for file in files { root.add(file.path, status: file.status, isDirectory: false) }
 
-    for directory in directories {
-      root.add(directory.split(separator: "/").map(String.init), status: nil, isDirectory: true)
-    }
+    for directory in directories { root.add(directory, status: nil, isDirectory: true) }
 
     roots = root.nodes()
-
-    var searchable: [(text: String, path: String)] = files.map { ($0.path.lowercased(), $0.path) }
-
-    root.eachDirectory { searchable.append(("\($0)/".lowercased(), $0)) }
-    self.searchable = searchable
   }
 
   public var allDirectories: Set<String> {
@@ -80,16 +72,24 @@ public struct FileTree: Sendable {
 
     var shown = Set<String>()
 
-    for item in searchable where item.text.contains(search) {
-      shown.insert(item.path)
+    func markMatches(_ nodes: [Node]) -> Bool {
+      var anyMatch = false
 
-      var parent = item.path
+      for node in nodes {
+        let childMatched = node.kind == .directory ? markMatches(node.children) : false
+        let haystack = node.kind == .directory ? "\(node.path)/" : node.path
+        let selfMatched = haystack.lowercased().contains(search)
 
-      while let slash = parent.lastIndex(of: "/") {
-        parent = String(parent[..<slash])
-        shown.insert(parent)
+        if selfMatched || childMatched {
+          shown.insert(node.path)
+          anyMatch = true
+        }
       }
+
+      return anyMatch
     }
+
+    _ = markMatches(roots)
 
     return rows(shown: shown, open: shown.subtracting(browsing.closedInSearch))
   }
@@ -121,36 +121,47 @@ public struct FileTree: Sendable {
 
   private final class Builder {
     let path: String
+    let name: String
     var directories: [String: Builder] = [:]
     var files: [String: String?] = [:]
 
-    init(path: String) { self.path = path }
-
-    func add(_ parts: [String], status: String?, isDirectory: Bool = false) {
-      guard let first = parts.first else { return }
-
-      if parts.count == 1, !isDirectory {
-        files[first] = status
-
-        return
-      }
-
-      let directory = directories[first] ?? Builder(path: path.isEmpty ? first : "\(path)/\(first)")
-
-      directories[first] = directory
-      directory.add(Array(parts.dropFirst()), status: status, isDirectory: isDirectory)
+    init(path: String, name: String) {
+      self.path = path
+      self.name = name
     }
 
-    func eachDirectory(_ body: (String) -> Void) {
-      for directory in directories.values {
-        body(directory.path)
-        directory.eachDirectory(body)
+    func add(_ fullPath: String, status: String?, isDirectory: Bool) {
+      var current = self
+      let parts = fullPath.split(separator: "/")
+
+      guard !parts.isEmpty else { return }
+
+      let lastIndex = parts.count - 1
+
+      for (index, segment) in parts.enumerated() {
+        let part = String(segment)
+
+        if index == lastIndex, !isDirectory {
+          current.files[part] = status
+
+          return
+        }
+
+        if let existing = current.directories[part] {
+          current = existing
+        } else {
+          let nextPath = current.path.isEmpty ? part : "\(current.path)/\(part)"
+          let created = Builder(path: nextPath, name: part)
+
+          current.directories[part] = created
+          current = created
+        }
       }
     }
 
     func nodes() -> [Node] {
-      let directoryNodes = directories.keys.sorted(by: FileTree.precedes).compactMap { directories[$0]?.node() }
-      let fileNodes = files.keys.sorted(by: FileTree.precedes).map { name in
+      let directoryNodes = FileTree.sortedKeys(directories.keys).compactMap { directories[$0]?.node() }
+      let fileNodes = FileTree.sortedKeys(files.keys).map { name in
         let status = files[name] ?? nil
 
         return Node(
@@ -164,7 +175,6 @@ public struct FileTree: Sendable {
     func node() -> Node {
       let children = nodes()
       let holdsChanges = children.contains(where: \.holdsChanges)
-      let name = (path as NSString).lastPathComponent
 
       if children.count == 1, let only = children.first, only.kind == .directory {
         return Node(
@@ -202,12 +212,92 @@ extension FileTree {
   }
 }
 
-// oxlint-disable-next-line visor/comments
+// oxlint-disable-next-line visor/comments -- @pierre/path-store sorts by UTF-16 code units
 // Mirrors `@pierre/path-store`'s `sort.ts`, which compares by UTF-16 code units, as JavaScript does.
 extension FileTree {
   private enum Token: Equatable {
     case text(String)
     case number(Double)
+  }
+
+  private enum SortKey {
+    case asciiPlain(lower: [UInt8], original: String)
+    case general(lower: String, tokens: [Token], original: String)
+
+    init(_ value: String) {
+      var lower: [UInt8] = []
+      var plainAscii = true
+
+      lower.reserveCapacity(value.utf8.count)
+
+      for byte in value.utf8 {
+        if byte >= 128 || (byte >= 48 && byte <= 57) {
+          plainAscii = false
+          break
+        }
+
+        lower.append(byte >= 65 && byte <= 90 ? byte + 32 : byte)
+      }
+
+      if plainAscii {
+        self = .asciiPlain(lower: lower, original: value)
+      } else {
+        let lowercased = value.lowercased()
+
+        self = .general(lower: lowercased, tokens: FileTree.tokens(lowercased), original: value)
+      }
+    }
+
+    var original: String {
+      switch self {
+      case .asciiPlain(_, let original), .general(_, _, let original): original
+      }
+    }
+
+    var lowerString: String {
+      switch self {
+      case .asciiPlain(let lower, _): String(decoding: lower, as: UTF8.self)
+      case .general(let lower, _, _): lower
+      }
+    }
+
+    var tokenList: [Token] {
+      switch self {
+      case .asciiPlain(let lower, _): [.text(String(decoding: lower, as: UTF8.self))]
+      case .general(_, let tokens, _): tokens
+      }
+    }
+
+    static func precedes(_ left: SortKey, _ right: SortKey) -> Bool {
+      if case .asciiPlain(let leftLower, let leftOrig) = left, case .asciiPlain(let rightLower, let rightOrig) = right {
+        if leftLower != rightLower { return leftLower.lexicographicallyPrecedes(rightLower) }
+
+        return leftOrig.utf8.lexicographicallyPrecedes(rightOrig.utf8)
+      }
+
+      let lowerLeft = left.lowerString
+      let lowerRight = right.lowerString
+      let leftTokens = left.tokenList
+      let rightTokens = right.tokenList
+
+      if leftTokens.count == 1, rightTokens.count == 1, case .text = leftTokens[0], case .text = rightTokens[0] {
+        if lowerLeft != lowerRight { return FileTree.less(lowerLeft, lowerRight) }
+      } else {
+        let order = FileTree.compare(leftTokens, rightTokens)
+
+        if order != 0 { return order < 0 }
+
+        if lowerLeft != lowerRight { return FileTree.less(lowerLeft, lowerRight) }
+      }
+
+      return FileTree.less(left.original, right.original)
+    }
+  }
+
+  private static func sortedKeys(_ keys: some Collection<String>) -> [String] {
+    guard keys.count > 1 else { return Array(keys) }
+
+    return keys.map(SortKey.init).sorted(by: SortKey.precedes).map(\.original)
   }
 
   private static func tokens(_ value: String) -> [Token] {
@@ -268,24 +358,5 @@ extension FileTree {
     if left.count != right.count { return left.count < right.count ? -1 : 1 }
 
     return 0
-  }
-
-  static func precedes(_ left: String, _ right: String) -> Bool {
-    let lowerLeft = left.lowercased()
-    let lowerRight = right.lowercased()
-    let leftTokens = tokens(lowerLeft)
-    let rightTokens = tokens(lowerRight)
-
-    if leftTokens.count == 1, rightTokens.count == 1, case .text = leftTokens[0], case .text = rightTokens[0] {
-      if lowerLeft != lowerRight { return less(lowerLeft, lowerRight) }
-    } else {
-      let order = compare(leftTokens, rightTokens)
-
-      if order != 0 { return order < 0 }
-
-      if lowerLeft != lowerRight { return less(lowerLeft, lowerRight) }
-    }
-
-    return less(left, right)
   }
 }

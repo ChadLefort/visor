@@ -108,6 +108,15 @@ struct TypingTests {
     #expect(TypingUnits.settled("One\n\n") == 0)
   }
 
+  @Test func aGrowingReplySettlesAsItsWholeTextDoes() {
+    let reply = "Intro\n\n- one\n- two\n\n```swift\nlet a = 1\n\nlet b = 2\n```\n\n  indented\n\nLast words\n\n"
+    var scan = TypingUnits.SettledScan()
+    let grown = (0...reply.count).map { String(reply.prefix($0)) }
+
+    #expect(grown.map { TypingUnits.settled($0, resuming: &scan) } == grown.map { TypingUnits.settled($0) })
+    #expect(TypingUnits.settled("Other\n\nText", resuming: &scan) == TypingUnits.settled("Other\n\nText"))
+  }
+
   @Test func theCursorBlinksTwiceAndGoes() {
     #expect(
       [0, 399, 400, 799, 800, 1199, 1200].map { Reveal.cursorLit(after: $0) } == [

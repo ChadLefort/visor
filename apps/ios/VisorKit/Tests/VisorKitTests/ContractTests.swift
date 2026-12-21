@@ -22,6 +22,9 @@ import Testing
   #expect(!NotificationButtons.server.categories.isEmpty)
   #expect(Contract.shared.modelLogin.pollMs > 0)
   #expect(!Contract.shared.modelLogin.imageLogin.isEmpty)
+  #expect(EarlierMessagesRules.shared.maxPages > 0)
+  #expect(EarlierMessagesRules.shared.prefetchReach(in: 500) == EarlierMessagesRules.shared.nearPixels)
+  #expect(EarlierMessagesRules.shared.prefetchReach(in: 1200) == 1200 * EarlierMessagesRules.shared.nearScreens)
 }
 
 @Test func onlyABranchNameTheServerTakesMovesAChatIntoAWorktree() {
@@ -172,7 +175,12 @@ where Value: CaseIterable & RawRepresentable & Equatable, Value.RawValue == Stri
     codes.unauthorized, codes.accessDenied,
   ] {
     #expect(!MobileAuthCallback.errorMessage(for: code).contains(code), "\(code)")
+    #expect(MobileAuthCallback.isKnownErrorCode(code), "\(code)")
   }
+
+  #expect(!MobileAuthCallback.isKnownErrorCode("unknown_error"))
+  #expect(!Contract.shared.mobileLoopbackCallback.hosts.isEmpty)
+  #expect(Contract.shared.mobileLoopbackCallback.timeoutMs > 0)
 }
 
 private struct InkCases: Decodable {
@@ -307,4 +315,16 @@ private func inkCases() throws -> InkCases {
   #expect(!EditorChoice.acceptsSSHHost("devbox -oProxyCommand=touch"))
   #expect(!EditorChoice.acceptsSSHHost("devbox:2222"))
   #expect(!EditorChoice.acceptsSSHHost(String(repeating: "a", count: 254)))
+}
+
+@Test func localBackendErrorCodesAndPathsComeFromTheContract() {
+  let rules = Contract.shared.localBackend
+
+  #expect(LocalBackendErrorCode.allCases.map(\.rawValue) == rules.errorCodes)
+  #expect(!rules.bun.isEmpty)
+  #expect(!rules.cli.isEmpty)
+  #expect(!rules.checkoutCli.isEmpty)
+  #expect(!rules.resources.isEmpty)
+  #expect(!rules.profile.isEmpty)
+  #expect(!rules.logFile.isEmpty)
 }

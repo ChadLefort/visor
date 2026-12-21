@@ -14,6 +14,7 @@ public struct DesktopLayout: Decodable, Sendable {
   public let pageWide: Double
   public let asideBreakpoint: Double
   public let jiraColumn: Double
+  public let selectionShare: Double
 
   public static var shared: DesktopLayout { Contract.shared.desktopLayout }
 }

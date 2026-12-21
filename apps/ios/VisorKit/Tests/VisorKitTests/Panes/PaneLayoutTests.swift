@@ -240,6 +240,32 @@ struct PaneLayoutTests {
     #expect(try JSONDecoder().decode(PaneContent.self, from: JSONEncoder().encode(PaneContent.newChat)) == .newChat)
   }
 
+  @Test func aRexWindowPaneIsStoredWithItsMachineSessionAndWindow() throws {
+    let local = PaneContent.rex(
+      machine: nil, session: "session:00000000-0000-4000-8000-000000000001", window: "window:1")
+    let remote = PaneContent.rex(
+      machine: "https://build-box.local:3141", session: "session:00000000-0000-4000-8000-000000000007",
+      window: "window:3")
+
+    #expect(try JSONDecoder().decode(PaneContent.self, from: JSONEncoder().encode(local)) == local)
+    #expect(try JSONDecoder().decode(PaneContent.self, from: JSONEncoder().encode(remote)) == remote)
+  }
+
+  @Test func aBrowserAndDevicePaneStoreTheirConversationLink() throws {
+    let linkedBrowser = PaneContent.browser(
+      conversation: "AP-5586", urls: ["https://example.com", "http://localhost:3000"], active: 1)
+    let standaloneBrowser = PaneContent.browser()
+    let linkedDevice = PaneContent.device(conversation: "AP-5586", deviceId: "sim-1")
+    let standaloneDevice = PaneContent.device()
+
+    #expect(try JSONDecoder().decode(PaneContent.self, from: JSONEncoder().encode(linkedBrowser)) == linkedBrowser)
+    #expect(
+      try JSONDecoder().decode(PaneContent.self, from: JSONEncoder().encode(standaloneBrowser)) == standaloneBrowser)
+    #expect(try JSONDecoder().decode(PaneContent.self, from: JSONEncoder().encode(linkedDevice)) == linkedDevice)
+    #expect(
+      try JSONDecoder().decode(PaneContent.self, from: JSONEncoder().encode(standaloneDevice)) == standaloneDevice)
+  }
+
   @Test func aPaneMovesBesideAnotherAndTakesFocus() throws {
     let moved = try #require(mainBoard.moving(pull, beside: chat, .left, in: board))
 
@@ -266,5 +292,46 @@ struct PaneLayoutTests {
     #expect(swapped.frames(in: board).panes[pull] == mainBoard.frames(in: board).panes[chat])
     #expect(swapped.focused == pull)
     #expect(mainBoard.swapping(chat, with: chat) == nil)
+  }
+
+  @Test func aSnapPointBlockedByMinimumSizeDoesNotSnap() throws {
+    let narrow = CGRect(x: 0, y: 0, width: 700, height: 816)
+    let divider = try #require(mainBoard.frames(in: narrow).dividers.first { $0.axis == .row })
+    let quarter = divider.position(of: 0.25, gap: 8)
+    let settled = PaneSnap.settle(quarter, for: divider, among: [divider], gap: 8)
+
+    #expect(!settled.snapped)
+  }
+
+  @Test func frameInterpolationMatchesEndpointsAndMidpoint() {
+    let start = CGRect(x: 10, y: 20, width: 100, height: 200)
+    let end = CGRect(x: 50, y: 100, width: 300, height: 400)
+
+    #expect(PaneFrames.lerp(start, to: end, by: 0) == start)
+    #expect(PaneFrames.lerp(start, to: end, by: 1) == end)
+    #expect(PaneFrames.lerp(start, to: end, by: 0.5) == CGRect(x: 30, y: 60, width: 200, height: 300))
+  }
+
+  @Test func savedTabsNamedByNumberFollowTheirPanesAndOwnNamesStay() throws {
+    let named = try JSONEncoder().encode(PaneWorkspace(name: "Morning", pane: chat))
+    let text = try #require(String(data: named, encoding: .utf8)).replacingOccurrences(of: "Morning", with: "3")
+    let numbered = try JSONDecoder().decode(PaneWorkspace.self, from: Data(text.utf8))
+
+    #expect(numbered.name.isEmpty && numbered.sound)
+    #expect(try JSONDecoder().decode(PaneWorkspace.self, from: named).name == "Morning")
+    #expect(PaneWorkspace(name: " 12 ", pane: chat).name.isEmpty)
+  }
+
+  @Test func linkedBrowserAndDevicePaneContentsSurvivePersistence() throws {
+    let browser = PaneContent.browser(
+      conversation: "AP-5586", urls: ["https://proxy.visor.localhost", "https://example.com"], active: 1)
+    let device = PaneContent.device(conversation: "AP-5586", deviceId: "sim-1")
+    let layout = PaneLayout(
+      workspaces: [mainBoard], shown: mainBoard.id, contents: [todos.raw: browser, pull.raw: device])
+
+    let decoded = try JSONDecoder().decode(PaneLayout.self, from: JSONEncoder().encode(layout))
+
+    #expect(decoded.contents[todos.raw] == browser)
+    #expect(decoded.contents[pull.raw] == device)
   }
 }

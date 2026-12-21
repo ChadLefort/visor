@@ -37,17 +37,3 @@ public struct HomeWeather: Decodable, Sendable, Hashable {
     }
   }
 }
-
-extension VisorClient {
-  public func weather() async throws -> HomeWeather? {
-    nonisolated struct Reading: Decodable { let weather: HomeWeather? }
-
-    return try await get("/api/home-assistant/weather", as: Reading.self).weather
-  }
-
-  public func forecast() async throws -> Forecast? {
-    nonisolated struct Reading: Decodable { let forecast: Forecast? }
-
-    return try await get("/api/home-assistant/forecast", as: Reading.self).forecast
-  }
-}

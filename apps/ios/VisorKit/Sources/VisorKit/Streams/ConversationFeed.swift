@@ -46,13 +46,23 @@ public struct ConversationFeed: Sendable {
       default: return .ignored
       }
     } catch let error as DecodingError {
+      let summary = error.summary
+
+      Diagnostics.recordFailure(
+        category: .stream, area: "conversation", kind: Log.errorType(error),
+        message: "unreadable conversation event: \(summary)")
       reset()
 
-      return .unreadable(error.summary)
+      return .unreadable(summary)
     } catch let nested as Nested {
+      let summary = nested.error.summary(below: nested.depth)
+
+      Diagnostics.recordFailure(
+        category: .stream, area: "conversation", kind: Log.errorType(nested.error),
+        message: "unreadable conversation event: \(summary)")
       reset()
 
-      return .unreadable(nested.error.summary(below: nested.depth))
+      return .unreadable(summary)
     } catch {
       return restart()
     }
@@ -72,11 +82,9 @@ public struct ConversationFeed: Sendable {
       throw Nested(error: error, depth: 1)
     }
 
-    guard whole.revision == revision + 1, let parsedHead = Self.extractHead(from: data) else {
-      return restart()
-    }
+    guard whole.revision == revision + 1 else { return restart() }
 
-    head = parsedHead
+    head = whole.head
     partialUTF16Count = whole.value.partial.utf16.count
     partialHeadStale = false
     revision = whole.revision
@@ -153,26 +161,10 @@ public struct ConversationFeed: Sendable {
     return .updated
   }
 
-  private static func extractHead(from data: Data) -> [String: JSONValue]? {
-    guard
-      let raw = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-      let value = raw["value"] as? [String: Any]
-    else { return nil }
-
-    var head: [String: JSONValue] = [:]
-
-    head.reserveCapacity(value.count)
-
-    for (key, entry) in value where key != split {
-      guard let converted = JSONValue(jsonObject: entry) else { return nil }
-
-      head[key] = converted
-    }
-
-    return head
-  }
-
   private mutating func restart() -> Outcome {
+    let rev = revision
+
+    Log.stream.info("conversation revision gap at rev=\(rev), restarting")
     reset()
 
     return .restart
@@ -187,9 +179,33 @@ private struct Nested: Error {
   let depth: Int
 }
 
+// oxlint-disable-next-line visor/comments -- JSONDecoder parses the data once, however often its containers are read
+/// A snapshot read once: typed, and its head (all but the messages) kept as JSON for patches to apply to.
 private struct Whole: Decodable {
+  private enum CodingKeys: String, CodingKey { case revision, value }
+
+  private struct Field: CodingKey {
+    let stringValue: String
+    var intValue: Int? { nil }
+
+    init(stringValue: String) { self.stringValue = stringValue }
+    init?(intValue: Int) { nil }
+  }
+
   let revision: Int
   let value: ConversationSnapshot
+  let head: [String: JSONValue]
+
+  init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    let raw = try container.nestedContainer(keyedBy: Field.self, forKey: .value)
+
+    revision = try container.decode(Int.self, forKey: .revision)
+    value = try container.decode(ConversationSnapshot.self, forKey: .value)
+    head = try raw.allKeys.filter { $0.stringValue != ConversationFeed.split }.reduce(into: [:]) { head, key in
+      head[key.stringValue] = try raw.decode(JSONValue.self, forKey: key)
+    }
+  }
 }
 
 private struct Envelope: Decodable {

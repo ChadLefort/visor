@@ -104,7 +104,7 @@ public enum GithubReviewEvent: String, Sendable, CaseIterable, Identifiable {
 
   public var label: String { Contract.shared.github.reviewEvents[rawValue] ?? rawValue }
 
-  // oxlint-disable-next-line visor/comments
+  // oxlint-disable-next-line visor/comments -- GitHub refuses an empty review unless it approves
   /// GitHub turns down an empty review unless it approves.
   public func accepts(_ body: String, comments: Int) -> Bool {
     self == .approve || comments > 0 || !body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -124,63 +124,5 @@ public enum GithubPullStatusAction: String, Sendable, Identifiable {
     case .closed: [.reopen]
     case .open: [draft ? .ready : .draft, .close]
     }
-  }
-}
-
-extension VisorClient {
-  static func pullPath(_ repository: String, _ number: Int, _ rest: String) -> String {
-    repositoryPath("pulls", repository, "/\(number)\(rest)")
-  }
-
-  public func commentOnPull(_ repository: String, _ number: Int, _ body: String) async throws {
-    try await send(Self.pullPath(repository, number, "/comments"), ["body": body])
-  }
-
-  public func reviewPull(
-    _ repository: String, _ number: Int, event: GithubReviewEvent, head: String, body: String,
-    comments: [GithubReviewComment]
-  ) async throws {
-    nonisolated struct Review: Encodable {
-      let event: String
-      let head: String
-      let body: String
-      let comments: [GithubReviewComment]
-    }
-
-    try await send(
-      Self.pullPath(repository, number, "/reviews"),
-      Review(event: event.rawValue, head: head, body: body, comments: comments))
-  }
-
-  public func changePull(_ repository: String, _ number: Int, _ action: GithubPullStatusAction) async throws {
-    try await send(Self.pullPath(repository, number, "/\(action.rawValue)"))
-  }
-
-  public func mergePull(
-    _ repository: String, _ number: Int, method: GithubMergeMethod, head: String, bypass: Bool
-  ) async throws -> GithubMergeOutcome {
-    nonisolated struct Merge: Encodable {
-      let method: String
-      let head: String
-      let bypass: Bool?
-    }
-
-    nonisolated struct Merged: Decodable { let status: GithubMergeOutcome }
-
-    let body = Merge(method: method.rawValue, head: head, bypass: bypass ? true : nil)
-
-    return try await post(Self.pullPath(repository, number, "/merge"), body, as: Merged.self).status
-  }
-
-  public func resolveThread(_ repository: String, _ number: Int, thread: String) async throws {
-    try await send(Self.pullPath(repository, number, "/threads/resolve"), ["thread": thread])
-  }
-
-  public func unresolveThread(_ repository: String, _ number: Int, thread: String) async throws {
-    try await send(Self.pullPath(repository, number, "/threads/unresolve"), ["thread": thread])
-  }
-
-  public func replyToThread(_ repository: String, _ number: Int, thread: String, body: String) async throws {
-    try await send(Self.pullPath(repository, number, "/threads/reply"), ["thread": thread, "body": body])
   }
 }

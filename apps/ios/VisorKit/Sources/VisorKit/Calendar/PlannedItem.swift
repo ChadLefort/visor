@@ -76,9 +76,3 @@ public struct PlannedItem: Decodable, Sendable, Hashable, Identifiable {
 
   public static func cronKey(_ id: String) -> String { "cron:\(id)" }
 }
-
-extension VisorClient {
-  public func planned(from start: Date, to end: Date) async throws -> [PlannedItem] {
-    try await get(CalendarSources.rangePath("/api/calendar/planned", from: start, to: end))
-  }
-}

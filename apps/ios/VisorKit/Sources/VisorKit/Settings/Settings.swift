@@ -23,7 +23,8 @@ public enum SettingKey: String, CaseIterable, Sendable {
     jiraIntervalMs, jiraBoard, jiraBoards, jiraProjects, errorReports, showThinking, thinkingLevel, fastMode,
     promptCache, summarizeEarly, automaticRunsPaused, automaticSpendCap, botChatRetentionDays, projectChatRetentionDays,
     eventReminder, eventNotifications, todoNotifications, webSearchProvider, webFetchProvider, hiddenCalendars,
-    newEventCalendar, disabledMcpServers, sidebarOrder, sidebarOff, orchestrator, chromeEndpoint, managedPortRange,
+    calendarStyles, newEventCalendar, disabledMcpServers, sidebarOrder, sidebarOff, orchestrator, chromeEndpoint,
+    managedPortRange,
     disabledTools, disabledSkills, jiraWorkflows
 
   public var range: SettingRange? { Contract.shared.settings.ranges[rawValue] }
@@ -50,14 +51,6 @@ public struct SettingRange: Decodable, Sendable {
 struct SettingRules: Decodable, Sendable {
   let keys: [String]
   let ranges: [String: SettingRange]
-}
-
-extension VisorClient {
-  public func settings() async throws -> SettingsSnapshot { try await get("/api/settings") }
-
-  public func save(_ update: SettingsUpdate) async throws -> SettingsSnapshot {
-    try await put("/api/settings", update)
-  }
 }
 
 public enum PromptCache {

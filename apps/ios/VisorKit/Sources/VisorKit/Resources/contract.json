@@ -4886,6 +4886,20 @@
       "done",
       "idle"
     ],
+    "rexShellPrograms": [
+      "sh",
+      "bash",
+      "zsh",
+      "fish",
+      "dash",
+      "ash",
+      "csh",
+      "tcsh",
+      "ksh",
+      "nu",
+      "elvish",
+      "pwsh"
+    ],
     "agentMarks": [
       {
         "command": "pi",
@@ -5681,18 +5695,21 @@
       "id": "pi",
       "name": "Visor",
       "hideable": false,
+      "styled": false,
       "writes": "all"
     },
     {
       "id": "home-assistant",
       "name": "Home Assistant",
       "hideable": true,
+      "styled": true,
       "writes": "none"
     },
     {
       "id": "google",
       "name": "Google",
       "hideable": true,
+      "styled": true,
       "writes": "some"
     }
   ],
@@ -5870,6 +5887,86 @@
     "backoffFirstMs": 1000,
     "backoffMaxMs": 30000
   },
+  "queryRoots": {
+    "settings": [
+      "settings"
+    ],
+    "extensionPairings": [
+      "browser-extension",
+      "pairings"
+    ]
+  },
+  "dashboardNotices": [
+    {
+      "event": "browser-extension-pairings",
+      "key": [
+        "browser-extension",
+        "pairings"
+      ]
+    },
+    {
+      "event": "instances",
+      "key": [
+        "settings"
+      ]
+    }
+  ],
+  "queryTiming": {
+    "standard": {
+      "fresh": 10000
+    },
+    "streamed": {
+      "fresh": 600000
+    },
+    "extensionPairing": {
+      "every": 10000
+    },
+    "lookups": {
+      "fresh": 300000
+    },
+    "installedTools": {
+      "fresh": 300000
+    },
+    "deployOptions": {
+      "fresh": 300000
+    },
+    "deployRuns": {
+      "every": 30000
+    },
+    "ciRuns": {
+      "fresh": 15000
+    },
+    "weather": {
+      "fresh": 600000
+    },
+    "usage": {
+      "every": 60000
+    },
+    "calendarEvents": {
+      "every": 30000
+    },
+    "servers": {
+      "fresh": 15000
+    },
+    "conversation": {
+      "fresh": 300000
+    },
+    "jiraAssigned": {
+      "fresh": 60000,
+      "every": 60000
+    },
+    "githubPulls": {
+      "fresh": 30000,
+      "every": 60000
+    },
+    "githubClosedPulls": {
+      "fresh": 600000
+    },
+    "githubTicketPulls": {
+      "fresh": 60000,
+      "every": 120000
+    }
+  },
   "sessionCookieSuffix": "session_token",
   "trustDeviceCookieSuffix": "trust_device",
   "twoFactorCookieSuffix": "two_factor",
@@ -5877,6 +5974,17 @@
   "mobileSsoCallback": {
     "host": "visor.chadlefort.com",
     "path": "/app/sso"
+  },
+  "mobileLoopbackCallback": {
+    "hosts": [
+      "127.0.0.1",
+      "[::1]"
+    ],
+    "path": "/app/sso",
+    "param": "callback",
+    "minPort": 1024,
+    "maxPort": 65535,
+    "timeoutMs": 300000
   },
   "totpCodeLength": 6,
   "backupCodeMinLength": 6,
@@ -5931,13 +6039,14 @@
     "oidcLinkStart": "/api/auth/oidc/link/start",
     "oidcUnlink": "/api/auth/oidc/unlink",
     "oidcMobileStart": "/api/auth/oidc/mobile/start",
+    "oidcMobileApprove": "/api/auth/oidc/mobile/approve",
     "mobileRedeem": "/api/auth/mobile/redeem",
     "profile": "/api/profile",
     "profilePhoto": "/api/profile/photo",
     "session": "/api/session",
     "localLaunch": "/api/auth/local-launch"
   },
-  "serverApiLevel": 5,
+  "serverApiLevel": 6,
   "loopbackHosts": [
     "localhost",
     "127.0.0.1",
@@ -6766,10 +6875,10 @@
         "group": "app",
         "label": "Command palette",
         "keys": [
-          "Mod+k"
+          "Mod+p"
         ],
         "macLabels": [
-          "⌘K"
+          "⌘P"
         ]
       },
       {
@@ -6969,6 +7078,39 @@
         "macLabels": [
           "⌘]"
         ]
+      },
+      {
+        "id": "mac.checklist",
+        "group": "mac",
+        "label": "Toggle checklist",
+        "keys": [
+          "Mod+Shift+c"
+        ],
+        "macLabels": [
+          "⇧⌘C"
+        ],
+        "page": "runs"
+      },
+      {
+        "id": "mac.restart-backend",
+        "group": "mac",
+        "label": "Restart backend",
+        "keys": [],
+        "macLabels": []
+      },
+      {
+        "id": "mac.stop-backend",
+        "group": "mac",
+        "label": "Stop backend",
+        "keys": [],
+        "macLabels": []
+      },
+      {
+        "id": "mac.start-backend",
+        "group": "mac",
+        "label": "Start backend",
+        "keys": [],
+        "macLabels": []
       },
       {
         "id": "mac.go-chat",
@@ -7299,9 +7441,9 @@
         ]
       },
       {
-        "id": "panes.go-1",
+        "id": "panes.tab-1",
         "group": "panes",
-        "label": "Go to pane 1",
+        "label": "Go to tab 1",
         "keys": [
           "Mod+1"
         ],
@@ -7310,9 +7452,9 @@
         ]
       },
       {
-        "id": "panes.go-2",
+        "id": "panes.tab-2",
         "group": "panes",
-        "label": "Go to pane 2",
+        "label": "Go to tab 2",
         "keys": [
           "Mod+2"
         ],
@@ -7321,9 +7463,9 @@
         ]
       },
       {
-        "id": "panes.go-3",
+        "id": "panes.tab-3",
         "group": "panes",
-        "label": "Go to pane 3",
+        "label": "Go to tab 3",
         "keys": [
           "Mod+3"
         ],
@@ -7332,9 +7474,9 @@
         ]
       },
       {
-        "id": "panes.go-4",
+        "id": "panes.tab-4",
         "group": "panes",
-        "label": "Go to pane 4",
+        "label": "Go to tab 4",
         "keys": [
           "Mod+4"
         ],
@@ -7343,9 +7485,9 @@
         ]
       },
       {
-        "id": "panes.go-5",
+        "id": "panes.tab-5",
         "group": "panes",
-        "label": "Go to pane 5",
+        "label": "Go to tab 5",
         "keys": [
           "Mod+5"
         ],
@@ -7354,9 +7496,9 @@
         ]
       },
       {
-        "id": "panes.go-6",
+        "id": "panes.tab-6",
         "group": "panes",
-        "label": "Go to pane 6",
+        "label": "Go to tab 6",
         "keys": [
           "Mod+6"
         ],
@@ -7365,9 +7507,9 @@
         ]
       },
       {
-        "id": "panes.go-7",
+        "id": "panes.tab-7",
         "group": "panes",
-        "label": "Go to pane 7",
+        "label": "Go to tab 7",
         "keys": [
           "Mod+7"
         ],
@@ -7376,9 +7518,9 @@
         ]
       },
       {
-        "id": "panes.go-8",
+        "id": "panes.tab-8",
         "group": "panes",
-        "label": "Go to pane 8",
+        "label": "Go to tab 8",
         "keys": [
           "Mod+8"
         ],
@@ -7387,9 +7529,9 @@
         ]
       },
       {
-        "id": "panes.go-9",
+        "id": "panes.last-tab",
         "group": "panes",
-        "label": "Go to pane 9",
+        "label": "Go to last tab",
         "keys": [
           "Mod+9"
         ],
@@ -7431,20 +7573,31 @@
         ]
       },
       {
+        "id": "panes.change-content",
+        "group": "panes",
+        "label": "Change pane content",
+        "keys": [
+          "Mod+Alt+r"
+        ],
+        "macLabels": [
+          "⌥⌘R"
+        ]
+      },
+      {
         "id": "panes.map",
         "group": "panes",
         "label": "Pane map",
         "keys": [
-          "Mod+p"
+          "`"
         ],
         "macLabels": [
-          "⌘P"
+          "`"
         ]
       },
       {
-        "id": "panes.new-workspace",
+        "id": "panes.new-tab",
         "group": "panes",
-        "label": "New workspace",
+        "label": "New tab",
         "keys": [
           "Mod+t"
         ],
@@ -7453,9 +7606,16 @@
         ]
       },
       {
-        "id": "panes.previous-workspace",
+        "id": "panes.rename-tab",
         "group": "panes",
-        "label": "Previous workspace",
+        "label": "Rename tab",
+        "keys": [],
+        "macLabels": []
+      },
+      {
+        "id": "panes.previous-tab",
+        "group": "panes",
+        "label": "Previous tab",
         "keys": [
           "Mod+Shift+[",
           "Ctrl+Shift+Tab"
@@ -7466,9 +7626,9 @@
         ]
       },
       {
-        "id": "panes.next-workspace",
+        "id": "panes.next-tab",
         "group": "panes",
-        "label": "Next workspace",
+        "label": "Next tab",
         "keys": [
           "Mod+Shift+]",
           "Ctrl+Tab"
@@ -9236,7 +9396,8 @@
     ],
     "ownPlainKey": {
       "edit.send": "Enter",
-      "editor.accept-suggestion": "Tab"
+      "editor.accept-suggestion": "Tab",
+      "panes.map": "`"
     },
     "groupLooks": {
       "app": {
@@ -9892,6 +10053,33 @@
     ],
     "commitInText": "(?<![\\w-])(?=[a-f0-9]*[0-9])[a-f0-9]{7,40}(?![\\w-])",
     "commitResolveLimit": 50,
+    "diffScopes": {
+      "defaultScope": "working",
+      "named": [
+        "working",
+        "branch",
+        "base"
+      ],
+      "labels": {
+        "working": {
+          "full": "Working tree",
+          "short": "Working"
+        },
+        "branch": {
+          "full": "Against main",
+          "short": "Main"
+        },
+        "base": {
+          "full": "Against its base branch",
+          "short": "Base"
+        }
+      }
+    },
+    "viewedFiles": {
+      "storageKey": "visor:review:state",
+      "maxViewed": 2000,
+      "testFilePattern": "(^|\\/)(__tests__|__mocks__|tests?|specs?|e2e)\\/|\\.(test|spec|e2e)\\.[^/]+$|_test\\.\\w+$"
+    },
     "routes": {
       "status": {
         "method": "GET",
@@ -10224,6 +10412,11 @@
       "label": "Chat",
       "stages": "none"
     }
+  },
+  "earlierMessages": {
+    "maxPages": 50,
+    "nearScreens": 2,
+    "nearPixels": 1600
   },
   "serverRanges": [
     "1h",
@@ -10797,6 +10990,9 @@
       "argument": "[on|off|level]",
       "description": "Show or hide thinking, or set the thinking level"
     },
+    "vim": {
+      "description": "Toggle Vim keys in this box"
+    },
     "voice": {
       "description": "Listen on Visor's replies in this conversation"
     }
@@ -10937,7 +11133,8 @@
     "page": 1080,
     "pageWide": 1320,
     "asideBreakpoint": 1000,
-    "jiraColumn": 240
+    "jiraColumn": 240,
+    "selectionShare": 0.27
   },
   "sidePanes": {
     "min": 320,
@@ -10979,7 +11176,32 @@
       "file",
       "link"
     ],
+    "kinds": [
+      "empty",
+      "chat",
+      "place",
+      "conversation",
+      "terminal",
+      "page",
+      "file",
+      "link",
+      "rex"
+    ],
     "textLength": 200
+  },
+  "localBackend": {
+    "bun": "Contents/MacOS/bun",
+    "cli": "Contents/Resources/app/server/backend-cli.js",
+    "checkoutCli": "apps/app/src/server/local-backend/cli.ts",
+    "resources": "Contents/Resources/app",
+    "profile": ".config/visor",
+    "logFile": "backend.log",
+    "errorCodes": [
+      "newer-backend",
+      "refused",
+      "start-failed",
+      "no-claim"
+    ]
   },
   "thinkingFold": {
     "lines": 4,
@@ -11096,12 +11318,83 @@
     "reviewer",
     "implementer"
   ],
+  "calendarColors": [
+    "orange",
+    "green",
+    "cyan",
+    "rose",
+    "purple",
+    "blue",
+    "yellow",
+    "teal"
+  ],
   "pickedCalendarColors": [
     "orange",
     "green",
     "cyan",
     "rose"
   ],
+  "calendarIconWords": {
+    "calendar": [],
+    "cake": [
+      "birthday"
+    ],
+    "trash": [
+      "garbage",
+      "trash",
+      "bin"
+    ],
+    "recycle": [
+      "recycling"
+    ],
+    "party": [
+      "holiday"
+    ],
+    "users": [
+      "family",
+      "parent",
+      "kid"
+    ],
+    "user": [
+      "personal",
+      "me"
+    ],
+    "briefcase": [
+      "work",
+      "job",
+      "office"
+    ],
+    "school": [
+      "school",
+      "class"
+    ],
+    "trophy": [
+      "sport",
+      "game"
+    ],
+    "plane": [
+      "travel",
+      "trip",
+      "flight"
+    ],
+    "health": [
+      "doctor",
+      "medical",
+      "health"
+    ],
+    "pet": [
+      "pet",
+      "dog",
+      "cat"
+    ],
+    "receipt": [
+      "bill",
+      "payment"
+    ],
+    "church": [
+      "church"
+    ]
+  },
   "roseRedShare": 0.55,
   "plannedKinds": [
     {
@@ -11720,6 +12013,100 @@
     },
     "targetPath": "/api/code/editor-target",
     "launchTimeoutMs": 15000
+  },
+  "editorSettings": {
+    "storageKey": "visor:editor:settings",
+    "defaults": {
+      "wordWrap": false,
+      "relativeNumbers": false,
+      "indentGuides": true,
+      "breadcrumbs": true,
+      "symbolMap": false,
+      "inApp": false,
+      "formatOnSave": true,
+      "autosave": "off",
+      "inlayHints": false,
+      "copilot": true,
+      "languages": {},
+      "languagesSeen": []
+    },
+    "autosaveModes": [
+      {
+        "id": "off",
+        "label": "Off"
+      },
+      {
+        "id": "delay",
+        "label": "After a second"
+      },
+      {
+        "id": "leave",
+        "label": "On leaving a file or window"
+      }
+    ],
+    "maxIndentWidth": 16,
+    "usualLanguages": [
+      "CSS",
+      "Go",
+      "HTML",
+      "JSON",
+      "Markdown",
+      "Python",
+      "TSX",
+      "TypeScript"
+    ]
+  },
+  "vimMappings": {
+    "modes": [
+      "normal",
+      "insert",
+      "visual"
+    ],
+    "maxMappings": 100,
+    "maxKeysLength": 200,
+    "namedKeys": [
+      "Esc",
+      "CR",
+      "Space",
+      "Tab",
+      "BS",
+      "Del",
+      "Ins",
+      "Up",
+      "Down",
+      "Left",
+      "Right",
+      "Home",
+      "End",
+      "PageUp",
+      "PageDown",
+      "lt",
+      "F1",
+      "F2",
+      "F3",
+      "F4",
+      "F5",
+      "F6",
+      "F7",
+      "F8",
+      "F9",
+      "F10",
+      "F11",
+      "F12"
+    ],
+    "otherNames": {
+      "escape": "Esc",
+      "enter": "CR",
+      "return": "CR",
+      "backspace": "BS",
+      "delete": "Del"
+    },
+    "modifiers": {
+      "c": "C",
+      "a": "A",
+      "m": "M",
+      "s": "S"
+    }
   },
   "settingsSections": {
     "groups": [
@@ -12838,8 +13225,269 @@
       "lead": "Here is what Visor starts with. All of it lives in Settings if you want to change it later."
     }
   ],
+  "macPermissions": [
+    {
+      "id": "notifications",
+      "name": "Notifications",
+      "purpose": "Alerts when work needs your attention.",
+      "pane": "x-apple.systempreferences:com.apple.Notifications-Settings.extension",
+      "addByHand": false
+    },
+    {
+      "id": "app-management",
+      "name": "App Management",
+      "purpose": "Let agents update other apps.",
+      "pane": "x-apple.systempreferences:com.apple.preference.security?Privacy_AppBundles",
+      "addByHand": true
+    },
+    {
+      "id": "local-network",
+      "name": "Local Network",
+      "purpose": "Connect to linked instances and nearby devices.",
+      "pane": "x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork",
+      "addByHand": false
+    },
+    {
+      "id": "full-disk",
+      "name": "Full Disk Access",
+      "purpose": "Optional access to protected files.",
+      "pane": "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles",
+      "addByHand": true
+    },
+    {
+      "id": "accessibility",
+      "name": "Accessibility",
+      "purpose": "Let the bot see and use other apps.",
+      "pane": "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility",
+      "addByHand": true
+    }
+  ],
   "ownerMessage": {
     "share": 0.78,
     "widest": 760
+  },
+  "vim": {
+    "modes": [
+      "insert",
+      "normal",
+      "visual",
+      "visual-line"
+    ],
+    "modeLabels": {
+      "insert": "INSERT",
+      "normal": "NORMAL",
+      "visual": "VISUAL",
+      "visual-line": "V-LINE"
+    },
+    "keys": {
+      "escape": "Escape",
+      "enter": "Enter",
+      "backspace": "Backspace",
+      "down": "ArrowDown",
+      "up": "ArrowUp",
+      "left": "ArrowLeft",
+      "right": "ArrowRight",
+      "leave": "<C-[>",
+      "redo": "<C-r>"
+    },
+    "sequenceMs": 800,
+    "landing": {
+      "opacity": 0.55,
+      "durationMs": 120
+    },
+    "focusRing": {
+      "width": 2,
+      "offset": -2,
+      "defaultRadius": 8
+    },
+    "motions": [
+      {
+        "action": "nav.down",
+        "motion": "down",
+        "keys": [
+          [
+            {
+              "mod": false,
+              "ctrl": false,
+              "alt": false,
+              "shift": false,
+              "key": "j"
+            }
+          ]
+        ]
+      },
+      {
+        "action": "nav.up",
+        "motion": "up",
+        "keys": [
+          [
+            {
+              "mod": false,
+              "ctrl": false,
+              "alt": false,
+              "shift": false,
+              "key": "k"
+            }
+          ]
+        ]
+      },
+      {
+        "action": "nav.left",
+        "motion": "left",
+        "keys": [
+          [
+            {
+              "mod": false,
+              "ctrl": false,
+              "alt": false,
+              "shift": false,
+              "key": "h"
+            }
+          ]
+        ]
+      },
+      {
+        "action": "nav.right",
+        "motion": "right",
+        "keys": [
+          [
+            {
+              "mod": false,
+              "ctrl": false,
+              "alt": false,
+              "shift": false,
+              "key": "l"
+            }
+          ]
+        ]
+      },
+      {
+        "action": "nav.first",
+        "motion": "first",
+        "keys": [
+          [
+            {
+              "mod": false,
+              "ctrl": false,
+              "alt": false,
+              "shift": false,
+              "key": "g"
+            },
+            {
+              "mod": false,
+              "ctrl": false,
+              "alt": false,
+              "shift": false,
+              "key": "g"
+            }
+          ]
+        ]
+      },
+      {
+        "action": "nav.last",
+        "motion": "last",
+        "keys": [
+          [
+            {
+              "mod": false,
+              "ctrl": false,
+              "alt": false,
+              "shift": false,
+              "key": "G"
+            }
+          ]
+        ]
+      },
+      {
+        "action": "nav.center",
+        "motion": "center",
+        "keys": [
+          [
+            {
+              "mod": false,
+              "ctrl": false,
+              "alt": false,
+              "shift": false,
+              "key": "z"
+            },
+            {
+              "mod": false,
+              "ctrl": false,
+              "alt": false,
+              "shift": false,
+              "key": "z"
+            }
+          ]
+        ]
+      },
+      {
+        "action": "nav.half-down",
+        "motion": "half-down",
+        "keys": [
+          [
+            {
+              "mod": false,
+              "ctrl": true,
+              "alt": false,
+              "shift": false,
+              "key": "d"
+            }
+          ]
+        ]
+      },
+      {
+        "action": "nav.half-up",
+        "motion": "half-up",
+        "keys": [
+          [
+            {
+              "mod": false,
+              "ctrl": true,
+              "alt": false,
+              "shift": false,
+              "key": "u"
+            }
+          ]
+        ]
+      },
+      {
+        "action": "nav.page-down",
+        "motion": "page-down",
+        "keys": [
+          [
+            {
+              "mod": false,
+              "ctrl": true,
+              "alt": false,
+              "shift": false,
+              "key": "f"
+            }
+          ]
+        ]
+      },
+      {
+        "action": "nav.page-up",
+        "motion": "page-up",
+        "keys": [
+          [
+            {
+              "mod": false,
+              "ctrl": true,
+              "alt": false,
+              "shift": false,
+              "key": "b"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "hint": {
+    "delayMs": 100,
+    "maxWidth": 320,
+    "paddingY": 6,
+    "paddingX": 9,
+    "fontSize": 13,
+    "radius": 8
   }
 }

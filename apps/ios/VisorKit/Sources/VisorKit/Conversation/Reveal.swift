@@ -34,18 +34,20 @@ public struct Reveal: Sendable {
   var arrivals: [Arrival] = []
   var counted = 0
   var changed: (length: Int, at: Double)?
+  var settling = TypingUnits.SettledScan()
 
   public init(_ text: String, shown: Int, ended: Bool = false) {
     self.text = text
     self.shown = shown
     progress = ended ? .ended : .streaming
     units = TypingUnits.units(text, progress)
+    _ = TypingUnits.settled(text, resuming: &settling)
   }
 
   public var caughtUp: Bool { shown >= length(text) }
 
-  private func units(for next: String, _ progress: TypingProgress) -> [TypingUnit] {
-    let split = TypingUnits.settled(next)
+  private mutating func units(for next: String, _ progress: TypingProgress) -> [TypingUnit] {
+    let split = TypingUnits.settled(next, resuming: &settling)
 
     if length(text) >= split, next.utf16.starts(with: text.utf16.prefix(split)) {
       return units.filter { $0.end <= split } + TypingUnits.units(next, progress, from: split)
@@ -101,7 +103,7 @@ public struct Reveal: Sendable {
 
     if progress != self.progress {
       next.progress = progress
-      next.units = units(for: text, progress)
+      next.units = next.units(for: text, progress)
     }
 
     let arrived = next.units.count > counted
@@ -147,7 +149,7 @@ public struct Reveal: Sendable {
   public func following(_ text: String, ended: Bool = false) -> Reveal {
     var next = self
     let progress: TypingProgress = ended ? .ended : .streaming
-    let units = units(for: text, progress)
+    let units = next.units(for: text, progress)
 
     if text.hasPrefix(self.text) {
       next.shown = shown
