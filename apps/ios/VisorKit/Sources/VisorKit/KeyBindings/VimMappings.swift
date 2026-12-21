@@ -34,7 +34,6 @@ public enum VimMappingCheck: Equatable, Sendable {
 }
 
 struct VimMappingRules: Decodable, Sendable {
-  let modes: [String]
   let maxMappings: Int
   let maxKeysLength: Int
   let namedKeys: [String]

@@ -311,7 +311,6 @@ it('keeps a ticket linked while GitHub was still answering', async () => {
 
     const later = await startFromPull(app);
 
-    await answer(pullAnswer);
     await eventually(async () => (await chat(later.key))?.linkedTicket?.key === 'PROJ-5334');
     expect((await chat(started.key))?.linkedTicket).toEqual({ key: 'PROJ-1' });
     await app.conversations.message(started.key, 'Go on', 'followUp', 'go-on');

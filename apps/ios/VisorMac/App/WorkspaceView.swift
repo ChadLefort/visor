@@ -142,8 +142,8 @@ private struct Workspace: View {
       // oxlint-disable-next-line visor/comments -- NSSplitView gives a column at least its content's minimum width
       // A page wider than the room it has would otherwise push the sidebar off the window's leading edge.
       .frame(minWidth: 0, maxWidth: .infinity)
-      .onGeometryChange(for: Bool.self) {
-        $0.size.width < desktopLayout.asideBreakpoint
+      .onGeometryChange(for: Bool.self) { [asideBreakpoint = desktopLayout.asideBreakpoint] in
+        $0.size.width < asideBreakpoint
       } action: {
         narrow = $0
       }

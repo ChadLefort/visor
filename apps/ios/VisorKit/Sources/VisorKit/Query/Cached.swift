@@ -11,9 +11,7 @@ protocol StoredQuery: AnyObject {
   var stale: Bool { get }
   func invalidate()
   func clear()
-  func touch()
   func revalidate(force: Bool) async
-  func snapshot() -> @MainActor () -> Void
 }
 
 @MainActor

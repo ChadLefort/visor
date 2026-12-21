@@ -52,7 +52,7 @@ for (const reason of ['expiry', 'revocation'] as const) {
     const headers = new Headers(login.headers);
 
     headers.set('host', new URL(f.origin).host);
-    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
 
     const response = await api.fetch(
       new Request(`${f.origin}/api/events`, { headers }),

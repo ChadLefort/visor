@@ -91,10 +91,15 @@ const githubPanel = () => {
   });
 
   const handleRequest = async (request: Request) => {
-    const path = new URL(request.url).pathname;
+    const url = new URL(request.url);
+    const path = url.pathname;
 
     if (path === '/api/github/pulls/fixture/ready/1') {
-      return Response.json(await panel.readPull('fixture/ready', 1));
+      return Response.json(
+        await panel.readPull('fixture/ready', 1, undefined, {
+          fresh: url.searchParams.get('fresh') === '1',
+        }),
+      );
     }
 
     if (path === '/api/github/pulls/fixture/ready/1/threads/resolve') {

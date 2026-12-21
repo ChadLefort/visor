@@ -668,7 +668,7 @@ test("any listed instance's page learns the window's look, and only this Mac's p
 
   host.receive({ token: tokens.switching, kind: 'look-request' });
   host.receive({ token: tokens.switching, kind: 'look', payload: { opacity: 0.6, blur: 10 } });
-  host.receive({ token, kind: 'look', payload: { opacity: 0.2, blur: 10 } });
+  host.receive({ token, kind: 'look', payload: { opacity: -0.1, blur: 10 } });
   host.receive({ token, kind: 'look', payload: { opacity: 0.8, blur: 20, extra: true } });
   host.receive({ token: 'forged', kind: 'look-request' });
 

@@ -94,6 +94,10 @@ export const GithubPullsQuerySchema = z.object({
 
 export type GithubPullsQuery = z.infer<typeof GithubPullsQuerySchema>;
 
+export const GithubPullQuerySchema = z.object({
+  fresh: z.optional(z.enum(['1'])),
+});
+
 export const AUTHORED_PULLS_LIMIT = 50;
 
 export const EVERY_PULL_LIMIT = 100;

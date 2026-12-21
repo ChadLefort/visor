@@ -4,6 +4,7 @@ import {
   GithubLabelChangeSchema,
   GithubMergeInputSchema,
   GithubPullChatQuerySchema,
+  GithubPullQuerySchema,
   GithubPullsQuerySchema,
   GithubRerunInputSchema,
   GithubReviewerChangeSchema,
@@ -170,10 +171,14 @@ const createGithubReadRoutes = ({ github, pullChat }: Panels, linkedPulls: Linke
     .get('/github/pulls/search', search, async (c) =>
       c.json(await github.searchPulls(c.req.valid('query').q, c.req.raw.signal)),
     )
-    .get(PULL, pull, async (c) => {
+    .get(PULL, pull, queryOf(GithubPullQuerySchema), async (c) => {
       const { repository, number } = c.req.valid('param');
 
-      return c.json(await github.readPull(repository, number, c.req.raw.signal));
+      return c.json(
+        await github.readPull(repository, number, c.req.raw.signal, {
+          fresh: c.req.valid('query').fresh === '1',
+        }),
+      );
     })
     .get(`${PULL}/diff`, pull, async (c) => {
       const { repository, number } = c.req.valid('param');

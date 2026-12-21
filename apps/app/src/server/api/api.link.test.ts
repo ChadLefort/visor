@@ -343,7 +343,7 @@ it('records only the shared values it could install', async () => {
   };
 
   const refused = await sync({
-    windowLook: { value: { opacity: 0.1, blur: 0 }, at },
+    windowLook: { value: { opacity: -0.1, blur: 0 }, at },
     password: { value: 'not a hash', at },
   });
 

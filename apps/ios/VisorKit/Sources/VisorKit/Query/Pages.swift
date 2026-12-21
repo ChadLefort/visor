@@ -115,19 +115,6 @@ public final class Pages<Page: Sendable>: StoredQuery {
 
   func touch() { lastUsed = store?.now() ?? lastUsed }
 
-  func snapshot() -> @MainActor () -> Void {
-    let pages = pages
-    let updated = updated
-
-    return { [weak self] in
-      guard let self else { return }
-
-      generation += 1
-      self.pages = pages
-      self.updated = updated
-    }
-  }
-
   private func read(after cursor: String?) async {
     let started = generation
     let task = Task { await fetch(after: cursor, started) }

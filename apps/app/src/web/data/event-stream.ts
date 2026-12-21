@@ -373,8 +373,10 @@ export const keepOpen = (
 const noticeListeners = (
   client: QueryClient,
   notices: readonly StreamNotice[] = [],
-): StreamListener[] =>
-  notices.flatMap(({ event, key }) => {
+): StreamListener[] => {
+  const seen = new Set<string>();
+
+  return notices.flatMap(({ event, key }) => {
     // A first read still on its way may have left before the change, and a read in flight without
     // data is joined rather than started again, so it's called off first.
     const refetch = () =>
@@ -382,11 +384,19 @@ const noticeListeners = (
         .cancelQueries({ queryKey: key })
         .then(() => client.invalidateQueries({ queryKey: key }));
 
-    return [
-      [event, refetch],
-      ['open', refetch],
-    ] satisfies StreamListener[];
+    const id = JSON.stringify(key);
+    const first = !seen.has(id);
+
+    seen.add(id);
+
+    return first
+      ? ([
+          [event, refetch],
+          ['open', refetch],
+        ] satisfies StreamListener[])
+      : ([[event, refetch]] satisfies StreamListener[]);
   });
+};
 
 const entryListeners = <T>(options: EventStreamOptions<T>): StreamListener[] => {
   const { path, client, setState, entries } = options;

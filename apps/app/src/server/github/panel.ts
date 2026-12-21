@@ -251,12 +251,18 @@ export const createGithubPanel = (
     readOverview,
     readPulls: visiblePulls,
     readEveryPull: everyPull,
-    readPull: (repository: string, number: number, signal?: AbortSignal) =>
+    readPull: (
+      repository: string,
+      number: number,
+      signal?: AbortSignal,
+      { fresh = false }: { fresh?: boolean } = {},
+    ) =>
       shown(repository, () =>
         abortable(
           pullReads.read(
             `${repository}#${number}`,
             async () => (await readPull(command, repository, number)).detail,
+            fresh,
           ),
           signal,
         ),

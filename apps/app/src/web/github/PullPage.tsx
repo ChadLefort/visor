@@ -69,7 +69,7 @@ import { PullReadyButton, PullStatusMenu } from './PullReady';
 import { PullSkeleton } from './PullSkeleton';
 import { PullStack } from './PullStack';
 import { PullTicket } from './PullTicket';
-import { github, pullDiffOptions, pullOptions, pullParam } from './queries';
+import { github, pullDiffOptions, pullOptions, pullParam, refreshPull } from './queries';
 import { selectedIn } from './quote';
 import { ReviewDialog } from './ReviewDialog';
 import { Reviewers } from './Reviewers';
@@ -256,9 +256,13 @@ const usePullPage = () => {
   const status = usePullStatus(repository, pullNumber);
   const chat = usePullChat(detail.data?.pull);
 
+  const refresh = () => {
+    void refreshPull(client, repository, pullNumber);
+  };
+
   // Read now for this page, then left stale so coming back from GitHub reads what changed there.
   const openGithub = () => {
-    void detail.refetch().then(() =>
+    void refreshPull(client, repository, pullNumber).then(() =>
       client.invalidateQueries({
         queryKey: pullOptions(repository, pullNumber).queryKey,
         exact: true,
@@ -300,6 +304,7 @@ const usePullPage = () => {
     setExpanded,
     status,
     chat,
+    refresh,
     openGithub,
   };
 };
@@ -356,6 +361,7 @@ export const PullPage: FC = () => {
     setExpanded,
     status,
     chat,
+    refresh,
     openGithub,
   } = usePullPage();
 
@@ -375,9 +381,7 @@ export const PullPage: FC = () => {
             status={status}
             pending={pending}
             refreshing={detail.isFetching || files.isFetching}
-            onRefresh={() => {
-              void detail.refetch();
-            }}
+            onRefresh={refresh}
             onOpenGithub={openGithub}
             onReview={() => setReviewing(true)}
             chat={chat}

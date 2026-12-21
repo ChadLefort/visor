@@ -98,10 +98,25 @@ export const pullOptions = (repository: string, number: number) =>
   queryOptions({
     queryKey: [...GITHUB_KEYS.pull, repository, number],
     queryFn: ({ signal }) =>
-      call(pull.$get({ param: pullParam(repository, number) }, { init: { signal } })),
+      call(pull.$get({ param: pullParam(repository, number), query: {} }, { init: { signal } })),
     staleTime: 30_000,
     refetchInterval: 60_000,
   });
+
+export const refreshPull = (client: QueryClient, repository: string, number: number) =>
+  client
+    .query({
+      queryKey: pullOptions(repository, number).queryKey,
+      queryFn: ({ signal }) =>
+        call(
+          pull.$get(
+            { param: pullParam(repository, number), query: { fresh: '1' } },
+            { init: { signal } },
+          ),
+        ),
+      staleTime: 0,
+    })
+    .catch(() => {});
 
 export const ticketPullsOptions = (ticket: string) =>
   queryOptions({

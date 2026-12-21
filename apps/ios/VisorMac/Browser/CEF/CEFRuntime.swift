@@ -139,7 +139,9 @@ final class CEFRuntime {
         terminateObserver = NotificationCenter.default.addObserver(
           forName: NSApplication.willTerminateNotification, object: nil, queue: .main
         ) { [weak self] _ in
-          self?.flushCookies()
+          MainActor.assumeIsolated {
+            self?.flushCookies()
+          }
         }
       }
       Log.browser.info("CEF started (in-process DevTools, keychain: \(keychainService, privacy: .public))")
