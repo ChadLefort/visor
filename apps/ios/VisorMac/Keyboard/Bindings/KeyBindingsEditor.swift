@@ -3,6 +3,19 @@ import VisorKit
 
 struct KeyBindingsEditor: View {
   @Environment(AppModel.self) private var app
+
+  var body: some View {
+    // oxlint-disable-next-line visor/comments -- SwiftUI skips a child whose inputs are unchanged
+    // The dashboard refreshes every few seconds. Reading it here and handing the list only the two values it uses
+    // keeps those refreshes from re-diffing every row.
+    KeyBindingsList(saved: KeyBindings(app.dashboard), off: app.dashboard?.sidebar?.off ?? [])
+  }
+}
+
+private struct KeyBindingsList: View {
+  let saved: KeyBindings
+  let off: [String]
+  @Environment(AppModel.self) private var app
   @Bindable private var keyboard = Keyboard.shared
   @State private var model = KeyBindingsModel()
   @State private var filter = ""
@@ -11,8 +24,13 @@ struct KeyBindingsEditor: View {
 
   var body: some View {
     list(model.bindings)
+      // oxlint-disable-next-line visor/comments -- AppKit table row estimate
+      // List hands this minimum to its NSTableView as the estimated row height. Settings' 1pt minimum, which this
+      // overrides by sitting inside settingsPane(), makes the table take all of the page's 200-odd rows as on screen,
+      // so it built and measured every one before drawing.
+      .environment(\.defaultMinListRowHeight, SettingsCard.rowHeight)
       .settingsPane()
-      .onChange(of: KeyBindings(app.dashboard), initial: true) { model.follow($1) }
+      .onChange(of: saved, initial: true) { model.follow($1) }
       #if DEBUG
         // oxlint-disable-next-line visor/comments -- launch arguments read by screenshot capture
         // For screenshots: `-VisorShow key-recorder` opens the first action's recorder, and
@@ -224,7 +242,6 @@ struct KeyBindingsEditor: View {
 
   private func groups(_ bindings: KeyBindings) -> [(group: KeyGroup, actions: [KeyAction])] {
     let query = filter.trimmingCharacters(in: .whitespaces).lowercased()
-    let off = app.dashboard?.sidebar?.off ?? []
 
     return KeyMap.groups.map { group in
       let actions = KeyMap.actions.filter { action in
