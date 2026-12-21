@@ -7,6 +7,9 @@ enum SidebarPanel {
   static let headerRow: CGFloat = 44
   static let header = headerTop + headerRow
   static let headerCenter = headerTop + headerRow / 2
+  static let wing = UnevenRoundedRectangle(
+    topLeadingRadius: 0, bottomLeadingRadius: 0, bottomTrailingRadius: corner, topTrailingRadius: corner,
+    style: .continuous)
 }
 
 struct SidebarRailPanel: View {
@@ -37,9 +40,7 @@ struct SidebarRailPanel: View {
 
 struct SidebarWingPanel: View {
   var body: some View {
-    let shape = UnevenRoundedRectangle(
-      topLeadingRadius: 0, bottomLeadingRadius: 0,
-      bottomTrailingRadius: SidebarPanel.corner, topTrailingRadius: SidebarPanel.corner, style: .continuous)
+    let shape = SidebarPanel.wing
     let inner = shape.inset(by: 1)
 
     shape

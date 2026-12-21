@@ -25,7 +25,6 @@
     let detailsShown: Double
     let windowWidth: CGFloat
     let splits: [Split]
-    let slides: [LayerSlideSnapshot]
 
     var summary: String {
       var lines = [
@@ -45,21 +44,11 @@
         }
       }
 
-      for (index, slide) in slides.enumerated() {
-        lines.append(
-          "slide[\(index)]: frame=\(Self.fmt(slide.frame)) host=\(Self.fmt(slide.hostFrame)) panelW=\(Int(slide.panelWidth.rounded())) modelX=\(Int(slide.modelOffsetX.rounded())) layerX=\(Self.fmtNum(slide.layerOffsetX)) presX=\(Self.fmtNum(slide.presentedOffsetX)) hostOp=\(Self.fmtNum(CGFloat(slide.hostOpacity))) presOp=\(Self.fmtNum(CGFloat(slide.presentedOpacity))) interactive=\(slide.interactive) anims=\(slide.containerAnimations)/\(slide.hostAnimations)"
-        )
-      }
-
       return lines.joined(separator: "\n")
     }
 
     private static func fmt(_ rect: CGRect) -> String {
       "(\(Int(rect.origin.x.rounded())),\(Int(rect.origin.y.rounded())),\(Int(rect.size.width.rounded()))x\(Int(rect.size.height.rounded())))"
-    }
-
-    private static func fmtNum(_ value: CGFloat) -> String {
-      value.isNaN ? "nan" : String(format: "%.1f", value)
     }
 
     func sidebarMismatch(expectedShown: Bool) -> String? {
@@ -128,7 +117,6 @@
     static func capture(in window: NSWindow) -> SidebarLayoutSnapshot {
       let root = window.contentView
       let splits = root.map(findSplits) ?? []
-      let slides = (root.map(findSlides) ?? []).map(\.slideDebugSnapshot)
 
       return SidebarLayoutSnapshot(
         sidebarShown: Keyboard.shared.sidebarShown,
@@ -152,19 +140,13 @@
               )
             }
           )
-        },
-        slides: slides
+        }
       )
     }
 
     private static func findSplits(under view: NSView) -> [NSSplitView] {
       let own = (view as? NSSplitView).map { [$0] } ?? []
       return own + view.subviews.flatMap(findSplits)
-    }
-
-    private static func findSlides(under view: NSView) -> [LayerSlideInspectable] {
-      let own = (view as? LayerSlideInspectable).map { [$0] } ?? []
-      return own + view.subviews.flatMap(findSlides)
     }
 
     private static func findHostingView(under view: NSView) -> NSView? {

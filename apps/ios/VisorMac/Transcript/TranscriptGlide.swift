@@ -11,7 +11,7 @@ final class TranscriptGlide {
   private var seen: CGFloat = 0
   private var settling: DispatchWorkItem?
 
-  static func holdDuringSlide(for duration: Double = DeskMotion.panelDuration + 0.04) {
+  static func holdDuringSlide(for duration: Double = DeskMotion.drawerDuration + 0.04) {
     guard !DeskMotion.still else { return }
 
     slideUntil = max(slideUntil, CACurrentMediaTime() + duration)

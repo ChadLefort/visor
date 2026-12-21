@@ -15,11 +15,12 @@ struct SidebarView: View {
       let _ = HitchMeter.body("SidebarView")
     #endif
     let sidebarShown = Keyboard.shared.sidebarShown
-    let wing = max(drawers.navigationShown - PlaceRail.width - SidebarPanel.inset, 0)
+    let joined = !drawers.fold.isClosed
+    let tree = max(drawers.navigationShown - PlaceRail.width - 2 * SidebarPanel.inset, 0)
 
-    // oxlint-disable-next-line visor/comments -- AppKit animates the split view's column width itself
-    // The tree keeps its open width while AppKit animates the column between it and the rail, so the column's edge
-    // uncovers and covers it without laying it out again on each frame.
+    // oxlint-disable-next-line visor/comments -- DrawerSlide steps the split view's column width every frame
+    // The tree keeps its open width while the column slides between it and the rail: the panel's edge follows the
+    // column and uncovers or covers the tree without laying it out again on each frame.
     HStack(spacing: 0) {
       VStack(spacing: 0) {
         RailMascot()
@@ -30,27 +31,31 @@ struct SidebarView: View {
       .frame(width: PlaceRail.width)
       .padding(.leading, SidebarPanel.inset)
       .padding(.vertical, SidebarPanel.inset)
-      .padding(.trailing, sidebarShown ? 0 : SidebarPanel.inset)
-      .background { SidebarRailPanel(joined: sidebarShown) }
+      .padding(.trailing, joined ? 0 : SidebarPanel.inset)
+      .background { SidebarRailPanel(joined: joined) }
       .vimArea(.rail)
 
-      HStack(spacing: 0) {
-        Rectangle().fill(Palette.text.opacity(0.06)).frame(width: 1)
-          .padding(.top, SidebarPanel.header)
-          .vimLandingDim(.sidebar)
+      Color.clear
+        .overlay(alignment: .topLeading) {
+          HStack(spacing: 0) {
+            Rectangle().fill(Palette.text.opacity(0.06)).frame(width: 1)
+              .padding(.top, SidebarPanel.header)
+              .vimLandingDim(.sidebar)
 
-        SidebarTree(search: search)
-      }
-      .padding(.vertical, SidebarPanel.inset)
-      .padding(.trailing, SidebarPanel.inset)
-      .frame(width: wing, alignment: .topLeading)
-      .frame(maxHeight: .infinity, alignment: .top)
-      .background { SidebarWingPanel() }
-      .allowsHitTesting(sidebarShown)
-      .accessibilityHidden(!sidebarShown)
-      .background {
-        if sidebarShown { Color.clear.vimArea(.sidebar) }
-      }
+            SidebarTree(search: search)
+          }
+          .frame(width: tree, alignment: .topLeading)
+        }
+        .clipShape(SidebarPanel.wing.inset(by: 1))
+        .padding(.vertical, SidebarPanel.inset)
+        .padding(.trailing, SidebarPanel.inset)
+        .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
+        .background { SidebarWingPanel() }
+        .allowsHitTesting(sidebarShown)
+        .accessibilityHidden(!sidebarShown)
+        .background {
+          if sidebarShown { Color.clear.vimArea(.sidebar) }
+        }
     }
     .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .clipped()

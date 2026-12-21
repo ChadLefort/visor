@@ -95,7 +95,7 @@ private struct Workspace: View {
       }
     ) {
       SidebarView().mounted(at: .sidebar).toolbar(removing: .sidebarToggle)
-        .navigationDrawer(drawers.navigation, folded: keyboard.sidebarShown ? nil : SidebarView.railColumn)
+        .navigationDrawer(drawers.navigation, open: keyboard.sidebarShown, rail: SidebarView.railColumn)
     } detail: {
       NavigationStack(path: path(of: place, in: docked)) {
         ZStack(alignment: .topLeading) {
@@ -155,7 +155,6 @@ private struct Workspace: View {
     // oxlint-disable-next-line visor/comments -- AppKit times the sidebar slide itself
     // AppKit times the sidebar's slide itself, about 230 ms easing in and out, whatever animation SwiftUI passes.
     .animation(still ? nil : DeskMotion.panel, value: keyboard.columns)
-    .animation(still ? nil : DeskMotion.panel, value: keyboard.sidebarShown)
     .followsDockedHistorySwipe()
     .paneOverlay()
     .environment(settings)
