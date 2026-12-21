@@ -60,7 +60,6 @@ struct StageBanner: View {
         Text(detail).foregroundStyle(Palette.muted)
       }
       .padding(.leading, Space.xl)
-      .fixedSize(horizontal: false, vertical: true)
     }
     .font(.system(size: 16))
     .frame(maxWidth: .infinity, alignment: .leading)
