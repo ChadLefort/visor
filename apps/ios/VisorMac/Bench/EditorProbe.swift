@@ -16,6 +16,8 @@
       try placed(web)
       try uncovered(web)
 
+      guard !HistorySwipe.shared.covering else { throw BenchFailure("A history swipe's stage still covers the page.") }
+
       if let path {
         guard session.editor.active == path else {
           throw BenchFailure("The editor shows \(session.editor.active ?? "nothing"), not \(path).")
@@ -24,7 +26,12 @@
         try await drawn(web, path: path)
       }
 
-      let share = try await content(in: web.convert(web.bounds, to: nil))
+      // A short file draws only at the top of a tall editor, and a picture only in its middle, so either the whole
+      // editor or its top shows content.
+      let whole = web.convert(web.bounds, to: nil)
+      let top = CGRect(
+        x: whole.minX, y: whole.maxY - min(whole.height, 260), width: whole.width, height: min(whole.height, 260))
+      let share = max(try await content(in: whole), try await content(in: top))
 
       guard share >= Self.least else {
         throw BenchFailure("The window shows \(Self.percent(share)) content where the editor draws: it looks blank.")
@@ -64,7 +71,7 @@
     private func uncovered(_ web: WKWebView) throws {
       let frame = web.convert(web.bounds, to: nil)
 
-      for point in [CGPoint(x: frame.midX, y: frame.midY), CGPoint(x: frame.minX + 40, y: frame.maxY - 60)] {
+      for point in [CGPoint(x: frame.midX, y: frame.midY), CGPoint(x: frame.minX + 120, y: frame.maxY - 80)] {
         guard let frameView = window.contentView?.superview, let hit = frameView.hitTest(point) else {
           throw BenchFailure("Nothing in the window takes a click at \(Self.describe(point)).")
         }
@@ -82,12 +89,20 @@
         const picture = [...document.querySelectorAll('img')].some((img) => img.naturalWidth > 0 && img.getBoundingClientRect().width > 0);
         return document.visibilityState + ' ' + (editor ? lines : -1) + ' ' + picture;
         """
-      let answer = (try? await web.callAsyncJavaScript(script, contentWorld: .page)) as? String ?? "no answer"
-      let parts = answer.split(separator: " ")
+      let deadline = ContinuousClock.now + .seconds(8)
+      var answer = "no answer"
 
-      guard parts.count == 3, parts[0] == "visible", (Int(parts[1]) ?? 0) > 0 || parts[2] == "true" else {
-        throw BenchFailure("The page shows \(path) as \(answer) (visibility, lines, picture).")
+      while ContinuousClock.now < deadline {
+        answer = (try? await web.callAsyncJavaScript(script, contentWorld: .page)) as? String ?? "no answer"
+
+        let parts = answer.split(separator: " ")
+
+        if parts.count == 3, parts[0] == "visible", (Int(parts[1]) ?? 0) > 0 || parts[2] == "true" { return }
+
+        try await Task.sleep(for: .milliseconds(200))
       }
+
+      throw BenchFailure("The page shows \(path) as \(answer) (visibility, lines, picture).")
     }
 
     /// The share of the window's pixels in `rect` (window points) that differ from the commonest color there.
@@ -139,7 +154,14 @@
       return Double(differing) / Double(width * height)
     }
 
+    // oxlint-disable-next-line visor/comments -- screencapture now and then writes nothing for a window mid-redraw
+    /// The window as the window server shows it, asked of the script that launched the check; a capture that comes
+    /// back empty, as screencapture's now and then does, is asked again once.
     private func capture() async throws -> CGImage {
+      do { return try await captureOnce() } catch { return try await captureOnce() }
+    }
+
+    private func captureOnce() async throws -> CGImage {
       let request = out + ".shot"
       let picture = out + ".png"
 

@@ -22,6 +22,8 @@ final class EditorBridge {
   var gitFile: GitFileReport?
   var drafts = 0
   var unavailable: EditorUnavailable?
+  /// Runs a key the app owns that the page read, as only it knows the editor's Vim mode.
+  @ObservationIgnored var appKey: (String) -> Void = { _ in }
   @ObservationIgnored private var comparing: String?
   #if DEBUG
     var logs: [String] = []
@@ -79,6 +81,7 @@ final class EditorBridge {
       guard file.folder == directory else { return }
 
       unavailable = file
+    case .key(let action): appKey(action)
     case .log(let text):
       #if DEBUG
         logs.append(text)
@@ -212,6 +215,8 @@ extension EditorCommand {
     case .search: "Search"
     case .save: "Save"
     case .replace: "Replace"
+    case .nextTab: "Next tab"
+    case .previousTab: "Previous tab"
     }
   }
 
@@ -225,6 +230,8 @@ extension EditorCommand {
     case .search: "text.magnifyingglass"
     case .save: "square.and.arrow.down"
     case .replace: "arrow.left.arrow.right"
+    case .nextTab: "chevron.right"
+    case .previousTab: "chevron.left"
     }
   }
 }

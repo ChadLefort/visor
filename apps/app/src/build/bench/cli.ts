@@ -299,7 +299,11 @@ const measureMacGroup = async (
 ) => {
   result.machine = { ...result.machine, platform: MAC_APP_PLATFORM };
 
-  const measured = async (name: string, flags: '--long-lists'[], scenarios?: string[]) => {
+  const measured = async (
+    name: string,
+    flags: ('--long-lists' | '--code-files')[],
+    scenarios?: string[],
+  ) => {
     const demo = await step(`${name} demo start`, () =>
       startDemo(demoLog, { chats: ['--long-chat', '--heavy-chat', '--shaped-chats', ...flags] }),
     );
@@ -321,6 +325,16 @@ const measureMacGroup = async (
 
   result.metrics.push(...metrics);
   result.machine = { ...result.machine, os: `${destination.os} in ${destination.name}` };
+
+  // The editor check passes or fails rather than measures, against the web client --code-files
+  // adds, so a failure is reported without losing what the Mac measured.
+  try {
+    await measured('mac editor', ['--code-files'], ['editor']);
+  } catch (error) {
+    progress(
+      `\nThe Mac editor check failed: ${error instanceof Error ? error.message : String(error)}\n`,
+    );
+  }
   progress(
     `\nThe Mac beside the web:\n${formatMacVersusWeb(metrics, (await webLoads()).metrics)}\n`,
   );

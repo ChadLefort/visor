@@ -21,6 +21,8 @@ import { useVimPreference } from '@visor/ui/vim/preference';
 import { liftPane } from '@visor/ui/vim/regions';
 import { useEffect, useEffectEvent, useState } from 'react';
 
+import { useAppKeys } from '~/web/phone-host/phone-host';
+
 import { listenForKeys } from './key-order';
 
 export const LEADER = keyActions().filter((action) => definition(action).group === 'leader');
@@ -52,8 +54,14 @@ export const offered = (action: KeyAction, commands: readonly Command[]) => {
 const SPACE_CONTROL =
   '[role="checkbox"], input[type="checkbox"], [role="radio"], input[type="radio"], [role="switch"], [role="slider"], [role="option"]';
 
-const run = (action: KeyAction, routeHistory: Pick<RouterHistory, 'back' | 'forward'>) => {
+const run = (
+  action: KeyAction,
+  routeHistory: Pick<RouterHistory, 'back' | 'forward'>,
+  appKeys: (action: KeyAction) => boolean,
+) => {
   liftPane();
+
+  if (appKeys(action)) return undefined;
 
   if (action === 'leader.back') return routeHistory.back();
 
@@ -135,6 +143,7 @@ const composerLeader = (
 
 export const useLeaderKeys = () => {
   const enabled = useVimPreference();
+  const appKeys = useAppKeys();
   const router = useRouter({ warn: false }) as { history?: RouterHistory } | undefined;
   const routeHistory = router?.history ?? history;
 
@@ -189,7 +198,7 @@ export const useLeaderKeys = () => {
 
     setPending(action === 'pending' ? read.presses() : undefined);
 
-    if (action && action !== 'pending') run(action, routeHistory);
+    if (action && action !== 'pending') run(action, routeHistory, appKeys);
   });
 
   // oxlint-disable-next-line visor/comments -- DOM capture phase runs before default scroll handling

@@ -498,7 +498,7 @@ test('the dashboard stream tells a page what each open shell runs, then each cha
         return () => (stopped = true);
       },
     },
-    settings: { instances: { watch: () => () => {} } },
+    settings: { instances: { watch: () => () => {} }, watch: () => () => {} },
   } as unknown as Application;
 
   const events = createEvents({
@@ -557,5 +557,9 @@ test('the dashboard stream tells a page once the instance list changes, as linki
       instances: [{ name: 'Mac M1', url: 'https://visor-m1.local:3141' }],
     },
   });
-  expect(await stream.next()).toBe(`event: ${INSTANCES_EVENT}\ndata: {}\n\n`);
+  // Any saved setting tells the page to read them again; a changed instance list says so as well.
+  expect([await stream.next(), await stream.next()].toSorted()).toEqual([
+    `event: ${INSTANCES_EVENT}\ndata: {}\n\n`,
+    `event: ${SSE_EVENTS.settingsChanged}\ndata: {}\n\n`,
+  ]);
 });

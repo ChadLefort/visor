@@ -15,13 +15,13 @@ extension KeyCommands {
     }
   }
 
-  private var onCode: Bool {
+  var onCode: Bool {
     let docked = PaneStore.shared.docked
 
     return docked.isPage && app.place(in: docked) == .code
   }
 
-  private func code(_ command: EditorCommand) -> KeyCommand {
+  func code(_ command: EditorCommand) -> KeyCommand {
     KeyCommand(doing: .run { CodeSession.focused.run(command) }, enabled: onCode)
   }
 

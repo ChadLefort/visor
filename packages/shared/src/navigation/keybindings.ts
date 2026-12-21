@@ -47,6 +47,8 @@ type KeyActionDefinition = {
   page?: 'code' | 'lists' | 'runs' | 'outside-code' | 'composer' | 'forms';
   runs?: ShortcutAction;
   chain?: LeaderChain;
+  /** The app answers it even inside the Code editor it hosts; see `hostedEditorOwner`. */
+  hosted?: 'app';
 };
 
 const APP_ACTIONS = {
@@ -226,21 +228,29 @@ const KEY_ACTIONS = {
     keys: ['Alt+ArrowRight'],
     page: 'code',
   },
-  'nav.pane-left': { group: 'navigation', label: 'Pane to the left', keys: ['Ctrl+h', 'Ctrl+w h'] },
+  'nav.pane-left': {
+    group: 'navigation',
+    label: 'Pane to the left',
+    keys: ['Ctrl+h', 'Ctrl+w h'],
+    hosted: 'app',
+  },
   'nav.pane-right': {
     group: 'navigation',
     label: 'Pane to the right',
     keys: ['Ctrl+l', 'Ctrl+w l'],
+    hosted: 'app',
   },
   'nav.pane-down': {
     group: 'navigation',
     label: 'Pane below',
     keys: ['Ctrl+j', 'Ctrl+w j'],
+    hosted: 'app',
   },
   'nav.pane-up': {
     group: 'navigation',
     label: 'Pane above',
     keys: ['Ctrl+k', 'Ctrl+w k'],
+    hosted: 'app',
   },
   'nav.pane-other': {
     group: 'navigation',
@@ -795,6 +805,31 @@ const isKeyAction = (value: unknown): value is KeyAction =>
   typeof value === 'string' && Object.hasOwn(KEY_ACTIONS, value);
 
 export const definition = (action: KeyAction): KeyActionDefinition => KEY_ACTIONS[action];
+
+const APP_GROUPS = new Set<KeyGroup>(['app', 'mac', 'panes']);
+
+const leads = (key: string) => {
+  const [first] = parseSequence(key) ?? [];
+
+  return Boolean(first && (first.key === ' ' || held(first)));
+};
+
+/**
+ * Who answers a key pressed inside the Code editor when the Mac app hosts it. The app keeps its own
+ * keys, its palette and finders, panes, history and Space leader keys, so the editor never opens
+ * its own versions of them; the editor keeps typing, Vim and a page's own keys, like ⌘S, ⌘F and ⌘Z.
+ */
+export const hostedEditorOwner = (action: KeyAction): 'app' | 'editor' => {
+  const { group, page, keys, hosted } = definition(action);
+
+  if (hosted) return hosted;
+
+  if (page) return 'editor';
+
+  if (APP_GROUPS.has(group)) return 'app';
+
+  return group === 'leader' && keys.some(leads) ? 'app' : 'editor';
+};
 
 export type Chord = { mod: boolean; ctrl: boolean; alt: boolean; shift: boolean; key: string };
 

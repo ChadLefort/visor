@@ -1,5 +1,7 @@
 import { useSearch } from '@tanstack/react-router';
 import { watchSelection } from '@visor/editor/file-editor/selection-watch';
+import { hostedEditorOwner } from '@visor/shared/navigation/keybindings';
+import type { KeyAction } from '@visor/shared/navigation/keybindings';
 import { runCommand } from '@visor/ui/commands/registry';
 import { param, searchSchema } from '@visor/ui/search-params';
 import { createContext, use, useEffect, useState, useSyncExternalStore } from 'react';
@@ -125,6 +127,22 @@ export const useServedInPhone = (hosted: { serve: () => unknown; stop?: () => vo
 const unchanging = () => () => {};
 
 const hasBridge = () => Boolean((window as PhoneWindow).webkit?.messageHandlers?.visorEditor);
+
+/**
+ * In the Mac app, a key the shared bindings give the app goes to it by name, so the page never opens
+ * its own palette or finder: the app decides what the key does. Elsewhere the page keeps every key.
+ */
+export const useAppKeys = () => {
+  const mac = useMacHost();
+
+  return (action: KeyAction) => {
+    if (!mac || hostedEditorOwner(action) !== 'app') return false;
+
+    createPhoneHost(window).tell({ type: 'key', action });
+
+    return true;
+  };
+};
 
 export const useMacHost = () => {
   const [mac] = useState(useSearch({ from: '__root__' }).mac === true);

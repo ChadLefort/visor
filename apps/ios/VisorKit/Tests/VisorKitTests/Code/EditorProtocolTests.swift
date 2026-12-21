@@ -55,6 +55,7 @@ func readsEveryMessageThePagePosts(_ raw: JSONValue) throws {
     #expect(file.path == raw["path"]?.string)
     #expect(file.reason == raw["reason"]?.string)
   case .log(let text): #expect(text == raw["text"]?.string)
+  case .key(let action): #expect(action == raw["action"]?.string)
   }
 }
 

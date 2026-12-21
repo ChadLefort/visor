@@ -279,6 +279,7 @@ import {
   EDITING,
   INSTANCE_SWITCH_LIMIT,
   KEY_GROUPS,
+  hostedEditorOwner,
   keyActions,
   keyLabelOf,
   MAX_CHORDS,
@@ -936,6 +937,7 @@ const keysContract = () => ({
       chain,
       runs,
       view: VIEWS.find((view) => view.action === id)?.id,
+      hosted: hostedEditorOwner(id),
     };
   }),
   instanceSwitchLimit: INSTANCE_SWITCH_LIMIT,

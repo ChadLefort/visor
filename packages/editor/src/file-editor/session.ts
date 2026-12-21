@@ -727,6 +727,17 @@ export const setSessionVim = (session: FileSession, vim: boolean) => {
   return connectModes(session, session.view);
 };
 
+/** Edit files in Visor applies to a file already open, short of one the server refused to edit. */
+export const setSessionReadOnly = (session: FileSession, readOnly: boolean) => {
+  const next = readOnly || Boolean(session.refused);
+
+  if (!session.view || next === session.readOnly) return;
+
+  session.readOnly = next;
+  session.view.dispatch({ effects: applyReadOnly(next) });
+  session.publish({});
+};
+
 const dropFileUndo = (session: FileSession) => {
   session.fileUndo = undefined;
   session.publish({ fileUndo: false });

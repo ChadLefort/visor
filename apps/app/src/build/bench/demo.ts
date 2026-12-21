@@ -48,7 +48,9 @@ const keepLog = async (
 };
 
 type DemoOptions = {
-  chats?: readonly ('--long-chat' | '--heavy-chat' | '--shaped-chats' | '--long-lists')[];
+  chats?: readonly (
+    '--long-chat' | '--heavy-chat' | '--shaped-chats' | '--long-lists' | '--code-files'
+  )[];
   realChat?: string;
   sealed?: boolean;
 };

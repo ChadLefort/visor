@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import VisorKit
 
 @Suite("In-app editor settings")
@@ -26,29 +27,31 @@ struct InAppEditorSettingsTests {
     #expect(AutosaveMode.delay.label == "After a second")
   }
 
-  @Test("patch JSON encodes user-controlled keys and language overrides")
-  func patchJSONEncoding() throws {
+  @Test("the server keeps every setting but the languages a device has opened")
+  func savedRoundTrip() throws {
     var settings = InAppEditorSettings.defaults
     settings.inApp = true
     settings.autosave = .delay
-    settings.wordWrap = true
     settings.languages["TypeScript"] = LanguageSetting(width: 2, tabs: false, wrap: true, format: false)
+    settings.languagesSeen = ["TypeScript"]
 
-    let data = try #require(settings.patchJSON().data(using: .utf8))
-    let object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+    let saved = settings.saved
+    let read = InAppEditorSettings(saved: saved)
 
-    #expect(object["inApp"] as? Bool == true)
-    #expect(object["autosave"] as? String == "delay")
-    #expect(object["wordWrap"] as? Bool == true)
-    #expect(object["symbolMap"] == nil)
-    #expect(object["languagesSeen"] == nil)
+    #expect(saved["languagesSeen"] == nil)
+    #expect(saved["inApp"]?.bool == true)
+    #expect(read.inApp)
+    #expect(read.autosave == .delay)
+    #expect(read.languages["TypeScript"] == LanguageSetting(width: 2, tabs: false, wrap: true, format: false))
+    #expect(read.languagesSeen.isEmpty)
+  }
 
-    let languages = try #require(object["languages"] as? [String: [String: Any]])
-    let ts = try #require(languages["TypeScript"])
+  @Test("settings the server lacks keep their defaults")
+  func partialSaved() {
+    let read = InAppEditorSettings(saved: .object(["inApp": .bool(true)]))
 
-    #expect(ts["width"] as? Int == 2)
-    #expect(ts["tabs"] as? Bool == false)
-    #expect(ts["wrap"] as? Bool == true)
-    #expect(ts["format"] as? Bool == false)
+    #expect(read.inApp)
+    #expect(read.formatOnSave == InAppEditorSettings.defaults.formatOnSave)
+    #expect(InAppEditorSettings(saved: nil) == .defaults)
   }
 }

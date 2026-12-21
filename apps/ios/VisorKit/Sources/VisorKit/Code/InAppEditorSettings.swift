@@ -75,40 +75,23 @@ public struct InAppEditorSettings: Codable, Equatable, Sendable {
     self.languagesSeen = languagesSeen
   }
 
-  /// Fields controlled from Settings > Editor, merged into the web store so web-only fields
-  /// (`symbolMap`, `inlayHints`, `languagesSeen`) stay intact.
-  public struct Patch: Encodable, Sendable {
-    public let wordWrap: Bool
-    public let relativeNumbers: Bool
-    public let indentGuides: Bool
-    public let breadcrumbs: Bool
-    public let inApp: Bool
-    public let formatOnSave: Bool
-    public let autosave: AutosaveMode
-    public let copilot: Bool
-    public let languages: [String: LanguageSetting]
+  // oxlint-disable-next-line visor/comments -- the languages a device opened stay on it, so opening a file saves nothing
+  /// The settings the server keeps under `editor`, over the defaults; the languages a device has opened stay on it.
+  public init(saved: JSONValue?) {
+    var merged = (try? JSONValue.parse(JSONEncoder().encode(Self.defaults)))?.object ?? [:]
+
+    for (key, value) in saved?.object ?? [:] where key != "languagesSeen" { merged[key] = value }
+
+    self = (try? JSONValue.object(merged).decode(Self.self)) ?? .defaults
   }
 
-  public var patch: Patch {
-    Patch(
-      wordWrap: wordWrap,
-      relativeNumbers: relativeNumbers,
-      indentGuides: indentGuides,
-      breadcrumbs: breadcrumbs,
-      inApp: inApp,
-      formatOnSave: formatOnSave,
-      autosave: autosave,
-      copilot: copilot,
-      languages: languages
-    )
-  }
+  /// What the server keeps under `editor`: every setting but the languages this device has opened.
+  public var saved: JSONValue {
+    var object = (try? JSONValue.parse(JSONEncoder().encode(self)))?.object ?? [:]
 
-  public func patchJSON() -> String {
-    guard let data = try? JSONEncoder().encode(patch), let text = String(data: data, encoding: .utf8) else {
-      return "{}"
-    }
+    object["languagesSeen"] = nil
 
-    return text
+    return .object(object)
   }
 }
 

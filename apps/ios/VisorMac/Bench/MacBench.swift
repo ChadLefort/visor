@@ -4,7 +4,7 @@
 
   // oxlint-disable-next-line visor/comments -- the bench's launch arguments
   /// What `bun run bench --only mac` has the app do (`tooling/ios/mac-bench.ts`). Launched with `-VisorBench` and a
-  /// script (`launch`, `busy-launch`, `idle`, `browse`, or a suite `BenchSuites` names) against the demo
+  /// script (`launch`, `busy-launch`, `idle`, `browse`, `editor`, or a suite `BenchSuites` names) against the demo
   /// `-VisorServer` names, it sizes its window to `-captureFrame`, runs that script with no input from outside, writes
   /// what it measured as JSON to the file `-VisorBenchOut` names, and quits. `-VisorBenchChat` and `-VisorBenchHeavyChat` are the titles of the demo's long
   /// and heavy chats.
@@ -52,6 +52,16 @@
       case "idle": report["idle"] = try await idle(window, script)
       case "browse": report["browse"] = try await browse(script)
       case "visits": report["visits"] = try await script.visits(heavy: try chat("VisorBenchHeavyChat"))
+      case "editor":
+        let checked = try await EditorCheck.run(window, frames)
+
+        report["editor"] = checked
+        report["failure"] = checked["failure"]
+      case "editor-look":
+        let looked = try await EditorCheck.look(window, frames)
+
+        report["editor"] = looked
+        report["failure"] = looked["failure"]
       default:
         guard
           let steps = BenchSuites.steps(

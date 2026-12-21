@@ -45,7 +45,7 @@ struct VisorCommands: Commands {
       let paletteUsesK = keys.sequences("app.palette").first == [KeyChord(mod: true, key: "k")]
 
       item("Command Menu", "app.palette", commands, keyed: !(app.paletteOpen && paletteUsesK))
-      item(Keyboard.shared.treeHidden ? "Show Sidebar" : "Hide Sidebar", "app.sidebar", commands)
+      item("Toggle Sidebar", "app.sidebar", commands)
       item(Keyboard.shared.focusing ? "Leave Focus" : "Focus Conversation", "app.focus", commands)
       item("Search Conversations", "app.filter", commands)
       item("Toggle Run Details", "app.details", commands)
@@ -131,7 +131,8 @@ struct VisorCommands: Commands {
   // oxlint-disable-next-line visor/comments -- macOS menus work with no window open
   // A menu works with the window closed too, so it brings the window back first.
   private func show(_ action: () -> Void) {
-    openWindow(id: VisorWindow.main)
+    if PaneWindows.main?.isVisible != true { openWindow(id: VisorWindow.main) }
+
     action()
   }
 }

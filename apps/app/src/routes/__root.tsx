@@ -42,6 +42,7 @@ import { registerPwa } from '~/web/pwa/registration';
 import { splashLinks, splashStyle } from '~/web/pwa/splash';
 import { themeColorMeta, themeColorScript } from '~/web/pwa/theme-color';
 import { DesktopHistory } from '~/web/router/DesktopHistory';
+import { EditorSettingsSync } from '~/web/settings/editor/EditorSettingsSync';
 import { PairingPrompt } from '~/web/settings/instances/PairingPrompt';
 import { settingsPath } from '~/web/settings/paths';
 import { useDesktopBridge } from '~/web/shared/desktop-bridge';
@@ -124,6 +125,7 @@ const RootPage = () => {
                 </PhoneHostContext>
               </InstanceLinks>
               <KeymapSync />
+              <EditorSettingsSync />
               <CommandPalette />
               <AppKeys />
               <InstanceFrame />

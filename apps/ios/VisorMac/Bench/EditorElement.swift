@@ -10,17 +10,23 @@
 
   extension EditorCheckRun {
     // oxlint-disable-next-line visor/comments -- SwiftUI builds its accessibility tree for clients in other processes
-    /// The first button whose title, description or help is `name`, with its left edge within `xs` (window
-    /// points). SwiftUI builds its buttons' accessibility elements for a client in another process, so the script
+    /// The first button whose title, description or help is `name`, with its left edge within `xs` and its middle
+    /// within `ys` (window points). SwiftUI builds its buttons' accessibility elements for a client in another process, so the script
     /// that launched the check finds it: the app asks in `<out>.find` and reads the answer from `<out>.found`.
-    func element(named name: String, within xs: ClosedRange<CGFloat>) async throws -> EditorElement? {
+    func element(
+      named name: String, within xs: ClosedRange<CGFloat>, ys: ClosedRange<CGFloat> = -1e6...1e6, press: Bool = false
+    ) async throws -> EditorElement? {
       let ask = probe.out + ".find"
       let answer = probe.out + ".found"
       let left = window.convertPoint(toScreen: CGPoint(x: xs.lowerBound, y: 0)).x
       let right = window.convertPoint(toScreen: CGPoint(x: xs.upperBound, y: 0)).x
+      let height = NSScreen.screens.first?.frame.height ?? 0
+      let top = height - window.convertPoint(toScreen: CGPoint(x: 0, y: ys.upperBound)).y
+      let bottom = height - window.convertPoint(toScreen: CGPoint(x: 0, y: ys.lowerBound)).y
 
       try? FileManager.default.removeItem(atPath: answer)
-      try Data("\(Int(left)) \(Int(right)) \(name)".utf8).write(to: URL(filePath: ask))
+      try Data("\(press ? "press" : "find") \(Int(left)) \(Int(right)) \(Int(top)) \(Int(bottom)) \(name)".utf8).write(
+        to: URL(filePath: ask))
 
       let deadline = ContinuousClock.now + .seconds(15)
 

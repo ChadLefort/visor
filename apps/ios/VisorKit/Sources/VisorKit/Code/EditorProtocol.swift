@@ -14,8 +14,9 @@ public enum EditorMessage: Decodable, Sendable {
   case review(drafts: Int)
   case unavailable(EditorUnavailable)
   case log(String)
+  case key(String)
 
-  private enum Keys: String, CodingKey { case type, selected, open, ids, text, drafts }
+  private enum Keys: String, CodingKey { case type, selected, open, ids, text, drafts, action }
 
   public init(from decoder: any Decoder) throws {
     let container = try decoder.container(keyedBy: Keys.self)
@@ -34,6 +35,7 @@ public enum EditorMessage: Decodable, Sendable {
     case "review": self = .review(drafts: try container.decode(Int.self, forKey: .drafts))
     case "unavailable": self = .unavailable(try EditorUnavailable(from: decoder))
     case "log": self = .log(try container.decode(String.self, forKey: .text))
+    case "key": self = .key(try container.decode(String.self, forKey: .action))
     case let type:
       throw DecodingError.dataCorruptedError(forKey: .type, in: container, debugDescription: "No message \(type)")
     }
@@ -69,4 +71,6 @@ public enum EditorCommand: String, CaseIterable, Sendable {
   case search = "search-code"
   case save = "save-file"
   case replace = "replace-code"
+  case nextTab = "next-tab"
+  case previousTab = "previous-tab"
 }

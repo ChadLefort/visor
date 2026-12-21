@@ -242,21 +242,6 @@ private struct CodeEditor: View {
       }
     }
 
-    if session.directory != nil {
-      PageTool {
-        Button {
-          openInEditor(editor.active)
-        } label: {
-          Label {
-            Text("Open in \(ExternalEditor.name)")
-          } icon: {
-            ExternalEditor.mark.resizable().renderingMode(.template).scaledToFit().frame(width: 15, height: 15)
-          }
-        }
-        .buttonStyle(ToolbarButtonStyle())
-        .help("Open the file in \(ExternalEditor.name)")
-      }
-    }
   }
 
   private func shortcut(_ command: EditorCommand) -> String? {

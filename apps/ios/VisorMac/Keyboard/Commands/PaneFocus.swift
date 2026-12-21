@@ -156,6 +156,12 @@ enum PaneFocus {
     }
 
     if let root = window.contentView, let frame = VimFocus.shared.anchorFrame(for: .content, in: window) {
+      if let editor = codeEditor(in: root, inside: frame) {
+        VimFocus.shared.land(on: .content, in: window)
+        window.makeFirstResponder(editor)
+        return
+      }
+
       if let table = tableView(in: root, inside: frame) {
         VimFocus.shared.land(on: .content, in: window)
         window.makeFirstResponder(table)
@@ -189,6 +195,20 @@ enum PaneFocus {
     guard let item = columns(in: window).first(where: { kind($0) == .inspector }) else { return }
 
     give(item, area: .inspector, in: window)
+  }
+
+  // oxlint-disable-next-line visor/comments -- the workspace keeps places it left built, faded and deaf to clicks
+  /// The Code editor's web view, which takes the keys when the content shows Code, before any of its controls. The
+  /// workspace keeps a place it left built behind the shown one, so the editor counts only where a click reaches it.
+  private static func codeEditor(in view: NSView, inside rect: CGRect) -> CodeEditorWebView? {
+    if let editor = view as? CodeEditorWebView, contains(editor, in: rect) {
+      let frame = editor.convert(editor.bounds, to: nil)
+      let hit = editor.window?.contentView?.superview?.hitTest(CGPoint(x: frame.midX, y: frame.midY))
+
+      return hit.map { $0 === editor || $0.isDescendant(of: editor) } == true ? editor : nil
+    }
+
+    return view.subviews.lazy.compactMap { codeEditor(in: $0, inside: rect) }.first
   }
 
   private static func window(_ given: NSWindow?) -> NSWindow? {

@@ -1,67 +1,35 @@
-import Foundation
-import Observation
+import SwiftUI
 import VisorKit
 import WebKit
 
-@MainActor
-@Observable
-final class InAppEditorStore {
-  static let shared = InAppEditorStore()
+// oxlint-disable-next-line visor/comments -- each open editor page applies a server settings change from its own stream
+/// The in-app editor's settings, which the server keeps for every device: Settings saves a change there, and each open
+/// editor, here or anywhere, takes it from the server as it arrives, without reloading.
+struct EditorSettingsBinding {
+  let app: AppModel
+  let store: SettingsStore
 
-  private static let defaultsKey = "inAppEditorSettings"
+  var current: InAppEditorSettings { InAppEditorSettings(saved: store.value(.editor)) }
 
-  var settings: InAppEditorSettings {
-    didSet {
-      guard settings != oldValue else { return }
+  var settings: Binding<InAppEditorSettings> {
+    Binding(
+      get: { current },
+      set: { next in
+        guard next != current else { return }
 
-      save()
-      CodeSession.applyEditorSettings()
-    }
-  }
-
-  private init() {
-    if let data = UserDefaults.standard.data(forKey: Self.defaultsKey),
-      let decoded = try? JSONDecoder().decode(InAppEditorSettings.self, from: data)
-    {
-      settings = decoded
-    } else {
-      settings = InAppEditorSettings.defaults
-    }
-  }
-
-  private func save() {
-    guard let data = try? JSONEncoder().encode(settings) else { return }
-
-    UserDefaults.standard.set(data, forKey: Self.defaultsKey)
+        Task { await store.save(app.queries, now: [.editor: next.saved]) }
+      })
   }
 }
 
-@MainActor
-enum EditorSettingsSync {
-  static func install(in configuration: WKWebViewConfiguration) {
-    configuration.userContentController.addUserScript(
-      WKUserScript(
-        source: script(for: InAppEditorStore.shared.settings),
-        injectionTime: .atDocumentStart,
-        forMainFrameOnly: true))
-  }
-
-  private static let applied = NSMapTable<WKWebView, NSString>.weakToStrongObjects()
-
-  static func apply(to web: WKWebView, force: Bool = false) {
-    let source = script(for: InAppEditorStore.shared.settings) as NSString
-
-    guard force || applied.object(forKey: web) != source else { return }
-
-    applied.setObject(source, forKey: web)
-    web.evaluateJavaScript(source as String)
-  }
-
-  static func readLanguagesSeen(from web: WKWebView) async -> [String] {
+// oxlint-disable-next-line visor/comments -- the page keeps the languages it has opened in its own localStorage
+enum EditorLanguagesSeen {
+  /// The languages the editor pages in this app have opened, which each page keeps itself.
+  static func read(from web: WKWebView) async -> [String] {
     let key = InAppEditorSettings.storageKey
     let js = """
       try {
-        const raw = localStorage.getItem(\(quoted(key)));
+        const raw = localStorage.getItem(key);
         const parsed = raw ? JSON.parse(raw) : null;
         return Array.isArray(parsed?.state?.languagesSeen) ? parsed.state.languagesSeen : [];
       } catch {
@@ -69,35 +37,6 @@ enum EditorSettingsSync {
       }
       """
 
-    return (try? await web.callAsyncJavaScript(js, arguments: [:], contentWorld: .page)) as? [String] ?? []
-  }
-
-  private static func script(for settings: InAppEditorSettings) -> String {
-    let key = quoted(InAppEditorSettings.storageKey)
-    let patch = settings.patchJSON()
-
-    return """
-      (() => {
-        try {
-          const key = \(key);
-          const patch = \(patch);
-          const raw = localStorage.getItem(key);
-          const current = raw ? JSON.parse(raw) : null;
-          const base = current && typeof current === 'object' && current.state && typeof current.state === 'object'
-            ? current.state : {};
-          const state = Object.assign({}, base, patch);
-          localStorage.setItem(key, JSON.stringify({ state, version: 1 }));
-          window.dispatchEvent(new StorageEvent('storage', { key }));
-        } catch {}
-      })();
-      """
-  }
-
-  private static func quoted(_ value: String) -> String {
-    guard let data = try? JSONEncoder().encode(value), let text = String(data: data, encoding: .utf8) else {
-      return "\"\""
-    }
-
-    return text
+    return (try? await web.callAsyncJavaScript(js, arguments: ["key": key], contentWorld: .page)) as? [String] ?? []
   }
 }

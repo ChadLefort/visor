@@ -77,17 +77,12 @@ final class CodeSession {
 
   var shownWebView: WKWebView? { webHost?.web }
 
-  static func applyEditorSettings() {
-    for session in byPane.values { session.webHost?.applyEditorSettings() }
-    spare?.webHost?.applyEditorSettings()
-  }
-
   static func languagesSeen() async -> [String] {
     var seen = Set<String>()
     let webs = (Array(byPane.values) + (spare.map { [$0] } ?? [])).compactMap { $0.webHost?.web }
 
     for web in webs {
-      seen.formUnion(await EditorSettingsSync.readLanguagesSeen(from: web))
+      seen.formUnion(await EditorLanguagesSeen.read(from: web))
     }
 
     return seen.sorted()
@@ -583,7 +578,8 @@ final class CodeSession {
         let winVis = web.window.map { String($0.occlusionState.contains(.visible)) } ?? "none"
         let frame = "\(Int(web.frame.width))x\(Int(web.frame.height))"
 
-        webInfo = "\(web.label) box=\(box) win=\(win) winVis=\(winVis) frame=\(frame) loading=\(web.isLoading)"
+        webInfo =
+          "\(web.label) box=\(box) win=\(win) winVis=\(winVis) frame=\(frame) loading=\(web.isLoading) \(web.cover)"
       } else {
         webInfo = "no-webHost"
       }
@@ -621,7 +617,7 @@ final class CodeSession {
   }
 }
 
-final class TrackedEditorWebView: WKWebView {
+final class CodeEditorWebView: WKWebView {
   private static var nextID = 0
   let label: String
 
@@ -656,7 +652,7 @@ final class TrackedEditorWebView: WKWebView {
 
 @MainActor
 private final class CodeWebViewHost {
-  let web: TrackedEditorWebView
+  let web: CodeEditorWebView
   let origin: URL
   let editor: EditorBridge
   let client: VisorClient
@@ -677,15 +673,15 @@ private final class CodeWebViewHost {
     self.leave = leave
     self.environment = environment
     self.navigation = EditorWebView.Coordinator(server: client.server, editor: editor)
+    editor.appKey = { KeyMonitor.shared.run($0) }
     self.external = ExternalEditorHost(client: client)
 
     let configuration = navigation.configuration()
 
     external.install(in: configuration.userContentController)
     EditorWindowLook.install(environment, in: configuration)
-    EditorSettingsSync.install(in: configuration)
 
-    let web = TrackedEditorWebView(frame: .zero, configuration: configuration)
+    let web = CodeEditorWebView(frame: .zero, configuration: configuration)
 
     web.navigationDelegate = navigation
     EditorWindowLook.clear(web)
@@ -708,7 +704,6 @@ private final class CodeWebViewHost {
         MainActor.assumeIsolated {
           if let self, !web.isLoading {
             EditorWindowLook.reapply(self.environment, to: web)
-            EditorSettingsSync.apply(to: web, force: true)
           }
 
           loading(web.isLoading)
@@ -726,10 +721,6 @@ private final class CodeWebViewHost {
     guard let url = CodeSession.page(client, directory: directory, file: file) else { return }
 
     editor.load(url, in: web, client: client)
-  }
-
-  func applyEditorSettings() {
-    EditorSettingsSync.apply(to: web)
   }
 
   func resetFocus() {

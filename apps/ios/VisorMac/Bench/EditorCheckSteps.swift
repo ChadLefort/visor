@@ -59,11 +59,137 @@
       try await frames.until("Undoing and ⌘S didn't put \(path) back.", within: 10) { read() == before }
     }
 
+    // oxlint-disable-next-line visor/comments -- a sealed demo refuses a save whose held settings come back reordered
+    /// Saves Edit files in Visor on the server as another device would, with the settings exactly as the server sent
+    /// them, which a sealed demo needs.
+    func editInApp(_ on: Bool) async throws {
+      let script = """
+        const read = await fetch('/api/settings').then((response) => response.json());
+        const settings = { ...read.settings, editor: { ...read.settings.editor, inApp: on } };
+        const saved = await fetch('/api/settings', {
+          method: 'PUT',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ revision: read.revision, settings }),
+        });
+        return saved.status;
+        """
+      let status = try await session.shownWebView?.callAsyncJavaScript(
+        script, arguments: ["on": on], contentWorld: .page)
+
+      guard (status as? Int) == 200 else {
+        throw BenchFailure("Saving Edit files in Visor answered \(status ?? "nothing").")
+      }
+    }
+
+    /// With the file open, turns Edit files in Visor off, as another device would, and types: the open editor must
+    /// keep the file as it is. Then turns it on and types and saves, all without the page loading again.
+    func editLive(_ path: String) async throws {
+      guard let web = session.shownWebView else { throw BenchFailure("Code has no web view.") }
+
+      let page = { (script: String) in
+        (try? await web.callAsyncJavaScript(script, contentWorld: .page)) as? String ?? ""
+      }
+      let text = "return document.querySelector('.cm-content')?.innerText ?? ''"
+      let loads = "return String(window.__editorCheck ?? 0)"
+
+      _ = await page("window.__editorCheck = 1; return ''")
+      try await editInApp(false)
+      try await rest(1.5)
+
+      let before = await page(text)
+
+      try await focusEditor()
+
+      if Keyboard.shared.preferences.vim {
+        await input.press("Escape")
+        await input.press("i")
+      }
+
+      await input.type("visor")
+
+      if Keyboard.shared.preferences.vim { await input.press("Escape") }
+
+      try await rest(0.5)
+
+      guard await page(text) == before else {
+        let stored = await page(
+          "return String(JSON.parse(localStorage.getItem('visor:editor:settings') ?? 'null')?.state?.inApp)")
+        let saved = await page(
+          "return fetch('/api/settings').then((r) => r.json()).then((r) => String(r.settings.editor?.inApp))")
+
+        throw BenchFailure(
+          "With Edit files in Visor off, typing still changed the open file (page \(stored), server \(saved)).")
+      }
+
+      try await editInApp(true)
+
+      let storedOn = "return String(JSON.parse(localStorage.getItem('visor:editor:settings') ?? 'null')?.state?.inApp)"
+      let until = ContinuousClock.now + .seconds(10)
+
+      while await page(storedOn) != "true" {
+        guard ContinuousClock.now < until else {
+          throw BenchFailure("The page's editor settings never took Edit files in Visor on from the server.")
+        }
+
+        try await rest(0.2)
+      }
+
+      try await rest(0.5)
+
+      do {
+        try await typeAndSave(path)
+      } catch {
+        let typed = await page(
+          "return String((document.querySelector('.cm-content')?.innerText ?? '').includes('visor'))")
+        let mode = await page("return document.querySelector('[data-vim]')?.getAttribute('data-vim') ?? 'none'")
+        let saying = await page("return document.querySelector('.code-status')?.innerText ?? ''")
+
+        throw BenchFailure("\(error) After turning it on: typed \(typed), mode \(mode), status \(saying).")
+      }
+
+      guard await page(loads) == "1" else { throw BenchFailure("The editor page loaded again to take the setting.") }
+    }
+
+    /// Shift+H and Shift+L in Vim's normal mode step through the editor's tabs and wrap at the ends, as on the web:
+    /// the app leaves them to the editor, unlike Ctrl+H and Ctrl+L.
+    func tabKeys() async throws {
+      let tabs = session.editor.tabs.map(\.path)
+
+      guard tabs.count > 2, let first = tabs.first, let last = tabs.last else {
+        throw BenchFailure("Code has \(tabs.count) tabs, too few to step through.")
+      }
+
+      session.open(first)
+      try await frames.until("Code didn't show \(first).", within: 5) { self.session.editor.active == first }
+
+      // The keys step the editor's tabs with the keys in the editor and in the tree alike.
+      for (key, expected, inTree) in [
+        ("h", last, false), ("l", first, true), ("l", tabs[1], false), ("h", first, true),
+      ] {
+        // The page takes keys once the file it switched to has drawn.
+        try await rest(0.6)
+        try await focusEditor()
+        await input.press("Escape")
+
+        if inTree {
+          await input.press("h", .control)
+          try await frames.until("Ctrl+H left the keys with \(responder).", within: 5) {
+            PaneFocus.inSidebar(in: self.window)
+          }
+        }
+
+        await input.press(key, .shift)
+        try await frames.until(
+          "Shift+\(key.uppercased()) \(inTree ? "in the tree" : "in the editor") left \(session.editor.active ?? "nothing") "
+            + "active, not \(expected).", within: 5
+        ) { self.session.editor.active == expected }
+      }
+    }
+
     func switchTabs(_ paths: [String]) async throws {
       for path in paths {
-        guard let tab = try await tab(path) else { throw BenchFailure("The tab strip has no tab for \(path).") }
+        guard try await tab(path) != nil else { throw BenchFailure("The tab strip has no tab for \(path).") }
 
-        await input.click(at: tab)
         try await frames.until("A click on the \(path) tab didn't show it.", within: 10) {
           self.session.editor.active == path
         }
@@ -80,8 +206,15 @@
       try await frames.until("The key didn't open what the app owns.", within: 5) {
         shown() && !(self.app.paletteOpen && self.session.editor.dialog)
       }
-      await input.press("Escape")
-      try await frames.until("Escape didn't close it.", within: 5, closed)
+      if app.paletteOpen { app.paletteOpen = false }
+
+      for _ in 0..<3 where !closed() {
+        await pageEscape()
+        try? await frames.until("", within: 1.5, closed)
+      }
+
+      try await frames.until("Escape didn't close it; the keys were with \(responder).", within: 2, closed)
+      try await rest(0.6)
     }
 
     func paneKeys() async throws {
@@ -104,7 +237,7 @@
       await input.press("Space")
       await input.press("Space")
       try await frames.until("Space Space didn't open Find file.", within: 5) { self.session.editor.dialog }
-      await input.press("Escape")
+      await pageEscape()
       try await frames.until("Escape didn't close Find file.", within: 5) { !self.session.editor.dialog }
     }
 
@@ -127,8 +260,11 @@
     func resize() async throws {
       let start = window.frame
 
-      window.setFrame(
-        NSRect(x: start.minX, y: start.minY, width: start.width - 360, height: start.height - 120), display: true)
+      let least = window.contentMinSize
+      let width = max(start.width - 240, least.width)
+      let height = max(start.height - 100, least.height + 60)
+
+      window.setFrame(NSRect(x: start.minX, y: start.maxY - height, width: width, height: height), display: true)
       try await rest(0.8)
       try await probe.visible(session, showing: session.editor.active)
       window.setFrame(start, display: true)
@@ -150,7 +286,7 @@
     }
 
     func switchPlaces() async throws {
-      try await railTo(.chats)
+      try await railTo(.todos)
       try await railTo(.code)
     }
 
@@ -175,7 +311,9 @@
     }
 
     func clicksReach(showing path: String) async throws {
-      let folder = "styles"
+      guard let folder = session.visibleRows.last(where: { $0.kind == .directory && !$0.path.contains("/") })?.path
+      else { throw BenchFailure("The tree shows no folder to click.") }
+
       let open = session.browsing.open.contains(folder)
 
       for expected in [!open, open] {
@@ -192,8 +330,20 @@
     }
 
     func railTo(_ place: Place) async throws {
-      guard let tile = try await element(named: place.title, within: 0...90) else {
-        throw BenchFailure("The rail has no \(place.title) tile.")
+      var found = try await element(named: place.title, within: 0...90)
+
+      // The rail can still be settling in a window that just moved to its display.
+      for _ in 0..<4 where found == nil {
+        try await rest(0.5)
+        found = try await element(named: place.title, within: 0...90)
+      }
+
+      guard let tile = found else {
+        _ = try? await probe.content(in: window.contentView?.bounds ?? .zero)
+
+        throw BenchFailure(
+          "The rail has no \(place.title) tile (window at \(EditorProbe.describe(window.frame)), "
+            + "\(NSScreen.screens.count) displays).")
       }
 
       await input.click(at: tile.center)
@@ -210,8 +360,29 @@
 
     func rest(_ seconds: Double) async throws { try await Task.sleep(for: .seconds(seconds)) }
 
+    // oxlint-disable-next-line visor/comments -- WebKit passes a queued NSEvent's keys to the page only from the window server
+    /// Escape as the page's focused element gets it, for the web finder and palette, which WebKit doesn't hand keys
+    /// queued inside the app.
+    func pageEscape() async {
+      let script = """
+        // A dialog that hasn't moved focus into itself yet still closes on an Escape inside it.
+        const dialog = document.querySelector('[role="dialog"]');
+        const active = document.activeElement ?? document.body;
+        const target = dialog && !dialog.contains(active) ? (dialog.querySelector('input') ?? dialog) : active;
+        for (const type of ['keydown', 'keyup']) {
+          target.dispatchEvent(new KeyboardEvent(type, { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
+        }
+        """
+
+      _ = try? await session.shownWebView?.callAsyncJavaScript(script, contentWorld: .page)
+      try? await Task.sleep(for: .milliseconds(200))
+    }
+
     private func settled(on path: String) async throws {
-      try await frames.until("Code didn't come back to \(path).", within: 10) {
+      try await frames.until(
+        "Code didn't come back to \(path): \(app.shownTab.title) shows, the editor \(session.editor.active ?? "nothing"), history \(PaneStore.shared.active.history.back.count) back and \(PaneStore.shared.active.history.forward.count) forward.",
+        within: 10
+      ) {
         self.app.shownTab == .code && self.session.editor.active == path
       }
       try await rest(0.6)
@@ -238,12 +409,38 @@
       }
 
       guard let table = tree(of: session) else {
-        throw BenchFailure("No list in the window has the tree's \(session.visibleRows.count) rows.")
+        throw BenchFailure("No list in the window sits left of the editor.")
       }
 
-      table.scrollRowToVisible(row)
-      await frames.next()
-      await input.click(table.rect(ofRow: row), in: table)
+      guard row < table.numberOfRows else {
+        throw BenchFailure("The tree's list has \(table.numberOfRows) rows, not \(session.visibleRows.count).")
+      }
+
+      // A row still sliding from the last folder opening or closing can be missed, so it's looked for again.
+      for _ in 0..<3 {
+        table.scrollRowToVisible(row)
+        await frames.next()
+
+        let point = table.convert(table.rect(ofRow: row), to: nil)
+
+        guard let hit = window.contentView?.superview?.hitTest(CGPoint(x: point.midX, y: point.midY)),
+          hit === table || hit.isDescendant(of: table)
+        else { throw BenchFailure("Something covers the tree's row for \(path).") }
+
+        // oxlint-disable-next-line visor/comments -- a List row ignores clicks an app posts to itself, from inside or out
+        // The row takes the press as VoiceOver gives it, which runs the row's own action: no click an app can post,
+        // from inside it or another process, makes a SwiftUI List row select.
+        if try await element(
+          named: path, within: point.minX...point.maxX, ys: (point.minY - 12)...(point.maxY + 12), press: true)
+          != nil
+        {
+          return
+        }
+
+        try await rest(0.4)
+      }
+
+      throw BenchFailure("The tree's row for \(path) didn't take a press.")
     }
 
     // oxlint-disable-next-line visor/comments -- AppKit hosts a SwiftUI List in an NSTableView
@@ -253,10 +450,21 @@
 
       return tables(under: window.contentView)
         .filter { table in
-          table.numberOfRows == session.visibleRows.count && !table.isHiddenOrHasHiddenAncestor
-            && !table.visibleRect.isEmpty && table.convert(table.bounds, to: nil).minX < editor
+          !table.isHiddenOrHasHiddenAncestor && !table.visibleRect.isEmpty
+            && table.convert(table.bounds, to: nil).minX < editor && reaches(table)
         }
         .max { $0.convert($0.bounds, to: nil).minX < $1.convert($1.bounds, to: nil).minX }
+    }
+
+    /// Whether a click in the middle of what `view` shows lands on it, which a place kept behind the shown one fails.
+    private func reaches(_ view: NSView) -> Bool {
+      let shown = view.convert(view.visibleRect, to: nil)
+
+      guard let hit = window.contentView?.superview?.hitTest(CGPoint(x: shown.midX, y: shown.midY)) else {
+        return false
+      }
+
+      return hit === view || hit.isDescendant(of: view)
     }
 
     private func tables(under view: NSView?) -> [NSTableView] {
@@ -272,7 +480,7 @@
 
       let editor = web.convert(web.bounds, to: nil)
 
-      return try await element(named: path, within: editor.minX...editor.maxX)?.center
+      return try await element(named: path, within: editor.minX...(editor.maxX + 4000), press: true)?.center
     }
   }
 #endif

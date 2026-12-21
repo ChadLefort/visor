@@ -72,6 +72,10 @@ public struct KeyAction: Decodable, Sendable, Identifiable {
   public let chain: String?
   public let runs: String?
   public let view: String?
+  /// "app" when the app answers the key even inside the Code editor it hosts, from `hostedEditorOwner`.
+  public let hosted: String
+
+  public var appOwnsInEditor: Bool { hosted == "app" }
 }
 
 public struct KeyGroup: Decodable, Sendable, Identifiable {

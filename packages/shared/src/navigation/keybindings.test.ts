@@ -5,6 +5,7 @@ import {
   clashes,
   definition,
   formatSequence,
+  hostedEditorOwner,
   keyActions,
   keyLabelOf,
   keysOf,
@@ -35,6 +36,39 @@ test('keys read back as written, and malformed ones are refused', () => {
   expect(parseSequence('Mod+Mod+p')).toBeUndefined();
   expect(parseSequence('g g g g g')).toBeUndefined();
   expect(parseSequence('Mod+Nope')).toBeUndefined();
+});
+
+test('inside the hosted editor the app keeps its own keys and the editor keeps typing and Vim', () => {
+  for (const action of [
+    'app.palette',
+    'app.find-files',
+    'app.search-code',
+    'app.sidebar',
+    'panes.split-right',
+    'panes.new-tab',
+    'panes.tab-1',
+    'nav.pane-left',
+    'nav.pane-right',
+    'leader.back',
+    'leader.forward',
+    'leader.find-files',
+    'leader.palette',
+  ] as const) {
+    expect(hostedEditorOwner(action)).toBe('app');
+  }
+
+  for (const action of [
+    'editor.save',
+    'app.filter',
+    'app.reopen-tab',
+    'nav.down',
+    'nav.half-down',
+    'leader.composer',
+    'leader.save',
+    'leader.terminal',
+  ] as const) {
+    expect(hostedEditorOwner(action)).toBe('editor');
+  }
 });
 
 test('labels read as macOS and other systems write them', () => {

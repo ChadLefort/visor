@@ -68,19 +68,28 @@ export const DEFAULT_EDITOR_SETTINGS: EditorSettings = {
   languagesSeen: [],
 };
 
+const SHARED_EDITOR_SETTINGS = {
+  wordWrap: z.boolean(),
+  relativeNumbers: z.boolean(),
+  indentGuides: z.boolean(),
+  breadcrumbs: z.boolean(),
+  symbolMap: z.boolean(),
+  inApp: z.boolean(),
+  formatOnSave: z.boolean(),
+  autosave: z.enum(AUTOSAVE_MODES),
+  inlayHints: z.boolean(),
+  copilot: z.boolean(),
+  languages: z.record(z.string(), LanguageSettingSchema),
+};
+
+/**
+ * The editor settings the server keeps, the same on every device. The languages a device has opened
+ * stay on that device, since opening a file mustn't save settings.
+ */
+export const SharedEditorSettingsSchema = z.partial(z.object(SHARED_EDITOR_SETTINGS));
+
+export type SharedEditorSettings = z.infer<typeof SharedEditorSettingsSchema>;
+
 export const EditorSettingsPatchSchema = z.partial(
-  z.object({
-    wordWrap: z.boolean(),
-    relativeNumbers: z.boolean(),
-    indentGuides: z.boolean(),
-    breadcrumbs: z.boolean(),
-    symbolMap: z.boolean(),
-    inApp: z.boolean(),
-    formatOnSave: z.boolean(),
-    autosave: z.enum(AUTOSAVE_MODES),
-    inlayHints: z.boolean(),
-    copilot: z.boolean(),
-    languages: z.record(z.string(), LanguageSettingSchema),
-    languagesSeen: z.array(z.string()),
-  }),
+  z.object({ ...SHARED_EDITOR_SETTINGS, languagesSeen: z.array(z.string()) }),
 );

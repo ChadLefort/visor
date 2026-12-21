@@ -7,7 +7,7 @@ final class KeyMonitor {
   static let shared = KeyMonitor()
 
   var commands: KeyCommands?
-  private var pressed: [KeyChord] = []
+  private(set) var pressed: [KeyChord] = []
   private var motionReader = VimMotionReader()
   private var motionReset: Task<Void, Never>?
   private var synthesizing = false
@@ -30,12 +30,12 @@ final class KeyMonitor {
     }
   }
 
-  private enum Answer {
+  enum Answer {
     case pass, take
     case press(KeyMotion)
   }
 
-  private static let groups: Set<String> = ["navigation", "leader", "scrolling"]
+  static let groups: Set<String> = ["navigation", "leader", "scrolling"]
   private static let paneMoves: Set<String> = ["nav.pane-left", "nav.pane-right", "nav.pane-down", "nav.pane-up"]
   private static let history: Set<String> = ["leader.back", "leader.forward"]
   private static let fieldKeys = paneMoves.union(history)
@@ -65,6 +65,10 @@ final class KeyMonitor {
     }
 
     if let mapAnswer = handlePaneMapKey(event) { return mapAnswer }
+
+    if let hosted = handleHostedEditorKey(event) { return hosted }
+
+    if let sidebarAnswer = handleSidebarKey(event) { return sidebarAnswer }
 
     if let textView = TextVim.shared.editableTextView(event.window?.firstResponder) {
       let answer = handleEditableText(event, in: textView)
@@ -445,7 +449,7 @@ final class KeyMonitor {
     }
   }
 
-  private func reset() {
+  func reset() {
     pendingReset?.cancel()
     pendingReset = nil
     motionReset?.cancel()
@@ -513,6 +517,28 @@ final class KeyMonitor {
 
   private static func isPopover(_ window: NSWindow) -> Bool {
     NSStringFromClass(type(of: window)).contains("Popover")
+  }
+}
+
+extension KeyMonitor {
+  // oxlint-disable-next-line visor/comments -- NSMenu.performKeyEquivalent delays dispatch with menu-bar highlight and validation
+  /// Handles the sidebar shortcut directly on keyDown so toggling skips menu-bar flash and validation delay.
+  fileprivate func handleSidebarKey(_ event: NSEvent) -> Answer? {
+    guard let commands, !commands.app.signedOut,
+      !commands.app.localBackend.starting, !commands.app.localBackend.stopped,
+      commands.app.localBackend.failure == nil,
+      let window = event.window ?? (NSApp.isActive ? nil : PaneWindows.main), window.isVisible,
+      TextVim.ownsWindow(window),
+      !Self.isPopover(window), window.attachedSheet == nil,
+      window.childWindows?.contains(where: \.isVisible) != true,
+      let chord = KeyChord(event), chord.held, pressed.isEmpty,
+      commands.keyboard.preferences.keys.sequences("app.sidebar").contains([chord])
+    else { return nil }
+
+    reset()
+    commands.keyboard.toggleSidebar()
+
+    return .take
   }
 }
 

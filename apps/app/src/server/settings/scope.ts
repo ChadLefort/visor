@@ -70,6 +70,7 @@ const SCOPES = {
   memoryEntryLength: 'portable',
   projectInstructionsLimit: 'portable',
   errorReports: 'local',
+  editor: 'portable',
 } as const satisfies Record<SettingId, 'portable' | 'local'>;
 
 export const isLocalSetting = (key: string) => {

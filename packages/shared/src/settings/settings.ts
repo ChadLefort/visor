@@ -9,6 +9,7 @@ import {
 import { ProjectInstructionsLimitSchema } from '../agents/project-instructions';
 import { ReminderSchema } from '../calendar/calendar';
 import { CalendarStylesSchema } from '../calendar/calendar-sources';
+import { SharedEditorSettingsSchema } from '../code/editor-settings';
 import { HomeCardsSchema, HomeUsageCornerSchema } from '../home/home-cards';
 import { DEFAULT_JIRA_BOARD, JiraBoardSchema, JiraProjectKeySchema } from '../jira/jira-panel';
 import {
@@ -314,6 +315,8 @@ export const SETTINGS = {
   homeCards: { schema: z.optional(HomeCardsSchema), restart: 'live' },
   homeUsage: { schema: z.optional(HomeUsageCornerSchema), restart: 'live' },
   showThinking: { schema: z.optional(z.boolean()), restart: 'live' },
+  /** The in-app Code editor's settings, for every device and every editor already open. */
+  editor: { schema: z.optional(SharedEditorSettingsSchema), restart: 'live' },
   /** Sends crash and error reports to Sentry. Unset is off, and it's this machine's choice alone. */
   errorReports: { schema: z.optional(z.boolean()), restart: 'live' },
   [MEMORY_BUDGET_SETTINGS.memory]: memoryBudget,

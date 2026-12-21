@@ -5,6 +5,12 @@ import { parseArgs } from 'node:util';
 
 import { ROOT } from '../repo';
 import { BENCH_APP, bytesIn, env, OPTIMIZED, xcodebuild } from './bench-build';
+import {
+  buildEditorCheckHelper,
+  frontmostApp,
+  restoreFront,
+  serveEditorCheck,
+} from './editor-check';
 import { linkGhostty } from './ios-ghostty';
 import { keptDerivedData, MAC_SIGNING, SIGNAL_EXITS } from './xcode';
 
@@ -16,7 +22,10 @@ const RELEASE = join(DERIVED, 'release/Build/Products/Release/VisorMac.app');
 // The owner's display is 2560x1440, which leaves this under the menu bar.
 const LARGEST_WINDOW = { width: 2560, height: 1410 };
 const ITERATIONS = 5;
-const SUITES = ['frames', 'shaped', 'places', 'lists', 'panes', 'code', 'busy'] as const;
+const SUITES = ['frames', 'shaped', 'places', 'lists', 'panes', 'code', 'busy', 'editor'] as const;
+
+// These run against demos of their own: `lists` with --long-lists, `editor` with --code-files.
+const OWN_DEMOS = new Set<string>(['lists', 'editor']);
 
 const SCENARIOS = [
   'launch',
@@ -138,6 +147,21 @@ const windowSize = () => {
 };
 
 type Launch = { run: Run; scratch: string; fresh: string; window: string; bundle: string };
+
+// oxlint-disable-next-line visor/comments -- the editor check clicks and types, so it takes the front, then gives it back
+// The editor check takes the keys to click and type as a person does, and gives the front back to whichever app had it.
+const served = async (scenario: string, scratch: string, out: string, exited: Promise<unknown>) => {
+  if (scenario !== 'editor') return;
+
+  const helper = buildEditorCheckHelper(scratch);
+  const front = frontmostApp(helper);
+
+  try {
+    await serveEditorCheck(helper, out, exited);
+  } finally {
+    restoreFront(helper, front);
+  }
+};
 
 const LAUNCH_MS = 1_200_000;
 
@@ -266,6 +290,7 @@ const launch = async (scenario: string, context: Launch) => {
       app.exited,
       floatWindows(context.bundle, app.exited),
       watchPid(out, app.exited),
+      served(scenario, context.scratch, out, app.exited),
     ]);
   } finally {
     clearTimeout(late);
@@ -407,7 +432,10 @@ const { positionals, values } = parseArgs({
     chat: { type: 'string' },
     'heavy-chat': { type: 'string' },
     out: { type: 'string' },
-    scenarios: { type: 'string', default: SCENARIOS.filter((name) => name !== 'lists').join(',') },
+    scenarios: {
+      type: 'string',
+      default: SCENARIOS.filter((name) => !OWN_DEMOS.has(name)).join(','),
+    },
     shaped: { type: 'string' },
     'busy-layout': { type: 'string' },
     'busy-stream': { type: 'string' },

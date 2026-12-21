@@ -9,11 +9,14 @@
     let window: NSWindow
 
     func click(at point: CGPoint) async {
-      for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+      let now = ProcessInfo.processInfo.systemUptime
+
+      for (type, after) in [(NSEvent.EventType.leftMouseDown, 0.0), (.leftMouseUp, 0.08)] {
         guard
           let event = NSEvent.mouseEvent(
-            with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-            windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)
+            with: type, location: point, modifierFlags: [], timestamp: now + after,
+            windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1,
+            pressure: type == .leftMouseDown ? 1 : 0)
         else { continue }
 
         NSApp.postEvent(event, atStart: false)
@@ -41,7 +44,7 @@
             with: type, location: .zero, modifierFlags: modifiers, timestamp: ProcessInfo.processInfo.systemUptime,
             windowNumber: window.windowNumber, context: nil,
             characters: modifiers.contains(.control) ? Self.control(typed) : shown,
-            charactersIgnoringModifiers: typed, isARepeat: false, keyCode: code)
+            charactersIgnoringModifiers: modifiers.contains(.control) ? typed : shown, isARepeat: false, keyCode: code)
         else { continue }
 
         NSApp.postEvent(event, atStart: false)

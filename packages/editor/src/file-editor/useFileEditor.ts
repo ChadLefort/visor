@@ -27,6 +27,7 @@ import {
   overwriteFile,
   reloadFile,
   saveFile,
+  setSessionReadOnly,
   setSessionTheme,
   setSessionVim,
   watchSession,
@@ -92,6 +93,7 @@ const useFileSession = ({ directory, file, colors, line, theme, vim, readOnly }:
   useEffect(() => moveToLine(session, line), [session, line]);
   useEffect(() => setSessionTheme(session, theme), [session, theme]);
   useEffect(() => setSessionVim(session, vim), [session, vim]);
+  useEffect(() => setSessionReadOnly(session, readOnly), [session, readOnly]);
   useEffect(() => followFile(session, file), [session, file]);
   useHeadMoves(session, directory, file.path);
   useFileChanges(session, directory, file.path);

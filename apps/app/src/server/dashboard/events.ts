@@ -216,11 +216,13 @@ export const createEvents = (context: EventsContext) => {
         );
 
         const instances = app.settings.instances.watch(() => notify(INSTANCES_EVENT, {}));
+        const settings = app.settings.watch(() => notify(SSE_EVENTS.settingsChanged, {}));
 
         return () => {
           pairings();
           harnesses();
           instances();
+          settings();
         };
       },
       onClose: () => {

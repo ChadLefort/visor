@@ -159,17 +159,19 @@ struct KeyCommands {
     switch id {
     case "mac.back", "panes.back", "leader.back": go(-1)
     case "mac.forward", "panes.forward", "leader.forward": go(1)
-    case "nav.previous-tab", "nav.next-tab":
-      KeyCommand(
-        doing: .run {
-          let by = id == "nav.next-tab" ? 1 : -1
-
-          if !VimTabs.shared.step(by, in: window) { go(by).run() }
-        })
+    case "nav.previous-tab", "nav.next-tab": tabStep(id == "nav.next-tab" ? 1 : -1)
     case "nav.previous-section": KeyCommand(doing: .run { VimRows.stepSection(-1, in: window) }, enabled: sections)
     case "nav.next-section": KeyCommand(doing: .run { VimRows.stepSection(1, in: window) }, enabled: sections)
     default: nil
     }
+  }
+
+  /// In Code, H and L step the editor's tabs as the page does, from the tree or the tab strip too; elsewhere they step
+  /// the window's tabs, or go back and forward.
+  private func tabStep(_ by: Int) -> KeyCommand {
+    if onCode, CodeSession.focused.editor.tabs.count > 1 { return code(by > 0 ? .nextTab : .previousTab) }
+
+    return KeyCommand(doing: .run { if !VimTabs.shared.step(by, in: window) { go(by).run() } })
   }
 
   var window: NSWindow? { PaneStore.shared.canvas?.window ?? PaneWindows.main ?? NSApp.keyWindow }

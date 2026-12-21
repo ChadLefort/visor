@@ -316,7 +316,7 @@ const FileSurface: FC<FileSurfaceProps> = ({ directory, file, isPlaceholder, edi
   if (editor) {
     return (
       <FileEditor
-        // Whether it can be edited is settled as it opens, and a big file's far from worth following.
+        // A big file's far from worth following.
         key={`${directory}\0${file.path}\0${file.refused ?? ''}\0${file.large ? file.revision : ''}`}
         directory={directory}
         file={file}

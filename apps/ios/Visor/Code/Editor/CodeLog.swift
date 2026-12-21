@@ -38,6 +38,8 @@ enum CodeLog {
       logger.info("bridge<- changes scope=\(report.scope, privacy: .public)")
     case .commit:
       logger.info("bridge<- commit")
+    case .key(let action):
+      logger.info("bridge<- key \(action, privacy: .public)")
     case .gitFile(let report):
       logger.info("bridge<- gitFile path=\(report.path, privacy: .public)")
     case .review(let drafts):

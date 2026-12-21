@@ -115,6 +115,8 @@ export const PhoneMessageSchema = z.discriminatedUnion('type', [
     reason: z.string(),
   }),
   z.object({ type: z.literal('log'), text: z.string() }),
+  // A key the app owns, read by the page because only it knows the editor's Vim mode.
+  z.object({ type: z.literal('key'), action: z.string() }),
 ]);
 
 export type PhoneMessage = z.infer<typeof PhoneMessageSchema>;

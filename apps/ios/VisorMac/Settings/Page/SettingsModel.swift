@@ -92,7 +92,7 @@ final class SettingsModel {
           "Vim mappings", "VS Code", "Zed", "Neovim", "Finder", "SSH", "Open in editor", "Preferred editor",
         ]
       ) {
-        EditorSettingsView()
+        EditorSettingsView(store: self.store)
       },
       SettingsRow(
         "Notifications", "bell",

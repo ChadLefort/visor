@@ -250,6 +250,10 @@
     {
       "type": "log",
       "text": "host true run object hydrated true"
+    },
+    {
+      "type": "key",
+      "action": "leader.find-files"
     }
   ],
   "methods": {
@@ -317,6 +321,8 @@
     "find-files",
     "search-code",
     "save-file",
-    "replace-code"
+    "replace-code",
+    "next-tab",
+    "previous-tab"
   ]
 }

@@ -85,7 +85,7 @@ export const runCommand = (id: string) => {
 
 // ⌘ on macOS, where Ctrl keeps its text-editing meaning; Ctrl everywhere else. In a shell off
 // macOS, Ctrl letters belong to the shell, so only keys bound with Ctrl itself run there.
-const shortcutFor = (event: KeyboardEvent, shell = false) => {
+export const shortcutFor = (event: KeyboardEvent, shell = false) => {
   const mac = isMac();
 
   return available().find(

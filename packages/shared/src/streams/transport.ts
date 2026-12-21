@@ -16,6 +16,7 @@ export const SSE_EVENTS = {
   exit: 'exit',
   terminalHarness: 'terminal-harness',
   foreground: 'foreground',
+  settingsChanged: 'settings-changed',
 } as const;
 
 export const SSE_STALE_MS = 15_000;

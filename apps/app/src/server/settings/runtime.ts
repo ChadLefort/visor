@@ -46,6 +46,7 @@ export const createSettingsFeature = (
       sharing,
     }),
     appearance: settings.appearance,
+    watch: settings.watch,
     instances: createInstanceList(settings),
     file: settings.file,
   };

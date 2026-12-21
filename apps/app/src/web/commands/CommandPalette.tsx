@@ -1,8 +1,10 @@
 import { SHELL_COMMANDS } from '@visor/shared/navigation/web-shell';
-import { runShortcut, useCommands } from '@visor/ui/commands/registry';
+import { runShortcut, shortcutFor, useCommands } from '@visor/ui/commands/registry';
 /* oxlint-disable react-doctor/only-export-components -- The open helper sits beside the palette. */
 import { Search } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
+
+import { useAppKeys } from '~/web/phone-host/phone-host';
 
 import type { PaletteDialog as PaletteDialogComponent } from './PaletteContent';
 
@@ -15,6 +17,8 @@ const useShortcuts = (
   setOpen: (open: boolean) => void,
   setTouched: (touched: boolean) => void,
 ) => {
+  const appKeys = useAppKeys();
+
   useCommands([
     {
       id: SHELL_COMMANDS.palette.id,
@@ -30,7 +34,11 @@ const useShortcuts = (
 
   useEffect(() => {
     const listener = (event: KeyboardEvent) => {
-      if (!event.defaultPrevented && runShortcut(event)) event.preventDefault();
+      if (event.defaultPrevented) return;
+
+      const keys = shortcutFor(event)?.keys;
+
+      if ((keys && appKeys(keys)) || runShortcut(event)) event.preventDefault();
     };
 
     const touch = () => {
@@ -45,7 +53,7 @@ const useShortcuts = (
       window.removeEventListener('keydown', listener);
       window.removeEventListener(TOUCH_OPEN, touch);
     };
-  }, [setOpen, setTouched]);
+  }, [appKeys, setOpen, setTouched]);
 };
 
 let paletteImport: Promise<{ default: typeof PaletteDialogComponent }> | undefined;

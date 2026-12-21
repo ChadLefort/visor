@@ -4837,6 +4837,7 @@
     "exit",
     "terminal-harness",
     "foreground",
+    "settings-changed",
     "resize",
     "status",
     "sessions",
@@ -5909,6 +5910,12 @@
       "key": [
         "settings"
       ]
+    },
+    {
+      "event": "settings-changed",
+      "key": [
+        "settings"
+      ]
     }
   ],
   "queryTiming": {
@@ -6835,7 +6842,8 @@
         ],
         "macLabels": [
           "←"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "resize.right",
@@ -6846,7 +6854,8 @@
         ],
         "macLabels": [
           "→"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "resize.minimum",
@@ -6857,7 +6866,8 @@
         ],
         "macLabels": [
           "Home"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "resize.maximum",
@@ -6868,7 +6878,8 @@
         ],
         "macLabels": [
           "End"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "app.palette",
@@ -6879,7 +6890,8 @@
         ],
         "macLabels": [
           "⌘P"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "app.find-files",
@@ -6890,7 +6902,8 @@
         ],
         "macLabels": [
           "⌘O"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "app.search-code",
@@ -6901,7 +6914,8 @@
         ],
         "macLabels": [
           "⇧⌘F"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "app.replace-code",
@@ -6912,7 +6926,8 @@
         ],
         "macLabels": [
           "⇧⌘H"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "app.sidebar",
@@ -6923,7 +6938,8 @@
         ],
         "macLabels": [
           "⌘E"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "app.terminal",
@@ -6936,7 +6952,8 @@
         "macLabels": [
           "⌘T",
           "⌃`"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "app.code-terminal",
@@ -6948,7 +6965,8 @@
         "macLabels": [
           "⌃/"
         ],
-        "page": "code"
+        "page": "code",
+        "hosted": "editor"
       },
       {
         "id": "app.reopen-tab",
@@ -6962,7 +6980,8 @@
           "⇧⌘T",
           "⌃⇧T"
         ],
-        "page": "code"
+        "page": "code",
+        "hosted": "editor"
       },
       {
         "id": "app.filter",
@@ -6974,7 +6993,8 @@
         "macLabels": [
           "⌘F"
         ],
-        "page": "lists"
+        "page": "lists",
+        "hosted": "editor"
       },
       {
         "id": "app.focus",
@@ -6986,7 +7006,8 @@
         "macLabels": [
           "⌘F"
         ],
-        "page": "runs"
+        "page": "runs",
+        "hosted": "editor"
       },
       {
         "id": "app.details",
@@ -6998,7 +7019,8 @@
         "macLabels": [
           "⇧⌘D"
         ],
-        "page": "runs"
+        "page": "runs",
+        "hosted": "editor"
       },
       {
         "id": "app.browser",
@@ -7010,7 +7032,8 @@
         "macLabels": [
           "⌘B"
         ],
-        "page": "runs"
+        "page": "runs",
+        "hosted": "editor"
       },
       {
         "id": "app.diff",
@@ -7022,7 +7045,8 @@
         "macLabels": [
           "⌘G"
         ],
-        "page": "runs"
+        "page": "runs",
+        "hosted": "editor"
       },
       {
         "id": "app.dictate",
@@ -7033,7 +7057,8 @@
         ],
         "macLabels": [
           "⌃⌥⇧⌘D"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "mac.new-chat",
@@ -7044,7 +7069,8 @@
         ],
         "macLabels": [
           "⌥⌘N"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "mac.settings",
@@ -7055,7 +7081,8 @@
         ],
         "macLabels": [
           "⌘,"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "mac.back",
@@ -7066,7 +7093,8 @@
         ],
         "macLabels": [
           "⌘["
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "mac.forward",
@@ -7077,7 +7105,8 @@
         ],
         "macLabels": [
           "⌘]"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "mac.checklist",
@@ -7089,28 +7118,32 @@
         "macLabels": [
           "⇧⌘C"
         ],
-        "page": "runs"
+        "page": "runs",
+        "hosted": "editor"
       },
       {
         "id": "mac.restart-backend",
         "group": "mac",
         "label": "Restart backend",
         "keys": [],
-        "macLabels": []
+        "macLabels": [],
+        "hosted": "app"
       },
       {
         "id": "mac.stop-backend",
         "group": "mac",
         "label": "Stop backend",
         "keys": [],
-        "macLabels": []
+        "macLabels": [],
+        "hosted": "app"
       },
       {
         "id": "mac.start-backend",
         "group": "mac",
         "label": "Start backend",
         "keys": [],
-        "macLabels": []
+        "macLabels": [],
+        "hosted": "app"
       },
       {
         "id": "mac.go-chat",
@@ -7122,7 +7155,8 @@
         "macLabels": [
           "⌘1"
         ],
-        "view": "chat"
+        "view": "chat",
+        "hosted": "app"
       },
       {
         "id": "mac.go-work",
@@ -7134,7 +7168,8 @@
         "macLabels": [
           "⌘3"
         ],
-        "view": "work"
+        "view": "work",
+        "hosted": "app"
       },
       {
         "id": "mac.go-todos",
@@ -7142,7 +7177,8 @@
         "label": "Go to Todos",
         "keys": [],
         "macLabels": [],
-        "view": "todos"
+        "view": "todos",
+        "hosted": "app"
       },
       {
         "id": "mac.go-calendar",
@@ -7150,7 +7186,8 @@
         "label": "Go to Calendar",
         "keys": [],
         "macLabels": [],
-        "view": "calendar"
+        "view": "calendar",
+        "hosted": "app"
       },
       {
         "id": "mac.go-code",
@@ -7162,7 +7199,8 @@
         "macLabels": [
           "⌘5"
         ],
-        "view": "code"
+        "view": "code",
+        "hosted": "app"
       },
       {
         "id": "mac.go-github",
@@ -7174,7 +7212,8 @@
         "macLabels": [
           "⌘6"
         ],
-        "view": "github"
+        "view": "github",
+        "hosted": "app"
       },
       {
         "id": "mac.go-jira",
@@ -7186,7 +7225,8 @@
         "macLabels": [
           "⌘7"
         ],
-        "view": "jira"
+        "view": "jira",
+        "hosted": "app"
       },
       {
         "id": "mac.go-bot",
@@ -7198,7 +7238,8 @@
         "macLabels": [
           "⌘8"
         ],
-        "view": "bot"
+        "view": "bot",
+        "hosted": "app"
       },
       {
         "id": "mac.go-servers",
@@ -7206,7 +7247,8 @@
         "label": "Go to Servers",
         "keys": [],
         "macLabels": [],
-        "view": "servers"
+        "view": "servers",
+        "hosted": "app"
       },
       {
         "id": "mac.go-usage",
@@ -7218,7 +7260,8 @@
         "macLabels": [
           "⌘9"
         ],
-        "view": "usage"
+        "view": "usage",
+        "hosted": "app"
       },
       {
         "id": "panes.split-right",
@@ -7229,7 +7272,8 @@
         ],
         "macLabels": [
           "⌘N"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "panes.split-down",
@@ -7240,7 +7284,8 @@
         ],
         "macLabels": [
           "⇧⌘N"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "panes.close",
@@ -7251,7 +7296,8 @@
         ],
         "macLabels": [
           "⌘D"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "panes.reopen",
@@ -7262,7 +7308,8 @@
         ],
         "macLabels": [
           "⇧⌘T"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "panes.back",
@@ -7273,7 +7320,8 @@
         ],
         "macLabels": [
           "⌥⌘["
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "panes.forward",
@@ -7284,7 +7332,8 @@
         ],
         "macLabels": [
           "⌥⌘]"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "panes.previous",
@@ -7295,7 +7344,8 @@
         ],
         "macLabels": [
           "⌘["
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "panes.next",
@@ -7306,7 +7356,8 @@
         ],
         "macLabels": [
           "⌘]"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "panes.focus-left",
@@ -7317,7 +7368,8 @@
         ],
         "macLabels": [
           "⌥⌘←"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "panes.focus-right",
@@ -7328,7 +7380,8 @@
         ],
         "macLabels": [
           "⌥⌘→"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "panes.focus-up",
@@ -7339,7 +7392,8 @@
         ],
         "macLabels": [
           "⌥⌘↑"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "panes.focus-down",
@@ -7350,7 +7404,8 @@
         ],
         "macLabels": [
           "⌥⌘↓"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "panes.move-left",
@@ -7361,7 +7416,8 @@
         ],
         "macLabels": [
           "⌥⇧⌘←"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "panes.move-right",
@@ -7372,7 +7428,8 @@
         ],
         "macLabels": [
           "⌥⇧⌘→"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "panes.move-up",
@@ -7383,7 +7440,8 @@
         ],
         "macLabels": [
           "⌥⇧⌘↑"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "panes.move-down",
@@ -7394,7 +7452,8 @@
         ],
         "macLabels": [
           "⌥⇧⌘↓"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "panes.grow-left",
@@ -7405,7 +7464,8 @@
         ],
         "macLabels": [
           "⌃⌘←"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "panes.grow-right",
@@ -7416,7 +7476,8 @@
         ],
         "macLabels": [
           "⌃⌘→"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "panes.grow-up",
@@ -7427,7 +7488,8 @@
         ],
         "macLabels": [
           "⌃⌘↑"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "panes.grow-down",
@@ -7438,7 +7500,8 @@
         ],
         "macLabels": [
           "⌃⌘↓"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "panes.tab-1",
@@ -7449,7 +7512,8 @@
         ],
         "macLabels": [
           "⌘1"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "panes.tab-2",
@@ -7460,7 +7524,8 @@
         ],
         "macLabels": [
           "⌘2"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "panes.tab-3",
@@ -7471,7 +7536,8 @@
         ],
         "macLabels": [
           "⌘3"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "panes.tab-4",
@@ -7482,7 +7548,8 @@
         ],
         "macLabels": [
           "⌘4"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "panes.tab-5",
@@ -7493,7 +7560,8 @@
         ],
         "macLabels": [
           "⌘5"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "panes.tab-6",
@@ -7504,7 +7572,8 @@
         ],
         "macLabels": [
           "⌘6"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "panes.tab-7",
@@ -7515,7 +7584,8 @@
         ],
         "macLabels": [
           "⌘7"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "panes.tab-8",
@@ -7526,7 +7596,8 @@
         ],
         "macLabels": [
           "⌘8"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "panes.last-tab",
@@ -7537,7 +7608,8 @@
         ],
         "macLabels": [
           "⌘9"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "panes.maximize",
@@ -7548,7 +7620,8 @@
         ],
         "macLabels": [
           "⇧⌘↵"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "panes.float",
@@ -7559,7 +7632,8 @@
         ],
         "macLabels": [
           "⌥⌘↵"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "panes.even",
@@ -7570,7 +7644,8 @@
         ],
         "macLabels": [
           "⌃⌘="
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "panes.change-content",
@@ -7581,7 +7656,8 @@
         ],
         "macLabels": [
           "⌥⌘R"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "panes.map",
@@ -7592,7 +7668,8 @@
         ],
         "macLabels": [
           "`"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "panes.new-tab",
@@ -7603,14 +7680,16 @@
         ],
         "macLabels": [
           "⌘T"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "panes.rename-tab",
         "group": "panes",
         "label": "Rename tab",
         "keys": [],
-        "macLabels": []
+        "macLabels": [],
+        "hosted": "app"
       },
       {
         "id": "panes.previous-tab",
@@ -7623,7 +7702,8 @@
         "macLabels": [
           "⇧⌘[",
           "⌃⇧⇥"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "panes.next-tab",
@@ -7636,7 +7716,8 @@
         "macLabels": [
           "⇧⌘]",
           "⌃⇥"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "nav.down",
@@ -7647,7 +7728,8 @@
         ],
         "macLabels": [
           "j"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "nav.up",
@@ -7658,7 +7740,8 @@
         ],
         "macLabels": [
           "k"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "nav.left",
@@ -7669,7 +7752,8 @@
         ],
         "macLabels": [
           "h"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "nav.right",
@@ -7680,7 +7764,8 @@
         ],
         "macLabels": [
           "l"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "nav.first",
@@ -7691,7 +7776,8 @@
         ],
         "macLabels": [
           "g g"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "nav.last",
@@ -7702,7 +7788,8 @@
         ],
         "macLabels": [
           "G"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "nav.center",
@@ -7713,7 +7800,8 @@
         ],
         "macLabels": [
           "z z"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "nav.half-down",
@@ -7724,7 +7812,8 @@
         ],
         "macLabels": [
           "⌃D"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "nav.half-up",
@@ -7735,7 +7824,8 @@
         ],
         "macLabels": [
           "⌃U"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "nav.page-down",
@@ -7746,7 +7836,8 @@
         ],
         "macLabels": [
           "⌃F"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "nav.page-up",
@@ -7757,7 +7848,8 @@
         ],
         "macLabels": [
           "⌃B"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "nav.next-section",
@@ -7768,7 +7860,8 @@
         ],
         "macLabels": [
           "}"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "nav.previous-section",
@@ -7779,7 +7872,8 @@
         ],
         "macLabels": [
           "{"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "nav.next-tab",
@@ -7790,7 +7884,8 @@
         ],
         "macLabels": [
           "L"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "nav.previous-tab",
@@ -7801,7 +7896,8 @@
         ],
         "macLabels": [
           "H"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "editor.save",
@@ -7814,7 +7910,8 @@
         "macLabels": [
           "⌃S",
           "⌘S"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "editor.accept-suggestion",
@@ -7826,7 +7923,8 @@
         "macLabels": [
           "⇥"
         ],
-        "page": "code"
+        "page": "code",
+        "hosted": "editor"
       },
       {
         "id": "editor.accept-suggestion-word",
@@ -7838,7 +7936,8 @@
         "macLabels": [
           "⌥→"
         ],
-        "page": "code"
+        "page": "code",
+        "hosted": "editor"
       },
       {
         "id": "nav.pane-left",
@@ -7851,7 +7950,8 @@
         "macLabels": [
           "⌃H",
           "⌃W h"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "nav.pane-right",
@@ -7864,7 +7964,8 @@
         "macLabels": [
           "⌃L",
           "⌃W l"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "nav.pane-down",
@@ -7877,7 +7978,8 @@
         "macLabels": [
           "⌃J",
           "⌃W j"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "nav.pane-up",
@@ -7890,7 +7992,8 @@
         "macLabels": [
           "⌃K",
           "⌃W k"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "nav.pane-other",
@@ -7904,7 +8007,8 @@
           "⌃W w",
           "⌃W ⌃W"
         ],
-        "page": "code"
+        "page": "code",
+        "hosted": "editor"
       },
       {
         "id": "nav.pane-close",
@@ -7918,7 +8022,8 @@
           "⌃W q",
           "⌃W c"
         ],
-        "page": "code"
+        "page": "code",
+        "hosted": "editor"
       },
       {
         "id": "nav.split-right",
@@ -7930,7 +8035,8 @@
         "macLabels": [
           "⌃W v"
         ],
-        "page": "code"
+        "page": "code",
+        "hosted": "editor"
       },
       {
         "id": "nav.split-below",
@@ -7942,7 +8048,8 @@
         "macLabels": [
           "⌃W s"
         ],
-        "page": "code"
+        "page": "code",
+        "hosted": "editor"
       },
       {
         "id": "scroll.line-down",
@@ -7955,7 +8062,8 @@
         "macLabels": [
           "j",
           "⌃E"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "scroll.line-up",
@@ -7968,7 +8076,8 @@
         "macLabels": [
           "k",
           "⌃Y"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "scroll.half-down",
@@ -7979,7 +8088,8 @@
         ],
         "macLabels": [
           "⌃D"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "scroll.half-up",
@@ -7990,7 +8100,8 @@
         ],
         "macLabels": [
           "⌃U"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "scroll.page-down",
@@ -8001,7 +8112,8 @@
         ],
         "macLabels": [
           "⌃F"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "scroll.page-up",
@@ -8012,7 +8124,8 @@
         ],
         "macLabels": [
           "⌃B"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "leader.find-files",
@@ -8026,7 +8139,8 @@
           "Space Space",
           "f f"
         ],
-        "runs": "app.find-files"
+        "runs": "app.find-files",
+        "hosted": "app"
       },
       {
         "id": "leader.search-code",
@@ -8038,7 +8152,8 @@
         "macLabels": [
           "Space /"
         ],
-        "runs": "app.search-code"
+        "runs": "app.search-code",
+        "hosted": "app"
       },
       {
         "id": "leader.palette",
@@ -8052,7 +8167,8 @@
           "Space :",
           "Space o"
         ],
-        "runs": "app.palette"
+        "runs": "app.palette",
+        "hosted": "app"
       },
       {
         "id": "leader.sidebar",
@@ -8064,7 +8180,8 @@
         "macLabels": [
           "Space e"
         ],
-        "runs": "app.sidebar"
+        "runs": "app.sidebar",
+        "hosted": "app"
       },
       {
         "id": "leader.terminal",
@@ -8077,7 +8194,8 @@
           "Space t"
         ],
         "page": "outside-code",
-        "runs": "app.terminal"
+        "runs": "app.terminal",
+        "hosted": "editor"
       },
       {
         "id": "leader.diff",
@@ -8089,7 +8207,8 @@
         "macLabels": [
           "Space g g"
         ],
-        "chain": "Git"
+        "chain": "Git",
+        "hosted": "app"
       },
       {
         "id": "leader.git-history",
@@ -8101,7 +8220,8 @@
         "macLabels": [
           "Space g l"
         ],
-        "chain": "Git"
+        "chain": "Git",
+        "hosted": "app"
       },
       {
         "id": "leader.go-git",
@@ -8113,7 +8233,8 @@
         "macLabels": [
           "Space w g"
         ],
-        "chain": "Windows"
+        "chain": "Windows",
+        "hosted": "app"
       },
       {
         "id": "leader.details",
@@ -8126,7 +8247,8 @@
           "Space d"
         ],
         "page": "runs",
-        "runs": "app.details"
+        "runs": "app.details",
+        "hosted": "editor"
       },
       {
         "id": "leader.browser",
@@ -8139,7 +8261,8 @@
           "Space b"
         ],
         "page": "runs",
-        "runs": "app.browser"
+        "runs": "app.browser",
+        "hosted": "editor"
       },
       {
         "id": "leader.focus",
@@ -8152,7 +8275,8 @@
           "Space z"
         ],
         "page": "runs",
-        "runs": "app.focus"
+        "runs": "app.focus",
+        "hosted": "editor"
       },
       {
         "id": "leader.archive",
@@ -8164,7 +8288,8 @@
         "macLabels": [
           "Space a"
         ],
-        "page": "runs"
+        "page": "runs",
+        "hosted": "editor"
       },
       {
         "id": "leader.filter",
@@ -8177,7 +8302,8 @@
           "Space f"
         ],
         "page": "lists",
-        "runs": "app.filter"
+        "runs": "app.filter",
+        "hosted": "editor"
       },
       {
         "id": "leader.save",
@@ -8190,7 +8316,8 @@
           "Space f s"
         ],
         "page": "code",
-        "chain": "Files"
+        "chain": "Files",
+        "hosted": "editor"
       },
       {
         "id": "leader.split-right",
@@ -8205,7 +8332,8 @@
           "Space w v"
         ],
         "page": "code",
-        "chain": "Windows"
+        "chain": "Windows",
+        "hosted": "editor"
       },
       {
         "id": "leader.split-below",
@@ -8220,7 +8348,8 @@
           "Space w s"
         ],
         "page": "code",
-        "chain": "Windows"
+        "chain": "Windows",
+        "hosted": "editor"
       },
       {
         "id": "leader.close-pane",
@@ -8233,7 +8362,8 @@
           "Space w d"
         ],
         "page": "code",
-        "chain": "Windows"
+        "chain": "Windows",
+        "hosted": "editor"
       },
       {
         "id": "leader.other-pane",
@@ -8246,7 +8376,8 @@
           "Space w w"
         ],
         "page": "code",
-        "chain": "Windows"
+        "chain": "Windows",
+        "hosted": "editor"
       },
       {
         "id": "leader.go-rail",
@@ -8259,7 +8390,8 @@
           "Space w n"
         ],
         "page": "outside-code",
-        "chain": "Windows"
+        "chain": "Windows",
+        "hosted": "editor"
       },
       {
         "id": "leader.go-sidebar",
@@ -8272,7 +8404,8 @@
           "Space w s"
         ],
         "page": "outside-code",
-        "chain": "Windows"
+        "chain": "Windows",
+        "hosted": "editor"
       },
       {
         "id": "leader.go-top-bar",
@@ -8285,7 +8418,8 @@
           "Space w t"
         ],
         "page": "outside-code",
-        "chain": "Windows"
+        "chain": "Windows",
+        "hosted": "editor"
       },
       {
         "id": "leader.go-run-header",
@@ -8298,7 +8432,8 @@
           "Space w l"
         ],
         "page": "outside-code",
-        "chain": "Windows"
+        "chain": "Windows",
+        "hosted": "editor"
       },
       {
         "id": "leader.go-conversation-toolbar",
@@ -8311,7 +8446,8 @@
           "Space w a"
         ],
         "page": "outside-code",
-        "chain": "Windows"
+        "chain": "Windows",
+        "hosted": "editor"
       },
       {
         "id": "leader.go-conversation",
@@ -8324,7 +8460,8 @@
           "Space w c"
         ],
         "page": "outside-code",
-        "chain": "Windows"
+        "chain": "Windows",
+        "hosted": "editor"
       },
       {
         "id": "leader.go-composer",
@@ -8337,7 +8474,8 @@
           "Space w i"
         ],
         "page": "outside-code",
-        "chain": "Windows"
+        "chain": "Windows",
+        "hosted": "editor"
       },
       {
         "id": "leader.go-details",
@@ -8350,7 +8488,8 @@
           "Space w d"
         ],
         "page": "outside-code",
-        "chain": "Windows"
+        "chain": "Windows",
+        "hosted": "editor"
       },
       {
         "id": "leader.code-terminal",
@@ -8363,7 +8502,8 @@
           "Space f t"
         ],
         "page": "code",
-        "chain": "Files"
+        "chain": "Files",
+        "hosted": "editor"
       },
       {
         "id": "leader.run-test",
@@ -8376,7 +8516,8 @@
           "Space t r"
         ],
         "page": "code",
-        "chain": "Tests"
+        "chain": "Tests",
+        "hosted": "editor"
       },
       {
         "id": "leader.run-test-file",
@@ -8389,7 +8530,8 @@
           "Space t t"
         ],
         "page": "code",
-        "chain": "Tests"
+        "chain": "Tests",
+        "hosted": "editor"
       },
       {
         "id": "leader.run-task",
@@ -8402,7 +8544,8 @@
           "Space r t"
         ],
         "page": "code",
-        "chain": "Run"
+        "chain": "Run",
+        "hosted": "editor"
       },
       {
         "id": "leader.file-symbols",
@@ -8415,7 +8558,8 @@
           "Space s s"
         ],
         "page": "code",
-        "chain": "Search"
+        "chain": "Search",
+        "hosted": "editor"
       },
       {
         "id": "leader.project-symbols",
@@ -8428,7 +8572,8 @@
           "Space s S"
         ],
         "page": "code",
-        "chain": "Search"
+        "chain": "Search",
+        "hosted": "editor"
       },
       {
         "id": "leader.replace-code",
@@ -8441,7 +8586,8 @@
           "Space s r"
         ],
         "chain": "Search",
-        "runs": "app.replace-code"
+        "runs": "app.replace-code",
+        "hosted": "app"
       },
       {
         "id": "leader.problems",
@@ -8454,7 +8600,8 @@
           "Space x x"
         ],
         "page": "code",
-        "chain": "Problems"
+        "chain": "Problems",
+        "hosted": "editor"
       },
       {
         "id": "leader.inlay-hints",
@@ -8467,7 +8614,8 @@
           "Space u h"
         ],
         "page": "code",
-        "chain": "Toggles"
+        "chain": "Toggles",
+        "hosted": "editor"
       },
       {
         "id": "leader.comment",
@@ -8480,7 +8628,8 @@
           "Space c c"
         ],
         "page": "code",
-        "chain": "Code"
+        "chain": "Code",
+        "hosted": "editor"
       },
       {
         "id": "leader.code-action",
@@ -8493,7 +8642,8 @@
           "Space c a"
         ],
         "page": "code",
-        "chain": "Code"
+        "chain": "Code",
+        "hosted": "editor"
       },
       {
         "id": "leader.rename",
@@ -8506,7 +8656,8 @@
           "Space c r"
         ],
         "page": "code",
-        "chain": "Code"
+        "chain": "Code",
+        "hosted": "editor"
       },
       {
         "id": "leader.organize-imports",
@@ -8519,7 +8670,8 @@
           "Space c o"
         ],
         "page": "code",
-        "chain": "Code"
+        "chain": "Code",
+        "hosted": "editor"
       },
       {
         "id": "leader.preview",
@@ -8532,7 +8684,8 @@
           "Space c p"
         ],
         "page": "code",
-        "chain": "Code"
+        "chain": "Code",
+        "hosted": "editor"
       },
       {
         "id": "leader.symbol-map",
@@ -8545,7 +8698,8 @@
           "Space c s"
         ],
         "page": "code",
-        "chain": "Code"
+        "chain": "Code",
+        "hosted": "editor"
       },
       {
         "id": "leader.call-hierarchy",
@@ -8558,7 +8712,8 @@
           "Space c h"
         ],
         "page": "code",
-        "chain": "Code"
+        "chain": "Code",
+        "hosted": "editor"
       },
       {
         "id": "leader.restart-language-server",
@@ -8571,7 +8726,8 @@
           "Space c R"
         ],
         "page": "code",
-        "chain": "Code"
+        "chain": "Code",
+        "hosted": "editor"
       },
       {
         "id": "leader.undo-files",
@@ -8584,7 +8740,8 @@
           "Space c u"
         ],
         "page": "code",
-        "chain": "Code"
+        "chain": "Code",
+        "hosted": "editor"
       },
       {
         "id": "leader.comment-file",
@@ -8596,7 +8753,8 @@
         "macLabels": [
           "Space C"
         ],
-        "page": "code"
+        "page": "code",
+        "hosted": "editor"
       },
       {
         "id": "leader.explain",
@@ -8609,7 +8767,8 @@
           "Space a e"
         ],
         "page": "code",
-        "chain": "Ask Visor"
+        "chain": "Ask Visor",
+        "hosted": "editor"
       },
       {
         "id": "leader.fix",
@@ -8622,7 +8781,8 @@
           "Space a f"
         ],
         "page": "code",
-        "chain": "Ask Visor"
+        "chain": "Ask Visor",
+        "hosted": "editor"
       },
       {
         "id": "leader.side-chats",
@@ -8635,7 +8795,8 @@
           "Space a s"
         ],
         "page": "code",
-        "chain": "Ask Visor"
+        "chain": "Ask Visor",
+        "hosted": "editor"
       },
       {
         "id": "leader.close-tab",
@@ -8648,7 +8809,8 @@
           "Space b d"
         ],
         "page": "code",
-        "chain": "Buffers"
+        "chain": "Buffers",
+        "hosted": "editor"
       },
       {
         "id": "leader.other-tab",
@@ -8663,7 +8825,8 @@
           "Space `"
         ],
         "page": "code",
-        "chain": "Buffers"
+        "chain": "Buffers",
+        "hosted": "editor"
       },
       {
         "id": "leader.close-other-tabs",
@@ -8676,7 +8839,8 @@
           "Space b o"
         ],
         "page": "code",
-        "chain": "Buffers"
+        "chain": "Buffers",
+        "hosted": "editor"
       },
       {
         "id": "leader.close-left-tabs",
@@ -8689,7 +8853,8 @@
           "Space b l"
         ],
         "page": "code",
-        "chain": "Buffers"
+        "chain": "Buffers",
+        "hosted": "editor"
       },
       {
         "id": "leader.close-right-tabs",
@@ -8702,7 +8867,8 @@
           "Space b r"
         ],
         "page": "code",
-        "chain": "Buffers"
+        "chain": "Buffers",
+        "hosted": "editor"
       },
       {
         "id": "leader.reopen-tab",
@@ -8715,7 +8881,8 @@
           "Space b u"
         ],
         "page": "code",
-        "chain": "Buffers"
+        "chain": "Buffers",
+        "hosted": "editor"
       },
       {
         "id": "leader.recent-files",
@@ -8728,7 +8895,8 @@
           "Space f r"
         ],
         "page": "code",
-        "chain": "Files"
+        "chain": "Files",
+        "hosted": "editor"
       },
       {
         "id": "leader.new-file",
@@ -8741,7 +8909,8 @@
           "Space f n"
         ],
         "page": "code",
-        "chain": "Files"
+        "chain": "Files",
+        "hosted": "editor"
       },
       {
         "id": "leader.list-tabs",
@@ -8753,7 +8922,8 @@
         "macLabels": [
           "Space ,"
         ],
-        "page": "code"
+        "page": "code",
+        "hosted": "editor"
       },
       {
         "id": "leader.next-tab",
@@ -8765,7 +8935,8 @@
         "macLabels": [
           "Space n"
         ],
-        "page": "code"
+        "page": "code",
+        "hosted": "editor"
       },
       {
         "id": "leader.previous-tab",
@@ -8777,7 +8948,8 @@
         "macLabels": [
           "Space p"
         ],
-        "page": "code"
+        "page": "code",
+        "hosted": "editor"
       },
       {
         "id": "leader.definition",
@@ -8789,7 +8961,8 @@
         "macLabels": [
           "Space D"
         ],
-        "page": "code"
+        "page": "code",
+        "hosted": "editor"
       },
       {
         "id": "leader.references",
@@ -8802,7 +8975,8 @@
           "Space r r"
         ],
         "page": "code",
-        "chain": "Run"
+        "chain": "Run",
+        "hosted": "editor"
       },
       {
         "id": "leader.hover",
@@ -8814,7 +8988,8 @@
         "macLabels": [
           "Space k"
         ],
-        "page": "code"
+        "page": "code",
+        "hosted": "editor"
       },
       {
         "id": "leader.next-error",
@@ -8826,7 +9001,8 @@
         "macLabels": [
           "Space ]"
         ],
-        "page": "code"
+        "page": "code",
+        "hosted": "editor"
       },
       {
         "id": "leader.previous-error",
@@ -8838,7 +9014,8 @@
         "macLabels": [
           "Space ["
         ],
-        "page": "code"
+        "page": "code",
+        "hosted": "editor"
       },
       {
         "id": "leader.send-error",
@@ -8850,7 +9027,8 @@
         "macLabels": [
           "Space E"
         ],
-        "page": "code"
+        "page": "code",
+        "hosted": "editor"
       },
       {
         "id": "leader.word-wrap",
@@ -8863,7 +9041,8 @@
           "Space u w"
         ],
         "page": "code",
-        "chain": "UI"
+        "chain": "UI",
+        "hosted": "editor"
       },
       {
         "id": "leader.relative-numbers",
@@ -8876,7 +9055,8 @@
           "Space u L"
         ],
         "page": "code",
-        "chain": "UI"
+        "chain": "UI",
+        "hosted": "editor"
       },
       {
         "id": "leader.indent-guides",
@@ -8889,7 +9069,8 @@
           "Space u g"
         ],
         "page": "code",
-        "chain": "UI"
+        "chain": "UI",
+        "hosted": "editor"
       },
       {
         "id": "leader.blame",
@@ -8902,7 +9083,8 @@
           "Space g B"
         ],
         "page": "code",
-        "chain": "Git"
+        "chain": "Git",
+        "hosted": "editor"
       },
       {
         "id": "leader.file-diff",
@@ -8915,7 +9097,8 @@
           "Space g D"
         ],
         "page": "code",
-        "chain": "Git"
+        "chain": "Git",
+        "hosted": "editor"
       },
       {
         "id": "leader.show-change",
@@ -8930,7 +9113,8 @@
           "Space g d"
         ],
         "page": "code",
-        "chain": "Changes"
+        "chain": "Changes",
+        "hosted": "editor"
       },
       {
         "id": "leader.revert-change",
@@ -8943,7 +9127,8 @@
           "Space g h r"
         ],
         "page": "code",
-        "chain": "Changes"
+        "chain": "Changes",
+        "hosted": "editor"
       },
       {
         "id": "leader.accept-review",
@@ -8956,7 +9141,8 @@
           "Space a a"
         ],
         "page": "code",
-        "chain": "Review"
+        "chain": "Review",
+        "hosted": "editor"
       },
       {
         "id": "leader.reject-review",
@@ -8969,7 +9155,8 @@
           "Space a r"
         ],
         "page": "code",
-        "chain": "Review"
+        "chain": "Review",
+        "hosted": "editor"
       },
       {
         "id": "leader.accept-all-review",
@@ -8982,7 +9169,8 @@
           "Space a A"
         ],
         "page": "code",
-        "chain": "Review"
+        "chain": "Review",
+        "hosted": "editor"
       },
       {
         "id": "leader.reject-all-review",
@@ -8995,7 +9183,8 @@
           "Space a R"
         ],
         "page": "code",
-        "chain": "Review"
+        "chain": "Review",
+        "hosted": "editor"
       },
       {
         "id": "leader.keys",
@@ -9006,7 +9195,8 @@
         ],
         "macLabels": [
           "Space ?"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "leader.composer",
@@ -9017,7 +9207,8 @@
         ],
         "macLabels": [
           "i"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "leader.back",
@@ -9028,7 +9219,8 @@
         ],
         "macLabels": [
           "⌃O"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "leader.forward",
@@ -9039,7 +9231,8 @@
         ],
         "macLabels": [
           "⌃I"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "scroll.top",
@@ -9050,7 +9243,8 @@
         ],
         "macLabels": [
           "g g"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "scroll.bottom",
@@ -9061,7 +9255,8 @@
         ],
         "macLabels": [
           "G"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "scroll.next-item",
@@ -9072,7 +9267,8 @@
         ],
         "macLabels": [
           "}"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "scroll.previous-item",
@@ -9083,7 +9279,8 @@
         ],
         "macLabels": [
           "{"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "scroll.next-section",
@@ -9094,7 +9291,8 @@
         ],
         "macLabels": [
           "] ]"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "scroll.previous-section",
@@ -9105,7 +9303,8 @@
         ],
         "macLabels": [
           "[ ["
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "list.move-up",
@@ -9116,7 +9315,8 @@
         ],
         "macLabels": [
           "⌥↑"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "list.move-down",
@@ -9127,7 +9327,8 @@
         ],
         "macLabels": [
           "⌥↓"
-        ]
+        ],
+        "hosted": "app"
       },
       {
         "id": "picker.next",
@@ -9140,7 +9341,8 @@
         "macLabels": [
           "⌃N",
           "⌃J"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "picker.previous",
@@ -9153,7 +9355,8 @@
         "macLabels": [
           "⌃P",
           "⌃K"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "picker.close",
@@ -9164,7 +9367,8 @@
         ],
         "macLabels": [
           "⌃C"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "picker.preview-down",
@@ -9175,7 +9379,8 @@
         ],
         "macLabels": [
           "⌃D"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "picker.preview-up",
@@ -9186,7 +9391,8 @@
         ],
         "macLabels": [
           "⌃U"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "picker.toggle-match",
@@ -9197,7 +9403,8 @@
         ],
         "macLabels": [
           "⌥X"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "picker.replace",
@@ -9208,7 +9415,8 @@
         ],
         "macLabels": [
           "⌘↵"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "picker.undo-replace",
@@ -9219,7 +9427,8 @@
         ],
         "macLabels": [
           "⌥U"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "picker.match-case",
@@ -9230,7 +9439,8 @@
         ],
         "macLabels": [
           "⌥C"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "picker.whole-word",
@@ -9241,7 +9451,8 @@
         ],
         "macLabels": [
           "⌥W"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "edit.stop-command",
@@ -9252,7 +9463,8 @@
         ],
         "macLabels": [
           "⌃C"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "edit.send",
@@ -9268,7 +9480,8 @@
           "⌘↵",
           "⌃↵"
         ],
-        "page": "composer"
+        "page": "composer",
+        "hosted": "editor"
       },
       {
         "id": "edit.stash",
@@ -9280,7 +9493,8 @@
         "macLabels": [
           "⌥S"
         ],
-        "page": "composer"
+        "page": "composer",
+        "hosted": "editor"
       },
       {
         "id": "edit.save",
@@ -9294,7 +9508,8 @@
           "⌘↵",
           "⌃↵"
         ],
-        "page": "forms"
+        "page": "forms",
+        "hosted": "editor"
       },
       {
         "id": "edit.bold",
@@ -9305,7 +9520,8 @@
         ],
         "macLabels": [
           "⌘B"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "edit.italic",
@@ -9316,7 +9532,8 @@
         ],
         "macLabels": [
           "⌘I"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "edit.code",
@@ -9327,7 +9544,8 @@
         ],
         "macLabels": [
           "⌘E"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "edit.link",
@@ -9338,7 +9556,8 @@
         ],
         "macLabels": [
           "⇧⌘K"
-        ]
+        ],
+        "hosted": "editor"
       },
       {
         "id": "insert.leave",
@@ -9351,7 +9570,8 @@
         "macLabels": [
           "j j",
           "h h"
-        ]
+        ],
+        "hosted": "editor"
       }
     ],
     "instanceSwitchLimit": 9
@@ -10750,6 +10970,7 @@
       "homeCards",
       "homeUsage",
       "showThinking",
+      "editor",
       "errorReports",
       "memoryBudget",
       "userMemoryBudget",
