@@ -110,16 +110,16 @@ final class ConversationTests: DemoTestCase {
     compose.tap()
     XCTAssertTrue(
       modelChip("Claude Opus 5.5").waitForExistence(timeout: 10), "The chat didn't start on the demo's model")
-    app.typeText("@codex")
+    app.typeText("@astra")
 
-    let option = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '@GPT-5.5 Codex'")).firstMatch
+    let option = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '@GPT-6.3 Astra'")).firstMatch
 
-    XCTAssertTrue(hittable(option), "The mention panel didn't offer GPT-5.5 Codex")
+    XCTAssertTrue(hittable(option), "The mention panel didn't offer GPT-6.3 Astra")
     option.tap()
     app.typeText("review the chamber plan")
     app.buttons["Send"].tap()
     XCTAssertTrue(
-      modelChip("GPT-5.5 Codex").waitForExistence(timeout: 15), "The leading model mention didn't switch the model")
+      modelChip("GPT-6.3 Astra").waitForExistence(timeout: 15), "The leading model mention didn't switch the model")
   }
 
   private func modelChip(_ name: String) -> XCUIElement {

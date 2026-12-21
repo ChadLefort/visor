@@ -44,8 +44,8 @@ const PROVIDERS: { provider: string; models: FauxModelDefinition[] }[] = [
   {
     provider: 'openai-codex',
     models: [
-      { id: 'gpt-5.5-codex', name: 'GPT-5.5 Codex', reasoning: true, contextWindow: 400_000 },
-      { id: 'gpt-5.5-mini', name: 'GPT-5.5 mini', reasoning: true, contextWindow: 400_000 },
+      { id: 'gpt-6.3-astra', name: 'GPT-6.3 Astra', reasoning: true, contextWindow: 272_000 },
+      { id: 'gpt-6-luna', name: 'GPT-6 Luna', reasoning: true, contextWindow: 272_000 },
     ],
   },
   {

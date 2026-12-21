@@ -34,11 +34,11 @@ const CLAUDE_MODELS: readonly TerminalChatModel[] = [
 ];
 
 const CODEX_FALLBACK_MODELS: readonly TerminalChatModel[] = [
-  { id: 'gpt-5.4', label: 'GPT-5.4' },
-  { id: 'gpt-5.3-codex', label: 'GPT-5.3 Codex' },
-  { id: 'gpt-5.2-codex', label: 'GPT-5.2 Codex' },
-  { id: 'o3', label: 'o3' },
-  { id: 'o4-mini', label: 'o4-mini' },
+  { id: 'gpt-6.3-astra', label: 'GPT-6.3 Astra' },
+  { id: 'gpt-6.2-sol', label: 'GPT-6.2 Sol' },
+  { id: 'gpt-6.2-astra', label: 'GPT-6.2 Astra' },
+  { id: 'gpt-6.1-terra', label: 'GPT-6.1 Terra' },
+  { id: 'gpt-6-luna', label: 'GPT-6 Luna' },
 ];
 
 const ANTIGRAVITY_FALLBACK_MODELS: readonly TerminalChatModel[] = [

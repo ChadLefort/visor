@@ -17,8 +17,8 @@ const MODELS: Model[] = [
   { provider: 'anthropic', model: 'claude-opus-5-5', dollarsPerMillion: 2.1, weight: 5 },
   { provider: 'anthropic', model: 'claude-sonnet-5-5', dollarsPerMillion: 1.2, weight: 3 },
   { provider: 'anthropic', model: 'claude-haiku-5-5', dollarsPerMillion: 0.4, weight: 1 },
-  { provider: 'openai-codex', model: 'gpt-5.5-codex', dollarsPerMillion: 1.4, weight: 3 },
-  { provider: 'openai-codex', model: 'gpt-5.5-mini', dollarsPerMillion: 0.3, weight: 1 },
+  { provider: 'openai-codex', model: 'gpt-6.3-astra', dollarsPerMillion: 1.4, weight: 3 },
+  { provider: 'openai-codex', model: 'gpt-6-luna', dollarsPerMillion: 0.3, weight: 1 },
   { provider: 'ollama', model: 'qwen3-coder:30b', dollarsPerMillion: 0, weight: 1 },
 ];
 
