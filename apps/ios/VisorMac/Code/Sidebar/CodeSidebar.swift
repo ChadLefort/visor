@@ -2,9 +2,10 @@ import SwiftUI
 import VisorKit
 
 struct CodeSidebar: View {
+  var session: CodeSession = .focused
+  var area: VimArea = .sidebar
   @Environment(AppModel.self) private var app
   @Environment(\.windowVisibility) private var window
-  private let session = CodeSession.shared
   @State private var editorProblem: String?
   @State private var picked: String?
 
@@ -23,17 +24,17 @@ struct CodeSidebar: View {
         .labelStyle(.iconOnly)
         .buttonStyle(.plain)
         .foregroundStyle(Palette.dim)
-        .help("Collapse all folders")
+        .hint("Collapse all folders")
         .disabled(session.browsing.open.isEmpty)
       }
-      .padding(.horizontal, Space.xs)
+      .padding(.horizontal, SidebarSectionInsets.header)
       .padding(.top, Space.xs)
 
       tree.overlay { ResourceStatus(resource: session.files, failure: "Can't read the files", ghosted: true) }
 
       if let status = session.status { ChangesFooter(status: status) }
     }
-    .padding(.horizontal, Space.sm)
+    .padding(.horizontal, SidebarSectionInsets.pane)
     .alert(
       "Couldn't open the editor",
       isPresented: Binding(get: { editorProblem != nil }, set: { if !$0 { editorProblem = nil } })
@@ -44,34 +45,72 @@ struct CodeSidebar: View {
     }
     .onChange(of: session.editor.active) { if let active = session.editor.active { session.reveal(active) } }
     .task(id: session.directory?.path) {
+      var first = true
+
       while !Task.isCancelled {
-        await session.refresh(app.client)
+        await session.refresh(app.client, force: !first)
+        first = false
 
         do { try await Task.sleep(for: .seconds(15)) } catch { return }
 
         await window.seen()
       }
     }
+    #if DEBUG
+      .onReceive(
+        DistributedNotificationCenter.default().publisher(for: Notification.Name("com.visor.mac.code-tree-click"))
+      ) { note in
+        guard session === CodeSession.focused, let path = note.object as? String else { return }
+
+        if path == "__collapse_all__" {
+          session.collapseAll()
+        } else if let row = session.visibleRows.first(where: { $0.path == path }) {
+          picked = row.path
+          act(row)
+        }
+      }
+      .onReceive(
+        DistributedNotificationCenter.default().publisher(for: Notification.Name("com.visor.mac.code-pick-dir"))
+      ) { note in
+        guard session === CodeSession.focused, let name = note.object as? String,
+          let directory = session.directories.value?.first(where: { $0.name == name })
+        else { return }
+
+        session.pick(directory, client: app.client)
+      }
+    #endif
   }
 
   private var tree: some View {
-    let rows = session.files.value?.rows(session.browsing) ?? []
+    let rows = session.visibleRows
 
-    return List(selection: $picked) {
+    return List(
+      selection: Binding(
+        get: { picked },
+        set: { next in
+          picked = next
+
+          if !VimFocus.shared.keyboardFocused, let next, let row = rows.first(where: { $0.path == next }) {
+            ListRowClick.handleSelection { act(row) }
+          }
+        })
+    ) {
       if session.files.loading, session.directory != nil || session.directories.loading {
         ForEach(Array(GhostSamples.fileRows.enumerated()), id: \.offset) { index, row in
-          CodeTreeRow(row: row, shown: false).ghostRow(index, label: "Loading the files")
+          CodeTreeRow(row: row, shown: false, selected: false, area: area).ghostRow(index, label: "Loading the files")
             .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
             .listRowSeparator(.hidden)
         }
       }
 
       ForEach(rows) { row in
-        CodeTreeRow(row: row, shown: row.path == session.editor.active)
+        CodeTreeRow(row: row, shown: row.path == session.editor.active, selected: row.path == picked, area: area)
           .contentShape(.rect)
           .onTapGesture {
-            picked = row.path
-            act(row)
+            ListRowClick.handleTap {
+              picked = row.path
+              act(row)
+            }
           }
           .accessibilityAddTraits(.isButton)
           .accessibilityAction(.default) { act(row) }
@@ -88,14 +127,23 @@ struct CodeSidebar: View {
           }
           .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
           .listRowSeparator(.hidden)
+          .listRowBackground(Color.clear)
           .tag(row.path)
       }
     }
     .listStyle(.sidebar)
     .scrollContentBackground(.hidden)
+    .scrollEdgeFades()
+    .listSelectionHidden()
     .focusSection()
     .environment(\.defaultMinListRowHeight, 30)
     .environment(\.sidebarRowSize, .small)
+    .onChange(of: VimFocus.shared.focusedArea) { _, focused in
+      if focused == area, picked == nil { picked = session.editor.active ?? rows.first?.path }
+    }
+    .onChange(of: rows.first?.path) { _, first in
+      if VimFocus.shared.focusedArea == area, picked == nil { picked = session.editor.active ?? first }
+    }
     .onKeyPress(.return) { act(on: picked, in: rows) { _ in true } }
     .onKeyPress(.rightArrow) { act(on: picked, in: rows) { $0.kind == .directory && !$0.isOpen } }
     .onKeyPress(.leftArrow) { act(on: picked, in: rows) { $0.kind == .directory && $0.isOpen } }
@@ -110,6 +158,8 @@ struct CodeSidebar: View {
   }
 
   private func act(_ row: FileTree.Row) {
+    CodeLog.info("tree act \(session.sessionLabel) kind=\(row.kind) path=\(row.path)")
+
     if row.kind == .directory {
       DeskMotion.panel { session.toggle(row.path) }
     } else {
@@ -140,6 +190,7 @@ extension GhostSamples {
 }
 
 private struct DirectorySwitcher: View {
+  @Environment(AppModel.self) private var app
   let session: CodeSession
   let openInEditor: () -> Void
   @State private var open = false
@@ -154,8 +205,8 @@ private struct DirectorySwitcher: View {
       open.toggle()
     } label: {
       HStack(spacing: 10) {
-        Image(systemName: "book.closed").font(.system(size: 13)).foregroundStyle(Palette.muted)
-        Text(session.directory?.name ?? "Choose a directory").font(.system(size: 14, weight: .semibold))
+        mark(session.directory)
+        Text(session.directory.map(name) ?? "Choose a directory").font(.system(size: 14, weight: .semibold))
           .foregroundStyle(Palette.text)
           .lineLimit(1)
           .truncationMode(.middle)
@@ -176,20 +227,21 @@ private struct DirectorySwitcher: View {
       .contentShape(.rect)
     }
     .buttonStyle(.plain)
+    .vimKeyboardRing(radius: 14)
     .disabled(directories.isEmpty)
     .help("Open another project or worktree")
-    .popover(isPresented: $open, arrowEdge: .bottom) {
+    .anchoredPopover(isPresented: $open, arrowEdge: .bottom) {
       PopoverPanel(width: PopoverWidth.rich) {
         PopoverHeading("Projects and worktrees")
 
         ForEach(directories) { directory in
           PopoverRow(
-            directory.name, detail: directory.detail, selected: directory.path == session.directory?.path,
+            name(directory), detail: directory.detail, selected: directory.path == session.directory?.path,
             highlighted: keyed == directory.path
           ) {
             pick(directory.path)
           } lead: {
-            Image(systemName: "book.closed").font(.system(size: 13)).foregroundStyle(Palette.muted)
+            mark(directory)
           }
         }
 
@@ -208,13 +260,26 @@ private struct DirectorySwitcher: View {
     }
   }
 
+  @ViewBuilder
+  private func mark(_ directory: CodeDirectory?) -> some View {
+    if let project = app.knownProject(at: directory?.projectPath) {
+      ProjectIcon(project: project, size: 16)
+    } else {
+      Image(systemName: "book.closed").font(.system(size: 13)).foregroundStyle(Palette.muted)
+    }
+  }
+
+  private func name(_ directory: CodeDirectory) -> String {
+    directory.mainCheckout == nil ? app.knownProject(at: directory.path)?.name ?? directory.name : directory.name
+  }
+
   private func pick(_ row: String) {
     open = false
 
     if row == Self.editor {
       openInEditor()
     } else if let directory = session.directories.value?.first(where: { $0.path == row }) {
-      session.pick(directory)
+      session.pick(directory, client: app.client)
     }
   }
 
@@ -230,7 +295,8 @@ private struct DirectorySwitcher: View {
 private struct CodeTreeRow: View {
   let row: FileTree.Row
   let shown: Bool
-  @State private var hovering = false
+  let selected: Bool
+  let area: VimArea
 
   private var tint: Color { FileIcon.tint(row.status, base: Palette.text) }
 
@@ -267,11 +333,7 @@ private struct CodeTreeRow: View {
     }
     .padding(.trailing, Space.sm)
     .frame(height: 30)
-    .background(
-      Palette.text.opacity(shown ? 0.1 : hovering ? 0.06 : 0),
-      in: .rect(cornerRadius: Space.xs)
-    )
-    .onHover { hovering = $0 }
+    .rowHighlight(chosen: shown || selected, focused: selected && VimFocus.shared.showsRing(in: area), radius: Space.sm)
     .help(row.path)
     .accessibilityLabel(row.kind == .directory ? "\(row.name), directory" : row.name)
     .accessibilityValue(row.kind == .directory ? (row.isOpen ? "Expanded" : "Collapsed") : row.status ?? "")

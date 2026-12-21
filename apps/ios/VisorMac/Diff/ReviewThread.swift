@@ -69,13 +69,17 @@ struct ReviewThread: View {
   }
 
   private var replyField: some View {
-    HStack(spacing: Space.xs) {
+    let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+
+    return HStack(spacing: Space.xs) {
       TextField("Reply", text: $draft, axis: .vertical)
         .textFieldStyle(.plain)
         .font(.system(size: 13.5))
         .lineLimit(1...8)
         .focused($typing)
         .onSubmit(send)
+
+      VimFieldBadge(focused: typing)
 
       Button("Send reply", systemImage: "arrow.up", action: send)
         .labelStyle(.iconOnly)
@@ -86,13 +90,15 @@ struct ReviewThread: View {
         .background(Palette.accent, in: .circle)
         .opacity(blank ? 0.4 : 1)
         .disabled(sending || blank)
+        .hint("Send reply")
     }
     .padding(.leading, Space.sm)
     .padding(.trailing, 6)
     .padding(.vertical, 6)
     .frame(minHeight: 36)
-    .background(Color.black.opacity(0.22), in: .rect(cornerRadius: 12))
-    .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Palette.borderSubtle) }
+    .background(Color.black.opacity(0.22), in: shape)
+    .overlay { shape.strokeBorder(Palette.borderSubtle) }
+    .vimFieldChrome(focused: typing, in: shape, multiline: true, badge: nil)
   }
 
   private var blank: Bool { draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }

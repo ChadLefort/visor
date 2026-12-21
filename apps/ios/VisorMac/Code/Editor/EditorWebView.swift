@@ -14,6 +14,7 @@ struct EditorWebView: NSViewRepresentable {
     let configuration = context.coordinator.configuration()
 
     EditorWindowLook.install(context.environment, in: configuration)
+    EditorSettingsSync.install(in: configuration)
 
     let web = WKWebView(frame: .zero, configuration: configuration)
 
@@ -29,6 +30,7 @@ struct EditorWebView: NSViewRepresentable {
 
   func updateNSView(_ web: WKWebView, context: Context) {
     EditorWindowLook.apply(context.environment, to: web)
+    EditorSettingsSync.apply(to: web)
   }
 
   static func dismantleNSView(_ web: WKWebView, coordinator: Coordinator) {

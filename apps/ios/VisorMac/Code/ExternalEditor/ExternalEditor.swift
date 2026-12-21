@@ -20,24 +20,31 @@ enum ExternalEditorKind: String, Codable, CaseIterable, Identifiable {
     }
   }
 
-  var installed: Bool {
+  var app: URL? {
     let workspace = NSWorkspace.shared
 
     return switch self {
-    case .system: true
-    case .vscode: workspace.urlForApplication(withBundleIdentifier: "com.microsoft.VSCode") != nil
-    case .zed: workspace.urlForApplication(withBundleIdentifier: "dev.zed.Zed") != nil
-    case .neovim: URL(string: "multiplexer-links://nvim").flatMap(workspace.urlForApplication(toOpen:)) != nil
+    case .system: workspace.urlForApplication(withBundleIdentifier: "com.apple.finder")
+    case .vscode: workspace.urlForApplication(withBundleIdentifier: "com.microsoft.VSCode")
+    case .zed: workspace.urlForApplication(withBundleIdentifier: "dev.zed.Zed")
+    case .neovim: URL(string: "multiplexer-links://nvim").flatMap(workspace.urlForApplication(toOpen:))
     }
+  }
+
+  var installed: Bool { self == .system || app != nil }
+
+  // oxlint-disable-next-line visor/comments -- Multiplexer Links, not Neovim, handles multiplexer-links://nvim
+  /// Neovim opens through Multiplexer Links, so its app's icon isn't Neovim's and it shows its own mark instead.
+  var appIcon: NSImage? {
+    guard self != .neovim, let app else { return nil }
+
+    return NSWorkspace.shared.icon(forFile: app.path(percentEncoded: false))
   }
 
   fileprivate var tool: URL? {
     switch self {
-    case .vscode:
-      NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.microsoft.VSCode")?
-        .appending(path: "Contents/Resources/app/bin/code")
-    case .zed:
-      NSWorkspace.shared.urlForApplication(withBundleIdentifier: "dev.zed.Zed")?.appending(path: "Contents/MacOS/cli")
+    case .vscode: app?.appending(path: "Contents/Resources/app/bin/code")
+    case .zed: app?.appending(path: "Contents/MacOS/cli")
     case .system, .neovim: nil
     }
   }
@@ -177,6 +184,22 @@ enum ExternalEditor {
   }
 
   static var mark: Image { ExternalEditorPreferences.saved.editor.mark }
+
+  nonisolated static func hostName(_ origin: URL) -> String? {
+    origin.host()?.trimmingCharacters(in: CharacterSet(charactersIn: "[]")).lowercased()
+  }
+
+  // oxlint-disable-next-line visor/comments -- ProcessInfo.hostName blocks on a name lookup that can take seconds
+  /// Loopback names answer without the computer's own name, which takes a blocking lookup to read.
+  nonisolated static func isThisMac(_ origin: URL) -> Bool {
+    guard let name = hostName(origin) else { return false }
+
+    if name == "localhost" || name == "::1" || name.wholeMatch(of: /127(\.\d{1,3}){3}/) != nil { return true }
+
+    let local = ProcessInfo.processInfo.hostName.lowercased().trimmingSuffix(".local")
+
+    return name == local || name == "\(local).local"
+  }
 }
 
 nonisolated private struct EditorTarget: Decodable {
@@ -199,7 +222,7 @@ private struct EditorLaunch {
 
   func run() async throws {
     let preferences = ExternalEditorPreferences.saved
-    let remote = !Self.isThisMac(origin)
+    let remote = !ExternalEditor.isThisMac(origin)
     let ssh = remote ? preferences.ssh(for: origin) : nil
 
     if remote && preferences.editor == .system {
@@ -225,7 +248,7 @@ private struct EditorLaunch {
   private func openSystem() async throws {
     let workspace = NSWorkspace.shared
 
-    guard let finder = workspace.urlForApplication(withBundleIdentifier: "com.apple.finder") else {
+    guard let finder = ExternalEditorKind.system.app else {
       throw EditorProblem("Finder isn't available.")
     }
 
@@ -280,7 +303,7 @@ private struct EditorLaunch {
     var query = [URLQueryItem(name: "path", value: target.file ?? "\(target.project)/")]
 
     if let line = target.line { query.append(URLQueryItem(name: "line", value: String(line))) }
-    if remote, let host = Self.hostName(origin) { query.append(URLQueryItem(name: "host", value: host)) }
+    if remote, let host = ExternalEditor.hostName(origin) { query.append(URLQueryItem(name: "host", value: host)) }
 
     var link = URLComponents(string: "multiplexer-links://nvim")
 
@@ -289,19 +312,6 @@ private struct EditorLaunch {
     guard let url = link?.url, NSWorkspace.shared.open(url) else {
       throw EditorProblem("Neovim opens through Multiplexer Links. Check that it is installed on this Mac.")
     }
-  }
-
-  private static func hostName(_ origin: URL) -> String? {
-    origin.host()?.trimmingCharacters(in: CharacterSet(charactersIn: "[]")).lowercased()
-  }
-
-  private static func isThisMac(_ origin: URL) -> Bool {
-    guard let name = hostName(origin) else { return false }
-
-    let local = ProcessInfo.processInfo.hostName.lowercased().trimmingSuffix(".local")
-
-    return name == "localhost" || name == "::1" || name.wholeMatch(of: /127(\.\d{1,3}){3}/) != nil || name == local
-      || name == "\(local).local"
   }
 
   private static func uriPath(_ path: String) -> String {
@@ -360,7 +370,7 @@ private struct EditorLaunch {
 }
 
 extension String {
-  fileprivate func trimmingSuffix(_ suffix: String) -> String {
+  nonisolated fileprivate func trimmingSuffix(_ suffix: String) -> String {
     hasSuffix(suffix) ? String(dropLast(suffix.count)) : self
   }
 }

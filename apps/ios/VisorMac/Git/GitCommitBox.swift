@@ -5,10 +5,14 @@ struct GitCommitBox: View {
   @Environment(AppModel.self) private var app
   @Bindable var git: GitModel
   let client: VisorClient?
+  @FocusState private var focused: Bool
+  @State private var pickingModel = false
 
   private var model: ModelReference? { git.commitSettings.gitCommitModel }
 
   var body: some View {
+    let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+
     VStack(alignment: .leading, spacing: Space.xs) {
       if let problem = git.commitMessageError ?? git.commitSettings.failure {
         Text(problem).font(.system(size: 12)).foregroundStyle(Palette.red).fixedSize(horizontal: false, vertical: true)
@@ -18,6 +22,7 @@ struct GitCommitBox: View {
         .textFieldStyle(.plain)
         .font(.system(size: 13.5))
         .lineLimit(2...8)
+        .focused($focused)
         .disabled(git.generatingCommitMessage)
         .padding(.horizontal, Space.xxs)
         .padding(.top, Space.xxs)
@@ -31,7 +36,7 @@ struct GitCommitBox: View {
         Button("Ask Visor", systemImage: "bubble.left") { Task { await git.askVisor(.commit, client) } }
           .buttonStyle(ToolbarButtonStyle(iconOnly: true))
           .disabled(git.status.value.map { $0.staged.isEmpty && $0.unstaged.isEmpty } ?? true)
-          .help("Ask Visor to commit")
+          .hint("Ask Visor to commit")
 
         Button("Commit") { Task { await git.run(.commit(git.commitMessage), client) } }
           .buttonStyle(BoardButtonStyle(prominent: true))
@@ -41,9 +46,10 @@ struct GitCommitBox: View {
       }
     }
     .padding(Space.sm)
-    .controlGlass(in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+    .controlGlass(in: shape)
+    .vimFieldChrome(focused: focused, in: shape, multiline: true, badge: .topTrailing)
     .task {
-      async let settings: Void = git.commitSettings.load(client)
+      async let settings: Void = git.commitSettings.load(app.queries)
       async let models: Void = app.catalog.models.isEmpty ? app.catalog.load() : ()
 
       _ = await (settings, models)
@@ -67,35 +73,45 @@ struct GitCommitBox: View {
     }
     .buttonStyle(ToolbarButtonStyle(iconOnly: true))
     .disabled(git.working || (!git.generatingCommitMessage && (git.status.value?.staged.isEmpty ?? true)))
-    .help(git.generatingCommitMessage ? "Stop writing the message" : "Write the message from the staged changes")
-    .accessibilityLabel(git.generatingCommitMessage ? "Cancel commit message generation" : "Generate commit message")
+    .hint(git.generatingCommitMessage ? "Cancel commit message generation" : "Generate commit message")
   }
 
   private var modelMenu: some View {
-    Menu {
-      Button("Default model") { Task { await git.commitSettings.save(client, remove: [.gitCommitModel]) } }
+    ViewThatFits(in: .horizontal) {
+      modelMenu(named: true)
+        .help(
+          model.map { "Commit messages are written by \(name($0))" }
+            ?? "Commit messages are written by the default model")
 
-      Divider()
-
-      ForEach(app.catalog.models) { option in
-        Button(option.shortName) {
-          Task {
-            await git.commitSettings.save(client, now: [.gitCommitModel: .string(ModelReference(option).rawValue)])
-          }
-        }
-      }
-    } label: {
-      ViewThatFits(in: .horizontal) {
-        modelLabel(named: true)
-        modelLabel(named: false)
-      }
+      modelMenu(named: false).hint("Commit message model")
     }
-    .menuStyle(.button)
+  }
+
+  private func modelMenu(named: Bool) -> some View {
+    Button {
+      pickingModel = true
+    } label: {
+      modelLabel(named: named)
+    }
     .buttonStyle(.plain)
-    .menuIndicator(.hidden)
     .disabled(git.working || git.generatingCommitMessage)
-    .help(
-      model.map { "Commit messages are written by \(name($0))" } ?? "Commit messages are written by the default model")
+    .anchoredPopover(isPresented: $pickingModel, arrowEdge: .top) {
+      ModelPopover(
+        title: "Commit message model",
+        context: .defaults,
+        purpose: "For commit messages",
+        current: app.catalog.option(for: model),
+        selectedReference: model,
+        pick: { option in
+          Task {
+            await git.commitSettings.save(app.queries, now: [.gitCommitModel: .string(ModelReference(option).rawValue)])
+          }
+        },
+        unset: ModelUnset(name: "Same as new chats", detail: nil, chosen: model == nil) {
+          Task { await git.commitSettings.save(app.queries, remove: [.gitCommitModel]) }
+        }
+      )
+    }
   }
 
   private func modelLabel(named: Bool) -> some View {
@@ -115,6 +131,6 @@ struct GitCommitBox: View {
   }
 
   private func name(_ model: ModelReference) -> String {
-    app.catalog.models.first { $0.provider == model.provider && $0.id == model.modelId }?.shortName ?? model.modelId
+    app.catalog.option(for: model)?.shortName ?? model.modelId
   }
 }

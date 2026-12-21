@@ -10,22 +10,18 @@ struct RequestChangesButton: View {
   var body: some View {
     Button("Request changes") { asking = true }
       .help("Tell Visor what to change before you approve")
-      .popover(isPresented: $asking, arrowEdge: .bottom) { form }
+      .anchoredPopover(isPresented: $asking, arrowEdge: .bottom) { form }
   }
 
   private var form: some View {
     PopoverPanel(width: PopoverWidth.rich) {
       PopoverHeading("What should change?")
 
-      TextEditor(text: $text)
-        .font(.system(size: 13.5))
-        .scrollContentBackground(.hidden)
-        .focused($focused)
-        .padding(Space.xs)
-        .frame(height: 120)
-        .background(.black.opacity(0.22), in: .rect(cornerRadius: Space.rowRadius))
-        .overlay { RoundedRectangle(cornerRadius: Space.rowRadius).strokeBorder(Palette.text.opacity(0.06)) }
-        .padding(.horizontal, Space.xxs)
+      MarkdownEditor(
+        nil, text: $text, prompt: "What to change, and why", height: .grows(min: 140, max: 320), expands: false,
+        focused: $focused
+      )
+      .padding(.horizontal, Space.xxs)
 
       PopoverNote("Sent to the conversation as a message.")
 

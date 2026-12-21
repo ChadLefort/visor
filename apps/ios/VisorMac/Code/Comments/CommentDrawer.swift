@@ -19,6 +19,7 @@ private struct CommentPanel<Controls: View, Content: View, Footer: View>: View {
           .padding(.vertical, Space.lg)
       }
       .scrollBounceBehavior(.basedOnSize)
+      .scrollEdgeFades()
     } footer: {
       footer
     }
@@ -35,6 +36,7 @@ private struct QuotedLines: View {
         .padding(Space.md)
     }
     .scrollIndicators(.hidden)
+    .scrollEdgeFades(.horizontal)
     .frame(maxWidth: .infinity, alignment: .leading)
     .deskPanel(radius: Space.rowRadius)
   }
@@ -48,13 +50,8 @@ private struct NoteField: View {
 
   var body: some View {
     TextField(prompt, text: $text, axis: .vertical)
-      .textFieldStyle(.plain)
-      .font(.system(size: 13))
       .lineLimit(lines)
-      .padding(.horizontal, Space.md)
-      .padding(.vertical, Space.sm)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .deskPanel(radius: Space.rowRadius)
+      .boardField(multiline: true)
       .accessibilityIdentifier(identifier)
   }
 }
@@ -149,7 +146,7 @@ struct CommentComposer: View {
     }
     .buttonStyle(.plain)
     .accessibilityLabel("Send to")
-    .popover(isPresented: $choosing, arrowEdge: .bottom) {
+    .anchoredPopover(isPresented: $choosing, arrowEdge: .bottom) {
       PopoverPanel(width: PopoverWidth.rich) {
         PopoverHeading("Send to")
 
@@ -193,7 +190,7 @@ struct CommentThreadView: View {
       if let back {
         Button("Back", systemImage: "chevron.backward", action: back)
           .buttonStyle(ToolbarButtonStyle(iconOnly: true))
-          .help("Back to the comments")
+          .hint("Back to the comments")
       }
 
       if let thread { menu(thread) }
@@ -252,6 +249,7 @@ struct CommentThreadView: View {
       }
       .buttonStyle(ToolbarButtonStyle(prominent: true, iconOnly: true))
       .keyboardShortcut(.return, modifiers: .command)
+      .hint("Send reply")
       .disabled(sending || reply.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
     }
   }
@@ -264,6 +262,7 @@ struct CommentThreadView: View {
     .buttonStyle(ToolbarButtonStyle(iconOnly: true))
     .menuIndicator(.hidden)
     .fixedSize()
+    .hint("More")
   }
 }
 
@@ -317,7 +316,7 @@ struct CommentList: View {
       Button("Open", systemImage: "text.bubble") { opened = thread.id }
         .buttonStyle(ToolbarButtonStyle(iconOnly: true))
         .padding(.trailing, Space.sm)
-        .help("Open the thread")
+        .hint("Open the thread")
     }
     .itemActions {
       Button("Show the lines", systemImage: "text.line.first.and.arrowtriangle.forward") {
