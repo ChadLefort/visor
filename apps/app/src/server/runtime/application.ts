@@ -201,6 +201,8 @@ import { createVaultConfigStore } from '~/server/vault/config';
 import { createVaultService } from '~/server/vault/service';
 import { projectRuntime } from '~/server/vms/project-runtime';
 import { createVms } from '~/server/vms/vms';
+import { createPaneHosts } from '~/server/window-panes/hosts';
+import type { WindowPanes } from '~/server/window-panes/tools';
 import type { AdmissionLink, Engine } from '~/server/workflow/engine';
 import { runCommand } from '~/server/workflow/owner-command';
 import { createWorkflow } from '~/server/workflow/runtime';

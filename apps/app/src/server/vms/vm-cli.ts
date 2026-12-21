@@ -3,9 +3,9 @@ import { VmResults } from '@visor/shared/vms/vm-protocol';
 import type { VmAction, VmCommand, VmRequest, VmResult } from '@visor/shared/vms/vm-protocol';
 import * as z from 'zod/mini';
 
+import { capture } from '~/lib/processes/capture';
 import { cliExecutable } from '~/server/cli/executable';
 import { readReply } from '~/server/cli/reply';
-import { capture } from '~/server/processes/capture';
 import { BACKEND_ONLY_ENVIRONMENT } from '~/server/processes/environment';
 
 // oxlint-disable-next-line visor/comments -- devvm builds its base image on first use

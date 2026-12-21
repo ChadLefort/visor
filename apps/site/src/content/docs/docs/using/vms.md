@@ -40,8 +40,7 @@ devvm's own settings apply to every VM Visor makes:
 
 There are four ways to get a VM Visor can use:
 
-- In **Edit project**, choose **Make a VM for this project**. The VM's folder is the project's own directory.
-- In the cron editor, type a name under **Run in a VM** and choose **Make VM**. Visor makes these in its profile's `vms` folder.
+- In the cron editor, type a name under **Run in a VM** and choose **Make VM**. In the Mac app, use **New VM** on the Servers page, where you also pick its network tier, or in a worktree's VM picker. Visor makes these in its profile's `vms` folder.
 - Run `devvm` in any folder. Visor lists every devvm VM, not only the ones it made.
 - Pick **VM** as a worktree's runtime and leave **Its own VM** selected. Visor makes a VM for that worktree and deletes it with the worktree.
 
@@ -83,7 +82,7 @@ Packages are the one thing to watch when a chat works directly in the project's 
 2. Under **Run in a VM**, pick a VM, or make one.
 3. Save.
 
-Several crons can share a VM. The VM keeps running after a run ends, since devvm doesn't stop idle VMs. Stop it with `devvm stop` in its folder.
+Several crons can share a VM. The VM keeps running after a run ends, since devvm doesn't stop idle VMs. Stop it with `devvm stop` in its folder, or from the Mac app's Servers page.
 
 Each run's chat starts in the VM's folder, unless the cron's project is inside it, in which case the chat starts in the project. A cron that was sandboxed before VMs existed refuses commands until you pick a VM for it. Saving other changes to it leaves it sandboxed.
 
@@ -117,11 +116,14 @@ cd ~/development/app
 devvm --parent
 ```
 
-For a VM with a graphical desktop, see [devvm's desktop docs](https://devvm.dev/docs/using/desktop/).
+The Mac app opens VMs from the VM chip on a chat and from the Servers page:
+
+- **Open SSH Terminal** opens a shell in a terminal pane.
+- **Open Desktop** shows the VM's desktop in a pane. It needs devvm's desktop layer, which you add with `devvm layer add desktop` in the VM's folder, and it only works when the Mac app runs on the same computer as the Visor server. See [devvm's desktop docs](https://devvm.dev/docs/using/desktop/).
 
 ## Clone VMs
 
-A VM made with `devvm --clone` works on its own clone of the repository instead of your folder. Visor lists clone VMs too. `devvm clone fetch` brings the clone's branches back to your repository, and nothing reaches your repository until you fetch. See [devvm's clone docs](https://devvm.dev/docs/using/clone/).
+A VM made with `devvm --clone` works on its own clone of the repository instead of your folder. Visor lists clone VMs too. In the Mac app, **Fetch from VM** in the Git drawer brings the clone's branches back to your repository, and nothing reaches your repository until you fetch. See [devvm's clone docs](https://devvm.dev/docs/using/clone/).
 
 ## Git on your Mac
 

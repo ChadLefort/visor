@@ -111,6 +111,7 @@ import { createUploadRoutes } from '~/server/uploads/route';
 import { createUsageHistoryRoutes } from '~/server/usage-history/route';
 import { createVaultRoutes } from '~/server/vault/route';
 import { createVmRoutes } from '~/server/vms/route';
+import { createPaneHostRoutes } from '~/server/window-panes/route';
 import { mermaidScriptResponse } from '~/server/workflow/artifacts';
 import { createTicketRoutes } from '~/server/workflow/route';
 import { createWorkspaceRoutes } from '~/server/workspaces/route';

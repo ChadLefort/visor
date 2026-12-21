@@ -10,7 +10,6 @@ import * as z from 'zod/mini';
 import { capture } from '~/lib/processes/capture';
 import { cliExecutable } from '~/server/cli/executable';
 import { readReply } from '~/server/cli/reply';
-import { capture } from '~/server/processes/capture';
 import { BACKEND_ONLY_ENVIRONMENT } from '~/server/processes/environment';
 import { VM_BUILD_TIMEOUT_MS } from '~/server/vms/vm-cli';
 
