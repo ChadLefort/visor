@@ -4,6 +4,7 @@ import { join } from 'node:path';
 
 import { contains } from '@visor/shared/profile/paths.node';
 import { singleQuote } from '@visor/shared/terminal/shell-quote';
+import { devvmSshConfig } from '@visor/shared/vms/ssh-config.node';
 import { VmSchema } from '@visor/shared/vms/vm-protocol';
 import type { Vm, VmNetwork } from '@visor/shared/vms/vm-protocol';
 import { execa } from 'execa';
@@ -71,9 +72,6 @@ const runDevvm: DevvmRun = async (command, args, options = {}) => {
     detach();
   }
 };
-
-const sshConfig = () =>
-  join(process.env.XDG_DATA_HOME || join(homedir(), '.local/share'), 'devvm', 'ssh_config');
 
 const DevvmListSchema = z.object({
   vms: z.array(
@@ -219,7 +217,7 @@ export const vmExec = async (
     .map((word, index) => (index < 3 ? word : singleQuote(word)))
     .join(' ');
 
-  return run('ssh', ['-F', sshConfig(), '-T', '-o', 'LogLevel=ERROR', vm.name, '--', remote], {
+  return run('ssh', ['-F', devvmSshConfig(), '-T', '-o', 'LogLevel=ERROR', vm.name, '--', remote], {
     stream: !capture,
     heartbeat: true,
     detached,

@@ -1414,7 +1414,7 @@ const createApplicationReads = (
     panels: createPanels(core.integrations, parts.projects.readProjects, settings),
     deploy: core.integrations.deploy,
     installedTools: core.integrations.installedTools,
-    vms: createVms(profilePaths(core.options.config.database).root),
+    vms: core.options.vms ?? createVms(profilePaths(core.options.config.database).root),
     code,
     lspSessions: parts.lspSessions,
     copilot: parts.copilot,

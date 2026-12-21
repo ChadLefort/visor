@@ -19,6 +19,8 @@ import type { SettingsRepository } from '~/server/settings/repository';
 import { createSpeech } from '~/server/speech/speech';
 import type { Terminals } from '~/server/terminals/sessions';
 
+import { createDemoVms } from './vms';
+
 const SEALED_SCREEN = 'This demo starts no shell, so nothing typed here runs.\r\n';
 
 const SEALED_COMMAND = 'This demo runs no commands on this Mac.';
@@ -133,6 +135,7 @@ export const sealedOverrides = ({
   discordGateway: () => sealedDiscord,
   apnsRelayUrl: '',
   desktopBrowsers: createDesktopBrowsers(DESKTOP_ENDPOINT, { admit: async () => false }),
+  vms: createDemoVms(home),
 });
 
 const HELD = [

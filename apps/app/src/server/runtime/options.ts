@@ -42,6 +42,7 @@ import type { SiteHost } from '~/server/sites/mirror';
 import type { Speech } from '~/server/speech/speech';
 import type { Terminals } from '~/server/terminals/sessions';
 import type { KeptUsageRows } from '~/server/usage-history/kept-rows';
+import type { Vms } from '~/server/vms/route';
 import type { RunCommand } from '~/server/workflow/owner-command';
 import type { ManagedCli } from '~/server/workspaces/managed-cli';
 
@@ -108,6 +109,7 @@ export type ApplicationOptions = {
   bitwarden?: string;
   councilInstall?: (worktree: string, signal?: AbortSignal) => Promise<boolean>;
   devices?: Devices;
+  vms?: Vms;
   devServers?: (signal: AbortSignal) => Promise<DevServer[]>;
   trash?: (paths: readonly string[]) => Promise<void>;
   siteHost?: () => SiteHost | undefined;
