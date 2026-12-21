@@ -267,4 +267,4 @@ Setting `DO_NOT_TRACK` or `DISABLE_ERROR_REPORTING` to anything other than empty
 
 The backend reads these variables on startup. On macOS, the desktop app uses [the environment from the last launch](/docs/settings/desktop/#your-shell-environment), so stop or restart the backend to pick up a newly added variable immediately.
 
-Source builds include no Sentry DSN, so reporting shows as unavailable. Set `VISOR_SENTRY_DSN_SERVER`, `VISOR_SENTRY_DSN_WEB` and `VISOR_SENTRY_DSN_IOS` to send reports to your own Sentry project or override release defaults.
+Source builds include no Sentry DSN, so reporting shows as unavailable. Set `VISOR_SENTRY_DSN_SERVER`, `VISOR_SENTRY_DSN_WEB`, `VISOR_SENTRY_DSN_IOS` and `VISOR_SENTRY_DSN_MAC` to send reports to your own Sentry project or override release defaults.

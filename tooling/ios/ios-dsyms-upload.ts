@@ -6,6 +6,7 @@ type Say = (line: string) => void;
 
 export const uploadDsyms = async (
   directory: string,
+  project: 'visor-ios' | 'visor-mac',
   env: NodeJS.ProcessEnv = process.env,
   say: Say = console.log,
 ) => {
@@ -18,7 +19,7 @@ export const uploadDsyms = async (
   if (!existsSync(directory)) return refuse(`${directory} isn't there.`);
 
   try {
-    const run = await sentryCli('visor-ios', env, refuse);
+    const run = await sentryCli(project, env, refuse);
 
     if (!run) return false;
 

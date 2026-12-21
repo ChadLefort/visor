@@ -10,6 +10,8 @@ public struct ReportingTarget: Codable, Sendable, Equatable {
   }
 }
 
+public enum ReportingApp: Sendable { case ios, mac }
+
 public struct ErrorReportsStatus: Decodable, Sendable, Equatable {
   public enum State: OpenEnum, Sendable, Hashable {
     case unavailable, blocked, off, on
@@ -47,17 +49,17 @@ public struct ErrorReportsStatus: Decodable, Sendable, Equatable {
 
   struct Addresses: Decodable, Sendable, Equatable {
     let ios: String?
+    let mac: String?
   }
 
-  public init(state: State, variable: String? = nil, environment: String? = nil, ios: String? = nil) {
-    self.state = state
-    self.variable = variable
-    self.environment = environment
-    self.dsn = ios.map { Addresses(ios: $0) }
-  }
+  public func target(for app: ReportingApp) -> ReportingTarget? {
+    let own =
+      switch app {
+      case .ios: dsn?.ios
+      case .mac: dsn?.mac
+      }
 
-  public var target: ReportingTarget? {
-    guard state == .on, let address = dsn?.ios, let environment else { return nil }
+    guard state == .on, let address = own, let environment else { return nil }
 
     return ReportingTarget(dsn: address, environment: environment)
   }

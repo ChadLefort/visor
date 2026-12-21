@@ -3,6 +3,11 @@ import Sentry
 import VisorKit
 
 enum ErrorReporting {
+  #if os(macOS)
+    private static let app = ReportingApp.mac
+  #else
+    private static let app = ReportingApp.ios
+  #endif
   private static var active: ReportingTarget?
 
   static let serverFailed: VisorClient.ServerFailed = { status, area in
@@ -62,7 +67,7 @@ enum ErrorReporting {
   }
 
   static func apply(_ status: ErrorReportsStatus) {
-    guard let target = status.target else { return stop() }
+    guard let target = status.target(for: app) else { return stop() }
 
     start(target)
   }
@@ -92,7 +97,15 @@ enum ErrorReporting {
       options.enableCaptureFailedRequests = false
       options.enableAppHangTracking = false
       options.enableMetricKit = false
-      options.enableSwizzling = false
+      #if os(macOS)
+        // oxlint-disable-next-line visor/comments -- AppKit ends the app on an uncaught exception with a bare trap
+        // AppKit turns every uncaught exception into the same trap, so without its reason unrelated crashes read as
+        // one. Sentry only sees the reason by swizzling.
+        options.enableUncaughtNSExceptionReporting = true
+        options.enableSwizzling = true
+      #else
+        options.enableSwizzling = false
+      #endif
       options.enableAutoBreadcrumbTracking = false
       options.enableNetworkBreadcrumbs = false
       options.dropScreenCapture()
@@ -122,8 +135,21 @@ enum ErrorReporting {
 
         for exception in event.exceptions ?? [] { exception.value = exception.value.map(ErrorReportScrub.message) }
 
+        dropFolders(from: event)
+
         return event
       }
     }
+  }
+
+  // oxlint-disable-next-line visor/comments -- Sentry names each binary by its full path
+  /// That path holds the account's name when the app is in a home folder.
+  private static func dropFolders(from event: Event) {
+    let name = { (path: String) in URL(filePath: path).lastPathComponent }
+    let traces = (event.exceptions ?? []).map(\.stacktrace) + (event.threads ?? []).map(\.stacktrace)
+
+    for image in event.debugMeta ?? [] { image.codeFile = image.codeFile.map(name) }
+
+    for frame in traces.compactMap(\.self).flatMap(\.frames) { frame.package = frame.package.map(name) }
   }
 }

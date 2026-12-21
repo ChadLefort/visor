@@ -7,17 +7,20 @@ private func status(_ json: String) throws -> ErrorReportsStatus {
   try JSONDecoder().decode(ErrorReportsStatus.self, from: Data(json.utf8))
 }
 
-@Test func sendsOnlyWhenVisorSaysOnAndNamesAnAddress() throws {
+@Test func eachAppSendsToItsOwnAddress() throws {
   let on = try status(
-    #"{"state":"on","release":"visor@1","environment":"production","dsn":{"web":"https://w@o.ingest.sentry.io/1","ios":"https://i@o.ingest.sentry.io/2"}}"#
+    #"{"state":"on","release":"visor@1","environment":"production","dsn":{"ios":"https://i@o.ingest.sentry.io/2","mac":"https://m@o.ingest.sentry.io/3"}}"#
   )
 
-  #expect(on.target == ReportingTarget(dsn: "https://i@o.ingest.sentry.io/2", environment: "production"))
+  #expect(on.target(for: .ios) == ReportingTarget(dsn: "https://i@o.ingest.sentry.io/2", environment: "production"))
+  #expect(on.target(for: .mac) == ReportingTarget(dsn: "https://m@o.ingest.sentry.io/3", environment: "production"))
+}
 
-  let noAddress = try status(
-    #"{"state":"on","release":"visor@1","environment":"production","dsn":{"web":"https://w@o.ingest.sentry.io/1"}}"#)
+@Test func anAppWithNoAddressOfItsOwnSendsNothing() throws {
+  let phoneOnly = try status(
+    #"{"state":"on","release":"visor@1","environment":"production","dsn":{"ios":"https://i@o.ingest.sentry.io/2"}}"#)
 
-  #expect(noAddress.target == nil)
+  #expect(phoneOnly.target(for: .mac) == nil)
 }
 
 @Test(arguments: [
@@ -25,12 +28,13 @@ private func status(_ json: String) throws -> ErrorReportsStatus {
   #"{"state":"something new"}"#,
 ])
 private func staysOffWhenVisorDoesNotSayOn(_ json: String) throws {
-  #expect(try status(json).target == nil)
+  #expect(try status(json).target(for: .ios) == nil)
+  #expect(try status(json).target(for: .mac) == nil)
 }
 
 @Test func keepsUnknownErrorReportStatesForwardCompatible() throws {
   let future = try status(#"{"state":"something new"}"#)
 
   #expect(future.state == .unknown("something new"))
-  #expect(future.target == nil)
+  #expect(future.target(for: .ios) == nil)
 }

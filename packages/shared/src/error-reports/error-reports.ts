@@ -32,7 +32,11 @@ export const ErrorReportsStatusSchema = z.discriminatedUnion('state', [
     state: z.literal('on'),
     release: z.string(),
     environment: z.string(),
-    dsn: z.object({ web: z.optional(z.string()), ios: z.optional(z.string()) }),
+    dsn: z.object({
+      web: z.optional(z.string()),
+      ios: z.optional(z.string()),
+      mac: z.optional(z.string()),
+    }),
   }),
 ]);
 

@@ -26,7 +26,7 @@ export const errorReportsState = (
 } => {
   const { server, ...clients } = sentryAddresses(env, build.release);
 
-  if (!server && !clients.web && !clients.ios) return { status: { state: 'unavailable' } };
+  if (!server && Object.keys(clients).length === 0) return { status: { state: 'unavailable' } };
 
   const variable = blockedBy(env);
 
