@@ -113,8 +113,6 @@
       return (editable ? [view] : []) + view.subviews.flatMap(editors)
     }
 
-    // oxlint-disable-next-line visor/comments -- the sidebar is the window's leftmost 300 points or so
-    /// The list with the most room to scroll in the page, beside the sidebar.
     static func pageList(in window: NSWindow) -> NSScrollView? {
       lists(in: window)
         .filter { list in

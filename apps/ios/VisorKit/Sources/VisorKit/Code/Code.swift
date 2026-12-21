@@ -37,6 +37,63 @@ public struct CodeFile: Decodable, Sendable, Hashable {
   public let text: String?
   /// What a save names, so one made over a newer copy on disk is refused rather than lost.
   public let revision: String?
+  public let unavailable: String?
+  public let large: Bool?
+  public let highlight: CodeHighlight?
+}
+
+public enum CodeSearchMode: String, Sendable, Hashable, CaseIterable {
+  case files
+  case plain
+  case regex
+  case fuzzy
+}
+
+public struct CodeGrepOptions: Sendable, Hashable {
+  public var matchCase: Bool
+  public var wholeWord: Bool
+  public var paths: String
+
+  public init(matchCase: Bool = false, wholeWord: Bool = false, paths: String = "") {
+    self.matchCase = matchCase
+    self.wholeWord = wholeWord
+    self.paths = paths
+  }
+}
+
+public struct CodeLineMatch: Decodable, Sendable, Hashable {
+  public let path: String
+  public let line: Int
+  public let text: String
+  public let ranges: [[Int]]
+}
+
+public enum CodeSearch: Decodable, Sendable, Hashable {
+  case files(files: [CodeTree.Entry], total: Int, line: Int?)
+  case grep(lines: [CodeLineMatch], error: String?, stoppedEarly: Bool)
+
+  private enum Keys: String, CodingKey { case mode, files, total, line, lines, error, stoppedEarly }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: Keys.self)
+    let mode = try container.decode(String.self, forKey: .mode)
+
+    switch mode {
+    case "files":
+      self = .files(
+        files: try container.decode([CodeTree.Entry].self, forKey: .files),
+        total: try container.decode(Int.self, forKey: .total),
+        line: try container.decodeIfPresent(Int.self, forKey: .line))
+    case "grep":
+      self = .grep(
+        lines: try container.decode([CodeLineMatch].self, forKey: .lines),
+        error: try container.decodeIfPresent(String.self, forKey: .error),
+        stoppedEarly: try container.decodeIfPresent(Bool.self, forKey: .stoppedEarly) ?? false)
+    default:
+      throw DecodingError.dataCorruptedError(
+        forKey: .mode, in: container, debugDescription: "Unknown CodeSearch mode \(mode)")
+    }
+  }
 }
 
 public struct CodeHead: Decodable, Sendable, Hashable {
@@ -128,6 +185,28 @@ extension VisorClient {
     return try await get(Self.path("/api/code/search", ["folder": directory, "q": query]), as: Found.self).files?.map(
       \.path)
       ?? []
+  }
+
+  public func codeSearch(
+    in directory: String, mode: CodeSearchMode, query: String, options: CodeGrepOptions = .init()
+  ) async throws -> CodeSearch {
+    var params: [(key: String, value: String)] = [("mode", mode.rawValue), ("folder", directory)]
+
+    if !query.isEmpty { params.append(("q", query)) }
+
+    if mode != .files {
+      let trimmedPaths = options.paths.trimmingCharacters(in: .whitespaces)
+
+      if !trimmedPaths.isEmpty { params.append(("paths", trimmedPaths)) }
+
+      if mode != .fuzzy {
+        if options.matchCase { params.append(("case", "1")) }
+
+        if options.wholeWord { params.append(("word", "1")) }
+      }
+    }
+
+    return try await get(Self.path("/api/code/search", params))
   }
 
   public func highlight(_ request: CodeHighlight.Request) async throws -> CodeHighlight {

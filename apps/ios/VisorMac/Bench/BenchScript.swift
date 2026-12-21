@@ -63,7 +63,6 @@
       return key
     }
 
-    /// The chat's key, opening it only when another one shows.
     func opened(_ title: String) async throws -> String {
       let key = try key(title)
 
@@ -101,7 +100,6 @@
       await travel(list, for: seconds, speed: speed).sample
     }
 
-    /// `scroll`, with how far the list got from where it started.
     private func travel(
       _ list: NSScrollView, for seconds: Double, speed: Double
     ) async -> (

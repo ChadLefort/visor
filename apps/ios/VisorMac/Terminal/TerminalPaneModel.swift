@@ -29,6 +29,7 @@ final class TerminalPaneModel {
   private let agent: Bool
   private var lost: String?
   private var proven: Bool
+  private let vmLabel: String?
   @ObservationIgnored private weak var app: AppModel?
   @ObservationIgnored private var client: VisorClient?
 
@@ -37,16 +38,18 @@ final class TerminalPaneModel {
     shell = .shown(source)
     fontSize = TerminalSettings.defaultFontSize
     proven = false
+    vmLabel = nil
   }
 
   init(
     shell id: String? = nil, in place: PaneShellPlace = .home, fontSize: Double? = nil, agent: Bool = false,
-    proven: Bool? = nil
+    proven: Bool? = nil, vmName: String? = nil
   ) {
     self.agent = agent
     shell = .own(id: id, place: place)
     self.fontSize = fontSize ?? TerminalSettings.defaultFontSize
     self.proven = proven ?? (id != nil)
+    vmLabel = vmName
   }
 
   isolated deinit { session?.stop() }
@@ -62,6 +65,10 @@ final class TerminalPaneModel {
 
   var shellID: String? {
     if case .own(let id, _) = shell { id } else { nil }
+  }
+
+  var vmFolder: String? {
+    if case .own(_, .vm(let folder)) = shell { folder } else { nil }
   }
 
   var ownsShell: Bool {
@@ -91,6 +98,7 @@ final class TerminalPaneModel {
 
     return switch shell {
     case .shown(.rex): "Rex pane"
+    case .own(_, .vm(let folder)): vmLabel ?? folder.split(separator: "/").last.map(String.init) ?? "VM"
     #if DEBUG
       case .shown(.sample): "Sample"
     #endif
@@ -99,7 +107,9 @@ final class TerminalPaneModel {
   }
 
   var subtitle: String? {
-    session?.foreground?.label ?? (session?.directory ?? startingFolder).map(Self.short)
+    if let vmFolder { return "SSH · \(Self.short(vmFolder))" }
+
+    return session?.foreground?.label ?? (session?.directory ?? startingFolder).map(Self.short)
   }
 
   var activity: Activity {
@@ -168,7 +178,11 @@ final class TerminalPaneModel {
     guard case .own(_, let place) = shell, let app else { return }
 
     session?.stop()
-    shell = .own(id: nil, place: folder.map(PaneShellPlace.folder) ?? place)
+
+    let next: PaneShellPlace =
+      if case .vm = place { place } else { folder.map(PaneShellPlace.folder) ?? place }
+
+    shell = .own(id: nil, place: next)
     session = nil
     proven = false
 
@@ -318,6 +332,10 @@ final class TerminalPaneModel {
 
 extension PaneShellPlace {
   fileprivate var folder: String? {
-    if case .folder(let path) = self { path } else { nil }
+    switch self {
+    case .folder(let path): path
+    case .vm(let folder): folder
+    default: nil
+    }
   }
 }

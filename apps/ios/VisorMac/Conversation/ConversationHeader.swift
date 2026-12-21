@@ -8,7 +8,8 @@ struct ConversationHeader: View {
   var body: some View {
     if let ticket = model.ticket {
       let hasLinks =
-        ticket.isChat || !ticket.pulls.isEmpty || external?.jira.available != nil || ticket.source == "jira"
+        ticket.isChat || ticket.runsInVm || !ticket.pulls.isEmpty || external?.jira.available != nil
+        || ticket.source == "jira"
       let hasStages = ticket.kind.hasStages
 
       if hasLinks || hasStages {
@@ -56,6 +57,10 @@ private struct HeaderLinks: View {
 
   private func chips(_ fit: ChipFit) -> some View {
     HStack(spacing: Space.xs) {
+      if model.instance == nil, let vmFolder = ticket.vmFolder {
+        VmChip(folder: vmFolder, compact: fit != .full)
+      }
+
       ForEach(jiraKeys, id: \.self) { key in jiraChip(key, fit: fit) }
 
       if ticket.pulls.count > 1 {

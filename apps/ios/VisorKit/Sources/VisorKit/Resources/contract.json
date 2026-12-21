@@ -10733,6 +10733,19 @@
     },
     "pollMs": 60000
   },
+  "vmNetworks": [
+    "internet",
+    "allowlist",
+    "none"
+  ],
+  "vmActions": [
+    "start",
+    "stop",
+    "restart",
+    "rebuild",
+    "remove",
+    "fetch"
+  ],
   "workspaceRuntimes": [
     "host",
     "container",

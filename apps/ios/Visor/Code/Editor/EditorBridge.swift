@@ -113,11 +113,15 @@ final class EditorBridge {
     tabCall(.openTab, path)
   }
 
-  func opens(_ path: String) async -> Bool {
+  func opens(_ path: String, line: Int? = nil) async -> Bool {
     unavailable = nil
 
+    var input: [String: Any] = ["path": path]
+
+    if let line, line > 0 { input["line"] = line }
+
     do {
-      return try await call(.openTab, ["path": path]) as? Bool != false
+      return try await call(.openTab, input) as? Bool != false
     } catch {
       return false
     }
@@ -129,7 +133,7 @@ final class EditorBridge {
 
   func showFile(_ path: String) { tabCall(.showFile, path) }
 
-  func switchFolder(_ folder: String, file: String?) async -> Bool {
+  func switchFolder(_ folder: String, file: String?, line: Int? = nil) async -> Bool {
     directory = folder
     tabs = []
     active = nil
@@ -144,6 +148,8 @@ final class EditorBridge {
     var input: [String: Any] = ["folder": folder]
 
     if let file { input["file"] = file }
+
+    if let line, line > 0 { input["line"] = line }
 
     do {
       _ = try await call(.openFolder, input)

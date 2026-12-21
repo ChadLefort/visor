@@ -86,6 +86,8 @@ struct Contract: Decodable, Sendable {
   let serverStatuses: [String]
   let containerHealths: [String]
   let beszel: ServerText.Rules
+  let vmNetworks: [String]
+  let vmActions: [String]
   let workspaceRuntimes: [String]
   let ticketKinds: [String: TicketKindRules]
   let chatFilters: [ConversationFilters.Group]

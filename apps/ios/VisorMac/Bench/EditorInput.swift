@@ -25,7 +25,6 @@
       try? await Task.sleep(for: .milliseconds(350))
     }
 
-    /// Clicks the middle of `view`'s `rect`, in its own coordinates.
     func click(_ rect: CGRect, in view: NSView) async {
       let frame = view.convert(rect, to: nil)
 

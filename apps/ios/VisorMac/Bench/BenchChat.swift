@@ -2,18 +2,15 @@
   import AppKit
   import VisorKit
 
-  /// Reading and the details drawer in the open chat.
   extension BenchScript {
     private static let drawer = "conversation.drawer"
 
-    /// Holds k, then j, for a second and a half each, so the transcript ends near where it started.
     func holdLineKeys() async throws -> BenchSample {
       try readTranscript()
 
       return await hold("k", for: 1.5) + hold("j", for: 1.5)
     }
 
-    /// Holds ctrl-u, then ctrl-d, for a second and a half each.
     func holdPageKeys() async throws -> BenchSample {
       try readTranscript()
 
@@ -32,7 +29,6 @@
       return view.subviews.lazy.compactMap(reader).first
     }
 
-    /// Hides the details drawer and shows it again, on its `tab`.
     func toggleDrawer(on tab: ConversationTab) async throws -> BenchSample {
       let defaults = UserDefaults.standard
 
@@ -47,7 +43,6 @@
       return hidden + shown
     }
 
-    /// Back to `title` from Todos, which shows it from the app's cache.
     func backToChat(_ title: String) async throws -> BenchSample {
       let key = try await opened(title)
 

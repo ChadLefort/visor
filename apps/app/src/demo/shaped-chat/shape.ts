@@ -262,8 +262,6 @@ const messageShape = (entry: EntryDraft, message: ModelMessage): EntryShape[] =>
 
 export const chatShape = (entries: readonly EntryDraft[]): ChatShape => ({
   entries: entries.flatMap((entry) => {
-    // oxlint-disable-next-line visor/comments -- the transcript shows a compaction as one line, never its summary
-    // The transcript shows a compaction as one line, without its summary, and leaves context entries out.
     if (entry.kind === CompactionEntry.kind) return [{ kind: 'compaction' as const }];
 
     if (entry.kind === TICKET_CONTEXT_ENTRY || entry.kind === SHELL_CONTEXT_ENTRY) return [];

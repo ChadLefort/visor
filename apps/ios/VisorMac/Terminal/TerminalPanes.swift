@@ -1,6 +1,29 @@
 import VisorKit
 
 extension PaneStore {
+  func openVmTerminal(folder: String, name: String, from source: PaneID? = nil) {
+    let all = workspaces.flatMap(\.panes) + floating.map(\.pane)
+
+    if let existing = all.first(where: { id in
+      if case .terminal(let terminal) = models[id]?.showing { terminal.vmFolder == folder } else { false }
+    }) {
+      focusPane(existing)
+
+      return
+    }
+
+    let anchor =
+      source.flatMap { id in workspaces.contains { $0.panes.contains(id) } ? id : nil } ?? shown.focused
+
+    guard
+      let created = open(.right, beside: anchor, focusing: true)
+        ?? open(.down, beside: anchor, focusing: true)
+        ?? open(along: .right)
+    else { return }
+
+    models[created]?.show(TerminalPaneModel(in: .vm(folder), vmName: name))
+  }
+
   func openTerminal(in pane: PaneID, agent: Bool = false) {
     guard let model = models[pane] else { return }
 

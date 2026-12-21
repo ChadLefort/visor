@@ -35,8 +35,6 @@ final class SidebarSlide {
   @ObservationIgnored private let detailMask = CALayer()
   @ObservationIgnored private var animatedToolbarViewers: [WeakView] = []
   @ObservationIgnored private var lastOpenWidth = CGFloat(SidebarLimits.shared.navigation.default)
-  // oxlint-disable-next-line visor/comments -- set by DrawerWidths, which sizes the details drawer around the folded sidebar
-  /// Hands the drawers the sidebar column's folded width, or nil once it's open again.
   @ObservationIgnored var fold: (Double?) -> Void = { _ in }
 
   private var rail: CGFloat { SidebarPanel.railColumn }

@@ -122,7 +122,6 @@
       return sample
     }
 
-    /// Records every frame while `work` runs.
     func during(_ work: () async -> Void) async -> BenchSample {
       let meter = BenchMeter()
       let flag = BenchFlag()

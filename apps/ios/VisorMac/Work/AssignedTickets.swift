@@ -1,9 +1,6 @@
 import SwiftUI
 import VisorKit
 
-// oxlint-disable-next-line visor/comments -- the server filters the list, not the Mac
-/// Unstarted Jira tickets assigned to the owner in the default board's Building statuses. The list comes from the
-/// dashboard, which leaves out every ticket already on the board; `assigned` is only the read that refreshes it.
 struct AssignedTickets: View {
   @Environment(\.conversationRowMenu) private var menu
   let candidates: [Dashboard.JiraState.Candidate]

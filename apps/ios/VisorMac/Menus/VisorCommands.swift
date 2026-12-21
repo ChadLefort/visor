@@ -46,6 +46,8 @@ struct VisorCommands: Commands {
       let paletteUsesK = keys.sequences("app.palette").first == [KeyChord(mod: true, key: "k")]
 
       item("Command Menu", "app.palette", commands, keyed: !(app.paletteOpen && paletteUsesK))
+      item("Find File", "app.find-files", commands, keyed: commands.onCode)
+      item("Search Code", "app.search-code", commands, keyed: commands.onCode)
       item("Toggle Sidebar", "app.sidebar", commands)
       item(keyboard.focusing ? "Leave Focus" : "Focus Conversation", "app.focus", commands)
       item("Search Conversations", "app.filter", commands)

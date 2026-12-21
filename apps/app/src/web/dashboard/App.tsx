@@ -28,16 +28,16 @@ const useEditorHost = () => {
       (line) => void navigate({ to: '/code', search: (previous) => ({ ...previous, line }) }),
       undefined,
       {
-        folder: (folder, file) =>
+        folder: (folder, file, line) =>
           void navigate({
             to: '/code',
-            search: (previous) => ({ ...previous, folder, file, line: undefined }),
+            search: (previous) => ({ ...previous, folder, file, line }),
             replace: true,
           }),
-        file: (file) =>
+        file: (file, line) =>
           void navigate({
             to: '/code',
-            search: (previous) => ({ ...previous, file, line: undefined }),
+            search: (previous) => ({ ...previous, file, line }),
             replace: true,
           }),
       },

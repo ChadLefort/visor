@@ -7,9 +7,11 @@ import { contains } from '@visor/shared/profile/paths.node';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';
 import { PANE_SHELL_LIMIT, PANE_TERMINAL } from '@visor/shared/terminal/terminals';
 import type { PaneShell, PaneShellPlace, StartPaneShell } from '@visor/shared/terminal/terminals';
+import type { Vm } from '@visor/shared/vms/vm-protocol';
 
 import type { KnownDirectory } from '~/server/code/directories';
 import { directoryOrHome, homeDirectory } from '~/server/runtime/home';
+import { vmSshCommand } from '~/server/vms/ssh';
 
 import type { Terminals } from './sessions';
 
@@ -23,7 +25,7 @@ const SWEEP_EVERY_MS = 5 * 60 * 1000;
 
 type PaneShellTerminals = Pick<Terminals, 'close' | 'shells' | 'folder' | 'foreground'>;
 
-type WaitingShell = { folder: string; since: number };
+type WaitingShell = { folder: string; since: number; command?: string };
 
 type ShellOwner = { host: string; agent: boolean };
 
@@ -31,6 +33,7 @@ type PaneShellOptions = {
   terminals: PaneShellTerminals;
   workingDirectory: (conversation: string) => Promise<string>;
   known: KnownDirectory;
+  listVms?: () => Promise<Vm[]>;
   home?: () => string;
   limit?: number;
   agentLimit?: number;
@@ -41,6 +44,7 @@ type FolderLookup = {
   terminals: PaneShellTerminals;
   workingDirectory: (conversation: string) => Promise<string>;
   known: KnownDirectory;
+  listVms?: () => Promise<Vm[]>;
   home: () => string;
 };
 
@@ -79,7 +83,7 @@ const knownFolder = async (known: KnownDirectory, home: () => string, path: stri
 };
 
 const folderForPlace = async (
-  place: PaneShellPlace,
+  place: Exclude<PaneShellPlace, { kind: 'vm' }>,
   { terminals, workingDirectory, known, home }: FolderLookup,
 ) => {
   switch (place.kind) {
@@ -175,6 +179,7 @@ export const createPaneShells = ({
   terminals,
   workingDirectory,
   known,
+  listVms,
   home = homeDirectory,
   limit = PANE_SHELL_LIMIT,
   agentLimit = PANE_LIMITS.agentShells,
@@ -184,6 +189,7 @@ export const createPaneShells = ({
     terminals,
     workingDirectory,
     known,
+    listVms,
     home,
     waiting: new Map(),
     owners: new Map(),
@@ -205,14 +211,27 @@ export const createPaneShells = ({
 
   return {
     start: async ({ place, host, agent = false }: StartPaneShell) => {
-      const folder = await folderForPlace(place, state);
+      let folder: string;
+      let command: string | undefined;
+
+      if (place.kind === 'vm') {
+        const vm = (await state.listVms?.())?.find((entry) => entry.folder === place.folder);
+
+        if (!vm) return { error: `No VM belongs to ${place.folder}.`, status: 404 as const };
+
+        folder = await directoryOrHome(vm.folder, state.home());
+        command = vmSshCommand(vm.name);
+      } else {
+        folder = await folderForPlace(place, state);
+      }
+
       const error = capacityRefusal(state, openPaneShells(state).length, agent);
 
       if (error) return { error };
 
       const id = `pane-${randomBytes(8).toString('hex')}`;
 
-      state.waiting.set(id, { folder, since: now() });
+      state.waiting.set(id, { folder, since: now(), ...(command ? { command } : {}) });
       state.owners.set(id, { host, agent });
       timer ??= setInterval(sweep, SWEEP_EVERY_MS).unref();
 
@@ -222,5 +241,16 @@ export const createPaneShells = ({
     sweep,
     forget: (id: string) => forgetShell(state, id),
     folder: (id: string) => terminals.folder(id) ?? state.waiting.get(id)?.folder,
+    consumeCommand: (id: string) => {
+      const waiting = state.waiting.get(id);
+
+      if (!waiting?.command) return undefined;
+
+      const { command } = waiting;
+
+      delete waiting.command;
+
+      return command;
+    },
   };
 };

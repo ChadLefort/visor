@@ -215,6 +215,20 @@ struct RunDetails: View {
           .foregroundStyle(Palette.text)
       }
     }
+
+    if ticket.runsInVm {
+      Fact("VM") {
+        if ticket.isChat, ticket.workspace == nil, model.instance == nil {
+          VmPicker(selected: ticket.vm) { folder in
+            model.setRuntime(.vm, vm: folder)
+          }
+        } else if let folder = ticket.vmFolder {
+          Text(folder.split(separator: "/").last.map(String.init) ?? folder)
+            .font(.mono(12))
+            .foregroundStyle(Palette.text)
+        }
+      }
+    }
   }
 
   private func ticketKey(_ key: String) -> some View {

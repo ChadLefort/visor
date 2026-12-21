@@ -4,8 +4,8 @@ import VisorKit
 extension KeyCommands {
   func placeAction(_ id: String) -> KeyCommand? {
     switch id {
-    case "app.find-files": code(.findFiles)
-    case "app.search-code": code(.search)
+    case "app.find-files": finder(.files)
+    case "app.search-code": finder(.grep)
     case "app.replace-code": code(.replace)
     case "app.terminal": terminal
     case "leader.go-top-bar": row(.topBar)
@@ -19,6 +19,15 @@ extension KeyCommands {
     let docked = PaneStore.shared.docked
 
     return docked.isPage && app.place(in: docked) == .code
+  }
+
+  func finder(_ kind: CodeFinderState.PickerKind) -> KeyCommand {
+    KeyCommand(
+      doing: .run {
+        app.paletteOpen = false
+        keyboard.guideOpen = false
+        CodeFinderState.shared.toggle(kind)
+      }, enabled: onCode)
   }
 
   func code(_ command: EditorCommand) -> KeyCommand {

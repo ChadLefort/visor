@@ -476,11 +476,11 @@ const useCodeBrowser = (
 
   useFileOpener(directory, setPane, panes.showFile, props.stepHistory);
 
-  const open = (path: string) => {
+  const open = (path: string, line?: number) => {
     setPane('code');
 
-    if (path !== (panes.split ? file : search.file)) {
-      panes.showFile(path);
+    if (line !== undefined || path !== (panes.split ? file : search.file)) {
+      panes.showFile(path, line);
 
       return;
     }

@@ -25,7 +25,6 @@
       return sample
     }
 
-    /// Moves the focus to the other pane and back, twice.
     func focusPanes() async throws -> BenchSample {
       try await splitOnce()
 
@@ -90,6 +89,23 @@
         act: {
           CodeSession.focused.editor.openTab(path)
         })
+    }
+
+    func findFile() async throws -> BenchSample {
+      _ = try await codeFiles()
+
+      let openSample = try await frames.timed(
+        "Find file didn't take the keys.",
+        until: { [window] in CodeFinderState.shared.open == .files && window.firstResponder is NSTextView },
+        act: { CodeFinderState.shared.show(.files) })
+
+      let typeSample = try await press("app.ts")
+
+      CodeFinderState.shared.close()
+      try await frames.until("Find file stayed open.") { !CodeFinderState.shared.isOpen }
+      try await rest(0.3)
+
+      return openSample + typeSample
     }
   }
 #endif

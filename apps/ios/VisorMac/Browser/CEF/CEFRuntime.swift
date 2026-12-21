@@ -18,7 +18,6 @@ struct VisorCEFCallbacks {
   var onBeforeClose: (@convention(c) (UnsafeMutableRawPointer?) -> Void)?
 }
 
-// Lazy loader and lifetime owner for the bundled Chromium Embedded Framework bridge.
 // Never loads CEF at app launch; dlopen + cef_initialize run only when the first browser opens.
 final class CEFRuntime {
   static let shared = CEFRuntime()

@@ -123,7 +123,7 @@ final class KeyMonitor {
     guard Keyboard.shared.focusing, event.keyCode == 53, pressed.isEmpty,
       event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty, let window = event.window,
       !Self.isPopover(window), window.attachedSheet == nil, commands?.app.paletteOpen != true,
-      !Keyboard.shared.guideOpen
+      !CodeFinderState.shared.isOpen, !Keyboard.shared.guideOpen
     else { return false }
 
     if commands?.conversationKeys?.dismissChecklist() != true { Keyboard.shared.focus(false) }
@@ -137,7 +137,8 @@ final class KeyMonitor {
     else { return nil }
 
     let clearOverlay =
-      !commands.app.paletteOpen && !commands.keyboard.guideOpen && !PictureLightbox.shared.isOpen
+      !commands.app.paletteOpen && !CodeFinderState.shared.isOpen && !commands.keyboard.guideOpen
+      && !PictureLightbox.shared.isOpen
       && commands.app.compose == nil && PaneStore.shared.closing == nil && window.attachedSheet == nil
       && window.childWindows?.contains(where: \.isVisible) != true
     let blockedPlain =
@@ -462,7 +463,8 @@ final class KeyMonitor {
   private func canPaneMove(from window: NSWindow?) -> Bool {
     guard let window, PaneWindows.shared.isMain(window), window.attachedSheet == nil,
       window.childWindows?.contains(where: \.isVisible) != true, commands?.app.paletteOpen == false,
-      commands?.keyboard.guideOpen == false, !PictureLightbox.shared.isOpen, commands?.app.compose == nil,
+      !CodeFinderState.shared.isOpen, commands?.keyboard.guideOpen == false, !PictureLightbox.shared.isOpen,
+      commands?.app.compose == nil,
       !PaneMap.shared.open, PaneStore.shared.closing == nil
     else { return false }
 
@@ -474,7 +476,8 @@ final class KeyMonitor {
       let window = event.window, PaneWindows.shared.holdsPanes(window), window.attachedSheet == nil,
       window.childWindows?.contains(where: \.isVisible) != true,
       !event.modifierFlags.contains(.command), commands?.app.paletteOpen == false,
-      commands?.keyboard.guideOpen == false, !PictureLightbox.shared.isOpen, commands?.app.compose == nil,
+      !CodeFinderState.shared.isOpen, commands?.keyboard.guideOpen == false, !PictureLightbox.shared.isOpen,
+      commands?.app.compose == nil,
       !PaneMap.shared.open, PaneStore.shared.closing == nil
     else { return false }
 

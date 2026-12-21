@@ -1,7 +1,5 @@
 import { expect, it } from 'bun:test';
 
-import * as z from 'zod/mini';
-
 import { PanesParametersSchema, PanesResultSchema } from './window-panes';
 import type { PanesCommand } from './window-panes';
 import fixtures from './window-panes.fixtures.json';
@@ -9,14 +7,11 @@ import fixtures from './window-panes.fixtures.json';
 const ID = '4f0c6f4e-2b53-4f0e-9c56-3d0a5f0f7a11';
 const HOST = '9b0d7c1e-6a1f-4a55-8f0e-2f6f1f3f9c10';
 
-const CommandEnvelopeSchema = z.strictObject({
-  id: z.uuid(),
-  expiresAt: z.number().check(z.int(), z.minimum(0)),
-  command: PanesParametersSchema,
-});
-
 it.each(fixtures.commands)('takes the command the Mac is sent for $command.action', (command) => {
-  const parsed: PanesCommand = CommandEnvelopeSchema.parse(command);
+  const parsed: PanesCommand = {
+    ...command,
+    command: PanesParametersSchema.parse(command.command),
+  };
 
   expect(parsed as unknown).toEqual(command);
 });

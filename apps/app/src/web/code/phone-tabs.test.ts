@@ -29,20 +29,22 @@ test("the app's picks reach the tabs while they're up, and nothing after", () =>
   const { tabs, methods } = phoneTabs(recordingPhone().host);
 
   const letGo = tabs.handle({
-    open: (path) => done.push(`open ${path}`),
+    open: (path, line) => done.push(line ? `open ${path}:${line}` : `open ${path}`),
     close: (path) => done.push(`close ${path}`),
     closeOthers: (path) => done.push(`others ${path}`),
   });
 
   methods.openTab({ path: 'src/a.ts' });
+  methods.openTab({ path: 'src/a.ts', line: 42 });
   methods.closeTab({ path: 'src/b.ts' });
   methods.closeOtherTabs({ path: 'src/a.ts' });
   expect(() => methods.openTab({ path: '' })).toThrow();
+  expect(() => methods.openTab({ path: 'src/a.ts', line: 0 })).toThrow();
   expect(() => methods.closeTab('src/a.ts')).toThrow();
   letGo();
   methods.openTab({ path: 'src/c.ts' });
 
-  expect(done).toEqual(['open src/a.ts', 'close src/b.ts', 'others src/a.ts']);
+  expect(done).toEqual(['open src/a.ts', 'open src/a.ts:42', 'close src/b.ts', 'others src/a.ts']);
 });
 
 test('two pages keep their own tabs', () => {

@@ -147,7 +147,6 @@ private struct RexNestedPaneBox: View {
   }
 }
 
-/// Shown only while the window isn't live, so a healthy Rex window is all terminal.
 private struct RexPaneTrouble: View {
   let state: RexWindowPaneModel.ConnectionState
 

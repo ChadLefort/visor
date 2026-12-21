@@ -7,15 +7,15 @@ import { PhoneInputs } from './phone-protocol';
 
 export const phoneTabs = (
   { report }: Pick<PhoneHost, 'report'>,
-  openFile?: (path: string) => void,
+  openFile?: (path: string, line?: number) => void,
 ) => {
   const actions = held<TabActions>();
 
-  const open = (path: string) => {
+  const open = (path: string, line?: number) => {
     const tabs = actions.get();
 
-    if (tabs) tabs.open(path);
-    else openFile?.(path);
+    if (tabs) tabs.open(path, line);
+    else openFile?.(path, line);
 
     return Boolean(tabs ?? openFile);
   };
@@ -27,7 +27,11 @@ export const phoneTabs = (
   };
 
   const methods = {
-    openTab: (input: unknown) => open(PhoneInputs.openTab.parse(input).path),
+    openTab: (input: unknown) => {
+      const { path, line } = PhoneInputs.openTab.parse(input);
+
+      return open(path, line);
+    },
     closeTab: (input: unknown) => actions.get()?.close(PhoneInputs.closeTab.parse(input).path),
     closeOtherTabs: (input: unknown) =>
       actions.get()?.closeOthers(PhoneInputs.closeOtherTabs.parse(input).path),

@@ -135,6 +135,7 @@ const STEPS: Record<string, { suite: Suite; settles?: true; hitch?: number; wall
   'pane focus': { suite: 'panes', settles: true, hitch: 200, wall: 200 },
   'code open file': { suite: 'code', settles: true, hitch: 200, wall: 150 },
   'code tab switch': { suite: 'code', settles: true, hitch: 200, wall: 150 },
+  'code find file': { suite: 'code' },
   'busy scroll heavy chat': { suite: 'busy' },
   'busy typing': { suite: 'busy', wall: 150 },
   'busy divider drag': { suite: 'busy', hitch: 950 },

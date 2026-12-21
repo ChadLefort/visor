@@ -14,7 +14,15 @@ struct ServerDetailView: View {
 
 private struct ServersBoard: View {
   private enum Mode: String, CaseIterable {
-    case systems, containers
+    case systems, containers, vms
+
+    var title: String {
+      switch self {
+      case .systems: "Systems"
+      case .containers: "Containers"
+      case .vms: "VMs"
+      }
+    }
   }
 
   @Environment(AppModel.self) private var app
@@ -36,6 +44,7 @@ private struct ServersBoard: View {
       switch mode {
       case .systems: systems
       case .containers: containers
+      case .vms: VmsSection()
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -50,7 +59,7 @@ private struct ServersBoard: View {
       PageGap(flexible: true)
 
       PageTool {
-        DeskSegments(label: "View", selection: $mode, choices: Mode.allCases.map { ($0, $0.rawValue.capitalized) })
+        DeskSegments(label: "View", selection: $mode, choices: Mode.allCases.map { ($0, $0.title) })
       }
 
       if mode == .systems && !detailShown {
@@ -98,6 +107,7 @@ private struct ServersBoard: View {
     switch mode {
     case .systems: feed.overview(app).map { ServersReadLine($0).line }
     case .containers: feed.fleet(app).value.map { ServersReadLine($0).line }
+    case .vms: app.queries[VmsService.list].value.map { VmsSection.note($0) }
     }
   }
 

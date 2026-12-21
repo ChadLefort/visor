@@ -138,8 +138,6 @@ struct TodosView: View {
 
   private static func counting(_ count: Int) -> String { count == 1 ? "todo" : "todos" }
 
-  // oxlint-disable-next-line visor/comments -- what a list is to the reorder
-  /// The rows of one list, which they reorder within, as an upcoming day's do.
   private func rows(_ todos: [OwnerTodo], lists: TodoLists, sortable: Bool = true) -> some View {
     ForEach(todos) { todo in row(todo, lists: lists, list: sortable ? todos.map(\.id) : nil) }
   }

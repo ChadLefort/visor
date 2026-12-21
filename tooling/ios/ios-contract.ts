@@ -419,6 +419,7 @@ import {
 import { MCP_TOOL_NAME, TOOL_CATALOG } from '@visor/shared/tools/tool-catalog';
 import type { ToolMetadata } from '@visor/shared/tools/tool-catalog';
 import { PROMPT_KEYS, PROMPT_MODES } from '@visor/shared/vim/prompt-vim';
+import { VM_ACTIONS, VmNetworkSchema } from '@visor/shared/vms/vm-protocol';
 import {
   ADD_RUN,
   CRON_THINKING_LEVEL,
@@ -1315,6 +1316,8 @@ export const iosContract = () =>
       backendRestart: { ...BACKEND_RESTART, words: BACKEND_RESTART_WORDS },
       ...chatsContract(),
       ...serversContract(),
+      vmNetworks: VmNetworkSchema.options,
+      vmActions: [...VM_ACTIONS],
       workspaceRuntimes: WorkspaceRuntimeSchema.options,
       workflowModes: SETTINGS.workflowDefaultMode.schema.options,
       shippedWorkflows: shippedWorkflows(),

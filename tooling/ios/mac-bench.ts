@@ -148,8 +148,6 @@ const windowSize = () => {
 
 type Launch = { run: Run; scratch: string; fresh: string; window: string; bundle: string };
 
-// oxlint-disable-next-line visor/comments -- the editor check clicks and types, so it takes the front, then gives it back
-// The editor check takes the keys to click and type as a person does, and gives the front back to whichever app had it.
 const served = async (scenario: string, scratch: string, out: string, exited: Promise<unknown>) => {
   if (scenario !== 'editor') return;
 

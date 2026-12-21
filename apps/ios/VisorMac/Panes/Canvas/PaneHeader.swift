@@ -179,8 +179,6 @@ extension AppModel {
 
   func pages(in pane: PaneModel) -> [Route] { pane.navigation.paths[place(in: pane)] ?? [] }
 
-  // oxlint-disable-next-line visor/comments -- the sidebar opens a conversation as the only page over its place
-  /// A conversation opened from the sidebar sits alone over its place, with no way back, as in the one-page window.
   func poppable(_ pane: PaneModel) -> Bool {
     let pages = pages(in: pane)
 

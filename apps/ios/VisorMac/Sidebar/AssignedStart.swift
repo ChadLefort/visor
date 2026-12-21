@@ -14,7 +14,7 @@ struct AssignedStart: View {
         .menuStyle(.button)
         .menuIndicator(.hidden)
         .fixedSize()
-        .hint(runtime == .host ? "Workspace runtime: Host" : "Workspace runtime: Dev container")
+        .hint("Workspace runtime: \(runtime.title)")
 
       Button("Start \(candidate.key)", systemImage: "play") {
         Task {

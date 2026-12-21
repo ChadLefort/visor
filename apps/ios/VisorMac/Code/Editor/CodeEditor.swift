@@ -186,7 +186,7 @@ private struct CodeEditor: View {
       }
       .overlay {
         if unpicked {
-          PickFile(shortcut: shortcut(.findFiles)) { editor.run(.findFiles) }
+          PickFile(shortcut: shortcut(.findFiles)) { CodeFinderState.shared.show(.files) }
         } else if let unreadable {
           CannotPreview(file: unreadable, finder: showsFinder(client)) {
             openInEditor(unreadable.path)
@@ -229,9 +229,9 @@ private struct CodeEditor: View {
   }
 
   @PageToolsBuilder private func tools(_ editor: EditorBridge) -> some PageTools {
-    PageTool { tool(.findFiles, editor) }
+    PageTool { finderTool(.files, command: .findFiles) }
 
-    PageTool { tool(.search, editor) }
+    PageTool { finderTool(.grep, command: .search) }
 
     if !editor.threads.isEmpty {
       PageTool {
@@ -251,11 +251,11 @@ private struct CodeEditor: View {
     return action.flatMap { KeyBindings(app.dashboard).keys($0).first }.map(KeyAction.label)
   }
 
-  private func tool(_ command: EditorCommand, _ editor: EditorBridge) -> some View {
+  private func finderTool(_ kind: CodeFinderState.PickerKind, command: EditorCommand) -> some View {
     let hint = shortcut(command)
 
     return Button {
-      editor.run(command)
+      CodeFinderState.shared.toggle(kind)
     } label: {
       Label {
         HStack(spacing: 6) {

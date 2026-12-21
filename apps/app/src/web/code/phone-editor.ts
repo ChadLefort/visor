@@ -13,7 +13,10 @@ export const phoneEditor = (
   client: QueryClient,
   reveal: (line: number) => void,
   host: PhoneHost = createPhoneHost(globalThis),
-  open?: { folder: (folder: string, file?: string) => void; file: (path: string) => void },
+  open?: {
+    folder: (folder: string, file?: string, line?: number) => void;
+    file: (path: string, line?: number) => void;
+  },
 ) => {
   const { tabs, methods } = phoneTabs(host, open?.file);
 
@@ -30,9 +33,9 @@ export const phoneEditor = (
     ...phoneCommentMethods(client, ({ line }) => reveal(line)),
     ...methods,
     openFolder: (input: unknown) => {
-      const { folder, file } = PhoneInputs.openFolder.parse(input);
+      const { folder, file, line } = PhoneInputs.openFolder.parse(input);
 
-      open?.folder(folder, file);
+      open?.folder(folder, file, line);
     },
   };
 

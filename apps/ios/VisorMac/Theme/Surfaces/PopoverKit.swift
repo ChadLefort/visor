@@ -375,28 +375,26 @@ extension View {
 // oxlint-disable-next-line visor/comments -- a transient NSPopover closes on the mouse-down outside it, then the anchor's action reopens it on that click's mouse-up
 private struct ClickClosesPopover: ViewModifier {
   @Binding var isPresented: Bool
-  @State private var closing: (number: Int, time: TimeInterval)?
+  @State private var gate = PopoverClickGate()
 
   func body(content: Content) -> some View {
     content.onChange(of: isPresented) { _, shown in
-      guard let event = NSApp.currentEvent, [.leftMouseDown, .leftMouseUp].contains(event.type) else {
-        closing = nil
-        return
-      }
+      let event = NSApp.currentEvent
+      let kind: PopoverClickGate.EventKind =
+        switch event?.type {
+        case .leftMouseDown: .leftMouseDown
+        case .leftMouseUp: .leftMouseUp
+        default: .other
+        }
 
-      if !shown {
-        closing = event.type == .leftMouseDown ? (event.eventNumber, event.timestamp) : nil
-      } else {
-        let sameClick =
-          closing.map {
-            event.type == .leftMouseUp
-              && ($0.number != 0
-                ? $0.number == event.eventNumber
-                : event.eventNumber == 0 && event.timestamp - $0.time < NSEvent.doubleClickInterval)
-          } ?? false
-
-        closing = nil
-        if sameClick { isPresented = false }
+      if gate.shouldCancelReopen(
+        shown: shown,
+        event: kind,
+        eventNumber: event?.eventNumber ?? 0,
+        timestamp: event?.timestamp ?? 0,
+        doubleClickInterval: NSEvent.doubleClickInterval
+      ) {
+        isPresented = false
       }
     }
   }

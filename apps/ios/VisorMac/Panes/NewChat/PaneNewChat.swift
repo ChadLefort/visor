@@ -16,8 +16,6 @@ struct PaneNewChat: View {
     }
     .padding(Space.lg)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    // oxlint-disable-next-line visor/comments -- NewChatComposer takes the keys when AppModel.compose is set
-    // The composer takes the keys, and a project, from the app's request, which only the focused pane's one answers.
     .task(id: focused) {
       guard focused, let request = model.composing else { return }
 

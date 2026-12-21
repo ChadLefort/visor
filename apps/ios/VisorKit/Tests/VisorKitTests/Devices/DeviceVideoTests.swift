@@ -56,10 +56,13 @@ struct DeviceVideoTests {
     #expect(framed.frames == 1)
   }
 
-  @Test func splitsAnnexBIntoUnitsAtEitherStartCode() {
-    let stream = Data([0, 0, 0, 1, 0x67, 1, 2, 0, 0, 1, 0x68, 3, 0, 0, 0, 1, 0x65, 4, 5, 6])
+  @Test func showsAnEmulatorFrameWithThreeByteStartCodes() {
+    var video = DeviceVideo(platform: .android)
+    let start = Data([0, 0, 1])
+    let read = Self.shown(video.read(start + Self.sps + start + Self.pps + start + Self.slice))
 
-    #expect(DeviceVideo.nalUnits(stream) == [Data([0x67, 1, 2]), Data([0x68, 3]), Data([0x65, 4, 5, 6])])
+    #expect(read.size == CGSize(width: 64, height: 48))
+    #expect(read.frames == 1)
   }
 
   @Test func waitsForParameterSetsBeforeFrames() {

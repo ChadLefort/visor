@@ -35,6 +35,7 @@ import type { TerminalChatService } from '~/server/terminal-chat/service';
 import type { AgentLauncher } from '~/server/terminals/agents';
 import { createPaneShells } from '~/server/terminals/pane-shells';
 import type { Terminals } from '~/server/terminals/sessions';
+import type { Vms } from '~/server/vms/route';
 
 const MAX_BACKLOG_BYTES = 1024 * 1024;
 const MAX_CHAT_BACKLOG_BYTES = 4 * 1024 * 1024;
@@ -46,6 +47,7 @@ type TerminalDirectories = {
   code: { terminalDirectory: (terminal: string) => Promise<string | undefined> };
   conversations: { workingDirectory: (key: string) => Promise<string> };
   agents: Pick<AgentLauncher, 'installed' | 'start'>;
+  vms?: Pick<Vms, 'list'>;
 };
 
 const kindOf = (id: string) => {
@@ -196,7 +198,9 @@ const startPaneTerminal = async (
 ) => {
   const started = await panes.start(input);
 
-  return 'error' in started ? c.json(started, 409) : c.json(started);
+  return 'error' in started
+    ? c.json({ error: started.error }, 'status' in started ? started.status : 409)
+    : c.json(started);
 };
 
 const openChatEvents = async (
@@ -253,7 +257,12 @@ const openTerminal = async (
 
   if (!cwd) return c.json(unknownTerminal, 400);
 
-  return c.json({ ok: true, folder: terminals.open(id, cwd, size) });
+  const command = panes.consumeCommand(id);
+  const folder = terminals.open(id, cwd, size);
+
+  if (command) terminals.write(id, `${command}\r`);
+
+  return c.json({ ok: true, folder });
 };
 
 const closeTerminal = (
@@ -288,10 +297,13 @@ export const createTerminalRoutes = (
   terminalChat: TerminalChatService,
   known: KnownDirectory,
 ) => {
+  const vms = directories.vms;
+
   const panes = createPaneShells({
     terminals,
     workingDirectory: (key) => directories.conversations.workingDirectory(key),
     known,
+    listVms: vms ? () => vms.list() : undefined,
   });
 
   return new Hono<ApiEnv>()

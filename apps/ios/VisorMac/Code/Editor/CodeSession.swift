@@ -87,7 +87,7 @@ final class CodeSession {
       ] + (file.map { [.init(name: "file", value: $0)] } ?? []))
   }
 
-  func pick(_ directory: CodeDirectory, file: String? = nil, client: VisorClient? = nil) {
+  func pick(_ directory: CodeDirectory, file: String? = nil, line: Int? = nil, client: VisorClient? = nil) {
     UserDefaults.standard.set(directory.path, forKey: Self.chosenKey)
     self.directory = directory
     opening = file
@@ -110,7 +110,7 @@ final class CodeSession {
       let bridge = editor
 
       Task {
-        let switched = await bridge.switchFolder(directory.path, file: file)
+        let switched = await bridge.switchFolder(directory.path, file: file, line: line)
 
         if !switched, self.directory?.path == directory.path {
           CodeLog.reload("switchFolder failed")
@@ -129,21 +129,25 @@ final class CodeSession {
     }
   }
 
-  func open(_ path: String) {
+  func open(_ path: String, line: Int? = nil) {
     pending = path
 
     guard editor.ready, directory != nil else { return }
 
-    send(path)
+    send(path, line: line)
   }
 
-  private func send(_ path: String) {
+  func focusEditor() {
+    webHost?.takeFocus()
+  }
+
+  private func send(_ path: String, line: Int? = nil) {
     let bridge = editor
 
     CodeLog.info("open \(sessionLabel) \(path)")
 
     Task {
-      if !(await bridge.opens(path)), bridge === editor { recover("the page didn't take the file") }
+      if !(await bridge.opens(path, line: line)), bridge === editor { recover("the page didn't take the file") }
     }
   }
 

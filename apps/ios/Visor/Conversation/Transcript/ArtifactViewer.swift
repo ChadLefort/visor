@@ -414,7 +414,7 @@ final class ArtifactPageDelegate: NSObject, WKNavigationDelegate, WKUIDelegate {
     return nil
   }
 
-  // oxlint-disable-next-line visor/comments
+  // oxlint-disable-next-line visor/comments -- WKWebView cookie store drops cookies without SameSite
   // The session cookie carries no SameSite, so it leaves the store before the page can send it back.
   func webView(
     _ webView: WKWebView, decidePolicyFor response: WKNavigationResponse

@@ -1,9 +1,6 @@
 import SwiftUI
 
 extension View {
-  // oxlint-disable-next-line visor/comments -- what each gesture opens
-  /// The actions of a row or card, the same ones its long press offers on iPhone: right-click and Control-click
-  /// open them as a menu, and a press and hold or a Force Click opens them under a preview of the item.
   func itemActions<Actions: View, Preview: View>(
     @ViewBuilder _ actions: @escaping () -> Actions, @ViewBuilder preview: @escaping () -> Preview
   ) -> some View {

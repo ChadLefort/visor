@@ -43,85 +43,48 @@ final class History {
   }
 
   private let navigation: Navigation
-  private(set) var back: [Spot] = []
-  private(set) var forward: [Spot] = []
-  @ObservationIgnored private(set) var current: Spot?
-  @ObservationIgnored private var pageDepth = 0
+  private var stack = HistoryStack<Spot>()
+
+  var back: [Spot] { stack.back }
+  var forward: [Spot] { stack.forward }
+  var current: Spot? { stack.current }
 
   init(_ navigation: Navigation) { self.navigation = navigation }
 
-  func saw(_ spot: Spot) {
-    guard spot != current else { return }
-
-    if let current { back.append(current) }
-
-    forward.removeAll()
-    current = spot
-    pageDepth = 0
-  }
+  func saw(_ spot: Spot) { stack.saw(spot) }
 
   func move(_ direction: HistoryDirection, page: PageHistory?, among tabs: [Place]) -> Move? {
-    let spot = current ?? navigation.spot(among: tabs)
+    let stepDirection: HistoryStepDirection = direction == .back ? .back : .forward
+    guard
+      let step = stack.plan(
+        stepDirection,
+        fallbackSpot: navigation.spot(among: tabs),
+        pageCanGoBack: page?.canGoBack ?? false,
+        pageCanGoForward: page?.canGoForward ?? false)
+    else { return nil }
 
-    if let page, let move = pageMove(direction, page: page, at: spot) { return move }
+    return Move(from: snapshotKind(step.from), to: snapshotKind(step.to)) { [self] in
+      let destination = stack.commit(step)
 
-    switch direction {
-    case .back:
-      guard let target = back.last else { return nil }
-
-      return Move(from: .spot(spot), to: .spot(target)) { [self] in
-        guard let target = back.popLast() else { return }
-
-        if let current { forward.append(current) }
-
-        go(to: target)
-      }
-    case .forward:
-      guard let target = forward.last else { return nil }
-
-      return Move(from: .spot(spot), to: .spot(target)) { [self] in
-        guard let target = forward.popLast() else { return }
-
-        if let current { back.append(current) }
-
-        go(to: target)
+      switch step.action {
+      case .pageBack: page?.back()
+      case .pageForward: page?.forward()
+      case .spotBack, .spotForward:
+        if let destination {
+          navigation.tab = destination.place
+          navigation.paths[destination.place] = destination.path
+        }
       }
     }
   }
 
-  func forget() {
-    back.removeAll()
-    forward.removeAll()
-    current = nil
-    pageDepth = 0
-  }
+  func forget() { stack.forget() }
 
-  private func pageMove(_ direction: HistoryDirection, page: PageHistory, at spot: Spot) -> Move? {
-    switch direction {
-    case .back where page.canGoBack:
-      let from = max(pageDepth, 1)
-
-      return Move(from: .pageSub(spot, from), to: from == 1 ? .spot(spot) : .pageSub(spot, from - 1)) { [self] in
-        pageDepth = from - 1
-        page.back()
-      }
-    case .forward where page.canGoForward:
-      let from = pageDepth
-
-      return Move(from: from == 0 ? .spot(spot) : .pageSub(spot, from), to: .pageSub(spot, from + 1)) { [self] in
-        pageDepth = from + 1
-        page.forward()
-      }
-    default:
-      return nil
+  private func snapshotKind(_ spot: HistorySnapshotSpot<Spot>) -> HistorySnapshotKey.Kind {
+    switch spot {
+    case .spot(let value): .spot(value)
+    case .pageSub(let value, let depth): .pageSub(value, depth)
     }
-  }
-
-  private func go(to spot: Spot) {
-    current = spot
-    pageDepth = 0
-    navigation.tab = spot.place
-    navigation.paths[spot.place] = spot.path
   }
 }
 

@@ -59,7 +59,7 @@ type EditorTabsProps = {
   directory: string;
   file?: string;
   beside?: string;
-  onOpen: (path: string) => void;
+  onOpen: (path: string, line?: number) => void;
   onClosed: (next: string | undefined) => void;
   onReveal: (path: string) => void;
 };
@@ -151,7 +151,7 @@ type TabCommandOptions = {
   folder: string;
   paths: string[];
   file: string | undefined;
-  onOpen: (path: string) => void;
+  onOpen: (path: string, line?: number) => void;
   close: (path: string) => void;
   closeSaved: (paths: string[]) => void;
   list: () => void;
@@ -356,7 +356,7 @@ const TabProblem: FC<TabProblemProps> = ({ text, onDismiss }) =>
 type TabPickerProps = {
   directory: string;
   paths: string[];
-  onOpen: (path: string) => void;
+  onOpen: (path: string, line?: number) => void;
   onClose: () => void;
 };
 
@@ -415,7 +415,7 @@ const TabRow: FC<TabRowProps> = ({ directory, file, beside, onOpen, onReveal, pa
 type TabDialogsProps = {
   directory: string;
   paths: string[];
-  onOpen: (path: string) => void;
+  onOpen: (path: string, line?: number) => void;
   closing: ReturnType<typeof useTabClosing>;
   listing: boolean;
   onListed: () => void;
@@ -453,7 +453,7 @@ type NativeTabOptions = {
   folder: string;
   paths: string[];
   file: string | undefined;
-  onOpen: (path: string) => void;
+  onOpen: (path: string, line?: number) => void;
   close: (path: string) => void;
   closeSaved: (paths: string[]) => void;
 };
@@ -467,11 +467,13 @@ const useNativeTabs = ({
   close,
   closeSaved,
 }: NativeTabOptions) => {
-  const act = useEffectEvent((action: 'open' | 'close' | 'closeOthers', path: string) => {
-    if (action === 'open') onOpen(path);
-    else if (action === 'close') close(path);
-    else closeSaved(paths.filter((other) => other !== path));
-  });
+  const act = useEffectEvent(
+    (action: 'open' | 'close' | 'closeOthers', path: string, line?: number) => {
+      if (action === 'open') onOpen(path, line);
+      else if (action === 'close') close(path);
+      else closeSaved(paths.filter((other) => other !== path));
+    },
+  );
 
   useEffect(() => {
     // The app's list has files only; Git's views stay on the web.
@@ -488,7 +490,7 @@ const useNativeTabs = ({
   useEffect(
     () =>
       native?.handle({
-        open: (path) => act('open', path),
+        open: (path, line) => act('open', path, line),
         close: (path) => act('close', path),
         closeOthers: (path) => act('closeOthers', path),
       }),

@@ -66,6 +66,10 @@ const PaneShellPlaceSchema = z.discriminatedUnion('kind', [
   }),
   z.object({ kind: z.literal('conversation'), key: z.string().check(z.maxLength(200)) }),
   z.object({ kind: z.literal('here'), from: z.string().check(z.maxLength(200)) }),
+  z.object({
+    kind: z.literal('vm'),
+    folder: z.string().check(z.startsWith('/'), z.maxLength(4096)),
+  }),
 ]);
 
 export type PaneShellPlace = z.infer<typeof PaneShellPlaceSchema>;

@@ -338,8 +338,43 @@ private func history(_ commits: Commits) -> PagedQuery<CommitPage> {
 }
 
 @MainActor
-@Test func aRestoredDiskCopyNeverHidesNewerStreamState() async throws {
+@Test func aRestoredDiskCopyNeverOverwritesNewerStreamState() async throws {
   let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: folder) }
+
+  let restores = Mutex(0)
+  let query = Query<Int>(
+    QueryKey("needs"), fresh: .seconds(30), kept: .seconds(300), every: nil,
+    read: { _, _ in .init(value: 1, version: .init(tag: nil, data: Data("1".utf8)), saved: true) },
+    restore: { data in
+      restores.withLock { $0 += 1 }
+
+      return Int(String(decoding: data, as: UTF8.self)) ?? -1
+    })
+
+  let first = store(Clock(), disk: QueryDisk(folder: folder))
+
+  await first.signedIn(as: "chell")
+  _ = try await first.fetch(query)
+  try await until { saved(in: folder) == 1 }
+
+  let race = store(Clock(), disk: QueryDisk(folder: folder))
+  let raceCell = race[query]
+  let holding = Task { await raceCell.hold() }
+
+  await Task.yield()
+  race.set(query, 2, saving: Data("2".utf8))
+  try await until { restores.withLock { $0 } >= 1 }
+  await Task.yield()
+  #expect(raceCell.value == 2)
+  holding.cancel()
+}
+
+@MainActor
+@Test func streamStateReplacesARestoredDiskCopy() async throws {
+  let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: folder) }
+
   let query = Query<Int>(
     QueryKey("needs"), fresh: .seconds(30), kept: .seconds(300), every: nil,
     read: { _, _ in .init(value: 1, version: .init(tag: nil, data: Data("1".utf8)), saved: true) },
@@ -351,17 +386,6 @@ private func history(_ commits: Commits) -> PagedQuery<CommitPage> {
   _ = try await first.fetch(query)
   try await until { saved(in: folder) == 1 }
 
-  // Live stream arrives before disk restore finishes: disk copy must not overwrite it.
-  let race = store(Clock(), disk: QueryDisk(folder: folder))
-  let raceCell = race[query]
-  let holding = Task { await raceCell.hold() }
-
-  race.set(query, 2, saving: Data("2".utf8))
-  try await Task.sleep(for: .milliseconds(50))
-  #expect(raceCell.value == 2)
-  holding.cancel()
-
-  // Live stream arrives after disk restore finishes: stream value replaces the restored copy.
   let after = store(Clock(), disk: QueryDisk(folder: folder))
   let afterCell = after[query]
   let afterHold = Task { await afterCell.hold() }
@@ -370,5 +394,4 @@ private func history(_ commits: Commits) -> PagedQuery<CommitPage> {
   after.set(query, 3, saving: Data("3".utf8))
   #expect(afterCell.value == 3)
   afterHold.cancel()
-  try? FileManager.default.removeItem(at: folder)
 }

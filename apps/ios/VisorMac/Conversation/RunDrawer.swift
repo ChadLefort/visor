@@ -45,7 +45,12 @@ struct RunDrawer: View {
             }
           }
         }
-      case .changes: GitChangesTab(git: git, client: model.client)
+      case .changes:
+        if model.instance == nil, let vmFolder = model.ticket?.vmFolder {
+          VmFetchBanner(folder: vmFolder, git: git, client: model.client)
+        }
+
+        GitChangesTab(git: git, client: model.client)
       case .history:
         GitHistoryTab(
           git: git, client: model.client,

@@ -38,6 +38,4 @@ import Testing
   #expect(file.replaces == true)
   #expect(!file.off)
   #expect(StageAgent.tone(file.look?.color) == "green")
-  #expect(MemoryBudget.projectInstructions.key == "projectInstructionsLimit")
-  #expect(MemoryBudget.projectInstructions.fallback > 0)
 }

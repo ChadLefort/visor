@@ -103,9 +103,7 @@ final class BrowserSession {
     return tab
   }
 
-  // Ensures every tab the server opened for this conversation has a CEF view with its marker title.
   func syncServerBrowser(_ browser: TicketBrowser, reach: BrowserReach) {
-    // Drop a lone blank unlinked start tab once the server attaches a managed tab.
     if tabs.count == 1, let only = tabs.first, only.serverTabID == nil, only.address == nil {
       close(only.id)
     }
@@ -123,7 +121,6 @@ final class BrowserSession {
     }
   }
 
-  // Closes the tabs the server opened that it no longer lists, leaving the owner's own tabs.
   func dropServerTabs(keeping kept: Set<String>) {
     for tab in tabs where tab.serverTabID.map({ !kept.contains($0) }) ?? false { close(tab.id) }
   }

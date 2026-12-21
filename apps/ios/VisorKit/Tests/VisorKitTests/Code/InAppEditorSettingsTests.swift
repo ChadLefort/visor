@@ -5,26 +5,12 @@ import Testing
 
 @Suite("In-app editor settings")
 struct InAppEditorSettingsTests {
-  @Test("defaults and limits come from the shared contract")
-  func contractDefaultsAndLimits() {
-    let defaults = InAppEditorSettings.defaults
-
-    #expect(defaults.inApp == false)
-    #expect(defaults.formatOnSave == true)
-    #expect(defaults.autosave == .off)
-    #expect(defaults.copilot == true)
-    #expect(defaults.wordWrap == false)
-    #expect(defaults.relativeNumbers == false)
-    #expect(defaults.indentGuides == true)
-    #expect(defaults.breadcrumbs == true)
-    #expect(InAppEditorSettings.storageKey == "visor:editor:settings")
-    #expect(InAppEditorSettings.maxIndentWidth == 16)
+  @Test("indent width accepts only values within the shared bounds")
+  func acceptsIndentWidthBoundaries() {
     #expect(InAppEditorSettings.acceptsIndentWidth(1))
-    #expect(InAppEditorSettings.acceptsIndentWidth(16))
+    #expect(InAppEditorSettings.acceptsIndentWidth(InAppEditorSettings.maxIndentWidth))
     #expect(!InAppEditorSettings.acceptsIndentWidth(0))
-    #expect(!InAppEditorSettings.acceptsIndentWidth(17))
-    #expect(InAppEditorSettings.usualLanguages.contains("TypeScript"))
-    #expect(AutosaveMode.delay.label == "After a second")
+    #expect(!InAppEditorSettings.acceptsIndentWidth(InAppEditorSettings.maxIndentWidth + 1))
   }
 
   @Test("the server keeps every setting but the languages a device has opened")

@@ -2,9 +2,6 @@ import SwiftUI
 import VisorKit
 import WebKit
 
-// oxlint-disable-next-line visor/comments -- each open editor page applies a server settings change from its own stream
-/// The in-app editor's settings, which the server keeps for every device: Settings saves a change there, and each open
-/// editor, here or anywhere, takes it from the server as it arrives, without reloading.
 struct EditorSettingsBinding {
   let app: AppModel
   let store: SettingsStore
@@ -24,7 +21,6 @@ struct EditorSettingsBinding {
 
 // oxlint-disable-next-line visor/comments -- the page keeps the languages it has opened in its own localStorage
 enum EditorLanguagesSeen {
-  /// The languages the editor pages in this app have opened, which each page keeps itself.
   static func read(from web: WKWebView) async -> [String] {
     let key = InAppEditorSettings.storageKey
     let js = """

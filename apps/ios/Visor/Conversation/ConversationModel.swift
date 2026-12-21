@@ -368,9 +368,9 @@ final class ConversationModel {
     }
   }
 
-  func setRuntime(_ runtime: WorkspaceRuntime) {
+  func setRuntime(_ runtime: WorkspaceRuntime, vm: String? = nil) {
     perform("Couldn't change the runtime") { [key] in
-      try await $0.setWorkspaceRuntime(runtime, of: key)
+      try await $0.setWorkspaceRuntime(runtime, vm: vm, of: key)
     }
   }
 

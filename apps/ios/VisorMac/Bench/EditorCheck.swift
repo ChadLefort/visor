@@ -169,11 +169,12 @@
       }
       await check("⌘O opens Find file through the app", showing: nil) {
         try await self.appKey(
-          "o", .command, until: { self.session.editor.dialog }, then: { !self.session.editor.dialog })
+          "o", .command, until: { CodeFinderState.shared.open == .files }, then: { !CodeFinderState.shared.isOpen })
       }
       await check("⇧⌘F opens Search through the app", showing: nil) {
         try await self.appKey(
-          "f", [.command, .shift], until: { self.session.editor.dialog }, then: { !self.session.editor.dialog })
+          "f", [.command, .shift], until: { CodeFinderState.shared.open == .grep },
+          then: { !CodeFinderState.shared.isOpen })
       }
       await check("Ctrl+H and Ctrl+L move between the tree and the editor", showing: nil) {
         try await self.paneKeys()
@@ -210,6 +211,7 @@
     private func recover() async throws {
       await pageEscape()
       app.paletteOpen = false
+      CodeFinderState.shared.close()
 
       if app.shownTab != .code { try await railTo(.code) }
     }

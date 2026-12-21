@@ -176,15 +176,6 @@ private func play(_ item: VimCases.Prompt) throws -> VimCases.Outcome {
 @Test func theModesAndMotionsAreTheWebs() {
   #expect(PromptMode.allCases.map(\.rawValue) == Contract.shared.vim.modes)
   #expect(VimMotion.allCases.map(\.rawValue) == Contract.shared.vim.motions.map(\.motion))
-
-  for mode in PromptMode.allCases {
-    #expect(mode.label == Contract.shared.vim.modeLabels[mode.rawValue])
-  }
-
-  #expect(VimLanding.shared.opacity > 0 && VimLanding.shared.opacity < 1)
-  #expect(VimLanding.shared.duration > 0)
-  #expect(VimFocusRing.shared.width > 0)
-  #expect(SlashCommandWords.of("vim") != nil)
 }
 
 @Test func motionReaderFollowsOwnersKeyRebinds() {

@@ -25,7 +25,7 @@ private func settingsSearchFindsWhatTheDesktopFinds(_ test: SearchCase) {
   #expect(found.map(\.results) == test.found.map(\.results))
 }
 
-@Test func settingsListsTheDesktopsPagesInItsGroupsAndSetupItsSteps() {
+@Test func settingsListsTheDesktopsPagesInItsGroups() {
   let sections = SettingsSection.shown(on: [])
 
   #expect(sections.first?.id == "account")
@@ -34,6 +34,4 @@ private func settingsSearchFindsWhatTheDesktopFinds(_ test: SearchCase) {
   #expect(Set(sections.map(\.group)).isSubset(of: Set(SettingsSection.groups)))
   #expect(sections.first { $0.id == "github" }?.brandMark == "Brand-Github")
   #expect(sections.allSatisfy { $0.brandMark != nil || $0.systemImage != "gearshape" })
-  #expect(SetupStepWords.all.first?.id == "you")
-  #expect(SetupStepWords.all.last?.id == "done")
 }

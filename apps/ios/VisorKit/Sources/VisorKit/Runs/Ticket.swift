@@ -58,6 +58,30 @@ public enum WorkspaceRuntime: String, Sendable, CaseIterable {
     default: "Host"
     }
   }
+
+  public var title: String {
+    switch self {
+    case .host: "Host"
+    case .container: "Dev container"
+    case .vm: "VM"
+    }
+  }
+
+  public var detail: String {
+    switch self {
+    case .host: "Runs on this Visor's computer"
+    case .container: "Runs in the project's dev container"
+    case .vm: "A Linux VM with its own packages"
+    }
+  }
+
+  public var symbol: String {
+    switch self {
+    case .host: "laptopcomputer"
+    case .container: "shippingbox"
+    case .vm: "server.rack"
+    }
+  }
 }
 
 /// How staged work moves on; an unknown mode reads as manual, which never skips a decision.
@@ -179,6 +203,7 @@ public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
   public let repository: String?
   public let workspace: String?
   public let workspaceRuntime: String?
+  public let vm: String?
   public let workspaceMode: String?
   public let branch: String?
   public let pullRequest: PullRequest?
@@ -239,6 +264,10 @@ public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
   public var isArchived: Bool { archivedAt != nil }
 
   public var checkout: String? { workspace ?? (isChat ? repository : nil) }
+
+  public var runsInVm: Bool { workspaceRuntime == WorkspaceRuntime.vm.rawValue }
+
+  public var vmFolder: String? { runsInVm ? (vm ?? workspace ?? repository) : nil }
 
   public var chatTickets: [LinkedTicket] {
     var seen = Set<String>()

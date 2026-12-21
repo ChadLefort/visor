@@ -1,9 +1,6 @@
 import AppKit
 import QuartzCore
 
-// oxlint-disable-next-line visor/comments -- a sliding column changes the viewport width on each frame or once at slide start
-/// Holds transcript text rewrap while a sidebar or drawer slides or resizes, wrapping its rows once after motion
-/// settles rather than on every frame of it.
 final class TranscriptGlide {
   private static let quiet: CFTimeInterval = 0.12
   private let slideUntil: () -> CFTimeInterval

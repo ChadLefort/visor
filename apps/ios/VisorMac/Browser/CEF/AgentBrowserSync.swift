@@ -19,7 +19,6 @@ enum AgentBrowserSync {
       } else if let paneID = store.linkedPane(for: ticket.key, kind: .browser),
         let browser = store.models[paneID]?.browserPane
       {
-        // The server dropped this chat's browser (stopped, or its pane never appeared in time).
         browser.session.dropServerTabs(keeping: [])
       }
     }

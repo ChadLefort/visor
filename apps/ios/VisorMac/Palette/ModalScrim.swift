@@ -10,7 +10,7 @@ enum WindowModal: Equatable {
 
     if PictureLightbox.shared.isOpen { return .picture(fullScreen: PictureLightbox.shared.isFullScreen) }
 
-    if app.paletteOpen || keyboard.guideOpen { return .sheet }
+    if app.paletteOpen || keyboard.guideOpen || CodeFinderState.shared.isOpen { return .sheet }
 
     return nil
   }
@@ -93,6 +93,7 @@ private struct SidebarModalScrim: ViewModifier {
           ModalScrim(label: "Close") {
             app.paletteOpen = false
             keyboard.guideOpen = false
+            CodeFinderState.shared.close()
           }
           .transition(DeskMotion.scrim)
         case nil:

@@ -208,6 +208,7 @@
 
           return try await script.switchFile(to: files[opened % 2])
         },
+        BenchStep("code find file") { try await script.findFile() },
       ]
     }
   }

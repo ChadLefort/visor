@@ -205,8 +205,10 @@
       await input.press(key, modifiers)
       try await frames.until("The key didn't open what the app owns.", within: 5) {
         shown() && !(self.app.paletteOpen && self.session.editor.dialog)
+          && !(CodeFinderState.shared.isOpen && self.session.editor.dialog)
       }
       if app.paletteOpen { app.paletteOpen = false }
+      if CodeFinderState.shared.isOpen { CodeFinderState.shared.close() }
 
       for _ in 0..<3 where !closed() {
         await pageEscape()
@@ -236,9 +238,9 @@
       await input.press("Escape")
       await input.press("Space")
       await input.press("Space")
-      try await frames.until("Space Space didn't open Find file.", within: 5) { self.session.editor.dialog }
-      await pageEscape()
-      try await frames.until("Escape didn't close Find file.", within: 5) { !self.session.editor.dialog }
+      try await frames.until("Space Space didn't open Find file.", within: 5) { CodeFinderState.shared.open == .files }
+      CodeFinderState.shared.close()
+      try await frames.until("Escape didn't close Find file.", within: 5) { !CodeFinderState.shared.isOpen }
     }
 
     func backAndForward() async throws {

@@ -112,8 +112,6 @@ const reusable = (held: Held, settled: number, live: Readonly<LiveState>) =>
   held.settled === settled &&
   Date.now() - held.at < FOLLOW_REUSE_MS &&
   (live.run ? String(live.run.taskId) : undefined) === held.value.responseActivity?.id &&
-  // oxlint-disable-next-line visor/comments -- a turn-tool provider asks through live tools
-  // A provider that is the agent asks the owner through its live tools, which its ticket shows.
   !providerTraits(held.value.ticket.provider).turnTool;
 
 const createFollower =

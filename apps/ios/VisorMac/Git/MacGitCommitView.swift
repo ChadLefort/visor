@@ -96,7 +96,6 @@ struct MacGitCommitView: View {
       )
       .help("Show changes unified or side by side")
 
-      // Quick file jump kept behind the find-files shortcut, matching the web.
       if !model.files.isEmpty {
         Button("Find files") { pickingFile = true }
           .shortcut("app.find-files", in: keyboard.preferences.keys)

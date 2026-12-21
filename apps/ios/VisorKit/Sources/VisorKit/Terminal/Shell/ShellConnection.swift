@@ -70,8 +70,9 @@ public enum PaneShellPlace: Encodable, Sendable, Hashable {
   case folder(String)
   case conversation(String)
   case here(from: String)
+  case vm(String)
 
-  private enum CodingKeys: String, CodingKey { case kind, path, key, from }
+  private enum CodingKeys: String, CodingKey { case kind, path, key, from, folder }
 
   public func encode(to encoder: any Encoder) throws {
     var container = encoder.container(keyedBy: CodingKeys.self)
@@ -87,6 +88,9 @@ public enum PaneShellPlace: Encodable, Sendable, Hashable {
     case .here(let from):
       try container.encode("here", forKey: .kind)
       try container.encode(from, forKey: .from)
+    case .vm(let folder):
+      try container.encode("vm", forKey: .kind)
+      try container.encode(folder, forKey: .folder)
     }
   }
 }

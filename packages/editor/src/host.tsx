@@ -44,7 +44,7 @@ export type NativeComments = {
 export type NativeTab = { path: string; name: string; folder?: string | undefined };
 
 export type TabActions = {
-  open: (path: string) => void;
+  open: (path: string, line?: number) => void;
   close: (path: string) => void;
   closeOthers: (path: string) => void;
 };

@@ -417,6 +417,14 @@ private struct PageKeys: ViewModifier {
         .animation(DeskMotion.fade, value: app.paletteOpen)
       }
       .overlay {
+        ZStack {
+          if CodeFinderState.shared.isOpen {
+            CodeFinderView(state: CodeFinderState.shared).transition(DeskMotion.palette(still: still))
+          }
+        }
+        .animation(DeskMotion.fade, value: CodeFinderState.shared.isOpen)
+      }
+      .overlay {
         if keyboard.guideOpen { KeyGuide(commands: shown.commands).transition(DeskMotion.dialog(still: still)) }
       }
       .animation(DeskMotion.fade, value: keyboard.guideOpen)

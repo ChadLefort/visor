@@ -1,8 +1,6 @@
 import SwiftUI
 import VisorKit
 
-// oxlint-disable-next-line visor/comments -- a commit page is pushed above the conversation that opened it
-/// The drawer of the conversation that opened a page, so a commit opened from a chat keeps the chat's drawer.
 struct ConversationDrawer {
   let content: () -> AnyView
 }
@@ -11,8 +9,6 @@ extension EnvironmentValues {
   @Entry var conversationDrawer: ConversationDrawer?
 }
 
-// oxlint-disable-next-line visor/comments -- a commit opened outside a conversation has no run details
-/// The details drawer's Changes and History tabs, for a commit opened outside a conversation.
 struct GitDrawer: View {
   @Environment(AppModel.self) private var app
   @AppStorage(ConversationTab.storageKey) private var stored = ConversationTab.changes.rawValue

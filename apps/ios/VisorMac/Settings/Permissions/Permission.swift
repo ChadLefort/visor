@@ -13,8 +13,6 @@ struct Permission: Identifiable, Hashable {
   static let notifications = "notifications"
   static let microphone = "microphone"
 
-  // oxlint-disable-next-line visor/comments -- the backend's checks run on the computer it runs on
-  /// The server's permissions describe the computer it runs on, so they only show when that's this Mac.
   static func all(backendHere: Bool) -> [Permission] {
     let server = MacPermissionInfo.all.filter { backendHere || $0.id == notifications }.compactMap {
       Permission(id: $0.id, name: $0.name, purpose: $0.purpose, pane: URL(string: $0.pane), addByHand: $0.addByHand)

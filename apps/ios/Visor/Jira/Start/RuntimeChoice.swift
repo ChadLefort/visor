@@ -7,21 +7,12 @@ struct RuntimeChoice: View {
   var body: some View {
     Menu {
       Picker("Workspace runtime", selection: $runtime) {
-        label(nil).tag(WorkspaceRuntime?.none)
-
-        ForEach(WorkspaceRuntime.allCases, id: \.self) { label($0).tag(Optional($0)) }
+        ForEach(WorkspaceRuntime.allCases, id: \.self) { choice in
+          Label(choice.title, systemImage: choice.symbol).tag(choice)
+        }
       }
     } label: {
-      label(runtime).font(.subheadline)
-    }
-  }
-
-  private func label(_ runtime: WorkspaceRuntime?) -> some View {
-    switch runtime {
-    case nil: Label("Project default", systemImage: "folder")
-    case .host: Label("Host", systemImage: "laptopcomputer")
-    case .container: Label("Dev container", systemImage: "shippingbox")
-    case .vm: Label("VM", systemImage: "server.rack")
+      Label(runtime.title, systemImage: runtime.symbol).font(.subheadline)
     }
   }
 }

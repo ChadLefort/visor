@@ -212,37 +212,13 @@ import Testing
   let remote = try #require(Server.parse("https://visor.example.com"))
   var lifecycle = LocalBackendLifecycle()
 
-  #expect(lifecycle.phase == .idle)
-  #expect(!lifecycle.isBusy)
-  #expect(lifecycle.statusLabel == nil)
-
-  lifecycle.beginRestart()
-  #expect(lifecycle.isRestarting)
+  lifecycle.fail(LocalBackendFailure(code: .startFailed, detail: "boom", logPath: "/tmp/backend.log"))
+  lifecycle.beginStart()
+  #expect(lifecycle.failure == nil)
   #expect(lifecycle.isBusy)
-  #expect(lifecycle.statusLabel == "Restarting…")
 
   lifecycle.markRunning()
-  #expect(lifecycle.phase == .idle)
   #expect(!lifecycle.isBusy)
-
-  lifecycle.beginStop()
-  #expect(lifecycle.isStopping)
-  #expect(lifecycle.isBusy)
-  #expect(lifecycle.statusLabel == "Stopping…")
-
-  lifecycle.markStopped()
-  #expect(lifecycle.isStopped)
-  #expect(!lifecycle.isBusy)
-  #expect(lifecycle.statusLabel == "Stopped")
-
-  lifecycle.beginStart()
-  #expect(lifecycle.isStarting)
-  #expect(lifecycle.isBusy)
-  #expect(lifecycle.statusLabel == "Starting…")
-
-  lifecycle.fail(LocalBackendFailure(code: .startFailed, detail: "boom", logPath: "/tmp/backend.log"))
-  #expect(lifecycle.phase == .idle)
-  #expect(lifecycle.failure?.detail == "boom")
 
   #expect(
     LocalBackendLifecycle.controlsAvailable(

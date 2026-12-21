@@ -139,12 +139,16 @@ export const PhoneInputs = {
   dismiss: z.object({ folder: DirectorySchema, id: z.string() }),
   refresh: z.unknown(),
   reveal: z.object({ line: z.int().check(z.gt(0)), id: z.optional(z.string()) }),
-  openTab: TabInputSchema,
+  openTab: z.object({
+    path: z.string().check(z.minLength(1)),
+    line: z.optional(z.int().check(z.gt(0))),
+  }),
   closeTab: TabInputSchema,
   closeOtherTabs: TabInputSchema,
   openFolder: z.object({
     folder: DirectorySchema.check(z.minLength(1)),
     file: z.optional(z.string()),
+    line: z.optional(z.int().check(z.gt(0))),
   }),
   showFile: TabInputSchema,
   scope: DiffScopeSchema,

@@ -64,7 +64,7 @@ const STEPS = {
     'tab switch',
   ],
   panes: ['pane divider drag', 'maximize restore', 'pane drag to dock', 'pane focus'],
-  code: ['code open file', 'code tab switch'],
+  code: ['code open file', 'code tab switch', 'code find file'],
   busy: [
     'busy scroll heavy chat',
     'busy typing',

@@ -79,7 +79,12 @@ struct KeyCommands {
 
   private func appAction(_ id: String) -> KeyCommand? {
     switch id {
-    case "app.palette": KeyCommand(doing: .run { app.paletteOpen.toggle() })
+    case "app.palette":
+      KeyCommand(
+        doing: .run {
+          CodeFinderState.shared.close()
+          app.paletteOpen.toggle()
+        })
     case "app.sidebar": KeyCommand(doing: .run { keyboard.toggleSidebar() })
     case "app.filter": KeyCommand(doing: .run { keyboard.search() }, enabled: conversationKeys == nil)
     case "app.focus":
