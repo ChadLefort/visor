@@ -90,17 +90,11 @@ export const vaultSection = personalSection(
 const PARAMETERS = obj({
   action: StringEnum(objectKeys(TOOL_CATALOG.screen.actions)),
   screen: opt(screenParameter),
-  url: opt(
-    str({
-      minLength: 1,
-      maxLength: PANE_ADDRESS_CHARS,
-      description: 'For open and navigate: a web address or a file:// URL.',
-    }),
-  ),
+  url: opt(str({ minLength: 1, maxLength: PANE_ADDRESS_CHARS })),
   node: opt(nodeParameter),
   text: opt(str({ maxLength: PANE_TYPE_CHARS })),
-  x: pixel('For click on a device: pixels from the left of its latest screenshot.'),
-  y: pixel('For click on a device: pixels from the top of its latest screenshot.'),
+  x: pixel(),
+  y: pixel(),
   fromX: pixel(),
   fromY: pixel(),
   toX: pixel(),
@@ -117,14 +111,7 @@ const PARAMETERS = obj({
       description: 'A text, or an element like `button "Save"`.',
     }),
   ),
-  path: opt(
-    str({
-      minLength: 1,
-      maxLength: 4096,
-      description:
-        'For screenshot: a .png file to save the screenshot to, relative to your working directory.',
-    }),
-  ),
+  path: opt(str({ minLength: 1, maxLength: 4096 })),
 });
 
 type Args = Static<typeof PARAMETERS>;
