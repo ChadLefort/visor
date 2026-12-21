@@ -13,6 +13,7 @@ struct PullDiffPane: View {
   @Binding var jump: PullDiffJump?
   @Binding var activeFile: String?
   @State private var visibleFiles: Set<String> = []
+  @State private var draft = LineCommentDraft()
 
   var body: some View {
     ScrollViewReader { proxy in
@@ -66,11 +67,6 @@ struct PullDiffPane: View {
           "No changes", systemImage: "doc", description: Text("This pull request has no text changes to show."))
       }
     }
-    .sheet(item: Bindable(model).writing) { comment in
-      PullLineCommentSheet(comment: comment) {
-        app.reviewDrafts.save($0, on: model.draftKey, head: model.pull.value?.merge?.head)
-      }
-    }
   }
 
   private func header(_ file: PatchFile) -> some View {
@@ -113,7 +109,7 @@ struct PullDiffPane: View {
 
   @ViewBuilder
   private func lines(_ file: PatchFile) -> some View {
-    let rows = model.rows(file, pending: app.reviewDrafts.comments(model.draftKey))
+    let rows = model.rows(file, pending: pending)
     let colors = model.colors[file.path]
     let pairs = SplitRow.rows(rows)
     let words = WordDiff.ranges(pairs)
@@ -130,7 +126,7 @@ struct PullDiffPane: View {
               highlighted: colors?.attributed(line: index, text: line.text, fontSize: DiffLineCell.fontSize),
               changed: words[row.id]
             )
-            .commentable { model.comment(on: line, in: file) }
+            .commentable { comment(on: line, in: file) }
           case .thread, .pending: note(row).padding(.leading, DiffLineCell.gutter)
           }
         }
@@ -166,7 +162,7 @@ struct PullDiffPane: View {
       },
       changed: changed
     )
-    .commentable { if let side { model.comment(on: side.line, in: file) } }
+    .commentable { if let side { comment(on: side.line, in: file) } }
   }
 
   private func hunk(_ header: String) -> some View {
@@ -185,13 +181,40 @@ struct PullDiffPane: View {
     }
   }
 
+  private var pending: [GithubReviewComment] {
+    let saved = app.reviewDrafts.comments(model.draftKey)
+
+    guard let writing = model.writing, !saved.contains(where: { $0.id == writing.id }) else { return saved }
+
+    return saved + [writing]
+  }
+
+  private func comment(on line: PatchFile.Line, in file: PatchFile) {
+    model.comment(on: line, in: file)
+    draft.text = model.writing?.body ?? ""
+  }
+
+  private func editor(_ comment: GithubReviewComment) -> some View {
+    LineCommentEditor(
+      comment: comment, draft: draft, images: .github(repository: model.repository, number: model.number)
+    ) {
+      app.reviewDrafts.save($0, on: model.draftKey, head: model.pull.value?.merge?.head)
+    } close: {
+      model.writing = nil
+    }
+    .id(comment.id)
+  }
+
   @ViewBuilder
   private func note(_ row: PullFilesModel.Row) -> some View {
     Group {
       switch row.content {
+      case .pending(let comment) where comment.id == model.writing?.id:
+        editor(comment)
       case .pending(let comment):
         PendingComment(comment: comment) {
           model.writing = comment
+          draft.text = comment.body
         } delete: {
           app.reviewDrafts.remove([comment.id], from: model.draftKey)
         }
@@ -218,6 +241,38 @@ struct PullDiffPane: View {
     .padding(.trailing, Space.xl)
     .padding(.top, 10)
     .padding(.bottom, 14)
+  }
+}
+
+// oxlint-disable-next-line visor/comments -- SwiftUI redraws whichever view reads the text
+/// What's typed on a line, apart from the pane so a keystroke doesn't draw the diff again.
+@Observable
+private final class LineCommentDraft {
+  var text = ""
+}
+
+private struct LineCommentEditor: View {
+  let comment: GithubReviewComment
+  @Bindable var draft: LineCommentDraft
+  let images: ImagePolicy
+  let save: (GithubReviewComment) -> Void
+  let close: () -> Void
+
+  var body: some View {
+    MarkdownInPlaceEditor(
+      text: $draft.text, saved: comment.body, prompt: "Comment on this line", height: .grows(min: 90, max: 320)
+    ) {
+      GitHubText(text: $0, images: images)
+    } save: {
+      var saved = comment
+
+      saved.body = draft.text.trimmingCharacters(in: .whitespacesAndNewlines)
+      save(saved)
+
+      return true
+    } close: {
+      close()
+    }
   }
 }
 

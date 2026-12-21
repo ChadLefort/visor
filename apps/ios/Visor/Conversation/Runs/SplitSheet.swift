@@ -36,6 +36,9 @@ struct SplitSheet: View {
   @State private var submission = Submission()
   @State private var editing: PartEdit?
   @State private var removing: SplitLine?
+  #if os(macOS)
+    @State private var partsHeight: CGFloat = 420
+  #endif
 
   private struct Draft {
     let basis: [SplitLine]
@@ -80,7 +83,9 @@ struct SplitSheet: View {
     }
     .task { if app.catalog.models.isEmpty { await app.catalog.load() } }
     .onChange(of: proposed.isEmpty) { _, empty in if empty { close() } }
-    .detailSheet(item: $editing) { PartEditor(edit: $0, save: save) }
+    #if !os(macOS)
+      .detailSheet(item: $editing) { PartEditor(edit: $0, save: save) }
+    #endif
   }
 
   private var heading: String {
@@ -90,35 +95,62 @@ struct SplitSheet: View {
   private var note: String { "This chat stays a chat. Each run stops where its line says and reports back here." }
 
   @ViewBuilder private var parts: some View {
-    ScrollView {
-      VStack(spacing: 10) {
-        ForEach(lines) { line in
-          SplitPartRow(
-            line: line, removable: lines.count > 1,
-            edit: { editing = PartEdit(line: line.id, title: line.title, brief: line.brief) },
-            remove: { removing = line }
-          ) {
-            SplitLineChoices(
-              line: line, home: model.ticket?.repository, workflows: workflows, stop: stop(line),
-              change: { next in change(lines.map { $0.id == next.id ? next : $0 }) })
+    #if os(macOS)
+      ScrollViewReader { scroll in
+        ScrollView {
+          VStack(spacing: 10) {
+            ForEach(lines) { line in
+              if let edit = editing, edit.line == line.id { editor(edit) } else { row(line) }
+            }
+
+            if let edit = editing, edit.line == nil { editor(edit) }
           }
-          .confirmationDialog("Remove this part?", isPresented: $removing.presents(line), titleVisibility: .visible) {
-            Button("Remove", role: .destructive) { change(lines.filter { $0.id != line.id }) }
-          } message: {
-            Text("\(line.title) won't start. You can add it back as a new part.")
+          .onGeometryChange(for: CGFloat.self) {
+            $0.size.height
+          } action: {
+            partsHeight = $0
+            if let editing { scroll.scrollTo(editing.id) }
           }
         }
       }
-    }
-    .scrollEdgeFades()
-    .disabled(submission.sending)
+      .frame(maxHeight: min(420, partsHeight))
+      .scrollEdgeFades()
+      .disabled(submission.sending)
+    #else
+      ScrollView {
+        VStack(spacing: 10) { ForEach(lines) { row($0) } }
+      }
+      .scrollEdgeFades()
+      .disabled(submission.sending)
+    #endif
 
     if let problem = submission.problem {
       Text(problem).font(.footnote).foregroundStyle(Palette.red)
     }
   }
 
+  private func row(_ line: SplitLine) -> some View {
+    SplitPartRow(
+      line: line, removable: lines.count > 1,
+      edit: { editing = PartEdit(line: line.id, title: line.title, brief: line.brief) },
+      remove: { removing = line }
+    ) {
+      SplitLineChoices(
+        line: line, home: model.ticket?.repository, workflows: workflows, stop: stop(line),
+        change: { next in change(lines.map { $0.id == next.id ? next : $0 }) })
+    }
+    .confirmationDialog("Remove this part?", isPresented: $removing.presents(line), titleVisibility: .visible) {
+      Button("Remove", role: .destructive) { change(lines.filter { $0.id != line.id }) }
+    } message: {
+      Text("\(line.title) won't start. You can add it back as a new part.")
+    }
+  }
+
   #if os(macOS)
+    private func editor(_ edit: PartEdit) -> some View {
+      PartEditor(edit: edit, save: save) { editing = nil }.id(edit.id)
+    }
+
     private var deskCard: some View {
       VStack(alignment: .leading, spacing: 0) {
         HStack(alignment: .top, spacing: Space.md) {
@@ -131,13 +163,13 @@ struct SplitSheet: View {
           Button("Hide the split", systemImage: "chevron.down") { close() }
             .labelStyle(.iconOnly)
             .buttonStyle(DrawerToolStyle())
-            .keyboardShortcut(.cancelAction)
+            .keyboardShortcut(editing == nil ? .cancelAction : nil)
             .hint("Hide the split", keys: KeyChord.plain("Escape").macLabel)
         }
         .padding(.horizontal, DrawerLook.side)
         .padding(.vertical, Space.sm)
 
-        parts.frame(maxHeight: 420).fixedSize(horizontal: false, vertical: true).padding(.horizontal, DrawerLook.side)
+        parts.padding(.horizontal, DrawerLook.side)
 
         DrawerFooter { deskFooter }
       }
@@ -156,7 +188,7 @@ struct SplitSheet: View {
           .buttonStyle(BoardButtonStyle(prominent: true))
           .keyboardShortcut(.defaultAction)
       }
-      .disabled(submission.sending || lines.isEmpty)
+      .disabled(submission.sending || lines.isEmpty || editing != nil)
     }
   #endif
 

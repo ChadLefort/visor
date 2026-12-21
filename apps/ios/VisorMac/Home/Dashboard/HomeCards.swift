@@ -31,13 +31,23 @@ struct HomeCardView: View {
 private struct NeedsYouCard: View {
   @Environment(AppModel.self) private var app
   @Environment(\.homeCardRoom) private var room
+  @State private var listing = false
 
   var body: some View {
     let needs = app.live.needs.rows
     let shown = needs.prefix(HomeRoom.fits(HomeRoom.tall, in: room))
 
     HomeCardFrame(kind: .needs) {
-      if needs.count > shown.count { HomeCardLink(label: "All \(needs.count)", route: .needsYou) }
+      if needs.count > shown.count {
+        Button("All \(needs.count)") { listing.toggle() }
+          .buttonStyle(.plain)
+          .foregroundStyle(Palette.accent)
+          .pointerStyle(.link)
+          .fixedSize()
+          .anchoredPopover(isPresented: $listing, arrowEdge: .bottom) {
+            NeedsPopover(rows: needs) { listing = false }
+          }
+      }
     } content: {
       if let problem = app.live.needsProblem {
         HomeEmpty(symbol: "exclamationmark.triangle", title: "Can't read what needs you", detail: problem)

@@ -4,54 +4,76 @@ import VisorKit
 struct PersonaView: View {
   @Environment(AppModel.self) private var app
   @State private var files = Resource<MemoryFiles>()
-  @State private var opened: MemoryFiles.File?
+  @State private var text = ""
+  @State private var saving = false
+
+  private var saved: String? { files.value?.text(.soul) }
+  private var limit: Int? { files.value?.limit(.soul) }
+  private var dirty: Bool { saved.map { $0 != text } ?? false }
+  private var tooLong: Bool { limit.map { text.utf16.count > $0 } ?? false }
 
   var body: some View {
     SettingsList {
       Section {
-        if let read = files.value {
-          ForEach(MemoryFiles.File.allCases) { file in
-            Button {
-              opened = file
-            } label: {
-              row(file, files: read).contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-          }
+        if files.value != nil {
+          editor
         } else if files.loading {
-          GhostRows(label: "Loading the persona", count: MemoryFiles.File.allCases.count)
+          GhostRows(label: "Loading the persona", count: 3)
         }
       } header: {
         Text("Persona")
       } footer: {
-        Text("What chats without a project read about Visor and you. Project and ticket work never sees these.")
+        Text(
+          "Who Visor is in every chat without a project, on Discord and in crons. Project and ticket work never sees it."
+        )
       }
     }
     .overlay { ResourceStatus(resource: files, failure: "Couldn't load", ghosted: true) }
-    .ringRefreshable { await files.load(app.client) { try await $0.memory() } }
-    .navigationDestination(item: $opened) { file in
-      PersonaFileEditor(file: file, files: files, text: files.value?.text(file) ?? "")
-    }
-    .task { await files.load(app.client) { try await $0.memory() } }
+    .ringRefreshable { await load() }
+    .task { await load() }
   }
 
-  private func row(_ file: MemoryFiles.File, files: MemoryFiles) -> some View {
-    HStack(spacing: Space.md) {
-      VStack(alignment: .leading, spacing: 3) {
-        Text(file.title).foregroundStyle(Palette.text)
-        Text(preview(files.text(file))).font(.system(size: 12.5)).foregroundStyle(Palette.dim).lineLimit(1)
+  private var editor: some View {
+    VStack(alignment: .trailing, spacing: Space.sm) {
+      MarkdownEditor(
+        MemoryFiles.File.soul.fileName, text: $text, prompt: MemoryFiles.File.soul.placeholder, limit: limit,
+        height: .grows(min: 240, max: 640),
+        defaultPreview: !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+
+      HStack(spacing: Space.xs) {
+        Button("Discard") { text = saved ?? "" }.buttonStyle(BoardButtonStyle())
+        Button(saving ? "Saving…" : "Save persona") { Task { await save() } }
+          .buttonStyle(BoardButtonStyle(prominent: true))
+          .keyboardShortcut("s", modifiers: .command)
+          .disabled(tooLong)
       }
+      .disabled(!dirty)
+    }
+    .disabled(saving)
+    .padding(.vertical, Space.xs)
+  }
 
-      Spacer(minLength: Space.xl)
+  // oxlint-disable-next-line visor/comments -- the agent rewrites SOUL.md on the server
+  /// Visor can rewrite the file, so a read replaces the text unless there's something typed to lose.
+  private func load() async {
+    await files.load(app.client) {
+      let answer = try await $0.memory()
 
-      Text(file.fileName).font(.mono(12)).foregroundStyle(Palette.dim)
-      Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(Palette.dim)
+      if !dirty { text = answer.text(.soul) }
+
+      return answer
     }
   }
 
-  private func preview(_ text: String) -> String {
-    let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+  private func save() async {
+    saving = true
+    defer { saving = false }
 
-    return trimmed.isEmpty ? "Empty" : trimmed
+    await app.attempt("Couldn't save the persona") {
+      let answer = try await $0.save(.soul, text)
+
+      files.set(answer)
+      text = answer.text(.soul)
+    }
   }
 }

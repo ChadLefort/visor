@@ -170,6 +170,7 @@
 				App/Account/BiometricConfirmation.swift,
 				App/Root/RootView.swift,
 				Bot/Connectors/ConnectorsView.swift,
+				Bot/Connectors/HomeAssistantView.swift,
 				Bot/Crons/CronsView.swift,
 				Bot/Heartbeat/HeartbeatSections.swift,
 				Bot/Memory/MemoryEntriesView.swift,

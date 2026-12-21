@@ -2,12 +2,20 @@ import SwiftUI
 import VisorKit
 
 struct ConnectorsView: View {
-  @State private var opened: Opened?
+  @Environment(AppModel.self) private var app
+  @State private var homeAssistant = HomeAssistantForm()
+  @State private var beszel = BeszelForm()
+
+  private var changes: Int { homeAssistant.changes + beszel.changes }
+
+  private var canSave: Bool {
+    (homeAssistant.changes == 0 || homeAssistant.canSave) && (beszel.changes == 0 || beszel.canSave)
+  }
 
   var body: some View {
     SettingsList {
-      HomeAssistantSection { opened = .homeAssistant }
-      BeszelSection { opened = .beszel }
+      HomeAssistantSection(form: homeAssistant)
+      BeszelSection(form: beszel)
       JiraSection()
 
       Section {
@@ -20,16 +28,19 @@ struct ConnectorsView: View {
 
       DiscordSection()
     }
-    .navigationDestination(item: $opened) { page in
-      switch page {
-      case .homeAssistant: HomeAssistantView()
-      case .beszel: BeszelView()
-      }
+    .pinnedBar(.bottom, inset: false) {
+      if changes > 0 { SaveBar(count: changes, canSave: canSave, discard: discard, save: save) }
     }
   }
 
-  enum Opened: Hashable {
-    case homeAssistant, beszel
+  private func discard() {
+    homeAssistant.reset()
+    beszel.reset()
+  }
+
+  private func save() async {
+    if homeAssistant.changes > 0 { await homeAssistant.save(app) }
+    if beszel.changes > 0 { await beszel.save(app) }
   }
 }
 
@@ -46,65 +57,117 @@ private struct ServiceTitle: View {
   }
 }
 
-private struct OpenRow: View {
-  let title: String
-  let detail: String
+private struct ConnectionRow: View {
   let connection: String?
+  let error: String?
   let problem: String?
-  let open: () -> Void
 
   var body: some View {
-    Button(action: open) {
-      LabeledContent {
-        HStack(spacing: Space.sm) {
-          ConnectionText(text: connection, problem: problem)
-          Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(Palette.dim)
-        }
-      } label: {
-        Text(title)
-        Text(detail)
-      }
-      .contentShape(.rect)
+    LabeledContent {
+      ConnectionText(text: connection, problem: problem)
+    } label: {
+      Text("Status")
+
+      if let note = error ?? problem { Text(note).foregroundStyle(Palette.red) }
     }
-    .buttonStyle(.plain)
+  }
+}
+
+private struct ConnectorFields: View {
+  @Binding var draft: ConnectorDraft
+  let address: String
+  let token: String
+  let tokenSet: Bool
+  let note: String
+
+  var body: some View {
+    SettingsField(title: "Address") {
+      TextField(address, text: $draft.url).textContentType(.URL).verbatimInput()
+    }
+
+    VStack(alignment: .leading, spacing: Space.xs) {
+      SettingsField(title: token) {
+        SecureField(tokenSet ? "Saved. Type a new one to replace it." : token, text: $draft.token).verbatimInput()
+      }
+
+      Text(note).font(.system(size: 12.5)).foregroundStyle(Palette.dim)
+    }
   }
 }
 
 private struct HomeAssistantSection: View {
   @Environment(AppModel.self) private var app
-  @State private var read = Resource<HomeAssistant>()
-  let open: () -> Void
+  @Bindable var form: HomeAssistantForm
 
   var body: some View {
     Section {
-      OpenRow(
-        title: "Connection", detail: "Address, token and the devices Visor may use",
-        connection: read.value?.connection.text, problem: read.problem, open: open)
+      ConnectionRow(
+        connection: form.saved?.connection.text, error: form.saved?.status?.error, problem: form.read.problem)
+
+      if let saved = form.saved {
+        if saved.tokenSet, let version = saved.status?.version { LabeledContent("Version", value: version) }
+
+        ConnectorFields(
+          draft: $form.draft, address: "http://homeassistant.local:8123", token: "Access token",
+          tokenSet: saved.tokenSet, note: form.tokenNote)
+        voice(saved)
+
+        if let setupCode = form.setupCode { SetupCodeRow(code: setupCode) }
+      }
     } header: {
       ServiceTitle(name: "Home Assistant", mark: "Brand-HomeAssistant")
     } footer: {
       Text("Visor can control your home in chats without a project.")
     }
-    .task { await read.load(app.client) { try await $0.homeAssistant() } }
+    .disabled(form.busy)
+    .task { await form.load(app) }
+  }
+
+  private func voice(_ saved: HomeAssistant) -> some View {
+    LabeledContent {
+      HStack(spacing: Space.xs) {
+        if saved.voiceKeySet { Button("Turn off voice") { Task { await form.removeVoiceKey(app) } } }
+
+        Button(saved.voiceKeySet ? "New setup code" : "Set up voice") { Task { await form.createVoiceKey(app) } }
+          .disabled(saved.address == nil)
+      }
+      .buttonStyle(BoardButtonStyle())
+    } label: {
+      Text(saved.voiceKeySet ? "Voice is on" : "Voice is off")
+      Text(form.voiceNote)
+    }
   }
 }
 
 private struct BeszelSection: View {
   @Environment(AppModel.self) private var app
-  @State private var read = Resource<BeszelSettings>()
-  let open: () -> Void
+  @Bindable var form: BeszelForm
 
   var body: some View {
     Section {
-      OpenRow(
-        title: "Hub", detail: read.value?.url ?? "Not set up", connection: read.value?.connection.text,
-        problem: read.problem, open: open)
+      ConnectionRow(
+        connection: form.saved?.connection.text, error: form.saved?.status?.error, problem: form.read.problem)
+
+      if let saved = form.saved {
+        if let systems = saved.status?.systems { LabeledContent("Systems", value: "\(systems)") }
+
+        if let expires = saved.expiresAt.flatMap(ISO8601.date) {
+          LabeledContent("Token good until", value: expires.formatted(date: .abbreviated, time: .omitted))
+        }
+
+        ConnectorFields(
+          draft: $form.draft, address: "https://beszel.example.com", token: "API token", tokenSet: saved.tokenSet,
+          note: BeszelForm.tokenNote)
+
+        if saved.url != nil { BeszelDisconnectButton(form: form).buttonStyle(BoardButtonStyle()) }
+      }
     } header: {
       ServiceTitle(name: "Beszel", mark: "Brand-Beszel")
     } footer: {
       Text("System readings for Servers.")
     }
-    .task { await read.load(app.client) { try await $0.beszel() } }
+    .disabled(form.busy)
+    .task { await form.load(app) }
   }
 }
 

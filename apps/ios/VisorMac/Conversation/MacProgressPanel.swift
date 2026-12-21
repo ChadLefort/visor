@@ -10,6 +10,8 @@ struct MacProgressPanel: View {
   @Environment(Keyboard.self) private var keyboard
   @Environment(\.openAgent) private var openAgent
   @State private var combining: [Run] = []
+  @State private var showsDone = false
+  @AppStorage("checklist.folded") private var folded = Folded()
   @FocusState private var focused: Bool
 
   private var todos: [ConversationTodo] { snapshot.todos ?? [] }
@@ -41,6 +43,9 @@ struct MacProgressPanel: View {
       return .handled
     }
     .combinesRuns($combining)
+    .onChange(of: Set(agents.filter(\.running).map(\.id))) { before, now in
+      if !now.isSubset(of: before) { folded.ids.remove("agents") }
+    }
     .accessibilityElement(children: .contain)
     .accessibilityLabel("Checklist")
   }
@@ -110,42 +115,88 @@ struct MacProgressPanel: View {
         .foregroundStyle(Palette.dim)
         .padding(.vertical, 6)
     } else {
-      ForEach(todos) { todo in
-        ChecklistDropRow(
-          todo: todo,
-          agents: agents.filter { $0.todo == todo.id }
-        ) { agent in
-          openAgent(agent)
-          close()
+      let open = todos.filter(\.working) + todos.filter { !$0.done && !$0.working }
+      let done = todos.filter(\.done)
+
+      ForEach(open.isEmpty ? done : open) { todoRow($0) }
+
+      if !open.isEmpty, !done.isEmpty {
+        Button {
+          DeskMotion.panel { showsDone.toggle() }
+        } label: {
+          HStack(spacing: Space.sm) {
+            FoldChevron(open: showsDone)
+            Text("\(done.count) done")
+            Spacer(minLength: 0)
+          }
+          .font(.system(size: 13.5))
+          .foregroundStyle(Palette.muted)
+          .padding(.vertical, 6)
+          .contentShape(.rect)
         }
+        .buttonStyle(.plain)
+        .accessibilityValue(showsDone ? "Shown" : "Folded")
+
+        if showsDone { ForEach(done) { todoRow($0) } }
       }
     }
+  }
+
+  private func todoRow(_ todo: ConversationTodo) -> some View {
+    ChecklistDropRow(todo: todo, agents: agents.filter { $0.todo == todo.id }) { agent in
+      openAgent(agent)
+      close()
+    }
+  }
+
+  private func sectionHeader(
+    _ id: String, symbol: String, title: String, @ViewBuilder pill: () -> some View
+  ) -> some View {
+    let open = $folded.open(id)
+
+    return Button {
+      DeskMotion.panel { open.wrappedValue.toggle() }
+    } label: {
+      HStack(spacing: 10) {
+        Image(systemName: symbol)
+          .font(.system(size: 15, weight: .medium))
+          .foregroundStyle(Palette.muted)
+          .accessibilityHidden(true)
+
+        Text(title)
+          .font(.system(size: 15, weight: .semibold))
+          .foregroundStyle(Palette.muted)
+
+        pill()
+
+        Spacer(minLength: 0)
+
+        FoldChevron(open: open.wrappedValue)
+      }
+      .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+    .accessibilityAddTraits(.isHeader)
+    .accessibilityValue(open.wrappedValue ? "Expanded" : "Collapsed")
   }
 
   private var agentsSection: some View {
     VStack(alignment: .leading, spacing: 0) {
       divider
 
-      HStack(spacing: 10) {
-        Image(systemName: "point.3.connected.trianglepath.dotted")
-          .font(.system(size: 15, weight: .medium))
-          .foregroundStyle(Palette.muted)
-          .accessibilityHidden(true)
-
-        Text("Agents")
-          .font(.system(size: 15, weight: .semibold))
-          .foregroundStyle(Palette.muted)
-
+      sectionHeader("agents", symbol: "point.3.connected.trianglepath.dotted", title: "Agents") {
         countPill(
           runningCount > 0 ? "\(runningCount) working" : "\(agents.count)",
           color: runningCount > 0 ? Palette.accent : Palette.text)
       }
       .padding(.bottom, 8)
 
-      ForEach(agents) { agent in
-        ChecklistAgentRow(agent: agent) {
-          openAgent(agent)
-          close()
+      if !folded.ids.contains("agents") {
+        ForEach(agents) { agent in
+          ChecklistAgentRow(agent: agent) {
+            openAgent(agent)
+            close()
+          }
         }
       }
     }
@@ -155,22 +206,13 @@ struct MacProgressPanel: View {
     VStack(alignment: .leading, spacing: 8) {
       divider
 
-      HStack(spacing: 10) {
-        Image(systemName: "square.stack.3d.up")
-          .font(.system(size: 15, weight: .medium))
-          .foregroundStyle(Palette.muted)
-          .accessibilityHidden(true)
-
-        Text("Runs")
-          .font(.system(size: 15, weight: .semibold))
-          .foregroundStyle(Palette.muted)
-
+      sectionHeader("runs", symbol: "square.stack.3d.up", title: "Runs") {
         countPill("\(runs.count)", color: Palette.text)
       }
 
-      ForEach(runs) { run in RunRow(run: run) }
+      if !folded.ids.contains("runs") { ForEach(runs) { run in RunRow(run: run) } }
 
-      if let combinable = snapshot.split?.combinableRuns, !combinable.isEmpty {
+      if !folded.ids.contains("runs"), let combinable = snapshot.split?.combinableRuns, !combinable.isEmpty {
         Button("Combine into one stack", systemImage: "square.stack.3d.up") { combining = combinable }
           .buttonStyle(BoardButtonStyle())
       }

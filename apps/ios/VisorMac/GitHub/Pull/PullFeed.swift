@@ -7,8 +7,6 @@ struct PullFeed: View {
   @State private var comment = ""
   @State private var describing = false
   @State private var draft = ""
-  @State private var saving = false
-  @FocusState private var editing: Bool
   @State private var commenting = false
   @FocusState private var composing: Bool
   @State private var toggled: Set<Int> = []
@@ -66,35 +64,29 @@ struct PullFeed: View {
       FeedAuthor(
         name: detail.pull.author, photo: detail.authorAvatar, source: .github, action: "opened this pull request")
 
-      if detail.pull.editable == true {
+      if detail.pull.editable == true, !describing {
         Button("Edit description", systemImage: "pencil") {
           draft = detail.body
-          describing.toggle()
+          describing = true
         }
         .labelStyle(.iconOnly)
         .buttonStyle(HoverRowStyle(radius: 6))
         .foregroundStyle(Palette.muted)
         .hint("Edit description")
-        .anchoredPopover(isPresented: $describing, arrowEdge: .bottom) {
-          PopoverPanel(width: 640, maxHeight: 640) {
-            PopoverHeading("Description", note: model.number.issueReference)
-
-            MarkdownComposer(
-              text: $draft, prompt: "Describe this pull request, in Markdown", busy: saving || draft == detail.body,
-              sendTitle: "Save", sendsEmpty: true, focused: $editing
-            ) {
-              GitHubText(text: $0, images: images)
-            } send: {
-              Task { await describe() }
-            }
-            .padding(Space.xs)
-          }
-          .onAppear { editing = true }
-        }
       }
     } content: {
       Group {
-        if detail.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        if describing {
+          MarkdownInPlaceEditor(
+            text: $draft, saved: detail.body, prompt: "Describe this pull request, in Markdown", allowsEmpty: true
+          ) {
+            GitHubText(text: $0, images: images)
+          } save: {
+            await describe()
+          } close: {
+            describing = false
+          }
+        } else if detail.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
           Text("No description.").font(.system(size: 14)).foregroundStyle(Palette.dim)
         } else {
           GitHubText(text: detail.body, images: images).font(.system(size: 15)).textSelection(.enabled)
@@ -179,7 +171,8 @@ struct PullFeed: View {
 
   private var composer: some View {
     MarkdownComposer(
-      text: $comment, prompt: "Comment on this pull request, in Markdown", busy: commenting, focused: $composing,
+      text: $comment, prompt: "Comment on this pull request, in Markdown", busy: commenting || describing,
+      focused: $composing,
       title: "Add a comment", height: 270
     ) {
       GitHubText(text: $0, images: images)
@@ -188,19 +181,16 @@ struct PullFeed: View {
     }
   }
 
-  private func describe() async {
-    saving = true
-
-    defer { saving = false }
-
+  private func describe() async -> Bool {
     let saved: Void? = await app.attempt(
       "Couldn't save the description of \(model.number.issueReference)",
       GitHubService.describe(model.repository, model.number, body: draft))
 
-    guard saved != nil else { return }
+    guard saved != nil else { return false }
 
-    describing = false
     await model.loadPull(app)
+
+    return true
   }
 
   private func send() async {

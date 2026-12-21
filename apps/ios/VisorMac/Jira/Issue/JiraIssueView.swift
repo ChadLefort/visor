@@ -7,10 +7,8 @@ struct JiraIssueView: View {
   let key: String
   @State private var page: JiraIssuePage
   @State private var assigning = false
-  @State private var describing = false
+  @State private var describing: String?
   @State private var draft = ""
-  @State private var saving = false
-  @FocusState private var editing: Bool
   @State private var starting = false
   @State private var runtime = WorkspaceRuntime.host
   @FocusState private var typing: Bool
@@ -161,7 +159,20 @@ struct JiraIssueView: View {
   private func description(_ detail: JiraIssueDetail) -> some View {
     let locked = detail.descriptionEditable ? detail.descriptionLocked : nil
 
-    if detail.description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+    if let describing {
+      BoardCard(symbol: nil, title: "Description") {
+        MarkdownInPlaceEditor(
+          text: $draft, saved: describing, prompt: "Describe this issue, in Markdown", allowsEmpty: true
+        ) {
+          MarkdownText(text: $0, images: .jira)
+        } save: {
+          await describe(over: describing)
+        } close: {
+          self.describing = nil
+        }
+        .cardBlock()
+      }
+    } else if detail.description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
       BoardCard(symbol: nil, title: "Description") {
         editDescription(detail)
       } content: {
@@ -187,27 +198,11 @@ struct JiraIssueView: View {
     if detail.descriptionEditable, detail.descriptionLocked == nil {
       Button("Edit the description", systemImage: "pencil") {
         draft = detail.description
-        describing.toggle()
+        describing = detail.description
       }
       .labelStyle(.iconOnly)
       .foregroundStyle(Palette.muted)
       .hint("Edit description")
-      .anchoredPopover(isPresented: $describing, arrowEdge: .bottom) {
-        PopoverPanel(width: 640, maxHeight: 640) {
-          PopoverHeading("Description", note: key)
-
-          MarkdownComposer(
-            text: $draft, prompt: "Describe this issue, in Markdown", busy: saving || draft == detail.description,
-            sendTitle: "Save", sendsEmpty: true, focused: $editing
-          ) {
-            MarkdownText(text: $0, images: .jira)
-          } send: {
-            Task { await describe(over: detail.description) }
-          }
-          .padding(Space.xs)
-        }
-        .onAppear { editing = true }
-      }
     }
   }
 
@@ -272,8 +267,8 @@ struct JiraIssueView: View {
 
   private var composer: some View {
     MarkdownComposer(
-      text: $page.comment, prompt: "Add a comment, in Markdown", busy: page.sending, focused: $typing,
-      title: "Add a comment", height: 270
+      text: $page.comment, prompt: "Add a comment, in Markdown", busy: page.sending || describing != nil,
+      focused: $typing, title: "Add a comment", height: 270
     ) {
       MarkdownText(text: $0, images: .jira)
     } send: {
@@ -414,17 +409,11 @@ struct JiraIssueView: View {
     .frame(minHeight: height)
   }
 
-  private func describe(over base: String) async {
-    saving = true
-
-    defer { saving = false }
-
+  private func describe(over base: String) async -> Bool {
     let saved: Void? = await app.attempt(
       "Couldn't save the description of \(key)", JiraService.describe(key, as: draft, over: base))
 
-    guard saved != nil else { return }
-
-    describing = false
+    return saved != nil
   }
 
   private func reply(to item: JiraComment) {

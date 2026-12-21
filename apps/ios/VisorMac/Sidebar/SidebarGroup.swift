@@ -1,12 +1,20 @@
+import Foundation
 import VisorKit
 
 struct SidebarRow: Identifiable {
+  enum Fold: String {
+    case needs, dismissed, archived
+  }
+
   enum Target {
     case conversation(Ticket)
     case need(NeedRow, Ticket?)
     case pull(GithubPull)
     case issue(JiraIssue, stage: String)
     case assigned(Dashboard.JiraState.Candidate)
+    case dismissed(NeedDismissal)
+    case stack(PullStackGroup, open: Bool)
+    case fold(Fold, open: Bool)
   }
 
   let id: String
@@ -14,6 +22,7 @@ struct SidebarRow: Identifiable {
   let detail: String
   let key: String?
   let target: Target
+  var nested = false
 
   init(_ ticket: Ticket) {
     id = ticket.key
@@ -31,12 +40,48 @@ struct SidebarRow: Identifiable {
     target = .need(need, need.instance == nil ? ticket : nil)
   }
 
-  init(_ pull: GithubPull) {
+  init(_ pull: GithubPull, nested: Bool = false) {
     id = Self.pullId(pull.repository, pull.number)
     title = pull.title
     detail = pull.statusLabel
     key = "#\(pull.number)"
     target = .pull(pull)
+    self.nested = nested
+  }
+
+  init(_ stack: PullStackGroup, open: Bool) {
+    let count = stack.pulls.count == stack.size ? "\(stack.size)" : "\(stack.pulls.count) of \(stack.size)"
+
+    id = "stack:\(stack.id)"
+    title = "Stack \(stack.number.issueReference)"
+    detail = "\(count) pull requests"
+    key = nil
+    target = .stack(stack, open: open)
+  }
+
+  init(_ fold: Fold, title: String, open: Bool) {
+    id = "fold:\(fold.rawValue)"
+    self.title = title
+    detail = ""
+    key = nil
+    target = .fold(fold, open: open)
+  }
+
+  init(_ dismissal: NeedDismissal) {
+    id = "dismissed:\(dismissal.key)"
+    title = dismissal.title
+    detail = [dismissal.reference, dismissal.shownStatus()].compactMap { $0 }.joined(separator: " · ")
+    key = nil
+    target = .dismissed(dismissal)
+  }
+
+  init(_ cron: CronChat) {
+    id = cron.chat.key
+    title = cron.name
+    detail = [ConversationRow.when(cron.at), cron.runFailed ? "Run failed" : nil, cron.chat.statusLine]
+      .compactMap { $0 }.joined(separator: " · ")
+    key = nil
+    target = .conversation(cron.chat)
   }
 
   init(_ issue: JiraIssue, stage: String) {
@@ -80,6 +125,8 @@ struct SidebarRow: Identifiable {
     case .pull(let pull): app.show([.github, .pull(pull.repository, pull.number)])
     case .issue(let issue, _): app.show([.jira, .jiraIssue(issue.key)])
     case .assigned(let candidate): app.show([.work, .jiraIssue(candidate.key)])
+    case .dismissed(let dismissal): app.restoreNeed(dismissal.key)
+    case .stack, .fold: break
     }
   }
 }
@@ -92,10 +139,10 @@ struct SidebarGroup: Identifiable {
   var project: String?
   var heads = false
   var count: Int?
-  var more = 0
   var isSection = false
 
   static let projectsHeading = "projects"
+  static let snoozed = "snoozed"
   static let needsShown = 7
   private static let ended: Set<String> = ["merged", "done", "stopped"]
 
@@ -104,6 +151,7 @@ struct SidebarGroup: Identifiable {
     case work
     case github
     case jira
+    case crons
     case other
 
     init(_ place: Place) {
@@ -113,16 +161,18 @@ struct SidebarGroup: Identifiable {
         case .work: .work
         case .github: .github
         case .jira: .jira
+        case .bot: .crons
         default: .other
         }
     }
 
-    var conversations: Bool { self != .github && self != .jira }
+    var conversations: Bool { self != .github && self != .jira && self != .crons }
 
     var prompt: String {
       switch self {
       case .github: "Search pull requests"
       case .jira: "Search my tickets"
+      case .crons: "Search cron conversations"
       default: "Search conversations"
       }
     }
@@ -130,7 +180,7 @@ struct SidebarGroup: Identifiable {
 
   static func all(
     _ dashboard: Dashboard?, needs: Needs, scope: Scope, projects: [String]? = nil, own: [SidebarGroup] = [],
-    allNeeds: Bool = false
+    unfolded: Set<SidebarRow.Fold> = []
   ) -> [SidebarGroup] {
     var shown = Set<String>()
 
@@ -138,17 +188,24 @@ struct SidebarGroup: Identifiable {
 
     let needing = fresh(
       needs.rows.map { SidebarRow($0, ticket: $0.conversation.flatMap { dashboard?.conversation($0) }) })
-    let cut = allNeeds ? needing.count : min(needing.count, needsShown)
-    let waiting = SidebarGroup(
-      id: "needs", title: "Needs you", rows: Array(needing.prefix(cut)), counted: true, count: needing.count,
-      more: needing.count - cut)
+    let dismissed = (needs.dismissed ?? []).map(SidebarRow.init)
+    let needsYou = [
+      SidebarGroup(
+        id: "needs", title: "Needs you", rows: needsRows(needing, dismissed: dismissed, unfolded: unfolded),
+        count: needing.count)
+    ]
+    .filter { !$0.rows.isEmpty }
 
-    guard let dashboard, scope.conversations else {
-      return [waiting].filter { !$0.rows.isEmpty } + own.filter { !$0.rows.isEmpty }
-    }
+    guard let dashboard, scope.conversations else { return needsYou + own.filter { !$0.rows.isEmpty } }
 
     let running = SidebarGroup(
       id: "running", title: "Working", rows: fresh(dashboard.running.map(SidebarRow.init)), counted: true)
+    let open = dashboard.conversations.filter { !$0.isArchived }
+    let snoozed = SidebarGroup(
+      id: Self.snoozed, title: "Snoozed", rows: fresh(open.filter { $0.snoozed != nil }.map(SidebarRow.init)),
+      counted: true)
+    let pinned = SidebarGroup(
+      id: "pinned", title: "Pinned", rows: fresh(dashboard.pinned(among: open).map(SidebarRow.init)), counted: true)
     let nonProject = (dashboard.sections ?? []).filter { $0.project == nil && shows($0, in: scope) }.map { section in
       SidebarGroup(
         id: section.id, title: section.id == Dashboard.Section.chats ? "Chats" : "Unsorted",
@@ -160,11 +217,62 @@ struct SidebarGroup: Identifiable {
       scope == .work && !named.isEmpty
       ? [SidebarGroup(id: projectsHeading, title: "Projects", rows: [], heads: true, count: named.count)] : []
 
-    return ([waiting, running] + nonProject).filter { !$0.rows.isEmpty } + heading + named
-      + assigned(dashboard, scope).filter { !$0.rows.isEmpty }
+    return needsYou + ([running, pinned] + nonProject).filter { !$0.rows.isEmpty } + heading + named
+      + (assigned(dashboard, scope) + [snoozed]).filter { !$0.rows.isEmpty }
   }
 
-  static func pulls(_ pulls: GithubPulls?, needs: Needs, viewing: String?, searching: Bool) -> [SidebarGroup] {
+  private static func needsRows(
+    _ needing: [SidebarRow], dismissed: [SidebarRow], unfolded: Set<SidebarRow.Fold>
+  ) -> [SidebarRow] {
+    let all = unfolded.contains(.needs)
+    var rows = all ? needing : Array(needing.prefix(needsShown))
+
+    if needing.count > needsShown {
+      rows.append(
+        SidebarRow(.needs, title: all ? "Show fewer" : "Show \(needing.count - needsShown) more", open: all))
+    }
+
+    guard !dismissed.isEmpty else { return rows }
+
+    let open = unfolded.contains(.dismissed)
+
+    rows.append(
+      SidebarRow(.dismissed, title: open ? "Hide dismissed" : "Show dismissed (\(dismissed.count))", open: open))
+
+    return open ? rows + dismissed : rows
+  }
+
+  // oxlint-disable-next-line visor/comments -- the server records a run after its chat starts and prunes old runs
+  /// A chat can start before its run is recorded and a cron keeps only its latest runs, so cron chats without a run are
+  /// listed too.
+  static func crons(_ dashboard: Dashboard?, needs: Needs) -> [SidebarGroup] {
+    guard let dashboard else { return [] }
+
+    let waiting = Set(needs.rows.compactMap(\.conversation))
+    let chats = Dictionary(dashboard.conversations.map { ($0.key, $0) }) { first, _ in first }
+    let recorded = (dashboard.crons ?? []).flatMap { cron in
+      (cron.runs ?? []).compactMap { run in
+        run.chat.flatMap { chats[$0] }.map { CronChat(chat: $0, name: cron.title, run: run) }
+      }
+    }
+    let linked = Set(recorded.map(\.chat.key))
+    let unrecorded = dashboard.conversations.filter { $0.origin == "cron" && !linked.contains($0.key) }
+      .map { CronChat(chat: $0, name: $0.summary, run: nil) }
+    var seen = Set<String>()
+    let listed = (recorded + unrecorded).sorted { $0.at > $1.at }
+      .filter { seen.insert($0.chat.key).inserted && !waiting.contains($0.chat.key) }
+
+    return [
+      SidebarGroup(
+        id: "crons.attention", title: "Needs attention", rows: listed.filter(\.wantsOwner).map(\.row), counted: true),
+      SidebarGroup(
+        id: "crons.recent", title: "Recent runs", rows: listed.filter { !$0.wantsOwner }.map(\.row), counted: true),
+    ]
+  }
+
+  static func pulls(
+    _ pulls: GithubPulls?, needs: Needs, viewing: String?, searching: Bool, stacks: [String: Bool] = [:]
+  ) -> [SidebarGroup] {
     guard let pulls else { return [] }
 
     let covered = Set(
@@ -186,9 +294,20 @@ struct SidebarGroup: Identifiable {
     for pull in listed where !repositories.contains(pull.repository) { repositories.append(pull.repository) }
 
     return repositories.map { repository in
-      SidebarGroup(
-        id: "repo:\(repository)", title: repository,
-        rows: listed.filter { $0.repository == repository }.map(SidebarRow.init), counted: true)
+      let mine = listed.filter { $0.repository == repository }
+      let rows = GithubPulls.entries(mine).flatMap { entry -> [SidebarRow] in
+        switch entry {
+        case .pull(let pull): return [SidebarRow(pull)]
+        case .stack(let stack):
+          let open =
+            stacks[stack.id]
+            ?? (stack.attention || stack.pulls.contains { SidebarRow.pullId($0.repository, $0.number) == viewing })
+
+          return [SidebarRow(stack, open: open)] + (open ? stack.pulls.map { SidebarRow($0, nested: true) } : [])
+        }
+      }
+
+      return SidebarGroup(id: "repo:\(repository)", title: repository, rows: rows, count: mine.count)
     }
   }
 
@@ -270,4 +389,18 @@ struct SidebarGroup: Identifiable {
       }
       .map(\.element)
   }
+}
+
+struct CronChat {
+  let chat: Ticket
+  let name: String
+  let run: CronRun?
+
+  var at: Date { run.flatMap { ISO8601.date($0.at) } ?? ISO8601.date(chat.createdAt) ?? chat.updated }
+
+  var runFailed: Bool { run?.status == "failed" }
+
+  var wantsOwner: Bool { chat.status == .approval || chat.status == .blocked || runFailed }
+
+  var row: SidebarRow { SidebarRow(self) }
 }

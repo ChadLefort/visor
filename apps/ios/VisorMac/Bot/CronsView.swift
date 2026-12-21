@@ -13,7 +13,6 @@ struct CronsView: View {
   @State private var switches = CronSwitches()
   @State private var query = ""
   @State private var showing = Showing.all
-  @State private var opened: String?
   @State private var creating = false
   @State private var editing: Cron?
   @State private var deleting: Cron?
@@ -30,7 +29,6 @@ struct CronsView: View {
             deleting = cron
           }
           .contextMenu {
-            Button("Open", systemImage: "arrow.up.forward") { opened = cron.id }
             Button("Edit", systemImage: "pencil") { editing = cron }
             Divider()
             Button("Delete", systemImage: "trash", role: .destructive) { deleting = cron }
@@ -53,7 +51,6 @@ struct CronsView: View {
           primary: .init(label: "New cron", symbol: "plus") { creating = true })
       }
     }
-    .navigationDestination(item: $opened) { CronDetail(id: $0, switches: switches) }
     .sheet(isPresented: $creating) { MacCronEditor(cron: nil).failureAlert() }
     .sheet(item: $editing) { MacCronEditor(cron: $0).failureAlert() }
     .onChange(of: app.dashboard?.crons) { switches.settle(crons) }

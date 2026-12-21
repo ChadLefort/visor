@@ -158,7 +158,8 @@ private struct ConversationGroups: View {
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var heldProject: String?
   @State private var reads = SidebarReads()
-  @State private var allNeeds = false
+  @State private var unfolded: Set<SidebarRow.Fold> = []
+  @State private var stacks: [String: Bool] = [:]
   @State private var cursor: String?
 
   var body: some View {
@@ -170,7 +171,7 @@ private struct ConversationGroups: View {
       found.map(Self.groups)
       ?? SidebarGroup.all(
         dashboard, needs: app.live.needs, scope: scope, projects: dashboard?.projects.map(projects.order),
-        own: own.map { $0.matching(query) }, allNeeds: allNeeds)
+        own: own.map { $0.matching(query) }, unfolded: unfolded)
     let groups = listed.filter { $0.project == nil || !folded.ids.contains(SidebarGroup.projectsHeading) }
     let archived = archivedGroup(dashboard)
     let rows = (groups + [archived].compactMap(\.self)).flatMap(\.rows)
@@ -252,46 +253,28 @@ private struct ConversationGroups: View {
   ) -> some View {
     let open = folding ?? $folded.open(group.id)
 
-    // oxlint-disable-next-line visor/comments -- AppKit draws a trailing disclosure chevron on section headers
-    // AppKit's own section chevron sits trailing, so it's left out.
-    Section {
+    // oxlint-disable-next-line visor/comments -- AppKit's section chevron and SwiftUI's outline expansion
+    // AppKit's own section chevron sits trailing, so the header folds the rows instead. The section itself is always
+    // expanded, since a sidebar List never shows rows added to one that began empty unless it's told so.
+    Section(isExpanded: .constant(true)) {
       if open.wrappedValue {
         ForEach(group.rows) { row in
           let project = chatProject(row, in: group)
-
-          SidebarRowItem(
-            row: row, selected: row.id == selected, places: group.isSection ? arranging?.rows : nil,
-            project: project
-          )
+          HStack(spacing: 0) {
+            SidebarRowItem(
+              row: row, selected: row.id == selected, places: group.isSection ? arranging?.rows : nil,
+              project: project)
+            trailing(row, in: group)
+          }
           .sidebarRow(chosen: row.id == selected, focused: ring && row.id == active, wash: project?.wash(0.06))
           .onTapGesture {
             guard row.id != selected else { return }
-
             ListRowClick.handleTap {
               cursor = row.id
               self.open(row.id, rows: rows)
             }
           }
-          .overlay(alignment: .trailing) {
-            if group.id == Self.archived, case .conversation(let ticket) = row.target { unarchive(ticket) }
-          }
           .tag(row.id)
-        }
-
-        if group.id == Self.archived, !archivedPages.ended {
-          Text(archivedPages.fetching ? "Loading…" : "Show more")
-            .font(.system(size: 14, weight: .medium)).foregroundStyle(Palette.muted)
-            .padding(.leading, Space.xxs).frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
-            .sidebarRow(chosen: false, focused: ring && active == Self.archivedMore)
-            .tag(Self.archivedMore)
-        }
-
-        if group.more > 0 {
-          Text("Show \(group.more) more").font(.system(size: 14, weight: .medium)).foregroundStyle(Palette.muted)
-            .padding(.leading, Space.xxs).frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
-            .sidebarRow(chosen: false, focused: ring && active == Self.more)
-            .padding(.top, Space.xxs)
-            .tag(Self.more)
         }
       }
     } header: {
@@ -304,10 +287,14 @@ private struct ConversationGroups: View {
   }
 
   private func open(_ id: String?, rows: [SidebarRow]) {
-    switch id {
-    case Self.archivedMore: Task { await archivedPages.more() }
-    case Self.more: allNeeds = true
-    default: rows.first { $0.id == id }?.open(app, from: place)
+    guard let row = rows.first(where: { $0.id == id }) else { return }
+
+    switch row.target {
+    case .fold(.archived, _): Task { await archivedPages.more() }
+    case .fold(let fold, let open):
+      DeskMotion.panel { if open { unfolded.remove(fold) } else { unfolded.insert(fold) } }
+    case .stack(let stack, let open): DeskMotion.panel { stacks[stack.id] = !open }
+    default: row.open(app, from: place)
     }
   }
 
@@ -329,11 +316,13 @@ private struct ConversationGroups: View {
     switch scope {
     case .github:
       SidebarGroup.pulls(
-        reads.overview(app.queries).value?.open, needs: app.live.needs, viewing: selected, searching: !query.isEmpty)
+        reads.overview(app.queries).value?.open, needs: app.live.needs, viewing: selected, searching: !query.isEmpty,
+        stacks: stacks)
     case .jira:
       SidebarGroup.tickets(
         reads.issues(app.queries)?.value, board: reads.jira.board(app.queries), needs: app.live.needs,
         searching: !query.isEmpty)
+    case .crons: SidebarGroup.crons(app.dashboard, needs: app.live.needs)
     default: []
     }
   }
@@ -349,6 +338,9 @@ private struct ConversationGroups: View {
     case .jira:
       read = (reads.issues(app.queries)?.problem, reads.issues(app.queries)?.loading ?? true)
       none = query.isEmpty ? "Nothing on the board is assigned to you." : "No matching tickets."
+    case .crons:
+      read = (nil, app.dashboard == nil)
+      none = query.isEmpty ? "No open cron conversations." : "No matching cron conversations."
     default: return nil
     }
 
@@ -372,8 +364,6 @@ private struct ConversationGroups: View {
   }
 
   private static let archived = "archived"
-  private static let archivedMore = "archived.more"
-  private static let more = "needs.more"
 
   private var archivedPages: Pages<ArchivedPage> { app.queries[ChatsService.archivedPages()] }
 
@@ -381,20 +371,41 @@ private struct ConversationGroups: View {
   private func archivedGroup(_ dashboard: Dashboard?) -> SidebarGroup? {
     guard found == nil, scope.conversations, let count = dashboard?.archivedCount, count > 0 else { return nil }
 
-    let rows = archivedOpen ? archivedPages.items.map(SidebarRow.init) : []
+    var rows = archivedOpen ? archivedPages.items.map(SidebarRow.init) : []
+
+    if archivedOpen, !archivedPages.ended {
+      rows.append(SidebarRow(.archived, title: archivedPages.fetching ? "Loading…" : "Show more", open: false))
+    }
 
     return SidebarGroup(id: Self.archived, title: "Archived", rows: rows, count: count)
   }
 
-  private func unarchive(_ ticket: Ticket) -> some View {
-    Button("Unarchive \(ticket.summary)", systemImage: "tray.and.arrow.up") {
-      app.perform(.archive(ticket.key, false))
+  @ViewBuilder
+  private func trailing(_ row: SidebarRow, in group: SidebarGroup) -> some View {
+    switch (group.id, row.target) {
+    case (Self.archived, .conversation(let ticket)):
+      rowButton("Unarchive \(ticket.summary)", symbol: "tray.and.arrow.up", hint: "Unarchive") {
+        app.perform(.archive(ticket.key, false))
+      }
+    case (SidebarGroup.snoozed, .conversation(let ticket)):
+      rowButton("Unsnooze \(ticket.summary)", symbol: "alarm.waves.left.and.right", hint: "Unsnooze") {
+        app.perform(.snooze(ticket.key, until: nil))
+      }
+    case (_, .dismissed(let dismissal)):
+      rowButton("Restore \(dismissal.title)", symbol: "arrow.uturn.backward", hint: "Restore to Needs you") {
+        app.restoreNeed(dismissal.key)
+      }
+    default: EmptyView()
     }
-    .labelStyle(.iconOnly)
-    .buttonStyle(.plain)
-    .foregroundStyle(Palette.muted)
-    .padding(.trailing, Space.sm)
-    .hint("Unarchive")
+  }
+
+  private func rowButton(_ title: String, symbol: String, hint: String, action: @escaping () -> Void) -> some View {
+    Button(title, systemImage: symbol, action: action)
+      .labelStyle(.iconOnly)
+      .buttonStyle(.plain)
+      .foregroundStyle(Palette.muted)
+      .padding(.trailing, Space.sm)
+      .hint(hint)
   }
 
   private struct Reading: Hashable {
@@ -408,26 +419,6 @@ private struct ConversationGroups: View {
     case .pull(let repository, let number)?: SidebarRow.pullId(repository, number)
     case .jiraIssue(let key)?: SidebarRow.issueId(key)
     default: nil
-    }
-  }
-}
-
-struct Folded: RawRepresentable {
-  var ids: Set<String>
-
-  init() { ids = [] }
-
-  init(rawValue: String) { ids = Set(rawValue.split(separator: "\n").map(String.init)) }
-
-  var rawValue: String { ids.sorted().joined(separator: "\n") }
-}
-
-extension Binding where Value == Folded {
-  func open(_ id: String) -> Binding<Bool> {
-    Binding<Bool> {
-      !wrappedValue.ids.contains(id)
-    } set: { open in
-      if open { wrappedValue.ids.remove(id) } else { wrappedValue.ids.insert(id) }
     }
   }
 }
@@ -570,6 +561,17 @@ private struct SidebarRowItem: View {
       } preview: {
         SidebarRowPreview(row: row)
       }
+    case .dismissed(let dismissal):
+      label.itemActions {
+        Button("Restore", systemImage: "arrow.uturn.backward") { app.restoreNeed(dismissal.key) }
+      }
+    case .stack(_, let open):
+      label.accessibilityValue(open ? "Expanded" : "Collapsed")
+    case .fold:
+      Text(row.title).font(.system(size: 14, weight: .medium)).foregroundStyle(Palette.muted)
+        .padding(.leading, Space.xxs).frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+        .contentShape(.rect)
+        .accessibilityAddTraits(.isButton)
     }
   }
 
@@ -644,9 +646,15 @@ private struct SidebarRowLabel: View {
         case .issue(_, let stage):
           BrandMark.jira.image.renderingMode(.template).resizable().scaledToFit().foregroundStyle(Palette.stage(stage))
         case .assigned: Image(systemName: "ticket").font(.system(size: 14)).foregroundStyle(Palette.dim)
+        case .dismissed(let dismissal): NeedIcon(dismissal: dismissal).opacity(0.6)
+        case .stack(_, let open):
+          Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(Palette.muted)
+            .rotationEffect(.degrees(open ? 90 : 0))
+        case .fold: EmptyView()
         }
       }
       .frame(width: 17, height: 17)
+      .padding(.leading, row.nested ? Space.md : 0)
 
       if let provider = row.ticket?.provider { ProviderMark(provider: provider, size: 12) }
 
@@ -662,11 +670,19 @@ private struct SidebarRowLabel: View {
       if let instance = row.need?.instance { InstanceBadge(instance: instance, size: 18) }
 
       if case .assigned(let candidate) = row.target { AssignedStart(candidate: candidate) }
+
+      if case .stack(let stack, _) = row.target {
+        CheckGlyph(state: stack.pulls.contains { $0.checks == .failed } ? .failed : stack.checks, size: 14)
+      }
     }
     .frame(minHeight: Self.height - 2 * Space.xxs)
   }
 
-  private var lead: Text { row.need?.needAction.map { Text("\($0) ").fontWeight(.semibold) } ?? Text(verbatim: "") }
+  private var lead: Text {
+    let action = if case .dismissed(let dismissal) = row.target { dismissal.lead } else { row.need?.needAction }
+
+    return action.map { Text("\($0) ").fontWeight(.semibold) } ?? Text(verbatim: "")
+  }
 }
 
 extension View {

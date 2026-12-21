@@ -8,6 +8,7 @@ struct MemoryEntriesView: View {
   @State private var flaggedOnly = false
   @State private var chosen: String?
   @State private var editing: EntryEdit?
+  @State private var draft = ""
   @State private var removing: MemoryEntry?
   @State private var busy = false
 
@@ -38,7 +39,7 @@ struct MemoryEntriesView: View {
     .listPage()
     .contextMenu(forSelectionType: String.self) { _ in
     } primaryAction: { texts in
-      if let text = texts.first { editing = EntryEdit(entry: text) }
+      if !locked, let text = texts.first { edit(text) }
     }
     .focusSection()
     .disabled(busy)
@@ -49,7 +50,6 @@ struct MemoryEntriesView: View {
     }
     .pageTitle(overview.value?.memory(id)?.name ?? "Memory")
     .ringRefreshable { await overview.read(app.client) }
-    .sheet(item: $editing) { MemoryEntryEditor(edit: $0, memory: id, overview: overview) }
   }
 
   @ViewBuilder private func entries(_ memory: MemorySummary) -> some View {
@@ -66,7 +66,9 @@ struct MemoryEntriesView: View {
       if flagged > 0 {
         DeskSegments(
           label: "Show entries", selection: $flaggedOnly,
-          choices: [(false, "All \(memory.entries.count)"), (true, "Flagged \(flagged)")])
+          choices: [(false, "All \(memory.entries.count)"), (true, "Flagged \(flagged)")]
+        )
+        .disabled(locked)
       }
     }
     .cardHeader(open: true)
@@ -79,19 +81,29 @@ struct MemoryEntriesView: View {
     }
 
     ForEach(shown) { entry in
-      EntryRow(entry: entry) {
-        keep(entry)
-      } edit: {
-        editing = EntryEdit(entry: entry.text)
+      Group {
+        if editing?.entry == entry.text {
+          editor(for: entry.text)
+        } else {
+          EntryRow(entry: entry) {
+            keep(entry)
+          } edit: {
+            edit(entry.text)
+          }
+          .disabled(locked)
+        }
       }
       .padding(.vertical, Space.sm)
       .tag(entry.text)
       .itemActions {
-        Button("Edit", systemImage: "pencil") { editing = EntryEdit(entry: entry.text) }
-        if entry.flagged { Button("Keep", systemImage: "checkmark") { keep(entry) } }
+        Group {
+          Button("Edit", systemImage: "pencil") { edit(entry.text) }
+          if entry.flagged { Button("Keep", systemImage: "checkmark") { keep(entry) } }
+        }
+        .disabled(locked)
         Button("Copy", systemImage: "doc.on.doc") { Clipboard.copy(entry.text) }
         Divider()
-        Button("Remove", systemImage: "trash", role: .destructive) { removing = entry }
+        Button("Remove", systemImage: "trash", role: .destructive) { removing = entry }.disabled(locked)
       }
       .cardRow(last: false, chosen: chosen == entry.text)
       .confirmationDialog("Remove this entry?", isPresented: $removing.presents(entry), titleVisibility: .visible) {
@@ -103,12 +115,49 @@ struct MemoryEntriesView: View {
       }
     }
 
-    Button("Add entry", systemImage: "plus") { editing = EntryEdit(entry: nil) }
-      .buttonStyle(.borderless)
-      .foregroundStyle(Palette.accent)
-      .frame(minHeight: Space.rowHeight)
-      .selectionDisabled()
-      .cardRow(last: true)
+    Group {
+      if let editing, editing.entry == nil {
+        editor(for: nil).padding(.vertical, Space.sm)
+      } else {
+        Button("Add entry", systemImage: "plus") { edit(nil) }
+          .buttonStyle(.borderless)
+          .disabled(locked)
+          .foregroundStyle(locked ? Palette.dim : Palette.accent)
+          .frame(minHeight: Space.rowHeight)
+      }
+    }
+    .selectionDisabled()
+    .cardRow(last: true)
+  }
+
+  private var locked: Bool {
+    guard let editing else { return false }
+
+    return editing.entry.map { entry in
+      overview.value?.memory(id)?.entries.contains { $0.text == entry } == true
+    } ?? true
+  }
+
+  private func editor(for entry: String?) -> some View {
+    MarkdownInPlaceEditor(
+      text: $draft, saved: entry ?? "", prompt: entry == nil ? "New entry" : "Entry",
+      saveTitle: entry == nil ? "Add" : "Save", height: .grows(min: 72, max: 220)
+    ) {
+      MarkdownText(text: $0)
+    } save: {
+      let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+
+      return await overview.change(app, entry == nil ? "Couldn't add the entry" : "Couldn't save the entry") {
+        try await $0.changeMemoryEntry(in: id, entry: entry, to: text)
+      }
+    } close: {
+      editing = nil
+    }
+  }
+
+  private func edit(_ entry: String?) {
+    draft = entry ?? ""
+    editing = EntryEdit(entry: entry)
   }
 
   private func keep(_ entry: MemoryEntry) {

@@ -205,17 +205,30 @@ struct PartEdit: Identifiable {
 }
 
 struct PartEditor: View {
-  private let dismiss = DetailDismiss()
   @State var edit: PartEdit
   let save: (PartEdit) -> Void
+  #if os(macOS)
+    let done: () -> Void
+    @FocusState private var focused: Bool
+  #else
+    private let dismiss = DetailDismiss()
+  #endif
 
   var body: some View {
     #if os(macOS)
-      DrawerPage(title) {
-        form.formStyle(.grouped)
-      } footer: {
-        saveButton.buttonStyle(BoardButtonStyle(prominent: true)).keyboardShortcut(.defaultAction)
+      VStack(alignment: .leading, spacing: Space.sm) {
+        TextField("Title", text: $edit.title).textFieldStyle(.roundedBorder).focused($focused)
+        TextField("What it does", text: $edit.brief, axis: .vertical).lineLimit(4...14).textFieldStyle(.roundedBorder)
+
+        HStack(spacing: Space.xs) {
+          Spacer(minLength: 0)
+          Button("Cancel", action: done).buttonStyle(BoardButtonStyle()).keyboardShortcut(.cancelAction)
+          saveButton.buttonStyle(BoardButtonStyle(prominent: true)).keyboardShortcut(.return, modifiers: .command)
+        }
       }
+      .padding(EdgeInsets(top: 12, leading: 14, bottom: 10, trailing: 12))
+      .background(Palette.panelLight, in: .rect(cornerRadius: 20))
+      .takesWindowFocus { focused = true }
     #else
       NavigationStack {
         form
@@ -230,21 +243,27 @@ struct PartEditor: View {
     #endif
   }
 
-  private var title: String { edit.line == nil ? "New part" : "Edit part" }
+  #if !os(macOS)
+    private var title: String { edit.line == nil ? "New part" : "Edit part" }
 
-  private var form: some View {
-    Form {
-      TextField("Title", text: $edit.title)
-      TextField("What it does", text: $edit.brief, axis: .vertical).lineLimit(4...14)
+    private var form: some View {
+      Form {
+        TextField("Title", text: $edit.title)
+        TextField("What it does", text: $edit.brief, axis: .vertical).lineLimit(4...14)
+      }
+      .scrollContentBackground(.hidden)
+      .scrollEdgeFades()
     }
-    .scrollContentBackground(.hidden)
-    .scrollEdgeFades()
-  }
+  #endif
 
   private var saveButton: some View {
     Button(edit.line == nil ? "Add" : "Save") {
       save(PartEdit(line: edit.line, title: trimmed(edit.title), brief: trimmed(edit.brief)))
-      dismiss()
+      #if os(macOS)
+        done()
+      #else
+        dismiss()
+      #endif
     }
     .disabled(trimmed(edit.title).isEmpty || trimmed(edit.brief).isEmpty)
   }

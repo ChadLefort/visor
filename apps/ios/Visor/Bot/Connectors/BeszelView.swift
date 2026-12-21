@@ -3,107 +3,62 @@ import VisorKit
 
 struct BeszelView: View {
   @Environment(AppModel.self) private var app
-  @State private var read = Resource<BeszelSettings>()
-  @State private var url = ""
-  @State private var token = ""
-  @State private var busy = false
-  @State private var disconnecting = false
+  @State private var form = BeszelForm()
 
   var body: some View {
     SettingsList {
-      if let saved = read.value {
+      if let saved = form.saved {
         BeszelStatusSection(saved: saved)
         connection(saved)
 
         if saved.url != nil {
-          Section {
-            Button("Disconnect", systemImage: "powerplug", role: .destructive) { disconnecting = true }
-              .confirmationDialog("Disconnect Beszel?", isPresented: $disconnecting, titleVisibility: .visible) {
-                Button("Disconnect", role: .destructive) {
-                  Task { await send(.disconnect, "Couldn't disconnect Beszel") }
-                }
-              } message: {
-                Text("Visor forgets its address and token, and Servers stops showing readings.")
-              }
-          }
-          .listRowBackground(Palette.panel)
+          Section { BeszelDisconnectButton(form: form) }.listRowBackground(Palette.panel)
         }
-      } else if read.loading {
+      } else if form.read.loading {
         GhostSections(label: "Loading Beszel", rows: [2, 2])
       }
     }
     .pageTitle("Beszel")
-    .overlay { ResourceStatus(resource: read, failure: "Couldn't load", ghosted: true) }
-    .disabled(busy)
+    .overlay { ResourceStatus(resource: form.read, failure: "Couldn't load", ghosted: true) }
+    .disabled(form.busy)
     .pinnedBar(.bottom, inset: false) {
-      if dirty {
-        SaveBar(
-          count: (url != (saved?.url ?? "") ? 1 : 0) + (token.isEmpty ? 0 : 1), canSave: valid && !busy,
-          discard: reset, save: save)
+      if form.changes > 0 {
+        SaveBar(count: form.changes, canSave: form.canSave, discard: form.reset) { await form.save(app) }
       }
     }
-    .task { await load() }
-    .ringRefreshable { await load() }
+    .task { await form.load(app) }
+    .ringRefreshable { await form.load(app) }
   }
 
   private func connection(_ saved: BeszelSettings) -> some View {
     Section {
-      TextField("https://beszel.example.com", text: $url)
+      TextField("https://beszel.example.com", text: $form.draft.url)
         .keyboardKeys(.url)
         .textContentType(.URL)
         .verbatimInput()
-      SecureField(saved.tokenSet ? "Saved. Type a new one to replace it." : "API token", text: $token)
+      SecureField(saved.tokenSet ? "Saved. Type a new one to replace it." : "API token", text: $form.draft.token)
         .verbatimInput()
     } header: {
       Text("Address and API token")
     } footer: {
-      Text("In PocketBase admin at /_/, impersonate a read-only user with a long duration.")
+      Text(BeszelForm.tokenNote)
     }
     .listRowBackground(Palette.panel)
   }
+}
 
-  private var saved: BeszelSettings? { read.value }
+struct BeszelDisconnectButton: View {
+  @Environment(AppModel.self) private var app
+  let form: BeszelForm
+  @State private var asking = false
 
-  private var dirty: Bool { saved != nil && (url != (saved?.url ?? "") || !token.isEmpty) }
-
-  private var typedURL: String { url.trimmingCharacters(in: .whitespacesAndNewlines) }
-
-  private var typedToken: String { token.trimmingCharacters(in: .whitespacesAndNewlines) }
-
-  private var valid: Bool { !typedURL.isEmpty && (saved?.tokenSet == true || !typedToken.isEmpty) }
-
-  private func reset() {
-    url = saved?.url ?? ""
-    token = ""
-  }
-
-  private func load() async {
-    var untouched = false
-
-    await read.load(app.client) {
-      let answer = try await $0.beszel()
-
-      untouched = !dirty
-
-      return answer
-    }
-
-    if untouched { reset() }
-  }
-
-  private func save() async {
-    await send(.connect(url: typedURL, token: token.isEmpty ? nil : typedToken), "Couldn't save Beszel")
-  }
-
-  private func send(_ update: BeszelUpdate, _ what: String) async {
-    busy = true
-    defer { busy = false }
-
-    if let answer = await app.attempt(what, { try await $0.save(update) }) {
-      read.set(answer)
-      reset()
-      await app.homeSources.loadServers()
-    }
+  var body: some View {
+    Button("Disconnect", systemImage: "powerplug", role: .destructive) { asking = true }
+      .confirmationDialog("Disconnect Beszel?", isPresented: $asking, titleVisibility: .visible) {
+        Button("Disconnect", role: .destructive) { Task { await form.disconnect(app) } }
+      } message: {
+        Text("Visor forgets its address and token, and Servers stops showing readings.")
+      }
   }
 }
 
