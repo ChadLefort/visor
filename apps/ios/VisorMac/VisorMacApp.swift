@@ -22,7 +22,6 @@ struct VisorMacApp: App {
       TalkPanel.openForCapture()
       MacBench.start()
       HitchSurvey.start()
-      EditorCheck.start()
     #else
       TalkHotKey.register()
     #endif

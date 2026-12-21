@@ -60,7 +60,7 @@ final class DrawerWidths {
 
   let navigation = Drawer("navigationWidth", SidebarLimits.shared.navigation)
   let details = Drawer("detailsWidth", SidebarLimits.shared.details)
-  let fold = DrawerSlide(open: true)
+  let slide = SidebarSlide(open: true)
   private(set) var navigationShown: Double
   private(set) var detailsShown: Double
   var window = Double.infinity {
@@ -87,6 +87,10 @@ final class DrawerWidths {
     recompute()
   }
 
+  func setFolded(_ next: Double?) {
+    folded = next
+  }
+
   func shown(_ drawer: Drawer) -> Double {
     drawer === details ? detailsShown : navigationShown
   }
@@ -111,8 +115,8 @@ final class DrawerWidths {
 }
 
 extension View {
-  func navigationDrawer(_ drawer: DrawerWidths.Drawer, open: Bool, rail: Double) -> some View {
-    modifier(NavigationDrawer(drawer: drawer, open: open, rail: rail))
+  func navigationDrawer(rail: Double) -> some View {
+    modifier(NavigationDrawer(rail: rail))
   }
 
   func detailsDrawer(_ drawer: DrawerWidths.Drawer) -> some View { modifier(DetailsDrawer(drawer: drawer)) }
@@ -125,35 +129,37 @@ extension View {
 }
 
 private struct NavigationDrawer: ViewModifier {
-  let drawer: DrawerWidths.Drawer
-  let open: Bool
   let rail: Double
+  @Environment(\.accessibilityReduceMotion) private var still
 
   func body(content: Content) -> some View {
     let drawers = DrawerWidths.shared
     let shown = drawers.navigationShown
-    let fold = drawers.fold
+    let slide = drawers.slide
+    let open = Keyboard.shared.sidebarShown
+    let focusing = Keyboard.shared.focusing
 
     content
-      .navigationSplitViewColumnWidth(rail + (shown - rail) * fold.shown)
+      .navigationSplitViewColumnWidth(slide.columnOpen ? shown : rail)
+      .background { SidebarSlideAnchor(slide: slide) }
       .onAppear {
-        drawers.folded = open ? nil : rail
-        fold.move(open: open, still: true)
+        slide.sync(open: open, rail: rail, openWidth: shown, drawers: drawers)
         SplitAutosaveHold.disableSidebarSplitAutosave()
+        DispatchQueue.main.async { SplitAutosaveHold.disableSidebarSplitAutosave() }
         #if DEBUG
           SidebarLayoutProbe.listenIfRequested()
         #endif
       }
       .onChange(of: open) { _, next in
-        SplitAutosaveHold.disableSidebarSplitAutosave()
-        TranscriptGlide.holdDuringSlide()
-        drawers.folded = next ? nil : rail
-        fold.move(open: next)
+        slide.clearSplitAutosave()
+        slide.move(
+          open: next, rail: rail, openWidth: drawers.navigationShown, drawers: drawers,
+          still: still || Keyboard.shared.focusing)
       }
-      .overlay(alignment: .trailing) {
-        if open, !fold.isMoving {
-          DrawerHandle(drawer: drawer, shown: shown, edge: .trailing)
-            .padding(.trailing, Space.floatInset - DrawerHandle.width / 2)
+      .onChange(of: focusing) { _, next in
+        if next || slide.isMoving {
+          slide.sync(
+            open: Keyboard.shared.sidebarShown, rail: rail, openWidth: drawers.navigationShown, drawers: drawers)
         }
       }
   }

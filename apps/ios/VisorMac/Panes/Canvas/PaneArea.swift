@@ -76,6 +76,7 @@ struct PaneArea: View {
             PaneToolbarLeading()
             PaneTabs()
           }
+          .windowLightsClearance()
         }
         .sharedBackgroundVisibility(.hidden)
 

@@ -270,13 +270,16 @@ struct ConversationView: View {
 
           PageTitleLabel(title: title, subtitle: subtitle)
         }
+        .windowLightsClearance()
       }
     } else {
       PageTool(.leading) {
         ConversationTitlePill(
           title: summary, subtitle: pillSubtitle, project: pillProject, working: model.working,
           todos: model.snapshot?.todos ?? [],
-          open: showsChecklist, shortcut: keys.labels("mac.checklist").first, toggle: toggleChecklist)
+          open: showsChecklist, shortcut: keys.labels("mac.checklist").first, toggle: toggleChecklist
+        )
+        .windowLightsClearance()
       }
     }
 

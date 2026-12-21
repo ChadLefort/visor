@@ -74,7 +74,9 @@ private final class AutosaveHold: NSView {
 
     for (split, name) in Self.splits(under: root) where name.contains("SidebarNavigationSplitView") {
       split.autosaveName = nil
-      UserDefaults.standard.removeObject(forKey: "NSSplitView Subview Frames \(name)")
+      let key = "NSSplitView Subview Frames \(name)"
+
+      if UserDefaults.standard.object(forKey: key) != nil { UserDefaults.standard.removeObject(forKey: key) }
     }
   }
 

@@ -14,7 +14,6 @@ struct ConversationPane: View {
   @State private var splitting = false
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var sideChat: String?
-  @State private var room = CGSize.zero
   @State private var vimHost = ComposerVimHost()
   var composing: FocusState<Bool>.Binding
 
@@ -35,11 +34,6 @@ struct ConversationPane: View {
     vimHost.leave = { (scroll.owner as? any TranscriptShowing)?.focusTranscript() }
 
     return Color.clear
-      .onGeometryChange(for: CGSize.self) {
-        $0.size
-      } action: {
-        room = $0
-      }
       .background {
         ConversationRows(model: model, scroll: scroll, tapped: { composing.wrappedValue = false }) { restored in
           draft.restore(restored)
@@ -61,8 +55,8 @@ struct ConversationPane: View {
       .overlay(alignment: .topTrailing) {
         AgentPillOverlay(helpers: helpers, scroll: scroll, showsChecklist: showsChecklist, openAgent: openAgent)
       }
-      .overlay(alignment: .trailing) {
-        ConversationOutlineRail(model: model, scroll: scroll, pane: room.width)
+      .overlay {
+        ConversationOutlineOverlay(model: model, scroll: scroll)
       }
       .pinnedBar(.top, inset: false) { ConnectionBanner(trouble: model.status.trouble) { model.reconnect() } }
       .animation(DeskMotion.enter, value: model.status.trouble == nil)
@@ -114,6 +108,25 @@ struct ConversationPane: View {
       model.ticket?.failure != nil,
       model.ticket?.kind.hasStages == true, model.snapshot?.split?.proposal?.lines.isEmpty == false,
     ]
+  }
+}
+
+private struct ConversationOutlineOverlay: View {
+  let model: ConversationModel
+  let scroll: TranscriptScroll
+  @State private var width: CGFloat = 0
+
+  var body: some View {
+    Color.clear
+      .allowsHitTesting(false)
+      .onGeometryChange(for: CGFloat.self) {
+        $0.size.width
+      } action: {
+        width = $0
+      }
+      .overlay(alignment: .trailing) {
+        ConversationOutlineRail(model: model, scroll: scroll, pane: width)
+      }
   }
 }
 

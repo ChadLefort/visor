@@ -33,7 +33,7 @@ where Entry.ID == String {
 
   func updateNSViewController(_ controller: TranscriptController, context: Context) {
     let coordinator = context.coordinator
-    let shown = coordinator.take(entries)
+    let shown = coordinator.take(entries, reuseKind: reuseKind)
 
     coordinator.pool?.render = { id in coordinator.entries[id].map(cell) }
     controller.tapped = tapped
@@ -43,24 +43,47 @@ where Entry.ID == String {
     controller.loadingEarlier = loadingEarlier
     controller.inset(top: insets.top, bottom: insets.bottom)
     controller.widen(to: ReadingColumn.widening)
-
-    var kinds: [String: String] = [:]
-
-    kinds.reserveCapacity(shown.ids.count)
-
-    for (id, entry) in coordinator.entries { kinds[id] = reuseKind(entry) }
-
-    controller.show(shown.ids, changed: shown.changed, kinds: kinds, outlineMarks: outlineMarkIDs)
+    controller.show(shown.ids, changed: shown.changed, kinds: shown.kinds, outlineMarks: outlineMarkIDs)
   }
 
   final class Coordinator {
     private let tracker: TranscriptEntries<Entry>
+    private var lastEntries: [Entry] = []
+    private var lastIDs: [String] = []
+    private var lastKinds: [String: String] = [:]
     var pool: TranscriptCellPool<Cell>?
 
     init() { tracker = TranscriptEntries() }
 
     var entries: [String: Entry] { tracker.entries }
 
-    func take(_ next: [Entry]) -> (ids: [String], changed: Set<String>) { tracker.take(next) }
+    func take(
+      _ next: [Entry], reuseKind: (Entry) -> String
+    ) -> (ids: [String], changed: Set<String>, kinds: [String: String]) {
+      if next.count == lastEntries.count, !next.isEmpty, Self.sameStorage(next, lastEntries) {
+        return (lastIDs, [], lastKinds)
+      }
+
+      let result = tracker.take(next)
+      var kinds: [String: String] = [:]
+
+      kinds.reserveCapacity(result.ids.count)
+
+      for (id, entry) in tracker.entries { kinds[id] = reuseKind(entry) }
+
+      lastEntries = next
+      lastIDs = result.ids
+      lastKinds = kinds
+
+      return (result.ids, result.changed, kinds)
+    }
+
+    private static func sameStorage(_ lhs: [Entry], _ rhs: [Entry]) -> Bool {
+      lhs.withUnsafeBufferPointer { left in
+        rhs.withUnsafeBufferPointer { right in
+          left.baseAddress != nil && left.baseAddress == right.baseAddress
+        }
+      }
+    }
   }
 }

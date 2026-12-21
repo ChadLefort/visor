@@ -26,7 +26,10 @@ struct PageTitleBar<TitleMenu: View>: ViewModifier {
         .navigationSubtitle(behind ? "" : subtitle ?? "")
         .toolbar(removing: .title)
         .toolbar {
-          if !behind { ToolbarItem(placement: .navigation) { label(shown) }.sharedBackgroundVisibility(.hidden) }
+          if !behind {
+            ToolbarItem(placement: .navigation) { label(shown).windowLightsClearance() }
+              .sharedBackgroundVisibility(.hidden)
+          }
         }
     }
   }

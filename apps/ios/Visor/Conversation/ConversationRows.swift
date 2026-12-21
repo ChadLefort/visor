@@ -23,6 +23,10 @@ struct ConversationRows: View {
   let restore: (WithdrawnMessage) -> Void
 
   var body: some View {
+    #if os(macOS)
+      let prepared = preparedEntries
+    #endif
+
     GeometryReader { safe in
       GeometryReader { full in
         let shown = safe.frame(in: .global)
@@ -32,7 +36,7 @@ struct ConversationRows: View {
 
         #if os(macOS)
           TranscriptList(
-            entries: preparedEntries,
+            entries: prepared,
             scroll: scroll,
             insets: insets,
             hasEarlier: model.canLoadEarlier,

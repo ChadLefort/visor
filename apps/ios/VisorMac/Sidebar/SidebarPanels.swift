@@ -13,9 +13,8 @@ enum SidebarPanel {
 }
 
 struct SidebarRailPanel: View {
-  let joined: Bool
-
   var body: some View {
+    let joined = !DrawerWidths.shared.slide.isClosed
     let shape = UnevenRoundedRectangle(
       topLeadingRadius: SidebarPanel.corner, bottomLeadingRadius: SidebarPanel.corner,
       bottomTrailingRadius: joined ? 0 : SidebarPanel.corner,
@@ -34,7 +33,6 @@ struct SidebarRailPanel: View {
       .clipShape(shape)
       .padding(.leading, SidebarPanel.inset)
       .padding(.vertical, SidebarPanel.inset)
-      .padding(.trailing, joined ? 0 : SidebarPanel.inset)
   }
 }
 

@@ -9,15 +9,19 @@ extension PaneLook {
 
 struct PaneZones: View {
   var body: some View {
-    let store = PaneStore.shared
+    let drag = PaneDrag.shared
 
-    GeometryReader { proxy in
-      let origin = proxy.frame(in: .global).origin
-      let room = PaneArea.room(in: store.area.size)
+    if drag.item != nil || drag.lifted != nil {
+      let store = PaneStore.shared
 
-      PaneZoneRoom()
-        .frame(width: room.width, height: room.height)
-        .offset(x: store.area.minX - origin.x, y: store.area.minY - origin.y)
+      GeometryReader { proxy in
+        let origin = proxy.frame(in: .global).origin
+        let room = PaneArea.room(in: store.area.size)
+
+        PaneZoneRoom()
+          .frame(width: room.width, height: room.height)
+          .offset(x: store.area.minX - origin.x, y: store.area.minY - origin.y)
+      }
     }
   }
 }

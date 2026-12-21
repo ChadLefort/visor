@@ -4,13 +4,119 @@ import SwiftUI
 
 extension View {
   func windowChrome(sidebar: Bool, rail: CGFloat) -> some View {
-    background { WindowChrome(sidebar: sidebar, expanded: Keyboard.shared.sidebarShown, rail: rail) }
+    background { WindowChromeObserver(sidebar: sidebar, rail: rail) }
+  }
+
+  func windowLightsClearance(forBack: Bool = false) -> some View {
+    modifier(WindowLightsClearance(forBack: forBack))
   }
 }
 
 enum WindowLights {
   static let gap: CGFloat = 20
   static let span: CGFloat = 60
+  // oxlint-disable-next-line visor/comments -- the macOS unified toolbar is 52 pt tall
+  static let foldedRow: CGFloat = 26
+
+  struct LeadingToolbar {
+    let items: [NSView]
+    let firstItem: NSView
+    let maxX: CGFloat
+  }
+
+  @MainActor
+  static func buttons(in window: NSWindow) -> [NSButton] {
+    [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton].compactMap {
+      window.standardWindowButton($0)
+    }
+  }
+
+  @MainActor
+  static func leadingToolbar(in window: NSWindow) -> LeadingToolbar? {
+    guard let toolbar = toolbarView(in: window) else { return nil }
+
+    let viewers = collectViews(named: "NSToolbarItemViewer", in: toolbar)
+      .filter { !$0.isHidden && $0.frame.width > 0 }
+      .sorted { $0.frame.minX < $1.frame.minX }
+
+    guard let flexIndex = viewers.firstIndex(where: isFlexibleSpace), flexIndex > 0 else { return nil }
+
+    let leading = Array(viewers[..<flexIndex])
+    let flex = viewers[flexIndex]
+
+    guard let first = leading.first else { return nil }
+
+    let platters = collectViews(named: "NSToolbarPlatterView", in: toolbar).filter {
+      !$0.isHidden && $0.frame.width > 0 && $0.frame.minX < flex.frame.minX
+    }
+    let maxX = leading.last?.frame.maxX ?? first.frame.maxX
+
+    return LeadingToolbar(items: leading + platters, firstItem: first, maxX: maxX)
+  }
+
+  @MainActor
+  static func allAnimatedToolbarViews(in window: NSWindow) -> [NSView] {
+    guard let toolbar = toolbarView(in: window) else { return [] }
+
+    return collectViews(named: "NSToolbarItemViewer", in: toolbar)
+      + collectViews(named: "NSToolbarPlatterView", in: toolbar)
+  }
+
+  @MainActor
+  private static func toolbarView(in window: NSWindow) -> NSView? {
+    guard let bar = buttons(in: window).first?.superview else { return nil }
+
+    return bar.subviews.first { NSStringFromClass(type(of: $0)) == "NSToolbarView" }
+  }
+
+  @MainActor
+  private static func isFlexibleSpace(_ viewer: NSView) -> Bool {
+    viewer.subviews.contains { NSStringFromClass(type(of: $0)).contains("FlexibleSpace") }
+  }
+
+  @MainActor
+  private static func collectViews(named className: String, in view: NSView) -> [NSView] {
+    if NSStringFromClass(type(of: view)) == className { return [view] }
+
+    return view.subviews.flatMap { collectViews(named: className, in: $0) }
+  }
+}
+
+private struct WindowLightsClearance: ViewModifier {
+  let forBack: Bool
+  @Environment(\.paneModel) private var pane
+  @Environment(AppModel.self) private var app
+
+  func body(content: Content) -> some View {
+    let needed = pane == nil && !DrawerWidths.shared.slide.columnOpen && !Keyboard.shared.focusing
+    let takes = needed && (forBack || !Self.hasBackButton(app))
+
+    content.padding(.leading, takes ? WindowLights.span : 0)
+  }
+
+  private static func hasBackButton(_ app: AppModel) -> Bool {
+    guard !PaneStore.shared.chrome else { return false }
+
+    let docked = PaneStore.shared.docked.navigation
+    let place = docked.shown(among: app.tabs)
+    let path = docked.paths[place] ?? []
+
+    guard let top = path.last else { return false }
+
+    switch top {
+    case .conversation, .linked: return path.first != top
+    default: return true
+    }
+  }
+}
+
+private struct WindowChromeObserver: View {
+  let sidebar: Bool
+  let rail: CGFloat
+
+  var body: some View {
+    WindowChrome(sidebar: sidebar, expanded: DrawerWidths.shared.slide.columnOpen, rail: rail)
+  }
 }
 
 private struct WindowChrome: NSViewRepresentable {
@@ -44,6 +150,11 @@ private final class LightsDisplayHook: NSView {
 
   override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
+  override func layout() {
+    super.layout()
+    onDisplay?()
+  }
+
   override func viewWillDraw() {
     super.viewWillDraw()
     onDisplay?()
@@ -57,7 +168,7 @@ private final class LightsDisplayHook: NSView {
 private final class ChromeView: NSView {
   // oxlint-disable-next-line visor/comments -- the macOS unified toolbar is 52 pt tall
   /// AppKit's toolbar is 52 pt where the board's header is 64.
-  private static let lightsRow: CGFloat = 26
+  private static let lightsRow: CGFloat = WindowLights.foldedRow
   // oxlint-disable-next-line visor/comments -- macOS standard window buttons sit 20 pt apart center-to-center
   private static let defaultStep: CGFloat = 20
 
@@ -128,7 +239,7 @@ private final class ChromeView: NSView {
   @objc private func buttonFrameChanged(_ notification: Notification) {
     guard !placing, sidebar, let window, !window.styleMask.contains(.fullScreen) else { return }
 
-    if let bar = Self.buttons(in: window).first?.superview, displayHook?.superview !== bar {
+    if let bar = WindowLights.buttons(in: window).first?.superview, displayHook?.superview !== bar {
       attachHook(to: bar)
     }
 
@@ -140,6 +251,7 @@ private final class ChromeView: NSView {
   func scheduleDisplaySync() {
     guard sidebar, let hook = displayHook else { return }
 
+    hook.needsLayout = true
     hook.needsDisplay = true
     hook.layer?.setNeedsDisplay()
   }
@@ -204,7 +316,7 @@ private final class ChromeView: NSView {
 
     guard sidebar, !window.styleMask.contains(.fullScreen) else { return }
 
-    let buttons = Self.buttons(in: window)
+    let buttons = WindowLights.buttons(in: window)
 
     guard buttons.count == 3, let bar = buttons[0].superview else { return }
 
@@ -226,7 +338,7 @@ private final class ChromeView: NSView {
     let origins = (0..<3).map { CGPoint(x: placed.x + spacing * CGFloat($0), y: placed.y) }
 
     let displaced = zip(buttons, origins).contains { button, origin in
-      button.frame.origin != origin || button.layer?.animationKeys()?.isEmpty == false
+      button.frame.origin != origin || Self.hasForeignAnimations(button.layer)
     }
 
     guard displaced else { return }
@@ -235,7 +347,9 @@ private final class ChromeView: NSView {
     CATransaction.setDisableActions(true)
 
     for (button, origin) in zip(buttons, origins) {
-      button.layer?.removeAllAnimations()
+      if let layer = button.layer, let keys = layer.animationKeys() {
+        for key in keys where key != SidebarSlide.lightsAnimationKey { layer.removeAnimation(forKey: key) }
+      }
 
       if button.frame.origin != origin { button.setFrameOrigin(origin) }
     }
@@ -243,10 +357,10 @@ private final class ChromeView: NSView {
     CATransaction.commit()
   }
 
-  private static func buttons(in window: NSWindow) -> [NSButton] {
-    [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton].compactMap {
-      window.standardWindowButton($0)
-    }
+  private static func hasForeignAnimations(_ layer: CALayer?) -> Bool {
+    guard let keys = layer?.animationKeys() else { return false }
+
+    return keys.contains { $0 != SidebarSlide.lightsAnimationKey }
   }
 
   // oxlint-disable-next-line visor/comments -- NSSplitView draws column seams

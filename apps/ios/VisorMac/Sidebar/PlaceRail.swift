@@ -18,7 +18,7 @@ struct PlaceRail: View {
     let here = sidebar.settings ? nil : sidebar.place
 
     VStack(spacing: 0) {
-      SidebarToggleTile(folded: !Keyboard.shared.sidebarShown).padding(.bottom, Space.xs)
+      SidebarToggleTile().padding(.bottom, Space.xs)
 
       ScrollView {
         VStack(spacing: Self.gap) {
@@ -183,9 +183,8 @@ private struct SettingsButton: View {
 }
 
 private struct SidebarToggleTile: View {
-  let folded: Bool
-
   var body: some View {
+    let folded = !Keyboard.shared.sidebarShown
     let title = folded ? "Show sidebar" : "Hide sidebar"
 
     Button {

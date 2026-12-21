@@ -94,8 +94,9 @@ private struct Workspace: View {
         keyboard.show($0)
       }
     ) {
-      SidebarView().mounted(at: .sidebar).toolbar(removing: .sidebarToggle)
-        .navigationDrawer(drawers.navigation, open: keyboard.sidebarShown, rail: SidebarView.railColumn)
+      Color.clear
+        .toolbar(removing: .sidebarToggle)
+        .navigationDrawer(rail: SidebarView.railColumn)
     } detail: {
       NavigationStack(path: path(of: place, in: docked)) {
         ZStack(alignment: .topLeading) {
@@ -152,6 +153,9 @@ private struct Workspace: View {
       .paneHost { PaneArea().windowItems(app) }
       .blursUnderModal()
     }
+    .overlay(alignment: .topLeading) {
+      SidebarLayerOverlay()
+    }
     // oxlint-disable-next-line visor/comments -- AppKit times the sidebar slide itself
     // AppKit times the sidebar's slide itself, about 230 ms easing in and out, whatever animation SwiftUI passes.
     .animation(still ? nil : DeskMotion.panel, value: keyboard.columns)
@@ -170,7 +174,10 @@ private struct Workspace: View {
     .modifier(WindowKeys(shownConversation: shownConversation))
     .modifier(PageKeys())
     .onChange(of: place, initial: true) { left, place in
-      if left != place { frozen[left] = room.size }
+      if left != place {
+        frozen[left] = room.size
+        drawers.slide.settleIfMoving(rail: SidebarView.railColumn, openWidth: drawers.navigationShown, drawers: drawers)
+      }
 
       kept = Array((kept.filter { $0 != place } + [place]).suffix(3))
       frozen = frozen.filter { kept.contains($0.key) }
@@ -222,6 +229,32 @@ private struct Workspace: View {
   }
 }
 
+private struct SidebarLayerOverlay: View {
+  var body: some View {
+    let drawers = DrawerWidths.shared
+    let slide = drawers.slide
+    let openWidth = drawers.navigationShown
+    let rail = SidebarView.railColumn
+    let focusing = Keyboard.shared.focusing
+    let shown = Keyboard.shared.sidebarShown
+
+    SidebarLayerHost(
+      slide: slide, openWidth: openWidth, rail: rail, wingInteractive: shown, hidden: focusing
+    ) {
+      SidebarView().mounted(at: .sidebar)
+    }
+    .frame(width: openWidth)
+    .frame(maxHeight: .infinity)
+    .ignoresSafeArea(.container, edges: .top)
+    .overlay(alignment: .trailing) {
+      if shown, !focusing, !slide.isMoving {
+        DrawerHandle(drawer: drawers.navigation, shown: openWidth, edge: .trailing)
+          .padding(.trailing, Space.floatInset - DrawerHandle.width / 2)
+      }
+    }
+  }
+}
+
 // oxlint-disable-next-line visor/comments -- SwiftUI lays a hidden view out again whenever the room it's offered changes
 /// The room the shown page has, kept out of observation so a live resize or a sliding sidebar doesn't redraw the
 /// workspace; a page sent behind keeps the room it had, so it isn't laid out again on every frame of either.
@@ -237,12 +270,62 @@ extension View {
     // oxlint-disable-next-line visor/comments -- SwiftUI toolbar ordering: the system title is the toolbar's flexible room
     // Pages title themselves with a toolbar item rather than the system title, which was the toolbar's flexible
     // room; declared outside the page, this room comes before the page's own items and keeps them trailing.
-    toolbar {
-      if !Keyboard.shared.sidebarShown && !Keyboard.shared.focusing {
-        ToolbarItem(placement: .navigation) { Color.clear.frame(width: WindowLights.span, height: 1) }
-          .sharedBackgroundVisibility(.hidden)
-      }
+    modifier(WindowLeadingToolbar(app: app))
+      .overlay {
+        Group {
+          Color.clear
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .toolbar {
+              let docked = PaneStore.shared.docked.navigation
+              let place = docked.shown(among: app.tabs)
+              let path = docked.paths[place] ?? []
 
+              if Keyboard.shared.columns == .detailOnly {
+                ToolbarItem(placement: .navigation) {
+                  Button("Show sidebar", systemImage: "sidebar.left") { Keyboard.shared.toggleSidebar() }
+                    .labelStyle(QuietIconLabel())
+                    .buttonStyle(QuietButtonStyle())
+                    .font(.system(size: 16))
+                    .underPaneMap()
+                    .vimLandingDim(.toolbar)
+                    .hint("Show sidebar", action: "app.sidebar")
+                }
+                .sharedBackgroundVisibility(.hidden)
+              }
+
+              if path.last != .settings, !PaneStore.shared.chrome {
+                ToolbarItem(placement: .navigation) {
+                  ToolbarOverview(place: path.last?.isConversation == true ? place.title : nil)
+                    .vimControls(.topBar)
+                    .underPaneMap()
+                    .vimLandingDim(.toolbar)
+                }
+                .sharedBackgroundVisibility(.hidden)
+              }
+
+              ToolbarItem(placement: .primaryAction) { TrailingWindowTools() }
+                .sharedBackgroundVisibility(.hidden)
+
+              // oxlint-disable-next-line visor/comments -- AppKit toolbar inset at the window's edge
+              // AppKit ends the toolbar 4 pt from the window's edge, so this sets the last button as far from the
+              // window's side as from its top, in step with the rounded corner.
+              ToolbarItem(placement: .primaryAction) {
+                TalkButton().padding(.trailing, Space.xs / 2).underPaneMap().vimLandingDim(.toolbar)
+              }
+              .sharedBackgroundVisibility(.hidden)
+            }
+        }
+        .mounted(at: .toolbar)
+      }
+  }
+}
+
+private struct WindowLeadingToolbar: ViewModifier {
+  let app: AppModel
+
+  func body(content: Content) -> some View {
+    content.toolbar {
       // oxlint-disable-next-line visor/comments -- SwiftUI puts a navigation stack's own back button before every item
       // The stack's own back button would come before the room kept for the window's buttons, under them.
       if let pop = popShown(app) {
@@ -252,71 +335,30 @@ extension View {
             .underPaneMap()
             .vimLandingDim(.toolbar)
             .hint("Back")
+            .windowLightsClearance(forBack: true)
         }
         .sharedBackgroundVisibility(.hidden)
       }
 
       ToolbarSpacer(.flexible)
     }
-    .overlay {
-      Group {
-        Color.clear
-          .allowsHitTesting(false)
-          .accessibilityHidden(true)
-          .toolbar {
-            let docked = PaneStore.shared.docked.navigation
-            let place = docked.shown(among: app.tabs)
-            let path = docked.paths[place] ?? []
+  }
+}
 
-            if Keyboard.shared.columns == .detailOnly {
-              ToolbarItem(placement: .navigation) {
-                Button("Show sidebar", systemImage: "sidebar.left") { Keyboard.shared.toggleSidebar() }
-                  .labelStyle(QuietIconLabel())
-                  .buttonStyle(QuietButtonStyle())
-                  .font(.system(size: 16))
-                  .underPaneMap()
-                  .vimLandingDim(.toolbar)
-                  .hint("Show sidebar", action: "app.sidebar")
-              }
-              .sharedBackgroundVisibility(.hidden)
-            }
+private struct TrailingWindowTools: View {
+  var body: some View {
+    let showBell =
+      Keyboard.shared.focusing || !DrawerWidths.shared.slide.columnOpen
+      || PaneStore.shared.sidebar.place == .code || DiffSidebarStore.shared.current != nil
 
-            if path.last != .settings, !PaneStore.shared.chrome {
-              ToolbarItem(placement: .navigation) {
-                ToolbarOverview(place: path.last?.isConversation == true ? place.title : nil)
-                  .vimControls(.topBar)
-                  .underPaneMap()
-                  .vimLandingDim(.toolbar)
-              }
-              .sharedBackgroundVisibility(.hidden)
-            }
-
-            if Keyboard.shared.treeHidden || PaneStore.shared.sidebar.place == .code
-              || DiffSidebarStore.shared.current != nil
-            {
-              ToolbarItem(placement: .primaryAction) {
-                NotificationsBell().buttonStyle(ToolbarButtonStyle(iconOnly: true))
-                  .underPaneMap()
-                  .vimLandingDim(.toolbar)
-              }
-              .sharedBackgroundVisibility(.hidden)
-            }
-
-            ToolbarItem(placement: .primaryAction) {
-              NewPaneToolbarButton().underPaneMap().vimLandingDim(.toolbar)
-            }
-            .sharedBackgroundVisibility(.hidden)
-
-            // oxlint-disable-next-line visor/comments -- AppKit toolbar inset at the window's edge
-            // AppKit ends the toolbar 4 pt from the window's edge, so this sets the last button as far from the window's
-            // side as from its top, in step with the rounded corner.
-            ToolbarItem(placement: .primaryAction) {
-              TalkButton().padding(.trailing, Space.xs / 2).underPaneMap().vimLandingDim(.toolbar)
-            }
-            .sharedBackgroundVisibility(.hidden)
-          }
+    HStack(spacing: Space.xs) {
+      if showBell {
+        NotificationsBell().buttonStyle(ToolbarButtonStyle(iconOnly: true))
+          .underPaneMap()
+          .vimLandingDim(.toolbar)
       }
-      .mounted(at: .toolbar)
+
+      NewPaneToolbarButton().underPaneMap().vimLandingDim(.toolbar)
     }
   }
 }

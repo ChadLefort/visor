@@ -55,6 +55,9 @@ final class HistorySwipe {
     }
   }
 
+  /// Whether a stage shows over a pane, which only a gesture or its animation in flight should leave.
+  var covering: Bool { stages.values.contains { $0.view.map { !$0.isHidden } == true } }
+
   func register(_ stage: HistorySwipeStageView, for pane: PaneID) {
     stages[pane] = WeakStage(view: stage)
 
