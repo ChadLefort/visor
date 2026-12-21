@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { STAGE_COPY } from '@visor/app/src/web/jira/stage-copy';
 import { SECTION_ICONS } from '@visor/app/src/web/settings/section-icons';
 import { GROUPS, SECTIONS } from '@visor/app/src/web/settings/sections';
 import type { Section, SectionPlace } from '@visor/app/src/web/settings/sections';
@@ -270,7 +271,13 @@ import {
 import { MIN_HOME_ASSISTANT_TOKEN } from '@visor/shared/integrations/home-assistant';
 import { JIRA_ATTACHMENT_PATH } from '@visor/shared/jira/jira-attachments';
 import { CATEGORY_STAGES, COMMON_STAGES, JIRA_BOARD_TYPES } from '@visor/shared/jira/jira-boards';
-import { ASSIGNED_EMPTY, JIRA_KEY } from '@visor/shared/jira/jira-panel';
+import {
+  ASSIGNED_EMPTY,
+  JIRA_END_STAGES,
+  JIRA_KEY,
+  JIRA_MAPPINGS,
+  JIRA_WORK_STAGES,
+} from '@visor/shared/jira/jira-panel';
 import {
   CONVERSATION_ROOM,
   DEVICE_PANE_WIDTH,
@@ -1355,6 +1362,12 @@ export const iosContract = () =>
       ...needsContract(),
       ...linkPatterns(),
       jiraStages: { named: Object.fromEntries(COMMON_STAGES), categories: CATEGORY_STAGES },
+      jiraMapping: {
+        workStages: [...JIRA_WORK_STAGES],
+        endStages: [...JIRA_END_STAGES],
+        mappings: [...JIRA_MAPPINGS],
+        stageCopy: STAGE_COPY,
+      },
       assignedEmpty: ASSIGNED_EMPTY,
       limits: limits(),
       heartbeat: heartbeat(),

@@ -110,4 +110,5 @@ public enum JiraService {
     try await $0.post("/api/jira/boards/refresh", as: JiraBoardList.self)
   }
   .settling { $0.set(boardList, $1) }
+  .invalidating(SettingsService.snapshot.key, boardRoot)
 }

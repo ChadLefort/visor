@@ -128,14 +128,24 @@ public enum JiraDrop: Sendable, Hashable {
 }
 
 public struct JiraBoard: Decodable, Sendable, Hashable {
-  public struct Status: Decodable, Sendable, Hashable {
+  public struct Status: Codable, Sendable, Hashable {
     public let id: String
     public let name: String
+
+    public init(id: String, name: String) {
+      self.id = id
+      self.name = name
+    }
   }
 
-  public struct Column: Decodable, Sendable, Hashable {
+  public struct Column: Codable, Sendable, Hashable {
     public let name: String
     public let statuses: [Status]
+
+    public init(name: String, statuses: [Status]) {
+      self.name = name
+      self.statuses = statuses
+    }
   }
 
   public struct Lane: Sendable, Hashable {
@@ -156,6 +166,17 @@ public struct JiraBoard: Decodable, Sendable, Hashable {
   public let columns: [Column]
   public let stages: [String: String]
   public let backlog: String?
+
+  public init(
+    id: Int?, name: String, projectKeys: [String], columns: [Column], stages: [String: String], backlog: String? = nil
+  ) {
+    self.id = id
+    self.name = name
+    self.projectKeys = projectKeys
+    self.columns = columns
+    self.stages = stages
+    self.backlog = backlog
+  }
 
   private enum CodingKeys: String, CodingKey {
     case id, name, projectKeys, columns, stages, backlog

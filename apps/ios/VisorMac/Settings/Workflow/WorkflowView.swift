@@ -46,8 +46,6 @@ struct WorkflowView: View {
         }
       }
 
-      JiraKeySection(store: store)
-
       Section {
         Toggle(isOn: paused) {
           Text("Pause automatic runs")

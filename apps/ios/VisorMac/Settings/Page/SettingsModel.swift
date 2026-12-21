@@ -165,6 +165,15 @@ final class SettingsModel {
         })
     }
 
+    if let section = Self.section("jira") {
+      let boardName = store.value(.jiraBoard)?["name"]?.string ?? ""
+
+      rows.append(
+        SettingsRow(section: section, value: boardName) {
+          JiraSettingsView(store: self.store)
+        })
+    }
+
     return rows
   }
 

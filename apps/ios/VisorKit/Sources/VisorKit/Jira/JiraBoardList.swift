@@ -31,7 +31,10 @@ public struct JiraBoardList: Decodable, Sendable, Hashable {
 
   public let boards: [JiraBoardSummary]
   public let complete: Bool
+  public let readAt: String?
   public let failed: [String]?
+
+  public var readDate: Date? { readAt.flatMap(ISO8601.date) }
 
   public static func grouped(_ boards: [JiraBoardSummary]) -> [Group] {
     var order: [String] = []

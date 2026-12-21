@@ -7,6 +7,7 @@ public struct JiraConnection: Decodable, Sendable, Hashable {
   public struct Account: Decodable, Sendable, Hashable {
     public let name: String
     public let email: String?
+    public let avatar: String?
   }
 
   public let connected: Bool

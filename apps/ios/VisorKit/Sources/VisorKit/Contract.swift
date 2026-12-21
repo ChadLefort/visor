@@ -28,6 +28,7 @@ struct Contract: Decodable, Sendable {
   let imagePaths: ImagePaths
   let githubImages: [String: String]
   let jiraStages: JiraStages
+  let jiraMapping: JiraMappingRules
   let assignedEmpty: JiraBoard.AssignedEmpty
   let limits: ServerLimits
   let heartbeat: HeartbeatLimits

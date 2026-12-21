@@ -5779,6 +5779,71 @@
       "done": "done"
     }
   },
+  "jiraMapping": {
+    "workStages": [
+      "new",
+      "building",
+      "review",
+      "testing",
+      "approved"
+    ],
+    "endStages": [
+      "merged",
+      "done",
+      "stopped"
+    ],
+    "mappings": [
+      "new",
+      "building",
+      "review",
+      "testing",
+      "approved",
+      "merged",
+      "done",
+      "stopped",
+      "ignore"
+    ],
+    "stageCopy": {
+      "new": {
+        "name": "To do",
+        "meaning": "Not started yet"
+      },
+      "building": {
+        "name": "Building",
+        "meaning": "The agent starts work here"
+      },
+      "review": {
+        "name": "In review",
+        "meaning": "PR open. You move it on."
+      },
+      "testing": {
+        "name": "Testing",
+        "meaning": "QA is checking it"
+      },
+      "approved": {
+        "name": "QA passed",
+        "meaning": "QA signed off. You merge."
+      },
+      "merged": {
+        "name": "Merged",
+        "meaning": "Waiting to deploy"
+      },
+      "done": {
+        "name": "Done",
+        "meaning": "Finished",
+        "optional": true
+      },
+      "stopped": {
+        "name": "Stopped",
+        "meaning": "Won't be done",
+        "optional": true
+      },
+      "ignore": {
+        "name": "Ignored",
+        "meaning": "Hidden from Visor"
+      }
+    }
+  },
   "assignedEmpty": {
     "some": "No unstarted tickets assigned to you in {building}. Move one there in Jira, then refresh.",
     "none": "No Jira status maps to Building, so no ticket can start. Map one in Settings, Jira."

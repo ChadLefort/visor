@@ -98,7 +98,50 @@ private struct BoardListFixtures: Decodable {
   let list = try JSONDecoder().decode(JiraBoardList.self, from: Data(json.utf8))
 
   #expect(!list.complete)
+  #expect(list.readDate != nil)
   #expect(list.boards.first?.typeLabel == "Scrum")
+}
+
+@Test func mapsStatusesAndReportsBoardWarnings() throws {
+  let board = JiraBoard(
+    id: 42,
+    name: "Sprint",
+    projectKeys: ["TEST"],
+    columns: [
+      .init(name: "To Do", statuses: [.init(id: "1", name: "To Do")]),
+      .init(name: "QA", statuses: [.init(id: "2", name: "In QA"), .init(id: "3", name: "QA Passed")]),
+      .init(name: "Review", statuses: [.init(id: "4", name: "Code Review")]),
+    ],
+    stages: ["1": "new", "2": "testing", "3": "approved"]
+  )
+
+  let cards = board.mappingCards
+
+  #expect(cards.first { $0.id == "2" }?.column == "QA")
+  #expect(cards.first { $0.id == "1" }?.column == nil)
+  #expect(cards.first { $0.id == "4" }?.place == nil)
+  #expect(board.warnings.contains(.unmapped(column: "Review", statuses: ["Code Review"])))
+  #expect(board.warnings.contains(.uncovered(stage: "building", removed: false)))
+
+  let moved = board.placing("4", in: "building")
+
+  #expect(moved.stages["4"] == "building")
+  #expect(moved.warnings.isEmpty)
+  #expect(moved.hasShownStatus)
+
+  let allIgnored = JiraBoard(
+    id: 42,
+    name: "Sprint",
+    projectKeys: ["TEST"],
+    columns: [.init(name: "To Do", statuses: [.init(id: "1", name: "To Do")])],
+    stages: ["1": "ignore"]
+  )
+
+  #expect(!allIgnored.hasShownStatus)
+  #expect(JiraMappingRules.shared.workStages == ["new", "building", "review", "testing", "approved"])
+  #expect(JiraMappingRules.shared.endStages == ["merged", "done", "stopped"])
+  #expect(JiraMappingRules.shared.isOptional("done"))
+  #expect(!JiraMappingRules.shared.isOptional("building"))
 }
 
 @Test func readsWhetherTheDescriptionCanBeEdited() throws {
