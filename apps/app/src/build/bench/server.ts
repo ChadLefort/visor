@@ -5,7 +5,7 @@ import { measured, median, percentile } from './metrics';
 import type { Metric } from './metrics';
 import { PAGES } from './pages';
 
-const pageHeaders = (origin: string) => ({ origin, 'sec-fetch-site': 'same-origin' });
+export const pageHeaders = (origin: string) => ({ origin, 'sec-fetch-site': 'same-origin' });
 
 export const post = async (origin: string, path: string, body: unknown): Promise<unknown> => {
   const response = await fetch(origin + path, {

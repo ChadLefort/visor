@@ -125,6 +125,60 @@ test.each([undefined, 'Developer ID Application: Fixture (TEST)'])(
   },
 );
 
+test.each([undefined, 'Developer ID Application: Fixture (TEST)'])(
+  "a native host signs the payload with the backend's entitlements and keeps its own code's (%s)",
+  async (identity) => {
+    const { app } = await fixture();
+    const host = join(import.meta.dir, 'host.entitlements');
+    const launcher = join(app, 'Contents/MacOS/launcher');
+    const addon = join(app, 'Contents/Resources/app/node_modules/addon/addon.node');
+    const executable = join(app, 'Contents/MacOS/VisorMac');
+    const extension = join(app, 'Contents/PlugIns/Share.appex');
+    const signed = new Map<string, string[]>();
+
+    for (const path of [launcher, addon, executable, join(extension, 'Contents/MacOS/Share')]) {
+      await mkdir(dirname(path), { recursive: true });
+      await Bun.write(path, unsigned);
+    }
+
+    await signMacRelease(app, {
+      identity,
+      entitlements,
+      host: { entitlements: host },
+      run: async (command) => {
+        if (!command.includes('--verify')) signed.set(command.at(-1) ?? '', command);
+      },
+    });
+
+    const metadata = (path: string) =>
+      signed
+        .get(path)
+        ?.filter(
+          (part) =>
+            part.startsWith('--preserve') ||
+            part.endsWith('.entitlements') ||
+            part.endsWith('.plist'),
+        );
+
+    const backend = identity
+      ? ['--preserve-metadata=identifier', entitlements]
+      : ['--preserve-metadata=identifier'];
+
+    for (const path of [launcher, addon, join(app, 'Contents/MacOS/bun')]) {
+      expect(metadata(path)).toEqual(backend);
+    }
+
+    for (const path of [executable, extension]) {
+      expect(metadata(path)).toEqual(['--preserve-metadata=identifier,entitlements,flags']);
+    }
+
+    expect(metadata(app)).toEqual(
+      identity ? ['--preserve-metadata=identifier', host] : ['--preserve-metadata=identifier'],
+    );
+    expect([...signed.keys()].at(-1)).toBe(app);
+  },
+);
+
 test.each(['invalid JSON', '{}', '{"visorRuntime":{"sha256":"invalid"}}'])(
   'rejects invalid runtime metadata before signing: %s',
   async (json) => {
@@ -233,6 +287,41 @@ macTest(
     const tampered = await capture(['/usr/bin/codesign', '--verify', '--deep', '--strict', app]);
 
     expect(tampered.code).not.toBe(0);
+  },
+  60_000,
+);
+
+macTest(
+  "real codesign of a native host keeps its own code's entitlements and seals the payload's",
+  async () => {
+    const { root, app, bun, build, metadata } = await fixture();
+    const tool = join(app, 'Contents/Helpers/tool');
+    const own = join(root, 'own.entitlements');
+    const key = 'com.apple.security.cs.disable-executable-page-protection';
+
+    await mkdir(dirname(tool), { recursive: true });
+    await copyFile(native.executable, join(app, 'Contents/MacOS/launcher'));
+    await copyFile(native.executable, tool);
+    await writeInfoPlist(join(app, 'Contents/Info.plist'), APP_INFO);
+    await copyFile(process.execPath, bun);
+    await Bun.write(
+      own,
+      `<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>${key}</key><true/></dict></plist>`,
+    );
+    await run(['/usr/bin/codesign', '--force', '--sign', '-', '--entitlements', own, tool]);
+    await Bun.write(
+      build,
+      JSON.stringify({
+        ...metadata,
+        visorRuntime: { ...metadata.visorRuntime, ...describeRuntime(await Bun.file(bun).bytes()) },
+      }),
+    );
+    await signMacRelease(app, { entitlements, host: { entitlements: own }, run });
+
+    const shown = await capture(['/usr/bin/codesign', '-d', '--entitlements', '-', tool]);
+
+    expect(shown.stdout + shown.stderr).toContain(key);
+    await run(['/usr/bin/codesign', '--verify', '--deep', '--strict', app]);
   },
   60_000,
 );

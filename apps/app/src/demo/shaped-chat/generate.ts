@@ -5,6 +5,7 @@ import {
   fauxThinking,
   fauxToolCall,
 } from '@earendil-works/pi-ai/providers/faux';
+import { CompactionEntry } from '@earendil-works/pi-durable';
 import type { EntryDraft } from '@earendil-works/pi-durable';
 import { mascotPng, pngChunk } from '@visor/brand/image.node';
 import { savedArtifactSentence } from '@visor/shared/chats/artifacts';
@@ -185,6 +186,11 @@ const callArguments = (pen: Pen, tool: string, length: number): Arguments => {
     tool === 'create_artifact' ? pick(pen, pen.scenario.artifacts) : pick(pen, pen.scenario.files);
 
   const measure = (text: string) => JSON.stringify(build(text, named)).length;
+
+  if (measure('') > length) {
+    return { note: 'x'.repeat(Math.max(length - JSON.stringify({ note: '' }).length, 0)) };
+  }
+
   const { source, separator } = argumentSource(pen, tool);
   let text = fill(source, Math.max(length - measure(''), 0), separator);
 
@@ -199,12 +205,16 @@ const callArguments = (pen: Pen, tool: string, length: number): Arguments => {
 // A PNG chunk type starting with a lowercase letter is ancillary, so decoders skip the padding,
 // which brings each picture to the bytes the recorded one had.
 const picture = (pen: Pen, [width, height, bytes]: Picture, index: number) => {
-  const png = mascotPng({
-    width,
-    height,
-    mark: Math.max(Math.min(width, height, 48 + (index % 9) * 8), 1),
-    background: pen.scenario.colors[index % pen.scenario.colors.length],
-  });
+  const drawn = (mark: number) =>
+    mascotPng({
+      width,
+      height,
+      mark,
+      background: pen.scenario.colors[index % pen.scenario.colors.length],
+    });
+
+  const marked = drawn(Math.max(Math.min(width, height, 48 + (index % 9) * 8), 1));
+  const png = marked.length + 12 > bytes ? drawn(1) : marked;
 
   const padding = bytes - png.length - 12;
   const end = png.length - 12;
@@ -322,6 +332,14 @@ const user = (
 };
 
 const entry = (chat: Chat, shape: EntryShape, at: number, index: number): EntryDraft => {
+  if (shape.kind === 'compaction') {
+    return {
+      kind: CompactionEntry.kind,
+      data: { reason: 'threshold' },
+      model: [{ role: 'user', content: chat.pen.scenario.end, timestamp: at }],
+    };
+  }
+
   if (shape.kind === 'report') {
     return {
       kind: AGENT_REPORT_ENTRY,

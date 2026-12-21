@@ -15,6 +15,14 @@ export const PAGES = {
   '/code': { url: '/code', routes: ['_workspace.tsx', '_workspace.code.tsx'] },
 };
 
+/** Pages only cold loads measure, beside `PAGES`, so each screen the Mac bench visits has its web page to compare. */
+export const LOADED_PAGES = {
+  '/': '/',
+  '/todos': '/todos',
+  '/jira': '/jira',
+  '/github': '/github',
+};
+
 type ChunkNode = { src?: string | null; isEntry?: boolean; imports?: string[] };
 
 type Chunk = ChunkNode & { file: string; css?: string[] };

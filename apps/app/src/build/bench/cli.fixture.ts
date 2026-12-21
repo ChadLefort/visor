@@ -53,9 +53,13 @@ await mock.module('./ios', () => ({
     metrics: [measured('ios timing', 'ios: cold launch', 400)],
   }),
 }));
-await mock.module('./mac', () => ({
-  buildMac: async () => {},
-  measureMac: async () => ({
+await mock.module('./mac', () => ({ buildMac: async () => {}, runMac: async () => ({}) }));
+
+const macMetrics = await import('./mac-metrics');
+
+await mock.module('./mac-metrics', () => ({
+  ...macMetrics,
+  macMetrics: () => ({
     destination: { os: 'macOS 27.2', name: 'a 2560x1410 window at 144.0 Hz' },
     metrics: [measured('mac timing', 'mac: cold launch', 900)],
   }),

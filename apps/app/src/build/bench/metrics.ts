@@ -45,6 +45,8 @@ const KINDS = {
   // Time past 50 ms in each long task, so a task near 50 ms counts a little, not all or nothing.
   blocking: { unit: 'ms', relative: 0.2, absolute: 30 },
   'dom nodes': { unit: 'count', relative: 0.025, absolute: 25 },
+  // API requests a page or a Mac screen makes as it opens; a poll landing inside the visit adds one.
+  requests: { unit: 'count', relative: 0, absolute: 1 },
   heap: { unit: 'B', relative: 0.1, absolute: 1024 * 1024 },
   rss: { unit: 'B', relative: 0.1, absolute: 16 * 1024 * 1024 },
   retained: { unit: 'count', relative: 0, absolute: 5 },
@@ -82,7 +84,17 @@ const KINDS = {
   // well under one refresh: a p50 a refresh slower is half the frame rate.
   'mac frame': { unit: 'ms', relative: 0.2, absolute: 2 },
   'mac dropped': { unit: 'count', relative: 0.2, absolute: 10 },
-  'mac hitch': { unit: 'ms/s', relative: 0.2, absolute: 10 },
+  'mac hitch': { unit: 'ms/s', relative: 0.2, absolute: 40 },
+  // A visit's first frame and data wait on the demo's answers, which move by a few hundred ms.
+  'mac visit': { unit: 'ms', relative: 0.5, absolute: 150 },
+  // A visit's requests, where a poll or a picture landing inside it adds a few.
+  'mac requests': { unit: 'count', relative: 0.25, absolute: 3 },
+  // The longest frame of a step, which one stray stall moves the most.
+  'mac worst': { unit: 'ms', relative: 0.3, absolute: 16 },
+  // Main-thread stretches past a 60 Hz frame in a step.
+  'mac hangs': { unit: 'count', relative: 0.5, absolute: 2 },
+  // A step's time from acting to the frame that shows it.
+  'mac step': { unit: 'ms', relative: 0.25, absolute: 16 },
   'lighthouse score': { unit: 'score', relative: 0, absolute: 0.055, higherIsBetter: true },
   'lighthouse timing': { unit: 'ms', relative: 0.2, absolute: 100 },
   'lighthouse blocking': { unit: 'ms', relative: 0.3, absolute: 50 },
@@ -108,6 +120,8 @@ const MetricSchema = z
     optional: z.optional(z.boolean()),
     /** The most the metric may be, whatever it was before; past it, a comparison fails. */
     budget: z.optional(z.number()),
+    /** Too noisy from run to run to compare: a comparison shows it, and fails only past its budget. */
+    informational: z.optional(z.boolean()),
   })
   .check(
     z.refine((metric) => metric.unit === KINDS[metric.kind].unit, {

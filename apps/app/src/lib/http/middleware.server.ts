@@ -3,6 +3,7 @@ import { sValidator } from '@hono/standard-validator';
 import { getLogger } from '@logtape/logtape';
 import { RequestError } from '@visor/shared/responses';
 import type { Context, Env, ErrorHandler, MiddlewareHandler } from 'hono';
+import { etag } from 'hono/etag';
 import { defineMiddleware } from 'hono/handler';
 import { routePath } from 'hono/route';
 import type * as z from 'zod';
@@ -35,6 +36,23 @@ export const apiHeaders = defineMiddleware(async (c, next) => {
   }
 
   if (!headers.has('Cache-Control')) headers.set('Cache-Control', 'no-store');
+});
+
+const tagged = etag({ weak: true });
+
+// oxlint-disable-next-line visor/comments -- hono's etag reads the whole body, which an event stream never ends
+// Only a JSON answer is read whole to name its version, and not one streamed as it is.
+export const jsonVersions = defineMiddleware(async (c, next) => {
+  await next();
+
+  const { headers } = c.res;
+
+  if (
+    headers.get('Content-Type')?.startsWith('application/json') &&
+    !headers.has('Content-Encoding')
+  ) {
+    await tagged(c, async () => {});
+  }
 });
 
 export const failure: ErrorHandler = (error, c) => {

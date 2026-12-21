@@ -37,6 +37,8 @@
     "desktop:stage": "bun desktop/stage.ts",
     "desktop:install": "bun desktop/install-checkout.ts",
     "desktop:open": "bun desktop/open.ts",
+    "desktop:payload": "bun desktop/stage-payload.ts",
+    "desktop:payload:app": "bun desktop/stage-native-app.ts",
     "desktop:release": "bun desktop/release.ts",
     "desktop:signing": "bun desktop/signing.ts",
     "desktop:typecheck": "bun desktop/prepare-devkit.ts && bun --check --tsconfig-override desktop/tsconfig.json",

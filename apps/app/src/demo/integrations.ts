@@ -21,6 +21,11 @@ import {
   demoTransitions,
   demoTransitionStatus,
 } from './jira-boards';
+import {
+  LARGE_TICKET_COMMENTS,
+  LARGE_TICKET_DESCRIPTION,
+  LARGE_TICKET_KEY,
+} from './jira-large-ticket';
 
 const LABELS = [
   { name: 'bug', color: 'd73a4a', description: "Something isn't working" },
@@ -524,7 +529,7 @@ const demoThread = (query: string, args: string[]) => {
   });
 };
 
-const demoGraphql = (args: string[]) => {
+const demoGraphql = (args: string[], authored: typeof AUTHORED) => {
   const query = args.find((arg) => arg.startsWith('query=')) ?? '';
   const number = args.find((arg) => arg.startsWith('number='));
   const viewed = demoViewed(query, args);
@@ -587,42 +592,51 @@ const demoGraphql = (args: string[]) => {
   }
 
   return JSON.stringify({
-    data: { viewer: { login: 'cjohnson', pullRequests: { nodes: AUTHORED } } },
+    data: { viewer: { login: 'cjohnson', pullRequests: { nodes: authored } } },
   });
 };
 
-export const demoGh: GhCommand = async (args, options) => {
-  if (args[0] === 'api' && args[1] === 'graphql') return demoGraphql(args);
+export const createDemoGh = (rows = 0): GhCommand => {
+  const authored = [
+    ...AUTHORED,
+    ...Array.from({ length: rows }, (_, index) =>
+      pull(1000 + index, `Tidy the notes for test chamber ${index + 1}`),
+    ),
+  ];
 
-  if (args[0] === 'api' && /^repos\/[^/]+\/[^/]+\/labels\?/.test(args[1] ?? '')) {
-    return JSON.stringify(LABELS);
-  }
+  return async (args, options) => {
+    if (args[0] === 'api' && args[1] === 'graphql') return demoGraphql(args, authored);
 
-  if (
-    args[0] === 'api' &&
-    args[1] === '--method' &&
-    editLabels(args[2] ?? '', args[3], options?.input)
-  ) {
-    return '{}';
-  }
+    if (args[0] === 'api' && /^repos\/[^/]+\/[^/]+\/labels\?/.test(args[1] ?? '')) {
+      return JSON.stringify(LABELS);
+    }
 
-  if (args[0] === 'api' && args[2] === 'PATCH') {
-    editDescription(args[3], options?.input);
+    if (
+      args[0] === 'api' &&
+      args[1] === '--method' &&
+      editLabels(args[2] ?? '', args[3], options?.input)
+    ) {
+      return '{}';
+    }
 
-    return '{}';
-  }
+    if (args[0] === 'api' && args[2] === 'PATCH') {
+      editDescription(args[3], options?.input);
 
-  if (args[0] === 'api' || (args[0] === 'pr' && args[1] === 'comment')) return '{}';
+      return '{}';
+    }
 
-  if (args[0] === 'pr' && args[1] === 'diff') return PATCH;
+    if (args[0] === 'api' || (args[0] === 'pr' && args[1] === 'comment')) return '{}';
 
-  if (args[0] === 'run' && args[1] === 'list') {
-    return JSON.stringify(args.includes(DEMO_REPO) ? RUNS : []);
-  }
+    if (args[0] === 'pr' && args[1] === 'diff') return PATCH;
 
-  if (args[0] === 'run' && args[1] === 'view') return JSON.stringify(runDetail(Number(args[2])));
+    if (args[0] === 'run' && args[1] === 'list') {
+      return JSON.stringify(args.includes(DEMO_REPO) ? RUNS : []);
+    }
 
-  throw new Error('Unexpected demo gh command.');
+    if (args[0] === 'run' && args[1] === 'view') return JSON.stringify(runDetail(Number(args[2])));
+
+    throw new Error('Unexpected demo gh command.');
+  };
 };
 
 export const DEMO_JIRA_SITE = 'https://jira.aperture.example';
@@ -687,6 +701,27 @@ const subtask = (parent: string, ...[key, summary, status, assignee]: Parameters
   return { ...item, fields: { ...item.fields, issuetype: { name: 'Sub-task', subtask: true } } };
 };
 
+// Not on any board, so the board and its tests stay as they are; the bench opens it by its key.
+const largeTicket = () => {
+  const item = issue(LARGE_TICKET_KEY, 'Tune the turret autoscaler for the nightly run', 'In Progress', 'cave');
+
+  return {
+    ...item,
+    fields: {
+      ...item.fields,
+      description: LARGE_TICKET_DESCRIPTION,
+      comment: {
+        comments: LARGE_TICKET_COMMENTS.map(({ id, author, hours, body }) => ({
+          id,
+          author: user(author),
+          body,
+          created: hoursAgo(hours),
+        })),
+      },
+    },
+  };
+};
+
 const EXPORT_SUBTASKS = [
   subtask('TEST-450', 'TEST-451', 'Agree the spreadsheet columns', 'Done', 'caroline'),
   subtask('TEST-450', 'TEST-452', 'Write the spreadsheet writer', 'Ready for QA', 'cave'),
@@ -718,6 +753,7 @@ const ISSUES = [
   issue('TEST-431', 'Add a greeting banner to the home page', 'Blocked', 'chell'),
   issue('TEST-433', 'Check the sign-in page copy', 'Blocked', 'chell'),
   ...EXPORT_SUBTASKS,
+  largeTicket(),
 ];
 
 type DemoIssue = (typeof ISSUES)[number];
@@ -891,8 +927,18 @@ const demoJiraRequest =
     return { ...answer(issues)(found), editmeta: { fields: { description: {} } } };
   };
 
-export const createDemoJira = () => {
-  const issues = structuredClone(ISSUES);
+export const createDemoJira = (rows = 0) => {
+  const issues = structuredClone([
+    ...ISSUES,
+    ...Array.from({ length: rows }, (_, index) =>
+      issue(
+        `TEST-${1000 + index}`,
+        `Recheck the turrets in test chamber ${index + 1}`,
+        'In Progress',
+        'chell',
+      ),
+    ),
+  ]);
 
   const rest: JiraRest = {
     site: async () => DEMO_JIRA_SITE,

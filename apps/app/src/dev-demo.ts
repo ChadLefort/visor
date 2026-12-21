@@ -63,8 +63,21 @@ try {
   const home = join(root, 'home');
   const agentDir = join(home, '.pi/agent');
 
-  const { open, fresh, desktop, linked, jira, longChat, heavyChat, shapedChats, realChat, sealed } =
-    options;
+  const {
+    open,
+    fresh,
+    desktop,
+    linked,
+    jira,
+    longChat,
+    heavyChat,
+    shapedChats,
+    longLists,
+    terminalColors,
+    codeFiles,
+    realChat,
+    sealed,
+  } = options;
 
   // `--port 0` takes a free port from the system, held until the server binds it, so nothing else
   // can take it meanwhile; the origin has to be known before then, for the profile.
@@ -133,7 +146,7 @@ try {
     { demoCliCapabilities, demoCliInUse, demoDeploy },
     { createDemoGithub },
     { demoGitAvatars },
-    { DEMO_GITHUB_JOBS, DEMO_JIRA_SITE, createDemoJira, demoGh },
+    { DEMO_GITHUB_JOBS, DEMO_JIRA_SITE, createDemoGh, createDemoJira },
     { DEMO_JIRA_BOARD },
     { DEMO_MODEL, createDemoModels },
     { seedPlanning },
@@ -158,8 +171,10 @@ try {
     { answerAsGlados, demoLinkedSecrets },
     { demoMdnsTools },
     { seedLongChat },
+    { LONG_LIST_ROWS, seedLongLists },
     { seedHeavyChat },
     { seedShapedChats },
+    { seedTerminalColorsChat },
     { seedRealChat },
     { seedUsageHistory },
     { sealedOverrides, sealedSettings },
@@ -194,8 +209,10 @@ try {
     import('./demo/linked'),
     import('./demo/nearby'),
     import('./demo/long-chat'),
+    import('./demo/long-lists'),
     import('./demo/heavy-chat/history'),
     import('./demo/shaped-chat/seed'),
+    import('./demo/terminal-colors'),
     import('./demo/real-chat/seed'),
     import('./demo/usage-history'),
     import('./demo/sealed'),
@@ -267,7 +284,7 @@ try {
   const repository = join(home, 'development', 'test-chambers');
 
   await mkdir(repository, { recursive: true });
-  await createDemoRepository(repository);
+  await createDemoRepository(repository, { codeFiles });
 
   const turrets = join(home, 'development', 'turret-calibration');
 
@@ -347,7 +364,8 @@ try {
   const demoHome = createDemoHome(startedAt);
   const demoGoogle = createDemoGoogle(startedAt);
   const demoBeszel = createDemoBeszel();
-  const demoJira = createDemoJira();
+  const longListRows = longLists ? LONG_LIST_ROWS : 0;
+  const demoJira = createDemoJira(longListRows);
   const models = createDemoModels(createDemoResponder(scenarios, repository));
 
   const { app } = await runtime.getRuntime({
@@ -361,7 +379,7 @@ try {
       repositoryProvider: demoRepositoryProvider,
       ciRun: demoCiRunner,
       integrationCommands: {
-        gh: demoGh,
+        gh: createDemoGh(longListRows),
         jiraRest: demoJira.rest,
         github: createDemoGithub({ ...DEMO_CI_JOBS, ...DEMO_GITHUB_JOBS }),
         deploy: demoDeploy,
@@ -572,11 +590,15 @@ try {
     await setDefaultMode('auto');
     await seedChats();
 
+    if (longLists) await seedLongLists(app);
+
     if (longChat) await seedLongChat(app);
 
     if (heavyChat) await seedHeavyChat(app, repository);
 
     if (shapedChats) await seedShapedChats(app, repository);
+
+    if (terminalColors) await seedTerminalColorsChat(app);
 
     if (realChat) await seedRealChat(app, repository, realChat);
 

@@ -347,6 +347,61 @@ const HISTORY: (
   },
 ];
 
+// A web client of the storefront, with a file of every kind the editor opens, which `--code-files`
+// adds for the Mac editor check.
+const CODE_FILES: Record<string, string> = {
+  'web/package.json': `${JSON.stringify(
+    {
+      name: 'chambers-web',
+      private: true,
+      type: 'module',
+      scripts: { dev: 'vite', build: 'vite build', test: 'vitest' },
+      dependencies: { react: '^19.2.0', 'react-dom': '^19.2.0' },
+      devDependencies: { typescript: '^5.9.0', vite: '^7.1.0', vitest: '^3.2.0' },
+    },
+    null,
+    2,
+  )}\n`,
+  'web/tsconfig.json': `${JSON.stringify(
+    {
+      compilerOptions: {
+        target: 'ES2022',
+        module: 'ESNext',
+        moduleResolution: 'bundler',
+        jsx: 'react-jsx',
+        strict: true,
+      },
+      include: ['src'],
+    },
+    null,
+    2,
+  )}\n`,
+  'web/README.md':
+    '# Chambers web\n\nThe storefront client.\n\n- `bun run dev` serves it\n- `bun run test` checks it\n',
+  'web/NOTES.md': '# Notes\n\nScratch notes for the web client.\n',
+  'web/vite.config.ts':
+    "import { defineConfig } from 'vite';\n\nexport default defineConfig({ server: { port: 4173 } });\n",
+  'web/src/main.tsx':
+    "import { createRoot } from 'react-dom/client';\n\nimport { App } from './App';\n\ncreateRoot(document.getElementById('root')!).render(<App />);\n",
+  'web/src/App.tsx':
+    "import { ChamberCard } from './ChamberCard';\nimport chambers from './chambers.json';\n\nexport const App = () => (\n  <main>\n    <h1>Test Chambers</h1>\n    {chambers.map((chamber) => (\n      <ChamberCard key={chamber.id} {...chamber} />\n    ))}\n  </main>\n);\n",
+  'web/src/ChamberCard.tsx':
+    "type Props = { id: string; name: string; open: boolean };\n\nexport const ChamberCard = ({ id, name, open }: Props) => (\n  <article className={open ? 'open' : 'closed'}>\n    <h2>{name}</h2>\n    <p>Chamber {id}</p>\n  </article>\n);\n",
+  'web/src/chambers.json': `${JSON.stringify(
+    [
+      { id: '01', name: 'Portal basics', open: true },
+      { id: '09', name: 'Cube handling', open: true },
+      { id: '19', name: 'Final test', open: false },
+    ],
+    null,
+    2,
+  )}\n`,
+  'web/public/logo.svg':
+    '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120" viewBox="0 0 240 120">\n  <rect width="240" height="120" rx="16" fill="#1f6feb"/>\n  <circle cx="60" cy="60" r="36" fill="#ff9f1c"/>\n  <text x="110" y="72" font-family="Helvetica" font-size="32" fill="#ffffff">Chambers</text>\n</svg>\n',
+  'web/public/turret.svg':
+    '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="160" viewBox="0 0 120 160">\n  <ellipse cx="60" cy="80" rx="40" ry="70" fill="#f2f2f2" stroke="#333" stroke-width="4"/>\n  <circle cx="60" cy="70" r="12" fill="#e5383b"/>\n</svg>\n',
+};
+
 const addOrigin = async (path: string) => {
   const origin = `${path}.git`;
 
@@ -394,14 +449,16 @@ export const createTurretRepository = async (path: string) => {
   );
 };
 
-export const createDemoRepository = async (path: string) => {
-  for (const [file, content] of Object.entries(FILES)) {
+export const createDemoRepository = async (path: string, { codeFiles = false } = {}) => {
+  for (const [file, content] of Object.entries({ ...FILES, ...(codeFiles ? CODE_FILES : {}) })) {
     await mkdir(join(path, file, '..'), { recursive: true });
     await writeFile(join(path, file), content);
   }
 
   await mkdir(join(path, 'designs'), { recursive: true });
   await copyFile(CHAMBERS_MOCKUP, join(path, 'designs/chambers-mobile.png'));
+
+  if (codeFiles) await copyFile(CHAMBERS_MOCKUP, join(path, 'web/public/mockup.png'));
 
   await git(path, 'init', '--quiet', '--initial-branch=main');
   await git(path, 'add', '.');

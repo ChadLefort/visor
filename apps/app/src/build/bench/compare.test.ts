@@ -48,6 +48,23 @@ it('allows timings 20% or their floor, whichever is larger', () => {
   expect(regressed('server', 1, 2)).toBe(false);
 });
 
+it('shows an informational metric past its tolerance, and fails it only past its budget', () => {
+  const step = (value: number) => ({
+    ...measured('mac step', 'mac: rail jira time', value, 300),
+    informational: true,
+  });
+
+  const compared = (value: number) =>
+    compareResults(
+      result([measured('mac step', 'mac: rail jira time', 100)]),
+      result([step(value)]),
+    )[0];
+
+  expect(compared(250)).toMatchObject({ regressed: false, noted: true });
+  expect(formatComparison([compared(250)], 'before')).toContain('worse (informational)');
+  expect(compared(350)).toMatchObject({ regressed: true, overBudget: 300 });
+});
+
 it('never calls an improvement a regression', () => {
   expect(regressed('lcp', 600, 100)).toBe(false);
   expect(regressed('lighthouse score', 0.8, 1)).toBe(false);

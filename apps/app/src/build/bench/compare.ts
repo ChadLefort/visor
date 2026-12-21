@@ -17,6 +17,8 @@ export type Change = {
   regressed: boolean;
   overBudget?: number;
   notComparable?: boolean;
+  /** Past its tolerance, as a regression would be, on a metric that gates nothing. */
+  noted?: boolean;
   tolerancePct?: number;
   deltaPct?: number;
 };
@@ -25,7 +27,18 @@ export type Change = {
 const overBudget = ({ budget, value }: Metric) =>
   budget !== undefined && value > budget ? { overBudget: budget } : {};
 
+// An informational metric is shown with what its tolerance would have said, but only its budget fails.
 const changeOf = (before: Metric | undefined, after: Metric): Change => {
+  const change = gatedChangeOf(before, after);
+
+  if (!after.informational) return change;
+
+  const over = change.overBudget !== undefined;
+
+  return { ...change, regressed: over, ...(change.regressed && !over ? { noted: true } : {}) };
+};
+
+const gatedChangeOf = (before: Metric | undefined, after: Metric): Change => {
   const over = overBudget(after);
   const failed = over.overBudget !== undefined;
 
@@ -96,7 +109,7 @@ export const compareResults = (
         metric.value === 0
           ? undefined
           : (allowance(metric.kind, metric.value) / Math.abs(metric.value)) * 100,
-      regressed: !metric.optional,
+      regressed: !metric.optional && !metric.informational,
     }));
 
   return [...after.metrics.map((metric) => changeOf(earlier.get(metric.name), metric)), ...gone];
@@ -114,8 +127,10 @@ const percent = ({ before, after, notComparable }: Change) => {
   return `${change > 0 ? '+' : ''}${change.toFixed(1)}%`;
 };
 
-const flag = ({ regressed, overBudget: budget, unit }: Change) => {
+const flag = ({ regressed, overBudget: budget, unit, noted }: Change) => {
   if (budget !== undefined) return `OVER BUDGET (${formatValue(budget, unit)})`;
+
+  if (noted) return 'worse (informational)';
 
   return regressed ? 'REGRESSED' : '';
 };

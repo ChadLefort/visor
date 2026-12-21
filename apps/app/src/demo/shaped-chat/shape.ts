@@ -3,6 +3,8 @@ import type { EntryDraft } from '@earendil-works/pi-durable';
 import { TOOL_CATALOG } from '@visor/shared/tools/tool-catalog';
 import * as z from 'zod/mini';
 
+import { TICKET_CONTEXT_ENTRY } from '~/server/chats/links';
+import { SHELL_CONTEXT_ENTRY } from '~/server/conversation-shell/documents';
 import { readImageDimensions } from '~/server/images/dimensions';
 import { userText } from '~/server/workflow/documents';
 import { AGENT_REPORT_ENTRY } from '~/server/workflow/subagents/documents';
@@ -81,6 +83,7 @@ const EntryShapeSchema = z.union([
     ),
   }),
   z.strictObject({ kind: z.literal('report'), text: MarkdownSchema }),
+  z.strictObject({ kind: z.literal('compaction') }),
 ]);
 
 export type EntryShape = z.infer<typeof EntryShapeSchema>;
@@ -259,9 +262,11 @@ const messageShape = (entry: EntryDraft, message: ModelMessage): EntryShape[] =>
 
 export const chatShape = (entries: readonly EntryDraft[]): ChatShape => ({
   entries: entries.flatMap((entry) => {
-    if (entry.kind === CompactionEntry.kind) {
-      throw new Error('A chat shape has no compactions yet.');
-    }
+    // oxlint-disable-next-line visor/comments -- the transcript shows a compaction as one line, never its summary
+    // The transcript shows a compaction as one line, without its summary, and leaves context entries out.
+    if (entry.kind === CompactionEntry.kind) return [{ kind: 'compaction' as const }];
+
+    if (entry.kind === TICKET_CONTEXT_ENTRY || entry.kind === SHELL_CONTEXT_ENTRY) return [];
 
     return (entry.model ?? []).flatMap((message) => messageShape(entry, message));
   }),

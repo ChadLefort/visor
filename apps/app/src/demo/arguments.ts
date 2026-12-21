@@ -2,6 +2,8 @@ import { DEMO_PORT, PortSchema } from '@visor/shared/network';
 
 import { strictArguments } from '~/server/cli/arguments';
 
+import { LONG_LIST_ROWS } from './long-lists';
+
 export const DEMO_USAGE = `Usage: bun run dev:demo [options]
 
 Starts a temporary Visor with a scripted model and fixture data. Ctrl-C deletes its data.
@@ -23,8 +25,15 @@ Options:
   --long-chat    Add a chat with 300 turns of tool calls and replies, as the iPhone bench opens.
   --heavy-chat   Add a chat with 60 rounds of photos, screenshots, diffs and tool calls. Ask it
                  to "run the next pass on the chamber board" and it adds more, one by one.
-  --shaped-chats Add two made-up chats told in the shape of long real ones, a study chat of 300
-                 entries and a ticket chat of 1,100 with about 100 pictures, which take a pass too.
+  --shaped-chats Add four made-up chats told in the shape of long real ones, a study chat of 300
+                 entries, a ticket chat of 1,100 with about 100 pictures, which take a pass too,
+                 and two ticket runs of 2,200 and 3,400 entries.
+  --long-lists   Add ${LONG_LIST_ROWS} archived chats, todos, Jira tickets and pull requests, enough for
+                 each list to scroll a while, as the Mac bench's list steps do.
+  --terminal-colors
+                 Add a chat whose commands print in terminal colors: bun test, git diff and ls.
+  --code-files   Add a web client to the demo project, with files of every kind the editor opens:
+                 TSX, JSON, SVG, PNG and Markdown, as the Mac editor check opens them.
   --real-chat DIR
                  Add the chat bun run bench:export-chat wrote to DIR, which takes a pass too.
   --production DIR
@@ -59,6 +68,9 @@ export const demoArguments = (args: string[]) => {
       'long-chat': { type: 'boolean' },
       'heavy-chat': { type: 'boolean' },
       'shaped-chats': { type: 'boolean' },
+      'long-lists': { type: 'boolean' },
+      'terminal-colors': { type: 'boolean' },
+      'code-files': { type: 'boolean' },
       'real-chat': { type: 'string' },
       production: { type: 'string' },
       sealed: { type: 'boolean' },
@@ -92,6 +104,9 @@ export const demoArguments = (args: string[]) => {
     longChat: Boolean(values['long-chat']),
     heavyChat: Boolean(values['heavy-chat']),
     shapedChats: Boolean(values['shaped-chats']),
+    longLists: Boolean(values['long-lists']),
+    terminalColors: Boolean(values['terminal-colors']),
+    codeFiles: Boolean(values['code-files']),
     realChat: values['real-chat'],
     production: values.production,
     sealed: Boolean(values.sealed),

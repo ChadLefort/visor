@@ -74,6 +74,7 @@ const KIND_NAMES = new Set<string>([
   'assistant',
   'result',
   'report',
+  'compaction',
   'p',
   'h',
   'li',

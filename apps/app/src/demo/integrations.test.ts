@@ -15,7 +15,7 @@ import { createGithubPanel } from '~/server/github/panel';
 import { createJiraWatcher, JiraDoc } from '~/server/jira/jira';
 import { createJiraPanel } from '~/server/jira/panel';
 
-import { createDemoJira, demoGh } from './integrations';
+import { createDemoGh, createDemoJira } from './integrations';
 import { DEMO_JIRA_BOARD } from './jira-boards';
 import { demoScenarios } from './script';
 
@@ -97,7 +97,7 @@ it("starts one of Chell's tickets moved to In Progress on the next poll", async 
 
 it('has the Jira issue for every scripted ticket and the pull request each one opens', async () => {
   const jira = createJiraPanel(createDemoJira().rest, async () => DEMO_JIRA_BOARD);
-  const github = createGithubPanel(demoGh);
+  const github = createGithubPanel(createDemoGh());
   const scenarios = demoScenarios('http://site.test');
 
   const opened = scenarios.flatMap(({ steps }) =>

@@ -20,7 +20,9 @@ import type { AppLane, RunStatus } from './history';
 import { measureInteractions } from './interactions';
 import { buildIos, measureIos } from './ios';
 import { measureLighthouse } from './lighthouse';
-import { buildMac, measureMac } from './mac';
+import { buildMac, runMac } from './mac';
+import { macMetrics } from './mac-metrics';
+import { formatMacVersusWeb } from './mac-web';
 import {
   assertMeasurementContract,
   CONTRACT_VERSION,
@@ -66,7 +68,7 @@ const RESULTS = join(root, 'perf/results');
 export const BASELINE = join(root, 'perf/baseline.json');
 const IOS_BASELINE = join(root, 'perf/baseline-ios.json');
 const IOS_DEVICE_BASELINE = join(root, 'perf/baseline-ios-device.json');
-const MAC_BASELINE = join(root, 'perf/baseline-mac.json');
+export const MAC_BASELINE = join(root, 'perf/baseline-mac.json');
 const LIGHTHOUSE_BASELINE = join(root, 'perf/baseline-lighthouse.json');
 
 const fail = (message: string): never => {
@@ -278,23 +280,50 @@ const measureIosGroup = async (
   }
 };
 
-const measureMacGroup = async (result: Result, step: Step, demoLog: string[]) => {
-  result.machine = { ...result.machine, platform: MAC_APP_PLATFORM };
+// The newest run here that cold-loaded the web pages, or the web baseline, to set the Mac's screens beside.
+const webLoads = async () => {
+  const runs = await Promise.all((await resultFiles()).map(readResult));
 
-  const demo = await step('demo start', () =>
-    startDemo(demoLog, { chats: ['--long-chat', '--heavy-chat'] }),
+  const loaded = runs.findLast(
+    (run) => !appOf(run) && run.metrics.some((metric) => inGroup(metric, 'loads')),
   );
 
-  try {
-    await step('demo settling', () => settle(demo.origin));
+  return loaded ?? (await readResult(BASELINE));
+};
 
-    const { destination, metrics } = await step('mac', () => measureMac(demo.origin));
+const measureMacGroup = async (
+  result: Result,
+  step: Step,
+  demoLog: string[],
+  progress: (message: string) => void,
+) => {
+  result.machine = { ...result.machine, platform: MAC_APP_PLATFORM };
 
-    result.metrics.push(...metrics);
-    result.machine = { ...result.machine, os: `${destination.os} in ${destination.name}` };
-  } finally {
-    await demo.stop();
-  }
+  const measured = async (name: string, flags: '--long-lists'[], scenarios?: string[]) => {
+    const demo = await step(`${name} demo start`, () =>
+      startDemo(demoLog, { chats: ['--long-chat', '--heavy-chat', '--shaped-chats', ...flags] }),
+    );
+
+    try {
+      await step(`${name} demo settling`, () => settle(demo.origin));
+
+      return await step(name, () => runMac(demo.origin, scenarios));
+    } finally {
+      await demo.stop();
+    }
+  };
+
+  // The list steps run against a demo of their own, so their rows don't change what the others see.
+  const { destination, metrics } = macMetrics(
+    await measured('mac', []),
+    await measured('mac lists', ['--long-lists'], ['lists']),
+  );
+
+  result.metrics.push(...metrics);
+  result.machine = { ...result.machine, os: `${destination.os} in ${destination.name}` };
+  progress(
+    `\nThe Mac beside the web:\n${formatMacVersusWeb(metrics, (await webLoads()).metrics)}\n`,
+  );
 };
 
 type Demo = Awaited<ReturnType<typeof startDemo>>;
@@ -456,7 +485,7 @@ const measure = async (
   }
 
   if (wants('mac')) {
-    return measureMacGroup(result, step, demoLog);
+    return measureMacGroup(result, step, demoLog, progress);
   }
 
   if (wants('bundle')) {

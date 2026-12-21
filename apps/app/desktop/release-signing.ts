@@ -1,8 +1,9 @@
 import { open, readdir } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 
 import { bundleLayout } from '@visor/shared/build/desktop-runtime';
 
+import { BACKEND_PAYLOAD } from './backend-payload';
 import { recordedRuntime, recordRuntime, sha256, verifyRuntimeBytes } from './runtime-integrity';
 
 const MACH_O = new Set([
@@ -49,40 +50,62 @@ const signables = async (root: string) => {
 type SigningOptions = {
   identity?: string;
   entitlements: string;
+  // oxlint-disable-next-line visor/comments -- Xcode signs an app's extensions with entitlements of their own
+  /**
+   * A native app that carries the backend payload: its own entitlements, and its own nested code,
+   * like Xcode's, keeps those it was built with. Without one, as for the Electrobun app, all of
+   * the app's code takes the backend's.
+   */
+  host?: { entitlements: string };
   run: (command: string[]) => Promise<void>;
 };
 
+const layout = bundleLayout('macos-arm64');
+
+const PAYLOAD_PROGRAMS = new Set(
+  BACKEND_PAYLOAD.programs.map((program) => join(layout.binaries, program)),
+);
+
+const isPayload = (app: string, path: string) => {
+  const local = relative(app, path);
+
+  return PAYLOAD_PROGRAMS.has(local) || local.startsWith(`${layout.app}/`);
+};
+
+const codesign = (identity: string | undefined, path: string, entitlements?: string) => {
+  // macOS grants notifications to the notifier by its identifier, set when it was built.
+  const metadata = entitlements
+    ? ['--preserve-metadata=identifier', ...(identity ? ['--entitlements', entitlements] : [])]
+    : ['--preserve-metadata=identifier,entitlements,flags'];
+
+  return identity
+    ? [
+        '/usr/bin/codesign',
+        '--force',
+        '--timestamp',
+        '--options',
+        'runtime',
+        ...metadata,
+        '--sign',
+        identity,
+        path,
+      ]
+    : ['/usr/bin/codesign', '--force', ...metadata, '--sign', '-', path];
+};
+
 export const signMacRelease = async (app: string, options: SigningOptions) => {
-  const { identity, entitlements, run } = options;
-  const layout = bundleLayout('macos-arm64');
+  const { identity, entitlements, host, run } = options;
   const bun = Bun.file(join(app, layout.bun));
   const resources = join(app, layout.resources);
   const runtime = await recordedRuntime(resources);
 
   verifyRuntimeBytes(await bun.bytes(), runtime);
 
-  const sign = (path: string) =>
-    run(
-      identity
-        ? [
-            '/usr/bin/codesign',
-            '--force',
-            '--timestamp',
-            '--options',
-            'runtime',
-            // macOS grants notifications to the notifier by its identifier, set when it was built.
-            '--preserve-metadata=identifier',
-            '--entitlements',
-            entitlements,
-            '--sign',
-            identity,
-            path,
-          ]
-        : ['/usr/bin/codesign', '--force', '--preserve-metadata=identifier', '--sign', '-', path],
-    );
+  const nestedEntitlements = (path: string) =>
+    !host || isPayload(app, path) ? entitlements : undefined;
 
   for (const path of await signables(app)) {
-    await sign(path);
+    await run(codesign(identity, path, nestedEntitlements(path)));
   }
 
   // Signing changes Bun's bytes; record them before the outer signature seals build.json.
@@ -93,7 +116,7 @@ export const signMacRelease = async (app: string, options: SigningOptions) => {
     sha256: sha256(bytes),
     binaryBytes: bytes.length,
   });
-  await sign(app);
+  await run(codesign(identity, app, host?.entitlements ?? entitlements));
   await run(['/usr/bin/codesign', '--verify', '--deep', '--strict', app]);
   verifyRuntimeBytes(await bun.bytes(), await recordedRuntime(resources));
 };

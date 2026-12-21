@@ -1,6 +1,7 @@
 import { focusManager, MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 import { createRouter } from '@tanstack/react-router';
 import { createIsomorphicFn } from '@tanstack/react-start';
+import { QUERY_TIMING } from '@visor/shared/streams/query-timing';
 import { ApiError } from '@visor/ui/api';
 
 import { getNonce } from '~/lib/nonce.server';
@@ -46,7 +47,7 @@ export const getRouter = () => {
     mutationCache: new MutationCache({ onError: handleAuthError }),
     defaultOptions: {
       queries: {
-        staleTime: 10_000,
+        staleTime: QUERY_TIMING.standard.fresh,
         retry: (count, error) => !(error instanceof ApiError && error.status < 500) && count < 2,
       },
       mutations: { retry: false },

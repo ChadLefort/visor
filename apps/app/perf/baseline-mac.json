@@ -1,171 +1,1695 @@
 {
   "contractVersion": 2,
-  "sha": "bad02b2ab46d44f94257c1ae8ad73294996bb784",
-  "dirty": true,
-  "sourceFingerprint": "d1acf6dffcdc385a62b8d04acafa0d6498e37b91f169845597f9ccef50ad698f",
-  "date": "2026-12-18T14:36:02.675Z",
+  "sha": "57ccd7743915601ba9893cff5d417af3e7aa1ef9",
+  "dirty": false,
+  "sourceFingerprint": "2bc9a96f54f22beee624d24c8aa6a1b34ca044d941b0f01d4688425743de02dc",
+  "date": "2026-12-20T15:29:50.608Z",
   "machine": {
     "host": "local",
     "platform": "macosx",
     "arch": "arm64",
-    "cpu": "Apple M3 Pro",
-    "cores": 12,
-    "memoryGB": 18,
-    "os": "macOS 27.2.1 in a 2560x1410 window at 144.0 Hz",
+    "cpu": "Apple M1 Pro",
+    "cores": 10,
+    "memoryGB": 16,
+    "os": "macOS 27.2.1 in a 1800x1130 window at 120.0 Hz",
     "bun": "1.5.0",
-    "load": 5.93505859375
+    "load": 10.70166015625
   },
-  "durationMs": 402940,
+  "durationMs": 1656650,
   "runs": 3,
   "metrics": [
     {
       "name": "mac: cold launch",
       "kind": "mac timing",
-      "value": 859.518798828125,
+      "value": 339.112060546875,
       "unit": "ms"
     },
     {
       "name": "mac: launch to content",
       "kind": "mac timing",
-      "value": 906.23291015625,
+      "value": 450.376953125,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: launch to interactive",
+      "kind": "mac timing",
+      "value": 1229.551025390625,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: fresh launch",
+      "kind": "mac timing",
+      "value": 328.371826171875,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: fresh launch to content",
+      "kind": "mac timing",
+      "value": 441.22900390625,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: fresh launch to interactive",
+      "kind": "mac timing",
+      "value": 1219.259033203125,
       "unit": "ms"
     },
     {
       "name": "mac: idle cpu",
       "kind": "mac cpu",
-      "value": 3192.8379999999997,
+      "value": 592.6389999999997,
       "unit": "ms"
     },
     {
       "name": "mac: idle cpu occluded",
       "kind": "mac cpu",
-      "value": 3192.267,
+      "value": 77.63100000000122,
       "unit": "ms"
     },
     {
       "name": "mac: idle wakeups",
       "kind": "mac wakeups",
-      "value": 1527,
+      "value": 85,
       "unit": "count"
     },
     {
       "name": "mac: idle wakeups occluded",
       "kind": "mac wakeups",
-      "value": 1517,
+      "value": 12,
       "unit": "count"
     },
     {
       "name": "mac: memory after browsing",
       "kind": "mac memory",
-      "value": 274580680,
+      "value": 200328584,
       "unit": "B"
     },
     {
       "name": "mac: peak memory while browsing",
       "kind": "mac memory",
-      "value": 296469728,
+      "value": 223462792,
       "unit": "B"
+    },
+    {
+      "name": "mac: busy layout restore",
+      "kind": "mac timing",
+      "value": 2819.178955078125,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: busy idle cpu",
+      "kind": "mac cpu",
+      "value": 518.4970000000003,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: busy memory",
+      "kind": "mac memory",
+      "value": 184780120,
+      "unit": "B"
+    },
+    {
+      "name": "mac: visit home first content",
+      "kind": "mac visit",
+      "value": 194.26012504845858,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: visit home data",
+      "kind": "mac visit",
+      "value": 403.8990833796561,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: visit home api requests",
+      "kind": "mac requests",
+      "value": 2,
+      "unit": "count"
+    },
+    {
+      "name": "mac: revisit home first content",
+      "kind": "mac visit",
+      "value": 152.31070830486715,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: revisit home data",
+      "kind": "mac visit",
+      "value": 152.31070830486715,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: revisit home api requests",
+      "kind": "mac requests",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "mac: visit chats first content",
+      "kind": "mac visit",
+      "value": 417.37574990838766,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: visit chats data",
+      "kind": "mac visit",
+      "value": 417.37574990838766,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: visit chats api requests",
+      "kind": "mac requests",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "mac: revisit chats first content",
+      "kind": "mac visit",
+      "value": 417.2734166495502,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: revisit chats data",
+      "kind": "mac visit",
+      "value": 418.6130417510867,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: revisit chats api requests",
+      "kind": "mac requests",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "mac: visit ticket first content",
+      "kind": "mac visit",
+      "value": 205.83674986846745,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: visit ticket data",
+      "kind": "mac visit",
+      "value": 1032.6606666203588,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: visit ticket api requests",
+      "kind": "mac requests",
+      "value": 19,
+      "unit": "count"
+    },
+    {
+      "name": "mac: revisit ticket first content",
+      "kind": "mac visit",
+      "value": 447.0480834133923,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: revisit ticket data",
+      "kind": "mac visit",
+      "value": 587.7282915171236,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: revisit ticket api requests",
+      "kind": "mac requests",
+      "value": 14,
+      "unit": "count"
+    },
+    {
+      "name": "mac: visit heavy chat first content",
+      "kind": "mac visit",
+      "value": 464.3432500306517,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: visit heavy chat data",
+      "kind": "mac visit",
+      "value": 916.375125059858,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: visit heavy chat api requests",
+      "kind": "mac requests",
+      "value": 22,
+      "unit": "count"
+    },
+    {
+      "name": "mac: revisit heavy chat first content",
+      "kind": "mac visit",
+      "value": 448.732333490625,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: revisit heavy chat data",
+      "kind": "mac visit",
+      "value": 815.7641249708831,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: revisit heavy chat api requests",
+      "kind": "mac requests",
+      "value": 17,
+      "unit": "count"
+    },
+    {
+      "name": "mac: visit calendar first content",
+      "kind": "mac visit",
+      "value": 408.18541683256626,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: visit calendar data",
+      "kind": "mac visit",
+      "value": 417.60862502269447,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: visit calendar api requests",
+      "kind": "mac requests",
+      "value": 2,
+      "unit": "count"
+    },
+    {
+      "name": "mac: revisit calendar first content",
+      "kind": "mac visit",
+      "value": 376.2662084773183,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: revisit calendar data",
+      "kind": "mac visit",
+      "value": 376.2662084773183,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: revisit calendar api requests",
+      "kind": "mac requests",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "mac: visit todos first content",
+      "kind": "mac visit",
+      "value": 425.2648332621902,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: visit todos data",
+      "kind": "mac visit",
+      "value": 433.4941664710641,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: visit todos api requests",
+      "kind": "mac requests",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "mac: revisit todos first content",
+      "kind": "mac visit",
+      "value": 390.53812506608665,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: revisit todos data",
+      "kind": "mac visit",
+      "value": 398.77987490035594,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: revisit todos api requests",
+      "kind": "mac requests",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "mac: visit jira first content",
+      "kind": "mac visit",
+      "value": 251.5040417201817,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: visit jira data",
+      "kind": "mac visit",
+      "value": 425.9877083823085,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: visit jira api requests",
+      "kind": "mac requests",
+      "value": 6,
+      "unit": "count"
+    },
+    {
+      "name": "mac: revisit jira first content",
+      "kind": "mac visit",
+      "value": 292.50345821492374,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: revisit jira data",
+      "kind": "mac visit",
+      "value": 292.50345821492374,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: revisit jira api requests",
+      "kind": "mac requests",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "mac: visit github first content",
+      "kind": "mac visit",
+      "value": 355.6057915557176,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: visit github data",
+      "kind": "mac visit",
+      "value": 703.274458181113,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: visit github api requests",
+      "kind": "mac requests",
+      "value": 7,
+      "unit": "count"
+    },
+    {
+      "name": "mac: revisit github first content",
+      "kind": "mac visit",
+      "value": 380.4730416741222,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: revisit github data",
+      "kind": "mac visit",
+      "value": 380.4730416741222,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: revisit github api requests",
+      "kind": "mac requests",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "mac: visit code first content",
+      "kind": "mac visit",
+      "value": 103.34212495945394,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: visit code data",
+      "kind": "mac visit",
+      "value": 359.7746668383479,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: visit code api requests",
+      "kind": "mac requests",
+      "value": 2,
+      "unit": "count"
+    },
+    {
+      "name": "mac: revisit code first content",
+      "kind": "mac visit",
+      "value": 293.08137483894825,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: revisit code data",
+      "kind": "mac visit",
+      "value": 293.2376665994525,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: revisit code api requests",
+      "kind": "mac requests",
+      "value": 0,
+      "unit": "count"
+    },
+    {
+      "name": "mac: open conversation frame p50",
+      "kind": "mac frame",
+      "value": 8.333333302289248,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: open conversation frame p95",
+      "kind": "mac frame",
+      "value": 29.620156344026206,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: open conversation worst frame",
+      "kind": "mac worst",
+      "value": 361.51666659861803,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: open conversation dropped frames",
+      "kind": "mac dropped",
+      "value": 60,
+      "unit": "count"
+    },
+    {
+      "name": "mac: open conversation hitch ratio",
+      "kind": "mac hitch",
+      "value": 589.0840390732802,
+      "unit": "ms/s"
+    },
+    {
+      "name": "mac: open conversation hangs",
+      "kind": "mac hangs",
+      "value": 3,
+      "unit": "count"
+    },
+    {
+      "name": "mac: open conversation time",
+      "kind": "mac step",
+      "value": 727.1524167153984,
+      "unit": "ms"
     },
     {
       "name": "mac: scroll long chat frame p50",
       "kind": "mac frame",
-      "value": 14.623583323555067,
+      "value": 8.333333302289248,
       "unit": "ms"
     },
     {
       "name": "mac: scroll long chat frame p95",
       "kind": "mac frame",
-      "value": 25.538210425293073,
+      "value": 25.16268752515316,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: scroll long chat worst frame",
+      "kind": "mac worst",
+      "value": 42.780916672199965,
       "unit": "ms"
     },
     {
       "name": "mac: scroll long chat dropped frames",
       "kind": "mac dropped",
-      "value": 486,
+      "value": 176,
       "unit": "count"
     },
     {
       "name": "mac: scroll long chat hitch ratio",
       "kind": "mac hitch",
-      "value": 558.4620473393236,
+      "value": 241.15428510898104,
       "unit": "ms/s"
+    },
+    {
+      "name": "mac: scroll long chat hangs",
+      "kind": "mac hangs",
+      "value": 57,
+      "unit": "count"
+    },
+    {
+      "name": "mac: scroll long chat slow frame p50",
+      "kind": "mac frame",
+      "value": 8.333333302289248,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: scroll long chat slow frame p95",
+      "kind": "mac frame",
+      "value": 8.333333535119891,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: scroll long chat slow worst frame",
+      "kind": "mac worst",
+      "value": 24.210416711866856,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: scroll long chat slow dropped frames",
+      "kind": "mac dropped",
+      "value": 11,
+      "unit": "count"
+    },
+    {
+      "name": "mac: scroll long chat slow hitch ratio",
+      "kind": "mac hitch",
+      "value": 15.243375053008398,
+      "unit": "ms/s"
+    },
+    {
+      "name": "mac: scroll long chat slow hangs",
+      "kind": "mac hangs",
+      "value": 2,
+      "unit": "count"
     },
     {
       "name": "mac: scroll heavy chat frame p50",
       "kind": "mac frame",
-      "value": 6.944500026293099,
+      "value": 8.333333302289248,
       "unit": "ms"
     },
     {
       "name": "mac: scroll heavy chat frame p95",
       "kind": "mac frame",
-      "value": 14.22267502348404,
+      "value": 16.800433257594698,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: scroll heavy chat worst frame",
+      "kind": "mac worst",
+      "value": 49.155916552990675,
       "unit": "ms"
     },
     {
       "name": "mac: scroll heavy chat dropped frames",
       "kind": "mac dropped",
-      "value": 166,
+      "value": 79,
       "unit": "count"
     },
     {
       "name": "mac: scroll heavy chat hitch ratio",
       "kind": "mac hitch",
-      "value": 190.25244759361212,
+      "value": 107.33499327519287,
       "unit": "ms/s"
+    },
+    {
+      "name": "mac: scroll heavy chat hangs",
+      "kind": "mac hangs",
+      "value": 21,
+      "unit": "count"
+    },
+    {
+      "name": "mac: scroll heavy chat slow frame p50",
+      "kind": "mac frame",
+      "value": 8.333333302289248,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: scroll heavy chat slow frame p95",
+      "kind": "mac frame",
+      "value": 8.333333535119891,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: scroll heavy chat slow worst frame",
+      "kind": "mac worst",
+      "value": 21.401208359748125,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: scroll heavy chat slow dropped frames",
+      "kind": "mac dropped",
+      "value": 7,
+      "unit": "count"
+    },
+    {
+      "name": "mac: scroll heavy chat slow hitch ratio",
+      "kind": "mac hitch",
+      "value": 9.049037637382368,
+      "unit": "ms/s"
+    },
+    {
+      "name": "mac: scroll heavy chat slow hangs",
+      "kind": "mac hangs",
+      "value": 1,
+      "unit": "count"
     },
     {
       "name": "mac: drawer drag frame p50",
       "kind": "mac frame",
-      "value": 97.99804165959358,
+      "value": 8.333333302289248,
       "unit": "ms"
     },
     {
       "name": "mac: drawer drag frame p95",
       "kind": "mac frame",
-      "value": 106.40321669052355,
+      "value": 8.333333535119891,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: drawer drag worst frame",
+      "kind": "mac worst",
+      "value": 8.333333535119891,
       "unit": "ms"
     },
     {
       "name": "mac: drawer drag dropped frames",
       "kind": "mac dropped",
-      "value": 544,
+      "value": 0,
       "unit": "count"
     },
     {
       "name": "mac: drawer drag hitch ratio",
       "kind": "mac hitch",
-      "value": 928.0318714147447,
+      "value": 0,
       "unit": "ms/s"
+    },
+    {
+      "name": "mac: drawer drag hangs",
+      "kind": "mac hangs",
+      "value": 0,
+      "unit": "count"
     },
     {
       "name": "mac: streaming frame p50",
       "kind": "mac frame",
-      "value": 6.944500026293099,
+      "value": 8.333333302289248,
       "unit": "ms"
     },
     {
       "name": "mac: streaming frame p95",
       "kind": "mac frame",
-      "value": 20.649389605387114,
+      "value": 18.478341586887822,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: streaming worst frame",
+      "kind": "mac worst",
+      "value": 182.05620837397873,
       "unit": "ms"
     },
     {
       "name": "mac: streaming dropped frames",
       "kind": "mac dropped",
-      "value": 150,
+      "value": 123,
       "unit": "count"
     },
     {
       "name": "mac: streaming hitch ratio",
       "kind": "mac hitch",
-      "value": 247.88140269753464,
+      "value": 258.82103495393454,
       "unit": "ms/s"
+    },
+    {
+      "name": "mac: streaming hangs",
+      "kind": "mac hangs",
+      "value": 9,
+      "unit": "count"
+    },
+    {
+      "name": "mac: typing frame p50",
+      "kind": "mac frame",
+      "value": 16.76975004374981,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: typing frame p95",
+      "kind": "mac frame",
+      "value": 28.287062468007203,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: typing worst frame",
+      "kind": "mac worst",
+      "value": 55.82841672003269,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: typing dropped frames",
+      "kind": "mac dropped",
+      "value": 254,
+      "unit": "count"
+    },
+    {
+      "name": "mac: typing hitch ratio",
+      "kind": "mac hitch",
+      "value": 561.608618663077,
+      "unit": "ms/s"
+    },
+    {
+      "name": "mac: typing hangs",
+      "kind": "mac hangs",
+      "value": 19,
+      "unit": "count"
+    },
+    {
+      "name": "mac: open handoff ticket chat frame p50",
+      "kind": "mac frame",
+      "value": 8.333333302289248,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: open handoff ticket chat frame p95",
+      "kind": "mac frame",
+      "value": 36.81029158178717,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: open handoff ticket chat worst frame",
+      "kind": "mac worst",
+      "value": 429.18795836158097,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: open handoff ticket chat dropped frames",
+      "kind": "mac dropped",
+      "value": 62,
+      "unit": "count"
+    },
+    {
+      "name": "mac: open handoff ticket chat hitch ratio",
+      "kind": "mac hitch",
+      "value": 578.2304867459853,
+      "unit": "ms/s"
+    },
+    {
+      "name": "mac: open handoff ticket chat hangs",
+      "kind": "mac hangs",
+      "value": 3,
+      "unit": "count"
+    },
+    {
+      "name": "mac: open handoff ticket chat time",
+      "kind": "mac step",
+      "value": 790.9310832619667,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: scroll handoff ticket chat frame p50",
+      "kind": "mac frame",
+      "value": 8.333333302289248,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: scroll handoff ticket chat frame p95",
+      "kind": "mac frame",
+      "value": 18.727812566794455,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: scroll handoff ticket chat worst frame",
+      "kind": "mac worst",
+      "value": 56.42937496304512,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: scroll handoff ticket chat dropped frames",
+      "kind": "mac dropped",
+      "value": 87,
+      "unit": "count"
+    },
+    {
+      "name": "mac: scroll handoff ticket chat hitch ratio",
+      "kind": "mac hitch",
+      "value": 117.1909619629982,
+      "unit": "ms/s"
+    },
+    {
+      "name": "mac: scroll handoff ticket chat hangs",
+      "kind": "mac hangs",
+      "value": 25,
+      "unit": "count"
+    },
+    {
+      "name": "mac: scroll handoff ticket chat slow frame p50",
+      "kind": "mac frame",
+      "value": 8.333333302289248,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: scroll handoff ticket chat slow frame p95",
+      "kind": "mac frame",
+      "value": 8.333333535119891,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: scroll handoff ticket chat slow worst frame",
+      "kind": "mac worst",
+      "value": 24.749250151216984,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: scroll handoff ticket chat slow dropped frames",
+      "kind": "mac dropped",
+      "value": 5,
+      "unit": "count"
+    },
+    {
+      "name": "mac: scroll handoff ticket chat slow hitch ratio",
+      "kind": "mac hitch",
+      "value": 6.959680623064439,
+      "unit": "ms/s"
+    },
+    {
+      "name": "mac: scroll handoff ticket chat slow hangs",
+      "kind": "mac hangs",
+      "value": 2,
+      "unit": "count"
+    },
+    {
+      "name": "mac: streaming handoff ticket chat frame p50",
+      "kind": "mac frame",
+      "value": 8.333333302289248,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: streaming handoff ticket chat frame p95",
+      "kind": "mac frame",
+      "value": 17.140208277851343,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: streaming handoff ticket chat worst frame",
+      "kind": "mac worst",
+      "value": 174.72320841625333,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: streaming handoff ticket chat dropped frames",
+      "kind": "mac dropped",
+      "value": 115,
+      "unit": "count"
+    },
+    {
+      "name": "mac: streaming handoff ticket chat hitch ratio",
+      "kind": "mac hitch",
+      "value": 239.9283480702597,
+      "unit": "ms/s"
+    },
+    {
+      "name": "mac: streaming handoff ticket chat hangs",
+      "kind": "mac hangs",
+      "value": 8,
+      "unit": "count"
+    },
+    {
+      "name": "mac: open design ticket chat frame p50",
+      "kind": "mac frame",
+      "value": 8.842958370223641,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: open design ticket chat frame p95",
+      "kind": "mac frame",
+      "value": 237.83052712678904,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: open design ticket chat worst frame",
+      "kind": "mac worst",
+      "value": 377.1977082360536,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: open design ticket chat dropped frames",
+      "kind": "mac dropped",
+      "value": 89,
+      "unit": "count"
+    },
+    {
+      "name": "mac: open design ticket chat hitch ratio",
+      "kind": "mac hitch",
+      "value": 864.208556429977,
+      "unit": "ms/s"
+    },
+    {
+      "name": "mac: open design ticket chat hangs",
+      "kind": "mac hangs",
+      "value": 4,
+      "unit": "count"
+    },
+    {
+      "name": "mac: open design ticket chat time",
+      "kind": "mac step",
+      "value": 768.0459581315517,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: scroll design ticket chat frame p50",
+      "kind": "mac frame",
+      "value": 8.333333302289248,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: scroll design ticket chat frame p95",
+      "kind": "mac frame",
+      "value": 26.22636460000648,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: scroll design ticket chat worst frame",
+      "kind": "mac worst",
+      "value": 40.11058318428695,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: scroll design ticket chat dropped frames",
+      "kind": "mac dropped",
+      "value": 217,
+      "unit": "count"
+    },
+    {
+      "name": "mac: scroll design ticket chat hitch ratio",
+      "kind": "mac hitch",
+      "value": 297.55991302956045,
+      "unit": "ms/s"
+    },
+    {
+      "name": "mac: scroll design ticket chat hangs",
+      "kind": "mac hangs",
+      "value": 80,
+      "unit": "count"
+    },
+    {
+      "name": "mac: scroll design ticket chat slow frame p50",
+      "kind": "mac frame",
+      "value": 8.333333302289248,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: scroll design ticket chat slow frame p95",
+      "kind": "mac frame",
+      "value": 8.333333535119891,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: scroll design ticket chat slow worst frame",
+      "kind": "mac worst",
+      "value": 24.569333298131824,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: scroll design ticket chat slow dropped frames",
+      "kind": "mac dropped",
+      "value": 16,
+      "unit": "count"
+    },
+    {
+      "name": "mac: scroll design ticket chat slow hitch ratio",
+      "kind": "mac hitch",
+      "value": 21.984141067521737,
+      "unit": "ms/s"
+    },
+    {
+      "name": "mac: scroll design ticket chat slow hangs",
+      "kind": "mac hangs",
+      "value": 3,
+      "unit": "count"
+    },
+    {
+      "name": "mac: streaming design ticket chat frame p50",
+      "kind": "mac frame",
+      "value": 8.333333302289248,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: streaming design ticket chat frame p95",
+      "kind": "mac frame",
+      "value": 17.597079242113963,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: streaming design ticket chat worst frame",
+      "kind": "mac worst",
+      "value": 201.3619584031403,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: streaming design ticket chat dropped frames",
+      "kind": "mac dropped",
+      "value": 117,
+      "unit": "count"
+    },
+    {
+      "name": "mac: streaming design ticket chat hitch ratio",
+      "kind": "mac hitch",
+      "value": 245.2534089149379,
+      "unit": "ms/s"
+    },
+    {
+      "name": "mac: streaming design ticket chat hangs",
+      "kind": "mac hangs",
+      "value": 10,
+      "unit": "count"
+    },
+    {
+      "name": "mac: switch places frame p50",
+      "kind": "mac frame",
+      "value": 8.333333302289248,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: switch places frame p95",
+      "kind": "mac frame",
+      "value": 23.619874846190214,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: switch places worst frame",
+      "kind": "mac worst",
+      "value": 282.7835415955633,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: switch places dropped frames",
+      "kind": "mac dropped",
+      "value": 92,
+      "unit": "count"
+    },
+    {
+      "name": "mac: switch places hitch ratio",
+      "kind": "mac hitch",
+      "value": 248.2722859389181,
+      "unit": "ms/s"
+    },
+    {
+      "name": "mac: switch places hangs",
+      "kind": "mac hangs",
+      "value": 18,
+      "unit": "count"
+    },
+    {
+      "name": "mac: switch places time",
+      "kind": "mac step",
+      "value": 404.44374992512167,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: palette open frame p50",
+      "kind": "mac frame",
+      "value": 8.333333302289248,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: palette open frame p95",
+      "kind": "mac frame",
+      "value": 89.91665835492284,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: palette open worst frame",
+      "kind": "mac worst",
+      "value": 195.92362502589822,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: palette open dropped frames",
+      "kind": "mac dropped",
+      "value": 36,
+      "unit": "count"
+    },
+    {
+      "name": "mac: palette open hitch ratio",
+      "kind": "mac hitch",
+      "value": 589.8428352900344,
+      "unit": "ms/s"
+    },
+    {
+      "name": "mac: palette open hangs",
+      "kind": "mac hangs",
+      "value": 3,
+      "unit": "count"
+    },
+    {
+      "name": "mac: palette open time",
+      "kind": "mac step",
+      "value": 158.98595820181072,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: palette switch frame p50",
+      "kind": "mac frame",
+      "value": 8.333333302289248,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: palette switch frame p95",
+      "kind": "mac frame",
+      "value": 16.37076660990701,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: palette switch worst frame",
+      "kind": "mac worst",
+      "value": 154.638750012964,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: palette switch dropped frames",
+      "kind": "mac dropped",
+      "value": 26,
+      "unit": "count"
+    },
+    {
+      "name": "mac: palette switch hitch ratio",
+      "kind": "mac hitch",
+      "value": 354.77952102403185,
+      "unit": "ms/s"
+    },
+    {
+      "name": "mac: palette switch hangs",
+      "kind": "mac hangs",
+      "value": 3,
+      "unit": "count"
+    },
+    {
+      "name": "mac: palette switch time",
+      "kind": "mac step",
+      "value": 507.2563751600683,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: palette typing frame p50",
+      "kind": "mac frame",
+      "value": 37.691833451390266,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: palette typing frame p95",
+      "kind": "mac frame",
+      "value": 51.10853328369555,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: palette typing worst frame",
+      "kind": "mac worst",
+      "value": 128.46029154025018,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: palette typing dropped frames",
+      "kind": "mac dropped",
+      "value": 230,
+      "unit": "count"
+    },
+    {
+      "name": "mac: palette typing hitch ratio",
+      "kind": "mac hitch",
+      "value": 795.4877392875247,
+      "unit": "ms/s"
+    },
+    {
+      "name": "mac: palette typing hangs",
+      "kind": "mac hangs",
+      "value": 59,
+      "unit": "count"
+    },
+    {
+      "name": "mac: sidebar toggle frame p50",
+      "kind": "mac frame",
+      "value": 8.333333302289248,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: sidebar toggle frame p95",
+      "kind": "mac frame",
+      "value": 8.333333535119891,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: sidebar toggle worst frame",
+      "kind": "mac worst",
+      "value": 32.8342083375901,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: sidebar toggle dropped frames",
+      "kind": "mac dropped",
+      "value": 10,
+      "unit": "count"
+    },
+    {
+      "name": "mac: sidebar toggle hitch ratio",
+      "kind": "mac hitch",
+      "value": 66.2509966514902,
+      "unit": "ms/s"
+    },
+    {
+      "name": "mac: sidebar toggle hangs",
+      "kind": "mac hangs",
+      "value": 4,
+      "unit": "count"
+    },
+    {
+      "name": "mac: sidebar toggle time",
+      "kind": "mac step",
+      "value": 110.05943757481873,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: tab switch frame p50",
+      "kind": "mac frame",
+      "value": 8.333333302289248,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: tab switch frame p95",
+      "kind": "mac frame",
+      "value": 26.714058325160305,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: tab switch worst frame",
+      "kind": "mac worst",
+      "value": 40.830374928191304,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: tab switch dropped frames",
+      "kind": "mac dropped",
+      "value": 27,
+      "unit": "count"
+    },
+    {
+      "name": "mac: tab switch hitch ratio",
+      "kind": "mac hitch",
+      "value": 228.07880128993995,
+      "unit": "ms/s"
+    },
+    {
+      "name": "mac: tab switch hangs",
+      "kind": "mac hangs",
+      "value": 7,
+      "unit": "count"
+    },
+    {
+      "name": "mac: tab switch time",
+      "kind": "mac step",
+      "value": 180.8955625165254,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: pane divider drag frame p50",
+      "kind": "mac frame",
+      "value": 8.333333302289248,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: pane divider drag frame p95",
+      "kind": "mac frame",
+      "value": 8.333333535119891,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: pane divider drag worst frame",
+      "kind": "mac worst",
+      "value": 31.513333320617676,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: pane divider drag dropped frames",
+      "kind": "mac dropped",
+      "value": 7,
+      "unit": "count"
+    },
+    {
+      "name": "mac: pane divider drag hitch ratio",
+      "kind": "mac hitch",
+      "value": 36.52471879275488,
+      "unit": "ms/s"
+    },
+    {
+      "name": "mac: pane divider drag hangs",
+      "kind": "mac hangs",
+      "value": 1,
+      "unit": "count"
+    },
+    {
+      "name": "mac: maximize restore frame p50",
+      "kind": "mac frame",
+      "value": 8.333333302289248,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: maximize restore frame p95",
+      "kind": "mac frame",
+      "value": 17.712624976411462,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: maximize restore worst frame",
+      "kind": "mac worst",
+      "value": 57.11933318525553,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: maximize restore dropped frames",
+      "kind": "mac dropped",
+      "value": 16,
+      "unit": "count"
+    },
+    {
+      "name": "mac: maximize restore hitch ratio",
+      "kind": "mac hitch",
+      "value": 156.57969821645278,
+      "unit": "ms/s"
+    },
+    {
+      "name": "mac: maximize restore hangs",
+      "kind": "mac hangs",
+      "value": 4,
+      "unit": "count"
+    },
+    {
+      "name": "mac: pane drag to dock frame p50",
+      "kind": "mac frame",
+      "value": 8.333333302289248,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: pane drag to dock frame p95",
+      "kind": "mac frame",
+      "value": 8.333333535119891,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: pane drag to dock worst frame",
+      "kind": "mac worst",
+      "value": 80.86029160767794,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: pane drag to dock dropped frames",
+      "kind": "mac dropped",
+      "value": 19,
+      "unit": "count"
+    },
+    {
+      "name": "mac: pane drag to dock hitch ratio",
+      "kind": "mac hitch",
+      "value": 64.62986733436193,
+      "unit": "ms/s"
+    },
+    {
+      "name": "mac: pane drag to dock hangs",
+      "kind": "mac hangs",
+      "value": 2,
+      "unit": "count"
+    },
+    {
+      "name": "mac: code open file frame p50",
+      "kind": "mac frame",
+      "value": 8.333333302289248,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: code open file frame p95",
+      "kind": "mac frame",
+      "value": 8.333333535119891,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: code open file worst frame",
+      "kind": "mac worst",
+      "value": 23.71033327654004,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: code open file dropped frames",
+      "kind": "mac dropped",
+      "value": 2,
+      "unit": "count"
+    },
+    {
+      "name": "mac: code open file hitch ratio",
+      "kind": "mac hitch",
+      "value": 29.686290564037893,
+      "unit": "ms/s"
+    },
+    {
+      "name": "mac: code open file hangs",
+      "kind": "mac hangs",
+      "value": 1,
+      "unit": "count"
+    },
+    {
+      "name": "mac: code open file time",
+      "kind": "mac step",
+      "value": 29.9344165250659,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: code tab switch frame p50",
+      "kind": "mac frame",
+      "value": 8.333333302289248,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: code tab switch frame p95",
+      "kind": "mac frame",
+      "value": 8.333333535119891,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: code tab switch worst frame",
+      "kind": "mac worst",
+      "value": 22.418666863813996,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: code tab switch dropped frames",
+      "kind": "mac dropped",
+      "value": 2,
+      "unit": "count"
+    },
+    {
+      "name": "mac: code tab switch hitch ratio",
+      "kind": "mac hitch",
+      "value": 27.80593699491721,
+      "unit": "ms/s"
+    },
+    {
+      "name": "mac: code tab switch hangs",
+      "kind": "mac hangs",
+      "value": 1,
+      "unit": "count"
+    },
+    {
+      "name": "mac: code tab switch time",
+      "kind": "mac step",
+      "value": 35.31429171562195,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: busy scroll heavy chat frame p50",
+      "kind": "mac frame",
+      "value": 34.26481247879565,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: busy scroll heavy chat frame p95",
+      "kind": "mac frame",
+      "value": 70.53781249560409,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: busy scroll heavy chat worst frame",
+      "kind": "mac worst",
+      "value": 159.41687510348856,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: busy scroll heavy chat dropped frames",
+      "kind": "mac dropped",
+      "value": 560,
+      "unit": "count"
+    },
+    {
+      "name": "mac: busy scroll heavy chat hitch ratio",
+      "kind": "mac hitch",
+      "value": 781.7554761332436,
+      "unit": "ms/s"
+    },
+    {
+      "name": "mac: busy scroll heavy chat hangs",
+      "kind": "mac hangs",
+      "value": 89,
+      "unit": "count"
+    },
+    {
+      "name": "mac: busy typing frame p50",
+      "kind": "mac frame",
+      "value": 49.78041653521359,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: busy typing frame p95",
+      "kind": "mac frame",
+      "value": 113.14156255684792,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: busy typing worst frame",
+      "kind": "mac worst",
+      "value": 217.3677501268685,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: busy typing dropped frames",
+      "kind": "mac dropped",
+      "value": 719,
+      "unit": "count"
+    },
+    {
+      "name": "mac: busy typing hitch ratio",
+      "kind": "mac hitch",
+      "value": 858.5723281060189,
+      "unit": "ms/s"
+    },
+    {
+      "name": "mac: busy typing hangs",
+      "kind": "mac hangs",
+      "value": 109,
+      "unit": "count"
+    },
+    {
+      "name": "mac: busy divider drag frame p50",
+      "kind": "mac frame",
+      "value": 41.900291573256254,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: busy divider drag frame p95",
+      "kind": "mac frame",
+      "value": 83.16889569396153,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: busy divider drag worst frame",
+      "kind": "mac worst",
+      "value": 135.83987508900464,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: busy divider drag dropped frames",
+      "kind": "mac dropped",
+      "value": 181,
+      "unit": "count"
+    },
+    {
+      "name": "mac: busy divider drag hitch ratio",
+      "kind": "mac hitch",
+      "value": 809.8830106434468,
+      "unit": "ms/s"
+    },
+    {
+      "name": "mac: busy divider drag hangs",
+      "kind": "mac hangs",
+      "value": 26,
+      "unit": "count"
+    },
+    {
+      "name": "mac: busy maximize restore frame p50",
+      "kind": "mac frame",
+      "value": 48.76939591486007,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: busy maximize restore frame p95",
+      "kind": "mac frame",
+      "value": 171.53168737422675,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: busy maximize restore worst frame",
+      "kind": "mac worst",
+      "value": 200.8763332851231,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: busy maximize restore dropped frames",
+      "kind": "mac dropped",
+      "value": 88,
+      "unit": "count"
+    },
+    {
+      "name": "mac: busy maximize restore hitch ratio",
+      "kind": "mac hitch",
+      "value": 879.504789223983,
+      "unit": "ms/s"
+    },
+    {
+      "name": "mac: busy maximize restore hangs",
+      "kind": "mac hangs",
+      "value": 8,
+      "unit": "count"
+    },
+    {
+      "name": "mac: busy tab switch frame p50",
+      "kind": "mac frame",
+      "value": 8.333333302289248,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: busy tab switch frame p95",
+      "kind": "mac frame",
+      "value": 57.50978330615907,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: busy tab switch worst frame",
+      "kind": "mac worst",
+      "value": 135.0363332312554,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: busy tab switch dropped frames",
+      "kind": "mac dropped",
+      "value": 57,
+      "unit": "count"
+    },
+    {
+      "name": "mac: busy tab switch hitch ratio",
+      "kind": "mac hitch",
+      "value": 463.1718178750347,
+      "unit": "ms/s"
+    },
+    {
+      "name": "mac: busy tab switch hangs",
+      "kind": "mac hangs",
+      "value": 8,
+      "unit": "count"
+    },
+    {
+      "name": "mac: busy tab switch time",
+      "kind": "mac step",
+      "value": 336.0508958576247,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: busy drag to dock frame p50",
+      "kind": "mac frame",
+      "value": 8.333333535119891,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: busy drag to dock frame p95",
+      "kind": "mac frame",
+      "value": 56.948724994435885,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: busy drag to dock worst frame",
+      "kind": "mac worst",
+      "value": 209.63670825585723,
+      "unit": "ms"
+    },
+    {
+      "name": "mac: busy drag to dock dropped frames",
+      "kind": "mac dropped",
+      "value": 198,
+      "unit": "count"
+    },
+    {
+      "name": "mac: busy drag to dock hitch ratio",
+      "kind": "mac hitch",
+      "value": 619.6569470412377,
+      "unit": "ms/s"
+    },
+    {
+      "name": "mac: busy drag to dock hangs",
+      "kind": "mac hangs",
+      "value": 28,
+      "unit": "count"
     },
     {
       "name": "mac: app size",
       "kind": "mac size",
-      "value": 80155565,
+      "value": 98412852,
       "unit": "B"
     }
   ]

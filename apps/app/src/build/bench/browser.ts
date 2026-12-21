@@ -9,7 +9,7 @@ import { moveClock } from '~/demo/clock';
 
 import { measured, median } from './metrics';
 import type { Metric } from './metrics';
-import { PAGES } from './pages';
+import { LOADED_PAGES, PAGES } from './pages';
 import { ownCleanup } from './process';
 import { post, recordEvents } from './server';
 
@@ -268,6 +268,15 @@ const coldLoad = async (url: string) => {
 
   try {
     const probe = await readProbe(page);
+
+    const requests = z
+      .number()
+      .parse(
+        await page.evaluate(
+          "performance.getEntriesByType('resource').filter((entry) => new URL(entry.name).pathname.startsWith('/api/')).length",
+        ),
+      );
+
     const { ScriptDuration } = await chromeMetrics(session);
 
     await session.send('HeapProfiler.collectGarbage');
@@ -280,6 +289,7 @@ const coldLoad = async (url: string) => {
       blocking: probe.blocking,
       nodes: Nodes,
       heap: JSHeapUsedSize,
+      requests,
     };
   } finally {
     await close();
@@ -289,7 +299,12 @@ const coldLoad = async (url: string) => {
 export const measureLoads = async (origin: string): Promise<Metric[]> => {
   const metrics: Metric[] = [];
 
-  for (const [name, { url }] of Object.entries(PAGES)) {
+  const loaded = [
+    ...Object.entries(PAGES).map(([name, { url }]) => [name, url]),
+    ...Object.entries(LOADED_PAGES),
+  ];
+
+  for (const [name, url] of loaded) {
     const of = await medians(LOAD_RUNS, () => coldLoad(origin + url));
 
     metrics.push(
@@ -298,6 +313,7 @@ export const measureLoads = async (origin: string): Promise<Metric[]> => {
       measured('blocking', `load: ${name} blocking time`, of('blocking')),
       measured('dom nodes', `load: ${name} dom nodes`, of('nodes')),
       measured('heap', `load: ${name} js heap`, of('heap')),
+      measured('requests', `load: ${name} api requests`, of('requests')),
     );
   }
 

@@ -28,6 +28,8 @@ export const ensureBackend = async () => {
   throw new Error('Fixture must not start a backend.');
 };
 
+export const bundledKeeper = async () => ({});
+
 export const spawnDaemon = () => {
   throw new Error('Fixture must not start a backend.');
 };

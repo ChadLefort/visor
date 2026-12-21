@@ -7,6 +7,7 @@ import { readKeepEnvironment } from '../src/desktop/environment-setting';
 import { sharedProfilePaths } from '../src/server/database/profile-paths';
 import { keychain } from '../src/server/local-backend/environment-copy';
 import {
+  bundledKeeper,
   ensureBackend,
   readBackendEnvironment,
   spawnDaemon,
@@ -87,14 +88,6 @@ const readEnvironment = async (launching: () => void) => {
   return launch.environment;
 };
 
-// On a Mac the app's launcher keeps the backend, so it keeps Visor's permissions after the window
-// quits. A build without one, as from a checkout, spawns it as before.
-const backendKeeper = async () => {
-  const keeper = join(dirname(process.execPath), 'launcher');
-
-  return process.platform === 'darwin' && (await Bun.file(keeper).exists()) ? { keeper } : {};
-};
-
 const startApplication = async (
   setup: Awaited<ReturnType<typeof prepareDesktopWindow>>,
   launching: () => void,
@@ -131,7 +124,7 @@ const startApplication = async (
 
           return spawnDaemon({
             environment: environment ?? readEnvironment(launching),
-            ...(await backendKeeper()),
+            ...(await bundledKeeper()),
           })(input);
         },
         onSpawned: () => {

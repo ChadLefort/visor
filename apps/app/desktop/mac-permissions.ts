@@ -1,16 +1,9 @@
 import { basename, dirname } from 'node:path';
 
+import { MAC_PERMISSION_INFO } from '@visor/shared/setup/setup';
 import type { MacPermission } from '@visor/shared/setup/setup';
 
 import type { MacPermissionAction } from '../src/desktop/mac-permissions';
-
-const PANES: Record<MacPermission, string> = {
-  notifications: 'x-apple.systempreferences:com.apple.Notifications-Settings.extension',
-  'app-management': 'x-apple.systempreferences:com.apple.preference.security?Privacy_AppBundles',
-  'local-network': 'x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork',
-  'full-disk': 'x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles',
-  accessibility: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility',
-};
 
 const runOpen = async (args: string[]) => {
   const child = Bun.spawn(['/usr/bin/open', ...args], {
@@ -23,7 +16,7 @@ const runOpen = async (args: string[]) => {
 };
 
 export const openSettingsPane = (permission: MacPermission, open = runOpen) =>
-  open([PANES[permission]]);
+  open([MAC_PERMISSION_INFO[permission].pane]);
 
 const appBundle = (executable: string) => {
   const binaries = dirname(executable);
