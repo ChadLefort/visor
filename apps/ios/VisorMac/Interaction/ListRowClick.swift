@@ -58,7 +58,11 @@ enum ListRowClick {
   }
 
   private static func handleMouse(_ event: NSEvent, open: @escaping @MainActor () -> Void) {
-    guard event.clickCount == 1, event.modifierFlags.isDisjoint(with: [.command, .shift, .control]) else { return }
+    // oxlint-disable-next-line visor/comments -- NSEvent raises an exception when a key event is asked for its clickCount
+    // A selection moved by a key gets here too, and a key event raises when asked for its clickCount.
+    guard [.leftMouseDown, .leftMouseUp].contains(event.type), event.clickCount == 1,
+      event.modifierFlags.isDisjoint(with: [.command, .shift, .control])
+    else { return }
 
     switch event.type {
     case .leftMouseUp:

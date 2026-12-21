@@ -32,7 +32,16 @@ final class HintPanel {
     panel.animationBehavior = .none
     panel.isReleasedWhenClosed = false
     panel.collectionBehavior = [.transient, .ignoresCycle, .fullScreenAuxiliary]
-    panel.contentView = host.view
+    host.sizingOptions = []
+    host.view.autoresizingMask = [.width, .height]
+
+    // oxlint-disable-next-line visor/comments -- NSHostingView resizes the window it is the content view of
+    // SwiftUI resizes a window whose content view is its own while that window lays out. The hint sets its size
+    // itself, and the two went back and forth until AppKit ended the app.
+    let holder = NSView()
+
+    holder.addSubview(host.view)
+    panel.contentView = holder
 
     return panel
   }()
@@ -75,7 +84,10 @@ final class HintPanel {
 
     // oxlint-disable-next-line visor/comments -- fittingSize measures SwiftUI text unwrapped, so long hints were cut
     // fittingSize lays text out on one unbounded line; proposing the hint's widest width makes long labels wrap.
-    let size = host.sizeThatFits(in: NSSize(width: HintLook.shared.maxWidth, height: .greatestFiniteMagnitude))
+    let fitting = host.sizeThatFits(in: NSSize(width: HintLook.shared.maxWidth, height: .greatestFiniteMagnitude))
+    // oxlint-disable-next-line visor/comments -- AppKit rounds window frames to whole points
+    // A window's frame is in whole points, and a hint even a fraction narrower than its text wraps it.
+    let size = NSSize(width: fitting.width.rounded(.up), height: fitting.height.rounded(.up))
     let spot = window.convertToScreen(anchor.convert(anchor.bounds, to: nil))
     let room = (window.screen?.visibleFrame ?? window.frame).intersection(window.frame)
       .insetBy(dx: Self.edge, dy: Self.edge)
