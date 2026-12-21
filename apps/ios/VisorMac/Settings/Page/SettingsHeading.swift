@@ -78,7 +78,10 @@ struct SettingsPane: ViewModifier {
       .pageListColumn(width: column.width, side: column.side)
       .contentMargins(.top, heading == nil ? Space.pageTop : 0, for: .scrollContent)
       .contentMargins(.bottom, Space.pageBottom, for: .scrollContent)
-      .environment(\.defaultMinListRowHeight, 1)
+      // oxlint-disable-next-line visor/comments -- AppKit table row estimate
+      // List hands this minimum to its NSTableView as the estimated row height; a tiny one makes the table take every
+      // row as on screen, so a long page builds and measures all of its rows before it draws.
+      .environment(\.defaultMinListRowHeight, SettingsCard.rowHeight)
       .edgeFades()
       .listSelectionHidden()
       .focusSection()

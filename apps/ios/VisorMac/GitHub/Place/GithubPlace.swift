@@ -81,20 +81,35 @@ struct GithubView: View {
     }
   }
 
+  // oxlint-disable-next-line visor/comments -- NSTableView widens its column to its widest row
+  /// The controls ride in the list as a row, and a row wider than the list widens the list's whole table, drawing every
+  /// row past both edges of the pane, so when they don't fit on one line the tabs scroll and the filters wrap.
   private var pageControls: some View {
     ViewThatFits(in: .horizontal) {
-      HStack(spacing: Space.md) { pageControlParts }
+      HStack(spacing: Space.md) {
+        segments
+        filters
+      }
 
-      VStack(alignment: .leading, spacing: Space.sm) { pageControlParts }
+      VStack(alignment: .leading, spacing: Space.sm) {
+        ViewThatFits(in: .horizontal) {
+          segments
+          ScrollView(.horizontal) { segments }.scrollIndicators(.hidden)
+        }
+
+        filters
+      }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }
 
-  @ViewBuilder
-  private var pageControlParts: some View {
+  private var segments: some View {
     DeskSegments(label: "List", selection: shown, choices: choices, tabs: true)
+  }
 
-    if !deploying, list.tab != .review { HStack(spacing: Space.md) { list.filterMenu(app.queries) } }
+  @ViewBuilder
+  private var filters: some View {
+    if !deploying, list.tab != .review { list.filterMenu(app.queries) }
   }
 
   private var prompt: String { list.tab == .actions ? "Filter runs" : "Filter pull requests" }

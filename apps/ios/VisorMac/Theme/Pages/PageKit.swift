@@ -371,8 +371,6 @@ enum DesktopPage {
   static let top = Space.sm + Space.xl
   static let bottom = Space.xxl
   static let gap = Space.lg
-
-  static func margin(in pane: CGFloat, width: CGFloat) -> CGFloat { max(Space.lg, (pane - width) / 2) }
 }
 
 struct CountBubble: View {

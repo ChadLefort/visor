@@ -66,7 +66,7 @@ final class DrawerWidths {
   var window = Double.infinity {
     didSet { if oldValue != window { recompute() } }
   }
-  fileprivate var folded: Double? {
+  private var folded: Double? {
     didSet { if oldValue != folded { recompute() } }
   }
   // oxlint-disable-next-line visor/comments -- SwiftUI can show a new view before the old one disappears
@@ -84,15 +84,8 @@ final class DrawerWidths {
     detailsShown = details.opening
     navigation.onChange = { [weak self] in self?.recompute() }
     details.onChange = { [weak self] in self?.recompute() }
+    slide.fold = { [weak self] in self?.folded = $0 }
     recompute()
-  }
-
-  func setFolded(_ next: Double?) {
-    folded = next
-  }
-
-  func shown(_ drawer: Drawer) -> Double {
-    drawer === details ? detailsShown : navigationShown
   }
 
   private func recompute() {
@@ -115,75 +108,66 @@ final class DrawerWidths {
 }
 
 extension View {
-  func navigationDrawer(rail: Double) -> some View {
-    modifier(NavigationDrawer(rail: rail))
-  }
+  func navigationDrawer() -> some View { modifier(NavigationDrawer()) }
 
-  func detailsDrawer(_ drawer: DrawerWidths.Drawer) -> some View { modifier(DetailsDrawer(drawer: drawer)) }
+  func detailsDrawer() -> some View { modifier(DetailsDrawer()) }
 
   func slidingDetailsDrawer<DrawerContent: View>(
-    _ drawer: DrawerWidths.Drawer, isPresented: Bool, @ViewBuilder content: @escaping () -> DrawerContent
+    isPresented: Bool, @ViewBuilder content: @escaping () -> DrawerContent
   ) -> some View {
-    modifier(SlidingDetailsDrawer(drawer: drawer, isPresented: isPresented, drawerContent: content))
+    modifier(SlidingDetailsDrawer(isPresented: isPresented, drawerContent: content))
   }
 }
 
 private struct NavigationDrawer: ViewModifier {
-  let rail: Double
+  @Environment(DrawerWidths.self) private var drawers
   @Environment(\.accessibilityReduceMotion) private var still
 
   func body(content: Content) -> some View {
-    let drawers = DrawerWidths.shared
     let shown = drawers.navigationShown
     let slide = drawers.slide
     let open = Keyboard.shared.sidebarShown
     let focusing = Keyboard.shared.focusing
 
     content
-      .navigationSplitViewColumnWidth(slide.columnOpen ? shown : rail)
+      .navigationSplitViewColumnWidth(slide.columnOpen ? shown : SidebarPanel.railColumn)
       .background { SidebarSlideAnchor(slide: slide) }
       .onAppear {
-        slide.sync(open: open, rail: rail, openWidth: shown, drawers: drawers)
-        SplitAutosaveHold.disableSidebarSplitAutosave()
-        DispatchQueue.main.async { SplitAutosaveHold.disableSidebarSplitAutosave() }
-        #if DEBUG
-          SidebarLayoutProbe.listenIfRequested()
-        #endif
+        slide.sync(open: open, openWidth: shown)
+        slide.clearSplitAutosave()
+        DispatchQueue.main.async { slide.clearSplitAutosave() }
       }
       .onChange(of: open) { _, next in
         slide.clearSplitAutosave()
-        slide.move(
-          open: next, rail: rail, openWidth: drawers.navigationShown, drawers: drawers,
-          still: still || Keyboard.shared.focusing)
+        slide.move(open: next, openWidth: drawers.navigationShown, still: still || Keyboard.shared.focusing)
       }
       .onChange(of: focusing) { _, next in
         if next || slide.isMoving {
-          slide.sync(
-            open: Keyboard.shared.sidebarShown, rail: rail, openWidth: drawers.navigationShown, drawers: drawers)
+          slide.sync(open: Keyboard.shared.sidebarShown, openWidth: drawers.navigationShown)
         }
       }
   }
 }
 
 private struct DetailsDrawer: ViewModifier {
-  let drawer: DrawerWidths.Drawer
+  @Environment(DrawerWidths.self) private var drawers
 
   func body(content: Content) -> some View {
-    let shown = DrawerWidths.shared.detailsShown
+    let shown = drawers.detailsShown
 
     content
       .padding(.top, Space.sm)
       .inspectorColumnWidth(shown)
-      .overlay(alignment: .leading) { DrawerHandle(drawer: drawer, shown: shown, edge: .leading) }
-      .onAppear { DrawerWidths.shared.openDetails += 1 }
-      .onDisappear { DrawerWidths.shared.openDetails -= 1 }
+      .overlay(alignment: .leading) { DrawerHandle(drawer: drawers.details, shown: shown, edge: .leading) }
+      .onAppear { drawers.openDetails += 1 }
+      .onDisappear { drawers.openDetails -= 1 }
   }
 }
 
 private struct SlidingDetailsDrawer<DrawerContent: View>: ViewModifier {
-  let drawer: DrawerWidths.Drawer
   let isPresented: Bool
   let drawerContent: () -> DrawerContent
+  @Environment(DrawerWidths.self) private var drawers
   @Environment(\.accessibilityReduceMotion) private var still
   @State private var mounted: Bool
   @State private var reserved: Bool
@@ -192,8 +176,7 @@ private struct SlidingDetailsDrawer<DrawerContent: View>: ViewModifier {
   @State private var countedOpen = false
   @State private var gateActive = false
 
-  init(drawer: DrawerWidths.Drawer, isPresented: Bool, @ViewBuilder drawerContent: @escaping () -> DrawerContent) {
-    self.drawer = drawer
+  init(isPresented: Bool, @ViewBuilder drawerContent: @escaping () -> DrawerContent) {
     self.isPresented = isPresented
     self.drawerContent = drawerContent
     _mounted = State(initialValue: isPresented)
@@ -202,7 +185,8 @@ private struct SlidingDetailsDrawer<DrawerContent: View>: ViewModifier {
   }
 
   func body(content: Content) -> some View {
-    let shown = DrawerWidths.shared.detailsShown
+    let shown = drawers.detailsShown
+    let drawer = drawers.details
 
     content
       .padding(.trailing, reserved ? shown : 0)
@@ -214,7 +198,6 @@ private struct SlidingDetailsDrawer<DrawerContent: View>: ViewModifier {
             offsetX: still ? 0 : (slideOpen ? 0 : shown),
             opacity: still ? (slideOpen ? 1 : 0) : 1,
             animated: !still,
-            duration: DeskMotion.drawerDuration,
             interactive: slideOpen,
             syncContent: isPresented && slideOpen && !sliding && !drawer.dragging,
             onSettled: { open in
@@ -281,10 +264,10 @@ private struct SlidingDetailsDrawer<DrawerContent: View>: ViewModifier {
 
   private func syncOpenCount(_ open: Bool) {
     if open, !countedOpen {
-      DrawerWidths.shared.openDetails += 1
+      drawers.openDetails += 1
       countedOpen = true
     } else if !open, countedOpen {
-      DrawerWidths.shared.openDetails -= 1
+      drawers.openDetails -= 1
       countedOpen = false
     }
   }

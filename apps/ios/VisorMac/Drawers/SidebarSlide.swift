@@ -2,6 +2,7 @@ import AppKit
 import Observation
 import QuartzCore
 import SwiftUI
+import VisorKit
 
 // oxlint-disable-next-line visor/comments -- AppKit lays out the whole split view and toolbar whenever a column width changes
 /// Slides the sidebar between open and rail on Core Animation layers only: the split column width changes once (at the
@@ -27,27 +28,29 @@ final class SidebarSlide {
   @ObservationIgnored private weak var sidebarWrapper: NSView?
   @ObservationIgnored private weak var detailWrapper: NSView?
   @ObservationIgnored private weak var detailHost: NSView?
-  @ObservationIgnored private var displayHook: SlideDisplayHook?
+  @ObservationIgnored private var displayHook: DisplayPassHook?
   @ObservationIgnored private var resizeObserver: NSObjectProtocol?
   @ObservationIgnored private var splitObserver: NSObjectProtocol?
   @ObservationIgnored private let sidebarMask = CALayer()
   @ObservationIgnored private let detailMask = CALayer()
   @ObservationIgnored private var animatedToolbarViewers: [WeakView] = []
-  @ObservationIgnored private var lastRail: CGFloat = SidebarView.railColumn
-  @ObservationIgnored private var lastOpenWidth: CGFloat = 320
+  @ObservationIgnored private var lastOpenWidth = CGFloat(SidebarLimits.shared.navigation.default)
+  // oxlint-disable-next-line visor/comments -- set by DrawerWidths, which sizes the details drawer around the folded sidebar
+  /// Hands the drawers the sidebar column's folded width, or nil once it's open again.
+  @ObservationIgnored var fold: (Double?) -> Void = { _ in }
+
+  private var rail: CGFloat { SidebarPanel.railColumn }
 
   private enum Phase {
     case idle
     case awaitingCollapseLayout(
       generation: UInt64,
       oldTitleMaxX: CGFloat?,
-      rail: CGFloat,
       openWidth: CGFloat
     )
     case animating(
       generation: UInt64,
       toOpen: Bool,
-      rail: CGFloat,
       openWidth: CGFloat
     )
     case awaitingExpandCleanup(generation: UInt64, openWidth: CGFloat)
@@ -82,7 +85,7 @@ final class SidebarSlide {
     if let window = view.window { ensureDisplayHook(in: window) }
 
     if !isMoving, !columnOpen {
-      applyStaticClosedMask(rail: lastRail)
+      applyStaticClosedMask()
     }
   }
 
@@ -116,7 +119,7 @@ final class SidebarSlide {
       if columnOpen {
         removeSidebarMask()
       } else {
-        applyStaticClosedMask(rail: lastRail)
+        applyStaticClosedMask()
       }
     }
   }
@@ -153,30 +156,22 @@ final class SidebarSlide {
 
   private var maskTarget: NSView? { sidebarHost ?? sidebarWrapper }
 
-  func clearSplitAutosave() {
-    if let split = splitView, let name = split.autosaveName, name.contains("SidebarNavigationSplitView") {
-      split.autosaveName = nil
-      let key = "NSSplitView Subview Frames \(name)"
+  func clearSplitAutosave() { splitView?.dropSidebarAutosave() }
 
-      if UserDefaults.standard.object(forKey: key) != nil { UserDefaults.standard.removeObject(forKey: key) }
-    }
-  }
-
-  func settleIfMoving(rail: CGFloat, openWidth: CGFloat, drawers: DrawerWidths) {
+  func settleIfMoving(openWidth: CGFloat) {
     guard isMoving else { return }
 
-    sync(open: targetOpen, rail: rail, openWidth: openWidth, drawers: drawers)
+    sync(open: targetOpen, openWidth: openWidth)
   }
 
-  func sync(open: Bool, rail: CGFloat, openWidth: CGFloat, drawers: DrawerWidths) {
-    lastRail = rail
+  func sync(open: Bool, openWidth: CGFloat) {
     lastOpenWidth = openWidth
     targetOpen = open
     generation &+= 1
     phase = .idle
     resolveHierarchy()
     clearAnimationsAndTransforms()
-    drawers.setFolded(open ? nil : Double(rail))
+    fold(open ? nil : Double(rail))
     setColumnOpen(open)
     isMoving = false
     isClosed = !open
@@ -184,18 +179,17 @@ final class SidebarSlide {
     if open {
       removeSidebarMask()
     } else {
-      applyStaticClosedMask(rail: rail)
+      applyStaticClosedMask()
     }
   }
 
-  func move(open: Bool, rail: CGFloat, openWidth: CGFloat, drawers: DrawerWidths, still: Bool = DeskMotion.still) {
-    lastRail = rail
+  func move(open: Bool, openWidth: CGFloat, still: Bool = DeskMotion.still) {
     lastOpenWidth = openWidth
 
     guard open != targetOpen || (still && (isMoving || columnOpen != open)) else { return }
 
     if still {
-      sync(open: open, rail: rail, openWidth: openWidth, drawers: drawers)
+      sync(open: open, openWidth: openWidth)
       return
     }
 
@@ -204,7 +198,7 @@ final class SidebarSlide {
     guard let window = splitView?.window, maskTarget != nil, sidebarWrapper != nil, detailWrapper != nil,
       detailHost != nil
     else {
-      sync(open: open, rail: rail, openWidth: openWidth, drawers: drawers)
+      sync(open: open, openWidth: openWidth)
       return
     }
 
@@ -218,7 +212,7 @@ final class SidebarSlide {
         phase = .idle
         clearAnimationsAndTransforms()
         removeSidebarMask()
-        drawers.setFolded(nil)
+        fold(nil)
         setColumnOpen(true)
         isMoving = false
         isClosed = false
@@ -227,18 +221,18 @@ final class SidebarSlide {
     case .awaitingExpandCleanup:
       if !open {
         phase = .idle
-        drawers.setFolded(Double(rail))
+        fold(Double(rail))
         setColumnOpen(false)
         isMoving = true
         isClosed = false
         beginLayerAnimation(
           generation: gen, toOpen: false, fromTx: openWidth - rail, fromMaskW: openWidth - SidebarPanel.inset,
           titleDx: computeExpandTitleDx(in: window, openWidth: openWidth),
-          lightsDy: computeOpenLightsDy(in: window), rail: rail, openWidth: openWidth, drawers: drawers)
+          lightsDy: computeOpenLightsDy(in: window), openWidth: openWidth)
         return
       }
     case .animating:
-      retargetAnimation(generation: gen, toOpen: open, in: window, rail: rail, openWidth: openWidth, drawers: drawers)
+      retargetAnimation(generation: gen, toOpen: open, in: window, openWidth: openWidth)
       return
     case .idle:
       break
@@ -249,9 +243,9 @@ final class SidebarSlide {
 
       isMoving = true
       isClosed = false
-      drawers.setFolded(Double(rail))
+      fold(Double(rail))
       setColumnOpen(false)
-      phase = .awaitingCollapseLayout(generation: gen, oldTitleMaxX: oldTitleMaxX, rail: rail, openWidth: openWidth)
+      phase = .awaitingCollapseLayout(generation: gen, oldTitleMaxX: oldTitleMaxX, openWidth: openWidth)
       scheduleDisplayHook(in: window)
     } else {
       isMoving = true
@@ -259,7 +253,7 @@ final class SidebarSlide {
       beginLayerAnimation(
         generation: gen, toOpen: true, fromTx: 0, fromMaskW: rail - SidebarPanel.inset,
         titleDx: computeExpandTitleDx(in: window, openWidth: openWidth),
-        lightsDy: computeOpenLightsDy(in: window), rail: rail, openWidth: openWidth, drawers: drawers)
+        lightsDy: computeOpenLightsDy(in: window), openWidth: openWidth)
     }
   }
 
@@ -267,7 +261,7 @@ final class SidebarSlide {
     guard let window = splitView?.window else { return }
 
     switch phase {
-    case .awaitingCollapseLayout(let gen, let oldTitleMaxX, let rail, let openWidth):
+    case .awaitingCollapseLayout(let gen, let oldTitleMaxX, let openWidth):
       guard gen == generation else { return }
       guard let sidebarWrapper, abs(sidebarWrapper.frame.width - rail) < 2 else { return }
 
@@ -282,7 +276,7 @@ final class SidebarSlide {
 
       beginLayerAnimation(
         generation: gen, toOpen: false, fromTx: openWidth - rail, fromMaskW: openWidth - SidebarPanel.inset,
-        titleDx: titleDx, lightsDy: lightsDy, rail: rail, openWidth: openWidth, drawers: DrawerWidths.shared)
+        titleDx: titleDx, lightsDy: lightsDy, openWidth: openWidth)
 
     case .awaitingExpandCleanup(let gen, let openWidth):
       guard gen == generation else { return }
@@ -301,10 +295,10 @@ final class SidebarSlide {
 
   private func beginLayerAnimation(
     generation gen: UInt64, toOpen: Bool, fromTx: CGFloat, fromMaskW: CGFloat,
-    titleDx: CGFloat, lightsDy: CGFloat, rail: CGFloat, openWidth: CGFloat, drawers: DrawerWidths
+    titleDx: CGFloat, lightsDy: CGFloat, openWidth: CGFloat
   ) {
     guard let window = splitView?.window, let maskTarget, let detailWrapper, let detailHost else {
-      sync(open: toOpen, rail: rail, openWidth: openWidth, drawers: drawers)
+      sync(open: toOpen, openWidth: openWidth)
       return
     }
 
@@ -320,24 +314,23 @@ final class SidebarSlide {
     let buttons = WindowLights.buttons(in: window)
 
     animatedToolbarViewers = viewers.map { WeakView(view: $0) }
-    installMasks(maskTarget: maskTarget, detailHost: detailHost, maskWidth: fromMaskW, rail: rail)
+    installMasks(maskTarget: maskTarget, detailHost: detailHost, maskWidth: fromMaskW)
 
-    phase = .animating(generation: gen, toOpen: toOpen, rail: rail, openWidth: openWidth)
+    phase = .animating(generation: gen, toOpen: toOpen, openWidth: openWidth)
 
     commitAnimations(
       generation: gen, toOpen: toOpen, detailWrapper: detailWrapper,
       fromTx: fromTx, toTx: toTx, fromMaskW: fromMaskW, toMaskW: toMaskW,
       viewers: viewers, fromTitleTx: { _ in fromTitleTx }, toTitleTx: toTitleTx,
-      buttons: buttons, fromLightsTy: { _ in fromLightsTy }, toLightsTy: toLightsTy,
-      rail: rail, drawers: drawers)
+      buttons: buttons, fromLightsTy: { _ in fromLightsTy }, toLightsTy: toLightsTy)
   }
 
   private func retargetAnimation(
     generation gen: UInt64, toOpen: Bool, in window: NSWindow,
-    rail: CGFloat, openWidth: CGFloat, drawers: DrawerWidths
+    openWidth: CGFloat
   ) {
     guard let maskTarget, let detailWrapper, let detailHost else {
-      sync(open: toOpen, rail: rail, openWidth: openWidth, drawers: drawers)
+      sync(open: toOpen, openWidth: openWidth)
       return
     }
 
@@ -355,24 +348,22 @@ final class SidebarSlide {
     let buttons = WindowLights.buttons(in: window)
 
     animatedToolbarViewers = viewers.map { WeakView(view: $0) }
-    installMasks(maskTarget: maskTarget, detailHost: detailHost, maskWidth: curMaskW, rail: rail)
+    installMasks(maskTarget: maskTarget, detailHost: detailHost, maskWidth: curMaskW)
 
-    phase = .animating(generation: gen, toOpen: toOpen, rail: rail, openWidth: openWidth)
+    phase = .animating(generation: gen, toOpen: toOpen, openWidth: openWidth)
 
     commitAnimations(
       generation: gen, toOpen: toOpen, detailWrapper: detailWrapper,
       fromTx: curTx, toTx: toTx, fromMaskW: curMaskW, toMaskW: toMaskW,
       viewers: viewers, fromTitleTx: { self.presentedTransformX(of: $0.layer) ?? 0 }, toTitleTx: targetTitleDx,
-      buttons: buttons, fromLightsTy: { self.presentedTransformY(of: $0.layer) ?? 0 }, toLightsTy: targetLightsDy,
-      rail: rail, drawers: drawers)
+      buttons: buttons, fromLightsTy: { self.presentedTransformY(of: $0.layer) ?? 0 }, toLightsTy: targetLightsDy)
   }
 
   private func commitAnimations(
     generation gen: UInt64, toOpen: Bool, detailWrapper: NSView,
     fromTx: CGFloat, toTx: CGFloat, fromMaskW: CGFloat, toMaskW: CGFloat,
     viewers: [NSView], fromTitleTx: (NSView) -> CGFloat, toTitleTx: CGFloat,
-    buttons: [NSButton], fromLightsTy: (NSButton) -> CGFloat, toLightsTy: CGFloat,
-    rail: CGFloat, drawers: DrawerWidths
+    buttons: [NSButton], fromLightsTy: (NSButton) -> CGFloat, toLightsTy: CGFloat
   ) {
     let duration = DeskMotion.drawerDuration
     let timing = DeskMotion.drawerTiming
@@ -382,7 +373,7 @@ final class SidebarSlide {
     CATransaction.setDisableActions(true)
     CATransaction.setCompletionBlock { [weak self] in
       MainActor.assumeIsolated {
-        self?.animationCompleted(generation: gen, toOpen: toOpen, rail: rail, drawers: drawers)
+        self?.animationCompleted(generation: gen, toOpen: toOpen)
       }
     }
 
@@ -451,23 +442,23 @@ final class SidebarSlide {
     CATransaction.commit()
   }
 
-  private func animationCompleted(generation gen: UInt64, toOpen: Bool, rail: CGFloat, drawers: DrawerWidths) {
+  private func animationCompleted(generation gen: UInt64, toOpen: Bool) {
     guard gen == generation else { return }
 
     if toOpen {
       guard let window = splitView?.window else {
-        sync(open: true, rail: rail, openWidth: lastOpenWidth, drawers: drawers)
+        sync(open: true, openWidth: lastOpenWidth)
         return
       }
 
       phase = .awaitingExpandCleanup(generation: gen, openWidth: lastOpenWidth)
-      drawers.setFolded(nil)
+      fold(nil)
       setColumnOpen(true)
       scheduleDisplayHook(in: window)
     } else {
       phase = .idle
       clearAnimationsAndTransforms()
-      applyStaticClosedMask(rail: rail)
+      applyStaticClosedMask()
       isMoving = false
       isClosed = true
     }
@@ -521,7 +512,7 @@ extension SidebarSlide {
     }
   }
 
-  private func installMasks(maskTarget: NSView, detailHost: NSView, maskWidth: CGFloat, rail: CGFloat) {
+  private func installMasks(maskTarget: NSView, detailHost: NSView, maskWidth: CGFloat) {
     let sidebarH = max(maskTarget.bounds.height, 1)
     let detailBounds = detailHost.bounds
 
@@ -539,7 +530,7 @@ extension SidebarSlide {
     CATransaction.commit()
   }
 
-  private func applyStaticClosedMask(rail: CGFloat) {
+  private func applyStaticClosedMask() {
     guard let maskTarget else { return }
 
     let height = max(maskTarget.bounds.height, 1)
@@ -616,7 +607,7 @@ extension SidebarSlide {
 
     if displayHook?.superview !== host {
       displayHook?.removeFromSuperview()
-      let hook = SlideDisplayHook(frame: NSRect(x: 0, y: 0, width: 1, height: 1))
+      let hook = DisplayPassHook(frame: NSRect(x: 0, y: 0, width: 1, height: 1))
       hook.onDisplay = { [weak self] in self?.handleDisplayPhase() }
       host.addSubview(hook)
       displayHook = hook
@@ -652,7 +643,7 @@ extension SidebarSlide {
         guard let self else { return }
 
         if self.isMoving {
-          self.sync(open: self.targetOpen, rail: self.lastRail, openWidth: self.lastOpenWidth, drawers: .shared)
+          self.sync(open: self.targetOpen, openWidth: self.lastOpenWidth)
         } else {
           self.updateMaskHeight()
         }
@@ -710,7 +701,7 @@ extension SidebarSlide {
   private func computeOpenLightsDy(in window: NSWindow) -> CGFloat {
     guard let bar = WindowLights.buttons(in: window).first?.superview else { return 0 }
 
-    let delta = (SidebarView.panelInset + SidebarView.headerCenter) - WindowLights.foldedRow
+    let delta = (SidebarPanel.inset + SidebarPanel.headerCenter) - WindowLights.foldedRow
 
     return bar.isFlipped ? delta : -delta
   }

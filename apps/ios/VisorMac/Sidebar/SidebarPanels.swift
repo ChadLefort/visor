@@ -7,14 +7,18 @@ enum SidebarPanel {
   static let headerRow: CGFloat = 44
   static let header = headerTop + headerRow
   static let headerCenter = headerTop + headerRow / 2
+  static let railColumn = PlaceRail.width + 2 * inset
+  static let railEdge = PlaceRail.width + inset
   static let wing = UnevenRoundedRectangle(
     topLeadingRadius: 0, bottomLeadingRadius: 0, bottomTrailingRadius: corner, topTrailingRadius: corner,
     style: .continuous)
 }
 
 struct SidebarRailPanel: View {
+  @Environment(DrawerWidths.self) private var drawers
+
   var body: some View {
-    let joined = !DrawerWidths.shared.slide.isClosed
+    let joined = !drawers.slide.isClosed
     let shape = UnevenRoundedRectangle(
       topLeadingRadius: SidebarPanel.corner, bottomLeadingRadius: SidebarPanel.corner,
       bottomTrailingRadius: joined ? 0 : SidebarPanel.corner,

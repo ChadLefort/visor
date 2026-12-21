@@ -209,7 +209,7 @@ struct RailMascot: View {
         .frame(width: Self.size, height: Self.size)
         // oxlint-disable-next-line visor/comments -- mascot cells sit 1/64 above the 64x64 frame centre
         .offset(y: Self.size / 64)
-        .frame(width: PlaceRail.width, height: SidebarView.headerRow)
+        .frame(width: PlaceRail.width, height: SidebarPanel.headerRow)
         .contentShape(.rect)
     }
     .buttonStyle(.plain)

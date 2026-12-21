@@ -24,11 +24,6 @@ private struct KeyBindingsList: View {
 
   var body: some View {
     list(model.bindings)
-      // oxlint-disable-next-line visor/comments -- AppKit table row estimate
-      // List hands this minimum to its NSTableView as the estimated row height. Settings' 1pt minimum, which this
-      // overrides by sitting inside settingsPane(), makes the table take all of the page's 200-odd rows as on screen,
-      // so it built and measured every one before drawing.
-      .environment(\.defaultMinListRowHeight, SettingsCard.rowHeight)
       .settingsPane()
       .onChange(of: saved, initial: true) { model.follow($1) }
       #if DEBUG

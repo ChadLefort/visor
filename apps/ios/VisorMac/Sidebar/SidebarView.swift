@@ -2,10 +2,6 @@ import SwiftUI
 import VisorKit
 
 struct SidebarView: View {
-  static let railColumn = PlaceRail.width + 2 * SidebarPanel.inset
-  static let panelInset = SidebarPanel.inset
-  static let headerRow = SidebarPanel.headerRow
-  static let headerCenter = SidebarPanel.headerCenter
   @Environment(AppModel.self) private var app
   @Environment(DrawerWidths.self) private var drawers
   @State private var search = SidebarSearch()
@@ -76,9 +72,13 @@ private struct SidebarTree: View {
         Spacer(minLength: 0)
 
         if !settings && place != .code && diff == nil {
-          SidebarTools(search: search, place: place).padding(.trailing, SidebarPanel.corner)
+          SidebarTools(search: search, place: place)
+          // oxlint-disable-next-line visor/comments -- the window's buttons sit in this header while the sidebar is open
+          // A narrow sidebar gives up the tools' gap from the corner before they reach the window's buttons.
+          Spacer(minLength: 0).frame(maxWidth: SidebarPanel.corner)
         }
       }
+      .padding(.leading, WindowLights.gap + WindowLights.span)
       .frame(height: SidebarPanel.headerRow)
       .padding(.top, SidebarPanel.headerTop)
       .frame(height: SidebarPanel.header, alignment: .top)

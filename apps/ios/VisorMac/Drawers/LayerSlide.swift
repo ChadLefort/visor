@@ -10,7 +10,6 @@ struct LayerSlide<Content: View>: NSViewRepresentable {
   let offsetX: CGFloat
   let opacity: Double
   let animated: Bool
-  let duration: Double
   let interactive: Bool
   let syncContent: Bool
   var onSettled: ((Bool) -> Void)?
@@ -18,7 +17,7 @@ struct LayerSlide<Content: View>: NSViewRepresentable {
 
   func makeNSView(context: Context) -> LayerSlideContainer<Content> {
     LayerSlideContainer(
-      rootView: LayerSlideRoot(content: content(), environment: context.environment),
+      rootView: HostedRoot(content: content(), environment: context.environment),
       environment: context.environment, width: width, offsetX: offsetX, opacity: opacity, interactive: interactive,
       onSettled: onSettled)
   }
@@ -28,13 +27,13 @@ struct LayerSlide<Content: View>: NSViewRepresentable {
     let needsRoot = syncContent || container.environmentChanged(environment)
 
     container.update(
-      rootView: needsRoot ? LayerSlideRoot(content: content(), environment: environment) : nil,
-      width: width, offsetX: offsetX, opacity: opacity, animated: animated, duration: duration,
+      rootView: needsRoot ? HostedRoot(content: content(), environment: environment) : nil,
+      width: width, offsetX: offsetX, opacity: opacity, animated: animated,
       interactive: interactive, onSettled: onSettled)
   }
 }
 
-struct LayerSlideRoot<Content: View>: View {
+struct HostedRoot<Content: View>: View {
   let content: Content
   let environment: EnvironmentValues
 
@@ -43,20 +42,42 @@ struct LayerSlideRoot<Content: View>: View {
   }
 }
 
+// oxlint-disable-next-line visor/comments -- an NSHostingView's root view doesn't follow the SwiftUI environment it sits in
+/// What a hosted panel's look reads from the environment; a change hands the panel a new root.
+struct HostedLook: Equatable {
+  private let scheme: ColorScheme
+  private let reduceTransparency: Bool
+  private let reduceMotion: Bool
+  private let active: ControlActiveState
+
+  init(_ environment: EnvironmentValues) {
+    scheme = environment.colorScheme
+    reduceTransparency = environment.accessibilityReduceTransparency
+    reduceMotion = environment.accessibilityReduceMotion
+    active = environment.controlActiveState
+  }
+
+  mutating func follow(_ environment: EnvironmentValues) -> Bool {
+    let next = HostedLook(environment)
+
+    defer { self = next }
+
+    return next != self
+  }
+}
+
 final class LayerSlideContainer<Content: View>: NSView {
-  private let host: NSHostingView<LayerSlideRoot<Content>>
+  private let host: NSHostingView<HostedRoot<Content>>
   private var panelWidth: CGFloat
   private var currentOffsetX: CGFloat
   private var currentOpacity: Double
   private var interactive: Bool
   private var onSettled: ((Bool) -> Void)?
-  private var lastColorScheme: ColorScheme
-  private var lastReduceTransparency: Bool
-  private var lastReduceMotion: Bool
+  private var look: HostedLook
   private var generation: UInt64 = 0
 
   init(
-    rootView: LayerSlideRoot<Content>, environment: EnvironmentValues, width: CGFloat, offsetX: CGFloat,
+    rootView: HostedRoot<Content>, environment: EnvironmentValues, width: CGFloat, offsetX: CGFloat,
     opacity: Double, interactive: Bool, onSettled: ((Bool) -> Void)?
   ) {
     host = NSHostingView(rootView: rootView)
@@ -65,9 +86,7 @@ final class LayerSlideContainer<Content: View>: NSView {
     currentOpacity = opacity
     self.interactive = interactive
     self.onSettled = onSettled
-    lastColorScheme = environment.colorScheme
-    lastReduceTransparency = environment.accessibilityReduceTransparency
-    lastReduceMotion = environment.accessibilityReduceMotion
+    look = HostedLook(environment)
     super.init(frame: .zero)
 
     wantsLayer = true
@@ -111,24 +130,11 @@ final class LayerSlideContainer<Content: View>: NSView {
     if host.frame != target { host.frame = target }
   }
 
-  func environmentChanged(_ environment: EnvironmentValues) -> Bool {
-    let changed =
-      environment.colorScheme != lastColorScheme
-      || environment.accessibilityReduceTransparency != lastReduceTransparency
-      || environment.accessibilityReduceMotion != lastReduceMotion
-
-    if changed {
-      lastColorScheme = environment.colorScheme
-      lastReduceTransparency = environment.accessibilityReduceTransparency
-      lastReduceMotion = environment.accessibilityReduceMotion
-    }
-
-    return changed
-  }
+  func environmentChanged(_ environment: EnvironmentValues) -> Bool { look.follow(environment) }
 
   func update(
-    rootView: LayerSlideRoot<Content>?, width: CGFloat, offsetX: CGFloat, opacity: Double,
-    animated: Bool, duration: Double, interactive: Bool, onSettled: ((Bool) -> Void)?
+    rootView: HostedRoot<Content>?, width: CGFloat, offsetX: CGFloat, opacity: Double,
+    animated: Bool, interactive: Bool, onSettled: ((Bool) -> Void)?
   ) {
     self.onSettled = onSettled
     let interactiveChanged = self.interactive != interactive
@@ -170,6 +176,7 @@ final class LayerSlideContainer<Content: View>: NSView {
       return
     }
 
+    let duration = DeskMotion.drawerDuration
     let timing = DeskMotion.drawerTiming
 
     CATransaction.begin()
@@ -251,44 +258,3 @@ final class LayerSlideContainer<Content: View>: NSView {
     CATransaction.commit()
   }
 }
-
-#if DEBUG
-  @MainActor
-  protocol LayerSlideInspectable: NSView {
-    var slideDebugSnapshot: LayerSlideSnapshot { get }
-  }
-
-  struct LayerSlideSnapshot {
-    let frame: CGRect
-    let hostFrame: CGRect
-    let panelWidth: CGFloat
-    let modelOffsetX: CGFloat
-    let layerOffsetX: CGFloat
-    let presentedOffsetX: CGFloat
-    let modelOpacity: Double
-    let hostOpacity: Float
-    let presentedOpacity: Float
-    let interactive: Bool
-    let containerAnimations: [String]
-    let hostAnimations: [String]
-  }
-
-  extension LayerSlideContainer: LayerSlideInspectable {
-    var slideDebugSnapshot: LayerSlideSnapshot {
-      LayerSlideSnapshot(
-        frame: convert(bounds, to: nil),
-        hostFrame: host.convert(host.bounds, to: nil),
-        panelWidth: panelWidth,
-        modelOffsetX: currentOffsetX,
-        layerOffsetX: layer?.sublayerTransform.m41 ?? .nan,
-        presentedOffsetX: layer?.presentation()?.sublayerTransform.m41 ?? .nan,
-        modelOpacity: currentOpacity,
-        hostOpacity: host.layer?.opacity ?? .nan,
-        presentedOpacity: host.layer?.presentation()?.opacity ?? .nan,
-        interactive: interactive,
-        containerAnimations: layer?.animationKeys() ?? [],
-        hostAnimations: host.layer?.animationKeys() ?? []
-      )
-    }
-  }
-#endif

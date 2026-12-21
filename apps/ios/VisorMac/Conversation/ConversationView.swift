@@ -108,10 +108,7 @@ struct ConversationView: View {
       .navigationSubtitle(subtitle)
       .paneTitle(PaneTitle(title: title, subtitle: subtitle))
       .toolbar(removing: .title)
-      .slidingDetailsDrawer(
-        DrawerWidths.shared.details,
-        isPresented: drawerOpen && drawerFits && !Keyboard.shared.focusing
-      ) { runDrawer }
+      .slidingDetailsDrawer(isPresented: drawerOpen && drawerFits && !Keyboard.shared.focusing) { runDrawer }
       .pageTools { toolbar }
       .task(id: model.ticket != nil) { if model.ticket != nil { await links?.watch() } }
       .takesAsks(model) { asked in

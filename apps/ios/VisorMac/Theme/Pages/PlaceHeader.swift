@@ -56,7 +56,11 @@ struct PageSearch: View {
 
   var body: some View {
     if open || !text.isEmpty {
-      DeskSearchField(prompt: prompt, text: $text, width: 290, focusRequest: $requestingFocus)
+      // oxlint-disable-next-line visor/comments -- NSTableView widens its column to its widest row
+      // A narrow page shrinks the field rather than its header row growing past the list.
+      DeskSearchField(prompt: prompt, text: $text, width: nil, focusRequest: $requestingFocus)
+        .frame(maxWidth: 290)
+        .layoutPriority(1)
         .environment(\.toolbarItemSpaced, true)
         .focused($focused)
         .onSubmit(submit)

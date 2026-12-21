@@ -3,8 +3,8 @@ import QuartzCore
 import SwiftUI
 
 extension View {
-  func windowChrome(sidebar: Bool, rail: CGFloat) -> some View {
-    background { WindowChromeObserver(sidebar: sidebar, rail: rail) }
+  func windowChrome(sidebar: Bool) -> some View {
+    background { WindowChromeObserver(sidebar: sidebar) }
   }
 
   func windowLightsClearance(forBack: Bool = false) -> some View {
@@ -86,9 +86,10 @@ private struct WindowLightsClearance: ViewModifier {
   let forBack: Bool
   @Environment(\.paneModel) private var pane
   @Environment(AppModel.self) private var app
+  @Environment(DrawerWidths.self) private var drawers
 
   func body(content: Content) -> some View {
-    let needed = pane == nil && !DrawerWidths.shared.slide.columnOpen && !Keyboard.shared.focusing
+    let needed = pane == nil && !drawers.slide.columnOpen && !Keyboard.shared.focusing
     let takes = needed && (forBack || !Self.hasBackButton(app))
 
     content.padding(.leading, takes ? WindowLights.span : 0)
@@ -112,75 +113,39 @@ private struct WindowLightsClearance: ViewModifier {
 
 private struct WindowChromeObserver: View {
   let sidebar: Bool
-  let rail: CGFloat
+  @Environment(DrawerWidths.self) private var drawers
 
   var body: some View {
-    WindowChrome(sidebar: sidebar, expanded: DrawerWidths.shared.slide.columnOpen, rail: rail)
+    WindowChrome(sidebar: sidebar, expanded: drawers.slide.columnOpen)
   }
 }
 
 private struct WindowChrome: NSViewRepresentable {
   let sidebar: Bool
   let expanded: Bool
-  let rail: CGFloat
 
   func makeNSView(context: Context) -> ChromeView { ChromeView() }
 
   func updateNSView(_ view: ChromeView, context: Context) {
     view.sidebar = sidebar
     view.expanded = expanded
-    view.rail = rail
     view.apply()
     view.scheduleDisplaySync()
   }
 }
 
-private final class LightsDisplayHook: NSView {
-  var onDisplay: (() -> Void)?
-
-  override init(frame: NSRect) {
-    super.init(frame: frame)
-    wantsLayer = true
-  }
-
-  @available(*, unavailable)
-  required init?(coder: NSCoder) { fatalError() }
-
-  override var wantsUpdateLayer: Bool { true }
-
-  override func hitTest(_ point: NSPoint) -> NSView? { nil }
-
-  override func layout() {
-    super.layout()
-    onDisplay?()
-  }
-
-  override func viewWillDraw() {
-    super.viewWillDraw()
-    onDisplay?()
-  }
-
-  override func updateLayer() {
-    onDisplay?()
-  }
-}
-
 private final class ChromeView: NSView {
-  // oxlint-disable-next-line visor/comments -- the macOS unified toolbar is 52 pt tall
-  /// AppKit's toolbar is 52 pt where the board's header is 64.
-  private static let lightsRow: CGFloat = WindowLights.foldedRow
   // oxlint-disable-next-line visor/comments -- macOS standard window buttons sit 20 pt apart center-to-center
   private static let defaultStep: CGFloat = 20
 
   var sidebar = true
   var expanded = true
-  var rail: CGFloat = 0
   private var placing = false
   private var step: CGFloat = 0
   private let splits = NSHashTable<NSSplitView>.weakObjects()
   private var observedButtons: [NSView] = []
   private weak var observedBar: NSView?
-  private var displayHook: LightsDisplayHook?
+  private var displayHook: DisplayPassHook?
 
   deinit {
     NotificationCenter.default.removeObserver(self)
@@ -258,7 +223,7 @@ private final class ChromeView: NSView {
 
   private func attachHook(to bar: NSView) {
     displayHook?.removeFromSuperview()
-    let hook = LightsDisplayHook(frame: NSRect(x: 0, y: 0, width: 1, height: 1))
+    let hook = DisplayPassHook(frame: NSRect(x: 0, y: 0, width: 1, height: 1))
     hook.onDisplay = { [weak self] in self?.apply() }
     bar.addSubview(hook)
     displayHook = hook
@@ -331,9 +296,9 @@ private final class ChromeView: NSView {
 
     let spacing = step > 0 ? step : Self.defaultStep
     let size = buttons[0].frame.size
-    let row = expanded ? SidebarView.panelInset + SidebarView.headerCenter : Self.lightsRow
+    let row = expanded ? SidebarPanel.inset + SidebarPanel.headerCenter : WindowLights.foldedRow
     let target = bar.convert(
-      CGPoint(x: rail + WindowLights.gap + size.width / 2, y: window.frame.height - row), from: nil)
+      CGPoint(x: SidebarPanel.railEdge + WindowLights.gap + size.width / 2, y: window.frame.height - row), from: nil)
     let placed = CGPoint(x: (target.x - size.width / 2).rounded(), y: (target.y - size.height / 2).rounded())
     let origins = (0..<3).map { CGPoint(x: placed.x + spacing * CGFloat($0), y: placed.y) }
 

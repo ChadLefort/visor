@@ -48,15 +48,14 @@ final class SidebarSlideAnchorView: NSView {
 struct SidebarLayerHost<Content: View>: NSViewRepresentable {
   let slide: SidebarSlide
   let openWidth: CGFloat
-  let rail: CGFloat
   let wingInteractive: Bool
   let hidden: Bool
   @ViewBuilder let content: () -> Content
 
   func makeNSView(context: Context) -> SidebarLayerContainer<Content> {
     SidebarLayerContainer(
-      slide: slide, rootView: SidebarLayerRoot(content: content(), environment: context.environment),
-      environment: context.environment, openWidth: openWidth, rail: rail, wingInteractive: wingInteractive,
+      slide: slide, rootView: HostedRoot(content: content(), environment: context.environment),
+      environment: context.environment, openWidth: openWidth, wingInteractive: wingInteractive,
       hidden: hidden)
   }
 
@@ -66,44 +65,27 @@ struct SidebarLayerHost<Content: View>: NSViewRepresentable {
 
     container.update(
       slide: slide,
-      rootView: needsRoot ? SidebarLayerRoot(content: content(), environment: environment) : nil,
-      openWidth: openWidth, rail: rail, wingInteractive: wingInteractive, hidden: hidden)
-  }
-}
-
-private struct SidebarLayerRoot<Content: View>: View {
-  let content: Content
-  let environment: EnvironmentValues
-
-  var body: some View {
-    content.environment(\.self, environment)
+      rootView: needsRoot ? HostedRoot(content: content(), environment: environment) : nil,
+      openWidth: openWidth, wingInteractive: wingInteractive, hidden: hidden)
   }
 }
 
 final class SidebarLayerContainer<Content: View>: NSView {
   private var slide: SidebarSlide
-  private let host: NSHostingView<SidebarLayerRoot<Content>>
+  private let host: NSHostingView<HostedRoot<Content>>
   private var openWidth: CGFloat
-  private var railWidth: CGFloat
   private var wingInteractive: Bool
-  private var lastColorScheme: ColorScheme
-  private var lastReduceTransparency: Bool
-  private var lastReduceMotion: Bool
-  private var lastControlActiveState: ControlActiveState
+  private var look: HostedLook
 
   fileprivate init(
-    slide: SidebarSlide, rootView: SidebarLayerRoot<Content>, environment: EnvironmentValues,
-    openWidth: CGFloat, rail: CGFloat, wingInteractive: Bool, hidden: Bool
+    slide: SidebarSlide, rootView: HostedRoot<Content>, environment: EnvironmentValues,
+    openWidth: CGFloat, wingInteractive: Bool, hidden: Bool
   ) {
     self.slide = slide
     host = NSHostingView(rootView: rootView)
     self.openWidth = openWidth
-    railWidth = rail
     self.wingInteractive = wingInteractive
-    lastColorScheme = environment.colorScheme
-    lastReduceTransparency = environment.accessibilityReduceTransparency
-    lastReduceMotion = environment.accessibilityReduceMotion
-    lastControlActiveState = environment.controlActiveState
+    look = HostedLook(environment)
     super.init(frame: .zero)
 
     wantsLayer = true
@@ -150,34 +132,18 @@ final class SidebarLayerContainer<Content: View>: NSView {
 
     guard bounds.contains(local) else { return nil }
 
-    if !wingInteractive, local.x > railWidth { return nil }
+    if !wingInteractive, local.x > SidebarPanel.railColumn { return nil }
 
     return super.hitTest(point)
   }
 
-  func environmentChanged(_ environment: EnvironmentValues) -> Bool {
-    let changed =
-      environment.colorScheme != lastColorScheme
-      || environment.accessibilityReduceTransparency != lastReduceTransparency
-      || environment.accessibilityReduceMotion != lastReduceMotion
-      || environment.controlActiveState != lastControlActiveState
-
-    if changed {
-      lastColorScheme = environment.colorScheme
-      lastReduceTransparency = environment.accessibilityReduceTransparency
-      lastReduceMotion = environment.accessibilityReduceMotion
-      lastControlActiveState = environment.controlActiveState
-    }
-
-    return changed
-  }
+  func environmentChanged(_ environment: EnvironmentValues) -> Bool { look.follow(environment) }
 
   fileprivate func update(
-    slide: SidebarSlide, rootView: SidebarLayerRoot<Content>?,
-    openWidth: CGFloat, rail: CGFloat, wingInteractive: Bool, hidden: Bool
+    slide: SidebarSlide, rootView: HostedRoot<Content>?,
+    openWidth: CGFloat, wingInteractive: Bool, hidden: Bool
   ) {
     self.slide = slide
-    railWidth = rail
     self.wingInteractive = wingInteractive
 
     if isHidden != hidden { isHidden = hidden }
@@ -193,7 +159,10 @@ final class SidebarLayerContainer<Content: View>: NSView {
   }
 }
 
-final class SlideDisplayHook: NSView {
+// oxlint-disable-next-line visor/comments -- AppKit re-entrancy during layout
+/// Calls back in the display pass of the next AppKit commit, after layout, where views AppKit is still laying out can
+/// be moved.
+final class DisplayPassHook: NSView {
   var onDisplay: (() -> Void)?
 
   override init(frame: NSRect) {

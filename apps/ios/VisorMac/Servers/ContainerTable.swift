@@ -306,7 +306,6 @@ extension View {
 private struct ContainerDrawer: ViewModifier {
   private static let sheet = CGSize(width: 520, height: 560)
 
-  @Environment(DrawerWidths.self) private var drawers
   @Environment(\.paneModel) private var pane
   @Binding var item: ContainerItem?
 
@@ -320,7 +319,7 @@ private struct ContainerDrawer: ViewModifier {
       content.inspector(isPresented: shown) {
         if let item {
           detail(item)
-            .detailsDrawer(drawers.details)
+            .detailsDrawer()
             .inspectorSurface()
             .onExitCommand { self.item = nil }
             .failureAlert()

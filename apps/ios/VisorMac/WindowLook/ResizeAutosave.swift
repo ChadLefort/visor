@@ -11,27 +11,20 @@ private struct ResizeAutosave: NSViewRepresentable {
   func updateNSView(_ view: AutosaveHold, context: Context) {}
 }
 
-enum SplitAutosaveHold {
-  private static var holders: [ObjectIdentifier: WeakHolder] = [:]
-
-  fileprivate static func register(_ holder: AutosaveHold) {
-    holders[ObjectIdentifier(holder)] = WeakHolder(holder: holder)
-  }
-
-  fileprivate static func unregister(_ holder: AutosaveHold) {
-    holders[ObjectIdentifier(holder)] = nil
-  }
-
+extension NSSplitView {
   // oxlint-disable-next-line visor/comments -- DrawerWidths owns the sidebar split width; AppKit's autosave writes UserDefaults and can misplace the toolbar separator if restored
   /// Clears AppKit's autosave name on the sidebar NavigationSplitView so programmatic column toggles never write
   /// UserDefaults or restore stale divider positions over the titlebar.
-  static func disableSidebarSplitAutosave() {
-    for entry in holders.values { entry.holder?.disableSidebarSplitAutosave() }
+  func dropSidebarAutosave() {
+    guard let name = autosaveName, name.contains(Self.sidebarAutosave) else { return }
+
+    autosaveName = nil
+    let key = "NSSplitView Subview Frames \(name)"
+
+    if UserDefaults.standard.object(forKey: key) != nil { UserDefaults.standard.removeObject(forKey: key) }
   }
 
-  private struct WeakHolder {
-    weak var holder: AutosaveHold?
-  }
+  static let sidebarAutosave = "SidebarNavigationSplitView"
 }
 
 // oxlint-disable-next-line visor/comments -- AppKit writes an autosaved window's frame to UserDefaults on every resize step, and SwiftUI redraws every @AppStorage reader on any write
@@ -47,12 +40,8 @@ private final class AutosaveHold: NSView {
     observers.forEach(NotificationCenter.default.removeObserver)
     observers = []
 
-    guard let window else {
-      SplitAutosaveHold.unregister(self)
-      return
-    }
+    guard let window else { return }
 
-    SplitAutosaveHold.register(self)
     disableSidebarSplitAutosave()
     DispatchQueue.main.async { [weak self] in self?.disableSidebarSplitAutosave() }
     let center = NotificationCenter.default
@@ -69,15 +58,10 @@ private final class AutosaveHold: NSView {
     ]
   }
 
-  func disableSidebarSplitAutosave() {
+  private func disableSidebarSplitAutosave() {
     guard let root = window?.contentView else { return }
 
-    for (split, name) in Self.splits(under: root) where name.contains("SidebarNavigationSplitView") {
-      split.autosaveName = nil
-      let key = "NSSplitView Subview Frames \(name)"
-
-      if UserDefaults.standard.object(forKey: key) != nil { UserDefaults.standard.removeObject(forKey: key) }
-    }
+    for (split, _) in Self.splits(under: root) { split.dropSidebarAutosave() }
   }
 
   private func hold() {
@@ -86,7 +70,7 @@ private final class AutosaveHold: NSView {
     held = window.frameAutosaveName
     window.setFrameAutosaveName("")
     disableSidebarSplitAutosave()
-    heldSplits = (window.contentView.map(Self.splits) ?? []).filter { !$0.name.contains("SidebarNavigationSplitView") }
+    heldSplits = (window.contentView.map(Self.splits) ?? []).filter { !$0.name.contains(NSSplitView.sidebarAutosave) }
 
     for split in heldSplits { split.view.autosaveName = nil }
   }

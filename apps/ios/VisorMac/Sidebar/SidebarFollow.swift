@@ -25,7 +25,7 @@ struct FocusedPlaceMark: View {
     }
     .foregroundStyle(PaneLook.ring(active: active, strong: contrast == .increased))
     .frame(width: 28, height: 28)
-    .padding(.leading, WindowLights.gap + WindowLights.span + Space.xs)
+    .padding(.leading, Space.xs)
     .help("The focused pane shows \(title)")
     .accessibilityElement()
     .accessibilityLabel("Focused pane, \(title)")

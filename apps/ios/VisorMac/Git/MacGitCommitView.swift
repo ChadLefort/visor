@@ -30,7 +30,7 @@ struct MacGitCommitView: View {
         .focusSection()
     }
     .screenBackground()
-    .slidingDetailsDrawer(DrawerWidths.shared.details, isPresented: drawerOpen) {
+    .slidingDetailsDrawer(isPresented: drawerOpen) {
       if let conversationDrawer {
         conversationDrawer.content()
       } else {

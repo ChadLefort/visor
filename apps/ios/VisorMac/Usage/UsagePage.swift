@@ -217,7 +217,7 @@ private struct UsagePageFrame: ViewModifier {
 
     content
       .frame(maxWidth: width)
-      .padding(.horizontal, DesktopPage.margin(in: pane, width: width))
+      .padding(.horizontal, PageColumn.margin(in: pane, width: width, side: Space.lg))
       .padding(.top, top)
       .padding(.bottom, Space.pageBottom)
       .frame(maxWidth: .infinity)

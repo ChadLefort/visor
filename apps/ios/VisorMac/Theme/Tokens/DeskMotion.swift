@@ -19,8 +19,6 @@ enum DeskMotion {
     startControlPoint: UnitPoint(x: 0.2, y: 0), endControlPoint: UnitPoint(x: 0, y: 1))
   static let panel = Animation.timingCurve(panelCurve, duration: panelDuration)
   static let drawerDuration = 0.3
-  static let drawerCurve = UnitCurve.bezier(
-    startControlPoint: UnitPoint(x: 0.22, y: 1), endControlPoint: UnitPoint(x: 0.36, y: 1))
   static let drawerTiming = CAMediaTimingFunction(controlPoints: 0.22, 1, 0.36, 1)
   static let fade = easeOut(base)
 

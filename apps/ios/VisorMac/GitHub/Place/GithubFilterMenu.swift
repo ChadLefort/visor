@@ -15,7 +15,7 @@ struct GithubFilterMenu: View {
   let workflows: [FilterOption]
 
   var body: some View {
-    HStack(spacing: Space.sm) {
+    WrappingRow(spacing: Space.sm) {
       FilterPill(title: showTitle, active: !filter.show.isEmpty, group: show)
 
       pill("repositories", repositories, \.repositories)
