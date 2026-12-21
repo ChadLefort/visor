@@ -49,6 +49,10 @@ extension AppModel {
     case .device(let device):
       return PaneFace(
         icon: Image(systemName: "iphone"), title: device.deviceName ?? "Simulator", subtitle: nil, kind: "Simulator")
+    case .vmDesktop(let desktop):
+      return PaneFace(
+        icon: Image(systemName: "desktopcomputer"), title: desktop.title, subtitle: desktop.subtitle, kind: "VM Desktop"
+      )
     case .page:
       let place = place(in: pane)
       let pages = pages(in: pane)

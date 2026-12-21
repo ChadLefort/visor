@@ -106,6 +106,15 @@ struct VmChip: View {
           }
           .disabled(!vm.running)
 
+          if vm.desktop {
+            PopoverRow("Open Desktop") {
+              open = false
+              paneStore.openVmDesktop(folder: vm.folder, name: vm.name, from: paneModel?.id)
+            } lead: {
+              Image(systemName: "desktopcomputer").font(.system(size: 13)).foregroundStyle(Palette.muted)
+            }
+          }
+
           PopoverSeparator()
 
           if vm.running {

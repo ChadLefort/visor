@@ -21,6 +21,7 @@ final class PaneModel: Identifiable {
     case rex(RexWindowPaneModel)
     case browser(BrowserPaneModel)
     case device(DevicePaneModel)
+    case vmDesktop(VmDesktopPaneModel)
   }
 
   struct Origin {
@@ -73,6 +74,8 @@ final class PaneModel: Identifiable {
       self.init(id: id, showing: .browser(BrowserPaneModel(conversation: conversation, urls: urls, active: active)))
     case .device(let conversation, let deviceId):
       self.init(id: id, showing: .device(DevicePaneModel(conversation: conversation, deviceId: deviceId)))
+    case .vmDesktop(let folder, let name):
+      self.init(id: id, showing: .vmDesktop(VmDesktopPaneModel(folder: folder, name: name)))
     case .page(let place, let paths):
       let navigation = Navigation()
       let place = Place(rawValue: place) ?? .home
@@ -124,6 +127,7 @@ final class PaneModel: Identifiable {
     case .rex(let rex): return rex.stored
     case .browser(let browser): return browser.stored
     case .device(let device): return device.stored
+    case .vmDesktop(let desktop): return desktop.stored
     case .page:
       let pages = (navigation.paths[navigation.tab] ?? []).map(PaneRoutes.path).prefix { $0 != nil }
 
@@ -144,6 +148,8 @@ final class PaneModel: Identifiable {
 
   func show(_ device: DevicePaneModel) { turn(to: .device(device)) }
 
+  func show(_ desktop: VmDesktopPaneModel) { turn(to: .vmDesktop(desktop)) }
+
   func showPicker() { turn(to: .empty) }
 
   func showNewChat(_ request: NewChatRequest = NewChatRequest()) {
@@ -160,6 +166,9 @@ final class PaneModel: Identifiable {
       return nil
     case .browser(let browser):
       browser.end()
+      return nil
+    case .vmDesktop(let desktop):
+      desktop.end()
       return nil
     default: return nil
     }

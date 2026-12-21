@@ -181,6 +181,7 @@ private struct PaneBody: View {
     case .rex(let rex): RexWindowPaneView(model: rex, pane: model, active: active)
     case .browser(let browser): BrowserPaneView(model: browser, pane: model.id)
     case .device(let device): DevicePane(model: device, pane: model.id)
+    case .vmDesktop(let desktop): VmDesktopPane(model: desktop)
     case .page: PanePage(model: model, floating: floating)
     }
   }

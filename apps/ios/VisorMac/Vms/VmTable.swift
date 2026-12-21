@@ -27,6 +27,7 @@ struct VmsSection: View {
             VmsTable(
               items: shown, busy: busy,
               openTerminal: { paneStore.openVmTerminal(folder: $0.folder, name: $0.name, from: paneModel?.id) },
+              openDesktop: { paneStore.openVmDesktop(folder: $0.folder, name: $0.name, from: paneModel?.id) },
               act: { perform($0, on: $1) },
               askRemove: { removing = $0 }
             )
@@ -201,6 +202,7 @@ private struct VmsTable: View {
   let items: [Vm]
   let busy: [String: String]
   let openTerminal: (Vm) -> Void
+  let openDesktop: (Vm) -> Void
   let act: (VmAction, Vm) -> Void
   let askRemove: (Vm) -> Void
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
@@ -270,6 +272,10 @@ private struct VmsTable: View {
         let working = busy[vm.folder] != nil
 
         HStack(spacing: Space.xs) {
+          if vm.desktop {
+            actionButton("Desktop", symbol: "desktopcomputer", disabled: working) { openDesktop(vm) }
+          }
+
           if vm.running {
             actionButton("SSH", symbol: "apple.terminal", disabled: working) { openTerminal(vm) }
             actionButton("Stop", symbol: "stop.fill", disabled: working) { act(.stop, vm) }
@@ -285,7 +291,7 @@ private struct VmsTable: View {
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
       }
-      .width(148)
+      .width(176)
     }
     // oxlint-disable-next-line visor/comments -- NSTableView grows columns to fill when made but never shrinks them back
     .id(Int(width / Self.rebuildStep))
@@ -301,12 +307,17 @@ private struct VmsTable: View {
     }
     .contextMenu(forSelectionType: Vm.ID.self) { ids in
       if let vm = items.first(where: { ids.contains($0.id) }) {
+        if vm.desktop {
+          Button("Open Desktop", systemImage: "desktopcomputer") { openDesktop(vm) }
+        }
+
         if vm.running {
           Button("Open SSH Terminal", systemImage: "apple.terminal") { openTerminal(vm) }
           Divider()
           Button("Stop", systemImage: "stop.fill") { act(.stop, vm) }
           Button("Restart", systemImage: "arrow.clockwise") { act(.restart, vm) }
         } else {
+          if vm.desktop { Divider() }
           Button("Start", systemImage: "play.fill") { act(.start, vm) }
         }
 

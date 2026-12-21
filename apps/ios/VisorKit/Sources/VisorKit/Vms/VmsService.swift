@@ -56,4 +56,10 @@ public enum VmsService {
     }
     .invalidating(root)
   }
+
+  public static func desktop(_ folder: String) -> Mutation<VmDesktop> {
+    Mutation {
+      try await $0.post("/api/vms/desktop", ["folder": folder], as: VmDesktop.self, timeout: 300)
+    }
+  }
 }

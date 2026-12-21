@@ -252,4 +252,5 @@ public enum PaneContent: Codable, Equatable, Sendable {
   case rex(machine: String?, session: String, window: String)
   case browser(conversation: String? = nil, urls: [String] = [], active: Int = 0)
   case device(conversation: String? = nil, deviceId: String? = nil)
+  case vmDesktop(folder: String, name: String)
 }

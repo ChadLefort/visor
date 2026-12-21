@@ -151,7 +151,7 @@ public final class VisorClient: Sendable {
   /// `..` segment, which the server's URL parser would follow even escaped, never carries the cookie.
   func request(
     _ path: String, method: String = "GET", body: Data? = nil, headers: [String: String] = [:],
-    extraCookies: [SessionCookie] = []
+    extraCookies: [SessionCookie] = [], timeout: TimeInterval? = nil
   ) throws -> URLRequest {
     let segments = path.prefix { $0 != "?" && $0 != "#" }.split(separator: "/", omittingEmptySubsequences: false)
 
@@ -164,6 +164,7 @@ public final class VisorClient: Sendable {
 
     request.httpMethod = method
     request.httpBody = body
+    if let timeout { request.timeoutInterval = timeout }
 
     for (name, value) in headers { request.setValue(value, forHTTPHeaderField: name) }
 
@@ -195,15 +196,16 @@ public final class VisorClient: Sendable {
   }
 
   @discardableResult
-  func data(for request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+  func data(for request: URLRequest, longRunning: Bool = false) async throws -> (Data, HTTPURLResponse) {
     let started = ContinuousClock.now
     let method = request.httpMethod ?? "GET"
     let path = Log.safePath(request.url)
+    let activeSession = longRunning ? streams : session
     let data: Data
     let response: URLResponse
 
     do {
-      (data, response) = try await reaching { try await session.data(for: request) }
+      (data, response) = try await reaching { try await activeSession.data(for: request) }
     } catch {
       let ms = Int(started.duration(to: .now).timeInterval * 1000)
 
@@ -277,10 +279,12 @@ public final class VisorClient: Sendable {
   }
 
   public func post<T: Decodable>(
-    _ path: String, _ body: some Encodable = [String: String](), as type: T.Type = T.self
+    _ path: String, _ body: some Encodable = [String: String](), as type: T.Type = T.self,
+    timeout: TimeInterval? = nil
   ) async throws -> T {
     let (data, _) = try await data(
-      for: request(path, method: "POST", body: try Self.encoder.encode(body)))
+      for: request(path, method: "POST", body: try Self.encoder.encode(body), timeout: timeout),
+      longRunning: timeout != nil)
 
     return try decode(type, from: data.isEmpty ? Data("null".utf8) : data, path: path)
   }

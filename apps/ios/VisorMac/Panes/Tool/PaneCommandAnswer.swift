@@ -63,6 +63,7 @@ extension PaneCommandRunner {
     case .rex(let rex): return (.rex, rex.subtitle)
     case .browser(let browser): return (.page, browser.session.shown?.address.map(PanesAnswer.address))
     case .device(let device): return (.place, device.deviceName ?? device.deviceId)
+    case .vmDesktop(let desktop): return (.place, desktop.title)
     case .page:
       switch app.pages(in: model).last {
       case .conversation(let key): return (.conversation, key)

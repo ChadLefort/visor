@@ -6,6 +6,7 @@ import { DMG_WINDOW } from '@visor/brand/templates/dmg-background';
 
 import { capture } from '../src/lib/processes/capture';
 import { SYSTEM_PATH } from './identity';
+import { notaryCredentials } from './notary-credentials';
 import { signMacRelease } from './release-signing';
 
 export const runCommand = async (command: string[], cwd?: string) => {
@@ -30,21 +31,6 @@ const dmgBackground = async (directory: string) => {
   ]);
 
   return tiff;
-};
-
-export const notaryCredentials = (profile?: string, env: NodeJS.ProcessEnv = process.env) => {
-  const keychainProfile = profile ?? env.APPLE_NOTARY_PROFILE;
-  const { APPLE_ID, APPLE_APP_PASSWORD, APPLE_TEAM_ID } = env;
-
-  if (keychainProfile) return ['--keychain-profile', keychainProfile];
-
-  if (APPLE_ID && APPLE_APP_PASSWORD && APPLE_TEAM_ID) {
-    return ['--apple-id', APPLE_ID, '--password', APPLE_APP_PASSWORD, '--team-id', APPLE_TEAM_ID];
-  }
-
-  throw new Error(
-    'Notarizing needs --notary-profile / APPLE_NOTARY_PROFILE, or APPLE_ID, APPLE_APP_PASSWORD and APPLE_TEAM_ID.',
-  );
 };
 
 export type NotarizeOptions = {

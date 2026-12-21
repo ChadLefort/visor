@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 
 import { BUNDLE_ID } from '@visor/shared/build/desktop-runtime';
 
-import { parseMacReleaseArgs } from './mac-release';
+import { parseMacReleaseArgs } from './mac-release-args';
 
 test('build command reads identity from flag or env and keeps notarization off by default', () => {
   const fromFlag = parseMacReleaseArgs(
