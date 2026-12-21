@@ -9,3 +9,7 @@ public protocol Fetching: AnyObject {
 }
 
 extension Cached: Fetching {}
+
+extension Pages: Fetching {
+  public var value: [Page]? { pages.isEmpty ? nil : pages }
+}

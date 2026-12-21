@@ -122,6 +122,19 @@ public final class QueryStore {
     set(query, value)
   }
 
+  public func update<Page>(_ query: PagedQuery<Page>, _ change: (inout [Page]) -> Void) {
+    let cell = self[query]
+
+    guard !cell.pages.isEmpty else { return }
+
+    if journal != nil, journal?[query.key] == nil { journal?[query.key] = cell.snapshot() }
+
+    var pages = cell.pages
+
+    change(&pages)
+    cell.set(pages)
+  }
+
   public func invalidate(_ prefix: QueryKey) {
     var count = 0
 

@@ -38,14 +38,28 @@ public enum ChatsService {
 
   private static let archivedPath = "/api/conversations/archived"
   private static let archivePath = "/api/conversations/archive"
+  fileprivate static let archivedPrefetch = 10
 
-  private nonisolated struct Page: Decodable, Sendable { let items: [Ticket] }
+  public static func archivedPages(matching query: String? = nil) -> PagedQuery<ArchivedPage> {
+    let trimmed = query?.trimmingCharacters(in: .whitespacesAndNewlines)
+    let filter = trimmed?.isEmpty == false ? trimmed : nil
 
-  public static func archived(matching query: String? = nil) -> Query<[Ticket]> {
+    return PagedQuery(root.appending("archived", "pages", filter ?? ""), next: \.next) { client, cursor in
+      var params: [(key: String, value: String)] = []
+
+      if let filter { params.append(("q", filter)) }
+      if let cursor { params.append(("cursor", cursor)) }
+
+      let path = params.isEmpty ? archivedPath : VisorClient.path(archivedPath, params)
+
+      return try await client.get(path)
+    }
+  }
+
+  public static func archived(matching query: String) -> Query<[Ticket]> {
     .get(
-      root.appending("archived", query ?? ""),
-      query.map { VisorClient.path(archivedPath, ["q": $0]) } ?? archivedPath, as: Page.self,
-      saved: query == nil
+      root.appending("archived", query), VisorClient.path(archivedPath, ["q": query]), as: ArchivedPage.self,
+      saved: false
     ) { $0.items }
   }
 
@@ -58,15 +72,66 @@ public enum ChatsService {
           dashboard.archivedCount = max(dashboard.archivedCount + (archived ? 1 : -1), 0)
         }
 
-        if !archived { store.update(Self.archived()) { $0.removeAll { $0.key == key } } }
+        if !archived {
+          store.update(Self.archivedPages()) { pages in
+            var removed = false
+
+            for index in pages.indices {
+              let before = pages[index].items.count
+
+              pages[index].items.removeAll { $0.key == key }
+
+              if pages[index].items.count < before { removed = true }
+            }
+
+            if removed {
+              for index in pages.indices { pages[index].total = max(pages[index].total - 1, 0) }
+            }
+          }
+        }
       }
       .invalidating(root.appending("archived"))
   }
 
   public static func archived(linkedTo target: String) -> Query<[Ticket]> {
     .get(
-      root.appending("archived", "linked", target), VisorClient.path(archivedPath, ["linked": target]), as: Page.self,
-      saved: false
+      root.appending("archived", "linked", target), VisorClient.path(archivedPath, ["linked": target]),
+      as: ArchivedPage.self, saved: false
     ) { $0.items }
+  }
+}
+
+public struct ArchivedPage: Decodable, Sendable, Equatable {
+  public var items: [Ticket]
+  public var total: Int
+  public var next: String?
+
+  public init(items: [Ticket], total: Int, next: String? = nil) {
+    self.items = items
+    self.total = total
+    self.next = next
+  }
+}
+
+extension Pages where Page == ArchivedPage {
+  public var items: [Ticket] {
+    var seen: Set<String> = []
+    var result: [Ticket] = []
+
+    for page in pages {
+      for item in page.items where seen.insert(item.key).inserted {
+        result.append(item)
+      }
+    }
+
+    return result
+  }
+
+  public var total: Int? { pages.last?.total }
+
+  public func shouldLoadMore(at item: Ticket, in items: [Ticket]) -> Bool {
+    guard !ended, !fetching, problem == nil else { return false }
+
+    return items.suffix(ChatsService.archivedPrefetch).contains { $0.key == item.key }
   }
 }

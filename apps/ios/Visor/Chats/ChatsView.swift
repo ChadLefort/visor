@@ -172,27 +172,53 @@ struct ChatsView: View {
 
 struct ArchivedView: View {
   @Environment(AppModel.self) private var app
-  @State private var archived = Resource<[Ticket]>()
+  private var archived: Pages<ArchivedPage> { app.queries[ChatsService.archivedPages()] }
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var picked: Set<String> = []
 
   var body: some View {
-    let items = archived.value ?? []
+    let items = archived.items
 
     ListPage {
       if !items.isEmpty {
         RowGroup(inset: ConversationRow.inset) {
           ForEach(items) { item in
             ConversationCardRow(item: item, list: .archived, picked: $picked) { ConversationRowLabel(item: item) }
+              .onAppear {
+                if archived.shouldLoadMore(at: item, in: items) { Task { await archived.more() } }
+              }
           }
+        }
+
+        if !archived.ended || archived.problem != nil {
+          HStack {
+            Spacer()
+
+            if archived.fetching {
+              ProgressView()
+            } else if let problem = archived.problem {
+              VStack(spacing: 8) {
+                Text(problem).font(.footnote).foregroundStyle(Palette.muted)
+                Button("Try again") { Task { await archived.more() } }
+              }
+            } else if !archived.ended {
+              Button("Show more") { Task { await archived.more() } }
+                .onAppear { Task { await archived.more() } }
+            }
+
+            Spacer()
+          }
+          .padding(.vertical, 12)
         }
       }
     }
+    .ringRefreshable { await archived.reload() }
     .pageTitle("Archived")
     .overlay { ResourceStatus(resource: archived, failure: "Couldn't load", ghosted: true) }
-    .conversationSelection(.archived, shown: archived.value ?? [], picked: $picked)
-    .task(id: app.dashboard?.archivedCount) {
-      await archived.load(app.client) { _ in try await app.queries.fetch(ChatsService.archived()) }
+    .conversationSelection(.archived, shown: items, picked: $picked)
+    .task { await archived.watch() }
+    .onChange(of: app.dashboard?.archivedCount) { old, new in
+      if old != nil, old != new { Task { await archived.reload() } }
     }
   }
 }

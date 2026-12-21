@@ -62,28 +62,19 @@ struct ChatsView: View {
       }
     } aside: {
       if let dashboard = app.dashboard, let sections {
-        let archived = dashboard.archivedCount
-        let snoozedOpen = !sections.snoozed.isEmpty && !folds.contains(Folds.snoozed)
-
         ForEach(linkedShown) { now in
           OtherVisorSection(now: now, items: linked(now), folds: folds)
         }
 
         if !sections.snoozed.isEmpty {
           FoldingSection(
-            title: "Snoozed", symbol: "alarm", key: Folds.snoozed, items: sections.snoozed, continues: archived > 0,
-            folds: folds
+            title: "Snoozed", symbol: "alarm", key: Folds.snoozed, items: sections.snoozed, folds: folds
           ) {
             row($0, status: $0.snoozed.map(ConversationRowLabel.snoozed), icon: "alarm")
           }
         }
 
-        if archived > 0 {
-          ArchivedRow(count: archived)
-            .tag(Self.archivedTag)
-            .cardRow(first: !snoozedOpen, last: true, chosen: picked.contains(Self.archivedTag))
-            .opensConversationRow(Self.archivedTag)
-        }
+        if dashboard.archivedCount > 0 { ArchivedSection(count: dashboard.archivedCount) }
       }
     }
     .ringRefreshable { await app.refresh() }
@@ -128,12 +119,8 @@ struct ChatsView: View {
     return open == 1 ? "1 open" : "\(open) open"
   }
 
-  private static let archivedTag = "archived"
-
-  private func showArchived() { app.path.append(.archived) }
-
   private var opens: [String: () -> Void] {
-    var opens: [String: () -> Void] = [Self.archivedTag: showArchived]
+    var opens: [String: () -> Void] = [:]
 
     for now in linkedShown {
       for item in linked(now) {
@@ -167,21 +154,38 @@ struct ChatsView: View {
   }
 }
 
-private struct ArchivedRow: View {
+/// Archived chats fold open in place under the others, a page at a time, as in the sidebar and on the web.
+private struct ArchivedSection: View {
+  @Environment(AppModel.self) private var app
+  @AppStorage("sidebar.archived.open") private var open = false
   let count: Int
 
+  private var archived: Pages<ArchivedPage> { app.queries[ChatsService.archivedPages()] }
+
   var body: some View {
-    HStack(spacing: 14) {
-      Image(systemName: "archivebox").font(.system(size: 16)).foregroundStyle(Palette.dim)
-        .frame(width: ConversationRowLabel.iconWidth)
-      RowTitle(title: "Archived", detail: count == 1 ? "1 conversation" : "\(count) conversations")
-      Spacer(minLength: Space.md)
-      Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(Palette.dim)
+    let items = open ? archived.items : []
+
+    GroupHeader(
+      title: "Archived", count: count, closed: !open, fold: { withAnimation(.snappy) { open.toggle() } },
+      icon: { Image(systemName: "archivebox").font(.system(size: 15)) }
+    )
+    .cardHeader(open: open && !items.isEmpty)
+    .task(id: open) { if open { await archived.watch() } }
+
+    if open {
+      CardRows(items: items, continues: !archived.ended || archived.problem != nil) { item in
+        ConversationCardRow(item: item) { ArchivedItemLabel(item: item) }
+      }
+
+      if !items.isEmpty, !archived.ended || archived.problem != nil {
+        ArchivedMoreRow(
+          fetching: archived.fetching, problem: archived.problem, ended: archived.ended,
+          more: { Task { await archived.more() } }
+        )
+        .selectionDisabled()
+        .cardRow(last: true)
+      }
     }
-    .frame(maxWidth: .infinity, minHeight: ConversationRowLabel.height, alignment: .leading)
-    .contentShape(.rect)
-    .accessibilityElement(children: .combine)
-    .accessibilityHint("Opens the archive")
   }
 }
 
@@ -238,38 +242,87 @@ private struct OtherVisorSection: View {
 
 struct ArchivedView: View {
   @Environment(AppModel.self) private var app
-  private var archived: Cached<[Ticket]> { app.queries[ChatsService.archived()] }
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var picked: Set<String> = []
   @State private var query = ""
 
+  private var trimmed: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+  private var archived: Pages<ArchivedPage> {
+    app.queries[ChatsService.archivedPages(matching: trimmed.isEmpty ? nil : trimmed)]
+  }
+
   var body: some View {
-    let all = archived.value ?? []
-    let items = query.isEmpty ? all : all.filter { Self.matches($0, query) }
+    let items = archived.items
 
     ConversationListPage(list: .archived, shown: items, picked: $picked) {
       CardRows(items: items, headed: false) { item in
         ConversationCardRow(item: item) { ArchivedItemLabel(item: item) }
+          .onAppear {
+            if archived.shouldLoadMore(at: item, in: items) { Task { await archived.more() } }
+          }
+      }
+
+      if !items.isEmpty, !archived.ended || archived.problem != nil {
+        ArchivedMoreRow(
+          fetching: archived.fetching, problem: archived.problem, ended: archived.ended,
+          more: { Task { await archived.more() } }
+        )
+        .selectionDisabled()
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
       }
     }
+    .ringRefreshable { await archived.reload() }
     .pageTitle(
-      "Archived", subtitle: archived.value.map { $0.count == 1 ? "1 conversation" : "\($0.count) conversations" }
+      "Archived", subtitle: archived.total.map { $0 == 1 ? "1 conversation" : "\($0) conversations" }
     )
     .overlay {
-      if !all.isEmpty, items.isEmpty {
-        ContentUnavailableView.search(text: query)
+      if !trimmed.isEmpty, !archived.loading, items.isEmpty {
+        ContentUnavailableView.search(text: trimmed)
       } else {
         ResourceStatus(resource: archived, failure: "Couldn't load", ghosted: true)
       }
     }
-    .task { await archived.watch() }
+    .task(id: trimmed) {
+      if !trimmed.isEmpty { try? await Task.sleep(for: .milliseconds(150)) }
+
+      guard !Task.isCancelled else { return }
+
+      await archived.watch()
+    }
     .pageTools {
       PageTool { DeskSearchField(prompt: "Search archived", text: $query) }
     }
   }
+}
 
-  private static func matches(_ item: Ticket, _ query: String) -> Bool {
-    item.summary.localizedStandardContains(query) || item.shownKey?.localizedStandardContains(query) == true
+private struct ArchivedMoreRow: View {
+  let fetching: Bool
+  let problem: String?
+  let ended: Bool
+  let more: () -> Void
+
+  var body: some View {
+    HStack {
+      Spacer()
+
+      if fetching {
+        ProgressView().controlSize(.small)
+      } else if let problem {
+        VStack(spacing: Space.xs) {
+          Text(problem).font(.system(size: 12.5)).foregroundStyle(Palette.muted)
+          Button("Try again", action: more).buttonStyle(BoardButtonStyle())
+        }
+      } else if !ended {
+        Button("Show more", action: more)
+          .buttonStyle(BoardButtonStyle())
+          .onAppear(perform: more)
+      }
+
+      Spacer()
+    }
+    .padding(.vertical, Space.sm)
   }
 }
 

@@ -395,3 +395,58 @@ private func history(_ commits: Commits) -> PagedQuery<CommitPage> {
   #expect(afterCell.value == 3)
   afterHold.cancel()
 }
+
+@MainActor
+@Test func failedMutationRollsBackPagedQueryOptimisticUpdate() async throws {
+  let commits = Commits()
+  let queries = store(Clock())
+  let query = history(commits)
+  let pages = queries[query]
+
+  await pages.load()
+  await pages.more()
+  #expect(pages.pages.flatMap(\.rows) == [0, 1, 2, 3])
+
+  let mutation = Mutation<Void> { _ in
+    throw VisorError(status: 500, message: "Server failed.")
+  }.editing { store in
+    store.update(query) { pages in
+      pages = pages.map { CommitPage(rows: $0.rows.filter { $0 != 2 }, next: $0.next) }
+    }
+    #expect(store[query].pages.flatMap(\.rows) == [0, 1, 3])
+  }
+
+  await #expect(throws: VisorError.self) { try await queries.mutate(mutation) }
+  #expect(pages.pages.flatMap(\.rows) == [0, 1, 2, 3])
+}
+
+@MainActor
+@Test func archivedPagesDeduplicateAndPrefetchNearEnd() async throws {
+  let tickets = try (0..<15).map { try demoTicket(["key": "ARCH-\($0)"]) }
+  let query = PagedQuery<ArchivedPage>(QueryKey("chats", "archived", "pages", "test"), next: \.next) { _, cursor in
+    if cursor == nil {
+      return ArchivedPage(items: Array(tickets[0..<12]), total: 15, next: "page-2")
+    }
+
+    return ArchivedPage(items: Array(tickets[10..<15]), total: 15, next: nil)
+  }
+  let queries = store(Clock())
+  let pages = queries[query]
+
+  await pages.load()
+
+  let firstItems = pages.items
+
+  #expect(firstItems.count == 12)
+  #expect(pages.total == 15)
+  #expect(!pages.shouldLoadMore(at: firstItems[0], in: firstItems))
+  #expect(pages.shouldLoadMore(at: firstItems[11], in: firstItems))
+
+  await pages.more()
+
+  let allItems = pages.items
+
+  #expect(allItems.map(\.key) == tickets.map(\.key))
+  #expect(pages.ended)
+  #expect(!pages.shouldLoadMore(at: allItems[14], in: allItems))
+}

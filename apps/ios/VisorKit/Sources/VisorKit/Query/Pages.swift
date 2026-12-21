@@ -101,7 +101,38 @@ public final class Pages<Page: Sendable>: StoredQuery {
   func invalidate() {
     invalid = true
 
+    if running != nil {
+      generation += 1
+      running = nil
+      fetching = false
+    }
+
     if watched { Task { await revalidate(force: true) } }
+  }
+
+  func set(_ pages: [Page]) {
+    generation += 1
+    running = nil
+    fetching = false
+    self.pages = pages
+    updated = store?.now()
+    problem = nil
+    invalid = false
+  }
+
+  func snapshot() -> @MainActor () -> Void {
+    let pages = pages
+    let updated = updated
+
+    return { [weak self] in
+      guard let self else { return }
+
+      generation += 1
+      running = nil
+      fetching = false
+      self.pages = pages
+      self.updated = updated
+    }
   }
 
   func clear() {
