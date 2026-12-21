@@ -171,7 +171,7 @@ struct GitHistoryRow: View {
         .opacity(row.dim ? 0.45 : 1)
 
       VStack(alignment: .leading, spacing: 4) {
-        Text(row.subject).font(.subheadline).foregroundStyle(Palette.text).lineLimit(1)
+        Text(row.subject).font(HistoryRowFont.subject).foregroundStyle(Palette.text).lineLimit(1)
 
         #if os(macOS)
           ViewThatFits(in: .horizontal) {
@@ -203,7 +203,7 @@ struct GitHistoryRow: View {
         Text("+\(pills.count - shown)").font(.mono(10)).foregroundStyle(Palette.dim)
       }
       GitAuthorAvatar(author: row.author, size: 16)
-      Text(byline).font(.caption).foregroundStyle(Palette.muted).lineLimit(1).layoutPriority(1)
+      Text(byline).font(HistoryRowFont.byline).foregroundStyle(Palette.muted).lineLimit(1).layoutPriority(1)
     }
   }
 
@@ -344,4 +344,16 @@ enum DrawerSlideGate {
   static func remove(_ id: UUID) {
     onSettled[id] = nil
   }
+}
+
+// oxlint-disable-next-line visor/comments -- macOS text styles run about 4 pt smaller than iOS ones
+/// The web's history row: 14 px subjects and 12 px bylines; the phone keeps its text styles.
+private enum HistoryRowFont {
+  #if os(macOS)
+    static let subject = Font.system(size: 14)
+    static let byline = Font.system(size: 12)
+  #else
+    static let subject = Font.subheadline
+    static let byline = Font.caption
+  #endif
 }
