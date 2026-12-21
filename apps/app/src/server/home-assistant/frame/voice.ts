@@ -1,4 +1,5 @@
 import type { FrameVoice } from '@visor/shared/frame/frame';
+import * as z from 'zod/mini';
 
 import type { HomeAssistantLive, LiveChange } from '../live';
 import { entityName } from './entity';
@@ -15,7 +16,27 @@ const PHASES: Partial<Record<string, FrameVoice['phase']>> = {
 const HEARD_LIMIT = 1000;
 const REPLY_LIMIT = 2000;
 
-export type VoiceExchange = { heard: string; reply?: string };
+export type VoiceExchange = { heard?: string; reply?: string };
+
+const AnnounceSchema = z.object({
+  data: z.object({
+    domain: z.literal('assist_satellite'),
+    service: z.literal('announce'),
+    service_data: z.catch(z.object({ message: z.optional(z.string()) }), {}),
+  }),
+});
+
+const followAnnouncements = (
+  live: Pick<HomeAssistantLive, 'attach'>,
+  announced: (message: string | undefined) => void,
+) =>
+  live.attach((socket) =>
+    socket.subscribe({ type: 'subscribe_events', event_type: 'call_service' }, (event) => {
+      const call = z.safeParse(AnnounceSchema, event);
+
+      if (call.success) announced(call.data.data.service_data.message);
+    }),
+  );
 
 const activeSatellite = (live: Pick<HomeAssistantLive, 'entities'>) => {
   let active: { id: string; phase: FrameVoice['phase']; name: string; at: number } | undefined;
@@ -51,7 +72,7 @@ const voiceSnapshot = (
   return {
     phase: active?.phase ?? 'idle',
     ...(active ? { satellite: active.name } : {}),
-    ...(exchange ? { heard: exchange.heard.slice(0, HEARD_LIMIT) } : {}),
+    ...(exchange?.heard ? { heard: exchange.heard.slice(0, HEARD_LIMIT) } : {}),
     ...(exchange?.reply ? { reply: exchange.reply.slice(0, REPLY_LIMIT) } : {}),
     at: new Date(at).toISOString(),
   };
@@ -88,6 +109,11 @@ export const createFrameVoice = ({ live }: { live: HomeAssistantLive }) => {
 
   const watch = createWatch({ live, changed, read: () => ({ ...snapshot(), at: undefined }) });
 
+  const detach = followAnnouncements(live, (message) => {
+    exchange = message ? { reply: message } : undefined;
+    announce();
+  });
+
   return {
     snapshot,
     subscribe: watch.subscribe,
@@ -99,6 +125,9 @@ export const createFrameVoice = ({ live }: { live: HomeAssistantLive }) => {
       exchange = next;
       announce();
     },
-    close: watch.close,
+    close: () => {
+      detach();
+      watch.close();
+    },
   };
 };

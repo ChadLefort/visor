@@ -16,7 +16,19 @@ afterEach(async () => {
 });
 
 const fixture = async () => {
+  let announcements: ((event: unknown) => void) | undefined;
+
   const home = startFakeHome({
+    commands: (message, reply) => {
+      if (message.type !== 'subscribe_events' || message.event_type !== 'call_service') {
+        return false;
+      }
+
+      reply({ id: message.id, type: 'result', success: true, result: null });
+      announcements = (event) => reply({ id: message.id, type: 'event', event });
+
+      return true;
+    },
     states: {
       'assist_satellite.kitchen': { s: 'idle', a: { friendly_name: 'Kitchen Voice' }, lc: 1 },
       'assist_satellite.office': { s: 'idle', a: { friendly_name: 'Office Voice' }, lc: 1 },
@@ -40,7 +52,15 @@ const fixture = async () => {
   );
   await eventually(() => live.connected());
 
-  return { home, live, voice, heard: () => heard };
+  await eventually(() => announcements !== undefined);
+
+  const announce = (service_data: Record<string, unknown>) =>
+    announcements?.({
+      event_type: 'call_service',
+      data: { domain: 'assist_satellite', service: 'announce', service_data },
+    });
+
+  return { home, live, voice, heard: () => heard, announce };
 };
 
 test("satellite states become the frame's phases, naming the busy satellite", async () => {
@@ -121,4 +141,20 @@ test('the frame starts the first idle satellite, by id, and none while all are b
     ),
   ).toEqual({ id: 'assist_satellite.office', name: 'office voice' });
   expect(idleSatellite(entities({ 'assist_satellite.kitchen': 'responding' }))).toBeUndefined();
+});
+
+test("an announcement shows its own words, not the last request's", async () => {
+  const { home, voice, announce } = await fixture();
+
+  voice.exchange({ heard: 'Turn on the office lights', reply: 'The office lights are on.' });
+  announce({ message: 'Garbage goes out tomorrow.', entity_id: 'assist_satellite.kitchen' });
+  home.change('assist_satellite.kitchen', 'responding');
+  await eventually(() => voice.snapshot().phase === 'speaking');
+
+  expect(voice.snapshot().heard).toBeUndefined();
+  expect(voice.snapshot().reply).toBe('Garbage goes out tomorrow.');
+
+  announce({ media_id: 'media-source://tts/chime' });
+  await eventually(() => voice.snapshot().reply === undefined);
+  expect(voice.snapshot().heard).toBeUndefined();
 });
