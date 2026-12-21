@@ -78,8 +78,6 @@ struct SidebarSearchField: View {
         }
         .accessibilityLabel(scope.prompt)
 
-      if let vimMode { VimModeBadge(mode: vimMode, pending: TextVim.shared.pending) }
-
       if !search.query.isEmpty {
         Button("Clear search", systemImage: "xmark.circle.fill") { search.query = "" }
           .labelStyle(.iconOnly)

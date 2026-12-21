@@ -92,7 +92,9 @@ final class VimWindowOverlay: NSView {
       let mode = TextVim.shared.mode
       let radius = min(CGFloat(VimFocusRing.shared.defaultRadius), rect.height / 2)
 
-      update(Drawing(ring: rect, ringColor: mode.ringColor, radius: radius, badge: (mode, TextVim.shared.pending)))
+      let badge = container is NSTextField ? nil : (mode: mode, pending: TextVim.shared.pending)
+
+      update(Drawing(ring: rect, ringColor: mode.ringColor, radius: radius, badge: badge))
       return
     }
 

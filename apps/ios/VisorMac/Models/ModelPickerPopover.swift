@@ -166,10 +166,6 @@ struct ModelPopover: View {
         .foregroundStyle(Palette.text)
         .focused($searchFocused)
 
-      if let vimMode {
-        VimModeBadge(mode: vimMode, pending: TextVim.shared.pending)
-      }
-
       if !query.isEmpty {
         Button("Clear model search", systemImage: "xmark.circle.fill") { query = "" }
           .labelStyle(.iconOnly)

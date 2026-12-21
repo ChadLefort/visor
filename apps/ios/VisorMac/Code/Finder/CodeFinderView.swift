@@ -147,8 +147,6 @@ struct CodeFinderView: View {
         .font(.mono(12))
         .monospacedDigit()
         .foregroundStyle(Palette.dim)
-
-      if let vimMode { VimModeBadge(mode: vimMode, pending: TextVim.shared.pending) }
     }
     .padding(.horizontal, Space.md)
     .frame(height: 50)

@@ -124,8 +124,6 @@ struct CommandPalette: View {
         }
         .foregroundStyle(Palette.text)
         .accessibilityAddTraits(.isSearchField)
-
-      if let vimMode { VimModeBadge(mode: vimMode, pending: TextVim.shared.pending) }
     }
     .padding(.horizontal, Space.md)
     .frame(height: 56)

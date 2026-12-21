@@ -48,8 +48,6 @@ struct TodoCapture: View {
 
       TextField("What needs doing?", text: $text).textFieldStyle(.plain).font(.system(size: 16)).focused($focused)
 
-      if let vimMode { VimModeBadge(mode: vimMode, pending: TextVim.shared.pending) }
-
       if withLinks {
         ForEach(linked) { choice in
           Button {

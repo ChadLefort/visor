@@ -237,8 +237,6 @@ struct DeskSearchField: View {
       Image(systemName: "magnifyingglass").font(.system(size: 12.5)).foregroundStyle(Palette.dim)
       TextField(prompt, text: $text).fieldText().focused($focused)
 
-      if let vimMode { VimModeBadge(mode: vimMode, pending: TextVim.shared.pending) }
-
       if !text.isEmpty {
         Button("Clear", systemImage: "xmark.circle.fill") { text = "" }
           .labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(Palette.dim)

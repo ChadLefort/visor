@@ -28,8 +28,6 @@ struct TodoDrawer: View {
             .foregroundStyle(draft.todo.done ? Palette.dim : Palette.text)
             .lineLimit(1...3)
             .focused($titleFocused)
-
-          if let vimMode { VimModeBadge(mode: vimMode, pending: TextVim.shared.pending) }
         }
         .padding(.horizontal, Space.xs)
         .padding(.vertical, Space.xxs)

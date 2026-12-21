@@ -62,8 +62,6 @@ struct PopoverSearchField: View {
       Image(systemName: "magnifyingglass").font(.system(size: 12.5)).foregroundStyle(Palette.dim)
       TextField(prompt, text: $text).fieldText().focused($typing)
 
-      if let vimMode { VimModeBadge(mode: vimMode, pending: TextVim.shared.pending) }
-
       if !text.isEmpty {
         Button("Clear", systemImage: "xmark.circle.fill") { text = "" }
           .labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(Palette.dim)
@@ -390,7 +388,7 @@ private struct ClickClosesPopover: ViewModifier {
       if gate.shouldCancelReopen(
         shown: shown,
         event: kind,
-        eventNumber: event?.eventNumber ?? 0,
+        eventNumber: kind == .other ? 0 : (event?.eventNumber ?? 0),
         timestamp: event?.timestamp ?? 0,
         doubleClickInterval: NSEvent.doubleClickInterval
       ) {

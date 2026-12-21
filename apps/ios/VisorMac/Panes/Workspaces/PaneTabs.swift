@@ -129,7 +129,6 @@ private struct PaneTab: View {
 
       if editing {
         PaneTabName(workspace: workspace, typing: $typing)
-        VimFieldBadge(focused: active)
       } else if !compact {
         Text(name).frame(maxWidth: 160, alignment: .leading)
 

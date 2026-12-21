@@ -28,7 +28,7 @@ extension View {
   }
 
   func vimFieldChrome<S: InsettableShape>(
-    focused: Bool, in shape: S, multiline: Bool = false, badge: Alignment? = .trailing, onLeave: (() -> Void)? = nil
+    focused: Bool, in shape: S, multiline: Bool = false, badge: Alignment? = nil, onLeave: (() -> Void)? = nil
   ) -> some View {
     modifier(VimFieldChrome(focused: focused, shape: shape, multiline: multiline, badge: badge, onLeave: onLeave))
   }
@@ -111,7 +111,7 @@ struct BoardField: ViewModifier {
         .font(FieldLook.font(mono: mono))
         .focused($focused)
 
-      VimFieldBadge(focused: focused)
+      if multiline { VimFieldBadge(focused: focused) }
     }
     .padding(.horizontal, FieldLook.inset)
     .padding(.vertical, Space.xs)
