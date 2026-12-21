@@ -1,5 +1,5 @@
 import { VM_ACTIONS, VmCreateSchema } from '@visor/shared/vms/vm-protocol';
-import type { Vm, VmAction } from '@visor/shared/vms/vm-protocol';
+import type { Vm, VmAction, VmDesktop } from '@visor/shared/vms/vm-protocol';
 import { Hono } from 'hono';
 import * as z from 'zod';
 import type * as zm from 'zod/mini';
@@ -14,6 +14,7 @@ export type Vms = {
   list: () => Promise<Vm[]>;
   create: (input: zm.infer<typeof VmCreateSchema>) => Promise<Vm>;
   act: (action: VmAction, folder: string) => ReturnType<typeof actOnVm>;
+  desktop: (folder: string) => Promise<VmDesktop>;
 };
 
 const signedIn = stillSignedIn('Sign in to manage VMs.');
@@ -35,6 +36,12 @@ export const createVmRoutes = (vms: Vms) =>
       }),
       signedIn,
       async (c) => c.json(await vms.create(c.req.valid('json')), 201),
+    )
+    .post(
+      '/desktop',
+      jsonBody(FolderSchema, { message: "Name the VM's folder." }),
+      signedIn,
+      async (c) => c.json(await vms.desktop(c.req.valid('json').folder)),
     )
     .post(
       '/:action',

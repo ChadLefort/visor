@@ -13,6 +13,7 @@ export const VmSchema = z.object({
   clone: z.boolean(),
   network: z.string(),
   image: z.string(),
+  desktop: z.boolean(),
 });
 
 export type Vm = z.infer<typeof VmSchema>;
@@ -30,6 +31,7 @@ export const VmRequests = {
   rebuild: z.object({ folder: absolute }),
   remove: z.object({ folder: absolute }),
   fetch: z.object({ folder: absolute }),
+  desktop: z.object({ folder: absolute }),
   exec: z.object({
     folder: absolute,
     cwd: absolute,
@@ -39,6 +41,14 @@ export const VmRequests = {
     detached: z._default(z.boolean(), false),
   }),
 };
+
+export const VmDesktopSchema = z.object({
+  host: z.literal('127.0.0.1'),
+  port: z.int().check(z.minimum(1), z.maximum(65_535)),
+  password: z.string(),
+});
+
+export type VmDesktop = z.infer<typeof VmDesktopSchema>;
 
 export const VmCreateSchema = z.object({
   name: z.string().check(z.regex(/^[a-z0-9][a-z0-9-]{0,39}$/)),
@@ -65,5 +75,6 @@ export const VmResults = {
     ),
     branches: z.array(z.object({ name: z.string(), repos: z.array(z.string()) })),
   }),
+  desktop: VmDesktopSchema,
   exec: z.int().check(z.minimum(0), z.maximum(255)),
 };

@@ -13,6 +13,7 @@ const initialVms = (home: string): Vm[] => [
     clone: true,
     network: 'allowlist',
     image: 'devvm-ubuntu:24.04',
+    desktop: true,
   },
   {
     name: 'chamber-api-vm',
@@ -21,6 +22,7 @@ const initialVms = (home: string): Vm[] => [
     clone: false,
     network: 'internet',
     image: 'devvm-ubuntu:24.04',
+    desktop: false,
   },
   {
     name: 'portal-sandbox',
@@ -29,6 +31,7 @@ const initialVms = (home: string): Vm[] => [
     clone: false,
     network: 'none',
     image: 'devvm-debian:12',
+    desktop: false,
   },
 ];
 
@@ -58,11 +61,19 @@ export const createDemoVms = (home: string): Vms => {
         clone: false,
         network,
         image: 'devvm-ubuntu:24.04',
+        desktop: false,
       };
 
       items.push(created);
 
       return { ...created };
+    },
+    desktop: async (folder) => {
+      const vm = find(folder);
+
+      if (!vm.desktop) throw new RequestError('invalid-request', `${vm.name} has no desktop.`);
+
+      return { host: '127.0.0.1' as const, port: 5901, password: 'demopass' };
     },
     act: async (action: VmAction, folder: string) => {
       const vm = find(folder);

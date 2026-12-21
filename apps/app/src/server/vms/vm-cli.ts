@@ -17,6 +17,14 @@ const ReplySchema = z.discriminatedUnion('ok', [
 const CREATE_TIMEOUT_MS = 40 * 60_000;
 const TIMEOUT_MS = 2 * 60_000;
 
+const parseReply = (stdout: string) => {
+  const reply = ReplySchema.parse(JSON.parse(stdout.trim().split('\n').at(-1) || '{}'));
+
+  if (!reply.ok) throw new RequestError('invalid-request', reply.error);
+
+  return reply.result;
+};
+
 const call = async (command: VmCommand, input: object, timeout = TIMEOUT_MS) => {
   const { stdout } = await capture([cliExecutable(), 'vm', command], {
     env: { ...process.env, ...BACKEND_ONLY_ENVIRONMENT },
@@ -24,11 +32,7 @@ const call = async (command: VmCommand, input: object, timeout = TIMEOUT_MS) => 
     signal: AbortSignal.timeout(timeout),
   });
 
-  const reply = ReplySchema.parse(JSON.parse(stdout.trim().split('\n').at(-1) || '{}'));
-
-  if (!reply.ok) throw new RequestError('invalid-request', reply.error);
-
-  return reply.result;
+  return parseReply(stdout);
 };
 
 export const listVms = async () => VmResults.list.parse(await call('list', {}));
@@ -62,3 +66,48 @@ export const vmsAvailable = () =>
     () => true,
     () => false,
   );
+
+// oxlint-disable-next-line visor/comments -- devvm desktop starts a stopped VM and its desktop first
+// Opening a desktop can start the VM and its desktop first.
+const DESKTOP_TIMEOUT_MS = 5 * 60_000;
+
+const firstLine = async (stream: ReadableStream<Uint8Array>) => {
+  const reader = stream.getReader();
+  const decoder = new TextDecoder();
+  let text = '';
+
+  while (!text.includes('\n')) {
+    const { done, value } = await reader.read();
+
+    if (done) break;
+
+    text += decoder.decode(value, { stream: true });
+  }
+
+  reader.releaseLock();
+
+  return text;
+};
+
+export const startDesktop = async (folder: string) => {
+  const child = Bun.spawn([cliExecutable(), 'vm', 'desktop', JSON.stringify({ folder })], {
+    env: { ...process.env, ...BACKEND_ONLY_ENVIRONMENT },
+    stdin: 'pipe',
+    stdout: 'pipe',
+    stderr: 'ignore',
+  });
+
+  const timer = setTimeout(() => child.kill(), DESKTOP_TIMEOUT_MS);
+
+  try {
+    const desktop = VmResults.desktop.parse(parseReply(await firstLine(child.stdout)));
+
+    return { desktop, exited: child.exited, stop: () => child.kill() };
+  } catch (error) {
+    child.kill();
+
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+};

@@ -11,6 +11,7 @@ import {
   rebuildVm,
   removeVm,
   restartVm,
+  serveDesktop,
   startVm,
   stopVm,
   vmExec,
@@ -37,6 +38,8 @@ const runVmCommand = async (command: VmCommand, input: unknown) => {
       return removeVm(VmRequests.remove.parse(input).folder);
     case 'fetch':
       return fetchClone(VmRequests.fetch.parse(input).folder);
+    case 'desktop':
+      throw new Error('A desktop serves until it stops, so it has no single result.');
     case 'exec': {
       const { folder, cwd, argv, detached } = VmRequests.exec.parse(input);
 
@@ -49,13 +52,21 @@ export const runVm = async (args: string[]) => {
   const command = args[0] === undefined ? undefined : ownKey(VmRequests, args[0]);
 
   try {
-    const inline = command === 'exec' && args.length === 2 ? args[1] : undefined;
+    const inline =
+      (command === 'exec' || command === 'desktop') && args.length === 2 ? args[1] : undefined;
 
     if (!command || (args.length !== 1 && inline === undefined)) {
       throw new Error(`Usage: vm <${Object.keys(VmRequests).join('|')}>`);
     }
 
     const input = inline === undefined ? await readJsonInput() : (JSON.parse(inline) as unknown);
+
+    if (command === 'desktop') {
+      return await serveDesktop(VmRequests.desktop.parse(input).folder, (desktop) => {
+        process.stdout.write(`${JSON.stringify({ ok: true, result: desktop })}\n`);
+      });
+    }
+
     const result = VmResults[command].parse(await runVmCommand(command, input));
 
     if (command === 'exec') return Number(result);

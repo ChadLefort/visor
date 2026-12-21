@@ -19,7 +19,16 @@ afterEach(() => rm(folder, { recursive: true, force: true }));
 const listing = (status = 'Running') =>
   JSON.stringify({
     version: 1,
-    vms: [{ name: 'devvm-vm-1a2b', folder, status, git: 'clone', net: 'allowlist', image: 'base' }],
+    vms: [
+      {
+        name: 'devvm-vm-1a2b',
+        folder,
+        status,
+        git: 'clone',
+        net: 'allowlist',
+        image: 'docker+desktop',
+      },
+    ],
   });
 
 let printed = '';
@@ -52,7 +61,7 @@ const fakeVm = (status?: string) =>
     return { stdout: '', exitCode: result.exitCode ?? 2 };
   });
 
-it('lists VMs by the folder each mounts', async () => {
+it('lists VMs by the folder each mounts, with a desktop when their image has its layer', async () => {
   const run = fakeVm('Stopped');
 
   expect(await listVms(run)).toEqual([
@@ -62,7 +71,8 @@ it('lists VMs by the folder each mounts', async () => {
       running: false,
       clone: true,
       network: 'allowlist',
-      image: 'base',
+      image: 'docker+desktop',
+      desktop: true,
     },
   ]);
 });
