@@ -263,7 +263,7 @@ private struct ModelMenu: View {
         current: picked,
         selectedReference: selection,
         pick: { selection = ModelReference($0) },
-        unset: ModelUnset(name: none, detail: nil, chosen: selection == nil) { selection = nil },
+        unset: ModelUnset(name: none, chosen: selection == nil) { selection = nil },
         showsManageLink: false
       )
     }

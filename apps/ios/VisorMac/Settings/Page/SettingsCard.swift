@@ -1,7 +1,6 @@
 import SwiftUI
 
 enum SettingsCard {
-  static let radius = CardLook.radius
   static let sides = Space.xl
   static let rowHeight: CGFloat = 64
   static let gap: CGFloat = 28

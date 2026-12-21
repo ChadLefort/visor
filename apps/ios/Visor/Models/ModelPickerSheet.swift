@@ -63,7 +63,6 @@ struct ModelPickerSheet: View {
         unset: useDefault.map { use in
           ModelUnset(
             name: unsetName ?? "Use default model",
-            detail: unsetName == nil ? app.catalog.defaultModel?.shortName : nil,
             chosen: selectedReference == nil
           ) {
             use()

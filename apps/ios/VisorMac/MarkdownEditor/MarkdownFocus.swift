@@ -45,6 +45,7 @@ private struct MarkdownWritingSurface: View {
   /// The surface keeps its own copy, so Write and Preview always show the same text; each edit is passed back.
   @State private var draft = ""
   @State private var previewing = false
+  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var selection: TextSelection?
   @FocusState private var typing: Bool
 

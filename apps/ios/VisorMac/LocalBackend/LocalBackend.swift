@@ -10,8 +10,6 @@ final class LocalBackendState {
 
   var phase: LocalBackendPhase { lifecycle.phase }
   var starting: Bool { lifecycle.isStarting }
-  var restarting: Bool { lifecycle.isRestarting }
-  var stopping: Bool { lifecycle.isStopping }
   var stopped: Bool { lifecycle.isStopped }
   var busy: Bool { lifecycle.isBusy }
   var failure: LocalBackendFailure? { lifecycle.failure }

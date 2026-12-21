@@ -297,13 +297,7 @@ extension DeskSection where Accessory == EmptyView {
 }
 
 enum DeskColumns {
-  static let aside: CGFloat = 340
-  static let wideAside: CGFloat = 440
-
-  static func aside(in width: CGFloat) -> CGFloat { min(max(width / 4, aside), wideAside) }
   static let main: CGFloat = 560
-
-  static func fit(_ pane: CGFloat) -> Bool { pane >= aside + main }
 }
 
 struct DeskSegments<Value: Hashable>: View {

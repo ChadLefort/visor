@@ -2,7 +2,6 @@ import SwiftUI
 import VisorKit
 
 struct SidebarView: View {
-  @Environment(AppModel.self) private var app
   @Environment(DrawerWidths.self) private var drawers
   @State private var search = SidebarSearch()
 

@@ -25,12 +25,6 @@
       try? await Task.sleep(for: .milliseconds(350))
     }
 
-    func click(_ rect: CGRect, in view: NSView) async {
-      let frame = view.convert(rect, to: nil)
-
-      await click(at: CGPoint(x: frame.midX, y: frame.midY))
-    }
-
     func press(_ key: String, _ modifiers: NSEvent.ModifierFlags = []) async {
       guard let code = Self.codes[key.lowercased()] else { return }
 

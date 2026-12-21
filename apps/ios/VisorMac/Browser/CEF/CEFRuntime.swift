@@ -65,7 +65,6 @@ final class CEFRuntime {
   private var fnGoBack: VoidTabFn?
   private var fnGoForward: VoidTabFn?
   private var fnReload: VoidTabFn?
-  private var fnStopLoad: VoidTabFn?
   private var fnCloseBrowser: VoidTabFn?
   private var fnDestroyTab: VoidTabFn?
   private var fnGetURL: GetURLFn?
@@ -213,7 +212,6 @@ final class CEFRuntime {
   func goBack(_ tab: UnsafeMutableRawPointer?) { fnGoBack?(tab) }
   func goForward(_ tab: UnsafeMutableRawPointer?) { fnGoForward?(tab) }
   func reload(_ tab: UnsafeMutableRawPointer?) { fnReload?(tab) }
-  func stopLoad(_ tab: UnsafeMutableRawPointer?) { fnStopLoad?(tab) }
   func closeBrowser(_ tab: UnsafeMutableRawPointer?) { fnCloseBrowser?(tab) }
   func destroyTab(_ tab: UnsafeMutableRawPointer?) { fnDestroyTab?(tab) }
 
@@ -266,7 +264,6 @@ final class CEFRuntime {
     fnGoBack = loadSymbol(handle, "visor_cef_go_back")
     fnGoForward = loadSymbol(handle, "visor_cef_go_forward")
     fnReload = loadSymbol(handle, "visor_cef_reload")
-    fnStopLoad = loadSymbol(handle, "visor_cef_stop_load")
     fnCloseBrowser = loadSymbol(handle, "visor_cef_close_browser")
     fnDestroyTab = loadSymbol(handle, "visor_cef_destroy_tab")
     fnGetURL = loadSymbol(handle, "visor_cef_get_url")

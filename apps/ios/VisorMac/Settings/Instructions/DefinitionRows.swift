@@ -12,12 +12,6 @@ extension DefinitionKind {
       : "Front matter with a bestOfN block between --- lines, then the shared task."
   }
 
-  var about: String {
-    self == .subagent
-      ? "A helper with its own prompt and model. Agents hand it work when its description fits."
-      : "Gives one task to several agents at once and keeps the best answer."
-  }
-
   var mention: String {
     self == .subagent
       ? "Conversations mention it by this name." : "Conversations mention it as @council: and this name."

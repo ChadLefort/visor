@@ -62,8 +62,6 @@ final class ReviewDiff {
     currentHunk = nil
   }
 
-  var viewedCount: Int { files.count(where: isViewed) }
-
   func isViewed(_ file: PatchFile) -> Bool {
     viewedSet.contains(ViewedFiles.fingerprint(file))
   }

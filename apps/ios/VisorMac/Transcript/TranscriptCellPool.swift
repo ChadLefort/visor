@@ -2,8 +2,6 @@ import AppKit
 import SwiftUI
 
 protocol TranscriptCellManaging: AnyObject {
-  var activeCount: Int { get }
-  var parkedCount: Int { get }
   func hasActive(_ id: String) -> Bool
   func view(for id: String) -> NSView?
   func bind(
@@ -63,13 +61,11 @@ final class TranscriptCellPool<Cell: View>: TranscriptCellManaging {
   var render: (String) -> Cell?
   private var active: [String: CellHost] = [:]
   private var parked: [String: [CellHost]] = [:]
-  private(set) var parkedCount = 0
+  private var parkedCount = 0
 
   init(render: @escaping (String) -> Cell?) {
     self.render = render
   }
-
-  var activeCount: Int { active.count }
 
   func hasActive(_ id: String) -> Bool { active[id] != nil }
 

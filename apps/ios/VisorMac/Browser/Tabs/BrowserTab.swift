@@ -92,7 +92,6 @@ final class BrowserTab: Identifiable {
     problem = nil
     CEFRuntime.shared.reload(cefHandle)
   }
-  func stop() { CEFRuntime.shared.stopLoad(cefHandle) }
 
   func reparent() {
     guard let cefHandle else { return }

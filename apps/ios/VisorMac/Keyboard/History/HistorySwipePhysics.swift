@@ -154,8 +154,6 @@ struct HistorySwipeVelocity {
   private static let maxSpeed: CGFloat = 6000
   private var samples: [Sample] = []
 
-  mutating func reset() { samples.removeAll(keepingCapacity: true) }
-
   mutating func record(delta: CGFloat, at time: Double) {
     samples.append(Sample(time: time, delta: delta))
     let cutoff = time - Self.window
@@ -188,8 +186,6 @@ struct HistorySwipeVelocity {
 
 struct HistorySwipeArm {
   private(set) var armed = false
-
-  mutating func reset() { armed = false }
 
   mutating func update(travel: CGFloat, width: CGFloat, canNavigate: Bool) -> Bool {
     guard canNavigate, width > 0 else {

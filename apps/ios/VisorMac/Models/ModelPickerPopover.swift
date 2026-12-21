@@ -9,7 +9,6 @@ enum ModelPickerContext {
 
 struct ModelUnset {
   let name: String
-  let detail: String?
   let chosen: Bool
   let pick: () -> Void
 }
