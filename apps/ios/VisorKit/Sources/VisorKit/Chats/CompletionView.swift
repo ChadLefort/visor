@@ -10,13 +10,20 @@ public struct CompletionView: Decodable, Sendable, Hashable {
 
 extension ChatsService {
   public static func markSeen(_ key: String, completion: String) -> Mutation<CompletionView> {
-    Mutation { try await $0.markSeen(key, completion: completion) }
-      .settling { store, view in
-        let item = store[dashboard].value?.conversation(view.key)
+    Mutation {
+      let view = try await $0.markSeen(key, completion: completion)
 
-        store.update(dashboard) { $0 = $0.viewing(view) }
-        store.update(NeedsService.needs) { $0 = $0.viewing(view, of: item) }
-      }
+      guard view.viewed else { throw VisorError(status: 409, message: "A newer answer replaced the one shown.") }
+
+      return view
+    }
+    .editing { store in
+      let view = CompletionView(key: key, completion: completion, viewed: true)
+      let item = store[dashboard].value?.conversation(key)
+
+      store.update(dashboard) { $0 = $0.viewing(view) }
+      store.update(NeedsService.needs) { $0 = $0.viewing(view, of: item) }
+    }
   }
 }
 

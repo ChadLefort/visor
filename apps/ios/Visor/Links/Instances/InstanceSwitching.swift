@@ -119,6 +119,8 @@ extension AppModel {
       return openConversation(key, on: instance)
     }
 
+    if let key = row.conversation { seen.open(key, in: queries) }
+
     path += row.link?.routes ?? []
   }
 

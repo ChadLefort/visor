@@ -39,7 +39,6 @@ final class ConversationModel {
   @ObservationIgnored private var stream: LiveStream?
   @ObservationIgnored private var resuming: Task<Void, Never>?
   @ObservationIgnored private weak var app: AppModel?
-  @ObservationIgnored private var seenCompletion: String?
 
   init(key: String, instance: LinkMember? = nil) {
     self.key = key
@@ -77,6 +76,8 @@ final class ConversationModel {
     }
 
     guard let client else { return }
+
+    app.seen.open(key, in: app.queries(for: client))
 
     let stream = client.conversationStream(key)
     let transcript = transcript
@@ -296,14 +297,9 @@ final class ConversationModel {
 
   // Matches web useConversationSeen: the server owns seen state (and older servers omit unseenCompletion on snapshots).
   private func markSeen(_ ticket: Ticket) {
-    guard let completion = ticket.completion?.id, completion != seenCompletion, let client, let app else { return }
+    guard let completion = ticket.completion?.id, let client, let app else { return }
 
-    seenCompletion = completion
-    Task { [weak self] in
-      let view = try? await app.queries(for: client).mutate(ChatsService.markSeen(ticket.key, completion: completion))
-
-      if view?.viewed != true, self?.seenCompletion == completion { self?.seenCompletion = nil }
-    }
+    app.seen.read(ticket.key, completion: completion, in: app.queries(for: client))
   }
 
   // MARK: Actions

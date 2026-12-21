@@ -31,6 +31,7 @@ final class AppModel {
   let terminals = Terminals()
   let connectivity = Connectivity()
   let reviewDrafts = PullReviewDrafts()
+  let seen = SeenAnswers()
   #if os(macOS)
     let localBackend = LocalBackendState()
   #endif
@@ -143,6 +144,8 @@ final class AppModel {
   }
 
   func show(_ routes: [Route]) {
+    if case .conversation(let key) = routes.last { seen.open(key, in: queries) }
+
     sidebarOpen = false
     navigation.show(routes, among: tabs)
   }

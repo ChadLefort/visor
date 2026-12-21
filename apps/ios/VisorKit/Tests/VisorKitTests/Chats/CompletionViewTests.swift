@@ -56,28 +56,45 @@ private func needs(for items: [Ticket]) throws -> Needs {
   }
 }
 
+@MainActor private func seenStore(answering viewed: Bool) throws -> QueryStore {
+  StubProtocol.handler = nil
+  StubProtocol.answer = (200, [:], #"{"key":"chat-1","completion":"answer-1","viewed":\#(viewed)}"#)
+
+  let chat = try demoTicket([
+    "key": "chat-1", "kind": "chat", "status": "waiting", "unseenCompletion": true,
+    "completion": ["id": "answer-1", "at": "2026-01-02T00:00:00Z"],
+  ])
+  let client = VisorClient(
+    server: Server(origin: try #require(URL(string: "https://glados.aperture.example"))), cookie: nil,
+    configuration: stubConfiguration())
+  let store = QueryStore(client: client, disk: nil)
+
+  store.set(ChatsService.dashboard, Dashboard(tickets: [], chats: [chat]))
+  store.set(NeedsService.needs, try needs(for: [chat]))
+
+  return store
+}
+
 extension StubbedNetworkTests {
   @MainActor @Test func markingSeenShowsTheAnswerAtOnce() async throws {
-    StubProtocol.handler = nil
-    StubProtocol.answer = (200, [:], #"{"key":"chat-1","completion":"answer-1","viewed":true}"#)
-
-    let chat = try demoTicket([
-      "key": "chat-1", "kind": "chat", "status": "waiting", "unseenCompletion": true,
-      "completion": ["id": "answer-1", "at": "2026-01-02T00:00:00Z"],
-    ])
-    let client = VisorClient(
-      server: Server(origin: try #require(URL(string: "https://glados.aperture.example"))), cookie: nil,
-      configuration: stubConfiguration())
-    let store = QueryStore(client: client, disk: nil)
-
-    store.set(ChatsService.dashboard, Dashboard(tickets: [], chats: [chat]))
-    store.set(NeedsService.needs, try needs(for: [chat]))
-
+    let store = try seenStore(answering: true)
     let view = try await store.mutate(ChatsService.markSeen("chat-1", completion: "answer-1"))
 
     #expect(view.viewed)
     #expect(StubProtocol.seen?.url?.path == "/api/conversations/seen")
     #expect(store[NeedsService.needs].value?.rows.isEmpty == true)
     #expect(store[ChatsService.dashboard].value?.conversation("chat-1")?.unseenCompletion == nil)
+  }
+}
+
+extension StubbedNetworkTests {
+  @MainActor @Test func anAnswerTheServerKeepsUnreadReturnsToNeedsYou() async throws {
+    let store = try seenStore(answering: false)
+
+    await #expect(throws: VisorError.self) {
+      try await store.mutate(ChatsService.markSeen("chat-1", completion: "answer-1"))
+    }
+    #expect(store[NeedsService.needs].value?.rows.map(\.conversation) == ["chat-1"])
+    #expect(store[ChatsService.dashboard].value?.conversation("chat-1")?.unseenCompletion == true)
   }
 }
