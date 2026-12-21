@@ -31,7 +31,7 @@ final class PaneModel: Identifiable {
 
   let id: PaneID
   let navigation: Navigation
-  let history = History()
+  let history: History
   private(set) var showing: Showing
   var origin: Origin?
   var choosing = false
@@ -51,6 +51,7 @@ final class PaneModel: Identifiable {
   init(id: PaneID = PaneID(), navigation: Navigation = Navigation(), showing: Showing) {
     self.id = id
     self.navigation = navigation
+    history = History(navigation)
     self.showing = showing
     watch()
   }

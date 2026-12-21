@@ -15,8 +15,6 @@ final class Keyboard {
 
   private init() {}
 
-  var history: History { PaneStore.shared.active.history }
-
   var columns: NavigationSplitViewVisibility { focusing ? .detailOnly : .all }
 
   var treeHidden: Bool { focusing || !sidebarShown }

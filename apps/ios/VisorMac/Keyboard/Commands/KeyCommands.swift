@@ -179,18 +179,12 @@ struct KeyCommands {
   private var sections: Bool { VimRows.offersSections(in: window) }
 
   private func go(_ by: Int) -> KeyCommand {
-    let history = keyboard.history
-    let page = PaneStore.shared.active.values.pageHistory
+    let direction: HistoryDirection = by < 0 ? .back : .forward
+    let history = PaneStore.shared.active.history
 
-    if by < 0 {
-      let enabled = (page?.canGoBack == true) || !history.back.isEmpty
-
-      return KeyCommand(doing: .run { HistorySwipe.shared.navigate(.back, app: app) }, enabled: enabled)
-    }
-
-    let enabled = (page?.canGoForward == true) || !history.forward.isEmpty
-
-    return KeyCommand(doing: .run { HistorySwipe.shared.navigate(.forward, app: app) }, enabled: enabled)
+    return KeyCommand(
+      doing: .run { HistorySwipe.shared.navigate(direction, app: app) },
+      enabled: history.move(direction, page: pageHistory, among: app.tabs) != nil)
   }
 
   private func leaderAction(_ id: String) -> KeyCommand? {

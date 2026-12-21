@@ -13,10 +13,8 @@ final class HistorySwipe {
   }
 
   private struct Step {
-    let pane: PaneID
     let currentKey: HistorySnapshotKey
     let destinationKey: HistorySnapshotKey
-    let nextSubDepth: Int
     let commit: () -> Void
   }
 
@@ -33,7 +31,6 @@ final class HistorySwipe {
   private var monitor: Any?
   private var stages: [PaneID: WeakStage] = [:]
   private var watchedPanes: Set<PaneID> = []
-  private var pageSubDepth: [PaneID: Int] = [:]
   private var suppressLeaveCapture = false
 
   private var deciding = false
@@ -69,10 +66,7 @@ final class HistorySwipe {
       stages[pane] = nil
       watchedPanes.remove(pane)
 
-      if PaneStore.shared.models[pane] == nil {
-        HistorySnapshotCache.shared.removeAll(for: pane)
-        pageSubDepth[pane] = nil
-      }
+      if PaneStore.shared.models[pane] == nil { HistorySnapshotCache.shared.removeAll(for: pane) }
     }
   }
 
@@ -296,60 +290,15 @@ final class HistorySwipe {
   }
 
   private func resolveStep(for model: PaneModel, direction: HistoryDirection, app: AppModel) -> Step? {
-    let pane = model.id
-    let currentSpot = model.history.current ?? currentSpotOf(model, app: app)
-    let subDepth = pageSubDepth[pane] ?? 0
+    guard let move = model.history.move(direction, page: model.values.pageHistory, among: app.tabs) else { return nil }
 
-    if let page = model.values.pageHistory {
-      if direction == .back, page.canGoBack {
-        let fromDepth = max(subDepth, 1)
-        let toDepth = fromDepth - 1
-        let destKey = HistorySnapshotKey(
-          pane: pane, kind: toDepth == 0 ? .spot(currentSpot) : .pageSub(currentSpot, toDepth))
-
-        return Step(
-          pane: pane, currentKey: HistorySnapshotKey(pane: pane, kind: .pageSub(currentSpot, fromDepth)),
-          destinationKey: destKey, nextSubDepth: toDepth, commit: page.back)
-      }
-
-      if direction == .forward, page.canGoForward {
-        let toDepth = subDepth + 1
-        let fromKey = HistorySnapshotKey(
-          pane: pane, kind: subDepth == 0 ? .spot(currentSpot) : .pageSub(currentSpot, subDepth))
-
-        return Step(
-          pane: pane, currentKey: fromKey,
-          destinationKey: HistorySnapshotKey(pane: pane, kind: .pageSub(currentSpot, toDepth)),
-          nextSubDepth: toDepth, commit: page.forward)
-      }
-    }
-
-    let history = model.history
-
-    if direction == .back, let target = history.back.last {
-      return Step(
-        pane: pane, currentKey: HistorySnapshotKey(pane: pane, kind: .spot(currentSpot)),
-        destinationKey: HistorySnapshotKey(pane: pane, kind: .spot(target)), nextSubDepth: 0
-      ) {
-        history.goBack(app)
-      }
-    }
-
-    if direction == .forward, let target = history.forward.last {
-      return Step(
-        pane: pane, currentKey: HistorySnapshotKey(pane: pane, kind: .spot(currentSpot)),
-        destinationKey: HistorySnapshotKey(pane: pane, kind: .spot(target)), nextSubDepth: 0
-      ) {
-        history.goForward(app)
-      }
-    }
-
-    return nil
+    return Step(
+      currentKey: HistorySnapshotKey(pane: model.id, kind: move.from),
+      destinationKey: HistorySnapshotKey(pane: model.id, kind: move.to), commit: move.take)
   }
 
   private func runCommit(_ step: Step) {
     suppressLeaveCapture = true
-    pageSubDepth[step.pane] = step.nextSubDepth
 
     var transaction = Transaction()
 
@@ -388,23 +337,15 @@ final class HistorySwipe {
       if stage.isAnimatingOrActive {
         stage.cancelImmediately()
       } else if model.isPage, let snap = stage.captureSnapshot() {
-        let spot = model.history.current ?? currentSpotOf(model, app: PaneStore.shared.app)
+        let spot = model.history.current ?? model.navigation.spot(among: PaneStore.shared.app.tabs)
 
         HistorySnapshotCache.shared.store(snap, for: HistorySnapshotKey(pane: pane, kind: .spot(spot)))
       }
-
-      pageSubDepth[pane] = 0
     }
 
     Task { @MainActor [weak self] in
       self?.watchNavigation(for: pane)
     }
-  }
-
-  private func currentSpotOf(_ model: PaneModel, app: AppModel) -> History.Spot {
-    let place = model.navigation.shown(among: app.tabs)
-
-    return History.Spot(place: place, path: model.navigation.paths[place] ?? [])
   }
 
   private func activeTarget(

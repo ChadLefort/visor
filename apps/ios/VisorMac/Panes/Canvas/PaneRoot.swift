@@ -10,7 +10,7 @@ enum PaneLook {
   static func fill(floating: Bool) -> Color { floating ? .clear : Palette.bg }
 
   static func sidebarWidth(in paneWidth: Double?) -> CGFloat {
-    let rail = PlaceRail.width + SidebarView.panelInset
+    let rail = SidebarPanel.railEdge
     let least = SidebarLimits.shared.navigation.min - rail
     let ideal = SidebarLimits.shared.navigation.default - rail
 
@@ -71,9 +71,7 @@ struct PaneRoot: View {
     .onChange(of: PaneDividerOverlay.shared.resizeRevision) {
       if let latest = measured.value, width != latest { width = latest }
     }
-    .onChange(of: History.Spot(place: app.place(in: model), path: app.pages(in: model)), initial: true) { _, spot in
-      if model.isPage { model.history.saw(spot) }
-    }
+    .recordsHistory(model, while: model.isPage)
     .environment(\.paneWidth, paneWidth)
     .environment(\.paneModel, model)
     .environment(\.paneFocused, focused)

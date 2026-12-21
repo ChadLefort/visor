@@ -3,6 +3,7 @@ import VisorKit
 
 struct WorkspaceView: View {
   @Environment(AppModel.self) private var app
+  @Environment(DrawerWidths.self) private var drawers
   // oxlint-disable-next-line visor/comments -- a window's first frame waits until SwiftUI has built everything its first update holds
   /// The window goes on screen empty first, and the workspace, which takes a few hundred milliseconds to build, fills
   /// it straight after.
@@ -36,7 +37,7 @@ struct WorkspaceView: View {
         Workspace().setupGate().stagesLaunch()
       }
     }
-    .frame(minWidth: DrawerWidths.shared.leastWindow, minHeight: 600)
+    .frame(minWidth: drawers.leastWindow, minHeight: 600)
     .timesStartup(content: windowShown && !app.loadingWorkspace)
     .onOpenURL { app.open($0) }
     .environment(\.openURL, OpenURLAction { app.openLink($0) })
@@ -96,7 +97,7 @@ private struct Workspace: View {
     ) {
       Color.clear
         .toolbar(removing: .sidebarToggle)
-        .navigationDrawer(rail: SidebarView.railColumn)
+        .navigationDrawer()
     } detail: {
       NavigationStack(path: path(of: place, in: docked)) {
         ZStack(alignment: .topLeading) {
@@ -114,7 +115,11 @@ private struct Workspace: View {
             .environment(\.placeBehind, root != place)
             .frame(
               width: root == place ? nil : frozen[root]?.width, height: root == place ? nil : frozen[root]?.height,
-              alignment: .topLeading)
+              alignment: .topLeading
+            )
+            // oxlint-disable-next-line visor/comments -- a ZStack is as big as its biggest child
+            // A page behind takes only the room offered, so the size it froze at never widens the shown page.
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
           }
         }
         .onGeometryChange(for: CGSize.self) {
@@ -162,10 +167,7 @@ private struct Workspace: View {
     .followsDockedHistorySwipe()
     .paneOverlay()
     .environment(settings)
-    .windowChrome(
-      sidebar: keyboard.columns != .detailOnly,
-      rail: SidebarView.railColumn - SidebarView.panelInset
-    )
+    .windowChrome(sidebar: keyboard.columns != .detailOnly)
     .receivesExtensionPicks(open: shownConversation)
     .overlay { TodoComposer().mounted(at: .overlays) }
     .overlay { MarkdownFocusLayer().mounted(at: .overlays) }
@@ -176,7 +178,7 @@ private struct Workspace: View {
     .onChange(of: place, initial: true) { left, place in
       if left != place {
         frozen[left] = room.size
-        drawers.slide.settleIfMoving(rail: SidebarView.railColumn, openWidth: drawers.navigationShown, drawers: drawers)
+        drawers.slide.settleIfMoving(openWidth: drawers.navigationShown)
       }
 
       kept = Array((kept.filter { $0 != place } + [place]).suffix(3))
@@ -187,13 +189,7 @@ private struct Workspace: View {
       HistorySnapshotCache.shared.clear()
       for model in PaneStore.shared.models.values { model.history.forget() }
     }
-    .onChange(of: History.Spot(place: place, path: docked.paths[place] ?? []), initial: true) { _, spot in
-      guard !PaneStore.shared.chrome else { return }
-
-      keyboard.history.saw(spot)
-
-      if !(spot.path.last?.isConversation ?? false) { keyboard.focusing = false }
-    }
+    .modifier(DockedSpot())
     .onGeometryChange(for: Double.self) {
       $0.size.width
     } action: {
@@ -229,17 +225,32 @@ private struct Workspace: View {
   }
 }
 
+private struct DockedSpot: ViewModifier {
+  @Environment(AppModel.self) private var app
+
+  func body(content: Content) -> some View {
+    let docked = PaneStore.shared.docked
+    let recording = !PaneStore.shared.chrome
+
+    content
+      .recordsHistory(docked, while: recording)
+      .onChange(of: docked.navigation.spot(among: app.tabs), initial: true) { _, spot in
+        if !PaneStore.shared.chrome, !(spot.path.last?.isConversation ?? false) { Keyboard.shared.focusing = false }
+      }
+  }
+}
+
 private struct SidebarLayerOverlay: View {
+  @Environment(DrawerWidths.self) private var drawers
+
   var body: some View {
-    let drawers = DrawerWidths.shared
     let slide = drawers.slide
     let openWidth = drawers.navigationShown
-    let rail = SidebarView.railColumn
     let focusing = Keyboard.shared.focusing
     let shown = Keyboard.shared.sidebarShown
 
     SidebarLayerHost(
-      slide: slide, openWidth: openWidth, rail: rail, wingInteractive: shown, hidden: focusing
+      slide: slide, openWidth: openWidth, wingInteractive: shown, hidden: focusing
     ) {
       SidebarView().mounted(at: .sidebar)
     }
@@ -346,9 +357,11 @@ private struct WindowLeadingToolbar: ViewModifier {
 }
 
 private struct TrailingWindowTools: View {
+  @Environment(DrawerWidths.self) private var drawers
+
   var body: some View {
     let showBell =
-      Keyboard.shared.focusing || !DrawerWidths.shared.slide.columnOpen
+      Keyboard.shared.focusing || !drawers.slide.columnOpen
       || PaneStore.shared.sidebar.place == .code || DiffSidebarStore.shared.current != nil
 
     HStack(spacing: Space.xs) {
