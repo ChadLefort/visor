@@ -192,7 +192,7 @@ struct ChangedFileTreePane: View {
     }
     .onChange(of: files, initial: true) { _, _ in syncTree() }
     .onChange(of: content.current) { _, next in
-      if let next, !vimFocus.showsRing(in: area) { chosen = next }
+      if let next, !vimFocus.holdsCursor(in: area) { chosen = next }
     }
     .onChange(of: vimFocus.focusedArea) { _, focused in
       if focused == area, chosen == nil { chosen = content.current ?? rows.first?.path }

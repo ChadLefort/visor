@@ -121,9 +121,9 @@ extension View {
   func detailsDrawer() -> some View { modifier(DetailsDrawer()) }
 
   func slidingDetailsDrawer<DrawerContent: View>(
-    isPresented: Bool, @ViewBuilder content: @escaping () -> DrawerContent
+    isPresented: Bool, covering: Bool = false, @ViewBuilder content: @escaping () -> DrawerContent
   ) -> some View {
-    modifier(SlidingDetailsDrawer(isPresented: isPresented, drawerContent: content))
+    modifier(SlidingDetailsDrawer(isPresented: isPresented, covering: covering, drawerContent: content))
   }
 }
 
@@ -145,6 +145,7 @@ private struct NavigationDrawer: ViewModifier {
         slide.clearSplitAutosave()
         DispatchQueue.main.async { slide.clearSplitAutosave() }
       }
+      .onChange(of: shown) { _, next in slide.follow(openWidth: next) }
       .onChange(of: open) { _, next in
         slide.clearSplitAutosave()
         slide.move(open: next, openWidth: drawers.navigationShown, still: still || Keyboard.shared.focusing)
@@ -174,6 +175,7 @@ private struct DetailsDrawer: ViewModifier {
 
 private struct SlidingDetailsDrawer<DrawerContent: View>: ViewModifier {
   let isPresented: Bool
+  let covering: Bool
   let drawerContent: () -> DrawerContent
   @Environment(DrawerWidths.self) private var drawers
   @Environment(\.accessibilityReduceMotion) private var still
@@ -184,8 +186,9 @@ private struct SlidingDetailsDrawer<DrawerContent: View>: ViewModifier {
   @State private var countedOpen = false
   @State private var gateActive = false
 
-  init(isPresented: Bool, @ViewBuilder drawerContent: @escaping () -> DrawerContent) {
+  init(isPresented: Bool, covering: Bool, @ViewBuilder drawerContent: @escaping () -> DrawerContent) {
     self.isPresented = isPresented
+    self.covering = covering
     self.drawerContent = drawerContent
     _mounted = State(initialValue: isPresented)
     _reserved = State(initialValue: isPresented)
@@ -197,7 +200,7 @@ private struct SlidingDetailsDrawer<DrawerContent: View>: ViewModifier {
     let drawer = drawers.details
 
     content
-      .padding(.trailing, reserved ? shown : 0)
+      .padding(.trailing, reserved && !covering ? shown : 0)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .overlay(alignment: .trailing) {
         if mounted {
@@ -207,7 +210,7 @@ private struct SlidingDetailsDrawer<DrawerContent: View>: ViewModifier {
             opacity: still ? (slideOpen ? 1 : 0) : 1,
             animated: !still,
             interactive: slideOpen,
-            syncContent: isPresented && slideOpen && !sliding && !drawer.dragging,
+            syncContent: isPresented && !sliding && !drawer.dragging,
             onSettled: { open in
               guard open == isPresented else { return }
 

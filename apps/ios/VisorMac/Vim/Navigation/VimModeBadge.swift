@@ -53,13 +53,7 @@ struct VimModeBadge: View {
 
 extension View {
   func vimFocusRing<S: InsettableShape>(_ active: Bool, in shape: S) -> some View {
-    overlay {
-      if active {
-        shape
-          .strokeBorder(Palette.blue, lineWidth: VimFocusRing.shared.width)
-          .allowsHitTesting(false)
-      }
-    }
+    modifier(VimFocusRingModifier(active: active, shape: shape))
   }
 
   func vimFocusRing(_ active: Bool, radius: CGFloat = VimFocusRing.shared.defaultRadius) -> some View {
@@ -87,14 +81,29 @@ extension View {
   }
 }
 
-private struct VimKeyboardRingModifier<S: InsettableShape>: ViewModifier {
+private struct VimFocusRingModifier<S: InsettableShape>: ViewModifier {
+  let active: Bool
   let shape: S
   @Environment(VimFocus.self) private var vimFocus
+
+  func body(content: Content) -> some View {
+    content.overlay {
+      if active, vimFocus.showsRing {
+        shape
+          .strokeBorder(Palette.blue, lineWidth: VimFocusRing.shared.width)
+          .allowsHitTesting(false)
+      }
+    }
+  }
+}
+
+private struct VimKeyboardRingModifier<S: InsettableShape>: ViewModifier {
+  let shape: S
   @FocusState private var focused: Bool
 
   func body(content: Content) -> some View {
     content
       .focused($focused)
-      .vimFocusRing(focused && vimFocus.showsRing, in: shape)
+      .vimFocusRing(focused, in: shape)
   }
 }

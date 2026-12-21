@@ -156,6 +156,18 @@ final class SidebarSlide {
 
   func clearSplitAutosave() { splitView?.dropSidebarAutosave() }
 
+  // oxlint-disable-next-line visor/comments -- unfolding gives the details drawer room back from the sidebar's open width
+  /// The open width can change mid-slide, as unfolding the column lets an open details drawer take room back from it,
+  /// so the expand cleanup waits for the column to reach the width it now has.
+  func follow(openWidth: CGFloat) {
+    lastOpenWidth = openWidth
+
+    guard case .awaitingExpandCleanup(let gen, let waited) = phase, waited != openWidth else { return }
+
+    phase = .awaitingExpandCleanup(generation: gen, openWidth: openWidth)
+    handleDisplayPhase()
+  }
+
   func settleIfMoving(openWidth: CGFloat) {
     guard isMoving else { return }
 

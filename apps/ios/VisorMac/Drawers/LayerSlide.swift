@@ -75,6 +75,7 @@ final class LayerSlideContainer<Content: View>: NSView {
   private var onSettled: ((Bool) -> Void)?
   private var look: HostedLook
   private var generation: UInt64 = 0
+  private weak var shownIn: NSWindow?
 
   init(
     rootView: HostedRoot<Content>, environment: EnvironmentValues, width: CGFloat, offsetX: CGFloat,
@@ -108,10 +109,18 @@ final class LayerSlideContainer<Content: View>: NSView {
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()
 
-    if window != nil {
-      generation &+= 1
-      applyImmediate()
-    }
+    // oxlint-disable-next-line visor/comments -- SwiftUI re-adds platform views to a new superview mid-update
+    // SwiftUI moves this view to another superview in the same window when the drawer opens or closes, which must
+    // not cut the slide short and lose its settle.
+    guard window !== shownIn else { return }
+
+    shownIn = window
+
+    guard window != nil else { return }
+
+    generation &+= 1
+    applyImmediate()
+    notifySettled(gen: generation, open: interactive)
   }
 
   override func hitTest(_ point: NSPoint) -> NSView? {

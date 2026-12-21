@@ -176,7 +176,7 @@ private struct ConversationGroups: View {
     let rows = (groups + [archived].compactMap(\.self)).flatMap(\.rows)
     let arranging = found == nil ? Arranging(groups: listed, dashboard: dashboard, moves: moves, app: app) : nil
     let active = cursor ?? selected
-    let ring = vimFocus.showsRing(in: .sidebar)
+    let ring = vimFocus.holdsCursor(in: .sidebar)
 
     List(
       selection: Binding {
@@ -210,9 +210,9 @@ private struct ConversationGroups: View {
       return .handled
     }
     .onChange(of: selected) { _, next in
-      if !vimFocus.showsRing(in: .sidebar) { cursor = next }
+      if !vimFocus.holdsCursor(in: .sidebar) { cursor = next }
     }
-    .onChange(of: vimFocus.showsRing(in: .sidebar)) { _, showing in
+    .onChange(of: vimFocus.holdsCursor(in: .sidebar)) { _, showing in
       if !showing { cursor = selected }
     }
     .onChange(of: vimFocus.focusedArea) { _, area in

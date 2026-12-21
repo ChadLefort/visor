@@ -29,6 +29,8 @@ extension KeyMonitor {
     if let command = owned.lazy.compactMap({ commands.command($0.id) }).first(where: \.enabled) {
       reset()
 
+      if !owned.contains(where: { Self.lands($0.id) }) { VimFocus.shared.liftLanding() }
+
       switch command.doing {
       case .run: command.run()
       case .press(let motion): return .press(motion)
@@ -40,6 +42,7 @@ extension KeyMonitor {
     guard !owned.isEmpty, NSApp.mainMenu?.performKeyEquivalent(with: event) == true else { return nil }
 
     reset()
+    VimFocus.shared.liftLanding()
 
     return .take
   }

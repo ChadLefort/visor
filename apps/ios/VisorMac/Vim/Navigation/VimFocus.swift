@@ -44,18 +44,14 @@ final class VimFocus {
 
   private init() {}
 
-  var showsRing: Bool {
-    Keyboard.shared.preferences.vim && keyboardFocused
-  }
+  var showsRing: Bool { landed != nil }
 
-  func showsRing(in area: VimArea) -> Bool {
-    guard showsRing else { return false }
+  func showsRing(in area: VimArea) -> Bool { landed == area && holdsCursor(in: area) }
 
-    if area == .popover { return focusedArea == .popover }
+  func holdsCursor(in area: VimArea) -> Bool {
+    guard Keyboard.shared.preferences.vim, keyboardFocused, focusedArea == area else { return false }
 
-    if TextVim.shared.activeEditorID != nil, !TextVim.shared.activeIsPicker { return false }
-
-    return focusedArea == area
+    return TextVim.shared.activeEditorID == nil || TextVim.shared.activeIsPicker
   }
 
   // oxlint-disable-next-line visor/comments -- AppKit's first responder and table selection aren't observable
@@ -239,6 +235,7 @@ final class VimFocus {
     guard landed != nil else { return }
 
     landed = nil
+    VimWindowOverlay.refreshAll()
   }
 
   func keyboardActed(in window: NSWindow?, lift: Bool = true) {

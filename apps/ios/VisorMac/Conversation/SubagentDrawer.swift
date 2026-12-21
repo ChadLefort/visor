@@ -13,24 +13,12 @@ extension EnvironmentValues {
 }
 
 extension View {
-  func agentDrawer(_ agent: Binding<StageAgent?>) -> some View {
-    modifier(AgentDrawerHost(agent: agent))
+  func opensAgents(_ agent: Binding<StageAgent?>) -> some View {
+    environment(\.openAgent, OpenAgent(shown: agent.wrappedValue?.id) { agent.wrappedValue = $0 })
   }
 }
 
-private struct AgentDrawerHost: ViewModifier {
-  @Binding var agent: StageAgent?
-
-  func body(content: Content) -> some View {
-    content
-      .environment(\.openAgent, OpenAgent(shown: agent?.id) { agent = $0 })
-      .detailSheet(item: $agent) { shown in
-        SubagentDrawer(agent: shown) { agent = $0 }.id(shown.id)
-      }
-  }
-}
-
-private struct SubagentDrawer: View {
+struct SubagentDrawer: View {
   @Environment(AppModel.self) private var app
   @Environment(ConversationModel.self) private var model
   @Environment(\.windowVisibility) private var window
@@ -54,6 +42,16 @@ private struct SubagentDrawer: View {
     VStack(spacing: 0) {
       header(current)
 
+      if current.summary != nil {
+        DeskSegments(
+          label: "Show", selection: $showing, choices: [(.transcript, "Transcript"), (.result, "Result")]
+        )
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, Space.sm)
+
+        SidebarDivider()
+      }
+
       if showing == .result, let summary = current.summary {
         ScrollView {
           MarkdownText(text: summary)
@@ -69,14 +67,17 @@ private struct SubagentDrawer: View {
 
       footer(current)
     }
-    .drawerSurface().composerControls()
+    .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    .floatingPanel()
+    .padding([.horizontal, .bottom], Space.floatInset)
+    .focusSection()
+    .composerControls()
     .environment(\.mediaClient, .resolved(model.client))
     .task(id: feed.pollKey(model)) { await feed.poll(model, in: window, model.client.map { app.queries(for: $0) }) }
     .presentsArtifacts()
     .keepsTranscriptRows()
     .accessibilityElement(children: .contain)
     .accessibilityLabel("Subagent \(current.name)")
-    .accessibilityAddTraits(.isModal)
   }
 
   private func header(_ current: StageAgent) -> some View {
@@ -88,26 +89,31 @@ private struct SubagentDrawer: View {
       VStack(alignment: .leading, spacing: 2) {
         title(current)
 
-        HStack(spacing: 6) {
-          Text(current.statusLabel).foregroundStyle(statusColor(current))
-
-          if let stage = current.stage { Text("· \(model.ticket?.stageName(stage) ?? stage)") }
-
-          if current.background == true { Text("· Background") }
-
-          if current.model != nil || current.thinking != nil {
-            Text("·")
-            AgentRuntime(agent: current)
-          }
+        ViewThatFits(in: .horizontal) {
+          status(current, places: true, runtime: true)
+          status(current, places: false, runtime: true)
+          status(current, places: false, runtime: false)
         }
         .font(.system(size: 14))
         .foregroundStyle(Palette.muted)
         .lineLimit(1)
       }
     } actions: {
-      if current.summary != nil {
-        DeskSegments(
-          label: "Show", selection: $showing, choices: [(.transcript, "Transcript"), (.result, "Result")])
+      EmptyView()
+    }
+  }
+
+  private func status(_ current: StageAgent, places: Bool, runtime: Bool) -> some View {
+    HStack(spacing: 6) {
+      Text(current.statusLabel).foregroundStyle(statusColor(current))
+
+      if places, let stage = current.stage { Text("· \(model.ticket?.stageName(stage) ?? stage)") }
+
+      if places, current.background == true { Text("· Background") }
+
+      if runtime, current.model != nil || current.thinking != nil {
+        Text("·")
+        AgentRuntime(agent: current)
       }
     }
   }

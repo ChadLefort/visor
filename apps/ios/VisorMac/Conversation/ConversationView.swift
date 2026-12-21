@@ -102,7 +102,9 @@ struct ConversationView: View {
       .navigationSubtitle(subtitle)
       .paneTitle(PaneTitle(title: title, subtitle: subtitle))
       .toolbar(removing: .title)
-      .slidingDetailsDrawer(isPresented: drawerOpen && drawerFits && !keyboard.focusing) { runDrawer }
+      .slidingDetailsDrawer(
+        isPresented: agent != nil || drawerOpen && drawerFits && !keyboard.focusing, covering: !drawerFits
+      ) { drawer }
       .pageTools { toolbar }
       .task(id: model.ticket != nil) { if model.ticket != nil { await links?.watch() } }
       .takesAsks(model) { asked in
@@ -125,13 +127,14 @@ struct ConversationView: View {
       }
       .onChange(of: model.ticket?.awaitsReview) { readingTranscript = false }
       .onChange(of: showsDiff) { if showsDiff { showsChecklist = false } }
-      .agentDrawer($agent)
+      .opensAgents($agent)
       .hostsDrawers()
       .pageBack(enabled: reviewing != nil && git.opening == nil) { reviewing = nil }
       .paneValue(
         \.conversationKeys,
         ConversationKeys(
-          conversation: model.key, toggleDetails: { drawerOpen.toggle() }, focusComposer: { composing = true },
+          conversation: model.key, toggleDetails: { showsDrawer.wrappedValue.toggle() },
+          focusComposer: { composing = true },
           toggleChecklist: { toggleChecklist() }, dismissChecklist: { dismissChecklist() },
           toggleChanges: model.ticket?.checkout == nil ? nil : { toggleChanges() },
           showGit: model.ticket?.checkout == nil ? nil : { showGit($0) },
@@ -142,6 +145,16 @@ struct ConversationView: View {
       .opensLinkedPanesForTools(model: model, pane: paneModel?.id)
       .environment(\.conversationDrawer, ConversationDrawer { AnyView(runDrawer.environment(model)) })
       .environment(model)
+  }
+
+  @ViewBuilder private var drawer: some View {
+    if let agent {
+      SubagentDrawer(agent: agent) { self.agent = $0 }
+        .id(agent.id)
+        .environment(\.closeDrawer, CloseDrawer(id: agent.id) { self.agent = nil })
+    } else {
+      runDrawer
+    }
   }
 
   private var runDrawer: some View {
@@ -345,7 +358,7 @@ struct ConversationView: View {
     }
 
     if reviewing != nil, let diff {
-      ConversationDiffItems(git: git, diff: diff, client: model.client, comparing: $comparing, drawerOpen: $drawerOpen)
+      ConversationDiffItems(git: git, diff: diff, client: model.client, comparing: $comparing, drawerOpen: showsDrawer)
     }
 
     PageToolGroup {
@@ -361,7 +374,7 @@ struct ConversationView: View {
 
   @PageToolsBuilder private var runItems: some PageTools {
     RunTools(
-      model: model, pane: paneModel?.id, store: paneStore, keys: keys, drawerOpen: $drawerOpen,
+      model: model, pane: paneModel?.id, store: paneStore, keys: keys, drawerOpen: showsDrawer,
       toggleChanges: toggleChanges)
 
     if model.instance == nil, let ticket = model.ticket {
@@ -384,18 +397,31 @@ struct ConversationView: View {
     }
   }
 
+  private var showsDrawer: Binding<Bool> {
+    Binding {
+      agent != nil || drawerOpen
+    } set: {
+      agent = nil
+      drawerOpen = $0
+    }
+  }
+
   private func toggleChanges() {
-    if drawerOpen, panelTab == ConversationTab.changes.rawValue { drawerOpen = false } else { open(.changes) }
+    if agent == nil, drawerOpen, panelTab == ConversationTab.changes.rawValue {
+      drawerOpen = false
+    } else {
+      open(.changes)
+    }
   }
 
   private func open(_ tab: ConversationTab) {
     panelTab = tab.opening(over: panelTab).rawValue
-    drawerOpen = true
+    showsDrawer.wrappedValue = true
   }
 
   private func showGit(_ tab: ConversationTab) {
     panelTab = tab.rawValue
-    drawerOpen = true
+    showsDrawer.wrappedValue = true
   }
 }
 

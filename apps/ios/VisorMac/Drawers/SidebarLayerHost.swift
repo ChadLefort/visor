@@ -97,6 +97,10 @@ final class SidebarLayerContainer<Content: View>: NSView {
     host.layerContentsRedrawPolicy = .never
     host.sizingOptions = []
     host.safeAreaRegions = []
+    // oxlint-disable-next-line visor/comments -- AppKit rings a first-responder hosting view around its focused SwiftUI item
+    // Clicking the rail makes this hosting view the first responder, and AppKit then draws its own focus ring around
+    // the rail, which .focusEffectDisabled() doesn't reach. The rail and sidebar show Vim's rings instead.
+    host.focusRingType = .none
     host.translatesAutoresizingMaskIntoConstraints = true
     addSubview(host)
   }
