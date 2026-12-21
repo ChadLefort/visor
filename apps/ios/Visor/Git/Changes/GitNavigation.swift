@@ -31,7 +31,21 @@ struct GitModePicker: View {
 
 extension View {
   func gitDestinations(_ git: GitModel, client: VisorClient?) -> some View {
-    navigationDestination(item: Binding(get: { git.opening }, set: { git.opening = $0 })) { opening in
+    modifier(GitDestinations(git: git, client: client))
+  }
+}
+
+private struct GitDestinations: ViewModifier {
+  let git: GitModel
+  let client: VisorClient?
+  #if os(macOS)
+    // oxlint-disable-next-line visor/comments -- a pushed page takes the navigation stack's environment, not its opener's
+    /// A pushed page takes the navigation stack's environment, so the opener's drawer is handed over here.
+    @Environment(\.conversationDrawer) private var drawer
+  #endif
+
+  func body(content: Content) -> some View {
+    content.navigationDestination(item: Binding(get: { git.opening }, set: { git.opening = $0 })) { opening in
       if let client {
         Group {
           switch opening {
@@ -41,6 +55,7 @@ extension View {
         }
         .gitPrompts(git, client: client)
         #if os(macOS)
+          .environment(\.conversationDrawer, drawer)
           .hostsDrawers()
           .pageBack { git.opening = nil }
         #endif

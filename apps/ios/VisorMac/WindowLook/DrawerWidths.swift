@@ -178,7 +178,11 @@ private struct SlidingDetailsDrawer<DrawerContent: View>: ViewModifier {
   let drawer: DrawerWidths.Drawer
   let isPresented: Bool
   let drawerContent: () -> DrawerContent
-  @State private var slide: DrawerSlide
+  @Environment(\.accessibilityReduceMotion) private var still
+  @State private var mounted: Bool
+  @State private var reserved: Bool
+  @State private var slideOpen: Bool
+  @State private var sliding = false
   @State private var countedOpen = false
   @State private var gateActive = false
 
@@ -186,56 +190,86 @@ private struct SlidingDetailsDrawer<DrawerContent: View>: ViewModifier {
     self.drawer = drawer
     self.isPresented = isPresented
     self.drawerContent = drawerContent
-    _slide = State(initialValue: DrawerSlide(open: isPresented))
+    _mounted = State(initialValue: isPresented)
+    _reserved = State(initialValue: isPresented)
+    _slideOpen = State(initialValue: isPresented)
   }
 
   func body(content: Content) -> some View {
     let shown = DrawerWidths.shared.detailsShown
 
     content
-      .modifier(SlideRoom(slide: slide, width: shown))
+      .padding(.trailing, reserved ? shown : 0)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .overlay(alignment: .trailing) {
-        ZStack(alignment: .trailing) {
-          if isPresented || !slide.isClosed {
+        if mounted {
+          LayerSlide(
+            width: shown,
+            offsetX: still ? 0 : (slideOpen ? 0 : shown),
+            opacity: still ? (slideOpen ? 1 : 0) : 1,
+            animated: !still,
+            duration: DeskMotion.drawerDuration,
+            interactive: slideOpen,
+            syncContent: isPresented && slideOpen && !sliding && !drawer.dragging,
+            onSettled: { open in
+              guard open == isPresented else { return }
+
+              sliding = false
+              endGate()
+              setReserved(open)
+            }
+          ) {
             drawerContent()
               .padding(.top, Space.sm)
               .frame(maxWidth: .infinity, maxHeight: .infinity)
               .inspectorSurface()
-              .frame(width: shown)
-              .frame(maxHeight: .infinity)
-              .overlay(alignment: .leading) {
-                if isPresented, !slide.isMoving {
-                  DrawerHandle(drawer: drawer, shown: shown, edge: .leading)
-                    .padding(.leading, Space.floatInset - DrawerHandle.width / 2)
-                }
-              }
-              .background {
-                if isPresented { Color.clear.vimArea(.inspector) }
-              }
-              .modifier(SlideAside(slide: slide, width: shown))
-              .allowsHitTesting(isPresented)
-              .accessibilityHidden(!isPresented)
+          }
+          .frame(width: shown)
+          .frame(maxHeight: .infinity)
+          .overlay(alignment: .leading) {
+            if isPresented, !sliding {
+              DrawerHandle(drawer: drawer, shown: shown, edge: .leading)
+                .padding(.leading, Space.floatInset - DrawerHandle.width / 2)
+            }
+          }
+          .background {
+            if isPresented { Color.clear.vimArea(.inspector) }
+          }
+          .allowsHitTesting(isPresented)
+          .accessibilityHidden(!isPresented)
+          .onAppear {
+            if isPresented, !slideOpen { animateIn() }
           }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
-        .clipped()
       }
       .onAppear {
-        slide.move(open: isPresented, still: true)
+        mounted = mounted || isPresented
+        slideOpen = isPresented
+        setReserved(isPresented)
+        sliding = false
+        endGate()
         syncOpenCount(isPresented)
       }
       .onDisappear {
-        slide.move(open: isPresented, still: true)
+        sliding = false
+        endGate()
+        slideOpen = isPresented
+        setReserved(isPresented)
         syncOpenCount(false)
       }
       .onChange(of: isPresented) { _, next in
         syncOpenCount(next)
         TranscriptGlide.holdDuringSlide()
-        slide.move(open: next)
-      }
-      .onChange(of: slide.isMoving) { _, moving in
-        if moving { beginGate() } else { endGate() }
+
+        if next {
+          if !mounted {
+            mounted = true
+          } else {
+            animateIn()
+          }
+        } else {
+          animateOut()
+        }
       }
   }
 
@@ -262,22 +296,43 @@ private struct SlidingDetailsDrawer<DrawerContent: View>: ViewModifier {
     gateActive = false
     DrawerSlideGate.end()
   }
-}
 
-// oxlint-disable-next-line visor/comments -- SwiftUI re-renders a modifier alone when only what it reads changes
-/// The room the page leaves for the drawer, read on its own so each frame of the slide lays out only the page.
-private struct SlideRoom: ViewModifier {
-  let slide: DrawerSlide
-  let width: Double
+  private func animateIn() {
+    if still {
+      sliding = false
+      endGate()
+      setReserved(true)
+      slideOpen = true
+      return
+    }
 
-  func body(content: Content) -> some View { content.padding(.trailing, width * slide.shown) }
-}
+    beginGate()
+    sliding = true
+    slideOpen = true
+  }
 
-private struct SlideAside: ViewModifier {
-  let slide: DrawerSlide
-  let width: Double
+  private func animateOut() {
+    if still {
+      sliding = false
+      endGate()
+      setReserved(false)
+      slideOpen = false
+      return
+    }
 
-  func body(content: Content) -> some View { content.offset(x: width * (1 - slide.shown)) }
+    beginGate()
+    sliding = true
+    setReserved(false)
+    slideOpen = false
+  }
+
+  private func setReserved(_ next: Bool) {
+    guard reserved != next else { return }
+
+    var transaction = Transaction(animation: nil)
+    transaction.disablesAnimations = true
+    withTransaction(transaction) { reserved = next }
+  }
 }
 
 #if DEBUG

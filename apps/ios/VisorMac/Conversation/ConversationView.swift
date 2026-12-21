@@ -110,15 +110,8 @@ struct ConversationView: View {
       .toolbar(removing: .title)
       .slidingDetailsDrawer(
         DrawerWidths.shared.details,
-        isPresented: drawerOpen && drawerFits && !showsDiff && !Keyboard.shared.focusing
-      ) {
-        RunDrawer(
-          git: git, coding: model.ticket?.checkout != nil, reviewing: reviewing != nil, review: { reviewing = $0 },
-          external: external
-        ) {
-          draft.text = Split.addingRun(to: draft.text)
-        }
-      }
+        isPresented: drawerOpen && drawerFits && !Keyboard.shared.focusing
+      ) { runDrawer }
       .pageTools { toolbar }
       .task(id: model.ticket != nil) { if model.ticket != nil { await links?.watch() } }
       .takesAsks(model) { asked in
@@ -156,6 +149,7 @@ struct ConversationView: View {
       )
       .opensArtifactsInBrowserPane(model.key, offered: model.instance == nil)
       .opensLinkedPanesForTools(model: model, pane: paneModel?.id)
+      .environment(\.conversationDrawer, ConversationDrawer { AnyView(runDrawer.environment(model)) })
       .environment(model)
       #if DEBUG
         .modifier(
@@ -163,6 +157,12 @@ struct ConversationView: View {
             model: model, git: git, forking: $forking, reviewing: $reviewing,
             stageReview: $demoStageReview, agent: $agent, showsChecklist: $showsChecklist))
       #endif
+  }
+
+  private var runDrawer: some View {
+    RunDrawer(
+      git: git, coding: model.ticket?.checkout != nil, reviewing: reviewing != nil, review: { reviewing = $0 },
+      external: external, addRun: { draft.text = Split.addingRun(to: draft.text) })
   }
 
   @ViewBuilder private var checklistOverlay: some View {
@@ -357,7 +357,7 @@ struct ConversationView: View {
     }
 
     if reviewing != nil, let diff {
-      ConversationDiffItems(git: git, diff: diff, client: model.client, comparing: $comparing)
+      ConversationDiffItems(git: git, diff: diff, client: model.client, comparing: $comparing, drawerOpen: $drawerOpen)
     }
 
     PageToolGroup {

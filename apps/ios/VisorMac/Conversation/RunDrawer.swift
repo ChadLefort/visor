@@ -11,7 +11,6 @@ struct RunDrawer: View {
   let review: (DiffReview) -> Void
   let external: TicketLinks?
   let addRun: () -> Void
-  @State private var historyQuery = ""
 
   private var tab: ConversationTab { coding ? ConversationTab(rawValue: stored) ?? .details : .details }
 
@@ -20,7 +19,7 @@ struct RunDrawer: View {
       if coding {
         DeskSegments(
           label: "Show", selection: Binding(get: { tab }, set: { stored = $0.rawValue }),
-          choices: ConversationTab.allCases.map { ($0, title($0)) }, tabs: true
+          choices: ConversationTab.allCases.map { ($0, GitChangesTab.title($0, git: git)) }, tabs: true
         )
         .frame(maxWidth: .infinity)
         .padding(.bottom, Space.sm)
@@ -46,8 +45,12 @@ struct RunDrawer: View {
             }
           }
         }
-      case .changes: changes
-      case .history: history
+      case .changes: GitChangesTab(git: git, client: model.client)
+      case .history:
+        GitHistoryTab(
+          git: git, client: model.client,
+          compare: { review(DiffReview(scope: DiffChangesReport.commitScope($0.id))) }
+        ) { git.opening = .commit($0) }
       }
     }
     .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -61,26 +64,4 @@ struct RunDrawer: View {
     }
   }
 
-  private func title(_ tab: ConversationTab) -> String {
-    guard tab == .changes, let status = git.status.value else { return tab.title }
-
-    return "Changes \(status.staged.count + status.unstaged.count)"
-  }
-
-  private var changes: some View {
-    VStack(spacing: 0) {
-      GitChangesList(git: git, client: model.client) { git.opening = .file($0.path, staged: $1) }
-      GitCommitBox(git: git, client: model.client).padding(.vertical, Space.md)
-    }
-  }
-
-  private var history: some View {
-    VStack(spacing: 0) {
-      GitHistorySearch(git: git, client: model.client, text: $historyQuery)
-      GitHistoryList(
-        git: git, client: model.client, compare: { review(DiffReview(scope: DiffChangesReport.commitScope($0.id))) },
-        query: historyQuery
-      ) { git.opening = .commit($0) }
-    }
-  }
 }

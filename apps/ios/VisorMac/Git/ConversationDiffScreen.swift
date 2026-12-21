@@ -2,14 +2,11 @@ import SwiftUI
 import VisorKit
 
 struct ConversationDiffScreen: View {
-  @Environment(ConversationModel.self) private var model
   let git: GitModel
   let diff: EditorBridge
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var sending = false
   @State private var pickingFile = false
-  @State private var sideTab: MacGitSidePanel.Tab = .changes
-  @AppStorage("git.window.panel") private var showGitPanel = true
 
   private var files: [DiffChangesReport.File] { diff.changes?.files ?? [] }
 
@@ -18,55 +15,35 @@ struct ConversationDiffScreen: View {
   }
 
   var body: some View {
-    HStack(spacing: 0) {
-      ConversationChanges(git: git, diff: diff, sending: $sending)
-        .commentSheets(diff)
-        .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .clipped()
-        .focusSection()
-
-      if showGitPanel {
-        MacGitSidePanel(
-          git: git,
-          client: model.client,
-          tab: $sideTab,
-          onCompareCommit: { row in
-            diff.compare(DiffChangesReport.commitScope(row.id))
-          },
-          onOpenFile: { file, staged in
-            git.opening = .file(file.path, staged: staged)
-          },
-          onOpenCommit: { row in
-            git.opening = .commit(row)
-          }
-        )
+    ConversationChanges(git: git, diff: diff, sending: $sending)
+      .commentSheets(diff)
+      .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+      .clipped()
+      .focusSection()
+      .diffSidebar(
+        files: files,
+        current: diff.changes?.active ?? files.first?.path,
+        commentCounts: commentCounts,
+        onSelect: { diff.showFile($0) }
+      )
+      .overlay(alignment: .topLeading) {
+        if diff.ready, !files.isEmpty {
+          Button("Find files") { pickingFile = true }
+            .shortcut("app.find-files", in: Keyboard.shared.preferences.keys)
+            .opacity(0)
+            .frame(width: 0, height: 0)
+            .accessibilityHidden(true)
+            .anchoredPopover(isPresented: $pickingFile, arrowEdge: .bottom) {
+              ChangedFilesSheet(files: files, current: diff.changes?.active, pick: diff.showFile)
+            }
+        }
       }
-    }
-    .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
-    .diffSidebar(
-      files: files,
-      current: diff.changes?.active ?? files.first?.path,
-      commentCounts: commentCounts,
-      onSelect: { diff.showFile($0) }
-    )
-    .overlay(alignment: .topLeading) {
-      if diff.ready, !files.isEmpty {
-        Button("Find files") { pickingFile = true }
-          .shortcut("app.find-files", in: Keyboard.shared.preferences.keys)
-          .opacity(0)
-          .frame(width: 0, height: 0)
-          .accessibilityHidden(true)
-          .anchoredPopover(isPresented: $pickingFile, arrowEdge: .bottom) {
-            ChangedFilesSheet(files: files, current: diff.changes?.active, pick: diff.showFile)
-          }
-      }
-    }
-    .paneValue(
-      \.diffKeys,
-      DiffKeys(
-        hasFiles: !files.isEmpty,
-        stepFile: { stepFile($0) })
-    )
+      .paneValue(
+        \.diffKeys,
+        DiffKeys(
+          hasFiles: !files.isEmpty,
+          stepFile: { stepFile($0) })
+      )
   }
 
   private func stepFile(_ offset: Int) {
@@ -94,7 +71,7 @@ struct ConversationDiffItems: PageTools {
   let diff: EditorBridge
   let client: VisorClient?
   @Binding var comparing: Bool
-  @AppStorage("git.window.panel") private var showGitPanel = true
+  @Binding var drawerOpen: Bool
 
   func bar(_ edge: PageToolEdge) -> some View { group.bar(edge) }
 
@@ -125,10 +102,8 @@ struct ConversationDiffItems: PageTools {
           .showsForCapture("commits") { comparing = true }
         #endif
 
-        Button("Git", systemImage: "sidebar.right") {
-          DeskMotion.panel { showGitPanel.toggle() }
-        }
-        .hint(showGitPanel ? "Hide Git panel" : "Show Git panel")
+        Toggle("Details", systemImage: "sidebar.right", isOn: $drawerOpen)
+          .hint(drawerOpen ? "Hide details" : "Show details", action: "app.details")
       }
     }
   }

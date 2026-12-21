@@ -8,8 +8,8 @@ struct MacGitCommitView: View {
   @State private var model: MacGitCommitModel
   @State private var visibleFiles: Set<String> = []
   @State private var pickingFile = false
-  @State private var sideTab: MacGitSidePanel.Tab = .history
-  @AppStorage("git.window.panel") private var showGitPanel = true
+  @Environment(\.conversationDrawer) private var conversationDrawer
+  @AppStorage("conversation.drawer") private var drawerOpen = true
   @AppStorage("review.layout") private var layout = DiffLayout.unified
 
   init(git: GitModel, client: VisorClient, commit: GitCommitRef) {
@@ -24,30 +24,19 @@ struct MacGitCommitView: View {
       toolbarBar
       Rectangle().fill(Palette.borderSubtle).frame(height: 1)
 
-      HStack(spacing: 0) {
-        diffScroller
-          .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-          .clipped()
-          .focusSection()
-
-        if showGitPanel {
-          MacGitSidePanel(
-            git: git,
-            client: client,
-            tab: $sideTab,
-            activeCommitID: activeCommit.id,
-            onOpenFile: { file, staged in
-              git.opening = .file(file.path, staged: staged)
-            },
-            onOpenCommit: { row in
-              activeCommit = row.ref
-            }
-          )
-        }
-      }
-      .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
+      diffScroller
+        .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .clipped()
+        .focusSection()
     }
     .screenBackground()
+    .slidingDetailsDrawer(DrawerWidths.shared.details, isPresented: drawerOpen) {
+      if let conversationDrawer {
+        conversationDrawer.content()
+      } else {
+        GitDrawer(git: git, client: client) { activeCommit = $0.ref }
+      }
+    }
     .pageTitle(activeCommit.short, subtitle: headerSubtitle)
     .diffSidebar(
       files: model.files,
@@ -122,14 +111,12 @@ struct MacGitCommitView: View {
 
       Spacer(minLength: Space.sm)
 
-      Button {
-        DeskMotion.panel { showGitPanel.toggle() }
-      } label: {
-        Label("Git", systemImage: "sidebar.right")
+      Toggle(isOn: $drawerOpen) {
+        Label("Details", systemImage: "sidebar.right")
       }
+      .toggleStyle(.button)
       .buttonStyle(BoardButtonStyle(height: 30))
-      .help(showGitPanel ? "Hide Git panel" : "Show Git panel")
-      .accessibilityValue(showGitPanel ? "Shown" : "Hidden")
+      .hint(drawerOpen ? "Hide details" : "Show details", action: "app.details")
     }
     .padding(.horizontal, Space.lg)
     .frame(height: 46)
