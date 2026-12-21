@@ -6,6 +6,8 @@ import {
 import type { PanesCommand, PanesOutput, PanesParameters } from '@visor/shared/panes/window-panes';
 import { parseRequest, RequestError } from '@visor/shared/responses';
 
+import { admitsSessionHost, ownedSessionHost } from '~/lib/http/session-hosts.server';
+
 export type PaneDelivery =
   | { outcome: 'answered'; output: PanesOutput }
   | { outcome: 'unavailable' }
@@ -92,14 +94,6 @@ const raceQueuedAbort = (
   return Promise.race([delivery, leftWaiting]);
 };
 
-const ownedHost = (hosts: ReadonlyMap<string, Host>, id: string, session: string) => {
-  const host = hosts.get(id);
-
-  if (!host || host.session !== session) throw notYours();
-
-  return host;
-};
-
 const openHost = (hosts: Map<string, Host>, opening: Opening, now: () => number) => {
   const before = hosts.get(opening.id);
   const host: Host = { ...opening, activeAt: now() };
@@ -118,7 +112,7 @@ const openHost = (hosts: Map<string, Host>, opening: Opening, now: () => number)
 
 const submitHostResult = (hosts: ReadonlyMap<string, Host>, session: string, input: unknown) => {
   const result = parseRequest(PanesResultSchema, input, 'Provide a valid panes result.');
-  const pending = ownedHost(hosts, result.host, session).pending;
+  const pending = ownedSessionHost(hosts, result.host, session, notYours).pending;
 
   if (!pending?.dispatched || pending.id !== result.id) throw notYours();
 
@@ -131,14 +125,10 @@ export const createPaneHosts = ({ now = Date.now }: { now?: () => number } = {})
 
   return {
     connected: () => hosts.size > 0,
-    admits: (id: string, session: string) => {
-      const before = hosts.get(id);
-
-      return before ? before.session === session : hosts.size < PANE_HOST_LIMIT;
-    },
+    admits: (id: string, session: string) => admitsSessionHost(hosts, id, session, PANE_HOST_LIMIT),
     open: (opening: Opening) => openHost(hosts, opening, now),
     active: (session: string, id: string) => {
-      ownedHost(hosts, id, session).activeAt = now();
+      ownedSessionHost(hosts, id, session, notYours).activeAt = now();
     },
     result: (session: string, input: unknown) => submitHostResult(hosts, session, input),
     execute: (command: PanesParameters, signal?: AbortSignal): Promise<PaneDelivery> => {

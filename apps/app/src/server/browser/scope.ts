@@ -46,6 +46,49 @@ const orChrome =
     }
   };
 
+type BaseScope = {
+  workspace: string | undefined;
+  sandboxed: boolean;
+  vault?: Vault;
+};
+
+const configuredChrome = (
+  endpoint: string,
+  scope: BaseScope,
+  api: Parameters<BrowserScopeResolver>[0],
+  toolContext: Parameters<BrowserScopeResolver>[1],
+  general: boolean,
+) => ({
+  ...scope,
+  chromeEndpoint: endpoint,
+  owned: {
+    list: async () => chromePages(api, toolContext, general),
+    open: async (url: string) => ({
+      page: await openChromePage(api, endpoint, url, toolContext, general),
+    }),
+  },
+});
+
+const desktopScope = (
+  desktopBrowsers: DesktopBrowsers,
+  scope: BaseScope,
+  ownerKey: string,
+  fallback: (open: Parameters<typeof orChrome>[0]) => OwnedPages['open'],
+) => {
+  const { transport } = desktopBrowsers;
+
+  return {
+    ...scope,
+    ...(transport ? { transport } : { chromeEndpoint: desktopBrowsers.endpoint }),
+    owned: {
+      list: async () => desktopBrowsers.pages(ownerKey),
+      open: fallback(async (url, signal) =>
+        desktopBrowsers.open(ownerKey, url, signal ?? AbortSignal.timeout(30_000)),
+      ),
+    },
+  };
+};
+
 /**
  * The browser a conversation's tools drive: the desktop app's pane, a pane on another linked
  * computer whose window shows this instance, or configured Chrome. Any site is open to every
@@ -68,7 +111,7 @@ export const resolveBrowserScope = (
     const settings = await readSettings();
     const general = Boolean(item && isGeneralChat(item));
 
-    const scope = {
+    const scope: BaseScope = {
       workspace: item?.workspace ?? item?.sourceRepo,
       sandboxed: item?.sandboxed === true,
       ...(general ? { vault } : {}),
@@ -78,16 +121,7 @@ export const resolveBrowserScope = (
 
     // Configured Chrome, in Chrome's own profile for a general chat.
     const chrome = endpoint
-      ? {
-          ...scope,
-          chromeEndpoint: endpoint,
-          owned: {
-            list: async () => chromePages(api, toolContext, general),
-            open: async (url: string) => ({
-              page: await openChromePage(api, endpoint, url, toolContext, general),
-            }),
-          },
-        }
+      ? configuredChrome(endpoint, scope, api, toolContext, general)
       : undefined;
 
     const fallback = (open: Parameters<typeof orChrome>[0]) =>
@@ -107,18 +141,7 @@ export const resolveBrowserScope = (
     }
 
     if (desktopBrowsers.available() && !stayInChrome) {
-      const { transport } = desktopBrowsers;
-
-      return {
-        ...scope,
-        ...(transport ? { transport } : { chromeEndpoint: desktopBrowsers.endpoint }),
-        owned: {
-          list: async () => desktopBrowsers.pages(ownerKey),
-          open: fallback(async (url, signal) =>
-            desktopBrowsers.open(ownerKey, url, signal ?? AbortSignal.timeout(30_000)),
-          ),
-        },
-      };
+      return desktopScope(desktopBrowsers, scope, ownerKey, fallback);
     }
 
     if (chrome) return chrome;

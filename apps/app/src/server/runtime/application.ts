@@ -1745,6 +1745,62 @@ const openWindowPanes = (
   sites: async (signal) => (await opened.sites.list(signal)).sites.map(({ id }) => id),
 });
 
+const assembleApplication = (
+  options: ApplicationOptions,
+  core: ApplicationCore,
+  parts: ApplicationParts,
+  lateOpened: Partial<LateParts>,
+) => {
+  const jiraSync = new AbortController();
+  const reads = createApplicationReads(core, parts, jiraSync.signal);
+
+  const opened = {
+    ...reads,
+    ...createApplicationActions(core, parts, reads.jira, () => jiraSync.abort()),
+  };
+
+  const profile = profilePaths(options.config.database);
+
+  const frame = openFrame(opened, {
+    secrets: core.secrets,
+    lan: () => options.frameLan?.(),
+    authorities: () => parts.sharing.frameAuthorities(),
+    appDirectory: profile.frameApp,
+  });
+
+  const needs = openNeeds(opened, core.integrations.ghInstalled);
+  const git = openGit(core, profile, opened);
+  const windowPanes = openWindowPanes(core, opened);
+  const browserRelay = createBrowserRelay(core.tools.desktopBrowsers.connect);
+
+  lateOpened.needs = needs;
+  lateOpened.windowPanes = windowPanes;
+
+  return {
+    ...opened,
+    frame,
+    lentPanes: parts.lentPanes,
+    agentPanes: parts.agentPanes,
+    terminalChat: parts.terminalChat,
+    languageServer: parts.languageServer,
+    localImage: (path: string) => localImage(path, options.confineTo),
+    errorReports: core.errorReports,
+    needs,
+    git,
+    paneHosts: windowPanes.hosts,
+    browserRelay,
+    background: createBackground(),
+    close: () => {
+      browserRelay.close();
+      windowPanes.hosts.close();
+      frame.close();
+      parts.sharing.close();
+
+      return opened.close();
+    },
+  };
+};
+
 export const openApplication = async (options: ApplicationOptions) => {
   options.signal?.throwIfAborted();
 
@@ -1755,54 +1811,7 @@ export const openApplication = async (options: ApplicationOptions) => {
   try {
     await startApplicationServices(options, core, parts);
 
-    const jiraSync = new AbortController();
-    const reads = createApplicationReads(core, parts, jiraSync.signal);
-
-    const opened = {
-      ...reads,
-      ...createApplicationActions(core, parts, reads.jira, () => jiraSync.abort()),
-    };
-
-    const profile = profilePaths(options.config.database);
-
-    const frame = openFrame(opened, {
-      secrets: core.secrets,
-      lan: () => options.frameLan?.(),
-      authorities: () => parts.sharing.frameAuthorities(),
-      appDirectory: profile.frameApp,
-    });
-
-    const needs = openNeeds(opened, core.integrations.ghInstalled);
-    const git = openGit(core, profile, opened);
-    const windowPanes = openWindowPanes(core, opened);
-    const browserRelay = createBrowserRelay(core.tools.desktopBrowsers.connect);
-
-    lateServices.opened.needs = needs;
-    lateServices.opened.windowPanes = windowPanes;
-
-    return {
-      ...opened,
-      frame,
-      lentPanes: parts.lentPanes,
-      agentPanes: parts.agentPanes,
-      terminalChat: parts.terminalChat,
-      languageServer: parts.languageServer,
-      localImage: (path: string) => localImage(path, options.confineTo),
-      errorReports: core.errorReports,
-      needs,
-      git,
-      paneHosts: windowPanes.hosts,
-      browserRelay,
-      background: createBackground(),
-      close: () => {
-        browserRelay.close();
-        windowPanes.hosts.close();
-        frame.close();
-        parts.sharing.close();
-
-        return opened.close();
-      },
-    };
+    return assembleApplication(options, core, parts, lateServices.opened);
   } catch (error) {
     await closeApplication(core, parts);
     throw error;

@@ -311,6 +311,35 @@ export const createCdpClient = (
     send(method, params, sessionId),
 });
 
+const attachSocketHandlers = (
+  socket: WebSocket,
+  pending: Map<number, Pending>,
+  listeners: Map<string, CdpEventListener>,
+  maxBytes: number,
+  fail: (error?: Error) => void,
+) => {
+  let bytes = 0;
+
+  socket.addEventListener('close', () => fail());
+  socket.addEventListener('error', () => fail());
+  socket.addEventListener('message', (event) => {
+    bytes += typeof event.data === 'string' ? Buffer.byteLength(event.data) : 0;
+
+    // Past the limit the commands waiting hear why, not that the connection closed.
+    if (bytes > maxBytes) {
+      fail(new ResponseTooLarge());
+
+      return;
+    }
+
+    try {
+      settleReply(pending, listeners, event.data);
+    } catch {
+      fail();
+    }
+  });
+};
+
 export const connect = async (url: URL, signal: AbortSignal, { maxBytes = CDP_MAX_BYTES } = {}) => {
   signal.throwIfAborted();
 
@@ -319,7 +348,6 @@ export const connect = async (url: URL, signal: AbortSignal, { maxBytes = CDP_MA
   const listeners = new Map<string, CdpEventListener>();
   let onClose = () => {};
   let nextId = 0;
-  let bytes = 0;
   let closed = false;
   let rejectOpen: (error: Error) => void = () => {};
 
@@ -349,24 +377,7 @@ export const connect = async (url: URL, signal: AbortSignal, { maxBytes = CDP_MA
   const openTimer = setTimeout(() => fail(), CDP_TIMEOUT_MS);
 
   signal.addEventListener('abort', abort, { once: true });
-  socket.addEventListener('close', () => fail());
-  socket.addEventListener('error', () => fail());
-  socket.addEventListener('message', (event) => {
-    bytes += typeof event.data === 'string' ? Buffer.byteLength(event.data) : 0;
-
-    // Past the limit the commands waiting hear why, not that the connection closed.
-    if (bytes > maxBytes) {
-      fail(new ResponseTooLarge());
-
-      return;
-    }
-
-    try {
-      settleReply(pending, listeners, event.data);
-    } catch {
-      fail();
-    }
-  });
+  attachSocketHandlers(socket, pending, listeners, maxBytes, fail);
   await untilOpen(socket, openTimer, (reject) => {
     rejectOpen = reject;
   });

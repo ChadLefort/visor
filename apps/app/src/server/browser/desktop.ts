@@ -73,22 +73,29 @@ const TargetSchema = z.object({
   faviconUrl: z.catch(z.optional(z.string()), undefined),
 });
 
+const toTarget = (
+  page: { id: string; title: string; url: string; faviconUrl?: string },
+  connection: Pick<Target, 'connect' | 'debuggerUrl'>,
+): Target => {
+  const favicon = page.faviconUrl && isPage(page.faviconUrl) ? page.faviconUrl : undefined;
+
+  return {
+    id: page.id,
+    title: page.title,
+    url: page.url,
+    ...(favicon ? { favicon } : {}),
+    ...connection,
+  };
+};
+
 const listTargets = async (
   { origin, transport }: Pick<Registry, 'origin' | 'transport'>,
   signal: AbortSignal,
 ): Promise<Target[]> => {
   if (transport) {
-    return (await transport.listTargets(signal)).map((page) => {
-      const favicon = page.faviconUrl && isPage(page.faviconUrl) ? page.faviconUrl : undefined;
-
-      return {
-        id: page.id,
-        title: page.title,
-        url: page.url,
-        ...(favicon ? { favicon } : {}),
-        connect: page.connect,
-      };
-    });
+    return (await transport.listTargets(signal)).map((page) =>
+      toTarget(page, { connect: page.connect }),
+    );
   }
 
   const list = await targetList(origin, signal);
@@ -99,16 +106,9 @@ const listTargets = async (
     if (!parsed.success) return [];
 
     const page = parsed.data;
-    const favicon = page.faviconUrl && isPage(page.faviconUrl) ? page.faviconUrl : undefined;
 
     return [
-      {
-        id: page.id,
-        title: page.title,
-        url: page.url,
-        ...(favicon ? { favicon } : {}),
-        debuggerUrl: debuggerUrl(page.webSocketDebuggerUrl, origin, page.id),
-      },
+      toTarget(page, { debuggerUrl: debuggerUrl(page.webSocketDebuggerUrl, origin, page.id) }),
     ];
   });
 };
@@ -478,6 +478,73 @@ const publicBrowser = (entry: Entry): DesktopBrowser => ({
   active: entry.active,
 });
 
+const findLiveTarget = async (
+  registry: Registry,
+  owner: string,
+  signal: AbortSignal,
+  tab?: string,
+) => {
+  const entry = registry.browsers.get(owner);
+
+  const chosen =
+    entry && (tab === undefined ? activeTab(entry) : entry.tabs.find((item) => item.id === tab));
+
+  const targetId = chosen?.targetId;
+  const live = targetId ? await listTargets(registry, signal) : [];
+
+  return live.find((target) => target.id === targetId);
+};
+
+const trackConnections = (readTransport?: () => CdpTransport | undefined) => {
+  const entries: { transport?: CdpTransport }[] = [];
+
+  return {
+    current: () => readTransport?.() ?? entries.at(-1)?.transport,
+    available: () => entries.length > 0,
+    connect: (transport?: CdpTransport) => {
+      let open = true;
+      const entry = { transport };
+
+      entries.push(entry);
+
+      return () => {
+        if (!open) return;
+
+        open = false;
+
+        const index = entries.lastIndexOf(entry);
+
+        if (index !== -1) entries.splice(index, 1);
+      };
+    },
+  };
+};
+
+const createRegistry = (
+  origin: URL,
+  currentTransport: () => CdpTransport | undefined,
+  admit?: Admit,
+): Registry => ({
+  origin,
+  get transport() {
+    return currentTransport();
+  },
+  browsers: new Map(),
+  favicons: new LRUCache({ max: MAX_FAVICONS }),
+  admitted: new Map(),
+  ...(admit ? { admit } : {}),
+});
+
+const browserPages = (browsers: ReadonlyMap<string, Entry>, owner: string) => {
+  const entry = browsers.get(owner);
+
+  const tabs = (entry?.tabs ?? []).toSorted(
+    (one, two) => Number(one.id === entry?.active) - Number(two.id === entry?.active),
+  );
+
+  return new Set(tabs.flatMap((tab) => (tab.targetId ? [tab.targetId] : [])));
+};
+
 type DesktopOptions = { admit?: Admit; readTransport?: () => CdpTransport | undefined };
 
 export const createDesktopBrowsers = (
@@ -485,74 +552,27 @@ export const createDesktopBrowsers = (
   { admit, readTransport }: DesktopOptions = {},
 ) => {
   const defaultOrigin = endpointUrl(endpoint);
-  const connections: { transport?: CdpTransport }[] = [];
-  const currentTransport = () => readTransport?.() ?? connections.at(-1)?.transport;
-
-  const registry: Registry = {
-    origin: defaultOrigin,
-    get transport() {
-      return currentTransport();
-    },
-    browsers: new Map(),
-    favicons: new LRUCache({ max: MAX_FAVICONS }),
-    admitted: new Map(),
-    ...(admit ? { admit } : {}),
-  };
-
+  const connections = trackConnections(readTransport);
+  const registry = createRegistry(defaultOrigin, connections.current, admit);
   const { browsers } = registry;
-
-  const findLiveTarget = async (owner: string, signal: AbortSignal, tab?: string) => {
-    const entry = browsers.get(owner);
-
-    const chosen =
-      entry && (tab === undefined ? activeTab(entry) : entry.tabs.find((item) => item.id === tab));
-
-    const targetId = chosen?.targetId;
-    const live = targetId ? await listTargets(registry, signal) : [];
-
-    return live.find((target) => target.id === targetId);
-  };
 
   return {
     get endpoint() {
       return defaultOrigin.origin;
     },
     get transport() {
-      return currentTransport();
+      return connections.current();
     },
     guarded: (gate: Admit) =>
-      createDesktopBrowsers(endpoint, { admit: gate, readTransport: currentTransport }),
-    connect: (transport?: CdpTransport) => {
-      let open = true;
-      const entry = { transport };
-
-      connections.push(entry);
-
-      return () => {
-        if (!open) return;
-
-        open = false;
-
-        const index = connections.lastIndexOf(entry);
-
-        if (index !== -1) connections.splice(index, 1);
-      };
-    },
-    available: () => connections.length > 0,
+      createDesktopBrowsers(endpoint, { admit: gate, readTransport: connections.current }),
+    connect: connections.connect,
+    available: connections.available,
     get: (owner: string): DesktopBrowser | undefined => {
       const entry = browsers.get(owner);
 
       return entry && publicBrowser(entry);
     },
-    pages: (owner: string) => {
-      const entry = browsers.get(owner);
-
-      const tabs = (entry?.tabs ?? []).toSorted(
-        (one, two) => Number(one.id === entry?.active) - Number(two.id === entry?.active),
-      );
-
-      return new Set(tabs.flatMap((tab) => (tab.targetId ? [tab.targetId] : [])));
-    },
+    pages: (owner: string) => browserPages(browsers, owner),
     open: (owner: string, url: string | undefined, signal: AbortSignal) =>
       openPane(registry, owner, url, signal),
     changeTab: (owner: string, change: TabAction, signal: AbortSignal) =>
@@ -566,12 +586,12 @@ export const createDesktopBrowsers = (
       return page ? fetchPageIcon(url, page, signal) : undefined;
     },
     target: async (owner: string, signal: AbortSignal, tab?: string) => {
-      const found = await findLiveTarget(owner, signal, tab);
+      const found = await findLiveTarget(registry, owner, signal, tab);
 
       return found ? targetHandle(found) : undefined;
     },
     debuggerUrl: async (owner: string, signal: AbortSignal, tab?: string) =>
-      (await findLiveTarget(owner, signal, tab))?.debuggerUrl,
+      (await findLiveTarget(registry, owner, signal, tab))?.debuggerUrl,
     stop: (owner: string) => {
       browsers.delete(owner);
       registry.admitted.delete(owner);

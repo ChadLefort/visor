@@ -37,6 +37,29 @@ const sharedDevServers = (list = listDevServers) => {
   return (signal: AbortSignal) => abortable(look(), signal);
 };
 
+const pickFromTarget = async (
+  desktopBrowsers: DesktopBrowsers,
+  id: string,
+  mode: 'element' | 'view',
+  signal: AbortSignal,
+  tab?: string,
+) => {
+  const target =
+    (await desktopBrowsers.target?.(id, signal, tab)) ??
+    (await desktopBrowsers.debuggerUrl(id, signal, tab));
+
+  if (!target) {
+    throw new RequestError(
+      'unavailable',
+      tab && desktopBrowsers.get(id)
+        ? 'That browser tab is not ready yet. Try again.'
+        : 'Open the browser pane first.',
+    );
+  }
+
+  return mode === 'view' ? captureView(target, signal) : pickElement(target, signal);
+};
+
 export const createBrowserActions = (options: BrowserActionsOptions) => {
   const {
     harness,
@@ -84,20 +107,7 @@ export const createBrowserActions = (options: BrowserActionsOptions) => {
 
       ownOnly(id, "Picking doesn't work in a pane on another computer yet.");
 
-      const target =
-        (await desktopBrowsers.target?.(id, signal, tab)) ??
-        (await desktopBrowsers.debuggerUrl(id, signal, tab));
-
-      if (!target) {
-        throw new RequestError(
-          'unavailable',
-          tab && desktopBrowsers.get(id)
-            ? 'That browser tab is not ready yet. Try again.'
-            : 'Open the browser pane first.',
-        );
-      }
-
-      return mode === 'view' ? captureView(target, signal) : pickElement(target, signal);
+      return pickFromTarget(desktopBrowsers, id, mode, signal, tab);
     },
   };
 };

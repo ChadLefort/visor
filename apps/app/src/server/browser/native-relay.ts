@@ -9,6 +9,8 @@ import type { BrowserRelayCommand } from '@visor/shared/browser/native-browser-r
 import { parseRequest, RequestError } from '@visor/shared/responses';
 import { parseOrThrow } from '@visor/shared/wire';
 
+import { admitsSessionHost, ownedSessionHost } from '~/lib/http/session-hosts.server';
+
 import {
   CDP_MAX_BYTES,
   CDP_TIMEOUT_MS,
@@ -49,14 +51,6 @@ type Opening = Pick<Host, 'id' | 'session' | 'send' | 'end'>;
 
 const notYours = () => new RequestError('not-found', 'That browser relay is not connected.');
 
-const ownedHost = (hosts: ReadonlyMap<string, Host>, id: string, session: string) => {
-  const host = hosts.get(id);
-
-  if (!host || host.session !== session) throw notYours();
-
-  return host;
-};
-
 type RequestOptions = {
   limitMs: number;
   signal: AbortSignal;
@@ -69,20 +63,12 @@ const sendRequest = (
   host: Host,
   command: Extract<BrowserRelayCommand, { requestId: string }>,
   { limitMs, signal, sessionId, timeoutError, onTimeout }: RequestOptions,
-) =>
-  new Promise<SettledReply>((resolve, reject) => {
-    if (host.closed) {
-      reject(new ConnectionClosed());
+) => {
+  if (host.closed) return Promise.reject(new ConnectionClosed());
 
-      return;
-    }
+  if (signal.aborted) return Promise.reject(new Error('Browser operation cancelled.'));
 
-    if (signal.aborted) {
-      reject(new Error('Browser operation cancelled.'));
-
-      return;
-    }
-
+  return new Promise<SettledReply>((resolve, reject) => {
     const { requestId } = command;
 
     const cleanup = () => {
@@ -91,14 +77,15 @@ const sendRequest = (
       signal.removeEventListener('abort', aborted);
     };
 
-    const aborted = () => {
+    const fail = (error: Error) => {
       cleanup();
-      reject(new Error('Browser operation cancelled.'));
+      reject(error);
     };
 
+    const aborted = () => fail(new Error('Browser operation cancelled.'));
+
     const timer = setTimeout(() => {
-      cleanup();
-      reject(timeoutError());
+      fail(timeoutError());
       onTimeout?.();
     }, limitMs);
 
@@ -108,18 +95,13 @@ const sendRequest = (
         cleanup();
         resolve(reply);
       },
-      fail: (error) => {
-        cleanup();
-        reject(error);
-      },
+      fail,
     });
     signal.addEventListener('abort', aborted, { once: true });
 
-    if (!host.send(command)) {
-      cleanup();
-      reject(new ConnectionClosed());
-    }
+    if (!host.send(command)) fail(new ConnectionClosed());
   });
+};
 
 type SessionContext = {
   host: Host;
@@ -175,14 +157,7 @@ const sendSessionCommand = async (
   return reply.result;
 };
 
-const openSession = async (
-  host: Host,
-  targetId: string,
-  signal: AbortSignal,
-  { maxBytes = CDP_MAX_BYTES } = {},
-): Promise<Cdp> => {
-  signal.throwIfAborted();
-
+const createRelaySession = (host: Host, signal: AbortSignal, maxBytes: number) => {
   const sessionId = crypto.randomUUID();
   const listeners = new Map<string, CdpEventListener>();
   let onClose = () => {};
@@ -210,24 +185,6 @@ const openSession = async (
   signal.addEventListener('abort', onAbort, { once: true });
   host.sessions.set(sessionId, { listeners, close });
 
-  try {
-    const opened = await sendRequest(
-      host,
-      { kind: 'open', requestId: crypto.randomUUID(), sessionId, targetId },
-      {
-        limitMs: CDP_TIMEOUT_MS,
-        signal,
-        sessionId,
-        timeoutError: () => new Error('Chrome connection failed or timed out.'),
-      },
-    );
-
-    if (opened.error) throw new Error('Chrome connection failed or timed out.');
-  } catch (error) {
-    close();
-    throw error;
-  }
-
   const context: SessionContext = {
     host,
     sessionId,
@@ -242,13 +199,51 @@ const openSession = async (
     },
   };
 
-  return createCdpClient(
-    () => close(),
+  return {
+    sessionId,
     listeners,
-    (listener) => {
+    context,
+    close,
+    setOnClose: (listener: () => void) => {
       onClose = listener;
     },
-    (method, params, cdpSessionId) => sendSessionCommand(context, method, params, cdpSessionId),
+  };
+};
+
+const openSession = async (
+  host: Host,
+  targetId: string,
+  signal: AbortSignal,
+  { maxBytes = CDP_MAX_BYTES } = {},
+): Promise<Cdp> => {
+  signal.throwIfAborted();
+
+  const session = createRelaySession(host, signal, maxBytes);
+
+  try {
+    const opened = await sendRequest(
+      host,
+      { kind: 'open', requestId: crypto.randomUUID(), sessionId: session.sessionId, targetId },
+      {
+        limitMs: CDP_TIMEOUT_MS,
+        signal,
+        sessionId: session.sessionId,
+        timeoutError: () => new Error('Chrome connection failed or timed out.'),
+      },
+    );
+
+    if (opened.error) throw new Error('Chrome connection failed or timed out.');
+  } catch (error) {
+    session.close();
+    throw error;
+  }
+
+  return createCdpClient(
+    () => session.close(),
+    session.listeners,
+    session.setOnClose,
+    (method, params, cdpSessionId) =>
+      sendSessionCommand(session.context, method, params, cdpSessionId),
   );
 };
 
@@ -295,72 +290,81 @@ const teardownHost = (host: Host) => {
   host.pending.clear();
 };
 
+const openRelayHost = (
+  hosts: Map<string, Host>,
+  opening: Opening,
+  connectTransport: (transport: CdpTransport) => () => void,
+) => {
+  const before = hosts.get(opening.id);
+  const host: Host = { ...opening, pending: new Map(), sessions: new Map(), closed: false };
+
+  hosts.set(host.id, host);
+
+  if (before) {
+    teardownHost(before);
+    before.end();
+  }
+
+  host.release = connectTransport(createHostTransport(host));
+
+  return () => {
+    if (hosts.get(host.id) === host) hosts.delete(host.id);
+
+    teardownHost(host);
+  };
+};
+
+const deliverRelayReply = (
+  hosts: ReadonlyMap<string, Host>,
+  session: string,
+  input: unknown,
+  byteLength: number,
+) => {
+  const parsed = parseRequest(BrowserRelayReplySchema, input, 'Provide a valid relay reply.');
+  const host = ownedSessionHost(hosts, parsed.host, session, notYours);
+  const pending = host.pending.get(parsed.requestId);
+
+  if (!pending) throw notYours();
+
+  pending.settle({ result: parsed.result, error: parsed.error, byteLength });
+};
+
+const deliverRelayEvent = (hosts: ReadonlyMap<string, Host>, session: string, input: unknown) => {
+  const parsed = parseRequest(BrowserRelayEventSchema, input, 'Provide a valid relay event.');
+  const host = ownedSessionHost(hosts, parsed.host, session, notYours);
+  const active = host.sessions.get(parsed.sessionId);
+
+  if (!active) return;
+
+  if (parsed.detached) {
+    active.close();
+
+    return;
+  }
+
+  if (parsed.method) active.listeners.get(parsed.method)?.(parsed.params ?? {});
+};
+
+const closeRelayHosts = (hosts: Map<string, Host>) => {
+  for (const host of hosts.values()) {
+    hosts.delete(host.id);
+    teardownHost(host);
+    host.end();
+  }
+};
+
 export const createBrowserRelay = (connectTransport: (transport: CdpTransport) => () => void) => {
   const hosts = new Map<string, Host>();
 
   return {
     connected: () => hosts.size > 0,
-    admits: (id: string, session: string) => {
-      const before = hosts.get(id);
-
-      return before ? before.session === session : hosts.size < BROWSER_RELAY_HOST_LIMIT;
-    },
-    open: (opening: Opening) => {
-      const before = hosts.get(opening.id);
-
-      const host: Host = {
-        ...opening,
-        pending: new Map(),
-        sessions: new Map(),
-        closed: false,
-      };
-
-      hosts.set(host.id, host);
-
-      if (before) {
-        teardownHost(before);
-        before.end();
-      }
-
-      host.release = connectTransport(createHostTransport(host));
-
-      return () => {
-        if (hosts.get(host.id) === host) hosts.delete(host.id);
-
-        teardownHost(host);
-      };
-    },
-    reply: (session: string, input: unknown, byteLength: number) => {
-      const parsed = parseRequest(BrowserRelayReplySchema, input, 'Provide a valid relay reply.');
-      const host = ownedHost(hosts, parsed.host, session);
-      const pending = host.pending.get(parsed.requestId);
-
-      if (!pending) throw notYours();
-
-      pending.settle({ result: parsed.result, error: parsed.error, byteLength });
-    },
-    event: (session: string, input: unknown) => {
-      const parsed = parseRequest(BrowserRelayEventSchema, input, 'Provide a valid relay event.');
-      const host = ownedHost(hosts, parsed.host, session);
-      const active = host.sessions.get(parsed.sessionId);
-
-      if (!active) return;
-
-      if (parsed.detached) {
-        active.close();
-
-        return;
-      }
-
-      if (parsed.method) active.listeners.get(parsed.method)?.(parsed.params ?? {});
-    },
-    close: () => {
-      for (const host of hosts.values()) {
-        hosts.delete(host.id);
-        teardownHost(host);
-        host.end();
-      }
-    },
+    admits: (id: string, session: string) =>
+      admitsSessionHost(hosts, id, session, BROWSER_RELAY_HOST_LIMIT),
+    open: (opening: Opening) => openRelayHost(hosts, opening, connectTransport),
+    reply: (session: string, input: unknown, byteLength: number) =>
+      deliverRelayReply(hosts, session, input, byteLength),
+    event: (session: string, input: unknown) => deliverRelayEvent(hosts, session, input),
+    close: () => closeRelayHosts(hosts),
   };
 };
 
