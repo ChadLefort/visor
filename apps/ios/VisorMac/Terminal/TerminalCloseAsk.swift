@@ -34,14 +34,19 @@ private struct TerminalCloseQuestion: View {
 
   var body: some View {
     PopoverPanel {
-      VStack(alignment: .leading, spacing: Space.sm) {
-        Text(question).font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.text)
+      VStack(alignment: .leading, spacing: Space.md) {
+        Text(question)
+          .font(.system(size: 15, weight: .semibold))
+          .foregroundStyle(Palette.text)
+          .fixedSize(horizontal: false, vertical: true)
 
         if closing.programs.count > 1 {
           Text(closing.programs.joined(separator: ", "))
             .font(.mono(12))
             .foregroundStyle(Palette.muted)
             .lineLimit(3)
+        } else {
+          Text("The pane closes and what's running in it stops.").foregroundStyle(Palette.muted)
         }
 
         HStack(spacing: Space.xs) {
@@ -51,12 +56,14 @@ private struct TerminalCloseQuestion: View {
             .buttonStyle(BoardButtonStyle())
             .keyboardShortcut(.cancelAction)
 
-          Button("Close") { store.confirmClosing() }
-            .buttonStyle(BoardButtonStyle(prominent: true))
+          Button("Close", role: .destructive) { store.confirmClosing() }
+            .buttonStyle(BoardButtonStyle())
             .keyboardShortcut(.defaultAction)
         }
+        .padding(.top, Space.xs)
       }
-      .padding(Space.xs)
+      .font(.system(size: 13))
+      .padding(Space.sm)
     }
   }
 
