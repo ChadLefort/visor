@@ -1,0 +1,67 @@
+import Foundation
+
+// oxlint-disable-next-line visor/comments -- the wire shape is owned elsewhere
+// `POST /api/conversations/seen` answers `CompletionViewResultSchema` in packages/shared/src/home/completion-views.ts.
+public struct CompletionView: Decodable, Sendable, Hashable {
+  public let key: String
+  public let completion: String
+  public let viewed: Bool
+}
+
+extension ChatsService {
+  public static func markSeen(_ key: String, completion: String) -> Mutation<CompletionView> {
+    Mutation { try await $0.markSeen(key, completion: completion) }
+      .settling { store, view in
+        let item = store[dashboard].value?.conversation(view.key)
+
+        store.update(dashboard) { $0 = $0.viewing(view) }
+        store.update(NeedsService.needs) { $0 = $0.viewing(view, of: item) }
+      }
+  }
+}
+
+extension Dashboard {
+  func viewing(_ view: CompletionView) -> Dashboard {
+    guard view.viewed, conversation(view.key) != nil else { return self }
+
+    var next = self
+
+    next.tickets = tickets.map { $0.viewing(view) }
+    next.chats = chats?.map { $0.viewing(view) }
+
+    return next
+  }
+}
+
+extension Needs {
+  func viewing(_ view: CompletionView, of item: Ticket?) -> Needs {
+    guard view.viewed, let item, item.completion?.id == view.completion, !item.viewing(view).waitsOnOwner else {
+      return self
+    }
+
+    var next = self
+
+    next.rows.removeAll { $0.instance == nil && $0.conversation == view.key }
+
+    return next
+  }
+}
+
+extension Ticket {
+  func viewing(_ view: CompletionView) -> Ticket {
+    guard view.viewed, key == view.key, completion?.id == view.completion, unseenCompletion != nil else { return self }
+
+    var next = self
+
+    next.unseenCompletion = nil
+
+    return next
+  }
+
+  // oxlint-disable-next-line visor/comments -- the rule's owner lives in TypeScript
+  // Ports `waitsOnOwner` in packages/shared/src/chats/ticket.ts; completion-views.fixtures.json holds both to it.
+  var waitsOnOwner: Bool {
+    remoteWaiting != nil || runsWaiting?.isEmpty == false || unseenCompletion == true || question?.isEmpty == false
+      || status == .approval || status == .blocked || (!isChat && status == .waiting)
+  }
+}

@@ -194,7 +194,7 @@ public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
   public let results: [StageResult]
   public let completion: Completion?
   public let failure: Failure?
-  public let unseenCompletion: Bool?
+  public internal(set) var unseenCompletion: Bool?
   public let question: String?
   public let dismissedReplies: String?
   public let snoozedUntil: String?

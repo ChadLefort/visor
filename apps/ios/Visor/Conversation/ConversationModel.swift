@@ -296,15 +296,13 @@ final class ConversationModel {
 
   // Matches web useConversationSeen: the server owns seen state (and older servers omit unseenCompletion on snapshots).
   private func markSeen(_ ticket: Ticket) {
-    guard let completion = ticket.completion?.id, completion != seenCompletion, let client else { return }
+    guard let completion = ticket.completion?.id, completion != seenCompletion, let client, let app else { return }
 
     seenCompletion = completion
     Task { [weak self] in
-      do {
-        try await client.markSeen(ticket.key, completion: completion)
-      } catch {
-        self?.seenCompletion = nil
-      }
+      let view = try? await app.queries(for: client).mutate(ChatsService.markSeen(ticket.key, completion: completion))
+
+      if view?.viewed != true, self?.seenCompletion == completion { self?.seenCompletion = nil }
     }
   }
 

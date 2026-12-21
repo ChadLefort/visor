@@ -249,8 +249,8 @@ extension VisorClient {
     try await send(Self.conversationPath(key, "code-comment"), ["action": action, "id": id])
   }
 
-  public func markSeen(_ key: String, completion: String) async throws {
-    try await send("/api/conversations/seen", ["key": key, "completion": completion])
+  public func markSeen(_ key: String, completion: String) async throws -> CompletionView {
+    try await post("/api/conversations/seen", ["key": key, "completion": completion])
   }
 
   public func sendNow(_ id: String, in key: String) async throws {

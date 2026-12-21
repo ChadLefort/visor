@@ -99,7 +99,7 @@ struct NeedActions: Decodable, Sendable {
 }
 
 public struct Needs: Decodable, Sendable, Hashable {
-  public let rows: [NeedRow]
+  public internal(set) var rows: [NeedRow]
   public let loading: Bool
   public let dismissed: [NeedDismissal]?
 

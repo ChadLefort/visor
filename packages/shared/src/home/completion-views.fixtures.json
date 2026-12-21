@@ -1,0 +1,136 @@
+{
+  "conversations": [
+    {
+      "key": "finished",
+      "kind": "chat",
+      "status": "waiting",
+      "completion": "answer-2"
+    },
+    {
+      "key": "asking",
+      "kind": "chat",
+      "status": "waiting",
+      "completion": "answer-3",
+      "question": "Which branch?"
+    },
+    {
+      "key": "replaced",
+      "kind": "chat",
+      "status": "waiting",
+      "completion": "answer-5"
+    },
+    {
+      "key": "parent",
+      "kind": "chat",
+      "status": "waiting",
+      "completion": "answer-8",
+      "runsWaiting": [
+        {
+          "key": "parent-run",
+          "summary": "Check the copy",
+          "kind": "question"
+        }
+      ]
+    },
+    {
+      "key": "approval",
+      "kind": "coding",
+      "status": "approval",
+      "completion": "answer-4"
+    },
+    {
+      "key": "staged",
+      "kind": "coding",
+      "status": "waiting",
+      "completion": "answer-7"
+    },
+    {
+      "key": "done",
+      "kind": "coding",
+      "status": "completed",
+      "completion": "answer-6"
+    }
+  ],
+  "cases": [
+    {
+      "name": "a viewed answer leaves Needs you",
+      "view": {
+        "key": "finished",
+        "completion": "answer-2",
+        "viewed": true
+      },
+      "waiting": ["approval", "asking", "done", "parent", "replaced", "staged"],
+      "unseen": ["approval", "asking", "done", "parent", "replaced", "staged"]
+    },
+    {
+      "name": "finished staged work leaves too",
+      "view": {
+        "key": "done",
+        "completion": "answer-6",
+        "viewed": true
+      },
+      "waiting": ["approval", "asking", "finished", "parent", "replaced", "staged"],
+      "unseen": ["approval", "asking", "finished", "parent", "replaced", "staged"]
+    },
+    {
+      "name": "an answer the server did not mark viewed stays",
+      "view": {
+        "key": "finished",
+        "completion": "answer-2",
+        "viewed": false
+      },
+      "waiting": ["approval", "asking", "done", "finished", "parent", "replaced", "staged"],
+      "unseen": ["approval", "asking", "done", "finished", "parent", "replaced", "staged"]
+    },
+    {
+      "name": "an older answer cannot clear a newer one",
+      "view": {
+        "key": "replaced",
+        "completion": "answer-4",
+        "viewed": true
+      },
+      "waiting": ["approval", "asking", "done", "finished", "parent", "replaced", "staged"],
+      "unseen": ["approval", "asking", "done", "finished", "parent", "replaced", "staged"]
+    },
+    {
+      "name": "an open question keeps it waiting",
+      "view": {
+        "key": "asking",
+        "completion": "answer-3",
+        "viewed": true
+      },
+      "waiting": ["approval", "asking", "done", "finished", "parent", "replaced", "staged"],
+      "unseen": ["approval", "done", "finished", "parent", "replaced", "staged"]
+    },
+    {
+      "name": "an approval keeps it waiting",
+      "view": {
+        "key": "approval",
+        "completion": "answer-4",
+        "viewed": true
+      },
+      "waiting": ["approval", "asking", "done", "finished", "parent", "replaced", "staged"],
+      "unseen": ["asking", "done", "finished", "parent", "replaced", "staged"]
+    },
+    {
+      "name": "staged work waiting on the owner stays",
+      "view": {
+        "key": "staged",
+        "completion": "answer-7",
+        "viewed": true
+      },
+      "waiting": ["approval", "asking", "done", "finished", "parent", "replaced", "staged"],
+      "unseen": ["approval", "asking", "done", "finished", "parent", "replaced"]
+    },
+    {
+      "name": "a run waiting keeps the chat that started it",
+      "view": {
+        "key": "parent",
+        "completion": "answer-8",
+        "viewed": true
+      },
+      "waiting": ["approval", "asking", "done", "finished", "parent", "replaced", "staged"],
+      "unseen": ["approval", "asking", "done", "finished", "replaced", "staged"]
+    }
+  ]
+}

@@ -39,6 +39,7 @@
   "packages/shared/src/github/pull-lists.fixtures.json",
   "packages/shared/src/github/pull-merge.fixtures.json",
   "packages/shared/src/github/reviewers.fixtures.json",
+  "packages/shared/src/home/completion-views.fixtures.json",
   "packages/shared/src/home/greeting.fixtures.json",
   "packages/shared/src/home/home-grid.fixtures.json",
   "packages/shared/src/home/pin-places.fixtures.json",

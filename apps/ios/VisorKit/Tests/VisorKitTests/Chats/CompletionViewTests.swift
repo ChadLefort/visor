@@ -1,0 +1,83 @@
+import Foundation
+import Testing
+
+@testable import VisorKit
+
+private struct CompletionViewCases: Decodable {
+  struct Conversation: Decodable {
+    let key: String
+    let kind: String
+    let status: String
+    let completion: String
+    let question: String?
+    let runsWaiting: [[String: String]]?
+  }
+
+  struct Case: Decodable {
+    let name: String
+    let view: CompletionView
+    let waiting: [String]
+    let unseen: [String]
+  }
+
+  let conversations: [Conversation]
+  let cases: [Case]
+}
+
+private func needs(for items: [Ticket]) throws -> Needs {
+  let rows = items.map {
+    ["id": $0.key, "kind": "other", "title": $0.summary, "detail": "Finished", "conversation": $0.key, "actions": []]
+  }
+
+  return try JSONDecoder().decode(
+    Needs.self, from: JSONSerialization.data(withJSONObject: ["rows": rows, "loading": false]))
+}
+
+@Test func aSeenResponseLeavesNeedsYouAsTheWebDoes() throws {
+  let fixtures: CompletionViewCases = try sharedFixture("packages/shared/src/home/completion-views.fixtures.json")
+  let conversations = try fixtures.conversations.map { item in
+    try demoTicket([
+      "key": item.key, "kind": item.kind, "status": item.status, "unseenCompletion": true,
+      "completion": ["id": item.completion, "at": "2026-01-02T00:00:00Z"], "question": item.question ?? NSNull(),
+      "runsWaiting": item.runsWaiting ?? NSNull(),
+    ])
+  }
+  let dashboard = Dashboard(tickets: conversations.filter { !$0.isChat }, chats: conversations.filter(\.isChat))
+  let listed = try needs(for: conversations)
+
+  for item in fixtures.cases {
+    let viewed = dashboard.viewing(item.view)
+
+    #expect(
+      listed.viewing(item.view, of: dashboard.conversation(item.view.key)).rows.compactMap(\.conversation).sorted()
+        == item.waiting, "\(item.name)")
+    #expect(
+      viewed.conversations.filter { $0.unseenCompletion == true }.map(\.key).sorted() == item.unseen, "\(item.name)")
+  }
+}
+
+extension StubbedNetworkTests {
+  @MainActor @Test func markingSeenShowsTheAnswerAtOnce() async throws {
+    StubProtocol.handler = nil
+    StubProtocol.answer = (200, [:], #"{"key":"chat-1","completion":"answer-1","viewed":true}"#)
+
+    let chat = try demoTicket([
+      "key": "chat-1", "kind": "chat", "status": "waiting", "unseenCompletion": true,
+      "completion": ["id": "answer-1", "at": "2026-01-02T00:00:00Z"],
+    ])
+    let client = VisorClient(
+      server: Server(origin: try #require(URL(string: "https://glados.aperture.example"))), cookie: nil,
+      configuration: stubConfiguration())
+    let store = QueryStore(client: client, disk: nil)
+
+    store.set(ChatsService.dashboard, Dashboard(tickets: [], chats: [chat]))
+    store.set(NeedsService.needs, try needs(for: [chat]))
+
+    let view = try await store.mutate(ChatsService.markSeen("chat-1", completion: "answer-1"))
+
+    #expect(view.viewed)
+    #expect(StubProtocol.seen?.url?.path == "/api/conversations/seen")
+    #expect(store[NeedsService.needs].value?.rows.isEmpty == true)
+    #expect(store[ChatsService.dashboard].value?.conversation("chat-1")?.unseenCompletion == nil)
+  }
+}
