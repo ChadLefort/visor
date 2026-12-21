@@ -875,14 +875,6 @@ void* visor_cef_create_browser(
   return tab;
 }
 
-void visor_cef_reparent(void* tab_handle, void* parent_nsview) {
-  if (!tab_handle || !parent_nsview) return;
-  VisorCefTab* tab = (VisorCefTab*)tab_handle;
-  NSView* parent = (__bridge NSView*)parent_nsview;
-  tab->parent_view = parent;
-  if (tab->browser) attach_browser_view(tab->browser, parent);
-}
-
 void visor_cef_navigate(void* tab_handle, const char* url) {
   if (!tab_handle || !url) return;
   VisorCefTab* tab = (VisorCefTab*)tab_handle;

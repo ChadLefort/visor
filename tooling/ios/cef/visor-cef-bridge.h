@@ -59,7 +59,6 @@ void* visor_cef_create_browser(
     const visor_cef_callbacks_t* callbacks,
     void* user_data);
 
-void visor_cef_reparent(void* tab_handle, void* parent_nsview);
 void visor_cef_navigate(void* tab_handle, const char* url);
 void visor_cef_go_back(void* tab_handle);
 void visor_cef_go_forward(void* tab_handle);

@@ -1,0 +1,103 @@
+import AppKit
+import SwiftUI
+
+// oxlint-disable-next-line visor/comments -- SwiftUI can keep several hosts of one tab alive, and AppKit lets a view have one superview
+/// The one place that decides where a tab's page is drawn. SwiftUI keeps several hosts of the same tab alive at once,
+/// such as the Browser place's page in a pane and in a hidden tab or a leaving layout, and the page view can sit in
+/// only one of them, so it goes to the host shown most recently and comes back to another shown host when that one
+/// is hidden, has no room, leaves its window or goes away.
+final class BrowserPageHosts {
+  let page: NSView
+  private var hosts: [Held] = []
+
+  private struct Held {
+    weak var host: BrowserTabHost?
+  }
+
+  init() {
+    page = NSView(frame: NSRect(x: 0, y: 0, width: 1024, height: 768))
+    page.wantsLayer = true
+    page.autoresizingMask = [.width, .height]
+  }
+
+  fileprivate func shown(_ host: BrowserTabHost) {
+    hosts.removeAll { $0.host == nil || $0.host === host }
+    hosts.append(Held(host: host))
+    settle()
+  }
+
+  fileprivate func gone(_ host: BrowserTabHost) {
+    hosts.removeAll { $0.host == nil || $0.host === host }
+    settle()
+  }
+
+  fileprivate func settle() {
+    guard let host = hosts.last(where: { $0.host?.showing == true })?.host, page.superview !== host else { return }
+
+    page.removeFromSuperview()
+    page.frame = host.bounds
+    host.addSubview(page)
+  }
+}
+
+final class BrowserTabHost: NSView {
+  fileprivate let hosts: BrowserPageHosts
+  fileprivate private(set) var showing = false
+
+  fileprivate init(hosts: BrowserPageHosts) {
+    self.hosts = hosts
+    super.init(frame: .zero)
+
+    // oxlint-disable-next-line visor/comments -- SwiftUI's clip shape does not reach into an AppKit view
+    // SwiftUI's clip shape stops at an AppKit view, so the page's own layers are rounded here.
+    wantsLayer = true
+    layer?.cornerRadius = PaneLook.radius
+    layer?.cornerCurve = .continuous
+    layer?.masksToBounds = true
+  }
+
+  @available(*, unavailable)
+  required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+  override func viewDidMoveToWindow() {
+    super.viewDidMoveToWindow()
+    follow()
+  }
+
+  override func viewDidUnhide() {
+    super.viewDidUnhide()
+    follow()
+  }
+
+  override func viewDidHide() {
+    super.viewDidHide()
+    follow()
+  }
+
+  override func layout() {
+    super.layout()
+    follow()
+
+    if hosts.page.superview === self { hosts.page.frame = bounds }
+  }
+
+  private func follow() {
+    let now = window != nil && !isHiddenOrHasHiddenAncestor && !bounds.isEmpty
+
+    guard now != showing else { return }
+
+    showing = now
+
+    if now { hosts.shown(self) } else { hosts.settle() }
+  }
+}
+
+struct BrowserTabView: NSViewRepresentable {
+  let tab: BrowserTab
+
+  func makeNSView(context: Context) -> BrowserTabHost { BrowserTabHost(hosts: tab.hosts) }
+
+  func updateNSView(_ host: BrowserTabHost, context: Context) {}
+
+  static func dismantleNSView(_ host: BrowserTabHost, coordinator: ()) { host.hosts.gone(host) }
+}

@@ -35,7 +35,6 @@ final class CEFRuntime {
       UnsafeMutableRawPointer, UnsafePointer<CChar>, UnsafeMutableRawPointer?, UnsafeRawPointer,
       UnsafeMutableRawPointer?
     ) -> UnsafeMutableRawPointer?
-  typealias ReparentFn = @convention(c) (UnsafeMutableRawPointer?, UnsafeMutableRawPointer?) -> Void
   typealias NavigateFn = @convention(c) (UnsafeMutableRawPointer?, UnsafePointer<CChar>) -> Void
   typealias VoidTabFn = @convention(c) (UnsafeMutableRawPointer?) -> Void
   typealias GetURLFn = @convention(c) (UnsafeMutableRawPointer?, UnsafeMutablePointer<CChar>, Int) -> Int
@@ -60,7 +59,6 @@ final class CEFRuntime {
   private var fnClearStorage: ClearStorageFn?
   private var fnFlushCookies: ShutdownFn?
   private var fnCreateBrowser: CreateBrowserFn?
-  private var fnReparent: ReparentFn?
   private var fnNavigate: NavigateFn?
   private var fnGoBack: VoidTabFn?
   private var fnGoForward: VoidTabFn?
@@ -200,11 +198,6 @@ final class CEFRuntime {
     }
   }
 
-  func reparent(_ tab: UnsafeMutableRawPointer?, into parentView: NSView) {
-    let parentPtr = Unmanaged.passUnretained(parentView).toOpaque()
-    fnReparent?(tab, parentPtr)
-  }
-
   func navigate(_ tab: UnsafeMutableRawPointer?, to url: String) {
     url.withCString { fnNavigate?(tab, $0) }
   }
@@ -259,7 +252,6 @@ final class CEFRuntime {
     fnClearStorage = loadSymbol(handle, "visor_cef_clear_storage")
     fnFlushCookies = loadSymbol(handle, "visor_cef_flush_cookies")
     fnCreateBrowser = loadSymbol(handle, "visor_cef_create_browser")
-    fnReparent = loadSymbol(handle, "visor_cef_reparent")
     fnNavigate = loadSymbol(handle, "visor_cef_navigate")
     fnGoBack = loadSymbol(handle, "visor_cef_go_back")
     fnGoForward = loadSymbol(handle, "visor_cef_go_forward")

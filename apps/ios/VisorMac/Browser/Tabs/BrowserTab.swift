@@ -16,7 +16,7 @@ final class BrowserTab: Identifiable {
   var notice: String?
   private(set) var favicon: NSImage?
 
-  @ObservationIgnored let containerView: NSView
+  @ObservationIgnored let hosts = BrowserPageHosts()
   @ObservationIgnored private var cefHandle: UnsafeMutableRawPointer?
   @ObservationIgnored private var devTools: CEFDevToolsClient?
   @ObservationIgnored private var browserReady = false
@@ -36,8 +36,6 @@ final class BrowserTab: Identifiable {
     onPopup = opensPopup
     onClose = closes
     ownsAddress = url == nil && serverTabID == nil
-    containerView = NSView(frame: NSRect(x: 0, y: 0, width: 1024, height: 768))
-    containerView.wantsLayer = true
 
     startCEF(initialURL: url, conversation: conversation, isGeneral: isGeneral)
   }
@@ -93,12 +91,6 @@ final class BrowserTab: Identifiable {
     CEFRuntime.shared.reload(cefHandle)
   }
 
-  func reparent() {
-    guard let cefHandle else { return }
-
-    CEFRuntime.shared.reparent(cefHandle, into: containerView)
-  }
-
   func close() {
     iconTask?.cancel()
     iconTask = nil
@@ -111,7 +103,7 @@ final class BrowserTab: Identifiable {
       CEFRuntime.shared.destroyTab(cefHandle)
       self.cefHandle = nil
     }
-    containerView.removeFromSuperview()
+    hosts.page.removeFromSuperview()
     selfBox?.release()
     selfBox = nil
   }
@@ -157,7 +149,7 @@ final class BrowserTab: Identifiable {
     let callbacks = Self.makeCallbacks()
 
     cefHandle = CEFRuntime.shared.createBrowser(
-      in: containerView, url: initial, context: context, callbacks: callbacks, userData: box.toOpaque())
+      in: hosts.page, url: initial, context: context, callbacks: callbacks, userData: box.toOpaque())
 
     if cefHandle == nil {
       selfBox?.release()
@@ -292,36 +284,5 @@ final class BrowserTab: Identifiable {
         tab.onClose()
       }
     )
-  }
-}
-
-struct BrowserTabView: NSViewRepresentable {
-  let tab: BrowserTab
-
-  func makeNSView(context: Context) -> NSView {
-    let box = NSView()
-
-    // SwiftUI's clip shape stops at an AppKit view, so the page's own layers are rounded here.
-    box.wantsLayer = true
-    box.layer?.cornerRadius = PaneLook.radius
-    box.layer?.cornerCurve = .continuous
-    box.layer?.masksToBounds = true
-    place(in: box)
-
-    return box
-  }
-
-  func updateNSView(_ box: NSView, context: Context) {
-    if tab.containerView.superview !== box { place(in: box) }
-    tab.containerView.frame = box.bounds
-  }
-
-  private func place(in box: NSView) {
-    for view in box.subviews { view.removeFromSuperview() }
-    tab.containerView.removeFromSuperview()
-    tab.containerView.frame = box.bounds
-    tab.containerView.autoresizingMask = [.width, .height]
-    box.addSubview(tab.containerView)
-    tab.reparent()
   }
 }
