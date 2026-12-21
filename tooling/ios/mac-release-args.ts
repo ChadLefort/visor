@@ -1,7 +1,7 @@
 import { join, resolve } from 'node:path';
 
 import { RELEASE } from '@visor/app/desktop/stage-layout';
-import { BUNDLE_ID } from '@visor/shared/build/desktop-runtime';
+import { NATIVE_BUNDLE_ID } from '@visor/shared/build/desktop-runtime';
 
 import { ROOT } from '../repo';
 import { keptDerivedData } from './xcode';
@@ -74,7 +74,7 @@ const parseNotarizeArgs = (args: readonly string[], env: NodeJS.ProcessEnv): Not
 const parseBuildArgs = (args: readonly string[], env: NodeJS.ProcessEnv): BuildCommand => {
   let identity = env.VISOR_SIGN_IDENTITY;
   let adHoc = false;
-  let bundleId = BUNDLE_ID;
+  let bundleId = NATIVE_BUNDLE_ID;
   let output = DEFAULT_OUTPUT;
   let derivedData = keptDerivedData('visor-mac-release');
   let payload: string | undefined;

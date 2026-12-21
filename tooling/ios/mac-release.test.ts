@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { resolve } from 'node:path';
 
-import { BUNDLE_ID } from '@visor/shared/build/desktop-runtime';
+import { NATIVE_BUNDLE_ID } from '@visor/shared/build/desktop-runtime';
 
 import { parseMacReleaseArgs } from './mac-release-args';
 
@@ -16,7 +16,7 @@ test('build command reads identity from flag or env and keeps notarization off b
   if (fromFlag.kind !== 'build') throw new Error('expected build');
 
   expect(fromFlag.identity).toBe('Apple Development: Chad');
-  expect(fromFlag.bundleId).toBe(BUNDLE_ID);
+  expect(fromFlag.bundleId).toBe(NATIVE_BUNDLE_ID);
   expect(fromFlag.output).toBe(resolve('/tmp/out'));
   expect(fromFlag.notarize).toBe(false);
   expect(fromFlag.dryRun).toBe(true);

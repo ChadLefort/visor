@@ -12,7 +12,12 @@ import {
 } from '@visor/app/desktop/mac-release';
 import { sha256 } from '@visor/app/desktop/runtime-integrity';
 import { RELEASE } from '@visor/app/desktop/stage-layout';
-import { APP_NAME, BUNDLE_ID, desktopPlatform, MAC_APP } from '@visor/shared/build/desktop-runtime';
+import {
+  desktopPlatform,
+  NATIVE_APP_NAME,
+  NATIVE_BUNDLE_ID,
+  NATIVE_KEYCHAIN_SERVICE,
+} from '@visor/shared/build/desktop-runtime';
 import * as z from 'zod/mini';
 
 import { ROOT } from '../repo';
@@ -33,7 +38,7 @@ const USAGE = `Usage:
 Build options:
   --identity <name>        Codesign identity (default: VISOR_SIGN_IDENTITY)
   --ad-hoc                 Allow ad-hoc signing when no identity is provided
-  --bundle-id <id>         Release bundle identifier (default: ${BUNDLE_ID})
+  --bundle-id <id>         Release bundle identifier (default: ${NATIVE_BUNDLE_ID})
   --output <dir>           Output directory for DMG and .sha256 (default: apps/app/${RELEASE})
   --derived-data <dir>     Xcode DerivedData path (default: temp dir)
   --payload <dir>          Reuse an existing backend payload directory
@@ -65,9 +70,9 @@ const buildNativeApp = async (command: BuildCommand, version: string) => {
     command.derivedData,
     ...MAC_SIGNING,
     `PRODUCT_BUNDLE_IDENTIFIER=${command.bundleId}`,
-    `INFOPLIST_KEY_CFBundleDisplayName=${APP_NAME}`,
+    `INFOPLIST_KEY_CFBundleDisplayName=${NATIVE_APP_NAME}`,
     `MARKETING_VERSION=${version}`,
-    'VISOR_KEYCHAIN_SERVICE=visor',
+    `VISOR_KEYCHAIN_SERVICE=${NATIVE_KEYCHAIN_SERVICE}`,
   ]);
 
   return join(command.derivedData, 'Build/Products/Release/VisorMac.app');
@@ -81,11 +86,11 @@ const stageBundleMetadata = async (app: string, bundleId: string, version: strin
 
   await writeInfoPlist(plistPath, {
     ...info,
-    CFBundleName: APP_NAME,
-    CFBundleDisplayName: APP_NAME,
+    CFBundleName: NATIVE_APP_NAME,
+    CFBundleDisplayName: NATIVE_APP_NAME,
     CFBundleIdentifier: bundleId,
     CFBundleShortVersionString: version,
-    VisorKeychainService: 'visor',
+    VisorKeychainService: NATIVE_KEYCHAIN_SERVICE,
   });
 };
 
@@ -138,7 +143,7 @@ const runBuildCommand = async (command: BuildCommand) => {
   await mkdir(command.output, { recursive: true });
 
   const contents = await realpath(await mkdtemp(join(tmpdir(), 'visor-mac-release-')));
-  const app = join(contents, MAC_APP);
+  const app = join(contents, `${NATIVE_APP_NAME}.app`);
 
   try {
     await cp(builtApp, app, { recursive: true, verbatimSymlinks: true });
@@ -149,7 +154,7 @@ const runBuildCommand = async (command: BuildCommand) => {
     await installCefIntoApp(app, { sign: false });
 
     const dmg = await packageMacRelease(app, {
-      title: APP_NAME,
+      title: NATIVE_APP_NAME,
       version,
       output: command.output,
       contents,
