@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { constants, homedir } from 'node:os';
 import { join } from 'node:path';
 
+import { forwardSignals } from '@visor/cli-shared/supervise/supervise';
 import { execa } from 'execa';
 
 import { ManagedError } from '../provider';
@@ -76,50 +77,6 @@ export const redact = (text: string, secrets: readonly string[] = []) =>
 
 const inputSecrets = (input = '') => input.split(/[\n=]/).map((part) => part.trim());
 
-const forwardContainerSignals = (child: ReturnType<typeof execa>, options: ContainerRunOptions) => {
-  let heartbeat: ReturnType<typeof setInterval> | undefined;
-  let stopping = false;
-
-  const signal = (name: 'SIGINT' | 'SIGTERM') => {
-    if (options.heartbeat) {
-      if (stopping) return;
-
-      stopping = true;
-      clearInterval(heartbeat);
-      child.stdin?.end(`${name.slice(3)}\n`);
-    } else {
-      child.kill(name);
-    }
-  };
-
-  const interrupt = () => signal('SIGINT');
-  const terminate = () => signal('SIGTERM');
-
-  if (options.heartbeat) {
-    const parent = process.ppid;
-
-    child.stdin?.on('error', () => clearInterval(heartbeat));
-    child.stdin?.write(`${Buffer.from(options.input ?? '').toString('base64')}\n`);
-    heartbeat = setInterval(() => {
-      if (process.ppid !== parent) return terminate();
-
-      if (!child.stdin?.writableNeedDrain) child.stdin?.write('\n');
-    }, 500);
-  }
-
-  if (options.stream || options.heartbeat) {
-    process.on('SIGINT', interrupt);
-    process.on('SIGTERM', terminate);
-  }
-
-  return () => {
-    clearInterval(heartbeat);
-    child.stdin?.destroy();
-    process.removeListener('SIGINT', interrupt);
-    process.removeListener('SIGTERM', terminate);
-  };
-};
-
 export const runContainer: ContainerRun = async (command, args, options = {}) => {
   try {
     const executable = command === 'devcontainer' ? 'node' : command;
@@ -137,7 +94,7 @@ export const runContainer: ContainerRun = async (command, args, options = {}) =>
       timeout: options.stream ? undefined : 12 * 60_000,
     });
 
-    const detachSignals = forwardContainerSignals(child, options);
+    const detachSignals = forwardSignals(child, options);
 
     try {
       if (options.stream) {

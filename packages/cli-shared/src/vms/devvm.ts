@@ -1,0 +1,174 @@
+import { mkdir, realpath } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+
+import { contains } from '@visor/shared/profile/paths.node';
+import { singleQuote } from '@visor/shared/terminal/shell-quote';
+import { VmSchema } from '@visor/shared/vms/vm-protocol';
+import type { Vm, VmNetwork } from '@visor/shared/vms/vm-protocol';
+import { execa } from 'execa';
+import * as z from 'zod/mini';
+
+import { forwardSignals, SUPERVISE } from '../supervise/supervise';
+import type { SuperviseOptions } from '../supervise/supervise';
+
+class VmError extends Error {
+  override name = 'VmError';
+}
+
+export type DevvmRun = (
+  command: 'devvm' | 'ssh',
+  args: string[],
+  options?: SuperviseOptions & { cwd?: string },
+) => Promise<{ stdout: string; exitCode: number }>;
+
+// oxlint-disable-next-line visor/comments -- launchd starts apps with a short PATH
+// A desktop app starts with launchd's short PATH, so Homebrew's folders are added to it.
+const searchPath = () =>
+  [process.env.PATH, '/opt/homebrew/bin', '/usr/local/bin', join(homedir(), '.local/bin')]
+    .filter(Boolean)
+    .join(':');
+
+const executable = (command: 'devvm' | 'ssh') => {
+  const found = Bun.which(command, { PATH: searchPath() });
+
+  if (!found) {
+    throw new VmError(
+      command === 'devvm'
+        ? "devvm isn't installed. Install it from https://devvm.dev to run commands in a VM."
+        : "ssh isn't installed.",
+    );
+  }
+
+  return found;
+};
+
+const runDevvm: DevvmRun = async (command, args, options = {}) => {
+  const child = execa(executable(command), args, {
+    cwd: options.cwd,
+    // oxlint-disable-next-line visor/comments -- devvm opens a shell that reads stdin after it makes a VM
+    // devvm opens a shell after it makes a VM, which reads commands from stdin, so it gets none.
+    stdin: options.heartbeat ? 'pipe' : 'ignore',
+    stdout: options.stream ? 'inherit' : 'pipe',
+    stderr: options.stream ? 'inherit' : 'pipe',
+    reject: false,
+  });
+
+  const detach = forwardSignals(child, options);
+
+  try {
+    const result = await child;
+    const exitCode = result.exitCode ?? 2;
+
+    if (!options.stream && exitCode !== 0) {
+      throw new VmError(
+        `${command} ${args[0] ?? ''} failed: ${`${result.stderr}`.trim().slice(-500)}`,
+      );
+    }
+
+    return { stdout: typeof result.stdout === 'string' ? result.stdout : '', exitCode };
+  } finally {
+    detach();
+  }
+};
+
+const sshConfig = () =>
+  join(process.env.XDG_DATA_HOME || join(homedir(), '.local/share'), 'devvm', 'ssh_config');
+
+const DevvmListSchema = z.object({
+  vms: z.array(z.object({ name: z.string(), folder: z.string(), status: z.string() })),
+});
+
+export const listVms = async (run: DevvmRun = runDevvm): Promise<Vm[]> => {
+  const { stdout } = await run('devvm', ['ls', '--json']);
+
+  return DevvmListSchema.parse(JSON.parse(stdout)).vms.map((vm) =>
+    VmSchema.parse({ name: vm.name, folder: vm.folder, running: vm.status === 'Running' }),
+  );
+};
+
+// oxlint-disable-next-line visor/comments -- devvm records real paths
+// devvm records a folder's real path, so /tmp on macOS is /private/tmp.
+const vmOf = async (folder: string, run: DevvmRun) => {
+  const real = await realpath(folder).catch(() => folder);
+
+  return (await listVms(run)).find((vm) => vm.folder === real);
+};
+
+export const createVm = async (folder: string, network: VmNetwork, run: DevvmRun = runDevvm) => {
+  await mkdir(folder, { recursive: true });
+
+  if (!(await vmOf(folder, run))) {
+    await run(
+      'devvm',
+      ['--no-input', '--network', network, '--agents', 'none', '--ports', 'none'],
+      {
+        cwd: folder,
+      },
+    );
+  }
+
+  const vm = await vmOf(folder, run);
+
+  if (!vm) throw new VmError(`devvm made no VM for ${folder}.`);
+
+  return vm;
+};
+
+export const stopVm = async (folder: string, run: DevvmRun = runDevvm) => {
+  const vm = await vmOf(folder, run);
+
+  if (!vm?.running) return { stopped: false };
+
+  await run('devvm', ['stop', '--no-input'], { cwd: folder });
+
+  return { stopped: true };
+};
+
+const IN_FOLDER = 'cd -- "$1" && shift && exec "$@"';
+
+// oxlint-disable-next-line visor/comments -- ssh hands its command to the VM's login shell, which may be zsh
+// The VM's login shell parses what ssh sends, so every word after bash -c goes quoted.
+export const vmExec = async (
+  folder: string,
+  cwd: string,
+  argv: string[],
+  run: DevvmRun = runDevvm,
+) => {
+  const vm = await vmOf(folder, run);
+
+  if (!vm) throw new VmError(`No VM belongs to ${folder}. Make one first.`);
+
+  if (!contains(vm.folder, await realpath(cwd).catch(() => cwd))) {
+    throw new VmError(`${cwd} isn't inside ${vm.folder}, the folder the VM mounts.`);
+  }
+
+  // oxlint-disable-next-line visor/comments -- devvm's ssh port can change at each start
+  // Starting a running VM only refreshes its ssh entry, whose port can change at each start.
+  await run('devvm', ['host', '--no-input'], { cwd: folder });
+
+  const remote = [
+    'exec',
+    'bash',
+    '-c',
+    SUPERVISE,
+    'vm-exec',
+    '',
+    'sh',
+    '-c',
+    IN_FOLDER,
+    'vm-exec',
+    cwd,
+    ...argv,
+  ]
+    .map((word, index) => (index < 3 ? word : singleQuote(word)))
+    .join(' ');
+
+  const { exitCode } = await run(
+    'ssh',
+    ['-F', sshConfig(), '-T', '-o', 'LogLevel=ERROR', vm.name, '--', remote],
+    { stream: true, heartbeat: true },
+  );
+
+  return exitCode;
+};

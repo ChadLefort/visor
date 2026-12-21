@@ -1,11 +1,11 @@
 import { join } from 'node:path';
-import { text } from 'node:stream/consumers';
 
 import { ManagedRequests as COMMANDS, ManagedResults } from '@visor/shared/cli/managed-protocol';
 import type { ManagedCommand as Command } from '@visor/shared/cli/managed-protocol';
 import { ownKey } from '@visor/shared/object-keys';
 import * as z from 'zod/mini';
 
+import { readJsonInput } from '../cli/json-input';
 import { errorMessage } from '../error-message';
 import { findGitDir } from './git-dir';
 import { ManagedError } from './provider';
@@ -253,8 +253,7 @@ export const runManaged = async (select: ProviderSelect, args: string[]) => {
       throw new ManagedError(`Usage: managed <${Object.keys(COMMANDS).join('|')}>`);
     }
 
-    const body = process.stdin.isTTY ? '' : await text(process.stdin);
-    const input: unknown = body.trim() ? JSON.parse(body) : {};
+    const input = await readJsonInput();
 
     if (command === 'exec') {
       const provider = await select(repositoryOf(command, input));

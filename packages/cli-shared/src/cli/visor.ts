@@ -63,6 +63,10 @@ export const runVisor = async <Config extends CliConfig>(cli: VisorCli<Config>) 
     ]);
 
     process.exitCode = await runManaged(selectProvider(cli.providers), args.slice(1));
+  } else if (command === 'vm') {
+    const { runVm } = await import('../vms/cli');
+
+    process.exitCode = await runVm(args.slice(1));
   } else if (command === 'durable' || command === 'auth' || command === 'mcp') {
     const { forwardedCommand } = await import('./forwarded');
     const forwarded = forwardedCommand(command);
