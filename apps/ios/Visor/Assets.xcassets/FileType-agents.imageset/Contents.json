@@ -4,6 +4,11 @@
       "filename": "icon.png",
       "idiom": "universal",
       "scale": "3x"
+    },
+    {
+      "filename": "icon.png",
+      "idiom": "mac",
+      "scale": "2x"
     }
   ],
   "info": {
