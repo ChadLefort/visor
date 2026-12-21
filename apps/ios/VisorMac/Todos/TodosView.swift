@@ -227,7 +227,7 @@ struct TodosView: View {
     }
     .buttonStyle(.plain)
     .accessibilityValue(showsDone ? "Open" : "Folded")
-    .todoPageRow(top: Self.headingTop, bottom: Space.xxs)
+    .todoHeadingRow()
 
     if showsDone { rowsOf(todos, rows: rows, sortable: false) }
   }
@@ -306,7 +306,7 @@ extension View {
       .selectionDisabled()
   }
 
-  fileprivate func todoHeadingRow() -> some View { todoPageRow(top: TodosView.headingTop, bottom: Space.xs) }
+  fileprivate func todoHeadingRow() -> some View { todoPageRow(top: TodosView.headingTop, bottom: Space.sm) }
 
   fileprivate func todoRow(
     first: Bool, last: Bool, hairline: Bool = true, chosen: Bool = false, focused: Bool? = nil
