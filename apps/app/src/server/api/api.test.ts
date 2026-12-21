@@ -595,6 +595,34 @@ const liveDiffTests = () => {
   });
 };
 
+it('reads calendar planned items from the narrower readers without loading the full dashboard', async () => {
+  const { app, request, login } = await start();
+  const cookie = await login();
+
+  const created = await request('/api/todos', cookie, 'POST', {
+    title: 'File taxes',
+    notes: '',
+    dueAt: '2030-03-10T12:00:00.000Z',
+  });
+
+  expect(created.status).toBe(201);
+
+  const dashboard = spyOn(app, 'dashboard');
+  const path = '/api/calendar/planned?start=2030-03-01&end=2030-04-01&timeZone=UTC';
+  const response = await request(path, cookie);
+
+  expect(response.status).toBe(200);
+  expect(dashboard).not.toHaveBeenCalled();
+  expect(await response.json()).toEqual([
+    expect.objectContaining({
+      kind: 'todo',
+      title: 'File taxes',
+      day: '2030-03-10',
+      at: '2030-03-10T12:00:00.000Z',
+    }),
+  ]);
+});
+
 describe('ticket diff API', () => {
   diffScopeTests();
   liveDiffTests();

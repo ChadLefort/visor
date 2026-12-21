@@ -1,6 +1,6 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { LiveDoc } from '@earendil-works/pi-durable';
-import type { ConversationId } from '@earendil-works/pi-durable';
+import type { ConversationId, LiveState } from '@earendil-works/pi-durable';
 import type { AgentStatus } from '@visor/shared/chats/conversation';
 import type { Message } from '@visor/shared/chats/transcript';
 import { wantsImageRefs } from '@visor/shared/images/attachments';
@@ -56,15 +56,16 @@ const settledUsage = (usage: ProviderUsage, shown: ProviderUsage): ProviderUsage
       }
     : usage;
 
-const snapshotReader = (app: Application, key: string, pace: ReplyPaces, imageRefs: boolean) => {
+const snapshotReader = (
+  read: ReturnType<Application['conversations']['follow']>,
+  live: () => Readonly<LiveState> | undefined,
+  pace: ReplyPaces,
+) => {
   let agent: AgentStatus | undefined;
   let previous: string | undefined;
 
   return async () => {
-    const value = await app.conversations.snapshot(
-      key,
-      imageRefs ? { imageRefs: true } : undefined,
-    );
+    const value = await read(live());
 
     pace.read(value.partial.length);
 
@@ -99,6 +100,7 @@ const followLive = (app: Application, conversationId: ConversationId, pace: Repl
   let changes = 0;
   let stopped = false;
   let observation: { detach: () => void } | undefined;
+  let latest: Readonly<LiveState> | undefined;
 
   void app.harness
     .observeDoc(
@@ -107,16 +109,25 @@ const followLive = (app: Application, conversationId: ConversationId, pace: Repl
       {
         advance: (call) => {
           changes++;
+          latest = call.kind === 'value' && !call.retired ? call.value : undefined;
 
-          if (call.kind === 'value') pace.live(liveText(call.value).length);
+          if (latest) pace.live(liveText(latest).length);
         },
-        end: () => {},
+        end: () => {
+          latest = undefined;
+        },
       },
       BACKGROUND_CONTEXT,
     )
     .then((attached) => {
       if (stopped) attached?.detach();
-      else observation = attached;
+      else {
+        observation = attached;
+
+        // oxlint-disable-next-line visor/comments -- Pi Durable may advance before observeDoc resolves
+        // Calls that came before it was attached are later than the value it attached with.
+        if (!changes) latest = attached?.value;
+      }
     })
     .catch(() => {
       // Without it, the stream still follows the stored commits.
@@ -124,6 +135,7 @@ const followLive = (app: Application, conversationId: ConversationId, pace: Repl
 
   return {
     changes: () => changes,
+    latest: () => latest,
     stop: () => {
       stopped = true;
       observation?.detach();
@@ -144,7 +156,11 @@ const snapshotStream =
 
     return viewStream(context, request, {
       event: VIEW_STREAMS.snapshot.event,
-      value: snapshotReader(app, key, pace, imageRefs),
+      value: snapshotReader(
+        app.conversations.follow(key, conversationId, imageRefs ? { imageRefs: true } : undefined),
+        live.latest,
+        pace,
+      ),
       authorized: () => authenticated(request),
       intervalMs: 150,
       commits: () =>

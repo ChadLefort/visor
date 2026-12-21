@@ -56,6 +56,7 @@ type Descriptor = {
   origin: string;
   token: string;
   daemon?: DaemonFile;
+  build?: string;
 };
 
 type SessionClaim = { claim: string; expiresAt: number };
@@ -65,6 +66,7 @@ export type BackendClient = {
   instanceId: string;
   pid: number;
   daemon?: DaemonFile;
+  build?: string;
   claimSession: () => Promise<SessionClaim>;
   shutdown: () => Promise<void>;
   /** Shares on the LAN; at launch, only if the owner hasn't turned sharing off. */
@@ -93,6 +95,7 @@ type OwnerInput = {
   root: string;
   database: string;
   origin: string;
+  build?: string;
   assertOwner: () => Promise<void>;
   issueClaim: () => Promise<SessionClaim>;
   shutdown: () => Promise<void>;
@@ -182,6 +185,11 @@ const DescriptorSchema = z.object({
   database: z.unknown(),
   origin: z.string().refine(localOrigin),
   daemon: DaemonFileSchema.optional(),
+  build: z
+    .string()
+    .max(256)
+    .refine((build) => !/\p{Cc}/u.test(build))
+    .optional(),
 });
 
 const parseDescriptor = (text: string, database: string): Descriptor => {
@@ -199,9 +207,18 @@ const parseDescriptor = (text: string, database: string): Descriptor => {
     throw new Error('Local backend descriptor has an unsupported protocol or profile.');
   }
 
-  const { instanceId, pid, origin, token, daemon } = parsed.data;
+  const { instanceId, pid, origin, token, daemon, build } = parsed.data;
 
-  return { version: 1, instanceId, pid, database, origin, token, ...(daemon ? { daemon } : {}) };
+  return {
+    version: 1,
+    instanceId,
+    pid,
+    database,
+    origin,
+    token,
+    ...(daemon ? { daemon } : {}),
+    ...(build ? { build } : {}),
+  };
 };
 
 const socketPath = (paths: ControlPaths, descriptor: Descriptor) =>
@@ -446,6 +463,7 @@ const backendClient = (
     instanceId: descriptor.instanceId,
     pid: descriptor.pid,
     ...(descriptor.daemon ? { daemon: descriptor.daemon } : {}),
+    ...(descriptor.build ? { build: descriptor.build } : {}),
     claimSession: async () =>
       replyOf(
         SessionClaimSchema,
@@ -945,6 +963,7 @@ export const startBackendControl = async (
     origin: input.origin,
     token: random(),
     ...(daemon ? { daemon } : {}),
+    ...(input.build ? { build: input.build } : {}),
   };
 
   const state: ControlState = {

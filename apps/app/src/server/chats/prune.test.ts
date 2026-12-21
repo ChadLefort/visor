@@ -1,5 +1,5 @@
 import { afterEach, expect, mock, test } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, utimes } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -11,7 +11,7 @@ import type { Message } from '@visor/shared/chats/transcript';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createDesktopBrowsers } from '~/server/browser/desktop';
-import { makeRepo, removeRepos, writeIn } from '~/server/git/repo.fixture';
+import { gitAt, makeRepo, removeRepos, writeIn } from '~/server/git/repo.fixture';
 import { snoozeConversation } from '~/server/notices/cleared';
 import { setPin } from '~/server/pins/pins';
 import { createPlanningContext } from '~/server/planning/context';
@@ -465,4 +465,23 @@ test("the app's hourly pass closes a pruned chat's browser pane too", async () =
   await eventually(async () => (await app.dashboard()).chats?.length === 0);
   expect((await app.dashboard()).chats).toEqual([]);
   expect(stopped).toEqual([String(id)]);
+});
+
+test('pruning never runs a clean filter configured in the worktree', async () => {
+  const app = await openApp();
+  const { root, path: worktree } = await makeRepo({
+    '.gitattributes': '* filter=a=b\n',
+    'a.txt': 'one\n',
+  });
+  const marker = join(root, 'prune-filter-ran');
+  const later = new Date(Date.now() + 60_000);
+
+  cleanup.push(removeRepos);
+  gitAt(worktree, 'config', 'filter.a=b.clean', `touch '${marker}' && cat`);
+  await utimes(join(worktree, 'a.txt'), later, later);
+
+  const inWorktree = await chat(app, 60, { sourceRepo: '/projects/site', workspace: worktree });
+
+  expect(await prune(app)).toEqual([inWorktree]);
+  expect(await Bun.file(marker).exists()).toBe(false);
 });

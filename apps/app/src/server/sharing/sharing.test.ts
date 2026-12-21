@@ -19,7 +19,7 @@ import {
 import { MERMAID_SCRIPT_PATH } from '@visor/shared/chats/artifacts';
 import { FRAME_APP_HEADER, FRAME_CA_HEADER } from '@visor/shared/frame/frame';
 import { FRAME_BUILD_HEADER, FRAME_SIGNER_HEADER } from '@visor/shared/frame/frame-update';
-import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
+import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import {
   LINK_BACKEND_PATH,
   LINK_INSTANCE_HEADER,
@@ -1030,7 +1030,7 @@ it('lists remote conversations through LAN sharing with real linked authenticati
     origin: 'http://127.0.0.1:3141',
     row: createMemorySecretRows()('browser-extension'),
     settings: async () => settingsFixture.settings,
-    dashboard: async () => ({ ...dashboard, tickets: [generalTicket], chats: [] }),
+    conversations: async () => ({ tickets: [generalTicket], chats: [] }),
     instanceStatus: async () => ({}),
     link: service,
   });
@@ -1233,6 +1233,54 @@ it('preserves password sign-in bodies and session cookies, enforcing Secure on p
     'session=new; HttpOnly; SameSite=Strict; Path=/; Secure',
     'other=ok; Secure; Path=/',
   ]);
+});
+
+it('prefixes auth cookies with __Secure- and drops unprefixed auth cookies on the sharing origin', async () => {
+  const f = await fixture();
+  const seenCookies: (string | null)[] = [];
+
+  await f.start(
+    {},
+    {
+      fetch: async (request) => {
+        seenCookies.push(request.headers.get('cookie'));
+
+        return new Response('ok', {
+          headers: [
+            ['set-cookie', 'visor.state=signed; HttpOnly; SameSite=Lax; Path=/'],
+            ['set-cookie', '__Secure-visor.session_token=already; HttpOnly; Secure; Path=/'],
+            ['set-cookie', 'visor_frame=paired; Path=/'],
+          ],
+        });
+      },
+    },
+  );
+
+  const response = await f.request('/api/auth/oidc/callback', {
+    headers: {
+      cookie:
+        'visor.state=planted-over-http; __Secure-visor.state=from-https; visor.session_token=forged; visor_frame=paired',
+    },
+  });
+
+  expect(response.headers.getSetCookie()).toEqual([
+    '__Secure-visor.state=signed; HttpOnly; SameSite=Lax; Path=/; Secure',
+    '__Secure-visor.session_token=already; HttpOnly; Secure; Path=/',
+    'visor_frame=paired; Path=/; Secure',
+  ]);
+  expect(seenCookies[0]).toBe('visor.state=from-https; visor_frame=paired');
+
+  await f.request('/api/auth/oidc/callback', {
+    headers: { cookie: 'visor.state=planted-over-http' },
+  });
+
+  expect(seenCookies[1]).toBeNull();
+
+  await f.request('/api/auth/oidc/callback', {
+    headers: { cookie: '\u00A0__Secure-visor.state=planted-over-http; visor_frame=paired' },
+  });
+
+  expect(seenCookies[2]).toBe('visor_frame=paired');
 });
 
 it('never follows redirects and rebases only exact private origins', async () => {

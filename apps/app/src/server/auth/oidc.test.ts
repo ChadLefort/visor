@@ -13,6 +13,8 @@ import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { openApplication } from '~/server/runtime/application';
 import { loadConfig } from '~/server/runtime/config.fixture';
 import { createMemorySettings } from '~/server/settings/settings.fixture';
+import { createAuthority, issueOwnLeaf } from '~/server/sharing/authority';
+import { startLanSharing } from '~/server/sharing/sharing';
 
 import { createLocalFixture, fromThisMachine, mergeCookies } from './local.fixture';
 import { createOidcStore, OIDC_PROVIDER_ID, writeStoredOidc } from './oidc-store';
@@ -166,8 +168,8 @@ const createMockIdp = async ({ issuer = ISSUER }: { issuer?: string } = {}) => {
   };
 };
 
-const setupOidcApi = async () => {
-  const f = await createLocalFixture();
+const setupOidcApi = async (options?: { origin?: string }) => {
+  const f = await createLocalFixture(options);
 
   cleanups.push(f.close);
 
@@ -725,6 +727,34 @@ const finishAtProvider = (
   );
 };
 
+const openLoopbackStart = async (
+  f: OidcFixture,
+  challenge: string,
+  callback: string,
+  extra: Record<string, string> = {},
+) => {
+  const opened = await f.send(
+    `/api/auth/oidc/mobile/start?${new URLSearchParams({
+      code_challenge: challenge,
+      code_challenge_method: 'S256',
+      callback,
+      ...extra,
+    })}`,
+    { method: 'GET', headers: { 'sec-fetch-site': 'none' } },
+  );
+
+  expect(opened.status).toBe(302);
+
+  return new URL(opened.headers.get('location')!);
+};
+
+const approveLoopback = (
+  f: OidcFixture,
+  codeChallenge: string,
+  callback: string,
+  headers: Record<string, string> = {},
+) => f.send('/api/auth/oidc/mobile/approve', { body: { codeChallenge, callback }, headers });
+
 const startLink = (f: OidcFixture, cookie: string) =>
   f.send('/api/auth/oidc/link/start', { cookie, body: { password: PASSWORD } });
 
@@ -1146,4 +1176,550 @@ it('signs in neither browser nor phone when single sign-on is disabled mid-flow'
 
   expect(new URL(phone.headers.get('location')!).searchParams.get('claim')).toBeNull();
   expect(sessionCount(f)).toBe(sessionsBefore);
+});
+
+it('redirects OIDC mobile sign-in to an explicit loopback callback for IPv4 and IPv6', async () => {
+  const idp = await createMockIdp();
+  const f = await setupOidcApi({ origin: 'https://visor.example.test' });
+  const { cookie } = await linkOwner(f, idp);
+
+  for (const loopback of ['http://127.0.0.1:54321/app/sso', 'http://[::1]:54322/app/sso']) {
+    const pkce = createPkcePair();
+    const sessionsBefore = sessionCount(f);
+
+    const page = await openLoopbackStart(f, pkce.challenge, loopback);
+
+    expect(`${page.origin}${page.pathname}`).toBe(`${f.origin}/sign-in/phone`);
+    expect(page.searchParams.get('callback')).toBe(loopback);
+    expect(page.searchParams.get('method')).toBe('oidc');
+
+    const approved = await approveLoopback(f, pkce.challenge, loopback);
+
+    expect(approved.status).toBe(200);
+
+    const { url } = (await approved.json()) as { url: string };
+    const finished = await finishAtProvider(f, idp, approved, url);
+
+    expect(finished.status).toBe(303);
+    expect(finished.headers.get('cache-control')).toBe('no-store');
+    expect(finished.headers.get('referrer-policy')).toBe('no-referrer');
+    expect(finished.headers.getSetCookie().some((c) => c.includes('session_token='))).toBe(false);
+    expect(sessionCount(f)).toBe(sessionsBefore);
+
+    const returned = new URL(finished.headers.get('location')!);
+
+    expect(`${returned.origin}${returned.pathname}`).toBe(loopback);
+
+    const claim = returned.searchParams.get('claim') ?? '';
+
+    expect(claim.length).toBeGreaterThanOrEqual(32);
+
+    const redeemed = await f.send('/api/auth/mobile/redeem', {
+      body: { claim, codeVerifier: pkce.verifier },
+    });
+
+    expect(redeemed.status).toBe(200);
+    expect(
+      (await f.send('/api/auth/mobile/redeem', { body: { claim, codeVerifier: pkce.verifier } }))
+        .status,
+    ).toBe(401);
+  }
+
+  const pkce = createPkcePair();
+  const loopback = 'http://127.0.0.1:54323/app/sso';
+
+  idp.setIdentity({ sub: 'sub-other-9', email: 'other@idp.example', name: 'Wrong Account' });
+
+  const begun = await approveLoopback(f, pkce.challenge, loopback);
+  const denied = await finishAtProvider(
+    f,
+    idp,
+    begun,
+    ((await begun.json()) as { url: string }).url,
+  );
+
+  expect(denied.status).toBe(303);
+
+  const deniedUrl = new URL(denied.headers.get('location')!);
+
+  expect(`${deniedUrl.origin}${deniedUrl.pathname}`).toBe(loopback);
+  expect(deniedUrl.searchParams.get('claim')).toBeNull();
+  expect(deniedUrl.searchParams.get('error')).toBeTruthy();
+
+  await f.send('/api/auth/oidc', {
+    method: 'PUT',
+    cookie,
+    body: {
+      password: PASSWORD,
+      preset: 'authentik',
+      displayName: 'Home Authentik',
+      issuerUrl: ISSUER,
+      clientId: CLIENT_ID,
+      enabled: false,
+    },
+  });
+
+  const unavailable = await f.send(
+    `/api/auth/oidc/mobile/start?${new URLSearchParams({
+      code_challenge: pkce.challenge,
+      code_challenge_method: 'S256',
+      callback: loopback,
+    })}`,
+    { method: 'GET', headers: { 'sec-fetch-site': 'none' } },
+  );
+
+  expect(unavailable.status).toBe(303);
+  expect(unavailable.headers.get('location')).toBe(`${loopback}?error=oidc_unavailable`);
+});
+
+it('sends a loopback sign-in to the owner for approval, and only that approval starts it', async () => {
+  const idp = await createMockIdp();
+  const f = await setupOidcApi({ origin: 'https://visor.example.test' });
+
+  await linkOwner(f, idp);
+
+  const pkce = createPkcePair();
+  const loopback = 'http://127.0.0.1:54324/app/sso';
+
+  const extras: Record<string, string>[] = [{}, { at: '1' }];
+
+  for (const extra of extras) {
+    const page = await openLoopbackStart(f, pkce.challenge, loopback, extra);
+
+    expect(`${page.origin}${page.pathname}`).toBe(`${f.origin}/sign-in/phone`);
+  }
+
+  const foreign: Record<string, string>[] = [
+    { 'sec-fetch-site': 'cross-site' },
+    { 'sec-fetch-site': 'same-site' },
+    { origin: 'http://127.0.0.1:54324' },
+  ];
+
+  for (const headers of foreign) {
+    expect((await approveLoopback(f, pkce.challenge, loopback, headers)).status).toBe(403);
+  }
+
+  expect((await approveLoopback(f, pkce.challenge, 'https://evil.example/app/sso')).status).toBe(
+    400,
+  );
+  expect((await approveLoopback(f, 'short', loopback)).status).toBe(400);
+
+  // oxlint-disable-next-line visor/comments -- Better Auth checks the state cookie at the callback
+  // The provider sends its answer to the owner's browser, which never got the approving client's
+  // state cookie, so a program that approved for itself gets nothing.
+  const elsewhere = (await (await approveLoopback(f, pkce.challenge, loopback)).json()) as {
+    url: string;
+  };
+  const unbound = await finishAtProvider(f, idp, new Response(), elsewhere.url);
+
+  expect(new URL(unbound.headers.get('location')!).searchParams.get('claim')).toBeNull();
+
+  const approved = await approveLoopback(f, pkce.challenge, loopback);
+  const { url } = (await approved.json()) as { url: string };
+  const tampered = new URL(url);
+
+  tampered.searchParams.set('state', 'not-the-state');
+  expect(
+    new URL(
+      (await finishAtProvider(f, idp, approved, tampered.toString())).headers.get('location')!,
+    ).searchParams.get('claim'),
+  ).toBeNull();
+
+  const claim =
+    new URL(
+      (await finishAtProvider(f, idp, approved, url)).headers.get('location')!,
+    ).searchParams.get('claim') ?? '';
+
+  expect(claim).not.toBe('');
+  expect(
+    (
+      await f.send('/api/auth/mobile/redeem', {
+        body: { claim, codeVerifier: createPkcePair().verifier },
+      })
+    ).status,
+  ).toBe(401);
+});
+
+it('rejects non-loopback OIDC callbacks and loopback callbacks without PKCE without redirecting', async () => {
+  const idp = await createMockIdp();
+  const f = await setupOidcApi();
+
+  await linkOwner(f, idp);
+
+  const pkce = createPkcePair();
+
+  for (const badCallback of [
+    'https://evil.example/app/sso',
+    'http://localhost:54321/app/sso',
+    'https://127.0.0.1:54321/app/sso',
+    'http://127.0.0.1/app/sso',
+    'http://127.0.0.1:80/app/sso',
+    'http://127.0.0.1:54321/other',
+    'http://127.0.0.1:54321/app/sso?claim=injected',
+    'javascript:alert(1)',
+    '',
+  ]) {
+    const response = await f.send(
+      `/api/auth/oidc/mobile/start?${new URLSearchParams({
+        code_challenge: pkce.challenge,
+        code_challenge_method: 'S256',
+        callback: badCallback,
+      })}`,
+      { method: 'GET', headers: { 'sec-fetch-site': 'none' } },
+    );
+
+    expect(response.status, badCallback).toBe(400);
+    expect(response.headers.get('location'), badCallback).toBeNull();
+  }
+
+  const missingPkce = await f.send(
+    `/api/auth/oidc/mobile/start?${new URLSearchParams({
+      callback: 'http://127.0.0.1:54321/app/sso',
+    })}`,
+    { method: 'GET', headers: { 'sec-fetch-site': 'none' } },
+  );
+
+  expect(missingPkce.status).toBe(400);
+  expect(missingPkce.headers.get('location')).toBeNull();
+
+  const duplicateCallback = await f.send(
+    `/api/auth/oidc/mobile/start?code_challenge=${pkce.challenge}&code_challenge_method=S256&callback=${encodeURIComponent('http://127.0.0.1:54321/app/sso')}&callback=${encodeURIComponent('http://127.0.0.1:54322/app/sso')}`,
+    { method: 'GET', headers: { 'sec-fetch-site': 'none' } },
+  );
+
+  expect(duplicateCallback.status).toBe(400);
+  expect(duplicateCallback.headers.get('location')).toBeNull();
+});
+
+it('refuses loopback-callback OIDC start and approval when the public origin is loopback', async () => {
+  const idp = await createMockIdp();
+  const loopback = 'http://127.0.0.1:54325/app/sso';
+
+  for (const origin of ['http://127.0.0.1:4310', 'http://localhost:4310', 'http://[::1]:4310']) {
+    const f = await setupOidcApi({ origin });
+
+    await linkOwner(f, idp);
+
+    const pkce = createPkcePair();
+
+    const started = await f.send(
+      `/api/auth/oidc/mobile/start?${new URLSearchParams({
+        code_challenge: pkce.challenge,
+        code_challenge_method: 'S256',
+        callback: loopback,
+      })}`,
+      { method: 'GET', headers: { 'sec-fetch-site': 'none' } },
+    );
+
+    expect(started.status, origin).toBe(400);
+    expect(started.headers.get('location'), origin).toBeNull();
+    expect(await started.json()).toEqual({
+      error: expect.stringMatching(/LAN or HTTPS/i),
+    });
+
+    const approved = await approveLoopback(f, pkce.challenge, loopback);
+
+    expect(approved.status, origin).toBe(400);
+    expect(approved.headers.getSetCookie(), origin).toEqual([]);
+    expect(await approved.json()).toEqual({
+      error: expect.stringMatching(/LAN or HTTPS/i),
+    });
+  }
+});
+
+const startSharingProxy = async (
+  privateOrigin: string,
+  root: string,
+  fetchBackend: (request: Request) => Promise<Response>,
+) => {
+  const leaf = issueOwnLeaf(createAuthority('Visor Test'), { hostname: 'visor.local' });
+  let handle: ((request: Request) => Promise<Response>) | undefined;
+  const encoder = new TextEncoder();
+
+  const sharing = await startLanSharing(
+    {
+      root,
+      privateOrigin,
+      hostname: 'visor.local',
+      address: '192.168.1.20',
+      tls: { cert: leaf.certificate, key: leaf.privateKey },
+      passwordConfigured: true,
+      assertOwner: async () => {},
+    },
+    {
+      interfaces: () => ({
+        en0: [
+          {
+            address: '192.168.1.20',
+            netmask: '255.255.255.0',
+            family: 'IPv4',
+            mac: '00:00:00:00:00:00',
+            internal: false,
+            cidr: '192.168.1.20/24',
+          },
+        ],
+      }),
+      stopStale: () => {},
+      listen: (options) => {
+        handle = (request) =>
+          options.fetch(request, { requestIP: () => ({ address: '192.168.1.21' }) });
+
+        return { stop: () => {} };
+      },
+      spawn: () => {
+        let resolveExit: (code: number) => void = () => {};
+
+        return {
+          stdout: new ReadableStream({
+            start(controller) {
+              controller.enqueue(
+                encoder.encode(
+                  'Got a reply for record visor.local: Name now registered and active\n' +
+                    'Got a reply for service Visor._https._tcp.local.: Name now registered and active\n',
+                ),
+              );
+            },
+          }),
+          stderr: new ReadableStream({}),
+          exited: new Promise<number>((resolve) => {
+            resolveExit = resolve;
+          }),
+          kill: () => resolveExit(0),
+        };
+      },
+      fetch: fetchBackend,
+    },
+  );
+
+  cleanups.push(() => sharing.close());
+
+  return {
+    origin: sharing.url,
+    send: (path: string, init: RequestInit = {}) =>
+      handle!(
+        new Request(`${sharing.url}${path}`, {
+          ...init,
+          headers: {
+            host: new URL(sharing.url).host,
+            ...Object.fromEntries(new Headers(init.headers)),
+          },
+        }),
+      ),
+  };
+};
+
+it('requires __Secure- state cookies on the HTTPS sharing origin while leaving local HTTP sign-in unaffected', async () => {
+  const idp = await createMockIdp();
+  const f = await createLocalFixture();
+
+  cleanups.push(f.close);
+
+  const sharingOrigin = 'https://visor.local:4310';
+
+  const routes = createAuthRoutes({
+    auth: f.auth,
+    authenticated: async (request) => Boolean(await f.auth.session(request.headers)),
+    closeStreams: () => {},
+    signedOut: () => {},
+    publicOrigins: async () => [sharingOrigin],
+  });
+
+  const dispatch = async (request: Request) => {
+    const path = new URL(request.url).pathname;
+
+    const target =
+      path === '/api/auth/oidc/callback' || path === '/api/auth/oidc/mobile/start'
+        ? routes.crossSiteApp
+        : routes.app;
+
+    return target.fetch(request, { address: '127.0.0.1' });
+  };
+
+  const sharing = await startSharingProxy(f.origin, f.root, dispatch);
+  const local = await f.login();
+
+  await f.auth.setPassword(local.headers, PASSWORD);
+
+  // Local loopback HTTP sign-in stays on plain visor.* cookies.
+  const localSignIn = await dispatch(
+    new Request(`${f.origin}/api/auth/sign-in`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: f.origin },
+      body: JSON.stringify({ username: f.owner.username, password: PASSWORD }),
+    }),
+  );
+
+  expect(localSignIn.status).toBe(200);
+
+  const localSetCookies = localSignIn.headers.getSetCookie();
+
+  expect(localSetCookies.some((c) => c.startsWith('visor.session_token='))).toBe(true);
+  expect(localSetCookies.some((c) => c.startsWith('__Secure-'))).toBe(false);
+
+  const localSession = await dispatch(
+    new Request(`${f.origin}/api/session`, {
+      headers: { cookie: mergeCookies('', localSignIn) },
+    }),
+  );
+
+  expect(((await localSession.json()) as { authenticated: boolean }).authenticated).toBe(true);
+
+  // Sign in and link OIDC over the HTTPS sharing origin.
+  const sharedSignIn = await sharing.send('/api/auth/sign-in', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: sharing.origin },
+    body: JSON.stringify({ username: f.owner.username, password: PASSWORD }),
+  });
+
+  expect(sharedSignIn.status).toBe(200);
+  expect(
+    sharedSignIn.headers
+      .getSetCookie()
+      .some((c) => c.startsWith('__Secure-visor.session_token=') && /;\s*Secure(?:;|$)/i.test(c)),
+  ).toBe(true);
+
+  const sharedOwnerCookie = mergeCookies('', sharedSignIn);
+
+  expect(
+    (
+      await sharing.send('/api/auth/oidc', {
+        method: 'PUT',
+        headers: {
+          'content-type': 'application/json',
+          origin: sharing.origin,
+          cookie: sharedOwnerCookie,
+        },
+        body: JSON.stringify({
+          password: PASSWORD,
+          preset: 'authentik',
+          displayName: 'Home Authentik',
+          issuerUrl: ISSUER,
+          clientId: CLIENT_ID,
+          clientSecret: CLIENT_SECRET,
+          enabled: true,
+        }),
+      })
+    ).status,
+  ).toBe(200);
+
+  const linkStart = await sharing.send('/api/auth/oidc/link/start', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      origin: sharing.origin,
+      cookie: sharedOwnerCookie,
+    },
+    body: JSON.stringify({ password: PASSWORD }),
+  });
+
+  expect(linkStart.status).toBe(200);
+
+  const linkUrl = new URL(((await linkStart.json()) as { url: string }).url);
+  const linkCode = idp.issueCode(linkUrl);
+
+  const linked = await sharing.send(
+    `/api/auth/oidc/callback?code=${encodeURIComponent(linkCode)}&state=${encodeURIComponent(linkUrl.searchParams.get('state')!)}`,
+    {
+      method: 'GET',
+      headers: {
+        cookie: mergeCookies(sharedOwnerCookie, linkStart),
+        'sec-fetch-site': 'cross-site',
+        'sec-fetch-mode': 'navigate',
+        'sec-fetch-dest': 'document',
+      },
+    },
+  );
+
+  expect(linked.headers.get('location')).toBe(`${sharing.origin}/settings/account?oidc=linked`);
+
+  // Approve a loopback Mac SSO flow over the HTTPS sharing origin.
+  const pkce = createPkcePair();
+  const loopback = 'http://127.0.0.1:54326/app/sso';
+
+  const approved = await sharing.send('/api/auth/oidc/mobile/approve', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: sharing.origin },
+    body: JSON.stringify({ codeChallenge: pkce.challenge, callback: loopback }),
+  });
+
+  expect(approved.status).toBe(200);
+
+  const approveCookies = approved.headers.getSetCookie();
+
+  expect(
+    approveCookies.some(
+      (c) => c.startsWith('__Secure-visor.state=') && /;\s*Secure(?:;|$)/i.test(c),
+    ),
+  ).toBe(true);
+  expect(approveCookies.some((c) => c.startsWith('visor.state='))).toBe(false);
+
+  const authUrl = new URL(((await approved.json()) as { url: string }).url);
+  const stateParam = authUrl.searchParams.get('state')!;
+  const secureStateJar = mergeCookies('', approved);
+  const unprefixedStateJar = secureStateJar.replaceAll('__Secure-', '');
+
+  // An unprefixed state cookie (as if planted over plain HTTP) is rejected on the sharing origin.
+  const rejectedCode = idp.issueCode(authUrl);
+
+  const rejected = await sharing.send(
+    `/api/auth/oidc/callback?code=${encodeURIComponent(rejectedCode)}&state=${encodeURIComponent(stateParam)}`,
+    {
+      method: 'GET',
+      headers: {
+        cookie: unprefixedStateJar,
+        'sec-fetch-site': 'cross-site',
+        'sec-fetch-mode': 'navigate',
+        'sec-fetch-dest': 'document',
+      },
+    },
+  );
+
+  expect(new URL(rejected.headers.get('location')!).searchParams.get('claim')).toBeNull();
+
+  // The real __Secure- state cookie completes the approved flow and yields a single-use claim.
+  const validCode = idp.issueCode(authUrl);
+
+  const finished = await sharing.send(
+    `/api/auth/oidc/callback?code=${encodeURIComponent(validCode)}&state=${encodeURIComponent(stateParam)}`,
+    {
+      method: 'GET',
+      headers: {
+        cookie: secureStateJar,
+        'sec-fetch-site': 'cross-site',
+        'sec-fetch-mode': 'navigate',
+        'sec-fetch-dest': 'document',
+      },
+    },
+  );
+
+  expect(finished.status).toBe(303);
+
+  const returned = new URL(finished.headers.get('location')!);
+
+  expect(`${returned.origin}${returned.pathname}`).toBe(loopback);
+
+  const claim = returned.searchParams.get('claim') ?? '';
+
+  expect(claim.length).toBeGreaterThanOrEqual(32);
+
+  const redeemed = await sharing.send('/api/auth/mobile/redeem', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: sharing.origin },
+    body: JSON.stringify({ claim, codeVerifier: pkce.verifier }),
+  });
+
+  expect(redeemed.status).toBe(200);
+  expect(
+    redeemed.headers
+      .getSetCookie()
+      .some((c) => c.startsWith('__Secure-visor.session_token=') && /;\s*Secure(?:;|$)/i.test(c)),
+  ).toBe(true);
+
+  const replay = await sharing.send('/api/auth/mobile/redeem', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: sharing.origin },
+    body: JSON.stringify({ claim, codeVerifier: pkce.verifier }),
+  });
+
+  expect(replay.status).toBe(401);
 });

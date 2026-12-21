@@ -9,11 +9,13 @@ import { FRAME_BUILD_HEADER, FRAME_SIGNER_HEADER } from '@visor/shared/frame/fra
 import { IMAGE_REFS_HEADER } from '@visor/shared/images/attachments';
 import { HOME_ASSISTANT_VOICE_PATH } from '@visor/shared/integrations/home-assistant';
 import { LINK_SIGNED_HEADERS } from '@visor/shared/link/link';
+import { cookieNameRegex } from 'better-auth/cookies';
 
 import { compressResponse } from '~/lib/compression.server';
 import { HOP_HEADERS } from '~/lib/http/hop-headers.server';
 import { killWithGrace } from '~/lib/processes/process-termination.server';
 import { KEYED_PATHS } from '~/server/api/keyed-paths';
+import { AUTH_COOKIE_PREFIX } from '~/server/auth/engine-options';
 import {
   atHost,
   isOfflineProbe,
@@ -135,6 +137,47 @@ const requestHeaders = [
 
 const frameHeaders = [FRAME_APP_HEADER, FRAME_BUILD_HEADER, FRAME_SIGNER_HEADER, FRAME_CA_HEADER];
 
+const AUTH_COOKIE = `${AUTH_COOKIE_PREFIX}.`;
+const SECURE_PREFIX = '__Secure-';
+const SECURE_AUTH_COOKIE = `${SECURE_PREFIX}${AUTH_COOKIE}`;
+
+const publicSetCookie = (cookie: string) => {
+  const trimmed = cookie.trimStart();
+  const named = trimmed.startsWith(AUTH_COOKIE) ? `${SECURE_PREFIX}${trimmed}` : cookie;
+
+  return /;\s*secure(?:;|$)/i.test(named) ? named : `${named}; Secure`;
+};
+
+const upstreamCookie = (header: string) => {
+  const kept: string[] = [];
+
+  for (const part of header.split(';')) {
+    // Browsers strip only spaces and tabs before applying the __Secure- rule, so trimming more
+    // (String.trim also drops U+00A0) would let a planted cookie pass as a secure one.
+    const entry = part.replace(/^[ \t]+|[ \t]+$/g, '');
+
+    if (!entry) continue;
+
+    const eq = entry.indexOf('=');
+    const name = (eq === -1 ? entry : entry.slice(0, eq)).replace(/[ \t]+$/, '');
+
+    if (!cookieNameRegex.test(name)) continue;
+
+    // Unprefixed visor.* cookies can be planted over plain HTTP on the same host;
+    // only __Secure-visor.* cookies came from HTTPS and satisfy auth checks.
+    if (name.startsWith(AUTH_COOKIE)) continue;
+
+    if (eq !== -1 && name.startsWith(SECURE_AUTH_COOKIE)) {
+      kept.push(`${name.slice(SECURE_PREFIX.length)}${entry.slice(eq)}`);
+      continue;
+    }
+
+    kept.push(entry);
+  }
+
+  return kept.length > 0 ? kept.join('; ') : null;
+};
+
 const responseHeaders = (source: Headers, privateOrigin: string, publicOrigin: string) => {
   const headers = new Headers(source);
 
@@ -151,7 +194,7 @@ const responseHeaders = (source: Headers, privateOrigin: string, publicOrigin: s
   headers.delete('set-cookie');
 
   for (const cookie of source.getSetCookie()) {
-    headers.append('set-cookie', /;\s*secure(?:;|$)/i.test(cookie) ? cookie : `${cookie}; Secure`);
+    headers.append('set-cookie', publicSetCookie(cookie));
   }
 
   const location = headers.get('location');
@@ -206,7 +249,11 @@ const upstreamHeaders = (request: Request, url: URL, privateOrigin: string, clie
   const frame = url.pathname.startsWith(`${FRAME_API_PATH}/`);
 
   for (const name of frame ? [...requestHeaders, ...frameHeaders] : requestHeaders) {
-    const value = request.headers.get(name);
+    const raw = request.headers.get(name);
+
+    if (raw === null) continue;
+
+    const value = name === 'cookie' ? upstreamCookie(raw) : raw;
 
     if (value !== null) {
       headers.set(name, value);

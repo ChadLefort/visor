@@ -58,8 +58,8 @@ const DESCRIPTION = [
   '`list` answers the workspaces and each pane of the shown one, or of `workspace`: id, number, kind, title, frame (0 to 1 of the pane area, or of its screen for a floating pane), focused, maximized, floating.',
   '`open` puts `content` in a pane: `direction` right or down makes a new pane beside the target, replace swaps the target’s content. `workspace` "new" opens it in a new workspace.',
   '`split` makes a new pane right or down of the target; without `content` the owner picks what goes in it.',
-  '`focus` gives a pane the keys and shows its workspace. `close` closes a pane. `maximize` fills the workspace with a pane and gives it the keys, or restores the layout. `float` moves a pane to its own window and `dock` brings it back.',
-  'Content: `chat` (a new chat, which takes the keys since the owner types in it), `place` with `place`, `conversation` with its key in `conversation`, `terminal` with an optional `directory`, `page` with an http or https `url`, `file` with `directory` and a relative `file`, `link` with an in-app `path` (/chat/KEY, /github/owner/repo/pull/7, /github/owner/repo/runs/9, /jira/KEY-1, /servers/id).',
+  '`focus` gives a pane the keys and shows its workspace. `close` closes a pane. `maximize` fills the workspace with a pane, or restores the layout. `float` moves a pane to its own window and `dock` brings it back.',
+  'Content: `chat` (a new chat), `place` with `place`, `conversation` with its key in `conversation`, `terminal` with an optional `directory`, `page` with an http or https `url`, `file` with `directory` and a relative `file`, `link` with an in-app `path` (/chat/KEY, /github/owner/repo/pull/7, /github/owner/repo/runs/9, /jira/KEY-1, /servers/id).',
   'New panes leave the owner’s keys where they are unless `focus` is true.',
 ].join(' ');
 

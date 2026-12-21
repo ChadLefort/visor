@@ -8,6 +8,7 @@ import {
   oidcReturnUrl,
   PkceCodeChallengeSchema,
 } from '@visor/shared/auth/auth';
+import { MobileLoopbackCallbackSchema } from '@visor/shared/auth/mobile-callback';
 import {
   isIssuerUrlAllowed,
   oidcDiscoveryUrl,
@@ -45,9 +46,10 @@ type OidcFlow = {
   isLink: boolean;
   rememberMe: boolean;
   mobileCodeChallenge?: string;
+  mobileCallback?: string;
 };
 
-type OidcStart = Pick<OidcFlow, 'rememberMe' | 'mobileCodeChallenge'>;
+type OidcStart = Pick<OidcFlow, 'rememberMe' | 'mobileCodeChallenge' | 'mobileCallback'>;
 
 type OidcCallbackContext = {
   start?: OidcStart;
@@ -258,10 +260,15 @@ const readFlow = async (): Promise<OidcFlow | undefined> => {
 
   const challenge = PkceCodeChallengeSchema.safeParse(state.serverContext?.mobileCodeChallenge);
 
+  const callback = challenge.success
+    ? MobileLoopbackCallbackSchema.safeParse(state.serverContext?.mobileCallback)
+    : undefined;
+
   return {
     isLink: Boolean(state.link),
     rememberMe: state.serverContext?.rememberMe !== false,
     ...(challenge.success ? { mobileCodeChallenge: challenge.data } : {}),
+    ...(callback?.success ? { mobileCallback: callback.data } : {}),
   };
 };
 
@@ -422,6 +429,7 @@ const finalizeMobileCallback = async (
   input: OidcEngineInput,
   state: OidcCallbackContext,
   mobileCodeChallenge: string,
+  mobileCallbackTarget: string | undefined,
   response: Response,
   runDb: RunDb,
 ) => {
@@ -443,7 +451,10 @@ const finalizeMobileCallback = async (
         : null;
     });
 
-    return mobileCallback(claim ? { claim } : { error: MOBILE_SIGN_IN_ERROR_CODES.unauthorized });
+    return mobileCallback(
+      claim ? { claim } : { error: MOBILE_SIGN_IN_ERROR_CODES.unauthorized },
+      mobileCallbackTarget,
+    );
   }
 
   const location = response.headers.get('location') ?? '';
@@ -451,7 +462,10 @@ const finalizeMobileCallback = async (
   const error =
     location && URL.canParse(location) ? new URL(location).searchParams.get('error') : null;
 
-  return mobileCallback({ error: error || MOBILE_SIGN_IN_ERROR_CODES.unauthorized });
+  return mobileCallback(
+    { error: error || MOBILE_SIGN_IN_ERROR_CODES.unauthorized },
+    mobileCallbackTarget,
+  );
 };
 
 const keepSignedInSession = (input: OidcEngineInput, sessionId: string) => {
@@ -499,7 +513,14 @@ const finalizeCallbackResponse = async (
   }
 
   if (state.flow?.mobileCodeChallenge) {
-    return finalizeMobileCallback(input, state, state.flow.mobileCodeChallenge, response, runDb);
+    return finalizeMobileCallback(
+      input,
+      state,
+      state.flow.mobileCodeChallenge,
+      state.flow.mobileCallback,
+      response,
+      runDb,
+    );
   }
 
   const { createdSessionId } = state;
@@ -586,10 +607,7 @@ type OidcLinkOptions = {
   errorCallbackURL: string;
 };
 
-type OidcSignInOptions = OidcLinkOptions & {
-  rememberMe: boolean;
-  mobileCodeChallenge?: string;
-};
+type OidcSignInOptions = OidcLinkOptions & OidcStart;
 
 const startOidcLink = (engine: BuiltOidcEngine, headers: Headers, options: OidcLinkOptions) =>
   engine.api.linkSocialAccount({

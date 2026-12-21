@@ -4,11 +4,17 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { MemoryStorage } from '@earendil-works/pi-durable';
+import { NewChatSchema } from '@visor/shared/chats/chats';
+import { priorityItems } from '@visor/shared/needs-you/priority';
 import { taskNotices } from '@visor/shared/notifications/notices';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { clearNotices, parseClearNotices } from '~/server/notices/cleared';
-import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
+import { clearNotices, markCompletionViewed, parseClearNotices } from '~/server/notices/cleared';
+import {
+  createFixtureModels,
+  FIXTURE_OWNER,
+  openFixtureApplication,
+} from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 
 const cleanup: (() => Promise<void>)[] = [];
@@ -63,4 +69,38 @@ test('a cleared notice leaves the dashboard, and only notices that exist stay cl
 test('clearing needs a list of notice ids', () => {
   expect(() => parseClearNotices({})).toThrow('Provide');
   expect(() => parseClearNotices({ ids: [1] })).toThrow('Provide');
+});
+
+test('a finished chat reports unseenCompletion on its snapshot and clears from Needs you once seen', async () => {
+  const app = await openApp();
+
+  const chat = await app.chats.createChat(
+    NewChatSchema.parse({ content: 'Summarize today', mode: 'folder' }),
+    FIXTURE_OWNER,
+  );
+
+  const before = await eventually(
+    async () => {
+      const snapshot = await app.conversations.snapshot(chat.key);
+
+      return snapshot.ticket.completion ? snapshot : undefined;
+    },
+    { interval: 50, message: 'The chat never finished.' },
+  );
+
+  expect(before.ticket.unseenCompletion).toBe(true);
+  expect(priorityItems(await app.dashboard()).waiting.map(({ key }) => key)).toContain(chat.key);
+
+  const completion = before.ticket.completion!.id;
+
+  expect(await markCompletionViewed(app.notices, { key: chat.key, completion })).toEqual({
+    key: chat.key,
+    completion,
+    viewed: true,
+  });
+
+  const after = await app.conversations.snapshot(chat.key);
+
+  expect(after.ticket.unseenCompletion).toBeUndefined();
+  expect(priorityItems(await app.dashboard()).waiting.map(({ key }) => key)).not.toContain(chat.key);
 });

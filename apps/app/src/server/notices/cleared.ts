@@ -1,7 +1,7 @@
 import { defineDoc } from '@earendil-works/pi-durable';
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
-import type { TicketState } from '@visor/shared/chats/ticket';
-import { CompletionViewSchema } from '@visor/shared/home/completion-views';
+import type { Ticket, TicketState } from '@visor/shared/chats/ticket';
+import { CompletionViewSchema, withCompletionView } from '@visor/shared/home/completion-views';
 import type { CompletionView } from '@visor/shared/home/completion-views';
 import { activeDismissals } from '@visor/shared/needs-you/needs-you-dismissals';
 import type { NeedDismissal } from '@visor/shared/needs-you/needs-you-dismissals';
@@ -47,6 +47,15 @@ export const readCompletionViews = async ({ harness, root, context }: FeatureCon
   return { trackingSince: doc?.trackingSince, viewed: { ...doc?.viewed } };
 };
 
+export const withCompletionViewIn = async (tx: Tx, root: ConversationId, ticket: Ticket) => {
+  const doc = await tx.doc(ClearedNoticesDoc, root);
+
+  return withCompletionView(ticket, {
+    trackingSince: doc.trackingSince,
+    viewed: { ...doc.viewed },
+  });
+};
+
 export const parseCompletionView = (input: unknown) =>
   parseRequest(CompletionViewSchema, input, 'Provide the finished response to mark viewed.');
 
@@ -68,14 +77,17 @@ export const markCompletionViewed = async (
     // A delayed view of an older answer must never acknowledge its replacement.
     if (ticket.completion?.id !== view.completion) return { ...view, viewed: false };
 
+    // Seen here, so a reply that never reached the owner on Discord or a speaker is read too.
+    await clearMissed(tx, conversation.id, view.key);
+
+    if (doc.viewed?.[String(id)] === view.completion) return { ...view, viewed: true };
+
     const live = new Set(Object.values(board.tickets).map(String));
 
     doc.viewed = Object.fromEntries(
       Object.entries(doc.viewed ?? {}).filter(([key]) => live.has(key)),
     );
     doc.viewed[String(id)] = view.completion;
-    // Seen here, so a reply that never reached the owner on Discord or a speaker is read too.
-    await clearMissed(tx, conversation.id, view.key);
 
     return { ...view, viewed: true };
   }, context);

@@ -32,7 +32,10 @@ await mock.module(SERVER, () => ({
 
 const failToBind: typeof startDesktopApplication = async (_options, dependencies) => {
   await dependencies?.loadServer(SERVER);
-  markEnded();
+
+  if (process.env.VISOR_FIXTURE_HOLD_OPEN) setInterval(() => {}, 60_000);
+  else markEnded();
+
   await Promise.resolve();
 
   throw new Error('fixture port in use');

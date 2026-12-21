@@ -234,11 +234,11 @@ test('the foreground program is the shell until it runs one, and a CLI a runtime
     const viewer = view(terminals, 'home');
 
     await viewer.shows('$ ');
-    expect(await terminals.foreground('home')).toMatchObject({ program: 'sh' });
+    expect(await terminals.foreground('home')).toMatchObject({ program: 'sh', busy: false });
 
     terminals.write('home', `PATH="${dirname(process.execPath)}:$PATH" bun ./claude\n`);
     await viewer.shows('harness-up');
-    expect(await terminals.foreground('home')).toMatchObject({ program: 'claude' });
+    expect(await terminals.foreground('home')).toMatchObject({ program: 'claude', busy: true });
   } finally {
     terminals.closeAll();
     await rm(directory, { recursive: true, force: true });

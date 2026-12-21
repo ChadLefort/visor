@@ -27,7 +27,6 @@ import {
 import { RequestError } from '@visor/shared/responses';
 import { ShellCommandInputSchema } from '@visor/shared/terminal/shell-command';
 import { Hono } from 'hono';
-import { etag } from 'hono/etag';
 import * as z from 'zod';
 
 import {
@@ -112,14 +111,16 @@ const taskBody = <S extends z.core.$ZodType<object>>(schema: S, message: string)
 
 const createReadRoutes = (app: Conversations, events: TicketEvents) =>
   new Hono<ApiEnv>()
-    .get(TICKET, async (c) =>
-      c.json(
+    .get(TICKET, async (c) => {
+      c.header('Vary', IMAGE_REFS_HEADER);
+
+      return c.json(
         await app.conversations.snapshot(
           c.req.param('key'),
           wantsImageRefs(c.req.raw.headers) ? { imageRefs: true } : undefined,
         ),
-      ),
-    )
+      );
+    })
     .get(`${TICKET}/agent-definitions`, async (c) =>
       c.json(await app.models.agentDefinitions(c.req.param('key'))),
     )
@@ -136,15 +137,17 @@ const createReadRoutes = (app: Conversations, events: TicketEvents) =>
     .get(`${TICKET}/context-burden`, async (c) =>
       c.json(await app.conversations.contextBurden(c.req.param('key'))),
     )
-    .get(`${TICKET}/earlier`, queryOf(EarlierQuerySchema), async (c) =>
-      c.json(
+    .get(`${TICKET}/earlier`, queryOf(EarlierQuerySchema), async (c) => {
+      c.header('Vary', IMAGE_REFS_HEADER);
+
+      return c.json(
         await app.conversations.earlier(
           c.req.param('key'),
           c.req.valid('query').pages,
           wantsImageRefs(c.req.raw.headers) ? { imageRefs: true } : undefined,
         ),
-      ),
-    )
+      );
+    })
     .get(IMAGE, imageParam, async (c) => {
       const { key, entryId, index } = c.req.valid('param');
 
@@ -164,8 +167,7 @@ const createReadRoutes = (app: Conversations, events: TicketEvents) =>
         )) ?? c.json({ error: 'Artifact not found.' }, 404)
       );
     })
-    // Polled while an agent runs, so an unchanged transcript answers 304 to the tag the page has.
-    .get(AGENT, agent, etag({ weak: true }), async (c) => {
+    .get(AGENT, agent, async (c) => {
       c.header('Vary', IMAGE_REFS_HEADER);
 
       return c.json(

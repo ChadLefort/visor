@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, test, vi } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -340,4 +340,36 @@ test('the whole Visor carries a command to a signed-in Mac window and turns away
   expect(answered.status).toBe(200);
   expect(await delivery).toEqual({ outcome: 'answered', output: LAYOUT });
   abort.abort();
+});
+
+test('the host stream sends a named ping on open and on each heartbeat so LiveStream stays connected', async () => {
+  vi.useFakeTimers();
+
+  try {
+    const server = visor();
+    const abort = new AbortController();
+
+    const response = await server.api.request(
+      new Request(`http://visor.test/api/window-panes/host/events?host=${MAC}`, {
+        signal: abort.signal,
+      }),
+    );
+
+    const reader = response.body?.getReader();
+    const decoder = new TextDecoder();
+
+    const first = await reader?.read();
+
+    expect(decoder.decode(first?.value)).toBe('event: ping\ndata:\n\n');
+
+    await vi.advanceTimersByTimeAsync(5000);
+
+    const second = await reader?.read();
+
+    expect(decoder.decode(second?.value)).toBe('event: ping\ndata:\n\n');
+
+    abort.abort();
+  } finally {
+    vi.useRealTimers();
+  }
 });

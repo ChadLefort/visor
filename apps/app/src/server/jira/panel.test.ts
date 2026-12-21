@@ -277,22 +277,38 @@ test('an issue says whether the owner can edit its description, and why not', as
     content: [{ type: 'mediaSingle', content: [{ type: 'media', attrs: { id: 'a' } }] }],
   };
 
-  const answers = [
-    described(words('Ship it')),
-    described(image),
-    described(words('Ship it'), false),
-  ];
+  const open = async (answer: unknown) => {
+    const { calls, panel } = fake((path) => (path === '/myself' ? user('me', 'Chell') : answer));
 
-  const { calls, panel } = fake((path) =>
-    path === '/myself' ? user('me', 'Chell') : answers.shift(),
-  );
+    return { issue: await panel.issue('PROJ-8'), calls };
+  };
 
-  expect(await panel.issue('PROJ-8')).toMatchObject({ descriptionEditable: true });
-  expect((await panel.issue('PROJ-8')).descriptionLocked).toBe(
+  const editable = await open(described(words('Ship it')));
+
+  expect(editable.issue).toMatchObject({ descriptionEditable: true });
+  expect((await open(described(image))).issue.descriptionLocked).toBe(
     "Visor can't edit this description without losing its images and attachments.",
   );
-  expect(await panel.issue('PROJ-8')).toMatchObject({ descriptionEditable: false });
-  expect(calls[0]?.path).toEndWith('&expand=editmeta');
+  expect((await open(described(words('Ship it'), false))).issue).toMatchObject({
+    descriptionEditable: false,
+  });
+  expect(editable.calls[0]?.path).toEndWith('&expand=editmeta');
+});
+
+test('an issue opened again soon asks Jira once, and afresh after a change to it', async () => {
+  const { calls, panel } = fake((path) =>
+    path === '/myself' ? user('me', 'Chell') : described(words('Ship it')),
+  );
+
+  const issueReads = () => calls.filter((call) => call.path.includes('expand=editmeta')).length;
+
+  await panel.issue('PROJ-8');
+  await panel.issue('PROJ-8');
+  expect(issueReads()).toBe(1);
+
+  await panel.comment('PROJ-8', 'Shipped.');
+  await panel.issue('PROJ-8');
+  expect(issueReads()).toBe(2);
 });
 
 test('a description saves as an Atlassian document only over the one the owner started from', async () => {

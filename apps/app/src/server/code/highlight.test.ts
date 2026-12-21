@@ -4,6 +4,8 @@ import { seedOf } from '@visor/editor/file-editor/file-syntax';
 import type { CodeFile } from '@visor/shared/code/code';
 import { CodeHighlightSchema, MAX_HIGHLIGHT_LENGTH } from '@visor/shared/code/highlight';
 import type { CodeHighlight } from '@visor/shared/code/highlight';
+import { withoutTerminalEscapes } from '@visor/shared/terminal/terminal-escapes';
+import escapeCases from '@visor/shared/terminal/terminal-escapes.fixtures.json';
 
 import { mountRoutes } from '~/lib/http/routes.fixture';
 
@@ -158,4 +160,107 @@ test('a string that runs across slices stays a string', async () => {
 
   expect(colorOf(1)).not.toBe(colors[0]);
   expect(colorOf(1999)).toBe(colorOf(1));
+});
+
+const ESC = String.fromCharCode(0x1b);
+
+const sgr = (codes: string) => `${ESC}[${codes}m`;
+
+const terminalRuns = ({ text = '', lines, colors }: CodeHighlight) =>
+  text.split('\n').map((line, at) => {
+    let start = 0;
+
+    return (lines[at] ?? []).map(([length, color, style = 0, background]) => {
+      const run = {
+        text: line.slice(start, start + length),
+        color: colors[color],
+        style,
+        background: background === undefined ? undefined : colors[background],
+      };
+
+      start += length;
+
+      return run;
+    });
+  });
+
+const runOf = (highlight: CodeHighlight, text: string) =>
+  terminalRuns(highlight)
+    .flat()
+    .find((run) => run.text === text);
+
+test("colors terminal output from the theme's ANSI palette and sends it back without escapes", async () => {
+  const output = [
+    `${sgr('31')}red${sgr('0')} plain ${sgr('1;32')}bold${sgr('0')} ${sgr('2')}dim${sgr('0')}`,
+    `${sgr('38;5;208')}orange${sgr('0')} ${sgr('38;2;10;20;30')}true${sgr('0')} ${sgr('4')}under${sgr('0')}`,
+    `${sgr('30;42')}badge${sgr('0')} ${sgr('7')}reversed${sgr('0')}`,
+  ].join('\n');
+
+  const dark = await highlighted({ text: output, language: 'ansi', theme: 'one-dark-pro' });
+  const light = await highlighted({ text: output, language: 'ansi', theme: 'github-light' });
+  const foreground = dark.colors[0];
+
+  expect(dark.language).toBe('ansi');
+  expect(dark.text).toBe(withoutTerminalEscapes(output));
+  expect(dark.text).not.toContain(ESC);
+  expect(runOf(dark, 'red')?.color).not.toBe(foreground);
+  expect(runOf(dark, 'red')?.color).not.toBe(runOf(light, 'red')?.color);
+  expect(runOf(dark, ' plain ')?.color).toBe(foreground);
+  expect(runOf(dark, 'bold')?.style).toBe(2);
+  expect(runOf(dark, 'under')?.style).toBe(4);
+  expect(runOf(dark, 'dim')?.color).toBe(`${foreground}80`);
+  expect(runOf(dark, 'orange')?.color).toBe('#ff8700');
+  expect(runOf(dark, 'true')?.color).toBe('#0a141e');
+  expect(runOf(dark, 'badge')?.background).toMatch(/^#[\da-f]{6}$/i);
+  expect(runOf(dark, 'reversed')).toMatchObject({ color: dark.background, background: foreground });
+});
+
+test.each(escapeCases.cases)(
+  'terminal text comes back as the clients strip it: $name',
+  async ({ text, plain }) => {
+    const highlight = await highlighted({ text, language: 'ansi', theme: 'nord' });
+    const lines = plain.split('\n');
+
+    expect(highlight.text).toBe(plain);
+    expect(highlight.lines.map((line) => line.reduce((sum, [length]) => sum + length, 0))).toEqual(
+      lines.map((line) => line.length),
+    );
+  },
+);
+
+test('a very long terminal line comes back whole and plain, and colors carry on after it', async () => {
+  const long = `${sgr('32')}${'passed '.repeat(800)}`;
+  const output = `${long}\nstill green${sgr('0')} done`;
+  const highlight = await highlighted({ text: output, language: 'ansi', theme: 'one-dark-pro' });
+  const [first, second] = terminalRuns(highlight);
+
+  expect(highlight.text).toBe(`${'passed '.repeat(800)}\nstill green done`);
+  expect(first).toEqual([
+    { text: 'passed '.repeat(800), color: highlight.colors[0], style: 0, background: undefined },
+  ]);
+  expect(second?.[0]?.text).toBe('still green');
+  expect(second?.[0]?.color).not.toBe(highlight.colors[0]);
+});
+
+test('only text named as terminal output is read for escapes', async () => {
+  const output = `${sgr('31')}red${sgr('0')}`;
+  const plain = await highlighted({ text: output, path: 'ansi', theme: 'nord' });
+
+  expect(plain.language).toBe('text');
+  expect(plain.text).toBeUndefined();
+});
+
+test('terminal colors carry across the slices a long output is colored in', async () => {
+  const rows = Array.from({ length: 2400 }, (_, row) => `row ${row} passed`);
+  const output = `${sgr('32')}${rows.join('\n')}${sgr('0')} done`;
+  const highlight = await highlighted({ text: output, language: 'ansi', theme: 'one-dark-pro' });
+  const runs = terminalRuns(highlight);
+  const green = runs[0]?.[0]?.color;
+
+  expect(output.length).toBeGreaterThan(32_000);
+  expect(highlight.text).toBe(withoutTerminalEscapes(output));
+  expect(highlight.lines).toHaveLength(rows.length);
+  expect(green).not.toBe(highlight.colors[0]);
+  expect(runs.at(-1)?.[0]).toMatchObject({ text: 'row 2399 passed', color: green });
+  expect(runs.at(-1)?.[1]).toMatchObject({ text: ' done', color: highlight.colors[0] });
 });

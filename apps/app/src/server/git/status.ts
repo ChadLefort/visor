@@ -2,10 +2,11 @@ import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import type { GitFileChange, GitOperation, GitStatus } from '@visor/shared/git/git';
+import { LRUCache } from 'lru-cache';
 
 import { defaultBranch } from '~/server/workspaces/git-policy';
 
-import { READ_TIMEOUT_MS, readFilterOverrides } from './run';
+import { gitIn, READ_TIMEOUT_MS, readFilterOverrides } from './run';
 import type { Git } from './run';
 
 export const CHANGE_KINDS: Record<string, GitFileChange['change']> = {
@@ -130,8 +131,9 @@ const nameOf = async (git: Git, commit: string) => {
 export const readOperation = async (
   git: Git,
   conflicts: string[],
+  knownGitDir?: string,
 ): Promise<GitOperation | null> => {
-  const gitDir = (await git.read(['rev-parse', '--absolute-git-dir'])).trim();
+  const gitDir = knownGitDir ?? (await git.read(['rev-parse', '--absolute-git-dir'])).trim();
 
   for (const directory of ['rebase-merge', 'rebase-apply']) {
     const place = join(gitDir, directory);
@@ -163,8 +165,24 @@ export const readOperation = async (
   return null;
 };
 
+type DefaultBranch = NonNullable<Awaited<ReturnType<typeof defaultBranch>>>;
+
+const defaults = new LRUCache<string, DefaultBranch>({ max: 64, ttl: 30_000 });
+
+const defaultOf = async (checkout: string) => {
+  const known = defaults.get(checkout);
+
+  if (known) return known;
+
+  const main = await defaultBranch(checkout);
+
+  if (main) defaults.set(checkout, main);
+
+  return main;
+};
+
 const fromDefault = async (git: Git, branch: string | null, head: string | null) => {
-  const main = await defaultBranch(git.checkout);
+  const main = await defaultOf(git.checkout);
 
   if (!main || !head || branch === main.name) return { main, distance: null, forkPoint: null };
 
@@ -186,18 +204,41 @@ const fromDefault = async (git: Git, branch: string | null, head: string | null)
   };
 };
 
-export const readStatus = async (git: Git, agents: string[]): Promise<GitStatus> => {
-  const overrides = await readFilterOverrides(git);
+const readNumstats = async (git: Git, entries: Entries, env: Record<string, string>) => {
+  const needsStaged = entries.staged.length > 0;
+  const needsUnstaged = entries.unstaged.some((item) => item.change !== 'untracked');
 
-  const [status, staged, unstaged, remotes] = await Promise.all([
-    git.read(['status', '--porcelain=v2', '-z', '--branch', '--untracked-files=all']),
-    git.read([...overrides, 'diff', '--cached', '--numstat', '-z', '--find-renames']),
-    git.read([...overrides, 'diff', '--numstat', '-z', '--no-renames']),
+  if (!needsStaged && !needsUnstaged) return { staged: '', unstaged: '' };
+
+  const [staged, unstaged] = await Promise.all([
+    needsStaged
+      ? git.read(['diff', '--cached', '--numstat', '-z', '--find-renames'], { env })
+      : Promise.resolve(''),
+    needsUnstaged
+      ? git.read(['diff', '--numstat', '-z', '--no-renames'], { env })
+      : Promise.resolve(''),
+  ]);
+
+  return { staged, unstaged };
+};
+
+export const readStatus = async (git: Git, agents: string[]): Promise<GitStatus> => {
+  const env = await readFilterOverrides(git);
+
+  const [status, remotes, rawGitDir] = await Promise.all([
+    git.read(['status', '--porcelain=v2', '-z', '--branch', '--untracked-files=all'], { env }),
     git.read(['remote']),
+    git.read(['rev-parse', '--absolute-git-dir']),
   ]);
 
   const entries = parseStatus(status);
-  const { main, distance, forkPoint } = await fromDefault(git, entries.branch, entries.head);
+  const gitDir = rawGitDir.trim();
+
+  const [numstats, { main, distance, forkPoint }, operation] = await Promise.all([
+    readNumstats(git, entries, env),
+    fromDefault(git, entries.branch, entries.head),
+    readOperation(git, entries.conflicts, gitDir),
+  ]);
 
   return {
     branch: entries.branch,
@@ -207,9 +248,22 @@ export const readStatus = async (git: Git, agents: string[]): Promise<GitStatus>
     main: distance,
     forkPoint,
     remotes: remotes.split('\n').filter(Boolean),
-    operation: await readOperation(git, entries.conflicts),
-    staged: counted(entries.staged, parseNumstat(staged)),
-    unstaged: counted(entries.unstaged, parseNumstat(unstaged)),
+    operation,
+    staged: counted(entries.staged, parseNumstat(numstats.staged)),
+    unstaged: counted(entries.unstaged, parseNumstat(numstats.unstaged)),
     agents,
   };
+};
+
+export const hasUncommittedChanges = async (checkout: string): Promise<boolean | undefined> => {
+  const git = gitIn(checkout);
+
+  try {
+    const env = await readFilterOverrides(git);
+    const status = await git.read(['status', '--porcelain'], { env });
+
+    return status.trim().length > 0;
+  } catch {
+    return undefined;
+  }
 };

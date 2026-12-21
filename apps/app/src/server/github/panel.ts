@@ -15,7 +15,7 @@ import { RequestError } from '@visor/shared/responses';
 import type { GithubRepositories } from '@visor/shared/settings/settings';
 import { LRUCache } from 'lru-cache';
 
-import { createPromiseCache, memoPromise } from '~/server/cache/promises';
+import { abortable, createPromiseCache, memoPromise } from '~/server/cache/promises';
 
 import { ghAt } from './commands';
 import type { GhCommand } from './commands';
@@ -128,24 +128,38 @@ export const createGithubPanel = (
     maxEntries: 9,
   });
 
+  const pullReads = createPromiseCache<string, Awaited<ReturnType<typeof readPull>>['detail']>({
+    ttlMs: AUTHORED_FRESH,
+    maxEntries: 32,
+  });
+
   // Search sometimes answers with nothing and doesn't say so. Empty is the usual answer, so it's
   // only asked again when the last answer had review requests.
   let hadRequests = false;
+  let inFlightRequests: Promise<GithubPull[]> | undefined;
 
-  const reviewRequests = async (signal?: AbortSignal) => {
-    let answer = await readReviewRequests(command, signal);
+  const reviewRequests = (signal?: AbortSignal) => {
+    if (signal?.aborted) return abortable(Promise.resolve([]), signal);
 
-    for (
-      let attempt = 1;
-      hadRequests && !answer.requested && attempt < SEARCH_ATTEMPTS;
-      attempt += 1
-    ) {
-      answer = await readReviewRequests(command, signal);
-    }
+    const read = (inFlightRequests ??= (async () => {
+      let answer = await readReviewRequests(command);
 
-    hadRequests = answer.requested > 0;
+      for (
+        let attempt = 1;
+        hadRequests && !answer.requested && attempt < SEARCH_ATTEMPTS;
+        attempt += 1
+      ) {
+        answer = await readReviewRequests(command);
+      }
 
-    return answer.pulls;
+      hadRequests = answer.requested > 0;
+
+      return answer.pulls;
+    })().finally(() => {
+      inFlightRequests = undefined;
+    }));
+
+    return abortable(read, signal);
   };
 
   const visibleAuthored = async (state: GithubPullsQuery['state'] = 'open') => {
@@ -174,26 +188,41 @@ export const createGithubPanel = (
     };
   };
 
+  const searchEveryPull = async (state: GithubPullsQuery['state']) => {
+    const [account, current] = await Promise.all([accounts(), scope()]);
+
+    return everyReads.read(`${current ?? 'all'}:${state}`, () =>
+      searchPulls(
+        command,
+        STATE_SEARCH[state],
+        ownerQualifiers(account, current),
+        undefined,
+        EVERY_PULL_LIMIT,
+      ),
+    );
+  };
+
   const everyPull = async (
     signal?: AbortSignal,
     state: GithubPullsQuery['state'] = 'open',
   ): Promise<GithubPull[]> => {
-    const [account, current] = await Promise.all([accounts(), scope()]);
-
-    const [found, own] = await Promise.all([
-      everyReads.read(`${current ?? 'all'}:${state}`, () =>
-        searchPulls(
-          command,
-          STATE_SEARCH[state],
-          ownerQualifiers(account, current),
-          undefined,
-          EVERY_PULL_LIMIT,
-        ),
-      ),
-      visiblePulls(signal, state),
-    ]);
+    const [found, own] = await Promise.all([searchEveryPull(state), visiblePulls(signal, state)]);
 
     return uniquePulls([...found, ...own.authored, ...own.reviewing]);
+  };
+
+  const readOverview = async (signal?: AbortSignal) => {
+    const [open, found, merged] = await Promise.all([
+      visiblePulls(signal, 'open'),
+      searchEveryPull('open'),
+      visiblePulls(signal, 'merged'),
+    ]);
+
+    return {
+      open,
+      every: uniquePulls([...found, ...open.authored, ...open.reviewing]),
+      merged,
+    };
   };
 
   const shown = async <T>(repository: string, use: () => Promise<T>) => {
@@ -215,13 +244,23 @@ export const createGithubPanel = (
     shown(repository, use).finally(() => {
       authoredReads.clear();
       everyReads.clear();
+      pullReads.clear();
     });
 
   return {
+    readOverview,
     readPulls: visiblePulls,
     readEveryPull: everyPull,
     readPull: (repository: string, number: number, signal?: AbortSignal) =>
-      shown(repository, async () => (await readPull(command, repository, number, signal)).detail),
+      shown(repository, () =>
+        abortable(
+          pullReads.read(
+            `${repository}#${number}`,
+            async () => (await readPull(command, repository, number)).detail,
+          ),
+          signal,
+        ),
+      ),
     readImage: (repository: string, number: number, source: string, signal: AbortSignal) =>
       shown(repository, async () => {
         const original = githubImageUrl(source);

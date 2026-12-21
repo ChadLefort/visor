@@ -1,7 +1,7 @@
 import { dirname, join } from 'node:path';
 
 import { PROFILE_DATABASE } from '@visor/shared/build/desktop-runtime';
-import { VISOR_PROFILE } from '@visor/shared/profile/profile-layout';
+import { BACKEND_LOG, VISOR_PROFILE } from '@visor/shared/profile/profile-layout';
 
 import { homeDirectory } from '../runtime/home';
 
@@ -23,7 +23,7 @@ export const profileDirectories = (root: string) => ({
   ownerPhoto: join(root, 'owner-photo'),
   pushPasses: join(root, 'push-passes'),
   gitAvatars: join(root, 'git-avatars'),
-  backendLog: join(root, 'backend.log'),
+  backendLog: join(root, BACKEND_LOG),
 });
 
 export const profilePaths = (database: string) => profileDirectories(dirname(database));

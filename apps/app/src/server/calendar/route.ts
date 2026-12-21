@@ -46,7 +46,7 @@ const caller = (c: Context<ApiEnv>) => [c.var.session.owner, requestContext(c)] 
 
 export const createCalendarRoutes = (
   app: CalendarRouteActions,
-  planning: () => Promise<Planning>,
+  planning: (...args: ReturnType<typeof caller>) => Promise<Planning>,
 ) =>
   new Hono<ApiEnv>()
     .basePath('/calendar')
@@ -54,7 +54,7 @@ export const createCalendarRoutes = (
       c.json(await app.listCalendarSources(c.req.valid('query'), ...caller(c))),
     )
     .get('/planned', queryOf(CalendarRangeSchema), signedIn, async (c) =>
-      c.json(plannedItems(await planning(), c.req.valid('query'), Date.now())),
+      c.json(plannedItems(await planning(...caller(c)), c.req.valid('query'), Date.now())),
     )
     .get('/calendars', noParameters, signedIn, async (c) => c.json(await app.listCalendars()))
     .post(

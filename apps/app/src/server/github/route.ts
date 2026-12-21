@@ -12,7 +12,12 @@ import {
   GithubThreadReplySchema,
   GithubViewedInputSchema,
 } from '@visor/shared/github/github';
-import type { GithubPull, GithubPulls, GithubPullsQuery } from '@visor/shared/github/github';
+import type {
+  GithubOverview,
+  GithubPull,
+  GithubPulls,
+  GithubPullsQuery,
+} from '@visor/shared/github/github';
 import { Hono } from 'hono';
 import * as z from 'zod';
 
@@ -100,6 +105,17 @@ export type GithubImagesApp = ReturnType<typeof createGithubImageRoutes>;
 
 type LinkedPulls = () => Promise<ReadonlySet<string>>;
 
+const markPull = (linked: ReadonlySet<string>) => (pull: GithubPull) => ({
+  ...pull,
+  linked: linked.has(pull.url),
+});
+
+const markPulls = (pulls: GithubPulls, linked: ReadonlySet<string>): GithubPulls => {
+  const mark = markPull(linked);
+
+  return { ...pulls, authored: pulls.authored.map(mark), reviewing: pulls.reviewing.map(mark) };
+};
+
 const listedPulls = async (
   github: Panels['github'],
   linkedPulls: LinkedPulls,
@@ -107,9 +123,8 @@ const listedPulls = async (
   state: GithubPullsQuery['state'],
 ): Promise<GithubPulls> => {
   const [pulls, linked] = await Promise.all([github.readPulls(signal, state), linkedPulls()]);
-  const mark = (pull: GithubPull) => ({ ...pull, linked: linked.has(pull.url) });
 
-  return { ...pulls, authored: pulls.authored.map(mark), reviewing: pulls.reviewing.map(mark) };
+  return markPulls(pulls, linked);
 };
 
 const everyPull = async (
@@ -122,11 +137,30 @@ const everyPull = async (
 
   signal.throwIfAborted();
 
-  return pulls.map((pull) => ({ ...pull, linked: linked.has(pull.url) }));
+  return pulls.map(markPull(linked));
+};
+
+const overview = async (
+  github: Panels['github'],
+  linkedPulls: LinkedPulls,
+  signal: AbortSignal,
+): Promise<GithubOverview> => {
+  const [data, linked] = await Promise.all([github.readOverview(signal), linkedPulls()]);
+
+  signal.throwIfAborted();
+
+  return {
+    open: markPulls(data.open, linked),
+    every: data.every.map(markPull(linked)),
+    merged: markPulls(data.merged, linked),
+  };
 };
 
 const createGithubReadRoutes = ({ github, pullChat }: Panels, linkedPulls: LinkedPulls) =>
   new Hono<ApiEnv>()
+    .get('/github/overview', async (c) =>
+      c.json(await overview(github, linkedPulls, c.req.raw.signal)),
+    )
     .get('/github/pulls', queryOf(GithubPullsQuerySchema), async (c) =>
       c.json(await listedPulls(github, linkedPulls, c.req.raw.signal, c.req.valid('query').state)),
     )

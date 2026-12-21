@@ -15,8 +15,13 @@ const SCRIPT_RUNTIMES = new Set(['node', 'bun', 'deno', 'python', 'python3', 'en
 
 type ProcessRow = { pid: number; ppid: number; comm: string; args: string };
 
+const cleanCommand = (name: string) =>
+  basename(name)
+    .replace(/^-/, '')
+    .replace(/^\((.+)\)$/, '$1');
+
 const programFromRow = ({ comm, args }: ProcessRow): string => {
-  const base = basename(comm).replace(/^-/, '');
+  const base = cleanCommand(comm);
 
   if (!SCRIPT_RUNTIMES.has(base.toLowerCase())) {
     return base;
@@ -25,7 +30,7 @@ const programFromRow = ({ comm, args }: ProcessRow): string => {
   const tokens = args.trim().split(/\s+/).slice(1);
   const script = tokens.find((token) => !token.startsWith('-'));
 
-  return script ? basename(script).replace(/^-/, '') : base;
+  return script ? cleanCommand(script) : base;
 };
 
 const indexProcessTable = (output: string, rootPid: number) => {
@@ -346,12 +351,16 @@ const closeSession = (sessions: Sessions, id: string) => {
 const readForeground = async (
   context: TerminalContext,
   id: string,
-): Promise<(ForegroundProgram & { cwd?: string }) | undefined> => {
+): Promise<(ForegroundProgram & { cwd?: string; busy?: boolean }) | undefined> => {
   const pid = context.sessions.get(id)?.process.pid;
   const found = pid ? await context.detect(pid) : undefined;
-  const folder = found && (await context.cwd(found.pid));
 
-  return found && folder ? { ...found, cwd: folder } : found;
+  if (!found || !pid) return undefined;
+
+  const folder = await context.cwd(found.pid);
+  const busy = found.pid !== pid;
+
+  return folder ? { ...found, cwd: folder, busy } : { ...found, busy };
 };
 
 const watchSessionHarnesses = (context: TerminalContext, listener: HarnessListener) => {

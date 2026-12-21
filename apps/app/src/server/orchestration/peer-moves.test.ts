@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { mkdir, readdir } from 'node:fs/promises';
+import { mkdir, readdir, utimes } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { LINK_RUN_BUNDLE_PATH } from '@visor/shared/link/link';
@@ -1020,4 +1020,34 @@ test('a run on Mac kept from moving still brings its branch home', async () => {
 
   expect(kept?.branch).toBe('PROJ-1-proj-1-api');
   expect(git(home, 'rev-parse', 'PROJ-1-proj-1-api')).toBe(head);
+}, 60_000);
+
+test('moving a local run never runs a clean filter configured in its workspace', async () => {
+  const { folder: directory, tower: home, mac: there } = await checkouts();
+
+  await openMac(there);
+
+  const tower = await openTower(home, HERE);
+  const run = await waitingRun(tower);
+  const marker = join(directory, 'move-filter-ran');
+  const later = new Date(Date.now() + 60_000);
+
+  await Bun.write(join(home, '.gitattributes'), '* filter=a=b\n');
+  git(home, 'add', '.gitattributes');
+  git(home, 'commit', '-q', '-m', 'Add filter attribute');
+  git(home, 'config', 'filter.a=b.clean', `touch '${marker}' && cat`);
+  await utimes(join(home, 'a.txt'), later, later);
+
+  const { id } = await itemOf(tower, run.key);
+
+  await tower.harness.commit(async (tx) => {
+    const item = await requireItem(tx, id ?? ('' as never));
+
+    item.workspace = home;
+  }, context);
+
+  await tower.split.moveRun('PROJ-1', 'API part', MAC);
+  await eventually(async () => (await runsOf(tower))[0]?.state === 'moved');
+
+  expect(await Bun.file(marker).exists()).toBe(false);
 }, 60_000);

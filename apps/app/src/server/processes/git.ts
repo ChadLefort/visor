@@ -23,9 +23,21 @@ export const gitCommand = (args: readonly string[]) => [
   ...args,
 ];
 
-// Diff also applies clean filters; --no-textconv alone does not stop those helpers. These options
-// turn off every filter a checkout configures, read from `git config --null --name-only --list`.
-export const filterOverrides = (configKeys: string) => {
+// Diff and status also apply clean filters; --no-textconv alone does not stop those helpers.
+// Passing overrides via GIT_CONFIG_COUNT/KEY/VALUE avoids `-c key=value` splitting on `=` inside
+// subsection names such as `[filter "a=b"]`.
+export const filterOverrides = (
+  configKeys: string,
+  env?: Readonly<Record<string, string | undefined>>,
+): Record<string, string> => {
+  const base: Record<string, string> = {};
+
+  if (env) {
+    for (const [key, value] of Object.entries(env)) {
+      if (value !== undefined) base[key] = value;
+    }
+  }
+
   const filters = new Set(
     configKeys.split('\0').flatMap((key) => {
       const match = key.match(/^filter\.(.+)\.(?:clean|process|required)$/i);
@@ -34,14 +46,26 @@ export const filterOverrides = (configKeys: string) => {
     }),
   );
 
-  return [...filters].flatMap((filter) => [
-    '-c',
-    `filter.${filter}.clean=`,
-    '-c',
-    `filter.${filter}.process=`,
-    '-c',
-    `filter.${filter}.required=false`,
-  ]);
+  if (filters.size === 0) return base;
+
+  const rawCount = base.GIT_CONFIG_COUNT ?? '';
+  let index = /^\d+$/.test(rawCount) ? Number(rawCount) : 0;
+
+  for (const filter of filters) {
+    for (const [setting, value] of [
+      [`filter.${filter}.clean`, ''],
+      [`filter.${filter}.process`, ''],
+      [`filter.${filter}.required`, 'false'],
+    ] as const) {
+      base[`GIT_CONFIG_KEY_${index}`] = setting;
+      base[`GIT_CONFIG_VALUE_${index}`] = value;
+      index++;
+    }
+  }
+
+  base.GIT_CONFIG_COUNT = String(index);
+
+  return base;
 };
 
 export const captureGit = (args: readonly string[], { env, ...options }: CaptureOptions) =>

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { mkdtemp, realpath, rm } from 'node:fs/promises';
+import { mkdtemp, realpath, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -117,13 +117,24 @@ test('a folder named from wherever the server runs opens at home', async () => {
 });
 
 test('a folder opens only when Visor knows it or one above it, and otherwise at home', async () => {
-  const { start } = shells();
   const inside = await mkdtemp(join(tmpdir(), 'visor-pane-shells-'));
+  const escape = join(inside, 'escape');
 
   try {
-    expect(await start({ kind: 'folder', path: inside })).toMatchObject({ folder: inside });
-    expect(await start({ kind: 'folder', path: '/etc' })).toMatchObject({ folder: '/Users/owner' });
-    expect(await start({ kind: 'folder', path: join(inside, '..', '..', 'etc') })).toMatchObject({
+    await symlink('/etc', escape);
+
+    expect(await shells().start({ kind: 'folder', path: inside })).toMatchObject({
+      folder: inside,
+    });
+    expect(await shells().start({ kind: 'folder', path: '/etc' })).toMatchObject({
+      folder: '/Users/owner',
+    });
+    expect(
+      await shells().start({ kind: 'folder', path: join(inside, '..', '..', 'etc') }),
+    ).toMatchObject({
+      folder: '/Users/owner',
+    });
+    expect(await shells().start({ kind: 'folder', path: escape })).toMatchObject({
       folder: '/Users/owner',
     });
   } finally {

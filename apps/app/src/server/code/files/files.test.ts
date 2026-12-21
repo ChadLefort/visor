@@ -131,9 +131,18 @@ test('text links cannot reach outside, ignored paths or .git, and images and sav
   await symlink('.git/config', join(root, 'config.txt'));
   await symlink('/etc/passwd', join(root, 'escape.txt'));
   await symlink('src/file.txt', join(root, 'safe.png'));
-  await expect(readCodeFile(root, 'ignored.txt')).rejects.toThrow('Git ignores');
-  await expect(readCodeFile(root, 'config.txt')).rejects.toThrow('inside this directory');
-  await expect(readCodeFile(root, 'escape.txt')).rejects.toThrow('inside this directory');
+  expect(await readCodeFile(root, 'ignored.txt')).toEqual({
+    path: 'ignored.txt',
+    size: 0,
+    unavailable: expect.stringContaining('Git ignores'),
+  });
+  expect(await readCodeFile(root, 'config.txt')).toMatchObject({
+    unavailable: expect.stringContaining('links outside the directory'),
+  });
+  expect(await readCodeFile(root, 'escape.txt')).toMatchObject({
+    unavailable: expect.stringContaining('links outside the directory'),
+  });
+  await expect(readCodeFile(root, '../outside.txt')).rejects.toThrow('inside this directory');
   await expect(readCodeImage(root, 'safe.png')).rejects.toThrow('link to another file');
   await expect(writeCodeFile(root, { path: 'safe.png', text: 'no' })).rejects.toThrow(
     'link to another file',
@@ -207,4 +216,28 @@ test('duplicate retries keep every byte when the earlier copy names already exis
   expect(await readFile(join(root, copy))).toEqual(bytes);
   expect(await readFile(join(root, 'src/file copy.txt'), 'utf8')).toBe('keep first');
   expect(await readFile(join(root, 'src/file copy 2.txt'), 'utf8')).toBe('keep second');
+});
+
+test('cached reads see edits on disk and newly added gitignore rules immediately', async () => {
+  const root = await fixture();
+
+  Bun.spawnSync(['git', 'init', '-q'], { cwd: root });
+
+  const first = await readCodeFile(root, 'src/file.txt');
+
+  expect(first).toMatchObject({ text: 'original' });
+
+  await writeFile(join(root, 'src/file.txt'), 'updated on disk');
+
+  const second = await readCodeFile(root, 'src/file.txt');
+
+  expect(second).toMatchObject({ text: 'updated on disk' });
+  expect('revision' in second && 'revision' in first && second.revision !== first.revision).toBe(
+    true,
+  );
+
+  await writeFile(join(root, '.gitignore'), 'src/file.txt\n');
+  expect(await readCodeFile(root, 'src/file.txt')).toMatchObject({
+    unavailable: expect.stringContaining('Git ignores'),
+  });
 });

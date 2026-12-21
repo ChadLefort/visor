@@ -14,6 +14,7 @@ import type {
 import { RequestError } from '@visor/shared/responses';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
+import { createPromiseCache } from '~/server/cache/promises';
 
 import { createAuthorsReader } from './authors';
 import type { AuthorsReader } from './authors';
@@ -113,7 +114,7 @@ const createContextReader =
     const { checkout, git } = await open(target);
 
     const [status, refs] = await Promise.all([
-      readStatus(git, await dependencies.agentsIn(checkout.path)),
+      dependencies.agentsIn(checkout.path).then((agents) => readStatus(git, agents)),
       readRefs(git),
     ]);
 
@@ -134,10 +135,17 @@ type ReadContext = ReturnType<typeof createContextReader>;
 const elsewhere = (refs: PlanContext['refs']) =>
   new Map(refs.refs.flatMap((ref) => (ref.worktree ? [[ref.ref, ref.worktree] as const] : [])));
 
+const STATUS_REUSE_MS = 2000;
+
+type StatusCache = ReturnType<
+  typeof createPromiseCache<string, Awaited<ReturnType<typeof readStatus>>>
+>;
+
 const createReads = (
   dependencies: GitDependencies,
   open: OpenCheckout,
   readContext: ReadContext,
+  statuses: StatusCache,
 ) => {
   const readGraph = createGraphReader();
   const authorsPage = createAuthorsReader();
@@ -146,7 +154,9 @@ const createReads = (
     status: async (target: GitTarget) => {
       const { checkout, git } = await open(target);
 
-      return readStatus(git, await dependencies.agentsIn(checkout.path));
+      return statuses.read(checkout.path, () =>
+        dependencies.agentsIn(checkout.path).then((agents) => readStatus(git, agents)),
+      );
     },
     file: async (target: GitTarget, path: string, side: 'staged' | 'unstaged') =>
       readFileDiff((await open(target)).git, path, side),
@@ -302,13 +312,15 @@ const PROMPTS = {
 export const createGit = (dependencies: GitDependencies) => {
   const open = opener(dependencies);
   const readContext = createContextReader(dependencies, open);
+  const statuses: StatusCache = createPromiseCache({ ttlMs: STATUS_REUSE_MS, maxEntries: 32 });
 
   return {
-    ...createReads(dependencies, open, readContext),
+    ...createReads(dependencies, open, readContext, statuses),
     preview: (target: GitTarget, action: GitAction) => preview(readContext, target, action),
-    action: (target: GitTarget, request: GitActionRequest) => act(readContext, target, request),
+    action: (target: GitTarget, request: GitActionRequest) =>
+      act(readContext, target, request).finally(statuses.clear),
     undo: (target: GitTarget, request: { id: string; override: boolean }) =>
-      undo(readContext, target, request),
+      undo(readContext, target, request).finally(statuses.clear),
     ask: async (target: GitTarget, asked: GitAsk, owner: OwnerPrincipal) => {
       const { checkout, context } = await readContext(target);
 

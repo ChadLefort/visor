@@ -11,7 +11,7 @@ import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { defineMiddleware } from 'hono/handler';
 
-import { apiHeaders, failure, requestLog } from '~/lib/http/middleware.server';
+import { apiHeaders, failure, jsonVersions, requestLog } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { json } from '~/lib/http/response.server';
 import type { StreamHooks } from '~/lib/http/response.server';
@@ -95,6 +95,8 @@ import { createRexRoutes } from '~/server/rex/route';
 import type { Application } from '~/server/runtime/application.ts';
 import type { Config } from '~/server/runtime/config.ts';
 import { createSectionRoutes } from '~/server/sections/route';
+import { createSessionRechecks } from '~/server/session-rechecks/rechecks';
+import type { SessionRechecks } from '~/server/session-rechecks/rechecks';
 import { createSettingsRoutes } from '~/server/settings/route';
 import { createCapabilityRoutes, createSetupRoutes } from '~/server/setup/route';
 import { sharingClient } from '~/server/sharing/client-header';
@@ -133,12 +135,18 @@ type ApiContext = {
   finishes: WeakMap<Request, () => void>;
   kept: WeakSet<Request>;
   authRoutes: AuthRoutes;
+  rechecks: SessionRechecks;
   closed: boolean;
 };
 
 const authenticated = async (context: ApiContext, request: Request) => {
   try {
-    return !context.closed && Boolean(await context.auth.session(request.headers, request.signal));
+    return (
+      !context.closed &&
+      (await context.rechecks.check(request, async () =>
+        Boolean(await context.auth.session(request.headers, request.signal)),
+      ))
+    );
   } catch {
     return false;
   }
@@ -147,9 +155,11 @@ const authenticated = async (context: ApiContext, request: Request) => {
 const authorized = (context: ApiContext, request: Request, session: OwnerSession) => async () => {
   if (context.closed || request.signal.aborted) return false;
 
-  const current = await context.auth.session(request.headers, request.signal);
+  return context.rechecks.check(request, async () => {
+    const current = await context.auth.session(request.headers, request.signal);
 
-  return current?.sessionId === session.sessionId && current.owner.id === session.owner.id;
+    return current?.sessionId === session.sessionId && current.owner.id === session.owner.id;
+  });
 };
 
 const closeStreams = (streams: Set<() => void>) => {
@@ -180,6 +190,7 @@ const signedIn = (context: ApiContext) =>
 
     if (!session) return c.json({ error: 'Sign in to control agents.' }, 401);
 
+    context.rechecks.passed(request);
     c.set('session', session);
     c.set('authorized', authorized(context, request, session));
     await next();
@@ -283,7 +294,18 @@ const workRoutes = (app: Application, hooks: Hooks) =>
     .route('/', createLocalTaskRoutes(app.localTasks))
     .route('/', createCronRoutes(app.crons))
     .route('/', createTodoRoutes(app.todos))
-    .route('/', createCalendarRoutes(app.calendar, app.dashboard))
+    .route(
+      '/',
+      createCalendarRoutes(app.calendar, async (owner, context) => {
+        const [{ tickets, chats }, todos, crons] = await Promise.all([
+          app.dashboardConversations(),
+          app.todos.listTodos(owner, context),
+          app.crons.listCrons(),
+        ]);
+
+        return { tickets, chats, todos, crons };
+      }),
+    )
     .route('/', createPlanningRoutes(app.planning))
     .route('/', createTerminalRoutes(app, app.terminals, hooks, app.terminalChat, app.code.allowed))
     .route(
@@ -308,7 +330,7 @@ const workRoutes = (app: Application, hooks: Hooks) =>
       createGithubRoutes(
         app.panels,
         () => app.needs.forget('pulls'),
-        async () => linkedPullUrls(await app.dashboard()),
+        async () => linkedPullUrls(await app.dashboardConversations()),
       ),
     )
     .route(
@@ -414,7 +436,7 @@ const createApi = (context: ApiContext) => {
 
   api.onError(failure);
   api.notFound(() => json(404, { error: 'Endpoint not found.' }));
-  api.use(requestLog, apiHeaders);
+  api.use(requestLog, apiHeaders, jsonVersions);
   mountPublic(api, context);
 
   api.use(signedIn(context));
@@ -489,6 +511,7 @@ const admit = async (context: ApiContext, api: Api, request: Request, address = 
   }
 
   const { admitted, finish } = admitRequest(context, request, address);
+  const ended = context.rechecks.admitted(admitted);
   const operation = handle(context, api, admitted, address);
 
   operations.add(operation);
@@ -502,6 +525,7 @@ const admit = async (context: ApiContext, api: Api, request: Request, address = 
 
     return response;
   } finally {
+    ended();
     operations.delete(operation);
 
     if (!streaming) finish();
@@ -543,6 +567,7 @@ export const createApiHandler = (app: Application, config: Config, auth: Profile
       },
       publicOrigins: () => app.sharing.trustedOrigins(),
     }),
+    rechecks: createSessionRechecks(),
     closed: false,
   };
 

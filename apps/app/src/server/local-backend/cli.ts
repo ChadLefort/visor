@@ -1,6 +1,7 @@
 import { reportCommandFailure } from '~/server/logging/logging';
 
-import { BackendCliError, runBackendCli } from './commands';
+import { BackendCliError } from './cli-error';
+import { runBackendCli } from './commands';
 import { BackendStartupRefusalError } from './startup-error';
 
 const backendCliMain = async (args: string[]) => {

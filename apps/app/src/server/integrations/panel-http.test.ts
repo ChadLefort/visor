@@ -200,6 +200,89 @@ test('pull lists mark the pull requests a conversation points at', async () => {
   ]);
 });
 
+test('the GitHub overview is the open, every open and merged lists in one answer, sharing review requests', async () => {
+  const pullNode = (number: number, state: 'OPEN' | 'MERGED' = 'OPEN') => ({
+    number,
+    title: `Change ${number}`,
+    url: `https://github.com/example/site/pull/${number}`,
+    isDraft: false,
+    state,
+    updatedAt: `2026-10-2${number}T10:00:00Z`,
+    headRefName: `branch-${number}`,
+    baseRefName: 'main',
+    additions: 1,
+    deletions: 0,
+    reviewDecision: 'REVIEW_REQUIRED',
+    mergeable: 'MERGEABLE',
+    author: { login: 'owner' },
+    repository: { nameWithOwner: 'example/site' },
+    commits: { nodes: [] },
+  });
+
+  const calls: string[][] = [];
+
+  const github = createGithubPanel(async (args) => {
+    calls.push(args);
+
+    const text = args.find((arg) => arg.startsWith('query=')) ?? '';
+
+    if (text.includes('organizations')) {
+      return JSON.stringify({
+        data: { viewer: { login: 'owner', organizations: { nodes: [] } } },
+      });
+    }
+
+    if (text.includes('pullRequests(states: OPEN')) {
+      return JSON.stringify({
+        data: { viewer: { login: 'owner', pullRequests: { nodes: [pullNode(1)] } } },
+      });
+    }
+
+    if (text.includes('pullRequests(states: MERGED')) {
+      return JSON.stringify({
+        data: { viewer: { login: 'owner', pullRequests: { nodes: [pullNode(2, 'MERGED')] } } },
+      });
+    }
+
+    if (text.includes('review-requested:@me')) {
+      return JSON.stringify({
+        data: { viewer: { login: 'owner' }, search: { nodes: [pullNode(3)] } },
+      });
+    }
+
+    return JSON.stringify({
+      data: { viewer: { login: 'owner' }, search: { nodes: [pullNode(1), pullNode(4)] } },
+    });
+  });
+
+  const app = {
+    panels: { github },
+    linked: new Set(['https://github.com/example/site/pull/1']),
+  } as unknown as Parameters<typeof createPanelRoutes>[0];
+
+  const response = await mountRoutes('/api', createPanelRoutes(app)).request(
+    '/api/github/overview',
+  );
+
+  const answer = (await response.json()) as {
+    open: { authored: { number: number; linked: boolean }[]; reviewing: { number: number }[] };
+    every: { number: number; linked: boolean }[];
+    merged: { authored: { number: number }[] };
+  };
+
+  expect(answer.open.authored).toEqual([expect.objectContaining({ number: 1, linked: true })]);
+  expect(answer.open.reviewing.map(({ number }) => number)).toEqual([3]);
+  expect(answer.every.map(({ number, linked }) => [number, linked])).toEqual([
+    [4, false],
+    [3, false],
+    [1, true],
+  ]);
+  expect(answer.merged.authored.map(({ number }) => number)).toEqual([2]);
+  expect(
+    calls.filter((args) => args.some((arg) => arg.includes('review-requested:@me'))),
+  ).toHaveLength(1);
+});
+
 test.each(['ready', 'draft', 'close', 'reopen'] as const)(
   '%s validates the pull identity and returns state and GitHub failures',
   async (action) => {

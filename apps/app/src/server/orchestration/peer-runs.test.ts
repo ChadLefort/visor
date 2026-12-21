@@ -1,8 +1,9 @@
 import { afterEach, expect, test } from 'bun:test';
+import { utimes } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { needsOwner } from '@visor/shared/chats/ticket';
-import { LINK_REPOSITORY_PATH } from '@visor/shared/link/link';
+import { LINK_REPOSITORY_PATH, LINK_RUN_PATH } from '@visor/shared/link/link';
 import {
   DEFAULT_WORKFLOW,
   runStages,
@@ -549,3 +550,44 @@ test('a part whose branch can never come home fails, saying why', async () => {
 
   expect((await tower.split.readSplit('PROJ-1'))?.runs[0]?.state).toBe('failed');
 }, 60_000);
+
+test('looking at a peer run never runs a clean filter configured in its workspace', async () => {
+  const { folder: directory, tower: home, mac: there } = await checkouts();
+  const mac = await openMac(there);
+  const tower = await openTower(home);
+  const [run] = (await tower.split.startSplit('PROJ-1'))?.runs ?? [];
+  const key = run?.instance?.key ?? '';
+  const marker = join(directory, 'peer-run-filter-ran');
+  const later = new Date(Date.now() + 60_000);
+
+  await Bun.write(join(there, '.gitattributes'), '* filter=a=b\n');
+  git(there, 'add', '.gitattributes');
+  git(there, 'commit', '-q', '-m', 'Add filter attribute');
+  git(there, 'config', 'filter.a=b.clean', `touch '${marker}' && cat`);
+  await utimes(join(there, 'a.txt'), later, later);
+
+  const { id } = await itemOf(mac, key);
+
+  await mac.harness.commit(async (tx) => {
+    const item = await requireItem(tx, id ?? ('' as never));
+
+    item.workspace = there;
+  }, context);
+
+  const serve = peers.get(MAC);
+
+  if (!serve) throw new Error('Mac is not open.');
+
+  const body = JSON.stringify({ action: 'look', origin: 'PROJ-1', run: run?.key ?? '' });
+  const response = await serve(
+    new Request(`${MAC}${LINK_RUN_PATH}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...towerSigned(LINK_RUN_PATH, body) },
+      body,
+    }),
+  );
+
+  expect(response.status).toBe(200);
+  expect(await response.json()).toMatchObject({ key, look: expect.any(Object) });
+  expect(await Bun.file(marker).exists()).toBe(false);
+}, 30_000);

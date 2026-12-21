@@ -4,7 +4,7 @@ import type { ConversationId, InboxItem, LiveState, Tx } from '@earendil-works/p
 import type { PermissionRequest } from '@visor/shared/agents/agent-access';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import type { Ticket } from '@visor/shared/chats/ticket';
-import type { LiveTool, Message, PendingMessage } from '@visor/shared/chats/transcript';
+import type { LiveTool, PendingMessage } from '@visor/shared/chats/transcript';
 import { readSendMessage } from '@visor/shared/composer/send-notes';
 import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
 import { ShellCommandSchema } from '@visor/shared/terminal/shell-command';
@@ -104,35 +104,24 @@ const liveThinking = (live: Readonly<LiveState>) =>
     .join('\n\n')
     .trim() ?? '';
 
-export const readTranscript = async (
-  tx: Tx,
-  id: ConversationId,
-  options: TranscriptOptions = {},
-  preloaded?: {
-    live?: LiveState;
-    claudeArtifacts?: Awaited<ReturnType<typeof readClaudeArtifacts>>;
-  },
-): Promise<{
-  messages: Message[];
-  earlier?: true;
-  shells?: Record<string, ShellCommand>;
+const liveTranscript = (
+  live: Readonly<LiveState>,
+  showThinking: boolean | undefined,
+): {
   partial: string;
   partialEnded?: true;
   partialThinking?: string;
   tools: LiveTool[];
   permission?: PermissionRequest;
-}> => {
-  const latest = await readMessages(tx, id, 1, 0, options, preloaded?.claudeArtifacts);
-  const live = preloaded?.live ?? (await tx.doc(LiveDoc, id));
+} => {
   const running = live.tools?.filter((tool) => tool.status !== 'done') ?? [];
   // Antigravity's turn is the reply: its text streams in as one, and its steps are its tools.
   const turn = running.find((tool) => tool.name === TOOL_NAMES.antigravity);
   const pending = turn ? readTurnPending(turn.details) : undefined;
-  const thinking = options.thinking && !turn ? liveThinking(live) : '';
+  const thinking = showThinking && !turn ? liveThinking(live) : '';
   const partial = turn ? (turn.output ?? '') : liveText(live);
 
   return {
-    ...latest,
     partial,
     ...(partial && !turn && liveTextEnded(live) ? { partialEnded: true as const } : {}),
     ...(thinking ? { partialThinking: thinking } : {}),
@@ -145,18 +134,64 @@ export const readTranscript = async (
   };
 };
 
+export const readTranscript = async (
+  tx: Tx,
+  id: ConversationId,
+  options: TranscriptOptions = {},
+  preloaded?: {
+    live?: LiveState;
+    claudeArtifacts?: Awaited<ReturnType<typeof readClaudeArtifacts>>;
+  },
+) => {
+  const latest = await readMessages(tx, id, 1, 0, options, preloaded?.claudeArtifacts);
+  const live = preloaded?.live ?? (await tx.doc(LiveDoc, id));
+
+  return { ...latest, ...liveTranscript(live, options.thinking) };
+};
+
+const retryAt = ({ generation }: Readonly<LiveState>) =>
+  generation?.retry ? { retryAt: new Date(generation.retry.at).toISOString() } : {};
+
 const responseActivity = async (tx: Tx, live: LiveState) => {
   const run = live.run;
 
   if (!run) return undefined;
 
   const startedAt = (await tx.task(run.taskId))?.startedAt;
-  const { generation } = live;
 
   return {
     id: String(run.taskId),
     ...(startedAt ? { since: new Date(startedAt).toISOString() } : {}),
-    ...(generation?.retry ? { retryAt: new Date(generation.retry.at).toISOString() } : {}),
+    ...retryAt(live),
+  };
+};
+
+export const withLive = (
+  snapshot: ConversationSnapshot,
+  live: Readonly<LiveState>,
+  showThinking: boolean,
+): ConversationSnapshot => {
+  const {
+    responseActivity: activity,
+    partial: _partial,
+    partialEnded: _ended,
+    partialThinking: _thinking,
+    permission: _permission,
+    ...settled
+  } = snapshot;
+
+  return {
+    ...(activity
+      ? {
+          responseActivity: {
+            id: activity.id,
+            ...(activity.since ? { since: activity.since } : {}),
+            ...retryAt(live),
+          },
+        }
+      : {}),
+    ...settled,
+    ...liveTranscript(live, showThinking),
   };
 };
 
@@ -180,7 +215,7 @@ export const readSnapshot = async (
     workflowOf,
     contextTokens,
     providerUsage,
-    archived,
+    marked,
     thinking,
     imageRefsKey,
   }: {
@@ -188,7 +223,7 @@ export const readSnapshot = async (
     workflowOf: WorkflowOf;
     contextTokens: number;
     providerUsage?: (selection?: ProviderUsageSelection) => ProviderUsageSnapshot;
-    archived: (tx: Tx, ticket: Ticket) => Promise<Ticket>;
+    marked: (tx: Tx, ticket: Ticket) => Promise<Ticket>;
     thinking: boolean;
     imageRefsKey?: string;
   },
@@ -211,7 +246,7 @@ export const readSnapshot = async (
     ? transcript.messages.filter((message) => !message.shell)
     : transcript.messages;
 
-  const ticket = await archived(tx, await readTicket(tx, id, workflowOf, questionMessages));
+  const ticket = await marked(tx, await readTicket(tx, id, workflowOf, questionMessages));
   const inbox = await tx.doc(InboxDoc, id);
   const agents = await publicAgents(tx, id);
   const split = publicSplit(await tx.doc(SplitDoc, id), workflowOf);

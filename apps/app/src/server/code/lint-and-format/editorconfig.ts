@@ -4,6 +4,7 @@ import { basename, join, posix, sep } from 'node:path';
 import type { CodeEditorConfig } from '@visor/shared/code/code';
 import { RequestError } from '@visor/shared/responses';
 import type { ECFile } from 'editorconfig';
+import { LRUCache } from 'lru-cache';
 
 import { isCodePath } from '../files/code-access';
 
@@ -42,20 +43,44 @@ const resolveEditorConfig = async (root: string, path: string, files: ECFile[]) 
 
 const CONFIG_NAME = '.editorconfig';
 const MAX_CONFIG_BYTES = 64 * 1024;
+const EMPTY_CONFIG: CodeEditorConfig = {};
+
+const configFileCache = new LRUCache<string, { stamp: string; contents: Buffer | undefined }>({
+  max: 256,
+});
+
+const resolvedCache = new LRUCache<string, { stamp: string; config: CodeEditorConfig }>({
+  max: 1024,
+});
 
 const readConfig = async (root: string, dir: string) => {
+  const candidate = join(root, dir, CONFIG_NAME);
+
   try {
-    const target = await realpath(join(root, dir, CONFIG_NAME));
+    const info = await stat(candidate, { bigint: true });
+    const stamp = `${info.dev}:${info.ino}:${info.size}:${info.mtimeNs}:${info.ctimeNs}`;
+    const cached = configFileCache.get(candidate);
 
-    if (!target.startsWith(`${root}${sep}`) || basename(target) !== CONFIG_NAME) return undefined;
+    if (cached && cached.stamp === stamp) return { stamp, contents: cached.contents };
 
-    const info = await stat(target);
+    const target = await realpath(candidate);
 
-    return info.isFile() && info.size <= MAX_CONFIG_BYTES ? await readFile(target) : undefined;
+    if (!target.startsWith(`${root}${sep}`) || basename(target) !== CONFIG_NAME) {
+      configFileCache.set(candidate, { stamp, contents: undefined });
+
+      return { stamp, contents: undefined };
+    }
+
+    const contents =
+      info.isFile() && Number(info.size) <= MAX_CONFIG_BYTES ? await readFile(target) : undefined;
+
+    configFileCache.set(candidate, { stamp, contents });
+
+    return { stamp, contents };
   } catch {
     // Missing or unreadable EditorConfig leaves the editor's defaults in effect.
 
-    return undefined;
+    return { stamp: '-', contents: undefined };
   }
 };
 
@@ -74,12 +99,28 @@ export const readEditorConfig = async (directory: string, path: string) => {
 
   const root = await realpath(directory);
 
-  const files = await Promise.all(
+  const found = await Promise.all(
     directoriesUp(path).map(async (dir) => ({
       name: join(root, dir, CONFIG_NAME),
-      contents: await readConfig(root, dir),
+      ...(await readConfig(root, dir)),
     })),
   );
 
-  return resolveEditorConfig(root, path, files);
+  if (found.every(({ contents }) => contents === undefined)) return EMPTY_CONFIG;
+
+  const stamp = found.map((item) => item.stamp).join('|');
+  const key = `${root}\0${path}`;
+  const cached = resolvedCache.get(key);
+
+  if (cached && cached.stamp === stamp) return cached.config;
+
+  const config = await resolveEditorConfig(
+    root,
+    path,
+    found.map(({ name, contents }) => ({ name, contents })),
+  );
+
+  resolvedCache.set(key, { stamp, config });
+
+  return config;
 };

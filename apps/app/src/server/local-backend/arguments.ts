@@ -1,4 +1,4 @@
-import { dirname, isAbsolute, resolve } from 'node:path';
+import { dirname, isAbsolute, join, resolve } from 'node:path';
 
 import { isCompiled } from '@visor/shared/build/bun-executable.node';
 import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
@@ -17,6 +17,7 @@ import { strictArguments } from '../cli/arguments';
 
 const BACKEND_COMMANDS = [
   'start',
+  'launch',
   'status',
   'stop',
   'share',
@@ -36,7 +37,7 @@ const isBackendCommand = (command: string | undefined): command is BackendComman
 const backendCommand = (command: string | undefined): BackendCommand => {
   if (!isBackendCommand(command)) {
     throw new Error(
-      'Expected start, status, stop, share, unshare, appearance, instances, usage, session, or mcp. Use --help for accepted arguments.',
+      'Expected start, launch, status, stop, share, unshare, appearance, instances, usage, session, or mcp. Use --help for accepted arguments.',
     );
   }
 
@@ -218,9 +219,21 @@ const checkoutBinary = compiled && process.execPath.endsWith(`/${DESKTOP_RUNTIME
 
 // The app bundles this module into a shared chunk, so the entry script, not this file, tells
 // whether it runs installed: the daemon and the CLI are the app's two backend entries.
-export const installed =
+const installed =
   (compiled && !checkoutBinary) ||
   [DESKTOP_RUNTIME.daemon, DESKTOP_RUNTIME.cli].some((entry) => Bun.main.endsWith(`/${entry}`));
+
+export const backendDaemonPath = async (resourcesPath: string) => {
+  const binary = installed
+    ? join(dirname(process.execPath), DESKTOP_RUNTIME.helpers.backend)
+    : join(resourcesPath, DESKTOP_RUNTIME.daemonBinary);
+
+  if (await Bun.file(binary).exists()) return binary;
+
+  return installed
+    ? join(resourcesPath, DESKTOP_RUNTIME.daemon)
+    : join(import.meta.dir, 'daemon.ts');
+};
 
 export const defaultBackendResources = () => {
   if (checkoutBinary) return resolve(dirname(process.execPath), '..');

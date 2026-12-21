@@ -15,15 +15,10 @@ import { createSiteTickets } from './tickets';
 
 const logger = getLogger(['visor', 'sites']);
 
-type Conversations = {
-  tickets: readonly Ticket[];
-  chats?: readonly Ticket[];
-  projects?: readonly { path: string }[];
-};
-
 type SitesOptions = {
   devServers: (signal: AbortSignal) => Promise<DevServer[]>;
-  dashboard: () => Promise<Conversations>;
+  conversations: () => Promise<{ tickets: readonly Ticket[]; chats?: readonly Ticket[] }>;
+  projects: () => Promise<string[]>;
   origin: string;
   lan: () => SiteHost | undefined;
   serviceKinds: (repos: Iterable<string>) => Promise<ServiceKinds>;
@@ -61,12 +56,21 @@ const originsOf = (mirrors: Map<string, Mirrored>): SiteOrigins => {
   };
 };
 
-const repositoriesOf = (conversations: Conversations, items: Ticket[]) => [
-  ...(conversations.projects ?? []).map(({ path }) => path),
-  ...items.flatMap(({ repository }) => (repository ? [repository] : [])),
-];
+const readBoard = async ({ conversations, projects }: SitesOptions) => {
+  const [board, paths] = await Promise.all([conversations(), projects()]);
+  const items = conversationsOf(board);
 
-export const createSites = ({ devServers, dashboard, origin, lan, serviceKinds }: SitesOptions) => {
+  return {
+    items,
+    repositories: [
+      ...paths,
+      ...items.flatMap(({ repository }) => (repository ? [repository] : [])),
+    ],
+  };
+};
+
+export const createSites = (options: SitesOptions) => {
+  const { devServers, origin, lan, serviceKinds } = options;
   const own = new URL(origin);
   const here: SiteHost = { address: own.hostname, hostname: own.hostname };
   const mirrors = new Map<string, Mirrored>();
@@ -109,9 +113,12 @@ export const createSites = ({ devServers, dashboard, origin, lan, serviceKinds }
   };
 
   const look = async (signal: AbortSignal) => {
-    const [all, conversations] = await Promise.all([devServers(signal), dashboard()]);
-    const items = conversationsOf(conversations);
-    const kinds = await serviceKinds(repositoriesOf(conversations, items));
+    const [all, { items, repositories }] = await Promise.all([
+      devServers(signal),
+      readBoard(options),
+    ]);
+
+    const kinds = await serviceKinds(repositories);
 
     const running = all.filter(({ port }) => port !== Number(own.port));
 

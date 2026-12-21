@@ -33,6 +33,7 @@ import type { ApplicationOptions } from '~/server/runtime/options';
 import {
   logStartupTiming,
   markStartup,
+  startupBuild,
   timeStartup,
   timeStartupAsync,
 } from '~/server/runtime/startup-timing';
@@ -570,6 +571,7 @@ const startControl = async (runtime: Runtime, root: string) => {
     root,
     database: runtime.store.path,
     origin: getRuntimeConfig().origin,
+    build: startupBuild(),
     assertOwner: runtime.store.assertOwner,
     issueClaim: async () => {
       if (state.stopped || (await runtime.auth.metadata()).localTrust !== 'enabled') {

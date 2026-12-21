@@ -101,7 +101,7 @@ export const createUsageReader = (config: Config, modelOptions?: ApplicationMode
     copilotSources: (signal?: AbortSignal) => copilotUsageSources(accounts, github, signal),
     setCopilotOrganization: async (organization: string | null) => {
       await saveCopilotOrganization(accounts, organization);
-      providerUsage.forget('github-copilot');
+      await providerUsage.forget('github-copilot');
     },
     close: () => {
       clearInterval(timer);

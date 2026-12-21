@@ -351,3 +351,17 @@ test('against a commit, from that very commit to the working tree; an id the che
     reason: "0123456789abc isn't a commit in this checkout.",
   });
 });
+
+test('a clean filter whose name contains = never runs during workspace diff', async () => {
+  const repo = await stackedRepo();
+  const marker = join(repo, '..', 'workspace-diff-filter-ran');
+
+  await writeFile(join(repo, '.gitattributes'), '* filter=a=b\n');
+  await writeFile(join(repo, 'one.txt'), 'changed\n');
+  git(repo, 'config', 'filter.a=b.clean', `touch '${marker}' && cat`);
+
+  const diff = await readWorkspaceDiff(ticket(repo), 'working');
+
+  expect(diff.available).toBe(true);
+  expect(await Bun.file(marker).exists()).toBe(false);
+});

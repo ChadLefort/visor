@@ -379,3 +379,113 @@ it('limits how often one address starts a phone passkey sign-in', async () => {
 
   expect((await startOnPhone(f, query)).status).toBe(429);
 });
+
+it('redirects passkey mobile sign-in to an explicit loopback callback and rejects invalid ones', async () => {
+  const f = await setupApi();
+  const pkce = createPkcePair();
+  const ipv4Loopback = 'http://127.0.0.1:54321/app/sso';
+
+  const unavailable = await startOnPhone(
+    f,
+    new URLSearchParams({
+      code_challenge: pkce.challenge,
+      code_challenge_method: 'S256',
+      callback: ipv4Loopback,
+    }).toString(),
+  );
+
+  expect(unavailable.status).toBe(303);
+  expect(unavailable.headers.get('location')).toBe(`${ipv4Loopback}?error=passkey_unavailable`);
+
+  const { authenticator } = await registerPasskey(f);
+
+  for (const loopback of [ipv4Loopback, 'http://[::1]:54322/app/sso']) {
+    const pair = createPkcePair();
+
+    const started = await startOnPhone(
+      f,
+      new URLSearchParams({
+        code_challenge: pair.challenge,
+        code_challenge_method: 'S256',
+        callback: loopback,
+      }).toString(),
+    );
+
+    expect(started.status).toBe(302);
+
+    const page = new URL(started.headers.get('location')!);
+
+    expect(`${page.origin}${page.pathname}`).toBe(`${f.origin}/sign-in/phone`);
+    expect(page.searchParams.get('code_challenge')).toBe(pair.challenge);
+    expect(page.searchParams.get('callback')).toBe(loopback);
+
+    const challengeResponse = await f.send('/api/auth/passkey/authenticate/options', { body: {} });
+    const { challenge } = (await challengeResponse.json()) as { challenge: string };
+
+    const verified = await f.send('/api/auth/passkey/mobile/verify', {
+      cookie: mergeCookies('', challengeResponse),
+      body: {
+        response: authenticator.authenticate(challenge),
+        codeChallenge: pair.challenge,
+        callback: loopback,
+      },
+    });
+
+    expect(verified.status).toBe(200);
+
+    const { url } = (await verified.json()) as { url: string };
+    const returned = new URL(url);
+
+    expect(`${returned.origin}${returned.pathname}`).toBe(loopback);
+
+    const claim = returned.searchParams.get('claim') ?? '';
+
+    expect(claim.length).toBeGreaterThanOrEqual(32);
+
+    const redeemed = await f.send('/api/auth/mobile/redeem', {
+      body: { claim, codeVerifier: pair.verifier },
+    });
+
+    expect(redeemed.status).toBe(200);
+  }
+
+  for (const badCallback of [
+    'https://evil.example/app/sso',
+    'http://localhost:54321/app/sso',
+    'http://127.0.0.1:54321/other',
+  ]) {
+    const startBad = await startOnPhone(
+      f,
+      new URLSearchParams({
+        code_challenge: pkce.challenge,
+        code_challenge_method: 'S256',
+        callback: badCallback,
+      }).toString(),
+    );
+
+    expect(startBad.status, badCallback).toBe(400);
+    expect(startBad.headers.get('location'), badCallback).toBeNull();
+
+    const challengeResponse = await f.send('/api/auth/passkey/authenticate/options', { body: {} });
+    const { challenge } = (await challengeResponse.json()) as { challenge: string };
+
+    const verifyBad = await f.send('/api/auth/passkey/mobile/verify', {
+      cookie: mergeCookies('', challengeResponse),
+      body: {
+        response: authenticator.authenticate(challenge),
+        codeChallenge: pkce.challenge,
+        callback: badCallback,
+      },
+    });
+
+    expect(verifyBad.status, badCallback).toBe(400);
+  }
+
+  const missingPkce = await startOnPhone(
+    f,
+    new URLSearchParams({ callback: ipv4Loopback }).toString(),
+  );
+
+  expect(missingPkce.status).toBe(400);
+  expect(missingPkce.headers.get('location')).toBeNull();
+});

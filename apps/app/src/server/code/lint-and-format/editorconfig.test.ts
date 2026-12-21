@@ -193,3 +193,15 @@ test.each(['../a.ts', '/etc/hosts', 'a/../../b.ts', 'a\0b'])('%j is refused', as
 
   await expect(readEditorConfig(directory, path)).rejects.toThrow('inside this directory');
 });
+
+test('cached editorconfig updates when .editorconfig changes on disk', async () => {
+  const directory = await directoryWith({
+    '.editorconfig': '[*.ts]\nindent_size = 2\n',
+    'a.ts': '',
+  });
+
+  expect(await readEditorConfig(directory, 'a.ts')).toEqual({ indentSize: 2, tabWidth: 2 });
+
+  await writeFile(join(directory, '.editorconfig'), '[*.ts]\nindent_size = 4\n');
+  expect(await readEditorConfig(directory, 'a.ts')).toEqual({ indentSize: 4, tabWidth: 4 });
+});

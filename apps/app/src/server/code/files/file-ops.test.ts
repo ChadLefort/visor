@@ -83,9 +83,9 @@ it('won’t make or move anything through a link out of the directory', async ()
 
   await symlink(outside, join(root, 'out'));
 
-  await expect(createCodeFile(root, 'out/new.ts')).rejects.toThrow('inside this directory');
+  await expect(createCodeFile(root, 'out/new.ts')).rejects.toThrow('links outside the directory');
   await expect(moveCodeEntry(root, 'src/app.ts', 'out/app.ts')).rejects.toThrow(
-    'inside this directory',
+    'links outside the directory',
   );
   expect(await gone(join(outside, 'new.ts'))).toBe(true);
   expect(await readFile(join(root, 'src/app.ts'), 'utf8')).toBe('app\n');
@@ -97,10 +97,10 @@ it('won’t reach into .git through a link to it', async () => {
   await symlink('.git', join(root, 'plain'));
 
   await expect(createCodeFile(root, 'plain/hooks/pre-commit')).rejects.toThrow(
-    'inside this directory',
+    'links outside the directory',
   );
   await expect(moveCodeEntry(root, 'src/app.ts', 'plain/hooks/pre-commit')).rejects.toThrow(
-    'inside this directory',
+    'links outside the directory',
   );
   expect(await gone(join(root, '.git/hooks/pre-commit'))).toBe(true);
 });

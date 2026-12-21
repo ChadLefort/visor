@@ -1,8 +1,8 @@
 import {
   AUTH_ENDPOINTS,
   isPasskeyOriginSupported,
-  MOBILE_PASSKEY_PAGE,
   MOBILE_SIGN_IN_ERROR_CODES,
+  MOBILE_SIGN_IN_PAGE,
   PasskeyRenameSchema,
   PasskeyStartAuthenticateSchema,
   PasskeyStartRegisterSchema,
@@ -10,6 +10,7 @@ import {
   PasskeyVerifyMobileSchema,
   PasskeyVerifyRegisterSchema,
 } from '@visor/shared/auth/auth';
+import { MOBILE_LOOPBACK_CALLBACK } from '@visor/shared/auth/mobile-callback';
 import { isLoopbackHost } from '@visor/shared/network';
 import { Hono } from 'hono';
 import type * as z from 'zod';
@@ -24,7 +25,7 @@ import { copySetCookies } from './cookie-utils';
 import {
   mobileCallback,
   mobileCallbackUrl,
-  pkceChallenge,
+  parseMobileStartRequest,
   redirectResponse,
 } from './mobile-sign-in';
 import { PASSKEY_ORIGIN_UNSUPPORTED } from './passkey-engine';
@@ -192,23 +193,26 @@ const handleMobileStart = async (
   { auth, attempts, origins }: PasskeyRoute,
   address: string,
 ) => {
-  const codeChallenge = pkceChallenge(new URL(request.url).searchParams);
+  const parsed = parseMobileStartRequest(new URL(request.url).searchParams);
 
-  if (!codeChallenge) return mobileCallback({ error: MOBILE_SIGN_IN_ERROR_CODES.invalidRequest });
+  if (!parsed.ok) return parsed.response;
+
+  const { codeChallenge, callback } = parsed;
 
   if (!attempts.take(`passkey-mobile-start:${address}`)) return tooManyAttempts();
 
   const origin = phonePasskeyOrigin(await origins());
 
   if (!origin || (await auth.passkey.list(request.signal)).length === 0) {
-    return mobileCallback({ error: MOBILE_SIGN_IN_ERROR_CODES.passkeyUnavailable });
+    return mobileCallback({ error: MOBILE_SIGN_IN_ERROR_CODES.passkeyUnavailable }, callback);
   }
 
-  return redirectResponse(
-    `${origin}${MOBILE_PASSKEY_PAGE}?${new URLSearchParams({ code_challenge: codeChallenge })}`,
-    undefined,
-    302,
-  );
+  const next = new URLSearchParams({
+    code_challenge: codeChallenge,
+    ...(callback ? { [MOBILE_LOOPBACK_CALLBACK.param]: callback } : {}),
+  });
+
+  return redirectResponse(`${origin}${MOBILE_SIGN_IN_PAGE}?${next}`, undefined, 302);
 };
 
 const handleMobileVerify = async (
@@ -230,7 +234,7 @@ const handleMobileVerify = async (
     return json(response.status >= 500 ? 500 : 401, { error: 'Passkey sign-in failed.' });
   }
 
-  return json(200, { url: mobileCallbackUrl({ claim }) });
+  return json(200, { url: mobileCallbackUrl({ claim }, input.callback) });
 };
 
 const ASSERTION_ERROR = 'Provide a valid passkey assertion.';

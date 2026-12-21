@@ -92,7 +92,8 @@ const frameResults = (url: string): Record<string, unknown> => ({
 const fakeCef = ({
   frames = [],
   children = [],
-}: { frames?: string[]; children?: string[] } = {}) => {
+  port = 0,
+}: { frames?: string[]; children?: string[]; port?: number } = {}) => {
   let delay = 0;
   let commit = 0;
   let refuse = false;
@@ -104,7 +105,7 @@ const fakeCef = ({
 
   const server = Bun.serve<{ target: string }>({
     hostname: '127.0.0.1',
-    port: 0,
+    port,
     fetch: (request, bun) => {
       const url = new URL(request.url);
       const target = /^\/devtools\/page\/([\w-]+)$/.exec(url.pathname)?.[1];
@@ -280,6 +281,23 @@ test('open finds the desktop pane by its marker and the other tools drive that p
   expect((await invoke(tools, 'screen', { action: 'open', url: `${site}/home` })).screen).toBe(
     `page:${target}`,
   );
+});
+
+test('open waits for a browser that starts only once its first pane appears', async () => {
+  const reserved = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: () => new Response() });
+  const port = reserved.port;
+
+  reserved.stop(true);
+
+  const browsers = createDesktopBrowsers(`http://127.0.0.1:${port}`);
+  const tools = desktopTools(browsers, 'item-a');
+
+  const opening = invoke(tools, 'screen', { action: 'open', url: `${site}/login` });
+  const id = await published(browsers, 'item-a');
+
+  fakeCef({ port }).mount(id);
+
+  expect((await opening).screen).toBe(`page:target-${browsers.get('item-a')?.id}`);
 });
 
 test('open waits for a page whose server is slow to start responding', async () => {
@@ -621,4 +639,24 @@ test("a popup's message that a slow Chrome leaves no time to answer is never pos
   expect(await browsers.frameMessage('item-a', message, signal)).toBeUndefined();
   expect(cef.expressions.filter((item) => item.includes('postMessage'))).toEqual([]);
   expect(popupLog()).toEqual(['timeout while delivering in the frame']);
+});
+
+test('a connected native window overrides the CDP endpoint until it disconnects', () => {
+  const browsers = createDesktopBrowsers('http://127.0.0.1:9433');
+
+  expect(browsers.available()).toBe(false);
+  expect(browsers.endpoint).toBe('http://127.0.0.1:9433');
+
+  const releaseElectrobun = browsers.connect();
+  const releaseNative = browsers.connect('http://127.0.0.1:19433');
+
+  expect(browsers.available()).toBe(true);
+  expect(browsers.endpoint).toBe('http://127.0.0.1:19433');
+
+  releaseNative();
+  expect(browsers.available()).toBe(true);
+  expect(browsers.endpoint).toBe('http://127.0.0.1:9433');
+
+  releaseElectrobun();
+  expect(browsers.available()).toBe(false);
 });

@@ -171,6 +171,30 @@ test('finished chat stays in Needs you until viewed, persists, and each later an
   ).toBe(before.trackingSince);
 });
 
+test("a conversation's own snapshot says its answer is unseen until viewed, and a second view stores nothing", async () => {
+  const fixture = await open();
+
+  const chat = await fixture.app.chats.createChat(
+    { content: 'Say hello.', mode: 'folder' },
+    FIXTURE_OWNER,
+  );
+
+  const finished = await fixture.settle(chat.key);
+  const view = { key: chat.key, completion: finished.completion.id };
+
+  const unseen = async () =>
+    (await fixture.app.conversations.snapshot(chat.key)).ticket.unseenCompletion;
+
+  expect(await unseen()).toBe(true);
+  await markCompletionViewed(fixture.app.context, view);
+  expect(await unseen()).toBeUndefined();
+
+  const commits = fixture.app.commits.count;
+
+  expect(await markCompletionViewed(fixture.app.context, view)).toEqual({ ...view, viewed: true });
+  expect(fixture.app.commits.count).toBe(commits);
+});
+
 test('completed tickets retain presentation separately; blocked and approval cannot be dismissed by viewing', async () => {
   const fixture = await open();
 

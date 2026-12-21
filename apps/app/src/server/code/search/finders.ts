@@ -1,4 +1,4 @@
-import { realpath, stat } from 'node:fs/promises';
+import { lstat, readFile, realpath, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import type { FileItem, GrepMatch, GrepMode, Location, WatchEvent } from '@ff-labs/fff-bun';
@@ -16,7 +16,13 @@ import { LRUCache } from 'lru-cache';
 
 import { directoryIdentity } from '../directories';
 import { createChangeHub } from '../directory-changes';
-import { isCodePath, refuseIgnored } from '../files/code-access';
+import {
+  findGitLocations,
+  ignoredPaths,
+  isCodePath,
+  isIgnoredIn,
+  refuseIgnored,
+} from '../files/code-access';
 import { findEmptyDirectories } from '../files/empty-directories';
 import {
   createCodeDirectory,
@@ -68,9 +74,11 @@ type Indexed = {
   identity: string | undefined;
   finder: CodeIndex;
   files?: CodeTreeFile[];
+  ignored?: Set<string>;
   /** The listing's paths, for checking one on every read and language server message. */
   paths?: { files: CodeTreeFile[]; set: Set<string> };
   statusAt?: number;
+  gitStamp?: string;
   // oxlint-disable-next-line visor/comments
   /** The watcher reports only files, so empty directories need a walk. */
   empties?: { at: number; folders: string[] };
@@ -84,8 +92,10 @@ type Indexed = {
 };
 
 // A worktree's or submodule's .git is a pointer file, not code.
-const isCode = (item: FileItem) =>
-  item.relativePath !== '.git' && !item.relativePath.endsWith('/.git');
+const isCode = (entry: Indexed, item: FileItem) =>
+  item.relativePath !== '.git' &&
+  !item.relativePath.endsWith('/.git') &&
+  !(entry.ignored && isIgnoredIn(entry.ignored, item.relativePath));
 
 const treeFile = (path: string, gitStatus: string): CodeTreeFile => {
   const status = STATUS[gitStatus];
@@ -114,12 +124,42 @@ const lineMatch = (match: GrepMatch): CodeLineMatch => ({
   ranges: characterRanges(match.lineContent, match.matchRanges),
 });
 
-type IndexOptions = { timing: WatchTiming; open: OpenCodeIndex };
+type IndexOptions = { timing: WatchTiming; open: OpenCodeIndex; now: () => number };
+
+const statStamp = async (path: string) => {
+  try {
+    const info = await lstat(path, { bigint: true });
+
+    return `${info.dev}:${info.ino}:${info.size}:${info.mtimeNs}:${info.ctimeNs}`;
+  } catch (error) {
+    return isMissing(error) ? '-' : undefined;
+  }
+};
+
+const gitStatusStamp = async (root: string) => {
+  const locations = await findGitLocations(root).catch(() => undefined);
+
+  if (!locations) return undefined;
+
+  const headPath = join(locations.gitDir, 'HEAD');
+  const headText = await readFile(headPath, 'utf8').catch(() => '');
+  const ref = headText.startsWith('ref: ') ? headText.slice(5).trim() : undefined;
+
+  const paths = [
+    join(locations.gitDir, 'index'),
+    headPath,
+    ...(ref ? [join(locations.commonDir, ref), join(locations.commonDir, 'packed-refs')] : []),
+  ];
+
+  const stamps = await Promise.all(paths.map(statStamp));
+
+  return stamps.some((item) => item === undefined) ? undefined : stamps.join('|');
+};
 
 // Git reports real paths, so a directory behind a symlink is indexed where it really is.
 const openIndex = async (
   directory: string,
-  { timing, open }: IndexOptions,
+  { timing, open, now }: IndexOptions,
   gaveUp: () => void,
 ): Promise<Indexed> => {
   const basePath = await realpath(directory).catch((error: unknown) => {
@@ -128,11 +168,12 @@ const openIndex = async (
     throw new RequestError(code, `${directory} no longer exists.`);
   });
 
-  const identity = await directoryIdentity(basePath);
-  const finder = await open(basePath);
+  const [identity, finder] = await Promise.all([directoryIdentity(basePath), open(basePath)]);
 
   // A slow first scan still answers from what it has found so far.
   await finder.waitForScan(SCAN_TIMEOUT_MS);
+
+  const initialGitStamp = await gitStatusStamp(basePath);
 
   let ready = Promise.resolve();
 
@@ -160,6 +201,8 @@ const openIndex = async (
     root: basePath,
     identity,
     finder,
+    statusAt: now(),
+    gitStamp: initialGitStamp,
     changes: createChangeHub(basePath, () => listing(entry).map((file) => file.path)),
     watching: watchingNow,
     restart: (timeout) => watching.restart(timeout),
@@ -199,7 +242,7 @@ const openIndex = async (
 
 const listing = (entry: Indexed) => {
   entry.files ??= indexedFiles(entry.finder).flatMap((item) =>
-    isCode(item) ? [treeFile(item.relativePath, item.gitStatus)] : [],
+    isCode(entry, item) ? [treeFile(item.relativePath, item.gitStatus)] : [],
   );
 
   return entry.files;
@@ -269,14 +312,43 @@ const emptyDirectories = (entry: Indexed, now: () => number, fresh = false): Pro
   return empties ? Promise.resolve(empties.folders) : walking;
 };
 
+const withIgnored = async (entry: Indexed) => (entry.ignored ? entry : refreshIgnored(entry));
+
+const sameSet = (next: Set<string>, last: Set<string> | undefined) =>
+  last?.size === next.size && [...next].every((path) => last.has(path));
+
+const refreshIgnored = async (entry: Indexed) => {
+  const ignored = await ignoredPaths(entry.root);
+
+  if (sameSet(ignored, entry.ignored)) return entry;
+
+  entry.ignored = ignored;
+  entry.files = undefined;
+
+  return entry;
+};
+
 const codeTree = async (entry: Indexed, now: () => number): Promise<CodeTree> => {
+  // oxlint-disable-next-line visor/comments -- the file watcher sees no change when a commit or staging changes Git status
   // Commits and staging change Git status without a file change the watcher sees, so the tree
   // refreshes it, at most every few seconds since a refresh blocks while it walks the repository.
-  if (now() - (entry.statusAt ?? 0) >= STATUS_REFRESH_MS) {
-    entry.finder.refreshGitStatus();
+  const due = now() - (entry.statusAt ?? 0) >= STATUS_REFRESH_MS;
+
+  if (due) {
+    const stamp = await gitStatusStamp(entry.root);
+    const progress = entry.finder.getScanProgress();
+    const watching = progress.ok && progress.value.isWatcherReady;
+
+    if (!entry.files || !watching || !stamp || stamp !== entry.gitStamp) {
+      entry.finder.refreshGitStatus();
+      entry.files = undefined;
+      entry.gitStamp = stamp;
+    }
+
     entry.statusAt = now();
-    entry.files = undefined;
   }
+
+  if (due || !entry.ignored) await refreshIgnored(entry);
 
   const files = listing(entry);
 
@@ -295,7 +367,7 @@ const codeTree = async (entry: Indexed, now: () => number): Promise<CodeTree> =>
 
 const findFiles = (entry: Indexed, query: string, pageSize: number) => {
   const found = unwrap(entry.finder.fileSearch(query, { pageSize }));
-  const files = found.items.filter(isCode);
+  const files = found.items.filter((item) => isCode(entry, item));
 
   return {
     files: files.map((item) => treeFile(item.relativePath, item.gitStatus)),
@@ -454,7 +526,7 @@ export const createCodeFinders = ({
   tools = { lint: lintCodeText, format: formatCodeText },
   trashHome,
 }: CodeFinderOptions = {}) => {
-  const options: IndexOptions = { timing, open };
+  const options: IndexOptions = { timing, open, now };
   const indexes: OpenIndexes = new LRUCache({ max: OPEN_LIMIT, dispose: closeIndex });
   let closed = false;
 
@@ -483,7 +555,7 @@ export const createCodeFinders = ({
     finder: async (directory: string) => (await index(directory)).finder,
     tree: async (directory: string): Promise<CodeTree> => codeTree(await index(directory), now),
     files: async (directory: string, query: string, pageSize: number) =>
-      findFiles(await index(directory), query, pageSize),
+      findFiles(await withIgnored(await index(directory)), query, pageSize),
     grep: async (
       directory: string,
       query: string,

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 
-import { writeFileAtomicSync } from '@visor/shared/files/write-atomic.node';
+import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
 import {
   isAppUsageFamily,
   PROVIDER_USAGE_ANSWER_MS,
@@ -79,6 +79,8 @@ type UsageContext = {
   appReader: ProviderUsageOptions['appReader'];
   closed: boolean;
   closing?: Promise<void>;
+  unsaved: boolean;
+  saving?: Promise<void>;
 };
 
 const SavedReadingSchema = z.object({ snapshot: ProviderUsageReadSchema, receivedAt: z.number() });
@@ -112,30 +114,41 @@ const restoreCache = ({ options, cache }: UsageContext) => {
   }
 };
 
-const persistCache = ({ options, cache }: UsageContext) => {
-  if (!options.cacheFile) {
-    return;
-  }
-
-  const good = [...cache].filter(
-    ([, entry]) => entry.receivedAt !== null && hasReadings(entry.snapshot.account),
+const savedReadings = ({ cache }: UsageContext) =>
+  JSON.stringify(
+    Object.fromEntries(
+      [...cache]
+        .filter(([, entry]) => entry.receivedAt !== null && hasReadings(entry.snapshot.account))
+        .map(([key, entry]) => [
+          key,
+          { snapshot: { ...entry.snapshot, state: 'ready' }, receivedAt: entry.receivedAt },
+        ]),
+    ),
   );
 
-  try {
-    writeFileAtomicSync(
-      options.cacheFile,
-      JSON.stringify(
-        Object.fromEntries(
-          good.map(([key, entry]) => [
-            key,
-            { snapshot: { ...entry.snapshot, state: 'ready' }, receivedAt: entry.receivedAt },
-          ]),
-        ),
-      ),
-    );
-  } catch {
-    // A missing cache only costs the reading after the next restart.
+const saveCache = async (context: UsageContext, file: string) => {
+  while (context.unsaved) {
+    context.unsaved = false;
+
+    try {
+      await writeFileAtomic(file, savedReadings(context));
+    } catch {
+      // A missing cache only costs the reading after the next restart.
+    }
   }
+};
+
+const persistCache = async (context: UsageContext) => {
+  const file = context.options.cacheFile;
+
+  if (!file) return;
+
+  context.unsaved = true;
+  context.saving ??= saveCache(context, file).finally(() => {
+    context.saving = undefined;
+  });
+
+  await context.saving;
 };
 
 const cachedEntry = (
@@ -238,7 +251,7 @@ const applyAccount = (
     cacheAgeMs: observed?.cacheAgeMs ?? 0,
     stale: observed?.stale ?? false,
   };
-  persistCache(context);
+  void persistCache(context);
 };
 
 const applyOutdated = (current: Entry, executable: string) => {
@@ -319,8 +332,11 @@ const startRead = (context: UsageContext, current: Entry, read: Read, deadlineMs
     });
 };
 
-const snapshotView = (context: UsageContext, entry: Entry): ProviderUsageRead => {
-  const elapsed = entry.receivedAt === null ? 0 : Math.max(0, context.now() - entry.receivedAt);
+// oxlint-disable-next-line visor/comments -- clients revalidate by ETag, which a rolling age defeats
+// Ages count to the latest attempt to read again rather than to now, so a reading answers the
+// same until the next attempt and a client's copy of it stands; `observedAt` says when it was taken.
+const snapshotView = (entry: Entry): ProviderUsageRead => {
+  const elapsed = entry.receivedAt === null ? 0 : Math.max(0, entry.attemptedAt - entry.receivedAt);
 
   const { account } = entry.snapshot;
 
@@ -389,7 +405,7 @@ const readUsage = (context: UsageContext, input?: ProviderUsageSelection): Provi
     startRead(context, entry, reader.read, context.options.deadlineMs ?? reader.deadlineMs);
   }
 
-  return snapshotView(context, entry);
+  return snapshotView(entry);
 };
 
 const REFRESH_SPACING_MS = 30_000;
@@ -405,7 +421,8 @@ const refreshUsage = ({ cache, now }: UsageContext) => {
 const forgetUsage = (context: UsageContext, provider: string) => {
   context.cache.get(provider)?.controller.abort();
   context.cache.delete(provider);
-  persistCache(context);
+
+  return persistCache(context);
 };
 
 const closeUsage = async (context: UsageContext) => {
@@ -415,6 +432,7 @@ const closeUsage = async (context: UsageContext) => {
     entry.controller.abort();
   }
 
+  await context.saving;
   context.cache.clear();
   await within(Promise.allSettled(context.operations), 1500, []);
 };
@@ -436,6 +454,7 @@ export const createProviderUsage = (options: ProviderUsageOptions) => {
         : undefined),
     appReader: options.appReader,
     closed: false,
+    unsaved: false,
   };
 
   restoreCache(context);

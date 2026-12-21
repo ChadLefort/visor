@@ -4,7 +4,7 @@ import type { Conversation, Tx } from '@earendil-works/pi-durable';
 import { cantCloneWords } from '@visor/shared/link/instance-refusal';
 import { RequestError } from '@visor/shared/responses';
 
-import { captureGit } from '~/server/processes/git';
+import { hasUncommittedChanges } from '~/server/git/status';
 import { ItemDoc, requireItem } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 
@@ -160,11 +160,7 @@ const dirty = async (dependencies: MoveDependencies, run: StoredRun, look: RunLo
     await dependencies.harness().snapshot(ItemDoc, conversation.id, dependencies.context)
   )?.item?.workspace;
 
-  const status = workspace
-    ? await captureGit(['-C', workspace, 'status', '--porcelain'], { stderr: 'ignore' })
-    : undefined;
-
-  return Boolean(status && status.code === 0 && status.stdout.trim());
+  return Boolean(workspace && (await hasUncommittedChanges(workspace)));
 };
 
 const BRIEF_LIMIT = 8000;

@@ -161,3 +161,26 @@ it("clears the field however its line is spaced, and puts back a file it can't c
   );
   expect(await readFile(file, 'utf8')).toBe(quoted);
 });
+
+it('lists a skill added, edited or removed since an earlier read', async () => {
+  const root = await skillsDirectory();
+
+  const names = async () =>
+    (await readSkills(root)).map(({ name, description }) => [name, description]);
+
+  expect(await names()).toHaveLength(3);
+
+  await mkdir(join(root, 'unslop'));
+  await writeFile(join(root, 'unslop', 'SKILL.md'), '---\nname: unslop\ndescription: New.\n---\n');
+  await writeFile(
+    join(root, 'docs-cli', 'SKILL.md'),
+    '---\nname: docs-cli\ndescription: Edited.\n---\n',
+  );
+  await rm(join(root, 'bug-hunter'), { recursive: true });
+
+  expect(await names()).toEqual([
+    ['docs-cli', 'Edited.'],
+    ['pr-description', 'Use pr-description for its task.'],
+    ['unslop', 'New.'],
+  ]);
+});

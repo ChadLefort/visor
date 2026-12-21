@@ -51,6 +51,36 @@ it("marks the owner's skills the app carries by name as bundled", async () => {
   ]);
 });
 
+it('checks the bundled skills once while the skills stay as they were, and again once one changes', async () => {
+  const owner = await skillsDirectory(['pr-description']);
+  let checks = 0;
+
+  const capabilities = createCapabilitiesReader(
+    {
+      tools: { extensions: [], mcp: { info: () => [] } },
+      readSettings: async () => ({ ...defaultSettings(), skillsRoot: owner }),
+    },
+    async (folder) => {
+      checks++;
+
+      return { folder, skills: [] };
+    },
+  );
+
+  await capabilities();
+  await capabilities();
+  expect(checks).toBe(1);
+
+  await mkdir(join(owner, 'unslop'));
+  await writeFile(join(owner, 'unslop', 'SKILL.md'), '---\nname: unslop\ndescription: New.\n---\n');
+
+  expect((await capabilities()).skills.map(({ name }) => name)).toEqual([
+    'pr-description',
+    'unslop',
+  ]);
+  expect(checks).toBe(2);
+});
+
 it('marks none bundled when the app carries no skills, as in a checkout', async () => {
   expect(await read(undefined)).toEqual([
     ['pr-description', false],

@@ -29,7 +29,7 @@ import { SUGGESTED } from '@visor/shared/search';
 import { lenient, looseList, LooseTextSchema, ObjectOrEmptySchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
-import { createPromiseCache } from '~/server/cache/promises';
+import { abortable, createPromiseCache } from '~/server/cache/promises';
 import { readImageResponse } from '~/server/images/remote-image';
 
 import { markdownToAdf } from './adf';
@@ -648,6 +648,11 @@ const exists = async (rest: JiraRest, key: string, signal?: AbortSignal) => {
   }
 };
 
+const JIRA_READ_FRESH_MS = 15_000;
+
+const freshReads = <T>() =>
+  createPromiseCache<string, T>({ ttlMs: JIRA_READ_FRESH_MS, maxEntries: 16 });
+
 export const createJiraPanel = (rest: JiraRest, board: ReadJiraBoard) => {
   const panel: PanelContext = {
     rest,
@@ -656,22 +661,50 @@ export const createJiraPanel = (rest: JiraRest, board: ReadJiraBoard) => {
     reconciler: createIssueReconciler(),
   };
 
+  const boards = freshReads<Awaited<ReturnType<typeof readBoard>>>();
+  const subtasks = freshReads<Awaited<ReturnType<typeof readSubtasks>>>();
+  const issues = freshReads<Awaited<ReturnType<typeof readIssue>>>();
+  const assigned = freshReads<Awaited<ReturnType<typeof readAssigned>>>();
+
+  const boardKey = async (id?: number) => JSON.stringify(await board(id));
+
+  const wrote = <T>(write: Promise<T>) =>
+    write.finally(() => {
+      for (const reads of [boards, subtasks, issues, assigned]) reads.clear();
+    });
+
   return {
-    board: (id?: number, signal?: AbortSignal) => readBoard(panel, id, signal),
-    subtasks: (id?: number, signal?: AbortSignal) => readSubtasks(panel, id, signal),
+    board: async (id?: number, signal?: AbortSignal) =>
+      abortable(
+        boards.read(await boardKey(id), () => readBoard(panel, id)),
+        signal,
+      ),
+    subtasks: async (id?: number, signal?: AbortSignal) =>
+      abortable(
+        subtasks.read(await boardKey(id), () => readSubtasks(panel, id)),
+        signal,
+      ),
     suggestions: (id?: number, signal?: AbortSignal) => readSuggestions(panel, id, signal),
-    assigned: (signal?: AbortSignal) => readAssigned(panel, signal),
+    assigned: async (signal?: AbortSignal) =>
+      abortable(
+        assigned.read(await boardKey(), () => readAssigned(panel)),
+        signal,
+      ),
     assignedIssue: (key: string, target: JiraBoard, signal?: AbortSignal) =>
       readAssignedIssue(panel, key, target, signal),
     search: (query: string, signal?: AbortSignal) => searchIssues(panel, query, signal),
-    issue: (key: string, signal?: AbortSignal) => readIssue(panel, key, signal),
+    issue: (key: string, signal?: AbortSignal) =>
+      abortable(
+        issues.read(key, () => readIssue(panel, key)),
+        signal,
+      ),
     users: (key: string, query: string, signal?: AbortSignal) =>
       readUsers(rest, key, query, signal),
-    comment: (key: string, markdown: string) => comment(rest, key, markdown),
-    describe: (key: string, input: JiraDescriptionInput) => describe(rest, key, input),
+    comment: (key: string, markdown: string) => wrote(comment(rest, key, markdown)),
+    describe: (key: string, input: JiraDescriptionInput) => wrote(describe(rest, key, input)),
     transitions: (key: string, signal?: AbortSignal) => readTransitions(rest, key, signal),
-    transition: (key: string, id: string) => transition(panel, key, id),
-    assign: (key: string, accountId: string | null) => assign(panel, key, accountId),
+    transition: (key: string, id: string) => wrote(transition(panel, key, id)),
+    assign: (key: string, accountId: string | null) => wrote(assign(panel, key, accountId)),
     avatar: (url: string, signal?: AbortSignal) => rest.avatar(url, signal),
     attachment: (id: string, signal?: AbortSignal) => rest.attachment(id, signal),
     exists: (key: string, signal?: AbortSignal) => exists(rest, key, signal),

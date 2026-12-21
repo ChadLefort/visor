@@ -727,3 +727,20 @@ it('answers a wait that a restart cuts short once the restarted watcher is up', 
   expect(await asked).toBeFunction();
   expect(finder.isDestroyed).toBe(false);
 });
+
+it('leaves out what an excludes file ignores, so the tree only offers what reads allow', async () => {
+  const root = await repository();
+  const excludes = join(root, '.git', 'global-excludes');
+  const finders = createCodeFinders({ open, now: () => 1_000_000 });
+
+  cleanups.push(finders.close);
+  await writeFile(excludes, '.pi-lens/\n');
+  git(root, 'config', 'core.excludesFile', excludes);
+  await mkdir(join(root, 'src/.pi-lens/cache'), { recursive: true });
+  await writeFile(join(root, 'src/.pi-lens/cache/rules.json'), '{}\n');
+
+  const paths = (await finders.tree(root)).files.map((file) => file.path);
+
+  expect(paths).toContain('src/app.ts');
+  expect(paths).not.toContain('src/.pi-lens/cache/rules.json');
+});

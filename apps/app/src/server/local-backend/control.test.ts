@@ -171,6 +171,16 @@ it('verifies the private Unix endpoint, shares claims, and never stops on client
   expect(await lstat(f.database).catch(() => undefined)).toBeUndefined();
 });
 
+it('tells clients which build the backend runs, and leaves it out when unknown', async () => {
+  const f = await fixture();
+  const control = await startBackendControl({ ...f.input, build: '0.3.0 (abc123def)' });
+
+  expect((await connectBackend(f))?.build).toBe('0.3.0 (abc123def)');
+  await control.close();
+  await f.start();
+  expect(await connectBackend(f)).not.toHaveProperty('build');
+});
+
 it('does not adopt an arbitrary HTTP server or open a database when proof is absent', async () => {
   const f = await fixture();
 

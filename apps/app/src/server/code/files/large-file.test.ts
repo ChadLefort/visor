@@ -32,7 +32,7 @@ it('refuses a link or a path that leads out of the directory', async () => {
   await writeFile(outside, 'secret\n');
   await symlink(outside, join(root, 'big.log'));
 
-  await expect(readLargeCodeFile(root, 'big.log')).rejects.toThrow('inside this directory');
+  await expect(readLargeCodeFile(root, 'big.log')).rejects.toThrow('links outside the directory');
   await expect(readLargeCodeFile(root, relative(root, outside))).rejects.toThrow(
     'inside this directory',
   );

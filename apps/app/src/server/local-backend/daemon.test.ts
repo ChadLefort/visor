@@ -89,6 +89,49 @@ test('a daemon that cannot bind reports why and exits non-zero once its runtime 
   }
 });
 
+test('a daemon that fails with a handle still open exits instead of staying behind', async () => {
+  const home = await realpath(await mkdtemp(join(tmpdir(), 'visor-daemon-held-')));
+
+  try {
+    const child = Bun.spawn(
+      [
+        process.execPath,
+        '--no-env-file',
+        '--no-install',
+        '--preload',
+        fileURLToPath(new URL('./daemon.fixture.ts', import.meta.url)),
+        fileURLToPath(new URL('./daemon.ts', import.meta.url)),
+        DESKTOP_RUNTIME.ownerEnvironmentReady,
+        '--resources',
+        '/fixture',
+      ],
+      {
+        env: {
+          HOME: home,
+          USERPROFILE: home,
+          TMPDIR: home,
+          PATH: '/usr/bin:/bin',
+          VISOR_FIXTURE_HOLD_OPEN: '1',
+        },
+        stdout: 'pipe',
+        stderr: 'pipe',
+      },
+    );
+
+    const [out, error, code] = await Promise.all([
+      new Response(child.stdout).text(),
+      new Response(child.stderr).text(),
+      child.exited,
+    ]);
+
+    expect(code, out + error).toBe(1);
+    expect(out + error).toContain('Visor backend could not start or close safely.');
+    expect(out + error).toContain('fixture port in use');
+  } finally {
+    await rm(home, { recursive: true, force: true });
+  }
+});
+
 test('a daemon refuses a cleanly closed WAL newer database, names the newest compatible pin and writes startup-error.json', async () => {
   const home = await realpath(await mkdtemp(join(tmpdir(), 'visor-daemon-newer-')));
 

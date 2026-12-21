@@ -12,13 +12,14 @@ import { branchBelongsTo } from '@visor/shared/github/github';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';
 import * as z from 'zod/mini';
 
-import { captureGit, filterOverrides } from '~/server/processes/git';
+import { readFilterOverrides } from '~/server/git/run';
+import { captureGit } from '~/server/processes/git';
 
 import { defaultBranch } from './git-policy';
 
 const MAX_OUTPUT_BYTES = 2 * 1024 * 1024;
 
-type Git = (args: string[]) => Promise<string>;
+type Git = (args: readonly string[]) => Promise<string>;
 
 type Checkout = { branch: string; head: string } | { unavailable: string };
 
@@ -50,12 +51,13 @@ const gitFailure = (cause: unknown, { timedOut = false, overLimit = false }) => 
   );
 };
 
-const gitRunner = (workspace: string, filterOverrides: readonly string[] = []): Git => {
+const gitRunner = (workspace: string, env?: Record<string, string>): Git => {
   const signal = AbortSignal.timeout(10_000);
 
   return async (args) => {
-    const result = await captureGit([...filterOverrides, ...args], {
+    const result = await captureGit(args, {
       cwd: workspace,
+      env,
       timeout: 5000,
       maxBuffer: MAX_OUTPUT_BYTES,
       signal,
@@ -409,10 +411,7 @@ export const readWorkspaceDiff = async (
 
     if ('unavailable' in comparison) return unavailable(comparison.unavailable);
 
-    const unfiltered = gitRunner(
-      workspace,
-      filterOverrides(await git(['config', '--null', '--name-only', '--list'])),
-    );
+    const unfiltered = gitRunner(workspace, await readFilterOverrides({ read: git }));
 
     const { patch, untracked } = await readChanges(unfiltered, scope, comparison.base);
 

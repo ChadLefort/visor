@@ -1,4 +1,4 @@
-import { isAbsolute, resolve } from 'node:path';
+import { dirname, isAbsolute, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { getLogger } from '@logtape/logtape';
@@ -39,7 +39,10 @@ export type DesktopServerEntry = {
       options: { context: { clientAddress?: string } },
     ) => Response | Promise<Response>;
   };
-  startRuntime: (options: { profile: PreparedLocalProfile }) => Promise<unknown>;
+  startRuntime: (options: {
+    profile: PreparedLocalProfile;
+    backendRoot?: string;
+  }) => Promise<unknown>;
   getRuntimeConfig: () => { host: string; port: number; origin: string };
   bindRuntimeListener: <T>(bind: () => T) => Promise<T>;
   onRuntimeClose: (callback: () => void | Promise<void>) => void;
@@ -320,7 +323,10 @@ export const startDesktopApplication = async (
 
     assertAccepting(state);
     transferred = true;
-    await loadedEntry.startRuntime({ profile: loadedProfile });
+    await loadedEntry.startRuntime({
+      profile: loadedProfile,
+      backendRoot: dirname(loadedProfile.store.path),
+    });
     markStartup('app');
     assertRuntimeUnchanged(loadedEntry, config, origin);
     await loadedEntry.bindRuntimeListener(

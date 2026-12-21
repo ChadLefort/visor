@@ -2,7 +2,7 @@ import { afterEach, expect, it, mock, spyOn } from 'bun:test';
 
 import { Hono } from 'hono';
 
-import { failure } from '~/lib/http/middleware.server';
+import { failure, jsonVersions } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { createLocalFixture } from '~/server/auth/local.fixture';
 
@@ -85,6 +85,7 @@ it('answers an unchanged settings read with 304 to its tag, and a changed one in
 
   const app = new Hono<ApiEnv>()
     .onError(failure)
+    .use(jsonVersions)
     .route('/api', createSettingsRoutes({ auth: f.auth, actions: actionsOver(repository) }));
 
   const read = (tag?: string) =>

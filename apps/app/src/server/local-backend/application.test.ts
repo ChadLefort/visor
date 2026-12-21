@@ -41,6 +41,7 @@ const fixtureEntry = (state: FixtureState): DesktopServerEntry => ({
   default: { fetch: () => new Response('production handler') },
   startRuntime: async (input) => {
     expect(input.profile === state.profile).toBe(true);
+    expect(input.backendRoot).toBe(state.profile?.store.path.replace(/\/state\.sqlite$/, ''));
     await expect(openOwnedStore({ database: input.profile.store.path })).rejects.toThrow();
     state.calls.push('runtime');
   },

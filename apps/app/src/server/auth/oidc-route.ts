@@ -1,16 +1,20 @@
 import {
   AUTH_ENDPOINTS,
   MOBILE_SIGN_IN_ERROR_CODES,
+  MOBILE_SIGN_IN_PAGE,
   MobileRedeemSchema,
   NoInputSchema,
   OIDC_CALLBACK_PATH,
   OidcLinkStartSchema,
+  OidcMobileApproveSchema,
   oidcReturnUrl,
   OidcSaveSchema,
   OidcStartSchema,
 } from '@visor/shared/auth/auth';
+import { MOBILE_LOOPBACK_CALLBACK } from '@visor/shared/auth/mobile-callback';
 import { MICROSOFT_TENANT_ISSUER_ERROR } from '@visor/shared/auth/oidc';
 import { isSafeNext } from '@visor/shared/link/link';
+import { isLoopbackHost } from '@visor/shared/network';
 import { Hono } from 'hono';
 import * as z from 'zod/mini';
 
@@ -21,7 +25,7 @@ import type { RateLimit } from '~/server/runtime/rate-limit';
 
 import { tooManyAttempts } from './attempts';
 import { copySetCookies } from './cookie-utils';
-import { mobileCallback, pkceChallenge, redirectResponse } from './mobile-sign-in';
+import { mobileCallback, parseMobileStartRequest, redirectResponse } from './mobile-sign-in';
 import { confirmPassword } from './password-confirmation';
 import type { ProfileAuthentication } from './service';
 import { signedInOwner, signedInSession } from './signed-in-session';
@@ -117,11 +121,14 @@ const handleStartLink = async (
   );
 };
 
-const handleStartSignIn = async (
+type SignInFlow = { rememberMe: boolean; mobileCodeChallenge?: string; mobileCallback?: string };
+
+const startSignInFlow = async (
   request: Request,
   { auth, attempts, origin }: OidcRoute,
   address: string,
-  input: z.output<typeof OidcStartSchema>,
+  returnPath: string,
+  flow: SignInFlow,
 ) => {
   if (!attempts.take(startAttempt(address))) return tooManyAttempts();
 
@@ -131,7 +138,6 @@ const handleStartSignIn = async (
     return json(400, { error: 'Single sign-on is not enabled.' });
   }
 
-  const returnPath = safeReturnPath(input.returnPath);
   const publicOrigin = await origin();
 
   const response = await auth.oidc.startSignIn(
@@ -139,12 +145,54 @@ const handleStartSignIn = async (
     {
       callbackURL: `${publicOrigin}${returnPath}`,
       errorCallbackURL: oidcReturnUrl(publicOrigin, 'signIn', 'error'),
-      rememberMe: input.rememberMe ?? true,
+      ...flow,
     },
     publicOrigin,
   );
 
   return redirectUrlJsonResponse(response);
+};
+
+const handleStartSignIn = (
+  request: Request,
+  route: OidcRoute,
+  address: string,
+  input: z.output<typeof OidcStartSchema>,
+) =>
+  startSignInFlow(request, route, address, safeReturnPath(input.returnPath), {
+    rememberMe: input.rememberMe ?? true,
+  });
+
+const LOOPBACK_SSO_ORIGIN_ERROR =
+  'Loopback SSO sign-in is not allowed on a loopback Visor origin. Open Visor at its LAN or HTTPS address to sign in with SSO.';
+
+const isLoopbackOrigin = (publicOrigin: string) => {
+  try {
+    return isLoopbackHost(new URL(publicOrigin).hostname);
+  } catch {
+    return false;
+  }
+};
+
+// oxlint-disable-next-line visor/comments -- RFC 8252 8.6: any local program can listen on a loopback port
+// A local program can call this itself, but the provider's answer turns into a claim only in the
+// browser holding the state cookie this sets, so the owner's press on the sign-in page decides.
+// Loopback public origins are refused because cookies ignore ports and lack __Secure- on HTTP.
+const handleMobileApprove = async (
+  request: Request,
+  route: OidcRoute,
+  address: string,
+  { codeChallenge, callback }: z.output<typeof OidcMobileApproveSchema>,
+) => {
+  if (isLoopbackOrigin(await route.origin())) {
+    return json(400, { error: LOOPBACK_SSO_ORIGIN_ERROR });
+  }
+
+  return startSignInFlow(request, route, address, '/', {
+    rememberMe: true,
+    mobileCodeChallenge: codeChallenge,
+    mobileCallback: callback,
+  });
 };
 
 const handleMobileRedeem = async (
@@ -229,6 +277,11 @@ export const createOidcRoutes = (route: OidcRoute, closeStreams: () => void) => 
       (c) => handleStartSignIn(c.req.raw, route, c.env.address, c.req.valid('json')),
     )
     .post(
+      AUTH_ENDPOINTS.oidcMobileApprove,
+      jsonBody(OidcMobileApproveSchema, { message: 'Invalid single sign-on request.' }),
+      (c) => handleMobileApprove(c.req.raw, route, c.env.address, c.req.valid('json')),
+    )
+    .post(
       AUTH_ENDPOINTS.mobileRedeem,
       jsonBody(MobileRedeemSchema, { message: 'Provide a valid sign-in claim and verifier.' }),
       (c) => handleMobileRedeem(c.req.raw, auth, c.req.valid('json')),
@@ -246,23 +299,42 @@ const handleMobileStart = async (
   address: string,
 ) => {
   const search = new URL(request.url).searchParams;
-  const codeChallenge = pkceChallenge(search);
+  const parsed = parseMobileStartRequest(search);
 
-  if (!codeChallenge) return mobileCallback({ error: MOBILE_SIGN_IN_ERROR_CODES.invalidRequest });
+  if (!parsed.ok) return parsed.response;
+
+  const { codeChallenge, callback } = parsed;
+  const publicOrigin = await origin();
+
+  if (callback && isLoopbackOrigin(publicOrigin)) {
+    return json(400, { error: LOOPBACK_SSO_ORIGIN_ERROR });
+  }
 
   const status = await auth.oidc.status(request.signal);
 
   if (!status.configured || !status.enabled || !status.linked) {
-    return mobileCallback({ error: MOBILE_SIGN_IN_ERROR_CODES.oidcUnavailable });
+    return mobileCallback({ error: MOBILE_SIGN_IN_ERROR_CODES.oidcUnavailable }, callback);
   }
 
-  const publicOrigin = await origin();
+  if (callback) {
+    const page = new URLSearchParams({
+      code_challenge: codeChallenge,
+      [MOBILE_LOOPBACK_CALLBACK.param]: callback,
+      method: 'oidc',
+    });
+
+    return redirectResponse(`${publicOrigin}${MOBILE_SIGN_IN_PAGE}?${page}`, undefined, 302);
+  }
 
   if (!search.has(AT_CALLBACK_ORIGIN)) {
-    search.set(AT_CALLBACK_ORIGIN, '1');
+    const next = new URLSearchParams({
+      code_challenge: codeChallenge,
+      code_challenge_method: 'S256',
+      [AT_CALLBACK_ORIGIN]: '1',
+    });
 
     return redirectResponse(
-      `${publicOrigin}${AUTH_ENDPOINTS.oidcMobileStart}?${search}`,
+      `${publicOrigin}${AUTH_ENDPOINTS.oidcMobileStart}?${next}`,
       undefined,
       302,
     );

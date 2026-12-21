@@ -1,7 +1,9 @@
 import { randomBytes } from 'node:crypto';
+import { realpath } from 'node:fs/promises';
 import { dirname, isAbsolute, resolve } from 'node:path';
 
 import { PANE_LIMITS } from '@visor/shared/panes/window-panes';
+import { contains } from '@visor/shared/profile/paths.node';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';
 import { PANE_SHELL_LIMIT, PANE_TERMINAL } from '@visor/shared/terminal/terminals';
 import type { PaneShell, PaneShellPlace, StartPaneShell } from '@visor/shared/terminal/terminals';
@@ -42,12 +44,24 @@ type FolderLookup = {
   home: () => string;
 };
 
-const inKnown = async (known: KnownDirectory, folder: string): Promise<boolean> => {
-  if (await known(folder)) return true;
+const knownAncestor = async (
+  known: KnownDirectory,
+  folder: string,
+): Promise<string | undefined> => {
+  if (await known(folder)) return folder;
 
   const parent = dirname(folder);
 
-  return parent !== folder && inKnown(known, parent);
+  return parent !== folder ? knownAncestor(known, parent) : undefined;
+};
+
+const insideKnown = async (folder: string, ancestor: string) => {
+  const [realFolder, realAncestor] = await Promise.all([
+    realpath(folder).catch(() => undefined),
+    realpath(ancestor).catch(() => undefined),
+  ]);
+
+  return Boolean(realFolder && realAncestor && contains(realAncestor, realFolder));
 };
 
 const knownFolder = async (known: KnownDirectory, home: () => string, path: string) => {
@@ -55,7 +69,11 @@ const knownFolder = async (known: KnownDirectory, home: () => string, path: stri
 
   const folder = resolve(path);
 
-  return folder === home() || (await inKnown(known, folder))
+  if (folder === home()) return directoryOrHome(folder, home());
+
+  const ancestor = await knownAncestor(known, folder);
+
+  return ancestor && (await insideKnown(folder, ancestor))
     ? directoryOrHome(folder, home())
     : home();
 };
@@ -135,7 +153,7 @@ const listHostShells = (state: PaneShellState, host: string): Promise<PaneShell[
           id,
           folder: front?.cwd ?? state.terminals.folder(id) ?? state.home(),
           program: front?.program ?? '',
-          busy,
+          busy: front?.busy ?? busy,
           attached: watched,
         };
       }),

@@ -1076,10 +1076,15 @@ const ownerDirectoryRules = (options: ApplicationOptions) => () => ({
   within: options.confineTo,
 });
 
-const sitesOf = (core: ApplicationCore, dashboard: () => Promise<Dashboard>) =>
+const sitesOf = (
+  core: ApplicationCore,
+  conversations: () => Promise<Pick<Dashboard, 'tickets' | 'chats'>>,
+  projects: ReturnType<typeof projectsOf>,
+) =>
   createSites({
     devServers: core.browser.devServers,
-    dashboard,
+    conversations,
+    projects: async () => (await projects.readProjects()).map(({ path }) => path),
     origin: core.config.origin,
     lan: () => core.options.siteHost?.(),
     serviceKinds: createServiceKinds((repo, signal) =>
@@ -1090,14 +1095,17 @@ const sitesOf = (core: ApplicationCore, dashboard: () => Promise<Dashboard>) =>
 const createExternalSurfaces = (
   core: ApplicationCore,
   opened: Partial<LateParts>,
-  dashboard: () => Promise<Dashboard>,
+  board: {
+    conversations: () => Promise<Pick<Dashboard, 'tickets' | 'chats'>>;
+    projects: ReturnType<typeof projectsOf>;
+  },
   instances: ReturnType<typeof createInstanceServices>,
 ) => {
   const browserExtension = createBrowserExtension({
     origin: core.config.origin,
     row: core.secrets('browser-extension'),
     settings: core.readSettings,
-    dashboard,
+    conversations: board.conversations,
     instanceStatus: instances.instanceStatus.all,
     link: instances.link,
   });
@@ -1113,7 +1121,7 @@ const createExternalSurfaces = (
 
   const homepage = createHomepageService({
     row: core.secrets('homepage'),
-    items: async () => conversationsOf(await dashboard()),
+    items: async () => conversationsOf(await board.conversations()),
     started: () => readBoardItems(core.harness, core.root),
   });
 
@@ -1126,7 +1134,7 @@ const createExternalSurfaces = (
     lentPanes,
     homepage,
     devices,
-    sites: sitesOf(core, dashboard),
+    sites: sitesOf(core, board.conversations, board.projects),
   };
 };
 
@@ -1220,7 +1228,13 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
 
   opened.link = instances.link;
 
-  const surfaces = createExternalSurfaces(core, opened, dashboard, instances);
+  const surfaces = createExternalSurfaces(
+    core,
+    opened,
+    { conversations: dashboardConversations, projects },
+    instances,
+  );
+
   const developer = createDeveloperServices(core, projects, usage);
 
   const rexNotifications = createRexNotifier({
@@ -1390,6 +1404,7 @@ const createApplicationReads = (
     repositoryProvider: core.integrations.repositoryProvider,
     jira: createJiraFeature(core, jiraSyncSignal),
     dashboard: parts.dashboard,
+    dashboardConversations: parts.dashboardConversations,
     archived: archivedOf(core, parts),
     commits: parts.commits.counts,
     models,

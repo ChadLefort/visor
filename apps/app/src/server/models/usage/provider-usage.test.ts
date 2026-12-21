@@ -160,7 +160,7 @@ const singleflightTests = () => {
     expect(ready.state).toBe('ready');
     expect(ready.account?.label).toBe('Codex');
     now = 59_999;
-    expect(usage.readSnapshot(selection).cacheAgeMs).toBe(59_999);
+    expect(usage.readSnapshot(selection)).toEqual(ready);
     expect(calls).toBe(1);
     now = 60_000;
     expect(usage.readSnapshot(selection)).toMatchObject({ state: 'loading', stale: true });
@@ -271,8 +271,8 @@ const restartTests = () => {
       state: 'ready',
       account: { label: 'Codex' },
     });
-    expect(Object.keys(JSON.parse(await readFile(cacheFile, 'utf8')))).toEqual(['openai-codex']);
     await usage.close();
+    expect(Object.keys(JSON.parse(await readFile(cacheFile, 'utf8')))).toEqual(['openai-codex']);
   });
 };
 
@@ -923,7 +923,7 @@ test('forgetting a provider drops its readings, saved ones too, and its next rea
     expect(usage.readSnapshot(copilot).account?.accountName).toBeUndefined();
 
     organization = 'acme';
-    usage.forget('github-copilot');
+    await usage.forget('github-copilot');
 
     expect(Object.keys(JSON.parse(await readFile(cacheFile, 'utf8')))).toEqual(['openai-codex']);
     expect(usage.readSnapshot(copilot)).toMatchObject({ state: 'loading', account: null });

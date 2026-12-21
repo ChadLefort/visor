@@ -57,3 +57,25 @@ test("the board shows this instance's own pane first", async () => {
 
   expect(panes.get('9')).toBe(ownBrowser);
 });
+
+test('connect forwards a native debugPort to the local desktop browser registry', () => {
+  const seen: (string | undefined)[] = [];
+  const own = {
+    available: () => seen.length > 0,
+    connect: (endpoint?: string) => {
+      seen.push(endpoint);
+
+      return () => {
+        seen.pop();
+      };
+    },
+  } as unknown as Own;
+
+  const { panes: linked } = relayedPanesFixture(opened);
+  const panes = createChatPanes(own, linked);
+  const release = panes.connect({ debugPort: 19433 });
+
+  expect(seen).toEqual(['http://127.0.0.1:19433']);
+  release?.();
+  expect(seen).toEqual([]);
+});

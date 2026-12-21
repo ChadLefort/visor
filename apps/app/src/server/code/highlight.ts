@@ -22,7 +22,7 @@ type Target = {
   etag: string;
 };
 
-type HighlightRuns = Pick<CodeHighlight, 'background' | 'colors' | 'lines'>;
+type HighlightRuns = Pick<CodeHighlight, 'background' | 'colors' | 'lines' | 'text'>;
 
 let languageModule: Promise<typeof HighlightLanguage> | undefined;
 
@@ -49,7 +49,8 @@ const highlightTarget = async ({
 // lru-cache rejects a size of 0, which text with no lines would otherwise give.
 const recent = new LRUCache<string, HighlightRuns>({
   maxSize: 8 * 1024 * 1024,
-  sizeCalculation: (runs) => runs.lines.reduce((sum, line) => sum + 8 + line.length * 12, 1),
+  sizeCalculation: (runs) =>
+    runs.lines.reduce((sum, line) => sum + 8 + line.length * 12, 1 + (runs.text?.length ?? 0) * 2),
 });
 
 let highlightsModule: Promise<typeof Highlights> | undefined;
@@ -90,6 +91,23 @@ const slices = (text: string) => {
   return found;
 };
 
+const ESC = String.fromCharCode(0x1b);
+
+// oxlint-disable-next-line visor/comments -- @pierre/highlights keeps an ESC that starts no sequence it knows
+// Pierre leaves an ESC that starts no sequence in the text, so it goes here, as the clients drop it.
+const visibleLines = <Token extends { content: string }>(
+  tokenLines: readonly (readonly Token[])[],
+) =>
+  tokenLines.map((line) =>
+    line.flatMap((token) => {
+      if (!token.content.includes(ESC)) return [token];
+
+      const content = token.content.replaceAll(ESC, '');
+
+      return content ? [{ ...token, content }] : [];
+    }),
+  );
+
 const tokenize = async ({
   text,
   language,
@@ -104,6 +122,18 @@ const tokenize = async ({
 
   const { colors, packTokenLines } = tokenPacker(foreground);
   const lines: HighlightRuns['lines'] = [];
+  const terminal = language === 'ansi';
+  const shown: string[] = [];
+
+  const pack = (tokenLines: ReturnType<typeof tokenizer.end>) => {
+    const visible = terminal ? visibleLines(tokenLines) : tokenLines;
+
+    for (const line of packTokenLines(visible)) lines.push(line);
+
+    if (!terminal) return;
+
+    for (const line of visible) shown.push(line.map(({ content }) => content).join(''));
+  };
 
   try {
     const chunks = slices(text);
@@ -119,15 +149,17 @@ const tokenize = async ({
         });
       }
 
-      for (const line of packTokenLines(tokenizer.pushCode(chunk))) lines.push(line);
+      pack(tokenizer.pushCode(chunk));
     }
 
-    for (const line of packTokenLines(tokenizer.end())) lines.push(line);
+    pack(tokenizer.end());
   } finally {
     tokenizer.dispose();
   }
 
-  return { background, colors, lines };
+  return terminal
+    ? { background, colors, lines, text: shown.join('\n') }
+    : { background, colors, lines };
 };
 
 const highlightCode = async (target: Target): Promise<CodeHighlight> => {

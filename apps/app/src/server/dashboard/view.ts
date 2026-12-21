@@ -14,7 +14,7 @@ import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import type { Beszel } from '~/server/beszel/service';
 import type { ChatPanes } from '~/server/browser/panes';
-import { memoPromise } from '~/server/cache/promises';
+import { createPromiseCache, memoPromise } from '~/server/cache/promises';
 import { aroundToday } from '~/server/calendar/sources';
 import type { CalendarSourcesReader } from '~/server/calendar/sources';
 import type { ProjectActionsView } from '~/server/chats/project-runtime';
@@ -317,6 +317,8 @@ const TICKET_REUSE_MS = 5000;
 
 const BROWSER_REFRESH_MS = 2000;
 
+const SHARED_CONVERSATIONS_MS = 750;
+
 const readDashboardConversations = async (
   core: DashboardSources,
   reuse: DashboardReuse,
@@ -349,6 +351,10 @@ export const createDashboardReader = (
   const refreshBrowsers = memoPromise(core.tools.panes.refresh, { ttlMs: BROWSER_REFRESH_MS });
   const reuse = (): DashboardReuse => ({ open: reuseTickets(), archived: checkedArchived() });
 
+  const conversationReads = createPromiseCache<number, Pick<Dashboard, 'tickets' | 'chats'>>({
+    ttlMs: SHARED_CONVERSATIONS_MS,
+  });
+
   return {
     read: () =>
       readDashboard(core, projects, {
@@ -356,6 +362,7 @@ export const createDashboardReader = (
         ...link(),
         refreshBrowsers,
       }),
-    conversations: () => readDashboardConversations(core, reuse()),
+    conversations: () =>
+      conversationReads.read(commits.settled, () => readDashboardConversations(core, reuse())),
   };
 };

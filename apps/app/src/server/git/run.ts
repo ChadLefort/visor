@@ -71,5 +71,7 @@ export const gitIn = (checkout: string) => {
 
 export type Git = ReturnType<typeof gitIn>;
 
-export const readFilterOverrides = async (git: Git) =>
-  filterOverrides(await git.read(['config', '--null', '--name-only', '--list']));
+export const readFilterOverrides = async (
+  git: Pick<Git, 'read'>,
+  env?: Readonly<Record<string, string | undefined>>,
+) => filterOverrides(await git.read(['config', '--null', '--name-only', '--list']), env);

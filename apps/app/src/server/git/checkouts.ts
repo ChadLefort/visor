@@ -26,7 +26,7 @@ type GitSources = {
     ) => Promise<unknown>;
   };
   chats: { createChat: (input: NewChatInput, owner: OwnerPrincipal) => Promise<{ key: string }> };
-  dashboard: () => Promise<Dashboard>;
+  dashboardConversations: () => Promise<Pick<Dashboard, 'tickets' | 'chats'>>;
   complete: CommitMessageComplete;
 };
 
@@ -58,7 +58,7 @@ export const gitDependencies = (
   agentsIn: async (checkout) => {
     const wanted = await canonical(checkout);
 
-    const running = conversationsOf(await sources.dashboard()).filter(
+    const running = conversationsOf(await sources.dashboardConversations()).filter(
       (item) => item.status === 'running',
     );
 

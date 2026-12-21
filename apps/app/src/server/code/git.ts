@@ -1,11 +1,15 @@
+import { readFile, realpath } from 'node:fs/promises';
+import { join } from 'node:path';
+
 import { MAX_CODE_FILE_BYTES, MAX_CODE_FILE_SIZE } from '@visor/shared/code/code';
 import type { CodeBlame, CodeHead } from '@visor/shared/code/code';
 import { RequestError } from '@visor/shared/responses';
+import { LRUCache } from 'lru-cache';
 
 import { captureBytes } from '~/server/processes/capture';
 import { gitCommand, gitEnvironment } from '~/server/processes/git';
 
-import { openCodeFile } from './files/code-access';
+import { findGitLocations, openCodeFile } from './files/code-access';
 import { BINARY_SNIFF_BYTES } from './files/text-encoding';
 
 const GIT_TIMEOUT_MS = 5000;
@@ -43,24 +47,78 @@ const inHead = (path: string) => `HEAD:./${path}`;
 
 const decode = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
 
+const HEX_OID = /^[a-f0-9]{40,64}$/;
+
+const readHeadOid = async (directory: string) => {
+  const root = await realpath(directory).catch(() => undefined);
+
+  if (!root) return undefined;
+
+  const locations = await findGitLocations(root).catch(() => undefined);
+
+  if (!locations) return undefined;
+
+  const head = (await readFile(join(locations.gitDir, 'HEAD'), 'utf8').catch(() => '')).trim();
+
+  if (HEX_OID.test(head)) return `${locations.repoRoot}\0${head}`;
+
+  if (!head.startsWith('ref: ')) return undefined;
+
+  const ref = head.slice(5).trim();
+
+  const loose = (await readFile(join(locations.commonDir, ref), 'utf8').catch(() => '')).trim();
+
+  if (HEX_OID.test(loose)) return `${locations.repoRoot}\0${loose}`;
+
+  return undefined;
+};
+
+// oxlint-disable-next-line visor/comments -- lru-cache rejects zero sizes
+const headTextCache = new LRUCache<string, CodeHead>({
+  maxSize: 8 * 1024 * 1024,
+  sizeCalculation: (head) => ('text' in head ? head.text.length * 2 + 128 : 128),
+});
+
+const blameCache = new LRUCache<string, CodeBlame>({ max: 512 });
+
 export const readHeadText = async (directory: string, path: string): Promise<CodeHead> => {
   (await openCodeFile(directory, path)).close();
+
+  const headKey = await readHeadOid(directory);
+  const cacheKey = headKey ? `${headKey}\0${path}` : undefined;
+  const cached = cacheKey ? headTextCache.get(cacheKey) : undefined;
+
+  if (cached) return cached;
 
   const read = await runGit(directory, ['cat-file', 'blob', inHead(path)]);
 
   if ('failed' in read) {
-    if (read.failed === 'over-limit') return { unavailable: OVER_LIMIT };
+    if (read.failed === 'over-limit') {
+      const result: CodeHead = { unavailable: OVER_LIMIT };
 
-    if (read.failed === 'answered') return { unavailable: 'This file is not in HEAD.' };
+      if (cacheKey) headTextCache.set(cacheKey, result);
+
+      return result;
+    }
+
+    if (read.failed === 'answered') {
+      const result: CodeHead = { unavailable: 'This file is not in HEAD.' };
+
+      if (cacheKey) headTextCache.set(cacheKey, result);
+
+      return result;
+    }
 
     throw gitBusy();
   }
 
-  if (read.stdout.subarray(0, BINARY_SNIFF_BYTES).includes(0)) {
-    return { unavailable: 'This file was binary in HEAD, so it is not compared.' };
-  }
+  const result: CodeHead = read.stdout.subarray(0, BINARY_SNIFF_BYTES).includes(0)
+    ? { unavailable: 'This file was binary in HEAD, so it is not compared.' }
+    : { text: decode(read.stdout) };
 
-  return { text: decode(read.stdout) };
+  if (cacheKey) headTextCache.set(cacheKey, result);
+
+  return result;
 };
 
 const COMMIT = /^([a-f0-9]{40,64}) /;
@@ -105,6 +163,12 @@ export const blameHeadLine = async (
 ): Promise<CodeBlame> => {
   (await openCodeFile(directory, path)).close();
 
+  const headKey = await readHeadOid(directory);
+  const cacheKey = headKey ? `${headKey}\0${path}\0${line}` : undefined;
+  const cached = cacheKey ? blameCache.get(cacheKey) : undefined;
+
+  if (cached) return cached;
+
   const size = await runGit(directory, ['cat-file', '-s', inHead(path)]);
 
   if ('failed' in size) throw blameFailure(size.failed, line);
@@ -125,5 +189,9 @@ export const blameHeadLine = async (
 
   if ('failed' in blame) throw blameFailure(blame.failed, line);
 
-  return parseBlame(decode(blame.stdout));
+  const parsed = parseBlame(decode(blame.stdout));
+
+  if (cacheKey) blameCache.set(cacheKey, parsed);
+
+  return parsed;
 };

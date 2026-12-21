@@ -267,6 +267,11 @@ export const runDaemonMain = async (args: string[], runtime: DaemonRuntime = {})
     }
 
     process.exitCode = 1;
+
+    // oxlint-disable-next-line visor/comments -- an open timer or socket keeps a Bun process running after its main module ends
+    // A failed start has already closed any runtime it began, and what it loaded, like a profile another
+    // backend holds, can keep it open.
+    process.exit();
   }
 
   // Once the runtime has ended, open connector sockets would otherwise keep this alive.

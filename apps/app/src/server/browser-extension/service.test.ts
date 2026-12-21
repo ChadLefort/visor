@@ -12,7 +12,7 @@ import {
   LINK_EXTENSION_CONTROL_EXECUTE,
   LINK_EXTENSION_CONTROL_LIST,
 } from '@visor/shared/browser/browser-extension-control';
-import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
+import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';
@@ -68,7 +68,7 @@ const fixture = () => {
         instanceName: origin === LOCAL ? 'Local' : 'Remote',
         instances: [{ name: 'Unlinked', url: 'https://unlinked.example' }],
       }),
-      dashboard: async () => ({ ...dashboard, tickets: state.exists ? [generalTicket] : [] }),
+      conversations: async () => ({ tickets: state.exists ? [generalTicket] : [] }),
       instanceStatus: async () => {
         state.statusReads++;
         state.afterStatus();

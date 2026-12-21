@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { basename } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
-import { rexPaneKey } from '@visor/shared/rex/rex';
+import { REX_SHELL_PROGRAMS, rexPaneKey } from '@visor/shared/rex/rex';
 import type { RexActionResult, RexScreen, RexSessions, RexStatus } from '@visor/shared/rex/rex';
 import { chatHarnessForProgram } from '@visor/shared/terminal/terminal-chat';
 import type { TerminalChatKeyStep } from '@visor/shared/terminal/terminal-chat';
@@ -137,20 +137,7 @@ export type RexPaneInfo = {
 
 const DEFAULT_PANE_LABEL = 'shell';
 
-const SHELL_PROGRAMS = new Set([
-  'sh',
-  'bash',
-  'zsh',
-  'fish',
-  'dash',
-  'ash',
-  'csh',
-  'tcsh',
-  'ksh',
-  'nu',
-  'elvish',
-  'pwsh',
-]);
+const SHELL_PROGRAMS: ReadonlySet<string> = new Set(REX_SHELL_PROGRAMS);
 
 const trimTrailingSlash = (path: string) => (path.length > 1 ? path.replace(/\/+$/, '') : path);
 

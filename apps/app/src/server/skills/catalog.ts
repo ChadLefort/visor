@@ -11,7 +11,9 @@ import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 
 import { tokensFor } from '~/server/models/tokens';
 
-export const readSkills = async (root: string): Promise<Skill[]> => {
+import { createStampedScanCache } from './stamped-scan';
+
+const scanSkills = async (root: string): Promise<Skill[]> => {
   const { loadSkillsFromDir } = await import('@earendil-works/pi-coding-agent');
   const skills = new Map<string, Skill>();
 
@@ -21,6 +23,21 @@ export const readSkills = async (root: string): Promise<Skill[]> => {
 
   return [...skills.values()].sort((a, b) => a.name.localeCompare(b.name));
 };
+
+const scans = createStampedScanCache<Skill[]>();
+
+export const readStampedSkills = async (root: string) => {
+  const { stamp, value: skills } = await scans.read(root, root, async () => {
+    const found = await scanSkills(root);
+
+    return { value: found, files: found.map(({ filePath }) => filePath) };
+  });
+
+  return { stamp, skills };
+};
+
+export const readSkills = async (root: string): Promise<Skill[]> =>
+  (await readStampedSkills(root)).skills;
 
 export const expandSkillCommand = async (text: string, root: string) => {
   const command = parseSkillCommand(text);

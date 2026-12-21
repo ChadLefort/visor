@@ -7,7 +7,14 @@ import * as z from 'zod/mini';
 
 import { fetchPageIcon } from '~/server/images/remote-image';
 
-import { connect, debuggerUrl, endpointUrl, navigateTo, targetList } from './cdp';
+import {
+  BrowserUnreachable,
+  connect,
+  debuggerUrl,
+  endpointUrl,
+  navigateTo,
+  targetList,
+} from './cdp';
 import { deliverInFrame } from './frame-delivery';
 import { pageOrigin, TooLate } from './frames';
 import { BrowserRefusal } from './refusal';
@@ -203,7 +210,12 @@ const openPane = async (
   signal: AbortSignal,
 ) => {
   const { browsers } = registry;
-  const targets = await listTargets(registry.origin, signal);
+  // Visor Native starts Chromium with a chat's first pane, so nothing answers until that pane appears.
+  const targets = await listTargets(registry.origin, signal).catch((error: unknown) => {
+    if (error instanceof BrowserUnreachable) return [];
+
+    throw error;
+  });
   const previous = browsers.get(owner);
   const previousTab = previous && activeTab(previous);
   const live = targets.find((target) => target.id === previousTab?.targetId);
@@ -432,8 +444,14 @@ export const createDesktopBrowsers = (
   endpoint = DESKTOP_ENDPOINT,
   { admit }: { admit?: Admit } = {},
 ) => {
+  const defaultOrigin = endpointUrl(endpoint);
+  const endpoints: URL[] = [];
+  const currentOrigin = () => endpoints.at(-1) ?? defaultOrigin;
+
   const registry: Registry = {
-    origin: endpointUrl(endpoint),
+    get origin() {
+      return currentOrigin();
+    },
     browsers: new Map(),
     favicons: new LRUCache({ max: MAX_FAVICONS }),
     admitted: new Map(),
@@ -441,23 +459,29 @@ export const createDesktopBrowsers = (
   };
 
   const { browsers } = registry;
-  let windows = 0;
 
   return {
-    endpoint,
+    get endpoint() {
+      return currentOrigin().origin;
+    },
     guarded: (gate: Admit) => createDesktopBrowsers(endpoint, { admit: gate }),
-    connect: () => {
+    connect: (override?: string) => {
       let open = true;
+      const target = override ? endpointUrl(override) : defaultOrigin;
 
-      windows += 1;
+      endpoints.push(target);
 
       return () => {
-        if (open) windows -= 1;
+        if (!open) return;
 
         open = false;
+
+        const index = endpoints.lastIndexOf(target);
+
+        if (index !== -1) endpoints.splice(index, 1);
       };
     },
-    available: () => windows > 0,
+    available: () => endpoints.length > 0,
     get: (owner: string): DesktopBrowser | undefined => {
       const entry = browsers.get(owner);
 

@@ -18,6 +18,7 @@ import type { OwnerPrincipal } from '~/server/auth/principal';
 import { projectWorkflowOf } from '~/server/chats/projects';
 import type { StartChat } from '~/server/chats/start-chat-tool';
 import { repositoryIdentity } from '~/server/git/repository-identity';
+import { hasUncommittedChanges } from '~/server/git/status';
 import { captureGit } from '~/server/processes/git';
 import { BoardDoc, ItemDoc, requireItem, ticketId } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
@@ -284,15 +285,8 @@ const headOf = async (item: StoredItem) => {
   return code === 0 ? stdout.trim() : undefined;
 };
 
-const dirtyAt = async (item: StoredItem) => {
-  if (!item.workspace) return false;
-
-  const { stdout, code } = await captureGit(['-C', item.workspace, 'status', '--porcelain'], {
-    stderr: 'ignore',
-  });
-
-  return code === 0 && stdout.trim() !== '';
-};
+const dirtyAt = async (item: StoredItem) =>
+  Boolean(item.workspace && (await hasUncommittedChanges(item.workspace)));
 
 const look = async (dependencies: PeerRunDependencies, key: string, item: StoredItem) => {
   const read = await dependencies.readRun(key);

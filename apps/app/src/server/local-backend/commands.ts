@@ -1,8 +1,6 @@
 import { access } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
 
 import type { BackendSignIn } from '@visor/shared/auth/backend-sign-in';
-import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 import { docsUrl } from '@visor/shared/site';
 import { DEFAULT_MCP_TIER, MCP_TIER_INFO } from '@visor/shared/tools/agent-mcp';
 import { MCP_TIERS } from '@visor/shared/tools/tool-catalog';
@@ -13,10 +11,12 @@ import { discoverLanAddress } from '~/server/sharing/lan-address';
 import { certificateHostname, sharingTlsFiles } from '~/server/sharing/rules';
 import type { SharingOptions, SharingStatus } from '~/server/sharing/sharing-schemas';
 
-import { defaultBackendResources, installed, parseBackendArguments } from './arguments';
+import { backendDaemonPath, defaultBackendResources, parseBackendArguments } from './arguments';
+import { BackendCliError } from './cli-error';
 import { connectBackend } from './control';
 import type { BackendClient } from './control';
 import { ensureBackend, spawnDaemon } from './launch';
+import { launchBackend } from './launch-command';
 import { runMcpCommand } from './mcp-cli';
 
 const INSTANCES_DOCS_URL = docsUrl('settings/instances/');
@@ -25,6 +25,7 @@ const SIGN_IN_DOCS_URL = docsUrl('install/signing-in/#device-sign-in');
 const backendHelp = `Visor backend
 
 Usage: backend-cli start [--share] [--root PATH] [--resources PATH]
+       backend-cli launch [--root PATH] [--resources PATH]
        backend-cli <status|stop|unshare> [--root PATH] [--resources PATH]
        backend-cli share [--address IP] [--certificate FILE] [--key FILE]
                          [--hostname NAME] [--root PATH] [--resources PATH]
@@ -43,6 +44,11 @@ Usage: backend-cli start [--share] [--root PATH] [--resources PATH]
 
   start       Join the verified backend, or start a detached backend.
   --share     Enable LAN sharing after start; keep an already advertised URL.
+  launch      Join the verified backend, or start it from this app's bundle, and
+              print one line of JSON: {origin, claim, expiresAt}, a one-time
+              sign-in to POST as {claim} to <origin>/api/auth/local-launch.
+              On failure, {error: {code, message}}, with code newer-backend,
+              refused, start-failed or no-claim, and exit status 1.
   status      Report the verified backend, without starting it.
   stop        Ask the verified backend to drain and stop. Never kills a PID.
   share       Enable temporary LAN HTTPS on an existing verified backend.
@@ -80,8 +86,6 @@ ${MCP_TIERS.map((tier) => `                ${tier.padEnd(11)}${MCP_TIER_INFO[tie
 
 Closing the native window leaves the backend running. Options select paths only.
 `;
-
-export class BackendCliError extends Error {}
 
 type ShareOptions = {
   root: string;
@@ -155,18 +159,6 @@ type ParsedBackendCommand = Exclude<ReturnType<typeof parseBackendArguments>, { 
 const sharingLine = (sharing: SharingStatus) =>
   `Visor LAN sharing: ${sharing.state}${sharing.url ? ` at ${sharing.url}` : ''}.`;
 
-const daemonPathFor = async (resourcesPath: string) => {
-  const binary = installed
-    ? join(dirname(process.execPath), DESKTOP_RUNTIME.helpers.backend)
-    : join(resourcesPath, DESKTOP_RUNTIME.daemonBinary);
-
-  if (await Bun.file(binary).exists()) return binary;
-
-  return installed
-    ? join(resourcesPath, DESKTOP_RUNTIME.daemon)
-    : join(import.meta.dir, 'daemon.ts');
-};
-
 const openBackendClient = async (
   parsed: ParsedBackendCommand,
   root: string,
@@ -177,7 +169,7 @@ const openBackendClient = async (
         {
           root,
           resourcesPath,
-          daemonPath: await daemonPathFor(resourcesPath),
+          daemonPath: await backendDaemonPath(resourcesPath),
         },
         { spawn: spawnDaemon() },
       )
@@ -352,6 +344,13 @@ export const runBackendCli = async (args: string[], dependencies: CliDependencie
 
   const root = parsed.root ?? sharedProfilePaths().root;
   const resourcesPath = parsed.resourcesPath ?? defaultBackendResources();
+
+  if (parsed.command === 'launch') {
+    await launchBackend({ root, resourcesPath, log });
+
+    return;
+  }
+
   const client = await openBackendClient(parsed, root, resourcesPath);
 
   if (!client) {

@@ -131,14 +131,9 @@ export const discard: Planner<Kind<'discard'>> = async (context, action) => {
   const untracked = files.filter((file) => file.change === 'untracked').map((file) => file.path);
 
   const patch = tracked.length
-    ? await context.git.read([
-        ...(await readFilterOverrides(context.git)),
-        'diff',
-        '--no-ext-diff',
-        '--no-textconv',
-        '--',
-        ...tracked,
-      ])
+    ? await context.git.read(['diff', '--no-ext-diff', '--no-textconv', '--', ...tracked], {
+        env: await readFilterOverrides(context.git),
+      })
     : '';
 
   return plan({

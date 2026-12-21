@@ -18,6 +18,7 @@ import { daemonFile } from './control';
 import type { BackendClient } from './control';
 import {
   backendEnvironment,
+  bundledKeeper,
   ensureBackend,
   readBackendEnvironment,
   refreshBackendEnvironment,
@@ -107,6 +108,52 @@ test('waits for the winning verified owner and preserves paths with spaces', asy
     }),
   ).toBe(client);
   expect(spawns).toBe(1);
+});
+
+test('waits for a backend that holds the profile instead of starting a second one', async () => {
+  const options = await fixture();
+  let attempts = 0;
+  let spawns = 0;
+
+  expect(
+    await ensureBackend(options, {
+      connect: async () => {
+        attempts += 1;
+
+        return attempts >= 3 ? client : undefined;
+      },
+      held: async () => true,
+      spawn: () => {
+        spawns += 1;
+      },
+    }),
+  ).toBe(client);
+  expect(spawns).toBe(0);
+});
+
+test('names the silent backend holding the profile when it never answers', async () => {
+  const options = await fixture();
+  let spawns = 0;
+
+  try {
+    await expect(
+      ensureBackend(options, {
+        connect: async () => {
+          setSystemTime(new Date(Date.now() + 60_000));
+
+          return undefined;
+        },
+        held: async () => true,
+        spawn: () => {
+          spawns += 1;
+        },
+      }),
+    ).rejects.toThrow('holds this profile but does not answer');
+  } finally {
+    setSystemTime();
+  }
+
+  expect(spawns).toBe(0);
 });
 
 test('startup timeout is bounded and never adopts an arbitrary HTTP listener', async () => {
@@ -607,4 +654,48 @@ test('reading the shell again sets what changed on this process, and only says h
     KEPT: 'yes',
     JIRA_API_TOKEN: 'secret-from-profile',
   });
+});
+
+test('bundledKeeper uses launcher only when it is the Mac bundle executable', async () => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'visor-keeper-')));
+
+  roots.push(root);
+
+  const bundle = async (name: string, executable?: string) => {
+    const contents = join(root, name, 'Contents');
+    const macOs = join(contents, 'MacOS');
+
+    await mkdir(macOs, { recursive: true });
+    await writeFile(join(macOs, 'launcher'), '#!/bin/sh\n', { mode: 0o700 });
+    await writeFile(join(macOs, 'visor-backend'), '#!/bin/sh\n', { mode: 0o700 });
+
+    if (executable) {
+      await writeFile(
+        join(contents, 'Info.plist'),
+        `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict><key>CFBundleExecutable</key><string>${executable}</string></dict></plist>
+`,
+      );
+    }
+
+    return {
+      backend: join(macOs, 'visor-backend'),
+      launcher: join(macOs, 'launcher'),
+    };
+  };
+
+  const electrobun = await bundle('Visor.app', 'launcher');
+  const native = await bundle('Visor Native.app', 'VisorMac');
+  const unbundled = await bundle('Loose.app');
+
+  expect(await bundledKeeper(electrobun.backend, 'linux')).toEqual({});
+  expect(await bundledKeeper(native.backend, 'darwin')).toEqual({});
+  expect(await bundledKeeper(unbundled.backend, 'darwin')).toEqual({});
+
+  if (process.platform === 'darwin') {
+    expect(await bundledKeeper(electrobun.backend, 'darwin')).toEqual({
+      keeper: electrobun.launcher,
+    });
+  }
 });

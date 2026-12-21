@@ -813,6 +813,21 @@ test('marking ready never writes after a failed read and sanitizes a failed writ
   expect(failed.calls).toHaveLength(2);
 });
 
+test('a pull request opened again soon asks gh once, and afresh after a change to it', async () => {
+  const { calls, panel } = fake(pullDetail);
+
+  await panel.readPull('example/site', 4);
+  await panel.readPull('example/site', 4);
+  expect(calls).toHaveLength(1);
+
+  await panel.comment('example/site', 4, 'Looks right.');
+
+  const changed = calls.length;
+
+  await panel.readPull('example/site', 4);
+  expect(calls).toHaveLength(changed + 1);
+});
+
 test('a pull request detail orders the conversation and leaves out empty reviews', async () => {
   const { calls, panel } = fake(pullDetail);
 
@@ -2116,3 +2131,42 @@ test.each([['in_progress', 'failure', 'running']] as const)(
     expect(detail.jobs[0]?.steps[0]?.state).toBe(state);
   },
 );
+
+test('overview and concurrent pull reads share one review-request search', async () => {
+  const { calls, panel } = fake((args) => {
+    const text = query(args);
+
+    if (text.includes('organizations')) {
+      return {
+        data: { viewer: { login: 'owner', organizations: { nodes: [{ login: 'acme' }] } } },
+      };
+    }
+
+    if (text.includes('pullRequests(states: OPEN')) {
+      return authored([{ ...node(1), updatedAt: '2026-10-22T10:00:00Z' }]);
+    }
+
+    if (text.includes('pullRequests(states: MERGED')) {
+      return authored([{ ...node(2), state: 'MERGED', updatedAt: '2026-10-20T10:00:00Z' }]);
+    }
+
+    if (text.includes('review-requested')) {
+      return requested([{ ...node(3, 'example/api'), updatedAt: '2026-10-21T10:00:00Z' }]);
+    }
+
+    return requested([node(4, 'acme/app'), node(1)]);
+  });
+
+  const reviewSearches = () => calls.filter((args) => query(args).includes('review-requested'));
+
+  const overview = await panel.readOverview();
+
+  expect(overview.open.authored.map((pull) => pull.number)).toEqual([1]);
+  expect(overview.open.reviewing.map((pull) => pull.number)).toEqual([3]);
+  expect(overview.every.map((pull) => pull.number)).toEqual([1, 3, 4]);
+  expect(overview.merged.authored.map((pull) => pull.number)).toEqual([2]);
+  expect(reviewSearches()).toHaveLength(1);
+
+  await Promise.all([panel.readPulls(undefined, 'open'), panel.readEveryPull(undefined, 'open')]);
+  expect(reviewSearches()).toHaveLength(2);
+});

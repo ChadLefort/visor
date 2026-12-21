@@ -54,13 +54,13 @@ const isUntracked = async (git: Git, path: string) =>
   (await git.read(['ls-files', '--others', '--exclude-standard', '-z', '--', path])).length > 0;
 
 const readFilePatch = async (git: Git, path: string, side: 'staged' | 'unstaged') => {
-  const overrides = await readFilterOverrides(git);
+  const env = await readFilterOverrides(git);
 
   if (side === 'unstaged' && (await isUntracked(git, path))) {
-    const result = await git.run(
-      [...overrides, 'diff', ...PATCH, '--no-index', '--', '/dev/null', path],
-      { timeout: READ_TIMEOUT_MS },
-    );
+    const result = await git.run(['diff', ...PATCH, '--no-index', '--', '/dev/null', path], {
+      env,
+      timeout: READ_TIMEOUT_MS,
+    });
 
     // oxlint-disable-next-line visor/comments
     // --no-index exits 1 when the files differ and 0 when an untracked file is empty.
@@ -75,16 +75,18 @@ const readFilePatch = async (git: Git, path: string, side: 'staged' | 'unstaged'
   const conflicted =
     side === 'unstaged' && (await git.read(['ls-files', '--unmerged', '--', path])).length > 0;
 
-  return git.read([
-    ...overrides,
-    'diff',
-    ...PATCH,
-    '--no-renames',
-    ...(side === 'staged' ? ['--cached'] : []),
-    ...(conflicted ? ['HEAD'] : []),
-    '--',
-    path,
-  ]);
+  return git.read(
+    [
+      'diff',
+      ...PATCH,
+      '--no-renames',
+      ...(side === 'staged' ? ['--cached'] : []),
+      ...(conflicted ? ['HEAD'] : []),
+      '--',
+      path,
+    ],
+    { env },
+  );
 };
 
 const answer = (path: string, patch: string): GitFileDiff => ({

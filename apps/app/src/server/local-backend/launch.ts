@@ -6,11 +6,17 @@ import { dirname, isAbsolute, join } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
 import { bunExecutable } from '@visor/shared/build/bun-executable.node';
-import { DESKTOP_RUNTIME, isDaemonScript } from '@visor/shared/build/desktop-runtime';
+import {
+  DESKTOP_RUNTIME,
+  isDaemonScript,
+  PROFILE_DATABASE,
+} from '@visor/shared/build/desktop-runtime';
 import { errorCode } from '@visor/shared/fs-errors';
 
+import { profileHeld } from '~/server/database/owned-store';
 import { profileDirectories } from '~/server/database/profile-paths';
 import { privateStat } from '~/server/files/private-files';
+import { capture } from '~/server/processes/capture';
 import { installDirectories } from '~/server/processes/search-path';
 import { appBundle, bundleEnvironment, runningBundle } from '~/server/runtime/app-bundle';
 import type { AppBundle } from '~/server/runtime/app-bundle';
@@ -32,6 +38,7 @@ type LaunchDependencies = {
   running?: BackendClient;
   spawn: DaemonSpawn;
   connect?: typeof connectBackend;
+  held?: (root: string) => Promise<boolean>;
   onSpawned?: () => void;
 };
 
@@ -167,6 +174,43 @@ const ownerEnvironment = async (environment: DaemonStart['environment']) => {
   }
 };
 
+const bundleExecutable = async (directory: string) => {
+  const plist = join(directory, '..', 'Info.plist');
+
+  if (!(await Bun.file(plist).exists())) return undefined;
+
+  const result = await capture([
+    '/usr/bin/plutil',
+    '-extract',
+    'CFBundleExecutable',
+    'raw',
+    '-o',
+    '-',
+    plist,
+  ]).catch(() => undefined);
+
+  return result?.ok ? result.stdout.trim() : undefined;
+};
+
+// oxlint-disable-next-line visor/comments -- macOS judges a process's permissions by the one responsible for it
+// On a Mac the app's launcher keeps the backend only when launcher is the bundle's own
+// CFBundleExecutable (the Electrobun app). In a native app whose main executable is VisorMac,
+// launcher is an unbound helper: disclaiming responsibility there detaches the backend from the
+// app bundle so macOS Local Network privacy (NECP) drops its LAN connections.
+export const bundledKeeper = async (
+  executable = process.execPath,
+  platform: string = process.platform,
+): Promise<Pick<DaemonStart, 'keeper'>> => {
+  if (platform !== 'darwin') return {};
+
+  const directory = dirname(executable);
+  const keeper = join(directory, 'launcher');
+
+  if (!(await Bun.file(keeper).exists())) return {};
+
+  return (await bundleExecutable(directory)) === 'launcher' ? { keeper } : {};
+};
+
 export const spawnDaemon =
   ({ account = resolveOwnerAccount, environment: read, keeper }: DaemonStart = {}): DaemonSpawn =>
   async (options) => {
@@ -250,10 +294,17 @@ const launchWithPrivateLog = async (
 // file read and, once the record is there, one local socket request.
 const POLL_MS = 25;
 
+const UNAVAILABLE =
+  'Backend did not become available. Check the private backend log and port configuration.';
+
+const HELD_UNANSWERED =
+  'Another Visor backend holds this profile but does not answer. Quit it, then open Visor again.';
+
 const waitForBackend = async (
   connect: typeof connectBackend,
   identity: { root: string },
   launchedAt: number,
+  timedOut = UNAVAILABLE,
 ) => {
   const deadline = Date.now() + BACKEND_WAIT_MS;
 
@@ -274,9 +325,7 @@ const waitForBackend = async (
     await Bun.sleep(POLL_MS);
   } while (Date.now() < deadline);
 
-  throw new Error(
-    'Backend did not become available. Check the private backend log and port configuration.',
-  );
+  throw new Error(timedOut);
 };
 
 const alive = (pid: number) => {
@@ -353,6 +402,14 @@ export const ensureBackend = async (
   }
 
   const launchedAt = Date.now();
+
+  const held =
+    dependencies.held ?? ((profile: string) => profileHeld(join(profile, PROFILE_DATABASE)));
+
+  // oxlint-disable-next-line visor/comments -- a backend takes the profile's lock before its control socket answers
+  // A backend that holds the profile but doesn't answer yet is still starting, or is one this
+  // launcher can't speak to: another would only fail on its lock, so this waits for the first.
+  if (await held(root)) return waitForBackend(connect, identity, launchedAt, HELD_UNANSWERED);
 
   await clearStartupError(root).catch(() => {});
   await launchWithPrivateLog(options, root, uid, dependencies.spawn);

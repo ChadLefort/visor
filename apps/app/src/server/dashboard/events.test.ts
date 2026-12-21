@@ -71,7 +71,7 @@ const openUsageStream = async (ttlMs: number, transport: () => Promise<ProviderU
     harness: { observeDoc: async () => undefined },
     commits,
     conversations: {
-      snapshot: async () => ({
+      follow: () => async () => ({
         messages: [],
         partial: '',
         ticket: { status: state.status },
@@ -330,8 +330,20 @@ test("a conversation's stream rereads only after its own commits", async () => {
 
   if (!watchedId || !busyId) throw new Error('Missing fixture tickets.');
 
-  const readSnapshot = spyOn(app.conversations, 'snapshot');
-  const reads = (key: string) => readSnapshot.mock.calls.filter(([read]) => read === key).length;
+  const follow = app.conversations.follow;
+  const read: string[] = [];
+
+  spyOn(app.conversations, 'follow').mockImplementation((key, id, options) => {
+    const snapshot = follow(key, id, options);
+
+    return (live) => {
+      read.push(key);
+
+      return snapshot(live);
+    };
+  });
+
+  const reads = (key: string) => read.filter((each) => each === key).length;
   const watched = reader(events.snapshot(request(), 'PROJ-1', watchedId));
   const busy = reader(events.snapshot(request(), 'PROJ-2', busyId));
 

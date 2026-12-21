@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -8,9 +9,12 @@ import { requireTestHome } from '@visor/testing/isolation/isolation';
 import { paneComposer } from './agent-skills';
 
 const testHome = requireTestHome();
+const roots: string[] = [];
 
-afterEach(() => {
+afterEach(async () => {
   process.env.HOME = testHome;
+
+  for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true });
 });
 
 const place = (root: string, files: Record<string, string>) => {
@@ -25,6 +29,9 @@ const skill = (name: string, description: string) =>
 
 const setUp = () => {
   const root = mkdtempSync(join(tmpdir(), 'agent-skills-'));
+
+  roots.push(root);
+
   const home = join(root, 'home');
   const repo = join(root, 'repo');
 
@@ -71,4 +78,45 @@ test("each agent lists the skills and commands it would load from the pane's dir
   ]);
   expect(await typed('opencode', cwd)).toEqual(['/ship Ship it']);
   expect(await typed('agy', cwd)).toEqual([]);
+});
+
+test('picks up added, edited and removed skills and markdown commands across cached reads', async () => {
+  const { home, cwd } = setUp();
+  const repo = dirname(cwd);
+
+  process.env.HOME = home;
+
+  expect(await typed('claude', cwd)).toEqual([
+    '/deploy Deploy the app',
+    '/frontend:component Make a component',
+    '/review Review the branch',
+  ]);
+
+  await writeFile(
+    join(home, '.claude/commands/frontend/component.md'),
+    '---\ndescription: Updated component command\n---\nBuild it.',
+  );
+  await mkdir(join(repo, '.claude/skills/lint'), { recursive: true });
+  await writeFile(join(repo, '.claude/skills/lint/SKILL.md'), skill('lint', 'Lint the repo'));
+  await rm(join(repo, '.claude/skills/deploy'), { recursive: true });
+
+  expect(await typed('claude', cwd)).toEqual([
+    '/frontend:component Updated component command',
+    '/lint Lint the repo',
+    '/review Review the branch',
+  ]);
+
+  expect(await typed('pi', cwd)).toEqual(['/fix Fix the failing test', '/skill:pdf Read PDFs']);
+
+  await mkdir(join(cwd, '.pi/prompts'), { recursive: true });
+  await writeFile(join(cwd, '.pi/prompts/triage.md'), 'Triage incoming issues\n');
+  await mkdir(join(cwd, '.pi/skills/trace'), { recursive: true });
+  await writeFile(join(cwd, '.pi/skills/trace/SKILL.md'), skill('trace', 'Trace requests'));
+
+  expect(await typed('pi', cwd)).toEqual([
+    '/fix Fix the failing test',
+    '/skill:pdf Read PDFs',
+    '/skill:trace Trace requests',
+    '/triage Triage incoming issues',
+  ]);
 });

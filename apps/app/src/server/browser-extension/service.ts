@@ -24,7 +24,7 @@ type ExtensionOptions = {
   origin: string;
   row: SecretRow;
   settings: () => Promise<SettingsValues>;
-  dashboard: () => Promise<Dashboard>;
+  conversations: () => Promise<Pick<Dashboard, 'tickets' | 'chats'>>;
   instanceStatus: () => Promise<Record<string, boolean>>;
   link: Pick<LinkService, 'peers' | 'peer' | 'current' | 'extensionRequest'>;
 };
@@ -53,10 +53,8 @@ const assertAllowed = async (
 };
 
 const localConversations = async ({ options }: ExtensionState) => {
-  const dashboard = await options.dashboard();
-
   // Open ones only: an archived conversation is out of the dashboard unless it's running.
-  const conversations = conversationsOf(dashboard)
+  const conversations = conversationsOf(await options.conversations())
     .filter((item) => !item.archivedAt)
     .slice(0, EXTENSION_LIMITS.conversations)
     .map(({ key, summary }) => ({ key, title: summary.slice(0, EXTENSION_LIMITS.title) }));

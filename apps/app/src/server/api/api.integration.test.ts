@@ -1423,11 +1423,11 @@ const streamAuthorizationTests = () => {
     expect((await reader.read()).done).toBe(true);
   });
 
-  it('closes a stream at its next check once its session expires', async () => {
+  it('closes a stream at its first check a moment after its session expires', async () => {
     const { request, login, expire } = await start();
     const { cookie } = await login();
 
-    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
 
     const reader = streamReader(await request('/api/events', { headers: { Cookie: cookie } }));
 

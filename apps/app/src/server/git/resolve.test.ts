@@ -1,4 +1,4 @@
-import { afterEach, expect, it } from 'bun:test';
+import { afterEach, expect, it, spyOn } from 'bun:test';
 
 import { commitIn, gitAt, makeRepo, removeRepos, setGitIdentity } from './repo.fixture';
 import { resolveCommits } from './resolve';
@@ -68,4 +68,19 @@ it('says a short id is ambiguous when it starts more than one commit', async () 
   expect(await resolveCommits(gitIn(path), [shared])).toEqual({
     commits: { [shared]: { state: 'ambiguous' } },
   });
+});
+
+it('names a commit it found before without asking Git again, and looks again for one it missed', async () => {
+  const { path } = await makeRepo();
+  const id = await commitIn(path, 'Calibrate the turrets', { 'turret.ts': 'aim\n' });
+  const git = gitIn(path);
+  const first = await resolveCommits(git, [id, 'abcdef0123']);
+  const reads = spyOn(git, 'read');
+
+  expect(await resolveCommits(git, [id])).toEqual({ commits: { [id]: first.commits[id] } });
+  expect(reads).not.toHaveBeenCalled();
+  expect(await resolveCommits(git, ['abcdef0123'])).toEqual({
+    commits: { abcdef0123: { state: 'missing' } },
+  });
+  expect(reads).toHaveBeenCalled();
 });

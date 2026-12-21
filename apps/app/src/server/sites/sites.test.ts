@@ -27,7 +27,8 @@ const fixture = (origin = 'http://127.0.0.1:3141', tickets: Ticket[] = []) => {
 
   const sites = createSites({
     devServers: async () => running,
-    dashboard: async () => ({ tickets }),
+    conversations: async () => ({ tickets }),
+    projects: async () => [],
     origin,
     lan: () => undefined,
     serviceKinds: async () => new Map(),
@@ -109,7 +110,8 @@ test("a proxy route to an API in a project's catalogue isn't listed", async () =
 
   const sites = createSites({
     devServers: async () => [{ ...board, service: 'chamber-api' }],
-    dashboard: async () => ({ tickets: [], projects: [{ path: '/src/chambers' }] }),
+    conversations: async () => ({ tickets: [] }),
+    projects: async () => ['/src/chambers'],
     origin: 'http://127.0.0.1:3141',
     lan: () => undefined,
     serviceKinds: async (repos) => {
@@ -138,7 +140,8 @@ test('the phone opens sites where it reaches Visor, its LAN name when sharing is
 
   const sites = createSites({
     devServers: async () => [board],
-    dashboard: async () => ({ tickets: [] }),
+    conversations: async () => ({ tickets: [] }),
+    projects: async () => [],
     origin: 'http://127.0.0.1:3141',
     lan: () => lan,
     serviceKinds: async () => new Map(),
@@ -170,7 +173,8 @@ const proxied = (name: string): DevServer => ({
 const proxiedSites = (lan?: SiteHost) =>
   createSites({
     devServers: async () => [proxied('ap-1.student'), proxied('ap-2.student')],
-    dashboard: async () => ({ tickets: [] }),
+    conversations: async () => ({ tickets: [] }),
+    projects: async () => [],
     origin: 'http://127.0.0.1:3141',
     lan: () => lan,
     serviceKinds: async () => new Map(),
@@ -269,9 +273,10 @@ test('a client calls its API on another origin through the mirrors, signed in on
       { port: client.port ?? 0, url: `${clientOrigin}/`, title: 'Client', command: 'bun' },
       { port: chamberApi.port ?? 0, url: `${apiOrigin}/`, title: 'API', command: 'bun' },
     ],
-    dashboard: async () => ({
+    conversations: async () => ({
       tickets: [item([{ service: 'api', kind: 'api', origin: `${apiOrigin}/` }])],
     }),
+    projects: async () => [],
     origin: 'http://127.0.0.1:3141',
     lan: () => undefined,
     serviceKinds: async () => new Map(),

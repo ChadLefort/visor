@@ -8,6 +8,7 @@ import { MemoryStorage } from '@earendil-works/pi-durable';
 import { quotedMessage } from '@visor/shared/composer/quote';
 import { withSendNote } from '@visor/shared/composer/send-notes';
 import type { SendNote } from '@visor/shared/composer/send-notes';
+import { IMAGE_REFS_HEADER } from '@visor/shared/images/attachments';
 import { RequestError } from '@visor/shared/responses';
 
 import { mountRoutes } from '~/lib/http/routes.fixture';
@@ -182,6 +183,22 @@ test("an agent's transcript answers 304 for the ETag the page already has", asyn
 
   transcript = { ...transcript, messages: ['hi', 'there'] };
   expect((await ask()).status).toBe(200);
+});
+
+test('a conversation and its earlier pages say they differ by whether pictures go as links', async () => {
+  const routes = mountRoutes(
+    '/api',
+    createTicketRoutes(
+      {
+        conversations: { snapshot: async () => ({}), earlier: async () => ({ messages: [] }) },
+      } as unknown as Application,
+      () => new Response(),
+    ),
+  );
+
+  for (const path of ['/api/tickets/PROJ-1', '/api/tickets/PROJ-1/earlier?pages=1']) {
+    expect((await routes.request(path)).headers.get('Vary')).toBe(IMAGE_REFS_HEADER);
+  }
 });
 
 test('mentions the server reads from typed text keep their intent through the real application', async () => {

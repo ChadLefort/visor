@@ -15,6 +15,7 @@ import { BackendCliError, runBackendCli } from './commands';
 import * as control from './control';
 import type { BackendClient } from './control';
 import * as launch from './launch';
+import { BackendStartupRefusalError } from './startup-error';
 
 const roots: string[] = [];
 
@@ -47,6 +48,8 @@ test('CLI documents and validates its complete argument contract', () => {
     [],
     ['kill'],
     ['start', '--port', '3141'],
+    ['launch', '--share'],
+    ['launch', '--root', 'relative'],
     ['start', '--root'],
     ['start', '--root', 'relative'],
     ['start', '--root', '/one', '--root', '/two'],
@@ -438,4 +441,95 @@ test("appearance prints the owner's appearance as JSON, or chooses a theme first
   await expect(runBackendCli(['appearance', '--root', root], dependencies)).rejects.toThrow(
     'Visor backend is not running.',
   );
+});
+
+const installedResources = async (root: string, version?: string) => {
+  const resources = join(root, 'Visor.app/Contents/Resources/app');
+
+  await mkdir(resources, { recursive: true });
+
+  if (version) {
+    await writeFile(
+      join(resources, '../build.json'),
+      JSON.stringify({ visorBuild: { version, commit: 'abc123def' } }),
+    );
+  }
+
+  return resources;
+};
+
+const launched = (log: ReturnType<typeof mock>) =>
+  JSON.parse(String(log.mock.calls.at(-1)?.[0])) as unknown;
+
+test('launch starts or joins the backend and prints one line of JSON with a one-time claim', async () => {
+  const { client, root, ensure, log, dependencies } = await cliFixture();
+  const resources = await installedResources(root, '0.2.0');
+
+  expect(parseBackendArguments(['launch', '--root', '/private/profile'])).toEqual({
+    help: false,
+    command: 'launch',
+    root: '/private/profile',
+  });
+
+  await runBackendCli(['launch', '--root', root, '--resources', resources], dependencies);
+
+  expect(ensure).toHaveBeenCalledTimes(1);
+  expect(ensure.mock.calls[0]?.[0]).toMatchObject({ root, resourcesPath: resources });
+  expect(log).toHaveBeenCalledTimes(1);
+  expect(launched(log)).toEqual({
+    origin: client.origin,
+    claim: 'unused',
+    expiresAt: expect.any(Number),
+  });
+});
+
+test('launch shares a backend another app started, older or newer, but an older app says so', async () => {
+  const { client, root, log, dependencies } = await cliFixture();
+  const resources = await installedResources(root, '0.2.0');
+  const args = ['launch', '--root', root, '--resources', resources];
+
+  for (const build of [undefined, 'from source', '0.1.9 (0123456789)', '0.2.0 (0123456789)']) {
+    client.build = build;
+    await runBackendCli(args, dependencies);
+    expect(launched(log)).toHaveProperty('claim');
+  }
+
+  client.build = '0.10.0 (0123456789)';
+  await expect(runBackendCli(args, dependencies)).rejects.toThrow(
+    "Visor 0.10.0 (0123456789) already runs for this profile, newer than this app's 0.2.0 (abc123def).",
+  );
+  expect(launched(log)).toEqual({ error: { code: 'newer-backend', message: expect.any(String) } });
+  expect(client.claimSession).toHaveBeenCalledTimes(4);
+
+  client.build = '1.0 (0123456789)';
+  await expect(runBackendCli(args, dependencies)).rejects.toThrow('newer');
+  expect(client.shutdown).not.toHaveBeenCalled();
+});
+
+test('launch reports a refused or failed start and a backend that gives no claim', async () => {
+  const { client, root, ensure, log, dependencies } = await cliFixture();
+  const args = ['launch', '--root', root, '--resources', await installedResources(root)];
+
+  const refusal = new BackendStartupRefusalError({
+    code: 'newer-storage',
+    message: 'A newer Visor wrote this profile.',
+    detail: 'Update Visor.',
+    at: 0,
+  });
+
+  for (const [error, code] of [
+    [refusal, 'refused'],
+    [new Error('Backend did not become available.'), 'start-failed'],
+  ] as const) {
+    ensure.mockRejectedValueOnce(error);
+    await expect(runBackendCli(args, dependencies)).rejects.toThrow(error.message);
+    expect(launched(log)).toEqual({ error: { code, message: error.message } });
+  }
+
+  client.claimSession = mock(async () => {
+    throw new Error('Private local owner launch is unavailable.');
+  });
+
+  await expect(runBackendCli(args, dependencies)).rejects.toThrow('owner password');
+  expect(launched(log)).toEqual({ error: { code: 'no-claim', message: expect.any(String) } });
 });

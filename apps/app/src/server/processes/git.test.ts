@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { safeEnvironment } from './environment';
-import { captureGit, gitEnvironment } from './git';
+import { captureGit, filterOverrides, gitEnvironment } from './git';
 
 test('editor subprocesses inherit only the tool environment', () => {
   expect(
@@ -127,4 +127,28 @@ test('glob pathspecs match when the parent environment makes pathspecs literal',
     delete process.env.GIT_LITERAL_PATHSPECS;
     await rm(directory, { recursive: true, force: true });
   }
+});
+
+test('filterOverrides encodes filter names containing = and merges with existing GIT_CONFIG_COUNT', () => {
+  const existing = {
+    CUSTOM: 'keep',
+    GIT_CONFIG_COUNT: '1',
+    GIT_CONFIG_KEY_0: 'user.name',
+    GIT_CONFIG_VALUE_0: 'Owner',
+  };
+
+  expect(filterOverrides('filter.a=b.clean\0filter.a=b.required\0', existing)).toEqual({
+    CUSTOM: 'keep',
+    GIT_CONFIG_COUNT: '4',
+    GIT_CONFIG_KEY_0: 'user.name',
+    GIT_CONFIG_VALUE_0: 'Owner',
+    GIT_CONFIG_KEY_1: 'filter.a=b.clean',
+    GIT_CONFIG_VALUE_1: '',
+    GIT_CONFIG_KEY_2: 'filter.a=b.process',
+    GIT_CONFIG_VALUE_2: '',
+    GIT_CONFIG_KEY_3: 'filter.a=b.required',
+    GIT_CONFIG_VALUE_3: 'false',
+  });
+
+  expect(filterOverrides('user.name\0', existing)).toEqual(existing);
 });
