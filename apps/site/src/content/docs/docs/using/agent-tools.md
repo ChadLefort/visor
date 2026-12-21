@@ -7,9 +7,7 @@ description: What agents can use in Visor, how the sandbox and workflow guard li
 
 Ordinary conversations run without a sandbox, like the Pi CLI. A chat works in its project, its worktree, or a directory you pick. Only you choose that directory, and Visor blocks your home directory, system directories, and hidden directories like `~/.ssh`. See [starting a chat where it works](/docs/using/conversations/#start-a-chat-where-it-works).
 
-Pick a VM under **Run in a VM** on a cron when it reads untrusted content such as email, web pages, or issue comments. Its commands then run in a [devvm](https://devvm.dev) virtual machine instead of on your computer, and its file and code search tools reach only the VM's folder. Choose a VM you already have or make a new one; several crons can share one. Visor makes new VMs in its profile's `vms` folder, on devvm's allowlist network.
-
-VMs need devvm, which runs on Macs with Apple silicon and on Linux with KVM. Install it with `brew install devvmhq/tap/devvm` or devvm's install script. Your own devvm layers, such as one with your shell setup, apply to the VMs Visor makes.
+Pick a VM under **Run in a VM** on a cron when it reads untrusted content such as email, web pages, or issue comments. Its commands then run in a [devvm](https://devvm.dev) virtual machine instead of on your computer, and its file and code search tools reach only the VM's folder. Several crons can share one VM. [VMs](/docs/using/vms/) covers installing devvm, making VMs and picking one for a cron.
 
 ### When to use it, and when not
 

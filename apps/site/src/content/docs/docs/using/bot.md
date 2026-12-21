@@ -12,6 +12,8 @@ By default, each cron tick starts a new chat in its configured project if one is
 - **Continue today's chat.** Reuses one dated chat per day and starts fresh the next day.
 - **Continue until resolved.** Reuses the cron's latest unarchived chat across days until it archives.
 
+Pick a VM under **Run in a VM** for a cron that reads mail, web pages or anything else someone else wrote. Its commands then run in that VM, away from your files and logins. See [VMs](/docs/using/vms/).
+
 Scheduled ticks skip if the continued chat is still busy; **Run now** queues behind it without shifting the schedule. Crons support one-off dates, selected days and times, monthly days, or minute and hour intervals, using the creation time zone with daylight saving support.
 
 Clean runs [archive automatically](/docs/using/sidebar-and-needs-you/#archive) so they stay out of Needs you and the Chats and Work lists. Continued chats re-archive after each clean run and reopen when they need you. Enable **Keep finished runs visible** in the cron editor to keep them in the sidebar.

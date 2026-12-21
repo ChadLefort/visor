@@ -115,6 +115,7 @@ export default defineConfig({
             'docs/using/browser-on-iphone',
             'docs/using/voice',
             'docs/using/dev-containers',
+            'docs/using/vms',
           ],
         },
         {

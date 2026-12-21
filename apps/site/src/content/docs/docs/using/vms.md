@@ -1,0 +1,109 @@
+---
+title: VMs
+description: Run crons and worktrees in devvm Linux VMs, and set devvm up for Visor.
+---
+
+Visor can run an agent's commands in a Linux VM instead of on your computer. It doesn't run VMs itself. It uses [devvm](https://devvm.dev), a command line tool that runs each VM for one folder and mounts that folder at the same path inside it. A file at `/Users/you/development/app/src/main.ts` is at the same path in the VM, so paths in logs, errors and agent output mean the same thing on both sides.
+
+Two things can use a VM:
+
+- **A cron** that reads untrusted text, such as mail, web pages or issue comments. Its commands and file tools stay in the VM's folder, and it holds none of your logins. See [sandboxing](/docs/using/agent-tools/#sandbox) for exactly what it can and can't do.
+- **A ticket or chat's worktree**, as a third runtime beside Host and Dev container. Packages install in the VM and dev servers run there, while Git, `gh` and `jira` stay on your computer.
+
+## Set up devvm
+
+devvm runs on Macs with Apple silicon and on Linux. Install it with Homebrew:
+
+```sh
+brew install devvmhq/tap/devvm
+```
+
+Or use devvm's install script, which also offers to install Lima if you don't have it:
+
+```sh
+curl -fsSL https://github.com/devvmhq/devvm/releases/latest/download/install.sh | bash
+```
+
+[devvm's install page](https://devvm.dev/docs/getting-started/install/) lists what it needs. Visor looks for `devvm` on your `PATH` and in Homebrew's folders. Until it finds it, the cron editor says devvm isn't installed, and the VM options appear once it does.
+
+The first VM is slow, because devvm builds its base image first. That took about 20 minutes on an Apple silicon Mac. VMs made after that are ready in under a minute.
+
+devvm's own settings apply to every VM Visor makes:
+
+- `devvm setup` picks the size, coding agents and layers new VMs get. A [layer](https://devvm.dev/docs/using/customizing/#your-own-layers) is your own script that runs on top of the base image, such as one that installs your shell and editor setup.
+- Add the toolchains your repositories need with `devvm tools add node python` in the VM's folder. devvm's list of [shared tools](https://devvm.dev/docs/using/toolchains/) doesn't include every package manager, so install anything else, such as Bun, in a layer or inside the VM.
+- `devvm network` in a VM's folder shows or changes its [network tier](https://devvm.dev/docs/safety/network/). **Make VM** in the cron editor and a worktree's own VM use the allowlist tier, which reaches only devvm's built-in hosts and the ones you add. Run `devvm network internet` in a VM's folder if its installs or jobs need hosts the allowlist doesn't have.
+
+## Make a VM
+
+There are three ways to get a VM Visor can use:
+
+- In the cron editor, type a name under **Run in a VM** and choose **Make VM**. Visor makes these in its profile's `vms` folder.
+- Run `devvm` in any folder. Visor lists every devvm VM, not only the ones it made.
+- Pick **VM** as a worktree's runtime and leave **Its own VM** selected. Visor makes a VM for that worktree and deletes it with the worktree.
+
+### How to set up one VM for all your work
+
+If your repositories live under one folder, one VM for that folder can hold all of them and every worktree you make. For example, with your code in `~/development`:
+
+1. Make the VM from that folder:
+
+   ```sh
+   cd ~/development
+   devvm --here --network internet --cpus 4 --memory 6
+   ```
+
+2. Add the toolchains your repositories need: `devvm tools add node`.
+3. In Visor, pick the `development` VM for crons, and for worktrees under that folder.
+
+A worktree can only use a VM whose folder holds it, so keep Visor's worktree folder inside that folder too. See [projects and worktrees](/docs/using/projects-and-worktrees/).
+
+## Run a cron in a VM
+
+1. Open the cron in **Bot**, **Crons**.
+2. Under **Run in a VM**, pick a VM, or make one.
+3. Save.
+
+Several crons can share a VM. The VM keeps running after a run ends, since devvm doesn't stop idle VMs. Stop it with `devvm stop` in its folder.
+
+Each run's chat starts in the VM's folder, unless the cron's project is inside it, in which case the chat starts in the project. A cron saved before VMs existed refuses commands until you pick a VM for it.
+
+## Run a ticket's worktree in a VM
+
+Pick **VM** as the runtime on a Jira ticket's Start screen, or in a chat's details before its worktree exists. In details you can also choose which VM:
+
+- **Its own VM.** Visor makes a VM just for this worktree and deletes it when you remove the worktree. Each one costs a VM's memory while it runs.
+- **An existing VM whose folder holds the worktree,** such as the `development` VM above. Removing the worktree leaves the VM for the others.
+
+Preparing the worktree then:
+
+1. Creates it without installing packages or running Git hooks on your computer.
+2. Makes the VM when it needs one.
+3. Installs packages inside the VM, with the repository's own package manager and lockfile. Native packages built for macOS wouldn't run in Linux, so they never install on your computer for a VM worktree.
+
+Dev servers run in the VM. devvm forwards each one's port to the same port on your computer, so `.localhost` names and `localhost:PORT` work as they do for host worktrees. Stopping a service stops it in the VM.
+
+The agent's shell commands run in the VM. Git, `gh`, `jira` and `visor managed` run on your computer, which has your sign-ins. As with [dev containers](/docs/using/dev-containers/#how-commands-run), the agent keeps the two apart in separate shell calls.
+
+The runtime locks once the worktree exists. **Open on phone** isn't available for VM worktrees yet.
+
+## Get into a VM
+
+From the VM's folder, `devvm` opens a shell in it and starts it first if it's stopped. Inside a repository that has its own Git folder, add `--parent`. Without it, devvm makes a new VM for that repository instead of using the one above it:
+
+```sh
+cd ~/development/app
+devvm --parent
+```
+
+For a VM with a graphical desktop, see [devvm's desktop docs](https://devvm.dev/docs/using/desktop/).
+
+## Clone VMs
+
+A VM made with `devvm --clone` works on its own clone of the repository instead of your folder. Visor lists clone VMs too. `devvm clone fetch` brings the clone's branches back to your repository, and nothing reaches your repository until you fetch. See [devvm's clone docs](https://devvm.dev/docs/using/clone/).
+
+## What a VM doesn't protect
+
+- A VM sees its whole folder, read and write. A worktree VM for `~/development` can change every repository in it.
+- Git hooks in the folder are files the VM can edit, and some run on your computer the next time you commit. devvm warns about hooks paths inside the folder; see its [Git protection](https://devvm.dev/docs/safety/git-protection/) page.
+- A VM has none of your logins unless you give devvm a secret for it. `git push`, `gh`, `npm publish` and `ssh` from inside fail as if you never signed in.

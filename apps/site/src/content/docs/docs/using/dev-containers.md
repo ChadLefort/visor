@@ -3,11 +3,11 @@ title: Dev containers
 description: Run a ticket's or chat's worktree in a dev container instead of on your computer.
 ---
 
-Worktrees run on your computer by default, in an experimental dev container, or in a [devvm](https://devvm.dev) VM. Dev containers require Docker on the machine owning the conversation, and VMs require devvm.
+Worktrees run on your computer by default, in an experimental dev container, or in a Linux VM. Dev containers require Docker on the machine owning the conversation. VMs have [their own page](/docs/using/vms/).
 
 ## Choose Host or Dev container
 
-Pick **Host / Dev container** on a Jira ticket's Start screen, or in chat details before preparing a worktree. Agents cannot set this.
+Pick **Host**, **Dev container** or **VM** on a Jira ticket's Start screen, or in chat details before preparing a worktree. Agents use your choice unless you ask them for another runtime in chat.
 
 Once prepared, the choice locks read-only in details. If preparation fails, Visor releases the worktree so you can switch and retry.
 
@@ -38,9 +38,3 @@ Agent commands run inside the container against the shared worktree. Git, `gh`, 
 - Containers are not security sandboxes. They share the worktree, may run install scripts, and reach the network. The [workflow guard](/docs/using/agent-tools/#workflow-guard) still governs each stage.
 - Use worktree-relative paths; Visor does not rewrite host absolute paths inside the container.
 - Host worktrees cannot switch to a container; start a new worktree instead.
-
-## VMs
-
-Pick **VM** as the runtime to run a worktree in a Linux VM instead. Choose **Its own VM**, which Visor makes for the worktree and deletes with it, or an existing VM whose folder holds the worktree. The VM mounts the worktree at the same path, installs its packages, and runs its dev servers. devvm forwards each server's port to the same port on your computer, so its `.localhost` names and ports work as on the host.
-
-Agent commands run in the VM, and Git, `gh`, `jira` and `visor managed` stay on your computer, as with dev containers. Phone mode isn't available for VM worktrees yet.

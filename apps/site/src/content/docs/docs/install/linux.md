@@ -15,7 +15,7 @@ Download the package and its `.sha256` file from the [latest release](https://gi
 | Fedora 42 or newer         | `sudo dnf install ./visor-desktop-<version>-1.x86_64.rpm`     |
 | Arch, Manjaro, EndeavourOS | `sudo pacman -U visor-desktop-<version>-1-x86_64.pkg.tar.zst` |
 
-Packages pull in WebKitGTK, GTK, AppIndicator and `git`. [Sandboxed crons](/docs/using/agent-tools/#sandbox) run in devvm VMs, which need KVM and devvm itself.
+Packages pull in WebKitGTK, GTK, AppIndicator and `git`. [VMs](/docs/using/vms/) for crons and worktrees need KVM and devvm itself.
 
 Packages aren't GPG-signed; verify downloads with the `.sha256` file.
 
