@@ -182,7 +182,27 @@ const explained = async (
   return error;
 };
 
-const PathArgsSchema = z.object({ path: z.string() });
+const PathArgsSchema = z.looseObject({ path: z.string() });
+
+const firstName = (path: string) => path.split('/', 1)[0] ?? path;
+
+// oxlint-disable-next-line visor/comments -- models copy the composer's mentions into tool paths
+// Models pass a mention's `@src/a.ts` on as it is, while a name like `@types` really starts with `@`.
+const withoutMention = async (env: Environment, path: string, context: Context) => {
+  if (!path.startsWith('@')) return path;
+
+  const named = path.slice(1);
+
+  const exists = async (name: string) => {
+    const found = await env.exists(name, context);
+
+    return found.ok && found.value;
+  };
+
+  if (await exists(firstName(path))) return path;
+
+  return named.startsWith('/') || (await exists(firstName(named))) ? named : path;
+};
 
 const guarded = <T extends ToolRegistration>(
   tool: T,
@@ -190,7 +210,7 @@ const guarded = <T extends ToolRegistration>(
 ): T => ({
   ...tool,
   execute: async (args, api, context) => {
-    const path = PathArgsSchema.safeParse(args).data?.path;
+    const given = PathArgsSchema.safeParse(args).data;
 
     const env = await conversationEnvironment({
       api,
@@ -199,8 +219,10 @@ const guarded = <T extends ToolRegistration>(
       write: tool.name === 'write' || tool.name === 'edit',
     });
 
+    const path = given && (await withoutMention(env, given.path, context));
+
     const result = await tool
-      .execute(args, { ...api, env }, context)
+      .execute(given ? { ...given, path } : args, { ...api, env }, context)
       .catch(async (error: unknown) => {
         throw await explained(error, tool.name, path, env, context);
       });

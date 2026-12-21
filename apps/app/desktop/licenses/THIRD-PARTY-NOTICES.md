@@ -102,18 +102,18 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | @discordjs/rest (copied whole) | 2.6.3 | Apache-2.0 | Copyright 2021 Noel Buechler; Copyright 2021 Vlad Frangu; Copyright 2021 Aura Román |
 | @discordjs/util (copied whole) | 1.2.0 | Apache-2.0 | Copyright 2022 Noel Buechler |
 | @discordjs/ws (copied whole) | 1.2.3 | Apache-2.0 | Copyright 2022 Noel Buechler; Copyright 2022 Denis Cristea |
-| @earendil-works/chord (copied whole) | 1.10.0 | MIT | Copyright (c) 2025 Mario Zechner |
-| @earendil-works/pi-agent-core (copied whole) | 1.10.0 | MIT | Copyright (c) 2025 Mario Zechner |
-| @earendil-works/pi-ai (copied whole) | 1.10.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/chord (copied whole) | 1.11.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-agent-core (copied whole) | 1.11.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-ai (copied whole) | 1.11.0 | MIT | Copyright (c) 2025 Mario Zechner |
 | @earendil-works/pi-claude-code (copied whole) | 0.1.0 | MIT | Copyright (c) 2026 Armin Ronacher |
-| @earendil-works/pi-codemode (copied whole) | 1.10.0 | MIT | Copyright (c) 2025 Mario Zechner |
-| @earendil-works/pi-coding-agent (copied whole) | 1.10.0 | MIT | Copyright (c) 2025 Mario Zechner |
-| @earendil-works/pi-durable (copied whole) | 1.10.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-codemode (copied whole) | 1.11.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-coding-agent (copied whole) | 1.11.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-durable (copied whole) | 1.11.0 | MIT | Copyright (c) 2025 Mario Zechner |
 | @earendil-works/pi-images (copied whole) | 0.1.1 | MIT | Copyright (c) 2026 Earendil Inc. |
-| @earendil-works/pi-mcp (copied whole) | 1.10.0 | MIT | Copyright (c) 2025 Mario Zechner |
-| @earendil-works/pi-schema (copied whole) | 1.10.0 | MIT | Copyright (c) 2025 Mario Zechner |
-| @earendil-works/pi-telemetry (copied whole) | 1.10.0 | MIT | Copyright (c) 2025 Mario Zechner |
-| @earendil-works/pi-tui (copied whole) | 1.10.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-mcp (copied whole) | 1.11.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-schema (copied whole) | 1.11.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-telemetry (copied whole) | 1.11.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-tui (copied whole) | 1.11.0 | MIT | Copyright (c) 2025 Mario Zechner |
 | @fastify/busboy (copied whole) | 3.2.5 | MIT | Copyright Brian White. All rights reserved.; Copyright (c) 2021-present The Fastify team <https://github.com/fastify/fastify#team> |
 | @ff-labs/fff-bin-darwin-arm64 (darwin-arm64 only) (copied whole) | 0.12.1 | MIT | Not stated |
 | @ff-labs/fff-bin-linux-x64-gnu (linux-x64 only) (copied whole) | 0.12.1 | MIT | Not stated |
@@ -533,7 +533,7 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | mime-types (copied whole) | 3.0.2 | MIT | Copyright (c) 2014 Jonathan Ong <me@jongleberry.com>; Copyright (c) 2015 Douglas Christopher Wilson <doug@somethingdoug.com> |
 | minimalistic-assert | 1.0.1 | ISC | Copyright 2015 Calvin Metcalf |
 | minimatch (copied whole) | 11.0.10 | BlueOak-1.0.0 | Copyright (c) Isaac Z. Schlueter |
-| minimatch (copied whole) | 11.0.9 | BlueOak-1.0.0 | Copyright (c) Isaac Z. Schlueter |
+| minimatch (copied whole) | 11.0.13 | BlueOak-1.0.0 | Copyright (c) Isaac Z. Schlueter |
 | ms (copied whole) | 2.1.3 | MIT | Copyright (c) 2020 Vercel, Inc. |
 | nanostores (copied whole) | 1.5.5 | MIT | Copyright 2020 Andrey Sitnik <andrey@sitnik.es>; COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER |
 | negotiator (copied whole) | 1.1.0 | MIT | Copyright (c) 2012-2014 Federico Romero; Copyright (c) 2012-2014 Isaac Z. Schlueter; Copyright (c) 2014-2015 Douglas Christopher Wilson |
@@ -3390,7 +3390,7 @@ Apache License
    limitations under the License.
 ~~~~
 
-### @earendil-works/chord 1.10.0, @earendil-works/pi-agent-core 1.10.0, @earendil-works/pi-ai 1.10.0, @earendil-works/pi-codemode 1.10.0, @earendil-works/pi-coding-agent 1.10.0, @earendil-works/pi-durable 1.10.0, @earendil-works/pi-mcp 1.10.0, @earendil-works/pi-schema 1.10.0, @earendil-works/pi-telemetry 1.10.0, @earendil-works/pi-tui 1.10.0
+### @earendil-works/chord 1.11.0, @earendil-works/pi-agent-core 1.11.0, @earendil-works/pi-ai 1.11.0, @earendil-works/pi-codemode 1.11.0, @earendil-works/pi-coding-agent 1.11.0, @earendil-works/pi-durable 1.11.0, @earendil-works/pi-mcp 1.11.0, @earendil-works/pi-schema 1.11.0, @earendil-works/pi-telemetry 1.11.0, @earendil-works/pi-tui 1.11.0
 
 Pi-MIT.txt:
 
@@ -14311,7 +14311,7 @@ OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 ~~~~
 
-### minimatch 11.0.10, minimatch 11.0.9
+### minimatch 11.0.10, minimatch 11.0.13
 
 LICENSE.md:
 

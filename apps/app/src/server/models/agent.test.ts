@@ -17,14 +17,13 @@ import { estimateActiveContext, modelOption, parseAgentSettings, readAgentStatus
 
 it('uses registered model capabilities rather than inventing thinking levels', () => {
   const provider = openaiProvider();
-  const plain = provider.getModels().find((model) => model.id === 'gpt-4.1');
-  const reasoning = provider.getModels().find((model) => model.id === 'gpt-5');
+  const reasoning = provider.getModels().find((model) => model.id === 'gpt-6-astra');
 
-  if (!plain || !reasoning) throw new Error('Missing pinned catalog fixture.');
+  if (!reasoning) throw new Error('Missing pinned catalog fixture.');
 
-  expect(modelOption(plain).thinkingLevels).toEqual(['off']);
-  expect(modelOption(plain).contextWindow).toBe(1_047_576);
-  expect(modelOption(reasoning).thinkingLevels).toEqual(['minimal', 'low', 'medium', 'high']);
+  expect(modelOption({ ...reasoning, reasoning: false }).thinkingLevels).toEqual(['off']);
+  expect(modelOption(reasoning).contextWindow).toBe(272_000);
+  expect(modelOption(reasoning).thinkingLevels).toEqual(['low', 'medium', 'high', 'xhigh', 'max']);
 });
 
 it('validates untrusted settings without defaulting malformed values', () => {
@@ -148,7 +147,7 @@ const reply = (total: number, stopReason: 'stop' | 'aborted' = 'stop') => ({
   content: [{ type: 'text' as const, text: 'done' }],
   api: 'openai-responses' as const,
   provider: 'openai',
-  model: 'gpt-5',
+  model: 'gpt-6-astra',
   usage: usage(total),
   stopReason,
   timestamp: 2,

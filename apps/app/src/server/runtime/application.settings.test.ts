@@ -30,7 +30,7 @@ const scriptedRuntime = () => {
   return {
     createRuntime: async () =>
       Object.assign(models, { registerNativeProvider: models.setProvider.bind(models) }),
-    readGlobalSettings: () => ({ defaultProvider: 'openai', defaultModel: 'gpt-4.1' }),
+    readGlobalSettings: () => ({ defaultProvider: 'openai', defaultModel: 'gpt-6-luna' }),
   };
 };
 
@@ -209,7 +209,7 @@ it('initializes a new reasoning-only model with its first supported thinking lev
   const app = await openApplication({
     config: loadConfig({
       JIRA_WORKSPACE: tmpdir(),
-      VISOR_MODEL: 'gpt-5',
+      VISOR_MODEL: 'gpt-6-astra',
     }),
     storage: new MemoryStorage(),
     modelOptions: scriptedRuntime(),
@@ -220,16 +220,16 @@ it('initializes a new reasoning-only model with its first supported thinking lev
   const ticket = await app.jira.createTicket(ticketInput);
   const view = await untilWaiting(app);
 
-  expect(requests).toEqual([{ model: 'gpt-5', thinking: 'minimal' }]);
-  expect(view.agent.thinkingLevel).toBe('minimal');
-  expect(view.agent.model.thinkingLevels).toEqual(['minimal', 'low', 'medium', 'high']);
+  expect(requests).toEqual([{ model: 'gpt-6-astra', thinking: 'low' }]);
+  expect(view.agent.thinkingLevel).toBe('low');
+  expect(view.agent.model.thinkingLevels).toEqual(['low', 'medium', 'high', 'xhigh', 'max']);
   expect(view.agent.model.thinkingLevels).toContain(view.agent.thinkingLevel);
 
   const conversation = await conversationFor(app);
 
   expect(
     (await app.harness.snapshot(AgentDoc, conversation.id, BACKGROUND_CONTEXT))?.thinkingLevel,
-  ).toBe('minimal');
+  ).toBe('low');
 
   await conversation.configure({ thinkingLevel: 'off' }, BACKGROUND_CONTEXT);
   expect((await app.jira.createTicket(ticketInput)).conversationId).toBe(ticket.conversationId);
@@ -243,7 +243,11 @@ type ApplicationConfig = ReturnType<typeof loadConfig>;
 
 type ModelOptions = ReturnType<typeof scriptedRuntime>;
 
-const liveSettings = { provider: 'openai', modelId: 'gpt-5', thinkingLevel: 'medium' } as const;
+const liveSettings = {
+  provider: 'openai',
+  modelId: 'gpt-6-astra',
+  thinkingLevel: 'medium',
+} as const;
 
 const gatedOpenai = () => {
   const real = openai.openaiProvider();
@@ -299,12 +303,12 @@ const expectPinnedUpdate = async (app: Application, requests: ScriptedRequest[])
   expect(after?.instructions).toEqual(before?.instructions);
 
   expect(choice).toMatchObject({
-    model: { id: 'gpt-5', contextWindow: 400_000 },
+    model: { id: 'gpt-6-astra', contextWindow: 272_000 },
     thinkingLevel: 'medium',
   });
-  expect(requests).toEqual([{ model: 'gpt-4.1', thinking: undefined }]);
+  expect(requests).toEqual([{ model: 'gpt-6-luna', thinking: undefined }]);
   await expect(
-    app.models.updateSettings(ticketInput.key, { ...liveSettings, thinkingLevel: 'max' }),
+    app.models.updateSettings(ticketInput.key, { ...liveSettings, thinkingLevel: 'minimal' }),
   ).rejects.toThrow('does not support');
   await expect(app.models.updateSettings(ticketInput.key, fixtureSettings)).rejects.toThrow(
     'provider',
@@ -326,7 +330,7 @@ const expectNextRequest = async (
   );
   await settleChat(app, ticketInput.key);
   expect(requests).toHaveLength(2);
-  expect(requests[1]).toEqual({ model: 'gpt-5', thinking: 'medium' });
+  expect(requests[1]).toEqual({ model: 'gpt-6-astra', thinking: 'medium' });
 };
 
 const expectReopenedSettings = async (config: ApplicationConfig, modelOptions: ModelOptions) => {
@@ -334,7 +338,7 @@ const expectReopenedSettings = async (config: ApplicationConfig, modelOptions: M
 
   cleanups.push(() => reopened.close());
   expect((await reopened.conversations.snapshot(ticketInput.key)).agent).toMatchObject({
-    model: { id: 'gpt-5' },
+    model: { id: 'gpt-6-astra' },
     thinkingLevel: 'medium',
   });
 
@@ -357,7 +361,7 @@ const expectWithoutWorkspace = async (config: ApplicationConfig, modelOptions: M
   );
   await expect(
     withoutWorkspace.models.updateSettings(ticketInput.key, liveSettings),
-  ).resolves.toMatchObject({ model: { id: 'gpt-5' }, thinkingLevel: 'medium' });
+  ).resolves.toMatchObject({ model: { id: 'gpt-6-astra' }, thinkingLevel: 'medium' });
   expect(
     await withoutWorkspace.harness.snapshot(AgentDoc, executionConversation.id, BACKGROUND_CONTEXT),
   ).toMatchObject({ instructions: 'Execution configuration' });
@@ -375,7 +379,7 @@ it('pins an in-flight request while applying supported live settings to the next
 
   const config = loadConfig({
     JIRA_WORKSPACE: tmpdir(),
-    VISOR_MODEL: 'gpt-4.1',
+    VISOR_MODEL: 'gpt-6-luna',
     VISOR_DATABASE: join(directory, 'state.sqlite'),
   });
 
@@ -424,7 +428,7 @@ const expectPersistedSettings = async (
 
   const persisted = await reopened.conversations.snapshot(ticketInput.key);
 
-  expect(persisted.agent).toMatchObject({ model: { id: 'gpt-5' }, thinkingLevel: 'high' });
+  expect(persisted.agent).toMatchObject({ model: { id: 'gpt-6-astra' }, thinkingLevel: 'high' });
   expect(persisted.ticket.status).toBe(status);
 };
 
@@ -454,7 +458,7 @@ it('persists model and thinking changes after Stop without executing another req
 
   const config = loadConfig({
     JIRA_WORKSPACE: tmpdir(),
-    VISOR_MODEL: 'gpt-4.1',
+    VISOR_MODEL: 'gpt-6-luna',
     VISOR_DATABASE: join(directory, 'state.sqlite'),
   });
 
@@ -463,13 +467,13 @@ it('persists model and thinking changes after Stop without executing another req
   const before = await app.conversations.snapshot(ticketInput.key);
   const inspection = await app.harness.inspect(BACKGROUND_CONTEXT);
 
-  const settings = { provider: 'openai', modelId: 'gpt-5', thinkingLevel: 'high' } as const;
+  const settings = { provider: 'openai', modelId: 'gpt-6-astra', thinkingLevel: 'high' } as const;
   const changed = await app.models.updateSettings(ticketInput.key, settings);
 
   const after = await app.conversations.snapshot(ticketInput.key);
 
-  expect(changed).toMatchObject({ model: { id: 'gpt-5' }, thinkingLevel: 'high' });
-  expect(after.agent).toMatchObject({ model: { id: 'gpt-5' }, thinkingLevel: 'high' });
+  expect(changed).toMatchObject({ model: { id: 'gpt-6-astra' }, thinkingLevel: 'high' });
+  expect(after.agent).toMatchObject({ model: { id: 'gpt-6-astra' }, thinkingLevel: 'high' });
   expect(after.ticket.status).toBe(before.ticket.status);
   expect(after.ticket.results).toEqual(before.ticket.results);
   expect((await app.harness.inspect(BACKGROUND_CONTEXT)).submissions).toEqual(

@@ -51,14 +51,14 @@ const openFastApp = async (env: Record<string, string>) => {
     config: loadConfig({
       JIRA_WORKSPACE: tmpdir(),
       OPENAI_API_KEY: 'not-used-scripted-provider',
-      VISOR_MODEL: 'gpt-5',
+      VISOR_MODEL: 'gpt-6-sol',
       ...env,
     }),
     storage: new MemoryStorage(),
     modelOptions: {
       createRuntime: async () =>
         Object.assign(models, { registerNativeProvider: models.setProvider.bind(models) }),
-      readGlobalSettings: () => ({ defaultProvider: 'openai', defaultModel: 'gpt-5' }),
+      readGlobalSettings: () => ({ defaultProvider: 'openai', defaultModel: 'gpt-6-sol' }),
     },
   });
 
@@ -84,12 +84,12 @@ it('asks OpenAI for its fast tier when Settings start tasks in fast mode', async
 
   const view = await untilWaiting(app);
 
-  expect(payloads).toEqual([{ model: 'gpt-5', service_tier: 'priority' }]);
-  expect(view.agent).toMatchObject({ fast: true, model: { id: 'gpt-5', fast: true } });
+  expect(payloads).toEqual([{ model: 'gpt-6-sol', service_tier: 'priority' }]);
+  expect(view.agent).toMatchObject({ fast: true, model: { id: 'gpt-6-sol', fast: true } });
 
   const changed = await app.models.updateSettings(ticket.key, {
     provider: 'openai',
-    modelId: 'gpt-5',
+    modelId: 'gpt-6-sol',
     thinkingLevel: view.agent.thinkingLevel,
     fast: false,
   });
@@ -104,6 +104,6 @@ it('leaves requests alone without fast mode', async () => {
 
   const view = await untilWaiting(app);
 
-  expect(payloads).toEqual([{ model: 'gpt-5' }]);
+  expect(payloads).toEqual([{ model: 'gpt-6-sol' }]);
   expect(view.agent).toMatchObject({ fast: false, model: { fast: true } });
 });

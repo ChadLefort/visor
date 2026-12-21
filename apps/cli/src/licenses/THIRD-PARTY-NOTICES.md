@@ -20,14 +20,14 @@ This file lists the third-party software in the `visor` CLI, with the licence te
 | Component | Version | Licence | Copyright |
 | --- | --- | --- | --- |
 | @anthropic-ai/sdk | 0.129.0 | MIT | Copyright 2023 Anthropic, PBC. |
-| @earendil-works/pi-agent-core | 1.10.0 | MIT | Copyright (c) 2025 Mario Zechner |
-| @earendil-works/pi-ai | 1.10.0 | MIT | Copyright (c) 2025 Mario Zechner |
-| @earendil-works/pi-codemode | 1.10.0 | MIT | Copyright (c) 2025 Mario Zechner |
-| @earendil-works/pi-coding-agent | 1.10.0 | MIT | Copyright (c) 2025 Mario Zechner |
-| @earendil-works/pi-mcp | 1.10.0 | MIT | Copyright (c) 2025 Mario Zechner |
-| @earendil-works/pi-schema | 1.10.0 | MIT | Copyright (c) 2025 Mario Zechner |
-| @earendil-works/pi-telemetry | 1.10.0 | MIT | Copyright (c) 2025 Mario Zechner |
-| @earendil-works/pi-tui | 1.10.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-agent-core | 1.11.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-ai | 1.11.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-codemode | 1.11.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-coding-agent | 1.11.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-mcp | 1.11.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-schema | 1.11.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-telemetry | 1.11.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-tui | 1.11.0 | MIT | Copyright (c) 2025 Mario Zechner |
 | @google/genai | 3.6.1 | Apache-2.0 | Not stated |
 | @isaacs/nonrecursive-glob-match | 1.1.0 | BlueOak-1.0.0 | Not stated |
 | @narumitw/pi-tui-kit | 0.80.0 | MIT | Copyright (c) 2026 なるみ |
@@ -87,7 +87,7 @@ This file lists the third-party software in the `visor` CLI, with the licence te
 | lru-cache | 11.6.4 | BlueOak-1.0.0 | Copyright (c) Isaac Z. Schlueter |
 | marked | 18.0.11 | MIT | Copyright (c) 2018+, MarkedJS (https://github.com/markedjs/); Copyright (c) 2011-2018, Christopher Jeffrey (https://github.com/chjj/); Copyright © 2004, John Gruber |
 | marked-cjk-friendly | 0.1.2 | MIT | Copyright (c) 2024 Tatsunori Uchino, and authors and contributors of original packages |
-| minimatch | 11.0.9 | BlueOak-1.0.0 | Copyright (c) Isaac Z. Schlueter |
+| minimatch | 11.0.13 | BlueOak-1.0.0 | Copyright (c) Isaac Z. Schlueter |
 | ms | 2.1.3 | MIT | Copyright (c) 2020 Vercel, Inc. |
 | npm-run-path | 6.0.0 | MIT | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com) |
 | openai | 7.59.0 | Apache-2.0 | Copyright 2026 OpenAI |
@@ -147,7 +147,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-### @earendil-works/pi-agent-core 1.10.0, @earendil-works/pi-ai 1.10.0, @earendil-works/pi-codemode 1.10.0, @earendil-works/pi-coding-agent 1.10.0, @earendil-works/pi-mcp 1.10.0, @earendil-works/pi-schema 1.10.0, @earendil-works/pi-telemetry 1.10.0, @earendil-works/pi-tui 1.10.0
+### @earendil-works/pi-agent-core 1.11.0, @earendil-works/pi-ai 1.11.0, @earendil-works/pi-codemode 1.11.0, @earendil-works/pi-coding-agent 1.11.0, @earendil-works/pi-mcp 1.11.0, @earendil-works/pi-schema 1.11.0, @earendil-works/pi-telemetry 1.11.0, @earendil-works/pi-tui 1.11.0
 
 Pi-MIT.txt:
 
@@ -3571,7 +3571,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-### minimatch 11.0.9
+### minimatch 11.0.13
 
 LICENSE.md:
 

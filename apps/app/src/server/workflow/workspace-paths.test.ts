@@ -27,6 +27,7 @@ test('the executing environment confines normalized tool paths and resolved link
 
   await mkdir(workspace);
   await symlink('/etc', join(workspace, 'escape'));
+  await Bun.write(join(workspace, 'local.txt'), '');
 
   const api = {
     env: new NodeExecutionEnv({ cwd: workspace }),
@@ -49,4 +50,41 @@ test('the executing environment confines normalized tool paths and resolved link
 
   expect(await Bun.file(join(workspace, 'local.txt')).text()).toBe('allowed');
   expect(await Bun.file(join(root, 'scratch.txt')).text()).toBe('allowed');
+});
+
+test('a mention copied into a path reaches the file it names, and a real @ name stays', async () => {
+  const workspace = await mkdtemp(join(tmpdir(), 'pi-mentioned-files-'));
+
+  directories.push(workspace);
+
+  for (const path of ['src/a.ts', 'types/a.ts', '@types/a.ts']) {
+    await Bun.write(join(workspace, path), path);
+  }
+
+  const api = {
+    env: new NodeExecutionEnv({ cwd: workspace }),
+    snapshot: async () => ({ item: { kind: 'coding', workspace } }),
+  } as unknown as ToolExecutionApi;
+
+  const { tools } = createSandboxedCodingTools({ confinement: createConfinement('/memory') });
+
+  const use = (name: string, args: object) =>
+    tools!.find((tool) => tool.name === name)!.execute(args as never, api, BACKGROUND_CONTEXT);
+
+  const text = (path: string) => Bun.file(join(workspace, path)).text();
+
+  expect(JSON.stringify(await use('read', { path: '@src/a.ts' }))).toContain('src/a.ts');
+  expect(JSON.stringify(await use('read', { path: '@types/a.ts' }))).toContain('@types/a.ts');
+
+  await use('edit', { path: '@src/a.ts', edits: [{ oldText: 'src', newText: 'edited' }] });
+  await use('write', { path: '@src/new.ts', content: 'beside it' });
+  await use('write', { path: `@${join(workspace, 'src/whole.ts')}`, content: 'whole path' });
+  await use('write', { path: '@types/new.ts', content: 'scoped' });
+  await use('write', { path: '@scope/new.ts', content: 'new scope' });
+
+  expect(await text('src/a.ts')).toBe('edited/a.ts');
+  expect(await text('src/new.ts')).toBe('beside it');
+  expect(await text('src/whole.ts')).toBe('whole path');
+  expect(await text('@types/new.ts')).toBe('scoped');
+  expect(await text('@scope/new.ts')).toBe('new scope');
 });
