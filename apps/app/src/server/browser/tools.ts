@@ -17,9 +17,9 @@ import { PANE_ADDRESS_CHARS, PANE_TYPE_CHARS } from '~/server/browser/relay/pane
 import { personalSection } from '~/server/chats/capabilities';
 import { DEVICE_BUTTONS, isDeviceScreen, pageScreen } from '~/server/devices/screens';
 import type { DeviceScreens } from '~/server/devices/screens';
+import type { Confinement } from '~/server/files/confinement';
 import { sizedScreenshot } from '~/server/images/screenshot';
 import type { ShownSize } from '~/server/images/screenshot';
-import type { SandboxRule } from '~/server/sandbox/rules';
 import { refuseExtraFields, requireField } from '~/server/tools/action-fields';
 import { textOutput } from '~/server/tools/text-output';
 
@@ -216,7 +216,13 @@ const screenshotScreen = async (
   context: Context,
 ) => {
   if (relay && !isDeviceScreen(screen)) {
-    return relayedScreenshot(relay, { scope, screen: pageOf(screen), path, api, context });
+    return relayedScreenshot(relay, {
+      confinement: scope.confinement,
+      screen: pageOf(screen),
+      path,
+      api,
+      context,
+    });
   }
 
   const { data, result } = isDeviceScreen(screen)
@@ -225,7 +231,7 @@ const screenshotScreen = async (
 
   if (!path || result.isError) return result;
 
-  const saved = await saveScreenshot(path, data, api, context, scope.rules);
+  const saved = await saveScreenshot(path, data, api, context, scope.confinement);
 
   return {
     ...result,
@@ -415,7 +421,7 @@ export type BrowserScopeResolver = (
 
 export const createBrowserTools = (
   resolveScope: BrowserScopeResolver,
-  rules: readonly SandboxRule[],
+  confinement: Confinement,
   devices: () => DeviceScreens,
 ): ToolRegistration[] => {
   const privateValues = new Set<string>();
@@ -426,7 +432,7 @@ export const createBrowserTools = (
 
   const tools: ToolRegistration[] = createScopedBrowserTools(
     {},
-    { privateValues, counter, rules, devices, shown, ...newPageMemory() },
+    { privateValues, counter, confinement, devices, shown, ...newPageMemory() },
   );
 
   // Snapshot handles only work in the scope that observed them; filled secrets stay redacted everywhere.
@@ -447,7 +453,7 @@ export const createBrowserTools = (
       }
 
       const { relay, ...config } = scoped;
-      const state = { privateValues, counter, rules, devices, shown, ...memory };
+      const state = { privateValues, counter, confinement, devices, shown, ...memory };
       const scopedTools: ToolRegistration[] = createScopedBrowserTools(config, state, relay);
 
       const selected = scopedTools.find((candidate) => candidate.name === tool.name);

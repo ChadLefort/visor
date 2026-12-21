@@ -13,7 +13,7 @@ import {
 import type { ArtifactKind } from '@visor/shared/chats/artifacts';
 import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 
-import type { SandboxRule } from '~/server/sandbox/rules';
+import type { Confinement } from '~/server/files/confinement';
 
 import { artifactSource } from './artifact-files';
 import { ArtifactsDoc, ArtifactVersionDoc, readOwner } from './documents';
@@ -55,7 +55,7 @@ const saveVersion = async (
   return summary;
 };
 
-export const createArtifactTool = (rules: readonly SandboxRule[]) =>
+export const createArtifactTool = (confinement: Confinement) =>
   defineTool({
     ...toolRegistration('create_artifact'),
     description:
@@ -75,7 +75,7 @@ export const createArtifactTool = (rules: readonly SandboxRule[]) =>
     }),
     replay: 'safe',
     execute: async (args, api, context) => {
-      const { content, missing } = await artifactSource(args, { api, context, rules });
+      const { content, missing } = await artifactSource(args, { api, context, confinement });
       const bytes = Buffer.byteLength(content);
       const owner = await readOwner(api, api.conversationId, context);
 

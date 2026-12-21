@@ -122,7 +122,6 @@ const scopeOf = (
     privateValues: new Set(),
     counter,
     shown: new Map(),
-    rules: [],
   };
 };
 

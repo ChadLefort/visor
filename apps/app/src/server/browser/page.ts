@@ -12,9 +12,9 @@ import * as z from 'zod/mini';
 import { PanePageRefusalSchema } from '~/server/browser/relay/pane-refusal';
 import type { PanePageRefusal } from '~/server/browser/relay/pane-refusal';
 import { parseScreen } from '~/server/devices/screens';
+import type { Confinement } from '~/server/files/confinement';
 import type { ShownSize } from '~/server/images/screenshot';
 import type { Config } from '~/server/runtime/config';
-import type { SandboxRule } from '~/server/sandbox/rules';
 import { conversationEnvironment } from '~/server/sandbox/tools';
 import type { Vault } from '~/server/vault/bitwarden';
 
@@ -49,7 +49,8 @@ export type OwnedPages = {
 
 export type BrowserConfig = Pick<Config, 'chromeEndpoint'> & {
   workspace?: string;
-  /** A sandboxed conversation's browser stays on the web, since Chrome could read hidden files. */
+  // oxlint-disable-next-line visor/comments -- Chrome runs on the host and reads its files
+  // A sandboxed conversation's browser stays on the web, since Chrome reads files outside its VM.
   sandboxed?: boolean;
   owned?: OwnedPages;
   relayed?: true;
@@ -79,8 +80,6 @@ export type ScopeState = PageMemory & {
   shown: Map<string, ShownSize>;
   privateValues: Set<string>;
   counter: Numbering['counter'];
-  /** What a sandboxed conversation may not change, since screenshots are saved here. */
-  rules: readonly SandboxRule[];
 };
 
 // Big documentation and app pages send several megabytes of accessibility tree.
@@ -729,9 +728,9 @@ export const saveScreenshot = async (
   data: string,
   api: ToolExecutionApi,
   context: Context,
-  rules: readonly SandboxRule[],
+  confinement: Confinement,
 ) => {
-  const env = await conversationEnvironment({ api, context, rules });
+  const env = await conversationEnvironment({ api, context, confinement });
 
   const failed = `Couldn't save the screenshot to ${path}.`;
   const target = await env.absolutePath(path.replace(/^@/, ''), context);

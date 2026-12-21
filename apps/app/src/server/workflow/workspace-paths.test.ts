@@ -7,6 +7,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
 
+import { createConfinement } from '~/server/files/confinement';
 import { createSandboxedCodingTools } from '~/server/sandbox/tools';
 
 const directories: string[] = [];
@@ -32,9 +33,9 @@ test('the executing environment confines normalized tool paths and resolved link
     snapshot: async () => ({ item: { kind: 'coding', workspace } }),
   } as unknown as ToolExecutionApi;
 
-  const write = createSandboxedCodingTools({ rules: [] }).tools!.find(
-    ({ name }) => name === 'write',
-  )!;
+  const write = createSandboxedCodingTools({
+    confinement: createConfinement('/memory'),
+  }).tools!.find(({ name }) => name === 'write')!;
 
   for (const path of ['/etc/pi-test', '@escape/pi-test', 'file:///etc/pi-test']) {
     await expect(

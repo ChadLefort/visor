@@ -8,6 +8,8 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
 
+import { createConfinement } from '~/server/files/confinement';
+
 import { artifactSource } from './artifact-files';
 
 const directories: string[] = [];
@@ -33,18 +35,18 @@ const fixture = async () => {
   await writeFile(join(pages, 'logo.svg'), '<svg/>');
   await writeFile(join(home, 'work', 'wide.jpg'), 'wide jpg');
 
-  const rules = [{ path: profile, access: 'hidden' as const }];
+  const vm = join(home, 'work');
 
-  const options = (item: { sandboxed?: true } = {}) => ({
+  const options = (item: { sandboxed?: true; vm?: string } = {}) => ({
     api: {
       env: new NodeExecutionEnv({ cwd: join(home, 'work') }),
       snapshot: async () => ({ item }),
     } as unknown as ToolExecutionApi,
     context: BACKGROUND_CONTEXT,
-    rules,
+    confinement: createConfinement(join(home, 'memory')),
   });
 
-  return { home, profile, pages, options };
+  return { home, profile, pages, vm, options };
 };
 
 test('publishes a file and embeds the pictures its page names on disk', async () => {
@@ -112,8 +114,8 @@ test('takes content or a path, never both or an empty file', async () => {
   );
 });
 
-test("a sandboxed chat can't publish a hidden file, as the page or a picture in it", async () => {
-  const { profile, pages, options } = await fixture();
+test("a sandboxed chat can't publish a file outside its VM folder, as the page or a picture in it", async () => {
+  const { profile, pages, vm, options } = await fixture();
 
   await symlink(join(profile, 'state.sqlite'), join(pages, 'innocent.png'));
   await writeFile(join(pages, 'page.html'), '<img src="innocent.png">');
@@ -121,17 +123,15 @@ test("a sandboxed chat can't publish a hidden file, as the page or a picture in 
   const page = { kind: 'html' as const, path: join(pages, 'page.html') };
   const secret = { kind: 'markdown' as const, path: join(profile, 'state.sqlite') };
 
-  await expect(artifactSource(page, options({ sandboxed: true }))).rejects.toThrow(
-    'private to the app',
-  );
-  await expect(artifactSource(secret, options({ sandboxed: true }))).rejects.toThrow(
-    'private to the app',
+  await expect(artifactSource(page, options({ sandboxed: true, vm }))).rejects.toThrow('VM folder');
+  await expect(artifactSource(secret, options({ sandboxed: true, vm }))).rejects.toThrow(
+    'VM folder',
   );
 
   expect((await artifactSource(page, options())).content).toContain(encoded('secret database'));
 });
 
-test.each([{}, { sandboxed: true as const }])(
+test.each([{}, { sandboxed: true as const, vm: tmpdir() }])(
   'an unreadable image is missing while the HTML and readable images load (%j)',
   async (item) => {
     const { pages, options } = await fixture();

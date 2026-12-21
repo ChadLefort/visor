@@ -12,7 +12,6 @@ import { createDiscordService } from '~/server/discord/service';
 import type { UnattendedAgent } from '~/server/models/unattended-model';
 import type { PlanningActions } from '~/server/planning/actions';
 import type { FeatureContext } from '~/server/runtime/feature-context';
-import type { SandboxRule } from '~/server/sandbox/rules';
 import type { ReadSettings } from '~/server/settings/repository';
 import { expandSkillCommand } from '~/server/skills/catalog';
 import type { Speech } from '~/server/speech/speech';
@@ -26,7 +25,6 @@ export const openDiscord = (
     readSettings: ReadSettings;
     profileAgents: string;
     owner?: OwnerPrincipal;
-    rules: readonly SandboxRule[];
     gateway?: (token: string) => DiscordGateway;
     secrets: SecretRows;
     replyTask: DiscordReplyTask;
@@ -52,8 +50,7 @@ export const openDiscord = (
     // discord.js is about 20 MB of modules, so it loads only once there's a bot to run.
     openGateway:
       dependencies.gateway ??
-      (async (token) =>
-        (await import('~/server/discord/client')).createDiscordClient(token, dependencies.rules)),
+      (async (token) => (await import('~/server/discord/client')).createDiscordClient(token)),
     harness: dependencies.harness,
     root: dependencies.root,
     replyTask: dependencies.replyTask,

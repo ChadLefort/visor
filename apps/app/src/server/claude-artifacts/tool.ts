@@ -7,7 +7,7 @@ import { CLAUDE_ARTIFACT_ID_SOURCE } from '@visor/shared/chats/artifacts';
 import type { ClaudeArtifact } from '@visor/shared/chats/artifacts';
 import { TOOL_NAMES, toolRegistration } from '@visor/shared/tools/tool-catalog';
 
-import type { SandboxRule } from '~/server/sandbox/rules';
+import type { Confinement } from '~/server/files/confinement';
 import { sandboxedConversation } from '~/server/sandbox/tools';
 import { artifactSource } from '~/server/workflow/artifact-files';
 import { readOwnedItem, readOwner } from '~/server/workflow/documents';
@@ -20,7 +20,7 @@ import { recordClaudeArtifact } from './documents';
 const MAX_ARTIFACT_BYTES = 16 * 1024 * 1024;
 
 export type ClaudeArtifactDependencies = {
-  rules: readonly SandboxRule[];
+  confinement: Confinement;
   publish: (input: PublishClaudeArtifactInput) => Promise<ClaudeArtifact>;
   signedIn: () => Promise<boolean>;
 };
@@ -89,7 +89,7 @@ const publishedText = (
     .join(' ');
 };
 
-const claudeArtifactTool = ({ rules, publish }: ClaudeArtifactDependencies) =>
+const claudeArtifactTool = ({ confinement, publish }: ClaudeArtifactDependencies) =>
   defineTool({
     ...toolRegistration('claude_artifact'),
     callers: ['model'],
@@ -113,7 +113,7 @@ const claudeArtifactTool = ({ rules, publish }: ClaudeArtifactDependencies) =>
       const source = hasSource
         ? await artifactSource(
             { kind, content: args.content, path: args.path },
-            { api, context, rules },
+            { api, context, confinement },
           )
         : undefined;
 

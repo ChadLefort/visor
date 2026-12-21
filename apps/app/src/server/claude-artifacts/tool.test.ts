@@ -9,6 +9,7 @@ import { createRegistry, Harness, MemoryStorage } from '@earendil-works/pi-durab
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
 
+import { createConfinement } from '~/server/files/confinement';
 import { durableId } from '~/server/runtime/durable-ids';
 import { ItemDoc, ParentDoc } from '~/server/workflow/documents';
 
@@ -42,7 +43,7 @@ test('publishes from path with embedded HTML images, persists to owner conversat
   let version = 0;
 
   const extension = createClaudeArtifactExtension({
-    rules: [],
+    confinement: createConfinement('/memory'),
     signedIn: async () => true,
     publish: async (input) => {
       calls.push(input);
@@ -119,7 +120,7 @@ test('publishes from path with embedded HTML images, persists to owner conversat
 
 test('reports when an update request publishes a new artifact id instead of updating in place', async () => {
   const extension = createClaudeArtifactExtension({
-    rules: [],
+    confinement: createConfinement('/memory'),
     signedIn: async () => true,
     publish: async ({ title }) => ({
       id: 'xyz',
@@ -179,7 +180,7 @@ test('refuses sandboxed chats and their subagents, and requires source or instru
   let published = 0;
 
   const extension = createClaudeArtifactExtension({
-    rules: [],
+    confinement: createConfinement('/memory'),
     signedIn: async () => true,
     publish: async ({ title }) => {
       published += 1;
@@ -237,7 +238,7 @@ test('shows the prompt hint only for unsandboxed Claude providers when enabled a
     { sandboxed = false, subagent = false }: { sandboxed?: boolean; subagent?: boolean } = {},
   ) => {
     const extension = createClaudeArtifactExtension({
-      rules: [],
+      confinement: createConfinement('/memory'),
       publish: () => Promise.reject(new Error('Rendering the hint never publishes.')),
       signedIn: () => {
         signInChecks += 1;

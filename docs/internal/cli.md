@@ -28,7 +28,7 @@ Setting `VISOR_CLI_PATH` in the backend environment makes `cliExecutable` (`apps
 
 - Must be an absolute path to an existing executable. Invalid values throw with no fallback, PATH search, or `~` expansion.
 - All callers route through `cliExecutable` or `cliBuild`, covering capabilities, providers, deploys, usage, and managed workspaces.
-- `BACKEND_ONLY_ENVIRONMENT` (`apps/app/src/server/processes/environment.ts`) strips `VISOR_CLI_PATH`, `VISOR_CLI_ENTRY`, and `VISOR_CLI_OUT` from chat shells and `visor managed` runs. Sandbox rules let file tools read the binary only (`visorCliRules` in `apps/app/src/server/sandbox/profile.ts`) since the backend runs it unsandboxed.
+- `BACKEND_ONLY_ENVIRONMENT` (`apps/app/src/server/processes/environment.ts`) strips `VISOR_CLI_PATH`, `VISOR_CLI_ENTRY`, and `VISOR_CLI_OUT` from chat shells and `visor managed` runs. Sandboxed chats' file tools can't reach it, since they stop at the VM's folder (`apps/app/src/server/files/confinement.ts`).
 - In container workspaces, commands invoking the CLI with `managed` stay on the host regardless of binary filename.
 - Tests, Playwright, and the demo clear all three variables so they run the checkout CLI or a test fixture. `bun run dev` and the installed app keep them.
 

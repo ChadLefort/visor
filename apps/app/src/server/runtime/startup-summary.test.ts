@@ -14,7 +14,7 @@ test('each step runs from the one before, with its parts beside it and the exec 
         ['listening', 450],
         ['control socket', 505],
       ],
-      parts: { 'login shell': 130, migrations: 2.4, 'sandbox rules': 0.6, 'Pi Durable': 7 },
+      parts: { 'login shell': 130, migrations: 2.4, tools: 0.6, 'Pi Durable': 7 },
       beforeExec: 170,
       logged: false,
     }),
@@ -22,7 +22,7 @@ test('each step runs from the one before, with its parts beside it and the exec 
     total: 675,
     build: '',
     phases:
-      'before exec 170 ms (login shell 130 ms), daemon code 40 ms, backups 15 ms, server bundle 325 ms, profile 35 ms (migrations 2 ms), app 30 ms (sandbox rules 1 ms, Pi Durable 7 ms), listening 5 ms, control socket 55 ms',
+      'before exec 170 ms (login shell 130 ms), daemon code 40 ms, backups 15 ms, server bundle 325 ms, profile 35 ms (migrations 2 ms), app 30 ms (tools 1 ms, Pi Durable 7 ms), listening 5 ms, control socket 55 ms',
   });
 });
 

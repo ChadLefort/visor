@@ -2,13 +2,14 @@ import { int, opt } from '@earendil-works/pi-schema';
 
 import { isDeviceScreen } from '~/server/devices/screens';
 import type { DeviceButton, DeviceScreens, ScreenPoint } from '~/server/devices/screens';
+import type { Confinement } from '~/server/files/confinement';
 import { sizedScreenshot } from '~/server/images/screenshot';
 import { textOutput } from '~/server/tools/text-output';
 
 import { logFailure, output } from './page';
 import type { Scope } from './page';
 
-export type DeviceScope = Scope & { devices: () => DeviceScreens };
+export type DeviceScope = Scope & { devices: () => DeviceScreens; confinement: Confinement };
 
 // Simulators run outside the sandbox, so only a conversation outside it drives them.
 export const devicesOf = ({ devices, config }: DeviceScope) => {

@@ -1,5 +1,6 @@
 import { CronContextSchema } from '@visor/shared/crons/crons';
 import type { CronContext } from '@visor/shared/crons/crons';
+import { contains } from '@visor/shared/profile/paths.node';
 import { parseRequest } from '@visor/shared/responses';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
@@ -190,6 +191,9 @@ const continueChat = async (
     .message(chat, prepared.description, 'followUp', `cron:${cron.id}:${at}`, [], prepared.note);
 };
 
+const workingFolder = ({ project, sandboxed, vm }: StoredCron) =>
+  sandboxed && vm && !(project && contains(vm, project)) ? vm : project;
+
 const startChat = async (
   options: CronChatOptions,
   { cron, chat, at }: Target,
@@ -206,7 +210,7 @@ const startChat = async (
           : cron.name,
       description: prepared.description,
       sendNote: prepared.note,
-      sourceRepo: cron.project,
+      sourceRepo: workingFolder(cron),
       workspaceMode: 'folder',
       origin: 'cron',
       ...(cron.context

@@ -22,7 +22,7 @@ Visor stores all local data in `~/.config/visor/` on macOS and Linux, readable o
 
 Images attach inline to messages; other files save to `uploads/` on attach (10 per message) and delete when the conversation is removed.
 
-Normal conversations run unsandboxed with your user permissions. Crons that run in a VM can't read the profile directory or model sign-ins ([the sandbox](/docs/using/agent-tools/#sandbox)).
+Normal conversations run unsandboxed with your user permissions. Crons that run in a VM reach only the VM's folder, so they can't read the profile directory or model sign-ins ([the sandbox](/docs/using/agent-tools/#sandbox)).
 
 ## Settings in your dotfiles
 
@@ -38,7 +38,7 @@ mv ~/.config/visor/config.json ~/dotfiles/visor/.config/visor/
 cd ~/dotfiles && stow visor
 ```
 
-`config.json` may be a symlink to a file you own that others can't modify (group/world-readable git checkouts are fine). Sandboxed chats can read it but not edit it.
+`config.json` may be a symlink to a file you own that others can't modify (group/world-readable git checkouts are fine). Sandboxed chats can't reach it.
 
 - **Live reload.** Manual edits or `git pull` sync to open pages, wall frames and Home Assistant within seconds without restarting (except settings that require a restart).
 - **Comments preserved.** UI, CLI and menu changes rewrite only modified keys in place through the symlink, keeping your comments and formatting.

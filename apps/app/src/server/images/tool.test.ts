@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
 
-import { sandboxRules } from '~/server/sandbox/rules';
+import { createConfinement } from '~/server/files/confinement';
 import { ownPiDirectory } from '~/server/setup/pi-directory.fixture';
 
 import { requestImage } from './codex';
@@ -187,7 +187,7 @@ test('saves the original and hands the model the image and where it is', async (
 
   const extension = createImageExtension({
     directory,
-    rules: [],
+    confinement: createConfinement('/memory'),
     send: (_url, init) => {
       sent.push(init);
 
@@ -216,21 +216,21 @@ test('saves the original and hands the model the image and where it is', async (
   ]);
 });
 
-test('a sandboxed chat can never send a hidden file as a reference, even through a link', async () => {
+test('a sandboxed chat never sends a file outside its VM folder as a reference, even through a link', async () => {
   const home = await mkdtemp(join(tmpdir(), 'pi-images-'));
-  const profile = join(home, '.config', 'visor');
+  const vm = join(home, 'vm');
 
   directories.push(home);
-  await mkdir(join(profile, 'chats'), { recursive: true });
-  await writeFile(join(profile, 'state.sqlite'), 'secret database');
-  await symlink(join(profile, 'state.sqlite'), join(home, 'innocent.png'));
+  await mkdir(vm, { recursive: true });
+  await writeFile(join(home, 'secret.png'), 'secret picture');
+  await symlink(join(home, 'secret.png'), join(vm, 'innocent.png'));
   await signIn(Date.now() + 3_600_000);
 
   const sent: RequestInit[] = [];
 
   const extension = createImageExtension({
     directory: join(home, 'images'),
-    rules: sandboxRules({ profile, home, platform: process.platform, agentDir: home }),
+    confinement: createConfinement('/memory'),
     send: (_url, init) => {
       sent.push(init);
 
@@ -240,17 +240,17 @@ test('a sandboxed chat can never send a hidden file as a reference, even through
 
   const tool = extension.tools?.find((candidate) => candidate.name === 'generate_image');
 
-  const apiFor = (item: { sandboxed?: true }) =>
+  const apiFor = (item: { sandboxed?: true; vm?: string }) =>
     ({
       conversationId: 'c1',
-      env: new NodeExecutionEnv({ cwd: home }),
+      env: new NodeExecutionEnv({ cwd: vm }),
       snapshot: async () => ({ item }),
     }) as never;
 
-  const call = (item: { sandboxed?: true }) =>
+  const call = (item: { sandboxed?: true; vm?: string }) =>
     tool?.execute({ prompt: 'A mock', images: ['innocent.png'] }, apiFor(item), BACKGROUND_CONTEXT);
 
-  await expect(call({ sandboxed: true })).rejects.toThrow('private to the app');
+  await expect(call({ sandboxed: true, vm })).rejects.toThrow('VM folder');
   expect(sent).toHaveLength(0);
 
   await call({});
@@ -261,7 +261,7 @@ test('points the model at the image tool only while it is enabled and a sign-in 
   const render = (enabled: boolean) => {
     const images = createImageExtension({
       directory: tmpdir(),
-      rules: [],
+      confinement: createConfinement('/memory'),
       send: () => Promise.reject(new Error('Rendering the hint never asks ChatGPT.')),
     });
 

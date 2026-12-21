@@ -11,6 +11,7 @@ import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { ONE_DARK } from '@visor/shared/appearance/themes';
 import { MERMAID_SCRIPT_PATH } from '@visor/shared/chats/artifacts';
 
+import { createConfinement } from '~/server/files/confinement';
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 
@@ -171,7 +172,7 @@ test('a conversation keeps any number of artifacts and every version of each', a
 
   if (!owner) throw new Error('The ticket is missing.');
 
-  const tool = createArtifactTool([]);
+  const tool = createArtifactTool(createConfinement('/memory'));
 
   const api = {
     conversationId: owner,

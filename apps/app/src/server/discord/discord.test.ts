@@ -80,7 +80,7 @@ const fakeGateway = (
       channel,
       text,
       ...(buttons?.length ? { buttons } : {}),
-      ...(files?.length ? { files } : {}),
+      ...(files?.paths.length ? { files: files.paths } : {}),
     });
   },
   reply: async (channel, message, text) => {

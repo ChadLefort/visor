@@ -43,6 +43,7 @@ import { createDiscordExtension } from '~/server/discord/extension';
 import type { DiscordReplyTask } from '~/server/discord/reply-task';
 import { createRunStatsExtension, ownToolNames } from '~/server/error-reports/run-stats';
 import type { RunStats } from '~/server/error-reports/run-stats';
+import type { Confinement } from '~/server/files/confinement';
 import type { GoogleConfigStore } from '~/server/google/config';
 import type { GwsRunner } from '~/server/google/gws';
 import { createGoogleExtension } from '~/server/google/tools';
@@ -82,7 +83,6 @@ import { toolOrderExtension } from '~/server/runtime/tool-order';
 import { toolSearchExtension } from '~/server/runtime/tool-search';
 import { enabledTools, installExtensions } from '~/server/runtime/tool-settings';
 import type { NativeToolsGate } from '~/server/sandbox/native-tools';
-import type { SandboxRule } from '~/server/sandbox/rules';
 import { createSandboxedCodingTools } from '~/server/sandbox/tools';
 import type { Scripts } from '~/server/scripts/scripts';
 import { createScriptsExtension } from '~/server/scripts/tool';
@@ -115,7 +115,7 @@ type ExtensionDependencies = {
   connectedTabs: () => ConnectedTabControl;
   deviceScreens: () => DeviceScreens;
   config: Config;
-  rules: readonly SandboxRule[];
+  confinement: Confinement;
   discordConnected: () => boolean;
   fast: FastMode;
   nativeTools: NativeToolsGate;
@@ -180,7 +180,7 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies, handOff: H
       checklistTool,
       nothingToAddTool,
       tidyUpTool,
-      createArtifactTool(dependencies.rules),
+      createArtifactTool(dependencies.confinement),
       linkTool,
       handOff.local,
       ...createWorkspaceTools(
@@ -189,7 +189,7 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies, handOff: H
         dependencies.projectDirectories,
         readWorkflows(dependencies.readSettings),
       ),
-      createCommentTool(dependencies.codeFinders, dependencies.rules),
+      createCommentTool(dependencies.codeFinders, dependencies.confinement),
       ...dependencies.orchestration.tools,
       ...dependencies.council.tools,
     ],
@@ -223,18 +223,18 @@ const createServiceExtensions = (dependencies: ExtensionDependencies): Extension
   createVoiceNoteExtension(dependencies.speech),
   createImageExtension({
     directory: generatedImagesDirectory(dependencies.config),
-    rules: dependencies.rules,
+    confinement: dependencies.confinement,
     send: fetch,
   }),
   createClaudeArtifactExtension({
-    rules: dependencies.rules,
+    confinement: dependencies.confinement,
     publish: publishClaudeArtifact,
     signedIn: hasClaudeArtifactLogin,
   }),
 ];
 
 const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffTools) => {
-  const { config, readSettings, desktopBrowsers, panes, codeFinders, rules } = dependencies;
+  const { config, readSettings, desktopBrowsers, panes, codeFinders, confinement } = dependencies;
   const places = { home: homeDirectory(), profile: profilePaths(config.database).root };
 
   const extensions: Extension[] = [
@@ -244,11 +244,11 @@ const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffT
     createProjectInstructionsExtension({
       ...places,
       globalFile: join(places.profile, 'AGENTS.md'),
-      rules,
+      confinement,
       limit: async () => projectInstructionsLimit(await readSettings()),
     }),
     createSandboxedCodingTools({
-      rules,
+      confinement,
       prepareWorkspace: prepareWorkspaceExecution,
       onFileUse: createDirectoryInstructionsNote(places),
     }),
@@ -275,14 +275,14 @@ const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffT
     defineExtension({ name: 'durable.web', tools: createWebTools({ preferences: readSettings }) }),
     defineExtension({
       name: 'durable.code',
-      tools: createCodeTools(codeFinders, rules),
+      tools: createCodeTools(codeFinders, confinement),
     }),
     defineExtension({
       name: 'durable.browser',
       sections: [browserSection, vaultSection],
       tools: createBrowserTools(
         resolveBrowserScope(desktopBrowsers, panes, readSettings, dependencies.vault),
-        rules,
+        confinement,
         dependencies.deviceScreens,
       ),
     }),

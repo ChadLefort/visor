@@ -10,8 +10,7 @@ import { contains } from '@visor/shared/profile/paths.node';
 import { refuseIgnored } from '~/server/code/files/code-access';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import { canonicalPath } from '~/server/files/access';
-import { hiddenBy } from '~/server/sandbox/rules';
-import type { SandboxRule } from '~/server/sandbox/rules';
+import type { Confinement, FileReach } from '~/server/files/confinement';
 import { readOwnedItem } from '~/server/workflow/documents';
 
 const logger = getLogger(['visor', 'instructions']);
@@ -133,22 +132,20 @@ const LEFT_OUT =
 type Reading = Places & {
   limit: () => Promise<number>;
   globalFile: string;
-  rules: readonly SandboxRule[];
+  confinement: Confinement;
 };
 
 const readInstructions = async (
   root: string,
   path: string,
-  sandboxed: boolean,
-  { globalFile, rules }: Reading,
+  reach: FileReach,
+  globalFile: string,
   limit: number,
 ) => {
   try {
     const real = canonicalPath(join(root, path));
 
-    if (real === canonicalPath(globalFile) || (sandboxed && hiddenBy(rules, real))) {
-      return undefined;
-    }
+    if (real === canonicalPath(globalFile) || reach(real)) return undefined;
 
     const text = (await readFile(real, 'utf8')).trim();
 
@@ -166,13 +163,15 @@ const render = async (
   preface: string,
   root: string,
   paths: readonly string[],
-  sandboxed: boolean,
+  reach: FileReach,
   reading: Reading,
 ) => {
   const limit = await reading.limit();
 
   const texts = (
-    await Promise.all(paths.map((path) => readInstructions(root, path, sandboxed, reading, limit)))
+    await Promise.all(
+      paths.map((path) => readInstructions(root, path, reach, reading.globalFile, limit)),
+    )
   ).flatMap((text) => (text ? [text] : []));
 
   // As many as fit, so a deep tree's files can't crowd out the conversation itself.
@@ -186,8 +185,12 @@ const render = async (
   return [preface, ...fitting, ...(fitting.length < texts.length ? [LEFT_OUT] : [])].join('\n\n');
 };
 
-const sandboxedOf = async (read: DocumentReader, input: PromptInput, context: Context) =>
-  (await readOwnedItem(read, input.conversationId, context)).item?.sandboxed === true;
+const reachOf = async (
+  { confinement }: Reading,
+  read: DocumentReader,
+  input: PromptInput,
+  context: Context,
+) => confinement((await readOwnedItem(read, input.conversationId, context)).item);
 
 export const createProjectInstructionsExtension = (reading: Reading) =>
   defineExtension({
@@ -199,9 +202,9 @@ export const createProjectInstructionsExtension = (reading: Reading) =>
 
         if (!root || !files?.length) return undefined;
 
-        const sandboxed = await sandboxedOf(input.read, input, context);
+        const reach = await reachOf(reading, input.read, input, context);
 
-        return render(PROJECT_PREFACE, root, files, sandboxed, reading);
+        return render(PROJECT_PREFACE, root, files, reach, reading);
       }),
       section('folder_instructions', async (input, context) => {
         const directory = input.env?.cwd;
@@ -214,9 +217,9 @@ export const createProjectInstructionsExtension = (reading: Reading) =>
 
         if (!nested.length) return DIRECTORY_WAITING;
 
-        const sandboxed = await sandboxedOf(input.read, input, context);
+        const reach = await reachOf(reading, input.read, input, context);
 
-        return render(DIRECTORY_PREFACE, root, nested, sandboxed, reading);
+        return render(DIRECTORY_PREFACE, root, nested, reach, reading);
       }),
     ],
   });

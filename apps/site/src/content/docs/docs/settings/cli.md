@@ -121,7 +121,7 @@ export VISOR_CLI_PATH="$HOME/bin/visor"
 
 - **Path rules.** Must be an absolute path to an executable file (use `$HOME`, since Visor doesn't expand `~`). Relative paths, directories or missing files error without falling back to the bundled copy or PATH.
 - **Scope.** Visor uses your binary everywhere (`visor managed`, providers, deploys, AI usage) and re-probes `visor capabilities` automatically after rebuilds.
-- **Isolation.** Chat shells don't receive `VISOR_CLI_PATH`, `VISOR_CLI_ENTRY` or `VISOR_CLI_OUT`. Sandboxed chats can read the executable but not modify it.
+- **Isolation.** Chat shells don't receive `VISOR_CLI_PATH`, `VISOR_CLI_ENTRY` or `VISOR_CLI_OUT`. Sandboxed chats can't reach the executable.
 - **Deploy restriction.** Agents can never run `deploy` or `deploy-json` through your `visor`, symlinks to it, PATH copies or source runs via `bun`, `node` or `tsx`. Don't place a renamed copy where agents can run it; trigger deploys from the Deploy tab.
 
 Visor calls `visor capabilities`, `visor managed provider` and `visor skill` on your binary, plus `visor deploy-json` when it offers deploys. Settings, Projects displays the active CLI name, version, path, capabilities and any configuration or version errors.

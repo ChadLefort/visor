@@ -7,6 +7,7 @@ import type { IdleChatWait } from '~/server/chats/read-turn';
 import { turnFinished, turnMessages } from '~/server/chats/turn';
 import type { ChatTurn } from '~/server/chats/turn';
 import { pendingQuestion } from '~/server/chats/turn-end';
+import type { FileReach } from '~/server/files/confinement';
 import { abortTask } from '~/server/runtime/harness';
 import type { Spoken } from '~/server/speech/speech';
 
@@ -48,6 +49,7 @@ type ReplyDependencies = {
   openHome: (chat: string, home: DiscordHome) => Promise<string | undefined>;
   speak: (markdown: string) => Promise<Spoken | undefined>;
   replied: (chat: string, asked: string, sent: string | undefined) => Promise<unknown>;
+  reach: (chat: string) => Promise<FileReach>;
 };
 
 type Part = { text: string; files?: string[]; buttons?: DiscordButton[] } | { voice: string };
@@ -89,12 +91,16 @@ const replyParts = ({ chat, after, voice }: DiscordReplyInput, turn: ChatTurn): 
 };
 
 const postPart = async (
+  { speak, reach }: Pick<ReplyDependencies, 'speak' | 'reach'>,
   discord: DiscordGateway,
-  speak: ReplyDependencies['speak'],
-  channel: string,
+  { chat, channel }: { chat: string; channel: string },
   part: Part,
 ) => {
-  if ('text' in part) return discord.send(channel, part.text, part.buttons ?? [], part.files ?? []);
+  if ('text' in part) {
+    const files = part.files?.length ? { paths: part.files, reach: await reach(chat) } : undefined;
+
+    return discord.send(channel, part.text, part.buttons ?? [], files);
+  }
 
   const note = await speak(part.voice).catch(
     () =>
@@ -183,7 +189,7 @@ const finish = async (
 };
 
 const postNext = async (
-  { gateway, openHome, speak, replied }: ReplyDependencies,
+  { gateway, openHome, speak, replied, reach }: ReplyDependencies,
   input: DiscordReplyInput,
   progress: ReplyPost,
   runtime: Runtime,
@@ -207,7 +213,7 @@ const postNext = async (
 
     if (!channel) throw new Error('Discord could not open the reply’s channel.');
 
-    await postPart(discord, speak, channel, part);
+    await postPart({ speak, reach }, discord, { chat, channel }, part);
   } catch (error) {
     if (runtime.signal.aborted) throw error;
 

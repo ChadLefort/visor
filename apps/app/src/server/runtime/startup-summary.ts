@@ -5,7 +5,6 @@ export type Part =
   | 'login shell'
   | 'migrations'
   | 'services'
-  | 'sandbox rules'
   | 'tools'
   | 'Pi Durable'
   | 'chat setup'
@@ -23,17 +22,7 @@ export type Part =
 const PARTS_OF: Partial<Record<Step | 'before exec' | 'process start', Part[]>> = {
   'before exec': ['login shell'],
   profile: ['migrations'],
-  app: [
-    'services',
-    'sandbox rules',
-    'tools',
-    'Pi Durable',
-    'chat setup',
-    'projects',
-    'link',
-    'revive',
-    'api',
-  ],
+  app: ['services', 'tools', 'Pi Durable', 'chat setup', 'projects', 'link', 'revive', 'api'],
   'control socket': ['owner check', 'sharing', 'control files'],
 };
 

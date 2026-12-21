@@ -20,7 +20,6 @@ import {
 import type { ButtonInteraction, Message } from 'discord.js';
 import * as z from 'zod';
 
-import type { SandboxRule } from '~/server/sandbox/rules';
 import type { Spoken } from '~/server/speech/speech';
 
 import { attachable, MAX_FILE_BYTES } from './attachments';
@@ -267,10 +266,7 @@ const openThread = async (client: Client, channelId: string, name: string, messa
   return (await channel.threads.create({ name })).id;
 };
 
-export const createDiscordClient = (
-  token: string,
-  rules: readonly SandboxRule[] = [],
-): DiscordGateway => {
+export const createDiscordClient = (token: string): DiscordGateway => {
   const client = new Client({
     intents: [
       GatewayIntentBits.Guilds,
@@ -289,8 +285,14 @@ export const createDiscordClient = (
 
       return (owner instanceof Team ? owner.ownerId : owner?.id) ?? undefined;
     },
-    send: async (channelId, text, buttons = [], paths = []) =>
-      send(client, channelId, text, buttons, await attachable(paths, rules)),
+    send: async (channelId, text, buttons = [], files) =>
+      send(
+        client,
+        channelId,
+        text,
+        buttons,
+        files ? await attachable(files.paths, files.reach) : [],
+      ),
     sendVoice: (channelId, voice) => sendVoice(client, channelId, voice),
     reply: async (channelId, messageId, text) => {
       await (

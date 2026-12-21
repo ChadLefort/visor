@@ -8,6 +8,7 @@ import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
 import { singleQuote } from '@visor/shared/terminal/shell-quote';
 
+import { createConfinement } from '~/server/files/confinement';
 import { createSandboxedCodingTools } from '~/server/sandbox/tools';
 
 const cleanup: (() => Promise<void>)[] = [];
@@ -49,9 +50,9 @@ const setup = async ({ vm = true, outside = false } = {}) => {
     diagnostic: () => {},
   } as unknown as ToolExecutionApi;
 
-  const bash = createSandboxedCodingTools({ rules: [] }).tools!.find(
-    (tool) => tool.name === 'bash',
-  )!;
+  const bash = createSandboxedCodingTools({
+    confinement: createConfinement('/memory'),
+  }).tools!.find((tool) => tool.name === 'bash')!;
 
   return {
     root,

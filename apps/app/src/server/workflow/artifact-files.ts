@@ -6,10 +6,10 @@ import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import type { ArtifactKind } from '@visor/shared/chats/artifacts';
 import { codeImageType } from '@visor/shared/images/local-images';
 
-import type { SandboxRule } from '~/server/sandbox/rules';
+import type { Confinement } from '~/server/files/confinement';
 import { conversationEnvironment } from '~/server/sandbox/tools';
 
-type Options = { api: ToolExecutionApi; context: Context; rules: readonly SandboxRule[] };
+type Options = { api: ToolExecutionApi; context: Context; confinement: Confinement };
 
 type Source = { kind: ArtifactKind; content?: string; path?: string };
 
@@ -30,8 +30,8 @@ const localImage = (ref: string, directory: string) => {
   }
 };
 
-const dataUrl = async (path: string, type: string, { api, context, rules }: Options) => {
-  const env = await conversationEnvironment({ api, context, rules });
+const dataUrl = async (path: string, type: string, { api, context, confinement }: Options) => {
+  const env = await conversationEnvironment({ api, context, confinement });
   const file = await env.readBinaryFile(path, context);
 
   if (!file.ok) return undefined;
@@ -62,8 +62,8 @@ const embedImages = async (html: string, directory: string, options: Options) =>
   };
 };
 
-const readSource = async (path: string, { api, context, rules }: Options) => {
-  const env = await conversationEnvironment({ api, context, rules });
+const readSource = async (path: string, { api, context, confinement }: Options) => {
+  const env = await conversationEnvironment({ api, context, confinement });
 
   const resolved = await env.absolutePath(path, context);
   const file = resolved.ok ? await env.readTextFile(resolved.value, context) : resolved;

@@ -73,6 +73,8 @@ import type { DiscordService } from '~/server/discord/service';
 import { errorReporter } from '~/server/error-reports/reporter';
 import { createRunStats } from '~/server/error-reports/run-stats';
 import { createErrorReports } from '~/server/error-reports/runtime';
+import { createConfinement } from '~/server/files/confinement';
+import type { Confinement } from '~/server/files/confinement';
 import { readFrameChat } from '~/server/frame/chat';
 import { openFrame } from '~/server/frame/runtime';
 import { createMemoryAvatarRows } from '~/server/git/avatar-rows';
@@ -163,10 +165,8 @@ import { homeDirectory } from '~/server/runtime/home';
 import type { ApplicationLifecycle } from '~/server/runtime/lifecycle';
 import type { ApplicationOptions } from '~/server/runtime/options';
 import { reviveCutOffTasks } from '~/server/runtime/revive';
-import { startupBuild, timeStartup, timeStartupAsync } from '~/server/runtime/startup-timing';
+import { startupBuild, timeStartupAsync } from '~/server/runtime/startup-timing';
 import { createNativeToolsGate } from '~/server/sandbox/native-tools';
-import { profileRules } from '~/server/sandbox/profile';
-import { compileSandboxRules } from '~/server/sandbox/rules';
 import { prepareShellExecution } from '~/server/sandbox/tools';
 import { createProfileScripts } from '~/server/scripts/runtime';
 import { createSectionContext } from '~/server/sections/sections';
@@ -342,6 +342,7 @@ type BackgroundDependencies = {
   local: LocalServices;
   late: LateServices;
   calendarSources: CalendarSourcesReader;
+  confinement: Confinement;
 };
 
 const createStartedChats = (
@@ -436,6 +437,7 @@ const createBackgroundMonitors = (
     readTurn: readChatTurn,
     waitForIdle: idleChatWait(late),
     store: late,
+    confinement: dependencies.confinement,
   });
 
   const { memory, memoryReviewTask } = createMemory(dependencies, agent, readChatTurn, gate);
@@ -534,8 +536,7 @@ const createBackgroundTasks = (dependencies: BackgroundDependencies) => {
 };
 
 const prepareSandbox = (config: ApplicationOptions['config']) => ({
-  // Where each path really is, found once: a link moved later still leaves what it led to covered.
-  rules: timeStartup('sandbox rules', () => compileSandboxRules(profileRules(config))),
+  confinement: createConfinement(profilePaths(config.database).memory),
   nativeTools: createNativeToolsGate(),
 });
 
@@ -608,6 +609,7 @@ const prepareServices = async (
     local,
     late,
     calendarSources: calendars.calendarSources,
+    confinement: sandbox.confinement,
   });
 
   const fast = createFastMode();
@@ -736,7 +738,6 @@ const openConnectors = (
     readSettings,
     profileAgents: profilePaths(options.config.database).agents,
     owner: options.owner,
-    rules: services.sandbox.rules,
     gateway: options.discordGateway,
     secrets: services.secrets,
     replyTask: services.discordReplyTask,

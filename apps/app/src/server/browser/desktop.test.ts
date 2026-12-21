@@ -7,6 +7,7 @@ import { desktopBrowserMarker } from '@visor/shared/browser/browser-marker';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { noDeviceScreens } from '~/server/devices/screens.fixture';
+import { createConfinement } from '~/server/files/confinement';
 import { captureLogs } from '~/server/logging/logging.fixture';
 
 import { createDesktopBrowsers } from './desktop';
@@ -247,7 +248,7 @@ const desktopTools = (browsers: ReturnType<typeof createDesktopBrowsers>, owner:
         open: (url, signal) => browsers.open(owner, url, signal ?? AbortSignal.timeout(5000)),
       },
     }),
-    [],
+    createConfinement('/memory'),
     noDeviceScreens,
   );
 

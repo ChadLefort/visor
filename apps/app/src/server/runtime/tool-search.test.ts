@@ -9,6 +9,7 @@ import { createConnectedTabExtension } from '~/server/browser-extension/tools';
 import { createBrowserTools } from '~/server/browser/tools';
 import { nothingToAddTool } from '~/server/chats/nothing-to-add-tool';
 import { noDeviceScreens } from '~/server/devices/screens.fixture';
+import { createConfinement } from '~/server/files/confinement';
 import { ItemDoc } from '~/server/workflow/documents';
 
 import { toolSearchExtension } from './tool-search';
@@ -26,7 +27,7 @@ const tool = (name: string, description: string, deferred = true) =>
 const extensions = [
   defineExtension({
     name: 'browser',
-    tools: createBrowserTools(async () => ({}), [], noDeviceScreens),
+    tools: createBrowserTools(async () => ({}), createConfinement('/memory'), noDeviceScreens),
   }),
   createConnectedTabExtension(() => {
     throw new Error('No tab is connected in this test.');

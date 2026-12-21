@@ -8,10 +8,9 @@ import { int, obj, opt, str } from '@earendil-works/pi-schema';
 import type { GrepMatch } from '@ff-labs/fff-bun';
 import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 
-import { hiddenBy } from '~/server/sandbox/rules';
-import type { SandboxRule } from '~/server/sandbox/rules';
-import { sandboxedConversation } from '~/server/sandbox/tools';
+import type { Confinement } from '~/server/files/confinement';
 import { textOutput } from '~/server/tools/text-output';
+import { readOwnedItem } from '~/server/workflow/documents';
 
 import type { CodeFinders } from './search/finders';
 
@@ -48,22 +47,26 @@ const formatMatches = (matches: GrepMatch[]) => {
   return [...files].map(([path, lines]) => `${path}\n${lines.join('\n')}`).join('\n\n');
 };
 
-// oxlint-disable-next-line visor/comments
-// FFF searches in the server, outside the sandbox, so it can't see what the sandbox hides on its own.
+// oxlint-disable-next-line visor/comments -- FFF indexes on the host, outside any VM
+// FFF searches in the server, so it finds files outside a sandboxed chat's reach unless told.
 const visibility = async (
-  rules: readonly SandboxRule[],
+  confinement: Confinement,
   directory: string,
   api: ToolExecutionApi,
   context: Context,
-) =>
-  (await sandboxedConversation(api, context))
-    ? (path: string) => !hiddenBy(rules, join(directory, path))
-    : () => true;
+) => {
+  const reach = confinement((await readOwnedItem(api, api.conversationId, context)).item);
+  const refusal = reach(directory);
+
+  if (refusal) throw new Error(refusal);
+
+  return (path: string) => !reach(join(directory, path));
+};
 
 const CONSTRAINTS =
   'Narrow a query with constraints before the text: `*.ts`, `src/`, `!test/` or `git:modified`.';
 
-const findFilesTool = (finders: CodeFinders, rules: readonly SandboxRule[]) =>
+const findFilesTool = (finders: CodeFinders, confinement: Confinement) =>
   defineTool({
     ...toolRegistration('find_files'),
     description: `Fuzzy-find files by path in the current directory; typos are fine. Git-ignored files are skipped and recently changed files rank first. ${CONSTRAINTS}`,
@@ -77,7 +80,7 @@ const findFilesTool = (finders: CodeFinders, rules: readonly SandboxRule[]) =>
 
       const [found, shown] = await Promise.all([
         finders.files(directory, args.query, args.limit ?? 30),
-        visibility(rules, directory, api, context),
+        visibility(confinement, directory, api, context),
       ]);
 
       const files = found.files.filter((file) => shown(file.path));
@@ -117,7 +120,7 @@ const grepReport = (
   return text;
 };
 
-const grepTool = (finders: CodeFinders, rules: readonly SandboxRule[]) =>
+const grepTool = (finders: CodeFinders, confinement: Confinement) =>
   defineTool({
     ...toolRegistration('grep'),
     description: `Search file contents in the current directory. Plain text with smart case by default, or regex or fuzzy mode; a plain search with no matches retries as fuzzy. Search one identifier at a time. ${CONSTRAINTS}`,
@@ -135,7 +138,7 @@ const grepTool = (finders: CodeFinders, rules: readonly SandboxRule[]) =>
 
       const [finder, shown] = await Promise.all([
         finders.finder(directory),
-        visibility(rules, directory, api, context),
+        visibility(confinement, directory, api, context),
       ]);
 
       const mode = args.mode ?? 'plain';
@@ -176,7 +179,7 @@ const grepTool = (finders: CodeFinders, rules: readonly SandboxRule[]) =>
     },
   });
 
-export const createCodeTools = (finders: CodeFinders, rules: readonly SandboxRule[]) => [
-  findFilesTool(finders, rules),
-  grepTool(finders, rules),
+export const createCodeTools = (finders: CodeFinders, confinement: Confinement) => [
+  findFilesTool(finders, confinement),
+  grepTool(finders, confinement),
 ];

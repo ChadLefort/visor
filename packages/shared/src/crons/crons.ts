@@ -163,11 +163,6 @@ const CRON_FIELDS = {
   scriptTimeoutMinutes: z.optional(z.int().check(z.gte(1), z.lte(MAX_SCRIPT_TIMEOUT_MINUTES))),
   model: z.optional(AgentSettingsSchema),
   fast: z.optional(z.boolean()),
-  /**
-   * Each run's chat works in the sandbox, which hides Visor's secrets from its commands and file
-   * tools: for crons that read email, the web or anything else someone else wrote. Only the owner
-   * turns it off; an agent's cron tools keep it, and a sandboxed chat's crons get it too.
-   */
   sandboxed: z.optional(z.boolean()),
   vm: z.optional(z.string().check(z.startsWith('/'), z.maxLength(4096))),
   context: z.optional(CronContextSchema),

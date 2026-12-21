@@ -79,6 +79,7 @@ const openReplies = async (
     ...chat,
     speak: async () => undefined,
     replied: async (...reply) => replied.push(reply),
+    reach: async () => () => undefined,
   });
 
   registry.install(defineExtension({ name: 'discord', tasks: [task] }));

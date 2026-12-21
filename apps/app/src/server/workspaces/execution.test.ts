@@ -12,6 +12,7 @@ import type { BashExecution } from '@earendil-works/pi-durable/tools';
 import { singleQuote } from '@visor/shared/terminal/shell-quote';
 import { eventually } from '@visor/testing/eventually.fixture';
 
+import { createConfinement } from '~/server/files/confinement';
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 import { createSandboxedCodingTools } from '~/server/sandbox/tools';
@@ -95,7 +96,7 @@ test('bash streams managed exec output, preserves its exit code and quotes JSON 
   const command = 'printf "%s" "quoted \' value $(echo unchanged)"\nprintf second';
 
   const tool = createSandboxedCodingTools({
-    rules: [],
+    confinement: createConfinement('/memory'),
     prepareWorkspace: prepareWorkspaceExecution,
   }).tools!.find((tool) => tool.name === 'bash')!;
 
@@ -210,7 +211,7 @@ test.each([true, false])(
       : 'printf "%s" "sh works"';
 
     const tool = createSandboxedCodingTools({
-      rules: [],
+      confinement: createConfinement('/memory'),
       prepareWorkspace: prepareWorkspaceExecution,
     }).tools!.find((tool) => tool.name === 'bash')!;
 
@@ -306,7 +307,7 @@ test('a stopped container reports exec exit 2 without falling back to the host',
   const { api, printed } = apiFor(workspace, workspace);
 
   const tool = createSandboxedCodingTools({
-    rules: [],
+    confinement: createConfinement('/memory'),
     prepareWorkspace: prepareWorkspaceExecution,
   }).tools!.find((tool) => tool.name === 'bash')!;
 
@@ -330,7 +331,7 @@ test('cancelling bash cancels the managed exec invocation through its existing e
   const { context, cancel } = withCancel(BACKGROUND_CONTEXT);
 
   const tool = createSandboxedCodingTools({
-    rules: [],
+    confinement: createConfinement('/memory'),
     prepareWorkspace: prepareWorkspaceExecution,
   }).tools!.find((tool) => tool.name === 'bash')!;
 

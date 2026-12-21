@@ -13,6 +13,7 @@ import { BrowserRefusal } from '~/server/browser/refusal';
 import { resolveBrowserScope } from '~/server/browser/scope';
 import { createBrowserTools } from '~/server/browser/tools';
 import type { DeviceScreens } from '~/server/devices/screens';
+import { createConfinement } from '~/server/files/confinement';
 import { PaneRefusedError } from '~/server/link/pane';
 import type { Vault } from '~/server/vault/bitwarden';
 import { ItemDoc } from '~/server/workflow/documents';
@@ -59,7 +60,11 @@ const relayedTools = (answer: (call: PaneCall) => unknown) => {
 
   const relay = panes.forChat('7', { url: MAC, name: 'Mac' });
 
-  const tools = createBrowserTools(async () => ({ relay, relayed: true }), [], devices);
+  const tools = createBrowserTools(
+    async () => ({ relay, relayed: true }),
+    createConfinement('/memory'),
+    devices,
+  );
 
   return { tools, calls, asked };
 };
@@ -385,7 +390,7 @@ test("no tool of a chat whose pane is on another computer reaches this computer'
     vault,
   );
 
-  const tools = createBrowserTools(resolver, [], fakeDevices().devices);
+  const tools = createBrowserTools(resolver, createConfinement('/memory'), fakeDevices().devices);
 
   for (const [item, local, refusedHere] of [
     [{ kind: 'chat' }, ['vault logins'], {}],

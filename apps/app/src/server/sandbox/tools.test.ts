@@ -6,12 +6,13 @@ import { join } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
+import { requireTestHome } from '@visor/testing/isolation/isolation';
 
 import { CouncilDoc } from '~/server/council/documents';
+import { createConfinement } from '~/server/files/confinement';
 import { ItemDoc, ParentDoc } from '~/server/workflow/documents';
 import { AgentsDoc } from '~/server/workflow/subagents/documents';
 
-import type { SandboxRule } from './rules';
 import { createSandboxedCodingTools } from './tools';
 
 const directories: string[] = [];
@@ -22,23 +23,26 @@ afterEach(async () => {
   );
 });
 
+const codingTools = () =>
+  createSandboxedCodingTools({ confinement: createConfinement(join(tmpdir(), 'memory')) }).tools ??
+  [];
+
 const setup = async () => {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'file-tools-')));
+  const outside = await realpath(await mkdtemp(join(tmpdir(), 'file-tools-outside-')));
 
-  directories.push(root);
+  directories.push(root, outside);
   await mkdir(join(root, 'src'));
-  await mkdir(join(root, 'secret'));
   await writeFile(join(root, 'notes.md'), 'open note');
-  await writeFile(join(root, 'secret', 'token.txt'), 'secret token');
+  await writeFile(join(outside, 'token.txt'), 'secret token');
 
-  const rules: SandboxRule[] = [{ path: join(root, 'secret'), access: 'hidden' }];
-  const tools = createSandboxedCodingTools({ rules }).tools ?? [];
+  const tools = codingTools();
 
   const failure = async (name: string, args: Record<string, unknown>, sandboxed = true) => {
     const api = {
       env: new NodeExecutionEnv({ cwd: root }),
       conversationId: 'chat',
-      snapshot: async () => ({ item: sandboxed ? { sandboxed: true } : {} }),
+      snapshot: async () => ({ item: sandboxed ? { sandboxed: true, vm: root } : {} }),
     } as unknown as ToolExecutionApi;
 
     try {
@@ -52,7 +56,7 @@ const setup = async () => {
     throw new Error(`${name} succeeded.`);
   };
 
-  return { root, failure };
+  return { root, outside, failure };
 };
 
 const edits = [{ oldText: 'open', newText: 'changed' }];
@@ -91,7 +95,7 @@ test('a directory says it is one and how to list it', async () => {
     expect(await failure('edit', { path: 'src', edits }, sandboxed)).toBe(`src ${listed}`);
   }
 
-  expect(await failure('read', { path: tmpdir() })).toBe(
+  expect(await failure('read', { path: tmpdir() }, false)).toBe(
     `${tmpdir()} is a directory, not a file. ls in bash lists what it holds.`,
   );
 });
@@ -119,29 +123,29 @@ test.skipIf(process.getuid?.() === 0)(
   },
 );
 
-test('a hidden path reads as private whether it exists, and as missing outside the sandbox', async () => {
-  const { root, failure } = await setup();
-  const hidden = "That's private to the app: no conversation can read or change it.";
+test('a path outside the VM folder reads the same whether it exists, and as missing outside the sandbox', async () => {
+  const { root, outside, failure } = await setup();
+  const refused = `This chat works only in its VM folder, ${root}.`;
 
-  for (const path of ['secret/token.txt', 'secret/missing.txt', 'secret', 'secret/nested/x.ts']) {
-    expect(await failure('read', { path })).toBe(hidden);
-    expect(await failure('write', { path, content: 'x' })).toBe(hidden);
-    expect(await failure('edit', { path, edits })).toBe(hidden);
+  for (const name of ['token.txt', 'missing.txt', '.', 'nested/x.ts']) {
+    const path = join(outside, name);
+
+    expect(await failure('read', { path })).toBe(refused);
+    expect(await failure('write', { path, content: 'x' })).toBe(refused);
+    expect(await failure('edit', { path, edits })).toBe(refused);
   }
 
-  expect(await failure('read', { path: 'secret/missing.txt' }, false)).toBe(
-    `secret/missing.txt doesn't exist. Relative paths start from ${root}, and find_files looks for a file there by name.`,
+  const missing = join(outside, 'missing.txt');
+
+  expect(await failure('read', { path: missing }, false)).toBe(
+    `${missing} doesn't exist. Relative paths start from ${root}, and find_files looks for a file there by name.`,
   );
 });
 
 test("no chat writes another program's own files, like Antigravity's runtime, sandboxed or not", async () => {
-  const root = await realpath(await mkdtemp(join(tmpdir(), 'file-tools-')));
-  const runtime = join(root, 'agy-acp');
-
-  directories.push(root);
-
-  const rules: SandboxRule[] = [{ path: runtime, access: 'read', owned: true }];
-  const tools = createSandboxedCodingTools({ rules }).tools ?? [];
+  const home = requireTestHome();
+  const runtime = join(home, '.local', 'opt', 'agy-acp');
+  const tools = codingTools();
 
   const write = (sandboxed: boolean) =>
     tools
@@ -149,9 +153,9 @@ test("no chat writes another program's own files, like Antigravity's runtime, sa
       ?.execute(
         { path: join(runtime, 'agy_acp_server.par'), content: 'x' } as never,
         {
-          env: new NodeExecutionEnv({ cwd: root }),
+          env: new NodeExecutionEnv({ cwd: home }),
           conversationId: 'chat',
-          snapshot: async () => ({ item: sandboxed ? { sandboxed: true } : {} }),
+          snapshot: async () => ({ item: sandboxed ? { sandboxed: true, vm: home } : {} }),
         } as unknown as ToolExecutionApi,
         BACKGROUND_CONTEXT,
       )
@@ -160,36 +164,18 @@ test("no chat writes another program's own files, like Antigravity's runtime, sa
         (error: unknown) => (error instanceof Error ? error.message : String(error)),
       );
 
-  expect(await write(false)).toBe(
-    "That's Antigravity's own runtime or sign-in, which Google's terms keep other software from changing.",
-  );
-  expect(await write(true)).not.toBe('written');
-});
+  const refused =
+    "That's Antigravity's own runtime or sign-in, which Google's terms keep other software from changing.";
 
-test('a memory review reads files and writes none', async () => {
-  const { root } = await setup();
-  const tools = createSandboxedCodingTools({ rules: [] }).tools ?? [];
+  expect(await write(false)).toBe(refused);
+  expect(await write(true)).toBe(refused);
 
-  const api = {
-    env: new NodeExecutionEnv({ cwd: root }),
-    conversationId: 'chat',
-    snapshot: async () => ({ item: { sandboxed: true, readOnly: [] } }),
-  } as unknown as ToolExecutionApi;
-
-  const run = (name: string, args: Record<string, unknown>) =>
-    tools.find((tool) => tool.name === name)?.execute(args as never, api, BACKGROUND_CONTEXT);
-
-  const refused = 'A memory review only reads. Report what you found in your reply.';
-
-  await expect(run('read', { path: 'notes.md' })).resolves.toBeDefined();
-  await expect(run('write', { path: 'notes.md', content: 'x' })).rejects.toThrow(refused);
-  await expect(run('edit', { path: 'notes.md', edits })).rejects.toThrow(refused);
-  expect(await Bun.file(join(root, 'notes.md')).text()).toBe('open note');
+  expect(await Bun.file(join(runtime, 'agy_acp_server.par')).exists()).toBe(false);
 });
 
 test("a council's worker writes only in its own worktree, not in the conversation's", async () => {
   const { root } = await setup();
-  const tools = createSandboxedCodingTools({ rules: [] }).tools ?? [];
+  const tools = codingTools();
   const primary = '/visor-council-primary';
   const worktree = '/visor-council-worker';
 

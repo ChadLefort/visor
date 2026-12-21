@@ -9,7 +9,7 @@ import { imageType } from '@visor/shared/images/local-images';
 import { savedImageSentence } from '@visor/shared/images/saved-image';
 import { TOOL_NAMES, toolRegistration } from '@visor/shared/tools/tool-catalog';
 
-import type { SandboxRule } from '~/server/sandbox/rules';
+import type { Confinement } from '~/server/files/confinement';
 import { conversationEnvironment } from '~/server/sandbox/tools';
 
 import { readImageAuth } from './auth';
@@ -27,7 +27,7 @@ const FILE_EXTENSIONS: Record<Format, string> = { png: 'png', jpeg: 'jpg', webp:
 
 export type ImageDependencies = {
   directory: string;
-  rules: readonly SandboxRule[];
+  confinement: Confinement;
   send: Send;
 };
 
@@ -67,14 +67,14 @@ type ToolApi = Parameters<Parameters<typeof defineTool>[0]['execute']>[1];
 
 type Context = Parameters<Parameters<typeof defineTool>[0]['execute']>[2];
 
-type InputOptions = { api: ToolApi; context: Context; rules: readonly SandboxRule[] };
+type InputOptions = { api: ToolApi; context: Context; confinement: Confinement };
 
-const readInput = async (path: string, { api, context, rules }: InputOptions) => {
+const readInput = async (path: string, { api, context, confinement }: InputOptions) => {
   const mimeType = imageType(path);
 
   if (!mimeType) throw new Error(`${path} isn't a PNG, JPEG, WebP or GIF image.`);
 
-  const env = await conversationEnvironment({ api, context, rules });
+  const env = await conversationEnvironment({ api, context, confinement });
 
   const file = await env.readBinaryFile(path, context);
 
@@ -94,7 +94,7 @@ const savedImageText = (path: string, revisedPrompt: string | undefined, shown: 
     .filter(Boolean)
     .join(' ');
 
-const generateImageTool = ({ directory: imagesDirectory, rules, send }: ImageDependencies) =>
+const generateImageTool = ({ directory: imagesDirectory, confinement, send }: ImageDependencies) =>
   defineTool({
     ...toolRegistration('generate_image'),
     // Only on the model's own turn, so a script can't spend the owner's quota in a loop.
@@ -106,7 +106,7 @@ const generateImageTool = ({ directory: imagesDirectory, rules, send }: ImageDep
       const conversationId = String(api.conversationId);
 
       const inputs = await Promise.all(
-        (args.images ?? []).map((path) => readInput(path, { api, context, rules })),
+        (args.images ?? []).map((path) => readInput(path, { api, context, confinement })),
       );
 
       const image = await requestImage({

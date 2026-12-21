@@ -14,6 +14,7 @@ import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { noDeviceScreens } from '~/server/devices/screens.fixture';
+import { createConfinement } from '~/server/files/confinement';
 import type { NewLogin, Vault } from '~/server/vault/bitwarden';
 
 import { CommandTimedOut } from './cdp';
@@ -22,9 +23,8 @@ import { createBrowserTools } from './tools';
 
 const browserTools = (
   config: BrowserConfig,
-  rules: Parameters<typeof createBrowserTools>[1] = [],
   devices: Parameters<typeof createBrowserTools>[2] = noDeviceScreens,
-) => createBrowserTools(async () => config, rules, devices);
+) => createBrowserTools(async () => config, createConfinement('/memory'), devices);
 
 const cleanup: (() => Promise<unknown>)[] = [];
 
@@ -832,7 +832,13 @@ const scopeAndRedactionTests = () => {
     const { state, config } = fakeChrome();
     let workspace = await credentials('ADMIN_PASSWORD="owner-one-private"\n');
     const second = await credentials('ADMIN_PASSWORD="owner-two-private"\n');
-    const tools = createBrowserTools(async () => ({ ...config, workspace }), [], noDeviceScreens);
+
+    const tools = createBrowserTools(
+      async () => ({ ...config, workspace }),
+      createConfinement('/memory'),
+      noDeviceScreens,
+    );
+
     const firstHandle = await snapshot(tools);
 
     workspace = second;
@@ -1247,23 +1253,23 @@ const screenshotTests = () => {
     );
   });
 
-  it('saves the full-size PNG where asked, never where a sandboxed chat may not write', async () => {
+  it('saves the full-size PNG where asked, and a sandboxed chat only in its VM folder', async () => {
     const { config } = fakeChrome();
     const home = await mkdtemp(join(tmpdir(), 'visor-browser-shots-'));
-    const profile = join(home, '.config', 'visor');
+    const vm = join(home, 'vm');
 
     cleanup.push(() => rm(home, { recursive: true, force: true }));
-    await mkdir(profile, { recursive: true });
+    await mkdir(vm, { recursive: true });
 
-    const tools = browserTools(config, [{ path: profile, access: 'hidden' }]);
+    const tools = browserTools(config);
 
-    const apiFor = (item: { sandboxed?: true }) =>
+    const apiFor = (item: { sandboxed?: true; vm?: string }) =>
       ({
         env: new NodeExecutionEnv({ cwd: home }),
         snapshot: async () => ({ item }),
       }) as unknown as ToolExecutionApi;
 
-    const save = (path: string, item: { sandboxed?: true } = {}) =>
+    const save = (path: string, item: { sandboxed?: true; vm?: string } = {}) =>
       invoke(
         tools,
         'screen',
@@ -1277,10 +1283,11 @@ const screenshotTests = () => {
       { type: 'image', mimeType: 'image/png', data: PNG },
     ]);
     expect((await readFile(join(home, 'shots', 'home.png'))).toString('base64')).toBe(PNG);
-    await expect(save(join(profile, 'shot.png'), { sandboxed: true })).rejects.toThrow(
-      'private to the app',
+    await expect(save('shots/sandboxed.png', { sandboxed: true, vm })).rejects.toThrow(
+      `This chat works only in its VM folder, ${vm}.`,
     );
-    await save('shots/sandboxed.png', { sandboxed: true });
+    await save(join(vm, 'shot.png'), { sandboxed: true, vm });
+    expect(await Bun.file(join(vm, 'shot.png')).exists()).toBe(true);
   });
 
   it('shows a page even while a field shows a privately filled value', async () => {
@@ -1341,15 +1348,15 @@ const deviceTests = () => {
         (result) => JSON.parse(textOf(result)) as { screen: string }[],
       );
 
-    expect((await listed(browserTools(config, [], devices))).map((item) => item.screen)).toEqual([
+    expect((await listed(browserTools(config, devices))).map((item) => item.screen)).toEqual([
       'page:page1',
       'device:SIM-1',
     ]);
-    expect((await listed(browserTools({}, [], devices))).map((item) => item.screen)).toEqual([
+    expect((await listed(browserTools({}, devices))).map((item) => item.screen)).toEqual([
       'device:SIM-1',
     ]);
 
-    const sandboxed = browserTools({ ...config, sandboxed: true }, [], devices);
+    const sandboxed = browserTools({ ...config, sandboxed: true }, devices);
 
     expect((await listed(sandboxed)).map((item) => item.screen)).toEqual(['page:page1']);
     await expect(
@@ -1360,7 +1367,7 @@ const deviceTests = () => {
   it('shows a device, then clicks, swipes and types where its screenshot says', async () => {
     const { config } = fakeChrome();
     const { asked, devices } = fakeDevices();
-    const tools = browserTools(config, [], devices);
+    const tools = browserTools(config, devices);
     const screen = 'device:SIM-1';
 
     await expect(invoke(tools, 'screen', { action: 'click', screen, x: 0, y: 0 })).rejects.toThrow(
@@ -1397,7 +1404,7 @@ const deviceTests = () => {
   it('keeps each kind of screen to the tools that work on it', async () => {
     const { config } = fakeChrome();
     const { asked, devices } = fakeDevices();
-    const tools = browserTools(config, [], devices);
+    const tools = browserTools(config, devices);
 
     for (const args of [
       { action: 'snapshot' },

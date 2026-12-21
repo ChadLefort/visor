@@ -1,5 +1,6 @@
 import type { ImageAttachment } from '@visor/shared/images/attachments';
 
+import type { FileReach } from '~/server/files/confinement';
 import type { Spoken } from '~/server/speech/speech';
 
 export type DiscordInbound = {
@@ -47,12 +48,11 @@ export type DiscordHandlers = {
 export type DiscordGateway = {
   start: (handlers: DiscordHandlers) => Promise<string>;
   owner: () => Promise<string | undefined>;
-  /** `files` are local paths; ones that are missing or too big for Discord are left off. */
   send: (
     channelId: string,
     text: string,
     buttons?: DiscordButton[],
-    files?: string[],
+    files?: { paths: string[]; reach: FileReach },
   ) => Promise<void>;
   sendVoice: (channelId: string, voice: Spoken) => Promise<void>;
   reply: (channelId: string, messageId: string, text: string) => Promise<void>;

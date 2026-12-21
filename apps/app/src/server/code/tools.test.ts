@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from 'bun:test';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -7,7 +7,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ToolExecutionApi, ToolRegistration } from '@earendil-works/pi-durable';
 import { compile } from '@earendil-works/pi-schema';
 
-import type { SandboxRule } from '~/server/sandbox/rules';
+import { createConfinement } from '~/server/files/confinement';
 
 import { fakeCodeIndexes } from './search/code-index.fixture';
 import { createCodeFinders } from './search/finders';
@@ -27,15 +27,15 @@ const invoke = async (
   cwd: string,
   name: string,
   args: Record<string, unknown>,
-  rules: SandboxRule[] = [],
+  conversation: { sandboxed?: true; vm?: string } = {},
 ) => {
-  const tools: ToolRegistration[] = createCodeTools(finders, rules);
+  const tools: ToolRegistration[] = createCodeTools(finders, createConfinement('/memory'));
   const tool = tools.find((item) => item.name === name);
 
   const api = {
     env: { cwd },
     conversationId: 'chat',
-    snapshot: async () => ({ item: rules.length ? { sandboxed: true } : {} }),
+    snapshot: async () => ({ item: conversation }),
   } as unknown as ToolExecutionApi;
 
   const result = await tool?.execute(args, api, BACKGROUND_CONTEXT);
@@ -76,7 +76,7 @@ it('shows at most 5 lines of context and says so when asked for more', async () 
   await writeFile(join(root, 'long.ts'), `${lines.join('\n')}\n`);
   Bun.spawnSync(['git', 'init', '-q'], { cwd: root });
 
-  const [, grep] = createCodeTools(finders, []);
+  const [, grep] = createCodeTools(finders, createConfinement('/memory'));
 
   // Pi checks the arguments before the tool runs, so more context must pass that check.
   expect(compile(grep.parameters).check({ query: 'target', context: 12 })).toBe(true);
@@ -106,22 +106,20 @@ it('says when grep stops before searching every file', async () => {
   expect(await invoke(root, 'grep', { query: 'shared' })).not.toContain('Stopped');
 });
 
-it('in a sandboxed chat, leaves out what the sandbox hides, though the directory holds it', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'visor-code-hidden-'));
+it('in a sandboxed chat, searches its VM folder and refuses one outside it', async () => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'visor-code-hidden-')));
+  const vm = { sandboxed: true as const, vm: join(root, 'vm') };
+  const refused = `This chat works only in its VM folder, ${vm.vm}.`;
 
   cleanups.push(root);
 
-  await mkdir(join(root, 'profile'));
-  await writeFile(join(root, 'profile/secrets.ts'), 'export const token = "hidden-token";\n');
-  await writeFile(join(root, 'notes.ts'), 'export const token = "open-token";\n');
+  await mkdir(join(root, 'vm'));
+  await writeFile(join(root, 'secrets.ts'), 'export const token = "hidden-token";\n');
+  await writeFile(join(root, 'vm/notes.ts'), 'export const token = "open-token";\n');
   Bun.spawnSync(['git', 'init', '-q'], { cwd: root });
 
-  const rules: SandboxRule[] = [{ path: join(root, 'profile'), access: 'hidden' }];
-  const grep = await invoke(root, 'grep', { query: 'token' }, rules);
-
-  expect(grep).toContain('open-token');
-  expect(grep).not.toContain('hidden-token');
-  expect(await invoke(root, 'find_files', { query: 'secrets' }, rules)).not.toContain(
-    'profile/secrets.ts',
-  );
+  expect(await invoke(vm.vm, 'grep', { query: 'token' }, vm)).toContain('open-token');
+  await expect(invoke(root, 'grep', { query: 'token' }, vm)).rejects.toThrow(refused);
+  await expect(invoke(root, 'find_files', { query: 'secrets' }, vm)).rejects.toThrow(refused);
+  expect(await invoke(root, 'find_files', { query: 'secrets' })).toContain('secrets.ts');
 });

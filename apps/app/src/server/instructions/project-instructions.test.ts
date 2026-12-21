@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { PromptInput } from '@earendil-works/pi-durable';
 
+import { createConfinement } from '~/server/files/confinement';
 import { ItemDoc } from '~/server/workflow/documents';
 
 import {
@@ -44,11 +45,11 @@ const fixture = async () => {
 
 type Doc = { nested: string[] };
 
-const conversation = (sandboxed = false) => {
+const conversation = (item: { sandboxed?: true; vm?: string } = {}) => {
   const doc: Doc = { nested: [] };
   let commits = 0;
 
-  const snapshot = async (kind: unknown) => (kind === ItemDoc ? { item: { sandboxed } } : doc);
+  const snapshot = async (kind: unknown) => (kind === ItemDoc ? { item } : doc);
 
   const api = {
     conversationId: 'conversation',
@@ -73,13 +74,12 @@ const sections = async (
   f: Awaited<ReturnType<typeof fixture>>,
   chat: ReturnType<typeof conversation>,
   cwd: string,
-  hidden: string[] = [],
   limit = 60_000,
 ) => {
   const extension = createProjectInstructionsExtension({
     ...f.places,
     globalFile: join(f.profile, 'AGENTS.md'),
-    rules: hidden.map((path) => ({ path, access: 'hidden' as const })),
+    confinement: createConfinement(join(f.profile, 'memory')),
     limit: async () => limit,
   });
 
@@ -213,7 +213,7 @@ test("a directory's file joins once a file under it is used, and is written down
   expect(await sections(f, chat, join(f.profile, 'chats'))).toEqual([undefined, undefined]);
 });
 
-test("leaves out the owner's global file, an empty one, and for a sandboxed chat a link to what's hidden", async () => {
+test("leaves out the owner's global file, an empty one, and for a sandboxed chat a link out of its VM folder", async () => {
   const f = await fixture();
   const secret = join(f.home, '.pi', 'agent', 'auth.json');
 
@@ -221,8 +221,14 @@ test("leaves out the owner's global file, an empty one, and for a sandboxed chat
   await write(join(f.profile, 'AGENTS.md'), 'Global rules.');
   await symlink(secret, join(f.repo, 'AGENTS.md'));
 
-  expect((await sections(f, conversation(), f.repo, [secret]))[0]).toContain('SECRET-TOKEN');
-  expect((await sections(f, conversation(true), f.repo, [secret]))[0]).toBeUndefined();
+  const inVm = conversation({ sandboxed: true, vm: f.repo });
+
+  expect((await sections(f, conversation(), f.repo))[0]).toContain('SECRET-TOKEN');
+  expect((await sections(f, inVm, f.repo))[0]).toBeUndefined();
+
+  await rm(join(f.repo, 'AGENTS.md'));
+  await write(join(f.repo, 'AGENTS.md'), 'VM rules.');
+  expect((await sections(f, inVm, f.repo))[0]).toEndWith('VM rules.');
 
   await rm(join(f.repo, 'AGENTS.md'));
   await symlink(join(f.profile, 'AGENTS.md'), join(f.repo, 'AGENTS.md'));
@@ -236,11 +242,9 @@ test("leaves out the owner's global file, an empty one, and for a sandboxed chat
   expect((await sections(f, conversation(), f.repo))[0]).toContain(
     '[Cut here: the file is longer than Visor loads.]',
   );
-  expect((await sections(f, conversation(), f.repo, [], 100_000))[0]).not.toContain('[Cut here');
-  expect((await sections(f, conversation(), f.repo, [], 20_000))[0]).toContain(
+  expect((await sections(f, conversation(), f.repo, 100_000))[0]).not.toContain('[Cut here');
+  expect((await sections(f, conversation(), f.repo, 20_000))[0]).toContain(
     `${'x'.repeat(20_000)}\n\n[Cut here`,
   );
-  expect((await sections(f, conversation(), f.repo, [], 20_000))[0]).not.toContain(
-    'x'.repeat(20_001),
-  );
+  expect((await sections(f, conversation(), f.repo, 20_000))[0]).not.toContain('x'.repeat(20_001));
 });

@@ -5,8 +5,8 @@ import { PaneMissing } from '~/server/browser/desktop';
 import { listedDevices } from '~/server/browser/device-tools';
 import type { DeviceScope } from '~/server/browser/device-tools';
 import { output, safeUrl, saveScreenshot } from '~/server/browser/page';
-import type { Scope } from '~/server/browser/page';
 import { pageScreen } from '~/server/devices/screens';
+import type { Confinement } from '~/server/files/confinement';
 import {
   chatSizedImage,
   decodable,
@@ -78,7 +78,7 @@ const shownImage = async (image: string, mimeType: string, source: string) => {
 };
 
 type Shot = {
-  scope: Scope;
+  confinement: Confinement;
   screen: string;
   path?: string;
   api: ToolExecutionApi;
@@ -87,7 +87,7 @@ type Shot = {
 
 export const relayedScreenshot = async (
   relay: PaneRelay,
-  { scope, screen, path, api, context }: Shot,
+  { confinement, screen, path, api, context }: Shot,
 ) => {
   const { image, mimeType } = await relay
     .run('screenshot', { screen }, context.abortSignal)
@@ -97,7 +97,7 @@ export const relayedScreenshot = async (
 
   if (!path || result.isError) return result;
 
-  const saved = await saveScreenshot(path, image, api, context, scope.rules);
+  const saved = await saveScreenshot(path, image, api, context, confinement);
 
   return {
     ...result,

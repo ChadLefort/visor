@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { sandboxRules } from '~/server/sandbox/rules';
+import { createConfinement } from '~/server/files/confinement';
 
 import { attachable } from './attachments';
 
@@ -15,23 +15,23 @@ afterEach(async () => {
   );
 });
 
-it('never posts a hidden file, even through a link named like an image', async () => {
+it("never posts a file out of the chat's reach, even through a link named like an image", async () => {
   const home = await mkdtemp(join(tmpdir(), 'discord-files-'));
-  const profile = join(home, '.config', 'visor');
+  const vm = join(home, 'vm');
 
   directories.push(home);
-  await mkdir(join(profile, 'chats'), { recursive: true });
+  await mkdir(vm, { recursive: true });
 
-  const secret = join(profile, 'state.sqlite');
-  const shared = join(profile, 'chats', 'chart.png');
-  const link = join(home, 'innocent.png');
+  const secret = join(home, 'state.sqlite');
+  const shared = join(vm, 'chart.png');
+  const link = join(vm, 'innocent.png');
 
   await writeFile(secret, 'secret database');
   await writeFile(shared, 'a chart');
   await symlink(secret, link);
 
-  const rules = sandboxRules({ profile, home, platform: process.platform, agentDir: home });
-  const files = await attachable([secret, link, shared, join(home, 'missing.png')], rules);
+  const reach = createConfinement(join(home, 'memory'))({ sandboxed: true, vm });
+  const files = await attachable([secret, link, shared, join(vm, 'missing.png')], reach);
 
   expect(files).toEqual([{ attachment: Buffer.from('a chart'), name: 'chart.png' }]);
 });

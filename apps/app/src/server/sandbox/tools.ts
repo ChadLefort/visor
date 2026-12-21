@@ -18,39 +18,28 @@ import type { BashExecution } from '@earendil-works/pi-durable/tools';
 import { contains } from '@visor/shared/profile/paths.node';
 import * as z from 'zod/mini';
 
+import { ANTIGRAVITY_OWNED, antigravityOwns } from '~/server/antigravity/owned-files';
 import { councilMemberRule, ownWorktree } from '~/server/council/access';
 import { canonicalPath, FileAccessDenied, fileEnvironment } from '~/server/files/access';
+import type { Confinement } from '~/server/files/confinement';
 import { imageProcessor } from '~/server/images/processor';
 import type { DirectoryInstructionsNote } from '~/server/instructions/project-instructions';
 import { vmExecution } from '~/server/vms/execution';
 import { readOwnedItem } from '~/server/workflow/documents';
 import { keepsToWorktree } from '~/server/workflow/guard';
 
-import { accessTo, ownedPath } from './rules';
-import type { SandboxRule } from './rules';
-
-const PRIVATE = "That's private to the app: no conversation can read or change it.";
-
-// Scripts run outside the sandbox with their secrets, memory is every chat's own notes, and the app
-// loads what Pi's settings name, so all three stay the owner's to write.
-const READ_ONLY =
-  "A sandboxed chat can read the owner's scripts, memory and Pi settings, not change them. Write in this chat's own directory and ask the owner to move it.";
-
-const ANTIGRAVITY =
-  "That's Antigravity's own runtime or sign-in, which Google's terms keep other software from changing.";
-
 const NO_VM =
-  "This chat runs sandboxed, and its commands run only in a VM, which it hasn't been given. Read with read and find_files, or ask the owner to pick a VM for its cron.";
+  "This chat runs sandboxed, and its commands run only in a VM, which it hasn't been given. Ask the owner to pick a VM for its cron.";
 
 type ReadableOptions = {
   api: ToolExecutionApi;
   context: Context;
-  rules: readonly SandboxRule[];
+  confinement: Confinement;
   write?: boolean;
 };
 
 type SandboxOptions = {
-  rules: readonly SandboxRule[];
+  confinement: Confinement;
   prepareWorkspace?: (
     execution: BashExecution,
     api: ShellPreparationApi,
@@ -58,9 +47,6 @@ type SandboxOptions = {
   ) => void | Promise<void>;
   onFileUse?: DirectoryInstructionsNote;
 };
-
-// A memory review reads its project to check entries against it, and changes nothing there.
-const REVIEW_ONLY = 'A memory review only reads. Report what you found in your reply.';
 
 export type ShellPreparationApi = Pick<
   ToolExecutionApi,
@@ -92,7 +78,7 @@ const editDirectory = async (
 export const conversationEnvironment = async ({
   api,
   context,
-  rules,
+  confinement,
   write: writing = false,
 }: ReadableOptions) => {
   const { env } = api;
@@ -100,7 +86,7 @@ export const conversationEnvironment = async ({
   if (!env) throw new Error('This conversation has no file environment.');
 
   const owned = await readOwnedItem(api, api.conversationId, context);
-  const { item } = owned;
+  const reach = confinement(owned.item);
   const directory = await editDirectory(api, owned, context);
   const roots = directory ? [directory, tmpdir(), '/tmp'] : [];
 
@@ -109,17 +95,11 @@ export const conversationEnvironment = async ({
   return fileEnvironment(env, (path, write) => {
     write ||= writing;
 
-    if (item?.sandboxed) {
-      const access = accessTo(rules, path);
+    const refusal = reach(path, write);
 
-      if (access === 'hidden') throw new FileAccessDenied(PRIVATE);
+    if (refusal) throw new FileAccessDenied(refusal);
 
-      if (write && access === 'read') throw new FileAccessDenied(READ_ONLY);
-    }
-
-    if (write && ownedPath(rules, path)) throw new FileAccessDenied(ANTIGRAVITY);
-
-    if (write && item?.readOnly) throw new FileAccessDenied(REVIEW_ONLY);
+    if (write && antigravityOwns(path)) throw new FileAccessDenied(ANTIGRAVITY_OWNED);
 
     if (write && directory && !writableRoots.some((root) => contains(root, path))) {
       throw new FileAccessDenied(`Edits stay in the worktree, ${directory}.`);
@@ -169,10 +149,6 @@ const listing = async (env: Environment, path: string, context: Context) => {
   return `find_files with \`${directory ? `${directory}/` : './'}\` as the query lists what it holds.`;
 };
 
-/**
- * What a model can act on when a file tool fails on its path, in place of the system's errno text.
- * Refusals pass through as they are, so a path the sandbox hides reads the same whether it exists.
- */
 const explained = async (
   error: unknown,
   tool: string,
@@ -210,7 +186,7 @@ const PathArgsSchema = z.object({ path: z.string() });
 
 const guarded = <T extends ToolRegistration>(
   tool: T,
-  { rules, onFileUse }: Pick<SandboxOptions, 'rules' | 'onFileUse'>,
+  { confinement, onFileUse }: Pick<SandboxOptions, 'confinement' | 'onFileUse'>,
 ): T => ({
   ...tool,
   execute: async (args, api, context) => {
@@ -219,7 +195,7 @@ const guarded = <T extends ToolRegistration>(
     const env = await conversationEnvironment({
       api,
       context,
-      rules,
+      confinement,
       write: tool.name === 'write' || tool.name === 'edit',
     });
 
@@ -236,11 +212,11 @@ const guarded = <T extends ToolRegistration>(
 });
 
 export const createSandboxedCodingTools = ({
-  rules,
+  confinement,
   prepareWorkspace,
   onFileUse,
 }: SandboxOptions) => {
-  const options = { rules, onFileUse };
+  const options = { confinement, onFileUse };
 
   return defineExtension({
     name: 'coding-tools',

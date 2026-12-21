@@ -10,8 +10,7 @@ import type { Static } from '@earendil-works/pi-schema';
 import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 
 import type { CodeFinders } from '~/server/code/search/finders';
-import { hiddenBy } from '~/server/sandbox/rules';
-import type { SandboxRule } from '~/server/sandbox/rules';
+import type { Confinement, FileReach } from '~/server/files/confinement';
 import { refuseExtraFields, requireField } from '~/server/tools/action-fields';
 
 import { addAgentComment, addCommentReply, resolveComment } from './code-comments';
@@ -64,14 +63,13 @@ const lastLine = ({ line, endLine = line }: Lines) => {
 
 const requireFileLines = async (
   finders: CodeFinders,
-  rules: readonly SandboxRule[],
+  reach: FileReach,
   directory: string,
   lines: Lines,
-  sandboxed: boolean,
 ) => {
-  if (sandboxed && hiddenBy(rules, join(directory, lines.path))) {
-    throw new Error('That file is not in this directory, or Git ignores it.');
-  }
+  const refusal = reach(join(directory, lines.path));
+
+  if (refusal) throw new Error(refusal);
 
   const file = await finders.read(directory, lines.path);
 
@@ -127,7 +125,7 @@ const replyAction = async ({ args, api, context, owner }: ActionOptions) => {
 
 const createAction = async (
   finders: CodeFinders,
-  rules: readonly SandboxRule[],
+  confinement: Confinement,
   { args, api, context, owner, item }: ActionOptions,
 ) => {
   const lines = {
@@ -138,13 +136,7 @@ const createAction = async (
 
   const comment = requireField(args.text, args.action, 'text');
 
-  await requireFileLines(
-    finders,
-    rules,
-    conversationDirectoryOf(item),
-    lines,
-    item?.sandboxed === true,
-  );
+  await requireFileLines(finders, confinement(item), conversationDirectoryOf(item), lines);
 
   const id = callKey(api);
 
@@ -162,7 +154,7 @@ const createAction = async (
 };
 
 /** None of it touches a file, so stages don't limit it. */
-export const createCommentTool = (finders: CodeFinders, rules: readonly SandboxRule[]) =>
+export const createCommentTool = (finders: CodeFinders, confinement: Confinement) =>
   defineTool({
     ...toolRegistration('comment'),
     description: [
@@ -188,6 +180,6 @@ export const createCommentTool = (finders: CodeFinders, rules: readonly SandboxR
 
       if (args.action === 'reply') return answer(await replyAction(options));
 
-      return answer(await createAction(finders, rules, options));
+      return answer(await createAction(finders, confinement, options));
     },
   });
