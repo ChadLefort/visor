@@ -83,6 +83,7 @@ export const VmField: FC<VmFieldProps> = ({ value, onChange, isDisabled }) => {
 
   return (
     <RadioGroup
+      className="field"
       value={value ?? NONE}
       onChange={(chosen) => onChange(chosen || undefined)}
       isDisabled={isDisabled}
