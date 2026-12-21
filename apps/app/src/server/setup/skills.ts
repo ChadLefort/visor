@@ -12,10 +12,10 @@ import {
   setupSkills,
 } from '@visor/shared/skills/managed-skills.node';
 
+import { capture } from '~/lib/processes/capture';
 import type { CliCapabilitiesReader } from '~/server/cli/capabilities';
 import { cliExecutable } from '~/server/cli/executable';
 import { abbreviateHome } from '~/server/files/paths';
-import { capture } from '~/server/processes/capture';
 import { homeDirectory } from '~/server/runtime/home';
 
 const CLI_SKILL_TIMEOUT_MS = 10_000;

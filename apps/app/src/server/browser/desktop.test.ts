@@ -287,7 +287,7 @@ test('open waits for a browser that starts only once its first pane appears', as
   const reserved = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: () => new Response() });
   const port = reserved.port;
 
-  reserved.stop(true);
+  await reserved.stop(true);
 
   const browsers = createDesktopBrowsers(`http://127.0.0.1:${port}`);
   const tools = desktopTools(browsers, 'item-a');

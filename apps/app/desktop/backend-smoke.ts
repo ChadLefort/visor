@@ -9,7 +9,7 @@ import {
 } from '@visor/shared/build/desktop-runtime';
 
 import { freePort } from '../src/lib/ports.server';
-import { capture } from '../src/server/processes/capture';
+import { capture } from '../src/lib/processes/capture';
 import { appBundle, bundleEnvironment } from '../src/server/runtime/app-bundle';
 import { SYSTEM_PATH } from './identity';
 

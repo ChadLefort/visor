@@ -1,4 +1,4 @@
-import { capture } from '../src/server/processes/capture';
+import { capture } from '../src/lib/processes/capture';
 import { adHocSign } from './codesign';
 import { SYSTEM_PATH } from './identity';
 

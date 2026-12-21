@@ -5,7 +5,7 @@ import { HTTPS_SERVICE, VISOR_SERVICE } from '@visor/shared/sharing/network-name
 import { foundFrom } from '@visor/shared/sharing/sharing-adverts';
 import type { Found } from '@visor/shared/sharing/sharing-adverts';
 
-import { capture } from '~/server/processes/capture';
+import { capture } from '~/lib/processes/capture';
 import { searchPath, which } from '~/server/processes/search-path';
 
 import { avahiFound, browsedNames, lookedUpPairs } from './browse';

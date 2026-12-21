@@ -277,9 +277,9 @@ import {
 import {
   definition,
   EDITING,
+  hostedEditorOwner,
   INSTANCE_SWITCH_LIMIT,
   KEY_GROUPS,
-  hostedEditorOwner,
   keyActions,
   keyLabelOf,
   MAX_CHORDS,

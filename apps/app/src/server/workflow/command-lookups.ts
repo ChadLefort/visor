@@ -1,4 +1,4 @@
-import { capture } from '~/server/processes/capture';
+import { capture } from '~/lib/processes/capture';
 import { captureGit } from '~/server/processes/git';
 import { defaultBranch } from '~/server/workspaces/git-policy';
 

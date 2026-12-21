@@ -1,4 +1,4 @@
-import { capture } from '~/server/processes/capture';
+import { capture } from '~/lib/processes/capture';
 import { searchPath, which } from '~/server/processes/search-path';
 import { homeDirectory } from '~/server/runtime/home';
 

@@ -78,11 +78,7 @@ const readPerFilePatches = async (
   return parts.join('\n');
 };
 
-const readStagedPatch = async (
-  git: Git,
-  env: Record<string, string>,
-  paths: readonly string[],
-) => {
+const readStagedPatch = async (git: Git, env: Record<string, string>, paths: readonly string[]) => {
   const result = await git.run(['diff', ...PATCH, '--cached'], {
     env,
     timeout: READ_TIMEOUT_MS,

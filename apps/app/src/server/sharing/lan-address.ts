@@ -1,6 +1,6 @@
 import type { NetworkInterfaceInfo } from 'node:os';
 
-import { capture } from '~/server/processes/capture';
+import { capture } from '~/lib/processes/capture';
 
 import { isLanAddress } from './rules';
 

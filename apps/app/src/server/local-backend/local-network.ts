@@ -5,8 +5,9 @@ import { getLogger } from '@logtape/logtape';
 import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
 import { isMissing } from '@visor/shared/fs-errors';
 
+import { capture } from '~/lib/processes/capture';
+
 import { BRIEF_CALL_MS, knock, unreachableReason } from '../link/peer-call';
-import { capture } from '../processes/capture';
 import { macGateway } from '../sharing/lan-address';
 import { daemonLaunch, restartLoginAgent, startedByLoginAgent } from './login-agent';
 

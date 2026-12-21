@@ -9,8 +9,8 @@ import { RequestError } from '@visor/shared/responses';
 import { lenient, LooseFlagSchema, LooseTextSchema, parseOrThrow } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
+import { capture } from '~/lib/processes/capture';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
-import { capture } from '~/server/processes/capture';
 import { abortTask } from '~/server/runtime/harness';
 
 import { rememberJiraSource } from './source-links';

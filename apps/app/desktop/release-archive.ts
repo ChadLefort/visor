@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { MAC_APP } from '@visor/shared/build/desktop-runtime';
 import { isMissing } from '@visor/shared/fs-errors';
 
-import { capture } from '../src/server/processes/capture';
+import { capture } from '../src/lib/processes/capture';
 import { SYSTEM_PATH } from './identity';
 import { allowedResourceLink, allowedResourcePath } from './resources';
 

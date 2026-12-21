@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 
-import { capture } from '../src/server/processes/capture';
+import { capture } from '../src/lib/processes/capture';
 import { AGENT_DESKTOP } from './agent-desktop-pin';
 import { sha256 } from './runtime-integrity';
 

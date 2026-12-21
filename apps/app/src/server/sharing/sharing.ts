@@ -154,7 +154,7 @@ const upstreamCookie = (header: string) => {
   for (const part of header.split(';')) {
     // Browsers strip only spaces and tabs before applying the __Secure- rule, so trimming more
     // (String.trim also drops U+00A0) would let a planted cookie pass as a secure one.
-    const entry = part.replace(/^[ \t]+|[ \t]+$/g, '');
+    const entry = part.replaceAll(/^[ \t]+|[ \t]+$/g, '');
 
     if (!entry) continue;
 

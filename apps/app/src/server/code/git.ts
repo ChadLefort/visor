@@ -6,7 +6,7 @@ import type { CodeBlame, CodeHead } from '@visor/shared/code/code';
 import { RequestError } from '@visor/shared/responses';
 import { LRUCache } from 'lru-cache';
 
-import { captureBytes } from '~/server/processes/capture';
+import { captureBytes } from '~/lib/processes/capture';
 import { gitCommand, gitEnvironment } from '~/server/processes/git';
 
 import { findGitLocations, openCodeFile } from './files/code-access';

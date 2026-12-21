@@ -1,4 +1,4 @@
-import { capture } from '../src/server/processes/capture';
+import { capture } from '../src/lib/processes/capture';
 import { SYSTEM_PATH } from './identity';
 
 export type SigningIdentity = { hash: string; keychain: string };

@@ -1,10 +1,10 @@
 import { copyFile, lstat, mkdir, readdir, readFile, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
-import { keepEnglishLocales } from '../../apps/app/desktop/cef-locales';
-import { CEF_FRAMEWORK } from '../../apps/app/desktop/framework-signing';
-import { readInfoPlist, writeInfoPlist } from '../../apps/app/desktop/info-plist';
-import { hutchHome, stageCache } from '../../apps/app/desktop/stage-cache';
+import { keepEnglishLocales } from '@visor/app/desktop/cef-locales';
+import { CEF_FRAMEWORK } from '@visor/app/desktop/framework-signing';
+import { readInfoPlist, writeInfoPlist } from '@visor/app/desktop/info-plist';
+import { hutchHome, stageCache } from '@visor/app/desktop/stage-cache';
 
 const REPO_ROOT = resolve(import.meta.dir, '../..');
 const BRIDGE_DIR = join(import.meta.dir, 'cef');
@@ -143,8 +143,10 @@ const installCefIntoApp = async (app: string, identity: string) => {
   const { dylib, helper } = await compileArtifacts(distDir, buildDir);
 
   const info = await readInfoPlist(join(app, 'Contents/Info.plist'));
-  const bundleId = typeof info?.CFBundleIdentifier === 'string' ? info.CFBundleIdentifier : undefined;
-  const appName = typeof info?.CFBundleExecutable === 'string' ? info.CFBundleExecutable : 'VisorMac';
+  const bundleId =
+    typeof info?.CFBundleIdentifier === 'string' ? info.CFBundleIdentifier : undefined;
+  const appName =
+    typeof info?.CFBundleExecutable === 'string' ? info.CFBundleExecutable : 'VisorMac';
   const appVersion =
     typeof info?.CFBundleShortVersionString === 'string' ? info.CFBundleShortVersionString : '1.0';
   const buildVersion = typeof info?.CFBundleVersion === 'string' ? info.CFBundleVersion : '1';
@@ -216,7 +218,9 @@ if (import.meta.main) {
   const identity = identityFlag >= 0 ? (args[identityFlag + 1] ?? '-') : '-';
 
   if (!app || app.startsWith('-')) {
-    console.error('Usage: bun tooling/ios/ios-cef.ts /path/to/VisorMac.app [--sign "Apple Development: ..."]');
+    console.error(
+      'Usage: bun tooling/ios/ios-cef.ts /path/to/VisorMac.app [--sign "Apple Development: ..."]',
+    );
     process.exit(1);
   }
 

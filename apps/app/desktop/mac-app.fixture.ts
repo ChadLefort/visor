@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { capture } from '../src/server/processes/capture';
+import { capture } from '../src/lib/processes/capture';
 import { compileLauncher } from './compile-launcher';
 import { writeInfoPlist } from './info-plist';
 import type { InfoPlist } from './info-plist';

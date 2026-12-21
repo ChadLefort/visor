@@ -2,7 +2,7 @@ import { dirname, join } from 'node:path';
 
 import { bunExecutable } from '@visor/shared/build/bun-executable.node';
 
-import { capture } from '~/server/processes/capture';
+import { capture } from '~/lib/processes/capture';
 import { safeEnvironment } from '~/server/processes/environment';
 
 const FORMAT_TIMEOUT_MS = 5000;

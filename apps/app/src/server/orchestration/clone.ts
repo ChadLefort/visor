@@ -4,10 +4,10 @@ import { join } from 'node:path';
 import { errorCode } from '@visor/shared/fs-errors';
 import { RequestError } from '@visor/shared/responses';
 
+import { capture } from '~/lib/processes/capture';
 import { checkOwnerDirectory } from '~/server/directories/owner-directories';
 import type { DirectoryRules } from '~/server/directories/owner-directories';
 import { repositoryIdentity } from '~/server/git/repository-identity';
-import { capture } from '~/server/processes/capture';
 import { gitEnvironment } from '~/server/processes/git';
 
 export type RepositoryAddress = { host: string; path: readonly string[] };

@@ -1,7 +1,7 @@
 import { stat } from 'node:fs/promises';
 import { isAbsolute, resolve } from 'node:path';
 
-import { capture } from '~/server/processes/capture';
+import { capture } from '~/lib/processes/capture';
 
 const execute = async (command: string, args: string[]) => {
   const { ok, stdout } = await capture([command, ...args], {

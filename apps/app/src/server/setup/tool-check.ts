@@ -6,8 +6,8 @@ import type { AppManifest } from '@visor/shared/build/app-manifest';
 import { objectKeys } from '@visor/shared/object-keys';
 import type { SetupTool, ToolCheck } from '@visor/shared/setup/setup';
 
+import { capture } from '~/lib/processes/capture';
 import { cliExecutable, namedCli } from '~/server/cli/executable';
-import { capture } from '~/server/processes/capture';
 import { userBinDirectory } from '~/server/processes/search-path';
 import { homeDirectory } from '~/server/runtime/home';
 

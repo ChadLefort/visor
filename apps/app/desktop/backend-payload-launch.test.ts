@@ -6,10 +6,10 @@ import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { freePort } from '../src/lib/ports.server';
+import { capture } from '../src/lib/processes/capture';
 import { sharedProfilePaths } from '../src/server/database/profile-paths';
 import { connectBackend } from '../src/server/local-backend/control';
 import { bundledKeeper, ensureBackend, spawnDaemon } from '../src/server/local-backend/launch';
-import { capture } from '../src/server/processes/capture';
 import { appBundle, bundleEnvironment } from '../src/server/runtime/app-bundle';
 import { extractBackendPayload } from './backend-payload';
 import { stagedMacApp } from './backend-payload.fixture';

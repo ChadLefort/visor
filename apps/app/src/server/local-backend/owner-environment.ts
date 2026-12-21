@@ -13,8 +13,8 @@ import {
 import type { ShellProblem } from '@visor/shared/background/background';
 import { accountLookupCommand, parseAccount } from '@visor/shared/profile/os-account.node';
 
+import { capture } from '~/lib/processes/capture';
 import { expandHome } from '~/server/files/paths';
-import { capture } from '~/server/processes/capture';
 
 const failure = (problem: ShellProblem = 'failed') =>
   Object.assign(

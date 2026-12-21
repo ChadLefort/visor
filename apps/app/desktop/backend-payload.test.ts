@@ -4,8 +4,8 @@ import { join, relative } from 'node:path';
 
 import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 
+import { capture } from '../src/lib/processes/capture';
 import { daemonLaunch } from '../src/server/local-backend/login-agent';
-import { capture } from '../src/server/processes/capture';
 import { appBundle } from '../src/server/runtime/app-bundle';
 import { builtFrom } from '../src/server/runtime/build-version';
 import { BACKEND_PAYLOAD, extractBackendPayload, installBackendPayload } from './backend-payload';

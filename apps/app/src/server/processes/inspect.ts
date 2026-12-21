@@ -1,4 +1,4 @@
-import { capture } from '~/server/processes/capture';
+import { capture } from '~/lib/processes/capture';
 
 const DEFAULT_TIMEOUT_MS = 250;
 

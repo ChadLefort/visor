@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as timers from 'node:timers/promises';
 
-import * as processes from '../processes/capture';
+import * as processes from '~/lib/processes/capture';
+
 import * as lanAddress from '../sharing/lan-address';
 import { watchLocalNetworkAfterLogin } from './local-network';
 import * as loginAgent from './login-agent';

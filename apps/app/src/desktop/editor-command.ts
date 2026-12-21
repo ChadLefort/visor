@@ -1,6 +1,6 @@
 import { EDITOR_LAUNCH_TIMEOUT_MS } from '@visor/shared/code/editor';
 
-import { capture } from '~/server/processes/capture';
+import { capture } from '~/lib/processes/capture';
 
 import { resolveEditorBinary } from './editor-binary';
 

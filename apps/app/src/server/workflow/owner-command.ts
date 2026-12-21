@@ -1,7 +1,7 @@
 import { openQuestion } from '@visor/shared/agents/ask-question';
 import type { Message } from '@visor/shared/chats/transcript';
 
-import { capture } from '~/server/processes/capture';
+import { capture } from '~/lib/processes/capture';
 
 import { jiraWrites, unreadable } from './command-analysis';
 import { parsed } from './shell-execution';

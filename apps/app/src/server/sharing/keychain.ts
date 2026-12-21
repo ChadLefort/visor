@@ -3,7 +3,7 @@ import { rm } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { capture } from '~/server/processes/capture';
+import { capture } from '~/lib/processes/capture';
 
 export type Security = (args: string[]) => Promise<boolean>;
 

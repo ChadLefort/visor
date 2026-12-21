@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { chmod, copyFile, link, mkdir, rm, symlink } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { capture } from '../src/server/processes/capture';
+import { capture } from '../src/lib/processes/capture';
 import { finishMacHelperBundles } from './helper-bundles';
 import { readInfoPlist, writeInfoPlist } from './info-plist';
 import type { InfoPlist } from './info-plist';

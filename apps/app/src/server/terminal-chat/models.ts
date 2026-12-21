@@ -5,7 +5,7 @@ import type { TerminalChatHarness, TerminalChatModel } from '@visor/shared/termi
 import { LooseTextSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
-import { capture } from '~/server/processes/capture';
+import { capture } from '~/lib/processes/capture';
 import { which } from '~/server/processes/search-path';
 
 import { parseOpenCodeModelState } from './adapters/opencode';

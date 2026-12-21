@@ -1,5 +1,5 @@
+import { capture } from '~/lib/processes/capture';
 import { createPromiseCache } from '~/server/cache/promises';
-import { capture } from '~/server/processes/capture';
 
 // The owner's choice: input on a Mac within this long means they're at it, whatever app is in front.
 const DESK_IDLE_MS = 5 * 60_000;

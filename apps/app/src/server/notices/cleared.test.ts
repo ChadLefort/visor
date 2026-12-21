@@ -102,5 +102,7 @@ test('a finished chat reports unseenCompletion on its snapshot and clears from N
   const after = await app.conversations.snapshot(chat.key);
 
   expect(after.ticket.unseenCompletion).toBeUndefined();
-  expect(priorityItems(await app.dashboard()).waiting.map(({ key }) => key)).not.toContain(chat.key);
+  expect(priorityItems(await app.dashboard()).waiting.map(({ key }) => key)).not.toContain(
+    chat.key,
+  );
 });

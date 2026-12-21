@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { readFile, realpath } from 'node:fs/promises';
 
+import { capture } from '~/lib/processes/capture';
 import { hashKey } from '~/server/auth/key-hash';
 import { sharedProfilePaths } from '~/server/database/profile-paths';
 import { connectBackend } from '~/server/local-backend/control';
-import { capture } from '~/server/processes/capture';
 
 const fixtureIdentity = async () => ({
   uid: process.getuid?.() ?? 0,

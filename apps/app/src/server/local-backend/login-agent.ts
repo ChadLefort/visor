@@ -5,9 +5,9 @@ import type { BackgroundStatus } from '@visor/shared/background/background';
 import { BUNDLE_ID, DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
 
+import { capture } from '~/lib/processes/capture';
 import { profileDirectories, sharedProfilePaths } from '~/server/database/profile-paths';
 
-import { capture } from '../processes/capture';
 import { appBundle } from '../runtime/app-bundle';
 import { defaultBackendResources, parseDaemonArguments } from './arguments';
 import { backendEnvironment } from './launch';

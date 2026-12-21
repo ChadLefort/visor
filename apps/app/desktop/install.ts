@@ -10,8 +10,8 @@ import {
 import { errorCode } from '@visor/shared/fs-errors';
 import lockfile from 'proper-lockfile';
 
+import { capture } from '../src/lib/processes/capture';
 import { optionalStat } from '../src/server/local-backend/control-files';
-import { capture } from '../src/server/processes/capture';
 import { smokeTestBackend } from './backend-smoke';
 import { applicationsDirectory, defaultDesktopApp, SYSTEM_PATH } from './identity';
 import { stagedBundle, verifyDesktopBundle } from './staged-bundle';

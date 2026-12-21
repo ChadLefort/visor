@@ -2,7 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { capture } from '~/server/processes/capture';
+import { capture } from '~/lib/processes/capture';
 import { which } from '~/server/processes/search-path';
 
 const TIMEOUT_MS = 120_000;

@@ -52,11 +52,8 @@ const PaneHostSchema = z.string().check(
 );
 
 const DebugPortSchema = z.pipe(
-  z.pipe(
-    z.string().check(z.regex(/^\d{4,5}$/)),
-    z.transform((value) => Number(value)),
-  ),
-  z.number().check(z.int(), z.gte(1024), z.lte(65535)),
+  z.pipe(z.string().check(z.regex(/^\d{4,5}$/)), z.transform(Number)),
+  z.number().check(z.int(), z.gte(1024), z.lte(65_535)),
 );
 
 /**

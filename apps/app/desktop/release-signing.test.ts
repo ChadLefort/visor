@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { copyFile, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
-import { capture } from '../src/server/processes/capture';
+import { capture } from '../src/lib/processes/capture';
 import { writeInfoPlist } from './info-plist';
 import { APP_INFO, macTest, nativeBinaries } from './mac-app.fixture';
 import { signMacRelease } from './release-signing';

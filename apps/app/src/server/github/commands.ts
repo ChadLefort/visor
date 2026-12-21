@@ -8,8 +8,8 @@ import { OBJECT_ID } from '@visor/shared/git/commit-ids';
 import { branchBelongsTo, GithubDataError } from '@visor/shared/github/github';
 import { CHAT_ID, isTaskKey } from '@visor/shared/tasks/local-tasks';
 
+import { capture } from '~/lib/processes/capture';
 import { abortable } from '~/server/cache/promises';
-import { capture } from '~/server/processes/capture';
 import { gitCommand, gitEnvironment } from '~/server/processes/git';
 
 import { ghFailure, startFailure } from './failures';

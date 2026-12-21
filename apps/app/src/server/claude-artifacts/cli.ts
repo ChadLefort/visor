@@ -7,7 +7,7 @@ import { ClaudeArtifactSchema } from '@visor/shared/chats/artifacts';
 import type { ClaudeArtifact } from '@visor/shared/chats/artifacts';
 import { JsonObjectSchema } from '@visor/shared/wire';
 
-import { capture } from '~/server/processes/capture';
+import { capture } from '~/lib/processes/capture';
 
 import { DEFAULT_CLAUDE_ARTIFACT_TITLE, extractClaudeArtifacts } from './extract';
 import type { DetectedClaudeArtifact } from './extract';

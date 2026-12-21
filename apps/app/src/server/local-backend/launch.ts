@@ -13,10 +13,10 @@ import {
 } from '@visor/shared/build/desktop-runtime';
 import { errorCode } from '@visor/shared/fs-errors';
 
+import { capture } from '~/lib/processes/capture';
 import { profileHeld } from '~/server/database/owned-store';
 import { profileDirectories } from '~/server/database/profile-paths';
 import { privateStat } from '~/server/files/private-files';
-import { capture } from '~/server/processes/capture';
 import { installDirectories } from '~/server/processes/search-path';
 import { appBundle, bundleEnvironment, runningBundle } from '~/server/runtime/app-bundle';
 import type { AppBundle } from '~/server/runtime/app-bundle';

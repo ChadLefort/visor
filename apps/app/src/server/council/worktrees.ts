@@ -5,7 +5,7 @@ import { getLogger } from '@logtape/logtape';
 import type { CouncilMember } from '@visor/shared/agents/council';
 import { errorCode } from '@visor/shared/fs-errors';
 
-import { capture } from '~/server/processes/capture';
+import { capture } from '~/lib/processes/capture';
 import { captureGit } from '~/server/processes/git';
 import { removeWorktree } from '~/server/repositories/worktrees';
 import { installPushHook } from '~/server/workspaces/push-hook';

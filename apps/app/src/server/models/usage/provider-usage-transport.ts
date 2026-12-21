@@ -9,7 +9,7 @@ import type {
   ProviderUsageRequest,
 } from '@visor/shared/models/provider-usage';
 
-import { capture } from '~/server/processes/capture';
+import { capture } from '~/lib/processes/capture';
 
 import {
   isOutdatedAnswer,

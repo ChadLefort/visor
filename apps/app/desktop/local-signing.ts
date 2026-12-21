@@ -12,8 +12,8 @@ import { join } from 'node:path';
 
 import { isMissing } from '@visor/shared/fs-errors';
 
+import { capture } from '../src/lib/processes/capture';
 import { optionalStat } from '../src/server/local-backend/control-files';
-import { capture } from '../src/server/processes/capture';
 import type { SigningIdentity } from './codesign';
 import { SYSTEM_PATH } from './identity';
 

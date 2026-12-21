@@ -5,7 +5,7 @@ import type { CodeLintProblem } from '@visor/shared/code/code';
 import { LRUCache } from 'lru-cache';
 import * as z from 'zod/mini';
 
-import { capture } from '~/server/processes/capture';
+import { capture } from '~/lib/processes/capture';
 import { safeEnvironment } from '~/server/processes/environment';
 
 const LINT_TIMEOUT_MS = 5000;

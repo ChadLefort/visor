@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 
-import fixtures from './viewed-files.fixtures.json';
 import { isTestFile, viewedFileFingerprint } from './viewed-files';
+import fixtures from './viewed-files.fixtures.json';
 
 test('test files match the shared fixture', () => {
   for (const item of fixtures.testFiles) {

@@ -73,7 +73,7 @@ test('connect forwards a native debugPort to the local desktop browser registry'
 
   const { panes: linked } = relayedPanesFixture(opened);
   const panes = createChatPanes(own, linked);
-  const release = panes.connect({ debugPort: 19433 });
+  const release = panes.connect({ debugPort: 19_433 });
 
   expect(seen).toEqual(['http://127.0.0.1:19433']);
   release?.();
