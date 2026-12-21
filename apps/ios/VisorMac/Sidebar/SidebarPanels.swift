@@ -1,0 +1,54 @@
+import SwiftUI
+
+enum SidebarPanel {
+  static let inset = Space.floatInset
+  static let corner: CGFloat = 20
+  static let headerTop = Space.sm
+  static let headerRow: CGFloat = 44
+  static let header = headerTop + headerRow
+  static let headerCenter = headerTop + headerRow / 2
+}
+
+struct SidebarRailPanel: View {
+  let joined: Bool
+
+  var body: some View {
+    let shape = UnevenRoundedRectangle(
+      topLeadingRadius: SidebarPanel.corner, bottomLeadingRadius: SidebarPanel.corner,
+      bottomTrailingRadius: joined ? 0 : SidebarPanel.corner,
+      topTrailingRadius: joined ? 0 : SidebarPanel.corner, style: .continuous)
+    let inner = shape.inset(by: 1)
+
+    shape
+      .fill(.clear)
+      .windowSurface(WindowLayer.sidebar, in: shape)
+      .overlay {
+        shape.strokeBorder(Palette.text.opacity(0.1)).padding(.trailing, joined ? -1 : 0)
+      }
+      .overlay {
+        inner.subtracting(inner.offset(y: 1)).fill(Palette.text.opacity(0.08)).padding(.trailing, joined ? -1 : 0)
+      }
+      .clipShape(shape)
+      .padding(.leading, SidebarPanel.inset)
+      .padding(.vertical, SidebarPanel.inset)
+      .padding(.trailing, joined ? 0 : SidebarPanel.inset)
+  }
+}
+
+struct SidebarWingPanel: View {
+  var body: some View {
+    let shape = UnevenRoundedRectangle(
+      topLeadingRadius: 0, bottomLeadingRadius: 0,
+      bottomTrailingRadius: SidebarPanel.corner, topTrailingRadius: SidebarPanel.corner, style: .continuous)
+    let inner = shape.inset(by: 1)
+
+    shape
+      .fill(.clear)
+      .windowSurface(WindowLayer.sidebar, in: shape)
+      .overlay { shape.strokeBorder(Palette.text.opacity(0.1)).padding(.leading, -1) }
+      .overlay { inner.subtracting(inner.offset(y: 1)).fill(Palette.text.opacity(0.08)).padding(.leading, -1) }
+      .clipShape(shape)
+      .padding(.trailing, SidebarPanel.inset)
+      .padding(.vertical, SidebarPanel.inset)
+  }
+}

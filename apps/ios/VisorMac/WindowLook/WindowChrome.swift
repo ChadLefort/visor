@@ -21,8 +21,13 @@ private struct WindowChrome: NSViewRepresentable {
   func makeNSView(context: Context) -> ChromeView { ChromeView() }
 
   func updateNSView(_ view: ChromeView, context: Context) {
+    let toggled = view.expanded != expanded
+
     view.sidebar = sidebar
     view.expanded = expanded
+
+    if toggled, !context.environment.accessibilityReduceMotion { view.slideColumns() }
+
     view.rail = rail
     view.apply()
     view.scheduleDisplaySync()
@@ -135,6 +140,20 @@ private final class ChromeView: NSView {
     // oxlint-disable-next-line visor/comments -- _NSThemeWidget ignores re-entrant setFrameOrigin during layout
     // Defer repositioning to NSDisplayCycle's display phase in the same commit, after layout clears re-entrancy.
     scheduleDisplaySync()
+  }
+
+  // oxlint-disable-next-line visor/comments -- SwiftUI sets a split column's new width without animating it
+  /// SwiftUI hands the split view the sidebar's new width with no animation, so the layout it causes runs in an
+  /// animation group that lets AppKit move the columns there over the panel's duration.
+  func slideColumns() {
+    guard let root = window?.contentView else { return }
+
+    NSAnimationContext.runAnimationGroup { context in
+      context.duration = DeskMotion.panelDuration
+      context.timingFunction = CAMediaTimingFunction(controlPoints: 0.2, 0, 0, 1)
+      context.allowsImplicitAnimation = true
+      root.layoutSubtreeIfNeeded()
+    }
   }
 
   func scheduleDisplaySync() {

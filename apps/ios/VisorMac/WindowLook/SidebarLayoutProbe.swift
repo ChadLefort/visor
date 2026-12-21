@@ -82,7 +82,9 @@
 
       let expectedWidth = expectedShown ? navigationShown : Double(SidebarView.railColumn)
       if abs(Double(sidebarCol.frame.width) - expectedWidth) > 2 {
-        return "sidebar column width was \(Int(sidebarCol.frame.width.rounded())), expected \(Int(expectedWidth.rounded()))"
+        let width = Int(sidebarCol.frame.width.rounded())
+
+        return "sidebar column width was \(width), expected \(Int(expectedWidth.rounded()))"
       }
 
       return nil
