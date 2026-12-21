@@ -185,7 +185,6 @@ it('keeps a nested list tight under its item and drops paragraphs that only add 
   ).toBe('- Add\n  3. three\n  4. four\n\n---');
 });
 
-
 it('writes tables as GFM tables, one line a row, with every pipe escaped', () => {
   const cell = (type: string, ...content: unknown[]) => ({ type, attrs: {}, content });
   const row = (...content: unknown[]) => ({ type: 'tableRow', content });

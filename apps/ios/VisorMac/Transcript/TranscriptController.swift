@@ -135,7 +135,7 @@ final class TranscriptController: NSViewController, TranscriptShowing {
       // `resized` lays out without measuring or arranging the rest.
       let width = rows.rowWidth(across: across)
 
-      bind(TranscriptScroll.typingRow, owner: ownerWidth(in: width), width: width)
+      bind(TranscriptScroll.typingRow, owner: ownerWidth(in: width))
 
       return
     }
@@ -406,7 +406,7 @@ final class TranscriptController: NSViewController, TranscriptShowing {
       }
 
       stale.remove(id)
-      bind(id, owner: owner, width: width)
+      bind(id, owner: owner)
 
       guard !knownHeight else { continue }
 
@@ -490,7 +490,7 @@ final class TranscriptController: NSViewController, TranscriptShowing {
     while CACurrentMediaTime() - started < 0.004, let index = nextUnmeasured() {
       let id = ids[index]
 
-      bind(id, owner: owner, width: width)
+      bind(id, owner: owner)
       #if DEBUG
         TranscriptScrollProbe.shared.bump("measureAhead")
       #endif
@@ -546,9 +546,9 @@ extension TranscriptController {
     document.needsLayout = true
   }
 
-  private func bind(_ id: String, owner: CGFloat?, width: CGFloat) {
+  private func bind(_ id: String, owner: CGFloat?) {
     _ = pool.bind(
-      id: id, kind: rowKinds[id] ?? "other", ownerWidth: owner, columnWidth: width,
+      id: id, kind: rowKinds[id] ?? "other", ownerWidth: owner,
       onResize: { [weak self] rowID, height in self?.resized(rowID, to: height) }, in: self, document: document)
   }
 

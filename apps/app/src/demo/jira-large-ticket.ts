@@ -1,8 +1,5 @@
 import type { AdfNode } from '~/server/jira/adf';
 
-// A ticket shaped like a long performance investigation: tables wider than the page, long comments
-// and most of the nodes Jira's editor makes. The bench scrolls it (`scroll jira ticket`).
-
 export const LARGE_TICKET_KEY = 'LAB-460';
 
 const text = (value: string, marks?: AdfNode['marks']): AdfNode => ({
@@ -20,15 +17,18 @@ const paragraph = (...content: (string | AdfNode)[]): AdfNode => ({
   content: content.map((part) => (typeof part === 'string' ? text(part) : part)),
 });
 
-const bullets = (...items: (string | AdfNode)[][]): AdfNode => ({
+const items = (...lines: (string | AdfNode)[][]) =>
+  lines.map((parts) => ({ type: 'listItem', content: [paragraph(...parts)] }));
+
+const bullets = (...lines: (string | AdfNode)[][]): AdfNode => ({
   type: 'bulletList',
-  content: items.map((parts) => ({ type: 'listItem', content: [paragraph(...parts)] })),
+  content: items(...lines),
 });
 
-const steps = (...items: (string | AdfNode)[][]): AdfNode => ({
+const steps = (...lines: (string | AdfNode)[][]): AdfNode => ({
   type: 'orderedList',
   attrs: { order: 1 },
-  content: items.map((parts) => ({ type: 'listItem', content: [paragraph(...parts)] })),
+  content: items(...lines),
 });
 
 const cell = (type: 'tableHeader' | 'tableCell', value: string): AdfNode => ({
@@ -49,52 +49,46 @@ const table = (headers: string[], rows: string[][]): AdfNode => ({
   ],
 });
 
-const RUN_HEADERS = [
-  'Run',
-  'Setting',
-  'Turrets (minute 10 → peak)',
-  'Peak waiting',
-  'Waiting-subject delay p95',
-  'Chamber p95 max',
-  'Cold starts',
-  'Outcome',
+const TRIAL_HEADERS = [
+  'Trial',
+  'Chamber setup',
+  'Cubes (start to end)',
+  'Subjects waiting',
+  'Slowest door p95',
+  'Longest test',
+  'Restarts',
+  'Verdict',
 ];
 
-const SETTINGS = ['baseline (0.6 / 0.7 / 4s)', 'A: spin-up 0.5', 'B: power 0.5', 'C: wait 1s'];
+const SETUPS = ['standard layout', 'A: wider doors', 'B: extra lifts', 'C: slower lasers'];
 
 // The same rows from the same seed every time, so runs of the bench compare like with like.
-const runRows = (count: number, seed: number) =>
+const trialRows = (count: number, seed: number) =>
   Array.from({ length: count }, (_, index) => {
     const n = (index + 1) * 7919 + seed * 104_729;
-    const from = 4 + (n % 6);
+    const from = 2 + (n % 5);
 
     return [
-      `r${(n % 46_656).toString(36).padStart(3, '0')}`,
-      SETTINGS[n % SETTINGS.length] ?? '',
-      `${from} → ${from + (n % 7)}`,
-      `${((n % 517) / 10).toFixed(1)}%`,
-      n % 5 ? `${(n % 4300) + 60} ms` : '–',
-      `${(n % 2900) + 900} ms`,
-      String(n % 9),
-      n % 3 ? 'pass' : `chamber-other p95 ${((n % 40) / 10 + 1).toFixed(2)}s`,
+      `t${(n % 46_656).toString(36).padStart(3, '0')}`,
+      SETUPS[n % SETUPS.length] ?? '',
+      `${from} to ${from + (n % 6)}`,
+      String(n % 40),
+      n % 5 ? `${(n % 900) + 40} ms` : 'none',
+      `${(n % 50) + 10} min`,
+      String(n % 4),
+      n % 3 ? 'passed' : 'needs a second look at the lift timings',
     ];
   });
 
-const PHASE_HEADERS = ['Phase', 'p50', 'p90'];
+const STAGE_HEADERS = ['Stage', 'Typical', 'Slowest'];
 
-const PHASES = [
-  ['ready (total)', '11.0 s', '16.0 s'],
-  ['module loading', '5.5 s', '9.0 s'],
-  ['reading settings', '2.5 s', '3.5 s'],
-  ['logger start', '1.0 s', '2.0 s'],
-  ['database connect / app create', '0.7 / 0.4 s', '1.0 / 0.6 s'],
+const STAGES = [
+  ['whole test', '24 min', '41 min'],
+  ['briefing', '3 min', '6 min'],
+  ['first puzzle', '8 min', '15 min'],
+  ['cake reward', '1 min', '2 min'],
+  ['exit and cleanup', '2 min / 1 min', '5 min / 3 min'],
 ];
-
-const panel = (panelType: string, ...content: AdfNode[]): AdfNode => ({
-  type: 'panel',
-  attrs: { panelType },
-  content,
-});
 
 const status = (value: string, color: string): AdfNode => ({
   type: 'status',
@@ -107,57 +101,71 @@ const doc = (...content: AdfNode[]): AdfNode & { version: number } => ({
   content,
 });
 
-const finding = (title: string, body: string): (string | AdfNode)[] => [strong(title), ` ${body}`];
+const point = (lead: string, rest: string): (string | AdfNode)[] => [strong(lead), ` ${rest}`];
 
 export const LARGE_TICKET_DESCRIPTION = doc(
-  paragraph(strong('Context:')),
+  paragraph(strong('Background:')),
   paragraph(
-    'The nightly chamber run (weekdays 21:00) failed 3 of the last 8 nightly runs. Every failure crosses the same thresholds: ',
-    code('chamber-other p95 > 2s'),
-    ', ',
-    code('/status p95 > 500 ms'),
-    ' and ',
-    code('dropped_subjects > 100'),
-    '.',
+    'The chamber schedule ran long on most evenings this month. The overrun shows up in ',
+    code('chamber_queue'),
+    ' and in the ',
+    code('/schedule'),
+    ' page, which test subjects watch while they wait.',
   ),
   paragraph('Status: ', status('IN PROGRESS', 'blue'), ' Owner: ', {
     type: 'mention',
     attrs: { id: 'demo-cave', text: '@Cave Lindqvist' },
   }),
   bullets(
-    finding('The load is identical every night,', 'and the runner is healthy: its CPU stays under a third.'),
-    finding('The replayed traffic has a 5x step', 'at minute 11; other flows go from ~20 to 90 a second.'),
-    finding('Pass or fail depends on spin-up timing.', 'Passing runs had turrets started before the step.'),
-    finding('Ruled out:', 'storage (low CPU, same on pass and fail nights), deploys, other traffic.'),
+    point('Subjects arrive on time.', 'The waiting room fills before the first chamber opens.'),
+    point(
+      'Lifts are the bottleneck.',
+      'Two lifts serve six chambers, so subjects queue between tests.',
+    ),
+    point(
+      'Lasers are not the problem.',
+      'Their timing matches the plan on every evening we checked.',
+    ),
+    point('Out of scope:', 'the cake recipe, which the kitchen owns.'),
   ),
-  paragraph(strong('Acceptance criteria:')),
+  paragraph(strong('Done when:')),
   steps(
-    [code('dropped_subjects'), ' stops double-counting delay; raise the threshold so a short stall does not exhaust the pool.'],
-    ['Each run records why it passed or failed: per-minute turret count, cold starts and waiting subjects.'],
-    ['Cut cold-start time, and record before/after warmup delay from the request logs.'],
+    ['Every evening ends within ten minutes of the plan.'],
+    ['The schedule page shows each queue as it grows, not after.'],
+    ['Each trial records its setup, its cubes and its verdict.'],
   ),
-  table(RUN_HEADERS, runRows(12, 1)),
-  panel('info', paragraph('Every run used the same seed, so the rows compare like with like.')),
+  table(TRIAL_HEADERS, trialRows(12, 1)),
+  {
+    type: 'panel',
+    attrs: { panelType: 'info' },
+    content: [paragraph('All trials used the same subjects.')],
+  },
   {
     type: 'codeBlock',
     attrs: { language: 'yaml' },
     content: [
-      text(
-        'automatic_scaling:\n  target_spin_up_utilization: 0.5\n  target_power_utilization: 0.65\n  max_pending_wait: 5s\n  min_turrets: 2',
-      ),
+      text('chambers:\n  lifts: 3\n  door_width: wide\n  laser_speed: slow\n  cake: on_completion'),
     ],
   },
   {
     type: 'expand',
-    attrs: { title: 'Phase timings from 102 cold boots' },
-    content: [table(PHASE_HEADERS, PHASES)],
+    attrs: { title: 'Stage times across all trials' },
+    content: [table(STAGE_HEADERS, STAGES)],
   },
   {
     type: 'taskList',
     attrs: { localId: 'tasks' },
     content: [
-      { type: 'taskItem', attrs: { localId: 'one', state: 'DONE' }, content: [text('Turn on boot timing logs')] },
-      { type: 'taskItem', attrs: { localId: 'two', state: 'TODO' }, content: [text('Rerun the paired protocol')] },
+      {
+        type: 'taskItem',
+        attrs: { localId: 'one', state: 'DONE' },
+        content: [text('Add the third lift')],
+      },
+      {
+        type: 'taskItem',
+        attrs: { localId: 'two', state: 'TODO' },
+        content: [text('Repeat the trials')],
+      },
     ],
   },
 );
@@ -166,26 +174,31 @@ const comment = (title: string, seed: number, rows: number): AdfNode =>
   doc(
     paragraph(strong(title)),
     paragraph(
-      strong('Method:'),
-      ' every run got a fresh redeploy just before it, so each started from a cold version at minute 10. All runs used the same build, interleaved so time of day favours no setting.',
+      strong('How:'),
+      ' each trial reset the chambers first and used the same group of subjects, alternating setups so the time of evening favours none of them.',
     ),
-    table(RUN_HEADERS, runRows(rows, seed)),
-    paragraph(strong('Reading:')),
+    table(TRIAL_HEADERS, trialRows(rows, seed)),
+    paragraph(strong('What we saw:')),
     bullets(
-      finding('The starting turret count dominates.', 'Midday traffic keeps 6–9 turrets warm, and those runs barely wait.'),
-      finding('B is the only variant', 'that scaled during the step from a low start; the others waited.'),
-      finding('C is inconclusive,', 'because both runs started warm.'),
+      point('Wider doors helped least.', 'Subjects still waited for a lift.'),
+      point('Extra lifts helped most.', 'The queue between chambers mostly went away.'),
+      point('Slower lasers changed nothing,', 'as expected.'),
     ),
-    table(PHASE_HEADERS, PHASES),
+    table(STAGE_HEADERS, STAGES),
     paragraph(
       strong('Next:'),
-      ' rerun baseline, B and C from a deliberately cold start, redeploying before every run so each one starts on a fresh version, with the boot timings captured. Then recommend settings.',
+      ' keep the extra lifts for another week of evenings, then compare the schedule page with this one.',
     ),
   );
 
 export const LARGE_TICKET_COMMENTS = [
-  { id: '11', author: 'doug', hours: 50, body: comment('Progress update: first pass, two runs per setting', 2, 14) },
-  { id: '12', author: 'cave', hours: 30, body: comment('Cold-start results, and a recommendation', 3, 18) },
-  { id: '13', author: 'doug', hours: 14, body: comment('Paired protocol: baseline against power 0.5', 4, 22) },
-  { id: '14', author: 'cave', hours: 3, body: comment('Conclusion: power 0.5 is a mitigation, not a fix', 5, 16) },
+  { id: '11', author: 'doug', hours: 50, body: comment('First trials, two of each setup', 2, 14) },
+  {
+    id: '12',
+    author: 'cave',
+    hours: 30,
+    body: comment('Second round, with the lift counts', 3, 18),
+  },
+  { id: '13', author: 'doug', hours: 14, body: comment('Third round, longer evenings', 4, 22) },
+  { id: '14', author: 'cave', hours: 3, body: comment('Wrapping up the trials', 5, 16) },
 ] as const;

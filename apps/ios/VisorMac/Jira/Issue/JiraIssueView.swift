@@ -30,11 +30,16 @@ struct JiraIssueView: View {
           crumbs
           heading(detail)
         } main: {
-          description(detail)
+          LazyVStack(alignment: .leading, spacing: 0) {
+            description(detail)
 
-          if !detail.subtasks.isEmpty { subtasks(detail) }
+            if !detail.subtasks.isEmpty {
+              gap
+              subtasks(detail)
+            }
 
-          comments(detail)
+            comments(detail)
+          }
         } aside: {
           asideCards(detail)
         }
@@ -150,46 +155,59 @@ struct JiraIssueView: View {
     }
   }
 
+  private var gap: some View { Color.clear.frame(height: Space.md) }
+
+  @ViewBuilder
   private func description(_ detail: JiraIssueDetail) -> some View {
-    BoardCard(symbol: nil, title: "Description") {
-      if detail.descriptionEditable, detail.descriptionLocked == nil {
-        Button("Edit the description", systemImage: "pencil") {
-          draft = detail.description
-          describing.toggle()
-        }
-        .labelStyle(.iconOnly)
-        .foregroundStyle(Palette.muted)
-        .hint("Edit description")
-        .anchoredPopover(isPresented: $describing, arrowEdge: .bottom) {
-          PopoverPanel(width: 640, maxHeight: 640) {
-            PopoverHeading("Description", note: key)
+    let locked = detail.descriptionEditable ? detail.descriptionLocked : nil
 
-            MarkdownComposer(
-              text: $draft, prompt: "Describe this issue, in Markdown", busy: saving || draft == detail.description,
-              sendTitle: "Save", sendsEmpty: true, focused: $editing
-            ) {
-              MarkdownText(text: $0, images: .jira)
-            } send: {
-              Task { await describe(over: detail.description) }
-            }
-            .padding(Space.xs)
-          }
-          .onAppear { editing = true }
-        }
-      }
-    } content: {
-      VStack(alignment: .leading, spacing: Space.xs) {
-        if let locked = detail.descriptionLocked, detail.descriptionEditable {
-          Text(locked).font(.system(size: 12)).foregroundStyle(Palette.muted)
-        }
+    if detail.description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+      BoardCard(symbol: nil, title: "Description") {
+        editDescription(detail)
+      } content: {
+        VStack(alignment: .leading, spacing: Space.xs) {
+          if let locked { Text(locked).font(.system(size: 12)).foregroundStyle(Palette.muted) }
 
-        if detail.description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
           Text("No description.").font(.system(size: 14)).foregroundStyle(Palette.dim)
-        } else {
-          MarkdownText(text: detail.description, images: .jira).font(.system(size: 15)).textSelection(.enabled)
         }
+        .cardBlock()
       }
-      .cardBlock()
+    } else {
+      MarkdownCard(text: detail.description, images: .jira, note: locked) {
+        Text("Description").font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.text)
+          .accessibilityAddTraits(.isHeader)
+        Spacer(minLength: Space.xs)
+        editDescription(detail).cardAction()
+      }
+    }
+  }
+
+  @ViewBuilder
+  private func editDescription(_ detail: JiraIssueDetail) -> some View {
+    if detail.descriptionEditable, detail.descriptionLocked == nil {
+      Button("Edit the description", systemImage: "pencil") {
+        draft = detail.description
+        describing.toggle()
+      }
+      .labelStyle(.iconOnly)
+      .foregroundStyle(Palette.muted)
+      .hint("Edit description")
+      .anchoredPopover(isPresented: $describing, arrowEdge: .bottom) {
+        PopoverPanel(width: 640, maxHeight: 640) {
+          PopoverHeading("Description", note: key)
+
+          MarkdownComposer(
+            text: $draft, prompt: "Describe this issue, in Markdown", busy: saving || draft == detail.description,
+            sendTitle: "Save", sendsEmpty: true, focused: $editing
+          ) {
+            MarkdownText(text: $0, images: .jira)
+          } send: {
+            Task { await describe(over: detail.description) }
+          }
+          .padding(Space.xs)
+        }
+        .onAppear { editing = true }
+      }
     }
   }
 
@@ -226,10 +244,14 @@ struct JiraIssueView: View {
         .accessibilityAddTraits(.isHeader)
       CountBubble(note: "\(detail.comments.count)")
     }
-    .padding(.top, Space.xs)
+    .padding(.top, Space.md + Space.xs)
 
     ForEach(detail.comments) { item in
-      FeedCard {
+      gap
+
+      // oxlint-disable-next-line visor/comments -- SwiftUI applies a modifier to each row of a view that makes several
+      // Each of the card's rows takes the comment's actions, so a right click anywhere on it offers them.
+      MarkdownCard(text: item.body, images: .jira) {
         FeedAuthor(
           name: item.author?.name ?? "Someone", photo: item.author?.avatar, source: .jira, action: "commented",
           at: ISO8601.date(item.created))
@@ -238,8 +260,6 @@ struct JiraIssueView: View {
           .font(.system(size: 12))
           .buttonStyle(.plain)
           .foregroundStyle(Palette.accent)
-      } content: {
-        MarkdownText(text: item.body, images: .jira).font(.system(size: 15)).textSelection(.enabled).cardBlock()
       }
       .itemActions {
         Button("Reply", systemImage: "arrow.turn.up.left") { reply(to: item) }
@@ -247,7 +267,7 @@ struct JiraIssueView: View {
       }
     }
 
-    composer.padding(.top, Space.xs)
+    composer.padding(.top, Space.md + Space.xs)
   }
 
   private var composer: some View {

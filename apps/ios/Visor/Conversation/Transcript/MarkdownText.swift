@@ -20,7 +20,7 @@ struct MarkdownText: View {
 
       VStack(alignment: .leading, spacing: 0) {
         ForEach(Array(blocks.enumerated()), id: \.offset) { index, block in
-          view(block, commits: commits, reveal: typed?.reveal(index))
+          MarkdownBlockView(block: block, commits: commits, reveal: typed?.reveal(index), images: images, hugs: hugs)
             .padding(.top, index == 0 ? 0 : Self.gap(after: blocks[index - 1], before: block))
         }
 
@@ -49,7 +49,7 @@ struct MarkdownText: View {
             SelectableLine(spec: SelectableSpec(text: prose), comment: comment)
               .frame(maxWidth: hugs ? nil : .infinity, alignment: .leading)
           case .block(let block):
-            view(block, commits: [:], reveal: nil)
+            MarkdownBlockView(block: block, images: images, hugs: hugs)
           }
         }
         .padding(.top, piece.gap)
@@ -65,67 +65,6 @@ struct MarkdownText: View {
   // split in two, as a typing reply's settled head and tail split one, sits as its items or lines do.
   static func gap(after previous: MarkdownBlock, before block: MarkdownBlock) -> CGFloat {
     MarkdownProse.gap(after: previous, before: block)
-  }
-
-  @ViewBuilder
-  private func view(_ block: MarkdownBlock, commits: [String: String], reveal: TextReveal?) -> some View {
-    switch block {
-    case .paragraph(let line):
-      paragraph(line, commits, reveal: reveal)
-    case .heading(let level, let line):
-      heading(level, line, commits, reveal: reveal)
-    case .list(let items):
-      VStack(alignment: .leading, spacing: 6) {
-        ForEach(Array(items.enumerated()), id: \.offset) { index, item in
-          HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(item.marker)
-              .foregroundStyle(item.marker.first?.isNumber == true ? Palette.muted : Palette.text)
-              .frame(minWidth: 14, alignment: .leading)
-            paragraph(item.text, commits, reveal: index == items.count - 1 ? reveal : nil)
-          }
-          .padding(.leading, CGFloat(item.depth) * 20 + 4)
-        }
-      }
-    case .code(let code, let language):
-      CodeBlock(code: code, language: language, reveal: reveal)
-    case .table(let rows):
-      MarkdownTable(rows: rows)
-    case .quote(let quoted):
-      paragraph(quoted, commits, color: Palette.muted, reveal: reveal)
-        .padding(.leading, 14)
-        .overlay(alignment: .leading) { Rectangle().fill(Palette.border).frame(width: 3) }
-    case .rule:
-      Rectangle().fill(Palette.border).frame(height: 1).padding(.vertical, 4)
-    case .picture(let alt, let source):
-      if let served = images.source(source) {
-        Pictures(pictures: [.served(served)])
-      } else {
-        Text("[Image not loaded\(alt.isEmpty ? "" : ": \(alt)")]").font(ChatFont.subheadline).foregroundStyle(
-          Palette.muted)
-      }
-    }
-  }
-
-  // The web reads Markdown at 1.7 times its size; the system's body leaves about 5 points of that.
-  private func paragraph(
-    _ line: String, _ commits: [String: String], color: Color = Palette.text, reveal: TextReveal? = nil
-  ) -> some View {
-    Text(Self.inline(line, commits: commits))
-      .font(ProseLook.body)
-      .foregroundStyle(color)
-      .lineSpacing(MarkdownProse.bodySpacing)
-      .textSelection(.enabled)
-      .frame(maxWidth: hugs ? nil : .infinity, alignment: .leading)
-      .revealed(reveal, em: ProseLook.em(.body))
-  }
-
-  private func heading(_ level: Int, _ line: String, _ commits: [String: String], reveal: TextReveal?) -> some View {
-    Text(Self.inline(line, commits: commits))
-      .font(ProseLook.heading(level))
-      .foregroundStyle(Palette.text)
-      .textSelection(.enabled)
-      .frame(maxWidth: hugs ? nil : .infinity, alignment: .leading)
-      .revealed(reveal, em: ProseLook.em(MarkdownProse.headingStyle(level)))
   }
 
   private nonisolated(unsafe) static let inlineCache: NSCache<NSString, CachedInline> = {
@@ -279,92 +218,72 @@ struct CodeBlock: View {
   }
 }
 
-struct MarkdownTable: View {
-  let rows: [[String]]
-  @Environment(\.transcriptColumnWidth) private var columnWidth
-  @State private var room: CGFloat = 0
+struct MarkdownBlockView: View {
+  let block: MarkdownBlock
+  var commits: [String: String] = [:]
+  var reveal: TextReveal?
+  var images = ImagePolicy.none
+  var hugs = false
 
   var body: some View {
-    if ProseLook.tableLines { lined } else { plain }
-  }
-
-  private var lined: some View {
-    let edge = Palette.text.opacity(0.1)
-    let minWidth = columnWidth.map { max(0, $0 - AssistantMark.size - AssistantMark.gap) } ?? room
-
-    return ScrollView(.horizontal, showsIndicators: false) {
-      Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
-        ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
-          if index > 0 { edge.frame(height: 1) }
-
-          GridRow {
-            ForEach(Array(row.enumerated()), id: \.offset) { column, cell in
-              Text(MarkdownText.inline(cell))
-                .font(index == 0 ? ProseLook.table.weight(.semibold) : ProseLook.table)
-                .foregroundStyle(Palette.text)
-                .fixedSize()
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(index == 0 ? Palette.text.opacity(0.05) : .clear)
-                .overlay(alignment: .leading) {
-                  if column > 0 { edge.frame(width: 1) }
-                }
-            }
+    switch block {
+    case .paragraph(let line):
+      paragraph(line, commits, reveal: reveal)
+    case .heading(let level, let line):
+      heading(level, line, commits, reveal: reveal)
+    case .list(let items):
+      VStack(alignment: .leading, spacing: 6) {
+        ForEach(Array(items.enumerated()), id: \.offset) { index, item in
+          HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(item.marker)
+              .foregroundStyle(item.marker.first?.isNumber == true ? Palette.muted : Palette.text)
+              .frame(minWidth: 14, alignment: .leading)
+            paragraph(item.text, commits, reveal: index == items.count - 1 ? reveal : nil)
           }
+          .padding(.leading, CGFloat(item.depth) * 20 + 4)
         }
       }
-      .frame(minWidth: minWidth, alignment: .leading)
-      .clipShape(.rect(cornerRadius: 10))
-      .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(edge) }
-    }
-    .horizontalTranscriptFade()
-    .modifier(FallbackWidthReader(enabled: columnWidth == nil, room: $room))
-  }
-
-  private var plain: some View {
-    ScrollView(.horizontal, showsIndicators: false) {
-      Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 8) {
-        ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
-          GridRow {
-            ForEach(Array(row.enumerated()), id: \.offset) { _, cell in
-              Text(MarkdownText.inline(cell))
-                .font(index == 0 ? ProseLook.table.weight(.semibold) : ProseLook.table)
-                .foregroundStyle(index == 0 ? Palette.text : Palette.muted)
-                .fixedSize()
-            }
-          }
-
-          if index == 0 { Divider().overlay(Palette.border) }
-        }
+    case .code(let code, let language):
+      CodeBlock(code: code, language: language, reveal: reveal)
+    case .table(let rows):
+      MarkdownTable(rows: rows)
+    case .quote(let quoted):
+      paragraph(quoted, commits, color: Palette.muted, reveal: reveal)
+        .padding(.leading, 14)
+        .overlay(alignment: .leading) { Rectangle().fill(Palette.border).frame(width: 3) }
+    case .rule:
+      Rectangle().fill(Palette.border).frame(height: 1).padding(.vertical, 4)
+    case .picture(let alt, let source):
+      if let served = images.source(source) {
+        Pictures(pictures: [.served(served)])
+      } else {
+        Text("[Image not loaded\(alt.isEmpty ? "" : ": \(alt)")]").font(ChatFont.subheadline).foregroundStyle(
+          Palette.muted)
       }
-      .padding(12)
-    }
-    .horizontalTranscriptFade()
-    .background(Palette.panelDark, in: .rect(cornerRadius: 10))
-  }
-}
-
-private struct FallbackWidthReader: ViewModifier {
-  let enabled: Bool
-  @Binding var room: CGFloat
-
-  @ViewBuilder
-  func body(content: Content) -> some View {
-    if enabled {
-      content.onGeometryChange(for: CGFloat.self) {
-        $0.size.width
-      } action: {
-        room = $0
-      }
-    } else {
-      content
     }
   }
-}
 
-extension EnvironmentValues {
-  @Entry var transcriptColumnWidth: CGFloat?
+  // The web reads Markdown at 1.7 times its size; the system's body leaves about 5 points of that.
+  private func paragraph(
+    _ line: String, _ commits: [String: String], color: Color = Palette.text, reveal: TextReveal? = nil
+  ) -> some View {
+    Text(MarkdownText.inline(line, commits: commits))
+      .font(ProseLook.body)
+      .foregroundStyle(color)
+      .lineSpacing(MarkdownProse.bodySpacing)
+      .textSelection(.enabled)
+      .frame(maxWidth: hugs ? nil : .infinity, alignment: .leading)
+      .revealed(reveal, em: ProseLook.em(.body))
+  }
+
+  private func heading(_ level: Int, _ line: String, _ commits: [String: String], reveal: TextReveal?) -> some View {
+    Text(MarkdownText.inline(line, commits: commits))
+      .font(ProseLook.heading(level))
+      .foregroundStyle(Palette.text)
+      .textSelection(.enabled)
+      .frame(maxWidth: hugs ? nil : .infinity, alignment: .leading)
+      .revealed(reveal, em: ProseLook.em(MarkdownProse.headingStyle(level)))
+  }
 }
 
 extension View {

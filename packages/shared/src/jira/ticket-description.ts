@@ -253,8 +253,12 @@ const renderTable = (node: AdfNode, options: AdfMarkdownOptions) => {
   const rows = (node.content ?? []).map((row) =>
     (row.content ?? []).map((cell) => renderCell(cell, options)),
   );
+
   const width = Math.max(0, ...rows.map((row) => row.length));
-  const [head, ...body] = rows.map((row) => Array.from({ length: width }, (_, at) => row[at] ?? ''));
+
+  const [head, ...body] = rows.map((row) =>
+    Array.from({ length: width }, (_, at) => row[at] ?? ''),
+  );
 
   if (!head || !width) return '';
 

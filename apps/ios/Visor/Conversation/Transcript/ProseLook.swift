@@ -19,7 +19,6 @@ enum ProseLook {
     static let tool = Font.subheadline.weight(.medium)
     static let toolLines = false
     static let toolHeight: CGFloat = 0
-    static let tableLines = false
     static let namesVisor = false
     static var assistantName: Font { ChatFont.caption.weight(.semibold) }
     static var assistantNameColor: Color { Palette.muted }
@@ -51,7 +50,6 @@ enum ProseLook {
     static let tool = Font.system(size: 14)
     static let toolLines = true
     static let toolHeight: CGFloat = 36
-    static let tableLines = true
     static let namesVisor = true
     static let assistantName = Font.system(size: 14, weight: .semibold)
     static var assistantNameColor: Color { Palette.text }

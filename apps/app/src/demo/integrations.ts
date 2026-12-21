@@ -703,7 +703,12 @@ const subtask = (parent: string, ...[key, summary, status, assignee]: Parameters
 
 // Not on any board, so the board and its tests stay as they are; the bench opens it by its key.
 const largeTicket = () => {
-  const item = issue(LARGE_TICKET_KEY, 'Tune the turret autoscaler for the nightly run', 'In Progress', 'cave');
+  const item = issue(
+    LARGE_TICKET_KEY,
+    'Keep the evening chamber schedule on time',
+    'In Progress',
+    'cave',
+  );
 
   return {
     ...item,

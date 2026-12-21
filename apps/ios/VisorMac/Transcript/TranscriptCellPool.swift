@@ -7,8 +7,8 @@ protocol TranscriptCellManaging: AnyObject {
   func hasActive(_ id: String) -> Bool
   func view(for id: String) -> NSView?
   func bind(
-    id: String, kind: String, ownerWidth: CGFloat?, columnWidth: CGFloat,
-    onResize: @escaping (String, CGFloat) -> Void, in parent: NSViewController, document: NSView
+    id: String, kind: String, ownerWidth: CGFloat?, onResize: @escaping (String, CGFloat) -> Void,
+    in parent: NSViewController, document: NSView
   ) -> NSView
   func measure(id: String, width: CGFloat) -> CGFloat?
   func frameAll(_ place: (String) -> CGRect?)
@@ -23,7 +23,6 @@ protocol TranscriptCellManaging: AnyObject {
 struct TranscriptCellRoot<Cell: View>: View {
   let id: String
   let ownerWidth: CGFloat?
-  let columnWidth: CGFloat
   let content: Cell?
   let onResize: (String, CGFloat) -> Void
 
@@ -31,7 +30,6 @@ struct TranscriptCellRoot<Cell: View>: View {
     content
       .id(id)
       .environment(\.ownerMessageWidth, ownerWidth)
-      .environment(\.transcriptColumnWidth, columnWidth)
       .frame(maxWidth: .infinity, alignment: .leading)
       .fixedSize(horizontal: false, vertical: true)
       .onGeometryChange(for: CGFloat.self) {
@@ -81,11 +79,11 @@ final class TranscriptCellPool<Cell: View>: TranscriptCellManaging {
   func view(for id: String) -> NSView? { active[id]?.host.view }
 
   func bind(
-    id: String, kind: String, ownerWidth: CGFloat?, columnWidth: CGFloat,
-    onResize: @escaping (String, CGFloat) -> Void, in parent: NSViewController, document: NSView
+    id: String, kind: String, ownerWidth: CGFloat?, onResize: @escaping (String, CGFloat) -> Void,
+    in parent: NSViewController, document: NSView
   ) -> NSView {
     let root = TranscriptCellRoot(
-      id: id, ownerWidth: ownerWidth, columnWidth: columnWidth, content: render(id),
+      id: id, ownerWidth: ownerWidth, content: render(id),
       onResize: { [weak self] rowID, height in
         guard let self, let cell = self.active[rowID], !cell.isParked else { return }
 
@@ -148,7 +146,7 @@ final class TranscriptCellPool<Cell: View>: TranscriptCellManaging {
       cell.isParked = true
       cell.host.view.isHidden = true
       cell.host.rootView = TranscriptCellRoot(
-        id: id, ownerWidth: nil, columnWidth: 0, content: nil, onResize: { _, _ in })
+        id: id, ownerWidth: nil, content: nil, onResize: { _, _ in })
       parked[cell.kind, default: []].append(cell)
       parkedCount += 1
 

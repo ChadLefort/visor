@@ -80,3 +80,10 @@ import Testing
       ])
     ])
 }
+
+@Test func readsATableWithEscapedPipesAsCellText() {
+  let text = "| Run | Wait |\n| --- | --- |\n| a\\|b | `x \\|\\| y` |\n| 4\\.5% |  |"
+
+  #expect(
+    MarkdownBlocks.read(text) == [.table([["Run", "Wait"], ["a|b", "`x || y`"], ["4\\.5%", ""]])])
+}

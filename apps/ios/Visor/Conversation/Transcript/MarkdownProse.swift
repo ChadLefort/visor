@@ -370,9 +370,16 @@ nonisolated final class MarkdownProse {
     built.append(piece)
   }
 
-  // oxlint-disable-next-line visor/comments -- SwiftUI fonts do not bridge to UIKit/AppKit fonts
   private func words(
     _ line: String, font: PlatformFont, color: ProseColor, style paragraph: NSParagraphStyle
+  ) -> NSMutableAttributedString {
+    Self.words(line, font: font, color: color, paragraph: paragraph, commits: commits, style: style)
+  }
+
+  // oxlint-disable-next-line visor/comments -- SwiftUI fonts do not bridge to UIKit/AppKit fonts
+  static func words(
+    _ line: String, font: PlatformFont, color: ProseColor, paragraph: NSParagraphStyle, commits: [String: String],
+    style: MarkdownStyle
   ) -> NSMutableAttributedString {
     if commits.isEmpty && MarkdownText.isPlainInline(line) {
       return NSMutableAttributedString(

@@ -162,8 +162,7 @@ private struct BlockReader {
   }
 
   private mutating func row(_ line: String) {
-    let cells = line.trimmingCharacters(in: CharacterSet(charactersIn: "|")).components(separatedBy: "|")
-      .map { $0.trimmingCharacters(in: .whitespaces) }
+    let cells = Self.cells(line)
 
     if cells.allSatisfy({ $0.allSatisfy { "-: ".contains($0) } }) { return }
 
@@ -172,6 +171,36 @@ private struct BlockReader {
     } else {
       blocks.append(.table([cells]))
     }
+  }
+
+  // GFM ends a cell at any pipe but an escaped one, which reads as a plain pipe, in code too.
+  private static func cells(_ line: String) -> [String] {
+    var cells: [String] = []
+    var cell = ""
+    var escaped = false
+
+    for character in line {
+      if escaped {
+        cell += character == "|" ? "|" : "\\\(character)"
+        escaped = false
+      } else if character == "\\" {
+        escaped = true
+      } else if character == "|" {
+        cells.append(cell)
+        cell = ""
+      } else {
+        cell.append(character)
+      }
+    }
+
+    if escaped { cell += "\\" }
+
+    // The line starts with a pipe, so the first is empty; a closing pipe leaves nothing after it.
+    cells.removeFirst()
+
+    if !cell.trimmingCharacters(in: .whitespaces).isEmpty { cells.append(cell) }
+
+    return cells.map { $0.trimmingCharacters(in: .whitespaces) }
   }
 
   private mutating func quote(_ line: String) {

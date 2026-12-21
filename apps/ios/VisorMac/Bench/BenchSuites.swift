@@ -97,7 +97,11 @@
         BenchStep("scroll \(name) list", prepare: showing(script, routes)) { try await script.scrollList() }
       } + [
         BenchStep("scroll jira ticket", prepare: showing(script, Place.jira.path + [.jiraIssue(ticket)])) {
-          try await script.scrollList()
+          guard let page = BenchWindow.pageList(in: script.window) else {
+            throw BenchFailure("The ticket had no page to scroll.")
+          }
+
+          return await script.scroll(page, for: 3, speed: BenchScript.fast)
         }
       ]
     }
