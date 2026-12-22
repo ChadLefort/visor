@@ -345,10 +345,9 @@ final class SidebarSlide {
     }
 
     let travel = openWidth - rail
-    let curTx = presentedSublayerX(of: detailWrapper.layer) ?? (toOpen ? 0 : travel)
-    let curMaskW =
-      (sidebarMask.animation(forKey: Self.maskAnimationKey) != nil
-        ? sidebarMask.presentation()?.bounds.width : nil) ?? sidebarMask.bounds.width
+    let curTx =
+      detailWrapper.layer?.drawn(during: Self.detailAnimationKey).sublayerTransform.m41 ?? (toOpen ? 0 : travel)
+    let curMaskW = sidebarMask.drawn(during: Self.maskAnimationKey).bounds.width
     let toTx: CGFloat = toOpen ? travel : 0
     let toMaskW: CGFloat = toOpen ? (openWidth - SidebarPanel.inset) : (rail - SidebarPanel.inset)
     let targetTitleDx: CGFloat = toOpen ? computeExpandTitleDx(in: window, openWidth: openWidth) : 0
@@ -365,8 +364,10 @@ final class SidebarSlide {
     commitAnimations(
       generation: gen, toOpen: toOpen, detailWrapper: detailWrapper,
       fromTx: curTx, toTx: toTx, fromMaskW: curMaskW, toMaskW: toMaskW,
-      viewers: viewers, fromTitleTx: { self.presentedTransformX(of: $0.layer) ?? 0 }, toTitleTx: targetTitleDx,
-      buttons: buttons, fromLightsTy: { self.presentedTransformY(of: $0.layer) ?? 0 }, toLightsTy: targetLightsDy)
+      viewers: viewers, fromTitleTx: { $0.layer?.drawn(during: Self.toolbarAnimationKey).transform.m41 ?? 0 },
+      toTitleTx: targetTitleDx,
+      buttons: buttons, fromLightsTy: { $0.layer?.drawn(during: Self.lightsAnimationKey).transform.m42 ?? 0 },
+      toLightsTy: targetLightsDy)
   }
 
   private func commitAnimations(
@@ -375,8 +376,6 @@ final class SidebarSlide {
     viewers: [NSView], fromTitleTx: (NSView) -> CGFloat, toTitleTx: CGFloat,
     buttons: [NSButton], fromLightsTy: (NSButton) -> CGFloat, toLightsTy: CGFloat
   ) {
-    let duration = DeskMotion.drawerDuration
-    let timing = DeskMotion.drawerTiming
     let maskHeight = max(maskTarget?.bounds.height ?? 0, 1)
 
     CATransaction.begin()
@@ -388,50 +387,28 @@ final class SidebarSlide {
     }
 
     if let detailLayer = detailWrapper.layer {
-      let anim = CABasicAnimation(keyPath: "sublayerTransform.translation.x")
-
-      anim.fromValue = fromTx
-      anim.toValue = toTx
-      anim.duration = duration
-      anim.timingFunction = timing
       detailLayer.sublayerTransform = CATransform3DMakeTranslation(toTx, 0, 0)
-      detailLayer.add(anim, forKey: Self.detailAnimationKey)
+      detailLayer.slide("sublayerTransform.translation.x", from: fromTx, to: toTx, key: Self.detailAnimationKey)
     }
 
     if PaneStore.shared.chrome, let canvasLayer = PaneStore.shared.canvas?.layer {
-      let fromCanvas = presentedSublayerX(of: canvasLayer) ?? fromTx
-      let anim = CABasicAnimation(keyPath: "sublayerTransform.translation.x")
+      let fromCanvas = canvasLayer.drawn(during: Self.detailAnimationKey).sublayerTransform.m41
 
-      anim.fromValue = fromCanvas
-      anim.toValue = toTx
-      anim.duration = duration
-      anim.timingFunction = timing
       canvasLayer.sublayerTransform = CATransform3DMakeTranslation(toTx, 0, 0)
-      canvasLayer.add(anim, forKey: Self.detailAnimationKey)
+      canvasLayer.slide("sublayerTransform.translation.x", from: fromCanvas, to: toTx, key: Self.detailAnimationKey)
     }
 
-    let maskAnim = CABasicAnimation(keyPath: "bounds.size.width")
-
-    maskAnim.fromValue = fromMaskW
-    maskAnim.toValue = toMaskW
-    maskAnim.duration = duration
-    maskAnim.timingFunction = timing
     sidebarMask.bounds = CGRect(x: 0, y: 0, width: toMaskW, height: maskHeight)
-    sidebarMask.add(maskAnim, forKey: Self.maskAnimationKey)
+    sidebarMask.slide("bounds.size.width", from: fromMaskW, to: toMaskW, key: Self.maskAnimationKey)
 
     for viewer in viewers {
       if !viewer.wantsLayer { viewer.wantsLayer = true }
       guard let layer = viewer.layer else { continue }
 
       let fromX = fromTitleTx(viewer)
-      let anim = CABasicAnimation(keyPath: "transform.translation.x")
 
-      anim.fromValue = fromX
-      anim.toValue = toTitleTx
-      anim.duration = duration
-      anim.timingFunction = timing
       layer.transform = CATransform3DMakeTranslation(toTitleTx, 0, 0)
-      layer.add(anim, forKey: Self.toolbarAnimationKey)
+      layer.slide("transform.translation.x", from: fromX, to: toTitleTx, key: Self.toolbarAnimationKey)
     }
 
     for button in buttons {
@@ -439,14 +416,9 @@ final class SidebarSlide {
       guard let layer = button.layer else { continue }
 
       let fromY = fromLightsTy(button)
-      let anim = CABasicAnimation(keyPath: "transform.translation.y")
 
-      anim.fromValue = fromY
-      anim.toValue = toLightsTy
-      anim.duration = duration
-      anim.timingFunction = timing
       layer.transform = CATransform3DMakeTranslation(0, toLightsTy, 0)
-      layer.add(anim, forKey: Self.lightsAnimationKey)
+      layer.slide("transform.translation.y", from: fromY, to: toLightsTy, key: Self.lightsAnimationKey)
     }
 
     CATransaction.commit()
@@ -676,36 +648,6 @@ extension SidebarSlide {
         }
       }
     }
-  }
-
-  private func presentedSublayerX(of layer: CALayer?) -> CGFloat? {
-    guard let layer else { return nil }
-
-    if layer.animation(forKey: Self.detailAnimationKey) != nil, let presented = layer.presentation() {
-      return presented.sublayerTransform.m41
-    }
-
-    return layer.sublayerTransform.m41
-  }
-
-  private func presentedTransformX(of layer: CALayer?) -> CGFloat? {
-    guard let layer else { return nil }
-
-    if layer.animation(forKey: Self.toolbarAnimationKey) != nil, let presented = layer.presentation() {
-      return presented.transform.m41
-    }
-
-    return layer.transform.m41
-  }
-
-  private func presentedTransformY(of layer: CALayer?) -> CGFloat? {
-    guard let layer else { return nil }
-
-    if layer.animation(forKey: Self.lightsAnimationKey) != nil, let presented = layer.presentation() {
-      return presented.transform.m42
-    }
-
-    return layer.transform.m42
   }
 
   private func computeOpenLightsDy(in window: NSWindow) -> CGFloat {
