@@ -92,7 +92,7 @@ final class KeyMonitor {
       return .take
     }
 
-    if let window = event.window, Self.isPopover(window) {
+    if let window = event.window, window.isPopover {
       VimFocus.shared.keyboardActed(in: window, lift: true)
       return .pass
     }
@@ -133,7 +133,7 @@ final class KeyMonitor {
   private func leavesFocus(_ event: NSEvent) -> Bool {
     guard Keyboard.shared.focusing, event.keyCode == 53, pressed.isEmpty,
       event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty, let window = event.window,
-      !Self.isPopover(window), window.attachedSheet == nil, commands?.app.paletteOpen != true,
+      !window.isPopover, window.attachedSheet == nil, commands?.app.paletteOpen != true,
       !CodeFinderState.shared.isOpen, !Keyboard.shared.guideOpen
     else { return false }
 
@@ -524,10 +524,6 @@ final class KeyMonitor {
 
     return view is NSText || view is any NSTextInputClient || (view as? NSTextField)?.isEditable == true
   }
-
-  private static func isPopover(_ window: NSWindow) -> Bool {
-    window is ExtensionPopup || NSStringFromClass(type(of: window)).contains("Popover")
-  }
 }
 
 extension KeyMonitor {
@@ -578,7 +574,7 @@ extension KeyMonitor {
       commands.app.localBackend.failure == nil,
       let window = event.window ?? (NSApp.isActive ? nil : PaneWindows.main), window.isVisible,
       TextVim.ownsWindow(window),
-      !Self.isPopover(window), window.attachedSheet == nil,
+      !window.isPopover, window.attachedSheet == nil,
       window.childWindows?.contains(where: \.isVisible) != true,
       let chord = KeyChord(event), chord.held, pressed.isEmpty,
       commands.keyboard.preferences.keys.sequences("app.sidebar").contains([chord])

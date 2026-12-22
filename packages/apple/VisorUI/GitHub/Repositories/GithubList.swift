@@ -168,17 +168,17 @@ final class GithubList {
     narrowing.workflows = []
   }
 
-  func watch(_ queries: QueryStore) async {
+  func watch(_ queries: QueryStore, in window: WindowVisibility = .always) async {
     let history = chosenHistory.map {
       tab == .all ? everyHistoryRead($0, queries).watch : historyRead($0, queries).watch
     }
 
     await withTaskGroup(of: Void.self) { group in
-      group.addTask { await self.overviewRead(queries).watch() }
+      group.addTask { await self.overviewRead(queries).watch(seen: window.seen) }
 
-      if tab == .actions { group.addTask { await self.runsRead(queries).watch() } }
+      if tab == .actions { group.addTask { await self.runsRead(queries).watch(seen: window.seen) } }
 
-      for watch in history { group.addTask { await watch() } }
+      for watch in history { group.addTask { await watch(window.seen) } }
     }
   }
 

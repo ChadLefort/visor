@@ -183,7 +183,7 @@ struct SidebarRow: Identifiable {
     case .dismissed(let dismissal): app.restoreNeed(dismissal.key)
     case .need(let need, _) where need.instance != nil: app.openNeed(need)
     case .linked(let item, let instance): app.openLinked(item, on: instance)
-    default: if let pages = pages(app, from: place) { app.show(pages) }
+    default: if let pages = pages(app, from: place) { SidebarGoing.shared.go(pages) }
     }
   }
 

@@ -33,6 +33,22 @@ struct LayerSlide<Content: View>: NSViewRepresentable {
   }
 }
 
+extension CALayer {
+  // oxlint-disable-next-line visor/comments -- Core Animation draws the layer's own value again once an animation is over
+  /// Plays one part of a drawer's slide. The caller sets the value it ends on.
+  func slide(_ keyPath: String, from: CGFloat, to: CGFloat, key: String) {
+    let slide = CABasicAnimation(keyPath: keyPath)
+
+    slide.fromValue = from
+    slide.toValue = to
+    slide.duration = DeskMotion.drawerDuration
+    slide.timingFunction = DeskMotion.drawerTiming
+    add(slide, forKey: key)
+  }
+
+  func drawn(during key: String) -> CALayer { animation(forKey: key) == nil ? self : presentation() ?? self }
+}
+
 struct HostedRoot<Content: View>: View {
   let content: Content
   let environment: EnvironmentValues
@@ -185,9 +201,6 @@ final class LayerSlideContainer<Content: View>: NSView {
       return
     }
 
-    let duration = DeskMotion.drawerDuration
-    let timing = DeskMotion.drawerTiming
-
     CATransaction.begin()
     CATransaction.setDisableActions(true)
     CATransaction.setCompletionBlock { [weak self] in
@@ -205,25 +218,13 @@ final class LayerSlideContainer<Content: View>: NSView {
     }
 
     if offsetChanged {
-      let anim = CABasicAnimation(keyPath: "sublayerTransform.translation.x")
-
-      anim.fromValue = fromOffset
-      anim.toValue = offsetX
-      anim.duration = duration
-      anim.timingFunction = timing
       containerLayer.sublayerTransform = CATransform3DMakeTranslation(offsetX, 0, 0)
-      containerLayer.add(anim, forKey: "layerSlide.x")
+      containerLayer.slide("sublayerTransform.translation.x", from: fromOffset, to: offsetX, key: "layerSlide.x")
     }
 
     if opacityChanged {
-      let anim = CABasicAnimation(keyPath: "opacity")
-
-      anim.fromValue = fromOpacity
-      anim.toValue = Float(opacity)
-      anim.duration = duration
-      anim.timingFunction = timing
       hostLayer.opacity = Float(opacity)
-      hostLayer.add(anim, forKey: "layerSlide.opacity")
+      hostLayer.slide("opacity", from: CGFloat(fromOpacity), to: opacity, key: "layerSlide.opacity")
     }
 
     CATransaction.commit()
@@ -240,19 +241,11 @@ final class LayerSlideContainer<Content: View>: NSView {
   }
 
   private var presentedOffsetX: CGFloat {
-    if layer?.animation(forKey: "layerSlide.x") != nil, let presented = layer?.presentation()?.sublayerTransform.m41 {
-      return presented
-    }
-
-    return layer?.sublayerTransform.m41 ?? currentOffsetX
+    layer?.drawn(during: "layerSlide.x").sublayerTransform.m41 ?? currentOffsetX
   }
 
   private var presentedOpacity: Float {
-    if host.layer?.animation(forKey: "layerSlide.opacity") != nil, let presented = host.layer?.presentation()?.opacity {
-      return presented
-    }
-
-    return host.layer?.opacity ?? Float(currentOpacity)
+    host.layer?.drawn(during: "layerSlide.opacity").opacity ?? Float(currentOpacity)
   }
 
   private func applyImmediate() {

@@ -9,6 +9,7 @@ struct GithubView: View {
   }
 
   @Environment(AppModel.self) private var app
+  @Environment(\.windowVisibility) private var window
   @Environment(\.desktopLayout) private var desktopLayout
   @State private var list = GithubList()
   @State private var expandedStacks: [String: Bool] = [:]
@@ -60,7 +61,7 @@ struct GithubView: View {
     rows
       .pageTitle("GitHub", subtitle: subtitle)
       .task { list.tab = GithubList.Tab(rawValue: remembered) ?? list.tab }
-      .task(id: list.historyKey) { await list.watch(app.queries) }
+      .task(id: list.historyKey) { await list.watch(app.queries, in: window) }
       .task {
         deploys = (try? await app.queries.fetch(DeployService.available)) ?? false
         deploying = deploys && remembered == "deploy"

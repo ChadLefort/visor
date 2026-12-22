@@ -236,6 +236,8 @@ public struct Dashboard: Decodable, Sendable, Hashable {
     conversationIndex.byKey[key]
   }
 
+  public func runs(of key: String) -> [Ticket] { conversationIndex.runs[key] ?? [] }
+
   public func knownProject(at path: String?) -> Project? {
     guard let path else { return nil }
 
@@ -260,6 +262,7 @@ public struct Dashboard: Decodable, Sendable, Hashable {
 private struct ConversationIndex: Sendable, Hashable {
   let all: [Ticket]
   let byKey: [String: Ticket]
+  let runs: [String: [Ticket]]
 
   init(tickets: [Ticket], chats: [Ticket]?) {
     let all = tickets + (chats ?? [])
@@ -272,6 +275,8 @@ private struct ConversationIndex: Sendable, Hashable {
 
     self.all = all
     self.byKey = byKey
+    runs = Dictionary(grouping: all.filter { $0.runOf != nil && !$0.isArchived }) { $0.runOf?.key ?? "" }
+      .mapValues { $0.sorted { $0.createdAt < $1.createdAt } }
   }
 
   static func == (lhs: Self, rhs: Self) -> Bool { true }

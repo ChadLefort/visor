@@ -15,33 +15,23 @@ final class Navigation {
 
   func shown(among tabs: [Place]) -> Place { tabs.contains(tab) ? tab : .home }
 
+  func target(of routes: [Route], among tabs: [Place]) -> (place: Place, path: [Route]) {
+    guard let root = routes.first else { return (.home, []) }
+
+    if let place = Place(root: root), tabs.contains(place) { return (place, Array(routes.dropFirst())) }
+
+    return (shown(among: tabs), routes)
+  }
+
   func show(_ routes: [Route], among tabs: [Place]) {
+    let (place, path) = target(of: routes, among: tabs)
+
     shows += 1
+    tab = place
+    paths[place] = path
 
-    guard let root = routes.first else {
-      tab = .home
-      paths[.home] = []
-
-      return
-    }
-
-    if let place = Place(root: root), tabs.contains(place) {
-      let rest = Array(routes.dropFirst())
-
-      tab = place
-      paths[place] = rest
-
-      if let last = rest.last {
-        Diagnostics.breadcrumb(.navigation, "route", data: ["place": place.rawValue, "route": last.diagnosticKind])
-      }
-    } else {
-      let place = shown(among: tabs)
-
-      paths[place] = routes
-
-      if let last = routes.last {
-        Diagnostics.breadcrumb(.navigation, "route", data: ["place": place.rawValue, "route": last.diagnosticKind])
-      }
+    if let last = path.last {
+      Diagnostics.breadcrumb(.navigation, "route", data: ["place": place.rawValue, "route": last.diagnosticKind])
     }
   }
 }

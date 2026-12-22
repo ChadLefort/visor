@@ -3,6 +3,7 @@ import VisorKit
 
 struct TodosView: View {
   @Environment(AppModel.self) private var app
+  @ShownDashboard private var dashboard
   @AppStorage("todosByProject") private var byProject = false
   @State private var filter = TodoFilter()
   private var settings: Cached<SettingsSnapshot> { app.queries[SettingsService.snapshot] }
@@ -13,11 +14,11 @@ struct TodosView: View {
   @State private var inlineTools = false
 
   var body: some View {
-    let todos = app.dashboard?.todos ?? []
+    let todos = dashboard?.todos ?? []
     let work = TodoProgress.work(todos, app.queries)
     let jira = TodoFilter.jiraProjects(settings.value?.settings ?? [:])
     let kept = todos.filter { filter.keeps($0, work: work, jiraProjects: jira) }
-    let lookup = TodoLookup(app.dashboard)
+    let lookup = TodoLookup(dashboard)
     let rows = TodoRowsContext(
       order: todos.map(\.id), work: work, opened: opened?.id, lookup: lookup, narrow: narrow
     ) { opened = $0 }
@@ -29,7 +30,7 @@ struct TodosView: View {
       } action: {
         inlineTools = $0
       }
-      .pageTitle("Todos", subtitle: app.dashboard == nil ? nil : "\(todos.filter { !$0.done }.count) open")
+      .pageTitle("Todos", subtitle: dashboard == nil ? nil : "\(todos.filter { !$0.done }.count) open")
       .pageTools {
         if !inlineTools {
           PageGap(flexible: true)
@@ -80,7 +81,7 @@ struct TodosView: View {
 
       TodoCapture(withLinks: true).frame(height: TodoCapture.height).todoPageRow()
 
-      if app.dashboard == nil {
+      if dashboard == nil {
         SectionHeading(title: "Today", count: GhostSamples.todos.count).todoHeadingRow()
 
         ForEach(Array(GhostSamples.todos.enumerated()), id: \.offset) { index, todo in
@@ -145,7 +146,7 @@ struct TodosView: View {
 
   private func filterMenu(work: [String: TodoWork], jira: [String: [String]]) -> TodoFilterMenu {
     TodoFilterMenu(
-      filter: $filter, open: (app.dashboard?.todos ?? []).filter { !$0.done }, work: work, jiraProjects: jira)
+      filter: $filter, open: (dashboard?.todos ?? []).filter { !$0.done }, work: work, jiraProjects: jira)
   }
 
   private static let searchPrompt = "Search todos"

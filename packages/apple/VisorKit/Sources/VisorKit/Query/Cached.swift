@@ -62,7 +62,9 @@ public final class Cached<Value: Sendable>: StoredQuery {
     return store.now().timeIntervalSince(updated) >= query.fresh.seconds
   }
 
-  public func watch() async {
+  /// Holds the answer and reads it again on its interval. A read that comes due waits for `seen`, so a page nobody can
+  /// see keeps its answer without asking the server for another.
+  public func watch(seen: @MainActor () async -> Void = {}) async {
     watchers += 1
     lastUsed = store?.now() ?? lastUsed
 
@@ -81,7 +83,11 @@ public final class Cached<Value: Sendable>: StoredQuery {
         return
       }
 
-      if query.every != nil, store?.paused == false { await revalidate(force: true) }
+      guard query.every != nil else { continue }
+
+      await seen()
+
+      if !Task.isCancelled, store?.paused == false { await revalidate(force: true) }
     }
   }
 

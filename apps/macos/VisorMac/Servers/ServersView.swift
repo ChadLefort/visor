@@ -27,6 +27,7 @@ private struct ServersBoard: View {
 
   @Environment(AppModel.self) private var app
   @Environment(\.openURL) private var openURL
+  @Environment(\.windowVisibility) private var window
   @State private var feed = ServersFeed()
   @AppStorage("serversMode") private var mode = Mode.systems
   @State private var chosen: String?
@@ -59,9 +60,9 @@ private struct ServersBoard: View {
     .onAppear { if chosen != nil { mode = .systems } }
     .containerInspector($inspected)
     .pageTitle("Servers")
-    .task(id: feed.range) { await feed.followSystems(app) }
+    .task(id: feed.range) { await feed.followSystems(app, in: window) }
     .onChange(of: feed.range) { detailRange = feed.range }
-    .task(id: mode) { if mode == .containers { await feed.followFleet(app) } }
+    .task(id: mode) { if mode == .containers { await feed.followFleet(app, in: window) } }
   }
 
   private var header: some View {

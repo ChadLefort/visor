@@ -15,9 +15,13 @@ final class ServersFeed {
 
   func beszel(_ app: AppModel) -> String? { overview(app)?.url ?? fleet(app).value?.url }
 
-  func followSystems(_ app: AppModel) async { await systems(app).watch() }
+  func followSystems(_ app: AppModel, in window: WindowVisibility = .always) async {
+    await systems(app).watch(seen: window.seen)
+  }
 
-  func followFleet(_ app: AppModel) async { await fleet(app).watch() }
+  func followFleet(_ app: AppModel, in window: WindowVisibility = .always) async {
+    await fleet(app).watch(seen: window.seen)
+  }
 
   func loadSystems(_ app: AppModel) async { await systems(app).refresh() }
 

@@ -32,6 +32,7 @@ final class UsageSpot {
 
 struct UsagePage: View {
   @Environment(AppModel.self) private var app
+  @Environment(\.windowVisibility) private var window
   @Bindable private var spot = UsageSpot.shared
   private var history: Cached<UsageHistory> { app.queries[UsageService.history(spot.range)] }
 
@@ -88,7 +89,7 @@ struct UsagePage: View {
 
   private func load() async { await history.refresh() }
 
-  private func follow() async { await history.watch() }
+  private func follow() async { await history.watch(seen: window.seen) }
 
   private func spendChart(_ value: UsageHistory) -> some View {
     UsageDailyChart(
