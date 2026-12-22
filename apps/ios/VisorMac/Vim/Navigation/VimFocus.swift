@@ -300,7 +300,7 @@ final class VimFocus {
   }
 
   private static func isPopover(_ window: NSWindow) -> Bool {
-    NSStringFromClass(type(of: window)).contains("Popover")
+    window is ExtensionPopup || NSStringFromClass(type(of: window)).contains("Popover")
   }
 
   private static func responderView(_ responder: NSResponder?) -> NSView? {

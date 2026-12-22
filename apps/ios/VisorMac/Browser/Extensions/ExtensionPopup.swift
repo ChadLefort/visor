@@ -1,6 +1,6 @@
 import AppKit
 
-final class ExtensionPopup: NSObject, NSPopoverDelegate {
+final class ExtensionPopup: NSPanel, NSWindowDelegate {
   // oxlint-disable-next-line visor/comments -- the sizes Chrome allows a popup
   private static let smallest = NSSize(width: 25, height: 25)
   private static let largest = NSSize(width: 800, height: 600)
@@ -9,10 +9,9 @@ final class ExtensionPopup: NSObject, NSPopoverDelegate {
 
   private let address: String
   private let page: ExtensionPage
-  private let popover = NSPopover()
-  private var escape: Any?
+  private let button: NSRect
 
-  // oxlint-disable-next-line visor/comments -- a popover closes on a click outside it, before the button under that click hears it
+  // oxlint-disable-next-line visor/comments -- a click outside a window takes its keys before the button under that click hears it
   /// The same click that closed a popup doesn't open it again.
   static func show(_ address: String, running script: String, from anchor: NSView) async throws {
     if let closing, closing.address == address, NSApp.currentEvent?.type == .leftMouseUp,
@@ -21,66 +20,81 @@ final class ExtensionPopup: NSObject, NSPopoverDelegate {
       return
     }
 
-    shown?.popover.close()
+    let isOpen = shown?.address == address
+
+    shown?.close()
+
+    if isOpen { return }
 
     let page = try await ExtensionPage.open(address, running: script)
 
-    guard anchor.window != nil else { return page.close() }
+    guard let window = anchor.window else { return page.close() }
 
-    let popup = ExtensionPopup(address, page)
+    shown?.close()
+
+    let popup = ExtensionPopup(address, page, under: window.convertToScreen(anchor.convert(anchor.bounds, to: nil)))
 
     shown = popup
-    popup.show(from: anchor)
+    window.addChildWindow(popup, ordered: .above)
+    popup.makeKeyAndOrderFront(nil)
+    popup.start()
   }
 
-  private init(_ address: String, _ page: ExtensionPage) {
+  private init(_ address: String, _ page: ExtensionPage, under button: NSRect) {
     self.address = address
     self.page = page
-    super.init()
+    self.button = button
+    super.init(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
+    isReleasedWhenClosed = false
+    hasShadow = true
+    animationBehavior = .none
+    contentView = page.view
+    delegate = self
+    fit(NSSize(width: 200, height: 100))
   }
 
-  private func show(from anchor: NSView) {
-    let controller = NSViewController()
-
-    controller.view = page.view
-    // oxlint-disable-next-line visor/comments -- a popover's own appearance is vibrant, which washes out the page's colours
-    page.view.appearance = anchor.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua])
-      .flatMap(NSAppearance.init(named:))
-    popover.contentViewController = controller
-    popover.contentSize = NSSize(width: 200, height: 100)
-    popover.behavior = .transient
-    popover.animates = false
-    popover.delegate = self
-    page.onClose { [weak self] in self?.popover.close() }
-    popover.show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .maxY)
-    page.fit(between: Self.smallest, and: Self.largest) { [weak self] in self?.popover.contentSize = $0 }
-    page.view.window?.makeFirstResponder(page.view.subviews.first)
-    escape = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-      let closes = MainActor.assumeIsolated {
-        guard let self, event.keyCode == 53, event.window === self.page.view.window else { return false }
-
-        self.popover.close()
-
-        return true
-      }
-
-      return closes ? nil : event
-    }
+  private func start() {
+    page.onClose { [weak self] in self?.close() }
+    page.fit(between: Self.smallest, and: Self.largest) { [weak self] in self?.fit($0) }
+    makeFirstResponder(page.view.subviews.first)
   }
 
-  func popoverWillClose(_ notification: Notification) {
+  private func fit(_ size: NSSize) {
+    let room = (NSScreen.screens.first { $0.frame.intersects(button) } ?? NSScreen.main)?.visibleFrame ?? button
+    let below = button.minY - size.height
+    let place = NSPoint(
+      x: max(room.minX, min(button.maxX - size.width, room.maxX - size.width)),
+      y: max(room.minY, min(below, room.maxY - size.height)))
+
+    setFrame(NSRect(origin: place, size: size), display: true)
+  }
+
+  override var canBecomeKey: Bool { true }
+
+  override func sendEvent(_ event: NSEvent) {
+    if event.type == .keyDown, event.keyCode == 53 { close() } else { super.sendEvent(event) }
+  }
+
+  func windowDidResignKey(_ notification: Notification) { close() }
+
+  override func close() {
+    guard Self.shown === self else { return }
+
+    Self.shown = nil
+
     if let event = NSApp.currentEvent, event.type == .leftMouseDown || event.type == .leftMouseUp {
       Self.closing = (address, event.eventNumber)
     } else {
       Self.closing = nil
     }
-  }
 
-  func popoverDidClose(_ notification: Notification) {
-    if let escape { NSEvent.removeMonitor(escape) }
+    let owner = parent
+    let hadKeys = isKeyWindow
 
+    owner?.removeChildWindow(self)
+    super.close()
     page.close()
 
-    if Self.shown === self { Self.shown = nil }
+    if hadKeys { owner?.makeKey() }
   }
 }
