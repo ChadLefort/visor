@@ -14,7 +14,7 @@ import { join } from 'node:path';
 
 import { childHome, removeChildHomes, runBun } from '~/lib/processes/bun-child.fixture';
 
-import { createDiscoveryCredentials } from './discovery-storage';
+import { createDiscoveryCredentials, createDiscoveryModelsStore } from './discovery-storage';
 import { readPiJson } from './settings/global-settings-file';
 import { WRITE_CHECK } from './write-probe.fixture';
 
@@ -103,6 +103,48 @@ it('uses the real SDK catalog with zero helper, network, or Pi-file effects, inc
   expect(readFileSync(join(agentDir, 'models-store.json'), 'utf8')).toBe(cache);
   expect(existsSync(join(agentDir, 'auth.json.lock'))).toBe(false);
   expect(existsSync(join(agentDir, 'settings.json.lock'))).toBe(false);
+});
+
+it('gives a Claude Code model saved with made-up numbers the size and price Pi knows', async () => {
+  const agentDir = mkdtempSync(join(tmpdir(), 'visor-models-store-'));
+
+  const standIn = (id: string) => ({
+    id,
+    name: `${id} (Claude Code)`,
+    provider: 'claude-code',
+    api: 'claude-code-stream-json',
+    baseUrl: 'process://claude-code',
+    input: ['text'],
+    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+    reasoning: true,
+    contextWindow: 200_000,
+    maxTokens: 64_000,
+  });
+
+  try {
+    writeFileSync(
+      join(agentDir, 'models-store.json'),
+      JSON.stringify({
+        'claude-code': { models: [standIn('claude-opus-5-6'), standIn('claude-unheard-of')] },
+      }),
+      { mode: 0o600 },
+    );
+
+    const saved = await createDiscoveryModelsStore(agentDir).read('claude-code');
+
+    expect(saved?.models).toMatchObject([
+      {
+        id: 'claude-opus-5-6',
+        provider: 'claude-code',
+        baseUrl: 'process://claude-code',
+        contextWindow: 1_000_000,
+      },
+      { id: 'claude-unheard-of', contextWindow: 200_000 },
+    ]);
+    expect(saved?.models[0]?.cost.input).toBeGreaterThan(0);
+  } finally {
+    rmSync(agentDir, { recursive: true, force: true });
+  }
 });
 
 it('defers writable and helper-resolving SDK auth until a real scripted model request', async () => {

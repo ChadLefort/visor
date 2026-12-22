@@ -159,6 +159,28 @@ const CatalogEntrySchema = z.object({
 
 const catalogUnavailable = () => new Error('Pi catalog cache is unavailable.');
 
+type CachedModels = z.infer<typeof CatalogEntrySchema>['models'];
+
+// oxlint-disable-next-line visor/comments -- what pi-claude-code saves for a model Pi doesn't know
+// Claude Code's own list has no sizes or prices. One saved before Pi knew a model gives it 200,000
+// tokens and no price, so chats on it were summarized early and showed no cost. What Pi knows wins.
+const withKnownSizes = async (provider: string, models: CachedModels): Promise<CachedModels> => {
+  if (provider !== 'claude-code') return models;
+
+  const { getBuiltinModels } = await import('@earendil-works/pi-ai/providers/all');
+  const known = new Map(getBuiltinModels('anthropic').map((model) => [model.id, model]));
+
+  return models.map((model) => {
+    const found = known.get(model.id);
+
+    if (!found) return model;
+
+    const { name, reasoning, thinkingLevelMap, cost, contextWindow, maxTokens } = found;
+
+    return { ...model, name, reasoning, thinkingLevelMap, cost, contextWindow, maxTokens };
+  });
+};
+
 export const createDiscoveryModelsStore = (agentDir = piAgentDir()): ModelsStore => {
   const data = parseOrThrow(
     JsonObjectSchema.check(atMost(256)),
@@ -177,7 +199,7 @@ export const createDiscoveryModelsStore = (agentDir = piAgentDir()): ModelsStore
       const entry = parseOrThrow(CatalogEntrySchema, found, catalogUnavailable);
 
       return {
-        models: structuredClone(entry.models),
+        models: await withKnownSizes(provider, structuredClone(entry.models)),
         lastModified: entry.lastModified,
         checkedAt: entry.checkedAt,
         etag: entry.etag,
