@@ -10,7 +10,7 @@ export const useBringBack = (ticket: Ticket) => {
   const { chats } = useApp();
   const { toast } = useChatToast(ticket);
   const run = useRun();
-  const vm = useVms().vms?.find(({ folder, clone }) => clone && folder === ticket.vm);
+  const vm = useVms()?.find(({ folder, clone }) => clone && folder === ticket.vm);
 
   if (!vm) return undefined;
 

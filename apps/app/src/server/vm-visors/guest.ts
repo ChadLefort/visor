@@ -5,11 +5,9 @@ import { offers } from '@visor/shared/cli/cli-capabilities';
 import type { PortRange } from '@visor/shared/network';
 import { defaultWorktreeDirectory } from '@visor/shared/projects/projects';
 import { RequestError } from '@visor/shared/responses';
-import { SettingsSnapshotSchema } from '@visor/shared/settings/settings';
 import { singleQuote } from '@visor/shared/terminal/shell-quote';
 import { devvmSshConfig } from '@visor/shared/vms/ssh-config.node';
 import type { Vm, VmSetupStep } from '@visor/shared/vms/vm-protocol';
-import * as z from 'zod/mini';
 
 import type { CliCapabilitiesReader } from '~/server/cli/capabilities';
 import { namedCli } from '~/server/cli/executable';
@@ -17,6 +15,7 @@ import { captureGit } from '~/server/processes/git';
 import { actOnVm, listVms } from '~/server/vms/vm-cli';
 import { managedCli } from '~/server/workspaces/managed-cli';
 
+import { giveInstructions, givePorts } from './guest-profile';
 import type { VmPackages } from './package';
 import { forgetGonePasswords, hasPassword, passwordOf } from './passwords';
 import type { VmPorts } from './vm-ports';
@@ -60,7 +59,7 @@ if [ ! -e "$HOME/.config/visor/state.sqlite" ]; then
   "$root/visor/bun" src/server/vm-visors/guest-owner.ts
 fi
 if [ -x "$root/cli/visor" ]; then export VISOR_CLI_PATH="$root/cli/visor"; fi
-VISOR_VM_FOLDER=${singleQuote(folder)} setsid nohup "$root/visor/bun" src/server/vm-visors/guest-serve.ts > "$root/visor.log" 2>&1 < /dev/null &
+VISOR_VM_FOLDER=${singleQuote(folder)} VISOR_VM_COPY=${clone ? 1 : 0} setsid nohup "$root/visor/bun" src/server/vm-visors/guest-serve.ts > "$root/visor.log" 2>&1 < /dev/null &
 echo $! > "$root/pid"
 for _ in $(seq 1 100); do if answers; then exit 0; fi; sleep 0.1; done
 tail -5 "$root/visor.log" >&2
@@ -249,31 +248,10 @@ export type GuestRequest = Pick<RequestInit, 'method' | 'body' | 'signal'> & {
   headers?: Record<string, string>;
 };
 
-const givePorts = async (
-  run: RunIn,
-  vm: Vm,
-  request: (path: string, init?: GuestRequest) => Promise<Response>,
-  managedPortRange: PortRange,
-) => {
+const reservePorts = (run: RunIn, vm: Vm, { min, max }: PortRange) =>
   // oxlint-disable-next-line visor/comments -- Linux gives connections ports from 32768 to 60999
   // One could otherwise hold a port that a dev server is about to listen on.
-  const reserved = `${managedPortRange.min}-${managedPortRange.max}`;
-
-  await run(vm, `sudo -n sysctl -qw net.ipv4.ip_local_reserved_ports=${reserved}`);
-
-  const { settings, revision } = z.parse(
-    SettingsSnapshotSchema,
-    await (await request('/api/settings')).json(),
-  );
-
-  if (Bun.deepEquals(settings.managedPortRange, managedPortRange)) return;
-
-  await request('/api/settings', {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ revision, settings: { ...settings, managedPortRange } }),
-  });
-};
+  run(vm, `sudo -n sysctl -qw net.ipv4.ip_local_reserved_ports=${min}-${max}`);
 
 const answers = (run: RunIn, vm: Vm) =>
   run(vm, 'true').then(
@@ -395,7 +373,11 @@ export const openGuest = async (folder: string, options: OpenOptions) => {
   try {
     const request = await signIn(vm, tunnel.base, password);
 
-    await givePorts(run, vm, request, await ports(vm.name));
+    const range = await ports(vm.name);
+
+    await reservePorts(run, vm, range);
+    await givePorts(request, range);
+    await giveInstructions(request, profile);
 
     return { request, exited: tunnel.exited, close: tunnel.close };
   } catch (error) {

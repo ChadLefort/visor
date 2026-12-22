@@ -18,7 +18,7 @@ One devvm VM belongs to one folder. A chat's VM belongs to its project's folder,
 1. `start.ts` starts the chat. If the VM is connected, it asks the VM's Visor right away. If not, it saves the chat in `vm-visors/starting.json` and lists it at once, then makes or starts the VM in the background. The chat keeps its key from the first moment, and the VM's Visor starts a key only once, so Visor can carry on after a restart. When something fails, the chat stays listed with its message and the reason, to try again or remove.
 2. `guest.ts` checks that there's a copy of Visor for the VM, makes the VM with `visor managed prepare` (`clone: true`), copies Visor's Linux package into `~/.visor-vm`, starts it and opens an SSH tunnel to its port 3141. The VM's Visor has a password that only this computer keeps, in `vm-visors/<vm>.password`. That file exists once the VM has its whole clone, so a VM without one is set up again.
 3. `middleware.ts` and `requests.ts` pass on requests that name a VM's chat or directory. `forward.ts` sends them through the tunnel.
-4. `follow.ts` reads the VM's own chat list and keeps a copy in `vm-visors/chats.json`, so chats stay listed while their VM is stopped. At startup, and when a tunnel drops, it reconnects to running VMs that have open chats.
+4. `follow.ts` reads the VM's own chat list and keeps a copy in `vm-visors/chats.json`, so chats stay listed while their VM is stopped. At startup, and when a tunnel drops, it reconnects to running VMs that have open chats. `watch-vms.ts` does the same when a person starts a VM in a terminal: devvm writes its SSH config again each time a VM starts or stops, so watching that file is enough.
 5. `removal.ts` removes a chat. With the last chat of a worktree made for a VM, it brings the commits back to the worktree's branch, then deletes the VM and the worktree. It refuses while files in the VM or in the worktree here aren't committed, and keeps a worktree that a chat here still uses.
 6. `bring-back.ts` fetches a VM's commits when asked. It fast-forwards a worktree's branch, and only names the branches of a project's own checkout.
 7. `deletion.ts` deletes a VM from Edit project. devvm checks the clone for commits that weren't fetched, but not the worktrees beside it, so Visor asks the VM's own Visor about uncommitted files in all of them first.
@@ -28,6 +28,8 @@ Acting on a chat (a message, an answer, archive, snooze) or pressing **Start the
 What a VM is busy with, or that it's stopped, goes out with the chat list as `vmState`. Clients never ask for it on a timer.
 
 The VM's Visor never cleans up old chats, because it doesn't know what the owner pinned, linked or set here.
+
+It also leaves out the tools that reach the owner's own things, such as memory and crons, because its profile has none of them (`createOwnerExtensions` in `runtime/extensions.ts`). `agent-section.ts` tells the agent that it's in a VM, and whether its files are a copy. `guest-profile.ts` gives the VM the owner's AGENTS.md and port range each time this computer connects.
 
 ## A cron or worktree in a VM
 

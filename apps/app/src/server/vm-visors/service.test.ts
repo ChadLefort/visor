@@ -72,6 +72,7 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
   const kept: string[] = [];
   const left: string[] = [];
   const pauses: { ms: number; end: () => void }[] = [];
+  const watchers = new Set<() => void>();
   const uploads = createUploads(join(profile, 'uploads'));
 
   const vm = {
@@ -176,6 +177,10 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
           })),
         ),
       ports: () => Promise.resolve(undefined),
+      watch: (changed) => ({
+        start: () => void watchers.add(changed),
+        close: () => void watchers.delete(changed),
+      }),
       open: async (_folder, { starts, onStep, signal }) => {
         const quit = Promise.withResolvers<never>();
 
@@ -235,7 +240,14 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
     void hangUp();
   };
 
+  const startByHand = () => {
+    vm.running = true;
+
+    for (const changed of watchers) changed();
+  };
+
   return {
+    startByHand,
     linked,
     own,
     usedHere,
@@ -906,6 +918,24 @@ it('leaves a stopped VM alone after a restart, and notices when it was started b
 
   expect((await look()).ok).toBe(true);
   expect(await listedAs(restarted, KEY)).not.toHaveProperty('vmState');
+});
+
+it('connects when a person starts a stopped VM in a terminal, before anyone opens its chat', async () => {
+  const { visors, vm, stop, startByHand, lists, pauses } = await setup();
+  const stateOf = async () => (await listedAs(visors, KEY))?.vmState;
+
+  await begin(visors, start('default'));
+  stop();
+  await eventually(() => pauses.length === 1);
+  pauses[0]?.end();
+  await eventually(async () => (await stateOf()) === 'stopped');
+
+  startByHand();
+  await eventually(() => vm.opened === 2);
+  await lists([{ ...chat, summary: 'Back again' }]);
+  await eventually(async () => (await listedAs(visors, KEY))?.summary === 'Back again');
+
+  expect(await stateOf()).toBeUndefined();
 });
 
 it('sends a message although a page is finding the VM stopped', async () => {

@@ -95,6 +95,7 @@ import { createSkillsExtension } from '~/server/skills/catalog';
 import type { Speech } from '~/server/speech/speech';
 import { createVoiceNoteExtension } from '~/server/speech/tool';
 import type { Vault } from '~/server/vault/bitwarden';
+import { createVmExtension } from '~/server/vm-visors/agent-section';
 import type { ItemRuntime } from '~/server/vms/project-runtime';
 import { createWebTools } from '~/server/web/tools';
 import { createArtifactTool } from '~/server/workflow/artifacts';
@@ -161,6 +162,7 @@ type ExtensionDependencies = {
   mcp: McpServers;
   codemodeSandbox: CodemodeSandbox;
   codeFinders: ReturnType<typeof createCodeFinders>;
+  vm: { copy: boolean } | undefined;
 };
 
 const readWorkflows = (readSettings: ReadSettings) => async () =>
@@ -215,11 +217,10 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies, handOff: H
     hooks: [askHook, repeatedBlocksHook],
   });
 
-const createServiceExtensions = (dependencies: ExtensionDependencies): Extension[] => [
-  createDiscordExtension({
-    replyTask: dependencies.discordReplyTask,
-    connected: dependencies.discordConnected,
-  }),
+const createOwnerExtensions = (dependencies: ExtensionDependencies): Extension[] => [
+  createCronToolsExtension(dependencies.crons),
+  createPlanningExtension(dependencies.planning),
+  createOwnerPlanningExtension(dependencies.ownerPlanning),
   createMemoryExtension(dependencies.memory),
   createHomeAssistantExtension(dependencies.home),
   createGoogleExtension({
@@ -228,6 +229,14 @@ const createServiceExtensions = (dependencies: ExtensionDependencies): Extension
   }),
   createScriptsExtension(dependencies.scripts),
   createVoiceNoteExtension(dependencies.speech),
+  createConnectedTabExtension(dependencies.connectedTabs),
+];
+
+const createServiceExtensions = (dependencies: ExtensionDependencies): Extension[] => [
+  createDiscordExtension({
+    replyTask: dependencies.discordReplyTask,
+    connected: dependencies.discordConnected,
+  }),
   createImageExtension({
     directory: generatedImagesDirectory(dependencies.config),
     confinement: dependencies.confinement,
@@ -241,7 +250,9 @@ const createServiceExtensions = (dependencies: ExtensionDependencies): Extension
 ];
 
 const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffTools) => {
-  const { config, readSettings, desktopBrowsers, panes, codeFinders, confinement } = dependencies;
+  const { config, readSettings, desktopBrowsers, panes, codeFinders, confinement, vm } =
+    dependencies;
+
   const places = { home: homeDirectory(), profile: profilePaths(config.database).root };
 
   const extensions: Extension[] = [
@@ -272,9 +283,7 @@ const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffT
     createRunStatsExtension(dependencies.runStats, (tool) => toolName(tool)),
     createWorkflowExtension(dependencies, handOff),
     defineExtension({ name: 'durable.crons', tasks: [dependencies.cronTask] }),
-    createCronToolsExtension(dependencies.crons),
-    createPlanningExtension(dependencies.planning),
-    createOwnerPlanningExtension(dependencies.ownerPlanning),
+    ...(vm ? [createVmExtension(vm)] : createOwnerExtensions(dependencies)),
     defineExtension({ name: 'durable.heartbeat', tasks: [dependencies.heartbeatTask] }),
     defineExtension({ name: 'durable.memory-review', tasks: [dependencies.memoryReviewTask] }),
     defineExtension({ name: 'durable.chat-prune', tasks: [dependencies.chatPruner] }),
@@ -293,7 +302,6 @@ const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffT
         dependencies.deviceScreens,
       ),
     }),
-    createConnectedTabExtension(dependencies.connectedTabs),
     createSkillsExtension(readSettings),
     createToolSearchExtension({
       generate_image: hasImageLogin,

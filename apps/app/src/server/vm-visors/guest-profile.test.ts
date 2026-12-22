@@ -1,0 +1,54 @@
+import { afterEach, beforeEach, expect, it } from 'bun:test';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { Hono } from 'hono';
+
+import type { ApiEnv } from '~/lib/http/middleware.server';
+import { createInstructions } from '~/server/instructions/instructions';
+import { createInstructionsRoutes } from '~/server/instructions/route';
+
+import type { GuestRequest } from './guest';
+import { giveInstructions } from './guest-profile';
+
+let owners: string;
+let inVm: string;
+
+beforeEach(async () => {
+  owners = await mkdtemp(join(tmpdir(), 'visor-owner-'));
+  inVm = await mkdtemp(join(tmpdir(), 'visor-in-vm-'));
+});
+
+afterEach(async () => {
+  await Promise.all([owners, inVm].map((path) => rm(path, { recursive: true, force: true })));
+});
+
+it('keeps the VM’s AGENTS.md the same as the owner’s, and writes it only when it changed', async () => {
+  const routes = new Hono<ApiEnv>().route(
+    '/api',
+    createInstructionsRoutes(createInstructions(inVm)),
+  );
+
+  const held = Bun.file(join(inVm, 'AGENTS.md'));
+  const saved: string[] = [];
+
+  const request = async (path: string, init?: GuestRequest) => {
+    if (init?.method) saved.push(init.method);
+
+    return routes.request(path, init);
+  };
+
+  await giveInstructions(request, owners);
+  expect(await held.exists()).toBe(false);
+
+  await Bun.write(join(owners, 'AGENTS.md'), 'Never use tabs.\n');
+  await giveInstructions(request, owners);
+  await giveInstructions(request, owners);
+  expect(await held.text()).toBe('Never use tabs.');
+  expect(saved).toEqual(['POST']);
+
+  await rm(join(owners, 'AGENTS.md'));
+  await giveInstructions(request, owners);
+  expect(await held.text()).toBe('');
+});

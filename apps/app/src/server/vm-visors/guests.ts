@@ -86,6 +86,9 @@ const closeAll = async (openings: Iterable<Opening>) => {
   for (const guest of opened) if (guest.status === 'fulfilled') guest.value.close();
 };
 
+const covers = (opening: Opening, { wakes, makes }: Asked) =>
+  (!wakes || opening.wakes) && (!makes || opening.makes);
+
 export const createGuests = ({ open, follow, needed, pause, changed, ...options }: Options) => {
   const guests = new Map<string, Opening>();
   const ready = new Set<string>();
@@ -171,9 +174,7 @@ export const createGuests = ({ open, follow, needed, pause, changed, ...options 
 
     if (!current) return connect(vm, asked);
 
-    const enough = (!asked.wakes || current.wakes) && (!asked.makes || current.makes);
-
-    return enough ? current.guest : current.guest.catch(() => to(vm, asked));
+    return covers(current, asked) ? current.guest : current.guest.catch(() => to(vm, asked));
   };
 
   return {

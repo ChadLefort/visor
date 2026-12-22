@@ -175,7 +175,7 @@ import type { ApplicationLifecycle } from '~/server/runtime/lifecycle';
 import type { ApplicationOptions } from '~/server/runtime/options';
 import { reviveCutOffTasks } from '~/server/runtime/revive';
 import { startupBuild, timeStartupAsync } from '~/server/runtime/startup-timing';
-import { vmFolder } from '~/server/runtime/vm-folder';
+import { vmFolder, vmHere } from '~/server/runtime/vm-folder';
 import { createNativeToolsGate } from '~/server/sandbox/native-tools';
 import { prepareShellExecution } from '~/server/sandbox/tools';
 import { createProfileScripts } from '~/server/scripts/runtime';
@@ -634,6 +634,7 @@ const prepareServices = async (
   const tools = await timeStartupAsync('tools', () =>
     createToolRegistry(
       {
+        vm: vmHere(),
         ...local,
         ...background,
         ...sandbox,

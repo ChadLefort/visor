@@ -1,4 +1,4 @@
-import { FolderDown } from 'lucide-react';
+import { ArrowDown } from 'lucide-react';
 import type { FC } from 'react';
 import { Button } from 'react-aria-components';
 
@@ -13,7 +13,7 @@ export const BringBack: FC<{ folder: string }> = ({ folder }) => {
       isDisabled={bringBack.isPending}
       onPress={() => bringBack.mutate(folder)}
     >
-      <FolderDown size={16} aria-hidden="true" />
+      <ArrowDown size={16} aria-hidden="true" />
       {bringBack.isPending ? 'Bringing commits back...' : 'Bring commits back'}
     </Button>
   );
