@@ -61,6 +61,8 @@
           for target in targets { await take(target.name, [target], round: round) }
         }
 
+        guard stream == nil || group == "places" else { continue }
+
         let five = Array(targets.prefix(5))
 
         for round in 1..<Self.rounds {

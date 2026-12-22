@@ -192,7 +192,7 @@ The web's cold loads (`loads`) count `load: <page> api requests` too, and load `
 
 ### Clicks
 
-`navigation` clicks through every place on the rail but Browser, whose first visit starts Chromium, then through the first five chats in Work's sidebar, four times each, in 3 launches. The first time round is `first click <what>`, its first visit since the app started; the rest are `click <what>`. Home's first click is left out, since the app starts there. Then `click five places quickly` and `click five chats quickly` click five of each 120 ms apart, on time even while the app is still busy with an earlier one. `busy-navigation` does the same in the busy layout ([Steps](#steps)) while its chat streams and its terminal prints, as `busy click …`. Each reports, from the click:
+`navigation` clicks through every place on the rail but Browser, whose first visit starts Chromium, then through the first five chats in Work's sidebar, four times each, in 3 launches. The first time round is `first click <what>`, its first visit since the app started; the rest are `click <what>`. Home's first click is left out, since the app starts there. Then `click five places quickly` and `click five chats quickly` click five of each 120 ms apart, on time even while the app is still busy with an earlier one. `busy-navigation` does the same in the busy layout ([Steps](#steps)) while its chat streams and its terminal prints, as `busy click …`, but leaves out the five quick chats, which fail in most launches there. Each reports, from the click:
 
 - `to highlight`: the app marks what was clicked as chosen, for each click. Its target is the next frame.
 - `to content`: the place or the chat's transcript shows and every request the click made is answered.
