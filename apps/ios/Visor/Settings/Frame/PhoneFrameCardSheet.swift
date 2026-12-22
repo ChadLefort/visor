@@ -172,7 +172,7 @@ struct PhoneFrameCardSheet: View {
       .scrollContentBackground(.hidden)
       .navigationTitle("Edit card")
       .inlineBarTitle()
-      .toolbar {
+      .barItems {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel", systemImage: "xmark") { dismiss() } }
         ToolbarItem(placement: .confirmationAction) {
           Button("Save", systemImage: "checkmark") {
@@ -300,7 +300,7 @@ struct PhoneFrameAddCardSheet: View {
       .searchable(text: $query, prompt: "Search cards & devices")
       .navigationTitle("Add card")
       .inlineBarTitle()
-      .toolbar {
+      .barItems {
         ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } }
       }
     }
@@ -372,7 +372,7 @@ struct PhoneFrameIconPickerSheet: View {
       .searchable(text: $query, prompt: "Search icons")
       .navigationTitle("Icon")
       .inlineBarTitle()
-      .toolbar {
+      .barItems {
         ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } }
       }
     }

@@ -86,7 +86,7 @@ struct PhoneVmPickerSheet: View {
       }
       .navigationTitle("Choose VM")
       .inlineBarTitle()
-      .toolbar {
+      .barItems {
         ToolbarItem(placement: .barClose) {
           Button("Close", systemImage: "xmark") { dismiss() }
         }

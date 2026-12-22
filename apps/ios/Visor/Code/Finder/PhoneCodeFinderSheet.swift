@@ -112,7 +112,7 @@ struct PhoneCodeFinderSheet: View {
         }
         .segmentedTabs(picker)
       }
-      .toolbar {
+      .barItems {
         ToolbarItem(placement: .cancellationAction) {
           Button("Close", systemImage: "xmark") { dismiss() }
         }

@@ -35,11 +35,11 @@ struct PullDescriptionSheet: View {
       .navigationTitle("Description")
       .navigationSubtitle(number.issueReference)
       .inlineBarTitle()
-      .toolbar {
+      .barItems {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
         ToolbarItem(placement: .confirmationAction) {
           Button("Save") { Task { await save() } }
-            .buttonStyle(.glassProminent)
+            .glassButton(prominent: true)
             .disabled(saving || text == original)
             .accessibilityIdentifier("pull-description-save")
         }

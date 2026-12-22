@@ -67,7 +67,7 @@ struct PairingScannerSheet: View {
       }
       .navigationTitle("Scan the code from Visor")
       .navigationBarTitleDisplayMode(.inline)
-      .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
+      .barItems { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
     }
   }
 }

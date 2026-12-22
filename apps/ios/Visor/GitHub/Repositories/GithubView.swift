@@ -51,7 +51,7 @@ struct GithubView: View {
       .segmentedTabs(list.tab)
       .accessibilityIdentifier("github-tabs")
     }
-    .toolbar { ToolbarItem(placement: .topBarTrailing) { list.filterMenu(app.queries) } }
+    .barItems { ToolbarItem(placement: .topBarTrailing) { list.filterMenu(app.queries) } }
     .searchInBar(list.tab == .actions ? "Filter runs" : "Filter pull requests", text: $list.filter)
     .overlay { overlay }
     .ringRefreshable { await list.refresh(app.queries) }

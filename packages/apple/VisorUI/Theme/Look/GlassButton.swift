@@ -12,7 +12,11 @@ private struct GlassButton: ViewModifier {
     let level = GlassLook.shared.level.drawn(plain: plain)
 
     switch (level, prominent) {
-    case (.solid, true): content.buttonStyle(.borderedProminent)
+    #if os(macOS)
+      case (.solid, true): content.buttonStyle(.borderedProminent)
+    #else
+      case (.solid, true): content.buttonStyle(FilledButtonStyle())
+    #endif
     case (_, true): content.buttonStyle(.glassProminent)
     case (.regular, false): content.buttonStyle(.glass)
     // oxlint-disable-next-line visor/comments -- on macOS .buttonBorder is rounder than the corners .glass draws
@@ -27,6 +31,20 @@ private struct GlassButton: ViewModifier {
 }
 
 #if os(iOS)
+  // oxlint-disable-next-line visor/comments -- iOS draws a disabled .borderedProminent nearly black in dark themes
+  /// The filled button, and the plain raised one while it can't be pressed, which iOS alone would draw black.
+  private struct FilledButtonStyle: PrimitiveButtonStyle {
+    @Environment(\.isEnabled) private var enabled
+
+    func makeBody(configuration: Configuration) -> some View {
+      if enabled {
+        Button(configuration).buttonStyle(.borderedProminent)
+      } else {
+        Button(configuration).buttonStyle(EdgedButtonStyle(level: .solid))
+      }
+    }
+  }
+
   // oxlint-disable-next-line visor/comments -- iOS draws .bordered see-through, and .clear without an outline on white
   /// The system's glass button with an edge where its glass alone wouldn't show, over an opaque fill on Solid.
   private struct EdgedButtonStyle: PrimitiveButtonStyle {

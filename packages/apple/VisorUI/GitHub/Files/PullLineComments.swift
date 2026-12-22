@@ -33,7 +33,7 @@ struct PullLineCommentSheet: View {
       .navigationTitle(comment.side == .old ? "Old line \(comment.line)" : "Line \(comment.line)")
       .navigationSubtitle(comment.path)
       .inlineBarTitle()
-      .toolbar {
+      .barItems {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
         ToolbarItem(placement: .confirmationAction) {
           Button("Save") {
@@ -43,7 +43,7 @@ struct PullLineCommentSheet: View {
             save(saved)
             dismiss()
           }
-          .buttonStyle(.glassProminent)
+          .glassButton(prominent: true)
           .disabled(trimmed.isEmpty)
           .accessibilityIdentifier("pull-line-comment-save")
         }

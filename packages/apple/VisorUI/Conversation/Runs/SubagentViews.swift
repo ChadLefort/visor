@@ -214,7 +214,7 @@ struct SubagentSheet: View {
     NavigationStack {
       SubagentTranscript(feed: feed)
         .inlineBarTitle()
-        .toolbar {
+        .barItems {
           ToolbarItem(placement: .barClose) {
             Button("Close", systemImage: "xmark") { dismiss() }
           }

@@ -32,7 +32,7 @@
         subtitle: usage?.detail
       )
       .pinnedBar(.top) { UsageRangePicker(range: $range) }
-      .toolbar {
+      .barItems {
         ToolbarItem(placement: .topBarTrailing) {
           Button("Refresh usage", systemImage: "arrow.clockwise") {
             Task {
@@ -49,7 +49,7 @@
       }
       .task(id: range) { await follow() }
       .navigationDestination(item: $conversation) {
-        RouteScreen(route: .conversation($0)).toolbarTitleDisplayMode(.inline)
+        RouteScreen(route: .conversation($0)).pushedPage()
       }
     }
 

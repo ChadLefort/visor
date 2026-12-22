@@ -137,7 +137,7 @@ private struct AddVimMappingSheet: View {
       .scrollContentBackground(.hidden)
       .navigationTitle("Add Vim mapping")
       .inlineBarTitle()
-      .toolbar {
+      .barItems {
         ToolbarItem(placement: .cancellationAction) {
           Button("Cancel", systemImage: "xmark") { dismiss() }
         }

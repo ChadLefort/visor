@@ -83,7 +83,7 @@ struct ConversationPanelScreen: View {
       git.asked = nil
       dismiss()
     }
-    .toolbar {
+    .barItems {
       ToolbarItemGroup(placement: .topBarTrailing) {
         if tab == .changes, diff.ready {
           if diff.changes?.files.isEmpty == false {

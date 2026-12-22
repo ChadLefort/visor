@@ -72,7 +72,7 @@ struct ImageMarkupView: View {
           .barBackground(Palette.bg)
           .navigationTitle("Mark up")
           .inlineBarTitle()
-          .toolbar {
+          .barItems {
             ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
             ToolbarItem(placement: .barTrailing) {
               Button("Undo", systemImage: "arrow.uturn.backward") { _ = marks.popLast() }.disabled(marks.isEmpty)

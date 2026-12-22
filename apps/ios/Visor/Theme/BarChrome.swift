@@ -67,7 +67,7 @@ struct PageTitleBar<TitleMenu: View>: ViewModifier {
     content
       .navigationTitle(title)
       .toolbar(removing: .title)
-      .toolbar {
+      .barItems {
         ToolbarItem(placement: .topBarLeading) {
           if let menu {
             Menu {

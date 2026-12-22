@@ -12,7 +12,7 @@ struct PhoneFrameScreensView: View {
 
         Section("Ambient") {
           NavigationLink {
-            PhoneFrameScreenDetailView(model: model, screenId: FrameEditor.idleScreen)
+            PhoneFrameScreenDetailView(model: model, screenId: FrameEditor.idleScreen).pushedPage()
           } label: {
             Label {
               VStack(alignment: .leading, spacing: 2) {
@@ -25,7 +25,7 @@ struct PhoneFrameScreensView: View {
           }
 
           NavigationLink {
-            PhoneFrameScreenDetailView(model: model, screenId: FrameEditor.nightScreen)
+            PhoneFrameScreenDetailView(model: model, screenId: FrameEditor.nightScreen).pushedPage()
           } label: {
             Label {
               VStack(alignment: .leading, spacing: 2) {
@@ -44,7 +44,7 @@ struct PhoneFrameScreensView: View {
         Section("Tabs") {
           ForEach(layout.tabs) { tab in
             NavigationLink {
-              PhoneFrameScreenDetailView(model: model, screenId: tab.id)
+              PhoneFrameScreenDetailView(model: model, screenId: tab.id).pushedPage()
             } label: {
               HStack(spacing: 12) {
                 FrameIconView(name: tab.icon ?? "home", size: 18)
@@ -86,7 +86,7 @@ struct PhoneFrameScreensView: View {
       }
     }
     .pageTitle("Screens")
-    .toolbar {
+    .barItems {
       ToolbarItem(placement: .topBarTrailing) { EditButton() }
     }
   }

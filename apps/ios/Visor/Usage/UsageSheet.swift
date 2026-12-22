@@ -4,8 +4,17 @@ import VisorKit
 struct UsageSheet: View {
   @Environment(\.dismiss) private var dismiss
   let accounts: UsageAccounts
+  let openPage: (() -> Void)?
 
-  init(usage: ProviderUsage?) { accounts = UsageAccounts(usage: usage) }
+  init(usage: ProviderUsage?) {
+    accounts = UsageAccounts(usage: usage)
+    openPage = nil
+  }
+
+  init(_ accounts: UsageAccounts, openPage: @escaping () -> Void) {
+    self.accounts = accounts
+    self.openPage = openPage
+  }
 
   var body: some View {
     NavigationStack {
@@ -23,16 +32,32 @@ struct UsageSheet: View {
           }
         }
 
-        if accounts.reported.isEmpty && accounts.signedOut.isEmpty {
+        if accounts.loading && accounts.all.isEmpty {
+          GhostSections(label: "Reading account limits", rows: [3, 2])
+        } else if accounts.reported.isEmpty && accounts.signedOut.isEmpty {
           Text("Visor can't read this account's limits right now.").foregroundStyle(Palette.muted)
             .listRowBackground(Palette.panel)
         }
       }
       .scrollContentBackground(.hidden)
+      .pinnedBar(.bottom) {
+        if let openPage {
+          Button(action: openPage) { Text("Open Usage").frame(maxWidth: .infinity) }
+            .glassButton(prominent: true)
+            .controlSize(.large)
+        }
+      }
       .navigationTitle("Account limits")
       .inlineBarTitle()
-      .toolbar {
+      .barItems {
         ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } }
+
+        if let refresh = accounts.refresh {
+          ToolbarItem(placement: .topBarTrailing) {
+            Button("Refresh usage", systemImage: "arrow.clockwise") { Task { await refresh() } }
+              .disabled(accounts.busy)
+          }
+        }
       }
     }
     .drawer()

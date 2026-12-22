@@ -66,7 +66,7 @@ struct JiraBoardsSheet: View {
       .navigationTitle("Boards")
       .inlineBarTitle()
       .searchBar { SearchField("Find a board", text: $query) }
-      .toolbar { toolbar }
+      .barItems { toolbar }
       .overlay { overlay }
       .task { await list.load(app.client) { _ in try await app.queries.fetch(JiraService.boardList) } }
       .task(id: searches ? typed : "") {

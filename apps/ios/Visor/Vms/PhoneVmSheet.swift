@@ -77,7 +77,7 @@ struct PhoneVmSheet: View {
       }
       .navigationTitle(title)
       .inlineBarTitle()
-      .toolbar {
+      .barItems {
         ToolbarItem(placement: .barClose) {
           Button("Close", systemImage: "xmark") { dismiss() }
         }

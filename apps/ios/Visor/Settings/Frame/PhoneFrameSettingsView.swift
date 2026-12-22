@@ -31,7 +31,7 @@ struct PhoneFrameSettingsView: View {
       }
     }
     .pageTitle("Frame")
-    .toolbar {
+    .barItems {
       ToolbarItem(placement: .topBarTrailing) {
         Button("Pair", systemImage: "plus") { pairing = true }
       }
@@ -434,7 +434,7 @@ private struct PhoneFramePreferenceSections: View {
   private var screensSection: some View {
     Section("Screens") {
       NavigationLink {
-        PhoneFrameScreensView(model: model)
+        PhoneFrameScreensView(model: model).pushedPage()
       } label: {
         VStack(alignment: .leading, spacing: 2) {
           Text("Edit screens & cards")

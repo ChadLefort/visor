@@ -138,7 +138,7 @@ struct GitCommitScreen: View {
             }
           }
         }
-        .toolbar {
+        .barItems {
           ToolbarItem(placement: .barTrailing) { commitMenu }
         }
     #endif

@@ -211,7 +211,7 @@ private struct GitPreviewSheet: View {
           .listScreen()
           .navigationTitle(pending.pending.action.title)
           .inlineBarTitle()
-          .toolbar {
+          .barItems {
             ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
             ToolbarItem(placement: .confirmationAction) { confirm }
           }
@@ -307,9 +307,9 @@ private struct GitPreviewSheet: View {
         .navigationTitle("Commit")
         .navigationSubtitle("\(staged) staged \(staged == 1 ? "file" : "files")")
         .inlineBarTitle()
-        .toolbar {
+        .barItems {
           ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
-          ToolbarItem(placement: .confirmationAction) { commitButton.buttonStyle(.glassProminent) }
+          ToolbarItem(placement: .confirmationAction) { commitButton.glassButton(prominent: true) }
         }
         .sheet(isPresented: $pickingModel) { modelPicker }
       }
@@ -464,7 +464,7 @@ private struct GitBranchPicker: View {
         list
           .navigationTitle("Delete a branch")
           .inlineBarTitle()
-          .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } } }
+          .barItems { ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } } }
       }
       .task { await more() }
     #endif

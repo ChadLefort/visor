@@ -30,7 +30,7 @@ struct TerminalsView: View {
       }
     }
     .pageTitle("Terminals")
-    .toolbar {
+    .barItems {
       if others {
         ToolbarItem(placement: .topBarTrailing) { RexHostFilterMenu(chosen: filters) }
       }

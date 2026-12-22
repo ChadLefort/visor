@@ -47,8 +47,10 @@ final class NavigationTests: DemoTestCase {
     XCTAssertTrue(waitUntil(refreshUsage, "isEnabled == true", timeout: 15), "Refreshing usage never finished")
     XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label ==[c] 'Anthropic'")).firstMatch.exists)
     XCTAssertFalse(app.alerts["Something went wrong"].exists)
-    app.buttons["Close"].firstMatch.tap()
+    app.buttons["Open Usage"].tap()
     XCTAssertTrue(app.navigationBars["Account limits"].waitForNonExistence(timeout: 5))
+    XCTAssertTrue(app.navigationBars["Usage"].waitForExistence(timeout: 5))
+    app.navigationBars.buttons.firstMatch.tap()
 
     app.buttons["Sidebar"].firstMatch.tap()
     XCTAssertTrue(hittable(app.buttons["place-todos"]))
@@ -64,6 +66,33 @@ final class NavigationTests: DemoTestCase {
     opensNewChatFromChatsAndGoTo()
     searchesFromGoTo()
     signsOut()
+  }
+
+  func testSolidBars() {
+    visit("visor://settings")
+    XCTAssertTrue(labelled("Appearance").waitForExistence(timeout: 15))
+    labelled("Appearance").tap()
+    XCTAssertTrue(reveal(app.buttons["Solid"]))
+    app.buttons["Solid"].tap()
+    XCTAssertTrue(waitUntil(app.buttons["Solid"], "isSelected == true AND isHittable == true"))
+    shot("solid-appearance")
+
+    for page in ["Appearance", "Settings"] {
+      XCTAssertTrue(app.navigationBars[page].waitForExistence(timeout: 5))
+      app.navigationBars[page].buttons["Back"].tap()
+    }
+
+    XCTAssertTrue(app.staticTexts["Needs you"].waitForExistence(timeout: 5))
+
+    app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Usage'")).firstMatch.tap()
+    XCTAssertTrue(app.buttons["Open Usage"].waitForExistence(timeout: 5))
+    shot("solid-card")
+    app.buttons["Open Usage"].tap()
+    XCTAssertTrue(app.navigationBars["Usage"].waitForExistence(timeout: 5))
+    app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5))
+      .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
+    XCTAssertTrue(app.navigationBars["Usage"].waitForNonExistence(timeout: 5), "Swiping back left Usage open")
+    XCTAssertTrue(app.staticTexts["Needs you"].waitForExistence(timeout: 5))
   }
 
   private func opensNewChatFromChatsAndGoTo() {
@@ -92,7 +121,7 @@ final class NavigationTests: DemoTestCase {
     XCTAssertTrue(app.buttons["place-todos"].waitForExistence(timeout: 5))
     XCTAssertTrue(app.buttons["place-todos"].isHittable)
     app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
-    XCTAssertTrue(waitUntil(app.buttons["place-todos"], "isHittable == false"), "The slide-out didn't close")
+    XCTAssertTrue(app.buttons["place-todos"].waitForNonExistence(timeout: 5), "The slide-out didn't close")
     app.tabBars.buttons["Home"].tap()
   }
 

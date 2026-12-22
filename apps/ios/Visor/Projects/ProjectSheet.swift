@@ -55,7 +55,7 @@ struct ProjectSheet: View {
       .task { await settings.load() }
       .navigationTitle("Edit project")
       .inlineBarTitle()
-      .toolbar {
+      .barItems {
         ToolbarItem(placement: .cancellationAction) {
           Button("Cancel", systemImage: "xmark") { dismiss() }
         }

@@ -79,7 +79,7 @@ private struct SitePage: View {
       .overlay(alignment: .top) { SiteLoadOverlay(browser: browser) }
       .background { SiteHistorySync(browser: browser) }
       .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
+      .barItems {
         ToolbarItem(placement: .principal) { SiteTitle(browser: browser) }
         ToolbarItem(placement: .topBarTrailing) { SiteMenu(browser: browser) }
       }

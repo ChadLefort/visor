@@ -30,7 +30,7 @@ struct FileViewer: View {
           .navigationTitle(opened.file.name)
           .inlineBarTitle()
           .barBackground(Palette.bg)
-          .toolbar {
+          .barItems {
             ToolbarItem(placement: .barClose) {
               Button("Close", systemImage: "xmark") { dismiss() }
             }

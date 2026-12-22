@@ -37,7 +37,7 @@ struct JiraIssueView: View {
     .animation(.easeOut(duration: 0.25), value: detail == nil)
     .pageTitle(key, more: detail?.issue.summary)
     .navigationBarTitleDisplayMode(.inline)
-    .toolbar { toolbar }
+    .barItems { toolbar }
     .overlay { ResourceStatus(resource: page.issue(app), failure: "Can't read \(key)", ghosted: true) }
     .ringRefreshable { await page.refresh(app) }
     .task(id: key) { await page.watch(app) }

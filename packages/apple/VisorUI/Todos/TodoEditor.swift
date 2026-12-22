@@ -28,14 +28,14 @@ import VisorKit
         .scrollEdgeFades()
         .navigationTitle(draft.todo.done ? "Done" : "Todo")
         .inlineBarTitle()
-        .toolbar {
+        .barItems {
           ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { close() } }
           ToolbarItem(placement: .barConfirm) {
             Button("Save", systemImage: "checkmark") {
               draft.save(app)
               close()
             }
-            .buttonStyle(.glassProminent)
+            .glassButton(prominent: true)
             .disabled(!draft.savable)
           }
         }

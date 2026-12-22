@@ -48,7 +48,7 @@ struct DetailDismiss: DynamicProperty {
         content
           .navigationTitle(title)
           .inlineBarTitle()
-          .toolbar {
+          .barItems {
             ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
           }
       }

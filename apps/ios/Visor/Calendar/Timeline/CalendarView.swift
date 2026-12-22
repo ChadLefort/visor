@@ -65,7 +65,7 @@ struct CalendarView: View {
     }
     .screenBackground()
     .pageTitle("Calendar")
-    .toolbar {
+    .barItems {
       ToolbarItem(placement: .topBarTrailing) {
         CalendarFilterMenu(
           calendars: feed.reading.value?.calendars.calendars ?? [], schedules: feed.schedules(app.dashboard),

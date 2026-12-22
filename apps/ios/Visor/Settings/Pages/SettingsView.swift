@@ -16,7 +16,7 @@ struct SettingsView: View {
       if SettingsSearch.matches(query, "Account") {
         Section {
           NavigationLink {
-            AccountView().toolbarTitleDisplayMode(.inline)
+            AccountView().pushedPage()
           } label: {
             HStack(spacing: 14) {
               AccountAvatar(owner: app.owner, size: 48)
@@ -64,7 +64,7 @@ struct SettingsView: View {
     }
     #if DEBUG
       .navigationDestination(item: $openedSection) { id in
-        debugDestination(id).toolbarTitleDisplayMode(.inline)
+        debugDestination(id).pushedPage()
       }
     #endif
     .alert(
@@ -206,7 +206,7 @@ struct SettingsView: View {
             Link(destination: page) { label(row) }.foregroundStyle(Palette.text)
           } else {
             NavigationLink {
-              row.destination().toolbarTitleDisplayMode(.inline)
+              row.destination().pushedPage()
             } label: {
               label(row)
             }
@@ -351,10 +351,7 @@ private struct GlassSection: View {
     } header: {
       Text("Glass")
     } footer: {
-      Text(
-        plain
-          ? "Reduce Transparency is on in the iPhone's Settings, so Visor draws solid."
-          : "How much shows through Visor's buttons, bars and composer. This iPhone only.")
+      Text(plain ? "Always solid while Reduce Transparency is on." : "This iPhone only.")
     }
     .listRowBackground(Palette.panel)
   }

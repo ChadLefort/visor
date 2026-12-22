@@ -75,11 +75,11 @@ struct PullMergeSheet: View {
       .listScreen()
       .navigationTitle(stacked ? "Merge \(parts.count) pull requests?" : "Merge \(pull.number.issueReference)?")
       .inlineBarTitle()
-      .toolbar {
+      .barItems {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
         ToolbarItem(placement: .confirmationAction) {
           Button(chosen?.label ?? "Merge", role: bypass ? .destructive : nil) { Task { await send() } }
-            .buttonStyle(.glassProminent)
+            .glassButton(prominent: true)
             .disabled(sending || moved || chosen == nil || !readiness.allows(bypass: bypass))
             .accessibilityIdentifier("pull-merge-confirm")
         }

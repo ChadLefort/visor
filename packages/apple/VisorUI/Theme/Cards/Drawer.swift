@@ -13,6 +13,7 @@ private struct Drawer: ViewModifier {
   func body(content: Content) -> some View {
     content
       .drawerSize()
+      .solidSheet()
       .presentationDetents(detents)
       .onAppear { shown = true }
       .sensoryFeedback(.impact(weight: .light), trigger: shown)

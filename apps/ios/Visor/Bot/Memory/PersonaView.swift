@@ -12,7 +12,7 @@ struct PersonaView: View {
         if let read = files.value {
           ForEach(MemoryFiles.File.allCases) { file in
             NavigationLink {
-              MemoryFileEditor(file: file, files: files, text: read.text(file))
+              MemoryFileEditor(file: file, files: files, text: read.text(file)).pushedPage()
             } label: {
               row(file, files: read)
             }

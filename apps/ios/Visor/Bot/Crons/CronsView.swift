@@ -47,7 +47,7 @@ struct CronsView: View {
     }
     .pageTitle("Crons")
     .toggleStyle(.switch)
-    .toolbar {
+    .barItems {
       ToolbarItem(placement: .barTrailing) {
         Button("New cron", systemImage: "plus") { creating = true }.tint(Palette.text)
       }
@@ -59,7 +59,7 @@ struct CronsView: View {
           primary: .init(label: "New cron", symbol: "plus") { creating = true })
       }
     }
-    .navigationDestination(item: $opened) { CronDetail(id: $0, switches: switches) }
+    .navigationDestination(item: $opened) { CronDetail(id: $0, switches: switches).pushedPage() }
     .sheet(isPresented: $creating) { CronEditor(cron: nil).failureAlert() }
     .sheet(item: $editing) { CronEditor(cron: $0).failureAlert() }
     .onChange(of: app.dashboard?.crons) { switches.settle(crons) }

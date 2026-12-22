@@ -3,7 +3,7 @@ import VisorKit
 
 struct HomeView: View {
   @Environment(AppModel.self) private var app
-  @State private var showsUsage = false
+  @State private var showsLimits = false
 
   var body: some View {
     ScrollView {
@@ -43,11 +43,14 @@ struct HomeView: View {
           .composerFade()
       }
     }
-    .navigationDestination(isPresented: $showsUsage) { UsageScreen() }
-    #if DEBUG
-      .task { if DemoMode.panel == "usage-page" { showsUsage = true } }
-    #endif
-    .toolbar {
+    .sheet(isPresented: $showsLimits) {
+      UsageSheet(UsageAccounts(app)) {
+        showsLimits = false
+        app.path.append(.usage)
+      }
+      .failureAlert()
+    }
+    .barItems {
       let corner = app.homeSources.usageCorner(app.dashboard)
 
       ToolbarItem(placement: .topBarLeading) {
@@ -57,7 +60,7 @@ struct HomeView: View {
       }
 
       if corner == .topLeft {
-        ToolbarItem(placement: .topBarLeading) { HomeRingButton { showsUsage = true } }
+        ToolbarItem(placement: .topBarLeading) { HomeRingButton { showsLimits = true } }
           .sharedBackgroundVisibility(.hidden)
       }
 
@@ -96,7 +99,7 @@ struct HomeView: View {
       }
 
       if corner == .topRight {
-        ToolbarItem(placement: .topBarTrailing) { HomeRingButton { showsUsage = true } }
+        ToolbarItem(placement: .topBarTrailing) { HomeRingButton { showsLimits = true } }
           .sharedBackgroundVisibility(.hidden)
       }
     }
@@ -208,7 +211,7 @@ private struct RunningSheet: View {
       .scrollContentBackground(.hidden)
       .navigationTitle("\(running.count) running")
       .navigationBarTitleDisplayMode(.inline)
-      .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
+      .barItems { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
       .onChange(of: running.isEmpty) { _, empty in if empty { dismiss() } }
     }
     .drawer()

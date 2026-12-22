@@ -205,9 +205,9 @@ private struct TerminalContent: View {
     }
     .navigationBarTitleDisplayMode(.inline)
     // The bar's buttons are glass of their own; its background flashed in as they changed.
-    .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
-    .navigationBarBackButtonHidden(choosing)
-    .toolbar {
+    .clearBar()
+    .hidesBack(choosing)
+    .barItems {
       if let workspace, choosing {
         ToolbarItem(placement: .topBarLeading) {
           Button("Close the tabs", systemImage: "xmark") { workspace.switching = false }

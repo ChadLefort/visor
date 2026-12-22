@@ -71,7 +71,7 @@ struct RemoveWithRunsSheet: View {
         .navigationTitle(RemovalWords.title(item))
         .toggleStyle(.switch)
         .inlineBarTitle()
-        .toolbar {
+        .barItems {
           ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
         }
         .safeAreaInset(edge: .bottom) {

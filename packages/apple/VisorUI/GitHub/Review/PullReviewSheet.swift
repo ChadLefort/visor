@@ -59,11 +59,11 @@ struct PullReviewSheet: View {
       .listScreen()
       .navigationTitle("Review \(number.issueReference)")
       .inlineBarTitle()
-      .toolbar {
+      .barItems {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
         ToolbarItem(placement: .confirmationAction) {
           Button(event.label) { Task { await submit() } }
-            .buttonStyle(.glassProminent)
+            .glassButton(prominent: true)
             .disabled(sending || !event.accepts(text, comments: comments.count))
             .accessibilityIdentifier("pull-review-submit")
         }

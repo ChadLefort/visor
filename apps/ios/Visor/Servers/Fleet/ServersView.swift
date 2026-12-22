@@ -47,7 +47,7 @@ struct ServersView: View {
       }
       .segmentedTabs(mode)
     }
-    .toolbar {
+    .barItems {
       if mode == .systems {
         ToolbarItem(placement: .topBarTrailing) {
           Menu {

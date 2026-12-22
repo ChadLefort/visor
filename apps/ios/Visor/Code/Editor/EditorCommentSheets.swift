@@ -79,7 +79,7 @@ struct CommentComposer: View {
       .scrollContentBackground(.hidden)
       .navigationTitle(request.draft.whole == true ? "Comment on the file" : "Comment")
       .inlineBarTitle()
-      .toolbar {
+      .barItems {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel", systemImage: "xmark") { dismiss() } }
         ToolbarItem(placement: .confirmationAction) {
           Button("Send", systemImage: "arrow.up") {
@@ -108,7 +108,7 @@ struct CommentThreadSheet: View {
   var body: some View {
     NavigationStack {
       CommentThreadView(id: id, editor: editor) { dismiss() }
-        .toolbar {
+        .barItems {
           ToolbarItem(placement: .cancellationAction) { Button("Done", systemImage: "xmark") { dismiss() } }
         }
     }
@@ -138,7 +138,7 @@ struct CommentThreadView: View {
     .scrollContentBackground(.hidden)
     .navigationTitle(thread?.label ?? "Comment")
     .inlineBarTitle()
-    .toolbar {
+    .barItems {
       if let thread {
         ToolbarItem(placement: .primaryAction) { menu(thread) }
       }
@@ -250,8 +250,8 @@ struct CommentList: View {
       .scrollContentBackground(.hidden)
       .navigationTitle("Comments")
       .inlineBarTitle()
-      .navigationDestination(for: String.self) { CommentThreadView(id: $0, editor: editor) { dismiss() } }
-      .toolbar {
+      .navigationDestination(for: String.self) { CommentThreadView(id: $0, editor: editor) { dismiss() }.pushedPage() }
+      .barItems {
         ToolbarItem(placement: .cancellationAction) { Button("Done", systemImage: "xmark") { dismiss() } }
       }
     }

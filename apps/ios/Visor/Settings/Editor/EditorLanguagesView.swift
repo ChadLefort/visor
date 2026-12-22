@@ -24,6 +24,7 @@ struct EditorLanguagesSection: View {
             ),
             remove: { languages.removeValue(forKey: name) }
           )
+          .pushedPage()
         } label: {
           HStack {
             Text(name)

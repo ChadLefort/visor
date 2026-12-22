@@ -76,7 +76,7 @@ struct EditorScreen: View {
       jumpedToInitialLine = true
       Task { _ = await editor.opens(path, line: line) }
     }
-    .toolbar {
+    .barItems {
       ToolbarItemGroup(placement: .topBarTrailing) {
         if editor.ready {
           Button("Comments", systemImage: "text.bubble") { editor.listing = true }

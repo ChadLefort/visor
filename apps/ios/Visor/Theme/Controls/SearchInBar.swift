@@ -14,7 +14,7 @@ struct SearchInBar<Field: View>: ViewModifier {
 
     content
       .toolbarVisibility(shown ? .hidden : .automatic, for: .navigationBar)
-      .toolbar {
+      .barItems {
         if enabled, !shown {
           ToolbarItem(placement: .topBarTrailing) {
             Button("Search", systemImage: "magnifyingglass") {

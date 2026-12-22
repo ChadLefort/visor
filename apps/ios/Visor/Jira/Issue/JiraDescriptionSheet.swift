@@ -38,7 +38,7 @@ struct JiraDescriptionSheet: View {
         .navigationTitle("Edit \(key)")
         .inlineBarTitle()
         .disabled(saving)
-        .toolbar { toolbar }
+        .barItems { toolbar }
         .interactiveDismissDisabled(saving || text != base)
     }
     .failureAlert()
@@ -57,7 +57,7 @@ struct JiraDescriptionSheet: View {
 
     ToolbarItem(placement: .confirmationAction) {
       Button("Save") { Task { await save() } }
-        .buttonStyle(.glassProminent)
+        .glassButton(prominent: true)
         .disabled(saving || text == base)
         .accessibilityIdentifier("jira-description-save")
     }

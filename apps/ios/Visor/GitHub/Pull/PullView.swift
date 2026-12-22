@@ -20,7 +20,7 @@ struct PullView: View {
     CardList { sections }
       .pageTitle(number.issueReference, more: detail?.pull.title)
       .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
+      .barItems {
         ToolbarItemGroup(placement: .topBarTrailing) {
           let link = detail.flatMap { URL(string: $0.pull.url) }
 

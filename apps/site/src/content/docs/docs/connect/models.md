@@ -158,7 +158,7 @@ The **Usage** page (`⌘9`) shows spend for the last 7, 30 or 90 days: totals fo
 - **Antigravity** reports 5-hour and weekly limits per model group without consuming quota once signed in through Visor, read from Antigravity's CLI (`agy usage`). Without the CLI, or with one too old to report usage, they show as unavailable until you install or update it.
 - **Other providers** (Codex, OpenAI, GitHub Copilot, OpenRouter, Fireworks, Vercel AI Gateway, OpenCode Go, xAI) read through [pi-usage](https://github.com/narumiruna/pi-extensions/tree/main/packages/pi-usage), showing percentages, allowances or balances as reported. Use **Codex** for ChatGPT plan usage, because the newer OpenAI sign-in does not report usage. Codex accounts with banked resets show the count and next expiry.
 
-**Refresh usage** reads every signed-in account again now. Visor asks a provider at most once every 30 seconds however often you press it, so a second press soon after shows the same numbers. In the iPhone app, tap the usage ring on Home to open **Account limits**, then refresh from there.
+**Refresh usage** reads every signed-in account again now. Visor asks a provider at most once every 30 seconds however often you press it, so a second press soon after shows the same numbers. In the iPhone app, tap the usage ring on Home to open **Account limits**, where you can refresh or tap **Open Usage** for the full page.
 
 ### Copilot through an organization
 

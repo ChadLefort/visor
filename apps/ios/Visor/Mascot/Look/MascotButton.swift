@@ -6,6 +6,7 @@ import VisorKit
 struct MascotButton: View {
   @Environment(AppModel.self) private var app
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.accessibilityReduceTransparency) private var plain
   @State private var touching = false
   @State private var opened = 0
 
@@ -15,10 +16,7 @@ struct MascotButton: View {
   static let inset: CGFloat = 21
 
   var body: some View {
-    MascotMark(halo: 0)
-      .frame(width: 36, height: 36)
-      .frame(width: Self.side, height: Self.side)
-      .controlGlass(in: .circle, interactive: false)
+    face
       .scaleEffect(touching && !reduceMotion ? 1.08 : 1)
       .animation(.snappy, value: touching)
       .contentShape(.circle)
@@ -34,6 +32,18 @@ struct MascotButton: View {
       // VoiceOver can't hold, so Talk listens until a pause, as the Action button's ask does.
       .accessibilityAction(named: "Talk") { app.summonMascot() }
       .background(SlotHider(tabs: app.tabs))
+  }
+
+  @ViewBuilder private var face: some View {
+    let mark = MascotMark(halo: 0)
+      .frame(width: 36, height: 36)
+      .frame(width: Self.side, height: Self.side)
+
+    if GlassLook.shared.level.drawn(plain: plain) == .solid {
+      mark
+    } else {
+      mark.controlGlass(in: .circle, interactive: false)
+    }
   }
 
   private func type() {

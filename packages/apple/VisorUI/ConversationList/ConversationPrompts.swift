@@ -233,7 +233,7 @@ private struct SnoozeTimePicker: View {
         }
         .navigationTitle("Snooze until")
         .inlineBarTitle()
-        .toolbar {
+        .barItems {
           ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } }
           ToolbarItem(placement: .barConfirm) {
             Button("Snooze", systemImage: "checkmark", action: snooze)

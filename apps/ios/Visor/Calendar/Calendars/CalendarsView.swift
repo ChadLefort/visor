@@ -237,7 +237,7 @@ private struct CalendarStyleSheet: View {
       .scrollContentBackground(.hidden)
       .navigationTitle(calendar.name)
       .inlineBarTitle()
-      .toolbar {
+      .barItems {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel", systemImage: "xmark") { dismiss() } }
         ToolbarItem(placement: .confirmationAction) {
           Button("Save", systemImage: "checkmark") {
