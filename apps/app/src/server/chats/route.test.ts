@@ -112,6 +112,7 @@ it('starts a side chat with the conversation it was asked from as its background
   expect(status).toBe(201);
   expect(asked).toEqual([PARENT]);
   expect(chats[0]).not.toHaveProperty('sideOf');
+  expect(chats[0]).toHaveProperty('fromOwner', true);
   expect(context).toStartWith(
     `The owner asked this in passing from the conversation "Fix the flaky deploy" (${PARENT}, /work/${PARENT}).`,
   );

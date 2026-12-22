@@ -131,7 +131,7 @@ const placeOf = async (
   };
 };
 
-type StartingChat = NewChatInput & { asides?: string[] };
+type StartingChat = NewChatInput & { asides?: string[]; fromOwner?: true };
 
 const runsIn = (vm: NewChatInput['vm'], place: Place) => {
   if (vm === undefined) return {};
@@ -338,6 +338,7 @@ export const createChatStarter =
         ...linked,
         ...(origin ? { origin } : {}),
         ...(options.literal ? { literal: options.literal } : {}),
+        ...(input.fromOwner ? { fromOwner: input.fromOwner } : {}),
         ...limits,
       },
       owner,

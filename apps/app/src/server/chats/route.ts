@@ -73,7 +73,13 @@ export const createChatRoutes = (app: ChatRoutesApp) =>
 
       return c.json(
         await app.createChat(
-          { ...typed, ...input, ...(agent ? { agent } : {}), ...(context ? { context } : {}) },
+          {
+            ...typed,
+            ...input,
+            ...(agent ? { agent } : {}),
+            ...(context ? { context } : {}),
+            fromOwner: true,
+          },
           c.var.session.owner,
         ),
         201,

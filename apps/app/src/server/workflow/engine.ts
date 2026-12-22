@@ -128,6 +128,7 @@ type Admission = {
   guarded?: true;
   /** Its first message is text the owner didn't write, so nothing in it is read, comment ids too. */
   literal?: true;
+  fromOwner?: true;
   sandboxed?: true;
   vm?: string;
   unattended?: true;
@@ -379,6 +380,7 @@ const admissionFields = ({
   agent: _agent,
   sendNote: _sendNote,
   literal: _literal,
+  fromOwner: _fromOwner,
   planningSources: references,
   ...fields
 }: Admission) => {
@@ -422,6 +424,7 @@ const newItem = (
     results: [],
     createdAt: now,
     updatedAt: now,
+    ...(input.fromOwner ? { ownerReplied: true as const } : {}),
   };
 
   if (isChat(input) && !input.literal) noteSentComments(item, input.description);

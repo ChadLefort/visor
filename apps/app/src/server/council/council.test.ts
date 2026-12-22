@@ -531,6 +531,20 @@ bestOfN:
 ---
 Review request: $@`;
 
+test("the owner's first message in a chat is their word to start a council", async () => {
+  const { app, root } = await openCouncilApp(50);
+
+  await writeFile(join(root, 'councils', 'quick.md'), QUICK);
+
+  const { key } = await app.chats.createChat(
+    { content: 'Run the quick council', mode: 'folder', fromOwner: true },
+    FIXTURE_OWNER,
+  );
+
+  await settleChat(app, key);
+  expect((await app.conversations.snapshot(key)).council?.runs).toHaveLength(1);
+});
+
 test("the agent starts a council on the owner's word, says how it goes, and stops it", async () => {
   const { app, key, seen, root } = await openCouncilApp(50);
 
