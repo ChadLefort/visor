@@ -24,6 +24,7 @@ struct SubagentDrawer: View {
   @Environment(\.windowVisibility) private var window
   @State private var feed: SubagentFeed
   @State private var showing = Showing.transcript
+  @State private var switching = false
   private let close = DetailDismiss()
   let open: (StageAgent) -> Void
 
@@ -124,13 +125,8 @@ struct SubagentDrawer: View {
       .lineLimit(1)
 
     if agents.count > 1 {
-      Menu {
-        ForEach(agents) { item in
-          Toggle(isOn: Binding(get: { item.id == current.id }, set: { _ in open(item) })) {
-            Text(item.name)
-            Text(item.statusLabel)
-          }
-        }
+      Button {
+        switching.toggle()
       } label: {
         HStack(spacing: Space.xs - 2) {
           name
@@ -138,10 +134,11 @@ struct SubagentDrawer: View {
         }
         .contentShape(.rect)
       }
-      .menuStyle(.button)
       .buttonStyle(.plain)
-      .menuIndicator(.hidden)
       .fixedSize()
+      .anchoredPopover(isPresented: $switching, arrowEdge: .bottom) {
+        SubagentList(agents: agents, shown: current.id, open: open) { switching = false }
+      }
       .help("Switch to another subagent")
     } else {
       name

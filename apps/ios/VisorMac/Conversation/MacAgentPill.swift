@@ -5,7 +5,6 @@ struct MacAgentPill: View {
   let agents: [StageAgent]
   let onOpen: (StageAgent) -> Void
   @State private var menuOpen = false
-  @State private var highlighted: String?
 
   private var running: [StageAgent] { agents.filter(\.running) }
 
@@ -65,7 +64,7 @@ struct MacAgentPill: View {
       .help("Subagents")
       .accessibilityLabel(accessibilityText)
       .anchoredPopover(isPresented: $menuOpen, arrowEdge: .bottom) {
-        menu
+        SubagentList(agents: agents, open: onOpen) { menuOpen = false }
       }
     }
   }
@@ -104,70 +103,5 @@ struct MacAgentPill: View {
     .controlGlass(in: .capsule, tint: menuOpen ? Palette.accent.opacity(0.18) : nil)
     .contentShape(.capsule)
     .fixedSize()
-  }
-
-  private var menu: some View {
-    PopoverPanel(width: 380) {
-      PopoverHeading("Subagents")
-
-      ForEach(agents) { agent in
-        PopoverRow(
-          agent.name, detail: Self.detail(agent), highlighted: highlighted == agent.id
-        ) {
-          open(agent)
-        } lead: {
-          SubagentBadge(agent: agent, side: 22)
-        } trailing: {
-          statusMark(agent)
-        }
-        .itemActions {
-          Button("Open", systemImage: "sidebar.right") { open(agent) }
-          Button("Copy Assignment", systemImage: "doc.on.doc") { Clipboard.copy(agent.assignment) }
-
-          if let summary = agent.summary {
-            Button("Copy Result", systemImage: "doc.on.clipboard") { Clipboard.copy(summary) }
-          }
-        }
-      }
-
-      Text("↩ opens its drawer · esc closes")
-        .font(.mono(12))
-        .foregroundStyle(Palette.dim)
-        .padding(.horizontal, Space.sm)
-        .padding(.top, 6)
-        .padding(.bottom, 4)
-    }
-    .popoverKeys(
-      agents.map(\.id), highlighted: $highlighted, vim: true, close: { menuOpen = false },
-      choose: { id in
-        if let agent = agents.first(where: { $0.id == id }) { open(agent) }
-      })
-  }
-
-  @ViewBuilder
-  private func statusMark(_ agent: StageAgent) -> some View {
-    if agent.running {
-      LoadingRing(size: .small, tint: Palette.named(agent.tone))
-    } else if agent.blocked {
-      Image(systemName: "exclamationmark.circle")
-        .font(.system(size: 14, weight: .medium))
-        .foregroundStyle(Palette.red)
-    } else {
-      Image(systemName: "checkmark")
-        .font(.system(size: 13, weight: .bold))
-        .foregroundStyle(Palette.accent)
-    }
-  }
-
-  private func open(_ agent: StageAgent) {
-    menuOpen = false
-    onOpen(agent)
-  }
-
-  private static func detail(_ agent: StageAgent) -> String {
-    let preview = agent.running ? agent.assignment : (agent.summary ?? agent.assignment)
-    let firstLine = String(preview.prefix { !$0.isNewline })
-
-    return [agent.statusLabel, firstLine].filter { !$0.isEmpty }.joined(separator: " · ")
   }
 }
