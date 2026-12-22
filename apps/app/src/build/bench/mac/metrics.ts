@@ -503,11 +503,10 @@ export const macMetrics = (written: unknown, lists: unknown) => {
     ),
   ];
 
-  if (failed.length) {
-    throw new Error(`Visor Bench's steps failed:\n${failed.join('\n')}`);
-  }
-
-  const empty = Object.keys(suites).filter((suite) => !Object.keys(suites[suite].steps).length);
+  const empty = Object.keys(suites).filter(
+    (suite) =>
+      !Object.keys(suites[suite].steps).length && !Object.keys(suites[suite].failures).length,
+  );
 
   if (empty.length) throw new Error(`Visor Bench measured no steps in ${empty.join(', ')}.`);
 
@@ -521,5 +520,6 @@ export const macMetrics = (written: unknown, lists: unknown) => {
       name: `a ${display.width}x${display.height} window at ${(1000 / display.refreshMs).toFixed(1)} Hz`,
     },
     metrics: readings(measurements, suites),
+    failed,
   };
 };

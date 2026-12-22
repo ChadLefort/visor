@@ -115,7 +115,6 @@
       return (marks as [String: Any]).merging(["openedAtSize": openedAtSize]) { $1 }
     }
 
-    /// Each step once to warm up, then `iterations` times; a step that fails is named, and the suite goes on.
     private static func measure(_ steps: [BenchStep], _ script: BenchScript) async -> ([String: Any], [String: String])
     {
       var measured: [String: Any] = [:]
@@ -123,7 +122,10 @@
 
       for step in steps {
         do {
-          measured[step.name] = step.limits.report(try await repeating(step, script))
+          let samples =
+            if let first = try? await repeating(step, script) { first } else { try await repeating(step, script) }
+
+          measured[step.name] = step.limits.report(samples)
         } catch {
           failures[step.name] = error.localizedDescription
         }

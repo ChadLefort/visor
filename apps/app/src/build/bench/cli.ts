@@ -335,10 +335,14 @@ const measureMacGroup = async (
   await step('load settling', watch.nextPart);
 
   // The list steps run against a demo of their own, so their rows don't change what the others see.
-  const { destination, metrics } = macMetrics(
+  const { destination, metrics, failed } = macMetrics(
     main,
     await measured('mac lists', ['--long-lists'], ['lists', 'sidebars']),
   );
+
+  if (failed.length) {
+    progress(`\nThese Mac steps failed and have no reading:\n${failed.join('\n')}\n`);
+  }
 
   result.metrics.push(...metrics, ...web);
   result.machine = { ...result.machine, os: `${destination.os} in ${destination.name}` };

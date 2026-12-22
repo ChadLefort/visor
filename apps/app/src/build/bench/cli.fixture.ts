@@ -90,6 +90,7 @@ await mock.module('./mac/metrics', () => ({
   macMetrics: () => ({
     destination: { os: 'macOS 27.2', name: 'a 2560x1410 window at 144.0 Hz' },
     metrics: [measured('mac timing', 'mac: cold launch', 900)],
+    failed: [],
   }),
 }));
 await mock.module('./remote', () => ({

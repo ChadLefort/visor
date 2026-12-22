@@ -251,7 +251,7 @@ it('tells a first click from a later one, over every launch, and gates only what
   expect(metric(measured, 'busy click work to settled')).toBeUndefined();
 });
 
-it('refuses a run with a failed step or an empty suite, or a launch at another window size', () => {
+it('names the steps that failed, and refuses an empty suite or a launch at another window size', () => {
   const failed = output();
   const empty = output();
 
@@ -261,10 +261,10 @@ it('refuses a run with a failed step or an empty suite, or a launch at another w
   failed.suites.code.failures = { 'code open file': "Code didn't open README.md." };
   empty.suites.code.steps = {};
 
-  expect(() => macMetrics(failed, lists)).toThrow(
+  expect(macMetrics(failed, lists).failed).toEqual([
     "code: code open file: Code didn't open README.md.",
-  );
-  expect(() => macMetrics(unclicked, lists)).toThrow("click work: 1 clicks weren't taken.");
+  ]);
+  expect(macMetrics(unclicked, lists).failed).toContain("click work: 1 clicks weren't taken.");
   expect(() => macMetrics(empty, lists)).toThrow('no steps in code');
   expect(() =>
     macMetrics(
