@@ -27,6 +27,7 @@ enum CalendarMode: String, CaseIterable {
 
 struct CalendarView: View {
   @Environment(AppModel.self) private var app
+  @Environment(\.windowVisibility) private var window
   @AppStorage("calendarMode") private var mode = CalendarMode.month
   @AppStorage("calendarDayPanel") private var dayPanel = true
   @AppStorage(CalendarSettings.hidden) private var hiddenKeys = ""
@@ -66,7 +67,7 @@ struct CalendarView: View {
     .padding(.horizontal, Space.sm)
     .padding(.top, Space.xs)
     .padding(.bottom, Space.sm)
-    .task(id: feed.window) { await feed.follow(app.queries) }
+    .task(id: feed.window) { await feed.follow(app.queries, in: window) }
     .task(id: feed.window) { await feed.followPlanned(app.queries) }
     .onChange(of: app.dashboard) { app.queries.invalidate(CalendarService.root.appending("planned")) }
     .onChange(of: hiddenKeys) { feed.hide(hiddenKeys) }

@@ -6,6 +6,7 @@ struct ServerPane: View {
   static let least = chartLeast * 2 + Space.lg + ServersLook.side
 
   @Environment(AppModel.self) private var app
+  @Environment(\.windowVisibility) private var window
   let id: String
   let name: String
   @Binding var range: String
@@ -89,7 +90,7 @@ struct ServerPane: View {
     }
     .scrollEdgeFades()
     .ringRefreshable { await load() }
-    .task(id: range) { await reading.watch() }
+    .task(id: range) { await reading.watch(seen: window.seen) }
   }
 
   private func load() async { await reading.refresh() }

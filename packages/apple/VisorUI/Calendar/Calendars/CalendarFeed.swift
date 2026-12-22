@@ -91,10 +91,10 @@ final class CalendarFeed {
 
   private func bind(_ queries: QueryStore) { self.queries = queries }
 
-  func follow(_ queries: QueryStore) async {
+  func follow(_ queries: QueryStore, in window: WindowVisibility = .always) async {
     bind(queries)
 
-    async let sources: Void? = sources?.watch()
+    async let sources: Void? = sources?.watch(seen: window.seen)
     async let calendars: Void? = calendars?.watch()
 
     _ = await (sources, calendars)

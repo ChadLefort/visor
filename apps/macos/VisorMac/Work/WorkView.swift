@@ -3,6 +3,7 @@ import VisorKit
 
 struct WorkView: View {
   @Environment(AppModel.self) private var app
+  @Environment(\.windowVisibility) private var window
   @State private var query = ""
   @State private var chosen: Set<String> = []
   @State private var showAll = false
@@ -12,7 +13,7 @@ struct WorkView: View {
   @State private var rows = RowMoves()
   @State private var editing: Project?
   private var folds = Folds()
-  private let jira = JiraBoardModel()
+  @State private var jira = JiraBoardModel()
 
   var body: some View {
     let listed = app.dashboard.map {
@@ -156,7 +157,7 @@ struct WorkView: View {
 
     async let shape: Void = app.queries[SettingsService.snapshot].watch()
 
-    await assigned.watch()
+    await assigned.watch(seen: window.seen)
     await shape
   }
 
