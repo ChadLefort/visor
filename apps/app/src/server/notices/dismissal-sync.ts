@@ -237,17 +237,19 @@ const createTrading = (peers: DismissalPeers, local: Local) => {
     heard: async (url: string, answer: unknown) => {
       const digest = NowFieldsSchema.safeParse(answer).data?.dismissals;
 
-      if (!digest || trading.has(url) || digest === dismissalDigest(await local.records())) return;
+      if (!digest || trading.has(url)) return;
 
       trading.add(url);
 
-      await trade(url)
-        .catch((error: unknown) => {
-          logger.info('Needs you dismissals could not be traded with a linked instance: {error}', {
-            error,
-          });
-        })
-        .finally(() => trading.delete(url));
+      try {
+        if (digest !== dismissalDigest(await local.records())) await trade(url);
+      } catch (error) {
+        logger.info('Needs you dismissals could not be traded with a linked instance: {error}', {
+          error,
+        });
+      } finally {
+        trading.delete(url);
+      }
     },
   };
 };
