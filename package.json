@@ -15,6 +15,7 @@
     "db:migrate": "bun run --cwd apps/app db:migrate",
     "db:studio": "bun run --cwd apps/app db:studio",
     "bench": "bun run --cwd apps/app bench",
+    "bench:beside": "bun run --cwd apps/app bench:beside",
     "bench:baseline": "bun run --cwd apps/app bench:baseline",
     "bench:micro": "bun run --cwd apps/app bench:micro",
     "bench:nightly": "bun run --cwd apps/app bench:nightly",

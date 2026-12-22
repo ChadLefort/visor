@@ -3,18 +3,40 @@
   import VisorKit
 
   extension BenchScript {
-    private static let drawer = "conversation.drawer"
+    static let drawer = "conversation.drawer"
 
     func holdLineKeys() async throws -> BenchSample {
       try readTranscript()
 
-      return try await hold("k", for: 1.5) + hold("j", for: 1.5)
+      return try await read(from: { try await self.hold("k", for: 1.5) }, back: { try await self.hold("j", for: 1.5) })
     }
 
     func holdPageKeys() async throws -> BenchSample {
       try readTranscript()
 
-      return try await hold("u", control: true, for: 1.5) + hold("d", control: true, for: 1.5)
+      return try await read(
+        from: { try await self.hold("u", control: true, for: 1.5) },
+        back: { try await self.hold("d", control: true, for: 1.5) })
+    }
+
+    private func read(
+      from up: () async throws -> BenchSample, back down: () async throws -> BenchSample
+    ) async throws -> BenchSample {
+      let before = try pagesBelow()
+      let climbed = try await up()
+
+      guard try pagesBelow() > before else { throw BenchFailure("The held keys moved nothing.") }
+
+      return climbed + (try await down())
+    }
+
+    func useVim(_ on: Bool) async throws {
+      guard let client = app.client else { throw BenchFailure("Not connected to the demo.") }
+
+      _ = try await client.saveVim(on)
+      try await frames.until("Vim keys didn't turn \(on ? "on" : "off").", within: 15) {
+        Keyboard.shared.preferences.vim == on
+      }
     }
 
     private static let pagesPerSecond = 0.5 / keyRepeat
@@ -118,7 +140,7 @@
 
       let sample = try await frames.timed(
         "\(title) didn't come back.", until: { [window] in BenchWindow.transcript(in: window) != nil },
-        act: { app.show(app.routes(toConversation: key)) })
+        act: { self.app.show(self.app.routes(toConversation: key)) })
 
       try await open(title)
 

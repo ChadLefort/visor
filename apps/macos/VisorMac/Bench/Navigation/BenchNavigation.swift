@@ -4,7 +4,8 @@
 
   private struct BenchTarget {
     let name: String
-    let click: BenchClick
+    let point: () async throws -> CGPoint
+    let lit: () -> Bool
     var arriving: () -> () -> Bool = { { true } }
     var countsFirst = true
   }
@@ -20,21 +21,29 @@
 
       defer { pump?.stop() }
 
-      func take(_ name: String, _ clicks: [BenchClick], round: Int, _ target: BenchTarget) async {
-        guard failures[name] == nil else { return }
+      func take(_ name: String, _ targets: [BenchTarget], round: Int) async {
+        guard failures[name] == nil, let last = targets.last else { return }
 
         do {
           if let stream, !streaming(stream) { try await restartStream(stream) }
 
+          var clicks: [BenchClick] = []
+
+          for index in targets.indices {
+            let point = try await targets[index].point()
+
+            clicks.append(BenchClick(point: point) { targets[index...].contains { $0.lit() } })
+          }
+
           try await rest(0.4)
 
           let sample = try await click(
-            name, clicks, every: Self.quickly, settles: stream == nil, shown: target.arriving()
+            name, clicks, every: Self.quickly, settles: stream == nil, shown: last.arriving()
           ).report
 
           if round > 0 {
             measured[name, default: (nil, [])].again.append(sample)
-          } else if target.countsFirst {
+          } else if last.countsFirst {
             measured[name, default: (nil, [])].first = sample
           }
         } catch {
@@ -42,25 +51,22 @@
         }
       }
 
-      for (group, start, find) in [("places", [Route](), places), ("chats", Place.chats.path, chats)] {
+      for (group, start, find) in [("places", [Route](), places), ("chats", Place.work.path, chats)] {
         app.show(start)
         try await rest(1.5)
 
         let targets = try await find()
 
         for round in 0..<Self.rounds {
-          for target in targets { await take(target.name, [target.click], round: round, target) }
+          for target in targets { await take(target.name, [target], round: round) }
         }
 
         let five = Array(targets.prefix(5))
-        let clicks = five.indices.map { index in
-          BenchClick(point: five[index].click.point) { five[index...].contains { $0.click.lit() } }
-        }
 
         for round in 1..<Self.rounds {
           app.show(start)
           try await rest(0.6)
-          await take("five \(group) quickly", clicks, round: round, five[five.count - 1])
+          await take("five \(group) quickly", five, round: round)
         }
       }
 
@@ -76,31 +82,35 @@
 
       return (tiles.filter { $0.place != .home } + tiles.filter { $0.place == .home }).map { place, point in
         BenchTarget(
-          name: place.rawValue,
-          click: BenchClick(point: point) { PaneStore.shared.sidebar.place == place }, countsFirst: place != .home)
+          name: place.rawValue, point: { point }, lit: { PaneStore.shared.sidebar.place == place },
+          countsFirst: place != .home)
       }
     }
 
     private func chats() async throws -> [BenchTarget] {
-      try await chatPoints().map { chat, point in
+      try await seeFinishedChats()
+
+      return try await clickedChats().map { chat in
         BenchTarget(
-          name: "chat \(chat.title)",
-          click: BenchClick(point: point) { PaneStore.shared.sidebar.path.last == .conversation(chat.id) },
+          name: "chat \(chat.title)", point: { try await self.chatPoint(chat.id) },
+          lit: { PaneStore.shared.sidebar.path.last == .conversation(chat.id) },
           arriving: { self.arrivingTranscript() })
       }
     }
 
+    // oxlint-disable-next-line visor/comments -- the app gives a transcript's row views to the next chat's rows
+    /// Whether another chat's rows show: most of them lie elsewhere in the document than the rows showing now.
     func arrivingTranscript() -> () -> Bool {
       let before = transcriptRows()
 
       return {
         let now = self.transcriptRows()
 
-        return !now.isEmpty && now.isDisjoint(with: before)
+        return now.intersection(before).count * 2 < now.count
       }
     }
 
-    private func transcriptRows() -> Set<ObjectIdentifier> {
+    private func transcriptRows() -> Set<[CGFloat]> {
       let store = PaneStore.shared
       let pane = store.chrome ? store.canvas?.screenFrame(of: store.shown.focused).map(window.convertFromScreen) : nil
 
@@ -111,7 +121,8 @@
 
             return pane?.contains(CGPoint(x: frame.midX, y: frame.midY)) ?? true
           }
-          .flatMap { $0.documentView?.subviews ?? [] }.map(ObjectIdentifier.init))
+          .flatMap { $0.documentView?.subviews ?? [] }.filter { !$0.isHidden }
+          .map { [$0.frame.minY, $0.frame.height] })
     }
   }
 #endif

@@ -71,6 +71,25 @@ const suites = (): Suites => ({
   code: { ...report(), steps: { 'code open file': step() }, failures: {} },
 });
 
+const memory = (megabytes: number) => ({
+  app: megabytes * 1024 ** 2,
+  helpers: 200 * 1024 ** 2,
+  processes: 7,
+});
+
+const browser = () => ({
+  startMs: 900,
+  openMs: [300, 200, 250],
+  switchMs: [20, 30],
+  loadMs: [80],
+  toolsMs: 700,
+  divider: sample(),
+  openMemory: memory(300),
+  toolsMemory: memory(340),
+  cycledMemory: memory(310),
+  closedMemory: memory(290),
+});
+
 const output = () => ({
   os: 'macOS 27.2.1',
   appBytes: 71_234_567,
@@ -112,6 +131,12 @@ const output = () => ({
   busyLaunches: [{ ...report(), busy: { layoutMs: 4000, cpuMs: 300, footprint: 500 * 1024 ** 2 } }],
   navigation: [clicked()],
   busyNavigation: [clicked([click(REFRESH, 90)])],
+  soak: {
+    ...report(),
+    soak: { before: 300 * 1024 ** 2, after: 312 * 1024 ** 2, rounds: [310, 320] },
+  },
+  browser: { ...report(), browser: browser() },
+  browserUnblocked: { ...report(), browser: browser() },
   suites: suites(),
 });
 
@@ -250,6 +275,25 @@ it('refuses a run with a failed step or an empty suite, or a launch at another w
       lists,
     ),
   ).toThrow("didn't open at the bench's window size");
+});
+
+it("counts the browser's processes with the app, and what repeated use left behind", () => {
+  expect(metric(output(), 'browser memory with its tabs open')?.value).toBe(500 * 1024 ** 2);
+  expect(metric(output(), 'browser without uBlock open tab')?.value).toBe(250);
+  expect(metric(output(), 'memory kept from 2 rounds of use')?.value).toBe(12 * 1024 ** 2);
+});
+
+it('shows what drawing a step cost the render server, which no comparison fails on', () => {
+  const measured = output();
+  const drawn = { ...sample(), readings: { 'render server cpu': 120, 'gpu use': 30 } };
+
+  measured.suites.frames.steps['drawer drag'] = step([drawn, drawn]);
+
+  expect(metric(measured, 'drawer drag render server cpu')).toMatchObject({
+    value: 120,
+    informational: true,
+  });
+  expect(metric(output(), 'drawer drag render server cpu')).toBeUndefined();
 });
 
 it('says why the editor check was skipped, and nothing when it ran', () => {

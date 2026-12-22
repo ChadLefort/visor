@@ -60,9 +60,9 @@
     func drag(along points: [CGPoint], for seconds: Double, settle: Double = 0.6) async -> BenchSample {
       var held = true
 
-      pointer.post(.leftMouseDown, at: points[0])
+      let press = { [pointer] in pointer.post(.leftMouseDown, at: points[0]) }
 
-      return await frames.sample { [pointer] elapsed in
+      return await frames.sample(act: press) { [pointer] elapsed in
         let part = min(elapsed / seconds, 1)
 
         if held {
@@ -96,6 +96,7 @@
       var (before, owed) = (0.0, 0.0)
       var last = clip.bounds.minY
       var travelled: CGFloat = 0
+      var trace: [String] = []
 
       let sample = await frames.sample { elapsed in
         owed += (elapsed - before) * (before < seconds ? speed : -speed)
@@ -107,6 +108,8 @@
 
         if whole != 0 { BenchPointer.turn(whole, over: hit) }
 
+        if trace.count < 400 { trace.append("\(Int(whole))/\(Int(clip.bounds.minY - last))") }
+
         travelled += abs(clip.bounds.minY - last)
         last = clip.bounds.minY
 
@@ -114,7 +117,9 @@
       }
 
       guard travelled >= abs(speed) * seconds / 2 else {
-        throw BenchFailure("The wheel moved \(BenchWindow.describe(list)) only \(Int(travelled)) pt.")
+        throw BenchFailure(
+          "The wheel moved \(BenchWindow.describe(list)) only \(Int(travelled)) pt. TRACE \(trace.joined(separator: " "))"
+        )
       }
 
       return sample

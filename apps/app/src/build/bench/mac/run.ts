@@ -28,7 +28,7 @@ const SHAPED = {
   'design ticket chat': SHAPED_CHATS['design-ticket-chat'].title,
 };
 
-const chatKey = async (origin: string, title: string) => {
+export const chatKey = async (origin: string, title: string) => {
   const response = await fetch(`${origin}/api/dashboard`, { headers: pageHeaders(origin) });
 
   if (!response.ok) throw new Error(`GET /api/dashboard answered ${response.status}.`);

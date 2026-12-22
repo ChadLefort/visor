@@ -171,6 +171,17 @@ const chatReadings = (
   ];
 };
 
+const glassReadings = (level: 'Clear' | 'Solid'): Reading[] => {
+  const test = `testScrollHeavyChatOn${level}Glass`;
+  const name = `scroll heavy chat on ${level.toLowerCase()} glass`;
+
+  return [
+    { test, matches: CPU_TIME, name: `${name} cpu`, kind: 'ios cpu' },
+    { test, matches: INSTRUCTIONS, name: `${name} instructions`, kind: 'ios instructions' },
+    { test, matches: HITCHES, name: `${name} hitch ratio`, kind: 'ios hitch', optional: true },
+  ];
+};
+
 /** XCTest's units, as the bench's: what each becomes and what to multiply by. */
 const unitOf = (unit: string) => {
   if (unit === 's') return { unit: 'ms', scale: 1000 };
@@ -215,6 +226,8 @@ export const iosMetrics = (written: unknown, realChat?: string) => {
   const readings = [
     ...IOS_READINGS,
     ...chatReadings('Heavy', 'heavy chat'),
+    ...glassReadings('Clear'),
+    ...glassReadings('Solid'),
     ...chatReadings('Study', 'study chat'),
     ...chatReadings('Ticket', 'ticket chat'),
     ...(realChat ? chatReadings('Real', `real chat ${realChat}`, true) : []),

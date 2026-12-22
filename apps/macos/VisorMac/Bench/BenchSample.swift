@@ -9,17 +9,20 @@
     var stalls: [Double]
     var walls: [Double] = []
     var phases: [String: [Double]] = [:]
+    var readings: [String: Double] = [:]
     var bodies: [String: Int] = [:]
     var defaultsChanged: Set<String> = []
 
     var report: [String: Any] {
       ["frames": frames, "stalls": stalls, "walls": walls].merging(phases.isEmpty ? [:] : ["phases": phases]) { $1 }
+        .merging(readings.isEmpty ? [:] : ["readings": readings]) { $1 }
     }
 
     static func + (one: BenchSample, other: BenchSample) -> BenchSample {
       BenchSample(
         frames: one.frames + other.frames, stalls: one.stalls + other.stalls, walls: one.walls + other.walls,
         phases: one.phases.merging(other.phases, uniquingKeysWith: +),
+        readings: one.readings.merging(other.readings) { $1 },
         bodies: one.bodies.merging(other.bodies, uniquingKeysWith: +),
         defaultsChanged: one.defaultsChanged.union(other.defaultsChanged))
     }
@@ -97,28 +100,32 @@
   }
 
   extension BenchFrames {
-    func sample(while running: @escaping (Double) -> Bool) async -> BenchSample {
+    func sample(
+      act: @escaping () -> Void = {}, while running: @escaping (Double) -> Bool
+    ) async -> BenchSample {
       let meter = BenchMeter()
 
-      return meter.stop(frames: await record(while: running))
+      return meter.stop(frames: await record(act: act, while: running))
     }
 
     /// Acts, then records until `met` holds and for `settle` seconds more; the wall time runs to the first frame
     /// `met` held at.
     func timed(
       _ what: String, within seconds: Double = 15, settle: Double = 0.5, until met: @escaping () -> Bool = { true },
-      act: () -> Void
+      act: @escaping () -> Void
     ) async throws -> BenchSample {
       let meter = BenchMeter()
-      let started = CACurrentMediaTime()
+      var started = CACurrentMediaTime()
       var shown: CFTimeInterval?
 
-      act()
-
-      let frames = await record { _ in
+      let begin = {
+        started = CACurrentMediaTime()
+        act()
+      }
+      let frames = await record(act: begin) { elapsed in
         let now = CACurrentMediaTime()
 
-        if shown == nil, met() { shown = now }
+        if shown == nil, elapsed > 0, met() { shown = now }
 
         guard let shown else { return now - started < seconds }
 
@@ -135,12 +142,15 @@
     func during(_ work: () async -> Void) async -> BenchSample {
       let meter = BenchMeter()
       let flag = BenchFlag()
-      let recording = Task { await record { _ in !flag.done } }
+      var recording: Task<[Double], Never>?
 
+      await withCheckedContinuation { (begun: CheckedContinuation<Void, Never>) in
+        recording = Task { await record(act: { begun.resume() }) { _ in !flag.done } }
+      }
       await work()
       flag.done = true
 
-      return meter.stop(frames: await recording.value)
+      return meter.stop(frames: await recording?.value ?? [])
     }
   }
 #endif

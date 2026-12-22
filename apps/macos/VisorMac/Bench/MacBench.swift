@@ -18,6 +18,7 @@
 
       try? Data("\(getpid())".utf8).write(to: URL(filePath: "\(out).pid"))
       RequestTally.start()
+      BenchWindow.keepFromTiling()
 
       Task {
         var report: [String: Any]
@@ -60,6 +61,14 @@
         }
 
         (report["navigation"], report["failures"]) = try await script.navigation(stream: stream)
+      case "soak":
+        report["soak"] = try await script.soak([try chat("VisorBenchChat"), try chat("VisorBenchHeavyChat")])
+      case "browser", "browser-unblocked":
+        guard let page = defaults.string(forKey: "VisorBenchPage").flatMap(URL.init) else {
+          throw BenchFailure("-VisorBenchPage names no page.")
+        }
+
+        report["browser"] = try await script.browser(page: page, blocks: scenario == "browser")
       case "editor":
         let checked = try await EditorCheck.run(window, frames)
 
@@ -144,7 +153,10 @@
         if try BenchWindow.size(script.window) { return samples }
       }
 
-      throw BenchFailure("Something resized the window twice.")
+      let frame = NSStringFromRect(script.window.frame)
+      let screen = NSStringFromRect(script.window.screen?.visibleFrame ?? .zero)
+
+      throw BenchFailure("Something left the window at \(frame) twice, on a screen with \(screen).")
     }
 
     /// When the busy layout showed every pane, then its CPU time and footprint at rest with all of it open.

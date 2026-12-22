@@ -22,6 +22,7 @@ import type { AppLane, RunStatus } from './history';
 import { measureInteractions } from './interactions';
 import { buildIos, measureIos } from './ios';
 import { measureLighthouse } from './lighthouse';
+import { formatInteractionsBeside, measureWebBeside } from './mac/beside';
 import { editorSkipped, macMetrics } from './mac/metrics';
 import { buildMac, runMac } from './mac/run';
 import { formatTargets } from './mac/targets';
@@ -301,10 +302,10 @@ const measureMacGroup = async (
   watch: MachineWatch,
   progress: (message: string) => void,
 ) => {
-  const measured = async (
+  const withDemo = async <T>(
     name: string,
     flags: ('--long-lists' | '--code-files')[],
-    scenarios?: string[],
+    measure: (origin: string) => Promise<T>,
   ) => {
     const demo = await step(`${name} demo start`, () =>
       startDemo(demoLog, { chats: ['--long-chat', '--heavy-chat', '--shaped-chats', ...flags] }),
@@ -313,13 +314,23 @@ const measureMacGroup = async (
     try {
       await step(`${name} demo settling`, () => settle(demo.origin));
 
-      return await step(name, () => runMac(demo.origin, scenarios));
+      return await step(name, () => measure(demo.origin));
     } finally {
       await demo.stop();
     }
   };
 
+  const measured = (
+    name: string,
+    flags: ('--long-lists' | '--code-files')[],
+    scenarios?: string[],
+  ) => withDemo(name, flags, (origin) => runMac(origin, scenarios));
+
   const main = await measured('mac', []);
+
+  await step('load settling', watch.nextPart);
+
+  const web = await withDemo('mac beside the web', [], measureWebBeside);
 
   await step('load settling', watch.nextPart);
 
@@ -329,7 +340,7 @@ const measureMacGroup = async (
     await measured('mac lists', ['--long-lists'], ['lists', 'sidebars']),
   );
 
-  result.metrics.push(...metrics);
+  result.metrics.push(...metrics, ...web);
   result.machine = { ...result.machine, os: `${destination.os} in ${destination.name}` };
 
   // The editor check passes or fails rather than measures, against the web client --code-files
@@ -345,7 +356,7 @@ const measureMacGroup = async (
   }
 
   progress(
-    `\nThe Mac beside the web:\n${formatMacVersusWeb(metrics, (await webLoads()).metrics)}\n`,
+    `\nThe Mac beside the web:\n${formatMacVersusWeb(metrics, (await webLoads()).metrics)}\n\n${formatInteractionsBeside(result.metrics)}\n`,
   );
 };
 

@@ -5,6 +5,7 @@ import { parseArgs } from 'node:util';
 
 import { ROOT } from '../repo';
 import { BENCH_APP, bytesIn, env, OPTIMIZED, xcodebuild } from './bench-build';
+import { servePage } from './bench-page';
 import {
   buildEditorCheckHelper,
   editorCheckBlocked,
@@ -13,6 +14,7 @@ import {
   screenRoom,
   serveEditorCheck,
 } from './editor-check';
+import { installCefIntoApp } from './ios-cef';
 import { linkGhostty } from './ios-ghostty';
 import { exitOnSignal, keptDerivedData, MAC_SIGNING } from './xcode';
 
@@ -36,6 +38,10 @@ const SUITES = [
   'sidebars',
   'chats',
   'layout',
+  'glass',
+  'menus',
+  'settings',
+  'writing',
   'editor',
 ] as const;
 
@@ -50,6 +56,9 @@ const SCENARIOS = [
   'visits',
   'navigation',
   'busy-navigation',
+  'soak',
+  'browser',
+  'browser-unblocked',
   ...SUITES,
 ] as const;
 
@@ -80,6 +89,10 @@ const failOwnWarnings = (log: string) => {
 };
 
 const build = () => {
+  // oxlint-disable-next-line visor/comments -- xcodebuild fails validating an app that already holds a packaged Chromium framework
+  // The last build's app has Chromium in it, which Xcode won't build over.
+  rmSync(APP, { recursive: true, force: true });
+
   const log = xcodebuild('VisorMac', 'build', [
     '-configuration',
     'Debug',
@@ -143,6 +156,7 @@ type Run = {
   scenarios: readonly Scenario[];
   shaped: string;
   busy: { layout: string; stream: string };
+  page: string;
 };
 
 const windowSize = (helper: string) => {
@@ -223,6 +237,10 @@ const target = (scenario: string, { run }: Launch) => [
   run.heavyChat,
   '-VisorBenchShaped',
   run.shaped,
+  '-VisorBenchPage',
+  run.page,
+  '-windowGlass',
+  'regular',
   ...busyLayout(scenario, run),
 ];
 
@@ -332,12 +350,16 @@ const forget = ({ id, keychain }: Identity) => {
   // oxlint-disable-next-line visor/comments -- defaults delete leaves an empty plist behind
   // defaults leaves the domain's file behind, empty.
   rmSync(join(homedir(), 'Library/Preferences', `${id}.plist`), { force: true });
-  Bun.spawnSync(['security', 'delete-generic-password', '-s', keychain], {
-    stdout: 'ignore',
-    stderr: 'ignore',
-  });
+  // oxlint-disable-next-line visor/comments -- macOS asks before another build reads an item, never before one is made or deleted
+  // The browser's key goes too: macOS would ask before letting the next build read it.
+  for (const service of [keychain, `${keychain} Safe Storage`]) {
+    Bun.spawnSync(['security', 'delete-generic-password', '-s', service], {
+      stdout: 'ignore',
+      stderr: 'ignore',
+    });
+  }
 
-  for (const kept of ['Caches', 'HTTPStorages', 'WebKit']) {
+  for (const kept of ['Caches', 'HTTPStorages', 'WebKit', 'Application Support']) {
     rmSync(join(homedir(), 'Library', kept, id), { recursive: true, force: true });
   }
 
@@ -391,6 +413,14 @@ const measure = async (context: Launch, identity: Identity) => {
 
   if (wanted.has('busy-launch')) {
     measured.busyLaunches = await repeated(ITERATIONS, start('busy-launch'));
+  }
+
+  if (wanted.has('soak')) measured.soak = await launch('soak', context);
+
+  if (wanted.has('browser')) measured.browser = await launch('browser', context);
+
+  if (wanted.has('browser-unblocked')) {
+    measured.browserUnblocked = await launch('browser-unblocked', context);
   }
 
   const suites: Record<string, unknown> = {};
@@ -485,6 +515,7 @@ const scenarios = values.scenarios.split(',');
 if (command === 'build' && positionals.length === 1) {
   await linkGhostty();
   build();
+  await installCefIntoApp(APP, { identity: '-' });
 } else if (
   command === 'test' &&
   positionals.length === 1 &&
@@ -497,6 +528,8 @@ if (command === 'build' && positionals.length === 1) {
   values['busy-stream'] &&
   scenarios.every(isScenario)
 ) {
+  const page = servePage();
+
   await test({
     server: values.server,
     chat: values.chat,
@@ -505,7 +538,9 @@ if (command === 'build' && positionals.length === 1) {
     scenarios: scenarios.filter(isScenario),
     shaped: values.shaped,
     busy: { layout: values['busy-layout'], stream: values['busy-stream'] },
+    page: page.url.href,
   });
+  await page.stop(true);
 } else {
   console.error(USAGE);
   process.exit(2);

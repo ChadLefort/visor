@@ -66,8 +66,8 @@ final class PerformanceTests: DemoTestCase {
     app.textViews.matching(NSPredicate(format: "value BEGINSWITH %@", start)).firstMatch
   }
 
-  private func openList(of chat: BenchChat) {
-    visit("visor://\(chat.list.rawValue.lowercased())")
+  private func openList(of chat: BenchChat, _ arguments: [String] = []) {
+    visit("visor://\(chat.list.rawValue.lowercased())", arguments)
     XCTAssertTrue(app.navigationBars[chat.list.rawValue].waitForExistence(timeout: 15))
   }
 
@@ -128,8 +128,8 @@ final class PerformanceTests: DemoTestCase {
     }
   }
 
-  private func measureScrolling(_ chat: BenchChat) {
-    openList(of: chat)
+  private func measureScrolling(_ chat: BenchChat, glass: String? = nil) {
+    openList(of: chat, glass.map { ["-windowGlass", $0] } ?? [])
     open(chat)
 
     measure(
@@ -152,6 +152,11 @@ final class PerformanceTests: DemoTestCase {
   func testOpenHeavyChat() { measureOpening(heavyChat) }
 
   func testScrollHeavyChat() { measureScrolling(heavyChat) }
+
+  // oxlint-disable-next-line visor/comments -- a simulator draws glass without the phone's GPU, so only a phone's hitches say what it costs
+  func testScrollHeavyChatOnClearGlass() { measureScrolling(heavyChat, glass: "clear") }
+
+  func testScrollHeavyChatOnSolidGlass() { measureScrolling(heavyChat, glass: "solid") }
 
   // oxlint-disable-next-line visor/comments
   /// The demo's scripted model answers "next pass on the chamber board" with a turn of tool calls,

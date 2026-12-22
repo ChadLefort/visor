@@ -25,25 +25,33 @@
     func arrange(tabs: Int, panes: Int) async throws {
       let pages = [Place.chats, .todos, .calendar, .jira]
 
+      for floated in store.floating { store.closeFloating(floated.pane) }
+
       store.reset()
       app.show(pages[0].path)
+      try await rest(0.3)
 
       for index in 1..<max(panes, 1) {
-        store.split(.right)
-        app.show(pages[index % pages.count].path)
+        guard let pane = store.open(.right, beside: store.shown.focused) else {
+          throw BenchFailure("Visor opened no pane \(index + 1).")
+        }
+
+        store.fill(pane, with: pages[index % pages.count].path)
       }
 
       for index in 1..<max(tabs, 1) {
-        guard store.newTab() != nil else { throw BenchFailure("Visor opened no tab \(index + 1).") }
+        guard let pane = store.newTab() else { throw BenchFailure("Visor opened no tab \(index + 1).") }
 
-        app.show(pages[index % pages.count].path)
+        store.fill(pane, with: pages[index % pages.count].path)
       }
 
       store.showTab(1)
       try await rest(1)
 
       guard store.workspaces.count == tabs, store.shown.panes.count == panes else {
-        throw BenchFailure("Visor has \(store.workspaces.count) tabs and \(store.shown.panes.count) panes.")
+        throw BenchFailure(
+          "Visor has \(store.workspaces.count) tabs and \(store.shown.panes.count) panes, with \(NSStringFromSize(store.bounds.size)) for them."
+        )
       }
     }
 
@@ -63,7 +71,7 @@
 
       return try await frames.timed(
         "The tab didn't close.", until: { !self.store.workspaces.contains { $0.id == closing } },
-        act: { store.closeTab(closing) })
+        act: { self.store.closeTab(closing) })
     }
 
     func reorderTabs() async throws -> BenchSample {
@@ -81,10 +89,20 @@
       let pane = store.shown.panes[1]
       let target = store.workspaces[1]
       let over = try tab(1)
+      var seen: [String] = []
+      let watch = Task { @MainActor in
+        while !Task.isCancelled {
+          seen.append("\(PaneDrag.shared.item != nil) \(self.store.dropTab ?? "-")")
+          try? await Task.sleep(for: .milliseconds(90))
+        }
+      }
+      defer { watch.cancel() }
       let sample = await drag(along: [try header(of: pane), CGPoint(x: over.midX, y: over.midY)], for: 0.8)
 
       guard store.workspaces.first(where: { $0.id == target.id })?.panes.contains(pane) == true else {
-        throw BenchFailure("The pane didn't move to the tab.")
+        throw BenchFailure(
+          "The pane didn't move to the tab. DIAG \(seen) header \(try header(of: pane)) tab \(over) area \(store.area) shown \(store.workspaces.map(\.panes.count)) at \(store.shownID == target.id)"
+        )
       }
 
       return sample

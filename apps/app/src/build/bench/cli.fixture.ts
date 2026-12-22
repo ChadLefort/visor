@@ -79,6 +79,10 @@ await mock.module('./mac/run', () => ({
   },
 }));
 
+const beside = await import('./mac/beside');
+
+await mock.module('./mac/beside', () => ({ ...beside, measureWebBeside: async () => [] }));
+
 const macMetrics = await import('./mac/metrics');
 
 await mock.module('./mac/metrics', () => ({

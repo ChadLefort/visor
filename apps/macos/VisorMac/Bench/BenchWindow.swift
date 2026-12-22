@@ -2,6 +2,18 @@
   import AppKit
 
   enum BenchWindow {
+    // oxlint-disable-next-line visor/comments -- tiling window managers resize standard windows and leave dialogs where they are
+    /// Calls each of the app's windows a dialog, so a tiling window manager leaves it at the size the bench gives it.
+    static func keepFromTiling() {
+      NotificationCenter.default.addObserver(forName: NSWindow.didUpdateNotification, object: nil, queue: nil) { _ in
+        MainActor.assumeIsolated {
+          for window in NSApp.windows where window.styleMask.contains(.titled) {
+            if window.accessibilitySubrole() != .dialog { window.setAccessibilitySubrole(.dialog) }
+          }
+        }
+      }
+    }
+
     static func main() async throws -> NSWindow {
       var found: NSWindow?
 
@@ -114,16 +126,40 @@
 
     // oxlint-disable-next-line visor/comments -- SwiftUI's accessibility nodes answer NSAccessibility's methods without declaring the protocol
     /// The first accessibility element whose identifier starts with `prefix`.
-    static func element(_ prefix: String, in window: NSWindow) -> AnyObject? { element(prefix, under: window) }
+    static func labels(in window: NSWindow) -> [String] {
+      var found: [String] = []
 
-    private static func element(_ prefix: String, under node: AnyObject) -> AnyObject? {
+      _ = element(under: window) { node in
+        if let label = node.accessibilityLabel?(), !label.isEmpty { found.append(label) }
+
+        return false
+      }
+
+      return found
+    }
+
+    static func element(_ prefix: String, in window: NSWindow) -> AnyObject? {
+      element(under: window) { $0.accessibilityIdentifier?()?.hasPrefix(prefix) == true }
+    }
+
+    private static func element(under node: AnyObject, where matches: (AnyObject) -> Bool) -> AnyObject? {
       for case let child as AnyObject in node.accessibilityChildren?() ?? [] {
-        if child.accessibilityIdentifier?()?.hasPrefix(prefix) == true { return child }
+        if matches(child) { return child }
 
-        if let found = element(prefix, under: child) { return found }
+        if let found = element(under: child, where: matches) { return found }
       }
 
       return nil
+    }
+
+    static func element(labelled label: String, in window: NSWindow) -> CGPoint? {
+      guard let node = element(under: window, where: { $0.accessibilityLabel?()?.hasPrefix(label) == true }),
+        let frame = node.accessibilityFrame?(), !frame.isEmpty
+      else { return nil }
+
+      let middle = window.convertPoint(fromScreen: CGPoint(x: frame.midX, y: frame.midY))
+
+      return window.contentLayoutRect.union(window.contentView?.frame ?? .zero).contains(middle) ? middle : nil
     }
 
     static func pageList(in window: NSWindow) -> NSScrollView? {

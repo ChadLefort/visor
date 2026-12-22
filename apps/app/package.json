@@ -13,6 +13,7 @@
     "db:migrate": "bun src/server/database/cli.ts migrate",
     "db:studio": "bun src/server/database/cli.ts studio",
     "bench": "bun src/build/bench/cli.ts",
+    "bench:beside": "bun src/build/bench/beside-checkout.ts",
     "bench:baseline": "bun src/build/bench/cli.ts baseline",
     "bench:micro": "bun src/build/bench/cli.ts micro",
     "bench:nightly": "bun src/build/bench/nightly.ts",

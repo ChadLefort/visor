@@ -48,14 +48,9 @@
   /// The bench's one catalog of steps, by suite: `MacBench` runs a suite's steps in one process, in order, and
   /// `HitchSurvey` runs every suite the launch arguments allow.
   enum BenchSuites {
-    static let all = ["frames", "shaped", "places", "lists", "panes", "code", "busy", "sidebars", "chats", "layout"]
-
-    private static let rail: [(Place, BenchLimits)] = [
-      (.work, .settling(hitch: 250, time: 350)), (.chats, .settling(hitch: 200, time: 350)),
-      (.todos, .settling(hitch: 200, time: 350)), (.calendar, .settling(hitch: 200, time: 400)),
-      (.code, .settling(hitch: 200, time: 450)), (.jira, .settling(hitch: 350, time: 300)),
-      (.github, .settling(hitch: 350, time: 350)), (.servers, .settling(hitch: 400, time: 400)),
-      (.usage, .settling(hitch: 200, time: 250)),
+    static let all = [
+      "frames", "shaped", "places", "lists", "panes", "code", "busy", "sidebars", "chats", "layout", "glass", "menus",
+      "settings", "writing",
     ]
 
     static func steps(
@@ -74,6 +69,10 @@
       case "sidebars": sidebars(script)
       case "chats": chats(script, long: long, heavy: heavy)
       case "layout": tabs(script) + paneMoves(script)
+      case "glass": glass(script, heavy: heavy)
+      case "menus": menus(script, heavy: heavy)
+      case "settings": settings(script)
+      case "writing": writing(script, heavy: heavy)
       default: nil
       }
     }
@@ -87,7 +86,12 @@
         }
       }
       let inHeavy = opening(script, heavy)
+      let reading = {
+        try await script.useVim(true)
+        try await inHeavy()
+      }
       let climbed = {
+        try await script.useVim(true)
         try await opening(script, long)()
         try await script.climb()
       }
@@ -96,8 +100,8 @@
         BenchStep("open conversation", .settling(time: 1300)) { try await script.openTimed(heavy) },
         BenchStep("back to chat", .settling(time: 1300)) { try await script.backToChat(heavy) },
       ] + scrolls + [
-        BenchStep("vim line keys", .init(hitch: 200), prepare: inHeavy) { try await script.holdLineKeys() },
-        BenchStep("vim page keys", .init(hitch: 200), prepare: inHeavy) { try await script.holdPageKeys() },
+        BenchStep("vim line keys", .init(hitch: 200), prepare: reading) { try await script.holdLineKeys() },
+        BenchStep("vim page keys", .init(hitch: 200), prepare: reading) { try await script.holdPageKeys() },
         BenchStep("vim page down long chat", prepare: climbed) { try await script.holdPageDown() },
         BenchStep("drawer toggle", .settling(hitch: 700, time: 150), prepare: inHeavy) {
           try await script.toggleDrawer(on: .details)
@@ -112,16 +116,14 @@
         },
         BenchStep("chat window resize", prepare: inHeavy) { await script.resize() },
         BenchStep("streaming", .init(hitch: 450)) { try await script.stream(into: try await script.opened(long)) },
-        BenchStep("typing", .init(hitch: 850, time: 150, answers: true)) {
+        BenchStep("typing", .init(hitch: 850, time: 150, answers: true), prepare: { try await script.useVim(false) }) {
           try await script.type(into: try await script.opened(long))
         },
       ]
     }
 
     private static func places(_ script: BenchScript) -> [BenchStep] {
-      rail.map { place, limits in
-        BenchStep("rail \(place.rawValue)", limits) { try await script.rail(to: place) }
-      } + [
+      [
         BenchStep("palette open", .settling(hitch: 800, time: 250)) { try await script.openPalette() },
         BenchStep("palette switch", .settling(hitch: 550, time: 350)) {
           try await script.switchFromPalette(to: .todos)
