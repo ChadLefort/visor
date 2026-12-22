@@ -276,9 +276,9 @@ export const Transcript = ({
 
   const selected = focused ? current : undefined;
   const atEnd = useAtEnd(box);
-  const asked = source.messages.findLast(({ role, source: from }) => role === 'user' && !from)?.id;
+  const latest = useChat((state) => state.latest);
 
-  useEffect(() => box.current?.scrollTo(Number.POSITIVE_INFINITY), [asked]);
+  useEffect(() => box.current?.scrollTo(Number.POSITIVE_INFINITY), [latest]);
 
   const indent = narrow ? 3 : 4;
   const speaking = rows.findLast((row) => row.heading)?.heading === 'visor';

@@ -63,6 +63,7 @@ type ChatValues = {
   focused: boolean;
   folds: Record<string, boolean>;
   selected: Partial<Record<ChatPane, string>>;
+  latest: number;
 };
 
 type ChatMoves = {
@@ -85,6 +86,7 @@ type ChatMoves = {
   setLeader: (leader: boolean) => void;
   fold: (rows: Record<string, boolean>) => void;
   select: (pane: ChatPane, id: string | undefined) => void;
+  toLatest: () => void;
 };
 
 export type ChatState = ChatValues & ChatMoves & DraftState;
@@ -148,6 +150,8 @@ export const createChatStore = ({ key }: ChatStart) =>
     ...createDrafts(set),
     ...createVim(set),
     focused: false,
+    latest: 0,
+    toLatest: () => set(({ latest }) => ({ latest: latest + 1 })),
     openChat: (key, row) =>
       set({ ...CHAT_OPENED, key, ...(row ? { pane: 'dock', selected: { dock: row } } : {}) }),
     newChat: () => set({ ...CHAT_OPENED, key: undefined }),

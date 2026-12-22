@@ -9,6 +9,7 @@ import { imageAttacher } from '../images/image-attacher';
 import { pastedImagePaths } from '../images/pasted-paths';
 import { hasClipboardImage } from '../images/read-image';
 import { useChatStore } from '../screen/store';
+import { isShell } from './shell-mode';
 
 type PasteOptions = {
   box: RefObject<TextareaRenderable | null>;
@@ -24,7 +25,7 @@ export const usePaste = ({ box, draftKey, takesImages }: PasteOptions) => {
   const { toast } = useToast();
 
   const pastedImages = (pasted: string) => {
-    if (!takesImages || box.current?.plainText.startsWith('!')) return undefined;
+    if (!takesImages || isShell(box.current?.plainText ?? '')) return undefined;
 
     const attacher = imageAttacher(store, draftKey);
     const paths = pastedImagePaths(pasted);

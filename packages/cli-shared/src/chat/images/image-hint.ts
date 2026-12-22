@@ -1,6 +1,7 @@
 import { draftKeyOf } from '../screen/store';
 import type { ChatState } from '../screen/store';
 import type { Hint } from '../window/Hints';
+import { withoutLast } from './draft-image';
 
 export const imageHint = (state: ChatState): Hint[] => {
   const key = draftKeyOf(state);
@@ -11,7 +12,7 @@ export const imageHint = (state: ChatState): Hint[] => {
         {
           key: 'backspace',
           label: 'Remove image',
-          run: () => state.changeImages(key, (images) => images.slice(0, -1)),
+          run: () => state.changeImages(key, withoutLast),
         },
       ]
     : [];

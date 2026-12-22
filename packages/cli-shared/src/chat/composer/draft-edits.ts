@@ -12,6 +12,14 @@ export const placeDraft = (box: TextareaRenderable, { content, cursor }: DraftEd
   box.cursorOffset = box.editBuffer.stringIndexToCellOffset(cursor);
 };
 
+export const showDraft = (box: TextareaRenderable, content: string) => {
+  const { plainText } = box;
+  const cursor = cursorIndex(box);
+  const stays = plainText && content.startsWith(plainText.slice(0, cursor));
+
+  placeDraft(box, { content, cursor: stays ? cursor : content.length });
+};
+
 const wrapInCode = (box: TextareaRenderable): DraftEdit | undefined => {
   const selection = box.getSelection();
 

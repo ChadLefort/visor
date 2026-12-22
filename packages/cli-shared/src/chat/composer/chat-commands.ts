@@ -11,7 +11,6 @@ import {
 import type { SlashCommand } from '@visor/shared/composer/slash-commands';
 import { thinkingCommand } from '@visor/shared/composer/thinking-command';
 import { BRANCH_NAME } from '@visor/shared/github/github';
-import type { ImageAttachment } from '@visor/shared/images/attachments';
 import type { AgentSettings, ModelOption } from '@visor/shared/models/model-options';
 import { findModel } from '@visor/shared/models/model-search';
 import { settingsForModel } from '@visor/shared/models/model-settings';
@@ -23,6 +22,7 @@ import type { ConversationActions } from '../backend/actions';
 import { checklistOpens } from '../dock/todo-marks';
 import { jiraPage, pullPage } from '../links/pages';
 import type { ExternalLinks } from '../links/useWorkState';
+import type { Outgoing } from '../screen/outgoing';
 import type { ChatStore } from '../screen/store';
 import type { Skill } from '../suggestions/useSkills';
 
@@ -34,7 +34,7 @@ type ChatCommandOptions = {
   say: (message: string) => void;
   copy: (text: string) => void;
   quit: () => void;
-  images: () => ImageAttachment[];
+  take: Outgoing['take'];
   box: readonly SlashCommand[];
   browse: (target: string) => void;
   showThinking: (on?: boolean) => Promise<void>;
@@ -52,8 +52,11 @@ const settingsOf = ({ model, thinkingLevel, fast }: ConversationSnapshot['agent'
     fast,
   }) satisfies AgentSettings;
 
-const sendWithImages = ({ actions, images }: ChatCommandOptions, content: string) =>
-  actions.send(content, [], undefined, images());
+const sendWithImages = ({ actions, take }: ChatCommandOptions, content: string) => {
+  const { images, requestId } = take();
+
+  return actions.send(content, requestId, { images });
+};
 
 const workflowCommands = (options: ChatCommandOptions): SlashCommand[] => {
   const { snapshot, actions, run } = options;
@@ -143,14 +146,14 @@ const modelCommands = ({
   ];
 };
 
-const asideCommand = ({ snapshot, actions, store, run, images }: ChatCommandOptions) => ({
+const asideCommand = ({ snapshot, actions, store, run, take }: ChatCommandOptions) => ({
   name: 'btw',
   ...SLASH_COMMANDS.btw,
   run: (question: string) => {
     if (!question) return;
 
     run(async () => {
-      const { key } = await actions.aside(question, snapshot.ticket.repository, images());
+      const { key } = await actions.aside(question, snapshot.ticket.repository, take().images);
 
       store.getState().openChat(key);
     });

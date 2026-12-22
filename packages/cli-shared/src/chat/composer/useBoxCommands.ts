@@ -12,15 +12,7 @@ export const useBoxCommands = (draftKey: string): SlashCommand[] => {
   const store = useChatStore();
   const run = useRun();
 
-  const toggleVim = () => {
-    const { vim, setVim } = store.getState();
-
-    setVim(!vim);
-    run(
-      () => saveVim(chats, !vim),
-      () => setVim(vim),
-    );
-  };
+  const toggleVim = () => run(() => saveVim(chats, !store.getState().vim));
 
   const attach = (path: string) =>
     run(

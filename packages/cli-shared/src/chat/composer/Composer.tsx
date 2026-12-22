@@ -6,11 +6,12 @@ import type { FileMention } from '@visor/shared/code/file-mentions';
 import { useRef, useState } from 'react';
 
 import { ImageChips } from '../images/ImageChips';
-import { NO_IMAGES } from '../screen/drafts';
+import { imagesWith } from '../screen/drafts';
 import { useChat } from '../screen/store';
 import type { SuggestionSources } from '../suggestions/suggestions';
 import { SuggestMenu } from '../suggestions/SuggestMenu';
 import { MessageBox } from './MessageBox';
+import { isShell } from './shell-mode';
 import type { StatusPart } from './status-parts';
 import { StatusLine } from './StatusLine';
 import { useComposerKeys } from './useComposerKeys';
@@ -29,7 +30,6 @@ type ComposerProps = {
   tall: boolean;
   onSend: (text: string, files: FileMention[]) => boolean | void;
   onStop?: () => void;
-  onEscape?: () => void;
   onLeave: () => void;
   onUp: () => void;
 };
@@ -57,13 +57,13 @@ const boxLook = (hex: CliColors, { vim, writing, shell, focused }: BoxState) => 
 const useBoxState = (draftKey: string, blank = false) => {
   const hex = useHex();
   const text = useChat((state) => state.drafts[draftKey] ?? '');
-  const images = useChat((state) => state.images[draftKey]) ?? NO_IMAGES;
+  const images = useChat((state) => state.images[draftKey]);
   const files = useChat((state) => state.files[draftKey]) ?? NO_FILES;
   const vim = useChat((state) => state.vim);
   const writing = useChat((state) => state.mode === 'insert');
   const focused = useChat((state) => state.pane === 'composer' && !state.overlay && !state.leader);
-  const shell = text.startsWith('!');
-  const shown = shell ? NO_IMAGES : images;
+  const shell = isShell(text);
+  const shown = imagesWith(text, images);
   const { edge, badge } = boxLook(hex, { vim, writing, shell, focused });
 
   return {

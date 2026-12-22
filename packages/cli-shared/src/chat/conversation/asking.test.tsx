@@ -1,4 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
+import { mkdtemp, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
@@ -41,6 +44,21 @@ const PERMISSION = {
   title: 'Run rm -rf dist?',
   options: [{ id: 'allow', label: 'Allow' }],
 } satisfies ConversationSnapshot['permission'];
+
+const PICTURE = new Bun.Image(
+  Uint8Array.fromBase64(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  ),
+).png();
+
+const HELPER = {
+  id: 'a1',
+  role: 'reviewer',
+  assignment: 'Check the fix',
+  agentName: 'tester',
+  status: 'running',
+  statusLabel: 'Working',
+} as const;
 
 test('a prompt that comes up mid-sentence takes no key until an arrow picks an answer', async () => {
   const { type, enter, press, sees, show, sent, wasSent } = await open();
@@ -93,4 +111,51 @@ test('ctrl+c clears an answer being written, not the message waiting behind it',
   await gone('Only for a week');
   show(conversationFixture());
   await sees('For later');
+});
+
+test('enter allows nothing that comes up while an image waits in the message box', async () => {
+  const folder = await mkdtemp(join(tmpdir(), 'visor-asking-'));
+  const picture = join(folder, 'picture.png');
+
+  await writeFile(picture, await PICTURE.bytes());
+
+  const { enter, paste, press, sees, sentAll, show } = await open();
+
+  await paste(picture);
+  await sees('Image #1');
+  show(conversationFixture({ messages: [asked('one', 'Keep the old route?')] }));
+  await sees('Your message is kept for after this.');
+  await enter();
+  show(conversationFixture({ permission: { ...PERMISSION, id: 'second' } }));
+  await sees('Run rm -rf dist?');
+  await enter();
+  await press('ARROW_DOWN');
+  await press('ARROW_DOWN');
+  await enter();
+
+  expect(await sentAll('permission', 1)).toEqual([{ id: 'second' }]);
+  expect(chat?.wasSent('messages')).toBe(false);
+});
+
+test('keeps your own answer through a subagent and a restart, until the question is gone', async () => {
+  const waiting = { messages: [asked('one', 'Keep the old route?')], agents: [HELPER] };
+  const first = await open(waiting);
+
+  await first.sees('Keep the old route?');
+  await first.press('3');
+  await first.type('Only for a week');
+  await first.sees('Only for a week');
+  await first.click('Check the fix');
+  await first.sees('Other subagents');
+  await first.press('q');
+  await first.sees('Only for a week');
+  await first.leave();
+
+  const second = await open(waiting);
+
+  await second.sees('Only for a week');
+  second.show(conversationFixture());
+  await second.sees('Reply to Visor...');
+  second.show(conversationFixture(waiting));
+  await second.sees('Something else...');
 });

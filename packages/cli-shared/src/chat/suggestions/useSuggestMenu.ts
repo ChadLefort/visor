@@ -4,6 +4,7 @@ import { mentionedFiles } from '@visor/shared/composer/mention-options';
 import { mentionQuery, replaceMentionQuery } from '@visor/shared/composer/mention-query';
 import { useState } from 'react';
 
+import { isShell } from '../composer/shell-mode';
 import { useChat } from '../screen/store';
 import { commandSuggestions, mentionSuggestions } from './suggestions';
 import type { Suggestion, SuggestionSources } from './suggestions';
@@ -30,7 +31,7 @@ const useOffered = ({
   const hex = useHex();
   const attached = useChat((state) => mentionedFiles(text, state.files[draftKey] ?? []).length);
   const [after, setAfter] = useState<Placed>();
-  const mentioning = typing && mentions !== undefined && !text.startsWith('!');
+  const mentioning = typing && mentions !== undefined && !isShell(text);
   const stepping = after?.content === text && after.cursor === cursor;
   const step = stepping ? { from: cursor, to: cursor, query: '' } : undefined;
   const mention = mentioning ? (mentionQuery(text, cursor) ?? step) : undefined;

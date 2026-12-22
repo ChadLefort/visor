@@ -84,7 +84,7 @@ test('leaves the drafts of a terminal that is still open alone', async () => {
   expect(await Bun.file(parent).exists()).toBe(true);
 });
 
-test('takes over what a terminal that died left, and skips a broken file', async () => {
+test('takes over what other terminals left, entry by entry, and leaves a broken file alone', async () => {
   const gone = Bun.spawn(['true']);
 
   await gone.exited;
@@ -93,6 +93,13 @@ test('takes over what a terminal that died left, and skips a broken file', async
 
   await first.leave();
   await writeFile(join(FOLDER, 'left.broken.json'), '{');
+  await writeFile(
+    join(FOLDER, 'left.newer.json'),
+    JSON.stringify({
+      drafts: { 'chat-1': 'Still readable', 'chat-2': 7 },
+      images: { 'chat-1': [{ id: 'x', image: { mimeType: 'image/avif', data: 'AA==' } }] },
+    }),
+  );
   await writeFile(
     join(FOLDER, `${gone.pid}.dead.json`),
     JSON.stringify({
@@ -107,4 +114,6 @@ test('takes over what a terminal that died left, and skips a broken file', async
   const second = await open();
 
   await second.sees('Before the crash');
+  await second.sees('Still readable');
+  expect(await readdir(FOLDER)).toContain('left.broken.json');
 });

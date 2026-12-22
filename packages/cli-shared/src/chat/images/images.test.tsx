@@ -87,19 +87,20 @@ test('starts a new chat and a side chat with their images', async () => {
 
 test('opens an image of the conversation in the default viewer', async () => {
   const bin = await mkdtemp(join(tmpdir(), 'visor-open-'));
-  const log = join(bin, 'opened');
+  const opening = join(bin, 'opening');
   const url = '/api/tickets/chat-1/images/1/0';
   const path = process.env.PATH ?? '';
 
   for (const name of ['open', 'xdg-open']) {
-    await writeFile(join(bin, name), `#!/bin/sh\nprintf %s "$1" > '${log}'\n`);
+    await writeFile(join(bin, name), `#!/bin/sh\nprintf %s "$1" > '${opening}'\n`);
     await chmod(join(bin, name), 0o755);
   }
 
+  await Bun.spawn(['mkfifo', opening]).exited;
   process.env.PATH = `${bin}${delimiter}${path}`;
 
   try {
-    const { press, sees, enter, until } = await open(
+    const { press, sees, enter } = await open(
       {
         messages: [
           {
@@ -117,9 +118,8 @@ test('opens an image of the conversation in the default viewer', async () => {
     await press('k', { ctrl: true });
     await sees('Open image');
     await enter();
-    await until(() => Bun.file(log).size > 0);
 
-    const opened = await readFile(log, 'utf8');
+    const opened = await readFile(opening, 'utf8');
 
     expect(new Uint8Array(await readFile(opened))).toEqual(bytes);
   } finally {

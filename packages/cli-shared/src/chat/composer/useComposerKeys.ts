@@ -8,14 +8,17 @@ import type { RefObject } from 'react';
 import { useState } from 'react';
 
 import { useRun } from '../conversation/useRun';
+import { withoutLast } from '../images/draft-image';
 import { imageAttacher } from '../images/image-attacher';
 import { keyName } from '../keys/key-name';
 import { usePaneKeys } from '../keys/keys';
+import { imagesWith } from '../screen/drafts';
 import { useChat, useChatStore } from '../screen/store';
 import type { SuggestionSources } from '../suggestions/suggestions';
 import { useSuggestMenu } from '../suggestions/useSuggestMenu';
 import { cursorIndex, formatDraft, placeDraft } from './draft-edits';
 import type { DraftEdit } from './draft-edits';
+import { isShell } from './shell-mode';
 import { TOO_LONG } from './usePaste';
 import { createVimKeys } from './vim-keys';
 
@@ -29,7 +32,6 @@ type ComposerKeysOptions = {
   blank?: boolean;
   takesImages?: boolean;
   onSend: (text: string, files: FileMention[]) => boolean | void;
-  onEscape?: () => void;
   onLeave: () => void;
   onUp: () => void;
 };
@@ -39,12 +41,12 @@ const nextReply = (replies: readonly string[], text: string) =>
 
 const isModified = ({ ctrl, meta, name }: KeyEvent) => (ctrl || meta) && name !== 'r';
 
-type NormalKeysOptions = Pick<ComposerKeysOptions, 'box' | 'onEscape' | 'onUp'> & {
+type NormalKeysOptions = Pick<ComposerKeysOptions, 'box' | 'onLeave' | 'onUp'> & {
   place: (next: DraftEdit) => void;
   send: () => void;
 };
 
-const useNormalKeys = ({ box, place, send, onEscape, onUp }: NormalKeysOptions) => {
+const useNormalKeys = ({ box, place, send, onLeave, onUp }: NormalKeysOptions) => {
   const store = useChatStore();
   const [vim] = useState(createVimKeys);
 
@@ -53,7 +55,7 @@ const useNormalKeys = ({ box, place, send, onEscape, onUp }: NormalKeysOptions) 
 
     const { setMode, setLeader } = store.getState();
 
-    if (key === 'escape') onEscape?.();
+    if (key === 'escape') onLeave();
     else if (key === 'return') send();
     else if (key === 'space') setLeader(true);
     else if (key === '/' && !box.current?.plainText) {
@@ -106,7 +108,7 @@ const useImageKeys = ({ box, draftKey, takesImages }: ImageKeysOptions) => {
   return (key: string) => {
     const current = box.current;
 
-    if (!takesImages || !current || current.plainText.startsWith('!')) return false;
+    if (!takesImages || !current || isShell(current.plainText)) return false;
 
     if (key === 'ctrl+v') {
       run(imageAttacher(store, draftKey).clipboard);
@@ -119,7 +121,7 @@ const useImageKeys = ({ box, draftKey, takesImages }: ImageKeysOptions) => {
 
     if (key !== 'backspace' || !atStart || !images[draftKey]?.length) return false;
 
-    changeImages(draftKey, (attached) => attached.slice(0, -1));
+    changeImages(draftKey, withoutLast);
 
     return true;
   };
@@ -135,7 +137,7 @@ const useSendDraft = (
   return () => {
     const { files, images } = store.getState();
     const content = box.current?.plainText.trim() ?? '';
-    const attached = content.startsWith('!') ? 0 : (images[draftKey]?.length ?? 0);
+    const attached = imagesWith(content, images[draftKey]).length;
 
     if (!content && !blank && !attached) return;
 
@@ -152,7 +154,7 @@ const useSendDraft = (
 };
 
 export const useComposerKeys = (options: ComposerKeysOptions) => {
-  const { box, draftKey, text, cursor, sources, replies, onEscape, onLeave, onUp } = options;
+  const { box, draftKey, text, cursor, sources, replies, onLeave, onUp } = options;
   const store = useChatStore();
 
   const place = (next: DraftEdit) => {
@@ -166,7 +168,7 @@ export const useComposerKeys = (options: ComposerKeysOptions) => {
   const typing = useChat((state) => state.mode === 'insert');
   const menu = useSuggestMenu({ draftKey, text, cursor, typing, sources, place });
 
-  const normalKey = useNormalKeys({ box, place, send, onEscape, onUp });
+  const normalKey = useNormalKeys({ box, place, send, onLeave, onUp });
   const insertKey = useInsertKeys({ box, place, send, onLeave, onUp });
 
   usePaneKeys('composer', (event) => {

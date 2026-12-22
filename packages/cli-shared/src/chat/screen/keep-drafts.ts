@@ -13,13 +13,30 @@ const FOLDER = 'chat-drafts';
 const FILE = /^(\d+|left)\.[\w-]+\.json$/;
 const SAVE_WAIT = 300;
 
-const texts = z.record(z.string(), z.string());
-const images = z.record(z.string(), z.array(DraftImageSchema));
+const readable = <Value>(schema: z.core.$ZodType<Value>) =>
+  z._default(
+    z.pipe(
+      z.record(z.string(), z.unknown()),
+      z.transform((entries) =>
+        Object.fromEntries(
+          Object.entries(entries).flatMap(([key, entry]) => {
+            const read = z.safeParse(schema, entry);
+
+            return read.success ? [[key, read.data] as const] : [];
+          }),
+        ),
+      ),
+    ),
+    {},
+  );
+
+const texts = readable(z.string());
+const images = readable(z.array(DraftImageSchema));
 
 const DraftsSchema = z.object({
   drafts: texts,
   stashes: texts,
-  files: z.record(z.string(), z.array(FileMentionSchema)),
+  files: readable(z.array(FileMentionSchema)),
   images,
   stashedImages: images,
 });
@@ -44,22 +61,19 @@ const isRunning = (pid: number) => {
 };
 
 const claim = (folder: string, name: string) => {
-  const mine = join(folder, `${process.pid}.${crypto.randomUUID()}.json`);
+  const from = join(folder, name);
+  const path = join(folder, `${process.pid}.${crypto.randomUUID()}.json`);
 
   try {
-    renameSync(join(folder, name), mine);
-  } catch {
-    return undefined;
-  }
+    const { data } = z.safeParse(DraftsSchema, JSON.parse(readFileSync(from, 'utf8')));
 
-  return mine;
-};
+    if (!data) return [];
 
-const readDrafts = (path: string) => {
-  try {
-    return z.safeParse(DraftsSchema, JSON.parse(readFileSync(path, 'utf8'))).data;
+    renameSync(from, path);
+
+    return [{ path, drafts: data }];
   } catch {
-    return undefined;
+    return [];
   }
 };
 
@@ -69,7 +83,7 @@ const leftBehind = (folder: string) =>
 
     if (!owner || (owner !== 'left' && isRunning(Number(owner)))) return [];
 
-    return claim(folder, name) ?? [];
+    return claim(folder, name);
   });
 
 const openFolder = (folder: string) => mkdirSync(folder, { recursive: true, mode: 0o700 });
@@ -103,15 +117,11 @@ const takeOver = (store: ChatStore, folder: string, file: ReturnType<typeof draf
 
   const found = leftBehind(folder);
 
-  for (const path of found) {
-    const kept = readDrafts(path);
-
-    if (kept) store.getState().restoreDrafts(kept);
-  }
+  for (const { drafts } of found) store.getState().restoreDrafts(drafts);
 
   file.save(store.getState());
 
-  for (const path of found) rmSync(path, { force: true });
+  for (const { path } of found) rmSync(path, { force: true });
 };
 
 const sameDrafts = (one: Drafts, two: Drafts) =>

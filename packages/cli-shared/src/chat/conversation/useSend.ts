@@ -9,6 +9,7 @@ import { parseCommand } from '@visor/shared/composer/slash-commands';
 import { conversationPath } from '../backend/actions';
 import type { ConversationActions } from '../backend/actions';
 import { chatCommands } from '../composer/chat-commands';
+import { shellCommand } from '../composer/shell-mode';
 import { useBoxCommands } from '../composer/useBoxCommands';
 import { useBrowse } from '../links/useBrowse';
 import { useExternalLinks } from '../links/useWorkState';
@@ -29,8 +30,6 @@ type SendOptions = {
   leave: () => void;
 };
 
-const SHELL = /^(!!?)\s*([\s\S]+)$/;
-
 const useCommandTools = (key: string, wanted: boolean) => ({
   skills: useSkills(wanted),
   models: useModelCatalog(`${conversationPath(key)}/models`, wanted).data?.models ?? [],
@@ -49,7 +48,7 @@ export const useSend = ({ snapshot, agent, actions, draftKey, tall, leave }: Sen
 
   const box = useBoxCommands(draftKey);
 
-  const commandsFor = ({ images, giveBack }: Outgoing) =>
+  const commandsFor = ({ take, giveBack }: Outgoing) =>
     agent
       ? []
       : chatCommands({
@@ -63,7 +62,7 @@ export const useSend = ({ snapshot, agent, actions, draftKey, tall, leave }: Sen
             toast('Copied the last reply.');
           },
           quit: leave,
-          images,
+          take,
           box,
           tall,
           ...tools,
@@ -78,17 +77,21 @@ export const useSend = ({ snapshot, agent, actions, draftKey, tall, leave }: Sen
         store.getState().unstash(draftKey);
       }, letter.giveBack);
 
-    if (agent) return deliver(() => actions.steer(agent.id, text));
+    if (agent) return deliver(() => actions.steer(agent.id, text, letter.take().requestId));
 
     const typed = parseCommand(commandsFor(letter), text);
 
     if (typed) return typed.command.run(typed.argument);
 
-    const [, mark, command] = SHELL.exec(text) ?? [];
+    const command = shellCommand(text);
 
-    if (command) return deliver(() => actions.shell(command, mark === '!'));
+    if (command) return deliver(() => actions.shell(command, letter.take().requestId));
 
-    deliver(() => actions.send(text, files, undefined, letter.images()));
+    deliver(() => {
+      const { images, requestId } = letter.take();
+
+      return actions.send(text, requestId, { fileMentions: files, images });
+    });
   };
 
   return { commands: commandsFor(outgoing(store, draftKey, { text: '', files: [] })), send };

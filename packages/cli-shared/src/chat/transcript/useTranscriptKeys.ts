@@ -7,6 +7,7 @@ import { useOpenImage } from '../images/useOpenImage';
 import { keyName } from '../keys/key-name';
 import { usePaneKeys } from '../keys/keys';
 import { useOpenRun } from '../runs/useOpenRun';
+import { joinDrafts } from '../screen/drafts';
 import { useChat, useChatStore } from '../screen/store';
 import type { ChatPane } from '../screen/store';
 import { nextStop } from '../window/next-stop';
@@ -77,7 +78,7 @@ const useActivate = (
   const fix = (message: string) => {
     const { key = '', drafts, draft, write } = store.getState();
 
-    draft(key, [drafts[key], message].filter(Boolean).join('\n\n'));
+    draft(key, joinDrafts(drafts[key], message));
     write();
   };
 

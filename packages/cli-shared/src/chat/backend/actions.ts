@@ -96,6 +96,8 @@ export const snoozeChat = (backend: ChatBackend, key: string, until?: Date) => {
 export const saveVim = (backend: ChatBackend, enabled: boolean) =>
   backend.post('/api/vim', { enabled }, AnySchema);
 
+type SentWith = { fileMentions?: FileMention[]; images?: ImageAttachment[] };
+
 export const conversationActions = (backend: ChatBackend, key: string) => {
   const post = (action: string, body: object = {}) =>
     backend.post(`${conversationPath(key)}/${action}`, body, AnySchema);
@@ -103,15 +105,9 @@ export const conversationActions = (backend: ChatBackend, key: string) => {
   const onRun = (run: string, action: string, body?: object) =>
     post(`runs/${encodeURIComponent(run)}/${action}`, body);
 
-  const requestId = () => crypto.randomUUID();
-
   return {
-    send: (
-      content: string,
-      fileMentions: FileMention[] = [],
-      id = requestId(),
-      images: ImageAttachment[] = [],
-    ) => post('messages', { content, fileMentions, images, readMentions: true, requestId: id }),
+    send: (content: string, id: string, { fileMentions = [], images = [] }: SentWith = {}) =>
+      post('messages', { content, fileMentions, images, readMentions: true, requestId: id }),
     aside: (content: string, folder?: string, images: ImageAttachment[] = []) =>
       startChat(backend, {
         content,
@@ -121,10 +117,10 @@ export const conversationActions = (backend: ChatBackend, key: string) => {
         sideOf: key,
         readMentions: true,
       }),
-    steer: (agent: string, content: string) =>
-      post(`agents/${encodeURIComponent(agent)}/messages`, { content, requestId: requestId() }),
-    shell: (command: string, shared: boolean) =>
-      post('shell', { command, shared, requestId: requestId() }),
+    steer: (agent: string, content: string, id: string) =>
+      post(`agents/${encodeURIComponent(agent)}/messages`, { content, requestId: id }),
+    shell: (command: { command: string; shared: boolean }, id: string) =>
+      post('shell', { ...command, requestId: id }),
     stopShell: (id: string) => post('shell/stop', { requestId: id }),
     stop: () => post('stop'),
     approve: (stage: string) => post('approve', { stage }),

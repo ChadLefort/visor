@@ -3,7 +3,7 @@ import { useHex } from '@visor/cli-shared/theme/colors';
 import { useEffect } from 'react';
 import type { RefObject } from 'react';
 
-import { cursorIndex } from './draft-edits';
+import { cursorIndex, showDraft } from './draft-edits';
 
 const MAX_LINES = 6;
 
@@ -25,8 +25,7 @@ const useShownText = (box: MessageBoxProps['box'], text: string) => {
   useEffect(() => {
     if (!box.current || box.current.plainText === text) return;
 
-    box.current.setText(text);
-    box.current.gotoBufferEnd();
+    showDraft(box.current, text);
   }, [box, text]);
 
   useEffect(() => {

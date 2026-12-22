@@ -5,22 +5,33 @@ import { useState } from 'react';
 
 import type { ConversationActions } from '../backend/actions';
 import { QuestionPicker } from '../composer/QuestionPicker';
+import { answerKey, hasDraft } from '../screen/drafts';
+import { useChat, useChatStore } from '../screen/store';
 
 type AskingProps = {
+  chat: string;
   permission?: PermissionRequest;
   question?: OpenQuestion;
   actions: ConversationActions;
-  drafting: boolean;
   tall: boolean;
   onUp: () => void;
 };
 
-type QuestionProps = Omit<AskingProps, 'permission' | 'question'> & { question: OpenQuestion };
+type QuestionProps = Omit<AskingProps, 'permission' | 'question'> & {
+  question: OpenQuestion;
+  drafting: boolean;
+};
 
-const Question = ({ question: asked, actions, ...props }: QuestionProps) => {
-  const { question, command, options } = asked;
+const Question = ({ chat, question: asked, actions, ...props }: QuestionProps) => {
+  const { id, question, command, options } = asked;
+  const store = useChatStore();
   const [requestId] = useState(() => crypto.randomUUID());
-  const send = (answer: string) => actions.send(answer, [], requestId);
+
+  const send = (answer: string) => {
+    store.getState().toLatest();
+
+    return actions.send(answer, requestId);
+  };
 
   return (
     <QuestionPicker
@@ -28,15 +39,18 @@ const Question = ({ question: asked, actions, ...props }: QuestionProps) => {
       question={question}
       command={command}
       choices={options}
-      open
+      own={{ draftKey: answerKey(chat, id), send }}
       onPick={({ label }) => send(label)}
-      onWrite={send}
     />
   );
 };
 
-export const Asking = ({ permission, question, ...props }: AskingProps) => {
-  if (!permission) return question && <Question key={question.id} question={question} {...props} />;
+export const Asking = ({ chat, permission, question, ...props }: AskingProps) => {
+  const drafting = useChat((state) => hasDraft(state, chat));
+
+  if (!permission) {
+    return question && <Question key={question.id} {...{ chat, question, drafting }} {...props} />;
+  }
 
   const { id, title, options } = permission;
   const { actions, ...rest } = props;
@@ -45,9 +59,9 @@ export const Asking = ({ permission, question, ...props }: AskingProps) => {
     <QuestionPicker
       key={id}
       {...rest}
+      drafting={drafting}
       question={title}
       choices={[...options, { label: PERMISSION_DECLINE }]}
-      open={false}
       onPick={(_choice, index) => actions.permission(id, options[index]?.id)}
     />
   );

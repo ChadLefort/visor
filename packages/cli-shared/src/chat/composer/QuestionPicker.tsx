@@ -3,7 +3,7 @@ import type { TextareaRenderable } from '@opentui/core';
 import { press } from '@visor/cli-shared/components/press';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { Code } from '../code/Code';
 import { useRun } from '../conversation/useRun';
@@ -19,23 +19,29 @@ type QuestionPickerProps = {
   question: string;
   command?: string;
   choices: readonly Choice[];
-  open: boolean;
+  own?: { draftKey: string; send: (answer: string) => Promise<unknown> };
   drafting: boolean;
   tall: boolean;
   onPick: (choice: Choice, index: number) => Promise<unknown>;
-  onWrite?: (answer: string) => Promise<unknown>;
   onUp: () => void;
 };
 
 type OwnAnswerProps = {
+  draftKey: string;
   box: React.RefObject<TextareaRenderable | null>;
   number: number;
   focused: boolean;
   onPress: () => void;
 };
 
-const OwnAnswer = ({ box, number, focused, onPress }: OwnAnswerProps) => {
+const OwnAnswer = ({ draftKey, box, number, focused, onPress }: OwnAnswerProps) => {
   const hex = useHex();
+  const store = useChatStore();
+  const [written] = useState(() => store.getState().drafts[draftKey]);
+
+  useEffect(() => {
+    box.current?.gotoBufferEnd();
+  }, [box]);
 
   return (
     <box
@@ -50,6 +56,7 @@ const OwnAnswer = ({ box, number, focused, onPress }: OwnAnswerProps) => {
       <textarea
         ref={box}
         focused={focused}
+        initialValue={written}
         placeholder="Something else..."
         placeholderColor={hex.muted}
         textColor={hex.text}
@@ -59,6 +66,7 @@ const OwnAnswer = ({ box, number, focused, onPress }: OwnAnswerProps) => {
         flexGrow={1}
         minHeight={1}
         maxHeight={3}
+        onContentChange={() => store.getState().draft(draftKey, box.current?.plainText ?? '')}
       />
     </box>
   );
@@ -101,7 +109,8 @@ const ChoiceRow = ({ choice, number, lit, tall, onPress }: ChoiceRowProps) => {
   );
 };
 
-type QuestionKeysOptions = Pick<QuestionPickerProps, 'choices' | 'open' | 'onUp'> & {
+type QuestionKeysOptions = Pick<QuestionPickerProps, 'choices' | 'onUp'> & {
+  open: boolean;
   selected: number;
   select: (index: number) => void;
   answer: (index: number) => void;
@@ -169,15 +178,23 @@ const Asked = ({ question, command }: Pick<QuestionPickerProps, 'question' | 'co
   );
 };
 
-type AnswerOptions = Pick<
-  QuestionPickerProps,
-  'choices' | 'open' | 'drafting' | 'onPick' | 'onWrite' | 'onUp'
->;
+type AnswerOptions = Pick<QuestionPickerProps, 'choices' | 'own' | 'drafting' | 'onPick' | 'onUp'>;
 
-const useAnswer = ({ choices, open, drafting, onPick, onWrite, onUp }: AnswerOptions) => {
+const useFirstPick = ({ choices, own, drafting }: AnswerOptions) => {
+  const store = useChatStore();
+
+  return useState(() => {
+    if (own && store.getState().drafts[own.draftKey]) return choices.length;
+
+    return drafting ? NONE : 0;
+  });
+};
+
+const useAnswer = (options: AnswerOptions) => {
+  const { choices, own, onPick, onUp } = options;
   const run = useRun();
-  const own = useRef<TextareaRenderable>(null);
-  const [selected, select] = useState(drafting ? NONE : 0);
+  const box = useRef<TextareaRenderable>(null);
+  const [selected, select] = useFirstPick(options);
   const [answered, setAnswered] = useState(false);
 
   const reply = (action: () => Promise<unknown>) => {
@@ -189,33 +206,34 @@ const useAnswer = ({ choices, open, drafting, onPick, onWrite, onUp }: AnswerOpt
 
   const answer = (index: number) => {
     const choice = choices[index];
-    const text = own.current?.plainText.trim();
+    const text = box.current?.plainText.trim();
 
     select(index);
 
     if (choice) reply(() => onPick(choice, index));
-    else if (text && onWrite) reply(() => onWrite(text));
+    else if (text && own) reply(() => own.send(text));
   };
 
   const clear = () => {
-    const written = Boolean(own.current?.plainText);
+    const written = Boolean(box.current?.plainText);
 
-    own.current?.setText('');
+    box.current?.setText('');
 
     return written;
   };
 
+  const open = own !== undefined;
   const writing = useQuestionKeys({ choices, open, onUp, selected, select, answer, clear });
 
-  return { own, selected, select, answer, writing };
+  return { box, selected, select, answer, writing };
 };
 
 export const QuestionPicker = (props: QuestionPickerProps) => {
-  const { question, command, choices, open, tall } = props;
+  const { question, command, choices, own, tall } = props;
   const hex = useHex();
   const write = useChat((state) => state.write);
   const focused = useChat((state) => state.pane === 'composer' && !state.overlay && !state.leader);
-  const { own, selected, select, answer, writing } = useAnswer(props);
+  const { box, selected, select, answer, writing } = useAnswer(props);
 
   return (
     <box
@@ -244,9 +262,10 @@ export const QuestionPicker = (props: QuestionPickerProps) => {
             onPress={() => answer(index)}
           />
         ))}
-        {open && (
+        {own && (
           <OwnAnswer
-            box={own}
+            draftKey={own.draftKey}
+            box={box}
             number={choices.length + 1}
             focused={writing && focused}
             onPress={() => {

@@ -4,6 +4,7 @@ import type { ConversationActions } from '../backend/actions';
 import type { DockList } from '../dock/dock-list';
 import { keyName } from '../keys/key-name';
 import { usePaneKeys } from '../keys/keys';
+import { hasDraft } from '../screen/drafts';
 import { useChatStore } from '../screen/store';
 import type { ChatStore } from '../screen/store';
 import type { openedAgent } from './conversation-view';
@@ -45,11 +46,9 @@ export const useConversationKeys = ({
   const draftKey = agent ? `${ticket.key}/${agent.id}` : ticket.key;
 
   const interrupt = () => {
-    const { diff, pane, drafts, images, clearDraft, openDiff, closeAgent, editing, edit } =
-      store.getState();
-
-    const written = drafts[draftKey] || images[draftKey]?.length;
-    const typed = pane === 'composer' && !asking && written;
+    const state = store.getState();
+    const { diff, pane, clearDraft, openDiff, closeAgent, editing, edit } = state;
+    const typed = pane === 'composer' && !asking && hasDraft(state, draftKey);
 
     if (diff) openDiff(undefined);
     else if (editing) edit();

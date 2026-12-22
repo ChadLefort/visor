@@ -2,7 +2,7 @@ import { afterEach, expect, test } from 'bun:test';
 
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 
-import { conversationFixture } from '../backend/conversation.fixture';
+import { chatTicket, conversationFixture } from '../backend/conversation.fixture';
 import { openChat } from '../screen/chat-driver.fixture';
 
 let chat: Awaited<ReturnType<typeof openChat>> | undefined;
@@ -81,4 +81,31 @@ test('fills a chat too short to scroll, and follows the newest message after', a
   await sees('old message 0.');
   show(conversationFixture({ messages: [...page('new', 2), ...page('then')], earlier: true }));
   await sees('then message 39.');
+});
+
+test('leaves a reader be when their last message slides away, and goes to the end when they send', async () => {
+  const says = Array.from({ length: 60 }, (_, at) => ({
+    id: `said-${at}`,
+    role: 'assistant' as const,
+    text: `Line ${at}.`,
+  }));
+
+  const { press, sees, show, frame, type, enter, sent } = await open({
+    messages: [{ id: 'asked', role: 'user', text: 'The question.' }, ...says],
+  });
+
+  await sees('Line 59.');
+  await press('k', { ctrl: true });
+  await press('u');
+  await sees('↓ Latest');
+  show(conversationFixture({ messages: says, ticket: { ...chatTicket, summary: 'Moved along' } }));
+  await sees('Moved along');
+  await sees('i Write');
+  expect(await frame()).toContain('↓ Latest');
+
+  await press('i');
+  await type('Go on');
+  await enter();
+  await sent('messages');
+  await sees('Line 59.');
 });

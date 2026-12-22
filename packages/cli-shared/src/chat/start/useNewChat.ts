@@ -98,9 +98,9 @@ export const useNewChat = (place: ChatPlace) => {
     choose,
     starting: start.isPending ? shownOf(start.variables) : undefined,
     start: (content: string, files: FileMention[] = []) => {
-      const { images, giveBack } = outgoing(store, NEW_CHAT_DRAFT, { text: content, files });
+      const { take, giveBack } = outgoing(store, NEW_CHAT_DRAFT, { text: content, files });
 
-      start.mutate({ content, files, images: images(), giveBack });
+      start.mutate({ content, files, images: take().images, giveBack });
     },
   };
 };

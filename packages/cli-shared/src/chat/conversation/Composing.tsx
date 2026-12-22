@@ -12,6 +12,7 @@ import { useMentionSources } from '../suggestions/useMentionSources';
 import type { ChatLayout } from '../window/layout';
 import { Asking } from './Asking';
 import type { ConversationView } from './conversation-view';
+import { useAnswerDrafts } from './useAnswerDrafts';
 import { useSend } from './useSend';
 import { useStatusParts } from './useStatusParts';
 
@@ -45,9 +46,7 @@ const useMoves = (agent?: StageAgentProgress, stop?: () => void) => {
   const { closeAgent } = store.getState();
   const onUp = () => store.getState().focus('transcript');
 
-  return agent
-    ? { onEscape: closeAgent, onLeave: closeAgent, onUp }
-    : { onStop: stop, onEscape: stop, onLeave: onUp, onUp };
+  return agent ? { onLeave: closeAgent, onUp } : { onStop: stop, onLeave: onUp, onUp };
 };
 
 export const Composing = ({
@@ -85,13 +84,15 @@ export const Composing = ({
   const offer = agent || running ? undefined : offeredReplies(snapshot, draft);
   const moves = useMoves(agent, stop);
 
+  useAnswerDrafts(ticket.key, view.question?.id);
+
   if (!agent && (permission || view.question)) {
     const { question } = view;
 
     return (
       <Asking
+        chat={ticket.key}
         {...{ permission, question, actions }}
-        drafting={draft.trim() !== ''}
         tall={layout.tall}
         onUp={moves.onUp}
       />

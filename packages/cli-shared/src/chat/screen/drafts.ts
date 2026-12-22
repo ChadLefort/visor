@@ -1,6 +1,7 @@
 import type { FileMention } from '@visor/shared/code/file-mentions';
 import { mentionedFiles } from '@visor/shared/composer/mention-options';
 
+import { isShell } from '../composer/shell-mode';
 import type { DraftImage } from '../images/draft-image';
 
 type ByChat<Value> = Record<string, Value>;
@@ -13,7 +14,12 @@ export type Drafts = {
   stashedImages: ByChat<readonly DraftImage[]>;
 };
 
+type Unsent = { text: string; images: readonly DraftImage[]; requestId: string };
+
 export type DraftState = Drafts & {
+  unsent: Partial<ByChat<Unsent>>;
+  keepUnsent: (to: string, message?: Unsent) => void;
+  dropAnswers: (chat: string, open?: string) => void;
   draft: (to: string, text: string) => void;
   attach: (to: string, file: FileMention) => void;
   changeImages: (
@@ -32,6 +38,16 @@ export const NO_IMAGES: readonly DraftImage[] = [];
 
 export const joinDrafts = (...texts: readonly (string | undefined)[]) =>
   texts.filter(Boolean).join('\n\n');
+
+export const imagesWith = (text: string, images = NO_IMAGES) =>
+  isShell(text) ? NO_IMAGES : images;
+
+export const hasDraft = ({ drafts, images }: Drafts, to: string) =>
+  Boolean(drafts[to] || images[to]?.length);
+
+const answersIn = (chat: string) => `${chat}/answer/`;
+
+export const answerKey = (chat: string, question: string) => answersIn(chat) + question;
 
 const merged = <Value>(
   first: ByChat<Value>,
@@ -74,7 +90,19 @@ export const createDrafts = (set: SetDrafts): DraftState => ({
   files: {},
   images: {},
   stashedImages: {},
-  draft: (to, text) => set(({ drafts }) => ({ drafts: { ...drafts, [to]: text } })),
+  unsent: {},
+  draft: (to, text) =>
+    set(({ drafts, unsent }) => ({
+      drafts: { ...drafts, [to]: text },
+      unsent: text && text !== unsent[to]?.text ? { ...unsent, [to]: undefined } : unsent,
+    })),
+  keepUnsent: (to, message) => set(({ unsent }) => ({ unsent: { ...unsent, [to]: message } })),
+  dropAnswers: (chat, open) =>
+    set(({ drafts }) => ({
+      drafts: Object.fromEntries(
+        Object.entries(drafts).filter(([key]) => key === open || !key.startsWith(answersIn(chat))),
+      ),
+    })),
   attach: (to, file) =>
     set(({ drafts, stashes, files }) => {
       const written = joinDrafts(drafts[to], stashes[to]);
@@ -88,9 +116,10 @@ export const createDrafts = (set: SetDrafts): DraftState => ({
   changeImages: (to, change) =>
     set(({ images }) => ({ images: { ...images, [to]: change(images[to] ?? NO_IMAGES) } })),
   clearDraft: (to) =>
-    set(({ drafts, images }) => ({
+    set(({ drafts, images, unsent }) => ({
       drafts: { ...drafts, [to]: '' },
       images: { ...images, [to]: NO_IMAGES },
+      unsent: { ...unsent, [to]: undefined },
     })),
   ...createStash(set),
   restoreDrafts: (kept) =>
