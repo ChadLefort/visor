@@ -3,16 +3,17 @@ import { useApp } from '@visor/cli-shared/app/context';
 import type { AgentChoice } from '@visor/shared/chats/conversation';
 import { AgentSettingsSchema } from '@visor/shared/models/model-options';
 import type { AgentSettings } from '@visor/shared/models/model-options';
-import { useState } from 'react';
 import * as z from 'zod/mini';
 
 import { AVAILABLE_MODELS, useModelCatalog } from '../palette/useModelCatalog';
+import { useChat } from '../screen/store';
 
 const DefaultsSchema = z.object({ settings: AgentSettingsSchema });
 
 export const useStartAgent = () => {
   const { chats } = useApp();
-  const [chosen, setChosen] = useState<AgentSettings>();
+  const chosen = useChat(({ setup }) => setup.agent);
+  const changeSetup = useChat((state) => state.changeSetup);
 
   const { data: catalog } = useModelCatalog(AVAILABLE_MODELS);
 
@@ -33,5 +34,10 @@ export const useStartAgent = () => {
       ? { model, thinkingLevel: settings.thinkingLevel, fast: settings.fast === true }
       : undefined;
 
-  return { agent, settings, chosen, choose: setChosen };
+  return {
+    agent,
+    settings,
+    chosen,
+    choose: (next: AgentSettings) => changeSetup((setup) => ({ ...setup, agent: next })),
+  };
 };

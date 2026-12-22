@@ -1,5 +1,6 @@
-import { getDayOfWeek, getLocalTimeZone, parseDateTime } from '@internationalized/date';
+import { getDayOfWeek, parseDateTime } from '@internationalized/date';
 
+import { localTimeZone } from '../time/time-zone';
 import { tryParse } from '../try-parse';
 import { MAX_LINKS } from './planning-links';
 import { todoDateTime, todoDueAt } from './todo-dates';
@@ -13,7 +14,7 @@ export type TodoDraft = Omit<TodoInput, 'dueAt' | 'urls'> & {
 };
 
 export const todoDraft = (todo?: Todo): TodoDraft => {
-  const timeZone = todo?.timeZone ?? getLocalTimeZone();
+  const timeZone = todo?.timeZone ?? localTimeZone();
 
   return {
     title: todo?.title ?? '',

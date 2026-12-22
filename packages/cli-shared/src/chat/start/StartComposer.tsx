@@ -142,6 +142,16 @@ const useStartCommands = (chat: NewChat, leave: () => void) => {
   });
 };
 
+const PlaceTrouble = ({ trouble }: { trouble: string }) => {
+  const hex = useHex();
+
+  return (
+    <text fg={hex.warn} paddingX={1} wrapMode="word">
+      {`${icons.warning}  ${trouble}`}
+    </text>
+  );
+};
+
 type StartComposerProps = {
   place: ChatPlace;
   chat: NewChat;
@@ -161,7 +171,7 @@ export const StartComposer = ({
 }: StartComposerProps) => {
   const hex = useHex();
   const store = useChatStore();
-  const { agent, start, where, links } = chat;
+  const { agent, start, where, links, trouble } = chat;
   const project = whereProject(where, place);
   const name = whereName(where, place);
   const { focus, open } = store.getState();
@@ -181,6 +191,7 @@ export const StartComposer = ({
 
   return (
     <box flexDirection="column" flexShrink={0} width={width}>
+      {trouble && <PlaceTrouble trouble={trouble} />}
       <Composer
         draftKey={NEW_CHAT_DRAFT}
         placeholder={name ? `What should change in ${name}?` : 'What are you working on today?'}
@@ -198,7 +209,7 @@ export const StartComposer = ({
 
           if (typed) return typed.command.run(typed.argument);
 
-          start(text, files);
+          return start(text, files);
         }}
         onLeave={() => focus('transcript')}
         onUp={() => {

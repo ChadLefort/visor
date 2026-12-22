@@ -5,25 +5,21 @@ import { worktreePull } from '@visor/shared/chats/chat-place';
 import type { Place } from '@visor/shared/chats/chat-place';
 import type { GithubPull } from '@visor/shared/github/github';
 import type { Project } from '@visor/shared/projects/projects';
-import { WorktreeSchema } from '@visor/shared/projects/repositories';
 import type { Worktree } from '@visor/shared/projects/repositories';
 import { runsInLabel } from '@visor/shared/vms/runs-in';
 import { useState } from 'react';
-import * as z from 'zod/mini';
 
 import { useProjects } from '../backend/live';
-import { useRead } from '../backend/useRead';
 import { useMyPulls } from '../link-picker/useLinkSearch';
 import { Picker } from '../palette/Picker';
 import type { PickerItem } from '../palette/Picker';
 import { useChat } from '../screen/store';
 import { DirectoryPicker } from './DirectoryPicker';
 import type { ChatPlace } from './place';
+import type { Where } from './setup';
 import type { NewChat } from './useNewChat';
+import { useWorktrees } from './useWorktrees';
 import { isHere, whereHere } from './where';
-import type { Where } from './where';
-
-const WorktreesSchema = z.array(WorktreeSchema);
 
 const worktreeDetail = (worktree: Worktree, pull?: GithubPull) =>
   [worktree.ticket, pull && `#${pull.number}`, worktree.usedAt && relativeTime(worktree.usedAt)]
@@ -33,13 +29,7 @@ const worktreeDetail = (worktree: Worktree, pull?: GithubPull) =>
 const useProjectPlaces = (project: Project | undefined, { where, goTo }: NewChat) => {
   const hex = useHex();
 
-  const worktrees =
-    useRead({
-      name: 'worktrees',
-      path: `/api/repositories/worktrees?${new URLSearchParams({ path: project?.path ?? '' })}`,
-      schema: WorktreesSchema,
-      wanted: project !== undefined,
-    }) ?? [];
+  const worktrees = useWorktrees(project?.path) ?? [];
 
   const pulls = useMyPulls(worktrees.length > 0);
 

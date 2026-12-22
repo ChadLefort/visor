@@ -5,91 +5,98 @@ import { errorMessage } from '@visor/cli-shared/error-message';
 import { placeRequest } from '@visor/shared/chats/chat-place';
 import type { FileMention } from '@visor/shared/code/file-mentions';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
-import { useState } from 'react';
 
 import { startChat } from '../backend/actions';
 import { useProjects } from '../backend/live';
 import { imageCount } from '../images/draft-image';
+import { boxFilled } from '../screen/drafts';
+import { enterChat, startedNotice } from '../screen/enter-chat';
 import { outgoing } from '../screen/outgoing';
-import type { Outgoing } from '../screen/outgoing';
-import { NEW_CHAT_DRAFT, useChatStore } from '../screen/store';
+import { NEW_CHAT_DRAFT, useChat, useChatStore } from '../screen/store';
+import { bringSetup, hasStash } from './bring-setup';
 import type { ChatPlace } from './place';
+import { movedTo } from './setup';
+import type { Where } from './setup';
 import { useDraftLinks } from './useDraftLinks';
+import { usePlaceTrouble } from './usePlaceTrouble';
 import { useRunsIn } from './useRunsIn';
 import { useStartAgent } from './useStartAgent';
 import { whereHere } from './where';
-import type { Where } from './where';
 
 type Opening = {
   content: string;
   files: FileMention[];
   images: ImageAttachment[];
-  giveBack: Outgoing['giveBack'];
+  request: Omit<Parameters<typeof startChat>[1], 'content'>;
+  giveBack: () => void;
 };
 
 const shownOf = ({ content, images }: Opening) => content || imageCount(images.length);
 
-const useStartPlace = (place: ChatPlace) => {
+const useStartPlace = (launch: ChatPlace) => {
   const projects = useProjects();
-  const [where, setWhere] = useState<Where>(() => whereHere(place));
-  const links = useDraftLinks(where.project?.path);
-  const runsIn = useRunsIn(where);
-  const home = projects.find(({ path }) => path === place.repository);
-  const project = where.project ?? home;
-
-  const goTo = (next: Where) => {
-    setWhere(next);
-    runsIn.reset();
-    links.follow(next.place.kind === 'existing' ? next.place.worktree : undefined);
-  };
+  const setup = useChat((state) => state.setup);
+  const changeSetup = useChat((state) => state.changeSetup);
+  const { project: kept, place } = setup.where ?? whereHere(launch);
+  const home = projects.find(({ path }) => path === launch.repository);
+  const picked = kept && (projects.find(({ path }) => path === kept.path) ?? kept);
+  const where = { project: picked, place };
+  const project = picked ?? home;
+  const { known, ...runsIn } = useRunsIn(where);
+  const goTo = (next: Where) => changeSetup((current) => movedTo(current, next));
 
   return {
     home,
     where,
     goTo,
-    links,
     runsIn,
+    links: useDraftLinks(picked?.path),
+    trouble: usePlaceTrouble(setup, known),
     toWorktree: project && (() => goTo({ project, place: { kind: 'worktree' } })),
     toFolder: () =>
       goTo(
         project && project.path !== home?.path
           ? { project, place: { kind: 'folder' } }
-          : whereHere(place),
+          : whereHere(launch),
       ),
   };
 };
 
-export const useNewChat = (place: ChatPlace) => {
+const useStart = () => {
   const { chats } = useApp();
   const { toast } = useToast();
   const store = useChatStore();
-  const startPlace = useStartPlace(place);
-  const { where, links, runsIn } = startPlace;
-  const { agent, settings, chosen, choose } = useStartAgent();
 
-  const start = useMutation({
-    mutationFn: ({ content, files, images }: Opening) =>
+  return useMutation({
+    mutationFn: ({ content, files, images, request }: Opening) =>
       startChat(chats, {
         content,
         fileMentions: files,
         images,
-        ...placeRequest(where.project, where.place),
-        vm: runsIn.picked,
-        ...links.request(),
+        ...request,
         readMentions: true,
-        ...(chosen ? { agent: chosen } : {}),
       }),
     onSuccess: ({ key }) => {
-      const { openChat, unstash } = store.getState();
+      if (!enterChat(store, { to: key })) toast(startedNotice('chat'), 'info');
 
-      unstash(NEW_CHAT_DRAFT);
-      openChat(key);
+      const state = store.getState();
+
+      if (!boxFilled(state, NEW_CHAT_DRAFT)) state.unstash(NEW_CHAT_DRAFT);
     },
     onError: (error, { giveBack }) => {
       giveBack();
       toast(errorMessage(error), 'error');
     },
   });
+};
+
+export const useNewChat = (launch: ChatPlace) => {
+  const { toast } = useToast();
+  const store = useChatStore();
+  const startPlace = useStartPlace(launch);
+  const { where, links, trouble } = startPlace;
+  const { agent, settings, chosen, choose } = useStartAgent();
+  const start = useStart();
 
   return {
     ...startPlace,
@@ -98,9 +105,35 @@ export const useNewChat = (place: ChatPlace) => {
     choose,
     starting: start.isPending ? shownOf(start.variables) : undefined,
     start: (content: string, files: FileMention[] = []) => {
+      const { setup, changeSetup, open } = store.getState();
+
+      if (trouble) {
+        toast(trouble, 'info');
+        open('where');
+
+        return false;
+      }
+
       const { take, giveBack } = outgoing(store, NEW_CHAT_DRAFT, { text: content, files });
 
-      start.mutate({ content, files, images: take().images, giveBack });
+      start.mutate({
+        content,
+        files,
+        images: take().images,
+        request: {
+          ...placeRequest(where.project, where.place),
+          vm: setup.vm,
+          ...links.request(),
+          ...(chosen ? { agent: chosen } : {}),
+        },
+        giveBack: () => {
+          bringSetup(store, setup);
+          giveBack();
+        },
+      });
+      changeSetup(({ where: kept, vm }) => (hasStash(store.getState()) ? { where: kept, vm } : {}));
+
+      return true;
     },
   };
 };

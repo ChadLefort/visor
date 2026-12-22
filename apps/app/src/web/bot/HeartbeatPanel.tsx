@@ -18,6 +18,7 @@ import type {
   HeartbeatView,
   HeartbeatWindow,
 } from '@visor/shared/crons/heartbeat';
+import { localTimeZone } from '@visor/shared/time/time-zone';
 import { errorText } from '@visor/ui/api';
 import { IconButton } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
@@ -45,7 +46,6 @@ import { ModelField, ModelFieldSkeleton } from '~/web/runs/model/ModelField';
 import { DayPicker } from '~/web/shared/DayPicker';
 import type { EditorSave } from '~/web/shared/markdown-editor/editor-save';
 import { LazyMarkdownEditor } from '~/web/shared/markdown-editor/LazyMarkdownEditor';
-import { browserTimeZone } from '~/web/shared/time-zone';
 
 import { EditorSkeleton } from './EditorSkeleton';
 import { useCheckHeartbeat, useHeartbeat, useSaveHeartbeat } from './heartbeat-hooks';
@@ -300,7 +300,7 @@ const Status: FC<StatusProps> = ({ save, check, draft, saved, dirty }) => {
         isSelected={saved.settings.enabled}
         onChange={(enabled) =>
           save.mutate(
-            { ...draft, enabled, timeZone: browserTimeZone() },
+            { ...draft, enabled, timeZone: localTimeZone() },
             {
               onError: (error) =>
                 toast.error(`Couldn't turn ${enabled ? 'on' : 'off'} heartbeat messages`, {
@@ -343,7 +343,7 @@ type SaveOptions = Actions & {
 const heartbeatSave = ({ save, check, draft, dirty, onSaved }: SaveOptions): EditorSave => ({
   run: () =>
     save.mutate(
-      { ...draft, timeZone: browserTimeZone() },
+      { ...draft, timeZone: localTimeZone() },
       {
         onSuccess: onSaved,
         onError: (error) => toast.error("Couldn't save the heartbeat", { error }),

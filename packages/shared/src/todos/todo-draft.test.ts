@@ -96,6 +96,21 @@ it('links near-midnight dates to the browser calendar day rather than the UTC da
   }
 });
 
+it('gives a new todo the zone the computer is in now, though the zone was read before', () => {
+  const before = process.env.TZ;
+
+  process.env.TZ = 'Asia/Tokyo';
+  getLocalTimeZone();
+
+  try {
+    process.env.TZ = 'Pacific/Honolulu';
+    expect(todoDraft().timeZone).toBe('Pacific/Honolulu');
+  } finally {
+    if (before === undefined) delete process.env.TZ;
+    else process.env.TZ = before;
+  }
+});
+
 it('uses the todo time zone for calendar days and only marks open todos overdue', () => {
   const due = { ...todo, dueAt: '2026-07-15T02:00:00.000Z', timeZone: 'America/Los_Angeles' };
   const before = new Date('2026-07-15T01:00:00.000Z');

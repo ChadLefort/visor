@@ -3,10 +3,10 @@ import type { Cron } from '@visor/shared/crons/crons';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { ITEM_PATHS } from '@visor/shared/navigation/web-shell';
 import { todayEvents } from '@visor/shared/needs-you/needs-you-calendar';
+import { localTimeZone } from '@visor/shared/time/time-zone';
 
 import { useArchivedLookup } from '~/web/archive/archive';
 import { itemView } from '~/web/router/workspace-state';
-import { browserTimeZone } from '~/web/shared/time-zone';
 import { useNow } from '~/web/shared/useNow';
 import { useViewsOff } from '~/web/views/useViews';
 
@@ -60,7 +60,7 @@ export const useToday = (dashboard: Dashboard | undefined) => {
   const events = todayEvents({
     sources: dashboard?.upcoming,
     now,
-    timeZone: browserTimeZone(),
+    timeZone: localTimeZone(),
     off: useViewsOff(),
   });
 

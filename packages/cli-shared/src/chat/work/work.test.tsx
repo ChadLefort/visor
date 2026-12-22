@@ -277,3 +277,30 @@ test('links a calendar event to a todo', async () => {
     links: { todoIds: [notes.id] },
   });
 });
+
+test('a refused todo keeps its text while another one is being written', async () => {
+  const { promise, resolve } = Promise.withResolvers<Response>();
+
+  const { click, press, type, enter, sees, gone, posted } = await openWork({
+    '/api/todos': () => promise,
+  });
+
+  await click('Add a todo...');
+  await sees('What needs doing?');
+  await type('Water the potato');
+  await enter();
+  await posted('/api/todos');
+  await sees('Your tickets and todos');
+  await click(notes.title);
+  await press('e');
+  await sees('Edit todo');
+  resolve(Response.json({ error: 'The todos are full.' }, { status: 409 }));
+  await sees('The todos are full.');
+  await sees('Edit todo');
+  await press('c', { ctrl: true });
+  await gone('Edit todo');
+  await press('ESCAPE');
+  await click('Add a todo...');
+  await sees('New todo');
+  await sees('Water the potato');
+});

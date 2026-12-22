@@ -51,13 +51,37 @@ const issue: JiraIssue = {
   updated: '2026-01-01T00:00:00.000Z',
 };
 
+const PORTAL = { path: '/work/site.worktrees/portal', branch: 'PROJ-1-portal', ticket: 'PROJ-1' };
+
+const toNewChat = async ({ press, sees }: Awaited<ReturnType<typeof openChat>>) => {
+  await sees('Reply to Visor');
+  await press('ESCAPE');
+  await sees('i Write');
+  await press(' ');
+  await press('n');
+  await sees('enter Start');
+};
+
+const toFirstChat = async ({
+  press,
+  sees,
+  gone,
+  type,
+  enter,
+}: Awaited<ReturnType<typeof openChat>>) => {
+  await press('p', { ctrl: true });
+  await sees('Switch chats');
+  await type('Fix the login');
+  await gone('Archived chats');
+  await enter();
+  await sees('Reply to Visor');
+};
+
 const newChat = async (projects: Project[] = [site], answers: Record<string, unknown> = {}) => {
   chat = await openChat(
     conversationFixture(),
     {
-      '/api/repositories/worktrees': [
-        { path: '/work/site.worktrees/portal', branch: 'PROJ-1-portal', ticket: 'PROJ-1' },
-      ],
+      '/api/repositories/worktrees': [PORTAL],
       '/api/github/pulls': { login: 'chell', authored: [pull], reviewing: [] },
       '/api/jira/issues/suggestions': [issue],
       '/api/folders': [{ path: '/home/chell/notes', label: '~/notes' }],
@@ -68,11 +92,7 @@ const newChat = async (projects: Project[] = [site], answers: Record<string, unk
     dashboardFixture({ projects }),
   );
 
-  await chat.sees('Reply to Visor');
-  await chat.press('ESCAPE');
-  await chat.sees('i Write');
-  await chat.press(' ');
-  await chat.press('n');
+  await toNewChat(chat);
   await chat.sees(`What should change in ${launch.name}?`);
 
   return chat;
@@ -194,20 +214,20 @@ test('starts from a calendar event', async () => {
   expect(await send(opened)).toMatchObject({ planningSource: { kind: 'event', id: event.id } });
 });
 
-test("runs in the project's VM, unless this computer is picked", async () => {
-  const vm = {
-    name: 'site',
-    folder: site.path,
-    running: true,
-    clone: false,
-    network: 'allowlist',
-    image: 'base',
-    desktop: false,
-  };
+const siteVm = {
+  name: 'site',
+  folder: site.path,
+  running: true,
+  clone: false,
+  network: 'allowlist',
+  image: 'base',
+  desktop: false,
+};
 
+test("runs in the project's VM, unless this computer is picked", async () => {
   const opened = await newChat([{ ...site, vm: site.path }], {
     '/api/tools': { vm: true },
-    '/api/vms': [vm],
+    '/api/vms': [siteVm],
   });
 
   const { click, sees, gone } = opened;
@@ -222,4 +242,131 @@ test("runs in the project's VM, unless this computer is picked", async () => {
   await gone('site VM');
 
   expect(await send(opened)).toMatchObject({ folder: site.path, vm: null });
+});
+
+const inPortal = async (answers: Record<string, unknown> = {}) => {
+  const opened = await newChat([site], answers);
+  const { click, sees, type } = opened;
+
+  await click(' ▾');
+  await click('site');
+  await click('PROJ-1-portal');
+  await sees('PROJ-1 +1');
+  await type('Look into it');
+  await sees('Look into it');
+
+  return opened;
+};
+
+const PORTAL_REQUEST = {
+  content: 'Look into it',
+  folder: '/work/site',
+  mode: 'worktree',
+  worktree: PORTAL.path,
+  links: { linkedTicket: { key: 'PROJ-1' }, pullRequest: pull.url },
+};
+
+test('a message not sent yet keeps its worktree and links while you look at another chat', async () => {
+  const opened = await inPortal();
+  const { enter, posted, sees } = opened;
+
+  await toFirstChat(opened);
+  await toNewChat(opened);
+  await sees('Look into it');
+  await sees('site, PROJ-1-portal');
+  await enter();
+
+  expect(await posted('/api/chats')).toMatchObject(PORTAL_REQUEST);
+});
+
+test('a kept message comes back to the terminal with its worktree, and says when that is gone', async () => {
+  const first = await inPortal();
+
+  await first.leave();
+  chat = await openChat(
+    conversationFixture(),
+    { '/api/repositories/worktrees': [] },
+    dashboardFixture({ projects: [site] }),
+  );
+
+  const { click, enter, press, posted, sees, wasPosted } = chat;
+
+  await toNewChat(chat);
+  await sees('Look into it');
+  await sees('PROJ-1-portal is gone. Choose where this chat runs.');
+  await enter();
+  await sees('Where Visor edits');
+  expect(wasPosted('/api/chats')).toBe(false);
+  await click('This folder');
+  await sees('Look into it');
+  await press('i');
+  await enter();
+
+  expect(await posted('/api/chats')).toMatchObject({ folder: launch.folder, mode: 'folder' });
+});
+
+test('a refused message gets its worktree back, and asks when another waits for elsewhere', async () => {
+  const { promise, resolve } = Promise.withResolvers<Response>();
+  const opened = await inPortal({ '/api/chats': () => promise });
+  const { enter, posted, sees, type } = opened;
+
+  await enter();
+  await posted('/api/chats');
+  await toFirstChat(opened);
+  await toNewChat(opened);
+  await type('Something else');
+  await sees('Something else');
+  resolve(Response.json({ error: 'No room.' }, { status: 409 }));
+  await sees('Look into it');
+  await sees('These messages were for chats in different places.');
+});
+
+test('a chat that starts while you write in another one leaves you there', async () => {
+  const { promise, resolve } = Promise.withResolvers<{ key: string }>();
+  const opened = await newChat([site], { '/api/chats': () => promise });
+  const { enter, sees, sent, type } = opened;
+
+  await send(opened);
+  await toFirstChat(opened);
+  await type('Now fix');
+  await sees('Now fix');
+  resolve({ key: 'chat-9' });
+  await sees('Your chat started. Press Ctrl-P');
+  await type(' the login');
+  await sees('Now fix the login');
+  await enter();
+
+  expect(await sent('messages')).toMatchObject({ content: 'Now fix the login' });
+});
+
+test('keeps where it runs and its event too, until the chat is started', async () => {
+  const opened = await newChat([{ ...site, vm: site.path }], {
+    ...EVENTS,
+    '/api/tools': { vm: true },
+    '/api/vms': [siteVm],
+  });
+
+  const { click, sees, gone, press } = opened;
+
+  await click(' ▾');
+  await click('site');
+  await sees('PROJ-1-portal');
+  await click('In the directory');
+  await click('site, In the directory, site VM ▾');
+  await click('This computer');
+  await gone('site VM');
+  await click('Link');
+  await click(event.title);
+  await sees('Linked');
+  await press('ESCAPE');
+  await gone('Linked');
+  await toFirstChat(opened);
+  await toNewChat(opened);
+  await sees('site, In the directory');
+
+  expect(await send(opened)).toMatchObject({
+    folder: site.path,
+    vm: null,
+    planningSource: { kind: 'event', id: event.id },
+  });
 });

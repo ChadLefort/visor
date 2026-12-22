@@ -8,7 +8,8 @@ import { GONE_EDITOR } from '../conversation/editor';
 import type { Editor } from '../conversation/editor';
 import { splitTitle } from '../conversation/titled-text';
 import { typedDateTime } from '../conversation/typed-time';
-import { useChatStore } from '../screen/store';
+import { joinDrafts } from '../screen/drafts';
+import { draftKeyOf, useChatStore } from '../screen/store';
 import type { Editing } from '../screen/store';
 import { useTodoWrites } from './useTodoWrites';
 
@@ -66,9 +67,12 @@ const useSave = () => {
       const problem = todoDraftProblem(draft);
 
       const again = () => {
-        const { editing: current, edit } = store.getState();
+        const { drafts, draft, editing: current, overlay, edit } = store.getState();
+        const at = draftKeyOf({ editing });
 
-        if (!current) edit(editing, text);
+        draft(at, joinDrafts(text, drafts[at]));
+
+        if (!current && overlay === 'work') edit(editing);
       };
 
       if (problem) toast(problem, 'error');

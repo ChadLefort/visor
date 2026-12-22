@@ -1,6 +1,7 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { describeSchedule } from '@visor/shared/crons/cron-schedule';
 import type { Cron } from '@visor/shared/crons/crons';
+import { localTimeZone } from '@visor/shared/time/time-zone';
 import { Bone, lineWidth, range, skeleton, wave } from '@visor/ui/feedback/Skeleton';
 import { DiscordIcon } from '@visor/ui/marks/BrandIcons';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
@@ -21,7 +22,6 @@ import {
   useRememberedHeights,
   useRememberHeights,
 } from '~/web/shared/remembered-heights';
-import { browserTimeZone } from '~/web/shared/time-zone';
 
 import { CronCard, CronCardShell, CronSwitch } from './CronCard';
 import { CronEditor } from './CronEditor';
@@ -79,7 +79,7 @@ const SuggestedCron: FC<SuggestedCronProps> = ({ template, onCustomize }) => {
         action: 'create',
         input: {
           ...template,
-          timeZone: browserTimeZone(),
+          timeZone: localTimeZone(),
           enabled: true,
           ...(discord ? { discord } : {}),
         },

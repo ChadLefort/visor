@@ -297,6 +297,7 @@
     "./terminal/terminal-colors": "./src/terminal/terminal-colors.ts",
     "./terminal/terminal-harness": "./src/terminal/terminal-harness.ts",
     "./terminal/terminals": "./src/terminal/terminals.ts",
+    "./time/time-zone": "./src/time/time-zone.ts",
     "./todos/event-search": "./src/todos/event-search.ts",
     "./todos/planning": "./src/todos/planning.ts",
     "./todos/planning-links": "./src/todos/planning-links.ts",

@@ -1,24 +1,35 @@
+import * as z from 'zod/mini';
+
 import type { GithubPull } from '../github/github';
 import type { LinkChoice } from '../link-picker/link-choice';
 import { repositoryName } from '../projects/project-groups';
 import type { Project } from '../projects/projects';
-import type { Worktree } from '../projects/repositories';
-import type { PlanningSource } from '../todos/planning';
+import { WorktreeSchema } from '../projects/repositories';
+import { PlanningSourceSchema } from '../todos/planning';
 import { ticketLink } from './chats';
 
-export type Place =
-  | { kind: 'folder' }
-  | { kind: 'worktree' }
-  | { kind: 'existing'; worktree: Worktree }
-  | { kind: 'chosen'; path: string; label: string };
+export const PlaceSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('folder') }),
+  z.object({ kind: z.literal('worktree') }),
+  z.object({ kind: z.literal('existing'), worktree: WorktreeSchema }),
+  z.object({ kind: z.literal('chosen'), path: z.string(), label: z.string() }),
+]);
 
-type DraftTicket = { key: string; summary?: string; fromWorktree?: true };
+export type Place = z.infer<typeof PlaceSchema>;
 
-export type DraftLinks = {
-  tickets: DraftTicket[];
-  pulls: string[];
-  source?: PlanningSource;
-};
+export const DraftLinksSchema = z.object({
+  tickets: z.array(
+    z.object({
+      key: z.string(),
+      summary: z.optional(z.string()),
+      fromWorktree: z.optional(z.literal(true)),
+    }),
+  ),
+  pulls: z.array(z.string()),
+  source: z.optional(PlanningSourceSchema),
+});
+
+export type DraftLinks = z.infer<typeof DraftLinksSchema>;
 
 export type LinkRemoval = { kind: 'ticket' | 'pull' | 'source'; value?: string };
 

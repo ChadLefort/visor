@@ -22,12 +22,10 @@ import type { ConversationActions } from '../backend/actions';
 import { checklistOpens } from '../dock/todo-marks';
 import { jiraPage, pullPage } from '../links/pages';
 import type { ExternalLinks } from '../links/useWorkState';
+import { enterChat, startedNotice } from '../screen/enter-chat';
 import type { Outgoing } from '../screen/outgoing';
 import type { ChatStore } from '../screen/store';
-import { enterSideChat } from '../side-chat/enter-side-chat';
 import type { Skill } from '../suggestions/useSkills';
-
-const SIDE_CHAT_READY = 'Your side chat started. Press Ctrl-P to find it in your chats.';
 
 type ChatCommandOptions = {
   snapshot: ConversationSnapshot;
@@ -162,7 +160,7 @@ const asideCommand = ({ snapshot, actions, store, run, say, take }: ChatCommandO
 
       store.getState().aside(key, { key: parent, summary });
 
-      if (!enterSideChat(store, key, parent)) say(SIDE_CHAT_READY);
+      if (!enterChat(store, { to: key, from: parent })) say(startedNotice('side chat'));
     });
   },
 });

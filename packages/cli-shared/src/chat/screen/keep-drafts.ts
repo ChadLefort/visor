@@ -8,6 +8,9 @@ import * as z from 'zod/mini';
 import { AttachedSchema } from '../attached/attached';
 import { DraftImageSchema } from '../images/draft-image';
 import { ParentChatSchema } from '../side-chat/asides';
+import { bringSetup, isWritten } from '../start/bring-setup';
+import { SetupSchema } from '../start/setup';
+import type { Setup } from '../start/setup';
 import type { Drafts } from './drafts';
 import type { ChatState, ChatStore } from './store';
 
@@ -35,6 +38,9 @@ const readable = <Value>(schema: z.core.$ZodType<Value>) =>
 const texts = readable(z.string());
 const images = readable(z.array(DraftImageSchema));
 
+const NO_SETUP: Setup = {};
+const UNREADABLE: Setup = { unsure: true };
+
 const KeptSchema = z.object({
   drafts: texts,
   stashes: texts,
@@ -43,9 +49,10 @@ const KeptSchema = z.object({
   stashedImages: images,
   attached: readable(AttachedSchema),
   asides: readable(ParentChatSchema),
+  setup: z._default(z.catch(SetupSchema, UNREADABLE), NO_SETUP),
 });
 
-type Kept = Drafts & Pick<ChatState, 'attached' | 'asides'>;
+type Kept = Drafts & Pick<ChatState, 'attached' | 'asides' | 'setup'>;
 
 const filled = <Value extends { length: number }>(values: Record<string, Value>) =>
   Object.fromEntries(Object.entries(values).filter(([, value]) => value.length));
@@ -63,6 +70,7 @@ const written = (state: Kept): Kept => {
       Object.entries(attached).filter(([, { quote, comments }]) => quote || comments.length),
     ),
     asides,
+    setup: isWritten(state) ? state.setup : NO_SETUP,
   };
 };
 
@@ -134,6 +142,8 @@ const takeOver = (store: ChatStore, folder: string, file: ReturnType<typeof draf
   const { restoreDrafts, restoreAttached, restoreAsides } = store.getState();
 
   for (const { kept } of found) {
+    if (isWritten(kept)) bringSetup(store, kept.setup);
+
     restoreDrafts(kept);
     restoreAttached(kept.attached);
     restoreAsides(kept.asides);
@@ -151,7 +161,8 @@ const sameDrafts = (one: Kept, two: Kept) =>
   one.images === two.images &&
   one.stashedImages === two.stashedImages &&
   one.attached === two.attached &&
-  one.asides === two.asides;
+  one.asides === two.asides &&
+  one.setup === two.setup;
 
 export const keepDrafts = (store: ChatStore, onTrouble: (error: unknown) => void) => {
   const folder = sharedStatePath(FOLDER);

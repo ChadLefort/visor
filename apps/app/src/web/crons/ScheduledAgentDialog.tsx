@@ -1,9 +1,8 @@
 import { now, toCalendarDateTime } from '@internationalized/date';
 import { MAX_CRON_NAME } from '@visor/shared/crons/crons';
 import type { CronInput } from '@visor/shared/crons/crons';
+import { localTimeZone } from '@visor/shared/time/time-zone';
 import type { FC } from 'react';
-
-import { browserTimeZone } from '~/web/shared/time-zone';
 
 import { CronEditor } from './CronEditor';
 
@@ -22,7 +21,7 @@ export const ScheduledAgentDialog: FC<ScheduledAgentDialogProps> = ({
   name,
   prompt = '',
   project,
-  timeZone = browserTimeZone(),
+  timeZone = localTimeZone(),
   at,
   onClose,
 }) => (

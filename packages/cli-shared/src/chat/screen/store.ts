@@ -9,6 +9,8 @@ import { createLineCursor } from '../review/line-cursor';
 import type { LineCursorState } from '../review/line-cursor';
 import { createAsides } from '../side-chat/asides';
 import type { AsideState } from '../side-chat/asides';
+import { createSetup } from '../start/setup';
+import type { SetupState } from '../start/setup';
 import { createDrafts } from './drafts';
 import type { DraftState } from './drafts';
 
@@ -111,6 +113,7 @@ export type ChatState = ChatValues &
   DraftState &
   AttachedState &
   AsideState &
+  SetupState &
   LineCursorState;
 
 const CHAT_OPENED = {
@@ -185,6 +188,7 @@ export const createChatStore = ({ key }: ChatStart) =>
     ...createDrafts(set),
     ...createAttached(set),
     ...createAsides(set),
+    ...createSetup(set),
     ...createLineCursor(set),
     ...createVim(set),
     focused: false,
@@ -257,6 +261,10 @@ export const draftKeyOf = ({
   agent,
   editing,
 }: Pick<ChatState, 'key' | 'agent' | 'editing'>) => {
+  if (editing?.what === 'todo' || editing?.what === 'due') {
+    return `edit/${editing.what}/${editing.id ?? ''}`;
+  }
+
   if (editing) return `${key ?? NEW_CHAT_DRAFT}/edit/${editing.what}/${editing.id ?? ''}`;
 
   if (key === undefined) return NEW_CHAT_DRAFT;

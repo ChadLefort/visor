@@ -8,6 +8,7 @@ import type {
   NeedDismissalMode,
   NeedDismissalsRequest,
 } from '@visor/shared/needs-you/needs-you-dismissals';
+import { localTimeZone } from '@visor/shared/time/time-zone';
 import { call } from '@visor/ui/api';
 import type { ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';
 import { toast } from '@visor/ui/toasts/toast';
@@ -16,7 +17,6 @@ import { BellOff, EyeOff } from 'lucide-react';
 
 import type { NoticesApp } from '~/server/notices/route';
 import { updateDashboard } from '~/web/data/update-dashboard';
-import { browserTimeZone } from '~/web/shared/time-zone';
 
 const api = hc<NoticesApp>('/api');
 
@@ -75,7 +75,7 @@ export const useDismissNeed = () => {
 
   // Each row's news shares its key, so a failure takes the place of that row's toast, not a second.
   const dismiss = (item: NeedsYouItem, mode: NeedDismissalMode) => {
-    const dismissal = needDismissal(item, mode, { now: Date.now(), timeZone: browserTimeZone() });
+    const dismissal = needDismissal(item, mode, { now: Date.now(), timeZone: localTimeZone() });
 
     write.mutate(
       { add: [dismissal] },
@@ -121,7 +121,7 @@ export const needMenu = (
 const DAY = new Intl.DateTimeFormat('en-US', {
   month: 'short',
   day: 'numeric',
-  timeZone: browserTimeZone(),
+  timeZone: localTimeZone(),
 });
 
 export const shownStatus = ({ status, until }: Pick<DismissedNeed, 'status' | 'until'>) =>

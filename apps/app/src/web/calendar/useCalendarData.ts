@@ -6,10 +6,10 @@ import type { CalendarView } from '@visor/shared/calendar/calendar-view';
 import type { PlannedItem } from '@visor/shared/calendar/planned';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { localTimeZone } from '@visor/shared/time/time-zone';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 
 import { useDashboard } from '~/web/data/dashboard';
-import { browserTimeZone } from '~/web/shared/time-zone';
 
 import { isShown, useHidden } from './calendar-filter';
 import { calendarItems, lookFinder, selectedDate } from './calendar-items';
@@ -66,7 +66,7 @@ export const useCalendarData = () => {
   const search = useSearch({ from: '/_workspace/calendar' });
   const navigate = useNavigate({ from: '/calendar' });
   const dashboard = useDashboard();
-  const timeZone = browserTimeZone();
+  const timeZone = localTimeZone();
   const mobile = useIsMobile();
   const date = selectedDate(search.date, today(timeZone));
   const view = calendarView(search.view, mobile);

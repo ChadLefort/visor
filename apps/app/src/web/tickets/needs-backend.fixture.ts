@@ -5,6 +5,7 @@ import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';
 import type { JiraBoard, JiraIssue } from '@visor/shared/jira/jira-panel';
 import type { LinkedNow } from '@visor/shared/link/link';
 import { NEEDS_EVENT } from '@visor/shared/needs-you/needs-you-rows';
+import { localTimeZone } from '@visor/shared/time/time-zone';
 
 import type { LinkedNeedsNow } from '~/server/needs/linked-needs';
 import { needsDependencies } from '~/server/needs/needs.fixture';
@@ -13,7 +14,6 @@ import { DASHBOARD_KEY, NEEDS_KEY } from '~/web/data/query-keys';
 import { pullsOptions } from '~/web/github/queries';
 import { boardIssuesOptions } from '~/web/jira/queries';
 import { SETTINGS_KEY } from '~/web/settings/data';
-import { browserTimeZone } from '~/web/shared/time-zone';
 
 export type NeedsSources = {
   dashboard: Dashboard;
@@ -112,7 +112,7 @@ export const answerNeeds = async (request: Request, sources: Sources) => {
 
 export const seedNeeds = async (client: QueryClient, sources: NeedsSources) =>
   client.setQueryDefaults(NEEDS_KEY, {
-    initialData: await readNeeds(sources, browserTimeZone()),
+    initialData: await readNeeds(sources, localTimeZone()),
     staleTime: Infinity,
   });
 

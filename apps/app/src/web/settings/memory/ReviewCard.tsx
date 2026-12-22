@@ -9,6 +9,7 @@ import type {
 } from '@visor/shared/agents/memory';
 import { EVERY_DAY } from '@visor/shared/crons/crons';
 import type { AgentSettings } from '@visor/shared/models/model-options';
+import { localTimeZone } from '@visor/shared/time/time-zone';
 import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/forms/form';
 import { toast } from '@visor/ui/toasts/toast';
 import { useEffect, useEffectEvent } from 'react';
@@ -18,7 +19,6 @@ import * as z from 'zod/mini';
 
 import { ModelField } from '~/web/runs/model/ModelField';
 import { DayPicker } from '~/web/shared/DayPicker';
-import { browserTimeZone } from '~/web/shared/time-zone';
 
 import { SettingSwitch } from '../SettingSwitch';
 import { useRunReview, useSaveReview } from './memory-api';
@@ -42,7 +42,7 @@ const draftOf = (settings: MemoryReviewSettings): ReviewDraft => ({
 // Every day is left out, and the time is the browser's wall clock, as the heartbeat's is.
 const inputOf = (draft: ReviewDraft): MemoryReviewInput => ({
   ...draft,
-  timeZone: browserTimeZone(),
+  timeZone: localTimeZone(),
 });
 
 const daysProblem = ({ days }: ReviewDraft) =>

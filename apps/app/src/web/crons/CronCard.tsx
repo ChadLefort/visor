@@ -2,6 +2,7 @@ import { describeSchedule } from '@visor/shared/crons/cron-schedule';
 import { cronRunLabel } from '@visor/shared/crons/crons';
 import type { Cron, CronRun } from '@visor/shared/crons/crons';
 import { repositoryName } from '@visor/shared/projects/project-groups';
+import { localTimeZone } from '@visor/shared/time/time-zone';
 import { plainText } from '@visor/shared/transcript/plain-text';
 import { displayTime } from '@visor/ui/display-time';
 import { DiscordIcon } from '@visor/ui/marks/BrandIcons';
@@ -11,7 +12,6 @@ import type { FC, ReactNode } from 'react';
 import { Button, SwitchButton, SwitchField } from 'react-aria-components';
 
 import { useSelectedTicket } from '~/web/router/workspace-state';
-import { browserTimeZone } from '~/web/shared/time-zone';
 
 import { DeleteCron } from './DeleteCron';
 import { useCronAction, useCronEnabled } from './hooks';
@@ -67,8 +67,7 @@ const CronRuns: FC<{ runs: CronRun[] }> = ({ runs }) => {
 };
 
 const CronMeta: FC<{ cron: Cron }> = ({ cron }) => {
-  const zone =
-    cron.timeZone === browserTimeZone() ? '' : ` (${cron.timeZone.replaceAll('_', ' ')})`;
+  const zone = cron.timeZone === localTimeZone() ? '' : ` (${cron.timeZone.replaceAll('_', ' ')})`;
 
   return (
     <p className="cron-card-meta">

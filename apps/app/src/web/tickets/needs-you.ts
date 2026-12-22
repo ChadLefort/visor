@@ -10,6 +10,7 @@ import {
 import { NEEDS_EVENT, NeedsSchema } from '@visor/shared/needs-you/needs-you-rows';
 import type { NeedRow, Needs } from '@visor/shared/needs-you/needs-you-rows';
 import { priorityItems } from '@visor/shared/needs-you/priority';
+import { localTimeZone } from '@visor/shared/time/time-zone';
 import type { Todo } from '@visor/shared/todos/todo-list';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
@@ -21,7 +22,6 @@ import { fallbackPolling, openEventStream } from '~/web/data/event-stream';
 import { NEEDS_KEY } from '~/web/data/query-keys';
 import { useHostPaused } from '~/web/instances/useHostPaused';
 import { useLinkedNow } from '~/web/instances/useInstances';
-import { browserTimeZone } from '~/web/shared/time-zone';
 import { useNow } from '~/web/shared/useNow';
 import { isRemote, linkedRowKey } from '~/web/tickets/attention';
 import type { AttentionItem } from '~/web/tickets/attention';
@@ -92,7 +92,7 @@ const follow = (client: QueryClient, timeZone: string) => {
 const useNeedsRead = () => {
   const client = useQueryClient();
   const paused = useHostPaused();
-  const timeZone = browserTimeZone();
+  const timeZone = localTimeZone();
 
   useEffect(() => (paused ? undefined : follow(client, timeZone)), [client, timeZone, paused]);
 

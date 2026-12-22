@@ -15,6 +15,7 @@ import {
 } from '@visor/shared/crons/crons';
 import type { Cron, CronDiscordTarget, CronInput, CronSchedule } from '@visor/shared/crons/crons';
 import { ownKey } from '@visor/shared/object-keys';
+import { localTimeZone } from '@visor/shared/time/time-zone';
 import { Input, Segment } from '@visor/ui/controls/controls';
 import { FormModal } from '@visor/ui/dialogs/FormModal';
 import { draftForm, draftProblem } from '@visor/ui/forms/form';
@@ -38,7 +39,6 @@ import { RepositoryPicker } from '~/web/repositories/RepositoryPicker';
 import { ModelField } from '~/web/runs/model/ModelField';
 import { draftSave } from '~/web/shared/markdown-editor/editor-save';
 import { LazyMarkdownEditor } from '~/web/shared/markdown-editor/LazyMarkdownEditor';
-import { browserTimeZone } from '~/web/shared/time-zone';
 
 import { CronContext } from './CronContext';
 import { CronVmField } from './CronVmField';
@@ -161,7 +161,7 @@ const useCronForm = (
   onClose: () => void,
 ) => {
   // An edit keeps the zone the cron was made in, even from another machine.
-  const timeZone = cron?.timeZone ?? template?.timeZone ?? browserTimeZone();
+  const timeZone = cron?.timeZone ?? template?.timeZone ?? localTimeZone();
   // Fixed as the editor opens: a new schedule draft gets fresh row keys each time it's made.
   const [defaultValues] = useState(() => initialDraft(timeZone, cron, template));
   const actions = useCronAction();
