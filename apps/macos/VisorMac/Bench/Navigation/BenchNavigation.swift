@@ -83,7 +83,7 @@
       return (tiles.filter { $0.place != .home } + tiles.filter { $0.place == .home }).map { place, point in
         BenchTarget(
           name: place.rawValue, point: { point }, lit: { PaneStore.shared.sidebar.place == place },
-          countsFirst: place != .home)
+          arriving: { { PaneStore.shared.sidebar.place == place } }, countsFirst: place != .home)
       }
     }
 
