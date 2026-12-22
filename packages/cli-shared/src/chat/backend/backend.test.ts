@@ -91,6 +91,27 @@ test('refuses an answer of another shape', async () => {
   await expect(started.chats.get('/api/models', Named)).rejects.toThrow('cannot read');
 });
 
+test('opens its own pages where it is signed in, and web links as they are', async () => {
+  const started = backend();
+
+  await started.chats.browse('/jira/PROJ-1');
+  await started.chats.browse('https://docs.example.test/a');
+
+  const { origin } = await started.signIn();
+
+  expect(started.opened).toEqual([`${origin}/jira/PROJ-1`, 'https://docs.example.test/a']);
+});
+
+test.each(['file:///etc/hosts', 'javascript:alert(1)', '//other.test/login', '-a Calculator'])(
+  'never opens %p',
+  async (target) => {
+    const started = backend();
+
+    await expect(started.chats.browse(target)).rejects.toThrow("isn't a web link");
+    expect(started.opened).toEqual([]);
+  },
+);
+
 test('opens a stream again after something it cannot use', async () => {
   const started = backend();
   const path = '/api/tickets/chat-1/events';

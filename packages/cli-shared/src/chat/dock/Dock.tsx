@@ -13,6 +13,7 @@ import { dockPlace } from './dock-list';
 import type { DockList } from './dock-list';
 import { DockListView } from './DockListView';
 import { DockButton, DockSection } from './DockSection';
+import { checklistOpens, doneTodos, inTodoOrder, TODO_MARKS } from './todo-marks';
 
 type Run = (action: () => Promise<unknown>) => void;
 
@@ -38,22 +39,14 @@ const Approval = ({ ticket, onApprove }: ApprovalProps) => {
   );
 };
 
-const TODO_MARKS = {
-  completed: { mark: icons.checkmark, color: 'success', text: 'secondary' },
-  in_progress: { mark: icons.circleFilled, color: 'info', text: 'text' },
-  pending: { mark: icons.circle, color: 'muted', text: 'text' },
-} as const;
-
 const TODOS_SHOWN = 6;
-
-const TODO_ORDER = ['in_progress', 'pending', 'completed'] as const;
 
 const Checklist = ({ todos, tall }: { todos: readonly ConversationTodo[]; tall: boolean }) => {
   const hex = useHex();
   const fold = useChat((state) => state.fold);
-  const done = todos.filter(({ status }) => status === 'completed').length;
-  const open = useChat((state) => state.folds.checklist) ?? (tall && done < todos.length);
-  const ordered = TODO_ORDER.flatMap((status) => todos.filter((todo) => todo.status === status));
+  const done = doneTodos(todos);
+  const open = useChat((state) => state.folds.checklist) ?? checklistOpens(todos, tall);
+  const ordered = inTodoOrder(todos);
   const more = ordered.length - TODOS_SHOWN;
 
   return (

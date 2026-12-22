@@ -1,5 +1,8 @@
+import { openInBrowser } from '@visor/cli-shared/process/shell';
 import { IMAGE_REFS_HEADERS } from '@visor/shared/images/attachments';
+import { isAppPage } from '@visor/shared/navigation/app-page';
 import { ErrorSchema } from '@visor/shared/responses';
+import { webUrl } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
 import { openSession } from './session';
@@ -7,7 +10,7 @@ import type { Session, SignIn } from './session';
 import { followStream } from './stream';
 import type { StreamHandlers } from './stream';
 
-type Input = { method?: 'GET' | 'POST'; body?: string; headers?: Record<string, string> };
+type Input = { method?: 'GET' | 'POST' | 'PUT'; body?: string; headers?: Record<string, string> };
 
 type RequestOptions = Input & { signal?: AbortSignal };
 
@@ -17,11 +20,35 @@ const failure = async (response: Response) => {
   return new Error(answer.data?.error ?? `Visor answered ${response.status}. Try again.`);
 };
 
-export const createChatBackend = (signIn: SignIn) => {
+const openTarget = async (
+  target: string,
+  address: (page: string) => Promise<string>,
+  openUrl: typeof openInBrowser,
+) => {
+  const url = isAppPage(target) ? await address(target) : webUrl(target)?.href;
+
+  if (!url) throw new Error("This isn't a web link, so it stays closed.");
+
+  if (!(await openUrl(url))) throw new Error(`No browser opened. The link is ${url}`);
+};
+
+export const createChatBackend = (signIn: SignIn, openUrl = openInBrowser) => {
   let session: Promise<Session> | undefined;
 
   const forget = (used: Promise<Session>) => {
     if (session === used) session = undefined;
+  };
+
+  const address = async (page: string) => {
+    const used = (session ??= openSession(signIn));
+
+    try {
+      return `${(await used).origin}${page}`;
+    } catch (error) {
+      forget(used);
+
+      throw error;
+    }
   };
 
   const attempt = async (path: string, { signal, ...input }: RequestOptions, last: boolean) => {
@@ -66,16 +93,22 @@ export const createChatBackend = (signIn: SignIn) => {
     return answer.data;
   };
 
+  const send =
+    (method: 'POST' | 'PUT') =>
+    <T>(path: string, body: object, schema: z.core.$ZodType<T>) =>
+      read(path, schema, {
+        method,
+        body: JSON.stringify(body),
+        headers: { 'Content-Type': 'application/json' },
+      });
+
   return {
     get: <T>(path: string, schema: z.core.$ZodType<T>, signal?: AbortSignal) =>
       read(path, schema, { signal, headers: IMAGE_REFS_HEADERS }),
     bytes: async (path: string) => (await open(path)).bytes(),
-    post: <T>(path: string, body: object, schema: z.core.$ZodType<T>) =>
-      read(path, schema, {
-        method: 'POST',
-        body: JSON.stringify(body),
-        headers: { 'Content-Type': 'application/json' },
-      }),
+    post: send('POST'),
+    put: send('PUT'),
+    browse: (target: string) => openTarget(target, address, openUrl),
     follow: (path: string, handlers: StreamHandlers) =>
       followStream(
         (signal) =>

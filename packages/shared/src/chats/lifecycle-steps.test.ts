@@ -1,10 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 
-import type { Ticket } from '@visor/shared/chats/ticket';
-import { generalTicket } from '@visor/shared/home/dashboard.fixture';
-import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
-
+import { generalTicket } from '../home/dashboard.fixture';
+import { DEFAULT_WORKFLOW } from '../workflow/workflow-config';
 import { lifecycleSteps } from './lifecycle-steps';
+import type { Ticket } from './ticket';
 
 type StageResult = Ticket['results'][number];
 

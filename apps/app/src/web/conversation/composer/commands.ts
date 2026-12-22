@@ -1,14 +1,16 @@
 import type { AgentStatus } from '@visor/shared/chats/conversation';
 import { hasRepository, isChat, stageNameOf } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
+import { progressCommand } from '@visor/shared/composer/progress-command';
 import {
+  CODE_COMMAND,
   fillSlashTemplate,
-  readThinkingCommand,
   skillCommands,
   SLASH_COMMANDS,
   VIM_COMMAND,
 } from '@visor/shared/composer/slash-commands';
 import type { SlashCommand } from '@visor/shared/composer/slash-commands';
+import { thinkingCommand } from '@visor/shared/composer/thinking-command';
 import { BRANCH_NAME } from '@visor/shared/github/github';
 import type { ModelOption, ThinkingLevel } from '@visor/shared/models/model-options';
 import { findModel } from '@visor/shared/models/model-search';
@@ -83,23 +85,18 @@ const workflowCommands = (ticket: Ticket, actions: CommandActions): SlashCommand
   ];
 };
 
-const thinkingCommand = (
+const thinking = (
   levels: readonly ThinkingLevel[],
   current: ThinkingLevel | undefined,
   { setThinking, thinkingShown }: Pick<CommandActions, 'setThinking' | 'thinkingShown'>,
-): SlashCommand => ({
-  name: 'thinking',
-  ...SLASH_COMMANDS.thinking,
-  ...(current ? { description: `${SLASH_COMMANDS.thinking.description} (now ${current})` } : {}),
-  run: (argument) => {
-    const command = readThinkingCommand(argument, levels);
-
-    if (command.kind === 'toggle') thinkingShown.set(!thinkingShown.on);
-    else if (command.kind === 'show') thinkingShown.set(command.on);
-    else if (command.kind === 'level') setThinking(command.level);
-    else toast.info(command.message);
-  },
-});
+) =>
+  thinkingCommand({
+    levels,
+    current,
+    show: (on = !thinkingShown.on) => thinkingShown.set(on),
+    setLevel: setThinking,
+    say: toast.info,
+  });
 
 const modelCommands = (agent: AgentStatus, actions: CommandActions): SlashCommand[] => [
   {
@@ -135,7 +132,7 @@ const openCommands = (ticket: Ticket, actions: CommandActions): SlashCommand[] =
   return [
     { name: 'copy', ...SLASH_COMMANDS.copy, run: actions.copyReply },
     { name: 'context', ...SLASH_COMMANDS.context, run: () => runCommand('context') },
-    ...optional('code', 'Open the code view in this directory', actions.openCode),
+    ...optional(CODE_COMMAND.name, CODE_COMMAND.description, actions.openCode),
     ...(coding
       ? [
           { name: 'diff', description: 'Show the diff', run: () => runCommand('diff') },
@@ -153,27 +150,11 @@ const openCommands = (ticket: Ticket, actions: CommandActions): SlashCommand[] =
   ];
 };
 
-const SECTIONS = ['todos', 'agents', 'review'] as const;
-
-const progressCommand = (): SlashCommand => ({
-  name: 'progress',
-  argument: SECTIONS.join('|'),
-  description: 'Show or hide the todos, agents and review sections',
-  run: (name) => {
-    const { closed } = preferences.getState();
-    const section = SECTIONS.find((item) => item === name.trim().toLowerCase());
-
-    if (section) {
-      choose('closed', section, !closed[section]);
-
-      return;
-    }
-
-    const anyClosed = SECTIONS.some((item) => closed[item]);
-
-    for (const item of SECTIONS) choose('closed', item, !anyClosed);
-  },
-});
+const progress = () =>
+  progressCommand(['todos', 'agents', 'review'], {
+    isClosed: (section) => preferences.getState().closed[section] ?? false,
+    close: (section, closed) => choose('closed', section, closed),
+  });
 
 const vimCommand = (toggleVim: () => void): SlashCommand => ({
   ...VIM_COMMAND,
@@ -216,13 +197,13 @@ export const composerCommands = (
     ...SLASH_COMMANDS.compact,
     run: actions.compact,
   },
-  thinkingCommand(agent.model.thinkingLevels, agent.thinkingLevel, actions),
+  thinking(agent.model.thinkingLevels, agent.thinkingLevel, actions),
   ...modelCommands(agent, actions),
   ...(ticket.status === 'running'
     ? [{ name: 'stop', ...SLASH_COMMANDS.stop, run: actions.stop }]
     : []),
   ...openCommands(ticket, actions),
-  progressCommand(),
+  progress(),
   ...(actions.toggleVim ? [vimCommand(actions.toggleVim)] : []),
   ...(actions.voice ? [voiceCommand(actions.voice)] : []),
   ...skillCommands(skills, actions.runSkill),
@@ -237,7 +218,7 @@ type NewChatActions = Pick<
 
 export const newChatCommands = (
   model: { thinkingLevels: ThinkingLevel[] } | undefined,
-  thinking: ThinkingLevel | undefined,
+  level: ThinkingLevel | undefined,
   actions: NewChatActions,
   skills: SkillInfo[] = [],
 ): SlashCommand[] => [
@@ -255,7 +236,7 @@ export const newChatCommands = (
         },
       ]
     : []),
-  thinkingCommand(model?.thinkingLevels ?? [], thinking, actions),
+  thinking(model?.thinkingLevels ?? [], level, actions),
   ...(actions.toggleVim ? [vimCommand(actions.toggleVim)] : []),
   ...skillCommands(skills, actions.runSkill),
 ];

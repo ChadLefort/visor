@@ -28,6 +28,15 @@ export const TicketStatusSchema = z.enum([
 
 export type TicketStatus = z.infer<typeof TicketStatusSchema>;
 
+export const TICKET_STATUS_LABELS: Record<TicketStatus, string> = {
+  running: 'Running',
+  waiting: 'Waiting for you',
+  approval: 'Needs approval',
+  stopped: 'Stopped',
+  blocked: 'Blocked',
+  completed: 'Completed',
+};
+
 export const PullRequestSchema = z.object({
   number: z.number(),
   url: z.string(),
@@ -106,6 +115,14 @@ const BrowserTabSchema = z.object({
 export const WorkspaceRuntimeSchema = z.enum(['host', 'container', 'vm']);
 
 export type WorkspaceRuntime = z.infer<typeof WorkspaceRuntimeSchema>;
+
+export const RUNTIME_LABELS: Record<WorkspaceRuntime, string> = {
+  host: 'Host',
+  container: 'Dev container',
+  vm: 'VM',
+};
+
+export const runtimeLabel = (runtime: WorkspaceRuntime = 'host') => RUNTIME_LABELS[runtime];
 
 export const runsOffHost = (runtime: WorkspaceRuntime = 'host') => runtime !== 'host';
 

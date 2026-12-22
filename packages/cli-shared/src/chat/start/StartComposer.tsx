@@ -8,12 +8,14 @@ import { Composer } from '../composer/Composer';
 import { modelParts } from '../composer/conversation-parts';
 import type { StatusPart } from '../composer/status-parts';
 import { useBoxCommands } from '../composer/useBoxCommands';
+import { useRun } from '../conversation/useRun';
 import { imageHint } from '../images/image-hint';
 import { NEW_CHAT_DRAFT, useChat, useChatStore } from '../screen/store';
 import type { ChatState } from '../screen/store';
 import { rowMenuHint } from '../sidebar/row-menu-hint';
 import { useMentionSources } from '../suggestions/useMentionSources';
 import { useSkills } from '../suggestions/useSkills';
+import { useShowThinking } from '../thinking/useShowThinking';
 import { Hints } from '../window/Hints';
 import type { Hint } from '../window/Hints';
 import { stashHint } from '../window/stash-hint';
@@ -76,6 +78,8 @@ const StartHints = ({ hasRecent, width }: { hasRecent: boolean; width: number })
 const useStartCommands = (chat: NewChat, leave: () => void) => {
   const store = useChatStore();
   const { toast } = useToast();
+  const run = useRun();
+  const showThinking = useShowThinking();
   const { settings, choose } = chat;
   const slashing = useChat((state) => (state.drafts[NEW_CHAT_DRAFT] ?? '').startsWith('/'));
   const skills = useSkills(slashing);
@@ -90,6 +94,7 @@ const useStartCommands = (chat: NewChat, leave: () => void) => {
     onThinking: (thinkingLevel) => {
       if (settings) choose({ ...settings, thinkingLevel });
     },
+    onShowThinking: (on) => run(() => showThinking(on)),
     say: (message) => toast(message, 'info'),
     quit: leave,
   });

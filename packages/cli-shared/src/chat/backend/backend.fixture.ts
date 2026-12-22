@@ -3,6 +3,8 @@ import { SSE_EVENTS, VIEW_STREAMS } from '@visor/shared/streams/transport';
 
 import { createChatBackend } from './client';
 
+export const NO_BROWSER = 'no-browser.test';
+
 const COOKIE = 'visor.session=fixture';
 
 const PLAIN_CODE = {
@@ -46,6 +48,7 @@ export const fixtureBackend = (given: Record<string, unknown> = {}) => {
   const refusals = new Map<string, string>();
   const claims = new Set<string>();
   const sent: Sent[] = [];
+  const opened: string[] = [];
   const values = new Map<string, unknown>();
   const streams = new Map<string, { stream: Stream; revision: number }>();
   let waiting: { path: string; resolve: () => void }[] = [];
@@ -60,7 +63,7 @@ export const fixtureBackend = (given: Record<string, unknown> = {}) => {
     else open.stream.send(SSE_EVENTS.snapshot, { revision: open.revision++, value });
   };
 
-  const opened = (path: string, stream: Stream) => {
+  const connected = (path: string, stream: Stream) => {
     streams.set(path, { stream, revision: 0 });
     push(path);
 
@@ -98,9 +101,9 @@ export const fixtureBackend = (given: Record<string, unknown> = {}) => {
         return Response.json({ error: 'Sign in.' }, { status: 401 });
       }
 
-      if (pathname.endsWith('/events')) return eventStream((stream) => opened(pathname, stream));
+      if (pathname.endsWith('/events')) return eventStream((stream) => connected(pathname, stream));
 
-      if (request.method === 'POST') sent.push({ path: pathname, body: await request.json() });
+      if (request.method !== 'GET') sent.push({ path: pathname, body: await request.json() });
 
       const refusal = refusals.get(pathname);
 
@@ -126,7 +129,12 @@ export const fixtureBackend = (given: Record<string, unknown> = {}) => {
   };
 
   return {
-    chats: createChatBackend(signIn),
+    chats: createChatBackend(signIn, async (url) => {
+      opened.push(url);
+
+      return URL.canParse(url) && new URL(url).hostname !== NO_BROWSER;
+    }),
+    opened,
     signIn,
     sent,
     signIns: () => signIns,
@@ -153,6 +161,9 @@ export const fixtureBackend = (given: Record<string, unknown> = {}) => {
   };
 };
 
-export const noChats = createChatBackend(async () => {
-  throw new Error('This fixture has no backend.');
-});
+export const noChats = createChatBackend(
+  async () => {
+    throw new Error('This fixture has no backend.');
+  },
+  async () => false,
+);

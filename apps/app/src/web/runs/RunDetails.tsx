@@ -2,6 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { chatTickets } from '@visor/shared/chats/chats';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import { resourceContainers } from '@visor/shared/chats/resources';
+import { conciseResult } from '@visor/shared/chats/result-summary';
 import {
   hasPlanningStep,
   hasStages,
@@ -13,6 +15,7 @@ import type { PullRequest, Ticket } from '@visor/shared/chats/ticket';
 import { parsePullPrefix } from '@visor/shared/github/github';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { repositoryName } from '@visor/shared/projects/project-groups';
+import { GENERAL_SCOPE } from '@visor/shared/tasks/scopes';
 import { CopyButton } from '@visor/ui/controls/controls';
 import { displayTime } from '@visor/ui/display-time';
 import { GithubIcon } from '@visor/ui/marks/BrandIcons';
@@ -37,16 +40,14 @@ import { ArtifactCard } from '~/web/artifacts/ArtifactsContext';
 import { ClaudeArtifactCard } from '~/web/artifacts/ClaudeArtifactCard';
 import { usePhone } from '~/web/ci/phone';
 import { ticketLinksOptions } from '~/web/ci/queries';
-import { resourceContainers, useResourceLinks } from '~/web/ci/resources';
+import { useResourceLinks } from '~/web/ci/resources';
 import { TicketLinks } from '~/web/ci/TicketLinks';
 import { isGithubUrl } from '~/web/github/links';
-import { GENERAL_SCOPE } from '~/web/local-tasks/scopes';
 import { LinkedPlanning } from '~/web/planning/LinkedPlanning';
 import { Markdown, TicketDescription } from '~/web/shared/markdown/Markdown';
 import { usePaneJump } from '~/web/vim/usePaneJump';
 
 import { StageList } from './Lifecycle';
-import { conciseResult } from './result-summary';
 import { SessionUsage } from './SessionUsage';
 import { TicketRepository } from './TicketRepository';
 import { TicketRuntime } from './TicketRuntime';

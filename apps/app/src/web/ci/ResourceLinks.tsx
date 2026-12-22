@@ -1,3 +1,5 @@
+import { resourceContainers } from '@visor/shared/chats/resources';
+import type { resourceLinks } from '@visor/shared/chats/resources';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { CopyButton } from '@visor/ui/controls/controls';
 import { GithubIcon } from '@visor/ui/marks/BrandIcons';
@@ -8,8 +10,7 @@ import { Button, Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components
 import { isGithubUrl } from '~/web/github/links';
 
 import { usePhone } from './phone';
-import { resourceContainers, useResourceLinks } from './resources';
-import type { resourceLinks } from './resources';
+import { useResourceLinks } from './resources';
 
 type UrlsProps = { ticket: Ticket };
 

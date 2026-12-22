@@ -10,11 +10,14 @@ import { conversationPath } from '../backend/actions';
 import type { ConversationActions } from '../backend/actions';
 import { chatCommands } from '../composer/chat-commands';
 import { useBoxCommands } from '../composer/useBoxCommands';
+import { useBrowse } from '../links/useBrowse';
+import { useExternalLinks } from '../links/useWorkState';
 import { useModelCatalog } from '../palette/useModelCatalog';
 import { outgoing } from '../screen/outgoing';
 import type { Outgoing } from '../screen/outgoing';
 import { useChat, useChatStore } from '../screen/store';
 import { useSkills } from '../suggestions/useSkills';
+import { useShowThinking } from '../thinking/useShowThinking';
 import { useRun } from './useRun';
 
 type SendOptions = {
@@ -22,19 +25,27 @@ type SendOptions = {
   agent?: StageAgentProgress;
   actions: ConversationActions;
   draftKey: string;
+  tall: boolean;
   leave: () => void;
 };
 
 const SHELL = /^(!!?)\s*([\s\S]+)$/;
 
-export const useSend = ({ snapshot, agent, actions, draftKey, leave }: SendOptions) => {
+const useCommandTools = (key: string, wanted: boolean) => ({
+  skills: useSkills(wanted),
+  models: useModelCatalog(`${conversationPath(key)}/models`, wanted).data?.models ?? [],
+  links: useExternalLinks(key, wanted),
+  browse: useBrowse(),
+  showThinking: useShowThinking(key),
+});
+
+export const useSend = ({ snapshot, agent, actions, draftKey, tall, leave }: SendOptions) => {
   const renderer = useRenderer();
   const store = useChatStore();
   const run = useRun();
   const { toast } = useToast();
   const slashing = useChat((state) => (state.drafts[draftKey] ?? '').startsWith('/'));
-  const skills = useSkills(slashing);
-  const catalog = useModelCatalog(`${conversationPath(snapshot.ticket.key)}/models`, slashing).data;
+  const tools = useCommandTools(snapshot.ticket.key, slashing);
 
   const box = useBoxCommands(draftKey);
 
@@ -54,8 +65,8 @@ export const useSend = ({ snapshot, agent, actions, draftKey, leave }: SendOptio
           quit: leave,
           images,
           box,
-          skills,
-          models: catalog?.models ?? [],
+          tall,
+          ...tools,
         });
 
   const send = (text: string, files: FileMention[] = []) => {

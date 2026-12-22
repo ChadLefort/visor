@@ -125,6 +125,13 @@ export const leaderItems = (options: LeaderOptions): LeaderItem[] => {
       run: () => open('archived'),
     },
     { key: 'm', label: 'Model', icon: icons.robot, color: 'purple', run: () => open('model') },
+    {
+      key: 'T',
+      label: 'Thinking level',
+      icon: icons.brain,
+      color: 'purple',
+      run: () => open('thinking'),
+    },
     { key: 't', label: 'Theme', icon: icons.palette, color: 'purple', run: () => open('theme') },
     { key: 'i', label: 'Write', icon: icons.pencil, color: 'success', run: write },
     {

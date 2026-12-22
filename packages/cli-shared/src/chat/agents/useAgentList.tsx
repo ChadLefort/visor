@@ -4,7 +4,7 @@ import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 
 import type { DockCell, DockList } from '../dock/dock-list';
 import { useChat } from '../screen/store';
-import { agentName, toneRole } from './agent-look';
+import { agentName, agentsWorking, toneRole } from './agent-look';
 import { AgentMark } from './AgentMark';
 import { useModelNames } from './useAgentModel';
 
@@ -18,7 +18,7 @@ export const useAgentList = (
 ): DockList | undefined => {
   const openAgent = useChat((state) => state.openAgent);
   const modelName = useModelNames(agents.some(({ model }) => model));
-  const working = agents.filter(({ status }) => status === 'running').length;
+  const working = agentsWorking(agents);
 
   if (!agents.length) return undefined;
 

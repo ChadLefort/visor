@@ -381,3 +381,5 @@ export const mentionMarkdown = (person: Pick<JiraPerson, 'accountId' | 'name'>) 
 export const JIRA_KEY_PREFIX = new RegExp(JIRA_KEY.source.slice(0, -1) + '(?=-|$)');
 
 export const JIRA_BROWSE_PATH = new RegExp('/browse/(' + JIRA_KEY.source.slice(1, -1) + ')$');
+
+export const jiraKeyOf = (url: string) => JIRA_BROWSE_PATH.exec(url)?.[1];

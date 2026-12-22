@@ -1,10 +1,7 @@
 import type { AgentChoice } from '@visor/shared/chats/conversation';
-import {
-  readThinkingCommand,
-  skillCommands,
-  SLASH_COMMANDS,
-} from '@visor/shared/composer/slash-commands';
+import { skillCommands, SLASH_COMMANDS } from '@visor/shared/composer/slash-commands';
 import type { SlashCommand } from '@visor/shared/composer/slash-commands';
+import { thinkingCommand } from '@visor/shared/composer/thinking-command';
 import type { ThinkingLevel } from '@visor/shared/models/model-options';
 import { skillCommand } from '@visor/shared/skills/skill-block';
 
@@ -18,6 +15,7 @@ type StartCommandOptions = {
   box: readonly SlashCommand[];
   skills: readonly Skill[];
   onThinking: (level: ThinkingLevel) => void;
+  onShowThinking: (on?: boolean) => void;
   say: (message: string) => void;
   quit: () => void;
 };
@@ -28,6 +26,7 @@ export const startCommands = ({
   box,
   skills,
   onThinking,
+  onShowThinking,
   say,
   quit,
 }: StartCommandOptions): SlashCommand[] => {
@@ -35,20 +34,13 @@ export const startCommands = ({
 
   const forAgent = (chosen: AgentChoice): SlashCommand[] => [
     { name: 'model', ...SLASH_COMMANDS.model, run: () => open('model') },
-    {
-      name: 'thinking',
-      argument: '[level]',
-      description: `Set the thinking level (now ${chosen.thinkingLevel})`,
-      run: (typed) => {
-        const command = readThinkingCommand(typed, chosen.model.thinkingLevels);
-
-        if (command.kind === 'unknown') return say(command.message);
-
-        if (command.kind === 'level') return onThinking(command.level);
-
-        open('thinking');
-      },
-    },
+    thinkingCommand({
+      levels: chosen.model.thinkingLevels,
+      current: chosen.thinkingLevel,
+      show: onShowThinking,
+      setLevel: onThinking,
+      say,
+    }),
   ];
 
   return [

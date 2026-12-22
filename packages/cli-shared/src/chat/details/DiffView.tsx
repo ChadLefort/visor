@@ -11,6 +11,7 @@ import { usePaneKeys } from '../keys/keys';
 import { useChat } from '../screen/store';
 import type { OpenDiff } from '../screen/store';
 import { Patch } from '../transcript/ToolBody';
+import { scrollKeys } from '../window/scroll-keys';
 import { scrollbar } from '../window/scrollbar';
 import { FileStats } from './ChangesTab';
 import type { PatchFile } from './patch-files';
@@ -23,17 +24,8 @@ type DiffKeysOptions = {
 };
 
 const useDiffKeys = ({ box, step, close }: DiffKeysOptions) => {
-  const scrolls: Record<string, () => void> = {
-    j: () => box.current?.scrollBy(1),
-    down: () => box.current?.scrollBy(1),
-    k: () => box.current?.scrollBy(-1),
-    up: () => box.current?.scrollBy(-1),
-    d: () => box.current?.scrollBy(0.5, 'viewport'),
-    'ctrl+d': () => box.current?.scrollBy(0.5, 'viewport'),
-    u: () => box.current?.scrollBy(-0.5, 'viewport'),
-    'ctrl+u': () => box.current?.scrollBy(-0.5, 'viewport'),
-    g: () => box.current?.scrollTo(0),
-    G: () => box.current?.scrollTo(Number.POSITIVE_INFINITY),
+  const keys: Record<string, () => void> = {
+    ...scrollKeys(box),
     J: () => step(1),
     L: () => step(1),
     K: () => step(-1),
@@ -43,7 +35,7 @@ const useDiffKeys = ({ box, step, close }: DiffKeysOptions) => {
   };
 
   usePaneKeys('transcript', (event) => {
-    const run = scrolls[keyName(event)];
+    const run = keys[keyName(event)];
 
     run?.();
 

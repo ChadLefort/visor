@@ -1,4 +1,5 @@
 import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
 import { errorMessage } from '@visor/cli-shared/error-message';
 import { ConversationSnapshotSchema } from '@visor/shared/chats/conversation';
@@ -77,6 +78,15 @@ const followDashboard = (backend: ChatBackend, { publish, connection }: LiveOpti
   });
 
 const conversationKey = (key: string) => ['chat', 'conversation', key] as const;
+
+export const earlierKey = (key: string) => ['chat', 'earlier', key] as const;
+
+export const refreshConversation = async (chats: ChatBackend, client: QueryClient, key: string) => {
+  const snapshot = await chats.get(conversationPath(key), ConversationSnapshotSchema);
+
+  client.setQueryData(conversationKey(key), snapshot);
+  await client.invalidateQueries({ queryKey: earlierKey(key) });
+};
 
 const DASHBOARD_KEY = ['chat', 'dashboard'] as const;
 

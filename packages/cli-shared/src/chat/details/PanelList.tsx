@@ -7,10 +7,13 @@ import { useRef } from 'react';
 import { keyName } from '../keys/key-name';
 import { usePaneKeys } from '../keys/keys';
 import { DETAIL_TABS, useChat, useChatStore } from '../screen/store';
+import { nextStop } from '../window/next-stop';
+import { scrollKeys } from '../window/scroll-keys';
 import { scrollbar } from '../window/scrollbar';
 
 export type PanelRow = {
   id: string;
+  spaced?: boolean;
   start: ReactNode;
   end?: ReactNode;
   run?: () => void;
@@ -24,6 +27,8 @@ type PanelListProps = {
 
 const SCROLL_LINES = 2;
 
+const rowId = (id: string) => `detail-${id}`;
+
 type PanelKeysOptions = Pick<PanelListProps, 'onKey'> & {
   box: RefObject<ScrollBoxRenderable | null>;
   stops: readonly PanelRow[];
@@ -32,18 +37,27 @@ type PanelKeysOptions = Pick<PanelListProps, 'onKey'> & {
 
 const usePanelKeys = ({ box, stops, selected, onKey }: PanelKeysOptions) => {
   const store = useChatStore();
+  const scrolls = scrollKeys(box);
 
   usePaneKeys('details', (event) => {
     const key = keyName(event);
     const { select, showTab, tab } = store.getState();
 
-    const move = (by: number) => {
-      const next = selected && stops[stops.indexOf(selected) + by];
+    const move = (by: 1 | -1) => {
+      const view = box.current;
 
-      if (!next) return box.current?.scrollBy(by * SCROLL_LINES);
+      if (!view) return;
 
-      select('details', next.id);
-      box.current?.scrollChildIntoView(`detail-${next.id}`);
+      const next = nextStop(view, {
+        stops: stops.map(({ id }) => rowId(id)),
+        current: selected && rowId(selected.id),
+        by,
+      });
+
+      if (next === undefined) return view.scrollBy(by * SCROLL_LINES);
+
+      select('details', stops.find(({ id }) => rowId(id) === next)?.id);
+      view.scrollChildIntoView(next);
     };
 
     const turn = (by: number) => {
@@ -59,6 +73,7 @@ const usePanelKeys = ({ box, stops, selected, onKey }: PanelKeysOptions) => {
     else if (key === 'L' || key === 'l' || key === 'right') turn(1);
     else if (key === 'H' || key === 'h' || key === 'left') turn(-1);
     else if (key === 'return' || key === 'o') selected?.run?.();
+    else if (Object.hasOwn(scrolls, key)) scrolls[key]?.();
     else return false;
 
     return true;
@@ -89,14 +104,15 @@ export const PanelList = ({ rows, note, onKey }: PanelListProps) => {
           {note}
         </text>
       )}
-      {rows.map(({ id, start, end, run }) => (
+      {rows.map(({ id, spaced, start, end, run }) => (
         <box
           key={id}
-          id={`detail-${id}`}
+          id={rowId(id)}
           flexDirection="row"
           justifyContent="space-between"
           gap={1}
           flexShrink={0}
+          marginTop={spaced ? 1 : 0}
           paddingX={1}
           backgroundColor={focused && id === selected?.id ? hex.focusBg : undefined}
           onMouseUp={

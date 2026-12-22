@@ -72,7 +72,16 @@ export const Composing = ({
   });
 
   const parts = useStatusParts({ snapshot, agent });
-  const { commands, send } = useSend({ snapshot, agent, actions, draftKey, leave });
+
+  const { commands, send } = useSend({
+    snapshot,
+    agent,
+    actions,
+    draftKey,
+    tall: layout.tall,
+    leave,
+  });
+
   const offer = agent || running ? undefined : offeredReplies(snapshot, draft);
   const moves = useMoves(agent, stop);
 

@@ -1,3 +1,4 @@
+import { messageLinks } from '../links/message-links';
 import type { ChatState } from '../screen/store';
 import type { Hint } from '../window/Hints';
 import { currentStop, transcriptRows } from './transcript-rows';
@@ -40,5 +41,8 @@ export const transcriptTips = (
 ) => {
   const rows = transcriptRows(source, folds);
 
-  return tipsOf(currentStop(rows, source.stages, selected.transcript).current, rows);
+  return [
+    ...tipsOf(currentStop(rows, source.stages, selected.transcript).current, rows),
+    ...(messageLinks(source.messages).length ? [{ key: 'b', label: 'Links' }] : []),
+  ];
 };

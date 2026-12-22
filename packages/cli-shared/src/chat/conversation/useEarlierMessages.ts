@@ -8,6 +8,7 @@ import { useState } from 'react';
 import * as z from 'zod/mini';
 
 import { conversationPath } from '../backend/actions';
+import { earlierKey } from '../backend/live';
 
 const EarlierSchema = z.pick(ConversationSnapshotSchema, { messages: true, earlier: true });
 
@@ -24,7 +25,7 @@ export const useEarlierMessages = (snapshot: ConversationSnapshot) => {
   }
 
   const { data, error, isLoading, isPlaceholderData } = useQuery({
-    queryKey: ['chat', 'earlier', ticket.key, from, pages],
+    queryKey: [...earlierKey(ticket.key), from, pages],
     queryFn: ({ signal }) =>
       chats.get(`${conversationPath(ticket.key)}/earlier?pages=${pages}`, EarlierSchema, signal),
     enabled: pages > 0,

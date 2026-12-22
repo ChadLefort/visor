@@ -13,6 +13,8 @@ import { toneColor } from '../agents/agent-look';
 import { reportRowSpaced } from '../council/report-rows';
 import { CouncilHeading, ReportRowView } from '../council/ReportRows';
 import { ImageRow } from '../images/ImageRow';
+import { LinkPicker } from '../links/LinkPicker';
+import { messageLinks } from '../links/message-links';
 import { CarryOnRow, RunHeading } from '../runs/RunHeading';
 import { useChat } from '../screen/store';
 import type { ChatPane } from '../screen/store';
@@ -258,6 +260,7 @@ export const Transcript = ({
   const folds = useChat((state) => state.folds);
 
   const focused = useChat((state) => state.pane === 'transcript' && !state.overlay);
+  const choosing = useChat((state) => state.overlay === 'links');
   const rows = transcriptRows(source, folds);
 
   const { activate, toEnd, current } = useTranscriptKeys({
@@ -312,6 +315,7 @@ export const Transcript = ({
         <box height={1} flexShrink={0} />
       </scrollbox>
       {!atEnd && <Latest onPress={toEnd} />}
+      {choosing && <LinkPicker links={messageLinks(source.messages)} />}
     </box>
   );
 };

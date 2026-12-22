@@ -1,3 +1,4 @@
+import { lifecycleSteps } from '@visor/shared/chats/lifecycle-steps';
 import { hasStages, isChat, supportsRepository, TICKET_KINDS } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { ChevronDown, Heading, Ticket as TicketIcon } from 'lucide-react';
@@ -10,7 +11,6 @@ import { runHeaderProps } from '~/web/runs/header-pane';
 import { usePaneJump } from '~/web/vim/usePaneJump';
 
 import { Lifecycle } from './Lifecycle';
-import { lifecycleSteps } from './lifecycle-steps';
 import './assets/header.css';
 
 // A chat shows the key of the ticket its agent linked, or nothing, since the top bar already says

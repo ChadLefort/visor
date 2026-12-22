@@ -37,6 +37,7 @@ export const SLASH_COMMANDS = {
   voice: { description: "Listen on Visor's replies in this conversation" },
 } as const satisfies Record<string, { argument?: string; description: string; prompt?: string }>;
 
+export const CODE_COMMAND = { name: 'code', description: 'Open the code view in this directory' };
 export const VIM_COMMAND = { name: 'vim', description: 'Toggle Vim keys in this box' } as const;
 
 export const fillSlashTemplate = (template: string, values: Record<string, string>) =>

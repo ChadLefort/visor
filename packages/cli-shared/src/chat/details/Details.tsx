@@ -26,7 +26,7 @@ export const Details = ({ snapshot, width }: DetailsProps) => {
   const turn = `${status} ${updatedAt}`;
 
   return (
-    <box flexDirection="column" flexGrow={1} width={width}>
+    <box flexDirection="column" flexGrow={1} flexShrink={1} width={width}>
       <box flexDirection="row" gap={2} paddingX={1} flexShrink={0}>
         {DETAIL_TABS.map((id) => (
           <text

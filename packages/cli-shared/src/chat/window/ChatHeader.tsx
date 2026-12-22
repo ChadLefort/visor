@@ -10,6 +10,8 @@ import type { Ticket } from '@visor/shared/chats/ticket';
 import { linksOf, ticketPulls } from '@visor/shared/home/dashboard';
 import { onInstance } from '@visor/shared/workflow/orchestration';
 
+import { pullPage, ticketPage } from '../links/pages';
+import { useBrowse } from '../links/useBrowse';
 import { runRow } from '../runs/run-row';
 import { useChat } from '../screen/store';
 
@@ -17,7 +19,7 @@ const LABELS_FIT_AT = 96;
 
 type StepProps = { step: ReturnType<typeof stageProgress>[number]; index: number; wide: boolean };
 
-const StepMark = ({ step, index }: Omit<StepProps, 'wide'>) => {
+export const StepMark = ({ step, index }: Omit<StepProps, 'wide'>) => {
   const hex = useHex();
 
   if (step.current && step.state === 'running') return <Spin color={hex.info} />;
@@ -88,6 +90,7 @@ export const ChatHeader = ({ ticket, width }: { ticket: Ticket; width: number })
   const hex = useHex();
   const [linked] = linksOf(ticket).tickets;
   const pull = ticketPulls(ticket).at(-1);
+  const browse = useBrowse();
 
   return (
     <box flexDirection="column" flexShrink={0} paddingX={1}>
@@ -100,13 +103,13 @@ export const ChatHeader = ({ ticket, width }: { ticket: Ticket; width: number })
         </box>
         <box flexDirection="row" gap={3} flexShrink={0}>
           {linked && (
-            <text fg={hex.secondary}>
+            <text fg={hex.secondary} onMouseUp={press(() => browse(ticketPage(linked.id)))}>
               <span fg={providerColors.jira}>{`${icons.jira} `}</span>
               {linked.id}
             </text>
           )}
           {pull && (
-            <text fg={hex.secondary}>
+            <text fg={hex.secondary} onMouseUp={press(() => browse(pullPage(pull.url)))}>
               <span fg={hex.muted}>{`${icons.pullRequest} `}</span>
               {`#${pull.number}`}
             </text>

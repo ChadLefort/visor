@@ -71,6 +71,7 @@ export const conversationActions = (backend: ChatBackend, key: string) => {
     approve: (stage: string) => post('approve', { stage }),
     mode: (mode: 'auto' | 'manual') => post('mode', { mode }),
     compact: (instructions: string) => post('compact', instructions ? { instructions } : {}),
+    phone: (service: string) => post('phone', { service }),
     todo: (subject: string) => post('todos', { subject }),
     settings: (settings: AgentSettings) => post('settings', settings),
     permission: (id: string, optionId?: string) => post('permission', { id, optionId }),

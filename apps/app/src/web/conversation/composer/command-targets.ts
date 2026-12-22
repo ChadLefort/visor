@@ -4,12 +4,12 @@ import type { AgentStatus, ConversationSnapshot } from '@visor/shared/chats/conv
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { conversationDirectory } from '@visor/shared/code/file-mentions';
 import { parsePullPrefix } from '@visor/shared/github/github';
+import { jiraKeyOf } from '@visor/shared/jira/jira-panel';
 import type { ModelOption } from '@visor/shared/models/model-options';
 import { SHELL_COMMANDS } from '@visor/shared/navigation/web-shell';
 import { runCommand } from '@visor/ui/commands/registry';
 import { copyText } from '@visor/ui/controls/useCopy';
 
-import { jiraKeyOf } from '~/web/ci/link-targets';
 import { ticketLinksOptions } from '~/web/ci/queries';
 import { useOpenCode } from '~/web/code/hooks';
 import { snapshotKey } from '~/web/data/query-keys';

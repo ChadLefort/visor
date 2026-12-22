@@ -1,13 +1,12 @@
 import { expect, test } from 'bun:test';
 
-import type { Site } from '@visor/shared/sites/sites';
-
-import { activitySnapshot } from '~/web/conversation/activity-data.fixture';
-
+import { generalTicket } from '../home/dashboard.fixture';
+import type { Site } from '../sites/sites';
 import { resourceLinks } from './resources';
+import type { Ticket } from './ticket';
 
 test("the conversation's sites list by service, a host service's localhost fallback right after", () => {
-  const { ticket } = activitySnapshot('waiting', '2026-01-01T00:00:00Z');
+  const ticket: Ticket = { ...generalTicket };
   const owner = { key: ticket.key, label: ticket.key };
 
   const sites: Site[] = [
@@ -34,7 +33,7 @@ test("the conversation's sites list by service, a host service's localhost fallb
 });
 
 test('phone URLs keep their client labels alongside other resources', () => {
-  const { ticket } = activitySnapshot('waiting', '2026-01-01T00:00:00Z');
+  const ticket: Ticket = { ...generalTicket };
 
   ticket.phone = [
     { service: 'web-client', urls: ['http://10.0.1.2:3100', 'http://10.0.0.2:3100'] },

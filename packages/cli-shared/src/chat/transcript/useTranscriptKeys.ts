@@ -9,6 +9,7 @@ import { usePaneKeys } from '../keys/keys';
 import { useOpenRun } from '../runs/useOpenRun';
 import { useChat, useChatStore } from '../screen/store';
 import type { ChatPane } from '../screen/store';
+import { nextStop } from '../window/next-stop';
 import type { Earlier } from './EarlierMessages';
 import { reportedBy } from './MessageRow';
 import { currentStop, foldsForAll } from './transcript-rows';
@@ -39,14 +40,6 @@ const carriesOn = (row: TranscriptRow, rows: readonly TranscriptRow[]) => {
   return carry?.type === 'carry-on' ? carry.run : undefined;
 };
 
-const placeOf = ({ content, viewport }: ScrollBoxRenderable, id: string) => {
-  const child = content.findDescendantById(id);
-
-  return child
-    ? { above: child.y < viewport.y, below: child.y >= viewport.y + viewport.height }
-    : undefined;
-};
-
 const useTranscriptMoves = ({ box, stops, current, below }: TranscriptMovesOptions) => {
   const store = useChatStore();
 
@@ -55,23 +48,14 @@ const useTranscriptMoves = ({ box, stops, current, below }: TranscriptMovesOptio
 
     if (!view) return;
 
-    const isAhead = (row: TranscriptRow) => {
-      const where = placeOf(view, row.id);
-
-      return by > 0 ? where?.below : where?.above;
-    };
-
-    const next =
-      current && isAhead(current) ? current : stops[(current ? stops.indexOf(current) : -1) + by];
-
+    const next = nextStop(view, { stops: stops.map(({ id }) => id), current: current?.id, by });
     const end = view.scrollTop + view.viewport.height >= view.scrollHeight;
 
-    if (!next && by > 0 && end) return store.getState().focus(below);
-
-    if (!next || isAhead(next)) return view.scrollBy(by * READ_LINES);
-
-    store.getState().select('transcript', next.id);
-    view.scrollChildIntoView(next.id);
+    if (next) {
+      store.getState().select('transcript', next);
+      view.scrollChildIntoView(next);
+    } else if (by > 0 && end) store.getState().focus(below);
+    else view.scrollBy(by * READ_LINES);
   };
 
   const jump = (row: TranscriptRow | undefined, to: number) => {
@@ -165,6 +149,7 @@ export const useTranscriptKeys = ({
 
       if (run) store.getState().open('carry-on', run);
     },
+    b: () => store.getState().open('links'),
     f: () => {
       if (current?.type === 'finding' || current?.type === 'fix') fix(current.fix);
     },

@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { runsOffHost } from '@visor/shared/chats/ticket';
+import { phoneClients } from '@visor/shared/chats/resources';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { IMAGE_REFS_HEADERS } from '@visor/shared/images/attachments';
 import { call } from '@visor/ui/api';
@@ -36,15 +36,5 @@ export const usePhone = (ticket: Ticket) => {
     onSettled: () => refreshDashboard(client, { streamed: true }),
   });
 
-  const clients = (ticket.services ?? []).filter(
-    ({ service, kind }) =>
-      ticket.workspace &&
-      ticket.branch &&
-      !runsOffHost(ticket.workspaceRuntime) &&
-      !ticket.container &&
-      kind === 'client' &&
-      !ticket.phone?.some((entry) => entry.service === service),
-  );
-
-  return { change, clients, open };
+  return { change, clients: phoneClients(ticket), open };
 };

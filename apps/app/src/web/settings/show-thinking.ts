@@ -1,3 +1,4 @@
+import { thinkingShownNotice } from '@visor/shared/composer/thinking-command';
 import { toast } from '@visor/ui/toasts/toast';
 
 import { turnFailure, useSettingChanges } from './setting-changes';
@@ -12,7 +13,7 @@ export const useThinkingShown = () => {
     on: useSettings().data?.settings.showThinking === true,
     set: (on: boolean) => {
       changes.set('showThinking', on || undefined, thinkingFailure(on));
-      toast.success(on ? 'Chats show thinking' : 'Chats hide thinking');
+      toast.success(thinkingShownNotice(on));
     },
   };
 };

@@ -1,0 +1,247 @@
+import { afterEach, expect, test } from 'bun:test';
+
+import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import type { GithubPullDetail } from '@visor/shared/github/github';
+import type { JiraIssueDetail } from '@visor/shared/jira/jira-panel';
+import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
+
+import { chatTicket, conversationFixture } from '../backend/conversation.fixture';
+import { openChat } from '../screen/chat-driver.fixture';
+
+const AT = '2026-12-01T10:00:00.000Z';
+const PULL = 'https://github.com/aperture/portals/pull/12';
+
+const pullDetail: GithubPullDetail = {
+  pull: {
+    repository: 'aperture/portals',
+    number: 12,
+    title: 'Keep the portal color',
+    url: PULL,
+    author: 'chell',
+    draft: false,
+    state: 'open',
+    branch: 'color',
+    base: 'main',
+    additions: 3,
+    deletions: 1,
+    review: 'changes',
+    mergeable: 'mergeable',
+    checks: 'failed',
+    labels: [],
+    updatedAt: AT,
+    stage: 'changes',
+    statusLabel: 'Changes requested',
+    standing: 'attention',
+    reviewStanding: 'attention',
+  },
+  merge: { methods: ['SQUASH'], preferred: 'SQUASH', status: 'blocked', bypass: false, head: 'a' },
+  reviewers: [],
+  viewer: 'chell',
+  body: '',
+  labelable: false,
+  checks: [
+    { name: 'Lint', workflow: 'CI', state: 'passed', runId: 5 },
+    { name: 'Unit tests', workflow: 'CI', state: 'failed', runId: 7 },
+  ],
+  comments: [],
+  threads: [],
+};
+
+const issue: JiraIssueDetail = {
+  key: 'PROJ-1',
+  summary: 'Portal color',
+  status: 'In Review',
+  type: 'Bug',
+  priority: 'High',
+  updated: AT,
+  viewer: 'chell',
+  description: '',
+  descriptionEditable: true,
+  labels: [],
+  subtasks: [],
+  comments: [],
+};
+
+const work = {
+  ...chatTicket,
+  kind: 'coding',
+  description: 'The color resets after a reload. The **turret room** does it too.',
+  repository: '/work/portals',
+  stages: DEFAULT_WORKFLOW.stages.map(({ id, name }) => ({ id, name })),
+  stage: 'implement',
+} satisfies ConversationSnapshot['ticket'];
+
+let chat: Awaited<ReturnType<typeof openChat>> | undefined;
+
+afterEach(async () => {
+  await chat?.close();
+  chat = undefined;
+});
+
+const openDetails = async (
+  changes: Partial<ConversationSnapshot>,
+  answers?: Record<string, unknown>,
+) => {
+  chat = await openChat(conversationFixture(changes), answers);
+  await chat.sees('Reply to Visor...');
+  await chat.press('d', { ctrl: true });
+  await chat.sees('Changes  History');
+
+  return chat;
+};
+
+const linked = {
+  ticket: {
+    ...chatTicket,
+    linkedTicket: { key: 'PROJ-1', summary: 'Portal color' },
+    pullRequests: [{ number: 12, url: PULL }],
+  },
+};
+
+const linkedAnswers = {
+  '/api/jira/issues/PROJ-1': issue,
+  '/api/github/pulls/aperture/portals/12': pullDetail,
+};
+
+test("links show where they stand and open Visor's own pages", async () => {
+  const details = await openDetails(linked, linkedAnswers);
+
+  await details.sees('In Review');
+  await details.sees('Changes requested');
+
+  await details.enter();
+  await details.opened('/jira/PROJ-1');
+  await details.sees('Opened in browser');
+
+  await details.click('portals#12');
+  await details.opened('/github/aperture/portals/pull/12');
+});
+
+test('checks list the failed ones first and open their run', async () => {
+  const details = await openDetails(linked, linkedAnswers);
+
+  await details.click('Checks');
+  await details.sees('Unit tests');
+  await details.enter();
+  await details.opened('/github/aperture/portals/actions/runs/7');
+});
+
+test('the ticket and pull request in the header open too', async () => {
+  chat = await openChat(conversationFixture(linked), linkedAnswers);
+
+  await chat.click('PROJ-1');
+  await chat.opened('/jira/PROJ-1');
+  await chat.click('#12');
+  await chat.opened('/github/aperture/portals/pull/12');
+});
+
+test('a description opens in full, and Escape comes back to the panel', async () => {
+  const details = await openDetails({ ticket: work });
+
+  await details.click('The color resets after a reload.');
+  await details.sees('turret room does it too.');
+  await details.press('ESCAPE');
+  await details.gone('turret room does it too.');
+});
+
+test('a ticket with no description says so', async () => {
+  const details = await openDetails({ ticket: { ...work, description: '' } });
+
+  await details.sees('No description provided.');
+});
+
+test('stage results stay closed until asked for, then read in full', async () => {
+  const details = await openDetails({
+    ticket: {
+      ...work,
+      stages: work.stages.slice(0, 4),
+      results: [
+        {
+          stage: 'research',
+          outcome: 'completed',
+          summary: 'It lives in state.\n\nThe store never saves it.',
+          recordedAt: AT,
+        },
+      ],
+    },
+  });
+
+  await details.click('▸ Stage results');
+  await details.sees('It lives in state.');
+  await details.click('It lives in state.');
+  await details.sees('The store never saves it.');
+});
+
+test('sections fold with the keyboard and the panel scrolls to its end', async () => {
+  const details = await openDetails({
+    todos: Array.from({ length: 40 }, (_, index) => ({
+      id: `t${index}`,
+      subject: `Test chamber ${index}`,
+      status: 'pending' as const,
+    })),
+  });
+
+  await details.sees('Test chamber 20');
+  await details.press('g', { shift: true });
+  await details.sees('Cache write');
+  await details.press('g');
+  await details.sees('▾ Checklist');
+  await details.enter();
+  await details.gone('Test chamber 20');
+  await details.sees('▸ Checklist  0 of 40 done');
+});
+
+test('a checklist item reads out its details', async () => {
+  const details = await openDetails({
+    todos: [
+      {
+        id: 't1',
+        subject: 'Read the color back',
+        status: 'in_progress',
+        detail: 'Wait for the store.\n\nThen paint the portal.',
+      },
+    ],
+  });
+
+  await details.click('Wait for the store.');
+  await details.sees('Then paint the portal.');
+});
+
+test("artifacts open, Visor's own and Claude's", async () => {
+  const details = await openDetails({
+    artifacts: [
+      {
+        id: 'plan',
+        title: 'Portal plan',
+        kind: 'markdown',
+        versions: [2, 1],
+        updatedAt: AT,
+        bytes: 9,
+      },
+    ],
+    claudeArtifacts: [
+      { id: 'map1', title: 'Chamber map', url: 'https://claude.ai/code/artifact/map1' },
+    ],
+  });
+
+  await details.sees('Document · version 2');
+  await details.click('Portal plan');
+  await details.opened('/api/tickets/chat-1/artifacts/plan');
+  await details.click('Chamber map');
+  await details.opened('https://claude.ai/code/artifact/map1');
+});
+
+test('a client opens on the phone', async () => {
+  const details = await openDetails({
+    ticket: {
+      ...chatTicket,
+      repository: '/work/portals',
+      workspace: '/work/portals.worktrees/color',
+      branch: 'color',
+      services: [{ service: 'web', kind: 'client', origin: 'http://web.localhost' }],
+    },
+  });
+
+  await details.click('Open on phone');
+  expect(await details.sent('phone')).toEqual({ service: 'web' });
+});

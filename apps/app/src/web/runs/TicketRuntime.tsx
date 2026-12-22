@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { isChat } from '@visor/shared/chats/ticket';
+import { isChat, runtimeLabel } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { IMAGE_REFS_HEADERS } from '@visor/shared/images/attachments';
 import { call } from '@visor/ui/api';
@@ -10,7 +10,7 @@ import { snapshotKey } from '~/web/data/query-keys';
 import { refreshDashboard } from '~/web/data/update-dashboard';
 import { VmPicker } from '~/web/vms/VmPicker';
 
-import { runtimeLabel, RUNTIMES } from './workspace-runtimes';
+import { RUNTIMES } from './workspace-runtimes';
 import { WorkspaceRuntimeChoice } from './WorkspaceRuntimeChoice';
 
 type RuntimeChange = { workspaceRuntime: NonNullable<Ticket['workspaceRuntime']>; vm?: string };

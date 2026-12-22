@@ -1,7 +1,7 @@
-import { stageProgress } from '@visor/shared/chats/stage-progress';
-import type { Ticket } from '@visor/shared/chats/ticket';
-import { runsNeedYou } from '@visor/shared/workflow/runs';
-import { TICKET_STATUS } from '@visor/ui/feedback/status-presentation';
+import { runsNeedYou } from '../workflow/runs';
+import { stageProgress } from './stage-progress';
+import { TICKET_STATUS_LABELS } from './ticket';
+import type { Ticket } from './ticket';
 
 type LifecycleStep = ReturnType<typeof stageProgress>[number] & {
   statusLabel?: string;
@@ -11,7 +11,7 @@ type LifecycleStep = ReturnType<typeof stageProgress>[number] & {
 // Runs that wait on the owner hold the stage that started them, so it says so.
 const currentLabel = (ticket: Ticket) =>
   runsNeedYou(ticket) ??
-  (ticket.status === 'running' ? undefined : TICKET_STATUS[ticket.status].label);
+  (ticket.status === 'running' ? undefined : TICKET_STATUS_LABELS[ticket.status]);
 
 export const lifecycleSteps = (ticket: Ticket): LifecycleStep[] =>
   stageProgress(ticket).map((step) => ({

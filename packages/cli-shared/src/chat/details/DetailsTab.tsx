@@ -1,115 +1,73 @@
-import { Line } from '@visor/cli-shared/components/Line';
-import { useHex } from '@visor/cli-shared/theme/colors';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
-import { hasStages, isChat, stageNameOf } from '@visor/shared/chats/ticket';
-import type { Ticket, WorkspaceRuntime } from '@visor/shared/chats/ticket';
-import { linksOf, ticketPulls } from '@visor/shared/home/dashboard';
-import { formatTokens, windowLabel } from '@visor/shared/models/usage-labels';
-import { repositoryName } from '@visor/shared/projects/project-groups';
-import type { ReactNode } from 'react';
+import { hasPlanningStep, hasStages, isChat } from '@visor/shared/chats/ticket';
 
-import { usageColor } from '../composer/conversation-parts';
+import { doneTodos } from '../dock/todo-marks';
+import { fact, sectionRows } from '../facts/fact-rows';
+import type { Section } from '../facts/fact-rows';
+import { useArtifactRows } from '../facts/useArtifactRows';
+import { useLinkRows } from '../facts/useLinkRows';
+import { usePlanningRows } from '../facts/usePlanningRows';
+import { useSessionRows } from '../facts/useSessionRows';
+import {
+  chatRows,
+  stageRows,
+  useChecklistRows,
+  useResultRows,
+  useTicketRows,
+} from '../facts/useTicketRows';
+import { useWorkspaceRows } from '../facts/useWorkspaceRows';
+import { useChat } from '../screen/store';
 import { PanelList } from './PanelList';
-import type { PanelRow } from './PanelList';
-
-const editsIn = (ticket: Ticket) => {
-  if (ticket.workspace) return 'In a worktree';
-
-  return ticket.workspaceMode === 'worktree' || hasStages(ticket)
-    ? 'In a worktree, once it starts'
-    : 'In the folder';
-};
-
-const RUNTIMES: Record<WorkspaceRuntime, string> = {
-  host: 'This computer',
-  container: 'Dev container',
-  vm: 'VM',
-};
-
-const LABEL_WIDTH = 13;
-
-const started = (date: string) =>
-  new Date(date).toLocaleString([], {
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-
-const Fact = ({ label, value, squeeze }: { label: string; value: ReactNode; squeeze: boolean }) => {
-  const hex = useHex();
-
-  return (
-    <Line flexShrink={squeeze ? 1 : 0}>
-      <span fg={hex.muted}>{label.padEnd(LABEL_WIDTH)}</span>
-      <span fg={hex.text}>{value}</span>
-    </Line>
-  );
-};
-
-const Aside = ({ children }: { children: string }) => <Line fg={useHex().muted}>{children}</Line>;
-
-const Heading = ({ label }: { label: string }) => (
-  <text fg={useHex().blue} paddingTop={1}>
-    {label}
-  </text>
-);
-
-const fact = (label: string, value: ReactNode, end?: string): PanelRow => ({
-  id: label,
-  start: <Fact label={label} value={value} squeeze={!end} />,
-  end: end && <Aside>{end}</Aside>,
-});
-
-const heading = (label: string): PanelRow => ({
-  id: `heading-${label}`,
-  start: <Heading label={label} />,
-});
 
 export const DetailsTab = ({ snapshot }: { snapshot: ConversationSnapshot }) => {
-  const hex = useHex();
-  const { ticket, agent, usage } = snapshot;
-  const { context, providerUsage } = agent;
+  const folds = useChat((state) => state.folds);
+  const fold = useChat((state) => state.fold);
+  const { ticket, todos = [] } = snapshot;
 
-  const tickets = linksOf(ticket).tickets.map(({ id }) => id);
-  const pulls = ticketPulls(ticket).map(({ number }) => `#${number}`);
+  const links = useLinkRows(ticket);
+  const checklist = useChecklistRows(todos);
+  const described = useTicketRows(ticket);
+  const workspace = useWorkspaceRows(ticket);
+  const planning = usePlanningRows(ticket.key);
+  const results = useResultRows(ticket);
+  const artifacts = useArtifactRows(snapshot);
+  const session = useSessionRows(snapshot);
+  const goesOn = fact('Goes on', ticket.mode === 'auto' ? 'By itself' : 'When you say');
 
-  const rows: PanelRow[] = [
-    ...(ticket.repository ? [fact('Project', repositoryName(ticket.repository))] : []),
-    fact('Edits', editsIn(ticket)),
-    ...(ticket.branch ? [fact('Branch', ticket.branch)] : []),
-    ...(isChat(ticket) ? [] : [fact('Stage', stageNameOf(ticket, ticket.stage))]),
-    ...(isChat(ticket)
-      ? []
-      : [fact('Goes on', ticket.mode === 'auto' ? 'By itself' : 'When you say')]),
-    ...(tickets.length ? [fact('Ticket', tickets.join(', '))] : []),
-    ...(pulls.length ? [fact('Pull request', pulls.join(', '))] : []),
-    fact('Runs on', RUNTIMES[ticket.workspaceRuntime ?? 'host']),
-    fact('Started', started(ticket.createdAt)),
-    ...(ticket.services ?? []).map(({ service, origin }) => fact(service, origin)),
-    heading('Context'),
-    fact(
-      'Used',
-      context.tokens === null ? 'Unknown' : formatTokens(context.tokens),
-      context.window ? `of ${formatTokens(context.window)}` : undefined,
-    ),
-    ...(usage.cacheHitPercent === undefined
-      ? []
-      : [fact('Cache hits', `${Math.round(usage.cacheHitPercent)}%`)]),
-    fact('In', formatTokens(usage.input + usage.cacheRead + usage.cacheWrite)),
-    fact('Out', formatTokens(usage.output)),
-    fact('Cost', usage.costLabel, 'at API prices'),
-    ...(providerUsage?.account?.limits.length ? [heading('Limits')] : []),
-    ...(providerUsage?.account?.limits ?? []).map((limit) =>
-      fact(
-        windowLabel(limit.label),
-        <span fg={limit.percentage === null ? hex.muted : usageColor(hex, limit.percentage)}>
-          {limit.percentage === null ? 'Not reported' : `${Math.round(limit.percentage)}%`}
-        </span>,
-        limit.resetText,
-      ),
-    ),
+  const chat = isChat(ticket);
+
+  const sections: Section[] = [
+    {
+      id: 'stages',
+      title: 'Stage progress',
+      rows: hasStages(ticket) ? [...stageRows(ticket), goesOn] : [],
+    },
+    {
+      id: 'checklist',
+      title: 'Checklist',
+      count: `${doneTodos(todos)} of ${todos.length} done`,
+      rows: checklist,
+    },
+    {
+      id: 'about',
+      title: chat ? 'Chat details' : 'Ticket details',
+      rows: [...(chat ? chatRows(ticket) : described), ...workspace],
+    },
+    { id: 'planning', title: 'Todos and events', rows: planning },
+    {
+      id: 'results',
+      title: 'Stage results',
+      count: String(ticket.results.length),
+      closed: true,
+      rows: hasPlanningStep(ticket) ? results : [],
+    },
+    { id: 'artifacts', title: 'Artifacts', count: String(artifacts.length), rows: artifacts },
+    { id: 'session', title: 'Session', rows: session },
   ];
 
-  return <PanelList rows={rows} />;
+  return (
+    <PanelList
+      rows={[...links, ...sections.flatMap((section) => sectionRows({ folds, fold }, section))]}
+    />
+  );
 };

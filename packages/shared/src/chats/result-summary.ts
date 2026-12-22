@@ -1,4 +1,4 @@
-import { plainText } from '@visor/shared/transcript/plain-text';
+import { plainText } from '../transcript/plain-text';
 
 export const conciseResult = (summary: string) => {
   const text = plainText(summary);

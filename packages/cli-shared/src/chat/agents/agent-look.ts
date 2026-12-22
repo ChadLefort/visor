@@ -21,3 +21,6 @@ export const toneRole = (tone: AgentTone) => TONE_COLORS[tone];
 export const toneColor = (hex: CliColors, tone: AgentTone) => hex[toneRole(tone)];
 
 export const agentName = (agent: StageAgentProgress) => agent.agentName ?? 'Subagent';
+
+export const agentsWorking = (agents: readonly StageAgentProgress[]) =>
+  agents.filter(({ status }) => status === 'running').length;

@@ -147,12 +147,12 @@ const flowActions = (
     run: quick.finish,
   },
   isChat(ticket) && {
-    id: 'links',
+    id: 'chat-links',
     key: 'l',
     label: linkTitle(CHAT_LINKS),
     icon: icons.plug,
     color: 'purple',
-    run: () => onPage('links'),
+    run: () => onPage('chat-links'),
   },
   {
     id: 'remove-chat',

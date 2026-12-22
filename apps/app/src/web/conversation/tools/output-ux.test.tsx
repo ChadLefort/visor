@@ -1,9 +1,9 @@
 import { expect, it } from 'bun:test';
 
 import { highlightHtml } from '@visor/editor/code-view/highlights';
+import { conciseResult } from '@visor/shared/chats/result-summary';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { conciseResult } from '~/web/runs/result-summary';
 import { CodeOutput } from '~/web/shared/markdown/CodeOutput';
 
 // Terminal output goes into the page as the highlighter's own HTML, so what it escapes matters.

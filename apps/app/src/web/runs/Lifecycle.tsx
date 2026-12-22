@@ -1,3 +1,4 @@
+import { lifecycleSteps } from '@visor/shared/chats/lifecycle-steps';
 import type { Ticket, TicketStatus } from '@visor/shared/chats/ticket';
 import {
   Check,
@@ -21,8 +22,6 @@ import {
 
 import { runHeaderProps } from '~/web/runs/header-pane';
 import type { usePaneJump } from '~/web/vim/usePaneJump';
-
-import { lifecycleSteps } from './lifecycle-steps';
 import './assets/lifecycle.css';
 
 const STAGE_ICONS = {

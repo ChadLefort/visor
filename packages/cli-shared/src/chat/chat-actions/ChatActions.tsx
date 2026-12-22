@@ -19,7 +19,7 @@ const PAGES: Record<ChatPage, (props: PageProps) => ReactNode> = {
   snooze: SnoozeChat,
   'move-chat': MoveChat,
   'remove-chat': RemoveChat,
-  links: ChatLinks,
+  'chat-links': ChatLinks,
 };
 
 const isPage = (overlay: Overlay): overlay is ChatPage => Object.hasOwn(PAGES, overlay);

@@ -1,3 +1,4 @@
+import { RUNTIME_LABELS } from '@visor/shared/chats/ticket';
 import type { WorkspaceRuntime } from '@visor/shared/chats/ticket';
 import { Container, FolderGit2, Laptop, Server } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -5,13 +6,13 @@ import type { LucideIcon } from 'lucide-react';
 export type RuntimeOption = { label: string; description: string; icon: LucideIcon };
 
 export const RUNTIMES: Record<WorkspaceRuntime, RuntimeOption> = {
-  host: { label: 'Host', description: 'Runs on this Mac', icon: Laptop },
+  host: { label: RUNTIME_LABELS.host, description: 'Runs on this Mac', icon: Laptop },
   container: {
-    label: 'Dev container',
+    label: RUNTIME_LABELS.container,
     description: 'Its own Docker stack and database',
     icon: Container,
   },
-  vm: { label: 'VM', description: 'A Linux VM with its own packages', icon: Server },
+  vm: { label: RUNTIME_LABELS.vm, description: 'A Linux VM with its own packages', icon: Server },
 };
 
 export const START_RUNTIMES = {
@@ -24,5 +25,3 @@ export const START_RUNTIMES = {
 };
 
 export type StartRuntime = keyof typeof START_RUNTIMES;
-
-export const runtimeLabel = (runtime: WorkspaceRuntime = 'host') => RUNTIMES[runtime].label;

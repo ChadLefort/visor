@@ -63,7 +63,12 @@ The window has the conversation in the middle, your chats on the left and the de
 - **Vim keys.** They follow the app's setting, and `/vim` turns them on or off in both. With them off, `Esc` moves to the conversation and `i` brings you back to write.
 - **Tool calls.** Each one is a line. Press `Enter` or click it to see what it ran and what came back, with commands, files and output in color. `O` opens or closes all of them.
 - **Older messages.** They load as you scroll up, and `g` goes to the top of what's loaded.
-- **Waiting messages.** What you send during a reply waits above the message box. `Enter` sends one now, `x` takes it back and `a` sends them all, or use the buttons.- **Details.** `Ctrl-D` shows or hides the panel. `H` and `L` switch between Details, Changes and History, and `Enter` on a changed file opens its diff.
+- **Waiting messages.** What you send during a reply waits above the message box. `Enter` sends one now, `x` takes it back and `a` sends them all, or use the buttons.
+- **Details.** `Ctrl-D` shows or hides the panel. `H` and `L` switch between Details, Changes and History. Details has the description, stages, whole checklist, stage results, artifacts, workspace and usage. `Enter` or a click folds a section, opens a link in your browser, or shows a long text in full. `Enter` on a changed file opens its diff.
+- **Tickets and pull requests.** They're at the top of Details with their Jira status, review and checks. `Enter` opens Visor's page for one in your browser, which has to be signed in to Visor. On Checks it lists each check, and `Enter` opens that run. `/pr`, `/jira` and `/code` open the pull request, the ticket and the code view.
+- **Links.** Click a link in the conversation to open it in your browser, or press `b` to pick one from a list.
+- **Thinking.** `/thinking` shows or hides thinking in every chat, the same setting as in the app. `/thinking high` sets this chat's level, and `Space T` lists the levels.
+- **Lists.** `/progress` opens or closes the checklist and subagents above the message box. `/context` shows what fills the context.
 - **Status line.** Click the model or thinking level to change it. Click the context or an account limit to see what fills the context and when each limit resets.
 - **Subagents.** They're listed above the message box while they work. Open one to read its conversation, steer it, or resume it once it's done.
 - **Runs.** A [split](/docs/using/orchestration/#the-split-card) is listed above the message box until you start it. `Enter` changes a part, `a` adds one, `x` removes one, and `Ctrl-Y` or the button starts them. After that the list shows how far each run is. Open one to go to its chat, or press `m` to move it to another instance and `x` to stop it. In a chat, `c` carries a run on and `b` combines finished runs into one stack.
@@ -91,6 +96,7 @@ The window has the conversation in the middle, your chats on the left and the de
 | `Esc`                        | Leave the message box, or use its Vim keys             |
 | `i`                          | Write again                                            |
 | `Space r`, `r` in the chats  | Pin, snooze, rename, link or remove a chat             |
+| `b`                          | Links in the conversation                              |
 | `Space`                      | Every other key, outside the message box               |
 
 Leaving doesn't stop anything. Your chats keep running in Visor, and `visor chat --continue` picks up the last one. Dictation needs the app.

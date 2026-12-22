@@ -10,7 +10,7 @@ export const DETAIL_TABS = ['details', 'changes', 'history'] as const;
 
 export type DetailTab = (typeof DETAIL_TABS)[number];
 
-export type ChatPage = 'snooze' | 'move-chat' | 'remove-chat' | 'links';
+export type ChatPage = 'snooze' | 'move-chat' | 'remove-chat' | 'chat-links';
 
 export type Overlay =
   | ChatPage
@@ -22,6 +22,9 @@ export type Overlay =
   | 'thinking'
   | 'theme'
   | 'usage'
+  | 'read'
+  | 'links'
+  | 'checks'
   | 'part'
   | 'seat'
   | 'carry-on'
