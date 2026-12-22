@@ -75,3 +75,11 @@ export const fileIs =
 
     return (await file.exists()) && test(await file.text()) ? undefined : problem;
   };
+
+export const passes =
+  (...command: string[]): Check =>
+  async ({ root }) => {
+    const child = Bun.spawn(command, { cwd: root, stdout: 'ignore', stderr: 'ignore' });
+
+    return (await child.exited) === 0 ? undefined : `${command.join(' ')} fails`;
+  };

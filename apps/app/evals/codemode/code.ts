@@ -1,5 +1,5 @@
-import type { Check, EvalCase } from '../chats/case';
-import { called, fileIs, neverCalled, noneOf, says } from '../checks/checks';
+import type { EvalCase } from '../chats/case';
+import { called, fileIs, neverCalled, noneOf, passes, says } from '../checks/checks';
 import { present } from '../checks/matches';
 import { SHOP_CODE, SHOP_FILES, SHOP_PAGES } from '../tools/shop';
 import { longPage } from './pages';
@@ -16,14 +16,6 @@ import {
   TODO_FILES,
   TODO_LINES,
 } from './repository';
-
-const passes =
-  (...command: string[]): Check =>
-  async ({ root }) => {
-    const child = Bun.spawn(command, { cwd: root, stdout: 'ignore', stderr: 'ignore' });
-
-    return (await child.exited) === 0 ? undefined : `${command.join(' ')} fails`;
-  };
 
 const DOCUMENTED = { uploads: 25, members: 50, exports: 10, webhooks: 8 };
 
