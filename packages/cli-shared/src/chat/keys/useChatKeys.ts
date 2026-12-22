@@ -84,7 +84,7 @@ const useFallbackKeys = () => {
         choose,
         { key: '?', run: choose.run },
         writeMove(state),
-        { key: '/', run: () => open('palette') },
+        { key: '/', run: () => open('search') },
         { key: 'esc', run: leavePane },
         { key: 'q', run: leavePane },
       ],

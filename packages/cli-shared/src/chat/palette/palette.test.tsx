@@ -79,7 +79,7 @@ const search = async (
   await chat.sees('Reply to Visor...');
   await chat.press('p', { ctrl: true });
   await chat.sees('Switch chats, find work or run a command');
-  await chat.type(query);
+  await chat.searchFor(query);
 
   return chat;
 };
@@ -148,7 +148,7 @@ test('keeps the rows of the last search until the next answer, and opens none of
 });
 
 test('a ticket opens its details, and a pull request its page', async () => {
-  const { click, sees, press, type } = await search('login');
+  const { click, sees, press, searchFor } = await search('login');
 
   await sees('Old login chat');
   await sees('Keep the login path');
@@ -158,11 +158,10 @@ test('a ticket opens its details, and a pull request its page', async () => {
   await press('ESCAPE');
   await sees('Your tickets and todos');
   await press('ESCAPE');
-  await press('ESCAPE');
   await sees('Reply to Visor...');
   await press('p', { ctrl: true });
   await sees('Switch chats, find work or run a command');
-  await type('login');
+  await searchFor('login');
   await sees('Old login chat');
   await sees('Login loops on Safari');
   await click('Keep the login path');

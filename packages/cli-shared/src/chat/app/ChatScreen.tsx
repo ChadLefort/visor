@@ -75,7 +75,9 @@ const Overlays = ({ groups, commands }: OverlaysProps) => {
 
   return (
     <>
-      {overlay === 'palette' && <Palette groups={groups} commands={commands} />}
+      {(overlay === 'palette' || overlay === 'search') && (
+        <Palette groups={groups} commands={commands} searching={overlay === 'search'} />
+      )}
       {overlay === 'needs-you' && <NeedsPicker groups={groups} />}
       {overlay === 'need-actions' && <NeedActions groups={groups} />}
       {overlay === 'archived' && <ArchivedChats />}

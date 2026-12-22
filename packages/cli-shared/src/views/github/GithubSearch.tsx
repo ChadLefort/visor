@@ -7,6 +7,7 @@ export const GithubSearch = ({ groups, onPick }: GithubSearchProps) => (
   <Picker
     title="Find a pull request or run"
     wide
+    searching
     items={groups.flatMap(({ label, items }) =>
       items.map(({ id, title, about, note }) => ({
         id,

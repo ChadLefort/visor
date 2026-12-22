@@ -1,5 +1,4 @@
 import { Picker } from '@visor/cli-shared/popup/Picker';
-import { icons } from '@visor/cli-shared/theme/icons';
 import type { GitGraphRow } from '@visor/shared/git/git';
 import { useEffect, useEffectEvent, useState } from 'react';
 
@@ -40,13 +39,15 @@ const useFoundCommits = (chat: string, git: Git, query: string) => {
 
 type CommitPickerProps = {
   title: string;
+  searching?: boolean;
   chat: string;
   git: Git;
   onPick: (id: string) => void;
   onLeave: () => void;
 };
 
-export const CommitPicker = ({ title, chat, git, onPick, onLeave }: CommitPickerProps) => {
+export const CommitPicker = (props: CommitPickerProps) => {
+  const { title, searching, chat, git, onPick, onLeave } = props;
   const [text, setText] = useState('');
   const { rows, later, empty } = useFoundCommits(chat, git, text.trim());
 
@@ -54,11 +55,8 @@ export const CommitPicker = ({ title, chat, git, onPick, onLeave }: CommitPicker
     <Picker
       title={title}
       wide
-      typing={{
-        icon: icons.search,
-        placeholder: 'Search by SHA, message or author',
-        onText: setText,
-      }}
+      searching={searching}
+      search={{ placeholder: 'Search by SHA, message or author', onText: setText }}
       empty={empty}
       onLeave={onLeave}
       onReach={({ id }) => {

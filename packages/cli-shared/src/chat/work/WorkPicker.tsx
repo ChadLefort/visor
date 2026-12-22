@@ -134,7 +134,7 @@ const WorkList = ({ last, onView }: WorkListProps) => {
       note={note}
       initial={last}
       empty="Nothing matches."
-      typing={{ icon: icons.search, placeholder: 'Search', onText: setQuery }}
+      search={{ onText: setQuery }}
       onKey={(key, item) => {
         if (key !== PEEK || item?.key !== PEEK) return false;
 

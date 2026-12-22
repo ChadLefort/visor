@@ -89,7 +89,7 @@ export const NewWorktree = ({ taken, onChosen }: NewWorktreeProps) => {
       title="New worktree"
       about="On a new branch, or one you have"
       wide
-      typing={{ icon: icons.gitBranch, placeholder: 'Name', first: text, onText: setText }}
+      field={{ icon: icons.gitBranch, placeholder: 'Name', first: text, onText: setText }}
       items={[...fresh, ...matching(open, text)]}
       empty={
         error?.message ?? (data ? 'A worktree already has that branch.' : 'Reading branches...')

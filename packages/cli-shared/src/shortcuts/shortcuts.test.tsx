@@ -90,7 +90,7 @@ test('ctrl-p finds a pull request by name, and going back lands in its section',
   await page.sees('Needs you  2');
   await page.press('p', { ctrl: true });
   await page.sees('Go to');
-  await page.type('one query');
+  await page.searchFor('one query');
   await page.gone('Pages');
   await page.enter();
   await page.sees('What 405 does.');
@@ -114,13 +114,13 @@ test('ctrl-p finds a chat and a worktree, and opens them', async () => {
 
   await page.sees('Needs you');
   await page.press('p', { ctrl: true });
-  await page.type('hosted');
+  await page.searchFor('hosted');
   await page.until((frame) => frame.split('hosted').length > 3);
   await page.enter();
   await page.sees('Port 3001');
 
   await page.press('p', { ctrl: true });
-  await page.type('redirect');
+  await page.searchFor('redirect');
   await page.sees('Fix the login redirect');
   await page.enter();
   await page.sees('The redirect drops the path.');

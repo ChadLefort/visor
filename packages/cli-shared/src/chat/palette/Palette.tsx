@@ -44,9 +44,9 @@ const useProjectRows = () => {
 
 type GroupsProps = { groups: readonly ChatGroup[] };
 
-type PaletteProps = GroupsProps & { commands: readonly Command[] };
+type CommandRowsOptions = GroupsProps & { commands: readonly Command[] };
 
-const useCommandRows = ({ groups, commands }: PaletteProps) => {
+const useCommandRows = ({ groups, commands }: CommandRowsOptions) => {
   const hex = useHex();
   const open = useChat((state) => state.open);
   const key = useChat((state) => state.key);
@@ -103,7 +103,9 @@ export const NeedsPicker = ({ groups }: GroupsProps) => {
   );
 };
 
-export const Palette = ({ groups, commands }: PaletteProps) => {
+type PaletteProps = CommandRowsOptions & { searching: boolean };
+
+export const Palette = ({ groups, commands, searching: startsSearching }: PaletteProps) => {
   const [query, setQuery] = useState('');
   const chats = useChatItems()(groups);
   const projects = useProjectRows();
@@ -124,7 +126,8 @@ export const Palette = ({ groups, commands }: PaletteProps) => {
       title="Go to"
       about="Switch chats, find work or run a command"
       wide
-      typing={{ icon: icons.search, placeholder: 'Search', onText: setQuery }}
+      searching={startsSearching}
+      search={{ onText: setQuery }}
       items={items}
       empty={searching ? 'Searching...' : 'Nothing matches.'}
     />

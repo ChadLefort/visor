@@ -45,7 +45,7 @@ test('starts the stopped VM of a chat, and opens the chat once it answers', asyn
     dashboardFixture({ chats: [chatTicket, inShop] }),
   );
 
-  const { sees, gone, press, type, enter, posted, allowPath, refusePath, show } = chat;
+  const { sees, gone, press, searchFor, enter, posted, allowPath, refusePath, show } = chat;
   const events = `${ticketPath(inShop.key)}/events`;
 
   refusePath(events, 'This chat’s VM is stopped.');
@@ -53,7 +53,7 @@ test('starts the stopped VM of a chat, and opens the chat once it answers', asyn
   await sees('Reply to Visor');
   await press('p', { ctrl: true });
   await sees('Switch chats');
-  await type('Steady the turret');
+  await searchFor('Steady the turret');
   await gone('Archived chats');
   await enter();
   await sees('This chat’s VM is stopped.');

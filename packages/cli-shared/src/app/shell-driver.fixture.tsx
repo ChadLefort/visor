@@ -131,6 +131,18 @@ export const openShell = async ({
     await act(async () => setup.mockMouse.click(column, row, button));
   };
 
+  const press = (key: string, modifiers?: { ctrl?: boolean; meta?: boolean; shift?: boolean }) =>
+    act(async () => {
+      const { promise, resolve } = Promise.withResolvers<unknown>();
+
+      setup.renderer.keyInput.prependListener('keypress', resolve);
+      setup.mockInput.pressKey(key, modifiers);
+      await promise;
+      setup.renderer.keyInput.off('keypress', resolve);
+    });
+
+  const type = (text: string) => act(async () => setup.mockInput.typeText(text));
+
   return {
     look: (way: 'focus' | 'blur') => act(async () => setup.renderer.emit(way)),
     resize: (columns: number) => act(async () => setup.resize(columns, HEIGHT)),
@@ -147,16 +159,12 @@ export const openShell = async ({
       ),
     gone: (text: string) => until((frame) => !frame.includes(text)),
     rowOf: async (text: string) => (await find(text)).row,
-    press: (key: string, modifiers?: { ctrl?: boolean; meta?: boolean; shift?: boolean }) =>
-      act(async () => {
-        const { promise, resolve } = Promise.withResolvers<unknown>();
-
-        setup.renderer.keyInput.prependListener('keypress', resolve);
-        setup.mockInput.pressKey(key, modifiers);
-        await promise;
-        setup.renderer.keyInput.off('keypress', resolve);
-      }),
-    type: (text: string) => act(async () => setup.mockInput.typeText(text)),
+    press,
+    type,
+    searchFor: async (text: string) => {
+      await press('/');
+      await type(text);
+    },
     enter: () => act(async () => setup.mockInput.pressEnter()),
     click: (text: string) => clickWith(text, MouseButtons.LEFT),
     rightClick: (text: string) => clickWith(text, MouseButtons.RIGHT),

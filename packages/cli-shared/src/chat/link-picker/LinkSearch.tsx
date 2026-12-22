@@ -139,7 +139,7 @@ export const LinkSearch = ({
       title={linkTitle(offer)}
       about={about}
       wide
-      typing={{ icon: icons.search, placeholder: linkPrompt(offer), onText: setQuery }}
+      search={{ placeholder: linkPrompt(offer), onText: setQuery }}
       empty={empty}
       onLeave={onLeave}
       items={rows.map(({ id, label, group, detail, choice, isLinked, isOld }) => ({

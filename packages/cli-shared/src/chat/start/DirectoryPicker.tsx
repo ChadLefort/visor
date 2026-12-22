@@ -1,7 +1,6 @@
 import { useApp } from '@visor/cli-shared/app/context';
 import { useRun } from '@visor/cli-shared/hooks/useRun';
 import { Picker } from '@visor/cli-shared/popup/Picker';
-import { icons } from '@visor/cli-shared/theme/icons';
 import { API_PATHS } from '@visor/shared/api/api-paths';
 import { withQuery } from '@visor/shared/api/route-path';
 import {
@@ -52,7 +51,7 @@ export const DirectoryPicker = ({ onPick, onLeave }: DirectoryPickerProps) => {
     <Picker
       title="Choose a directory"
       wide
-      typing={{ icon: icons.search, first, placeholder: 'Search', onText: setTyped }}
+      search={{ first, onText: setTyped }}
       empty={hint}
       onLeave={onLeave}
       items={[

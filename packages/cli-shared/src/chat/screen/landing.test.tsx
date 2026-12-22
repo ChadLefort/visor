@@ -155,7 +155,6 @@ test('an editor opened over a council member gives its keys back', async () => {
   await press('c', { ctrl: true });
   await gone('What needs doing?');
   await press('ESCAPE');
-  await press('ESCAPE');
   await gone('Your tickets and todos');
   await sees('q Back');
   await press('q');
@@ -173,7 +172,6 @@ test('a list that empties behind a pop-up leaves you in the message box', async 
   await sees('Switch chats');
   show(conversationFixture());
   await gone('Run the tests');
-  await press('ESCAPE');
   await press('ESCAPE');
   await gone('Switch chats');
   await sees('enter Send');

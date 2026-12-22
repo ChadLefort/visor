@@ -162,7 +162,6 @@ test('visor upgrade opens on the packages, then what changed, then the version y
   await page.enter();
   await page.sees('Upgrade left-pad');
   await page.press('ESCAPE');
-  await page.press('ESCAPE');
   await page.sees('Pads faster.');
   await page.click('Pick a version');
   await page.sees('Upgrade left-pad');

@@ -34,7 +34,7 @@ const SnoozeAt = ({ about, onSnooze, onLeave }: SnoozeProps) => {
     <Picker
       title="Choose date and time"
       about={about}
-      typing={{ icon: icons.clock, first, placeholder: 'YYYY-MM-DD HH:MM', onText: setText }}
+      field={{ icon: icons.clock, first, placeholder: 'YYYY-MM-DD HH:MM', onText: setText }}
       empty={SNOOZE_TIME_PROBLEM}
       onLeave={onLeave}
       items={

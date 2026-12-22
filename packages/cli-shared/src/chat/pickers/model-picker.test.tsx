@@ -66,10 +66,9 @@ const openModels = async (vim: boolean) => {
   return chat;
 };
 
-test('Escape leaves the search for the list, where Vim keys move, and i searches again', async () => {
-  const { press, type, enter, gone, sees, sentAll } = await openModels(true);
+test('a list opens for Vim keys, / searches it, and Escape goes back to the list', async () => {
+  const { press, searchFor, enter, gone, sees, sentAll } = await openModels(true);
 
-  await press('ESCAPE');
   await press('G');
   await press('k');
   await enter();
@@ -77,10 +76,10 @@ test('Escape leaves the search for the list, where Vim keys move, and i searches
 
   await chat?.click('Claude Opus 5.6 ▾');
   await sees('GPT-6 Orbit');
-  await press('ESCAPE');
-  await press('i');
-  await type('orbit');
+  await searchFor('orbit');
   await gone('GPT-6 Lumen');
+  await press('ESCAPE');
+  await press('j');
   await enter();
 
   expect(await sentAll('settings', 2)).toMatchObject([
@@ -89,9 +88,11 @@ test('Escape leaves the search for the list, where Vim keys move, and i searches
   ]);
 });
 
-test('with Vim keys off, Escape closes the list at once', async () => {
-  const { press, gone } = await openModels(false);
+test('with Vim keys off, a list opens ready to type, and Escape closes it at once', async () => {
+  const { press, type, gone } = await openModels(false);
 
+  await type('orbit');
+  await gone('GPT-6 Lumen');
   await press('ESCAPE');
   await gone('GPT-6 Orbit');
 });

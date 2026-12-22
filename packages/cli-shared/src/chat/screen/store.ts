@@ -43,6 +43,7 @@ const WINDOW_OVERLAYS = [
   'bulk-remove',
   'need-actions',
   'palette',
+  'search',
   'needs-you',
   'archived',
   'theme',

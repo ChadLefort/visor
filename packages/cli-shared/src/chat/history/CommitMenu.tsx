@@ -54,7 +54,7 @@ const NamePage = ({ git, at, onLeave }: { git: Git; at: string; onLeave: () => v
   return (
     <Picker
       title={title}
-      typing={{ icon: icons.gitBranch, placeholder: 'Branch name', onText: setText }}
+      field={{ icon: icons.gitBranch, placeholder: 'Branch name', onText: setText }}
       empty="Type a name for the branch."
       onLeave={onLeave}
       items={

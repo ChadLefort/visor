@@ -30,12 +30,9 @@ export type PickerItem = {
   run: () => void;
 };
 
-type Typing = {
-  icon: string;
-  placeholder: string;
-  first?: string;
-  onText: (text: string) => void;
-};
+type Search = { placeholder?: string; first?: string; onText: (text: string) => void };
+
+type Field = Search & { icon: string; placeholder: string };
 
 type PickerProps = {
   title: string;
@@ -45,7 +42,9 @@ type PickerProps = {
   initial?: string;
   wide?: boolean;
   searchable?: boolean;
-  typing?: Typing;
+  searching?: boolean;
+  search?: Search;
+  field?: Field;
   empty: string;
   onKey?: (key: string, item?: PickerItem) => boolean;
   onReach?: (item: PickerItem) => void;
@@ -75,8 +74,6 @@ const listMoves = (page: number): Record<string, number> => ({
   'ctrl+d': page,
   'ctrl+u': -page,
 });
-
-const WRITE_KEYS = new Set(['i', '/']);
 
 const rowId = ({ id }: PickerItem) => `picker-${id}`;
 
@@ -137,17 +134,21 @@ const PickerRow = ({ item, lit, heading, onPress, onKey }: PickerRowProps) => {
   );
 };
 
-const SEARCH: Typing = { icon: icons.search, placeholder: 'Search', onText: () => {} };
+const SEARCH: Field = { icon: icons.search, placeholder: 'Search', onText: () => {} };
+
+const writeKeyOf = ({ field }: PickerProps) => (field ? 'i' : '/');
 
 const usePicker = (props: PickerProps) => {
-  const { items, initial, searchable = true, typing, onKey, onReach, onLeave } = props;
+  const { items, initial, searchable = true, searching, search, field, onKey, onReach } = props;
+  const { onLeave } = props;
   const box = useRef<ScrollBoxRenderable>(null);
   const note = useRef<ScrollBoxRenderable>(null);
   const [query, setQuery] = useState('');
   const [chosen, setChosen] = useState(initial);
   const { close, vim } = usePopupHost();
-  const [writing, setWriting] = useState(searchable);
-  const shown = typing ? items : matching(items, query);
+  const [writing, setWriting] = useState(searchable && (searching || field !== undefined || !vim));
+  const typed = field ?? search;
+  const shown = typed ? items : matching(items, query);
 
   const at = Math.max(
     0,
@@ -179,7 +180,7 @@ const usePicker = (props: PickerProps) => {
 
     if (by !== undefined) move(by);
     else if (key === 'q') leave();
-    else if (searchable && WRITE_KEYS.has(key)) setWriting(true);
+    else if (searchable && key === writeKeyOf(props)) setWriting(true);
     else return false;
 
     return true;
@@ -202,19 +203,19 @@ const usePicker = (props: PickerProps) => {
     return true;
   });
 
-  const search = (value: string) => {
+  const write = (value: string) => {
     setQuery(value);
-    typing?.onText(value);
+    typed?.onText(value);
     setChosen(undefined);
   };
 
-  return { box, note, shown, at, choose, search, writing, write: () => setWriting(true) };
+  return { box, note, shown, at, choose, write, writing, startWriting: () => setWriting(true) };
 };
 
-type TypingFieldProps = Typing & { writing: boolean; onWrite: () => void };
+type WritingLineProps = Field & { writeKey: string; writing: boolean; onWrite: () => void };
 
-const TypingField = (props: TypingFieldProps) => {
-  const { icon, placeholder, first, onText, writing, onWrite } = props;
+const WritingLine = (props: WritingLineProps) => {
+  const { icon, placeholder, first, onText, writeKey, writing, onWrite } = props;
   const hex = useHex();
 
   return (
@@ -242,7 +243,7 @@ const TypingField = (props: TypingFieldProps) => {
       />
       {!writing && (
         <text fg={hex.blue} flexShrink={0}>
-          i
+          {writeKey}
         </text>
       )}
     </box>
@@ -271,10 +272,10 @@ const usePickerRoom = ({ note, wide = false }: PickerProps, rows: number) => {
 };
 
 export const Picker = (props: PickerProps) => {
-  const { title, about, note, items, empty, typing = SEARCH, searchable = true } = props;
+  const { title, about, note, items, empty, search, field, searchable = true } = props;
   const { onKey, onLeave } = props;
   const hex = useHex();
-  const { box, note: noteBox, shown, at, choose, search, writing, write } = usePicker(props);
+  const { box, note: noteBox, shown, at, choose, write, writing, startWriting } = usePicker(props);
 
   const room = usePickerRoom(
     props,
@@ -289,7 +290,17 @@ export const Picker = (props: PickerProps) => {
       onLeave={onLeave}
     >
       {note && <PickerNote box={noteBox} lines={room.lines} height={room.noteLines} />}
-      {searchable && <TypingField {...typing} onText={search} writing={writing} onWrite={write} />}
+      {searchable && (
+        <WritingLine
+          {...SEARCH}
+          {...search}
+          {...field}
+          onText={write}
+          writeKey={writeKeyOf(props)}
+          writing={writing}
+          onWrite={startWriting}
+        />
+      )}
       <scrollbox
         ref={box}
         height={room.rows}

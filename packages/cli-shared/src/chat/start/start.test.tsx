@@ -66,12 +66,12 @@ const toFirstChat = async ({
   press,
   sees,
   gone,
-  type,
+  searchFor,
   enter,
 }: Awaited<ReturnType<typeof openChat>>) => {
   await press('p', { ctrl: true });
   await sees('Switch chats');
-  await type('Fix the login');
+  await searchFor('Fix the login');
   await gone('Archived chats');
   await enter();
   await sees('Reply to Visor');
@@ -127,13 +127,13 @@ test('clicking the place runs the chat in a new worktree of another project', as
 
 test('an existing worktree brings its ticket and pull request', async () => {
   const opened = await newChat();
-  const { click, press, type, enter, sees } = opened;
+  const { click, press, searchFor, enter, sees } = opened;
 
   await press('ESCAPE');
   await sees('NORMAL');
   await press(' ');
   await press('f');
-  await type('site');
+  await searchFor('site');
   await enter();
   await sees('PROJ-1  #12');
   await click('PROJ-1-portal');
@@ -150,7 +150,7 @@ test('an existing worktree brings its ticket and pull request', async () => {
 
 test('a chat can run in no directory, or in one whose path is typed', async () => {
   const opened = await newChat();
-  const { click, sees, type, enter } = opened;
+  const { click, sees, searchFor, enter } = opened;
 
   await click(' ▾');
   await click('No directory');
@@ -158,7 +158,7 @@ test('a chat can run in no directory, or in one whose path is typed', async () =
   await click('No directory ▾');
   await click('Choose a directory...');
   await sees('~/notes');
-  await type('notes');
+  await searchFor('notes');
   await enter();
   await sees('What should change in notes?');
 
@@ -192,7 +192,6 @@ test('links tickets and pull requests to the chat, and takes them off again', as
   await click('PROJ-2  Turret greets the wrong subject');
   await gone('PROJ-2 +1');
   await press('ESCAPE');
-  await press('ESCAPE');
   await gone('Turret greets');
 
   const sent = await send(opened);
@@ -208,7 +207,6 @@ test('starts from a calendar event', async () => {
   await click('Link');
   await click(event.title);
   await sees('Linked');
-  await press('ESCAPE');
   await press('ESCAPE');
   await gone('Linked');
   await sees(event.title);
@@ -413,7 +411,6 @@ test('keeps where it runs and its event too, until the chat is started', async (
   await click('Link');
   await click(event.title);
   await sees('Linked');
-  await press('ESCAPE');
   await press('ESCAPE');
   await gone('Linked');
   await toFirstChat(opened);
