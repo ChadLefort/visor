@@ -50,7 +50,7 @@ If your repositories live under one folder, one VM for that folder can hold all 
 
    ```sh
    cd ~/development
-   devvm --here --network internet --cpus 4 --memory 6
+   devvm --here --network internet --cpus 4 --memory 6 --no-git-protect
    ```
 
 2. Add the toolchains your repositories need: `devvm tools add node`.
@@ -58,7 +58,7 @@ If your repositories live under one folder, one VM for that folder can hold all 
 
 A worktree can only use a VM whose folder holds it, so keep Visor's worktree folder inside that folder too. See [projects and worktrees](/docs/using/projects-and-worktrees/).
 
-On a Mac, this VM also changes how Git works in those repositories. See [Git on your Mac](#git-on-your-mac).
+`--no-git-protect` keeps Git on your Mac working as usual in those repositories. It also lets an agent in the VM change a Git hook that later runs on your computer, so leave it out if you don't trust what runs there. See [Git on your Mac](#git-on-your-mac).
 
 ## Run a cron in a VM
 
@@ -106,13 +106,13 @@ A VM made with `devvm --clone` works on its own clone of the repository instead 
 
 ## Git on your Mac
 
-On a Mac, devvm's [Git protection](https://devvm.dev/docs/safety/git-protection/) locks the Git settings and hooks of the repositories in a VM's folder, so nothing in the VM can change what runs on your computer. The locks stay on while the VM is stopped. With them on, some Git commands don't fully work on your Mac:
+On a Mac, devvm's [Git protection](https://devvm.dev/docs/safety/git-protection/) is on by default. It locks the Git settings and hooks of the repositories in a VM's folder, so nothing in the VM can change what runs on your computer. The locks stay on while the VM is stopped. With them on, some Git commands don't fully work on your Mac:
 
 - `git push -u` pushes, but doesn't save the upstream.
 - `git config` and `git remote add` can't save to the repository.
 - `git worktree remove` deletes the worktree's folder but not Git's record of it, so you can't delete its branch. `visor wt remove` checks for the lock first and leaves the worktree as it was.
 
-A VM Visor makes for one worktree doesn't lock your repository. For a VM that holds your everyday repositories, you may want the locks off. Stop the VM and run this in its folder:
+A VM Visor makes for one worktree doesn't lock your repository, and the [shared VM setup](#how-to-set-up-one-vm-for-all-your-work) leaves protection off. To take the locks off a VM you already have, stop it and run this in its folder:
 
 ```sh
 devvm git-protect off
