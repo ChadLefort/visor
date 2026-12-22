@@ -21,6 +21,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
 
   func applicationDidFinishLaunching(_ notification: Notification) {
     NSApp.servicesProvider = SendToVisorService.shared
+    NotificationCenter.default.addObserver(
+      self, selector: #selector(menuClosed), name: NSMenu.didEndTrackingNotification, object: nil)
   }
 
   func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
@@ -62,6 +64,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
   @objc private func woke() {
     Diagnostics.breadcrumb(.lifecycle, "wake")
     app.wake()
+  }
+
+  // oxlint-disable-next-line visor/comments -- NSToolbar keeps its overflow menu's items after closing it
+  // AppKit fills a toolbar's overflow menu each time it opens but looks through what is left in it for every shortcut,
+  // and raises over an item whose button left with its page, so no ⌘ shortcut would run again.
+  @objc private func menuClosed(_ note: Notification) {
+    guard let menu = note.object as? NSMenu, menu.items.contains(where: { $0.representedObject is NSToolbarItem })
+    else { return }
+
+    // oxlint-disable-next-line visor/comments -- AppKit runs the chosen item's action after tracking ends
+    // On the next pass, because AppKit still has to run the item just picked.
+    Task { menu.removeAllItems() }
   }
 
   func userNotificationCenter(
