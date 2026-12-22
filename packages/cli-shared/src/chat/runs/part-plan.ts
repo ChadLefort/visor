@@ -6,7 +6,7 @@ import {
 import type { SplitLine } from '@visor/shared/workflow/orchestration';
 import type { WorkflowsForRuns } from '@visor/shared/workflow/run-workflows';
 
-import { splitTitle, titledText } from '../conversation/titled-text';
+import { splitTitle, titledText } from '../window/titled-text';
 
 type PartPlan = {
   workflow: string;

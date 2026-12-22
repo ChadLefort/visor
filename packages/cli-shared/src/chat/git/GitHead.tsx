@@ -3,8 +3,8 @@ import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { checkoutName } from '@visor/shared/git/panel-actions';
 
+import { Hints } from '../keys/Hints';
 import { useChatStore } from '../screen/store';
-import { Hints } from '../window/Hints';
 import { movesFiles } from './changed-files';
 import { branchMoves } from './git-moves';
 import type { Git } from './useGit';

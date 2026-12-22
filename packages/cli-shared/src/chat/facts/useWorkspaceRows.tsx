@@ -12,12 +12,12 @@ import { OWN_VM } from '@visor/shared/vms/runs-in';
 import * as z from 'zod/mini';
 
 import { conversationActions } from '../backend/actions';
+import { useBrowse } from '../backend/useBrowse';
 import { useRead } from '../backend/useRead';
-import { useRun } from '../conversation/useRun';
-import type { PanelRow } from '../details/PanelList';
-import { useBrowse } from '../links/useBrowse';
+import { useRun } from '../backend/useRun';
 import { useChat } from '../screen/store';
 import type { Overlay } from '../screen/store';
+import type { PanelRow } from '../window/PanelList';
 import { Aside, Entry, fact } from './fact-rows';
 
 const SitesSchema = z.object({ sites: z.array(SiteSchema) });

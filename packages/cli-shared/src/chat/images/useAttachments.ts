@@ -5,12 +5,12 @@ import { imageType } from '@visor/shared/images/local-images';
 
 import { removeUpload, uploadFile } from '../backend/actions';
 import type { ChatBackend } from '../backend/client';
-import { useRun } from '../conversation/useRun';
-import { holdsAttachment, joinDrafts, pastedIn } from '../screen/drafts';
+import { useRun } from '../backend/useRun';
+import { attachmentRoom, filesOf, NO_ATTACHMENTS } from '../drafts/attachments';
+import type { Attachment, DraftAttachment } from '../drafts/attachments';
+import { holdsAttachment, joinDrafts, pastedIn } from '../drafts/drafts';
 import { useChatStore } from '../screen/store';
 import type { ChatStore } from '../screen/store';
-import { attachmentRoom, filesOf, NO_ATTACHMENTS } from './attachments';
-import type { Attachment, DraftAttachment } from './attachments';
 import { isFile, namedPaths } from './pasted-paths';
 import { readClipboard, readImage } from './read-image';
 

@@ -8,10 +8,10 @@ import { addLine, changeLine, linesProblem } from '@visor/shared/workflow/split-
 import { useModelNames } from '../agents/useAgentModel';
 import type { ConversationActions } from '../backend/actions';
 import { useProjects } from '../backend/live';
-import { GONE_EDITOR } from '../conversation/editor';
-import type { Editor } from '../conversation/editor';
 import { useProposalDraft } from '../dock/useProposalDraft';
 import { useChat } from '../screen/store';
+import { GONE_EDITOR } from '../window/editor';
+import type { Editor } from '../window/editor';
 import { partFrom, partPlan } from './part-plan';
 import { useLinked } from './useInstances';
 import { useLineReadiness } from './useLineReadiness';

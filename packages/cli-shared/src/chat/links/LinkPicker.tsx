@@ -1,6 +1,6 @@
-import { Picker } from '../palette/Picker';
+import { useBrowse } from '../backend/useBrowse';
+import { Picker } from '../pickers/Picker';
 import type { MessageLink } from './message-links';
-import { useBrowse } from './useBrowse';
 
 export const LinkPicker = ({ links }: { links: readonly MessageLink[] }) => {
   const browse = useBrowse();

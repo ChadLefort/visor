@@ -3,7 +3,7 @@ import { suggestedReplies } from '@visor/shared/composer/suggested-replies';
 import { useState } from 'react';
 
 import type { ConversationActions } from '../backend/actions';
-import { useRun } from '../conversation/useRun';
+import { useRun } from '../backend/useRun';
 
 export type Offer = NonNullable<ReturnType<typeof useOffer>>;
 

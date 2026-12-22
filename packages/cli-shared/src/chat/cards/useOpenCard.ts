@@ -5,8 +5,8 @@ import { keyPage } from '@visor/shared/navigation/web-shell';
 import { useRef } from 'react';
 
 import { conversationActions } from '../backend/actions';
-import { useRun } from '../conversation/useRun';
-import { useBrowse } from '../links/useBrowse';
+import { useBrowse } from '../backend/useBrowse';
+import { useRun } from '../backend/useRun';
 import { useLinked } from '../runs/useInstances';
 import { useOpenThere } from '../runs/useOpenThere';
 import { useChatStore } from '../screen/store';

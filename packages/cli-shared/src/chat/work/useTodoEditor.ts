@@ -4,13 +4,13 @@ import type { TodoDraft } from '@visor/shared/todos/todo-draft';
 import type { Todo } from '@visor/shared/todos/todo-list';
 
 import { useTodos } from '../backend/live';
-import { GONE_EDITOR } from '../conversation/editor';
-import type { Editor } from '../conversation/editor';
-import { splitTitle } from '../conversation/titled-text';
-import { typedDateTime } from '../conversation/typed-time';
-import { joinDrafts } from '../screen/drafts';
+import { joinDrafts } from '../drafts/drafts';
+import { typedDateTime } from '../planning/typed-time';
 import { draftKeyOf, useChatStore } from '../screen/store';
 import type { Editing } from '../screen/store';
+import { GONE_EDITOR } from '../window/editor';
+import type { Editor } from '../window/editor';
+import { splitTitle } from '../window/titled-text';
 import { useTodoWrites } from './useTodoWrites';
 
 const MORNING = 'T09:00';

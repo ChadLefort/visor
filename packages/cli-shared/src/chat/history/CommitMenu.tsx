@@ -6,11 +6,11 @@ import { pillDrops } from '@visor/shared/git/graph-drops';
 import { branchAt, commitOffers, pillOffers } from '@visor/shared/git/graph-offers';
 import { useState } from 'react';
 
+import { compareCommit } from '../git/commit-moves';
 import type { Git } from '../git/useGit';
-import { Picker } from '../palette/Picker';
-import type { PickerItem } from '../palette/Picker';
+import { Picker } from '../pickers/Picker';
+import type { PickerItem } from '../pickers/Picker';
 import { useChat, useChatStore } from '../screen/store';
-import { compareCommit } from './commit-moves';
 import { placeOffers } from './place-offers';
 import { useCommits } from './useCommits';
 

@@ -7,8 +7,8 @@ import { stageNameOf } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { ConversationTodo } from '@visor/shared/todos/todos';
 
+import type { ChatLayout } from '../screen/layout';
 import { useChat } from '../screen/store';
-import type { ChatLayout } from '../window/layout';
 import { CHECKLIST, dockOpens, dockPlace, nextButton } from './dock-list';
 import type { DockButton as Button, DockContents } from './dock-list';
 import { DockListView } from './DockListView';

@@ -12,7 +12,7 @@ import { localTimeZone } from '@visor/shared/time/time-zone';
 
 import { writeDismissals } from '../backend/actions';
 import { useDashboardPart } from '../backend/live';
-import { useRun } from '../conversation/useRun';
+import { useRun } from '../backend/useRun';
 
 export const useDismissals = () => {
   const { chats } = useApp();

@@ -1,7 +1,7 @@
 import type { CliColor } from '@visor/cli-shared/theme/colors';
 
 import type { ChatState } from '../screen/store';
-import type { Hint } from '../window/Hints';
+import type { Hint } from './Hints';
 
 export type Move = { key: string; label: string; run: () => void };
 

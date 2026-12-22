@@ -2,9 +2,9 @@ import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 
 import { Composer } from '../composer/Composer';
+import type { ChatLayout } from '../screen/layout';
 import { draftKeyOf, useChat, useChatStore } from '../screen/store';
-import type { ChatLayout } from '../window/layout';
-import type { Editor } from './editor';
+import type { Editor } from '../window/editor';
 import { LockedEditor } from './LockedEditor';
 
 const NOTHING = { commands: [] };

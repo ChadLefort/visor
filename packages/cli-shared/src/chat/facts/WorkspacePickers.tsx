@@ -8,11 +8,11 @@ import { repositoryName } from '@visor/shared/projects/project-groups';
 import { OWN_VM } from '@visor/shared/vms/runs-in';
 
 import type { ConversationActions } from '../backend/actions';
-import { Picker } from '../palette/Picker';
-import { ProjectPicker } from '../palette/ProjectPicker';
-import { RuntimePicker } from '../palette/RuntimePicker';
+import { Picker } from '../pickers/Picker';
+import { ProjectPicker } from '../pickers/ProjectPicker';
+import { RuntimePicker } from '../pickers/RuntimePicker';
 import { useChat } from '../screen/store';
-import { useVmsHolding } from '../start/useVmsHolding';
+import { useVmsHolding } from './useVmsHolding';
 
 type VmPickerProps = { ticket: Ticket; onPick: (vm?: string) => void; onLeave: () => void };
 

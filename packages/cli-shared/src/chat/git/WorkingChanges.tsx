@@ -6,12 +6,12 @@ import { DEFAULT_SCOPE } from '@visor/shared/git/diff-scopes';
 import { CHANGE_LETTERS } from '@visor/shared/git/git';
 import type { GitFileChange, GitStatus } from '@visor/shared/git/git';
 
-import { FileName } from '../details/FileName';
-import { PanelList } from '../details/PanelList';
-import type { PanelRow } from '../details/PanelList';
 import { useChatStore } from '../screen/store';
+import { PanelList } from '../window/PanelList';
+import type { PanelRow } from '../window/PanelList';
 import { cleanNote, filesOn } from './changed-files';
 import type { ChangedFile } from './changed-files';
+import { FileName } from './FileName';
 import { panelMoves, stageAll, toggleStaged } from './git-moves';
 import type { Git } from './useGit';
 

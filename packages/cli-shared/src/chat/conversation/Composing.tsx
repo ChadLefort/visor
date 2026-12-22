@@ -5,11 +5,11 @@ import { conversationDirectory } from '@visor/shared/code/file-mentions';
 
 import type { ConversationActions } from '../backend/actions';
 import { Composer } from '../composer/Composer';
+import type { ChatLayout } from '../screen/layout';
 import { draftKeyOf, useChat, useChatStore } from '../screen/store';
 import { SuggestedReplies } from '../suggestions/SuggestedReplies';
 import { useMentionSources } from '../suggestions/useMentionSources';
 import { useOffer } from '../suggestions/useOffer';
-import type { ChatLayout } from '../window/layout';
 import { Asking } from './Asking';
 import type { ConversationView } from './conversation-view';
 import { stopAction } from './interrupt';

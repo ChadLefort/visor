@@ -2,8 +2,8 @@ import type { Ticket } from '@visor/shared/chats/ticket';
 import { GIT_ROUTES } from '@visor/shared/git/git';
 import gitFixtures from '@visor/shared/git/git.fixtures.json';
 
+import { openChat } from '../app/chat-driver.fixture';
 import { chatTicket, conversationFixture, dashboardFixture } from '../backend/conversation.fixture';
-import { openChat } from '../screen/chat-driver.fixture';
 
 const PATCH = [
   'diff --git a/src/login.ts b/src/login.ts',

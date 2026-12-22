@@ -5,9 +5,9 @@ import type { GitAction, GitStatus } from '@visor/shared/git/git';
 import { useEffect, useRef, useState } from 'react';
 
 import { gitActions } from '../backend/actions';
-import type { Editor } from '../conversation/editor';
 import { draftKeyOf, useChatStore } from '../screen/store';
 import type { ChatStore } from '../screen/store';
+import type { Editor } from '../window/editor';
 
 const commitDraft = (key: string) => draftKeyOf({ key, editing: { what: 'commit' } });
 

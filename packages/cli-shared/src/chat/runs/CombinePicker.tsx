@@ -5,8 +5,8 @@ import type { Run } from '@visor/shared/workflow/orchestration';
 import { useState } from 'react';
 
 import type { ConversationActions } from '../backend/actions';
-import { useRun } from '../conversation/useRun';
-import { Picker } from '../palette/Picker';
+import { useRun } from '../backend/useRun';
+import { Picker } from '../pickers/Picker';
 import { useChat } from '../screen/store';
 import { StopPicker } from './StopPicker';
 import { useRunWorkflows } from './useRunWorkflows';

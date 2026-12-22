@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 
 import { BulkActions } from '../bulk-actions/BulkActions';
 import { usePicked } from '../bulk-actions/usePicked';
-import { Picker } from '../palette/Picker';
+import { Picker } from '../pickers/Picker';
 import { useChat } from '../screen/store';
 import type { ChatPage, Overlay } from '../screen/store';
 import type { ChatGroup } from '../sidebar/chat-groups';

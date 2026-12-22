@@ -11,9 +11,9 @@ import type { DirectorySuggestion } from '@visor/shared/projects/directories';
 import { useState } from 'react';
 import * as z from 'zod/mini';
 
+import { useRun } from '../backend/useRun';
 import { useAnsweredTerm, useSearch } from '../backend/useSearch';
-import { useRun } from '../conversation/useRun';
-import { Picker } from '../palette/Picker';
+import { Picker } from '../pickers/Picker';
 
 const { first, wait, hint } = DIRECTORY_SEARCH;
 

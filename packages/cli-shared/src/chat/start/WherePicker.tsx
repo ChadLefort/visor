@@ -10,13 +10,13 @@ import { runsInLabel } from '@visor/shared/vms/runs-in';
 import { useState } from 'react';
 
 import { useProjects } from '../backend/live';
+import type { Where } from '../drafts/setup';
 import { useMyPulls } from '../link-picker/useLinkSearch';
-import { Picker } from '../palette/Picker';
-import type { PickerItem } from '../palette/Picker';
+import { Picker } from '../pickers/Picker';
+import type { PickerItem } from '../pickers/Picker';
 import { useChat } from '../screen/store';
+import type { ChatPlace } from '../sidebar/place';
 import { DirectoryPicker } from './DirectoryPicker';
-import type { ChatPlace } from './place';
-import type { Where } from './setup';
 import type { NewChat } from './useNewChat';
 import { useWorktrees } from './useWorktrees';
 import { isHere, whereHere } from './where';

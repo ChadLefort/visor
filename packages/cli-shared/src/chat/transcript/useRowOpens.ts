@@ -3,10 +3,10 @@ import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { RefObject } from 'react';
 
 import { useOpenCard } from '../cards/useOpenCard';
+import { joinDrafts } from '../drafts/drafts';
 import { useOpenAttachment } from '../images/useOpenAttachment';
 import type { Move } from '../keys/moves';
 import { useOpenRun } from '../runs/useOpenRun';
-import { joinDrafts } from '../screen/drafts';
 import { useChatStore } from '../screen/store';
 import { reportedBy } from './MessageRow';
 import { messageOpens } from './transcript-rows';

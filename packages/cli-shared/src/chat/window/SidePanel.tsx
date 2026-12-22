@@ -1,7 +1,7 @@
 import { useHex } from '@visor/cli-shared/theme/colors';
 import type { ReactNode } from 'react';
 
-import type { PanelPlace } from './layout';
+import type { PanelPlace } from '../screen/layout';
 
 type SidePanelProps = {
   side: 'left' | 'right';

@@ -10,7 +10,7 @@ import type { LinkOffer } from '@visor/shared/link-picker/offer';
 import { dueLabel } from '@visor/shared/todos/todo-dates';
 import { useState } from 'react';
 
-import { Picker } from '../palette/Picker';
+import { Picker } from '../pickers/Picker';
 import { eventTime } from '../planning/event-time';
 import { choiceName } from './choice-name';
 import { useLinkSearch } from './useLinkSearch';

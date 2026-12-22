@@ -9,7 +9,7 @@ import { snoozeTimeLabel } from '@visor/shared/notifications/snooze-options';
 import { snoozeChat } from '../backend/actions';
 import { RemovePicker } from '../chat-actions/RemovePicker';
 import { SnoozePicker } from '../chat-actions/SnoozeChat';
-import { Picker } from '../palette/Picker';
+import { Picker } from '../pickers/Picker';
 import { useChat } from '../screen/store';
 import { useBulkActions } from './useBulkActions';
 import { useBulkRemoval } from './useBulkRemoval';

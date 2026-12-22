@@ -3,14 +3,14 @@ import { useHex } from '@visor/cli-shared/theme/colors';
 import { AGENT_NOTE, operationWords } from '@visor/shared/git/action-words';
 import { DEFAULT_SCOPE, scopeLabels } from '@visor/shared/git/diff-scopes';
 
+import { FileName } from '../git/FileName';
 import { operationMoves, panelMoves } from '../git/git-moves';
 import type { Git } from '../git/useGit';
 import { WorkingChanges } from '../git/WorkingChanges';
+import { Hints } from '../keys/Hints';
 import { useChat, useChatStore } from '../screen/store';
-import { Hints } from '../window/Hints';
-import { FileName } from './FileName';
+import { PanelList } from '../window/PanelList';
 import { FileStats } from './FileStats';
-import { PanelList } from './PanelList';
 import { useWorkspaceDiff } from './workspace-diff';
 
 type ChangesProps = { chat: string; turn: string; width: number; git: Git };

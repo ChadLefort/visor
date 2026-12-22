@@ -4,13 +4,14 @@ import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
 import type { RefObject } from 'react';
 import { useState } from 'react';
 
-import { useRun } from '../conversation/useRun';
-import { attachmentKind, attachmentProblem } from '../images/attachments';
+import { useRun } from '../backend/useRun';
+import { attachmentKind, attachmentProblem } from '../drafts/attachments';
+import { attachmentsWith, pastedIn } from '../drafts/drafts';
+import { isShell } from '../drafts/shell-mode';
 import { useAttachments } from '../images/useAttachments';
 import { keyName } from '../keys/key-name';
 import { usePaneMoves } from '../keys/keys';
 import type { PaneMove } from '../keys/moves';
-import { attachmentsWith, pastedIn } from '../screen/drafts';
 import { useChat, useChatStore } from '../screen/store';
 import type { ChatState } from '../screen/store';
 import type { SuggestionSources } from '../suggestions/suggestions';
@@ -18,7 +19,6 @@ import type { Offer } from '../suggestions/useOffer';
 import { useSuggestMenu } from '../suggestions/useSuggestMenu';
 import { cursorIndex, formatDraft, placeDraft } from './draft-edits';
 import type { DraftEdit } from './draft-edits';
-import { isShell } from './shell-mode';
 import { TOO_LONG } from './usePaste';
 import { createVimKeys } from './vim-keys';
 

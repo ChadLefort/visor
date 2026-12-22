@@ -4,7 +4,7 @@ import { agentTone } from '@visor/shared/agents/agent-tones';
 import type { MentionItem } from '@visor/shared/composer/mention-options';
 
 import { agentName, toneColor } from '../agents/agent-look';
-import { modelMark } from '../composer/conversation-parts';
+import { modelMark } from '../status-line/conversation-parts';
 
 type MentionLook = { name: string; icon: string; color: string };
 

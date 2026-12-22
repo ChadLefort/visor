@@ -3,10 +3,10 @@ import { useApp } from '@visor/cli-shared/app/context';
 import { ARCHIVED_MAX } from '@visor/shared/chats/archive';
 
 import { answerQuery } from '../backend/useRead';
+import { Picker } from '../pickers/Picker';
 import { useChat } from '../screen/store';
 import { ChatMark } from '../sidebar/ChatMark';
 import { archivedAnswer } from './archived';
-import { Picker } from './Picker';
 
 export const ArchivedChats = () => {
   const { chats } = useApp();

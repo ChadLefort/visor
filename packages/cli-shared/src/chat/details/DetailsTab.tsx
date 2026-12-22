@@ -17,7 +17,7 @@ import {
 } from '../facts/useTicketRows';
 import { useWorkspaceRows } from '../facts/useWorkspaceRows';
 import { useChat } from '../screen/store';
-import { PanelList } from './PanelList';
+import { PanelList } from '../window/PanelList';
 
 export const DetailsTab = ({ snapshot }: { snapshot: ConversationSnapshot }) => {
   const folds = useChat((state) => state.folds);

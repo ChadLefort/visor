@@ -14,7 +14,7 @@ import { modelReference } from '@visor/shared/models/model-options';
 
 import { useModelNames } from '../agents/useAgentModel';
 import type { ConversationActions } from '../backend/actions';
-import { useRun } from '../conversation/useRun';
+import { useRun } from '../backend/useRun';
 import type { DockCell, DockList, DockRow } from '../dock/dock-list';
 import { OPENS } from '../dock/dock-list';
 import type { Move } from '../keys/moves';

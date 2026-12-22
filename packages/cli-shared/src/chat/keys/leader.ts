@@ -1,9 +1,9 @@
 import { icons } from '@visor/cli-shared/theme/icons';
 
+import type { ChatLayout } from '../screen/layout';
+import { parentChat } from '../screen/parent-chat';
 import { draftKeyOf } from '../screen/store';
 import type { ChatStore } from '../screen/store';
-import { parentChat } from '../side-chat/parent-chat';
-import type { ChatLayout } from '../window/layout';
 import type { Command } from './moves';
 
 type LeaderOptions = {

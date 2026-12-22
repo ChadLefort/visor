@@ -3,7 +3,7 @@ import type { Ticket } from '@visor/shared/chats/ticket';
 import { ticketCopies } from '@visor/shared/chats/ticket-copies';
 
 import { useExternalLinks } from '../links/useWorkState';
-import { Picker } from '../palette/Picker';
+import { Picker } from '../pickers/Picker';
 
 type CopyTicketProps = { ticket: Ticket; onLeave: () => void };
 

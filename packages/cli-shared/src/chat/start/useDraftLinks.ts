@@ -2,9 +2,9 @@ import { requestLinks, withLink, withoutLink, worktreePull } from '@visor/shared
 import { parsePullUrl } from '@visor/shared/github/github';
 import type { LinkChoice } from '@visor/shared/link-picker/link-choice';
 
+import { linksOf } from '../drafts/setup';
 import { useMyPulls } from '../link-picker/useLinkSearch';
 import { useChat } from '../screen/store';
-import { linksOf } from './setup';
 
 const pullChoice = (url: string): LinkChoice => ({
   kind: 'pull',

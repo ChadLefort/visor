@@ -1,8 +1,8 @@
 import type { KeyEvent } from '@opentui/core';
 import { useKeyboard } from '@opentui/react';
 
+import type { ChatLayout } from '../screen/layout';
 import { useChatStore } from '../screen/store';
-import type { ChatLayout } from '../window/layout';
 import { keyName } from './key-name';
 import { useKeyOwners } from './keys';
 import { toggleDetails, toggleSidebar } from './leader';

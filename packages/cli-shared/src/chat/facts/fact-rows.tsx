@@ -3,8 +3,8 @@ import { useHex } from '@visor/cli-shared/theme/colors';
 import type { CliColor } from '@visor/cli-shared/theme/colors';
 import type { ReactNode } from 'react';
 
-import type { PanelRow } from '../details/PanelList';
 import type { ChatState } from '../screen/store';
+import type { PanelRow } from '../window/PanelList';
 
 const LABEL_WIDTH = 13;
 

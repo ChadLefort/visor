@@ -11,10 +11,10 @@ import type { TodoDraft } from '@visor/shared/todos/todo-draft';
 import type { Todo, TodoStart } from '@visor/shared/todos/todo-list';
 
 import { LinkSearch } from '../link-picker/LinkSearch';
-import { ModelChoicePicker } from '../palette/ModelChoicePicker';
-import { Picker } from '../palette/Picker';
-import { ProjectPicker } from '../palette/ProjectPicker';
-import { WorkflowPicker } from '../palette/WorkflowPicker';
+import { ModelChoicePicker } from '../pickers/ModelChoicePicker';
+import { Picker } from '../pickers/Picker';
+import { ProjectPicker } from '../pickers/ProjectPicker';
+import { WorkflowPicker } from '../pickers/WorkflowPicker';
 import { PlaceList } from '../runs/PlaceList';
 import { useInstances } from '../runs/useInstances';
 import { useRunWorkflows } from '../runs/useRunWorkflows';

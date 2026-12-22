@@ -1,10 +1,10 @@
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 
+import type { Hint } from '../keys/Hints';
 import { hintsOf, leaderMove, writeMove } from '../keys/moves';
 import type { ChatState } from '../screen/store';
-import type { Hint } from '../window/Hints';
+import type { Editor } from '../window/editor';
 import { stashHint } from '../window/stash-hint';
-import type { Editor } from './editor';
 import { interruptMove } from './interrupt';
 import type { InterruptOptions } from './interrupt';
 

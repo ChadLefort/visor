@@ -11,12 +11,12 @@ import { GENERAL_SCOPE } from '@visor/shared/tasks/scopes';
 import { displayTime } from '@visor/shared/time/display-time';
 import type { ConversationTodo } from '@visor/shared/todos/todos';
 
-import type { PanelRow } from '../details/PanelList';
+import { useBrowse } from '../backend/useBrowse';
 import { inTodoOrder, TODO_MARKS } from '../dock/todo-marks';
 import { pullPage } from '../links/pages';
-import { useBrowse } from '../links/useBrowse';
 import { useChat } from '../screen/store';
-import { StepMark } from '../window/ChatHeader';
+import type { PanelRow } from '../window/PanelList';
+import { StepMark } from './ChatHeader';
 import { Aside, Entry, fact } from './fact-rows';
 import { checklistTarget, DESCRIPTION, ORIGINAL, resultTarget } from './readable';
 

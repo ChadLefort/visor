@@ -3,9 +3,9 @@ import { afterEach, expect, test } from 'bun:test';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { todo } from '@visor/shared/todos/todo.fixture';
 
+import { openChat } from '../app/chat-driver.fixture';
 import { chatTicket, conversationFixture, dashboardFixture } from '../backend/conversation.fixture';
 import { event, eventPath, EVENTS } from '../planning/event.fixture';
-import { openChat } from '../screen/chat-driver.fixture';
 
 let chat: Awaited<ReturnType<typeof openChat>> | undefined;
 

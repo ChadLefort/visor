@@ -1,8 +1,8 @@
 import { useRenderer } from '@opentui/react';
 
 import { useChatStore } from '../screen/store';
+import { quotable } from '../transcript/quotable';
 import type { TranscriptRow } from '../transcript/transcript-rows';
-import { quotable } from './quotable';
 
 export const useQuote = () => {
   const renderer = useRenderer();

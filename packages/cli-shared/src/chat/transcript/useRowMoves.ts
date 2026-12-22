@@ -1,8 +1,8 @@
 import { useRetryHandOff } from '../cards/useOpenCard';
 import type { PaneMove } from '../keys/moves';
-import { quotable } from '../quote/quotable';
 import { useQuote } from '../quote/useQuote';
 import { useChatStore } from '../screen/store';
+import { quotable } from './quotable';
 import { foldsForAll } from './transcript-rows';
 import type { TranscriptRow } from './transcript-rows';
 import { useFix, useRowOpens } from './useRowOpens';

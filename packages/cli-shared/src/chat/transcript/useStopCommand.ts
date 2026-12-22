@@ -1,7 +1,7 @@
 import { useApp } from '@visor/cli-shared/app/context';
 
 import { conversationActions } from '../backend/actions';
-import { useRun } from '../conversation/useRun';
+import { useRun } from '../backend/useRun';
 import type { Move } from '../keys/moves';
 import { useChatStore } from '../screen/store';
 import { runningCommand } from './transcript-rows';

@@ -5,7 +5,7 @@ import { useState } from 'react';
 
 import type { ConversationActions } from '../backend/actions';
 import { QuestionPicker } from '../composer/QuestionPicker';
-import { answerKey } from '../screen/drafts';
+import { answerKey } from '../drafts/drafts';
 import { hasDraft } from '../screen/outgoing';
 import { useChat, useChatStore } from '../screen/store';
 

@@ -3,9 +3,9 @@ import { MAX_CHAT_TITLE, RENAME_CHAT_ERROR } from '@visor/shared/chats/chats';
 import type { Ticket } from '@visor/shared/chats/ticket';
 
 import type { ConversationActions } from '../backend/actions';
-import type { Editor } from '../conversation/editor';
-import { useRun } from '../conversation/useRun';
+import { useRun } from '../backend/useRun';
 import { draftKeyOf, useChatStore } from '../screen/store';
+import type { Editor } from '../window/editor';
 
 export const useTitleEditor = (
   { key, summary }: Ticket,

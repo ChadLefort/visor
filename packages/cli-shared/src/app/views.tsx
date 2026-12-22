@@ -18,8 +18,8 @@ import { ThemePicker } from '@visor/cli-shared/views/theme/ThemePicker';
 import { WorktreeCreate } from '@visor/cli-shared/views/worktrees/create/WorktreeCreate';
 import { WorktreeRemove } from '@visor/cli-shared/views/worktrees/remove/WorktreeRemove';
 
+import { ChatView } from '../chat/app/ChatView';
 import { ChatMenu } from '../chat/menu/ChatMenu';
-import { ChatView } from '../chat/screen/ChatView';
 import { Home } from '../views/home/Home';
 import type { ViewTable } from './definition';
 

@@ -9,9 +9,9 @@ import type { MessageImage } from '@visor/shared/images/attachments';
 
 import { uploadPath } from '../backend/actions';
 import type { ChatBackend } from '../backend/client';
-import { useRun } from '../conversation/useRun';
-import { useBrowse } from '../links/useBrowse';
-import type { ShownAttachment } from './attachments';
+import { useBrowse } from '../backend/useBrowse';
+import { useRun } from '../backend/useRun';
+import type { ShownAttachment } from '../drafts/attachments';
 
 const openImage = async (chats: ChatBackend, image: MessageImage, index: number) => {
   const bytes = isImageReference(image)

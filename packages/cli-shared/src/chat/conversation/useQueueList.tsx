@@ -3,9 +3,9 @@ import { icons } from '@visor/cli-shared/theme/icons';
 import type { PendingMessage } from '@visor/shared/chats/transcript';
 
 import type { ConversationActions } from '../backend/actions';
+import { useRun } from '../backend/useRun';
 import type { DockList, DockRow } from '../dock/dock-list';
-import { imageCount } from '../images/attachments';
-import { useRun } from './useRun';
+import { imageCount } from '../drafts/attachments';
 import { useTakeBack } from './useTakeBack';
 
 const SAYS_WHEN = 80;

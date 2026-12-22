@@ -3,7 +3,7 @@ import { stripVTControlCharacters } from 'node:util';
 import { actionVerb, AGENT_ASK, previewLists, undoNote } from '@visor/shared/git/action-words';
 import type { GitActionRequest, GitPreview } from '@visor/shared/git/git';
 
-import type { NoteLine } from '../palette/PickerNote';
+import type { NoteLine } from '../pickers/PickerNote';
 import type { Asking } from './useAsking';
 
 const previewLines = (preview: GitPreview): NoteLine[] => {

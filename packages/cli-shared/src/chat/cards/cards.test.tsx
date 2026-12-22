@@ -3,8 +3,8 @@ import { afterEach, expect, test } from 'bun:test';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 
+import { openChat } from '../app/chat-driver.fixture';
 import { chatTicket, conversationFixture } from '../backend/conversation.fixture';
-import { openChat } from '../screen/chat-driver.fixture';
 
 let chat: Awaited<ReturnType<typeof openChat>> | undefined;
 

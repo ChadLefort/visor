@@ -4,8 +4,8 @@ import { join } from 'node:path';
 
 import { sharedStatePath } from '@visor/cli-shared/cli/state';
 
+import { openChat } from '../app/chat-driver.fixture';
 import { conversationFixture } from '../backend/conversation.fixture';
-import { openChat } from './chat-driver.fixture';
 
 const FOLDER = sharedStatePath('chat-drafts');
 

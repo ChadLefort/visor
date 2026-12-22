@@ -9,9 +9,9 @@ import { Fragment } from 'react';
 import type { ReactNode, Ref } from 'react';
 
 import { Code } from '../code/Code';
+import { Prose } from '../code/Prose';
 import { TerminalOutput } from '../code/TerminalOutput';
 import { useCodeColors } from '../code/useCodeColors';
-import { Prose } from '../transcript/Prose';
 
 const LINES_SHOWN = 40;
 const CHARACTERS_SHOWN = 8000;

@@ -16,7 +16,7 @@ import { withConversations } from '@visor/shared/home/dashboard';
 
 import { changeComment } from '../backend/actions';
 import { useDashboardCache } from '../backend/live';
-import { useRun } from '../conversation/useRun';
+import { useRun } from '../backend/useRun';
 import type { Move } from '../keys/moves';
 import { useChatStore } from '../screen/store';
 import type { ChatStore } from '../screen/store';

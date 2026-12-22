@@ -1,7 +1,7 @@
 import { afterEach, test } from 'bun:test';
 
+import { openChat } from '../app/chat-driver.fixture';
 import { conversationFixture } from '../backend/conversation.fixture';
-import { openChat } from '../screen/chat-driver.fixture';
 
 let chat: Awaited<ReturnType<typeof openChat>> | undefined;
 

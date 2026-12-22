@@ -3,9 +3,9 @@ import { chatOffer } from '@visor/shared/link-picker/offer';
 
 import { useTodos } from '../backend/live';
 import { LinkSearch } from '../link-picker/LinkSearch';
-import { AgentPickers } from '../palette/AgentPickers';
+import { AgentPickers } from '../pickers/AgentPickers';
 import { useChat } from '../screen/store';
-import type { ChatPlace } from './place';
+import type { ChatPlace } from '../sidebar/place';
 import type { NewChat } from './useNewChat';
 import { WherePicker } from './WherePicker';
 

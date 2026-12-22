@@ -5,7 +5,7 @@ import { useRef } from 'react';
 
 import { keyName } from '../keys/key-name';
 import { usePaneKeys } from '../keys/keys';
-import { Popup } from '../palette/Popup';
+import { Popup } from '../pickers/Popup';
 import { useChat } from '../screen/store';
 import type { TranscriptRow, TranscriptSource } from '../transcript/transcript-rows';
 import { scrollKeys } from '../window/scroll-keys';

@@ -12,10 +12,10 @@ import * as z from 'zod/mini';
 import { useSearch } from '../backend/useSearch';
 import { useViewShown } from '../backend/useViewShown';
 import { useOpenTarget } from '../links/useOpenTarget';
+import type { PickerItem } from '../pickers/Picker';
 import { useChat } from '../screen/store';
 import { ChatMark } from '../sidebar/ChatMark';
 import { archivedAnswer } from './archived';
-import type { PickerItem } from './Picker';
 
 const IssuesSchema = z.array(JiraIssueSchema);
 const PullsSchema = z.array(GithubPullSchema);

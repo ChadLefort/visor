@@ -7,8 +7,8 @@ import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
 import { withFiles } from '@visor/shared/composer/uploads';
 
+import { openChat } from '../app/chat-driver.fixture';
 import { chatTicket, conversationFixture } from '../backend/conversation.fixture';
-import { openChat } from '../screen/chat-driver.fixture';
 
 const ID = 'a'.repeat(32);
 const NOTES = { id: ID, name: 'notes.txt', size: 5, path: `/visor/uploads/${ID}/notes.txt` };

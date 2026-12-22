@@ -5,8 +5,8 @@ import { delimiter, join } from 'node:path';
 
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 
+import { openChat } from '../app/chat-driver.fixture';
 import { chatTicket, conversationFixture } from '../backend/conversation.fixture';
-import { openChat } from '../screen/chat-driver.fixture';
 import { readImage } from './read-image';
 
 const DATA =

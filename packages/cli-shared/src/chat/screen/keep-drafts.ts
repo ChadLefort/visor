@@ -6,13 +6,13 @@ import { FileMentionSchema } from '@visor/shared/code/file-mentions';
 import { SentCommentSchema } from '@visor/shared/comment-threads/sent-comments';
 import * as z from 'zod/mini';
 
-import { AttachedSchema } from '../attached/attached';
-import { AttachmentSchema, readyOf } from '../images/attachments';
-import { ParentChatSchema } from '../side-chat/asides';
-import { bringSetup, isWritten } from '../start/bring-setup';
-import { SetupSchema } from '../start/setup';
-import type { Setup } from '../start/setup';
-import type { Drafts } from './drafts';
+import { ParentChatSchema } from '../drafts/asides';
+import { AttachedSchema } from '../drafts/attached';
+import { AttachmentSchema, readyOf } from '../drafts/attachments';
+import type { Drafts } from '../drafts/drafts';
+import { SetupSchema } from '../drafts/setup';
+import type { Setup } from '../drafts/setup';
+import { bringSetup, isWritten } from './bring-setup';
 import type { ChatState, ChatStore } from './store';
 
 const FOLDER = 'chat-drafts';

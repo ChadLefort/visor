@@ -2,8 +2,8 @@ import { afterEach, expect, test } from 'bun:test';
 
 import type { Message } from '@visor/shared/chats/transcript';
 
+import { openChat } from '../app/chat-driver.fixture';
 import { conversationFixture } from '../backend/conversation.fixture';
-import { openChat } from '../screen/chat-driver.fixture';
 
 let chat: Awaited<ReturnType<typeof openChat>> | undefined;
 

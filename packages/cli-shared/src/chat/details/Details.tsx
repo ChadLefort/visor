@@ -8,9 +8,9 @@ import type { Git } from '../git/useGit';
 import { HistoryTab } from '../history/HistoryTab';
 import { DETAIL_TABS, useChat } from '../screen/store';
 import type { DetailTab } from '../screen/store';
+import { PanelList } from '../window/PanelList';
 import { ChangesTab } from './ChangesTab';
 import { DetailsTab } from './DetailsTab';
-import { PanelList } from './PanelList';
 
 const TAB_LABELS: Record<DetailTab, string> = {
   details: 'Details',

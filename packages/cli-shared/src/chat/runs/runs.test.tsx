@@ -4,8 +4,8 @@ import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import type { Run, SplitLine } from '@visor/shared/workflow/orchestration';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 
+import { openChat } from '../app/chat-driver.fixture';
 import { chatTicket, conversationFixture } from '../backend/conversation.fixture';
-import { openChat } from '../screen/chat-driver.fixture';
 
 let chat: Awaited<ReturnType<typeof openChat>> | undefined;
 

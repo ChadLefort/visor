@@ -13,7 +13,7 @@ import { statusLine } from '@visor/shared/needs-you/needs-you-words';
 import { useLiveDashboard } from '../backend/live';
 import { chatGroups, groupChats } from '../sidebar/chat-groups';
 import { ChatMark } from '../sidebar/ChatMark';
-import { useChatPlace } from '../start/place';
+import { useChatPlace } from '../sidebar/place';
 
 const NEW_CHAT = 'new-chat';
 const MENU_CHROME = 7;

@@ -8,8 +8,8 @@ import { CLAUDE_ARTIFACT_HOST } from '@visor/shared/chats/artifacts';
 import { couldNotStartOn, startedOn } from '@visor/shared/chats/hand-offs';
 import type { HandOff } from '@visor/shared/chats/hand-offs';
 
+import { Prose } from '../code/Prose';
 import { useLinked } from '../runs/useInstances';
-import { Prose } from '../transcript/Prose';
 import { cardOpens } from './cards';
 import type { Card } from './cards';
 import { useRetryHandOff } from './useOpenCard';

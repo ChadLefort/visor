@@ -2,10 +2,10 @@ import type { SplitLine } from '@visor/shared/workflow/orchestration';
 import { canRemoveLine, changeLine, removeLine } from '@visor/shared/workflow/split-lines';
 import { useState } from 'react';
 
-import { ModelChoicePicker } from '../palette/ModelChoicePicker';
-import { Picker } from '../palette/Picker';
-import { ProjectPicker } from '../palette/ProjectPicker';
-import { WorkflowPicker } from '../palette/WorkflowPicker';
+import { ModelChoicePicker } from '../pickers/ModelChoicePicker';
+import { Picker } from '../pickers/Picker';
+import { ProjectPicker } from '../pickers/ProjectPicker';
+import { WorkflowPicker } from '../pickers/WorkflowPicker';
 import { useChat } from '../screen/store';
 import { partText } from './part-plan';
 import { PlacePicker } from './PlacePicker';

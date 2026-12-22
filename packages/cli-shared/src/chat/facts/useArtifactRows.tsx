@@ -3,8 +3,8 @@ import { icons } from '@visor/cli-shared/theme/icons';
 import { artifactNote, artifactPath, CLAUDE_ARTIFACT_HOST } from '@visor/shared/chats/artifacts';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 
-import type { PanelRow } from '../details/PanelList';
-import { useBrowse } from '../links/useBrowse';
+import { useBrowse } from '../backend/useBrowse';
+import type { PanelRow } from '../window/PanelList';
 import { Entry } from './fact-rows';
 
 export const useArtifactRows = ({

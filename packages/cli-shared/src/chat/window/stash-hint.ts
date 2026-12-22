@@ -1,6 +1,6 @@
+import type { Hint } from '../keys/Hints';
 import { draftKeyOf } from '../screen/store';
 import type { ChatState } from '../screen/store';
-import type { Hint } from './Hints';
 
 export const stashHint = (state: ChatState): Hint[] => {
   const draftKey = draftKeyOf(state);

@@ -5,8 +5,8 @@ import type { Dashboard } from '@visor/shared/home/dashboard';
 import { generalTicket, task } from '@visor/shared/home/dashboard.fixture';
 import { snoozeTimeLabel } from '@visor/shared/notifications/snooze-options';
 
+import { openChat } from '../app/chat-driver.fixture';
 import { chatTicket, conversationFixture, dashboardFixture } from '../backend/conversation.fixture';
-import { openChat } from '../screen/chat-driver.fixture';
 
 let chat: Awaited<ReturnType<typeof openChat>> | undefined;
 

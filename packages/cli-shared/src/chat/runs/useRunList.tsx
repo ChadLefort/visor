@@ -8,7 +8,7 @@ import { canStopRun, runStatus, withAddRun } from '@visor/shared/workflow/runs';
 import { useModelNames } from '../agents/useAgentModel';
 import type { ConversationActions } from '../backend/actions';
 import { useProjects } from '../backend/live';
-import { useRun } from '../conversation/useRun';
+import { useRun } from '../backend/useRun';
 import type { DockList, DockRow } from '../dock/dock-list';
 import type { Move, PaneMove } from '../keys/moves';
 import { useChatStore } from '../screen/store';

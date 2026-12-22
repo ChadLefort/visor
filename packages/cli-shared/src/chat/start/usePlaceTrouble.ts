@@ -1,7 +1,7 @@
 import { runsInLabel } from '@visor/shared/vms/runs-in';
 
 import { useDashboardPart } from '../backend/live';
-import type { Setup } from './setup';
+import type { Setup } from '../drafts/setup';
 import { useWorktrees } from './useWorktrees';
 
 const CHOOSE = 'Choose where this chat runs.';

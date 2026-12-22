@@ -6,7 +6,7 @@ import { linksOf, ticketPulls } from '@visor/shared/home/dashboard';
 import type { LinkChoice } from '@visor/shared/link-picker/link-choice';
 
 import { conversationActions } from '../backend/actions';
-import { useRun } from '../conversation/useRun';
+import { useRun } from '../backend/useRun';
 import { useLinkEvent, usePlanning } from '../planning/usePlanning';
 import { useLinkTodoChat } from '../work/useLinkTodoChat';
 

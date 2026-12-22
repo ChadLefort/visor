@@ -4,8 +4,8 @@ import type { Ticket } from '@visor/shared/chats/ticket';
 
 import { conversationActions } from '../backend/actions';
 import { useProjects } from '../backend/live';
-import { useRun } from '../conversation/useRun';
-import { Picker } from '../palette/Picker';
+import { useRun } from '../backend/useRun';
+import { Picker } from '../pickers/Picker';
 import { useChat } from '../screen/store';
 
 type MoveChatProps = { ticket: Ticket; onLeave: () => void };

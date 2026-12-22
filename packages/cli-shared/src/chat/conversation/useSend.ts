@@ -9,18 +9,18 @@ import { conversationDirectory } from '@visor/shared/code/file-mentions';
 import { parseCommand } from '@visor/shared/composer/slash-commands';
 
 import type { ConversationActions } from '../backend/actions';
+import { useBrowse } from '../backend/useBrowse';
+import { useModelCatalog } from '../backend/useModelCatalog';
+import { useRun } from '../backend/useRun';
 import { chatCommands } from '../composer/chat-commands';
-import { shellCommand } from '../composer/shell-mode';
 import { useBoxCommands } from '../composer/useBoxCommands';
-import { useBrowse } from '../links/useBrowse';
+import { shellCommand } from '../drafts/shell-mode';
 import { useExternalLinks } from '../links/useWorkState';
-import { useModelCatalog } from '../palette/useModelCatalog';
 import { outgoing } from '../screen/outgoing';
 import type { Outgoing } from '../screen/outgoing';
 import { useChat, useChatStore } from '../screen/store';
 import { useSkills } from '../suggestions/useSkills';
 import { useShowThinking } from '../thinking/useShowThinking';
-import { useRun } from './useRun';
 
 type SendOptions = {
   snapshot: ConversationSnapshot;

@@ -1,4 +1,4 @@
-import { Picker } from '../palette/Picker';
+import { Picker } from '../pickers/Picker';
 
 type Stage = { id: string; name: string };
 

@@ -4,8 +4,8 @@ import type { GitDistance, GitStatus } from '@visor/shared/git/git';
 import { checkoutName, NO_UPSTREAM } from '@visor/shared/git/panel-actions';
 
 import type { Move } from '../keys/moves';
-import { Picker } from '../palette/Picker';
-import type { PickerItem } from '../palette/Picker';
+import { Picker } from '../pickers/Picker';
+import type { PickerItem } from '../pickers/Picker';
 import { useChat } from '../screen/store';
 import { chosenFile } from './changed-files';
 import { branchMoves, operationMoves, stagingMoves, tabMoves } from './git-moves';

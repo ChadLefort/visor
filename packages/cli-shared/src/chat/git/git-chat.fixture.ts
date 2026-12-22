@@ -2,8 +2,8 @@ import { GIT_ROUTES } from '@visor/shared/git/git';
 import type { GitStatus } from '@visor/shared/git/git';
 import fixtures from '@visor/shared/git/git.fixtures.json';
 
+import { openChat } from '../app/chat-driver.fixture';
 import { chatTicket, conversationFixture } from '../backend/conversation.fixture';
-import { openChat } from '../screen/chat-driver.fixture';
 
 export const gitChat = () => {
   let chat: Awaited<ReturnType<typeof openChat>> | undefined;

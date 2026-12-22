@@ -7,7 +7,7 @@ import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import { useState } from 'react';
 
 import type { ConversationActions } from '../backend/actions';
-import { useRun } from '../conversation/useRun';
+import { useRun } from '../backend/useRun';
 import { heldButton } from '../dock/dock-list';
 import type { DockList } from '../dock/dock-list';
 import { useChat } from '../screen/store';

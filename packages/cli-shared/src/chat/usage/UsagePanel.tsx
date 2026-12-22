@@ -17,11 +17,11 @@ import { formatTokens, usageStaleLabel, windowLabel } from '@visor/shared/models
 import type { ReactNode } from 'react';
 
 import { answerQuery } from '../backend/useRead';
-import { contextColor, usageColor } from '../composer/conversation-parts';
 import { keyName } from '../keys/key-name';
 import { usePaneKeys } from '../keys/keys';
-import { Popup } from '../palette/Popup';
+import { Popup } from '../pickers/Popup';
 import { useChat } from '../screen/store';
+import { contextColor, usageColor } from '../status-line/conversation-parts';
 
 const WIDTH = 72;
 const LABEL = 16;

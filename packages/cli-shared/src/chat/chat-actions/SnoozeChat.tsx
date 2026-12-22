@@ -12,9 +12,9 @@ import {
 import { useState } from 'react';
 
 import { snoozeChat } from '../backend/actions';
-import { shownDateTime, typedDateTime } from '../conversation/typed-time';
-import { useRun } from '../conversation/useRun';
-import { Picker } from '../palette/Picker';
+import { useRun } from '../backend/useRun';
+import { Picker } from '../pickers/Picker';
+import { shownDateTime, typedDateTime } from '../planning/typed-time';
 import { useChat } from '../screen/store';
 
 type SnoozeUntil = (until: Date) => void;

@@ -12,8 +12,8 @@ import { projectSection, sectionOf } from '@visor/shared/sections/sections';
 import type { SectionId } from '@visor/shared/sections/sections';
 import { foldedRuns, runsOf, runsUnfolded } from '@visor/shared/workflow/run-rows';
 
-import { isInPlace } from '../start/place';
-import type { ChatPlace } from '../start/place';
+import { isInPlace } from './place';
+import type { ChatPlace } from './place';
 
 export type ChatGroup = {
   id: 'needs-you' | 'pinned' | 'here' | 'snoozed' | SectionId;

@@ -2,8 +2,8 @@ import { Line } from '@visor/cli-shared/components/Line';
 import { press } from '@visor/cli-shared/components/press';
 import { useHex } from '@visor/cli-shared/theme/colors';
 
-import { attachmentWords } from './attachments';
-import type { ShownAttachment } from './attachments';
+import { attachmentWords } from '../drafts/attachments';
+import type { ShownAttachment } from '../drafts/attachments';
 
 type AttachmentRowProps = {
   attachment: ShownAttachment;

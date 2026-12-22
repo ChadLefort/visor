@@ -13,8 +13,8 @@ import { cardOpens, handOffCards, linkCards, toolCard } from '../cards/cards';
 import type { Card } from '../cards/cards';
 import { reportRowOpens, reportRows } from '../council/report-rows';
 import type { ReportRow } from '../council/report-rows';
-import type { ShownAttachment } from '../images/attachments';
-import { quotable } from '../quote/quotable';
+import type { ShownAttachment } from '../drafts/attachments';
+import { quotable } from './quotable';
 import { userText } from './user-text';
 
 export type TranscriptSource = {

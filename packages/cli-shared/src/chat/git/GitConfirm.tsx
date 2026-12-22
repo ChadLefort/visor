@@ -1,7 +1,7 @@
 import { actionVerb, AGENT_ASK } from '@visor/shared/git/action-words';
 
-import { Picker } from '../palette/Picker';
-import type { PickerItem } from '../palette/Picker';
+import { Picker } from '../pickers/Picker';
+import type { PickerItem } from '../pickers/Picker';
 import { confirmLines, confirmTitle } from './confirm-body';
 import type { Asking } from './useAsking';
 import type { Git } from './useGit';

@@ -5,7 +5,7 @@ import { REVIEW_RANGE_ERROR } from '@visor/shared/code/review';
 import { useRef } from 'react';
 import type { RefObject } from 'react';
 
-import { NOTHING_ATTACHED } from '../attached/attached';
+import { NOTHING_ATTACHED } from '../drafts/attached';
 import type { Move } from '../keys/moves';
 import { useChat } from '../screen/store';
 import { useDiffCards } from '../threads/useDiffCards';

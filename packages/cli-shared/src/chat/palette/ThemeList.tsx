@@ -5,7 +5,7 @@ import { wearTheme } from '@visor/cli-shared/theme/colors';
 import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
 import { useEffect } from 'react';
 
-import { Picker } from './Picker';
+import { Picker } from '../pickers/Picker';
 
 export const ThemeList = () => {
   const { appearance: client } = useApp();

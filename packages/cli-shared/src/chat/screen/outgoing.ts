@@ -1,11 +1,11 @@
 import { mentionedFiles } from '@visor/shared/composer/mention-options';
 
-import { joinAttached, NOTHING_ATTACHED, withAttached } from '../attached/attached';
-import type { Attached } from '../attached/attached';
-import { filesOf, imagesOf, NO_ATTACHMENTS, readyOf } from '../images/attachments';
-import type { Attachment, DraftAttachment } from '../images/attachments';
-import { attachmentsWith, boxFilled, joinDrafts } from './drafts';
-import type { Unsent } from './drafts';
+import { joinAttached, NOTHING_ATTACHED, withAttached } from '../drafts/attached';
+import type { Attached } from '../drafts/attached';
+import { filesOf, imagesOf, NO_ATTACHMENTS, readyOf } from '../drafts/attachments';
+import type { Attachment, DraftAttachment } from '../drafts/attachments';
+import { attachmentsWith, boxFilled, joinDrafts } from '../drafts/drafts';
+import type { Unsent } from '../drafts/drafts';
 import type { ChatState, ChatStore } from './store';
 
 export type Outgoing = ReturnType<typeof outgoing>;

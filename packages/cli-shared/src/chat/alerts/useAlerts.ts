@@ -12,7 +12,7 @@ import type { PushPresence, ShownNotice } from '@visor/shared/notifications/push
 import { useEffect, useEffectEvent, useState } from 'react';
 import * as z from 'zod/mini';
 
-import { useBrowse } from '../links/useBrowse';
+import { useBrowse } from '../backend/useBrowse';
 import { useChat, useChatStore } from '../screen/store';
 import type { InFront } from './useInFront';
 

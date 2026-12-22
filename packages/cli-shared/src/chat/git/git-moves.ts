@@ -1,12 +1,12 @@
 import { fileCount, pathsOffers } from '@visor/shared/git/change-offers';
 import { DEFAULT_SCOPE } from '@visor/shared/git/diff-scopes';
 
-import { commitMoves } from '../history/commit-moves';
 import { withoutHints } from '../keys/moves';
 import type { Move, PaneMove } from '../keys/moves';
 import type { ChatState } from '../screen/store';
 import { chosenFile, fileBeside, stageLabel } from './changed-files';
 import type { ChangedFile } from './changed-files';
+import { commitMoves } from './commit-moves';
 import type { Git } from './useGit';
 
 export const branchMoves = (git: Git, state: ChatState): Move[] => {

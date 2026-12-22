@@ -12,12 +12,12 @@ import { useState } from 'react';
 
 import { startTicket } from '../backend/actions';
 import { useDashboardPart } from '../backend/live';
+import { useBrowse } from '../backend/useBrowse';
 import { ticketPage } from '../links/pages';
-import { useBrowse } from '../links/useBrowse';
 import { useIssue } from '../links/useWorkState';
-import { Picker } from '../palette/Picker';
-import type { PickerItem } from '../palette/Picker';
-import { RuntimePicker } from '../palette/RuntimePicker';
+import { Picker } from '../pickers/Picker';
+import type { PickerItem } from '../pickers/Picker';
+import { RuntimePicker } from '../pickers/RuntimePicker';
 import { useChat } from '../screen/store';
 import { useJiraBoard } from './useMyTickets';
 import { useOpenStarted } from './useOpenStarted';

@@ -3,8 +3,8 @@ import { directoryComments } from '@visor/shared/comment-threads/threads';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 
 import { useDashboardPart } from '../backend/live';
+import { NONE_SENT } from '../drafts/sent';
 import { useChat } from '../screen/store';
-import { NONE_SENT } from './sent';
 
 export const useThreads = (folder?: string) => {
   const conversations = useDashboardPart(conversationsOf) ?? [];

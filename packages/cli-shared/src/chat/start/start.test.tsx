@@ -4,10 +4,10 @@ import type { GithubPull } from '@visor/shared/github/github';
 import type { JiraIssue } from '@visor/shared/jira/jira-panel';
 import type { Project } from '@visor/shared/projects/projects';
 
+import { openChat } from '../app/chat-driver.fixture';
 import { conversationFixture, dashboardFixture } from '../backend/conversation.fixture';
 import { event, EVENTS } from '../planning/event.fixture';
-import { openChat } from '../screen/chat-driver.fixture';
-import { readChatPlace } from './place';
+import { readChatPlace } from '../sidebar/place';
 
 let chat: Awaited<ReturnType<typeof openChat>> | undefined;
 

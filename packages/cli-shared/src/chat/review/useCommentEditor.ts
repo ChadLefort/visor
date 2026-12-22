@@ -4,10 +4,10 @@ import { MAX_REVIEW_TEXT } from '@visor/shared/code/comments';
 import { conversationDirectory } from '@visor/shared/code/file-mentions';
 import { commentChipLabel } from '@visor/shared/code/review';
 
-import type { Editor } from '../conversation/editor';
 import { draftKeyOf, useChatStore } from '../screen/store';
 import type { CommentEditing } from '../screen/store';
 import { useSendComments } from '../threads/useSendComments';
+import type { Editor } from '../window/editor';
 
 export const useCommentEditor = (ticket: Ticket) => {
   const { toast } = useToast();

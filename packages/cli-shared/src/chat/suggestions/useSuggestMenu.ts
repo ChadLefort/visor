@@ -4,7 +4,7 @@ import { mentionedFiles } from '@visor/shared/composer/mention-options';
 import { mentionQuery, replaceMentionQuery } from '@visor/shared/composer/mention-query';
 import { useState } from 'react';
 
-import { isShell } from '../composer/shell-mode';
+import { isShell } from '../drafts/shell-mode';
 import { useChat } from '../screen/store';
 import { commandSuggestions, mentionSuggestions } from './suggestions';
 import type { Suggestion, SuggestionSources } from './suggestions';

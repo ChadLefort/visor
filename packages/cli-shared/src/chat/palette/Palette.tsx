@@ -7,19 +7,19 @@ import { useState } from 'react';
 
 import { useProjects } from '../backend/live';
 import { useChatActions } from '../chat-actions/useChatActions';
+import { movedTo } from '../drafts/setup';
 import type { Command } from '../keys/moves';
 import { markOf, NeedMark, needWords } from '../needs/need-words';
 import { useDismissals } from '../needs/useDismissals';
 import { useOpenNeed } from '../needs/useOpenNeed';
+import { matching } from '../pickers/matching';
+import { Picker } from '../pickers/Picker';
+import type { PickerItem } from '../pickers/Picker';
 import { useChat } from '../screen/store';
 import { chatOf } from '../sidebar/chat-groups';
 import type { ChatGroup } from '../sidebar/chat-groups';
 import { ChatMark } from '../sidebar/ChatMark';
-import { movedTo } from '../start/setup';
 import { clip } from '../window/clip';
-import { matching } from './matching';
-import { Picker } from './Picker';
-import type { PickerItem } from './Picker';
 import { useFoundRows } from './useFoundRows';
 
 const DETAIL_SHOWN = 26;

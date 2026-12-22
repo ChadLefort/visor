@@ -4,11 +4,11 @@ import { useHex } from '@visor/cli-shared/theme/colors';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { useRef } from 'react';
 
+import { Prose } from '../code/Prose';
 import { keyName } from '../keys/key-name';
 import { usePaneKeys } from '../keys/keys';
-import { Popup } from '../palette/Popup';
+import { Popup } from '../pickers/Popup';
 import { useChat } from '../screen/store';
-import { Prose } from '../transcript/Prose';
 import { scrollKeys } from '../window/scroll-keys';
 import { scrollbar } from '../window/scrollbar';
 import { readable } from './readable';

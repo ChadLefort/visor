@@ -1,8 +1,8 @@
 import { afterEach, expect, test } from 'bun:test';
 
+import { openChat } from '../app/chat-driver.fixture';
 import { NO_BROWSER } from '../backend/backend.fixture';
 import { chatTicket, conversationFixture } from '../backend/conversation.fixture';
-import { openChat } from '../screen/chat-driver.fixture';
 
 const available = (url: string) => ({ state: 'available', url });
 

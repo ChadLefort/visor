@@ -2,9 +2,9 @@ import { press } from '@visor/cli-shared/components/press';
 import { Spin } from '@visor/cli-shared/components/Spin';
 import { useHex } from '@visor/cli-shared/theme/colors';
 
+import { attachmentWords, shownAttachment } from '../drafts/attachments';
+import type { Attachment, DraftAttachment, WaitingAttachment } from '../drafts/attachments';
 import { clip } from '../window/clip';
-import { attachmentWords, shownAttachment } from './attachments';
-import type { Attachment, DraftAttachment, WaitingAttachment } from './attachments';
 import { useAttachments } from './useAttachments';
 import { useOpenAttachment } from './useOpenAttachment';
 

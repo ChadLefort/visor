@@ -1,9 +1,9 @@
 import { usualRunsIn } from '@visor/shared/vms/runs-in';
 
 import { useProjects } from '../backend/live';
+import type { Where } from '../drafts/setup';
+import { useVmsHolding } from '../facts/useVmsHolding';
 import { useChat } from '../screen/store';
-import type { Where } from './setup';
-import { useVmsHolding } from './useVmsHolding';
 
 export const useRunsIn = (where: Where) => {
   const projects = useProjects();

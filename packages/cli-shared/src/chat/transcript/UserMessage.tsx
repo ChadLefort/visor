@@ -8,12 +8,12 @@ import type { SkillBlock } from '@visor/shared/skills/skill-block';
 import type { ShellCommand } from '@visor/shared/terminal/shell-command';
 
 import { SendNotes } from '../cards/SendNotes';
+import { Prose } from '../code/Prose';
 import { ShellLine } from '../code/ShellLine';
 import { TerminalOutput } from '../code/TerminalOutput';
 import type { Move } from '../keys/moves';
 import { FoldRow } from './FoldRow';
 import type { FoldProps } from './FoldRow';
-import { Prose } from './Prose';
 import { userText } from './user-text';
 
 const SHELL_STATUS = {

@@ -5,13 +5,13 @@ import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
 import { imageType } from '@visor/shared/images/local-images';
 import type { RefObject } from 'react';
 
-import { useRun } from '../conversation/useRun';
+import { useRun } from '../backend/useRun';
+import { isShell } from '../drafts/shell-mode';
 import { pastedPaths } from '../images/pasted-paths';
 import { hasClipboardImage } from '../images/read-image';
 import { useAttachments } from '../images/useAttachments';
 import { useChatStore } from '../screen/store';
 import { cursorIndex } from './draft-edits';
-import { isShell } from './shell-mode';
 
 type PasteOptions = {
   box: RefObject<TextareaRenderable | null>;

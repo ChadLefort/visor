@@ -2,7 +2,7 @@ import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import { ticketPath } from '@visor/shared/chats/ticket-path';
 import { modelReference } from '@visor/shared/models/model-options';
 
-import { useModelCatalog } from '../palette/useModelCatalog';
+import { useModelCatalog } from '../backend/useModelCatalog';
 import { useChat } from '../screen/store';
 
 export const useModelNames = (wanted: boolean) => {

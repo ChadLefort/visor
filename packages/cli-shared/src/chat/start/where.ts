@@ -1,8 +1,8 @@
 import { placeLabel } from '@visor/shared/chats/chat-place';
 import { repositoryName } from '@visor/shared/projects/project-groups';
 
-import type { ChatPlace } from './place';
-import type { Where } from './setup';
+import type { Where } from '../drafts/setup';
+import type { ChatPlace } from '../sidebar/place';
 
 export const whereHere = ({ folder, branch, name }: ChatPlace): Where => ({
   place: { kind: 'chosen', path: folder, label: branch ?? name },

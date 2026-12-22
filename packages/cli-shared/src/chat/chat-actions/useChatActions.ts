@@ -11,13 +11,13 @@ import { isSnoozed } from '@visor/shared/notifications/notices';
 
 import { conversationActions, setPinned, snoozeChat } from '../backend/actions';
 import { useDashboardPart, useProjects } from '../backend/live';
-import { useRun } from '../conversation/useRun';
+import { useRun } from '../backend/useRun';
 import type { Command } from '../keys/moves';
 import { useChatStore } from '../screen/store';
 import type { ChatPage } from '../screen/store';
-import { useArchive } from '../screen/useArchive';
 import type { ChatGroup } from '../sidebar/chat-groups';
 import { useRowSteps } from '../sidebar/useRowSteps';
+import { useArchive } from './useArchive';
 import { useChatTicket } from './useChatTicket';
 
 type ChatAction = Command & { id: string };

@@ -15,7 +15,7 @@ import type { GitAction, GitActionRequest, GitActionResult, GitAsk } from '@viso
 
 import { gitActions } from '../backend/actions';
 import { GIT_READS, gitActionKey, gitReadKey } from '../backend/query-keys';
-import { useRun } from '../conversation/useRun';
+import { useRun } from '../backend/useRun';
 import { movesFiles } from './changed-files';
 import { useAsking } from './useAsking';
 

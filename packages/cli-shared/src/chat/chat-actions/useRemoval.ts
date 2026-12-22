@@ -19,7 +19,7 @@ import { useState } from 'react';
 import { conversationActions, deleteLocalTask } from '../backend/actions';
 import { useDashboardPart } from '../backend/live';
 import { answerQuery } from '../backend/useRead';
-import { useRun } from '../conversation/useRun';
+import { useRun } from '../backend/useRun';
 import { useChatStore } from '../screen/store';
 
 const useRunsToRemove = (ticket: Ticket) => {

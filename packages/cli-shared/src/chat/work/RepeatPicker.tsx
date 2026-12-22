@@ -10,7 +10,7 @@ import { todoRepeatKind } from '@visor/shared/todos/todo-list';
 import type { Todo, TodoInput } from '@visor/shared/todos/todo-list';
 import { useState } from 'react';
 
-import { Picker } from '../palette/Picker';
+import { Picker } from '../pickers/Picker';
 
 type Repeat = TodoInput['repeat'];
 

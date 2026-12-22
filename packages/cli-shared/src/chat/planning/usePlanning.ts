@@ -6,7 +6,7 @@ import { LinkedPlanningSchema } from '@visor/shared/todos/planning';
 import { linkEvent } from '../backend/actions';
 import { answersOf } from '../backend/query-keys';
 import { useRead } from '../backend/useRead';
-import { useRun } from '../conversation/useRun';
+import { useRun } from '../backend/useRun';
 
 export const usePlanning = (chat: string) =>
   useRead({

@@ -7,9 +7,9 @@ import { CacheMissesSchema } from '@visor/shared/models/session-usage';
 import { formatTokens } from '@visor/shared/models/usage-labels';
 
 import { useRead } from '../backend/useRead';
-import { contextColor } from '../composer/conversation-parts';
-import type { PanelRow } from '../details/PanelList';
 import { useChat } from '../screen/store';
+import { contextColor } from '../status-line/conversation-parts';
+import type { PanelRow } from '../window/PanelList';
 import { Aside, Entry, fact } from './fact-rows';
 
 export const useSessionRows = ({ ticket, agent, usage }: ConversationSnapshot): PanelRow[] => {

@@ -8,10 +8,10 @@ import type { TicketStage } from '@visor/shared/chats/ticket';
 import type { Message } from '@visor/shared/chats/transcript';
 import { stageContext } from '@visor/shared/transcript/conversation-messages';
 
+import { Prose } from '../code/Prose';
 import type { Move } from '../keys/moves';
 import { FoldRow } from './FoldRow';
 import type { FoldProps } from './FoldRow';
-import { Prose } from './Prose';
 import { UserMessage } from './UserMessage';
 
 const SystemMessage = ({ message }: { message: Message }) => {

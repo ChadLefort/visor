@@ -1,7 +1,7 @@
 import { afterEach, expect, mock, test } from 'bun:test';
 
+import { openChat } from '../app/chat-driver.fixture';
 import { conversationFixture } from '../backend/conversation.fixture';
-import { openChat } from '../screen/chat-driver.fixture';
 
 void mock.module('@visor/cli-shared/hooks/useSelectionClipboard', () => ({
   copyText: () => {},

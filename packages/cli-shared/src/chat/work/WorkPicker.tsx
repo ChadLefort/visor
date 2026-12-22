@@ -11,9 +11,9 @@ import type { Todo, TodoWork } from '@visor/shared/todos/todo-list';
 import { useState } from 'react';
 
 import { useDashboardPart, useTodos } from '../backend/live';
-import { matching } from '../palette/matching';
-import { Picker } from '../palette/Picker';
-import type { PickerItem } from '../palette/Picker';
+import { matching } from '../pickers/matching';
+import { Picker } from '../pickers/Picker';
+import type { PickerItem } from '../pickers/Picker';
 import { useLinked } from '../runs/useInstances';
 import { useChat } from '../screen/store';
 import { TicketView } from './TicketView';

@@ -1,8 +1,8 @@
 import { useHex } from '@visor/cli-shared/theme/colors';
 
 import { pressMove } from '../keys/moves';
+import type { ChatLayout } from '../screen/layout';
 import { useChat, useChatStore } from '../screen/store';
-import type { ChatLayout } from '../window/layout';
 import { dockOpens, rowButtons } from './dock-list';
 import type { DockList, DockRow } from './dock-list';
 import { DockRows } from './DockRows';

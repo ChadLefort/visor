@@ -6,7 +6,7 @@ import { sectionOf } from '@visor/shared/sections/sections';
 
 import { saveRowChange } from '../backend/actions';
 import { useDashboardCache } from '../backend/live';
-import { useRun } from '../conversation/useRun';
+import { useRun } from '../backend/useRun';
 import { chatOf } from './chat-groups';
 import type { ChatGroup } from './chat-groups';
 

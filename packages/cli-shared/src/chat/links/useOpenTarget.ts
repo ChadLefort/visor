@@ -1,8 +1,8 @@
 import { needHref } from '@visor/shared/needs-you/needs-you';
 import type { NeedsYouTarget } from '@visor/shared/needs-you/needs-you';
 
+import { useBrowse } from '../backend/useBrowse';
 import { useChatStore } from '../screen/store';
-import { useBrowse } from './useBrowse';
 
 export const useOpenTarget = () => {
   const store = useChatStore();

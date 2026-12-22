@@ -6,8 +6,8 @@ import type { Need } from '@visor/shared/needs-you/listed-needs';
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
 import { needDismissal } from '@visor/shared/needs-you/needs-you-dismissals';
 
+import { openChat } from '../app/chat-driver.fixture';
 import { chatTicket, conversationFixture, dashboardFixture } from '../backend/conversation.fixture';
-import { openChat } from '../screen/chat-driver.fixture';
 import { dueTodo, linkedChat, mergeNeed, needsFixture, TOWER } from './needs.fixture';
 
 let chat: Awaited<ReturnType<typeof openChat>> | undefined;

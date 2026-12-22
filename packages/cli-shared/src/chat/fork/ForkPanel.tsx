@@ -10,7 +10,7 @@ import { PI_FORK_WORDS } from '@visor/shared/chats/pi-handoff';
 
 import { keyName } from '../keys/key-name';
 import { usePaneKeys } from '../keys/keys';
-import { Popup } from '../palette/Popup';
+import { Popup } from '../pickers/Popup';
 import { useChat } from '../screen/store';
 import { usePiFork } from './usePiFork';
 

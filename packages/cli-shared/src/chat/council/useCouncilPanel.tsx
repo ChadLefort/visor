@@ -19,7 +19,7 @@ import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import { toneRole } from '../agents/agent-look';
 import { useModelNames } from '../agents/useAgentModel';
 import type { ConversationActions } from '../backend/actions';
-import { useRun } from '../conversation/useRun';
+import { useRun } from '../backend/useRun';
 import type { DockHeading, DockList, DockRow } from '../dock/dock-list';
 import { useChat } from '../screen/store';
 import { memberName } from './seats';

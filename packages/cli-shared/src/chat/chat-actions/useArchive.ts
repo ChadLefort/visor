@@ -1,0 +1,42 @@
+import { useApp } from '@visor/cli-shared/app/context';
+import { useToast } from '@visor/cli-shared/components/Toast';
+import { icons } from '@visor/cli-shared/theme/icons';
+
+import { setArchived } from '../backend/actions';
+import { useRun } from '../backend/useRun';
+import type { Command } from '../keys/moves';
+import { useChatStore } from '../screen/store';
+import { useChatTicket } from './useChatTicket';
+
+export const useArchive = (key?: string) => {
+  const { chats } = useApp();
+  const store = useChatStore();
+  const run = useRun();
+  const { toast } = useToast();
+  const archived = Boolean(useChatTicket(key)?.archivedAt);
+
+  const toggle = () => {
+    store.getState().open();
+
+    run(async () => {
+      await setArchived(chats, { key: key ?? '', archived: !archived });
+
+      if (archived) return toast('Back with your other chats.');
+
+      const { key: open, newChat } = store.getState();
+
+      if (open === key) newChat();
+
+      toast('Archived. Space, then A, lists your archived chats.', 'info');
+    });
+  };
+
+  return {
+    id: 'archive',
+    key: 'a',
+    label: archived ? 'Unarchive' : 'Archive',
+    icon: icons.archive,
+    color: 'muted',
+    run: toggle,
+  } satisfies Command;
+};

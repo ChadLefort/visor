@@ -5,8 +5,8 @@ import type { CodeComment } from '@visor/shared/code/comments';
 import { commentChipLabel } from '@visor/shared/code/review';
 
 import type { DockList, DockRow } from '../dock/dock-list';
+import { NOTHING_ATTACHED } from '../drafts/attached';
 import { useChat } from '../screen/store';
-import { NOTHING_ATTACHED } from './attached';
 
 const oneLine = (text: string) => text.replaceAll(/\s+/g, ' ').trim();
 

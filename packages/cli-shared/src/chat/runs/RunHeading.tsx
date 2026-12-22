@@ -6,8 +6,8 @@ import { icons } from '@visor/cli-shared/theme/icons';
 import type { Message } from '@visor/shared/chats/transcript';
 import { runTitle } from '@visor/shared/workflow/runs';
 
-import { Badge } from '../transcript/Badge';
-import { markWithin } from '../transcript/mark-within';
+import { Badge } from '../window/Badge';
+import { markWithin } from '../window/mark-within';
 import { RUN_LOOKS } from './RunMark';
 import { useOpenRun } from './useOpenRun';
 

@@ -1,4 +1,4 @@
-import { Picker } from '../palette/Picker';
+import { Picker } from '../pickers/Picker';
 import { useChat } from '../screen/store';
 import type { Earlier } from './EarlierMessages';
 import type { Turn } from './useTurns';

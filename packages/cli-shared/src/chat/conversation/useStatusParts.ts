@@ -5,9 +5,9 @@ import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 
 import { useAgentModel } from '../agents/useAgentModel';
-import { conversationParts } from '../composer/conversation-parts';
-import type { StatusPart } from '../composer/status-parts';
 import { useChat } from '../screen/store';
+import { conversationParts } from '../status-line/conversation-parts';
+import type { StatusPart } from '../status-line/status-parts';
 
 type StatusPartsOptions = { snapshot: ConversationSnapshot; agent?: StageAgentProgress };
 

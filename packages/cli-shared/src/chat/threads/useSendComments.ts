@@ -2,7 +2,7 @@ import { useApp } from '@visor/cli-shared/app/context';
 import type { SentTo } from '@visor/shared/comment-threads/sent-comments';
 
 import { conversationActions } from '../backend/actions';
-import { useRun } from '../conversation/useRun';
+import { useRun } from '../backend/useRun';
 import { outgoing } from '../screen/outgoing';
 import { useChatStore } from '../screen/store';
 

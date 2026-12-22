@@ -6,9 +6,9 @@ import * as z from 'zod/mini';
 
 import { changeSettings } from '../backend/change-settings';
 import { useRead } from '../backend/useRead';
-import { useRun } from '../conversation/useRun';
-import { ModelPicker } from '../palette/ModelPicker';
-import { Picker } from '../palette/Picker';
+import { useRun } from '../backend/useRun';
+import { ModelPicker } from '../pickers/ModelPicker';
+import { Picker } from '../pickers/Picker';
 
 const ABOUT = 'For commit messages';
 

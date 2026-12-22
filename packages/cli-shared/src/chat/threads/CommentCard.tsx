@@ -4,8 +4,8 @@ import { press } from '@visor/cli-shared/components/press';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 
+import { Prose } from '../code/Prose';
 import type { Move } from '../keys/moves';
-import { Prose } from '../transcript/Prose';
 import type { DiffCard, ShownReply } from './diff-cards';
 
 const Reply = ({ by, text, status }: ShownReply) => {

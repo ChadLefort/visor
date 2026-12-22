@@ -7,7 +7,6 @@ import type { Ticket } from '@visor/shared/chats/ticket';
 import { DEFAULT_SCOPE } from '@visor/shared/git/diff-scopes';
 import { useRef } from 'react';
 
-import { CommitAbout } from '../history/CommitAbout';
 import { keyName } from '../keys/key-name';
 import { usePaneMoves } from '../keys/keys';
 import { leaderMove, STEPS, withoutHints } from '../keys/moves';
@@ -17,6 +16,7 @@ import { useReview } from '../review/useReview';
 import { useChat } from '../screen/store';
 import type { OpenDiff } from '../screen/store';
 import { scrollbar } from '../window/scrollbar';
+import { CommitAbout } from './CommitAbout';
 import { closeMoves, fileMoves } from './file-moves';
 import { FileStats } from './FileStats';
 import type { PatchFile } from './patch-files';

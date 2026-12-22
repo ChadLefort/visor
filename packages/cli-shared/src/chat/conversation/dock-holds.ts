@@ -1,8 +1,8 @@
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import type { ReviewFile } from '@visor/shared/comment-threads/open-threads';
 
-import { NOTHING_ATTACHED } from '../attached/attached';
-import type { Attached } from '../attached/attached';
+import { NOTHING_ATTACHED } from '../drafts/attached';
+import type { Attached } from '../drafts/attached';
 
 type ClientHolds = { attached?: Attached; review: readonly ReviewFile[] };
 

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-import { answerKey } from '../screen/drafts';
+import { answerKey } from '../drafts/drafts';
 import { useChatStore } from '../screen/store';
 
 export const useAnswerDrafts = (chat: string, question?: string) => {

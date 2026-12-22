@@ -6,8 +6,8 @@ import type { JiraIssueDetail } from '@visor/shared/jira/jira-panel';
 import { todo } from '@visor/shared/todos/todo.fixture';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 
+import { openChat } from '../app/chat-driver.fixture';
 import { chatTicket, conversationFixture, dashboardFixture } from '../backend/conversation.fixture';
-import { openChat } from '../screen/chat-driver.fixture';
 
 const AT = '2026-12-01T10:00:00.000Z';
 const PULL = 'https://github.com/aperture/portals/pull/12';

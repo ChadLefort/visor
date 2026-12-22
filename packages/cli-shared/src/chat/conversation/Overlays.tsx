@@ -2,21 +2,21 @@ import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { ticketPath } from '@visor/shared/chats/ticket-path';
 
 import type { ConversationActions } from '../backend/actions';
+import { useRun } from '../backend/useRun';
 import { SeatEditor } from '../council/SeatEditor';
 import type { CouncilDraft } from '../council/useCouncil';
+import { GitPickers } from '../details/GitPickers';
 import { Reader } from '../facts/Reader';
 import { WorkspacePickers } from '../facts/WorkspacePickers';
 import { ForkPanel } from '../fork/ForkPanel';
-import { GitPickers } from '../git/GitPickers';
 import type { Git } from '../git/useGit';
 import { ChecksPicker } from '../links/ChecksPicker';
-import { AgentPickers } from '../palette/AgentPickers';
+import { AgentPickers } from '../pickers/AgentPickers';
 import { PartEditor } from '../runs/PartEditor';
 import { RunPickers } from '../runs/RunPickers';
 import type { SplitDraft } from '../runs/useSplit';
 import { useChat } from '../screen/store';
 import { UsagePanel } from '../usage/UsagePanel';
-import { useRun } from './useRun';
 
 type OverlaysProps = {
   snapshot: ConversationSnapshot;

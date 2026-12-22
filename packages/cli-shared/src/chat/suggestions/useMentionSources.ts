@@ -13,8 +13,8 @@ import { RemoteChatSchema } from '@visor/shared/link/link';
 import { workflowChoices } from '@visor/shared/workflow/workflow-config';
 import * as z from 'zod/mini';
 
+import { useModelCatalog } from '../backend/useModelCatalog';
 import { useRead } from '../backend/useRead';
-import { useModelCatalog } from '../palette/useModelCatalog';
 import { useLinked } from '../runs/useInstances';
 
 const CouncilsSchema = z.object({ councils: z.array(CouncilDefinitionSchema) });

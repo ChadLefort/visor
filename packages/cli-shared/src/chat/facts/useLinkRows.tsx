@@ -13,11 +13,11 @@ import { linksOf, ticketPulls } from '@visor/shared/home/dashboard';
 import { statusStage } from '@visor/shared/jira/jira-boards';
 import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';
 
-import type { PanelRow } from '../details/PanelList';
+import { useBrowse } from '../backend/useBrowse';
 import { pullPage, ticketPage } from '../links/pages';
-import { useBrowse } from '../links/useBrowse';
 import { useIssues, usePulls, useStageColor } from '../links/useWorkState';
 import { useChat } from '../screen/store';
+import type { PanelRow } from '../window/PanelList';
 import { Aside, Entry } from './fact-rows';
 
 const Status = ({ stage, label }: { stage: WorkStage; label: string }) => {

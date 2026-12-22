@@ -4,8 +4,8 @@ import { AgentSettingsSchema } from '@visor/shared/models/model-options';
 import type { AgentSettings } from '@visor/shared/models/model-options';
 import * as z from 'zod/mini';
 
+import { useModelCatalog } from '../backend/useModelCatalog';
 import { useRead } from '../backend/useRead';
-import { useModelCatalog } from '../palette/useModelCatalog';
 import { useChat } from '../screen/store';
 
 const DefaultsSchema = z.object({ settings: AgentSettingsSchema });

@@ -5,9 +5,9 @@ import type { JiraIssue } from '@visor/shared/jira/jira-panel';
 import type { Todo } from '@visor/shared/todos/todo-list';
 import { todo as notes } from '@visor/shared/todos/todo.fixture';
 
+import { openChat } from '../app/chat-driver.fixture';
 import { chatTicket, conversationFixture, dashboardFixture } from '../backend/conversation.fixture';
 import { event, eventPath, EVENTS } from '../planning/event.fixture';
-import { openChat } from '../screen/chat-driver.fixture';
 
 let chat: Awaited<ReturnType<typeof openChat>> | undefined;
 

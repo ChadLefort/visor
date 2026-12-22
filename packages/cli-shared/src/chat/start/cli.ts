@@ -11,7 +11,7 @@ import { createChatBackend } from '../backend/client';
 import type { ChatBackend } from '../backend/client';
 import { durableSignIn } from '../backend/session';
 import { latestChat } from '../sidebar/chat-groups';
-import { readChatPlace } from './place';
+import { readChatPlace } from '../sidebar/place';
 
 type ChatArgs = { message?: string; latest: boolean };
 

@@ -3,7 +3,7 @@ import { KEYS_COMMAND, VIM_COMMAND } from '@visor/shared/composer/slash-commands
 import type { SlashCommand } from '@visor/shared/composer/slash-commands';
 
 import { saveVim } from '../backend/actions';
-import { useRun } from '../conversation/useRun';
+import { useRun } from '../backend/useRun';
 import { useAttachments } from '../images/useAttachments';
 import { useChatStore } from '../screen/store';
 

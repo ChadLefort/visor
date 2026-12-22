@@ -3,10 +3,10 @@ import { icons } from '@visor/cli-shared/theme/icons';
 import { displayTime } from '@visor/shared/time/display-time';
 import { eventSearch } from '@visor/shared/todos/event-search';
 
-import type { PanelRow } from '../details/PanelList';
 import { useOpenTarget } from '../links/useOpenTarget';
 import { eventTime } from '../planning/event-time';
 import { usePlanning } from '../planning/usePlanning';
+import type { PanelRow } from '../window/PanelList';
 import { Entry } from './fact-rows';
 
 export const usePlanningRows = (chat: string): PanelRow[] => {

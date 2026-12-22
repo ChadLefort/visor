@@ -4,10 +4,10 @@ import { CHECK_STATE, checksByWorkflow } from '@visor/shared/ci/checks';
 import type { GithubCheck } from '@visor/shared/github/github';
 import { actionsRunPage } from '@visor/shared/navigation/web-shell';
 
-import { Picker } from '../palette/Picker';
+import { useBrowse } from '../backend/useBrowse';
+import { Picker } from '../pickers/Picker';
 import { useChat } from '../screen/store';
 import { pullOf, pullPage } from './pages';
-import { useBrowse } from './useBrowse';
 import { usePulls } from './useWorkState';
 
 export const ChecksPicker = () => {

@@ -2,13 +2,13 @@ import { Line } from '@visor/cli-shared/components/Line';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { commitScope } from '@visor/shared/git/diff-scopes';
 
-import { PanelList } from '../details/PanelList';
-import type { PanelRow } from '../details/PanelList';
+import { MORE_COMMITS } from '../git/commit-moves';
 import { panelMoves } from '../git/git-moves';
 import type { Git } from '../git/useGit';
 import { useChatStore } from '../screen/store';
+import { PanelList } from '../window/PanelList';
+import type { PanelRow } from '../window/PanelList';
 import type { MoreToRead } from '../window/useScrollRead';
-import { MORE_COMMITS } from './commit-moves';
 import { useCommits } from './useCommits';
 
 const MINUTE = 60_000;

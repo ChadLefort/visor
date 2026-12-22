@@ -1,4 +1,4 @@
-import { chatLayout } from '../window/layout';
+import { chatLayout } from './layout';
 import type { ChatPane, ChatState } from './store';
 
 export type Drawn = { dock?: boolean; recent?: boolean; member?: string };

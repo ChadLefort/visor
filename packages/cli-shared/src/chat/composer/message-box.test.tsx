@@ -5,8 +5,8 @@ import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
 import * as z from 'zod/mini';
 
+import { openChat } from '../app/chat-driver.fixture';
 import { chatTicket, conversationFixture, dashboardFixture } from '../backend/conversation.fixture';
-import { openChat } from '../screen/chat-driver.fixture';
 
 const SentSchema = z.object({ requestId: z.string() });
 

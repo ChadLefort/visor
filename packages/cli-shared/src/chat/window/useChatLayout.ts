@@ -1,8 +1,8 @@
 import { useTerminalDimensions } from '@opentui/react';
 import { useLayoutEffect } from 'react';
 
+import { chatLayout } from '../screen/layout';
 import { useChat, useChatStore } from '../screen/store';
-import { chatLayout } from './layout';
 
 export const useChatLayout = () => {
   const store = useChatStore();

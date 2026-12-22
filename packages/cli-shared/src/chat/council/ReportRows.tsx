@@ -11,10 +11,10 @@ import type { Finding, Tone } from '@visor/shared/agents/council-findings';
 import { STATE_WORDS } from '@visor/shared/agents/council-progress';
 
 import { useModelNames } from '../agents/useAgentModel';
+import { Prose } from '../code/Prose';
 import { columnWidths, inColumn } from '../dock/columns';
-import { Badge } from '../transcript/Badge';
-import { markWithin } from '../transcript/mark-within';
-import { Prose } from '../transcript/Prose';
+import { Badge } from '../window/Badge';
+import { markWithin } from '../window/mark-within';
 import type { ReportRow } from './report-rows';
 
 const TONES: Record<Tone, CliColor> = { danger: 'error', warning: 'warn', muted: 'muted' };

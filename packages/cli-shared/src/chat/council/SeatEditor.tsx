@@ -4,8 +4,8 @@ import { modelReference } from '@visor/shared/models/model-options';
 import { useState } from 'react';
 
 import { useModelNames } from '../agents/useAgentModel';
-import { ModelChoicePicker } from '../palette/ModelChoicePicker';
-import { Picker } from '../palette/Picker';
+import { ModelChoicePicker } from '../pickers/ModelChoicePicker';
+import { Picker } from '../pickers/Picker';
 import { useChat } from '../screen/store';
 import { changeSeat } from './seats';
 import type { Seat } from './seats';

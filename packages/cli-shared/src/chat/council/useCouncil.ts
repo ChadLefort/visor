@@ -7,9 +7,9 @@ import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { toneRole } from '../agents/agent-look';
 import { useAgentDefinitions } from '../agents/useAgentDefinitions';
 import type { ConversationActions } from '../backend/actions';
-import { GONE_EDITOR } from '../conversation/editor';
-import type { Editor } from '../conversation/editor';
 import { useProposalDraft } from '../dock/useProposalDraft';
+import { GONE_EDITOR } from '../window/editor';
+import type { Editor } from '../window/editor';
 import { changeSeat, seatsOf } from './seats';
 
 const NO_COUNCIL: EditCouncil = {

@@ -3,7 +3,7 @@ import type { GitGraphRow } from '@visor/shared/git/git';
 import { useEffect, useEffectEvent, useState } from 'react';
 
 import type { Git } from '../git/useGit';
-import { Picker } from '../palette/Picker';
+import { Picker } from '../pickers/Picker';
 import { useCommits } from './useCommits';
 
 const NEAR_END = 5;
