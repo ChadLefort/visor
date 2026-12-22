@@ -9,6 +9,8 @@ extension PaneStore {
     models.values.first { $0.tools?.session === session }?.id
   }
 
+  var shownBrowser: BrowserSession? { active.tools == nil ? activeBrowser : nil }
+
   private var activeBrowser: BrowserSession? {
     if let session = active.tools?.session ?? active.browserPane?.session { return session }
 

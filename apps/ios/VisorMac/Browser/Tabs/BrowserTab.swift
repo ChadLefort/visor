@@ -19,7 +19,8 @@ final class BrowserTab: Identifiable {
   private(set) var browserReady = false
   private(set) var isPrivate = false
 
-  @ObservationIgnored let hosts = BrowserPageHosts()
+  @ObservationIgnored let keys: BrowserPageKeys
+  @ObservationIgnored let hosts: BrowserPageHosts
   @ObservationIgnored private var cefHandle: UnsafeMutableRawPointer?
   @ObservationIgnored private var devTools: CEFDevToolsClient?
   @ObservationIgnored private var selfBox: Unmanaged<BrowserTab>?
@@ -35,6 +36,10 @@ final class BrowserTab: Identifiable {
     url: URL?, conversation: String?, isGeneral: Bool, serverTabID: String? = nil,
     opensPopup: @escaping (URL) -> Void, inspects: @escaping (CGPoint) -> Void, closes: @escaping () -> Void
   ) {
+    let keys = BrowserPageKeys()
+
+    self.keys = keys
+    hosts = BrowserPageHosts(keys: keys)
     self.serverTabID = serverTabID
     address = url
     onPopup = opensPopup
@@ -104,6 +109,12 @@ final class BrowserTab: Identifiable {
     if let element { tools?.inspect(element) }
   }
 
+  func followKeys(_ vim: Bool) async {
+    guard vim else { return keys.stop() }
+
+    if let page = try? ensureDevTools() { await keys.start(page) }
+  }
+
   func stopInspecting() {
     tools?.close()
     tools = nil
@@ -111,6 +122,7 @@ final class BrowserTab: Identifiable {
 
   func close() {
     stopInspecting()
+    keys.stop()
     iconTask?.cancel()
     iconTask = nil
     browserReady = false

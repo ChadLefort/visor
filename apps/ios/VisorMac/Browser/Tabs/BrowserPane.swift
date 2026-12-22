@@ -4,6 +4,7 @@ import VisorKit
 
 struct BrowserPaneView: View {
   @Environment(AppModel.self) private var app
+  @Environment(Keyboard.self) private var keyboard
   let model: BrowserPaneModel
   var pane: PaneID?
   var showsTabs = true
@@ -20,15 +21,20 @@ struct BrowserPaneView: View {
       if let client = app.client {
         let reach = BrowserReach(client: client, linkedHosts: app.group.hosts)
 
-        if showsTabs { BrowserTabStrip(session: session, reach: reach) }
+        if showsTabs { BrowserTabStrip(session: session, reach: reach).vimControls(.browserBar) }
 
         if let tab = session.shown {
-          BrowserBar(session: session, tab: tab, wide: wide).padding(.top, showsTabs ? 0 : Space.xs)
+          BrowserBar(session: session, tab: tab, wide: wide)
+            .vimControls(.browserBar)
+            .padding(.top, showsTabs ? 0 : Space.xs)
 
           if let status = status(tab) { statusLine(status) }
 
           BrowserPage(tab: tab)
             .id(tab.id)
+            .task(id: tab.browserReady && keyboard.preferences.vim) {
+              if tab.browserReady { await tab.followKeys(keyboard.preferences.vim) }
+            }
             .overlay(alignment: .top) { loading(tab) }
             .clipShape(PaneLook.shape)
             .overlay { PaneLook.shape.strokeBorder(Palette.borderSubtle) }
@@ -39,6 +45,9 @@ struct BrowserPaneView: View {
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .clipped()
+    .background {
+      if session.tabs.count > 1 { Color.clear.vimTabs(step: step) }
+    }
     .onGeometryChange(for: Bool.self) {
       $0.size.width >= 560
     } action: {
@@ -59,6 +68,19 @@ struct BrowserPaneView: View {
     )
     .accessibilityElement(children: .contain)
     .accessibilityLabel("Browser")
+  }
+
+  private func step(_ by: Int) {
+    let tabs = session.tabs
+
+    guard let shown = session.shown, let at = tabs.firstIndex(where: { $0.id == shown.id }) else { return }
+
+    let window = shown.hosts.page.window
+    let held = BrowserFocus.keys(window?.firstResponder) === shown.keys
+
+    session.select(tabs[(at + by + tabs.count) % tabs.count].id)
+
+    if held { DispatchQueue.main.async { BrowserFocus.follow(session.shown?.hosts, in: window) } }
   }
 
   private func status(_ tab: BrowserTab) -> String? {

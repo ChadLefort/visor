@@ -44,6 +44,8 @@ With Vim mode on, Space is the leader outside text boxes and in normal mode in t
 
 Which-key pops up after a short pause on a leader sequence until you press the next key, Escape, or click. Ctrl+H/J/K/L move between adjacent panes, while Space `w` jumps straight to a region and restores its last focus, dimming other areas while you navigate.
 
+In the Mac app's browser, Ctrl+H goes to the tab list, Ctrl+K from the page to the controls above it, and Ctrl+J back to the page. On the controls, `h` and `l` step, Enter or Space presses, `i` or Enter edits the address, and Esc returns to the page. On the page, `j`, `k`, `gg`, `G`, Ctrl+D/U/F/B and Ctrl+E/Y scroll, with counts, and Shift+H/L switch tabs. Text fields get every key you type. `i` hands the page all plain keys until Esc.
+
 In pickers like the palette, finder, and Jira boards, Esc enters normal mode. From there, `j`, `k`, `gg`, and `G` move through results, `w`, `b`, `e`, `x`, `dw`, `ciw`, `cc`, and `u` edit the query, and `q` or Esc closes the picker.
 
 ## Write a message

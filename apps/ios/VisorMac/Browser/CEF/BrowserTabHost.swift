@@ -8,13 +8,15 @@ import SwiftUI
 /// is hidden, has no room, leaves its window or goes away.
 final class BrowserPageHosts {
   let page: NSView
+  let keys: BrowserPageKeys?
   private var hosts: [Held] = []
 
   private struct Held {
     weak var host: BrowserTabHost?
   }
 
-  init() {
+  init(keys: BrowserPageKeys? = nil) {
+    self.keys = keys
     page = NSView(frame: NSRect(x: 0, y: 0, width: 1024, height: 768))
     page.wantsLayer = true
     page.autoresizingMask = [.width, .height]
@@ -43,6 +45,10 @@ final class BrowserPageHosts {
 final class BrowserTabHost: NSView {
   fileprivate let hosts: BrowserPageHosts
   fileprivate private(set) var showing = false
+  private weak var held: NSView?
+  private var watch: NSKeyValueObservation?
+
+  var keys: BrowserPageKeys? { hosts.keys }
 
   fileprivate init(hosts: BrowserPageHosts) {
     self.hosts = hosts
@@ -62,6 +68,9 @@ final class BrowserTabHost: NSView {
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()
     follow()
+    watch = window?.observe(\.firstResponder, options: .initial) { [weak self] window, _ in
+      MainActor.assumeIsolated { self?.keepKeys(in: window) }
+    }
   }
 
   override func viewDidUnhide() {
@@ -79,6 +88,26 @@ final class BrowserTabHost: NSView {
     follow()
 
     if hosts.page.superview === self { hosts.page.frame = bounds }
+  }
+
+  // oxlint-disable-next-line visor/comments -- Chromium draws each new document in a view of its own, and AppKit gives a removed view's keys to the window
+  /// Hands the keys on to the page's next view when the one that had them goes.
+  private func keepKeys(in window: NSWindow) {
+    if let view = window.firstResponder as? NSView, view.isDescendant(of: hosts.page) {
+      held = view
+    } else if window.firstResponder === window, let last = held {
+      held = nil
+
+      DispatchQueue.main.async { [weak self, weak last, weak window] in
+        guard let self, showing, let window, window.firstResponder === window,
+          last?.window == nil || last?.isHiddenOrHasHiddenAncestor == true
+        else { return }
+
+        BrowserFocus.follow(hosts, in: window)
+      }
+    } else {
+      held = nil
+    }
   }
 
   private func follow() {

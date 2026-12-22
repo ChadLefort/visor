@@ -3,7 +3,7 @@ import SwiftUI
 import VisorKit
 
 enum VimControlRow: Hashable {
-  case topBar, runHeader, pageTools
+  case topBar, runHeader, pageTools, browserBar
 }
 
 // oxlint-disable-next-line visor/comments -- SwiftUI buttons take keyboard focus only with Keyboard Navigation on in System Settings
@@ -12,6 +12,16 @@ enum VimControlRow: Hashable {
 @MainActor
 final class VimControls {
   static let shared = VimControls()
+  static let field = "vim-field"
+
+  // oxlint-disable-next-line visor/comments -- AppKit drops the first responder when its view leaves the window
+  /// What a row knows of its surroundings: the view Escape goes back to, where the pane keys lead from it, and what
+  /// to do after a press, which can take that view away.
+  struct Around {
+    let origin: NSView?
+    let move: (PaneSide) -> Bool
+    let pressed: () -> Void
+  }
 
   private static let pressable: Set<NSAccessibility.Role> = [
     .button, .popUpButton, .menuButton, .checkBox, .radioButton, .disclosureTriangle,
@@ -24,6 +34,8 @@ final class VimControls {
   private var at = 0
   private var ring: VimControlRing?
   private var clicks: Any?
+  private var around: Around?
+  private var chords: [KeyChord] = []
 
   private struct WeakAnchor {
     weak var view: VimControlAnchorView?
@@ -51,15 +63,16 @@ final class VimControls {
     return !rects(of: row, in: window).isEmpty
   }
 
-  func land(on row: VimControlRow, in window: NSWindow?) {
+  func land(on row: VimControlRow, in window: NSWindow?, atField: Bool = false, around: Around? = nil) {
     guard let window, !controls(of: row, in: window).isEmpty else { return NSSound.beep() }
 
     leave(restoring: false)
-    before = window.firstResponder
+    before = around?.origin ?? window.firstResponder
+    self.around = around
     window.makeFirstResponder(nil)
     self.window = window
     self.row = row
-    at = 0
+    at = atField ? controls(of: row, in: window).firstIndex { Self.isField($0) } ?? 0 : 0
     clicks = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { event in
       MainActor.assumeIsolated { VimControls.shared.leave(restoring: false) }
 
@@ -73,6 +86,9 @@ final class VimControls {
     guard let window, let row, event.window === window, let chord = KeyChord(event) else { return nil }
 
     let keys = Keyboard.shared.preferences.keys
+
+    if around != nil, let answer = move(chord, keys) { return answer }
+
     let pressed = { (action: String, arrow: String) in
       keys.sequences(action).contains([chord]) || (chord.key == arrow && !chord.held)
     }
@@ -82,6 +98,8 @@ final class VimControls {
     } else if pressed("nav.right", "ArrowRight") {
       step(1, row, window)
     } else if !chord.held, chord.key == "Enter" || chord.key == " " {
+      press(row, window)
+    } else if !chord.held, chord.key == "i", let on = control(row, window), Self.isField(on) {
       press(row, window)
     } else if chord.key == "Escape" {
       leave(restoring: true)
@@ -105,7 +123,40 @@ final class VimControls {
     window = nil
     row = nil
     before = nil
+    around = nil
+    chords = []
   }
+
+  private func move(_ chord: KeyChord, _ keys: KeyMap) -> Bool? {
+    let presses = chords + [chord]
+
+    chords = []
+
+    for side in PaneSide.allCases {
+      let sequences = keys.sequences("nav.pane-\(side.rawValue)").filter { $0.starts(with: presses) }
+
+      if sequences.contains(presses) {
+        if around?.move(side) == true { return true }
+
+        leave(restoring: true)
+        PaneKeys.command("nav.pane-\(side.rawValue)")?.run()
+
+        return true
+      }
+
+      if !sequences.isEmpty { chords = presses }
+    }
+
+    return chords.isEmpty ? nil : true
+  }
+
+  private func control(_ row: VimControlRow, _ window: NSWindow) -> Control? {
+    let controls = controls(of: row, in: window)
+
+    return controls.indices.contains(at) ? controls[at] : nil
+  }
+
+  private static func isField(_ control: Control) -> Bool { control.element.accessibilityIdentifier?() == field }
 
   private func step(_ by: Int, _ row: VimControlRow, _ window: NSWindow) {
     let controls = controls(of: row, in: window)
@@ -117,15 +168,15 @@ final class VimControls {
   }
 
   private func press(_ row: VimControlRow, _ window: NSWindow) {
-    let controls = controls(of: row, in: window)
+    guard let element = control(row, window)?.element else { return leave(restoring: true) }
 
-    guard controls.indices.contains(at) else { return leave(restoring: true) }
-
-    let element = controls[at].element
+    let pressed = around?.pressed
 
     leave(restoring: true)
 
     if element.accessibilityPerformPress?() != true { _ = element.accessibilityPerformShowMenu?() }
+
+    pressed?()
   }
 
   private func show() {
@@ -140,6 +191,7 @@ final class VimControls {
     if ring.superview !== frame { frame.addSubview(ring, positioned: .above, relativeTo: nil) }
 
     ring.frame = frame.convert(window.convertFromScreen(controls[at].frame), from: nil).insetBy(dx: -3, dy: -3)
+    ring.capsule = row == .browserBar
     ring.needsDisplay = true
     self.ring = ring
   }
@@ -153,8 +205,11 @@ final class VimControls {
     let focus = VimFocus.shared
     let area = focus.area(of: before ?? window.firstResponder, in: window)
     let near = shown.filter { focus.area(of: $0, in: window) == area }
+    let edges = area.flatMap { near.isEmpty ? nil : focus.anchorFrame(for: $0, in: window) } ?? .infinite
 
-    return (near.isEmpty ? shown : near).map { window.convertToScreen($0.convert($0.bounds, to: nil)) }
+    return (near.isEmpty ? shown : near).map {
+      window.convertToScreen($0.convert($0.bounds, to: nil).intersection(edges))
+    }
   }
 
   private func controls(of row: VimControlRow, in window: NSWindow) -> [Control] {
@@ -192,7 +247,7 @@ final class VimControls {
         continue
       }
 
-      if element.accessibilityRole?() != .scrollArea {
+      if element.accessibilityRole?() != .scrollArea || inside(element.accessibilityFrame?() ?? .null) {
         collect(element, into: &found, depth: depth + 1, inside: inside)
       }
     }
@@ -250,12 +305,15 @@ final class VimControlAnchorView: NSView {
 }
 
 private final class VimControlRing: NSView {
+  var capsule = false
+
   override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
   override func draw(_ dirtyRect: NSRect) {
     let width = CGFloat(VimFocusRing.shared.width)
     let box = bounds.insetBy(dx: width / 2, dy: width / 2)
-    let radius = min(CGFloat(VimFocusRing.shared.defaultRadius), box.height / 2)
+    let round = min(box.width, box.height) / 2
+    let radius = capsule ? round : min(CGFloat(VimFocusRing.shared.defaultRadius), round)
     let path = NSBezierPath(roundedRect: box, xRadius: radius, yRadius: radius)
 
     path.lineWidth = width

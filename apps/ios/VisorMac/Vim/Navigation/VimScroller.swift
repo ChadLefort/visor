@@ -8,10 +8,16 @@ protocol VimReadingTarget: AnyObject {
 }
 
 enum VimScroller {
-  static let line: CGFloat = 48
+  static let duration = 0.18
 
   static func read(_ motion: VimMotion, count: Int = 1, in window: NSWindow?) -> Bool {
     if let target = window?.firstResponder as? any VimReadingTarget { return target.read(motion, count: count) }
+
+    if let page = BrowserFocus.keys(window?.firstResponder) {
+      page.scroll(motion, count: count)
+
+      return true
+    }
 
     guard let document = window?.firstResponder as? NSView, !(document is NSTableView), !(document is NSTextView),
       let surface = document.enclosingScrollView, surface.documentView === document
@@ -25,19 +31,14 @@ enum VimScroller {
     let page = max(120, clip.bounds.height - scroll.scrollerInsets.top - scroll.scrollerInsets.bottom)
     let lowest = max(0, (scroll.documentView?.bounds.height ?? 0) - clip.bounds.height)
     let flipped = scroll.documentView?.isFlipped ?? true
-    let steps = CGFloat(count)
     let down: CGFloat
 
-    switch motion {
-    case .down: down = line * steps
-    case .up: down = -line * steps
-    case .halfDown: down = page * 0.5 * steps
-    case .halfUp: down = -page * 0.5 * steps
-    case .pageDown: down = page * 0.9 * steps
-    case .pageUp: down = -page * 0.9 * steps
-    case .first: down = -.greatestFiniteMagnitude
-    case .last: down = .greatestFiniteMagnitude
-    case .left, .right, .center: return false
+    switch motion.reach(count) {
+    case .points(let points): down = points
+    case .screens(let screens): down = page * screens
+    case .start: down = -.greatestFiniteMagnitude
+    case .end: down = .greatestFiniteMagnitude
+    case nil: return false
     }
 
     let y = min(max(clip.bounds.minY + (flipped ? down : -down), 0), lowest)
@@ -71,7 +72,7 @@ enum VimScroller {
     }
 
     NSAnimationContext.runAnimationGroup { motion in
-      motion.duration = 0.18
+      motion.duration = duration
       motion.allowsImplicitAnimation = true
       clip.animator().setBoundsOrigin(target)
     } completionHandler: {
@@ -87,11 +88,12 @@ enum VimScroller {
 final class VimGlide: NSObject {
   static let shared = VimGlide()
 
-  private static let tap = 0.18
-  private static let rampUp = 0.12
-  private static let easeOut = 0.15
+  private static let tap = VimScroller.duration
+  static let rampUp = 0.12
+  static let easeOut = 0.15
 
   private weak var scroll: NSScrollView?
+  private weak var page: BrowserPageKeys?
   private var key: UInt16?
   private var speed: CGFloat = 0
   private var started: CFTimeInterval = 0
@@ -126,6 +128,20 @@ final class VimGlide: NSObject {
       return repeatRows(motion == .down ? 1 : -1, in: table, for: event)
     }
 
+    if let page = BrowserFocus.keys(window?.firstResponder), let perSecond = motion.reachPerSecond {
+      hold(event)
+      begin = Task { [weak self, weak page] in
+        try? await Task.sleep(for: .seconds(Self.tap))
+
+        guard !Task.isCancelled, let page else { return }
+
+        self?.page = page
+        page.glide(perSecond)
+      }
+
+      return
+    }
+
     guard let speed = speed(of: motion, in: window), let scroll = surface(in: window) else { return }
 
     self.scroll = scroll
@@ -153,12 +169,14 @@ final class VimGlide: NSObject {
   private func hold(_ event: NSEvent) {
     key = event.keyCode
     keyUp = NSEvent.addLocalMonitorForEvents(matching: .keyUp) { [weak self] up in
-      MainActor.assumeIsolated {
-        if up.keyCode == self?.key { self?.release() }
-      }
+      MainActor.assumeIsolated { self?.lifted(up) }
 
       return up
     }
+  }
+
+  func lifted(_ up: NSEvent) {
+    if up.keyCode == key { release() }
   }
 
   func stop() {
@@ -166,6 +184,8 @@ final class VimGlide: NSObject {
     begin = nil
     link?.invalidate()
     link = nil
+    page?.release()
+    page = nil
 
     if let keyUp { NSEvent.removeMonitor(keyUp) }
 
@@ -178,13 +198,9 @@ final class VimGlide: NSObject {
   private func speed(of motion: VimMotion, in window: NSWindow?) -> CGFloat? {
     guard let scroll = surface(in: window) else { return nil }
 
-    let page = scroll.contentView.bounds.height
-
-    return switch motion {
-    case .down: VimScroller.line * 18
-    case .up: -VimScroller.line * 18
-    case .halfDown: page * 1.5
-    case .halfUp: -page * 1.5
+    return switch motion.reachPerSecond {
+    case .points(let points): points
+    case .screens(let screens): scroll.contentView.bounds.height * screens
     default: nil
     }
   }

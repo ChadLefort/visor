@@ -219,6 +219,8 @@ enum PaneKeys {
       }
     }
 
+    if Keyboard.shared.preferences.vim, let move = BrowserFocus.move(side, in: window) { return run(true, move) }
+
     if store.chrome, store.outline.shown.maximized == nil, let next = store.neighbor(side) {
       return run {
         store.models[next]?.rexWindow?.enter(from: Self.opposite(side))
@@ -233,7 +235,9 @@ enum PaneKeys {
       }
     }
 
-    return store.outline.shown.panes.count > 1 ? run {} : nil
+    if BrowserFocus.keys(window.firstResponder) != nil { return nil }
+
+    return store.outline.shown.panes.count > 1 || BrowserFocus.editsAddress(in: window) ? run {} : nil
   }
 
   private static func edgePane(_ edge: PaneSide, in store: PaneStore) -> PaneID {

@@ -160,6 +160,7 @@ final class PaneStore {
     focus(pane)
     PaneFocus.focusPaneTable(pane, in: canvas?.window)
     VimFocus.shared.land(on: .pane(pane), in: canvas?.window)
+    BrowserFocus.arrive(in: canvas?.window)
     jumpFlash?.cancel()
     vimJumped = pane
     jumpFlash = Task {

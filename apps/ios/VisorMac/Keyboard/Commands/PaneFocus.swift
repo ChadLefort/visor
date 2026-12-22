@@ -155,6 +155,8 @@ enum PaneFocus {
       return
     }
 
+    if BrowserFocus.arrive(in: window) { return }
+
     if let root = window.contentView, let frame = VimFocus.shared.anchorFrame(for: .content, in: window) {
       if let editor = codeEditor(in: root, inside: frame) {
         VimFocus.shared.land(on: .content, in: window)

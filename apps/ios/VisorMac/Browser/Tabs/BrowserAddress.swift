@@ -135,6 +135,8 @@ struct BrowserAddress: View {
       .contentShape(.capsule)
     }
     .buttonStyle(.plain)
+    .overlay(alignment: .trailing) { BrowserModeBadge(tab: tab) }
+    .accessibilityIdentifier(VimControls.field)
     .help(tab.address?.absoluteString ?? "Search or enter website name")
   }
 
@@ -320,6 +322,10 @@ struct BrowserAddress: View {
     highlightedID = nil
     editing = false
     typed = tab.address?.absoluteString ?? ""
+
+    if Keyboard.shared.preferences.vim, let window = tab.hosts.page.window {
+      DispatchQueue.main.async { BrowserFocus.landOnBar(address: true, in: window) }
+    }
   }
 
   private func stepHighlight(_ delta: Int) -> Bool {
@@ -385,7 +391,7 @@ struct BrowserAddress: View {
 
     if let url = BrowserAddressFormatting.resolveInput(typed) {
       tab.open(url)
-      editing = false
+      finishEditing()
     } else {
       tab.notice = "That isn't a web address."
     }
@@ -405,7 +411,15 @@ struct BrowserAddress: View {
       }
     }
 
+    finishEditing()
+  }
+
+  private func finishEditing() {
+    let window = tab.hosts.page.window
+
     editing = false
+
+    DispatchQueue.main.async { BrowserFocus.follow(session.shown?.hosts, in: window) }
   }
 
   private func scheduleSuggestions(for query: String) {

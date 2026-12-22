@@ -137,10 +137,12 @@ final class CEFDevToolsClient {
     if !closed { _ = CEFRuntime.shared.sendDevTools(tabHandle, json: Data(message.utf8)) }
   }
 
-  func post(_ method: String, _ params: [String: Any]) {
+  func post(_ method: String, _ params: [String: Any], session: String? = nil) {
     nextID += 1
 
-    let payload: [String: Any] = ["id": nextID, "method": method, "params": params]
+    var payload: [String: Any] = ["id": nextID, "method": method, "params": params]
+
+    if let session { payload["sessionId"] = session }
 
     if let json = try? JSONSerialization.data(withJSONObject: payload) { post(String(decoding: json, as: UTF8.self)) }
   }

@@ -22,7 +22,7 @@ final class KeyMonitor {
     guard token == nil else { return }
 
     token = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-      switch MainActor.assumeIsolated({ self?.answer(event) ?? .pass }) {
+      switch MainActor.assumeIsolated({ self?.heard(event) ?? .pass }) {
       case .pass: event
       case .take: nil
       case .press(let motion): motion.event(like: event)
@@ -43,7 +43,7 @@ final class KeyMonitor {
 
   private static let prefixWait = Duration.seconds(2)
 
-  private func answer(_ event: NSEvent) -> Answer {
+  fileprivate func answer(_ event: NSEvent) -> Answer {
     if synthesizing { return .pass }
 
     if VimGlide.shared.holds(event) { return .take }
@@ -119,7 +119,9 @@ final class KeyMonitor {
       return .take
     }
 
-    let web = inWebView(event.window?.firstResponder)
+    if vim, pressed.isEmpty, let answer = answerPage(chord, in: event.window) { return answer }
+
+    let web = webTypes(event.window?.firstResponder)
 
     if vim, !web, pressed.isEmpty, let answer = handleMotion(chord, event: event, commands: commands) { return answer }
 
@@ -506,7 +508,7 @@ final class KeyMonitor {
   }
 
   private func typing(_ responder: NSResponder?) -> Bool {
-    if inWebView(responder) { return true }
+    if inWebView(responder) { return webTypes(responder) }
 
     if TextVim.shared.editableTextView(responder) != nil { return TextVim.shared.isTyping(responder) }
 
@@ -525,6 +527,33 @@ final class KeyMonitor {
 }
 
 extension KeyMonitor {
+  fileprivate func heard(_ event: NSEvent) -> Answer {
+    let answer = answer(event)
+    let window = event.window
+
+    if case .pass = answer {
+      BrowserFocus.pressed(event, taken: false)
+      BrowserFocus.keys(window?.firstResponder)?.passed()
+    } else {
+      BrowserFocus.pressed(event, taken: true)
+    }
+
+    return answer
+  }
+
+  fileprivate func answerPage(_ chord: KeyChord, in window: NSWindow?) -> Answer? {
+    guard let answer = BrowserFocus.keys(window?.firstResponder)?.answer(chord) else { return nil }
+
+    reset()
+    VimFocus.shared.keyboardActed(in: window, lift: true)
+
+    return answer == .take ? .take : .pass
+  }
+
+  fileprivate func webTypes(_ responder: NSResponder?) -> Bool {
+    inWebView(responder) && BrowserFocus.keys(responder)?.state.scrolls != true
+  }
+
   fileprivate func inWebView(_ responder: NSResponder?) -> Bool {
     var ancestor = responder as? NSView
 
