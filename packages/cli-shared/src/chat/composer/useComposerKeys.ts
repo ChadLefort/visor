@@ -20,6 +20,7 @@ type ComposerKeysOptions = {
   cursor: number;
   sources: SuggestionSources;
   replies: readonly string[];
+  blank: boolean;
   onSend: (text: string, files: FileMention[]) => boolean | void;
   onEscape: () => void;
   onUp: () => void;
@@ -65,6 +66,7 @@ export const useComposerKeys = ({
   cursor,
   sources,
   replies,
+  blank,
   onSend,
   onEscape,
   onUp,
@@ -78,9 +80,9 @@ export const useComposerKeys = ({
   };
 
   const send = () => {
-    const content = box.current?.plainText.trim();
+    const content = box.current?.plainText.trim() ?? '';
 
-    if (!content) return;
+    if (!content && !blank) return;
 
     place({ content: '', cursor: 0 });
 

@@ -11,6 +11,15 @@ const OPEN: Hint[] = [
 const tipsOf = (row: TranscriptRow | undefined, rows: readonly TranscriptRow[]): Hint[] => {
   if (row?.type === 'carry-on') return [{ key: 'enter', label: 'Carry on' }];
 
+  if (row?.type === 'fix') return [{ key: 'enter', label: row.label }];
+
+  if (row?.type === 'finding') {
+    return [
+      { key: 'enter', label: 'Tick' },
+      { key: 'f', label: 'Fix the ticked ones' },
+    ];
+  }
+
   const run = row?.type === 'message' ? row.message.run?.key : undefined;
 
   if (!run) return OPEN;

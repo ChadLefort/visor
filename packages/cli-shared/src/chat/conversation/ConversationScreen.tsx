@@ -1,13 +1,14 @@
 import { useApp } from '@visor/cli-shared/app/context';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
-import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 
 import { AgentView } from '../agents/AgentView';
 import { conversationActions } from '../backend/actions';
 import { useLiveConversation } from '../backend/live';
 import type { Connection } from '../backend/live';
+import { useCouncil } from '../council/useCouncil';
+import type { CouncilDraft } from '../council/useCouncil';
 import { Details } from '../details/Details';
 import { DiffView } from '../details/DiffView';
 import { Dock } from '../dock/Dock';
@@ -15,7 +16,9 @@ import { dockPlace } from '../dock/dock-list';
 import type { DockList } from '../dock/dock-list';
 import { useDockKeys } from '../dock/useDockKeys';
 import { useSplit } from '../runs/useSplit';
+import type { SplitDraft } from '../runs/useSplit';
 import { useChat } from '../screen/store';
+import type { ChatState } from '../screen/store';
 import { Transcript } from '../transcript/Transcript';
 import type { TranscriptSource } from '../transcript/transcript-rows';
 import { transcriptTips } from '../transcript/transcript-tips';
@@ -26,7 +29,7 @@ import { SidePanel } from '../window/SidePanel';
 import { Composing } from './Composing';
 import { conversationHints } from './conversation-hints';
 import type { HintOptions } from './conversation-hints';
-import { conversationView } from './conversation-view';
+import { conversationView, openedAgent } from './conversation-view';
 import type { ConversationView } from './conversation-view';
 import { Editing } from './Editing';
 import { Overlays } from './Overlays';
@@ -62,12 +65,13 @@ const Trouble = ({ snapshot, connection }: TroubleProps) => {
 type MiddleProps = {
   snapshot: ConversationSnapshot;
   view: ConversationView;
-  agent?: StageAgentProgress;
+  opened: ReturnType<typeof openedAgent>;
   layout: ChatLayout;
   hasDock: boolean;
 };
 
-const Middle = ({ snapshot, view, agent, layout, hasDock }: MiddleProps) => {
+const Middle = ({ snapshot, view, opened, layout, hasDock }: MiddleProps) => {
+  const { agent, beside, title } = opened;
   const diff = useChat((state) => state.diff);
   const { key, status, updatedAt } = snapshot.ticket;
 
@@ -88,7 +92,8 @@ const Middle = ({ snapshot, view, agent, layout, hasDock }: MiddleProps) => {
         key={agent.id}
         chat={key}
         agent={agent}
-        agents={view.agents}
+        agents={beside}
+        title={title}
         narrow={layout.narrow}
       />
     );
@@ -123,6 +128,12 @@ const ConversationHints = ({ source, lists, width, ...options }: ConversationHin
   return <Hints hints={conversationHints({ ...options, state, tips })} width={width} />;
 };
 
+const editorFor = (
+  { what, id }: NonNullable<ChatState['editing']>,
+  split: SplitDraft,
+  council: CouncilDraft,
+) => (what === 'part' ? split.editor(id) : council.editor(what, id));
+
 type OpenConversationProps = TroubleProps & { layout: ChatLayout; leave: () => void };
 
 const OpenConversation = ({ snapshot, connection, layout, leave }: OpenConversationProps) => {
@@ -135,13 +146,16 @@ const OpenConversation = ({ snapshot, connection, layout, leave }: OpenConversat
   const { ticket, permission } = snapshot;
   const actions = conversationActions(chats, ticket.key);
   const view = conversationView(snapshot);
-  const agent = view.agents.find(({ id }) => id === openAgent);
+  const opened = openedAgent(view, openAgent);
+  const { agent } = opened;
 
   const split = useSplit(snapshot, actions);
-  const lists = useDockLists({ snapshot, view, actions, split, width: layout.columnWidth });
-  const editor = editing && split.editor(editing.id);
+  const council = useCouncil(snapshot, actions);
+  const width = layout.columnWidth;
+  const lists = useDockLists({ snapshot, view, actions, split, council, width });
+  const editor = editing && editorFor(editing, split, council);
 
-  useConversationKeys({ ticket, view, agent, actions, lists });
+  useConversationKeys({ ticket, view, opened, actions, lists });
   useDockKeys(lists);
 
   const takeBack = useTakeBack(ticket.key, actions);
@@ -157,7 +171,7 @@ const OpenConversation = ({ snapshot, connection, layout, leave }: OpenConversat
         borderColor={hex.border}
       >
         <box flexDirection="column" flexGrow={1} width={layout.columnWidth} paddingLeft={1}>
-          <Middle {...{ snapshot, view, agent, layout }} hasDock={lists.length > 0} />
+          <Middle {...{ snapshot, view, opened, layout }} hasDock={lists.length > 0} />
           <Trouble snapshot={snapshot} connection={connection} />
           {!agent && (
             <Dock
@@ -169,9 +183,8 @@ const OpenConversation = ({ snapshot, connection, layout, leave }: OpenConversat
               onTakeBack={takeBack}
             />
           )}
-          {editor ? (
-            <Editing editor={editor} layout={layout} />
-          ) : (
+          {editor && <Editing editor={editor} layout={layout} />}
+          {!editor && !agent?.council && (
             <Composing
               {...{ snapshot, view, agent, actions, layout, leave }}
               ask={lists.find((list) => list.ask)?.ask}
@@ -191,7 +204,7 @@ const OpenConversation = ({ snapshot, connection, layout, leave }: OpenConversat
           <Details snapshot={snapshot} width={layout.detailsWidth} />
         </SidePanel>
       </box>
-      <Overlays snapshot={snapshot} actions={actions} split={split} />
+      <Overlays {...{ snapshot, actions, split, council }} />
     </box>
   );
 };

@@ -19,10 +19,16 @@ type AgentViewProps = {
   chat: string;
   agent: StageAgentProgress;
   agents: readonly StageAgentProgress[];
+  title?: string;
   narrow: boolean;
 };
 
-const AgentHeader = ({ agent, agents, narrow }: Omit<AgentViewProps, 'chat'>) => {
+const AgentHeader = ({
+  agent,
+  agents,
+  title = agentName(agent),
+  narrow,
+}: Omit<AgentViewProps, 'chat'>) => {
   const hex = useHex();
   const color = toneColor(hex, agentTone(agent.color));
   const closeAgent = useChat((state) => state.closeAgent);
@@ -41,7 +47,7 @@ const AgentHeader = ({ agent, agents, narrow }: Omit<AgentViewProps, 'chat'>) =>
         <span fg={hex.muted}>← </span>
         <span fg={color}>{`${agent.icon ?? icons.robot}  `}</span>
         <span fg={color} attributes={TextAttributes.BOLD}>
-          {`${agentName(agent)}   `}
+          {`${title}   `}
         </span>
         <AgentMark agent={agent} />
         <span fg={hex.secondary}>{` ${agent.statusLabel}`}</span>
@@ -83,12 +89,12 @@ const Assignment = ({ agent }: { agent: StageAgentProgress }) => {
   );
 };
 
-export const AgentView = ({ chat, agent, agents, narrow }: AgentViewProps) => {
+export const AgentView = ({ chat, agent, agents, title, narrow }: AgentViewProps) => {
   const { data, error } = useAgentTranscript(chat, agent);
 
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1}>
-      <AgentHeader agent={agent} agents={agents} narrow={narrow} />
+      <AgentHeader {...{ agent, agents, title, narrow }} />
       <Assignment agent={agent} />
       <Transcript
         key={agent.id}
@@ -101,6 +107,7 @@ export const AgentView = ({ chat, agent, agents, narrow }: AgentViewProps) => {
         waiting={agent.status === 'running' ? { id: agent.id } : undefined}
         agents={[]}
         speaker={agent}
+        below={agent.council ? 'transcript' : 'composer'}
         narrow={narrow}
         empty={error ? error.message : data ? 'It has not said anything yet.' : 'Opening...'}
       />

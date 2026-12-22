@@ -21,7 +21,7 @@ export const DockListView = ({ list, current, holds, keyed, layout }: DockListVi
   const inDock = useChat((state) => state.pane === 'dock');
   const lit = useChat((state) => state.pane === 'dock' && !state.overlay);
   const { tall, roomy, columnWidth } = layout;
-  const open = inDock ? tall || holds : (chosen ?? (tall && list.open));
+  const open = (inDock && holds) || (chosen ?? (tall && list.open));
   const { title, detail, alert, icon, tone, note, problem, button } = list;
 
   const toggle = () => {

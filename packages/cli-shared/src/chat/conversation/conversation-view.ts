@@ -6,6 +6,8 @@ import {
   withLiveShells,
 } from '@visor/shared/transcript/conversation-messages';
 
+import { agentName } from '../agents/agent-look';
+import { memberName } from '../council/seats';
 import type { TranscriptSource } from '../transcript/transcript-rows';
 
 export const conversationView = (snapshot: ConversationSnapshot) => {
@@ -26,14 +28,34 @@ export const conversationView = (snapshot: ConversationSnapshot) => {
     running,
     stages: ticket.stages,
     runs: snapshot.split?.runs,
+    councils: snapshot.council?.runs,
+    branch: ticket.branch,
   };
+
+  const agents = snapshot.agents ?? [];
 
   return {
     source,
     question: openQuestion(messages),
     waiting: partial || partialThinking || tools.length ? undefined : responseActivity,
-    agents: (snapshot.agents ?? []).filter((agent) => !agent.council),
+    agents: agents.filter(({ council }) => !council),
+    members: agents.filter(({ council }) => council),
   };
 };
 
 export type ConversationView = ReturnType<typeof conversationView>;
+
+export const openedAgent = ({ agents, members, source }: ConversationView, id?: string) => {
+  const agent = [...agents, ...members].find((each) => each.id === id);
+
+  if (!agent?.council) return { agent, beside: agents };
+
+  const council = source.councils?.find((run) => run.id === agent.council)?.members ?? [];
+  const member = council.find((each) => each.agent === id);
+
+  return {
+    agent,
+    beside: members.filter((each) => each.council === agent.council),
+    title: member && `${memberName(member, council)}, ${agentName(agent)}`,
+  };
+};

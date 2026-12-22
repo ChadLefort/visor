@@ -1,0 +1,90 @@
+import { icons } from '@visor/cli-shared/theme/icons';
+import type { ApplyCouncil, CouncilRun } from '@visor/shared/agents/council';
+import { memberTitle } from '@visor/shared/agents/council';
+import { changedWorkers, CHOICE_LABELS } from '@visor/shared/agents/council-progress';
+import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
+import { useState } from 'react';
+
+import type { ConversationActions } from '../backend/actions';
+import { useRun } from '../conversation/useRun';
+import type { DockList } from '../dock/dock-list';
+import { useChat } from '../screen/store';
+
+type Landing = { id: string; label: string; about: string; pick: ApplyCouncil; agent?: string };
+
+const landingsOf = (run: CouncilRun): Landing[] => [
+  { id: 'land:plan', label: CHOICE_LABELS.plan, about: '', pick: { choice: 'plan' } },
+  ...changedWorkers(run).map((worker) => ({
+    id: `land:${worker.number}`,
+    label: `${memberTitle(worker)} as it is`,
+    about: worker.diff ? `+${worker.diff.added} -${worker.diff.removed}` : '',
+    pick: { choice: 'worker' as const, worker: worker.number },
+    agent: worker.agent,
+  })),
+  {
+    id: 'land:none',
+    label: CHOICE_LABELS.none,
+    about: 'Leaves your branch alone',
+    pick: { choice: 'none' },
+  },
+];
+
+type LandingOptions = {
+  run?: CouncilRun;
+  agents: readonly StageAgentProgress[];
+  branch?: string;
+  actions: ConversationActions;
+};
+
+export const useLandingList = ({
+  run,
+  agents,
+  branch = 'this branch',
+  actions,
+}: LandingOptions): DockList | undefined => {
+  const attempt = useRun();
+  const openAgent = useChat((state) => state.openAgent);
+  const [chosen, setChosen] = useState<string>();
+
+  if (run?.phase !== 'decide') return undefined;
+
+  const landings = landingsOf(run);
+  const picked = landings.find(({ id }) => id === chosen) ?? landings[0];
+  const busy = run.decision?.state === 'running';
+
+  const apply = () => {
+    if (picked) attempt(() => actions.applyCouncil(run.id, picked.pick));
+  };
+
+  return {
+    id: 'landing',
+    title: `Pick what lands on ${branch}`,
+    icon: icons.robot,
+    tone: 'blue',
+    problem: run.decision?.state === 'failed' ? run.decision.error : undefined,
+    button: busy
+      ? undefined
+      : { label: picked?.pick.choice === 'none' ? 'Apply none' : 'Apply', run: apply },
+    ask: 'Pick what to apply, or say what to change...',
+    open: true,
+    tips: [
+      { key: 'enter', label: 'Pick' },
+      { key: 'd', label: 'See its work' },
+      ...(busy ? [] : [{ key: 'ctrl+y', label: 'Apply', run: apply }]),
+    ],
+    rows: landings.map(({ id, label, about, agent }) => {
+      const on = id === picked?.id;
+      const worker = agents.find((each) => each.id === agent);
+
+      return {
+        id,
+        cells: [
+          { text: `${on ? '●' : '○'}  ${label}`, color: on ? 'primary' : 'text', lit: true },
+          { text: about },
+        ],
+        open: () => setChosen(id),
+        keys: worker ? { d: () => openAgent(worker.id) } : undefined,
+      };
+    }),
+  };
+};

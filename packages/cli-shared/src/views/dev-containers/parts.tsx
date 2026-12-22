@@ -5,6 +5,7 @@ import { formatDuration } from '@visor/cli-shared/cli/history';
 import { KeyHint } from '@visor/cli-shared/components/KeyHint';
 import { Spinner } from '@visor/cli-shared/components/Spinner';
 import type { DevWorktree, Stage } from '@visor/cli-shared/features/dev-containers/dev-containers';
+import { useNow } from '@visor/cli-shared/hooks/useNow';
 import { useViewKeyboard } from '@visor/cli-shared/hooks/useViewKeyboard';
 import type { Failure } from '@visor/cli-shared/managed/containers/failure';
 import { isBackKey } from '@visor/cli-shared/navigation/keyboard';
@@ -12,7 +13,6 @@ import { useHex } from '@visor/cli-shared/theme/colors';
 import type { CliColors } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import type { ManagedEndpoint } from '@visor/shared/cli/managed-services';
-import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 
 type Hint = { key: string; label: string };
@@ -113,13 +113,7 @@ const STAGE_LABELS: Record<Stage, string> = {
 const Elapsed = ({ since }: { since: number }) => {
   const hex = useHex();
 
-  const [now, setNow] = useState(Date.now);
-
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-
-    return () => clearInterval(timer);
-  }, []);
+  const now = useNow(true);
 
   return <text fg={hex.muted}>{`${formatDuration(Math.max(0, now - since))} so far`}</text>;
 };

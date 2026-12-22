@@ -9,6 +9,7 @@ export type Editor = {
   label: string;
   tip: string;
   placeholder: string;
+  blank?: boolean;
   save: (text: string) => boolean;
 };
 
@@ -33,6 +34,7 @@ export const Editing = ({ editor, layout }: EditingProps) => {
         placeholder={editor.placeholder}
         parts={[]}
         sources={NOTHING}
+        blank={editor.blank}
         width={layout.columnWidth}
         tall={layout.tall}
         onSend={(text) => {

@@ -1,3 +1,4 @@
+import type { ApplyCouncil, EditCouncil } from '@visor/shared/agents/council';
 import type { NewChatInput } from '@visor/shared/chats/chats';
 import { RestoredMessageSchema } from '@visor/shared/chats/conversation';
 import { TicketSchema } from '@visor/shared/chats/ticket';
@@ -48,6 +49,12 @@ export const conversationActions = (backend: ChatBackend, key: string) => {
     stopRun: (run: string) => onRun(run, 'stop'),
     moveRun: (run: string, instance: string) => onRun(run, 'move', { instance }),
     carryOnRun: (run: string, stage: string) => onRun(run, 'carry-on', { stage }),
+    saveCouncil: (edit: EditCouncil) => post('council', edit),
+    startCouncil: (edit: EditCouncil) => post('council/start', edit),
+    dismissCouncil: (id: string) => post('council/dismiss', { id }),
+    stopCouncil: (run: string) => post(`council/runs/${encodeURIComponent(run)}/stop`),
+    applyCouncil: (run: string, pick: ApplyCouncil) =>
+      post(`council/runs/${encodeURIComponent(run)}/apply`, pick),
     withdraw: (id: string) =>
       backend.post(`${conversationPath(key)}/withdraw`, { id }, RestoredMessageSchema),
   };

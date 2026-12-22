@@ -1,9 +1,13 @@
+import type { CouncilRun } from '@visor/shared/agents/council';
 import type { TicketStage } from '@visor/shared/chats/ticket';
 import type { LiveTool, Message } from '@visor/shared/chats/transcript';
 import { stageContext } from '@visor/shared/transcript/conversation-messages';
 import { batchState, timelineItems } from '@visor/shared/transcript/tool-batches';
 import type { ToolCall } from '@visor/shared/transcript/tool-batches';
 import type { Run } from '@visor/shared/workflow/orchestration';
+
+import { reportRowOpens, reportRows } from '../council/report-rows';
+import type { ReportRow } from '../council/report-rows';
 
 export type TranscriptSource = {
   messages: Message[];
@@ -13,9 +17,11 @@ export type TranscriptSource = {
   running: boolean;
   stages?: readonly TicketStage[];
   runs?: readonly Run[];
+  councils?: readonly CouncilRun[];
+  branch?: string;
 };
 
-type Speaker = 'user' | 'visor' | 'agent' | 'run' | 'system';
+type Speaker = 'user' | 'visor' | 'agent' | 'run' | 'council' | 'system';
 
 type RowPlace = {
   id: string;
@@ -28,6 +34,7 @@ export type TranscriptRow = RowPlace &
     | { type: 'tool'; call: ToolCall; open: boolean; nested: boolean }
     | { type: 'batch'; calls: ToolCall[]; open: boolean; working: boolean }
     | { type: 'carry-on'; run: string; open: boolean }
+    | ReportRow
   );
 
 const callId = ({ message }: ToolCall) => `tool-${message.toolCallId ?? message.id}`;
@@ -42,11 +49,22 @@ const speakerOf = (message: Message): Speaker => {
   return message.role === 'system' ? 'system' : 'visor';
 };
 
-const opens = (row: TranscriptRow, stages?: readonly TicketStage[]) =>
-  row.type !== 'message' ||
-  row.message.source === 'agent' ||
-  Boolean(row.message.thinking) ||
-  Boolean(stageContext(row.message, stages));
+type OwnRow = 'message' | 'tool' | 'batch' | 'carry-on';
+
+export const isReportRow = (row: TranscriptRow): row is Exclude<TranscriptRow, { type: OwnRow }> =>
+  row.type !== 'message' && row.type !== 'tool' && row.type !== 'batch' && row.type !== 'carry-on';
+
+const opens = (row: TranscriptRow, stages?: readonly TicketStage[]) => {
+  if (row.type === 'message') {
+    return (
+      row.message.source === 'agent' ||
+      Boolean(row.message.thinking) ||
+      Boolean(stageContext(row.message, stages))
+    );
+  }
+
+  return !isReportRow(row) || reportRowOpens(row);
+};
 
 type Folds = Record<string, boolean>;
 
@@ -91,6 +109,16 @@ const carryOnRows = ({ run }: Message, runs: readonly Run[]): TranscriptRow[] =>
     ? [{ type: 'carry-on', id: `carry-on-${run.key}`, run: run.key, open: false }]
     : [];
 
+const councilRows = (
+  { id, text, council }: Message,
+  { councils, branch }: TranscriptSource,
+  folds: Folds,
+): TranscriptRow[] | undefined =>
+  council &&
+  reportRows({ id, text, council }, { runs: councils, branch, folds }).map((row) =>
+    row.type === 'council' ? { ...row, heading: 'council' } : row,
+  );
+
 const REPEATED: ReadonlySet<Speaker> = new Set(['user', 'agent', 'run']);
 
 export const transcriptRows = (source: TranscriptSource, folds: Folds): TranscriptRow[] => {
@@ -118,6 +146,14 @@ export const transcriptRows = (source: TranscriptSource, folds: Folds): Transcri
 
     if (message.role === 'tool') {
       return [toolRow({ message, liveTool }, folds, { heading: heading('visor'), nested: false })];
+    }
+
+    const report = councilRows(message, source, folds);
+
+    if (report) {
+      heading('council');
+
+      return report;
     }
 
     const id = `message-${message.id}`;

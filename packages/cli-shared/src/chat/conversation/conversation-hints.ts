@@ -21,6 +21,15 @@ const leaderHint = ({ setLeader }: ChatState): Hint => ({
 
 const writeHint = ({ write }: ChatState): Hint => ({ key: 'i', label: 'Write', run: write });
 
+const leaveToWrite = ({ closeAgent, write }: ChatState): Hint => ({
+  key: 'i',
+  label: 'Write',
+  run: () => {
+    closeAgent();
+    write();
+  },
+});
+
 type TranscriptHintsOptions = Pick<HintOptions, 'state' | 'agent' | 'tips'>;
 
 const transcriptHints = ({ state, agent, tips }: TranscriptHintsOptions): Hint[] => {
@@ -37,13 +46,13 @@ const transcriptHints = ({ state, agent, tips }: TranscriptHintsOptions): Hint[]
     ...(agent
       ? [
           { key: 'q', label: 'Back', run: state.closeAgent },
-          { key: 'H/L', label: 'Other subagents' },
+          { key: 'H/L', label: agent.council ? 'Other members' : 'Other subagents' },
         ]
       : []),
     { key: 'j/k', label: 'Move' },
     ...(agent ? [] : tips),
     leaderHint(state),
-    writeHint(state),
+    agent?.council ? leaveToWrite(state) : writeHint(state),
   ];
 };
 

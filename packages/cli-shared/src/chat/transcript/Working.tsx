@@ -20,12 +20,20 @@ const elapsedText = (since: string) => {
 
 type WorkingProps = {
   activity: NonNullable<ConversationSnapshot['responseActivity']>;
+  council?: boolean;
 };
 
-export const Working = ({ activity }: WorkingProps) => {
+const workingLabel = ({ activity, council = false }: WorkingProps) => {
+  if (activity.retryAt) return 'retrying';
+
+  return council ? 'waiting for the council' : 'thinking';
+};
+
+export const Working = (props: WorkingProps) => {
+  const { activity } = props;
   const hex = useHex();
   const frame = useFrame();
-  const label = activity.retryAt ? 'retrying' : 'thinking';
+  const label = workingLabel(props);
 
   return (
     <text fg={hex.muted}>

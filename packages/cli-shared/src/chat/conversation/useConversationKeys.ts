@@ -1,4 +1,3 @@
-import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { Ticket } from '@visor/shared/chats/ticket';
 
 import type { ConversationActions } from '../backend/actions';
@@ -6,13 +5,13 @@ import type { DockList } from '../dock/dock-list';
 import { keyName } from '../keys/key-name';
 import { usePaneKeys } from '../keys/keys';
 import { useChatStore } from '../screen/store';
-import type { ConversationView } from './conversation-view';
+import type { ConversationView, openedAgent } from './conversation-view';
 import { useRun } from './useRun';
 
 type ConversationKeysOptions = {
   ticket: Ticket;
   view: ConversationView;
-  agent?: StageAgentProgress;
+  opened: ReturnType<typeof openedAgent>;
   actions: ConversationActions;
   lists: readonly DockList[];
 };
@@ -20,7 +19,7 @@ type ConversationKeysOptions = {
 export const useConversationKeys = ({
   ticket,
   view,
-  agent,
+  opened: { agent, beside },
   actions,
   lists,
 }: ConversationKeysOptions) => {
@@ -29,8 +28,8 @@ export const useConversationKeys = ({
   const draftKey = agent ? `${ticket.key}/${agent.id}` : ticket.key;
 
   const nextAgent = (by: number) => {
-    const count = view.agents.length;
-    const next = agent && view.agents[(view.agents.indexOf(agent) + by + count) % count];
+    const count = beside.length;
+    const next = agent && beside[(beside.indexOf(agent) + by + count) % count];
 
     if (next) store.getState().openAgent(next.id);
   };
@@ -59,7 +58,7 @@ export const useConversationKeys = ({
 
   usePaneKeys('conversation', (event) => {
     const key = keyName(event);
-    const { pane, diff, closeAgent } = store.getState();
+    const { pane, diff, closeAgent, write } = store.getState();
 
     if (key === 'ctrl+c') return interrupt();
 
@@ -69,7 +68,10 @@ export const useConversationKeys = ({
 
     if (key === 'q' || key === 'escape') closeAgent();
     else if (key === 'H' || key === 'L') nextAgent(key === 'L' ? 1 : -1);
-    else return false;
+    else if (agent.council && (key === 'i' || key === 'ctrl+j')) {
+      closeAgent();
+      write();
+    } else return false;
 
     return true;
   });

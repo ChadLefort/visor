@@ -79,11 +79,19 @@ const useTranscriptMoves = ({ box, stops, current, below }: TranscriptMovesOptio
   return { step, jump };
 };
 
-export const useTranscriptKeys = ({ box, rows, stages, agents, below }: TranscriptKeysOptions) => {
+const useActivate = (
+  box: TranscriptKeysOptions['box'],
+  agents: TranscriptKeysOptions['agents'],
+) => {
   const store = useChatStore();
-  const chosen = useChat((state) => state.selected.transcript);
-  const { stops, current } = currentStop(rows, stages, chosen);
   const openRun = useOpenRun();
+
+  const fix = (message: string) => {
+    const { key = '', drafts, draft, write } = store.getState();
+
+    draft(key, [drafts[key], message].filter(Boolean).join('\n\n'));
+    write();
+  };
 
   const activate = (row: TranscriptRow) => {
     const { fold, openAgent, focus, select, open } = store.getState();
@@ -92,6 +100,8 @@ export const useTranscriptKeys = ({ box, rows, stages, agents, below }: Transcri
     select('transcript', row.id);
 
     if (row.type === 'carry-on') return open('carry-on', row.run);
+
+    if (row.type === 'fix') return fix(row.fix);
 
     if (row.type === 'message' && row.message.run) return openRun(row.message.run);
 
@@ -103,6 +113,16 @@ export const useTranscriptKeys = ({ box, rows, stages, agents, below }: Transcri
 
     fold({ [row.id]: !row.open });
   };
+
+  return { activate, fix };
+};
+
+export const useTranscriptKeys = ({ box, rows, stages, agents, below }: TranscriptKeysOptions) => {
+  const store = useChatStore();
+  const chosen = useChat((state) => state.selected.transcript);
+  const { stops, current } = currentStop(rows, stages, chosen);
+
+  const { activate, fix } = useActivate(box, agents);
 
   const toEnd = () => box.current?.scrollTo(Number.POSITIVE_INFINITY);
 
@@ -127,6 +147,9 @@ export const useTranscriptKeys = ({ box, rows, stages, agents, below }: Transcri
       const run = current && carriesOn(current, rows);
 
       if (run) store.getState().open('carry-on', run);
+    },
+    f: () => {
+      if (current?.type === 'finding' || current?.type === 'fix') fix(current.fix);
     },
   };
 

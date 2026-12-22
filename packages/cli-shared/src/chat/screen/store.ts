@@ -18,11 +18,12 @@ type Overlay =
   | 'theme'
   | 'usage'
   | 'part'
+  | 'seat'
   | 'carry-on'
   | 'move-run'
   | 'combine';
 
-type Editing = { what: 'part'; id?: string };
+type Editing = { what: 'part' | 'request' | 'focus'; id?: string };
 
 export type OpenDiff = { scope: string; path?: string };
 

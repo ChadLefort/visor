@@ -21,6 +21,7 @@ type ComposerProps = {
   parts: readonly StatusPart[];
   sources: SuggestionSources;
   replies?: readonly string[];
+  blank?: boolean;
   width: number;
   tall: boolean;
   onSend: (text: string, files: FileMention[]) => boolean | void;
@@ -67,6 +68,10 @@ const MessageBox = ({
     box.current.setText(text);
     box.current.gotoBufferEnd();
   }, [box, text]);
+
+  useEffect(() => {
+    box.current?.gotoBufferEnd();
+  }, [box]);
 
   const readCursor = () => {
     const current = box.current;
@@ -118,6 +123,7 @@ export const Composer = ({
   parts,
   sources,
   replies = [],
+  blank = false,
   width,
   tall,
   onSend,
@@ -144,6 +150,7 @@ export const Composer = ({
     cursor,
     sources,
     replies,
+    blank,
     onSend,
     onEscape,
     onUp,
@@ -179,7 +186,7 @@ export const Composer = ({
           parts={parts}
           width={width - 4}
           badge={{ label, color: focused ? color : hex.muted }}
-          sendable={text.trim() !== ''}
+          sendable={blank || text.trim() !== ''}
           onSend={send}
         />
       </box>

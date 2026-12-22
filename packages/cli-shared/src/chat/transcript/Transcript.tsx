@@ -4,11 +4,14 @@ import { press } from '@visor/cli-shared/components/press';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { agentTone } from '@visor/shared/agents/agent-tones';
+import { councilWorking } from '@visor/shared/agents/council-progress';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { useEffect, useRef, useState } from 'react';
 
 import { toneColor } from '../agents/agent-look';
+import { reportRowSpaced } from '../council/report-rows';
+import { CouncilHeading, ReportRowView } from '../council/ReportRows';
 import { CarryOnRow, RunHeading } from '../runs/RunHeading';
 import { useChat } from '../screen/store';
 import type { ChatPane } from '../screen/store';
@@ -17,7 +20,7 @@ import { markWithin } from './mark-within';
 import { MessageRow, reportedBy } from './MessageRow';
 import { Prose } from './Prose';
 import { BatchRow, ToolRow } from './ToolRow';
-import { transcriptRows } from './transcript-rows';
+import { isReportRow, transcriptRows } from './transcript-rows';
 import type { TranscriptRow, TranscriptSource } from './transcript-rows';
 import { useTranscriptKeys } from './useTranscriptKeys';
 import { Working } from './Working';
@@ -68,6 +71,8 @@ const Heading = (props: HeadingProps) => {
     return <RunHeading run={row.message.run} indent={indent} selected={props.selected} />;
   }
 
+  if (row.type === 'council') return <CouncilHeading name={row.name} indent={indent} />;
+
   if (row.heading !== 'visor') return null;
 
   const color = speaker ? toneColor(hex, agentTone(speaker.color)) : hex.primary;
@@ -106,11 +111,16 @@ const RowContent = ({ row, stages, selected, onPress }: RowContentProps) => {
 
   if (row.type === 'carry-on') return <CarryOnRow selected={selected} onPress={onPress} />;
 
+  if (isReportRow(row)) return <ReportRowView row={row} selected={selected} onPress={onPress} />;
+
   return <MessageRow {...{ message: row.message, stages, open, selected, onPress }} />;
 };
 
 const spaced = (row: TranscriptRow, before?: TranscriptRow) =>
-  Boolean(row.heading) || row.type === 'message' || before?.type === 'message';
+  Boolean(row.heading) ||
+  row.type === 'message' ||
+  before?.type === 'message' ||
+  (isReportRow(row) && reportRowSpaced(row, before));
 
 const AT_END_ROWS = 2;
 
@@ -182,7 +192,12 @@ const LiveReply = ({ source, waiting, speaking, indent, speaker }: LiveReplyProp
       <box flexDirection="column" paddingLeft={indent}>
         {partialThinking && !partial && <Prose text={partialThinking} streaming quiet />}
         {partial && <Prose text={partial} streaming />}
-        {waiting && <Working activity={waiting} />}
+        {waiting && (
+          <Working
+            activity={waiting}
+            council={source.councils?.some((run) => councilWorking(run) && run.phase !== 'decide')}
+          />
+        )}
       </box>
     </box>
   );

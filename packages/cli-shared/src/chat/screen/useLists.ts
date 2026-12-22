@@ -4,8 +4,10 @@ import { useConversationPart } from '../backend/live';
 import { runRow } from '../runs/run-row';
 import { useChatStore } from './store';
 
-const hasLists = ({ agents = [], split }: ConversationSnapshot) =>
-  agents.some(({ council }) => !council) || Boolean(split?.proposal ?? split?.runs.length);
+const hasLists = ({ agents = [], split, council }: ConversationSnapshot) =>
+  agents.length > 0 ||
+  Boolean(split?.proposal ?? split?.runs.length) ||
+  Boolean(council?.proposal ?? council?.runs.length);
 
 const parentOf = ({ ticket: { runOf } }: ConversationSnapshot) =>
   runOf?.instance ? undefined : runOf?.key;
