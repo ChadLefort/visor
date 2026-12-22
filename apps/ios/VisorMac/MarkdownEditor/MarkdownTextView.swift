@@ -482,7 +482,7 @@ private struct MarkdownTextViewRepresentable: NSViewRepresentable {
 
         self.reportedFocus = focused
 
-        // One click can give the field focus and take it away, before the first of the two reports has landed.
+        // oxlint-disable-next-line visor/comments -- a click that closes a popover makes AppKit focus the field and then what was clicked, before the first report has landed
         Task { @MainActor [weak self] in self?.parent.isFocused = focused }
       }
     }

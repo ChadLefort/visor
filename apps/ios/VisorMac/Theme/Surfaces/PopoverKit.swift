@@ -354,8 +354,9 @@ extension View {
     isPresented: Binding<Bool>, attachmentAnchor: PopoverAttachmentAnchor = .rect(.bounds), arrowEdge: Edge? = nil,
     @ViewBuilder content: @escaping () -> Content
   ) -> some View {
-    popover(isPresented: isPresented, attachmentAnchor: attachmentAnchor, arrowEdge: arrowEdge, content: content)
-      .modifier(ClickClosesPopover(isPresented: isPresented))
+    modifier(
+      AnchoredPopover(
+        isPresented: isPresented, attachmentAnchor: attachmentAnchor, arrowEdge: arrowEdge, popover: content))
   }
 
   func anchoredPopover<Item: Identifiable, Content: View>(
@@ -370,37 +371,81 @@ extension View {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- a transient NSPopover closes on the mouse-down outside it, then the anchor's action reopens it on that click's mouse-up
-private struct ClickClosesPopover: ViewModifier {
+// oxlint-disable-next-line visor/comments -- NSPopover closes on a click's mouse-down, or on its mouse-up while a text field in it has focus, and the anchor's action runs on that same mouse-up
+/// The click that closed the popover can't also open it again, so the popover stays shut until that click is over.
+private struct AnchoredPopover<Popover: View>: ViewModifier {
   @Binding var isPresented: Bool
-  @State private var gate = PopoverClickGate()
+  let attachmentAnchor: PopoverAttachmentAnchor
+  let arrowEdge: Edge?
+  @ViewBuilder let popover: () -> Popover
+  @State private var closing = false
 
   func body(content: Content) -> some View {
-    content.onChange(of: isPresented) { _, shown in
-      if shown { PopoverPress.watch() }
+    content.popover(
+      isPresented: Binding(get: { isPresented && !closing }, set: { if !$0 { close() } }),
+      attachmentAnchor: attachmentAnchor, arrowEdge: arrowEdge, content: popover)
+  }
 
-      if gate.shouldCancelReopen(shown: shown, press: PopoverPress.latest) { isPresented = false }
+  private func close() {
+    isPresented = false
+    closing = PopoverClick.closesPopover {
+      closing = false
+
+      if isPresented { isPresented = false }
     }
   }
 }
 
-// oxlint-disable-next-line visor/comments -- SwiftUI runs onChange after the event, when NSApp.currentEvent is already the trackpad's next one
-/// By the time a popover reports that it closed, the current event is no longer the press that closed it.
-private enum PopoverPress {
-  private(set) static var latest: Int?
-  private static var count = 0
+enum PopoverClick {
+  private(set) static var closedPopover = false
+  private static var pressedAt: TimeInterval?
+  private static var endings: [() -> Void] = []
   private static var monitor: Any?
 
-  static func watch() {
+  // oxlint-disable-next-line visor/comments -- NSApp.currentEvent is the closing click only while NSPopover closes, and the trackpad's next event by the time SwiftUI runs onChange
+  /// Call as the popover closes. False when a key or the app closed it. Otherwise `ended` runs once the click is over.
+  fileprivate static func closesPopover(ended: @escaping () -> Void) -> Bool {
+    guard let event = NSApp.currentEvent,
+      [.leftMouseDown, .leftMouseUp, .rightMouseDown, .otherMouseDown].contains(event.type)
+    else { return false }
+
+    watch()
+    closedPopover = true
+    pressedAt = event.timestamp
+    endings.append(ended)
+
+    if event.type != .leftMouseDown { Task { end() } }
+
+    return true
+  }
+
+  private static func watch() {
     guard monitor == nil else { return }
 
     monitor = NSEvent.addLocalMonitorForEvents(
-      matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown, .keyDown]
+      matching: [.leftMouseDown, .leftMouseUp, .rightMouseDown, .otherMouseDown, .keyDown]
     ) { event in
-      count += 1
-      latest = event.type == .leftMouseDown ? count : nil
+      if event.type == .leftMouseUp {
+        Task { end() }
+      } else if event.timestamp != pressedAt {
+        end()
+        closedPopover = false
+      }
 
       return event
     }
+    // oxlint-disable-next-line visor/comments -- NSMenu tracks the mouse itself, so the mouse-up never reaches the monitor
+    NotificationCenter.default.addObserver(
+      forName: NSMenu.didBeginTrackingNotification, object: nil, queue: nil
+    ) { _ in
+      MainActor.assumeIsolated { end() }
+    }
+  }
+
+  private static func end() {
+    let ended = endings
+
+    endings = []
+    for ending in ended { ending() }
   }
 }

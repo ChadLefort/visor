@@ -260,14 +260,10 @@ private struct HoldsComposer: ViewModifier {
 
   func body(content: Content) -> some View {
     content.onChange(of: shown) { _, shown in
-      if shown { hold.take() } else { hold.release(!Self.clickedAway) }
+      // A popover closed by a click elsewhere leaves the focus where that click put it.
+      if shown { hold.take() } else { hold.release(!PopoverClick.closedPopover) }
     }
-  }
-
-  // oxlint-disable-next-line visor/comments -- a transient NSPopover closes on the mouse-down outside it
-  /// A popover closed by a click elsewhere leaves the focus where that click put it.
-  private static var clickedAway: Bool {
-    [.leftMouseDown, .rightMouseDown, .otherMouseDown].contains(NSApp.currentEvent?.type)
+    .onDisappear { if shown { hold.release(false) } }
   }
 }
 

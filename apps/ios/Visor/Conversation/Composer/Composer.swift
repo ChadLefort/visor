@@ -35,7 +35,7 @@ struct Composer: View {
   @State private var showsContext = false
   @State private var showsFork = false
   @State private var sendingPicks = false
-  @State private var held = false
+  @State private var holds = 0
   @State private var hold = ComposerHold()
 
   init(
@@ -117,7 +117,7 @@ struct Composer: View {
   }
 
   var body: some View {
-    hold.take = { held = true }
+    hold.take = { holds += 1 }
     hold.release = release
 
     return VStack(spacing: ComposerLook.stack) { content }
@@ -182,7 +182,7 @@ struct Composer: View {
   }
 
   private func rest() {
-    if !isFocused && !drafting && !dictation.active && !held && shellMode == nil {
+    if !isFocused && !drafting && !dictation.active && holds == 0 && shellMode == nil {
       open = false
     }
   }
@@ -196,12 +196,13 @@ struct Composer: View {
   }
 
   private func release(refocus: Bool) {
-    held = false
+    holds -= 1
 
     if refocus, open {
       focusField()
     } else {
-      rest()
+      // oxlint-disable-next-line visor/comments -- AppKit hands the field its focus back as the popover closes, and the field's report of it is already queued by now
+      Task { rest() }
     }
   }
 
