@@ -28,7 +28,7 @@ struct SetupFlow: View {
           header(step)
 
           SetupStepBody(step: step, draft: draft, logins: logins) {
-            go(to: SetupStep.allCases.firstIndex(of: $0) ?? 0)
+            go(to: place(of: $0))
           }
           .frame(maxWidth: Self.column)
           .id(step)
@@ -86,30 +86,36 @@ struct SetupFlow: View {
   }
 
   private var progress: some View {
-    HStack(spacing: Space.xs) {
-      ForEach(Array(SetupStep.allCases.enumerated()), id: \.element) { index, step in
-        Button {
-          go(to: index)
-        } label: {
-          VStack(alignment: .leading, spacing: Space.xs) {
-            Capsule()
-              .fill(index <= reached ? Palette.accent.opacity(index == current ? 1 : 0.55) : Palette.text.opacity(0.1))
-              .frame(height: 4)
+    let steps = SetupStep.allCases
 
-            Text(step.title).font(.system(size: 13, weight: index == current ? .semibold : .medium))
-              .foregroundStyle(index == current ? Palette.text : index <= reached ? Palette.muted : Palette.dim)
-          }
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .contentShape(.rect)
+    return StepRow(steps: steps, current: steps[current], finished: { place(of: $0) < reached }) { index, step in
+      Button {
+        go(to: index)
+      } label: {
+        HStack(spacing: Space.xs) {
+          StepMarker(mark: mark(index))
+
+          Text(step.title).font(.system(size: 14, weight: index == current ? .semibold : .regular))
+            .foregroundStyle(index <= reached ? Palette.text : Palette.dim)
         }
-        .buttonStyle(.plain)
-        .disabled(index > reached)
-        .accessibilityLabel("\(step.title), step \(index + 1) of \(SetupStep.allCases.count)")
-        .accessibilityAddTraits(index == current ? .isSelected : [])
+        .contentShape(.rect)
       }
+      .buttonStyle(.plain)
+      .disabled(index > reached)
+      .accessibilityLabel("\(step.title), step \(index + 1) of \(steps.count)")
+      .accessibilityAddTraits(index == current ? .isSelected : [])
+    } badge: { _ in
     }
     .frame(maxWidth: Self.column)
   }
+
+  private func mark(_ index: Int) -> StepMark {
+    if index == current { return .current(Palette.accent, .number(index + 1)) }
+
+    return index <= reached ? .done : .waiting(index + 1)
+  }
+
+  private func place(of step: SetupStep) -> Int { SetupStep.allCases.firstIndex(of: step) ?? 0 }
 
   private func footer(_ step: SetupStep) -> some View {
     HStack(spacing: Space.sm) {

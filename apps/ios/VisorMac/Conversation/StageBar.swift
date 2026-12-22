@@ -3,129 +3,17 @@ import VisorKit
 
 struct StageBar: View {
   let ticket: Ticket
-  @State private var room: CGFloat = 0
 
   var body: some View {
     let steps = ticket.stageSteps
 
-    ScrollViewReader { reader in
-      ScrollView(.horizontal) {
-        StageStrip(fill: room, spacing: Space.xs) {
-          ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
-            StageHead(step: step, number: index + 1, ticket: ticket).id(step.id)
-            StageBadge(step: step, ticket: ticket).layoutValue(key: StageRole.self, value: .badge)
-
-            if index < steps.count - 1 { connector(after: step).layoutValue(key: StageRole.self, value: .connector) }
-          }
-        }
-        .padding(.vertical, Space.xxs)
-      }
-      .scrollIndicators(.never)
-      .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-      .scrollEdgeFades(.horizontal)
-      .onGeometryChange(for: CGFloat.self) {
-        $0.size.width
-      } action: {
-        room = $0
-      }
-      .onChange(of: room) {
-        if let current = steps.first(where: \.isCurrent) { reader.scrollTo(current.id, anchor: .center) }
-      }
+    StepRow(steps: steps, current: steps.first(where: \.isCurrent)?.id, finished: \.finished) { index, step in
+      StageHead(step: step, number: index + 1, ticket: ticket)
+    } badge: { step in
+      StageBadge(step: step, ticket: ticket)
     }
     .accessibilityElement(children: .contain)
     .accessibilityLabel("Stage \(ticket.stageName)")
-  }
-
-  private func connector(after step: StageStep) -> some View {
-    Rectangle()
-      .fill(step.finished ? Palette.accent.opacity(0.4) : Palette.text.opacity(0.14))
-      .frame(height: 1)
-  }
-}
-
-nonisolated private enum StageRole {
-  case head
-  case badge
-  case connector
-}
-
-nonisolated extension StageRole: LayoutValueKey {
-  static let defaultValue = StageRole.head
-}
-
-// oxlint-disable-next-line visor/comments -- mirrors the desktop's flex: 1 1 auto stage grid in lifecycle.css
-/// Lays stages out as the desktop does: each stage's name, then a connector, with any badge under the name
-/// spanning the connector, so connectors share the spare width equally and a badge never widens its name.
-private struct StageStrip: Layout {
-  let fill: CGFloat
-  let spacing: CGFloat
-
-  private struct Step {
-    var head: LayoutSubview
-    var badge: LayoutSubview?
-    var connector: LayoutSubview?
-  }
-
-  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-    let steps = Self.steps(subviews)
-
-    return CGSize(width: max(fill, least(steps)), height: height(steps))
-  }
-
-  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-    let steps = Self.steps(subviews)
-    let joined = steps.filter { $0.connector != nil }.count
-    let share = joined == 0 ? 0 : max(bounds.width - least(steps), 0) / CGFloat(joined)
-    var x = bounds.minX
-
-    for step in steps {
-      let head = step.head.sizeThatFits(.unspecified)
-
-      step.head.place(at: CGPoint(x: x, y: bounds.minY), proposal: ProposedViewSize(head))
-      step.badge?.place(
-        at: CGPoint(x: x + StageMarker.side + spacing, y: bounds.minY + head.height + spacing / 2),
-        proposal: .unspecified)
-
-      let width = basis(step) + (step.connector == nil ? 0 : share)
-
-      if let connector = step.connector {
-        let from = x + head.width + spacing / 2
-
-        connector.place(
-          at: CGPoint(x: from, y: bounds.minY + StageMarker.side / 2), anchor: .leading,
-          proposal: ProposedViewSize(width: max(x + width - from, 0), height: 1))
-      }
-
-      x += width + spacing
-    }
-  }
-
-  private static func steps(_ subviews: Subviews) -> [Step] {
-    subviews.reduce(into: []) { steps, view in
-      switch view[StageRole.self] {
-      case .head: steps.append(Step(head: view))
-      case .badge: steps[steps.count - 1].badge = view
-      case .connector: steps[steps.count - 1].connector = view
-      }
-    }
-  }
-
-  private func basis(_ step: Step) -> CGFloat {
-    let head = step.head.sizeThatFits(.unspecified).width + (step.connector == nil ? 0 : spacing / 2 + spacing * 2)
-    let badge = step.badge.map { StageMarker.side + spacing + $0.sizeThatFits(.unspecified).width } ?? 0
-
-    return max(head, badge)
-  }
-
-  private func least(_ steps: [Step]) -> CGFloat {
-    steps.map(basis).reduce(0, +) + spacing * CGFloat(max(steps.count - 1, 0))
-  }
-
-  private func height(_ steps: [Step]) -> CGFloat {
-    let head = steps.map { $0.head.sizeThatFits(.unspecified).height }.max() ?? 0
-    let badge = steps.compactMap { $0.badge?.sizeThatFits(.unspecified).height }.filter { $0 > 0 }.max()
-
-    return head + (badge.map { spacing / 2 + $0 } ?? 0)
   }
 }
 
@@ -139,7 +27,6 @@ private struct StageHead: View {
       StageMarker(step: step, number: number, ticket: ticket)
       StageName(step: step).font(.system(size: 14))
     }
-    .fixedSize()
   }
 }
 
@@ -207,39 +94,25 @@ private struct StageBadgeLook: ViewModifier {
 }
 
 private struct StageMarker: View {
-  nonisolated static let side: CGFloat = 22
   let step: StageStep
   let number: Int
   let ticket: Ticket
 
   var body: some View {
-    ZStack {
-      switch step.state {
-      case .completed:
-        Circle().fill(Palette.accent.opacity(0.06))
-        Circle().strokeBorder(Palette.accent.opacity(0.4))
-        Image(systemName: "checkmark").font(.system(size: 10, weight: .semibold)).foregroundStyle(Palette.accent)
-      case .skipped:
-        Circle().strokeBorder(Palette.dim, style: StrokeStyle(lineWidth: 1, dash: [2.5, 2.5]))
-        Image(systemName: "minus").font(.system(size: 10, weight: .semibold)).foregroundStyle(Palette.muted)
-      case .pending:
-        Circle().strokeBorder(Palette.text.opacity(0.14))
-        Text("\(number)").font(.mono(11)).foregroundStyle(Palette.dim)
-      case .current(.running):
-        Circle().strokeBorder(ticket.stageTint)
-        Circle().fill(ticket.stageTint).frame(width: 6, height: 6)
-      case .current(let status):
-        Circle().strokeBorder(ticket.stageTint)
-        Image(systemName: Self.symbol(status)).font(.system(size: 9, weight: .bold)).foregroundStyle(ticket.stageTint)
-      }
+    StepMarker(mark: mark)
+      .accessibilityElement()
+      .accessibilityLabel(step.stage.name)
+      .accessibilityValue(spoken)
+  }
+
+  private var mark: StepMark {
+    switch step.state {
+    case .completed: .done
+    case .skipped: .skipped
+    case .pending: .waiting(number)
+    case .current(.running): .current(ticket.stageTint, .dot)
+    case .current(let status): .current(ticket.stageTint, .symbol(Self.symbol(status)))
     }
-    .frame(width: Self.side, height: Self.side)
-    .overlay {
-      if step.isCurrent { Circle().strokeBorder(ticket.stageTint).padding(-3) }
-    }
-    .accessibilityElement()
-    .accessibilityLabel(step.stage.name)
-    .accessibilityValue(spoken)
   }
 
   private static func symbol(_ status: TicketStatus) -> String {

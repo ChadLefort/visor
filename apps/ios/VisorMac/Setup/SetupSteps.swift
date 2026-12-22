@@ -1,8 +1,10 @@
 import SwiftUI
 import VisorKit
 
-enum SetupStep: String, CaseIterable {
+enum SetupStep: String, CaseIterable, Identifiable {
   case you, appearance, models, tools, projects, skills, permissions, done
+
+  var id: Self { self }
 
   static var allCases: [SetupStep] {
     let shared = SetupStepWords.all.compactMap { SetupStep(rawValue: $0.id) }
