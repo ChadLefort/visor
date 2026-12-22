@@ -101,21 +101,25 @@ private struct PaneLayer: View {
       .allowsHitTesting(false)
       .accessibilityHidden(true)
 
-    if store.chrome {
-      GeometryReader { proxy in
-        let origin = proxy.frame(in: .global).origin
-        let area = store.area.offsetBy(dx: -origin.x, dy: -origin.y)
+    GeometryReader { proxy in
+      let origin = proxy.frame(in: .global).origin
+      let area = store.area.offsetBy(dx: -origin.x, dy: -origin.y)
+
+      if store.chrome {
         let room = PaneArea.room(in: area.size)
 
         PaneCanvas(workspace: store.shown, models: store.models, environment: environment)
           .frame(width: room.width, height: room.height)
           .offset(x: area.minX, y: area.minY)
           .blursUnderModal()
-
-        NewChatComposer()
-          .frame(width: area.width, height: area.height)
-          .offset(x: area.minX, y: area.minY)
       }
+
+      // oxlint-disable-next-line visor/comments -- a navigation stack puts a pushed page above its own overlay
+      // Out here rather than over the detail's stack, which draws a page pushed on it above an overlay of its own.
+      NewChatComposer()
+        .mounted(at: .overlays)
+        .frame(width: area.width, height: area.height)
+        .offset(x: area.minX, y: area.minY)
     }
 
     PaneZones()

@@ -155,7 +155,6 @@ private struct Workspace: View {
       .id(app.server?.origin.absoluteString ?? "")
       .vimFocusRing(!paneChrome && vimFocus.showsPaneBodyRing(for: .content), radius: Space.md)
       .vimArea(.content, dims: !paneChrome)
-      .overlay { NewChatComposer().mounted(at: .overlays) }
       .paneHost { PaneArea().windowItems(app) }
       .blursUnderModal()
     }

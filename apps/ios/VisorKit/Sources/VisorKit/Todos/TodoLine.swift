@@ -64,9 +64,7 @@ extension OwnerTodo {
   public func nextRuns(_ crons: [Cron]) -> [Cron] {
     guard !(done && repeats) else { return [] }
 
-    return crons.filter { cron in
-      cron.nextRun != nil && cron.stored["context"]?["todoIds"]?.array?.contains { $0.string == seriesID } == true
-    }
+    return crons.filter { $0.nextRun != nil && $0.covers(seriesID) }
   }
 }
 

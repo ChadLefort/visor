@@ -38,6 +38,8 @@ struct TodoDrawer: View {
 
         EventPanelRow("link") { links }
 
+        EventPanelRow("sparkles") { AgentWork(item: ScheduledItem(draft.todo)) }
+
         if !draft.todo.done {
           TodoStartSection(start: $draft.start, links: draft.links, workflows: draft.workflows(app))
         }

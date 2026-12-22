@@ -27,7 +27,9 @@ struct NewChatComposer: View {
   @State private var mentions = MentionSearch()
   #if os(macOS)
     @State private var hold = ComposerHold()
-    @Environment(\.paneFocused) private var leads
+    @Environment(\.paneFocused) private var paneFocused
+    @Environment(\.vimCovered) private var covered
+    private var leads: Bool { paneFocused && !covered }
   #else
     private let leads = true
   #endif
@@ -333,7 +335,12 @@ struct NewChatComposer: View {
 
     Task { await defaults?.load() }
 
-    if let project = request.directory { directory = project }
+    if let project = request.directory { directory = project } else if request.general { directory = nil }
+
+    if let link = request.link {
+      links = NewChatDraft()
+      links.change(link, set: true)
+    }
 
     if let instance = request.instance {
       let lead = app.group.link?.others.map { MentionHandle.token($0.name) + " " }.first { buffer.text.hasPrefix($0) }
@@ -342,7 +349,7 @@ struct NewChatComposer: View {
     }
 
     if let text = request.text, !text.isEmpty {
-      buffer.text = buffer.text.isEmpty ? text : buffer.text + text
+      buffer.text = buffer.text.isEmpty ? text : buffer.text + "\n\n" + text
     }
 
     #if os(macOS)

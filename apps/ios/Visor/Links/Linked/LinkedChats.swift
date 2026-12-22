@@ -57,6 +57,8 @@ struct LinkedChats: View {
     conversations.filter { through($0, target) != nil }
   }
 
+  static func isFixed(_ item: Ticket, to target: Target) -> Bool { through(item, target) == .fixed }
+
   private var linked: [Ticket] { Self.linked(app.dashboard?.conversations ?? [], to: target) }
 
   private var offer: LinkOffer {
@@ -66,7 +68,7 @@ struct LinkedChats: View {
   private var rules: LinkRules {
     LinkRules(
       linked: Set(linked.map { LinkChoice.id(.chat, $0.key) }),
-      locked: Set(linked.filter { Self.through($0, target) == .fixed }.map { LinkChoice.id(.chat, $0.key) }))
+      locked: Set(linked.filter { Self.isFixed($0, to: target) }.map { LinkChoice.id(.chat, $0.key) }))
   }
 
   private func change(_ chat: LinkChat, set: Bool) async -> Bool {

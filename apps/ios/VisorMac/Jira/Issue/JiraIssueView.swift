@@ -38,6 +38,7 @@ struct JiraIssueView: View {
 
             comments(detail)
           }
+          .environment(\.markdownMentions, mentions)
         } aside: {
           asideCards(detail)
         }
@@ -153,6 +154,14 @@ struct JiraIssueView: View {
     }
   }
 
+  private var mentions: MarkdownMentions {
+    MarkdownMentions(source: .jira) { query in
+      try await app.queries.fetch(JiraService.assignees(of: key, matching: query)).map {
+        MarkdownMentions.Person(id: $0.accountId, name: $0.name, photo: $0.avatar, markdown: $0.mention)
+      }
+    }
+  }
+
   private var gap: some View { Color.clear.frame(height: Space.md) }
 
   @ViewBuilder
@@ -162,7 +171,8 @@ struct JiraIssueView: View {
     if let describing {
       BoardCard(symbol: nil, title: "Description") {
         MarkdownInPlaceEditor(
-          text: $draft, saved: describing, prompt: "Describe this issue, in Markdown", allowsEmpty: true
+          text: $draft, saved: describing, prompt: "Describe this issue, and type @ to mention someone",
+          allowsEmpty: true
         ) {
           MarkdownText(text: $0, images: .jira)
         } save: {
@@ -267,7 +277,7 @@ struct JiraIssueView: View {
 
   private var composer: some View {
     MarkdownComposer(
-      text: $page.comment, prompt: "Add a comment, in Markdown", busy: page.sending || describing != nil,
+      text: $page.comment, prompt: "Comment, and type @ to mention someone", busy: page.sending || describing != nil,
       focused: $typing, title: "Add a comment", height: 270
     ) {
       MarkdownText(text: $0, images: .jira)

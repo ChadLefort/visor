@@ -114,10 +114,12 @@ public struct PullResult: Decodable, Sendable, Hashable {
   public let stage: String?
   public let statusLabel: String?
 
-  init(url: String, number: Int, repository: String) {
+  public init?(url: String) {
+    guard let (owner, name, number) = PullRequestURL.parts(url) else { return nil }
+
     self.url = url
     self.number = number
-    self.repository = repository
+    repository = "\(owner)/\(name)"
     title = ""
     stage = nil
     statusLabel = nil
@@ -306,11 +308,9 @@ extension LinkGroup {
   }
 
   static func typedPull(_ term: String, _ pulls: [PullResult]) -> [PullResult] {
-    guard let (owner, name, number) = PullRequestURL.parts(term), !pulls.contains(where: { $0.url == term }) else {
-      return []
-    }
+    guard let typed = PullResult(url: term), !pulls.contains(where: { $0.url == term }) else { return [] }
 
-    return [PullResult(url: term, number: number, repository: "\(owner)/\(name)")]
+    return [typed]
   }
 }
 

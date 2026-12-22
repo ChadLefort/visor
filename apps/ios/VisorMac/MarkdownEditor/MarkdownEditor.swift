@@ -11,10 +11,10 @@ enum MarkdownLook {
   static let lineSpacing: CGFloat = 6
   static let barHeight: CGFloat = 39
 
-  static func count(_ text: String, limit: Int?) -> (shown: String, over: Bool) {
-    let typed = text.utf16.count
+  static func count(_ text: String, limit: Int?) -> (shown: String, over: Bool)? {
+    guard let limit else { return nil }
 
-    guard let limit else { return (typed == 1 ? "1 character" : "\(typed.formatted()) characters", false) }
+    let typed = text.utf16.count
 
     return ("\(typed.formatted()) / \(limit.formatted())", typed > limit)
   }
@@ -52,6 +52,7 @@ struct MarkdownEditor<Preview: View>: View {
   @State private var id = UUID()
   @FocusState private var typing: Bool
   @Environment(MarkdownFocus.self) private var markdownFocus
+  @Environment(\.markdownMentions) private var mentions
   @Environment(Keyboard.self) private var keyboard
 
   init(
@@ -93,7 +94,7 @@ struct MarkdownEditor<Preview: View>: View {
       if open {
         markdownFocus.open(
           MarkdownFocus.Shown(
-            id: id, title: title ?? prompt, text: $text, prompt: prompt, limit: limit,
+            id: id, title: title ?? prompt, text: $text, prompt: prompt, limit: limit, mentions: mentions,
             preview: { AnyView(preview($0)) }))
       } else {
         markdownFocus.close()
@@ -136,6 +137,7 @@ struct MarkdownEditor<Preview: View>: View {
     .fieldChrome(focused: writing, vimMode: vimMode)
     .clipShape(shape)
     .vimFieldChrome(focused: writing, in: shape, multiline: true, badge: .topTrailing)
+    .mentionMenu()
   }
 
   private var fixedHeight: CGFloat? {
@@ -165,11 +167,18 @@ extension MarkdownEditor where Preview == MarkdownText {
 struct MarkdownEditorBar: View {
   let title: String?
   let label: String
-  let count: (shown: String, over: Bool)
+  let count: (shown: String, over: Bool)?
   @Binding var previewing: Bool
   let expanded: Binding<Bool>?
 
   var body: some View {
+    ViewThatFits(in: .horizontal) {
+      bar(counted: true)
+      bar(counted: count?.over == true)
+    }
+  }
+
+  private func bar(counted: Bool) -> some View {
     HStack(spacing: Space.sm) {
       if let title {
         Text(title)
@@ -181,10 +190,13 @@ struct MarkdownEditorBar: View {
 
       Spacer(minLength: Space.sm)
 
-      Text(count.shown)
-        .font(.system(size: 12))
-        .monospacedDigit()
-        .foregroundStyle(count.over ? Palette.red : Palette.dim)
+      if counted, let count {
+        Text(count.shown)
+          .font(.system(size: 12))
+          .monospacedDigit()
+          .foregroundStyle(count.over ? Palette.red : Palette.dim)
+          .fixedSize()
+      }
 
       DeskSegments(
         label: "\(label) view", selection: $previewing, choices: [(false, "Write"), (true, "Preview")], tabs: true)
@@ -205,6 +217,8 @@ struct MarkdownTextArea: View {
   var size = FieldLook.size
   var limit: Int? = nil
   var formatTrigger: Binding<MarkdownFormatAction?>? = nil
+  @Environment(\.markdownMentions) private var mentions
+  @State private var mentionTyping = MentionTyping()
 
   var body: some View {
     MarkdownTextView(
@@ -212,7 +226,11 @@ struct MarkdownTextArea: View {
       focusRequest: focusRequest, placeholder: prompt, mode: .markdown, baseSize: size,
       lineSpacing: MarkdownLook.lineSpacing,
       inset: EdgeInsets(top: inset, leading: inset, bottom: inset, trailing: inset), expandsToFill: true,
-      maxLength: limit, submitsOnReturn: false, accessibilityLabelText: prompt, formatTrigger: formatTrigger)
+      maxLength: limit, submitsOnReturn: false, accessibilityLabelText: prompt, formatTrigger: formatTrigger,
+      mentionTyping: mentions == nil ? nil : mentionTyping
+    )
+    .mentionSpot(mentionTyping)
+    .onChange(of: isFocused) { if !isFocused { mentionTyping.close() } }
   }
 }
 

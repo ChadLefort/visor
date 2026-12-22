@@ -9,6 +9,8 @@ public struct JiraPerson: Decodable, Sendable, Hashable, Identifiable {
 
   public var id: String { accountId }
 
+  public var mention: String { "[@\(name)](mention:\(accountId))" }
+
   public init(accountId: String, name: String, avatar: String? = nil) {
     self.accountId = accountId
     self.name = name

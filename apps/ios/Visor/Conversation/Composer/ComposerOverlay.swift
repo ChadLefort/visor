@@ -28,6 +28,9 @@ struct ComposerOverlay<Card: View>: View {
           .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
           .accessibilityAddTraits(.isModal)
           .accessibilityAction(.escape, dismiss)
+          #if os(macOS)
+            .onExitCommand(perform: dismiss)
+          #endif
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)

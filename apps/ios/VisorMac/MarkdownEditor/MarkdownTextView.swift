@@ -214,6 +214,7 @@ struct MarkdownTextView: View {
   var onShellTrigger: ((String, Bool) -> Bool)? = nil
   var onCaretAcross: ((Double) -> Void)? = nil
   var formatTrigger: Binding<MarkdownFormatAction?>? = nil
+  var mentionTyping: MentionTyping? = nil
   @Environment(\.composerIntake) private var intake
   @State private var contentHeight: CGFloat = 0
   @State private var triggerFocusRequest = 0
@@ -239,7 +240,7 @@ struct MarkdownTextView: View {
           Task { @MainActor in contentHeight = next }
         }
       },
-      formatTrigger: formatTrigger
+      formatTrigger: formatTrigger, mentionTyping: mentionTyping
     )
     .padding(.horizontal, min(0, inset.leading - ProseLook.codePad))
     .background {
@@ -303,6 +304,7 @@ private struct MarkdownTextViewRepresentable: NSViewRepresentable {
   let onCaretAcross: ((Double) -> Void)?
   let onHeightChange: (CGFloat) -> Void
   var formatTrigger: Binding<MarkdownFormatAction?>?
+  let mentionTyping: MentionTyping?
 
   func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -551,6 +553,7 @@ private struct MarkdownTextViewRepresentable: NSViewRepresentable {
       restyle(textView)
       measureHeight(textView)
       publishCaret(textView, range: range)
+      parent.mentionTyping?.typed(in: textView)
     }
 
     func textViewDidChangeSelection(_ notification: Notification) {
@@ -558,6 +561,7 @@ private struct MarkdownTextViewRepresentable: NSViewRepresentable {
 
       restyle(textView)
       publishSelection(textView)
+      parent.mentionTyping?.moved(in: textView)
     }
 
     private func publishSelection(_ textView: LiveMarkdownNSTextView) {

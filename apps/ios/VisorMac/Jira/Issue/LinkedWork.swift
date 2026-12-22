@@ -5,11 +5,15 @@ struct LinkedWork: View {
   @Environment(AppModel.self) private var app
   let target: LinkedChats.Target
   @State private var linking = false
+  @State private var removing: Set<String> = []
 
   var body: some View {
-    let linked = LinkedChats.linked(app.dashboard?.conversations ?? [], to: target)
+    let all = LinkedChats.linked(app.dashboard?.conversations ?? [], to: target)
+    let linked = all.filter { !removing.contains($0.key) }
 
     BoardCard(symbol: "bubble.left.and.text.bubble.right", title: "Linked work") {
+      startChat
+
       Button {
         linking = true
       } label: {
@@ -33,29 +37,66 @@ struct LinkedWork: View {
       }
 
       ForEach(linked) { item in
-        Button {
-          app.path.append(.conversation(item.key))
-        } label: {
-          HStack(spacing: Space.sm) {
-            TalkRowMark(glows: false)
+        LinkedWorkRow(item: item, remove: LinkedChats.isFixed(item, to: target) ? nil : { remove(item) })
+      }
+    }
+    .onChange(of: all.map(\.key)) { _, keys in removing.formIntersection(keys) }
+  }
 
-            VStack(alignment: .leading, spacing: 3) {
-              Text(item.summary).font(.system(size: 14)).foregroundStyle(Palette.text)
-              Text("\(item.isChat ? "Chat" : "Run") · \(item.statusLine) · \(item.updated.ago)")
-                .font(.system(size: 12.5)).foregroundStyle(Palette.dim)
+  @ViewBuilder private var startChat: some View {
+    let projects = projects
+
+    Group {
+      if offersGeneral ? projects.isEmpty : projects.count < 2 {
+        Button("Start a chat", systemImage: "plus.bubble") { start(in: projects.first) }
+      } else {
+        Menu("Start a chat", systemImage: "plus.bubble") {
+          Section("Start a chat in") {
+            if offersGeneral { Button("Chat") { start(in: nil) } }
+
+            ForEach(projects) { project in
+              Button {
+                start(in: project)
+              } label: {
+                Text(project.name)
+                Text(project.path)
+              }
             }
-            .lineLimit(1)
-
-            Spacer(minLength: 0)
-            Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(Palette.dim)
           }
-          .boardCardRow()
-          .contentShape(.rect)
         }
-        .buttonStyle(HoverRowStyle())
+        .menuStyle(.button)
+        .menuIndicator(.hidden)
+        .fixedSize()
+      }
+    }
+    .labelStyle(.iconOnly)
+    .buttonStyle(DrawerToolStyle(size: 28))
+    .accessibilityLabel("Start a chat")
+    .hint("Start a chat")
+  }
+
+  private var offersGeneral: Bool { if case .ticket = target { true } else { false } }
+
+  private var projects: [Project] {
+    let projects = app.dashboard?.projects ?? []
+
+    guard case .pull(let url) = target else { return projects }
+
+    let repository = PullResult(url: url)?.repository
+
+    return projects.filter {
+      ProjectGroups.repositoryName($0.path) == repository.map(ProjectGroups.repositoryName)
+    }
+  }
+
+  private func start(in project: Project?) {
+    let link: LinkChoice? =
+      switch target {
+      case .ticket(let key, let summary): .ticket(TicketResult(key: key, summary: summary))
+      case .pull(let url): PullResult(url: url).map(LinkChoice.pull)
       }
 
-    }
+    app.compose = NewChatRequest(directory: project, general: project == nil, link: link)
   }
 
   private var offer: LinkOffer {
@@ -63,15 +104,17 @@ struct LinkedWork: View {
   }
 
   private func rules(_ linked: [Ticket]) -> LinkRules {
-    let fixed = linked.filter { item in
-      switch target {
-      case .ticket(let key, _): item.isRun(of: key)
-      case .pull(let url): item.partPulls.contains(url)
-      }
-    }
+    LinkRules(
+      linked: Set(linked.map { LinkChoice.id(.chat, $0.key) }),
+      locked: Set(linked.filter { LinkedChats.isFixed($0, to: target) }.map { LinkChoice.id(.chat, $0.key) }))
+  }
 
-    return LinkRules(
-      linked: Set(linked.map { LinkChoice.id(.chat, $0.key) }), locked: Set(fixed.map { LinkChoice.id(.chat, $0.key) }))
+  private func remove(_ item: Ticket) {
+    removing.insert(item.key)
+
+    Task {
+      if await !change(LinkChat(item), set: false) { removing.remove(item.key) }
+    }
   }
 
   private func change(_ chat: LinkChat, set: Bool) async -> Bool {
@@ -83,5 +126,46 @@ struct LinkedWork: View {
       }
 
     return await app.attempt(what) { try await $0.link(chat.key, body) } != nil
+  }
+}
+
+private struct LinkedWorkRow: View {
+  @Environment(AppModel.self) private var app
+  let item: Ticket
+  let remove: (() -> Void)?
+
+  var body: some View {
+    HStack(spacing: Space.xxs) {
+      Button {
+        app.path.append(.conversation(item.key))
+      } label: {
+        HStack(spacing: Space.xs) {
+          StatusIcon(ticket: item)
+
+          VStack(alignment: .leading, spacing: 3) {
+            Text(item.summary).font(.system(size: 14)).foregroundStyle(Palette.text)
+            Text("\(item.statusLine) · \(item.updated.ago)").font(.system(size: 12.5)).foregroundStyle(Palette.dim)
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+
+          Text(item.isChat ? "Chat" : "Development").font(.system(size: 12)).foregroundStyle(Palette.muted)
+            .padding(.horizontal, Space.xs)
+            .frame(height: 22)
+            .background(Palette.text.opacity(0.07), in: .capsule)
+            .fixedSize()
+        }
+        .lineLimit(1)
+        .boardCardRow()
+        .contentShape(.rect)
+      }
+      .buttonStyle(HoverRowStyle(radius: Space.xs))
+
+      if let remove {
+        Button("Remove link to \(item.summary)", systemImage: "xmark", action: remove)
+          .labelStyle(.iconOnly)
+          .buttonStyle(DrawerToolStyle(size: 28))
+          .hint("Remove link to \(item.summary)")
+      }
+    }
   }
 }

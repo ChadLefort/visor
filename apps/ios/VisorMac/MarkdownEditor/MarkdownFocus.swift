@@ -9,6 +9,7 @@ final class MarkdownFocus {
     let text: Binding<String>
     let prompt: String
     let limit: Int?
+    var mentions: MarkdownMentions?
     let preview: (String) -> AnyView
   }
 
@@ -93,6 +94,8 @@ private struct MarkdownWritingSurface: View {
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(Palette.bg.ignoresSafeArea())
+    .mentionMenu()
+    .environment(\.markdownMentions, shown.mentions)
     .contentShape(.rect)
     .onKeyPress(.escape) {
       markdownFocus.close()

@@ -41,7 +41,7 @@ final class JiraIssuePage {
       separator: "\n", omittingEmptySubsequences: false
     )
     .prefix(6).map { "> \($0)".trimmingCharacters(in: .whitespaces) }.joined(separator: "\n")
-    let mention = item.author.map { "[@\($0.name)](mention:\($0.accountId)) " } ?? ""
+    let mention = item.author.map { "\($0.mention) " } ?? ""
 
     comment = "\(quote)\n\n\(mention)"
   }

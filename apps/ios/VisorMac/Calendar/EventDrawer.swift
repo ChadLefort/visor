@@ -72,7 +72,9 @@ struct EventDrawer: View {
     }
 
     if let notes = event.notes {
-      EventPanelRow("text.alignleft") { MarkdownText(text: notes) }
+      EventPanelRow("text.alignleft") {
+        MarkdownText(text: notes).alignmentGuide(.firstTextBaseline) { $0[.top] + 14 }
+      }
     }
 
     if case .visor(let visor) = event.source, let keys = visor.links?.conversationKeys, !keys.isEmpty {
@@ -90,6 +92,22 @@ struct EventDrawer: View {
         }
       }
     }
+
+    if case .visor(let visor) = event.source {
+      EventPanelRow("sparkles") {
+        AgentWork(item: ScheduledItem(visor)) { request in
+          var request = request
+
+          request.link = .event(PlanningEvent(visor))
+          start(request)
+        }
+      }
+    }
+  }
+
+  private func start(_ request: NewChatRequest) {
+    close()
+    app.compose = request
   }
 
   // Visor keeps this reminder, since the event itself is Home Assistant's or Google's.
@@ -108,17 +126,27 @@ struct EventDrawer: View {
   }
 
   @ViewBuilder private var actions: some View {
-    if case .visor = event.source {
+    switch event.source {
+    case .visor:
       Button("Delete", systemImage: "trash", role: .destructive) { deleting = true }
         .eventDeletion(event, isPresented: $deleting) {
           changed()
           close()
         }
       Button("Edit", systemImage: "pencil") { editing = true }.buttonStyle(BoardButtonStyle(prominent: true))
-    }
+    case .home, .google:
+      if case .google(let google) = event.source, let link = google.link.flatMap(URL.init(string:)) {
+        Button("Open in Google Calendar", systemImage: "arrow.up.right.square") { openURL(link) }
+      }
 
-    if case .google(let google) = event.source, let link = google.link.flatMap(URL.init(string:)) {
-      Button("Open in Google Calendar", systemImage: "arrow.up.right.square") { openURL(link) }
+      StartChatButton { request in
+        var request = request
+
+        request.text = event.prompt
+        start(request)
+      }
+      .buttonStyle(BoardButtonStyle(prominent: true))
+    case .planned: EmptyView()
     }
   }
 }
