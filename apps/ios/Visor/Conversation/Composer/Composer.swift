@@ -345,7 +345,9 @@ struct Composer: View {
 
     return AttachmentTray(
       items: trayImages.enumerated().map { AttachmentThumb(id: "image-\($0.offset)", picture: .encoded($0.element)) },
-      remove: { index in withAnimation(ComposerLook.clipChange) { _ = images.remove(at: index) } },
+      remove: { index in
+        withAnimation(ComposerLook.clipChange) { if images.indices.contains(index) { images.remove(at: index) } }
+      },
       markUp: { if images.indices.contains($0) { images[$0] = $1 } },
       comment: trayQuote.map { quote in
         AttachedComment(text: quote) { withAnimation(ComposerLook.clipChange) { model.quote = nil } }

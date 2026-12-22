@@ -20,8 +20,10 @@ final class HomeEdits {
 
     guard next != before else { return }
 
-    undo?.registerUndo(withTarget: self) { [app] edits in
-      MainActor.assumeIsolated { edits.save(before, in: app) }
+    // oxlint-disable-next-line visor/comments -- an UndoManager doesn't retain its target
+    // The window's undo steps outlive this page, so every step here targets the app and holds the edits itself.
+    undo?.registerUndo(withTarget: app) { [self] app in
+      MainActor.assumeIsolated { save(before, in: app) }
     }
     undo?.setActionName(name)
     save(next, in: app)
@@ -33,10 +35,10 @@ final class HomeEdits {
 
     guard before != HomeCard.defaults || corner != .standard else { return }
 
-    undo?.registerUndo(withTarget: self) { [app] edits in
+    undo?.registerUndo(withTarget: app) { [self] app in
       MainActor.assumeIsolated {
-        edits.save(before, in: app)
-        edits.move(corner, in: app, undo: nil)
+        save(before, in: app)
+        move(corner, in: app, undo: nil)
       }
     }
     undo?.setActionName("Reset Home")
@@ -49,8 +51,8 @@ final class HomeEdits {
 
     guard corner != before else { return }
 
-    undo?.registerUndo(withTarget: self) { [app] edits in
-      MainActor.assumeIsolated { edits.move(before, in: app, undo: nil) }
+    undo?.registerUndo(withTarget: app) { [self] app in
+      MainActor.assumeIsolated { move(before, in: app, undo: nil) }
     }
     undo?.setActionName("Move Usage Ring")
 
