@@ -30,5 +30,7 @@ public enum NewTabWalk {
     }
   }
 
-  private static func away(_ there: CGRect, _ here: CGRect) -> CGFloat { abs(there.midX - here.midX) }
+  private static func away(_ there: CGRect, _ here: CGRect) -> (CGFloat, CGFloat) {
+    (abs(there.midX - here.midX), there.minX)
+  }
 }

@@ -18,8 +18,12 @@ struct NewTabWalkTests {
     #expect(NewTabWalk.next(from: "a", .down, frames: frames) == "web")
     #expect(NewTabWalk.next(from: "c", .down, frames: frames) == "other")
     #expect(NewTabWalk.next(from: "docs", .down, frames: frames) == "row")
-    #expect(NewTabWalk.next(from: "docs", .up, frames: frames) == "b")
+    #expect(NewTabWalk.next(from: "other", .up, frames: frames) == "c")
     #expect(NewTabWalk.next(from: "row", .down, frames: frames) == nil)
+  }
+
+  @Test func theLeftOfTwoEquallyNearIsReached() {
+    #expect(NewTabWalk.next(from: "docs", .up, frames: frames) == "a")
   }
 
   @Test func leftAndRightStayInTheLine() {
