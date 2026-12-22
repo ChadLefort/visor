@@ -91,7 +91,7 @@ export const createDiscoveryRuntime = async () => {
 
   const state: RequestRuntime = { providers: new Map() };
 
-  const models: Models & Pick<ModelRuntime, 'registerNativeProvider'> = {
+  const models: Models & Pick<ModelRuntime, 'registerNativeProvider' | 'isUsingSubscription'> = {
     registerNativeProvider: (provider) => {
       state.providers.set(provider.id, provider);
       catalog.registerNativeProvider(provider);
@@ -115,6 +115,7 @@ export const createDiscoveryRuntime = async () => {
     getAvailableOfType: catalog.getAvailableOfType.bind(catalog),
     getAllAvailable: catalog.getAllAvailable.bind(catalog),
     checkAuth: catalog.checkAuth.bind(catalog),
+    isUsingSubscription: catalog.isUsingSubscription.bind(catalog),
     refresh: (options) => catalog.refresh({ ...options, allowNetwork: false }),
     getAuth: async () => {
       throw new Error('Request credentials are available only during model execution.');

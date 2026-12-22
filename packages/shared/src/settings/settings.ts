@@ -198,6 +198,7 @@ export const SETTINGS = {
   fastMode: { schema: z.optional(z.boolean()), restart: 'live' },
   /** How long a conversation's prompt stays cached between turns; unset keeps it an hour. */
   promptCache: { schema: z.optional(z.enum(PROMPT_CACHES)), restart: 'live' },
+  summarizeEarly: { schema: z.optional(z.boolean()), restart: 'live' },
   gitCommitModel: { schema: z.optional(ModelReferenceSchema), restart: 'live' },
   /** False on a fresh install until its owner finishes setup. */
   setupComplete: { schema: z.optional(z.boolean()), restart: 'live' },

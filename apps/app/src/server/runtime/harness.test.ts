@@ -6,6 +6,8 @@ import { fauxAssistantMessage, fauxProvider } from '@earendil-works/pi-ai/provid
 import { createRegistry, MemoryStorage } from '@earendil-works/pi-durable';
 import type { Harness } from '@earendil-works/pi-durable';
 
+import { compactionSettings } from '~/server/models/compaction/compaction';
+
 import { openHarness } from './harness';
 
 const harnesses: Harness[] = [];
@@ -38,7 +40,7 @@ const summaryLimit = async (provider: string, modelId: string) => {
     new MemoryStorage(),
     models,
     createRegistry(),
-    () => 'short',
+    { cacheRetention: () => 'short', compaction: () => compactionSettings(models, true) },
     { setUp: async () => {} },
   );
 

@@ -118,6 +118,30 @@ const standIn = (id: string) => ({
   maxTokens: 64_000,
 });
 
+it('knows a plan sign-in from an API key', async () => {
+  const home = await childHome('visor-discovery-plan-');
+  const agentDir = join(home, '.pi/agent');
+
+  mkdirSync(agentDir, { recursive: true });
+  writeFileSync(
+    join(agentDir, 'auth.json'),
+    JSON.stringify({
+      anthropic: { type: 'oauth', access: 'a', refresh: 'r', expires: Date.now() + 1e9 },
+      xai: { type: 'api_key', key: 'fixture-key' },
+    }),
+    { mode: 0o600 },
+  );
+
+  const probe = await child(
+    home,
+    `import { createApplicationModels } from ${JSON.stringify(runtimeUrl)};
+    const { models } = await createApplicationModels({});
+    console.log(JSON.stringify(['anthropic', 'xai'].map((id) => models.isUsingSubscription(id))));`,
+  );
+
+  expect(JSON.parse(probe.stdout)).toEqual([true, false]);
+});
+
 it('gives a Claude Code model saved with made-up numbers the size and price Pi knows', async () => {
   const agentDir = mkdtempSync(join(tmpdir(), 'visor-models-store-'));
 

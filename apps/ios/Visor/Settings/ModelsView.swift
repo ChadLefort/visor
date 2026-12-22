@@ -92,8 +92,22 @@ struct ModelDefaultsSection: View {
       Picker("Keep cached for", selection: cache) {
         ForEach(PromptCache.choices) { Text($0.label).tag($0.id) }
       }
+
+      Toggle(
+        "Summarize long chats early",
+        isOn: Binding(
+          get: { store.value(.summarizeEarly)?.bool != false },
+          set: { on in
+            Task {
+              await store.save(
+                app.client, now: on ? [:] : [.summarizeEarly: .bool(false)], remove: on ? [.summarizeEarly] : [])
+            }
+          }
+        ))
     } footer: {
-      Text("Fast mode costs about twice the usage.")
+      Text(
+        "Fast mode costs about twice the usage. Summarizing early costs less on some models, since every reply rereads the whole chat. The full chat stays to scroll back through."
+      )
     }
     .listRowBackground(Palette.panel)
   }

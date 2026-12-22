@@ -77,6 +77,13 @@ const CONTROLS: Control[] = [
     failure: "Couldn't keep conversations cached for 5 minutes",
   },
   {
+    page: 'models',
+    role: 'switch',
+    name: /^Summarize long chats early/,
+    on: true,
+    failure: "Couldn't turn off early summaries",
+  },
+  {
     page: 'tools',
     role: 'switch',
     name: /^bash/,

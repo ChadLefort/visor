@@ -33,6 +33,7 @@ const actionsOver = (settings: SettingsRepository, sharing = false) =>
       settings,
       tools: { applySettings: () => {} },
       promptCache: { apply: () => {} },
+      earlySummaries: { apply: () => {} },
       readSettings: async () => (await settings.read()).settings,
       sharing,
     },

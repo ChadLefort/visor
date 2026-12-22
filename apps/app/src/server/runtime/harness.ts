@@ -4,6 +4,7 @@ import type { Context } from '@earendil-works/chord/context';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { CacheRetention, Models } from '@earendil-works/pi-ai';
 import type {
+  CompactionSettings,
   ConversationId,
   createRegistry,
   Report,
@@ -31,18 +32,6 @@ import { directoryOrHome } from '~/server/runtime/home';
 import { BoardDoc } from '~/server/workflow/documents';
 
 const context = BACKGROUND_CONTEXT;
-
-// oxlint-disable-next-line visor/comments -- Anthropic asks for 16k to 64k, and Pi caps a summary at 80% of the reserve
-// Opus 5.6 can end without a summary under Pi's default cap of 13k tokens. This one allows 64k.
-const LONG_SUMMARIES = { reserveTokens: 80_000 };
-
-const COMPACTION = {
-  enabled: true,
-  modelOverrides: {
-    'anthropic/claude-opus-5-6': LONG_SUMMARIES,
-    'claude-code/claude-opus-5-6': LONG_SUMMARIES,
-  },
-};
 
 export const openStorage = async (config: Config, storage?: Storage) => {
   if (storage) return storage;
@@ -78,11 +67,16 @@ const logDurableReport = (report: Report, runStats: RunStats) => {
   });
 };
 
+type LiveSettings = {
+  cacheRetention: () => CacheRetention;
+  compaction: () => CompactionSettings;
+};
+
 export const openHarness = async (
   storage: Storage,
   models: Models,
   registry: ReturnType<typeof createRegistry>,
-  cacheRetention: () => CacheRetention,
+  { cacheRetention, compaction }: LiveSettings,
   {
     setUp,
     now,
@@ -109,7 +103,9 @@ export const openHarness = async (
         retry: { maxRetries: 3 },
         // Pi Durable flushes progress ~1/s; conversation streams follow live state meanwhile.
         progress: { partialIntervalMs: 80 },
-        compaction: COMPACTION,
+        get compaction() {
+          return compaction();
+        },
       },
       env: async ({ cwd }) => shell(await directoryOrHome(cwd)),
       now,

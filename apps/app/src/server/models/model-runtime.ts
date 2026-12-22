@@ -36,7 +36,9 @@ type GlobalModelSettings = Pick<
   | 'enabledModels'
 >;
 
-type ApplicationModelRuntime = Models & Pick<ModelRuntime, 'registerNativeProvider'>;
+export type PlanSignIns = Partial<Pick<ModelRuntime, 'isUsingSubscription'>>;
+
+type ApplicationModelRuntime = Models & Pick<ModelRuntime, 'registerNativeProvider'> & PlanSignIns;
 
 export type ApplicationModelsOptions = {
   readSettingsCatalog?: () => Promise<SettingsModelCatalog>;
@@ -47,7 +49,7 @@ export type ApplicationModelsOptions = {
 };
 
 export type ApplicationModels = {
-  models: Models;
+  models: Models & PlanSignIns;
   initialModel?: { provider: string; modelId: string };
   initialThinkingLevel?: ModelThinkingLevel;
   configurationError?: string;

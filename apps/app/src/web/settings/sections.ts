@@ -172,11 +172,12 @@ const SECTION_LIST = [
       { id: 'thinkingLevel', label: 'Thinking' },
       { id: 'fastMode', label: 'Fast mode' },
       { id: 'promptCache', label: 'Keep conversations cached for' },
+      { id: 'summarizeEarly', label: 'Summarize long chats early' },
       { id: 'provider', label: 'Provider ID' },
       { id: 'model', label: 'Model ID' },
       { id: 'models.picker', label: 'Models in the picker' },
     ],
-    terms: ['claude', 'openai', 'prompt cache', 'favorites', 'hidden models'],
+    terms: ['claude', 'openai', 'prompt cache', 'compact', 'favorites', 'hidden models'],
   },
   {
     id: 'instructions',

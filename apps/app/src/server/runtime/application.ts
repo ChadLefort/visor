@@ -131,6 +131,7 @@ import { createMemoryReviewService } from '~/server/memory/review/service';
 import { createApplicationModelState, harnessModels } from '~/server/models/application-models';
 import type { ApplicationModelState } from '~/server/models/application-models';
 import { createCommitMessageCompleter } from '~/server/models/commit-completion';
+import { compactionSettings, createEarlySummaries } from '~/server/models/compaction/compaction';
 import { createFastMode } from '~/server/models/fast-mode';
 import { createModelAvailability } from '~/server/models/model-availability';
 import { createModelReads, createUsageReader } from '~/server/models/runtime';
@@ -647,7 +648,7 @@ const prepareServices = async (
     ),
   );
 
-  const promptCache = createPromptCache((await readSettings()).promptCache);
+  const saved = await readSettings();
 
   return {
     ...local,
@@ -659,7 +660,8 @@ const prepareServices = async (
     ...agent,
     sendNow,
     tools,
-    promptCache,
+    promptCache: createPromptCache(saved.promptCache),
+    earlySummaries: createEarlySummaries(saved.summarizeEarly),
     shellTask,
   };
 };
@@ -691,7 +693,11 @@ const openRuntime = async (
       await openStorage(config, options.storage),
       harnessModels(modelState, services.fast, services.sandbox.nativeTools),
       services.tools.registry,
-      services.promptCache.retention,
+      {
+        cacheRetention: services.promptCache.retention,
+        compaction: () =>
+          compactionSettings(modelState.runtimeModels, services.earlySummaries.on()),
+      },
       {
         setUp: setUpProfile,
         now: options.now,

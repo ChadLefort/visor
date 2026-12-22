@@ -7877,6 +7877,7 @@
       "thinkingLevel",
       "fastMode",
       "promptCache",
+      "summarizeEarly",
       "gitCommitModel",
       "setupComplete",
       "setupRerun",

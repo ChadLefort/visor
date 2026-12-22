@@ -224,7 +224,7 @@ The **Orchestrator** switch in Settings, Advanced enables the [split lane](#the-
 
 ![Settings, Models, with the Default model picker, Thinking, Fast mode, Keep conversations cached for, Custom model IDs and the top of Models in the picker](../../../../assets/screenshots/settings-models.webp)
 
-Settings, Models configures the default model, thinking level, fast mode and provider cache duration. **Models in the picker** controls which models appear per provider. See [favorites and models in the picker](/docs/connect/models/#favorites-and-models-in-the-picker) and [model providers](/docs/connect/models/).
+Settings, Models configures the default model, thinking level, fast mode, provider cache duration and whether [long chats are summarized early](/docs/connect/models/#choose-a-default-model). **Models in the picker** controls which models appear per provider. See [favorites and models in the picker](/docs/connect/models/#favorites-and-models-in-the-picker) and [model providers](/docs/connect/models/).
 
 ## GitHub
 

@@ -26,6 +26,7 @@ const SCOPES = {
   thinkingLevel: 'portable',
   fastMode: 'portable',
   promptCache: 'portable',
+  summarizeEarly: 'portable',
   gitCommitModel: 'portable',
   setupComplete: 'local',
   setupRerun: 'local',

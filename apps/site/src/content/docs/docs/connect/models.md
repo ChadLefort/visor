@@ -111,6 +111,7 @@ Settings, Models configures defaults for new chats and tasks:
 - **Thinking** sets the default thinking level from what the model supports.
 - **Fast mode** requests faster responses at roughly twice the usage on models with a fast tier (such as OpenAI GPT models).
 - **Keep conversations cached for** chooses five minutes or one hour (default). Keeping the cache warm for an hour costs slightly more to write, but avoids slow resumes on long threads.
+- **Summarize long chats early** is on by default. Every reply rereads the whole chat, so a long one costs more with each message. With this on, Visor summarizes older messages in the background sooner on models where that lowers the cost: Claude models with a large context window, and models billed per token whose price goes up for long prompts. Other models keep their usual timing. The full chat stays there to scroll back through. Turn it off to wait until the window is nearly full. A change applies to existing chats from their next reply. In the iPhone app, the switch is in Settings, **Models**.
 
 ### Favorites and models in the picker
 

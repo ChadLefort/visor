@@ -214,6 +214,26 @@ const FastMode: FC<Pick<SettingsGroupProps, 'value' | 'disabled'>> = ({ value, d
   );
 };
 
+const EarlySummaries: FC<Pick<SettingsGroupProps, 'value' | 'disabled'>> = ({
+  value,
+  disabled,
+}) => {
+  const changes = useSettingChanges();
+
+  return (
+    <SettingSwitch
+      label="Summarize long chats early"
+      description="Costs less on some models, since every reply rereads the whole chat. The full chat stays to scroll back through."
+      settingId="summarizeEarly"
+      isSelected={value.summarizeEarly !== false}
+      onChange={(on) =>
+        changes.set('summarizeEarly', on ? undefined : false, turnFailure(on, 'early summaries'))
+      }
+      isDisabled={disabled}
+    />
+  );
+};
+
 export const ModelSettings: FC<SettingsGroupProps> = ({ value, onChange, disabled }) => {
   const { catalog, registered, selected } = useCatalogModel(chosenModel(value));
 
@@ -230,6 +250,7 @@ export const ModelSettings: FC<SettingsGroupProps> = ({ value, onChange, disable
         </div>
         <FastMode value={value} disabled={disabled} />
         <CacheSettings value={value} disabled={disabled} />
+        <EarlySummaries value={value} disabled={disabled} />
         <CustomModelIds {...group} />
       </fieldset>
       <PickerModels />

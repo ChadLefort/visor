@@ -14,12 +14,14 @@ export const createSettingsFeature = (
     settings,
     tools,
     promptCache,
+    earlySummaries,
     readSettings,
     sharing,
   }: {
     settings: SettingsRepository;
     tools: { applySettings: Applies['apply'] };
     promptCache: Applies;
+    earlySummaries: Applies;
     readSettings: ReadSettings;
     sharing: boolean;
   },
@@ -29,6 +31,7 @@ export const createSettingsFeature = (
   settings.watch((saved) => {
     tools.applySettings(saved);
     promptCache.apply(saved);
+    earlySummaries.apply(saved);
     changed();
   });
 
