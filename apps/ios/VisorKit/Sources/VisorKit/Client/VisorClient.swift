@@ -111,6 +111,7 @@ public final class VisorClient: Sendable {
     configuration.httpShouldSetCookies = false
     configuration.timeoutIntervalForRequest = 30
     configuration.waitsForConnectivity = false
+    configuration.urlCache = configuration.urlCache.map(AnswerCache.init)
 
     let streaming = (configuration.copy() as? URLSessionConfiguration) ?? .default
     let trust = TrustDelegate(authority: server.authority, host: server.origin.host())
