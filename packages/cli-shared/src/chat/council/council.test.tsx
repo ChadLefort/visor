@@ -342,6 +342,23 @@ test('ctrl+y on a pick that is still landing starts nothing else', async () => {
   expect(wasSent('split/start')).toBe(false);
 });
 
+test('the cursor stays on Apply once it has a seat of its own', async () => {
+  const { council: proposed } = proposing();
+
+  const { click, gone, press, sees } = await open({
+    council: {
+      ...proposed,
+      proposal: { ...proposed.proposal, lineup: { ...LINEUP, mode: 'changes' } },
+    },
+  });
+
+  await click('A general helper carries out the plan');
+  await sees('Default model');
+  await press('ESCAPE');
+  await gone('A general helper carries out the plan');
+  await sees('x Remove');
+});
+
 test("a reviewer's row adds another reviewer, by key and by click", async () => {
   const driver = await open(proposing());
 

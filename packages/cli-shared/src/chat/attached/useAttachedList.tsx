@@ -5,6 +5,7 @@ import type { CodeComment } from '@visor/shared/code/comments';
 import { commentChipLabel } from '@visor/shared/code/review';
 
 import type { DockList, DockRow } from '../dock/dock-list';
+import { useRowLeft } from '../dock/useRowLeft';
 import { NOTHING_ATTACHED } from '../drafts/attached';
 import { useChat } from '../screen/store';
 
@@ -13,19 +14,6 @@ const oneLine = (text: string) => text.replaceAll(/\s+/g, ' ').trim();
 const QUOTE = 'quote';
 
 const commentRow = ({ id }: CodeComment) => `comment:${id}`;
-
-const useRemove = (ids: readonly string[]) => {
-  const select = useChat((state) => state.select);
-
-  return (row: string, drop: () => void) => () => {
-    const at = ids.indexOf(row);
-    const beside = ids[at + 1] ?? ids[at - 1];
-
-    drop();
-
-    if (beside) select('dock', beside);
-  };
-};
 
 export const useAttachedList = (ticket: Ticket): DockList | undefined => {
   const { key } = ticket;
@@ -36,7 +24,12 @@ export const useAttachedList = (ticket: Ticket): DockList | undefined => {
   const edit = useChat((state) => state.edit);
 
   const ids = [...(quote ? [QUOTE] : []), ...comments.map(commentRow)];
-  const remove = useRemove(ids);
+  const left = useRowLeft(ids);
+
+  const remove = (row: string, drop: () => void) => () => {
+    drop();
+    left(row);
+  };
 
   if (!quote && !comments.length) return undefined;
 

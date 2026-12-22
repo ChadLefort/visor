@@ -112,6 +112,23 @@ test('dismisses a row, and brings it back from the pop-up', async () => {
   expect((await postedAll('/api/needs/dismissals', 2))[1]).toEqual({ remove: [dismissal.key] });
 });
 
+test('enter in the menu of a row dismissed elsewhere does not send your draft', async () => {
+  const { enter, gone, resize, sees, showNeeds, rightClick, type, wasSent } = await open(ALL);
+
+  await resize(160);
+  await sees('Reply to Visor...');
+  await type('Half a thought');
+  await sees('Half a thought');
+  await rightClick('Merge PR Change 12');
+  await sees("Don't suggest this");
+  showNeeds(needsFixture(ALL.slice(1)));
+  await gone("Don't suggest this");
+  await enter();
+  await type(' and the rest');
+  await sees('Half a thought and the rest');
+  expect(wasSent('messages')).toBe(false);
+});
+
 test('shows seven, and the rest once asked', async () => {
   const many = Array.from({ length: 9 }, (_, index) => need(mergeNeed(index + 1)));
   const { press, sees, click, frame } = await open(many);

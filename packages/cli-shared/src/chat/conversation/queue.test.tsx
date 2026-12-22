@@ -94,6 +94,46 @@ test('enter on a waiting message that just left does not send the next one', asy
   expect(wasSent('send-now')).toBe(false);
 });
 
+test('enter sends one waiting message after the other', async () => {
+  const driver = await open(waiting(TESTS, DOCS, LINT));
+  const { enter, gone, press, sees, sentAll, show } = driver;
+
+  await sees('Fix the lint');
+  await toQueue(driver);
+  await sees('enter Send now');
+  await enter();
+  await sentAll('send-now', 1);
+  show(conversationFixture(waiting(DOCS, LINT)));
+  await gone('Run the tests');
+  await sees('enter Send now');
+  await enter();
+  expect(await sentAll('send-now', 2)).toEqual([{ id: '1' }, { id: '2' }]);
+
+  show(conversationFixture(waiting(LINT)));
+  await gone('Update the docs');
+  await sees('enter Send now');
+  await press('i');
+  await sees('enter Send');
+});
+
+test('a waiting message you took back leaves the cursor on the one beside it', async () => {
+  const driver = await open(waiting(TESTS, DOCS), {
+    '/api/tickets/chat-1/withdraw': { content: 'Run the tests', images: [] },
+  });
+
+  const { gone, press, sees, sent, show } = driver;
+
+  await sees('Update the docs');
+  await toQueue(driver);
+  await press('x');
+  await sent('withdraw');
+  await sees('INSERT');
+  show(conversationFixture(waiting(DOCS)));
+  await gone('After the current step');
+  await toQueue(driver);
+  await sees('enter Send now');
+});
+
 test('x on a waiting message that just left takes no other one back', async () => {
   const driver = await open(waiting(TESTS, DOCS, LINT));
   const { click, enter, gone, press, sees, sentAll, show, wasSent } = driver;

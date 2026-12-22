@@ -118,9 +118,13 @@ export const useChatKeys = ({ layout, leader, leave }: ChatKeysOptions) => {
       return true;
     }
 
-    if (overlay && listens('overlay')) return press('overlay', event);
+    if (overlay) {
+      if (listens('overlay')) return press('overlay', event);
 
-    if (overlay) open();
+      open();
+
+      return true;
+    }
 
     if (choosing) {
       setLeader(false);

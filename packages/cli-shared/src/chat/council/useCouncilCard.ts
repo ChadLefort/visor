@@ -101,6 +101,7 @@ const useCardMoves = (council: CouncilDraft, actions: ConversationActions) => {
 
 const useSeatRows = (council: CouncilDraft, moves: ReturnType<typeof useCardMoves>) => {
   const open = useChat((state) => state.open);
+  const select = useChat((state) => state.select);
   const cellsOf = useSeatCells(council);
   const { proposal, seats, setLineup } = council;
   const { lineup } = council.edit;
@@ -138,7 +139,10 @@ const useSeatRows = (council: CouncilDraft, moves: ReturnType<typeof useCardMove
         key: 'enter',
         label: 'Change',
         run: () => {
-          if (setLineup(addApply(lineup))) open('seat', APPLY_SLOT);
+          if (!setLineup(addApply(lineup))) return;
+
+          select('dock', seatRow(APPLY_SLOT));
+          open('seat', APPLY_SLOT);
         },
       },
       add('workers'),

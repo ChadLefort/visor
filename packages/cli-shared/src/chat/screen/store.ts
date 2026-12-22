@@ -75,7 +75,8 @@ export type Overlay =
   | 'commit-model'
   | 'find-commit'
   | 'output'
-  | 'fork';
+  | 'fork'
+  | 'gone';
 
 type EditorBack = { pane: ChatPane; overlay?: Overlay; target?: string };
 
@@ -240,7 +241,7 @@ const withoutChats = (state: ChatState, gone: readonly string[]): Partial<ChatSt
     picked,
     leader,
     ...(isTodo ? { editing } : {}),
-    ...(outlivesChat(state, gone) ? { overlay, target } : {}),
+    ...(outlivesChat(state, gone) ? { overlay, target } : { overlay: overlay && 'gone' }),
     ...(pane === 'sidebar' ? { pane, selected: { sidebar: selected.sidebar } } : {}),
   };
 };

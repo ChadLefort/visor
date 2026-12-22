@@ -234,6 +234,39 @@ test('removes a chat with its runs only once that is chosen', async () => {
   await sees('What should change in');
 });
 
+test('enter in a pop-up of a chat whose removal just ended does not start a new one', async () => {
+  const { promise, resolve } = Promise.withResolvers<Response>();
+  const driver = await open({ answers: { '/api/tickets/chat-1/remove': () => promise } });
+  const { click, enter, gone, press, sees, type } = driver;
+
+  await press('p', { ctrl: true });
+  await sees('Switch chats');
+  await type('New chat');
+  await enter();
+  await sees('enter Start');
+  await type('Half an idea');
+  await press('p', { ctrl: true });
+  await sees('Switch chats');
+  await type('Fix the login');
+  await click('Fix the login redirect');
+  await sees('Reply to Visor...');
+  await toActions(driver);
+  await press('x');
+  await sees('Remove this chat?');
+  await press('j');
+  await enter();
+  await gone('Remove this chat?');
+  await press(' ');
+  await press('u');
+  await sees('Context');
+  resolve(Response.json({ ok: true, stayed: [] }));
+  await sees('Removed.');
+  await sees('Half an idea');
+  await enter();
+  await type(' and the rest');
+  await sees('Half an idea and the rest');
+});
+
 test('deletes a local task, unless it changed since the question came up', async () => {
   const board = (revision: number) =>
     dashboardFixture({

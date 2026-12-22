@@ -5,6 +5,7 @@ import type { PendingMessage } from '@visor/shared/chats/transcript';
 import type { ConversationActions } from '../backend/actions';
 import { useRun } from '../backend/useRun';
 import type { DockList, DockRow } from '../dock/dock-list';
+import { useRowLeft } from '../dock/useRowLeft';
 import { imageCount } from '../drafts/attachments';
 import { useTakeBack } from './useTakeBack';
 
@@ -14,6 +15,8 @@ const WHEN: Record<PendingMessage['mode'], string> = {
   steer: 'After the current step',
   followUp: 'After this turn',
 };
+
+const queueRow = ({ id }: PendingMessage) => `queue:${id}`;
 
 const wordsOf = ({ text, images }: PendingMessage) =>
   [text.replaceAll(/\s+/g, ' ').trim(), images ? imageCount(images) : '']
@@ -29,6 +32,7 @@ export const useQueueList = (
   const hex = useHex();
   const run = useRun();
   const takeBack = useTakeBack(key, actions);
+  const left = useRowLeft(pending.map(queueRow));
 
   if (!pending.length) return undefined;
 
@@ -39,9 +43,16 @@ export const useQueueList = (
 
   const rows = pending.map((message): DockRow => {
     const { id, mode } = message;
+    const row = queueRow(message);
+
+    const leaves = (action: () => Promise<unknown>) => () =>
+      run(async () => {
+        await action();
+        left(row);
+      });
 
     return {
-      id: `queue:${id}`,
+      id: row,
       mark: <span fg={hex.muted}>{icons.clock}</span>,
       cells: [
         { text: wordsOf(message), color: 'text', lit: true },
@@ -51,10 +62,10 @@ export const useQueueList = (
         {
           key: 'enter',
           label: 'Send now',
-          run: () => run(() => actions.sendNow(id)),
+          run: leaves(() => actions.sendNow(id)),
           button: 'blue',
         },
-        { key: 'x', label: 'Take back', run: () => takeBack(id), button: 'muted' },
+        { key: 'x', label: 'Take back', run: leaves(() => takeBack(id)), button: 'muted' },
         ...(sendAll ? [{ key: 'a', label: 'Send all now', run: sendAll }] : []),
       ],
     };
