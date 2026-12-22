@@ -56,11 +56,13 @@ type ShellOptions = Pick<AppShellProps, 'definition'> &
   > & {
     width?: number;
     worktree?: CliConfig['worktree'];
+    config?: Partial<CliConfig>;
   };
 
 export const openShell = async ({
   width = 100,
   worktree = NO_REPOSITORY,
+  config,
   ...given
 }: ShellOptions) => {
   let setup!: Awaited<ReturnType<typeof testRender>>;
@@ -71,7 +73,13 @@ export const openShell = async ({
         github={noGithub}
         tools={noTools}
         usage={usageFixture(() => [])}
-        config={{ environments: [], process_matchers: [], ai_usage: AI_USAGE_DEFAULTS, worktree }}
+        config={{
+          environments: [],
+          process_matchers: [],
+          ai_usage: AI_USAGE_DEFAULTS,
+          worktree,
+          ...config,
+        }}
         chats={noChats}
         ring={() => {}}
         managed={offline}

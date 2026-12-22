@@ -24,9 +24,10 @@ type RowProps = {
   lit: boolean;
   chosen: boolean;
   onPress: () => void;
+  onFold: () => void;
 };
 
-const Row = ({ shown, first, lit, chosen, onPress }: RowProps) => {
+const Row = ({ shown, first, lit, chosen, onPress, onFold }: RowProps) => {
   const hex = useHex();
   const { fill, ...hover } = useHover();
   const soft = useSoftFill();
@@ -52,7 +53,12 @@ const Row = ({ shown, first, lit, chosen, onPress }: RowProps) => {
       >
         {row.start}
         {(row.end || folds) && (
-          <box flexDirection="row" gap={2} flexShrink={0}>
+          <box
+            flexDirection="row"
+            gap={2}
+            flexShrink={0}
+            onMouseUp={folds && row.run ? press(onFold) : undefined}
+          >
             {row.end}
             {folds && <text fg={hex.muted}>{open ? '▾' : '▸'}</text>}
           </box>
@@ -67,7 +73,9 @@ const Row = ({ shown, first, lit, chosen, onPress }: RowProps) => {
   );
 };
 
-const runLabel = ({ folds, open }: ShownRow) => (folds && open ? 'Close' : 'Open');
+const foldsOnRun = ({ row, folds }: ShownRow) => folds && row.run === undefined;
+
+const runLabel = (shown: ShownRow) => (foldsOnRun(shown) && shown.open ? 'Close' : 'Open');
 
 type RowKeysOptions = {
   name: string;
@@ -161,7 +169,13 @@ export const RowList = ({ name, start, rows, enter, extra, acts }: RowListProps)
   const { pane } = usePagePane();
   const active = useActive();
   const foldId = (id: string) => `${name} ${id}`;
-  const shown = shownRows(rows, (id) => folds[foldId(id)]);
+
+  const setFold = (id: string, open: boolean) => {
+    fold(foldId(id), open);
+    pick(name, id);
+  };
+
+  const shown = shownRows(rows, { folded: (id) => folds[foldId(id)], fold: setFold });
   const stops = shown.filter(isStop);
 
   const chosen = useLitId(
@@ -173,9 +187,9 @@ export const RowList = ({ name, start, rows, enter, extra, acts }: RowListProps)
   const lit = stops.find(({ row }) => row.id === chosen);
   const litId = lit && targetId(lit.row.id);
 
-  const run = ({ row, folds: canFold, open }: ShownRow) => {
-    if (canFold) fold(foldId(row.id), !open);
-    else row.run?.();
+  const run = (each: ShownRow) => {
+    if (foldsOnRun(each)) setFold(each.row.id, !each.open);
+    else each.row.run?.();
   };
 
   useRowKeys({ name, box, stops, lit, enter, extra, acts, onRun: run });
@@ -203,6 +217,10 @@ export const RowList = ({ name, start, rows, enter, extra, acts }: RowListProps)
             first={each === shown[0]}
             lit={isLit && active}
             chosen={isLit && pane === 'list'}
+            onFold={() => {
+              takeFocus();
+              setFold(row.id, !each.open);
+            }}
             onPress={() => {
               takeFocus();
               pick(name, row.id, stops.indexOf(each));

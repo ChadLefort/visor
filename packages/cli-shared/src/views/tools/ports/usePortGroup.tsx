@@ -1,31 +1,13 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useApp } from '@visor/cli-shared/app/context';
-import { useToast } from '@visor/cli-shared/components/Toast';
 import { relativeTime } from '@visor/cli-shared/features/github/relative-time';
 import type { Port } from '@visor/cli-shared/features/ports/ports';
-import { useRun } from '@visor/cli-shared/hooks/useRun';
 import type { RowGroup } from '@visor/cli-shared/page/groups';
 import { RowName } from '@visor/cli-shared/page/RowName';
 import type { PageRow } from '@visor/cli-shared/page/rows';
 import { Says } from '@visor/cli-shared/page/Says';
-import { Ask } from '@visor/cli-shared/popup/Ask';
-import { showPopup } from '@visor/cli-shared/popup/page-popups';
-import { resultData } from '@visor/cli-shared/result';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 
-const PORTS_KEY = ['ports'];
-
-const stopping = ({ port, pid, process, checkout }: Port, ports: readonly Port[]) => {
-  const others = ports.filter((other) => other.pid === pid && other.port !== port);
-  const where = checkout ? ` in ${checkout}` : '';
-
-  const also = others.length
-    ? ` It also uses ${others.map((other) => other.port).join(', ')}.`
-    : '';
-
-  return `This stops ${process}${where}, process ${pid}.${also}`;
-};
+import { usePorts } from './usePorts';
 
 const PortFacts = ({ command, pid, folder }: Port) => (
   <box flexDirection="column" paddingX={1}>
@@ -45,27 +27,7 @@ const saying = (ports: readonly Port[] | undefined, error: Error | null) => {
 
 export const usePortGroup = () => {
   const hex = useHex();
-  const { tools, config } = useApp();
-  const { toast } = useToast();
-  const run = useRun();
-  const queries = useQueryClient();
-  const matchers = config.process_matchers;
-
-  const { data: ports, error } = useQuery({
-    queryKey: [...PORTS_KEY, matchers],
-    queryFn: () => tools.ports(matchers),
-  });
-
-  const refresh = () => queries.invalidateQueries({ queryKey: PORTS_KEY });
-
-  const free = (port: Port) =>
-    run(async () => {
-      const freed = await tools.freePort(matchers, port);
-
-      await refresh();
-      resultData(freed);
-      toast(`Port ${port.port} is free`);
-    });
+  const { ports, error, refresh, askToStop } = usePorts();
 
   const row = (port: Port): PageRow => ({
     id: `port ${port.port}`,
@@ -83,16 +45,7 @@ export const usePortGroup = () => {
       {
         key: 'x',
         label: 'Free port',
-        run: () =>
-          showPopup(
-            <Ask
-              title={`Free port ${port.port}?`}
-              body={stopping(port, ports ?? [])}
-              yes="Stop it"
-              danger
-              onYes={() => free(port)}
-            />,
-          ),
+        run: () => askToStop(port, `Free port ${port.port}?`),
       },
     ],
   });
