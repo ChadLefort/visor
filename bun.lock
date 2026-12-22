@@ -37,7 +37,7 @@
         "@codemirror/view": "6.44.3",
         "@earendil-works/chord": "1.11.0",
         "@earendil-works/pi-ai": "1.11.0",
-        "@earendil-works/pi-claude-code": "github:earendil-works/pi-claude-code#d5b5e04c314d3452d357174d16d10dda34daa2d2",
+        "@earendil-works/pi-claude-code": "github:earendil-works/pi-claude-code#53f46bb5f05ac97c01f077b5bc7b6bb765ce415f",
         "@earendil-works/pi-codemode": "1.11.0",
         "@earendil-works/pi-coding-agent": "1.11.0",
         "@earendil-works/pi-durable": "1.11.0",
@@ -456,7 +456,7 @@
     "@codemirror/view@6.44.3": "patches/@codemirror%2Fview@6.44.3.patch",
     "react-aria@3.54.0": "patches/react-aria@3.54.0.patch",
     "react-aria-components@1.23.0": "patches/react-aria-components@1.23.0.patch",
-    "@earendil-works/pi-claude-code@github:earendil-works/pi-claude-code#d5b5e04": "patches/@earendil-works%2Fpi-claude-code@github%3Aearendil-works%2Fpi-claude-code#d5b5e04.patch",
+    "@earendil-works/pi-claude-code@github:earendil-works/pi-claude-code#53f46bb": "patches/@earendil-works%2Fpi-claude-code@github%3Aearendil-works%2Fpi-claude-code#53f46bb.patch",
   },
   "overrides": {
     "bun-types": "1.5.0",
@@ -734,7 +734,7 @@
 
     "@earendil-works/pi-ai": ["@earendil-works/pi-ai@1.11.0", "", { "dependencies": { "@anthropic-ai/sdk": "0.129.0", "@aws-sdk/client-bedrock-runtime": "3.1127.0", "@aws-sdk/credential-provider-node": "3.972.82", "@earendil-works/pi-schema": "1.11.0", "@earendil-works/pi-telemetry": "1.11.0", "@google/genai": "3.6.1", "@smithy/node-http-handler": "4.12.1", "http-proxy-agent": "9.1.0", "https-proxy-agent": "9.1.0", "openai": "7.59.0", "partial-json": "0.1.7" }, "bin": { "pi-ai": "dist/cli.js" } }, "sha512-6quCF6jSNXafeD/zgE7rZR8dahTE31w+UQ4WRCzCxqi3Yuzv3dZrtDbmuwV/QfgCWxUJktvwAGWCRYfvbClyjQ=="],
 
-    "@earendil-works/pi-claude-code": ["@earendil-works/pi-claude-code@github:earendil-works/pi-claude-code#d5b5e04", { "peerDependencies": { "@earendil-works/pi-ai": "*", "@earendil-works/pi-coding-agent": "*" } }, "earendil-works-pi-claude-code-d5b5e04", "sha512-+erfpbLwS/rGfGro/jVpWEBvvzFzt9shHZBz6bkC4DBvMAwxNFclNpvMGYWohoRUlfIpqEjTQGC6GoscfwSnuA=="],
+    "@earendil-works/pi-claude-code": ["@earendil-works/pi-claude-code@github:earendil-works/pi-claude-code#53f46bb", { "peerDependencies": { "@earendil-works/pi-ai": "*", "@earendil-works/pi-coding-agent": "*" } }, "earendil-works-pi-claude-code-53f46bb", "sha512-h7TLHTjy+16avgLeDCAtsgkOyqYbVVXv/zjtYbThSDuedkwKuWgDlbnBjEl7c8R25iD04xZnssntzan7BTg3Ow=="],
 
     "@earendil-works/pi-codemode": ["@earendil-works/pi-codemode@1.11.0", "", { "dependencies": { "quickjs-wasi": "3.6.2" } }, "sha512-Kt34Hc8aobrXYfbzjKFXrZB4BznAsubtfE3/aSFb0jkhALpQ40cNqWtEIpYRhDf4x7ImmRYiyJNpevbmMBglCA=="],
 

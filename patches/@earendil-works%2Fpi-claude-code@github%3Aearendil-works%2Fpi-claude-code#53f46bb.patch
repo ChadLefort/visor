@@ -1,8 +1,8 @@
 diff --git a/src/claude-cli.ts b/src/claude-cli.ts
-index b883a3fd7d9d28f7f7d106801e6f961e6bcf96ee..2680a70b799f06cb053b9435cefb14e755e20fd0 100644
+index 5109e69..fe88a58 100644
 --- a/src/claude-cli.ts
 +++ b/src/claude-cli.ts
-@@ -988,12 +988,18 @@ class ClaudeProcess {
+@@ -1135,12 +1135,18 @@ class ClaudeProcess {
  
        relay = new TurnRelay(input.upstreamUrl ?? "https://api.anthropic.com", plan.timeoutMs);
        const env = { ...plan.env, ANTHROPIC_BASE_URL: await relay.start() };

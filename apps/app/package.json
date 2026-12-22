@@ -57,7 +57,7 @@
     "@codemirror/view": "6.44.3",
     "@earendil-works/chord": "1.11.0",
     "@earendil-works/pi-ai": "1.11.0",
-    "@earendil-works/pi-claude-code": "github:earendil-works/pi-claude-code#d5b5e04c314d3452d357174d16d10dda34daa2d2",
+    "@earendil-works/pi-claude-code": "github:earendil-works/pi-claude-code#53f46bb5f05ac97c01f077b5bc7b6bb765ce415f",
     "@earendil-works/pi-codemode": "1.11.0",
     "@earendil-works/pi-coding-agent": "1.11.0",
     "@earendil-works/pi-durable": "1.11.0",
