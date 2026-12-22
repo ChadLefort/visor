@@ -1,4 +1,6 @@
 import type { RGBA } from '@opentui/core';
+import { MouseButtons } from '@opentui/core/testing';
+import type { MouseButton } from '@opentui/core/testing';
 import { testRender } from '@opentui/react/test-utils';
 import { AppShell } from '@visor/cli-shared/app/AppShell';
 import { sharedViews } from '@visor/cli-shared/app/views';
@@ -6,6 +8,7 @@ import { AI_USAGE_DEFAULTS } from '@visor/cli-shared/features/ai-usage/config';
 import { managedClient } from '@visor/cli-shared/managed/client';
 import { queryClient } from '@visor/cli-shared/query-client';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 import { act } from 'react';
 
 import { conversationPath } from '../backend/actions';
@@ -104,8 +107,15 @@ export const openChat = async (
     return { row, column: Bun.stringWidth((rows[row] ?? '').split(text)[0] ?? '') };
   };
 
+  const clickWith = async (text: string, button: MouseButton) => {
+    const { column, row } = await find(text);
+
+    await act(async () => setup.mockMouse.click(column, row, button));
+  };
+
   return {
     show,
+    showDashboard: (next: Dashboard) => backend.show('/api/events', next),
     frame: drawn,
     sees,
     seesIn: (color: string, text: string) =>
@@ -136,11 +146,8 @@ export const openChat = async (
       act(async () => setup.mockInput.pressKey(key, modifiers)),
     type: (text: string) => act(async () => setup.mockInput.typeText(text)),
     enter: () => act(async () => setup.mockInput.pressEnter()),
-    click: async (text: string) => {
-      const { column, row } = await find(text);
-
-      await act(async () => setup.mockMouse.click(column, row));
-    },
+    click: (text: string) => clickWith(text, MouseButtons.LEFT),
+    rightClick: (text: string) => clickWith(text, MouseButtons.RIGHT),
     drag: async (text: string) => {
       const { column, row } = await find(text);
 

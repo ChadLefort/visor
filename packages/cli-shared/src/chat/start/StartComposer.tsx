@@ -9,6 +9,7 @@ import { modelParts } from '../composer/conversation-parts';
 import type { StatusPart } from '../composer/status-parts';
 import { NEW_CHAT_DRAFT, useChat, useChatStore } from '../screen/store';
 import type { ChatState } from '../screen/store';
+import { rowMenuHint } from '../sidebar/row-menu-hint';
 import { useMentionSources } from '../suggestions/useMentionSources';
 import { useSkills } from '../suggestions/useSkills';
 import { Hints } from '../window/Hints';
@@ -41,6 +42,7 @@ const startHints = (state: ChatState, hasRecent: boolean): Hint[] => {
     return [
       { key: 'j/k', label: 'Move' },
       { key: 'enter', label: 'Open' },
+      ...rowMenuHint(state),
       { key: 'space', label: 'Keys' },
       { key: 'i', label: 'Write', run: write },
     ];

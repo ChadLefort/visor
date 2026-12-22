@@ -17,3 +17,6 @@ export const samePin = (a: Pin, b: Pin) =>
   a.kind === 'item'
     ? b.kind === 'item' && a.key === b.key
     : b.kind === 'project' && a.path === b.path;
+
+export const isPinned = (holder: { pins?: readonly Pin[] } | undefined, pin: Pin) =>
+  Boolean(holder?.pins?.some((existing) => samePin(existing, pin)));

@@ -1,11 +1,11 @@
-import { parsePullUrl } from '@visor/shared/github/github';
-import { JIRA_KEY } from '@visor/shared/jira/jira-panel';
-import type { Project } from '@visor/shared/projects/projects';
-import { SUGGESTED } from '@visor/shared/search';
-import type { PlanningEvent } from '@visor/shared/todos/planning';
-import { WebUrlsSchema } from '@visor/shared/todos/planning-links';
 import * as z from 'zod/mini';
 
+import { parsePullUrl } from '../github/github';
+import { JIRA_KEY } from '../jira/jira-panel';
+import type { Project } from '../projects/projects';
+import { SUGGESTED } from '../search';
+import type { PlanningEvent } from '../todos/planning';
+import { WebUrlsSchema } from '../todos/planning-links';
 import type { LinkChoice, LinkKind, PullResult, TicketResult } from './link-choice';
 import { offered } from './offer';
 import type { ChatResult, LinkOffer, TodoResult } from './offer';
@@ -53,6 +53,12 @@ export const itemChoice = (item: LinkItem): LinkChoice => {
     case 'url':
       return { kind: 'url', url: item.url };
   }
+};
+
+export const typedKey = (term: string) => {
+  const key = term.toUpperCase();
+
+  return JIRA_KEY.test(key) ? key : '';
 };
 
 // A key or a pull request URL pasted whole links as it is, even when search can't find it.

@@ -1,5 +1,7 @@
+import { removeLabel } from '@visor/shared/chats/removal';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { TicketExternalLinks } from '@visor/shared/ci/view';
+import { pullLabel } from '@visor/shared/github/pull-label';
 import { ticketPulls } from '@visor/shared/home/dashboard';
 import type { ContextMenuItem, ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';
 import { copyText } from '@visor/ui/controls/useCopy';
@@ -11,8 +13,6 @@ import {
   SquareArrowOutUpRight,
   Trash2,
 } from 'lucide-react';
-
-import { pullLabel } from '~/web/ci/pulls';
 
 type TicketMenu = {
   ticket: Ticket;
@@ -105,7 +105,7 @@ export const ticketMenuSections = ({
     [
       onRemove && {
         id: 'remove',
-        label: ticket.source === 'local' ? 'Delete local task' : 'Remove ticket',
+        label: removeLabel(ticket),
         icon: Trash2,
         tone: 'danger',
         onAction: onRemove,

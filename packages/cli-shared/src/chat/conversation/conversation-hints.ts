@@ -1,6 +1,7 @@
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 
 import type { ChatState } from '../screen/store';
+import { rowMenuHint } from '../sidebar/row-menu-hint';
 import type { Hint } from '../window/Hints';
 import { stashHint } from '../window/stash-hint';
 
@@ -110,7 +111,9 @@ const paneHints = ({ state, asking, agent, tips }: PaneHintsOptions): Hint[] => 
 
   if (pane === 'dock') return [move, ...tips, writeHint(state), leaderHint(state)];
 
-  if (pane !== 'details') return [move, enter, leaderHint(state), writeHint(state)];
+  if (pane !== 'details') {
+    return [move, enter, ...rowMenuHint(state), leaderHint(state), writeHint(state)];
+  }
 
   return [
     move,

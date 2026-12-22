@@ -1,10 +1,9 @@
 import { useForm, useSelector } from '@tanstack/react-form';
+import { localDateTime, parseLocalSnooze } from '@visor/shared/notifications/snooze-options';
 import { Input } from '@visor/ui/controls/controls';
 import { useRef } from 'react';
 import type { FC } from 'react';
 import { Button, FieldError, Form, Label, Text, TextField } from 'react-aria-components';
-
-import { localDateTime, parseLocalSnooze } from './snooze-options';
 
 type SnoozeCustomFormProps = {
   initialDate: Date;

@@ -70,6 +70,8 @@ export const icons = {
   history: '\u{F1DA}',
   archive: '\u{F187}',
   plus: '\u{F067}',
+  pin: '\u{F08D}',
+  more: '\u{22EF}',
   user: '\u{F007}',
   circleFilled: '\u{25CF}',
   // Brand marks, Codicons and Font Awesome's Google, checked against Nerd Fonts 3.5.1.

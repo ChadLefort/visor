@@ -1,5 +1,4 @@
-import type { Ticket } from '@visor/shared/chats/ticket';
-
+import type { Ticket } from '../chats/ticket';
 import type { LinkChoice, LinkKind } from './link-choice';
 
 export type TodoResult = { id: string; title: string; dueAt?: string };

@@ -10,7 +10,11 @@ export const DETAIL_TABS = ['details', 'changes', 'history'] as const;
 
 export type DetailTab = (typeof DETAIL_TABS)[number];
 
-type Overlay =
+export type ChatPage = 'snooze' | 'move-chat' | 'remove-chat' | 'links';
+
+export type Overlay =
+  | ChatPage
+  | 'chat-actions'
   | 'palette'
   | 'needs-you'
   | 'archived'
@@ -24,7 +28,7 @@ type Overlay =
   | 'move-run'
   | 'combine';
 
-type Editing = { what: 'part' | 'request' | 'focus'; id?: string };
+type Editing = { what: 'part' | 'request' | 'focus' | 'title'; id?: string };
 
 export type OpenDiff = { scope: string; path?: string };
 
@@ -115,7 +119,7 @@ export const createChatStore = ({ key }: ChatStart) =>
 
         return {
           editing,
-          pane: editing ? 'composer' : 'dock',
+          pane: editing || before?.what === 'title' ? 'composer' : 'dock',
           mode: 'insert',
           overlay: undefined,
           drafts: { ...drafts, [at]: editing ? drafts[at] || text : '' },

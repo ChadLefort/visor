@@ -1,12 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { isChat } from '@visor/shared/chats/ticket';
+import { removeNote, removeTitle } from '@visor/shared/chats/removal';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import type { FC, ReactNode } from 'react';
 
 import { snapshotKey } from '~/web/data/query-keys';
-
-import { removeName, removeTitle } from './remove-name';
 
 export type RemoveTicketProps = {
   ticket: Ticket;
@@ -54,11 +52,7 @@ export const RemoveConfirm: FC<RemoveConfirmProps> = ({
         })
       }
     >
-      <p>
-        Visor stops and {isChat(ticket) ? `“${ticket.summary}”` : removeName(ticket)} leaves the
-        list. Its artifacts are deleted. Its files, worktree and branch stay on disk
-        {ticket.source === 'jira' ? ', and Jira is not changed' : ''}.
-      </p>
+      <p>{removeNote(ticket)}</p>
       {children}
     </ConfirmDialog>
   );

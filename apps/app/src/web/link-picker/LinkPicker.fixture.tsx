@@ -6,6 +6,9 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import { dashboard } from '@visor/shared/home/dashboard.fixture';
+import type { LinkChoice } from '@visor/shared/link-picker/link-choice';
+import { linkedId } from '@visor/shared/link-picker/offer';
+import type { Linked, LinkOffer } from '@visor/shared/link-picker/offer';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
@@ -14,10 +17,7 @@ import { setVimMode } from '~/web/keys/vim-mode.fixture';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { useVimNavigation } from '~/web/vim/useVimNavigation';
 
-import type { LinkChoice } from './link-choice';
 import { LinkPicker } from './LinkPicker';
-import { linkedId } from './offer';
-import type { Linked, LinkOffer } from './offer';
 
 import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';

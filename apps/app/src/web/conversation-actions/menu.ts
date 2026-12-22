@@ -1,8 +1,10 @@
 import { isArchived } from '@visor/shared/chats/archive';
-import { hasStages, isChat } from '@visor/shared/chats/ticket';
+import { taskForRemoval } from '@visor/shared/chats/removal';
+import { canMarkDone, isChat } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { isPinned } from '@visor/shared/home/pins';
 import { isSnoozed } from '@visor/shared/notifications/notices';
 import type { LocalTask } from '@visor/shared/tasks/local-tasks';
 import type { ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';
@@ -18,10 +20,6 @@ import {
   PinOff,
   Trash2,
 } from 'lucide-react';
-
-import { isPinned } from '~/web/pins/hooks';
-
-import { taskForRemoval } from './row-removal';
 
 export type Picked = { ticket: Ticket; pinned: boolean; task?: LocalTask };
 
@@ -65,8 +63,6 @@ export const removeLabel = (items: readonly Picked[]) => {
 
   return `${removeVerb(items)} ${items.length} ${nouns.size === 1 ? only : 'conversations'}`;
 };
-
-export const canMarkDone = (ticket: Ticket) => hasStages(ticket) && ticket.status !== 'completed';
 
 const isJiraTicket = ({ ticket }: Picked) => !isChat(ticket) && ticket.source === 'jira';
 

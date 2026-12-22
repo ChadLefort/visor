@@ -1,4 +1,6 @@
 /* oxlint-disable react-doctor/only-export-components -- The link resolver sits beside the panel. */
+import { chatLinkBody, relinked } from '@visor/shared/chats/chat-links';
+import type { ChatLinkChange } from '@visor/shared/chats/chat-links';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { repositoryCheckouts } from '@visor/shared/github/github';
 import { conversationsOf, linksOf } from '@visor/shared/home/dashboard';
@@ -15,8 +17,6 @@ import * as z from 'zod/mini';
 
 import { ARCHIVED_KEY, useArchivedMatches } from '~/web/archive/archive';
 import { useStartNewChat } from '~/web/chats/hooks';
-import { chatLinkBody, relinked } from '~/web/ci/chat-links';
-import type { ChatLinkChange } from '~/web/ci/chat-links';
 import { conversation, keyed } from '~/web/data/conversations';
 import { useDashboard } from '~/web/data/dashboard';
 import { DASHBOARD_KEY } from '~/web/data/query-keys';

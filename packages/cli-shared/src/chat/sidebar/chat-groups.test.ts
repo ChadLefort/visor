@@ -34,6 +34,23 @@ test('puts each chat in one group, what waits on the owner first', () => {
   ]);
 });
 
+test('lists pinned chats in the order they were pinned, bar one that waits or sleeps', () => {
+  const pins = ['other', 'asleep', 'older', 'asks', 'gone'].map((key) => ({
+    kind: 'item' as const,
+    key,
+  }));
+
+  const asleep = chat('asleep', { snoozedUntil: '2099-01-01T00:00:00.000Z' });
+  const groups = chatGroups(dashboardFixture({ chats: [...chats, asleep], pins }), place);
+
+  expect(groups.map(({ label, items }) => [label, items.map(({ key }) => key)])).toEqual([
+    ['Needs you', ['asks']],
+    ['Pinned', ['other', 'older']],
+    ['shop', ['newer', 'worktree']],
+    ['Snoozed', ['asleep']],
+  ]);
+});
+
 test('picks up the last chat of the project the terminal is in', () => {
   expect(latestChat(dashboardFixture({ chats }), place)?.key).toBe('newer');
   expect(latestChat(dashboardFixture({ chats: [] }), place)).toBeUndefined();

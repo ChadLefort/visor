@@ -8,7 +8,7 @@ import { isInPlace } from '../start/place';
 import type { ChatPlace } from '../start/place';
 
 export type ChatGroup = {
-  id: 'needs-you' | 'here' | 'elsewhere' | 'snoozed';
+  id: 'needs-you' | 'pinned' | 'here' | 'elsewhere' | 'snoozed';
   label: string;
   items: Ticket[];
   runs: ReadonlyMap<string, readonly Ticket[]>;
@@ -30,14 +30,20 @@ export const chatGroups = (
   const snoozed = priority.snoozed.filter(own);
   const placed = new Set([...waiting, ...snoozed].map(({ key }) => key));
 
-  const rest = conversationsOf<Ticket>(dashboard)
+  const listed = conversationsOf<Ticket>(dashboard)
     .filter((item) => own(item) && !placed.has(item.key) && !item.archivedAt)
     .sort(latestFirst);
 
+  const pinned = (dashboard.pins ?? []).flatMap((pin) =>
+    pin.kind === 'item' ? listed.filter(({ key }) => key === pin.key) : [],
+  );
+
+  const rest = listed.filter((item) => !pinned.includes(item));
   const here = place ? rest.filter((item) => isInPlace(item, place)) : [];
 
   const groups = [
     { id: 'needs-you', label: 'Needs you', items: waiting },
+    { id: 'pinned', label: 'Pinned', items: pinned },
     { id: 'here', label: place?.name ?? 'This project', items: here },
     {
       id: 'elsewhere',

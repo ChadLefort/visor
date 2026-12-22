@@ -367,6 +367,13 @@ export const repliedWhereAsked = (
 
 export const hasStages = (item: Kind) => TICKET_KINDS[item.kind].stages !== 'none';
 
+export const canMarkDone = (item: Kind & Status) => hasStages(item) && item.status !== 'completed';
+
+export const canMoveToProject = (
+  item: Kind & Pick<Ticket, 'repository'>,
+  projects: readonly unknown[],
+) => !hasStages(item) && !item.repository && projects.length > 0;
+
 export const hasPlanningStep = (item: Kind) => TICKET_KINDS[item.kind].stages === 'all';
 
 export const supportsRepository = (item: Kind) => TICKET_KINDS[item.kind].repository !== 'none';

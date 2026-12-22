@@ -1,7 +1,8 @@
 import { getLocalTimeZone, today } from '@internationalized/date';
 import { useDebouncedValue } from '@tanstack/react-pacer/debouncer';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { JIRA_KEY } from '@visor/shared/jira/jira-panel';
+import type { PullResult, TicketResult } from '@visor/shared/link-picker/link-choice';
+import { typedKey } from '@visor/shared/link-picker/link-groups';
 import {
   EVENTS_AFTER,
   EVENTS_BEFORE,
@@ -17,8 +18,6 @@ import { useDashboardPart } from '~/web/data/dashboard';
 import { pullsOptions, searchPullsOptions, ticketPullsOptions } from '~/web/github/queries';
 import { useBoardChoice } from '~/web/jira/board-choice';
 import { searchOptions, suggestionsOptions } from '~/web/jira/queries';
-
-import type { PullResult, TicketResult } from './link-choice';
 
 const eventRange = () => {
   const day = today(getLocalTimeZone());
@@ -48,12 +47,6 @@ const useEvents = (enabled: boolean) => {
   const listed = events.data?.events.map(planningEvent) ?? [];
 
   return { events: nearestEvents(listed), searching: enabled && events.isPending };
-};
-
-const typedKey = (term: string) => {
-  const key = term.toUpperCase();
-
-  return JIRA_KEY.test(key) ? key : '';
 };
 
 const usePullSearch = (searched: string, withPulls: boolean) => {

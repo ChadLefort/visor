@@ -1,4 +1,5 @@
 import { SNOOZE_PRESETS, snoozeTime } from '@visor/shared/notifications/snooze';
+import { snoozeTimeLabel } from '@visor/shared/notifications/snooze-options';
 import { errorText } from '@visor/ui/api';
 import { BottomSheet } from '@visor/ui/bottom-sheet/BottomSheet';
 import { Modal } from '@visor/ui/controls/controls';
@@ -11,7 +12,6 @@ import { Button, Dialog, Heading, ModalOverlay } from 'react-aria-components';
 import '@visor/ui/dialogs/assets/confirm-dialog.css';
 
 import { useSnoozeConversations } from './snooze';
-import { snoozeTimeLabel } from './snooze-options';
 import './assets/snooze.css';
 
 const SnoozeCustomForm = preloadable(() =>

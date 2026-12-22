@@ -4,6 +4,7 @@ import { chatTickets } from '@visor/shared/chats/chats';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { parsePullPrefix } from '@visor/shared/github/github';
 import { ticketPulls } from '@visor/shared/home/dashboard';
+import type { LinkChoice } from '@visor/shared/link-picker/link-choice';
 import type { PlanningEvent, PlanningTodo } from '@visor/shared/todos/planning';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import type { ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';
@@ -20,7 +21,6 @@ import type { FC, ReactNode } from 'react';
 
 import { calendarEventOptions, useCalendarEvent } from '~/web/calendar/hooks';
 import { useDashboardPart } from '~/web/data/dashboard';
-import type { LinkChoice } from '~/web/link-picker/link-choice';
 import { LinkPicker, LinkSheet } from '~/web/link-picker/LinkPicker';
 import type { LinkSearchProps } from '~/web/link-picker/LinkSearch';
 import { useChatPlanningLinks } from '~/web/planning/chat-planning-links';

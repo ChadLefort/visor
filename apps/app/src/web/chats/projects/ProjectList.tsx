@@ -1,5 +1,6 @@
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { isPinned } from '@visor/shared/home/pins';
 import type { RemoteItem } from '@visor/shared/needs-you/priority';
 import { repositoryName } from '@visor/shared/projects/project-groups';
 import type { Project } from '@visor/shared/projects/projects';
@@ -22,7 +23,7 @@ import { useDashboardPart } from '~/web/data/dashboard';
 import type { ProjectSplit } from '~/web/orchestration/fold';
 import { moveMenuItems, useMoveKeys, useOrderDrag } from '~/web/order/order-drag';
 import type { Step } from '~/web/order/order-drag';
-import { isPinned, pinMenuItem, useSetPin } from '~/web/pins/hooks';
+import { pinMenuItem, useSetPin } from '~/web/pins/hooks';
 import { layout, setProjectFolded } from '~/web/preferences/layout';
 import { useSectionFold } from '~/web/preferences/useSectionFold';
 import { SectionItem } from '~/web/sections/SectionItem';

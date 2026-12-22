@@ -26,14 +26,23 @@ export type PickerItem = {
   run: () => void;
 };
 
+type Typing = {
+  icon: string;
+  placeholder: string;
+  first?: string;
+  onText: (text: string) => void;
+};
+
 type PickerProps = {
   title: string;
   about?: string;
   note?: string;
+  wholeNote?: boolean;
   items: readonly PickerItem[];
   initial?: string;
   wide?: boolean;
   searchable?: boolean;
+  typing?: Typing;
   empty: string;
   onReach?: (item: PickerItem) => void;
   onLeave?: () => void;
@@ -95,12 +104,15 @@ const PickerRow = ({ item, lit, heading, onPress }: PickerRowProps) => {
   );
 };
 
-const usePicker = ({ items, initial, searchable = true, onReach, onLeave }: PickerProps) => {
+const SEARCH = { icon: icons.search, placeholder: 'Search', first: undefined };
+
+const usePicker = (props: PickerProps) => {
+  const { items, initial, searchable = true, typing, onReach, onLeave } = props;
   const box = useRef<ScrollBoxRenderable>(null);
   const [query, setQuery] = useState('');
   const [chosen, setChosen] = useState(initial);
   const close = useChat((state) => state.open);
-  const shown = found(items, query);
+  const shown = typing ? items : found(items, query);
 
   const at = Math.max(
     0,
@@ -144,6 +156,7 @@ const usePicker = ({ items, initial, searchable = true, onReach, onLeave }: Pick
 
   const search = (value: string) => {
     setQuery(value);
+    typing?.onText(value);
     setChosen(undefined);
   };
 
@@ -151,7 +164,19 @@ const usePicker = ({ items, initial, searchable = true, onReach, onLeave }: Pick
 };
 
 export const Picker = (props: PickerProps) => {
-  const { title, about, note, items, empty, wide = false, searchable = true, onLeave } = props;
+  const {
+    title,
+    about,
+    note,
+    wholeNote,
+    items,
+    empty,
+    wide = false,
+    searchable = true,
+    onLeave,
+  } = props;
+
+  const { icon, placeholder, first } = props.typing ?? SEARCH;
   const hex = useHex();
   const { height } = useTerminalDimensions();
   const { box, shown, at, choose, search } = usePicker(props);
@@ -160,7 +185,12 @@ export const Picker = (props: PickerProps) => {
   return (
     <Popup title={title} about={about} width={wide ? WIDE : WIDTH} onLeave={onLeave}>
       {note && (
-        <box flexShrink={0} maxHeight={NOTE_LINES} border={['bottom']} borderColor={hex.border}>
+        <box
+          flexShrink={0}
+          maxHeight={wholeNote ? undefined : NOTE_LINES}
+          border={['bottom']}
+          borderColor={hex.border}
+        >
           <text fg={hex.secondary} wrapMode="word">
             {note}
           </text>
@@ -174,11 +204,12 @@ export const Picker = (props: PickerProps) => {
           border={['bottom']}
           borderColor={hex.border}
         >
-          <text fg={hex.muted}>{icons.search}</text>
+          <text fg={hex.muted}>{icon}</text>
           <input
             focused
             flexGrow={1}
-            placeholder="Search"
+            value={first}
+            placeholder={placeholder}
             placeholderColor={hex.muted}
             textColor={hex.text}
             focusedTextColor={hex.text}

@@ -2,7 +2,7 @@ import { useApp } from '@visor/cli-shared/app/context';
 import { useToast } from '@visor/cli-shared/components/Toast';
 import * as z from 'zod/mini';
 
-import { useConversationPart } from '../backend/live';
+import { useChatTicket } from '../chat-actions/useChatTicket';
 import { useRun } from '../conversation/useRun';
 import { useChatStore } from './store';
 
@@ -11,7 +11,7 @@ export const useArchive = (key?: string) => {
   const store = useChatStore();
   const run = useRun();
   const { toast } = useToast();
-  const archived = useConversationPart(key, ({ ticket }) => Boolean(ticket.archivedAt)) ?? false;
+  const archived = Boolean(useChatTicket(key)?.archivedAt);
 
   const toggle = () =>
     run(async () => {

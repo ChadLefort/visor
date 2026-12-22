@@ -1,4 +1,6 @@
+import { taskForRemoval } from '@visor/shared/chats/removal';
 import type { Ticket } from '@visor/shared/chats/ticket';
+import { isPinned } from '@visor/shared/home/pins';
 import { use, useState } from 'react';
 
 import { archiveMenuItem, useArchiveConversations } from '~/web/archive/archive';
@@ -6,11 +8,9 @@ import { useDashboardPart } from '~/web/data/dashboard';
 import { usePrefetchSnapshot } from '~/web/data/snapshots';
 import { snoozeMenuItem, useSnoozeConversation } from '~/web/notifications/snooze';
 import { moveMenuItems } from '~/web/order/order-drag';
-import { isPinned, pinMenuItem, useSetPin } from '~/web/pins/hooks';
+import { pinMenuItem, useSetPin } from '~/web/pins/hooks';
 import { useDashboardView } from '~/web/router/workspace-state';
 import { RowOrderContext } from '~/web/sections/row-order';
-
-import { taskForRemoval } from './row-removal';
 
 export const useConversationRowActions = (ticket: Ticket, selected: boolean) => {
   const [removing, setRemoving] = useState(false);

@@ -1,6 +1,6 @@
 /* oxlint-disable react-doctor/only-export-components -- The move hook sits beside the menu. */
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { hasStages } from '@visor/shared/chats/ticket';
+import { canMarkDone, canMoveToProject, hasStages } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { call } from '@visor/ui/api';
@@ -11,7 +11,6 @@ import { useEffect, useRef } from 'react';
 import type { FC, ReactNode } from 'react';
 import { Button, Menu, MenuItem, Popover, SubmenuTrigger, Text } from 'react-aria-components';
 
-import { canMarkDone } from '~/web/conversation-actions/menu';
 import { conversation, keyed } from '~/web/data/conversations';
 import { refreshDashboard } from '~/web/data/update-dashboard';
 import { useSelectedTicket } from '~/web/router/workspace-state';
@@ -166,10 +165,11 @@ export const FlowMenuItems: FC<FlowMenuItemsProps> = ({
   }
 
   const projects = dashboard?.projects ?? [];
+  const movable = canMoveToProject(ticket, projects);
 
   return (
     <>
-      {!ticket.repository && projects.length > 0 && onOpenProjects && (
+      {movable && onOpenProjects && (
         <MenuItem
           id="move-to-project"
           textValue="Move to project"
@@ -180,7 +180,7 @@ export const FlowMenuItems: FC<FlowMenuItemsProps> = ({
           <Text slot="label">Move to project</Text>
         </MenuItem>
       )}
-      {!ticket.repository && projects.length > 0 && !onOpenProjects && (
+      {movable && !onOpenProjects && (
         <SubmenuTrigger>
           <MenuItem id="move-to-project" textValue="Move to project">
             <FolderGit2 size={16} aria-hidden="true" />

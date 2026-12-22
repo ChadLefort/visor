@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import { pullLabel } from './pulls';
+import { pullLabel } from './pull-label';
 
 const pull = (owner: string, repo: string, number: number) => ({
   number,

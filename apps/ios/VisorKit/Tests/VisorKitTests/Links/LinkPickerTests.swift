@@ -43,7 +43,7 @@ private struct GroupCases: Decodable {
 }
 
 @Test func groupsWhatALinkSearchFindsLikeTypeScript() throws {
-  let fixtures = try sharedFixture("apps/app/src/web/link-picker/link-picker.fixtures.json", as: GroupCases.self)
+  let fixtures = try sharedFixture("packages/shared/src/link-picker/link-picker.fixtures.json", as: GroupCases.self)
 
   try #require(!fixtures.cases.isEmpty)
 

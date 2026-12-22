@@ -1,3 +1,13 @@
+import type {
+  LinkChoice,
+  LinkKind,
+  PullResult,
+  TicketResult,
+} from '@visor/shared/link-picker/link-choice';
+import { itemChoice, linkGroups } from '@visor/shared/link-picker/link-groups';
+import type { LinkItem } from '@visor/shared/link-picker/link-groups';
+import { linkedId, linkNoun, linkPrompt, offered } from '@visor/shared/link-picker/offer';
+import type { ChatResult, Linked, LinkOffer, TodoResult } from '@visor/shared/link-picker/offer';
 import type { Project } from '@visor/shared/projects/projects';
 import type { PlanningEvent } from '@visor/shared/todos/planning';
 import { keepDeleteKeys } from '@visor/ui/controls/autocomplete-keys';
@@ -24,11 +34,6 @@ import { PullStatus } from '~/web/github/parts';
 import { JiraStatus } from '~/web/jira/JiraStatus';
 import { toggledKey } from '~/web/shared/toggled-key';
 
-import type { LinkChoice, LinkKind, PullResult, TicketResult } from './link-choice';
-import { itemChoice, linkGroups } from './link-groups';
-import type { LinkItem } from './link-groups';
-import { linkedId, linkNoun, linkPrompt, offered } from './offer';
-import type { ChatResult, Linked, LinkOffer, TodoResult } from './offer';
 import { useLinkSearch } from './useLinkSearch';
 
 const pullName = ({ repository, number }: PullResult) =>

@@ -252,7 +252,7 @@
     "apps/app/src/web/conversation/outline.test.tsx": 2,
     "apps/app/src/web/conversation/presentation.test.ts": 2,
     "apps/app/src/web/conversation/tools/tool-batches.test.ts": 2,
-    "apps/app/src/web/notifications/snooze-options.test.ts": 2,
+    "packages/shared/src/notifications/snooze-options.test.ts": 2,
     "apps/app/src/web/profile/api.test.tsx": 2,
     "apps/app/src/web/router/remembered-search.test.ts": 2,
     "apps/app/src/web/runs/agents/StageAgents.test.tsx": 2,

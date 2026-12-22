@@ -1,56 +1,15 @@
-import { relinkedTickets, ticketLink } from '@visor/shared/chats/chats';
+import { chatLinkBody, ChatLinkChangeSchema, relinked } from '@visor/shared/chats/chat-links';
+import type { ChatLinkChange } from '@visor/shared/chats/chat-links';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { parsePullUrl } from '@visor/shared/github/github';
-import { ticketPulls } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { call } from '@visor/ui/api';
-import * as z from 'zod/mini';
 
 import { conversation, keyed } from '~/web/data/conversations';
 import { DASHBOARD_KEY, snapshotKey } from '~/web/data/query-keys';
 import { refreshDashboard, withConversation } from '~/web/data/update-dashboard';
 import { confirmInto, useOptimisticChanges } from '~/web/shared/useOptimisticChanges';
-
-const ChatLinkChangeSchema = z.discriminatedUnion('kind', [
-  z.object({
-    kind: z.literal('ticket'),
-    key: z.string(),
-    summary: z.optional(z.string()),
-    set: z.boolean(),
-  }),
-  z.object({ kind: z.literal('pull'), url: z.string(), set: z.boolean() }),
-]);
-
-export type ChatLinkChange = z.infer<typeof ChatLinkChangeSchema>;
-
-type TicketChange = Extract<ChatLinkChange, { kind: 'ticket' }>;
-
-const ticketBody = ({ key, summary, set }: TicketChange) =>
-  set ? { linkedTickets: [ticketLink(key, summary)] } : { unlinkTicket: key };
-
-export const chatLinkBody = (change: ChatLinkChange) => {
-  if (change.kind === 'ticket') return ticketBody(change);
-
-  return change.set ? { pullRequest: change.url } : { unlinkPullRequest: change.url };
-};
-
-export const relinked = (item: Ticket, change: ChatLinkChange): Ticket => {
-  if (change.kind === 'ticket') {
-    const { linkedTicket: _primary, linkedTickets: _others, ...rest } = item;
-
-    return { ...rest, ...relinkedTickets(item, ticketBody(change)) };
-  }
-
-  const next = { ...item };
-
-  const others = ticketPulls(item).filter((pull) => pull.url !== change.url);
-  const number = Number(parsePullUrl(change.url)?.number ?? 0);
-
-  if (!change.set && next.pullRequest?.url === change.url) delete next.pullRequest;
-
-  return { ...next, pullRequests: change.set ? [...others, { number, url: change.url }] : others };
-};
 
 const changeName = (change: ChatLinkChange) => {
   if (change.kind === 'ticket') return change.key;

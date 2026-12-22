@@ -2,6 +2,7 @@ import { useHex } from '@visor/cli-shared/theme/colors';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 
 import type { Connection } from '../backend/live';
+import { ChatActions } from '../chat-actions/ChatActions';
 import { ConversationScreen } from '../conversation/ConversationScreen';
 import { leaderItems } from '../keys/leader';
 import { useChatKeys } from '../keys/useChatKeys';
@@ -90,6 +91,7 @@ export const ChatScreen = ({ dashboard, connection, place, leave }: ChatScreenPr
       {overlay === 'needs-you' && <Palette groups={waiting} />}
       {overlay === 'archived' && <ArchivedChats />}
       {overlay === 'theme' && <ThemeList />}
+      <ChatActions />
     </box>
   );
 };

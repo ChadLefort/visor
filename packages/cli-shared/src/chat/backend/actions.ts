@@ -1,9 +1,14 @@
 import type { ApplyCouncil, EditCouncil } from '@visor/shared/agents/council';
+import { chatLinkBody } from '@visor/shared/chats/chat-links';
+import type { ChatLinkChange } from '@visor/shared/chats/chat-links';
+import { RemovedSchema } from '@visor/shared/chats/chats';
 import type { NewChatInput } from '@visor/shared/chats/chats';
 import { RestoredMessageSchema } from '@visor/shared/chats/conversation';
 import { TicketSchema } from '@visor/shared/chats/ticket';
 import type { FileMention } from '@visor/shared/code/file-mentions';
+import type { PinInput } from '@visor/shared/home/pins';
 import type { AgentSettings } from '@visor/shared/models/model-options';
+import type { SnoozeRequest } from '@visor/shared/notifications/snooze';
 import type { CombineRuns, SplitLine } from '@visor/shared/workflow/orchestration';
 import * as z from 'zod/mini';
 
@@ -15,6 +20,18 @@ export const conversationPath = (key: string) => `/api/tickets/${encodeURICompon
 
 export const startChat = (backend: ChatBackend, input: NewChatInput) =>
   backend.post('/api/chats', input, z.pick(TicketSchema, { key: true }));
+
+export const deleteLocalTask = (backend: ChatBackend, id: string, revision: number) =>
+  backend.post(`/api/local-tasks/${encodeURIComponent(id)}/delete`, { revision }, AnySchema);
+
+export const setPinned = (backend: ChatBackend, key: string, pinned: boolean) =>
+  backend.post('/api/pins', { pin: { kind: 'item', key }, pinned } satisfies PinInput, AnySchema);
+
+export const snoozeChat = (backend: ChatBackend, key: string, until?: Date) => {
+  const body: SnoozeRequest = until ? { key, until: until.toISOString() } : { key, seconds: null };
+
+  return backend.post('/api/conversations/snooze', body, AnySchema);
+};
 
 export const conversationActions = (backend: ChatBackend, key: string) => {
   const post = (action: string, body: object = {}) =>
@@ -56,6 +73,13 @@ export const conversationActions = (backend: ChatBackend, key: string) => {
     stopCouncil: (run: string) => post(`council/runs/${encodeURIComponent(run)}/stop`),
     applyCouncil: (run: string, pick: ApplyCouncil) =>
       post(`council/runs/${encodeURIComponent(run)}/apply`, pick),
+    rename: (title: string) => post('title', { title }),
+    moveToProject: (folder: string) => post('move-to-project', { folder }),
+    continueAsChat: () => post('continue-as-chat'),
+    finish: () => post('finish'),
+    link: (change: ChatLinkChange) => post('links', chatLinkBody(change)),
+    remove: (withRuns: { runs?: boolean; seen?: string[] } = {}) =>
+      backend.post(`${conversationPath(key)}/remove`, withRuns, RemovedSchema),
     withdraw: (id: string) =>
       backend.post(`${conversationPath(key)}/withdraw`, { id }, RestoredMessageSchema),
   };

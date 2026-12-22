@@ -1,4 +1,5 @@
 import { pullStatusLabel } from '@visor/shared/github/github-stage';
+import { linkedId } from '@visor/shared/link-picker/offer';
 import type { Project } from '@visor/shared/projects/projects';
 import type { PlanningSource } from '@visor/shared/todos/planning';
 import { linkedTodo } from '@visor/shared/todos/todo-list';
@@ -14,7 +15,6 @@ import { PullStatus } from '~/web/github/parts';
 import { JiraStatus } from '~/web/jira/JiraStatus';
 import { LinkPicker, LinkSheet } from '~/web/link-picker/LinkPicker';
 import type { LinkSearchProps } from '~/web/link-picker/LinkSearch';
-import { linkedId } from '~/web/link-picker/offer';
 import { useSourceTitle } from '~/web/planning/hooks';
 import { LinkChips } from '~/web/planning/LinkChips';
 import type { LinkChip } from '~/web/planning/LinkChips';

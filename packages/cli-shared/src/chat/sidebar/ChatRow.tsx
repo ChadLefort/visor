@@ -1,12 +1,11 @@
 import { TextAttributes } from '@opentui/core';
 import { Line } from '@visor/cli-shared/components/Line';
-import { press } from '@visor/cli-shared/components/press';
+import { press, rightPress } from '@visor/cli-shared/components/press';
 import { Spin } from '@visor/cli-shared/components/Spin';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
-import { isChat, needsOwner } from '@visor/shared/chats/ticket';
+import { isChat } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
-import { statusLine, waitingWords } from '@visor/shared/needs-you/needs-you-words';
 
 export const ChatMark = ({ ticket }: { ticket: Ticket }) => {
   const hex = useHex();
@@ -30,17 +29,29 @@ export const ChatMark = ({ ticket }: { ticket: Ticket }) => {
   );
 };
 
+export const RowMenu = ({ onPress }: { onPress: () => void }) => {
+  const hex = useHex();
+
+  return (
+    <text fg={hex.muted} flexShrink={0} onMouseUp={press(onPress)}>
+      {` ${icons.more} `}
+    </text>
+  );
+};
+
 type ChatRowProps = {
   id: string;
   ticket: Ticket;
   current: boolean;
   selected: boolean;
-  why: boolean;
+  why?: string;
   folded: number;
   onOpen: () => void;
+  onMenu: () => void;
 };
 
-export const ChatRow = ({ id, ticket, current, selected, why, folded, onOpen }: ChatRowProps) => {
+export const ChatRow = (props: ChatRowProps) => {
+  const { id, ticket, current, selected, why, folded, onOpen, onMenu } = props;
   const hex = useHex();
 
   return (
@@ -50,6 +61,7 @@ export const ChatRow = ({ id, ticket, current, selected, why, folded, onOpen }: 
       flexShrink={0}
       paddingX={1}
       backgroundColor={selected ? hex.focusBg : undefined}
+      onMouseDown={rightPress(onMenu)}
       onMouseUp={press(onOpen)}
     >
       <box flexDirection="row" justifyContent="space-between" gap={1}>
@@ -61,10 +73,11 @@ export const ChatRow = ({ id, ticket, current, selected, why, folded, onOpen }: 
           {`  ${isChat(ticket) ? ticket.summary : `${ticket.key} ${ticket.summary}`}`}
         </Line>
         {folded > 0 && <text fg={hex.muted} flexShrink={0}>{`${icons.sitemap} ${folded}`}</text>}
+        {(selected || current) && <RowMenu onPress={onMenu} />}
       </box>
       {why && (
         <Line fg={hex.muted} paddingLeft={3}>
-          {(needsOwner(ticket) ? waitingWords(ticket) : statusLine(ticket)).replaceAll(/\s+/g, ' ')}
+          {why}
         </Line>
       )}
     </box>

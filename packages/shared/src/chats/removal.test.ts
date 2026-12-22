@@ -1,8 +1,7 @@
 import { expect, test } from 'bun:test';
 
-import { generalTicket, task as localTask } from '@visor/shared/home/dashboard.fixture';
-
-import { taskForRemoval } from './row-removal';
+import { generalTicket, task as localTask } from '../home/dashboard.fixture';
+import { taskForRemoval } from './removal';
 
 test('continuing a local task as chat removes the conversation without deleting its task', () => {
   const task = { ...localTask, id: generalTicket.key };

@@ -5,6 +5,7 @@ import type { ExternalLink } from '@visor/shared/ci/external-links';
 import type { CiIdentity, CiJob, CiRun, CiView } from '@visor/shared/ci/view';
 import { shortCommit } from '@visor/shared/git/commit-ids';
 import type { GithubCheckState } from '@visor/shared/github/github';
+import { pullLabel } from '@visor/shared/github/pull-label';
 import type { ticketPulls } from '@visor/shared/home/dashboard';
 import { errorText } from '@visor/ui/api';
 import { IconButton, Modal, RefreshButton } from '@visor/ui/controls/controls';
@@ -33,7 +34,6 @@ import { StepLog } from '~/web/github/StepLog';
 
 import { MobileJobHeading } from './MobileJobHeading';
 import { checksPreferences } from './preferences';
-import { pullLabel } from './pulls';
 import { ciJobsOptions, ciLogOptions } from './queries';
 import type { CiTicketContext } from './queries';
 import '~/web/github/assets/checks.css';

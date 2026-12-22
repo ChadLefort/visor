@@ -3,13 +3,13 @@ import { expect, it } from 'bun:test';
 
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { dashboard } from '@visor/shared/home/dashboard.fixture';
+import type { LinkChoice } from '@visor/shared/link-picker/link-choice';
+import type { Linked, LinkOffer } from '@visor/shared/link-picker/offer';
 
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
-import type { LinkChoice } from './link-choice';
 import { LinkPicker } from './LinkPicker';
 import type { LinkSearchProps } from './LinkSearch';
-import type { Linked, LinkOffer } from './offer';
 
 const PROJECTS = [
   { path: '/repos/visor', name: 'visor', icon: 'code' as const },

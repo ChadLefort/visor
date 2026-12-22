@@ -1,3 +1,4 @@
+import { deleteTaskNote, TASK_CHANGED } from '@visor/shared/chats/removal';
 import type { LocalTask } from '@visor/shared/tasks/local-tasks';
 import { IconButton } from '@visor/ui/controls/controls';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
@@ -90,10 +91,8 @@ export const DeleteLocalTask: FC<DeleteLocalTaskProps> = ({
           actions.mutate({ revision });
         }}
       >
-        <p>Remove “{task.title}” from the sidebar? Running work stops; the worktree is kept.</p>
-        {changed && (
-          <ErrorNotice>The task changed. Cancel and review it before deleting.</ErrorNotice>
-        )}
+        <p>{deleteTaskNote(task)}</p>
+        {changed && <ErrorNotice>{TASK_CHANGED}</ErrorNotice>}
       </ConfirmDialog>
     </>
   );

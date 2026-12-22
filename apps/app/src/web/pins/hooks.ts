@@ -1,7 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { PinPlace } from '@visor/shared/home/pin-places';
-import { samePin } from '@visor/shared/home/pins';
 import type { Pin } from '@visor/shared/home/pins';
 import { call } from '@visor/ui/api';
 import type { ContextMenuItem } from '@visor/ui/context-menu/ContextMenu';
@@ -47,9 +45,6 @@ export const pinnedKeys = (pins: readonly Pin[] | undefined) =>
 
 export const emptyListText = (noun: string, pinned: number) =>
   pinned ? `No other ${noun}.` : `No ${noun} yet.`;
-
-export const isPinned = (dashboard: Dashboard | undefined, pin: Pin) =>
-  Boolean(dashboard?.pins?.some((existing) => samePin(existing, pin)));
 
 export const pinMenuItem = (
   pinned: boolean,

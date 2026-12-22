@@ -62,10 +62,11 @@ See the [CLI docs page](https://visor.chadlefort.com/docs/settings/cli/) for `vi
 - **Code colors.** Diffs, file contents and code blocks are colored by the server's `POST /api/code/highlight` in the theme's own code theme, as on the iPhone. `code/code-colors.ts` hands OpenTUI the answer in place of its parser. A blob over the route's limit stays plain. The route has no terminal output, so `code/terminal-spans.ts` reads the ANSI codes itself.
 - **Message box.** `composer/useDraftColors.ts` colors the draft through the same route, as Markdown or as bash after `!`. Key handlers read the text box, not React state, because a burst of keys arrives before the next draw.
 - **Lists above the message box.** Splits, runs, councils, subagents and waiting messages are each a `DockList` (`dock/dock-list.ts`), a plain description of rows, keys and one button. `conversation/useDockLists.ts` puts them in order. `Ctrl-Y` approves a waiting stage, or else presses the first list's button. `Enter` never does either. Edits to a proposal go through `useProposalDraft`, which saves them, keeps one the server refused, and drops them once the agent proposes something new.
+- **Chat actions.** `chat-actions/useChatActions.ts` lists what a chat can take, for the pop-up and the search. The conditions and the words of the remove question come from `packages/shared`. A page that needs a second list is in `PAGES` (`chat-actions/ChatActions.tsx`), so it opens from the pop-up, where `Esc` goes back, or on its own.
 - **Older messages.** `conversation/useEarlierMessages.ts` reads a page at a time, like the web app, and `transcript/EarlierMessages.tsx` holds the reader's place with the scroll box's `anchor` while a page is added above.
 - **Pop-ups.** Build them from `palette/Popup.tsx`, which draws on the whole window, so an open side panel can't push one off center.
 - **Keys.** `keys/useChatKeys.ts` is the only keyboard listener. It handles the window's own keys, then gives the rest to whichever pane has focus through `usePaneKeys`.
-- **Clicks.** OpenTUI has no click event and reports every click on text as a drag. Use `press` (`components/press.ts`) on `onMouseUp`.
+- **Clicks.** OpenTUI has no click event and reports every click on text as a drag. Use `press` (`components/press.ts`) on `onMouseUp`, and `rightPress` on `onMouseDown` for a right-click.
 - **Tests.** `openChat` (`screen/chat-driver.fixture.tsx`) runs the whole window against a fixture backend with real keys and clicks.
 
 ## Machine interfaces

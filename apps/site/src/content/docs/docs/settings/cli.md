@@ -68,6 +68,9 @@ The window has the conversation in the middle, your chats on the left and the de
 - **Councils.** A [council](/docs/using/councils/) is listed there too, with its request, workers and reviewers to change before you press `Ctrl-Y`. Open a member to read what it's doing. In the report, `Enter` ticks a finding and `f` puts the ticked ones in the message box for you to send, or all of them when none is ticked. When a council makes changes, pick what lands on your branch and press `Ctrl-Y`.
 - **Stages.** When a stage waits for your approval, `Ctrl-Y` or the button starts it. `Enter` never does.
 - **Questions.** Choices replace the message box. Pick one by number, or write your own answer. If one comes up while you're typing, nothing is picked until you press `↓`, and your message comes back afterwards.
+- **Chat actions.** `Space r` lists what you can do with the open chat: pin, snooze, archive, rename, move to a project, link and remove, and on staged work, continue as a chat or mark done. In the chat list, `r`, a right-click or `⋯` opens the same menu for the selected chat. `Esc` goes back a step. The search has these actions too.
+- **Pinned and snoozed chats.** Each has its own group in the chat list. A snoozed chat shows when it comes back, and **Unsnooze** wakes it early.
+- **Links.** Search for a Jira ticket or pull request, or paste its key or URL, and press `Enter` to link it. Press `Enter` on a linked one to remove the link.
 - **Archive.** `Space a` archives the chat. `Space A` lists your archived chats, and `Space a` in one of them brings it back.
 - **Unavailable models.** When a provider refuses a model, the chat says why. Pick another one, or pick it again to retry it.
 
@@ -82,6 +85,7 @@ The window has the conversation in the middle, your chats on the left and the de
 | `Ctrl-H`, `J`, `K`, `L`      | Move between the panels                                |
 | `Ctrl-E`, `Ctrl-D`, `Ctrl-G` | Chats, details, changes                                |
 | `Esc`                        | Vim keys in the message box, `i` to write again        |
+| `Space r`, `r` in the chats  | Pin, snooze, rename, link or remove a chat             |
 | `Space`                      | Every other key, outside the message box               |
 
 Leaving doesn't stop anything. Your chats keep running in Visor, and `visor chat --continue` picks up the last one. Images and dictation need the app.

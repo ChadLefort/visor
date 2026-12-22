@@ -1,12 +1,12 @@
+import type { LinkChoice } from '@visor/shared/link-picker/link-choice';
+import { linkedId } from '@visor/shared/link-picker/offer';
 import { MAX_LINKS } from '@visor/shared/todos/planning-links';
 import { JiraIcon } from '@visor/ui/marks/BrandIcons';
 import type { FC } from 'react';
 
 import { useConversationsWith } from '~/web/archive/archive';
 import { useDashboard } from '~/web/data/dashboard';
-import type { LinkChoice } from '~/web/link-picker/link-choice';
 import { LinkPicker } from '~/web/link-picker/LinkPicker';
-import { linkedId } from '~/web/link-picker/offer';
 import { conversationChip, webLinkChip } from '~/web/planning/link-chip-data';
 import { LinkChips } from '~/web/planning/LinkChips';
 import type { LinkChip } from '~/web/planning/LinkChips';

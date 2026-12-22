@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import type { PullRequest, Ticket } from '@visor/shared/chats/ticket';
 import { parsePullUrl } from '@visor/shared/github/github';
+import { pullLabel } from '@visor/shared/github/pull-label';
 import { ticketPulls } from '@visor/shared/home/dashboard';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { ChevronDown, GitPullRequest, X } from 'lucide-react';
@@ -18,8 +19,6 @@ import {
 
 import { PullStateIcon, PullStatus } from '~/web/github/parts';
 import { pullOptions } from '~/web/github/queries';
-
-import { pullLabel } from './pulls';
 import './assets/ci.css';
 
 const PullItem: FC<{ pull: PullRequest; all: PullRequest[] }> = ({ pull, all }) => {

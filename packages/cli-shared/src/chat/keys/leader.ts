@@ -78,6 +78,13 @@ const chatItems = ({ store, layout, lists, archive }: LeaderOptions): LeaderItem
       color: 'primary',
       run: () => focus('transcript'),
     },
+    {
+      key: 'r',
+      label: 'Chat actions',
+      icon: icons.more,
+      color: 'orange',
+      run: () => open('chat-actions'),
+    },
     { key: 'z', label: 'Focus', icon: icons.search, color: 'secondary', run: toggleFocused },
     {
       key: 'a',

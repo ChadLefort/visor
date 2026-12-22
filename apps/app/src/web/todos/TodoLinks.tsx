@@ -3,6 +3,8 @@ import { useSelector } from '@tanstack/react-form';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import type { CalendarEvent } from '@visor/shared/calendar/calendar';
+import type { LinkChoice } from '@visor/shared/link-picker/link-choice';
+import { linkedId } from '@visor/shared/link-picker/offer';
 import { MAX_LINKS } from '@visor/shared/todos/planning-links';
 import { todoSeries } from '@visor/shared/todos/todo-list';
 import type { Todo } from '@visor/shared/todos/todo-list';
@@ -13,9 +15,7 @@ import type { FC } from 'react';
 
 import { CALENDAR_KEY, linkEventTodo, useTodoCalendarEvents } from '~/web/calendar/hooks';
 import { useDashboardPart } from '~/web/data/dashboard';
-import type { LinkChoice } from '~/web/link-picker/link-choice';
 import { LinkPicker } from '~/web/link-picker/LinkPicker';
-import { linkedId } from '~/web/link-picker/offer';
 import { conversationChip, webLinkChip, webLinks } from '~/web/planning/link-chip-data';
 import { LinkChips } from '~/web/planning/LinkChips';
 import type { LinkChip } from '~/web/planning/LinkChips';

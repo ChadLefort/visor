@@ -3,6 +3,7 @@ import { parseChatLink, ticketLink } from '@visor/shared/chats/chats';
 import type { ChatLink } from '@visor/shared/chats/chats';
 import { parsePullUrl } from '@visor/shared/github/github';
 import type { GithubPull } from '@visor/shared/github/github';
+import type { LinkChoice } from '@visor/shared/link-picker/link-choice';
 import { repositoryName } from '@visor/shared/projects/project-groups';
 import type { Project } from '@visor/shared/projects/projects';
 import type { Worktree } from '@visor/shared/projects/repositories';
@@ -13,7 +14,6 @@ import { useState } from 'react';
 import { useDashboardPart } from '~/web/data/dashboard';
 import { pullOptions, pullsOptions } from '~/web/github/queries';
 import { issueOptions } from '~/web/jira/queries';
-import type { LinkChoice } from '~/web/link-picker/link-choice';
 
 import { rememberDirectory } from './directories';
 

@@ -6,6 +6,7 @@ import { AgentView } from '../agents/AgentView';
 import { conversationActions } from '../backend/actions';
 import type { ConversationActions } from '../backend/actions';
 import { useLiveConversation } from '../backend/live';
+import { useTitleEditor } from '../chat-actions/useTitleEditor';
 import { useCouncil } from '../council/useCouncil';
 import type { CouncilDraft } from '../council/useCouncil';
 import { Details } from '../details/Details';
@@ -32,6 +33,7 @@ import type { HintOptions } from './conversation-hints';
 import { conversationView, openedAgent } from './conversation-view';
 import type { ConversationView } from './conversation-view';
 import { Editing } from './Editing';
+import type { Editor } from './editor';
 import { Overlays } from './Overlays';
 import { Trouble } from './Trouble';
 import type { TroubleProps } from './Trouble';
@@ -110,9 +112,12 @@ const ConversationHints = ({ source, lists, width, ...options }: ConversationHin
 
 const editorFor = (
   { what, id }: NonNullable<ChatState['editing']>,
-  split: SplitDraft,
-  council: CouncilDraft,
-) => (what === 'part' ? split.editor(id) : council.editor(what, id));
+  { title, split, council }: { title: Editor; split: SplitDraft; council: CouncilDraft },
+) => {
+  if (what === 'title') return title;
+
+  return what === 'part' ? split.editor(id) : council.editor(what, id);
+};
 
 type OpenConversationProps = TroubleProps & { layout: ChatLayout; leave: () => void };
 
@@ -142,9 +147,10 @@ const OpenConversation = ({ connection, layout, leave, ...props }: OpenConversat
 
   const split = useSplit(snapshot, actions);
   const council = useCouncil(snapshot, actions);
+  const title = useTitleEditor(ticket, actions);
   const width = layout.columnWidth;
   const lists = useDockLists({ snapshot, view, actions, split, council, width });
-  const editor = editing && editorFor(editing, split, council);
+  const editor = editing && editorFor(editing, { title, split, council });
 
   useConversationKeys({ ticket, opened, asking, actions, lists, stop });
   useDockKeys(lists);

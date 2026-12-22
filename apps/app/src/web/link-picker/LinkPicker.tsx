@@ -1,3 +1,4 @@
+import { linkTitle } from '@visor/shared/link-picker/offer';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { Plus } from 'lucide-react';
 import { lazy, Suspense } from 'react';
@@ -6,7 +7,6 @@ import { Button, DialogTrigger } from 'react-aria-components';
 import type { PopoverProps } from 'react-aria-components';
 
 import type { LinkSearchProps } from './LinkSearch';
-import { linkTitle } from './offer';
 import '~/web/runs/assets/toolbar.css';
 import './assets/link-picker.css';
 
