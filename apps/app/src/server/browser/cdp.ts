@@ -1,4 +1,8 @@
 import { BoundedBodyError, readBoundedJson } from '@visor/shared/bounded-body';
+import type {
+  BROWSER_PAGE_EVENTS,
+  BROWSER_PAGE_METHODS,
+} from '@visor/shared/browser/native-browser-relay';
 import { isLoopbackHost } from '@visor/shared/network';
 import { PositiveIdSchema } from '@visor/shared/shown-text';
 import { JsonObjectSchema, parseOrThrow } from '@visor/shared/wire';
@@ -141,26 +145,11 @@ export const metadata = async (
 };
 
 export type CdpMethod =
-  | 'Page.getFrameTree'
-  | 'Page.navigate'
-  | 'Page.resetNavigationHistory'
-  | 'Page.createIsolatedWorld'
-  | 'Accessibility.getFullAXTree'
-  | 'DOM.resolveNode'
-  | 'Runtime.callFunctionOn'
-  | 'Runtime.evaluate'
-  | 'DOM.enable'
-  | 'Overlay.enable'
-  | 'Overlay.setInspectMode'
-  | 'Page.captureScreenshot'
-  | 'Network.enable'
-  | 'Page.enable'
-  | 'Page.setLifecycleEventsEnabled'
+  | (typeof BROWSER_PAGE_METHODS)[number]
   | 'Target.createBrowserContext'
   | 'Target.getBrowserContexts'
   | 'Target.createTarget'
   | 'Target.getTargets'
-  | 'Target.setAutoAttach'
   | 'Target.disposeBrowserContext'
   | 'Target.closeTarget';
 
@@ -202,6 +191,8 @@ type Pending = {
   reject: (error: Error) => void;
   timer: ReturnType<typeof setTimeout>;
 };
+
+export type CdpEvent = (typeof BROWSER_PAGE_EVENTS)[number];
 
 export type CdpEventListener = (params: Record<string, unknown>) => void;
 
@@ -302,8 +293,8 @@ export const createCdpClient = (
 ) => ({
   close,
   /** One listener per event; a later one replaces it. */
-  on: (method: string, listener: CdpEventListener) => {
-    listeners.set(method, listener);
+  on: (event: CdpEvent, listener: CdpEventListener) => {
+    listeners.set(event, listener);
   },
   onClose: setOnClose,
   /** A `sessionId` sends to a target attached with `flatten`, like a frame from another site. */

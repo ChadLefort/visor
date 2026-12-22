@@ -12019,7 +12019,28 @@
     "event": "/api/browser/relay/event",
     "command": "command",
     "replyBytes": 37748736,
-    "tooLargeError": "response-too-large"
+    "tooLargeError": "response-too-large",
+    "pageMethods": [
+      "Page.getFrameTree",
+      "Page.navigate",
+      "Page.resetNavigationHistory",
+      "Page.createIsolatedWorld",
+      "Accessibility.getFullAXTree",
+      "DOM.resolveNode",
+      "Runtime.callFunctionOn",
+      "Runtime.evaluate",
+      "DOM.enable",
+      "Overlay.enable",
+      "Overlay.setInspectMode",
+      "Page.captureScreenshot",
+      "Target.setAutoAttach"
+    ],
+    "pageEvents": [
+      "DOM.documentUpdated",
+      "Overlay.inspectNodeRequested",
+      "Overlay.inspectModeCanceled",
+      "Target.attachedToTarget"
+    ]
   },
   "deviceInputBatch": 64,
   "reviewStage": "review",

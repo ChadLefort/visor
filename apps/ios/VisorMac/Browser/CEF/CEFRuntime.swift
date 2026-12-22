@@ -25,7 +25,8 @@ final class CEFRuntime {
 
   typealias InitFn =
     @convention(c) (
-      UnsafePointer<CChar>, UnsafePointer<CChar>, UnsafePointer<CChar>, UnsafePointer<CChar>, UnsafePointer<CChar>
+      UnsafePointer<CChar>, UnsafePointer<CChar>, UnsafePointer<CChar>, UnsafePointer<CChar>, UnsafePointer<CChar>,
+      UnsafePointer<CChar>
     ) -> Int32
   typealias ShutdownFn = @convention(c) () -> Void
   typealias CreatePrivateContextFn = @convention(c) () -> UnsafeMutableRawPointer?
@@ -123,13 +124,16 @@ final class CEFRuntime {
     let cacheDir = Self.profileDirectory()
     let keychainService = Self.keychainServiceName
     let keychainAccount = Self.keychainAccountName
+    let extensions = BrowserExtensions.shared.foldersAtStart()
 
     let ok = fwDir.withCString { fw in
       bundleDir.withCString { bundle in
         cacheDir.withCString { cache in
           keychainService.withCString { service in
             keychainAccount.withCString { account in
-              fnInit(fw, bundle, cache, service, account)
+              extensions.values.map(\.path).joined(separator: ",").withCString { folders in
+                fnInit(fw, bundle, cache, service, account, folders)
+              }
             }
           }
         }
@@ -148,6 +152,7 @@ final class CEFRuntime {
         }
       }
       watchSwipes()
+      if let folder = extensions[.ublock] { UBlock.shared.start(in: folder) }
       Log.browser.info("CEF started (in-process DevTools, keychain: \(keychainService, privacy: .public))")
     } else {
       Log.browser.error("CEF initialization failed")

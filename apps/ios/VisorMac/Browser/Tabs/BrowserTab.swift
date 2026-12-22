@@ -17,6 +17,7 @@ final class BrowserTab: Identifiable {
   private(set) var favicon: NSImage?
   private(set) var tools: BrowserTools?
   private(set) var browserReady = false
+  private(set) var isPrivate = false
 
   @ObservationIgnored let hosts = BrowserPageHosts()
   @ObservationIgnored private var cefHandle: UnsafeMutableRawPointer?
@@ -164,6 +165,7 @@ final class BrowserTab: Identifiable {
     let box = Unmanaged.passRetained(self)
     selfBox = box
     let context = CEFRuntime.shared.requestContext(for: conversation, isGeneral: isGeneral)
+    isPrivate = context != nil
     let callbacks = Self.makeCallbacks()
 
     cefHandle = CEFRuntime.shared.createBrowser(

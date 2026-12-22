@@ -107,6 +107,7 @@ static cef_string_list_value_fn p_cef_string_list_value;
 static BOOL gInitialized = NO;
 static BOOL gPumpScheduled = NO;
 static NSTimer* gFallbackPumpTimer = nil;
+static NSString* gExtensionDirs = nil;
 
 static cef_string_t make_cef_string(const char* s) {
   cef_string_t out = {0};
@@ -196,6 +197,19 @@ static void CEF_CALLBACK on_before_cmd_line(
   cef_string_t k1 = make_cef_string("enable-media-stream");
   cmd->append_switch(cmd, &k1);
   p_cef_string_utf16_clear(&k1);
+
+  if (gExtensionDirs.length == 0) return;
+
+  // An extension that can't load would otherwise stop the app with an alert of Chromium's own.
+  cef_string_t quiet = make_cef_string("noerrdialogs");
+  cmd->append_switch(cmd, &quiet);
+  p_cef_string_utf16_clear(&quiet);
+
+  cef_string_t load = make_cef_string("load-extension");
+  cef_string_t dirs = make_cef_string(gExtensionDirs.UTF8String);
+  cmd->append_switch_with_value(cmd, &load, &dirs);
+  p_cef_string_utf16_clear(&load);
+  p_cef_string_utf16_clear(&dirs);
 }
 
 static cef_browser_process_handler_t* CEF_CALLBACK get_bph(cef_app_t* self) {
@@ -616,9 +630,12 @@ int visor_cef_init(
     const char* main_bundle_dir,
     const char* cache_dir,
     const char* keychain_service_name,
-    const char* keychain_account_name) {
+    const char* keychain_account_name,
+    const char* extension_dirs) {
   if (gInitialized) return 1;
   if (!framework_dir || !main_bundle_dir || !cache_dir) return 0;
+
+  gExtensionDirs = extension_dirs ? [NSString stringWithUTF8String:extension_dirs] : nil;
 
   NSString* binPath = [[NSString stringWithUTF8String:framework_dir]
       stringByAppendingPathComponent:@"Chromium Embedded Framework"];

@@ -319,6 +319,8 @@ private struct BrowserBar: View {
         .controlGlass(in: .capsule)
       }
 
+      if !tab.isPrivate, let sites = UBlock.shared.sites { BrowserBlockerButton(tab: tab, sites: sites) }
+
       Button(
         inspecting ? "Hide Developer Tools" : "Show Developer Tools", systemImage: "wrench.and.screwdriver"
       ) {

@@ -37,12 +37,14 @@ typedef void (*visor_cef_devtools_message_fn)(
 
 typedef void (*visor_cef_devtools_detached_fn)(void* user_data);
 
+// extension_dirs holds the unpacked extensions to load, separated by commas, or nothing.
 int visor_cef_init(
     const char* framework_dir,
     const char* main_bundle_dir,
     const char* cache_dir,
     const char* keychain_service_name,
-    const char* keychain_account_name);
+    const char* keychain_account_name,
+    const char* extension_dirs);
 
 void visor_cef_shutdown(void);
 

@@ -7,6 +7,8 @@ struct BrowserRelayRules: Decodable, Sendable {
   let command: String
   let replyBytes: Int
   let tooLargeError: String
+  let pageMethods: [String]
+  let pageEvents: [String]
 
   static var shared: BrowserRelayRules { Contract.shared.browserRelay }
 }

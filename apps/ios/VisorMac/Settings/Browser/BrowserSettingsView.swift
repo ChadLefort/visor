@@ -30,6 +30,8 @@ struct BrowserSettingsView: View {
         )
       }
       .listRowBackground(Palette.panel)
+
+      if CEFRuntime.shared.isBundled { BrowserExtensionsSection() }
     }
     .onAppear { endpoint = store.value(.chromeEndpoint)?.string ?? "" }
     .onChange(of: store.value(.chromeEndpoint)?.string) { endpoint = $1 ?? "" }

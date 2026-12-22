@@ -205,7 +205,7 @@ final class SettingsModel {
       },
       SettingsRow(
         "Browser", "safari",
-        terms: ["Chrome", "DevTools", "CDP", "Debugging address"]
+        terms: ["Chrome", "DevTools", "CDP", "Debugging address", "Extensions", "uBlock Origin", "Ad blocker"]
       ) {
         BrowserSettingsView(store: self.store)
       },
