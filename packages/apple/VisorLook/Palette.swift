@@ -12,8 +12,7 @@ import VisorKit
 final class ThemeStore {
   static let shared = ThemeStore()
 
-  private(set) var theme = AppGroup.theme ?? .oneDark
-  @ObservationIgnored private var cachedTheme: VisorTheme?
+  private(set) var theme = AppGroup.theme ?? .oneDark { didSet { resetCache() } }
   @ObservationIgnored private var colors: [String: Color] = [:]
   @ObservationIgnored private var cachedOnAccent: Color?
   #if canImport(UIKit)
@@ -25,7 +24,6 @@ final class ThemeStore {
     guard next != theme else { return false }
 
     theme = next
-    resetCache()
     AppGroup.save(next)
 
     return true
@@ -36,17 +34,11 @@ final class ThemeStore {
   func reload() {
     if let saved = AppGroup.theme, saved != theme {
       theme = saved
-      resetCache()
     }
   }
 
   func color(_ key: String) -> Color {
     let current = theme
-
-    if cachedTheme != current {
-      resetCache()
-      cachedTheme = current
-    }
 
     if let known = colors[key] { return known }
 
@@ -60,11 +52,6 @@ final class ThemeStore {
   var onAccent: Color {
     let current = theme
 
-    if cachedTheme != current {
-      resetCache()
-      cachedTheme = current
-    }
-
     if let cachedOnAccent { return cachedOnAccent }
 
     let resolved = Color(hexString: current.onAccent) ?? .white
@@ -76,12 +63,7 @@ final class ThemeStore {
 
   #if canImport(UIKit)
     func uiColor(_ key: String) -> UIColor {
-      let current = theme
-
-      if cachedTheme != current {
-        resetCache()
-        cachedTheme = current
-      }
+      _ = theme
 
       if let known = uiColors[key] { return known }
 
@@ -94,7 +76,6 @@ final class ThemeStore {
   #endif
 
   private func resetCache() {
-    cachedTheme = nil
     colors.removeAll(keepingCapacity: true)
     cachedOnAccent = nil
     #if canImport(UIKit)
