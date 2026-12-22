@@ -139,8 +139,9 @@ private struct Workspace: View {
         }
       }
       // oxlint-disable-next-line visor/comments -- NSSplitView gives a column at least its content's minimum width
-      // A page wider than the room it has would otherwise push the sidebar off the window's leading edge.
-      .frame(minWidth: 0, maxWidth: .infinity)
+      // A page wider than the room it has would otherwise push the sidebar off the window's leading edge. AppKit asks
+      // for that minimum after every change on the page, and with the height given too the answer needs no measuring.
+      .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
       .onGeometryChange(for: Bool.self) { [asideBreakpoint = desktopLayout.asideBreakpoint] in
         $0.size.width < asideBreakpoint
       } action: {
