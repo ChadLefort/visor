@@ -64,7 +64,7 @@ struct BrowserAddress: View {
         searchEngineName: BrowserSearch.shared.name,
         searchSuggestions: searchRows,
         highlightedID: highlightedID,
-        width: min(max(barWidth, PopoverWidth.rich), 640),
+        width: barWidth,
         faviconForURL: favicon(for:),
         onSelect: { select($0) },
         onHover: { highlightedID = $0 }
