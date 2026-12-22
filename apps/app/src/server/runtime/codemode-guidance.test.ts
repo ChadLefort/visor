@@ -54,17 +54,13 @@ const directOnlyNames = (guidance: string | undefined) => {
 it('nudges toward one codemode script and lists only the direct-only tools offered in this chat', async () => {
   const guidance = await render(['read', 'bash', 'ask', 'run', 'codemode', 'tool_search']);
 
-  expect(guidance).toContain('Codemode scripts can call');
-  expect(guidance).toContain('including bash');
+  expect(guidance).toContain('Work in codemode scripts');
+  expect(guidance).toContain('bash resolves to { output, truncated, exitCode }');
   expect(directOnlyNames(guidance)).toEqual(['ask', 'run', 'codemode', 'tool_search']);
   expect(guidance).not.toContain('claude_artifact');
   expect(guidance).not.toContain('generate_image');
   expect(guidance).not.toContain('nothing_to_add');
   expect(guidance).toContain('poll');
-  expect(guidance).toContain('One independent command is a direct call');
-  expect(guidance).toContain('--json bucket');
-  expect(guidance).toContain("bucket === 'fail'");
-  expect(guidance).toContain("startsWith('[')");
 
   const single = await render(['read', 'codemode']);
 

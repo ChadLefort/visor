@@ -23,21 +23,23 @@ const directOnlyClause = (input: PromptInput) => {
 
 const guidanceFor = (input: PromptInput) =>
   [
-    `Codemode scripts can call your tools as \`tools.<name>(args)\` with the same arguments, including bash (it resolves to { output, truncated, exitCode }), read and grep${directOnlyClause(input)}. The codemode section names the tools only scripts can call. Use one when commands depend on each other, when output needs filtering or reshaping (JSON with plain JS instead of jq), to loop over items like gh or jira per pull request or ticket, and to wait or poll (bash with sleep, since scripts have no timers).`,
-    'One independent command is a direct call; loops, three or more dependent steps, JSON munging and polling are one codemode script, like:',
-    "const prs = JSON.parse((await tools.bash({ command: 'gh pr list --json number,title' })).output);",
-    'const checks = await Promise.all(prs.map((pr) => tools.bash({ command: `gh pr checks ${pr.number} --json bucket` })));',
-    'return prs.filter((pr, at) => {',
-    '  const out = checks[at].output.trimStart();',
-    "  return out.startsWith('[') && JSON.parse(out).some((check) => check.bucket === 'fail');",
-    '});',
+    'Every reply you send reads this whole conversation again, so what a task costs is mostly how many replies it takes. Work in codemode scripts: before a call, think what you would run next, and when you can already name it, put both in one script.',
+    'One script looks around (search, then read what matched), makes edits and runs the check that follows, goes through files, pull requests or tickets, drives a browser page from start to finish, filters long output, and waits or polls (bash with sleep, since scripts have no timers). Call a tool directly for one command whose output decides everything after it, or send a few unrelated calls together in one reply.',
+    `Scripts call your tools as \`tools.<name>(args)\` with the same arguments${directOnlyClause(input)}. The codemode section names the tools only scripts can call. bash resolves to { output, truncated, exitCode } even when the command fails; other tools reject, so catch where one miss shouldn't end the script. Return only what you need to read:`,
+    'const { output } = await tools.bash({ command: "rg -l \'createSession\' src | head -8" });',
+    String.raw`const files = output.trim().split('\n').filter(Boolean);`,
+    'const found = await Promise.all(files.map(async (path) => {',
+    '  const { output } = await tools.bash({ command: `rg -n -C 6 createSession ${path}` });',
+    '  return `## ${path}\\n${output}`;',
+    '}));',
+    String.raw`return found.join('\n');`,
   ].join('\n');
 
 const offersCodemode = (input: PromptInput) =>
   input.agent.tools.some((tool) => tool.name === TOOL_NAMES.codemode);
 
 const BASH_NUDGE =
-  'One command per call. For several dependent commands, loops, polling or JSON filtering, use codemode, which can call bash.';
+  'When you already know the next command too, use codemode, which can call bash, read and edit, for both in one script.';
 
 const nudgeBash = (message: Message): Message =>
   message.role === 'system' && message.toolsAdded?.some((tool) => tool.name === TOOL_NAMES.bash)
