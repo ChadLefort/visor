@@ -21,10 +21,10 @@ Settings, Background controls **Start Visor when you log in** and lets you stop 
 
 ## Your shell environment
 
-The backend runs with your login shell's environment (`PATH`, tokens like `JIRA_API_TOKEN` and other exports from your shell profile). Because reading a login shell can take a couple of seconds, the macOS app caches the last read and starts the backend immediately with it, then refreshes from your shell in the background for the next start.
+The backend runs with your login shell's environment (`PATH`, tokens like `JIRA_API_TOKEN` and other exports from your shell profile). Reading a login shell can take a couple of seconds, so the macOS app caches the last read and starts the backend with it immediately. It then reads your shell again in the background for the next start.
 
 - **Reloading shell changes.** Choose **Stop Backend** or **Restart Backend** from the Visor menu or Settings, Background to discard the cached copy and read your shell fresh. Running `bun run backend:stop` from a checkout stops the backend without clearing the cache.
-- **Detecting drift.** Quitting the window leaves the backend running. When the backend later starts from the cache (such as after a reboot) and the background shell read sees differences, `backend.log` and Settings, Background list the changed variable names (never values) and offer **Restart backend**.
+- **Detecting drift.** Quitting the window leaves the backend running. When the backend later starts from the cache, such as after a reboot, the background shell read may find differences. `backend.log` and Settings, Background then list the changed variable names, never their values, and Settings offers **Restart backend**.
 - **Shell read failures.** If your shell profile fails or times out after 15 seconds, the backend keeps the cached environment and reports the reason in `backend.log` and Settings, Background until a read succeeds. While broken, restarting keeps the working cache instead of clearing it.
 - **Exceptions.** First launch, login startup, backends started from a checkout and all Linux launches read your shell directly without caching.
 
@@ -48,7 +48,7 @@ App Management, Full Disk Access and Accessibility include **Show Visor in Finde
 
 The backend needs Local Network permission to reach addresses on your LAN, such as linked instances, Home Assistant, Beszel and Immich. Internet services don't require it.
 
-Visor launches the backend via a background helper inside the app bundle that stays alive with the backend, so the backend retains Visor's Local Network and Full Disk Access after you quit the window and appears as Visor in System Settings.
+Visor launches the backend through a background helper inside the app bundle, which stays alive with the backend. That way the backend keeps Visor's Local Network and Full Disk Access after you quit the window, and appears as Visor in System Settings.
 
 If you denied Local Network access, linked instances show as away and LAN services fail while internet access still works. Enable Visor in System Settings, Privacy & Security, Local Network, then click **Check again**. If the toggle is already on after an ad hoc source build, toggle it off and on, then choose **Restart Backend** from the Visor menu.
 
@@ -92,9 +92,9 @@ On macOS, System default opens projects in Finder and files in the default text 
 
 Click the globe button or press ⌘B to toggle a conversation's browser pane. Hiding it preserves open pages, sign-ins and scroll position; closing it with X clears the tabs while keeping sign-ins. Linked instances' chats can also use this pane when enabled ([chats from linked instances](#chats-from-linked-instances)). To connect a tab in your own Chrome browser instead, see the [browser extension](/docs/using/browser-extension/).
 
-The pane supports multiple tabs, `window.open` and `window.close()` (only for script-opened tabs), and developer tools via the code button. New tabs list local dev servers running on this Mac with their ticket names; when the `.localhost` worktree proxy is running, proxied servers (plus **Proxy dashboard**) and plain `localhost` servers split into **Proxied** and **Localhost** tabs.
+The pane supports multiple tabs, `window.open` and `window.close()` (only for script-opened tabs), and developer tools via the code button. New tabs list local dev servers running on this Mac with their ticket names. When the `.localhost` worktree proxy is running, the list splits in two. **Proxied** has the proxied servers and **Proxy dashboard**, and **Localhost** has the plain `localhost` servers.
 
-Visor's browser tools inspect all tabs and navigate the active tab. If an agent opens a page while the pane is hidden or the chat isn't open, the tools fall back to the Chrome debugging address in Settings, Browser until a pane exists (or report an error if neither is available).
+Visor's browser tools inspect all tabs and navigate the active tab. If an agent opens a page while the pane is hidden or the chat isn't open, the tools use the Chrome debugging address in Settings, Browser until a pane exists. If neither is available, they report an error.
 
 ### Sign-in popups
 
@@ -124,7 +124,7 @@ The toolbar's **Sign out of this browser** button clears the active profile afte
 
 ### Chats from linked instances
 
-Enable **Let linked instances use this Mac's browser pane** in Settings, Browser (off by default, Mac app on its own backend only) to let a [linked instance's](/docs/settings/instances/) chats open a browser pane in this window.
+Enable **Let linked instances use this Mac's browser pane** in Settings, Browser to let a [linked instance's](/docs/settings/instances/) chats open a browser pane in this window. It's off by default, and only works in the Mac app on its own backend.
 
 The remote agent drives the pane over the link without accessing this Mac's DevTools port or cookies. Each remote instance and chat gets its own isolated profile, with these limits:
 

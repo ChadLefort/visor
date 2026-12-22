@@ -71,19 +71,19 @@ These use the same durable scheduler as **Bot, Crons**. See [cron behavior](/doc
 
 ## Home Assistant calendars
 
-When [Bot, Connectors](/docs/connect/home-assistant/) connects Home Assistant, Calendar displays all its calendars using the swatch chosen in Settings, Calendars (falling back to the calendar's own color, then a deterministic color), polled at most every two minutes and immediately on config change. Failed calendars show a warning without hiding others.
+When [Bot, Connectors](/docs/connect/home-assistant/) connects Home Assistant, Calendar shows all its calendars. Each has the swatch chosen in Settings, Calendars, or else the calendar's own color, or else one Visor picks and keeps for it. Visor polls them at most every two minutes, and immediately when the config changes. Failed calendars show a warning without hiding others.
 
 Home Assistant events are read-only and cannot link to todos, chats, or schedules. **Do with an agent** prefills a composer message without auto-sending. The [heartbeat](/docs/using/bot/#heartbeat-and-pr-feedback) reads the same cached calendars for upcoming meetings.
 
 ## Google calendars
 
-When [Google](/docs/connect/google/) is connected, Calendar shows all calendars visible to the agent's Google account using the swatch chosen in Settings, Calendars (falling back to Google's calendar color, then a deterministic color), polled at most every two minutes and immediately on login or event creation. Existing Google events are read-only, offering **Open in Google Calendar** and **Do with an agent**.
+When [Google](/docs/connect/google/) is connected, Calendar shows all calendars visible to the agent's Google account. Each has the swatch chosen in Settings, Calendars, or else Google's color for it, or else one Visor picks and keeps for it. Visor polls them at most every two minutes, and immediately when you sign in or an event is created. Existing Google events are read-only, offering **Open in Google Calendar** and **Do with an agent**.
 
 When creating a new event, the **Calendar** chip can target Visor or any writable Google calendar. Title, time, zone, location, and notes save to Google, while reminders stay in Visor like any [Remind me](#remind-me) setting. Todo and chat links apply to Visor events only.
 
 ## Calendar settings
 
-**Settings, Calendars** lists Visor, Home Assistant, and Google calendars with **Show** toggles per calendar and per source. Turning one off hides its events from Calendar, Needs you, and reminders without affecting the [heartbeat](/docs/using/bot/#heartbeat-and-pr-feedback)'s Home Assistant read. **New events go to** picks the default target calendar and falls back to Visor if hidden, removed, or read-only. Changes apply without restart. The iPhone app's **Settings, Calendars** has the same per-calendar and per-source **Show** switches and **New events go to** picker, and hides calendars on every device, unlike the Calendar page's filter button, which hides them on that iPhone only.
+**Settings, Calendars** lists Visor, Home Assistant, and Google calendars with **Show** toggles per calendar and per source. Turning one off hides its events from Calendar, Needs you, and reminders without affecting the [heartbeat](/docs/using/bot/#heartbeat-and-pr-feedback)'s Home Assistant read. **New events go to** picks the default target calendar and falls back to Visor if hidden, removed, or read-only. Changes apply without restart. The iPhone app's **Settings, Calendars** has the same per-calendar and per-source **Show** switches and **New events go to** picker. Hiding a calendar there hides it on every device. The Calendar page's filter button hides it on that iPhone only.
 
 ## Reminders in Needs you
 

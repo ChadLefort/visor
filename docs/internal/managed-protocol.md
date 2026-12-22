@@ -67,9 +67,9 @@ Machine-wide state lives under `$XDG_CONFIG_HOME/visor` (default `~/.config/viso
 
 ## Named worktree URLs
 
-- Every worktree gets a name the first time something needs one: `wt create`, `prepare`, `start`, or a CLI's terminal run through `withRoutes`. The repository's own checkout is `main`; a linked worktree takes the Jira key its branch starts with, else the branch as a DNS label (`branchHost`), with `-2`, `-3` added when another worktree of the repository, or of another clone with the same directory name, has it. Names are kept machine-wide in `managed-names.json` under one lock, so two worktrees naming themselves at once stay apart.
+- Every worktree gets a name the first time something needs one: `wt create`, `prepare`, `start`, or a CLI's terminal run through `withRoutes`. The repository's own checkout is `main`. A linked worktree takes the Jira key its branch starts with, else the branch as a DNS label (`branchHost`). `-2`, `-3` is added when another worktree of the repository, or of another clone with the same directory name, has it. Names are kept machine-wide in `managed-names.json` under one lock, so two worktrees naming themselves at once stay apart.
 - `prepare` and `start` accept a DNS label `host`, which Visor's app sends only for an item's ticket key (`ticketHost`). It's a preference: another worktree's name gets a suffix, and it replaces a name visor picked. A host a caller gave stays across stop and remove; changing it on running containers requires stop then start.
-- Origins are `http://<host>.<service>.<repo>.localhost` (using the source directory name), or `http://<host>.<name>.<domain>.localhost` for providers declaring `hosts`. When a start can't reach the proxy (Docker down, port 80 taken), its services use `http://127.0.0.1:<port>` and `notes` says why, except that a host stack already serving its names refuses and changes nothing, and a container of a provider with `hosts` fails.
+- Origins are `http://<host>.<service>.<repo>.localhost` (using the source directory name), or `http://<host>.<name>.<domain>.localhost` for providers declaring `hosts`. When a start can't reach the proxy (Docker down, port 80 taken), its services use `http://127.0.0.1:<port>` and `notes` says why. There are two exceptions. A host stack already serving its names refuses and changes nothing, and a container of a provider with `hosts` fails.
 - Container `start` and `status` always return `container: {project}`.
 - Provider launches expose named origins in env vars while keeping `*_PORT` set to the real port.
 
@@ -116,7 +116,7 @@ An in-container Bash supervisor wraps installs and agent commands while the CLI 
 
 ### VM mode
 
-- `prepare` with `mode: "vm"` and an optional `vm` folder makes the worktree without a host install or checkout hooks, records the VM's folder in `managed-vm.json` in the worktree's Git dir, and runs the frozen install inside the VM. Without `vm` it makes a devvm VM for the worktree's own folder. A chosen `vm` must already exist and hold the worktree. The mode is locked like container mode.
+- `prepare` with `mode: "vm"` and an optional `vm` folder makes the worktree without a host install or checkout hooks. It records the VM's folder in `managed-vm.json` in the worktree's Git dir, and runs the frozen install inside the VM. Without `vm` it makes a devvm VM for the worktree's own folder. A chosen `vm` must already exist and hold the worktree. The mode is locked like container mode.
 - `start`, `restart`, `stop` and `status` use the host services code, but each service is a detached `visor vm exec` on the host that runs the launch inside the VM with `PORT` and the launch env. `devvm ports add` forwards its leased port to the same host port, so readiness checks, `local` URLs and proxy routes work as on the host. Stopping the host process stops the VM command through the heartbeat supervisor.
 - `exec` runs argv in the VM at the same path. `remove` stops services and deletes the VM when it was made for this worktree alone, and succeeds when that VM is already gone.
 - `phone` refuses VM worktrees.

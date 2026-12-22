@@ -23,7 +23,7 @@ The desktop app's notice file also covers the wall frame web page shipped inside
 | `tooling/notices/components.ts` | Non-lockfile components (Bun, Electrobun/CEF, agent-desktop, fonts, skills, art, Android libs) validated against version pins |
 | `tooling/notices/texts/`        | Vendored upstream license texts                                                                                               |
 
-The static import walk may include tree-shaken packages. Because computed dynamic imports (used by native bindings) can't be traced statically, the generator also includes platform-specific optional dependencies for every reached package, reading uninstalled platform versions from `bun.lock` and licenses from the matching installed release.
+The static import walk may include tree-shaken packages. Computed dynamic imports (used by native bindings) can't be traced statically, so the generator also includes platform-specific optional dependencies for every reached package. It reads uninstalled platform versions from `bun.lock`, and licenses from the matching installed release.
 
 Generation fails if `node_modules` drifts from `bun.lock`, if Electrobun or Android dependency versions change without updating `components.ts`, or if an unrecognized font license appears.
 

@@ -50,7 +50,7 @@ import { definition, keyActions } from '@visor/shared/navigation/keybindings';
 ## Working on it
 
 - Put only code shared by server and client here; keep single-side code on that side.
-- Define wire formats with `zod/mini` and derive types via `z.infer` so validation and types stay synced (the server parses requests; the web parses responses through `request` and `post` from `@visor/ui/api`, while `call` trusts Hono RPC types for routes the same build serves).
+- Define wire formats with `zod/mini` and derive types via `z.infer` so validation and types stay synced. The server parses requests. The web parses responses through `request` and `post` from `@visor/ui/api`, while `call` trusts Hono RPC types for routes the same build serves.
 - Add a path to `package.json` `exports` only when another package imports it.
 
 See [the monorepo guide](monorepo.md) for package boundaries.
@@ -61,4 +61,4 @@ Add metadata in `tools/tool-catalog.ts`, then register the server implementation
 
 Visor's MCP server never exposes a catalog tool until it opts in with `mcp: 'read' | 'act' | 'automation'` in `tools/tool-catalog.ts` (or per-action under `actions`). Optional title and annotation overrides live in `HINTS` in `tools/agent-mcp.ts`.
 
-Execution, availability checks, and workflow guards remain server-only. `readOnly` marks read-only tools (browser inspection, `web_search`, `web_fetch`, `search_chats`, and `planning_context`). A tool that takes an `action` lists its actions under `actions` instead, each with its own `readOnly` and `mcp`, and the guard and the MCP server read them through `callInfo`, so an action the catalog doesn't list is neither read-only nor offered over MCP. The guard still inspects screenshot file paths and shell commands. Renamed, merged or removed tools carry no old-name mappings. Anything that reads a tool name, like stored transcripts, offered tool lists, Settings and agent definitions, treats a name the catalog lacks as an unknown tool: a generic call on web and iOS, ignored in tool lists, never an error.
+Execution, availability checks, and workflow guards remain server-only. `readOnly` marks read-only tools (browser inspection, `web_search`, `web_fetch`, `search_chats`, and `planning_context`). A tool that takes an `action` lists its actions under `actions` instead, each with its own `readOnly` and `mcp`. The guard and the MCP server read them through `callInfo`, so an action the catalog doesn't list is neither read-only nor offered over MCP. The guard still inspects screenshot file paths and shell commands. Renamed, merged or removed tools carry no old-name mappings. Anything that reads a tool name, like stored transcripts, offered tool lists, Settings and agent definitions, treats a name the catalog lacks as an unknown tool. That's a generic call on web and iOS, ignored in tool lists, and never an error.

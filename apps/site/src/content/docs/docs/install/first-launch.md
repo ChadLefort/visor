@@ -75,7 +75,7 @@ Setup offers six bundled skills and copies checked ones into `~/.agents/skills` 
 
 `gh-stack` and `agent-desktop` come from GitHub's `gh stack` extension and Vercel's `agent-desktop` under their bundled licenses.
 
-To layer team rules onto a bundled skill without editing it, add a companion skill (like `team-pr-description`) in the same directory and reference both in [Settings, Workflow stages](/docs/settings/settings/#workflow-stages), such as: "Read the `pr-description` skill, then `team-pr-description`, and follow both."
+To layer team rules onto a bundled skill without editing it, add a companion skill (like `team-pr-description`) in the same directory. Then reference both in [Settings, Workflow stages](/docs/settings/settings/#workflow-stages), for example: "Read the `pr-description` skill, then `team-pr-description`, and follow both."
 
 ## 8. Ready
 

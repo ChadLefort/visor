@@ -158,7 +158,7 @@ Run `visor --help` or `visor <command> --help` for full options.
 | `proxy [status\|start\|stop]`                                | Open the `.localhost` proxy view, or check, start or stop it  |
 | `timeline`, `config`, `completions`                          | Command history, edit the config file, shell completions      |
 | `licenses`                                                   | Print the licenses of the third-party code visor carries      |
-| `mcp connect`, `mcp token`, `mcp status`                     | Let other agent harnesses use Visor's tools over MCP          |
+| `mcp connect`, `mcp token`, `mcp status`                     | Let other agents use Visor's tools over MCP                   |
 
 `visor gh` targets the current repository or lets you pick one. New worktrees default to `<repo>.worktrees` beside the repo unless overridden via `worktree` in `visor config`.
 
@@ -190,8 +190,8 @@ visor mcp token revoke "My script"
 visor mcp status
 ```
 
-- **`connect`.** Makes a client named for the harness and writes that harness's entry for Visor's endpoint, with the client's token in the `Authorization` header. Claude Code is added through `claude mcp add` at user scope, so the token is briefly visible to other local users in the process list. Codex gets a `[mcp_servers.visor]` table in `config.toml` and Pi a `visor` entry in `mcp.json`, with everything else in those files kept. Connecting again replaces the entry and the token.
-- **`token`.** `create` prints a token once for a harness you set up yourself. `--tier` is `read`, `act` (the default) or `automation`. `revoke` stops a client's token at once. `--json` prints one line of JSON.
+- **`connect`.** Makes a client named for the agent and writes that agent's entry for Visor's endpoint, with the client's token in the `Authorization` header. Claude Code is added through `claude mcp add` at user scope, so the token is briefly visible to other local users in the process list. Codex gets a `[mcp_servers.visor]` table in `config.toml` and Pi a `visor` entry in `mcp.json`, with everything else in those files kept. Connecting again replaces the entry and the token.
+- **`token`.** `create` prints a token once for an agent you set up yourself. `--tier` is `read`, `act` (the default) or `automation`. `revoke` stops a client's token at once. `--json` prints one line of JSON.
 - **`status`.** Shows the endpoint, whether it answers, and the clients. With a client's token in `VISOR_MCP_TOKEN`, it also says whether Visor takes that token and how many tools it gets.
 
 ## AI usage

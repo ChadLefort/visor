@@ -47,7 +47,7 @@ The setup code pins Visor's current certificate. When Visor renews it (about onc
 
 ## Theme a Voice PE's light ring
 
-Enable **Match the theme** under Bot, Connectors, Home Assistant, **Voice PE light ring** to match Home Assistant Voice Preview Edition rings to your Visor theme. Visor updates each Voice PE's LED Ring light on connect and on theme changes using your chosen **Brightness** and **While idle** mode (off or glowing in the accent; official firmware applies the same brightness to both, minimum 20%).
+Enable **Match the theme** under Bot, Connectors, Home Assistant, **Voice PE light ring** to match Home Assistant Voice Preview Edition rings to your Visor theme. Visor updates each Voice PE's LED Ring light when it connects and when the theme changes. **While idle** sets whether the ring is off or glows in the accent. **Brightness** covers that glow and the voice animations. Official firmware uses the same brightness for both, 20% at the least.
 
 This works with factory firmware, ESPHome Device Builder builds and Visor's firmware below. Official animations use the LED Ring color while keeping their own motion and red error/mute indicators. Visor sends updates only when values differ so Home Assistant restarts do not flash the ring.
 
