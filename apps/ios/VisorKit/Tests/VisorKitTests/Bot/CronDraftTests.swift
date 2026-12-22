@@ -233,3 +233,17 @@ private func namesAndJudgesRunsAsTheWebDoes(_ test: RunCase) {
   draft.script = nil
   #expect(draft.problem() == nil)
 }
+
+@Test func aSecondFastClickOnATimeThatIsGoneRemovesNothing() throws {
+  var draft = CronDraft(nil)
+
+  draft.times = ["07:00", "09:00", "11:00"]
+
+  draft.removeTime(at: 2)
+  draft.removeTime(at: 2)
+  #expect(draft.times == ["07:00", "09:00"])
+
+  draft.removeTime(at: 0)
+  draft.removeTime(at: 0)
+  #expect(draft.times == ["09:00"])
+}

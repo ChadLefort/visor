@@ -120,10 +120,10 @@ private struct CronScheduleSection: View {
         DatePicker("Date and time", selection: at, in: Date.now...)
       case .weekly:
         WeekdayPicker(days: $draft.days)
-        CronTimes(times: $draft.times)
+        CronTimes(draft: $draft)
       case .monthly:
         Stepper("Day \(draft.day) of the month", value: $draft.day, in: CronDraft.monthDayRange)
-        CronTimes(times: $draft.times)
+        CronTimes(draft: $draft)
       case .interval:
         Stepper("Every \(draft.every) \(draft.unit.rawValue)", value: $draft.every, in: range)
         Picker("Unit", selection: $draft.unit) {
@@ -207,15 +207,15 @@ private struct UpcomingRuns: View {
 }
 
 private struct CronTimes: View {
-  @Binding var times: [String]
+  @Binding var draft: CronDraft
 
   var body: some View {
-    ForEach(times.indices, id: \.self) { index in
+    ForEach(draft.times.indices, id: \.self) { index in
       HStack {
         DatePicker("Time \(index + 1)", selection: time(index), displayedComponents: .hourAndMinute)
 
-        if times.count > 1 {
-          Button("Remove time \(index + 1)", systemImage: "minus.circle.fill") { times.remove(at: index) }
+        if draft.times.count > 1 {
+          Button("Remove time \(index + 1)", systemImage: "minus.circle.fill") { draft.removeTime(at: index) }
             .labelStyle(.iconOnly)
             .foregroundStyle(Palette.red)
             .buttonStyle(.plain)
@@ -224,16 +224,16 @@ private struct CronTimes: View {
       }
     }
 
-    if times.count < CronDraft.maxTimes {
+    if draft.times.count < CronDraft.maxTimes {
       Button("Add a time", systemImage: "plus") {
-        times.append(WallClock.text(WallClock.date(times.last ?? "08:00").addingTimeInterval(3600)))
+        draft.times.append(WallClock.text(WallClock.date(draft.times.last ?? "08:00").addingTimeInterval(3600)))
       }
     }
   }
 
   private func time(_ index: Int) -> Binding<Date> {
     Binding(
-      get: { times.indices.contains(index) ? WallClock.date(times[index]) : .now },
-      set: { if times.indices.contains(index) { times[index] = WallClock.text($0) } })
+      get: { draft.times.indices.contains(index) ? WallClock.date(draft.times[index]) : .now },
+      set: { if draft.times.indices.contains(index) { draft.times[index] = WallClock.text($0) } })
   }
 }

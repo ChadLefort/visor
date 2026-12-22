@@ -58,6 +58,24 @@ extension HeartbeatStore {
     stage(.windows, .array(windows.map { .object(["start": .string($0.start), "end": .string($0.end)]) }))
   }
 
+  func changeWindow(at index: Int, to window: HeartbeatWindow) {
+    var next = windows
+
+    guard next.indices.contains(index) else { return }
+
+    next[index] = window
+    setWindows(next)
+  }
+
+  func removeWindow(at index: Int) {
+    var next = windows
+
+    guard next.indices.contains(index) else { return }
+
+    next.remove(at: index)
+    setWindows(next)
+  }
+
   var sources: [String] { value(.sources)?.array?.compactMap(\.string) ?? [] }
 
   func minutes(_ key: HeartbeatSetting, fallback: Int) -> Int { value(key)?.number.map(Int.init) ?? fallback }

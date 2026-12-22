@@ -41,20 +41,10 @@ struct HeartbeatWhenSection: View {
   var body: some View {
     Section {
       ForEach(Array(store.windows.enumerated()), id: \.offset) { index, window in
-        HeartbeatWindowRow(window: window) { next in
-          var windows = store.windows
-
-          windows[index] = next
-          store.setWindows(windows)
-        }
-        .pointerMenu {
-          Button("Remove hours", systemImage: "trash", role: .destructive) {
-            var windows = store.windows
-
-            windows.remove(at: index)
-            store.setWindows(windows)
+        HeartbeatWindowRow(window: window) { store.changeWindow(at: index, to: $0) }
+          .pointerMenu {
+            Button("Remove hours", systemImage: "trash", role: .destructive) { store.removeWindow(at: index) }
           }
-        }
       }
       .onDelete { offsets in
         var windows = store.windows

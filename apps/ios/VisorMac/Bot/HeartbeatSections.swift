@@ -63,12 +63,9 @@ struct HeartbeatWhenSection: View {
       ForEach(Array(store.windows.enumerated()), id: \.offset) { index, window in
         HeartbeatWindowRow(
           window: window, title: store.windows.count == 1 ? "Hours" : "Hours \(index + 1)",
-          remove: { remove(at: index) }
-        ) { next in
-          var windows = store.windows
-
-          windows[index] = next
-          store.setWindows(windows)
+          remove: { store.removeWindow(at: index) }
+        ) {
+          store.changeWindow(at: index, to: $0)
         }
       }
 
@@ -106,13 +103,6 @@ struct HeartbeatWhenSection: View {
     if store.value(.days)?.array?.isEmpty == true { return "With no days, it never checks." }
 
     return store.windows.allSatisfy(\.ordered) ? nil : "Each stretch has to end after it starts."
-  }
-
-  private func remove(at index: Int) {
-    var windows = store.windows
-
-    windows.remove(at: index)
-    store.setWindows(windows)
   }
 
   private func pace(_ title: String, key: HeartbeatSetting, options: [Int], fallback: Int) -> some View {

@@ -60,6 +60,12 @@ public struct CronDraft: Sendable, Hashable {
     sandboxed = folder != nil
   }
 
+  // oxlint-disable-next-line visor/comments -- SwiftUI runs a button again for a click that lands before its row is redrawn
+  /// Keeps one time, and ignores a second fast click on a row that's already gone.
+  public mutating func removeTime(at index: Int) {
+    if times.count > 1, times.indices.contains(index) { times.remove(at: index) }
+  }
+
   public init(_ cron: Cron?, now: Date = .now, zone: TimeZone = .current) {
     timeZone = cron?.timeZone ?? zone.identifier
     editsSchedule = cron == nil || cron?.schedule != nil

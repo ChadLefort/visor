@@ -167,7 +167,7 @@ struct MacCronSchedulePanel: View {
 
             if draft.times.count > 1 {
               Button("Remove time \(index + 1)", systemImage: "xmark") {
-                draft.times.remove(at: index)
+                draft.removeTime(at: index)
               }
               .labelStyle(QuietIconLabel())
               .buttonStyle(QuietButtonStyle())
