@@ -126,11 +126,18 @@ private struct BrowserPage: View {
           BrowserStartPage { tab.open($0) }
         } else if let problem = tab.problem {
           ContentUnavailableView {
-            Label("Can't open the page", systemImage: "globe")
+            Label(problem.title, systemImage: "globe")
           } description: {
-            Text(problem)
+            Text(problem.line)
           } actions: {
-            Button("Try Again") { tab.reload() }.buttonStyle(BoardButtonStyle())
+            HStack(spacing: Space.sm) {
+              if problem == .hung {
+                Button("Wait") { tab.waitForPage() }
+              }
+
+              Button(problem.action) { tab.reload() }
+            }
+            .buttonStyle(BoardButtonStyle())
           }
           .frame(maxWidth: .infinity, maxHeight: .infinity)
           .background(Palette.bg)

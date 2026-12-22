@@ -18,6 +18,7 @@
 #include "include/capi/cef_load_handler_capi.h"
 #include "include/capi/cef_registration_capi.h"
 #include "include/capi/cef_request_context_capi.h"
+#include "include/capi/cef_request_handler_capi.h"
 #include "include/cef_api_hash.h"
 #include "visor-cef-bridge.h"
 
@@ -245,6 +246,7 @@ typedef struct VisorCefTab {
   cef_browser_t* browser;
   __weak NSView* parent_view;
   NSString* pending_url;
+  cef_unresponsive_process_callback_t* hang;
   BOOL closed;
 } VisorCefTab;
 
@@ -259,6 +261,12 @@ static void tab_release(VisorCefTab* tab) {
     tab->pending_url = nil;
     free(tab);
   }
+}
+
+static void tab_forget_hang(VisorCefTab* tab) {
+  if (!tab->hang) return;
+  tab->hang->base.release(&tab->hang->base);
+  tab->hang = NULL;
 }
 
 typedef struct {
@@ -286,6 +294,12 @@ typedef struct {
 } VisorMenuHandler;
 
 typedef struct {
+  cef_request_handler_t handler;
+  _Atomic int ref_count;
+  VisorCefTab* tab;
+} VisorRequestHandler;
+
+typedef struct {
   cef_client_t client;
   _Atomic int ref_count;
   VisorCefTab* tab;
@@ -293,6 +307,7 @@ typedef struct {
   VisorLoadHandler* load;
   VisorLifeSpanHandler* life;
   VisorMenuHandler* menu;
+  VisorRequestHandler* request;
 } VisorClient;
 
 #define DEFINE_REFCOUNT(Type, field)                                                    \
@@ -322,6 +337,7 @@ DEFINE_REFCOUNT(VisorDisplayHandler, handler)
 DEFINE_REFCOUNT(VisorLoadHandler, handler)
 DEFINE_REFCOUNT(VisorLifeSpanHandler, handler)
 DEFINE_REFCOUNT(VisorMenuHandler, handler)
+DEFINE_REFCOUNT(VisorRequestHandler, handler)
 
 static void CEF_CALLBACK VisorClient_add_ref(cef_base_ref_counted_t* base) {
   VisorClient* self = (VisorClient*)base;
@@ -334,6 +350,7 @@ static int CEF_CALLBACK VisorClient_release(cef_base_ref_counted_t* base) {
     self->load->handler.base.release(&self->load->handler.base);
     self->life->handler.base.release(&self->life->handler.base);
     self->menu->handler.base.release(&self->menu->handler.base);
+    self->request->handler.base.release(&self->request->handler.base);
     tab_release(self->tab);
     free(self);
     return 1;
@@ -622,6 +639,58 @@ static int CEF_CALLBACK mh_on_context_menu_command(
   return 1;
 }
 
+// Request handler callbacks
+static void CEF_CALLBACK rh_on_render_process_terminated(
+    cef_request_handler_t* base,
+    cef_browser_t* browser,
+    cef_termination_status_t status,
+    int error_code,
+    const cef_string_t* error_string) {
+  (void)error_code;
+  (void)error_string;
+  VisorCefTab* tab = ((VisorRequestHandler*)base)->tab;
+  tab_retain(tab);
+  if (browser) browser->base.release(&browser->base);
+  on_main(^{
+    tab_forget_hang(tab);
+    if (!tab->closed && tab->callbacks.on_page_ended) tab->callbacks.on_page_ended(tab->user_data, (int)status);
+    tab_release(tab);
+  });
+}
+
+static int CEF_CALLBACK rh_on_render_process_unresponsive(
+    cef_request_handler_t* base, cef_browser_t* browser, cef_unresponsive_process_callback_t* callback) {
+  VisorCefTab* tab = ((VisorRequestHandler*)base)->tab;
+  if (browser) browser->base.release(&browser->base);
+  if (!tab->callbacks.on_page_hung) {
+    callback->base.release(&callback->base);
+    return 0;
+  }
+  tab_retain(tab);
+  on_main(^{
+    tab_forget_hang(tab);
+    if (tab->closed) {
+      callback->base.release(&callback->base);
+    } else {
+      tab->hang = callback;
+      tab->callbacks.on_page_hung(tab->user_data);
+    }
+    tab_release(tab);
+  });
+  return 1;
+}
+
+static void CEF_CALLBACK rh_on_render_process_responsive(cef_request_handler_t* base, cef_browser_t* browser) {
+  VisorCefTab* tab = ((VisorRequestHandler*)base)->tab;
+  tab_retain(tab);
+  if (browser) browser->base.release(&browser->base);
+  on_main(^{
+    tab_forget_hang(tab);
+    if (!tab->closed && tab->callbacks.on_page_recovered) tab->callbacks.on_page_recovered(tab->user_data);
+    tab_release(tab);
+  });
+}
+
 // Client getters
 static cef_display_handler_t* CEF_CALLBACK client_get_display(cef_client_t* base) {
   VisorClient* self = (VisorClient*)base;
@@ -642,6 +711,11 @@ static cef_context_menu_handler_t* CEF_CALLBACK client_get_menu(cef_client_t* ba
   VisorClient* self = (VisorClient*)base;
   self->menu->handler.base.add_ref(&self->menu->handler.base);
   return &self->menu->handler;
+}
+static cef_request_handler_t* CEF_CALLBACK client_get_request(cef_client_t* base) {
+  VisorClient* self = (VisorClient*)base;
+  self->request->handler.base.add_ref(&self->request->handler.base);
+  return &self->request->handler;
 }
 
 // Pages that ask to send notifications get "denied" at once, since nothing here shows the question or a notification.
@@ -963,6 +1037,19 @@ void* visor_cef_create_browser(
   mh->handler.on_before_context_menu = mh_on_before_context_menu;
   mh->handler.on_context_menu_command = mh_on_context_menu_command;
 
+  VisorRequestHandler* rh = (VisorRequestHandler*)calloc(1, sizeof(VisorRequestHandler));
+  atomic_init(&rh->ref_count, 1);
+  rh->tab = tab;
+  tab_retain(tab);
+  rh->handler.base.size = sizeof(cef_request_handler_t);
+  rh->handler.base.add_ref = VisorRequestHandler_add_ref;
+  rh->handler.base.release = VisorRequestHandler_release;
+  rh->handler.base.has_one_ref = VisorRequestHandler_has_one_ref;
+  rh->handler.base.has_at_least_one_ref = VisorRequestHandler_has_at_least_one_ref;
+  rh->handler.on_render_process_terminated = rh_on_render_process_terminated;
+  rh->handler.on_render_process_unresponsive = rh_on_render_process_unresponsive;
+  rh->handler.on_render_process_responsive = rh_on_render_process_responsive;
+
   VisorClient* client = (VisorClient*)calloc(1, sizeof(VisorClient));
   atomic_init(&client->ref_count, 1);
   client->tab = tab;
@@ -971,6 +1058,7 @@ void* visor_cef_create_browser(
   client->load = lh;
   client->life = lsh;
   client->menu = mh;
+  client->request = rh;
   client->client.base.size = sizeof(cef_client_t);
   client->client.base.add_ref = VisorClient_add_ref;
   client->client.base.release = VisorClient_release;
@@ -980,6 +1068,7 @@ void* visor_cef_create_browser(
   client->client.get_load_handler = client_get_load;
   client->client.get_life_span_handler = client_get_life_span;
   client->client.get_context_menu_handler = client_get_menu;
+  client->client.get_request_handler = client_get_request;
 
   NSView* parent = (__bridge NSView*)parent_nsview;
   NSRect bounds = parent.bounds;
@@ -1058,11 +1147,28 @@ void visor_cef_stop_load(void* tab_handle) {
   if (!tab->closed && tab->browser) tab->browser->stop_load(tab->browser);
 }
 
+void visor_cef_wait_for_page(void* tab_handle) {
+  VisorCefTab* tab = (VisorCefTab*)tab_handle;
+  if (!tab || !tab->hang) return;
+  tab->hang->wait(tab->hang);
+  tab_forget_hang(tab);
+}
+
+void visor_cef_end_page(void* tab_handle) {
+  VisorCefTab* tab = (VisorCefTab*)tab_handle;
+  if (!tab || !tab->hang) return;
+  cef_unresponsive_process_callback_t* hang = tab->hang;
+  tab->hang = NULL;
+  hang->terminate(hang);
+  hang->base.release(&hang->base);
+}
+
 void visor_cef_close_browser(void* tab_handle) {
   if (!tab_handle) return;
   VisorCefTab* tab = (VisorCefTab*)tab_handle;
   tab->closed = YES;
   tab->user_data = NULL;
+  tab_forget_hang(tab);
   if (tab->browser) {
     cef_browser_host_t* host = tab->browser->get_host(tab->browser);
     if (host) {

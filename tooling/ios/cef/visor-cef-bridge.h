@@ -28,6 +28,10 @@ typedef struct {
   void (*on_before_popup)(void* user_data, const char* target_url);
   void (*on_before_close)(void* user_data);
   void (*on_inspect)(void* user_data, int x, int y);
+  // status is a cef_termination_status_t.
+  void (*on_page_ended)(void* user_data, int status);
+  void (*on_page_hung)(void* user_data);
+  void (*on_page_recovered)(void* user_data);
 } visor_cef_callbacks_t;
 
 typedef void (*visor_cef_devtools_message_fn)(
@@ -72,6 +76,9 @@ void visor_cef_go_back(void* tab_handle);
 void visor_cef_go_forward(void* tab_handle);
 void visor_cef_reload(void* tab_handle);
 void visor_cef_stop_load(void* tab_handle);
+// Both answer on_page_hung. Ending the page is followed by on_page_ended.
+void visor_cef_wait_for_page(void* tab_handle);
+void visor_cef_end_page(void* tab_handle);
 void visor_cef_close_browser(void* tab_handle);
 void visor_cef_destroy_tab(void* tab_handle);
 

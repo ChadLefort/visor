@@ -17,6 +17,9 @@ struct VisorCEFCallbacks {
   var onBeforePopup: (@convention(c) (UnsafeMutableRawPointer?, UnsafePointer<CChar>?) -> Void)?
   var onBeforeClose: (@convention(c) (UnsafeMutableRawPointer?) -> Void)?
   var onInspect: (@convention(c) (UnsafeMutableRawPointer?, Int32, Int32) -> Void)?
+  var onPageEnded: (@convention(c) (UnsafeMutableRawPointer?, Int32) -> Void)?
+  var onPageHung: (@convention(c) (UnsafeMutableRawPointer?) -> Void)?
+  var onPageRecovered: (@convention(c) (UnsafeMutableRawPointer?) -> Void)?
 }
 
 // Never loads CEF at app launch; dlopen + cef_initialize run only when the first browser opens.
@@ -69,6 +72,8 @@ final class CEFRuntime {
   private var fnGoBack: VoidTabFn?
   private var fnGoForward: VoidTabFn?
   private var fnReload: VoidTabFn?
+  private var fnWaitForPage: VoidTabFn?
+  private var fnEndPage: VoidTabFn?
   private var fnCloseBrowser: VoidTabFn?
   private var fnDestroyTab: VoidTabFn?
   private var fnGetURL: GetURLFn?
@@ -218,6 +223,8 @@ final class CEFRuntime {
   func goBack(_ tab: UnsafeMutableRawPointer?) { fnGoBack?(tab) }
   func goForward(_ tab: UnsafeMutableRawPointer?) { fnGoForward?(tab) }
   func reload(_ tab: UnsafeMutableRawPointer?) { fnReload?(tab) }
+  func waitForPage(_ tab: UnsafeMutableRawPointer?) { fnWaitForPage?(tab) }
+  func endPage(_ tab: UnsafeMutableRawPointer?) { fnEndPage?(tab) }
   func closeBrowser(_ tab: UnsafeMutableRawPointer?) { fnCloseBrowser?(tab) }
   func destroyTab(_ tab: UnsafeMutableRawPointer?) { fnDestroyTab?(tab) }
 
@@ -277,6 +284,8 @@ final class CEFRuntime {
     fnGoBack = loadSymbol(handle, "visor_cef_go_back")
     fnGoForward = loadSymbol(handle, "visor_cef_go_forward")
     fnReload = loadSymbol(handle, "visor_cef_reload")
+    fnWaitForPage = loadSymbol(handle, "visor_cef_wait_for_page")
+    fnEndPage = loadSymbol(handle, "visor_cef_end_page")
     fnCloseBrowser = loadSymbol(handle, "visor_cef_close_browser")
     fnDestroyTab = loadSymbol(handle, "visor_cef_destroy_tab")
     fnGetURL = loadSymbol(handle, "visor_cef_get_url")

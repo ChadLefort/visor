@@ -98,6 +98,8 @@ Visor's browser tools inspect all tabs and navigate the active tab. If an agent 
 
 In the native Mac app, Settings, Browser has two extensions for Visor's own browser. **uBlock Origin Lite** blocks ads and trackers and is on by default. **React Developer Tools** adds Components and Profiler to the developer tools and is off by default. Visor downloads each one's official release the first time it's on, and a change takes effect once you quit and reopen the app. Neither runs in ticket chats.
 
+When a page crashes in the native Mac app, the pane says so and offers **Reload**; it never reloads by itself. A page that ignores your clicks or typing for 15 seconds offers **Wait** and **Reload**. Chromium can't notice that in a tab where Vim keys, the developer tools or an agent's browser tools are in use.
+
 ### Sign-in popups
 
 Popup-based sign-ins (such as Firebase) open as a linked tab via `window.open`:

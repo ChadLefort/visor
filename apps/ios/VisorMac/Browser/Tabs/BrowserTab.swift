@@ -12,7 +12,7 @@ final class BrowserTab: Identifiable {
   private(set) var progress: Double = 0
   private(set) var canGoBack = false
   private(set) var canGoForward = false
-  private(set) var problem: String?
+  private(set) var problem: PageProblem?
   var notice: String?
   private(set) var favicon: NSImage?
   private(set) var tools: BrowserTools?
@@ -31,6 +31,7 @@ final class BrowserTab: Identifiable {
   @ObservationIgnored private var iconTask: Task<Void, Never>?
   @ObservationIgnored private let ownsAddress: Bool
   @ObservationIgnored private var landed = false
+  @ObservationIgnored private var replacement: (() -> Void)?
 
   var isPrivate: Bool { context != nil }
 
@@ -86,21 +87,40 @@ final class BrowserTab: Identifiable {
   }
 
   func open(_ url: URL) {
-    problem = nil
     notice = nil
     address = url
-    if let cefHandle {
-      CEFRuntime.shared.navigate(cefHandle, to: url.absoluteString)
+    if cefHandle != nil {
+      replacePage { CEFRuntime.shared.navigate($0.cefHandle, to: url.absoluteString) }
     } else if !CEFRuntime.shared.isBundled {
-      problem = "Chromium Embedded Framework isn't bundled in this build."
+      problem = .unopened("Chromium Embedded Framework isn't bundled in this build.")
     }
   }
 
   func back() { CEFRuntime.shared.goBack(cefHandle) }
   func forward() { CEFRuntime.shared.goForward(cefHandle) }
   func reload() {
+    replacePage { CEFRuntime.shared.reload($0.cefHandle) }
+  }
+
+  func waitForPage() {
     problem = nil
-    CEFRuntime.shared.reload(cefHandle)
+    CEFRuntime.shared.waitForPage(cefHandle)
+  }
+
+  private func replacePage(_ load: @escaping (BrowserTab) -> Void) {
+    switch problem {
+    case .hung:
+      // oxlint-disable-next-line visor/comments -- Chromium drops a load asked for while the page's process is ending
+      // A hung page has to end first, and Chromium drops what is loaded before it has. When only a frame inside the
+      // page hung, the page itself never ends, so the load is asked for now as well.
+      replacement = { [weak self] in self.map(load) }
+      CEFRuntime.shared.endPage(cefHandle)
+      problem = nil
+    case .ended: break
+    case .unopened, nil: problem = nil
+    }
+
+    load(self)
   }
 
   func inspect(at element: CGPoint? = nil) {
@@ -163,7 +183,7 @@ final class BrowserTab: Identifiable {
 
   private func startCEF(initialURL: URL?, conversation: String?, isGeneral: Bool) {
     guard CEFRuntime.shared.ensureStarted() else {
-      if initialURL != nil { problem = "Chromium Embedded Framework isn't bundled in this build." }
+      if initialURL != nil { problem = .unopened("Chromium Embedded Framework isn't bundled in this build.") }
       return
     }
 
@@ -187,7 +207,7 @@ final class BrowserTab: Identifiable {
     if cefHandle == nil {
       selfBox?.release()
       selfBox = nil
-      problem = "Couldn't start the Chromium browser view."
+      problem = .unopened("Couldn't start the Chromium browser view.")
     }
   }
 
@@ -211,6 +231,7 @@ final class BrowserTab: Identifiable {
       landed = true
       address = parsed
       problem = nil
+      replacement = nil
     }
   }
 
@@ -236,7 +257,16 @@ final class BrowserTab: Identifiable {
   private func handleLoadError(code: Int32, text: String, failedURL: String) {
     if failedURL.hasPrefix("data:text/html,<title>visor:") { return }
 
-    problem = text.isEmpty ? "Error \(code)" : text
+    problem = .unopened(text.isEmpty ? "Error \(code)" : text)
+  }
+
+  private func handleEnded(_ end: PageEnd) {
+    if let replacement {
+      self.replacement = nil
+      DispatchQueue.main.async(execute: replacement)
+    } else {
+      problem = .ended(end)
+    }
   }
 
   private func handleFaviconURL(_ raw: String) {
@@ -331,6 +361,17 @@ final class BrowserTab: Identifiable {
       },
       onInspect: { user, x, y in
         BrowserTab.tab(from: user)?.onInspect(CGPoint(x: Int(x), y: Int(y)))
+      },
+      onPageEnded: { user, status in
+        BrowserTab.tab(from: user)?.handleEnded(PageEnd(status: status))
+      },
+      onPageHung: { user in
+        BrowserTab.tab(from: user)?.problem = .hung
+      },
+      onPageRecovered: { user in
+        guard let tab = BrowserTab.tab(from: user), tab.problem == .hung else { return }
+
+        tab.problem = nil
       }
     )
   }
