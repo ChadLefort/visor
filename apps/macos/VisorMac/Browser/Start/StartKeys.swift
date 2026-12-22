@@ -36,8 +36,8 @@ private struct StartStopMark<S: InsettableShape>: ViewModifier {
           shape.strokeBorder(Palette.blue, lineWidth: VimFocusRing.shared.width).allowsHitTesting(false)
         }
       }
-      .onGeometryChange(for: CGRect.self) {
-        $0.frame(in: .named(BrowserStartPage.space))
+      .onGeometryChange(for: CGRect.self) { [space = BrowserStartPage.space] in
+        $0.frame(in: .named(space))
       } action: {
         start.drew(id, at: $0)
       }

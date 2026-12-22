@@ -132,8 +132,8 @@ private struct TodoNotes: View {
 
       ExpandButton(expanded: expanded).padding(.trailing, -Space.sm)
     }
-    .alignmentGuide(.firstTextBaseline) { [gap = Space.xxs] in
-      $0[.top] + gap + NSFont.systemFont(ofSize: Self.size).ascender
+    .alignmentGuide(.firstTextBaseline) { [gap = Space.xxs, size = Self.size] in
+      $0[.top] + gap + NSFont.systemFont(ofSize: size).ascender
     }
     .onDisappear { if markdownFocus.shown?.id == id { markdownFocus.close() } }
   }

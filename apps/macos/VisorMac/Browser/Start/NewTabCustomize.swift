@@ -116,7 +116,7 @@ private struct NewTabSectionList: View {
 
       Spacer(minLength: Space.sm)
 
-      Toggle(section.id.words.name, isOn: Binding(get: { section.on }, set: turn))
+      Toggle(section.id.words.name, isOn: Binding(get: { section.on }, set: { turn($0) }))
         .labelsHidden()
         .toggleStyle(BoardSwitchStyle())
     }

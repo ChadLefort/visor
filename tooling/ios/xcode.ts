@@ -186,6 +186,8 @@ export const swiftFiles = async (directories: readonly string[] = SWIFT_DIRECTOR
   return files.sort();
 };
 
+const APP_FOLDERS = [IOS, MACOS, APPLE].map((folder) => `${ROOT}/${folder}/`);
+
 /**
  * The warnings a verbose build's log has for the app's own Swift. Warnings are errors in its targets
  * and packages, but the compiler still lets a few concurrency ones through as warnings.
@@ -196,6 +198,9 @@ export const appWarnings = (log: string) => [
       .split('\n')
       // The compiler colours its words even into a pipe.
       .map((line) => Bun.stripANSI(line))
-      .filter((line) => line.startsWith(`${ROOT}/${IOS}/`) && line.includes(': warning: ')),
+      .filter(
+        (line) =>
+          APP_FOLDERS.some((folder) => line.startsWith(folder)) && line.includes(': warning: '),
+      ),
   ),
 ];

@@ -51,9 +51,8 @@ struct BrowserPaneView: View {
       if session.tabs.count > 1 { Color.clear.vimTabs(step: step) }
     }
     .onGeometryChange(for: BarRoom.self) {
-      BarRoom(
-        width: $0.size.width, picker: session.picker != nil,
-        adding: session.shown.flatMap { AddExtensionButton.offers(on: $0) } != nil)
+      [picker = session.picker != nil, adding = session.shown.flatMap { AddExtensionButton.offers(on: $0) } != nil] in
+      BarRoom(width: $0.size.width, picker: picker, adding: adding)
     } action: {
       room = $0
     }

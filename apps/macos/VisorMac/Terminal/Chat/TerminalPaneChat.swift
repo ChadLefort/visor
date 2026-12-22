@@ -51,8 +51,9 @@ struct TerminalPaneChat: View {
     .animation(DeskMotion.enter, value: model.snapshot?.question?.id)
     .environment(\.mediaClient, .resolved(client))
     .environment(\.ownerMessageWidth, messageWidth)
-    .onGeometryChange(for: CGFloat?.self) { [widening = ReadingColumn.widening(focusing: keyboard.focusing)] in
-      let column = ReadingColumn.width(in: max($0.size.width - ReadingColumn.side * 2, 0), widening: widening)
+    .onGeometryChange(for: CGFloat?.self) {
+      [widening = ReadingColumn.widening(focusing: keyboard.focusing), side = ReadingColumn.side] in
+      let column = ReadingColumn.width(in: max($0.size.width - side * 2, 0), widening: widening)
 
       return widening > 0 ? nil : CGFloat(OwnerMessageWidth.shared.width(in: column))
     } action: {
