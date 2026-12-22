@@ -84,17 +84,9 @@ const RowEnd = ({ presentation, failed, open }: RowEndProps) => {
   );
 };
 
-type RowProps = { selected: boolean; open: boolean; onPress: () => void };
+type Stages = readonly TicketStage[] | undefined;
 
-type ToolRowProps = RowProps & {
-  call: ToolCall;
-  nested: boolean;
-  stages?: readonly TicketStage[];
-};
-
-export const ToolRow = ({ call, nested, stages, open, selected, onPress }: ToolRowProps) => {
-  const hex = useHex();
-  const { message, liveTool } = call;
+export const shownTool = ({ message, liveTool }: ToolCall, stages: Stages, open: boolean) => {
   const name = message.toolName ?? 'Tool output';
   const running = liveTool !== undefined;
   const failed = message.error === true && !running;
@@ -110,6 +102,22 @@ export const ToolRow = ({ call, nested, stages, open, selected, onPress }: ToolR
     stages,
   );
 
+  return { name, message, presentation, running, failed };
+};
+
+type RowProps = { selected: boolean; open: boolean; onPress: () => void };
+
+type ToolRowProps = RowProps & {
+  call: ToolCall;
+  nested: boolean;
+  stages: Stages;
+  onFull: () => void;
+};
+
+export const ToolRow = (props: ToolRowProps) => {
+  const { call, nested, stages, open, selected, onPress, onFull } = props;
+  const hex = useHex();
+  const { name, message, presentation, running, failed } = shownTool(call, stages, open);
   const [icon, color] = toolLook(name);
 
   return (
@@ -134,7 +142,7 @@ export const ToolRow = ({ call, nested, stages, open, selected, onPress }: ToolR
         </Line>
         <RowEnd presentation={presentation} failed={failed} open={open} />
       </box>
-      {open && <ToolBody message={message} presentation={presentation} running={running} />}
+      {open && <ToolBody {...{ message, presentation, running, onFull }} />}
     </box>
   );
 };

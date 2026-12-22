@@ -19,7 +19,7 @@
     "./code-view/highlight-language": "./src/code-view/highlight-language.ts",
     "./code-view/highlights": "./src/code-view/highlights.ts",
     "./code-view/pierre": "./src/code-view/pierre.ts",
-    "./comments/review": "./src/comments/review.ts",
+    "./comments/feedback": "./src/comments/feedback.ts",
     "./comments/snippets": "./src/comments/snippets.ts",
     "./file-editor/drafts": "./src/file-editor/drafts.ts",
     "./file-editor/file-opener": "./src/file-editor/file-opener.ts",

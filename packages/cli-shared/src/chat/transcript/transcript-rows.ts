@@ -1,4 +1,7 @@
 import type { CouncilRun } from '@visor/shared/agents/council';
+import type { ArtifactSummary } from '@visor/shared/chats/artifacts';
+import type { HandOff } from '@visor/shared/chats/hand-offs';
+import { foldsThinking } from '@visor/shared/chats/thinking';
 import type { TicketStage } from '@visor/shared/chats/ticket';
 import type { LiveTool, Message } from '@visor/shared/chats/transcript';
 import type { MessageImage } from '@visor/shared/images/attachments';
@@ -7,8 +10,12 @@ import { batchState, timelineItems } from '@visor/shared/transcript/tool-batches
 import type { ToolCall } from '@visor/shared/transcript/tool-batches';
 import type { Run } from '@visor/shared/workflow/orchestration';
 
+import { cardOpens, handOffCards, linkCards, toolCard } from '../cards/cards';
+import type { Card } from '../cards/cards';
 import { reportRowOpens, reportRows } from '../council/report-rows';
 import type { ReportRow } from '../council/report-rows';
+import { quotable } from '../quote/quotable';
+import { userText } from './user-text';
 
 export type TranscriptSource = {
   messages: Message[];
@@ -20,6 +27,9 @@ export type TranscriptSource = {
   runs?: readonly Run[];
   councils?: readonly CouncilRun[];
   branch?: string;
+  handOffs?: readonly HandOff[];
+  artifacts?: readonly ArtifactSummary[];
+  quotes?: boolean;
 };
 
 type Speaker = 'user' | 'visor' | 'agent' | 'run' | 'council' | 'system';
@@ -36,6 +46,7 @@ export type TranscriptRow = RowPlace &
     | { type: 'batch'; calls: ToolCall[]; open: boolean; working: boolean }
     | { type: 'image'; image: MessageImage; index: number; open: boolean }
     | { type: 'carry-on'; run: string; open: boolean }
+    | { type: 'card'; card: Card; open: boolean }
     | ReportRow
   );
 
@@ -51,21 +62,27 @@ const speakerOf = (message: Message): Speaker => {
   return message.role === 'system' ? 'system' : 'visor';
 };
 
-const OWN_ROWS = ['message', 'tool', 'batch', 'image', 'carry-on'] as const;
+const OWN_ROWS = ['message', 'tool', 'batch', 'image', 'carry-on', 'card'] as const;
 
 type OwnRow = (typeof OWN_ROWS)[number];
 
 export const isReportRow = (row: TranscriptRow): row is Exclude<TranscriptRow, { type: OwnRow }> =>
   !OWN_ROWS.some((type) => type === row.type);
 
-const opens = (row: TranscriptRow, stages?: readonly TicketStage[]) => {
+type Stops = Pick<TranscriptSource, 'stages' | 'quotes'>;
+
+export const messageOpens = (message: Message, stages?: readonly TicketStage[]) =>
+  message.source === 'agent' ||
+  (message.thinking !== undefined && foldsThinking(message.thinking)) ||
+  Boolean(stageContext(message, stages)) ||
+  (message.role === 'user' && userText(message.text).skill !== undefined);
+
+const stops = (row: TranscriptRow, { stages, quotes }: Stops) => {
   if (row.type === 'message') {
-    return (
-      row.message.source === 'agent' ||
-      Boolean(row.message.thinking) ||
-      Boolean(stageContext(row.message, stages))
-    );
+    return messageOpens(row.message, stages) || (quotes === true && quotable(row.message) !== '');
   }
+
+  if (row.type === 'card') return cardOpens(row.card);
 
   return !isReportRow(row) || reportRowOpens(row);
 };
@@ -137,10 +154,32 @@ const councilRows = (
     row.type === 'council' ? { ...row, heading: 'council' } : row,
   );
 
+type PlacedCards = ReturnType<typeof handOffCards>;
+
+const cardRows = (cards: PlacedCards, heading?: Speaker): TranscriptRow[] =>
+  cards.map((placed) => ({ type: 'card', heading, open: false, ...placed }));
+
+const standingRows = (
+  call: ToolCall,
+  { artifacts = [] }: TranscriptSource,
+  folds: Folds,
+  heading?: Speaker,
+): TranscriptRow[] => {
+  const card = call.liveTool ? undefined : toolCard(call.message, artifacts);
+
+  if (card) return cardRows([{ id: callId(call), card }], heading);
+
+  return [
+    toolRow(call, folds, { heading, nested: false }),
+    ...imageRows(call.message),
+    ...cardRows(call.liveTool ? [] : linkCards(call.message)),
+  ];
+};
+
 const REPEATED: ReadonlySet<Speaker> = new Set(['user', 'agent', 'run']);
 
 export const transcriptRows = (source: TranscriptSource, folds: Folds): TranscriptRow[] => {
-  const { messages, tools, stages, runs = [] } = source;
+  const { messages, tools, stages, runs = [], handOffs = [] } = source;
   const items = timelineItems(messages, tools);
   let speaker: Speaker | undefined;
 
@@ -163,10 +202,7 @@ export const transcriptRows = (source: TranscriptSource, folds: Folds): Transcri
     const { message, liveTool } = item;
 
     if (message.role === 'tool') {
-      return [
-        toolRow({ message, liveTool }, folds, { heading: heading('visor'), nested: false }),
-        ...imageRows(message),
-      ];
+      return standingRows({ message, liveTool }, source, folds, heading('visor'));
     }
 
     const report = councilRows(message, source, folds);
@@ -188,19 +224,16 @@ export const transcriptRows = (source: TranscriptSource, folds: Folds): Transcri
         open: folds[id] ?? false,
       },
       ...imageRows(message),
+      ...cardRows(handOffCards(message, handOffs)),
       ...carryOnRows(message, runs),
     ];
   });
 };
 
-export const currentStop = (
-  rows: readonly TranscriptRow[],
-  stages: readonly TicketStage[] | undefined,
-  chosen?: string,
-) => {
-  const stops = rows.filter((row) => opens(row, stages));
+export const currentStop = (rows: readonly TranscriptRow[], source: Stops, chosen?: string) => {
+  const stopped = rows.filter((row) => stops(row, source));
 
-  return { stops, current: stops.find(({ id }) => id === chosen) ?? stops.at(-1) };
+  return { stops: stopped, current: stopped.find(({ id }) => id === chosen) ?? stopped.at(-1) };
 };
 
 export const foldsForAll = (rows: readonly TranscriptRow[]) => {

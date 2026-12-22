@@ -10,6 +10,7 @@ import { imagesWith } from '../screen/drafts';
 import { useChat } from '../screen/store';
 import type { SuggestionSources } from '../suggestions/suggestions';
 import { SuggestMenu } from '../suggestions/SuggestMenu';
+import type { Offer } from '../suggestions/useOffer';
 import { MessageBox } from './MessageBox';
 import { isShell } from './shell-mode';
 import type { StatusPart } from './status-parts';
@@ -23,7 +24,7 @@ type ComposerProps = {
   placeholder: string;
   parts: readonly StatusPart[];
   sources: SuggestionSources;
-  replies?: readonly string[];
+  offer?: Offer;
   blank?: boolean;
   takesImages?: boolean;
   width: number;

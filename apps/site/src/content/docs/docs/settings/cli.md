@@ -57,12 +57,15 @@ A new chat works in the folder you're in. Click the branch under the message box
 
 The window has the conversation in the middle, your chats on the left and the details panel on the right. The panels open by themselves when there's room, chats from 150 columns and details from about 100. In a smaller window they open over the conversation.
 
-- **Message box.** Markdown and `!` commands are colored as you type, and `Shift-Enter` carries on a list, checkbox or quote. `@` names a file, a linked Visor, a subagent, a model, a workflow or a council. `/skill:` runs a skill, and `/btw` asks a side question in a chat of its own.
+- **Message box.** Markdown and `!` commands are colored as you type, and `Shift-Enter` carries on a list, checkbox or quote. `@` names a file, a linked Visor, a subagent, a model, a workflow or a council. `/skill:` runs a skill, and `/btw` asks a side question in a chat of its own. If you're already writing something else when it starts, you stay where you are, and `Ctrl-P` finds the side chat. `Ctrl-B` there goes back.
 - **Images.** Drag an image file onto the terminal or paste its path, press `Ctrl-V` for one you copied, or type `/image` with a path. It takes the same types, sizes and number of images as the app. Click an image to open it, and take it off with its `×` or with `Backspace` at the start of the box. In the conversation, `Enter` or a click opens an image in your default viewer. `Ctrl-V` can't read a copied image on Linux, and subagents take text only.
-- **Drafts.** What you typed, attached and set aside in each chat is there when you come back to `visor chat`, until you send it. Two terminals open at once keep their own drafts.
+- **Quotes.** Press `r` on a message to quote it, or select part of it first. The quote waits above the message box and goes with your next message. `x` removes it.
+- **Drafts.** What you typed, quoted, attached and set aside in each chat is there when you come back to `visor chat`, until you send it. Two terminals open at once keep their own drafts.
 - **Vim keys.** They follow the app's setting, and `/vim` turns them on or off in both. With them off, `Esc` moves to the conversation and `i` brings you back to write.
 - **Work.** `Space w` lists your Jira tickets and [todos](/docs/using/planning/). Search it, and open one to read it before you start it with `s`. One that already has work going opens that work, and `Tab` shows the ticket or todo instead. Todos can be added, edited, marked done and deleted there, with their due date, repeat, project, workflow, model and links. A weekly repeat asks for its days.
-- **Tool calls.** Each one is a line. Press `Enter` or click it to see what it ran and what came back, with commands, files and output in color. `O` opens or closes all of them.
+- **Tool calls.** Each one is a line. Press `Enter` or click it to see what it ran and what came back, with commands, files and output in color. `O` opens or closes all of them, and `v` shows a long one in full.
+- **Hand-offs.** When a chat couldn't start on another instance, the message says why. `Enter` tries again and `m` uses that instance's default model.
+- **Saved work.** An artifact shows as a card where the agent saved it. `Enter` or a click opens it in your browser, and so do Claude artifacts and chats started on another instance.
 - **Older messages.** They load as you scroll up, and `g` goes to the top of what's loaded.
 - **Waiting messages.** What you send during a reply waits above the message box. `Enter` sends one now, `x` takes it back and `a` sends them all, or use the buttons.
 - **Details.** `Ctrl-D` shows or hides the panel. `H` and `L` switch between Details, Changes and History. Details has the description, stages, whole checklist, stage results, artifacts, workspace and usage. `Enter` or a click folds a section, opens a link in your browser, or shows a long text in full. `Enter` on a changed file or a commit opens its diff.
@@ -70,6 +73,7 @@ The window has the conversation in the middle, your chats on the left and the de
 - **Links.** Click a link in the conversation to open it in your browser, or press `b` to pick one from a list.
 - **Thinking.** `/thinking` shows or hides thinking in every chat, the same setting as in the app. `/thinking high` sets this chat's level, and `Space T` lists the levels.
 - **Lists.** `/progress` opens or closes the checklist and subagents above the message box. `/context` shows what fills the context.
+- **Comments on a diff.** `j` and `k` move through the lines, `v` picks a range and `r` writes a comment. You can click or drag too. Comments wait above the message box, where `Enter` changes one and `x` removes it, and go with your next message. They're kept with your drafts.
 - **Staging.** Changes lists staged and unstaged files under the branch and how far it is ahead and behind. `s` stages or unstages a file, `a` does all of them, and `x` discards a file's changes after showing what you'd lose. You can also click the mark before a file, or **Stage all**. `t` selects a file, and then `s` and `x` act on every selected one until `Esc` clears them. Right-click a file for its menu.
 - **Hunks.** `S` on a file, or in its diff, shows its hunks. `j` and `k` move between them, `s` stages or unstages one, and `x` discards one after asking. `a` does the whole file, `Tab` switches between staged and unstaged, and `q` goes back.
 - **Committing.** `c` opens the message box for a commit message. `Ctrl-O` writes one from what's staged, `Ctrl-T` picks the model that writes it, `Enter` commits, and `Ctrl-C` leaves with the message kept. The message is locked while it's written or committed. If a hook refuses, you see what it said and keep the message. `u` undoes the commit.
@@ -86,6 +90,7 @@ The window has the conversation in the middle, your chats on the left and the de
 - **Chat actions.** `Space r` lists what you can do with the open chat: pin, snooze, archive, rename, move to a project, link and remove, and on staged work, continue as a chat or mark done. In the chat list, `r`, a right-click or `⋯` opens the same menu for the selected chat. `Esc` goes back a step. The search has these actions too.
 - **Pinned and snoozed chats.** Each has its own group in the chat list. A snoozed chat shows when it comes back, and **Unsnooze** wakes it early.
 - **Links.** Search for a Jira ticket, pull request, todo or calendar event, or paste a ticket key or pull request URL, and press `Enter` to link it. Press `Enter` on a linked one to remove the link. The same search links work to a new chat, and tickets, events, chats and web pages to a todo.
+- **Fork.** In a chat with a repository, `/fork` copies the conversation into a Pi session and gives you the command that opens it.
 - **Archive.** `Space a` archives the chat. `Space A` lists your archived chats, and `Space a` in one of them brings it back.
 - **Unavailable models.** When a provider refuses a model, the chat says why. Pick another one, or pick it again to retry it.
 
@@ -96,7 +101,9 @@ The window has the conversation in the middle, your chats on the left and the de
 | `Alt-S`                      | Set the message aside, or bring it back                |
 | `Ctrl-V`                     | Attach the image you copied                            |
 | `Ctrl-Z`                     | Undo what you typed                                    |
-| `Tab`                        | Put a suggested reply in the message box               |
+| `Tab`, `Ctrl-X`              | Take a suggested reply, or dismiss them                |
+| `r`                          | Quote a message, or comment on a diff                  |
+| `Ctrl-B`                     | Go back from a side chat                               |
 | `Ctrl-C`                     | Stop the reply or command, clear the message, or leave |
 | `Ctrl-P`                     | Search chats and commands                              |
 | `Ctrl-H`, `J`, `K`, `L`      | Move between the panels                                |

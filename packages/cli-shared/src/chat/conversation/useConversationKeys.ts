@@ -4,9 +4,10 @@ import type { ConversationActions } from '../backend/actions';
 import type { DockList } from '../dock/dock-list';
 import { keyName } from '../keys/key-name';
 import { usePaneKeys } from '../keys/keys';
-import { hasDraft } from '../screen/drafts';
+import { boxFilled } from '../screen/drafts';
 import { useChatStore } from '../screen/store';
 import type { ChatStore } from '../screen/store';
+import { parentChat } from '../side-chat/parent-chat';
 import type { openedAgent } from './conversation-view';
 import { pressKey } from './editor';
 import type { Editor } from './editor';
@@ -31,15 +32,16 @@ const nextAgent = (store: ChatStore, { agent, beside }: Opened, by: number) => {
   if (next) store.getState().openAgent(next.id);
 };
 
-export const useConversationKeys = ({
-  ticket,
-  opened,
-  asking,
-  actions,
-  lists,
-  editor,
-  stop,
-}: ConversationKeysOptions) => {
+const backToChat = (store: ChatStore) => {
+  const parent = parentChat(store.getState());
+
+  parent?.open();
+
+  return parent !== undefined;
+};
+
+export const useConversationKeys = (options: ConversationKeysOptions) => {
+  const { ticket, opened, asking, actions, lists, editor, stop } = options;
   const store = useChatStore();
   const run = useRun();
   const { agent } = opened;
@@ -48,10 +50,10 @@ export const useConversationKeys = ({
   const interrupt = () => {
     const state = store.getState();
     const { diff, pane, clearDraft, openDiff, closeAgent, editing, edit } = state;
-    const typed = pane === 'composer' && !asking && hasDraft(state, draftKey);
+    const typed = pane === 'composer' && !asking && boxFilled(state, draftKey);
 
-    if (diff) openDiff(undefined);
-    else if (editing) edit();
+    if (editing) edit();
+    else if (diff) openDiff(undefined);
     else if (typed && (agent || !stop)) clearDraft(draftKey);
     else if (agent) closeAgent();
     else if (stop) stop();
@@ -76,6 +78,8 @@ export const useConversationKeys = ({
     if (key === 'ctrl+c') return interrupt();
 
     if (key === 'ctrl+y') return start();
+
+    if (key === 'ctrl+b') return backToChat(store);
 
     if (pane === 'composer' && pressKey(editor?.keys ?? [], key)) return true;
 

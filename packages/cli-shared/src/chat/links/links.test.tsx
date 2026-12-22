@@ -135,7 +135,7 @@ test('/thinking on its own shows thinking and keeps the other settings', async (
     settings: { showThinking: true, chatName: 'GLaDOS' },
   });
   await chat.gone('Why does login send me to a blank page?');
-  await chat.sees('Thinking');
+  await chat.sees('The cake is a lie.');
 });
 
 test('/thinking off hides it, and a level sets the level', async () => {

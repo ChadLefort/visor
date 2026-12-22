@@ -1,5 +1,6 @@
 import { useNavigate } from '@tanstack/react-router';
 import type { startedChat } from '@visor/shared/chats/chats';
+import { startedOn } from '@visor/shared/chats/hand-offs';
 import { conversationPage, ITEM_PATHS } from '@visor/shared/navigation/web-shell';
 import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
 import { ArrowRight, MessagesSquare } from 'lucide-react';
@@ -43,9 +44,7 @@ export const StartedChatCard: FC<StartedChatCardProps> = ({ chat }) => {
       >
         {instance ? (
           <>
-            <span className="started-chat-on">
-              {chat.continued ? 'Continued on' : 'Started on'}
-            </span>
+            <span className="started-chat-on">{startedOn(chat.continued)}</span>
             <InstanceBadge name={instance.name} color={member?.color} icon={member?.icon} />
             <span className="started-chat-instance">{instance.name}</span>
           </>

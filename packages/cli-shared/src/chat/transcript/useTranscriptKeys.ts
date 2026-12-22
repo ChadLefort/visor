@@ -1,20 +1,22 @@
 import type { KeyEvent, ScrollBoxRenderable } from '@opentui/core';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
-import type { TicketStage } from '@visor/shared/chats/ticket';
 import type { RefObject } from 'react';
 
+import { useOpenCard, useRetryHandOff } from '../cards/useOpenCard';
 import { useOpenImage } from '../images/useOpenImage';
 import { keyName } from '../keys/key-name';
 import { usePaneKeys } from '../keys/keys';
+import { useQuote } from '../quote/useQuote';
 import { useOpenRun } from '../runs/useOpenRun';
 import { joinDrafts } from '../screen/drafts';
 import { useChat, useChatStore } from '../screen/store';
 import type { ChatPane } from '../screen/store';
 import { nextStop } from '../window/next-stop';
+import { scrollKeys } from '../window/scroll-keys';
 import type { Earlier } from './EarlierMessages';
 import { reportedBy } from './MessageRow';
-import { currentStop, foldsForAll } from './transcript-rows';
-import type { TranscriptRow } from './transcript-rows';
+import { currentStop, foldsForAll, messageOpens } from './transcript-rows';
+import type { TranscriptRow, TranscriptSource } from './transcript-rows';
 
 type TranscriptMovesOptions = {
   box: RefObject<ScrollBoxRenderable | null>;
@@ -26,13 +28,14 @@ type TranscriptMovesOptions = {
 type TranscriptKeysOptions = {
   box: RefObject<ScrollBoxRenderable | null>;
   rows: readonly TranscriptRow[];
-  stages?: readonly TicketStage[];
+  source: TranscriptSource;
   agents: readonly StageAgentProgress[];
   earlier?: Earlier;
   below: ChatPane;
 };
 
 const READ_LINES = 3;
+const OPENS: ReadonlySet<string> = new Set(['o', 'l']);
 
 const carriesOn = (row: TranscriptRow, rows: readonly TranscriptRow[]) => {
   const run = row.type === 'message' ? row.message.run?.key : undefined;
@@ -67,13 +70,16 @@ const useTranscriptMoves = ({ box, stops, current, below }: TranscriptMovesOptio
   return { step, jump };
 };
 
-const useActivate = (
-  box: TranscriptKeysOptions['box'],
-  agents: TranscriptKeysOptions['agents'],
-) => {
+const useActivate = ({
+  box,
+  rows,
+  source,
+  agents,
+}: Pick<TranscriptKeysOptions, 'box' | 'rows' | 'source' | 'agents'>) => {
   const store = useChatStore();
   const openRun = useOpenRun();
   const openImage = useOpenImage();
+  const openCard = useOpenCard(rows.some(({ type }) => type === 'card'));
 
   const fix = (message: string) => {
     const { key = '', drafts, draft, write } = store.getState();
@@ -94,11 +100,15 @@ const useActivate = (
 
     if (row.type === 'image') return openImage(row.image, row.index);
 
+    if (row.type === 'card') return openCard(row.card);
+
     if (row.type === 'message' && row.message.run) return openRun(row.message.run);
 
     const agent = row.type === 'message' ? reportedBy(row.message, agents) : undefined;
 
     if (agent) return openAgent(agent.id);
+
+    if (row.type === 'message' && !messageOpens(row.message, source.stages)) return;
 
     if (!row.open) box.current?.scrollChildIntoView(row.id);
 
@@ -108,25 +118,70 @@ const useActivate = (
   return { activate, fix };
 };
 
+type RowActionsOptions = Pick<TranscriptKeysOptions, 'rows' | 'source'> & {
+  current?: TranscriptRow;
+  activated: ReturnType<typeof useActivate>;
+};
+
+const useRowActions = ({ current, rows, source, activated }: RowActionsOptions) => {
+  const store = useChatStore();
+  const quote = useQuote();
+  const retry = useRetryHandOff();
+  const { activate, fix } = activated;
+
+  const actions: Record<string, () => void> = {
+    return: () => {
+      if (current) activate(current);
+    },
+    c: () => {
+      const run = current && carriesOn(current, rows);
+
+      if (run) store.getState().open('carry-on', run);
+    },
+    r: () => {
+      if (source.quotes) quote(current);
+    },
+    v: () => {
+      if (current?.type === 'tool') store.getState().open('output', current.id);
+    },
+    m: () => {
+      if (current?.type !== 'card' || current.card.kind !== 'failed') return;
+
+      const { id, model } = current.card.handOff;
+
+      if (model) retry(id, true);
+    },
+    f: () => {
+      if (current?.type === 'finding' || current?.type === 'fix') fix(current.fix);
+    },
+  };
+
+  return actions;
+};
+
 export const useTranscriptKeys = ({
   box,
   rows,
-  stages,
+  source,
   agents,
   earlier,
   below,
 }: TranscriptKeysOptions) => {
   const store = useChatStore();
   const chosen = useChat((state) => state.selected.transcript);
-  const { stops, current } = currentStop(rows, stages, chosen);
+  const { stops, current } = currentStop(rows, source, chosen);
 
-  const { activate, fix } = useActivate(box, agents);
+  const activated = useActivate({ box, rows, source, agents });
 
   const toEnd = () => box.current?.scrollTo(Number.POSITIVE_INFINITY);
 
   const { step, jump } = useTranscriptMoves({ box, stops, current, below });
 
+  const onCurrent = useRowActions({ current, rows, source, activated });
+
   const actions: Record<string, () => void> = {
+    ...scrollKeys(box),
+    ...onCurrent,
     j: () => step(1),
     down: () => step(1),
     k: () => step(-1),
@@ -137,40 +192,18 @@ export const useTranscriptKeys = ({
       jump(stops[0], 0);
     },
     G: () => jump(stops.at(-1), Number.POSITIVE_INFINITY),
-    d: () => box.current?.scrollBy(0.5, 'viewport'),
-    u: () => box.current?.scrollBy(-0.5, 'viewport'),
-    pagedown: () => box.current?.scrollBy(1, 'viewport'),
-    pageup: () => box.current?.scrollBy(-1, 'viewport'),
     O: () => store.getState().fold(foldsForAll(rows)),
-    return: () => {
-      if (current) activate(current);
-    },
-    c: () => {
-      const run = current && carriesOn(current, rows);
-
-      if (run) store.getState().open('carry-on', run);
-    },
     b: () => store.getState().open('links'),
-    f: () => {
-      if (current?.type === 'finding' || current?.type === 'fix') fix(current.fix);
-    },
-  };
-
-  const aliases: Record<string, string> = {
-    o: 'return',
-    l: 'return',
-    'ctrl+d': 'd',
-    'ctrl+u': 'u',
   };
 
   usePaneKeys('transcript', (event: KeyEvent) => {
     const key = keyName(event);
-    const run = actions[aliases[key] ?? key];
+    const run = actions[OPENS.has(key) ? 'return' : key];
 
     run?.();
 
     return run !== undefined;
   });
 
-  return { activate, toEnd, current: current?.id };
+  return { activate: activated.activate, toEnd, current: current?.id };
 };

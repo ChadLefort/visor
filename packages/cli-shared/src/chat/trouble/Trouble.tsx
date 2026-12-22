@@ -1,6 +1,8 @@
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import { blockerOf, failureOf } from '@visor/shared/chats/stage-activity';
+import type { ChatTrouble } from '@visor/shared/chats/stage-activity';
 import { markFor } from '@visor/shared/models/model-availability';
 
 import { useDashboardPart } from '../backend/live';
@@ -23,11 +25,27 @@ const useModelTrouble = ({ provider, id, name }: ConversationSnapshot['agent']['
   return `${name} is unavailable: ${mark.reason}. ${ways}`;
 };
 
+const Wrong = ({ trouble: { title, message, advice } }: { trouble: ChatTrouble }) => {
+  const hex = useHex();
+
+  return (
+    <box flexDirection="column" paddingX={1} flexShrink={0}>
+      <text fg={hex.error} wrapMode="word">
+        {`${icons.warning}  ${message ? `${title}: ${message}` : title}`}
+      </text>
+      {advice && (
+        <text fg={hex.muted} paddingLeft={3} wrapMode="word">
+          {advice}
+        </text>
+      )}
+    </box>
+  );
+};
+
 export const Trouble = ({ snapshot, connection }: TroubleProps) => {
   const hex = useHex();
   const model = useModelTrouble(snapshot.agent.model);
-  const { failure, blocker, status } = snapshot.ticket;
-  const wrong = failure?.message ?? (status === 'blocked' ? (blocker ?? 'Blocked') : undefined);
+  const troubles = [failureOf(snapshot.ticket), blockerOf(snapshot.ticket)];
 
   if (connection.status === 'reconnecting') {
     return (
@@ -39,11 +57,7 @@ export const Trouble = ({ snapshot, connection }: TroubleProps) => {
 
   return (
     <>
-      {wrong && (
-        <text fg={hex.error} paddingX={1} flexShrink={0} wrapMode="word">
-          {`${icons.warning}  ${wrong}`}
-        </text>
-      )}
+      {troubles.map((trouble) => trouble && <Wrong key={trouble.title} trouble={trouble} />)}
       {model && (
         <text fg={hex.warn} paddingX={1} flexShrink={0} wrapMode="word">
           {`${icons.warning}  ${model}`}

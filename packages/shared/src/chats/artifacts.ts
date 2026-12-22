@@ -14,6 +14,9 @@ export const ARTIFACT_KIND_LABELS: Record<ArtifactKind, string> = {
   mermaid: 'Diagram',
 };
 
+export const artifactNote = (kind: ArtifactKind, version = 1) =>
+  version > 1 ? `${ARTIFACT_KIND_LABELS[kind]} · version ${version}` : ARTIFACT_KIND_LABELS[kind];
+
 export const ARTIFACT_ID = /^[a-z0-9][a-z0-9-]{0,59}$/;
 
 export const ArtifactSummarySchema = z.object({
@@ -49,7 +52,8 @@ export const MERMAID_SCRIPT_PATH = '/api/artifacts/mermaid.min.js';
 export const artifactPath = (ticketKey: string, id: string, version?: number) =>
   `${ticketPath(ticketKey)}/artifacts/${id}${version ? `?version=${version}` : ''}`;
 
-export const CLAUDE_ARTIFACT_ORIGIN = 'https://claude.ai';
+export const CLAUDE_ARTIFACT_HOST = 'claude.ai';
+export const CLAUDE_ARTIFACT_ORIGIN = `https://${CLAUDE_ARTIFACT_HOST}`;
 export const CLAUDE_ARTIFACT_ID_SOURCE = '[A-Za-z0-9][A-Za-z0-9_-]{0,127}';
 export const CLAUDE_ARTIFACT_PATH_SOURCE = `(?:/code)?/artifact/(${CLAUDE_ARTIFACT_ID_SOURCE})`;
 

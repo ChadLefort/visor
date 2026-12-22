@@ -1,93 +1,17 @@
 import { TextAttributes } from '@opentui/core';
-import { Line } from '@visor/cli-shared/components/Line';
 import { press } from '@visor/cli-shared/components/press';
-import { Spin } from '@visor/cli-shared/components/Spin';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
+import { foldsThinking } from '@visor/shared/chats/thinking';
 import type { TicketStage } from '@visor/shared/chats/ticket';
 import type { Message } from '@visor/shared/chats/transcript';
-import type { ShellCommand } from '@visor/shared/terminal/shell-command';
 import { stageContext } from '@visor/shared/transcript/conversation-messages';
 
-import { ShellLine } from '../code/ShellLine';
-import { TerminalOutput } from '../code/TerminalOutput';
+import { FoldRow } from './FoldRow';
+import type { FoldProps } from './FoldRow';
 import { Prose } from './Prose';
-import { userText } from './user-text';
-
-type FoldRowProps = {
-  label: string;
-  detail?: string;
-  open: boolean;
-  selected: boolean;
-  onPress: () => void;
-};
-
-const FoldRow = ({ label, detail = '', open, selected, onPress }: FoldRowProps) => {
-  const hex = useHex();
-
-  return (
-    <box
-      flexDirection="row"
-      justifyContent="space-between"
-      backgroundColor={selected ? hex.focusBg : undefined}
-      onMouseUp={press(onPress)}
-    >
-      <Line fg={selected ? hex.primary : hex.secondary}>
-        {label}
-        <span fg={hex.muted}>{detail && `  ${detail}`}</span>
-      </Line>
-      <text fg={hex.muted}>{open ? '▾' : '▸'}</text>
-    </box>
-  );
-};
-
-const SHELL_STATUS = {
-  running: 'Running',
-  done: '',
-  stopped: 'Stopped',
-  failed: 'Failed',
-} as const;
-
-const ShellEntry = ({ shell }: { shell: ShellCommand }) => {
-  const hex = useHex();
-  const failed = shell.status === 'failed' || Boolean(shell.exitCode);
-  const status = shell.exitCode ? `Exit ${shell.exitCode}` : SHELL_STATUS[shell.status];
-
-  return (
-    <box flexDirection="column">
-      <text fg={hex.text}>
-        <span fg={hex.purple}>{`${icons.terminal}  `}</span>
-        <ShellLine command={shell.command}>{shell.command}</ShellLine>
-        <span fg={failed ? hex.error : hex.muted}>{status && `  ${status}`}</span>
-        {shell.status === 'running' && <Spin color={hex.info} />}
-      </text>
-      {shell.output.trim() !== '' && (
-        <TerminalOutput text={shell.output.trimEnd()} color={hex.secondary} />
-      )}
-      {!shell.shared && <text fg={hex.muted}>Visor doesn't see this one.</text>}
-    </box>
-  );
-};
-
-const UserMessage = ({ message }: { message: Message }) => {
-  const hex = useHex();
-  const { text, notes } = userText(message.text);
-
-  return (
-    <box flexDirection="column" backgroundColor={hex.focusBg} paddingX={2} paddingY={1}>
-      <text fg={hex.text} attributes={TextAttributes.BOLD}>
-        You
-      </text>
-      {message.shell ? <ShellEntry shell={message.shell} /> : text !== '' && <Prose text={text} />}
-      {notes.map((note) => (
-        <text key={note} fg={hex.muted}>
-          {note}
-        </text>
-      ))}
-    </box>
-  );
-};
+import { UserMessage } from './UserMessage';
 
 const SystemMessage = ({ message }: { message: Message }) => {
   const hex = useHex();
@@ -99,46 +23,59 @@ const SystemMessage = ({ message }: { message: Message }) => {
   );
 };
 
-type MessageRowProps = {
-  message: Message;
-  stages?: readonly TicketStage[];
-  open: boolean;
-  selected: boolean;
-  onPress: () => void;
+type StageContextProps = FoldProps & {
+  context: NonNullable<ReturnType<typeof stageContext>>;
 };
 
-export const MessageRow = ({ message, stages, open, selected, onPress }: MessageRowProps) => {
+const StageContext = ({ context, ...fold }: StageContextProps) => {
+  const hex = useHex();
+
+  return (
+    <box flexDirection="column">
+      <text fg={hex.text} attributes={TextAttributes.BOLD} wrapMode="word">
+        {context.ticket}
+      </text>
+      <text fg={hex.muted}>{`Workflow · ${context.stage}`}</text>
+      {context.description !== '' && <Prose text={context.description} />}
+      <FoldRow label="Stage instructions" {...fold} />
+      {fold.open && (
+        <text fg={hex.secondary} wrapMode="word">
+          {context.raw}
+        </text>
+      )}
+    </box>
+  );
+};
+
+const Thinking = ({ text, ...fold }: FoldProps & { text: string }) =>
+  foldsThinking(text) ? (
+    <box flexDirection="column">
+      <FoldRow label="Thinking" {...fold} />
+      {fold.open && <Prose text={text} quiet />}
+    </box>
+  ) : (
+    <Prose text={text} quiet />
+  );
+
+type MessageRowProps = FoldProps & { message: Message; stages?: readonly TicketStage[] };
+
+export const MessageRow = ({ message, stages, ...fold }: MessageRowProps) => {
+  const { role, source, thinking, text } = message;
   const context = stageContext(message, stages);
 
-  if (context) {
-    return (
-      <box flexDirection="column">
-        <FoldRow
-          label={context.ticket}
-          detail={`Workflow · ${context.stage}`}
-          {...{ open, selected, onPress }}
-        />
-        {open && <Prose text={context.raw} quiet />}
-      </box>
-    );
-  }
+  if (context) return <StageContext context={context} {...fold} />;
 
-  if (message.thinking !== undefined) {
-    return (
-      <box flexDirection="column">
-        <FoldRow label="Thinking" {...{ open, selected, onPress }} />
-        {open && <Prose text={message.thinking} quiet />}
-      </box>
-    );
-  }
+  if (thinking !== undefined) return <Thinking text={thinking} {...fold} />;
 
-  if (message.role === 'system') return <SystemMessage message={message} />;
+  if (role === 'system') return <SystemMessage message={message} />;
 
-  if (message.role === 'user' && message.source !== 'agent') {
-    return <UserMessage message={message} />;
-  }
+  const user = role === 'user' && source !== 'agent';
 
-  return <Prose text={message.text} />;
+  return (
+    <box flexDirection="column" onMouseUp={source ? undefined : press(fold.onPress)}>
+      {user ? <UserMessage message={message} {...fold} /> : <Prose text={text} />}
+    </box>
+  );
 };
 
 export const reportedBy = (message: Message, agents: readonly StageAgentProgress[] = []) =>

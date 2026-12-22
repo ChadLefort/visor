@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
-import { snippetMessage } from '@visor/editor/comments/review';
+import { snippetMessage } from '@visor/editor/comments/feedback';
 import type { CodeComment } from '@visor/shared/code/comments';
 import { repositoryCheckout } from '@visor/shared/github/github';
 import type { GithubPull } from '@visor/shared/github/github';

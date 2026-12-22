@@ -1,7 +1,6 @@
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { conversationDirectory } from '@visor/shared/code/file-mentions';
-import { suggestedReplies } from '@visor/shared/composer/suggested-replies';
 
 import { conversationPath } from '../backend/actions';
 import type { ConversationActions } from '../backend/actions';
@@ -9,6 +8,7 @@ import { Composer } from '../composer/Composer';
 import { draftKeyOf, useChat, useChatStore } from '../screen/store';
 import { SuggestedReplies } from '../suggestions/SuggestedReplies';
 import { useMentionSources } from '../suggestions/useMentionSources';
+import { useOffer } from '../suggestions/useOffer';
 import type { ChatLayout } from '../window/layout';
 import { Asking } from './Asking';
 import type { ConversationView } from './conversation-view';
@@ -35,10 +35,29 @@ const placeholder = (running: boolean, agent?: StageAgentProgress, ask = 'Reply 
   return running ? 'Steer or follow up...' : ask;
 };
 
-const offeredReplies = ({ messages, ticket }: ConversationSnapshot, draft: string) => {
-  const offer = suggestedReplies(messages, ticket.dismissedReplies);
+type WhatToSayOptions = Pick<ComposingProps, 'snapshot' | 'agent' | 'actions' | 'view'>;
 
-  return offer && (!draft.trim() || offer.replies.includes(draft)) ? offer : undefined;
+const useWhatToSay = ({ snapshot, agent, actions, view }: WhatToSayOptions) => {
+  const { key } = snapshot.ticket;
+  const draftKey = draftKeyOf({ key, agent: agent?.id });
+  const draft = useChat((state) => state.drafts[draftKey] ?? '');
+  const commented = useChat((state) => Boolean(state.attached[key]?.comments.length));
+
+  const offer = useOffer(snapshot, actions, draft);
+
+  const mentions = useMentionSources({
+    place: { chat: key, agents: view.agents },
+    models: `${conversationPath(key)}/models`,
+    wanted: !agent && draft.includes('@'),
+  });
+
+  return {
+    draftKey,
+    draft,
+    mentions,
+    blank: commented && !agent,
+    offer: agent || view.source.running ? undefined : offer,
+  };
 };
 
 const useMoves = (agent?: StageAgentProgress, stop?: () => void) => {
@@ -49,28 +68,14 @@ const useMoves = (agent?: StageAgentProgress, stop?: () => void) => {
   return agent ? { onLeave: closeAgent, onUp } : { onStop: stop, onLeave: onUp, onUp };
 };
 
-export const Composing = ({
-  snapshot,
-  view,
-  agent,
-  actions,
-  layout,
-  ask,
-  stop,
-  leave,
-}: ComposingProps) => {
+export const Composing = (props: ComposingProps) => {
+  const { snapshot, view, agent, actions, layout, ask, stop, leave } = props;
   const { permission, ticket } = snapshot;
   const { running } = view.source;
-  const draftKey = draftKeyOf({ key: ticket.key, agent: agent?.id });
-  const draft = useChat((state) => state.drafts[draftKey] ?? '');
-
-  const mentions = useMentionSources({
-    place: { chat: ticket.key, agents: view.agents },
-    models: `${conversationPath(ticket.key)}/models`,
-    wanted: !agent && draft.includes('@'),
-  });
+  const { draftKey, draft, mentions, blank, offer } = useWhatToSay(props);
 
   const parts = useStatusParts({ snapshot, agent });
+  const moves = useMoves(agent, stop);
 
   const { commands, send } = useSend({
     snapshot,
@@ -80,9 +85,6 @@ export const Composing = ({
     tall: layout.tall,
     leave,
   });
-
-  const offer = agent || running ? undefined : offeredReplies(snapshot, draft);
-  const moves = useMoves(agent, stop);
 
   useAnswerDrafts(ticket.key, view.question?.id);
 
@@ -101,14 +103,7 @@ export const Composing = ({
 
   return (
     <>
-      {offer && (
-        <SuggestedReplies
-          question={offer.question}
-          replies={offer.replies}
-          chosen={draft}
-          onSend={send}
-        />
-      )}
+      {offer && <SuggestedReplies offer={offer} chosen={draft} onSend={send} />}
       <Composer
         draftKey={draftKey}
         placeholder={placeholder(running, agent, ask)}
@@ -116,8 +111,9 @@ export const Composing = ({
         sources={
           agent ? { commands } : { commands, mentions, folder: conversationDirectory(ticket) }
         }
-        replies={offer?.replies}
+        offer={offer}
         takesImages={!agent}
+        blank={blank}
         width={layout.columnWidth}
         tall={layout.tall}
         onSend={send}

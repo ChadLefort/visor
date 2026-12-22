@@ -1,6 +1,6 @@
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
-import { ARTIFACT_KIND_LABELS, artifactPath } from '@visor/shared/chats/artifacts';
+import { artifactNote, artifactPath, CLAUDE_ARTIFACT_HOST } from '@visor/shared/chats/artifacts';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 
 import type { PanelRow } from '../details/PanelList';
@@ -23,13 +23,10 @@ export const useArtifactRows = ({
 
   return [
     ...artifacts.map(({ id, title, kind, versions: [version = 1] }) =>
-      row(
-        `artifact-${id}`,
-        title,
-        `${ARTIFACT_KIND_LABELS[kind]}${version > 1 ? ` · version ${version}` : ''}`,
-        artifactPath(ticket.key, id),
-      ),
+      row(`artifact-${id}`, title, artifactNote(kind, version), artifactPath(ticket.key, id)),
     ),
-    ...claudeArtifacts.map(({ id, title, url }) => row(`claude-${id}`, title, 'claude.ai', url)),
+    ...claudeArtifacts.map(({ id, title, url }) =>
+      row(`claude-${id}`, title, CLAUDE_ARTIFACT_HOST, url),
+    ),
   ];
 };

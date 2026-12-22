@@ -1,5 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
+import { feedbackMessage } from '@visor/editor/comments/feedback';
 import type { Ticket } from '@visor/shared/chats/ticket';
+import { assertFitsMessage } from '@visor/shared/code/feedback';
 import { conversationDirectory } from '@visor/shared/code/file-mentions';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
@@ -9,7 +11,6 @@ import { conversation as conversationRoutes, keyed } from '~/web/data/conversati
 import { useDashboard } from '~/web/data/dashboard';
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { refreshDashboard } from '~/web/data/update-dashboard';
-import { assertFitsMessage, feedbackMessage } from '~/web/shared/review/feedback';
 import { markFeedbackSent, waitingFeedback } from '~/web/shared/review/waiting-feedback';
 import { startSideChat } from '~/web/side-chats/side-chat';
 

@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
-import { isReviewMessage } from '@visor/editor/comments/review';
 import { messagePicks, splitMessagePicks } from '@visor/shared/browser/browser-pick';
 import { savedArtifact } from '@visor/shared/chats/artifacts';
 import { startedChat } from '@visor/shared/chats/chats';
 import type { TicketStage } from '@visor/shared/chats/ticket';
 import type { LiveTool, Message } from '@visor/shared/chats/transcript';
 import { hideCommentIds } from '@visor/shared/code/comment-ids';
+import { isReviewMessage } from '@visor/shared/code/review';
 import { mentionInstances } from '@visor/shared/composer/mentions';
+import { sentMessage } from '@visor/shared/composer/sent-message';
 import { messageFiles } from '@visor/shared/composer/uploads';
 import { parseSkillBlock } from '@visor/shared/skills/skill-block';
 import type { SkillBlock } from '@visor/shared/skills/skill-block';
@@ -34,7 +35,6 @@ import { Markdown } from '~/web/shared/markdown/Markdown';
 import { ListenButton, SpokenReply, VoiceMessage } from '~/web/speech/VoiceMessage';
 
 import { MentionText } from '../mentions/MentionText';
-import { sentMessage } from '../mentions/sent-mentions';
 import { MessageComment } from './MessageComment';
 import { HandOffCards, SwitchNote, WorkflowNote } from './SendNotes';
 import { ShellCommandEntry } from './ShellCommandEntry';

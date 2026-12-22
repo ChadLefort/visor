@@ -3,6 +3,7 @@ import { icons } from '@visor/cli-shared/theme/icons';
 
 import { draftKeyOf } from '../screen/store';
 import type { ChatStore } from '../screen/store';
+import { parentChat } from '../side-chat/parent-chat';
 import type { ChatLayout } from '../window/layout';
 
 export type LeaderItem = {
@@ -33,6 +34,22 @@ export const toggleDetails = (store: ChatStore, layout: ChatLayout) => {
 
 export const toggleSidebar = (store: ChatStore, layout: ChatLayout) =>
   store.getState().showSidebar(layout.sidebar === 'hidden');
+
+const sideChatItems = ({ store }: LeaderOptions): LeaderItem[] => {
+  const parent = parentChat(store.getState());
+
+  return parent
+    ? [
+        {
+          key: 'b',
+          label: 'Back to the chat',
+          icon: icons.back,
+          color: 'primary',
+          run: parent.open,
+        },
+      ]
+    : [];
+};
 
 const chatItems = ({ store, layout, lists, archive }: LeaderOptions): LeaderItem[] => {
   const { focus, open, showTab, toggleFocused } = store.getState();
@@ -132,6 +149,7 @@ export const leaderItems = (options: LeaderOptions): LeaderItem[] => {
       run: () => toggleSidebar(store, layout),
     },
     { key: 'w', label: 'Work', icon: icons.checklist, color: 'orange', run: () => open('work') },
+    ...sideChatItems(options),
     ...(key === undefined ? startItems(store) : chatItems(options)),
     {
       key: 'A',

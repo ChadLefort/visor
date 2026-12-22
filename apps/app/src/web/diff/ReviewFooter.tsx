@@ -1,5 +1,5 @@
-import { commentLocation } from '@visor/editor/comments/review';
 import { MAX_REVIEW_TEXT } from '@visor/shared/code/comments';
+import { commentLocation } from '@visor/shared/code/review';
 import { Send, Trash2 } from 'lucide-react';
 import type { FC } from 'react';
 import { Button } from 'react-aria-components';

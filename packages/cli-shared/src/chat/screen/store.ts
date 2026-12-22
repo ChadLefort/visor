@@ -1,7 +1,14 @@
+import type { CodeComment } from '@visor/shared/code/comments';
 import type { GIT_SIDES } from '@visor/shared/git/git';
 import { createContext, use } from 'react';
 import { createStore, useStore } from 'zustand';
 
+import { createAttached } from '../attached/attached';
+import type { AttachedState } from '../attached/attached';
+import { createLineCursor } from '../review/line-cursor';
+import type { LineCursorState } from '../review/line-cursor';
+import { createAsides } from '../side-chat/asides';
+import type { AsideState } from '../side-chat/asides';
 import { createDrafts } from './drafts';
 import type { DraftState } from './drafts';
 
@@ -39,12 +46,13 @@ export type Overlay =
   | 'compare'
   | 'commit-menu'
   | 'commit-model'
-  | 'find-commit';
+  | 'find-commit'
+  | 'output'
+  | 'fork';
 
-export type Editing = {
-  what: 'part' | 'request' | 'focus' | 'title' | 'commit' | 'todo' | 'due';
-  id?: string;
-};
+export type Editing =
+  | { what: 'part' | 'request' | 'focus' | 'title' | 'commit' | 'todo' | 'due'; id?: string }
+  | { what: 'comment'; id: string; on: CodeComment };
 
 export type OpenDiff = {
   scope: string;
@@ -98,7 +106,12 @@ type ChatMoves = {
   toLatest: () => void;
 };
 
-export type ChatState = ChatValues & ChatMoves & DraftState;
+export type ChatState = ChatValues &
+  ChatMoves &
+  DraftState &
+  AttachedState &
+  AsideState &
+  LineCursorState;
 
 const CHAT_OPENED = {
   agent: undefined,
@@ -122,12 +135,14 @@ const createVim = (set: SetChat): Pick<ChatState, 'vim' | 'setMode' | 'setVim'> 
   setVim: (vim) => set(({ mode }) => ({ vim, mode: vim ? mode : 'insert' })),
 });
 
-const afterEditing = (before?: Editing): Partial<ChatValues> => {
+const afterEditing = ({ editing: before, diff }: ChatValues): Partial<ChatValues> => {
   switch (before?.what) {
     case 'commit':
       return { pane: 'details', overlay: undefined };
     case 'title':
       return { pane: 'composer', overlay: undefined };
+    case 'comment':
+      return { pane: diff ? 'transcript' : 'dock', overlay: undefined };
     case 'todo':
     case 'due':
       return { pane: 'composer', overlay: 'work', target: before.id };
@@ -137,26 +152,40 @@ const afterEditing = (before?: Editing): Partial<ChatValues> => {
 };
 
 const edited = (
-  { key, drafts, editing: before }: ChatState,
+  state: ChatState,
   editing: Editing | undefined,
   text: string,
 ): Partial<ChatState> => {
+  const { key, drafts, editing: before } = state;
   const at = draftKeyOf({ key, editing: editing ?? before });
   const commits = before?.what === 'commit';
 
   return {
     editing,
-    ...(editing ? { pane: 'composer', overlay: undefined } : afterEditing(before)),
+    ...(editing ? { pane: 'composer', overlay: undefined } : afterEditing(state)),
     mode: 'insert',
     drafts: { ...drafts, [at]: editing || commits ? drafts[at] || text : '' },
   };
 };
+
+const writing = ({ editing, diff }: ChatValues): Partial<ChatValues> => ({
+  pane: 'composer',
+  diff: editing && diff,
+});
+
+const fromTheEnd = ({ selected }: ChatValues): Partial<ChatValues> => ({
+  pane: 'transcript',
+  selected: { ...selected, transcript: undefined },
+});
 
 export const createChatStore = ({ key }: ChatStart) =>
   createStore<ChatState>()((set) => ({
     ...CHAT_OPENED,
     key,
     ...createDrafts(set),
+    ...createAttached(set),
+    ...createAsides(set),
+    ...createLineCursor(set),
     ...createVim(set),
     focused: false,
     latest: 0,
@@ -165,24 +194,19 @@ export const createChatStore = ({ key }: ChatStart) =>
       set({ ...CHAT_OPENED, key, ...(row ? { pane: 'dock', selected: { dock: row } } : {}) }),
     newChat: () => set({ ...CHAT_OPENED, key: undefined }),
     openAgent: (agent) =>
-      set(({ selected }) => ({
-        agent,
-        diff: undefined,
-        pane: 'transcript',
-        overlay: undefined,
-        selected: { ...selected, transcript: undefined },
-      })),
-    closeAgent: () =>
-      set(({ selected }) => ({
-        agent: undefined,
-        pane: 'transcript',
-        selected: { ...selected, transcript: undefined },
-      })),
+      set((state) => ({ ...fromTheEnd(state), agent, diff: undefined, overlay: undefined })),
+    closeAgent: () => set((state) => ({ ...fromTheEnd(state), agent: undefined })),
     openDock: () => set({ pane: 'dock', agent: undefined, diff: undefined }),
     edit: (editing, text = '') => set((state) => edited(state, editing, text)),
-    openDiff: (diff) => set({ diff, agent: undefined, pane: diff ? 'transcript' : 'details' }),
-    focus: (pane) => set(pane === 'composer' ? { pane, diff: undefined } : { pane }),
-    write: () => set({ pane: 'composer', mode: 'insert', diff: undefined }),
+    openDiff: (diff) =>
+      set({
+        diff,
+        lineCursor: undefined,
+        agent: undefined,
+        pane: diff ? 'transcript' : 'details',
+      }),
+    focus: (pane) => set(pane === 'composer' ? writing : { pane }),
+    write: () => set((state) => ({ ...writing(state), mode: 'insert' })),
     showTab: (tab) =>
       set(({ tab: before, selected }) => ({
         tab,

@@ -1,3 +1,4 @@
+import { PI_FORK_WORDS } from '@visor/shared/chats/pi-handoff';
 import type { PiFork, PiForkCommand, PiForkPreparation } from '@visor/shared/chats/pi-handoff';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { Copy, GitFork } from 'lucide-react';
@@ -24,10 +25,7 @@ export type PiForkPanelProps = {
 
 const PiForkIntro: FC = () => (
   <>
-    <p>
-      Copy the current conversation into the Pi CLI. The app keeps running, and changes do not sync
-      back.
-    </p>
+    <p>{PI_FORK_WORDS.intro}</p>
     <details className="pi-fork-details">
       <summary className="disclosure-summary">What’s copied</summary>
       <p>
@@ -63,7 +61,7 @@ type PiForkCommandSectionProps = Pick<PiForkPanelProps, 'copyStatus' | 'onCopy'>
 
 const PiForkCommandSection: FC<PiForkCommandSectionProps> = ({ command, copyStatus, onCopy }) => (
   <section className="pi-fork-command" aria-label="Resume in Pi">
-    <p>Run this on the computer hosting the app, with the Pi CLI installed.</p>
+    <p>{PI_FORK_WORDS.run}</p>
     <TextField isReadOnly value={command.command} className="pi-fork-command-field">
       <Label>Resume command</Label>
       <TextArea rows={4} />
@@ -76,13 +74,8 @@ const PiForkCommandSection: FC<PiForkCommandSectionProps> = ({ command, copyStat
     {copyStatus === 'manual' && (
       <p role="status">Clipboard unavailable. Select and copy the command above.</p>
     )}
-    <p className="pi-fork-help">
-      Pi opens a separate directory, not the task’s checkout. This is not a sandbox.
-    </p>
-    <p className="pi-fork-warning">
-      Before using the task’s checkout, stop the task in the app and verify its work and cleanup
-      have finished. Don’t let both sessions write there.
-    </p>
+    <p className="pi-fork-help">{PI_FORK_WORDS.separate}</p>
+    <p className="pi-fork-warning">{PI_FORK_WORDS.checkout}</p>
   </section>
 );
 
@@ -153,7 +146,7 @@ export const PiForkPanel: FC<PiForkPanelProps> = ({
     )}
     {canRefresh && (
       <div>
-        <p>The conversation changed. Refresh to copy its latest state.</p>
+        <p>{PI_FORK_WORDS.changed}</p>
         <Button className="button" onPress={onRefresh} isDisabled={busy}>
           Refresh conversation
         </Button>

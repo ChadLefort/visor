@@ -38,6 +38,20 @@ const useCommandTools = (key: string, wanted: boolean) => ({
   showThinking: useShowThinking(key),
 });
 
+const useDeliver = (draftKey: string) => {
+  const store = useChatStore();
+  const run = useRun();
+
+  return (
+    { take, giveBack }: Outgoing,
+    action: (taken: ReturnType<Outgoing['take']>) => Promise<unknown>,
+  ) =>
+    run(async () => {
+      await action(take());
+      store.getState().unstash(draftKey);
+    }, giveBack);
+};
+
 export const useSend = ({ snapshot, agent, actions, draftKey, tall, leave }: SendOptions) => {
   const renderer = useRenderer();
   const store = useChatStore();
@@ -47,6 +61,7 @@ export const useSend = ({ snapshot, agent, actions, draftKey, tall, leave }: Sen
   const tools = useCommandTools(snapshot.ticket.key, slashing);
 
   const box = useBoxCommands(draftKey);
+  const deliver = useDeliver(draftKey);
 
   const commandsFor = ({ take, giveBack }: Outgoing) =>
     agent
@@ -71,13 +86,9 @@ export const useSend = ({ snapshot, agent, actions, draftKey, tall, leave }: Sen
   const send = (text: string, files: FileMention[] = []) => {
     const letter = outgoing(store, draftKey, { text, files });
 
-    const deliver = (action: () => Promise<unknown>) =>
-      run(async () => {
-        await action();
-        store.getState().unstash(draftKey);
-      }, letter.giveBack);
-
-    if (agent) return deliver(() => actions.steer(agent.id, text, letter.take().requestId));
+    if (agent) {
+      return deliver(letter, ({ requestId }) => actions.steer(agent.id, text, requestId));
+    }
 
     const typed = parseCommand(commandsFor(letter), text);
 
@@ -85,13 +96,13 @@ export const useSend = ({ snapshot, agent, actions, draftKey, tall, leave }: Sen
 
     const command = shellCommand(text);
 
-    if (command) return deliver(() => actions.shell(command, letter.take().requestId));
+    if (command) return deliver(letter, ({ requestId }) => actions.shell(command, requestId));
 
-    deliver(() => {
-      const { images, requestId } = letter.take();
+    const message = outgoing(store, draftKey, { text, files, carries: true });
 
-      return actions.send(text, requestId, { fileMentions: files, images });
-    });
+    deliver(message, ({ content, images, requestId }) =>
+      actions.send(content, requestId, { fileMentions: files, images }),
+    );
   };
 
   return { commands: commandsFor(outgoing(store, draftKey, { text: '', files: [] })), send };

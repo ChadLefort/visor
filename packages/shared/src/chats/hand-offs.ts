@@ -37,6 +37,11 @@ export const HandOffSchema = z.object({
 
 export type HandOff = z.infer<typeof HandOffSchema>;
 
+export const startedOn = (continued?: boolean) => (continued ? 'Continued on' : 'Started on');
+
+export const couldNotStartOn = ({ continued, chat }: Pick<HandOff, 'continued' | 'chat'>) =>
+  continued ? `Couldn't carry on "${chat?.summary ?? ''}" on` : "Couldn't start on";
+
 export const HandOffRetrySchema = z.object({
   id: z.string().check(z.minLength(1), z.maxLength(200)),
   withoutModel: z.optional(z.literal(true)),

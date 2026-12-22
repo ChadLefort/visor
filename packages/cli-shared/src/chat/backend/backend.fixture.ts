@@ -109,7 +109,10 @@ export const fixtureBackend = (chosen: Record<string, unknown> = {}) => {
 
       if (refusal) return Response.json({ error: refusal }, { status: 409 });
 
-      const given = answers[`${pathname}${search}`] ?? answers[pathname] ?? { ok: true };
+      const given = answers[`${request.method} ${pathname}`] ??
+        answers[`${pathname}${search}`] ??
+        answers[pathname] ?? { ok: true };
+
       const answer = typeof given === 'function' ? await given() : given;
 
       if (answer instanceof Response) return answer;

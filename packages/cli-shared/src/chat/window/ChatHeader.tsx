@@ -15,6 +15,7 @@ import { useBrowse } from '../links/useBrowse';
 import { runRow } from '../runs/run-row';
 import { useOpenRun } from '../runs/useOpenRun';
 import { useChat } from '../screen/store';
+import { parentChat } from '../side-chat/parent-chat';
 
 const LABELS_FIT_AT = 96;
 
@@ -74,16 +75,34 @@ const StageStepper = ({ ticket, width }: { ticket: Ticket; width: number }) => {
   );
 };
 
-const Orchestrator = ({ of }: { of: NonNullable<Ticket['runOf']> }) => {
+type BackProps = { label: string; onPress: () => void };
+
+const Back = ({ label, onPress }: BackProps) => {
   const hex = useHex();
+
+  return (
+    <box flexShrink={1} onMouseUp={press(onPress)}>
+      <Line fg={hex.muted}>{`← ${label}`}</Line>
+    </box>
+  );
+};
+
+const Orchestrator = ({ of }: { of: NonNullable<Ticket['runOf']> }) => {
   const openRun = useOpenRun();
   const run = useChat((state) => state.key ?? '');
 
   return (
-    <box flexShrink={1} onMouseUp={press(() => openRun(of, runRow(run)))}>
-      <Line fg={hex.muted}>{`← ${of.summary}${onInstance(of.instance)}`}</Line>
-    </box>
+    <Back
+      label={`${of.summary}${onInstance(of.instance)}`}
+      onPress={() => openRun(of, runRow(run))}
+    />
   );
+};
+
+const SideChatOf = () => {
+  const parent = parentChat(useChat((state) => state));
+
+  return parent && <Back label={`Side chat of ${parent.summary}`} onPress={parent.open} />;
 };
 
 export const ChatHeader = ({ ticket, width }: { ticket: Ticket; width: number }) => {
@@ -97,6 +116,7 @@ export const ChatHeader = ({ ticket, width }: { ticket: Ticket; width: number })
       <box flexDirection="row" justifyContent="space-between" gap={2}>
         <box flexDirection="row" gap={2} flexShrink={1}>
           {ticket.runOf && <Orchestrator of={ticket.runOf} />}
+          <SideChatOf />
           <Line fg={hex.text} attributes={TextAttributes.BOLD}>
             {ticket.summary}
           </Line>

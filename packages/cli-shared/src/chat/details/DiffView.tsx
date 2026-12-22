@@ -5,30 +5,29 @@ import { press } from '@visor/cli-shared/components/press';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { DEFAULT_SCOPE } from '@visor/shared/git/diff-scopes';
 import { useRef, useState } from 'react';
-import type { RefObject } from 'react';
 
 import { CommitAbout } from '../history/CommitAbout';
 import { keyName } from '../keys/key-name';
 import { usePaneKeys } from '../keys/keys';
+import { ReviewedPatch } from '../review/ReviewedPatch';
+import { useReview } from '../review/useReview';
 import { useChat } from '../screen/store';
 import type { OpenDiff } from '../screen/store';
-import { Patch } from '../transcript/ToolBody';
-import { scrollKeys } from '../window/scroll-keys';
 import { scrollbar } from '../window/scrollbar';
 import { FileStats } from './FileStats';
 import type { PatchFile } from './patch-files';
 import { BINARY_NOTE, useCommitFiles, useFilePatch, useWorkspaceDiff } from './workspace-diff';
 
 type DiffKeysOptions = {
-  box: RefObject<ScrollBoxRenderable | null>;
+  moves: Record<string, () => void>;
   step: (by: number) => void;
   close: () => void;
   hunks?: () => void;
 };
 
-const useDiffKeys = ({ box, step, close, hunks }: DiffKeysOptions) => {
+const useDiffKeys = ({ moves, step, close, hunks }: DiffKeysOptions) => {
   const keys: Record<string, () => void> = {
-    ...scrollKeys(box),
+    ...moves,
     J: () => step(1),
     L: () => step(1),
     K: () => step(-1),
@@ -53,9 +52,17 @@ type DiffTitleProps = {
   at: number;
   count: number;
   onClose: () => void;
+  onComment?: () => void;
 };
 
-export const DiffTitle = ({ name = 'Changes', file, at, count, onClose }: DiffTitleProps) => {
+export const DiffTitle = ({
+  name = 'Changes',
+  file,
+  at,
+  count,
+  onClose,
+  onComment,
+}: DiffTitleProps) => {
   const hex = useHex();
 
   return (
@@ -73,6 +80,12 @@ export const DiffTitle = ({ name = 'Changes', file, at, count, onClose }: DiffTi
         {name}
       </Line>
       <box flexDirection="row" gap={2} flexShrink={0}>
+        {onComment && (
+          <text fg={hex.muted} onMouseUp={press(onComment)}>
+            <span fg={hex.blue}>r</span>
+            {' Comment'}
+          </text>
+        )}
         {file && <FileStats file={file} />}
         {at >= 0 && count > 1 && <text fg={hex.muted}>{`${at + 1} of ${count}`}</text>}
       </box>
@@ -129,8 +142,9 @@ export const DiffView = (props: DiffViewProps) => {
   const box = useRef<ScrollBoxRenderable>(null);
   const openDiff = useChat((state) => state.openDiff);
   const { files, at, file, name, patch, note, show } = useDiffFiles(props);
-  const { chat, diff } = props;
-  const { scope } = diff;
+  const { chat, diff: opened } = props;
+  const { scope, commit } = opened;
+  const { diff, cursor, keys, comment } = useReview({ chat, scope, path: file?.path, patch, box });
 
   const step = (by: number) => {
     const next = files[at + by];
@@ -145,11 +159,18 @@ export const DiffView = (props: DiffViewProps) => {
 
   const hunks = () => name && openDiff({ scope, path: name, side: 'unstaged' });
 
-  useDiffKeys({ box, step, close, hunks: scope === DEFAULT_SCOPE ? hunks : undefined });
+  useDiffKeys({
+    moves: keys,
+    step,
+    close: () => {
+      if (!cursor.letGo()) close();
+    },
+    hunks: scope === DEFAULT_SCOPE ? hunks : undefined,
+  });
 
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1}>
-      <DiffTitle name={name} file={file} at={at} count={files.length} onClose={close} />
+      <DiffTitle {...{ name, file, at }} count={files.length} onClose={close} onComment={comment} />
       <scrollbox
         ref={box}
         flexGrow={1}
@@ -162,8 +183,10 @@ export const DiffView = (props: DiffViewProps) => {
             {note}
           </text>
         )}
-        {diff.commit && at === 0 && <CommitAbout chat={chat} id={diff.commit} />}
-        {file && patch !== undefined && <Patch patch={patch} path={file.path} />}
+        {commit && at === 0 && <CommitAbout chat={chat} id={commit} />}
+        {file && patch !== undefined && (
+          <ReviewedPatch path={file.path} {...{ patch, diff, cursor }} />
+        )}
       </scrollbox>
     </box>
   );

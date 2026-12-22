@@ -130,6 +130,9 @@ export const conversationActions = (backend: ChatBackend, key: string) => {
     todo: (subject: string) => post('todos', { subject }),
     settings: (settings: AgentSettings) => post('settings', settings),
     permission: (id: string, optionId?: string) => post('permission', { id, optionId }),
+    dismissReplies: (offer: string) => post('replies/dismiss', { offer }),
+    retryHandOff: (id: string, withoutModel?: true) =>
+      post('hand-offs/retry', { id, withoutModel }),
     sendNow: (id: string) => post('send-now', { id }),
     sendAllNow: (ids: string[]) => post('send-all-now', { ids }),
     saveSplit: (lines: SplitLine[]) => post('split', { lines }),

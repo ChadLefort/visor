@@ -29,6 +29,17 @@ export const WorkflowNoteSchema = z.object({
   outcome: z.enum(WORKFLOW_OUTCOMES),
 });
 
+type NoteWords = { before?: string; named: boolean; after?: string };
+
+const NOW_FOLLOWS: NoteWords = { before: 'Now follows ', named: true };
+
+export const WORKFLOW_NOTE_WORDS: Record<(typeof WORKFLOW_OUTCOMES)[number], NoteWords> = {
+  switched: NOW_FOLLOWS,
+  started: NOW_FOLLOWS,
+  'needs-project': { named: true, after: ' needs a project here' },
+  kept: { before: 'Its workflow can no longer change', named: false },
+};
+
 export const SendOutcomeSchema = z.object({
   ids: z.array(z.string()),
   switched: z.optional(ModelChoiceSchema),

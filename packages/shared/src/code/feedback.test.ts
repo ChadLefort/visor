@@ -1,9 +1,10 @@
 import { expect, test } from 'bun:test';
 
-import { hideCommentIds } from '@visor/shared/code/comment-ids';
-import type { CodeComment } from '@visor/shared/code/comments';
+import { hideCommentIds } from './comment-ids';
+import type { CodeComment } from './comments';
+import { assertFitsMessage, feedbackWriter } from './feedback';
 
-import { assertFitsMessage, feedbackMessage } from './feedback';
+const { feedbackMessage } = feedbackWriter(() => 'typescript');
 
 const COMMENT: CodeComment = {
   id: 'diff',

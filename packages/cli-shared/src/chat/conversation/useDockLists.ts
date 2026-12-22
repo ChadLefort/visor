@@ -1,6 +1,7 @@
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 
 import { useAgentList } from '../agents/useAgentList';
+import { useAttachedList } from '../attached/useAttachedList';
 import type { ConversationActions } from '../backend/actions';
 import type { CouncilDraft } from '../council/useCouncil';
 import { useCouncilCard } from '../council/useCouncilCard';
@@ -42,6 +43,7 @@ export const useDockLists = ({
     useCouncilPanel({ run, agents, colorOf: council.colorOf, actions }),
     useAgentList(view.agents, width),
     useQueueList(key, snapshot.pending, actions, width),
+    useAttachedList(key),
   ];
 
   return lists.filter((list) => list !== undefined);

@@ -1,5 +1,5 @@
-import { snippetLocation } from '@visor/editor/comments/review';
 import { removeSnippets, usePendingSnippets } from '@visor/editor/comments/snippets';
+import { snippetLocation } from '@visor/shared/code/review';
 import { IconButton } from '@visor/ui/controls/controls';
 import { MessageSquareText, TextSelect, X } from 'lucide-react';
 import type { FC } from 'react';

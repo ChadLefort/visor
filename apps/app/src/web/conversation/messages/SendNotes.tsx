@@ -1,5 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { couldNotStartOn } from '@visor/shared/chats/hand-offs';
 import type { HandOff } from '@visor/shared/chats/hand-offs';
+import { WORKFLOW_NOTE_WORDS } from '@visor/shared/chats/transcript';
 import type { SendOutcome } from '@visor/shared/chats/transcript';
 import type { ModelChoice } from '@visor/shared/models/model-options';
 import { call } from '@visor/ui/api';
@@ -48,15 +50,15 @@ export const SwitchNote: FC<SwitchNoteProps> = ({
 type WorkflowNoteProps = { workflow: NonNullable<SendOutcome['workflow']> };
 
 export const WorkflowNote: FC<WorkflowNoteProps> = ({ workflow: { id, name, outcome } }) => {
-  const chip = <InlineMention mention={{ kind: 'workflow', workflow: { id, name } }} />;
+  const { before, named, after } = WORKFLOW_NOTE_WORDS[outcome];
 
-  if (outcome === 'kept') return <p className="switch-note">Its workflow can no longer change</p>;
-
-  if (outcome === 'needs-project') {
-    return <p className="switch-note">{chip} needs a project here</p>;
-  }
-
-  return <p className="switch-note">Now follows {chip}</p>;
+  return (
+    <p className="switch-note">
+      {before}
+      {named && <InlineMention mention={{ kind: 'workflow', workflow: { id, name } }} />}
+      {after}
+    </p>
+  );
 };
 
 const useRetryHandOff = (key: string) => {
@@ -84,9 +86,7 @@ const FailedHandOff: FC<FailedHandOffProps> = ({ ticketKey, handOff }) => {
       <AlertCircle size={17} aria-hidden="true" />
       <div>
         <p>
-          {handOff.continued
-            ? `Couldn't carry on "${handOff.chat?.summary ?? ''}" on`
-            : "Couldn't start on"}{' '}
+          {couldNotStartOn(handOff)}{' '}
           <InstanceBadge name={instance.name} color={member?.color} icon={member?.icon} />{' '}
           {instance.name}: {handOff.error}
         </p>

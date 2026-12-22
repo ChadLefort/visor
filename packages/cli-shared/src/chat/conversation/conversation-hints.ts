@@ -2,7 +2,8 @@ import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import { DEFAULT_SCOPE } from '@visor/shared/git/diff-scopes';
 
 import { imageHint } from '../images/image-hint';
-import type { ChatState } from '../screen/store';
+import type { ChatState, OpenDiff } from '../screen/store';
+import { parentChat } from '../side-chat/parent-chat';
 import { rowMenuHint } from '../sidebar/row-menu-hint';
 import type { Hint } from '../window/Hints';
 import { stashHint } from '../window/stash-hint';
@@ -35,20 +36,24 @@ const leaveToWrite = ({ closeAgent, write }: ChatState): Hint => ({
   },
 });
 
+const diffHints = (state: ChatState, { scope, side }: OpenDiff): Hint[] => [
+  { key: 'q', label: 'Back', run: () => state.openDiff(undefined) },
+  { key: 'j/k', label: 'Move' },
+  ...(side
+    ? []
+    : [
+        { key: 'v', label: 'Pick lines' },
+        { key: 'r', label: 'Comment' },
+      ]),
+  { key: 'J/K', label: 'Other files' },
+  ...(scope === DEFAULT_SCOPE && !side ? [{ key: 'S', label: 'Hunks' }] : []),
+  leaderHint(state),
+];
+
 type TranscriptHintsOptions = Pick<HintOptions, 'state' | 'agent' | 'tips'>;
 
 const transcriptHints = ({ state, agent, tips }: TranscriptHintsOptions): Hint[] => {
-  if (state.diff) {
-    return [
-      { key: 'q', label: 'Back', run: () => state.openDiff(undefined) },
-      { key: 'j/k', label: 'Scroll' },
-      { key: 'J/K', label: 'Other files' },
-      ...(state.diff.scope === DEFAULT_SCOPE && !state.diff.side
-        ? [{ key: 'S', label: 'Hunks' }]
-        : []),
-      leaderHint(state),
-    ];
-  }
+  if (state.diff) return diffHints(state, state.diff);
 
   return [
     ...(agent
@@ -112,6 +117,12 @@ const composerHints = (state: ChatState, asking: boolean): Hint[] => {
   ];
 };
 
+const sideChatHint = (state: ChatState): Hint[] => {
+  const parent = parentChat(state);
+
+  return parent ? [{ key: 'ctrl+b', label: 'Back to the chat', run: parent.open }] : [];
+};
+
 type PaneHintsOptions = Pick<HintOptions, 'state' | 'asking' | 'agent' | 'editor' | 'tips'>;
 
 const paneHints = ({ state, asking, agent, editor, tips }: PaneHintsOptions): Hint[] => {
@@ -151,5 +162,9 @@ export const conversationHints = (options: HintOptions): Hint[] => {
 
   const hints = paneHints(options);
 
-  return stop && !agent ? [{ key: 'ctrl+c', label: 'Stop', run: stop }, ...hints] : hints;
+  return [
+    ...(stop && !agent ? [{ key: 'ctrl+c', label: 'Stop', run: stop }] : []),
+    ...(agent ? [] : sideChatHint(state)),
+    ...hints,
+  ];
 };

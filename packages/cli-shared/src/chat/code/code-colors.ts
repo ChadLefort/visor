@@ -1,4 +1,4 @@
-import { TreeSitterClient } from '@opentui/core';
+import { pathToFiletype, TreeSitterClient } from '@opentui/core';
 import type { SyntaxStyle } from '@opentui/core';
 import type { SyntaxTheme } from '@visor/shared/appearance/themes';
 import { CodeHighlightSchema, MAX_HIGHLIGHT_LENGTH } from '@visor/shared/code/highlight';
@@ -13,6 +13,10 @@ const FENCE_LANGUAGES: Record<string, string> = {
   typescriptreact: 'tsx',
   javascriptreact: 'jsx',
 };
+
+const languageName = (filetype: string) => FENCE_LANGUAGES[filetype] ?? filetype;
+
+export const fileLanguage = (path: string) => languageName(pathToFiletype(path) ?? 'text');
 
 export type CodeSpan = {
   start: number;
@@ -59,7 +63,7 @@ export const readCodeSpans = async (
 
   const highlight = await chats.post(
     editorApiPath('highlight'),
-    { text, [kind]: FENCE_LANGUAGES[name] ?? name, theme },
+    { text, [kind]: languageName(name), theme },
     CodeHighlightSchema,
   );
 

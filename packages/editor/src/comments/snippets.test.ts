@@ -1,6 +1,8 @@
 import { afterEach, expect, test } from 'bun:test';
 
-import { snippetLocation, snippetMessage } from './review';
+import { snippetLocation } from '@visor/shared/code/review';
+
+import { snippetMessage } from './feedback';
 import {
   addSnippet,
   dismissSent,

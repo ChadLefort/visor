@@ -1,3 +1,4 @@
+import { withComment } from '@visor/shared/code/comments';
 import type { CodeComment } from '@visor/shared/code/comments';
 import { latest } from '@visor/ui/state/persisted';
 import { useStore } from 'zustand';
@@ -42,9 +43,7 @@ export const useReviewDraft = (ticketKey: string) => {
       changeDraft(ticketKey, (current) => ({
         ...current,
         ...(head && !current.head ? { head } : {}),
-        comments: current.comments.some((item) => item.id === comment.id)
-          ? current.comments.map((item) => (item.id === comment.id ? comment : item))
-          : [...current.comments, comment],
+        comments: withComment(current.comments, comment),
       })),
     remove: (id: string) =>
       changeDraft(ticketKey, (current) => ({

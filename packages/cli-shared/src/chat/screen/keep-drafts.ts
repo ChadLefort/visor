@@ -5,9 +5,11 @@ import { sharedStatePath } from '@visor/cli-shared/cli/state';
 import { FileMentionSchema } from '@visor/shared/code/file-mentions';
 import * as z from 'zod/mini';
 
+import { AttachedSchema } from '../attached/attached';
 import { DraftImageSchema } from '../images/draft-image';
+import { ParentChatSchema } from '../side-chat/asides';
 import type { Drafts } from './drafts';
-import type { ChatStore } from './store';
+import type { ChatState, ChatStore } from './store';
 
 const FOLDER = 'chat-drafts';
 const FILE = /^(\d+|left)\.[\w-]+\.json$/;
@@ -33,24 +35,36 @@ const readable = <Value>(schema: z.core.$ZodType<Value>) =>
 const texts = readable(z.string());
 const images = readable(z.array(DraftImageSchema));
 
-const DraftsSchema = z.object({
+const KeptSchema = z.object({
   drafts: texts,
   stashes: texts,
   files: readable(z.array(FileMentionSchema)),
   images,
   stashedImages: images,
+  attached: readable(AttachedSchema),
+  asides: readable(ParentChatSchema),
 });
+
+type Kept = Drafts & Pick<ChatState, 'attached' | 'asides'>;
 
 const filled = <Value extends { length: number }>(values: Record<string, Value>) =>
   Object.fromEntries(Object.entries(values).filter(([, value]) => value.length));
 
-const written = ({ drafts, stashes, files, images: attached, stashedImages }: Drafts): Drafts => ({
-  drafts: filled(drafts),
-  stashes: filled(stashes),
-  files: Object.fromEntries(Object.entries(files).filter(([key]) => drafts[key] || stashes[key])),
-  images: filled(attached),
-  stashedImages: filled(stashedImages),
-});
+const written = (state: Kept): Kept => {
+  const { drafts, stashes, files, attached, asides } = state;
+
+  return {
+    drafts: filled(drafts),
+    stashes: filled(stashes),
+    files: Object.fromEntries(Object.entries(files).filter(([key]) => drafts[key] || stashes[key])),
+    images: filled(state.images),
+    stashedImages: filled(state.stashedImages),
+    attached: Object.fromEntries(
+      Object.entries(attached).filter(([, { quote, comments }]) => quote || comments.length),
+    ),
+    asides,
+  };
+};
 
 const isRunning = (pid: number) => {
   try {
@@ -65,13 +79,13 @@ const claim = (folder: string, name: string) => {
   const path = join(folder, `${process.pid}.${crypto.randomUUID()}.json`);
 
   try {
-    const { data } = z.safeParse(DraftsSchema, JSON.parse(readFileSync(from, 'utf8')));
+    const { data } = z.safeParse(KeptSchema, JSON.parse(readFileSync(from, 'utf8')));
 
     if (!data) return [];
 
     renameSync(from, path);
 
-    return [{ path, drafts: data }];
+    return [{ path, kept: data }];
   } catch {
     return [];
   }
@@ -93,7 +107,7 @@ const draftFile = (folder: string) => {
   const path = join(folder, `${process.pid}.${id}.json`);
 
   return {
-    save: (state: Drafts) => {
+    save: (state: Kept) => {
       const kept = written(state);
 
       if (!Object.values(kept).some((values) => Object.keys(values).length)) {
@@ -117,19 +131,27 @@ const takeOver = (store: ChatStore, folder: string, file: ReturnType<typeof draf
 
   const found = leftBehind(folder);
 
-  for (const { drafts } of found) store.getState().restoreDrafts(drafts);
+  const { restoreDrafts, restoreAttached, restoreAsides } = store.getState();
+
+  for (const { kept } of found) {
+    restoreDrafts(kept);
+    restoreAttached(kept.attached);
+    restoreAsides(kept.asides);
+  }
 
   file.save(store.getState());
 
   for (const { path } of found) rmSync(path, { force: true });
 };
 
-const sameDrafts = (one: Drafts, two: Drafts) =>
+const sameDrafts = (one: Kept, two: Kept) =>
   one.drafts === two.drafts &&
   one.stashes === two.stashes &&
   one.files === two.files &&
   one.images === two.images &&
-  one.stashedImages === two.stashedImages;
+  one.stashedImages === two.stashedImages &&
+  one.attached === two.attached &&
+  one.asides === two.asides;
 
 export const keepDrafts = (store: ChatStore, onTrouble: (error: unknown) => void) => {
   const folder = sharedStatePath(FOLDER);

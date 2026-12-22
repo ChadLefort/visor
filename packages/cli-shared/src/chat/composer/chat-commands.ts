@@ -1,5 +1,5 @@
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
-import { isChat, stageNameOf } from '@visor/shared/chats/ticket';
+import { hasRepository, isChat, stageNameOf } from '@visor/shared/chats/ticket';
 import { conversationDirectory } from '@visor/shared/code/file-mentions';
 import { progressCommand } from '@visor/shared/composer/progress-command';
 import {
@@ -24,7 +24,10 @@ import { jiraPage, pullPage } from '../links/pages';
 import type { ExternalLinks } from '../links/useWorkState';
 import type { Outgoing } from '../screen/outgoing';
 import type { ChatStore } from '../screen/store';
+import { enterSideChat } from '../side-chat/enter-side-chat';
 import type { Skill } from '../suggestions/useSkills';
+
+const SIDE_CHAT_READY = 'Your side chat started. Press Ctrl-P to find it in your chats.';
 
 type ChatCommandOptions = {
   snapshot: ConversationSnapshot;
@@ -146,16 +149,20 @@ const modelCommands = ({
   ];
 };
 
-const asideCommand = ({ snapshot, actions, store, run, take }: ChatCommandOptions) => ({
+const asideCommand = ({ snapshot, actions, store, run, say, take }: ChatCommandOptions) => ({
   name: 'btw',
   ...SLASH_COMMANDS.btw,
   run: (question: string) => {
+    const { key: parent, summary, repository } = snapshot.ticket;
+
     if (!question) return;
 
     run(async () => {
-      const { key } = await actions.aside(question, snapshot.ticket.repository, take().images);
+      const { key } = await actions.aside(question, repository, take().images);
 
-      store.getState().openChat(key);
+      store.getState().aside(key, { key: parent, summary });
+
+      if (!enterSideChat(store, key, parent)) say(SIDE_CHAT_READY);
     });
   },
 });
@@ -196,6 +203,15 @@ const openCommands = (options: ChatCommandOptions): SlashCommand[] => {
     ...(jira ? [{ name: 'jira', ...SLASH_COMMANDS.jira, run: () => browse(jiraPage(jira)) }] : []),
     { name: 'resume', ...SLASH_COMMANDS.resume, run: () => store.getState().open('palette') },
     sectionsCommand(options),
+    ...(hasRepository(snapshot.ticket)
+      ? [
+          {
+            name: 'fork',
+            description: 'Fork this conversation to Pi',
+            run: () => store.getState().open('fork'),
+          },
+        ]
+      : []),
   ];
 };
 

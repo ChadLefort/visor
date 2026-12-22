@@ -1,4 +1,5 @@
-import { hasStages, stageNameOf } from '@visor/shared/chats/ticket';
+import { blockerOf, failureOf, showsStageActivity } from '@visor/shared/chats/stage-activity';
+import { stageNameOf } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { toast } from '@visor/ui/toasts/toast';
 import { CircleDot, CirclePause, MessageCircleQuestion, Play, TriangleAlert } from 'lucide-react';
@@ -14,8 +15,6 @@ const activityLabel = (ticket: Ticket) => {
   switch (ticket.status) {
     case 'approval':
       return `${stage} is ready to start`;
-    case 'blocked':
-      return `${stage} is blocked`;
     case 'waiting':
       return 'Visor is waiting for your reply';
     case 'stopped':
@@ -43,7 +42,10 @@ type StageActivityProps = { ticket: Ticket };
 export const StageActivity: React.FC<StageActivityProps> = ({ ticket }) => {
   const action = useTicketAction(ticket.key);
 
-  const failure = ticket.failure && (
+  const failed = failureOf(ticket);
+  const blocked = blockerOf(ticket);
+
+  const failure = failed && (
     <section
       className="stage-activity"
       aria-label="Response failure"
@@ -52,14 +54,14 @@ export const StageActivity: React.FC<StageActivityProps> = ({ ticket }) => {
     >
       <div className="stage-activity-label" role="alert">
         <TriangleAlert size={16} />
-        <span>Visor's last response failed</span>
+        <span>{failed.title}</span>
       </div>
-      <p className="stage-activity-error">{ticket.failure.message}</p>
-      <p className="stage-activity-detail">Send a message to try again.</p>
+      <p className="stage-activity-error">{failed.message}</p>
+      <p className="stage-activity-detail">{failed.advice}</p>
     </section>
   );
 
-  if (ticket.status === 'completed' || !hasStages(ticket)) return failure ?? null;
+  if (!showsStageActivity(ticket)) return failure ?? null;
 
   // A failed response isn't working or waiting on a reply, but an approval or blocker still is.
   if (failure && (ticket.status === 'running' || ticket.status === 'waiting')) return failure;
@@ -76,7 +78,7 @@ export const StageActivity: React.FC<StageActivityProps> = ({ ticket }) => {
         <div className="stage-activity-row">
           <div className="stage-activity-label" role="status">
             <ActivityIcon ticket={ticket} size={16} />
-            <span>{activityLabel(ticket)}</span>
+            <span>{blocked?.title ?? activityLabel(ticket)}</span>
           </div>
           {ticket.status === 'approval' && (
             <Button
@@ -97,10 +99,10 @@ export const StageActivity: React.FC<StageActivityProps> = ({ ticket }) => {
             </Button>
           )}
         </div>
-        {ticket.status === 'blocked' && ticket.blocker && (
+        {blocked?.message && (
           <>
-            <p className="stage-activity-error">{ticket.blocker}</p>
-            <p className="stage-activity-detail">Reply below and Visor continues this stage.</p>
+            <p className="stage-activity-error">{blocked.message}</p>
+            <p className="stage-activity-detail">{blocked.advice}</p>
           </>
         )}
       </section>

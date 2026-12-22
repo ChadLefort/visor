@@ -19,6 +19,11 @@ export type CodeComment = z.infer<typeof CodeCommentSchema>;
 
 export const MAX_REVIEW_TEXT = 4000;
 
+export const withComment = (comments: readonly CodeComment[], comment: CodeComment) =>
+  comments.some(({ id }) => id === comment.id)
+    ? comments.map((item) => (item.id === comment.id ? comment : item))
+    : [...comments, comment];
+
 export const commentLine = ({ first, whole }: { first: number; whole?: true | undefined }) =>
   whole ? 0 : first;
 

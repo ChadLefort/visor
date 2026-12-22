@@ -1,4 +1,5 @@
 import type { EditorView } from '@codemirror/view';
+import { pathAndLines } from '@visor/shared/code/review';
 import type { Command } from '@visor/ui/commands/registry';
 import type { ContextMenuItem, ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';
 import { clipboardItems } from '@visor/ui/context-menu/fallback';
@@ -32,7 +33,6 @@ import {
   commentOnFile,
   commentOnSelection,
 } from '../comments/file-comments';
-import { pathAndLines } from '../comments/review';
 import { gitMenuCommands } from '../git/commands';
 import {
   codeActionsHere,

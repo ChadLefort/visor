@@ -9,6 +9,17 @@ import { openChat } from './chat-driver.fixture';
 
 const FOLDER = sharedStatePath('chat-drafts');
 
+const kept = (draft: string) =>
+  JSON.stringify({
+    drafts: { 'chat-1': draft },
+    stashes: {},
+    files: {},
+    images: {},
+    stashedImages: {},
+    attached: {},
+    asides: {},
+  });
+
 let chats: Awaited<ReturnType<typeof openChat>>[] = [];
 
 afterEach(async () => {
@@ -63,16 +74,7 @@ test('leaves the drafts of a terminal that is still open alone', async () => {
   const parent = join(FOLDER, `${process.ppid}.other.json`);
   const first = await open();
 
-  await writeFile(
-    parent,
-    JSON.stringify({
-      drafts: { 'chat-1': 'From the other terminal' },
-      stashes: {},
-      files: {},
-      images: {},
-      stashedImages: {},
-    }),
-  );
+  await writeFile(parent, kept('From the other terminal'));
   await first.type('From this one');
   await first.sees('From this one');
   await first.leave();
@@ -98,22 +100,15 @@ test('takes over what other terminals left, entry by entry, and leaves a broken 
     JSON.stringify({
       drafts: { 'chat-1': 'Still readable', 'chat-2': 7 },
       images: { 'chat-1': [{ id: 'x', image: { mimeType: 'image/avif', data: 'AA==' } }] },
+      attached: { 'chat-1': { quote: 'Still quoted', comments: [] }, 'chat-2': { comments: 7 } },
     }),
   );
-  await writeFile(
-    join(FOLDER, `${gone.pid}.dead.json`),
-    JSON.stringify({
-      drafts: { 'chat-1': 'Before the crash' },
-      stashes: {},
-      files: {},
-      images: {},
-      stashedImages: {},
-    }),
-  );
+  await writeFile(join(FOLDER, `${gone.pid}.dead.json`), kept('Before the crash'));
 
   const second = await open();
 
   await second.sees('Before the crash');
   await second.sees('Still readable');
+  await second.sees('Still quoted');
   expect(await readdir(FOLDER)).toContain('left.broken.json');
 });

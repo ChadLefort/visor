@@ -15,6 +15,7 @@ import { usePaneKeys } from '../keys/keys';
 import { imagesWith } from '../screen/drafts';
 import { useChat, useChatStore } from '../screen/store';
 import type { SuggestionSources } from '../suggestions/suggestions';
+import type { Offer } from '../suggestions/useOffer';
 import { useSuggestMenu } from '../suggestions/useSuggestMenu';
 import { cursorIndex, formatDraft, placeDraft } from './draft-edits';
 import type { DraftEdit } from './draft-edits';
@@ -28,7 +29,7 @@ type ComposerKeysOptions = {
   text: string;
   cursor: number;
   sources: SuggestionSources;
-  replies?: readonly string[];
+  offer?: Offer;
   blank?: boolean;
   takesImages?: boolean;
   onSend: (text: string, files: FileMention[]) => boolean | void;
@@ -64,6 +65,24 @@ const useNormalKeys = ({ box, place, send, onLeave, onUp }: NormalKeysOptions) =
     } else if (box.current) {
       vim(key, box.current, { insert: () => setMode('insert'), leave: onUp });
     }
+
+    return true;
+  };
+};
+
+type ReplyKeysOptions = Pick<ComposerKeysOptions, 'draftKey' | 'offer'>;
+
+const useReplyKeys = ({ draftKey, offer }: ReplyKeysOptions, place: (next: DraftEdit) => void) => {
+  const store = useChatStore();
+
+  return (key: string, typed: string) => {
+    if (key === 'alt+s') store.getState().stash(draftKey);
+    else if (key === 'ctrl+x' && offer) offer.dismiss();
+    else if (key === 'tab' && offer) {
+      const reply = nextReply(offer.replies, typed);
+
+      place({ content: reply, cursor: reply.length });
+    } else return false;
 
     return true;
   };
@@ -154,7 +173,7 @@ const useSendDraft = (
 };
 
 export const useComposerKeys = (options: ComposerKeysOptions) => {
-  const { box, draftKey, text, cursor, sources, replies, onLeave, onUp } = options;
+  const { box, draftKey, text, cursor, sources, onLeave, onUp } = options;
   const store = useChatStore();
 
   const place = (next: DraftEdit) => {
@@ -164,6 +183,7 @@ export const useComposerKeys = (options: ComposerKeysOptions) => {
   };
 
   const send = useSendDraft(options, place);
+  const replyKey = useReplyKeys(options, place);
   const imageKey = useImageKeys(options);
   const typing = useChat((state) => state.mode === 'insert');
   const menu = useSuggestMenu({ draftKey, text, cursor, typing, sources, place });
@@ -177,19 +197,7 @@ export const useComposerKeys = (options: ComposerKeysOptions) => {
 
     if (typed === text && menu.onKey(key)) return true;
 
-    if (key === 'alt+s') {
-      store.getState().stash(draftKey);
-
-      return true;
-    }
-
-    if (key === 'tab' && replies?.length) {
-      const reply = nextReply(replies, typed);
-
-      place({ content: reply, cursor: reply.length });
-
-      return true;
-    }
+    if (replyKey(key, typed)) return true;
 
     if (imageKey(key)) return true;
 

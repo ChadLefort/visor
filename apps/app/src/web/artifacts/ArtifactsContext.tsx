@@ -1,4 +1,4 @@
-import { ARTIFACT_KIND_LABELS } from '@visor/shared/chats/artifacts';
+import { artifactNote } from '@visor/shared/chats/artifacts';
 import type { ArtifactSummary } from '@visor/shared/chats/artifacts';
 import type * as React from 'react';
 import { createContext, use, useState } from 'react';
@@ -55,10 +55,7 @@ export const ArtifactCard: React.FC<{ id: string; title: string; version?: numbe
       </span>
       <span className="artifact-card-text">
         <strong>{title}</strong>
-        <span>
-          {summary ? ARTIFACT_KIND_LABELS[kind] : 'Deleted'}
-          {summary && version && version > 1 ? ` · version ${version}` : ''}
-        </span>
+        <span>{summary ? artifactNote(kind, version) : 'Deleted'}</span>
       </span>
     </Button>
   );

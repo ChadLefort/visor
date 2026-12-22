@@ -4,12 +4,12 @@ import type { CodeViewDiffItem, CodeViewHandle, CodeViewReactOptions } from '@pi
 import { DiffWorkerPool } from '@visor/editor/code-view/DiffWorkerPool';
 import { markCodePreview, METRICS } from '@visor/editor/code-view/pierre';
 import { TreeResize } from '@visor/editor/code-view/TreeResize';
-import { commentLocation } from '@visor/editor/comments/review';
 import { OpenInEditor } from '@visor/editor/open-in/OpenInEditor';
 import { cssVars } from '@visor/shared/appearance/css-vars';
 import { navigationWidthFor, treeWidthOf } from '@visor/shared/appearance/sidebar-widths';
 import { commentEndLine } from '@visor/shared/code/comments';
 import type { CodeComment } from '@visor/shared/code/comments';
+import { commentLocation, commentRange, REVIEW_RANGE_ERROR } from '@visor/shared/code/review';
 import type { DiffScope } from '@visor/shared/git/diff-scopes';
 import { fnv1a } from '@visor/shared/hashing/fnv1a';
 import { useCommands } from '@visor/ui/commands/registry';
@@ -59,7 +59,7 @@ import { readViewed, saveViewed } from '~/web/shared/review/store';
 
 import { ChangedFileTree } from './ChangedFileTree';
 import { FileTreeDrawer } from './FileTreeDrawer';
-import { commentRange, excerptFor, MAX_REVIEW_LINES } from './review';
+import { excerptFor } from './review';
 import { ToolbarEnd } from './toolbar-end';
 import { fileFingerprint, isTestFile } from './viewed-files';
 
@@ -752,7 +752,7 @@ const useLineComments = (
     setSelection(null);
 
     if (!lines || excerpt === undefined) {
-      setRangeError(`Choose up to ${MAX_REVIEW_LINES} changed lines on one side of the diff.`);
+      setRangeError(REVIEW_RANGE_ERROR);
 
       return;
     }

@@ -5,7 +5,8 @@ import { useState } from 'react';
 
 import type { ConversationActions } from '../backend/actions';
 import { QuestionPicker } from '../composer/QuestionPicker';
-import { answerKey, hasDraft } from '../screen/drafts';
+import { answerKey } from '../screen/drafts';
+import { hasDraft } from '../screen/outgoing';
 import { useChat, useChatStore } from '../screen/store';
 
 type AskingProps = {
@@ -48,9 +49,11 @@ const Question = ({ chat, question: asked, actions, ...props }: QuestionProps) =
 export const Asking = ({ chat, permission, question, ...props }: AskingProps) => {
   const drafting = useChat((state) => hasDraft(state, chat));
 
-  if (!permission) {
-    return question && <Question key={question.id} {...{ chat, question, drafting }} {...props} />;
+  if (question) {
+    return <Question key={question.id} {...{ chat, question, drafting }} {...props} />;
   }
+
+  if (!permission) return null;
 
   const { id, title, options } = permission;
   const { actions, ...rest } = props;

@@ -1,3 +1,4 @@
+import { snippetLocation } from '@visor/shared/code/review';
 import { useEffect } from 'react';
 import type { FC } from 'react';
 import { createPortal } from 'react-dom';
@@ -17,7 +18,6 @@ import {
   sendComment,
   startChatFromComment,
 } from './file-comments';
-import { snippetLocation } from './review';
 import { usePendingSnippets } from './snippets';
 import type { SentComment } from './snippets';
 import { markThreads } from './thread-marks';

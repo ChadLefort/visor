@@ -3,6 +3,16 @@ import * as z from 'zod/mini';
 import { isTaskKey } from '../tasks/local-tasks';
 import { isDateString } from '../wire';
 
+export const PI_FORK_WORDS = {
+  intro:
+    'Copy the current conversation into the Pi CLI. The app keeps running, and changes do not sync back.',
+  changed: 'The conversation changed. Refresh to copy its latest state.',
+  run: 'Run this on the computer hosting the app, with the Pi CLI installed.',
+  separate: 'Pi opens a separate directory, not the task’s checkout. This is not a sandbox.',
+  checkout:
+    'Before using the task’s checkout, stop the task in the app and verify its work and cleanup have finished. Don’t let both sessions write there.',
+} as const;
+
 const IdentifierSchema = z.string().check(z.regex(/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,159}$/));
 const HashSchema = z.string().check(z.regex(/^[a-f0-9]{64}$/));
 const CountSchema = z.int().check(z.gt(0));

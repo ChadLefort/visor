@@ -1,9 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { feedbackMessage } from '@visor/editor/comments/feedback';
 import { pickMessage } from '@visor/shared/browser/browser-pick';
 import type { RestoredMessage } from '@visor/shared/chats/conversation';
 import type { HandOffInput } from '@visor/shared/chats/hand-offs';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { CodeComment } from '@visor/shared/code/comments';
+import { assertFitsMessage } from '@visor/shared/code/feedback';
 import { conversationDirectory, FileMentionsSchema } from '@visor/shared/code/file-mentions';
 import type { FileMention } from '@visor/shared/code/file-mentions';
 import { mentionedFiles } from '@visor/shared/composer/mention-options';
@@ -27,7 +29,6 @@ import { pendingPicks, removePick } from '~/web/browser/picks';
 import type { PendingPick } from '~/web/browser/picks';
 import { conversation, keyed } from '~/web/data/conversations';
 import { refreshDashboard } from '~/web/data/update-dashboard';
-import { assertFitsMessage, feedbackMessage } from '~/web/shared/review/feedback';
 import { markFeedbackSent, waitingFeedback } from '~/web/shared/review/waiting-feedback';
 
 import { useMessageQuote } from '../QuoteContext';

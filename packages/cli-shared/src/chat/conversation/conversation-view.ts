@@ -30,6 +30,9 @@ export const conversationView = (snapshot: ConversationSnapshot) => {
     runs: snapshot.split?.runs,
     councils: snapshot.council?.runs,
     branch: ticket.branch,
+    handOffs: snapshot.handOffs,
+    artifacts: snapshot.artifacts,
+    quotes: true,
   };
 
   const agents = snapshot.agents ?? [];

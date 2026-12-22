@@ -4,7 +4,7 @@ import { mentionedFiles } from '@visor/shared/composer/mention-options';
 import { isShell } from '../composer/shell-mode';
 import type { DraftImage } from '../images/draft-image';
 
-type ByChat<Value> = Record<string, Value>;
+export type ByChat<Value> = Record<string, Value>;
 
 export type Drafts = {
   drafts: ByChat<string>;
@@ -14,7 +14,7 @@ export type Drafts = {
   stashedImages: ByChat<readonly DraftImage[]>;
 };
 
-type Unsent = { text: string; images: readonly DraftImage[]; requestId: string };
+type Unsent = { text: string; content: string; images: readonly DraftImage[]; requestId: string };
 
 export type DraftState = Drafts & {
   unsent: Partial<ByChat<Unsent>>;
@@ -42,14 +42,14 @@ export const joinDrafts = (...texts: readonly (string | undefined)[]) =>
 export const imagesWith = (text: string, images = NO_IMAGES) =>
   isShell(text) ? NO_IMAGES : images;
 
-export const hasDraft = ({ drafts, images }: Drafts, to: string) =>
+export const boxFilled = ({ drafts, images }: Pick<Drafts, 'drafts' | 'images'>, to: string) =>
   Boolean(drafts[to] || images[to]?.length);
 
 const answersIn = (chat: string) => `${chat}/answer/`;
 
 export const answerKey = (chat: string, question: string) => answersIn(chat) + question;
 
-const merged = <Value>(
+export const mergedByChat = <Value>(
   first: ByChat<Value>,
   second: ByChat<Value>,
   join: (one: Value, two: Value) => Value,
@@ -124,10 +124,10 @@ export const createDrafts = (set: SetDrafts): DraftState => ({
   ...createStash(set),
   restoreDrafts: (kept) =>
     set(({ drafts, stashes, files, images, stashedImages }) => ({
-      drafts: merged(drafts, kept.drafts, joinTexts),
-      stashes: merged(stashes, kept.stashes, joinTexts),
-      files: merged(files, kept.files, joinLists),
-      images: merged(images, kept.images, joinLists),
-      stashedImages: merged(stashedImages, kept.stashedImages, joinLists),
+      drafts: mergedByChat(drafts, kept.drafts, joinTexts),
+      stashes: mergedByChat(stashes, kept.stashes, joinTexts),
+      files: mergedByChat(files, kept.files, joinLists),
+      images: mergedByChat(images, kept.images, joinLists),
+      stashedImages: mergedByChat(stashedImages, kept.stashedImages, joinLists),
     })),
 });

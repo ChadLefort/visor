@@ -10,6 +10,7 @@ import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { useEffect, useRef, useState } from 'react';
 
 import { toneColor } from '../agents/agent-look';
+import { CardRow } from '../cards/CardRow';
 import { reportRowSpaced } from '../council/report-rows';
 import { CouncilHeading, ReportRowView } from '../council/ReportRows';
 import { ImageRow } from '../images/ImageRow';
@@ -18,13 +19,14 @@ import { messageLinks } from '../links/message-links';
 import { CarryOnRow, RunHeading } from '../runs/RunHeading';
 import { useChat } from '../screen/store';
 import type { ChatPane } from '../screen/store';
+import { FullOutput } from '../tool-calls/FullOutput';
+import { BatchRow, ToolRow } from '../tool-calls/ToolRow';
 import { scrollbar } from '../window/scrollbar';
 import { EarlierMessages, useEarlierScroll } from './EarlierMessages';
 import type { Earlier } from './EarlierMessages';
 import { markWithin } from './mark-within';
 import { MessageRow, reportedBy } from './MessageRow';
 import { Prose } from './Prose';
-import { BatchRow, ToolRow } from './ToolRow';
 import { isReportRow, transcriptRows } from './transcript-rows';
 import type { TranscriptRow, TranscriptSource } from './transcript-rows';
 import { useTranscriptKeys } from './useTranscriptKeys';
@@ -100,6 +102,7 @@ type RowContentProps = {
 };
 
 const RowContent = ({ row, stages, selected, onPress }: RowContentProps) => {
+  const show = useChat((state) => state.open);
   const { open } = row;
 
   if (row.type === 'batch') {
@@ -111,7 +114,9 @@ const RowContent = ({ row, stages, selected, onPress }: RowContentProps) => {
   if (row.type === 'tool') {
     const { call, nested } = row;
 
-    return <ToolRow {...{ call, nested, stages, open, selected, onPress }} />;
+    const onFull = () => show('output', row.id);
+
+    return <ToolRow {...{ call, nested, stages, open, selected, onPress, onFull }} />;
   }
 
   if (row.type === 'image') {
@@ -119,6 +124,8 @@ const RowContent = ({ row, stages, selected, onPress }: RowContentProps) => {
 
     return <ImageRow {...{ image, index, selected, onPress }} />;
   }
+
+  if (row.type === 'card') return <CardRow card={row.card} {...{ selected, onPress }} />;
 
   if (row.type === 'carry-on') return <CarryOnRow selected={selected} onPress={onPress} />;
 
@@ -138,20 +145,38 @@ type RowProps = RowContentProps &
     before?: TranscriptRow;
   };
 
-const Row = ({ row, before, indent, speaker, agents, ...content }: RowProps) => (
-  <box
-    id={row.id}
-    flexDirection="column"
-    flexShrink={0}
-    marginTop={spaced(row, before) ? 1 : 0}
-    paddingRight={1}
-  >
-    <Heading {...{ row, indent, speaker, agents }} selected={content.selected} />
-    <box flexDirection="column" paddingLeft={indent}>
-      <RowContent row={row} {...content} />
+const isReply = (row: TranscriptRow) =>
+  row.type === 'message' && row.message.role === 'assistant' && row.message.thinking === undefined;
+
+const Row = ({ row, before, indent, speaker, agents, ...content }: RowProps) => {
+  const hex = useHex();
+  const marked = content.selected && isReply(row);
+
+  return (
+    <box
+      id={row.id}
+      flexDirection="column"
+      flexShrink={0}
+      marginTop={spaced(row, before) ? 1 : 0}
+      paddingRight={1}
+    >
+      <Heading {...{ row, indent, speaker, agents }} selected={content.selected} />
+      <box flexDirection="column" paddingLeft={indent}>
+        {marked && (
+          <box
+            position="absolute"
+            left={0}
+            width={1}
+            height="100%"
+            border={['left']}
+            borderColor={hex.primary}
+          />
+        )}
+        <RowContent row={row} {...content} />
+      </box>
     </box>
-  </box>
-);
+  );
+};
 
 const AT_END_ROWS = 2;
 
@@ -245,6 +270,25 @@ type TranscriptProps = {
   empty: string;
 };
 
+type RowsProps = Pick<TranscriptProps, 'agents' | 'speaker'> & {
+  rows: readonly TranscriptRow[];
+  stages: TranscriptSource['stages'];
+  indent: number;
+  selected?: string;
+  keys: Pick<ReturnType<typeof useTranscriptKeys>, 'activate'>;
+};
+
+const Rows = ({ rows, stages, indent, speaker, agents, selected, keys }: RowsProps) =>
+  rows.map((row, index) => (
+    <Row
+      key={row.id}
+      {...{ row, stages, indent, speaker, agents }}
+      before={rows[index - 1]}
+      selected={row.id === selected}
+      onPress={() => keys.activate(row)}
+    />
+  ));
+
 export const Transcript = ({
   source,
   waiting,
@@ -263,18 +307,11 @@ export const Transcript = ({
   const choosing = useChat((state) => state.overlay === 'links');
   const rows = transcriptRows(source, folds);
 
-  const { activate, toEnd, current } = useTranscriptKeys({
-    box,
-    rows,
-    stages: source.stages,
-    agents,
-    earlier,
-    below,
-  });
+  const keys = useTranscriptKeys({ box, rows, source, agents, earlier, below });
 
   useEarlierScroll({ box, rows, earlier });
 
-  const selected = focused ? current : undefined;
+  const selected = focused ? keys.current : undefined;
   const atEnd = useAtEnd(box);
   const latest = useChat((state) => state.latest);
 
@@ -301,21 +338,13 @@ export const Transcript = ({
           </text>
         )}
         {earlier && <EarlierMessages earlier={earlier} />}
-        {rows.map((row, index) => (
-          <Row
-            key={row.id}
-            {...{ row, indent, speaker, agents }}
-            before={rows[index - 1]}
-            stages={source.stages}
-            selected={row.id === selected}
-            onPress={() => activate(row)}
-          />
-        ))}
+        <Rows {...{ rows, indent, speaker, agents, selected, keys }} stages={source.stages} />
         {working && <LiveReply {...{ source, waiting, speaking, indent, speaker }} />}
         <box height={1} flexShrink={0} />
       </scrollbox>
-      {!atEnd && <Latest onPress={toEnd} />}
+      {!atEnd && <Latest onPress={keys.toEnd} />}
       {choosing && <LinkPicker links={messageLinks(source.messages)} />}
+      <FullOutput rows={rows} stages={source.stages} />
     </box>
   );
 };

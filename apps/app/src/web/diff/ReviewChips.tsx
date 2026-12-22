@@ -1,4 +1,4 @@
-import { commentChipLabel } from '@visor/editor/comments/review';
+import { commentChipLabel } from '@visor/shared/code/review';
 import { IconButton } from '@visor/ui/controls/controls';
 import { MessageSquareText, X } from 'lucide-react';
 import type { FC } from 'react';

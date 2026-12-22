@@ -1,14 +1,15 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { commentChipLabel, snippetLocation } from '@visor/editor/comments/review';
+import { feedbackMessage } from '@visor/editor/comments/feedback';
 import { dismissSent, markSent } from '@visor/editor/comments/snippets';
 import type { AgentCard, NativeComments, SentCard } from '@visor/editor/host';
 import { commentEndLine, commentLine } from '@visor/shared/code/comments';
 import type { CodeComment } from '@visor/shared/code/comments';
+import { assertFitsMessage } from '@visor/shared/code/feedback';
+import { commentChipLabel, snippetLocation } from '@visor/shared/code/review';
 
 import { snapshotOptions } from '~/web/data/snapshots';
 import { refreshDashboard } from '~/web/data/update-dashboard';
 import type { PhoneHost } from '~/web/phone-host/phone-host';
-import { assertFitsMessage, feedbackMessage } from '~/web/shared/review/feedback';
 
 import { conversationsFrom } from './ask-agent';
 import { quoted, takesReply } from './comment-threads';

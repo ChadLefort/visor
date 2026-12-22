@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { formatReview } from '@visor/editor/comments/review';
+import { formatReview } from '@visor/editor/comments/feedback';
 import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toasts/toast';
 import { useEffect, useEffectEvent } from 'react';

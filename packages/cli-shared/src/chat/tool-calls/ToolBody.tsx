@@ -1,20 +1,55 @@
+import type { DiffRenderable } from '@opentui/core';
+import { press } from '@visor/cli-shared/components/press';
 import { mix } from '@visor/cli-shared/theme/blend';
 import { useHex } from '@visor/cli-shared/theme/colors';
+import type { CliColors } from '@visor/cli-shared/theme/colors';
 import type { Message } from '@visor/shared/chats/transcript';
 import type { ToolPresentation } from '@visor/shared/transcript/tool-presentation';
+import { Fragment } from 'react';
+import type { ReactNode, Ref } from 'react';
 
 import { Code } from '../code/Code';
 import { TerminalOutput } from '../code/TerminalOutput';
 import { useCodeColors } from '../code/useCodeColors';
-import { Prose } from './Prose';
+import { Prose } from '../transcript/Prose';
 
 const LINES_SHOWN = 40;
+const CHARACTERS_SHOWN = 8000;
 
 const capped = (text: string) => {
-  const lines = text.trimEnd().split('\n');
-  const more = lines.length - LINES_SHOWN;
+  const lines = text.split('\n');
+  const more = Math.max(0, lines.length - LINES_SHOWN);
+  const shown = lines.slice(0, LINES_SHOWN).join('\n');
 
-  return { shown: lines.slice(0, LINES_SHOWN).join('\n'), more: Math.max(0, more) };
+  if (shown.length > CHARACTERS_SHOWN) {
+    return { shown: shown.slice(0, CHARACTERS_SHOWN), rest: '… more' };
+  }
+
+  return { shown, rest: more ? `… ${more} more ${more === 1 ? 'line' : 'lines'}` : '' };
+};
+
+type LongProps = { text: string; onFull?: () => void; children: (shown: string) => ReactNode };
+
+const Long = ({ text, onFull, children }: LongProps) => {
+  const hex = useHex();
+  const all = text.trimEnd();
+
+  if (!onFull) return children(all);
+
+  const { shown, rest } = capped(all);
+
+  return (
+    <>
+      {children(shown)}
+      {rest && (
+        <text fg={hex.muted} onMouseUp={press(onFull)}>
+          {rest}
+          <span fg={hex.blue}>{'  v'}</span>
+          {' Full screen'}
+        </text>
+      )}
+    </>
+  );
 };
 
 const patchOf = (path: string, changes: readonly { before: string; after: string }[]) =>
@@ -34,14 +69,28 @@ const patchOf = (path: string, changes: readonly { before: string; after: string
     '',
   ].join('\n');
 
-type PatchProps = { patch: string; path: string; lineNumbers?: boolean };
+const TINT = 0.17;
 
-export const Patch = ({ patch, path, lineNumbers = true }: PatchProps) => {
+export const patchColors = ({ inputBg, success, error }: CliColors) => ({
+  contextBg: inputBg,
+  addedBg: mix(inputBg, success, TINT),
+  removedBg: mix(inputBg, error, TINT),
+});
+
+type PatchProps = {
+  patch: string;
+  path: string;
+  lineNumbers?: boolean;
+  ref?: Ref<DiffRenderable>;
+};
+
+export const Patch = ({ patch, path, lineNumbers = true, ref }: PatchProps) => {
   const hex = useHex();
   const colors = useCodeColors('path');
 
   return (
     <diff
+      ref={ref}
       diff={patch}
       view="unified"
       filetype={path}
@@ -49,9 +98,7 @@ export const Patch = ({ patch, path, lineNumbers = true }: PatchProps) => {
       showLineNumbers={lineNumbers}
       lineNumberFg={hex.muted}
       wrapMode="char"
-      contextBg={hex.inputBg}
-      addedBg={mix(hex.inputBg, hex.success, 0.17)}
-      removedBg={mix(hex.inputBg, hex.error, 0.17)}
+      {...patchColors(hex)}
       addedSignColor={hex.success}
       removedSignColor={hex.error}
       width="100%"
@@ -59,14 +106,19 @@ export const Patch = ({ patch, path, lineNumbers = true }: PatchProps) => {
   );
 };
 
-type OutputProps = { presentation: ToolPresentation; failed: boolean; running: boolean };
+type OutputProps = {
+  presentation: ToolPresentation;
+  failed: boolean;
+  running: boolean;
+  onFull?: () => void;
+};
 
 const Result = ({
   presentation: { source },
   text,
   failed,
   running,
-}: OutputProps & { text: string }) => {
+}: Omit<OutputProps, 'onFull'> & { text: string }) => {
   const hex = useHex();
 
   if (source && 'path' in source && !failed && !running) {
@@ -80,25 +132,20 @@ const Result = ({
   return <Prose text={text} quiet />;
 };
 
-const Output = (props: OutputProps) => {
-  const hex = useHex();
-  const { shown, more } = capped(props.presentation.text);
-
-  return (
-    <>
-      <Result {...props} text={shown} />
-      {more > 0 && <text fg={hex.muted}>{`… ${more} more ${more === 1 ? 'line' : 'lines'}`}</text>}
-    </>
-  );
-};
+const Output = ({ onFull, ...props }: OutputProps) => (
+  <Long text={props.presentation.text} onFull={onFull}>
+    {(shown) => <Result {...props} text={shown} />}
+  </Long>
+);
 
 type ToolBodyProps = {
   message: Message;
   presentation: ToolPresentation;
   running: boolean;
+  onFull?: () => void;
 };
 
-const Input = ({ presentation }: { presentation: ToolPresentation }) => {
+const Input = ({ presentation, onFull }: Pick<ToolBodyProps, 'presentation' | 'onFull'>) => {
   const hex = useHex();
   const { command, fields, inputCode } = presentation;
 
@@ -112,10 +159,22 @@ const Input = ({ presentation }: { presentation: ToolPresentation }) => {
           <Code text={command.text} source={{ language: 'bash' }} />
         </box>
       )}
-      {inputCode && <Code text={capped(inputCode.text).shown} source={inputCode.source} />}
+      {inputCode && (
+        <>
+          <text fg={hex.muted}>{inputCode.label}</text>
+          <Long text={inputCode.text} onFull={onFull}>
+            {(shown) => <Code text={shown} source={inputCode.source} />}
+          </Long>
+        </>
+      )}
       {fields.map((field) =>
         field.value.includes('\n') ? (
-          <Prose key={field.name} text={capped(field.value).shown} quiet />
+          <Fragment key={field.name}>
+            <text fg={hex.muted}>{field.name}</text>
+            <Long text={field.value} onFull={onFull}>
+              {(shown) => <Prose text={shown} quiet />}
+            </Long>
+          </Fragment>
         ) : (
           <text key={field.name} fg={hex.secondary} wrapMode="word">
             <span fg={hex.muted}>{`${field.name}  `}</span>
@@ -127,7 +186,7 @@ const Input = ({ presentation }: { presentation: ToolPresentation }) => {
   );
 };
 
-export const ToolBody = ({ message, presentation, running }: ToolBodyProps) => {
+export const ToolBody = ({ message, presentation, running, onFull }: ToolBodyProps) => {
   const hex = useHex();
   const { edits, text, notices } = presentation;
   const failed = message.error === true;
@@ -140,7 +199,7 @@ export const ToolBody = ({ message, presentation, running }: ToolBodyProps) => {
       backgroundColor={hex.inputBg}
       flexShrink={0}
     >
-      <Input presentation={presentation} />
+      <Input presentation={presentation} onFull={onFull} />
       {edits && (
         <Patch
           patch={edits.patch ?? patchOf(edits.path, edits.changes)}
@@ -148,7 +207,9 @@ export const ToolBody = ({ message, presentation, running }: ToolBodyProps) => {
           lineNumbers={edits.patch !== undefined}
         />
       )}
-      {text !== '' && (!edits || failed) && <Output {...{ presentation, failed, running }} />}
+      {text !== '' && (!edits || failed) && (
+        <Output {...{ presentation, failed, running, onFull }} />
+      )}
       {!text && !edits && (
         <text fg={hex.muted}>{running ? 'Waiting for output…' : 'No output.'}</text>
       )}

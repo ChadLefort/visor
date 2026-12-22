@@ -172,6 +172,21 @@ test('stage results stay closed until asked for, then read in full', async () =>
   await details.sees('The store never saves it.');
 });
 
+test('the checklist above the message box leads to the whole one', async () => {
+  chat = await openChat(
+    conversationFixture({
+      todos: Array.from({ length: 40 }, (_, index) => ({
+        id: `t${index}`,
+        subject: `Test chamber ${index}`,
+        status: 'pending' as const,
+      })),
+    }),
+  );
+
+  await chat.click('34 more in Details');
+  await chat.sees('Test chamber 20');
+});
+
 test('sections fold with the keyboard and the panel scrolls to its end', async () => {
   const details = await openDetails({
     todos: Array.from({ length: 40 }, (_, index) => ({

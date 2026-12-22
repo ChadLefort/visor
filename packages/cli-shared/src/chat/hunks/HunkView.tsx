@@ -17,7 +17,7 @@ import type { Git } from '../git/useGit';
 import { keyName } from '../keys/key-name';
 import { usePaneKeys } from '../keys/keys';
 import { useChatStore } from '../screen/store';
-import { Patch } from '../transcript/ToolBody';
+import { Patch } from '../tool-calls/ToolBody';
 import { Hints } from '../window/Hints';
 import type { Hint } from '../window/Hints';
 import { moveToStop } from '../window/next-stop';

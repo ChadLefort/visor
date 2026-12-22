@@ -159,3 +159,32 @@ test('keeps your own answer through a subagent and a restart, until the question
   second.show(conversationFixture(waiting));
   await second.sees('Something else...');
 });
+
+test('enter allows nothing that comes up while a quote waits to be sent', async () => {
+  const { enter, press, sees, sentAll, show, wasSent } = await open();
+
+  await press('k', { ctrl: true });
+  await sees('r Quote');
+  await press('r');
+  await sees('Goes with your next message');
+  show(conversationFixture({ permission: PERMISSION }));
+  await sees('Run rm -rf dist?');
+  await enter();
+  expect(wasSent('permission')).toBe(false);
+  await press('ARROW_DOWN');
+  await enter();
+  expect(await sentAll('permission', 1)).toHaveLength(1);
+});
+
+test('shows the question before the permission when both wait', async () => {
+  const { enter, sees, sent, show } = await open({
+    messages: [asked('one', 'Keep the old route?')],
+    permission: PERMISSION,
+  });
+
+  await sees('Keep the old route?');
+  await enter();
+  expect(await sent('messages')).toMatchObject({ content: 'Keep it' });
+  show(conversationFixture({ permission: PERMISSION }));
+  await sees('Run rm -rf dist?');
+});

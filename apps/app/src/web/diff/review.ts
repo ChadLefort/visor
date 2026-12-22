@@ -1,17 +1,4 @@
-import type { FileDiffMetadata, SelectedLineRange } from '@pierre/diffs';
-
-export const MAX_REVIEW_LINES = 100;
-
-export const commentRange = (range: SelectedLineRange) => {
-  if (range.endSide !== undefined && range.endSide !== range.side) return undefined;
-
-  const start = Math.min(range.start, range.end);
-  const end = Math.max(range.start, range.end);
-
-  if (start < 1 || end - start >= MAX_REVIEW_LINES) return undefined;
-
-  return { side: range.side === 'deletions' ? ('old' as const) : ('new' as const), start, end };
-};
+import type { FileDiffMetadata } from '@pierre/diffs';
 
 export const diffLineText = (file: FileDiffMetadata, side: 'old' | 'new', line: number) => {
   const hunk = file.hunks.find((item) => {

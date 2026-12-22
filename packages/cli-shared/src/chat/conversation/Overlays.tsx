@@ -5,6 +5,7 @@ import type { ConversationActions } from '../backend/actions';
 import { SeatEditor } from '../council/SeatEditor';
 import type { CouncilDraft } from '../council/useCouncil';
 import { Reader } from '../facts/Reader';
+import { ForkPanel } from '../fork/ForkPanel';
 import { GitPickers } from '../git/GitPickers';
 import type { Git } from '../git/useGit';
 import { ChecksPicker } from '../links/ChecksPicker';
@@ -27,7 +28,7 @@ type OverlaysProps = {
 export const Overlays = ({ snapshot, actions, split, council, git }: OverlaysProps) => {
   const run = useRun();
   const overlay = useChat((state) => state.overlay);
-  const { key } = snapshot.ticket;
+  const { key, summary } = snapshot.ticket;
   const catalog = `${conversationPath(key)}/models`;
 
   if (overlay === 'usage') return <UsagePanel snapshot={snapshot} />;
@@ -35,6 +36,8 @@ export const Overlays = ({ snapshot, actions, split, council, git }: OverlaysPro
   if (overlay === 'read') return <Reader snapshot={snapshot} />;
 
   if (overlay === 'checks') return <ChecksPicker />;
+
+  if (overlay === 'fork') return <ForkPanel chat={key} name={summary} />;
 
   if (overlay === 'part') return <PartEditor split={split} catalog={catalog} />;
 

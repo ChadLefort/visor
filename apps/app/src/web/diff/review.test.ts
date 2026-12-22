@@ -1,10 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 
 import { parsePatchFiles } from '@pierre/diffs';
-import { commentChipLabel, formatReview, isReviewMessage } from '@visor/editor/comments/review';
+import { formatReview } from '@visor/editor/comments/feedback';
 import type { CodeComment } from '@visor/shared/code/comments';
+import { commentChipLabel, commentRange, isReviewMessage } from '@visor/shared/code/review';
 
-import { commentRange, excerptFor } from './review';
+import { excerptFor } from './review';
 
 const patch = [
   'diff --git a/src/app.ts b/src/app.ts',

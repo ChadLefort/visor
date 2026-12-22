@@ -1,0 +1,65 @@
+import { useApp } from '@visor/cli-shared/app/context';
+import { useToast } from '@visor/cli-shared/components/Toast';
+import { artifactPath } from '@visor/shared/chats/artifacts';
+import { keyPage } from '@visor/shared/navigation/web-shell';
+import { useRef } from 'react';
+
+import { conversationActions } from '../backend/actions';
+import { useRun } from '../conversation/useRun';
+import { useBrowse } from '../links/useBrowse';
+import { useLinked } from '../runs/useInstances';
+import { useOpenThere } from '../runs/useOpenThere';
+import { useChatStore } from '../screen/store';
+import type { Card } from './cards';
+
+export const useRetryHandOff = () => {
+  const { chats } = useApp();
+  const store = useChatStore();
+  const run = useRun();
+  const retrying = useRef(new Set<string>());
+
+  return (id: string, withoutModel?: true) => {
+    const { key = '' } = store.getState();
+    const waiting = retrying.current;
+
+    if (waiting.has(id)) return;
+
+    waiting.add(id);
+
+    run(() =>
+      conversationActions(chats, key)
+        .retryHandOff(id, withoutModel)
+        .finally(() => waiting.delete(id)),
+    );
+  };
+};
+
+export const useOpenCard = (shown: boolean) => {
+  const { toast } = useToast();
+  const store = useChatStore();
+  const browse = useBrowse();
+  const openThere = useOpenThere();
+  const retry = useRetryHandOff();
+  const { others } = useLinked(shown);
+
+  const openChat = ({ key, instance }: Extract<Card, { kind: 'chat' }>['chat']) => {
+    if (!instance) return store.getState().openChat(key);
+
+    const linked = others.find(({ url }) => url === instance.url);
+
+    if (linked) void openThere(linked, keyPage(key));
+    else toast(`${instance.name} isn't linked to this one.`, 'info');
+  };
+
+  return (card: Card) => {
+    if (card.kind === 'failed') return retry(card.handOff.id);
+
+    if (card.kind === 'link') return browse(card.url);
+
+    if (card.kind === 'chat') return openChat(card.chat);
+
+    if (card.kind === 'artifact' && !card.deleted) {
+      browse(artifactPath(store.getState().key ?? '', card.id));
+    }
+  };
+};
