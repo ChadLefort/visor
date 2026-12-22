@@ -55,13 +55,13 @@
 
         content
           .contentShape(loose)
-          .background { loose.fill(fill).padding(.horizontal, -Space.sm).animation(DeskMotion.hover, value: fill) }
+          .background { loose.fill(fill).padding(.horizontal, -Space.sm).animation(DeskMotion.hover, value: hovering) }
           .vimFocusRing(ring, in: loose)
           .onHover { hovering = $0 }
       } else {
         content
           .contentShape(shape)
-          .background { shape.fill(fill).animation(DeskMotion.hover, value: fill) }
+          .background { shape.fill(fill).animation(DeskMotion.hover, value: hovering) }
           .vimFocusRing(ring, in: shape)
           .onHover { hovering = $0 }
       }

@@ -28,6 +28,7 @@ final class TranscriptController: NSViewController, TranscriptShowing {
   private var placed = false
   private var needsArrange = true
   private var across: CGFloat = 0
+  private var arrangedIn = CGSize.zero
   private var insets: (top: CGFloat, bottom: CGFloat) = (0, 0)
   private var held: [(id: String, y: CGFloat)]?
   private var owed: CGFloat = 0
@@ -79,7 +80,7 @@ final class TranscriptController: NSViewController, TranscriptShowing {
     list.wantsLayer = true
     list.layer?.mask = edge.layer
     document.laidOut = { [weak self] in
-      guard let self, self.needsArrange || self.list.contentView.bounds.width != self.across else { return }
+      guard let self, self.needsArrange || self.outgrown else { return }
 
       self.arrange()
     }
@@ -114,7 +115,7 @@ final class TranscriptController: NSViewController, TranscriptShowing {
     super.viewDidLayout()
     fadeEdge()
 
-    if needsArrange || list.contentView.bounds.width != across { arrange() }
+    if needsArrange || outgrown { arrange() }
   }
 
   func show(_ next: [String], changed: Set<String>, kinds: [String: String], outlineMarks: Set<String>) {
@@ -202,6 +203,12 @@ final class TranscriptController: NSViewController, TranscriptShowing {
     }
   }
 
+  private var outgrown: Bool {
+    let size = list.contentView.bounds.size
+
+    return size.width != across || size != arrangedIn
+  }
+
   private func fadeEdge() {
     edge.update(
       list, top: ScrollFadeReach.fade(list.contentView.bounds.minY), bottom: ScrollFadeReach.fade(distanceToBottom),
@@ -261,6 +268,7 @@ final class TranscriptController: NSViewController, TranscriptShowing {
     guard !arranging, viewport.width > 0, view.window != nil else { return }
 
     arranging = true
+    arrangedIn = viewport.size
     needsArrange = false
     defer { arranging = false }
 
@@ -622,7 +630,9 @@ extension TranscriptController {
   @objc private func moved() {
     guard !arranging else { return }
 
-    if !jumping { following = distanceToBottom <= (scroll.userScrolling ? near : 1) }
+    if !jumping, list.contentView.bounds.size == arrangedIn {
+      following = distanceToBottom <= (scroll.userScrolling ? near : 1)
+    }
 
     arrange()
   }
