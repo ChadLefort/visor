@@ -120,6 +120,45 @@ struct BoardChipToggleStyle: ToggleStyle {
   }
 }
 
+struct BoardCheckStyle: ToggleStyle {
+  enum Mark { case check, radio }
+
+  var mark = Mark.check
+  @Environment(\.isEnabled) private var enabled
+
+  func makeBody(configuration: Configuration) -> some View {
+    let shape = RoundedRectangle(cornerRadius: mark == .radio ? 10 : 6, style: .continuous)
+
+    Button {
+      configuration.isOn.toggle()
+    } label: {
+      HStack(spacing: Space.md) {
+        shape
+          .fill(configuration.isOn ? Palette.accent : .clear)
+          .strokeBorder(configuration.isOn ? .clear : Palette.text.opacity(0.3), lineWidth: 1.5)
+          .frame(width: 20, height: 20)
+          .overlay { if configuration.isOn { chosen } }
+
+        configuration.label.frame(maxWidth: .infinity, alignment: .leading)
+      }
+      .opacity(enabled ? 1 : 0.5)
+      .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+    .vimKeyboardRing(in: RoundedRectangle(cornerRadius: Space.xs, style: .continuous))
+    .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label } }
+  }
+
+  @ViewBuilder private var chosen: some View {
+    switch mark {
+    case .check:
+      Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(Palette.onAccent)
+    case .radio:
+      Circle().fill(Palette.onAccent).frame(width: 8, height: 8)
+    }
+  }
+}
+
 struct BoardPicker<Value: Hashable>: View {
   let title: String
   @Binding var selection: Value
@@ -154,6 +193,7 @@ struct PopUpLabel<Content: View>: View {
     .padding(.horizontal, 14)
     .frame(height: 32)
     .boardCapsule(prominent: false, pressed: false)
+    .accessibilityElement(children: .combine)
   }
 }
 

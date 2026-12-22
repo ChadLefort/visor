@@ -23,7 +23,7 @@ final class VimControls {
     let pressed: () -> Void
   }
 
-  private static let pressable: Set<NSAccessibility.Role> = [
+  static let pressable: Set<NSAccessibility.Role> = [
     .button, .popUpButton, .menuButton, .checkBox, .radioButton, .disclosureTriangle,
   ]
 
@@ -310,7 +310,7 @@ final class VimControlAnchorView: NSView {
   }
 }
 
-private final class VimControlRing: NSView {
+final class VimControlRing: NSView {
   var capsule = false
 
   override func hitTest(_ point: NSPoint) -> NSView? { nil }

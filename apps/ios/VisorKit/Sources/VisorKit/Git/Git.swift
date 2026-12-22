@@ -252,6 +252,8 @@ public struct GitAction: Codable, Sendable, Hashable {
     return Kind(rawValue: raw) ?? .unknown(raw)
   }
 
+  public var verb: String { Contract.shared.git.verbs[kind.rawValue] ?? kind.rawValue.capitalized }
+
   public static func stage(_ paths: [String]) -> Self { Self(.stage, selection(paths)) }
   public static func unstage(_ paths: [String]) -> Self { Self(.unstage, selection(paths)) }
   public static func discard(_ paths: [String]) -> Self { Self(.discard, selection(paths)) }
@@ -476,6 +478,7 @@ struct GitContract: Decodable, Sendable {
 
   let routes: Routes
   let refusals: [String]
+  let verbs: [String: String]
   let pills: [String]
   let commitInText: String
   let commitResolveLimit: Int

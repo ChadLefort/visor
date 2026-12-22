@@ -32,39 +32,71 @@ struct ContainerDetailView: View {
   private var resolvedId: String? { detailRead.value?.container.containerId ?? containerId }
 
   var body: some View {
-    List {
-      if let detail = detailRead.value {
-        ContainerHeaderSection(systemId: systemId, detail: detail)
-      }
+    screen
+      .task(id: range) { await followDetail() }
+      .task(id: tab) { await loadTab() }
+  }
 
-      switch tab {
-      case .metrics:
-        ContainerMetricsSections(range: $range, detailRead: detailRead)
-      case .logs:
-        ContainerLogsSections(hasId: resolvedId != nil, logsRead: logsRead)
-      case .inspect:
-        ContainerInspectSections(hasId: resolvedId != nil, inspectRead: inspectRead)
-      }
-    }
-    .listScreen()
-    .pageTitle(
-      detailRead.value?.container.name ?? name,
-      subtitle: detailRead.value?.system.name ?? systemName
-    )
-    .pinnedBar(.top) {
-      Picker("View", selection: $tab) {
-        ForEach(ContainerTab.allCases) { item in
-          Text(item.title).tag(item)
+  #if os(macOS)
+    private var screen: some View {
+      DeskSheet(detailRead.value?.container.name ?? name, subtitle: subtitle, width: 640) {
+        if let detail = detailRead.value { ContainerSummary(detail: detail) }
+
+        DeskSegments(
+          label: "Container views", selection: $tab, choices: ContainerTab.allCases.map { ($0, $0.title) })
+
+        ScrollView {
+          Form { sections }.formStyle(SheetForm()).frame(maxWidth: .infinity, alignment: .leading)
         }
+        .scrollEdgeFades()
+        .ringRefreshable { await refreshActive() }
+        .frame(height: 340)
       }
-      .segmentedTabs(tab)
-      #if os(macOS)
-        .vimTabs($tab, among: ContainerTab.allCases)
-      #endif
     }
-    .task(id: range) { await followDetail() }
-    .task(id: tab) { await loadTab() }
-    .ringRefreshable { await refreshActive() }
+
+    private var subtitle: String {
+      let container = detailRead.value?.container
+
+      return [
+        detailRead.value?.system.name ?? systemName, container?.status, container?.image.map(ServerText.shortImage),
+      ]
+      .compactMap(\.self).filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+  #else
+    private var screen: some View {
+      List {
+        if let detail = detailRead.value {
+          ContainerHeaderSection(systemId: systemId, detail: detail)
+        }
+
+        sections
+      }
+      .listScreen()
+      .pageTitle(
+        detailRead.value?.container.name ?? name,
+        subtitle: detailRead.value?.system.name ?? systemName
+      )
+      .pinnedBar(.top) {
+        Picker("View", selection: $tab) {
+          ForEach(ContainerTab.allCases) { item in
+            Text(item.title).tag(item)
+          }
+        }
+        .segmentedTabs(tab)
+      }
+      .ringRefreshable { await refreshActive() }
+    }
+  #endif
+
+  @ViewBuilder private var sections: some View {
+    switch tab {
+    case .metrics:
+      ContainerMetricsSections(range: $range, detailRead: detailRead)
+    case .logs:
+      ContainerLogsSections(hasId: resolvedId != nil, logsRead: logsRead)
+    case .inspect:
+      ContainerInspectSections(hasId: resolvedId != nil, inspectRead: inspectRead)
+    }
   }
 
   private func followDetail() async {
@@ -110,74 +142,44 @@ struct ContainerDetailView: View {
   }
 }
 
-private struct ContainerHeaderSection: View {
-  let systemId: String
-  let detail: ContainerDetail
+private struct ContainerPills: View {
+  let container: ServerDetail.Container
 
   var body: some View {
-    let container = detail.container
     let health = container.health ?? .none
 
-    Section {
-      VStack(alignment: .leading, spacing: 10) {
-        HStack(spacing: 8) {
-          if health != .none {
-            HStack(spacing: 5) {
-              Circle().fill(ServerState.healthColor(health)).frame(width: 7, height: 7)
-              Text(ServerText.containerHealth(health))
-                .font(ServerType.detail.weight(.medium))
-                .foregroundStyle(ServerState.healthColor(health))
-            }
-            .padding(.horizontal, 9)
-            .padding(.vertical, 4)
-            .background(ServerState.healthPillBackground(health), in: Capsule())
-          }
-
-          if container.updatable == true {
-            Label("Update", systemImage: "arrow.up.circle.fill")
-              .font(ServerType.detail.weight(.medium))
-              .foregroundStyle(Palette.teal)
-              .padding(.horizontal, 9)
-              .padding(.vertical, 4)
-              .background(Palette.teal.opacity(0.14), in: Capsule())
-          }
-
-          Spacer(minLength: 0)
-
-          NavigationLink(value: Route.server(systemId, detail.system.name)) {
-            Label(detail.system.name, systemImage: "server.rack")
-              .font(ServerType.detail.weight(.medium))
-              .foregroundStyle(Palette.accent)
-          }
-          .buttonStyle(.plain)
-        }
-
-        if let status = container.status, !status.isEmpty {
-          Text(status).font(ServerType.note).foregroundStyle(Palette.muted)
-        }
-
-        if let image = container.image, !image.isEmpty {
-          Text(ServerText.shortImage(image))
-            .font(ServerType.code)
-            .foregroundStyle(Palette.dim)
-            .textSelection(.enabled)
-        }
-
-        HStack(spacing: 16) {
-          statCell(label: "CPU", value: ServerText.containerCPU(container.cpu))
-          statCell(label: "Memory", value: ServerText.bytes(container.memory))
-          statCell(
-            label: "Network",
-            value: "↓ \(ServerText.rate(container.recv ?? 0))  ↑ \(ServerText.rate(container.sent ?? 0))")
-        }
-
-        if let ports = container.ports, !ports.isEmpty {
-          Text("Ports: \(ports)").font(ServerType.code).foregroundStyle(Palette.dim)
-        }
+    if health != .none {
+      HStack(spacing: 5) {
+        Circle().fill(ServerState.healthColor(health)).frame(width: 7, height: 7)
+        Text(ServerText.containerHealth(health))
+          .font(ServerType.detail.weight(.medium))
+          .foregroundStyle(ServerState.healthColor(health))
       }
-      .padding(.vertical, 2)
+      .padding(.horizontal, 9)
+      .padding(.vertical, 4)
+      .background(ServerState.healthPillBackground(health), in: Capsule())
     }
-    .listRowBackground(Palette.panel)
+
+    if container.updatable == true {
+      Label("Update", systemImage: "arrow.up.circle.fill")
+        .font(ServerType.detail.weight(.medium))
+        .foregroundStyle(Palette.teal)
+        .padding(.horizontal, 9)
+        .padding(.vertical, 4)
+        .background(Palette.teal.opacity(0.14), in: Capsule())
+    }
+  }
+}
+
+private struct ContainerStats: View {
+  let container: ServerDetail.Container
+
+  var body: some View {
+    statCell(label: "CPU", value: ServerText.containerCPU(container.cpu))
+    statCell(label: "Memory", value: ServerText.bytes(container.memory))
+    statCell(
+      label: "Network",
+      value: "↓ \(ServerText.rate(container.recv ?? 0))  ↑ \(ServerText.rate(container.sent ?? 0))")
   }
 
   private func statCell(label: String, value: String) -> some View {
@@ -187,6 +189,77 @@ private struct ContainerHeaderSection: View {
     }
   }
 }
+
+#if os(macOS)
+  private struct ContainerSummary: View {
+    let detail: ContainerDetail
+
+    var body: some View {
+      let container = detail.container
+      let health = container.health ?? .none
+
+      if health != .none || container.updatable == true {
+        HStack(spacing: Space.xs) { ContainerPills(container: container) }
+      }
+
+      HStack(alignment: .top, spacing: Space.xl) {
+        ContainerStats(container: container)
+
+        if let ports = container.ports, !ports.isEmpty {
+          VStack(alignment: .leading, spacing: 2) {
+            Text("Ports").font(ServerType.small).foregroundStyle(Palette.dim)
+            Text(ports).font(ServerType.code).foregroundStyle(Palette.text).textSelection(.enabled)
+          }
+        }
+      }
+    }
+  }
+#else
+  private struct ContainerHeaderSection: View {
+    let systemId: String
+    let detail: ContainerDetail
+
+    var body: some View {
+      let container = detail.container
+
+      Section {
+        VStack(alignment: .leading, spacing: 10) {
+          HStack(spacing: 8) {
+            ContainerPills(container: container)
+
+            Spacer(minLength: 0)
+
+            NavigationLink(value: Route.server(systemId, detail.system.name)) {
+              Label(detail.system.name, systemImage: "server.rack")
+                .font(ServerType.detail.weight(.medium))
+                .foregroundStyle(Palette.accent)
+            }
+            .buttonStyle(.plain)
+          }
+
+          if let status = container.status, !status.isEmpty {
+            Text(status).font(ServerType.note).foregroundStyle(Palette.muted)
+          }
+
+          if let image = container.image, !image.isEmpty {
+            Text(ServerText.shortImage(image))
+              .font(ServerType.code)
+              .foregroundStyle(Palette.dim)
+              .textSelection(.enabled)
+          }
+
+          HStack(spacing: 16) { ContainerStats(container: container) }
+
+          if let ports = container.ports, !ports.isEmpty {
+            Text("Ports: \(ports)").font(ServerType.code).foregroundStyle(Palette.dim)
+          }
+        }
+        .padding(.vertical, 2)
+      }
+      .listRowBackground(Palette.panel)
+    }
+  }
+#endif
 
 private struct ContainerMetricsSections: View {
   @Binding var range: String
@@ -277,9 +350,6 @@ private struct ContainerLogsSections: View {
   @State private var logFilter = ""
   @State private var showTimestamps = true
   @State private var copied = false
-  #if os(macOS)
-    @FocusState private var filtering: Bool
-  #endif
 
   var body: some View {
     if !hasId {
@@ -323,43 +393,36 @@ private struct ContainerLogsSections: View {
     let lines = filteredLogs(raw)
 
     Section {
-      VStack(alignment: .leading, spacing: 10) {
-        HStack(spacing: 8) {
-          Image(systemName: "magnifyingglass").font(ServerType.note).foregroundStyle(Palette.dim)
-          TextField("Filter log lines…", text: $logFilter)
-            .verbatimInput()
-            .font(ServerType.label)
-            #if os(macOS)
-              .textFieldStyle(.plain)
-              .focused($filtering)
-            #endif
+      #if os(macOS)
+        HStack(spacing: Space.sm) {
+          DeskSearchField(prompt: "Filter log lines…", text: $logFilter, height: 32)
+          Spacer(minLength: Space.sm)
+          Toggle("Timestamps", isOn: $showTimestamps).toggleStyle(BoardChipToggleStyle())
+          copyButton(lines)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .background(Palette.panelDark, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        #if os(macOS)
-          .vimFieldChrome(focused: filtering, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        #endif
-
-        HStack(spacing: 12) {
-          Toggle("Timestamps", isOn: $showTimestamps)
-            .toggleStyle(.button)
-            .font(ServerType.detail)
-
-          Spacer()
-
-          Button(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc") {
-            Clipboard.copy(lines.joined(separator: "\n"))
-            copied = true
-            Task {
-              try? await Task.sleep(for: .seconds(1.5))
-              copied = false
-            }
+      #else
+        VStack(alignment: .leading, spacing: 10) {
+          HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass").font(ServerType.note).foregroundStyle(Palette.dim)
+            TextField("Filter log lines…", text: $logFilter)
+              .verbatimInput()
+              .font(ServerType.label)
           }
-          .font(ServerType.detail)
-          .serversButton()
+          .padding(.horizontal, 10)
+          .padding(.vertical, 8)
+          .background(Palette.panelDark, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+
+          HStack(spacing: 12) {
+            Toggle("Timestamps", isOn: $showTimestamps)
+              .toggleStyle(.button)
+              .font(ServerType.detail)
+
+            Spacer()
+
+            copyButton(lines).font(ServerType.detail).serversButton()
+          }
         }
-      }
+      #endif
     }
     .listRowBackground(Palette.panel)
 
@@ -377,6 +440,17 @@ private struct ContainerLogsSections: View {
       }
     }
     .listRowBackground(Palette.panelDark)
+  }
+
+  private func copyButton(_ lines: [String]) -> some View {
+    Button(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc") {
+      Clipboard.copy(lines.joined(separator: "\n"))
+      copied = true
+      Task {
+        try? await Task.sleep(for: .seconds(1.5))
+        copied = false
+      }
+    }
   }
 
   private func filteredLogs(_ raw: String) -> [String] {

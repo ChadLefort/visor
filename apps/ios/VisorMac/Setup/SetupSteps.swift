@@ -243,7 +243,7 @@ private struct SetupSkills: View {
               .foregroundStyle(skill.error == nil ? Palette.muted : Palette.red).lineLimit(2)
           }
         }
-        .toggleStyle(SetupCheckStyle())
+        .toggleStyle(BoardCheckStyle())
         .disabled(skill.installed)
       }
       .overlay { SetupLoading(resource: draft.skills) }
@@ -328,34 +328,6 @@ private struct SetupCard<Item: Identifiable, Row: View>: View {
     }
     .frame(maxWidth: .infinity, minHeight: items.isEmpty ? 160 : nil)
     .boardCard()
-  }
-}
-
-private struct SetupCheckStyle: ToggleStyle {
-  @Environment(\.isEnabled) private var enabled
-
-  func makeBody(configuration: Configuration) -> some View {
-    Button {
-      configuration.isOn.toggle()
-    } label: {
-      HStack(spacing: Space.md) {
-        RoundedRectangle(cornerRadius: 6)
-          .fill(configuration.isOn ? Palette.accent : .clear)
-          .strokeBorder(configuration.isOn ? .clear : Palette.text.opacity(0.3), lineWidth: 1.5)
-          .frame(width: 20, height: 20)
-          .overlay {
-            if configuration.isOn {
-              Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(Palette.onAccent)
-            }
-          }
-          .opacity(enabled ? 1 : 0.6)
-
-        configuration.label.frame(maxWidth: .infinity, alignment: .leading)
-      }
-      .contentShape(.rect)
-    }
-    .buttonStyle(.plain)
-    .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label } }
   }
 }
 

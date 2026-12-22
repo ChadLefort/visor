@@ -1,0 +1,208 @@
+import AppKit
+import SwiftUI
+import VisorKit
+
+// oxlint-disable-next-line visor/comments -- SwiftUI buttons take keyboard focus only with Keyboard Navigation on in System Settings
+/// Lets Tab reach a sheet's buttons, checkboxes and menus, and not only its text fields, as SwiftUI leaves those out
+/// until Keyboard Navigation is on in System Settings. With Vim on, its down and up keys step the same way.
+struct SheetKeys: NSViewRepresentable {
+  func makeNSView(context: Context) -> SheetKeysView { SheetKeysView() }
+
+  func updateNSView(_ view: SheetKeysView, context: Context) {}
+}
+
+final class SheetKeysView: NSView {
+  private enum Stop {
+    case field(NSView)
+    case control(AnyObject)
+  }
+
+  private static let adjustable: Set<NSAccessibility.Role> = [.slider, .incrementor]
+
+  private let ring = VimControlRing()
+  private var at: Int?
+  private var monitor: Any?
+
+  private var typing: Bool { (window?.firstResponder as? NSTextView)?.isEditable == true }
+
+  override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+  override func viewDidMoveToWindow() {
+    super.viewDidMoveToWindow()
+
+    if let monitor { NSEvent.removeMonitor(monitor) }
+
+    monitor = nil
+    leave()
+
+    guard window != nil else { return }
+
+    monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown, .rightMouseDown, .scrollWheel]) {
+      [weak self] event in
+      MainActor.assumeIsolated { self?.takes(event) == true } ? nil : event
+    }
+  }
+
+  private func takes(_ event: NSEvent) -> Bool {
+    guard let window, event.window === window, window.attachedSheet == nil else { return false }
+
+    guard event.type == .keyDown else {
+      leave()
+
+      return false
+    }
+
+    if let by = step(for: event) {
+      move(by, in: window)
+
+      return true
+    }
+
+    if typing { leave() }
+
+    guard let at, event.modifierFlags.isDisjoint(with: [.command, .option, .control]) else { return false }
+
+    let stops = stops(in: window)
+
+    guard stops.indices.contains(at), case .control(let element) = stops[at].stop else { return false }
+
+    let taken = press(event, on: element)
+
+    if taken { Task { show() } }
+
+    return taken
+  }
+
+  private func step(for event: NSEvent) -> Int? {
+    let held = event.modifierFlags.intersection([.command, .option, .control, .shift])
+
+    if event.specialKey == .tab || event.specialKey == .backTab {
+      let editsText = (window?.firstResponder as? NSTextView).map { $0.isEditable && !$0.isFieldEditor } == true
+
+      guard held.isSubset(of: .shift), !NSApp.isFullKeyboardAccessEnabled, !editsText else { return nil }
+
+      return held.isEmpty ? 1 : -1
+    }
+
+    guard Keyboard.shared.preferences.vim, !typing, let chord = KeyChord(event) else { return nil }
+
+    let keys = Keyboard.shared.preferences.keys
+
+    if keys.sequences("nav.down").contains([chord]) { return 1 }
+
+    return keys.sequences("nav.up").contains([chord]) ? -1 : nil
+  }
+
+  private func press(_ event: NSEvent, on element: AnyObject) -> Bool {
+    let adjusts = element.accessibilityRole?().map(Self.adjustable.contains) == true
+
+    switch event.specialKey {
+    case .leftArrow where adjusts: return element.accessibilityPerformDecrement?() == true
+    case .rightArrow where adjusts: return element.accessibilityPerformIncrement?() == true
+    case .carriageReturn where element.accessibilityRole?() == .button: break
+    default: guard event.charactersIgnoringModifiers == " " else { return false }
+    }
+
+    return element.accessibilityPerformPress?() == true || element.accessibilityPerformShowMenu?() == true
+  }
+
+  private func move(_ by: Int, in window: NSWindow) {
+    let stops = stops(in: window)
+
+    guard !stops.isEmpty else { return }
+
+    let from = typing ? stops.firstIndex { holdsCaret($0.stop) } : at
+    let next = from.map { ($0 + by + stops.count) % stops.count } ?? (by > 0 ? 0 : stops.count - 1)
+
+    at = next
+
+    switch stops[next].stop {
+    case .field(let field):
+      ring.removeFromSuperview()
+      window.makeFirstResponder(field)
+      field.scrollToVisible(field.bounds)
+    case .control:
+      window.makeFirstResponder(nil)
+      reveal(stops[next].frame, in: window)
+      Task { show() }
+    }
+  }
+
+  private func holdsCaret(_ stop: Stop) -> Bool {
+    guard case .field(let field) = stop, let caret = window?.firstResponder as? NSView else { return false }
+
+    return caret.isDescendant(of: field)
+  }
+
+  private func reveal(_ frame: CGRect, in window: NSWindow) {
+    let target = window.convertFromScreen(frame)
+
+    for case let document? in views(of: NSScrollView.self, in: window.contentView).map(\.documentView) {
+      let local = document.convert(target, from: nil)
+
+      if document.bounds.contains(CGPoint(x: local.midX, y: local.midY)) {
+        document.scrollToVisible(local.insetBy(dx: 0, dy: -Space.md))
+      }
+    }
+  }
+
+  private func show() {
+    guard let window, let at, let frame = window.contentView?.superview else { return }
+
+    let stops = stops(in: window)
+
+    guard stops.indices.contains(at), case .control = stops[at].stop else { return leave() }
+
+    if ring.superview !== frame { frame.addSubview(ring, positioned: .above, relativeTo: nil) }
+
+    ring.frame = frame.convert(window.convertFromScreen(stops[at].frame), from: nil).insetBy(dx: -5, dy: -4)
+    ring.needsDisplay = true
+  }
+
+  private func leave() {
+    at = nil
+    ring.removeFromSuperview()
+  }
+
+  private func stops(in window: NSWindow) -> [(stop: Stop, frame: CGRect)] {
+    let header = window.convertToScreen(convert(bounds, to: nil))
+    let editors = views(of: NSTextView.self, in: window.contentView).filter { $0.isEditable && !$0.isFieldEditor }
+    let fields = views(of: NSTextField.self, in: window.contentView).filter { $0.isEditable && $0.isEnabled }
+    var found = (editors + fields).map {
+      (stop: Stop.field($0), frame: window.convertToScreen($0.convert($0.bounds, to: nil)))
+    }
+
+    collect(window, into: &found, depth: 0)
+
+    let sorted = found.sorted {
+      (-($0.frame.midY / 12).rounded(), $0.frame.minX) < (-($1.frame.midY / 12).rounded(), $1.frame.minX)
+    }
+
+    return sorted.filter { !header.intersects($0.frame) } + sorted.filter { header.intersects($0.frame) }
+  }
+
+  private func collect(_ node: AnyObject, into found: inout [(stop: Stop, frame: CGRect)], depth: Int) {
+    guard depth < 60 else { return }
+
+    for child in node.accessibilityChildren?() ?? [] {
+      let element = child as AnyObject
+
+      guard element.isAccessibilityHidden?() != true else { continue }
+
+      guard let role = element.accessibilityRole?(), VimControls.pressable.union(Self.adjustable).contains(role) else {
+        collect(element, into: &found, depth: depth + 1)
+        continue
+      }
+
+      if let frame = element.accessibilityFrame?(), !frame.isEmpty, element.isAccessibilityEnabled?() != false {
+        found.append((.control(element), frame))
+      }
+    }
+  }
+
+  private func views<Kind: NSView>(of kind: Kind.Type, in view: NSView?) -> [Kind] {
+    guard let view, !view.isHidden else { return [] }
+
+    return view.subviews.reduce(into: (view as? Kind).map { [$0] } ?? []) { $0 += views(of: kind, in: $1) }
+  }
+}

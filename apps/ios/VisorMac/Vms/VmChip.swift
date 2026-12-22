@@ -92,7 +92,7 @@ struct VmChip: View {
 
         if let busy {
           HStack(spacing: Space.xs) {
-            ProgressView().controlSize(.small)
+            LoadingRing(size: .small)
             Text(busy).font(.system(size: 12.5)).foregroundStyle(Palette.muted)
           }
           .padding(.horizontal, Space.sm)

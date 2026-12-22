@@ -235,7 +235,7 @@ private struct VmsTable: View {
       TableColumn("Status") { vm in
         if let state = busy[vm.folder] {
           HStack(spacing: Space.xs) {
-            ProgressView().controlSize(.mini)
+            LoadingRing(size: .mini)
             Text(state).foregroundStyle(Palette.muted)
           }
         } else {

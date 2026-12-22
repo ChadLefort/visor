@@ -335,6 +335,27 @@ export const GitActionSchema = z.discriminatedUnion('kind', [
 
 export type GitAction = z.infer<typeof GitActionSchema>;
 
+export const GIT_ACTION_VERBS: Record<GitAction['kind'], string> = {
+  stage: 'Stage',
+  unstage: 'Unstage',
+  discard: 'Discard changes',
+  commit: 'Commit',
+  pull: 'Pull',
+  push: 'Push',
+  rebase: 'Rebase',
+  merge: 'Merge',
+  'fast-forward': 'Fast-forward',
+  'cherry-pick': 'Cherry-pick',
+  rewrite: 'Rewrite history',
+  'branch-create': 'Create branch',
+  checkout: 'Check out',
+  revert: 'Revert',
+  reset: 'Reset',
+  'branch-delete': 'Delete branch',
+  continue: 'Continue',
+  abort: 'Abort',
+};
+
 const GitPreviewSchema = z.object({
   summary: z.string(),
   refused: z.optional(z.string()),

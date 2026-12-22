@@ -10344,6 +10344,26 @@
       "changed",
       "not-allowed"
     ],
+    "verbs": {
+      "stage": "Stage",
+      "unstage": "Unstage",
+      "discard": "Discard changes",
+      "commit": "Commit",
+      "pull": "Pull",
+      "push": "Push",
+      "rebase": "Rebase",
+      "merge": "Merge",
+      "fast-forward": "Fast-forward",
+      "cherry-pick": "Cherry-pick",
+      "rewrite": "Rewrite history",
+      "branch-create": "Create branch",
+      "checkout": "Check out",
+      "revert": "Revert",
+      "reset": "Reset",
+      "branch-delete": "Delete branch",
+      "continue": "Continue",
+      "abort": "Abort"
+    },
     "pills": [
       "head",
       "branch",

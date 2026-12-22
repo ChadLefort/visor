@@ -119,8 +119,7 @@ struct MacGitCommitView: View {
       Toggle(isOn: $drawerOpen) {
         Label("Details", systemImage: "sidebar.right")
       }
-      .toggleStyle(.button)
-      .buttonStyle(BoardButtonStyle(height: 30))
+      .toggleStyle(BoardChipToggleStyle())
       .hint(drawerOpen ? "Hide details" : "Show details", action: "app.details")
     }
     .padding(.horizontal, Space.lg)

@@ -9,6 +9,7 @@ struct SignInView: View {
   @State private var working = false
   @State private var browserWorking: MobileSignInMethod?
   #if os(macOS)
+    @Environment(\.isPresented) private var inSheet
     @State private var browserTask: Task<Void, Never>?
   #endif
   @State private var error: String?
@@ -76,12 +77,23 @@ struct SignInView: View {
     }
   }
 
+  private var showsBrand: Bool {
+    #if os(macOS)
+      !inSheet
+    #else
+      true
+    #endif
+  }
+
   private var credentialsStep: some View {
-    VStack(spacing: 28) {
-      ScanningMascot(scanning: working || browserWorking != nil).frame(width: 96).padding(.top, 48)
+    VStack(spacing: showsBrand ? 28 : 20) {
+      if showsBrand {
+        ScanningMascot(scanning: working || browserWorking != nil).frame(width: 96).padding(.top, 48)
+      }
 
       VStack(spacing: 6) {
-        Wordmark(size: 30)
+        if showsBrand { Wordmark(size: 30) }
+
         Text("Sign in to the Visor on your Mac or server.")
           .font(.subheadline).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
       }
@@ -92,20 +104,7 @@ struct SignInView: View {
         browserSection(methods, server: server)
       }
 
-      VStack(spacing: 0) {
-        field("Server", text: $address, prompt: "Server address, like visor-mac.local")
-          .textContentType(.URL)
-          .keyboardKeys(.url)
-        Divider().overlay(Palette.borderSubtle)
-        field("Username", text: $username, prompt: "Your username")
-          .textContentType(.username)
-        Divider().overlay(Palette.borderSubtle)
-        SecureField("Password", text: $password, prompt: Text("Password").foregroundStyle(Palette.dim))
-          .textContentType(.password)
-          .padding(16)
-      }
-      .textFieldStyle(.plain)
-      .panel()
+      fields
 
       if let error = error ?? app.signedOutReason ?? cleartextNote {
         Text(error).font(.footnote).foregroundStyle(Palette.red).multilineTextAlignment(.center)
@@ -139,6 +138,46 @@ struct SignInView: View {
     .padding(20)
     .frame(maxWidth: ThisDevice.formWidth)
   }
+
+  #if os(macOS)
+    private var fields: some View {
+      VStack(alignment: .leading, spacing: Space.md) {
+        SheetField(label: "Server") {
+          TextField("Server", text: $address, prompt: Text("visor-mac.local")).boardField()
+        }
+        SheetField(label: "Username") {
+          TextField("Username", text: $username).textContentType(.username).boardField()
+        }
+        SheetField(label: "Password") {
+          SecureField("Password", text: $password).textContentType(.password).boardField()
+        }
+      }
+      .onSubmit { Task { await submit() } }
+    }
+  #else
+    private var fields: some View {
+      VStack(spacing: 0) {
+        field("Server", text: $address, prompt: "Server address, like visor-mac.local")
+          .textContentType(.URL)
+          .keyboardKeys(.url)
+        Divider().overlay(Palette.borderSubtle)
+        field("Username", text: $username, prompt: "Your username")
+          .textContentType(.username)
+        Divider().overlay(Palette.borderSubtle)
+        SecureField("Password", text: $password, prompt: Text("Password").foregroundStyle(Palette.dim))
+          .textContentType(.password)
+          .padding(16)
+      }
+      .textFieldStyle(.plain)
+      .panel()
+    }
+
+    private func field(_ label: String, text: Binding<String>, prompt: String) -> some View {
+      TextField(label, text: text, prompt: Text(prompt).foregroundStyle(Palette.dim))
+        .verbatimInput()
+        .padding(16)
+    }
+  #endif
 
   private func browserSection(_ methods: AuthMethods, server: Server) -> some View {
     VStack(spacing: 14) {
@@ -204,12 +243,6 @@ struct SignInView: View {
       }
     }
     .frame(maxWidth: .infinity, minHeight: 30)
-  }
-
-  private func field(_ label: String, text: Binding<String>, prompt: String) -> some View {
-    TextField(label, text: text, prompt: Text(prompt).foregroundStyle(Palette.dim))
-      .verbatimInput()
-      .padding(16)
   }
 
   private var cleartextNote: String? {
@@ -426,6 +459,67 @@ private struct TwoFactorStepView: View {
         .font(.subheadline).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
       }
 
+      codeFields.id(usingBackupCode)
+
+      if let error = error ?? app.signedOutReason {
+        Text(error).font(.footnote).foregroundStyle(Palette.red).multilineTextAlignment(.center)
+      }
+
+      Button {
+        Task { await verify() }
+      } label: {
+        Group {
+          if working { MascotDashes() } else { Text("Verify").fontWeight(.semibold) }
+        }
+        .frame(maxWidth: .infinity, minHeight: 30)
+      }
+      .signInActionStyle(tint: Palette.accent, ink: Palette.onAccent)
+      .disabled(working || !canVerify)
+
+      if pending.supportsTotp && pending.supportsBackupCode {
+        Button {
+          withAnimation(.snappy) {
+            usingBackupCode.toggle()
+            code = ""
+            error = nil
+          }
+        } label: {
+          Text(usingBackupCode ? "Use an authenticator code" : "Use a backup code")
+            .frame(maxWidth: .infinity, minHeight: 30)
+        }
+        .signInActionStyle()
+        .disabled(working)
+      }
+
+      Button {
+        onBack()
+      } label: {
+        Label("Back to sign in", systemImage: "chevron.left").frame(maxWidth: .infinity, minHeight: 30)
+      }
+      .signInActionStyle()
+      .disabled(working)
+    }
+    .padding(20)
+    .frame(maxWidth: ThisDevice.formWidth)
+  }
+
+  private var trustLabel: String { "Trust this \(ThisDevice.name) for \(TwoFactorMethod.trustDeviceDays) days" }
+
+  #if os(macOS)
+    private var codeFields: some View {
+      let label = usingBackupCode ? "Backup code" : "\(TwoFactorMethod.totpCodeLength)-digit code"
+
+      return VStack(alignment: .leading, spacing: Space.md) {
+        SheetField(label: label) {
+          TextField(label, text: $code).textContentType(.oneTimeCode).boardField(mono: true)
+        }
+        .onSubmit { if canVerify { Task { await verify() } } }
+
+        Toggle(trustLabel, isOn: $trustDevice).toggleStyle(BoardCheckStyle())
+      }
+    }
+  #else
+    private var codeFields: some View {
       VStack(spacing: 0) {
         if usingBackupCode {
           TextField("Backup code", text: $code, prompt: Text("Backup code").foregroundStyle(Palette.dim))
@@ -447,54 +541,13 @@ private struct TwoFactorStepView: View {
 
         Divider().overlay(Palette.borderSubtle)
 
-        Toggle("Trust this \(ThisDevice.name) for \(TwoFactorMethod.trustDeviceDays) days", isOn: $trustDevice)
+        Toggle(trustLabel, isOn: $trustDevice)
           .tint(Palette.accent)
           .padding(16)
       }
-      .id(usingBackupCode)
       .panel()
-
-      if let error = error ?? app.signedOutReason {
-        Text(error).font(.footnote).foregroundStyle(Palette.red).multilineTextAlignment(.center)
-      }
-
-      Button {
-        Task { await verify() }
-      } label: {
-        Group {
-          if working { MascotDashes() } else { Text("Verify").fontWeight(.semibold) }
-        }
-        .frame(maxWidth: .infinity, minHeight: 30)
-      }
-      .glassButton(prominent: true)
-      .foregroundStyle(Palette.onAccent)
-      .disabled(working || !canVerify)
-
-      if pending.supportsTotp && pending.supportsBackupCode {
-        Button {
-          withAnimation(.snappy) {
-            usingBackupCode.toggle()
-            code = ""
-            error = nil
-          }
-        } label: {
-          Text(usingBackupCode ? "Use an authenticator code" : "Use a backup code")
-            .frame(maxWidth: .infinity, minHeight: 30)
-        }
-        .glassButton()
-        .disabled(working)
-      }
-
-      Button {
-        onBack()
-      } label: {
-        Label("Back to sign in", systemImage: "chevron.left").frame(maxWidth: .infinity, minHeight: 30)
-      }
-      .glassButton()
-      .disabled(working)
     }
-    .padding(20)
-  }
+  #endif
 
   private func verify() async {
     working = true

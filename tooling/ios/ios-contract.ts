@@ -230,6 +230,7 @@ import {
 import { COMMIT_IN_TEXT, COMMIT_RESOLVE_LIMIT } from '@visor/shared/git/commit-ids';
 import { DEFAULT_DIFF_SCOPE, DIFF_SCOPE_LABELS, DIFF_SCOPES } from '@visor/shared/git/diff-scopes';
 import {
+  GIT_ACTION_VERBS,
   GIT_LANE_COLORS,
   GIT_PILLS,
   GIT_REFUSALS,
@@ -643,6 +644,7 @@ const introSteps = () =>
 const git = () => ({
   laneColors: GIT_LANE_COLORS,
   refusals: GIT_REFUSALS,
+  verbs: GIT_ACTION_VERBS,
   pills: GIT_PILLS,
   commitInText: pattern(COMMIT_IN_TEXT),
   commitResolveLimit: COMMIT_RESOLVE_LIMIT,

@@ -41,14 +41,23 @@ private struct ChangingServer: ViewModifier {
         isPresented: Binding(
           get: { app.changingServer && !app.signedOut }, set: { if !$0 { app.stopChangingServer() } })
       ) {
-        NavigationStack {
-          SignInView()
-            .toolbar {
-              ToolbarItem(placement: .barClose) {
-                Button("Cancel", systemImage: "xmark") { app.stopChangingServer() }
+        #if os(macOS)
+          VStack(spacing: 0) {
+            SheetHeader(title: "Sign in to another Visor")
+            SignInView()
+          }
+          .frame(width: 460, height: 640)
+          .background(Palette.panel)
+        #else
+          NavigationStack {
+            SignInView()
+              .toolbar {
+                ToolbarItem(placement: .barClose) {
+                  Button("Cancel", systemImage: "xmark") { app.stopChangingServer() }
+                }
               }
-            }
-        }
+          }
+        #endif
       }
   }
 }

@@ -35,7 +35,7 @@ struct CopilotServerRow: View {
       if let total = model.status?.total, total > 0 {
         ProgressView(value: model.status?.received ?? 0, total: total).tint(Palette.accent)
       } else {
-        ProgressView().controlSize(.small)
+        LoadingRing(size: .small)
       }
     }
   }

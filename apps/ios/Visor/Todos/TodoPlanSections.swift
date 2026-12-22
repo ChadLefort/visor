@@ -70,27 +70,45 @@ struct TodoStartSection: View {
 
   var body: some View {
     Section {
-      Picker("Runs as", selection: runsAs) {
-        Text(autoName).tag(RunsAs.auto)
-        if !autoIsChat { Text("Chat").tag(RunsAs.chat) }
-        ForEach(workflows) { Text($0.name).tag(RunsAs.workflow($0.id)) }
-      }
-
-      Button {
-        pickingModel = true
-      } label: {
-        LabeledContent("Model", value: modelName)
-          #if os(macOS)
-            .contentShape(.rect)
-          #endif
-      }
-      .tint(Palette.text)
       #if os(macOS)
-        .buttonStyle(.plain)
-        .anchoredPopover(isPresented: $pickingModel, arrowEdge: .trailing) { modelPicker }
-      #endif
+        LabeledContent("Runs as") { BoardPicker(title: "Runs as", selection: runsAs, choices: runChoices) }
 
-      if !instances.isEmpty { instancePicker }
+        LabeledContent("Model") {
+          Button {
+            pickingModel = true
+          } label: {
+            PopUpLabel { Text(modelName) }
+          }
+          .buttonStyle(.plain)
+          .accessibilityLabel("Model: \(modelName)")
+          .anchoredPopover(isPresented: $pickingModel, arrowEdge: .trailing) { modelPicker }
+        }
+
+        if !instances.isEmpty {
+          LabeledContent("Runs on") {
+            Menu {
+              instancePicker.pickerStyle(.inline).labelsHidden()
+            } label: {
+              PopUpLabel { Text(instances.first { $0.url == instance.wrappedValue }?.name ?? "This instance") }
+            }
+            .boardPopUp()
+            .accessibilityLabel("Runs on")
+          }
+        }
+      #else
+        Picker("Runs as", selection: runsAs) {
+          ForEach(runChoices, id: \.value) { Text($0.name).tag($0.value) }
+        }
+
+        Button {
+          pickingModel = true
+        } label: {
+          LabeledContent("Model", value: modelName)
+        }
+        .tint(Palette.text)
+
+        if !instances.isEmpty { instancePicker }
+      #endif
     } header: {
       Text("When you press Start")
     } footer: {
@@ -147,6 +165,10 @@ struct TodoStartSection: View {
 
   private var instance: Binding<String?> {
     Binding(get: { TodoStartInstance.of(start) }, set: { start = TodoStartInstance.applied($0, to: start) })
+  }
+
+  private var runChoices: [(value: RunsAs, name: String)] {
+    [(.auto, autoName)] + (autoIsChat ? [] : [(.chat, "Chat")]) + workflows.map { (.workflow($0.id), $0.name) }
   }
 
   private var autoIsChat: Bool { links.ticket == nil && links.project == nil }

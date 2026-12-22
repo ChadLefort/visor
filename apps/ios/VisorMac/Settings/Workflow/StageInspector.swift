@@ -56,7 +56,7 @@ struct StageInspector: View {
 
       Spacer(minLength: Space.md)
 
-      ControlGroup {
+      HStack(spacing: Space.xs) {
         Button("Move Earlier", systemImage: "arrow.left") { change(stages.moving(stage.id, by: -1)) }
           .disabled(!stages.canMove(stage.id, by: -1))
           .hint("Move earlier")
@@ -65,7 +65,6 @@ struct StageInspector: View {
           .hint("Move later")
       }
       .labelStyle(.iconOnly)
-      .fixedSize()
 
       Button("Duplicate", systemImage: "plus.square.on.square") {
         let copied = stages.duplicating(stage.id)
@@ -173,9 +172,11 @@ struct StageInspector: View {
             + WorkflowStage.Kind.allCases.map { (Optional($0), $0.title) })
 
         if stage.kind == .runs {
-          Picker("A run hands back after", selection: edit(\.handsBackAfter)) {
-            Text("The last stage it stands in for").tag(String?.none)
-            ForEach(stages.filter { !$0.inSplitLane }) { Text($0.label).tag(Optional($0.id)) }
+          SheetField(label: "A run hands back after") {
+            BoardPicker(
+              title: "A run hands back after", selection: edit(\.handsBackAfter),
+              choices: [(nil, "The last stage it stands in for")]
+                + stages.filter { !$0.inSplitLane }.map { (Optional($0.id), $0.label) })
           }
         }
       }
@@ -184,17 +185,20 @@ struct StageInspector: View {
 
   private var council: some View {
     field("Council", about: "In Auto it starts by itself.") {
-      Picker("Council", selection: edit(\.council)) {
-        Text("None").tag(String?.none)
-
-        ForEach(councils ?? []) { Text($0.title).tag(Optional($0.name)) }
-
-        if let named = stage.council, councils?.contains(where: { $0.name == named }) != true {
-          Text(councils == nil ? named : "\(named) (missing)").tag(Optional(named))
-        }
-      }
-      .labelsHidden()
+      BoardPicker(title: "Council", selection: edit(\.council), choices: councilChoices)
     }
+  }
+
+  private var councilChoices: [(value: String?, name: String)] {
+    var choices: [(value: String?, name: String)] = [(nil, "None")]
+
+    choices += (councils ?? []).map { (Optional($0.name), $0.title) }
+
+    if let named = stage.council, councils?.contains(where: { $0.name == named }) != true {
+      choices.append((named, councils == nil ? named : "\(named) (missing)"))
+    }
+
+    return choices
   }
 
   private func returns(index: Int) -> some View {
@@ -216,8 +220,7 @@ struct StageInspector: View {
             ) {
               Label(choice.label, systemImage: on ? "checkmark" : "arrow.uturn.backward")
             }
-            .toggleStyle(.button)
-            .buttonStyle(BoardButtonStyle(prominent: on))
+            .toggleStyle(BoardChipToggleStyle())
           }
         }
       }

@@ -72,6 +72,7 @@ struct SheetHeader: View {
     }
     .padding(.horizontal, Space.xl)
     .padding(.vertical, Space.md)
+    .background { SheetKeys() }
   }
 }
 
@@ -84,6 +85,20 @@ struct SheetField<Field: View>: View {
       Text(label).font(.system(size: 13, weight: .medium)).accessibilityHidden(true)
       field.labelsHidden()
     }
+  }
+}
+
+struct SheetScroll<Content: View>: View {
+  @ViewBuilder let content: Content
+
+  var body: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: Space.md) { content }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .scrollBounceBehavior(.basedOnSize)
+    .scrollEdgeFades()
+    .frame(maxHeight: 280)
+    .fixedSize(horizontal: false, vertical: true)
   }
 }
 

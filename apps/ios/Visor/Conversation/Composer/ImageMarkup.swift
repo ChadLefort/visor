@@ -19,31 +19,7 @@ struct ImageMarkupView: View {
   }
 
   var body: some View {
-    NavigationStack {
-      Group {
-        if let picture {
-          MarkupCanvas(picture: picture, marks: marks, drawing: drawing, stroke: $stroke, ended: ended)
-        } else {
-          Label("Picture unavailable", systemImage: "photo.badge.exclamationmark").foregroundStyle(Palette.muted)
-        }
-      }
-      .frame(maxWidth: .infinity, maxHeight: .infinity)
-      .screenBackground()
-      .barBackground(Palette.bg)
-      .navigationTitle("Mark up")
-      .inlineBarTitle()
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
-        ToolbarItem(placement: .barTrailing) {
-          Button("Undo", systemImage: "arrow.uturn.backward") { marks.removeLast() }.disabled(marks.isEmpty)
-        }
-        ToolbarItem(placement: .confirmationAction) {
-          Button("Done", action: finish).disabled(marks.isEmpty)
-        }
-      }
-      .safeAreaInset(edge: .bottom) { if picture != nil { tools } }
-    }
-    .choiceSheet(isPresented: labelling, anchor: .point(.center), arrowEdge: .top) {
+    screen.choiceSheet(isPresented: labelling, anchor: .point(.center), arrowEdge: .top) {
       InputSheet("Add a label", placeholder: "Label", action: "Add") { text in
         if let at = labelAt { marks.append(.label(text, at: at)) }
       }
@@ -55,26 +31,91 @@ struct ImageMarkupView: View {
     }
   }
 
-  private var tools: some View {
-    HStack(spacing: 4) {
-      ForEach(MarkupTool.allCases, id: \.self) { choice in
-        Button {
-          tool = choice
-        } label: {
-          Image(systemName: Self.symbol(choice)).font(ChatFont.body.weight(.semibold))
-            .foregroundStyle(tool == choice ? Color(cgColor: MarkupStyle.red) : Palette.text)
-            .frame(width: 48, height: 44)
-            .background(tool == choice ? Palette.panelLight : .clear, in: .capsule)
+  @ViewBuilder private var canvas: some View {
+    if let picture {
+      MarkupCanvas(picture: picture, marks: marks, drawing: drawing, stroke: $stroke, ended: ended)
+    } else {
+      Label("Picture unavailable", systemImage: "photo.badge.exclamationmark").foregroundStyle(Palette.muted)
+    }
+  }
+
+  #if os(macOS)
+    private var screen: some View {
+      DeskSheet("Mark up", width: 860) {
+        if picture != nil {
+          HStack {
+            DeskSegments(
+              label: "Drawing tool", selection: $tool, choices: MarkupTool.allCases.map { ($0, Self.name($0)) })
+            Spacer(minLength: Space.md)
+            Button("Undo", systemImage: "arrow.uturn.backward") { _ = marks.popLast() }
+              .buttonStyle(BoardButtonStyle())
+              .keyboardShortcut("z", modifiers: .command)
+              .disabled(marks.isEmpty)
+          }
         }
-        .buttonStyle(.plain)
-        .hint(Self.name(choice))
-        .accessibilityAddTraits(tool == choice ? .isSelected : [])
+
+        canvas.frame(maxWidth: .infinity).frame(height: 400)
+      } actions: {
+        Button("Clear") { marks = [] }.disabled(marks.isEmpty)
+        Button("Done", action: finish)
+          .buttonStyle(BoardButtonStyle(prominent: true))
+          .keyboardShortcut(.defaultAction)
+          .disabled(marks.isEmpty)
       }
     }
-    .padding(4)
-    .controlGlass(in: .capsule, interactive: false)
-    .padding(.bottom, 8)
-  }
+  #else
+    private var screen: some View {
+      NavigationStack {
+        canvas
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+          .screenBackground()
+          .barBackground(Palette.bg)
+          .navigationTitle("Mark up")
+          .inlineBarTitle()
+          .toolbar {
+            ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
+            ToolbarItem(placement: .barTrailing) {
+              Button("Undo", systemImage: "arrow.uturn.backward") { _ = marks.popLast() }.disabled(marks.isEmpty)
+            }
+            ToolbarItem(placement: .confirmationAction) {
+              Button("Done", action: finish).disabled(marks.isEmpty)
+            }
+          }
+          .safeAreaInset(edge: .bottom) { if picture != nil { tools } }
+      }
+    }
+
+    private var tools: some View {
+      HStack(spacing: 4) {
+        ForEach(MarkupTool.allCases, id: \.self) { choice in
+          Button {
+            tool = choice
+          } label: {
+            Image(systemName: Self.symbol(choice)).font(ChatFont.body.weight(.semibold))
+              .foregroundStyle(tool == choice ? Color(cgColor: MarkupStyle.red) : Palette.text)
+              .frame(width: 48, height: 44)
+              .background(tool == choice ? Palette.panelLight : .clear, in: .capsule)
+          }
+          .buttonStyle(.plain)
+          .hint(Self.name(choice))
+          .accessibilityAddTraits(tool == choice ? .isSelected : [])
+        }
+      }
+      .padding(4)
+      .controlGlass(in: .capsule, interactive: false)
+      .padding(.bottom, 8)
+    }
+
+    private static func symbol(_ tool: MarkupTool) -> String {
+      switch tool {
+      case .arrow: "arrow.up.right"
+      case .rectangle: "rectangle"
+      case .ellipse: "circle"
+      case .pen: "scribble"
+      case .label: "textformat"
+      }
+    }
+  #endif
 
   private var drawing: MarkupShape? { MarkupShape.dragged(tool, along: stroke, minimum: 0) }
 
@@ -111,16 +152,6 @@ struct ImageMarkupView: View {
 
     done(marked)
     dismiss()
-  }
-
-  private static func symbol(_ tool: MarkupTool) -> String {
-    switch tool {
-    case .arrow: "arrow.up.right"
-    case .rectangle: "rectangle"
-    case .ellipse: "circle"
-    case .pen: "scribble"
-    case .label: "textformat"
-    }
   }
 
   private static func name(_ tool: MarkupTool) -> String {

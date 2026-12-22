@@ -37,17 +37,20 @@ struct TodoDrawer: View {
         EmptyView()
       }
 
-      Form {
-        Section {
-          MarkdownEditor("Notes", text: $draft.notes, prompt: "Add notes", height: .grows(min: 120, max: 360))
-        }
+      ScrollView {
+        Form {
+          Section {
+            MarkdownEditor("Notes", text: $draft.notes, prompt: "Add notes", height: .grows(min: 120, max: 360))
+          }
 
-        TodoEditorSections(draft: draft) { close() }
+          TodoEditorSections(draft: draft) { close() }
+        }
+        .formStyle(SheetForm())
+        .toggleStyle(SettingsRowSwitch())
+        .labeledContentStyle(SettingsRowLabeled())
+        .font(.system(size: 13.5))
+        .padding(DrawerLook.side)
       }
-      .formStyle(.grouped)
-      .toggleStyle(SettingsRowSwitch())
-      .labeledContentStyle(SettingsRowLabeled())
-      .scrollContentBackground(.hidden)
       .scrollEdgeFades()
       .frame(maxHeight: .infinity, alignment: .top)
 

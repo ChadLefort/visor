@@ -308,7 +308,7 @@ private struct ArchivedMoreRow: View {
       Spacer()
 
       if fetching {
-        ProgressView().controlSize(.small)
+        LoadingRing(size: .small)
       } else if let problem {
         VStack(spacing: Space.xs) {
           Text(problem).font(.system(size: 12.5)).foregroundStyle(Palette.muted)

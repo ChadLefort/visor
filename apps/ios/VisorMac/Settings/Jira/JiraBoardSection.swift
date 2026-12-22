@@ -213,7 +213,7 @@ struct JiraBoardSection: View {
           }
 
           if switchingBoard {
-            ProgressView().controlSize(.mini).frame(width: 12, height: 12)
+            LoadingRing(size: .mini)
           }
         }
       }

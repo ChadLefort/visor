@@ -73,7 +73,7 @@ extension View {
     #if canImport(UIKit)
       fullScreenCover(isPresented: isPresented, onDismiss: onDismiss, content: content)
     #else
-      sheet(isPresented: isPresented, onDismiss: onDismiss) { content().coverSize() }
+      sheet(isPresented: isPresented, onDismiss: onDismiss, content: content)
     #endif
   }
 
@@ -83,7 +83,7 @@ extension View {
     #if canImport(UIKit)
       fullScreenCover(item: item, onDismiss: onDismiss, content: content)
     #else
-      sheet(item: item, onDismiss: onDismiss) { content($0).coverSize() }
+      sheet(item: item, onDismiss: onDismiss, content: content)
     #endif
   }
 
@@ -94,7 +94,7 @@ extension View {
     #if canImport(UIKit)
       sheet(isPresented: isPresented, content: content)
     #else
-      popover(isPresented: isPresented, attachmentAnchor: anchor, arrowEdge: arrowEdge, content: content)
+      anchoredPopover(isPresented: isPresented, attachmentAnchor: anchor, arrowEdge: arrowEdge, content: content)
     #endif
   }
 
@@ -107,10 +107,4 @@ extension View {
       frame(minWidth: 520, minHeight: 420)
     #endif
   }
-
-  #if !canImport(UIKit)
-    private func coverSize() -> some View {
-      frame(minWidth: 720, idealWidth: 960, minHeight: 520, idealHeight: 720)
-    }
-  #endif
 }

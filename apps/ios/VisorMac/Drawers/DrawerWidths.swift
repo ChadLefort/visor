@@ -118,8 +118,6 @@ final class DrawerWidths {
 extension View {
   func navigationDrawer() -> some View { modifier(NavigationDrawer()) }
 
-  func detailsDrawer() -> some View { modifier(DetailsDrawer()) }
-
   func slidingDetailsDrawer<DrawerContent: View>(
     isPresented: Bool, covering: Bool = false, @ViewBuilder content: @escaping () -> DrawerContent
   ) -> some View {
@@ -155,21 +153,6 @@ private struct NavigationDrawer: ViewModifier {
           slide.sync(open: Keyboard.shared.sidebarShown, openWidth: drawers.navigationShown)
         }
       }
-  }
-}
-
-private struct DetailsDrawer: ViewModifier {
-  @Environment(DrawerWidths.self) private var drawers
-
-  func body(content: Content) -> some View {
-    let shown = drawers.detailsShown
-
-    content
-      .padding(.top, Space.sm)
-      .inspectorColumnWidth(shown)
-      .overlay(alignment: .leading) { DrawerHandle(drawer: drawers.details, shown: shown, edge: .leading) }
-      .onAppear { drawers.openDetails += 1 }
-      .onDisappear { drawers.openDetails -= 1 }
   }
 }
 

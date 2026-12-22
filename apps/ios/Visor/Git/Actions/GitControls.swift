@@ -115,8 +115,10 @@ struct GitMenuItems: View {
   var body: some View {
     Group {
       if let status = git.status.value {
-        Button("Commit…", systemImage: "checkmark.circle") { git.composingCommit = true }
-          .disabled(status.staged.isEmpty)
+        #if !os(macOS)
+          Button("Commit…", systemImage: "checkmark.circle") { git.composingCommit = true }
+            .disabled(status.staged.isEmpty)
+        #endif
 
         Section { GitBranchActions(git: git, status: status, client: client) }
 

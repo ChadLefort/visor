@@ -33,7 +33,7 @@ struct VmFetchBanner: View {
             } label: {
               HStack(spacing: Space.xxs) {
                 if fetching {
-                  ProgressView().controlSize(.mini)
+                  LoadingRing(size: .mini, tint: Palette.text)
                 } else {
                   Image(systemName: "arrow.down.circle").font(.system(size: 12))
                 }

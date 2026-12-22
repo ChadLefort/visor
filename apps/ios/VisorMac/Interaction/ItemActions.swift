@@ -111,7 +111,7 @@ struct ActionList<Actions: View>: View {
     VStack(alignment: .leading, spacing: 2) { actions() }
       .buttonStyle(QuickActionStyle(close: close))
       .labelStyle(QuickActionLabel())
-      .toggleStyle(.checkbox)
+      .toggleStyle(QuickToggleStyle())
       .menuStyle(QuickMenuStyle())
       .padding(Space.xs)
   }
@@ -146,6 +146,28 @@ extension View {
       .frame(minHeight: 32)
       .background(Palette.text.opacity(hovering ? 0.08 : 0), in: .rect(cornerRadius: 7))
       .contentShape(.rect)
+  }
+}
+
+private struct QuickToggleStyle: ToggleStyle {
+  @State private var hovering = false
+
+  func makeBody(configuration: Configuration) -> some View {
+    Button {
+      configuration.isOn.toggle()
+    } label: {
+      HStack(spacing: Space.sm) {
+        configuration.label
+        Spacer(minLength: Space.md)
+        Image(systemName: "checkmark").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.accent)
+          .frame(width: 18).opacity(configuration.isOn ? 1 : 0)
+      }
+      .foregroundStyle(Palette.text)
+      .quickRow(hovering: hovering)
+    }
+    .buttonStyle(.plain)
+    .onHover { hovering = $0 }
+    .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label } }
   }
 }
 

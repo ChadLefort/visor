@@ -22,7 +22,7 @@ private struct GitPrompts: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .detailSheet(
+      .sheet(
         item: Binding(
           get: { shown(git.pending.flatMap(\.preview)) },
           set: { if isActive, $0 == nil { git.pending = nil } })
@@ -51,14 +51,18 @@ private struct GitPrompts: ViewModifier {
       } message: {
         Text(git.failure ?? "")
       }
-      .detailSheet(isPresented: showing(\.composingCommit)) { GitCommitSheet(git: git, client: client) }
+      #if !os(macOS)
+        .sheet(isPresented: showing(\.composingCommit)) { GitCommitSheet(git: git, client: client) }
+      #endif
       .choiceSheet(isPresented: showing(\.namingBranch), anchor: .point(.top), arrowEdge: .top) {
         InputSheet("New branch", placeholder: "Name", action: "Create") { name in
           Task { await git.ask(.createBranch(name, at: "HEAD"), client) }
         }
         .verbatimInput()
       }
-      .detailSheet(isPresented: showing(\.deletingBranch)) { GitBranchPicker(git: git, client: client) }
+      .choiceSheet(isPresented: showing(\.deletingBranch), anchor: .point(.top), arrowEdge: .top) {
+        GitBranchPicker(git: git, client: client)
+      }
       .overlay(alignment: .bottom) {
         if let undo = shown(git.undo) {
           GitUndoToast(undo: undo) { Task { await git.undo(client) } }
@@ -114,20 +118,84 @@ extension GitModel.Pending {
 }
 
 private struct GitPreviewSheet: View {
-  private let dismiss = DetailDismiss()
+  @Environment(\.dismiss) private var dismiss
   let git: GitModel
   let pending: GitModel.Pending.Previewed
   let client: VisorClient?
 
   var body: some View {
     #if os(macOS)
-      DrawerPage(pending.pending.action.title) {
-        sections.listScreen()
-      } footer: {
-        Button("Cancel", role: .cancel) { dismiss() }
-        confirm.buttonStyle(BoardButtonStyle(prominent: pending.preview.lost.isEmpty))
-      }
+      desk
     #else
+      phone
+    #endif
+  }
+
+  #if os(macOS)
+    private var desk: some View {
+      let (preview, action) = (pending.preview, pending.pending.action)
+      let instead = preview.refused == nil ? nil : preview.alternatives.first
+      let risky = !preview.lost.isEmpty
+
+      return DeskSheet("\(action.verb)?") {
+        SheetScroll {
+          Text(preview.summary).fixedSize(horizontal: false, vertical: true)
+
+          if let refused = preview.refused {
+            Text(refused).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+          }
+
+          list("It carries", preview.details)
+          list("It would lose", preview.lost)
+          list("It would stop on", preview.conflicts)
+
+          if !preview.undoable, preview.refused == nil {
+            Text("This can't be undone.").foregroundStyle(Palette.muted)
+          }
+
+          ForEach(preview.alternatives.filter { $0 != instead }, id: \.self) { other in
+            Button(other.label) { run(other) }.buttonStyle(BoardButtonStyle())
+          }
+        }
+      } actions: {
+        Button("Cancel") { dismiss() }
+        Button(instead?.label ?? action.verb, role: risky ? .destructive : nil) {
+          if let instead { run(instead) } else { Task { await git.confirm(pending.pending, client) } }
+        }
+        .buttonStyle(BoardButtonStyle(prominent: !risky))
+        .keyboardShortcut(risky ? nil : .defaultAction)
+        .disabled(preview.refused != nil && instead == nil)
+        .accessibilityIdentifier("git-confirm")
+      }
+    }
+
+    @ViewBuilder
+    private func list(_ label: String, _ items: [String]?) -> some View {
+      if let items, !items.isEmpty {
+        SheetField(label: label) {
+          VStack(alignment: .leading, spacing: Space.xxs) {
+            ForEach(items, id: \.self) { item in
+              Text(item)
+                .font(Self.isCode(item) ? .mono(12.5) : .system(size: 13))
+                .foregroundStyle(Palette.muted)
+                .fixedSize(horizontal: false, vertical: true)
+                .textSelection(.enabled)
+            }
+          }
+        }
+      }
+    }
+
+    private static func isCode(_ item: String) -> Bool {
+      !item.contains(where: \.isWhitespace) || item.firstMatch(of: #/^[a-f0-9]{7,} /#) != nil
+    }
+
+    private func run(_ alternative: GitPreview.Alternative) {
+      dismiss()
+      Task { await git.ask(alternative.action, client) }
+    }
+  #else
+    private var phone: some View {
       NavigationStack {
         sections
           .listScreen()
@@ -139,271 +207,248 @@ private struct GitPreviewSheet: View {
           }
       }
       .drawer()
-    #endif
-  }
-
-  private var confirm: some View {
-    let preview = pending.preview
-
-    return Button(preview.lost.isEmpty ? "Run" : "Throw away", role: preview.lost.isEmpty ? nil : .destructive) {
-      Task { await git.confirm(pending.pending, client) }
     }
-    .disabled(preview.refused != nil)
-    .accessibilityIdentifier("git-confirm")
-  }
 
-  private var sections: some View {
-    let preview = pending.preview
+    private var confirm: some View {
+      let preview = pending.preview
 
-    return List {
-      Section {
-        Text(preview.summary).font(.body.weight(.medium)).foregroundStyle(Palette.text)
-        if let refused = preview.refused { Label(refused, systemImage: "nosign").foregroundStyle(Palette.red) }
-      } footer: {
-        Text(preview.undoable ? "You can undo this." : "This can't be undone.")
+      return Button(preview.lost.isEmpty ? "Run" : "Throw away", role: preview.lost.isEmpty ? nil : .destructive) {
+        Task { await git.confirm(pending.pending, client) }
       }
+      .disabled(preview.refused != nil)
+      .accessibilityIdentifier("git-confirm")
+    }
 
-      if let details = preview.details, !details.isEmpty {
+    private var sections: some View {
+      let preview = pending.preview
+
+      return List {
         Section {
-          ForEach(details, id: \.self) { Text($0).font(.mono(13)).lineLimit(2) }
+          Text(preview.summary).font(.body.weight(.medium)).foregroundStyle(Palette.text)
+          if let refused = preview.refused { Label(refused, systemImage: "nosign").foregroundStyle(Palette.red) }
+        } footer: {
+          Text(preview.undoable ? "You can undo this." : "This can't be undone.")
         }
-      }
 
-      if !preview.lost.isEmpty {
-        Section("Throws away") {
-          ForEach(preview.lost, id: \.self) { Text($0).font(.mono(13)) }
+        if let details = preview.details, !details.isEmpty {
+          Section {
+            ForEach(details, id: \.self) { Text($0).font(.mono(13)).lineLimit(2) }
+          }
         }
-      }
 
-      if let conflicts = preview.conflicts, !conflicts.isEmpty {
-        Section("Stops on conflicts in") {
-          ForEach(conflicts, id: \.self) { Text($0).font(.mono(13)) }
+        if !preview.lost.isEmpty {
+          Section("Throws away") {
+            ForEach(preview.lost, id: \.self) { Text($0).font(.mono(13)) }
+          }
         }
-      }
 
-      if !preview.alternatives.isEmpty {
-        Section("Instead") {
-          ForEach(preview.alternatives, id: \.self) { alternative in
-            Button(alternative.label) {
-              dismiss()
-              Task { await git.ask(alternative.action, client) }
+        if let conflicts = preview.conflicts, !conflicts.isEmpty {
+          Section("Stops on conflicts in") {
+            ForEach(conflicts, id: \.self) { Text($0).font(.mono(13)) }
+          }
+        }
+
+        if !preview.alternatives.isEmpty {
+          Section("Instead") {
+            ForEach(preview.alternatives, id: \.self) { alternative in
+              Button(alternative.label) {
+                dismiss()
+                Task { await git.ask(alternative.action, client) }
+              }
             }
           }
         }
       }
     }
-  }
+  #endif
 }
 
-private struct GitCommitSheet: View {
-  @Environment(AppModel.self) private var app
-  private let dismiss = DetailDismiss()
-  @Bindable var git: GitModel
-  let client: VisorClient?
-  @State private var pickingModel = false
-  @FocusState private var typing: Bool
+#if !os(macOS)
+  private struct GitCommitSheet: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.dismiss) private var dismiss
+    @Bindable var git: GitModel
+    let client: VisorClient?
+    @State private var pickingModel = false
+    @FocusState private var typing: Bool
 
-  private var staged: Int { git.status.value?.staged.count ?? 0 }
+    private var staged: Int { git.status.value?.staged.count ?? 0 }
 
-  private var chosenModel: ModelReference? { git.commitSettings.gitCommitModel }
+    private var chosenModel: ModelReference? { git.commitSettings.gitCommitModel }
 
-  private var chosenModelLabel: String {
-    guard let chosen = chosenModel else { return "Default model" }
+    private var chosenModelLabel: String {
+      guard let chosen = chosenModel else { return "Default model" }
 
-    return app.catalog.models.first { $0.provider == chosen.provider && $0.id == chosen.modelId }?.shortName
-      ?? chosen.modelId
-  }
-
-  private var errorMessage: String? { git.commitMessageError ?? git.commitSettings.failure }
-
-  var body: some View {
-    Group {
-      #if os(macOS)
-        DrawerPage("Commit", subtitle: "\(staged) staged \(staged == 1 ? "file" : "files")") {
-          VStack(alignment: .leading, spacing: Space.md) {
-            if let error = errorMessage { errorBanner(error) }
-
-            editor
-              .padding(.vertical, Space.xs)
-              .frame(minHeight: 180, maxHeight: .infinity)
-              .background(Palette.panelDark, in: .rect(cornerRadius: 10))
-              .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Palette.border) }
-
-            commitControls
-          }
-          .padding(DrawerLook.side)
-        } footer: {
-          Button("Cancel", role: .cancel) { dismiss() }
-          commitButton.buttonStyle(BoardButtonStyle(prominent: true))
-        }
-      #else
-        NavigationStack {
-          VStack(alignment: .leading, spacing: 0) {
-            if let error = errorMessage { errorBanner(error).padding(.horizontal, 16).padding(.top, 10) }
-
-            editor
-          }
-          .safeAreaInset(edge: .bottom, spacing: 0) { commitControls }
-          .screenBackground()
-          .navigationTitle("Commit")
-          .navigationSubtitle("\(staged) staged \(staged == 1 ? "file" : "files")")
-          .inlineBarTitle()
-          .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
-            ToolbarItem(placement: .confirmationAction) { commitButton.buttonStyle(.glassProminent) }
-          }
-          .sheet(isPresented: $pickingModel) { modelPicker }
-        }
-        .drawer()
-      #endif
+      return app.catalog.models.first { $0.provider == chosen.provider && $0.id == chosen.modelId }?.shortName
+        ?? chosen.modelId
     }
-    .task {
-      async let settings: Void = git.commitSettings.load(app.queries)
-      async let models: Void = app.catalog.models.isEmpty ? app.catalog.load() : ()
 
-      _ = await (settings, models)
+    private var errorMessage: String? { git.commitMessageError ?? git.commitSettings.failure }
+
+    var body: some View {
+      NavigationStack {
+        VStack(alignment: .leading, spacing: 0) {
+          if let error = errorMessage { errorBanner(error).padding(.horizontal, 16).padding(.top, 10) }
+
+          editor
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) { commitControls }
+        .screenBackground()
+        .navigationTitle("Commit")
+        .navigationSubtitle("\(staged) staged \(staged == 1 ? "file" : "files")")
+        .inlineBarTitle()
+        .toolbar {
+          ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
+          ToolbarItem(placement: .confirmationAction) { commitButton.buttonStyle(.glassProminent) }
+        }
+        .sheet(isPresented: $pickingModel) { modelPicker }
+      }
+      .drawer()
+      .task {
+        async let settings: Void = git.commitSettings.load(app.queries)
+        async let models: Void = app.catalog.models.isEmpty ? app.catalog.load() : ()
+
+        _ = await (settings, models)
+      }
+      .onAppear { typing = true }
+      .onDisappear { git.cancelCommitMessageGeneration() }
     }
-    .onAppear { typing = true }
-    .onDisappear { git.cancelCommitMessageGeneration() }
-  }
 
-  private var editor: some View {
-    ZStack(alignment: .topLeading) {
-      if git.commitDraft.isEmpty {
-        Text("Commit message")
+    private var editor: some View {
+      ZStack(alignment: .topLeading) {
+        if git.commitDraft.isEmpty {
+          Text("Commit message")
+            .font(.body)
+            .foregroundStyle(Palette.dim)
+            .padding(.horizontal, 17)
+            .padding(.top, 8)
+            .allowsHitTesting(false)
+        }
+
+        TextEditor(text: $git.commitDraft)
           .font(.body)
-          .foregroundStyle(Palette.dim)
-          .padding(.horizontal, 17)
-          .padding(.top, 8)
-          .allowsHitTesting(false)
+          .scrollContentBackground(.hidden)
+          .focused($typing)
+          .disabled(git.generatingCommitMessage)
+          .padding(.horizontal, 12)
+          .accessibilityIdentifier("git-commit-message")
       }
-
-      TextEditor(text: $git.commitDraft)
-        .font(.body)
-        .scrollContentBackground(.hidden)
-        .focused($typing)
-        .disabled(git.generatingCommitMessage)
-        .padding(.horizontal, 12)
-        .accessibilityIdentifier("git-commit-message")
     }
-  }
 
-  private var commitButton: some View {
-    Button("Commit") {
-      let text = git.commitMessage
+    private var commitButton: some View {
+      Button("Commit") {
+        let text = git.commitMessage
 
-      dismiss()
-      Task { await git.run(.commit(text), client) }
-    }
-    .disabled(!git.canCommit)
-    .accessibilityIdentifier("git-commit-submit")
-  }
-
-  private var modelPicker: some View {
-    ModelPickerSheet(
-      title: "Commit model", selected: chosenModel,
-      useDefault: { Task { await git.commitSettings.save(app.queries, remove: [.gitCommitModel]) } },
-      pickModel: { option in
-        Task {
-          await git.commitSettings.save(app.queries, now: [.gitCommitModel: .string(ModelReference(option).rawValue)])
-        }
+        dismiss()
+        Task { await git.run(.commit(text), client) }
       }
-    )
-  }
-
-  private func errorBanner(_ message: String) -> some View {
-    HStack(alignment: .top, spacing: 8) {
-      Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Palette.red)
-      Text(message).font(.footnote).foregroundStyle(Palette.text)
-      Spacer(minLength: 0)
-      Button("Dismiss", systemImage: "xmark") {
-        git.commitMessageError = nil
-        git.commitSettings.failure = nil
-      }
-      .labelStyle(.iconOnly)
-      .hint("Dismiss")
-      .font(.caption.weight(.semibold))
-      .foregroundStyle(Palette.dim)
+      .disabled(!git.canCommit)
+      .accessibilityIdentifier("git-commit-submit")
     }
-    .padding(.horizontal, 14)
-    .padding(.vertical, 10)
-    .background(Palette.panel, in: .rect(cornerRadius: 12))
-  }
 
-  private var commitControls: some View {
-    GlassEffectContainer {
-      HStack(spacing: 8) {
-        Button {
-          if git.generatingCommitMessage {
-            git.cancelCommitMessageGeneration()
-          } else {
-            git.generateCommitMessage(model: chosenModel, client)
-          }
-        } label: {
-          HStack(spacing: 6) {
-            if git.generatingCommitMessage {
-              LoadingRing(size: .mini, tint: Palette.text)
-              Text("Cancel")
-            } else {
-              Image(systemName: "sparkles")
-              Text("Generate")
-            }
+    private var modelPicker: some View {
+      ModelPickerSheet(
+        title: "Commit model", selected: chosenModel,
+        useDefault: { Task { await git.commitSettings.save(app.queries, remove: [.gitCommitModel]) } },
+        pickModel: { option in
+          Task {
+            await git.commitSettings.save(app.queries, now: [.gitCommitModel: .string(ModelReference(option).rawValue)])
           }
         }
-        .tint(git.generatingCommitMessage ? Palette.text : Palette.accent)
-        .disabled(git.working || (!git.generatingCommitMessage && staged == 0))
-        .accessibilityLabel(
-          git.generatingCommitMessage ? "Cancel commit message generation" : "Generate commit message"
-        )
-        .accessibilityIdentifier("git-commit-generate")
+      )
+    }
 
-        Button {
-          pickingModel = true
-        } label: {
-          HStack(spacing: 6) {
-            if let chosen = chosenModel {
-              ProviderMark(provider: chosen.provider, size: 13)
-              Text(chosenModelLabel).font(.mono(12)).lineLimit(1)
-            } else {
-              Image(systemName: "cpu")
-              Text("Default model").lineLimit(1)
-            }
-            Image(systemName: "chevron.up.chevron.down").font(.caption2).foregroundStyle(Palette.dim)
-          }
-        }
-        .disabled(git.working || git.generatingCommitMessage)
-        .accessibilityLabel("Commit message model: \(chosenModelLabel)")
-        .accessibilityIdentifier("git-commit-model")
-        #if os(macOS)
-          .anchoredPopover(isPresented: $pickingModel, arrowEdge: .top) { modelPicker }
-        #endif
-
+    private func errorBanner(_ message: String) -> some View {
+      HStack(alignment: .top, spacing: 8) {
+        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Palette.red)
+        Text(message).font(.footnote).foregroundStyle(Palette.text)
         Spacer(minLength: 0)
+        Button("Dismiss", systemImage: "xmark") {
+          git.commitMessageError = nil
+          git.commitSettings.failure = nil
+        }
+        .labelStyle(.iconOnly)
+        .hint("Dismiss")
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(Palette.dim)
       }
-      #if os(macOS)
-        .buttonStyle(BoardButtonStyle())
-      #else
+      .padding(.horizontal, 14)
+      .padding(.vertical, 10)
+      .background(Palette.panel, in: .rect(cornerRadius: 12))
+    }
+
+    private var commitControls: some View {
+      GlassEffectContainer {
+        HStack(spacing: 8) {
+          Button {
+            if git.generatingCommitMessage {
+              git.cancelCommitMessageGeneration()
+            } else {
+              git.generateCommitMessage(model: chosenModel, client)
+            }
+          } label: {
+            HStack(spacing: 6) {
+              if git.generatingCommitMessage {
+                LoadingRing(size: .mini, tint: Palette.text)
+                Text("Cancel")
+              } else {
+                Image(systemName: "sparkles")
+                Text("Generate")
+              }
+            }
+          }
+          .tint(git.generatingCommitMessage ? Palette.text : Palette.accent)
+          .disabled(git.working || (!git.generatingCommitMessage && staged == 0))
+          .accessibilityLabel(
+            git.generatingCommitMessage ? "Cancel commit message generation" : "Generate commit message"
+          )
+          .accessibilityIdentifier("git-commit-generate")
+
+          Button {
+            pickingModel = true
+          } label: {
+            HStack(spacing: 6) {
+              if let chosen = chosenModel {
+                ProviderMark(provider: chosen.provider, size: 13)
+                Text(chosenModelLabel).font(.mono(12)).lineLimit(1)
+              } else {
+                Image(systemName: "cpu")
+                Text("Default model").lineLimit(1)
+              }
+              Image(systemName: "chevron.up.chevron.down").font(.caption2).foregroundStyle(Palette.dim)
+            }
+          }
+          .disabled(git.working || git.generatingCommitMessage)
+          .accessibilityLabel("Commit message model: \(chosenModelLabel)")
+          .accessibilityIdentifier("git-commit-model")
+
+          Spacer(minLength: 0)
+        }
         .glassButton()
         .controlSize(.small)
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
-      #endif
+      }
     }
   }
-}
+
+#endif
 
 private struct GitBranchPicker: View {
-  private let dismiss = DetailDismiss()
+  @Environment(\.dismiss) private var dismiss
   let git: GitModel
   let client: VisorClient?
   @State private var branches: [GitRef] = []
   @State private var cursor: String?
   @State private var ended = false
   @State private var problem: String?
+  #if os(macOS)
+    @State private var highlighted: String?
+  #endif
 
   var body: some View {
     #if os(macOS)
-      DrawerPage("Delete a branch") { list }
+      popover.task { await more() }
     #else
       NavigationStack {
         list
@@ -411,37 +456,77 @@ private struct GitBranchPicker: View {
           .inlineBarTitle()
           .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } } }
       }
+      .task { await more() }
     #endif
   }
 
-  private var list: some View {
-    List {
-      ForEach(branches) { branch in
-        Button {
-          dismiss()
-          Task { await git.ask(.deleteBranch(branch.name), client) }
-        } label: {
-          HStack {
-            Text(branch.name).font(.mono(14)).foregroundStyle(Palette.text).lineLimit(1)
-            Spacer()
-            if let worktree = branch.worktree {
-              Text(worktree).font(.caption).foregroundStyle(Palette.dim).lineLimit(1).truncationMode(.head)
+  #if os(macOS)
+    private static let moreRow = "more"
+
+    private var popover: some View {
+      let more = !ended && !branches.isEmpty
+
+      return PopoverPanel(width: PopoverWidth.rich) {
+        PopoverHeading("Delete a branch")
+
+        if let problem { PopoverNote("Can't read the branches: \(problem)") }
+
+        ForEach(branches) { branch in
+          PopoverRow(
+            branch.name, detail: branch.current == true ? "Checked out here" : branch.worktree,
+            highlighted: highlighted == branch.name
+          ) {
+            delete(branch.name)
+          }
+          .disabled(!Self.deletable(branch))
+          .opacity(Self.deletable(branch) ? 1 : 0.5)
+        }
+
+        if more { PopoverRow("Show more", highlighted: highlighted == Self.moreRow) { showMore() } }
+      }
+      .popoverKeys(
+        branches.filter(Self.deletable).map(\.name) + (more ? [Self.moreRow] : []), highlighted: $highlighted
+      ) {
+        if $0 == Self.moreRow { showMore() } else { delete($0) }
+      }
+    }
+
+    private func showMore() { Task { await more() } }
+  #else
+    private var list: some View {
+      List {
+        ForEach(branches) { branch in
+          Button {
+            delete(branch.name)
+          } label: {
+            HStack {
+              Text(branch.name).font(.mono(14)).foregroundStyle(Palette.text).lineLimit(1)
+              Spacer()
+              if let worktree = branch.worktree {
+                Text(worktree).font(.caption).foregroundStyle(Palette.dim).lineLimit(1).truncationMode(.head)
+              }
             }
           }
+          .disabled(!Self.deletable(branch))
+          .onAppear { if branch == branches.last { Task { await more() } } }
         }
-        .disabled(branch.current == true || branch.worktree != nil)
-        .onAppear { if branch == branches.last { Task { await more() } } }
+        .listRowBackground(Palette.panel)
       }
-      .listRowBackground(Palette.panel)
-    }
-    .listScreen()
-    .overlay {
-      if let problem {
-        ContentUnavailableView(
-          "Can't read the branches", systemImage: "exclamationmark.triangle", description: Text(problem))
+      .listScreen()
+      .overlay {
+        if let problem {
+          ContentUnavailableView(
+            "Can't read the branches", systemImage: "exclamationmark.triangle", description: Text(problem))
+        }
       }
     }
-    .task { await more() }
+  #endif
+
+  private static func deletable(_ branch: GitRef) -> Bool { branch.current != true && branch.worktree == nil }
+
+  private func delete(_ branch: String) {
+    dismiss()
+    Task { await git.ask(.deleteBranch(branch), client) }
   }
 
   private func more() async {

@@ -10,27 +10,37 @@ struct OpenedFile: Identifiable {
 }
 
 struct FileViewer: View {
-  @Environment(\.dismiss) private var dismiss
+  #if !os(macOS)
+    @Environment(\.dismiss) private var dismiss
+  #endif
   let opened: OpenedFile
 
   var body: some View {
-    NavigationStack {
-      content
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .screenBackground()
-        .navigationTitle(opened.file.name)
-        .inlineBarTitle()
-        .barBackground(Palette.bg)
-        .toolbar {
-          ToolbarItem(placement: .barClose) {
-            Button("Close", systemImage: "xmark") { dismiss() }
+    #if os(macOS)
+      DeskSheet(opened.file.name, subtitle: opened.file.size, width: 860) {
+        content.frame(maxWidth: .infinity).frame(height: opened.file.kind == .audio ? 320 : 460)
+      } actions: {
+        ShareLink(item: opened.url)
+      }
+    #else
+      NavigationStack {
+        content
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+          .screenBackground()
+          .navigationTitle(opened.file.name)
+          .inlineBarTitle()
+          .barBackground(Palette.bg)
+          .toolbar {
+            ToolbarItem(placement: .barClose) {
+              Button("Close", systemImage: "xmark") { dismiss() }
+            }
+            ToolbarItem(placement: .barTrailing) {
+              ShareLink(item: opened.url)
+            }
           }
-          ToolbarItem(placement: .barTrailing) {
-            ShareLink(item: opened.url)
-          }
-        }
-    }
-    .tint(Palette.accent)
+      }
+      .tint(Palette.accent)
+    #endif
   }
 
   @ViewBuilder
@@ -80,18 +90,23 @@ private struct AudioFileView: View {
         .frame(width: 132, height: 132)
         .background(Palette.accentSoft, in: .rect(cornerRadius: 32))
 
-      VStack(spacing: 4) {
-        Text(file.name).font(ChatFont.title3.weight(.semibold)).foregroundStyle(Palette.text).lineLimit(2)
-        Text(file.size).font(ChatFont.subheadline).foregroundStyle(Palette.muted)
-      }
-      .multilineTextAlignment(.center)
+      #if !os(macOS)
+        VStack(spacing: 4) {
+          Text(file.name).font(ChatFont.title3.weight(.semibold)).foregroundStyle(Palette.text).lineLimit(2)
+          Text(file.size).font(ChatFont.subheadline).foregroundStyle(Palette.muted)
+        }
+        .multilineTextAlignment(.center)
+      #endif
 
       VStack(spacing: 6) {
-        Slider(
-          value: Binding(get: { playback.position }, set: { playback.seek($0) }),
-          in: 0...max(playback.duration, 0.1)
-        )
-        .tint(Palette.accent)
+        let position = Binding(get: { playback.position }, set: { playback.seek($0) })
+        let range = 0...max(playback.duration, 0.1)
+
+        #if os(macOS)
+          BoardSlider(value: position, range: range, width: nil).accessibilityLabel("Position")
+        #else
+          Slider(value: position, in: range).tint(Palette.accent)
+        #endif
 
         HStack {
           Text(MediaKind.clock(playback.position))
