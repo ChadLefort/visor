@@ -10,10 +10,11 @@ import type { StartingChat } from '~/server/chats/actions';
 
 import type { VmChatList } from './chat-list';
 import type { VmFiles } from './files';
+import type { ClaudeModels } from './guest-profile';
 import type { Guests } from './guests';
 import { createSavedStarts, startingTicket } from './saved-starts';
 import type { SavedStarts, Start } from './saved-starts';
-import { createPoster, requireHeld } from './start-post';
+import { createPoster, requireHeld, requireVmModel } from './start-post';
 import type { LinkPlanning, Poster } from './start-post';
 import { createStartWorktrees } from './start-worktrees';
 import type { StartWorktrees, WorktreeOptions } from './start-worktrees';
@@ -111,6 +112,7 @@ type Options = WorktreeOptions & {
   guests: Guests;
   list: VmChatList;
   files: VmFiles;
+  claudeModels: ClaudeModels;
   linkPlanning: LinkPlanning;
   planningText: (source: PlanningSource, owner: OwnerPrincipal) => Promise<string>;
   changed: () => void;
@@ -159,6 +161,7 @@ export const createVmChatStarts = (options: Options) => {
     startingIn,
     start: async (input: VmChatInput, context: StartContext = {}): Promise<Ticket> => {
       requireHeld(input.vm, input, list);
+      requireVmModel(input);
 
       const start = await startOf(input, context);
 

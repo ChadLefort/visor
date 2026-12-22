@@ -14,10 +14,11 @@ import * as z from 'zod/mini';
 
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { gitAt, makeRepo, removeRepos, writeIn } from '~/server/git/repo.fixture';
+import { claudeModel } from '~/server/models/claude-model.fixture';
 import { createUploads } from '~/server/uploads/uploads';
 
 import type { Guest, GuestRequest } from './guest';
-import { GUEST_CHATS_PATH } from './guest-route';
+import { GUEST_CHATS_PATH, GUEST_MODELS_PATH } from './guest-route';
 import { vmChatsInBody, vmCode } from './middleware';
 import { vmPasswordPath } from './paths';
 import { createVmVisors } from './service';
@@ -50,13 +51,7 @@ afterEach(async () => {
   await removeRepos();
 });
 
-const model = (provider: string, id: string) => ({
-  provider,
-  id,
-  name: id,
-  contextWindow: 1000,
-  thinkingLevels: ['low', 'high'],
-});
+const CLAUDE_MODELS = [claudeModel('claude-opus-5-6')];
 
 type Answer = (path: string, body: { key: string }) => Response | undefined | Promise<Response>;
 
@@ -102,12 +97,7 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
 
       if (path === '/api/events') return new Response(events.readable);
 
-      if (path === '/api/models') {
-        return Response.json({
-          models: [model('claude-code', 'default'), model('claude-code', 'claude-opus-5-5')],
-          workspace: { path: null, branch: null, reason: '' },
-        });
-      }
+      if (path === GUEST_MODELS_PATH) return Response.json({ ok: true });
 
       if (path.startsWith('/api/conversations/exist')) {
         const gone = await answer(path, body);
@@ -128,6 +118,7 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
       projects: async () => [],
       planningText: async ({ id }) => `About ${id}`,
       ownKeys: async () => own,
+      claudeModels: async () => CLAUDE_MODELS,
       capabilities: async () => ({ status: 'missing' }),
       uploads,
       linkPlanning: async (source, key) => {
@@ -364,17 +355,29 @@ it('tells the VM’s Visor when its chat was seen, and leaves other chats to thi
   ]);
 });
 
-it('keeps the model picked when the VM has it, and takes its default Claude model when not', async () => {
-  const known = await setup();
-  const missing = await setup();
+it('gives the VM the Claude models of this computer before a chat starts on one', async () => {
+  const { visors, sent } = await setup();
 
-  await begin(known.visors, start('claude-opus-5-5'));
-  await begin(missing.visors, start('claude-opus-5-6'));
+  await begin(visors, start('claude-opus-5-6'));
 
-  expect(chatSent(known.sent)).toMatchObject({ agent: { modelId: 'claude-opus-5-5' } });
-  expect(chatSent(missing.sent)).toMatchObject({
-    agent: { modelId: 'default', thinkingLevel: 'high' },
+  const paths = sent.map(({ path }) => path);
+
+  expect(sent.find(({ path }) => path === GUEST_MODELS_PATH)?.body).toEqual({
+    models: CLAUDE_MODELS,
   });
+  expect(paths.indexOf(GUEST_MODELS_PATH)).toBeLessThan(paths.indexOf(GUEST_CHATS_PATH));
+  expect(chatSent(sent)).toMatchObject({ agent: { modelId: 'claude-opus-5-6' } });
+});
+
+it('refuses a model VMs can’t run before it makes one', async () => {
+  const { visors, vm } = await setup();
+  const agent = { provider: 'openai-codex', modelId: 'gpt-6-luna', thinkingLevel: 'high' as const };
+
+  await expect(visors.start({ ...start('default'), agent }, { owner: OWNER })).rejects.toThrow(
+    'VMs run only Claude Code’s models. Pick one of them, or run this chat on this computer.',
+  );
+  expect(vm.asked).toBe(0);
+  expect((await visors.listed()).open).toEqual([]);
 });
 
 it('runs a new worktree in a VM of its own, and lists its chat under the project', async () => {

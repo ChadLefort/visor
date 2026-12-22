@@ -8,9 +8,11 @@ import { Hono } from 'hono';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { createInstructions } from '~/server/instructions/instructions';
 import { createInstructionsRoutes } from '~/server/instructions/route';
+import { claudeModel } from '~/server/models/claude-model.fixture';
 
 import type { GuestRequest } from './guest';
-import { giveInstructions } from './guest-profile';
+import { giveInstructions, giveModels } from './guest-profile';
+import { createGuestRoutes } from './guest-route';
 
 let owners: string;
 let inVm: string;
@@ -51,4 +53,23 @@ it('keeps the VM’s AGENTS.md the same as the owner’s, and writes it only whe
   await rm(join(owners, 'AGENTS.md'));
   await giveInstructions(request, owners);
   expect(await held.text()).toBe('');
+});
+
+it('gives the VM this computer’s Claude models, and nothing when there are none', async () => {
+  const given: unknown[] = [];
+
+  const routes = new Hono<ApiEnv>().route(
+    '/api',
+    createGuestRoutes({
+      startChat: () => Promise.reject(new Error('No chat starts here.')),
+      keepModels: async ({ models }) => void given.push(models),
+    }),
+  );
+
+  const request = async (path: string, init?: GuestRequest) => routes.request(path, init);
+  const models = [claudeModel('claude-opus-5-6')];
+
+  await giveModels(request, async () => []);
+  await giveModels(request, async () => models);
+  expect(given).toEqual([models]);
 });

@@ -1,11 +1,11 @@
 import { getLogger } from '@logtape/logtape';
 import type { NewChatInput } from '@visor/shared/chats/chats';
-import { ModelCatalogSchema } from '@visor/shared/chats/conversation';
 import { TicketSchema } from '@visor/shared/chats/ticket';
 import { RequestError } from '@visor/shared/responses';
 import type { PlanningSource } from '@visor/shared/todos/planning';
 import { pathInVm } from '@visor/shared/vms/in-vm';
 import { vmHolds } from '@visor/shared/vms/vm-holds';
+import { NOT_IN_VM, runsInVm } from '@visor/shared/vms/vm-models';
 import { NEW_VM } from '@visor/shared/vms/vm-protocol';
 import * as z from 'zod/mini';
 
@@ -15,35 +15,14 @@ import { answerOf } from './answers';
 import type { VmChatList } from './chat-list';
 import type { VmFiles } from './files';
 import type { Guest } from './guest';
+import { giveModels } from './guest-profile';
+import type { ClaudeModels } from './guest-profile';
 import { GUEST_CHATS_PATH, GuestChatSchema } from './guest-route';
 import type { Guests } from './guests';
 import type { MadeWorktrees } from './made-worktrees';
 import type { Start } from './saved-starts';
 
 const logger = getLogger(['visor', 'vm-visors']);
-
-// oxlint-disable-next-line visor/comments -- pi-claude-code's id for whichever model that Claude Code defaults to
-// A VM's Claude Code can be older than this computer's, and always has this one.
-const CLAUDE_DEFAULT = { provider: 'claude-code', id: 'default' };
-
-const agentIn = (
-  { models }: Pick<z.infer<typeof ModelCatalogSchema>, 'models'>,
-  wanted: NewChatInput['agent'],
-): NewChatInput['agent'] => {
-  const has = (provider: string, id: string) =>
-    models.find((model) => model.provider === provider && model.id === id);
-
-  if (wanted && has(wanted.provider, wanted.modelId)) return wanted;
-
-  const usual = has(CLAUDE_DEFAULT.provider, CLAUDE_DEFAULT.id);
-
-  if (!usual) return wanted;
-
-  const levels = usual.thinkingLevels;
-  const thinkingLevel = levels.find((level) => level === wanted?.thinkingLevel) ?? levels[0];
-
-  return thinkingLevel && { provider: usual.provider, modelId: usual.id, thinkingLevel };
-};
 
 const post = async (guest: Guest, path: string, body: unknown) => {
   const response = await guest.request(path, {
@@ -55,19 +34,22 @@ const post = async (guest: Guest, path: string, body: unknown) => {
   return answerOf(response);
 };
 
-const begin = async (guest: Guest, asked: z.infer<typeof GuestChatSchema>, files: VmFiles) => {
+type BeginOptions = Pick<PosterOptions, 'files' | 'claudeModels'>;
+
+const begin = async (
+  guest: Guest,
+  asked: z.infer<typeof GuestChatSchema>,
+  { files, claudeModels }: BeginOptions,
+) => {
   const { key, chat } = asked;
 
   if (chat.folder) await post(guest, '/api/projects', { paths: [chat.folder] });
 
-  const catalog = z.parse(ModelCatalogSchema, await (await guest.request('/api/models')).json());
-  const agent = agentIn(catalog, chat.agent);
+  await giveModels(guest.request, claudeModels);
+
   const { content, sent } = await files.there(guest, key, chat.content);
 
-  const there = z.encode(GuestChatSchema, {
-    ...asked,
-    chat: { ...chat, content, ...(agent ? { agent } : {}) },
-  });
+  const there = z.encode(GuestChatSchema, { ...asked, chat: { ...chat, content } });
 
   const ticket = z.parse(TicketSchema, await post(guest, GUEST_CHATS_PATH, there));
 
@@ -99,6 +81,15 @@ export const requireHeld = (vm: string, chat: NewChatInput, list: VmChatList) =>
   }
 };
 
+export const requireVmModel = ({ agent }: NewChatInput) => {
+  if (agent && !runsInVm(agent)) {
+    throw new RequestError(
+      'invalid-request',
+      `${NOT_IN_VM}. Pick one of them, or run this chat on this computer.`,
+    );
+  }
+};
+
 type Posting = { vm: string; done: Promise<unknown> };
 
 type PosterOptions = {
@@ -107,9 +98,17 @@ type PosterOptions = {
   made: MadeWorktrees;
   files: VmFiles;
   linkPlanning: LinkPlanning;
+  claudeModels: ClaudeModels;
 };
 
-export const createPoster = ({ guests, list, made, files, linkPlanning }: PosterOptions) => {
+export const createPoster = ({
+  guests,
+  list,
+  made,
+  files,
+  linkPlanning,
+  claudeModels,
+}: PosterOptions) => {
   const posting = new Map<string, Posting>();
 
   const postTo = async (vm: string, { chat, owner, ...start }: Start) => {
@@ -126,7 +125,7 @@ export const createPoster = ({ guests, list, made, files, linkPlanning }: Poster
     const ticket = await begin(
       guest,
       { key, asides, fromOwner, origin, chat: { ...asked, ...place } },
-      files,
+      { files, claudeModels },
     );
 
     await list.keep(vm, [ticket], project);

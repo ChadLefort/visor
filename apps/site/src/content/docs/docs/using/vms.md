@@ -34,7 +34,7 @@ The first VM is slow, because devvm builds its base image first. That took about
 
 ### Log in for chats
 
-Chats in VMs use Claude Code's models. Other providers aren't available there yet.
+Chats in VMs use Claude Code's models, the same ones you can pick on your computer. Other providers aren't available there yet, so with **Runs in** set to a VM, the model picker lists only Claude Code's.
 
 1. Run `devvm setup` and pick Claude Code, so new VMs have it.
 2. Log in once, from a small VM in an empty folder. Every VM with Claude Code uses that login, so you can delete this one afterwards:
@@ -48,7 +48,7 @@ Chats in VMs use Claude Code's models. Other providers aren't available there ye
 
 Don't run `devvm` in a project's folder for this. That makes a VM that works on your own files, and Visor then uses it instead of giving the project a VM with its own copy.
 
-devvm keeps the login on your computer. The VM holds a placeholder, and devvm swaps in the real login as requests leave the VM. If a VM doesn't have the model you picked, the chat uses Claude Code's default model.
+devvm keeps the login on your computer. The VM holds a placeholder, and devvm swaps in the real login as requests leave the VM.
 
 ### Settings every new VM gets
 

@@ -2,11 +2,12 @@
 import { useQuery } from '@tanstack/react-query';
 import type { AgentSettings } from '@visor/shared/models/model-options';
 import { settingsForModel } from '@visor/shared/models/model-settings';
+import { NOT_IN_VM, runsInVm } from '@visor/shared/vms/vm-models';
 import { errorText } from '@visor/ui/api';
 import type { FC } from 'react';
 
 import { useInComposerChips } from '~/web/conversation/composer/composer-chips';
-import { unavailableModel, useModelMarks } from '~/web/runs/model/availability';
+import { useUnavailable } from '~/web/runs/model/availability';
 import { FastToggle } from '~/web/runs/model/FastToggle';
 import { ModelPicker } from '~/web/runs/model/ModelPicker';
 import { chatAgentOptions, useAvailableModelCatalog } from '~/web/runs/model/queries';
@@ -19,33 +20,45 @@ import '~/web/runs/assets/statusline.css';
 
 type NewChatStatuslineProps = {
   value?: AgentSettings;
+  inVm: boolean;
   onChange: (settings: AgentSettings) => void;
 };
 
 const useChatAgentDefaults = (provider?: string, modelId?: string) =>
   useQuery({ ...chatAgentOptions(provider, modelId), refetchInterval: 30_000 });
 
-export const useNewChatAgent = (value?: AgentSettings) => {
+export const useNewChatAgent = (value: AgentSettings | undefined, inVm: boolean) => {
   const catalog = useAvailableModelCatalog();
   const defaults = useChatAgentDefaults(value?.provider, value?.modelId);
   const settings = value ?? defaults.data?.settings;
-  const models = catalog.data?.models ?? [];
+  const { models = [], hidden = [], runnable } = catalog.data ?? {};
+  const { marks, unavailable } = useUnavailable(settings, runnable);
+  const refused = inVm && settings !== undefined && !runsInVm(settings);
 
   // The default can be a model the pickers leave out; a new chat still starts on it.
-  const model = [...models, ...(catalog.data?.hidden ?? [])].find(
+  const model = [...models, ...hidden].find(
     (option) => option.provider === settings?.provider && option.id === settings.modelId,
   );
 
-  return { catalog, defaults, settings, models, model };
+  return {
+    catalog,
+    defaults,
+    settings,
+    model,
+    models: inVm ? models.filter(runsInVm) : models,
+    hidden: inVm ? hidden.filter(runsInVm) : hidden,
+    marks,
+    unavailable: refused ? { kind: 'missing' as const, reason: NOT_IN_VM } : unavailable,
+  };
 };
 
-export const NewChatStatusline: FC<NewChatStatuslineProps> = ({ value, onChange }) => {
-  const { catalog, defaults, settings, models, model } = useNewChatAgent(value);
+export const NewChatStatusline: FC<NewChatStatuslineProps> = ({ value, inVm, onChange }) => {
+  const { catalog, defaults, settings, models, hidden, model, marks, unavailable } =
+    useNewChatAgent(value, inVm);
+
   // A query with no answer goes back to pending on each retry, so once one has failed, it keeps
   // saying so rather than flicking to its bones and back every refetch.
   const noDefault = !settings && defaults.isFetched && !defaults.isSuccess;
-  const marks = useModelMarks();
-  const unavailable = unavailableModel(settings, marks, catalog.data?.runnable);
   const usage = defaults.data?.usage;
   const inChips = useInComposerChips();
 
@@ -60,7 +73,7 @@ export const NewChatStatusline: FC<NewChatStatuslineProps> = ({ value, onChange 
         <div className="runtime-group runtime-group-model" role="group" aria-label="Model">
           <ModelPicker
             models={models}
-            hidden={catalog.data?.hidden}
+            hidden={hidden}
             selected={model}
             placeholder={noDefault ? 'Choose a model' : undefined}
             preferences={catalog.data?.preferences}

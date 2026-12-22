@@ -47,6 +47,7 @@ type Options = {
   profile: string;
   ownKeys: () => Promise<ReadonlySet<string>>;
   capabilities: OpenOptions['capabilities'];
+  claudeModels: OpenOptions['claudeModels'];
   uploads: SentFiles;
   linkPlanning: LinkPlanning;
   planningText: (source: PlanningSource, owner: OwnerPrincipal) => Promise<string>;
@@ -135,7 +136,7 @@ const tidy = (profile: string, { vms, forgetGone }: Tidying) =>
 
 type Chats = { list: VmChatList; guests: Guests; starts: VmChatStarts };
 
-type ConnectionOptions = Pick<OpenOptions, 'profile' | 'ports' | 'capabilities'> &
+type ConnectionOptions = Pick<OpenOptions, 'profile' | 'ports' | 'capabilities' | 'claudeModels'> &
   Pick<Outside, 'open' | 'pause' | 'watch'> &
   Pick<Options, 'changed'> &
   Pick<Chats, 'list'>;
@@ -227,6 +228,7 @@ const createParts = ({ profile, vms, changed, discardWorktree, ...options }: Opt
     profile,
     ports: portsOf,
     capabilities: options.capabilities,
+    claudeModels: options.claudeModels,
     list,
     open: options.open,
     pause: options.pause,
@@ -240,6 +242,7 @@ const createParts = ({ profile, vms, changed, discardWorktree, ...options }: Opt
     list,
     made,
     files,
+    claudeModels: options.claudeModels,
     addWorktree: options.addWorktree,
     linkPlanning: options.linkPlanning,
     planningText: options.planningText,

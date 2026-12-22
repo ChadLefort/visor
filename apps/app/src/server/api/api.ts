@@ -442,7 +442,7 @@ const createApi = (context: ApiContext) => {
   );
   api.route('/api', settingsRoutes(app, auth, context.authRoutes));
 
-  if (app.chats.startForHost) api.route('/api', createGuestRoutes(app.chats.startForHost));
+  if (app.chats.forHost) api.route('/api', createGuestRoutes(app.chats.forHost));
 
   api.route('/api', workRoutes(app, hooks));
   api.route(EDITOR_API_ROOT, codeRoutes(app, hooks));

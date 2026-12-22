@@ -29,7 +29,7 @@ What a VM is busy with, or that it's stopped, goes out with the chat list as `vm
 
 The VM's Visor never cleans up old chats, because it doesn't know what the owner pinned, linked or set here.
 
-It also leaves out the tools that reach the owner's own things, such as memory and crons, because its profile has none of them (`createOwnerExtensions` in `runtime/extensions.ts`). `agent-section.ts` tells the agent that it's in a VM, and whether its files are a copy. `guest-profile.ts` gives the VM the owner's AGENTS.md and port range each time this computer connects.
+It also leaves out the tools that reach the owner's own things, such as memory and crons, because its profile has none of them (`createOwnerExtensions` in `runtime/extensions.ts`). `agent-section.ts` tells the agent that it's in a VM, and whether its files are a copy. `guest-profile.ts` gives the VM the owner's AGENTS.md, port range and list of Claude Code's models each time this computer connects, and the models again before each new chat. A VM's own list can miss a model that its Claude Code does run when asked by name. A model from another provider is refused before anything is made (`packages/shared/src/vms/vm-models.ts`).
 
 ## A cron or worktree in a VM
 

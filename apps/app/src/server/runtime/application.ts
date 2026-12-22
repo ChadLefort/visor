@@ -15,6 +15,7 @@ import type { LinkView } from '@visor/shared/link/link';
 import { DEFAULT_APNS_RELAY_URL } from '@visor/shared/notifications/push';
 import type { LinkedActivity } from '@visor/shared/notifications/push';
 import { RequestError } from '@visor/shared/responses';
+import { VM_PROVIDER } from '@visor/shared/vms/vm-models';
 import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 
 import { localImage } from '~/lib/http/response.server';
@@ -140,6 +141,7 @@ import type { ApplicationModelState } from '~/server/models/application-models';
 import { createCommitMessageCompleter } from '~/server/models/commit-completion';
 import { compactionSettings, createEarlySummaries } from '~/server/models/compaction/compaction';
 import { createFastMode } from '~/server/models/fast-mode';
+import { keepGivenModels } from '~/server/models/given-models';
 import { createModelAvailability } from '~/server/models/model-availability';
 import { createModelReads, createUsageReader } from '~/server/models/runtime';
 import { createPromptCache } from '~/server/models/settings/prompt-cache';
@@ -206,6 +208,7 @@ import { createUsageHistory } from '~/server/usage-history/service';
 import { createVault } from '~/server/vault/bitwarden';
 import { createVaultConfigStore } from '~/server/vault/config';
 import { createVaultService } from '~/server/vault/service';
+import type { ForHost } from '~/server/vm-visors/guest-route';
 import { createVmVisors } from '~/server/vm-visors/service';
 import type { VmVisors } from '~/server/vm-visors/service';
 import { addVmWorktree } from '~/server/vm-visors/worktree';
@@ -1210,6 +1213,12 @@ const vmFor = async (
   return vm === undefined ? runsIn.usual(place) : vm;
 };
 
+const keepModelsOf =
+  ({ modelState }: Pick<ApplicationCore, 'modelState'>): ForHost['keepModels'] =>
+  async (given) => {
+    if (await keepGivenModels(given)) await modelState.reload();
+  };
+
 const directoriesInUse = async ({ harness, root }: ApplicationCore) =>
   (await readBoardItems(harness, root)).flatMap(({ workspace, repository }) => [
     ...(workspace ? [workspace] : []),
@@ -1229,6 +1238,11 @@ const vmVisorsOf = ({ core, projects, usage, changed }: VmVisorsOptions) =>
     usage: usage.read,
     ownKeys: () => readBoardKeys(core.harness, core.root),
     capabilities: core.integrations.cliCapabilities,
+    claudeModels: async () => {
+      await core.modelState.whenLoaded();
+
+      return core.modelState.models.getModels(VM_PROVIDER);
+    },
     uploads: core.uploads,
     linkPlanning: async (source, key, owner) => {
       const link = core.planningActions.linkAdmittedChat(source, owner);
@@ -1712,7 +1726,7 @@ const createApplicationActions = (
 
         return parts.vmVisors.start({ ...input, agent, vm }, { owner, origin });
       },
-      ...(vmFolder() ? { startForHost: startChat } : {}),
+      ...(vmFolder() ? { forHost: { startChat, keepModels: keepModelsOf(core) } } : {}),
     },
     vmVisors: parts.vmVisors,
     crons: core.crons,

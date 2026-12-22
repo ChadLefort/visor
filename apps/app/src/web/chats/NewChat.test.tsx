@@ -245,6 +245,38 @@ it('a chat runs where the server says unless another place is picked for it', as
   expect(untouched.bodies[0]).not.toHaveProperty('vm');
 });
 
+it("offers only Claude Code's models for a chat in a VM, and won't send one on another", async () => {
+  const opus = { ...luna, provider: 'claude-code', id: 'claude-opus-5-6', name: 'Claude Opus 5.6' };
+
+  const models = (path: string) =>
+    path === '/api/models/available'
+      ? Response.json({
+          models: [luna, opus],
+          runnable: ['openai-codex/gpt-6-luna', 'claude-code/claude-opus-5-6'],
+          availability: 'available',
+          workspace: { path: null, branch: null },
+        })
+      : unavailableModel(path);
+
+  const page = await open({ project: bookshop, answerModels: models, answerApi: inRepos });
+
+  await page.user.click(await screen.findByRole('button', { name: 'Pick another model to send' }));
+
+  const dialog = await screen.findByRole('dialog');
+
+  expect(dialog.querySelector('.model-picker-alert')?.textContent).toContain(
+    'GPT-6 Luna is unavailableVMs run only Claude Code’s models.',
+  );
+  expect(within(dialog).queryByRole('row', { name: /GPT-6 Luna/ })).toBeNull();
+  await page.user.click(within(dialog).getByRole('row', { name: /Claude Opus 5.6/ }));
+  await page.send();
+  expect(page.bodies).toEqual([
+    expect.objectContaining({
+      agent: expect.objectContaining({ provider: 'claude-code', modelId: 'claude-opus-5-6' }),
+    }),
+  ]);
+});
+
 it('offers no place to run while there is only this computer', async () => {
   await open({ project: bookshop, answerApi: runsIn(() => ({ vm: null, choices: [] })) });
   await waitFor(() => expect(screen.queryByRole('button', { name: /^Runs in/ })).toBeNull());
