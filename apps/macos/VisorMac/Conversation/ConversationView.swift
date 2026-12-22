@@ -289,19 +289,10 @@ private struct ConversationPage: View {
       PageGap(placement: .primaryAction)
 
       PageToolGroup {
-        DeferredMenu(title: "More", symbol: "ellipsis") {
-          if ticket.isChat {
-            Button("Link a ticket or page…", systemImage: "link") { visit.linking = true }
-              .help("Link a ticket, pull request, todo or event")
-          }
-
-          if ticket.repository != nil {
-            Button("Fork to Pi", systemImage: "arrow.up.forward.app") { visit.forking = true }
-              .help("Copy this conversation into the Pi CLI")
-          }
-
-          ConversationActionItems(item: ticket) { visit.prompt = $0 }.environment(app)
+        Menu("More", systemImage: "ellipsis") {
+          MoreActions(visit: visit, ticket: ticket)
         }
+        .menuIndicator(.hidden)
         .hint("More")
         .anchoredPopover(isPresented: $visit.forking, arrowEdge: .bottom) {
           PiForkSheet(ticket: ticket).environment(model)
@@ -337,6 +328,27 @@ private struct ConversationPage: View {
   private func showGit(_ tab: ConversationTab) {
     panelTab = tab.rawValue
     showsDrawer.wrappedValue = true
+  }
+}
+
+// oxlint-disable-next-line visor/comments -- SwiftUI makes an NSMenu of a toolbar menu's items, for the overflow menu, each time they update
+/// The More menu's items, a view of their own so that only their chat updates them, not every change on the page.
+private struct MoreActions: View {
+  let visit: ConversationVisit
+  let ticket: Ticket
+
+  var body: some View {
+    if ticket.isChat {
+      Button("Link a ticket or page…", systemImage: "link") { visit.linking = true }
+        .help("Link a ticket, pull request, todo or event")
+    }
+
+    if ticket.repository != nil {
+      Button("Fork to Pi", systemImage: "arrow.up.forward.app") { visit.forking = true }
+        .help("Copy this conversation into the Pi CLI")
+    }
+
+    ConversationActionItems(item: ticket) { visit.prompt = $0 }
   }
 }
 
