@@ -45,6 +45,11 @@ int visor_cef_init(
 
 void visor_cef_shutdown(void);
 
+// Called while a page's sideways scroll is being handled, once Chromium knows that neither the page nor its
+// history has a use for it. Returns 0 when this Chromium has no such moment to watch.
+typedef void (*visor_cef_swipe_spent_fn)(bool back);
+int visor_cef_watch_swipes(visor_cef_swipe_spent_fn on_spent);
+
 // NULL means the shared persistent profile; non-NULL is an isolated off-the-record context.
 void* visor_cef_create_private_context(void);
 void visor_cef_release_context(void* context);

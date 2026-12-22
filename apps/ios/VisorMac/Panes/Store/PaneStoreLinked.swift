@@ -132,7 +132,25 @@ extension PaneStore {
     case .device: models[created]?.show(DevicePaneModel(conversation: conversation))
     }
 
+    models[created]?.companion = anchor
+
     return created
+  }
+
+  func step(_ direction: HistoryDirection, from model: PaneModel) -> (pane: PaneModel, move: History.Move)? {
+    if let move = model.move(direction, among: app.tabs) { return (model, move) }
+
+    guard let conversation = model.linkedConversation,
+      let beside = model.companion ?? conversationPane(for: conversation)?.pane, shown.panes.contains(beside),
+      let pane = models[beside], let move = pane.move(direction, among: app.tabs)
+    else { return nil }
+
+    let taking = History.Move(pictures: move.pictures) {
+      model.companion = beside
+      move.take()
+    }
+
+    return (pane, taking)
   }
 
   func focusConversation(_ conversation: String, from source: PaneID? = nil) {

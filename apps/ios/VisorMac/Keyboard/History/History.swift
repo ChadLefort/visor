@@ -7,6 +7,9 @@ struct PageHistory {
   let canGoForward: Bool
   let back: () -> Void
   let forward: () -> Void
+  // oxlint-disable-next-line visor/comments -- Chromium draws its page in another process
+  /// The view a web page is drawn in. Such a page shows its own steps, and AppKit can't take its picture.
+  var web: NSView?
 }
 
 extension View {
@@ -37,8 +40,12 @@ final class History {
   }
 
   struct Move {
-    let from: HistorySnapshotKey.Kind
-    let to: HistorySnapshotKey.Kind
+    struct Pictures {
+      let from: HistorySnapshotKey.Kind
+      let to: HistorySnapshotKey.Kind
+    }
+
+    let pictures: Pictures?
     let take: () -> Void
   }
 
@@ -63,19 +70,24 @@ final class History {
         pageCanGoForward: page?.canGoForward ?? false)
     else { return nil }
 
-    return Move(from: snapshotKind(step.from), to: snapshotKind(step.to)) { [self] in
+    let withinPage = step.action == .pageBack || step.action == .pageForward
+    let pictures = Move.Pictures(from: snapshotKind(step.from), to: snapshotKind(step.to))
+
+    return Move(pictures: page?.web != nil && withinPage ? nil : pictures) { [self] in
       let destination = stack.commit(step)
 
       switch step.action {
       case .pageBack: page?.back()
       case .pageForward: page?.forward()
       case .spotBack, .spotForward:
-        if let destination {
-          navigation.tab = destination.place
-          navigation.paths[destination.place] = destination.path
-        }
+        if let destination { show(destination) }
       }
     }
+  }
+
+  func show(_ spot: Spot) {
+    navigation.tab = spot.place
+    navigation.paths[spot.place] = spot.path
   }
 
   func forget() { stack.forget() }

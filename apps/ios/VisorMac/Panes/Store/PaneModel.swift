@@ -39,6 +39,7 @@ final class PaneModel: Identifiable {
   var replacing = false
   var gone: String?
   var composing: NewChatRequest?
+  var companion: PaneID?
   private(set) var values = PaneValues()
   private var titles: [Int: Published] = [:]
   private var lastTitle: (spot: History.Spot, title: String)?
@@ -226,8 +227,22 @@ final class PaneModel: Identifiable {
     replacing = false
     gone = nil
     composing = nil
+    companion = nil
     showing = next
     watch()
+  }
+
+  func move(_ direction: HistoryDirection, among tabs: [Place]) -> History.Move? {
+    let page = values.pageHistory
+
+    if direction == .back, browserPane != nil, page?.canGoBack != true, let covered = history.current {
+      return History.Move(pictures: nil) { [self] in
+        history.show(covered)
+        turnToPage()
+      }
+    }
+
+    return history.move(direction, page: page, among: tabs)
   }
 
   private func turnToPage() {

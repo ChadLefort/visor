@@ -650,6 +650,30 @@ int visor_cef_init(
   return 1;
 }
 
+typedef BOOL (*can_navigate_fn)(id, SEL, int, NSWindow*);
+static can_navigate_fn gCanNavigate = NULL;
+static visor_cef_swipe_spent_fn gOnSwipeSpent = NULL;
+
+// Chromium's own history swipe asks this only after the renderer left the scroll unhandled and overscroll-behavior
+// allows a swipe. CEF has no callback for it. Direction 1 is forward.
+static BOOL can_navigate_in_direction(id self, SEL _cmd, int direction, NSWindow* window) {
+  BOOL can = gCanNavigate(self, _cmd, direction, window);
+  if (!can && gOnSwipeSpent) gOnSwipeSpent(direction != 1);
+  return can;
+}
+
+int visor_cef_watch_swipes(visor_cef_swipe_spent_fn on_spent) {
+  gOnSwipeSpent = on_spent;
+  if (gCanNavigate) return 1;
+  Method method = class_getInstanceMethod(
+      NSClassFromString(@"ChromeRenderWidgetHostViewMacDelegate"),
+      NSSelectorFromString(@"canNavigateInDirection:onWindow:"));
+  if (!method) return 0;
+  gCanNavigate = (can_navigate_fn)method_getImplementation(method);
+  method_setImplementation(method, (IMP)can_navigate_in_direction);
+  return 1;
+}
+
 void visor_cef_shutdown(void) {
   if (!gInitialized) return;
   gInitialized = NO;

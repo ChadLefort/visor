@@ -26,6 +26,7 @@ final class BrowserTab: Identifiable {
   @ObservationIgnored private var iconURL: String?
   @ObservationIgnored private var iconTask: Task<Void, Never>?
   @ObservationIgnored private let ownsAddress: Bool
+  @ObservationIgnored private var landed = false
 
   init(
     url: URL?, conversation: String? = nil, isGeneral: Bool = true, serverTabID: String? = nil,
@@ -160,10 +161,22 @@ final class BrowserTab: Identifiable {
 
   private func handleAddress(_ raw: String) {
     if raw.isEmpty || raw == "about:blank" || raw.hasPrefix("data:text/html,<title>visor:") {
+      // oxlint-disable-next-line visor/comments -- Chromium reports a new tab's blank page late
+      // Chromium also reports the blank page a new tab starts on, which can come after the tab was given an address.
+      if landed {
+        landed = false
+        address = nil
+        title = nil
+        favicon = nil
+        iconURL = nil
+        problem = nil
+      }
+
       return
     }
 
     if let parsed = URL(string: raw) {
+      landed = true
       address = parsed
       problem = nil
     }

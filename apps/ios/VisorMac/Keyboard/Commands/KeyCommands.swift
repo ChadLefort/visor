@@ -185,11 +185,11 @@ struct KeyCommands {
 
   private func go(_ by: Int) -> KeyCommand {
     let direction: HistoryDirection = by < 0 ? .back : .forward
-    let history = PaneStore.shared.active.history
+    let store = PaneStore.shared
 
     return KeyCommand(
-      doing: .run { HistorySwipe.shared.navigate(direction, app: app) },
-      enabled: history.move(direction, page: pageHistory, among: app.tabs) != nil)
+      doing: .run { HistorySwipe.shared.navigate(direction) },
+      enabled: store.step(direction, from: store.active) != nil)
   }
 
   private func leaderAction(_ id: String) -> KeyCommand? {

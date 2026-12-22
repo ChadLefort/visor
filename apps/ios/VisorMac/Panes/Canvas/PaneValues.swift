@@ -34,7 +34,15 @@ extension ConversationKeys: PaneValue {
 }
 
 extension PageHistory: PaneValue {
-  var stamp: [Bool] { [canGoBack, canGoForward] }
+  nonisolated struct Stamp: Equatable {
+    let canGoBack: Bool
+    let canGoForward: Bool
+    let web: ObjectIdentifier?
+  }
+
+  var stamp: Stamp {
+    Stamp(canGoBack: canGoBack, canGoForward: canGoForward, web: web.map { ObjectIdentifier($0) })
+  }
 }
 
 private struct PaneValued<Value: PaneValue>: ViewModifier {

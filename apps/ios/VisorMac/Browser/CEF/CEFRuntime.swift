@@ -46,6 +46,10 @@ final class CEFRuntime {
     ) -> UnsafeMutableRawPointer?
   typealias DevToolsSendFn = @convention(c) (UnsafeMutableRawPointer?, UnsafeRawPointer, Int) -> Int32
   typealias DevToolsDetachFn = @convention(c) (UnsafeMutableRawPointer?) -> Void
+  typealias SwipeSpentCallback = @convention(c) (Bool) -> Void
+  typealias WatchSwipesFn = @convention(c) (SwipeSpentCallback) -> Int32
+
+  var onSwipeSpent: ((HistoryDirection) -> Void)?
 
   private var dylib: UnsafeMutableRawPointer?
   private(set) var started = false
@@ -69,6 +73,7 @@ final class CEFRuntime {
   private var fnDevToolsAttach: DevToolsAttachFn?
   private var fnDevToolsSend: DevToolsSendFn?
   private var fnDevToolsDetach: DevToolsDetachFn?
+  private var fnWatchSwipes: WatchSwipesFn?
 
   private init() {}
 
@@ -141,6 +146,7 @@ final class CEFRuntime {
           }
         }
       }
+      watchSwipes()
       Log.browser.info("CEF started (in-process DevTools, keychain: \(keychainService, privacy: .public))")
     } else {
       Log.browser.error("CEF initialization failed")
@@ -244,6 +250,14 @@ final class CEFRuntime {
     fnDevToolsDetach?(observer)
   }
 
+  private func watchSwipes() {
+    let watching = fnWatchSwipes?({ back in
+      MainActor.assumeIsolated { CEFRuntime.shared.onSwipeSpent?(back ? .back : .forward) }
+    })
+
+    if watching != 1 { Log.browser.error("Chromium's history swipe can't be watched, so pages keep every swipe") }
+  }
+
   private func loadBridgeSymbols(_ handle: UnsafeMutableRawPointer) {
     fnInit = loadSymbol(handle, "visor_cef_init")
     fnShutdown = loadSymbol(handle, "visor_cef_shutdown")
@@ -262,6 +276,7 @@ final class CEFRuntime {
     fnDevToolsAttach = loadSymbol(handle, "visor_cef_devtools_attach")
     fnDevToolsSend = loadSymbol(handle, "visor_cef_devtools_send")
     fnDevToolsDetach = loadSymbol(handle, "visor_cef_devtools_detach")
+    fnWatchSwipes = loadSymbol(handle, "visor_cef_watch_swipes")
   }
 
   private func loadSymbol<T>(_ handle: UnsafeMutableRawPointer, _ name: String) -> T? {

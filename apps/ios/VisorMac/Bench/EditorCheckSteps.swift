@@ -253,9 +253,9 @@
     }
 
     func swipe() async throws {
-      HistorySwipe.shared.navigate(.back, app: app)
+      HistorySwipe.shared.navigate(.back)
       try await rest(1)
-      HistorySwipe.shared.navigate(.forward, app: app)
+      HistorySwipe.shared.navigate(.forward)
       try await settled(on: "web/src/App.tsx")
     }
 

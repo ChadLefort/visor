@@ -54,7 +54,7 @@ struct BrowserPaneView: View {
       session.shown.map { tab in
         PageHistory(
           canGoBack: tab.canGoBack, canGoForward: tab.canGoForward, back: tab.back,
-          forward: tab.forward)
+          forward: tab.forward, web: tab.hosts.page)
       }
     )
     .accessibilityElement(children: .contain)

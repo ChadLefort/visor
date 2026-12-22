@@ -2,7 +2,6 @@ import AppKit
 import Observation
 import SwiftUI
 import VisorKit
-import WebKit
 
 @MainActor
 final class HistorySwipe {
@@ -13,17 +12,47 @@ final class HistorySwipe {
   }
 
   private struct Step {
-    let currentKey: HistorySnapshotKey
-    let destinationKey: HistorySnapshotKey
+    let pane: PaneID
+    let currentKey: HistorySnapshotKey?
+    let destinationKey: HistorySnapshotKey?
     let commit: () -> Void
+  }
+
+  private struct Travel {
+    var x: CGFloat = 0
+    var velocity = HistorySwipeVelocity()
+
+    mutating func add(_ event: NSEvent, _ delta: CGFloat) {
+      x += delta
+      velocity.record(delta: delta, at: event.timestamp)
+    }
+  }
+
+  // oxlint-disable-next-line visor/comments -- Chromium asks its page about a scroll before anything else gets it
+  /// A swipe over a web page with nothing further in its own history that way. The page has it until Chromium
+  /// says the page left it alone, and from then on it is the app's until the fingers lift.
+  private struct Offer {
+    let id = UUID()
+    let step: Step?
+    let stage: HistorySwipeStageView
+    let direction: HistoryDirection
+    let picture: Task<HistorySnapshot?, Never>
+    var travel: Travel
+    var taken = false
+    var ended: NSEvent?
+  }
+
+  private struct Waiting {
+    let id = UUID()
+    let step: Step
   }
 
   private struct ActiveGesture {
     let stage: HistorySwipeStageView
     let direction: HistoryDirection
     let step: Step?
-    var rawTranslation: CGFloat = 0
-    var velocity = HistorySwipeVelocity()
+    let overPage: Bool
+    var travel: Travel
     var arm = HistorySwipeArm()
   }
 
@@ -39,6 +68,8 @@ final class HistorySwipe {
   private var swallowingMomentum = false
   private var held: [NSEvent] = []
   private var gesture: ActiveGesture?
+  private var offer: Offer?
+  private var waiting: Waiting?
   private var sidePress: Int?
 
   private init() {}
@@ -46,6 +77,7 @@ final class HistorySwipe {
   func start() {
     guard monitor == nil else { return }
 
+    CEFRuntime.shared.onSwipeSpent = { [weak self] in self?.pageLeft($0) }
     monitor = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel, .swipe, .otherMouseDown, .otherMouseUp]) {
       [weak self] event in
       MainActor.assumeIsolated { self?.passes(event) ?? true } ? event : nil
@@ -70,30 +102,75 @@ final class HistorySwipe {
     }
   }
 
-  func navigate(_ direction: HistoryDirection, app: AppModel) {
-    play(direction, in: PaneStore.shared.active, app: app)
+  func navigate(_ direction: HistoryDirection) {
+    play(direction, in: PaneStore.shared.active)
   }
 
-  private func play(_ direction: HistoryDirection, in model: PaneModel, app: AppModel) {
-    if let stage = stages[model.id]?.view { stage.finishPendingCommitIfNeeded() }
+  private func play(_ direction: HistoryDirection, in model: PaneModel) {
+    finishWaiting()
+    stages[model.id]?.view?.finishPendingCommitIfNeeded()
 
-    guard let step = resolveStep(for: model, direction: direction, app: app) else { return }
+    guard let step = resolveStep(for: model, direction: direction) else { return }
 
-    guard let stage = stages[model.id]?.view, stage.stageWidth >= 8, let currentSnap = stage.captureSnapshot() else {
-      runCommit(step)
+    let stage = stages[step.pane]?.view
 
-      return
+    stage?.finishPendingCommitIfNeeded()
+
+    guard step.destinationKey != nil, let stage, stage.stageWidth >= 8 else { return runCommit(step) }
+
+    guard let web = webPage(in: step.pane, on: stage) else {
+      return play(step, direction, on: stage, from: stage.captureSnapshot())
     }
 
-    HistorySnapshotCache.shared.store(currentSnap, for: step.currentKey)
+    let next = Waiting(step: step)
 
-    let destination = HistorySnapshotCache.shared.snapshot(for: step.destinationKey, isDark: stage.isDarkAppearance)
+    waiting = next
+    Task {
+      let picture = await stage.captureSnapshot(with: web)
+
+      guard waiting?.id == next.id else { return }
+
+      waiting = nil
+      play(step, direction, on: stage, from: picture)
+    }
+  }
+
+  private func play(
+    _ step: Step, _ direction: HistoryDirection, on stage: HistorySwipeStageView, from current: HistorySnapshot?
+  ) {
+    guard let current else { return runCommit(step) }
 
     stage.playTriggered(
-      direction: direction, current: currentSnap, destination: destination, reduceMotion: reduceMotion
+      direction: direction, current: current, destination: pictures(for: step, leaving: current, on: stage),
+      reduceMotion: reduceMotion
     ) { [weak self] in
       self?.runCommit(step)
     }
+  }
+
+  private func finishWaiting() {
+    guard let step = waiting?.step else { return }
+
+    waiting = nil
+    runCommit(step)
+  }
+
+  private func pictures(
+    for step: Step, leaving current: HistorySnapshot, on stage: HistorySwipeStageView
+  ) -> HistorySnapshot? {
+    if let key = step.currentKey { HistorySnapshotCache.shared.store(current, for: key) }
+
+    return step.destinationKey.flatMap {
+      HistorySnapshotCache.shared.snapshot(for: $0, isDark: stage.isDarkAppearance)
+    }
+  }
+
+  private func webPage(in pane: PaneID, on stage: HistorySwipeStageView) -> NSView? {
+    guard let web = PaneStore.shared.models[pane]?.values.pageHistory?.web, web.window === stage.window,
+      !web.isHiddenOrHasHiddenAncestor
+    else { return nil }
+
+    return web
   }
 
   private func passes(_ event: NSEvent) -> Bool {
@@ -102,7 +179,7 @@ final class HistorySwipe {
       return scrolled(event)
     case .swipe:
       if let target = activeTarget(for: event, requireInsideStage: false) {
-        play(event.deltaX > 0 ? .back : .forward, in: target.model, app: PaneStore.shared.app)
+        play(event.deltaX > 0 ? .back : .forward, in: target.model)
       }
 
       return true
@@ -114,7 +191,7 @@ final class HistorySwipe {
       guard let target = activeTarget(for: event, requireInsideStage: false) else { return true }
 
       sidePress = event.buttonNumber
-      play(event.buttonNumber == 3 ? .back : .forward, in: target.model, app: PaneStore.shared.app)
+      play(event.buttonNumber == 3 ? .back : .forward, in: target.model)
 
       return false
     case .otherMouseUp where event.buttonNumber == sidePress:
@@ -142,6 +219,8 @@ final class HistorySwipe {
 
       if gesture != nil { finishGesture(at: event.timestamp, cancelled: true) }
 
+      withdraw()
+
       deciding = true
       pendingX = 0
       pendingY = 0
@@ -149,6 +228,8 @@ final class HistorySwipe {
     }
 
     if gesture != nil { return handleActiveScroll(event) }
+
+    if offer != nil { return handleOfferedScroll(event) }
 
     guard deciding else { return true }
 
@@ -182,16 +263,103 @@ final class HistorySwipe {
 
     let direction: HistoryDirection = pendingX > 0 ? .back : .forward
 
-    guard let target = activeTarget(for: event, requireInsideStage: true),
-      !scrollsAcross(at: target.location, in: target.window, back: direction == .back)
-    else { return handBack() }
+    guard let target = activeTarget(for: event, requireInsideStage: true) else { return handBack() }
 
-    let starts = !beginGesture(
-      target: (target.model, target.stage), direction: direction, initialDeltaX: pendingX, timestamp: event.timestamp)
+    var travel = Travel()
 
-    if starts { held = [] }
+    travel.add(event, pendingX)
 
-    return starts ? false : handBack()
+    if let web = webPage(in: target.model.id, on: target.stage), target.hit?.isDescendant(of: web) == true {
+      makeOffer(target, web: web, direction: direction, travel: travel)
+
+      return handBack()
+    }
+
+    guard !target.scrollsAcross(back: direction == .back) else { return handBack() }
+
+    finishWaiting()
+
+    let step = resolveStep(for: target.model, direction: direction)
+    let stage = step.flatMap { stages[$0.pane]?.view } ?? target.stage
+
+    stage.finishPendingCommitIfNeeded()
+
+    guard stage.stageWidth >= 8, let current = stage.captureSnapshot() else { return handBack() }
+
+    held = []
+    beginGesture(step, on: stage, direction: direction, travel: travel, from: current, overPage: false)
+
+    return false
+  }
+
+  // oxlint-disable-next-line visor/comments -- Chromium answers a few events into the gesture
+  /// The picture of the page is taken while Chromium still asks the page, so the stage has it when the swipe comes.
+  private func makeOffer(_ target: HistorySwipeTarget, web: NSView, direction: HistoryDirection, travel: Travel) {
+    let page = target.model.values.pageHistory
+
+    guard (direction == .back ? page?.canGoBack : page?.canGoForward) != true else { return }
+
+    finishWaiting()
+
+    let step = resolveStep(for: target.model, direction: direction)
+    let stage = step.flatMap { stages[$0.pane]?.view } ?? target.stage
+
+    stage.finishPendingCommitIfNeeded()
+
+    guard stage.stageWidth >= 8 else { return }
+
+    let own = stage === target.stage ? web : webPage(in: stage.pane, on: stage)
+
+    offer = Offer(
+      step: step, stage: stage, direction: direction, picture: Task { await stage.captureSnapshot(with: own) },
+      travel: travel)
+  }
+
+  private func pageLeft(_ direction: HistoryDirection) {
+    guard let current = offer, !current.taken, current.direction == direction else { return }
+
+    offer?.taken = true
+    Task {
+      let picture = await current.picture.value
+
+      guard let taken = offer, taken.id == current.id else { return }
+
+      offer = nil
+
+      guard let picture else { return }
+
+      beginGesture(
+        taken.step, on: taken.stage, direction: taken.direction, travel: taken.travel, from: picture, overPage: true)
+
+      if let ended = taken.ended { finishGesture(at: ended.timestamp, cancelled: ended.phase == .cancelled) }
+    }
+  }
+
+  private func handleOfferedScroll(_ event: NSEvent) -> Bool {
+    guard let taken = offer?.taken else { return true }
+
+    switch event.phase {
+    case .changed:
+      offer?.travel.add(event, event.scrollingDeltaX)
+
+      return !taken
+    case .ended, .cancelled:
+      if taken {
+        offer?.ended = event
+        swallowingMomentum = true
+      } else {
+        withdraw()
+      }
+
+      return true
+    default:
+      return true
+    }
+  }
+
+  private func withdraw() {
+    offer?.picture.cancel()
+    offer = nil
   }
 
   private func handBack() -> Bool {
@@ -205,41 +373,21 @@ final class HistorySwipe {
   }
 
   private func beginGesture(
-    target: (model: PaneModel, stage: HistorySwipeStageView), direction: HistoryDirection,
-    initialDeltaX: CGFloat, timestamp: TimeInterval
-  ) -> Bool {
-    let app = PaneStore.shared.app
-
-    target.stage.finishPendingCommitIfNeeded()
-
-    guard target.stage.stageWidth >= 8, let currentSnap = target.stage.captureSnapshot() else { return true }
-
-    let step = resolveStep(for: target.model, direction: direction, app: app)
-    var destination: HistorySnapshot?
-
-    if let step {
-      HistorySnapshotCache.shared.store(currentSnap, for: step.currentKey)
-      destination = HistorySnapshotCache.shared.snapshot(
-        for: step.destinationKey, isDark: target.stage.isDarkAppearance)
-    }
-
-    var active = ActiveGesture(stage: target.stage, direction: direction, step: step)
-
-    active.rawTranslation = initialDeltaX
-    active.velocity.record(delta: initialDeltaX, at: timestamp)
-
+    _ step: Step?, on stage: HistorySwipeStageView, direction: HistoryDirection, travel: Travel,
+    from current: HistorySnapshot, overPage: Bool
+  ) {
+    var active = ActiveGesture(stage: stage, direction: direction, step: step, overPage: overPage, travel: travel)
     let fired = active.arm.update(
-      travel: initialDeltaX * direction.sign, width: target.stage.stageWidth, canNavigate: step != nil)
+      travel: travel.x * direction.sign, width: stage.stageWidth, canNavigate: step != nil)
 
     if fired { Haptics.levelChange() }
 
-    target.stage.beginInteractive(
-      direction: direction, current: currentSnap, destination: destination, hasDestination: step != nil,
-      reduceMotion: reduceMotion)
-    target.stage.updateInteractive(rawTranslation: initialDeltaX, armed: active.arm.armed, hapticFired: fired)
+    stage.beginInteractive(
+      direction: direction, current: current,
+      destination: step.flatMap { pictures(for: $0, leaving: current, on: stage) },
+      hasDestination: step != nil, reduceMotion: reduceMotion)
+    stage.updateInteractive(rawTranslation: travel.x, armed: active.arm.armed, hapticFired: fired)
     gesture = active
-
-    return false
   }
 
   private func handleActiveScroll(_ event: NSEvent) -> Bool {
@@ -247,25 +395,26 @@ final class HistorySwipe {
 
     switch event.phase {
     case .changed:
-      active.rawTranslation += event.scrollingDeltaX
-      active.velocity.record(delta: event.scrollingDeltaX, at: event.timestamp)
+      active.travel.add(event, event.scrollingDeltaX)
 
       // oxlint-disable-next-line visor/comments -- a Force Touch trackpad only clicks while a finger rests on it
       let fired = active.arm.update(
-        travel: active.rawTranslation * active.direction.sign, width: active.stage.stageWidth,
+        travel: active.travel.x * active.direction.sign, width: active.stage.stageWidth,
         canNavigate: active.step != nil)
 
       if fired { Haptics.levelChange() }
 
       active.stage.updateInteractive(
-        rawTranslation: active.rawTranslation, armed: active.arm.armed, hapticFired: fired)
+        rawTranslation: active.travel.x, armed: active.arm.armed, hapticFired: fired)
       gesture = active
 
       return false
     case .ended, .cancelled:
       finishGesture(at: event.timestamp, cancelled: event.phase == .cancelled)
 
-      return false
+      // oxlint-disable-next-line visor/comments -- Chromium keeps a scroll open until it sees its end
+      // A page that saw the gesture begin has to see it end too.
+      return active.overPage
     default:
       return false
     }
@@ -277,11 +426,11 @@ final class HistorySwipe {
     gesture = nil
     swallowingMomentum = true
 
-    let velocity = cancelled ? 0 : active.velocity.velocity(at: timestamp)
+    let velocity = cancelled ? 0 : active.travel.velocity.velocity(at: timestamp)
     let commit =
       !cancelled
       && HistorySwipePhysics.shouldCommit(
-        rawTranslation: active.rawTranslation, velocity: velocity, direction: active.direction,
+        rawTranslation: active.travel.x, velocity: velocity, direction: active.direction,
         width: active.stage.stageWidth, canNavigate: active.step != nil)
 
     active.stage.finishInteractive(commit: commit, velocity: velocity) { [weak self] in
@@ -289,12 +438,12 @@ final class HistorySwipe {
     }
   }
 
-  private func resolveStep(for model: PaneModel, direction: HistoryDirection, app: AppModel) -> Step? {
-    guard let move = model.history.move(direction, page: model.values.pageHistory, among: app.tabs) else { return nil }
+  private func resolveStep(for model: PaneModel, direction: HistoryDirection) -> Step? {
+    guard let (pane, move) = PaneStore.shared.step(direction, from: model) else { return nil }
 
     return Step(
-      currentKey: HistorySnapshotKey(pane: model.id, kind: move.from),
-      destinationKey: HistorySnapshotKey(pane: model.id, kind: move.to), commit: move.take)
+      pane: pane.id, currentKey: move.pictures.map { HistorySnapshotKey(pane: pane.id, kind: $0.from) },
+      destinationKey: move.pictures.map { HistorySnapshotKey(pane: pane.id, kind: $0.to) }, commit: move.take)
   }
 
   private func runCommit(_ step: Step) {
@@ -336,10 +485,17 @@ final class HistorySwipe {
     if !suppressLeaveCapture, let stage = stages[pane]?.view, let model = PaneStore.shared.models[pane] {
       if stage.isAnimatingOrActive {
         stage.cancelImmediately()
-      } else if model.isPage, let snap = stage.captureSnapshot() {
+      } else if model.isPage {
         let spot = model.history.current ?? model.navigation.spot(among: PaneStore.shared.app.tabs)
+        let key = HistorySnapshotKey(pane: pane, kind: .spot(spot))
 
-        HistorySnapshotCache.shared.store(snap, for: HistorySnapshotKey(pane: pane, kind: .spot(spot)))
+        // oxlint-disable-next-line visor/comments -- the window server takes a picture only asynchronously
+        // A web page's picture would come after the page has left, so its older one goes too.
+        if webPage(in: pane, on: stage) != nil {
+          HistorySnapshotCache.shared.remove(key)
+        } else if let snap = stage.captureSnapshot() {
+          HistorySnapshotCache.shared.store(snap, for: key)
+        }
       }
     }
 
@@ -348,13 +504,10 @@ final class HistorySwipe {
     }
   }
 
-  private func activeTarget(
-    for event: NSEvent, requireInsideStage: Bool
-  ) -> (model: PaneModel, stage: HistorySwipeStageView, window: NSWindow, location: NSPoint)? {
-    guard let resolved = resolveWindow(for: event) else { return nil }
+  private func activeTarget(for event: NSEvent, requireInsideStage: Bool) -> HistorySwipeTarget? {
+    guard let window = event.window else { return nil }
 
-    let window = resolved.window
-    let location = resolved.location
+    let location = event.locationInWindow
 
     guard PaneWindows.shared.holdsPanes(window), window.attachedSheet == nil,
       let commands, !commands.app.paletteOpen, !CodeFinderState.shared.isOpen, !commands.keyboard.guideOpen,
@@ -382,12 +535,14 @@ final class HistorySwipe {
       if !area.isEmpty, !(window is PaneWindow), !area.contains(flipped) { return nil }
     }
 
-    return (model, stage, window, location)
+    return HistorySwipeTarget(model: model, stage: stage, window: window, location: location)
   }
 
   private func pane(under location: NSPoint, in window: NSWindow) -> PaneModel? {
     let hovered = stages.first { _, stage in
-      guard let view = stage.view, view.window === window, !view.isHiddenOrHasHiddenAncestor else { return false }
+      guard let view = stage.view, view.window === window, view.superview?.isHiddenOrHasHiddenAncestor == false else {
+        return false
+      }
 
       return view.containsWindowPoint(location)
     }
@@ -396,47 +551,6 @@ final class HistorySwipe {
   }
 
   private var reduceMotion: Bool { DeskMotion.still }
-
-  private func resolveWindow(for event: NSEvent) -> (window: NSWindow, location: NSPoint)? {
-    guard let window = event.window else { return nil }
-
-    return (window, event.locationInWindow)
-  }
-
-  // oxlint-disable-next-line visor/comments -- Safari scrolls sideways content to its edge before it swipes
-  /// Whether the content under the pointer would scroll sideways in the swipe's direction, which it then does
-  /// first, the way Safari lets a wide table or code block scroll before the page swipes.
-  private func scrollsAcross(at location: NSPoint, in window: NSWindow, back: Bool) -> Bool {
-    guard let content = window.contentView else { return true }
-
-    var view = content.hitTest(content.convert(location, from: nil))
-
-    while let next = view {
-      // oxlint-disable-next-line visor/comments -- WebKit, Chromium and terminal views scroll inside themselves
-      // A web page's or a terminal's own scrolling is out of AppKit's sight, and a site keeps its own history swipe.
-      // Chromium's page view and the terminal take text input themselves, unlike a text view.
-      if next is WKWebView || (next is any NSTextInputClient && !(next is NSText)) { return true }
-
-      if let scroller = next as? NSScrollView, Self.scrolls(scroller, back: back) { return true }
-
-      view = next.superview
-    }
-
-    return false
-  }
-
-  private static func scrolls(_ scroller: NSScrollView, back: Bool) -> Bool {
-    guard scroller.accessibilityIdentifier() != "transcript", let document = scroller.documentView else { return false }
-
-    let clip = scroller.contentView
-    let shown = clip.bounds
-    let insets = clip.contentInsets
-    let width = document.frame.width
-
-    guard width > shown.width - insets.left - insets.right + 4 else { return false }
-
-    return back ? shown.minX > -insets.left + 0.5 : shown.maxX < width + insets.right - 0.5
-  }
 }
 
 extension View {
