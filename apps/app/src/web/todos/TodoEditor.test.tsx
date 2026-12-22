@@ -3,9 +3,9 @@ import { expect, it } from 'bun:test';
 
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { generalTicket } from '@visor/shared/home/dashboard.fixture';
+import { todo } from '@visor/shared/todos/todo.fixture';
 import { isMac } from '@visor/ui/keys/keymap';
 
-import { todo } from './todo.fixture';
 import { item, openTodos, titleField } from './todos-page.fixture';
 
 it('the row opens the editor, and repeat and link edits save without starting work', async () => {

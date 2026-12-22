@@ -1,12 +1,11 @@
 import { parseDate, parseDateTime } from '@internationalized/date';
 import type { DateValue } from '@internationalized/date';
 import { useSelector } from '@tanstack/react-form';
+import { tryParse } from '@visor/shared/try-parse';
 import { DatePickerField } from '@visor/ui/forms/DatePickerField';
 import { TimeZoneField } from '@visor/ui/forms/TimeZoneField';
 import type { FC } from 'react';
 import { SwitchButton, SwitchField } from 'react-aria-components';
-
-import { tryParse } from '~/web/shared/try-parse';
 
 import { changeAllDay, eventProblems, moveStart } from './event-draft';
 import type { EventForm } from './useEventForm';

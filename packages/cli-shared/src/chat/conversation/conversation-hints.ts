@@ -66,7 +66,7 @@ const agentComposerHints = ({ focus, closeAgent }: ChatState, working: boolean):
   { key: 'ctrl+k', label: 'Conversation', run: () => focus('transcript') },
 ];
 
-const editHints = ({ edit }: ChatState, editor?: Editor): Hint[] => [
+export const editHints = ({ edit }: ChatState, editor?: Editor): Hint[] => [
   { key: 'enter', label: editor?.verb ?? 'Save' },
   ...(editor?.keys ?? []),
   { key: 'shift+enter', label: 'New line' },

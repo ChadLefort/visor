@@ -13,6 +13,7 @@ import { onInstance } from '@visor/shared/workflow/orchestration';
 import { pullPage, ticketPage } from '../links/pages';
 import { useBrowse } from '../links/useBrowse';
 import { runRow } from '../runs/run-row';
+import { useOpenRun } from '../runs/useOpenRun';
 import { useChat } from '../screen/store';
 
 const LABELS_FIT_AT = 96;
@@ -75,13 +76,12 @@ const StageStepper = ({ ticket, width }: { ticket: Ticket; width: number }) => {
 
 const Orchestrator = ({ of }: { of: NonNullable<Ticket['runOf']> }) => {
   const hex = useHex();
-  const openChat = useChat((state) => state.openChat);
+  const openRun = useOpenRun();
   const run = useChat((state) => state.key ?? '');
-  const { key, summary, instance } = of;
 
   return (
-    <box flexShrink={1} onMouseUp={instance ? undefined : press(() => openChat(key, runRow(run)))}>
-      <Line fg={hex.muted}>{`← ${summary}${onInstance(instance)}`}</Line>
+    <box flexShrink={1} onMouseUp={press(() => openRun(of, runRow(run)))}>
+      <Line fg={hex.muted}>{`← ${of.summary}${onInstance(of.instance)}`}</Line>
     </box>
   );
 };

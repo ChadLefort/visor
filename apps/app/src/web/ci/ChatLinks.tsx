@@ -5,6 +5,7 @@ import type { Ticket } from '@visor/shared/chats/ticket';
 import { parsePullPrefix } from '@visor/shared/github/github';
 import { ticketPulls } from '@visor/shared/home/dashboard';
 import type { LinkChoice } from '@visor/shared/link-picker/link-choice';
+import { chatOffer } from '@visor/shared/link-picker/offer';
 import { eventSearch } from '@visor/shared/todos/event-search';
 import type { PlanningEvent, PlanningTodo } from '@visor/shared/todos/planning';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
@@ -250,7 +251,7 @@ const useChatLinkPicker = (picker: ChatLinkPicker): LinkSearchProps => {
   const todos = useDashboardPart(({ todos }) => todos ?? []).data ?? [];
 
   return {
-    offer: { work: true, events: true, todos: todos.filter((todo) => !todo.completedAt) },
+    offer: chatOffer(todos),
     linked: {
       ticket: chatTickets(ticket).map(({ key }) => key),
       pull: ticketPulls(ticket).map(({ url }) => url),

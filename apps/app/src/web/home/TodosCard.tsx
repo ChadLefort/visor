@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { dueLabel } from '@visor/shared/todos/todo-dates';
 import { groupTodos } from '@visor/shared/todos/todo-groups';
 import type { Todo } from '@visor/shared/todos/todo-list';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
@@ -8,7 +9,6 @@ import { useState } from 'react';
 import type { FC } from 'react';
 
 import { QuickCapture } from '~/web/todos/QuickCapture';
-import { dueLabel } from '~/web/todos/todo-dates';
 import { CompletionStatus, TodoCompletion } from '~/web/todos/TodoCompletion';
 import { VIEW_ICONS } from '~/web/views/view-icons';
 

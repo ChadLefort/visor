@@ -1,6 +1,7 @@
 import type { LinkChoice } from '@visor/shared/link-picker/link-choice';
 import { linkedId } from '@visor/shared/link-picker/offer';
 import { MAX_LINKS } from '@visor/shared/todos/planning-links';
+import { projectName } from '@visor/shared/todos/start-words';
 import { JiraIcon } from '@visor/ui/marks/BrandIcons';
 import type { FC } from 'react';
 
@@ -13,7 +14,6 @@ import type { LinkChip } from '~/web/planning/LinkChips';
 
 import { capturedTicket } from './capture-links';
 import type { CapturedLinks } from './capture-links';
-import { projectName } from './todo-start';
 import { TodoProjectIcon } from './TodoProject';
 
 export type CaptureLinksProps = {

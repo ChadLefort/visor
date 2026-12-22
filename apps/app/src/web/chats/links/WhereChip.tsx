@@ -1,4 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
+import { placeLabel, worktreePull } from '@visor/shared/chats/chat-place';
+import type { Place } from '@visor/shared/chats/chat-place';
 import type { Project } from '@visor/shared/projects/projects';
 import type { Worktree } from '@visor/shared/projects/repositories';
 import { relativeTime } from '@visor/ui/display-time';
@@ -27,8 +29,6 @@ import { worktreesOptions } from '~/web/repositories/worktrees';
 import { ChooseDirectory } from './ChooseDirectory';
 import { GlobalPlaces } from './GlobalPlaces';
 import type { DirectoryChoice } from './useDirectoryChoice';
-import { placeLabel, worktreePull } from './useNewChatLinks';
-import type { Place } from './useNewChatLinks';
 import '~/web/runs/assets/toolbar.css';
 
 const PLACE_ICONS = {

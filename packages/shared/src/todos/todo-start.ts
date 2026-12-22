@@ -1,7 +1,7 @@
 import { MAX_MESSAGE_LENGTH } from '../chats/messages';
 import { isActiveTicket, needsOwner } from '../chats/ticket';
 import type { Ticket } from '../chats/ticket';
-import type { Todo, TodoProgress } from './todo-list';
+import type { Todo, TodoProgress, TodoWork } from './todo-list';
 
 // What Start runs and how a todo's work stands, which only the screens that start todos and the
 // server read. Apart from the todo itself, so pages that only show todos don't load them.
@@ -84,3 +84,25 @@ export const todoProgress = (
 
   return working ? { state: 'in-progress', key: working.key } : { state: 'not-started' };
 };
+
+export const mayWorkElsewhere = (todo: Pick<Todo, 'start' | 'asked'>) =>
+  Boolean(todo.start?.instance || todo.asked?.length);
+
+type WorkAnswers = {
+  here?: Record<string, TodoWork>;
+  there?: Record<string, TodoWork>;
+};
+
+export const todoWork = (
+  todo: Pick<Todo, 'id' | 'start' | 'asked'>,
+  { here, there }: WorkAnswers,
+): TodoWork | undefined => {
+  const work = here?.[todo.id];
+
+  if (!work || !mayWorkElsewhere(todo)) return work;
+
+  return there ? (there[todo.id] ?? work) : undefined;
+};
+
+export const finishedWork = (todo: Pick<Todo, 'start'>, work: TodoWork | undefined) =>
+  work?.state === 'finished' && work.on === todo.start?.instance ? work.key : undefined;

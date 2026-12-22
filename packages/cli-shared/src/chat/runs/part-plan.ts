@@ -6,6 +6,8 @@ import {
 import type { SplitLine } from '@visor/shared/workflow/orchestration';
 import type { WorkflowsForRuns } from '@visor/shared/workflow/run-workflows';
 
+import { splitTitle, titledText } from '../conversation/titled-text';
+
 type PartPlan = {
   workflow: string;
   stops: readonly { id: string; name: string }[];
@@ -46,10 +48,10 @@ export const partPlan = (line: SplitLine, { workflows, home, chat }: PlanOptions
 };
 
 export const partText = ({ title, brief }: Pick<SplitLine, 'title' | 'brief'>) =>
-  `${title}\n${brief}`;
+  titledText(title, brief);
 
 export const partFrom = (text: string) => {
-  const [title = '', ...brief] = text.trim().split('\n');
+  const { title, body } = splitTitle(text);
 
-  return { title: title.trim(), brief: brief.join('\n').trim() };
+  return { title, brief: body };
 };

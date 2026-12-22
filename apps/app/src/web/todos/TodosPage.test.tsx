@@ -4,12 +4,12 @@ import { afterEach, expect, it } from 'bun:test';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import type { Todo } from '@visor/shared/todos/todo-list';
+import { todo } from '@visor/shared/todos/todo.fixture';
 import { toastViews } from '@visor/ui/toasts/toast';
 
 import { cronFixture } from '~/web/crons/sidebar-conversations.fixture';
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
 
-import { todo } from './todo.fixture';
 import type { TodosSeed } from './todos-backend.fixture';
 import {
   backlog,

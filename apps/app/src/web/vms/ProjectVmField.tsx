@@ -1,4 +1,4 @@
-import { repositoryName } from '@visor/shared/projects/project-groups';
+import { runsInLabel } from '@visor/shared/vms/runs-in';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { ChevronDown } from 'lucide-react';
@@ -48,10 +48,10 @@ export const ProjectVmField: FC<ProjectVmFieldProps> = ({ path, value, onChange,
         </Button>
         <Popover className="popover">
           <ListBox>
-            <ListBoxItem id={HOST}>This computer</ListBoxItem>
+            <ListBoxItem id={HOST}>{runsInLabel(null)}</ListBoxItem>
             {folders.map((folder) => (
-              <ListBoxItem key={folder} id={folder} textValue={`${repositoryName(folder)} VM`}>
-                {repositoryName(folder)} VM
+              <ListBoxItem key={folder} id={folder} textValue={runsInLabel(folder)}>
+                {runsInLabel(folder)}
               </ListBoxItem>
             ))}
           </ListBox>

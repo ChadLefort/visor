@@ -57,7 +57,13 @@ test('lists what a chat can take, and pins it', async () => {
 
   const frame = await driver.frame();
 
-  for (const label of ['Pin', 'Snooze', 'Archive', 'Rename', 'Link a ticket or pull request']) {
+  for (const label of [
+    'Pin',
+    'Snooze',
+    'Archive',
+    'Rename',
+    'Link a todo, event, ticket or pull request',
+  ]) {
     expect(frame).toContain(label);
   }
 

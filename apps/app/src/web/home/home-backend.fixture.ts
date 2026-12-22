@@ -9,11 +9,11 @@ import type { ViewId } from '@visor/shared/navigation/views';
 import type { NeedDismissal } from '@visor/shared/needs-you/needs-you-dismissals';
 import { TodoInputSchema } from '@visor/shared/todos/todo-list';
 import type { Todo } from '@visor/shared/todos/todo-list';
+import { todo } from '@visor/shared/todos/todo.fixture';
 
 import { fixtureEvent } from '~/web/calendar/event.fixture';
 import { cronFixture } from '~/web/crons/sidebar-conversations.fixture';
 import { answerNeeds } from '~/web/tickets/needs-backend.fixture';
-import { todo } from '~/web/todos/todo.fixture';
 
 export const MINUTE = 60_000;
 

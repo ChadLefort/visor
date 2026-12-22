@@ -6,6 +6,7 @@ import { useRef } from 'react';
 
 import { Picker } from '../palette/Picker';
 import type { PickerItem } from '../palette/Picker';
+import { SCROLL_HINT, scrollByKey } from '../palette/scroll-keys';
 import { scrollbar } from '../window/scrollbar';
 import { confirmLines, confirmTitle } from './confirm-body';
 import type { Asking } from './useAsking';
@@ -49,13 +50,6 @@ const startsAt = (asking: Asking) =>
     ? 'confirm'
     : CANCEL;
 
-const SCROLLS: Record<string, number> = {
-  'ctrl+d': 0.5,
-  pagedown: 0.5,
-  'ctrl+u': -0.5,
-  pageup: -0.5,
-};
-
 type ConfirmProps = { git: Git; asking: Asking };
 
 const Confirm = ({ git, asking }: ConfirmProps) => {
@@ -70,19 +64,13 @@ const Confirm = ({ git, asking }: ConfirmProps) => {
   return (
     <Picker
       title={confirmTitle(asking)}
-      about={lines.length > room ? 'Ctrl-D and Ctrl-U scroll' : undefined}
+      about={lines.length > room ? SCROLL_HINT : undefined}
       wide
       searchable={false}
       initial={startsAt(asking)}
       empty=""
       items={items}
-      onKey={(key) => {
-        const by = SCROLLS[key];
-
-        if (by !== undefined) box.current?.scrollBy(by, 'viewport');
-
-        return by !== undefined;
-      }}
+      onKey={(key) => scrollByKey(box.current, key)}
     >
       <scrollbox
         ref={box}

@@ -1,0 +1,279 @@
+import { afterEach, expect, test } from 'bun:test';
+
+import type { Dashboard } from '@visor/shared/home/dashboard';
+import type { JiraIssue } from '@visor/shared/jira/jira-panel';
+import type { Todo } from '@visor/shared/todos/todo-list';
+import { todo as notes } from '@visor/shared/todos/todo.fixture';
+
+import { chatTicket, conversationFixture, dashboardFixture } from '../backend/conversation.fixture';
+import { event, eventPath, EVENTS } from '../planning/event.fixture';
+import { openChat } from '../screen/chat-driver.fixture';
+
+let chat: Awaited<ReturnType<typeof openChat>> | undefined;
+
+afterEach(async () => {
+  await chat?.close();
+  chat = undefined;
+});
+
+const issue = (key: string, summary: string, status: string): JiraIssue => ({
+  key,
+  summary,
+  status,
+  type: 'Task',
+  priority: 'Medium',
+  updated: '2026-01-01T00:00:00.000Z',
+  mine: true,
+  assignee: { accountId: 'chell', name: 'Chell' },
+});
+
+const portal = issue('PROJ-1', 'Portal gun misfires', 'In Progress');
+
+const JIRA = {
+  '/api/jira/connection': { connected: true },
+  '/api/jira/issues/board': [
+    portal,
+    issue('PROJ-2', 'Companion cube weight', 'In Progress'),
+    issue('PROJ-3', 'Cake is a lie', 'Done'),
+  ],
+  '/api/jira/issues/PROJ-1': {
+    ...portal,
+    viewer: 'chell',
+    description: 'It fires sideways.',
+    descriptionEditable: true,
+    labels: [],
+    subtasks: [],
+    comments: [],
+  },
+  '/api/jira/PROJ-1/start': { key: 'PROJ-1' },
+};
+
+const progress = (work: object) => ({ '/api/todos/progress': { items: { [notes.id]: work } } });
+
+const NOT_STARTED = progress({ state: 'not-started' });
+
+const openWork = async (
+  answers: Record<string, unknown> = {},
+  changes: Partial<Dashboard> = {},
+) => {
+  chat = await openChat(
+    conversationFixture(),
+    { '/api/jira/connection': { connected: false }, ...NOT_STARTED, ...answers },
+    dashboardFixture({
+      todos: [notes],
+      projects: [{ path: '/work/site', name: 'site' }],
+      ...changes,
+    }),
+  );
+
+  await chat.sees('Vim keys');
+  await chat.press('ESCAPE');
+  await chat.sees('i Write');
+  await chat.press(' ');
+  await chat.press('w');
+  await chat.sees('Your tickets and todos');
+  await chat.sees('/api/jira/issues/board' in answers ? portal.key : 'Jira is not connected');
+
+  return chat;
+};
+
+const answered = (route: string, changes: Partial<Todo>) => ({
+  [route]: { ...notes, revision: 1, ...changes },
+});
+
+const at = (action: string) => `/api/todos/${notes.id}/${action}`;
+
+test('shows a ticket before starting it, in the runtime picked', async () => {
+  const { click, press, sees, gone, posted } = await openWork(JIRA);
+
+  await click('PROJ-1 Portal gun misfires');
+  await sees('It fires sideways.');
+  await press('r');
+  await click('Dev container');
+  await sees('Dev container  r');
+  await press('s');
+
+  expect(await posted('/api/jira/PROJ-1/start')).toEqual({ workspaceRuntime: 'container' });
+
+  await gone('It fires sideways.');
+});
+
+test('a ticket with work going opens it, and tab shows the ticket', async () => {
+  const { type, press, enter, sees, frame, gone } = await openWork(JIRA, {
+    tickets: [{ ...chatTicket, key: 'PROJ-1', kind: 'coding', summary: 'Portal gun misfires' }],
+  });
+
+  await sees('PROJ-2');
+  expect(await frame()).not.toContain('Cake is a lie');
+  await type('cake');
+  await sees('PROJ-3 Cake is a lie');
+
+  for (const _ of 'cake') await press('BACKSPACE');
+
+  await type('portal');
+  await gone('PROJ-2');
+  await press('TAB');
+  await sees('It fires sideways.');
+  expect(await frame()).not.toContain('Start in Work');
+  await press('ESCAPE');
+  await sees('Your tickets and todos');
+  await type('portal');
+  await gone('PROJ-2');
+  await enter();
+  await sees('Opening the chat...');
+});
+
+test('says when Jira is not connected, and still lists the todos', async () => {
+  const { sees } = await openWork();
+
+  await sees('Jira is not connected. Sign in with the jira CLI');
+  await sees(notes.title);
+});
+
+test('adds a todo from the message box, and keeps the text when it fails', async () => {
+  const { click, type, enter, sees, posted, refusePath } = await openWork();
+
+  refusePath('/api/todos', 'The todos are full.');
+  await click('Add a todo...');
+  await sees('What needs doing?');
+  await type('Water the potato');
+  await enter();
+
+  expect(await posted('/api/todos')).toMatchObject({ title: 'Water the potato', notes: '' });
+
+  await sees('The todos are full.');
+  await sees('New todo');
+  await sees('Water the potato');
+});
+
+test('marks a todo done, and only deletes one once asked', async () => {
+  const { click, press, enter, sees, posted, wasPosted } = await openWork(
+    answered(at('complete'), { completedAt: new Date().toISOString() }),
+  );
+
+  await click(notes.title);
+  await press('x');
+  await sees('Delete this todo?');
+  await enter();
+  await press('c');
+
+  expect(await posted(at('complete'))).toEqual({ revision: 0 });
+  expect(wasPosted(at('delete'))).toBe(false);
+
+  await sees('Reopen');
+  await press('x');
+  await click('Delete todo');
+
+  expect(await posted(at('delete'))).toEqual({ revision: 1 });
+});
+
+test('sets a due date, and says when the date is not one', async () => {
+  const { click, press, type, enter, sees, posted } = await openWork(
+    answered(at('edit'), { dueAt: '2099-07-14T09:00:00.000Z', timeZone: 'UTC' }),
+  );
+
+  await click(notes.title);
+  await press('d');
+  await sees('Due date for');
+  await type('2099-13-40');
+  await enter();
+  await sees('Choose a valid date, time and time zone.');
+
+  for (const _ of '13-40') await press('BACKSPACE');
+
+  await type('07-14 09:00');
+  await enter();
+
+  expect(await posted(at('edit'))).toMatchObject({ revision: 0, title: notes.title });
+
+  await sees('Jul 14, 2099');
+  await sees('Repeat');
+});
+
+test('starts a todo in the project and workflow picked', async () => {
+  const { click, press, sees, gone, posted } = await openWork({
+    ...answered(at('edit'), { project: '/work/site' }),
+    [at('start')]: {
+      todo: { ...notes, revision: 2, project: '/work/site' },
+      key: 'chat-9',
+      progress: { state: 'in-progress', key: 'chat-9' },
+    },
+  });
+
+  await click(notes.title);
+  await sees('Start chat');
+  await press('p');
+  await click('/work/site');
+
+  expect(await posted(at('edit'))).toMatchObject({ project: '/work/site' });
+
+  await sees('Start in site');
+  await press('s');
+
+  expect(await posted(at('start'))).toEqual({ revision: 1, action: 'run' });
+
+  await gone('Start in site');
+});
+
+test("a todo's work on another Visor opens in the browser", async () => {
+  const studio = 'https://studio.test';
+  const away = { ...notes, start: { instance: studio } };
+
+  const { click, sees, opened } = await openWork(
+    {
+      '/api/todos/progress/linked': {
+        items: { [notes.id]: { state: 'in-progress', key: 'chat-7', on: studio } },
+      },
+      '/api/instances/status': { online: true },
+    },
+    { todos: [away] },
+  );
+
+  await sees('Working on studio.test');
+  await click(notes.title);
+  await sees('Opened on studio.test, in your browser.');
+
+  await opened(`${studio}/chat/chat-7`);
+});
+
+test('repeats a todo on the days picked, and never on none', async () => {
+  const weekly = {
+    ...notes,
+    dueAt: '2099-07-14T09:00:00.000Z',
+    timeZone: 'UTC',
+  };
+
+  const { click, press, sees, postedAll } = await openWork(
+    { [at('edit')]: weekly },
+    { todos: [weekly] },
+  );
+
+  await click(notes.title);
+  await press('r');
+  await click('Weekly');
+  await sees('Repeats on');
+  await click('Tuesday');
+  await sees('Choose at least one day.');
+  await click('Friday');
+
+  const edits = await postedAll(at('edit'), 2);
+
+  expect(edits).toMatchObject([
+    { repeat: { kind: 'weekly', days: [2] } },
+    { repeat: { kind: 'weekly', days: [2, 5] } },
+  ]);
+});
+
+test('links a calendar event to a todo', async () => {
+  const { click, press, sees, posted } = await openWork(EVENTS);
+
+  await click(notes.title);
+  await press('l');
+  await sees('Link an event');
+  await click(event.title);
+
+  expect(await posted(`${eventPath}/edit`)).toMatchObject({
+    revision: event.revision,
+    links: { todoIds: [notes.id] },
+  });
+});

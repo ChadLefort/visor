@@ -1,4 +1,4 @@
-import { repositoryName } from '@visor/shared/projects/project-groups';
+import { runsInLabel } from '@visor/shared/vms/runs-in';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { ChevronDown, Laptop, Server } from 'lucide-react';
 import type { FC } from 'react';
@@ -20,7 +20,7 @@ export const RunsInChip: FC<RunsInChipProps> = ({ folder, vm, onChange, isDisabl
 
   if (!vm && !vms.length) return null;
 
-  const label = vm ? `${repositoryName(vm)} VM` : 'This computer';
+  const label = runsInLabel(vm);
   const Icon = vm ? Server : Laptop;
 
   return (
@@ -47,14 +47,14 @@ export const RunsInChip: FC<RunsInChipProps> = ({ folder, vm, onChange, isDisabl
           selectedKeys={[vm ?? HOST]}
           onAction={(key) => onChange(key === HOST ? null : String(key))}
         >
-          <MenuItem id={HOST} textValue="This computer">
+          <MenuItem id={HOST} textValue={runsInLabel(null)}>
             <Laptop size={16} aria-hidden="true" />
-            <Text slot="label">This computer</Text>
+            <Text slot="label">{runsInLabel(null)}</Text>
           </MenuItem>
           {vms.map(({ folder: id }) => (
-            <MenuItem key={id} id={id} textValue={`${repositoryName(id)} VM`}>
+            <MenuItem key={id} id={id} textValue={runsInLabel(id)}>
               <Server size={16} aria-hidden="true" />
-              <Text slot="label">{repositoryName(id)} VM</Text>
+              <Text slot="label">{runsInLabel(id)}</Text>
               <Text slot="description" className="where-path">
                 {id}
               </Text>

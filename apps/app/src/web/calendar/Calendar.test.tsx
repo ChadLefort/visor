@@ -2,10 +2,10 @@
 import { expect, it } from 'bun:test';
 
 import { act, screen, waitFor } from '@testing-library/react';
+import { todo } from '@visor/shared/todos/todo.fixture';
 
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { renderWebComponent } from '~/web/testing/render.fixture';
-import { todo } from '~/web/todos/todo.fixture';
 
 import { calendarBackend } from './calendar-backend.fixture';
 import type { CalendarBackendOptions } from './calendar-backend.fixture';

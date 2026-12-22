@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { placeLabel } from '@visor/shared/chats/chat-place';
 import type { FileMention } from '@visor/shared/code/file-mentions';
 import { mentionedFiles } from '@visor/shared/composer/mention-options';
 import { messageIntent, sentWith } from '@visor/shared/composer/mentions';
@@ -34,7 +35,7 @@ import { useGreetingPlays } from './greeting';
 import { useCreateChat } from './hooks';
 import { NewChatLinks, NewChatLinkSheet } from './links/NewChatLinks';
 import { useDirectoryChoice } from './links/useDirectoryChoice';
-import { placeLabel, useNewChatLinks } from './links/useNewChatLinks';
+import { useNewChatLinks } from './links/useNewChatLinks';
 import { WhereSheet } from './links/WhereChip';
 import { NewChatSplash } from './NewChatSplash';
 import { NewChatStarting } from './NewChatStarting';

@@ -2,6 +2,7 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 import { linkedProjectKeys } from '@visor/shared/jira/jira-panel';
 import { todoProject } from '@visor/shared/todos/todo-list';
 import type { Todo, TodoWork } from '@visor/shared/todos/todo-list';
+import { finishedWork, mayWorkElsewhere, todoWork } from '@visor/shared/todos/todo-start';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
@@ -44,22 +45,13 @@ const linkedOptions = queryOptions({
   retry: false,
 });
 
-const linkedTodo = (todo: Pick<Todo, 'start' | 'asked'>) =>
-  Boolean(todo.start?.instance || todo.asked?.length);
-
 const useWork = (list: readonly Todo[]) => {
   const items = useQuery(progressOptions).data?.items;
-  const some = list.some(linkedTodo);
+  const some = list.some(mayWorkElsewhere);
   const linked = useQuery({ ...linkedOptions, enabled: some });
   const there = linked.isError ? {} : linked.data?.items;
 
-  return (todo: Todo): TodoWork | undefined => {
-    const here = items?.[todo.id];
-
-    if (!here || !linkedTodo(todo)) return here;
-
-    return there ? (there[todo.id] ?? here) : undefined;
-  };
+  return (todo: Todo) => todoWork(todo, { here: items, there });
 };
 
 export const useTodoStates = (list: readonly Todo[]) => {
@@ -69,14 +61,13 @@ export const useTodoStates = (list: readonly Todo[]) => {
   return new Map(
     list.map((todo): [string, TodoState] => {
       const work = workOf(todo);
+      const finished = finishedWork(todo, work);
 
       return [
         todo.id,
         {
           ...(work ? { work } : {}),
-          ...(work?.state === 'finished' && work.on === todo.start?.instance
-            ? { finished: work.key }
-            : {}),
+          ...(finished ? { finished } : {}),
           project: todoProject(todo, jira),
         },
       ];

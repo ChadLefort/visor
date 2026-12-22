@@ -5,14 +5,16 @@ import { Line } from '@visor/cli-shared/components/Line';
 import { press } from '@visor/cli-shared/components/press';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { useRef, useState } from 'react';
 
 import { keyName } from '../keys/key-name';
 import { usePaneKeys } from '../keys/keys';
 import { useChat } from '../screen/store';
 import { scrollbar } from '../window/scrollbar';
+import { matching } from './matching';
 import { Popup } from './Popup';
+import { SCROLL_HINT, scrollByKey } from './scroll-keys';
 
 export type PickerItem = {
   id: string;
@@ -37,7 +39,6 @@ type PickerProps = {
   title: string;
   about?: string;
   note?: string;
-  wholeNote?: boolean;
   items: readonly PickerItem[];
   initial?: string;
   wide?: boolean;
@@ -45,7 +46,7 @@ type PickerProps = {
   typing?: Typing;
   empty: string;
   children?: ReactNode;
-  onKey?: (key: string) => boolean;
+  onKey?: (key: string, item?: PickerItem) => boolean;
   onReach?: (item: PickerItem) => void;
   onLeave?: () => void;
 };
@@ -53,27 +54,24 @@ type PickerProps = {
 const WIDTH = 60;
 const WIDE = 80;
 const CHROME = 10;
+const EDGES = 4;
 const NOTE_LINES = 5;
-
-const found = (items: readonly PickerItem[], query: string) => {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-
-  return items.filter(({ label, detail = '', group = '', also = '' }) => {
-    const text = `${label} ${detail} ${group} ${also}`.toLowerCase();
-
-    return words.every((word) => text.includes(word));
-  });
-};
 
 const LIST_KEYS: Record<string, string> = { j: 'down', k: 'up', q: 'escape' };
 
 const rowId = ({ id }: PickerItem) => `picker-${id}`;
 
-type PickerRowProps = { item: PickerItem; lit: boolean; heading?: string; onPress: () => void };
+type PickerRowProps = {
+  item: PickerItem;
+  lit: boolean;
+  heading?: string;
+  onPress: () => void;
+  onKey?: PickerProps['onKey'];
+};
 
-const PickerRow = ({ item, lit, heading, onPress }: PickerRowProps) => {
+const PickerRow = ({ item, lit, heading, onPress, onKey }: PickerRowProps) => {
   const hex = useHex();
-  const { mark, label, key, detail = key, current } = item;
+  const { mark, label, key, detail, current } = item;
   const color = current ? hex.primary : hex.text;
 
   return (
@@ -95,26 +93,39 @@ const PickerRow = ({ item, lit, heading, onPress }: PickerRowProps) => {
           {mark ? '  ' : ''}
           {label}
         </Line>
-        <text fg={hex.muted} wrapMode="none" flexShrink={0}>
-          {detail}
-          {current !== undefined && (
-            <span fg={hex.primary}>{current ? `  ${icons.checkmark}` : '   '}</span>
+        <box flexDirection="row" gap={2} flexShrink={0}>
+          <text fg={hex.muted} wrapMode="none">
+            {detail}
+            {current !== undefined && (
+              <span fg={hex.primary}>{current ? `  ${icons.checkmark}` : '   '}</span>
+            )}
+          </text>
+          {key && (
+            <text
+              fg={hex.blue}
+              onMouseUp={press(() => {
+                if (!onKey?.(key, item)) onPress();
+              })}
+            >
+              {key}
+            </text>
           )}
-        </text>
+        </box>
       </box>
     </box>
   );
 };
 
-const SEARCH = { icon: icons.search, placeholder: 'Search', first: undefined };
+const SEARCH: Typing = { icon: icons.search, placeholder: 'Search', onText: () => {} };
 
 const usePicker = (props: PickerProps) => {
   const { items, initial, searchable = true, typing, onKey, onReach, onLeave } = props;
   const box = useRef<ScrollBoxRenderable>(null);
+  const note = useRef<ScrollBoxRenderable>(null);
   const [query, setQuery] = useState('');
   const [chosen, setChosen] = useState(initial);
   const close = useChat((state) => state.open);
-  const shown = typing ? items : found(items, query);
+  const shown = typing ? items : matching(items, query);
 
   const at = Math.max(
     0,
@@ -146,14 +157,14 @@ const usePicker = (props: PickerProps) => {
     const key = searchable ? typed : (LIST_KEYS[typed] ?? typed);
     const direct = searchable ? undefined : items.find((item) => item.key === typed);
 
-    if (onKey?.(typed)) return true;
+    if (onKey?.(typed, shown[at])) return true;
 
     if (direct) choose(direct);
     else if (key === 'escape') leave();
     else if (key === 'return') choose(shown[at]);
     else if (key === 'down' || key === 'ctrl+n' || key === 'ctrl+j') move(1);
     else if (key === 'up' || key === 'ctrl+p' || key === 'ctrl+k') move(-1);
-    else return false;
+    else return scrollByKey(note.current, key);
 
     return true;
   });
@@ -164,68 +175,98 @@ const usePicker = (props: PickerProps) => {
     setChosen(undefined);
   };
 
-  return { box, shown, at, choose, search };
+  return { box, note, shown, at, choose, search };
 };
 
-type PickerNoteProps = { note: string; whole?: boolean };
-
-const PickerNote = ({ note, whole }: PickerNoteProps) => {
+const TypingField = ({ icon, placeholder, first, onText }: Typing) => {
   const hex = useHex();
 
   return (
-    <box
-      flexShrink={0}
-      maxHeight={whole ? undefined : NOTE_LINES}
-      border={['bottom']}
-      borderColor={hex.border}
-    >
-      <text fg={hex.secondary} wrapMode="word">
-        {note}
-      </text>
+    <box flexDirection="row" gap={2} flexShrink={0} border={['bottom']} borderColor={hex.border}>
+      <text fg={hex.muted}>{icon}</text>
+      <input
+        focused
+        flexGrow={1}
+        value={first}
+        placeholder={placeholder}
+        placeholderColor={hex.muted}
+        textColor={hex.text}
+        focusedTextColor={hex.text}
+        backgroundColor={hex.panel}
+        focusedBackgroundColor={hex.panel}
+        cursorColor={hex.primary}
+        onInput={onText}
+      />
     </box>
   );
 };
 
-export const Picker = (props: PickerProps) => {
-  const { title, about, note, wholeNote, items, empty, wide = false, searchable = true } = props;
-  const { children, onLeave } = props;
-  const { icon, placeholder, first } = props.typing ?? SEARCH;
+type PickerNoteProps = { box: RefObject<ScrollBoxRenderable | null>; text: string; lines: number };
+
+const PickerNote = ({ box, text, lines }: PickerNoteProps) => {
   const hex = useHex();
-  const { height } = useTerminalDimensions();
-  const { box, shown, at, choose, search } = usePicker(props);
-  const rows = shown.length + new Set(shown.map(({ group }) => group).filter(Boolean)).size;
 
   return (
-    <Popup title={title} about={about} width={wide ? WIDE : WIDTH} onLeave={onLeave}>
-      {note && <PickerNote note={note} whole={wholeNote} />}
-      {children}
-      {searchable && (
-        <box
-          flexDirection="row"
-          gap={2}
-          flexShrink={0}
-          border={['bottom']}
-          borderColor={hex.border}
-        >
-          <text fg={hex.muted}>{icon}</text>
-          <input
-            focused
-            flexGrow={1}
-            value={first}
-            placeholder={placeholder}
-            placeholderColor={hex.muted}
-            textColor={hex.text}
-            focusedTextColor={hex.text}
-            backgroundColor={hex.panel}
-            focusedBackgroundColor={hex.panel}
-            cursorColor={hex.primary}
-            onInput={search}
-          />
-        </box>
-      )}
+    <box flexShrink={0} border={['bottom']} borderColor={hex.border}>
       <scrollbox
         ref={box}
-        height={Math.max(1, Math.min(rows, height - CHROME))}
+        height={lines}
+        focusable={false}
+        verticalScrollbarOptions={scrollbar(hex)}
+      >
+        <text fg={hex.secondary} wrapMode="word">
+          {text}
+        </text>
+      </scrollbox>
+    </box>
+  );
+};
+
+const usePickerRoom = ({ note, wide = false }: PickerProps, rows: number) => {
+  const window = useTerminalDimensions();
+  const width = wide ? WIDE : WIDTH;
+  const room = window.height - CHROME;
+
+  if (!note) {
+    return { width, noteLines: 0, isClipped: false, rows: Math.max(1, Math.min(rows, room)) };
+  }
+
+  const inside = Math.min(width, window.width - EDGES) - EDGES - 1;
+  const lines = Bun.wrapAnsi(note, inside).split('\n').length;
+  const noteLines = Math.min(lines, Math.max(NOTE_LINES, room - rows - 1));
+
+  return {
+    width,
+    noteLines,
+    isClipped: noteLines < lines,
+    rows: Math.max(1, Math.min(rows, room - noteLines - 1)),
+  };
+};
+
+export const Picker = (props: PickerProps) => {
+  const { title, about, note, items, empty, typing = SEARCH, searchable = true } = props;
+  const { children, onKey, onLeave } = props;
+  const hex = useHex();
+  const { box, note: noteBox, shown, at, choose, search } = usePicker(props);
+
+  const room = usePickerRoom(
+    props,
+    Math.max(1, shown.length) + new Set(shown.map(({ group }) => group).filter(Boolean)).size,
+  );
+
+  return (
+    <Popup
+      title={title}
+      about={[about, room.isClipped && SCROLL_HINT].filter(Boolean).join('  ')}
+      width={room.width}
+      onLeave={onLeave}
+    >
+      {note && <PickerNote box={noteBox} text={note} lines={room.noteLines} />}
+      {children}
+      {searchable && <TypingField {...typing} onText={search} />}
+      <scrollbox
+        ref={box}
+        height={room.rows}
         focusable={false}
         verticalScrollbarOptions={scrollbar(hex)}
       >
@@ -237,6 +278,7 @@ export const Picker = (props: PickerProps) => {
             lit={index === at}
             heading={item.group === shown[index - 1]?.group ? undefined : item.group}
             onPress={() => choose(item)}
+            onKey={onKey}
           />
         ))}
       </scrollbox>

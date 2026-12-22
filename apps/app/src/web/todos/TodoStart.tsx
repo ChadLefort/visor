@@ -1,5 +1,6 @@
-import { isChat, stageNameOf } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
+import { workWords } from '@visor/shared/todos/start-words';
+import type { GoingWork } from '@visor/shared/todos/start-words';
 import type { Todo, TodoWork } from '@visor/shared/todos/todo-list';
 import { Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { StatusIcon } from '@visor/ui/feedback/ui';
@@ -70,18 +71,8 @@ export const StartButton: FC<StartButtonProps> = ({
   );
 };
 
-type Going = Extract<TodoWork, { state: 'in-progress' | 'needs-you' }>;
-
-const progressWords = (progress: Going, conversation: Ticket | undefined) => {
-  if (progress.state === 'needs-you') return 'Needs you';
-
-  return conversation && !isChat(conversation)
-    ? `Working, ${stageNameOf(conversation, conversation.stage)}`
-    : 'Working';
-};
-
 type ProgressChipProps = {
-  progress: Going;
+  progress: GoingWork;
   conversations: Ticket[];
   onSelect: (key: string) => void;
 };
@@ -91,7 +82,7 @@ const ProgressChip: FC<ProgressChipProps> = ({ progress, conversations, onSelect
   const name = useInstanceNames();
   const there = useOpenOnInstance();
   const conversation = conversations.find((item) => item.key === progress.key);
-  const words = progressWords(progress, on ? undefined : conversation);
+  const words = workWords(progress, on ? undefined : conversation);
   const label = on ? `${words} on ${name(on)}` : words;
 
   return (

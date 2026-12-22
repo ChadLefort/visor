@@ -19,8 +19,7 @@ import {
 import type { DayWindow } from '@visor/shared/calendar/calendar-view';
 import { PLANNED_KINDS } from '@visor/shared/calendar/planned';
 import type { PlannedItem } from '@visor/shared/calendar/planned';
-
-import { tryParse } from '~/web/shared/try-parse';
+import { tryParse } from '@visor/shared/try-parse';
 
 import { calendarLook } from './calendar-style';
 import type { CalendarLook, Readable } from './calendar-style';

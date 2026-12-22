@@ -1,3 +1,4 @@
+import { pullLabel } from '@visor/shared/github/pull-label';
 import type {
   LinkChoice,
   LinkKind,
@@ -35,9 +36,6 @@ import { JiraStatus } from '~/web/jira/JiraStatus';
 import { toggledKey } from '~/web/shared/toggled-key';
 
 import { useLinkSearch } from './useLinkSearch';
-
-const pullName = ({ repository, number }: PullResult) =>
-  `${repository.split('/').at(-1) ?? repository}#${number}`;
 
 type Row = {
   id: string;
@@ -88,7 +86,7 @@ const ticketRow = (ticket: TicketResult): Omit<Row, 'id' | 'choice'> => ({
 
 const pullRow = (pull: PullResult): Omit<Row, 'id' | 'choice'> => ({
   icon: <GithubIcon size={ICON.size} />,
-  code: pullName(pull),
+  code: pullLabel(pull),
   title: pull.title,
   aside: pull.state && pull.draft !== undefined && (
     <PullStatus pull={{ ...pull, state: pull.state, draft: pull.draft }} />

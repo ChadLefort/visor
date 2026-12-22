@@ -4,6 +4,8 @@ import { useState } from 'react';
 
 import { ModelChoicePicker } from '../palette/ModelChoicePicker';
 import { Picker } from '../palette/Picker';
+import { ProjectPicker } from '../palette/ProjectPicker';
+import { WorkflowPicker } from '../palette/WorkflowPicker';
 import { useChat } from '../screen/store';
 import { partText } from './part-plan';
 import { PlacePicker } from './PlacePicker';
@@ -83,76 +85,26 @@ const Fields = ({ split, line, last, onField }: FieldsProps) => {
 
 type ChoiceProps = PartProps & { onChange: (change: LineChange) => void; onLeave: () => void };
 
-const ProjectPicker = ({ split, line, onChange, onLeave }: ChoiceProps) => {
+const PartProjectPicker = ({ split, line, onChange, onLeave }: ChoiceProps) => {
   const { projects, home } = split;
   const listed = projects.some(({ path }) => path === home);
-  const used = line.project ?? home;
 
   return (
-    <Picker
-      title="Project"
+    <ProjectPicker
       about={line.title}
-      initial={used}
-      empty="Visor knows no projects yet."
+      used={line.project ?? (listed ? home : undefined)}
+      first={
+        listed
+          ? undefined
+          : {
+              id: 'here',
+              label: 'This directory',
+              current: line.project === undefined,
+              run: () => onChange({ project: undefined }),
+            }
+      }
+      onPick={(path) => onChange({ project: path === home ? undefined : path })}
       onLeave={onLeave}
-      items={[
-        ...(listed
-          ? []
-          : [
-              {
-                id: 'here',
-                label: 'This directory',
-                current: line.project === undefined,
-                run: () => onChange({ project: undefined }),
-              },
-            ]),
-        ...projects.map(({ path, name }) => ({
-          id: path,
-          label: name,
-          detail: path,
-          current: path === used,
-          run: () => onChange({ project: path === home ? undefined : path }),
-        })),
-      ]}
-    />
-  );
-};
-
-const WorkflowPicker = ({ split, line, onChange, onLeave }: ChoiceProps) => {
-  const choices = split.workflows?.choices ?? [];
-
-  const follow = (change: Pick<SplitLine, 'chat' | 'workflow'>) => () =>
-    onChange({ chat: undefined, workflow: undefined, ...change });
-
-  return (
-    <Picker
-      title="Workflow"
-      about={line.title}
-      searchable={false}
-      initial={line.chat ? 'chat' : (line.workflow ?? 'auto')}
-      empty=""
-      onLeave={onLeave}
-      items={[
-        {
-          id: 'auto',
-          label: "Project's workflow",
-          current: !line.chat && !line.workflow,
-          run: follow({}),
-        },
-        {
-          id: 'chat',
-          label: 'Chat',
-          detail: 'No stages',
-          current: line.chat === true,
-          run: follow({ chat: true }),
-        },
-        ...choices.map(({ id, name }) => ({
-          id: `workflow:${id}`,
-          label: name,
-          current: !line.chat && line.workflow === id,
-          run: follow({ workflow: id }),
-        })),
-      ]}
     />
   );
 };
@@ -165,9 +117,20 @@ const PartPicker = ({ field, catalog, ...props }: PartPickerProps) => {
   const moved = (change: LineChange) =>
     onChange(split.chat ? { ...change, stopsAfter: undefined } : change);
 
-  if (field === 'project') return <ProjectPicker {...props} onChange={moved} />;
+  if (field === 'project') return <PartProjectPicker {...props} onChange={moved} />;
 
-  if (field === 'workflow') return <WorkflowPicker {...props} onChange={moved} />;
+  if (field === 'workflow') {
+    return (
+      <WorkflowPicker
+        about={line.title}
+        used={line}
+        auto={{ name: "Project's workflow" }}
+        choices={split.workflows?.choices ?? []}
+        onPick={moved}
+        onLeave={onLeave}
+      />
+    );
+  }
 
   if (field === 'stop') {
     return (

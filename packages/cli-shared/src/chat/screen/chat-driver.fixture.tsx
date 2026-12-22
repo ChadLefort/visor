@@ -156,6 +156,8 @@ export const openChat = async (
         return all.length >= count && all.map(({ body }) => body);
       }),
     opened: (link: string) => until(() => backend.opened.find((url) => url.endsWith(link))),
+    wasPosted: (route: string) => backend.sent.some((entry) => entry.path === route),
+    refusePath: backend.refuse,
     refuse: (action: string, error: string) => backend.refuse(`${path}/${action}`, error),
     allow: (action: string) => backend.allow(`${path}/${action}`),
     rowOf: async (text: string) => (await find(text)).row,

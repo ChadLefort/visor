@@ -53,7 +53,7 @@ visor chat "Fix the login page" # start it with a message
 visor chat --continue           # this project's last chat
 ```
 
-A new chat works in the folder you're in. Type `/worktree`, or click the branch under the message box, to give it a worktree of its own.
+A new chat works in the folder you're in. Click the branch under the message box, or press `Space f`, to run it somewhere else: a new or existing worktree, another project, any directory, or no directory. `/worktree` picks a new worktree straight away. When a VM holds the folder, the same list picks whether the chat runs in the VM or on this computer. To link tickets, pull requests, and a todo or calendar event to the chat, click **Link** or press `Space L`.
 
 The window has the conversation in the middle, your chats on the left and the details panel on the right. The panels open by themselves when there's room, chats from 150 columns and details from about 100. In a smaller window they open over the conversation.
 
@@ -61,6 +61,7 @@ The window has the conversation in the middle, your chats on the left and the de
 - **Images.** Drag an image file onto the terminal or paste its path, press `Ctrl-V` for one you copied, or type `/image` with a path. It takes the same types, sizes and number of images as the app. Click an image to open it, and take it off with its `×` or with `Backspace` at the start of the box. In the conversation, `Enter` or a click opens an image in your default viewer. `Ctrl-V` can't read a copied image on Linux, and subagents take text only.
 - **Drafts.** What you typed, attached and set aside in each chat is there when you come back to `visor chat`, until you send it. Two terminals open at once keep their own drafts.
 - **Vim keys.** They follow the app's setting, and `/vim` turns them on or off in both. With them off, `Esc` moves to the conversation and `i` brings you back to write.
+- **Work.** `Space w` lists your Jira tickets and [todos](/docs/using/planning/). Search it, and open one to read it before you start it with `s`. One that already has work going opens that work, and `Tab` shows the ticket or todo instead. Todos can be added, edited, marked done and deleted there, with their due date, repeat, project, workflow, model and links. A weekly repeat asks for its days.
 - **Tool calls.** Each one is a line. Press `Enter` or click it to see what it ran and what came back, with commands, files and output in color. `O` opens or closes all of them.
 - **Older messages.** They load as you scroll up, and `g` goes to the top of what's loaded.
 - **Waiting messages.** What you send during a reply waits above the message box. `Enter` sends one now, `x` takes it back and `a` sends them all, or use the buttons.
@@ -76,13 +77,13 @@ The window has the conversation in the middle, your chats on the left and the de
 - **Conflicts.** A rebase or merge that stopped shows above the files. `V` asks Visor to resolve the conflicts, `s` marks a file resolved, `C` continues and `A` aborts.
 - **Status line.** Click the model or thinking level to change it. Click the context or an account limit to see what fills the context and when each limit resets.
 - **Subagents.** They're listed above the message box while they work. Open one to read its conversation, steer it, or resume it once it's done.
-- **Runs.** A [split](/docs/using/orchestration/#the-split-card) is listed above the message box until you start it. `Enter` changes a part, `a` adds one, `x` removes one, and `Ctrl-Y` or the button starts them. After that the list shows how far each run is. Open one to go to its chat, or press `m` to move it to another instance and `x` to stop it. In a chat, `c` carries a run on and `b` combines finished runs into one stack.
+- **Runs.** A [split](/docs/using/orchestration/#the-split-card) is listed above the message box until you start it. `Enter` changes a part, `a` adds one, `x` removes one, and `Ctrl-Y` or the button starts them. After that the list shows how far each run is. Open one to go to its chat, or press `m` to move it to another instance and `x` to stop it. A run on another instance opens there, in your browser. In a chat, `c` carries a run on and `b` combines finished runs into one stack.
 - **Councils.** A [council](/docs/using/councils/) is listed there too, with its request, workers and reviewers to change before you press `Ctrl-Y`. Open a member to read what it's doing. In the report, `Enter` ticks a finding and `f` puts the ticked ones in the message box for you to send, or all of them when none is ticked. When a council makes changes, pick what lands on your branch and press `Ctrl-Y`.
 - **Stages.** When a stage waits for your approval, `Ctrl-Y` or the button starts it. `Enter` never does.
 - **Questions.** Choices replace the message box. Pick one by number, or write your own answer. If one comes up while you're typing, nothing is picked until you press `↓`, and your message comes back afterwards.
 - **Chat actions.** `Space r` lists what you can do with the open chat: pin, snooze, archive, rename, move to a project, link and remove, and on staged work, continue as a chat or mark done. In the chat list, `r`, a right-click or `⋯` opens the same menu for the selected chat. `Esc` goes back a step. The search has these actions too.
 - **Pinned and snoozed chats.** Each has its own group in the chat list. A snoozed chat shows when it comes back, and **Unsnooze** wakes it early.
-- **Links.** Search for a Jira ticket or pull request, or paste its key or URL, and press `Enter` to link it. Press `Enter` on a linked one to remove the link.
+- **Links.** Search for a Jira ticket, pull request, todo or calendar event, or paste a ticket key or pull request URL, and press `Enter` to link it. Press `Enter` on a linked one to remove the link. The same search links work to a new chat, and tickets, events, chats and web pages to a todo.
 - **Archive.** `Space a` archives the chat. `Space A` lists your archived chats, and `Space a` in one of them brings it back.
 - **Unavailable models.** When a provider refuses a model, the chat says why. Pick another one, or pick it again to retry it.
 
@@ -104,6 +105,8 @@ The window has the conversation in the middle, your chats on the left and the de
 | `i`                          | Write again                                            |
 | `Space r`, `r` in the chats  | Pin, snooze, rename, link or remove a chat             |
 | `b`                          | Links in the conversation                              |
+| `Space w`                    | Your tickets and todos                                 |
+| `Space f`, `Space L`         | On a new chat, where it runs and what it links         |
 | `Space`                      | Every other key, outside the message box               |
 
 Leaving doesn't stop anything. Your chats keep running in Visor, and `visor chat --continue` picks up the last one. Dictation needs the app.

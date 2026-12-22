@@ -1,10 +1,12 @@
 import type { ApplyCouncil, EditCouncil } from '@visor/shared/agents/council';
+import { CalendarEventSchema, relinkedEvent } from '@visor/shared/calendar/calendar';
 import { chatLinkBody } from '@visor/shared/chats/chat-links';
 import type { ChatLinkChange } from '@visor/shared/chats/chat-links';
 import { RemovedSchema } from '@visor/shared/chats/chats';
-import type { NewChatInput } from '@visor/shared/chats/chats';
+import type { NewChatSchema } from '@visor/shared/chats/chats';
 import { RestoredMessageSchema } from '@visor/shared/chats/conversation';
 import { TicketSchema } from '@visor/shared/chats/ticket';
+import type { StartRuntime } from '@visor/shared/chats/workspace-runtimes';
 import type { FileMention } from '@visor/shared/code/file-mentions';
 import { GIT_ROUTES } from '@visor/shared/git/git';
 import type { GitAction, GitActionRequest, GitAsk } from '@visor/shared/git/git';
@@ -12,17 +14,72 @@ import type { PinInput } from '@visor/shared/home/pins';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
 import type { AgentSettings } from '@visor/shared/models/model-options';
 import type { SnoozeRequest } from '@visor/shared/notifications/snooze';
+import { TodoSchema, TodoWorkSchema } from '@visor/shared/todos/todo-list';
+import type { Todo, TodoInput } from '@visor/shared/todos/todo-list';
 import type { CombineRuns, SplitLine } from '@visor/shared/workflow/orchestration';
 import * as z from 'zod/mini';
 
 import type { ChatBackend } from './client';
 
+export const LINKED_THROUGH = 'Another todo or event links this one, so it stays linked.';
+
 const AnySchema = z.unknown();
 
 export const conversationPath = (key: string) => `/api/tickets/${encodeURIComponent(key)}`;
 
-export const startChat = (backend: ChatBackend, input: NewChatInput) =>
-  backend.post('/api/chats', input, z.pick(TicketSchema, { key: true }));
+const StartedSchema = z.pick(TicketSchema, { key: true });
+
+export const startChat = (backend: ChatBackend, input: z.input<typeof NewChatSchema>) =>
+  backend.post('/api/chats', input, StartedSchema);
+
+export const startTicket = (backend: ChatBackend, key: string, runtime: StartRuntime) =>
+  backend.post(
+    `/api/jira/${encodeURIComponent(key)}/start`,
+    runtime === 'project' ? {} : { workspaceRuntime: runtime },
+    StartedSchema,
+  );
+
+const StartedTodoSchema = z.object({
+  todo: TodoSchema,
+  key: z.string(),
+  on: z.optional(z.string()),
+  progress: TodoWorkSchema,
+});
+
+export const todoActions = (backend: ChatBackend) => {
+  const post = <T>({ id }: Todo, action: string, body: object, schema: z.core.$ZodType<T>) =>
+    backend.post(`/api/todos/${id}/${action}`, body, schema);
+
+  const revised = (todo: Todo, action: string) =>
+    post(todo, action, { revision: todo.revision }, TodoSchema);
+
+  return {
+    add: (input: TodoInput) => backend.post('/api/todos', input, TodoSchema),
+    edit: (todo: Todo, input: TodoInput) =>
+      post(todo, 'edit', { ...input, revision: todo.revision }, TodoSchema),
+    complete: (todo: Todo) => revised(todo, 'complete'),
+    reopen: (todo: Todo) => revised(todo, 'reopen'),
+    remove: (todo: Todo) => post(todo, 'delete', { revision: todo.revision }, AnySchema),
+    start: (todo: Todo) =>
+      post(todo, 'start', { revision: todo.revision, action: 'run' }, StartedTodoSchema),
+  };
+};
+
+type EventLink = {
+  id: string;
+  field: Parameters<typeof relinkedEvent>[1];
+  linked: string;
+  set: boolean;
+};
+
+export const linkEvent = async (backend: ChatBackend, { id, field, linked, set }: EventLink) => {
+  const path = `/api/calendar/${encodeURIComponent(id)}`;
+  const event = await backend.get(path, CalendarEventSchema);
+
+  if (!set && !event.links?.[field]?.includes(linked)) throw new Error(LINKED_THROUGH);
+
+  await backend.post(`${path}/edit`, relinkedEvent(event, field, linked, set), CalendarEventSchema);
+};
 
 export const deleteLocalTask = (backend: ChatBackend, id: string, revision: number) =>
   backend.post(`/api/local-tasks/${encodeURIComponent(id)}/delete`, { revision }, AnySchema);

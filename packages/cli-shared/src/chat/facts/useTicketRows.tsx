@@ -16,9 +16,9 @@ import { pullPage } from '../links/pages';
 import { useBrowse } from '../links/useBrowse';
 import { useChat } from '../screen/store';
 import { StepMark } from '../window/ChatHeader';
+import { shortTime } from '../window/short-time';
 import { Aside, Entry, fact } from './fact-rows';
 import { checklistTarget, DESCRIPTION, ORIGINAL, resultTarget } from './readable';
-import { shortTime } from './short-time';
 
 const OUTCOMES: Record<Ticket['results'][number]['outcome'], { mark: string; color: CliColor }> = {
   completed: { mark: icons.checkmark, color: 'success' },

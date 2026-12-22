@@ -1,11 +1,10 @@
+import { todoDateTime } from '@visor/shared/todos/todo-dates';
 import { todoSeries } from '@visor/shared/todos/todo-list';
 import type { Todo } from '@visor/shared/todos/todo-list';
 import type { FC } from 'react';
 
 import { AgentRow } from '~/web/planning/AgentRow';
 import { browserTimeZone } from '~/web/shared/time-zone';
-
-import { todoDateTime } from './todo-dates';
 
 export const TodoAgent: FC<{ todo: Todo }> = ({ todo }) => {
   const timeZone = todo.timeZone ?? browserTimeZone();

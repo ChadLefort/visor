@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { withChat } from '@visor/shared/todos/planning-links';
+import { completionWords } from '@visor/shared/todos/start-words';
 import type { Todo, TodoInput } from '@visor/shared/todos/todo-list';
 import type { TodoEdit, TodoMove, TodoRevision } from '@visor/shared/todos/todo-requests';
 import { call } from '@visor/ui/api';
@@ -120,13 +121,7 @@ export const useTodoCompletion = ({ onChanged, onStatus }: CompletionReports) =>
       {
         onSuccess: (result) => {
           onChanged?.(result);
-          onStatus(
-            completed && todo.repeat
-              ? 'Occurrence completed. The next one is added.'
-              : completed
-                ? 'Todo completed.'
-                : 'Todo reopened.',
-          );
+          onStatus(completionWords(todo, completed));
         },
         onError: (error) =>
           toast.error(`Couldn't ${completed ? 'complete' : 'reopen'} ${todo.title}`, { error }),

@@ -2,9 +2,9 @@
 import { afterEach, expect, it } from 'bun:test';
 
 import { screen, waitFor, within } from '@testing-library/react';
+import { todo } from '@visor/shared/todos/todo.fixture';
 import { toastViews } from '@visor/ui/toasts/toast';
 
-import { todo } from './todo.fixture';
 import {
   chatTodo,
   expectStartsFree,

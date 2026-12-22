@@ -17,6 +17,7 @@ import { StartScreen } from '../start/StartScreen';
 import { ChatTitle } from '../window/ChatTitle';
 import { SidePanel } from '../window/SidePanel';
 import { useChatLayout } from '../window/useChatLayout';
+import { WorkPicker } from '../work/WorkPicker';
 import { useChat, useChatStore } from './store';
 import { useArchive } from './useArchive';
 import { useLists } from './useLists';
@@ -92,6 +93,7 @@ export const ChatScreen = ({ dashboard, connection, place, leave }: ChatScreenPr
       {overlay === 'archived' && <ArchivedChats />}
       {overlay === 'theme' && <ThemeList />}
       <ChatActions />
+      {overlay === 'work' && <WorkPicker />}
     </box>
   );
 };

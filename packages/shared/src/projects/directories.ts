@@ -6,4 +6,16 @@ export const DirectoryQuerySchema = z.object({ q: z._default(path, '') });
 
 export const DirectoryPathSchema = z.object({ path: path.check(z.minLength(1)) });
 
-export type DirectorySuggestion = { path: string; label: string };
+export const DirectorySuggestionSchema = z.object({ path: z.string(), label: z.string() });
+
+export type DirectorySuggestion = z.infer<typeof DirectorySuggestionSchema>;
+
+export const matchingDirectories = (directories: DirectorySuggestion[], typed: string) => {
+  const text = typed.trim().toLowerCase();
+
+  return directories.filter(
+    (directory) =>
+      directory.label.toLowerCase().startsWith(text) ||
+      directory.path.toLowerCase().startsWith(text),
+  );
+};

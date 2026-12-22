@@ -1,5 +1,11 @@
 import { useSelector } from '@tanstack/react-form';
 import { useQuery } from '@tanstack/react-query';
+import {
+  autoTodoWorkflow,
+  DEFAULT_TODO_MODEL,
+  TODO_SYNC_OFF,
+  todoInstanceChoices,
+} from '@visor/shared/todos/start-words';
 import type { Todo, TodoStart } from '@visor/shared/todos/todo-list';
 import { sameWords, todoStartKind } from '@visor/shared/todos/todo-start';
 import { Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
@@ -15,7 +21,6 @@ import { ModelChoiceChips, WorkflowChoice } from '~/web/orchestration/LineChoice
 import { linkOptions, useLinkMember } from '~/web/settings/instances/link-hooks';
 
 import { useInstanceName, useStartPlan, useStartPress } from './start-hooks';
-import { todoInstanceChoices } from './todo-start';
 import { useTodoStates } from './todo-state';
 import { StartButton, StartOrWork } from './TodoStart';
 import type { useTodoForm } from './useTodoForm';
@@ -68,24 +73,11 @@ const TodoInstancePicker: FC<{ draft: Draft }> = ({ draft: { form, disabled } })
       {gone ? (
         <span className="todo-start-reason">{gone} isn&apos;t linked any more.</span>
       ) : (
-        !on && (
-          <span className="todo-start-reason">
-            Turn on Sync todos in Settings to run it on another instance.
-          </span>
-        )
+        !on && <span className="todo-start-reason">{TODO_SYNC_OFF}</span>
       )}
     </>
   );
 };
-
-type StartValues = Draft['form']['state']['values'];
-
-const autoWorkflow = (values: StartValues) =>
-  !values.ticket && !values.project
-    ? { name: 'Chat', chat: true as const }
-    : { name: values.ticket ? "Ticket's workflow" : "Project's workflow" };
-
-const DEFAULT_MODEL = 'Default model';
 
 const StartChoices: FC<ChoicesProps> = ({ draft, title }) => {
   const { form } = draft;
@@ -95,8 +87,12 @@ const StartChoices: FC<ChoicesProps> = ({ draft, title }) => {
 
   return (
     <div className="todo-start-choices" role="group" aria-label="How Start runs it">
-      <WorkflowChoice line={start} auto={autoWorkflow(values)} onChange={set} />
-      <ModelChoiceChips line={{ ...start, title }} placeholder={DEFAULT_MODEL} onChange={set} />
+      <WorkflowChoice line={start} auto={autoTodoWorkflow(values)} onChange={set} />
+      <ModelChoiceChips
+        line={{ ...start, title }}
+        placeholder={DEFAULT_TODO_MODEL}
+        onChange={set}
+      />
       <TodoInstancePicker draft={draft} />
     </div>
   );
@@ -173,10 +169,10 @@ const useRunSummary = (draft: Draft) => {
   const values = useSelector(draft.form.store, (state) => state.values);
   const start = values.start ?? {};
   const where = useInstanceName(start.instance) ?? 'This instance';
-  const auto = autoWorkflow(values);
+  const auto = autoTodoWorkflow(values);
   const workflow = start.chat || auto.chat ? 'Chat' : (start.workflow ?? auto.name);
 
-  return [workflow, start.model?.modelId ?? DEFAULT_MODEL, where].join(' · ');
+  return [workflow, start.model?.modelId ?? DEFAULT_TODO_MODEL, where].join(' · ');
 };
 
 type StartBarOptions = { draft: Draft; todo: Todo; folded: boolean };

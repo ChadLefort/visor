@@ -1,3 +1,4 @@
+import { DELETE_TODO } from '@visor/shared/todos/start-words';
 import type { Todo } from '@visor/shared/todos/todo-list';
 import { IconButton } from '@visor/ui/controls/controls';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
@@ -26,8 +27,8 @@ export const DeleteTodoDialog: FC<DeleteTodoDialogProps> = ({
     <ConfirmDialog
       isOpen={isOpen}
       onOpenChange={onOpenChange}
-      title="Delete this todo?"
-      confirmLabel="Delete todo"
+      title={DELETE_TODO.title}
+      confirmLabel={DELETE_TODO.confirm}
       pendingLabel="Deleting…"
       pending={actions.pending}
       error={actions.error}
@@ -35,10 +36,7 @@ export const DeleteTodoDialog: FC<DeleteTodoDialogProps> = ({
         actions.mutate({ revision: todo.revision });
       }}
     >
-      <p>
-        The todo will be removed. Linked conversations, local tasks and agent schedules are kept;
-        its scheduled runs skip from now on.
-      </p>
+      <p>{DELETE_TODO.about}</p>
     </ConfirmDialog>
   );
 };

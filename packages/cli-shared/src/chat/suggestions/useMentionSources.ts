@@ -28,7 +28,7 @@ const WorkflowsSchema = z.object({
 const useSource = <T>(path: string, schema: z.core.$ZodType<T>, wanted: boolean) =>
   useRead({ name: 'mentions', path, schema, wanted });
 
-type MentionPlace = { chat: string; agents: readonly StageAgentProgress[] } | { project: string };
+type MentionPlace = { chat: string; agents: readonly StageAgentProgress[] } | { project?: string };
 
 type MentionSourcesOptions = { place: MentionPlace; models: string; wanted: boolean };
 
@@ -38,7 +38,11 @@ export const useMentionSources = ({
   wanted,
 }: MentionSourcesOptions): MentionSources => {
   const chat = 'chat' in place ? conversationPath(place.chat) : undefined;
-  const project = 'project' in place ? `?${new URLSearchParams({ project: place.project })}` : '';
+
+  const project =
+    'project' in place && place.project !== undefined
+      ? `?${new URLSearchParams({ project: place.project })}`
+      : '';
 
   const link = useSource('/api/link', LinkViewSchema, wanted);
   const settings = useSource('/api/settings', WorkflowsSchema, wanted)?.settings;

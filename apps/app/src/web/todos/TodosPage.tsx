@@ -1,6 +1,8 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { Project } from '@visor/shared/projects/projects';
+import { projectName } from '@visor/shared/todos/start-words';
+import { dayLabel } from '@visor/shared/todos/todo-dates';
 import type { TodoFilters } from '@visor/shared/todos/todo-filters';
 import { groupTodos } from '@visor/shared/todos/todo-groups';
 import type { Todo } from '@visor/shared/todos/todo-list';
@@ -24,9 +26,7 @@ import { useMoveTodo } from './hooks';
 import { QuickCapture } from './QuickCapture';
 import { watchReflow } from './reflow-hold';
 import { animateMoves } from './row-motion';
-import { dayLabel } from './todo-dates';
 import { admit, filterView, groupByProject, membership, membershipKey } from './todo-filters';
-import { projectName } from './todo-start';
 import { useStateAnswers, useTicketProjects, useTodoStates } from './todo-state';
 import { CompletionStatus } from './TodoCompletion';
 import { GroupBy, TodoFilterBar } from './TodoFilterBar';

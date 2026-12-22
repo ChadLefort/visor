@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
-import type { WorkStage } from '@visor/shared/github/work-stage';
 import { statusStage } from '@visor/shared/jira/jira-boards';
-import { boardStage, boardStatusNames, JIRA_END_STAGES } from '@visor/shared/jira/jira-panel';
+import { boardStage } from '@visor/shared/jira/jira-panel';
 import type { JiraBoard, JiraIssue, JiraStage } from '@visor/shared/jira/jira-panel';
+import { isActiveIssue, NO_TICKETS, statusOrder } from '@visor/shared/jira/my-tickets';
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
 import { JiraIcon } from '@visor/ui/marks/BrandIcons';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
@@ -21,13 +21,6 @@ import { useBoardIssuesOptions } from './useBoardIssues';
 import { useJiraBoard } from './useJiraBoard';
 import './assets/status.css';
 
-const statusOrder = (board: JiraBoard, status: string) => {
-  const statuses = boardStatusNames(board);
-  const index = statuses.indexOf(status);
-
-  return index < 0 ? statuses.length : index;
-};
-
 const WAITING = new Map<JiraStage, string>([
   ['review', 'Waiting on review'],
   ['testing', 'Waiting on QA'],
@@ -39,8 +32,6 @@ const waitingOn = (board: JiraBoard, issue: JiraIssue) => {
 
   return stage && WAITING.get(stage);
 };
-
-const COMPLETED = new Set<WorkStage>(JIRA_END_STAGES);
 
 type JiraSidebarListProps = {
   handoffs: NeedsYouItem[];
@@ -78,9 +69,7 @@ const useJiraSidebar = (handoffs: NeedsYouItem[]) => {
   const wanted = new Set(chosen);
 
   // Unsearched, My tickets is what's still active and not already under Needs you.
-  const active = (issue: JiraIssue) =>
-    !actions.has(issue.key) &&
-    !COMPLETED.has(statusStage(issue.status, lanes, issue.statusCategory));
+  const active = (issue: JiraIssue) => !actions.has(issue.key) && isActiveIssue(issue, lanes);
 
   const visible = typed.filter((issue) =>
     wanted.size ? wanted.has(issue.status) : Boolean(filter) || active(issue),
@@ -180,8 +169,8 @@ export const JiraSidebarList: FC<JiraSidebarListProps> = ({ handoffs, onNavigate
               {filter || chosen.length
                 ? 'No matching tickets.'
                 : mine.length
-                  ? 'No other active tickets.'
-                  : 'Nothing on the board is assigned to you.'}
+                  ? NO_TICKETS.active
+                  : NO_TICKETS.none}
             </p>
           )}
         </nav>

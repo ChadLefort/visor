@@ -1,8 +1,8 @@
+import type { Place } from '@visor/shared/chats/chat-place';
 import { errorText } from '@visor/ui/api';
 import { useState } from 'react';
 
 import { checkDirectory } from './directories';
-import type { Place } from './useNewChatLinks';
 
 export const useDirectoryChoice = (onChange: (place: Place) => void) => {
   const [typing, setTyping] = useState(false);

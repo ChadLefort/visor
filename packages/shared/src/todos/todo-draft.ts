@@ -1,11 +1,10 @@
-import { MAX_LINKS } from '@visor/shared/todos/planning-links';
-import { TodoInputSchema } from '@visor/shared/todos/todo-list';
-import type { Todo, TodoInput } from '@visor/shared/todos/todo-list';
+import { getDayOfWeek, getLocalTimeZone, parseDateTime } from '@internationalized/date';
 
-import { browserTimeZone } from '~/web/shared/time-zone';
-import { tryParse } from '~/web/shared/try-parse';
-
+import { tryParse } from '../try-parse';
+import { MAX_LINKS } from './planning-links';
 import { todoDateTime, todoDueAt } from './todo-dates';
+import { TodoInputSchema, todoRepeatSchedule } from './todo-list';
+import type { Todo, TodoInput } from './todo-list';
 
 export type TodoDraft = Omit<TodoInput, 'dueAt' | 'urls'> & {
   due: string;
@@ -14,7 +13,7 @@ export type TodoDraft = Omit<TodoInput, 'dueAt' | 'urls'> & {
 };
 
 export const todoDraft = (todo?: Todo): TodoDraft => {
-  const timeZone = todo?.timeZone ?? browserTimeZone();
+  const timeZone = todo?.timeZone ?? getLocalTimeZone();
 
   return {
     title: todo?.title ?? '',
@@ -74,4 +73,23 @@ export const todoDraftProblem = (draft: TodoDraft) => {
   if (field === 'timeZone') return 'Use a valid time zone, such as America/New_York.';
 
   return parsed.error.issues[0]?.message ?? 'Check the todo details.';
+};
+
+export const TODO_REPEATS = ['never', 'daily', 'weekly', 'monthly'] as const;
+
+export const draftRepeat = (
+  kind: (typeof TODO_REPEATS)[number],
+  { due, repeat }: Pick<TodoDraft, 'due' | 'repeat'>,
+) => {
+  if (kind === 'never') return undefined;
+
+  const date = tryParse(() => parseDateTime(due));
+
+  return date
+    ? todoRepeatSchedule(
+        kind,
+        { weekday: getDayOfWeek(date, 'en-US'), day: date.day, time: due.slice(11, 16) },
+        repeat,
+      )
+    : repeat;
 };

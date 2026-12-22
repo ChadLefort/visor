@@ -1,5 +1,6 @@
 import { pullStatusLabel } from '@visor/shared/github/github-stage';
-import { linkedId } from '@visor/shared/link-picker/offer';
+import { pullLabel } from '@visor/shared/github/pull-label';
+import { chatOffer, linkedId } from '@visor/shared/link-picker/offer';
 import type { Project } from '@visor/shared/projects/projects';
 import type { PlanningSource } from '@visor/shared/todos/planning';
 import { linkedTodo } from '@visor/shared/todos/todo-list';
@@ -35,7 +36,7 @@ const ticketChip = ({ key, issue }: Links['tickets'][number]): LinkChip => ({
 });
 
 const pullChip = (pull: Links['pulls'][number]): LinkChip => {
-  const label = `${pull.repository.split('/').at(-1)}#${pull.number}`;
+  const label = pullLabel(pull);
 
   return {
     id: `pull:${pull.url}`,
@@ -58,15 +59,6 @@ const sourceChip = (source: PlanningSource, title: string | undefined): LinkChip
     ),
 });
 
-const removal = (id: string) => {
-  const colon = id.indexOf(':');
-  const value = id.slice(colon + 1);
-
-  if (id.startsWith('ticket:')) return { kind: 'ticket' as const, value };
-
-  return id.startsWith('pull:') ? { kind: 'pull' as const, value } : { kind: 'source' as const };
-};
-
 // Says the worktree's pull request is still being looked for; sending doesn't wait on it.
 const FindingPull = () => (
   <span className="filter-chip new-chat-finding" role="status">
@@ -84,7 +76,7 @@ const useNewChatLinkSearch = (links: Links): LinkSearchProps => {
       : undefined;
 
   return {
-    offer: { work: true, events: true, todos: todos.filter((todo) => !todo.completedAt) },
+    offer: chatOffer(todos),
     linked: {
       ticket: links.tickets.map(({ key }) => key),
       pull: links.pulls.map(({ url }) => url),
@@ -93,7 +85,7 @@ const useNewChatLinkSearch = (links: Links): LinkSearchProps => {
     },
     single: ['todo', 'event'],
     onLink: links.add,
-    onUnlink: (choice) => links.remove(removal(linkedId(choice))),
+    onUnlink: (choice) => links.remove(linkedId(choice)),
   };
 };
 
@@ -147,7 +139,7 @@ export const NewChatLinks: FC<NewChatLinksProps> = ({ project, links, directory,
         }
         links={chips}
         disabled={isDisabled}
-        onRemove={(id) => links.remove(removal(id))}
+        onRemove={links.remove}
         picker={
           <>
             {links.finding && <FindingPull />}

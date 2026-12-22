@@ -9,13 +9,17 @@ type ReadOptions<T> = {
   wanted: boolean;
 };
 
-export const useRead = <T>({ name, path, schema, wanted }: ReadOptions<T>) => {
+export const readKey = (name: string) => ['chat', name] as const;
+
+export const useReadQuery = <T>({ name, path, schema, wanted }: ReadOptions<T>) => {
   const { chats } = useApp();
 
   return useQuery({
-    queryKey: ['chat', name, path],
+    queryKey: [...readKey(name), path],
     queryFn: wanted ? ({ signal }) => chats.get(path, schema, signal) : skipToken,
     staleTime: 60_000,
     retry: false,
-  }).data;
+  });
 };
+
+export const useRead = <T>(options: ReadOptions<T>) => useReadQuery(options).data;

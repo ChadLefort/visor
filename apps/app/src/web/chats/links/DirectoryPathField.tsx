@@ -1,5 +1,6 @@
 import { useDebouncedValue } from '@tanstack/react-pacer/debouncer';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { matchingDirectories } from '@visor/shared/projects/directories';
 import type { DirectorySuggestion } from '@visor/shared/projects/directories';
 import { keepDeleteKeys } from '@visor/ui/controls/autocomplete-keys';
 import { Input } from '@visor/ui/controls/controls';
@@ -16,16 +17,6 @@ type DirectoryPathFieldProps = {
   label?: string;
   onChoose: (path: string) => void;
   error?: string;
-};
-
-const matching = (directories: DirectorySuggestion[], typed: string) => {
-  const text = typed.trim().toLowerCase();
-
-  return directories.filter(
-    (directory) =>
-      directory.label.toLowerCase().startsWith(text) ||
-      directory.path.toLowerCase().startsWith(text),
-  );
 };
 
 export const DirectoryPathField: FC<DirectoryPathFieldProps> = ({
@@ -69,7 +60,7 @@ export const DirectoryPathField: FC<DirectoryPathFieldProps> = ({
       <Menu
         className="run-actions-menu"
         aria-label="Directories"
-        items={matching(suggestions.data ?? [], path)}
+        items={matchingDirectories(suggestions.data ?? [], path)}
         shouldCloseOnSelect={false}
         renderEmptyState={() => (
           <p className="picker-note">Type a directory's path, like ~/homelab.</p>

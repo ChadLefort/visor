@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
+import { todo } from '@visor/shared/todos/todo.fixture';
 import {
   animationsDone,
   expect,
@@ -16,7 +17,6 @@ import { DEMO_JIRA_BOARD } from '~/demo/jira-boards';
 import { gitBackend } from './git/git-backend.fixture';
 import { jiraBackend } from './jira/jira-backend.fixture';
 import { openSettings } from './settings/settings-layout.fixture';
-import { todo } from './todos/todo.fixture';
 import { todosBackend } from './todos/todos-backend.fixture';
 
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];

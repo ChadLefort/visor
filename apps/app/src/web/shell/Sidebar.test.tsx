@@ -16,6 +16,7 @@ import type { Dashboard } from '@visor/shared/home/dashboard';
 import { dashboard, generalTicket, withSections } from '@visor/shared/home/dashboard.fixture';
 import type { JiraBoard } from '@visor/shared/jira/jira-panel';
 import { priorityItems } from '@visor/shared/needs-you/priority';
+import { todo as todoFixture } from '@visor/shared/todos/todo.fixture';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
@@ -26,7 +27,6 @@ import { SETTINGS_KEY } from '~/web/settings/data';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 import { sidebarItems } from '~/web/tickets/filters';
 import { cachedNeedsSources, seedNeeds } from '~/web/tickets/needs-backend.fixture';
-import { todo as todoFixture } from '~/web/todos/todo.fixture';
 
 import { Sidebar } from './Sidebar';
 import { useSidebarLayout } from './useSidebarLayout';

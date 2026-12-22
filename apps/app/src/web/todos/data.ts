@@ -1,7 +1,9 @@
 import { infiniteQueryOptions, useQueries } from '@tanstack/react-query';
 import type { InfiniteData, QueryClient } from '@tanstack/react-query';
 import type { Dashboard } from '@visor/shared/home/dashboard';
-import { recentTodo, TODO_LOOKUP_MAX } from '@visor/shared/todos/todo-list';
+import { withPlacedTodo } from '@visor/shared/todos/placed-todo';
+import type { PlacedTodo } from '@visor/shared/todos/placed-todo';
+import { TODO_LOOKUP_MAX } from '@visor/shared/todos/todo-list';
 import type { Todo, TodoPage } from '@visor/shared/todos/todo-list';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
@@ -92,41 +94,8 @@ const intoPages = (pages: DonePages, todo: Todo | undefined, id: string): DonePa
   };
 };
 
-// What the dashboard shows of one todo: carried while open or done in the last week, else left
-// to the completed pages. A revision already listed, as the stream may bring first, stays.
-const intoDashboard = (
-  dashboard: Dashboard,
-  { id, todo, before }: Placed,
-  now: number,
-): Dashboard => {
-  const list = dashboard.todos ?? [];
-  const current = list.find((item) => item.id === id);
-
-  if (todo && current && current.revision >= todo.revision) return dashboard;
-
-  const step = (todo?.completedAt ? 1 : 0) - (before?.completedAt ? 1 : 0);
-  const carried = todo && recentTodo(todo, now);
-  const others = list.filter((item) => item.id !== id);
-
-  return {
-    ...dashboard,
-    todos: carried
-      ? current
-        ? list.map((item) => (item.id === id ? todo : item))
-        : [...others, todo]
-      : others,
-    doneTodos: dashboard.doneTodos + step,
-  };
-};
-
-type Placed = {
-  id: string;
-  todo?: Todo;
-  before?: Pick<Todo, 'completedAt'>;
-};
-
-export const placeTodo = (client: QueryClient, placed: Placed) => {
-  updateDashboard(client, (dashboard) => intoDashboard(dashboard, placed, Date.now()));
+export const placeTodo = (client: QueryClient, placed: PlacedTodo) => {
+  updateDashboard(client, (dashboard) => withPlacedTodo(dashboard, placed, Date.now()));
   client.setQueryData<DonePages>(
     TODOS_DONE_KEY,
     (pages) => pages && intoPages(pages, placed.todo, placed.id),

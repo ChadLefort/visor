@@ -1,3 +1,4 @@
+import type { Place } from '@visor/shared/chats/chat-place';
 import { repositoryName } from '@visor/shared/projects/project-groups';
 import { Check, Folder, FolderOpen } from 'lucide-react';
 import type { FC } from 'react';
@@ -5,7 +6,6 @@ import { Header, Menu, MenuItem, MenuSection, Text } from 'react-aria-components
 import { useStore } from 'zustand';
 
 import { recentDirectories } from './directories';
-import type { Place } from './useNewChatLinks';
 
 type DirectoryRowProps = { path: string; label: string; isSelected: boolean };
 

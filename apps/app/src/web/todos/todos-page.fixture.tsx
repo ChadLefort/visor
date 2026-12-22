@@ -3,12 +3,12 @@ import { expect, setSystemTime } from 'bun:test';
 import { screen, waitFor } from '@testing-library/react';
 import type { LinkView } from '@visor/shared/link/link';
 import type { Todo } from '@visor/shared/todos/todo-list';
+import { todo } from '@visor/shared/todos/todo.fixture';
 import { restoreAfterTest } from '@visor/testing/render.fixture';
 
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { isHeld, releaseStarts } from './start-hold';
-import { todo } from './todo.fixture';
 import { todosBackend } from './todos-backend.fixture';
 import type { TodosSeed } from './todos-backend.fixture';
 import { todosRoutes, TodosShell } from './Todos.fixture';

@@ -1,5 +1,6 @@
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Cron } from '@visor/shared/crons/crons';
+import { dueLabel } from '@visor/shared/todos/todo-dates';
 import { moveTarget } from '@visor/shared/todos/todo-groups';
 import type { Todo } from '@visor/shared/todos/todo-list';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
@@ -16,7 +17,6 @@ import {
 } from 'react-aria-components';
 
 import { DeleteTodoDialog } from './DeleteTodo';
-import { dueLabel } from './todo-dates';
 import { useTodoMenu } from './todo-menu';
 import type { TodoState } from './todo-state';
 import { useTodoTip } from './todo-tip';

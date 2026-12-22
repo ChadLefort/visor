@@ -6,7 +6,7 @@ import { removeLabel } from '@visor/shared/chats/removal';
 import { canMarkDone, canMoveToProject, hasStages, isChat } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { isPinned } from '@visor/shared/home/pins';
-import { linkTitle } from '@visor/shared/link-picker/offer';
+import { chatOffer, linkTitle } from '@visor/shared/link-picker/offer';
 import { isSnoozed } from '@visor/shared/notifications/notices';
 
 import { conversationActions, setPinned, snoozeChat } from '../backend/actions';
@@ -15,7 +15,6 @@ import { useRun } from '../conversation/useRun';
 import { useChatStore } from '../screen/store';
 import type { ChatPage } from '../screen/store';
 import { useArchive } from '../screen/useArchive';
-import { CHAT_LINKS } from './chat-links';
 import { useChatTicket } from './useChatTicket';
 
 type ChatAction = {
@@ -149,7 +148,7 @@ const flowActions = (
   isChat(ticket) && {
     id: 'chat-links',
     key: 'l',
-    label: linkTitle(CHAT_LINKS),
+    label: linkTitle(chatOffer([])),
     icon: icons.plug,
     color: 'purple',
     run: () => onPage('chat-links'),

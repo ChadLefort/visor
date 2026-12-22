@@ -10,6 +10,7 @@ import { IMAGE_REFS_HEADERS } from '@visor/shared/images/attachments';
 import type { Project } from '@visor/shared/projects/projects';
 import { heldSnapshot } from '@visor/shared/streams/held-snapshot';
 import { dashboardEventsPath, SSE_EVENTS, VIEW_STREAMS } from '@visor/shared/streams/transport';
+import type { Todo } from '@visor/shared/todos/todo-list';
 import { useEffect, useState } from 'react';
 
 import { conversationPath } from './actions';
@@ -132,6 +133,20 @@ export const useDashboardPart = <T>(select: (dashboard: Dashboard) => T) =>
 const NO_PROJECTS: Project[] = [];
 
 export const useProjects = () => useDashboardPart(({ projects }) => projects) ?? NO_PROJECTS;
+
+const NO_TODOS: Todo[] = [];
+
+export const useTodos = () => useDashboardPart(({ todos }) => todos) ?? NO_TODOS;
+
+export const useDashboardCache = () => {
+  const client = useQueryClient();
+
+  return {
+    read: () => client.getQueryData<Dashboard>(DASHBOARD_KEY),
+    update: (change: (dashboard: Dashboard) => Dashboard) =>
+      client.setQueryData<Dashboard>(DASHBOARD_KEY, (dashboard) => dashboard && change(dashboard)),
+  };
+};
 
 export const useLiveDashboard = () => {
   const { chats } = useApp();

@@ -36,7 +36,7 @@ const listRows = (groups: readonly ChatGroup[]) =>
   );
 
 type WelcomeProps = {
-  project: string;
+  project?: string;
   connection: Connection;
   recent: readonly ChatGroup[];
   width: number;
@@ -55,10 +55,12 @@ export const Welcome = ({ project, connection, recent, width, tall }: WelcomePro
         <text fg={hex.text} attributes={TextAttributes.BOLD}>
           {hello}
         </text>
-        <text fg={hex.muted}>
-          {'in '}
-          <span fg={hex.purple}>{project}</span>
-        </text>
+        {project && (
+          <text fg={hex.muted}>
+            {'in '}
+            <span fg={hex.purple}>{project}</span>
+          </text>
+        )}
       </box>
       {connection.status === 'reconnecting' && (
         <text fg={hex.warn} alignSelf="center" flexShrink={0} wrapMode="word">

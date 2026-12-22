@@ -1,12 +1,12 @@
 import type { Locator, Page } from '@playwright/test';
 import type { SettingsSnapshot } from '@visor/shared/settings/settings';
+import { todo } from '@visor/shared/todos/todo.fixture';
 import { expect, fakeBackend, keepScreen, test } from '@visor/testing/browser/browser.fixture';
 import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 import { COARSE_POINTER } from '@visor/ui/responsive/media-query';
 
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 import { openSettings } from '~/web/settings/settings-layout.fixture';
-import { todo } from '~/web/todos/todo.fixture';
 import { FOCUS_COMPOSER } from '~/web/vim/command-ids';
 
 // Stays in a browser: it checks what covers a field at a phone's size. Chromium has no iOS

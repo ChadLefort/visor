@@ -1,4 +1,5 @@
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
+import type { StartRuntime } from '@visor/shared/chats/workspace-runtimes';
 import type { JiraIssueDetail } from '@visor/shared/jira/jira-panel';
 import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toasts/toast';
@@ -6,7 +7,6 @@ import { useState } from 'react';
 
 import { conversations, keyed } from '~/web/data/conversations';
 import { refreshDashboard } from '~/web/data/update-dashboard';
-import type { StartRuntime } from '~/web/runs/workspace-runtimes';
 
 import { issueOptions } from './queries';
 

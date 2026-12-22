@@ -10,8 +10,7 @@ import { CalendarEventInputSchema, CalendarLinksSchema } from '@visor/shared/cal
 import type { CalendarEvent, CalendarEventInput, Reminder } from '@visor/shared/calendar/calendar';
 import type { GoogleEventInput } from '@visor/shared/calendar/calendar-sources';
 import type { Todo } from '@visor/shared/todos/todo-list';
-
-import { tryParse } from '~/web/shared/try-parse';
+import { tryParse } from '@visor/shared/try-parse';
 
 export type EventDraft = {
   title: string;

@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { mentionInstances } from '@visor/shared/composer/mentions';
+import { instanceRefusal, startLabel, todoInstanceChoices } from '@visor/shared/todos/start-words';
 import type { Todo } from '@visor/shared/todos/todo-list';
 import { todoStartRefusal } from '@visor/shared/todos/todo-start';
 import { workflowChoices } from '@visor/shared/workflow/workflow-config';
@@ -15,7 +16,6 @@ import { useStartTodoWorkflow } from './hooks';
 import { openThere } from './open-there';
 import { refreshTodoProgress } from './progress-cache';
 import { holdFor, isHeld, letGo, PRESS_LIMIT_MS } from './start-hold';
-import { instanceRefusal, startLabel, todoInstanceChoices } from './todo-start';
 
 export const useInstanceNames = () => {
   const members = useQuery({ ...linkOptions, staleTime: 60_000, select: mentionInstances }).data;

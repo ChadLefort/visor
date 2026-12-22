@@ -11,13 +11,12 @@ import {
   TodoStartInputSchema,
 } from '@visor/shared/todos/todo-requests';
 import { sameWords } from '@visor/shared/todos/todo-start';
+import { todo } from '@visor/shared/todos/todo.fixture';
 import type { InstanceAnswer } from '@visor/shared/workflow/orchestration';
 import * as z from 'zod/mini';
 
 import { withVerdicts } from '~/server/orchestration/instance-verdicts';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
-
-import { todo } from './todo.fixture';
 
 export type TodosSeed = {
   todos?: Todo[];

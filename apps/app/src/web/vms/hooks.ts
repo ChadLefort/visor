@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { vmHolds } from '@visor/shared/vms/vm-holds';
+import { vmsHolding } from '@visor/shared/vms/runs-in';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
@@ -23,9 +23,7 @@ export const useVmsHolding = (folder: string | undefined) => {
 
   return {
     installed,
-    vms: (list.data ?? []).filter(
-      (vm) => folder !== undefined && !vm.clone && vmHolds(vm.folder, folder),
-    ),
+    vms: vmsHolding(list.data ?? [], folder),
   };
 };
 

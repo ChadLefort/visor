@@ -1,9 +1,9 @@
 import { afterEach, expect, it, mock, spyOn } from 'bun:test';
 
 import { TodoEditSchema } from '@visor/shared/todos/todo-requests';
+import { todo } from '@visor/shared/todos/todo.fixture';
 
 import { linkTodoChat } from './hooks';
-import { todo } from './todo.fixture';
 
 afterEach(() => {
   mock.restore();

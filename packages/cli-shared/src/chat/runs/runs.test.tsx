@@ -16,10 +16,13 @@ afterEach(async () => {
 
 const SETTINGS = { '/api/settings': { settings: { workflow: DEFAULT_WORKFLOW } } };
 
-const open = async (changes: Partial<ConversationSnapshot>) => {
+const open = async (
+  changes: Partial<ConversationSnapshot>,
+  answers: Record<string, unknown> = {},
+) => {
   chat = await openChat(
     conversationFixture({ ticket: { ...chatTicket, repository: '/work/site' }, ...changes }),
-    SETTINGS,
+    { ...SETTINGS, ...answers },
   );
 
   return chat;
@@ -211,7 +214,7 @@ test('combines only the runs left ticked, in order', async () => {
 });
 
 test('says a run on another Visor opens there, and stops only live runs', async () => {
-  const { click, press, sees, sent, wasSent } = await open(
+  const { click, press, sees, sent, wasSent, posted, opened } = await open(
     running([
       run({
         key: 'far',
@@ -220,10 +223,18 @@ test('says a run on another Visor opens there, and stops only live runs', async 
       }),
       run({ key: 'done', title: 'Move the web app', state: 'stopped' }),
     ]),
+    { '/api/link/sign-in': { url: 'https://studio.test/sign-in?claim=fixture' } },
   );
 
   await click('Move the API');
-  await sees("It's on Studio. Open it there.");
+
+  expect(await posted('/api/link/sign-in')).toEqual({
+    url: 'https://studio.test',
+    next: '/work/far',
+  });
+
+  await sees('Opened on Studio, in your browser.');
+  await opened('https://studio.test/sign-in?claim=fixture');
   await press('j');
   await press('x');
   await press('k');

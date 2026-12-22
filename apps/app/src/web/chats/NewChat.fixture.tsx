@@ -23,6 +23,7 @@ import '@visor/ui/assets/styles/motion.css';
 import '~/web/assets/styles/desktop-frame.css';
 import '~/web/shared/layout/assets/scrollbars.css';
 import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
+import { todo } from '@visor/shared/todos/todo.fixture';
 
 import { App } from '~/web/dashboard/App';
 import { worktreesOptions } from '~/web/repositories/worktrees';
@@ -31,7 +32,6 @@ import { chatAgentOptions } from '~/web/runs/model/queries';
 import { SETTINGS_KEY } from '~/web/settings/data';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 import { useVisualViewport } from '~/web/shared/layout/useVisualViewport';
-import { todo } from '~/web/todos/todo.fixture';
 
 const client = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
 

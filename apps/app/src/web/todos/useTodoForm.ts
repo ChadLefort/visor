@@ -1,4 +1,6 @@
 import { useForm, useSelector } from '@tanstack/react-form';
+import { todoDateTime } from '@visor/shared/todos/todo-dates';
+import { todoDraft, todoDraftProblem, todoInput } from '@visor/shared/todos/todo-draft';
 import type { Todo } from '@visor/shared/todos/todo-list';
 import { draftForm, draftProblem } from '@visor/ui/forms/form';
 import { useState } from 'react';
@@ -8,8 +10,6 @@ import { useDashboard } from '~/web/data/dashboard';
 import { draftSave } from '~/web/shared/markdown-editor/editor-save';
 
 import { useTodoActions } from './hooks';
-import { todoDateTime } from './todo-dates';
-import { todoDraft, todoDraftProblem, todoInput } from './todo-draft';
 
 const useConversationChoices = (todo: Todo | undefined) => {
   const { data } = useDashboard();

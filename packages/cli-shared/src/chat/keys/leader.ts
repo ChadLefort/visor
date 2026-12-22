@@ -96,6 +96,21 @@ const chatItems = ({ store, layout, lists, archive }: LeaderOptions): LeaderItem
   ];
 };
 
+const startItems = (store: ChatStore): LeaderItem[] => {
+  const { open } = store.getState();
+
+  return [
+    {
+      key: 'f',
+      label: 'Where it runs',
+      icon: icons.folder,
+      color: 'info',
+      run: () => open('where'),
+    },
+    { key: 'L', label: 'Link work', icon: icons.jira, color: 'info', run: () => open('link') },
+  ];
+};
+
 export const leaderItems = (options: LeaderOptions): LeaderItem[] => {
   const { store, layout, leave } = options;
   const { key, newChat, open, write } = store.getState();
@@ -116,7 +131,8 @@ export const leaderItems = (options: LeaderOptions): LeaderItem[] => {
       color: 'info',
       run: () => toggleSidebar(store, layout),
     },
-    ...(key === undefined ? [] : chatItems(options)),
+    { key: 'w', label: 'Work', icon: icons.checklist, color: 'orange', run: () => open('work') },
+    ...(key === undefined ? startItems(store) : chatItems(options)),
     {
       key: 'A',
       label: 'Archived chats',

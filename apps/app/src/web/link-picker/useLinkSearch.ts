@@ -1,17 +1,9 @@
-import { getLocalTimeZone, today } from '@internationalized/date';
 import { useDebouncedValue } from '@tanstack/react-pacer/debouncer';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { PullResult, TicketResult } from '@visor/shared/link-picker/link-choice';
 import { typedKey } from '@visor/shared/link-picker/link-groups';
-import {
-  EVENTS_AFTER,
-  EVENTS_BEFORE,
-  SEARCH_MIN,
-  SEARCH_WAIT,
-  SUGGESTED,
-} from '@visor/shared/search';
-import { planningEvent } from '@visor/shared/todos/planning';
-import type { PlanningEvent } from '@visor/shared/todos/planning';
+import { nearbyRange, nearestEvents } from '@visor/shared/link-picker/nearby-events';
+import { SEARCH_MIN, SEARCH_WAIT, SUGGESTED } from '@visor/shared/search';
 
 import { calendarEventsOptions } from '~/web/calendar/hooks';
 import { useDashboardPart } from '~/web/data/dashboard';
@@ -19,34 +11,17 @@ import { pullsOptions, searchPullsOptions, ticketPullsOptions } from '~/web/gith
 import { useBoardChoice } from '~/web/jira/board-choice';
 import { searchOptions, suggestionsOptions } from '~/web/jira/queries';
 
-const eventRange = () => {
-  const day = today(getLocalTimeZone());
-
-  return {
-    start: day.subtract({ days: EVENTS_BEFORE }).toString(),
-    end: day.add({ days: EVENTS_AFTER }).toString(),
-    timeZone: getLocalTimeZone(),
-  };
-};
-
-// Visor's own events, which are the ones that keep links, nearest to now first.
-const nearestEvents = (events: PlanningEvent[]) => {
-  const now = Date.now();
-  const distance = (event: PlanningEvent) => Math.abs(Date.parse(event.start) - now);
-
-  return events.toSorted((a, b) => distance(a) - distance(b));
-};
-
 const useEvents = (enabled: boolean) => {
   const events = useQuery({
-    ...calendarEventsOptions(eventRange()),
+    ...calendarEventsOptions(nearbyRange()),
     enabled,
     refetchInterval: false,
   });
 
-  const listed = events.data?.events.map(planningEvent) ?? [];
-
-  return { events: nearestEvents(listed), searching: enabled && events.isPending };
+  return {
+    events: nearestEvents(events.data?.events ?? []),
+    searching: enabled && events.isPending,
+  };
 };
 
 const usePullSearch = (searched: string, withPulls: boolean) => {

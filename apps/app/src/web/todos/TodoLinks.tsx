@@ -6,6 +6,7 @@ import type { CalendarEvent } from '@visor/shared/calendar/calendar';
 import type { LinkChoice } from '@visor/shared/link-picker/link-choice';
 import { linkedId } from '@visor/shared/link-picker/offer';
 import { MAX_LINKS } from '@visor/shared/todos/planning-links';
+import { projectName } from '@visor/shared/todos/start-words';
 import { todoSeries } from '@visor/shared/todos/todo-list';
 import type { Todo } from '@visor/shared/todos/todo-list';
 import { JiraIcon } from '@visor/ui/marks/BrandIcons';
@@ -20,7 +21,6 @@ import { conversationChip, webLinkChip, webLinks } from '~/web/planning/link-chi
 import { LinkChips } from '~/web/planning/LinkChips';
 import type { LinkChip } from '~/web/planning/LinkChips';
 
-import { projectName } from './todo-start';
 import type { TodoDraftProps } from './TodoEditorFields';
 import { TodoProjectIcon } from './TodoProject';
 

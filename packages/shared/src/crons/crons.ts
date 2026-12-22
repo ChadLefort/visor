@@ -16,6 +16,9 @@ export const DAY_NAMES = [
   'Saturday',
 ];
 
+// Monday first, as a week reads; days count from Sunday, like `Date.getDay()`.
+export const WEEK_DAYS = [1, 2, 3, 4, 5, 6, 0].map((day) => ({ day, name: DAY_NAMES[day] ?? '' }));
+
 export const EVERY_DAY = DAY_NAMES.map((_, day) => day);
 
 export const MAX_CRON_NAME = 100;

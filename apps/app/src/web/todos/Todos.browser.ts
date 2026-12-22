@@ -1,10 +1,10 @@
 import type { Locator, Page } from '@playwright/test';
+import { todo } from '@visor/shared/todos/todo.fixture';
 import { expect, fakeBackend, test, typeSequence } from '@visor/testing/browser/browser.fixture';
 import * as z from 'zod/mini';
 
 import { cronFixture } from '~/web/crons/sidebar-conversations.fixture';
 
-import { todo } from './todo.fixture';
 import { todosBackend } from './todos-backend.fixture';
 import type { TodosSeed } from './todos-backend.fixture';
 

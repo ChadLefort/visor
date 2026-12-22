@@ -2,24 +2,19 @@ import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { needHref } from '@visor/shared/needs-you/needs-you';
 import { eventSearch } from '@visor/shared/todos/event-search';
-import { LinkedPlanningSchema } from '@visor/shared/todos/planning';
 
-import { useRead } from '../backend/useRead';
 import type { PanelRow } from '../details/PanelList';
 import { useBrowse } from '../links/useBrowse';
+import { eventTime } from '../planning/event-time';
+import { usePlanning } from '../planning/usePlanning';
+import { shortTime } from '../window/short-time';
 import { Entry } from './fact-rows';
-import { shortTime } from './short-time';
 
 export const usePlanningRows = (chat: string): PanelRow[] => {
   const hex = useHex();
   const browse = useBrowse();
 
-  const linked = useRead({
-    name: 'planning',
-    path: `/api/planning/${encodeURIComponent(chat)}`,
-    schema: LinkedPlanningSchema,
-    wanted: true,
-  });
+  const linked = usePlanning(chat);
 
   const todoWhen = (dueAt?: string) => (dueAt ? shortTime(dueAt) : 'No due date');
 
@@ -45,7 +40,7 @@ export const usePlanningRows = (chat: string): PanelRow[] => {
         <Entry
           mark={<span fg={hex.muted}>{icons.calendar}</span>}
           title={event.title}
-          notes={[event.allDay ? `${event.start} · All day` : shortTime(event.start)]}
+          notes={[eventTime(event)]}
         />
       ),
       run: () =>

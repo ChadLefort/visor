@@ -21,6 +21,9 @@ export type Overlay =
   | 'model'
   | 'thinking'
   | 'theme'
+  | 'where'
+  | 'link'
+  | 'work'
   | 'usage'
   | 'read'
   | 'links'
@@ -34,7 +37,10 @@ export type Overlay =
   | 'git-menu'
   | 'compare';
 
-type Editing = { what: 'part' | 'request' | 'focus' | 'title' | 'commit'; id?: string };
+export type Editing = {
+  what: 'part' | 'request' | 'focus' | 'title' | 'commit' | 'todo' | 'due';
+  id?: string;
+};
 
 export type OpenDiff = { scope: string; path?: string; commit?: string };
 
@@ -105,10 +111,18 @@ const createVim = (set: SetChat): Pick<ChatState, 'vim' | 'setMode' | 'setVim'> 
   setVim: (vim) => set(({ mode }) => ({ vim, mode: vim ? mode : 'insert' })),
 });
 
-const paneAfter = (before?: Editing): ChatPane => {
-  if (before?.what === 'commit') return 'details';
-
-  return before?.what === 'title' ? 'composer' : 'dock';
+const afterEditing = (before?: Editing): Partial<ChatValues> => {
+  switch (before?.what) {
+    case 'commit':
+      return { pane: 'details', overlay: undefined };
+    case 'title':
+      return { pane: 'composer', overlay: undefined };
+    case 'todo':
+    case 'due':
+      return { pane: 'composer', overlay: 'work', target: before.id };
+    default:
+      return { pane: 'dock', overlay: undefined };
+  }
 };
 
 const edited = (
@@ -121,9 +135,8 @@ const edited = (
 
   return {
     editing,
-    pane: editing ? 'composer' : paneAfter(before),
+    ...(editing ? { pane: 'composer', overlay: undefined } : afterEditing(before)),
     mode: 'insert',
-    overlay: undefined,
     drafts: { ...drafts, [at]: editing || commits ? drafts[at] || text : '' },
   };
 };
@@ -207,9 +220,9 @@ export const draftKeyOf = ({
   agent,
   editing,
 }: Pick<ChatState, 'key' | 'agent' | 'editing'>) => {
-  if (key === undefined) return NEW_CHAT_DRAFT;
+  if (editing) return `${key ?? NEW_CHAT_DRAFT}/edit/${editing.what}/${editing.id ?? ''}`;
 
-  if (editing) return `${key}/edit/${editing.what}/${editing.id ?? ''}`;
+  if (key === undefined) return NEW_CHAT_DRAFT;
 
   return agent ? `${key}/${agent}` : key;
 };

@@ -1,4 +1,4 @@
-import { useQueries } from '@tanstack/react-query';
+import { queryOptions, useQueries, useQuery } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
 import { currentTheme, useThemeStore } from '@visor/cli-shared/theme/appearance';
 import { STAGE_COLORS } from '@visor/shared/appearance/stage-colors';
@@ -9,6 +9,7 @@ import { JiraIssueDetailSchema } from '@visor/shared/jira/jira-panel';
 import * as z from 'zod/mini';
 
 import { conversationPath } from '../backend/actions';
+import type { ChatBackend } from '../backend/client';
 import { useRead } from '../backend/useRead';
 import { pullOf } from './pages';
 
@@ -32,18 +33,23 @@ export const useExternalLinks = (key: string, wanted: boolean) =>
     wanted,
   });
 
+const issueOptions = (chats: ChatBackend, key: string) =>
+  queryOptions({
+    queryKey: ['chat', 'issue', key],
+    queryFn: ({ signal }) =>
+      chats.get(`/api/jira/issues/${encodeURIComponent(key)}`, JiraIssueDetailSchema, signal),
+    staleTime: STALE,
+    retry: false,
+  });
+
+export const useIssue = (key: string) => useQuery(issueOptions(useApp().chats, key));
+
 export const useIssues = (keys: readonly string[]) => {
   const { chats } = useApp();
 
-  return useQueries({
-    queries: keys.map((key) => ({
-      queryKey: ['chat', 'issue', key],
-      queryFn: ({ signal }: { signal: AbortSignal }) =>
-        chats.get(`/api/jira/issues/${encodeURIComponent(key)}`, JiraIssueDetailSchema, signal),
-      staleTime: STALE,
-      retry: false,
-    })),
-  }).map(({ data }) => data);
+  return useQueries({ queries: keys.map((key) => issueOptions(chats, key)) }).map(
+    ({ data }) => data,
+  );
 };
 
 export const usePulls = (urls: readonly string[]) => {

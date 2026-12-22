@@ -2,6 +2,7 @@ import { TextAttributes } from '@opentui/core';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import type { CliColor } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
+import { useEffect } from 'react';
 import { create } from 'zustand';
 
 type ToastType = 'success' | 'error' | 'info';
@@ -59,6 +60,8 @@ export const ToastDisplay = () => {
   const hex = useHex();
 
   const toasts = useToastStore((state) => state.toasts);
+
+  useEffect(() => () => useToastStore.setState({ toasts: [] }), []);
 
   const latest = toasts.at(-1);
 

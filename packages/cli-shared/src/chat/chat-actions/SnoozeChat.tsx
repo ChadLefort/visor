@@ -11,6 +11,7 @@ import {
 import { useState } from 'react';
 
 import { snoozeChat } from '../backend/actions';
+import { shownDateTime, typedDateTime } from '../conversation/typed-time';
 import { useRun } from '../conversation/useRun';
 import { Picker } from '../palette/Picker';
 import { useChat } from '../screen/store';
@@ -19,9 +20,9 @@ type SnoozeProps = { ticket: Ticket; onLeave: () => void };
 
 type SnoozeUntil = (until: Date) => void;
 
-const shownTime = (date: Date) => localDateTime(date).replace('T', ' ');
+const shownTime = (date: Date) => shownDateTime(localDateTime(date));
 
-const typedTime = (text: string) => parseLocalSnooze(text.trim().replace(/\s+/, 'T'));
+const typedTime = (text: string) => parseLocalSnooze(typedDateTime(text));
 
 type SnoozeAtProps = SnoozeProps & { onSnooze: SnoozeUntil };
 

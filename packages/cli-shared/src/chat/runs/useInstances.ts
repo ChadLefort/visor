@@ -5,11 +5,15 @@ import * as z from 'zod/mini';
 
 import { useRead } from '../backend/useRead';
 
+const VerdictSchema = z.object({ status: z.string(), pickable: z.boolean() });
+
 const RunInstancesSchema = z.object({
   instances: z.array(
     z.object({
       url: z.string(),
-      run: z.object({ status: z.string(), pickable: z.boolean() }),
+      online: z._default(z.boolean(), true),
+      run: VerdictSchema,
+      todo: z._default(VerdictSchema, UNASKED_INSTANCE),
     }),
   ),
 });
@@ -20,11 +24,12 @@ export const useLinked = (wanted: boolean) => {
   return {
     self: link?.linked ? link.members.find(({ url }) => url === link.self) : undefined,
     others: link ? mentionInstances(link) : [],
+    todoSync: link?.linked === true && link.sync.todos,
   };
 };
 
 export const useInstances = (project = '') => {
-  const { self, others } = useLinked(true);
+  const { others, ...linked } = useLinked(true);
 
   const answers = useRead({
     name: 'run-instances',
@@ -34,11 +39,17 @@ export const useInstances = (project = '') => {
   });
 
   return {
-    self,
-    others: others.map(({ url, name }) => ({
-      url,
-      name,
-      ...(answers?.instances.find((answer) => answer.url === url)?.run ?? UNASKED_INSTANCE),
-    })),
+    ...linked,
+    others: others.map(({ url, name }) => {
+      const answer = answers?.instances.find((item) => item.url === url);
+
+      return {
+        url,
+        name,
+        online: answer?.online ?? true,
+        todo: answer?.todo ?? UNASKED_INSTANCE,
+        ...(answer?.run ?? UNASKED_INSTANCE),
+      };
+    }),
   };
 };

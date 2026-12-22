@@ -16,6 +16,9 @@ const LEGACY_WORK_PATHS = ['/development/$key', '/projects/$key'] as const;
 export const conversationPage = (view: ItemView, key: string) =>
   ITEM_PATHS[view].replace('$key', encodeURIComponent(key));
 
+export const keyPage = (key: string) =>
+  conversationPage(key.startsWith('chat-') ? 'chat' : 'work', key);
+
 export const codePage = (folder: string) => `/code?${new URLSearchParams({ folder })}`;
 
 export const actionsRunPage = (repository: string, id: number) =>

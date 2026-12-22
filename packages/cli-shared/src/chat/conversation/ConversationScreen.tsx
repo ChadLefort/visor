@@ -29,6 +29,7 @@ import { ChatHeader } from '../window/ChatHeader';
 import { Hints } from '../window/Hints';
 import type { ChatLayout } from '../window/layout';
 import { SidePanel } from '../window/SidePanel';
+import { useTodoEditor } from '../work/useTodoEditor';
 import { Composing } from './Composing';
 import { conversationHints } from './conversation-hints';
 import type { HintOptions } from './conversation-hints';
@@ -120,6 +121,7 @@ type EditorOptions = { title: Editor; split: SplitDraft; council: CouncilDraft; 
 
 const useEditor = ({ title, split, council, git }: EditorOptions) => {
   const editing = useChat((state) => state.editing);
+  const todoEditor = useTodoEditor();
 
   if (!editing) return undefined;
 
@@ -128,6 +130,8 @@ const useEditor = ({ title, split, council, git }: EditorOptions) => {
   if (what === 'commit') return git.editor;
 
   if (what === 'title') return title;
+
+  if (what === 'todo' || what === 'due') return todoEditor(editing);
 
   return what === 'part' ? split.editor(id) : council.editor(what, id);
 };

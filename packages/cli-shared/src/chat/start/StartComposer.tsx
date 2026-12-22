@@ -3,6 +3,8 @@ import { useHex } from '@visor/cli-shared/theme/colors';
 import type { CliColors } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { parseCommand } from '@visor/shared/composer/slash-commands';
+import type { LinkChoice } from '@visor/shared/link-picker/link-choice';
+import { runsInLabel } from '@visor/shared/vms/runs-in';
 
 import { Composer } from '../composer/Composer';
 import { modelParts } from '../composer/conversation-parts';
@@ -10,12 +12,14 @@ import type { StatusPart } from '../composer/status-parts';
 import { useBoxCommands } from '../composer/useBoxCommands';
 import { useRun } from '../conversation/useRun';
 import { imageHint } from '../images/image-hint';
+import { choiceName } from '../link-picker/choice-name';
 import { NEW_CHAT_DRAFT, useChat, useChatStore } from '../screen/store';
 import type { ChatState } from '../screen/store';
 import { rowMenuHint } from '../sidebar/row-menu-hint';
 import { useMentionSources } from '../suggestions/useMentionSources';
 import { useSkills } from '../suggestions/useSkills';
 import { useShowThinking } from '../thinking/useShowThinking';
+import { clip } from '../window/clip';
 import { Hints } from '../window/Hints';
 import type { Hint } from '../window/Hints';
 import { stashHint } from '../window/stash-hint';
@@ -23,21 +27,59 @@ import type { ChatPlace } from './place';
 import { startCommands } from './start-commands';
 import type { NewChat } from './useNewChat';
 import { START_MODELS } from './useStartAgent';
+import { isHere, whereLabel, whereName, whereProject } from './where';
+
+type PartOptions = { hex: CliColors; onPress: () => void };
+
+const PLACE_ICONS = {
+  chosen: icons.folder,
+  folder: icons.folder,
+  existing: icons.gitBranch,
+  worktree: icons.worktree,
+} as const;
 
 const placePart = (
-  hex: CliColors,
-  { branch, name }: ChatPlace,
-  { worktree, toggleWorktree }: NewChat,
+  launch: ChatPlace,
+  { where, runsIn }: NewChat,
+  { hex, onPress }: PartOptions,
 ): StatusPart => ({
   id: 'place',
   rank: 0,
   spans: [
-    { text: `${worktree ? icons.worktree : icons.gitBranch}  `, color: hex.blue },
-    { text: worktree ? 'New worktree' : (branch ?? name), color: hex.blue },
-    ...(toggleWorktree ? [{ text: ' ▾', color: hex.muted }] : []),
+    {
+      text: `${isHere(where, launch) ? icons.gitBranch : PLACE_ICONS[where.place.kind]}  `,
+      color: hex.blue,
+    },
+    {
+      text: [whereLabel(where, launch), runsIn.vm && runsInLabel(runsIn.vm)]
+        .filter(Boolean)
+        .join(', '),
+      color: hex.blue,
+    },
+    { text: ' ▾', color: hex.muted },
   ],
-  onPress: toggleWorktree,
+  onPress,
 });
+
+const LINK_SHOWN = 24;
+
+const linksPart = (links: readonly LinkChoice[], { hex, onPress }: PartOptions): StatusPart => {
+  const [first, ...more] = links;
+
+  return {
+    id: 'links',
+    rank: 1,
+    spans: [
+      {
+        text: first
+          ? `${clip(choiceName(first, links), LINK_SHOWN)}${more.length ? ` +${more.length}` : ''}`
+          : 'Link',
+        color: first ? hex.info : hex.muted,
+      },
+    ],
+    onPress,
+  };
+};
 
 const startHints = (state: ChatState, hasRecent: boolean): Hint[] => {
   const { pane, mode, focus, open, write } = state;
@@ -119,16 +161,14 @@ export const StartComposer = ({
 }: StartComposerProps) => {
   const hex = useHex();
   const store = useChatStore();
-  const { agent, start } = chat;
+  const { agent, start, where, links } = chat;
+  const project = whereProject(where, place);
+  const name = whereName(where, place);
   const { focus, open } = store.getState();
 
   const wanted = useChat((state) => (state.drafts[NEW_CHAT_DRAFT] ?? '').includes('@'));
 
-  const mentions = useMentionSources({
-    place: { project: place.repository },
-    models: START_MODELS,
-    wanted,
-  });
+  const mentions = useMentionSources({ place: { project }, models: START_MODELS, wanted });
 
   const models = agent
     ? modelParts(hex, agent, {
@@ -143,9 +183,13 @@ export const StartComposer = ({
     <box flexDirection="column" flexShrink={0} width={width}>
       <Composer
         draftKey={NEW_CHAT_DRAFT}
-        placeholder={`What should change in ${place.name}?`}
-        parts={[placePart(hex, place, chat), ...models]}
-        sources={{ commands, mentions, folder: place.repository }}
+        placeholder={name ? `What should change in ${name}?` : 'What are you working on today?'}
+        parts={[
+          placePart(place, chat, { hex, onPress: () => open('where') }),
+          linksPart(links.linked, { hex, onPress: () => open('link') }),
+          ...models,
+        ]}
+        sources={{ commands, mentions, folder: project }}
         takesImages
         width={width}
         tall={tall}

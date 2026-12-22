@@ -16,6 +16,14 @@ export type LinkOffer = {
   chats?: ChatResult[];
 };
 
+export const chatOffer = (
+  todos: readonly (TodoResult & { completedAt?: string })[],
+): LinkOffer => ({
+  work: true,
+  events: true,
+  todos: todos.filter(({ completedAt }) => !completedAt),
+});
+
 export type Linked = Partial<Record<LinkKind, readonly string[]>>;
 
 const KINDS = [

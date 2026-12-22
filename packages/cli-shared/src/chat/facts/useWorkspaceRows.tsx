@@ -14,8 +14,8 @@ import { useRead } from '../backend/useRead';
 import { useRun } from '../conversation/useRun';
 import type { PanelRow } from '../details/PanelList';
 import { useBrowse } from '../links/useBrowse';
+import { shortTime } from '../window/short-time';
 import { Aside, Entry, fact } from './fact-rows';
-import { shortTime } from './short-time';
 
 const SitesSchema = z.object({ sites: z.array(SiteSchema) });
 

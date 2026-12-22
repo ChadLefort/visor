@@ -15,7 +15,6 @@ export const RemoveChat = ({ ticket, onLeave }: RemoveChatProps) => {
     <Picker
       title={title}
       note={note}
-      wholeNote
       wide
       searchable={false}
       initial="cancel"

@@ -10,6 +10,7 @@ import { useChat } from '../screen/store';
 import { groupChats } from '../sidebar/chat-groups';
 import type { ChatGroup } from '../sidebar/chat-groups';
 import { ChatMark } from '../sidebar/ChatRow';
+import { clip } from '../window/clip';
 import { Picker } from './Picker';
 
 type PaletteProps = {
@@ -18,9 +19,6 @@ type PaletteProps = {
 };
 
 const DETAIL_SHOWN = 26;
-
-const clip = (text: string) =>
-  text.length > DETAIL_SHOWN ? `${text.slice(0, DETAIL_SHOWN - 1)}…` : text;
 
 const chatDetail = (ticket: Ticket) => {
   if (ticket.snoozedUntil) return snoozeTimeLabel(new Date(ticket.snoozedUntil));
@@ -40,7 +38,7 @@ export const Palette = ({ groups, commands = [] }: PaletteProps) => {
       groupChats([group]).map((ticket) => ({
         id: ticket.key,
         label: ticket.runOf ? `└ ${ticket.summary}` : ticket.summary,
-        detail: clip(chatDetail(ticket)),
+        detail: clip(chatDetail(ticket), DETAIL_SHOWN),
         group: group.label,
         mark: <ChatMark ticket={ticket} />,
         also: `${ticket.key} ${ticket.branch ?? ''}`,

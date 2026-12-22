@@ -1,7 +1,7 @@
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { stageNameOf } from '@visor/shared/chats/ticket';
 
-import { shortTime } from './short-time';
+import { shortTime } from '../window/short-time';
 
 type Readable = { title: string; about?: string; text: string; plain?: boolean };
 

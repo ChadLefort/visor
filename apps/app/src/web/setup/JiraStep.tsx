@@ -1,4 +1,5 @@
 import { linkedProjectKeys } from '@visor/shared/jira/jira-panel';
+import { JIRA_DISCONNECTED } from '@visor/shared/jira/my-tickets';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { Loading } from '@visor/ui/feedback/ui';
@@ -51,13 +52,13 @@ const Connect: FC<{ jira: JiraSetup }> = ({ jira }) => {
           <CircleAlert size={20} aria-hidden="true" />
         )}
         <div className="setup-row-text">
-          <strong>{data?.connected ? 'Connected to Jira' : 'Jira is not connected'}</strong>
+          <strong>{data?.connected ? 'Connected to Jira' : JIRA_DISCONNECTED.title}</strong>
           <span className="setup-muted">
             {data?.connected
               ? [data.site && new URL(data.site).host, data.account?.name]
                   .filter(Boolean)
                   .join(' · ')
-              : 'Sign in with the jira CLI and set JIRA_API_TOKEN, then check again. Or continue without Jira.'}
+              : JIRA_DISCONNECTED.about}
           </span>
         </div>
         <Button
