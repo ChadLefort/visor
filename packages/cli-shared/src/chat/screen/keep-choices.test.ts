@@ -56,3 +56,15 @@ test('folding a group in one window leaves the alerts another turned on', () => 
   older.getState().foldGroup('/work/blog', true);
   expect(readChoices()).toEqual({ alerts: true, foldedGroups: ['/work/blog'] });
 });
+
+test('groups folded and unfolded in two windows are all remembered', () => {
+  openWindow().getState().foldGroup('/work/old', true);
+
+  const older = openWindow();
+  const newer = openWindow();
+
+  older.getState().foldGroup('/work/blog', true);
+  newer.getState().foldGroup('/work/shop', true);
+  older.getState().foldGroup('/work/old', false);
+  expect(readChoices().foldedGroups).toEqual(['/work/blog', '/work/shop']);
+});

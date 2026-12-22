@@ -12,6 +12,7 @@ export const useSeen = (chat: Ticket | undefined, { inFront, reported }: InFront
   const [opened] = useState(() => Date.now());
   const acted = useRef(opened);
   const told = useRef<string>(undefined);
+  const hadReport = useRef(reported);
   const key = chat?.key;
   const unseen = chat?.unseenCompletion ? chat.completion : undefined;
 
@@ -27,7 +28,13 @@ export const useSeen = (chat: Ticket | undefined, { inFront, reported }: InFront
   };
 
   const look = useEffectEvent(() => {
-    const isWatched = reported ? inFront : unseen && Date.parse(unseen.at) <= acted.current;
+    const isFirstReport = reported && !hadReport.current;
+
+    const isWatched = reported
+      ? inFront || isFirstReport
+      : unseen && Date.parse(unseen.at) <= acted.current;
+
+    hadReport.current = reported;
 
     if (isWatched) tell();
   });

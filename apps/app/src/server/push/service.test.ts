@@ -247,6 +247,26 @@ it('tells one terminal, the one in front or else the newest, and none once the a
   expect(told).toHaveLength(2);
 });
 
+it('tells a terminal that reports focus before a newer one that never does', async () => {
+  const { push } = setup();
+  const told: string[] = [];
+
+  for (const terminal of ['terminal-1', 'terminal-2']) {
+    push.listen({
+      desktop: false,
+      terminal,
+      show: () => told.push(terminal) > 0,
+      withdraw: () => {},
+    });
+  }
+
+  push.presence({ page: 'terminal-1' });
+  await push.start();
+  await push.announce({ title: 'Morning', body: 'Replied', path: '/chat/c', tag: 'c' });
+
+  expect(told).toEqual(['terminal-1']);
+});
+
 it('tells other devices about a reply once the terminal that had the chat in view is gone', async () => {
   const { push, posted, finish } = setup();
 

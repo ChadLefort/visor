@@ -23,12 +23,20 @@ export const readChoices = (): Choices => {
   }
 };
 
-const saveChoices = (changed: Choices) => {
+type Folded = ChatState['foldedGroups'];
+
+const withFolds = (saved: Folded, before: Folded, now: Folded) => [
+  ...saved.filter((id) => now.includes(id) || !before.includes(id)),
+  ...now.filter((id) => !before.includes(id) && !saved.includes(id)),
+];
+
+const saveChoices = (change: (saved: Choices) => Choices) => {
   const path = sharedStatePath(FILE);
   const written = `${path}.${process.pid}.new`;
+  const saved = readChoices();
 
   mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(written, JSON.stringify({ ...readChoices(), ...changed }));
+  writeFileSync(written, JSON.stringify({ ...saved, ...change(saved) }));
   renameSync(written, path);
 };
 
@@ -65,10 +73,16 @@ export const keepChoices = (store: ChatStore, onTrouble: (error: unknown) => voi
 
   const unsubscribe = store.subscribe(({ alerts, foldedGroups }, before) => {
     if (alerts !== before.alerts && alerts !== readChoices().alerts) {
-      attempt(() => saveChoices({ alerts }));
+      attempt(() => saveChoices(() => ({ alerts })));
     }
 
-    if (foldedGroups !== before.foldedGroups) attempt(() => saveChoices({ foldedGroups }));
+    if (foldedGroups !== before.foldedGroups) {
+      attempt(() =>
+        saveChoices(({ foldedGroups: saved = [] }) => ({
+          foldedGroups: withFolds(saved, before.foldedGroups, foldedGroups),
+        })),
+      );
+    }
   });
 
   return () => {

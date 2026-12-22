@@ -54,7 +54,9 @@ const showInTerminal = ({ listeners, presence }: PushState, notice: ShownNotice)
     ({ terminal }) => terminal !== undefined && presence.isInFront(terminal),
   );
 
-  return [...inFront, ...terminals].some(({ show }) => show(notice));
+  const reporting = terminals.filter(({ reportsFocus }) => reportsFocus);
+
+  return [...inFront, ...reporting, ...terminals].some(({ show }) => show(notice));
 };
 
 type Told = { where: string; teller: 'Visor' | 'Rex' };

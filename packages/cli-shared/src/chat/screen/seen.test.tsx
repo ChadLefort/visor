@@ -73,3 +73,12 @@ test('with focus reported, a reply is read as it lands in front, and on coming b
   await driver.look('focus');
   expect(await driver.posted(API_PATHS.seen)).toEqual(READ);
 });
+
+test('a first report of lost focus means the reply landed in front', async () => {
+  const driver = await open();
+
+  await replyLands(driver);
+  expect(driver.wasPosted(API_PATHS.seen)).toBe(false);
+  await driver.look('blur');
+  expect(await driver.posted(API_PATHS.seen)).toEqual(READ);
+});

@@ -275,7 +275,13 @@ const forgetTerminal = (state: PushState, page: string) => {
 };
 
 const pagesAndMacs = (state: PushState) => ({
-  presence: (report: PushPresence) => reportPresence(state, report),
+  presence: (report: PushPresence) => {
+    for (const listener of state.listeners) {
+      if (listener.terminal === report.page) listener.reportsFocus = true;
+    }
+
+    reportPresence(state, report);
+  },
   dismissed: (input: PushDismissed) => dismissed(state, input),
   clearedLinked: (caller: string, { notices }: PushCleared) =>
     clear(state, notices, { instance: caller }),
