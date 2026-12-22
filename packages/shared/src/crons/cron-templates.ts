@@ -1,6 +1,6 @@
-import type { CronTemplate } from './CronEditor';
+import type { CronInput } from './crons';
 
-export const CRON_TEMPLATES: CronTemplate[] = [
+export const CRON_TEMPLATES: readonly Pick<CronInput, 'name' | 'prompt' | 'schedule'>[] = [
   {
     name: 'Morning briefing',
     prompt:

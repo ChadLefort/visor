@@ -1,5 +1,6 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { describeSchedule } from '@visor/shared/crons/cron-schedule';
+import { CRON_TEMPLATES } from '@visor/shared/crons/cron-templates';
 import type { Cron } from '@visor/shared/crons/crons';
 import { localTimeZone } from '@visor/shared/time/time-zone';
 import { Bone, lineWidth, range, skeleton, wave } from '@visor/ui/feedback/Skeleton';
@@ -28,7 +29,6 @@ import { CronEditor } from './CronEditor';
 import type { CronTemplate } from './CronEditor';
 import { CRON_FILTERS } from './filters';
 import { useCronAction } from './hooks';
-import { CRON_TEMPLATES } from './templates';
 import './assets/crons.css';
 
 type Editing = { cron?: Cron; template?: CronTemplate } | undefined;

@@ -133,6 +133,7 @@
     "./composer/thinking-command": "./src/composer/thinking-command.ts",
     "./composer/uploads": "./src/composer/uploads.ts",
     "./crons/cron-schedule": "./src/crons/cron-schedule.ts",
+    "./crons/cron-templates": "./src/crons/cron-templates.ts",
     "./crons/crons": "./src/crons/crons.ts",
     "./crons/heartbeat": "./src/crons/heartbeat.ts",
     "./devices/devices": "./src/devices/devices.ts",

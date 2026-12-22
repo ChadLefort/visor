@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { CRON_TEMPLATES } from '@visor/app/src/web/crons/templates';
 import { STAGE_COPY } from '@visor/app/src/web/jira/stage-copy';
 import { SECTION_ICONS } from '@visor/app/src/web/settings/section-icons';
 import { GROUPS, SECTIONS } from '@visor/app/src/web/settings/sections';
@@ -168,6 +167,7 @@ import { MAX_QUOTE_LENGTH } from '@visor/shared/composer/quote';
 import { SLASH_COMMANDS } from '@visor/shared/composer/slash-commands';
 import { MAX_UPLOADS } from '@visor/shared/composer/uploads';
 import { describeSchedule } from '@visor/shared/crons/cron-schedule';
+import { CRON_TEMPLATES } from '@visor/shared/crons/cron-templates';
 import {
   CRON_DISCORD_TARGETS,
   CRON_DRAFT_DEFAULTS,
