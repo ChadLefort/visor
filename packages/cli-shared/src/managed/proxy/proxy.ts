@@ -178,7 +178,7 @@ export const saveRouting = async (
 
   const release = await lockfile.lock(namesFile(), {
     realpath: false,
-    retries: { retries: 50, minTimeout: 20 },
+    retries: SHARED_LOCK_RETRIES,
   });
 
   try {
