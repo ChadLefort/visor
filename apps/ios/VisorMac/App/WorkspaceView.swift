@@ -14,7 +14,7 @@ struct WorkspaceView: View {
   var body: some View {
     Group {
       if showingSignIn {
-        SignInView()
+        SignInView().background { SheetKeys().id(app.pendingTwoFactor == nil) }
       } else if let problem = app.localBackend.failure {
         LocalBackendErrorView(failure: problem)
       } else if app.localBackend.stopped {

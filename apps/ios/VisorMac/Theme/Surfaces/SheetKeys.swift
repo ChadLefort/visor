@@ -30,6 +30,9 @@ final class SheetKeysView: NSView {
   private(set) static weak var keyed: SheetKeysView?
 
   private static let adjustable: Set<NSAccessibility.Role> = [.slider, .incrementor]
+  private static let windowButtons: Set<NSAccessibility.Subrole> = [
+    .closeButton, .minimizeButton, .zoomButton, .fullScreenButton,
+  ]
 
   private let reach: SheetKeys.Reach
   private let ring = VimControlRing()
@@ -235,7 +238,9 @@ final class SheetKeysView: NSView {
     for child in node.accessibilityChildren?() ?? [] {
       let element = child as AnyObject
 
-      guard element.isAccessibilityHidden?() != true else { continue }
+      guard element.isAccessibilityHidden?() != true,
+        element.accessibilitySubrole?().map(Self.windowButtons.contains) != true
+      else { continue }
 
       let frame = element.accessibilityFrame?() ?? .null
 

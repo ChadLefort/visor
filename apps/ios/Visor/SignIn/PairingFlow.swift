@@ -43,7 +43,7 @@ private struct ChangingServer: ViewModifier {
       ) {
         #if os(macOS)
           VStack(spacing: 0) {
-            SheetHeader(title: "Sign in to another Visor")
+            SheetHeader(title: "Sign in to another Visor").id(app.pendingTwoFactor == nil)
             SignInView()
           }
           .frame(width: 460, height: 640)
