@@ -153,6 +153,7 @@ private struct PaneBody: View {
   let focused: Bool
   let floating: Bool
   @Environment(PaneStore.self) private var store
+  @Environment(Keyboard.self) private var keyboard
 
   var body: some View {
     let replacing = model.replacing
@@ -177,7 +178,9 @@ private struct PaneBody: View {
     switch model.showing {
     case .empty: PanePicker(model: model, focused: focused)
     case .newChat: PaneNewChat(model: model, focused: active)
-    case .terminal(let terminal): TerminalPane(model: terminal, active: active)
+    case .terminal(let terminal):
+      TerminalPane(
+        model: terminal, active: active, onNavigate: { keyboard.preferences.vim && PaneKeys.navigate($0) })
     case .rex(let rex): RexWindowPaneView(model: rex, pane: model, active: active)
     case .browser(let browser): BrowserPaneView(model: browser, pane: model.id)
     case .device(let device): DevicePane(model: device, pane: model.id)
