@@ -28,6 +28,7 @@ const waiting = (...pending: ConversationSnapshot['pending']): Partial<Conversat
 });
 
 const TESTS = { id: '1', text: 'Run the tests', images: 0, mode: 'steer' } as const;
+const LINT = { id: '3', text: 'Fix the lint', images: 0, mode: 'followUp' } as const;
 const DOCS = { id: '2', text: 'Update the docs', images: 0, mode: 'followUp' } as const;
 
 const toQueue = async ({ press }: Awaited<ReturnType<typeof open>>) => {
@@ -75,6 +76,37 @@ test('goes back to the message box once the last one is sent', async () => {
   await gone('Run the tests');
   await type('Thanks');
   await sees('Thanks');
+});
+
+test('enter on a waiting message that just left does not send the next one', async () => {
+  const driver = await open(waiting(TESTS, DOCS, LINT));
+  const { enter, gone, press, sees, sent, show, wasSent } = driver;
+
+  await sees('Fix the lint');
+  await toQueue(driver);
+  await sees('enter Send now');
+  show(conversationFixture(waiting(DOCS, LINT)));
+  await gone('Run the tests');
+  await enter();
+  await sees('enter Send now');
+  await press('a');
+  expect(await sent('send-all-now')).toEqual({ ids: ['2', '3'] });
+  expect(wasSent('send-now')).toBe(false);
+});
+
+test('x on a waiting message that just left takes no other one back', async () => {
+  const driver = await open(waiting(TESTS, DOCS, LINT));
+  const { click, enter, gone, press, sees, sentAll, show, wasSent } = driver;
+
+  await click('Update the docs');
+  await sees('enter Send now');
+  show(conversationFixture(waiting(TESTS, LINT)));
+  await gone('Update the docs');
+  await press('x');
+  await sees('enter Send now');
+  await enter();
+  expect(await sentAll('send-now', 1)).toEqual([{ id: '1' }]);
+  expect(wasSent('withdraw')).toBe(false);
 });
 
 test('takes a waiting message back with its images', async () => {

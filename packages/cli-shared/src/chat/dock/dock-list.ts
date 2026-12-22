@@ -65,12 +65,16 @@ export const hasRows = (lists: readonly DockList[]) =>
 export const dockPlace = (lists: readonly DockList[], id?: string) => {
   const rows = lists.flatMap((list) => dockRows(list).map((row) => ({ list, row })));
 
-  const at = Math.max(
-    0,
-    rows.findIndex(({ row }) => row.id === id),
-  );
+  const found = rows.findIndex(({ row }) => row.id === id);
+  const at = Math.max(0, found);
 
-  return { rows: rows.map(({ row }) => row), at, row: rows[at]?.row, list: rows[at]?.list };
+  return {
+    rows: rows.map(({ row }) => row),
+    at,
+    row: rows[at]?.row,
+    list: rows[at]?.list,
+    moved: id !== undefined && found < 0,
+  };
 };
 
 export const rowButtons = ({ moves }: DockRow) =>
@@ -85,25 +89,36 @@ export const approvalButton = (ticket: Ticket, run: () => void): DockButton | un
 
 export const nextButton = (
   { approval, lists }: DockContents,
-  { editing, selected }: Pick<ChatState, 'editing' | 'selected'>,
+  { editing, pane, selected }: Pick<ChatState, 'editing' | 'pane' | 'selected'>,
 ) => {
   if (editing) return undefined;
 
-  return (
-    approval ??
-    dockPlace(lists, selected.dock).list?.button ??
-    lists.find(({ button }) => button)?.button
-  );
+  const { list, moved } = dockPlace(lists, selected.dock);
+
+  if (approval || (moved && pane === 'dock')) return approval;
+
+  return list?.button ?? lists.find(({ button }) => button)?.button;
+};
+
+const rowMoves = (
+  { row, moved }: ReturnType<typeof dockPlace>,
+  { select }: ChatState,
+): readonly PaneMove[] => {
+  if (!row || !moved) return row?.moves ?? [];
+
+  const run = () => select('dock', row.id);
+
+  return [{ key: 'enter', label: 'Select', run }, ...row.moves.map(({ key }) => ({ key, run }))];
 };
 
 export const dockMoves = (dock: DockContents, state: ChatState): PaneMove[] => {
-  const { row, list } = dockPlace(dock.lists, state.selected.dock);
+  const place = dockPlace(dock.lists, state.selected.dock);
   const next = nextButton(dock, state);
 
   return [
     STEPS,
-    ...(row?.moves ?? []),
-    ...(next && !next.held && next === list?.button
+    ...rowMoves(place, state),
+    ...(next && !next.held && next === place.list?.button
       ? [{ key: 'ctrl+y', label: next.hint, run: next.run }]
       : []),
     writeMove(state),

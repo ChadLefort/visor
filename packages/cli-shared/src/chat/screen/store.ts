@@ -310,7 +310,11 @@ export const createChatStore = ({ key, ...choices }: ChatStart) =>
       size: { width: 0, height: 0 },
       drawn: {},
       resize: (size) => set({ size }),
-      draws: (drawn) => set({ drawn }),
+      draws: (drawn) =>
+        set(({ selected }) => ({
+          drawn,
+          selected: drawn.dock === false ? { ...selected, dock: undefined } : selected,
+        })),
       toLatest: () => set(({ latest }) => ({ latest: latest + 1 })),
       openChat: (key, row) =>
         set((state) => ({

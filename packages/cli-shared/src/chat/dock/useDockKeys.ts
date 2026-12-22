@@ -1,15 +1,29 @@
+import { useLayoutEffect } from 'react';
+
 import { keyName } from '../keys/key-name';
 import { usePaneMoves } from '../keys/keys';
 import { pressMove } from '../keys/moves';
-import { useChatStore } from '../screen/store';
+import { useChat, useChatStore } from '../screen/store';
 import { dockMoves, dockPlace } from './dock-list';
 import type { DockContents } from './dock-list';
 
 const STEPS: Readonly<Record<string, number>> = { j: 1, down: 1, k: -1, up: -1 };
 
+const useFirstRow = ({ lists }: DockContents) => {
+  const store = useChatStore();
+  const entered = useChat(({ pane, selected }) => pane === 'dock' && !selected.dock);
+  const first = entered ? dockPlace(lists).row?.id : undefined;
+
+  useLayoutEffect(() => {
+    if (first) store.getState().select('dock', first);
+  }, [store, first]);
+};
+
 export const useDockKeys = (dock: DockContents) => {
   const store = useChatStore();
   const { lists } = dock;
+
+  useFirstRow(dock);
 
   usePaneMoves(
     'dock',
@@ -17,10 +31,10 @@ export const useDockKeys = (dock: DockContents) => {
     (event) => {
       const key = keyName(event);
       const { selected, select, focus, write } = store.getState();
-      const { rows, at, row } = dockPlace(lists, selected.dock);
+      const { rows, at } = dockPlace(lists, selected.dock);
       const step = STEPS[key];
 
-      if (key === 'o' || key === 'l') return pressMove(row?.moves ?? [], 'enter');
+      if (key === 'o' || key === 'l') return pressMove(dockMoves(dock, store.getState()), 'enter');
 
       if (!step) return false;
 

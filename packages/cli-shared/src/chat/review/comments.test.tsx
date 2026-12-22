@@ -123,6 +123,20 @@ const commentAndQuote = async () => {
   return opened;
 };
 
+test('x removes what goes with the message one after the other', async () => {
+  const { gone, press, sees } = await commentAndQuote();
+
+  await press('k', { ctrl: true });
+  await sees('r Quote');
+  await press('j');
+  await sees('x Remove');
+  await press('x');
+  await gone('❝  The redirect drops the path.');
+  await sees('enter Edit');
+  await press('x');
+  await gone('Goes with your next message');
+});
+
 test('comments on a commit, and names it in the message', async () => {
   const tweak = graph.rows.find(({ subject }) => subject.includes('Tweak t'));
   const { click, enter, press, sees, sent, type } = await open();

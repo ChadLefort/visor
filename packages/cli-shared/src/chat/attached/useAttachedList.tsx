@@ -10,6 +10,23 @@ import { useChat } from '../screen/store';
 
 const oneLine = (text: string) => text.replaceAll(/\s+/g, ' ').trim();
 
+const QUOTE = 'quote';
+
+const commentRow = ({ id }: CodeComment) => `comment:${id}`;
+
+const useRemove = (ids: readonly string[]) => {
+  const select = useChat((state) => state.select);
+
+  return (row: string, drop: () => void) => () => {
+    const at = ids.indexOf(row);
+    const beside = ids[at + 1] ?? ids[at - 1];
+
+    drop();
+
+    if (beside) select('dock', beside);
+  };
+};
+
 export const useAttachedList = (ticket: Ticket): DockList | undefined => {
   const { key } = ticket;
   const hex = useHex();
@@ -18,22 +35,28 @@ export const useAttachedList = (ticket: Ticket): DockList | undefined => {
   const dropComment = useChat((state) => state.dropComment);
   const edit = useChat((state) => state.edit);
 
+  const ids = [...(quote ? [QUOTE] : []), ...comments.map(commentRow)];
+  const remove = useRemove(ids);
+
   if (!quote && !comments.length) return undefined;
 
   const quoted = (text: string): DockRow => ({
-    id: 'quote',
+    id: QUOTE,
     mark: <span fg={hex.primary}>❝</span>,
     cells: [{ text: oneLine(text), color: 'text', lit: true }],
-    moves: [{ key: 'x', label: 'Remove', run: () => dropQuote(key), button: 'muted' }],
+    moves: [
+      { key: 'x', label: 'Remove', run: remove(QUOTE, () => dropQuote(key)), button: 'muted' },
+    ],
   });
 
   const commented = (comment: CodeComment): DockRow => {
     const { id, note = '' } = comment;
+    const row = commentRow(comment);
     const back = { pane: 'dock' } as const;
     const change = () => edit({ what: 'comment', id, on: comment, to: ticket, back }, note);
 
     return {
-      id: `comment:${id}`,
+      id: row,
       mark: <span fg={hex.info}>{icons.chat}</span>,
       cells: [
         { text: commentChipLabel(comment).split('/').at(-1) ?? '', color: 'info' },
@@ -42,7 +65,12 @@ export const useAttachedList = (ticket: Ticket): DockList | undefined => {
       moves: [
         { key: 'enter', label: 'Edit', run: change, button: 'blue' },
         { key: 's', label: 'Send review', run: () => edit({ what: 'review', back }) },
-        { key: 'x', label: 'Remove', run: () => dropComment(key, id), button: 'muted' },
+        {
+          key: 'x',
+          label: 'Remove',
+          run: remove(row, () => dropComment(key, id)),
+          button: 'muted',
+        },
       ],
     };
   };

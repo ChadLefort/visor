@@ -259,6 +259,29 @@ test('ctrl+y does what the hints say for the row with the cursor, with two lists
 
 const PORT = { id: 'api', title: 'Move the API', brief: 'Port it.' };
 
+test('ctrl+y for a pick that just left does not start the split above it', async () => {
+  const split = {
+    mode: 'chat',
+    proposal: { lines: [PORT] },
+    runs: [],
+  } satisfies ConversationSnapshot['split'];
+
+  const { click, enter, frame, gone, press, sees, show, wasSent } = await open({
+    ...council({ mode: 'changes', phase: 'decide', members: [member({ role: 'worker' })] }),
+    split,
+  });
+
+  await click('Leaves your branch alone');
+  await sees('ctrl+y Apply');
+  show(conversationFixture({ split }));
+  await gone('Leaves your branch alone');
+  expect(await frame()).not.toContain('ctrl+y');
+  await press('y', { ctrl: true });
+  await enter();
+  await sees('ctrl+y Start');
+  expect(wasSent('split/start')).toBe(false);
+});
+
 test('ctrl+y on a split that has to wait says why, and leaves the council below alone', async () => {
   const tower = 'https://tower.example.test';
   const here = 'https://here.example.test';
