@@ -58,7 +58,9 @@ struct TerminalsView: View {
     let selfURL = app.group.link?.selfURL ?? ""
     let members = app.group.link?.members.map(\.url).joined(separator: ",") ?? ""
 
-    return "\(origin)|\(viewing)|\(selfURL)|\(members)"
+    let away = app.group.now.filter { $0.error != nil }.map(\.instance.url).joined(separator: ",")
+
+    return "\(origin)|\(viewing)|\(selfURL)|\(members)|\(away)"
   }
 
   @ViewBuilder
@@ -180,8 +182,23 @@ struct TerminalsView: View {
     while !Task.isCancelled {
       await machines.loadOthers(app)
 
-      do { try await Task.sleep(for: .seconds(15)) } catch { return }
+      guard !Task.isCancelled else { return }
+
+      let lists = linkedHosts.compactMap(\.followable)
+
+      for (list, client) in lists { list.follow(client) }
+      defer { for (list, _) in lists { list.stopFollowing() } }
+
+      repeat {
+        do { try await Task.sleep(for: .seconds(15)) } catch { return }
+      } while !linkedHosts.contains(where: failedThoughUp)
     }
+  }
+
+  private var linkedHosts: [LinkedRex] { app.terminals.linkedRex.hosts(seenFrom: app.client?.server.origin) }
+
+  private func failedThoughUp(_ host: LinkedRex) -> Bool {
+    !host.reach.online && app.group.now(on: host.member)?.error == nil
   }
 
   private var filters: Binding<Set<RexHostFilter>> {
