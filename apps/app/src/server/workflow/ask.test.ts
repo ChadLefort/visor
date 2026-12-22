@@ -254,16 +254,6 @@ test.each([
     { waiting: false, options: offered(REPLIES), command: 'jira issue view PROJ-1' },
     'Only a waiting ask passes a command.',
   ],
-  [
-    {
-      waiting: false,
-      options: [
-        { label: 'Yes', description: 'Go on.' },
-        { label: 'No', description: 'Stop.' },
-      ],
-    },
-    'without descriptions',
-  ],
   [{ waiting: false, options: offered(['A', 'B', 'C', 'D', 'E']) }, 'Offer 2 to 4 replies'],
   [{ options: offered(REPLIES) }, 'Give the question you wait on.'],
   [

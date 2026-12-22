@@ -77,6 +77,20 @@ test('a missing file names the directory relative paths start from and points to
   }
 });
 
+test('a chat is told the directory its commands start in', async () => {
+  const { root } = await setup();
+
+  const { sections = [] } = createSandboxedCodingTools({
+    confinement: createConfinement(join(tmpdir(), 'memory')),
+  });
+
+  const env = new NodeExecutionEnv({ cwd: root });
+
+  expect(await sections[0]?.render({ env } as never, BACKGROUND_CONTEXT)).toContain(
+    `Your working directory is ${root}`,
+  );
+});
+
 test('a directory says it is one and how to list it', async () => {
   const { root, failure } = await setup();
 

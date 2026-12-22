@@ -22,6 +22,7 @@ const SECTION_LABELS: Record<string, string> = {
   project_instructions: 'Project AGENTS.md',
   folder_instructions: 'Directory AGENTS.md',
   instructions: 'Conversation instructions',
+  cwd: 'Working directory',
   codemode: 'Code mode tools',
   codemode_use: 'Code mode guidance',
   targets: 'Models and instances',

@@ -50,10 +50,6 @@ const checkReplies = ({ question, options, command }: AskInput) => {
     throw new Error('Offer 2 to 4 replies as options.');
   }
 
-  if (options.some((option) => option.label.length > 120 || option.description !== undefined)) {
-    throw new Error('Keep replies to short labels, without descriptions.');
-  }
-
   if (question !== undefined && question.length > 120) {
     throw new Error('Keep the question heading the replies short.');
   }

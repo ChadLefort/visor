@@ -2,7 +2,7 @@ import { tmpdir } from 'node:os';
 import { relative } from 'node:path';
 
 import type { Context } from '@earendil-works/chord/context';
-import { defineExtension } from '@earendil-works/pi-durable';
+import { defineExtension, section } from '@earendil-works/pi-durable';
 import type {
   ConversationId,
   ToolExecutionApi,
@@ -244,6 +244,11 @@ const answering = (tool: ReturnType<typeof createBashTool>): ReturnType<typeof c
   },
 });
 
+// oxlint-disable-next-line visor/comments -- Claude Code names its own process's directory, which subagents were then sent to
+const workingDirectory = section<never>('cwd', ({ env }) =>
+  env ? `Your working directory is ${env.cwd}, not any other you're told of.` : undefined,
+);
+
 export const createSandboxedCodingTools = ({
   confinement,
   prepareWorkspace,
@@ -253,6 +258,7 @@ export const createSandboxedCodingTools = ({
 
   return defineExtension({
     name: 'coding-tools',
+    sections: [workingDirectory],
     tools: [
       guarded(createReadTool({ images: imageProcessor }), options),
       guarded(createWriteTool(), options),

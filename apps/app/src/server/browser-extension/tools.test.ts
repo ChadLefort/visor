@@ -110,9 +110,10 @@ test('runtime registers the connected tab tools for deferred discovery', async (
   }
 });
 
-test('discovery guidance states consent, untrusted output, credential and retry boundaries', async () => {
-  const { extension } = fixture();
+test('its guidance and description state consent, untrusted output, credential and retry boundaries', async () => {
+  const { extension, tools } = fixture();
   const guidance = await extension.sections?.[0]?.render({} as PromptInput, BACKGROUND_CONTEXT);
+  const read = `${guidance} ${tools[0]?.description}`;
 
   for (const required of [
     'tool_search',
@@ -123,7 +124,7 @@ test('discovery guidance states consent, untrusted output, credential and retry 
     'no automatic retries',
     'Sandboxed runs cannot access connected user tabs',
   ]) {
-    expect(guidance).toContain(required);
+    expect(read).toContain(required);
   }
 });
 
