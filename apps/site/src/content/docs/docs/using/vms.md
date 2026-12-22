@@ -13,6 +13,8 @@ Three things can use a VM, and they use it differently:
 - **A ticket's or todo's worktree** has its commands, packages and dev servers in a VM. The agent stays on your computer and edits the worktree's files there. See [run a ticket's worktree in a VM](#run-a-tickets-worktree-in-a-vm).
 - **A cron**'s runs are chats in a VM, the agent included. That suits a cron that reads untrusted text, such as mail, web pages or issue comments. See [run a cron in a VM](#run-a-cron-in-a-vm).
 
+A chat without a project always runs on your computer. Such a chat is mostly for your todos, calendar, memory and home, which an agent in a VM can't reach.
+
 ## Set up devvm
 
 devvm runs on Macs with Apple silicon and on Linux. Install it with Homebrew:
