@@ -1,15 +1,11 @@
 import { TextAttributes } from '@opentui/core';
 import { KeyHint } from '@visor/cli-shared/components/KeyHint';
-import { SelectMenu } from '@visor/cli-shared/components/SelectMenu';
 import { paint, useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { Fragment } from 'react';
 
-import type { NavigationRestore } from '../navigation/navigation-restore';
 import type { Section } from './definition';
 import { RAIL_ICON_WIDTH, RAIL_WIDTH } from './layout';
-import type { sectionEntries } from './sections';
-import type { View } from './view';
 
 type RailProps = {
   groups: Section[][];
@@ -148,39 +144,5 @@ export const SectionMenu = ({ sections, selected }: SectionMenuProps) => {
         ]}
       />
     </box>
-  );
-};
-
-type SectionEntriesProps = {
-  entries: ReturnType<typeof sectionEntries>;
-  onNavigate: (view: View, restore?: NavigationRestore) => void;
-  onBack: () => void;
-  initialRestore?: NavigationRestore;
-};
-
-export const SectionEntries = ({
-  entries,
-  onNavigate,
-  onBack,
-  initialRestore,
-}: SectionEntriesProps) => {
-  const hex = useHex();
-
-  return (
-    <SelectMenu
-      items={entries.map(({ label, icon, iconColor }, index) => ({
-        label,
-        icon,
-        iconColor: paint(hex, iconColor),
-        value: String(index),
-      }))}
-      initialRestore={initialRestore}
-      onBack={onBack}
-      onSelect={(value, restore) => {
-        const entry = entries[Number(value)];
-
-        if (entry) onNavigate(entry.view, restore);
-      }}
-    />
   );
 };

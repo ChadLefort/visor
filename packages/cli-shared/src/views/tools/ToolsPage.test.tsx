@@ -196,6 +196,7 @@ test("a build's own tools are on the page too, and open from it", async () => {
     },
   });
 
+  await page.sees('3000  node');
   await page.click('Check the test chambers');
   await page.sees('Every test chamber passed');
 });

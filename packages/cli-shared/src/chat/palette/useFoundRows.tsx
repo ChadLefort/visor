@@ -13,8 +13,8 @@ import * as z from 'zod/mini';
 import { useSearch } from '../backend/useSearch';
 import { useViewShown } from '../backend/useViewShown';
 import { useOpenTarget } from '../links/useOpenTarget';
+import { ChatMark } from '../needs/ChatMark';
 import { useChat } from '../screen/store';
-import { ChatMark } from '../sidebar/ChatMark';
 import { archivedAnswer } from './archived';
 
 const IssuesSchema = z.array(JiraIssueSchema);

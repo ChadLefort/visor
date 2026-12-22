@@ -1,45 +1,73 @@
+import { useMutation, useMutationState, useQueryClient } from '@tanstack/react-query';
+import type { Mutation } from '@tanstack/react-query';
 import { useToast } from '@visor/cli-shared/components/Toast';
 import { errorMessage } from '@visor/cli-shared/error-message';
 import { resultData } from '@visor/cli-shared/result';
 import type { Result } from '@visor/cli-shared/result';
-import { create } from 'zustand';
+import { createStore, useStore } from 'zustand';
+import type { StoreApi } from 'zustand';
 
-export type Job = { label: string; doing?: string; lines: readonly string[]; error?: string };
+const JOB_KEY = ['tools-job'];
+
+type Progress = { doing: string; lines: readonly string[] };
+
+export type Job = Partial<Progress> & Pick<Progress, 'lines'> & { label: string; error?: string };
 
 type Report = (doing: string, line?: string) => void;
 
-type NewJob = { label: string; doing: string; work: (report: Report) => Promise<Result> };
+type Work = { label: string; work: (report: Report) => Promise<Result> };
 
-const useJobStore = create<{ job?: Job }>()(() => ({}));
+type Started = Work & { progress: StoreApi<Progress> };
 
-export const useJob = () => useJobStore((state) => state.job);
+const progressFrom = (doing: string) => createStore<Progress>(() => ({ doing, lines: [] }));
 
-const change = (changes: Partial<Job>) =>
-  useJobStore.setState(({ job }) => (job ? { job: { ...job, ...changes } } : {}));
+const NOTHING = progressFrom('');
 
-const report: Report = (doing, line) => {
-  const { job } = useJobStore.getState();
+export const useJob = (): Job | undefined => {
+  const latest = useMutationState({
+    filters: { mutationKey: JOB_KEY },
+    select: ({ state }: Mutation<undefined, Error, Started>) => state,
+  }).at(-1);
 
-  change({ doing, ...(job && line && { lines: [...job.lines, line] }) });
+  const { doing, lines } = useStore(latest?.variables?.progress ?? NOTHING);
+
+  if (!latest?.variables) return undefined;
+
+  const { status, variables, error } = latest;
+
+  return {
+    label: variables.label,
+    doing: status === 'pending' ? doing : undefined,
+    lines,
+    error: error ? errorMessage(error) : undefined,
+  };
 };
 
 export const useStartJob = () => {
+  const jobs = useQueryClient().getMutationCache();
   const { toast } = useToast();
 
-  return async ({ label, doing, work }: NewJob) => {
-    const running = useJobStore.getState().job;
+  const { mutate } = useMutation({
+    mutationKey: JOB_KEY,
+    gcTime: Infinity,
+    mutationFn: async ({ work, progress }: Started) =>
+      resultData(
+        await work((doing, line) =>
+          progress.setState(({ lines }) => ({ doing, lines: line ? [...lines, line] : lines })),
+        ),
+      ),
+    onSuccess: (_done, { label }) => toast(`${label} finished`),
+    onError: (_error, { label }) => toast(`${label} failed`, 'error'),
+  });
 
-    if (running?.doing) return toast(`${running.label} has to finish first`, 'error');
+  return ({ label, doing, work }: Work & { doing: string }) => {
+    const running = jobs.find<undefined, Error, Started>({
+      mutationKey: JOB_KEY,
+      status: 'pending',
+    })?.state.variables;
 
-    useJobStore.setState({ job: { label, doing, lines: [] } });
+    if (running) return toast(`${running.label} has to finish first`, 'error');
 
-    try {
-      resultData(await work(report));
-      change({ doing: undefined });
-      toast(`${label} finished`);
-    } catch (error) {
-      change({ doing: undefined, error: errorMessage(error) });
-      toast(`${label} failed`, 'error');
-    }
+    mutate({ label, work, progress: progressFrom(doing) });
   };
 };

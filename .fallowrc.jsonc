@@ -104,14 +104,8 @@
     },
     { "file": "packages/cli-shared/src/cli/visor.ts", "exports": ["runVisor", "visorCommand"] },
     { "file": "packages/cli-shared/src/components/ErrorMessage.tsx", "exports": ["ErrorMessage"] },
-    { "file": "packages/cli-shared/src/components/Header.tsx", "exports": ["Header"] },
     { "file": "packages/cli-shared/src/components/KeyHint.tsx", "exports": ["KeyHint"] },
     { "file": "packages/cli-shared/src/components/PaneLoader.tsx", "exports": ["PaneLoader"] },
-    { "file": "packages/cli-shared/src/components/SectionRule.tsx", "exports": ["SectionRule"] },
-    {
-      "file": "packages/cli-shared/src/components/SelectMenu.tsx",
-      "exports": ["SelectMenu", "SelectMenuItem"],
-    },
     { "file": "packages/cli-shared/src/components/Spinner.tsx", "exports": ["Spinner"] },
     { "file": "packages/cli-shared/src/components/Summary.tsx", "exports": ["Summary"] },
     { "file": "packages/cli-shared/src/components/Toast.tsx", "exports": ["useToast"] },
@@ -152,10 +146,6 @@
       "exports": ["getWorktreePaths"],
     },
     { "file": "packages/cli-shared/src/hooks/useExit.ts", "exports": ["useExit"] },
-    {
-      "file": "packages/cli-shared/src/hooks/useMenuNavigation.ts",
-      "exports": ["useMenuNavigation"],
-    },
     { "file": "packages/cli-shared/src/hooks/useViewKeyboard.ts", "exports": ["useViewKeyboard"] },
     { "file": "packages/cli-shared/src/hooks/useVimScroll.ts", "exports": ["useVimScroll"] },
     { "file": "packages/cli-shared/src/input-lock/store.ts", "exports": ["useInputLock"] },
@@ -212,10 +202,6 @@
         "leaderTree",
         "processKeybind",
       ],
-    },
-    {
-      "file": "packages/cli-shared/src/navigation/navigation-restore.ts",
-      "exports": ["NavigationRestore", "restoreIndex", "restoreValue"],
     },
     { "file": "packages/cli-shared/src/managed/package-json.ts", "exports": ["readPackageJson"] },
     {

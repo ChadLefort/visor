@@ -5,10 +5,10 @@ import { icons } from '@visor/cli-shared/theme/icons';
 import { scrollbar } from '@visor/cli-shared/theme/scrollbar';
 import { isChat } from '@visor/shared/chats/ticket';
 
+import { ChatMark, PickedMark } from '../needs/ChatMark';
 import { markOf, NeedTitle, needWords } from '../needs/need-words';
 import { useChat } from '../screen/store';
 import type { ChatGroup } from './chat-groups';
-import { ChatMark, PickedMark } from './ChatMark';
 import { headingKey, MORE_NEEDS, NEW_CHAT, stopOf } from './list-rows';
 import type { GroupRow, ListedGroup, ListStop } from './list-rows';
 import { ListRow } from './ListRow';

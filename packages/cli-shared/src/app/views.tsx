@@ -17,13 +17,7 @@ const github = { icon: icons.github, iconColor: 'secondary' } as const;
 
 export const sharedViews: ViewTable = {
   'main-menu': {
-    render: (_view, context) => (
-      <Home
-        onNavigate={context.push}
-        onBack={context.back}
-        initialRestore={context.restoredSelection}
-      />
-    ),
+    render: (_view, context) => <Home onBack={context.back} />,
     leader: { keys: ['h'], label: 'Home', icon: icons.back, iconColor: 'primary' },
   },
   chat: {
@@ -37,13 +31,7 @@ export const sharedViews: ViewTable = {
     fullScreen: true,
   },
   'chat-menu': {
-    render: (_view, context) => (
-      <ChatMenu
-        onNavigate={context.push}
-        onBack={context.back}
-        initialRestore={context.restoredSelection}
-      />
-    ),
+    render: (_view, context) => <ChatMenu onBack={context.back} />,
     leader: { keys: ['c'], label: 'Chat', icon: icons.chat, iconColor: 'success' },
   },
   github: {

@@ -39,7 +39,7 @@ export const FreshInstall = () => {
       body={`In ${basename(folder)}, this deletes node_modules, every node_modules and out-tsc folder in packages and apps, and the Nx cache if there is one. Then it installs everything again.`}
       yes="Delete and install"
       danger
-      onYes={() => void install()}
+      onYes={install}
     />
   );
 };

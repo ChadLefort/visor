@@ -1,124 +1,52 @@
-import { usePane } from '@visor/cli-shared/app/pane';
-import type { View } from '@visor/cli-shared/app/view';
-import { KeyHint } from '@visor/cli-shared/components/KeyHint';
-import { SectionRule } from '@visor/cli-shared/components/SectionRule';
-import { Spinner } from '@visor/cli-shared/components/Spinner';
-import type { NavigationRestore } from '@visor/cli-shared/navigation/navigation-restore';
-import { providerColors, useHex } from '@visor/cli-shared/theme/colors';
-import { icons } from '@visor/cli-shared/theme/icons';
+import { useQueryClient } from '@tanstack/react-query';
+import { useAppConfig } from '@visor/cli-shared/app/context';
+import { useOpenView } from '@visor/cli-shared/chat/backend/useOpenLink';
+import { useToast } from '@visor/cli-shared/components/Toast';
+import { githubKey } from '@visor/cli-shared/features/github/queries';
+import { JIRA_ISSUES_KEY } from '@visor/cli-shared/features/jira/queries';
+import { WORKTREES_KEY } from '@visor/cli-shared/features/worktrees/queries';
+import { groupRows } from '@visor/cli-shared/page/groups';
+import { Page } from '@visor/cli-shared/page/Page';
+import { RowList } from '@visor/cli-shared/page/RowList';
 
-import { HomeSection, Note, UsageRow, WorktreeRow } from './HomeParts';
-import { NEEDS_YOU_ROW_LEAD, NeedsYouRow } from './NeedsYou';
-import { useHome } from './useHome';
+import { useAiUsageQuery } from '../ai-usage/useAiUsageQuery';
+import { usageGroup } from './usage-group';
+import { useNeedsGroup } from './useNeedsGroup';
+import { useRunningGroup } from './useRunningGroup';
 
-type HomeProps = {
-  onNavigate: (view: View, restore?: NavigationRestore) => void;
-  onBack: () => void;
-  initialRestore?: NavigationRestore;
-};
+const READ_FROM = [githubKey(), JIRA_ISSUES_KEY, WORKTREES_KEY];
 
-type HomeState = ReturnType<typeof useHome>;
+const HomeRows = () => {
+  const client = useQueryClient();
+  const { toast } = useToast();
+  const openView = useOpenView();
+  const usage = useAiUsageQuery(useAppConfig().ai_usage);
 
-const jiraNote = (message: string) => (message.startsWith('Jira') ? message : `Jira: ${message}`);
+  const groups = [
+    useNeedsGroup(),
+    useRunningGroup(),
+    usageGroup(usage, () => openView({ name: 'ai-usage' })),
+  ];
 
-const NeedsYouSources = ({ pulls, jira }: Pick<HomeState, 'pulls' | 'jira'>) => {
-  const hex = useHex();
+  const refresh = () => {
+    toast('Refreshing...', 'info');
+
+    for (const queryKey of READ_FROM) void client.invalidateQueries({ queryKey });
+
+    void usage.refresh();
+  };
 
   return (
-    <>
-      {pulls.isPending && <Spinner label="Reading GitHub..." />}
-      {pulls.error && <Note color={hex.error}>{`GitHub: ${pulls.error.message}`}</Note>}
-      {pulls.data === null && (
-        <Note>Run this from a GitHub checkout to see its pull requests.</Note>
-      )}
-      {jira?.isPending && <Spinner label="Reading Jira..." />}
-      {jira?.error && <Note color={hex.error}>{jiraNote(jira.error.message)}</Note>}
-    </>
+    <RowList
+      name="home"
+      rows={groupRows(groups)}
+      acts={[{ key: 'r', label: 'Refresh', run: refresh }]}
+    />
   );
 };
 
-const NeedsYouList = ({ items, navigation, pulls, jira }: HomeState) => {
-  const hex = useHex();
-
-  const reasonWidth = usePane().width - NEEDS_YOU_ROW_LEAD;
-  const reading = pulls.isPending || Boolean(jira?.isPending);
-  const shown = items.slice(navigation.scrollStart, navigation.scrollStart + navigation.visible);
-
-  return (
-    <HomeSection icon={icons.bolt} color={hex.warn} title="Needs you">
-      {navigation.showScrollUp && <Note>{`${icons.scrollUp} more`}</Note>}
-      {shown.map((item, index) => (
-        <NeedsYouRow
-          key={item.id}
-          item={item}
-          focused={navigation.scrollStart + index === navigation.focusIndex}
-          reasonWidth={reasonWidth}
-        />
-      ))}
-      {navigation.showScrollDown && <Note>{`${icons.scrollDown} more`}</Note>}
-      {!items.length && !reading && !pulls.error && pulls.data !== null && (
-        <Note>Nothing needs you right now.</Note>
-      )}
-      <NeedsYouSources pulls={pulls} jira={jira} />
-    </HomeSection>
-  );
-};
-
-const Worktrees = ({ worktrees }: Pick<HomeState, 'worktrees'>) => {
-  const hex = useHex();
-
-  return (
-    <HomeSection icon={icons.worktree} color={hex.purple} title="Worktrees">
-      {worktrees.isPending && <Spinner label="Checking worktrees..." />}
-      {worktrees.error && <Note color={hex.error}>{worktrees.error.message}</Note>}
-      {worktrees.data?.length === 0 && <Note>No managed worktrees running.</Note>}
-      {worktrees.data?.map((worktree) => (
-        <WorktreeRow key={worktree.workspace} worktree={worktree} />
-      ))}
-    </HomeSection>
-  );
-};
-
-const Usage = ({ usage, spacing }: Pick<HomeState, 'usage' | 'spacing'>) => (
-  <HomeSection
-    icon={icons.chart}
-    color={providerColors.openai}
-    title="AI usage"
-    gap={spacing.roomy ? 1 : 0}
-  >
-    {usage.providers.map((provider) => {
-      const result = usage.results.find((item) => item.id === provider.id);
-
-      if (!result) return <Spinner key={provider.id} label={provider.name} />;
-
-      return result.status === 'not-configured' ? null : (
-        <UsageRow key={provider.id} result={result} />
-      );
-    })}
-    {!usage.providers.length && <Note>Every provider is switched off in config.json.</Note>}
-  </HomeSection>
+export const Home = ({ onBack }: { onBack: () => void }) => (
+  <Page onBack={onBack}>
+    <HomeRows />
+  </Page>
 );
-
-export const Home = (props: HomeProps) => {
-  const home = useHome(props);
-
-  return (
-    <box flexDirection="column" flexGrow={1} justifyContent="space-between">
-      <box flexDirection="column" gap={home.spacing.roomy ? 1 : 0}>
-        <NeedsYouList {...home} />
-        <SectionRule />
-        <Worktrees worktrees={home.worktrees} />
-        <SectionRule />
-        <Usage usage={home.usage} spacing={home.spacing} />
-      </box>
-      <KeyHint
-        hints={[
-          { key: 'j/k', label: 'Move' },
-          { key: 'enter', label: 'Open' },
-          { key: 'r', label: 'Refresh' },
-          { key: 'h', label: 'Back' },
-        ]}
-      />
-    </box>
-  );
-};

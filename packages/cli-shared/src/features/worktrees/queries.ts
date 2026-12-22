@@ -6,8 +6,11 @@ import { defaultBranch } from '@visor/cli-shared/managed/workspaces/worktree';
 
 import { getWorktreePaths, listRefs, uncommittedFiles } from './git';
 import { loadWorktrees } from './overview';
+import { loadRunning } from './running';
 
 export const WORKTREES_KEY = ['worktrees'] as const;
+
+const RUNNING_FRESH_MS = 10_000;
 
 export const useWorktreeQueries = () => {
   const { config, managed } = useApp();
@@ -18,6 +21,12 @@ export const useWorktreeQueries = () => {
       queryOptions({
         queryKey: [...WORKTREES_KEY, 'all', repo],
         queryFn: () => loadWorktrees(managed, repo, worktreesRoot),
+      }),
+    running: () =>
+      queryOptions({
+        queryKey: [...WORKTREES_KEY, 'running'],
+        queryFn: () => loadRunning(managed),
+        staleTime: RUNNING_FRESH_MS,
       }),
     uncommitted: (path: string) =>
       queryOptions({

@@ -35,7 +35,7 @@ const useAskUpgrade = ({ name, current, type }: PackageStatus) => {
         title={`Upgrade ${name} to ${version}?`}
         body={`You have ${current}. This changes package.json, where it is a ${type === 'devDep' ? 'dev dependency' : 'dependency'}, and installs it.`}
         yes="Upgrade"
-        onYes={() => void upgrade(version)}
+        onYes={() => upgrade(version)}
       />,
     );
 };

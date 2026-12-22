@@ -3,7 +3,6 @@ import { describe, expect, it } from 'bun:test';
 import { TERMINAL_WORDMARK } from '@visor/brand/wordmark';
 import { COMPACT_HEIGHT, COMPACT_WIDTH } from '@visor/cli-shared/app/layout';
 import { currentColors } from '@visor/cli-shared/theme/colors';
-import { icons } from '@visor/cli-shared/theme/icons';
 
 import { renderShell, renderShellRuns } from './shell-harness.fixture';
 
@@ -84,7 +83,7 @@ describe('visor shell', () => {
   );
 
   it(
-    'lights the selection only where keys go, leaving the other a quiet marker',
+    'lights a section only while the rail has the keys, leaving a quiet marker after',
     async () => {
       const {
         runs: [railFocused, paneFocused],
@@ -95,12 +94,7 @@ describe('visor shell', () => {
       });
 
       expect(colorOf(railFocused, 'Needs you', 'Home')).toBe(hex.primary);
-      expect(colorOf(railFocused, 'Merge PR', 'visor#88')).not.toBe(hex.primary);
-      expect(colorOf(railFocused, 'Merge PR', icons.arrow)).toBe(hex.muted);
-
       expect(colorOf(paneFocused, 'Needs you', '▎')).toBe(hex.border);
-      expect(colorOf(paneFocused, 'Merge PR', 'visor#88')).toBe(hex.primary);
-      expect(colorOf(paneFocused, 'Merge PR', icons.arrow)).toBe(hex.primary);
     },
     TIMEOUT_MS,
   );
@@ -116,7 +110,7 @@ describe('visor shell', () => {
         expect(frame).toContain(label);
       }
 
-      expect(frame).toContain('visor#88');
+      expect(frame).toContain('portals#88');
     },
     TIMEOUT_MS,
   );

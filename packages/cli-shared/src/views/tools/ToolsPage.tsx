@@ -1,12 +1,11 @@
-import { useApp } from '@visor/cli-shared/app/context';
-import { sectionEntries, sharedSections } from '@visor/cli-shared/app/sections';
+import { useEntryRows } from '@visor/cli-shared/app/entries';
+import { sharedSections } from '@visor/cli-shared/app/sections';
 import type { ViewParams } from '@visor/cli-shared/app/view';
-import { useOpenView } from '@visor/cli-shared/chat/backend/useOpenLink';
 import { RowName } from '@visor/cli-shared/page/RowName';
 import { RowsPage } from '@visor/cli-shared/page/RowsPage';
 import { showPopup } from '@visor/cli-shared/popup/page-popups';
 import { currentTheme, useThemeStore } from '@visor/cli-shared/theme/appearance';
-import { paint, useHex } from '@visor/cli-shared/theme/colors';
+import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { ThemeList } from '@visor/cli-shared/theme/ThemeList';
 import { useEffect } from 'react';
@@ -19,8 +18,7 @@ import { usePortGroup } from './ports/usePortGroup';
 
 const useMoreRows = () => {
   const hex = useHex();
-  const openView = useOpenView();
-  const { views } = useApp().definition;
+  const entries = useEntryRows(sharedSections.tools.id);
   const theme = useThemeStore((state) => currentTheme(state.appearance).name);
 
   return [
@@ -53,11 +51,7 @@ const useMoreRows = () => {
       start: <RowName icon={icons.palette} color={hex.purple} label="Theme" rest={theme} />,
       run: () => showPopup(<ThemeList />),
     },
-    ...sectionEntries(views, sharedSections.tools.id).map(({ label, icon, iconColor, view }) => ({
-      id: view.name,
-      start: <RowName icon={icon} color={paint(hex, iconColor)} label={label} />,
-      run: () => openView(view),
-    })),
+    ...entries,
   ];
 };
 

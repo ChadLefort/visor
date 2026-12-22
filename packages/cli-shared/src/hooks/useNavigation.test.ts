@@ -4,7 +4,6 @@ import { testRender } from '@opentui/react/test-utils';
 import { act, createElement } from 'react';
 
 import type { View } from '../app/view';
-import { restoreIndex, restoreValue } from '../navigation/navigation-restore';
 import { useNavigation } from './useNavigation';
 
 const cleanups: (() => void)[] = [];
@@ -38,54 +37,39 @@ test('starts at the initial view and keeps it when going back from the root', as
   const current = await mount();
 
   expect(current().currentView).toEqual({ name: 'main-menu' });
-  expect(current().restoredSelection).toEqual(restoreIndex(0));
   act(() => current().pop());
   expect(current().viewStack).toEqual([{ name: 'main-menu' }]);
 });
 
-test('restores each view’s selection when unwinding several levels', async () => {
+test('going back keeps what each page had picked, and opening one again starts it over', async () => {
   const current = await mount();
+  const pick = (row: string) => current().page.getState().pick('list', row);
+  const picked = () => current().page.getState().picks['list'];
 
-  act(() => current().push({ name: 'section-menu', section: 'github' }, restoreIndex(4)));
-  act(() => current().push({ name: 'github' }, restoreValue('42')));
-  act(() =>
-    current().push(
-      { name: 'github-pr-detail', repo: 'example/app', prNumber: 42 },
-      restoreIndex(2),
-    ),
-  );
-  expect(current().viewStack.map(({ name }) => name)).toEqual([
-    'main-menu',
-    'section-menu',
-    'github',
-    'github-pr-detail',
-  ]);
-  expect(current().restoredSelection).toEqual(restoreIndex(0));
+  pick('usage');
+  act(() => current().push({ name: 'github' }));
+  pick('pull 42');
+  act(() => current().push({ name: 'github-pr-detail', repo: 'example/app', prNumber: 42 }));
+  expect(picked()).toBeUndefined();
 
   act(() => current().pop());
   expect(current().currentView).toEqual({ name: 'github' });
-  expect(current().restoredSelection).toEqual(restoreIndex(2));
+  expect(picked()).toBe('pull 42');
   act(() => current().pop());
-  expect(current().restoredSelection).toEqual(restoreValue('42'));
-  act(() => current().pop());
-  expect(current().restoredSelection).toEqual(restoreIndex(4));
+  expect(picked()).toBe('usage');
+
+  act(() => current().push({ name: 'github' }));
+  expect(picked()).toBeUndefined();
 });
 
-test('uses the first selection when a pushed view supplies none', async () => {
-  const current = await mount();
-
-  act(() => current().push({ name: 'section-menu', section: 'github' }));
-  act(() => current().pop());
-  expect(current().restoredSelection).toEqual(restoreIndex(0));
-});
-
-test('reset restores the custom initial view and discards its saved selection', async () => {
+test('reset goes back to the view it opened with, with nothing picked', async () => {
   const current = await mount({ name: 'worktrees' });
 
-  act(() => current().push({ name: 'tools' }, restoreIndex(4)));
+  current().page.getState().pick('list', 'login-path');
+  act(() => current().push({ name: 'tools' }));
   act(() => current().reset());
   expect(current().viewStack).toEqual([{ name: 'worktrees' }]);
-  expect(current().restoredSelection).toEqual(restoreIndex(0));
+  expect(current().page.getState().picks).toEqual({});
 });
 
 test('reset can replace the root view before pushing a new one', async () => {

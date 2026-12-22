@@ -35,8 +35,8 @@ source ~/development/visor/apps/cli/bin/visor-wrapper.sh
 
 Running `visor` with no arguments opens Home beside a section rail: Home, Chat, GitHub, Worktrees, AI usage and Tools.
 
-- **Home.** Shows pull requests and review requests needing attention, active worktrees with ports, and each provider's fullest usage window. Each panel loads independently.
-- **Chat.** Starts a chat in this project or opens one that's already going. See [Chat](#chat).
+- **Home.** Shows what needs you, the worktrees that are running with their ports, and each provider's fullest usage limit. What needs you is pull requests to merge, fix or review, and chats waiting for your answer. `Enter` or a click opens any row, and `r` reads everything again.
+- **Chat.** Starts a chat in this project (`n`) or opens one that's already going. See [Chat](#chat).
 - **GitHub.** Lists the pull requests waiting for your review, your own, and recent Actions runs, with the selected one beside the list. See [GitHub](#github).
 - **Worktrees.** Lists this repository's worktrees with what runs in each. See [Worktrees](#worktrees).
 - **AI usage.** Shows how much of each provider's limits you've used. See [AI usage](#ai-usage).

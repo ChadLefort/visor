@@ -5,8 +5,7 @@ import { useHex } from '@visor/cli-shared/theme/colors';
 
 import { OpenViewProvider } from '../chat/backend/useOpenLink';
 import type { AppViewContext, ViewTable } from './definition';
-import { SectionEntries } from './Rail';
-import { sectionEntries } from './sections';
+import { SectionPage } from './entries';
 
 const renderWith = <Name extends ViewName>(
   views: ViewTable,
@@ -22,18 +21,7 @@ const UnknownView = () => {
 
 export const renderView = (views: ViewTable, view: View, context: AppViewContext) => {
   if (view.name === 'section-menu') {
-    // oxlint-disable-next-line visor/comments -- React reuses a same-type component's state without a key
-    // Every section renders this same component, so without a key React would carry one
-    // section's focused entry into the next.
-    return (
-      <SectionEntries
-        key={view.section}
-        entries={sectionEntries(views, view.section)}
-        onNavigate={context.push}
-        onBack={context.back}
-        initialRestore={context.restoredSelection}
-      />
-    );
+    return <SectionPage section={view.section} onBack={context.back} />;
   }
 
   return renderWith(views, view, context) ?? <UnknownView />;

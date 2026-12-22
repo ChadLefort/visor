@@ -30,8 +30,7 @@ const useSectionViews = (
 ) => {
   const [sectionId, setSectionId] = useState(() => sectionFor(sections, views, start).id);
 
-  const { currentView, viewStack, restoredSelection, page, push, pop, reset } =
-    useNavigation(start);
+  const { currentView, viewStack, page, push, pop, reset } = useNavigation(start);
 
   const section = sections.find((item) => item.id === sectionId) ?? homeSection;
 
@@ -72,7 +71,6 @@ const useSectionViews = (
     section,
     currentView,
     viewStack,
-    restoredSelection,
     page,
     push,
     pop,
@@ -167,7 +165,7 @@ export const useShell = ({ definition, initialView, exit }: UseShellOptions) => 
   const railless = Boolean(initialView);
   const start = initialView ?? rootView(homeSection);
   const views = useSectionViews(sections, definition.views, start, railless, exit);
-  const { section, currentView, viewStack, restoredSelection, page, push, pop, back } = views;
+  const { section, currentView, viewStack, page, push, pop, back } = views;
   const paneFocused = useFocusStore((state) => state.pane);
   const fullScreen = definition.views[currentView.name]?.fullScreen === true;
 
@@ -205,6 +203,6 @@ export const useShell = ({ definition, initialView, exit }: UseShellOptions) => 
     paneFocused,
     whichKeyPrefix: leader.whichKeyPrefix,
     leaderTree: tree,
-    context: { push, pop, restoredSelection, exit, back },
+    context: { push, pop, exit, back },
   };
 };

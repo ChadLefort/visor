@@ -16,7 +16,7 @@ import { useEffect, useState } from 'react';
 import { providerRows, readingRows, usageColumns } from './provider-rows';
 import { providerStyle } from './provider-style';
 import { hasHiddenUsageLimits, resetLabel, usagePeak } from './usage-limits';
-import { useAiUsageQuery } from './useAiUsageQuery';
+import { noUsageText, useAiUsageQuery } from './useAiUsageQuery';
 
 const EDGES = 3;
 
@@ -69,14 +69,6 @@ const LimitToWatch = ({ result, limit, width }: LimitToWatchProps) => {
   );
 };
 
-const emptyText = ({ loading, providers }: ReturnType<typeof useAiUsageQuery>) => {
-  if (loading) return 'Reading usage...';
-
-  return providers.length
-    ? 'No provider is signed in.'
-    : 'Every provider is switched off in config.json.';
-};
-
 const useUsageRows = (usage: ReturnType<typeof useAiUsageQuery>, showMore: boolean): PageRow[] => {
   const { providers, results, progress } = usage;
   const now = useNow();
@@ -91,7 +83,7 @@ const useUsageRows = (usage: ReturnType<typeof useAiUsageQuery>, showMore: boole
   const watched = limitToWatch(shown, successLimits);
 
   if (!shown.length && !reading.length) {
-    return [{ id: 'empty', start: <Says text={emptyText(usage)} /> }];
+    return [{ id: 'empty', start: <Says text={noUsageText(usage)} /> }];
   }
 
   return [

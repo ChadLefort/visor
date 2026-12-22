@@ -105,3 +105,13 @@ export const useAiUsageQuery = (config: AiUsageConfig) => {
     refresh: () => queryClient.refetchQueries({ queryKey: AI_USAGE_KEY, type: 'active' }),
   };
 };
+
+export type AiUsageRead = ReturnType<typeof useAiUsageQuery>;
+
+export const noUsageText = ({ loading, providers }: AiUsageRead) => {
+  if (loading) return 'Reading usage...';
+
+  return providers.length
+    ? 'No provider is signed in.'
+    : 'Every provider is switched off in config.json.';
+};

@@ -6,7 +6,6 @@ import { ShownView } from '@visor/cli-shared/app/render-view';
 import type { View } from '@visor/cli-shared/app/view';
 import { useExit } from '@visor/cli-shared/hooks/useExit';
 import { useNavigation } from '@visor/cli-shared/hooks/useNavigation';
-import type { NavigationRestore } from '@visor/cli-shared/navigation/navigation-restore';
 import { PagePopups } from '@visor/cli-shared/popup/page-popups';
 import { useHex } from '@visor/cli-shared/theme/colors';
 
@@ -25,13 +24,13 @@ export const ViewPage = ({ view }: { view: View }) => {
   const { views } = useApp().definition;
   const { width, height } = useTerminalDimensions();
   const close = useChat((state) => state.closePage);
-  const { currentView, viewStack, restoredSelection, page, push, pop } = useNavigation(view);
+  const { currentView, viewStack, page, push, pop } = useNavigation(view);
 
   usePaneKeys('overlay', leaveToView);
 
-  const open = (next: View, restore?: NavigationRestore) => {
+  const open = (next: View) => {
     if (next.name === 'chat') startAbout(store, next.about ?? {});
-    else push(next, restore);
+    else push(next);
   };
 
   return (
@@ -56,7 +55,6 @@ export const ViewPage = ({ view }: { view: View }) => {
           context={{
             push: open,
             pop,
-            restoredSelection,
             back: viewStack.length > 1 ? pop : close,
             exit: () => void exit({ force: true }),
           }}

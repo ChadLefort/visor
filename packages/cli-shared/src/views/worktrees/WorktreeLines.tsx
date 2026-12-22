@@ -35,6 +35,12 @@ export const PullWord = ({ pull }: { pull: BranchPull }) => {
   return <text fg={color}>{word}</text>;
 };
 
+export const ServicesUp = ({ count }: { count: number }) => {
+  const hex = useHex();
+
+  return count > 0 && <text fg={hex.success}>{`${counted(count, 'service')} up`}</text>;
+};
+
 type WorktreeStateProps = { worktree: RoutedWorktree; run?: Run; pull?: BranchPull };
 
 export const WorktreeState = ({ worktree, run, pull }: WorktreeStateProps) => {
@@ -48,7 +54,7 @@ export const WorktreeState = ({ worktree, run, pull }: WorktreeStateProps) => {
       {pull && <PullWord pull={pull} />}
       {run?.failure && <text fg={hex.error}>Didn't work</text>}
       {worktree.error && <text fg={hex.error}>Status unknown</text>}
-      {up > 0 && <text fg={hex.success}>{`${counted(up, 'service')} up`}</text>}
+      <ServicesUp count={up} />
     </>
   );
 };

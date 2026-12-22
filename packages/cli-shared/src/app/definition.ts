@@ -3,15 +3,13 @@ import type { ReactNode } from 'react';
 
 import type { CliConfig } from '../cli/config';
 import type { ManagedProvider } from '../managed/provider';
-import type { NavigationRestore } from '../navigation/navigation-restore';
 import type { Result } from '../result';
 import type { Paint } from '../theme/colors';
 import type { View, ViewName, ViewOf, ViewParams } from './view';
 
 export type AppViewContext = {
-  push: (view: View, restore?: NavigationRestore) => void;
+  push: (view: View) => void;
   pop: () => void;
-  restoredSelection?: NavigationRestore;
   exit: () => void;
   back: () => void;
 };

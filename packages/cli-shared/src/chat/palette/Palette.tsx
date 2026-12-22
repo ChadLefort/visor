@@ -13,12 +13,12 @@ import { useState } from 'react';
 import { useProjects } from '../backend/live';
 import { useChatActions } from '../chat-actions/useChatActions';
 import { movedTo } from '../drafts/setup';
+import { ChatMark } from '../needs/ChatMark';
 import { markOf, NeedMark, needWords } from '../needs/need-words';
 import { useDismissals } from '../needs/useDismissals';
 import { useOpenNeed } from '../needs/useOpenNeed';
 import { useChat } from '../screen/store';
 import type { ChatGroup } from '../sidebar/chat-groups';
-import { ChatMark } from '../sidebar/ChatMark';
 import { clip } from '../window/clip';
 import { useFoundRows } from './useFoundRows';
 

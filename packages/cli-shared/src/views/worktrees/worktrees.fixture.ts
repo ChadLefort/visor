@@ -145,7 +145,11 @@ export const worktreesFixture = async (given: WorktreesFixture = {}) => {
     managed: managedClient({
       select: async () => ({ name: 'fixture', services: [], launches: () => [] }),
       run,
-      docker: { ready: async () => docker, workspaces: async () => [], run: containers },
+      docker: {
+        ready: async () => docker,
+        workspaces: async () => [...running.keys()],
+        run: containers,
+      },
     }),
     requests: (command: string) =>
       calls.filter(([name]) => name === command).map(([, input]) => input),
