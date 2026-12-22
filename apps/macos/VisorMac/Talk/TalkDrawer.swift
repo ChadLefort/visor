@@ -38,6 +38,7 @@ private struct TalkDrawerHost: View {
     ZStack(alignment: .trailing) {
       if let request {
         TalkDrawer(request: request)
+          .coversPages()
           .transition(DeskMotion.sheet(from: .trailing, still: reduceMotion))
       }
     }

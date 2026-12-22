@@ -15,6 +15,7 @@ struct ComposerOverlay<Card: View>: View {
             .contentShape(.rect)
             .onTapGesture(perform: dismiss)
             .accessibilityHidden(true)
+            .coversPages()
         #else
           Palette.bg.opacity(0.55)
             .ignoresSafeArea()

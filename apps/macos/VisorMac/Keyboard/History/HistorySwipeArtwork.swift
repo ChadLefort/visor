@@ -1,9 +1,7 @@
 import AppKit
 import QuartzCore
-@preconcurrency import ScreenCaptureKit
 import SwiftUI
 import VisorKit
-import os
 
 extension HistorySwipeStageView {
   func captureSnapshot() -> HistorySnapshot? {
@@ -51,61 +49,6 @@ extension HistorySwipeStageView {
 
     return HistorySnapshot(
       image: image, windowRect: target.convert(captureRect, to: nil), scale: scale, isDark: isDarkAppearance)
-  }
-
-  // oxlint-disable-next-line visor/comments -- AppKit's cacheDisplay sees only an empty layer where Chromium draws
-  /// The pane's picture with a web page's own content in it, which only the window server has. An app may ask for
-  /// its own windows without the screen recording permission.
-  func captureSnapshot(with web: NSView?) async -> HistorySnapshot? {
-    guard let base = captureSnapshot() else { return nil }
-
-    guard let web, let page = await Self.picture(of: web, scale: base.scale) else { return base }
-
-    let size = CGSize(width: base.image.width, height: base.image.height)
-    let place = web.convert(web.bounds, to: nil).offsetBy(dx: -base.windowRect.minX, dy: -base.windowRect.minY)
-
-    guard
-      let context = CGContext(
-        data: nil, width: base.image.width, height: base.image.height, bitsPerComponent: 8, bytesPerRow: 0,
-        space: base.image.colorSpace ?? CGColorSpaceCreateDeviceRGB(),
-        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
-    else { return base }
-
-    context.draw(base.image, in: CGRect(origin: .zero, size: size))
-    context.draw(page, in: place.applying(CGAffineTransform(scaleX: base.scale, y: base.scale)))
-
-    return context.makeImage().map {
-      HistorySnapshot(image: $0, windowRect: base.windowRect, scale: base.scale, isDark: base.isDark)
-    } ?? base
-  }
-
-  private static func picture(of view: NSView, scale: CGFloat) async -> CGImage? {
-    guard let window = view.window else { return nil }
-
-    let rect = view.convert(view.bounds, to: nil)
-    let configuration = SCStreamConfiguration()
-
-    configuration.sourceRect = CGRect(
-      x: rect.minX, y: window.frame.height - rect.maxY, width: rect.width, height: rect.height)
-    configuration.width = Int((rect.width * scale).rounded())
-    configuration.height = Int((rect.height * scale).rounded())
-    configuration.showsCursor = false
-    configuration.ignoreShadowsSingleWindow = true
-
-    do {
-      let content = try await SCShareableContent.currentProcess
-
-      guard let own = content.windows.first(where: { $0.windowID == CGWindowID(window.windowNumber) }) else {
-        return nil
-      }
-
-      return try await SCScreenshotManager.captureImage(
-        contentFilter: SCContentFilter(desktopIndependentWindow: own), configuration: configuration)
-    } catch {
-      Log.browser.error("A page's picture couldn't be taken: \(error.localizedDescription, privacy: .public)")
-
-      return nil
-    }
   }
 
   private static func hideSDFLayers(in layer: CALayer, hidden: inout [CALayer]) {
