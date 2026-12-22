@@ -335,7 +335,7 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
 
     return order.map { provider in
       TerminalChatModelGroup(
-        title: provider.capitalized, providerMark: provider, models: byProvider[provider] ?? [])
+        title: ProviderName.of(provider), providerMark: provider, models: byProvider[provider] ?? [])
     }
   }
 

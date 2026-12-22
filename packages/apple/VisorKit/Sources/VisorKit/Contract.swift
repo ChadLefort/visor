@@ -17,6 +17,7 @@ struct Contract: Decodable, Sendable {
   let needTones: [String: String]
   let calendarIcons: [String]
   let calendarSources: [CalendarSourceRule]
+  let eventPrompt: EventPrompt
   let needActions: NeedActions
   let permission: PermissionWords
   let serverRanges: [String]
@@ -36,6 +37,7 @@ struct Contract: Decodable, Sendable {
   let usagePoll: UsagePollRules
   let usageWindows: ProviderUsage.WindowRules
   let usageWords: UsageReadingWords
+  let providerNames: [String: String]
   let usageHistory: UsageRange.Rules
   let visorService: String
   let visorTitle: String

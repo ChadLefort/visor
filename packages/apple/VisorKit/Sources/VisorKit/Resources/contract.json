@@ -5714,6 +5714,10 @@
       "writes": "some"
     }
   ],
+  "eventPrompt": {
+    "ask": "Help me with this event from my {calendar} calendar:",
+    "notes": 2000
+  },
   "needActions": {
     "ids": {
       "approve": "approve",
@@ -5978,6 +5982,19 @@
       "provider-error": "the provider answered with an error",
       "needs-cli": "install or update the provider’s CLI to see it"
     }
+  },
+  "providerNames": {
+    "anthropic": "Anthropic",
+    "claude-code": "Claude Code",
+    "openai-codex": "Codex",
+    "openai": "OpenAI",
+    "github-copilot": "GitHub Copilot",
+    "openrouter": "OpenRouter",
+    "fireworks": "Fireworks",
+    "vercel-ai-gateway": "Vercel AI Gateway",
+    "opencode-go": "OpenCode Go",
+    "xai": "xAI",
+    "antigravity": "Antigravity"
   },
   "usageHistory": {
     "ranges": [

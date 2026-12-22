@@ -27,7 +27,7 @@ struct UsageProviderScreen: View {
     }
     .listScreen()
     .pageTitle(
-      history.value?.label ?? usage?.account?.label ?? provider.capitalized,
+      history.value?.label ?? usage?.account?.label ?? ProviderName.of(provider),
       subtitle: usage?.detail
     )
     .pinnedBar(.top) { UsageRangePicker(range: $range) }

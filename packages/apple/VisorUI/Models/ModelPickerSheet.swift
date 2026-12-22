@@ -151,7 +151,7 @@ struct ModelPickerSheet: View {
             }
           } else {
             ForEach(list.sections) { section in
-              Text(section.id == "favorites" ? section.title : section.title.capitalized).listTitle()
+              Text(section.title).listTitle()
 
               RowGroup(inset: ModelRow.inset) {
                 ForEach(section.models) { option in row(option, in: list) }
@@ -192,7 +192,7 @@ struct ModelPickerSheet: View {
           Picker("Provider", selection: $provider) {
             Text("All providers").tag(Optional<String>.none)
             ForEach(providers, id: \.self) { name in
-              Text(name.capitalized).tag(Optional(name))
+              Text(ProviderName.of(name)).tag(Optional(name))
             }
           }
         }
@@ -225,7 +225,7 @@ struct ModelPickerSheet: View {
         }
 
         if let provider {
-          Text(provider.capitalized)
+          Text(ProviderName.of(provider))
             .font(.caption.weight(.medium))
             .foregroundStyle(Palette.accent)
             .padding(.horizontal, 10)

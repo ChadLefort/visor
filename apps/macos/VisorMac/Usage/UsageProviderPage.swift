@@ -54,7 +54,7 @@ struct UsageProviderPage: View {
   private func follow() async { await history.watch(seen: window.seen) }
 
   private func label(_ usage: ProviderUsage?) -> String {
-    history.value?.label ?? usage?.account?.label ?? provider.capitalized
+    history.value?.label ?? usage?.account?.label ?? ProviderName.of(provider)
   }
 
   private func crumbs(_ label: String) -> some View {

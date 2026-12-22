@@ -210,7 +210,7 @@ struct ModelPopover: View {
         }
 
         ForEach(providers, id: \.self) { id in
-          ProviderFilterChip(title: id, provider: id, selected: providerFilter == id) {
+          ProviderFilterChip(title: ProviderName.of(id), provider: id, selected: providerFilter == id) {
             providerFilter = id
           }
         }

@@ -23,7 +23,7 @@ struct ModelPickerListTests {
 
     let list = ModelPickerList(models: models, favorites: favorites)
 
-    #expect(list.sections.map(\.title) == ["Favorites", "anthropic", "ollama"])
+    #expect(list.sections.map(\.title) == ["Favorites", "Anthropic", "ollama"])
     #expect(list.sections[0].models.map(\.id) == ["gpt-5.5"])
     #expect(list.sections[1].models.map(\.id) == ["claude-haiku-5-5", "claude-sonnet-5-5"])
     #expect(list.sections[2].models.map(\.id) == ["qwen3-30b"])
@@ -57,7 +57,7 @@ struct ModelPickerListTests {
     #expect(list.hiddenReference == selected)
     #expect(list.models.contains { ModelReference($0) == selected })
     #expect(
-      list.sections.first { $0.title == "anthropic" }?.models.map(\.id) == [
+      list.sections.first { $0.title == "Anthropic" }?.models.map(\.id) == [
         "claude-haiku-5-5", "claude-opus-5-5", "claude-sonnet-5-5",
       ])
   }

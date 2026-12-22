@@ -113,11 +113,17 @@ public struct ModelPickerList: Sendable {
 
     for provider in order {
       sections.append(
-        ModelPickerSection(id: "provider:\(provider)", title: provider, models: byProvider[provider] ?? []))
+        ModelPickerSection(
+          id: "provider:\(provider)", title: ProviderName.of(provider), models: byProvider[provider] ?? []))
     }
 
     return sections
   }
+}
+
+public enum ProviderName {
+  /// A provider Visor has no name for goes by its id.
+  public static func of(_ id: String) -> String { Contract.shared.providerNames[id] ?? id }
 }
 
 public struct ProviderMarkRule: Decodable, Sendable {

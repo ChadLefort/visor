@@ -9,7 +9,7 @@ struct UsageCard: Identifiable {
 
   var id: String { provider }
 
-  var label: String { spend?.label ?? usage?.account?.label ?? provider.capitalized }
+  var label: String { spend?.label ?? usage?.account?.label ?? ProviderName.of(provider) }
 
   static func all(limits: [ProviderUsage], history: UsageHistory?, reading: Set<String> = []) -> [UsageCard] {
     let spending = (history?.providers ?? []).filter { !reading.contains($0.provider) }
@@ -171,7 +171,8 @@ struct HomeUsageLimit {
       else { return nil }
 
       return HomeUsageLimit(
-        provider: provider, label: account.label ?? provider.capitalized, limit: limit, percent: primary.percentage)
+        provider: provider, label: account.label ?? ProviderName.of(provider), limit: limit, percent: primary.percentage
+      )
     }
     .sorted { $0.percent > $1.percent }
   }

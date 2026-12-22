@@ -25,7 +25,7 @@ struct UsageSheet: View {
               UsageAccountRows(usage: usage)
             } header: {
               UsageProviderHeader(
-                provider: usage.providerId, label: account.label ?? usage.providerId?.capitalized ?? "Account",
+                provider: usage.providerId, label: account.label ?? usage.providerId.map(ProviderName.of) ?? "Account",
                 account: account.accountName)
             }
             .listRowBackground(Palette.panel)

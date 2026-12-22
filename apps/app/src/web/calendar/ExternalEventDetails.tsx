@@ -4,6 +4,7 @@ import type {
   GoogleCalendarEvent,
   HomeCalendarEvent,
 } from '@visor/shared/calendar/calendar-sources';
+import { eventPrompt } from '@visor/shared/calendar/event-prompt';
 import { descriptionFormat, richTextPlain } from '@visor/shared/calendar/rich-text';
 import { IconButton, Modal } from '@visor/ui/controls/controls';
 import { PropertyChips } from '@visor/ui/controls/PropertyChip';
@@ -43,17 +44,14 @@ const homeWhen = ({ time }: ExternalEvent, timeZone: string) =>
 
 type Source = 'home-assistant' | 'google';
 
-const eventPrompt = (event: ExternalEvent, when: string | undefined, source: Source) =>
-  [
-    `Help me with this event from my ${event.calendar.name} calendar:`,
-    '',
-    event.title,
+const promptFor = (event: ExternalEvent, when: string | undefined, source: Source) =>
+  eventPrompt({
+    calendar: event.calendar.name,
+    title: event.title,
     when,
-    event.location,
-    event.description && richTextPlain(event.description, descriptionFormat(source)).slice(0, 2000),
-  ]
-    .filter((line) => line !== undefined)
-    .join('\n');
+    location: event.location,
+    notes: event.description && richTextPlain(event.description, descriptionFormat(source)),
+  });
 
 type ExternalReminderProps = { event: ExternalEvent; fallback: Reminder };
 
@@ -121,7 +119,7 @@ const HomeEventAgent: FC<HomeEventPartProps> = ({ event, when, source }) => {
         label="Do with an agent"
         trigger="button"
         projects={projects}
-        onStart={(project) => startNew(project, undefined, eventPrompt(event, when, source))}
+        onStart={(project) => startNew(project, undefined, promptFor(event, when, source))}
       />
       {link && (
         <Link className="button button-quiet" href={link} target="_blank" rel="noreferrer">

@@ -59,6 +59,7 @@
     "./calendar/calendar-icons": "./src/calendar/calendar-icons.ts",
     "./calendar/calendar-sources": "./src/calendar/calendar-sources.ts",
     "./calendar/calendar-view": "./src/calendar/calendar-view.ts",
+    "./calendar/event-prompt": "./src/calendar/event-prompt.ts",
     "./calendar/planned": "./src/calendar/planned.ts",
     "./calendar/rich-text": "./src/calendar/rich-text.ts",
     "./chats/archive": "./src/chats/archive.ts",

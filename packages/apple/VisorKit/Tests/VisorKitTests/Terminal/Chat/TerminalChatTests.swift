@@ -161,7 +161,7 @@ private func snapshot(_ fields: [String: Any] = [:]) throws -> TerminalChatSnaps
   #expect(plain.modelGroups.map(\.title) == ["Claude Code"])
   #expect(plain.modelGroups[0].models.map(\.title) == ["Opus 5", "sonnet"])
   #expect(plain.modelGroups[0].models.map(\.detail) == ["opus", nil])
-  #expect(named.modelGroups.map(\.title) == ["Openai", "Anthropic"])
+  #expect(named.modelGroups.map(\.title) == ["OpenAI", "Anthropic"])
   #expect(named.modelGroups[0].models.map(\.id) == ["openai/gpt-6", "openai/gpt-6-mini"])
   #expect(try snapshot().modelGroups.isEmpty)
   #expect(named.modelGroups(matching: " mini ").flatMap(\.models).map(\.id) == ["openai/gpt-6-mini"])

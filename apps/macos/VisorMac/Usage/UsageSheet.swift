@@ -39,7 +39,7 @@ struct UsageSheet: View {
     HStack(spacing: Space.xs) {
       if let provider = usage?.providerId { ProviderMark(provider: provider, size: 18) }
 
-      Text(usage?.account?.label ?? usage?.providerId?.capitalized ?? "Account limits")
+      Text(usage?.account?.label ?? usage?.providerId.map(ProviderName.of) ?? "Account limits")
         .font(.system(size: 16, weight: .semibold))
         .foregroundStyle(Palette.text)
         .accessibilityAddTraits(.isHeader)
