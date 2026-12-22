@@ -159,6 +159,8 @@ Agents load `generate_image` via `tool_search`, call it only when asked, accept 
 
 `codemode` executes JavaScript inside a QuickJS sandbox, calling tools via `await tools.<name>(args)`. Only script output returns to the model, and scripts survive restarts. Visor tells agents that scripts can call their tools, bash included, except the direct-call-only tools offered in that chat. It tells them to use a script for loops, dependent steps, JSON filtering and polling, and to call a single independent command directly.
 
+In chats without a project, scripts call your todos, calendar, crons, home and other personal tools right away, without a `tool_search` first.
+
 `tool_search` loads deferred tools on demand, including `deferred` MCP tools, bot crons, vault logins, Google, Home Assistant, voice notes, scripts, image generation, `planning_context`, and `tidy_up`. `connected_tab` loads only when it is the best match. Empty searches remind the agent to run `jira` and `gh` with bash, or a script when several commands are needed, and to start services with `prepare_workspace`.
 
 ## MCP servers

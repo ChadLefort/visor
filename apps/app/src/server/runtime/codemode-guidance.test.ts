@@ -73,6 +73,18 @@ it('nudges toward one codemode script and lists only the direct-only tools offer
   expect(await render(['read'])).toBeUndefined();
 });
 
+it('names the owner’s tools a script can call before a search loads them', async () => {
+  const todos = schemaTool('todos', 'Keep todos.', { deferred: true });
+  const council = schemaTool('council', 'Ask a council.', { deferred: true });
+
+  expect(await render(['read', 'codemode'], [READ, todos, council])).toContain(
+    'Scripts can call todos without a tool_search first.',
+  );
+  expect(await render(['read', 'codemode'], [READ, council])).not.toContain(
+    'without a tool_search',
+  );
+});
+
 it('lists the tools scripts can call only where the conversation is offered codemode', async () => {
   const listing = codemodeListing(
     defineExtension({
