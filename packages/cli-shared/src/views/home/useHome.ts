@@ -5,6 +5,7 @@ import { usePane } from '@visor/cli-shared/app/pane';
 import type { View } from '@visor/cli-shared/app/view';
 import { runSelectMenuAction } from '@visor/cli-shared/components/select-menu-logic';
 import { useToast } from '@visor/cli-shared/components/Toast';
+import { WORKTREES_KEY } from '@visor/cli-shared/features/worktrees/queries';
 import { useMenuNavigation } from '@visor/cli-shared/hooks/useMenuNavigation';
 import { useViewKeyboard } from '@visor/cli-shared/hooks/useViewKeyboard';
 import { useListKeys } from '@visor/cli-shared/navigation/list-keys';
@@ -85,6 +86,7 @@ export const useHome = ({ onNavigate, onBack, initialRestore }: UseHomeOptions) 
     if (event.name === 'r') {
       toast('Refreshing...', 'info');
       void client.invalidateQueries({ queryKey: HOME_KEY });
+      void client.invalidateQueries({ queryKey: WORKTREES_KEY });
       void usage.refresh();
 
       return;

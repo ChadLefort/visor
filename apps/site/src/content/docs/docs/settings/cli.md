@@ -38,6 +38,7 @@ Running `visor` with no arguments opens Home beside a section rail: Home, Chat, 
 - **Home.** Shows pull requests and review requests needing attention, active worktrees with ports, and each provider's fullest usage window. Each panel loads independently.
 - **Chat.** Starts a chat in this project or opens one that's already going. See [Chat](#chat).
 - **GitHub.** Lists the pull requests waiting for your review, your own, and recent Actions runs, with the selected one beside the list. See [GitHub](#github).
+- **Worktrees.** Lists this repository's worktrees with what runs in each. See [Worktrees](#worktrees).
 - **Navigation.** `j` and `k` move on the rail, section letters jump directly, `Enter`, `l`, `Tab` or `Ctrl-L` enter the pane, and `Ctrl-H` or `Tab` return. Backing out of a section's root view returns to the rail.
 - **Shortcuts.** Press `Space` or `?` for leader keys, `q` on the rail to quit, or `Ctrl-C` anywhere.
 - **Compact layout.** Terminals narrower than 80 columns or shorter than 20 rows collapse the rail into a menu. Direct subcommands like `visor usage` open standalone without the rail.
@@ -51,6 +52,17 @@ The GitHub section uses the `gh` CLI, so sign in there first. It shows the repos
 - **Moving around.** `j` and `k` move through the list, and the pull request or run beside it follows. `Enter` or `l` moves into it and `h` goes back. `Ctrl-E` hides the list. In a window under 100 columns, the list and the pull request take turns. You can also click anything.
 - **Reading a pull request.** Overview has the description, checks and comments. `Tab` switches to Changes, which lists the files. `Enter` folds a file or a check open and closed. A check opens on the last lines of its log up to the error, and `v` shows the whole log.
 - **Acting on it.** `a` approves someone else's pull request. `m` merges yours once it's ready, the way the repository merges by default. Both ask first. `c` starts a chat with the pull request linked, `f` starts one to fix its failing checks, and `o` opens it in your browser.
+
+## Worktrees
+
+The Worktrees section lists the worktrees of the repository in `visor config`, or of the folder you're in. The ones with services running come first.
+
+- **What each one shows.** `Enter` unfolds a worktree: where it runs, how many files aren't committed, its path, its services, its pull request and its ticket. A service unfolds to the end of its log, and `o` opens it in your browser.
+- **Services.** `s` starts or stops them. On one service's row it starts or stops only that one. A worktree that hasn't run yet asks whether it should run on this computer or in a [dev container](/docs/using/dev-containers/). `R` restarts a dev container's services.
+- **New worktree.** `n` makes one. Type a name for a new branch, or pick a branch you have. A slow start or install keeps going when you leave the page.
+- **Removing one.** `x` asks first and says how many files would be lost. It stops the worktree's services and removes its container, then the worktree. The branch goes too only if you choose that, and Git keeps one that isn't merged. A dev container can also go alone.
+- **From a worktree.** `c` starts a chat in it and `t` opens a shell there.
+- **Local addresses.** The last row turns the proxy behind the `.localhost` names on and off, and lists names nothing uses any more, which `x` removes.
 
 ## Chat
 
@@ -154,20 +166,20 @@ Leaving doesn't stop anything. Your chats keep running in Visor, and `visor chat
 
 Run `visor --help` or `visor <command> --help` for full options.
 
-| Command                                                      | What it does                                                  |
-| ------------------------------------------------------------ | ------------------------------------------------------------- |
-| `wt create [local\|origin] <ref> [name]`, `wt remove [name]` | Create or remove worktrees, by argument or in the terminal UI |
-| `chat [message]`                                             | Start a chat here, or go on with the last one (`--continue`)  |
-| `gh [pr]`                                                    | Open GitHub, or a pull request by number                      |
-| `usage`                                                      | Show AI provider usage                                        |
-| `upgrade`                                                    | Upgrade a package                                             |
-| `status`                                                     | Show dev servers, setup files, env files and tool checks      |
-| `ports [range]`, `kill [port\|all]`                          | List dev servers and their ports, or stop them                |
-| `fresh`                                                      | Remove `node_modules` and build output, then reinstall        |
-| `proxy [status\|start\|stop]`                                | Open the `.localhost` proxy view, or check, start or stop it  |
-| `timeline`, `config`, `completions`                          | Command history, edit the config file, shell completions      |
-| `licenses`                                                   | Print the licenses of the third-party code visor carries      |
-| `mcp connect`, `mcp token`, `mcp status`                     | Let other agents use Visor's tools over MCP                   |
+| Command                                                      | What it does                                                            |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| `wt create [local\|origin] <ref> [name]`, `wt remove [name]` | Create or remove worktrees, by argument or in the terminal UI           |
+| `chat [message]`                                             | Start a chat here, or go on with the last one (`--continue`)            |
+| `gh [pr]`                                                    | Open GitHub, or a pull request by number                                |
+| `usage`                                                      | Show AI provider usage                                                  |
+| `upgrade`                                                    | Upgrade a package                                                       |
+| `status`                                                     | Show dev servers, setup files, env files and tool checks                |
+| `ports [range]`, `kill [port\|all]`                          | List dev servers and their ports, or stop them                          |
+| `fresh`                                                      | Remove `node_modules` and build output, then reinstall                  |
+| `proxy [status\|start\|stop]`                                | Open Local addresses under Worktrees, or check, start or stop the proxy |
+| `timeline`, `config`, `completions`                          | Command history, edit the config file, shell completions                |
+| `licenses`                                                   | Print the licenses of the third-party code visor carries                |
+| `mcp connect`, `mcp token`, `mcp status`                     | Let other agents use Visor's tools over MCP                             |
 
 `visor gh` targets the current repository or lets you pick one. New worktrees default to `<repo>.worktrees` beside the repo unless overridden via `worktree` in `visor config`.
 

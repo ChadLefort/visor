@@ -10,10 +10,10 @@ import { mix } from '@visor/cli-shared/theme/blend';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { scrollbar } from '@visor/cli-shared/theme/scrollbar';
 import type { RefObject } from 'react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { usePagePane } from './page-pane';
-import { isStop, shownRows } from './rows';
+import { isStop, opens, shownRows } from './rows';
 import type { PageRow, ShownRow } from './rows';
 import { usePage, usePageStore, usePaneKeys } from './store';
 
@@ -83,11 +83,6 @@ const useRowKeys = (options: RowKeysOptions) => {
   const { name, box, stops, lit, enter, extra = [], acts = [], onRun } = options;
   const { pick } = usePageStore().getState();
 
-  const light = (id: string) => {
-    pick(name, id);
-    box.current?.scrollChildIntoView(targetId(id));
-  };
-
   const step = (by: 1 | -1) => {
     if (!box.current) return;
 
@@ -108,14 +103,14 @@ const useRowKeys = (options: RowKeysOptions) => {
     g: () => {
       const first = stops[0];
 
-      if (first) light(first.row.id);
+      if (first) pick(name, first.row.id);
 
       scrolls.g?.();
     },
     G: () => {
       const last = stops.at(-1);
 
-      if (last) light(last.row.id);
+      if (last) pick(name, last.row.id);
 
       scrolls.G?.();
     },
@@ -131,7 +126,9 @@ const useRowKeys = (options: RowKeysOptions) => {
 
   const here: PaneMove[] = [
     ...(stops.length ? [STEPS] : []),
-    ...(lit ? [{ key: 'enter', label: enter ?? runLabel(lit), run: () => onRun(lit) }] : []),
+    ...(lit && opens(lit)
+      ? [{ key: 'enter', label: enter ?? runLabel(lit), run: () => onRun(lit) }]
+      : []),
     ...extra,
     ...(lit?.moves ?? []),
   ];
@@ -146,15 +143,16 @@ const useRowKeys = (options: RowKeysOptions) => {
 };
 
 type RowListProps = Pick<RowKeysOptions, 'name' | 'enter' | 'extra' | 'acts'> & {
+  start?: string;
   rows: readonly PageRow[];
 };
 
-export const RowList = ({ name, rows, enter, extra, acts }: RowListProps) => {
+export const RowList = ({ name, start, rows, enter, extra, acts }: RowListProps) => {
   const hex = useHex();
   const box = useRef<ScrollBoxRenderable>(null);
   const { focus, pick, fold } = usePageStore().getState();
   const folds = usePage((state) => state.folds);
-  const picked = usePage((state) => state.picks[name]);
+  const picked = usePage((state) => state.picks[name]) ?? start;
   const { pane, focused } = usePagePane();
   const railAway = usePaneFocused();
   const popup = usePopupOpen();
@@ -163,6 +161,7 @@ export const RowList = ({ name, rows, enter, extra, acts }: RowListProps) => {
   const shown = shownRows(rows, (id) => folds[foldId(id)]);
   const stops = shown.filter(isStop);
   const lit = stops.find(({ row }) => row.id === picked) ?? stops[0];
+  const litId = lit && targetId(lit.row.id);
 
   const run = ({ row, folds: canFold, open }: ShownRow) => {
     if (canFold) fold(foldId(row.id), !open);
@@ -170,6 +169,10 @@ export const RowList = ({ name, rows, enter, extra, acts }: RowListProps) => {
   };
 
   useRowKeys({ name, box, stops, lit, enter, extra, acts, onRun: run });
+
+  useEffect(() => {
+    if (litId) box.current?.scrollChildIntoView(litId);
+  }, [litId]);
 
   return (
     <scrollbox

@@ -1,4 +1,5 @@
 export type ChatAbout = {
+  place?: { path: string; label: string };
   pull?: string;
   ticket?: { key: string; summary?: string };
   text?: string;
@@ -13,10 +14,7 @@ export interface ViewParams {
   'section-menu': { section: string };
   'kill-processes': object;
   'port-usage': object;
-  'worktree-create': { autoStartProfile?: string };
-  'worktree-remove': object;
-  'dev-container': object;
-  proxy: object;
+  worktrees: { at?: string; create?: { autoStartProfile?: string } };
   'fresh-start': object;
   'ai-usage': object;
   'package-upgrade': object;

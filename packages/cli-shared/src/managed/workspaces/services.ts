@@ -299,6 +299,9 @@ const allocate = async (
 
 const logTail = async (path: string) => (await readFile(path, 'utf8').catch(() => '')).slice(-2000);
 
+export const serviceLog = async (workspace: string, service: string) =>
+  logTail((await workspaceFiles(workspace)).serviceLog(service));
+
 const statusOf = async (system: ServiceSystem, files: WorkspaceFiles) => {
   const state = await readState(files);
   const phones = state?.phone ?? [];

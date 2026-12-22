@@ -3,14 +3,18 @@ import { withLink } from '@visor/shared/chats/chat-place';
 import { parsePullUrl } from '@visor/shared/github/github';
 
 import { joinDrafts } from '../drafts/drafts';
-import { linksOf } from '../drafts/setup';
+import { linksOf, movedTo } from '../drafts/setup';
 import { draftKeyOf } from '../screen/store';
 import type { ChatStore } from '../screen/store';
 
-export const startAbout = (store: ChatStore, { pull, ticket, text }: ChatAbout) => {
+export const startAbout = (store: ChatStore, { place, pull, ticket, text }: ChatAbout) => {
   const { newChat, changeSetup, draft } = store.getState();
 
   newChat();
+
+  if (place) {
+    changeSetup((setup) => movedTo(setup, { place: { kind: 'chosen', ...place } }));
+  }
 
   if (pull) {
     const number = Number(parsePullUrl(pull)?.number);

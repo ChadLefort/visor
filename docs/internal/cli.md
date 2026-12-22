@@ -50,7 +50,12 @@ bun run cli:install
 
 ## Worktrees and dev containers
 
-See the [CLI docs page](https://visor.chadlefort.com/docs/settings/cli/) for `visor wt` and the TUI. **Worktrees > Dev containers** launches a worktree in a [dev container](https://visor.chadlefort.com/docs/using/dev-containers/) via `visor managed`, skipping `wt create`'s host install and checkout hooks. Repos without `.devcontainer/devcontainer.json` or `.devcontainer.json` prompt to use a generic Node 24 container; worktrees that run on the host or in a VM can't convert to containers. **Worktrees > .localhost proxy** (bare `visor proxy`) shows the shared proxy and each worktree's name and services, and what serves each: managed services, or a terminal run whose route file names its process. It maps route files to worktrees by `readRouting(worktree).key`, offers to remove files nothing serves, and starts or stops stacks, or one service of a host worktree, through the same managed commands as Dev containers. `wt create` names the worktree (`saveRouting`), and a CLI's dev servers serve its names while they run through `withRoutes`.
+See the [CLI docs page](https://visor.chadlefort.com/docs/settings/cli/) for `visor wt` and the Worktrees page, where a worktree can run on the host or in a [dev container](https://visor.chadlefort.com/docs/using/dev-containers/).
+
+- **What the page reads.** `features/worktrees/overview.ts` joins the repository's worktrees, their services and the proxy's route files. It maps route files to worktrees by `readRouting(worktree).key`, and lists the ones nothing serves so the page can offer to remove them. A service is served by managed services, or by a terminal run whose route file names its process.
+- **What it runs.** `features/worktrees/runs.ts` starts, stops and removes through `visor managed`. A new worktree in a container skips `wt create`'s host install and checkout hooks. Repositories without `.devcontainer/devcontainer.json` or `.devcontainer.json` get a generic Node 24 container, and the page says so first. Worktrees that already run on the host or in a VM can't convert to containers.
+- **Slow work.** Each start, stop, creation or removal is a mutation (`views/worktrees/useRuns.ts`), so it goes on when you leave the page and its result is there when you come back.
+- **Names.** `wt create` names the worktree (`saveRouting`), and a CLI's dev servers serve its names while they run through `withRoutes`.
 
 ## Chat
 
@@ -112,7 +117,7 @@ See the [CLI docs page](https://visor.chadlefort.com/docs/settings/cli/) for `vi
 
 ## Pages
 
-A section other than chat is a `Page` (`packages/cli-shared/src/page`). GitHub is the first one built this way.
+A section other than chat is a `Page` (`packages/cli-shared/src/page`). GitHub and Worktrees are built this way.
 
 - **Layout.** `Page.tsx` draws one item, or a list with the picked item beside it. A list is for a page that would otherwise need a menu before each screen. Below 100 columns the list and the item take turns. `Ctrl-E` hides the list.
 - **Rows.** Lists and items both draw `PageRow`s (`rows.ts`) through `RowList.tsx`. A row with `inside` or `rows` folds, one with `run` opens something, and one with neither is only text the cursor skips.

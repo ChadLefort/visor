@@ -91,7 +91,7 @@ const removeWorktreeCommand = <Config extends CliConfig>(context: CommandContext
     meta: { description: 'Remove a worktree (opens the TUI without a name)' },
     args: { name: { type: 'positional', required: false, description: 'Worktree name' } },
     async run({ args }) {
-      if (!args.name) return context.openView({ name: 'worktree-remove' });
+      if (!args.name) return context.openView({ name: 'worktrees' });
 
       const { repo, worktreesRoot } = getWorktreePaths(context.config());
 
@@ -147,7 +147,7 @@ const worktreeCommands = <Config extends CliConfig>(context: CommandContext<Conf
         );
 
         if (positionals.length === 0) {
-          return context.openView({ name: 'worktree-create', autoStartProfile: profile });
+          return context.openView({ name: 'worktrees', create: { autoStartProfile: profile } });
         }
 
         return exitWith(await createWorktree(context, positionals, profile));

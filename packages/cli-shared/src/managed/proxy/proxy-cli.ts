@@ -45,7 +45,7 @@ export const proxyCommand = <Config extends CliConfig>(context: CommandContext<C
     meta: {
       description: 'Open the .localhost proxy view, or start, stop or check the shared proxy',
     },
-    run: () => context.openView({ name: 'proxy' }),
+    run: () => context.openView({ name: 'worktrees', at: 'addresses' }),
     subCommands: {
       status: defineCommand({
         meta: { description: 'Show whether the proxy runs, its dashboard and the hosts it routes' },

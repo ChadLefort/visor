@@ -10,7 +10,6 @@ import { RowList } from './RowList';
 import type { PageRow } from './rows';
 import { usePage, usePageStore } from './store';
 
-const TEXT_WIDTH = 100;
 const NBSP = '\u00A0';
 
 export type Fact = { text: string; color?: string };
@@ -113,7 +112,7 @@ export const ItemPane = (props: ItemPaneProps) => {
   useEffect(() => claimTab(), []);
 
   return (
-    <box flexDirection="column" flexGrow={1} flexShrink={1} maxWidth={TEXT_WIDTH}>
+    <box flexDirection="column" flexGrow={1} flexShrink={1}>
       <box flexDirection="column" flexShrink={0} paddingX={1}>
         <Line fg={hex.text} attributes={TextAttributes.BOLD}>
           {title}

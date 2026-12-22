@@ -4,19 +4,16 @@ import { errorMessage } from '@visor/cli-shared/error-message';
 import {
   listDevWorktrees,
   runningServices,
-  startContainer,
 } from '@visor/cli-shared/features/dev-containers/dev-containers';
 import type { DevWorktree } from '@visor/cli-shared/features/dev-containers/dev-containers';
 import type { ManagedClient } from '@visor/cli-shared/managed/client';
 import { findGitDir } from '@visor/cli-shared/managed/git-dir';
 import {
-  ensureProxy,
   proxyStatus,
   readRouteFiles,
   readRouting,
   removeRouteFiles,
   serviceOrigin,
-  stopProxy,
 } from '@visor/cli-shared/managed/proxy/proxy';
 import type { Routing } from '@visor/cli-shared/managed/proxy/proxy';
 import {
@@ -168,9 +165,17 @@ const mainCheckout = async (repo: string): Promise<DevWorktree> => {
   return { name: basename(repo), path: repo, branch: branch.stdout.trim() || '(detached)', mode };
 };
 
-export const loadProxy = async (managed: ManagedClient, repo: string, worktreesRoot: string) => {
-  const [status, all, worktrees, elsewhere, catalog, hosts] = await Promise.all([
-    proxyStatus(managed.docker.run),
+export const loadWorktrees = async (
+  managed: ManagedClient,
+  repo: string,
+  worktreesRoot: string,
+) => {
+  const [state, all, worktrees, elsewhere, catalog, hosts] = await Promise.all([
+    managed.docker
+      .ready()
+      .then(async (ready) =>
+        ready ? (await proxyStatus(managed.docker.run)).state : ('no-docker' as const),
+      ),
     readRouteFiles(),
     Promise.all([mainCheckout(repo), listDevWorktrees(managed, repo, worktreesRoot)]).then(
       ([main, linked]) => [main, ...linked],
@@ -202,8 +207,8 @@ export const loadProxy = async (managed: ManagedClient, repo: string, worktreesR
   );
 
   return {
-    state: status.state,
-    dashboard: status.dashboard,
+    proxy: state,
+    catalog,
     worktrees: loaded.map(({ worktree }) => worktree),
     others: await groupStale(
       unclaimed.filter((_, index) => live[index]),
@@ -213,7 +218,7 @@ export const loadProxy = async (managed: ManagedClient, repo: string, worktreesR
   };
 };
 
-export type ProxyOverview = Awaited<ReturnType<typeof loadProxy>>;
+export type WorktreesOverview = Awaited<ReturnType<typeof loadWorktrees>>;
 
 export const staleLabel = ({ reason, workspace, key }: StaleRoutes) =>
   reason === 'unknown'
@@ -228,29 +233,9 @@ export const removeStale = async (
   worktreesRoot: string,
   shown: StaleRoutes,
 ) => {
-  const current = (await loadProxy(managed, repo, worktreesRoot)).stale.find(
+  const current = (await loadWorktrees(managed, repo, worktreesRoot)).stale.find(
     ({ key }) => key === shown.key,
   );
 
   await removeRouteFiles(current?.files.filter((name) => shown.files.includes(name)) ?? []);
-};
-
-export const restartProxy = async (managed: ManagedClient) => {
-  await stopProxy(managed.docker.run);
-  await ensureProxy(managed.docker.run);
-};
-
-export const startWorktree = async (
-  managed: ManagedClient,
-  repo: string,
-  worktree: DevWorktree,
-  services: string[],
-) => {
-  if (worktree.mode === 'container') {
-    await startContainer(managed, { repo, worktree, services }, () => {});
-
-    return;
-  }
-
-  await managed.start({ workspace: worktree.path, services });
 };

@@ -15,6 +15,7 @@ import { usePage, usePageStore } from './store';
 const LIST_WIDTH = 40;
 const RULE = 3;
 const BESIDE_FROM = 100;
+const TEXT_WIDTH = 100;
 
 const BACK = new Set(['h', 'left', 'escape', 'q']);
 const FORWARD = new Set(['l', 'right']);
@@ -81,7 +82,7 @@ export const Page = ({ onBack, list, children }: PageProps) => {
   const hasList = list !== undefined;
   const layout = usePageLayout(hasList);
   const listWidth = layout.beside ? LIST_WIDTH : width;
-  const itemWidth = layout.list ? width - LIST_WIDTH - RULE : width;
+  const itemWidth = Math.min(TEXT_WIDTH, layout.list ? width - LIST_WIDTH - RULE : width);
   const { beside, focused } = layout;
 
   usePageKeys({ layout, hasList, onBack });
@@ -104,7 +105,11 @@ export const Page = ({ onBack, list, children }: PageProps) => {
             {...(layout.list && { border: ['left'], borderColor: hex.border, paddingLeft: 1 })}
           >
             <PagePaneProvider value={{ pane: 'item', focused: focused === 'item', beside }}>
-              <PaneProvider value={{ width: itemWidth, height }}>{children}</PaneProvider>
+              <PaneProvider value={{ width: itemWidth, height }}>
+                <box flexDirection="column" flexGrow={1} flexShrink={1} maxWidth={TEXT_WIDTH}>
+                  {children}
+                </box>
+              </PaneProvider>
             </PagePaneProvider>
           </box>
         )}

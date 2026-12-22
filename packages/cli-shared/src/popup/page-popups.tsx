@@ -1,6 +1,6 @@
 import { useKeyboard } from '@opentui/react';
 import type { KeyHandler } from '@visor/cli-shared/navigation/key-name';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { create } from 'zustand';
 
@@ -19,6 +19,8 @@ export const usePopupOpen = () => usePopupStore((state) => state.popup !== undef
 export const PagePopups = () => {
   const popup = usePopupStore((state) => state.popup);
   const heard = useRef<KeyHandler>(undefined);
+
+  useEffect(() => closePopup, []);
 
   useKeyboard((event) => {
     if (event.eventType === 'release' || !isPopupOpen()) return;

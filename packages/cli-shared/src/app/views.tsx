@@ -2,7 +2,6 @@ import { Page } from '@visor/cli-shared/page/Page';
 import { providerColors } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { AiUsage } from '@visor/cli-shared/views/ai-usage/AiUsage';
-import { DevContainers } from '@visor/cli-shared/views/dev-containers/DevContainers';
 import { FreshStart } from '@visor/cli-shared/views/env-tools/FreshStart';
 import { KillProcesses } from '@visor/cli-shared/views/env-tools/KillProcesses';
 import { PortUsage } from '@visor/cli-shared/views/env-tools/PortUsage';
@@ -10,10 +9,8 @@ import { GithubLogViewer } from '@visor/cli-shared/views/github/GithubLogViewer'
 import { GithubPage } from '@visor/cli-shared/views/github/GithubPage';
 import { PullPane } from '@visor/cli-shared/views/github/pull/PullPane';
 import { PackageUpgrade } from '@visor/cli-shared/views/packages/upgrade/PackageUpgrade';
-import { Proxy } from '@visor/cli-shared/views/proxy/Proxy';
 import { ThemePicker } from '@visor/cli-shared/views/theme/ThemePicker';
-import { WorktreeCreate } from '@visor/cli-shared/views/worktrees/create/WorktreeCreate';
-import { WorktreeRemove } from '@visor/cli-shared/views/worktrees/remove/WorktreeRemove';
+import { WorktreesPage } from '@visor/cli-shared/views/worktrees/WorktreesPage';
 
 import { ChatView } from '../chat/app/ChatView';
 import { ChatMenu } from '../chat/menu/ChatMenu';
@@ -21,7 +18,6 @@ import { Home } from '../views/home/Home';
 import type { ViewTable } from './definition';
 
 const github = { icon: icons.github, iconColor: 'secondary' } as const;
-const worktree = { icon: icons.worktree, iconColor: 'purple' } as const;
 
 export const sharedViews: ViewTable = {
   'main-menu': {
@@ -77,31 +73,11 @@ export const sharedViews: ViewTable = {
     ),
     section: 'github',
   },
-  'worktree-create': {
+  worktrees: {
     render: (view, context) => (
-      <WorktreeCreate onBack={context.back} autoStartProfile={view.autoStartProfile} />
+      <WorktreesPage at={view.at} create={view.create} onBack={context.back} />
     ),
-    section: 'worktrees',
-    entry: { label: 'Create worktree', ...worktree },
-    leader: { keys: ['wc'], label: 'Create', ...worktree },
-  },
-  'worktree-remove': {
-    render: (_view, context) => <WorktreeRemove onBack={context.back} />,
-    section: 'worktrees',
-    entry: { label: 'Remove worktree', ...worktree },
-    leader: { keys: ['wr'], label: 'Remove', ...worktree },
-  },
-  'dev-container': {
-    render: (_view, context) => <DevContainers onBack={context.back} onNavigate={context.push} />,
-    section: 'worktrees',
-    entry: { label: 'Dev containers', icon: icons.docker, iconColor: 'info' },
-    leader: { keys: ['wd'], label: 'Dev containers', icon: icons.docker, iconColor: 'info' },
-  },
-  proxy: {
-    render: (_view, context) => <Proxy onBack={context.back} />,
-    section: 'worktrees',
-    entry: { label: '.localhost proxy', icon: icons.globe, iconColor: 'blue' },
-    leader: { keys: ['wp'], label: 'Proxy', icon: icons.globe, iconColor: 'blue' },
+    leader: { keys: ['w'], label: 'Worktrees', icon: icons.worktree, iconColor: 'purple' },
   },
   'ai-usage': {
     render: (_view, context) => <AiUsage onBack={context.back} />,

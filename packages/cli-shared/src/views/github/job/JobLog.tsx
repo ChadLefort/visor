@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useGithubQueries } from '@visor/cli-shared/features/github/queries';
+import { Output } from '@visor/cli-shared/page/Output';
 import { Says } from '@visor/cli-shared/page/Says';
-import { useHex } from '@visor/cli-shared/theme/colors';
 
 import { GithubLogLines } from '../GithubLogContent';
 import { githubLogLines, logExcerpt } from '../log-viewer/logic';
@@ -20,12 +20,8 @@ const Lines = ({ repo, job }: JobLogProps) => {
   return lines.length ? <GithubLogLines lines={lines} /> : <Says text="The log is empty." />;
 };
 
-export const JobLog = (job: JobLogProps) => {
-  const hex = useHex();
-
-  return (
-    <box flexDirection="column" paddingX={1} backgroundColor={hex.inputBg}>
-      <Lines {...job} />
-    </box>
-  );
-};
+export const JobLog = (job: JobLogProps) => (
+  <Output>
+    <Lines {...job} />
+  </Output>
+);

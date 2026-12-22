@@ -19,8 +19,6 @@ export type DevWorktree = Worktree & {
   error?: string;
 };
 
-export type Stage = 'branch' | 'prepare' | 'start' | 'stop' | 'remove';
-
 export const listDevWorktrees = async (
   managed: ManagedClient,
   repo: string,
@@ -47,24 +45,15 @@ export const hasDevcontainerConfig = async (path: string) => {
   return false;
 };
 
-export type Started = { status: ManagedResult<'status'>; notes: string[] };
-
-const started = (result: ManagedResult<'start'>): Started => ({
-  status: { running: true, services: result.services, container: result.container, phone: [] },
-  notes: result.notes ?? [],
-});
-
 type StartTarget = { repo: string; worktree: DevWorktree; services: string[] };
 
 export const startContainer = async (
   managed: ManagedClient,
   { repo, worktree, services }: StartTarget,
-  onStage: (stage: Stage) => void,
 ) => {
   let workspace = worktree.path;
 
   if (worktree.mode !== 'container') {
-    onStage('prepare');
     workspace = (
       await managed.prepare({
         sourceRepo: repo,
@@ -76,9 +65,7 @@ export const startContainer = async (
     ).workspace;
   }
 
-  onStage('start');
-
-  return started(await managed.start({ workspace, services, mode: 'container' }));
+  return managed.start({ workspace, services, mode: 'container' });
 };
 
 /** Containers have no managed restart, so this stops the stack and starts the same services again. */
@@ -86,13 +73,10 @@ export const restartContainer = async (
   managed: ManagedClient,
   workspace: string,
   services: string[],
-  onStage: (stage: Stage) => void,
 ) => {
-  onStage('stop');
   await managed.stop(workspace);
-  onStage('start');
 
-  return started(await managed.start({ workspace, services, mode: 'container' }));
+  return managed.start({ workspace, services, mode: 'container' });
 };
 
 export const runningServices = (status: ManagedResult<'status'> | undefined) => [

@@ -19,6 +19,11 @@ export const useGithubQueries = () => {
       itemQuery({ key: [...githubKey(repo), 'reviews'], read: () => github.reviews(repo) }),
     runs: (repo: string) =>
       itemQuery({ key: [...githubKey(repo), 'runs'], read: () => github.runs(repo) }),
+    branchPulls: (repo: string, branches: readonly string[]) =>
+      itemQuery({
+        key: [...githubKey(repo), 'branch-pulls', branches],
+        read: () => github.branchPulls(repo, branches),
+      }),
     pull: (repo: string, number: number, passing: boolean) =>
       itemQuery({
         key: [...githubKey(repo), 'pull', number],

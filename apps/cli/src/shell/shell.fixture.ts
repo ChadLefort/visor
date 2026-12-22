@@ -61,7 +61,7 @@ const usage: ProviderResult[] = [
 ];
 
 export const seedHome = (client: QueryClient) => {
-  for (const key of [['home'], ['ai-usage']]) {
+  for (const key of [['home'], ['worktrees', 'running'], ['ai-usage']]) {
     client.setQueryDefaults(key, { enabled: false, staleTime: Infinity });
   }
 
@@ -89,7 +89,7 @@ export const seedHome = (client: QueryClient) => {
     ],
   });
   client.setQueryData(
-    ['home', 'worktrees'],
+    ['worktrees', 'running'],
     [
       {
         workspace: '/Users/owner/development/visor.worktrees/rail-and-pane',

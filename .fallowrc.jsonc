@@ -1,8 +1,6 @@
 {
   "entry": [
     "apps/cli/src/index.ts",
-    // Only visors built outside this repository import it.
-    "packages/cli-shared/src/views/worktrees/step-actions.ts",
     "apps/browser-extension/build.ts",
     "packages/brand/tooling/build.ts",
     "packages/brand/tooling/check.ts",
@@ -43,7 +41,6 @@
     // Tests run these in a Bun process of their own, by path.
     "apps/app/desktop/backend-smoke.fixture.ts",
     "apps/app/src/build/bench/cli.fixture.ts",
-    "apps/cli/src/containers/containers-driver.fixture.tsx",
     "apps/cli/src/shell/shell-driver.fixture.tsx",
     "packages/antigravity/src/fake-agent.fixture.ts",
     "packages/cli-shared/src/cli/visor.fixture.ts",
@@ -104,20 +101,8 @@
       "exports": ["readState", "statePath", "writeState"],
     },
     { "file": "packages/cli-shared/src/cli/visor.ts", "exports": ["runVisor", "visorCommand"] },
-    {
-      "file": "packages/cli-shared/src/components/AsyncMarkdownCommentsView.tsx",
-      "exports": ["AsyncMarkdownCommentsView"],
-    },
-    {
-      "file": "packages/cli-shared/src/components/AsyncResultView.tsx",
-      "exports": ["AsyncResultView"],
-    },
     { "file": "packages/cli-shared/src/components/Confirm.tsx", "exports": ["Confirm"] },
     { "file": "packages/cli-shared/src/components/ErrorMessage.tsx", "exports": ["ErrorMessage"] },
-    {
-      "file": "packages/cli-shared/src/components/FocusableCard.tsx",
-      "exports": ["FocusableCard"],
-    },
     { "file": "packages/cli-shared/src/components/FuzzySelect.tsx", "exports": ["FuzzySelect"] },
     { "file": "packages/cli-shared/src/components/Header.tsx", "exports": ["Header"] },
     { "file": "packages/cli-shared/src/components/KeyHint.tsx", "exports": ["KeyHint"] },
@@ -257,17 +242,7 @@
     },
     {
       "file": "packages/cli-shared/src/views/github/log-viewer/logic.ts",
-      "exports": ["useGithubLogLines"],
-    },
-    { "file": "packages/cli-shared/src/views/worktrees/LoadRefs.tsx", "exports": ["LoadRefs"] },
-    { "file": "packages/cli-shared/src/views/worktrees/NameInput.tsx", "exports": ["NameInput"] },
-    {
-      "file": "packages/cli-shared/src/views/worktrees/step-actions.ts",
-      "exports": [
-        "createErrorStepHandler",
-        "createLoadedRefsStepHandler",
-        "createScopeStepHandler",
-      ],
+      "exports": ["githubLogLines"],
     },
     {
       "file": "packages/shared/src/cli/deploy.ts",

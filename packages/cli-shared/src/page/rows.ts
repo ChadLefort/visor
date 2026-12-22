@@ -31,7 +31,8 @@ export const shownRows = (
   depth = 0,
 ): ShownRow[] =>
   rows.flatMap((row) => {
-    const moves = [...(row.moves ?? []), ...above];
+    const own = row.moves ?? [];
+    const moves = [...own, ...above.filter(({ key }) => !own.some((move) => move.key === key))];
     const canFold = row.inside !== undefined || row.rows !== undefined;
     const open = canFold && (folded(row.id) ?? row.opened ?? false);
 
@@ -41,4 +42,6 @@ export const shownRows = (
     ];
   });
 
-export const isStop = ({ row, folds }: ShownRow) => folds || row.run !== undefined;
+export const opens = ({ row, folds }: ShownRow) => folds || row.run !== undefined;
+
+export const isStop = (shown: ShownRow) => opens(shown) || shown.row.moves !== undefined;

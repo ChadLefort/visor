@@ -39,7 +39,8 @@ export const sharedSections = {
     icon: icons.worktree,
     iconColor: 'purple',
     key: 'w',
-    hint: 'Create, remove, dev containers, proxy',
+    hint: 'What runs where, and new ones',
+    view: { name: 'worktrees' },
   },
   usage: {
     id: 'usage',

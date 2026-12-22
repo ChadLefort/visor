@@ -92,15 +92,12 @@ describe('startContainer', () => {
       },
     });
 
-    const stages: string[] = [];
+    const started = await startContainer(managed, {
+      repo: '/repo',
+      worktree: worktree('new'),
+      services: ['astro-site'],
+    });
 
-    const started = await startContainer(
-      managed,
-      { repo: '/repo', worktree: worktree('new'), services: ['astro-site'] },
-      (stage) => stages.push(stage),
-    );
-
-    expect(stages).toEqual(['prepare', 'start']);
     expect(calls).toEqual([
       [
         'prepare',
@@ -115,18 +112,14 @@ describe('startContainer', () => {
       ],
       ['start', { workspace: '/w/PROJ-7-box', services: ['astro-site'], mode: 'container' }],
     ]);
-    expect(started.status.services).toEqual(RUNNING.services);
+    expect(started.services).toEqual(RUNNING.services);
     expect(started.notes).toEqual(['Sign in as admin']);
   });
 
   it('only starts a worktree that is already a container', async () => {
     const { calls, managed } = fixture({ start: { services: [], container: RUNNING.container } });
 
-    await startContainer(
-      managed,
-      { repo: '/repo', worktree: worktree('container'), services: [] },
-      () => {},
-    );
+    await startContainer(managed, { repo: '/repo', worktree: worktree('container'), services: [] });
 
     expect(calls.map(([command]) => command)).toEqual(['start']);
   });
@@ -137,12 +130,7 @@ describe('startContainer', () => {
       start: { services: RUNNING.services },
     });
 
-    await restartContainer(
-      managed,
-      '/w/PROJ-7-box',
-      runningServices({ ...RUNNING, phone: [] }),
-      () => {},
-    );
+    await restartContainer(managed, '/w/PROJ-7-box', runningServices({ ...RUNNING, phone: [] }));
 
     expect(calls).toEqual([
       ['stop', { workspace: '/w/PROJ-7-box' }],

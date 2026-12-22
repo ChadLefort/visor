@@ -2,6 +2,7 @@ import type { RGBA } from '@opentui/core';
 import { MouseButtons } from '@opentui/core/testing';
 import type { MouseButton } from '@opentui/core/testing';
 import { testRender } from '@opentui/react/test-utils';
+import type { CliConfig } from '@visor/cli-shared/cli/config';
 import { AI_USAGE_DEFAULTS } from '@visor/cli-shared/features/ai-usage/config';
 import { noGithub } from '@visor/cli-shared/features/github/client.fixture';
 import { managedClient } from '@visor/cli-shared/managed/client';
@@ -35,18 +36,21 @@ const hexOf = (color: RGBA) =>
     .join('')}`;
 
 type ShellOptions = Pick<AppShellProps, 'definition'> &
-  Partial<Pick<AppShellProps, 'initialView' | 'chats' | 'ring' | 'github' | 'onExit'>> & {
+  Partial<
+    Pick<AppShellProps, 'initialView' | 'chats' | 'ring' | 'github' | 'managed' | 'onExit'>
+  > & {
     width?: number;
+    worktree?: CliConfig['worktree'];
   };
 
-export const openShell = async ({ width = 100, ...given }: ShellOptions) => {
+export const openShell = async ({ width = 100, worktree, ...given }: ShellOptions) => {
   let setup!: Awaited<ReturnType<typeof testRender>>;
 
   await act(async () => {
     setup = await testRender(
       <AppShell
         github={noGithub}
-        config={{ environments: [], process_matchers: [], ai_usage: AI_USAGE_DEFAULTS }}
+        config={{ environments: [], process_matchers: [], ai_usage: AI_USAGE_DEFAULTS, worktree }}
         chats={noChats}
         ring={() => {}}
         managed={offline}
@@ -80,7 +84,11 @@ export const openShell = async ({ width = 100, ...given }: ShellOptions) => {
   };
 
   const until = async <T,>(ready: (frame: string) => T | undefined | false) => {
-    for (let draw = 0; draw < DRAWS; draw += queryClient.isFetching() ? 0 : 1) {
+    for (
+      let draw = 0;
+      draw < DRAWS;
+      draw += queryClient.isFetching() || queryClient.isMutating() ? 0 : 1
+    ) {
       const found = ready(await drawn());
 
       if (found) return found;

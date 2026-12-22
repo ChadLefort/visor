@@ -1,7 +1,7 @@
 import type { GithubPull, GithubRun } from '@visor/shared/github/github';
 import { withStage, withStanding } from '@visor/shared/github/github-stage';
 
-import type { GithubPullChecks } from './api';
+import type { BranchPull, GithubPullChecks } from './api';
 import type { GithubClient } from './client';
 
 const offline = async () => ({ ok: false as const, error: 'This fixture has no GitHub.' });
@@ -12,6 +12,7 @@ export const noGithub: GithubClient = {
   mine: offline,
   reviews: offline,
   runs: offline,
+  branchPulls: offline,
   pull: offline,
   diff: offline,
   jobs: offline,
@@ -82,6 +83,7 @@ type GithubAnswers = {
   mine?: GithubPullChecks[];
   reviews?: GithubPullChecks[];
   runs?: GithubRun[];
+  branchPulls?: Record<string, BranchPull>;
   diff?: string;
   log?: string;
 };
@@ -96,6 +98,7 @@ export const githubFixture = ({ mine = [], reviews = [], runs = [], ...rest }: G
     mine: async () => ok(mine),
     reviews: async () => ok(reviews),
     runs: async () => ok(runs),
+    branchPulls: async () => ok(rest.branchPulls ?? {}),
     pull: async (number) => {
       const found = [...mine, ...reviews].find(({ pull }) => pull.number === number);
 

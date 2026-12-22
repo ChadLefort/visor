@@ -1,6 +1,6 @@
 import { useHex } from '@visor/cli-shared/theme/colors';
 
-type SaysProps = { text: string; failed?: boolean };
+export type SaysProps = { text: string; failed?: boolean };
 
 export const Says = ({ text, failed = false }: SaysProps) => {
   const hex = useHex();

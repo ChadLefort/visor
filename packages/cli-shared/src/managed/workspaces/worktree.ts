@@ -22,7 +22,7 @@ const refExists = (cwd: string, ref: string) =>
     (result) => result.exitCode === 0,
   );
 
-const defaultBranch = async (sourceRepo: string) => {
+export const defaultBranch = async (sourceRepo: string) => {
   for (const branch of ['main', 'master']) {
     if (await refExists(sourceRepo, `refs/heads/${branch}`)) return branch;
   }
