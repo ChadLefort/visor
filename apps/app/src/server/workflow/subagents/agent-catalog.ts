@@ -240,7 +240,7 @@ export const resolveAgentModel = async (
     !(await api.models.getAvailable(model.provider)).some((item) => item.id === model.modelId)
   ) {
     throw new Error(
-      `Agent ${definition.name} model ${modelReference(model.provider, model.modelId)} is unavailable.`,
+      `${definition.name}'s model ${modelReference(model.provider, model.modelId)} isn't available here. Pass \`model\` with one your instructions list, and tell the owner which you used.`,
     );
   }
 

@@ -237,7 +237,7 @@ it('parses native settings and strictly resolves configured model/thinking witho
       { ...parsed, model: { provider: 'missing', modelId: 'missing' } },
       inherited,
     ),
-  ).rejects.toThrow('unavailable');
+  ).rejects.toThrow("isn't available here");
   await expect(
     resolveAgentModel({ models }, { ...parsed, thinking: 'high' }, inherited),
   ).rejects.toThrow('does not support');

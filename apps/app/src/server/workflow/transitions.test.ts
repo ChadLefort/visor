@@ -555,7 +555,7 @@ test('work in a stage removed from the workflow is read-only and told to report 
       { stage: 'build', reason: 'x' },
       withoutCheck,
     ),
-  ).toBe("The work can't go back from check.");
+  ).toStartWith("The work can't go back from check.");
 });
 
 test('a workflow edited before the first stage reports applies to the item', () => {

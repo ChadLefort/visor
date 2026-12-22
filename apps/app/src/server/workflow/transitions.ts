@@ -579,7 +579,7 @@ export const returnStageRefusal = (
   if (!targets.includes(args.stage)) {
     return targets.length
       ? `From ${item.stage}, the work can go back to ${EITHER.format(targets)}.`
-      : `The work can't go back from ${item.stage}.`;
+      : `The work can't go back from ${item.stage}. Carry the change into this stage and the ones after it.`;
   }
 
   if (!item.workspace) return 'This item has no worktree to work in again.';

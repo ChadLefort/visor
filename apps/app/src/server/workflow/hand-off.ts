@@ -38,7 +38,8 @@ const PARAMETERS = {
     str({
       minLength: 3,
       maxLength: 300,
-      description: 'provider/model or provider/model:level, like anthropic/claude-opus-5-5:high.',
+      description:
+        'provider/model or provider/model:level, from the models your instructions list.',
     }),
   ),
 };
