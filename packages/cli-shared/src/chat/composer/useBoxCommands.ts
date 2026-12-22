@@ -20,7 +20,9 @@ export const useBoxCommands = (draftKey: string, leave: () => void): SlashComman
     run(
       () => named(path),
       () => {
-        if (path) store.getState().draft(draftKey, `/attach ${path}`);
+        const { drafts, draft } = store.getState();
+
+        if (path && !drafts[draftKey]) draft(draftKey, `/attach ${path}`);
       },
     );
 

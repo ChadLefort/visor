@@ -1,22 +1,20 @@
 import { basename } from 'node:path';
 
 import { useApp } from '@visor/cli-shared/app/context';
-import { MAX_UPLOADS, TOO_MANY_UPLOADS } from '@visor/shared/composer/uploads';
-import { IMAGE_PROBLEMS, MAX_IMAGES } from '@visor/shared/images/attachments';
 import { imageType } from '@visor/shared/images/local-images';
 
 import { removeUpload, uploadFile } from '../backend/actions';
 import type { ChatBackend } from '../backend/client';
 import { useRun } from '../conversation/useRun';
-import { joinDrafts, pastedIn } from '../screen/drafts';
+import { holdsAttachment, joinDrafts, pastedIn } from '../screen/drafts';
 import { useChatStore } from '../screen/store';
 import type { ChatStore } from '../screen/store';
-import { filesOf, imagesOf, NO_ATTACHMENTS } from './attachments';
-import type { Attachment } from './attachments';
+import { attachmentRoom, filesOf, NO_ATTACHMENTS } from './attachments';
+import type { Attachment, DraftAttachment } from './attachments';
 import { isFile, namedPaths } from './pasted-paths';
 import { readClipboard, readImage } from './read-image';
 
-type Picture = { name?: string; read: () => Promise<Uint8Array> };
+type Source = { name?: string; read: () => Promise<Attachment> };
 
 const localFile = (path: string) => {
   if (!isFile(path)) throw new Error(`There is no file at ${path}.`);
@@ -24,16 +22,14 @@ const localFile = (path: string) => {
   return Bun.file(path);
 };
 
-const pictureAt = (path: string): Picture => ({
-  name: basename(path),
-  read: async () => localFile(path).bytes(),
-});
-
-const readPicture = async ({ name, read }: Picture): Promise<Attachment> => ({
-  kind: 'image',
-  id: crypto.randomUUID(),
+const picture = (read: () => Promise<Uint8Array>, name?: string): Source => ({
   name,
-  image: await readImage(await read()),
+  read: async () => ({
+    kind: 'image',
+    id: crypto.randomUUID(),
+    name,
+    image: await readImage(await read()),
+  }),
 });
 
 const allOf = async (work: readonly Promise<unknown>[]) => {
@@ -42,51 +38,59 @@ const allOf = async (work: readonly Promise<unknown>[]) => {
   if (failed?.status === 'rejected') throw failed.reason;
 };
 
+const removeFiles = (chats: ChatBackend, dropped: readonly DraftAttachment[]) => {
+  for (const { id } of filesOf(dropped)) removeUpload(chats, id).catch(() => undefined);
+};
+
 const createAttach = (store: ChatStore, chats: ChatBackend, draftKey: string) => {
-  const attached = () => store.getState().attachments[draftKey] ?? NO_ATTACHMENTS;
+  const bring = async ({ name, read }: Source, becomes: Attachment['kind']) => {
+    const { changeAttachments, settleAttachment } = store.getState();
+    const id = crypto.randomUUID();
+    const isWanted = () => holdsAttachment(store.getState(), draftKey, id);
 
-  const pictures = async (found: readonly Picture[]) => {
-    const roomLeft = () => Math.max(MAX_IMAGES - imagesOf(attached()).length, 0);
-    const room = roomLeft();
-    const read = await Promise.all(found.slice(0, room).map(readPicture));
-    const added = read.slice(0, roomLeft());
-
-    store.getState().changeAttachments(draftKey, (current) => [...current, ...added]);
-
-    if (found.length > room) throw new Error(IMAGE_PROBLEMS.count);
-  };
-
-  const upload = async (path: string) => {
-    const { changeUploading, changeAttachments } = store.getState();
-    const waiting = { id: crypto.randomUUID(), name: basename(path) };
-
-    changeUploading(draftKey, (current) => [...current, waiting]);
+    changeAttachments(draftKey, (current) => [...current, { kind: 'waiting', becomes, id, name }]);
 
     try {
-      const saved = await uploadFile(chats, waiting.name, localFile(path));
+      const ready = await read();
 
-      changeAttachments(draftKey, (current) => [...current, { kind: 'file', ...saved }]);
-    } finally {
-      changeUploading(draftKey, (current) => current.filter(({ id }) => id !== waiting.id));
+      if (isWanted()) settleAttachment(draftKey, id, ready);
+      else removeFiles(chats, [ready]);
+    } catch (error) {
+      if (!isWanted()) return;
+
+      settleAttachment(draftKey, id);
+
+      throw error;
     }
   };
 
-  const uploads = async (paths: readonly string[]) => {
-    const waiting = store.getState().uploading[draftKey]?.length ?? 0;
-    const room = Math.max(MAX_UPLOADS - filesOf(attached()).length - waiting, 0);
+  const add = async (sources: readonly Source[], kind: Attachment['kind']) => {
+    const held = store.getState().attachments[draftKey] ?? NO_ATTACHMENTS;
+    const { left, problem } = attachmentRoom(held, kind);
 
-    await allOf(paths.slice(0, room).map(upload));
+    await allOf(sources.slice(0, Math.max(left, 0)).map((source) => bring(source, kind)));
 
-    if (paths.length > room) throw new Error(TOO_MANY_UPLOADS);
+    if (sources.length > left) throw new Error(problem);
   };
 
-  const clipboard = () => pictures([{ read: readClipboard }]);
+  const pictureAt = (path: string) => picture(async () => localFile(path).bytes(), basename(path));
+
+  const upload = (path: string): Source => {
+    const name = basename(path);
+
+    return {
+      name,
+      read: async () => ({ kind: 'file', ...(await uploadFile(chats, name, localFile(path))) }),
+    };
+  };
+
+  const clipboard = () => add([picture(readClipboard)], 'image');
 
   const paths = (chosen: readonly string[]) => {
     const images = chosen.filter((path) => imageType(path));
     const others = chosen.filter((path) => !imageType(path));
 
-    return allOf([pictures(images.map(pictureAt)), uploads(others)]);
+    return allOf([add(images.map(pictureAt), 'image'), add(others.map(upload), 'file')]);
   };
 
   return {
@@ -102,16 +106,16 @@ export const useAttachments = (draftKey: string) => {
   const run = useRun();
   const attach = createAttach(store, chats, draftKey);
 
-  const keep = (kept: (current: readonly Attachment[]) => readonly Attachment[]) => {
+  const keep = (kept: (current: readonly DraftAttachment[]) => readonly DraftAttachment[]) => {
     const { attachments, changeAttachments } = store.getState();
     const current = attachments[draftKey] ?? NO_ATTACHMENTS;
     const left = kept(current);
 
     changeAttachments(draftKey, () => left);
-
-    for (const { id } of filesOf(current.filter((each) => !left.includes(each)))) {
-      removeUpload(chats, id).catch(() => undefined);
-    }
+    removeFiles(
+      chats,
+      current.filter((each) => !left.includes(each)),
+    );
   };
 
   const attachPasted = () => {

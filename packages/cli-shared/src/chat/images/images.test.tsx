@@ -184,3 +184,30 @@ test('stops at the number of images a message holds', async () => {
   await sees('Image #6');
   await gone('Image #7');
 });
+
+test('waits for an image that is still being read before it sends', async () => {
+  const read = Promise.withResolvers<void>();
+
+  const metadata = spyOn(Bun.Image.prototype, 'metadata').mockImplementation(async () => {
+    await read.promise;
+
+    return { format: 'png', width: 1, height: 1 };
+  });
+
+  try {
+    const { paste, sees, enter, type, sentAll } = await open();
+
+    await paste(dropped('second.png'));
+    await sees('second.png');
+    await type('Look');
+    await enter();
+    await type(' here');
+    await sees('Look here');
+    read.resolve();
+    await sees('Image #1');
+    await enter();
+    expect(await sentAll('messages', 1)).toMatchObject([{ content: 'Look here', images: [PNG] }]);
+  } finally {
+    metadata.mockRestore();
+  }
+});

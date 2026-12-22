@@ -7,7 +7,6 @@ import { useRef, useState } from 'react';
 
 import { AttachmentChips } from '../images/AttachmentChips';
 import { attachmentsWith } from '../screen/drafts';
-import type { Uploading } from '../screen/drafts';
 import { useChat } from '../screen/store';
 import type { SuggestionSources } from '../suggestions/suggestions';
 import { SuggestMenu } from '../suggestions/SuggestMenu';
@@ -37,7 +36,6 @@ type ComposerProps = {
 };
 
 const NO_FILES: readonly FileMention[] = [];
-const NO_UPLOADING: readonly Uploading[] = [];
 
 const ROOMY_LINES = 3;
 
@@ -61,7 +59,6 @@ const useBoxState = (draftKey: string, blank = false) => {
   const hex = useHex();
   const text = useChat((state) => state.drafts[draftKey] ?? '');
   const attachments = useChat((state) => state.attachments[draftKey]);
-  const uploading = useChat((state) => state.uploading[draftKey]) ?? NO_UPLOADING;
   const files = useChat((state) => state.files[draftKey]) ?? NO_FILES;
   const vim = useChat((state) => state.vim);
   const writing = useChat((state) => state.mode === 'insert');
@@ -78,9 +75,10 @@ const useBoxState = (draftKey: string, blank = false) => {
     shell,
     badge,
     attachments: shown,
-    uploading,
     edge: focused ? edge : hex.border,
-    sendable: !uploading.length && (blank || text.trim() !== '' || shown.length > 0),
+    sendable:
+      shown.every(({ kind }) => kind !== 'waiting') &&
+      (blank || text.trim() !== '' || shown.length > 0),
   };
 };
 
@@ -89,7 +87,7 @@ export const Composer = (props: ComposerProps) => {
   const box = useRef<TextareaRenderable>(null);
   const [cursor, setCursor] = useState(0);
   const state = useBoxState(draftKey, blank);
-  const { text, files, writing, focused, shell, attachments, uploading, sendable } = state;
+  const { text, files, writing, focused, shell, attachments, sendable } = state;
   const draft = useChat(({ draft: change }) => change);
   const write = useChat(({ write: start }) => start);
   const onPaste = usePaste({ box, draftKey, takesFiles });
@@ -109,8 +107,8 @@ export const Composer = (props: ComposerProps) => {
         gap={tall ? 1 : 0}
         onMouseUp={press(write)}
       >
-        {attachments.length + uploading.length > 0 && (
-          <AttachmentChips {...{ draftKey, attachments, uploading }} />
+        {attachments.length > 0 && (
+          <AttachmentChips draftKey={draftKey} attachments={attachments} />
         )}
         <MessageBox
           key={draftKey}

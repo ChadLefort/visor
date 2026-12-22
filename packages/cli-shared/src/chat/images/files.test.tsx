@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
 import { withFiles } from '@visor/shared/composer/uploads';
 
 import { chatTicket, conversationFixture } from '../backend/conversation.fixture';
@@ -283,4 +284,83 @@ test('swaps a pasted path for its file by key or click, until its text changes',
   await gone('Attach file');
   await enter();
   expect(await sent('messages')).toMatchObject({ content: withFiles('Read', [NOTES, NOTES]) });
+});
+
+test('keeps what you type while a file you named fails to attach', async () => {
+  const upload = Promise.withResolvers<Response>();
+
+  const { enter, gone, sees, sent, type } = await open(
+    {},
+    { '/api/uploads': () => upload.promise },
+  );
+
+  await type(`/attach ${join(folder, 'notes.txt')}`);
+  await enter();
+  await gone('/attach');
+  await sees('notes.txt');
+  await type('Something new');
+  await sees('Something new');
+  upload.resolve(Response.json({ error: 'That file is too big.' }, { status: 413 }));
+  await sees('That file is too big.');
+  await enter();
+  expect(await sent('messages')).toMatchObject({ content: 'Something new' });
+});
+
+test('drops a file on its way when you clear the message', async () => {
+  const upload = Promise.withResolvers<typeof NOTES>();
+  const chat = await open({}, { '/api/uploads': () => upload.promise });
+  const { enter, gone, posted, press, sees, sent, type } = chat;
+
+  await attachNotes(chat);
+  await sees('Remove file');
+  await posted('/api/uploads');
+  await press('c', { ctrl: true });
+  await gone('notes.txt');
+  upload.resolve(NOTES);
+  await posted(REMOVE);
+  await type('Next');
+  await enter();
+  expect(await sent('messages')).toMatchObject({ content: 'Next' });
+});
+
+test('a file on its way is set aside with the message, and comes back with it', async () => {
+  const upload = Promise.withResolvers<typeof NOTES>();
+  const chat = await open({}, { '/api/uploads': () => upload.promise });
+  const { enter, gone, posted, press, sees, sentAll, type } = chat;
+
+  await attachNotes(chat);
+  await posted('/api/uploads');
+  await type('Read this');
+  await press('s', { meta: true });
+  await gone('notes.txt');
+  upload.resolve(NOTES);
+  await type('First this');
+  await enter();
+  await sees('notes.txt  5 B');
+  await enter();
+  expect(await sentAll('messages', 2)).toMatchObject([
+    { content: 'First this' },
+    { content: withFiles('Read this', [NOTES]) },
+  ]);
+});
+
+test('a new chat too long with its files says so, and keeps the text and the files', async () => {
+  const chat = await open();
+  const { click, enter, gone, posted, sees, type, wasPosted } = chat;
+  const long = `${'x'.repeat(MAX_MESSAGE_LENGTH - 10)} the end`;
+
+  await type('/new');
+  await enter();
+  await sees('What should change in');
+  await attachNotes(chat);
+  await sees('notes.txt  5 B');
+  await chat.paste(long);
+  await sees('the end');
+  await enter();
+  await sees('too much for one message');
+  expect(wasPosted('/api/chats')).toBe(false);
+  await click('×');
+  await gone('notes.txt');
+  await enter();
+  expect(await posted('/api/chats')).toMatchObject({ content: long });
 });

@@ -3,7 +3,7 @@ import { mentionedFiles } from '@visor/shared/composer/mention-options';
 
 import { isShell } from '../composer/shell-mode';
 import { joinAttachments, NO_ATTACHMENTS } from '../images/attachments';
-import type { Attachment } from '../images/attachments';
+import type { Attachment, DraftAttachment } from '../images/attachments';
 
 export type ByChat<Value> = Record<string, Value>;
 
@@ -11,36 +11,30 @@ export type Drafts = {
   drafts: ByChat<string>;
   stashes: ByChat<string>;
   files: ByChat<readonly FileMention[]>;
-  attachments: ByChat<readonly Attachment[]>;
-  stashedAttachments: ByChat<readonly Attachment[]>;
+  attachments: ByChat<readonly DraftAttachment[]>;
+  stashedAttachments: ByChat<readonly DraftAttachment[]>;
 };
 
-type Unsent = {
+export type Unsent = {
   text: string;
   content: string;
-  attachments: readonly Attachment[];
+  parts: readonly string[];
   requestId: string;
 };
-
-export type Uploading = { id: string; name: string };
 
 type Pasted = { text: string; at: number; paths: readonly string[] };
 
 export type DraftState = Drafts & {
-  unsent: Partial<ByChat<Unsent>>;
-  keepUnsent: (to: string, message?: Unsent) => void;
+  unsent: ByChat<readonly Unsent[]>;
+  changeUnsent: (to: string, change: (unsent: readonly Unsent[]) => readonly Unsent[]) => void;
   dropAnswers: (chat: string, open?: string) => void;
   draft: (to: string, text: string) => void;
   attach: (to: string, file: FileMention) => void;
   changeAttachments: (
     to: string,
-    change: (attachments: readonly Attachment[]) => readonly Attachment[],
+    change: (attachments: readonly DraftAttachment[]) => readonly DraftAttachment[],
   ) => void;
-  uploading: ByChat<readonly Uploading[]>;
-  changeUploading: (
-    to: string,
-    change: (uploading: readonly Uploading[]) => readonly Uploading[],
-  ) => void;
+  settleAttachment: (to: string, id: string, ready?: Attachment) => void;
   pasted: Partial<ByChat<Pasted>>;
   keepPasted: (to: string, pasted?: Pasted) => void;
   clearDraft: (to: string) => void;
@@ -54,8 +48,10 @@ type SetDrafts = (change: (state: DraftState) => Partial<DraftState>) => void;
 export const joinDrafts = (...texts: readonly (string | undefined)[]) =>
   texts.filter(Boolean).join('\n\n');
 
-export const attachmentsWith = (text: string, attachments = NO_ATTACHMENTS) =>
-  isShell(text) ? NO_ATTACHMENTS : attachments;
+export const attachmentsWith = (
+  text: string,
+  attachments: readonly DraftAttachment[] = NO_ATTACHMENTS,
+) => (isShell(text) ? NO_ATTACHMENTS : attachments);
 
 export const boxFilled = (
   { drafts, attachments }: Pick<Drafts, 'drafts' | 'attachments'>,
@@ -74,6 +70,12 @@ export const pastedIn = ({ drafts, pasted }: Pick<DraftState, 'drafts' | 'pasted
 
   return whole ? { ...last, rest: before + after } : undefined;
 };
+
+export const holdsAttachment = (
+  { attachments, stashedAttachments }: Pick<Drafts, 'attachments' | 'stashedAttachments'>,
+  to: string,
+  id: string,
+) => [attachments[to], stashedAttachments[to]].some((held) => held?.some((each) => each.id === id));
 
 const answersIn = (chat: string) => `${chat}/answer/`;
 
@@ -96,6 +98,12 @@ export const mergedByChat = <Value>(
 const joinTexts = (one: string, two: string) => (one === two ? one : joinDrafts(one, two));
 
 const joinLists = <Item>(one: readonly Item[], two: readonly Item[]) => [...one, ...two];
+
+const unsentWhen = (
+  unsent: DraftState['unsent'],
+  to: string,
+  isKept: (message: Unsent) => boolean,
+) => ({ ...unsent, [to]: unsent[to]?.filter(isKept) ?? [] });
 
 const createStash = (set: SetDrafts): Pick<DraftState, 'stash' | 'unstash'> => ({
   stash: (to) =>
@@ -122,7 +130,7 @@ const createStash = (set: SetDrafts): Pick<DraftState, 'stash' | 'unstash'> => (
 
 type AttachingState = Pick<
   DraftState,
-  'changeAttachments' | 'uploading' | 'changeUploading' | 'pasted' | 'keepPasted'
+  'changeAttachments' | 'settleAttachment' | 'pasted' | 'keepPasted'
 >;
 
 const createAttaching = (set: SetDrafts): AttachingState => ({
@@ -133,9 +141,16 @@ const createAttaching = (set: SetDrafts): AttachingState => ({
         [to]: joinAttachments(change(attachments[to] ?? NO_ATTACHMENTS)),
       },
     })),
-  uploading: {},
-  changeUploading: (to, change) =>
-    set(({ uploading }) => ({ uploading: { ...uploading, [to]: change(uploading[to] ?? []) } })),
+  settleAttachment: (to, id, ready) =>
+    set(({ attachments, stashedAttachments }) => {
+      const settled = (held: readonly DraftAttachment[] = NO_ATTACHMENTS) =>
+        held.flatMap((each) => (each.id === id ? (ready ?? []) : each));
+
+      return {
+        attachments: { ...attachments, [to]: settled(attachments[to]) },
+        stashedAttachments: { ...stashedAttachments, [to]: settled(stashedAttachments[to]) },
+      };
+    }),
   pasted: {},
   keepPasted: (to, last) => set(({ pasted }) => ({ pasted: { ...pasted, [to]: last } })),
 });
@@ -150,9 +165,12 @@ export const createDrafts = (set: SetDrafts): DraftState => ({
   draft: (to, text) =>
     set(({ drafts, unsent }) => ({
       drafts: { ...drafts, [to]: text },
-      unsent: text && text !== unsent[to]?.text ? { ...unsent, [to]: undefined } : unsent,
+      unsent: text
+        ? unsentWhen(unsent, to, (before) => !before.text || before.text === text)
+        : unsent,
     })),
-  keepUnsent: (to, message) => set(({ unsent }) => ({ unsent: { ...unsent, [to]: message } })),
+  changeUnsent: (to, change) =>
+    set(({ unsent }) => ({ unsent: { ...unsent, [to]: change(unsent[to] ?? []) } })),
   dropAnswers: (chat, open) =>
     set(({ drafts }) => ({
       drafts: Object.fromEntries(
@@ -174,7 +192,7 @@ export const createDrafts = (set: SetDrafts): DraftState => ({
     set(({ drafts, attachments, unsent }) => ({
       drafts: { ...drafts, [to]: '' },
       attachments: { ...attachments, [to]: NO_ATTACHMENTS },
-      unsent: { ...unsent, [to]: undefined },
+      unsent: unsentWhen(unsent, to, (before) => !before.text),
     })),
   ...createStash(set),
   restoreDrafts: (kept) =>

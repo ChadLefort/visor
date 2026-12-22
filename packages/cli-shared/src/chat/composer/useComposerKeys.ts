@@ -5,7 +5,7 @@ import type { RefObject } from 'react';
 import { useState } from 'react';
 
 import { useRun } from '../conversation/useRun';
-import { attachmentProblem } from '../images/attachments';
+import { attachmentKind, attachmentProblem } from '../images/attachments';
 import { useAttachments } from '../images/useAttachments';
 import { keyName } from '../keys/key-name';
 import { usePaneMoves } from '../keys/keys';
@@ -132,7 +132,7 @@ const useAttachMoves = ({ box, draftKey, takesFiles }: AttachMovesOptions) => {
     const offered = count === 1 ? 'Attach file' : `Attach ${count} files`;
     const last = attachments[draftKey]?.at(-1);
     const atStart = cursorIndex(current) === 0 && !current.hasSelection();
-    const label = last && !drafts[draftKey] ? `Remove ${last.kind}` : undefined;
+    const label = last && !drafts[draftKey] ? `Remove ${attachmentKind(last)}` : undefined;
 
     return [
       { key: 'ctrl+v', run: () => run(clipboard) },
@@ -150,12 +150,12 @@ const useSendDraft = (
   const { toast } = useToast();
 
   return () => {
-    const { attachments, uploading } = store.getState();
+    const { attachments } = store.getState();
     const content = box.current?.plainText.trim() ?? '';
     const attached = attachmentsWith(content, attachments[draftKey]);
     const problem = attachmentProblem(attached);
 
-    if (uploading[draftKey]?.length) return;
+    if (attached.some(({ kind }) => kind === 'waiting')) return;
 
     if (!content && !blank && !attached.length) return;
 

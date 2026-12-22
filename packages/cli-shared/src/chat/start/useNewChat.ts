@@ -94,6 +94,16 @@ export const useNewChat = (launch: ChatPlace) => {
   const { agent, settings, chosen, choose } = useStartAgent(true);
   const start = useStart();
 
+  const taken = (take: Outgoing['take']) => {
+    try {
+      return take();
+    } catch (error) {
+      toast(errorMessage(error), 'error');
+
+      return undefined;
+    }
+  };
+
   return {
     ...startPlace,
     agent,
@@ -111,9 +121,12 @@ export const useNewChat = (launch: ChatPlace) => {
       }
 
       const { take, giveBack } = outgoing(store, NEW_CHAT_DRAFT, { text });
+      const message = taken(take);
+
+      if (!message) return false;
 
       start.mutate({
-        message: take(),
+        message,
         shown: text || attachmentNames(attachments[NEW_CHAT_DRAFT] ?? []),
         request: {
           ...placeRequest(where.project, where.place),

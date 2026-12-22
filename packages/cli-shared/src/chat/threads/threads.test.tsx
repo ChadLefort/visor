@@ -352,3 +352,33 @@ test('a half-written comment is still there when you come back to its lines', as
   await press('r');
   await sees('Half a thought');
 });
+
+test('a message that comes back keeps its id when a comment is sent before it goes again', async () => {
+  const { allow, click, enter, press, refuse, sees, sentAll, type } = await open();
+
+  refuse('messages', 'The answer never came.');
+  await type('Rename it');
+  await enter();
+  await sees('The answer never came.');
+  await sees('Rename it');
+  allow('messages');
+
+  await press('g', { ctrl: true });
+  await click('login.ts');
+  await sees('const more = 3;');
+  await press('r');
+  await sees(EDITOR);
+  await type('Why three?');
+  await sees('Why three?');
+  await press('o', { ctrl: true });
+  await sentAll('messages', 2);
+  await sees('Sent to Fix the login redirect');
+  await press('i');
+  await sees('enter Send');
+  await enter();
+
+  const [first, comment, again] = await sentAll('messages', 3);
+
+  expect(again).toEqual(first);
+  expect(contentOf(comment)).toContain('Why three?');
+});

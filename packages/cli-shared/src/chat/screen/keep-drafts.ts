@@ -7,7 +7,7 @@ import { SentCommentSchema } from '@visor/shared/comment-threads/sent-comments';
 import * as z from 'zod/mini';
 
 import { AttachedSchema } from '../attached/attached';
-import { AttachmentSchema } from '../images/attachments';
+import { AttachmentSchema, readyOf } from '../images/attachments';
 import { ParentChatSchema } from '../side-chat/asides';
 import { bringSetup, isWritten } from '../start/bring-setup';
 import { SetupSchema } from '../start/setup';
@@ -59,6 +59,9 @@ type Kept = Drafts & Pick<ChatState, 'attached' | 'asides' | 'setup' | 'sent'>;
 const filled = <Value extends { length: number }>(values: Record<string, Value>) =>
   Object.fromEntries(Object.entries(values).filter(([, value]) => value.length));
 
+const ready = (attachments: Drafts['attachments']) =>
+  Object.fromEntries(Object.entries(attachments).map(([key, held]) => [key, readyOf(held)]));
+
 const written = (state: Kept): Kept => {
   const { drafts, stashes, files, attached, asides, sent } = state;
 
@@ -66,8 +69,8 @@ const written = (state: Kept): Kept => {
     drafts: filled(drafts),
     stashes: filled(stashes),
     files: Object.fromEntries(Object.entries(files).filter(([key]) => drafts[key] || stashes[key])),
-    attachments: filled(state.attachments),
-    stashedAttachments: filled(state.stashedAttachments),
+    attachments: filled(ready(state.attachments)),
+    stashedAttachments: filled(ready(state.stashedAttachments)),
     attached: Object.fromEntries(
       Object.entries(attached).filter(([, { quote, comments }]) => quote || comments.length),
     ),

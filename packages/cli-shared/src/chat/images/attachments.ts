@@ -27,25 +27,55 @@ export const AttachmentSchema = z.discriminatedUnion('kind', [DraftImageSchema, 
 
 export type Attachment = z.infer<typeof AttachmentSchema>;
 
+type AttachmentKind = Attachment['kind'];
+
+export type WaitingAttachment = {
+  kind: 'waiting';
+  becomes: AttachmentKind;
+  id: string;
+  name?: string;
+};
+
+export type DraftAttachment = Attachment | WaitingAttachment;
+
 export const NO_ATTACHMENTS: readonly Attachment[] = [];
 
-export const imagesOf = (attachments: readonly Attachment[]) =>
+export const imagesOf = (attachments: readonly DraftAttachment[]) =>
   attachments.filter((each) => each.kind === 'image');
 
-export const filesOf = (attachments: readonly Attachment[]) =>
+export const filesOf = (attachments: readonly DraftAttachment[]) =>
   attachments.filter((each) => each.kind === 'file');
 
-export const joinAttachments = (...lists: readonly (readonly Attachment[])[]) => {
+export const readyOf = (attachments: readonly DraftAttachment[]) =>
+  attachments.filter((each) => each.kind !== 'waiting');
+
+export const attachmentKind = (attachment: DraftAttachment) =>
+  attachment.kind === 'waiting' ? attachment.becomes : attachment.kind;
+
+const allOfKind = (attachments: readonly DraftAttachment[], kind: AttachmentKind) =>
+  attachments.filter((each) => attachmentKind(each) === kind);
+
+export const joinAttachments = (...lists: readonly (readonly DraftAttachment[])[]) => {
   const all = lists.flat();
 
-  return [...imagesOf(all), ...filesOf(all)];
+  return [...allOfKind(all, 'image'), ...allOfKind(all, 'file')];
 };
 
-export const attachmentProblem = (attachments: readonly Attachment[]) => {
-  if (imagesOf(attachments).length > MAX_IMAGES) return IMAGE_PROBLEMS.count;
+const LIMITS = {
+  image: { most: MAX_IMAGES, problem: IMAGE_PROBLEMS.count },
+  file: { most: MAX_UPLOADS, problem: TOO_MANY_UPLOADS },
+} as const;
 
-  return filesOf(attachments).length > MAX_UPLOADS ? TOO_MANY_UPLOADS : undefined;
+export const attachmentRoom = (attachments: readonly DraftAttachment[], kind: AttachmentKind) => {
+  const { most, problem } = LIMITS[kind];
+
+  return { left: most - allOfKind(attachments, kind).length, problem };
 };
+
+export const attachmentProblem = (attachments: readonly DraftAttachment[]) =>
+  [attachmentRoom(attachments, 'image'), attachmentRoom(attachments, 'file')].find(
+    ({ left }) => left < 0,
+  )?.problem;
 
 export type ShownAttachment =
   | { kind: 'image'; image: MessageImage; index: number; name?: string }
@@ -73,7 +103,7 @@ export const attachmentWords = (shown: ShownAttachment) =>
 
 export const imageCount = (count: number) => (count === 1 ? '1 image' : `${count} images`);
 
-export const attachmentNames = (attachments: readonly Attachment[]) => {
+export const attachmentNames = (attachments: readonly DraftAttachment[]) => {
   const images = imagesOf(attachments).length;
 
   return [
