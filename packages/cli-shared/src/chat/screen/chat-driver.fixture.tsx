@@ -162,7 +162,13 @@ export const openChat = async (
     allow: (action: string) => backend.allow(`${path}/${action}`),
     rowOf: async (text: string) => (await find(text)).row,
     press: (key: string, modifiers?: { ctrl?: boolean; meta?: boolean; shift?: boolean }) =>
-      act(async () => setup.mockInput.pressKey(key, modifiers)),
+      act(async () => {
+        const { promise, resolve } = Promise.withResolvers<unknown>();
+
+        setup.renderer.keyInput.prependOnceListener('keypress', resolve);
+        setup.mockInput.pressKey(key, modifiers);
+        await promise;
+      }),
     type: (text: string) => act(async () => setup.mockInput.typeText(text)),
     enter: () => act(async () => setup.mockInput.pressEnter()),
     click: (text: string) => clickWith(text, MouseButtons.LEFT),
