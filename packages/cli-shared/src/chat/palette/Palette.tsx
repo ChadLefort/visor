@@ -1,5 +1,6 @@
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
+import { conversationWords } from '@visor/shared/chats/archive';
 import { itemNeed } from '@visor/shared/needs-you/listed-needs';
 import { shownStatus } from '@visor/shared/needs-you/needs-you-dismissals';
 import { projectEntry } from '@visor/shared/palette/palette-entries';
@@ -16,7 +17,6 @@ import { matching } from '../pickers/matching';
 import { Picker } from '../pickers/Picker';
 import type { PickerItem } from '../pickers/Picker';
 import { useChat } from '../screen/store';
-import { chatOf } from '../sidebar/chat-groups';
 import type { ChatGroup } from '../sidebar/chat-groups';
 import { ChatMark } from '../sidebar/ChatMark';
 import { clip } from '../window/clip';
@@ -29,10 +29,9 @@ type Row = ChatGroup['rows'][number];
 const useGroupItems = () => {
   const openChat = useChat((state) => state.openChat);
   const openNeed = useOpenNeed();
+  const names = new Map(useProjects().map(({ path, name }) => [path, name]));
 
   const itemOf = (group: ChatGroup, row: Row): PickerItem => {
-    const chat = chatOf(row);
-
     const shared = {
       id: row.id,
       detail: clip(needWords(row), DETAIL_SHOWN),
@@ -50,7 +49,7 @@ const useGroupItems = () => {
       ...shared,
       label: row.item.summary,
       mark: <ChatMark ticket={row.item} />,
-      also: `${row.item.key} ${chat?.branch ?? ''}`,
+      also: conversationWords(row.item, (path) => names.get(path)).join(' '),
     };
   };
 

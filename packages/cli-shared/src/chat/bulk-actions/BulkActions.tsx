@@ -49,7 +49,13 @@ const BulkSnooze = ({ items }: BulkProps) => {
     );
   };
 
-  return <SnoozePicker about={count} onSnooze={snooze} onLeave={() => open('chat-actions')} />;
+  return (
+    <SnoozePicker
+      about={count}
+      onSnooze={snooze}
+      onLeave={() => open('chat-actions', items[0]?.ticket.key)}
+    />
+  );
 };
 
 const BulkRemove = ({ items }: BulkProps) => {

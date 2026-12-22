@@ -70,7 +70,7 @@ The window has the conversation in the middle, your chats on the left and the de
 - **Older messages.** They load as you scroll up, and `g` goes to the top of what's loaded.
 - **Turns.** In the conversation, `]]` and `[[` go to the next and previous turn. `t` lists the turns, and you can search them.
 - **Waiting messages.** What you send during a reply waits above the message box. `Enter` sends one now, `x` takes it back and `a` sends them all, or use the buttons.
-- **Details.** `Ctrl-D` shows or hides the panel. `H` and `L` switch between Details, Changes and History. Details has the description, stages, whole checklist, stage results, artifacts, workspace and usage. `Enter` or a click folds a section, opens a link in your browser, or shows a long text in full. A linked todo opens in the terminal. Until the chat's worktree is made, `Enter` on Project, Runtime or VM changes it, for the chats where the app allows it. `Enter` on a changed file or a commit opens its diff.
+- **Details.** `Space d` shows or hides the panel, and so does `Ctrl-D` in the message box. `H` and `L` switch between Details, Changes and History. Details has the description, stages, whole checklist, stage results, artifacts, workspace and usage. `Enter` or a click folds a section, opens a link in your browser, or shows a long text in full. A linked todo opens in the terminal. Until the chat's worktree is made, `Enter` on Project, Runtime or VM changes it, for the chats where the app allows it. `Enter` on a changed file or a commit opens its diff.
 - **Tickets and pull requests.** They're at the top of Details with their Jira status, review and checks. `Enter` opens Visor's page for one in your browser, which has to be signed in to Visor. On Checks it lists each check, and `Enter` opens that run. `y` copies the ticket's key or the pull request's number, and `Y` copies its link. `/pr`, `/jira` and `/code` open the pull request, the ticket and the code view.
 - **Links.** Click a link in the conversation to open it in your browser, or press `b` to pick one from a list.
 - **Thinking.** `/thinking` shows or hides thinking in every chat, the same setting as in the app. `/thinking high` sets this chat's level, and `Space T` lists the levels.
@@ -86,7 +86,7 @@ The window has the conversation in the middle, your chats on the left and the de
 - **Conflicts.** A rebase or merge that stopped shows above the files. `V` asks Visor to resolve the conflicts, `s` marks a file resolved, `C` continues and `A` aborts.
 - **Status line.** Click the model or thinking level to change it. Click the context or an account limit to see what fills the context and when each limit resets.
 - **Subagents.** They're listed above the message box while they work. Open one to read its conversation, steer it, or resume it once it's done.
-- **Runs.** A [split](/docs/using/orchestration/#the-split-card) is listed above the message box until you start it. `Enter` changes a part, `a` adds one, `x` removes one, and `Ctrl-Y` or the button starts them. If an instance can't take its part yet, the list says why and the split can't start until it can. After that the list shows how far each run is. Open one to go to its chat, or press `m` to move it to another instance and `x` to stop it. A run on another instance opens there, in your browser. In a chat, `c` carries a run on and `b` combines finished runs into one stack.
+- **Runs.** A [split](/docs/using/orchestration/#the-split-card) is listed above the message box until you start it. `Enter` changes a part, `a` adds one, `x` removes one, and `Ctrl-Y` or the button starts them. If an instance can't take its part yet, the list says why and the split can't start until it can. After that the list shows how far each run is. Open one to go to its chat, or press `m` to move it to another instance and `x` to stop it. A run on another instance opens there, in your browser. In the list, `c` carries a run on and `b` combines finished runs into one stack.
 - **Councils.** A [council](/docs/using/councils/) is listed there too, with its request, workers and reviewers to change before you press `Ctrl-Y`. Open a member to read what it's doing. In the report, `Enter` ticks a finding and `f` puts the ticked ones in the message box for you to send, or all of them when none is ticked. When a council makes changes, pick what lands on your branch and press `Ctrl-Y`.
 - **Stages.** When a stage waits for your approval, `Ctrl-Y` or the button starts it. `Enter` never does.
 - **Questions.** Choices replace the message box. Pick one by number, or write your own answer. If one comes up while you have a message written or something attached, nothing is picked until you press `↓`, and your message comes back afterwards. An answer you're writing is kept until the question is answered or gone, even if you quit.
@@ -95,46 +95,47 @@ The window has the conversation in the middle, your chats on the left and the de
 - **Projects.** Other projects' chats are grouped under their project's name, below the project you're in. `h` folds the group you're in, and `Enter` or a click on its name folds or opens it. Folded groups stay folded the next time you open `visor chat`.
 - **Pinned and snoozed chats.** Each has its own group in the chat list. A snoozed chat shows when it comes back, and **Unsnooze** wakes it early.
 - **Order.** `K` and `J` move the chat with the cursor up or down in its group, and so do **Move up** and **Move down** in its menu. The app shows the same order.
-- **Several chats.** `t` in the chat list selects a chat. With two or more selected, `r` pins, snoozes, archives or removes all of them, marks them done, or copies their Jira keys or links. Chats that couldn't be removed stay selected, with the reason. `Esc` clears the selection.
+- **Several chats.** `t` in the chat list selects a chat. With two or more selected, `r` in the list pins, snoozes, archives or removes all of them, marks them done, or copies their Jira keys or links. Chats that couldn't be removed stay selected, with the reason. `Esc` clears the selection.
 - **Alerts.** When another chat finishes or needs you, a notice shows in the window. Click it or press `Space v` to open what it's about. To be told while you're in another window, press `Space N`: the terminal then rings its bell and sends its own notification. Alerts start off on each computer and need a terminal that reports when it loses focus. The terminal stays quiet when the app or a browser on your account already tells you.
 - **Links.** Search for a Jira ticket, pull request, todo or calendar event, or paste a ticket key or pull request URL, and press `Enter` to link it. Press `Enter` on a linked one to remove the link. The same search links work to a new chat, and tickets, events, chats and web pages to a todo.
 - **Fork.** In a chat with a repository, `/fork` copies the conversation into a Pi session and gives you the command that opens it.
 - **Archive.** `Space a` archives the chat. `Space A` lists your archived chats, and `Space a` in one of them brings it back.
 - **Unavailable models.** When a provider refuses a model, the chat says why. Pick another one, or pick it again to retry it.
 
-| Key                          | What it does                                           |
-| ---------------------------- | ------------------------------------------------------ |
-| `Enter`, `Shift-Enter`       | Send, or add a line                                    |
-| `/`, `@`, `!`                | Commands, mentions, run a shell command                |
-| `Alt-S`                      | Set the message aside, or bring it back                |
-| `Ctrl-V`                     | Attach the image you copied                            |
-| `Ctrl-S`                     | Attach the file whose path you just pasted             |
-| `Ctrl-Z`                     | Undo what you typed                                    |
-| `Tab`, `Ctrl-X`              | Take a suggested reply, or dismiss them                |
-| `r`                          | Quote a message, or comment on a diff                  |
-| `n`, `R`, `c`, `x`           | In a diff, next comment, reply, resolve, dismiss       |
-| `Ctrl-B`                     | Go back from a side chat                               |
-| `Ctrl-C`                     | Cancel an edit, stop a reply, clear the text, or leave |
-| `x` on a running command     | Stop only that command                                 |
-| `Ctrl-P`                     | Search chats, tickets, pull requests and commands      |
-| `Ctrl-H`, `J`, `K`, `L`      | Move between the panels                                |
-| `Ctrl-E`, `Ctrl-D`, `Ctrl-G` | Chats, details, changes                                |
-| `s`, `a`, `x`                | In Changes, stage a file, stage all, discard           |
-| `S`, `t`                     | In Changes, show a file's hunks, select files          |
-| `c`, `P`, `p`, `m`           | In Changes, commit, push, pull, more Git actions       |
-| `r`, `/`, `v`                | In History, commit actions, find a commit, compare     |
-| `Esc`                        | Leave the message box, or use its Vim keys             |
-| `i`                          | Write again                                            |
-| `Space r`, `r` in the chats  | Pin, snooze, rename, link or remove a chat             |
-| `t`, `h`, `J`, `K`           | In the chats, select, fold the group, move down or up  |
-| `Space y`                    | What needs you, and what you dismissed                 |
-| `Space N`, `Space v`         | Turn alerts on or off, open the last notice            |
-| `b`                          | Links in the conversation                              |
-| `]]`, `[[`, `t`              | Next turn, previous turn, list the turns               |
-| `y`, `Y`                     | In Details, copy a ticket's key or its link            |
-| `Space w`                    | Your tickets and todos                                 |
-| `Space f`, `Space L`         | On a new chat, where it runs and what it links         |
-| `Space`                      | Every other key, outside the message box               |
+| Key                         | What it does                                           |
+| --------------------------- | ------------------------------------------------------ |
+| `Enter`, `Shift-Enter`      | Send, or add a line                                    |
+| `/`, `@`, `!`               | Commands, mentions, run a shell command                |
+| `Alt-S`                     | Set the message aside, or bring it back                |
+| `Ctrl-V`                    | Attach the image you copied                            |
+| `Ctrl-S`                    | Attach the file whose path you just pasted             |
+| `Ctrl-Z`                    | Undo what you typed                                    |
+| `Tab`, `Ctrl-X`             | Take a suggested reply, or dismiss them                |
+| `r`                         | Quote a message, or comment on a diff                  |
+| `n`, `R`, `c`, `x`          | In a diff, next comment, reply, resolve, dismiss       |
+| `Ctrl-B`                    | Go back from a side chat                               |
+| `Ctrl-C`                    | Cancel an edit, stop a reply, clear the text, or leave |
+| `x` on a running command    | Stop only that command                                 |
+| `Ctrl-P`                    | Search chats, tickets, pull requests and commands      |
+| `Ctrl-H`, `J`, `K`, `L`     | Move between the panels                                |
+| `Ctrl-E`, `Ctrl-G`          | Chats, changes                                         |
+| `Space d`                   | Details, or `Ctrl-D` in the message box                |
+| `s`, `a`, `x`               | In Changes, stage a file, stage all, discard           |
+| `S`, `t`                    | In Changes, show a file's hunks, select files          |
+| `c`, `P`, `p`, `m`          | In Changes, commit, push, pull, more Git actions       |
+| `r`, `/`, `v`               | In History, commit actions, find a commit, compare     |
+| `Esc`                       | Leave the message box, or use its Vim keys             |
+| `i`                         | Write again                                            |
+| `Space r`, `r` in the chats | Pin, snooze, rename, link or remove a chat             |
+| `t`, `h`, `J`, `K`          | In the chats, select, fold the group, move down or up  |
+| `Space y`                   | What needs you, and what you dismissed                 |
+| `Space N`, `Space v`        | Turn alerts on or off, open the last notice            |
+| `b`                         | Links in the conversation                              |
+| `]]`, `[[`, `t`             | Next turn, previous turn, list the turns               |
+| `y`, `Y`                    | In Details, copy a ticket's key or its link            |
+| `Space w`                   | Your tickets and todos                                 |
+| `Space f`, `Space L`        | On a new chat, where it runs and what it links         |
+| `Space`                     | Every other key, outside the message box               |
 
 Leaving doesn't stop anything. Your chats keep running in Visor, and `visor chat --continue` picks up the last one. Dictation needs the app.
 

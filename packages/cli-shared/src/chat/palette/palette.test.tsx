@@ -103,6 +103,20 @@ test('finds archived chats, projects, Jira tickets and pull requests, in the ord
   expect(rows).toEqual(rows.toSorted((a, b) => a - b));
 });
 
+test('finds an open chat by the ticket it links, before the ticket itself', async () => {
+  const linked = {
+    ...chatTicket,
+    key: 'chat-5',
+    summary: 'Safari trouble',
+    linkedTickets: [{ key: 'PROJ-7', summary: 'Login loops on Safari' }],
+  };
+
+  const { sees, rowOf } = await search('proj-7', { chats: [chatTicket, linked] });
+
+  await sees('Login loops on Safari');
+  expect(await rowOf('Safari trouble')).toBeLessThan(await rowOf('Login loops on Safari'));
+});
+
 test('keeps the rows of the last search until the next answer, and opens none of them', async () => {
   const { promise, resolve } = Promise.withResolvers<object>();
 

@@ -83,19 +83,20 @@ type Searchable = {
   linkedTickets?: { key: string; summary?: string }[];
 };
 
-export const matchesConversation = (
-  item: Searchable,
-  query: string,
-  projectName: (path: string) => string | undefined,
-) => {
-  const text = query.trim().toLowerCase();
+type ProjectName = (path: string) => string | undefined;
 
-  return [
+export const conversationWords = (item: Searchable, projectName: ProjectName) =>
+  [
     item.summary,
     item.key,
     ...chatTickets(item).flatMap(({ key, summary }) => [key, summary]),
     item.repository,
     item.repository ? projectName(item.repository) : undefined,
     item.branch,
-  ].some((value) => value?.toLowerCase().includes(text));
+  ].filter((value) => value !== undefined);
+
+export const matchesConversation = (item: Searchable, query: string, projectName: ProjectName) => {
+  const text = query.trim().toLowerCase();
+
+  return conversationWords(item, projectName).some((value) => value.toLowerCase().includes(text));
 };

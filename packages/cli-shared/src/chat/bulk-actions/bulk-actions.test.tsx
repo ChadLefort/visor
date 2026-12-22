@@ -92,6 +92,45 @@ test('escape clears the selection, and a chat needs company to act together', as
   await gone('esc Clear');
 });
 
+test('away from the list, the menu is about the open chat and leaves the selection alone', async () => {
+  const driver = await open();
+  const { press, sees, frame, gone, postedAll } = driver;
+
+  await pickLastTwo(driver);
+  await press(' ');
+  await press('r');
+  await sees('2 chats selected');
+  await press('ESCAPE');
+  await gone('2 chats selected');
+  await press('k', { ctrl: true });
+  await press(' ');
+  await press('r');
+  await sees('Rename');
+  expect(await frame()).not.toContain('2 chats selected');
+  await press('a');
+  await sees('Archived.');
+
+  expect(await postedAll('/api/conversations/archive', 1)).toEqual([
+    { key: chatTicket.key, archived: true },
+  ]);
+});
+
+test('snoozing a selection from outside the list goes back to its menu', async () => {
+  const driver = await open();
+  const { press, sees, gone, rightClick, resize } = driver;
+
+  await resize(130);
+  await pickLastTwo(driver);
+  await press('k', { ctrl: true });
+  await rightClick('Paint the door');
+  await sees('2 chats selected');
+  await press('s');
+  await sees('Next workday');
+  await press('ESCAPE');
+  await gone('Next workday');
+  await sees('Remove 2 chats');
+});
+
 test('snoozes them all until one time', async () => {
   const driver = await open();
   const { press, sees, postedAll } = driver;

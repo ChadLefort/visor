@@ -7,10 +7,11 @@ import { usePicked } from './usePicked';
 export const ActionMenus = ({ groups }: { groups: readonly ChatGroup[] }) => {
   const overlay = useChat((state) => state.overlay);
   const target = useChat((state) => state.target);
+  const inList = useChat((state) => state.pane === 'sidebar');
   const picked = usePicked();
 
   const fitsPicked =
-    picked.length > 1 && (!target || picked.some((item) => item.ticket.key === target));
+    picked.length > 1 && (target ? picked.some((item) => item.ticket.key === target) : inList);
 
   const bulk =
     overlay === 'bulk-snooze' ||
