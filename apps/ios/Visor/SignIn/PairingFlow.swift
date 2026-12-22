@@ -23,7 +23,7 @@ private struct TrustOfferAlert: ViewModifier {
       isPresented: Binding(get: { shown && app.trustOffer != nil }, set: { if !$0 { app.trustOffer = nil } }),
       presenting: offer
     ) { offer in
-      Button(offer.replaces ? "Trust It" : "Continue", role: offer.replaces ? .destructive : nil) { app.accept(offer) }
+      Button(offer.replaces ? "Trust it" : "Continue", role: offer.replaces ? .destructive : nil) { app.accept(offer) }
       Button("Cancel", role: .cancel) { app.trustOffer = nil }
     } message: { offer in
       Text(offer.message)

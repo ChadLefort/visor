@@ -52,7 +52,7 @@ struct BrowserStartPage: View {
     .background { StartKeys(start: start, stops: stops(page), open: open) }
     .background(Palette.bg)
     .background {
-      Button("Go to Address") { start.focusField() }.shortcut("app.address", in: keyboard.preferences.keys).hidden()
+      Button("Go to address") { start.focusField() }.shortcut("app.address", in: keyboard.preferences.keys).hidden()
     }
     .onAppear {
       start.readRecents()

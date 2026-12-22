@@ -304,6 +304,8 @@ export const RemoteChatSchema = z.object({
 
 export type RemoteChat = z.infer<typeof RemoteChatSchema>;
 
+export const PAIRING_STATES = ['confirm', 'waiting', 'linked', 'failed'] as const;
+
 export type PairingSide = {
   id: string;
   name: string;
@@ -311,7 +313,7 @@ export type PairingSide = {
   color?: InstanceColor;
   icon?: InstanceIcon;
   code?: string;
-  state: 'confirm' | 'waiting' | 'linked' | 'failed';
+  state: (typeof PAIRING_STATES)[number];
   error?: string;
 };
 

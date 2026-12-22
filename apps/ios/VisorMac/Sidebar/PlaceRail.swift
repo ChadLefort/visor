@@ -79,7 +79,7 @@ struct PlaceRail: View {
 
     if let view = place.view, !Rail.locked(view), !Rail.phoneOnly(view) {
       Divider()
-      Button("Hide from the Rail", systemImage: "eye.slash") {
+      Button("Hide from the rail", systemImage: "eye.slash") {
         Task {
           await settings.turn(view, on: false, app: app)
           report()

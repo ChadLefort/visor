@@ -141,7 +141,7 @@ struct UsageHeader<Lead: View>: View {
     HStack(spacing: Space.sm) {
       DeskSegments(label: "Range", selection: $range, choices: UsageRange.all.map { ($0, "\($0.days) days") })
 
-      Button("Refresh Usage", systemImage: "arrow.clockwise") { Task { await refresh.run() } }
+      Button("Refresh usage", systemImage: "arrow.clockwise") { Task { await refresh.run() } }
         .buttonStyle(ToolbarButtonStyle(iconOnly: true))
         .disabled(refresh.busy)
         .hint("Refresh usage")

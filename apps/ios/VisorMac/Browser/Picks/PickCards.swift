@@ -71,10 +71,10 @@ private struct PickCard: View {
     .background(Palette.panelDark, in: .rect(cornerRadius: Space.rowRadius))
     .overlay { RoundedRectangle(cornerRadius: Space.rowRadius).strokeBorder(Palette.borderSubtle) }
     .itemActions {
-      Button("Copy Page Address", systemImage: "link") { Clipboard.copy(pick.page) }
+      Button("Copy page address", systemImage: "link") { Clipboard.copy(pick.page) }
 
       if let selector = pick.selector, pick.isElement {
-        Button("Copy Selector", systemImage: "chevron.left.forwardslash.chevron.right") { Clipboard.copy(selector) }
+        Button("Copy selector", systemImage: "chevron.left.forwardslash.chevron.right") { Clipboard.copy(selector) }
       }
     }
   }

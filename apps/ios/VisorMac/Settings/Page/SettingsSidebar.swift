@@ -78,6 +78,8 @@ struct SettingsSidebar: View {
 }
 
 private struct SectionLabel: View {
+  private static let leastValue: CGFloat = 44
+
   let row: SettingsRow
   let chosen: Bool
 
@@ -97,17 +99,28 @@ private struct SectionLabel: View {
           .foregroundStyle(chosen ? Palette.accent : Palette.dim)
           .frame(width: 18)
       }
-      Text(row.title).font(.system(size: 14)).foregroundStyle(chosen ? Palette.accent : Palette.muted)
-        .layoutPriority(1)
 
-      if !row.value.isEmpty {
-        Spacer(minLength: Space.xs)
-        Text(row.value).font(.system(size: 12)).foregroundStyle(Palette.dim).truncationMode(.tail)
+      if row.value.isEmpty {
+        title
+      } else {
+        ViewThatFits(in: .horizontal) {
+          HStack(spacing: Space.sm) {
+            title.fixedSize()
+            Text(row.value).font(.system(size: 12)).foregroundStyle(Palette.dim)
+              .frame(minWidth: Self.leastValue, idealWidth: Self.leastValue, maxWidth: .infinity, alignment: .trailing)
+          }
+
+          title
+        }
       }
     }
     .lineLimit(1)
     .padding(.horizontal, Space.sm)
     .frame(maxWidth: .infinity, minHeight: 38, alignment: .leading)
     .rowHighlight(chosen: chosen, radius: Space.sm)
+  }
+
+  private var title: some View {
+    Text(row.title).font(.system(size: 14)).foregroundStyle(chosen ? Palette.accent : Palette.muted)
   }
 }

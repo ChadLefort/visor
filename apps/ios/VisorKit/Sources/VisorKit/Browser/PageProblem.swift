@@ -20,7 +20,7 @@ public enum PageProblem: Equatable, Sendable {
   }
 
   public var action: String {
-    if case .unopened = self { "Try Again" } else { "Reload" }
+    if case .unopened = self { "Try again" } else { "Reload" }
   }
 }
 

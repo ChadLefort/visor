@@ -9,7 +9,7 @@ struct NewPaneToolbarButton: View {
     Menu {
       menuItems
     } label: {
-      Label("New Pane", systemImage: "plus")
+      Label("New pane", systemImage: "plus")
     } primaryAction: {
       store.split(.right)
     }
@@ -24,19 +24,19 @@ struct NewPaneToolbarButton: View {
   private var menuItems: some View {
     let keys = keyboard.preferences.keys
 
-    Button(title("Split Right", key: keys.labels("panes.split-right").first), systemImage: "rectangle.split.2x1") {
+    Button(title("Split right", key: keys.labels("panes.split-right").first), systemImage: "rectangle.split.2x1") {
       store.split(.right)
     }
     .disabled(!store.canSplit(.right))
 
-    Button(title("Split Down", key: keys.labels("panes.split-down").first), systemImage: "rectangle.split.1x2") {
+    Button(title("Split down", key: keys.labels("panes.split-down").first), systemImage: "rectangle.split.1x2") {
       store.split(.down)
     }
     .disabled(!store.canSplit(.down))
 
     Divider()
 
-    Button(title("Pane Map", key: keys.labels("panes.map").first), systemImage: "square.grid.2x2") {
+    Button(title("Pane map", key: keys.labels("panes.map").first), systemImage: "square.grid.2x2") {
       PaneMap.shared.toggle()
     }
   }

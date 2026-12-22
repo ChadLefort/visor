@@ -21,17 +21,17 @@ private struct TranscriptActions: ViewModifier {
       content.itemActions {
         let key = ToolBatchView.key(calls)
 
-        Button(rows.isOpen(key) ? "Hide Steps" : "Show Steps", systemImage: "list.bullet") {
+        Button(rows.isOpen(key) ? "Hide steps" : "Show steps", systemImage: "list.bullet") {
           withAnimation(.snappy) { rows.toggle(key) }
         }
-        Button("Copy Summary", systemImage: "doc.on.doc") { Clipboard.copy(Timeline.summary(calls)) }
+        Button("Copy summary", systemImage: "doc.on.doc") { Clipboard.copy(Timeline.summary(calls)) }
       } preview: {
         BatchPreview(calls: calls)
       }
     case .tool(let call):
       content.itemActions {
-        Button("Show Details", systemImage: "info.circle") { rows.show(call, onAsk: { model.send($0) }) }
-        Button("Copy Summary", systemImage: "doc.on.doc") { Clipboard.copy(Timeline.summary([call])) }
+        Button("Show details", systemImage: "info.circle") { rows.show(call, onAsk: { model.send($0) }) }
+        Button("Copy summary", systemImage: "doc.on.doc") { Clipboard.copy(Timeline.summary([call])) }
       }
     default:
       content
@@ -41,7 +41,7 @@ private struct TranscriptActions: ViewModifier {
   @ViewBuilder
   private func messageActions(_ text: String) -> some View {
     Button("Copy", systemImage: "doc.on.doc") { Clipboard.copy(text) }
-    Button("Quote in Reply", systemImage: "text.quote") { model.quote = Quote.kept(text) }
+    Button("Quote in reply", systemImage: "text.quote") { model.quote = Quote.kept(text) }
   }
 }
 

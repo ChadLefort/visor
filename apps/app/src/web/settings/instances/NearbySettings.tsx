@@ -1,3 +1,5 @@
+import { NEARBY_WORDS, withName } from '@visor/shared/link/link-words';
+import { PAIRING_WORDS } from '@visor/shared/link/pairing';
 import { shortFingerprint } from '@visor/shared/sharing/certificates';
 import { hostnameOf } from '@visor/shared/sharing/network-names';
 import { nearbyKey } from '@visor/shared/sharing/sharing';
@@ -20,13 +22,6 @@ import { useNearby } from './sharing-hooks';
 
 const USUAL_NEARBY = 1;
 
-const NONE_NEARBY = 'No other Visors on this network';
-
-const NONE_NEARBY_HELP =
-  'Turn on Share on this network on the other Visor, or link one elsewhere with an invite code.';
-
-const ALL_LINKED = 'Every Visor on this network is linked.';
-
 const USUAL_ADDRESS = 'visor-name.local · certificate 0000 0000 0000 0000';
 
 const NearbyBones: FC = () => {
@@ -36,7 +31,7 @@ const NearbyBones: FC = () => {
   if (!count && found) {
     return (
       <p className="settings-section-description" {...skeleton('Looking for Visors nearby')}>
-        <TextBones text={ALL_LINKED} />
+        <TextBones text={NEARBY_WORDS.allLinked} />
       </p>
     );
   }
@@ -45,10 +40,10 @@ const NearbyBones: FC = () => {
     return (
       <div className="settings-nearby-empty" {...skeleton('Looking for Visors nearby')}>
         <strong>
-          <TextBones text={NONE_NEARBY} />
+          <TextBones text={NEARBY_WORDS.none} />
         </strong>
         <span>
-          <TextBones text={NONE_NEARBY_HELP} />
+          <TextBones text={NEARBY_WORDS.noneHelp} />
         </span>
       </div>
     );
@@ -79,7 +74,7 @@ const Linking: FC<LinkingProps> = ({ instance, start, onClose }) => {
         start.error ? (
           <ErrorNotice>{errorText(start.error)}</ErrorNotice>
         ) : (
-          <p>Asking {instance.name}…</p>
+          <p>{withName(PAIRING_WORDS.asking, instance.name)}</p>
         )
       }
       onClose={onClose}
@@ -111,18 +106,15 @@ export const NearbySettings: FC = () => {
       data-setting-id="instances.nearby"
       aria-labelledby={title}
     >
-      <h3 id={title}>Nearby</h3>
-      <p className="settings-section-description">
-        Before linking, check its address and certificate match what it shows under Share on this
-        network.
-      </p>
+      <h3 id={title}>{NEARBY_WORDS.title}</h3>
+      <p className="settings-section-description">{NEARBY_WORDS.about}</p>
       {nearby.isPending && <NearbyBones />}
       {nearby.error && <ErrorNotice>{errorText(nearby.error)}</ErrorNotice>}
-      {allLinked && <p className="settings-section-description">{ALL_LINKED}</p>}
+      {allLinked && <p className="settings-section-description">{NEARBY_WORDS.allLinked}</p>}
       {nearby.data?.length === 0 && (
         <div className="settings-nearby-empty">
-          <strong>{NONE_NEARBY}</strong>
-          <span>{NONE_NEARBY_HELP}</span>
+          <strong>{NEARBY_WORDS.none}</strong>
+          <span>{NEARBY_WORDS.noneHelp}</span>
         </div>
       )}
       {Boolean(unlinked?.length) && (
@@ -148,7 +140,7 @@ export const NearbySettings: FC = () => {
                   }}
                   aria-label={`Link ${instance.name}`}
                 >
-                  Link
+                  {NEARBY_WORDS.link}
                 </Button>
               </div>
             </li>

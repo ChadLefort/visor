@@ -1,6 +1,7 @@
 import { useDebouncedValue } from '@tanstack/react-pacer/debouncer';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { DEFINITION_FILE_LIMIT } from '@visor/shared/agents/definition-files';
+import { DEFINITION_CHECK, DEFINITION_STANDING } from '@visor/shared/agents/definition-words';
 import type { AgentColor } from '@visor/shared/agents/stage-agents';
 import type { Project } from '@visor/shared/projects/projects';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
@@ -20,8 +21,6 @@ import { DeleteDefinition, RenameDefinition } from './DefinitionDialogs';
 import { Location } from './FileEditor';
 import type { DefinitionFile, DefinitionKind } from './kinds';
 
-const CHECK_WAIT = 300;
-
 type Looked<L> = DefinitionFile & { look?: L };
 
 const useCheck = <F extends Looked<L>, L>(
@@ -29,7 +28,7 @@ const useCheck = <F extends Looked<L>, L>(
   file: F,
   draft: string | undefined,
 ) => {
-  const [settled] = useDebouncedValue(draft, { wait: CHECK_WAIT });
+  const [settled] = useDebouncedValue(draft, { wait: DEFINITION_CHECK.waitMs });
 
   const checked = useQuery({
     queryKey: definitionCheckKey(kind.noun, file.name, settled),
@@ -52,25 +51,19 @@ const useCheck = <F extends Looked<L>, L>(
 
 const Standing = ({ file, off }: { file: DefinitionFile; off: boolean }) => (
   <>
-    {off && (
-      <p className="settings-section-description">
-        It's turned off, so conversations aren't offered it.
-      </p>
-    )}
+    {off && <p className="settings-section-description">{DEFINITION_STANDING.off}</p>}
     {file.replaced && (
       <p className="settings-section-description">
-        A {file.name} in a directory above this one wins, so conversations get that one.
+        {DEFINITION_STANDING.replaced.replace('{name}', () => file.name)}
       </p>
     )}
     {file.replaces && (
       <p className="settings-section-description">
-        It replaces the {file.name} from a directory below this one.
+        {DEFINITION_STANDING.replaces.replace('{name}', () => file.name)}
       </p>
     )}
     {file.scope === 'project' && (
-      <p className="settings-section-description">
-        Saving changes the file in your checkout. New worktrees get it once it's committed.
-      </p>
+      <p className="settings-section-description">{DEFINITION_STANDING.project}</p>
     )}
   </>
 );
@@ -90,7 +83,7 @@ const CheckNote = ({ error, checking, broken, readable }: CheckNoteProps) =>
   ) : (
     <p className="instructions-check" data-checking={checking || undefined}>
       <Check size={16} aria-hidden="true" />
-      {checking ? 'Checking the front matter…' : readable}
+      {checking ? DEFINITION_CHECK.checking : readable}
     </p>
   );
 

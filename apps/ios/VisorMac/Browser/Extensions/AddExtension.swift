@@ -30,7 +30,7 @@ extension View {
     return alert("Add “\(request.offer?.name ?? "")”?", isPresented: $request.offer.shown(), presenting: request.offer)
     {
       offer in
-      Button("Add Extension") { ExtensionLibrary.shared.add(offer) }
+      Button("Add extension") { ExtensionLibrary.shared.add(offer) }
       Button("Cancel", role: .cancel) {}
     } message: { offer in
       Text(offer.question)

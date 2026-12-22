@@ -13,9 +13,9 @@ struct AccountAvatar: View {
       } else {
         Text(owner.map { Initials.of($0.name) } ?? "?")
           .font(.mono(size * 0.38, weight: .semibold))
-          .foregroundStyle(Palette.onAccent)
+          .foregroundStyle(Palette.purple)
           .frame(maxWidth: .infinity, maxHeight: .infinity)
-          .background(Palette.purple)
+          .background(Palette.panel.mix(with: Palette.purple, by: 0.18))
       }
     }
     .frame(width: size, height: size)

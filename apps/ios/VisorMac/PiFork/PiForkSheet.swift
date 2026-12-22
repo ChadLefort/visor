@@ -67,7 +67,7 @@ struct PiForkSheet: View {
     if fork.made != nil {
       Button("Done") { dismiss() }.keyboardShortcut(.defaultAction).buttonStyle(BoardButtonStyle(prominent: true))
     } else if fork.stale {
-      Button("Refresh Conversation") { Task { await fork.refresh(ticket.key, model.client) } }
+      Button("Refresh conversation") { Task { await fork.refresh(ticket.key, model.client) } }
         .buttonStyle(BoardButtonStyle(prominent: true))
         .disabled(fork.busy)
     } else {
@@ -86,7 +86,7 @@ struct PiForkSheet: View {
         Label("Session ready, \(session.messageCount) messages", systemImage: "checkmark.circle.fill")
           .foregroundStyle(Palette.green)
         Spacer(minLength: Space.sm)
-        Button("Download Session…") { Task { await download(session) } }
+        Button("Download session…") { Task { await download(session) } }
           .buttonStyle(BoardButtonStyle())
       }
 
@@ -110,7 +110,7 @@ struct PiForkSheet: View {
           .frame(maxWidth: .infinity, alignment: .leading)
           .fixedSize(horizontal: false, vertical: true)
 
-        Button("Copy Command", systemImage: fork.copied ? "checkmark" : "doc.on.doc") {
+        Button("Copy command", systemImage: fork.copied ? "checkmark" : "doc.on.doc") {
           Clipboard.copy(command.command)
           fork.copied = true
         }
@@ -177,7 +177,7 @@ private final class PiForkAttempt {
   var createLabel: String {
     if busy || (checkpoint == nil && problem == nil) { return "Preparing…" }
 
-    return failed ? "Try Again" : "Create Pi Session"
+    return failed ? "Try again" : "Create Pi session"
   }
 
   func prepare(_ key: String, _ client: VisorClient?) async {

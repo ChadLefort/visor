@@ -3,11 +3,35 @@ import Foundation
 public struct ModelLoginStatus: Decodable, Sendable, Equatable {
   public let providers: [ModelLoginProvider]
   public let login: ModelLoginState?
+  public let piDefault: ImplicitModel?
 
   public var shown: [ModelLoginProvider] { providers.filter { $0.id != ModelLoginRules.server.imageLogin } }
   public var images: ModelLoginProvider? { providers.first { $0.id == ModelLoginRules.server.imageLogin } }
   public var connected: [ModelLoginProvider] { shown.filter(\.configured) }
   public var addable: [ModelLoginProvider] { shown.filter { !$0.configured } }
+
+  // oxlint-disable-next-line visor/comments -- ported from the web's setup rule, which reads the same fixture
+  /// The model setup saves when the owner hasn't picked one that works, ported from `apps/app/src/web/setup/providers.ts`.
+  public func implicitModel(current provider: String?) -> ImplicitModel? {
+    if let provider, !provider.isEmpty {
+      let known = providers.first { $0.id == provider }
+
+      if known == nil || known?.defaultModel != nil { return nil }
+    }
+
+    return piDefault
+      ?? providers.lazy.compactMap { provider in
+        provider.defaultModel.map { ImplicitModel(provider: provider.id, model: $0, thinkingLevel: nil) }
+      }.first
+  }
+}
+
+public struct ImplicitModel: Decodable, Sendable, Equatable {
+  public let provider: String
+  public let model: String
+  public let thinkingLevel: String?
+
+  public var reference: ModelReference { ModelReference(provider: provider, modelId: model) }
 }
 
 public struct ModelLoginProvider: Decodable, Sendable, Hashable, Identifiable {
@@ -17,6 +41,7 @@ public struct ModelLoginProvider: Decodable, Sendable, Hashable, Identifiable {
   public let apiKey: Bool
   public let configured: Bool
   public let signOut: Bool?
+  public let defaultModel: String?
 
   public var method: LoginMethod { signIn == nil ? .apiKey : .oauth }
 

@@ -161,15 +161,15 @@ private struct PaneTab: View {
 
       Divider()
 
-      Button("Move Left") { store.moveTab(workspace.id, by: -1) }.disabled(number == 1)
+      Button("Move left") { store.moveTab(workspace.id, by: -1) }.disabled(number == 1)
 
-      Button("Move Right") { store.moveTab(workspace.id, by: 1) }.disabled(number == store.workspaces.count)
+      Button("Move right") { store.moveTab(workspace.id, by: 1) }.disabled(number == store.workspaces.count)
 
       Divider()
 
-      Button("Close Tab") { store.closeTab(workspace.id) }.disabled(alone)
+      Button("Close tab") { store.closeTab(workspace.id) }.disabled(alone)
 
-      Button("Close Other Tabs") { store.closeOtherTabs(workspace.id) }.disabled(alone)
+      Button("Close other tabs") { store.closeOtherTabs(workspace.id) }.disabled(alone)
     }
     .animation(DeskMotion.hover, value: shown)
     .animation(DeskMotion.hover, value: hovered)

@@ -108,7 +108,7 @@ struct ConversationListPage<Content: View, Aside: View>: View {
       Text("\(count) selected").font(.system(size: 13)).foregroundStyle(Palette.muted).monospacedDigit()
         .padding(.leading, Space.sm)
 
-      Button(allPicked ? "Deselect All" : "Select All") { picked = allPicked ? [] : Set(shown.map(\.key)) }
+      Button(allPicked ? "Deselect all" : "Select all") { picked = allPicked ? [] : Set(shown.map(\.key)) }
 
       Spacer(minLength: Space.md)
 

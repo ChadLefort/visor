@@ -63,7 +63,7 @@ struct BrowserSidebar: View {
     } label: {
       HStack(spacing: Space.xs) {
         Image(systemName: "plus").frame(width: 17, height: 17)
-        Text("New Tab")
+        Text("New tab")
       }
       .font(.system(size: 14))
       .foregroundStyle(Palette.muted)
@@ -80,16 +80,16 @@ struct BrowserSidebar: View {
   private func actions(_ tab: BrowserTab) -> some View {
     if let address = tab.address {
       if let page = tab.page { FavoriteAction(page: page) }
-      Button("Copy Address", systemImage: "link") { Clipboard.copy(address.absoluteString) }
-      Button("Open in Your Browser", systemImage: "safari") { NSWorkspace.shared.open(address) }
+      Button("Copy address", systemImage: "link") { Clipboard.copy(address.absoluteString) }
+      Button("Open in your browser", systemImage: "safari") { NSWorkspace.shared.open(address) }
 
       Divider()
     }
 
-    Button("Close Tab", systemImage: "xmark") { close(tab.id) }
+    Button("Close tab", systemImage: "xmark") { close(tab.id) }
 
     if session.tabs.count > 1 {
-      Button("Close Other Tabs") {
+      Button("Close other tabs") {
         DeskMotion.panel {
           session.select(tab.id)
           for other in session.tabs where other.id != tab.id { session.close(other.id) }

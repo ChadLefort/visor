@@ -2,6 +2,7 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/r
 import { BACKEND_RESTART } from '@visor/shared/link/backend-restart';
 import { LinkSyncSchema } from '@visor/shared/link/link';
 import type { LinkSync, LinkView } from '@visor/shared/link/link';
+import { LINK_SYNC } from '@visor/shared/link/link-words';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 import { useState } from 'react';
@@ -97,10 +98,8 @@ const SyncChangeSchema = z.strictObject({ key: z.keyof(LinkSyncSchema), on: z.bo
 
 type SyncChange = z.infer<typeof SyncChangeSchema>;
 
-const SYNC_NAMES: Record<keyof LinkSync, string> = {
-  todos: 'todo sync',
-  calendar: 'calendar sync',
-};
+const syncName = (key: keyof LinkSync) =>
+  LINK_SYNC.switches.find((item) => item.key === key)?.what ?? key;
 
 export const useLinkSync = (reported: LinkSync) => {
   const { pending, push } = useOptimisticChanges({
@@ -112,7 +111,7 @@ export const useLinkSync = (reported: LinkSync) => {
       await client.cancelQueries({ queryKey: LINK_KEY, exact: true });
       client.setQueryData(LINK_KEY, view);
     },
-    failed: ({ key, on }) => turnFailure(on, SYNC_NAMES[key]),
+    failed: ({ key, on }) => turnFailure(on, syncName(key)),
     refresh: (client) => client.invalidateQueries({ queryKey: LINK_KEY, exact: true }),
   });
 

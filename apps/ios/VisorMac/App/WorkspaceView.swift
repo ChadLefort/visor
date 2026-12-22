@@ -46,7 +46,7 @@ struct WorkspaceView: View {
       },
       titleVisibility: .visible
     ) {
-      Button("Stop Backend", role: .destructive) { app.stopLocalBackend() }
+      Button("Stop backend", role: .destructive) { app.stopLocalBackend() }
       Button("Cancel", role: .cancel) {}
     } message: {
       Text(LocalBackendLifecycle.stopConfirmationMessage)
@@ -173,6 +173,7 @@ private struct Workspace: View {
     .overlay { MarkdownFocusLayer().mounted(at: .overlays) }
     .modifier(ChatFocusPanes())
     .overlay { PullCommentComposer().mounted(at: .overlays) }
+    .background { IncomingPairing() }
     .modifier(WindowKeys(shownConversation: shownConversation))
     .modifier(PageKeys())
     .onChange(of: place, initial: true) { left, place in

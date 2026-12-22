@@ -95,7 +95,7 @@ extension View {
 
   func clipActions(markUp: (() -> Void)? = nil, remove: @escaping () -> Void) -> some View {
     itemActions {
-      if let markUp { Button("Mark Up…", systemImage: "pencil.tip.crop.circle", action: markUp) }
+      if let markUp { Button("Mark up…", systemImage: "pencil.tip.crop.circle", action: markUp) }
       Button("Remove", systemImage: "xmark", role: .destructive, action: remove)
     }
   }

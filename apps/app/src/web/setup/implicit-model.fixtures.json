@@ -1,0 +1,210 @@
+[
+  {
+    "name": "no model takes the first sign-in",
+    "current": {},
+    "providers": [
+      {
+        "id": "anthropic",
+        "name": "anthropic",
+        "apiKey": true,
+        "configured": false
+      },
+      {
+        "id": "github-copilot",
+        "name": "github-copilot",
+        "apiKey": true,
+        "configured": true,
+        "defaultModel": "gpt-6.1-sol"
+      }
+    ],
+    "implied": {
+      "provider": "github-copilot",
+      "model": "gpt-6.1-sol"
+    }
+  },
+  {
+    "name": "a model whose provider is signed out gives way",
+    "current": {
+      "provider": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "providers": [
+      {
+        "id": "anthropic",
+        "name": "anthropic",
+        "apiKey": true,
+        "configured": false
+      },
+      {
+        "id": "github-copilot",
+        "name": "github-copilot",
+        "apiKey": true,
+        "configured": true,
+        "defaultModel": "gpt-6.1-sol"
+      }
+    ],
+    "implied": {
+      "provider": "github-copilot",
+      "model": "gpt-6.1-sol"
+    }
+  },
+  {
+    "name": "a model that works stays",
+    "current": {
+      "provider": "github-copilot",
+      "model": "claude-sonnet-5-5"
+    },
+    "providers": [
+      {
+        "id": "anthropic",
+        "name": "anthropic",
+        "apiKey": true,
+        "configured": false
+      },
+      {
+        "id": "github-copilot",
+        "name": "github-copilot",
+        "apiKey": true,
+        "configured": true,
+        "defaultModel": "gpt-6.1-sol"
+      }
+    ],
+    "implied": {}
+  },
+  {
+    "name": "an extension's model, like Claude Code's, isn't setup's to replace",
+    "current": {
+      "provider": "claude-code",
+      "model": "claude-opus-5-5"
+    },
+    "providers": [
+      {
+        "id": "github-copilot",
+        "name": "github-copilot",
+        "apiKey": true,
+        "configured": true,
+        "defaultModel": "gpt-6.1-sol"
+      }
+    ],
+    "implied": {}
+  },
+  {
+    "name": "a key from the environment runs its models without a sign-in",
+    "current": {},
+    "providers": [
+      {
+        "id": "anthropic",
+        "name": "anthropic",
+        "apiKey": true,
+        "configured": false
+      },
+      {
+        "id": "openai",
+        "name": "openai",
+        "apiKey": true,
+        "configured": false,
+        "defaultModel": "gpt-6.1-sol"
+      }
+    ],
+    "implied": {
+      "provider": "openai",
+      "model": "gpt-6.1-sol"
+    }
+  },
+  {
+    "name": "a model on a key from the environment stays",
+    "current": {
+      "provider": "openai",
+      "model": "gpt-6-astra"
+    },
+    "providers": [
+      {
+        "id": "github-copilot",
+        "name": "github-copilot",
+        "apiKey": true,
+        "configured": true,
+        "defaultModel": "gpt-6.1-sol"
+      },
+      {
+        "id": "openai",
+        "name": "openai",
+        "apiKey": true,
+        "configured": false,
+        "defaultModel": "gpt-6.1-sol"
+      }
+    ],
+    "implied": {}
+  },
+  {
+    "name": "nobody signed in implies nothing",
+    "current": {},
+    "providers": [
+      {
+        "id": "anthropic",
+        "name": "anthropic",
+        "apiKey": true,
+        "configured": false
+      }
+    ],
+    "implied": {}
+  },
+  {
+    "name": "the Pi terminal app's default comes before the first sign-in",
+    "current": {},
+    "providers": [
+      {
+        "id": "github-copilot",
+        "name": "github-copilot",
+        "apiKey": true,
+        "configured": true,
+        "defaultModel": "gpt-6.1-sol"
+      },
+      {
+        "id": "openai",
+        "name": "openai",
+        "apiKey": true,
+        "configured": true,
+        "defaultModel": "gpt-6.1-sol"
+      }
+    ],
+    "piDefault": {
+      "provider": "openai",
+      "model": "gpt-6-astra",
+      "thinkingLevel": "low"
+    },
+    "implied": {
+      "provider": "openai",
+      "model": "gpt-6-astra",
+      "thinkingLevel": "low"
+    }
+  },
+  {
+    "name": "the Pi terminal app's default leaves a model that works",
+    "current": {
+      "provider": "github-copilot",
+      "model": "gpt-6.1-sol"
+    },
+    "providers": [
+      {
+        "id": "github-copilot",
+        "name": "github-copilot",
+        "apiKey": true,
+        "configured": true,
+        "defaultModel": "gpt-6.1-sol"
+      },
+      {
+        "id": "openai",
+        "name": "openai",
+        "apiKey": true,
+        "configured": true,
+        "defaultModel": "gpt-6.1-sol"
+      }
+    ],
+    "piDefault": {
+      "provider": "openai",
+      "model": "gpt-6-astra",
+      "thinkingLevel": "low"
+    },
+    "implied": {}
+  }
+]

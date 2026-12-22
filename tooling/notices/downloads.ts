@@ -163,7 +163,7 @@ export const downloads = async (root: string): Promise<Download[]> => {
     },
     {
       file: 'apps/ios/Visor/Licenses/THIRD-PARTY-NOTICES.md',
-      title: 'the Visor iPhone app',
+      title: 'the Visor apps for iPhone and Mac',
       where: 'the app, under Settings, Open-source notices',
       entries: [...iosLibraries(root), ...fonts(root, IOS_FONTS)],
     },

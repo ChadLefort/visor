@@ -48,6 +48,7 @@ import Testing
   #expect(try read([ProviderUsage.ErrorReason].self, #"["quota"]"#) == [.unknown("quota")])
   #expect(try read([InstructionsFile.State].self, #"["locked"]"#) == [.unknown])
   #expect(try read([Connection.State].self, #"["paused"]"#) == [.unknown])
+  #expect(try read([PairingSide.State].self, #"["paused"]"#) == [.failed])
 }
 
 @Test func aThinkingLevelFromANewerServerGoesBackUnchanged() throws {

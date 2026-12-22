@@ -403,10 +403,10 @@ private struct ChecklistAgentRow: View {
     .help("Open \(agent.name)")
     .itemActions {
       Button("Open", systemImage: "sidebar.right", action: open)
-      Button("Copy Assignment", systemImage: "doc.on.doc") { Clipboard.copy(agent.assignment) }
+      Button("Copy assignment", systemImage: "doc.on.doc") { Clipboard.copy(agent.assignment) }
 
       if let summary = agent.summary {
-        Button("Copy Result", systemImage: "doc.on.clipboard") { Clipboard.copy(summary) }
+        Button("Copy result", systemImage: "doc.on.clipboard") { Clipboard.copy(summary) }
       }
     }
   }

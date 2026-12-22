@@ -56,7 +56,8 @@ struct LocalBackendErrorView: View {
   private var logCard: some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: Space.sm) {
-        Text("Backend log").sectionLabel()
+        Text("Backend log").font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.text)
+          .accessibilityAddTraits(.isHeader)
 
         Spacer(minLength: Space.sm)
 

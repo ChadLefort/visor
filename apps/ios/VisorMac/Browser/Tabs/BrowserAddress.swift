@@ -95,7 +95,7 @@ struct BrowserAddress: View {
     }
     .onDisappear { suggestTask?.cancel() }
     .background {
-      Button("Go to Address") { beginEditing() }.shortcut("app.address", in: keyboard.preferences.keys).hidden()
+      Button("Go to address") { beginEditing() }.shortcut("app.address", in: keyboard.preferences.keys).hidden()
     }
     .accessibilityLabel("Browser address")
   }
@@ -156,7 +156,7 @@ struct BrowserAddress: View {
       )
 
       if !typed.isEmpty {
-        Button("Clear Address", systemImage: "xmark.circle.fill") {
+        Button("Clear address", systemImage: "xmark.circle.fill") {
           typed = ""
           hasTyped = true
           highlightedID = nil

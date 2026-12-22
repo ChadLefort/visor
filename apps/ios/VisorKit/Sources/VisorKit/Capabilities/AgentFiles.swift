@@ -26,6 +26,7 @@ public struct DefinitionFile: Decodable, Sendable, Hashable, Identifiable {
     public let model: String?
     public let thinking: String?
     public let enabled: Bool?
+    let lineup: CouncilLineup?
   }
 
   public let scope: String

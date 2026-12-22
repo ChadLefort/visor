@@ -48,6 +48,10 @@
   font-weight: 600;
 }
 
+.jira-connection-account .avatar-image {
+  background: none;
+}
+
 .jira-connection-status {
   display: inline-flex;
   align-items: center;

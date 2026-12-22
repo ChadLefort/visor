@@ -39,13 +39,13 @@ struct VmDesktopPane: View {
       Spacer(minLength: Space.xs)
 
       if model.isConnected {
-        Button("Send Clipboard", systemImage: "doc.on.clipboard") {
+        Button("Send clipboard", systemImage: "doc.on.clipboard") {
           model.sendClipboardNow()
         }
         .buttonStyle(ToolbarButtonStyle(iconOnly: true))
         .hint("Send Mac clipboard to VM")
 
-        Button("Refresh Screen", systemImage: "arrow.clockwise") {
+        Button("Refresh screen", systemImage: "arrow.clockwise") {
           model.requestFullUpdate()
         }
         .buttonStyle(ToolbarButtonStyle(iconOnly: true))
@@ -95,7 +95,7 @@ struct VmDesktopPane: View {
         detail: message,
         danger: true
       ) {
-        Button("Try Again") { model.connect(using: app) }
+        Button("Try again") { model.connect(using: app) }
           .buttonStyle(BoardButtonStyle(prominent: true))
       }
     case .remoteBackend:

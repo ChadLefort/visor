@@ -600,6 +600,13 @@ public enum CertificateFingerprint {
       .joined(separator: " ")
   }
 
+  public static func short(_ hex: String) -> String {
+    let digits = Array(hex.prefix(16))
+
+    return stride(from: 0, to: digits.count, by: 4).map { String(digits[$0..<min($0 + 4, digits.count)]) }
+      .joined(separator: " ")
+  }
+
   public static func shown(_ certificate: Data) -> String { shown(SHA256.hash(data: certificate).hex) }
 }
 

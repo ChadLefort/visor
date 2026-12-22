@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { createFileTreeIconResolver, getBuiltInSpriteSheet } from '@pierre/trees';
 import { macIconset } from '@visor/brand/image.node';
 import { mascotPaths } from '@visor/brand/svg';
-import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
+import { BUILT_IN_THEMES, contrast, readableColor } from '@visor/shared/appearance/themes';
 import { objectKeys } from '@visor/shared/object-keys';
 import {
   BeszelIcon,
@@ -18,6 +18,7 @@ import {
   ImmichIcon,
   JiraIcon,
   NeovimIcon,
+  providerColor,
   ProviderIcon,
   VaultwardenIcon,
   VscodeIcon,
@@ -37,9 +38,13 @@ export const WIDGET_ASSETS = join(ROOT, 'apps/ios/VisorWidgets/Assets.xcassets')
 export const FILE_ICONS = join(ROOT, 'apps/ios/Visor/Code/Files/file-icons.json');
 export const INFO = { author: 'xcode', version: 1 };
 
-const ONE_DARK = BUILT_IN_THEMES[0]?.palette;
+const [DARK_THEME] = BUILT_IN_THEMES;
 
-if (!ONE_DARK) throw new Error('No built-in themes.');
+if (!DARK_THEME) throw new Error('No built-in themes.');
+
+const ONE_DARK = DARK_THEME.palette;
+
+const WCAG_PICTURE_CONTRAST = 3;
 
 const INSTANCE_ICONS = objectKeys(INSTANCE_ICON_LABELS);
 
@@ -145,11 +150,14 @@ type DrawnSet = {
   draw: () => Promise<{ contents: unknown; files: Record<string, Uint8Array> }>;
 };
 
+const DARK = [{ appearance: 'luminosity', value: 'dark' }];
+
 const imageSet = (
   name: string,
   filename: string,
   picture: () => Promise<Uint8Array>,
   template: boolean,
+  dark?: () => Promise<Uint8Array>,
 ): DrawnSet => ({
   name,
   draw: async () => ({
@@ -159,11 +167,17 @@ const imageSet = (
       images: [
         { filename, idiom: 'universal', scale: '3x' },
         { filename, idiom: 'mac', scale: '2x' },
+        ...(dark
+          ? [
+              { appearances: DARK, filename: 'dark.png', idiom: 'universal', scale: '3x' },
+              { appearances: DARK, filename: 'dark.png', idiom: 'mac', scale: '2x' },
+            ]
+          : []),
       ],
       info: INFO,
       ...(template ? { properties: TEMPLATE } : {}),
     },
-    files: { [filename]: await picture() },
+    files: { [filename]: await picture(), ...(dark ? { 'dark.png': await dark() } : {}) },
   }),
 });
 
@@ -196,6 +210,14 @@ const appIcons = () =>
     },
   }));
 
+const onDark = (svg: string, color: string | undefined) => {
+  if (!color || !svg.includes(`fill="${color}"`)) return undefined;
+
+  if (contrast(color, ONE_DARK.panel) >= WCAG_PICTURE_CONTRAST) return undefined;
+
+  return () => render(svg.replaceAll(color, readableColor(color, DARK_THEME)), 48);
+};
+
 const providerMarks = () =>
   PROVIDER_MARKS.map(({ name, sample }) => {
     const svg = renderToStaticMarkup(
@@ -207,6 +229,7 @@ const providerMarks = () =>
       'mark.png',
       () => render(svg, 48),
       svg.includes('fill="currentColor"'),
+      onDark(svg, providerColor(sample)),
     );
   });
 

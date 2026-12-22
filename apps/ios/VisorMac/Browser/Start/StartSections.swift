@@ -203,7 +203,7 @@ private struct PageActions: View {
 
   var body: some View {
     FavoriteAction(page: item.page)
-    Button("Copy Address", systemImage: "link") { Clipboard.copy(item.url) }
+    Button("Copy address", systemImage: "link") { Clipboard.copy(item.url) }
   }
 }
 

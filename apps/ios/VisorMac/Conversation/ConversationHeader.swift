@@ -168,10 +168,10 @@ private struct HeaderLinks: View {
     .itemActions {
       if let url = jiraURL(key) {
         Button("Open in Jira", systemImage: "safari") { openURL(url) }
-        Button("Copy Link", systemImage: "link") { Clipboard.copy(url) }
+        Button("Copy link", systemImage: "link") { Clipboard.copy(url) }
       }
 
-      Button("Copy Key", systemImage: "doc.on.doc") { Clipboard.copy(key) }
+      Button("Copy key", systemImage: "doc.on.doc") { Clipboard.copy(key) }
     }
   }
 
@@ -207,8 +207,8 @@ private struct HeaderLinks: View {
     if let page = pages.pull(pull.url) { Button("Open", systemImage: "arrow.right") { app.path.append(page) } }
 
     if let url = URL(string: pull.url) {
-      Button("Open in Browser", systemImage: "safari") { openURL(url) }
-      Button("Copy Link", systemImage: "link") { Clipboard.copy(url) }
+      Button("Open in browser", systemImage: "safari") { openURL(url) }
+      Button("Copy link", systemImage: "link") { Clipboard.copy(url) }
     }
   }
 

@@ -6,7 +6,6 @@ struct LinkStartSection: View {
   let shared: String?
   @State private var typed: String?
   @State private var code = ""
-  @State private var invite: String?
   @State private var submission = Submission()
 
   private var address: String { (typed ?? shared ?? "").trimmingCharacters(in: .whitespaces) }
@@ -44,24 +43,11 @@ struct LinkStartSection: View {
         if let problem = submission.problem { Text(problem).foregroundStyle(Palette.red) }
       }
 
-      SettingsAction(
-        title: "Start a group here",
-        detail: invite == nil
-          ? "Makes a code to paste on the other instance." : "Paste it on the other instance within ten minutes."
-      ) {
-        if let invite {
-          Text(invite).font(.mono(12.5)).lineLimit(1).truncationMode(.middle).frame(maxWidth: 220)
-            .textSelection(.enabled)
-          Button("Copy code", systemImage: "doc.on.doc") { Clipboard.copy(invite) }
-        } else {
-          Button("Make an invite code") { submission.run { try await makeInvite() } }
-            .disabled(submission.sending || address.isEmpty)
-        }
-      }
+      LinkInviteRow(title: "Start a group here", address: address)
     } header: {
-      Text("Linked instances")
+      Text(Linking.words.title)
     } footer: {
-      Text("They share your profile and preferences, and notifications go to the leader.")
+      Text(Linking.words.about)
     }
   }
 
@@ -75,6 +61,4 @@ struct LinkStartSection: View {
       await app.refresh()
     }
   }
-
-  private func makeInvite() async throws { invite = try await app.homeClient?.inviteToLink(origin: address) }
 }

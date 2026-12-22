@@ -1,0 +1,74 @@
+[
+  {
+    "name": "counts copies, says what it does, and names each model once",
+    "scope": "global",
+    "lineup": {
+      "mode": "review",
+      "digest": true,
+      "workers": [
+        {
+          "id": "w1",
+          "count": 2,
+          "model": {
+            "provider": "anthropic",
+            "modelId": "opus",
+            "thinkingLevel": "high"
+          }
+        },
+        {
+          "id": "w2",
+          "count": 1,
+          "model": {
+            "provider": "openai-codex",
+            "modelId": "gpt-6-sol"
+          }
+        }
+      ],
+      "reviewers": [
+        {
+          "id": "r1",
+          "count": 1,
+          "model": {
+            "provider": "anthropic",
+            "modelId": "opus"
+          }
+        }
+      ]
+    },
+    "summary": "Council for all projects · 3 workers · 1 reviewer · Review only · anthropic/opus · openai-codex/gpt-6-sol"
+  },
+  {
+    "name": "names the model that applies the work",
+    "scope": "project",
+    "lineup": {
+      "mode": "changes",
+      "digest": false,
+      "workers": [
+        {
+          "id": "w1",
+          "count": 1
+        }
+      ],
+      "reviewers": [
+        {
+          "id": "r1",
+          "count": 2
+        }
+      ],
+      "apply": {
+        "id": "apply",
+        "count": 1,
+        "model": {
+          "provider": "anthropic",
+          "modelId": "opus"
+        }
+      }
+    },
+    "summary": "Project council · 1 worker · 2 reviewers · Makes changes · anthropic/opus"
+  },
+  {
+    "name": "a council with a mistake says only where it is",
+    "scope": "project",
+    "summary": "Project council"
+  }
+]

@@ -37,6 +37,14 @@ export const CLI_SOURCES = {
   checkout: "This checkout's build",
 } as const;
 
+export const CLI_NAMES = { default: 'Visor', unanswered: 'Visor CLI' } as const;
+
+export const CLI_PROBLEMS = {
+  unsupported:
+    'It answers capabilities version {version}, and this Visor reads version {reads}, so none of its extras appear until one of them is updated.',
+  missing: "It didn't answer visor capabilities, so none of its extras appear.",
+} as const;
+
 const ID = z.string().check(z.maxLength(64), z.regex(/^[a-z][a-z0-9-]*$/));
 
 const VERSION = z.int().check(z.positive());
@@ -105,3 +113,23 @@ export const readCliCapabilities = (value: unknown): CliCapabilities => {
 
 export const offers = (capabilities: CliCapabilities, capability: CliCapability) =>
   capabilities.status === 'ready' && capabilities.capabilities.includes(capability);
+
+export const cliName = (answer: CliCapabilities) => {
+  if (answer.status !== 'ready') return CLI_NAMES.unanswered;
+
+  const { id, name } = answer.cli;
+
+  if (name) return name;
+
+  return id === 'default' ? CLI_NAMES.default : `${id[0]?.toUpperCase() ?? ''}${id.slice(1)}`;
+};
+
+export const cliProblem = (answer: CliCapabilities) => {
+  if (answer.status === 'ready') return undefined;
+
+  if (answer.status === 'missing') return CLI_PROBLEMS.missing;
+
+  return CLI_PROBLEMS.unsupported
+    .replace('{version}', String(answer.version))
+    .replace('{reads}', String(CLI_CAPABILITIES_VERSION));
+};

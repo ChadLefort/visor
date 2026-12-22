@@ -64,7 +64,7 @@ struct DefinitionNameSheet: View {
           .onChange(of: name) { problem = nil }
       }
 
-      SheetNote(naming.kind.mention, problem: problem)
+      SheetNote(naming.kind.words.renameNote, problem: problem)
     } actions: {
       Button("Cancel") { dismiss() }
       Button(busy ? "Saving…" : naming.action, action: submit)

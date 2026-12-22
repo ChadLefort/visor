@@ -4,6 +4,7 @@ import {
   canRestart,
 } from '@visor/shared/link/backend-restart';
 import type { LinkMember, LinkSync, LinkView } from '@visor/shared/link/link';
+import { LINK_SYNC, LINK_WORDS, withName } from '@visor/shared/link/link-words';
 import { errorText } from '@visor/ui/api';
 import { Input } from '@visor/ui/controls/controls';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
@@ -30,7 +31,6 @@ import {
   useRestartLinkedBackends,
   useSetLinkMaster,
 } from './link-hooks';
-import { SYNC_NOTE, SYNC_SWITCHES } from './link-sync';
 import { LinkBones } from './LinkSkeleton';
 import { useSharing } from './sharing-hooks';
 
@@ -52,7 +52,7 @@ const Invite: FC<InviteProps> = ({ address, label, children }) => {
           onPress={() =>
             invite.mutate(
               { origin: address },
-              { onError: (error) => toast.error("Couldn't make an invite code", { error }) },
+              { onError: (error) => toast.error(LINK_WORDS.inviteFailed, { error }) },
             )
           }
         >
@@ -60,11 +60,7 @@ const Invite: FC<InviteProps> = ({ address, label, children }) => {
         </Button>
       </div>
       {invite.data && (
-        <CopyCode
-          label="Invite code"
-          code={invite.data.code}
-          description="Paste it on the other instance within ten minutes."
-        />
+        <CopyCode label="Invite code" code={invite.data.code} description={LINK_WORDS.inviteHelp} />
       )}
     </>
   );
@@ -127,7 +123,7 @@ const Member: FC<MemberProps> = ({
   const busy = pending || lead.isPending || remove.isPending;
   const leads = member.url === master;
   const here = member.url === self;
-  const notes = [here && 'This instance', leads && 'Leads'].filter(Boolean).join(' · ');
+  const notes = [here && LINK_WORDS.here, leads && LINK_WORDS.leads].filter(Boolean).join(' · ');
 
   return (
     <li className="settings-member">
@@ -156,12 +152,13 @@ const Member: FC<MemberProps> = ({
               lead.mutate(
                 { url: member.url },
                 {
-                  onError: (error) => toast.error(`Couldn't make ${member.name} lead`, { error }),
+                  onError: (error) =>
+                    toast.error(withName(LINK_WORDS.leadFailed, member.name), { error }),
                 },
               )
             }
           >
-            Make it lead
+            {LINK_WORDS.lead}
           </Button>
         )}
         {(!leads || alone) && (
@@ -174,7 +171,9 @@ const Member: FC<MemberProps> = ({
                 {
                   onError: (error) =>
                     toast.error(
-                      here ? "Couldn't leave the group" : `Couldn't remove ${member.name}`,
+                      here
+                        ? LINK_WORDS.leaveFailed
+                        : withName(LINK_WORDS.removeFailed, member.name),
                       {
                         error,
                       },
@@ -183,7 +182,7 @@ const Member: FC<MemberProps> = ({
               )
             }
           >
-            {here ? 'Leave' : 'Remove'}
+            {here ? LINK_WORDS.leave : LINK_WORDS.remove}
           </Button>
         )}
       </div>
@@ -241,7 +240,7 @@ const SyncSwitches: FC<{ reported: LinkSync }> = ({ reported }) => {
 
   return (
     <>
-      {SYNC_SWITCHES.map((item) => (
+      {LINK_SYNC.switches.map((item) => (
         <SettingSwitch
           label={item.label}
           settingId={item.id}
@@ -250,7 +249,7 @@ const SyncSwitches: FC<{ reported: LinkSync }> = ({ reported }) => {
           onChange={(on) => set(item.key, on)}
         />
       ))}
-      <p className="settings-section-description">{SYNC_NOTE}</p>
+      <p className="settings-section-description">{LINK_SYNC.note}</p>
     </>
   );
 };
@@ -265,7 +264,7 @@ const LinkedGroup: FC<{ view: Extract<LinkView, { linked: true }> }> = ({ view }
     <>
       {backends.error && (
         <ErrorNotice retry={() => void backends.refetch()}>
-          Couldn’t check backends. {errorText(backends.error)}
+          {LINK_WORDS.backendsFailed} {errorText(backends.error)}
         </ErrorNotice>
       )}
       <ul className="settings-members">
@@ -292,7 +291,7 @@ const LinkedGroup: FC<{ view: Extract<LinkView, { linked: true }> }> = ({ view }
           );
         })}
       </ul>
-      <Invite address={view.self} label="Invite an instance">
+      <Invite address={view.self} label={LINK_WORDS.invite}>
         <Button
           className="button"
           isDisabled={restart.isPending || !backends.data?.some((item) => item.backend?.available)}
@@ -354,10 +353,8 @@ export const LinkSettings: FC = () => {
       data-setting-id="instances.links"
       aria-labelledby={title}
     >
-      <h3 id={title}>Linked instances</h3>
-      <p className="settings-section-description">
-        They share your profile and preferences, and notifications go to the leader.
-      </p>
+      <h3 id={title}>{LINK_WORDS.title}</h3>
+      <p className="settings-section-description">{LINK_WORDS.about}</p>
       {link.error && <ErrorNotice>{errorText(link.error)}</ErrorNotice>}
       {!link.error && !view && <LinkBones />}
       {view?.linked === false && <Unlinked />}

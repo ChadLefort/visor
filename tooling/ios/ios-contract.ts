@@ -34,6 +34,11 @@ import {
   ROLE_HEADINGS,
   STATE_WORDS,
 } from '@visor/shared/agents/council-progress';
+import {
+  DEFINITION_CHECK,
+  DEFINITION_STANDING,
+  DEFINITION_WORDS,
+} from '@visor/shared/agents/definition-words';
 import { INSTRUCTIONS_FILE_STATES } from '@visor/shared/agents/instructions';
 import {
   CHARACTERS_PER_TOKEN,
@@ -141,7 +146,13 @@ import {
 import { MessageSchema } from '@visor/shared/chats/transcript';
 import { CHECK_STATE } from '@visor/shared/ci/checks';
 import { RUN_POLL_MS } from '@visor/shared/ci/view';
-import { CLI_OFFERS, CLI_SOURCES } from '@visor/shared/cli/cli-capabilities';
+import {
+  CLI_CAPABILITIES_VERSION,
+  CLI_NAMES,
+  CLI_OFFERS,
+  CLI_PROBLEMS,
+  CLI_SOURCES,
+} from '@visor/shared/cli/cli-capabilities';
 import { PROXY_DASHBOARD_HOST } from '@visor/shared/cli/managed-services';
 import { COMMENT_HINTS, COMMENT_ID_LINE } from '@visor/shared/code/comment-ids';
 import { EDITOR_LAUNCH_TIMEOUT_MS, EDITORS, SSH_HOST } from '@visor/shared/code/editor';
@@ -361,6 +372,9 @@ import {
 } from '@visor/shared/layout/desktop-layout';
 import { BACKEND_RESTART, BACKEND_RESTART_WORDS } from '@visor/shared/link/backend-restart';
 import { INSTANCE_COLORS, INSTANCE_ICONS } from '@visor/shared/link/instances';
+import { PAIRING_STATES } from '@visor/shared/link/link';
+import { LINK_SYNC, LINK_WORDS, NEARBY_WORDS } from '@visor/shared/link/link-words';
+import { PAIRING_POLL_MS, PAIRING_WORDS } from '@visor/shared/link/pairing';
 import { THINKING_LEVELS } from '@visor/shared/models/model-options';
 import { MAX_MODEL_ID_LENGTH, MAX_PROVIDER_LENGTH } from '@visor/shared/models/model-preferences';
 import {
@@ -620,6 +634,7 @@ const wireValues = () => ({
   skillStatuses: MANAGED_SKILL_STATUSES,
   instructionsFileStates: INSTRUCTIONS_FILE_STATES,
   connectionStates: ConnectionSchema.shape.state.options,
+  pairingStates: PAIRING_STATES,
 });
 
 // oxlint-disable-next-line visor/comments -- Swift's Regex takes case-insensitive and multiline flags inline
@@ -1026,6 +1041,11 @@ const chatsContract = () => ({
     projectPrefix: projectSection(''),
   },
   council: councilWords(),
+  definitions: {
+    kinds: DEFINITION_WORDS,
+    check: DEFINITION_CHECK,
+    standing: DEFINITION_STANDING,
+  },
   ticketKinds: ticketKinds(),
   earlierMessages: {
     maxPages: MAX_EARLIER_PAGES,
@@ -1408,7 +1428,13 @@ const vimContract = () => ({
 const ownContract = () => ({
   instanceIcons: INSTANCE_ICONS,
   instanceColors: INSTANCE_COLORS,
-  cli: { offers: CLI_OFFERS, sources: CLI_SOURCES },
+  cli: {
+    offers: CLI_OFFERS,
+    sources: CLI_SOURCES,
+    names: CLI_NAMES,
+    problems: CLI_PROBLEMS,
+    reads: CLI_CAPABILITIES_VERSION,
+  },
   notifications: notificationsContract(),
   savedImage: pattern(SAVED_IMAGE),
   imageRefs: { header: IMAGE_REFS_HEADER, value: IMAGE_REFS_VALUE },
@@ -1567,6 +1593,12 @@ export const iosContract = () =>
       pushEndpoints: pushEndpoints(),
       presenceEveryMs: PRESENCE_EVERY_MS,
       backendRestart: { ...BACKEND_RESTART, words: BACKEND_RESTART_WORDS },
+      linking: {
+        words: LINK_WORDS,
+        sync: LINK_SYNC,
+        nearby: NEARBY_WORDS,
+        pairing: { ...PAIRING_WORDS, pollMs: PAIRING_POLL_MS },
+      },
       ...chatsContract(),
       ...serversContract(),
       vmNetworks: VmNetworkSchema.options,

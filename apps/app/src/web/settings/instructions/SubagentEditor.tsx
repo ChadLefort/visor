@@ -9,7 +9,7 @@ import { SUBAGENT_KIND, subagentOff } from './kinds';
 
 const summary = (file: SubagentFile, look: SubagentLook | undefined) =>
   [
-    file.scope === 'project' ? 'Project subagent' : 'Subagent for all projects',
+    SUBAGENT_KIND.scopes[file.scope],
     look?.model && `on ${look.model}`,
     look?.thinking && `with ${look.thinking} thinking`,
   ]

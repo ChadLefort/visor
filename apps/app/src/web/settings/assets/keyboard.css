@@ -222,6 +222,7 @@
   }
 
   .settings-keyboard {
+    gap: var(--space-4);
     padding: 0;
     border: 0;
     background: transparent;

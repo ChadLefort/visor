@@ -96,6 +96,7 @@ struct Contract: Decodable, Sendable {
   let workFilters: [ConversationFilters.Group]
   let sections: SectionIds
   let council: CouncilWords
+  let definitions: DefinitionRules
   let memory: MemoryWords.Words
   let workflowModes: [String]
   let shippedWorkflows: [JSONValue]
@@ -145,6 +146,7 @@ struct Contract: Decodable, Sendable {
   let hint: HintLook
   let presenceEveryMs: Int
   let backendRestart: BackendRestart.Rules
+  let linking: Linking
   let searchEngines: SearchEngine.Choices
   let newTab: NewTab.Rules
   let browserPicks: BrowserPickRules

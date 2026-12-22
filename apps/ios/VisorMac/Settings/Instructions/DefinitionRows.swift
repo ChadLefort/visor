@@ -6,30 +6,6 @@ extension DefinitionKind {
   var title: String { self == .subagent ? "Subagents" : "Councils" }
   var symbol: String { self == .subagent ? "cpu" : "person.3" }
 
-  var placeholder: String {
-    self == .subagent
-      ? "Front matter between --- lines, then the subagent's prompt."
-      : "Front matter with a bestOfN block between --- lines, then the shared task."
-  }
-
-  var mention: String {
-    self == .subagent
-      ? "Conversations mention it by this name." : "Conversations mention it as @council: and this name."
-  }
-
-  func directoryLabel(scope: String, folder: String) -> String {
-    switch (self, scope == "project", folder == "visor") {
-    case (.subagent, false, true): "Profile directory"
-    case (.subagent, false, false): "Agents directory"
-    case (.subagent, true, true): ".visor/agents"
-    case (.subagent, true, false): ".pi/agents"
-    case (.council, false, true): "Profile directory"
-    case (.council, false, false): "Pi prompts"
-    case (.council, true, true): ".visor/councils"
-    case (.council, true, false): ".pi/prompts"
-    }
-  }
-
   func toneColor(for color: String?) -> Color {
     Palette.named(StageAgent.tone(self == .subagent ? color : nil))
   }
@@ -96,7 +72,7 @@ struct DefinitionRow: View {
             .strikethrough(file.replaced == true)
         }
 
-        Text(kind.directoryLabel(scope: file.scope, folder: file.folder))
+        Text(kind.directoryLabel(file))
           .font(.system(size: 12))
           .foregroundStyle(Palette.muted)
       }

@@ -24,6 +24,35 @@ private func state(_ json: String) throws -> ModelLoginState {
   #expect(!status.shown.contains { $0.id == image })
 }
 
+private struct ImplicitCase: Decodable {
+  struct Chosen: Decodable {
+    let provider: String?
+  }
+
+  struct Implied: Decodable {
+    let provider: String?
+    let model: String?
+    let thinkingLevel: String?
+  }
+
+  let name: String
+  let current: Chosen
+  let implied: Implied
+}
+
+@Test func impliesTheModelTheWebsSetupSaves() throws {
+  let path = "apps/app/src/web/setup/implicit-model.fixtures.json"
+  let statuses = try sharedFixture(path, as: [ModelLoginStatus].self)
+
+  for (item, status) in zip(try sharedFixture(path, as: [ImplicitCase].self), statuses) {
+    let implied = status.implicitModel(current: item.current.provider)
+
+    #expect(implied?.provider == item.implied.provider, "\(item.name)")
+    #expect(implied?.model == item.implied.model, "\(item.name)")
+    #expect(implied?.thinkingLevel == item.implied.thinkingLevel, "\(item.name)")
+  }
+}
+
 @Test func readsEachStepOfASignIn() throws {
   let select = try state(
     #"{"provider":"anthropic","method":"oauth","status":"waiting","prompt":{"type":"select","message":"Select Anthropic login method:","options":[{"id":"browser","label":"Browser login (default)"},{"id":"copy_code","label":"Copy code login (headless)"}]}}"#

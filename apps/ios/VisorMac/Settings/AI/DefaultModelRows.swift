@@ -4,6 +4,7 @@ import VisorKit
 struct DefaultModelRows: View {
   @Environment(AppModel.self) private var app
   let store: SettingsStore
+  var implicit: ModelReference?
 
   var body: some View {
     LabeledContent {
@@ -27,6 +28,8 @@ struct DefaultModelRows: View {
   }
 
   private var savedModel: ModelReference? {
+    if let implicit { return implicit }
+
     guard let provider = store.value(.provider)?.string, let model = store.value(.model)?.string else { return nil }
 
     return ModelReference(provider: provider, modelId: model)

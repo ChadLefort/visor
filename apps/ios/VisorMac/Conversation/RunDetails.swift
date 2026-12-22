@@ -82,8 +82,8 @@ struct RunDetails: View {
               if let page = item.page { Button("Open", systemImage: "arrow.right") { app.path.append(page) } }
 
               if let url = item.url {
-                Button("Open in Browser", systemImage: "safari") { openURL(url) }
-                Button("Copy Link", systemImage: "link") { Clipboard.copy(url) }
+                Button("Open in browser", systemImage: "safari") { openURL(url) }
+                Button("Copy link", systemImage: "link") { Clipboard.copy(url) }
               }
             }
           }
@@ -115,7 +115,7 @@ struct RunDetails: View {
     }
     .itemActions {
       if let folder = ticket.workspace ?? ticket.checkout, let client = model.client, model.instance == nil {
-        Button("Open in Editor", systemImage: "square.and.pencil") {
+        Button("Open in editor", systemImage: "square.and.pencil") {
           Task {
             do { try await ExternalEditor.open(client: client, folder: folder) } catch {
               editorFailure = ExternalEditor.message(error)
@@ -130,10 +130,10 @@ struct RunDetails: View {
         }
       }
 
-      Button("Copy Branch", systemImage: "doc.on.doc") { Clipboard.copy(branch) }
+      Button("Copy branch", systemImage: "doc.on.doc") { Clipboard.copy(branch) }
 
       if let workspace = ticket.workspace {
-        Button("Copy Worktree Path", systemImage: "folder") { Clipboard.copy(workspace) }
+        Button("Copy worktree path", systemImage: "folder") { Clipboard.copy(workspace) }
       }
     }
   }
@@ -244,14 +244,14 @@ struct RunDetails: View {
           .disabled(url == nil)
           .help("Open the ticket")
 
-        Button("Copy Key", systemImage: "doc.on.doc") { Clipboard.copy(key) }
+        Button("Copy key", systemImage: "doc.on.doc") { Clipboard.copy(key) }
           .labelStyle(.iconOnly)
           .foregroundStyle(Palette.muted)
           .buttonStyle(HoverRowStyle(radius: 6))
           .hint("Copy ticket key")
 
         if let url {
-          Button("Copy Link", systemImage: "link") { Clipboard.copy(url) }
+          Button("Copy link", systemImage: "link") { Clipboard.copy(url) }
             .labelStyle(.iconOnly)
             .foregroundStyle(Palette.muted)
             .buttonStyle(HoverRowStyle(radius: 6))
@@ -262,7 +262,7 @@ struct RunDetails: View {
     .itemActions {
       if let url { Button("Open in Jira", systemImage: "safari") { openURL(url) } }
 
-      Button("Copy Key", systemImage: "doc.on.doc") { Clipboard.copy(key) }
+      Button("Copy key", systemImage: "doc.on.doc") { Clipboard.copy(key) }
     }
   }
 
@@ -303,7 +303,7 @@ struct RunDetails: View {
           }
           .itemActions {
             Button("Open", systemImage: "arrow.up.forward.app") { artifact = item }
-            Button("Copy Title", systemImage: "doc.on.doc") { Clipboard.copy(item.title) }
+            Button("Copy title", systemImage: "doc.on.doc") { Clipboard.copy(item.title) }
           }
         }
 
@@ -316,8 +316,8 @@ struct RunDetails: View {
           .disabled(item.destination == nil)
           .itemActions {
             if let url = item.destination {
-              Button("Open in Browser", systemImage: "safari") { openURL(url) }
-              Button("Copy Link", systemImage: "link") { Clipboard.copy(url) }
+              Button("Open in browser", systemImage: "safari") { openURL(url) }
+              Button("Copy link", systemImage: "link") { Clipboard.copy(url) }
             }
           }
         }
@@ -637,6 +637,6 @@ private struct WorkspacePath: View {
     }
     .padding(.vertical, Space.xs)
     .drawerRow()
-    .itemActions { Button("Copy Worktree Path", systemImage: "folder") { Clipboard.copy(path) } }
+    .itemActions { Button("Copy worktree path", systemImage: "folder") { Clipboard.copy(path) } }
   }
 }

@@ -67,20 +67,27 @@ struct AddPhoneSheet: View {
 
   private var steps: some View {
     VStack(alignment: .leading, spacing: Space.xs) {
-      Label("Scan it with the phone's camera.", systemImage: "camera")
-      Label(
+      step("Scan it with the phone's camera.", symbol: "camera")
+      step(
         android ? "Open it in Chrome." : "Open it in Safari: other browsers can't install profiles.",
-        systemImage: android ? "globe" : "safari")
-      Label(expiry, systemImage: "clock")
+        symbol: android ? "globe" : "safari")
+      step(expiry, symbol: "clock")
     }
     .font(.system(size: 13))
     .foregroundStyle(Palette.muted)
   }
 
+  private func step(_ text: String, symbol: String) -> some View {
+    HStack(spacing: Space.xs) {
+      Image(systemName: symbol).frame(width: 18).accessibilityHidden(true)
+      Text(text)
+    }
+  }
+
   private var expiry: String {
     guard let invite else { return "Works once." }
 
-    let minutes = max(0, Int((invite.until / 1000 - Date.now.timeIntervalSince1970) / 60))
+    let minutes = max(0, Int(((invite.until / 1000 - Date.now.timeIntervalSince1970) / 60).rounded()))
 
     return "Works once, for \(minutes) minutes."
   }

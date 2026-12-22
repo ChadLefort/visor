@@ -41,8 +41,25 @@ final class SetupDraft {
   var linked: LinkedTool?
   var declined: Set<String> = []
 
-  func save(_ step: SetupStep, app: AppModel) async -> Bool {
+  func implicitModel(_ logins: ModelLogins) -> ImplicitModel? {
+    logins.status.value?.implicitModel(current: settings.value(.provider)?.string)
+  }
+
+  private func saveModel(_ logins: ModelLogins, _ app: AppModel) async -> Bool {
+    guard let model = implicitModel(logins) else { return true }
+
+    var values: [SettingKey: JSONValue] = [.provider: .string(model.provider), .model: .string(model.model)]
+
+    values[.thinkingLevel] = model.thinkingLevel.map(JSONValue.string)
+    await settings.save(app.queries, now: values)
+    app.failure = settings.failure ?? app.failure
+
+    return settings.failure == nil
+  }
+
+  func save(_ step: SetupStep, logins: ModelLogins, app: AppModel) async -> Bool {
     switch step {
+    case .models, .done: return await saveModel(logins, app)
     case .you:
       let typed = name.trimmingCharacters(in: .whitespacesAndNewlines)
 
@@ -95,8 +112,12 @@ struct SetupStepBody: View {
       ModelProvidersView(logins: logins)
 
       if logins.status.value?.connected.isEmpty == false {
-        SettingsList { Section("New tasks start on") { DefaultModelRows(store: draft.settings) } }
-          .task { await app.catalog.load() }
+        SettingsList {
+          Section("New tasks start on") {
+            DefaultModelRows(store: draft.settings, implicit: draft.implicitModel(logins)?.reference)
+          }
+        }
+        .task { await app.catalog.load() }
       }
     }
     .settingsInline()

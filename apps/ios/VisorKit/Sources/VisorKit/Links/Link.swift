@@ -18,17 +18,31 @@ public struct LinkMember: Decodable, Sendable, Hashable, Identifiable {
 
 public struct LinkView: Decodable, Sendable, Hashable {
   public struct Sync: Decodable, Sendable, Hashable {
+    public enum Key: String, Decodable, Sendable {
+      case todos, calendar
+    }
+
     public let todos: Bool
+    public let calendar: Bool
+
+    public subscript(_ key: Key) -> Bool {
+      switch key {
+      case .todos: todos
+      case .calendar: calendar
+      }
+    }
   }
 
   public let linked: Bool
   public let selfURL: String?
+  public let leaderURL: String?
   public let members: [LinkMember]
   public let sync: Sync?
 
   enum CodingKeys: String, CodingKey {
     case linked, members, sync
     case selfURL = "self"
+    case leaderURL = "master"
   }
 
   public init(from decoder: any Decoder) throws {
@@ -36,6 +50,7 @@ public struct LinkView: Decodable, Sendable, Hashable {
 
     linked = try container.decode(Bool.self, forKey: .linked)
     selfURL = try container.decodeIfPresent(String.self, forKey: .selfURL)
+    leaderURL = try container.decodeIfPresent(String.self, forKey: .leaderURL)
     members = try container.decodeIfPresent([LinkMember].self, forKey: .members) ?? []
     sync = try container.decodeIfPresent(Sync.self, forKey: .sync)
   }
@@ -100,6 +115,16 @@ extension VisorClient {
 
   public func joinLink(code: String, origin: String) async throws {
     try await send("/api/link/join", ["code": code, "origin": origin])
+  }
+
+  public func leadLink(_ member: LinkMember) async throws { try await send("/api/link/master", ["url": member.url]) }
+
+  public func removeFromLink(_ member: LinkMember) async throws {
+    try await send("/api/link/remove", ["url": member.url])
+  }
+
+  public func syncLink(_ key: LinkView.Sync.Key, _ on: Bool) async throws {
+    try await send("/api/link/sync", [key.rawValue: on])
   }
 
   public func remoteChats(_ key: String) async throws -> [RemoteChat] {

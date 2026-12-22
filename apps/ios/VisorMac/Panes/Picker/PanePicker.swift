@@ -204,7 +204,7 @@ struct PanePicker: View {
         .onHover { hovered = $0 ? entry.id : hovered == entry.id ? nil : hovered }
         .contextMenu {
           if let end = entry.end {
-            Button("End Terminal", role: .destructive) { endShell(end) }
+            Button("End terminal", role: .destructive) { endShell(end) }
           }
         }
         .id(entry.id)

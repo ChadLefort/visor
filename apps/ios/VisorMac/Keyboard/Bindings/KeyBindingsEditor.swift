@@ -110,7 +110,7 @@ private struct KeyBindingsList: View {
         .fixedSize()
 
       if bindings.changedCount > 0 {
-        quietAction("Reset All", systemImage: "arrow.uturn.backward") { model.change(app: app) { $0.reset } }
+        quietAction("Reset all", systemImage: "arrow.uturn.backward") { model.change(app: app) { $0.reset } }
       }
     }
     .selectionDisabled()
@@ -185,10 +185,10 @@ private struct KeyBindingsList: View {
       }
     }
     .itemActions {
-      Button("Add Key", systemImage: "plus") { recording = Recording(action: action.id, index: nil) }
+      Button("Add key", systemImage: "plus") { recording = Recording(action: action.id, index: nil) }
         .disabled(full)
 
-      Button("Reset to Default", systemImage: "arrow.uturn.backward") {
+      Button("Reset to default", systemImage: "arrow.uturn.backward") {
         model.change(app: app) { $0.setting(action, to: nil) }
       }
       .disabled(!bindings.changed(action))

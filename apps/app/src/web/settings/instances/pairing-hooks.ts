@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { PairingView } from '@visor/shared/link/link';
+import { pairingPollMs } from '@visor/shared/link/pairing';
 import type { Nearby } from '@visor/shared/sharing/sharing';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
@@ -16,15 +17,7 @@ export const usePairing = () =>
   useQuery({
     queryKey: PAIRING_KEY,
     queryFn: ({ signal }) => call(pairing.$get(undefined, { init: { signal } })),
-    refetchInterval: (query) => {
-      const view = query.state.data;
-
-      const going = [view?.outgoing, ...(view?.incoming ?? [])].some(
-        (side) => side && side.state !== 'linked' && side.state !== 'failed',
-      );
-
-      return going ? 1500 : 5000;
-    },
+    refetchInterval: (query) => pairingPollMs(query.state.data),
     retry: false,
   });
 

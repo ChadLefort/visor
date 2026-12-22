@@ -1,6 +1,6 @@
 # Third-party notices
 
-This file lists the third-party software in the Visor iPhone app, with the licence texts and notices that travel with it. Visor itself is MIT licensed. Written by `bun run notices` from `bun.lock`, the installed packages and the sources each download is built from. Edit `tooling/notices`, not this file.
+This file lists the third-party software in the Visor apps for iPhone and Mac, with the licence texts and notices that travel with it. Visor itself is MIT licensed. Written by `bun run notices` from `bun.lock`, the installed packages and the sources each download is built from. Edit `tooling/notices`, not this file.
 
 ## Licences
 

@@ -166,7 +166,7 @@ struct SetupFlow: View {
     busy = true
     defer { busy = false }
 
-    guard await draft.save(step, app: app) else { return }
+    guard await draft.save(step, logins: logins, app: app) else { return }
 
     if step != .done { return go(to: current + 1) }
 

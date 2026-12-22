@@ -106,7 +106,7 @@ private struct AddedExtensionRow: View {
 
           if case .failed(let reason) = library.work[item.id] {
             SettingsAction(title: "It isn't working", detail: reason) {
-              Button("Try Again") { library.retry(item.id) }
+              Button("Try again") { library.retry(item.id) }
             }
           }
 
@@ -127,7 +127,7 @@ private struct AddedExtensionRow: View {
     }
     .alert("Update “\(item.name)”?", isPresented: $updating, presenting: library.wantsMore[item.id]) { _ in
       Button("Update") { library.acceptUpdate(of: item.id) }
-      Button("Not Now", role: .cancel) {}
+      Button("Not now", role: .cancel) {}
     } message: { extra in
       Text(ExtensionQuestion.updating(extra))
     }

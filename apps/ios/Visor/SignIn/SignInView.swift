@@ -131,10 +131,10 @@ struct SignInView: View {
           .font(.footnote).foregroundStyle(Palette.accent)
       }
     }
-    .padding(.horizontal, 20)
+    .padding(.horizontal, inSheet ? 24 : 20)
     .padding(.top, inSheet ? 0 : 20)
-    .padding(.bottom, 20)
-    .frame(maxWidth: ThisDevice.formWidth)
+    .padding(.bottom, inSheet ? 24 : 20)
+    .frame(maxWidth: inSheet ? .infinity : ThisDevice.formWidth)
   }
 
   #if os(macOS)

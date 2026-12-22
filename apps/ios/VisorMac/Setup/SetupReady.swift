@@ -49,13 +49,13 @@ struct SetupReady: View {
   }
 
   private var model: String? {
-    if let id = draft.settings.value(.model)?.string, let provider = draft.settings.value(.provider)?.string {
-      return app.catalog.option(for: ModelReference(provider: provider, modelId: id))?.name ?? id
+    let saved = draft.settings.value(.provider)?.string.flatMap { provider in
+      draft.settings.value(.model)?.string.map { ModelReference(provider: provider, modelId: $0) }
     }
 
-    let connected = logins.status.value?.connected.map(\.name) ?? []
+    guard let chosen = draft.implicitModel(logins)?.reference ?? saved else { return nil }
 
-    return connected.isEmpty ? nil : connected.formatted(.list(type: .and))
+    return app.catalog.option(for: chosen)?.name ?? chosen.modelId
   }
 
   private var jira: String {

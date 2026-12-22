@@ -4,6 +4,19 @@ public struct InstalledCli: Decodable, Sendable, Hashable {
   struct Words: Decodable, Sendable {
     let offers: [String: String]
     let sources: [String: String]
+    let names: Names
+    let problems: Problems
+    let reads: Int
+  }
+
+  struct Names: Decodable, Sendable {
+    let `default`: String
+    let unanswered: String
+  }
+
+  struct Problems: Decodable, Sendable {
+    let unsupported: String
+    let missing: String
   }
 
   struct InUse: Decodable, Sendable, Hashable {
@@ -20,6 +33,7 @@ public struct InstalledCli: Decodable, Sendable, Hashable {
     }
 
     let status: String
+    let version: Int?
     let cli: Cli?
     let capabilities: [String]?
     let others: [String]?
@@ -29,9 +43,11 @@ public struct InstalledCli: Decodable, Sendable, Hashable {
   let capabilities: Answer
 
   public var name: String {
-    guard let cli = capabilities.cli else { return "Visor CLI" }
+    let names = Contract.shared.cli.names
 
-    return cli.name ?? (cli.id == "default" ? "Visor" : cli.id.prefix(1).uppercased() + cli.id.dropFirst())
+    guard let cli = capabilities.cli else { return names.unanswered }
+
+    return cli.name ?? (cli.id == "default" ? names.default : cli.id.prefix(1).uppercased() + cli.id.dropFirst())
   }
 
   public var version: String? { capabilities.cli?.version }
@@ -49,8 +65,16 @@ public struct InstalledCli: Decodable, Sendable, Hashable {
   public var problem: String? {
     if let problem = inUse.problem { return problem }
 
-    return capabilities.status == "ready"
-      ? nil : "It didn't answer visor capabilities this Visor can read, so none of its extras appear."
+    let words = Contract.shared.cli
+
+    switch capabilities.status {
+    case "ready": return nil
+    case "unsupported":
+      return words.problems.unsupported
+        .replacingOccurrences(of: "{version}", with: capabilities.version.map(String.init) ?? "")
+        .replacingOccurrences(of: "{reads}", with: String(words.reads))
+    default: return words.problems.missing
+    }
   }
 }
 

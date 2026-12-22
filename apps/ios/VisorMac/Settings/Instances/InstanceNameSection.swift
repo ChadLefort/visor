@@ -4,6 +4,7 @@ import VisorKit
 struct InstanceNameSection: View {
   @Environment(AppModel.self) private var app
   let store: SettingsStore
+  let machine: String
   @State private var name = ""
   @State private var picking = false
 
@@ -73,7 +74,7 @@ struct InstanceNameSection: View {
   }
 
   private func badge(_ icon: String?, size: CGFloat) -> some View {
-    InstanceBadge(name: name.isEmpty ? "?" : name, icon: icon, color: color, size: size)
+    InstanceBadge(name: name.isEmpty ? machine : name, icon: icon, color: color, size: size)
   }
 
   private func option(

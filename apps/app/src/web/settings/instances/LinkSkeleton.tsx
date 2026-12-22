@@ -1,3 +1,4 @@
+import { LINK_SYNC } from '@visor/shared/link/link-words';
 import { Bone, ButtonBone, range, skeleton } from '@visor/ui/feedback/Skeleton';
 import type { FC } from 'react';
 
@@ -5,7 +6,6 @@ import { useRememberedCount } from '~/web/settings/remembered-counts';
 import { FieldBone, TextBones } from '~/web/settings/SettingsBones';
 
 import { INSTANCE_COUNT_KEYS } from './count-keys';
-import { SYNC_NOTE, SYNC_SWITCHES } from './link-sync';
 
 type MemberBonesProps = {
   count: number;
@@ -45,7 +45,7 @@ const LinkedBones: FC<{ members: number }> = ({ members }) => (
       <Bone width={170} height="var(--control-height)" className="bone-box" />
       <Bone width={150} height="var(--control-height)" className="bone-box" />
     </div>
-    {SYNC_SWITCHES.map((item) => (
+    {LINK_SYNC.switches.map((item) => (
       <span key={item.key} className="switch">
         <span className="settings-switch-label">
           <strong>{item.label}</strong>
@@ -53,7 +53,7 @@ const LinkedBones: FC<{ members: number }> = ({ members }) => (
         <Bone width={36} height={20} />
       </span>
     ))}
-    <p className="settings-section-description">{SYNC_NOTE}</p>
+    <p className="settings-section-description">{LINK_SYNC.note}</p>
   </>
 );
 

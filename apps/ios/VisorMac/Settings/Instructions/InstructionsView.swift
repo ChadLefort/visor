@@ -241,14 +241,22 @@ struct InstructionsView: View {
       if let file = files(kind).value?.first(where: { $0.id == id }) {
         InstructionsFileEditor(
           title: file.name,
-          badge: InstructionsEditorBadge(kind: kind, icon: file.look?.icon, color: file.look?.color),
+          definition: InstructionsDefinition(
+            kind: kind, file: file,
+            check: { text in
+              guard let client = app.client else { throw CancellationError() }
+
+              return try await client.checkDefinition(kind, named: file.name, text: text)
+            },
+            rename: { naming = DefinitionNaming(kind: kind, intent: .rename(file)) },
+            delete: { removing = DefinitionRemoval(kind: kind, file: file) }),
           path: file.path,
           target: file.target,
-          about: definitionAbout(kind, file),
-          placeholder: kind.placeholder,
+          about: "",
+          placeholder: kind.words.placeholder,
           text: file.text,
           writable: file.writable,
-          problem: file.error,
+          problem: nil,
           actions: actions(file.target ?? file.path)
         ) { text in
           guard let client = app.client else { return }
@@ -278,20 +286,6 @@ struct InstructionsView: View {
     return project == nil
       ? "More specific instructions win.\(missing)"
       : "Agents in this project read it after the global one. Saving changes your checkout.\(missing)"
-  }
-
-  private func definitionAbout(_ kind: DefinitionKind, _ file: DefinitionFile) -> String? {
-    if file.replaced == true { return "Another definition with this name wins." }
-
-    guard kind == .subagent else { return nil }
-
-    let parts: [String?] = [
-      file.scope == "project" ? "Project subagent" : "Subagent for all projects",
-      file.look?.model.map { "on \($0)" },
-      file.look?.thinking.map { "with \($0) thinking" },
-    ]
-
-    return parts.compactMap { $0 }.joined(separator: " ")
   }
 
   private func actions(_ path: String) -> InstructionsFileActions {

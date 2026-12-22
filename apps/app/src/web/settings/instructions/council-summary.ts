@@ -1,6 +1,7 @@
 import type { CouncilSlot } from '@visor/shared/agents/council';
 import type { CouncilFile, CouncilLook } from '@visor/shared/agents/council-files';
 import { MODE_LABELS } from '@visor/shared/agents/council-progress';
+import { DEFINITION_WORDS } from '@visor/shared/agents/definition-words';
 import { modelReference } from '@visor/shared/models/model-options';
 
 const count = (slots: readonly CouncilSlot[], noun: string) => {
@@ -19,7 +20,7 @@ const models = ({ lineup }: CouncilLook) => [
 
 export const councilSummary = (scope: CouncilFile['scope'], look: CouncilLook | undefined) =>
   [
-    scope === 'project' ? 'Project council' : 'Council for all projects',
+    DEFINITION_WORDS.council.scopes[scope],
     ...(look
       ? [
           count(look.lineup.workers, 'worker'),

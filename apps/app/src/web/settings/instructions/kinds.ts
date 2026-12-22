@@ -1,10 +1,8 @@
 import type { QueryClient } from '@tanstack/react-query';
 import type { CouncilFile, CouncilLook } from '@visor/shared/agents/council-files';
-import type {
-  SubagentDirectoryKind,
-  SubagentFile,
-  SubagentLook,
-} from '@visor/shared/agents/subagent-files';
+import { DEFINITION_WORDS } from '@visor/shared/agents/definition-words';
+import type { DefinitionWords } from '@visor/shared/agents/definition-words';
+import type { SubagentFile, SubagentLook } from '@visor/shared/agents/subagent-files';
 import { call } from '@visor/ui/api';
 
 import {
@@ -30,16 +28,8 @@ export type DefinitionFile = Pick<
   | 'replaces'
 >;
 
-export type DefinitionKind<F extends DefinitionFile & { look?: L }, L> = {
+export type DefinitionKind<F extends DefinitionFile & { look?: L }, L> = DefinitionWords & {
   noun: 'subagent' | 'council';
-  /** After a mistake: what it stops until it's fixed. */
-  broken: string;
-  /** When Visor reads the text without a mistake. */
-  readable: string;
-  placeholder: string;
-  /** Under the name, when renaming. */
-  renameNote: string;
-  directoryLabels: Record<DefinitionFile['scope'], Record<SubagentDirectoryKind, string>>;
   fileId: (file: F) => string;
   check: (
     name: string,
@@ -61,15 +51,8 @@ const subagentTemplate = (name: string) =>
   `---\ndescription: What ${name} is for, so agents know when to start it.\n---\n\nHow ${name} should work.\n`;
 
 export const SUBAGENT_KIND: DefinitionKind<SubagentFile, SubagentLook> = {
+  ...DEFINITION_WORDS.subagent,
   noun: 'subagent',
-  broken: "No subagent from this directory loads until it's fixed.",
-  readable: 'Visor can read this definition.',
-  placeholder: "Front matter between --- lines, then the subagent's prompt.",
-  renameNote: 'Conversations mention it by this name.',
-  directoryLabels: {
-    global: { visor: 'Profile directory', pi: 'Agents directory' },
-    project: { visor: '.visor/agents', pi: '.pi/agents' },
-  },
   fileId: subagentFileId,
   check: (name, text, signal) =>
     call(subagents.check.$post({ json: { name, text } }, { init: { signal } })),
@@ -91,15 +74,8 @@ export const SUBAGENT_KIND: DefinitionKind<SubagentFile, SubagentLook> = {
 const councils = councilFilesApi['council-files'];
 
 export const COUNCIL_KIND: DefinitionKind<CouncilFile, CouncilLook> = {
+  ...DEFINITION_WORDS.council,
   noun: 'council',
-  broken: "Conversations can't start it until it's fixed.",
-  readable: 'Visor can read this council.',
-  placeholder: 'Front matter with a bestOfN block between --- lines, then the shared task.',
-  renameNote: 'Conversations mention it as @council: and this name.',
-  directoryLabels: {
-    global: { visor: 'Profile directory', pi: 'Pi prompts' },
-    project: { visor: '.visor/councils', pi: '.pi/prompts' },
-  },
   fileId: councilFileId,
   check: (name, text, signal) =>
     call(councils.check.$post({ json: { name, text } }, { init: { signal } })),

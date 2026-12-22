@@ -1,0 +1,96 @@
+{
+  "side": {
+    "name": "GLaDOS",
+    "url": "https://visor-glados.local:3141"
+  },
+  "messages": [
+    {
+      "name": "the side that asked, confirm",
+      "asked": true,
+      "state": "confirm",
+      "title": "Link GLaDOS?",
+      "body": "Linked Visors share your profile and preferences, and this instance keeps leading.",
+      "code": "Check that GLaDOS shows this code, then press Codes match here and Approve there:"
+    },
+    {
+      "name": "the side that asked, waiting",
+      "asked": true,
+      "state": "waiting",
+      "title": "Link GLaDOS?",
+      "body": "Waiting for GLaDOS to approve and join…",
+      "code": "Check that GLaDOS shows this code, then press Codes match here and Approve there:"
+    },
+    {
+      "name": "the side that asked, linked",
+      "asked": true,
+      "state": "linked",
+      "title": "GLaDOS is linked",
+      "body": "It shares your profile and preferences now. Notifications still come to this instance, which leads.",
+      "code": "Check that GLaDOS shows this code, then press Codes match here and Approve there:"
+    },
+    {
+      "name": "the side that asked, failed",
+      "asked": true,
+      "state": "failed",
+      "title": "Link GLaDOS?",
+      "body": "Linked Visors share your profile and preferences, and this instance keeps leading.",
+      "code": "Check that GLaDOS shows this code, then press Codes match here and Approve there:"
+    },
+    {
+      "name": "the side asked, confirm",
+      "asked": false,
+      "state": "confirm",
+      "title": "GLaDOS wants to link",
+      "body": "This instance joins GLaDOS's group and shares your profile and preferences with it. Notifications go to the instance that leads.",
+      "code": "GLaDOS at visor-glados.local wants to link. Approve only if GLaDOS shows the same code, and only link a Visor that is yours."
+    },
+    {
+      "name": "the side asked, waiting",
+      "asked": false,
+      "state": "waiting",
+      "title": "Link with GLaDOS?",
+      "body": "Waiting for GLaDOS to confirm the code, then joining its group…",
+      "code": "GLaDOS at visor-glados.local wants to link. Approve only if GLaDOS shows the same code, and only link a Visor that is yours."
+    },
+    {
+      "name": "the side asked, linked",
+      "asked": false,
+      "state": "linked",
+      "title": "GLaDOS is linked",
+      "body": "This instance shares your profile and preferences with the group now.",
+      "code": "GLaDOS at visor-glados.local wants to link. Approve only if GLaDOS shows the same code, and only link a Visor that is yours."
+    },
+    {
+      "name": "the side asked, failed",
+      "asked": false,
+      "state": "failed",
+      "title": "GLaDOS wants to link",
+      "body": "This instance joins GLaDOS's group and shares your profile and preferences with it. Notifications go to the instance that leads.",
+      "code": "GLaDOS at visor-glados.local wants to link. Approve only if GLaDOS shows the same code, and only link a Visor that is yours."
+    }
+  ],
+  "polls": [
+    {
+      "name": "nothing going",
+      "incoming": [],
+      "every": 5000
+    },
+    {
+      "name": "one asked",
+      "outgoing": "confirm",
+      "incoming": [],
+      "every": 1500
+    },
+    {
+      "name": "one waiting to join",
+      "incoming": ["waiting"],
+      "every": 1500
+    },
+    {
+      "name": "all ended",
+      "outgoing": "failed",
+      "incoming": ["linked"],
+      "every": 5000
+    }
+  ]
+}

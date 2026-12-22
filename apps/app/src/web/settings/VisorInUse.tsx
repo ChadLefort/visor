@@ -1,9 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import {
-  CLI_CAPABILITIES_VERSION,
-  CLI_OFFERS,
-  CLI_SOURCES,
-} from '@visor/shared/cli/cli-capabilities';
+import { CLI_OFFERS, CLI_SOURCES, cliName, cliProblem } from '@visor/shared/cli/cli-capabilities';
 import type { CliCapabilities } from '@visor/shared/cli/cli-capabilities';
 import { SquareTerminal } from 'lucide-react';
 import { useId } from 'react';
@@ -14,16 +10,6 @@ import { installedToolsOptions } from '~/web/data/installed-tools';
 
 import { VisorInUseBones } from './ProjectSkeleton';
 import { SettingsPanel } from './SettingsPanel';
-
-const cliName = (answer: CliCapabilities) => {
-  if (answer.status !== 'ready') return 'Visor CLI';
-
-  const { id, name } = answer.cli;
-
-  if (name) return name;
-
-  return id === 'default' ? 'Visor' : `${id[0]?.toUpperCase() ?? ''}${id.slice(1)}`;
-};
 
 const homeShortened = (path: string) => path.replace(/^\/(?:Users|home)\/[^/]+(?=\/|$)/, '~');
 
@@ -71,21 +57,6 @@ const CliOffers: FC<{ answer: CliCapabilities }> = ({ answer }) => {
   );
 };
 
-// Why Visor uses none of what this visor offers beyond every visor's basics, if it doesn't.
-const problemOf = (inUse: CliInUse, answer: CliCapabilities) => {
-  if (inUse.problem) return inUse.problem;
-
-  if (answer.status === 'unsupported') {
-    return `It answers capabilities version ${answer.version}, and this Visor reads version ${CLI_CAPABILITIES_VERSION}, so none of its extras appear until one of them is updated.`;
-  }
-
-  if (answer.status === 'missing') {
-    return "It didn't answer visor capabilities, so none of its extras appear.";
-  }
-
-  return undefined;
-};
-
 export const VisorInUse: FC = () => {
   const tools = useQuery(installedToolsOptions);
   const visor = tools.data?.visor;
@@ -95,7 +66,7 @@ export const VisorInUse: FC = () => {
   if (!visor) return null;
 
   const { inUse, capabilities: answer } = visor;
-  const problem = problemOf(inUse, answer);
+  const problem = inUse.problem ?? cliProblem(answer);
 
   return (
     <SettingsPanel

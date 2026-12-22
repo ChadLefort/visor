@@ -26,10 +26,10 @@ struct RunProgress: View {
           .accessibilityLabel("Open \(item.name): \(item.statusLabel). \(item.assignment)")
           .itemActions {
             Button("Open", systemImage: "sidebar.right") { openAgent(item) }
-            Button("Copy Assignment", systemImage: "doc.on.doc") { Clipboard.copy(item.assignment) }
+            Button("Copy assignment", systemImage: "doc.on.doc") { Clipboard.copy(item.assignment) }
 
             if let summary = item.summary {
-              Button("Copy Result", systemImage: "doc.on.clipboard") { Clipboard.copy(summary) }
+              Button("Copy result", systemImage: "doc.on.clipboard") { Clipboard.copy(summary) }
             }
           }
         }

@@ -1,5 +1,5 @@
 import type { PairingSide } from '@visor/shared/link/link';
-import { hostnameOf } from '@visor/shared/sharing/network-names';
+import { PAIRING_WORDS, pairingFinished, pairingMessage } from '@visor/shared/link/pairing';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
@@ -16,43 +16,11 @@ import {
 
 const spaced = (code: string) => `${code.slice(0, 3)} ${code.slice(3)}`;
 
-const finished = (side: PairingSide) => side.state === 'linked' || side.state === 'failed';
-
 type PairingDialogProps = {
   side?: PairingSide;
   asked: boolean;
   pending?: ReactNode;
   onClose: () => void;
-};
-
-const message = (side: PairingSide, asked: boolean) => {
-  if (side.state === 'linked') {
-    return {
-      title: `${side.name} is linked`,
-      body: asked
-        ? 'It shares your profile and preferences now. Notifications still come to this instance, which leads.'
-        : 'This instance shares your profile and preferences with the group now.',
-    };
-  }
-
-  if (side.state === 'waiting') {
-    return asked
-      ? { title: `Link ${side.name}?`, body: `Waiting for ${side.name} to approve and join…` }
-      : {
-          title: `Link with ${side.name}?`,
-          body: `Waiting for ${side.name} to confirm the code, then joining its group…`,
-        };
-  }
-
-  return asked
-    ? {
-        title: `Link ${side.name}?`,
-        body: `Linked Visors share your profile and preferences, and this instance keeps leading.`,
-      }
-    : {
-        title: `${side.name} wants to link`,
-        body: `This instance joins ${side.name}'s group and shares your profile and preferences with it. Notifications go to the instance that leads.`,
-      };
 };
 
 const ShownCode: FC<{ side: PairingSide; children: ReactNode }> = ({ side, children }) =>
@@ -101,30 +69,23 @@ const Linking: FC<LinkingProps> = ({ side, asked, onClose }) => {
   const match = useMatchPairing();
   const approve = useApprovePairing();
   const confirming = asked ? match : approve;
+  const message = pairingMessage(side, asked);
+  const words = asked ? PAIRING_WORDS.asked : PAIRING_WORDS.incoming;
 
   return (
     <>
-      {asked ? (
-        <ShownCode side={side}>
-          Check that {side.name} shows this code, then press Codes match here and Approve there:
-        </ShownCode>
-      ) : (
-        <ShownCode side={side}>
-          {side.name} at {hostnameOf(side.url)} wants to link. Approve only if {side.name} shows the
-          same code, and only link a Visor that is yours.
-        </ShownCode>
-      )}
-      <p>{message(side, asked).body}</p>
+      <ShownCode side={side}>{message.code}</ShownCode>
+      <p>{message.body}</p>
       {side.error && <ErrorNotice>{side.error}</ErrorNotice>}
       {confirming.error && <ErrorNotice>{errorText(confirming.error)}</ErrorNotice>}
       <Actions
-        done={finished(side)}
+        done={pairingFinished(side)}
         onClose={onClose}
         confirm={
           side.state === 'confirm'
             ? {
-                label: asked ? 'Codes match' : 'Approve',
-                dismiss: asked ? 'Cancel' : 'Deny',
+                label: words.accept,
+                dismiss: words.dismiss,
                 busy: confirming.isPending,
                 onConfirm: () => confirming.mutate(side.id),
               }
@@ -138,7 +99,7 @@ const Linking: FC<LinkingProps> = ({ side, asked, onClose }) => {
 export const PairingDialog: FC<PairingDialogProps> = ({ side, asked, pending, onClose }) => {
   const cancel = useCancelPairing();
   const deny = useDenyPairing();
-  const title = side ? message(side, asked).title : 'Link a Visor';
+  const title = side ? pairingMessage(side, asked).title : PAIRING_WORDS.title;
 
   // Closing ends it: the side that asked cancels, and the side asked denies a request it hasn't
   // answered. One it answered is forgotten, or every page this instance loads would show it again.

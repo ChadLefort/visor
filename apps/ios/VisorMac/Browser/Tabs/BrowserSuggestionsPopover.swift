@@ -81,7 +81,7 @@ struct BrowserSuggestionsPopover: View {
 
           HStack(spacing: 4) {
             if case .openTab = candidate.source {
-              Text("Switch to Tab")
+              Text("Switch to tab")
                 .font(.system(size: 11.5, weight: .medium))
                 .foregroundStyle(Palette.accent)
               Text("·")
@@ -134,7 +134,7 @@ struct BrowserSuggestionsPopover: View {
         .frame(maxWidth: .infinity, alignment: .leading)
 
         if case .openTab = candidate.source {
-          Text("Open Tab")
+          Text("Open tab")
             .font(.system(size: 11, weight: .medium))
             .foregroundStyle(Palette.dim)
         }

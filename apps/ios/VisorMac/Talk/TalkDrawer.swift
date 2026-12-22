@@ -287,7 +287,7 @@ private struct TalkDrawer: View {
     .itemActions {
       copy(text)
 
-      if app.voiceChat != nil { Button("Open Voice Chat", systemImage: "bubble.left") { app.openVoiceChat() } }
+      if app.voiceChat != nil { Button("Open voice chat", systemImage: "bubble.left") { app.openVoiceChat() } }
     }
   }
 
@@ -403,7 +403,7 @@ private struct MicrophonePicker: View {
   @State private var chosen = Microphones.chosen
   @State private var keyed: Int?
   private let choices: [(uid: String?, name: String)] =
-    [(nil, "System Default")] + Microphones.all.map { ($0.id, $0.name) }
+    [(nil, "System default")] + Microphones.all.map { ($0.id, $0.name) }
 
   var body: some View {
     PopoverPanel {

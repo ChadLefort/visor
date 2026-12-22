@@ -1,73 +1,16 @@
 import { expect, test } from 'bun:test';
 
-import type { ModelProvider } from '@visor/shared/setup/setup';
+import type { ModelLoginStatus } from '@visor/shared/setup/setup';
 
+import cases from './implicit-model.fixtures.json';
 import { implicitModel } from './providers';
 
-const provider = (id: string, configured: boolean, defaultModel?: string): ModelProvider => ({
-  id,
-  name: id,
-  apiKey: true,
-  configured,
-  ...(defaultModel ? { defaultModel } : {}),
+test.each(cases)('$name', ({ current, providers, piDefault, implied }) => {
+  expect<object>(
+    implicitModel(current, { providers, piDefault: piDefault as ModelLoginStatus['piDefault'] }),
+  ).toEqual(implied);
 });
 
-const anthropic = provider('anthropic', false);
-const copilot = provider('github-copilot', true, 'gpt-6.1-sol');
-const openai = provider('openai', true, 'gpt-6.1-sol');
-
-test('the default model follows the first sign-in, and leaves one that works or came from elsewhere', () => {
-  expect(implicitModel({}, { providers: [anthropic, copilot] })).toEqual({
-    provider: 'github-copilot',
-    model: 'gpt-6.1-sol',
-  });
-
-  expect(
-    implicitModel(
-      { provider: 'anthropic', model: 'claude-opus-5-5' },
-      { providers: [anthropic, copilot] },
-    ),
-  ).toEqual({ provider: 'github-copilot', model: 'gpt-6.1-sol' });
-
-  expect(
-    implicitModel(
-      { provider: 'github-copilot', model: 'claude-sonnet-5-5' },
-      { providers: [anthropic, copilot] },
-    ),
-  ).toEqual({});
-
-  // An extension's model, like Claude Code's, isn't setup's to replace.
-  expect(
-    implicitModel({ provider: 'claude-code', model: 'claude-opus-5-5' }, { providers: [copilot] }),
-  ).toEqual({});
-
-  // A key from the environment runs its models without a sign-in, so one of those stays too.
-  const fromEnvironment = provider('openai', false, 'gpt-6.1-sol');
-
-  expect(implicitModel({}, { providers: [anthropic, fromEnvironment] })).toEqual({
-    provider: 'openai',
-    model: 'gpt-6.1-sol',
-  });
-  expect(
-    implicitModel(
-      { provider: 'openai', model: 'gpt-6-astra' },
-      { providers: [copilot, fromEnvironment] },
-    ),
-  ).toEqual({});
-
-  expect(implicitModel({}, { providers: [anthropic] })).toEqual({});
+test('nothing is implied before the sign-ins are read', () => {
   expect(implicitModel({})).toEqual({});
-});
-
-test("the Pi terminal app's default comes before the first sign-in", () => {
-  const piDefault = { provider: 'openai', model: 'gpt-6-astra', thinkingLevel: 'low' as const };
-
-  expect(implicitModel({}, { providers: [copilot, openai], piDefault })).toEqual(piDefault);
-
-  expect(
-    implicitModel(
-      { provider: 'github-copilot', model: 'gpt-6.1-sol' },
-      { providers: [copilot, openai], piDefault },
-    ),
-  ).toEqual({});
 });

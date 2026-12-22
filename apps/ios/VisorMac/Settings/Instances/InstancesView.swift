@@ -4,32 +4,35 @@ import VisorKit
 struct InstancesView: View {
   @Environment(AppModel.self) private var app
   let store: SettingsStore
-  let linked: [LinkMember]
-  @State private var sharing = Resource<SharingView>()
   @State private var name = ""
   @State private var addingPhone = false
 
+  private var sharing: Cached<SharingView>? { app.homeClient.map { app.queries(for: $0)[SharingService.view] } }
+
   var body: some View {
     SettingsList {
-      InstanceNameSection(store: store)
+      InstanceNameSection(store: store, machine: sharing?.value?.name ?? "")
 
-      if let shown = sharing.value {
+      if let shown = sharing?.value {
         network(shown)
-      } else if let problem = sharing.problem {
+      } else if let problem = sharing?.problem {
         Section { Text(problem).foregroundStyle(Palette.muted) }.listRowBackground(Palette.panel)
       } else {
         GhostSections(label: "Loading sharing", rows: [5])
       }
 
-      if app.group.link?.linked == false {
-        LinkStartSection(shared: sharing.value?.url)
-      } else {
-        LinkedVisors(rows: linked)
+      if sharing?.value?.available == true { NearbySection() }
+
+      if let link = app.group.link {
+        if link.linked { LinkedGroupSection(link: link) } else { LinkStartSection(shared: sharing?.value?.url) }
       }
     }
     .sheet(isPresented: $addingPhone) { AddPhoneSheet() }
-    .task { await sharing.load(app.homeClient) { try await $0.sharing() } }
-    .onChange(of: sharing.value?.name) { name = $1 ?? "" }
+    .task { await sharing?.watch() }
+    .task(id: sharing?.value?.state) {
+      if sharing?.value?.state == "starting" { await sharing?.poll(every: .seconds(2), while: true) }
+    }
+    .onChange(of: sharing?.value?.name, initial: true) { name = $1 ?? "" }
   }
 
   private func network(_ shown: SharingView) -> some View {
@@ -79,7 +82,7 @@ struct InstancesView: View {
       if let next = await app.attempt(
         on ? "Couldn't share Visor" : "Couldn't stop sharing", on: client, { try await $0.share(on) })
       {
-        sharing.set(next)
+        app.queries(for: client).set(SharingService.view, next)
       }
     }
   }
@@ -87,15 +90,15 @@ struct InstancesView: View {
   private func rename() {
     let typed = name.trimmingCharacters(in: .whitespaces)
 
-    guard let client = app.homeClient, !typed.isEmpty, typed != sharing.value?.name else { return }
+    guard let client = app.homeClient, !typed.isEmpty, typed != sharing?.value?.name else { return }
 
     Task {
       if let next = await app.attempt(
         "Couldn't rename Visor on the network", on: client, { try await $0.renameOnNetwork(typed) })
       {
-        sharing.set(next)
+        app.queries(for: client).set(SharingService.view, next)
       } else {
-        name = sharing.value?.name ?? ""
+        name = sharing?.value?.name ?? ""
       }
     }
   }

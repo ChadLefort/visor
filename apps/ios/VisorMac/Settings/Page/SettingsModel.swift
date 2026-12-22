@@ -206,7 +206,7 @@ final class SettingsModel {
           "Switcher", "Link", "Badge", "Sync", "Share on this network", "Add a phone", "LAN", "Linked Visors",
         ]
       ) {
-        InstancesView(store: self.store, linked: pages.linkedRows(""))
+        InstancesView(store: self.store)
       },
       SettingsRow(
         "Browser", "safari",

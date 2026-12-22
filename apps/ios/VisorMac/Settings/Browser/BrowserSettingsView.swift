@@ -8,10 +8,6 @@ struct BrowserSettingsView: View {
 
   var body: some View {
     SettingsList {
-      SearchEngineSection(store: store)
-
-      NewTabSettingsSection()
-
       Section {
         LabeledContent {
           TextField("Chrome debugging address", text: $endpoint, prompt: Text(verbatim: "http://127.0.0.1:9222"))
@@ -30,10 +26,15 @@ struct BrowserSettingsView: View {
         }
       } footer: {
         Text(
-          "For a Chrome that's already running with remote debugging, like http://127.0.0.1:9222 with no path. Press Return to save."
+          verbatim:
+            "For a Chrome that's already running with remote debugging, like http://127.0.0.1:9222 with no path. Press Return to save."
         )
       }
       .listRowBackground(Palette.panel)
+
+      SearchEngineSection(store: store)
+
+      NewTabSettingsSection()
 
       if CEFRuntime.shared.isBundled { BrowserExtensionsSection() }
     }
@@ -74,7 +75,7 @@ struct BrowserExtensionView: View {
           }
         }
 
-        SettingsAction(title: "Connect an extension") { Button("New Connection Code") { newCode() } }
+        SettingsAction(title: "Connect an extension") { Button("New connection code") { newCode() } }
       } header: {
         HStack(spacing: Space.xs) {
           Image("Brand-Chrome").resizable().scaledToFit().frame(width: 18, height: 18)
@@ -101,7 +102,7 @@ struct BrowserExtensionView: View {
     .confirmationDialog(
       "Revoke extension access?", isPresented: $revoking.shown(), titleVisibility: .visible, presenting: revoking
     ) { pairing in
-      Button("Revoke Access", role: .destructive) { revoke(pairing) }
+      Button("Revoke access", role: .destructive) { revoke(pairing) }
     } message: { _ in
       Text("That extension stops reaching Visor until it connects with a new code.")
     }
