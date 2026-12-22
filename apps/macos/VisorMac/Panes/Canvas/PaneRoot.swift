@@ -18,20 +18,38 @@ enum PaneLook {
   }
 }
 
+// oxlint-disable-next-line visor/comments -- SwiftUI skips a child view whose stored values are the ones it had
+/// Every change to a tab, a drag or the vim cursor runs this for each pane, and it hands the page only what those
+/// say about its own pane, so a pane nothing happened to stops here.
 struct PaneRoot: View {
   let model: PaneModel
-  @Environment(AppModel.self) private var app
+  @Environment(PaneStore.self) private var store
+  @Environment(VimFocus.self) private var vimFocus
+
+  var body: some View {
+    let floating = store.floats(model.id)
+
+    PaneFrameView(
+      model: model, floating: floating, focused: store.leads(model.id), jumped: store.vimJumped == model.id,
+      dragging: !floating && PaneDrag.shared.item?.pane == model.id,
+      ringed: !floating && vimFocus.showsPaneBodyRing(for: .pane(model.id)))
+  }
+}
+
+private struct PaneFrameView: View {
+  let model: PaneModel
+  let floating: Bool
+  let focused: Bool
+  let jumped: Bool
+  let dragging: Bool
+  let ringed: Bool
   @Environment(PaneStore.self) private var store
   @Environment(Keyboard.self) private var keyboard
-  @Environment(VimFocus.self) private var vimFocus
   @State private var hovering = false
   @State private var width: Double?
   @State private var measured = WidthBox()
 
   var body: some View {
-    let floating = store.floats(model.id)
-    let focused = store.leads(model.id)
-    let dragging = !floating && PaneDrag.shared.item?.pane == model.id
     let radius = floating ? 0 : PaneLook.radius
     let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
     let paneWidth =
@@ -51,9 +69,9 @@ struct PaneRoot: View {
     .windowSurface(PaneLook.fill(floating: floating), in: shape)
     .clipShape(shape)
     .overlay {
-      if !floating { PaneEdge(focused: focused, jumped: store.vimJumped == model.id) }
+      if !floating { PaneEdge(focused: focused, jumped: jumped) }
     }
-    .vimFocusRing(!floating && vimFocus.showsPaneBodyRing(for: .pane(model.id)), in: shape)
+    .vimFocusRing(ringed, in: shape)
     .paneWindow(model, floating: floating)
     .overlay { PanePulseEdge(pane: model.id, radius: radius) }
     .vimArea(.pane(model.id), dims: false)
@@ -75,15 +93,28 @@ struct PaneRoot: View {
     .environment(\.paneWidth, paneWidth)
     .environment(\.paneModel, model)
     .environment(\.paneFocused, focused)
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel(label(store))
-    .accessibilityAddTraits(focused ? .isSelected : [])
+    .modifier(PaneSpoken(model: model, focused: focused))
     .modifier(PaneCover(pane: model.id, floating: floating))
   }
+}
 
-  private func label(_ store: PaneStore) -> String {
+private struct PaneSpoken: ViewModifier {
+  let model: PaneModel
+  let focused: Bool
+  @Environment(AppModel.self) private var app
+  @Environment(PaneStore.self) private var store
+
+  func body(content: Content) -> some View {
+    content
+      .accessibilityElement(children: .contain)
+      .accessibilityLabel(label)
+      .accessibilityAddTraits(focused ? .isSelected : [])
+  }
+
+  private var label: String {
     let face = app.face(of: model)
-    let place = store.number(of: model.id).map { "Pane \($0) of \(store.shown.panes.count)" }
+    let panes = store.outline.shown.panes
+    let place = panes.firstIndex(of: model.id).map { "Pane \($0 + 1) of \(panes.count)" }
 
     return [place ?? "Pane in its own window", face.title, face.subtitle].compactMap(\.self).filter { !$0.isEmpty }
       .joined(separator: ", ")
