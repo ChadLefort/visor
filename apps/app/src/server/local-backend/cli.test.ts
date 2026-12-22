@@ -11,7 +11,7 @@ import { sharingTlsFiles } from '~/server/sharing/rules';
 import type { SharingOptions, SharingStatus } from '~/server/sharing/sharing-schemas';
 
 import { parseBackendArguments } from './arguments';
-import { runBackendCli } from './commands';
+import { BackendCliError, runBackendCli } from './commands';
 import * as control from './control';
 import type { BackendClient } from './control';
 import * as launch from './launch';
@@ -220,6 +220,21 @@ test('session prints the running backend and a one-time claim, and never starts 
     'Visor backend is not running.',
   );
   expect(ensure).not.toHaveBeenCalled();
+});
+
+test('session says why Visor would not sign this computer in', async () => {
+  const { client, root, dependencies } = await cliFixture();
+
+  client.claimSession = async () => {
+    throw new Error('This device is not authorized for private owner launch.');
+  };
+
+  await expect(runBackendCli(['session', '--root', root], dependencies)).rejects.toThrow(
+    BackendCliError,
+  );
+  await expect(runBackendCli(['session', '--root', root], dependencies)).rejects.toThrow(
+    'not authorized',
+  );
 });
 
 test('instances prints the check of each linked instance from the running backend', async () => {

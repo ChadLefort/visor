@@ -20,6 +20,7 @@ import { ensureBackend, spawnDaemon } from './launch';
 import { runMcpCommand } from './mcp-cli';
 
 const INSTANCES_DOCS_URL = docsUrl('settings/instances/');
+const SIGN_IN_DOCS_URL = docsUrl('install/signing-in/#device-sign-in');
 
 const backendHelp = `Visor backend
 
@@ -228,6 +229,16 @@ const readInstancesReport = (client: BackendClient) =>
     );
   });
 
+const claimSignIn = async (client: BackendClient): Promise<BackendSignIn> => {
+  const { claim } = await client.claimSession().catch((error: unknown) => {
+    throw new BackendCliError(
+      `Visor didn't sign this terminal in. ${error instanceof Error ? error.message : ''} See ${SIGN_IN_DOCS_URL}.`,
+    );
+  });
+
+  return { origin: client.origin, claim };
+};
+
 const executeBackendCommand = async (
   client: BackendClient,
   parsed: ParsedBackendCommand,
@@ -253,9 +264,7 @@ const executeBackendCommand = async (
   }
 
   if (parsed.command === 'session') {
-    const { claim } = await client.claimSession();
-
-    log(JSON.stringify({ origin: client.origin, claim } satisfies BackendSignIn));
+    log(JSON.stringify(await claimSignIn(client)));
 
     return;
   }
