@@ -126,7 +126,9 @@ Each run is a chat in the VM, like one you start there yourself:
 
 The schedule and the cron's script stay on your computer. The script runs there with its own logins, and only its output goes to the chat, so use one to collect what the VM can't reach.
 
-A run starts a stopped VM, and the VM keeps running afterwards, since devvm doesn't stop idle VMs. If Visor can't make or start the VM, the run is marked **Failed** in the cron's history with the reason, and its chat stays listed with **Try again**. When the VM doesn't have the cron's model, the chat uses Claude Code's default model and says so. A run fails when the VM has no Claude Code login. See [log in for chats](#log-in-for-chats).
+A run starts a stopped VM, and the VM keeps running afterwards, since devvm doesn't stop idle VMs. If Visor can't make or start the VM, the run is marked **Failed** in the cron's history with the reason, and its chat stays listed with **Try again**. A run also fails when the VM has no Claude Code login. See [log in for chats](#log-in-for-chats).
+
+VMs run only Claude Code's models, so a cron in a VM can't be saved with another one. A cron without a model of its own uses your default model if it's one of Claude Code's, and Claude Code's own default if not.
 
 Crons that had a VM or the sandbox before this version now have **Run in a VM** on.
 

@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import { apiPath } from '@visor/shared/api/api-paths';
 import { withFiles } from '@visor/shared/composer/uploads';
 import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { RequestError } from '@visor/shared/responses';
@@ -27,6 +28,7 @@ import { createVmVisors } from './service';
 const PROJECT = '/work/shop';
 const WORKTREE = '/work/shop.worktrees/PROJ-1';
 const KEY = 'chat-00000000-0000-4000-8000-000000000001';
+const CHAT_PATH = apiPath('chat', { key: KEY });
 const OWNER = { id: 'owner', username: 'owner', name: 'Owner' };
 const chat = { ...generalTicket, key: KEY, kind: 'chat' as const, repository: PROJECT };
 
@@ -385,7 +387,7 @@ it('runs a new worktree in a VM of its own, and lists its chat under the project
   const there = { ...chat, repository: WORKTREE };
 
   const { visors, sent, lists } = await setup((path) =>
-    path === GUEST_CHATS_PATH || path.endsWith('/snapshot') ? Response.json(there) : undefined,
+    path === GUEST_CHATS_PATH || path === CHAT_PATH ? Response.json(there) : undefined,
   );
 
   const listed = { key: KEY, vm: WORKTREE, repository: PROJECT, workspaceMode: 'worktree' };
@@ -407,10 +409,7 @@ it('runs a new worktree in a VM of its own, and lists its chat under the project
   await eventually(async () => (await visors.listed()).open[0]?.summary === 'Renamed in the VM');
   expect((await visors.listed()).open).toMatchObject([listed]);
 
-  const snapshot = await visors.forward(
-    new Request(`http://here/api/tickets/${KEY}/snapshot`),
-    KEY,
-  );
+  const snapshot = await visors.forward(new Request(`http://here${CHAT_PATH}`), KEY);
 
   expect(await snapshot.json()).toMatchObject({ repository: PROJECT });
 });
@@ -579,8 +578,7 @@ it('passes data on from a VM without its cookies, and refuses a page', async () 
 
   await begin(visors, start('claude-opus-5-5'));
 
-  const ask = (path: string) =>
-    visors.forward(new Request(`http://here/api/tickets/${KEY}${path}`), KEY);
+  const ask = (path: string) => visors.forward(new Request(`http://here${CHAT_PATH}${path}`), KEY);
 
   const data = await ask('/data');
 
@@ -598,7 +596,7 @@ it('shows the account limits read here, in what a VM answers and streams', async
   const event = `event: snapshot\ndata: ${JSON.stringify(agent(limits))}\n\n`;
 
   const { visors } = await setup((path) => {
-    if (path.endsWith('/stream')) {
+    if (path.endsWith('/events')) {
       const halves = new ReadableStream({
         start: (controller) => {
           controller.enqueue(Buffer.from(event.slice(0, 60)));
@@ -612,16 +610,15 @@ it('shows the account limits read here, in what a VM answers and streams', async
       });
     }
 
-    return path.endsWith('/snapshot') ? Response.json(agent(limits)) : undefined;
+    return path === CHAT_PATH ? Response.json(agent(limits)) : undefined;
   });
 
   await begin(visors, start('claude-opus-5-5'));
 
-  const ask = (path: string) =>
-    visors.forward(new Request(`http://here/api/tickets/${KEY}${path}`), KEY);
+  const ask = (path: string) => visors.forward(new Request(`http://here${CHAT_PATH}${path}`), KEY);
 
-  expect(await (await ask('/snapshot')).json()).toEqual(agent(limitsHere));
-  expect(await (await ask('/stream')).text()).toBe(
+  expect(await (await ask('')).json()).toEqual(agent(limitsHere));
+  expect(await (await ask('/events')).text()).toBe(
     `event: snapshot\ndata: ${JSON.stringify(agent(limitsHere))}\n\n`,
   );
 });
@@ -839,16 +836,16 @@ it('shows a VM’s chat only in directories of that VM, and with no chat from el
   const { visors, own } = await setup((path) => {
     if (path.endsWith('/other')) return Response.json({ ticket: { ...claimed, key: 'PROJ-7' } });
 
-    return path.endsWith('/snapshot') ? Response.json({ ticket: claimed }) : Response.json(claimed);
+    return path === CHAT_PATH ? Response.json({ ticket: claimed }) : Response.json(claimed);
   });
 
   own.add('PROJ-7');
 
   const ask = async (path: string) =>
-    (await visors.forward(new Request(`http://here/api/tickets/${KEY}${path}`), KEY)).json();
+    (await visors.forward(new Request(`http://here${CHAT_PATH}${path}`), KEY)).json();
 
   const listed = await begin(visors, start('default'));
-  const { ticket: forwarded } = await ask('/snapshot');
+  const { ticket: forwarded } = await ask('');
 
   for (const shown of [listed, forwarded]) {
     expect(shown).toMatchObject({ vm: PROJECT, workspaceRuntime: 'vm', runs: [run(OTHER)] });
@@ -896,10 +893,7 @@ it('connects again when a VM’s events end, once something asks', async () => {
   await eventually(() => vm.closed === 1);
   expect(vm.opened).toBe(1);
 
-  const response = await visors.forward(
-    new Request(`http://here/api/tickets/${KEY}/snapshot`),
-    KEY,
-  );
+  const response = await visors.forward(new Request(`http://here${CHAT_PATH}`), KEY);
 
   expect(response.ok).toBe(true);
   expect(vm.opened).toBe(2);
@@ -913,7 +907,7 @@ it('leaves a stopped VM alone after a restart, and notices when it was started b
 
   const restarted = await restart();
 
-  const look = () => restarted.forward(new Request(`http://here/api/tickets/${KEY}/snapshot`), KEY);
+  const look = () => restarted.forward(new Request(`http://here${CHAT_PATH}`), KEY);
 
   await expect(look()).rejects.toThrow('stopped');
   expect(vm.running).toBe(false);
@@ -951,7 +945,7 @@ it('sends a message although a page is finding the VM stopped', async () => {
   const restarted = await restart();
 
   const [look, message] = await Promise.allSettled([
-    restarted.forward(new Request(`http://here/api/tickets/${KEY}/snapshot`), KEY),
+    restarted.forward(new Request(`http://here${CHAT_PATH}`), KEY),
     restarted.forward(post(`/api/tickets/${KEY}/messages`, { content: 'Hi' }), KEY),
   ]);
 
@@ -1178,14 +1172,14 @@ it('checks what a VM says however it writes it', async () => {
     .replace('"providerUsage"', String.raw`"provid\u0065rUsage"`);
 
   const { visors } = await setup((path) => {
-    if (path.endsWith('/stream')) {
+    if (path.endsWith('/events')) {
       return new Response(
         `: hello\n\nevent:ping\ndata:\n\nevent:snapshot\rdata:${claimed}\r\revent: snapshot\r\ndata: ${claimed}\r\n\r\n`,
         { headers: { 'Content-Type': 'text/event-stream' } },
       );
     }
 
-    return path.endsWith('/snapshot')
+    return path === CHAT_PATH
       ? new Response(claimed, { headers: { 'Content-Type': 'application/json' } })
       : undefined;
   });
@@ -1193,10 +1187,10 @@ it('checks what a VM says however it writes it', async () => {
   await begin(visors, start('default'));
 
   const ask = async (path: string) =>
-    (await visors.forward(new Request(`http://here/api/tickets/${KEY}${path}`), KEY)).text();
+    (await visors.forward(new Request(`http://here${CHAT_PATH}${path}`), KEY)).text();
 
-  const answer = await ask('/snapshot');
-  const stream = await ask('/stream');
+  const answer = await ask('');
+  const stream = await ask('/events');
 
   expect(JSON.parse(answer).ticket).toMatchObject({ key: KEY, vm: PROJECT });
   expect(answer).not.toContain('/Users/me');
@@ -1400,7 +1394,7 @@ it('leaves a VM alone when its chats are archived, or once Visor quits', async (
   await reacted();
   expect(vm.asked).toBe(1);
 
-  await restarted.forward(new Request(`http://here/api/tickets/${KEY}/snapshot`), KEY);
+  await restarted.forward(new Request(`http://here${CHAT_PATH}`), KEY);
   await lists([chat]);
   await eventually(async () => (await restarted.listed()).open.length === 1);
   await hangUp();
@@ -1599,7 +1593,7 @@ it('sends a cron’s next run to its chat, starting the VM when it’s stopped',
   const { visors, sent, stop, vm } = await setup();
   const { chat: _chat, prompt: _prompt, title: _title, agent: _agent, ...next } = cronRun;
 
-  const look = () => visors.forward(new Request(`http://here/api/tickets/${KEY}/snapshot`), KEY);
+  const look = () => visors.forward(new Request(`http://here${CHAT_PATH}`), KEY);
 
   await visors.crons.start({ ...cronRun, project: PROJECT }, OWNER);
   stop();
@@ -1621,9 +1615,7 @@ it('learns that a cron’s chat finished from what its VM pushes, without asking
   const { visors, sent, lists } = await setup((path) => {
     if (path === GUEST_CHATS_PATH) return Response.json(working);
 
-    return path.endsWith('/snapshot')
-      ? Response.json({ ticket: chat, messages: [reply] })
-      : undefined;
+    return path === CHAT_PATH ? Response.json({ ticket: chat, messages: [reply] }) : undefined;
   });
 
   await visors.crons.start(cronRun, OWNER);

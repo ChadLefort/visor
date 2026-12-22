@@ -47,10 +47,7 @@ export const createVmTurns = ({ list, guests, starts, news, forward }: Options) 
 
     if (vm) await guests.to(vm, { wakes: true });
 
-    const { ticket, messages } = z.parse(
-      SnapshotSchema,
-      await ask(key, `/api/tickets/${encodeURIComponent(key)}/snapshot`),
-    );
+    const { ticket, messages } = z.parse(SnapshotSchema, await ask(key, apiPath('chat', { key })));
 
     return {
       status: ticket.status,
