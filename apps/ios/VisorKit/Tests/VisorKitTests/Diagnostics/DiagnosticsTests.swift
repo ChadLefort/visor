@@ -81,36 +81,36 @@ struct DiagnosticsTests {
   }
 
   @Test func diagnosticsForwardsFailuresAndBreadcrumbsAndSkipsCancellation() {
+    // Suites run side by side and share the one hook, so this keeps to its own area.
+    let area = "diagnostics-tests"
     let failures = Shared<[DiagnosticFailure]>([])
     let breadcrumbs = Shared<[DiagnosticBreadcrumb]>([])
 
     Diagnostics.configure(
-      onFailure: { failure in failures.value.append(failure) },
-      onBreadcrumb: { crumb in breadcrumbs.value.append(crumb) }
+      onFailure: { if $0.area == area { failures.value.append($0) } },
+      onBreadcrumb: { if $0.data["to"] == area { breadcrumbs.value.append($0) } }
     )
     defer { Diagnostics.configure(onFailure: nil, onBreadcrumb: nil) }
 
-    Diagnostics.recordError(CancellationError(), category: .network, area: "tickets")
+    Diagnostics.recordError(CancellationError(), category: .network, area: area)
     #expect(failures.value.isEmpty)
 
     Diagnostics.recordError(
       VisorError(status: 502, message: "bad gateway", kind: .server),
       category: .network,
-      area: "tickets",
+      area: area,
       context: "GET /api/tickets"
     )
-    Diagnostics.breadcrumb(.navigation, "place", data: ["to": "work"])
+    Diagnostics.breadcrumb(.navigation, "place", data: ["to": area])
 
     let recordedFailures = failures.value
     let recordedCrumbs = breadcrumbs.value
 
     #expect(recordedFailures.count == 1)
-    #expect(recordedFailures[0].category == .network)
-    #expect(recordedFailures[0].area == "tickets")
-    #expect(recordedFailures[0].code == 502)
+    #expect(recordedFailures.first?.category == .network)
+    #expect(recordedFailures.first?.code == 502)
 
     #expect(recordedCrumbs.count == 1)
-    #expect(recordedCrumbs[0].category == .navigation)
-    #expect(recordedCrumbs[0].data["to"] == "work")
+    #expect(recordedCrumbs.first?.category == .navigation)
   }
 }
