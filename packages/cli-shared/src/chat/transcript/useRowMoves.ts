@@ -70,12 +70,12 @@ export const useRowMoves = (options: RowOpensOptions) => {
   const movesOf = (row: TranscriptRow): PaneMove[] => {
     const opens = opensOf(row);
     const stop = stopOf(row);
-    const quotes = row.type === 'message' && quotable(row.message);
+    const whole = row.type === 'message' ? quotable(row.message) : '';
 
     return [
       ...(stop ? [stop] : []),
       ...(source.quotes
-        ? [{ key: 'r', label: quotes ? 'Quote' : undefined, run: () => quote(row) }]
+        ? [{ key: 'r', label: whole ? 'Quote' : undefined, run: () => quote(whole) }]
         : []),
       ...(opens ? [{ key: 'enter', label: opens.label, run: () => activate(row) }] : []),
       { key: 'O', label: opens?.withAll ? 'Open all' : undefined, run: openAll },

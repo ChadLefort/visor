@@ -84,7 +84,7 @@ const RowEnd = ({ presentation, failed, open }: RowEndProps) => {
   );
 };
 
-type Stages = readonly TicketStage[] | undefined;
+export type Stages = readonly TicketStage[] | undefined;
 
 export const shownTool = ({ message, liveTool }: ToolCall, stages: Stages, open: boolean) => {
   const name = message.toolName ?? 'Tool output';

@@ -6,7 +6,7 @@ import { useAlerts, useOpenNotice } from '../alerts/useAlerts';
 import { useInFront } from '../alerts/useInFront';
 import { useLiveNeeds } from '../backend/live';
 import type { Connection } from '../backend/live';
-import { ChatActions } from '../chat-actions/ChatActions';
+import { ActionMenus } from '../bulk-actions/ActionMenus';
 import { useArchive } from '../chat-actions/useArchive';
 import { ConversationScreen } from '../conversation/ConversationScreen';
 import { leaderItems } from '../keys/leader';
@@ -73,7 +73,7 @@ const Overlays = ({ groups, commands }: OverlaysProps) => {
       {overlay === 'need-actions' && <NeedActions groups={groups} />}
       {overlay === 'archived' && <ArchivedChats />}
       {overlay === 'theme' && <ThemeList />}
-      <ChatActions groups={groups} />
+      <ActionMenus groups={groups} />
       {overlay === 'work' && <WorkPicker />}
     </>
   );

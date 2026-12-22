@@ -3,8 +3,6 @@ import type { Ticket } from '@visor/shared/chats/ticket';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { BulkActions } from '../bulk-actions/BulkActions';
-import { usePicked } from '../bulk-actions/usePicked';
 import { Picker } from '../pickers/Picker';
 import { useChat } from '../screen/store';
 import type { ChatPage, Overlay } from '../screen/store';
@@ -65,18 +63,9 @@ const ActionsMenu = ({ ticket, groups, onLeave }: PageProps & { groups: Groups }
 
 export const ChatActions = ({ groups }: { groups: Groups }) => {
   const overlay = useChat((state) => state.overlay);
-  const target = useChat((state) => state.target);
-  const picked = usePicked();
   const open = useChat((state) => state.open);
   const ticket = useChatTicket(useChat(({ target, key }) => target ?? key));
   const leave = () => open();
-
-  const fitsPicked =
-    picked.length > 1 && (!target || picked.some((item) => item.ticket.key === target));
-
-  if (overlay === 'bulk-snooze' || overlay === 'bulk-remove') return <BulkActions />;
-
-  if (overlay === 'chat-actions' && fitsPicked) return <BulkActions />;
 
   if (!overlay || !ticket) return null;
 

@@ -291,6 +291,13 @@ const Rows = ({ rows, stages, indent, speaker, agents, selected, keys }: RowsPro
     />
   ));
 
+const OpenOutput = ({ rows, stages }: Pick<RowsProps, 'rows' | 'stages'>) => {
+  const target = useChat((state) => (state.overlay === 'output' ? state.target : undefined));
+  const row = rows.find(({ id }) => id === target);
+
+  return row?.type === 'tool' && <FullOutput call={row.call} stages={stages} />;
+};
+
 export const Transcript = ({
   source,
   waiting,
@@ -348,7 +355,7 @@ export const Transcript = ({
       {!atEnd && <Latest onPress={keys.toEnd} />}
       {jumping && <TurnPicker turns={keys.turns} earlier={earlier} onPick={keys.toTurn} />}
       {choosing && <LinkPicker links={messageLinks(source.messages)} />}
-      <FullOutput rows={rows} stages={source.stages} />
+      <OpenOutput rows={rows} stages={source.stages} />
     </box>
   );
 };

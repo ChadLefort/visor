@@ -2,7 +2,6 @@ import { useHex } from '@visor/cli-shared/theme/colors';
 import type { CodeComment } from '@visor/shared/code/comments';
 import { useEffect } from 'react';
 
-import { pickedLines } from '../screen/line-cursor';
 import type { LineCursorState } from '../screen/line-cursor';
 import { useChat, useChatStore } from '../screen/store';
 import type { DiffCard } from '../threads/diff-cards';
@@ -11,6 +10,7 @@ import type { DiffLine } from './diff-lines';
 import { diffWindow, within } from './diff-window';
 import type { DiffPlace } from './diff-window';
 import { paintLines } from './drawn-lines';
+import { pickedLines } from './picked-lines';
 
 type DiffCursorOptions = DiffPlace & {
   file: string;
