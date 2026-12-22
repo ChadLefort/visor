@@ -27,7 +27,8 @@ struct SearchEnginePicker: View {
   var body: some View {
     BoardPicker(
       title: "Search engine", selection: Binding(get: { picked ?? saved }, set: choose),
-      choices: SearchEngine.all.map { ($0, $0.name) })
+      choices: SearchEngine.all.map { ($0, $0.name) },
+      mark: { NSImage(named: "SearchEngine-\($0.id)").map { MenuMark(image: $0) } })
   }
 
   private func choose(_ engine: SearchEngine) {

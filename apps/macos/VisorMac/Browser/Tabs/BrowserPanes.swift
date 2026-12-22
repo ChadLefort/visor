@@ -67,6 +67,7 @@ final class BrowserSession {
   private(set) var picker: BrowserPicker?
   private(set) var tabs: [BrowserTab] = []
   private(set) var active: BrowserTab.ID?
+  var choosingTab = false
 
   init(conversation: String?, isGeneral: Bool) {
     self.conversation = conversation
@@ -85,6 +86,10 @@ final class BrowserSession {
 
   func start(_ reach: BrowserReach) {
     if tabs.isEmpty { add(reach, url: nil) }
+  }
+
+  func newTab() {
+    if let shown, shown.address == nil { shown.start.focusField() } else { choosingTab = true }
   }
 
   @discardableResult func add(_ reach: BrowserReach, url: URL?, serverTabID: String? = nil) -> BrowserTab {

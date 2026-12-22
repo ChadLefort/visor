@@ -60,14 +60,14 @@ struct AddExtensionButton: View {
           if wide { Text("Add to Visor").font(.system(size: 13, weight: .medium)) }
         }
         .padding(.horizontal, Space.sm)
-        .frame(height: 34)
+        .frame(height: ControlHeight.regular - BarButtonStyle.inset * 2)
         .contentShape(.capsule)
       }
       .fixedSize()
       .buttonStyle(.plain)
       .foregroundStyle(Palette.accent)
       .disabled(request.running)
-      .padding(2)
+      .padding(BarButtonStyle.inset)
       .controlGlass(in: .capsule)
       .hint("Add to Visor")
       .accessibilityLabel("Add to Visor")

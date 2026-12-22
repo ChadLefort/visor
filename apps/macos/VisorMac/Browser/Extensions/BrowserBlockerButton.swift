@@ -18,7 +18,7 @@ struct BrowserBlockerButton: View {
     let off = host.map(sites.isOff(on:)) ?? true
 
     Button(
-      off ? "Block Ads on This Site" : "Stop Blocking Ads on This Site",
+      off ? "Block ads on this site" : "Stop blocking ads on this site",
       systemImage: off ? "shield.slash" : "shield.lefthalf.filled"
     ) {
       guard let host else { return }
@@ -37,10 +37,7 @@ struct BrowserBlockerButton: View {
       }
     }
     .foregroundStyle(off ? Palette.muted : Palette.text)
-    .buttonStyle(BarButtonStyle())
     .disabled(host == nil || turning)
-    .padding(2)
-    .controlGlass(in: .capsule)
     .hint(explanation(off: off))
   }
 

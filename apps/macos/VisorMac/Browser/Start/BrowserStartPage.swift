@@ -3,6 +3,8 @@ import VisorKit
 
 struct BrowserStartPage: View {
   static let space = "browser start"
+  private static let contentWidth: CGFloat = 860
+  private static let panelWidth: CGFloat = 340
 
   @Environment(AppModel.self) private var app
   @Environment(Keyboard.self) private var keyboard
@@ -22,6 +24,9 @@ struct BrowserStartPage: View {
     GeometryReader { room in
       let beside = room.size.width >= 800
       let margin = beside ? Space.xxl : Space.md
+      let spare = room.size.width - margin * 2 - Self.contentWidth
+      let left = start.customizing ? spare - Space.xxl - Self.panelWidth : spare
+      let leading = beside ? max(min(spare / 2, left), 0) : 0
 
       ScrollViewReader { scroll in
         ScrollView {
@@ -34,14 +39,16 @@ struct BrowserStartPage: View {
             if start.customizing, !beside { NewTabCustomize(start: start) }
 
             content(page, entered, noServers: page.noServers && read.value != nil)
+              .frame(maxWidth: Self.contentWidth)
 
-            if start.customizing, beside { NewTabCustomize(start: start).frame(width: 340) }
+            if start.customizing, beside { NewTabCustomize(start: start).frame(width: Self.panelWidth) }
           }
+          .padding(.leading, leading)
           .padding(.horizontal, margin)
           .padding(.top, beside ? 40 : Space.lg)
           .padding(.bottom, 56)
           .coordinateSpace(.named(Self.space))
-          .frame(maxWidth: .infinity)
+          .frame(maxWidth: .infinity, alignment: beside ? .leading : .center)
         }
         .scrollEdgeFades()
         .onChange(of: start.cursor) { _, stop in
@@ -80,7 +87,6 @@ struct BrowserStartPage: View {
           .multilineTextAlignment(.center)
       }
     }
-    .frame(maxWidth: 860)
   }
 
   private func stops(_ page: NewTabPage) -> [StartStop] {

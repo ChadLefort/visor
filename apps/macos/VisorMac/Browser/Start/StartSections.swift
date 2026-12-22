@@ -115,7 +115,7 @@ private struct StartCard: View {
       WrappingRow(spacing: Space.xs) {
         ForEach(card.items) { item in
           Button(item.title) { open(item.url) }
-            .buttonStyle(BoardButtonStyle(height: 34))
+            .buttonStyle(BoardButtonStyle(small: true))
             .startStop(.proxied, item.url, in: .capsule, start: start)
             .itemActions {
               PageActions(item: NewTabPage.Item(url: item.url, title: named(item), icon: item.icon))

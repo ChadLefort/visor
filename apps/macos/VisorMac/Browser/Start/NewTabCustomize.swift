@@ -73,54 +73,19 @@ struct NewTabSettingsSection: View {
 
 private struct NewTabSectionList: View {
   @Environment(AppModel.self) private var app
-  @State private var reorder = Reorder()
 
   var body: some View {
     let choices = NewTabChoices.shared
     let sections = choices.sections(app)
-    let order = sections.map(\.id.rawValue)
-    let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
 
-    VStack(spacing: 0) {
-      ForEach(reorder.arranged(sections, id: \.id.rawValue)) { section in
-        row(section) { choices.turn(section.id, on: $0, app: app) }
-          .contentShape(.rect)
-          .contentShape(.focusEffect, shape)
-          .focusable()
-          .onKeyPress(keys: [.upArrow, .downArrow]) { press in
-            guard press.modifiers.contains(.option),
-              let place = Order.stepPlacement([order], section.id.rawValue, by: press.key == .upArrow ? -1 : 1),
-              let moved = Order.moveWithin([order], section.id.rawValue, place)?.first
-            else { return .ignored }
-
-            choices.order(moved, app: app)
-
-            return .handled
-          }
-          .reorderItem(section.id.rawValue, shape: AnyShape(shape))
+    SwitchRows(
+      rows: sections.map {
+        SwitchRow(id: $0.id.rawValue, name: $0.id.words.name, about: $0.about, isOn: $0.on)
       }
+    ) { id, on in
+      if let section = sections.first(where: { $0.id.rawValue == id }) { choices.turn(section.id, on: on, app: app) }
+    } arrange: {
+      choices.order($0, app: app)
     }
-    .reorderArea(reorder, order: order, axis: .vertical) { choices.order($0, app: app) }
-  }
-
-  private func row(_ section: NewTab.Section, turn: @escaping (Bool) -> Void) -> some View {
-    HStack(spacing: Space.sm) {
-      DragHandle()
-
-      VStack(alignment: .leading, spacing: 2) {
-        Text(section.id.words.name).font(.system(size: 15, weight: .medium))
-          .foregroundStyle(section.on ? Palette.text : Palette.muted)
-        Text(section.about).font(.system(size: 13)).foregroundStyle(Palette.muted)
-          .fixedSize(horizontal: false, vertical: true)
-      }
-
-      Spacer(minLength: Space.sm)
-
-      Toggle(section.id.words.name, isOn: Binding(get: { section.on }, set: { turn($0) }))
-        .labelsHidden()
-        .toggleStyle(BoardSwitchStyle())
-    }
-    .padding(.vertical, Space.xxs)
-    .frame(minHeight: 60)
   }
 }

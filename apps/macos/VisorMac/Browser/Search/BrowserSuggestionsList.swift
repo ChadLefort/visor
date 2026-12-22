@@ -16,61 +16,55 @@ enum BrowserSuggestionItem: Identifiable, Hashable {
   }
 }
 
-struct BrowserSuggestionsPopover: View {
-  let query: String
-  let topHit: BrowserSuggestionRanker.LocalCandidate?
-  let localMatches: [BrowserSuggestionRanker.LocalCandidate]
-  let searchEngineName: String
-  let searchSuggestions: [String]
-  let highlightedID: String?
-  let width: CGFloat
-  let faviconForURL: (String) -> NSImage?
-  let onSelect: (BrowserSuggestionItem) -> Void
-  let onHover: (String?) -> Void
+struct BrowserSuggestionsList: View {
+  @Environment(AppModel.self) private var app
+  let suggestions: BrowserSuggestions
+  let suggester: BrowserSuggester
+  let session: BrowserSession
+  let choose: (BrowserSuggestionItem) -> Void
 
   var body: some View {
-    PopoverPanel(width: width, maxHeight: 420) {
-      VStack(alignment: .leading, spacing: 2) {
-        if let topHit {
-          topHitRow(topHit)
-        }
+    let (topHit, others, searches) = (suggestions.topHit, suggestions.others, suggestions.searches)
 
-        if !localMatches.isEmpty {
-          if topHit != nil { PopoverSeparator() }
+    VStack(alignment: .leading, spacing: 2) {
+      if let topHit { topHitRow(topHit) }
 
-          PopoverHeading(query.trimmingCharacters(in: .whitespaces).isEmpty ? "Recent & Open Tabs" : "Tabs & History")
+      if !others.isEmpty {
+        if topHit != nil { PopoverSeparator() }
 
-          ForEach(localMatches, id: \.url) { candidate in
-            localRow(candidate)
-          }
-        }
+        PopoverHeading(suggestions.query.isEmpty ? "Recent and open tabs" : "Tabs and history")
 
-        if !searchSuggestions.isEmpty {
-          if topHit != nil || !localMatches.isEmpty { PopoverSeparator() }
-
-          PopoverHeading("\(searchEngineName) Suggestions")
-
-          ForEach(searchSuggestions, id: \.self) { suggestion in
-            searchRow(suggestion)
-          }
-        }
+        ForEach(others, id: \.url) { localRow($0) }
       }
-      .padding(Space.xs)
+
+      if !searches.isEmpty {
+        if topHit != nil || !others.isEmpty { PopoverSeparator() }
+
+        PopoverHeading("\((app.dashboard?.searchEngine ?? .saved(nil)).name) suggestions")
+
+        ForEach(searches, id: \.self) { searchRow($0) }
+      }
     }
+  }
+
+  private func isHighlighted(_ item: BrowserSuggestionItem) -> Bool { suggester.highlighted == item.id }
+
+  private func favicon(for url: String) -> NSImage? {
+    session.tabs.first { $0.address?.absoluteString == url }?.favicon
   }
 
   private func topHitRow(_ candidate: BrowserSuggestionRanker.LocalCandidate) -> some View {
     let item = BrowserSuggestionItem.local(candidate, isTopHit: true)
-    let isHighlighted = highlightedID == item.id
+    let isHighlighted = isHighlighted(item)
     let host = URL(string: candidate.url).map(BrowserAddressFormatting.compactHost(for:)) ?? candidate.url
     let title = candidate.title.isEmpty ? host : candidate.title
 
     return Button {
-      onSelect(item)
+      choose(item)
     } label: {
       HStack(spacing: Space.sm) {
         iconSlot {
-          BrowserFavicon(image: faviconForURL(candidate.url), size: 16)
+          BrowserFavicon(image: favicon(for: candidate.url), size: 16)
         }
 
         VStack(alignment: .leading, spacing: 2) {
@@ -99,25 +93,25 @@ struct BrowserSuggestionsPopover: View {
       }
       .padding(.horizontal, Space.sm)
       .frame(minHeight: 48)
-      .rowHighlight(chosen: isHighlighted, focused: false)
+      .rowHighlight(chosen: isHighlighted, focused: false, radius: Space.rowRadius)
     }
     .buttonStyle(.plain)
     .focusable(false)
-    .onHover { hovering in onHover(hovering ? item.id : nil) }
+    .onHover { suggester.highlighted = $0 ? item.id : nil }
   }
 
   private func localRow(_ candidate: BrowserSuggestionRanker.LocalCandidate) -> some View {
     let item = BrowserSuggestionItem.local(candidate, isTopHit: false)
-    let isHighlighted = highlightedID == item.id
+    let isHighlighted = isHighlighted(item)
     let host = URL(string: candidate.url).map(BrowserAddressFormatting.compactHost(for:)) ?? candidate.url
     let title = candidate.title.isEmpty ? host : candidate.title
 
     return Button {
-      onSelect(item)
+      choose(item)
     } label: {
       HStack(spacing: Space.sm) {
         iconSlot {
-          BrowserFavicon(image: faviconForURL(candidate.url), size: 14)
+          BrowserFavicon(image: favicon(for: candidate.url), size: 14)
         }
 
         VStack(alignment: .leading, spacing: 1) {
@@ -141,20 +135,20 @@ struct BrowserSuggestionsPopover: View {
       }
       .padding(.horizontal, Space.sm)
       .frame(minHeight: 42)
-      .rowHighlight(chosen: isHighlighted, focused: false)
+      .rowHighlight(chosen: isHighlighted, focused: false, radius: Space.rowRadius)
     }
     .buttonStyle(.plain)
     .focusable(false)
-    .onHover { hovering in onHover(hovering ? item.id : nil) }
+    .onHover { suggester.highlighted = $0 ? item.id : nil }
   }
 
   private func searchRow(_ suggestion: String) -> some View {
     let item = BrowserSuggestionItem.search(suggestion)
-    let isHighlighted = highlightedID == item.id
-    let split = BrowserAddressFormatting.splitPrefix(suggestion, query: query)
+    let isHighlighted = isHighlighted(item)
+    let split = BrowserAddressFormatting.splitPrefix(suggestion, query: suggestions.query)
 
     return Button {
-      onSelect(item)
+      choose(item)
     } label: {
       HStack(spacing: Space.sm) {
         iconSlot {
@@ -171,11 +165,11 @@ struct BrowserSuggestionsPopover: View {
       }
       .padding(.horizontal, Space.sm)
       .frame(minHeight: 36)
-      .rowHighlight(chosen: isHighlighted, focused: false)
+      .rowHighlight(chosen: isHighlighted, focused: false, radius: Space.rowRadius)
     }
     .buttonStyle(.plain)
     .focusable(false)
-    .onHover { hovering in onHover(hovering ? item.id : nil) }
+    .onHover { suggester.highlighted = $0 ? item.id : nil }
   }
 
   private func searchLabel(prefix: String, rest: String) -> Text {

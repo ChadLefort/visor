@@ -1,48 +1,53 @@
 import SwiftUI
 import VisorKit
 
-struct ExtensionButtons: View {
-  static let more = "more"
-
+struct ExtensionButton: View {
+  let item: InstalledExtension
   let session: BrowserSession
-  let items: [InstalledExtension]
 
   var body: some View {
-    ForEach(items) { item in
-      Button {
-        ExtensionBridge.shared.press(item, in: session)
-      } label: {
-        Label {
-          Text(item.name)
-        } icon: {
-          ExtensionIcon(image: item.icon, size: 18)
-        }
+    Button {
+      ExtensionBridge.shared.press(item, in: session)
+    } label: {
+      Label {
+        Text(item.name)
+      } icon: {
+        ExtensionIcon(image: item.icon, size: 18)
       }
-      .buttonStyle(BarButtonStyle())
-      .padding(2)
-      .background { ExtensionAnchor(button: item.id, session: session) }
-      .controlGlass(in: .capsule)
-      .hint(item.name)
     }
+    .background { ExtensionAnchor(button: item.id, session: session) }
+    .hint(item.name)
   }
 }
 
-struct ExtensionMenuItems: View {
+struct ExtensionsMenu<Actions: View>: View {
   let session: BrowserSession
   let items: [InstalledExtension]
+  @ViewBuilder let actions: Actions
 
   var body: some View {
-    ForEach(items) { item in
-      Button {
-        ExtensionBridge.shared.press(item, in: session)
-      } label: {
-        Label {
-          Text(item.name)
-        } icon: {
-          ExtensionIcon(image: item.icon, size: 16)
+    Menu("Extensions", systemImage: "puzzlepiece.extension") {
+      ForEach(items) { item in
+        Button {
+          ExtensionBridge.shared.press(item, in: session)
+        } label: {
+          Label {
+            Text(item.name)
+          } icon: {
+            ExtensionIcon(image: item.icon, size: 16)
+          }
         }
       }
+      .labelStyle(.titleAndIcon)
+
+      Divider()
+      actions
     }
+    .menuStyle(.button)
+    .menuIndicator(.hidden)
+    .fixedSize()
+    .background { ExtensionAnchor(button: ExtensionAnchor.menu, session: session) }
+    .hint("Extensions")
   }
 }
 
@@ -52,23 +57,16 @@ struct ExtensionIcon: View {
 
   var body: some View {
     if let image {
-      Image(nsImage: sized(image))
+      MenuMark(image: image, size: size)
     } else {
       Image(systemName: "puzzlepiece.extension")
     }
   }
-
-  // oxlint-disable-next-line visor/comments -- an AppKit menu draws an image at the image's own size
-  private func sized(_ icon: NSImage) -> NSImage {
-    let copy = icon.copy() as? NSImage ?? icon
-
-    copy.size = NSSize(width: size, height: size)
-
-    return copy
-  }
 }
 
 struct ExtensionAnchor: NSViewRepresentable {
+  static let menu = "menu"
+
   let button: String
   let session: BrowserSession
 
