@@ -421,8 +421,9 @@ export const createJsonLines = <S extends z.core.$ZodType>(schema: S) => {
       const end = text.lastIndexOf('\n') + 1;
 
       if (end > 0) {
-        for (const entry of parseJsonLines(arriving + text.slice(0, end), schema))
+        for (const entry of parseJsonLines(arriving + text.slice(0, end), schema)) {
           whole.push(entry);
+        }
 
         arriving = '';
       }
