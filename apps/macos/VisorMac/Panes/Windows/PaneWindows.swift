@@ -66,12 +66,7 @@ final class PaneWindows: NSObject, NSWindowDelegate {
   func dock(_ pane: PaneID, to target: PaneDropTarget?, keys: Bool) async -> Bool {
     guard let window = windows[pane] else { return false }
 
-    if window.styleMask.contains(.fullScreen) {
-      await withCheckedContinuation { left in
-        window.afterFullScreen = { left.resume() }
-        window.toggleFullScreen(nil)
-      }
-    }
+    await window.leaveFullScreen()
 
     guard windows[pane] === window, store.dock(pane, target, focusing: keys) else { return false }
 
@@ -172,7 +167,16 @@ final class PaneWindows: NSObject, NSWindowDelegate {
 
   private func retire(_ window: PaneWindow) {
     windows[window.pane] = nil
-    window.close()
+
+    guard window.styleMask.contains(.fullScreen) else { return window.close() }
+
+    window.contentView = NSView()
+    window.backgroundColor = NSColor(Palette.bg)
+
+    Task {
+      await window.leaveFullScreen()
+      window.close()
+    }
   }
 
   // oxlint-disable-next-line visor/comments -- macOS lists windows by title in the Window menu and Mission Control
@@ -253,7 +257,7 @@ final class PaneWindows: NSObject, NSWindowDelegate {
   func windowShouldClose(_ sender: NSWindow) -> Bool {
     guard let window = sender as? PaneWindow else { return true }
 
-    store.close(window.pane)
+    if windows[window.pane] === window { store.close(window.pane) }
 
     return false
   }
@@ -421,16 +425,15 @@ final class PaneWindows: NSObject, NSWindowDelegate {
 
   func windowDidResize(_ notification: Notification) { placed(notification.object as? PaneWindow) }
 
-  func windowDidExitFullScreen(_ notification: Notification) { leftFullScreen(notification.object as? PaneWindow) }
-
-  func windowDidFailToExitFullScreen(_ window: NSWindow) { leftFullScreen(window as? PaneWindow) }
-
-  private func leftFullScreen(_ window: PaneWindow?) {
-    guard let window, let after = window.afterFullScreen else { return }
-
-    window.afterFullScreen = nil
-    after()
+  func windowDidEnterFullScreen(_ notification: Notification) {
+    (notification.object as? PaneWindow)?.enteredFullScreen()
   }
+
+  func windowDidExitFullScreen(_ notification: Notification) {
+    (notification.object as? PaneWindow)?.leftFullScreen()
+  }
+
+  func windowDidFailToExitFullScreen(_ window: NSWindow) { (window as? PaneWindow)?.leftFullScreen() }
 
   // oxlint-disable-next-line visor/comments -- AppKit reports a window's frame over and over while it is dragged
   /// AppKit reports the frame all through a drag, so it's kept once the window has been still for a moment.

@@ -7,7 +7,7 @@ final class PaneWindow: NSWindow {
   let pane: PaneID
   private(set) var traveling = false
   private(set) var manualDragging = false
-  var afterFullScreen: (() -> Void)?
+  private var leaving: [CheckedContinuation<Void, Never>] = []
   private var travel: Travel?
   private var link: CADisplayLink?
   private var titleDrag: TitleDrag?
@@ -41,6 +41,30 @@ final class PaneWindow: NSWindow {
     animationBehavior = .none
     contentMinSize = PaneLimits.shared.leastFloating
     contentView = page
+  }
+
+  func leaveFullScreen() async {
+    guard styleMask.contains(.fullScreen) else { return }
+
+    await withCheckedContinuation { left in
+      leaving.append(left)
+
+      if leaving.count == 1 { toggleFullScreen(nil) }
+    }
+  }
+
+  // oxlint-disable-next-line visor/comments -- AppKit ignores toggleFullScreen while a window is still going full screen
+  /// A window asked to leave while it was still going full screen is asked again once it has.
+  func enteredFullScreen() {
+    if !leaving.isEmpty { toggleFullScreen(nil) }
+  }
+
+  func leftFullScreen() {
+    let waiting = leaving
+
+    leaving = []
+
+    for left in waiting { left.resume() }
   }
 
   func travel(to destination: CGPoint) {
@@ -156,6 +180,7 @@ final class PaneWindow: NSWindow {
     manualDragging = false
     arrive()
     super.close()
+    leftFullScreen()
   }
 
   private func canDragTitlebar(at event: NSEvent) -> Bool {
