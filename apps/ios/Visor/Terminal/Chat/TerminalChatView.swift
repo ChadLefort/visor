@@ -212,7 +212,7 @@ struct TerminalChatView: View {
   private func answerQuestion(_ question: TerminalChatQuestion, answers: [TerminalChatQuestionAnswer]) {
     let steps = question.encodeAnswers(answers)
 
-    guard !steps.isEmpty else { return }
+    guard !steps.isEmpty, answeringQuestion != question.id else { return }
 
     answeringQuestion = question.id
 

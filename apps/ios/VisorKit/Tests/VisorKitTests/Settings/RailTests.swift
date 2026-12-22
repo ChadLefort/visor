@@ -26,3 +26,19 @@ private struct RailCase: Decodable {
 @Test func savesTheRailWithoutPhoneOnlyPlaces() {
   #expect(Rail.saved(Rail.arranged(nil)) == Rail.defaultOrder)
 }
+
+@Test func movesRailRowsWithTheUnlistedEntriesAfterThem() {
+  let order = ["home", "chats", "hidden", "todos", Rail.divider, "jira"]
+  let listed = { (entry: String) in entry != "home" && entry != "hidden" }
+
+  #expect(
+    Rail.rebuilt(order, rows: [3, 1, 4, 5], listed: listed)
+      == ["home", "todos", "chats", "hidden", Rail.divider, "jira"])
+}
+
+@Test func keepsTheRailWhenTheRowsWereNumberedForAnotherOrder() {
+  let order = ["chats", "todos", "jira"]
+
+  #expect(Rail.rebuilt(order, rows: [3, 0, 1, 2], listed: { _ in true }) == order)
+  #expect(Rail.rebuilt(order, rows: [1, 0], listed: { _ in true }) == order)
+}

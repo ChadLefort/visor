@@ -1,13 +1,5 @@
 import VisorKit
 
-extension Rail {
-  static func rebuilt(_ order: [String], rows: [Int], listed: (String) -> Bool) -> [String] {
-    let lead = order.prefix { !listed($0) }
-
-    return Array(lead) + rows.flatMap { at in [order[at]] + order[(at + 1)...].prefix { !listed($0) } }
-  }
-}
-
 extension SettingsStore {
   var railOff: [String] { value(.sidebarOff)?.array?.compactMap(\.string) ?? [] }
 

@@ -116,12 +116,15 @@ struct QuestionPrompt: View {
 
   private func optionRow(_ option: Option, index: Int, multiSelect: Bool, allows: Bool) -> some View {
     let checked = selected.contains(index)
+    let asked = step
 
     return Button {
+      guard asked == step else { return }
+
       if multiSelect {
         if checked { selected.remove(index) } else { selected.insert(index) }
       } else {
-        advance(with: Answer(selected: [index]))
+        advance(from: asked, with: Answer(selected: [index]))
       }
     } label: {
       HStack(spacing: 12) {
@@ -158,6 +161,7 @@ struct QuestionPrompt: View {
   private func ownAnswer(_ item: Item) -> some View {
     let text = trimmedCustom
     let canSubmit = item.multiSelect ? (!selected.isEmpty || !text.isEmpty) : !text.isEmpty
+    let asked = step
 
     return HStack(spacing: 12) {
       Number(value: item.options.count + 1)
@@ -172,9 +176,9 @@ struct QuestionPrompt: View {
         guard canSubmit, !sending else { return }
 
         if item.multiSelect {
-          submitMulti()
+          submitMulti(from: asked)
         } else {
-          advance(with: Answer(selected: [], custom: text))
+          advance(from: asked, with: Answer(selected: [], custom: text))
         }
       }
       .disabled(sending)
@@ -185,7 +189,7 @@ struct QuestionPrompt: View {
 
       if !item.multiSelect {
         SendButton(enabled: !text.isEmpty && !sending) {
-          advance(with: Answer(selected: [], custom: text))
+          advance(from: asked, with: Answer(selected: [], custom: text))
         }
         .accessibilityLabel(isLastStep ? "Send answer" : "Next question")
       }
@@ -202,9 +206,10 @@ struct QuestionPrompt: View {
 
   private func multiSubmitButton(_ item: Item) -> some View {
     let enabled = (!selected.isEmpty || !trimmedCustom.isEmpty) && !sending
+    let asked = step
 
     return Button {
-      submitMulti()
+      submitMulti(from: asked)
     } label: {
       Text(isLastStep ? "Submit" : "Next")
         .font(ChatFont.subheadline.weight(.semibold))
@@ -217,13 +222,17 @@ struct QuestionPrompt: View {
     .accessibilityLabel(isLastStep ? "Submit \(item.question)" : "Next question")
   }
 
-  private func submitMulti() {
+  private func submitMulti(from asked: Int) {
     let text = trimmedCustom
 
-    advance(with: Answer(selected: selected.sorted(), custom: text.isEmpty ? nil : text))
+    advance(from: asked, with: Answer(selected: selected.sorted(), custom: text.isEmpty ? nil : text))
   }
 
-  private func advance(with next: Answer) {
+  // oxlint-disable-next-line visor/comments -- SwiftUI runs a button again for a click that lands before its row is redrawn
+  /// Takes an answer only for the question it was drawn under, so a second fast click can't answer the next one unseen.
+  private func advance(from asked: Int, with next: Answer) {
+    guard asked == step else { return }
+
     let all = answers + [next]
 
     if isLastStep {
