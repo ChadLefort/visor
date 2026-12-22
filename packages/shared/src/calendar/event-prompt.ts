@@ -17,5 +17,7 @@ export const eventPrompt = ({ calendar, title, when, location, notes }: EventPro
     EVENT_PROMPT.ask.replace('{calendar}', () => calendar),
     '',
     title,
-    ...[when, location, notes && [...notes].slice(0, EVENT_PROMPT.notes).join('')].filter(Boolean),
+    ...[when, location, notes && Array.from(notes).slice(0, EVENT_PROMPT.notes).join('')].filter(
+      Boolean,
+    ),
   ].join('\n');
