@@ -38,7 +38,7 @@ struct JiraDescriptionSheet: View {
         .navigationTitle("Edit \(key)")
         .inlineBarTitle()
         .disabled(saving)
-        .barItems { toolbar }
+        .toolbar { toolbar }
         .interactiveDismissDisabled(saving || text != base)
     }
     .failureAlert()

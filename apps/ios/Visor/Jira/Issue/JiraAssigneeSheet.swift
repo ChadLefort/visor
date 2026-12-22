@@ -50,7 +50,7 @@ struct JiraAssigneeSheet: View {
       .navigationTitle("Assign \(key)")
       .inlineBarTitle()
       .searchBar { SearchField("Search people", text: $query) }
-      .barItems { ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } } }
+      .toolbar { ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } } }
       .overlay {
         if people?.isEmpty == true, !query.isEmpty {
           ContentUnavailableView.search(text: query)

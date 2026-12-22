@@ -213,7 +213,7 @@ struct PhoneCreateVmSheet: View {
       }
       .navigationTitle("New VM")
       .inlineBarTitle()
-      .barItems {
+      .toolbar {
         ToolbarItem(placement: .cancellationAction) {
           Button("Cancel") { dismiss() }.disabled(creating)
         }

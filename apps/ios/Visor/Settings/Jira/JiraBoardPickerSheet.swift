@@ -58,7 +58,7 @@ struct JiraBoardPickerSheet: View {
       .searchable(text: $query, prompt: "Search boards")
       .navigationTitle("Default board")
       .inlineBarTitle()
-      .barItems {
+      .toolbar {
         ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } }
       }
       .task(id: query) { await searchIfNeeded() }

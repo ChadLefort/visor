@@ -96,7 +96,7 @@ struct CommitPickerSheet: View {
         .navigationTitle("Against a commit")
         .inlineBarTitle()
         .searchBar { SearchField("Search by SHA, message or author", text: $text) }
-        .barItems { ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } } }
+        .toolbar { ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } } }
         .overlay { placeholder }
         .task(id: text) { await search() }
         .task(id: git.history.count) { await read(rows: Self.screenful) }

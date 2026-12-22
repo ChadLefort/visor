@@ -13,7 +13,7 @@ struct ConnectorsView: View {
 
       Section {
         NavigationLink {
-          BeszelView().pushedPage()
+          BeszelView().toolbarTitleDisplayMode(.inline)
         } label: {
           Text("Beszel")
         }
@@ -62,7 +62,7 @@ private struct HomeAssistantRow: View {
 
   var body: some View {
     NavigationLink {
-      HomeAssistantView().pushedPage()
+      HomeAssistantView().toolbarTitleDisplayMode(.inline)
     } label: {
       LabeledContent("Home Assistant") { ConnectionText(text: read.value?.connection.text, problem: read.problem) }
     }

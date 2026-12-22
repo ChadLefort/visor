@@ -489,7 +489,7 @@ struct ToolSheet: View {
           }
           .navigationTitle(call.running ? "Running" : shown.label)
           .inlineBarTitle()
-          .barItems {
+          .toolbar {
             ToolbarItem(placement: .barClose) {
               Button("Close", systemImage: "xmark") { dismiss() }
             }

@@ -69,7 +69,7 @@ struct PullMergeSheet: View {
       .listScreen()
       .navigationTitle(stacked ? "Merge \(parts.count) pull requests?" : "Merge \(pull.number.issueReference)?")
       .inlineBarTitle()
-      .barItems {
+      .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
         ToolbarItem(placement: .confirmationAction) {
           Button(chosen?.label ?? "Merge", role: bypass ? .destructive : nil) { Task { await send() } }

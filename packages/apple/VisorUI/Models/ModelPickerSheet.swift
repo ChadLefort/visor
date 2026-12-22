@@ -172,7 +172,7 @@ struct ModelPickerSheet: View {
         )
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
-        .barItems {
+        .toolbar {
           ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } }
           if !list.models.isEmpty {
             ToolbarItem(placement: .topBarTrailing) { filterMenu(providers: list.providers) }

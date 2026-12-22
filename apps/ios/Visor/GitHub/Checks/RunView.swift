@@ -29,7 +29,7 @@ struct RunView: View {
     .listScreen()
     .pageTitle("Run", more: detail?.run.workflow, subtitle: "Run \(id)")
     .inlineBarTitle()
-    .barItems { toolbar }
+    .toolbar { toolbar }
     .overlay { ResourceStatus(resource: run, failure: "Can't read this run", ghosted: true) }
     .ringRefreshable { await load() }
     .task(id: detail?.run.state) {
@@ -215,7 +215,7 @@ private struct JobLogSheet: View {
       .scrollContentBackground(.hidden)
       .navigationTitle(job.name)
       .inlineBarTitle()
-      .barItems {
+      .toolbar {
         ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } }
         if let log { ToolbarItem(placement: .barTrailing) { ShareLink(item: log.text) } }
       }

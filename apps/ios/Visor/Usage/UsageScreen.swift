@@ -55,7 +55,7 @@ struct UsageScreen: View {
     .listScreen()
     .pageTitle("Usage", subtitle: UsageCard.detail(cards, accounts) ?? (reading ? "Reading usage" : nil))
     .pinnedBar(.top) { UsageRangePicker(range: $range) }
-    .barItems {
+    .toolbar {
       ToolbarItemGroup(placement: .topBarTrailing) {
         Button("Refresh usage", systemImage: "arrow.clockwise") {
           Task {
@@ -72,7 +72,7 @@ struct UsageScreen: View {
       await accounts.refresh?()
       await load()
     }
-    .navigationDestination(item: $provider) { UsageProviderScreen(provider: $0, range: $range).pushedPage() }
+    .navigationDestination(item: $provider) { UsageProviderScreen(provider: $0, range: $range) }
     .task(id: range) { await follow() }
     #if DEBUG
       .task { if let asked = UsageCard.providerAtLaunch { provider = asked } }

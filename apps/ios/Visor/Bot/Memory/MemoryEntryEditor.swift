@@ -72,7 +72,7 @@ struct MemoryEntryEditor: View {
         .disabled(saving)
         .navigationTitle(edit.entry == nil ? "New entry" : "Edit entry")
         .inlineBarTitle()
-        .barItems {
+        .toolbar {
           ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } }
           ToolbarItem(placement: .barConfirm) {
             Button("Save", systemImage: "checkmark") { Task { await save() } }

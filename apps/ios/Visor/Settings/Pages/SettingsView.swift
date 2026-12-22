@@ -16,7 +16,7 @@ struct SettingsView: View {
       if SettingsSearch.matches(query, "Account") {
         Section {
           NavigationLink {
-            AccountView().pushedPage()
+            AccountView().toolbarTitleDisplayMode(.inline)
           } label: {
             HStack(spacing: 14) {
               AccountAvatar(owner: app.owner, size: 48)
@@ -64,7 +64,7 @@ struct SettingsView: View {
     }
     #if DEBUG
       .navigationDestination(item: $openedSection) { id in
-        debugDestination(id).pushedPage()
+        debugDestination(id).toolbarTitleDisplayMode(.inline)
       }
     #endif
     .alert(
@@ -206,7 +206,7 @@ struct SettingsView: View {
             Link(destination: page) { label(row) }.foregroundStyle(Palette.text)
           } else {
             NavigationLink {
-              row.destination().pushedPage()
+              row.destination().toolbarTitleDisplayMode(.inline)
             } label: {
               label(row)
             }
@@ -325,34 +325,11 @@ struct AppearanceView: View {
       }
       .listRowBackground(Palette.panel)
 
-      GlassSection()
       ConversationLookSection(store: store)
     }
     .listScreen()
     .pageTitle("Appearance")
     .onChange(of: override) { Appearance.update(app.dashboard) }
     .onChange(of: iconFollows) { Appearance.updateIcon(ThemeStore.shared.theme) }
-  }
-}
-
-private struct GlassSection: View {
-  @Environment(\.accessibilityReduceTransparency) private var plain
-
-  var body: some View {
-    @Bindable var glass = GlassLook.shared
-
-    Section {
-      Picker("Glass", selection: $glass.level) {
-        ForEach(GlassLevel.allCases) { Text($0.title).tag($0) }
-      }
-      .pickerStyle(.segmented)
-      .disabled(plain)
-      .accessibilityIdentifier("glass-level")
-    } header: {
-      Text("Glass")
-    } footer: {
-      Text(plain ? "Always solid while Reduce Transparency is on." : "This iPhone only.")
-    }
-    .listRowBackground(Palette.panel)
   }
 }

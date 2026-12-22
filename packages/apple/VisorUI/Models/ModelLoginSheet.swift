@@ -41,7 +41,7 @@ struct ModelLoginSheet: View {
           .scrollEdgeFades()
           .navigationTitle(LoginSteps.title(provider, login))
           .inlineBarTitle()
-          .barItems {
+          .toolbar {
             ToolbarItem(placement: .barClose) {
               if login?.status == .waiting {
                 Button("Cancel") { dismiss() }

@@ -156,7 +156,7 @@ struct TerminalSessionPickerSheet: View {
       .scrollContentBackground(.hidden)
       .navigationTitle("Resume Session")
       .navigationBarTitleDisplayMode(.inline)
-      .barItems { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
+      .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
     }
     .drawer()
   }

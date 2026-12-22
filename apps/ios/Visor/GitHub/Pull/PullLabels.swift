@@ -115,7 +115,7 @@ struct PullLabelsSheet: View {
       .navigationTitle("Labels")
       .inlineBarTitle()
       .searchBar { SearchField("Filter labels", text: $query) }
-      .barItems { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+      .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
       .overlay {
         if all.value != nil, shown.isEmpty {
           ContentUnavailableView("No label matches", systemImage: "tag")

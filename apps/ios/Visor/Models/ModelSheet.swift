@@ -17,7 +17,7 @@ struct ModelSheet<Content: View>: View {
         .navigationTitle(title)
         .toggleStyle(.switch)
         .inlineBarTitle()
-        .barItems { ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } } }
+        .toolbar { ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } } }
     }
     .drawer()
   }

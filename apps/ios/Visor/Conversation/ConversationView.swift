@@ -143,7 +143,7 @@ private struct ConversationPage: View {
       .animation(.snappy, value: model.status.trouble == nil)
       .screenBackground()
       .navigationBarTitleDisplayMode(.inline)
-      .barItems {
+      .toolbar {
         ToolbarItem(placement: .principal) {
           Button {
             withAnimation(.snappy) { showsProgress.toggle() }
@@ -188,7 +188,6 @@ private struct ConversationPage: View {
       .navigationDestination(isPresented: $showsPanel) {
         ConversationPanelScreen(key: model.key, directory: checkout)
           .environment(model)
-          .pushedPage()
       }
       .sheet(item: $openedAgent) { SubagentSheet(agent: $0) }
       .sheet(isPresented: $splitting) { SplitSheet() }

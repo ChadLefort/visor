@@ -27,7 +27,7 @@ struct TodoEditor: View {
       .scrollEdgeFades()
       .navigationTitle(draft.todo.done ? "Done" : "Todo")
       .inlineBarTitle()
-      .barItems {
+      .toolbar {
         ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { close() } }
         ToolbarItem(placement: .barConfirm) {
           Button("Save", systemImage: "checkmark") {

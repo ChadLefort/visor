@@ -50,7 +50,7 @@ struct HomeView: View {
       }
       .failureAlert()
     }
-    .barItems {
+    .toolbar {
       let corner = app.homeSources.usageCorner(app.dashboard)
 
       ToolbarItem(placement: .topBarLeading) {
@@ -211,7 +211,7 @@ private struct RunningSheet: View {
       .scrollContentBackground(.hidden)
       .navigationTitle("\(running.count) running")
       .navigationBarTitleDisplayMode(.inline)
-      .barItems { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
+      .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
       .onChange(of: running.isEmpty) { _, empty in if empty { dismiss() } }
     }
     .drawer()

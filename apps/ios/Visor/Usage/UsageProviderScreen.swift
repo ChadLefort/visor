@@ -31,7 +31,7 @@ struct UsageProviderScreen: View {
       subtitle: usage?.detail
     )
     .pinnedBar(.top) { UsageRangePicker(range: $range) }
-    .barItems {
+    .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
         Button("Refresh usage", systemImage: "arrow.clockwise") {
           Task {
@@ -48,7 +48,7 @@ struct UsageProviderScreen: View {
     }
     .task(id: range) { await follow() }
     .navigationDestination(item: $conversation) {
-      RouteScreen(route: .conversation($0)).pushedPage()
+      RouteScreen(route: .conversation($0)).toolbarTitleDisplayMode(.inline)
     }
   }
 

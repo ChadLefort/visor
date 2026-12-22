@@ -214,7 +214,7 @@ struct PartEditor: View {
       form
         .navigationTitle(title)
         .inlineBarTitle()
-        .barItems {
+        .toolbar {
           ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
           ToolbarItem(placement: .confirmationAction) { saveButton }
         }

@@ -122,7 +122,7 @@ struct ContextUsageSheet<Burden: View>: View {
             }
 
             if let percent = context?.percent {
-              ProgressView(value: percent, total: 100).tint(RingChip.context(percent))
+              SegmentedBar(fraction: percent / 100, tint: RingChip.context(percent)).accessibilityHidden(true)
             }
           }
 
@@ -155,7 +155,7 @@ struct ContextUsageSheet<Burden: View>: View {
       .scrollEdgeFades()
       .navigationTitle("Context")
       .inlineBarTitle()
-      .barItems { ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } } }
+      .toolbar { ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } } }
     }
     .drawer()
   }

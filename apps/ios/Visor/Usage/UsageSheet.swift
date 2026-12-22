@@ -49,7 +49,7 @@ struct UsageSheet: View {
       }
       .navigationTitle("Account limits")
       .inlineBarTitle()
-      .barItems {
+      .toolbar {
         ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } }
 
         if let refresh = accounts.refresh {

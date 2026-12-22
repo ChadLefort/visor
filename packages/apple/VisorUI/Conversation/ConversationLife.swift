@@ -152,7 +152,6 @@ private struct CommitsOpened: ViewModifier {
         if let client = model.client {
           GitCommitScreen(git: links.git, client: client, commit: commit)
             .gitPrompts(links.git, client: client)
-            .pushedPage()
             #if os(macOS)
               .hostsDrawers()
               .pageBack { opened = nil }

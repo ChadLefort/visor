@@ -58,7 +58,7 @@ struct TodosView: View {
         ContentUnavailableView.search(text: filter.text)
       }
     }
-    .barItems {
+    .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
         TodoFilterMenu(filter: $filter, open: todos.filter { !$0.done }, work: work, jiraProjects: jira)
       }
