@@ -94,9 +94,7 @@ final class PaneWindows: NSObject, NSWindowDelegate {
 
   func zoom(_ pane: PaneID) { windows[pane]?.zoom(nil) }
 
-  #if DEBUG
-    func floatingWindow(for pane: PaneID) -> PaneWindow? { windows[pane] }
-  #endif
+  func floatingWindow(for pane: PaneID) -> PaneWindow? { windows[pane] }
 
   // MARK: Windows
 

@@ -37,6 +37,7 @@ struct BrowserAddress: View {
     .overlay(alignment: .bottom) { loadingLine }
     .clipShape(.capsule)
     .controlGlass(in: .capsule)
+    .vimControls(.browserAddress)
     .vimFieldChrome(focused: editing, in: Capsule(), badge: nil, onLeave: cancelEditing)
     .onGeometryChange(for: CGFloat.self) {
       $0.size.width

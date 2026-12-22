@@ -120,15 +120,15 @@ enum BrowserFocus {
 
     window.makeFirstResponder(view)
     tab.keys.landed()
-    VimFocus.shared.land(on: store.chrome ? .pane(store.shown.focused) : .content, in: window)
+    VimFocus.shared.land(on: store.keyed != nil || store.chrome ? .pane(store.active.id) : .content, in: window)
   }
 
   // oxlint-disable-next-line visor/comments -- AppKit's hit test sees the SwiftUI start and error pages drawn over Chromium's view
-  /// The shown tab's page, unless the start page or an error covers it.
+  /// The shown tab's page, unless the start page or an error covers it, or it crashed and left no view to type in.
   private static func page(of session: BrowserSession, in window: NSWindow) -> NSView? {
-    guard let page = session.shown?.hosts.page, page.window === window, !page.isHiddenOrHasHiddenAncestor else {
-      return nil
-    }
+    guard let page = session.shown?.hosts.page, page.window === window, !page.isHiddenOrHasHiddenAncestor,
+      keyView(in: page) != nil
+    else { return nil }
 
     let frame = page.convert(page.bounds, to: nil)
     let hit = window.contentView?.superview?.hitTest(CGPoint(x: frame.midX, y: frame.midY))

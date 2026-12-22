@@ -41,6 +41,58 @@ public enum DevToolsLink {
   // oxlint-disable-next-line visor/comments -- how the DevTools protocol finds and reveals an element
   /// The front end reveals an element when the page says it was picked, once its overlay is on. Places arrive in the
   /// view's points, and `DOM.getNodeForLocation` takes them in the document's CSS pixels.
+  /// A frame from another site is a target of its own, which the front end attaches to: the page's own session finds
+  /// only its `<iframe>`, so the frame's session is asked next, once its overlay is on too.
+  private static let revealing = """
+      let place;
+      const frames = new Map();
+      const overlays = new Set();
+
+      const ask = (method, params, to) => new Promise((answer) => {
+        const id = nextId++;
+        pending.set(id, answer);
+        send(JSON.stringify({ id, method, params, sessionId: to }));
+      });
+
+      const within = ({ content: [x0, y0, x1, y1, , , x3, y3], border, width, height }, x, y) => {
+        const [across, up, over, down] = [x1 - x0, y1 - y0, x3 - x0, y3 - y0];
+        const area = across * down - up * over;
+        const right = ((x - x0) * down - (y - y0) * over) / area;
+        const below = ((y - y0) * across - (x - x0) * up) / area;
+        if (!(right >= 0 && right < 1 && below >= 0 && below < 1)) return null;
+        const wide = Math.hypot(across, up) / Math.hypot(border[2] - border[0], border[3] - border[1]);
+        const tall = Math.hypot(over, down) / Math.hypot(border[6] - border[0], border[7] - border[1]);
+        return { x: right * wide * width, y: below * tall * height };
+      };
+
+      const reveal = async () => {
+        const to = place?.frame ? frames.get(place.frame) : session;
+        if (!place || !overlays.has(to)) return;
+        let { x, y, frame } = place;
+        place = undefined;
+        const { cssVisualViewport: view } = await ask('Page.getLayoutMetrics', {}, to);
+        if (!frame) [x, y] = [x / (view.zoom || 1), y / (view.zoom || 1)];
+        const { backendNodeId } = await ask('DOM.getNodeForLocation', {
+          x: Math.round(x + view.pageX), y: Math.round(y + view.pageY),
+        }, to);
+        if (!backendNodeId) return;
+        const { node } = await ask('DOM.describeNode', { backendNodeId }, to);
+        if (node?.frameId) {
+          const { model } = await ask('DOM.getBoxModel', { backendNodeId }, to);
+          const inner = model && within(model, x, y);
+          if (inner) {
+            place ??= { ...inner, frame: node.frameId };
+            return reveal();
+          }
+        }
+        socket.deliver({
+          method: 'Overlay.inspectNodeRequested', params: { backendNodeId },
+          sessionId: to === session ? undefined : to,
+        });
+      };
+    """
+
+  // oxlint-disable-next-line visor/comments -- the order the front end starts in
   /// It connects before it loads extensions, which ask for the tab's id as they load.
   public static func script(tab: Int?) -> String {
     """
@@ -50,41 +102,23 @@ public enum DevToolsLink {
       let nextId = 1e9;
       let socket;
       let session;
-      let place;
-      let overlay = false;
-
-      const ask = (method, params = {}) => new Promise((answer) => {
-        const id = nextId++;
-        pending.set(id, answer);
-        send(JSON.stringify({ id, method, params, sessionId: session }));
-      });
-
-      const reveal = async () => {
-        if (!place || !overlay) return;
-        const { x, y } = place;
-        place = undefined;
-        const { cssVisualViewport: view } = await ask('Page.getLayoutMetrics');
-        const zoom = view.zoom || 1;
-        const { backendNodeId } = await ask('DOM.getNodeForLocation', {
-          x: Math.round(x / zoom + view.pageX), y: Math.round(y / zoom + view.pageY),
-        });
-        const params = { backendNodeId };
-        if (backendNodeId) socket.deliver({ method: 'Overlay.inspectNodeRequested', params });
-      };
+    \(revealing)
 
       class LinkedSocket {
         constructor() {
           socket = this;
-          overlay = false;
+          frames.clear();
+          overlays.clear();
           send('session');
           window.InspectorFrontendAPI.setInspectedTabId(\(tab.map(String.init) ?? "undefined"));
         }
 
         send(text) {
           const message = JSON.parse(text);
-          send(JSON.stringify({ ...message, sessionId: message.sessionId ?? session }));
-          if (message.method === 'Overlay.enable' && !message.sessionId) {
-            overlay = true;
+          const to = message.sessionId ?? session;
+          send(JSON.stringify({ ...message, sessionId: to }));
+          if (message.method === 'Overlay.enable') {
+            overlays.add(to);
             reveal();
           }
         }
@@ -105,6 +139,9 @@ public enum DevToolsLink {
             pending.get(message.id)(message.result ?? { cssVisualViewport: { pageX: 0, pageY: 0 } });
             pending.delete(message.id);
             return;
+          }
+          if (message.method === 'Target.attachedToTarget') {
+            frames.set(message.params.targetInfo.targetId, message.params.sessionId);
           }
           if (message.sessionId === session) delete message.sessionId;
           socket.deliver(message);

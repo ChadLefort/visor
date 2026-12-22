@@ -11,6 +11,11 @@ public enum VimMotion: String, CaseIterable, Sendable {
 public struct VimMotionKey: Sendable, Equatable {
   public let motion: VimMotion
   public let count: Int?
+
+  public init(motion: VimMotion, count: Int?) {
+    self.motion = motion
+    self.count = count
+  }
 }
 
 public enum VimMotionRead: Sendable, Equatable {
@@ -45,6 +50,7 @@ public struct VimMotionReader: Sendable {
     case motion(VimMotion)
   }
 
+  public private(set) var unusedCount: Int?
   private var count: [UInt16] = []
   private var earlier: [VimPress] = []
   private var earlierAt: Duration?
@@ -65,16 +71,21 @@ public struct VimMotionReader: Sendable {
 
     if found == .pending { return .pending }
 
-    let typed = count
+    let typed = count.isEmpty ? nil : PromptCommand.value(count)
 
     count = []
 
-    guard case .motion(let motion)? = found else { return nil }
+    guard case .motion(let motion)? = found else {
+      unusedCount = typed
 
-    return .motion(VimMotionKey(motion: motion, count: typed.isEmpty ? nil : PromptCommand.value(typed)))
+      return nil
+    }
+
+    return .motion(VimMotionKey(motion: motion, count: typed))
   }
 
   public mutating func reset() {
+    unusedCount = nil
     count = []
     earlier = []
     earlierAt = nil

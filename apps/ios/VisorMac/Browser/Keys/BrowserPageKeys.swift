@@ -10,7 +10,6 @@ final class BrowserPageKeys {
   @ObservationIgnored private var session: String?
   @ObservationIgnored private var context: Int?
   @ObservationIgnored private var starting = false
-  @ObservationIgnored private var unread = 0
 
   func start(_ devTools: CEFDevToolsClient) async {
     guard session == nil, !starting else { return }
@@ -27,11 +26,10 @@ final class BrowserPageKeys {
     self.devTools = devTools
     session = opened
     post("Page.enable")
-    post("Runtime.enable")
-    post("Runtime.addBinding", ["name": PageScript.binding, "executionContextName": PageScript.world])
     post(
       "Page.addScriptToEvaluateOnNewDocument",
       ["source": PageScript.source, "worldName": PageScript.world, "runImmediately": true])
+    post("Page.getFrameTree")
   }
 
   func stop() {
@@ -67,16 +65,6 @@ final class BrowserPageKeys {
 
   func release() { run(PageScript.release) }
 
-  // oxlint-disable-next-line visor/comments -- the DevTools protocol keeps what a page logs alive for each session that hears of it
-  /// Lets go of what the page logged, which only comes along because the binding needs the runtime turned on.
-  private func release(after message: String) {
-    guard message.contains("Runtime.") else { return }
-
-    unread += 1
-
-    if unread.isMultiple(of: 50) { post("Runtime.releaseObjectGroup", ["objectGroup": "console"]) }
-  }
-
   private func run(_ script: String) {
     if let context { post("Runtime.evaluate", ["expression": script, "contextId": context]) }
   }
@@ -86,26 +74,16 @@ final class BrowserPageKeys {
   }
 
   private func receive(_ message: String) {
-    struct Event: Decodable {
-      struct Call: Decodable {
-        let name: String?
-        let payload: String?
-        let executionContextId: Int?
-      }
-
-      let method: String?
-      let params: Call?
+    switch PageMessage(message) {
+    case .arrived(let frame):
+      post("Page.createIsolatedWorld", ["frameId": frame, "worldName": PageScript.world])
+    case .prepared(let context):
+      self.context = context
+      post("Runtime.addBinding", ["name": PageScript.binding, "executionContextId": context])
+      run(PageScript.report)
+    case .report(let report):
+      if state.heard(report) { run(PageScript.leave) }
+    case nil: break
     }
-
-    guard message.contains("Runtime.bindingCalled"),
-      let event = try? JSONDecoder().decode(Event.self, from: Data(message.utf8)),
-      event.method == "Runtime.bindingCalled", event.params?.name == PageScript.binding,
-      let payload = event.params?.payload,
-      let report = try? JSONDecoder().decode(PageReport.self, from: Data(payload.utf8))
-    else { return release(after: message) }
-
-    if report.main { context = event.params?.executionContextId }
-
-    if state.heard(report) { run(PageScript.leave) }
   }
 }

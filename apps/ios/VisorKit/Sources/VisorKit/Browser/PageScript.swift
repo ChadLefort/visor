@@ -7,6 +7,7 @@ public enum PageScript {
   public static let world = "Visor keys"
   public static let binding = "visorKeys"
   public static let leave = "visorPage.leave()"
+  public static let report = "self.visorPage?.report(true)"
   public static let release = "visorPage.release()"
 
   public static func move(_ reach: VimReach, seconds: Double) -> String {
@@ -82,7 +83,7 @@ public enum PageScript {
         const now = typing(doc);
         if (now === top.visorPage?.told && !settled) return;
         if (top.visorPage) top.visorPage.told = now;
-        self.\(binding)?.(JSON.stringify({ typing: now, main: self === top, settled, unusedEscape }));
+        top.\(binding)?.(JSON.stringify({ typing: now, settled, unusedEscape }));
       };
 
       const later = () => setTimeout(report, 0);

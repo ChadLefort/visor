@@ -3,7 +3,7 @@ import SwiftUI
 import VisorKit
 
 enum VimControlRow: Hashable {
-  case topBar, runHeader, pageTools, browserBar
+  case topBar, runHeader, pageTools, browserBar, browserAddress
 }
 
 // oxlint-disable-next-line visor/comments -- SwiftUI buttons take keyboard focus only with Keyboard Navigation on in System Settings
@@ -156,7 +156,9 @@ final class VimControls {
     return controls.indices.contains(at) ? controls[at] : nil
   }
 
-  private static func isField(_ control: Control) -> Bool { control.element.accessibilityIdentifier?() == field }
+  private static func isField(_ control: Control) -> Bool { isField(control.element) }
+
+  private static func isField(_ element: AnyObject) -> Bool { element.accessibilityIdentifier?() == field }
 
   private func step(_ by: Int, _ row: VimControlRow, _ window: NSWindow) {
     let controls = controls(of: row, in: window)
@@ -217,9 +219,10 @@ final class VimControls {
 
     guard !rects.isEmpty else { return [] }
 
+    let address = self.rects(of: .browserAddress, in: window).first
     var found: [Control] = []
 
-    collect(window, into: &found, depth: 0) { frame in
+    collect(window, into: &found, address: address, depth: 0) { frame in
       rects.contains { $0.contains(CGPoint(x: frame.midX, y: frame.midY)) }
     }
 
@@ -228,8 +231,11 @@ final class VimControls {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- SwiftUI's accessibility nodes answer NSAccessibility's methods without declaring the protocol
-  private func collect(_ node: AnyObject, into found: inout [Control], depth: Int, inside: (CGRect) -> Bool) {
+  // oxlint-disable-next-line visor/comments -- SwiftUI's accessibility nodes answer NSAccessibility's methods without declaring the protocol, and a button that fills its row keeps its old accessibility width when the window is resized
+  /// Takes the address field's frame from its anchor, as SwiftUI keeps telling the width it had before a resize.
+  private func collect(
+    _ node: AnyObject, into found: inout [Control], address: CGRect?, depth: Int, inside: (CGRect) -> Bool
+  ) {
     guard depth < 60 else { return }
 
     for child in node.accessibilityChildren?() ?? [] {
@@ -238,7 +244,7 @@ final class VimControls {
       guard element.isAccessibilityHidden?() != true else { continue }
 
       if let role = element.accessibilityRole?(), Self.pressable.contains(role),
-        let frame = element.accessibilityFrame?(), !frame.isEmpty
+        let frame = Self.isField(element) ? address : element.accessibilityFrame?(), !frame.isEmpty
       {
         if inside(frame), element.isAccessibilityEnabled?() != false {
           found.append(Control(element: element, frame: frame))
@@ -248,7 +254,7 @@ final class VimControls {
       }
 
       if element.accessibilityRole?() != .scrollArea || inside(element.accessibilityFrame?() ?? .null) {
-        collect(element, into: &found, depth: depth + 1, inside: inside)
+        collect(element, into: &found, address: address, depth: depth + 1, inside: inside)
       }
     }
   }

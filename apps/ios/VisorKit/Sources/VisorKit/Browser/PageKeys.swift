@@ -73,13 +73,11 @@ public struct PageKeys: Equatable, Sendable {
 
 public struct PageReport: Decodable, Equatable, Sendable {
   public let typing: Bool
-  public let main: Bool
   public let settled: Bool
   public let unusedEscape: Bool
 
-  public init(typing: Bool, main: Bool = true, settled: Bool = false, unusedEscape: Bool = false) {
+  public init(typing: Bool, settled: Bool = false, unusedEscape: Bool = false) {
     self.typing = typing
-    self.main = main
     self.settled = settled
     self.unusedEscape = unusedEscape
   }

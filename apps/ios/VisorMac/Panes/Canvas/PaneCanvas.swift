@@ -343,7 +343,7 @@ final class PaneCanvasView: NSView {
   /// The press reaches the monitor before the page, so the pane is the focused one by the time the click acts.
   private func pressed(_ event: NSEvent) -> Bool {
     if event.type == .keyDown {
-      return (event.window === window || event.window is PaneWindow) && KeyChord(event).map(PaneKeys.second) == true
+      return (event.window === window || event.window is PaneWindow) && KeyChord(event).map(PaneKeys.answers) == true
     }
 
     guard let window, event.window === window, window.attachedSheet == nil, !store.app.paletteOpen,

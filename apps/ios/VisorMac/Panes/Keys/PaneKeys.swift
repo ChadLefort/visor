@@ -42,9 +42,10 @@ enum PaneKeys {
     return (PaneStore.shared.keyed != nil || PaneMap.shared.open) && ["panes.close", "panes.maximize"].contains(id)
   }
 
-  // oxlint-disable-next-line visor/comments -- a macOS menu item carries one key equivalent
-  /// A menu item has one key, which is a pane action's first. Its other keys are answered here.
-  static func second(_ chord: KeyChord) -> Bool {
+  // oxlint-disable-next-line visor/comments -- a macOS menu item carries one key equivalent, and SwiftUI refreshes its enabled state only when the menu opens
+  /// A menu item has one key, which is a pane action's first. Its other keys are answered here, and so is every key
+  /// of an action with a side, as the menu still offers the sides of the pane that was focused when it last opened.
+  static func answers(_ chord: KeyChord) -> Bool {
     if chord.mod, chord.ctrl, chord.shift, !chord.alt, let side = Self.arrow(chord.key) {
       let store = PaneStore.shared
 
@@ -57,7 +58,8 @@ enum PaneKeys {
 
     let keys = Keyboard.shared.preferences.keys
     let action = KeyMap.actions.first {
-      $0.group == "panes" && claims($0.id) && keys.sequences($0.id).dropFirst().contains([chord])
+      $0.group == "panes" && claims($0.id)
+        && keys.sequences($0.id).dropFirst(sided($0.id) == nil ? 1 : 0).contains([chord])
     }
 
     guard let action, let command = command(action.id), command.enabled else { return false }
@@ -173,9 +175,15 @@ enum PaneKeys {
       return run { _ = store.active.rexWindow?.moveFocus(side) }
     }
 
-    guard store.keyed == nil, let window = store.canvas?.window ?? PaneWindows.main ?? NSApp.keyWindow else {
-      return nil
+    if let floating = store.keyed {
+      guard Keyboard.shared.preferences.vim, let window = PaneWindows.shared.floatingWindow(for: floating) else {
+        return nil
+      }
+
+      return BrowserFocus.move(side, in: window).map { run(true, $0) }
     }
+
+    guard let window = store.canvas?.window ?? PaneWindows.main ?? NSApp.keyWindow else { return nil }
 
     if PaneFocus.inRail(in: window) {
       guard side == .right else { return nil }

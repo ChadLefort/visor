@@ -19,7 +19,7 @@ struct PageScriptTests {
       var document = page(body);
       const setTimeout = (run) => run(), cancelAnimationFrame = () => {};
       const addEventListener = (name, heard) => { listeners[name] = heard; };
-      self.\(PageScript.binding) = (text) => sent.push(text);
+      top.\(PageScript.binding) = (text) => sent.push(text);
       \(PageScript.source)
       document.activeElement = \(element);
       listeners.focusin({});

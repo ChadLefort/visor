@@ -316,6 +316,7 @@ final class KeyMonitor {
   private func handleActions(
     _ chord: KeyChord, event: NSEvent, commands: KeyCommands, vim: Bool, web: Bool
   ) -> Answer {
+    let count = motionReader.unusedCount
     let presses = pressed + [chord]
     let actions = KeyMap.actions.filter {
       !web && vim ? Self.groups.contains($0.group) : Self.paneMoves.contains($0.id)
@@ -350,9 +351,9 @@ final class KeyMonitor {
     switch command.doing {
     case .run: command.run()
     case .press(let motion):
-      if let scrolled = VimScroller.motion(motion), VimScroller.read(scrolled, in: event.window) { return .take }
+      guard let scrolls = VimScroller.motion(motion) else { return .press(motion) }
 
-      return .press(motion)
+      return perform(VimMotionKey(motion: scrolls, count: count), like: event, in: event.window)
     }
 
     return .take
@@ -476,7 +477,8 @@ final class KeyMonitor {
   }
 
   private func canPaneMove(from window: NSWindow?) -> Bool {
-    guard let window, PaneWindows.shared.isMain(window), window.attachedSheet == nil,
+    guard let window, PaneWindows.shared.isMain(window) || BrowserFocus.editsAddress(in: window),
+      window.attachedSheet == nil,
       window.childWindows?.contains(where: \.isVisible) != true, commands?.app.paletteOpen == false,
       !CodeFinderState.shared.isOpen, commands?.keyboard.guideOpen == false, !PictureLightbox.shared.isOpen,
       commands?.app.compose == nil,
