@@ -48,7 +48,7 @@ const readEarlier = async (page: Page) => {
   return start - 400;
 };
 
-const host = '[aria-label="Workspace runtime: This computer"]';
+const host = '[aria-label="Runs in: This computer"]';
 
 const frame = (page: Page) =>
   page.evaluate(() => {

@@ -66,7 +66,6 @@ export type Overlay =
   | 'turns'
   | 'chat-project'
   | 'chat-runtime'
-  | 'chat-vm'
   | 'checks'
   | 'part'
   | 'seat'

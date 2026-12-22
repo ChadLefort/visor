@@ -365,7 +365,7 @@ test('a chat in a VM names it, and shows its directory as the VM has it', async 
 test('a chat picks where it runs, and which VM, until it has a worktree', async () => {
   const ticket = { ...chatTicket, repository: '/work/portals' };
 
-  const { click, sees, sent, sentAll, show, gone } = await openDetails(
+  const { click, sent, sentAll, show, gone } = await openDetails(
     { ticket },
     {
       '/api/tools': { vm: true },
@@ -384,12 +384,11 @@ test('a chat picks where it runs, and which VM, until it has a worktree', async 
   );
 
   await click('Runs in ');
-  await click('A Linux VM with its own packages');
+  await click('Its own VM');
   expect(await sent('workspace-runtime')).toEqual({ workspaceRuntime: 'vm' });
   show(conversationFixture({ ticket: { ...ticket, workspaceRuntime: 'vm' } }));
-  await click('Its own VM');
-  await sees('Made along with its worktree');
-  await click('/work');
+  await click('Runs in ');
+  await click('work VM');
   expect((await sentAll('workspace-runtime', 2))[1]).toEqual({
     workspaceRuntime: 'vm',
     vm: '/work',
@@ -399,5 +398,5 @@ test('a chat picks where it runs, and which VM, until it has a worktree', async 
       ticket: { ...ticket, workspaceRuntime: 'vm', workspace: '/work/portals.worktrees/color' },
     }),
   );
-  await gone('Its own VM');
+  await gone('Change ');
 });

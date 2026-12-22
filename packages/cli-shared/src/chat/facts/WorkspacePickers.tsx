@@ -3,10 +3,8 @@ import { useToast } from '@visor/cli-shared/components/Toast';
 import { errorMessage } from '@visor/cli-shared/error-message';
 import { Picker } from '@visor/cli-shared/popup/Picker';
 import { canChangeProject, canChangeRuntime } from '@visor/shared/chats/before-worktree';
-import { WorkspaceRuntimeSchema } from '@visor/shared/chats/ticket';
-import type { Ticket } from '@visor/shared/chats/ticket';
-import { repositoryName } from '@visor/shared/projects/project-groups';
-import { OWN_VM, vmsHolding } from '@visor/shared/vms/runs-in';
+import type { ChatRuntimeInput, Ticket } from '@visor/shared/chats/ticket';
+import { ticketRunsInChoices, ticketRunsInId } from '@visor/shared/vms/runs-in';
 
 import type { ConversationActions } from '../backend/actions';
 import { ProjectPicker } from '../pickers/ProjectPicker';
@@ -14,38 +12,21 @@ import { RuntimePicker } from '../pickers/RuntimePicker';
 import { useChat } from '../screen/store';
 import { useVms } from './vms';
 
-type VmPickerProps = { ticket: Ticket; onPick: (vm?: string) => void; onLeave: () => void };
-
-const VmPicker = ({ ticket, onPick, onLeave }: VmPickerProps) => {
-  const holding = vmsHolding(useVms() ?? [], ticket.repository);
-
-  return (
-    <Picker
-      title="VM"
-      about={ticket.summary}
-      searchable={false}
-      initial={ticket.vm}
-      empty=""
-      onLeave={onLeave}
-      items={[
-        {
-          id: 'own',
-          label: OWN_VM.label,
-          detail: OWN_VM.description,
-          current: ticket.vm === undefined,
-          run: () => onPick(),
-        },
-        ...holding.map(({ folder }) => ({
-          id: folder,
-          label: repositoryName(folder),
-          detail: folder,
-          current: folder === ticket.vm,
-          run: () => onPick(folder),
-        })),
-      ]}
-    />
-  );
+type TicketRuntimePickerProps = {
+  ticket: Ticket;
+  onPick: (runtime: ChatRuntimeInput) => void;
+  onLeave: () => void;
 };
+
+const TicketRuntimePicker = ({ ticket, onPick, onLeave }: TicketRuntimePickerProps) => (
+  <RuntimePicker
+    about={ticket.summary}
+    choices={ticketRunsInChoices(ticket, useVms())}
+    picked={ticketRunsInId(ticket)}
+    onPick={({ runtime, vm }) => onPick({ workspaceRuntime: runtime, vm })}
+    onLeave={onLeave}
+  />
+);
 
 const useChange = <Input,>(what: string, change: (input: Input) => Promise<unknown>) => {
   const { toast } = useToast();
@@ -82,27 +63,7 @@ export const WorkspacePickers = ({ ticket, actions }: WorkspacePickersProps) => 
     );
   }
 
-  if (!canChangeRuntime(ticket)) return null;
+  if (overlay !== 'chat-runtime' || !canChangeRuntime(ticket)) return null;
 
-  if (overlay === 'chat-runtime') {
-    return (
-      <RuntimePicker
-        about={ticket.summary}
-        runtimes={WorkspaceRuntimeSchema.options}
-        runtime={ticket.workspaceRuntime ?? 'host'}
-        onPick={(workspaceRuntime) => changeRuntime({ workspaceRuntime })}
-        onLeave={leave}
-      />
-    );
-  }
-
-  if (overlay !== 'chat-vm') return null;
-
-  return (
-    <VmPicker
-      ticket={ticket}
-      onPick={(vm) => changeRuntime({ workspaceRuntime: 'vm', vm })}
-      onLeave={leave}
-    />
-  );
+  return <TicketRuntimePicker ticket={ticket} onPick={changeRuntime} onLeave={leave} />;
 };

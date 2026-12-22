@@ -87,7 +87,7 @@ const useTicket = ({ ticket, runtime, onRuntime }: TicketRowsOptions) => {
     {
       id: 'runtime',
       key: 'r',
-      label: 'Workspace runtime',
+      label: 'Runs in',
       detail: START_RUNTIME_WORDS[runtime].label,
       run: onRuntime,
     },
@@ -135,10 +135,10 @@ export const TicketView = ({ id: ticket, onLeave }: TicketViewProps) => {
     return (
       <RuntimePicker
         about={ticket}
-        runtimes={objectKeys(START_RUNTIME_WORDS)}
-        runtime={runtime}
-        onPick={(picked) => {
-          setRuntime(picked);
+        choices={objectKeys(START_RUNTIME_WORDS).map((id) => ({ id, ...START_RUNTIME_WORDS[id] }))}
+        picked={runtime}
+        onPick={({ id }) => {
+          setRuntime(id);
           done();
         }}
         onLeave={done}

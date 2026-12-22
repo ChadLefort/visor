@@ -156,14 +156,12 @@ const expectResourcesAtWidth = async (page: Page, width: number) => {
 };
 
 const changeRuntime = async (page: Page) => {
-  await page.getByRole('button', { name: 'Workspace runtime: This computer' }).click();
+  await page.getByRole('button', { name: 'Runs in: This computer' }).click();
   await menuSettled(page);
   await page.locator('[role="menuitemradio"][data-key="container"]').click();
-  await expect(
-    page.getByRole('button', { name: 'Workspace runtime: Dev container' }),
-  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Runs in: Dev container' })).toBeVisible();
   await page.getByRole('button', { name: 'Prepare fixture worktree', exact: true }).click();
-  await expect(page.locator('button[aria-label^="Workspace runtime:"]')).toHaveCount(0);
+  await expect(page.locator('button[aria-label^="Runs in:"]')).toHaveCount(0);
   await expect(evidence(page)).toContainText('Dev container');
 };
 

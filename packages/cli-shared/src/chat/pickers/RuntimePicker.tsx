@@ -1,35 +1,34 @@
 import { Picker } from '@visor/cli-shared/popup/Picker';
-import { START_RUNTIME_WORDS } from '@visor/shared/chats/workspace-runtimes';
-import type { StartRuntime } from '@visor/shared/chats/workspace-runtimes';
+import type { RuntimeWords } from '@visor/shared/chats/workspace-runtimes';
 
-type RuntimePickerProps<Runtime extends StartRuntime> = {
+type RuntimePickerProps<Choice extends RuntimeWords & { id: string }> = {
   about: string;
-  runtimes: readonly Runtime[];
-  runtime: Runtime;
-  onPick: (runtime: Runtime) => void;
+  choices: readonly Choice[];
+  picked: Choice['id'];
+  onPick: (choice: Choice) => void;
   onLeave: () => void;
 };
 
-export const RuntimePicker = <Runtime extends StartRuntime>({
+export const RuntimePicker = <Choice extends RuntimeWords & { id: string }>({
   about,
-  runtimes,
-  runtime,
+  choices,
+  picked,
   onPick,
   onLeave,
-}: RuntimePickerProps<Runtime>) => (
+}: RuntimePickerProps<Choice>) => (
   <Picker
-    title="Workspace runtime"
+    title="Runs in"
     about={about}
     searchable={false}
-    initial={runtime}
+    initial={picked}
     empty=""
     onLeave={onLeave}
-    items={runtimes.map((id) => ({
-      id,
-      label: START_RUNTIME_WORDS[id].label,
-      detail: START_RUNTIME_WORDS[id].description,
-      current: id === runtime,
-      run: () => onPick(id),
+    items={choices.map((choice) => ({
+      id: choice.id,
+      label: choice.label,
+      detail: choice.description,
+      current: choice.id === picked,
+      run: () => onPick(choice),
     }))}
   />
 );

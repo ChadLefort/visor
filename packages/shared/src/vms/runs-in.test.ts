@@ -1,6 +1,13 @@
 import { expect, test } from 'bun:test';
 
-import { pickedRunsIn, runsInLabel, ticketRunsInLabel, vmChoices, vmsHolding } from './runs-in';
+import {
+  pickedRunsIn,
+  runsInLabel,
+  ticketRunsInChoices,
+  ticketRunsInId,
+  ticketRunsInLabel,
+  vmChoices,
+} from './runs-in';
 import { NEW_VM } from './vm-protocol';
 
 const mounted = { folder: '/work/site', clone: false };
@@ -37,15 +44,20 @@ test('names a VM by its folder, and one still to be made as new', () => {
   expect(runsInLabel(null, choices)).toBe('This computer');
 });
 
-test("offers the VMs that hold the folder, and never another VM's clone", () => {
-  const vms = [
-    { folder: '/work', clone: false },
-    { folder: '/work/site', clone: true },
-    { folder: '/work/other', clone: false },
-  ];
+test("a ticket picks from one list, with the VMs that hold its folder but no other VM's clone", () => {
+  const vms = [{ folder: '/work', clone: false }, copy, { folder: '/work/other', clone: false }];
 
-  expect(vmsHolding(vms, '/work/site')).toEqual([{ folder: '/work', clone: false }]);
-  expect(vmsHolding(vms, undefined)).toEqual([]);
+  const ids = (ticket: Parameters<typeof ticketRunsInChoices>[0]) =>
+    ticketRunsInChoices(ticket, vms).map(({ id }) => id);
+
+  expect(ids({})).toEqual(['host', 'container', 'vm']);
+  expect(ids({ repository: '/work/site' })).toEqual(['host', 'container', 'vm', '/work']);
+  expect(ids({ repository: '/work/site', vm: '/work' })).toHaveLength(4);
+  expect(ids({ repository: '/work/site', vm: '/gone' })).toContain('/gone');
+
+  expect(ticketRunsInId({})).toBe('host');
+  expect(ticketRunsInId({ workspaceRuntime: 'vm' })).toBe('vm');
+  expect(ticketRunsInId({ workspaceRuntime: 'vm', vm: '/work' })).toBe('/work');
 });
 
 test('a picked VM stays picked, and one not offered in the next place gives way to the nearest', () => {

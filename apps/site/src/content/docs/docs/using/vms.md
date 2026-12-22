@@ -139,10 +139,10 @@ Crons that had a VM or the sandbox before this version now have **Run in a VM** 
 
 A ticket starts on **Project default**. If its project runs in a VM, the ticket's worktree gets a VM of its own when Visor prepares it. If that VM's folder already holds the worktree, the ticket shares it instead. To give one ticket a VM, pick **VM** beside its **Start** button. Until the worktree exists, the ticket's commands run on your computer.
 
-For a chat that's already on your computer, pick **VM** in its details before its worktree exists. There you can also choose which VM:
+For a chat that's already on your computer, choose the VM under **Runs in** in its details, before its worktree exists:
 
 - **Its own VM.** Visor makes a VM just for this worktree and deletes it when you remove the worktree. Each one costs a VM's memory while it runs.
-- **An existing VM whose folder holds the worktree.** Removing the worktree leaves the VM for the others. See [one VM for several projects](#one-vm-for-several-projects).
+- **A VM whose folder holds the worktree.** Removing the worktree leaves the VM for the others. See [one VM for several projects](#one-vm-for-several-projects).
 
 Preparing the worktree then:
 
@@ -154,7 +154,7 @@ The VM shares the worktree's folder with your computer, at the same path. Dev se
 
 The agent's shell commands run in the VM. Git, `gh`, `jira` and `visor managed` run on your computer, which has your sign-ins. As with [dev containers](/docs/using/dev-containers/#how-commands-run), the agent keeps the two apart in separate shell calls.
 
-The runtime locks once the worktree exists. **Open on phone** isn't available for VM worktrees yet.
+You can't change where it runs once the worktree exists. **Open on phone** isn't available for VM worktrees yet.
 
 ### One VM for several projects
 

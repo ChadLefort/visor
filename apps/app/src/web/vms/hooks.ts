@@ -1,6 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { placeRequest } from '@visor/shared/chats/chat-place';
-import { vmsHolding } from '@visor/shared/vms/runs-in';
 import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toasts/toast';
 import { hc } from 'hono/client';
@@ -20,12 +19,6 @@ const useVms = (enabled: boolean) =>
     queryFn: ({ signal }) => call(vms.$get(undefined, { init: { signal } })),
     enabled,
   });
-
-export const useVmsHolding = (folder: string | undefined) => {
-  const list = useVms(folder !== undefined);
-
-  return { vms: vmsHolding(list.data ?? [], folder) };
-};
 
 export const useKnownVms = () => {
   const installed = useInstalledTools()?.vm === true;
