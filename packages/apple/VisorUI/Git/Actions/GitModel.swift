@@ -145,7 +145,11 @@ final class GitModel {
 
   private func reachMatch(_ queries: QueryStore?) async {
     while let match, history.count <= match.row, !historyEnded, historyProblem == nil {
+      let read = pages?.pages.count
+
       await readHistory(queries)
+
+      guard !Task.isCancelled, pages?.pages.count != read else { return }
     }
   }
 
