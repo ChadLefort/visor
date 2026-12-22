@@ -289,7 +289,7 @@ private struct ConversationPage: View {
       PageGap(placement: .primaryAction)
 
       PageToolGroup {
-        Menu("More", systemImage: "ellipsis") {
+        DeferredMenu(title: "More", symbol: "ellipsis") {
           if ticket.isChat {
             Button("Link a ticket or page…", systemImage: "link") { visit.linking = true }
               .help("Link a ticket, pull request, todo or event")
@@ -300,9 +300,8 @@ private struct ConversationPage: View {
               .help("Copy this conversation into the Pi CLI")
           }
 
-          ConversationActionItems(item: ticket) { visit.prompt = $0 }
+          ConversationActionItems(item: ticket) { visit.prompt = $0 }.environment(app)
         }
-        .menuIndicator(.hidden)
         .hint("More")
         .anchoredPopover(isPresented: $visit.forking, arrowEdge: .bottom) {
           PiForkSheet(ticket: ticket).environment(model)
