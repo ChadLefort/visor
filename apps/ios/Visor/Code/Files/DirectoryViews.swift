@@ -187,6 +187,15 @@ private struct DirectoryFiles: View {
     .task {
       browsing.open = OpenDirectories.read(directory.path)
       await load()
+
+      guard let changes = app.client?.codeChanges(in: directory.path) else { return }
+
+      for await _ in changes {
+        app.queries.invalidate(CodeService.tree(directory.path).key)
+        await load()
+
+        do { try await Task.sleep(for: .seconds(1)) } catch { return }
+      }
     }
     .ringRefreshable { await load() }
   }

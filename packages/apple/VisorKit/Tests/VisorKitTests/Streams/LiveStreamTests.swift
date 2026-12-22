@@ -204,3 +204,18 @@ private let dashboard = ServerSentEvent(event: "dashboard", data: "{}")
 
   #expect(script.opened.withLock { $0 } == 2)
 }
+
+@Test func aChangedFileIsHeardAndSoIsWhateverADroppedStreamMissed() async {
+  let change = ServerSentEvent(event: "change", data: #"{"changed":["a.ts"],"removed":[]}"#)
+  let script = Script([.sends([ping, change], thenQuiet: true), .sends([ping], thenQuiet: true)])
+  let stream = LiveStream(events: script.open, wait: { _ in })
+  var heard = stream.fileChanges().makeAsyncIterator()
+
+  #expect(await heard.next() != nil)
+  #expect(script.opened.withLock { $0 } == 1)
+
+  script.held.withLock { $0?.finish() }
+
+  #expect(await heard.next() != nil)
+  #expect(script.opened.withLock { $0 } == 2)
+}
