@@ -227,7 +227,9 @@ export const TOOL_CATALOG = {
     actions: {
       list: { label: 'List todos', readOnly: true, mcp: 'read' },
       add: { label: 'Add a todo', mcp: 'act' },
+      edit: { label: 'Edit a todo', mcp: 'act' },
       complete: { label: 'Complete a todo', mcp: 'act' },
+      delete: { label: 'Delete a todo', mcp: 'act' },
     },
   },
   calendar: {
@@ -237,6 +239,8 @@ export const TOOL_CATALOG = {
     actions: {
       list: { label: 'List events', readOnly: true, mcp: 'read' },
       add: { label: 'Add an event', mcp: 'act' },
+      edit: { label: 'Edit an event', mcp: 'act' },
+      delete: { label: 'Delete an event', mcp: 'act' },
     },
   },
 } as const satisfies Record<string, ToolMetadata>;

@@ -198,16 +198,17 @@ const editTodo = (
   input: TodoEdit,
   owner: OwnerPrincipal | undefined,
   context: Context,
+  ownerWrites: boolean,
 ) => {
   const { revision, ...fields } = input;
 
   return change(options, id, revision, owner, context, (todo, doc) => {
     // Text the owner wrote stays theirs; an agent's stays its own until the owner changes its words.
-    const kept = sameWords(fields, todo);
+    const ownerWrote = sameWords(fields, todo) ? todo.ownerWrote : ownerWrites;
 
     const edited: StoredTodo = {
       ...fields,
-      ...(kept && !todo.ownerWrote ? {} : { ownerWrote: true as const }),
+      ...(ownerWrote ? { ownerWrote: true as const } : {}),
       id: todo.id,
       owner: { ...todo.owner },
       revision: todo.revision,
@@ -337,8 +338,13 @@ export const createTodoActions = (options: TodoActionOptions) => ({
     context = options.context,
     ownerWrote = false,
   ) => createTodo(options, input, owner, context, ownerWrote),
-  editTodo: (id: string, input: TodoEdit, owner?: OwnerPrincipal, context = options.context) =>
-    editTodo(options, id, input, owner, context),
+  editTodo: (
+    id: string,
+    input: TodoEdit,
+    owner?: OwnerPrincipal,
+    context = options.context,
+    ownerWrites = true,
+  ) => editTodo(options, id, input, owner, context, ownerWrites),
   deleteTodo: (
     id: string,
     input: TodoRevision,

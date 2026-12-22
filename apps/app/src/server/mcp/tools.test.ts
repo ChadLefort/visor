@@ -97,7 +97,9 @@ it("offers an action tool's actions only as far as the token's tier reaches, rea
     annotations: { readOnlyHint: true, destructiveHint: false },
   });
   expect(await todos('act')).toMatchObject({
-    inputSchema: { properties: { action: { enum: ['list', 'add', 'complete'] } } },
+    inputSchema: {
+      properties: { action: { enum: ['list', 'add', 'edit', 'complete', 'delete'] } },
+    },
     annotations: { readOnlyHint: false },
   });
 });

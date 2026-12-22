@@ -112,6 +112,81 @@ test('a todo is marked done by the id the list gives', async () => {
   ).rejects.toThrow("list doesn't take `title`.");
 });
 
+test('a todo is changed or dropped without being marked done', async () => {
+  const { todos, tool } = await fixture();
+
+  const todo = await todos.createTodo(
+    {
+      title: 'Call the plumber',
+      notes: 'About the sink.',
+      dueAt: '2026-11-13T17:00:00-06:00',
+      timeZone: 'America/Chicago',
+      ticket: 'PROJ-1',
+    },
+    undefined,
+    undefined,
+    true,
+  );
+
+  const act = async (args: Record<string, unknown>) =>
+    text(await tool('todos').execute({ id: todo.id, ...args }, voiceChat, context));
+
+  expect(await act({ action: 'edit', dueAt: '2026-11-19T12:00:00-06:00' })).toContain(
+    'Call the plumber',
+  );
+
+  const [moved] = await todos.listTodos();
+
+  expect(moved).toMatchObject({
+    notes: 'About the sink.',
+    timeZone: 'America/Chicago',
+    ticket: 'PROJ-1',
+    ownerWrote: true,
+  });
+  expect(Date.parse(moved?.dueAt ?? '')).toBe(Date.parse('2026-11-19T12:00:00-06:00'));
+
+  await act({ action: 'edit', title: 'Call the electrician', dueAt: null });
+
+  const [changed] = await todos.listTodos();
+
+  expect(changed?.title).toBe('Call the electrician');
+  expect(changed?.dueAt).toBeUndefined();
+  expect(changed?.ownerWrote).toBeUndefined();
+
+  expect(await act({ action: 'delete' })).toBe('Deleted: Call the electrician');
+  expect((await todos.findTodos([todo.id])).items).toEqual([]);
+});
+
+test("Visor's own events are moved and dropped by the id the list gives", async () => {
+  const { events, tool } = await fixture();
+
+  const at = (hour: number) => ({
+    kind: 'timed' as const,
+    start: `2026-11-17T${hour}:00:00-06:00`,
+    end: `2026-11-17T${hour + 1}:00:00-06:00`,
+    timeZone: 'America/Chicago',
+  });
+
+  const act = async (args: Record<string, unknown>) =>
+    text(await tool('calendar').execute(args, voiceChat, context));
+
+  const range = { start: '2026-11-17', end: '2026-11-18', timeZone: 'America/Chicago' };
+
+  await act({ action: 'add', title: 'Dentist', time: at(15), location: 'Main Street' });
+
+  const [event] = await events.listCalendarEvents(range);
+  const id = event?.id;
+
+  await act({ action: 'edit', id, time: at(16) });
+
+  expect(await events.listCalendarEvents(range)).toMatchObject([
+    { id, title: 'Dentist', location: 'Main Street', time: { start: '2026-11-17T22:00:00.000Z' } },
+  ]);
+  expect(await act({ action: 'delete', id })).toBe('Deleted Dentist');
+  expect(await events.listCalendarEvents(range)).toEqual([]);
+  await expect(act({ action: 'edit', title: 'Which?' })).rejects.toThrow('edit needs `id`.');
+});
+
 test('an event goes on the Visor calendar at the time asked', async () => {
   const { events, tool } = await fixture();
 

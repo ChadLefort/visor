@@ -207,14 +207,18 @@
       "actionLabels": {
         "list": "List todos",
         "add": "Add a todo",
-        "complete": "Complete a todo"
+        "edit": "Edit a todo",
+        "complete": "Complete a todo",
+        "delete": "Delete a todo"
       }
     },
     "calendar": {
       "label": "Calendar",
       "actionLabels": {
         "list": "List events",
-        "add": "Add an event"
+        "add": "Add an event",
+        "edit": "Edit an event",
+        "delete": "Delete an event"
       }
     }
   },
