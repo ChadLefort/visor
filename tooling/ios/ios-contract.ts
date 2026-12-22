@@ -1478,15 +1478,13 @@ const paneHost = () => ({
   textLength: PANE_TEXT_LENGTH,
 });
 
-export const CHECKOUT_BACKEND_CLI = 'apps/app/src/server/local-backend/cli.ts';
-
 const localBackendContract = () => {
   const mac = bundleLayout('macos-arm64');
 
   return {
     bun: mac.bun,
     cli: `${mac.app}/${DESKTOP_RUNTIME.cli}`,
-    checkoutCli: CHECKOUT_BACKEND_CLI,
+    checkoutCli: 'apps/app/src/server/local-backend/cli.ts',
     resources: mac.app,
     profile: VISOR_PROFILE,
     logFile: BACKEND_LOG,
@@ -1639,10 +1637,3 @@ export const iosContract = () =>
     null,
     2,
   )}\n`;
-
-if (import.meta.main) {
-  await Bun.write(join(ROOT, IOS_CONTRACT), iosContract());
-  await Bun.write(join(ROOT, IOS_MONO_FONT), Bun.file(join(ROOT, MONO_FONT)));
-  await Bun.write(join(ROOT, IOS_GLYPH_FONT), Bun.file(join(ROOT, GLYPH_FONT)));
-  await Bun.write(join(ROOT, IOS_GLYPH_LICENSE), Bun.file(join(ROOT, GLYPH_LICENSE)));
-}

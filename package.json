@@ -47,6 +47,7 @@
     "swift:format": "bun tooling/ios/swift.ts format",
     "swift:lint:fetch": "bun tooling/ios/swift.ts fetch",
     "agent-commands": "bun tooling/agent-commands.ts",
+    "ios:contract": "bun tooling/ios/write-ios-contract.ts",
     "ios:icons": "bun tooling/ios/ios-icons.ts",
     "ios:fixtures": "bun tooling/ios/ios-fixtures.ts",
     "ios:ghostty": "bun tooling/ios/ios-ghostty.ts",

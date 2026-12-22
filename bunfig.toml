@@ -33,7 +33,7 @@ ignorePatterns = [
   "apps/frame/android/src/test/resources/sections/**",
   # Written by `bun run notices`, which `bun run notices:check` compares byte for byte.
   "**/THIRD-PARTY-NOTICES.md",
-  # Written by `bun tooling/ios/ios-contract.ts`, which its test compares byte for byte.
+  # Written by `bun run ios:contract`, which its test compares byte for byte.
   "apps/ios/VisorKit/Sources/VisorKit/Resources/contract.json",
   # Written by `bun run bench:chat-shape`, one entry a line.
   "apps/app/src/demo/shaped-chat/*.shape.json",
