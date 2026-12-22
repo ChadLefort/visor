@@ -1,17 +1,18 @@
 import { TextAttributes } from '@opentui/core';
-import { useHex } from '@visor/cli-shared/theme/colors';
+import { paint, useHex } from '@visor/cli-shared/theme/colors';
+import type { Paint } from '@visor/cli-shared/theme/colors';
 
-type SectionHeadingProps = { label: string; note?: string };
+export type HeadingLook = { label: string; icon: string; iconColor: Paint; note?: string };
 
-export const SectionHeading = ({ label, note }: SectionHeadingProps) => {
+export const SectionHeading = ({ label, icon, iconColor, note }: HeadingLook) => {
   const hex = useHex();
 
   return (
-    <text wrapMode="none" fg={hex.text} attributes={TextAttributes.BOLD}>
-      {label}
-      <span fg={hex.muted} attributes={TextAttributes.NONE}>
-        {note ? `  ${note}` : ''}
+    <text wrapMode="none">
+      <span fg={paint(hex, iconColor)} attributes={TextAttributes.BOLD}>
+        {`${icon}  ${label}`}
       </span>
+      {note && <span fg={hex.muted}>{`  ${note}`}</span>}
     </text>
   );
 };

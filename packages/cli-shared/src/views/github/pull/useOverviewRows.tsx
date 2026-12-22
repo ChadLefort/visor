@@ -5,10 +5,11 @@ import { relativeTime } from '@visor/cli-shared/features/github/relative-time';
 import { stripHtml } from '@visor/cli-shared/features/github/strip-html';
 import { useBrowse } from '@visor/cli-shared/navigation/useBrowse';
 import { useOpenView } from '@visor/cli-shared/navigation/useOpenLink';
+import { groupRows } from '@visor/cli-shared/page/groups';
 import { Message } from '@visor/cli-shared/page/Message';
 import type { PageRow } from '@visor/cli-shared/page/rows';
 import { Says } from '@visor/cli-shared/page/Says';
-import { SectionHeading } from '@visor/cli-shared/page/SectionHeading';
+import { icons } from '@visor/cli-shared/theme/icons';
 import { checksByWorkflow } from '@visor/shared/ci/checks';
 import type { GithubCheck } from '@visor/shared/github/github';
 
@@ -68,29 +69,37 @@ export const useOverviewRows = ({ repo, checks, detail, error }: OverviewOptions
 
   return [
     { id: 'body', start: detail ? describedBy(detail) : waiting },
-    ...(checks.length
-      ? [
-          {
-            id: 'checks',
-            spaced: true,
-            start: <SectionHeading label="Checks" note={passed(checks)} />,
-          },
-          ...checksByWorkflow(checks).flatMap((group) => group.checks.map(checkRow)),
-        ]
-      : []),
-    ...(comments.length
-      ? [
-          {
-            id: 'conversation',
-            spaced: true,
-            start: <SectionHeading label="Conversation" note={String(comments.length)} />,
-          },
-        ]
-      : []),
-    ...comments.map(({ author, createdAt, body }, index) => ({
-      id: `comment ${index}`,
-      spaced: true,
-      start: <Message author={author} when={relativeTime(createdAt)} text={githubText(body)} />,
-    })),
+    ...groupRows([
+      ...(checks.length
+        ? [
+            {
+              id: 'checks',
+              label: 'Checks',
+              icon: icons.checklist,
+              iconColor: 'success' as const,
+              note: passed(checks),
+              rows: checksByWorkflow(checks).flatMap((group) => group.checks.map(checkRow)),
+            },
+          ]
+        : []),
+      ...(comments.length
+        ? [
+            {
+              id: 'conversation',
+              label: 'Conversation',
+              icon: icons.chat,
+              iconColor: 'blue' as const,
+              note: String(comments.length),
+              rows: comments.map(({ author, createdAt, body }, index) => ({
+                id: `comment ${index}`,
+                gap: 1,
+                start: (
+                  <Message author={author} when={relativeTime(createdAt)} text={githubText(body)} />
+                ),
+              })),
+            },
+          ]
+        : []),
+    ]),
   ];
 };

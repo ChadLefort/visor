@@ -6,6 +6,7 @@ import { useOpenLink, useOpenView } from '@visor/cli-shared/navigation/useOpenLi
 import type { RowGroup } from '@visor/cli-shared/page/groups';
 import type { PageRow } from '@visor/cli-shared/page/rows';
 import { Says } from '@visor/cli-shared/page/Says';
+import { icons } from '@visor/cli-shared/theme/icons';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';
@@ -59,6 +60,8 @@ export const useNeedsGroup = (): RowGroup => {
   return {
     id: 'needs',
     label: 'Needs you',
+    icon: icons.flag,
+    iconColor: 'warn',
     note: rows.length ? String(rows.length) : undefined,
     says: rows.length || says.length ? undefined : { text: 'Nothing needs you right now.' },
     rows: [...folded(rows), ...says.map((each) => ({ id: each.text, start: <Says {...each} /> }))],

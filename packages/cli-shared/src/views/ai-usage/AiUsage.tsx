@@ -4,16 +4,18 @@ import { usePane } from '@visor/cli-shared/app/pane';
 import { useToast } from '@visor/cli-shared/components/Toast';
 import { getUsageColor } from '@visor/cli-shared/features/ai-usage/formatting';
 import type { ProviderResult, UsageLimit } from '@visor/cli-shared/features/ai-usage/types';
+import { groupRows } from '@visor/cli-shared/page/groups';
 import { Page } from '@visor/cli-shared/page/Page';
 import { RowList } from '@visor/cli-shared/page/RowList';
 import type { PageRow } from '@visor/cli-shared/page/rows';
 import { Says } from '@visor/cli-shared/page/Says';
+import { TextColumn } from '@visor/cli-shared/page/TextColumn';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { limitToWatch } from '@visor/shared/models/provider-usage';
 import { windowLabel } from '@visor/shared/models/usage-labels';
 import { useEffect, useState } from 'react';
 
-import { providerRows, readingRows, usageColumns } from './provider-rows';
+import { providerGroup, readingGroup, usageColumns } from './provider-rows';
 import { providerStyle } from './provider-style';
 import { hasHiddenUsageLimits, resetLabel, usagePeak } from './usage-limits';
 import { noUsageText, useAiUsageQuery } from './useAiUsageQuery';
@@ -95,15 +97,17 @@ const useUsageRows = (usage: ReturnType<typeof useAiUsageQuery>, showMore: boole
           },
         ]
       : []),
-    ...shown.flatMap((result) =>
-      providerRows(result, {
-        columns,
-        showMore,
-        refreshing: progress.get(result.id) === 'fetching',
-        now,
-      }),
-    ),
-    ...reading.flatMap(readingRows),
+    ...groupRows([
+      ...shown.map((result) =>
+        providerGroup(result, {
+          columns,
+          showMore,
+          refreshing: progress.get(result.id) === 'fetching',
+          now,
+        }),
+      ),
+      ...reading.map(readingGroup),
+    ]),
   ];
 };
 
@@ -139,6 +143,8 @@ const UsageList = () => {
 
 export const AiUsage = ({ onBack }: { onBack: () => void }) => (
   <Page onBack={onBack}>
-    <UsageList />
+    <TextColumn>
+      <UsageList />
+    </TextColumn>
   </Page>
 );

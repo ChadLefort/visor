@@ -69,7 +69,7 @@ export const ToolsPage = ({ open, onBack }: ToolsPageProps) => {
       name="tools"
       groups={[
         ports.group,
-        { id: 'more', label: 'More', rows: more },
+        { id: 'more', label: 'More', icon: icons.more, iconColor: 'secondary', rows: more },
         ...(job ? [jobGroup(job)] : []),
       ]}
       acts={[{ key: 'r', label: 'Refresh', run: () => void ports.refresh() }]}

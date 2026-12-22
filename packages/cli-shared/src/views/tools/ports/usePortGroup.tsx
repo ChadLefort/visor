@@ -100,6 +100,8 @@ export const usePortGroup = () => {
   const group: RowGroup = {
     id: 'ports',
     label: 'Ports in use',
+    icon: icons.plug,
+    iconColor: 'info',
     note: ports?.length ? String(ports.length) : undefined,
     says: saying(ports, error),
     rows: (ports ?? []).map(row),

@@ -1,3 +1,4 @@
+import { headingOf, sharedSections } from '@visor/cli-shared/app/sections';
 import { Line } from '@visor/cli-shared/components/Line';
 import { ProgressBar } from '@visor/cli-shared/components/ProgressBar';
 import { getUsageColor } from '@visor/cli-shared/features/ai-usage/formatting';
@@ -49,12 +50,12 @@ export const usageGroup = (usage: AiUsageRead, open: () => void): RowGroup => {
   const signedIn = usage.results.filter(({ status }) => status !== 'not-configured');
 
   return {
+    ...headingOf(sharedSections.usage),
     id: 'usage',
-    label: 'AI usage',
     says: signedIn.length ? undefined : { text: noUsageText(usage) },
-    rows: signedIn.map((result, index): PageRow => ({
+    rows: signedIn.map((result): PageRow => ({
       id: result.id,
-      spaced: index > 0,
+      gap: 1,
       start: <UsageLine result={result} />,
       run: open,
     })),

@@ -62,6 +62,8 @@ export const sharedSections = {
   },
 } satisfies Record<string, Section>;
 
+export const headingOf = ({ label, icon, iconColor }: Section) => ({ label, icon, iconColor });
+
 export const rootView = (section: Section): View =>
   section.view ?? { name: 'section-menu', section: section.id };
 

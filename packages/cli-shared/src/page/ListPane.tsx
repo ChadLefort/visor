@@ -4,6 +4,8 @@ import type { PaneMove } from '@visor/cli-shared/navigation/moves';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import type { ReactNode } from 'react';
 
+import { groupRows } from './groups';
+import type { RowGroup } from './groups';
 import { usePagePane } from './page-pane';
 import { RowList } from './RowList';
 import type { PageRow } from './rows';
@@ -18,11 +20,8 @@ export type ListItem = {
   note?: string;
 };
 
-export type ListGroup<Item extends ListItem = ListItem> = {
-  id: string;
-  label: string;
+export type ListGroup<Item extends ListItem = ListItem> = Omit<RowGroup, 'rows' | 'note'> & {
   items: readonly Item[];
-  says?: { text: string; failed?: boolean };
 };
 
 export const useChosen = <Item extends ListItem>(
@@ -37,17 +36,6 @@ export const useChosen = <Item extends ListItem>(
   );
 
   return items.find(({ id }) => id === lit);
-};
-
-const Heading = ({ label, count }: { label: string; count: number }) => {
-  const hex = useHex();
-
-  return (
-    <text fg={hex.muted} wrapMode="none">
-      <strong>{label}</strong>
-      {count > 0 && `  ${count}`}
-    </text>
-  );
 };
 
 type ItemLineProps = { item: ListItem; chosen: boolean };
@@ -80,35 +68,28 @@ export const ListPane = ({ name, above, groups, moves }: ListPaneProps) => {
   const { beside } = usePagePane();
   const chosen = useChosen(name, groups);
 
-  const rowsOf = ({ id: group, label, items, says }: ListGroup, index: number): PageRow[] => [
-    {
-      id: `group ${group}`,
-      spaced: index > 0 || above !== undefined,
-      start: <Heading label={label} count={items.length} />,
-    },
-    ...(says ? [{ id: `says ${group}`, start: <Says {...says} /> }] : []),
-    ...items.map((item) => {
-      const read = () => {
-        pick(name, item.id);
-        focus('item');
-      };
+  const itemRow = (item: ListItem): PageRow => {
+    const read = () => {
+      pick(name, item.id);
+      focus('item');
+    };
 
-      return {
-        id: item.id,
-        start: <ItemLine item={item} chosen={item === chosen} />,
-        end: item.note === undefined ? undefined : <Says text={item.note} />,
-        run: read,
-        press: beside ? () => {} : read,
-      };
-    }),
-  ];
+    return {
+      id: item.id,
+      start: <ItemLine item={item} chosen={item === chosen} />,
+      end: item.note === undefined ? undefined : <Says text={item.note} />,
+      run: read,
+      press: beside ? () => {} : read,
+    };
+  };
 
-  return (
-    <RowList
-      name={name}
-      rows={[...(above ? [above] : []), ...groups.flatMap(rowsOf)]}
-      enter="Read"
-      extra={moves}
-    />
+  const rows = groupRows(
+    groups.map(({ items, ...group }) => ({
+      ...group,
+      note: items.length ? String(items.length) : undefined,
+      rows: items.map(itemRow),
+    })),
   );
+
+  return <RowList name={name} rows={above ? [above, ...rows] : rows} enter="Read" extra={moves} />;
 };

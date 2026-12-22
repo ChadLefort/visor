@@ -1,11 +1,9 @@
 import type { ScrollBoxRenderable } from '@opentui/core';
-import { usePaneFocused } from '@visor/cli-shared/app/focus';
 import { press } from '@visor/cli-shared/components/press';
 import type { PaneMove } from '@visor/cli-shared/navigation/moves';
 import { SCROLLS, STEPS } from '@visor/cli-shared/navigation/moves';
 import { moveToStop } from '@visor/cli-shared/navigation/next-stop';
 import { scrollKeys } from '@visor/cli-shared/navigation/scroll-keys';
-import { usePopupOpen } from '@visor/cli-shared/popup/page-popups';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { scrollbar } from '@visor/cli-shared/theme/scrollbar';
 import { useHover, useSoftFill } from '@visor/cli-shared/theme/useHover';
@@ -13,17 +11,22 @@ import type { RefObject } from 'react';
 import { useEffect, useRef } from 'react';
 
 import { usePagePane } from './page-pane';
-import { isStop, opens, shownRows } from './rows';
+import { INDENT, isStop, opens, shownRows } from './rows';
 import type { PageRow, ShownRow } from './rows';
 import { useLitId, usePage, usePageStore, usePaneKeys, useTakeFocus } from './store';
-
-const INDENT = 3;
+import { useActive } from './useActive';
 
 const targetId = (id: string) => `page-row-${id}`;
 
-type RowProps = { shown: ShownRow; lit: boolean; chosen: boolean; onPress: () => void };
+type RowProps = {
+  shown: ShownRow;
+  first: boolean;
+  lit: boolean;
+  chosen: boolean;
+  onPress: () => void;
+};
 
-const Row = ({ shown, lit, chosen, onPress }: RowProps) => {
+const Row = ({ shown, first, lit, chosen, onPress }: RowProps) => {
   const hex = useHex();
   const { fill, ...hover } = useHover();
   const soft = useSoftFill();
@@ -34,7 +37,7 @@ const Row = ({ shown, lit, chosen, onPress }: RowProps) => {
     <box
       flexDirection="column"
       flexShrink={0}
-      marginTop={row.spaced ? 1 : 0}
+      marginTop={first ? 0 : row.gap}
       marginLeft={depth * INDENT}
     >
       <box
@@ -155,10 +158,8 @@ export const RowList = ({ name, start, rows, enter, extra, acts }: RowListProps)
   const { pick, fold } = usePageStore().getState();
   const takeFocus = useTakeFocus();
   const folds = usePage((state) => state.folds);
-  const { pane, focused } = usePagePane();
-  const railAway = usePaneFocused();
-  const popup = usePopupOpen();
-  const active = focused && railAway && !popup;
+  const { pane } = usePagePane();
+  const active = useActive();
   const foldId = (id: string) => `${name} ${id}`;
   const shown = shownRows(rows, (id) => folds[foldId(id)]);
   const stops = shown.filter(isStop);
@@ -199,6 +200,7 @@ export const RowList = ({ name, start, rows, enter, extra, acts }: RowListProps)
           <Row
             key={row.id}
             shown={each}
+            first={each === shown[0]}
             lit={isLit && active}
             chosen={isLit && pane === 'list'}
             onPress={() => {

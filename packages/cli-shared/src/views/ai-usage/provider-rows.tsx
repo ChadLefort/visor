@@ -1,9 +1,9 @@
-import { TextAttributes } from '@opentui/core';
 import { ProgressBar } from '@visor/cli-shared/components/ProgressBar';
 import { getUsageColor } from '@visor/cli-shared/features/ai-usage/formatting';
 import type { AiUsageProvider } from '@visor/cli-shared/features/ai-usage/results';
 import type { ProviderResult, UsageLimit } from '@visor/cli-shared/features/ai-usage/types';
-import type { PageRow } from '@visor/cli-shared/page/rows';
+import type { RowGroup } from '@visor/cli-shared/page/groups';
+import { INDENT } from '@visor/cli-shared/page/rows';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import type { CliColor } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
@@ -22,7 +22,6 @@ import { getVisibleUsageLimits, resetLabel, usageNotes } from './usage-limits';
 const GAP = 2;
 const ICON = 2;
 const PERCENT = 5;
-const INDENT = 3;
 const MIN_BAR = 10;
 const MAX_BAR = 48;
 
@@ -90,7 +89,7 @@ const LimitUsage = ({ limit, columns }: LimitRowProps) => {
   const hex = useHex();
 
   return (
-    <box flexDirection="column" paddingLeft={INDENT}>
+    <box flexDirection="column">
       <LimitRow limit={limit} columns={columns} />
       {limit.amount && (
         <text fg={hex.muted} paddingLeft={ICON + GAP}>
@@ -107,7 +106,7 @@ const Note = ({ text, color }: NoteProps) => {
   const hex = useHex();
 
   return (
-    <text fg={hex[color]} paddingLeft={INDENT} wrapMode="word">
+    <text fg={hex[color]} wrapMode="word">
       {text}
     </text>
   );
@@ -117,32 +116,10 @@ const Reading = ({ reading }: { reading: ProviderUsageReading }) => {
   const hex = useHex();
 
   return (
-    <text wrapMode="none" truncate paddingLeft={INDENT}>
+    <text wrapMode="none" truncate>
       <span fg={hex.secondary}>{`${reading.label}  `}</span>
       <span fg={hex.text}>{formatUsageAmount(reading.value, reading.unit, reading.currency)}</span>
     </text>
-  );
-};
-
-type HeadingProps = Pick<ProviderResult, 'family' | 'name' | 'accountName'> & {
-  refreshing?: boolean;
-};
-
-const Heading = ({ family, name, accountName, refreshing = false }: HeadingProps) => {
-  const hex = useHex();
-  const style = providerStyle(family);
-
-  return (
-    <box flexDirection="row" gap={1} paddingTop={1}>
-      <text flexShrink={0} width={ICON} fg={style.color}>
-        {style.icon}
-      </text>
-      <text fg={style.color} attributes={TextAttributes.BOLD} wrapMode="none" truncate>
-        {name}
-        {accountName && <span fg={hex.muted}>{`  ${accountName}`}</span>}
-        {refreshing && <span fg={hex.muted}>{'  Refreshing...'}</span>}
-      </text>
-    </box>
   );
 };
 
@@ -151,16 +128,22 @@ const troubleText = ({ signInRequired, errorReason, errorMessage }: ProviderResu
     ? `Sign in again to read this account's usage. ${errorMessage ?? ''}`
     : `Usage unavailable${errorReason ? ' for now' : ''}: ${errorMessage ?? 'unknown error'}`;
 
-type ProviderRowsOptions = {
+const providerLook = (id: string, family: AiUsageProvider['family'], name: string) => {
+  const { icon, color } = providerStyle(family);
+
+  return { id, label: name, icon, iconColor: color };
+};
+
+type ProviderGroupOptions = {
   columns: UsageColumns;
   showMore: boolean;
   refreshing: boolean;
   now: number;
 };
 
-export const providerRows = (result: ProviderResult, options: ProviderRowsOptions): PageRow[] => {
+export const providerGroup = (result: ProviderResult, options: ProviderGroupOptions): RowGroup => {
   const { columns, showMore, refreshing, now } = options;
-  const { id, status, detail } = result;
+  const { id, family, name, accountName, status, detail } = result;
   const limits = getVisibleUsageLimits(result, showMore).toSorted(mostUsedFirst);
   const readings = status === 'success' ? (result.readings ?? []) : [];
 
@@ -183,13 +166,15 @@ export const providerRows = (result: ProviderResult, options: ProviderRowsOption
     ...notes.map((note) => <Note key={note.text} {...note} />),
   ];
 
-  return [
-    { id, spaced: true, start: <Heading {...result} refreshing={refreshing} /> },
-    ...inside.map((start, index) => ({ id: `${id} ${index}`, spaced: true, start })),
-  ];
+  return {
+    ...providerLook(id, family, name),
+    note: [accountName, refreshing && 'Refreshing...'].filter(Boolean).join('  '),
+    rows: inside.map((start, index) => ({ id: `${id} ${index}`, gap: 1, start })),
+  };
 };
 
-export const readingRows = ({ id, family, name }: AiUsageProvider): PageRow[] => [
-  { id, spaced: true, start: <Heading family={family} name={name} /> },
-  { id: `${id} reading`, spaced: true, start: <Note text="Reading usage..." color="muted" /> },
-];
+export const readingGroup = ({ id, family, name }: AiUsageProvider): RowGroup => ({
+  ...providerLook(id, family, name),
+  says: { text: 'Reading usage...' },
+  rows: [],
+});

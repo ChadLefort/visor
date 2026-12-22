@@ -1,3 +1,4 @@
+import { headingOf, sharedSections } from '@visor/cli-shared/app/sections';
 import { useOpenView } from '@visor/cli-shared/navigation/useOpenLink';
 import type { RowGroup } from '@visor/cli-shared/page/groups';
 import { RowName } from '@visor/cli-shared/page/RowName';
@@ -9,7 +10,16 @@ import { itemNeed } from '@visor/shared/needs-you/listed-needs';
 import { useLiveDashboard } from '../backend/live';
 import { needRow } from '../needs/need-row';
 import { chatGroups, groupChats } from '../sidebar/chat-groups';
+import type { ChatGroup } from '../sidebar/chat-groups';
 import { useChatPlace } from '../sidebar/place';
+
+const LOOKS: Partial<Record<ChatGroup['id'], Pick<RowGroup, 'icon' | 'iconColor'>>> = {
+  'needs-you': { icon: icons.flag, iconColor: 'warn' },
+  pinned: { icon: icons.pin, iconColor: 'primary' },
+  snoozed: { icon: icons.snooze, iconColor: 'muted' },
+};
+
+const PROJECT = { icon: icons.folder, iconColor: 'blue' } as const;
 
 export const ChatMenu = ({ onBack }: { onBack: () => void }) => {
   const hex = useHex();
@@ -26,8 +36,8 @@ export const ChatMenu = ({ onBack }: { onBack: () => void }) => {
   };
 
   const start: RowGroup = {
+    ...headingOf(sharedSections.chat),
     id: 'start',
-    label: 'Chat',
     note: `In ${place?.name ?? 'this folder'}`,
     says: saying(),
     rows: [
@@ -42,6 +52,7 @@ export const ChatMenu = ({ onBack }: { onBack: () => void }) => {
   const groups = chatGroups(dashboard, place).map(({ id, label, ...group }) => ({
     id,
     label,
+    ...(LOOKS[id] ?? PROJECT),
     rows: groupChats([{ id, label, ...group }]).map((chat) =>
       needRow(itemNeed(chat), openChat(chat.key)),
     ),

@@ -4,6 +4,7 @@ import { groupRows } from './groups';
 import type { RowGroup } from './groups';
 import { Page } from './Page';
 import { RowList } from './RowList';
+import { TextColumn } from './TextColumn';
 
 type RowsPageProps = {
   name: string;
@@ -15,6 +16,8 @@ type RowsPageProps = {
 
 export const RowsPage = ({ name, start, groups, acts, onBack }: RowsPageProps) => (
   <Page onBack={onBack}>
-    <RowList name={name} start={start} rows={groupRows(groups)} acts={acts} />
+    <TextColumn>
+      <RowList name={name} start={start} rows={groupRows(groups)} acts={acts} />
+    </TextColumn>
   </Page>
 );

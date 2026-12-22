@@ -1,6 +1,7 @@
 import { basename } from 'node:path';
 
 import { useQuery } from '@tanstack/react-query';
+import { headingOf, sharedSections } from '@visor/cli-shared/app/sections';
 import { useWorktreeQueries } from '@visor/cli-shared/features/worktrees/queries';
 import { useOpenView } from '@visor/cli-shared/navigation/useOpenLink';
 import type { RowGroup } from '@visor/cli-shared/page/groups';
@@ -26,8 +27,8 @@ export const useRunningGroup = (): RowGroup => {
   const running = useQuery(useWorktreeQueries().running());
 
   return {
+    ...headingOf(sharedSections.worktrees),
     id: 'worktrees',
-    label: 'Worktrees',
     note: running.data?.length ? String(running.data.length) : undefined,
     says: saying(running),
     rows: (running.data ?? []).map(({ workspace, container, services, phone = [] }) => {

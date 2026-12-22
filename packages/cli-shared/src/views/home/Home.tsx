@@ -8,6 +8,7 @@ import { useOpenView } from '@visor/cli-shared/navigation/useOpenLink';
 import { groupRows } from '@visor/cli-shared/page/groups';
 import { Page } from '@visor/cli-shared/page/Page';
 import { RowList } from '@visor/cli-shared/page/RowList';
+import { TextColumn } from '@visor/cli-shared/page/TextColumn';
 
 import { useAiUsageQuery } from '../ai-usage/useAiUsageQuery';
 import { usageGroup } from './usage-group';
@@ -47,6 +48,8 @@ const HomeRows = () => {
 
 export const Home = ({ onBack }: { onBack: () => void }) => (
   <Page onBack={onBack}>
-    <HomeRows />
+    <TextColumn>
+      <HomeRows />
+    </TextColumn>
   </Page>
 );

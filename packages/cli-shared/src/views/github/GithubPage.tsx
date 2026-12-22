@@ -1,3 +1,4 @@
+import { headingOf, sharedSections } from '@visor/cli-shared/app/sections';
 import { Line } from '@visor/cli-shared/components/Line';
 import { ListPane, useChosen } from '@visor/cli-shared/page/ListPane';
 import { Page } from '@visor/cli-shared/page/Page';
@@ -44,8 +45,8 @@ export const GithubPage = ({ onBack }: { onBack: () => void }) => {
     );
 
   const lost = {
+    ...headingOf(sharedSections.github),
     id: 'lost',
-    label: 'GitHub',
     items: [],
     says: { text: `No GitHub repository here. ${error?.message}`, failed: true },
   };

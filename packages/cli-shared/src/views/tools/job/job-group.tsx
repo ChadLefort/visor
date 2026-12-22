@@ -41,6 +41,8 @@ export const jobGroup = (job: Job): RowGroup => {
   return {
     id: 'job',
     label: 'Progress',
+    icon: icons.clock,
+    iconColor: 'primary',
     rows: [
       {
         id: `job ${label}`,

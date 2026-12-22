@@ -16,10 +16,12 @@ import { PagePaneProvider } from './page-pane';
 import type { PagePane } from './page-pane';
 import { focusedKeys, pageMoves, useKeysOf, usePage, usePageStore } from './store';
 
-const LIST_WIDTH = 40;
+const LIST_WIDTH = { least: 40, most: 72 };
 const RULE = 3;
 const BESIDE_FROM = 100;
-const TEXT_WIDTH = 100;
+
+const listBeside = (width: number) =>
+  Math.min(LIST_WIDTH.most, Math.max(LIST_WIDTH.least, Math.floor(width / 3)));
 
 const FORWARD = new Set(['l', 'right']);
 
@@ -97,8 +99,8 @@ export const Page = ({ onBack, list, children }: PageProps) => {
   const { width, height } = usePane();
   const hasList = list !== undefined;
   const layout = usePageLayout(hasList);
-  const listWidth = layout.beside ? LIST_WIDTH : width;
-  const itemWidth = Math.min(TEXT_WIDTH, layout.list ? width - LIST_WIDTH - RULE : width);
+  const listWidth = layout.beside ? listBeside(width) : width;
+  const itemWidth = layout.list ? width - listWidth - RULE : width;
   const { beside, focused } = layout;
 
   usePageKeys({ layout, hasList, onBack });
@@ -121,11 +123,7 @@ export const Page = ({ onBack, list, children }: PageProps) => {
             {...(layout.list && { border: ['left'], borderColor: hex.border, paddingLeft: 1 })}
           >
             <PagePaneProvider value={{ pane: 'item', focused: focused === 'item', beside }}>
-              <PaneProvider value={{ width: itemWidth, height }}>
-                <box flexDirection="column" flexGrow={1} flexShrink={1} maxWidth={TEXT_WIDTH}>
-                  {children}
-                </box>
-              </PaneProvider>
+              <PaneProvider value={{ width: itemWidth, height }}>{children}</PaneProvider>
             </PagePaneProvider>
           </box>
         )}

@@ -1,6 +1,7 @@
 import { basename } from 'node:path';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { headingOf, sharedSections } from '@visor/cli-shared/app/sections';
 import { ADDRESSES } from '@visor/cli-shared/app/view';
 import type { ViewParams } from '@visor/cli-shared/app/view';
 import { githubKey } from '@visor/cli-shared/features/github/queries';
@@ -56,6 +57,13 @@ const useMakingRow = () => {
 
 const isUp = ({ services }: RoutedWorktree) => services.some(({ server }) => server);
 
+const GROUPS = {
+  making: { id: 'making', label: 'Getting ready', icon: icons.wrench, iconColor: 'blue' },
+  running: { id: 'running', label: 'Running', icon: icons.circleFilled, iconColor: 'success' },
+  stopped: { id: 'stopped', label: 'Stopped', icon: icons.circle, iconColor: 'secondary' },
+  merged: { id: 'merged', label: 'Merged', icon: icons.pullRequest, iconColor: 'purple' },
+} as const;
+
 type WorktreeGroupsOptions = { overview: WorktreesOverview; at?: string; openNew: () => void };
 
 const useWorktreeGroups = ({ overview, at, openNew }: WorktreeGroupsOptions): RowGroup[] => {
@@ -72,8 +80,8 @@ const useWorktreeGroups = ({ overview, at, openNew }: WorktreeGroupsOptions): Ro
     !known.has(path) && (run?.doing || run?.failure) ? [makingRow(path, run)] : [],
   );
 
-  const group = (id: string, label: string, rows: PageRow[]): RowGroup[] =>
-    rows.length ? [{ id, label, note: String(rows.length), rows }] : [];
+  const group = (look: Omit<RowGroup, 'note' | 'rows'>, rows: PageRow[]): RowGroup[] =>
+    rows.length ? [{ ...look, note: String(rows.length), rows }] : [];
 
   const rowsOf = (shown: readonly RoutedWorktree[]) =>
     shown.map((worktree) =>
@@ -84,13 +92,15 @@ const useWorktreeGroups = ({ overview, at, openNew }: WorktreeGroupsOptions): Ro
   const stopped = worktrees.filter((worktree) => !isUp(worktree));
 
   return [
-    ...group('making', 'Getting ready', making),
-    ...group('running', 'Running', rowsOf(worktrees.filter(isUp))),
-    ...group('stopped', 'Stopped', rowsOf(stopped.filter((worktree) => !isMerged(worktree)))),
-    ...group('merged', 'Merged', rowsOf(stopped.filter(isMerged))),
+    ...group(GROUPS.making, making),
+    ...group(GROUPS.running, rowsOf(worktrees.filter(isUp))),
+    ...group(GROUPS.stopped, rowsOf(stopped.filter((worktree) => !isMerged(worktree)))),
+    ...group(GROUPS.merged, rowsOf(stopped.filter(isMerged))),
     {
       id: 'more',
       label: 'More',
+      icon: icons.more,
+      iconColor: 'secondary',
       rows: [
         {
           id: 'new',
@@ -144,8 +154,8 @@ export const WorktreesPage = ({ at, create, onBack }: WorktreesPageProps) => {
   };
 
   const reading: RowGroup = {
+    ...headingOf(sharedSections.worktrees),
     id: 'reading',
-    label: 'Worktrees',
     says: error ? { text: error.message, failed: true } : { text: 'Looking at each worktree...' },
     rows: [],
   };

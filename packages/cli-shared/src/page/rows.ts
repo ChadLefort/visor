@@ -1,9 +1,12 @@
 import type { PaneMove } from '@visor/cli-shared/navigation/moves';
 import type { ReactNode } from 'react';
 
+export const INDENT = 3;
+
 export type PageRow = {
   id: string;
-  spaced?: boolean;
+  gap?: number;
+  under?: boolean;
   start: ReactNode;
   end?: ReactNode;
   run?: () => void;
@@ -31,14 +34,15 @@ export const shownRows = (
   depth = 0,
 ): ShownRow[] =>
   rows.flatMap((row) => {
+    const at = row.under ? depth + 1 : depth;
     const own = row.moves ?? [];
     const moves = [...own, ...above.filter(({ key }) => !own.some((move) => move.key === key))];
     const canFold = row.inside !== undefined || row.rows !== undefined;
     const open = canFold && (folded(row.id) ?? row.opened ?? false);
 
     return [
-      { row, depth, moves, folds: canFold, open },
-      ...(open && row.rows ? shownRows(row.rows, folded, moves, depth + 1) : []),
+      { row, depth: at, moves, folds: canFold, open },
+      ...(open && row.rows ? shownRows(row.rows, folded, moves, at + 1) : []),
     ];
   });
 
