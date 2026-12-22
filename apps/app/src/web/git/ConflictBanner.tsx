@@ -1,14 +1,8 @@
+import { operationWords } from '@visor/shared/git/action-words';
 import type { GitAction, GitOperation } from '@visor/shared/git/git';
 import { Sparkles, TriangleAlert } from 'lucide-react';
 import type { FC } from 'react';
 import { Button } from 'react-aria-components';
-
-const VERBS: Record<GitOperation['kind'], { verb: string; onto: string }> = {
-  rebase: { verb: 'Rebasing', onto: ' onto' },
-  merge: { verb: 'Merging', onto: '' },
-  'cherry-pick': { verb: 'Cherry-picking', onto: '' },
-  revert: { verb: 'Reverting', onto: '' },
-};
 
 type ConflictBannerProps = {
   operation: GitOperation;
@@ -18,7 +12,8 @@ type ConflictBannerProps = {
 };
 
 export const ConflictBanner: FC<ConflictBannerProps> = ({ operation, run, onAsk, onOpen }) => {
-  const { kind, onto, conflicts, step, total } = operation;
+  const { onto, conflicts } = operation;
+  const { doing, stands } = operationWords(operation);
   const count = conflicts.length;
 
   return (
@@ -26,17 +21,9 @@ export const ConflictBanner: FC<ConflictBannerProps> = ({ operation, run, onAsk,
       <p>
         <TriangleAlert size={15} aria-hidden="true" />
         <span>
-          {VERBS[kind].verb}
-          {onto && (
-            <>
-              {VERBS[kind].onto}
-              <code> {onto}</code>
-            </>
-          )}
-          {step && total ? ` (step ${step} of ${total})` : ''}
-          {count
-            ? ` stopped on ${count} ${count === 1 ? 'conflict' : 'conflicts'}. Resolve them, then continue.`
-            : ' is waiting to continue.'}
+          {doing}
+          {onto && <code> {onto}</code>}
+          {stands}
         </span>
       </p>
       {count > 0 && (

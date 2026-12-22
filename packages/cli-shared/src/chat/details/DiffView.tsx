@@ -13,9 +13,9 @@ import type { OpenDiff } from '../screen/store';
 import { Patch } from '../transcript/ToolBody';
 import { scrollKeys } from '../window/scroll-keys';
 import { scrollbar } from '../window/scrollbar';
-import { FileStats } from './ChangesTab';
+import { FileStats } from './FileStats';
 import type { PatchFile } from './patch-files';
-import { useFilePatch, useWorkspaceDiff } from './workspace-diff';
+import { useCommitFiles, useFilePatch, useWorkspaceDiff } from './workspace-diff';
 
 type DiffKeysOptions = {
   box: RefObject<ScrollBoxRenderable | null>;
@@ -74,7 +74,10 @@ type DiffViewProps = { chat: string; turn: string; diff: OpenDiff };
 
 const useDiffFiles = ({ chat, turn, diff }: DiffViewProps) => {
   const [chosen, setChosen] = useState(diff.path);
-  const { data, error, isPending } = useWorkspaceDiff(chat, diff.scope, turn);
+  const { commit, scope } = diff;
+  const compared = useWorkspaceDiff(chat, turn, commit ? undefined : scope);
+  const committed = useCommitFiles(chat, commit);
+  const { data, error, isPending } = commit ? committed : compared;
   const files = data?.files ?? [];
 
   const at = Math.max(
@@ -83,7 +86,7 @@ const useDiffFiles = ({ chat, turn, diff }: DiffViewProps) => {
   );
 
   const file = files[at];
-  const { patch, binary, error: unread } = useFilePatch(chat, turn, file);
+  const { patch, binary, error: unread } = useFilePatch({ chat, turn, file, commit });
 
   const note = () => {
     const failed = error ?? unread;

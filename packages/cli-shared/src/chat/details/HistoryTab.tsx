@@ -2,7 +2,10 @@ import { Line } from '@visor/cli-shared/components/Line';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { commitScope } from '@visor/shared/git/diff-scopes';
 
-import { useChat } from '../screen/store';
+import { pressKey } from '../conversation/editor';
+import { panelMoves } from '../git/git-moves';
+import type { Git } from '../git/useGit';
+import { useChat, useChatStore } from '../screen/store';
 import { PanelList } from './PanelList';
 import { useHistory } from './workspace-diff';
 
@@ -18,8 +21,11 @@ const age = (date: string) => {
   return passed < DAY ? `${Math.floor(passed / HOUR)}h` : `${Math.floor(passed / DAY)}d`;
 };
 
-export const HistoryTab = ({ chat, turn }: { chat: string; turn: string }) => {
+type HistoryProps = { chat: string; turn: string; git: Git };
+
+export const HistoryTab = ({ chat, turn, git }: HistoryProps) => {
   const hex = useHex();
+  const store = useChatStore();
   const openDiff = useChat((state) => state.openDiff);
   const { data, error, isPending } = useHistory(chat, turn);
 
@@ -34,6 +40,7 @@ export const HistoryTab = ({ chat, turn }: { chat: string; turn: string }) => {
   return (
     <PanelList
       note={note()}
+      onKey={(key, id) => pressKey(panelMoves(git, store, id), key)}
       rows={(data?.rows ?? []).map(({ id, short, subject, date, pills, own }) => ({
         id,
         start: (
@@ -55,7 +62,7 @@ export const HistoryTab = ({ chat, turn }: { chat: string; turn: string }) => {
             {age(date)}
           </text>
         ),
-        run: () => openDiff({ scope: commitScope(id) }),
+        run: () => openDiff({ scope: commitScope(id), commit: id }),
       }))}
     />
   );

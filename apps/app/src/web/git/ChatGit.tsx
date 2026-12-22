@@ -1,10 +1,8 @@
-import { commitScope } from '@visor/shared/git/diff-scopes';
+import { commitScope, DEFAULT_SCOPE } from '@visor/shared/git/diff-scopes';
 import type { DiffScope } from '@visor/shared/git/diff-scopes';
 import { FolderGit2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
-
-import { DEFAULT_SCOPE } from '~/web/diff/scopes';
 
 import { ChatGitTab } from './ChatGitPanel';
 import type { ChatGitView } from './ChatGitPanel';

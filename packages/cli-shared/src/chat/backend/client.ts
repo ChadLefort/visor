@@ -95,8 +95,9 @@ export const createChatBackend = (signIn: SignIn, openUrl = openInBrowser) => {
 
   const send =
     (method: 'POST' | 'PUT') =>
-    <T>(path: string, body: object, schema: z.core.$ZodType<T>) =>
+    <T>(path: string, body: object, schema: z.core.$ZodType<T>, signal?: AbortSignal) =>
       read(path, schema, {
+        signal,
         method,
         body: JSON.stringify(body),
         headers: { 'Content-Type': 'application/json' },

@@ -5,36 +5,44 @@ import type { DockList } from '../dock/dock-list';
 import { keyName } from '../keys/key-name';
 import { usePaneKeys } from '../keys/keys';
 import { useChatStore } from '../screen/store';
+import type { ChatStore } from '../screen/store';
 import type { openedAgent } from './conversation-view';
+import { pressKey } from './editor';
+import type { Editor } from './editor';
 import { useRun } from './useRun';
+
+type Opened = ReturnType<typeof openedAgent>;
 
 type ConversationKeysOptions = {
   ticket: Ticket;
-  opened: ReturnType<typeof openedAgent>;
+  opened: Opened;
   asking: boolean;
   actions: ConversationActions;
   lists: readonly DockList[];
+  editor?: Editor;
   stop?: () => void;
+};
+
+const nextAgent = (store: ChatStore, { agent, beside }: Opened, by: number) => {
+  const count = beside.length;
+  const next = agent && beside[(beside.indexOf(agent) + by + count) % count];
+
+  if (next) store.getState().openAgent(next.id);
 };
 
 export const useConversationKeys = ({
   ticket,
-  opened: { agent, beside },
+  opened,
   asking,
   actions,
   lists,
+  editor,
   stop,
 }: ConversationKeysOptions) => {
   const store = useChatStore();
   const run = useRun();
+  const { agent } = opened;
   const draftKey = agent ? `${ticket.key}/${agent.id}` : ticket.key;
-
-  const nextAgent = (by: number) => {
-    const count = beside.length;
-    const next = agent && beside[(beside.indexOf(agent) + by + count) % count];
-
-    if (next) store.getState().openAgent(next.id);
-  };
 
   const interrupt = () => {
     const { diff, pane, drafts, images, clearDraft, openDiff, closeAgent, editing, edit } =
@@ -70,10 +78,12 @@ export const useConversationKeys = ({
 
     if (key === 'ctrl+y') return start();
 
+    if (pane === 'composer' && pressKey(editor?.keys ?? [], key)) return true;
+
     if (!agent || diff || pane !== 'transcript') return false;
 
     if (key === 'q' || key === 'escape') closeAgent();
-    else if (key === 'H' || key === 'L') nextAgent(key === 'L' ? 1 : -1);
+    else if (key === 'H' || key === 'L') nextAgent(store, opened, key === 'L' ? 1 : -1);
     else if (agent.council && (key === 'i' || key === 'ctrl+j')) {
       closeAgent();
       write();

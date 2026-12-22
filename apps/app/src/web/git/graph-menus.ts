@@ -1,4 +1,5 @@
 import type { GitAction, GitGraphRow, GitPill } from '@visor/shared/git/git';
+import { branchRemote, defaultRemote } from '@visor/shared/git/remotes';
 import type { ContextMenuItem, ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';
 import { copyText } from '@visor/ui/controls/useCopy';
 import {
@@ -19,7 +20,6 @@ import {
 } from 'lucide-react';
 
 import type { GraphContextValue, Point } from './graph-context';
-import { branchRemote, defaultRemote } from './remotes';
 
 type Menu = { at: Point; graph: GraphContextValue };
 

@@ -1,6 +1,5 @@
 import type { GitAction, GitGraphRow, GitPill, GitStatus } from '@visor/shared/git/git';
-
-import { remoteOfRef } from './remotes';
+import { remoteOfRef } from '@visor/shared/git/remotes';
 
 export const COMMIT_TYPE = 'application/x-visor-git-commit';
 export const BRANCH_TYPE = 'application/x-visor-git-branch';

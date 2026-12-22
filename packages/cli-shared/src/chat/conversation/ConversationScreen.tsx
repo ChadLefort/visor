@@ -15,10 +15,12 @@ import { Dock } from '../dock/Dock';
 import { dockPlace } from '../dock/dock-list';
 import type { DockList } from '../dock/dock-list';
 import { useDockKeys } from '../dock/useDockKeys';
+import { tabMoves } from '../git/git-moves';
+import { useGit } from '../git/useGit';
+import type { Git } from '../git/useGit';
 import { useSplit } from '../runs/useSplit';
 import type { SplitDraft } from '../runs/useSplit';
 import { useChat } from '../screen/store';
-import type { ChatState } from '../screen/store';
 import type { Earlier } from '../transcript/EarlierMessages';
 import { Transcript } from '../transcript/Transcript';
 import type { TranscriptSource } from '../transcript/transcript-rows';
@@ -96,24 +98,35 @@ const Middle = ({ snapshot, view, opened, earlier, layout, hasDock }: MiddleProp
 type ConversationHintsProps = Omit<HintOptions, 'state' | 'tips'> & {
   source: TranscriptSource;
   lists: readonly DockList[];
+  git: Git;
   width: number;
 };
 
-const ConversationHints = ({ source, lists, width, ...options }: ConversationHintsProps) => {
+const ConversationHints = ({ source, lists, git, width, ...options }: ConversationHintsProps) => {
   const state = useChat((current) => current);
   const { row, list } = dockPlace(lists, state.selected.dock);
   const dockTips = row?.tips ?? list?.tips ?? [];
 
-  const tips =
-    state.pane === 'transcript' && !options.agent ? transcriptTips(source, state) : dockTips;
+  const tips = () => {
+    if (state.pane === 'details') return tabMoves(git, state, state.selected.details);
 
-  return <Hints hints={conversationHints({ ...options, state, tips })} width={width} />;
+    return state.pane === 'transcript' && !options.agent ? transcriptTips(source, state) : dockTips;
+  };
+
+  return <Hints hints={conversationHints({ ...options, state, tips: tips() })} width={width} />;
 };
 
-const editorFor = (
-  { what, id }: NonNullable<ChatState['editing']>,
-  { title, split, council }: { title: Editor; split: SplitDraft; council: CouncilDraft },
-) => {
+type EditorOptions = { title: Editor; split: SplitDraft; council: CouncilDraft; git: Git };
+
+const useEditor = ({ title, split, council, git }: EditorOptions) => {
+  const editing = useChat((state) => state.editing);
+
+  if (!editing) return undefined;
+
+  const { what, id } = editing;
+
+  if (what === 'commit') return git.editor;
+
   if (what === 'title') return title;
 
   return what === 'part' ? split.editor(id) : council.editor(what, id);
@@ -134,7 +147,6 @@ const OpenConversation = ({ connection, layout, leave, ...props }: OpenConversat
   const { chats } = useApp();
   const run = useRun();
   const openAgent = useChat((state) => state.agent);
-  const editing = useChat((state) => state.editing);
 
   const { snapshot, earlier } = useEarlierMessages(props.snapshot);
   const { ticket, permission } = snapshot;
@@ -148,11 +160,12 @@ const OpenConversation = ({ connection, layout, leave, ...props }: OpenConversat
   const split = useSplit(snapshot, actions);
   const council = useCouncil(snapshot, actions);
   const title = useTitleEditor(ticket, actions);
+  const git = useGit(ticket, layout.details !== 'hidden');
   const width = layout.columnWidth;
   const lists = useDockLists({ snapshot, view, actions, split, council, width });
-  const editor = editing && editorFor(editing, { title, split, council });
+  const editor = useEditor({ title, split, council, git });
 
-  useConversationKeys({ ticket, opened, asking, actions, lists, stop });
+  useConversationKeys({ ticket, opened, asking, actions, lists, editor, stop });
   useDockKeys(lists);
 
   return (
@@ -179,15 +192,15 @@ const OpenConversation = ({ connection, layout, leave, ...props }: OpenConversat
           <ConversationHints
             running={agent ? agent.status === 'running' : view.source.running}
             source={view.source}
-            {...{ asking, agent, lists, stop }}
+            {...{ asking, agent, lists, git, editor, stop }}
             width={layout.columnWidth - 2}
           />
         </box>
         <SidePanel side="right" place={layout.details} width={layout.detailsWidth}>
-          <Details snapshot={snapshot} width={layout.detailsWidth} />
+          <Details snapshot={snapshot} width={layout.detailsWidth} git={git} />
         </SidePanel>
       </box>
-      <Overlays {...{ snapshot, actions, split, council }} />
+      <Overlays {...{ snapshot, actions, split, council, git }} />
     </box>
   );
 };

@@ -4,6 +4,7 @@ export type PatchFile = {
   added: number;
   removed: number;
   binary: boolean;
+  untracked?: boolean;
   patch?: string;
 };
 

@@ -1,65 +1,27 @@
-import { Line } from '@visor/cli-shared/components/Line';
 import { press } from '@visor/cli-shared/components/press';
 import { useHex } from '@visor/cli-shared/theme/colors';
-import { icons } from '@visor/cli-shared/theme/icons';
-import type { NamedDiffScope } from '@visor/shared/git/diff-scopes';
-import { useState } from 'react';
+import { AGENT_NOTE, operationWords } from '@visor/shared/git/action-words';
+import { DEFAULT_SCOPE, scopeLabels } from '@visor/shared/git/diff-scopes';
 
-import { useChat } from '../screen/store';
+import { pressKey } from '../conversation/editor';
+import { operationMoves, panelMoves } from '../git/git-moves';
+import type { Git } from '../git/useGit';
+import { WorkingChanges } from '../git/WorkingChanges';
+import { useChat, useChatStore } from '../screen/store';
+import { Hints } from '../window/Hints';
+import { FileName } from './FileName';
+import { FileStats } from './FileStats';
 import { PanelList } from './PanelList';
-import type { PatchFile } from './patch-files';
 import { useWorkspaceDiff } from './workspace-diff';
 
-const SCOPES = [
-  { id: 'working', label: 'Uncommitted', empty: 'Nothing uncommitted.' },
-  { id: 'branch', label: 'Against main', empty: 'Nothing differs from main.' },
-] as const satisfies { id: NamedDiffScope; label: string; empty: string }[];
-
-const FileName = ({ path, width }: { path: string; width: number }) => {
-  const hex = useHex();
-  const slash = path.lastIndexOf('/');
-  const name = path.slice(slash + 1);
-  const folder = path.slice(0, Math.max(0, slash));
-  const room = width - name.length - 2;
-
-  return (
-    <Line fg={hex.text}>
-      {name}
-      <span fg={hex.muted}>
-        {folder && room > 3
-          ? `  ${folder.length > room ? `…${folder.slice(folder.length - room + 1)}` : folder}`
-          : ''}
-      </span>
-    </Line>
-  );
-};
-
-export const FileStats = ({ file }: { file: PatchFile }) => {
-  const hex = useHex();
-
-  return (
-    <text flexShrink={0}>
-      {file.added > 0 && <span fg={hex.success}>{`+${file.added}`}</span>}
-      {file.removed > 0 && <span fg={hex.error}>{` −${file.removed}`}</span>}
-      {file.from && <span fg={hex.muted}> moved</span>}
-      {file.binary && <span fg={hex.muted}> binary</span>}
-      {!file.binary && file.patch === undefined && (
-        <span fg={hex.success}>{`${icons.plus} new`}</span>
-      )}
-    </text>
-  );
-};
-
-type ChangesTabProps = { chat: string; turn: string; width: number };
+type ChangesProps = { chat: string; turn: string; width: number; git: Git };
 
 const STATS_WIDTH = 12;
 
-export const ChangesTab = ({ chat, turn, width }: ChangesTabProps) => {
-  const hex = useHex();
-  const openDiff = useChat((state) => state.openDiff);
-  const [{ id: scope, label, empty }, setScope] = useState<(typeof SCOPES)[number]>(SCOPES[0]);
-  const { data, error, isPending } = useWorkspaceDiff(chat, scope, turn);
-  const next = () => setScope(SCOPES.find(({ id }) => id !== scope) ?? SCOPES[0]);
+const ComparedChanges = ({ chat, turn, width, git }: ChangesProps) => {
+  const store = useChatStore();
+  const { scope } = git;
+  const { data, error, isPending } = useWorkspaceDiff(chat, turn, scope);
 
   const note = () => {
     if (isPending) return 'Reading the changes...';
@@ -68,29 +30,67 @@ export const ChangesTab = ({ chat, turn, width }: ChangesTabProps) => {
 
     if (data.reason) return data.reason;
 
-    return data.files.length ? undefined : empty;
+    return data.files.length
+      ? undefined
+      : `Nothing differs, ${scopeLabels(scope).full.toLowerCase()}.`;
   };
 
   return (
-    <>
-      <text paddingX={1} onMouseUp={press(next)}>
-        <span fg={hex.secondary}>{label}</span>
-        <span fg={hex.muted}>{'  s switches'}</span>
-      </text>
-      <PanelList
-        note={note()}
-        onKey={(key) => {
-          if (key === 's') next();
+    <PanelList
+      note={note()}
+      onKey={(key, id) => pressKey(panelMoves(git, store, id), key)}
+      rows={(data?.files ?? []).map((file) => ({
+        id: file.path,
+        start: <FileName path={file.path} width={width - STATS_WIDTH} />,
+        end: <FileStats file={file} />,
+        run: () => store.getState().openDiff({ scope, path: file.path }),
+      }))}
+    />
+  );
+};
 
-          return key === 's';
-        }}
-        rows={(data?.files ?? []).map((file) => ({
-          id: file.path,
-          start: <FileName path={file.path} width={width - STATS_WIDTH} />,
-          end: <FileStats file={file} />,
-          run: () => openDiff({ scope, path: file.path }),
-        }))}
-      />
+const Stopped = ({ git, width }: Pick<ChangesProps, 'git' | 'width'>) => {
+  const hex = useHex();
+  const operation = git.status?.operation;
+
+  if (!operation) return null;
+
+  const { doing, stands } = operationWords(operation);
+
+  return (
+    <box flexDirection="column" flexShrink={0} paddingBottom={1}>
+      <text fg={hex.warn} wrapMode="word" paddingX={1}>
+        {doing}
+        {operation.onto && <span fg={hex.text}>{` ${operation.onto}`}</span>}
+        {stands}
+      </text>
+      <Hints hints={operationMoves(git)} width={width - 2} />
+    </box>
+  );
+};
+
+export const ChangesTab = (props: ChangesProps) => {
+  const hex = useHex();
+  const open = useChat((state) => state.open);
+  const { git, width } = props;
+
+  return (
+    <>
+      {git.status && git.status.agents.length > 0 && (
+        <text fg={hex.warn} wrapMode="word" paddingX={1} paddingBottom={1} flexShrink={0}>
+          {AGENT_NOTE}
+        </text>
+      )}
+      <Stopped git={git} width={width} />
+      <text paddingX={1} flexShrink={0} onMouseUp={press(() => open('compare'))}>
+        <span fg={hex.secondary}>{scopeLabels(git.scope).full}</span>
+        <span fg={hex.muted}>{'  v compares'}</span>
+      </text>
+      {git.scope === DEFAULT_SCOPE ? (
+        <WorkingChanges git={git} width={width} />
+      ) : (
+        <ComparedChanges {...props} />
+      )}
     </>
   );
 };

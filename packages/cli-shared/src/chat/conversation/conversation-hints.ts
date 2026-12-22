@@ -5,12 +5,14 @@ import type { ChatState } from '../screen/store';
 import { rowMenuHint } from '../sidebar/row-menu-hint';
 import type { Hint } from '../window/Hints';
 import { stashHint } from '../window/stash-hint';
+import type { Editor } from './editor';
 
 export type HintOptions = {
   state: ChatState;
   running: boolean;
   asking: boolean;
   agent?: StageAgentProgress;
+  editor?: Editor;
   tips: readonly Hint[];
   stop?: () => void;
 };
@@ -64,8 +66,9 @@ const agentComposerHints = ({ focus, closeAgent }: ChatState, working: boolean):
   { key: 'ctrl+k', label: 'Conversation', run: () => focus('transcript') },
 ];
 
-const editHints = ({ edit }: ChatState): Hint[] => [
-  { key: 'enter', label: 'Save' },
+const editHints = ({ edit }: ChatState, editor?: Editor): Hint[] => [
+  { key: 'enter', label: editor?.verb ?? 'Save' },
+  ...(editor?.keys ?? []),
   { key: 'shift+enter', label: 'New line' },
   { key: 'ctrl+c', label: 'Cancel', run: () => edit() },
 ];
@@ -99,14 +102,16 @@ const composerHints = (state: ChatState, asking: boolean): Hint[] => {
   ];
 };
 
-type PaneHintsOptions = Pick<HintOptions, 'state' | 'asking' | 'agent' | 'tips'>;
+type PaneHintsOptions = Pick<HintOptions, 'state' | 'asking' | 'agent' | 'editor' | 'tips'>;
 
-const paneHints = ({ state, asking, agent, tips }: PaneHintsOptions): Hint[] => {
+const paneHints = ({ state, asking, agent, editor, tips }: PaneHintsOptions): Hint[] => {
   const { pane } = state;
 
   if (pane === 'transcript') return transcriptHints({ state, agent, tips });
 
-  if (pane === 'composer') return state.editing ? editHints(state) : composerHints(state, asking);
+  if (pane === 'composer') {
+    return state.editing ? editHints(state, editor) : composerHints(state, asking);
+  }
 
   const move = { key: 'j/k', label: 'Move' };
   const enter = { key: 'enter', label: 'Open' };
@@ -119,8 +124,9 @@ const paneHints = ({ state, asking, agent, tips }: PaneHintsOptions): Hint[] => 
 
   return [
     move,
-    { key: 'H/L', label: 'Tabs' },
     enter,
+    ...tips,
+    { key: 'H/L', label: 'Tabs' },
     { key: 'ctrl+d', label: 'Hide', run: () => state.showDetails(false) },
     writeHint(state),
   ];

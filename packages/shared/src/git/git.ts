@@ -30,6 +30,17 @@ export const GIT_CHANGES = [
   'conflicted',
 ] as const;
 
+export const CHANGE_LETTERS: Record<(typeof GIT_CHANGES)[number], string> = {
+  added: 'A',
+  modified: 'M',
+  deleted: 'D',
+  renamed: 'R',
+  copied: 'C',
+  typechange: 'T',
+  untracked: 'U',
+  conflicted: '!',
+};
+
 export const GitFileChangeSchema = z.object({
   path: z.string(),
   oldPath: z.optional(z.string()),

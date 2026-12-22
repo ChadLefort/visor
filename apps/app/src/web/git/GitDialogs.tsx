@@ -1,44 +1,48 @@
+import {
+  actionVerb,
+  AGENT_ASK,
+  insteadOf,
+  previewLists,
+  undoNote,
+} from '@visor/shared/git/action-words';
 import type { GitAction, GitPreview } from '@visor/shared/git/git';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import type { FC } from 'react';
 import { Button } from 'react-aria-components';
 
-import { actionVerb, insteadOf } from './action-names';
 import type { GitActions } from './git-actions';
 
-type ListProps = { label: string; items: readonly string[] | undefined };
+type ListProps = { label: string; items: readonly string[] };
 
 const isCode = (item: string) => !/\s/.test(item) || /^[a-f0-9]{7,} /.test(item);
 
-const PreviewList: FC<ListProps> = ({ label, items }) =>
-  items?.length ? (
-    <section className="git-preview-list" aria-label={label}>
-      <h3>{label}</h3>
-      <ul>
-        {items.map((item) => (
-          <li key={item} className={isCode(item) ? 'mono' : undefined}>
-            {item}
-          </li>
-        ))}
-      </ul>
-    </section>
-  ) : null;
+const PreviewList: FC<ListProps> = ({ label, items }) => (
+  <section className="git-preview-list" aria-label={label}>
+    <h3>{label}</h3>
+    <ul>
+      {items.map((item) => (
+        <li key={item} className={isCode(item) ? 'mono' : undefined}>
+          {item}
+        </li>
+      ))}
+    </ul>
+  </section>
+);
 
 type PreviewBodyProps = { preview: GitPreview; onAlternative: (action: GitAction) => void };
 
 export const PreviewBody: FC<PreviewBodyProps> = ({ preview, onAlternative }) => {
+  const note = undoNote(preview);
   const others = preview.alternatives.filter((alternative) => alternative !== insteadOf(preview));
 
   return (
     <>
       <p>{preview.summary}</p>
       {preview.refused && <p className="git-preview-note">{preview.refused}</p>}
-      <PreviewList label="It carries" items={preview.details} />
-      <PreviewList label="It would lose" items={preview.lost} />
-      <PreviewList label="It would stop on" items={preview.conflicts} />
-      {!preview.undoable && !preview.refused && (
-        <p className="git-preview-note">This can't be undone.</p>
-      )}
+      {previewLists(preview).map((list) => (
+        <PreviewList key={list.label} {...list} />
+      ))}
+      {note && <p className="git-preview-note">{note}</p>}
       {others.length > 0 && (
         <div className="git-preview-alternatives">
           {others.map(({ label, action }) => (
@@ -61,9 +65,10 @@ export const GitDialogs: FC<GitDialogsProps> = ({ asking, pending, close, confir
     <ConfirmDialog
       isOpen={asking !== undefined}
       onOpenChange={close}
-      title={asking?.kind === 'preview' ? `${actionVerb(asking.action)}?` : 'Visor is working here'}
+      title={asking?.kind === 'preview' ? `${actionVerb(asking.action)}?` : AGENT_ASK.title}
       confirmLabel={
-        instead?.label ?? (asking?.kind === 'preview' ? actionVerb(asking.action) : 'Run anyway')
+        instead?.label ??
+        (asking?.kind === 'preview' ? actionVerb(asking.action) : AGENT_ASK.confirm)
       }
       pendingLabel="Running…"
       pending={pending}

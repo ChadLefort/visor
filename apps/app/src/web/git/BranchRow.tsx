@@ -1,10 +1,8 @@
-import { shortCommit } from '@visor/shared/git/commit-ids';
 import type { GitAction, GitDistance, GitStatus } from '@visor/shared/git/git';
+import { checkoutName, NO_UPSTREAM, panelActions } from '@visor/shared/git/panel-actions';
 import { ArrowDown, ArrowUp, ChevronDown, GitBranch, GitPullRequestArrow } from 'lucide-react';
 import type { FC } from 'react';
 import { Button, Dialog, DialogTrigger, Heading, Popover } from 'react-aria-components';
-
-import { branchRemote } from './remotes';
 
 type DistanceProps = { distance: GitDistance };
 
@@ -33,31 +31,31 @@ type BranchActionsProps = { status: GitStatus; run: (action: GitAction) => unkno
 type BranchRowProps = BranchActionsProps;
 
 const BranchActions: FC<BranchActionsProps> = ({ status, run }) => {
-  const { branch, upstream, defaultBranch } = status;
-  const remote = branchRemote(status);
+  const { upstream } = status;
+  const { pull, push, rebase } = panelActions(status);
 
   return (
     <div className="git-branch-actions">
-      <Button className="button" isDisabled={!upstream} onPress={() => run({ kind: 'pull' })}>
+      <Button className="button" isDisabled={!pull} onPress={() => pull && run(pull)}>
         <ArrowDown size={15} aria-hidden="true" />
         Pull
       </Button>
       <Button
         className="button button-primary"
-        isDisabled={!branch || !remote}
-        onPress={() => branch && remote && run({ kind: 'push', branch, remote, force: false })}
+        isDisabled={!push}
+        onPress={() => push && run(push)}
       >
         <ArrowUp size={15} aria-hidden="true" />
         Push{upstream?.ahead ? ` ${upstream.ahead}` : ''}
       </Button>
-      {defaultBranch && branch !== defaultBranch && (
+      {rebase && (
         <Button
           className="button"
-          isDisabled={status.main?.behind === 0}
-          onPress={() => run({ kind: 'rebase', onto: defaultBranch })}
+          isDisabled={!rebase.action}
+          onPress={() => rebase.action && run(rebase.action)}
         >
           <GitPullRequestArrow size={15} aria-hidden="true" />
-          Rebase onto {defaultBranch}
+          {rebase.label}
         </Button>
       )}
     </div>
@@ -65,7 +63,7 @@ const BranchActions: FC<BranchActionsProps> = ({ status, run }) => {
 };
 
 export const BranchRow: FC<BranchRowProps> = ({ status, run }) => {
-  const name = status.branch ?? `Detached at ${status.head ? shortCommit(status.head) : 'nothing'}`;
+  const name = checkoutName(status);
 
   return (
     <DialogTrigger>
@@ -95,7 +93,7 @@ export const BranchRow: FC<BranchRowProps> = ({ status, run }) => {
                     ),
                 )}
               </dl>
-              {!status.upstream && <p>This branch has no upstream yet. Push sets one.</p>}
+              {!status.upstream && <p>{NO_UPSTREAM}</p>}
               <BranchActions
                 status={status}
                 run={(action) => {

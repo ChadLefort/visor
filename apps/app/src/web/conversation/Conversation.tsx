@@ -5,6 +5,7 @@ import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { supportsRepository } from '@visor/shared/chats/ticket';
 import type { PendingMessage } from '@visor/shared/chats/transcript';
 import { conversationDirectory } from '@visor/shared/code/file-mentions';
+import { hasCheckout } from '@visor/shared/git/checkout';
 import { voiceRoles } from '@visor/shared/speech/voice-roles';
 import {
   conversationMessages,
@@ -27,7 +28,6 @@ import { useEarlierMessages } from '~/web/conversation/useEarlierMessages';
 import { CouncilCard } from '~/web/council/CouncilCard';
 import { useDashboardPart } from '~/web/data/dashboard';
 import { snapshotKey } from '~/web/data/query-keys';
-import { hasCheckout } from '~/web/git/checkout';
 import { commitMarkdown } from '~/web/git/commit-markdown';
 import { SplitCard } from '~/web/orchestration/SplitCard';
 import { useAddRun } from '~/web/orchestration/useAddRun';

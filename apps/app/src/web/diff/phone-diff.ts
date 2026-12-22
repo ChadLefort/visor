@@ -1,6 +1,11 @@
 import type { FileDiffMetadata } from '@pierre/diffs';
 import type { QueryClient } from '@tanstack/react-query';
-import { isDiffScope, scopeOptions } from '@visor/shared/git/diff-scopes';
+import {
+  DEFAULT_SCOPE,
+  isDiffScope,
+  scopeLabels,
+  scopeOptions,
+} from '@visor/shared/git/diff-scopes';
 import type { DiffScope } from '@visor/shared/git/diff-scopes';
 
 import { diffComposing, phoneCommentMethods, phoneThreads } from '~/web/code/phone-comments';
@@ -17,7 +22,6 @@ import type { PhoneHost } from '~/web/phone-host/phone-host';
 
 import type { DiffComments } from './comment-diff-threads';
 import type { DiffSurface } from './DiffBrowser';
-import { DEFAULT_SCOPE, scopeLabels } from './scopes';
 
 type Changes = Omit<Extract<PhoneMessage, { type: 'changes' }>, 'type'>;
 

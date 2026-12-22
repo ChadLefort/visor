@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { SHOW_GIT, SHOW_GIT_HISTORY } from '@visor/editor/tab-commands';
+import { AGENT_NOTE } from '@visor/shared/git/action-words';
 import type { GitGraphRow, GitStatus, GitTarget } from '@visor/shared/git/git';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
@@ -70,11 +71,7 @@ const ChangesBody: FC<PanelBodyProps> = ({
 
   return (
     <>
-      {status.agents.length > 0 && (
-        <p className="git-agent-note">
-          Visor is working in this checkout. A commit now can include its unfinished edits.
-        </p>
-      )}
+      {status.agents.length > 0 && <p className="git-agent-note">{AGENT_NOTE}</p>}
       {status.operation && (
         <ConflictBanner
           operation={status.operation}

@@ -22,7 +22,7 @@ export type PanelRow = {
 type PanelListProps = {
   rows: readonly PanelRow[];
   note?: string;
-  onKey?: (key: string) => boolean;
+  onKey?: (key: string, id?: string) => boolean;
 };
 
 const SCROLL_LINES = 2;
@@ -32,16 +32,16 @@ const rowId = (id: string) => `detail-${id}`;
 type PanelKeysOptions = Pick<PanelListProps, 'onKey'> & {
   box: RefObject<ScrollBoxRenderable | null>;
   stops: readonly PanelRow[];
-  selected?: PanelRow;
 };
 
-const usePanelKeys = ({ box, stops, selected, onKey }: PanelKeysOptions) => {
+const usePanelKeys = ({ box, stops, onKey }: PanelKeysOptions) => {
   const store = useChatStore();
   const scrolls = scrollKeys(box);
 
   usePaneKeys('details', (event) => {
     const key = keyName(event);
-    const { select, showTab, tab } = store.getState();
+    const { select, showTab, tab, selected: chosen } = store.getState();
+    const selected = stops.find(({ id }) => id === chosen.details) ?? stops[0];
 
     const move = (by: 1 | -1) => {
       const view = box.current;
@@ -66,7 +66,7 @@ const usePanelKeys = ({ box, stops, selected, onKey }: PanelKeysOptions) => {
       showTab(DETAIL_TABS[(DETAIL_TABS.indexOf(tab) + by + tabs) % tabs] ?? tab);
     };
 
-    if (onKey?.(key)) return true;
+    if (onKey?.(key, selected?.id)) return true;
 
     if (key === 'j' || key === 'down') move(1);
     else if (key === 'k' || key === 'up') move(-1);
@@ -89,7 +89,7 @@ export const PanelList = ({ rows, note, onKey }: PanelListProps) => {
   const stops = rows.filter(({ run }) => run);
   const selected = stops.find(({ id }) => id === chosen) ?? stops[0];
 
-  usePanelKeys({ box, stops, selected, onKey });
+  usePanelKeys({ box, stops, onKey });
 
   return (
     <scrollbox

@@ -1,6 +1,7 @@
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { hasRepository } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
+import { hasCheckout } from '@visor/shared/git/checkout';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { lazy, Suspense, use, useState } from 'react';
@@ -8,7 +9,6 @@ import type { FC } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 
 import { EvidenceSkeleton } from '~/web/conversation/ConversationSkeleton';
-import { hasCheckout } from '~/web/git/checkout';
 import { EvidencePanel } from '~/web/views/run-views';
 
 import { RUN_PANEL_TABS, RunPanelContext } from './run-panel';

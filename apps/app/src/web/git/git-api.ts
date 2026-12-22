@@ -12,6 +12,7 @@ import type {
   GitRefsPage,
   GitTarget,
 } from '@visor/shared/git/git';
+import { statusPoll } from '@visor/shared/git/status-poll';
 import { ApiError, request } from '@visor/ui/api';
 import type * as z from 'zod/mini';
 
@@ -52,20 +53,12 @@ export const gitTargetKey = (target: GitTarget) =>
 
 const gitKey = (target: GitTarget) => ['git', gitTargetKey(target)] as const;
 
-const POLL_MS = 4000;
-
-const FAILING_POLL_MS = 30_000;
-
 export const statusQuery = (target: GitTarget) =>
   queryOptions({
     queryKey: [...gitKey(target), 'status'],
     queryFn: ({ signal }) => read(GIT_ROUTES.status, target, {}, signal),
     staleTime: 5000,
-    refetchInterval: ({ state }) => {
-      if (!state.fetchFailureCount) return POLL_MS;
-
-      return state.data ? FAILING_POLL_MS : false;
-    },
+    refetchInterval: ({ state }) => statusPoll(state),
   });
 
 export type GitSide = (typeof GIT_SIDES)[number];

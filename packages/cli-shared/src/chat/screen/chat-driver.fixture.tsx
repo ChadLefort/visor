@@ -142,6 +142,12 @@ export const openChat = async (
     wasSent: (action: string) => backend.sent.some((entry) => entry.path === `${path}/${action}`),
     posted: (route: string) =>
       until(() => backend.sent.find((entry) => entry.path === route)?.body),
+    postedAll: (route: string, count: number) =>
+      until(() => {
+        const all = backend.sent.filter((entry) => entry.path === route);
+
+        return all.length >= count && all.map(({ body }) => body);
+      }),
     lastPosted: (route: string) => backend.sent.findLast((entry) => entry.path === route)?.body,
     sentAll: (action: string, count: number) =>
       until(() => {

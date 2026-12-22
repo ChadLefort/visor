@@ -4,7 +4,7 @@ import type { WorkspaceDiff } from '@visor/shared/git/diff-scopes';
 import { GIT_ROUTES } from '@visor/shared/git/git';
 import * as z from 'zod/mini';
 
-import { conversationPath } from '../backend/actions';
+import { conversationPath, gitPath } from '../backend/actions';
 import { patchFiles } from './patch-files';
 import type { PatchFile } from './patch-files';
 
@@ -24,27 +24,36 @@ const WorkspaceDiffSchema = z.discriminatedUnion('available', [
 
 const FRESH_MS = 5000;
 
-const newFile = (path: string): PatchFile => ({ path, added: 0, removed: 0, binary: false });
+const newFile = (path: string): PatchFile => ({
+  path,
+  added: 0,
+  removed: 0,
+  binary: false,
+  untracked: true,
+});
 
-const gitPath = (path: string, chat: string, query: Record<string, string>) =>
-  `${path}?${new URLSearchParams({ key: chat, ...query })}`;
-
-export const useWorkspaceDiff = (chat: string, scope: string, turn: string) => {
+export const useWorkspaceDiff = (chat: string, turn: string, scope?: string) => {
   const { chats } = useApp();
 
   return useQuery({
     queryKey: ['chat', 'diff', chat, scope, turn],
-    queryFn: async ({ signal }) => {
-      const diff = await chats.get(
-        `${conversationPath(chat)}/diff?${new URLSearchParams({ scope })}`,
-        WorkspaceDiffSchema,
-        signal,
-      );
+    queryFn:
+      scope === undefined
+        ? skipToken
+        : async ({ signal }) => {
+            const diff = await chats.get(
+              `${conversationPath(chat)}/diff?${new URLSearchParams({ scope })}`,
+              WorkspaceDiffSchema,
+              signal,
+            );
 
-      return diff.available
-        ? { files: [...patchFiles(diff.patch), ...diff.untracked.map(newFile)] }
-        : { reason: diff.reason, files: [] };
-    },
+            return diff.available
+              ? {
+                  reason: undefined,
+                  files: [...patchFiles(diff.patch), ...diff.untracked.map(newFile)],
+                }
+              : { reason: diff.reason, files: [] };
+          },
     staleTime: FRESH_MS,
     placeholderData: (previous, query) =>
       query?.queryKey[2] === chat && query.queryKey[3] === scope ? previous : undefined,
@@ -64,18 +73,56 @@ export const useHistory = (chat: string, turn: string) => {
   });
 };
 
-export const useFilePatch = (chat: string, turn: string, file?: PatchFile) => {
+export const useCommitFiles = (chat: string, id?: string) => {
   const { chats } = useApp();
-  const { path, answer } = GIT_ROUTES.file;
+  const { path, answer } = GIT_ROUTES.commit;
+
+  return useQuery({
+    queryKey: ['chat', 'commit', chat, id],
+    queryFn:
+      id === undefined
+        ? skipToken
+        : async ({ signal }) => {
+            const { files } = await chats.get(gitPath(path, chat, { id }), answer, signal);
+
+            return {
+              reason: files.length ? undefined : 'This commit changes no files.',
+              files: files.map(({ oldPath, added = 0, removed = 0, ...file }): PatchFile => ({
+                path: file.path,
+                ...(oldPath ? { from: oldPath } : {}),
+                added,
+                removed,
+                binary: false,
+              })),
+            };
+          },
+    staleTime: Infinity,
+  });
+};
+
+type FilePatchOptions = { chat: string; turn: string; file?: PatchFile; commit?: string };
+
+export const useFilePatch = ({ chat, turn, file, commit }: FilePatchOptions) => {
+  const { chats } = useApp();
   const unread = file && !file.binary && file.patch === undefined ? file.path : undefined;
 
   const { data, error } = useQuery({
-    queryKey: ['chat', 'new-file', chat, unread, turn],
+    queryKey: ['chat', 'new-file', chat, unread, commit ?? turn],
     queryFn:
       unread === undefined
         ? skipToken
         : ({ signal }) =>
-            chats.get(gitPath(path, chat, { path: unread, side: 'unstaged' }), answer, signal),
+            commit
+              ? chats.get(
+                  gitPath(GIT_ROUTES.commitFile.path, chat, { id: commit, path: unread }),
+                  GIT_ROUTES.commitFile.answer,
+                  signal,
+                )
+              : chats.get(
+                  gitPath(GIT_ROUTES.file.path, chat, { path: unread, side: 'unstaged' }),
+                  GIT_ROUTES.file.answer,
+                  signal,
+                ),
     staleTime: FRESH_MS,
   });
 

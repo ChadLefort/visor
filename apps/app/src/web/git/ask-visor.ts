@@ -1,13 +1,8 @@
+import { ASKED } from '@visor/shared/git/action-words';
 import type { GitAsk, GitTarget } from '@visor/shared/git/git';
 import { toast } from '@visor/ui/toasts/toast';
 
 import { gitCalls } from './git-api';
-
-const ASKED: Record<GitAsk['intent'], string> = {
-  commit: 'Asked Visor to commit',
-  resolve: 'Asked Visor to resolve the conflicts',
-  explain: 'Asked Visor about the commit',
-};
 
 export const askVisor =
   (target: GitTarget, onAsked?: (key: string) => void) => async (asked: GitAsk) => {

@@ -6,6 +6,8 @@ import type { NewChatInput } from '@visor/shared/chats/chats';
 import { RestoredMessageSchema } from '@visor/shared/chats/conversation';
 import { TicketSchema } from '@visor/shared/chats/ticket';
 import type { FileMention } from '@visor/shared/code/file-mentions';
+import { GIT_ROUTES } from '@visor/shared/git/git';
+import type { GitAction, GitActionRequest, GitAsk } from '@visor/shared/git/git';
 import type { PinInput } from '@visor/shared/home/pins';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
 import type { AgentSettings } from '@visor/shared/models/model-options';
@@ -98,6 +100,24 @@ export const conversationActions = (backend: ChatBackend, key: string) => {
       backend.post(`${conversationPath(key)}/remove`, withRuns, RemovedSchema),
     withdraw: (id: string) =>
       backend.post(`${conversationPath(key)}/withdraw`, { id }, RestoredMessageSchema),
+  };
+};
+
+export const gitPath = (path: string, key: string, query: Record<string, string> = {}) =>
+  `${path}?${new URLSearchParams({ key, ...query })}`;
+
+type GitRoute<T> = { path: string; answer: z.core.$ZodType<T> };
+
+export const gitActions = (backend: ChatBackend, key: string) => {
+  const post = <T>({ path, answer }: GitRoute<T>, body: object, signal?: AbortSignal) =>
+    backend.post(gitPath(path, key), body, answer, signal);
+
+  return {
+    preview: (action: GitAction) => post(GIT_ROUTES.preview, action),
+    act: (request: GitActionRequest) => post(GIT_ROUTES.action, request),
+    undo: (id: string) => post(GIT_ROUTES.undo, { id, override: false }),
+    ask: (asked: GitAsk) => post(GIT_ROUTES.ask, asked),
+    commitMessage: (signal: AbortSignal) => post(GIT_ROUTES.commitMessage, {}, signal),
   };
 };
 

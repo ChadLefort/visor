@@ -1,4 +1,4 @@
-import type { GitStatus } from '@visor/shared/git/git';
+import type { GitStatus } from './git';
 
 export const remoteOfRef = (remotes: readonly string[], name: string) =>
   remotes.find((remote) => name.startsWith(`${remote}/`));

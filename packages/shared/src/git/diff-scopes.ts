@@ -1,5 +1,7 @@
 import * as z from 'zod/mini';
 
+import { shortCommit } from './commit-ids';
+
 export const DIFF_SCOPES = ['working', 'branch', 'base'] as const;
 
 export type NamedDiffScope = (typeof DIFF_SCOPES)[number];
@@ -37,3 +39,19 @@ export const isDiffScope = (value: string): value is DiffScope => DIFF_SCOPE.tes
 
 export const scopeOptions = (scope: DiffScope): DiffScope[] =>
   isNamedScope(scope) ? [...DIFF_SCOPES] : [...DIFF_SCOPES, scope];
+
+export const DEFAULT_SCOPE: DiffScope = 'working';
+
+const SCOPE_LABELS: Record<NamedDiffScope, { full: string; short: string }> = {
+  working: { full: 'Working tree', short: 'Working' },
+  branch: { full: 'Against main', short: 'Main' },
+  base: { full: 'Against its base branch', short: 'Base' },
+};
+
+export const scopeLabels = (scope: DiffScope) => {
+  if (isNamedScope(scope)) return SCOPE_LABELS[scope];
+
+  const short = shortCommit(scopeCommit(scope) ?? '');
+
+  return { full: `Against ${short}`, short };
+};

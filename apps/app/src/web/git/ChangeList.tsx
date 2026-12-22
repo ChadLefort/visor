@@ -1,4 +1,5 @@
 import { FileTypeIcon } from '@visor/editor/tree/FileTypeIcon';
+import { CHANGE_LETTERS } from '@visor/shared/git/git';
 import type { GitAction, GitFileChange, GitStatus } from '@visor/shared/git/git';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { IconButton } from '@visor/ui/controls/controls';
@@ -7,7 +8,7 @@ import type { FC } from 'react';
 import { Button, GridList, GridListItem } from 'react-aria-components';
 import type { Selection } from 'react-aria-components';
 
-import { CHANGE_LETTERS, changeMenu, lineCounts } from './change-menu';
+import { changeMenu, lineCounts } from './change-menu';
 import type { GitSide } from './git-api';
 
 type ChangeListSelection = {

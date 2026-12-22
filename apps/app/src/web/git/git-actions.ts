@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { runsDirectly } from '@visor/shared/git/action-words';
 import type {
   GitAction,
   GitActionRequest,
@@ -10,8 +11,6 @@ import { toast } from '@visor/ui/toasts/toast';
 import { useState } from 'react';
 
 import { gitCalls, refreshGit } from './git-api';
-
-const DIRECT = new Set<GitAction['kind']>(['stage', 'unstage', 'commit', 'continue']);
 
 type Asking =
   | { kind: 'preview'; action: GitAction; preview: GitPreview }
@@ -103,7 +102,7 @@ export const useGitActions = (
   const run = async (action: GitAction): Promise<GitActionResult | undefined> => {
     setAsking(undefined);
 
-    if (DIRECT.has(action.kind)) return act({ action, override: false });
+    if (runsDirectly(action)) return act({ action, override: false });
 
     await preview(action);
 

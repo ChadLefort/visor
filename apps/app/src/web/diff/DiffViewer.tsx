@@ -1,7 +1,7 @@
 import type { FileDiffMetadata } from '@pierre/diffs';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { DiffSkeleton } from '@visor/editor/code-view/DiffSkeleton';
-import { isNamedScope } from '@visor/shared/git/diff-scopes';
+import { DEFAULT_SCOPE, isNamedScope, scopeLabels } from '@visor/shared/git/diff-scopes';
 import type { DiffScope, NamedDiffScope } from '@visor/shared/git/diff-scopes';
 import { displayTime } from '@visor/ui/display-time';
 import { Bone } from '@visor/ui/feedback/Skeleton';
@@ -21,7 +21,6 @@ import { placeComments } from './comment-diff-threads';
 import { DiffBrowser } from './DiffBrowser';
 import type { PhoneDiff } from './phone-diff';
 import { ReviewFooter } from './ReviewFooter';
-import { DEFAULT_SCOPE, scopeLabels } from './scopes';
 import { usePhoneReview, useSendReview } from './send-review';
 import { useDiffThreads } from './useDiffThreads';
 import { useWorkspaceDiff } from './useWorkspaceDiff';

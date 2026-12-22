@@ -1,3 +1,4 @@
+import { actionVerb, AGENT_ASK, insteadOf } from '@visor/shared/git/action-words';
 import type { GitAction } from '@visor/shared/git/git';
 import { Input } from '@visor/ui/controls/controls';
 import { Cherry, Combine, FastForward, GitCompareArrows, GitMerge, Upload } from 'lucide-react';
@@ -15,7 +16,6 @@ import {
   TextField,
 } from 'react-aria-components';
 
-import { actionVerb, insteadOf } from './action-names';
 import { PreviewBody } from './GitDialogs';
 import type { PopoverState } from './graph-offers';
 import '~/web/runs/assets/toolbar.css';
@@ -96,7 +96,7 @@ const ConfirmStage: FC<ConfirmStageProps> = ({ stage, choose, close, confirm }) 
             autoFocus
             onPress={() => confirm(action, preview, agent)}
           >
-            {agent ? 'Run anyway' : actionVerb(action)}
+            {agent ? AGENT_ASK.confirm : actionVerb(action)}
           </Button>
         )}
       </div>

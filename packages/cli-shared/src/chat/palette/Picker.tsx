@@ -44,6 +44,8 @@ type PickerProps = {
   searchable?: boolean;
   typing?: Typing;
   empty: string;
+  children?: ReactNode;
+  onKey?: (key: string) => boolean;
   onReach?: (item: PickerItem) => void;
   onLeave?: () => void;
 };
@@ -107,7 +109,7 @@ const PickerRow = ({ item, lit, heading, onPress }: PickerRowProps) => {
 const SEARCH = { icon: icons.search, placeholder: 'Search', first: undefined };
 
 const usePicker = (props: PickerProps) => {
-  const { items, initial, searchable = true, typing, onReach, onLeave } = props;
+  const { items, initial, searchable = true, typing, onKey, onReach, onLeave } = props;
   const box = useRef<ScrollBoxRenderable>(null);
   const [query, setQuery] = useState('');
   const [chosen, setChosen] = useState(initial);
@@ -144,6 +146,8 @@ const usePicker = (props: PickerProps) => {
     const key = searchable ? typed : (LIST_KEYS[typed] ?? typed);
     const direct = searchable ? undefined : items.find((item) => item.key === typed);
 
+    if (onKey?.(typed)) return true;
+
     if (direct) choose(direct);
     else if (key === 'escape') leave();
     else if (key === 'return') choose(shown[at]);
@@ -163,19 +167,28 @@ const usePicker = (props: PickerProps) => {
   return { box, shown, at, choose, search };
 };
 
-export const Picker = (props: PickerProps) => {
-  const {
-    title,
-    about,
-    note,
-    wholeNote,
-    items,
-    empty,
-    wide = false,
-    searchable = true,
-    onLeave,
-  } = props;
+type PickerNoteProps = { note: string; whole?: boolean };
 
+const PickerNote = ({ note, whole }: PickerNoteProps) => {
+  const hex = useHex();
+
+  return (
+    <box
+      flexShrink={0}
+      maxHeight={whole ? undefined : NOTE_LINES}
+      border={['bottom']}
+      borderColor={hex.border}
+    >
+      <text fg={hex.secondary} wrapMode="word">
+        {note}
+      </text>
+    </box>
+  );
+};
+
+export const Picker = (props: PickerProps) => {
+  const { title, about, note, wholeNote, items, empty, wide = false, searchable = true } = props;
+  const { children, onLeave } = props;
   const { icon, placeholder, first } = props.typing ?? SEARCH;
   const hex = useHex();
   const { height } = useTerminalDimensions();
@@ -184,18 +197,8 @@ export const Picker = (props: PickerProps) => {
 
   return (
     <Popup title={title} about={about} width={wide ? WIDE : WIDTH} onLeave={onLeave}>
-      {note && (
-        <box
-          flexShrink={0}
-          maxHeight={wholeNote ? undefined : NOTE_LINES}
-          border={['bottom']}
-          borderColor={hex.border}
-        >
-          <text fg={hex.secondary} wrapMode="word">
-            {note}
-          </text>
-        </box>
-      )}
+      {note && <PickerNote note={note} whole={wholeNote} />}
+      {children}
       {searchable && (
         <box
           flexDirection="row"

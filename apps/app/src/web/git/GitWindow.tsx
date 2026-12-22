@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { OPEN_GIT, SHOW_GIT, SHOW_GIT_HISTORY } from '@visor/editor/tab-commands';
 import { cssVars } from '@visor/shared/appearance/css-vars';
-import { commitScope } from '@visor/shared/git/diff-scopes';
+import { commitScope, DEFAULT_SCOPE } from '@visor/shared/git/diff-scopes';
 import type { DiffScope } from '@visor/shared/git/diff-scopes';
 import type { GitStatus } from '@visor/shared/git/git';
 import { conversationsOf } from '@visor/shared/home/dashboard';
@@ -31,7 +31,6 @@ import { useStore } from 'zustand';
 import { SidebarResize } from '~/web/dashboard/resize/SidebarResize';
 import { useDashboard } from '~/web/data/dashboard';
 import { DiffViewer } from '~/web/diff/DiffViewer';
-import { DEFAULT_SCOPE } from '~/web/diff/scopes';
 import { ToolbarEnd } from '~/web/diff/toolbar-end';
 import { useSidebarWidth } from '~/web/preferences/sidebar-widths';
 import { ExpandedRail } from '~/web/shell/ExpandedNavigation';

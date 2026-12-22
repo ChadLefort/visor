@@ -1,10 +1,9 @@
 import type { GitAction, GitStatus } from '@visor/shared/git/git';
+import { panelActions } from '@visor/shared/git/panel-actions';
 import { IconButton } from '@visor/ui/controls/controls';
 import { ArrowDown, ArrowUp, Ellipsis, GitPullRequestArrow, Undo2 } from 'lucide-react';
 import type { FC } from 'react';
 import { Menu, MenuItem, MenuTrigger, Popover, Separator, Text } from 'react-aria-components';
-
-import { branchRemote } from './remotes';
 
 type GitMenuProps = {
   status: GitStatus;
@@ -12,8 +11,7 @@ type GitMenuProps = {
 };
 
 export const GitMenu: FC<GitMenuProps> = ({ status, run }) => {
-  const { branch, upstream, defaultBranch } = status;
-  const remote = branchRemote(status);
+  const { pull, push, rebase, discard } = panelActions(status);
 
   return (
     <MenuTrigger>
@@ -25,8 +23,8 @@ export const GitMenu: FC<GitMenuProps> = ({ status, run }) => {
           <MenuItem
             id="pull"
             textValue="Pull"
-            isDisabled={!upstream}
-            onAction={() => void run({ kind: 'pull' })}
+            isDisabled={!pull}
+            onAction={() => pull && void run(pull)}
           >
             <ArrowDown size={16} aria-hidden="true" />
             <Text slot="label">Pull</Text>
@@ -34,37 +32,30 @@ export const GitMenu: FC<GitMenuProps> = ({ status, run }) => {
           <MenuItem
             id="push"
             textValue="Push"
-            isDisabled={!branch || !remote}
-            onAction={() =>
-              branch && remote && void run({ kind: 'push', branch, remote, force: false })
-            }
+            isDisabled={!push}
+            onAction={() => push && void run(push)}
           >
             <ArrowUp size={16} aria-hidden="true" />
             <Text slot="label">Push</Text>
           </MenuItem>
-          {defaultBranch && branch !== defaultBranch && (
+          {rebase && (
             <MenuItem
               id="rebase"
-              textValue={`Rebase onto ${defaultBranch}`}
-              isDisabled={status.main?.behind === 0}
-              onAction={() => void run({ kind: 'rebase', onto: defaultBranch })}
+              textValue={rebase.label}
+              isDisabled={!rebase.action}
+              onAction={() => rebase.action && void run(rebase.action)}
             >
               <GitPullRequestArrow size={16} aria-hidden="true" />
-              <Text slot="label">Rebase onto {defaultBranch}</Text>
+              <Text slot="label">{rebase.label}</Text>
             </MenuItem>
           )}
           <Separator />
           <MenuItem
             id="discard"
             textValue="Discard all changes"
-            isDisabled={!status.unstaged.length}
+            isDisabled={!discard}
             data-tone="danger"
-            onAction={() =>
-              void run({
-                kind: 'discard',
-                selection: { paths: status.unstaged.map(({ path }) => path) },
-              })
-            }
+            onAction={() => discard && void run(discard)}
           >
             <Undo2 size={16} aria-hidden="true" />
             <Text slot="label">Discard all changes</Text>

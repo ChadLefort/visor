@@ -1,4 +1,4 @@
-import type { GIT_CHANGES, GitAction, GitFileChange } from '@visor/shared/git/git';
+import type { GitAction, GitFileChange } from '@visor/shared/git/git';
 import type { ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';
 import { copyText } from '@visor/ui/controls/useCopy';
 import { Copy, FileDiff, FileText, Minus, Plus, Undo2 } from 'lucide-react';
@@ -75,17 +75,6 @@ export const changeMenu = (
   ],
   run ? stageItems(side, paths, run, Boolean(multiple && paths.length > 1)) : [],
 ];
-
-export const CHANGE_LETTERS: Record<(typeof GIT_CHANGES)[number], string> = {
-  added: 'A',
-  modified: 'M',
-  deleted: 'D',
-  renamed: 'R',
-  copied: 'C',
-  typechange: 'T',
-  untracked: 'U',
-  conflicted: '!',
-};
 
 export const isDoneResult = (result: unknown) =>
   typeof result === 'object' && result !== null && 'outcome' in result && result.outcome === 'done';
