@@ -406,6 +406,7 @@ import {
   PROJECT_ICON_LABELS,
   PROJECT_ICONS,
 } from '@visor/shared/projects/projects';
+import type { ErrorCode } from '@visor/shared/responses';
 import {
   REX_EVENTS,
   REX_SHELL_PROGRAMS,
@@ -621,6 +622,7 @@ const RANGED_SETTINGS = [
 
 const settingsContract = () => ({
   keys: Object.keys(SETTINGS),
+  conflict: 'settings-conflict' satisfies ErrorCode,
   ranges: Object.fromEntries(RANGED_SETTINGS.map((id) => [id, range(SETTINGS[id].schema)])),
 });
 

@@ -4,24 +4,39 @@ public enum SettingsService {
   public static let snapshot = Query<SettingsSnapshot>.get(
     QueryKey(Contract.shared.queryRoots.settings), "/api/settings")
 
-  public static func save(_ update: SettingsUpdate) -> Mutation<SettingsSnapshot> {
-    Mutation { try await put(update, $0) }.invalidating(ChatAgentService.defaults.key).settling { $0.set(snapshot, $1) }
+  /// Saves these settings and shows them at once. A key without a value goes back to its default.
+  public static func change(_ values: [String: JSONValue?]) -> Mutation<SettingsSnapshot> {
+    let edit: @Sendable ([String: JSONValue]) -> [String: JSONValue] = { settings in
+      values.reduce(into: settings) { $0[$1.key] = $1.value }
+    }
+
+    return change(edit).showing(snapshot) {
+      SettingsSnapshot(settings: edit($0.settings), revision: $0.revision, restartRequired: $0.restartRequired)
+    }
   }
 
-  public static func change(_ values: [String: JSONValue?]) -> Mutation<SettingsSnapshot> {
+  /// Puts the change on what is saved now. If another save lands in between, it goes onto those settings instead, once.
+  public static func change(
+    _ edit: @escaping @Sendable ([String: JSONValue]) -> [String: JSONValue]
+  ) -> Mutation<SettingsSnapshot> {
     Mutation { client in
-      let current = try await snapshot.run(on: client)
-      var next = current.settings
-
-      for (key, value) in values { next[key] = value }
-
-      return try await put(SettingsUpdate(settings: next, revision: current.revision), client)
+      do {
+        return try await put(edit, client)
+      } catch let error as VisorError where error.code == Contract.shared.settings.conflict {
+        return try await put(edit, client)
+      }
     }
+    .inTurn(snapshot.key)
     .invalidating(ChatAgentService.defaults.key)
     .settling { $0.set(snapshot, $1) }
   }
 
-  private static func put(_ update: SettingsUpdate, _ client: VisorClient) async throws -> SettingsSnapshot {
-    try await client.put("/api/settings", update)
+  private static func put(
+    _ edit: @Sendable ([String: JSONValue]) -> [String: JSONValue], _ client: VisorClient
+  ) async throws -> SettingsSnapshot {
+    let current = try await snapshot.run(on: client)
+
+    return try await client.put(
+      "/api/settings", SettingsUpdate(settings: edit(current.settings), revision: current.revision))
   }
 }

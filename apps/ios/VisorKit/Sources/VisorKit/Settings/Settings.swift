@@ -50,6 +50,7 @@ public struct SettingRange: Decodable, Sendable {
 
 struct SettingRules: Decodable, Sendable {
   let keys: [String]
+  let conflict: String
   let ranges: [String: SettingRange]
 }
 

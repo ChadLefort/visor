@@ -42,15 +42,16 @@ extension VisorError {
     return VisorError(status: 0, message: "Can't reach \(host).\(hint)", kind: .unreachable)
   }
 
-  static func answered(_ status: Int, message: String?, host: String) -> VisorError {
+  static func answered(_ status: Int, message: String?, code: String? = nil, host: String) -> VisorError {
     guard status >= 500 else {
       return VisorError(
-        status: status, message: message ?? HTTPURLResponse.localizedString(forStatusCode: status).capitalized)
+        status: status, message: message ?? HTTPURLResponse.localizedString(forStatusCode: status).capitalized,
+        code: code)
     }
 
     let detail = message.map { ": \($0)" } ?? "."
 
-    return VisorError(status: status, message: "Visor on \(host) had a problem (\(status))\(detail)")
+    return VisorError(status: status, message: "Visor on \(host) had a problem (\(status))\(detail)", code: code)
   }
 
   static func isPrivate(_ host: String) -> Bool {

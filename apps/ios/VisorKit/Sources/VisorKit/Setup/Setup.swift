@@ -54,21 +54,12 @@ public struct SkillChecks: Decodable, Sendable, Hashable {
 }
 
 public enum SetupProgress {
-  private static let complete = "setupComplete"
-  private static let rerun = "setupRerun"
+  fileprivate static let complete = "setupComplete"
+  fileprivate static let rerun = "setupRerun"
 
   public static func unfinished(_ snapshot: SettingsSnapshot) -> Bool { snapshot.settings[complete]?.bool == false }
 
   public static func rerunning(_ snapshot: SettingsSnapshot) -> Bool { snapshot.settings[rerun]?.bool == true }
-
-  static func marked(_ snapshot: SettingsSnapshot, done: Bool) -> SettingsUpdate {
-    var settings = snapshot.settings
-
-    settings[complete] = .bool(done)
-    settings[rerun] = .bool(!done)
-
-    return SettingsUpdate(settings: settings, revision: snapshot.revision)
-  }
 }
 
 extension VisorClient {
@@ -106,11 +97,6 @@ public struct SetupStepWords: Decodable, Sendable, Hashable, Identifiable {
 
 public enum SetupService {
   public static func mark(done: Bool) -> Mutation<SettingsSnapshot> {
-    Mutation { client in
-      let current = try await SettingsService.snapshot.run(on: client)
-
-      return try await SettingsService.save(SetupProgress.marked(current, done: done)).run(on: client)
-    }
-    .settling { $0.set(SettingsService.snapshot, $1) }
+    SettingsService.change([SetupProgress.complete: .bool(done), SetupProgress.rerun: .bool(!done)])
   }
 }

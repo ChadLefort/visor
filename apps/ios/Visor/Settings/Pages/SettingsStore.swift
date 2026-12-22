@@ -58,16 +58,17 @@ final class SettingsStore {
   }
 
   func write(_ queries: QueryStore, now: [SettingKey: JSONValue] = [:], remove: Set<SettingKey> = []) async throws {
-    let current = try await queries.fetch(SettingsService.snapshot)
-
     let staged = now.isEmpty && remove.isEmpty
-    var settings = current.settings
+    let chosen = staged ? pending : now
+    var changes: [String: JSONValue?] = [:]
 
-    for (key, value) in staged ? pending : now { settings[key.rawValue] = value == .null ? nil : value }
+    for (key, value) in chosen { changes.updateValue(value == .null ? nil : value, forKey: key.rawValue) }
 
-    for key in remove { settings[key.rawValue] = nil }
+    for key in remove { changes.updateValue(nil, forKey: key.rawValue) }
 
-    _ = try await queries.mutate(SettingsService.save(SettingsUpdate(settings: settings, revision: current.revision)))
-    pending = staged ? [:] : pending.filter { now[$0.key] == nil && !remove.contains($0.key) }
+    _ = try await queries.mutate(SettingsService.change(changes))
+    pending = pending.filter { key, value in
+      staged ? chosen[key] != value : now[key] == nil && !remove.contains(key)
+    }
   }
 }

@@ -5,11 +5,13 @@ public struct VisorError: LocalizedError, Sendable, Equatable {
   public let status: Int
   public let message: String
   public let kind: Kind
+  public let code: String?
 
-  public init(status: Int, message: String, kind: Kind = .server) {
+  public init(status: Int, message: String, kind: Kind = .server, code: String? = nil) {
     self.status = status
     self.message = message
     self.kind = kind
+    self.code = code
   }
 
   public var errorDescription: String? { message }
@@ -254,9 +256,10 @@ public final class VisorClient: Sendable {
         Log.network.info("\(method, privacy: .public) \(route, privacy: .public) 401 \(ms)ms")
       }
 
-      let message = (try? Self.decoder.decode([String: JSONValue].self, from: data))?["error"]?.string
+      let refusal = try? Self.decoder.decode([String: JSONValue].self, from: data)
 
-      throw VisorError.answered(http.statusCode, message: message, host: host)
+      throw VisorError.answered(
+        http.statusCode, message: refusal?["error"]?.string, code: refusal?["code"]?.string, host: host)
     }
 
     return (data, http)

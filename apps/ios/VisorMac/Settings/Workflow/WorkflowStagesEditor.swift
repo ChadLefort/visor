@@ -248,7 +248,7 @@ struct WorkflowStagesEditor: View {
   }
 
   private func save() async {
-    guard let draft, let saved, let snapshot = store.snapshot else { return }
+    guard let draft, let saved else { return }
 
     saving = true
     problem = nil
@@ -256,9 +256,7 @@ struct WorkflowStagesEditor: View {
     defer { saving = false }
 
     do {
-      _ = try await app.queries.mutate(
-        SettingsService.save(
-          SettingsUpdate(settings: draft.saving(into: snapshot.settings, from: saved), revision: snapshot.revision)))
+      _ = try await app.queries.mutate(SettingsService.change { draft.saving(into: $0, from: saved) })
       start(over: true)
     } catch {
       problem = error.localizedDescription

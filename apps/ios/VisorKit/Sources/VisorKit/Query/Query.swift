@@ -83,6 +83,8 @@ public struct Mutation<Result: Sendable>: Sendable {
   let send: @Sendable (VisorClient) async throws -> Result
   private(set) var edit: (@MainActor @Sendable (QueryStore) -> Void)?
   private(set) var sent: (@MainActor @Sendable (QueryStore, Result) -> Void)?
+  private(set) var show: (@MainActor @Sendable (QueryStore) -> @MainActor () -> Void)?
+  private(set) var line: QueryKey?
   private(set) var invalidates: [QueryKey] = []
 
   public init(_ send: @escaping @Sendable (VisorClient) async throws -> Result) {
@@ -101,6 +103,24 @@ public struct Mutation<Result: Sendable>: Sendable {
     var next = self
 
     next.edit = edit
+
+    return next
+  }
+
+  /// Shows the change over whatever Visor answers until it's saved, and takes only this change back if it fails.
+  public func showing<Value>(_ query: Query<Value>, _ change: @escaping @Sendable (Value) -> Value) -> Mutation {
+    var next = self
+
+    next.show = { $0[query].show(change) }
+
+    return next
+  }
+
+  /// Runs after every change asked for before it under the same key, so Visor ends on the last choice.
+  public func inTurn(_ line: QueryKey) -> Mutation {
+    var next = self
+
+    next.line = line
 
     return next
   }

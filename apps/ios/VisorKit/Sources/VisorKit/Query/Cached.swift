@@ -27,6 +27,9 @@ public final class Cached<Value: Sendable>: StoredQuery {
   public private(set) var fetching = false
   public private(set) var updated: Date?
 
+  @ObservationIgnored private(set) var answered: Value? { didSet { reshow() } }
+  @ObservationIgnored private var changes: [(id: Int, change: (Value) -> Value)] = []
+  @ObservationIgnored private var changesShown = 0
   @ObservationIgnored let query: Query<Value>
   @ObservationIgnored private weak var store: QueryStore?
   @ObservationIgnored private(set) var lastUsed: Date
@@ -50,7 +53,7 @@ public final class Cached<Value: Sendable>: StoredQuery {
   var key: QueryKey { query.key }
   var kept: Duration { query.kept }
   var watched: Bool { watchers > 0 }
-  var unused: Bool { watchers == 0 && wanting == 0 }
+  var unused: Bool { watchers == 0 && wanting == 0 && changes.isEmpty }
 
   public var stale: Bool {
     guard !invalid, let updated, let store else { return true }
@@ -155,7 +158,8 @@ public final class Cached<Value: Sendable>: StoredQuery {
 
   func clear() {
     generation += 1
-    value = nil
+    changes = []
+    answered = nil
     updated = nil
     problem = nil
     version = nil
@@ -170,17 +174,33 @@ public final class Cached<Value: Sendable>: StoredQuery {
     accept(value)
   }
 
+  func show(_ change: @escaping (Value) -> Value) -> @MainActor () -> Void {
+    changesShown += 1
+
+    let id = changesShown
+
+    changes.append((id, change))
+    reshow()
+
+    return { [weak self] in
+      self?.changes.removeAll { $0.id == id }
+      self?.reshow()
+    }
+  }
+
+  private func reshow() { value = answered.map { changes.reduce($0) { $1.change($0) } } }
+
   func touch() { lastUsed = store?.now() ?? lastUsed }
 
   func snapshot() -> @MainActor () -> Void {
-    let value = value
+    let answered = answered
     let updated = updated
 
     return { [weak self] in
       guard let self else { return }
 
       generation += 1
-      self.value = value
+      self.answered = answered
       self.updated = updated
     }
   }
@@ -188,23 +208,23 @@ public final class Cached<Value: Sendable>: StoredQuery {
   var fresh: Value? { stale ? nil : value }
 
   private func accept(_ value: Value) {
-    self.value = value
+    answered = value
     updated = store?.now()
     problem = nil
     invalid = false
   }
 
   private func restore() {
-    guard value == nil, restoring == nil, let decode = query.restore, let disk = store?.disk else { return }
+    guard answered == nil, restoring == nil, let decode = query.restore, let disk = store?.disk else { return }
 
     let started = generation
     let key = query.key
 
     restoring = Task {
-      guard let kept = await disk.read(key, decode), value == nil, generation == started else { return }
+      guard let kept = await disk.read(key, decode), answered == nil, generation == started else { return }
 
       Log.query.debug("cache hit disk key=\(key.logLabel, privacy: .public)")
-      value = kept
+      answered = kept
     }
   }
 
@@ -245,12 +265,12 @@ public final class Cached<Value: Sendable>: StoredQuery {
     Log.query.debug("fetch key=\(self.query.key.logLabel, privacy: .public)")
 
     do {
-      let last = value == nil ? nil : version
+      let last = answered == nil ? nil : version
       let answer = try await store.reading(client) { try await query.read(client, last) }
 
       guard generation == started, !Task.isCancelled, store.client === client else { return }
 
-      guard let fresh = answer.value ?? value else { return }
+      guard let fresh = answer.value ?? answered else { return }
 
       accept(fresh)
       version = answer.version

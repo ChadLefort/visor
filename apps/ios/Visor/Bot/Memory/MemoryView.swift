@@ -197,15 +197,9 @@ private struct PhoneMemoryBudgetsSection: View {
   }
 
   private func save(_ budget: MemoryBudget, _ value: Int?) async {
-    guard let snapshot = settings.value else { return }
+    let change = SettingsService.change([budget.key: value.map { .number(Double($0)) }])
 
-    var next = snapshot.settings
-
-    if let value { next[budget.key] = .number(Double(value)) } else { next.removeValue(forKey: budget.key) }
-
-    _ = await app.attempt(
-      "Couldn't save \(budget.label.lowercased())",
-      SettingsService.save(SettingsUpdate(settings: next, revision: snapshot.revision)))
+    _ = await app.attempt("Couldn't save \(budget.label.lowercased())", change)
     await overview.read(app.client)
   }
 }

@@ -15,7 +15,5 @@ struct ChatAgentTests {
 
   @Test func savingSettingsReadsItAgain() {
     #expect(SettingsService.change([:]).invalidates == [ChatAgentService.defaults.key])
-    #expect(
-      SettingsService.save(SettingsUpdate(settings: [:], revision: 1)).invalidates == [ChatAgentService.defaults.key])
   }
 }

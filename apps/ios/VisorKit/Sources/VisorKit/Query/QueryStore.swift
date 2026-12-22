@@ -14,6 +14,7 @@ public final class QueryStore {
   private var cells: [QueryKey: any StoredQuery] = [:]
   private var journal: [QueryKey: @MainActor () -> Void]?
   private var settling: [QueryKey: Data] = [:]
+  private var lines: [QueryKey: Task<Void, Never>] = [:]
 
   public init(client: VisorClient?, disk: QueryDisk?, now: @escaping @Sendable () -> Date = Date.init) {
     self.client = client
@@ -116,7 +117,7 @@ public final class QueryStore {
   }
 
   public func update<Value>(_ query: Query<Value>, _ change: (inout Value) -> Void) {
-    guard var value = self[query].value else { return }
+    guard var value = self[query].answered else { return }
 
     change(&value)
     set(query, value)
@@ -162,10 +163,15 @@ public final class QueryStore {
 
     journal = nil
 
-    defer { for key in mutation.invalidates { invalidate(key) } }
+    let unshow = mutation.show?(self)
+
+    defer {
+      unshow?()
+      for key in mutation.invalidates { invalidate(key) }
+    }
 
     do {
-      let result = try await mutation.send(client)
+      let result = try await inLine(mutation.line) { try await mutation.send(client) }
 
       mutation.sent?(self, result)
 
@@ -179,6 +185,23 @@ public final class QueryStore {
 
       throw error
     }
+  }
+
+  private func inLine<Result: Sendable>(
+    _ line: QueryKey?, _ send: @escaping @Sendable () async throws -> Result
+  ) async throws -> Result {
+    guard let line else { return try await send() }
+
+    let before = lines[line]
+    let turn = Task {
+      await before?.value
+
+      return try await send()
+    }
+
+    lines[line] = Task { _ = await turn.result }
+
+    return try await turn.value
   }
 
   public func signedIn(as user: String) async {
