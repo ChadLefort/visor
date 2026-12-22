@@ -85,11 +85,6 @@ const UserMessage = ({ message }: { message: Message }) => {
           {note}
         </text>
       ))}
-      {message.images?.length ? (
-        <text fg={hex.muted}>
-          {message.images.length === 1 ? 'An image' : `${message.images.length} images`}
-        </text>
-      ) : null}
     </box>
   );
 };

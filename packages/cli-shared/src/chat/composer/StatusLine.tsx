@@ -10,16 +10,41 @@ import type { StatusPart } from './status-parts';
 type StatusLineProps = {
   parts: readonly StatusPart[];
   width: number;
-  badge: { label: string; color: string };
+  badge?: { label: string; color: string };
   sendable: boolean;
   onSend: () => void;
+  onStop?: () => void;
 };
 
 const SEND_WIDTH = 3;
 
-export const StatusLine = ({ parts, width, badge, sendable, onSend }: StatusLineProps) => {
+type SendButtonProps = Pick<StatusLineProps, 'sendable' | 'onSend' | 'onStop'>;
+
+const SendButton = ({ sendable, onSend, onStop }: SendButtonProps) => {
   const hex = useHex();
-  const label = ` ${badge.label} `;
+
+  if (onStop) {
+    return (
+      <text fg={hex.panel} bg={hex.error} onMouseUp={press(onStop)}>
+        {` ${icons.stop} `}
+      </text>
+    );
+  }
+
+  return (
+    <text
+      fg={sendable ? hex.panel : hex.muted}
+      bg={sendable ? hex.primary : hex.focusBg}
+      onMouseUp={press(onSend)}
+    >
+      {` ${icons.send} `}
+    </text>
+  );
+};
+
+export const StatusLine = ({ parts, width, badge, ...button }: StatusLineProps) => {
+  const hex = useHex();
+  const label = badge ? ` ${badge.label} ` : '';
   const room = width - label.length - SEND_WIDTH - 2;
 
   return (
@@ -36,20 +61,16 @@ export const StatusLine = ({ parts, width, badge, sendable, onSend }: StatusLine
         ))}
       </box>
       <box flexDirection="row" gap={1} flexShrink={0}>
-        <text
-          fg={badge.color}
-          bg={mix(hex.panel, badge.color, 0.16)}
-          attributes={TextAttributes.BOLD}
-        >
-          {label}
-        </text>
-        <text
-          fg={sendable ? hex.panel : hex.muted}
-          bg={sendable ? hex.primary : hex.focusBg}
-          onMouseUp={press(onSend)}
-        >
-          {` ${icons.send} `}
-        </text>
+        {badge && (
+          <text
+            fg={badge.color}
+            bg={mix(hex.panel, badge.color, 0.16)}
+            attributes={TextAttributes.BOLD}
+          >
+            {label}
+          </text>
+        )}
+        <SendButton {...button} />
       </box>
     </box>
   );

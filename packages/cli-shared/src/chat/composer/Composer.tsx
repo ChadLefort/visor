@@ -1,19 +1,21 @@
-import type { SyntaxStyle, TextareaRenderable } from '@opentui/core';
+import type { TextareaRenderable } from '@opentui/core';
 import { press } from '@visor/cli-shared/components/press';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import type { CliColors } from '@visor/cli-shared/theme/colors';
 import type { FileMention } from '@visor/shared/code/file-mentions';
-import { useEffect, useRef, useState } from 'react';
-import type { RefObject } from 'react';
+import { useRef, useState } from 'react';
 
+import { ImageChips } from '../images/ImageChips';
+import { NO_IMAGES } from '../screen/drafts';
 import { useChat } from '../screen/store';
 import type { SuggestionSources } from '../suggestions/suggestions';
 import { SuggestMenu } from '../suggestions/SuggestMenu';
-import { cursorIndex } from './draft-edits';
+import { MessageBox } from './MessageBox';
 import type { StatusPart } from './status-parts';
 import { StatusLine } from './StatusLine';
 import { useComposerKeys } from './useComposerKeys';
 import { useDraftColors } from './useDraftColors';
+import { usePaste } from './usePaste';
 
 type ComposerProps = {
   draftKey: string;
@@ -22,139 +24,72 @@ type ComposerProps = {
   sources: SuggestionSources;
   replies?: readonly string[];
   blank?: boolean;
+  takesImages?: boolean;
   width: number;
   tall: boolean;
   onSend: (text: string, files: FileMention[]) => boolean | void;
-  onEscape: () => void;
+  onStop?: () => void;
+  onEscape?: () => void;
+  onLeave: () => void;
   onUp: () => void;
 };
 
 const NO_FILES: readonly FileMention[] = [];
 
 const ROOMY_LINES = 3;
-const MAX_LINES = 6;
 
-type MessageBoxProps = {
-  box: RefObject<TextareaRenderable | null>;
-  text: string;
-  placeholder: string;
-  focused: boolean;
-  writing: boolean;
-  shell: boolean;
-  lines: number;
-  onText: (text: string) => void;
-  onCursor: (index: number) => void;
-  syntaxStyle: SyntaxStyle;
-};
+type BoxState = { vim: boolean; writing: boolean; shell: boolean; focused: boolean };
 
-const MessageBox = ({
-  box,
-  text,
-  placeholder,
-  focused,
-  writing,
-  shell,
-  lines,
-  onText,
-  onCursor,
-  syntaxStyle,
-}: MessageBoxProps) => {
-  const hex = useHex();
-  const color = shell ? hex.purple : hex.text;
+const boxLook = (hex: CliColors, { vim, writing, shell, focused }: BoxState) => {
+  const edge = writing ? hex.primary : hex.blue;
+  const badge = (label: string, color: string) => ({ label, color: focused ? color : hex.muted });
 
-  useEffect(() => {
-    if (!box.current || box.current.plainText === text) return;
+  if (shell) return { edge: hex.purple, badge: badge('bash', hex.purple) };
 
-    box.current.setText(text);
-    box.current.gotoBufferEnd();
-  }, [box, text]);
+  if (!vim) return { edge };
 
-  useEffect(() => {
-    box.current?.gotoBufferEnd();
-  }, [box]);
-
-  const readCursor = () => {
-    const current = box.current;
-
-    if (current) onCursor(cursorIndex(current));
+  return {
+    edge,
+    badge: writing ? badge('INSERT', hex.success) : badge('NORMAL', hex.blue),
   };
-
-  return (
-    <textarea
-      ref={box}
-      focused={focused}
-      initialValue={text}
-      syntaxStyle={syntaxStyle}
-      placeholder={placeholder}
-      placeholderColor={hex.muted}
-      backgroundColor={hex.panel}
-      focusedBackgroundColor={hex.panel}
-      textColor={color}
-      focusedTextColor={color}
-      cursorColor={shell ? hex.purple : hex.primary}
-      cursorStyle={{ style: writing ? 'line' : 'block', blinking: writing }}
-      wrapMode="word"
-      minHeight={lines}
-      maxHeight={MAX_LINES}
-      keyBindings={[
-        { name: 'return', shift: true, action: 'newline' },
-        { name: 'linefeed', action: 'newline' },
-      ]}
-      onContentChange={() => {
-        onText(box.current?.plainText ?? '');
-        readCursor();
-      }}
-      onCursorChange={readCursor}
-    />
-  );
 };
 
-const boxLook = (hex: CliColors, mode: string, shell: boolean) => {
-  if (shell) return { label: 'bash', color: hex.purple, edge: hex.purple };
-
-  return mode === 'insert'
-    ? { label: 'INSERT', color: hex.success, edge: hex.primary }
-    : { label: 'NORMAL', color: hex.blue, edge: hex.blue };
-};
-
-export const Composer = ({
-  draftKey,
-  placeholder,
-  parts,
-  sources,
-  replies = [],
-  blank = false,
-  width,
-  tall,
-  onSend,
-  onEscape,
-  onUp,
-}: ComposerProps) => {
+const useBoxState = (draftKey: string, blank = false) => {
   const hex = useHex();
+  const text = useChat((state) => state.drafts[draftKey] ?? '');
+  const images = useChat((state) => state.images[draftKey]) ?? NO_IMAGES;
+  const files = useChat((state) => state.files[draftKey]) ?? NO_FILES;
+  const vim = useChat((state) => state.vim);
+  const writing = useChat((state) => state.mode === 'insert');
+  const focused = useChat((state) => state.pane === 'composer' && !state.overlay && !state.leader);
+  const shell = text.startsWith('!');
+  const shown = shell ? NO_IMAGES : images;
+  const { edge, badge } = boxLook(hex, { vim, writing, shell, focused });
+
+  return {
+    text,
+    files,
+    writing,
+    focused,
+    shell,
+    badge,
+    images: shown,
+    edge: focused ? edge : hex.border,
+    sendable: blank || text.trim() !== '' || shown.length > 0,
+  };
+};
+
+export const Composer = (props: ComposerProps) => {
+  const { draftKey, placeholder, parts, sources, blank, takesImages, width, tall, onStop } = props;
   const box = useRef<TextareaRenderable>(null);
   const [cursor, setCursor] = useState(0);
-  const text = useChat((state) => state.drafts[draftKey] ?? '');
-  const mode = useChat((state) => state.mode);
-  const focused = useChat((state) => state.pane === 'composer' && !state.overlay && !state.leader);
-  const draft = useChat((state) => state.draft);
-  const files = useChat((state) => state.files[draftKey]) ?? NO_FILES;
-  const write = useChat((state) => state.write);
-  const shell = text.startsWith('!');
-  const { label, color, edge } = boxLook(hex, mode, shell);
+  const state = useBoxState(draftKey, blank);
+  const { text, files, writing, focused, shell, images, sendable } = state;
+  const draft = useChat(({ draft: change }) => change);
+  const write = useChat(({ write: start }) => start);
+  const onPaste = usePaste({ box, draftKey, takesImages });
   const syntaxStyle = useDraftColors({ box, text, sources, files });
-
-  const { items, selected, pick, send } = useComposerKeys({
-    box,
-    draftKey,
-    text,
-    cursor,
-    sources,
-    replies,
-    blank,
-    onSend,
-    onEscape,
-    onUp,
-  });
+  const { items, selected, pick, send } = useComposerKeys({ ...props, box, text, cursor });
 
   return (
     <box flexDirection="column" flexShrink={0}>
@@ -164,30 +99,28 @@ export const Composer = ({
       <box
         flexDirection="column"
         borderStyle="rounded"
-        borderColor={focused ? edge : hex.border}
+        borderColor={state.edge}
         paddingX={1}
         gap={tall ? 1 : 0}
         onMouseUp={press(write)}
       >
+        {images.length > 0 && <ImageChips draftKey={draftKey} images={images} />}
         <MessageBox
           key={draftKey}
           box={box}
           text={text}
-          placeholder={placeholder}
-          focused={focused}
-          writing={mode === 'insert'}
-          shell={shell}
+          {...{ placeholder, focused, writing, shell, onPaste, syntaxStyle }}
           lines={tall ? ROOMY_LINES : 1}
           onText={(typed) => draft(draftKey, typed)}
           onCursor={setCursor}
-          syntaxStyle={syntaxStyle}
         />
         <StatusLine
           parts={parts}
           width={width - 4}
-          badge={{ label, color: focused ? color : hex.muted }}
-          sendable={blank || text.trim() !== ''}
+          badge={state.badge}
+          sendable={sendable}
           onSend={send}
+          onStop={sendable ? undefined : onStop}
         />
       </box>
     </box>

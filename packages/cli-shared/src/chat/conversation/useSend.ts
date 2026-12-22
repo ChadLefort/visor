@@ -9,7 +9,10 @@ import { parseCommand } from '@visor/shared/composer/slash-commands';
 import { conversationPath } from '../backend/actions';
 import type { ConversationActions } from '../backend/actions';
 import { chatCommands } from '../composer/chat-commands';
+import { useBoxCommands } from '../composer/useBoxCommands';
 import { useModelCatalog } from '../palette/useModelCatalog';
+import { outgoing } from '../screen/outgoing';
+import type { Outgoing } from '../screen/outgoing';
 import { useChat, useChatStore } from '../screen/store';
 import { useSkills } from '../suggestions/useSkills';
 import { useRun } from './useRun';
@@ -33,45 +36,40 @@ export const useSend = ({ snapshot, agent, actions, draftKey, leave }: SendOptio
   const skills = useSkills(slashing);
   const catalog = useModelCatalog(`${conversationPath(snapshot.ticket.key)}/models`, slashing).data;
 
-  const commandsWith = (attempt: (action: () => Promise<unknown>) => void) =>
+  const box = useBoxCommands(draftKey);
+
+  const commandsFor = ({ images, giveBack }: Outgoing) =>
     agent
       ? []
       : chatCommands({
           snapshot,
           actions,
           store,
-          run: attempt,
+          run: (action) => run(action, giveBack),
           say: (message) => toast(message, 'info'),
           copy: (text) => {
             copyText(renderer, text);
             toast('Copied the last reply.');
           },
           quit: leave,
+          images,
+          box,
           skills,
           models: catalog?.models ?? [],
         });
 
   const send = (text: string, files: FileMention[] = []) => {
-    const giveBack = () => {
-      const { drafts, draft, attach } = store.getState();
-
-      draft(draftKey, [text, drafts[draftKey]].filter(Boolean).join('\n\n'));
-
-      for (const file of files) attach(draftKey, file);
-    };
+    const letter = outgoing(store, draftKey, { text, files });
 
     const deliver = (action: () => Promise<unknown>) =>
       run(async () => {
         await action();
         store.getState().unstash(draftKey);
-      }, giveBack);
+      }, letter.giveBack);
 
     if (agent) return deliver(() => actions.steer(agent.id, text));
 
-    const typed = parseCommand(
-      commandsWith((action) => run(action, giveBack)),
-      text,
-    );
+    const typed = parseCommand(commandsFor(letter), text);
 
     if (typed) return typed.command.run(typed.argument);
 
@@ -79,8 +77,8 @@ export const useSend = ({ snapshot, agent, actions, draftKey, leave }: SendOptio
 
     if (command) return deliver(() => actions.shell(command, mark === '!'));
 
-    deliver(() => actions.send(text, files));
+    deliver(() => actions.send(text, files, undefined, letter.images()));
   };
 
-  return { commands: commandsWith(run), send };
+  return { commands: commandsFor(outgoing(store, draftKey, { text: '', files: [] })), send };
 };

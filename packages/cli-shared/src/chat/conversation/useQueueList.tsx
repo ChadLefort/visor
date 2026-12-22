@@ -4,6 +4,7 @@ import type { PendingMessage } from '@visor/shared/chats/transcript';
 
 import type { ConversationActions } from '../backend/actions';
 import type { DockList, DockRow } from '../dock/dock-list';
+import { imageCount } from '../images/draft-image';
 import { useRun } from './useRun';
 import { useTakeBack } from './useTakeBack';
 
@@ -15,7 +16,9 @@ const WHEN: Record<PendingMessage['mode'], string> = {
 };
 
 const wordsOf = ({ text, images }: PendingMessage) =>
-  text.replaceAll(/\s+/g, ' ').trim() || (images === 1 ? '1 image' : `${images} images`);
+  [text.replaceAll(/\s+/g, ' ').trim(), images ? imageCount(images) : '']
+    .filter(Boolean)
+    .join(' · ');
 
 export const useQueueList = (
   key: string,
@@ -35,9 +38,9 @@ export const useQueueList = (
       : undefined;
 
   const rows = pending.map((message): DockRow => {
-    const { id, images, mode } = message;
+    const { id, mode } = message;
     const sendNow = () => run(() => actions.sendNow(id));
-    const back = images ? undefined : () => takeBack(id);
+    const back = () => takeBack(id);
 
     return {
       id: `queue:${id}`,
@@ -48,13 +51,13 @@ export const useQueueList = (
       ],
       buttons: [
         { label: 'Send now', color: 'blue', run: sendNow },
-        ...(back ? [{ label: 'Take back', run: back }] : []),
+        { label: 'Take back', run: back },
       ],
       open: sendNow,
-      keys: { ...(back ? { x: back } : {}), ...(sendAll ? { a: sendAll } : {}) },
+      keys: { x: back, ...(sendAll ? { a: sendAll } : {}) },
       tips: [
         { key: 'enter', label: 'Send now' },
-        ...(back ? [{ key: 'x', label: 'Take back' }] : []),
+        { key: 'x', label: 'Take back' },
         ...(sendAll ? [{ key: 'a', label: 'Send all now', run: sendAll }] : []),
       ],
     };

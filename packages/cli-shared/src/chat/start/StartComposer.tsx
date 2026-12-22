@@ -7,6 +7,8 @@ import { parseCommand } from '@visor/shared/composer/slash-commands';
 import { Composer } from '../composer/Composer';
 import { modelParts } from '../composer/conversation-parts';
 import type { StatusPart } from '../composer/status-parts';
+import { useBoxCommands } from '../composer/useBoxCommands';
+import { imageHint } from '../images/image-hint';
 import { NEW_CHAT_DRAFT, useChat, useChatStore } from '../screen/store';
 import type { ChatState } from '../screen/store';
 import { rowMenuHint } from '../sidebar/row-menu-hint';
@@ -40,8 +42,12 @@ const startHints = (state: ChatState, hasRecent: boolean): Hint[] => {
 
   if (pane !== 'composer') {
     return [
-      { key: 'j/k', label: 'Move' },
-      { key: 'enter', label: 'Open' },
+      ...(hasRecent
+        ? [
+            { key: 'j/k', label: 'Move' },
+            { key: 'enter', label: 'Open' },
+          ]
+        : []),
       ...rowMenuHint(state),
       { key: 'space', label: 'Keys' },
       { key: 'i', label: 'Write', run: write },
@@ -50,6 +56,7 @@ const startHints = (state: ChatState, hasRecent: boolean): Hint[] => {
 
   return [
     { key: 'enter', label: 'Start' },
+    ...imageHint(state),
     ...(hasRecent
       ? [{ key: 'ctrl+k', label: 'Recent chats', run: () => focus('transcript') }]
       : []),
@@ -73,9 +80,12 @@ const useStartCommands = (chat: NewChat, leave: () => void) => {
   const slashing = useChat((state) => (state.drafts[NEW_CHAT_DRAFT] ?? '').startsWith('/'));
   const skills = useSkills(slashing);
 
+  const box = useBoxCommands(NEW_CHAT_DRAFT);
+
   return startCommands({
     store,
     chat,
+    box,
     skills,
     onThinking: (thinkingLevel) => {
       if (settings) choose({ ...settings, thinkingLevel });
@@ -131,6 +141,7 @@ export const StartComposer = ({
         placeholder={`What should change in ${place.name}?`}
         parts={[placePart(hex, place, chat), ...models]}
         sources={{ commands, mentions, folder: place.repository }}
+        takesImages
         width={width}
         tall={tall}
         onSend={(text, files) => {
@@ -140,7 +151,7 @@ export const StartComposer = ({
 
           start(text, files);
         }}
-        onEscape={() => {}}
+        onLeave={() => focus('transcript')}
         onUp={() => {
           if (hasRecent) focus('transcript');
         }}

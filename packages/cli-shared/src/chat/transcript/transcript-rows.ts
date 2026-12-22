@@ -1,6 +1,7 @@
 import type { CouncilRun } from '@visor/shared/agents/council';
 import type { TicketStage } from '@visor/shared/chats/ticket';
 import type { LiveTool, Message } from '@visor/shared/chats/transcript';
+import type { MessageImage } from '@visor/shared/images/attachments';
 import { stageContext } from '@visor/shared/transcript/conversation-messages';
 import { batchState, timelineItems } from '@visor/shared/transcript/tool-batches';
 import type { ToolCall } from '@visor/shared/transcript/tool-batches';
@@ -33,6 +34,7 @@ export type TranscriptRow = RowPlace &
     | { type: 'message'; message: Message; open: boolean }
     | { type: 'tool'; call: ToolCall; open: boolean; nested: boolean }
     | { type: 'batch'; calls: ToolCall[]; open: boolean; working: boolean }
+    | { type: 'image'; image: MessageImage; index: number; open: boolean }
     | { type: 'carry-on'; run: string; open: boolean }
     | ReportRow
   );
@@ -49,10 +51,12 @@ const speakerOf = (message: Message): Speaker => {
   return message.role === 'system' ? 'system' : 'visor';
 };
 
-type OwnRow = 'message' | 'tool' | 'batch' | 'carry-on';
+const OWN_ROWS = ['message', 'tool', 'batch', 'image', 'carry-on'] as const;
+
+type OwnRow = (typeof OWN_ROWS)[number];
 
 export const isReportRow = (row: TranscriptRow): row is Exclude<TranscriptRow, { type: OwnRow }> =>
-  row.type !== 'message' && row.type !== 'tool' && row.type !== 'batch' && row.type !== 'carry-on';
+  !OWN_ROWS.some((type) => type === row.type);
 
 const opens = (row: TranscriptRow, stages?: readonly TicketStage[]) => {
   if (row.type === 'message') {
@@ -74,6 +78,15 @@ const toolRow = (call: ToolCall, folds: Folds, place: { heading?: Speaker; neste
   return { type: 'tool', id, call, open: folds[id] ?? false, ...place } satisfies TranscriptRow;
 };
 
+const imageRows = ({ id, images = [] }: Message): TranscriptRow[] =>
+  images.map((image, index) => ({
+    type: 'image',
+    id: `image-${id}-${index}`,
+    image,
+    index,
+    open: false,
+  }));
+
 type BatchOptions = {
   key: string;
   calls: ToolCall[];
@@ -87,7 +100,9 @@ const batchRows = ({ key, calls, heading, folds, source, last }: BatchOptions): 
   const { running, partial, partialThinking } = source;
   const [only] = calls;
 
-  if (calls.length === 1 && only) return [toolRow(only, folds, { heading, nested: false })];
+  if (calls.length === 1 && only) {
+    return [toolRow(only, folds, { heading, nested: false }), ...imageRows(only.message)];
+  }
 
   const { working, stoppedOnFailure } = batchState(calls, {
     last,
@@ -100,7 +115,10 @@ const batchRows = ({ key, calls, heading, folds, source, last }: BatchOptions): 
 
   return [
     { type: 'batch', id, heading, calls, open, working },
-    ...(open ? calls.map((call) => toolRow(call, folds, { nested: true })) : []),
+    ...calls.flatMap((call) => [
+      ...(open ? [toolRow(call, folds, { nested: true })] : []),
+      ...imageRows(call.message),
+    ]),
   ];
 };
 
@@ -145,7 +163,10 @@ export const transcriptRows = (source: TranscriptSource, folds: Folds): Transcri
     const { message, liveTool } = item;
 
     if (message.role === 'tool') {
-      return [toolRow({ message, liveTool }, folds, { heading: heading('visor'), nested: false })];
+      return [
+        toolRow({ message, liveTool }, folds, { heading: heading('visor'), nested: false }),
+        ...imageRows(message),
+      ];
     }
 
     const report = councilRows(message, source, folds);
@@ -166,6 +187,7 @@ export const transcriptRows = (source: TranscriptSource, folds: Folds): Transcri
         message,
         open: folds[id] ?? false,
       },
+      ...imageRows(message),
       ...carryOnRows(message, runs),
     ];
   });

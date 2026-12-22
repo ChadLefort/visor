@@ -1,0 +1,163 @@
+import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { sharedStatePath } from '@visor/cli-shared/cli/state';
+import { FileMentionSchema } from '@visor/shared/code/file-mentions';
+import * as z from 'zod/mini';
+
+import { DraftImageSchema } from '../images/draft-image';
+import type { Drafts } from './drafts';
+import type { ChatStore } from './store';
+
+const FOLDER = 'chat-drafts';
+const FILE = /^(\d+|left)\.[\w-]+\.json$/;
+const SAVE_WAIT = 300;
+
+const texts = z.record(z.string(), z.string());
+const images = z.record(z.string(), z.array(DraftImageSchema));
+
+const DraftsSchema = z.object({
+  drafts: texts,
+  stashes: texts,
+  files: z.record(z.string(), z.array(FileMentionSchema)),
+  images,
+  stashedImages: images,
+});
+
+const filled = <Value extends { length: number }>(values: Record<string, Value>) =>
+  Object.fromEntries(Object.entries(values).filter(([, value]) => value.length));
+
+const written = ({ drafts, stashes, files, images: attached, stashedImages }: Drafts): Drafts => ({
+  drafts: filled(drafts),
+  stashes: filled(stashes),
+  files: Object.fromEntries(Object.entries(files).filter(([key]) => drafts[key] || stashes[key])),
+  images: filled(attached),
+  stashedImages: filled(stashedImages),
+});
+
+const isRunning = (pid: number) => {
+  try {
+    return process.kill(pid, 0);
+  } catch (error) {
+    return error instanceof Error && 'code' in error && error.code === 'EPERM';
+  }
+};
+
+const claim = (folder: string, name: string) => {
+  const mine = join(folder, `${process.pid}.${crypto.randomUUID()}.json`);
+
+  try {
+    renameSync(join(folder, name), mine);
+  } catch {
+    return undefined;
+  }
+
+  return mine;
+};
+
+const readDrafts = (path: string) => {
+  try {
+    return z.safeParse(DraftsSchema, JSON.parse(readFileSync(path, 'utf8'))).data;
+  } catch {
+    return undefined;
+  }
+};
+
+const leftBehind = (folder: string) =>
+  readdirSync(folder).flatMap((name) => {
+    const owner = FILE.exec(name)?.[1];
+
+    if (!owner || (owner !== 'left' && isRunning(Number(owner)))) return [];
+
+    return claim(folder, name) ?? [];
+  });
+
+const openFolder = (folder: string) => mkdirSync(folder, { recursive: true, mode: 0o700 });
+
+const draftFile = (folder: string) => {
+  const id = crypto.randomUUID();
+  const path = join(folder, `${process.pid}.${id}.json`);
+
+  return {
+    save: (state: Drafts) => {
+      const kept = written(state);
+
+      if (!Object.values(kept).some((values) => Object.keys(values).length)) {
+        rmSync(path, { force: true });
+
+        return false;
+      }
+
+      openFolder(folder);
+      writeFileSync(`${path}.new`, JSON.stringify(kept), { mode: 0o600 });
+      renameSync(`${path}.new`, path);
+
+      return true;
+    },
+    leave: () => renameSync(path, join(folder, `left.${id}.json`)),
+  };
+};
+
+const takeOver = (store: ChatStore, folder: string, file: ReturnType<typeof draftFile>) => {
+  openFolder(folder);
+
+  const found = leftBehind(folder);
+
+  for (const path of found) {
+    const kept = readDrafts(path);
+
+    if (kept) store.getState().restoreDrafts(kept);
+  }
+
+  file.save(store.getState());
+
+  for (const path of found) rmSync(path, { force: true });
+};
+
+const sameDrafts = (one: Drafts, two: Drafts) =>
+  one.drafts === two.drafts &&
+  one.stashes === two.stashes &&
+  one.files === two.files &&
+  one.images === two.images &&
+  one.stashedImages === two.stashedImages;
+
+export const keepDrafts = (store: ChatStore, onTrouble: (error: unknown) => void) => {
+  const folder = sharedStatePath(FOLDER);
+  const file = draftFile(folder);
+  let saving: ReturnType<typeof setTimeout> | undefined;
+  let troubled = false;
+
+  const attempt = (work: () => void) => {
+    try {
+      work();
+    } catch (error) {
+      if (!troubled) onTrouble(error);
+
+      troubled = true;
+    }
+  };
+
+  const save = () => {
+    saving = undefined;
+    attempt(() => file.save(store.getState()));
+  };
+
+  attempt(() => takeOver(store, folder, file));
+
+  const unfollow = store.subscribe((state, before) => {
+    if (!sameDrafts(state, before)) saving ??= setTimeout(save, SAVE_WAIT);
+  });
+
+  const leave = () => {
+    unfollow();
+    process.off('exit', leave);
+    clearTimeout(saving);
+    attempt(() => {
+      if (file.save(store.getState())) file.leave();
+    });
+  };
+
+  process.once('exit', leave);
+
+  return leave;
+};

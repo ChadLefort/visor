@@ -1,7 +1,7 @@
 import type { EditorView } from '@codemirror/view';
 import { useQuery } from '@tanstack/react-query';
 import { useFieldVim } from '@visor/editor/vim/useFieldVim';
-import { IMAGE_TYPES, MAX_IMAGES } from '@visor/shared/images/attachments';
+import { IMAGE_PROBLEMS, IMAGE_TYPES, MAX_IMAGES } from '@visor/shared/images/attachments';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
 import { IconButton, SegmentTab } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
@@ -228,7 +228,7 @@ const useImageAttach = (
     if (!files.length) return;
 
     if (room <= 0) {
-      setError(`Attach up to ${MAX_IMAGES} images.`);
+      setError(IMAGE_PROBLEMS.count);
 
       return;
     }

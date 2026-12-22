@@ -58,10 +58,12 @@ A new chat works in the folder you're in. Type `/worktree`, or click the branch 
 The window has the conversation in the middle, your chats on the left and the details panel on the right. The panels open by themselves when there's room, chats from 150 columns and details from about 100. In a smaller window they open over the conversation.
 
 - **Message box.** Markdown and `!` commands are colored as you type, and `Shift-Enter` carries on a list, checkbox or quote. `@` names a file, a linked Visor, a subagent, a model, a workflow or a council. `/skill:` runs a skill, and `/btw` asks a side question in a chat of its own.
+- **Images.** Drag an image file onto the terminal or paste its path, press `Ctrl-V` for one you copied, or type `/image` with a path. It takes the same types, sizes and number of images as the app. Click an image to open it, and take it off with its `×` or with `Backspace` at the start of the box. In the conversation, `Enter` or a click opens an image in your default viewer. `Ctrl-V` can't read a copied image on Linux, and subagents take text only.
+- **Drafts.** What you typed, attached and set aside in each chat is there when you come back to `visor chat`, until you send it. Two terminals open at once keep their own drafts.
+- **Vim keys.** They follow the app's setting, and `/vim` turns them on or off in both. With them off, `Esc` moves to the conversation and `i` brings you back to write.
 - **Tool calls.** Each one is a line. Press `Enter` or click it to see what it ran and what came back, with commands, files and output in color. `O` opens or closes all of them.
 - **Older messages.** They load as you scroll up, and `g` goes to the top of what's loaded.
-- **Waiting messages.** What you send during a reply waits above the message box. `Enter` sends one now, `x` takes it back and `a` sends them all, or use the buttons. Take back a message with images in the app.
-- **Details.** `Ctrl-D` shows or hides the panel. `H` and `L` switch between Details, Changes and History, and `Enter` on a changed file opens its diff.
+- **Waiting messages.** What you send during a reply waits above the message box. `Enter` sends one now, `x` takes it back and `a` sends them all, or use the buttons.- **Details.** `Ctrl-D` shows or hides the panel. `H` and `L` switch between Details, Changes and History, and `Enter` on a changed file opens its diff.
 - **Status line.** Click the model or thinking level to change it. Click the context or an account limit to see what fills the context and when each limit resets.
 - **Subagents.** They're listed above the message box while they work. Open one to read its conversation, steer it, or resume it once it's done.
 - **Runs.** A [split](/docs/using/orchestration/#the-split-card) is listed above the message box until you start it. `Enter` changes a part, `a` adds one, `x` removes one, and `Ctrl-Y` or the button starts them. After that the list shows how far each run is. Open one to go to its chat, or press `m` to move it to another instance and `x` to stop it. In a chat, `c` carries a run on and `b` combines finished runs into one stack.
@@ -79,16 +81,19 @@ The window has the conversation in the middle, your chats on the left and the de
 | `Enter`, `Shift-Enter`       | Send, or add a line                                    |
 | `/`, `@`, `!`                | Commands, mentions, run a shell command                |
 | `Alt-S`                      | Set the message aside, or bring it back                |
+| `Ctrl-V`                     | Attach the image you copied                            |
+| `Ctrl-Z`                     | Undo what you typed                                    |
 | `Tab`                        | Put a suggested reply in the message box               |
 | `Ctrl-C`                     | Stop the reply or command, clear the message, or leave |
 | `Ctrl-P`                     | Search chats and commands                              |
 | `Ctrl-H`, `J`, `K`, `L`      | Move between the panels                                |
 | `Ctrl-E`, `Ctrl-D`, `Ctrl-G` | Chats, details, changes                                |
-| `Esc`                        | Vim keys in the message box, `i` to write again        |
+| `Esc`                        | Leave the message box, or use its Vim keys             |
+| `i`                          | Write again                                            |
 | `Space r`, `r` in the chats  | Pin, snooze, rename, link or remove a chat             |
 | `Space`                      | Every other key, outside the message box               |
 
-Leaving doesn't stop anything. Your chats keep running in Visor, and `visor chat --continue` picks up the last one. Images and dictation need the app.
+Leaving doesn't stop anything. Your chats keep running in Visor, and `visor chat --continue` picks up the last one. Dictation needs the app.
 
 ## Commands
 
@@ -178,4 +183,4 @@ Visor calls `visor capabilities`, `visor managed provider` and `visor skill` on 
 
 ## Where it keeps its files
 
-The CLI stores its config and history in `~/.config/visor/default/`, separate from the app profile in `~/.config/visor/`.
+The CLI stores its config and history in `~/.config/visor/default/`, separate from the app profile in `~/.config/visor/`. Unsent chat drafts are in `~/.config/visor/chat-drafts/`, in files only you can read.

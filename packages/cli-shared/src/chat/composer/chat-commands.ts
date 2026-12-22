@@ -8,6 +8,7 @@ import {
 } from '@visor/shared/composer/slash-commands';
 import type { SlashCommand } from '@visor/shared/composer/slash-commands';
 import { BRANCH_NAME } from '@visor/shared/github/github';
+import type { ImageAttachment } from '@visor/shared/images/attachments';
 import type { AgentSettings, ModelOption } from '@visor/shared/models/model-options';
 import { findModel } from '@visor/shared/models/model-search';
 import { settingsForModel } from '@visor/shared/models/model-settings';
@@ -25,6 +26,8 @@ type ChatCommandOptions = {
   say: (message: string) => void;
   copy: (text: string) => void;
   quit: () => void;
+  images: () => ImageAttachment[];
+  box: readonly SlashCommand[];
   skills: readonly Skill[];
   models: readonly ModelOption[];
 };
@@ -37,7 +40,11 @@ const settingsOf = ({ model, thinkingLevel, fast }: ConversationSnapshot['agent'
     fast,
   }) satisfies AgentSettings;
 
-const workflowCommands = ({ snapshot, actions, run }: ChatCommandOptions): SlashCommand[] => {
+const sendWithImages = ({ actions, images }: ChatCommandOptions, content: string) =>
+  actions.send(content, [], undefined, images());
+
+const workflowCommands = (options: ChatCommandOptions): SlashCommand[] => {
+  const { snapshot, actions, run } = options;
   const { ticket } = snapshot;
 
   if (isChat(ticket)) {
@@ -50,7 +57,9 @@ const workflowCommands = ({ snapshot, actions, run }: ChatCommandOptions): Slash
         run: (branch) => {
           if (!BRANCH_NAME.test(branch)) return;
 
-          run(() => actions.send(fillSlashTemplate(SLASH_COMMANDS.worktree.prompt, { branch })));
+          run(() =>
+            sendWithImages(options, fillSlashTemplate(SLASH_COMMANDS.worktree.prompt, { branch })),
+          );
         },
       },
     ];
@@ -120,8 +129,22 @@ const modelCommands = ({ snapshot, actions, store, run, say, models }: ChatComma
   ];
 };
 
+const asideCommand = ({ snapshot, actions, store, run, images }: ChatCommandOptions) => ({
+  name: 'btw',
+  ...SLASH_COMMANDS.btw,
+  run: (question: string) => {
+    if (!question) return;
+
+    run(async () => {
+      const { key } = await actions.aside(question, snapshot.ticket.repository, images());
+
+      store.getState().openChat(key);
+    });
+  },
+});
+
 export const chatCommands = (options: ChatCommandOptions): SlashCommand[] => {
-  const { snapshot, actions, store, run, copy, quit, skills } = options;
+  const { snapshot, actions, store, run, copy, quit, box, skills } = options;
   const { ticket } = snapshot;
 
   const lastReply = snapshot.messages.findLast(
@@ -138,19 +161,7 @@ export const chatCommands = (options: ChatCommandOptions): SlashCommand[] => {
         if (subject) run(() => actions.todo(subject));
       },
     },
-    {
-      name: 'btw',
-      ...SLASH_COMMANDS.btw,
-      run: (question) => {
-        if (!question) return;
-
-        run(async () => {
-          const { key } = await actions.aside(question, ticket.repository);
-
-          store.getState().openChat(key);
-        });
-      },
-    },
+    asideCommand(options),
     {
       name: 'compact',
       ...SLASH_COMMANDS.compact,
@@ -172,11 +183,12 @@ export const chatCommands = (options: ChatCommandOptions): SlashCommand[] => {
       run: () => store.getState().showTab('changes'),
     },
     { name: 'resume', ...SLASH_COMMANDS.resume, run: () => store.getState().open('palette') },
+    ...box,
     { name: 'theme', description: 'Change the theme', run: () => store.getState().open('theme') },
     { name: 'keys', description: 'Show the keys', run: () => store.getState().setLeader(true) },
     { name: 'quit', description: 'Leave, and let the chat carry on', run: quit },
     ...skillCommands(skills, (name, request) =>
-      run(() => actions.send(skillCommand(name, request))),
+      run(() => sendWithImages(options, skillCommand(name, request))),
     ),
   ];
 };

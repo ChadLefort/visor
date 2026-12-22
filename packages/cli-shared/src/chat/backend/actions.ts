@@ -7,6 +7,7 @@ import { RestoredMessageSchema } from '@visor/shared/chats/conversation';
 import { TicketSchema } from '@visor/shared/chats/ticket';
 import type { FileMention } from '@visor/shared/code/file-mentions';
 import type { PinInput } from '@visor/shared/home/pins';
+import type { ImageAttachment } from '@visor/shared/images/attachments';
 import type { AgentSettings } from '@visor/shared/models/model-options';
 import type { SnoozeRequest } from '@visor/shared/notifications/snooze';
 import type { CombineRuns, SplitLine } from '@visor/shared/workflow/orchestration';
@@ -33,6 +34,9 @@ export const snoozeChat = (backend: ChatBackend, key: string, until?: Date) => {
   return backend.post('/api/conversations/snooze', body, AnySchema);
 };
 
+export const saveVim = (backend: ChatBackend, enabled: boolean) =>
+  backend.post('/api/vim', { enabled }, AnySchema);
+
 export const conversationActions = (backend: ChatBackend, key: string) => {
   const post = (action: string, body: object = {}) =>
     backend.post(`${conversationPath(key)}/${action}`, body, AnySchema);
@@ -43,10 +47,21 @@ export const conversationActions = (backend: ChatBackend, key: string) => {
   const requestId = () => crypto.randomUUID();
 
   return {
-    send: (content: string, fileMentions: FileMention[] = [], id = requestId()) =>
-      post('messages', { content, fileMentions, readMentions: true, requestId: id }),
-    aside: (content: string, folder?: string) =>
-      startChat(backend, { content, folder, mode: 'folder', sideOf: key, readMentions: true }),
+    send: (
+      content: string,
+      fileMentions: FileMention[] = [],
+      id = requestId(),
+      images: ImageAttachment[] = [],
+    ) => post('messages', { content, fileMentions, images, readMentions: true, requestId: id }),
+    aside: (content: string, folder?: string, images: ImageAttachment[] = []) =>
+      startChat(backend, {
+        content,
+        folder,
+        images,
+        mode: 'folder',
+        sideOf: key,
+        readMentions: true,
+      }),
     steer: (agent: string, content: string) =>
       post(`agents/${encodeURIComponent(agent)}/messages`, { content, requestId: requestId() }),
     shell: (command: string, shared: boolean) =>

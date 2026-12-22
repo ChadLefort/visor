@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from 'react';
 import { toneColor } from '../agents/agent-look';
 import { reportRowSpaced } from '../council/report-rows';
 import { CouncilHeading, ReportRowView } from '../council/ReportRows';
+import { ImageRow } from '../images/ImageRow';
 import { CarryOnRow, RunHeading } from '../runs/RunHeading';
 import { useChat } from '../screen/store';
 import type { ChatPane } from '../screen/store';
@@ -111,6 +112,12 @@ const RowContent = ({ row, stages, selected, onPress }: RowContentProps) => {
     return <ToolRow {...{ call, nested, stages, open, selected, onPress }} />;
   }
 
+  if (row.type === 'image') {
+    const { image, index } = row;
+
+    return <ImageRow {...{ image, index, selected, onPress }} />;
+  }
+
   if (row.type === 'carry-on') return <CarryOnRow selected={selected} onPress={onPress} />;
 
   if (isReportRow(row)) return <ReportRowView row={row} selected={selected} onPress={onPress} />;
@@ -121,7 +128,7 @@ const RowContent = ({ row, stages, selected, onPress }: RowContentProps) => {
 const spaced = (row: TranscriptRow, before?: TranscriptRow) =>
   Boolean(row.heading) ||
   row.type === 'message' ||
-  before?.type === 'message' ||
+  (before?.type === 'message' && row.type !== 'image') ||
   (isReportRow(row) && reportRowSpaced(row, before));
 
 type RowProps = RowContentProps &

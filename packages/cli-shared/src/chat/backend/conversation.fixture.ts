@@ -54,5 +54,6 @@ export const dashboardFixture = (changes: Partial<Dashboard> = {}): Dashboard =>
   doneTodos: 0,
   jira: { enabled: false, baseline: false },
   capabilities: { chrome: false },
+  vim: true,
   ...changes,
 });

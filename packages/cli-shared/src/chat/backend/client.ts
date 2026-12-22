@@ -69,6 +69,7 @@ export const createChatBackend = (signIn: SignIn) => {
   return {
     get: <T>(path: string, schema: z.core.$ZodType<T>, signal?: AbortSignal) =>
       read(path, schema, { signal, headers: IMAGE_REFS_HEADERS }),
+    bytes: async (path: string) => (await open(path)).bytes(),
     post: <T>(path: string, body: object, schema: z.core.$ZodType<T>) =>
       read(path, schema, {
         method: 'POST',

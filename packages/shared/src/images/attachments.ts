@@ -39,6 +39,26 @@ export const ImageAttachmentSchema = z.strictObject({
 
 export type ImageAttachment = z.infer<typeof ImageAttachmentSchema>;
 
+export const ATTACHED_IMAGE_SIDE = 1600;
+export const ATTACHED_IMAGE_QUALITY = 0.86;
+
+export const IMAGE_PROBLEMS = {
+  type: 'Attach a PNG, JPEG, WebP or GIF image.',
+  size: 'The image is too large to attach.',
+  count: `Attach up to ${MAX_IMAGES} images.`,
+} as const;
+
+type PickedImage = {
+  mimeType: ImageAttachment['mimeType'];
+  width: number;
+  height: number;
+  bytes: number;
+};
+
+export const attachesAsItIs = ({ mimeType, width, height, bytes }: PickedImage) =>
+  mimeType === 'image/gif' ||
+  (Math.max(width, height) <= ATTACHED_IMAGE_SIDE && bytes < MAX_IMAGE_LENGTH * 0.7);
+
 export const ImageAttachmentsSchema = z.array(ImageAttachmentSchema).check(z.maxLength(MAX_IMAGES));
 
 const ImageReferenceSchema = z.strictObject({

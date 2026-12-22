@@ -77,9 +77,16 @@ test('goes back to the message box once the last one is sent', async () => {
   await sees('Thanks');
 });
 
-test('never takes back a message whose images this window would lose', async () => {
-  const { sees, gone } = await open(waiting({ ...TESTS, images: 1 }));
+test('takes a waiting message back with its images', async () => {
+  const image = { mimeType: 'image/png', data: 'iVBORw0KGgo=' } as const;
 
-  await sees('Send now');
-  await gone('Take back');
+  const { click, enter, sees, sent } = await open(waiting({ ...TESTS, images: 1 }), {
+    '/api/tickets/chat-1/withdraw': { content: 'Run the tests', images: [image] },
+  });
+
+  await sees('Run the tests · 1 image');
+  await click('Take back');
+  await sees('Image #1');
+  await enter();
+  expect(await sent('messages')).toMatchObject({ content: 'Run the tests', images: [image] });
 });

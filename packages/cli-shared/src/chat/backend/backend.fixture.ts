@@ -106,7 +106,9 @@ export const fixtureBackend = (given: Record<string, unknown> = {}) => {
 
       if (refusal) return Response.json({ error: refusal }, { status: 409 });
 
-      return Response.json(answers[`${pathname}${search}`] ?? answers[pathname] ?? { ok: true });
+      const answer = answers[`${pathname}${search}`] ?? answers[pathname] ?? { ok: true };
+
+      return answer instanceof Blob ? new Response(answer) : Response.json(answer);
     },
   });
 

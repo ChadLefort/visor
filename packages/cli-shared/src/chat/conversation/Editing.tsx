@@ -38,6 +38,7 @@ export const Editing = ({ editor, layout }: EditingProps) => {
           return saved;
         }}
         onEscape={leave}
+        onLeave={leave}
         onUp={() => store.getState().focus('transcript')}
       />
     </>

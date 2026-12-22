@@ -40,6 +40,7 @@ type ChatValues = {
   diff?: OpenDiff;
   pane: ChatPane;
   mode: 'insert' | 'normal';
+  vim: boolean;
   tab: DetailTab;
   overlay?: Overlay;
   target?: string;
@@ -63,6 +64,7 @@ type ChatMoves = {
   focus: (pane: ChatPane) => void;
   write: () => void;
   setMode: (mode: ChatValues['mode']) => void;
+  setVim: (vim: boolean) => void;
   showTab: (tab: DetailTab) => void;
   showDetails: (shown: boolean, pane?: ChatPane) => void;
   showSidebar: (shown: boolean) => void;
@@ -89,12 +91,21 @@ const CHAT_OPENED = {
   selected: {},
 } satisfies Partial<ChatValues>;
 
+type SetChat = (change: (state: ChatState) => Partial<ChatState>) => void;
+
+const createVim = (set: SetChat): Pick<ChatState, 'vim' | 'setMode' | 'setVim'> => ({
+  vim: false,
+  setMode: (mode) => set(({ vim }) => ({ mode: vim ? mode : 'insert' })),
+  setVim: (vim) => set(({ mode }) => ({ vim, mode: vim ? mode : 'insert' })),
+});
+
 export const createChatStore = ({ key }: ChatStart) =>
   createStore<ChatState>()((set) => ({
     ...CHAT_OPENED,
     key,
-    focused: false,
     ...createDrafts(set),
+    ...createVim(set),
+    focused: false,
     openChat: (key, row) =>
       set({ ...CHAT_OPENED, key, ...(row ? { pane: 'dock', selected: { dock: row } } : {}) }),
     newChat: () => set({ ...CHAT_OPENED, key: undefined }),
@@ -128,7 +139,6 @@ export const createChatStore = ({ key }: ChatStart) =>
     openDiff: (diff) => set({ diff, agent: undefined, pane: diff ? 'transcript' : 'details' }),
     focus: (pane) => set(pane === 'composer' ? { pane, diff: undefined } : { pane }),
     write: () => set({ pane: 'composer', mode: 'insert', diff: undefined }),
-    setMode: (mode) => set({ mode }),
     showTab: (tab) => set({ tab, details: true, focused: false, pane: 'details' }),
     showDetails: (details, pane) =>
       set((state) => ({

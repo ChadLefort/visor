@@ -40,6 +40,16 @@ const offeredReplies = ({ messages, ticket }: ConversationSnapshot, draft: strin
   return offer && (!draft.trim() || offer.replies.includes(draft)) ? offer : undefined;
 };
 
+const useMoves = (agent?: StageAgentProgress, stop?: () => void) => {
+  const store = useChatStore();
+  const { closeAgent } = store.getState();
+  const onUp = () => store.getState().focus('transcript');
+
+  return agent
+    ? { onEscape: closeAgent, onLeave: closeAgent, onUp }
+    : { onStop: stop, onEscape: stop, onLeave: onUp, onUp };
+};
+
 export const Composing = ({
   snapshot,
   view,
@@ -50,7 +60,6 @@ export const Composing = ({
   stop,
   leave,
 }: ComposingProps) => {
-  const store = useChatStore();
   const { permission, ticket } = snapshot;
   const { running } = view.source;
   const draftKey = draftKeyOf({ key: ticket.key, agent: agent?.id });
@@ -65,7 +74,7 @@ export const Composing = ({
   const parts = useStatusParts({ snapshot, agent });
   const { commands, send } = useSend({ snapshot, agent, actions, draftKey, leave });
   const offer = agent || running ? undefined : offeredReplies(snapshot, draft);
-  const up = () => store.getState().focus('transcript');
+  const moves = useMoves(agent, stop);
 
   if (!agent && (permission || view.question)) {
     const { question } = view;
@@ -75,7 +84,7 @@ export const Composing = ({
         {...{ permission, question, actions }}
         drafting={draft.trim() !== ''}
         tall={layout.tall}
-        onUp={up}
+        onUp={moves.onUp}
       />
     );
   }
@@ -98,14 +107,11 @@ export const Composing = ({
           agent ? { commands } : { commands, mentions, folder: conversationDirectory(ticket) }
         }
         replies={offer?.replies}
+        takesImages={!agent}
         width={layout.columnWidth}
         tall={layout.tall}
         onSend={send}
-        onEscape={() => {
-          if (agent) store.getState().closeAgent();
-          else stop?.();
-        }}
-        onUp={up}
+        {...moves}
       />
     </>
   );

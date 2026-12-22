@@ -1,9 +1,12 @@
+import { rm } from 'node:fs/promises';
+
 import type { RGBA } from '@opentui/core';
 import { MouseButtons } from '@opentui/core/testing';
 import type { MouseButton } from '@opentui/core/testing';
 import { testRender } from '@opentui/react/test-utils';
 import { AppShell } from '@visor/cli-shared/app/AppShell';
 import { sharedViews } from '@visor/cli-shared/app/views';
+import { sharedStatePath } from '@visor/cli-shared/cli/state';
 import { AI_USAGE_DEFAULTS } from '@visor/cli-shared/features/ai-usage/config';
 import { managedClient } from '@visor/cli-shared/managed/client';
 import { queryClient } from '@visor/cli-shared/query-client';
@@ -113,10 +116,17 @@ export const openChat = async (
     await act(async () => setup.mockMouse.click(column, row, button));
   };
 
+  const leave = async () => {
+    await act(async () => setup.renderer.destroy());
+    queryClient.clear();
+    await backend.close();
+  };
+
   return {
     show,
     showDashboard: (next: Dashboard) => backend.show('/api/events', next),
     frame: drawn,
+    until,
     sees,
     seesIn: (color: string, text: string) =>
       until(() =>
@@ -153,10 +163,11 @@ export const openChat = async (
 
       await act(async () => setup.mockMouse.drag(column, row, column + text.length, row));
     },
+    paste: (text: string) => act(async () => setup.mockInput.pasteBracketedText(text)),
+    leave,
     close: async () => {
-      await act(async () => setup.renderer.destroy());
-      queryClient.clear();
-      await backend.close();
+      await leave();
+      await rm(sharedStatePath('chat-drafts'), { recursive: true, force: true });
     },
   };
 };

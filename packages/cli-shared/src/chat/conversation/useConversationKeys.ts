@@ -37,13 +37,15 @@ export const useConversationKeys = ({
   };
 
   const interrupt = () => {
-    const { diff, pane, drafts, draft, openDiff, closeAgent, editing, edit } = store.getState();
+    const { diff, pane, drafts, images, clearDraft, openDiff, closeAgent, editing, edit } =
+      store.getState();
 
-    const typed = pane === 'composer' && !asking && drafts[draftKey];
+    const written = drafts[draftKey] || images[draftKey]?.length;
+    const typed = pane === 'composer' && !asking && written;
 
     if (diff) openDiff(undefined);
     else if (editing) edit();
-    else if (typed && (agent || !stop)) draft(draftKey, '');
+    else if (typed && (agent || !stop)) clearDraft(draftKey);
     else if (agent) closeAgent();
     else if (stop) stop();
     else return false;

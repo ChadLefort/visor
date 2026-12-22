@@ -1,5 +1,6 @@
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 
+import { imageHint } from '../images/image-hint';
 import type { ChatState } from '../screen/store';
 import { rowMenuHint } from '../sidebar/row-menu-hint';
 import type { Hint } from '../window/Hints';
@@ -86,14 +87,15 @@ const composerHints = (state: ChatState, asking: boolean): Hint[] => {
 
   return [
     { key: 'enter', label: 'Send' },
+    ...imageHint(state),
     ...stashHint(state),
-    { key: 'ctrl+k', label: 'Conversation', run: talk },
+    { key: state.vim ? 'ctrl+k' : 'esc', label: 'Conversation', run: talk },
     { key: 'ctrl+d', label: 'Details' },
     { key: 'ctrl+p', label: 'Go to', run: () => state.open('palette') },
     ...(state.drafts[state.key ?? '']
       ? []
       : [{ key: '/', label: 'Commands', run: () => state.draft(state.key ?? '', '/') }]),
-    { key: 'esc', label: 'Vim keys', run: () => state.setMode('normal') },
+    ...(state.vim ? [{ key: 'esc', label: 'Vim keys', run: () => state.setMode('normal') }] : []),
   ];
 };
 

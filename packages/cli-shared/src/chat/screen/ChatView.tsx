@@ -1,10 +1,13 @@
+import { useToast } from '@visor/cli-shared/components/Toast';
+import { errorMessage } from '@visor/cli-shared/error-message';
 import { useExit } from '@visor/cli-shared/hooks/useExit';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { useLiveDashboard } from '../backend/live';
 import { PaneKeysProvider } from '../keys/keys';
 import { useChatPlace } from '../start/place';
 import { ChatScreen } from './ChatScreen';
+import { keepDrafts } from './keep-drafts';
 import { ChatStoreProvider, createChatStore } from './store';
 
 type ChatViewProps = {
@@ -20,6 +23,18 @@ export const ChatView = ({ chat, onBack }: ChatViewProps) => {
   const [store] = useState(() => createChatStore({ key: chat }));
   const { dashboard, connection } = useLiveDashboard();
   const place = useChatPlace();
+  const { toast } = useToast();
+  const vim = dashboard?.vim ?? false;
+
+  useEffect(() => store.getState().setVim(vim), [store, vim]);
+
+  useEffect(
+    () =>
+      keepDrafts(store, (error) =>
+        toast(`Your drafts can't be saved: ${errorMessage(error)}`, 'error'),
+      ),
+    [store, toast],
+  );
 
   const leave = () => {
     if (onBack) return onBack();

@@ -15,6 +15,7 @@ import type { NewChat } from './useNewChat';
 type StartCommandOptions = {
   store: ChatStore;
   chat: Pick<NewChat, 'agent' | 'worktree' | 'toggleWorktree' | 'start'>;
+  box: readonly SlashCommand[];
   skills: readonly Skill[];
   onThinking: (level: ThinkingLevel) => void;
   say: (message: string) => void;
@@ -24,6 +25,7 @@ type StartCommandOptions = {
 export const startCommands = ({
   store,
   chat: { agent, worktree, toggleWorktree, start },
+  box,
   skills,
   onThinking,
   say,
@@ -52,6 +54,7 @@ export const startCommands = ({
   return [
     ...(agent ? forAgent(agent) : []),
     { name: 'resume', ...SLASH_COMMANDS.resume, run: () => open('palette') },
+    ...box,
     { name: 'theme', description: 'Change the theme', run: () => open('theme') },
     { name: 'keys', description: 'Show the keys', run: () => setLeader(true) },
     { name: 'quit', description: 'Leave Visor', run: quit },

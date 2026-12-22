@@ -6,6 +6,7 @@ import {
   readThinkingCommand,
   skillCommands,
   SLASH_COMMANDS,
+  VIM_COMMAND,
 } from '@visor/shared/composer/slash-commands';
 import type { SlashCommand } from '@visor/shared/composer/slash-commands';
 import { BRANCH_NAME } from '@visor/shared/github/github';
@@ -175,8 +176,7 @@ const progressCommand = (): SlashCommand => ({
 });
 
 const vimCommand = (toggleVim: () => void): SlashCommand => ({
-  name: 'vim',
-  description: 'Toggle Vim keys in this box',
+  ...VIM_COMMAND,
   run: toggleVim,
 });
 

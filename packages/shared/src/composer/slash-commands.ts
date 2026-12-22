@@ -37,6 +37,8 @@ export const SLASH_COMMANDS = {
   voice: { description: "Listen on Visor's replies in this conversation" },
 } as const satisfies Record<string, { argument?: string; description: string; prompt?: string }>;
 
+export const VIM_COMMAND = { name: 'vim', description: 'Toggle Vim keys in this box' } as const;
+
 export const fillSlashTemplate = (template: string, values: Record<string, string>) =>
   template.replaceAll(/\{(\w+)\}/g, (placeholder, name: string) => values[name] ?? placeholder);
 

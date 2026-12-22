@@ -3,6 +3,7 @@ import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { TicketStage } from '@visor/shared/chats/ticket';
 import type { RefObject } from 'react';
 
+import { useOpenImage } from '../images/useOpenImage';
 import { keyName } from '../keys/key-name';
 import { usePaneKeys } from '../keys/keys';
 import { useOpenRun } from '../runs/useOpenRun';
@@ -87,6 +88,7 @@ const useActivate = (
 ) => {
   const store = useChatStore();
   const openRun = useOpenRun();
+  const openImage = useOpenImage();
 
   const fix = (message: string) => {
     const { key = '', drafts, draft, write } = store.getState();
@@ -104,6 +106,8 @@ const useActivate = (
     if (row.type === 'carry-on') return open('carry-on', row.run);
 
     if (row.type === 'fix') return fix(row.fix);
+
+    if (row.type === 'image') return openImage(row.image, row.index);
 
     if (row.type === 'message' && row.message.run) return openRun(row.message.run);
 

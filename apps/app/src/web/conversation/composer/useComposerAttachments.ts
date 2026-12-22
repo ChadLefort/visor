@@ -1,6 +1,6 @@
 import { formatSize, MAX_UPLOADS } from '@visor/shared/composer/uploads';
 import type { UploadedFile } from '@visor/shared/composer/uploads';
-import { IMAGE_TYPES, MAX_IMAGES } from '@visor/shared/images/attachments';
+import { IMAGE_PROBLEMS, IMAGE_TYPES, MAX_IMAGES } from '@visor/shared/images/attachments';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
 import { useState } from 'react';
 import type { Dispatch, DragEvent, SetStateAction } from 'react';
@@ -36,7 +36,7 @@ const useImageAttach = (images: ComposerImages | undefined, fail: (message: stri
     const room = MAX_IMAGES - images.value.length;
 
     if (room <= 0) {
-      fail(`Attach up to ${MAX_IMAGES} images.`);
+      fail(IMAGE_PROBLEMS.count);
 
       return;
     }
@@ -47,7 +47,7 @@ const useImageAttach = (images: ComposerImages | undefined, fail: (message: stri
       // Another attach may have finished during the reads, so this adds to the latest list.
       images.onChange((current) => [...current, ...read].slice(0, MAX_IMAGES));
 
-      if (files.length > room) fail(`Attach up to ${MAX_IMAGES} images.`);
+      if (files.length > room) fail(IMAGE_PROBLEMS.count);
     } catch (error) {
       fail(error instanceof Error ? error.message : 'The image could not be attached.');
     }
