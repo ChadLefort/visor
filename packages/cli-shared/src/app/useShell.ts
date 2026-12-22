@@ -1,11 +1,10 @@
 import type { KeyEvent } from '@opentui/core';
 import { useKeyboard } from '@opentui/react';
-import { useGlobalKeybinds } from '@visor/cli-shared/hooks/useGlobalKeybinds';
 import { useNavigation } from '@visor/cli-shared/hooks/useNavigation';
 import { useInputLockStore } from '@visor/cli-shared/input-lock/store';
 import { isPopupOpen } from '@visor/cli-shared/popup/page-popups';
-import { isLeaderKey, leaderTree } from '@visor/cli-shared/which-key/keybind-sequences';
-import { isWhichKeyActive } from '@visor/cli-shared/which-key/store';
+import { showGoTo } from '@visor/cli-shared/shortcuts/GoTo';
+import { useShortcuts } from '@visor/cli-shared/shortcuts/useShortcuts';
 import { useEffect, useState } from 'react';
 
 import type { AppDefinition, Section, ViewTable } from './definition';
@@ -30,7 +29,7 @@ const useSectionViews = (
 ) => {
   const [sectionId, setSectionId] = useState(() => sectionFor(sections, views, start).id);
 
-  const { currentView, viewStack, page, push, pop, reset } = useNavigation(start);
+  const { entry, depth, push, pop, reset } = useNavigation(start);
 
   const section = sections.find((item) => item.id === sectionId) ?? homeSection;
 
@@ -44,41 +43,25 @@ const useSectionViews = (
   const navigate = (view: View) => {
     const next = sectionFor(sections, views, view);
     const root = rootView(next);
+    const isRoot = view.name === root.name;
 
     setSectionId(next.id);
-    reset(root);
+    reset(isRoot ? view : root);
 
-    if (view.name !== root.name) push(view);
+    if (!isRoot) push(view);
 
     focusPane(true);
   };
 
-  const goHome = () => {
-    setSectionId(homeSection.id);
-    reset(rootView(homeSection));
-    focusPane(railless);
-  };
-
   const back = () => {
-    if (viewStack.length > 1) return pop();
+    if (depth > 1) return pop();
 
     if (railless) return exit();
 
     focusPane(false);
   };
 
-  return {
-    section,
-    currentView,
-    viewStack,
-    page,
-    push,
-    pop,
-    select,
-    navigate,
-    goHome,
-    back,
-  };
+  return { section, entry, push, pop, select, navigate, back };
 };
 
 type ShellKeysOptions = {
@@ -88,7 +71,7 @@ type ShellKeysOptions = {
   railless: boolean;
   select: (next: Section) => void;
   exit: () => void;
-  leader: (key: string) => void;
+  takeShortcut: (event: KeyEvent) => boolean;
 };
 
 const useShellKeys = ({
@@ -98,7 +81,7 @@ const useShellKeys = ({
   railless,
   select,
   exit,
-  leader,
+  takeShortcut,
 }: ShellKeysOptions) => {
   const railKey = (event: KeyEvent) => {
     const index = sections.indexOf(section);
@@ -122,40 +105,21 @@ const useShellKeys = ({
     }
   };
 
-  const takenByRail = (event: KeyEvent) => {
-    if (
-      railless ||
-      useInputLockStore.getState().locked ||
-      isWhichKeyActive() ||
-      isLeaderKey(event.name)
-    ) {
-      return false;
-    }
-
-    // A view mounted after the shell hears keys after it, so a key the shell takes stops here.
-    if (!isPaneFocused()) {
-      event.stopPropagation();
-      railKey(event);
-
-      return true;
-    }
-
-    if (leavesPane(event)) {
-      event.stopPropagation();
-      focusPane(false);
-
-      return true;
-    }
-
-    return false;
-  };
-
   useKeyboard((event) => {
     if (event.eventType !== 'press' || fullScreen || isPopupOpen()) return;
 
     if (event.ctrl && event.name === 'c') return exit();
 
-    if (!takenByRail(event)) leader(event.name);
+    if (takeShortcut(event) || railless || useInputLockStore.getState().locked) return;
+
+    // A view mounted after the shell hears keys after it, so a key the shell takes stops here.
+    if (!isPaneFocused()) {
+      event.stopPropagation();
+      railKey(event);
+    } else if (leavesPane(event)) {
+      event.stopPropagation();
+      focusPane(false);
+    }
   });
 };
 
@@ -165,21 +129,20 @@ export const useShell = ({ definition, initialView, exit }: UseShellOptions) => 
   const railless = Boolean(initialView);
   const start = initialView ?? rootView(homeSection);
   const views = useSectionViews(sections, definition.views, start, railless, exit);
-  const { section, currentView, viewStack, page, push, pop, back } = views;
+  const { section, entry, push, pop, back, navigate } = views;
   const paneFocused = useFocusStore((state) => state.pane);
-  const fullScreen = definition.views[currentView.name]?.fullScreen === true;
+  const fullScreen = definition.views[entry.view.name]?.fullScreen === true;
+
+  const { openKeys, takeKey } = useShortcuts({
+    page: entry.page,
+    sections,
+    navigate,
+    openGoTo: () => showGoTo({ sections, navigate }),
+  });
 
   useEffect(() => {
     focusPane(railless);
   }, [railless]);
-
-  const tree = leaderTree(definition.views, sections);
-
-  const leader = useGlobalKeybinds({
-    tree,
-    goHome: views.goHome,
-    navigate: views.navigate,
-  });
 
   useShellKeys({
     fullScreen,
@@ -188,21 +151,19 @@ export const useShell = ({ definition, initialView, exit }: UseShellOptions) => 
     railless,
     select: views.select,
     exit,
-    leader: leader.onKey,
+    takeShortcut: takeKey,
   });
 
   return {
     groups,
     sections,
     section,
-    currentView,
-    depth: viewStack.length,
-    page,
+    entry,
     fullScreen,
     railless,
     paneFocused,
-    whichKeyPrefix: leader.whichKeyPrefix,
-    leaderTree: tree,
+    openKeys,
+    openSection: (next: Section) => navigate(rootView(next)),
     context: { push, pop, exit, back },
   };
 };

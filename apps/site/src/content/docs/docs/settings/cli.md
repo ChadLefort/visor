@@ -42,7 +42,9 @@ Running `visor` with no arguments opens Home beside a section rail: Home, Chat, 
 - **AI usage.** Shows how much of each provider's limits you've used. See [AI usage](#ai-usage).
 - **Tools.** Frees ports, upgrades packages, installs everything again and changes the theme. See [Tools](#tools).
 - **Navigation.** `j` and `k` move on the rail, section letters jump directly, `Enter`, `l`, `Tab` or `Ctrl-L` enter the pane, and `Ctrl-H` or `Tab` return. Backing out of a section's root view returns to the rail.
-- **Shortcuts.** Press `Space` or `?` for leader keys, `q` on the rail to quit, or `Ctrl-C` anywhere.
+- **Shortcuts.** `Space` or `?` lists what this page can do and the sections, each with its key, so `Space g` opens GitHub from anywhere. `q` on the rail quits, and so does `Ctrl-C` anywhere.
+- **Go to.** `Ctrl-P` finds a section, chat, pull request or worktree by name and opens it.
+- **Mouse.** Click the rail, any row, or a key in the bottom line.
 - **Compact layout.** Terminals narrower than 80 columns or shorter than 20 rows collapse the rail into a menu. Direct subcommands like `visor usage` open standalone without the rail.
 
 The terminal UI inherits your Visor theme (including custom themes) or defaults to One Dark when Visor isn't running. Theme on the Tools page changes the theme in both the CLI and app. Icons require a Nerd Font (Nerd Fonts 3.5.1+ for provider marks).

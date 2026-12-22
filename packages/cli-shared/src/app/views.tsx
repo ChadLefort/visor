@@ -1,6 +1,4 @@
 import { Page } from '@visor/cli-shared/page/Page';
-import { providerColors } from '@visor/cli-shared/theme/colors';
-import { icons } from '@visor/cli-shared/theme/icons';
 import { AiUsage } from '@visor/cli-shared/views/ai-usage/AiUsage';
 import { GithubLogViewer } from '@visor/cli-shared/views/github/GithubLogViewer';
 import { GithubPage } from '@visor/cli-shared/views/github/GithubPage';
@@ -13,12 +11,9 @@ import { ChatMenu } from '../chat/menu/ChatMenu';
 import { Home } from '../views/home/Home';
 import type { ViewTable } from './definition';
 
-const github = { icon: icons.github, iconColor: 'secondary' } as const;
-
 export const sharedViews: ViewTable = {
   'main-menu': {
     render: (_view, context) => <Home onBack={context.back} />,
-    leader: { keys: ['h'], label: 'Home', icon: icons.back, iconColor: 'primary' },
   },
   chat: {
     render: (view, context) => (
@@ -28,15 +23,14 @@ export const sharedViews: ViewTable = {
         onBack={view.fromMenu ? context.back : undefined}
       />
     ),
+    section: 'chat',
     fullScreen: true,
   },
   'chat-menu': {
     render: (_view, context) => <ChatMenu onBack={context.back} />,
-    leader: { keys: ['c'], label: 'Chat', icon: icons.chat, iconColor: 'success' },
   },
   github: {
     render: (_view, context) => <GithubPage onBack={context.back} />,
-    leader: { keys: ['g'], label: 'GitHub', ...github },
   },
   'github-pr-detail': {
     render: (view, context) => (
@@ -61,14 +55,11 @@ export const sharedViews: ViewTable = {
     render: (view, context) => (
       <WorktreesPage at={view.at} create={view.create} onBack={context.back} />
     ),
-    leader: { keys: ['w'], label: 'Worktrees', icon: icons.worktree, iconColor: 'purple' },
   },
   'ai-usage': {
     render: (_view, context) => <AiUsage onBack={context.back} />,
-    leader: { keys: ['a'], label: 'AI Usage', icon: icons.chart, iconColor: providerColors.openai },
   },
   tools: {
     render: ({ open }, context) => <ToolsPage open={open} onBack={context.back} />,
-    leader: { keys: ['t', 'p'], label: 'Tools', icon: icons.gear, iconColor: 'info' },
   },
 };

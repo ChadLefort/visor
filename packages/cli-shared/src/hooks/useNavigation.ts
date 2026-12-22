@@ -4,19 +4,21 @@ import { useCallback, useState } from 'react';
 
 import type { View } from '../app/view';
 
-type StackEntry = {
+export type StackEntry = {
+  id: string;
   view: View;
   page: PageStore;
 };
 
-const entryOf = (view: View): StackEntry => ({ view, page: createPageStore() });
+const entryOf = (view: View): StackEntry => ({
+  id: crypto.randomUUID(),
+  view,
+  page: createPageStore(),
+});
 
-export const useNavigation = (initialView: View = { name: 'main-menu' }) => {
+export const useNavigation = (initialView: View) => {
   const [first] = useState(() => entryOf(initialView));
   const [stack, setStack] = useState([first]);
-  const currentEntry = stack.at(-1) ?? first;
-  const currentView = currentEntry.view;
-  const viewStack = stack.map((e) => e.view);
 
   const push = useCallback((view: View) => {
     setStack((prev) => [...prev, entryOf(view)]);
@@ -26,19 +28,7 @@ export const useNavigation = (initialView: View = { name: 'main-menu' }) => {
     setStack((prev) => (prev.length > 1 ? prev.slice(0, -1) : prev));
   }, []);
 
-  const reset = useCallback(
-    (view: View = initialView) => {
-      setStack([entryOf(view)]);
-    },
-    [initialView],
-  );
+  const reset = useCallback((view: View) => setStack([entryOf(view)]), []);
 
-  return {
-    currentView,
-    viewStack,
-    page: currentEntry.page,
-    push,
-    pop,
-    reset,
-  };
+  return { entry: stack.at(-1) ?? first, depth: stack.length, push, pop, reset };
 };

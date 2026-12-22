@@ -4,8 +4,6 @@ import { Picker } from '@visor/cli-shared/popup/Picker';
 import type { PickerItem } from '@visor/cli-shared/popup/Picker';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
-import { conversationWords } from '@visor/shared/chats/archive';
-import { itemNeed } from '@visor/shared/needs-you/listed-needs';
 import { shownStatus } from '@visor/shared/needs-you/needs-you-dismissals';
 import { projectEntry } from '@visor/shared/palette/palette-entries';
 import { useState } from 'react';
@@ -13,57 +11,19 @@ import { useState } from 'react';
 import { useProjects } from '../backend/live';
 import { useChatActions } from '../chat-actions/useChatActions';
 import { movedTo } from '../drafts/setup';
-import { ChatMark } from '../needs/ChatMark';
-import { markOf, NeedMark, needWords } from '../needs/need-words';
+import { NeedMark } from '../needs/need-words';
 import { useDismissals } from '../needs/useDismissals';
 import { useOpenNeed } from '../needs/useOpenNeed';
 import { useChat } from '../screen/store';
 import type { ChatGroup } from '../sidebar/chat-groups';
-import { clip } from '../window/clip';
 import { useFoundRows } from './useFoundRows';
+import { useGroupItems } from './useGroupItems';
 
-const DETAIL_SHOWN = 26;
-
-type Row = ChatGroup['rows'][number];
-
-const useGroupItems = () => {
+const useChatItems = () => {
   const openChat = useChat((state) => state.openChat);
   const openNeed = useOpenNeed();
-  const names = new Map(useProjects().map(({ path, name }) => [path, name]));
 
-  const itemOf = (group: ChatGroup, row: Row): PickerItem => {
-    const shared = {
-      id: row.id,
-      detail: clip(needWords(row), DETAIL_SHOWN),
-      group: group.label,
-      run: group.id === 'needs-you' ? () => openNeed(row) : () => openChat(row.id),
-    };
-
-    if (row.kind === 'need') {
-      const { action, title, label } = row.need;
-
-      return { ...shared, label: `${action} ${title}`, mark: markOf(row.need), also: label };
-    }
-
-    return {
-      ...shared,
-      label: row.item.summary,
-      mark: <ChatMark ticket={row.item} />,
-      also: conversationWords(row.item, (path) => names.get(path)).join(' '),
-    };
-  };
-
-  return (groups: readonly ChatGroup[]) =>
-    groups.flatMap((group) =>
-      group.rows.flatMap((row) => [
-        itemOf(group, row),
-        ...(group.runs.get(row.id) ?? []).map((run) => ({
-          ...itemOf(group, itemNeed(run)),
-          label: `└ ${run.summary}`,
-          run: () => openChat(run.key),
-        })),
-      ]),
-    );
+  return useGroupItems({ openChat, openNeed });
 };
 
 const useProjectRows = () => {
@@ -120,7 +80,7 @@ const useCommandRows = ({ groups, commands }: PaletteProps) => {
 };
 
 export const NeedsPicker = ({ groups }: GroupsProps) => {
-  const itemsOf = useGroupItems();
+  const itemsOf = useChatItems();
   const { dismissed, restore } = useDismissals();
 
   return (
@@ -145,7 +105,7 @@ export const NeedsPicker = ({ groups }: GroupsProps) => {
 
 export const Palette = ({ groups, commands }: PaletteProps) => {
   const [query, setQuery] = useState('');
-  const chats = useGroupItems()(groups);
+  const chats = useChatItems()(groups);
   const projects = useProjectRows();
   const actions = useCommandRows({ groups, commands });
   const { archived, elsewhere, searching } = useFoundRows(query);

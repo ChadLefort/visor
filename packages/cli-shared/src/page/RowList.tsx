@@ -6,11 +6,11 @@ import { STEPS } from '@visor/cli-shared/navigation/moves';
 import { moveToStop } from '@visor/cli-shared/navigation/next-stop';
 import { scrollKeys } from '@visor/cli-shared/navigation/scroll-keys';
 import { usePopupOpen } from '@visor/cli-shared/popup/page-popups';
-import { mix } from '@visor/cli-shared/theme/blend';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { scrollbar } from '@visor/cli-shared/theme/scrollbar';
+import { useHover, useSoftFill } from '@visor/cli-shared/theme/useHover';
 import type { RefObject } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 
 import { usePagePane } from './page-pane';
 import { isStop, opens, shownRows } from './rows';
@@ -18,7 +18,6 @@ import type { PageRow, ShownRow } from './rows';
 import { usePage, usePageStore, usePaneKeys } from './store';
 
 const INDENT = 3;
-const HOVERED = 0.6;
 
 const targetId = (id: string) => `page-row-${id}`;
 
@@ -26,10 +25,10 @@ type RowProps = { shown: ShownRow; lit: boolean; chosen: boolean; onPress: () =>
 
 const Row = ({ shown, lit, chosen, onPress }: RowProps) => {
   const hex = useHex();
-  const [over, setOver] = useState(false);
+  const { fill, ...hover } = useHover();
+  const soft = useSoftFill();
   const { row, depth, folds, open } = shown;
   const stop = isStop(shown);
-  const soft = over || chosen ? mix(hex.panel, hex.focusBg, HOVERED) : undefined;
 
   return (
     <box
@@ -44,10 +43,9 @@ const Row = ({ shown, lit, chosen, onPress }: RowProps) => {
         justifyContent="space-between"
         gap={2}
         paddingX={1}
-        backgroundColor={lit ? hex.focusBg : soft}
+        backgroundColor={lit ? hex.focusBg : chosen ? soft : fill}
         onMouseUp={stop ? press(onPress) : undefined}
-        onMouseOver={stop ? () => setOver(true) : undefined}
-        onMouseOut={stop ? () => setOver(false) : undefined}
+        {...(stop && hover)}
       >
         {row.start}
         {(row.end || folds) && (

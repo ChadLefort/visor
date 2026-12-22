@@ -11,17 +11,19 @@ export type PaneKeys = {
   press: (key: string) => boolean;
 };
 
+type KeysOwner = PagePane | 'page';
+
 type PageState = {
   pane: PagePane;
   listHidden: boolean;
   picks: Readonly<Record<string, string>>;
   folds: Readonly<Record<string, boolean>>;
-  keys: Readonly<Partial<Record<PagePane, PaneKeys>>>;
+  keys: Readonly<Partial<Record<KeysOwner, PaneKeys>>>;
   focus: (pane: PagePane) => void;
   toggleList: () => void;
   pick: (name: string, value: string) => void;
   fold: (id: string, open: boolean) => void;
-  listen: (pane: PagePane, keys: PaneKeys) => () => void;
+  listen: (owner: KeysOwner, keys: PaneKeys) => () => void;
 };
 
 export const createPageStore = () =>
@@ -36,13 +38,21 @@ export const createPageStore = () =>
       set(({ listHidden }) => ({ listHidden: !listHidden, pane: listHidden ? 'list' : 'item' })),
     pick: (name, value) => set(({ picks }) => ({ picks: { ...picks, [name]: value } })),
     fold: (id, open) => set(({ folds }) => ({ folds: { ...folds, [id]: open } })),
-    listen: (pane, heard) => {
-      set(({ keys }) => ({ keys: { ...keys, [pane]: heard } }));
+    listen: (owner, heard) => {
+      set(({ keys }) => ({ keys: { ...keys, [owner]: heard } }));
 
       return () =>
-        set(({ keys }) => (keys[pane] === heard ? { keys: { ...keys, [pane]: undefined } } : {}));
+        set(({ keys }) => (keys[owner] === heard ? { keys: { ...keys, [owner]: undefined } } : {}));
     },
   }));
+
+export const focusedKeys = ({ keys, pane }: PageState) => keys[pane] ?? keys.item;
+
+export const pageMoves = (state: PageState): PaneMove[] => [
+  ...(focusedKeys(state)?.here ?? []),
+  ...(state.keys.item?.acts ?? []),
+  ...(state.keys.page?.here ?? []),
+];
 
 export type PageStore = ReturnType<typeof createPageStore>;
 
@@ -60,9 +70,10 @@ export const usePageStore = () => {
 
 export const usePage = <T>(read: (state: PageState) => T) => useStore(usePageStore(), read);
 
-export const usePaneKeys = ({ here, acts, press }: PaneKeys) => {
+export const useKeysOf = (owner: KeysOwner, { here, acts, press }: PaneKeys) => {
   const { listen } = usePageStore().getState();
-  const { pane } = usePagePane();
 
-  useLayoutEffect(() => listen(pane, { here, acts, press }), [listen, pane, here, acts, press]);
+  useLayoutEffect(() => listen(owner, { here, acts, press }), [listen, owner, here, acts, press]);
 };
+
+export const usePaneKeys = (keys: PaneKeys) => useKeysOf(usePagePane().pane, keys);

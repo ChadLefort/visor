@@ -1,12 +1,11 @@
+import { useWorkItems } from '@visor/cli-shared/features/work/useWorkItems';
 import type { PickerItem } from '@visor/cli-shared/popup/Picker';
-import { providerColors, useHex } from '@visor/cli-shared/theme/colors';
-import { icons } from '@visor/cli-shared/theme/icons';
 import { API_PATHS } from '@visor/shared/api/api-paths';
 import { withQuery } from '@visor/shared/api/route-path';
 import { GithubPullSchema } from '@visor/shared/github/github';
 import { JiraIssueSchema } from '@visor/shared/jira/jira-panel';
 import type { ViewId } from '@visor/shared/navigation/views';
-import { archivedGroups, issueEntry, pullEntry } from '@visor/shared/palette/palette-entries';
+import { archivedGroups } from '@visor/shared/palette/palette-entries';
 import { SEARCH_MIN, SEARCH_WAIT } from '@visor/shared/search';
 import * as z from 'zod/mini';
 
@@ -56,7 +55,7 @@ const useFoundItems = (query: string) => {
 };
 
 export const useFoundRows = (query: string) => {
-  const hex = useHex();
+  const { issueItem, pullItem } = useWorkItems();
   const openTarget = useOpenTarget();
   const openChat = useChat((state) => state.openChat);
   const { archived, issues, pulls, searching } = useFoundItems(query);
@@ -73,20 +72,18 @@ export const useFoundRows = (query: string) => {
       })),
     ),
     elsewhere: [
-      ...issues.items.map((issue): PickerItem => ({
-        ...issueEntry(issue),
+      ...issues.items.map((issue) => ({
+        ...issueItem(issue, () => openTarget({ kind: 'jira', key: issue.key })),
         isOld: issues.isOld,
-        group: 'Jira',
-        mark: <span fg={providerColors.jira}>{icons.jira}</span>,
-        run: () => openTarget({ kind: 'jira', key: issue.key }),
       })),
-      ...pulls.items.map((pull): PickerItem => ({
-        ...pullEntry(pull),
-        isOld: pulls.isOld,
-        group: 'GitHub',
-        mark: <span fg={hex.purple}>{icons.pullRequest}</span>,
-        run: () => openTarget({ kind: 'pull', repository: pull.repository, number: pull.number }),
-      })),
+      ...pulls.items.map((pull) => {
+        const { repository, number } = pull;
+
+        return {
+          ...pullItem(pull, () => openTarget({ kind: 'pull', repository, number })),
+          isOld: pulls.isOld,
+        };
+      }),
     ],
   };
 };

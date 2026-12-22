@@ -6,7 +6,9 @@ import { ShownView } from '@visor/cli-shared/app/render-view';
 import type { View } from '@visor/cli-shared/app/view';
 import { useExit } from '@visor/cli-shared/hooks/useExit';
 import { useNavigation } from '@visor/cli-shared/hooks/useNavigation';
-import { PagePopups } from '@visor/cli-shared/popup/page-popups';
+import { isPopupOpen, PagePopups } from '@visor/cli-shared/popup/page-popups';
+import { OpenKeysProvider } from '@visor/cli-shared/shortcuts/open-keys';
+import { useShortcuts } from '@visor/cli-shared/shortcuts/useShortcuts';
 import { useHex } from '@visor/cli-shared/theme/colors';
 
 import { usePaneKeys } from '../keys/keys';
@@ -15,8 +17,6 @@ import { startAbout } from '../start/start-about';
 
 const TITLE = 2;
 
-const leaveToView = () => false;
-
 export const ViewPage = ({ view }: { view: View }) => {
   const hex = useHex();
   const store = useChatStore();
@@ -24,14 +24,21 @@ export const ViewPage = ({ view }: { view: View }) => {
   const { views } = useApp().definition;
   const { width, height } = useTerminalDimensions();
   const close = useChat((state) => state.closePage);
-  const { currentView, viewStack, page, push, pop } = useNavigation(view);
-
-  usePaneKeys('overlay', leaveToView);
+  const { entry, depth, push, pop } = useNavigation(view);
 
   const open = (next: View) => {
     if (next.name === 'chat') startAbout(store, next.about ?? {});
     else push(next);
   };
+
+  const { openKeys, takeKey } = useShortcuts({
+    page: entry.page,
+    sections: [],
+    navigate: open,
+    openGoTo: () => store.getState().open('palette'),
+  });
+
+  usePaneKeys('overlay', (event) => !isPopupOpen() && takeKey(event));
 
   return (
     <box
@@ -47,18 +54,19 @@ export const ViewPage = ({ view }: { view: View }) => {
       zIndex={30}
     >
       <PaneProvider value={{ width: width - MARGIN.x * 2, height: height - TITLE - 1 }}>
-        <ShownView
-          key={viewStack.length}
-          views={views}
-          view={currentView}
-          page={page}
-          context={{
-            push: open,
-            pop,
-            back: viewStack.length > 1 ? pop : close,
-            exit: () => void exit({ force: true }),
-          }}
-        />
+        <OpenKeysProvider value={openKeys}>
+          <ShownView
+            key={entry.id}
+            views={views}
+            entry={entry}
+            context={{
+              push: open,
+              pop,
+              back: depth > 1 ? pop : close,
+              exit: () => void exit({ force: true }),
+            }}
+          />
+        </OpenKeysProvider>
       </PaneProvider>
       <PagePopups />
     </box>

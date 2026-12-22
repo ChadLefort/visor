@@ -12,12 +12,14 @@ afterEach(() => {
   for (const cleanup of cleanups.splice(0)) act(cleanup);
 });
 
-const mount = async (initial?: View) => {
+const HOME: View = { name: 'main-menu' };
+
+const mount = async () => {
   const state: { navigation?: ReturnType<typeof useNavigation> } = {};
   const keep = (navigation: typeof state.navigation) => (state.navigation = navigation);
 
   const Probe = () => {
-    keep(useNavigation(initial));
+    keep(useNavigation(HOME));
 
     return null;
   };
@@ -36,15 +38,15 @@ const mount = async (initial?: View) => {
 test('starts at the initial view and keeps it when going back from the root', async () => {
   const current = await mount();
 
-  expect(current().currentView).toEqual({ name: 'main-menu' });
   act(() => current().pop());
-  expect(current().viewStack).toEqual([{ name: 'main-menu' }]);
+  expect(current().entry.view).toEqual(HOME);
+  expect(current().depth).toBe(1);
 });
 
 test('going back keeps what each page had picked, and opening one again starts it over', async () => {
   const current = await mount();
-  const pick = (row: string) => current().page.getState().pick('list', row);
-  const picked = () => current().page.getState().picks['list'];
+  const pick = (row: string) => current().entry.page.getState().pick('list', row);
+  const picked = () => current().entry.page.getState().picks['list'];
 
   pick('usage');
   act(() => current().push({ name: 'github' }));
@@ -53,7 +55,7 @@ test('going back keeps what each page had picked, and opening one again starts i
   expect(picked()).toBeUndefined();
 
   act(() => current().pop());
-  expect(current().currentView).toEqual({ name: 'github' });
+  expect(current().entry.view).toEqual({ name: 'github' });
   expect(picked()).toBe('pull 42');
   act(() => current().pop());
   expect(picked()).toBe('usage');
@@ -62,25 +64,15 @@ test('going back keeps what each page had picked, and opening one again starts i
   expect(picked()).toBeUndefined();
 });
 
-test('reset goes back to the view it opened with, with nothing picked', async () => {
-  const current = await mount({ name: 'worktrees' });
-
-  current().page.getState().pick('list', 'login-path');
-  act(() => current().push({ name: 'tools' }));
-  act(() => current().reset());
-  expect(current().viewStack).toEqual([{ name: 'worktrees' }]);
-  expect(current().page.getState().picks).toEqual({});
-});
-
-test('reset can replace the root view before pushing a new one', async () => {
+test('reset starts over from another view, which can hold a new one right away', async () => {
   const current = await mount();
 
+  act(() => current().push({ name: 'tools' }));
   act(() => {
-    current().reset({ name: 'section-menu', section: 'github' });
-    current().push({ name: 'github' });
+    current().reset({ name: 'github' });
+    current().push({ name: 'github-pr-detail', repo: 'example/app', prNumber: 42 });
   });
-  expect(current().viewStack).toEqual([
-    { name: 'section-menu', section: 'github' },
-    { name: 'github' },
-  ]);
+  expect(current().depth).toBe(2);
+  act(() => current().pop());
+  expect(current().entry.view).toEqual({ name: 'github' });
 });

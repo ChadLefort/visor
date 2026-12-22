@@ -1,4 +1,5 @@
 import { useViewKeyboard } from '@visor/cli-shared/hooks/useViewKeyboard';
+import { useInputLock } from '@visor/cli-shared/input-lock/store';
 import type { Dispatch, SetStateAction } from 'react';
 
 type GithubLogKeyboardOptions = {
@@ -12,6 +13,8 @@ export const useGithubLogViewerKeyboard = ({
   setSearching,
   setShowLineNumbers,
 }: GithubLogKeyboardOptions) => {
+  useInputLock(searching);
+
   useViewKeyboard((event) => {
     if (event.eventType !== 'press') return;
 

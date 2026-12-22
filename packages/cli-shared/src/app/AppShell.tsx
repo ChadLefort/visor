@@ -3,12 +3,12 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import type { View } from '@visor/cli-shared/app/view';
 import type { CliConfig } from '@visor/cli-shared/cli/config';
 import { ToastDisplay } from '@visor/cli-shared/components/Toast';
-import { WhichKey } from '@visor/cli-shared/components/WhichKey';
 import { ExitProvider } from '@visor/cli-shared/hooks/useExit';
 import type { ExitFn } from '@visor/cli-shared/hooks/useExit';
 import { useSelectionClipboard } from '@visor/cli-shared/hooks/useSelectionClipboard';
 import { PagePopups } from '@visor/cli-shared/popup/page-popups';
 import { queryClient } from '@visor/cli-shared/query-client';
+import { OpenKeysProvider } from '@visor/cli-shared/shortcuts/open-keys';
 import type { AppearanceClient } from '@visor/cli-shared/theme/appearance';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { useThemeSync } from '@visor/cli-shared/theme/useThemeSync';
@@ -73,7 +73,7 @@ const Shell = ({ definition, initialView, onExit }: ShellProps) => {
   if (shell.fullScreen) {
     return (
       <box width="100%" height="100%">
-        {renderView(definition.views, shell.currentView, shell.context)}
+        {renderView(definition.views, shell.entry.view, shell.context)}
         <PagePopups />
         <ToastDisplay />
       </box>
@@ -92,9 +92,19 @@ const Shell = ({ definition, initialView, onExit }: ShellProps) => {
             selected={shell.section.id}
             focused={!shell.paneFocused}
             iconsOnly={iconsOnly}
+            onOpen={shell.openSection}
           />
         ) : (
-          menuOpen && <SectionMenu sections={shell.sections} selected={shell.section.id} />
+          menuOpen && (
+            <SectionMenu
+              sections={shell.sections}
+              selected={shell.section.id}
+              width={contentWidth}
+              onOpen={shell.openSection}
+              openKeys={shell.openKeys}
+              exit={shell.context.exit}
+            />
+          )
         )}
         <box
           visible={!menuOpen}
@@ -107,15 +117,15 @@ const Shell = ({ definition, initialView, onExit }: ShellProps) => {
           <PaneProvider
             value={{ width: Math.max(1, contentWidth - railWidth - paneGap), height: paneHeight }}
           >
-            <ShownView
-              key={shell.depth}
-              views={definition.views}
-              view={shell.currentView}
-              context={shell.context}
-              page={shell.page}
-            />
+            <OpenKeysProvider value={shell.openKeys}>
+              <ShownView
+                key={shell.entry.id}
+                views={definition.views}
+                entry={shell.entry}
+                context={shell.context}
+              />
+            </OpenKeysProvider>
           </PaneProvider>
-          <WhichKey tree={shell.leaderTree} prefix={shell.whichKeyPrefix ?? null} />
         </box>
       </box>
       <PagePopups />

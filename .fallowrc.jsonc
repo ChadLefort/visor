@@ -148,7 +148,6 @@
     { "file": "packages/cli-shared/src/hooks/useExit.ts", "exports": ["useExit"] },
     { "file": "packages/cli-shared/src/hooks/useViewKeyboard.ts", "exports": ["useViewKeyboard"] },
     { "file": "packages/cli-shared/src/hooks/useVimScroll.ts", "exports": ["useVimScroll"] },
-    { "file": "packages/cli-shared/src/input-lock/store.ts", "exports": ["useInputLock"] },
     {
       "file": "packages/cli-shared/src/managed/client.ts",
       "exports": ["managedClient", "providerMaintenance"],
@@ -192,17 +191,6 @@
     { "file": "packages/cli-shared/src/result.ts", "exports": ["Result", "resultData"] },
     { "file": "packages/cli-shared/src/app/view.ts", "exports": ["View"] },
     { "file": "packages/cli-shared/src/json-file.ts", "exports": ["withJsonFileLock"] },
-    {
-      "file": "packages/cli-shared/src/which-key/keybind-sequences.ts",
-      "exports": [
-        "LEADER_KEY",
-        "SequenceBuffer",
-        "getCompletions",
-        "getGroupTitle",
-        "leaderTree",
-        "processKeybind",
-      ],
-    },
     { "file": "packages/cli-shared/src/managed/package-json.ts", "exports": ["readPackageJson"] },
     {
       "file": "packages/cli-shared/src/managed/ports.ts",

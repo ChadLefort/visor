@@ -16,14 +16,10 @@ export type AppViewContext = {
 
 type Look = { label: string; icon: string; iconColor: Paint };
 
-// Menus and leader keys open a view by its name, so they only offer views without required parameters.
-type Offer<Name extends ViewName, Shape> = object extends ViewParams[Name] ? Shape : never;
-
 export type ViewSpec<Name extends ViewName> = {
   render: (view: ViewOf<Name>, context: AppViewContext) => ReactNode;
   section?: string;
-  entry?: Offer<Name, Look>;
-  leader?: Offer<Name, Look & { keys: readonly string[] }>;
+  entry?: object extends ViewParams[Name] ? Look : never;
   fullScreen?: true;
 };
 

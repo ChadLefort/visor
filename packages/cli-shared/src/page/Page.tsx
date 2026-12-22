@@ -1,16 +1,16 @@
 import { useTerminalDimensions } from '@opentui/react';
 import { PaneProvider, usePane } from '@visor/cli-shared/app/pane';
 import { Hints } from '@visor/cli-shared/components/Hints';
-import type { Hint } from '@visor/cli-shared/components/Hints';
 import { useViewKeyboard } from '@visor/cli-shared/hooks/useViewKeyboard';
 import { keyName } from '@visor/cli-shared/navigation/key-name';
 import { hintsOf, pressMove } from '@visor/cli-shared/navigation/moves';
+import { useOpenKeys } from '@visor/cli-shared/shortcuts/open-keys';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import type { ReactNode } from 'react';
 
 import { PagePaneProvider } from './page-pane';
 import type { PagePane } from './page-pane';
-import { usePage, usePageStore } from './store';
+import { focusedKeys, pageMoves, useKeysOf, usePage, usePageStore } from './store';
 
 const LIST_WIDTH = 40;
 const RULE = 3;
@@ -37,41 +37,42 @@ type PageKeysOptions = { layout: PageLayout; hasList: boolean; onBack: () => voi
 
 const usePageKeys = ({ layout, hasList, onBack }: PageKeysOptions) => {
   const store = usePageStore();
+  const { focus, toggleList } = store.getState();
   const { beside, list, focused } = layout;
   const canReturn = hasList && focused === 'item' && (list || !beside);
+
+  useKeysOf('page', {
+    here: hasList && beside ? [{ key: 'ctrl+e', label: 'List', run: toggleList }] : [],
+    acts: [],
+    press: () => false,
+  });
 
   useViewKeyboard((event) => {
     if (event.eventType === 'release') return;
 
     const key = keyName(event);
-    const { keys, focus, toggleList } = store.getState();
-    const here = keys[focused];
+    const state = store.getState();
 
-    if (key === 'ctrl+e' && hasList && beside) toggleList();
-    else if (pressMove([...(here?.here ?? []), ...(keys.item?.acts ?? [])], key)) return;
-    else if (here?.press(key)) return;
-    else if (BACK.has(key) && canReturn) focus('list');
+    if (pressMove(pageMoves(state), key) || focusedKeys(state)?.press(key)) return;
+
+    if (BACK.has(key) && canReturn) focus('list');
     else if (BACK.has(key)) onBack();
     else if (FORWARD.has(key) && focused === 'list') focus('item');
   });
 };
 
-type PageHintsProps = { layout: PageLayout; hasList: boolean };
-
-const PageHints = ({ layout, hasList }: PageHintsProps) => {
+const PageHints = () => {
   const { width } = usePane();
-  const { toggleList } = usePageStore().getState();
-  const here = usePage((state) => state.keys[layout.focused]?.here);
-  const acts = usePage((state) => state.keys.item?.acts);
+  const openKeys = useOpenKeys();
+  const moves = pageMoves(usePage((state) => state));
 
-  const hints: Hint[] = [
-    ...hintsOf(here ?? []),
-    ...hintsOf(acts ?? []),
-    { key: 'space', label: 'Keys' },
-    ...(hasList && layout.beside ? [{ key: 'ctrl+e', label: 'List', run: toggleList }] : []),
-  ];
-
-  return <Hints hints={hints} width={width} />;
+  return (
+    <Hints
+      hints={hintsOf(moves)}
+      always={{ key: 'space', label: 'Keys', run: openKeys }}
+      width={width}
+    />
+  );
 };
 
 type PageProps = { onBack: () => void; list?: ReactNode; children?: ReactNode };
@@ -114,7 +115,7 @@ export const Page = ({ onBack, list, children }: PageProps) => {
           </box>
         )}
       </box>
-      <PageHints layout={layout} hasList={hasList} />
+      <PageHints />
     </box>
   );
 };
