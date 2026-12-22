@@ -36,10 +36,28 @@ struct DictationRules: Decodable, Sendable {
   let bars: Int
   let levelFloor: Float
   let turn: TurnRules
+  let reveal: DictatedReveal
 
   struct TurnRules: Decodable, Sendable {
     let pauseSeconds: Double
     let maxSeconds: Double
+  }
+}
+
+public struct DictatedReveal: Decodable, Sendable {
+  let ms: Double
+  let stagger: Double
+
+  public static var shared: DictatedReveal { Contract.shared.dictation.reveal }
+
+  public var seconds: Double { ms / 1000 }
+
+  public func shown(_ index: Int, of words: Int, at progress: Double) -> Double {
+    guard words > 1 else { return min(1, max(0, progress)) }
+
+    let start = Double(index) / Double(words - 1) * stagger
+
+    return min(1, max(0, (progress - start) / (1 - stagger)))
   }
 }
 

@@ -6873,6 +6873,10 @@
     "turn": {
       "pauseSeconds": 1.3,
       "maxSeconds": 25
+    },
+    "reveal": {
+      "ms": 350,
+      "stagger": 0.4
     }
   },
   "speechWords": {

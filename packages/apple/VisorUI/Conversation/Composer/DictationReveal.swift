@@ -1,4 +1,5 @@
 import SwiftUI
+import VisorKit
 
 struct DictationReveal: View {
   @Environment(\.accessibilityReduceMotion) private var still
@@ -32,7 +33,7 @@ struct DictationReveal: View {
         }
       }
       .onAppear {
-        withAnimation(Motion.unfold(still: still)) {
+        withAnimation(still ? Motion.crossfade : .spring(duration: DictatedReveal.shared.seconds, bounce: 0)) {
           progress = 1
         } completion: {
           done()
@@ -91,7 +92,7 @@ private struct WordReveal: TextRenderer {
         continue
       }
 
-      let shown = shown(word.index)
+      let shown = DictatedReveal.shared.shown(word.index, of: still ? 1 : words, at: progress)
       var copy = context
 
       copy.opacity = shown
@@ -100,13 +101,5 @@ private struct WordReveal: TextRenderer {
 
       copy.draw(run)
     }
-  }
-
-  private func shown(_ index: Int) -> Double {
-    guard !still, words > 1 else { return min(1, max(0, progress)) }
-
-    let start = Double(index) / Double(words - 1) * 0.4
-
-    return min(1, max(0, (progress - start) / 0.6))
   }
 }
