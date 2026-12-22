@@ -1,7 +1,8 @@
 import { expect, it } from 'bun:test';
 
-import { macMetrics } from './mac-metrics';
-import { ResultSchema } from './metrics';
+import { ResultSchema } from '../metrics';
+import { macMetrics } from './metrics';
+import { formatTargets } from './targets';
 
 const REFRESH = 1000 / 144;
 const display = { nominalHz: 144, refreshMs: REFRESH, width: 2560, height: 1410 };
@@ -26,65 +27,33 @@ const sample = (frames = steady, stalls: number[] = [], walls: number[] = [40]) 
   walls,
 });
 
-const STEPS = {
-  frames: [
-    'open conversation',
-    'back to chat',
-    'vim line keys',
-    'vim page keys',
-    'drawer toggle',
-    'history drawer toggle',
-    'open commit',
-    'chat sidebar toggle',
-    'chat window resize',
-    'scroll long chat',
-    'scroll long chat slow',
-    'scroll heavy chat',
-    'scroll heavy chat slow',
-    'drawer drag',
-    'streaming',
-    'typing',
-  ],
-  shaped: ['handoff', 'design'].flatMap((name) => [
-    `open ${name} ticket chat`,
-    `scroll ${name} ticket chat`,
-    `scroll ${name} ticket chat slow`,
-    `streaming ${name} ticket chat`,
-  ]),
-  places: [
-    ...['work', 'chats', 'todos', 'calendar', 'code', 'jira', 'github', 'servers', 'usage'].map(
-      (place) => `rail ${place}`,
-    ),
-    'home sidebar toggle',
-    'jira window resize',
-    'palette open',
-    'palette switch',
-    'palette typing',
-    'sidebar toggle',
-    'sidebar toggle interrupted',
-    'tab switch',
-  ],
-  panes: ['pane divider drag', 'maximize restore', 'pane drag to dock', 'pane focus'],
-  code: ['code open file', 'code tab switch', 'code find file'],
-  busy: [
-    'busy scroll heavy chat',
-    'busy typing',
-    'busy divider drag',
-    'busy maximize restore',
-    'busy tab switch',
-    'busy drag to dock',
-  ],
-};
+const step = (samples = [sample(), sample(), sample()], limits: object = {}) => ({
+  settles: false,
+  answers: false,
+  ...limits,
+  samples,
+});
 
-const LISTS = [
-  ...['archived chats', 'todos', 'jira', 'github'].map((place) => `scroll ${place} list`),
-  'scroll jira ticket',
-];
+type Suites = Record<
+  string,
+  ReturnType<typeof report> & {
+    steps: Record<string, ReturnType<typeof step>>;
+    failures: Record<string, string>;
+  }
+>;
 
-const suite = (names: string[]) => ({
-  ...report(),
-  steps: Object.fromEntries(names.map((name) => [name, [sample(), sample(), sample()]])),
-  failures: {},
+const suites = (): Suites => ({
+  frames: {
+    ...report(),
+    steps: {
+      'open conversation': step(undefined, { settles: true, timeBudget: 1300 }),
+      'scroll heavy chat': step(undefined, { hitchBudget: 350 }),
+      'drawer drag': step(),
+      typing: step([sample(steady, [], [REFRESH])], { answers: true, timeBudget: 150 }),
+    },
+    failures: {},
+  },
+  code: { ...report(), steps: { 'code open file': step() }, failures: {} },
 });
 
 const output = () => ({
@@ -126,18 +95,25 @@ const output = () => ({
     },
   ],
   busyLaunches: [{ ...report(), busy: { layoutMs: 4000, cpuMs: 300, footprint: 500 * 1024 ** 2 } }],
-  suites: Object.fromEntries(Object.entries(STEPS).map(([name, steps]) => [name, suite(steps)])),
+  suites: suites(),
 });
 
-const lists = { suites: { lists: suite(LISTS) } };
+const lists = {
+  suites: { lists: { ...report(), steps: { 'scroll jira list': step() }, failures: {} } },
+};
+
+const metric = (measurements: unknown, name: string) =>
+  macMetrics(measurements, lists).metrics.find((each) => each.name === `mac: ${name}`);
 
 it('counts the refreshes a slow frame dropped, the time it ran over as a hitch, and each stall', () => {
   const second = Array.from({ length: 141 }, () => REFRESH);
   const measured = output();
 
-  measured.suites.frames.steps['drawer drag'] = [sample([...second, REFRESH * 3], [30, 45])];
-  measured.suites.frames.steps['scroll heavy chat'] = [sample([REFRESH * 1.4, REFRESH * 0.6])];
-  measured.suites.frames.steps.streaming = [sample([10, 10, 10, 10, 30])];
+  const { steps } = measured.suites.frames;
+
+  steps['drawer drag'] = step([sample([...second, REFRESH * 3], [30, 45])]);
+  steps['scroll heavy chat'] = step([sample([REFRESH * 1.4, REFRESH * 0.6])]);
+  steps.streaming = step([sample([10, 10, 10, 10, 30])]);
 
   const values = Object.fromEntries(
     macMetrics(measured, lists).metrics.map(({ name, value }) => [name, value]),
@@ -170,30 +146,57 @@ it("keeps each reading's median, with the app's size and where it ran", () => {
     'mac: visit jira data': 80,
     'mac: revisit jira api requests': 1,
     'mac: open conversation time': 40,
-    'mac: scroll long chat dropped frames': 0,
+    'mac: scroll heavy chat dropped frames': 0,
     'mac: scroll jira list frame p50': REFRESH,
     'mac: app size': 71_234_567,
   });
-  expect(metrics.find(({ name }) => name === 'mac: typing worst frame')?.informational).toBe(true);
-  expect(
-    metrics.find(({ name }) => name === 'mac: typing hitch ratio')?.informational,
-  ).toBeUndefined();
   expect(() =>
     ResultSchema.shape.metrics.parse(metrics.map((metric) => ({ ...metric }))),
   ).not.toThrow();
 });
 
-it('refuses a run with a failed or missing step, or a launch at another window size', () => {
+it("holds each reading to what the app says of its step, and gates only a step that doesn't settle", () => {
+  expect(metric(output(), 'typing time')).toMatchObject({ budget: 150, target: REFRESH });
+  expect(metric(output(), 'typing time')?.informational).toBeUndefined();
+  expect(metric(output(), 'typing worst frame')?.informational).toBe(true);
+  expect(metric(output(), 'scroll heavy chat hitch ratio')).toMatchObject({
+    budget: 350,
+    target: 0,
+  });
+  expect(metric(output(), 'open conversation time')).toMatchObject({
+    budget: 1300,
+    informational: true,
+  });
+  expect(metric(output(), 'open conversation time')?.target).toBeUndefined();
+});
+
+it('says a step within its budget still misses the refresh, though its median sample held it', () => {
+  const measured = output();
+  const { steps } = measured.suites.frames;
+
+  steps['drawer drag'] = step([sample(), sample(), sample([...steady, REFRESH * 4])]);
+  steps.typing = step([sample(steady, [], [REFRESH * 3])], { answers: true, timeBudget: 150 });
+
+  const report = formatTargets(macMetrics(measured, lists).metrics);
+  const row = (name: string) => report.split('\n').find((line) => line.startsWith(`${name} `));
+
+  expect(report).toStartWith('4 of 6 steps hold');
+  expect(row('drawer drag')).toEndWith('DROPS FRAMES');
+  expect(row('typing')).toEndWith('LATE ANSWER');
+  expect(row('scroll heavy chat')).toEndWith('-');
+});
+
+it('refuses a run with a failed step or an empty suite, or a launch at another window size', () => {
   const failed = output();
-  const missing = output();
+  const empty = output();
 
   failed.suites.code.failures = { 'code open file': "Code didn't open README.md." };
-  delete missing.suites.places.steps['palette typing'];
+  empty.suites.code.steps = {};
 
   expect(() => macMetrics(failed, lists)).toThrow(
     "code: code open file: Code didn't open README.md.",
   );
-  expect(() => macMetrics(missing, lists)).toThrow('measured no palette typing');
+  expect(() => macMetrics(empty, lists)).toThrow('no steps in code');
   expect(() =>
     macMetrics(
       {

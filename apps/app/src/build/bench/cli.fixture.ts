@@ -10,11 +10,27 @@ const options: {
   invalid?: boolean;
   busy?: boolean;
   changed?: boolean;
+  heats?: boolean;
 } = JSON.parse(process.env.BENCH_FIXTURE!);
 
 const os = await import('node:os');
 
 await mock.module('node:os', () => ({ ...os, loadavg: () => [options.busy ? 100_000 : 0, 0, 0] }));
+
+const machineState = await import('./conditions/machine-state');
+let measuring = false;
+
+await mock.module('./conditions/machine-state', () => ({
+  ...machineState,
+  readMachineState: () => ({
+    peakLoad: 1,
+    lowPower: false,
+    thermalPressure: options.heats && measuring ? 1 : 0,
+    freeMemoryPercent: 60,
+    swapBytes: 0,
+  }),
+}));
+Bun.sleep = async () => {};
 await mock.module('./build', () => ({
   root: options.root,
   buildApp: async () => {
@@ -53,11 +69,18 @@ await mock.module('./ios', () => ({
     metrics: [measured('ios timing', 'ios: cold launch', 400)],
   }),
 }));
-await mock.module('./mac', () => ({ buildMac: async () => {}, runMac: async () => ({}) }));
+await mock.module('./mac/run', () => ({
+  buildMac: async () => {},
+  runMac: async () => {
+    measuring = true;
 
-const macMetrics = await import('./mac-metrics');
+    return {};
+  },
+}));
 
-await mock.module('./mac-metrics', () => ({
+const macMetrics = await import('./mac/metrics');
+
+await mock.module('./mac/metrics', () => ({
   ...macMetrics,
   macMetrics: () => ({
     destination: { os: 'macOS 27.2', name: 'a 2560x1410 window at 144.0 Hz' },
@@ -66,6 +89,12 @@ await mock.module('./mac-metrics', () => ({
 }));
 await mock.module('./remote', () => ({
   measureOnHost: async (_remote: unknown, _sha: string, result: Result) => {
+    result.machine.state = machineState.parseMachineState(
+      'lowpowermode 0',
+      'com.apple.system.thermalpressurelevel 0',
+      '60\nused = 0.00M',
+      1,
+    );
     result.metrics.push(measured('ios timing', 'ios: cold launch', 500));
   },
 }));

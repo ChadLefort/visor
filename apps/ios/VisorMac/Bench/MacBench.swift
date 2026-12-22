@@ -47,7 +47,7 @@
       let script = BenchScript(window: window, frames: frames)
 
       switch scenario {
-      case "launch": break
+      case "launch": report["suites"] = BenchSuites.all
       case "busy-launch": report["busy"] = try await busyLaunch(script)
       case "idle": report["idle"] = try await idle(window, script)
       case "browse": report["browse"] = try await browse(script)
@@ -106,7 +106,7 @@
 
       for step in steps {
         do {
-          measured[step.name] = try await repeating(step, script)
+          measured[step.name] = step.limits.report(try await repeating(step, script))
         } catch {
           failures[step.name] = error.localizedDescription
         }

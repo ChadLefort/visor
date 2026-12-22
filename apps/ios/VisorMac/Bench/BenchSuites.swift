@@ -2,17 +2,44 @@
   import Foundation
   import VisorKit
 
-  /// A step the bench repeats, under the name its readings take in `apps/app/src/build/bench/mac-metrics.ts`:
-  /// `prepare` sets the window up, and `run` measures.
+  // oxlint-disable-next-line visor/comments -- the budgets come from readings on mac-m1
+  /// What a step's readings are held to. `hitch` is the most hitch time it may take per second, whatever the
+  /// display's refresh, and `time` the most milliseconds to the frame that shows what it did: 1.5 times mac-m1's
+  /// slowest iteration, rounded up to 50, at least 200 ms/s of hitch and 150 ms of time. A step that can hitch nearly
+  /// every frame has no budget. A step that `settles` acts once and waits, so one stall more or less moves all its
+  /// readings and only its budgets gate. One that `answers` should show its result on the next frame.
+  struct BenchLimits {
+    var hitch: Double?
+    var time: Double?
+    var settles = false
+    var answers = false
+
+    static func settling(hitch: Double? = nil, time: Double? = nil) -> BenchLimits {
+      BenchLimits(hitch: hitch, time: time, settles: true)
+    }
+
+    func report(_ samples: [[String: Any]]) -> [String: Any] {
+      var report: [String: Any] = ["settles": settles, "answers": answers, "samples": samples]
+
+      report["hitchBudget"] = hitch
+      report["timeBudget"] = time
+
+      return report
+    }
+  }
+
   struct BenchStep {
     let name: String
-    var prepare: () async throws -> Void = {}
+    let limits: BenchLimits
+    let prepare: () async throws -> Void
     let run: () async throws -> BenchSample
 
     init(
-      _ name: String, prepare: @escaping () async throws -> Void = {}, _ run: @escaping () async throws -> BenchSample
+      _ name: String, _ limits: BenchLimits = BenchLimits(), prepare: @escaping () async throws -> Void = {},
+      _ run: @escaping () async throws -> BenchSample
     ) {
       self.name = name
+      self.limits = limits
       self.prepare = prepare
       self.run = run
     }
@@ -23,7 +50,13 @@
   enum BenchSuites {
     static let all = ["frames", "shaped", "places", "lists", "panes", "code", "busy"]
 
-    private static let rail: [Place] = [.work, .chats, .todos, .calendar, .code, .jira, .github, .servers, .usage]
+    private static let rail: [(Place, BenchLimits)] = [
+      (.work, .settling(hitch: 250, time: 350)), (.chats, .settling(hitch: 200, time: 350)),
+      (.todos, .settling(hitch: 200, time: 350)), (.calendar, .settling(hitch: 200, time: 400)),
+      (.code, .settling(hitch: 200, time: 450)), (.jira, .settling(hitch: 350, time: 300)),
+      (.github, .settling(hitch: 350, time: 350)), (.servers, .settling(hitch: 400, time: 400)),
+      (.usage, .settling(hitch: 200, time: 250)),
+    ]
 
     static func steps(
       _ suite: String, _ script: BenchScript, long: String, heavy: String, stream: String?
@@ -43,9 +76,9 @@
     }
 
     private static func chat(_ script: BenchScript, long: String, heavy: String) -> [BenchStep] {
-      let scrolls = [("long", long), ("heavy", heavy)].flatMap { name, title in
-        [("", BenchScript.fast), (" slow", BenchScript.slow)].map { pace, speed in
-          BenchStep("scroll \(name) chat\(pace)", prepare: opening(script, title)) {
+      let scrolls = [("long", long, 550.0), ("heavy", heavy, 350)].flatMap { name, title, hitch in
+        [("", BenchScript.fast, hitch), (" slow", BenchScript.slow, 200)].map { pace, speed, hitch in
+          BenchStep("scroll \(name) chat\(pace)", .init(hitch: hitch), prepare: opening(script, title)) {
             try await script.scrollTranscript(for: 3, speed: speed)
           }
         }
@@ -53,33 +86,49 @@
       let inHeavy = opening(script, heavy)
 
       return [
-        BenchStep("open conversation") { try await script.openTimed(heavy) },
-        BenchStep("back to chat") { try await script.backToChat(heavy) },
+        BenchStep("open conversation", .settling(time: 1300)) { try await script.openTimed(heavy) },
+        BenchStep("back to chat", .settling(time: 1300)) { try await script.backToChat(heavy) },
       ] + scrolls + [
-        BenchStep("vim line keys", prepare: inHeavy) { try await script.holdLineKeys() },
-        BenchStep("vim page keys", prepare: inHeavy) { try await script.holdPageKeys() },
-        BenchStep("drawer toggle", prepare: inHeavy) { try await script.toggleDrawer(on: .details) },
-        BenchStep("history drawer toggle", prepare: inHeavy) { try await script.toggleDrawer(on: .history) },
-        BenchStep("open commit") { try await script.openCommit() },
+        BenchStep("vim line keys", .init(hitch: 200), prepare: inHeavy) { try await script.holdLineKeys() },
+        BenchStep("vim page keys", .init(hitch: 200), prepare: inHeavy) { try await script.holdPageKeys() },
+        BenchStep("drawer toggle", .settling(hitch: 700, time: 150), prepare: inHeavy) {
+          try await script.toggleDrawer(on: .details)
+        },
+        BenchStep("history drawer toggle", .settling(hitch: 750, time: 150), prepare: inHeavy) {
+          try await script.toggleDrawer(on: .history)
+        },
+        BenchStep("open commit", .settling()) { try await script.openCommit() },
         BenchStep("drawer drag", prepare: opening(script, long)) { try await script.dragDrawer() },
-        BenchStep("chat sidebar toggle", prepare: inHeavy) { try await script.toggleSidebar() },
+        BenchStep("chat sidebar toggle", .settling(hitch: 600, time: 200), prepare: inHeavy) {
+          try await script.toggleSidebar()
+        },
         BenchStep("chat window resize", prepare: inHeavy) { await script.resize() },
-        BenchStep("streaming") { try await script.stream(into: try await script.opened(long)) },
-        BenchStep("typing") { try await script.type(into: try await script.opened(long)) },
+        BenchStep("streaming", .init(hitch: 450)) { try await script.stream(into: try await script.opened(long)) },
+        BenchStep("typing", .init(hitch: 850, time: 150, answers: true)) {
+          try await script.type(into: try await script.opened(long))
+        },
       ]
     }
 
     private static func places(_ script: BenchScript) -> [BenchStep] {
-      rail.map { place in BenchStep("rail \(place.rawValue)") { try await script.rail(to: place) } } + [
-        BenchStep("palette open") { try await script.openPalette() },
-        BenchStep("palette switch") { try await script.switchFromPalette(to: .todos) },
-        BenchStep("palette typing") { try await script.typeInPalette() },
-        BenchStep("sidebar toggle", prepare: showing(script, Place.chats.path)) { try await script.toggleSidebar() },
-        BenchStep("sidebar toggle interrupted", prepare: showing(script, Place.calendar.path)) {
+      rail.map { place, limits in
+        BenchStep("rail \(place.rawValue)", limits) { try await script.rail(to: place) }
+      } + [
+        BenchStep("palette open", .settling(hitch: 800, time: 250)) { try await script.openPalette() },
+        BenchStep("palette switch", .settling(hitch: 550, time: 350)) {
+          try await script.switchFromPalette(to: .todos)
+        },
+        BenchStep("palette typing", .init(hitch: 900, time: 150, answers: true)) { try await script.typeInPalette() },
+        BenchStep("sidebar toggle", .settling(hitch: 350, time: 200), prepare: showing(script, Place.chats.path)) {
+          try await script.toggleSidebar()
+        },
+        BenchStep("sidebar toggle interrupted", .settling(), prepare: showing(script, Place.calendar.path)) {
           try await script.toggleSidebarInterrupted()
         },
-        BenchStep("home sidebar toggle", prepare: showing(script, [])) { try await script.toggleSidebar() },
-        BenchStep("tab switch") { try await script.switchTabs() },
+        BenchStep("home sidebar toggle", .settling(hitch: 300, time: 200), prepare: showing(script, [])) {
+          try await script.toggleSidebar()
+        },
+        BenchStep("tab switch", .settling(hitch: 400, time: 200)) { try await script.switchTabs() },
         BenchStep("jira window resize", prepare: showing(script, Place.jira.path)) {
           await script.resize()
         },
@@ -113,12 +162,25 @@
 
     private static func panes(_ script: BenchScript) -> [BenchStep] {
       [
-        BenchStep("pane divider drag") { try await script.paneMotion("divider-row") },
-        BenchStep("maximize restore") { try await script.paneMotion("maximize-restore") },
-        BenchStep("pane drag to dock") { try await script.paneMotion("header-drag") },
-        BenchStep("pane focus") { try await script.focusPanes() },
+        BenchStep("pane divider drag", .init(hitch: 200)) { try await script.paneMotion("divider-row") },
+        BenchStep("maximize restore", .settling(hitch: 200)) { try await script.paneMotion("maximize-restore") },
+        BenchStep("pane drag to dock", .init(hitch: 200)) { try await script.paneMotion("header-drag") },
+        BenchStep("pane focus", .settling(hitch: 200, time: 200)) { try await script.focusPanes() },
       ]
     }
+
+    private struct ShapedLimits {
+      var open = BenchLimits.settling()
+      var scroll = BenchLimits()
+      var streaming = BenchLimits()
+    }
+
+    private static let shapedLimits = [
+      "handoff ticket chat": ShapedLimits(
+        open: .settling(hitch: 850, time: 1150), scroll: .init(hitch: 200), streaming: .init(hitch: 350)),
+      "design ticket chat": ShapedLimits(
+        open: .settling(time: 1150), scroll: .init(hitch: 500), streaming: .init(hitch: 400)),
+    ]
 
     // oxlint-disable-next-line visor/comments -- -VisorBenchShaped is name|title pairs, joined with |
     /// The shaped chats `-VisorBenchShaped` names as `name|title` pairs, each opened, scrolled fast and slow, and
@@ -129,16 +191,19 @@
 
       return stride(from: 0, to: parts.count - 1, by: 2).flatMap { at -> [BenchStep] in
         let (name, title) = (parts[at], parts[at + 1])
+        let limits = shapedLimits[name] ?? ShapedLimits()
 
         return [
-          BenchStep("open \(name)") { try await script.openTimed(title) },
-          BenchStep("scroll \(name)", prepare: opening(script, title)) {
+          BenchStep("open \(name)", limits.open) { try await script.openTimed(title) },
+          BenchStep("scroll \(name)", limits.scroll, prepare: opening(script, title)) {
             try await script.scrollTranscript(for: 3, speed: BenchScript.fast)
           },
-          BenchStep("scroll \(name) slow", prepare: opening(script, title)) {
+          BenchStep("scroll \(name) slow", .init(hitch: 200), prepare: opening(script, title)) {
             try await script.scrollTranscript(for: 3, speed: BenchScript.slow)
           },
-          BenchStep("streaming \(name)") { try await script.stream(into: try await script.opened(title)) },
+          BenchStep("streaming \(name)", limits.streaming) {
+            try await script.stream(into: try await script.opened(title))
+          },
         ]
       }
     }
@@ -164,17 +229,17 @@
 
       return [
         BenchStep(
-          "busy scroll heavy chat",
+          "busy scroll heavy chat", .init(),
           live {
             let list = try script.busyTranscript()
 
             return await script.scroll(list, for: 3, speed: -BenchScript.fast)
           }),
-        BenchStep("busy typing", live { try await script.typeInBusyComposer() }),
-        BenchStep("busy divider drag", live { try await script.paneMotion("divider-row") }),
-        BenchStep("busy maximize restore", live { try await script.paneMotion("maximize-restore") }),
-        BenchStep("busy tab switch", live { try await script.switchBusyTabs() }),
-        BenchStep("busy drag to dock", live { try await script.paneMotion("header-drag") }),
+        BenchStep("busy typing", .init(time: 150, answers: true), live { try await script.typeInBusyComposer() }),
+        BenchStep("busy divider drag", .init(hitch: 950), live { try await script.paneMotion("divider-row") }),
+        BenchStep("busy maximize restore", .settling(), live { try await script.paneMotion("maximize-restore") }),
+        BenchStep("busy tab switch", .settling(hitch: 900, time: 400), live { try await script.switchBusyTabs() }),
+        BenchStep("busy drag to dock", .init(), live { try await script.paneMotion("header-drag") }),
       ]
     }
 
@@ -195,14 +260,14 @@
       var opened = 0
 
       return [
-        BenchStep("code open file") {
+        BenchStep("code open file", .settling(hitch: 200, time: 150)) {
           let files = try await script.codeFiles()
 
           opened += 1
 
           return try await script.openFile(files[opened % files.count])
         },
-        BenchStep("code tab switch") {
+        BenchStep("code tab switch", .settling(hitch: 200, time: 150)) {
           let files = try await script.codeFiles()
 
           opened += 1

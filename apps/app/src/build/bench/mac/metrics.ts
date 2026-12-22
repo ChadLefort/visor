@@ -1,7 +1,7 @@
 import * as z from 'zod/mini';
 
-import { measured, median, percentile } from './metrics';
-import type { Kind, Metric } from './metrics';
+import { measured, median, percentile } from '../metrics';
+import type { Kind, Metric } from '../metrics';
 
 const LaunchSchema = z.object({
   firstFrameMs: z.number(),
@@ -48,102 +48,27 @@ const VisitsSchema = z.object({
   ),
 });
 
-/** Each screen the visits script opens, beside the web page `measureLoads` loads for it, if any. */
-export const SCREENS = {
-  home: '/',
-  chats: '/chat',
-  ticket: '/work/$key',
-  'heavy chat': undefined,
-  calendar: '/calendar',
-  todos: '/todos',
-  jira: '/jira',
-  github: '/github',
-  code: '/code',
-} as const;
+// oxlint-disable-next-line visor/comments -- the Mac app writes these fields
+// `BenchLimits` in apps/ios/VisorMac/Bench/BenchSuites.swift says what holds a step's samples to what.
+const StepSchema = z.object({
+  settles: z.boolean(),
+  answers: z.boolean(),
+  hitchBudget: z.optional(z.number()),
+  timeBudget: z.optional(z.number()),
+  samples: z.array(SampleSchema).check(z.minLength(1)),
+});
+
+type Step = z.infer<typeof StepSchema>;
 
 const SuiteSchema = z.object({
   ...ReportSchema.shape,
-  steps: z.record(z.string(), z.array(SampleSchema).check(z.minLength(1))),
+  steps: z.record(z.string(), StepSchema),
   failures: z.record(z.string(), z.string()),
 });
 
-const SUITES = ['frames', 'shaped', 'places', 'panes', 'code', 'busy'] as const;
+const SuitesSchema = z.record(z.string(), SuiteSchema);
 
-// The list steps run against a demo of their own, started with --long-lists.
-const ListsSchema = z.object({ suites: z.object({ lists: SuiteSchema }) });
-
-type Suite = (typeof SUITES)[number] | 'lists';
-
-/**
- * Each step `apps/ios/VisorMac/Bench/BenchSuites.swift` runs, the suite it runs in, and its budgets:
- * `hitch`, the most hitch time it may take per second, whatever the display's refresh, and `wall`, the
- * most milliseconds to the frame that shows what it did. A step that `settles` acts once and waits:
- * one stall more or less moves all its readings, and it lands quickly or slowly from run to run, so
- * its readings are informational and only its budgets gate. Budgets are 1.5 times mac-m1's slowest
- * iteration, rounded up to 50, at least 200 ms/s of hitch and 150 ms of time; a step that can hitch
- * nearly every frame has none.
- */
-const STEPS: Record<string, { suite: Suite; settles?: true; hitch?: number; wall?: number }> = {
-  'open conversation': { suite: 'frames', settles: true, wall: 1300 },
-  'back to chat': { suite: 'frames', settles: true, wall: 1300 },
-  'scroll long chat': { suite: 'frames', hitch: 550 },
-  'scroll long chat slow': { suite: 'frames', hitch: 200 },
-  'scroll heavy chat': { suite: 'frames', hitch: 350 },
-  'scroll heavy chat slow': { suite: 'frames', hitch: 200 },
-  'vim line keys': { suite: 'frames', hitch: 200 },
-  'vim page keys': { suite: 'frames', hitch: 200 },
-  'drawer toggle': { suite: 'frames', settles: true, hitch: 700, wall: 150 },
-  'history drawer toggle': { suite: 'frames', settles: true, hitch: 750, wall: 150 },
-  'open commit': { suite: 'frames', settles: true },
-  'drawer drag': { suite: 'frames' },
-  'chat sidebar toggle': { suite: 'frames', settles: true, hitch: 600, wall: 200 },
-  'chat window resize': { suite: 'frames' },
-  streaming: { suite: 'frames', hitch: 450 },
-  typing: { suite: 'frames', hitch: 850, wall: 150 },
-  'open handoff ticket chat': { suite: 'shaped', settles: true, hitch: 850, wall: 1150 },
-  'scroll handoff ticket chat': { suite: 'shaped', hitch: 200 },
-  'scroll handoff ticket chat slow': { suite: 'shaped', hitch: 200 },
-  'streaming handoff ticket chat': { suite: 'shaped', hitch: 350 },
-  'open design ticket chat': { suite: 'shaped', settles: true, wall: 1150 },
-  'scroll design ticket chat': { suite: 'shaped', hitch: 500 },
-  'scroll design ticket chat slow': { suite: 'shaped', hitch: 200 },
-  'streaming design ticket chat': { suite: 'shaped', hitch: 400 },
-  'rail work': { suite: 'places', settles: true, hitch: 250, wall: 350 },
-  'rail chats': { suite: 'places', settles: true, hitch: 200, wall: 350 },
-  'rail todos': { suite: 'places', settles: true, hitch: 200, wall: 350 },
-  'rail calendar': { suite: 'places', settles: true, hitch: 200, wall: 400 },
-  'rail code': { suite: 'places', settles: true, hitch: 200, wall: 450 },
-  'rail jira': { suite: 'places', settles: true, hitch: 350, wall: 300 },
-  'rail github': { suite: 'places', settles: true, hitch: 350, wall: 350 },
-  'rail servers': { suite: 'places', settles: true, hitch: 400, wall: 400 },
-  'rail usage': { suite: 'places', settles: true, hitch: 200, wall: 250 },
-  'palette open': { suite: 'places', settles: true, hitch: 800, wall: 250 },
-  'palette switch': { suite: 'places', settles: true, hitch: 550, wall: 350 },
-  'palette typing': { suite: 'places', hitch: 900, wall: 150 },
-  'sidebar toggle': { suite: 'places', settles: true, hitch: 350, wall: 200 },
-  'sidebar toggle interrupted': { suite: 'places', settles: true },
-  'home sidebar toggle': { suite: 'places', settles: true, hitch: 300, wall: 200 },
-  'tab switch': { suite: 'places', settles: true, hitch: 400, wall: 200 },
-  'jira window resize': { suite: 'places' },
-  'scroll archived chats list': { suite: 'lists' },
-  'scroll todos list': { suite: 'lists' },
-  'scroll jira list': { suite: 'lists' },
-  'scroll github list': { suite: 'lists' },
-  'scroll jira ticket': { suite: 'lists' },
-  'pane divider drag': { suite: 'panes', hitch: 200 },
-  'maximize restore': { suite: 'panes', settles: true, hitch: 200 },
-  'pane drag to dock': { suite: 'panes', hitch: 200 },
-  'pane focus': { suite: 'panes', settles: true, hitch: 200, wall: 200 },
-  'code open file': { suite: 'code', settles: true, hitch: 200, wall: 150 },
-  'code tab switch': { suite: 'code', settles: true, hitch: 200, wall: 150 },
-  'code find file': { suite: 'code' },
-  'busy scroll heavy chat': { suite: 'busy' },
-  'busy typing': { suite: 'busy', wall: 150 },
-  'busy divider drag': { suite: 'busy', hitch: 950 },
-  'busy maximize restore': { suite: 'busy', settles: true },
-  'busy tab switch': { suite: 'busy', settles: true, hitch: 900, wall: 400 },
-  'busy drag to dock': { suite: 'busy' },
-};
+type Suites = z.infer<typeof SuitesSchema>;
 
 const MeasurementsSchema = z.object({
   os: z.string(),
@@ -171,8 +96,11 @@ const MeasurementsSchema = z.object({
     )
     .check(z.minLength(1)),
   visits: z.array(VisitsSchema).check(z.minLength(1)),
-  suites: z.object(Object.fromEntries(SUITES.map((suite) => [suite, SuiteSchema]))),
+  suites: SuitesSchema,
 });
+
+// The list steps run against a demo of their own, started with --long-lists.
+const ListsSchema = z.object({ suites: SuitesSchema });
 
 type Measurements = z.infer<typeof MeasurementsSchema>;
 
@@ -200,55 +128,72 @@ type Stat = keyof ReturnType<typeof sampleStats>;
 // repeat runs of the same code don't share, and the 95th percentile moves a whole refresh when a few
 // more frames run late, so they're shown but gate nothing.
 const STEP_READINGS = [
-  { name: 'frame p50', kind: 'mac frame', stat: 'p50', gates: true },
-  { name: 'frame p95', kind: 'mac frame', stat: 'p95', gates: false },
-  { name: 'worst frame', kind: 'mac worst', stat: 'worst', gates: false },
-  { name: 'dropped frames', kind: 'mac dropped', stat: 'dropped', gates: false },
-  { name: 'hitch ratio', kind: 'mac hitch', stat: 'hitch', gates: true },
-  { name: 'hangs', kind: 'mac hangs', stat: 'hangs', gates: false },
-] as const satisfies { name: string; kind: Kind; stat: Stat; gates: boolean }[];
+  { name: 'frame p50', kind: 'mac frame', stat: 'p50', gates: true, target: 'refresh' },
+  { name: 'frame p95', kind: 'mac frame', stat: 'p95', gates: false, target: 'refresh' },
+  { name: 'worst frame', kind: 'mac worst', stat: 'worst', gates: false, target: 'refresh' },
+  { name: 'dropped frames', kind: 'mac dropped', stat: 'dropped', gates: false, target: 'none' },
+  { name: 'hitch ratio', kind: 'mac hitch', stat: 'hitch', gates: true, target: 'none' },
+  { name: 'hangs', kind: 'mac hangs', stat: 'hangs', gates: false, target: 'none' },
+] as const satisfies {
+  name: string;
+  kind: Kind;
+  stat: Stat;
+  gates: boolean;
+  target: 'refresh' | 'none';
+}[];
 
 const mac = (kind: Kind, name: string, values: number[], budget?: number) =>
   measured(kind, `mac: ${name}`, median(values), budget);
 
 const shown = (metric: Metric): Metric => ({ ...metric, informational: true });
 
-const stepReadings = (name: string, samples: Sample[], refreshMs: number): Metric[] => {
-  const { hitch, wall, settles } = STEPS[name];
+const stepReadings = (name: string, step: Step, refreshMs: number): Metric[] => {
+  const { samples, settles, answers, hitchBudget, timeBudget } = step;
   const stats = samples.map((sample) => sampleStats(sample, refreshMs));
   const values = (stat: Stat) => stats.map((each) => each[stat]);
   const timed = samples.every(({ walls }) => walls.length);
+  const gated = (metric: Metric, gates = true) => (gates && !settles ? metric : shown(metric));
 
   return [
-    ...STEP_READINGS.map((reading) => {
-      const metric = mac(
-        reading.kind,
-        `${name} ${reading.name}`,
-        values(reading.stat),
-        reading.stat === 'hitch' ? hitch : undefined,
-      );
-
-      return reading.gates && !settles ? metric : shown(metric);
-    }),
+    ...STEP_READINGS.map(({ name: reading, kind, stat, gates, target }) =>
+      gated(
+        {
+          ...mac(
+            kind,
+            `${name} ${reading}`,
+            values(stat),
+            stat === 'hitch' ? hitchBudget : undefined,
+          ),
+          target: target === 'refresh' ? refreshMs : 0,
+        },
+        gates,
+      ),
+    ),
+    {
+      ...shown(
+        measured(
+          'mac dropped',
+          `mac: ${name} samples with dropped frames`,
+          values('dropped').filter((dropped) => dropped > 0).length,
+        ),
+      ),
+      target: 0,
+    },
     ...(timed
-      ? [mac('mac step', `${name} time`, values('wall'), wall)].map(
-          settles ? shown : (metric) => metric,
-        )
+      ? [
+          gated({
+            ...mac('mac step', `${name} time`, values('wall'), timeBudget),
+            ...(answers ? { target: refreshMs } : {}),
+          }),
+        ]
       : []),
   ];
 };
 
-type Suites = Measurements['suites'] & z.infer<typeof ListsSchema>['suites'];
-
 const suiteReadings = (suites: Suites) =>
-  Object.entries(STEPS).flatMap(([name, { suite }]) => {
-    const { steps, display } = suites[suite];
-    const samples = steps[name];
-
-    if (!samples) throw new Error(`Visor Bench's ${suite} suite measured no ${name}.`);
-
-    return stepReadings(name, samples, display.refreshMs);
-  });
+  Object.values(suites).flatMap(({ steps, display }) =>
+    Object.entries(steps).flatMap(([name, step]) => stepReadings(name, step, display.refreshMs)),
+  );
 
 const launchReadings = (prefix: string, launches: Measurements['launches']) => [
   mac(
@@ -352,7 +297,7 @@ const visitReadings = (prefix: string, screen: string, visits: Visit[]) => [
 ];
 
 const screenReadings = (launches: Measurements['visits']) =>
-  Object.keys(SCREENS).flatMap((screen) => {
+  Object.keys(launches[0].visits).flatMap((screen) => {
     const seen = launches.map(({ visits }) => visits[screen]);
 
     if (seen.some((visit) => !visit)) throw new Error(`Visor Bench never visited ${screen}.`);
@@ -380,12 +325,16 @@ const failures = (suites: Suites) =>
 export const macMetrics = (written: unknown, lists: unknown) => {
   const measurements = MeasurementsSchema.parse(written);
   const suites = { ...measurements.suites, ...ListsSchema.parse(lists).suites };
-  const { display } = measurements.suites.frames;
+  const { display } = measurements.launches[0];
   const failed = failures(suites);
 
   if (failed.length) {
     throw new Error(`Visor Bench's steps failed:\n${failed.join('\n')}`);
   }
+
+  const empty = Object.keys(suites).filter((suite) => !Object.keys(suites[suite].steps).length);
+
+  if (empty.length) throw new Error(`Visor Bench measured no steps in ${empty.join(', ')}.`);
 
   if (measurements.launches.some(({ launch }) => !launch.openedAtSize)) {
     throw new Error("A launch the Mac bench timed didn't open at the bench's window size.");

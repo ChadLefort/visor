@@ -1,6 +1,18 @@
-import { SCREENS } from './mac-metrics';
-import { formatValue, table } from './metrics';
-import type { Metric } from './metrics';
+import { formatValue, table } from '../metrics';
+import type { Metric } from '../metrics';
+
+/** Each screen the visits script opens, beside the web page `measureLoads` loads for it, if any. */
+const SCREENS = {
+  home: '/',
+  chats: '/chat',
+  ticket: '/work/$key',
+  'heavy chat': undefined,
+  calendar: '/calendar',
+  todos: '/todos',
+  jira: '/jira',
+  github: '/github',
+  code: '/code',
+} as const;
 
 const valueOf = (metrics: Metric[], name: string) =>
   metrics.find((metric) => metric.name === name)?.value;

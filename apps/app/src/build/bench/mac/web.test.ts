@@ -1,7 +1,7 @@
 import { expect, it } from 'bun:test';
 
-import { formatMacVersusWeb } from './mac-web';
-import { measured } from './metrics';
+import { measured } from '../metrics';
+import { formatMacVersusWeb } from './web';
 
 it('flags a screen whose data comes later than the web page paints, or that asks for more', () => {
   const report = formatMacVersusWeb(

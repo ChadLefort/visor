@@ -8,9 +8,9 @@ import { HEAVY_CHAT_TITLE } from '~/demo/heavy-chat/history';
 import { LONG_CHAT_TITLE } from '~/demo/long-chat';
 import { SHAPED_CHATS } from '~/demo/shaped-chat/scenarios';
 
-import { root } from './build';
-import { runChild } from './process';
-import { pageHeaders } from './server';
+import { root } from '../build';
+import { runChild } from '../process';
+import { pageHeaders } from '../server';
 
 const runMacBench = (args: string[]) =>
   runChild('The Mac bench', [process.execPath, 'run', '--cwd', '../..', 'mac:bench', ...args], {

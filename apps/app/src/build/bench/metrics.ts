@@ -1,5 +1,7 @@
 import * as z from 'zod/mini';
 
+import { MachineStateSchema } from './conditions/machine-state';
+
 // Version 2 pools server rounds and requires validated browser loads and demo settling.
 export const CONTRACT_VERSION = 2;
 
@@ -25,10 +27,12 @@ export type Group = keyof typeof GROUPS;
 
 type Unit = 'B' | 'ms' | 'µs' | 'count' | '/s' | 'score' | 'ms/s';
 
+// oxlint-disable-next-line visor/comments -- runs of the same code differ by the machine, which a baseline measures
 /**
  * Each kind of measurement, its unit, and how much worse it may get before a comparison calls it
- * a regression: more than the larger of `relative` × the earlier value and `absolute`. Tolerances
- * live here rather than in results, so a baseline holds only measurements. `bun run
+ * a regression: more than the larger of `relative` × the earlier value and `absolute`. An app's
+ * baseline knows how far each of its readings moves between runs of the same code, and that takes
+ * the place of `relative`; `absolute` stays as the smallest change worth reporting. `bun run
  * bench:baseline` reports how much of each tolerance repeat runs use.
  */
 const KINDS = {
@@ -120,6 +124,10 @@ const MetricSchema = z
     optional: z.optional(z.boolean()),
     /** The most the metric may be, whatever it was before; past it, a comparison fails. */
     budget: z.optional(z.number()),
+    target: z.optional(z.number()),
+    // oxlint-disable-next-line visor/comments -- a prediction interval from the baseline's own runs
+    /** In a baseline, how far 99 of 100 further runs of the same code stay under past the value. */
+    noise: z.optional(z.number()),
     /** Too noisy from run to run to compare: a comparison shows it, and fails only past its budget. */
     informational: z.optional(z.boolean()),
   })
@@ -144,8 +152,8 @@ export const ResultSchema = z.object({
     memoryGB: z.number(),
     os: z.string(),
     bun: z.string(),
-    /** The highest 1-minute load average through the run; other work makes timings noisy. */
     load: z.number(),
+    state: z.optional(MachineStateSchema),
   }),
   durationMs: z.number(),
   /** How many `bun run bench` runs each value is the median of: 1, or more for a baseline. */
@@ -172,8 +180,8 @@ export const measured = (kind: Kind, name: string, value: number, budget?: numbe
   ...(budget === undefined ? {} : { budget }),
 });
 
-export const allowance = (kind: Kind, earlier: number) =>
-  Math.max(KINDS[kind].relative * Math.abs(earlier), KINDS[kind].absolute);
+export const allowance = ({ kind, value, noise }: Pick<Metric, 'kind' | 'value' | 'noise'>) =>
+  Math.max(noise ?? KINDS[kind].relative * Math.abs(value), KINDS[kind].absolute);
 
 export const worsening = (kind: Kind, before: number, after: number) =>
   'higherIsBetter' in KINDS[kind] ? before - after : after - before;

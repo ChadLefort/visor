@@ -41,7 +41,13 @@ it('reports an empty SQLite history through the package command', async () => {
 
 const runFixture = async (
   args: string[],
-  options: { fail?: boolean; invalid?: boolean; busy?: boolean; changed?: boolean } = {},
+  options: {
+    fail?: boolean;
+    invalid?: boolean;
+    busy?: boolean;
+    changed?: boolean;
+    heats?: boolean;
+  } = {},
 ) => {
   const directory = await mkdtemp(join(tmpdir(), 'bench-cli-'));
   const history = join(directory, 'history.sqlite');
@@ -331,6 +337,42 @@ it('keeps Mac app runs out of full runs and their baselines, and in a baseline o
   expect(compared.code).toBe(0);
   expect(compared.stdout).toContain('baseline-mac');
   expect(compared.stdout).not.toContain('Warning: platform');
+});
+
+it("refuses an app's run on a busy machine, before building or measuring", async () => {
+  for (const app of ['mac', 'ios']) {
+    const { directory, history, outcome } = await runFixture(['bench', '--only', app, '--record'], {
+      busy: true,
+    });
+
+    expect(outcome.status).toBe('refused');
+    expect(outcome.reason).toContain('the load is 100000.0');
+    expect(await Bun.file(join(directory, 'built')).exists()).toBe(false);
+
+    const db = new Database(history, { readonly: true });
+
+    try {
+      expect(db.query('SELECT platform, status FROM runs').get()).toEqual({
+        platform: app === 'mac' ? 'macosx' : 'iphonesimulator',
+        status: 'refused',
+      });
+    } finally {
+      db.close();
+    }
+  }
+});
+
+it('warns about a run the machine throttled through, and leaves it out of a baseline', async () => {
+  const { directory, outcome } = await runFixture(['bench', '--only', 'mac'], { heats: true });
+
+  expect(outcome.status).toBe('ok');
+  expect(outcome.warnings).toContain('The machine throttled for heat during the run.');
+
+  const baseline = await runCli(directory, ['baseline', '--only', 'mac', '--runs', '1']);
+
+  expect(baseline.code).toBe(2);
+  expect(baseline.stdout).toContain('throttling for heat');
+  expect(baseline.stderr).toContain('not counting those left out');
 });
 
 it('measures the iPhone on another Mac and compares its run here', async () => {

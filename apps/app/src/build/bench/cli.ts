@@ -12,6 +12,8 @@ import { closeBrowser, measureGrowth, measureLoads, measureStreaming } from './b
 import { buildApp, measureBundle, root } from './build';
 import { compareResults, comparisonWarnings, formatComparison } from './compare';
 import type { Change } from './compare';
+import { MachineUnfit, unfit, watchMachine } from './conditions/conditions';
+import type { MachineWatch } from './conditions/conditions';
 import { startDemo } from './demo';
 import { measureEndpoints } from './endpoints';
 import { measureFrame } from './frame';
@@ -20,9 +22,10 @@ import type { AppLane, RunStatus } from './history';
 import { measureInteractions } from './interactions';
 import { buildIos, measureIos } from './ios';
 import { measureLighthouse } from './lighthouse';
-import { buildMac, runMac } from './mac';
-import { macMetrics } from './mac-metrics';
-import { formatMacVersusWeb } from './mac-web';
+import { macMetrics } from './mac/metrics';
+import { buildMac, runMac } from './mac/run';
+import { formatTargets } from './mac/targets';
+import { formatMacVersusWeb } from './mac/web';
 import {
   assertMeasurementContract,
   CONTRACT_VERSION,
@@ -244,15 +247,15 @@ type Step = <T>(name: string, run: () => Promise<T>) => Promise<T>;
 const iosPlatform = (device: string | undefined) =>
   device === undefined ? 'iphonesimulator' : 'iphoneos';
 
+const appPlatform = (app: AppLane, device: string | undefined) =>
+  app === 'mac' ? MAC_APP_PLATFORM : iosPlatform(device);
+
 const measureIosGroup = async (
   result: Result,
   step: Step,
   demoLog: string[],
   device: string | undefined,
 ) => {
-  // Set first, so a run that fails before measuring is still recorded as the iPhone's.
-  result.machine = { ...result.machine, platform: iosPlatform(device) };
-
   const realChat = process.env.VISOR_BENCH_REAL
     ? realChatDirectory(process.env.VISOR_BENCH_REAL)
     : undefined;
@@ -295,10 +298,9 @@ const measureMacGroup = async (
   result: Result,
   step: Step,
   demoLog: string[],
+  watch: MachineWatch,
   progress: (message: string) => void,
 ) => {
-  result.machine = { ...result.machine, platform: MAC_APP_PLATFORM };
-
   const measured = async (
     name: string,
     flags: ('--long-lists' | '--code-files')[],
@@ -317,9 +319,13 @@ const measureMacGroup = async (
     }
   };
 
+  const main = await measured('mac', []);
+
+  await step('load settling', watch.nextPart);
+
   // The list steps run against a demo of their own, so their rows don't change what the others see.
   const { destination, metrics } = macMetrics(
-    await measured('mac', []),
+    main,
     await measured('mac lists', ['--long-lists'], ['lists']),
   );
 
@@ -459,13 +465,15 @@ const measure = async (
   result: Result,
   progress: (message: string) => void,
   demoLog: string[],
-  load: LoadWatch,
+  watch: MachineWatch,
   device: string | undefined,
 ) => {
   const { metrics } = result;
   const step = timedStep(progress);
   const asked = new Set(groups);
   const wants = (...names: Group[]) => names.some((name) => asked.has(name));
+
+  await watch.ready('start');
 
   if (wants('micro')) {
     metrics.push(...(await step('micro', runMicroBenchmarks)).metrics);
@@ -493,14 +501,14 @@ const measure = async (
     await step('mac build', buildMac);
   }
 
-  await step('load settling', () => settleAfterBuild(load));
+  await step('load settling', () => watch.ready('built'));
 
   if (wants('ios')) {
     return measureIosGroup(result, step, demoLog, device);
   }
 
   if (wants('mac')) {
-    return measureMacGroup(result, step, demoLog, progress);
+    return measureMacGroup(result, step, demoLog, watch, progress);
   }
 
   if (wants('bundle')) {
@@ -521,57 +529,6 @@ const measure = async (
   });
 
   return;
-};
-
-const warnIfBusy = (load: number, progress: (message: string) => void) => {
-  if (load > cpus().length) {
-    progress(
-      `bench: the machine is busy (load ${load.toFixed(1)} on ${cpus().length} cores), so timings will be noisy.`,
-    );
-  }
-};
-
-// The load from other work is what the machine carries as measuring begins: the bench's own demo,
-// Chrome and streaming raise it while it runs, so a peak would always look busy on a small machine.
-const watchLoad = (progress: (message: string) => void) => {
-  let load = loadavg()[0];
-
-  warnIfBusy(load, progress);
-
-  return {
-    initial: load,
-    rebase: () => {
-      load = loadavg()[0];
-    },
-    stop: () => {
-      warnIfBusy(load, progress);
-
-      return load;
-    },
-  };
-};
-
-type LoadWatch = ReturnType<typeof watchLoad>;
-
-const SETTLE_MS = 180_000;
-
-// The build keeps the machine busy after it returns and the 1-minute load average lags behind, so
-// timing starts once it has fallen back, and the build's own load isn't counted against the run. A
-// machine already busy before the build won't settle, and its run is reported busy instead.
-const settleAfterBuild = async (load: LoadWatch) => {
-  const quiet = cpus().length / 2;
-
-  if (load.initial > quiet) {
-    return;
-  }
-
-  const deadline = Date.now() + SETTLE_MS;
-
-  while (loadavg()[0] > quiet && Date.now() < deadline) {
-    await Bun.sleep(5000);
-  }
-
-  load.rebase();
 };
 
 const runName = ({ sha, date }: Result) => `${sha.slice(0, 12)}-${date.replaceAll(/[:.]/g, '-')}`;
@@ -621,6 +578,10 @@ const conditionWarnings = ({ dirty, machine }: Result) => [
         `Machine was busy: load ${machine.load.toFixed(1)} on ${machine.cores} cores; timings may be noisy.`,
       ]
     : []),
+  ...(machine.state?.lowPower ? ['Low power mode was on during the run.'] : []),
+  ...(machine.state && machine.state.thermalPressure > 0
+    ? ['The machine throttled for heat during the run.']
+    : []),
 ];
 
 const report = (
@@ -649,6 +610,10 @@ const report = (
   );
   log(`Measured in ${(result.durationMs / 1000).toFixed(0)}s`);
 
+  const targets = formatTargets(result.metrics);
+
+  if (targets) log(`\n${targets}`);
+
   if (label === undefined) {
     return;
   }
@@ -675,13 +640,16 @@ const measureTimed = async (
   progress: (message: string) => void,
 ) => {
   const started = performance.now();
-  const load = watchLoad(progress);
+
+  if (flags.app) result.machine.platform = appPlatform(flags.app, flags.device);
+
+  const watch = watchMachine(flags.app !== undefined, progress);
 
   try {
-    await measure(flags.only ?? DEFAULT_GROUPS, result, progress, demoLog, load, flags.device);
+    await measure(flags.only ?? DEFAULT_GROUPS, result, progress, demoLog, watch, flags.device);
   } finally {
     result.durationMs = Math.round(performance.now() - started);
-    result.machine.load = load.stop();
+    result.machine = { ...result.machine, ...watch.stop() };
 
     const after = await readSource(root);
     const changed = after.sourceFingerprint !== source.sourceFingerprint;
@@ -770,7 +738,7 @@ export const runBench = async (args: string[], quiet = false): Promise<Outcome> 
 
     assertMeasurementContract(result);
   } catch (error) {
-    outcome.status = measuring ? 'failed' : 'refused';
+    outcome.status = measuring && !(error instanceof MachineUnfit) ? 'failed' : 'refused';
     outcome.reason = errorMessage(error);
     result.metrics = result.metrics.filter((metric) => Number.isFinite(metric.value));
   }
@@ -809,12 +777,10 @@ const writeBaseline = async (
   device: string | undefined,
 ) => {
   const all = await Promise.all((await resultFiles()).map(readResult));
-  // A simulator's runs and a phone's never make one baseline.
-  const platform = app === 'mac' ? MAC_APP_PLATFORM : iosPlatform(device);
 
   const full = all.filter((result) => {
     if (app) {
-      return result.machine.platform === platform;
+      return result.machine.platform === appPlatform(app, device);
     }
 
     if (lighthouse) {
@@ -829,15 +795,32 @@ const writeBaseline = async (
   const latest = full.at(-1) ?? fail(`No ${kind} runs yet. Run bun run bench${only} first.`);
 
   const { sha } = latest;
-  const results = full.filter((result) => result.sha === sha).slice(-runs);
+  const measuredHere = full.filter((result) => result.sha === sha);
+
+  const refused = app
+    ? measuredHere.flatMap(({ date, machine }) => {
+        const reasons = machine.state ? unfit(machine) : ["the machine's state wasn't recorded"];
+
+        return reasons.length ? [{ date, reasons }] : [];
+      })
+    : [];
+
+  for (const { date, reasons } of refused) {
+    console.log(`Left out the run of ${date}: ${reasons.join('; ')}.`);
+  }
+
+  const unfitDates = new Set(refused.map(({ date }) => date));
+  const results = measuredHere.filter(({ date }) => !unfitDates.has(date)).slice(-runs);
 
   if (results.length < runs) {
-    fail(`perf/results has ${results.length} of the ${runs} ${kind} runs of ${sha.slice(0, 12)}.`);
+    fail(
+      `perf/results has ${results.length} of the ${runs} ${kind} runs of ${sha.slice(0, 12)}${refused.length ? ', not counting those left out' : ''}.`,
+    );
   }
 
   const combined = combineRuns(results);
 
-  console.log(formatSpreads(results));
+  console.log(formatSpreads(results, combined));
   console.log(
     `\nRecorded conditions: ${results.map(({ dirty, machine }) => `dirty=${dirty}, load=${machine.load} on ${machine.cores} cores`).join('; ')}`,
   );

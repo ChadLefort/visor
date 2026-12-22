@@ -64,12 +64,10 @@ const gatedChangeOf = (before: Metric | undefined, after: Metric): Change => {
     unit: after.unit,
     before: before.value,
     after: after.value,
-    regressed: failed || worse > allowance(after.kind, before.value),
+    regressed: failed || worse > allowance(before),
     ...over,
     tolerancePct:
-      before.value === 0
-        ? undefined
-        : (allowance(after.kind, before.value) / Math.abs(before.value)) * 100,
+      before.value === 0 ? undefined : (allowance(before) / Math.abs(before.value)) * 100,
     deltaPct:
       before.value === 0
         ? after.value === 0
@@ -106,9 +104,7 @@ export const compareResults = (
       unit: metric.unit,
       before: metric.value,
       tolerancePct:
-        metric.value === 0
-          ? undefined
-          : (allowance(metric.kind, metric.value) / Math.abs(metric.value)) * 100,
+        metric.value === 0 ? undefined : (allowance(metric) / Math.abs(metric.value)) * 100,
       regressed: !metric.optional && !metric.informational,
     }));
 

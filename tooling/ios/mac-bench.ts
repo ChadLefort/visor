@@ -335,6 +335,20 @@ const forget = ({ id, keychain }: Identity) => {
   rmSync(join(tmpdir(), `${id}.savedState`), { recursive: true, force: true });
 };
 
+const requireEverySuite = (launched: unknown) => {
+  const suites =
+    typeof launched === 'object' && launched !== null && 'suites' in launched
+      ? launched.suites
+      : undefined;
+
+  const known = new Set<unknown>(SUITES);
+  const missed = Array.isArray(suites) ? suites.filter((suite) => !known.has(suite)) : ['any'];
+
+  if (missed.length) {
+    throw new Error(`mac-bench.ts doesn't launch these suites: ${missed.join(', ')}.`);
+  }
+};
+
 const measure = async (context: Launch, identity: Identity) => {
   const wanted = new Set(context.run.scenarios);
   const start = (scenario: string) => () => launch(scenario, context);
@@ -395,7 +409,7 @@ const test = async (run: Run) => {
     // oxlint-disable-next-line visor/comments -- macOS checks a new binary on its first launch
     // The first launch after a build pays for macOS checking the new binary, and leaves the window
     // at the size the others open at.
-    await launch('launch', context);
+    requireEverySuite(await launch('launch', context));
 
     const measured = await measure(context, identity);
 
