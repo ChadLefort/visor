@@ -210,6 +210,9 @@ private struct PanePage: View {
       .allowsHitTesting(stack.isEmpty)
       .accessibilityHidden(!stack.isEmpty)
       .environment(\.vimCovered, !stack.isEmpty)
+      // oxlint-disable-next-line visor/comments -- SwiftUI asks the root page about the Back button while a push starts
+      // While a page is being pushed SwiftUI asks this one, and AppKit crashes over a second Back button in one toolbar.
+      .navigationBarBackButtonHidden()
       .navigationDestination(for: Route.self) { route in
         let top = stack.last == route
 
