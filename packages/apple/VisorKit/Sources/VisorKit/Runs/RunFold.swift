@@ -49,10 +49,6 @@ extension Ticket {
 }
 
 extension Dashboard {
-  public func runs(of key: String) -> [Ticket] {
-    conversations.filter { $0.runOf?.key == key && !$0.isArchived }.sorted { $0.createdAt < $1.createdAt }
-  }
-
   public func withOrchestrators(_ found: [Ticket]) -> [Ticket] {
     var listed: Set<String> = []
 

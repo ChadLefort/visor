@@ -130,7 +130,7 @@ private struct SearchedConversations: View {
   var body: some View {
     let scope = SidebarGroup.Scope(place)
     let found =
-      scope.conversations && (search.active || typing)
+      scope.conversations && search.active
       ? SidebarFound(
         search, scope: scope, dashboard: app.dashboard, waiting: Set(app.live.needs.rows.compactMap(\.conversation)))
       : nil
@@ -142,7 +142,7 @@ private struct SearchedConversations: View {
         .onAppear { typing = true }
         .onChange(of: typing) { _, now in if !now && !search.active { search.open = false } }
     }
-    ConversationGroups(found: search.active ? found : nil, place: place, search: search, reads: reads)
+    ConversationGroups(found: found, place: place, search: search, reads: reads)
       .onChange(of: keyboard.searching, initial: true) { _, asked in if asked { search.open = true } }
   }
 }
