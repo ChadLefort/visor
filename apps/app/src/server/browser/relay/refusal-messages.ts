@@ -17,7 +17,11 @@ const REASONS = {
   ...REFUSALS,
   address: ADDRESS_REFUSED,
   stale:
-    'That element number is from an older snapshot of the page, so nothing happened. Take a fresh snapshot and use its number.',
+    'That number is from a page this tab has since left, so nothing happened. Name the element instead, like button "Save", or take a fresh snapshot.',
+  missing:
+    'Nothing on the page matched that, so nothing happened. Take a snapshot to see what it has.',
+  several:
+    'Several elements match that, so nothing happened. Say what the one you mean is in, like button "Edit" in row "Ada", or pass its number from a snapshot.',
 } satisfies Record<Exclude<Reason, 'too-large'>, string>;
 
 export const agentMessage = (refusal: PaneRefusal, host: string, operation: PaneOperation) => {

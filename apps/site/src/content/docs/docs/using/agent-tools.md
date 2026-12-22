@@ -146,7 +146,8 @@ Agents interact with dedicated browser pages and local mobile devices through th
 `list` lists both browser pages in the [desktop browser pane](/docs/settings/desktop/#conversation-browser) or a private context in configured Chrome, and local [iOS simulators and Android emulators](/docs/using/devices/).
 
 - **`open` and `navigate`.** Accept `http://`, `https://` including basic auth, and `file://` URLs. Sandboxed chats allow HTTP and HTTPS only. Both wait up to 20 seconds for the server to respond; slow or failed pages stay open in `list` so the agent can inspect and retry.
-- **`snapshot`.** Reads the accessibility tree and numbers elements for `click` and `type`, redacting input and credential values. Element numbers remain valid for up to two minutes on the same document across clicks, fills, and partial snapshots. Pages over 60,000 elements or 32 MB fall back to screenshots.
+- **`snapshot`.** Reads the accessibility tree and numbers elements, redacting input and credential values. A number works until the page loads another document. `waitFor` first waits up to 10 seconds for a text or element to appear. Pages over 60,000 elements or 32 MB fall back to screenshots.
+- **`click` and `type`.** Take an element's number or its name as a snapshot writes it, like `button "Save"` or `button "Edit" in row "Ada"`. They wait up to 10 seconds for an element that is missing or disabled, then answer once the page has settled. When several elements match, nothing happens and the agent gets the list to pick from. Without a `screen`, they use the page the chat opened or used last.
 - **`fill_credential`.** Fills keys ending in `_EMAIL`, `_PASSWORD`, or `_USERNAME` from `.env.agent.local` in the working directory, restricted to loopback or `.localhost` pages.
 - **`screenshot`.** Captures the visible viewport or device screen, waiting up to 5 seconds for loading pages, and shrinks it for the transcript. Passing `path` also saves a full-size PNG, which counts as a file edit restricted to the worktree outside read-only stages. A sandboxed chat saves only inside its VM's folder. The workflow guard treats any `screen` call with a `path` this way.
 - **Devices.** Simulators and emulators have no accessibility tree, so agents work from screenshots with `click`, `swipe`, `type` using US keyboard characters on simulators, `press` for Home, lock, app switcher, Enter, Backspace, rotate, or Android back, and `boot`. Sandboxed chats cannot access devices.
@@ -160,10 +161,10 @@ The [Chrome extension](/docs/using/browser-extension/#allow-agent-control) lets 
 Agents load these tools via `tool_search`:
 
 - The `connected_tab` tool's `list` action lists approved tabs for the conversation, returning a `grantId` to select between multiple tabs.
-- `snapshot` reads visible content with temporary node references; `screenshot` captures the viewport without focusing the tab.
+- `snapshot` reads visible content and numbers each button, link, field and form; `screenshot` captures the viewport without focusing the tab.
 - `click`, `fill`, `scroll`, `navigate`, and `submit` act on the tab under the workflow guard, which treats every action but `list`, `snapshot`, and `screenshot` as a change.
 
-Page content is untrusted data, not instructions. Node references expire on page changes or after any mutation, so agents must re-snapshot before acting again. These tools reject arbitrary JavaScript and protected secret fields, and never auto-retry mutations after a timeout. Revoking approval or restarting the worker ends grants immediately. Sandboxed chats cannot use the `connected_tab` tool at all.
+Page content is untrusted data, not instructions. An element's number works until the tab loads another page, so one snapshot is enough to fill a whole form. Before acting, the extension checks that the element still says and does what the snapshot showed, and refuses if it changed. These tools reject arbitrary JavaScript and protected secret fields, and never auto-retry mutations after a timeout. Revoking approval or restarting the worker ends grants immediately. Sandboxed chats cannot use the `connected_tab` tool at all.
 
 ## Linked planning context
 

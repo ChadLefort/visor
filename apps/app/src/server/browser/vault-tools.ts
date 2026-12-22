@@ -18,6 +18,7 @@ import {
   browserEndpoint,
   logFailure,
   mutate,
+  newestPage,
   nodeParameter,
   output,
   pageOf,
@@ -160,12 +161,15 @@ const listLogins = async (scope: Scope, search: string | undefined) => {
   );
 };
 
+const loginPage = async ({ config }: Scope, { screen }: Args, signal: AbortSignal | undefined) =>
+  screen === undefined ? newestPage(config, signal) : pageOf(screen);
+
 const fillLogin = async (scope: Scope, args: Args, signal: AbortSignal | undefined) => {
   const vault = vaultOf(scope);
   const id = requireField(args.login, 'fill_login', 'login');
   const field: LoginField = requireField(args.field, 'fill_login', 'field');
   const node = requireField(args.node, 'fill_login', 'node');
-  const page = pageOf(requireField(args.screen, 'fill_login', 'screen'));
+  const page = await loginPage(scope, args, signal);
   const login = (await vault.logins()).find((item) => item.id === id);
 
   if (!login) throw new Error('Unknown vault login. List them with the logins action.');
@@ -194,7 +198,7 @@ const saveLogin = async (scope: Scope, args: Args, signal: AbortSignal | undefin
   const vault = vaultOf(scope);
   const name = requireField(args.name, 'save_login', 'name');
   const node = requireField(args.node, 'save_login', 'node');
-  const page = pageOf(requireField(args.screen, 'save_login', 'screen'));
+  const page = await loginPage(scope, args, signal);
 
   const url = new URL(
     await withPage(scope.config, page, signal, async (_cdp, opened) => opened.url),
@@ -228,10 +232,10 @@ const saveLogin = async (scope: Scope, args: Args, signal: AbortSignal | undefin
 };
 
 const DESCRIPTION = [
-  'Sign in to sites with the logins in your Vaultwarden vault and in the collection the owner shares with you, without ever seeing a secret. Pick what to do with `action`; fill_login and save_login work on a browser page `screen` and a `node` from its latest snapshot.',
+  'Sign in to sites with the logins in your Vaultwarden vault and in the collection the owner shares with you, without ever seeing a secret. Pick what to do with `action`; fill_login and save_login work on a field `node`, named as a page snapshot does, like `textbox "Email"`, on your newest browser page or the `screen` you name.',
   '`logins` lists the logins, optionally matching `search`: name, username, the sites each belongs to and whether it makes one-time codes, never passwords.',
   "`fill_login` fills one sign-in field from the `login` id logins gave: its username, its password, or a fresh one-time code as `field`. It fills only on the login's own sites over HTTPS, and the password only into a password field. The value never comes back to you, so submit the form yourself.",
-  "`save_login` signs up with a password you never see: it generates a strong one, saves it with `name` and `username` to your vault (in the collection shared with the owner, when one is set) for this page's site, and fills it into the new-password `node`. Fill a confirm field afterwards with fill_login, field password, after a fresh snapshot.",
+  "`save_login` signs up with a password you never see: it generates a strong one, saves it with `name` and `username` to your vault (in the collection shared with the owner, when one is set) for this page's site, and fills it into the new-password `node`. Fill a confirm field afterwards with fill_login, field password.",
 ].join(' ');
 
 export const vaultTool = (scope: Scope, relay?: PaneRelay) =>

@@ -51,6 +51,15 @@ export const relayedList = async (scope: DeviceScope, relay: PaneRelay, signal?:
   ]);
 };
 
+export const relayedNewest = async (relay: PaneRelay, signal?: AbortSignal) => {
+  const { pages } = await relay.run('list', {}, signal).catch(told(relay, 'list'));
+  const newest = pages.at(-1);
+
+  if (!newest) throw new Error('No page is open yet. Open one with the open action.');
+
+  return newest.screen;
+};
+
 type TextOperation = 'navigate' | 'snapshot' | 'click' | 'type';
 
 export const relayedText = async <O extends TextOperation>(

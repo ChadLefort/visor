@@ -7,7 +7,9 @@ const ConversationSchema = z.string().check(z.regex(/^[A-Za-z0-9_-]{1,100}$/));
 
 const ScreenSchema = z.string().check(z.regex(/^[A-Za-z0-9_-]{1,200}$/));
 
-const NodeSchema = z.string().check(z.regex(/^e[0-9]{1,18}$/));
+export const PANE_NODE_CHARS = 400;
+
+const NodeSchema = z.string().check(z.minLength(1), z.maxLength(PANE_NODE_CHARS));
 
 export const PANE_ADDRESS_CHARS = 8192;
 
@@ -130,9 +132,10 @@ export const PANE_OPERATIONS = {
       interactive: z.optional(z.boolean()),
       within: z.optional(NodeSchema),
       changes: z.optional(z.boolean()),
+      waitFor: z.optional(NodeSchema),
     }),
     response: z.object({ text: z.string().check(z.maxLength(PANE_SNAPSHOT_CHARS)) }),
-    limit: KIB,
+    limit: 4 * KIB,
     responseLimit: PANE_SNAPSHOT_CHARS + 88 * KIB,
     deadlineMs: 30_000,
   }),
@@ -162,7 +165,7 @@ export const PANE_OPERATIONS = {
     suffix: '/click',
     request: z.object({ conversation: ConversationSchema, screen: ScreenSchema, node: NodeSchema }),
     response: TextSchema,
-    limit: KIB,
+    limit: 4 * KIB,
     responseLimit: 4 * KIB,
     deadlineMs: 30_000,
   }),

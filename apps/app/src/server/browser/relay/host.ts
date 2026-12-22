@@ -7,7 +7,7 @@ import { ResponseTooLarge } from '~/server/browser/cdp';
 import type { DesktopBrowsers } from '~/server/browser/desktop';
 import { resolveHost } from '~/server/browser/local-address';
 import type { ResolveHost } from '~/server/browser/local-address';
-import { newPageMemory, offThisComputer, webUrl } from '~/server/browser/page';
+import { newPageMemory, offThisComputer, PATIENCE_MS, webUrl } from '~/server/browser/page';
 import type { PageMemory, Scope } from '~/server/browser/page';
 import { BrowserRefusal, replyTooLarge } from '~/server/browser/refusal';
 import type { LinkService } from '~/server/link/service';
@@ -121,6 +121,7 @@ const scopeOf = (
     },
     privateValues: new Set(),
     counter,
+    patienceMs: PATIENCE_MS,
     shown: new Map(),
   };
 };

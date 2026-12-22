@@ -37,14 +37,23 @@ type Scrub = (value: string) => string;
  * snapshot. They come from one counter for every page and scope, so a number never names two elements.
  */
 export type Numbering = {
-  loaderId: string;
+  document: string;
   counter: { next: number };
   byBackend: Map<number, string>;
+  elements: Map<string, { backend: number; role: string; name: string }>;
   lines?: string[];
   view?: string;
 };
 
-export type Snapshot = { lines: string[]; handles: Map<string, number>; truncated: boolean };
+export type SnapshotElement = {
+  ref: string;
+  role: string;
+  name: string;
+  control: boolean;
+  at: number;
+};
+
+export type Snapshot = { lines: string[]; elements: SnapshotElement[]; truncated: boolean };
 
 export const MAX_LINES = 400;
 
@@ -105,6 +114,8 @@ const CLICKABLE = new Set(['cell', 'gridcell', 'row', 'listitem', 'image', 'head
 
 const CONTAINERS = new Set(['cell', 'gridcell', 'row', 'listitem']);
 
+const BLOCKS = new Set(['listitem', 'paragraph']);
+
 const STATES = ['checked', 'pressed', 'expanded', 'selected', 'disabled', 'required'] as const;
 
 const properties = (ax: AxNode) => {
@@ -134,14 +145,11 @@ const flags = (role: string, props: Map<string, unknown>) => {
   return shown;
 };
 
-const refFor = (numbering: Numbering, backend: number) => {
-  const known = numbering.byBackend.get(backend);
-
-  if (known) return known;
-
-  const ref = `e${numbering.counter.next++}`;
+const refFor = (numbering: Numbering, backend: number, role: string, name: string) => {
+  const ref = numbering.byBackend.get(backend) ?? `e${numbering.counter.next++}`;
 
   numbering.byBackend.set(backend, ref);
+  numbering.elements.set(ref, { backend, role, name });
 
   return ref;
 };
@@ -150,7 +158,7 @@ type Visit = { id: string; depth: number; parentName: string };
 
 const alreadySaid = (parentName: string, text: string) => parentName.includes(text);
 
-type Options = { interactive?: boolean; within?: string };
+type Options = { interactive?: boolean; within?: string; whole?: boolean };
 
 const nameOf = (ax: AxNode, role: string, byId: Map<string, AxNode>, scrub: Scrub) => {
   const raw = ax.name.value;
@@ -176,9 +184,7 @@ const elementLine = (
   ax: AxNode,
   role: string,
   name: string,
-  numbering: Numbering,
-  interactive: boolean,
-  scrub: Scrub,
+  { scrub, numbering, interactive, whole }: Walk,
 ) => {
   const props = properties(ax);
   const backend = ax.backendDOMNodeId;
@@ -188,7 +194,9 @@ const elementLine = (
   if (!shown) return undefined;
 
   const ref =
-    backend && (actionable || CLICKABLE.has(role)) ? refFor(numbering, backend) : undefined;
+    backend && (actionable || CLICKABLE.has(role) || (whole && STRUCTURE.has(role)))
+      ? refFor(numbering, backend, role, name)
+      : undefined;
 
   const line = [
     `- ${scrub(role).slice(0, 80)}`,
@@ -197,12 +205,12 @@ const elementLine = (
     ...flags(role, props),
   ].join(' ');
 
-  return { line, handle: ref && backend ? ([ref, backend] as const) : undefined };
+  return { line, element: ref ? { ref, role, name, control: actionable } : undefined };
 };
 
 const startingPoints = (byId: Map<string, AxNode>, numbering: Numbering, within?: string) => {
   if (within) {
-    const backend = [...numbering.byBackend].find(([, ref]) => ref === within)?.[0];
+    const backend = numbering.elements.get(within)?.backend;
     const found = [...byId].find(([, ax]) => backend && ax.backendDOMNodeId === backend);
 
     if (!found) throw new Error('Unknown element. Take a fresh snapshot of the whole page.');
@@ -221,16 +229,24 @@ const startingPoints = (byId: Map<string, AxNode>, numbering: Numbering, within?
 
 class Writer {
   readonly lines: string[] = [];
-  readonly handles = new Map<string, number>();
+  readonly elements: SnapshotElement[] = [];
+  readonly #whole: boolean;
   truncated = false;
   #size = 0;
   // The text line just written, which text split across inline elements joins up to a line's worth.
   #text: { depth: number; value: string } | undefined;
 
-  add(depth: number, line: string, handle?: readonly [string, number]) {
+  constructor(whole: boolean) {
+    this.#whole = whole;
+  }
+
+  add(depth: number, line: string, element?: Omit<SnapshotElement, 'at'>) {
     const indented = '  '.repeat(depth) + line;
 
-    if (this.lines.length === MAX_LINES || this.#size + indented.length > MAX_CHARS) {
+    if (
+      !this.#whole &&
+      (this.lines.length === MAX_LINES || this.#size + indented.length > MAX_CHARS)
+    ) {
       this.truncated = true;
 
       return false;
@@ -238,12 +254,16 @@ class Writer {
 
     this.#text = undefined;
 
-    if (handle) this.handles.set(handle[0], handle[1]);
+    if (element) this.elements.push({ ...element, at: this.lines.length });
 
     this.lines.push(indented);
     this.#size += indented.length + 1;
 
     return true;
+  }
+
+  endText() {
+    this.#text = undefined;
   }
 
   text(depth: number, value: string) {
@@ -271,25 +291,28 @@ type Walk = {
   scrub: Scrub;
   numbering: Numbering;
   interactive: boolean;
+  whole: boolean;
   out: Writer;
 };
 
 const writeNode = (
-  { scrub, numbering, interactive, out }: Walk,
+  walk: Walk,
   ax: AxNode,
   role: string,
   name: string,
   { depth, parentName }: Visit,
 ) => {
+  const { interactive, out } = walk;
+
   if (role === 'StaticText') {
     return !interactive && name !== '' && !alreadySaid(parentName, name) && out.text(depth, name);
   }
 
   if (ax.ignored || role === 'RootWebArea') return false;
 
-  const element = elementLine(ax, role, name, numbering, interactive, scrub);
+  const element = elementLine(ax, role, name, walk);
 
-  return element !== undefined && out.add(depth, element.line, element.handle);
+  return element !== undefined && out.add(depth, element.line, element.element);
 };
 
 /**
@@ -302,13 +325,13 @@ export const formatTree = (
   hiddenNodes: Set<string>,
   scrub: Scrub,
   numbering: Numbering,
-  { interactive = false, within }: Options = {},
+  { interactive = false, within, whole = false }: Options = {},
 ): Snapshot => {
   const byId = new Map<string, AxNode>();
 
   for (const ax of tree) if (ax.nodeId !== undefined) byId.set(ax.nodeId, ax);
 
-  const walk: Walk = { scrub, numbering, interactive, out: new Writer() };
+  const walk: Walk = { scrub, numbering, interactive, whole, out: new Writer(whole) };
   const seen = new Set<string>();
 
   const stack: Visit[] = startingPoints(byId, numbering, within)
@@ -329,6 +352,8 @@ export const formatTree = (
 
     if (role === undefined || SKIPPED.has(role)) continue;
 
+    if (BLOCKS.has(role)) walk.out.endText();
+
     const name = nameOf(ax, role, byId, scrub);
     const written = writeNode(walk, ax, role, name, visit);
     const depth = written && !interactive ? visit.depth + 1 : visit.depth;
@@ -337,9 +362,9 @@ export const formatTree = (
     for (const child of ax.childIds.toReversed()) stack.push({ id: child, depth, parentName });
   }
 
-  const { lines, handles, truncated } = walk.out;
+  const { lines, elements, truncated } = walk.out;
 
-  return { lines, handles, truncated };
+  return { lines, elements, truncated };
 };
 
 /**

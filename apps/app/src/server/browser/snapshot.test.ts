@@ -4,9 +4,10 @@ import { AxNodeSchema, changedLines, formatTree } from './snapshot';
 import type { Numbering } from './snapshot';
 
 const numbering = (counter = { next: 1 }): Numbering => ({
-  loaderId: 'loader1',
+  document: 'loader1',
   counter,
   byBackend: new Map(),
+  elements: new Map(),
 });
 
 const node = (nodeId: string, role: string, name: string, extra: Record<string, unknown> = {}) =>
@@ -41,12 +42,9 @@ const page = [
 
 describe('formatTree', () => {
   it('writes one line per element, leaving out wrappers and repeated text', () => {
-    const { lines, handles, truncated } = formatTree(
-      page,
-      new Set(),
-      (value) => value,
-      numbering(),
-    );
+    const kept = numbering();
+
+    const { lines, truncated } = formatTree(page, new Set(), (value) => value, kept);
 
     expect(lines).toEqual([
       '- heading "Welcome" [e1] level=1',
@@ -55,7 +53,7 @@ describe('formatTree', () => {
       '- row [e3]',
       '  - link "Ada Lovelace" [e4]',
     ]);
-    expect(handles.get('e2')).toBe(6);
+    expect(kept.elements.get('e2')).toEqual({ backend: 6, role: 'button', name: 'Save' });
     expect(truncated).toBe(false);
   });
 
@@ -127,7 +125,9 @@ describe('formatTree limits', () => {
     const first = formatTree(page, new Set(), (value) => value, numbering(counter));
     const second = formatTree(page, new Set(), (value) => value, numbering(counter));
 
-    expect([...second.handles.keys()].some((ref) => first.handles.has(ref))).toBe(false);
+    const refs = new Set(first.elements.map(({ ref }) => ref));
+
+    expect(second.elements.some(({ ref }) => refs.has(ref))).toBe(false);
   });
 
   it('only numbers what it shows, and bounds text however the page splits it', () => {
@@ -138,7 +138,7 @@ describe('formatTree limits', () => {
     const shown = formatTree(buttons, new Set(), (value) => value, numbering());
 
     expect(shown.truncated).toBe(true);
-    expect(shown.handles.size).toBe(400);
+    expect(shown.elements).toHaveLength(400);
 
     const words = Array.from({ length: 5000 }, (_unused, index) =>
       node(`t${index}`, 'StaticText', `word${index} `.repeat(20)),

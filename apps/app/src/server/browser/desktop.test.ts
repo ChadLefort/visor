@@ -333,7 +333,7 @@ test('a navigation that fails leaves the pane listed, so the agent can try again
   cef.refuseNavigation(false);
   expect(
     await invoke(tools, 'screen', { action: 'navigate', screen: target, url: `${site}/home` }),
-  ).toBe('navigation requested; take a fresh snapshot to verify the rendered destination');
+  ).toBe(`loaded ${site}/home`);
 });
 
 test('each ticket owns its own desktop browser and stopping one leaves the other', async () => {

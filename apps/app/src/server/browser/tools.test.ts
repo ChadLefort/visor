@@ -21,10 +21,12 @@ import { CommandTimedOut } from './cdp';
 import type { BrowserConfig } from './page';
 import { createBrowserTools } from './tools';
 
+const PATIENCE_MS = 600;
+
 const browserTools = (
   config: BrowserConfig,
   devices: Parameters<typeof createBrowserTools>[2] = noDeviceScreens,
-) => createBrowserTools(async () => config, createConfinement('/memory'), devices);
+) => createBrowserTools(async () => config, createConfinement('/memory'), devices, PATIENCE_MS);
 
 const cleanup: (() => Promise<unknown>)[] = [];
 
@@ -290,6 +292,9 @@ const callFunction = (state: ChromeState, dom: FakeDom, params: Record<string, u
     HTMLInputElement: dom.Input,
     HTMLTextAreaElement: dom.Textarea,
     Event: class {},
+    MutationObserver: class {
+      observe() {}
+    },
   });
 
   return { result: { value } };
@@ -312,6 +317,8 @@ const cdpResult = (
       return { frameTree: { frame: { id: 'frame1', loaderId: state.loader, url: state.url } } };
     case 'Accessibility.getFullAXTree':
       return { nodes: axNodes(state) };
+    case 'Network.enable':
+      return {};
     case 'Page.createIsolatedWorld':
       return { executionContextId: 11 };
     case 'DOM.resolveNode':
@@ -480,8 +487,11 @@ const pageListTests = () => {
     await expect(invoke(tools, 'screen', { action: 'list', screen: 'page1' })).rejects.toThrow(
       "list doesn't take `screen`.",
     );
+    await expect(invoke(tools, 'screen', { action: 'boot' })).rejects.toThrow(
+      'boot needs `screen`.',
+    );
     await expect(invoke(tools, 'screen', { action: 'snapshot' })).rejects.toThrow(
-      'snapshot needs `screen`.',
+      'No page is open yet.',
     );
     await expect(invoke(tools, 'screen', { action: 'open' })).rejects.toThrow('open needs `url`.');
   });
@@ -705,7 +715,7 @@ const credentialFillTests = () => {
     const result = await invoke(tools, 'screen', { action: 'fill_credential', ...args });
 
     expect(state.value).toBe('fake-private-password#123');
-    expect(parsed(result)).toBe('filled credential field');
+    expect(parsed(result)).toBe('filled credential field textbox "Email"');
     expect(JSON.stringify({ args, result })).not.toContain(state.value);
     state.axName = `echo ${state.value}`;
     expect(
@@ -908,6 +918,46 @@ const boundsTests = () => {
     expect(await snapshotText(tools, { changes: true })).toContain('- textbox "Work email" [e2]');
   });
 
+  it('acts on an element by its name, on the newest page when none is named', async () => {
+    const { state, tools } = fakeChrome();
+
+    expect(
+      parsed(
+        await invoke(tools, 'screen', { action: 'type', node: 'textbox "Email"', text: 'pi' }),
+      ),
+    ).toBe('filled textbox "Email"');
+    expect(state.value).toBe('pi');
+
+    state.extraAxNodes = 2;
+    await expect(
+      invoke(tools, 'screen', { action: 'click', node: 'button "Action"' }),
+    ).rejects.toThrow(/2 elements match button "Action".*\n- button "Action 0" \[e\d+\]\n/);
+    expect(state.clicks).toBe(0);
+  });
+
+  it('waits for an element that comes late or is disabled, and says what is there when it never comes', async () => {
+    const { state, tools } = fakeChrome();
+    const late = invoke(tools, 'screen', { action: 'click', node: 'button "Action 0"' });
+
+    const tried = (method: string) => state.commands.some((command) => command.method === method);
+
+    await eventually(() => tried('Accessibility.getFullAXTree'));
+    state.disabled = true;
+    state.extraAxNodes = 1;
+    await eventually(() => tried('Runtime.callFunctionOn'));
+    expect(state.clicks).toBe(0);
+    state.disabled = false;
+    await late;
+    expect(state.clicks).toBe(1);
+
+    await expect(
+      invoke(tools, 'screen', { action: 'click', node: 'button "Delete"' }),
+    ).rejects.toThrow('The page has:\n- button "Action 0"');
+    await expect(invoke(tools, 'screen', { action: 'snapshot', waitFor: 'Saved' })).rejects.toThrow(
+      "Saved didn't appear within 0.6 seconds. The page shows:\n- textbox",
+    );
+  });
+
   it('a navigate turned down for its address still makes the earlier numbers stale', async () => {
     const { tools } = fakeChrome();
     const node = await snapshot(tools);
@@ -932,8 +982,10 @@ const boundsTests = () => {
     expect(lines.join('\n')).toContain('[e399]');
     expect(lines.join('\n')).not.toContain('[e400]');
     await expect(
-      invoke(tools, 'screen', { action: 'click', screen: 'page1', node: 'e400' }),
+      invoke(tools, 'screen', { action: 'click', screen: 'page1', node: 'e9000' }),
     ).rejects.toThrow('Stale');
+    await invoke(tools, 'screen', { action: 'click', node: 'button "Action 449"' });
+    expect(state.clicks).toBe(1);
     state.extraAxNodes = 60_001;
     await expect(snapshot(tools)).rejects.toThrow();
   });

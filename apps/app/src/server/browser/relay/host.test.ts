@@ -109,12 +109,12 @@ test("a view in the chat's own partition is admitted once, and every page operat
   );
   expect(
     reply(await host.serve('type', cake, { ...page, node: 'e1', text: 'hello' }, signal())).text,
-  ).toBe('filled text field');
+  ).toBe('filled button "Save"');
   expect(
     reply(
       await host.serve('navigate', cake, { ...page, url: 'https://example.com/next' }, signal()),
     ).text,
-  ).toContain('navigation requested');
+  ).toBe('loaded https://example.com/next');
   expect(view.url).toBe('https://example.com/next');
 
   const shot = reply(await host.serve('screenshot', cake, page, signal()));

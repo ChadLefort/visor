@@ -17,11 +17,9 @@ test('requests turn down names that could reach past their own chat or screen', 
   expect(
     accepts(navigate.request, { ...valid, url: 'https://example.com/' + 'a'.repeat(8192) }),
   ).toBe(false);
-  expect(accepts(click.request, { ...valid, node: 'e12' })).toBe(true);
-
-  for (const node of ['12', 'e', 'e1a', 'x12', 'e' + '1'.repeat(19)]) {
-    expect(accepts(click.request, { ...valid, node })).toBe(false);
-  }
+  expect(accepts(click.request, { ...valid, node: 'button "Save"' })).toBe(true);
+  expect(accepts(click.request, { ...valid, node: '' })).toBe(false);
+  expect(accepts(click.request, { ...valid, node: 'a'.repeat(401) })).toBe(false);
 
   const conversations = Array.from({ length: 50 }, (_, index) => `chat-${index}`);
 

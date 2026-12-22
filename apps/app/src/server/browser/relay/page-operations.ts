@@ -37,14 +37,14 @@ export const navigateScreen = async (
 
 export const snapshotScreen = async (
   scope: Scope,
-  { screen, interactive, within, changes }: PaneRequest<'snapshot'>,
+  { screen, ...options }: PaneRequest<'snapshot'>,
   signal: AbortSignal,
 ): Promise<PaneResponse<'snapshot'>> => {
   const text = await withPage(
     scope.config,
     screen,
     signal,
-    (cdp, current) => snapshotPage(scope, screen, cdp, current, { interactive, within, changes }),
+    (cdp) => snapshotPage(scope, screen, cdp, options),
     SNAPSHOT_BYTES,
   );
 

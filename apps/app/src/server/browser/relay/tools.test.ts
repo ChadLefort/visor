@@ -177,7 +177,7 @@ test('each refusal the computer names reaches the agent in its own words', async
     [
       { code: 'refused', reason: 'stale' },
       'snapshot',
-      'That element number is from an older snapshot of the page, so nothing happened.',
+      'That number is from a page this tab has since left, so nothing happened.',
     ],
     [{ code: 'refused', reason: 'too-large' }, 'snapshot', 'The page is too large to snapshot'],
     [{ code: 'refused', reason: 'too-large' }, 'screenshot', 'The screenshot is too large'],

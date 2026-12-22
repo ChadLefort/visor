@@ -17,7 +17,7 @@ const PANE_PAGE_REFUSALS = [
   'input-type',
 ] as const;
 
-const PANE_RELAY_REFUSALS = ['address', 'stale', 'too-large'] as const;
+const PANE_RELAY_REFUSALS = ['address', 'stale', 'missing', 'several', 'too-large'] as const;
 
 export const PanePageRefusalSchema = z.enum(PANE_PAGE_REFUSALS);
 

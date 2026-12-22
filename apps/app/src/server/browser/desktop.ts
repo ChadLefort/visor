@@ -463,10 +463,15 @@ export const createDesktopBrowsers = (
 
       return entry && publicBrowser(entry);
     },
-    pages: (owner: string) =>
-      new Set(
-        (browsers.get(owner)?.tabs ?? []).flatMap((tab) => (tab.targetId ? [tab.targetId] : [])),
-      ),
+    pages: (owner: string) => {
+      const entry = browsers.get(owner);
+
+      const tabs = (entry?.tabs ?? []).toSorted(
+        (one, two) => Number(one.id === entry?.active) - Number(two.id === entry?.active),
+      );
+
+      return new Set(tabs.flatMap((tab) => (tab.targetId ? [tab.targetId] : [])));
+    },
     open: (owner: string, url: string | undefined, signal: AbortSignal) =>
       openPane(registry, owner, url, signal),
     changeTab: (owner: string, change: TabAction, signal: AbortSignal) =>
