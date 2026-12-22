@@ -1,4 +1,5 @@
 import { CodeCommentSchema } from '@visor/shared/code/comments';
+import { keptViewed } from '@visor/shared/code/viewed-files';
 import { persistedStore } from '@visor/ui/state/persisted';
 import * as z from 'zod/mini';
 
@@ -18,8 +19,6 @@ const ReviewSchema = z.object({
   drafts: z.record(z.string(), ReviewDraftSchema),
 });
 
-const MAX_VIEWED = 2000;
-
 export const review = persistedStore<z.infer<typeof ReviewSchema>>({
   key: REVIEW_KEY,
   defaults: { viewed: [], drafts: {} },
@@ -28,5 +27,5 @@ export const review = persistedStore<z.infer<typeof ReviewSchema>>({
 
 export const readViewed = () => review.getState().viewed;
 
-export const saveViewed = (files: Iterable<string>) =>
-  review.setState({ viewed: [...files].slice(-MAX_VIEWED) });
+export const saveViewed = (viewed: Iterable<string>) =>
+  review.setState({ viewed: keptViewed(viewed) });

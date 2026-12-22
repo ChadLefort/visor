@@ -29,7 +29,9 @@ Binary files a/logo.png and b/logo.png differ
 `;
 
 test('splits a patch into its files, with what each one changed', () => {
-  expect(patchFiles(PATCH).map(({ patch: _patch, ...file }) => file)).toEqual([
+  expect(
+    patchFiles(PATCH).map(({ patch: _patch, fingerprint: _fingerprint, ...file }) => file),
+  ).toEqual([
     { path: 'src/login.ts', added: 2, removed: 1, binary: false },
     { path: 'new name.md', from: 'old name.md', added: 0, removed: 0, binary: false },
     { path: 'gone.ts', added: 0, removed: 1, binary: false },

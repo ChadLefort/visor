@@ -23,6 +23,8 @@ import { createLineCursor } from './line-cursor';
 import type { LineCursorState } from './line-cursor';
 import { createList } from './list-state';
 import type { ListState } from './list-state';
+import { createViewed } from './viewed-state';
+import type { ViewedState } from './viewed-state';
 
 export type ChatPane = 'composer' | 'transcript' | 'dock' | 'sidebar' | 'details';
 
@@ -143,6 +145,7 @@ export type ChatState = ChatValues &
   DraftState &
   AttachedState &
   SentState &
+  ViewedState &
   AsideState &
   SetupState &
   ListState &
@@ -261,6 +264,7 @@ export const createChatStore = ({ key, ...choices }: ChatStart) =>
       ...createDrafts(set),
       ...createAttached(set),
       ...createSent(set),
+      ...createViewed(set),
       ...createAsides(set),
       ...createSetup(set),
       ...createLineCursor(set),

@@ -46,6 +46,7 @@ export const icons = {
   checkmark: '\u{2713}',
   dash: '\u{2500}',
   circle: '\u{25CB}',
+  eye: '\u{F06E}',
   scrollUp: '\u{2191}',
   scrollDown: '\u{2193}',
   home: '\u{F015}',

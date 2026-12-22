@@ -1,6 +1,7 @@
 import { partialMatchKey, queryOptions, skipToken, useQuery } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
 import { ticketPath } from '@visor/shared/chats/ticket-path';
+import { fileFingerprint } from '@visor/shared/code/viewed-files';
 import type { WorkspaceDiff } from '@visor/shared/git/diff-scopes';
 import { GIT_ROUTES } from '@visor/shared/git/git';
 import type { GitCommit } from '@visor/shared/git/git';
@@ -68,7 +69,7 @@ export const useWorkspaceDiff = (chat: string, turn: string, scope?: string) => 
   });
 };
 
-const commitFiles = ({ files }: GitCommit) => ({
+const commitFiles = ({ id, files }: GitCommit) => ({
   reason: files.length ? undefined : 'This commit changes no files.',
   files: files.map(({ path, oldPath, added = 0, removed = 0 }): PatchFile => ({
     path,
@@ -76,6 +77,12 @@ const commitFiles = ({ files }: GitCommit) => ({
     added,
     removed,
     binary: false,
+    fingerprint: fileFingerprint({
+      name: path,
+      newObjectId: id,
+      deletionLines: [],
+      additionLines: [],
+    }),
   })),
 });
 

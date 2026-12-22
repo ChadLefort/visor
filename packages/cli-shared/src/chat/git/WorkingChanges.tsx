@@ -7,9 +7,10 @@ import { CHANGE_LETTERS } from '@visor/shared/git/git';
 import type { GitFileChange, GitStatus } from '@visor/shared/git/git';
 
 import { useChatStore } from '../screen/store';
+import type { Viewed } from '../viewed/useViewed';
 import { PanelList } from '../window/PanelList';
 import type { PanelRow } from '../window/PanelList';
-import { cleanNote, filesOn } from './changed-files';
+import { chosenFile, cleanNote, filesOn } from './changed-files';
 import type { ChangedFile } from './changed-files';
 import { FileName } from './FileName';
 import { panelMoves, stageAll, toggleStaged } from './git-moves';
@@ -79,11 +80,21 @@ const STATS_WIDTH = 16;
 type SideRowsOptions = SideProps & {
   status: GitStatus;
   width: number;
+  viewed: Viewed;
   open: (path: string) => void;
   menu: () => void;
 };
 
-const sideRows = ({ git, status, side, count, width, open, menu }: SideRowsOptions): PanelRow[] => {
+const sideRows = ({
+  git,
+  status,
+  side,
+  count,
+  width,
+  viewed,
+  open,
+  menu,
+}: SideRowsOptions): PanelRow[] => {
   if (!count) return [];
 
   return [
@@ -97,7 +108,11 @@ const sideRows = ({ git, status, side, count, width, open, menu }: SideRowsOptio
       start: (
         <box flexDirection="row" flexShrink={1}>
           <StageMark git={git} file={each} />
-          <FileName path={each.file.path} width={width - STATS_WIDTH} />
+          <FileName
+            path={each.file.path}
+            width={width - STATS_WIDTH}
+            viewed={viewed.has(each.file.path)}
+          />
         </box>
       ),
       end: <ChangeStats {...each.file} />,
@@ -107,7 +122,9 @@ const sideRows = ({ git, status, side, count, width, open, menu }: SideRowsOptio
   ];
 };
 
-export const WorkingChanges = ({ git, width }: { git: Git; width: number }) => {
+type WorkingChangesProps = { git: Git; width: number; viewed: Viewed };
+
+export const WorkingChanges = ({ git, width, viewed }: WorkingChangesProps) => {
   const store = useChatStore();
   const { status, error } = git;
 
@@ -122,13 +139,27 @@ export const WorkingChanges = ({ git, width }: { git: Git; width: number }) => {
   const menu = () => store.getState().open('git-menu');
 
   const rows = (side: ChangedFile['side']) =>
-    status ? sideRows({ git, status, side, count: status[side].length, width, open, menu }) : [];
+    status
+      ? sideRows({
+          git,
+          status,
+          side,
+          count: status[side].length,
+          width,
+          viewed,
+          open,
+          menu,
+        })
+      : [];
 
   return (
     <PanelList
       note={note()}
       rows={[...rows('staged'), ...rows('unstaged')]}
-      moves={(state, id) => panelMoves(git, state, id)}
+      moves={(state, id) => [
+        ...panelMoves(git, state, id),
+        ...viewed.moves(state, status && chosenFile(status, id)?.file.path),
+      ]}
     />
   );
 };

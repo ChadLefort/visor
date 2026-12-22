@@ -106,6 +106,7 @@
     "./code/lsp-providers": "./src/code/lsp-providers.ts",
     "./code/paths": "./src/code/paths.ts",
     "./code/review": "./src/code/review.ts",
+    "./code/viewed-files": "./src/code/viewed-files.ts",
     "./code/vim-mappings": "./src/code/vim-mappings.ts",
     "./comment-threads/open-threads": "./src/comment-threads/open-threads.ts",
     "./comment-threads/place-threads": "./src/comment-threads/place-threads.ts",

@@ -10,6 +10,7 @@ import { navigationWidthFor, treeWidthOf } from '@visor/shared/appearance/sideba
 import { commentEndLine } from '@visor/shared/code/comments';
 import type { CodeComment } from '@visor/shared/code/comments';
 import { commentLocation, commentRange, REVIEW_RANGE_ERROR } from '@visor/shared/code/review';
+import { fileFingerprint, withViewed } from '@visor/shared/code/viewed-files';
 import type { DiffScope } from '@visor/shared/git/diff-scopes';
 import { fnv1a } from '@visor/shared/hashing/fnv1a';
 import { useCommands } from '@visor/ui/commands/registry';
@@ -61,7 +62,7 @@ import { ChangedFileTree } from './ChangedFileTree';
 import { FileTreeDrawer } from './FileTreeDrawer';
 import { excerptFor } from './review';
 import { ToolbarEnd } from './toolbar-end';
-import { fileFingerprint, isTestFile } from './viewed-files';
+import { isTestFile } from './viewed-files';
 
 import reviewSelectionCss from '@visor/editor/code-view/assets/review-selection.css?inline';
 import '@visor/editor/code-view/assets/diff.css';
@@ -203,14 +204,9 @@ const useFileFolding = (firstFile: string | undefined, marks: ViewedMarks | unde
 
     if (marks) return marks.set(file.name, value);
 
-    const next = new Set(viewed);
-    const fingerprint = fileFingerprint(file);
+    const next = withViewed(viewed, fileFingerprint(file), value);
 
-    next.delete(fingerprint);
-
-    if (value) next.add(fingerprint);
-
-    setViewed(next);
+    setViewed(new Set(next));
     saveViewed(next);
   };
 

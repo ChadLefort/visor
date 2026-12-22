@@ -3,6 +3,7 @@ import type { ScrollBoxRenderable } from '@opentui/core';
 import { Line } from '@visor/cli-shared/components/Line';
 import { press } from '@visor/cli-shared/components/press';
 import { useHex } from '@visor/cli-shared/theme/colors';
+import { icons } from '@visor/cli-shared/theme/icons';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { DEFAULT_SCOPE } from '@visor/shared/git/diff-scopes';
 import { useRef } from 'react';
@@ -15,6 +16,8 @@ import { LeftOutCards, ReviewedPatch } from '../review/ReviewedPatch';
 import { useReview } from '../review/useReview';
 import { useChat } from '../screen/store';
 import type { OpenDiff } from '../screen/store';
+import { useViewed } from '../viewed/useViewed';
+import type { Viewed } from '../viewed/useViewed';
 import { scrollbar } from '../window/scrollbar';
 import { CommitAbout } from './CommitAbout';
 import { closeMoves, fileMoves } from './file-moves';
@@ -29,6 +32,7 @@ type DiffTitleProps = {
   count: number;
   onClose: () => void;
   moves?: readonly Move[];
+  viewed?: { here: boolean; count: number };
 };
 
 export const DiffTitle = ({
@@ -38,6 +42,7 @@ export const DiffTitle = ({
   count,
   onClose,
   moves,
+  viewed,
 }: DiffTitleProps) => {
   const hex = useHex();
 
@@ -64,6 +69,9 @@ export const DiffTitle = ({
         ))}
         {file && <FileStats file={file} />}
         {at >= 0 && count > 1 && <text fg={hex.muted}>{`${at + 1} of ${count}`}</text>}
+        {viewed && viewed.count > 0 && (
+          <text fg={viewed.here ? hex.info : hex.muted}>{`${icons.eye} ${viewed.count}`}</text>
+        )}
       </box>
     </box>
   );
@@ -133,12 +141,20 @@ const usePlaces = ({ files, at, opened: { scope, commit } }: PlacesOptions) => {
 type DiffMovesOptions = {
   opened: OpenDiff;
   name?: string;
+  viewed: Viewed;
   review: Pick<ReturnType<typeof useReview>, 'cursor' | 'lines' | 'moves'>;
   step: (by: number) => void;
   close: () => void;
 };
 
-const useDiffMoves = ({ opened: { scope }, name, review, step, close }: DiffMovesOptions) => {
+const useDiffMoves = ({
+  opened: { scope },
+  name,
+  viewed,
+  review,
+  step,
+  close,
+}: DiffMovesOptions) => {
   const { cursor, lines, moves } = review;
   const openDiff = useChat((state) => state.openDiff);
 
@@ -160,6 +176,7 @@ const useDiffMoves = ({ opened: { scope }, name, review, step, close }: DiffMove
       ...(lines.length ? [{ key: 'v', label: 'Pick lines', run: cursor.pick }] : []),
       ...withoutHints([...moves, ...(cursor.cardIn(state)?.moves ?? [])]),
       { key: 'N', run: cursor.step(-1) },
+      ...viewed.moves(state, name),
       ...fileMoves(step),
       ...(name && scope === DEFAULT_SCOPE ? [hunks(name)] : []),
       leaderMove(state),
@@ -191,13 +208,19 @@ export const DiffView = (props: DiffViewProps) => {
     box,
   });
 
+  const viewed = useViewed(files);
   const { step, close } = usePlaces({ files, at, opened });
 
-  useDiffMoves({ opened, name, review: { cursor, lines, moves }, step, close });
+  useDiffMoves({ opened, name, viewed, review: { cursor, lines, moves }, step, close });
 
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1}>
-      <DiffTitle {...{ name, file, at, moves }} count={files.length} onClose={close} />
+      <DiffTitle
+        {...{ name, file, at, moves }}
+        count={files.length}
+        onClose={close}
+        viewed={{ here: viewed.has(name), count: viewed.count }}
+      />
       <scrollbox
         ref={box}
         flexGrow={1}

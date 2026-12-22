@@ -9,18 +9,26 @@ import type { Git } from '../git/useGit';
 import { WorkingChanges } from '../git/WorkingChanges';
 import { Hints } from '../keys/Hints';
 import { useChat, useChatStore } from '../screen/store';
+import { useViewed } from '../viewed/useViewed';
+import type { Viewed } from '../viewed/useViewed';
 import { PanelList } from '../window/PanelList';
 import { FileStats } from './FileStats';
 import { useWorkspaceDiff } from './workspace-diff';
 
 type ChangesProps = { chat: string; turn: string; width: number; git: Git };
 
+type ComparedProps = Pick<ChangesProps, 'width' | 'git'> & {
+  compared: ReturnType<typeof useWorkspaceDiff>;
+  viewed: Viewed;
+};
+
 const STATS_WIDTH = 12;
 
-const ComparedChanges = ({ chat, turn, width, git }: ChangesProps) => {
+const ComparedChanges = ({ compared, viewed, width, git }: ComparedProps) => {
   const store = useChatStore();
   const { scope } = git;
-  const { data, error, isPending } = useWorkspaceDiff(chat, turn, scope);
+  const { data, error, isPending } = compared;
+  const files = data?.files ?? [];
 
   const note = () => {
     if (isPending) return 'Reading the changes...';
@@ -29,18 +37,18 @@ const ComparedChanges = ({ chat, turn, width, git }: ChangesProps) => {
 
     if (data.reason) return data.reason;
 
-    return data.files.length
-      ? undefined
-      : `Nothing differs, ${scopeLabels(scope).full.toLowerCase()}.`;
+    return files.length ? undefined : `Nothing differs, ${scopeLabels(scope).full.toLowerCase()}.`;
   };
 
   return (
     <PanelList
       note={note()}
-      moves={(state, id) => panelMoves(git, state, id)}
-      rows={(data?.files ?? []).map((file) => ({
+      moves={(state, id) => [...panelMoves(git, state, id), ...viewed.moves(state, id)]}
+      rows={files.map((file) => ({
         id: file.path,
-        start: <FileName path={file.path} width={width - STATS_WIDTH} />,
+        start: (
+          <FileName path={file.path} width={width - STATS_WIDTH} viewed={viewed.has(file.path)} />
+        ),
         end: <FileStats file={file} />,
         run: () => store.getState().openDiff({ scope, path: file.path }),
       }))}
@@ -71,7 +79,9 @@ const Stopped = ({ git, width }: Pick<ChangesProps, 'git' | 'width'>) => {
 export const ChangesTab = (props: ChangesProps) => {
   const hex = useHex();
   const open = useChat((state) => state.open);
-  const { git, width } = props;
+  const { chat, turn, git, width } = props;
+  const compared = useWorkspaceDiff(chat, turn, git.scope);
+  const viewed = useViewed(compared.data?.files ?? []);
 
   return (
     <>
@@ -85,10 +95,15 @@ export const ChangesTab = (props: ChangesProps) => {
         <span fg={hex.secondary}>{scopeLabels(git.scope).full}</span>
         <span fg={hex.muted}>{'  v compares'}</span>
       </text>
+      {viewed.total > 0 && (
+        <text fg={hex.muted} paddingX={1} flexShrink={0}>
+          {`${viewed.count} of ${viewed.total} viewed`}
+        </text>
+      )}
       {git.scope === DEFAULT_SCOPE ? (
-        <WorkingChanges git={git} width={width} />
+        <WorkingChanges {...{ git, width, viewed }} />
       ) : (
-        <ComparedChanges {...props} />
+        <ComparedChanges {...{ git, width, compared, viewed }} />
       )}
     </>
   );

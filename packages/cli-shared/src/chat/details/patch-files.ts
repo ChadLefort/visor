@@ -1,3 +1,5 @@
+import { fileFingerprint } from '@visor/shared/code/viewed-files';
+
 export type PatchFile = {
   path: string;
   from?: string;
@@ -6,6 +8,7 @@ export type PatchFile = {
   binary: boolean;
   untracked?: boolean;
   patch?: string;
+  fingerprint?: string;
 };
 
 const ESCAPES: Record<string, string> = {
@@ -56,6 +59,11 @@ const headerName = (line: string) => {
   return nameOf(names.slice((names.length + 1) / 2)).slice(2);
 };
 
+const OBJECT_IDS = /^index (\w+)\.\.(\w+)/m;
+
+const sideLines = (body: readonly string[], sign: '-' | '+') =>
+  body.filter((line) => line.startsWith(' ') || line.startsWith(sign)).map((line) => line.slice(1));
+
 const patchFile = (patch: string): PatchFile => {
   const lines = patch.split('\n');
   const start = lines.findIndex((line) => line.startsWith('@@'));
@@ -69,6 +77,8 @@ const patchFile = (patch: string): PatchFile => {
     sideName(header, '--- ') ??
     headerName(lines[0] ?? '');
 
+  const [, prevObjectId, newObjectId] = OBJECT_IDS.exec(header.join('\n')) ?? [];
+
   return {
     path,
     ...(from ? { from } : {}),
@@ -76,6 +86,13 @@ const patchFile = (patch: string): PatchFile => {
     removed: body.filter((line) => line.startsWith('-')).length,
     binary: header.some((line) => /^(Binary files|GIT binary patch)/.test(line)),
     patch,
+    fingerprint: fileFingerprint({
+      name: path,
+      prevObjectId,
+      newObjectId,
+      deletionLines: sideLines(body, '-'),
+      additionLines: sideLines(body, '+'),
+    }),
   };
 };
 

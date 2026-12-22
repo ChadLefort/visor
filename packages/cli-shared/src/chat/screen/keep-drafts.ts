@@ -52,9 +52,10 @@ const KeptSchema = z.object({
   asides: readable(ParentChatSchema),
   setup: z._default(z.catch(SetupSchema, UNREADABLE), NO_SETUP),
   sent: readable(z.array(SentCommentSchema)),
+  viewed: z._default(z.catch(z.array(z.string()), []), []),
 });
 
-type Kept = Drafts & Pick<ChatState, 'attached' | 'asides' | 'setup' | 'sent'>;
+type Kept = Drafts & Pick<ChatState, 'attached' | 'asides' | 'setup' | 'sent' | 'viewed'>;
 
 const filled = <Value extends { length: number }>(values: Record<string, Value>) =>
   Object.fromEntries(Object.entries(values).filter(([, value]) => value.length));
@@ -63,7 +64,7 @@ const ready = (attachments: Drafts['attachments']) =>
   Object.fromEntries(Object.entries(attachments).map(([key, held]) => [key, readyOf(held)]));
 
 const written = (state: Kept): Kept => {
-  const { drafts, stashes, files, attached, asides, sent } = state;
+  const { drafts, stashes, files, attached, asides, sent, viewed } = state;
 
   return {
     drafts: filled(drafts),
@@ -77,6 +78,7 @@ const written = (state: Kept): Kept => {
     asides,
     setup: isWritten(state) ? state.setup : NO_SETUP,
     sent: filled(sent),
+    viewed,
   };
 };
 
@@ -145,7 +147,8 @@ const takeOver = (store: ChatStore, folder: string, file: ReturnType<typeof draf
 
   const found = leftBehind(folder);
 
-  const { restoreDrafts, restoreAttached, restoreAsides, restoreSent } = store.getState();
+  const { restoreDrafts, restoreAttached, restoreAsides, restoreSent, restoreViewed } =
+    store.getState();
 
   for (const { kept } of found) {
     if (isWritten(kept)) bringSetup(store, kept.setup);
@@ -154,6 +157,7 @@ const takeOver = (store: ChatStore, folder: string, file: ReturnType<typeof draf
     restoreAttached(kept.attached);
     restoreAsides(kept.asides);
     restoreSent(kept.sent);
+    restoreViewed(kept.viewed);
   }
 
   file.save(store.getState());
@@ -170,7 +174,8 @@ const sameDrafts = (one: Kept, two: Kept) =>
   one.attached === two.attached &&
   one.asides === two.asides &&
   one.setup === two.setup &&
-  one.sent === two.sent;
+  one.sent === two.sent &&
+  one.viewed === two.viewed;
 
 export const keepDrafts = (store: ChatStore, onTrouble: (error: unknown) => void) => {
   const folder = sharedStatePath(FOLDER);
