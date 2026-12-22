@@ -326,6 +326,7 @@ export const needRow = (
 ): NeedRow => {
   const { actions, ...view } = needView(source, answers, TEXT_MAX);
   const offered = source.kind === 'item' ? offeredBy(source.item, answers) : [];
+
   const sent = actions.map((action): NeedAction => {
     if (action.id.startsWith(NEED_ACTIONS.reply)) {
       return { ...action, answer: offered[Number(action.id.slice(NEED_ACTIONS.reply.length))] };

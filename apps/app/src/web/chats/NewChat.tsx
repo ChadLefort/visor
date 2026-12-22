@@ -198,9 +198,11 @@ export const NewChat: FC<NewChatProps> = (props) => {
   const { project } = props;
   const draft = useNewChatDraft(props);
   const { chat } = draft;
+
   const [placeholder] = useState(() =>
     newChatPlaceholder({ hour: new Date().getHours(), project: project?.name }),
   );
+
   const directory = useDirectoryChoice(chat.links.choosePlace);
   const where = { project, place: chat.links.place, onChange: chat.links.choosePlace, directory };
   const greets = useGreetingPlays();
