@@ -5,7 +5,12 @@ struct RouteScreen: View {
   let route: Route
 
   var body: some View {
-    screen.id(route)
+    screen.id(identity)
+  }
+
+  /// A chat's page goes on to the next chat, and builds anew only what belongs to one.
+  private var identity: Route? {
+    if case .conversation = route { nil } else { route }
   }
 
   @ViewBuilder private var screen: some View {

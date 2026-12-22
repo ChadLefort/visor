@@ -3,73 +3,38 @@ import VisorKit
 
 struct ConversationView: View {
   @Environment(AppModel.self) private var app
+  @State private var visits = ConversationVisits()
   let key: String
   var instance: LinkMember?
 
   var body: some View {
-    let chat = RecentChats.shared.chat(key, on: instance, in: app.queries)
-
-    ConversationPage(chat: chat, draft: ConversationDraft(key: key, instance: instance))
+    ConversationPage(visit: visits.visit(key, on: instance, in: app.queries))
   }
 }
 
 private struct ConversationPage: View {
   @Environment(AppModel.self) private var app
-  @State private var chat: OpenChat
-  @State private var draft: ConversationDraft
-  @State private var git: GitModel
+  @Bindable var visit: ConversationVisit
   @AppStorage(ConversationTab.storageKey) private var panelTab = ConversationTab.details.rawValue
   @AppStorage("conversation.drawer") private var drawerOpen = true
-  @State private var prompt: ConversationPrompt?
-  @State private var reviewing: DiffReview?
-  @State private var diff: EditorBridge?
-  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
-  @State private var comparing = false
-  @State private var pickingReviewCommit = false
-  @State private var review: ReviewDiff
   @AppStorage("review.layout") private var layout = DiffLayout.split
-  @State private var readingTranscript = false
-  @State private var forking = false
-  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
-  @State private var linking = false
-  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
-  @State private var agent: StageAgent?
-  @State private var showsChecklist = false
   @FocusState private var composing: Bool
   @Environment(\.paneWidth) private var paneWidth
   @Environment(\.paneModel) private var paneModel
-  @Environment(\.accessibilityReduceMotion) private var still
   @Environment(DrawerWidths.self) private var drawers
   @Environment(Keyboard.self) private var keyboard
   @Environment(PaneStore.self) private var paneStore
   @Environment(\.desktopLayout) private var desktopLayout
 
-  init(chat: OpenChat, draft: ConversationDraft) {
-    _chat = State(initialValue: chat)
-    _draft = State(initialValue: draft)
-    _git = State(initialValue: GitModel(target: .conversation(chat.model.key)))
-    _review = State(initialValue: ReviewDiff(key: chat.model.key))
-  }
-
-  private var model: ConversationModel { chat.model }
+  private var model: ConversationModel { visit.model }
+  private var git: GitModel { visit.git }
+  private var review: ReviewDiff { visit.review }
+  private var showsReview: Bool { visit.showsReview }
+  private var showsDiff: Bool { visit.showsDiff }
 
   private var links: Cached<TicketLinks>? {
     model.client.map { app.queries(for: $0)[ChatsService.links(of: model.key)] }
   }
-
-  private var external: TicketLinks? { links?.value }
-
-  private var showsReview: Bool {
-    guard model.instance == nil, model.ticket?.checkout != nil, !readingTranscript, reviewing == nil else {
-      return false
-    }
-
-    return reviewAwaited
-  }
-
-  private var reviewAwaited: Bool { model.ticket?.awaitsReview == true && model.ticket?.status != .blocked }
-
-  private var showsDiff: Bool { showsReview || reviewing != nil }
 
   private var drawerFits: Bool {
     paneWidth.map { $0 >= drawers.details.limits.min + desktopLayout.mainRoom } ?? true
@@ -79,91 +44,51 @@ private struct ConversationPage: View {
     #if DEBUG
       let _ = HitchMeter.body("ConversationView")
     #endif
-    ConversationPane(chat: chat, draft: draft, showsChecklist: showsChecklist, composing: $composing)
-      .opacity(reviewing != nil || showsReview ? 0 : 1)
-      .disabled(reviewing != nil || showsReview)
-      .accessibilityHidden(reviewing != nil || showsReview)
-      .overlay {
-        if showsReview {
-          ReviewDiffPane(review: review, layout: layout).screenBackground()
-        } else if let reviewing, let diff {
-          ConversationDiffScreen(git: git, diff: diff)
-            .id(reviewing.id)
-            .screenBackground()
-        }
-      }
-      .safeAreaBar(edge: .top, spacing: 0) {
-        VStack(spacing: 0) {
-          if keyboard.focusing, !showsDiff { ChatFocusTitle(title: summary, subtitle: subtitle) }
-
-          if !showsDiff { ConversationHeader(external: external).vimControls(.runHeader) }
-        }
-      }
-      .overlay(alignment: .topLeading) { checklistOverlay }
-      .animation(DeskMotion.panel(still: still), value: showsChecklist)
-      // oxlint-disable-next-line visor/comments -- macOS lists windows in the Window menu by title
-      // The window keeps the title for its Window menu.
-      .navigationTitle(title)
-      .navigationSubtitle(subtitle)
-      .paneTitle(PaneTitle(title: title, subtitle: subtitle))
-      .toolbar(removing: .title)
-      .slidingDetailsDrawer(
-        isPresented: agent != nil || drawerOpen && drawerFits && !keyboard.focusing, covering: !drawerFits
-      ) { drawer }
-      .pageTools { toolbar }
-      .task(id: model.ticket != nil) { if model.ticket != nil { await links?.watch() } }
-      .takesAsks(model) { asked in
-        switch asked {
-        case .prompt(let next): prompt = next
-        case .git: open(.changes)
-        }
-      }
-      .gitPrompts(git, client: model.client, isActive: git.opening == nil)
-      .gitDestinations(git, client: model.client)
-      .onChange(of: git.asked) {
-        guard git.asked != nil else { return }
-
-        git.asked = nil
-        git.opening = nil
-        reviewing = nil
-      }
-      .onChange(of: reviewing) {
-        diff = reviewing.map { ConversationDiffScreen.diff(directory: model.ticket?.checkout ?? "", scope: $0.scope) }
-      }
-      .onChange(of: model.ticket?.awaitsReview) { readingTranscript = false }
-      .onChange(of: showsDiff) { if showsDiff { showsChecklist = false } }
-      .opensAgents($agent)
-      .hostsDrawers()
-      .pageBack(enabled: reviewing != nil && git.opening == nil) { reviewing = nil }
-      .paneValue(
-        \.conversationKeys,
-        ConversationKeys(
-          conversation: model.key, toggleDetails: { showsDrawer.wrappedValue.toggle() },
-          focusComposer: { composing = true },
-          toggleChecklist: { toggleChecklist() }, dismissChecklist: { dismissChecklist() },
-          toggleBrowser: model.instance == nil
-            ? { paneStore.toggleLinkedPane(for: model.key, kind: .browser, from: paneModel?.id) } : nil)
-      )
-      .paneValue(
-        \.gitKeys,
-        model.ticket?.checkout == nil
-          ? nil : GitKeys(target: git.target, toggle: { toggleChanges() }, show: { showGit($0) })
-      )
-      .opensArtifactsInBrowserPane(model.key, offered: model.instance == nil)
-      .opensLinkedPanesForTools(model: model, pane: paneModel?.id)
-      .environment(
-        \.gitPageDrawer,
-        GitPageDrawer(isPresented: $drawerOpen) { AnyView(runDrawer.environment(model)) }
-      )
-      .environment(model)
-      .onDisappear { RecentChats.shared.keep(chat) }
+    ConversationContents(
+      visit: visit, title: summary, subtitle: subtitle, links: links, layout: layout, pane: paneModel?.id,
+      composing: $composing, showChanges: { open(.changes) }
+    )
+    .id(visit.id)
+    // oxlint-disable-next-line visor/comments -- macOS lists windows in the Window menu by title
+    // The window keeps the title for its Window menu.
+    .navigationTitle(title)
+    .navigationSubtitle(subtitle)
+    .paneTitle(PaneTitle(title: title, subtitle: subtitle))
+    .toolbar(removing: .title)
+    .slidingDetailsDrawer(
+      isPresented: visit.agent != nil || drawerOpen && drawerFits && !keyboard.focusing, covering: !drawerFits
+    ) { drawer.id(visit.id) }
+    .pageTools { toolbar }
+    .opensAgents($visit.agent)
+    .hostsDrawers()
+    .pageBack(enabled: visit.reviewing != nil && git.opening == nil) { visit.reviewing = nil }
+    .paneValue(
+      \.conversationKeys,
+      ConversationKeys(
+        conversation: model.key, toggleDetails: { showsDrawer.wrappedValue.toggle() },
+        focusComposer: { composing = true },
+        toggleChecklist: { toggleChecklist() }, dismissChecklist: { [visit] in visit.dismissChecklist() },
+        toggleBrowser: model.instance == nil
+          ? { paneStore.toggleLinkedPane(for: model.key, kind: .browser, from: paneModel?.id) } : nil)
+    )
+    .paneValue(
+      \.gitKeys,
+      model.ticket?.checkout == nil
+        ? nil : GitKeys(target: git.target, toggle: { toggleChanges() }, show: { showGit($0) })
+    )
+    .opensArtifactsInBrowserPane(model.key, offered: model.instance == nil)
+    .environment(
+      \.gitPageDrawer,
+      GitPageDrawer(isPresented: $drawerOpen) { AnyView(runDrawer.environment(model)) }
+    )
+    .environment(model)
   }
 
   @ViewBuilder private var drawer: some View {
-    if let agent {
-      SubagentDrawer(agent: agent) { self.agent = $0 }
+    if let agent = visit.agent {
+      SubagentDrawer(agent: agent) { visit.agent = $0 }
         .id(agent.id)
-        .environment(\.closeDrawer, CloseDrawer(id: agent.id) { self.agent = nil })
+        .environment(\.closeDrawer, CloseDrawer(id: agent.id) { visit.agent = nil })
     } else {
       runDrawer
     }
@@ -171,50 +96,16 @@ private struct ConversationPage: View {
 
   private var runDrawer: some View {
     RunDrawer(
-      git: git, coding: model.ticket?.checkout != nil, reviewing: reviewing != nil, review: { reviewing = $0 },
-      external: external, addRun: { draft.text = Split.addingRun(to: draft.text) })
-  }
-
-  @ViewBuilder private var checklistOverlay: some View {
-    if showsChecklist, !showsDiff, model.loaded {
-      ZStack(alignment: .topLeading) {
-        Color.clear
-          .ignoresSafeArea(edges: [.bottom, .horizontal])
-          .contentShape(.rect)
-          .onTapGesture { closeChecklist() }
-          .accessibilityHidden(true)
-
-        ProgressPanel(close: closeChecklist) {
-          draft.text = Split.addingRun(to: draft.text)
-          closeChecklist()
-          composing = true
-        }
-        .frame(maxWidth: min(600, max((paneWidth ?? 1200) - 44, 300)))
-        .padding(.top, Space.xs)
-        .padding(.leading, 22)
-        .transition(DeskMotion.palette(still: still))
-      }
-    }
+      git: git, coding: model.ticket?.checkout != nil, reviewing: visit.reviewing != nil,
+      review: { visit.reviewing = $0 }, external: links?.value, addRun: { visit.addRun() })
   }
 
   private func toggleChecklist() {
     guard !showsDiff else { return }
 
-    if !showsChecklist { composing = false }
+    if !visit.showsChecklist { composing = false }
 
-    DeskMotion.panel { showsChecklist.toggle() }
-  }
-
-  private func closeChecklist() {
-    DeskMotion.panel { showsChecklist = false }
-  }
-
-  private func dismissChecklist() -> Bool {
-    guard showsChecklist else { return false }
-
-    closeChecklist()
-
-    return true
+    DeskMotion.panel { visit.showsChecklist.toggle() }
   }
 
   private var title: String { showsDiff ? "Changes" : summary }
@@ -229,7 +120,7 @@ private struct ConversationPage: View {
   private var subtitle: String {
     if showsReview { return reviewSummary }
 
-    if reviewing != nil { return summary }
+    if visit.reviewing != nil { return summary }
 
     guard let ticket = model.ticket else { return model.instance?.name ?? "" }
 
@@ -271,8 +162,8 @@ private struct ConversationPage: View {
     if showsDiff {
       PageTool(.leading) {
         HStack(spacing: Space.xs) {
-          if reviewing != nil {
-            Button("Back to the conversation", systemImage: "chevron.backward") { reviewing = nil }
+          if visit.reviewing != nil {
+            Button("Back to the conversation", systemImage: "chevron.backward") { visit.reviewing = nil }
               .labelStyle(.iconOnly)
               .buttonStyle(ToolbarButtonStyle(iconOnly: true))
               .hint("Back to the conversation")
@@ -288,8 +179,9 @@ private struct ConversationPage: View {
           title: summary, subtitle: pillSubtitle, project: pillProject, working: model.working,
           staged: model.ticket?.kind.hasStages == true,
           todos: model.todos,
-          open: showsChecklist, shortcut: keys.labels("mac.checklist").first, toggle: toggleChecklist
+          open: visit.showsChecklist, shortcut: keys.labels("mac.checklist").first, toggle: toggleChecklist
         )
+        .id(visit.id)
         .windowLightsClearance()
       }
     }
@@ -300,15 +192,17 @@ private struct ConversationPage: View {
           label: "Mode", selection: Binding(get: { ticket.mode }, set: { model.setMode($0) }),
           choices: [(WorkflowMode.manual, "Manual"), (.auto, "Auto")]
         )
+        .id(visit.id)
         .help("Manual waits for you before each stage; auto carries on")
       }
     }
 
-    if model.instance == nil, reviewAwaited, model.ticket?.checkout != nil, reviewing == nil {
+    if model.instance == nil, visit.reviewAwaited, model.ticket?.checkout != nil, visit.reviewing == nil {
       PageTool(.leading) {
         DeskSegments(
-          label: "Show", selection: $readingTranscript, choices: [(false, "Review"), (true, "Conversation")]
+          label: "Show", selection: $visit.readingTranscript, choices: [(false, "Review"), (true, "Conversation")]
         )
+        .id(visit.id)
         .help("The branch's diff for review, or the conversation")
       }
     }
@@ -329,7 +223,7 @@ private struct ConversationPage: View {
           .pickerStyle(.inline)
 
           Button("Against a commit…", systemImage: "clock.arrow.circlepath") {
-            pickingReviewCommit = true
+            visit.pickingReviewCommit = true
           }
           .disabled(git.status.value?.head == nil)
         } label: {
@@ -337,7 +231,7 @@ private struct ConversationPage: View {
         }
         .boardPopUp()
         .hint("Compare with")
-        .anchoredPopover(isPresented: $pickingReviewCommit, arrowEdge: .bottom) {
+        .anchoredPopover(isPresented: $visit.pickingReviewCommit, arrowEdge: .bottom) {
           CommitPickerSheet(target: git.target, branch: git.status.value?.branch, client: model.client) { commit in
             Task { await review.load(model.client, scope: DiffScope.commit(commit.id)) }
           }
@@ -370,8 +264,9 @@ private struct ConversationPage: View {
       }
     }
 
-    if reviewing != nil, let diff {
-      ConversationDiffItems(git: git, diff: diff, client: model.client, comparing: $comparing, drawerOpen: showsDrawer)
+    if visit.reviewing != nil, let diff = visit.diff {
+      ConversationDiffItems(
+        git: git, diff: diff, client: model.client, comparing: $visit.comparing, drawerOpen: showsDrawer)
     }
 
     PageToolGroup {
@@ -396,37 +291,39 @@ private struct ConversationPage: View {
       PageToolGroup {
         Menu("More", systemImage: "ellipsis") {
           if ticket.isChat {
-            Button("Link a ticket or page…", systemImage: "link") { linking = true }
+            Button("Link a ticket or page…", systemImage: "link") { visit.linking = true }
               .help("Link a ticket, pull request, todo or event")
           }
 
           if ticket.repository != nil {
-            Button("Fork to Pi", systemImage: "arrow.up.forward.app") { forking = true }
+            Button("Fork to Pi", systemImage: "arrow.up.forward.app") { visit.forking = true }
               .help("Copy this conversation into the Pi CLI")
           }
 
-          ConversationActionItems(item: ticket) { prompt = $0 }
+          ConversationActionItems(item: ticket) { visit.prompt = $0 }
         }
         .menuIndicator(.hidden)
         .hint("More")
-        .anchoredPopover(isPresented: $forking, arrowEdge: .bottom) { PiForkSheet(ticket: ticket).environment(model) }
-        .anchoredPopover(isPresented: $linking, arrowEdge: .bottom) { ChatLinkPicker().environment(model) }
-        .modifier(LeavingPrompts(ticket: ticket, prompt: $prompt))
+        .anchoredPopover(isPresented: $visit.forking, arrowEdge: .bottom) {
+          PiForkSheet(ticket: ticket).environment(model)
+        }
+        .anchoredPopover(isPresented: $visit.linking, arrowEdge: .bottom) { ChatLinkPicker().environment(model) }
+        .modifier(LeavingPrompts(ticket: ticket, prompt: $visit.prompt))
       }
     }
   }
 
   private var showsDrawer: Binding<Bool> {
     Binding {
-      agent != nil || drawerOpen
+      visit.agent != nil || drawerOpen
     } set: {
-      agent = nil
+      visit.agent = nil
       drawerOpen = $0
     }
   }
 
   private func toggleChanges() {
-    if agent == nil, drawerOpen, panelTab == ConversationTab.changes.rawValue {
+    if visit.agent == nil, drawerOpen, panelTab == ConversationTab.changes.rawValue {
       drawerOpen = false
     } else {
       open(.changes)
