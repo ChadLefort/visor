@@ -16,31 +16,22 @@ final class TranscriptRowHeights {
 final class TranscriptRowFrames {
   private typealias Key = TranscriptRowHeights.Key
 
-  let spacing: CGFloat
-  private let top: CGFloat
-  private let side: CGFloat
   private let widest: @MainActor (CGFloat) -> CGFloat
-  private let bottom: CGFloat
   private let kept: TranscriptRowHeights
   private(set) var frames: [CGRect] = []
   private(set) var height: CGFloat = 0
 
   init(
-    top: CGFloat, side: CGFloat, bottom: CGFloat, spacing: CGFloat = 18,
     kept: TranscriptRowHeights = TranscriptRowHeights(), widest: @escaping @MainActor (CGFloat) -> CGFloat = { $0 }
   ) {
-    self.spacing = spacing
-    self.top = top
-    self.side = side
     self.widest = widest
-    self.bottom = bottom
     self.kept = kept
   }
 
   private var estimate: CGFloat { kept.measured.count == 0 ? 96 : kept.measured.total / CGFloat(kept.measured.count) }
 
   func rowWidth(across: CGFloat) -> CGFloat {
-    let room = max(0, across - side * 2)
+    let room = max(0, across - TranscriptRoom.side * 2)
 
     return min(room, widest(room))
   }
@@ -60,7 +51,7 @@ final class TranscriptRowFrames {
   func place(count: Int, across: CGFloat, id: (Int) -> String?) {
     let width = rowWidth(across: across)
     let x = (across - width) / 2
-    var y = top
+    var y = TranscriptRoom.top
     var drawn = false
 
     let roundedWidth = Int(width.rounded())
@@ -72,7 +63,7 @@ final class TranscriptRowFrames {
     for index in 0..<count {
       let height = key(id(index), across: across).map(height) ?? estimate
 
-      if height > 0 && drawn { y += spacing }
+      if height > 0 && drawn { y += TranscriptRoom.gap }
 
       frames.append(CGRect(x: x, y: y, width: width, height: height))
 
@@ -82,7 +73,7 @@ final class TranscriptRowFrames {
       }
     }
 
-    self.height = count == 0 ? 0 : y + bottom
+    self.height = count == 0 ? 0 : y + TranscriptRoom.bottom
   }
 
   private func rememberWidth(_ next: Int) {
@@ -167,7 +158,7 @@ final class TranscriptRowFrames {
   }
 
   func growth(from old: CGFloat, to new: CGFloat) -> CGFloat {
-    let gap: CGFloat = (old > 0) == (new > 0) ? 0 : new > 0 ? spacing : -spacing
+    let gap: CGFloat = (old > 0) == (new > 0) ? 0 : new > 0 ? TranscriptRoom.gap : -TranscriptRoom.gap
 
     return new - old + gap
   }

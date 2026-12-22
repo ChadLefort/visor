@@ -52,7 +52,7 @@ struct TerminalPaneChat: View {
       [widening = ReadingColumn.widening(focusing: keyboard.focusing), side = ReadingColumn.side] in
       let column = ReadingColumn.width(in: max($0.size.width - side * 2, 0), widening: widening)
 
-      return widening > 0 ? nil : CGFloat(OwnerMessageWidth.shared.width(in: column))
+      return ReadingColumn.ownerWidth(in: column, widening: widening)
     } action: {
       messageWidth = $0
     }

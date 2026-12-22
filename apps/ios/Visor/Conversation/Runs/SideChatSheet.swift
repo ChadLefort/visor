@@ -12,7 +12,7 @@ struct SideChatSheet: View {
 
   var body: some View {
     NavigationStack {
-      SideChatStart(question: question, parent: parent, margin: 16, key: $key) { key in
+      SideChatStart(question: question, parent: parent, key: $key) { key in
         ConversationView(key: key, instance: parentModel.instance)
       }
       .screenBackground()

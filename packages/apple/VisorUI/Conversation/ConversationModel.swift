@@ -81,6 +81,14 @@ final class ConversationModel {
 
   var isShown: Bool { screens > 0 }
 
+  /// The dashboard already has this chat's ticket, so the title and stages are there while its messages load.
+  func learn(from app: AppModel) {
+    guard ticket == nil, instance == nil, let known = app.conversation(key) else { return }
+
+    client = app.client
+    ticket = known
+  }
+
   func appear(anew: Bool) {
     if anew, !isShown, let snapshot { revisit(snapshot) }
 

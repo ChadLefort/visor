@@ -49,9 +49,7 @@ struct ChatsView: View {
           }
         }
       } else {
-        Text("Chats").font(.system(size: 15, weight: .semibold)).ghost(0)
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .cardHeader(open: true)
+        GhostGroupHeader(title: "Chats", symbol: Place.chats.symbol, wave: 0)
 
         ForEach(Array(GhostSamples.tickets.enumerated()), id: \.offset) { index, item in
           ConversationRowLabel(item: item)

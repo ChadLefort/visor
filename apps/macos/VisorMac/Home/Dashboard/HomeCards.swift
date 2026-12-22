@@ -249,7 +249,11 @@ private struct TodosCard: View {
     } content: {
       VStack(alignment: .leading, spacing: HomeRoom.space) {
         if dashboard == nil {
-          HomeRowsGhost(label: "Loading todos")
+          VStack(spacing: HomeRoom.gap) {
+            ForEach(Array(GhostSamples.todos.prefix(fits).enumerated()), id: \.offset) { index, todo in
+              HomeTodoRow(todo: todo, soon: false).ghostRow(index, label: "Loading todos")
+            }
+          }
         } else if open.isEmpty {
           HomeEmpty(symbol: "checklist", title: "Nothing to do", detail: "Add one below when something comes up.")
         } else {
@@ -304,7 +308,7 @@ private struct WorkingCard: View {
       if running.count > fits { Text("\(running.count) running").foregroundStyle(Palette.muted) }
     } content: {
       if dashboard == nil {
-        HomeRowsGhost(label: "Loading what's working")
+        HomeRowsGhost(label: "Loading what's working", mark: 16)
       } else if running.isEmpty && next.isEmpty {
         HomeEmpty(
           symbol: "waveform.path.ecg", title: "Nothing running",
@@ -363,11 +367,18 @@ private struct ClockCard: View {
 struct HomeRowsGhost: View {
   @Environment(\.homeCardRoom) private var room
   let label: String
+  var mark: CGFloat?
 
   var body: some View {
-    VStack(alignment: .leading, spacing: HomeRoom.gap) {
-      ForEach(0..<min(3, HomeRoom.fits(HomeRoom.row, in: room)), id: \.self) { index in
-        Text(GhostSamples.line(index)).lineLimit(1).frame(height: HomeRoom.row).ghostRow(index, label: label)
+    VStack(spacing: HomeRoom.gap) {
+      ForEach(0..<min(5, HomeRoom.fits(HomeRoom.row, in: room)), id: \.self) { index in
+        HomeRow(title: GhostSamples.line(index)) {
+        } leading: {
+          if let mark { Circle().fill(Palette.border).frame(width: mark, height: mark) }
+        } trailing: {
+          Text("Working")
+        }
+        .ghostRow(index, label: label)
       }
     }
   }

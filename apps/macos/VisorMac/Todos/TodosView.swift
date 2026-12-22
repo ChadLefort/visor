@@ -82,7 +82,7 @@ struct TodosView: View {
       TodoCapture(withLinks: true).frame(height: TodoCapture.height).todoPageRow()
 
       if dashboard == nil {
-        SectionHeading(title: "Today", count: GhostSamples.todos.count).todoHeadingRow()
+        SectionHeading(title: "Today", count: GhostSamples.todos.count).ghost().todoHeadingRow()
 
         ForEach(Array(GhostSamples.todos.enumerated()), id: \.offset) { index, todo in
           TodoListRow(todo: todo, rows: TodoRowsContext(order: [], work: [:], opened: nil, narrow: narrow) { _ in })

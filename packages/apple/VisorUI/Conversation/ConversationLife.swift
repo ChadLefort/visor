@@ -40,6 +40,12 @@ extension WithdrawnMessage {
 }
 
 extension ConversationModel {
+  func summary(in app: AppModel) -> String? {
+    if let ticket { return ticket.summary }
+
+    return instance.flatMap { app.group.now(on: $0) }?.items.first { $0.key == key }?.summary
+  }
+
   func voiceOn(_ app: AppModel, voice: ReplyVoice) -> Bool? {
     guard instance == nil, let speech = app.dashboard?.speech, speech.speaking else { return nil }
 
@@ -212,6 +218,7 @@ private struct ConversationFollowed: ViewModifier {
         chat.appear(anew: !appeared)
         appeared = true
       }
+      .onChange(of: app.dashboard == nil, initial: true) { model.learn(from: app) }
       .task { await model.start(app, typeSize: typeSize) }
       .onChange(of: app.wakes) { model.reconnect() }
       .task(id: model.client == nil) {

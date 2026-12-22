@@ -34,18 +34,7 @@ struct ConversationPane: View {
           composing.wrappedValue = true
         }
       }
-      .overlay {
-        ZStack {
-          if !model.loaded {
-            TranscriptGhost()
-              .readingColumn()
-              .padding(.top, Space.lg)
-              .frame(maxHeight: .infinity, alignment: .top)
-              .transition(.opacity)
-          }
-        }
-        .animation(DeskMotion.enter, value: model.loaded)
-      }
+      .overlay { if !model.loaded { TranscriptGhost().transcriptRoom() } }
       .overlay(alignment: .topTrailing) {
         AgentPillOverlay(helpers: model.helpers, scroll: scroll, showsChecklist: showsChecklist, openAgent: openAgent)
       }

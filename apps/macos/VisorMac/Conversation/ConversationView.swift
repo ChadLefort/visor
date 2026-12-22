@@ -221,7 +221,7 @@ private struct ConversationPage: View {
 
   private var summary: String {
     let whole =
-      model.ticket?.summary ?? (model.instance == nil ? app.conversation(model.key)?.summary : nil) ?? "Conversation"
+      model.summary(in: app) ?? "Conversation"
 
     return String(whole.prefix { !$0.isNewline })
   }

@@ -29,33 +29,41 @@ struct ContainerTable: View {
   }
 }
 
-struct ContainersGhost: View {
+struct ContainersGhost<Controls: View>: View {
+  let label: String
+  @ViewBuilder let controls: Controls
+
   var body: some View {
-    VStack(alignment: .leading, spacing: Space.md) {
+    ServerPanel(title: nil) {
+      controls
+
       VStack(spacing: 0) {
-        ForEach(0..<8, id: \.self) { index in
+        ForEach(Array(GhostSamples.containers.enumerated()), id: \.offset) { index, item in
           HStack(spacing: Space.md) {
             HStack(spacing: Space.xs) {
               Circle().fill(Palette.border).frame(width: 8, height: 8)
-              Text(GhostSamples.line(index).prefix(16 + index % 3 * 4))
+              Text(item.name).font(.mono(12.5))
             }
-            .frame(width: 220, alignment: .leading)
-            Text("media-server").frame(width: 110, alignment: .leading)
-            Text("1.0%").frame(width: 70, alignment: .leading)
-            Text("128 MB").frame(width: 90, alignment: .leading)
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(item.systemName).frame(width: 76, alignment: .leading)
+            Text(ServerText.containerCPU(item.cpu)).frame(width: 85, alignment: .leading)
+            Text(ServerText.bytes(item.memory)).frame(width: 66, alignment: .trailing)
           }
           .font(.system(size: 13))
           .lineLimit(1)
-          .ghostRow(index + 1, label: "Loading the containers")
-          .padding(.horizontal, Space.sm)
-          .frame(height: 30)
+          .ghostRow(index, label: label)
+          .padding(.horizontal, Space.md)
+          .frame(height: ContainersTable.row)
         }
       }
+      .padding(.top, ContainersTable.head)
     }
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .frame(maxWidth: ServersLook.widest, maxHeight: .infinity, alignment: .top)
     .padding(.horizontal, ServersLook.side)
     .padding(.top, Space.md)
+    .padding(.bottom, Space.pageBottom)
+    .frame(maxWidth: .infinity)
+    .clipped()
   }
 }
 
@@ -172,8 +180,8 @@ extension View {
 
 struct ContainersTable: View {
   private static let cell: CGFloat = 36
-  private static let row: CGFloat = 44
-  private static let head: CGFloat = 32
+  fileprivate static let row: CGFloat = 44
+  fileprivate static let head: CGFloat = 32
   private static let portsRoom: CGFloat = 1120
   private static let detailRoom: CGFloat = 820
   private static let hostRoom: CGFloat = 600

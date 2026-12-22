@@ -13,7 +13,6 @@ final class TranscriptController: NSViewController, TranscriptShowing {
 
   private let scroll: TranscriptScroll
   private let pool: any TranscriptCellManaging
-  private static let pad = (top: Space.lg, bottom: Space.xl)
   private let rows: TranscriptRowFrames
   private var widening = WindowLook.shared.readingWidth
   private let list = NSScrollView()
@@ -49,7 +48,7 @@ final class TranscriptController: NSViewController, TranscriptShowing {
   ) {
     self.scroll = scroll
     self.rows = TranscriptRowFrames(
-      top: Self.pad.top, side: ReadingColumn.side, bottom: Self.pad.bottom, spacing: Space.xl, kept: heights,
+      kept: heights,
       widest: { ReadingColumn.width(in: $0, widening: WindowLook.shared.readingWidth) })
     self.pool = pool
     self.glide = TranscriptGlide(slideUntil: slideUntil)
@@ -489,7 +488,7 @@ final class TranscriptController: NSViewController, TranscriptShowing {
   }
 
   private func ownerWidth(in row: CGFloat) -> CGFloat? {
-    widening > 0 ? nil : CGFloat(OwnerMessageWidth.shared.width(in: row))
+    ReadingColumn.ownerWidth(in: row, widening: widening)
   }
 
   private func rounded(_ height: CGFloat) -> CGFloat {
