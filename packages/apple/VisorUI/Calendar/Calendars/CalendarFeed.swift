@@ -9,6 +9,27 @@ struct CalendarRead {
   let reminder: String?
 }
 
+/// What the server plans the calendar's own items from, so a chat that only runs or answers doesn't read them again.
+struct PlannedFrom: Equatable {
+  private struct Snooze: Equatable {
+    let key: String
+    let title: String
+    let until: String
+  }
+
+  private let todos: [OwnerTodo]?
+  private let crons: [Cron]?
+  private let snoozes: [Snooze]
+
+  init(_ dashboard: Dashboard?) {
+    todos = dashboard?.todos
+    crons = dashboard?.crons
+    snoozes = (dashboard?.conversations ?? []).compactMap { item in
+      item.snoozedUntil.map { Snooze(key: item.key, title: item.summary, until: $0) }
+    }
+  }
+}
+
 @Observable
 final class CalendarFeed {
   struct Reading {
