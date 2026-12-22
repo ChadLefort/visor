@@ -5,9 +5,9 @@ import { useHex } from '@visor/cli-shared/theme/colors';
 import type { CliColor } from '@visor/cli-shared/theme/colors';
 import type { ReactNode } from 'react';
 
-type DockButtonProps = { label: string; keyed: boolean; onPress: () => void };
+type DockButtonProps = { label: string; keyed: boolean; held?: boolean; onPress: () => void };
 
-export const DockButton = ({ label, keyed, onPress }: DockButtonProps) => {
+export const DockButton = ({ label, keyed, held = false, onPress }: DockButtonProps) => {
   const hex = useHex();
 
   return (
@@ -17,7 +17,7 @@ export const DockButton = ({ label, keyed, onPress }: DockButtonProps) => {
           {'ctrl+y  '}
         </span>
       )}
-      <span fg={hex.panel} bg={hex.primary} attributes={TextAttributes.BOLD}>
+      <span fg={hex.panel} bg={held ? hex.muted : hex.primary} attributes={TextAttributes.BOLD}>
         {`  ${label}  `}
       </span>
     </text>

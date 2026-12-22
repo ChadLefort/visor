@@ -102,7 +102,7 @@ export const Dock = ({ snapshot, dock, layout }: DockProps) => {
           list={list}
           current={current.row}
           holds={current.list === list}
-          keyed={next !== undefined && next === list.button}
+          keyed={next !== undefined && !next.held && next === list.button}
           layout={layout}
         />
       ))}

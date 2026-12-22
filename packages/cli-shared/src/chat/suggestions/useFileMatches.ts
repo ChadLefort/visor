@@ -9,7 +9,7 @@ import { useSearch } from '../backend/useSearch';
 const SHOWN = 20;
 
 export const useFileMatches = (folder: string | undefined, query: string | undefined) => {
-  const { data } = useSearch({
+  const { data, isFetching } = useSearch({
     path:
       folder && query !== undefined
         ? withQuery(editorApiPath('search'), { folder, mode: 'files', q: query })
@@ -18,9 +18,12 @@ export const useFileMatches = (folder: string | undefined, query: string | undef
     wait: MENTION_SEARCH_WAIT,
   });
 
-  if (!folder || query === undefined || data?.mode !== 'files') return [];
+  const files =
+    query !== undefined && data?.mode === 'files'
+      ? rankFiles(query, data.files)
+          .slice(0, SHOWN)
+          .map(({ path }) => path)
+      : [];
 
-  return rankFiles(query, data.files)
-    .slice(0, SHOWN)
-    .map(({ path }) => path);
+  return { files, searching: isFetching };
 };

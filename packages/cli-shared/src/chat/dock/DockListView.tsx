@@ -58,7 +58,11 @@ export const DockListView = ({ list, current, holds, keyed, layout }: DockListVi
   return (
     <DockSection
       {...{ title, detail, alert, icon, tone, open }}
-      button={button && <DockButton label={button.label} keyed={keyed} onPress={button.run} />}
+      button={
+        button && (
+          <DockButton label={button.label} keyed={keyed} held={button.held} onPress={button.run} />
+        )
+      }
       onToggle={toggle}
     >
       {note && roomy && (

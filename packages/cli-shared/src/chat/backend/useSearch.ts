@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
 import * as z from 'zod/mini';
 
@@ -22,7 +22,6 @@ export const useSearch = <T>({ path = '', schema, wait }: SearchOptions<T>) => {
       return chats.get(path, z.unknown(), signal);
     },
     enabled: path !== '',
-    placeholderData: keepPreviousData,
     staleTime: 5000,
     retry: false,
   });

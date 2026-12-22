@@ -1,3 +1,4 @@
+import { useToast } from '@visor/cli-shared/components/Toast';
 import { icons } from '@visor/cli-shared/theme/icons';
 import type { ApplyCouncil, CouncilRun } from '@visor/shared/agents/council';
 import { memberTitle } from '@visor/shared/agents/council';
@@ -7,6 +8,7 @@ import { useState } from 'react';
 
 import type { ConversationActions } from '../backend/actions';
 import { useRun } from '../conversation/useRun';
+import { heldButton } from '../dock/dock-list';
 import type { DockList } from '../dock/dock-list';
 import { useChat } from '../screen/store';
 
@@ -58,6 +60,7 @@ export const useLandingList = ({
   actions,
 }: LandingOptions): DockList | undefined => {
   const attempt = useRun();
+  const { toast } = useToast();
   const openAgent = useChat((state) => state.openAgent);
   const [chosen, setChosen] = useState<{ run: string; id: string }>();
 
@@ -78,7 +81,11 @@ export const useLandingList = ({
     icon: icons.robot,
     tone: 'blue',
     problem: run.decision?.state === 'failed' ? run.decision.error : undefined,
-    button: busy || !picked ? undefined : { label: picked.apply, hint: 'Apply', run: apply },
+    button:
+      picked &&
+      (busy
+        ? heldButton(picked.apply, () => toast('Still applying the last pick.', 'info'))
+        : { label: picked.apply, hint: 'Apply', run: apply }),
     ask: 'Pick what to apply, or say what to change...',
     open: true,
     rows: landings.map(({ id, label, about, agent }) => {

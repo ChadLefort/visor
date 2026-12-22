@@ -13,11 +13,12 @@ afterEach(async () => {
   chat = undefined;
 });
 
-const open = async (changes: Partial<ConversationSnapshot>) => {
+const open = async (changes: Partial<ConversationSnapshot>, answers?: Record<string, unknown>) => {
   chat = await openChat(conversationFixture(changes), {
     '/api/tickets/chat-1/agent-definitions': [
       { name: 'tester', description: 'Runs the tests.', source: 'global' },
     ],
+    ...answers,
   });
 
   return chat;
@@ -253,6 +254,68 @@ test('ctrl+y does what the hints say for the row with the cursor, with two lists
   await press('y', { ctrl: true });
 
   expect(await sent('council/runs/run/apply')).toEqual({ choice: 'worker', worker: 1 });
+  expect(wasSent('split/start')).toBe(false);
+});
+
+const PORT = { id: 'api', title: 'Move the API', brief: 'Port it.' };
+
+test('ctrl+y on a split that has to wait says why, and leaves the council below alone', async () => {
+  const tower = 'https://tower.example.test';
+  const here = 'https://here.example.test';
+
+  const { press, until, sees, wasSent } = await open(
+    {
+      ...council({ mode: 'changes', phase: 'decide', members: [member({ role: 'worker' })] }),
+      split: {
+        mode: 'chat',
+        proposal: { lines: [{ ...PORT, project: '/work/site', instance: tower }] },
+        runs: [],
+      },
+    },
+    {
+      '/api/link': {
+        linked: true,
+        self: here,
+        master: here,
+        members: [
+          { url: here, name: 'Here' },
+          { url: tower, name: 'Tower' },
+        ],
+        sync: { todos: false, calendar: false },
+      },
+      '/api/link/repository': {
+        instances: [
+          {
+            url: tower,
+            run: { status: "Doesn't answer", pickable: false },
+            start: { state: 'blocked', text: "Tower didn't answer." },
+          },
+        ],
+      },
+    },
+  );
+
+  await sees('Apply the plan');
+  await sees("can't start yet");
+  await press('y', { ctrl: true });
+  await until((frame) => frame.split("can't start yet").length === 3);
+  expect(wasSent('council/runs/run/apply')).toBe(false);
+});
+
+test('ctrl+y on a pick that is still landing starts nothing else', async () => {
+  const { click, press, sees, wasSent } = await open({
+    ...council({
+      mode: 'changes',
+      phase: 'decide',
+      decision: { choice: 'plan', state: 'running' },
+      members: [member({ role: 'worker' })],
+    }),
+    split: { mode: 'chat', proposal: { lines: [PORT] }, runs: [] },
+  });
+
+  await click('Leaves your branch alone');
+  await press('y', { ctrl: true });
+  await sees('Still applying the last pick.');
   expect(wasSent('split/start')).toBe(false);
 });
 

@@ -66,10 +66,14 @@ const ANSWERS = {
   },
 };
 
-const search = async (query: string, changes: Partial<Dashboard> = {}) => {
+const search = async (
+  query: string,
+  changes: Partial<Dashboard> = {},
+  answers: Record<string, unknown> = {},
+) => {
   chat = await openChat(
     conversationFixture(),
-    ANSWERS,
+    { ...ANSWERS, ...answers },
     dashboardFixture({ projects: [{ path: '/work/site', name: 'Login site' }], ...changes }),
   );
   await chat.sees('Reply to Visor...');
@@ -97,6 +101,33 @@ test('finds archived chats, projects, Jira tickets and pull requests, in the ord
   ];
 
   expect(rows).toEqual(rows.toSorted((a, b) => a - b));
+});
+
+test('drops what the last search found as soon as the text changes', async () => {
+  const { promise, resolve } = Promise.withResolvers<object>();
+
+  const { sees, gone, type, enter } = await search(
+    'old',
+    {},
+    {
+      '/api/conversations/archived': () => promise,
+      '/api/conversations/archived?q=old': { items: archived, total: 2 },
+      '/api/jira/issues/search': () => promise.then(() => []),
+      '/api/jira/issues/search?q=old': [issue],
+      '/api/github/pulls/search': () => promise.then(() => []),
+      '/api/github/pulls/search?q=old': [pull],
+    },
+  );
+
+  await sees('Old login chat');
+  await sees('Login loops on Safari');
+  await sees('Keep the login path');
+  await type(' zebra');
+  await sees('Searching...');
+  await enter();
+  resolve({ items: [], total: 0 });
+  await sees('Nothing matches.');
+  await gone('Old login chat');
 });
 
 test('a ticket opens its details, and a pull request its page', async () => {

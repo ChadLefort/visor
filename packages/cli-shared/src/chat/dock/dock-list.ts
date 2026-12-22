@@ -11,7 +11,14 @@ export type DockCell = { text: string; color?: CliColor; bold?: boolean; lit?: b
 
 type DockMove = PaneMove & { button?: CliColor };
 
-export type DockButton = { label: string; hint: string; run: () => void };
+export type DockButton = { label: string; hint: string; run: () => void; held?: boolean };
+
+export const heldButton = (label: string, sayWhy: () => void): DockButton => ({
+  label,
+  hint: label,
+  run: sayWhy,
+  held: true,
+});
 
 export type DockRow = {
   id: string;
@@ -93,7 +100,9 @@ export const dockMoves = (dock: DockContents, state: ChatState): PaneMove[] => {
   return [
     STEPS,
     ...(row?.moves ?? []),
-    ...(next && next === list?.button ? [{ key: 'ctrl+y', label: next.hint, run: next.run }] : []),
+    ...(next && !next.held && next === list?.button
+      ? [{ key: 'ctrl+y', label: next.hint, run: next.run }]
+      : []),
     writeMove(state),
     leaderMove(state),
   ];

@@ -6,7 +6,7 @@ import { CHAT_SPLIT_NOTE, splitTitle, startLabel } from '@visor/shared/workflow/
 import { canAddLine, canRemoveLine, removeLine } from '@visor/shared/workflow/split-lines';
 
 import type { DockCell, DockList } from '../dock/dock-list';
-import { OPENS } from '../dock/dock-list';
+import { heldButton, OPENS } from '../dock/dock-list';
 import { useChat } from '../screen/store';
 import { partRow } from './useSplit';
 import type { SplitDraft } from './useSplit';
@@ -74,7 +74,9 @@ export const useSplitList = (split: SplitDraft, width: number): DockList | undef
     note: chat ? CHAT_SPLIT_NOTE : undefined,
     detail: held?.state === 'blocked' ? "Can't start yet" : held?.text,
     problem: split.problem ?? (held?.state === 'blocked' ? held.text : undefined),
-    button: held ? undefined : { label: start, hint: 'Start', run: begin },
+    button: held
+      ? heldButton(start, () => toast(held.text, 'info'))
+      : { label: start, hint: 'Start', run: begin },
     ask: 'Start the runs, or say what to change...',
     open: true,
     rows: [

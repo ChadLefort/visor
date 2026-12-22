@@ -21,9 +21,9 @@ const IssuesSchema = z.array(JiraIssueSchema);
 const PullsSchema = z.array(GithubPullSchema);
 
 const useFound = <T,>(path: string | undefined, schema: z.ZodMiniType<T[]>) => {
-  const { data, isFetching } = useSearch({ path, schema, wait: SEARCH_WAIT });
+  const { data = [], isFetching } = useSearch({ path, schema, wait: SEARCH_WAIT });
 
-  return { items: path && data ? data : [], isFetching };
+  return { items: data, isFetching };
 };
 
 const useFoundItems = (query: string) => {
@@ -40,7 +40,7 @@ const useFoundItems = (query: string) => {
   const pulls = useFound(inView('github', API_PATHS.searchPulls), PullsSchema);
 
   return {
-    archived: typed && archived.data ? archived.data.items : [],
+    archived: archived.data?.items ?? [],
     issues: issues.items,
     pulls: pulls.items,
     searching: archived.isFetching || issues.isFetching || pulls.isFetching,

@@ -36,7 +36,12 @@ const useOffered = ({
   const step = stepping ? { from: cursor, to: cursor, query: '' } : undefined;
   const mention = mentioning ? (mentionQuery(text, cursor) ?? step) : undefined;
   const searching = !stepping && attached < MAX_FILE_MENTIONS;
-  const files = useFileMatches(folder, searching ? mention?.query : undefined);
+
+  const { files, searching: finding } = useFileMatches(
+    folder,
+    searching ? mention?.query : undefined,
+  );
+
   const slash = commandSuggestions(commands, text);
 
   const offered =
@@ -44,14 +49,14 @@ const useOffered = ({
       ? slash
       : mentionSuggestions({ text, mention, sources: mentions, files, hex });
 
-  return { offered, mention, setAfter };
+  return { offered, finding, mention, setAfter };
 };
 
 export const useSuggestMenu = (options: SuggestMenuOptions) => {
   const { draftKey, text, cursor, sources, place } = options;
   const attach = useChat((state) => state.attach);
   const [menu, setMenu] = useState({ text: '', selected: 0, closed: false });
-  const { offered, mention, setAfter } = useOffered(options);
+  const { offered, finding, mention, setAfter } = useOffered(options);
   const current = menu.text === text ? menu : { text, selected: 0, closed: false };
   const items = current.closed ? [] : offered;
   const selected = Math.min(current.selected, Math.max(0, items.length - 1));
@@ -79,7 +84,9 @@ export const useSuggestMenu = (options: SuggestMenuOptions) => {
   const onKey = (key: string) => {
     const item = items[selected];
 
-    if (!item) return false;
+    const picks = key === 'return' || key === 'tab';
+
+    if (!item) return picks && finding && !current.closed;
 
     const move = (by: number) => {
       const next = Math.min(items.length - 1, Math.max(0, selected + by));
@@ -90,7 +97,7 @@ export const useSuggestMenu = (options: SuggestMenuOptions) => {
     if (key === 'down' || key === 'ctrl+n') move(1);
     else if (key === 'up') move(-1);
     else if (key === 'escape') setMenu({ text, selected, closed: true });
-    else if (key === 'return' || key === 'tab') pick(item);
+    else if (picks) pick(item);
     else return false;
 
     return true;
