@@ -33,9 +33,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { ROOT } from '../repo';
 
-export const ASSETS = join(ROOT, 'apps/ios/Visor/Assets.xcassets');
+export const ASSETS = join(ROOT, 'packages/apple/VisorUI/Assets.xcassets');
 export const WIDGET_ASSETS = join(ROOT, 'apps/ios/VisorWidgets/Assets.xcassets');
-export const FILE_ICONS = join(ROOT, 'apps/ios/Visor/Code/Files/file-icons.json');
+export const FILE_ICONS = join(ROOT, 'packages/apple/VisorUI/Code/Files/file-icons.json');
 export const INFO = { author: 'xcode', version: 1 };
 
 const [DARK_THEME] = BUILT_IN_THEMES;

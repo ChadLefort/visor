@@ -131,7 +131,7 @@ import Testing
 
 #if os(macOS)
   @Test func findsTheCheckoutsBackendCliAboveASourceFile() throws {
-    let source = URL(filePath: "/Users/owner/visor/apps/ios/VisorMac/LocalBackend/LocalBackend.swift")
+    let source = URL(filePath: "/Users/owner/visor/apps/macos/VisorMac/LocalBackend/LocalBackend.swift")
     let bun = URL(filePath: "/Users/owner/.bun/bin/bun")
     let cli = "/Users/owner/visor/\(Contract.shared.localBackend.checkoutCli)"
     let bundle = try #require(

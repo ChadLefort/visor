@@ -10,11 +10,11 @@ node_modules/
 /apps/frame/dist/
 /apps/frame/android/build/
 /apps/ios/build/
-/apps/ios/VisorKit/.build/
-/apps/ios/Local.xcconfig
-/apps/ios/GhosttyVT/ghostty-vt.xcframework
-/apps/ios/GhosttyVT/.build/
-/apps/ios/WhisperCore/.build/
+/packages/apple/VisorKit/.build/
+/packages/apple/Local.xcconfig
+/packages/apple/GhosttyVT/ghostty-vt.xcframework
+/packages/apple/GhosttyVT/.build/
+/packages/apple/WhisperCore/.build/
 /.build/
 xcuserdata/
 /apps/site/dist/

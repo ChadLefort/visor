@@ -2,7 +2,7 @@ import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { ROOT } from '../repo';
-import { IOS, xcodebuildArgs, xcodeEnv } from './xcode';
+import { APPLE, xcodebuildArgs, xcodeEnv } from './xcode';
 
 export const env = xcodeEnv();
 
@@ -30,7 +30,7 @@ export const xcodebuild = (
   return log;
 };
 
-export const BENCH_APP = ['-xcconfig', `${IOS}/Bench.xcconfig`];
+export const BENCH_APP = ['-xcconfig', `${APPLE}/Bench.xcconfig`];
 
 // oxlint-disable-next-line visor/comments -- the bench's launch arguments are read only in Debug builds; Debug with -O keeps DEBUG set
 // The benches drive the demo through launch arguments only a Debug build reads, so they build Debug

@@ -8,14 +8,19 @@ import { ROOT } from '../repo';
 
 export const IOS = 'apps/ios';
 
+export const MACOS = 'apps/macos';
+
+export const APPLE = 'packages/apple';
+
+export const VISORKIT = `${APPLE}/VisorKit`;
+
 // The terminal's package links libghostty-vt, which `bun run ios:ghostty` builds and git ignores.
-export const GHOSTTY_PACKAGE = `${IOS}/GhosttyVT`;
+export const GHOSTTY_PACKAGE = `${APPLE}/GhosttyVT`;
 
-export const WHISPER_PACKAGE = `${IOS}/WhisperCore`;
+export const WHISPER_PACKAGE = `${APPLE}/WhisperCore`;
 
-export const IOS_SWIFT_DIRECTORIES = [
+export const SWIFT_DIRECTORIES = [
   `${IOS}/Visor`,
-  `${IOS}/VisorMac`,
   `${IOS}/VisorWidgets`,
   `${IOS}/VisorShare`,
   `${IOS}/VisorNotifications`,
@@ -23,7 +28,10 @@ export const IOS_SWIFT_DIRECTORIES = [
   `${IOS}/VisorSnapshotTests`,
   `${IOS}/VisorTests`,
   `${IOS}/Shared`,
-  `${IOS}/VisorKit`,
+  `${MACOS}/VisorMac`,
+  `${APPLE}/VisorLook`,
+  `${APPLE}/VisorUI`,
+  VISORKIT,
   GHOSTTY_PACKAGE,
   WHISPER_PACKAGE,
 ];
@@ -96,10 +104,13 @@ export const requirePinnedRuntime = (what: string) => {
   return runtime;
 };
 
+const projectOf = (scheme: string) =>
+  scheme === 'VisorMac' ? `${MACOS}/VisorMac.xcodeproj` : `${IOS}/Visor.xcodeproj`;
+
 export const xcodebuildArgs = (action: string, scheme: string, args: readonly string[] = []) => [
   action,
   '-project',
-  `${IOS}/Visor.xcodeproj`,
+  projectOf(scheme),
   '-scheme',
   scheme,
   '-onlyUsePackageVersionsFromResolvedFile',
@@ -163,7 +174,7 @@ export const withSimulators = async <Result>(
   }
 };
 
-export const swiftFiles = async (directories: readonly string[] = IOS_SWIFT_DIRECTORIES) => {
+export const swiftFiles = async (directories: readonly string[] = SWIFT_DIRECTORIES) => {
   const files: string[] = [];
 
   for (const directory of directories) {

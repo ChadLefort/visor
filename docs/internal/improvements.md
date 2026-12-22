@@ -13,7 +13,7 @@ On the owner's iPhone, six fast flicks back through the demo's 300-turn chat tak
 
 ## iPhone parity
 
-The phone is for keeping work moving while away from the desk: unblocking, checking status and quick switches. Setup and long configuration stay on the web. Web paths are under `apps/app/src/web` and iPhone paths under `apps/ios/Visor`. `tooling/ios/settings-parity.test.ts` classifies each web settings section as an iPhone screen, `'web'` (left on the web on purpose) or `'to-add'` (the To add list), and fails when a new section isn't classified.
+The phone is for keeping work moving while away from the desk: unblocking, checking status and quick switches. Setup and long configuration stay on the web. Web paths are under `apps/app/src/web` and iPhone paths under `apps/ios/Visor` and `packages/apple/VisorUI`. `tooling/ios/settings-parity.test.ts` classifies each web settings section as an iPhone screen, `'web'` (left on the web on purpose) or `'to-add'` (the To add list), and fails when a new section isn't classified.
 
 ### To add
 
@@ -23,11 +23,11 @@ Left on the web on purpose: workflow stages, Jira column mapping, subagents and 
 
 ## Mac app parity
 
-The native Mac app (`apps/ios/VisorMac`) should match the web feature for feature. These are the known gaps.
+The native Mac app (`apps/macos/VisorMac`) should match the web feature for feature. These are the known gaps.
 
 ### Settings to add
 
-The Mac's Settings (`apps/ios/VisorMac/Settings/Page/SettingsModel.swift`) lacks these web sections (`apps/app/src/web/settings/sections.ts`). Until then they're set on the web.
+The Mac's Settings (`apps/macos/VisorMac/Settings/Page/SettingsModel.swift`) lacks these web sections (`apps/app/src/web/settings/sections.ts`). Until then they're set on the web.
 
 - Jira: the connection, the on or off switch, board, projects, workflows and column mapping, and how often it checks. This is the largest one; agree on its layout first.
 - GitHub: the account and repositories.

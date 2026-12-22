@@ -27,7 +27,7 @@ test("the iPhone app's contract is what tooling/ios/ios-contract.ts makes", asyn
   });
 });
 
-const VISORKIT = 'apps/ios/VisorKit';
+const VISORKIT = 'packages/apple/VisorKit';
 
 const openEnums = async () => {
   const names: string[] = [];

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import * as z from 'zod';
 
-import { IOS } from '../ios/xcode';
+import { APPLE, IOS, MACOS } from '../ios/xcode';
 import { BASE, ROOT } from '../repo';
 import { changeReach, namedBeside, UNIMPORTED } from './import-graph';
 
@@ -164,8 +164,12 @@ const SWIFT_SOURCES = new Set([
   ...sharedFixtures,
 ]);
 
+const SWIFT = [IOS, MACOS, APPLE].map((directory) => `${directory}/`);
+
 export const swiftLane = (files: readonly string[]): Lane[] =>
-  files.some((file) => file.startsWith(`${IOS}/`) || SWIFT_SOURCES.has(file))
+  files.some(
+    (file) => SWIFT.some((directory) => file.startsWith(directory)) || SWIFT_SOURCES.has(file),
+  )
     ? [{ name: 'swift', args: [], script: 'test:swift' }]
     : [];
 

@@ -10,7 +10,7 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 | the `visor` CLI | [apps/cli/src/licenses/THIRD-PARTY-NOTICES.md](apps/cli/src/licenses/THIRD-PARTY-NOTICES.md) | the binary, which prints it with `visor licenses` | 106 |
 | the Visor browser extension | [apps/browser-extension/THIRD-PARTY-NOTICES.md](apps/browser-extension/THIRD-PARTY-NOTICES.md) | the extension’s directory | 25 |
 | the Visor Frame Android app | [apps/frame/android/src/main/assets/THIRD-PARTY-NOTICES.md](apps/frame/android/src/main/assets/THIRD-PARTY-NOTICES.md) | the APK’s assets | 9 |
-| the Visor apps for iPhone and Mac | [apps/ios/Visor/Licenses/THIRD-PARTY-NOTICES.md](apps/ios/Visor/Licenses/THIRD-PARTY-NOTICES.md) | the app, under Settings, Open-source notices | 6 |
+| the Visor apps for iPhone and Mac | [packages/apple/VisorUI/Licenses/THIRD-PARTY-NOTICES.md](packages/apple/VisorUI/Licenses/THIRD-PARTY-NOTICES.md) | the app, under Settings, Open-source notices | 6 |
 
 ## Licences across every download
 

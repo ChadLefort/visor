@@ -227,11 +227,13 @@ it("runs the frame's Kotlin tests when its Android project or what Gradle genera
   expect(kotlin(['apps/frame/src/frame.ts', 'apps/app/src/server/frame/route.ts'])).toEqual([]);
 });
 
-it("runs the iPhone app's Swift tests only when the app or what it shares changed", () => {
+it('runs the Swift tests only when an app or what it shares changed', () => {
   expect(swiftLane(['apps/ios/Visor/App/AppModel.swift'])).toEqual([
     { name: 'swift', args: [], script: 'test:swift' },
   ]);
   expect(swiftLane(['apps/ios/Visor.xcodeproj/project.pbxproj'])).toHaveLength(1);
+  expect(swiftLane(['apps/macos/VisorMac/VisorMacApp.swift'])).toHaveLength(1);
+  expect(swiftLane(['packages/apple/VisorUI/App/AppModel.swift'])).toHaveLength(1);
   expect(swiftLane(['packages/shared/src/streams/snapshot-patch.fixtures.json'])).toHaveLength(1);
   expect(
     swiftLane(['packages/shared/src/transcript/conversation-messages.fixtures.json']),
@@ -294,7 +296,6 @@ it('has Kotlin read each shared fixture for a rule it ports, and lists only fixt
   for (const path of ported) expect(read, path).toContain(path);
 
   const swift = checkoutFiles(root, ['*.swift'])
-    .filter((file) => file.startsWith('apps/ios/'))
     .map((file) => readFileSync(join(root, file), 'utf8'))
     .join('\n');
 

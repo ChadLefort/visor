@@ -14,11 +14,11 @@ import {
   appWarnings,
   bootFully,
   GHOSTTY_PACKAGE as GHOSTTY,
-  IOS,
-  IOS_SWIFT_DIRECTORIES,
   MAC_SIGNING,
   requirePinnedRuntime,
+  SWIFT_DIRECTORIES,
   swiftFiles,
+  VISORKIT,
   WHISPER_PACKAGE as WHISPER,
   withSimulators,
   xcodebuildArgs,
@@ -39,9 +39,9 @@ const xcrun = (args: string[], stdin?: string) =>
 const available = () =>
   process.platform === 'darwin' && xcrun(['--find', 'swift-format']).exitCode === 0;
 
-const isIosSwift = (file: string) =>
+const isOurSwift = (file: string) =>
   file.endsWith('.swift') &&
-  IOS_SWIFT_DIRECTORIES.some((directory) => file.startsWith(`${directory}/`));
+  SWIFT_DIRECTORIES.some((directory) => file.startsWith(`${directory}/`));
 
 const run = (args: string[]) => {
   const ran = Bun.spawnSync(args, { cwd: ROOT, env, stdout: 'inherit', stderr: 'inherit' });
@@ -64,7 +64,7 @@ const stagedSource = (file: string) => {
 };
 
 const formatStaged = () => {
-  const { whole, partial } = stagedFiles(ROOT, isIosSwift);
+  const { whole, partial } = stagedFiles(ROOT, isOurSwift);
   const blocked = partial.filter((file) => needsFormatting(file, stagedSource(file)));
 
   for (const file of blocked) {
@@ -167,11 +167,10 @@ const testPackage = async (path: string) => {
   }
 };
 
-const PACKAGES = [`${IOS}/VisorKit`, GHOSTTY, WHISPER];
+const PACKAGES = [VISORKIT, GHOSTTY, WHISPER];
 
 const isAppSwift = (file: string) =>
-  file.startsWith(`${ROOT}/${IOS}/`) &&
-  !PACKAGES.some((path) => file.startsWith(`${ROOT}/${path}/`));
+  isOurSwift(relative(ROOT, file)) && !PACKAGES.some((path) => file.startsWith(`${ROOT}/${path}/`));
 
 const xcodebuild = (action: string, scheme: string, destination: string, derived: string) => [
   'xcodebuild',
@@ -282,9 +281,7 @@ const testOnSimulator = async (device: string, scratch: string) => {
   const modules = await appModules(log, scratch);
   const built = new Set(modules.flatMap(({ files }) => files));
 
-  const unbuilt = (
-    await swiftFiles(IOS_SWIFT_DIRECTORIES.filter((path) => !PACKAGES.includes(path)))
-  )
+  const unbuilt = (await swiftFiles(SWIFT_DIRECTORIES.filter((path) => !PACKAGES.includes(path))))
     .map((file) => join(ROOT, file))
     .filter((file) => !built.has(file));
 
@@ -334,7 +331,7 @@ const appModules = async (log: string, scratch: string) => {
 };
 
 const test = async () => {
-  const kit = await testPackage(`${IOS}/VisorKit`);
+  const kit = await testPackage(VISORKIT);
 
   await linkGhostty();
 

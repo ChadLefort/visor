@@ -326,20 +326,30 @@ export const androidLibraries = (root: string) => {
 
 const IOS_PINS = {
   whisper: {
-    file: 'apps/ios/WhisperCore/Package.swift',
+    files: ['packages/apple/WhisperCore/Package.swift'],
     version: /releases\/download\/v([\d.]+)\//,
   },
   sentry: {
-    file: 'apps/ios/Visor.xcodeproj/project.pbxproj',
+    files: [
+      'apps/ios/Visor.xcodeproj/project.pbxproj',
+      'apps/macos/VisorMac.xcodeproj/project.pbxproj',
+    ],
     version: /sentry-cocoa";\s*requirement = \{\s*kind = exactVersion;\s*version = ([\d.]+);/,
   },
 };
 
 const iosPin = (root: string, name: keyof typeof IOS_PINS) => {
-  const { file, version } = IOS_PINS[name];
-  const found = version.exec(readFileSync(join(root, file), 'utf8'))?.[1];
+  const { files, version } = IOS_PINS[name];
 
-  if (!found) throw new Error(`${file} no longer pins ${name}'s version.`);
+  const pinned = new Set(
+    files.map((file) => version.exec(readFileSync(join(root, file), 'utf8'))?.[1]),
+  );
+
+  const [found] = pinned;
+
+  if (!found || pinned.size > 1) {
+    throw new Error(`${files.join(' and ')} should pin one version of ${name}.`);
+  }
 
   return found;
 };

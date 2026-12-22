@@ -63,8 +63,8 @@ type Scenario = (typeof SCENARIOS)[number];
 const MEASURE_ONLY = ['SWIFT_TREAT_WARNINGS_AS_ERRORS=NO'];
 
 const OWN_FILES = [
-  '/apps/ios/VisorMac/Bench/',
-  '/apps/ios/VisorKit/Sources/VisorKit/Client/RequestTally.swift',
+  '/apps/macos/VisorMac/Bench/',
+  '/packages/apple/VisorKit/Sources/VisorKit/Client/RequestTally.swift',
 ];
 
 const failOwnWarnings = (log: string) => {

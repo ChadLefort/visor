@@ -26,9 +26,9 @@ import { ModelLoginStatusSchema } from '@visor/shared/setup/setup';
 import { McpServerInfoSchema } from '@visor/shared/tools/capabilities';
 import * as z from 'zod/mini';
 
-import { IOS } from './xcode';
+import { VISORKIT } from './xcode';
 
-export const FIXTURES = join(IOS, 'VisorKit/Tests/VisorKitTests/Fixtures');
+export const FIXTURES = join(VISORKIT, 'Tests/VisorKitTests/Fixtures');
 
 type Capture = {
   /** Where the demo answers it. A response no route gives on its own, like a file read's colours, isn't captured. */

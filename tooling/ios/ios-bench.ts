@@ -2,7 +2,7 @@
 // tests and a Release app for its size, and `test` runs PerformanceTests against the bench's demo
 // and prints one line of Apple's measurements, which the bench reads. A simulator run makes its own
 // iPhone 17 and deletes it after. `--device <udid>` builds and runs on that phone instead. Both
-// install Visor Bench (`apps/ios/Bench.xcconfig`), never over the Visor on the phone.
+// install Visor Bench (`packages/apple/Bench.xcconfig`), never over the Visor on the phone.
 import { existsSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

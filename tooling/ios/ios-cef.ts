@@ -8,7 +8,7 @@ import { hutchHome, stageCache } from '@visor/app/desktop/stage-cache';
 
 const REPO_ROOT = resolve(import.meta.dir, '../..');
 const BRIDGE_DIR = join(import.meta.dir, 'cef');
-const ENTITLEMENTS = join(REPO_ROOT, 'apps/ios/VisorMac/VisorMac.entitlements');
+const ENTITLEMENTS = join(REPO_ROOT, 'apps/macos/VisorMac/VisorMac.entitlements');
 
 // Matches Electrobun 2.0.6's pinned CEF release when Hutch's local cache is absent.
 const FALLBACK_CEF_VERSION = '156.0.7+g47dbc1d+chromium-156.0.8078.17';

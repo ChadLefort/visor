@@ -574,16 +574,16 @@ import * as z from 'zod/mini';
 import { ROOT } from '../repo';
 import { syntaxThemes } from './cef/devtools-tokens';
 
-export const IOS_CONTRACT = 'apps/ios/VisorKit/Sources/VisorKit/Resources/contract.json';
+export const IOS_CONTRACT = 'packages/apple/VisorKit/Sources/VisorKit/Resources/contract.json';
 
 /** The design system's JetBrains Mono, which CoreText reads as it ships, and the copy the app bundles. */
 export const MONO_FONT = 'packages/ui/src/assets/fonts/jetbrains-mono.woff2';
-export const IOS_MONO_FONT = 'apps/ios/Visor/Fonts/jetbrains-mono.woff2';
+export const IOS_MONO_FONT = 'packages/apple/VisorUI/Fonts/jetbrains-mono.woff2';
 
 export const GLYPH_FONT = 'packages/ui/src/assets/fonts/nerd-glyphs.woff2';
-export const IOS_GLYPH_FONT = 'apps/ios/Visor/Fonts/nerd-glyphs.woff2';
+export const IOS_GLYPH_FONT = 'packages/apple/VisorUI/Fonts/nerd-glyphs.woff2';
 export const GLYPH_LICENSE = 'packages/ui/src/assets/fonts/NerdFonts-LICENSE.txt';
-export const IOS_GLYPH_LICENSE = 'apps/ios/Visor/Fonts/NerdFonts-LICENSE.txt';
+export const IOS_GLYPH_LICENSE = 'packages/apple/VisorUI/Fonts/NerdFonts-LICENSE.txt';
 
 const mascot = () =>
   MASCOT_LAYERS.map(({ tone, d }) => ({

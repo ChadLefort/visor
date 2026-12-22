@@ -1,0 +1,368 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		5A1E000000000000000000DB /* VisorKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1E000000000000000000DA /* VisorKit */; };
+		5A1E000000000000000000DF /* WhisperCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1E000000000000000000DE /* WhisperCore */; };
+		5A1E000000000000000000E3 /* Sentry in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1E000000000000000000E2 /* Sentry */; };
+		5A1E000000000000000000F0 /* TerminalCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1E000000000000000000F1 /* TerminalCore */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		5A1E00000000000000000024 /* Visor.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Visor.xcconfig; path = ../../packages/apple/Visor.xcconfig; sourceTree = "<group>"; };
+		5A1E000000000000000000D0 /* VisorMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = VisorMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		5A1E000000000000000000D2 /* Exceptions for "VisorMac" folder in "VisorMac" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 5A1E000000000000000000D3 /* VisorMac */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		5A1E000000000000000000D1 /* VisorMac */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				5A1E000000000000000000D2 /* Exceptions for "VisorMac" folder in "VisorMac" target */,
+			);
+			path = VisorMac;
+			sourceTree = "<group>";
+		};
+		5A1E00000000000000000101 /* VisorUI */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = VisorUI;
+			path = ../../packages/apple/VisorUI;
+			sourceTree = "<group>";
+		};
+		5A1E00000000000000000102 /* VisorLook */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = VisorLook;
+			path = ../../packages/apple/VisorLook;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		5A1E000000000000000000D5 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5A1E000000000000000000DB /* VisorKit in Frameworks */,
+				5A1E000000000000000000F0 /* TerminalCore in Frameworks */,
+				5A1E000000000000000000DF /* WhisperCore in Frameworks */,
+				5A1E000000000000000000E3 /* Sentry in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		5A1E00000000000000000002 = {
+			isa = PBXGroup;
+			children = (
+				5A1E00000000000000000024 /* Visor.xcconfig */,
+				5A1E000000000000000000D1 /* VisorMac */,
+				5A1E00000000000000000101 /* VisorUI */,
+				5A1E00000000000000000102 /* VisorLook */,
+				5A1E00000000000000000005 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		5A1E00000000000000000005 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				5A1E000000000000000000D0 /* VisorMac.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		5A1E000000000000000000D3 /* VisorMac */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5A1E000000000000000000D7 /* Build configuration list for PBXNativeTarget "VisorMac" */;
+			buildPhases = (
+				5A1E000000000000000000D4 /* Sources */,
+				5A1E000000000000000000D5 /* Frameworks */,
+				5A1E000000000000000000D6 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				5A1E000000000000000000D1 /* VisorMac */,
+				5A1E00000000000000000101 /* VisorUI */,
+				5A1E00000000000000000102 /* VisorLook */,
+			);
+			name = VisorMac;
+			packageProductDependencies = (
+				5A1E000000000000000000DA /* VisorKit */,
+				5A1E000000000000000000F1 /* TerminalCore */,
+				5A1E000000000000000000DE /* WhisperCore */,
+				5A1E000000000000000000E2 /* Sentry */,
+			);
+			productName = VisorMac;
+			productReference = 5A1E000000000000000000D0 /* VisorMac.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		5A1E00000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2720;
+				LastUpgradeCheck = 2720;
+				TargetAttributes = {
+					5A1E000000000000000000D3 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+				};
+			};
+			buildConfigurationList = 5A1E0000000000000000001A /* Build configuration list for PBXProject "VisorMac" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 5A1E00000000000000000002;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				5A1E00000000000000000023 /* XCLocalSwiftPackageReference "../../packages/apple/VisorKit" */,
+				5A1E00000000000000000042 /* XCLocalSwiftPackageReference "../../packages/apple/GhosttyVT" */,
+				5A1E00000000000000000092 /* XCLocalSwiftPackageReference "../../packages/apple/WhisperCore" */,
+				5A1E00000000000000000080 /* XCRemoteSwiftPackageReference "sentry-cocoa" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 5A1E00000000000000000005 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				5A1E000000000000000000D3 /* VisorMac */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		5A1E000000000000000000D6 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		5A1E000000000000000000D4 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		5A1E0000000000000000001B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 5A1E00000000000000000024 /* Visor.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_TREAT_WARNINGS_AS_ERRORS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		5A1E0000000000000000001C /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 5A1E00000000000000000024 /* Visor.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_TREAT_WARNINGS_AS_ERRORS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_FAST_MATH = YES;
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		5A1E000000000000000000D8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = VisorMac/VisorMac.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "$(VISOR_DEVELOPMENT_TEAM)";
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = VisorMac/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Visor Native";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(VISOR_BUNDLE_ID).mac";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+			};
+			name = Debug;
+		};
+		5A1E000000000000000000D9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = VisorMac/VisorMac.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "$(VISOR_DEVELOPMENT_TEAM)";
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_PREVIEWS = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = VisorMac/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Visor Native";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(VISOR_BUNDLE_ID).mac";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		5A1E0000000000000000001A /* Build configuration list for PBXProject "VisorMac" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5A1E0000000000000000001B /* Debug */,
+				5A1E0000000000000000001C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5A1E000000000000000000D7 /* Build configuration list for PBXNativeTarget "VisorMac" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5A1E000000000000000000D8 /* Debug */,
+				5A1E000000000000000000D9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		5A1E00000000000000000023 /* XCLocalSwiftPackageReference "../../packages/apple/VisorKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../../packages/apple/VisorKit;
+		};
+		5A1E00000000000000000042 /* XCLocalSwiftPackageReference "../../packages/apple/GhosttyVT" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../../packages/apple/GhosttyVT;
+		};
+		5A1E00000000000000000092 /* XCLocalSwiftPackageReference "../../packages/apple/WhisperCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../../packages/apple/WhisperCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		5A1E00000000000000000080 /* XCRemoteSwiftPackageReference "sentry-cocoa" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/getsentry/sentry-cocoa";
+			requirement = {
+				kind = exactVersion;
+				version = 9.36.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		5A1E000000000000000000DA /* VisorKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = VisorKit;
+		};
+		5A1E000000000000000000DE /* WhisperCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5A1E00000000000000000092 /* XCLocalSwiftPackageReference "../../packages/apple/WhisperCore" */;
+			productName = WhisperCore;
+		};
+		5A1E000000000000000000E2 /* Sentry */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5A1E00000000000000000080 /* XCRemoteSwiftPackageReference "sentry-cocoa" */;
+			productName = Sentry;
+		};
+		5A1E000000000000000000F1 /* TerminalCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5A1E00000000000000000042 /* XCLocalSwiftPackageReference "../../packages/apple/GhosttyVT" */;
+			productName = TerminalCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 5A1E00000000000000000001 /* Project object */;
+}

@@ -34,11 +34,11 @@ ignorePatterns = [
   # Written by `bun run notices`, which `bun run notices:check` compares byte for byte.
   "**/THIRD-PARTY-NOTICES.md",
   # Written by `bun run ios:contract`, which its test compares byte for byte.
-  "apps/ios/VisorKit/Sources/VisorKit/Resources/contract.json",
+  "packages/apple/VisorKit/Sources/VisorKit/Resources/contract.json",
   # Written by `bun run bench:chat-shape`, one entry a line.
   "apps/app/src/demo/shaped-chat/*.shape.json",
   # Captured from the demo as the server sent them.
-  "apps/ios/VisorKit/Tests/VisorKitTests/Fixtures/**",
+  "packages/apple/VisorKit/Tests/VisorKitTests/Fixtures/**",
   "packages/shared/src/git/git.fixtures.json",
   # Licence texts kept as their upstreams wrote them.
   "tooling/notices/texts/**",

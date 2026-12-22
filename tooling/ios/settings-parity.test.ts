@@ -5,6 +5,7 @@ import { SECTIONS } from '@visor/app/src/web/settings/sections';
 import type { SectionId } from '@visor/app/src/web/settings/sections';
 
 import { ROOT } from '../repo';
+import { swiftFiles } from './xcode';
 
 // oxlint-disable-next-line visor/comments -- tracked in docs/internal/improvements.md
 // 'web' is left on the web on purpose, and 'to-add' is on the To add list in
@@ -49,8 +50,8 @@ test('every settings section on the web is on the iPhone, left on the web or on 
 test('each settings section the iPhone has names a screen the app has', async () => {
   const screens = new Set<string>();
 
-  for await (const path of new Bun.Glob('**/*.swift').scan({ cwd: join(ROOT, 'apps/ios/Visor') })) {
-    const source = await Bun.file(join(ROOT, 'apps/ios/Visor', path)).text();
+  for (const path of await swiftFiles(['apps/ios/Visor', 'packages/apple/VisorUI'])) {
+    const source = await Bun.file(join(ROOT, path)).text();
 
     for (const [, name] of source.matchAll(/^struct (\w+): View\b/gm)) {
       if (name) screens.add(name);

@@ -28,7 +28,7 @@ import type { BuildCommand, NotarizeCommand } from './mac-release-args';
 import { MAC_SIGNING } from './xcode';
 
 const BACKEND_ENTITLEMENTS = join(ROOT, 'apps/app/desktop/entitlements.plist');
-const HOST_ENTITLEMENTS = join(ROOT, 'apps/ios/VisorMac/VisorMac.entitlements');
+const HOST_ENTITLEMENTS = join(ROOT, 'apps/macos/VisorMac/VisorMac.entitlements');
 
 const USAGE = `Usage:
   bun run mac:release [options]

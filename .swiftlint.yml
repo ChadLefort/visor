@@ -1,4 +1,4 @@
-# The iPhone app's lint rules, which bun tooling/ios/swift.ts lint runs with --strict. The limits match
+# The iPhone and Mac apps' lint rules, which bun tooling/ios/swift.ts lint runs with --strict. The limits match
 # the TypeScript side's: a function body of 80 lines and fallow's cyclomatic complexity of 35.
 only_rules:
   - cyclomatic_complexity
@@ -68,5 +68,5 @@ custom_rules:
     regex: '"/api/'
     match_kinds: string
     # VisorKit's VisorClient owns the paths, and tests check the ones it sends.
-    excluded: '/apps/ios/(VisorKit|VisorTests|VisorUITests|VisorSnapshotTests)/'
+    excluded: '/(packages/apple/VisorKit|apps/ios/(VisorTests|VisorUITests|VisorSnapshotTests))/'
     message: Add a VisorClient method for the route in VisorKit and call it, instead of writing the /api/ path by hand.

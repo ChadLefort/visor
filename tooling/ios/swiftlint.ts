@@ -5,13 +5,13 @@ import { dirname, join, relative } from 'node:path';
 import { z } from 'zod';
 
 import { ROOT } from '../repo';
-import { IOS, xcodeEnv } from './xcode';
+import { xcodeEnv } from './xcode';
 
 const VERSION = '0.65.1';
 const SHA256 = 'c1e429b0599cf1b516f369a2d9ec04eaf0e436f3c12b637df8851fa52ff694d0';
 const RELEASE = `https://github.com/realm/SwiftLint/releases/download/${VERSION}/portable_swiftlint.zip`;
 const BINARY = `${ROOT}/.cache/swiftlint/${VERSION}/swiftlint`;
-const CONFIG = `${IOS}/.swiftlint.yml`;
+const CONFIG = '.swiftlint.yml';
 
 const FETCH_SWIFTLINT = 'bun run swift:lint:fetch';
 

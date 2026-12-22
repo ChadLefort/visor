@@ -177,14 +177,15 @@ const ROOT_FILES: Record<string, readonly string[]> = {
     'public-error.server.ts',
   ],
   'apps/ios/Visor': ['Info.plist', 'Visor.entitlements', 'VisorApp.swift'],
-  'apps/ios/VisorMac': ['Info.plist', 'VisorMac.entitlements', 'VisorMacApp.swift'],
-  'apps/ios/VisorKit/Sources/VisorKit': [
+  'apps/macos/VisorMac': ['Info.plist', 'VisorMac.entitlements', 'VisorMacApp.swift'],
+  'packages/apple/VisorUI': [],
+  'packages/apple/VisorKit/Sources/VisorKit': [
     'Colors.swift',
     'Contract.swift',
     'DeepLink.swift',
     'FilterOption.swift',
   ],
-  'apps/ios/VisorKit/Tests/VisorKitTests': [
+  'packages/apple/VisorKit/Tests/VisorKitTests': [
     'ContractTests.swift',
     'DeepLinkTests.swift',
     'DemoTicket.swift',

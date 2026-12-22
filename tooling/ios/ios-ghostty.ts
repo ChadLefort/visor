@@ -1,6 +1,6 @@
 // oxlint-disable-next-line visor/comments
 // Builds libghostty-vt for the iPhone app, at a pinned Ghostty commit, into
-// apps/ios/GhosttyVT/ghostty-vt.xcframework: `bun run ios:ghostty`. It needs Zig 0.17.1 and Xcode,
+// packages/apple/GhosttyVT/ghostty-vt.xcframework: `bun run ios:ghostty`. It needs Zig 0.17.1 and Xcode,
 // and takes a few minutes. The framework is git-ignored, so each Mac that builds the app runs it once,
 // and again when the pin moves.
 import { existsSync, lstatSync, readlinkSync } from 'node:fs';

@@ -224,7 +224,7 @@ test('flags a Finding: note in a test file even under a marker, and nowhere else
 
   for (const file of [
     'apps/app/src/server/workflow/guard.test.ts',
-    'apps/ios/VisorKit/Tests/VisorKitTests/GuardTests.swift',
+    'packages/apple/VisorKit/Tests/VisorKitTests/GuardTests.swift',
   ]) {
     const { output, reported } = await lintNew(
       file,

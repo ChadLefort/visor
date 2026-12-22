@@ -11,7 +11,8 @@ Visor is a single Bun workspace with one lockfile and root-level checks. `apps/`
 - `apps/frame` holds the `/frame/` wall-frame page for Chrome 106 WebView (budgets in `build/bundle.test.ts`) and its Kotlin app in `android/` ([README](../../apps/frame/README.md)).
 - `apps/home-assistant` holds the Home Assistant integration and Voice PE firmware with no workspace imports.
 - `apps/push-relay` is the stateless Cloudflare Worker that signs iPhone pushes and delivers them to APNs. See [Notifications](ios-app.md#notifications-and-the-live-activity).
-- `apps/ios` is the native SwiftUI iPhone app (outside the Bun workspace). See [iOS app](ios-app.md).
+- `apps/ios` is the native SwiftUI iPhone app and `apps/macos` the native Mac app, each its own Xcode project outside the Bun workspace. Neither reads the other's files. See [iOS app](ios-app.md).
+- `packages/apple` holds the Swift both build: `VisorKit` (the client, its models and rules, no views), `VisorUI` (views and state), `VisorLook` (the colors and marks the phone's widgets draw with too), `GhosttyVT` and `WhisperCore`. It has no `package.json`.
 - `apps/site` is the Astro marketing site and Starlight docs. See [Marketing site](#marketing-site).
 - The root holds the lockfile, `bunfig.toml`, Fallow/React Doctor/Playwright configs, docs, and repo-wide `tooling/`. Per-app build tooling stays in the app (like `apps/app/src/build`).
 - Run tests from the repo root because Bun reads `bunfig.toml` from cwd (`apps/app/bunfig.toml` repeats `env = false` for app scripts).

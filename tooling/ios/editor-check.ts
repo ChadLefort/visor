@@ -6,7 +6,7 @@ import { ROOT } from '../repo';
 import { exitOnSignal } from './xcode';
 
 // oxlint-disable-next-line visor/comments -- SwiftUI builds its accessibility elements for clients in other processes
-// The Mac app's editor check (apps/ios/VisorMac/Bench/EditorCheck.swift) clicks and types in itself, but it can't
+// The Mac app's editor check (apps/macos/VisorMac/Bench/EditorCheck.swift) clicks and types in itself, but it can't
 // reach SwiftUI's accessibility elements or capture its window as the window server shows it, so it asks for both
 // in files beside its report: `<out>.find` for a control to find or press, `<out>.shot` for a capture.
 
