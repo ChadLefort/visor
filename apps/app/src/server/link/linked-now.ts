@@ -13,6 +13,7 @@ import type { LinkState } from './trade';
 const logger = getLogger(['visor', 'link', 'now']);
 
 type LinkedEntry = LinkedNeedsNow[number];
+
 type Instance = LinkedEntry['instance'];
 
 // oxlint-disable-next-line visor/comments -- an instance on an older Visor sends no word of a change
@@ -21,7 +22,7 @@ type Instance = LinkedEntry['instance'];
  * so this covers only what nobody says: a message that was lost, an older Visor that sends none,
  * and a todo or event that came due there without a write.
  */
-export const LINKED_NOW_MS = 30_000;
+const LINKED_NOW_MS = 30_000;
 
 const TELL_REST_MS = 750;
 

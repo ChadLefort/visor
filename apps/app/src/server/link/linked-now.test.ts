@@ -11,7 +11,6 @@ import { createNeeds } from '~/server/needs/service';
 
 import { closeLinked, imacUrl, linkedTrio, towerUrl } from './link-network.fixture';
 import type { LinkedNode } from './link-network.fixture';
-import { LINKED_NOW_MS } from './linked-now';
 
 const finished: LinkedItem = {
   key: 'chat-1',
@@ -171,7 +170,7 @@ test('one on an older Visor is read again once its answer is old, and telling it
 
   const asked = calls(macbook, LINK_NOW_PATH);
 
-  advance(LINKED_NOW_MS);
+  advance(30_000);
   expect((await tower.service.linkedNow())[0]?.items).toEqual([]);
   expect(calls(macbook, LINK_NOW_PATH)).toBe(asked + 1);
 });

@@ -22,7 +22,6 @@ import {
 } from './link-network.fixture';
 import type { LinkedNode } from './link-network.fixture';
 import { receivedCall, sealedGroup, signedPost } from './link-state.fixture';
-import { LINKED_NOW_MS } from './linked-now';
 import { newSigningKeys } from './signing';
 import type { SigningKeys } from './signing';
 import { parseExchange } from './trade';
@@ -342,7 +341,7 @@ test('linked peers read sessions, with shared reads and offline peers saying so'
   expect(tower.reads).toBe(1);
   expect(imac.reads).toBe(1);
   imac.online = false;
-  advance(LINKED_NOW_MS);
+  advance(30_000);
   expect(
     (await macbook.service.linkedNow()).map(({ instance, items, error }) => [
       instance.url,
@@ -416,7 +415,7 @@ const expectBack = (
   expectRecovery(
     up,
     found.map(({ summary, ...poll }) => ({ ...poll, online: summary !== undefined })),
-    { downs, freshMs: LINKED_NOW_MS },
+    { downs, freshMs: 30_000 },
   );
 
 test.each([
