@@ -6,6 +6,8 @@ Each chat costs money, so tests, checks and CI never run them. They only use the
 
 ## Run them
 
+Some cases make a real worktree with this checkout's `visor`, so a run asks for `bun run cli:build` when it isn't built.
+
 ```sh
 bun run evals --model claude-opus-5-6
 bun run evals --only 'cron-*,todo-add' --reps 3

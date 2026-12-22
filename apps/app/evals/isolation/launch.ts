@@ -5,6 +5,8 @@ import { join, resolve } from 'node:path';
 
 import * as z from 'zod/mini';
 
+import { cliExecutable } from '~/server/cli/executable';
+
 import type { RunFolders } from './folders';
 import { OUTSIDE_COMMANDS, sandboxProfile } from './sandbox';
 
@@ -93,6 +95,10 @@ export const launch = async (
 ) => {
   if (!existsSync(SANDBOX)) {
     throw new Error('Evals only run on a Mac, where sandbox-exec keeps them off everything else.');
+  }
+
+  if (!existsSync(cliExecutable({ named: '' }))) {
+    throw new Error("This checkout's visor isn't built yet. Run bun run cli:build.");
   }
 
   if (existsSync(folders.results)) {
