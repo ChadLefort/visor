@@ -158,8 +158,6 @@ extension View {
 
   func holdsComposer(_ shown: Bool) -> some View { modifier(HoldsComposer(shown: shown)) }
 
-  func composerField(stored: Bool) -> some View { modifier(ComposerFieldRoom(stored: stored)) }
-
   func composerHandle(shown: Bool) -> some View { overlay(alignment: .top) { if shown { ComposerGrabber() } } }
 
   func chipPopover<Content: View>(
@@ -271,15 +269,6 @@ private struct HoldsComposer: ViewModifier {
       if shown { hold.take() } else { hold.release(!PopoverClick.closedPopover) }
     }
     .onDisappear { if shown { hold.release(false) } }
-  }
-}
-
-private struct ComposerFieldRoom: ViewModifier {
-  let stored: Bool
-  @Environment(\.composerPlace) private var place
-
-  func body(content: Content) -> some View {
-    StoredRoom(place: place) { height in content.frame(minHeight: stored ? height : 0, alignment: .topLeading) }
   }
 }
 

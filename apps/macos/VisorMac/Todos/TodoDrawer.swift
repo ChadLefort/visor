@@ -108,6 +108,7 @@ private struct TodoNotes: View {
   @Binding var text: String
   @State private var id = UUID()
   @State private var width: CGFloat = 0
+  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var selection = NSRange(location: 0, length: 0)
   @State private var focused = false
 

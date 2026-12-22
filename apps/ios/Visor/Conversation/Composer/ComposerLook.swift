@@ -87,8 +87,6 @@ extension View {
 
   func composerChipRow() -> some View { self }
 
-  func composerField(stored: Bool) -> some View { self }
-
   func composerPlace(_ place: String) -> some View { self }
 
   func composerHandle(shown: Bool) -> some View { self }

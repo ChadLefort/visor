@@ -15,7 +15,6 @@ struct TerminalPaneChat: View {
   @State private var menus = TerminalPaneMenus()
   @State private var mentions = MentionSearch()
   @State private var hold = ComposerHold()
-  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var openChip: TerminalChatChip?
   @State private var typing = false
   @State private var focusRequest = 0

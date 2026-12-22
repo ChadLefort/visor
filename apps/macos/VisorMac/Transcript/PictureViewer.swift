@@ -8,20 +8,6 @@ extension View {
   }
 }
 
-struct FloatingPictureHost: ViewModifier {
-  let floating: Bool
-
-  func body(content: Content) -> some View {
-    if floating {
-      content
-        .blursUnderModal()
-        .pictureLightbox()
-    } else {
-      content
-    }
-  }
-}
-
 private struct PictureLightboxHost: View {
   @Environment(AppModel.self) private var app
   @Environment(Keyboard.self) private var keyboard

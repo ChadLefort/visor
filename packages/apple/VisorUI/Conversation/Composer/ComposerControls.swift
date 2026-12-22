@@ -27,6 +27,7 @@ struct ComposerCard<Chips: View>: View {
   var focusRequest = 0
   var blurRequest = 0
   @Environment(\.accessibilityReduceMotion) private var still
+  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var ownMacFocused = false
   @State private var ownBlurRequest = 0
   var caret: Binding<TextSelection?>?
@@ -266,7 +267,6 @@ private struct ComposerTextField: View {
             .id(revealing.count)
         }
       }
-      .composerField(stored: !slim)
       .padding(.horizontal, 6)
       .padding(.top, slim ? 0 : !trayPresent ? ComposerLook.fieldTop : 4)
       .padding(.bottom, slim ? 0 : 4)

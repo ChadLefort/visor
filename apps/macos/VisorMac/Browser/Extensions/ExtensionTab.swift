@@ -17,7 +17,6 @@ enum ExtensionTab {
     struct Value: Decodable { let value: Int? }
 
     let id: Int?
-    let method: String?
     let params: Params?
     let result: Reply?
   }

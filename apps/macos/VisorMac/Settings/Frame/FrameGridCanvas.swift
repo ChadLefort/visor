@@ -19,8 +19,6 @@ struct FrameGridCanvas: View {
   @FocusState private var focused: Bool
 
   private static let space = "frame-grid-canvas"
-  private static var stageW: CGFloat { CGFloat(FrameRules.server.grid.columns * FrameRules.server.grid.cell) }
-  private static var stageH: CGFloat { CGFloat(FrameRules.server.grid.rows * FrameRules.server.grid.cell) }
 
   var body: some View {
     let layout = view.layout
