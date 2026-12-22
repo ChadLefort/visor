@@ -1,7 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// The part of a chat's page built anew for each chat.
 struct ConversationContents: View {
   @Bindable var visit: ConversationVisit
   let title: String

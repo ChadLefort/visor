@@ -1,8 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// All a chat's page keeps while the chat is open. The page's frame, its toolbar and drawer, stays from one chat to
-/// the next and is handed the next chat's visit.
 @Observable
 final class ConversationVisit {
   let chat: OpenChat
