@@ -12,7 +12,8 @@ import { noDeviceScreens } from '~/server/devices/screens.fixture';
 import { createConfinement } from '~/server/files/confinement';
 import { ItemDoc } from '~/server/workflow/documents';
 
-import { toolSearchExtension } from './tool-search';
+import { createToolSearchExtension } from './tool-search';
+import type { ToolLogins } from './tool-search';
 import { installExtensions } from './tool-settings';
 
 const tool = (name: string, description: string, deferred = true) =>
@@ -40,9 +41,11 @@ const extensions = [
       tool('prepare_workspace', 'Prepare the workspace.', false),
       tool('cron', 'Keep the scheduled cron chats.'),
       tool('home_assistant', 'Look at the home and control its lights.'),
+      tool('generate_image', 'Generate or edit a bitmap image.'),
+      tool('image_labels', 'Read the labels of an image.'),
     ],
   }),
-  toolSearchExtension,
+  createToolSearchExtension({}),
 ];
 
 const GENERAL_CHAT = { kind: 'chat' };
@@ -72,9 +75,13 @@ const conversation = (
   } as unknown as ToolExecutionApi;
 };
 
-const [toolSearch] = toolSearchExtension.tools ?? [];
+const search = async (
+  query: string,
+  api = conversation(),
+  logins: ToolLogins = {},
+): Promise<ToolExecutionResult> => {
+  const [toolSearch] = createToolSearchExtension(logins).tools ?? [];
 
-const search = async (query: string, api = conversation()): Promise<ToolExecutionResult> => {
   if (!toolSearch) throw new Error('The tool search extension offers no tool.');
 
   const result = await toolSearch.execute({ query }, api, BACKGROUND_CONTEXT);
@@ -137,6 +144,20 @@ describe('tool search', () => {
 
   it('keeps a tool Settings turned off out of a search', async () => {
     expect(await loadedBy('screen tools', conversation(['screen']))).not.toContain('screen');
+  });
+
+  it('leaves out a tool this chat has no sign-in for, and says so', async () => {
+    const signedOut = { generate_image: async () => false };
+    const some = await search('image', undefined, signedOut);
+    const none = await search('bitmap', undefined, signedOut);
+
+    expect(some.control?.addTools).toEqual(['image_labels']);
+    expect(textOf(some)).toContain('Not loaded: generate_image.');
+    expect(none.control).toBeUndefined();
+    expect(textOf(none)).toStartWith('Not loaded: generate_image.');
+    expect(
+      (await search('bitmap', undefined, { generate_image: async () => true })).control?.addTools,
+    ).toContain('generate_image');
   });
 
   it('says which tools are now loaded and that they can be called next', async () => {

@@ -2,6 +2,7 @@ import { defineExtension, defineTool } from '@earendil-works/pi-durable';
 import type { Agent } from '@earendil-works/pi-durable';
 import { createToolSearchTool } from '@earendil-works/pi-durable/tool-search';
 import { offeredByVisor, TOOL_NAMES, toolInfo } from '@visor/shared/tools/tool-catalog';
+import type { ToolName } from '@visor/shared/tools/tool-catalog';
 import * as z from 'zod/mini';
 
 import { isPersonalConversation } from '~/server/chats/capabilities';
@@ -34,8 +35,31 @@ const notFound = (offered: readonly string[]) =>
       : []),
   ].join(' ');
 
-const answer = (loaded: readonly string[], agent: Agent) => {
-  if (!loaded.length) return notFound(agent.tools.map((tool) => tool.name));
+export type ToolLogins = Partial<
+  Record<ToolName, (provider: string | undefined) => boolean | Promise<boolean>>
+>;
+
+const withoutLogin = async (
+  names: readonly string[],
+  logins: ToolLogins,
+  provider: string | undefined,
+) => {
+  const gates = new Map(Object.entries(logins));
+
+  const missing = await Promise.all(
+    names.map(async (name) => (await gates.get(name)?.(provider)) === false),
+  );
+
+  return names.filter((_name, at) => missing[at]);
+};
+
+const unusable = (names: readonly string[]) =>
+  `Not loaded: ${names.join(' and ')}. This chat's model or the owner's sign-ins don't allow it, so tell them if they asked for it.`;
+
+const answer = (loaded: readonly string[], agent: Agent, blocked: readonly string[]) => {
+  if (!loaded.length) {
+    return blocked.length ? unusable(blocked) : notFound(agent.tools.map((tool) => tool.name));
+  }
 
   const lines = loaded.map((name) => {
     const description = agent.deferred.find((tool) => tool.name === name)?.description ?? '';
@@ -46,40 +70,42 @@ const answer = (loaded: readonly string[], agent: Agent) => {
   return [
     `Loaded ${loaded.length} tool${loaded.length === 1 ? '' : 's'}. Call them from your next response:`,
     ...lines,
+    ...(blocked.length ? [unusable(blocked)] : []),
   ].join('\n');
 };
 
 // oxlint-disable-next-line visor/comments -- asked for one of these in a project chat, Claude set up its own scheduled job on the Mac
 const ELSEWHERE =
-  'Crons, todos, the calendar and searching other chats need a chat without a project. When the owner wants one of those, say so instead of building your own, such as a scheduled job on their computer.';
+  "Crons, todos, the calendar, the owner's home, your Google account and mail, the vault, voice notes and searching other chats need a chat without a project. When the owner wants one of those, say so instead of looking for another way, such as a scheduled job or a tool on their computer.";
 
 const search = createToolSearchTool();
 
-const toolSearchTool = defineTool({
-  ...search,
-  async execute(args, api, context) {
-    const ranked = await search.execute(args, api, context);
-    const agent = await api.agent(context);
+const toolSearchTool = (logins: ToolLogins) =>
+  defineTool({
+    ...search,
+    async execute(args, api, context) {
+      const ranked = await search.execute(args, api, context);
+      const agent = await api.agent(context);
 
-    // oxlint-disable-next-line visor/comments
-    // A stored tool list can name tools Visor no longer has, so scope comes from the conversation itself.
-    const personal = await isPersonalConversation(api, api.conversationId, context);
-    const loaded = matchesOf(ranked.details).filter((name) => fitsConversation(name, personal));
+      // oxlint-disable-next-line visor/comments
+      // A stored tool list can name tools Visor no longer has, so scope comes from the conversation itself.
+      const personal = await isPersonalConversation(api, api.conversationId, context);
+      const matches = matchesOf(ranked.details).filter((name) => fitsConversation(name, personal));
+      const blocked = await withoutLogin(matches, logins, agent.model?.provider);
+      const loaded = matches.filter((name) => !blocked.includes(name));
 
-    return {
-      output: [
-        {
-          type: 'text',
-          text: [answer(loaded, agent), ...(personal ? [] : [ELSEWHERE])].join('\n\n'),
-        },
-      ],
-      details: { loaded },
-      ...(loaded.length ? { control: { addTools: loaded } } : {}),
-    };
-  },
-});
+      return {
+        output: [
+          {
+            type: 'text',
+            text: [answer(loaded, agent, blocked), ...(personal ? [] : [ELSEWHERE])].join('\n\n'),
+          },
+        ],
+        details: { loaded },
+        ...(loaded.length ? { control: { addTools: loaded } } : {}),
+      };
+    },
+  });
 
-export const toolSearchExtension = defineExtension({
-  name: 'tool-search',
-  tools: [toolSearchTool],
-});
+export const createToolSearchExtension = (logins: ToolLogins) =>
+  defineExtension({ name: 'tool-search', tools: [toolSearchTool(logins)] });

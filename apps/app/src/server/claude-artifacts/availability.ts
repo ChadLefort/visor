@@ -38,7 +38,15 @@ export const hasClaudeArtifactLogin = async () => {
   return inFlight;
 };
 
-export const gateClaudeArtifactTool = (models: Models, signedIn: () => Promise<boolean>): Models =>
-  gateModelTool(models, TOOL_NAMES.claude_artifact, (model) =>
-    isClaudeArtifactProvider(model.provider) ? signedIn() : false,
-  );
+export const canPublishClaudeArtifact =
+  (signedIn: () => Promise<boolean>) => (provider: string | undefined) =>
+    isClaudeArtifactProvider(provider) ? signedIn() : false;
+
+export const gateClaudeArtifactTool = (
+  models: Models,
+  signedIn: () => Promise<boolean>,
+): Models => {
+  const allowed = canPublishClaudeArtifact(signedIn);
+
+  return gateModelTool(models, TOOL_NAMES.claude_artifact, ({ provider }) => allowed(provider));
+};

@@ -25,7 +25,10 @@ import type { ChatPruner } from '~/server/chats/prune';
 import type { StartChat, StartChatOn } from '~/server/chats/start-chat-tool';
 import { targetsSection } from '~/server/chats/targets-section';
 import type { Targets } from '~/server/chats/targets-section';
-import { hasClaudeArtifactLogin } from '~/server/claude-artifacts/availability';
+import {
+  canPublishClaudeArtifact,
+  hasClaudeArtifactLogin,
+} from '~/server/claude-artifacts/availability';
 import { publishClaudeArtifact } from '~/server/claude-artifacts/cli';
 import { createClaudeArtifactExtension } from '~/server/claude-artifacts/tool';
 import { createCodeFinders } from '~/server/code/search/finders';
@@ -50,6 +53,7 @@ import { createGoogleExtension } from '~/server/google/tools';
 import type { HeartbeatTask } from '~/server/heartbeat/task';
 import type { HomeAssistantClient } from '~/server/home-assistant/client';
 import { createHomeAssistantExtension } from '~/server/home-assistant/tools';
+import { hasImageLogin } from '~/server/images/availability';
 import { generatedImagesDirectory } from '~/server/images/directory';
 import { imageLabelsExtension } from '~/server/images/labels';
 import { oversizedImagesExtension } from '~/server/images/oversized';
@@ -80,7 +84,7 @@ import type { Config } from '~/server/runtime/config';
 import { homeDirectory, piAgentDir } from '~/server/runtime/home';
 import { scriptedScreens } from '~/server/runtime/scripted-screens';
 import { toolOrderExtension } from '~/server/runtime/tool-order';
-import { toolSearchExtension } from '~/server/runtime/tool-search';
+import { createToolSearchExtension } from '~/server/runtime/tool-search';
 import { enabledTools, installExtensions } from '~/server/runtime/tool-settings';
 import type { NativeToolsGate } from '~/server/sandbox/native-tools';
 import { createSandboxedCodingTools } from '~/server/sandbox/tools';
@@ -291,7 +295,10 @@ const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffT
     }),
     createConnectedTabExtension(dependencies.connectedTabs),
     createSkillsExtension(readSettings),
-    toolSearchExtension,
+    createToolSearchExtension({
+      generate_image: hasImageLogin,
+      claude_artifact: canPublishClaudeArtifact(hasClaudeArtifactLogin),
+    }),
     codemodeListing(
       createCodemodeExtension({
         sandbox: dependencies.codemodeSandbox,

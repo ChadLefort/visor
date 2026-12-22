@@ -109,7 +109,8 @@ test('a real conversation is only offered the tool once this machine has an imag
   await app.conversations.message(chat.key, 'Second', 'followUp', 'request-2');
   await settleChat(app, chat.key);
   expect(offers).toHaveLength(4);
-  expect(offers[2]).toContain('generate_image');
+  expect(offers[2]).not.toContain('generate_image');
+  expect(offers[3]).toContain('generate_image');
 });
 
 const tool = (name: string) => ({ name, description: name, parameters: {} });
