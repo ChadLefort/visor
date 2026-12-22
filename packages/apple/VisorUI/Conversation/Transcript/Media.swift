@@ -205,7 +205,7 @@ final class MediaStore {
       path: "uploads/\(Self.serverSlug(client.server))/\(file.id)", directoryHint: .isDirectory)
     let url = directory.appending(path: file.name)
 
-    if FileManager.default.fileExists(atPath: url.path()) { return url }
+    if FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) { return url }
 
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     try await client.download(file.source).write(to: url)

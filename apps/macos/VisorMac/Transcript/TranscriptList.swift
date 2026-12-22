@@ -6,6 +6,7 @@ struct TranscriptList<Entry: Identifiable & Equatable, Cell: View>: NSViewContro
 where Entry.ID == String {
   let entries: [Entry]
   let scroll: TranscriptScroll
+  let heights: TranscriptRowHeights
   let insets: EdgeInsets
   let hasEarlier: Bool
   let loadingEarlier: Bool
@@ -27,7 +28,7 @@ where Entry.ID == String {
 
     coordinator.pool = pool
 
-    return TranscriptController(scroll: scroll, pool: pool) { drawers.slideHeldUntil }
+    return TranscriptController(scroll: scroll, heights: heights, pool: pool) { drawers.slideHeldUntil }
   }
 
   static func dismantleNSViewController(_ controller: TranscriptController, coordinator: Coordinator) {

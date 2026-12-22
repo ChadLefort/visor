@@ -26,7 +26,7 @@ struct ArtifactCard: View {
   let saved: SavedArtifact
 
   var body: some View {
-    let artifact = model.snapshot?.artifacts?.first { $0.id == saved.id }
+    let artifact = model.artifacts.first { $0.id == saved.id }
 
     Button {
       // oxlint-disable-next-line visor/comments
@@ -148,7 +148,7 @@ struct ArtifactViewer: View {
   @State private var deleting = false
 
   var body: some View {
-    let artifact = model.snapshot?.artifacts?.first { $0.id == (chosen ?? id) }
+    let artifact = model.artifacts.first { $0.id == (chosen ?? id) }
 
     #if os(macOS)
       DrawerPage(artifact?.title ?? "Artifact", subtitle: artifact.map(subtitle)) {
@@ -220,7 +220,7 @@ struct ArtifactViewer: View {
 
   #if os(macOS)
     @ViewBuilder private func deskActions(_ artifact: ArtifactSummary) -> some View {
-      let artifacts = model.snapshot?.artifacts ?? []
+      let artifacts = model.artifacts
 
       Group {
         if artifacts.count > 1 {

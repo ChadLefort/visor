@@ -1,38 +1,43 @@
 import CoreGraphics
 
-final class TranscriptRowFrames {
-  private struct Key: Hashable {
+final class TranscriptRowHeights {
+  fileprivate struct Key: Hashable {
     let id: String
     let width: Int
   }
+
+  fileprivate var heights: [Key: CGFloat] = [:]
+  fileprivate var estimates: [Key: CGFloat] = [:]
+  fileprivate var widths: [Int] = []
+  fileprivate var measured: (total: CGFloat, count: Int) = (0, 0)
+  fileprivate var width = 0
+}
+
+final class TranscriptRowFrames {
+  private typealias Key = TranscriptRowHeights.Key
 
   let spacing: CGFloat
   private let top: CGFloat
   private let side: CGFloat
   private let widest: @MainActor (CGFloat) -> CGFloat
   private let bottom: CGFloat
-  private let keepsWidths: Bool
-  private var heights: [Key: CGFloat] = [:]
-  private var estimates: [Key: CGFloat] = [:]
-  private var keptWidths: [Int] = []
-  private var measured: (total: CGFloat, count: Int) = (0, 0)
-  private var width = 0
+  private let kept: TranscriptRowHeights
   private(set) var frames: [CGRect] = []
   private(set) var height: CGFloat = 0
 
   init(
-    top: CGFloat, side: CGFloat, bottom: CGFloat, keepsWidths: Bool, spacing: CGFloat = 18,
-    widest: @escaping @MainActor (CGFloat) -> CGFloat = { $0 }
+    top: CGFloat, side: CGFloat, bottom: CGFloat, spacing: CGFloat = 18,
+    kept: TranscriptRowHeights = TranscriptRowHeights(), widest: @escaping @MainActor (CGFloat) -> CGFloat = { $0 }
   ) {
     self.spacing = spacing
     self.top = top
     self.side = side
     self.widest = widest
     self.bottom = bottom
-    self.keepsWidths = keepsWidths
+    self.kept = kept
   }
 
-  private var estimate: CGFloat { measured.count == 0 ? 96 : measured.total / CGFloat(measured.count) }
+  private var estimate: CGFloat { kept.measured.count == 0 ? 96 : kept.measured.total / CGFloat(kept.measured.count) }
 
   func rowWidth(across: CGFloat) -> CGFloat {
     let room = max(0, across - side * 2)
@@ -49,7 +54,7 @@ final class TranscriptRowFrames {
   func forget(_ ids: Set<String>) {
     guard !ids.isEmpty else { return }
 
-    heights = heights.filter { !ids.contains($0.key.id) }
+    kept.heights = kept.heights.filter { !ids.contains($0.key.id) }
   }
 
   func place(count: Int, across: CGFloat, id: (Int) -> String?) {
@@ -60,11 +65,7 @@ final class TranscriptRowFrames {
 
     let roundedWidth = Int(width.rounded())
 
-    if !keepsWidths {
-      rewrap(to: roundedWidth)
-    } else if roundedWidth != self.width {
-      rememberWidth(roundedWidth)
-    }
+    if roundedWidth != kept.width { rememberWidth(roundedWidth) }
 
     frames.removeAll(keepingCapacity: true)
 
@@ -84,48 +85,34 @@ final class TranscriptRowFrames {
     self.height = count == 0 ? 0 : y + bottom
   }
 
-  private func rewrap(to next: Int) {
-    guard next != width else { return }
-
-    var carried: [Key: CGFloat] = [:]
-
-    for (key, height) in estimates where key.width == width { carried[Key(id: key.id, width: next)] = height }
-
-    for (key, height) in heights where key.width == width { carried[Key(id: key.id, width: next)] = height }
-
-    estimates = carried
-    heights = [:]
-    width = next
-  }
-
   private func rememberWidth(_ next: Int) {
-    let previous = width
+    let previous = kept.width
 
-    width = next
+    kept.width = next
 
-    if let existing = keptWidths.firstIndex(of: next) { keptWidths.remove(at: existing) }
+    if let existing = kept.widths.firstIndex(of: next) { kept.widths.remove(at: existing) }
 
-    keptWidths.append(next)
+    kept.widths.append(next)
 
     if previous > 0 {
-      for (key, height) in heights where key.width == previous {
+      for (key, height) in kept.heights where key.width == previous {
         let target = Key(id: key.id, width: next)
 
-        if heights[target] == nil && estimates[target] == nil { estimates[target] = height }
+        if kept.heights[target] == nil && kept.estimates[target] == nil { kept.estimates[target] = height }
       }
     }
 
-    while keptWidths.count > 4 {
-      let dropped = keptWidths.removeFirst()
+    while kept.widths.count > 4 {
+      let dropped = kept.widths.removeFirst()
 
-      heights = heights.filter { $0.key.width != dropped }
-      estimates = estimates.filter { $0.key.width != dropped }
+      kept.heights = kept.heights.filter { $0.key.width != dropped }
+      kept.estimates = kept.estimates.filter { $0.key.width != dropped }
     }
   }
 
   #if os(macOS)
     func hasHeight(_ id: String?, across: CGFloat) -> Bool {
-      key(id, across: across).map { heights[$0] != nil } ?? false
+      key(id, across: across).map { kept.heights[$0] != nil } ?? false
     }
 
     func updateHeight(
@@ -155,11 +142,11 @@ final class TranscriptRowFrames {
   // A row keeps the estimate it was first given until it is measured: estimates that followed the running average
   // moved every unmeasured row above the screen, and so the screen, each time a row came on.
   private func height(_ key: Key) -> CGFloat {
-    if let height = heights[key] ?? estimates[key] { return height }
+    if let height = kept.heights[key] ?? kept.estimates[key] { return height }
 
     let height = estimate
 
-    estimates[key] = height
+    kept.estimates[key] = height
 
     return height
   }
@@ -167,14 +154,14 @@ final class TranscriptRowFrames {
   func measure(_ index: Int, id: String?, across: CGFloat, as height: CGFloat) -> CGFloat? {
     guard let key = key(id, across: across), let frame = frame(index) else { return nil }
 
-    let old = heights[key] ?? frame.height
+    let old = kept.heights[key] ?? frame.height
 
-    if heights[key] == nil {
-      measured.total += height
-      measured.count += 1
+    if kept.heights[key] == nil {
+      kept.measured.total += height
+      kept.measured.count += 1
     }
 
-    heights[key] = height
+    kept.heights[key] = height
 
     return abs(height - old) > 0.25 ? old : nil
   }

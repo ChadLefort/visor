@@ -44,6 +44,10 @@ struct TypedBlocksTests {
     let received = MarkdownBlocks.read("| a | b |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |\n| 5 | 6 |")
     let typed = TypedBlocks.read(received, typed: "| a | b |\n|---|---|\n| 1 | 2 |\n| 3")
 
-    #expect(typed == [TypedBlock(block: .table([["a", "b"], ["1", "2"], ["3", "4"]]), drawn: nil, cursor: false)])
+    #expect(
+      typed == [
+        TypedBlock(
+          block: .table([["a", "b"], ["1", "2"], ["3", "4"]], [.leading, .leading]), drawn: nil, cursor: false)
+      ])
   }
 }

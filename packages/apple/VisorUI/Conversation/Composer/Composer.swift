@@ -174,7 +174,7 @@ struct Composer: View {
         if shellMode == nil, let query = source.mentionQuery {
           await mentions.search(
             query, app: app, client: model.client, directory: directory, ticket: model.ticket?.key,
-            runningAgents: model.snapshot?.helpers ?? [],
+            runningAgents: model.helpers,
             fileLimitReached: activeMentionedFiles.count >= ServerLimits.server.fileMentions)
         }
       }
@@ -257,7 +257,7 @@ struct Composer: View {
   private var mentionTokens: Set<String> {
     shellMode == nil
       ? mentions.knownTokens(
-        app: app, runningAgents: model.snapshot?.helpers ?? [], fileMentions: fileMentions)
+        app: app, runningAgents: model.helpers, fileMentions: fileMentions)
       : []
   }
 

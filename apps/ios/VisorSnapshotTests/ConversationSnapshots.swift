@@ -10,7 +10,7 @@ extension Snapshots {
     let app = try await FixtureVisor.app()
     let model = ConversationModel(key: "fixture")
 
-    await model.start(app)
+    await model.start(app, typeSize: .large)
     await until { model.snapshot != nil }
 
     return (app, model)

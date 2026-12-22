@@ -30,17 +30,9 @@ final class TranscriptPrewarmer {
     var written: [String] = []
 
     for item in items {
-      guard warmedIDs.insert(item.id).inserted else { continue }
+      guard warmedIDs.insert(item.id).inserted, let markdown = item.markdown else { continue }
 
-      guard case .message(let message) = item else { continue }
-
-      if message.role == .assistant, message.thinking == nil, !message.text.isEmpty {
-        replies.append(message.text)
-      } else if message.role == .user, message.shell == nil, !message.isReport, !message.isInstructions,
-        !message.text.isEmpty
-      {
-        written.append(message.text)
-      }
+      if markdown.bright { written.append(markdown.text) } else { replies.append(markdown.text) }
     }
 
     guard !replies.isEmpty || !written.isEmpty else { return }

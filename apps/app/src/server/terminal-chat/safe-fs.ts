@@ -37,10 +37,25 @@ export const assertSafeTranscriptFile = async (
   };
 };
 
+const LETTER_BYTES = [
+  { from: 0xf0, bytes: 4 },
+  { from: 0xe0, bytes: 3 },
+  { from: 0xc0, bytes: 2 },
+];
+
+/** How many of `bytes` make whole letters, short of a last one whose other bytes aren't written yet. */
+const wholeLetters = (bytes: Uint8Array) => {
+  const lead = bytes.findLastIndex((byte) => (byte & 0xc0) !== 0x80);
+  const needed = LETTER_BYTES.find(({ from }) => (bytes[lead] ?? 0) >= from)?.bytes ?? 1;
+
+  return bytes.length - lead < needed ? lead : bytes.length;
+};
+
 // oxlint-disable-next-line visor/comments -- Bun.file's behavior for a missing file
 // Bun.file reads a missing file as empty, so the size comes from stat, which throws ENOENT.
 const readBytes = async (filePath: string, start: number, end: number) => {
-  const bytes = await Bun.file(filePath).slice(start, end).bytes();
+  const read = await Bun.file(filePath).slice(start, end).bytes();
+  const bytes = read.subarray(0, wholeLetters(read));
 
   return { text: Buffer.from(bytes).toString('utf8'), offset: start + bytes.length };
 };

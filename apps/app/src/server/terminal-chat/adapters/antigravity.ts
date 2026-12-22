@@ -37,6 +37,7 @@ import {
   applyLiveSettings,
   createParseState,
   finishParsedTranscript,
+  jsonLinesTranscript,
   jsonSettings,
   metaByModification,
   openReadonlySqlite,
@@ -543,12 +544,11 @@ const emitErrorStep = (errorStep: AntigravityErrorStep, state: TranscriptParseSt
 };
 
 const parseAntigravityTranscript = (
-  raw: string,
+  entries: readonly AntigravityEntry[],
   limit: number,
   extras?: AntigravityParseExtras,
 ): ParsedTranscript => {
   const state = createParseState();
-  const entries = parseJsonLines(raw, AntigravityEntrySchema);
 
   const firstStep = entries
     .map((entry) => entry.step_index)
@@ -632,7 +632,11 @@ const enrichAntigravity = async (
 
   if (errors.length === 0) return applyLiveSettings(parsed, settingsModel);
 
-  return parseAntigravityTranscript(context.raw, context.limit, { errors, settingsModel });
+  return parseAntigravityTranscript(
+    parseJsonLines(context.raw, AntigravityEntrySchema),
+    context.limit,
+    { errors, settingsModel },
+  );
 };
 
 type ChildRow = {
@@ -725,7 +729,9 @@ export const antigravityAdapter: FileTranscriptAdapter = {
   harness: 'antigravity',
   rootDir: antigravityRoot,
   discover: discoverAntigravity,
-  parse: (raw, limit) => parseAntigravityTranscript(raw, limit),
+  ...jsonLinesTranscript(AntigravityEntrySchema, (entries, limit) =>
+    parseAntigravityTranscript(entries, limit),
+  ),
   extraWatchPaths: extraAntigravityWatchPaths,
   enrich: enrichAntigravity,
   // oxlint-disable-next-line visor/comments -- agy binds Alt+M (ESC m) as prompt.submit_alternate and treats a split ESC as cancel

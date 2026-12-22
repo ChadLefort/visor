@@ -10,7 +10,7 @@ final class ReplyTyping {
   @ObservationIgnored private var reveal: Reveal?
   @ObservationIgnored private var doneAt: Double?
   @ObservationIgnored private var settling = TypingUnits.SettledScan()
-  @ObservationIgnored private var settled = Settled(text: "", length: 0, last: nil)
+  @ObservationIgnored private var settled = Settled(text: "", length: 0, parts: [])
   @ObservationIgnored private var received = Received(text: "", from: 0, blocks: [])
   private(set) var finished = false
   // oxlint-disable-next-line visor/comments
@@ -64,7 +64,24 @@ final class ReplyTyping {
   struct Settled {
     let text: String
     let length: Int
-    let last: MarkdownBlock?
+    let parts: [Part]
+
+    /// What settled at once, which reads the same however much settles after it.
+    struct Part: Equatable {
+      let text: String
+      let first: MarkdownBlock
+      let last: MarkdownBlock
+
+      init?(_ text: String) {
+        let blocks = MarkdownBlocks.read(text)
+
+        guard let first = blocks.first, let last = blocks.last else { return nil }
+
+        self.text = text
+        self.first = first
+        self.last = last
+      }
+    }
   }
 
   private struct Received {
@@ -99,10 +116,9 @@ final class ReplyTyping {
       let head = String(shown[..<cut])
       let grown = offset > settled.length && head.hasPrefix(settled.text)
       let added = grown ? (head as NSString).substring(from: settled.length) : head
+      let part = Settled.Part(added).map { [$0] } ?? []
 
-      let last = grown ? MarkdownBlocks.read(added).last ?? settled.last : MarkdownBlocks.read(head).last
-
-      settled = Settled(text: head, length: offset, last: last)
+      settled = Settled(text: head, length: offset, parts: grown ? settled.parts + part : part)
     }
 
     return (settled, String(shown[cut...]))
@@ -199,7 +215,7 @@ struct TypingReply: View {
   }
 }
 
-private struct SettledReplyHead: View, Equatable {
+private struct SettledReplyPart: View, Equatable {
   let text: String
 
   var body: some View {
@@ -208,7 +224,7 @@ private struct SettledReplyHead: View, Equatable {
 }
 
 // The reply so far beside Visor's mark, as `AssistantMessage` lays it out. Its head, the blocks before
-// its last blank line, stays the same as the reply grows. The rest lays out as received and draws as typed.
+// its last blank line, stays the same as the reply grows, so each part of it is read once. The rest lays out as received and draws as typed.
 private struct TypedReply: View {
   let text: String
   let shown: String
@@ -222,10 +238,13 @@ private struct TypedReply: View {
       VStack(alignment: .leading, spacing: 0) {
         if ProseLook.namesVisor { AssistantName(name: "Visor").padding(.bottom, 12) }
 
-        if !typed.head.text.isEmpty { SettledReplyHead(text: typed.head.text).equatable() }
+        ForEach(Array(typed.head.parts.enumerated()), id: \.offset) { index, part in
+          SettledReplyPart(text: part.text).equatable()
+            .padding(.top, Self.gap(after: index == 0 ? nil : typed.head.parts[index - 1].last, before: part.first))
+        }
 
         MarkdownText(text: typed.tail, typed: TypedMarkdown(blocks: typed.blocks, lit: lit), images: .local)
-          .padding(.top, Self.gap(after: typed.head.last, before: typed.blocks.first?.block))
+          .padding(.top, Self.gap(after: typed.head.parts.last?.last, before: typed.blocks.first?.block))
       }
     }
   }

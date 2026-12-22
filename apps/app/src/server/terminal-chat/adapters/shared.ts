@@ -15,18 +15,20 @@ import * as z from 'zod/mini';
 
 import type { PendingLocalImage } from '../images';
 import {
+  createJsonLines,
   finalizeTranscript,
   looseRecord,
   normalizeCwd,
   normalizeToolName,
   openToolsToLive,
+  parseJsonLines,
   parseQuestionInput,
   sanitizeSessionId,
   toolCallMessage,
 } from '../normalize';
 import type { OpenTool } from '../normalize';
 import { assertSafeTranscriptFile } from '../safe-fs';
-import type { ParsedTranscript, TranscriptCandidate } from './types';
+import type { ParsedTranscript, TranscriptCandidate, TranscriptParser } from './types';
 
 const MAX_PROJECT_DIRS = 40;
 const MAX_CANDIDATES = 30;
@@ -164,6 +166,22 @@ export const recordThinkingLevel = (
 
   if (state.thinkingLevel && ts > 0) state.lastThinkingAtMs = ts;
 };
+
+export const jsonLinesTranscript = <S extends z.core.$ZodType>(
+  schema: S,
+  parse: (
+    entries: readonly z.output<S>[],
+    limit: number,
+    agentId: string | undefined,
+  ) => ParsedTranscript,
+): TranscriptParser => ({
+  parse: (raw, limit, agentId) => parse(parseJsonLines(raw, schema), limit, agentId),
+  open: () => {
+    const lines = createJsonLines(schema);
+
+    return { add: lines.add, parse: (limit, agentId) => parse(lines.entries(), limit, agentId) };
+  },
+});
 
 export const createParseState = (): TranscriptParseState => ({
   messages: [],

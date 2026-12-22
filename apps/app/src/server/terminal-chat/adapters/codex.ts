@@ -23,6 +23,7 @@ import {
   applyLiveSettings,
   createParseState,
   finishParsedTranscript,
+  jsonLinesTranscript,
   metaByModification,
   readLiveSettings,
   recordModel,
@@ -166,6 +167,8 @@ const CodexEntrySchema = z.object({
   timestamp: z.optional(z.unknown()),
   payload: CodexPayloadSchema,
 });
+
+type CodexEntry = z.output<typeof CodexEntrySchema>;
 
 const SubagentSourceSchema = looseRecord({ thread_spawn: looseRecord(SPAWN_FIELDS) });
 
@@ -474,9 +477,8 @@ const handleEventMsg = (
   }
 };
 
-const parseCodexTranscript = (raw: string, limit: number): ParsedTranscript => {
+const parseCodexTranscript = (entries: readonly CodexEntry[], limit: number): ParsedTranscript => {
   const state = createParseState();
-  const entries = parseJsonLines(raw, CodexEntrySchema);
 
   entries.forEach((entry, index) => {
     const id = `codex-${index}`;
@@ -513,7 +515,7 @@ export const codexAdapter: FileTranscriptAdapter = {
   harness: 'codex',
   rootDir: codexRoot,
   discover: discoverCodex,
-  parse: parseCodexTranscript,
+  ...jsonLinesTranscript(CodexEntrySchema, parseCodexTranscript),
   extraWatchPaths: (_sessionId, home) => [codexConfigPath(home)],
   enrich: enrichCodex,
   // oxlint-disable-next-line visor/comments

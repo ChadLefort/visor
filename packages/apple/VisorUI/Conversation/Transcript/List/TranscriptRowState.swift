@@ -6,6 +6,9 @@ import VisorKit
 /// close what it had open.
 @Observable
 final class TranscriptRowState {
+  #if os(macOS)
+    @ObservationIgnored let heights = TranscriptRowHeights()
+  #endif
   private var opened: Set<String> = []
   fileprivate var tool: ShownTool?
 
@@ -14,6 +17,8 @@ final class TranscriptRowState {
   func toggle(_ key: String) {
     if opened.remove(key) == nil { opened.insert(key) }
   }
+
+  func closeTool() { tool = nil }
 
   func show(_ call: ToolCall, onAsk: ((String) -> Void)?) { tool = ShownTool(call: call, onAsk: onAsk) }
 }
@@ -26,11 +31,13 @@ private struct ShownTool: Identifiable {
 }
 
 extension View {
-  func keepsTranscriptRows() -> some View { modifier(TranscriptRowKeeper()) }
+  func keepsTranscriptRows(in rows: TranscriptRowState = TranscriptRowState()) -> some View {
+    modifier(TranscriptRowKeeper(rows: rows))
+  }
 }
 
 private struct TranscriptRowKeeper: ViewModifier {
-  @State private var rows = TranscriptRowState()
+  @State var rows: TranscriptRowState
 
   func body(content: Content) -> some View {
     @Bindable var kept = rows
