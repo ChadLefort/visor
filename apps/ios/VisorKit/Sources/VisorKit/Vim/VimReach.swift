@@ -26,12 +26,13 @@ extension VimMotion {
     }
   }
 
-  public var reachPerSecond: VimReach? {
-    switch self {
-    case .down: .points(Self.line * 18)
-    case .up: .points(-Self.line * 18)
-    case .halfDown: .screens(1.5)
-    case .halfUp: .screens(-1.5)
+  /// How far a second of holding the key scrolls when it repeats every `interval` seconds.
+  public func reachPerSecond(every interval: Double) -> VimReach? {
+    guard [.down, .up, .halfDown, .halfUp].contains(self) else { return nil }
+
+    return switch reach() {
+    case .points(let points): .points(points / interval)
+    case .screens(let screens): .screens(screens / interval)
     default: nil
     }
   }

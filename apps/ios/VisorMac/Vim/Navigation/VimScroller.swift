@@ -82,15 +82,20 @@ enum VimScroller {
 }
 
 // oxlint-disable-next-line visor/comments -- macOS sends a held key as repeats only after its initial repeat delay
-/// A held motion key scrolls on at a steady speed, frame by frame, until the key comes up. AppKit only repeats a held
-/// key after the system's initial delay and then in steps, so the glide reads key up instead and drops the repeats.
+/// A held motion key scrolls on frame by frame until the key comes up, as far in a second as the key repeat rate set in
+/// System Settings would take it. AppKit only repeats a held key after the system's initial delay and then in steps, so
+/// the glide reads key up instead and drops the repeats.
 @MainActor
 final class VimGlide: NSObject {
   static let shared = VimGlide()
 
   private static let tap = VimScroller.duration
   static let rampUp = 0.12
-  static let easeOut = 0.15
+  static let easeOut = 0.08
+
+  // oxlint-disable-next-line visor/comments -- macOS allows a key repeat of 0 when it's set with `defaults`
+  /// Seconds between a held key's repeats, never shorter than a frame.
+  private static var interval: Double { max(NSEvent.keyRepeatInterval, 1.0 / 60) }
 
   private weak var scroll: NSScrollView?
   private weak var page: BrowserPageKeys?
@@ -128,7 +133,8 @@ final class VimGlide: NSObject {
       return repeatRows(motion == .down ? 1 : -1, in: table, for: event)
     }
 
-    if let page = BrowserFocus.keys(window?.firstResponder), let perSecond = motion.reachPerSecond {
+    if let page = BrowserFocus.keys(window?.firstResponder), let perSecond = motion.reachPerSecond(every: Self.interval)
+    {
       hold(event)
       begin = Task { [weak self, weak page] in
         try? await Task.sleep(for: .seconds(Self.tap))
@@ -161,7 +167,7 @@ final class VimGlide: NSObject {
 
       while !Task.isCancelled, let table {
         VimRows.step(by, in: table)
-        try? await Task.sleep(for: .seconds(NSEvent.keyRepeatInterval))
+        try? await Task.sleep(for: .seconds(Self.interval))
       }
     }
   }
@@ -198,7 +204,7 @@ final class VimGlide: NSObject {
   private func speed(of motion: VimMotion, in window: NSWindow?) -> CGFloat? {
     guard let scroll = surface(in: window) else { return nil }
 
-    return switch motion.reachPerSecond {
+    return switch motion.reachPerSecond(every: Self.interval) {
     case .points(let points): points
     case .screens(let screens): scroll.contentView.bounds.height * screens
     default: nil
