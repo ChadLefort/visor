@@ -9,12 +9,29 @@ extension View {
   }
 
   func openField(focused: Bool, multiline: Bool = false) -> some View {
-    padding(.horizontal, Space.xs)
+    modifier(OpenField(focused: focused, multiline: multiline))
+  }
+}
+
+private struct OpenField: ViewModifier {
+  let focused: Bool
+  let multiline: Bool
+  @State private var hovering = false
+
+  func body(content: Content) -> some View {
+    let shape = RoundedRectangle(cornerRadius: Space.xs, style: .continuous)
+
+    content
+      .padding(.horizontal, Space.xs)
       .padding(.vertical, Space.xxs)
+      .background(Palette.text.opacity(hovering && !focused ? 0.06 : 0), in: shape)
+      .animation(DeskMotion.hover, value: hovering)
       .vimFieldChrome(
-        focused: focused, in: RoundedRectangle(cornerRadius: Space.xs, style: .continuous), multiline: multiline,
-        badge: multiline ? .bottomTrailing : nil
+        focused: focused, in: shape, multiline: multiline, badge: multiline ? .bottomTrailing : nil
       )
+      .contentShape(shape)
+      .onHover { hovering = $0 }
+      .pointerStyle(.horizontalText)
       .padding(.horizontal, -Space.xs)
   }
 }

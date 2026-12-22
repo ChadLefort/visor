@@ -16,7 +16,7 @@ private func link(sync: Bool) throws -> LinkView {
 private func answer(_ url: String, _ status: String, pickable: Bool) -> RunInstances.Instance {
   let todo = InstanceVerdict(status: status, pickable: pickable)
 
-  return RunInstances.Instance(url: url, run: todo, todo: todo)
+  return RunInstances.Instance(url: url, run: todo, todo: todo, start: nil)
 }
 
 private let answers = [

@@ -50,6 +50,8 @@ final class KeyMonitor {
 
     if let taken = VimControls.shared.answer(event), taken { return .take }
 
+    if SheetKeysView.keyed?.takes(event) == true { return .take }
+
     guard let raw = event.charactersIgnoringModifiers, !raw.isEmpty else { return .pass }
 
     if PictureLightbox.shared.isOpen, PictureLightbox.shared.handleKey(event) {

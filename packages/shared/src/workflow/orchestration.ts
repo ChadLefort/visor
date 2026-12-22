@@ -222,7 +222,13 @@ export const stopStages = (workflow: WorkflowConfig) => enabledStages(workflow);
 const NamedSchema = z.object({ id: z.string(), name: z.string() });
 
 export const RunWorkflowsSchema = z.object({
-  workflows: z.array(z.extend(NamedSchema, { stops: z.array(NamedSchema) })),
+  workflows: z.array(
+    z.extend(NamedSchema, {
+      stops: z.array(NamedSchema),
+      defaultStop: z.optional(z.string()),
+      pullRequestStops: z.array(z.string()),
+    }),
+  ),
 });
 
 export type RunWorkflows = z.infer<typeof RunWorkflowsSchema>;
@@ -231,14 +237,20 @@ export const runWorkflows = (settings: WorkflowSettings): RunWorkflows => {
   const of = chatRunWorkflows(settings);
 
   return {
-    workflows: workflowChoices(settings).map(({ id, name }) => ({
-      id,
-      name,
-      stops: stopStages(of(id === DEFAULT_WORKFLOW_ID ? undefined : id)).map((stage) => ({
-        id: stage.id,
-        name: stage.name,
-      })),
-    })),
+    workflows: workflowChoices(settings).map(({ id, name }) => {
+      const workflow = of(id === DEFAULT_WORKFLOW_ID ? undefined : id);
+      const stops = stopStages(workflow).map((stage) => ({ id: stage.id, name: stage.name }));
+
+      return {
+        id,
+        name,
+        stops,
+        defaultStop: defaultStopsAfter(workflow),
+        pullRequestStops: stops
+          .filter((stop) => opensPullRequest(workflow, stop.id))
+          .map((stop) => stop.id),
+      };
+    }),
   };
 };
 

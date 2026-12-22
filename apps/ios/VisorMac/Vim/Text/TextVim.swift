@@ -193,6 +193,8 @@ final class TextVim {
 
     guard event.type == .keyDown, let raw = event.charactersIgnoringModifiers, !raw.isEmpty else { return false }
 
+    if textView.isFieldEditor, event.specialKey == .tab || event.specialKey == .backTab { return false }
+
     syncFocus(textView, in: textView.window)
 
     let owner = ownerObject(of: textView)

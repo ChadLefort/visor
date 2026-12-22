@@ -109,6 +109,18 @@ test('each workflow a run can follow names the stages it can stop after', () => 
   expect(workflows[1]?.stops[0]).toEqual({ id: 'plan', name: 'Plan' });
 });
 
+test('each workflow says where its runs stop by default and which stops open a pull request', () => {
+  const { workflows } = runWorkflows({ workflow: DEFAULT_WORKFLOW, workflows: [owned, quiet] });
+
+  expect(
+    workflows.map(({ id, defaultStop, pullRequestStops }) => [id, defaultStop, pullRequestStops]),
+  ).toEqual([
+    ['default', 'validate', ['publish', 'babysit']],
+    ['ship-it', 'build', ['ship']],
+    ['quiet', 'tidy', []],
+  ]);
+});
+
 test.each(lineIdCases)('a part titled $title takes the id $id', ({ title, taken, id }) => {
   expect(lineIdFor(title, new Set(taken))).toBe(id);
 });

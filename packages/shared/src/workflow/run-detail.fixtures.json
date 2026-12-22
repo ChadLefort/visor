@@ -1,0 +1,140 @@
+[
+  {
+    "run": {
+      "key": "chat-1",
+      "line": "tests",
+      "title": "Tests",
+      "state": "working",
+      "stage": "Implement"
+    },
+    "where": {},
+    "detail": "Implement",
+    "status": "running",
+    "label": "Working"
+  },
+  {
+    "run": {
+      "key": "chat-1",
+      "line": "tests",
+      "title": "Tests",
+      "state": "waiting",
+      "waiting": "approval"
+    },
+    "where": {
+      "project": "Studio"
+    },
+    "detail": "Studio · needs your approval",
+    "status": "waiting",
+    "label": "Needs your approval"
+  },
+  {
+    "run": {
+      "key": "chat-1",
+      "line": "tests",
+      "title": "Tests",
+      "state": "waiting"
+    },
+    "where": {},
+    "detail": "asks a question",
+    "status": "waiting",
+    "label": "Waiting for you"
+  },
+  {
+    "run": {
+      "key": "chat-1",
+      "line": "tests",
+      "title": "Tests",
+      "state": "handed-back"
+    },
+    "where": {},
+    "detail": "Handed back",
+    "status": "completed",
+    "label": "Handed back"
+  },
+  {
+    "run": {
+      "key": "chat-1",
+      "line": "tests",
+      "title": "Tests",
+      "state": "handed-back",
+      "stage": "Validate",
+      "stoppedAt": "validate"
+    },
+    "where": {},
+    "stops": {
+      "workflow": "Default",
+      "after": "Validate"
+    },
+    "detail": "Default · stopped after Validate",
+    "status": "completed",
+    "label": "Handed back"
+  },
+  {
+    "run": {
+      "key": "chat-1",
+      "line": "tests",
+      "title": "Tests",
+      "state": "working",
+      "stage": "Implement",
+      "stopsAfter": "review"
+    },
+    "where": {
+      "project": "Studio"
+    },
+    "stops": {
+      "workflow": "Default",
+      "after": "Review"
+    },
+    "detail": "Default · Implement · Studio · stops after Review",
+    "status": "running",
+    "label": "Working"
+  },
+  {
+    "run": {
+      "key": "chat-1",
+      "line": "tests",
+      "title": "Tests",
+      "state": "failed",
+      "stage": "Publish",
+      "instance": {
+        "url": "https://glados.example.test",
+        "name": "GLaDOS"
+      }
+    },
+    "where": {
+      "place": "GLaDOS"
+    },
+    "detail": "Publish · GLaDOS · Failed",
+    "status": "blocked",
+    "label": "Failed"
+  },
+  {
+    "run": {
+      "key": "chat-1",
+      "line": "tests",
+      "title": "Tests",
+      "state": "stopped",
+      "stage": "Review"
+    },
+    "where": {},
+    "detail": "Review · Stopped",
+    "status": "stopped",
+    "label": "Stopped"
+  },
+  {
+    "run": {
+      "key": "chat-1",
+      "line": "tests",
+      "title": "Tests",
+      "state": "moved",
+      "movedTo": {
+        "url": "https://glados.example.test",
+        "name": "GLaDOS"
+      }
+    },
+    "where": {},
+    "detail": "Moved to GLaDOS",
+    "status": "stopped",
+    "label": "Moved to GLaDOS"
+  }
+]

@@ -20,6 +20,14 @@ public struct RunInstances: Decodable, Sendable, Hashable {
     public let url: String
     let run: InstanceVerdict?
     let todo: InstanceVerdict?
+    public let start: Start?
+  }
+
+  public struct Start: Decodable, Sendable, Hashable {
+    let state: String
+    public let text: String
+
+    public var blocked: Bool { state == "blocked" }
   }
 
   public let instances: [Instance]

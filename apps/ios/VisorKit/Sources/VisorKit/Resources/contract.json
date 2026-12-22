@@ -11020,6 +11020,7 @@
     "max"
   ],
   "splitThinkingLevel": "medium",
+  "splitLineLimit": 12,
   "cronThinkingLevel": "off",
   "jiraInterval": {
     "defaultMs": 60000,

@@ -40,27 +40,22 @@ struct RunProgress: View {
 
     if !runs.isEmpty {
       DetailsSection("Runs", symbol: "square.stack.3d.up") {
-        Text("\(runs.count)").foregroundStyle(Palette.dim)
+        Text(Run.count(runs)).foregroundStyle(Palette.dim)
       } content: {
-        VStack(alignment: .leading, spacing: 0) {
-          ForEach(runs) { RunRow(run: $0).padding(.vertical, Space.xs).drawerRow() }
-
-          HStack(spacing: Space.xs) {
-            if let combinable = snapshot.split?.combinableRuns, !combinable.isEmpty {
-              Button("Combine into one stack", systemImage: "square.stack.3d.up") { combining = combinable }
-            }
-
-            Button("Add a run", systemImage: "plus", action: addRun)
-          }
-          .buttonStyle(BoardButtonStyle())
-          .padding(.top, Space.xs)
-        }
+        RunList(runs: runs)
+        RunListActions(split: snapshot.split, combine: { combining = $0 }, addRun: addRun)
       }
       .combinesRuns($combining)
     }
 
     if let run = snapshot.council?.runs.last {
-      CouncilSection(run: run, agents: snapshot.agents ?? []) { openAgent($0) }
+      DetailsSection(run.heading) {
+        CouncilMenu(run: run)
+      } content: {
+        VStack(alignment: .leading, spacing: Space.sm) {
+          CouncilRoles(run: run, agents: snapshot.agents ?? []) { openAgent($0) }
+        }
+      }
     }
   }
 }

@@ -94,11 +94,13 @@ struct MacProgressPanel: View {
         if !runs.isEmpty { runsSection }
 
         if let council = snapshot.council?.runs.last {
-          divider
-          CouncilSection(run: council, agents: snapshot.agents ?? []) {
-            openAgent($0)
-            close()
+          VStack(alignment: .leading, spacing: Space.sm) {
+            CouncilSection(run: council, agents: snapshot.agents ?? []) {
+              openAgent($0)
+              close()
+            }
           }
+          .padding(.top, Space.sm)
         }
       }
     }
@@ -210,7 +212,7 @@ struct MacProgressPanel: View {
         countPill("\(runs.count)", color: Palette.text)
       }
 
-      if !folded.ids.contains("runs") { ForEach(runs) { run in RunRow(run: run) } }
+      if !folded.ids.contains("runs") { RunList(runs: runs) }
 
       if !folded.ids.contains("runs"), let combinable = snapshot.split?.combinableRuns, !combinable.isEmpty {
         Button("Combine into one stack", systemImage: "square.stack.3d.up") { combining = combinable }

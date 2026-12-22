@@ -91,7 +91,7 @@ struct ConversationPane: View {
 
       if model.instance == nil, let split = model.snapshot?.split, let lines = split.proposal?.lines, !lines.isEmpty {
         if splitting {
-          SplitSheet { splitting = false }.transition(.opacity)
+          SplitCard(split: split) { splitting = false }.transition(.opacity)
         } else {
           SplitBar(split: split, count: lines.count) { splitting = true }
         }

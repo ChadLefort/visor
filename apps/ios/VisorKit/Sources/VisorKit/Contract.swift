@@ -105,6 +105,7 @@ struct Contract: Decodable, Sendable {
   let defaultWorkflow: WorkflowName
   let thinkingLevels: [String]
   let splitThinkingLevel: ThinkingLevel
+  let splitLineLimit: Int
   let cronThinkingLevel: ThinkingLevel
   let jiraInterval: JiraInterval
   let settings: SettingRules

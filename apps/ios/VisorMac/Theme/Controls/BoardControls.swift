@@ -120,6 +120,12 @@ struct BoardChipToggleStyle: ToggleStyle {
   }
 }
 
+// oxlint-disable-next-line visor/comments -- SwiftUI's plain button style fades a disabled label to half
+/// `.plain` fades a disabled row until its reason can't be read, so the row draws its own disabled look.
+private struct CheckRowStyle: ButtonStyle {
+  func makeBody(configuration: Configuration) -> some View { configuration.label }
+}
+
 struct BoardCheckStyle: ToggleStyle {
   enum Mark { case check, radio }
 
@@ -138,13 +144,15 @@ struct BoardCheckStyle: ToggleStyle {
           .strokeBorder(configuration.isOn ? .clear : Palette.text.opacity(0.3), lineWidth: 1.5)
           .frame(width: 20, height: 20)
           .overlay { if configuration.isOn { chosen } }
+          .opacity(enabled ? 1 : 0.5)
 
-        configuration.label.frame(maxWidth: .infinity, alignment: .leading)
+        configuration.label
+          .foregroundStyle(enabled ? Palette.text : Palette.muted)
+          .frame(maxWidth: .infinity, alignment: .leading)
       }
-      .opacity(enabled ? 1 : 0.5)
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(CheckRowStyle())
     .vimKeyboardRing(in: RoundedRectangle(cornerRadius: Space.xs, style: .continuous))
     .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label } }
   }

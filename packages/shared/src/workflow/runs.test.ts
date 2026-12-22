@@ -2,12 +2,14 @@ import { expect, test } from 'bun:test';
 
 import type { Ticket } from '../chats/ticket';
 import { generalTicket } from '../home/dashboard.fixture';
-import type { Run } from './orchestration';
+import { RunSchema } from './orchestration';
+import cases from './run-detail.fixtures.json';
 import {
   orchestratorReason,
   runDetail,
   runOfLabel,
   runRowStatus,
+  runStatus,
   runTitle,
   startLabel,
 } from './runs';
@@ -45,13 +47,12 @@ test('the Start button counts the conversations, or the ones a split under way a
 });
 
 test("a run's line names its stage, a project apart from the orchestrator's, and why it waits", () => {
-  const run: Run = { key: 'chat-1', line: 'tests', title: 'Tests', state: 'working' };
+  for (const { run, where, stops, detail, status, label } of cases) {
+    const parsed = RunSchema.parse(run);
 
-  expect(runDetail({ ...run, stage: 'Implement' }, {})).toBe('Implement');
-  expect(runDetail({ ...run, state: 'waiting', waiting: 'approval' }, { project: 'Studio' })).toBe(
-    'Studio · needs your approval',
-  );
-  expect(runDetail({ ...run, state: 'handed-back' }, {})).toBe('Handed back');
+    expect(runDetail(parsed, where, stops)).toBe(detail);
+    expect<{ status: string; label: string }>(runStatus(parsed)).toEqual({ status, label });
+  }
 });
 
 test('a run elsewhere is named with its instance where it waits and where it shows', () => {

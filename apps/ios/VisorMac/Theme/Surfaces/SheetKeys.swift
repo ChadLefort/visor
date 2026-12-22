@@ -6,7 +6,14 @@ import VisorKit
 /// Lets Tab reach a sheet's buttons, checkboxes and menus, and not only its text fields, as SwiftUI leaves those out
 /// until Keyboard Navigation is on in System Settings. With Vim on, its down and up keys step the same way.
 struct SheetKeys: NSViewRepresentable {
-  func makeNSView(context: Context) -> SheetKeysView { SheetKeysView() }
+  enum Reach {
+    case sheet
+    case card
+  }
+
+  var reach = Reach.sheet
+
+  func makeNSView(context: Context) -> SheetKeysView { SheetKeysView(reach: reach) }
 
   func updateNSView(_ view: SheetKeysView, context: Context) {}
 }
@@ -17,13 +24,27 @@ final class SheetKeysView: NSView {
     case control(AnyObject)
   }
 
+  // oxlint-disable-next-line visor/comments -- AppKit calls local event monitors in the order they were added
+  /// The card whose ring has the keys. The app's own key monitor hears a key first, so it asks here before it scrolls
+  /// or runs a shortcut.
+  private(set) static weak var keyed: SheetKeysView?
+
   private static let adjustable: Set<NSAccessibility.Role> = [.slider, .incrementor]
 
+  private let reach: SheetKeys.Reach
   private let ring = VimControlRing()
   private var at: Int?
   private var monitor: Any?
 
   private var typing: Bool { (window?.firstResponder as? NSTextView)?.isEditable == true }
+
+  init(reach: SheetKeys.Reach) {
+    self.reach = reach
+    super.init(frame: .zero)
+  }
+
+  @available(*, unavailable)
+  required init?(coder: NSCoder) { nil }
 
   override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
@@ -43,7 +64,7 @@ final class SheetKeysView: NSView {
     }
   }
 
-  private func takes(_ event: NSEvent) -> Bool {
+  func takes(_ event: NSEvent) -> Bool {
     guard let window, event.window === window, window.attachedSheet == nil else { return false }
 
     guard event.type == .keyDown else {
@@ -59,6 +80,12 @@ final class SheetKeysView: NSView {
     }
 
     if typing { leave() }
+
+    if at != nil, reach == .card, KeyChord(event)?.key == "Escape" {
+      leave()
+
+      return true
+    }
 
     guard let at, event.modifierFlags.isDisjoint(with: [.command, .option, .control]) else { return false }
 
@@ -80,11 +107,14 @@ final class SheetKeysView: NSView {
       let editsText = (window?.firstResponder as? NSTextView).map { $0.isEditable && !$0.isFieldEditor } == true
 
       guard held.isSubset(of: .shift), !NSApp.isFullKeyboardAccessEnabled, !editsText else { return nil }
+      guard reach == .sheet || !typing || typesHere else { return nil }
 
       return held.isEmpty ? 1 : -1
     }
 
-    guard Keyboard.shared.preferences.vim, !typing, let chord = KeyChord(event) else { return nil }
+    guard Keyboard.shared.preferences.vim, !typing, reach == .sheet || at != nil, let chord = KeyChord(event) else {
+      return nil
+    }
 
     let keys = Keyboard.shared.preferences.keys
 
@@ -123,9 +153,16 @@ final class SheetKeysView: NSView {
       field.scrollToVisible(field.bounds)
     case .control:
       window.makeFirstResponder(nil)
+      if reach == .card { Self.keyed = self }
       reveal(stops[next].frame, in: window)
       Task { show() }
     }
+  }
+
+  private var typesHere: Bool {
+    guard let window else { return false }
+
+    return stops(in: window).contains { holdsCaret($0.stop) }
   }
 
   private func holdsCaret(_ stop: Stop) -> Bool {
@@ -161,27 +198,38 @@ final class SheetKeysView: NSView {
 
   private func leave() {
     at = nil
+    if Self.keyed === self { Self.keyed = nil }
     ring.removeFromSuperview()
   }
 
   private func stops(in window: NSWindow) -> [(stop: Stop, frame: CGRect)] {
-    let header = window.convertToScreen(convert(bounds, to: nil))
+    let own = window.convertToScreen(convert(bounds, to: nil))
     let editors = views(of: NSTextView.self, in: window.contentView).filter { $0.isEditable && !$0.isFieldEditor }
     let fields = views(of: NSTextField.self, in: window.contentView).filter { $0.isEditable && $0.isEnabled }
-    var found = (editors + fields).map {
-      (stop: Stop.field($0), frame: window.convertToScreen($0.convert($0.bounds, to: nil)))
-    }
+    var found = (editors + fields)
+      .filter { reach == .sheet || own.contains(shownFrame(of: $0, in: window)) }
+      .map { (stop: Stop.field($0), frame: window.convertToScreen($0.convert($0.bounds, to: nil))) }
 
-    collect(window, into: &found, depth: 0)
+    collect(window, into: &found, within: reach == .card ? own : .infinite, depth: 0)
 
     let sorted = found.sorted {
       (-($0.frame.midY / 12).rounded(), $0.frame.minX) < (-($1.frame.midY / 12).rounded(), $1.frame.minX)
     }
 
-    return sorted.filter { !header.intersects($0.frame) } + sorted.filter { header.intersects($0.frame) }
+    guard reach == .sheet else { return sorted }
+
+    return sorted.filter { !own.intersects($0.frame) } + sorted.filter { own.intersects($0.frame) }
   }
 
-  private func collect(_ node: AnyObject, into found: inout [(stop: Stop, frame: CGRect)], depth: Int) {
+  private func shownFrame(of field: NSView, in window: NSWindow) -> CGRect {
+    let shown = field.enclosingScrollView ?? field
+
+    return window.convertToScreen(shown.convert(shown.bounds, to: nil))
+  }
+
+  private func collect(
+    _ node: AnyObject, into found: inout [(stop: Stop, frame: CGRect)], within area: CGRect, depth: Int
+  ) {
     guard depth < 60 else { return }
 
     for child in node.accessibilityChildren?() ?? [] {
@@ -189,12 +237,16 @@ final class SheetKeysView: NSView {
 
       guard element.isAccessibilityHidden?() != true else { continue }
 
+      let frame = element.accessibilityFrame?() ?? .null
+
       guard let role = element.accessibilityRole?(), VimControls.pressable.union(Self.adjustable).contains(role) else {
-        collect(element, into: &found, depth: depth + 1)
+        let scrolls = element.accessibilityRole?() == .scrollArea && area.contains(frame)
+
+        collect(element, into: &found, within: scrolls ? .infinite : area, depth: depth + 1)
         continue
       }
 
-      if let frame = element.accessibilityFrame?(), !frame.isEmpty, element.isAccessibilityEnabled?() != false {
+      if area.contains(frame), !frame.isEmpty, element.isAccessibilityEnabled?() != false {
         found.append((.control(element), frame))
       }
     }

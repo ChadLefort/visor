@@ -392,6 +392,7 @@ public struct Run: Decodable, Sendable, Hashable, Identifiable {
   public let branch: String?
   public let instance: RunPeer?
   public let note: String?
+  public let movedTo: RunPeer?
   public let stopsAfter: String?
   public let workflow: String?
   public let stoppedAt: String?
@@ -409,6 +410,48 @@ public struct Run: Decodable, Sendable, Hashable, Identifiable {
 
     return runs.labels[state.rawValue] ?? state.rawValue.capitalized
   }
+
+  public var status: TicketStatus {
+    switch state {
+    case .working: .running
+    case .waiting: .waiting
+    case .handedBack: .completed
+    case .stopped, .moved, .other: .stopped
+    case .failed: .blocked
+    }
+  }
+
+  public var statusLabel: String { movedTo.map { "Moved to \($0.name)" } ?? stateLabel }
+
+  public func detail(project: String?, place: String?, stops: RunStops?) -> String {
+    let stopped = stops != nil && state == .handedBack && stoppedAt != nil
+
+    return [
+      stops?.workflow, stopped ? nil : stage, project, place,
+      stops.map { "\(stopped ? "stopped" : "stops") after \($0.after)" }, stopped ? nil : stateWords,
+    ]
+    .compactMap { $0 }
+    .joined(separator: " · ")
+  }
+
+  private var stateWords: String? {
+    switch state {
+    case .working: nil
+    case .waiting: Contract.shared.runs.waiting[waiting ?? "question"]
+    default: statusLabel
+    }
+  }
+
+  public static func count(_ runs: [Run]) -> String {
+    let waiting = runs.count { $0.state == .waiting }
+
+    return waiting == 0 ? "\(runs.count)" : "\(runs.count) · \(waiting) \(waiting == 1 ? "needs" : "need") you"
+  }
+}
+
+public struct RunStops: Decodable, Sendable, Hashable {
+  let workflow: String
+  let after: String
 }
 
 struct RunWords: Decodable, Sendable {

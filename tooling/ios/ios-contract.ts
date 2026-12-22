@@ -504,6 +504,7 @@ import {
   CRON_THINKING_LEVEL,
   RUN_STATE_LABELS,
   RUN_WAITING_WORDS,
+  SPLIT_LINE_LIMIT,
   SPLIT_THINKING_LEVEL,
   UNASKED_INSTANCE,
 } from '@visor/shared/workflow/orchestration';
@@ -755,6 +756,7 @@ const planningContract = () => ({
   defaultWorkflow: { id: DEFAULT_WORKFLOW_ID, name: DEFAULT_WORKFLOW_NAME },
   thinkingLevels: THINKING_LEVELS,
   splitThinkingLevel: SPLIT_THINKING_LEVEL,
+  splitLineLimit: SPLIT_LINE_LIMIT,
   cronThinkingLevel: CRON_THINKING_LEVEL,
 });
 

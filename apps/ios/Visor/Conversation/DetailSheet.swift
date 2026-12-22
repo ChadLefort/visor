@@ -24,31 +24,10 @@ extension View {
     #endif
   }
 
-  func detailSheet<Content: View>(
-    isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> Content
-  )
-    -> some View
-  {
-    #if os(macOS)
-      detailSheet(
-        item: Binding(
-          get: { isPresented.wrappedValue ? Presented.shown : nil }, set: { isPresented.wrappedValue = $0 != nil })
-      ) { _ in content() }
-    #else
-      sheet(isPresented: isPresented, content: content)
-    #endif
-  }
-
-  func detailChrome(_ title: String) -> some View { modifier(DetailChrome(title: title)) }
+  #if !os(macOS)
+    func detailChrome(_ title: String) -> some View { modifier(DetailChrome(title: title)) }
+  #endif
 }
-
-#if os(macOS)
-  private enum Presented: Identifiable {
-    case shown
-
-    var id: Self { self }
-  }
-#endif
 
 struct DetailDismiss: DynamicProperty {
   @Environment(\.dismiss) private var dismiss
@@ -59,14 +38,12 @@ struct DetailDismiss: DynamicProperty {
   }
 }
 
-private struct DetailChrome: ViewModifier {
-  let title: String
-  @Environment(\.dismiss) private var dismiss
+#if !os(macOS)
+  private struct DetailChrome: ViewModifier {
+    let title: String
+    @Environment(\.dismiss) private var dismiss
 
-  func body(content: Content) -> some View {
-    #if os(macOS)
-      DrawerPage(title) { content }
-    #else
+    func body(content: Content) -> some View {
       NavigationStack {
         content
           .navigationTitle(title)
@@ -76,6 +53,6 @@ private struct DetailChrome: ViewModifier {
           }
       }
       .drawer()
-    #endif
+    }
   }
-}
+#endif

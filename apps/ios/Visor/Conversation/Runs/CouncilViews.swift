@@ -2,38 +2,53 @@ import SwiftUI
 import VisorKit
 
 struct CouncilSection: View {
-  @Environment(ConversationModel.self) private var model
   let run: CouncilRun
   let agents: [StageAgent]
   let open: (StageAgent) -> Void
-  @State private var stopping = false
 
   var body: some View {
     Divider().overlay(Palette.borderSubtle)
 
     HStack {
-      Label(title, systemImage: "person.3").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.muted)
+      Label(run.heading, systemImage: "person.3").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.muted)
       Spacer()
+      CouncilMenu(run: run)
+    }
 
-      if run.working {
-        Menu {
-          Button("Stop council", systemImage: "stop.fill", role: .destructive) { stopping = true }
-        } label: {
-          Image(systemName: "ellipsis").frame(width: 32, height: 32)
-        }
-        .glassButton()
-        .buttonBorderShape(.circle)
-        .hint("More for the \(run.council) council")
-        .confirmationDialog("Stop the \(run.council) council?", isPresented: $stopping, titleVisibility: .visible) {
-          Button("Stop council", role: .destructive) {
-            model.perform("Couldn't stop the \(run.council) council") { [key = model.key, id = run.id] in
-              try await $0.stopCouncil(id, in: key)
-            }
+    CouncilRoles(run: run, agents: agents, open: open)
+  }
+}
+
+struct CouncilMenu: View {
+  @Environment(ConversationModel.self) private var model
+  let run: CouncilRun
+  @State private var stopping = false
+
+  var body: some View {
+    if run.working {
+      Menu {
+        Button("Stop council", systemImage: "stop.fill", role: .destructive) { stopping = true }
+      } label: {
+        Image(systemName: "ellipsis").frame(width: 32, height: 32)
+      }
+      .rowMenu("More for the \(run.council) council")
+      .confirmationDialog("Stop the \(run.council) council?", isPresented: $stopping, titleVisibility: .visible) {
+        Button("Stop council", role: .destructive) {
+          model.perform("Couldn't stop the \(run.council) council") { [key = model.key, id = run.id] in
+            try await $0.stopCouncil(id, in: key)
           }
         }
       }
     }
+  }
+}
 
+struct CouncilRoles: View {
+  let run: CouncilRun
+  let agents: [StageAgent]
+  let open: (StageAgent) -> Void
+
+  var body: some View {
     if let error = run.error { Text(error).font(.footnote).foregroundStyle(Palette.red) }
 
     ForEach(run.roles, id: \.self) { role in
@@ -52,11 +67,13 @@ struct CouncilSection: View {
       }
     }
   }
+}
 
-  private var title: String {
-    let ended: [CouncilRun.Phase: String] = [.done: "done", .failed: "failed", .stopped: "stopped"]
+extension CouncilRun {
+  var heading: String {
+    let ended: [Phase: String] = [.done: "done", .failed: "failed", .stopped: "stopped"]
 
-    return ["Council: \(run.council)", ended[run.phase]].compactMap(\.self).joined(separator: " · ")
+    return ["Council: \(council)", ended[phase]].compactMap(\.self).joined(separator: " · ")
   }
 }
 
@@ -137,10 +154,15 @@ struct CouncilReportView: View {
       if let run, run.makesChanges { CouncilWorkers(workers: run.members(.worker)) }
 
       if reviews.count > 1 {
-        Picker("Reviewers", selection: $reviewer) {
-          ForEach(reviews) { Text("Reviewer \($0.number)").tag($0.number) }
-        }
-        .segmentedTabs(reviewer)
+        #if os(macOS)
+          DeskSegments(
+            label: "Reviewers", selection: $reviewer, choices: reviews.map { ($0.number, "Reviewer \($0.number)") })
+        #else
+          Picker("Reviewers", selection: $reviewer) {
+            ForEach(reviews) { Text("Reviewer \($0.number)").tag($0.number) }
+          }
+          .segmentedTabs(reviewer)
+        #endif
       }
 
       MarkdownText(text: reviews.first { $0.number == reviewer }?.text ?? reviews.first?.text ?? message.text)

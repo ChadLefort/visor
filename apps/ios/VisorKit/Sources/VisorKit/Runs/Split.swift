@@ -8,7 +8,7 @@ public struct SplitLine: Codable, Sendable, Hashable, Identifiable {
   public var chat: Bool?
   public var workflow: String?
   public var model: ChosenModel?
-  public let instance: String?
+  public var instance: String?
   public var stopsAfter: String?
 
   public var runsAs: RunsAs {
@@ -32,6 +32,18 @@ public struct SplitLine: Codable, Sendable, Hashable, Identifiable {
   }
 
   public static var startingThinking: ThinkingLevel { Contract.shared.splitThinkingLevel }
+  public static var limit: Int { Contract.shared.splitLineLimit }
+
+  public var trimmed: SplitLine {
+    var line = self
+
+    line.title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+    line.brief = brief.trimmingCharacters(in: .whitespacesAndNewlines)
+
+    return line
+  }
+
+  public var complete: Bool { !trimmed.title.isEmpty && !trimmed.brief.isEmpty }
 
   public static func newId(_ title: String, taken: Set<String>) -> String {
     let dashed = title.lowercased().replacing(/[^a-z0-9]+/, with: "-")
@@ -54,11 +66,37 @@ public struct SplitProposal: Decodable, Sendable, Hashable {
   public let lines: [SplitLine]
 }
 
+public struct SplitDraft: Sendable {
+  private var edit: [SplitLine]?
+  private var bases: [[SplitLine]] = []
+
+  public init() {}
+
+  public func lines(over proposed: [SplitLine]) -> [SplitLine] {
+    guard let edit, bases.contains(proposed) else { return proposed }
+
+    return edit
+  }
+
+  public mutating func change(to lines: [SplitLine], over proposed: [SplitLine]) {
+    if !bases.contains(proposed) { bases = [proposed] }
+    edit = lines
+  }
+
+  public mutating func sends(_ lines: [SplitLine], over proposed: [SplitLine]) {
+    bases = Array(bases.drop { $0 != proposed }) + [lines.map(\.trimmed)]
+  }
+}
+
 public struct RunWorkflows: Decodable, Sendable {
   public struct Workflow: Decodable, Sendable {
     public let id: String
     public let name: String
     public let stops: [TicketStage]
+    public let defaultStop: String?
+    let pullRequestStops: [String]?
+
+    public func opensPullRequest(_ stop: String) -> Bool { pullRequestStops?.contains(stop) == true }
   }
 
   public let workflows: [Workflow]
@@ -67,9 +105,16 @@ public struct RunWorkflows: Decodable, Sendable {
     try await client.get("/api/runs/workflows")
   }
 
-  public func stopStages(_ workflow: String?) -> [TicketStage]? {
-    (workflows.first { $0.id == workflow } ?? workflows.first)?.stops
+  public func workflow(_ id: String?) -> Workflow? { workflows.first { $0.id == id } ?? workflows.first }
+
+  public func stops(of run: Run) -> RunStops? {
+    guard run.instance == nil, let after = run.stoppedAt ?? run.stopsAfter, let workflow = workflow(run.workflow)
+    else { return nil }
+
+    return RunStops(workflow: workflow.name, after: workflow.stops.first { $0.id == after }?.name ?? after)
   }
+
+  public func stopStages(_ workflow: String?) -> [TicketStage]? { self.workflow(workflow)?.stops }
 
   public var choices: [WorkflowName] { workflows.map { WorkflowName(id: $0.id, name: $0.name) } }
 

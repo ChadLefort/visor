@@ -68,3 +68,45 @@ private let workflows = try? JSONDecoder().decode(
   #expect(workflows.name(of: "quick") == "Quick")
   #expect(workflows.name(of: "gone") == nil)
 }
+
+@Test func theStopAWorkflowPublishesAtOpensAPullRequest() throws {
+  let workflow = try JSONDecoder().decode(
+    RunWorkflows.Workflow.self,
+    from: Data(
+      #"{"id":"d","name":"D","stops":[{"id":"qa","name":"QA"}],"defaultStop":"qa","pullRequestStops":["publish"]}"#.utf8
+    ))
+
+  #expect(workflow.defaultStop == "qa")
+  #expect(workflow.opensPullRequest("publish"))
+  #expect(!workflow.opensPullRequest("qa"))
+}
+
+@Test func whatWasTypedStaysWhileTheServerEchoesItAndGivesWayToANewProposal() {
+  let proposed = [SplitLine(id: "a", title: "A", brief: "First.")]
+  let typed = [SplitLine(id: "a", title: "A ", brief: "Second.")]
+  var draft = SplitDraft()
+
+  #expect(draft.lines(over: proposed) == proposed)
+
+  draft.change(to: typed, over: proposed)
+  #expect(draft.lines(over: proposed) == typed)
+
+  draft.sends(typed, over: proposed)
+  #expect(draft.lines(over: typed.map(\.trimmed)) == typed)
+
+  let other = [SplitLine(id: "b", title: "B", brief: "Another.")]
+
+  #expect(draft.lines(over: other) == other)
+}
+
+@Test func anInstanceSaysWhetherARunCanStartThere() throws {
+  let answer = try JSONDecoder().decode(
+    RunInstances.self,
+    from: Data(
+      #"{"instances":[{"url":"https://a.test","start":{"state":"blocked","text":"No clone."}},{"url":"https://b.test"}]}"#
+        .utf8))
+
+  #expect(answer.instances[0].start?.blocked == true)
+  #expect(answer.instances[0].start?.text == "No clone.")
+  #expect(answer.instances[1].start == nil)
+}
