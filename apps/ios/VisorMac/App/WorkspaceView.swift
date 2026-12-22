@@ -378,7 +378,7 @@ private struct TrailingWindowTools: View {
       keyboard.focusing || !drawers.slide.columnOpen
       || paneStore.sidebar.place == .code || DiffSidebarStore.shared.current != nil
 
-    HStack(spacing: Space.xs) {
+    HStack(spacing: 0) {
       if showBell {
         NotificationsBell().buttonStyle(ToolbarButtonStyle(iconOnly: true))
           .underPaneMap()

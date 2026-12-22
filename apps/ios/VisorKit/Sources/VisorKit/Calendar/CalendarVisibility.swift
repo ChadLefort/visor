@@ -41,3 +41,13 @@ extension CalendarList {
     return next.isEmpty ? nil : next
   }
 }
+
+public struct CalendarSourceRule: Decodable, Sendable, Hashable {
+  public let id: String
+  public let name: String
+  public let hideable: Bool
+  public let styled: Bool
+  public let writes: String
+
+  public static var all: [CalendarSourceRule] { Contract.shared.calendarSources }
+}

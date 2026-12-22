@@ -515,26 +515,6 @@ public enum PaletteKeys {
   public static func burden(_ label: String) -> String? { Contract.shared.burdenTones[label] }
 }
 
-public struct CalendarSourceRule: Decodable, Sendable, Hashable {
-  public let id: String
-  public let name: String
-  public let hideable: Bool
-  public let styled: Bool
-  public let writes: String
-
-  public static var all: [CalendarSourceRule] { Contract.shared.calendarSources }
-}
-
-public struct ProviderMarkRule: Decodable, Sendable {
-  public let pattern: String
-  public let name: String
-
-  public static func image(for provider: String) -> String? {
-    Contract.shared.providerMarks.first { provider.range(of: $0.pattern, options: .regularExpression) != nil }
-      .map { "Provider-\($0.name)" }
-  }
-}
-
 public struct AttachmentLimits: Decodable, Sendable {
   public let images: Int
   /// A picture's most base64 characters.

@@ -66,6 +66,7 @@ private struct CodeEditor: View {
       if pane == nil { RoundedRectangle(cornerRadius: radius).strokeBorder(Palette.borderSubtle) }
     }
     .padding([.horizontal, .bottom], pane == nil ? Space.sm : 0)
+    .padding(.top, pane == nil ? Space.sm - ToolbarButtonStyle.itemGap : 0)
     .overlay {
       if let problem = editor.problem {
         ContentUnavailableView {

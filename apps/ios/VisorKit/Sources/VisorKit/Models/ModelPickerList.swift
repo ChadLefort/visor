@@ -119,3 +119,13 @@ public struct ModelPickerList: Sendable {
     return sections
   }
 }
+
+public struct ProviderMarkRule: Decodable, Sendable {
+  public let pattern: String
+  public let name: String
+
+  public static func image(for provider: String) -> String? {
+    Contract.shared.providerMarks.first { provider.range(of: $0.pattern, options: .regularExpression) != nil }
+      .map { "Provider-\($0.name)" }
+  }
+}
