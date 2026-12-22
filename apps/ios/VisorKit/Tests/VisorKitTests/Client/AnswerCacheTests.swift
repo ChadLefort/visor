@@ -34,7 +34,7 @@ struct AnswerCacheTests {
 
     site.missing = true
     _ = try await older.data(from: site.origin.appending(path: "api/settings"))
-    try await Task.sleep(for: .milliseconds(200))
+    try await site.waitUntilKept("api/settings", in: folder)
     site.missing = false
 
     var tagged = URLRequest(url: site.origin.appending(path: "api/settings"))
@@ -55,7 +55,7 @@ struct AnswerCacheTests {
 
     let client = site.client(keeping: folder)
     let picture = try await client.download("/picture")
-    try await Task.sleep(for: .milliseconds(200))
+    try await site.waitUntilKept("picture", in: folder)
 
     #expect(try await client.download("/picture") == picture)
     #expect(try await site.client(keeping: folder).download("/picture") == picture)
@@ -121,6 +121,17 @@ private final class CachedSite: @unchecked Sendable {
   }
 
   func asked(_ path: String) -> Int { lock.withLock { counts[path] ?? 0 } }
+
+  // URLSession answers before its cache is on disk, and tells nobody once it is.
+  func waitUntilKept(_ path: String, in folder: URL) async throws {
+    let request = URLRequest(url: origin.appending(path: path))
+    let deadline = ContinuousClock.now + .seconds(10)
+
+    while Self.cache(in: folder).cachedResponse(for: request) == nil {
+      try #require(ContinuousClock.now < deadline, "\(path) was never kept")
+      try await Task.sleep(for: .milliseconds(20))
+    }
+  }
 
   private func serve(_ connection: NWConnection) {
     connection.receive(minimumIncompleteLength: 1, maximumLength: 64 << 10) { [weak self] data, _, _, _ in
