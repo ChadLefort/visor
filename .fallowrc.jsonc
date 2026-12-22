@@ -345,6 +345,7 @@
   // globally, and `visor mcp connect` runs the owner's own Claude Code.
   "ignoreBinaries": [
     "aerospace",
+    "chflags",
     "claude",
     "fallow",
     "loginctl",
