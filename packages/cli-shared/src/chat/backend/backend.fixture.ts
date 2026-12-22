@@ -112,6 +112,8 @@ export const fixtureBackend = (chosen: Record<string, unknown> = {}) => {
       const given = answers[`${pathname}${search}`] ?? answers[pathname] ?? { ok: true };
       const answer = typeof given === 'function' ? await given() : given;
 
+      if (answer instanceof Response) return answer;
+
       return answer instanceof Blob ? new Response(answer) : Response.json(answer);
     },
   });

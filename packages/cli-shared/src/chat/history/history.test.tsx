@@ -89,7 +89,7 @@ test("the branch's own commits move past and join each other", async () => {
 });
 
 test('names a new branch at a commit, and offers what a branch on it takes', async () => {
-  const { rightClick, click, type, sees, enter, posted, postedAll } = await openHistory({
+  const { rightClick, click, type, sees, gone, enter, posted, postedAll } = await openHistory({
     [PREVIEW]: {
       summary: 'Create try-again',
       lost: [],
@@ -110,9 +110,12 @@ test('names a new branch at a commit, and offers what a branch on it takes', asy
     name: 'try-again',
     at: '64fc199',
   });
+  await gone('Checking what it would do...');
   await click('Cancel');
+  await gone('Cancel');
 
   await rightClick('64fc199');
+  await sees('On this commit');
   await click('main   ');
   await sees('Fast-forward main');
   await click('Delete branch');
@@ -135,7 +138,7 @@ test('asks Visor about a commit, and compares one with the working tree', async 
   await sees('Against 976e30f');
 });
 
-test('reads more commits at the end of the list, and starts over when the history moved', async () => {
+test('reads more commits at the end of the list', async () => {
   const [last] = fixtures.graph.rows.slice(-1);
 
   const { press, sees } = await openHistory({
@@ -144,6 +147,27 @@ test('reads more commits at the end of the list, and starts over when the histor
       ...fixtures.graph,
       rows: [{ ...last, id: 'f'.repeat(40), short: 'fffffff', subject: 'The first commit' }],
     },
+  });
+
+  await press('G', { shift: true });
+  await sees('fffffff');
+});
+
+test('starts the list over when the history moved since its first page', async () => {
+  const [first] = fixtures.graph.rows;
+
+  const pages = [
+    { ...fixtures.graph, cursor: 'old' },
+    {
+      ...fixtures.graph,
+      rows: [{ ...first, id: 'f'.repeat(40), short: 'fffffff' }, ...fixtures.graph.rows],
+    },
+  ];
+
+  const { press, sees } = await openHistory({
+    [GRAPH]: () => pages.shift(),
+    [`${GRAPH}&cursor=old`]: () =>
+      Response.json({ error: 'The history moved since this page.' }, { status: 409 }),
   });
 
   await press('G', { shift: true });
