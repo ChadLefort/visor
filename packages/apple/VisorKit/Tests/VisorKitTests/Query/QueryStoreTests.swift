@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 import Synchronization
 import Testing
 
@@ -238,9 +239,19 @@ private func counted(_ key: QueryKey, _ reads: Reads, fresh: Duration = .seconds
 
   clock.pass(20)
   #expect(queries[query].stale)
+
+  let drawnAgain = Mutex(false)
+
+  withObservationTracking {
+    _ = queries[query].value
+  } onChange: {
+    drawnAgain.withLock { $0 = true }
+  }
+
   #expect(try await queries.fetch(query) == 5)
   #expect(!queries[query].stale && queries[query].value == 5)
   #expect(await reads.count == 2)
+  #expect(!drawnAgain.withLock { $0 })
 }
 
 @MainActor

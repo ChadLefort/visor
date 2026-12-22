@@ -218,6 +218,11 @@ public final class Cached<Value: Sendable>: StoredQuery {
 
   private func accept(_ value: Value) {
     answered = value
+    confirm()
+  }
+
+  /// The answer it holds is still the server's, so nothing that reads `value` has to draw again.
+  private func confirm() {
     updated = store?.now()
     problem = nil
     invalid = false
@@ -279,9 +284,14 @@ public final class Cached<Value: Sendable>: StoredQuery {
 
       guard generation == started, !Task.isCancelled, store.client === client else { return }
 
-      guard let fresh = answer.value ?? answered else { return }
+      if let fresh = answer.value {
+        accept(fresh)
+      } else if answered != nil {
+        confirm()
+      } else {
+        return
+      }
 
-      accept(fresh)
       version = answer.version
 
       if answer.saved, answer.value != nil, let data = answer.version?.data { store.save(data, for: query.key) }
