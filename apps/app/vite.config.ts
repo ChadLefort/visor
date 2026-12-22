@@ -155,12 +155,12 @@ const CHUNK_GROUPS = [
   HIGHLIGHTS_WASM_GROUP,
   {
     name: 'diff-core',
-    test: /\/node_modules\/@pierre\/diffs\/dist\/(?:utils|i18n|constants\.js|sprite\.js|style\.js)/,
+    test: /\/node_modules\/(?:(?:diff|hast-util-to-html|lru_map)\/|@pierre\/diffs\/dist\/(?:utils|i18n|constants\.js|sprite\.js|style\.js|highlighter\/highlighterType\.js))/,
     includeDependenciesRecursively: false,
   },
   {
     name: 'diff-renderer',
-    test: /\/node_modules\/@pierre\/diffs\//,
+    test: /\/node_modules\/@pierre\/(?:diffs\/|highlights\/dist\/(?!langs)[^/]+\.js$)/,
     includeDependenciesRecursively: false,
   },
   // Left alone, every icon is a chunk of its own, or one for each set of pages sharing it,
