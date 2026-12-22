@@ -32,7 +32,7 @@ const sourceFiles = (directory: string, glob = SOURCES) => {
     .map((path) => join(directory, path));
 };
 
-const importsOf = (source: string) =>
+export const importsOf = (source: string) =>
   [...source.matchAll(IMPORT)].flatMap((match) => (match[3] ? [match[3]] : []));
 
 const namesIn = (manifest: unknown, key: 'dependencies' | 'devDependencies') => {
@@ -51,7 +51,7 @@ const manifestNames = (path: string) => {
   };
 };
 
-const TEST_FILE = /\.(test|stories|fixture|browser)\.tsx?$/;
+export const TEST_FILE = /\.(test|stories|fixture|browser)\.tsx?$/;
 
 export const packageOf = (specifier: string) => {
   if (/^(?:\.|\/|~\/)/.test(specifier) || specifier.startsWith('bun:') || isBuiltin(specifier)) {

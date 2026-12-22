@@ -1,5 +1,6 @@
 import { run } from '../repo';
 import { runAndroidApiPathLint } from './android-api-paths';
+import { runChatFolderLint } from './chat-folders';
 import { runCommentLint } from './comment-lint';
 import { cliDoctorRules, doctorRules } from './doctor-rules';
 import { runFeatureDirectoryLint } from './feature-directories';
@@ -52,6 +53,8 @@ for (const args of [
 if (!process.exitCode) process.exitCode = await runCommentLint();
 
 if (!process.exitCode) process.exitCode = runFeatureDirectoryLint();
+
+if (!process.exitCode) process.exitCode = runChatFolderLint();
 
 if (!process.exitCode) process.exitCode = runAndroidApiPathLint();
 
