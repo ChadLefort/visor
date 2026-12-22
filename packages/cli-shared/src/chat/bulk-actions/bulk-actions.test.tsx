@@ -237,6 +237,7 @@ test('offers Mark done and the Jira copies only when all of them are tickets', a
   await sees('Remove 2 tickets');
   await press('a');
   expect(await posted('/api/conversations/archive')).toMatchObject({ archived: true });
+  await sees('Archived 2 chats.');
 });
 
 const removeAndLeave = async (last: () => Promise<Response>) => {

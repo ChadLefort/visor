@@ -37,9 +37,22 @@ const alertsBecome = (store: ChatStore, wanted: boolean) =>
     check();
   });
 
+const untilWatching = async (store: ChatStore) => {
+  const { getState } = openWindow();
+  const toggling = setInterval(() => getState().setAlerts(!getState().alerts), 50);
+
+  await alertsBecome(store, true);
+  clearInterval(toggling);
+  getState().setAlerts(false);
+  await alertsBecome(store, false);
+};
+
 test('alerts turned on or off in one window change in every window', async () => {
   const older = openWindow();
   const newer = openWindow();
+
+  await untilWatching(older);
+  await untilWatching(newer);
 
   older.getState().setAlerts(true);
   await alertsBecome(newer, true);
