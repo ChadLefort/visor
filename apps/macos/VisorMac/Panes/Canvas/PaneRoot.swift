@@ -7,6 +7,10 @@ enum PaneLook {
 
   static func ring(active: Bool, strong: Bool) -> Color { Palette.accent.opacity(strong ? 1 : active ? 0.6 : 0.3) }
 
+  static func edge(focused: Bool, active: Bool, strong: Bool) -> Color {
+    focused ? ring(active: active, strong: strong) : Palette.text.opacity(strong ? 0.2 : 0.07)
+  }
+
   static func fill(floating: Bool) -> Color { floating ? .clear : Palette.bg }
 
   static func sidebarWidth(in paneWidth: Double?) -> CGFloat {
@@ -184,7 +188,9 @@ private struct PaneEdge: View {
     let hidden = PaneDividerOverlay.shared.suppressesEdge
 
     ZStack {
-      PaneLook.shape.strokeBorder(edge(strong), lineWidth: (focused && strong) || jumped ? 1.5 : 1)
+      PaneLook.shape.strokeBorder(
+        jumped ? Palette.accent : PaneLook.edge(focused: focused, active: active, strong: strong),
+        lineWidth: (focused && strong) || jumped ? 1.5 : 1)
 
       if focused, active, !strong {
         PaneLook.shape.inset(by: 1).strokeBorder(Palette.accent.opacity(0.4), lineWidth: 0.5)
@@ -194,14 +200,6 @@ private struct PaneEdge: View {
     .animation(still ? nil : DeskMotion.hover, value: focused)
     .animation(still ? nil : DeskMotion.hover, value: jumped)
     .allowsHitTesting(false)
-  }
-
-  private func edge(_ strong: Bool) -> Color {
-    if jumped { return Palette.accent }
-
-    guard focused else { return Palette.text.opacity(strong ? 0.2 : 0.07) }
-
-    return PaneLook.ring(active: active, strong: strong)
   }
 }
 

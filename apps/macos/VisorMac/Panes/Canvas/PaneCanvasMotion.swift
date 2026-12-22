@@ -260,8 +260,8 @@ extension PaneCanvasView {
     PaneDividerOverlay.shared.setSuppressesEdge(true)
 
     let surface = Self.paneSurface()
-    let border = Self.edgeColor(focused: false)
-    let focusedBorder = Self.edgeColor(focused: true)
+    let border = edgeColor(focused: false)
+    let focusedBorder = edgeColor(focused: true)
     var decorations: [PaneID: PaneMotionDecoration] = [:]
     var currentFrames: [PaneID: CGRect] = [:]
 
@@ -416,8 +416,10 @@ extension PaneCanvasView {
     return (NSColor(Palette.bg.opacity(opacity)).cgColor, opacity < 0.99)
   }
 
-  private static func edgeColor(focused: Bool) -> CGColor {
-    NSColor(focused ? Palette.accent.opacity(0.6) : Palette.text.opacity(0.07)).cgColor
+  private func edgeColor(focused: Bool) -> CGColor {
+    let strong = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
+
+    return NSColor(PaneLook.edge(focused: focused, active: window?.isKeyWindow == true, strong: strong)).cgColor
   }
 
   // MARK: Layout glide
@@ -429,8 +431,8 @@ extension PaneCanvasView {
 
     let targets = frames(workspace)
     let surface = Self.paneSurface()
-    let border = Self.edgeColor(focused: false)
-    let focusedBorder = Self.edgeColor(focused: true)
+    let border = edgeColor(focused: false)
+    let focusedBorder = edgeColor(focused: true)
     var moves: [PaneFrameRun.Move] = []
     var hiding: [PaneContainerView] = []
     var fadingDecorations: [PaneMotionDecoration] = []
