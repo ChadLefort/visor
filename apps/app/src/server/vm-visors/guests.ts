@@ -154,7 +154,7 @@ export const createGuests = ({ open, follow, needed, pause, changed, ...options 
         await follow(vm, opened);
       } catch (error) {
         if (!closing.signal.aborted) {
-          logger.warning('Lost the chats of the VM at {vm}: {error}', { vm, error });
+          logger.info('The VM at {vm} disconnected: {error}', { vm, error });
         }
       } finally {
         forget();
