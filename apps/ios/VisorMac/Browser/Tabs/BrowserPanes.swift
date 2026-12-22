@@ -92,6 +92,8 @@ final class BrowserSession {
       url: url, conversation: conversation, isGeneral: isGeneral, serverTabID: serverTabID
     ) { [weak self] popupURL in
       self?.add(reach, url: popupURL)
+    } inspects: { [weak self] element in
+      if let self { PaneStore.shared.showTools(of: self, at: element) }
     } closes: { [weak self] in
       if let self, let id = created?.id { self.close(id) }
     }
@@ -143,6 +145,14 @@ final class BrowserSession {
     }
 
     tabs.remove(at: index).close()
+  }
+
+  func dressTools() {
+    for tab in tabs { tab.tools?.dress() }
+  }
+
+  func stopInspecting() {
+    for tab in tabs { tab.stopInspecting() }
   }
 
   func closeAll() {

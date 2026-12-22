@@ -15,13 +15,15 @@ final class BrowserTab: Identifiable {
   private(set) var problem: String?
   var notice: String?
   private(set) var favicon: NSImage?
+  private(set) var tools: BrowserTools?
+  private(set) var browserReady = false
 
   @ObservationIgnored let hosts = BrowserPageHosts()
   @ObservationIgnored private var cefHandle: UnsafeMutableRawPointer?
   @ObservationIgnored private var devTools: CEFDevToolsClient?
-  @ObservationIgnored private var browserReady = false
   @ObservationIgnored private var selfBox: Unmanaged<BrowserTab>?
   @ObservationIgnored private let onPopup: (URL) -> Void
+  @ObservationIgnored private let onInspect: (CGPoint) -> Void
   @ObservationIgnored private let onClose: () -> Void
   @ObservationIgnored private var iconURL: String?
   @ObservationIgnored private var iconTask: Task<Void, Never>?
@@ -30,11 +32,12 @@ final class BrowserTab: Identifiable {
 
   init(
     url: URL?, conversation: String? = nil, isGeneral: Bool = true, serverTabID: String? = nil,
-    opensPopup: @escaping (URL) -> Void, closes: @escaping () -> Void
+    opensPopup: @escaping (URL) -> Void, inspects: @escaping (CGPoint) -> Void, closes: @escaping () -> Void
   ) {
     self.serverTabID = serverTabID
     address = url
     onPopup = opensPopup
+    onInspect = inspects
     onClose = closes
     ownsAddress = url == nil && serverTabID == nil
 
@@ -92,7 +95,21 @@ final class BrowserTab: Identifiable {
     CEFRuntime.shared.reload(cefHandle)
   }
 
+  func inspect(at element: CGPoint? = nil) {
+    if tools == nil, let page = try? ensureDevTools() {
+      tools = BrowserTools(for: page, opensPage: onPopup)
+    }
+
+    if let element { tools?.inspect(element) }
+  }
+
+  func stopInspecting() {
+    tools?.close()
+    tools = nil
+  }
+
   func close() {
+    stopInspecting()
     iconTask?.cancel()
     iconTask = nil
     browserReady = false
@@ -290,11 +307,15 @@ final class BrowserTab: Identifiable {
       onBeforeClose: { user in
         guard let tab = BrowserTab.tab(from: user) else { return }
 
+        tab.stopInspecting()
         tab.browserReady = false
         BrowserTabRegistry.shared.unregister(tab.relayTargetID)
         tab.devTools?.invalidate()
         tab.devTools = nil
         tab.onClose()
+      },
+      onInspect: { user, x, y in
+        BrowserTab.tab(from: user)?.onInspect(CGPoint(x: Int(x), y: Int(y)))
       }
     )
   }

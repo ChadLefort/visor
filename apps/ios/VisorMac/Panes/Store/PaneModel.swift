@@ -20,6 +20,7 @@ final class PaneModel: Identifiable {
     case terminal(TerminalPaneModel)
     case rex(RexWindowPaneModel)
     case browser(BrowserPaneModel)
+    case tools(BrowserToolsModel)
     case device(DevicePaneModel)
     case vmDesktop(VmDesktopPaneModel)
   }
@@ -108,6 +109,10 @@ final class PaneModel: Identifiable {
     if case .browser(let browser) = showing { browser } else { nil }
   }
 
+  var tools: BrowserToolsModel? {
+    if case .tools(let tools) = showing { tools } else { nil }
+  }
+
   var devicePane: DevicePaneModel? {
     if case .device(let device) = showing { device } else { nil }
   }
@@ -120,8 +125,9 @@ final class PaneModel: Identifiable {
     }
   }
 
-  var content: PaneContent {
+  var content: PaneContent? {
     switch showing {
+    case .tools: return nil
     case .empty: return .empty
     case .newChat: return .newChat
     case .terminal(let terminal): return terminal.stored ?? .empty
@@ -149,6 +155,8 @@ final class PaneModel: Identifiable {
 
   func show(_ browser: BrowserPaneModel) { turn(to: .browser(browser)) }
 
+  func show(_ tools: BrowserToolsModel) { turn(to: .tools(tools)) }
+
   func show(_ device: DevicePaneModel) { turn(to: .device(device)) }
 
   func show(_ desktop: VmDesktopPaneModel) { turn(to: .vmDesktop(desktop)) }
@@ -170,6 +178,9 @@ final class PaneModel: Identifiable {
     case .browser(let browser):
       browser.end()
       return nil
+    case .tools(let tools):
+      tools.end()
+      return nil
     case .vmDesktop(let desktop):
       desktop.end()
       return nil
@@ -185,6 +196,7 @@ final class PaneModel: Identifiable {
     switch showing {
     case .terminal(let terminal): terminal.detach()
     case .rex(let rex): rex.detach()
+    case .tools(let tools): tools.end()
     default: break
     }
   }

@@ -27,6 +27,7 @@ typedef struct {
   void (*on_favicon_url_change)(void* user_data, const char* icon_url);
   void (*on_before_popup)(void* user_data, const char* target_url);
   void (*on_before_close)(void* user_data);
+  void (*on_inspect)(void* user_data, int x, int y);
 } visor_cef_callbacks_t;
 
 typedef void (*visor_cef_devtools_message_fn)(

@@ -62,6 +62,7 @@ extension PaneCommandRunner {
     case .terminal(let terminal): return (.terminal, terminal.subtitle)
     case .rex(let rex): return (.rex, rex.subtitle)
     case .browser(let browser): return (.page, browser.session.shown?.address.map(PanesAnswer.address))
+    case .tools(let tools): return (.place, tools.subtitle)
     case .device(let device): return (.place, device.deviceName ?? device.deviceId)
     case .vmDesktop(let desktop): return (.place, desktop.title)
     case .page:

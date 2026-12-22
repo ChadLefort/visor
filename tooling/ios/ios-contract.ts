@@ -48,7 +48,6 @@ import {
   READABLE_CONTRAST,
   READABLE_SURFACES,
   readablePalette,
-  SYNTAX_THEMES,
   terminalPalette,
 } from '@visor/shared/appearance/themes';
 import { WINDOW_OPACITY } from '@visor/shared/appearance/window-look';
@@ -516,6 +515,7 @@ import { vimModeLabel } from '@visor/ui/vim/vim-modes';
 import * as z from 'zod/mini';
 
 import { ROOT } from '../repo';
+import { syntaxThemes } from './cef/devtools-tokens';
 
 export const IOS_CONTRACT = 'apps/ios/VisorKit/Sources/VisorKit/Resources/contract.json';
 
@@ -848,6 +848,7 @@ const themesContract = () =>
     id: theme.id,
     name: theme.name,
     scheme: theme.scheme,
+    syntax: theme.syntax,
     palette: theme.palette,
     terminal: terminalPalette(theme, readablePalette(theme)),
   }));
@@ -1192,12 +1193,14 @@ const workflowContract = () => ({
   defaultWorkflowConfig: DEFAULT_WORKFLOW,
 });
 
+const SYNTAX = await syntaxThemes();
+
 const settingsPanesContract = () => ({
   backupKeep: BACKUP_KEEP,
   backupRestartWaitMs: BACKUP_RESTART_WAIT_MS,
   themeEditor: {
     paletteLabels: Object.entries(PALETTE_LABELS).map(([key, label]) => ({ key, label })),
-    syntaxThemes: SYNTAX_THEMES.map(([id, name, scheme]) => ({ id, name, scheme })),
+    syntaxThemes: SYNTAX,
     maxName: MAX_THEME_NAME,
   },
   mcpTiers: MCP_TIER_INFO,

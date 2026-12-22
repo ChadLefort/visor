@@ -93,9 +93,9 @@ final class BrowserTabHost: NSView {
 }
 
 struct BrowserTabView: NSViewRepresentable {
-  let tab: BrowserTab
+  let hosts: BrowserPageHosts
 
-  func makeNSView(context: Context) -> BrowserTabHost { BrowserTabHost(hosts: tab.hosts) }
+  func makeNSView(context: Context) -> BrowserTabHost { BrowserTabHost(hosts: hosts) }
 
   func updateNSView(_ host: BrowserTabHost, context: Context) {}
 

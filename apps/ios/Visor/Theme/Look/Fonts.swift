@@ -13,6 +13,8 @@ enum Fonts {
 
   nonisolated private static let glyphsRegistered = Mutex(false)
 
+  static var monoFile: URL? { file("jetbrains-mono") }
+
   static func register() {
     registerFont("jetbrains-mono")
   }
@@ -32,9 +34,11 @@ enum Fonts {
   }
 
   nonisolated private static func registerFont(_ name: String) {
-    if let url = Bundle.main.url(forResource: name, withExtension: "woff2") {
-      CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
-    }
+    if let url = file(name) { CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil) }
+  }
+
+  nonisolated private static func file(_ name: String) -> URL? {
+    Bundle.main.url(forResource: name, withExtension: "woff2")
   }
 
   #if canImport(UIKit)

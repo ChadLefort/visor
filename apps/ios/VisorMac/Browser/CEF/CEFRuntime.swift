@@ -16,6 +16,7 @@ struct VisorCEFCallbacks {
   var onFaviconURLChange: (@convention(c) (UnsafeMutableRawPointer?, UnsafePointer<CChar>?) -> Void)?
   var onBeforePopup: (@convention(c) (UnsafeMutableRawPointer?, UnsafePointer<CChar>?) -> Void)?
   var onBeforeClose: (@convention(c) (UnsafeMutableRawPointer?) -> Void)?
+  var onInspect: (@convention(c) (UnsafeMutableRawPointer?, Int32, Int32) -> Void)?
 }
 
 // Never loads CEF at app launch; dlopen + cef_initialize run only when the first browser opens.

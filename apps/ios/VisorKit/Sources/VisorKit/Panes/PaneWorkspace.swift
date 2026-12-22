@@ -126,6 +126,12 @@ public struct PaneWorkspace: Codable, Identifiable, Equatable, Sendable {
     return true
   }
 
+  public func without(_ panes: Set<PaneID>) -> PaneWorkspace? {
+    var next = self
+
+    return panes.intersection(self.panes).allSatisfy { next.close($0) } ? next : nil
+  }
+
   public func moving(_ pane: PaneID, beside target: PaneID, _ side: PaneSide, in bounds: CGRect) -> PaneWorkspace? {
     guard pane != target, panes.contains(target), let rest = root.removing(pane) else { return nil }
 
@@ -232,6 +238,17 @@ public struct PaneLayout: Codable, Equatable, Sendable {
     self.shown = shown
     self.floating = floating
     self.contents = contents
+  }
+
+  public func without(_ panes: Set<PaneID>) -> PaneLayout? {
+    let kept = workspaces.compactMap { $0.without(panes) }
+
+    guard let first = kept.first else { return nil }
+
+    return PaneLayout(
+      workspaces: kept, shown: kept.contains { $0.id == shown } ? shown : first.id,
+      floating: floating.filter { !panes.contains($0.pane) },
+      contents: contents.filter { !panes.contains(PaneID($0.key)) })
   }
 
   public var sound: Bool {

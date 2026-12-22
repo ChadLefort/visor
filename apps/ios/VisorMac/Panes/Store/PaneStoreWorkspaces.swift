@@ -18,14 +18,14 @@ extension PaneStore {
 
   func duplicate(_ workspace: String) {
     guard workspaces.count < PaneLimits.shared.workspaces,
-      let at = workspaces.firstIndex(where: { $0.id == workspace })
+      let at = workspaces.firstIndex(where: { $0.id == workspace }),
+      let source = workspaces[at].without(Set(workspaces[at].panes.filter { models[$0]?.content == nil }))
     else { return NSSound.beep() }
 
-    let source = workspaces[at]
     var copies: [PaneID: PaneID] = [:]
 
     for pane in source.panes {
-      let copy = PaneModel(id: PaneID(), content: models[pane]?.content.fresh ?? .empty)
+      let copy = PaneModel(id: PaneID(), content: models[pane]?.content?.fresh ?? .empty)
 
       copies[pane] = copy.id
       models[copy.id] = copy
@@ -160,10 +160,13 @@ extension PaneStore {
 
   // MARK: Stored layouts
 
-  var layout: PaneLayout {
-    PaneLayout(
-      workspaces: workspaces, shown: shownID, floating: floating,
-      contents: Dictionary(uniqueKeysWithValues: models.map { ($0.key.raw, $0.value.content) }))
+  var layout: PaneLayout? {
+    let contents = models.compactMap { pane, model in model.content.map { (pane.raw, $0) } }
+
+    return PaneLayout(
+      workspaces: workspaces, shown: shownID, floating: floating, contents: Dictionary(uniqueKeysWithValues: contents)
+    )
+    .without(Set(models.filter { $0.value.content == nil }.keys))
   }
 
   func adopt(_ layout: PaneLayout, models given: [PaneID: PaneModel] = [:]) -> Bool {

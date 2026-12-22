@@ -471,6 +471,7 @@ public struct VisorTheme: Codable, Sendable, Hashable, Identifiable {
   public let id: String
   public let name: String
   public let scheme: String
+  public let syntax: String?
   public let palette: [String: String]
   public let terminal: [String: String]?
 
@@ -488,10 +489,20 @@ public struct VisorTheme: Codable, Sendable, Hashable, Identifiable {
     return (Self.oneDark.terminal ?? [:]).merging(fromPalette) { $1 }.merging(terminal ?? [:]) { $1 }
   }
 
-  public init(id: String, name: String, scheme: String, palette: [String: String], terminal: [String: String]? = nil) {
+  var codeTokens: [String: String] {
+    let known = Contract.shared.themeEditor.syntaxThemes
+
+    return (known.first { $0.id == syntax } ?? known.first { $0.scheme == scheme })?.tokens ?? [:]
+  }
+
+  public init(
+    id: String, name: String, scheme: String, syntax: String? = nil, palette: [String: String],
+    terminal: [String: String]? = nil
+  ) {
     self.id = id
     self.name = name
     self.scheme = scheme
+    self.syntax = syntax
     self.palette = palette
     self.terminal = terminal
   }
@@ -613,6 +624,7 @@ public struct ThemeEditorRules: Decodable, Sendable {
     public let id: String
     public let name: String
     public let scheme: String
+    let tokens: [String: String]
   }
 
   public let paletteLabels: [PaletteLabel]

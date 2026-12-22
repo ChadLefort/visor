@@ -30,9 +30,12 @@ struct SitesView: View {
   }
 
   // oxlint-disable-next-line visor/comments -- a split keeps the row of tabs so moving focus doesn't resize the page
-  /// The sidebar follows the focused pane, so beside another pane the page keeps its own row of tabs.
+  /// The sidebar follows the focused pane, so beside another pane the page keeps its own row of tabs. Its developer
+  /// tools don't count, since the sidebar stays on the browser for them.
   private var sidebarListsTabs: Bool {
-    drawers.slide.columnOpen && !keyboard.focusing && paneStore.shown.panes.count == 1 && paneStore.ownsSidebar(pane)
+    let others = paneStore.shown.panes.filter { paneStore.models[$0]?.tools?.session !== model.session }
+
+    return drawers.slide.columnOpen && !keyboard.focusing && others.count == 1 && paneStore.ownsSidebar(pane)
   }
 }
 

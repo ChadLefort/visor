@@ -228,6 +228,29 @@ struct PaneLayoutTests {
     #expect(!PaneLayout(workspaces: [workspace], shown: workspace.id, floating: tooMany, contents: [:]).sound)
   }
 
+  @Test func aLayoutLeavesOutPanesThatCantComeBack() throws {
+    let tools = PaneID("tools")
+    let room = CGRect(x: 0, y: 0, width: 2400, height: 1300)
+    let split = try #require(mainBoard.splitting(chat, .right, new: tools, in: room))
+    let alone = PaneWorkspace(pane: tools)
+    let floated = FloatingPane(pane: tools, frame: board)
+    let layout = PaneLayout(
+      workspaces: [split], shown: split.id, contents: [chat.raw: .newChat, tools.raw: .empty])
+    let kept = try #require(layout.without([tools]))
+
+    #expect(kept.sound && kept.workspaces[0].panes == [chat, todos, pull] && kept.workspaces[0].focused == chat)
+    #expect(kept.contents == [chat.raw: .newChat])
+    #expect(layout.without([]) == layout)
+
+    let moved = PaneLayout(workspaces: [alone, mainBoard], shown: alone.id, contents: [:]).without([tools])
+
+    #expect(moved?.workspaces.count == 1 && moved?.shown == moved?.workspaces.first?.id)
+    #expect(
+      PaneLayout(workspaces: [mainBoard], shown: mainBoard.id, floating: [floated], contents: [:])
+        .without([tools])?.floating.isEmpty == true)
+    #expect(PaneLayout(workspaces: [alone], shown: alone.id, contents: [:]).without([tools]) == nil)
+  }
+
   @Test func aTerminalPaneStoredBeforeItKeptItsFolderStillReads() throws {
     let before = Data(#"{"terminal":{"shell":"pane-00000000000000aa"}}"#.utf8)
     let kept = PaneContent.terminal(shell: "pane-00000000000000aa", folder: "/work", fontSize: 14)

@@ -72,6 +72,11 @@ final class KeyMonitor {
 
     if let sidebarAnswer = handleSidebarKey(event) { return sidebarAnswer }
 
+    if PaneStore.shared.takesToolsKey(event) {
+      reset()
+      return .take
+    }
+
     if let textView = TextVim.shared.editableTextView(event.window?.firstResponder) {
       let answer = handleEditableText(event, in: textView)
 
@@ -514,11 +519,17 @@ final class KeyMonitor {
     return view is NSText || view is any NSTextInputClient || (view as? NSTextField)?.isEditable == true
   }
 
-  private func inWebView(_ responder: NSResponder?) -> Bool {
+  private static func isPopover(_ window: NSWindow) -> Bool {
+    NSStringFromClass(type(of: window)).contains("Popover")
+  }
+}
+
+extension KeyMonitor {
+  fileprivate func inWebView(_ responder: NSResponder?) -> Bool {
     var ancestor = responder as? NSView
 
     while let next = ancestor {
-      if next is WKWebView { return true }
+      if next is WKWebView || next is BrowserTabHost { return true }
 
       ancestor = next.superview
     }
@@ -526,12 +537,6 @@ final class KeyMonitor {
     return false
   }
 
-  private static func isPopover(_ window: NSWindow) -> Bool {
-    NSStringFromClass(type(of: window)).contains("Popover")
-  }
-}
-
-extension KeyMonitor {
   // oxlint-disable-next-line visor/comments -- NSMenu.performKeyEquivalent delays dispatch with menu-bar highlight and validation
   /// Handles the sidebar shortcut directly on keyDown so toggling skips menu-bar flash and validation delay.
   fileprivate func handleSidebarKey(_ event: NSEvent) -> Answer? {

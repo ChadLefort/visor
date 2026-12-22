@@ -66,6 +66,18 @@ const loadEntry = async (theme: SyntaxTheme) => {
 export const loadHighlightTheme = async (theme: SyntaxTheme): Promise<Theme> =>
   (await loadEntry(theme)).theme;
 
+export const scopeColor = async (theme: SyntaxTheme, scope: string) => {
+  const { theme: loaded, foreground } = await loadEntry(theme);
+  const parts = scope.split('.');
+
+  const found = parts
+    .map((_, dropped) => loaded.style.syntax?.[parts.slice(0, parts.length - dropped).join('.')])
+    .map((style) => (typeof style === 'string' ? style : style?.color))
+    .find(Boolean);
+
+  return (found ?? foreground).slice(0, 7).toLowerCase();
+};
+
 const resolveHighlightLang = (language: string): Lang => {
   const normalized = language.toLowerCase();
 

@@ -98,7 +98,7 @@ private struct BrowserPage: View {
   let tab: BrowserTab
 
   var body: some View {
-    BrowserTabView(tab: tab)
+    BrowserTabView(hosts: tab.hosts)
       .overlay {
         if tab.address == nil {
           BrowserStartPage { tab.open($0) }
@@ -231,6 +231,7 @@ private struct BrowserBar: View {
   let session: BrowserSession
   let tab: BrowserTab
   let wide: Bool
+  @Environment(PaneStore.self) private var paneStore
   @State private var signingOut = false
 
   var body: some View {
@@ -293,6 +294,7 @@ private struct BrowserBar: View {
 
   private var tools: some View {
     let page = tab.address != nil
+    let inspecting = paneStore.toolsPane(of: session) != nil
 
     return HStack(spacing: Space.xs) {
       if let picker = session.picker {
@@ -316,6 +318,19 @@ private struct BrowserBar: View {
         .padding(2)
         .controlGlass(in: .capsule)
       }
+
+      Button(
+        inspecting ? "Hide Developer Tools" : "Show Developer Tools", systemImage: "wrench.and.screwdriver"
+      ) {
+        paneStore.toggleTools(of: session)
+      }
+      .foregroundStyle(inspecting ? Palette.accent : Palette.text)
+      .buttonStyle(BarButtonStyle())
+      .disabled(!page && !inspecting)
+      .padding(2)
+      .controlGlass(in: .capsule)
+      .hint("Developer tools", keys: "⌥⌘I")
+      .accessibilityAddTraits(inspecting ? .isSelected : [])
 
       Menu("More", systemImage: "ellipsis") {
         if let address = tab.address {

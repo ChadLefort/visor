@@ -246,12 +246,19 @@ typedef struct {
 } VisorLifeSpanHandler;
 
 typedef struct {
+  cef_context_menu_handler_t handler;
+  _Atomic int ref_count;
+  VisorCefTab* tab;
+} VisorMenuHandler;
+
+typedef struct {
   cef_client_t client;
   _Atomic int ref_count;
   VisorCefTab* tab;
   VisorDisplayHandler* display;
   VisorLoadHandler* load;
   VisorLifeSpanHandler* life;
+  VisorMenuHandler* menu;
 } VisorClient;
 
 #define DEFINE_REFCOUNT(Type, field)                                                    \
@@ -280,6 +287,7 @@ typedef struct {
 DEFINE_REFCOUNT(VisorDisplayHandler, handler)
 DEFINE_REFCOUNT(VisorLoadHandler, handler)
 DEFINE_REFCOUNT(VisorLifeSpanHandler, handler)
+DEFINE_REFCOUNT(VisorMenuHandler, handler)
 
 static void CEF_CALLBACK VisorClient_add_ref(cef_base_ref_counted_t* base) {
   VisorClient* self = (VisorClient*)base;
@@ -291,6 +299,7 @@ static int CEF_CALLBACK VisorClient_release(cef_base_ref_counted_t* base) {
     self->display->handler.base.release(&self->display->handler.base);
     self->load->handler.base.release(&self->load->handler.base);
     self->life->handler.base.release(&self->life->handler.base);
+    self->menu->handler.base.release(&self->menu->handler.base);
     tab_release(self->tab);
     free(self);
     return 1;
@@ -535,6 +544,50 @@ static void CEF_CALLBACK lsh_on_before_close(
   });
 }
 
+// Context menu handler callbacks
+static const int kInspectCommand = MENU_ID_USER_FIRST;
+
+static void CEF_CALLBACK mh_on_before_context_menu(
+    cef_context_menu_handler_t* base,
+    cef_browser_t* browser,
+    cef_frame_t* frame,
+    cef_context_menu_params_t* params,
+    cef_menu_model_t* model) {
+  if (((VisorMenuHandler*)base)->tab->callbacks.on_inspect) {
+    if (model->get_count(model) > 0) model->add_separator(model);
+    cef_string_t label = make_cef_string("Inspect");
+    model->add_item(model, kInspectCommand, &label);
+    p_cef_string_utf16_clear(&label);
+  }
+  model->base.release(&model->base);
+  params->base.release(&params->base);
+  if (frame) frame->base.release(&frame->base);
+  if (browser) browser->base.release(&browser->base);
+}
+
+static int CEF_CALLBACK mh_on_context_menu_command(
+    cef_context_menu_handler_t* base,
+    cef_browser_t* browser,
+    cef_frame_t* frame,
+    cef_context_menu_params_t* params,
+    int command_id,
+    cef_event_flags_t event_flags) {
+  (void)event_flags;
+  int x = params->get_xcoord(params);
+  int y = params->get_ycoord(params);
+  params->base.release(&params->base);
+  if (frame) frame->base.release(&frame->base);
+  if (browser) browser->base.release(&browser->base);
+  if (command_id != kInspectCommand) return 0;
+  VisorCefTab* tab = ((VisorMenuHandler*)base)->tab;
+  tab_retain(tab);
+  on_main(^{
+    if (!tab->closed && tab->callbacks.on_inspect) tab->callbacks.on_inspect(tab->user_data, x, y);
+    tab_release(tab);
+  });
+  return 1;
+}
+
 // Client getters
 static cef_display_handler_t* CEF_CALLBACK client_get_display(cef_client_t* base) {
   VisorClient* self = (VisorClient*)base;
@@ -550,6 +603,11 @@ static cef_life_span_handler_t* CEF_CALLBACK client_get_life_span(cef_client_t* 
   VisorClient* self = (VisorClient*)base;
   self->life->handler.base.add_ref(&self->life->handler.base);
   return &self->life->handler;
+}
+static cef_context_menu_handler_t* CEF_CALLBACK client_get_menu(cef_client_t* base) {
+  VisorClient* self = (VisorClient*)base;
+  self->menu->handler.base.add_ref(&self->menu->handler.base);
+  return &self->menu->handler;
 }
 
 // Public C ABI
@@ -846,6 +904,18 @@ void* visor_cef_create_browser(
   lsh->handler.on_after_created = lsh_on_after_created;
   lsh->handler.on_before_close = lsh_on_before_close;
 
+  VisorMenuHandler* mh = (VisorMenuHandler*)calloc(1, sizeof(VisorMenuHandler));
+  atomic_init(&mh->ref_count, 1);
+  mh->tab = tab;
+  tab_retain(tab);
+  mh->handler.base.size = sizeof(cef_context_menu_handler_t);
+  mh->handler.base.add_ref = VisorMenuHandler_add_ref;
+  mh->handler.base.release = VisorMenuHandler_release;
+  mh->handler.base.has_one_ref = VisorMenuHandler_has_one_ref;
+  mh->handler.base.has_at_least_one_ref = VisorMenuHandler_has_at_least_one_ref;
+  mh->handler.on_before_context_menu = mh_on_before_context_menu;
+  mh->handler.on_context_menu_command = mh_on_context_menu_command;
+
   VisorClient* client = (VisorClient*)calloc(1, sizeof(VisorClient));
   atomic_init(&client->ref_count, 1);
   client->tab = tab;
@@ -853,6 +923,7 @@ void* visor_cef_create_browser(
   client->display = dh;
   client->load = lh;
   client->life = lsh;
+  client->menu = mh;
   client->client.base.size = sizeof(cef_client_t);
   client->client.base.add_ref = VisorClient_add_ref;
   client->client.base.release = VisorClient_release;
@@ -861,6 +932,7 @@ void* visor_cef_create_browser(
   client->client.get_display_handler = client_get_display;
   client->client.get_load_handler = client_get_load;
   client->client.get_life_span_handler = client_get_life_span;
+  client->client.get_context_menu_handler = client_get_menu;
 
   NSView* parent = (__bridge NSView*)parent_nsview;
   NSRect bounds = parent.bounds;

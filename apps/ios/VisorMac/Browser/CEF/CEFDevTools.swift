@@ -21,6 +21,11 @@ final class CEFDevToolsClient {
     let onDetached: () -> Void
   }
 
+  private struct Session {
+    let root: String
+    var receive: (String) -> Void
+  }
+
   private struct EncodedCommand: Encodable {
     let id: Int
     let method: String
@@ -35,6 +40,8 @@ final class CEFDevToolsClient {
   private var pending: [Int: CheckedContinuation<Data, Error>] = [:]
   private var eventWaiters: [UUID: (method: String, continuation: CheckedContinuation<Data, Error>)] = [:]
   private var listeners: [UUID: Listener] = [:]
+  private var sessions: [String: Session] = [:]
+  private var target: String?
   private var closed = false
   private static let encoder = JSONEncoder()
 
@@ -98,6 +105,46 @@ final class CEFDevToolsClient {
     return try await sendEncoded(id: id, json: json)
   }
 
+  // oxlint-disable-next-line visor/comments -- the DevTools protocol gives each attached session its own domains and message ids
+  /// Attaches to the page once more, so what this session turns on stays apart from what listeners and an agent see.
+  /// `receive` takes its messages as they came, with those of the frames and workers it attaches to.
+  func openSession(_ receive: @escaping (String) -> Void) async throws -> String {
+    let info = try await send("Target.getTargetInfo")["targetInfo"] as? [String: Any]
+
+    guard let page = info?["targetId"] as? String else { throw CDPError.invalidReply }
+
+    target = page
+
+    let reply = try await send("Target.attachToTarget", params: ["targetId": page, "flatten": true])
+
+    guard let id = reply["sessionId"] as? String else { throw CDPError.invalidReply }
+
+    sessions[id] = Session(root: id, receive: receive)
+
+    return id
+  }
+
+  func closeSession(_ id: String) {
+    for (key, session) in sessions where session.root == id { sessions[key]?.receive = { _ in } }
+
+    Task {
+      _ = try? await send("Target.detachFromTarget", params: ["sessionId": id])
+      sessions = sessions.filter { $0.value.root != id }
+    }
+  }
+
+  func post(_ message: String) {
+    if !closed { _ = CEFRuntime.shared.sendDevTools(tabHandle, json: Data(message.utf8)) }
+  }
+
+  func post(_ method: String, _ params: [String: Any]) {
+    nextID += 1
+
+    let payload: [String: Any] = ["id": nextID, "method": method, "params": params]
+
+    if let json = try? JSONSerialization.data(withJSONObject: payload) { post(String(decoding: json, as: UTF8.self)) }
+  }
+
   func nextEvent(_ method: String) async throws -> [String: Any] {
     guard !closed else { throw CDPError.unavailable }
 
@@ -147,6 +194,7 @@ final class CEFDevToolsClient {
 
     let copy = listeners
     listeners.removeAll()
+    sessions = [:]
     for listener in copy.values { listener.onDetached() }
 
     selfBox?.release()
@@ -179,6 +227,8 @@ final class CEFDevToolsClient {
   private func handleMessage(_ data: Data) {
     guard !closed, let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
 
+    if delivered(object, data) { return }
+
     if let id = object["id"] as? Int, let waiter = pending.removeValue(forKey: id) {
       if let err = object["error"] as? [String: Any] {
         let message = (err["message"] as? String) ?? "DevTools command failed."
@@ -203,6 +253,34 @@ final class CEFDevToolsClient {
     }
 
     for listener in listeners.values { listener.onEvent(method, encoded) }
+  }
+
+  private func delivered(_ object: [String: Any], _ data: Data) -> Bool {
+    let params = object["params"] as? [String: Any]
+    let attached = params?["sessionId"] as? String
+
+    guard let id = object["sessionId"] as? String else {
+      switch object["method"] as? String {
+      case "Target.attachedToTarget":
+        return target != nil && (params?["targetInfo"] as? [String: Any])?["targetId"] as? String == target
+      case "Target.detachedFromTarget": return attached.map { sessions[$0] != nil } ?? false
+      default: return false
+      }
+    }
+
+    guard let session = sessions[id] else { return false }
+
+    if let attached {
+      switch object["method"] as? String {
+      case "Target.attachedToTarget": sessions[attached] = session
+      case "Target.detachedFromTarget": sessions[attached] = nil
+      default: break
+      }
+    }
+
+    session.receive(String(decoding: data, as: UTF8.self))
+
+    return true
   }
 
   private func handleDetached() {

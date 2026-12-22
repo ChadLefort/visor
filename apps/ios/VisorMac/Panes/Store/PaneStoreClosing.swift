@@ -47,13 +47,13 @@ extension PaneStore {
 
   // oxlint-disable-next-line visor/comments -- the server keeps a detached pane shell and replays it when reattached
   /// A closed pane waits here for Reopen Closed Pane. An idle terminal is only detached, since the server keeps its
-  /// shell and replays it; one running a program was asked about, and ends.
+  /// shell and replays it; one running a program was asked about, and ends. A browser's developer tools end too.
   func remember(_ pane: PaneID, of workspace: PaneWorkspace) {
     guard let model = models[pane] else { return }
 
     if case .empty = model.showing { return }
 
-    guard model.runningProgram == nil else {
+    guard model.runningProgram == nil, model.tools == nil else {
       model.end()
 
       return

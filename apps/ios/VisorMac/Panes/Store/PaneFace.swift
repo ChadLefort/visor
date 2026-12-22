@@ -46,6 +46,10 @@ extension AppModel {
     case .browser(let browser):
       return PaneFace(
         icon: Image(systemName: "globe"), title: browser.title, subtitle: browser.subtitle, kind: "Browser")
+    case .tools(let tools):
+      return PaneFace(
+        icon: Image(systemName: "wrench.and.screwdriver"), title: "Developer tools", subtitle: tools.subtitle,
+        kind: "Developer tools")
     case .device(let device):
       return PaneFace(
         icon: Image(systemName: "iphone"), title: device.deviceName ?? "Simulator", subtitle: nil, kind: "Simulator")

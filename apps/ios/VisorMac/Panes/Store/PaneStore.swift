@@ -103,7 +103,7 @@ final class PaneStore {
   var docked: PaneModel { models[outline.shown.focused] ?? active }
 
   var sidebar: SidebarState {
-    let model = docked
+    let model = docked.tools.flatMap { floats($0.browser) ? nil : models[$0.browser] } ?? docked
 
     guard model.isPage else { return SidebarState(place: .home, path: []) }
 
