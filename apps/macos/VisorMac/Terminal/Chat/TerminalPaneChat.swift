@@ -35,9 +35,7 @@ struct TerminalPaneChat: View {
   private var agentName: String { model.snapshot?.agentName ?? terminal.harness?.name ?? "Agent" }
 
   var body: some View {
-    hold.release = { refocus in if refocus { focusRequest += 1 } }
-
-    return TerminalChatTranscript(
+    TerminalChatTranscript(
       model: model, assistantName: agentName, onAsk: ask, onSendNow: { await session.sendNow() },
       onOpenTerminal: { terminal.showTerminal() }, onPickSession: { openChip = .session },
       onTap: {
@@ -75,6 +73,7 @@ struct TerminalPaneChat: View {
     }
     .onChange(of: typing) { if typing { onFocus?() } }
     .onChange(of: app.wakes) { model.reconnect() }
+    .onAppear { hold.release = { refocus in if refocus { focusRequest += 1 } } }
     .onDisappear { dictation.cancel() }
     .accessibilityElement(children: .contain)
     .accessibilityLabel("\(agentName) chat")
