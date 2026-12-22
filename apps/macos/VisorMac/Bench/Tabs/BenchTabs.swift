@@ -58,6 +58,8 @@
         return tabs == 1 || (strip.count == tabs && strip == last)
       }
 
+      guard showsEveryPane() else { throw BenchFailure("A pane set up for the step shows no page.") }
+
       guard store.workspaces.count == tabs, store.shown.panes.count == panes else {
         throw BenchFailure(
           "Visor has \(store.workspaces.count) tabs and \(store.shown.panes.count) panes, with \(NSStringFromSize(store.bounds.size)) for them."
@@ -128,7 +130,7 @@
           + (try await click(
             "Tab \(index + 1)",
             [BenchClick(point: CGPoint(x: frame.midX, y: frame.midY)) { self.store.shownID == workspace.id }],
-            shown: { true }))
+            shown: showsEveryPane))
       }
 
       return sample

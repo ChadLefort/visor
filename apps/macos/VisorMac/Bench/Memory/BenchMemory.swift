@@ -39,6 +39,9 @@
 
       app.showConversation("TEST-436")
       try await rest(0.6)
+
+      guard showsFocusedPage() else { throw BenchFailure("The chat in a pane went blank.") }
+
       store.closeTab(store.shownID)
       try await show([])
       try await rest(0.6)

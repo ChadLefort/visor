@@ -58,6 +58,8 @@
         throw BenchFailure("\(screen.name) kept requesting for 10 s: \(RequestTally.open(after: made)).")
       }
 
+      guard showsFocusedPage() else { throw BenchFailure("\(screen.name) went blank.") }
+
       let shown = drawn ?? started
       var report = sample.report
 

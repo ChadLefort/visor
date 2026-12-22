@@ -72,6 +72,8 @@
         throw BenchFailure(missed > 0 ? "\(what): \(missed) clicks weren't taken." : "\(what) didn't show.")
       }
 
+      guard shown() else { throw BenchFailure("\(what) showed and then went blank.") }
+
       let lastClick = started + every * Double(clicks.count - 1)
 
       sample.walls = [(arrived - lastClick) * 1000]
