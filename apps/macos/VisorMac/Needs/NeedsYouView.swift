@@ -210,7 +210,7 @@ private struct NeedPageRow: View {
         .buttonStyle(.plain)
         .font(.system(size: 13, weight: .medium))
         .foregroundStyle(hovering ? Palette.text : Palette.muted)
-        .frame(width: 32, height: 32)
+        .frame(width: ControlHeight.regular, height: ControlHeight.regular)
         .controlGlass(in: .circle)
         .contentShape(.circle)
         .hint(action.label)
@@ -250,7 +250,7 @@ private struct DismissedRow: View {
 
       Spacer(minLength: Space.xs)
 
-      Button("Restore") { app.restoreNeed(dismissal.key) }.buttonStyle(BoardButtonStyle())
+      Button("Restore") { app.restoreNeed(dismissal.key) }.buttonStyle(BoardButtonStyle(small: true))
     }
     .listRowSurface()
     .itemActions {

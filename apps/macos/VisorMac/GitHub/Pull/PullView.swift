@@ -157,7 +157,7 @@ struct PullView: View {
           guiding = false
         }
       }
-      .buttonStyle(BoardButtonStyle(height: 30))
+      .buttonStyle(BoardButtonStyle(small: true))
       .fixedSize()
       .disabled(guiding)
       .help("Ask Visor to walk you through these changes")

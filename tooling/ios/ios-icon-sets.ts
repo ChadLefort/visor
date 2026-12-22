@@ -5,6 +5,7 @@ import { createFileTreeIconResolver, getBuiltInSpriteSheet } from '@pierre/trees
 import { macIconset } from '@visor/brand/image.node';
 import { mascotPaths } from '@visor/brand/svg';
 import { BUILT_IN_THEMES, contrast, readableColor } from '@visor/shared/appearance/themes';
+import { SEARCH_ENGINES } from '@visor/shared/browser/search-engine';
 import { objectKeys } from '@visor/shared/object-keys';
 import {
   BeszelIcon,
@@ -26,6 +27,7 @@ import {
 } from '@visor/ui/marks/BrandIcons';
 import { INSTANCE_ICON_LABELS, InstanceGlyph } from '@visor/ui/marks/instance-icons';
 import { PROVIDER_MARKS } from '@visor/ui/marks/provider-marks';
+import { SearchEngineIcon } from '@visor/ui/marks/SearchEngineIcon';
 import { chromium } from 'playwright';
 import type { ComponentType } from 'react';
 import { createElement } from 'react';
@@ -262,6 +264,13 @@ const brandMarks = () =>
     );
   });
 
+const searchEngines = () =>
+  SEARCH_ENGINES.map(({ id }) => {
+    const svg = renderToStaticMarkup(createElement(SearchEngineIcon, { engine: id, size: 48 }));
+
+    return imageSet(`SearchEngine-${id}.imageset`, 'mark.png', () => render(svg, 48), false);
+  });
+
 const instanceGlyphs = () =>
   INSTANCE_ICONS.map((icon) => {
     const glyph = renderToStaticMarkup(createElement(InstanceGlyph, { icon }))
@@ -293,6 +302,7 @@ export const drawnSets = (): DrawnSet[] => [
   ),
   ...providerMarks(),
   ...brandMarks(),
+  ...searchEngines(),
   ...instanceGlyphs(),
   ...fileTypes(),
 ];

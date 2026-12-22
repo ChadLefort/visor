@@ -129,11 +129,11 @@ struct ResolveThreadButton: View {
   var body: some View {
     if thread.resolvable == true, !thread.resolved {
       Button("Resolve", systemImage: "checkmark") { resolve(true) }
-        .buttonStyle(BoardButtonStyle(height: 28))
+        .buttonStyle(BoardButtonStyle(small: true))
         .disabled(changing)
     } else if thread.unresolvable == true, thread.resolved {
       Button("Unresolve", systemImage: "arrow.uturn.backward") { resolve(false) }
-        .buttonStyle(BoardButtonStyle(height: 28))
+        .buttonStyle(BoardButtonStyle(small: true))
         .disabled(changing)
     }
   }

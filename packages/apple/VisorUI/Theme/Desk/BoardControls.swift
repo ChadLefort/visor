@@ -107,15 +107,15 @@
 
   struct BoardButtonStyle: ButtonStyle {
     var prominent = false
-    var height: CGFloat = 32
+    var small = false
     @Environment(\.isEnabled) private var enabled
 
     func makeBody(configuration: Configuration) -> some View {
       WholeWords { configuration.label.lineLimit(1) }
         .font(.system(size: 13.5, weight: prominent ? .semibold : .medium))
         .foregroundStyle(prominent ? Palette.onAccent : configuration.role == .destructive ? Palette.red : Palette.text)
-        .padding(.horizontal, height > 32 ? Space.lg : 14)
-        .frame(height: height)
+        .padding(.horizontal, small ? Space.sm : 18)
+        .frame(height: small ? ControlHeight.small : ControlHeight.regular)
         .boardCapsule(prominent: prominent, pressed: configuration.isPressed)
         .vimKeyboardRing(in: Capsule())
         .opacity(enabled ? 1 : 0.5)
@@ -187,18 +187,30 @@
 
   struct BoardPicker<Value: Hashable>: View {
     let title: String
+    var inBar = false
     @Binding var selection: Value
     let choices: [(value: Value, name: String)]
+    var mark: (Value) -> MenuMark? = { _ in nil }
 
     var body: some View {
       Menu {
         Picker(title, selection: $selection) {
-          ForEach(choices, id: \.value) { Text($0.name).tag($0.value) }
+          ForEach(choices, id: \.value) { choice in
+            Label {
+              Text(choice.name)
+            } icon: {
+              mark(choice.value)
+            }
+            .tag(choice.value)
+          }
         }
         .pickerStyle(.inline)
         .labelsHidden()
       } label: {
-        PopUpLabel { Text(choices.first { $0.value == selection }?.name ?? title) }
+        PopUpLabel(inBar: inBar) {
+          mark(selection)
+          Text(choices.first { $0.value == selection }?.name ?? title)
+        }
       }
       .boardPopUp()
       .accessibilityLabel(title)
@@ -206,20 +218,26 @@
   }
 
   struct PopUpLabel<Content: View>: View {
+    var inBar = false
     @ViewBuilder let content: Content
 
     var body: some View {
-      HStack(spacing: Space.xs) {
+      let row = HStack(spacing: Space.xs) {
         content.lineLimit(1)
         Image(systemName: "chevron.up.chevron.down").font(.system(size: 10, weight: .semibold))
           .foregroundStyle(Palette.dim)
       }
-      .font(.system(size: 13.5, weight: .medium))
       .foregroundStyle(Palette.text)
-      .padding(.horizontal, 14)
-      .frame(height: 32)
-      .boardCapsule(prominent: false, pressed: false)
       .accessibilityElement(children: .combine)
+
+      if inBar {
+        row.font(.system(size: 13.5, weight: .medium))
+          .padding(.horizontal, 18)
+          .frame(height: ControlHeight.regular)
+          .boardCapsule(prominent: false, pressed: false)
+      } else {
+        row.font(FieldLook.font()).fieldBox()
+      }
     }
   }
 
@@ -244,7 +262,7 @@
 
     func boardChip(open: Bool = false) -> some View {
       padding(.horizontal, 12)
-        .frame(minHeight: 28)
+        .frame(minHeight: ControlHeight.small)
         .fixedSize()
         .controlGlass(in: .capsule, tint: open ? Palette.accent.opacity(0.3) : nil)
         .contentShape(.capsule)

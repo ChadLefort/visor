@@ -108,7 +108,7 @@ private struct ServersBoard: View {
 
     return HStack(spacing: Space.sm) {
       if listsViews {
-        BoardPicker(title: "View", selection: $mode, choices: views)
+        BoardPicker(title: "View", inBar: true, selection: $mode, choices: views)
       } else {
         DeskSegments(label: "View", selection: $mode, choices: views)
       }
@@ -118,7 +118,7 @@ private struct ServersBoard: View {
 
         Group {
           if compact {
-            BoardPicker(title: "Chart range", selection: $feed.range, choices: choices)
+            BoardPicker(title: "Chart range", inBar: true, selection: $feed.range, choices: choices)
           } else {
             DeskSegments(label: "Chart range", selection: $feed.range, choices: choices)
           }

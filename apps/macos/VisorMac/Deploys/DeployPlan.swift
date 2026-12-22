@@ -16,7 +16,7 @@ struct PlanCard: View {
         Button(desk.running ? "Starting workflows…" : "Deploy", systemImage: "paperplane") {
           confirming = desk.current(options)
         }
-        .buttonStyle(BoardButtonStyle(prominent: true, height: 40))
+        .buttonStyle(BoardButtonStyle(prominent: true))
         .disabled(!desk.ready(options) || desk.running)
         .help(desk.ready(options) ? "Start these workflows" : "Choose where it goes, a tag and its apps first")
         .anchoredPopover(item: $confirming, arrowEdge: .bottom) { planned in

@@ -33,14 +33,14 @@ struct LocalBackendErrorView: View {
 
           HStack(spacing: Space.sm) {
             Button("Retry") { app.launchLocalBackend() }
-              .buttonStyle(BoardButtonStyle(prominent: true, height: 36))
+              .buttonStyle(BoardButtonStyle(prominent: true))
               .keyboardShortcut(.defaultAction)
               .accessibilityIdentifier("local-backend-retry")
 
             Button(failure.code == .noClaim ? "Sign in with password" : "Connect to another Visor") {
               app.signInManuallyFromLocalFailure()
             }
-            .buttonStyle(BoardButtonStyle(height: 36))
+            .buttonStyle(BoardButtonStyle())
             .accessibilityIdentifier("local-backend-sign-in")
           }
         }
@@ -139,12 +139,12 @@ struct LocalBackendStoppedView: View {
 
           HStack(spacing: Space.sm) {
             Button("Start backend") { app.launchLocalBackend() }
-              .buttonStyle(BoardButtonStyle(prominent: true, height: 36))
+              .buttonStyle(BoardButtonStyle(prominent: true))
               .keyboardShortcut(.defaultAction)
               .accessibilityIdentifier("local-backend-start")
 
             Button("Connect to another Visor") { app.signInManuallyFromLocalFailure() }
-              .buttonStyle(BoardButtonStyle(height: 36))
+              .buttonStyle(BoardButtonStyle())
               .accessibilityIdentifier("local-backend-sign-in")
           }
         }

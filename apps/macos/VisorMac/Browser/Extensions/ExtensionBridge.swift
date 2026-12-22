@@ -221,8 +221,8 @@ final class ExtensionBridge {
 
   // MARK: - Buttons and shortcuts
 
-  func buttons(in tab: BrowserTab) -> [InstalledExtension] {
-    installed.filter { $0.isOn && $0.manifest.hasButton && $0.id != StoreExtension.ublock && sees($0.id, tab) }
+  var withButtons: [InstalledExtension] {
+    installed.filter { $0.isOn && $0.manifest.hasButton && $0.id != StoreExtension.ublock }
   }
 
   func sees(_ id: String, _ tab: BrowserTab) -> Bool { !tab.isPrivate || inTicketChats.contains(id) }
@@ -246,7 +246,7 @@ final class ExtensionBridge {
   }
 
   private func show(_ page: String, of item: InstalledExtension, in session: BrowserSession) {
-    guard let anchor = anchor(for: item.id, in: session) ?? anchor(for: ExtensionButtons.more, in: session) else {
+    guard let anchor = anchor(for: item.id, in: session) ?? anchor(for: ExtensionAnchor.menu, in: session) else {
       return
     }
 

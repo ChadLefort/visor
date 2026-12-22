@@ -105,7 +105,7 @@ struct CalendarView: View {
 
       controlRow {
         BoardPicker(
-          title: "Calendar view", selection: $mode, choices: CalendarMode.allCases.map { ($0, $0.title) }
+          title: "Calendar view", inBar: true, selection: $mode, choices: CalendarMode.allCases.map { ($0, $0.title) }
         )
         .vimControls(.pageTools)
       }
@@ -275,7 +275,7 @@ private struct CalendarStepStyle: ButtonStyle {
       .foregroundStyle(Palette.text)
       .padding(.horizontal, Space.xs)
       .frame(minWidth: 34)
-      .frame(height: ToolbarButtonStyle.height)
+      .frame(height: ControlHeight.regular)
       .background {
         Capsule().fill(Palette.text.opacity(configuration.isPressed ? 0.1 : hovering ? 0.06 : 0))
           .padding(Space.xxs)

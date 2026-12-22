@@ -4,7 +4,6 @@
 
   enum FieldLook {
     static let size: CGFloat = 16
-    static let height: CGFloat = 40
     static let inset = Space.sm
     static let radius = Space.xs
     static let placeholder = Color(nsColor: .placeholderTextColor)
@@ -24,12 +23,13 @@
       modifier(BoardEditor(prompt: prompt, empty: empty, mono: mono))
     }
 
-    func compactField(border: Color? = nil) -> some View {
-      let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+    func fieldBox(open: Bool = false, invalid: Bool = false) -> some View {
+      let shape = RoundedRectangle(cornerRadius: FieldLook.radius, style: .continuous)
 
-      return frame(height: 32)
-        .background(Palette.text.opacity(0.07), in: shape)
-        .overlay { shape.strokeBorder(border ?? Palette.text.opacity(0.08)).allowsHitTesting(false) }
+      return padding(.horizontal, FieldLook.inset)
+        .frame(height: ControlHeight.regular)
+        .fieldChrome(focused: open, vimMode: nil)
+        .overlay { if invalid { shape.strokeBorder(Palette.red).allowsHitTesting(false) } }
         .contentShape(shape)
     }
 
@@ -122,7 +122,7 @@
       }
       .padding(.horizontal, FieldLook.inset)
       .padding(.vertical, Space.xs)
-      .frame(minHeight: FieldLook.height)
+      .frame(minHeight: ControlHeight.regular)
       .fieldChrome(focused: focused, vimMode: vimMode)
       .vimFieldChrome(focused: focused, in: shape, multiline: multiline, badge: nil)
     }

@@ -7,8 +7,7 @@
   struct ToolbarButtonStyle: ButtonStyle {
     var prominent = false
     var iconOnly = false
-    var diameter = Self.height
-    static let height: CGFloat = 40
+    var diameter = ControlHeight.regular
     @Environment(\.isEnabled) private var enabled
     @Environment(\.toolbarItemSpaced) private var spaced
 
@@ -17,7 +16,7 @@
         .font(.system(size: 13.5, weight: prominent ? .semibold : .medium))
         .foregroundStyle(prominent ? Palette.onAccent : configuration.role == .destructive ? Palette.red : Palette.text)
         .padding(.horizontal, iconOnly ? 0 : 18)
-        .frame(width: iconOnly ? diameter : nil, height: iconOnly ? diameter : Self.height)
+        .frame(width: iconOnly ? diameter : nil, height: iconOnly ? diameter : ControlHeight.regular)
         .boardCapsule(prominent: prominent, pressed: configuration.isPressed)
         .vimKeyboardRing(in: Capsule())
         .opacity(enabled ? 1 : 0.5)

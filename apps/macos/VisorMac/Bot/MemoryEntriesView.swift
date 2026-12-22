@@ -226,8 +226,8 @@ private struct EntryRow: View {
       .frame(maxWidth: .infinity, alignment: .leading)
 
       HStack(spacing: Space.xs) {
-        if entry.flagged { Button("Keep", action: keep).buttonStyle(BoardButtonStyle(prominent: true, height: 30)) }
-        Button("Edit", action: edit).buttonStyle(BoardButtonStyle())
+        if entry.flagged { Button("Keep", action: keep).buttonStyle(BoardButtonStyle(prominent: true, small: true)) }
+        Button("Edit", action: edit).buttonStyle(BoardButtonStyle(small: true))
       }
       .fixedSize()
     }

@@ -19,12 +19,11 @@ struct DateField: View {
       Button {
         choosing = true
       } label: {
-        Text(text).font(.system(size: 13.5).monospacedDigit()).foregroundStyle(Palette.text)
-          .padding(.horizontal, Space.sm)
-          .compactField(border: choosing ? Palette.accent : nil)
+        Text(text).font(FieldLook.font().monospacedDigit()).foregroundStyle(Palette.text)
+          .fieldBox(open: choosing)
       }
       .buttonStyle(.plain)
-      .vimKeyboardRing(radius: 10)
+      .vimKeyboardRing(radius: FieldLook.radius)
       .accessibilityLabel("\(label), \(text)")
       .anchoredPopover(isPresented: $choosing, arrowEdge: .bottom) {
         PopoverPanel { MonthCalendar(selection: $date, earliest: earliest) { choosing = false } }

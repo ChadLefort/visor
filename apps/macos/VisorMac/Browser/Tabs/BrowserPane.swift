@@ -10,7 +10,8 @@ struct BrowserPaneView: View {
   var showsTabs = true
   @Environment(\.paneFocused) private var focused
   @Environment(\.vimCovered) private var covered
-  @State private var room = BarRoom(width: 800, picker: false, adding: false)
+  @Environment(\.accessibilityReduceMotion) private var still
+  @State private var room = BarRoom(width: 800, adding: false)
 
   private var session: BrowserSession { model.session }
 
@@ -46,13 +47,22 @@ struct BrowserPaneView: View {
       }
     }
     .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    .overlay {
+      ZStack {
+        if session.choosingTab, let client = app.client {
+          FloatingNewTab(session: session, reach: BrowserReach(client: client, linkedHosts: app.group.hosts))
+            .transition(DeskMotion.palette(still: still))
+        }
+      }
+      .animation(DeskMotion.fade, value: session.choosingTab)
+    }
     .clipped()
     .background {
       if session.tabs.count > 1 { Color.clear.vimTabs(step: step) }
     }
     .onGeometryChange(for: BarRoom.self) {
-      [picker = session.picker != nil, adding = session.shown.flatMap { AddExtensionButton.offers(on: $0) } != nil] in
-      BarRoom(width: $0.size.width, picker: picker, adding: adding)
+      [adding = session.shown.flatMap { AddExtensionButton.offers(on: $0) } != nil] in
+      BarRoom(width: $0.size.width, adding: adding)
     } action: {
       room = $0
     }
@@ -173,7 +183,10 @@ private struct BrowserTabStrip: View {
             BrowserTabButton(tab: tab, chosen: tab.id == session.shown?.id) {
               session.select(tab.id)
             } close: {
-              DeskMotion.panel { session.close(tab.id) }
+              DeskMotion.panel {
+                session.close(tab.id)
+                session.start(reach)
+              }
             }
           }
         }
@@ -182,10 +195,9 @@ private struct BrowserTabStrip: View {
       .scrollIndicators(.hidden)
       .scrollEdgeFades(.horizontal)
 
-      Button("New tab", systemImage: "plus") { DeskMotion.panel { session.add(reach, url: nil) } }
+      Button("New tab", systemImage: "plus") { session.newTab() }
         .labelStyle(.iconOnly)
-        .buttonStyle(BarButtonStyle())
-        .controlGlass(in: .circle)
+        .barCapsule()
         .hint("New tab")
         .keyboardShortcut("t", modifiers: [.command, .option])
     }
@@ -264,244 +276,5 @@ struct BrowserFavicon: View {
       Image(systemName: "globe").font(.system(size: size - 2)).foregroundStyle(Palette.dim).frame(
         width: size, height: size)
     }
-  }
-}
-
-private nonisolated struct BarRoom: Equatable {
-  let wide: Bool
-  let holdsTools: Bool
-  let buttons: Int
-
-  init(width: Double, picker: Bool, adding: Bool) {
-    wide = width >= 560
-
-    let taken = (wide ? 500.0 : 312) + (picker ? 92 : 0) + (adding ? (wide ? 140 : 60) : 0)
-
-    holdsTools = width >= taken
-    buttons = max(0, Int((width - taken) / 52))
-  }
-}
-
-private struct BrowserBar: View {
-  let session: BrowserSession
-  let tab: BrowserTab
-  let room: BarRoom
-  @Environment(PaneStore.self) private var paneStore
-  @State private var signingOut = false
-  @State private var adding = ExtensionRequest()
-
-  var body: some View {
-    ZStack {
-      if tab.address == nil {
-        let title = Text("New tab").font(.system(size: 13, weight: .medium)).lineLimit(1)
-
-        HStack(spacing: Space.xs) {
-          navigation
-
-          if room.wide {
-            Spacer(minLength: 0)
-          } else {
-            ViewThatFits(in: .horizontal) {
-              title
-              Color.clear.frame(height: 1)
-            }
-            .frame(maxWidth: .infinity)
-          }
-
-          customize
-          more
-        }
-        .overlay {
-          if room.wide { title.allowsHitTesting(false) }
-        }
-      } else if room.wide {
-        HStack(spacing: Space.xs) {
-          navigation
-          BrowserAddress(session: session, tab: tab)
-          tools
-        }
-      } else {
-        VStack(spacing: Space.xs) {
-          HStack(spacing: Space.xs) {
-            navigation
-            Spacer(minLength: 0)
-            tools
-          }
-
-          BrowserAddress(session: session, tab: tab)
-        }
-      }
-    }
-    .labelStyle(.iconOnly)
-    .font(.system(size: 14))
-    .foregroundStyle(Palette.text)
-    .padding(.horizontal, Space.floatInset)
-    .padding(.bottom, Space.xs)
-    .overlay(alignment: .bottom) {
-      Rectangle()
-        .fill(Palette.borderSubtle)
-        .frame(height: 1)
-        .padding(.horizontal, Space.floatInset)
-    }
-    .asksToAdd(adding)
-    .confirmationDialog("Sign out of this browser?", isPresented: $signingOut) {
-      Button("Sign out", role: .destructive) {
-        CEFRuntime.shared.clearStorage()
-        tab.reload()
-      }
-    } message: {
-      Text("Every site in this browser signs out, and its pages reload.")
-    }
-  }
-
-  private var navigation: some View {
-    HStack(spacing: 0) {
-      Button("Back", systemImage: "chevron.backward") { tab.back() }
-        .disabled(!tab.canGoBack)
-        .hint("Back")
-      Button("Forward", systemImage: "chevron.forward") { tab.forward() }
-        .disabled(!tab.canGoForward)
-        .hint("Forward")
-      Button("Reload", systemImage: "arrow.clockwise") { tab.reload() }
-        .disabled(tab.address == nil)
-        .hint("Reload", keys: "⌘R")
-    }
-    .buttonStyle(BarButtonStyle())
-    .padding(2)
-    .controlGlass(in: .capsule)
-  }
-
-  private var customize: some View {
-    let button = Button("Customize", systemImage: "slider.horizontal.3") {
-      DeskMotion.panel { tab.start.customizing.toggle() }
-    }
-
-    return Group {
-      if room.wide {
-        button.labelStyle(.titleAndIcon).buttonStyle(BoardButtonStyle(height: 34))
-      } else {
-        button.labelStyle(.iconOnly).buttonStyle(BarButtonStyle()).padding(2).controlGlass(in: .capsule)
-          .hint("Customize")
-      }
-    }
-    .accessibilityAddTraits(tab.start.customizing ? .isSelected : [])
-  }
-
-  private var tools: some View {
-    HStack(spacing: Space.xs) {
-      if room.holdsTools, let picker = session.picker {
-        let picking = picker.mode == .element
-
-        HStack(spacing: 0) {
-          pick(picker)
-            .foregroundStyle(picking ? Palette.onAccent : Palette.text)
-            .background { if picking { Capsule().fill(Palette.accent).padding(1) } }
-            .hint(picking ? "Stop picking" : "Pick an element")
-            .accessibilityAddTraits(picking ? .isSelected : [])
-
-          capture(picker).hint("Capture the page")
-        }
-        .buttonStyle(BarButtonStyle())
-        .padding(2)
-        .controlGlass(in: .capsule)
-      }
-
-      AddExtensionButton(tab: tab, wide: room.wide, request: adding)
-
-      if let sites = UBlock.shared.sites, ExtensionBridge.shared.sees(StoreExtension.ublock, tab) {
-        BrowserBlockerButton(tab: tab, sites: sites)
-      }
-
-      ExtensionButtons(session: session, items: Array(extensions.prefix(room.buttons)))
-
-      if room.holdsTools {
-        developerTools
-          .foregroundStyle(inspecting ? Palette.accent : Palette.text)
-          .buttonStyle(BarButtonStyle())
-          .padding(2)
-          .controlGlass(in: .capsule)
-          .hint("Developer tools", keys: "F12")
-          .accessibilityAddTraits(inspecting ? .isSelected : [])
-      }
-
-      more
-    }
-  }
-
-  private var inspecting: Bool { paneStore.toolsPane(of: session) != nil }
-
-  private func pick(_ picker: BrowserPicker) -> some View {
-    Button(picker.mode == .element ? "Stop picking" : "Pick an element", systemImage: "cursorarrow.rays") {
-      picker.toggleElements(in: tab)
-    }
-    .disabled(tab.address == nil || picker.mode == .view)
-  }
-
-  private func capture(_ picker: BrowserPicker) -> some View {
-    Button("Capture the page", systemImage: "camera") { picker.capturePage(in: tab) }
-      .disabled(tab.address == nil || picker.mode != nil)
-  }
-
-  private var developerTools: some View {
-    Button(
-      inspecting ? "Hide developer tools" : "Show developer tools", systemImage: "wrench.and.screwdriver"
-    ) {
-      paneStore.toggleTools(of: session)
-    }
-    .disabled(tab.address == nil && !inspecting)
-  }
-
-  private var extensions: [InstalledExtension] { ExtensionBridge.shared.buttons(in: tab) }
-
-  private var more: some View {
-    let others = extensions.dropFirst(tab.address == nil ? 0 : room.buttons)
-
-    return Menu("More", systemImage: "ellipsis") {
-      if !others.isEmpty {
-        ExtensionMenuItems(session: session, items: Array(others))
-
-        Divider()
-      }
-
-      if tab.address != nil, !room.holdsTools {
-        if let picker = session.picker {
-          pick(picker)
-          capture(picker)
-        }
-
-        developerTools
-
-        Divider()
-      }
-
-      if let address = tab.address {
-        if let page = tab.page { FavoriteAction(page: page) }
-        Button("Open in your browser", systemImage: "safari") { NSWorkspace.shared.open(address) }
-        Button("Copy address", systemImage: "link") { Clipboard.copy(address.absoluteString) }
-
-        Divider()
-      }
-
-      Button("Sign out of this browser…", systemImage: "rectangle.portrait.and.arrow.right") { signingOut = true }
-    }
-    .menuStyle(.button)
-    .menuIndicator(.hidden)
-    .fixedSize()
-    .buttonStyle(BarButtonStyle())
-    .padding(2)
-    .background { ExtensionAnchor(button: ExtensionButtons.more, session: session) }
-    .controlGlass(in: .capsule)
-    .hint("More")
-  }
-}
-
-struct BarButtonStyle: ButtonStyle {
-  @Environment(\.isEnabled) private var enabled
-
-  func makeBody(configuration: Configuration) -> some View {
-    configuration.label
-      .frame(width: 40, height: 34)
-      .opacity(enabled ? (configuration.isPressed ? 0.6 : 1) : 0.35)
-      .contentShape(.capsule)
   }
 }

@@ -67,16 +67,12 @@ struct VmPicker: View {
 
         HStack(spacing: Space.xs) {
           TextField("new-vm-name", text: $newName)
-            .textFieldStyle(.plain)
-            .font(.mono(12.5))
-            .padding(.horizontal, Space.sm)
-            .frame(height: 28)
-            .background(Palette.text.opacity(0.05), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .boardField(mono: true)
             .disabled(creating)
             .onSubmit { create() }
 
           Button(creating ? "Making…" : "New VM") { create() }
-            .buttonStyle(BoardButtonStyle(height: 28))
+            .buttonStyle(BoardButtonStyle())
             .disabled(creating || newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
         .padding(.horizontal, Space.xs)

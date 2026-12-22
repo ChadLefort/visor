@@ -203,7 +203,6 @@
     let prompt: String
     @Binding var text: String
     var width: CGFloat? = 240
-    var height = ToolbarButtonStyle.height
     var registration = TextVimRegistration(kind: .field, multiline: false, styled: true)
     var focusRequest: Binding<Bool>?
     @Environment(\.vimKeys) private var vim
@@ -225,7 +224,7 @@
         }
       }
       .frame(width: spaced && narrow ? width.map { min($0, 150) } : width)
-      .searchGlass(height: height)
+      .searchGlass()
       .vimFieldRing(mode: vimMode, in: Capsule())
       .vimTextField(registration)
       .padding(.horizontal, spaced ? 0 : ToolbarButtonStyle.itemGap)
@@ -239,8 +238,8 @@
   }
 
   extension View {
-    func searchGlass(height: CGFloat = ToolbarButtonStyle.height) -> some View {
-      padding(.horizontal, 14).frame(height: height).controlGlass(in: .capsule)
+    func searchGlass() -> some View {
+      padding(.horizontal, 14).frame(height: ControlHeight.regular).controlGlass(in: .capsule)
     }
   }
 
@@ -321,7 +320,7 @@
               if let count = count(choice.value) { CountBubble(note: "\(count)") }
             }
             .padding(.horizontal, Space.md)
-            .frame(height: 30)
+            .frame(height: ControlHeight.regular - Space.xxs * 2)
             .background {
               if chosen { Capsule().fill(Palette.text.opacity(0.14)).matchedGeometryEffect(id: "thumb", in: thumb) }
             }
@@ -331,7 +330,7 @@
           .accessibilityAddTraits(chosen ? .isSelected : [])
         }
       }
-      .padding(3)
+      .padding(Space.xxs)
       .controlGlass(in: .capsule)
       .fixedSize()
       .accessibilityElement(children: .contain)

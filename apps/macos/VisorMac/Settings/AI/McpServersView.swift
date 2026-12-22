@@ -65,7 +65,7 @@ struct McpServersView: View {
   }
 
   private func search(width: CGFloat?) -> some View {
-    DeskSearchField(prompt: "Find \(part.title.lowercased())", text: $query, width: width, height: 36)
+    DeskSearchField(prompt: "Find \(part.title.lowercased())", text: $query, width: width)
   }
 
   private var connecting: Bool { capabilities.value?.mcpServers.contains { $0.status == .connecting } == true }

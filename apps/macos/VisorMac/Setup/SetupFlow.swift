@@ -132,7 +132,7 @@ struct SetupFlow: View {
         } label: {
           Label("Back", systemImage: "arrow.left")
         }
-        .buttonStyle(BoardButtonStyle(height: 40))
+        .buttonStyle(BoardButtonStyle())
         .keyboardShortcut(.leftArrow, modifiers: .command)
       }
 
@@ -141,7 +141,7 @@ struct SetupFlow: View {
           draft.settings.discard()
           go(to: current + 1)
         }
-        .buttonStyle(BoardButtonStyle(height: 40))
+        .buttonStyle(BoardButtonStyle())
       }
 
       Button {
@@ -150,7 +150,7 @@ struct SetupFlow: View {
         Label(step == .done ? "Start using Visor" : "Continue", systemImage: step == .done ? "sparkles" : "arrow.right")
           .labelStyle(TrailingIconLabel())
       }
-      .buttonStyle(BoardButtonStyle(prominent: true, height: 40))
+      .buttonStyle(BoardButtonStyle(prominent: true))
       .keyboardShortcut(.defaultAction)
     }
   }

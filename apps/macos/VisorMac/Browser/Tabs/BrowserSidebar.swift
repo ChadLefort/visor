@@ -59,7 +59,7 @@ struct BrowserSidebar: View {
 
   private var newTab: some View {
     Button {
-      if let reach { DeskMotion.panel { session.add(reach, url: nil) } }
+      session.newTab()
     } label: {
       HStack(spacing: Space.xs) {
         Image(systemName: "plus").frame(width: 17, height: 17)
@@ -99,7 +99,10 @@ struct BrowserSidebar: View {
   }
 
   private func open(_ id: BrowserTab.ID?) {
-    if let id { session.select(id) }
+    guard let id else { return }
+
+    session.choosingTab = false
+    session.select(id)
   }
 
   private func close(_ id: BrowserTab.ID) {

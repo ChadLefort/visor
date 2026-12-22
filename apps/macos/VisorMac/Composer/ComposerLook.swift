@@ -20,7 +20,7 @@ extension View {
   }
 
   func composerBarAction() -> some View {
-    buttonStyle(BoardButtonStyle(prominent: true, height: ComposerLook.barAction))
+    buttonStyle(BoardButtonStyle(prominent: true))
   }
 
   func composerCard() -> some View {

@@ -58,7 +58,7 @@ struct DiffFileHeader<Actions: View>: View {
 
           if labelled { label } else { label.labelStyle(.iconOnly) }
         }
-        .buttonStyle(BoardButtonStyle(height: 28))
+        .buttonStyle(BoardButtonStyle(small: true))
         .foregroundStyle(seen ? Palette.accent : Palette.muted)
         .help(seen ? "Mark as not viewed" : "Mark as viewed")
         .accessibilityAddTraits(seen ? .isSelected : [])

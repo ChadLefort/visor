@@ -47,7 +47,7 @@ struct ServerPane: View {
             if width == 0 || width >= 560 {
               DeskSegments(label: "Range", selection: $range, choices: rangeChoices)
             } else {
-              BoardPicker(title: "Range", selection: $range, choices: rangeChoices)
+              BoardPicker(title: "Range", inBar: true, selection: $range, choices: rangeChoices)
             }
 
             if !covers {

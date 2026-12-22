@@ -46,7 +46,7 @@ struct BoardStepper<Content: View>: View {
 
 private struct BoardStepperLabel: LabelStyle {
   func makeBody(configuration: Configuration) -> some View {
-    configuration.icon.font(.system(size: 12, weight: .semibold)).frame(width: 34, height: 32)
+    configuration.icon.font(.system(size: 12, weight: .semibold)).frame(width: 36, height: ControlHeight.regular)
   }
 }
 
@@ -76,7 +76,7 @@ struct NumberStepper: View {
           .textFieldStyle(.plain)
           .multilineTextAlignment(.center)
           .focused($focused)
-          .frame(width: 48, height: 24)
+          .frame(width: 48, height: ControlHeight.small)
           .background(Palette.text.opacity(focused ? 0.1 : 0), in: shape)
           .vimFieldChrome(focused: focused, in: shape)
       }
