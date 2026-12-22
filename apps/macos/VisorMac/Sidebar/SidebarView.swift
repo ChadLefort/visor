@@ -100,7 +100,8 @@ private struct SidebarTree: View {
         } else if panel == .browser {
           BrowserSidebar(session: BrowserPlace.shared.model.session).padding(.horizontal, Space.xs)
         } else {
-          SearchedConversations(search: search, reads: reads, place: place).padding(.horizontal, Space.xs)
+          SearchedConversations(search: search, reads: reads, place: place, selected: selected(on: sidebar.path.last))
+            .padding(.horizontal, Space.xs)
         }
       }
       .sidebarScroll(shown)
@@ -117,6 +118,15 @@ private struct SidebarTree: View {
       search.open = false
     }
   }
+
+  private func selected(on page: Route?) -> String? {
+    switch SidebarGoing.shared.page ?? page {
+    case .conversation(let key)?: key
+    case .pull(let repository, let number)?: SidebarRow.pullId(repository, number)
+    case .jiraIssue(let key)?: SidebarRow.issueId(key)
+    default: nil
+    }
+  }
 }
 
 private struct SearchedConversations: View {
@@ -125,6 +135,7 @@ private struct SearchedConversations: View {
   let search: SidebarSearch
   let reads: SidebarReads
   let place: Place
+  let selected: String?
   @FocusState private var typing: Bool
 
   var body: some View {
@@ -142,7 +153,7 @@ private struct SearchedConversations: View {
         .onAppear { typing = true }
         .onChange(of: typing) { _, now in if !now && !search.active { search.open = false } }
     }
-    ConversationGroups(found: found, place: place, search: search, reads: reads)
+    ConversationGroups(found: found, place: place, search: search, reads: reads, selected: selected)
       .onChange(of: keyboard.searching, initial: true) { _, asked in if asked { search.open = true } }
   }
 }
@@ -153,12 +164,12 @@ extension View {
 
 private struct ConversationGroups: View {
   @Environment(AppModel.self) private var app
-  @Environment(PaneStore.self) private var paneStore
   @Environment(VimFocus.self) private var vimFocus
   let found: SidebarFound?
   let place: Place
   let search: SidebarSearch
   let reads: SidebarReads
+  let selected: String?
   @Environment(Keyboard.self) private var keyboard
   @AppStorage("sidebar.runs") private var runs = SidebarRuns()
   @AppStorage("sidebar.folded") private var folded = Folded()
@@ -177,7 +188,6 @@ private struct ConversationGroups: View {
       let _ = HitchMeter.body("ConversationGroups")
     #endif
     let dashboard = app.dashboard.map(moves.shown)
-    let selected = selected
     let scoped = SidebarScoped(
       scope, search: search, reads: reads, app: app, viewing: selected, stacks: stacks)
     let all = SidebarGroup.all(
@@ -434,15 +444,6 @@ private struct ConversationGroups: View {
     let scope: SidebarGroup.Scope
     let needs: [String]
     let cronRuns: [String]
-  }
-
-  private var selected: String? {
-    switch SidebarGoing.shared.page ?? paneStore.sidebar.path.last {
-    case .conversation(let key)?: key
-    case .pull(let repository, let number)?: SidebarRow.pullId(repository, number)
-    case .jiraIssue(let key)?: SidebarRow.issueId(key)
-    default: nil
-    }
   }
 }
 
