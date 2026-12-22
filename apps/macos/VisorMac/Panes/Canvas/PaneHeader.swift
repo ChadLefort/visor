@@ -15,6 +15,7 @@ struct PaneHeader: View {
   @Environment(PaneStore.self) private var store
   @State private var fit = HeaderFit()
   @FocusState private var keyed: Bool
+  @GestureState private var dragging = false
 
   var body: some View {
     #if DEBUG
@@ -72,16 +73,15 @@ struct PaneHeader: View {
     .onTapGesture(count: 2) { store.toggleMaximized(model.id) }
     .gesture(
       DragGesture(minimumDistance: 6)
+        .updating($dragging) { _, state, _ in state = true }
         .onChanged { _ in PaneDrag.shared.carry(PaneDragItem(pane: model.id, title: face.title, icon: face.icon)) }
-        .onEnded { _ in
-          if PaneDrag.shared.item?.pane == model.id, let tab = store.dropTab, tab != store.shownID {
-            store.move(model.id, toWorkspace: tab)
-            store.dropTab = nil
-          }
-
-          PaneDrag.shared.release()
-        }
+        .onEnded { _ in PaneDrag.shared.release() }
     )
+    .onChange(of: dragging) {
+      let drag = PaneDrag.shared
+
+      if !dragging, drag.item?.pane == model.id || drag.isCancelled { drag.abort() }
+    }
     .overlay(alignment: .trailing) {
       PaneHeaderButtons(pane: model.id, shown: shown).opacity(shown ? 1 : 0).focused($keyed).padding(.trailing, 8)
     }

@@ -128,7 +128,7 @@ enum PaneKeys {
         if store.active.rexWindow?.moveFocus(side) == true { return }
 
         if let pane {
-          store.models[pane]?.rexWindow?.enter(from: Self.opposite(side))
+          store.models[pane]?.rexWindow?.enter(from: side.opposite)
           store.focus(pane)
         }
       }
@@ -151,7 +151,7 @@ enum PaneKeys {
     }
 
     if store.chrome, store.outline.shown.maximized == nil, let next = store.neighbor(side) {
-      store.models[next]?.rexWindow?.enter(from: opposite(side))
+      store.models[next]?.rexWindow?.enter(from: side.opposite)
       store.jump(next)
 
       return true
@@ -231,7 +231,7 @@ enum PaneKeys {
 
     if store.chrome, store.outline.shown.maximized == nil, let next = store.neighbor(side) {
       return run {
-        store.models[next]?.rexWindow?.enter(from: Self.opposite(side))
+        store.models[next]?.rexWindow?.enter(from: side.opposite)
         store.jump(next)
       }
     }
@@ -274,15 +274,6 @@ enum PaneKeys {
     }
 
     return focused
-  }
-
-  private static func opposite(_ side: PaneSide) -> PaneSide {
-    switch side {
-    case .left: .right
-    case .right: .left
-    case .up: .down
-    case .down: .up
-    }
   }
 
   private static func chord(_ action: String, _ keys: KeyMap) -> KeyChord? {

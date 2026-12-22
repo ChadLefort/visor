@@ -90,7 +90,7 @@ struct PaneCommandRunner {
 
     guard store.floats(pane) else { throw PaneRefusal("Pane \(pane.raw) is not in a window of its own.") }
 
-    let target = dockTarget(for: pane, direction: command.direction)
+    let target: PaneDropTarget? = command.direction == .down ? .beside(store.shown.focused, .down) : nil
 
     guard await windows.dock(pane, to: target, keys: command.focus == true) else {
       throw PaneRefusal(
@@ -100,32 +100,6 @@ struct PaneCommandRunner {
     }
 
     return answer(changed: pane)
-  }
-
-  private func dockTarget(for pane: PaneID, direction: PaneCommand.Direction?) -> PaneDropTarget? {
-    if direction == .down { return .beside(store.shown.focused, .down) }
-
-    if direction == .right { return nil }
-
-    let focused = store.shown.focused
-
-    if case .empty? = store.models[focused]?.showing { return nil }
-
-    let frames = store.shown.frames(in: store.bounds).panes
-    let area = { (id: PaneID) in (frames[id]?.width ?? 0) * (frames[id]?.height ?? 0) }
-    let others = store.shown.panes.filter { $0 != focused }.sorted { area($0) > area($1) }
-    let beside = ([focused] + others).flatMap { [PaneDropTarget.beside($0, .right), .beside($0, .down)] }
-    let places = beside + [.along(.right), .along(.down)]
-
-    return places.first { fits($0, pane: pane) }
-  }
-
-  private func fits(_ target: PaneDropTarget, pane: PaneID) -> Bool {
-    switch target {
-    case .beside(let beside, let side): store.shown.splitting(beside, side, new: pane, in: store.bounds) != nil
-    case .along(let side): store.shown.splittingRoot(side, new: pane, in: store.bounds) != nil
-    case .onto: true
-    }
   }
 
   // MARK: Panes

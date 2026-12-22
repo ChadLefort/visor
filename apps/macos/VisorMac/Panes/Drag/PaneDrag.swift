@@ -189,7 +189,7 @@ final class PaneDrag {
 
           beginSettle(item: held, from: current, to: to, dropped: true)
         }
-      case .floated:
+      case .away:
         break
       case .none:
         let stillHere = held.pane.map { store.shown.panes.contains($0) } ?? true
@@ -202,7 +202,7 @@ final class PaneDrag {
   }
 
   private enum Outcome {
-    case none, docked, floated
+    case none, docked, away
   }
 
   private func land(_ item: PaneDragItem) -> Outcome {
@@ -214,13 +214,17 @@ final class PaneDrag {
       return .docked
     }
 
+    if let tab = store.dropTab, store.workspaces.contains(where: { $0.id == tab && !$0.panes.contains(pane) }) {
+      return store.move(pane, toWorkspace: tab) ? .away : .none
+    }
+
     if let drop { return store.move(pane, to: drop.target) ? .docked : .none }
 
     guard let pointer, outsideWindow(pointer), PaneWindows.shared.room else { return .none }
 
     PaneWindows.shared.float(pane)
 
-    return store.floats(pane) ? .floated : .none
+    return store.floats(pane) ? .away : .none
   }
 
   private func outsideWindow(_ pointer: CGPoint) -> Bool {
@@ -402,6 +406,7 @@ final class PaneDrag {
 
     origin = nil
     outside = false
+    store.canvas?.releaseDragged()
   }
 }
 

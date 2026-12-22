@@ -129,8 +129,10 @@ final class PaneCanvasView: NSView {
     }
 
     let old = Dictionary(
-      uniqueKeysWithValues: hosts.filter { $0.value.superview === self && !$0.value.isHidden }
-        .map { ($0.key, $0.value.visualFrame) })
+      uniqueKeysWithValues: hosts.filter {
+        $0.value.superview === self && !$0.value.isHidden && before?.panes.contains($0.key) == true
+      }
+      .map { ($0.key, $0.value.visualFrame) })
 
     workspace = next
 
@@ -153,9 +155,13 @@ final class PaneCanvasView: NSView {
       if let model = models[pane] { hosts[pane] = host(model) }
     }
 
+    // oxlint-disable-next-line visor/comments -- AppKit ends a gesture whose view leaves the window
+    // A pane dragged onto another tab stays in the window unseen until it is let go, so its drag goes on.
+    let dragged = PaneDrag.shared.item?.pane
+
     for (pane, host) in hosts {
       if !next.panes.contains(pane) {
-        host.removeFromSuperview()
+        if pane == dragged, host.superview === self { host.alphaValue = 0 } else { host.removeFromSuperview() }
       } else if host.superview !== self {
         addSubview(host, positioned: .below, relativeTo: bars.first ?? borderView)
       }
@@ -178,6 +184,14 @@ final class PaneCanvasView: NSView {
     if let pane = wantsKeys, hosts[pane]?.superview === self {
       wantsKeys = nil
       giveKeys(to: pane)
+    }
+  }
+
+  func releaseDragged() {
+    guard let workspace else { return }
+
+    for (pane, host) in hosts where host.superview === self && !workspace.panes.contains(pane) {
+      host.removeFromSuperview()
     }
   }
 

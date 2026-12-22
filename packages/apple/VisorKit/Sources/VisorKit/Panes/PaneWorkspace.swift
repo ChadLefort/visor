@@ -135,15 +135,28 @@ public struct PaneWorkspace: Codable, Identifiable, Equatable, Sendable {
   }
 
   public func moving(_ pane: PaneID, beside target: PaneID, _ side: PaneSide, in bounds: CGRect) -> PaneWorkspace? {
-    guard pane != target, panes.contains(target), let rest = root.removing(pane) else { return nil }
+    guard pane != target, panes.contains(pane), panes.contains(target), let rest = root.removing(pane) else {
+      return nil
+    }
 
     return placing(pane, in: rest.normalized().inserting(pane, beside: target, side), bounds)
   }
 
   public func moving(_ pane: PaneID, along side: PaneSide, in bounds: CGRect) -> PaneWorkspace? {
-    guard let rest = root.removing(pane) else { return nil }
+    guard panes.contains(pane), let rest = root.removing(pane) else { return nil }
 
     return placing(pane, in: rest.normalized().inserting(pane, along: side), bounds)
+  }
+
+  /// Fits a new pane into the first of the given places with room for it, or else beside the largest pane that has it.
+  public func fitting(
+    _ new: PaneID, first places: [(pane: PaneID, side: PaneSide)], in bounds: CGRect
+  ) -> PaneWorkspace? {
+    let frames = frames(in: bounds).panes
+    let area = { (pane: PaneID) in (frames[pane]?.width ?? 0) * (frames[pane]?.height ?? 0) }
+    let largest = panes.sorted { area($0) > area($1) }.flatMap { [(pane: $0, side: PaneSide.right), ($0, .down)] }
+
+    return (places + largest).lazy.compactMap { splitting($0.pane, $0.side, new: new, in: bounds) }.first
   }
 
   public func swapping(_ pane: PaneID, with other: PaneID) -> PaneWorkspace? {

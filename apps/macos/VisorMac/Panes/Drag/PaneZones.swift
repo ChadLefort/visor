@@ -56,7 +56,7 @@ private struct PaneZoneRoom: View {
   private func sentence(_ drop: PaneDrop, _ item: PaneDragItem) -> String {
     switch drop.target {
     case .onto(let pane) where item.pane != nil:
-      if let source = item.pane, store.floats(source), case .empty? = store.models[pane]?.showing {
+      if let source = item.pane, !store.shown.panes.contains(source), case .empty? = store.models[pane]?.showing {
         return "Drop to show \(item.title) here"
       }
 

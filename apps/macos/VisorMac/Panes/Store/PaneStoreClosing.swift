@@ -93,12 +93,7 @@ extension PaneStore {
 
     if without.close(last.model.id), without.id == shownID, without.root == shown.root { return last.before }
 
-    let frames = shown.frames(in: bounds).panes
-    let area = { (pane: PaneID) in (frames[pane]?.width ?? 0) * (frames[pane]?.height ?? 0) }
-    let beside = last.beside.flatMap { shown.panes.contains($0) ? [($0, last.side)] : nil } ?? []
-    let places = beside + shown.panes.sorted { area($0) > area($1) }.flatMap { [($0, PaneSide.right), ($0, .down)] }
-
-    return places.lazy.compactMap { self.shown.splitting($0.0, $0.1, new: last.model.id, in: self.bounds) }.first
+    return shown.fitting(last.model.id, first: last.beside.map { [($0, last.side)] } ?? [], in: bounds)
   }
 
   func cancelSplit(_ pane: PaneID) {
