@@ -14,10 +14,10 @@ import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
 import { calendarInput, isTimely } from '@visor/shared/needs-you/needs-you-calendar';
 import {
   activeDismissals,
+  DISMISSAL_WORDS,
   dismissedNeed,
   dismissKey,
   muteKey,
-  DISMISSAL_WORDS,
   needDismissal,
   needSubject,
   staleDismissals,

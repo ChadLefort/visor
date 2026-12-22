@@ -11,7 +11,8 @@ import { sharingTlsFiles } from '~/server/sharing/rules';
 import type { SharingOptions, SharingStatus } from '~/server/sharing/sharing-schemas';
 
 import { parseBackendArguments } from './arguments';
-import { BackendCliError, runBackendCli } from './commands';
+import { BackendCliError } from './cli-error';
+import { runBackendCli } from './commands';
 import * as control from './control';
 import type { BackendClient } from './control';
 import * as launch from './launch';

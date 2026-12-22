@@ -1,18 +1,14 @@
 import { expect, test } from 'bun:test';
 
 import { filterOptions, WORK_FILTERS } from '@visor/shared/chats/chat-filters';
-import { TicketStatusSchema } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { withSections } from '@visor/shared/home/dashboard.fixture';
-import { runsUnder, runsUnfolded } from '@visor/shared/workflow/run-rows';
-import { runRowStatus } from '@visor/shared/workflow/runs';
 
 import { visibleConversations } from '~/web/chats/search/global-chat-search';
 import { sidebarItems } from '~/web/tickets/filters';
 
 import { linkedRows, projectSplits, withOrchestrators } from './fold';
-import foldCases from './run-fold.fixtures.json';
 
 const chat = (key: string, change: Partial<Ticket> = {}): Ticket => ({
   key,
@@ -177,36 +173,4 @@ test('a split from another instance goes in the project its run here works in, a
 
   expect(excluded.has('chat-run')).toBe(true);
   expect(excluded.has('chat-loose')).toBe(false);
-});
-
-test.each(foldCases.folds)('shared fold: $name', ({ items, shown, folded }) => {
-  const chats = items.map((item) =>
-    chat(item.key, {
-      ...('runOf' in item && item.runOf ? { runOf: { key: item.runOf, summary: item.runOf } } : {}),
-      ...('archived' in item ? { archivedAt: '2026-11-12T10:00:00.000Z' } : {}),
-    }),
-  );
-
-  const listed = chats.filter(({ key, archivedAt }) => shown.includes(key) && !archivedAt);
-
-  expect([...runsUnder(chats, new Set(listed.map(({ key }) => key)))]).toEqual(folded);
-});
-
-test.each(foldCases.unfolds)(
-  'shared unfold: $name',
-  ({ chosen, waiting, runs, open, unfolded }) => {
-    expect(runsUnfolded({ chosen, waiting, runs: runs.map((key) => ({ key })), open })).toBe(
-      unfolded,
-    );
-  },
-);
-
-test.each(foldCases.marks)('shared mark: $name', ({ status, kind, state, question, mark }) => {
-  const run = chat('tests', {
-    ...(question ? { question } : {}),
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- JSON widens the fixture's words
-    ...({ status, kind, runOf: { ...runOf, state } } as Partial<Ticket>),
-  });
-
-  expect(runRowStatus(run).status).toBe(TicketStatusSchema.parse(mark));
 });

@@ -1,4 +1,4 @@
-import { keptViewed, withViewed } from '@visor/shared/code/viewed-files';
+import { keptViewed, withViewed } from '@visor/shared/git/viewed-files';
 
 export type ViewedState = {
   viewed: readonly string[];

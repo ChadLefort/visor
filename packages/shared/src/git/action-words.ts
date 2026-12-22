@@ -1,6 +1,6 @@
 import type { GitAction, GitAsk, GitOperation, GitPreview } from './git';
 
-const VERBS: Record<GitAction['kind'], string> = {
+export const GIT_ACTION_VERBS: Record<GitAction['kind'], string> = {
   stage: 'Stage',
   unstage: 'Unstage',
   discard: 'Discard changes',
@@ -21,7 +21,7 @@ const VERBS: Record<GitAction['kind'], string> = {
   abort: 'Abort',
 };
 
-export const actionVerb = (action: GitAction) => VERBS[action.kind];
+export const actionVerb = (action: GitAction) => GIT_ACTION_VERBS[action.kind];
 
 export const insteadOf = (preview: GitPreview) =>
   preview.refused ? preview.alternatives[0] : undefined;

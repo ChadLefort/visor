@@ -6,7 +6,6 @@
   "apps/app/src/web/conversation/messages/typing.fixtures.json",
   "apps/app/src/web/conversation/outline.fixtures.json",
   "apps/app/src/web/github/stack-entries.fixtures.json",
-  "apps/app/src/web/orchestration/run-fold.fixtures.json",
   "apps/app/src/web/settings/instructions/council-summary.fixtures.json",
   "apps/app/src/web/settings/settings-search.fixtures.json",
   "apps/app/src/web/setup/implicit-model.fixtures.json",
@@ -100,5 +99,6 @@
   "packages/shared/src/transcript/tool-batches.fixtures.json",
   "packages/shared/src/vim/prompt-vim.fixtures.json",
   "packages/shared/src/workflow/run-detail.fixtures.json",
+  "packages/shared/src/workflow/run-fold.fixtures.json",
   "packages/shared/src/workflow/split-line-ids.fixtures.json"
 ]

@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { WORKSPACE_KEY } from '@visor/editor/workspace/workspace-key';
+import { REVIEW_STORAGE_KEY } from '@visor/shared/git/viewed-files';
 import { clearPersistedStores } from '@visor/ui/state/persisted';
 import { toast } from '@visor/ui/toasts/toast';
 
@@ -8,7 +9,6 @@ import { RECENT_FOLDERS_KEY } from '~/web/chats/links/recent-folders-key';
 import { STASH_KEY } from '~/web/conversation/composer/stash-key';
 import { unsubscribePush } from '~/web/notifications/push-subscription';
 import { preferences } from '~/web/preferences/store';
-import { REVIEW_KEY } from '~/web/shared/review/review-key';
 
 import { signOut } from './auth-client';
 import { replaceSession } from './session-cache';
@@ -17,7 +17,7 @@ import { replaceSession } from './session-cache';
 // find. How the app looks and is laid out stays, and so do comment snippets: they're written to be
 // used again, and signing back in shouldn't mean writing them again.
 const WRITTEN_HERE = [
-  REVIEW_KEY,
+  REVIEW_STORAGE_KEY,
   STASH_KEY,
   RECENT_FOLDERS_KEY,
   BROWSER_HISTORY_KEY,

@@ -18,7 +18,7 @@ export type ViewedFileInput = {
 };
 
 // Like GitHub, a viewed mark belongs to one version of a file's change and clears when it changes.
-export const viewedFileFingerprint = ({
+export const fileFingerprint = ({
   name,
   prevObjectId,
   newObjectId,
@@ -28,3 +28,12 @@ export const viewedFileFingerprint = ({
   newObjectId || prevObjectId
     ? `${name}:${prevObjectId ?? ''}..${newObjectId ?? ''}`
     : `${name}:${fnv1a([...deletionLines, '\0', ...additionLines].join('\n')).toString(36)}`;
+
+export const keptViewed = (viewed: Iterable<string>) =>
+  [...new Set(viewed)].slice(-MAX_VIEWED_FILES);
+
+export const withViewed = (viewed: Iterable<string>, fingerprint: string, value: boolean) => {
+  const others = [...viewed].filter((each) => each !== fingerprint);
+
+  return value ? [...others, fingerprint] : others;
+};

@@ -1,4 +1,4 @@
-import { fileFingerprint } from '@visor/shared/code/viewed-files';
+import { fileFingerprint } from '@visor/shared/git/viewed-files';
 
 export type PatchFile = {
   path: string;

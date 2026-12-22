@@ -51,7 +51,7 @@ private func ticket(_ key: String, _ change: [String: Any?] = [:]) throws -> Tic
 }
 
 @Test func runsFoldUnderTheirOrchestratorAsOnTheWeb() throws {
-  let cases: RunFoldCases = try sharedFixture("apps/app/src/web/orchestration/run-fold.fixtures.json")
+  let cases: RunFoldCases = try sharedFixture("packages/shared/src/workflow/run-fold.fixtures.json")
 
   for item in cases.folds {
     let chats = try item.items.map { chat in

@@ -16,7 +16,7 @@ private struct StageStepsCase: Decodable {
 }
 
 @Test func readsEachStageAsTheWebsLifecycleStepsDo() throws {
-  let cases = try sharedFixture("apps/app/src/web/runs/lifecycle-steps.fixtures.json", as: [StageStepsCase].self)
+  let cases = try sharedFixture("packages/shared/src/chats/lifecycle-steps.fixtures.json", as: [StageStepsCase].self)
 
   try #require(!cases.isEmpty)
 

@@ -2,11 +2,11 @@ import { partialMatchKey, queryOptions, skipToken, useQuery } from '@tanstack/re
 import { useApp } from '@visor/cli-shared/app/context';
 import { apiPath } from '@visor/shared/api/api-paths';
 import { withQuery } from '@visor/shared/api/route-path';
-import { fileFingerprint } from '@visor/shared/code/viewed-files';
 import type { WorkspaceDiff } from '@visor/shared/git/diff-scopes';
 import { GIT_ROUTES } from '@visor/shared/git/git';
 import type { GitCommit } from '@visor/shared/git/git';
 import { GIT_FRESH_MS } from '@visor/shared/git/status-poll';
+import { fileFingerprint } from '@visor/shared/git/viewed-files';
 import * as z from 'zod/mini';
 
 import { gitPath } from '../backend/actions';

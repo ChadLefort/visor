@@ -1,5 +1,6 @@
 import * as z from 'zod/mini';
 
+import { LOCAL_LAUNCH_PATH } from './backend-sign-in';
 import { MobileLoopbackCallbackSchema } from './mobile-callback';
 import { OidcConfigInputSchema, OidcPublicMethodSchema, OidcStatusSchema } from './oidc';
 
@@ -143,7 +144,7 @@ export const AUTH_ENDPOINTS = {
   profile: '/api/profile',
   profilePhoto: '/api/profile/photo',
   session: '/api/session',
-  localLaunch: '/api/auth/local-launch',
+  localLaunch: LOCAL_LAUNCH_PATH,
 } as const;
 
 const IPV4_LITERAL = /^\d{1,3}(?:\.\d{1,3}){3}$/;

@@ -1,9 +1,11 @@
 import { expect, test } from 'bun:test';
 
+import { TicketStatusSchema } from '../chats/ticket';
 import type { Ticket } from '../chats/ticket';
 import { generalTicket } from '../home/dashboard.fixture';
 import { SplitSchema } from './orchestration';
 import cases from './run-detail.fixtures.json';
+import foldCases from './run-fold.fixtures.json';
 import {
   orchestratorReason,
   runDetail,
@@ -95,4 +97,15 @@ test("a run's own row shows how it ended as a run, not just that its chat went q
   ] as const) {
     expect(runRowStatus({ ...run, runOf: { ...run.runOf!, state } }).label).toBe(label);
   }
+});
+
+test.each(foldCases.marks)('a run marked $name', ({ status, kind, state, question, mark }) => {
+  const run = {
+    ...generalTicket,
+    ...(question ? { question } : {}),
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- JSON widens the fixture's words
+    ...({ status, kind, runOf: { key: 'loader', summary: 'Loader', state } } as Partial<Ticket>),
+  };
+
+  expect(runRowStatus(run).status).toBe(TicketStatusSchema.parse(mark));
 });

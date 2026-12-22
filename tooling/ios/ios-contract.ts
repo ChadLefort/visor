@@ -270,10 +270,10 @@ import {
   FRAME_WEATHER_GLYPH_PARTS,
   FRAME_WEATHER_GLYPHS,
 } from '@visor/shared/frame/frame-weather-glyphs';
+import { GIT_ACTION_VERBS } from '@visor/shared/git/action-words';
 import { COMMIT_IN_TEXT, COMMIT_RESOLVE_LIMIT } from '@visor/shared/git/commit-ids';
-import { DEFAULT_DIFF_SCOPE, DIFF_SCOPE_LABELS, DIFF_SCOPES } from '@visor/shared/git/diff-scopes';
+import { DEFAULT_SCOPE, DIFF_SCOPE_LABELS, DIFF_SCOPES } from '@visor/shared/git/diff-scopes';
 import {
-  GIT_ACTION_VERBS,
   GIT_LANE_COLORS,
   GIT_PILLS,
   GIT_REFUSALS,
@@ -709,7 +709,7 @@ const git = () => ({
   commitInText: pattern(COMMIT_IN_TEXT),
   commitResolveLimit: COMMIT_RESOLVE_LIMIT,
   diffScopes: {
-    defaultScope: DEFAULT_DIFF_SCOPE,
+    defaultScope: DEFAULT_SCOPE,
     named: DIFF_SCOPES,
     labels: DIFF_SCOPE_LABELS,
   },

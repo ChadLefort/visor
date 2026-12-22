@@ -10,8 +10,8 @@ import { navigationWidthFor, treeWidthOf } from '@visor/shared/appearance/sideba
 import { commentEndLine } from '@visor/shared/code/comments';
 import type { CodeComment } from '@visor/shared/code/comments';
 import { commentLocation, commentRange, REVIEW_RANGE_ERROR } from '@visor/shared/code/review';
-import { fileFingerprint, withViewed } from '@visor/shared/code/viewed-files';
 import type { DiffScope } from '@visor/shared/git/diff-scopes';
+import { fileFingerprint, isTestFile, withViewed } from '@visor/shared/git/viewed-files';
 import { fnv1a } from '@visor/shared/hashing/fnv1a';
 import { useCommands } from '@visor/ui/commands/registry';
 import { SegmentToggle } from '@visor/ui/controls/controls';
@@ -62,7 +62,6 @@ import { ChangedFileTree } from './ChangedFileTree';
 import { FileTreeDrawer } from './FileTreeDrawer';
 import { excerptFor } from './review';
 import { ToolbarEnd } from './toolbar-end';
-import { isTestFile } from './viewed-files';
 
 import reviewSelectionCss from '@visor/editor/code-view/assets/review-selection.css?inline';
 import '@visor/editor/code-view/assets/diff.css';

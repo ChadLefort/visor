@@ -8,7 +8,7 @@ export type NamedDiffScope = (typeof DIFF_SCOPES)[number];
 
 export type DiffScope = NamedDiffScope | `commit:${string}`;
 
-export const DEFAULT_DIFF_SCOPE: DiffScope = 'working';
+export const DEFAULT_SCOPE: DiffScope = 'working';
 
 export const DIFF_SCOPE_LABELS: Record<NamedDiffScope, { full: string; short: string }> = {
   working: { full: 'Working tree', short: 'Working' },
@@ -16,7 +16,7 @@ export const DIFF_SCOPE_LABELS: Record<NamedDiffScope, { full: string; short: st
   base: { full: 'Against its base branch', short: 'Base' },
 };
 
-export const diffScopeLabels = (scope: DiffScope) => {
+export const scopeLabels = (scope: DiffScope) => {
   if (isNamedScope(scope)) return DIFF_SCOPE_LABELS[scope];
 
   const short = shortCommit(scopeCommit(scope) ?? '');
@@ -55,19 +55,3 @@ export const isDiffScope = (value: string): value is DiffScope => DIFF_SCOPE.tes
 
 export const scopeOptions = (scope: DiffScope): DiffScope[] =>
   isNamedScope(scope) ? [...DIFF_SCOPES] : [...DIFF_SCOPES, scope];
-
-export const DEFAULT_SCOPE: DiffScope = 'working';
-
-const SCOPE_LABELS: Record<NamedDiffScope, { full: string; short: string }> = {
-  working: { full: 'Working tree', short: 'Working' },
-  branch: { full: 'Against main', short: 'Main' },
-  base: { full: 'Against its base branch', short: 'Base' },
-};
-
-export const scopeLabels = (scope: DiffScope) => {
-  if (isNamedScope(scope)) return SCOPE_LABELS[scope];
-
-  const short = shortCommit(scopeCommit(scope) ?? '');
-
-  return { full: `Against ${short}`, short };
-};
