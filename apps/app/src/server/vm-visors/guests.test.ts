@@ -12,7 +12,7 @@ it('stops making a VM when Visor quits', async () => {
     },
     ports: () => Promise.reject(new Error('unused')),
     capabilities: async () => ({ status: 'missing' }),
-    claudeModels: async () => [],
+    owner: { atConnect: async () => {} },
     follow: async () => {},
     needed: async () => false,
     pause: async () => {},

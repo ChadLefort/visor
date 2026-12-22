@@ -1,18 +1,25 @@
 import { afterEach, beforeEach, expect, it } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { Hono } from 'hono';
 
 import type { ApiEnv } from '~/lib/http/middleware.server';
+import { keepGivenSubagents, subagentsToGive } from '~/server/instructions/given-subagents';
 import { createInstructions } from '~/server/instructions/instructions';
 import { createInstructionsRoutes } from '~/server/instructions/route';
+import { createSubagentFiles } from '~/server/instructions/subagent-files';
 import { claudeModel } from '~/server/models/claude-model.fixture';
+import { createSettingsRoutes } from '~/server/settings/route';
+import { createSettingsFeature } from '~/server/settings/runtime';
+import { defaultSettings } from '~/server/settings/settings';
+import { createMemorySettings } from '~/server/settings/settings.fixture';
 
 import type { GuestRequest } from './guest';
-import { giveInstructions, giveModels } from './guest-profile';
-import { createGuestRoutes } from './guest-route';
+import { giveChanged, giveInstructions, giveModels, giveSettings } from './guest-profile';
+import { createGuestRoutes, GUEST_SUBAGENTS_PATH } from './guest-route';
+import type { ForHost } from './guest-route';
 
 let owners: string;
 let inVm: string;
@@ -55,10 +62,8 @@ it('keeps the VM’s AGENTS.md the same as the owner’s, and writes it only whe
   expect(await held.text()).toBe('');
 });
 
-it('gives the VM this computer’s Claude models, and nothing when there are none', async () => {
-  const given: unknown[] = [];
-
-  const routes = new Hono<ApiEnv>().route(
+const guestRoutes = (host: Partial<ForHost>) =>
+  new Hono<ApiEnv>().route(
     '/api',
     createGuestRoutes({
       startChat: () => Promise.reject(new Error('No chat starts here.')),
@@ -66,9 +71,16 @@ it('gives the VM this computer’s Claude models, and nothing when there are non
         start: () => Promise.reject(new Error('No cron runs here.')),
         send: () => Promise.reject(new Error('No cron runs here.')),
       },
-      keepModels: async ({ models }) => void given.push(models),
+      keepModels: async () => undefined,
+      keepSubagents: async () => undefined,
+      memory: { keep: async () => undefined, watch: () => () => undefined },
+      ...host,
     }),
   );
+
+it('gives the VM this computer’s Claude models, and nothing when there are none', async () => {
+  const given: unknown[] = [];
+  const routes = guestRoutes({ keepModels: async ({ models }) => void given.push(models) });
 
   const request = async (path: string, init?: GuestRequest) => routes.request(path, init);
   const models = [claudeModel('claude-opus-5-6')];
@@ -76,4 +88,115 @@ it('gives the VM this computer’s Claude models, and nothing when there are non
   await giveModels(request, async () => []);
   await giveModels(request, async () => models);
   expect(given).toEqual([models]);
+});
+
+const subagent = (description: string) => `---\ndescription: ${description}\n---\nHelp.`;
+
+it('gives the VM the owner’s own subagents as they load here, and takes away ones that are gone', async () => {
+  const pi = join(owners, 'pi');
+  const visor = join(owners, 'visor');
+  const agents = join(inVm, 'agents');
+  let puts = 0;
+
+  const files = createSubagentFiles({
+    settings: async () => ({ agentsRoot: pi }),
+    profileAgents: visor,
+    projects: async () => [],
+  });
+
+  const routes = guestRoutes({
+    keepSubagents: (given) => {
+      puts++;
+
+      return keepGivenSubagents(agents, given);
+    },
+  });
+
+  const request = async (path: string, init?: GuestRequest) => routes.request(path, init);
+
+  const give = async () => giveChanged(request, GUEST_SUBAGENTS_PATH, await subagentsToGive(files));
+
+  await Bun.write(join(pi, 'Scout.md'), subagent('Pi scout'));
+  await Bun.write(join(pi, 'Coder.md'), subagent('Coder'));
+  await Bun.write(join(pi, 'Broken.md'), 'No front matter.');
+  await Bun.write(join(visor, 'Scout.md'), subagent('Visor scout'));
+  await give();
+  await give();
+
+  expect(puts).toBe(1);
+  expect((await readdir(agents)).toSorted()).toEqual(['Coder.md', 'Scout.md']);
+  expect(await Bun.file(join(agents, 'Scout.md')).text()).toContain('Visor scout');
+
+  await rm(join(pi, 'Coder.md'));
+  await give();
+  expect(await readdir(agents)).toEqual(['Scout.md']);
+});
+
+it('gives the VM the settings that shape an agent, clears cleared ones, and leaves the rest', async () => {
+  const theirs = createMemorySettings({ ...defaultSettings(), skillsRoot: '/vm/skills' });
+
+  const actions = createSettingsFeature(
+    {
+      settings: theirs,
+      tools: { applySettings: () => {} },
+      promptCache: { apply: () => {} },
+      earlySummaries: { apply: () => {} },
+      readSettings: async () => (await theirs.read()).settings,
+      sharing: false,
+    },
+    () => {},
+    async (next) => next,
+  );
+
+  const auth = { metadata: async () => ({}) } as unknown as Parameters<
+    typeof createSettingsRoutes
+  >[0]['auth'];
+
+  const routes = new Hono<ApiEnv>().route('/api', createSettingsRoutes({ actions, auth }));
+  const saved: string[] = [];
+
+  const request = async (path: string, init?: GuestRequest) => {
+    if (init?.method) saved.push(init.method);
+
+    return routes.request(path, init);
+  };
+
+  const owned = {
+    ...defaultSettings(),
+    skillsRoot: '/owner/skills',
+    provider: 'openai',
+    model: 'gpt-6-sol',
+    instanceName: 'Study',
+  };
+
+  const shaping = {
+    disabledTools: ['web_search'],
+    disabledSkills: ['tidy'],
+    disabledMcpServers: ['linear'],
+    summarizeEarly: true,
+    promptCache: '5m' as const,
+    webFetchProvider: 'direct' as const,
+    projectMemoryBudget: 9000,
+  };
+
+  const managedPortRange = { min: 4000, max: 4039 };
+
+  await giveSettings(request, { ...owned, ...shaping }, managedPortRange);
+  await giveSettings(request, { ...owned, ...shaping });
+  expect(saved).toEqual(['PUT']);
+
+  expect((await theirs.read()).settings).toEqual({
+    ...defaultSettings(),
+    ...shaping,
+    skillsRoot: '/vm/skills',
+    managedPortRange,
+  });
+
+  await giveSettings(request, owned);
+
+  expect((await theirs.read()).settings).toEqual({
+    ...defaultSettings(),
+    skillsRoot: '/vm/skills',
+    managedPortRange,
+  });
 });

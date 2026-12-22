@@ -20,6 +20,17 @@ Project memory directories append an 8-character path hash to avoid collisions. 
 
 Every enabled memory loads into the prompt with a character budget: 5,000 characters for About you, Bot notes and project memory, and 8,000 for the persona by default. **Settings › Memory › Memory budget** changes each one, from 1,000 to 20,000 characters, and the longest single entry, from 500 to 8,000 characters (1,000 by default). A project can have its own memory budget in its project settings; otherwise it uses the project memory budget. Lowering a budget never deletes text; a file over its budget can shrink but not grow until it fits. When full, Visor merges or drops entries before adding new ones. Static rules belong in [your instructions](/docs/settings/settings/#global-instructions) or `AGENTS.md` rather than memory.
 
+## In a VM
+
+A chat or cron [in a VM](/docs/using/vms/) reads and saves the same memory as it would on your computer:
+
+- **With a project**, it has the project's own memory and All projects. That includes a worktree with its own VM.
+- **A cron without a project** has About you, Bot notes and the persona. It can't change the persona, as in any other chat.
+
+The files on your computer are the real ones. Visor gives a VM only the memories its chats may read, with the same budgets and switches, and passes on changes while it's connected. If you edit a file yourself, the VM gets that when its next chat starts or Visor connects to it again.
+
+What a chat in a VM saves comes back as that one entry, so entries saved in both places at once are all kept. If Visor is closed on your computer, the change waits in the VM until Visor connects to it again. Deleting the VM before that loses it. Visor drops an entry that no longer fits the budget here, and one for a memory you switched off in the meantime.
+
 ## Switch memory off
 
 **Settings, Memory** has a master switch and per-memory switches. Disabled memories are skipped by prompts, saves, and reviews while their files remain on disk. Switching memory off does not disable the bot's persona.

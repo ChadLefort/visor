@@ -2,7 +2,7 @@ import { join } from 'node:path';
 
 import { CodemodeSandbox } from '@earendil-works/pi-codemode';
 import { createRegistry, defineExtension } from '@earendil-works/pi-durable';
-import type { ConversationId, Extension, ToolRegistration } from '@earendil-works/pi-durable';
+import type { Extension, ToolRegistration } from '@earendil-works/pi-durable';
 import { createCodemodeExtension } from '@earendil-works/pi-durable/codemode';
 import { projectInstructionsLimit } from '@visor/shared/agents/project-instructions';
 import type { SettingsValues } from '@visor/shared/settings/settings';
@@ -34,7 +34,6 @@ import { createClaudeArtifactExtension } from '~/server/claude-artifacts/tool';
 import { createCodeFinders } from '~/server/code/search/finders';
 import { createCodeTools } from '~/server/code/tools';
 import type { ShellTask } from '~/server/conversation-shell/task';
-import type { ChatSearch } from '~/server/conversations/search';
 import type { Councils } from '~/server/council/runtime';
 import type { CronActions } from '~/server/crons/actions';
 import type { CronTask } from '~/server/crons/task';
@@ -68,7 +67,7 @@ import { mcpCallTask } from '~/server/mcp/gate';
 import { createMcpServers, readMcpConfig } from '~/server/mcp/servers';
 import type { McpServers } from '~/server/mcp/servers';
 import { createMemoryExtension } from '~/server/memory/extension';
-import type { MemoryStore } from '~/server/memory/files';
+import type { MemoryExtensionOptions } from '~/server/memory/extension';
 import type { MemoryReviewTask } from '~/server/memory/review/task';
 import type { FastMode } from '~/server/models/fast-mode';
 import { createAvailabilityWatch } from '~/server/models/model-availability';
@@ -148,7 +147,7 @@ type ExtensionDependencies = {
   heartbeatTask: HeartbeatTask;
   chatPruner: ChatPruner;
   discordReplyTask: DiscordReplyTask;
-  memory: { files: MemoryStore; search: ChatSearch; root: () => ConversationId };
+  agentMemory: MemoryExtensionOptions;
   memoryReviewTask: MemoryReviewTask;
   instructions: Instructions;
   home: { client: HomeAssistantClient };
@@ -221,7 +220,6 @@ const createOwnerExtensions = (dependencies: ExtensionDependencies): Extension[]
   createCronToolsExtension(dependencies.crons),
   createPlanningExtension(dependencies.planning),
   createOwnerPlanningExtension(dependencies.ownerPlanning),
-  createMemoryExtension(dependencies.memory),
   createHomeAssistantExtension(dependencies.home),
   createGoogleExtension({
     gws: dependencies.gws,
@@ -283,6 +281,7 @@ const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffT
     createRunStatsExtension(dependencies.runStats, (tool) => toolName(tool)),
     createWorkflowExtension(dependencies, handOff),
     defineExtension({ name: 'durable.crons', tasks: [dependencies.cronTask] }),
+    createMemoryExtension(dependencies.agentMemory),
     ...(vm
       ? [createVmExtension({ ...vm, ports: async () => (await readSettings()).managedPortRange })]
       : createOwnerExtensions(dependencies)),

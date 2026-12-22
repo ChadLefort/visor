@@ -15,8 +15,7 @@ import { captureGit } from '~/server/processes/git';
 import { actOnVm, createVm, listVms, openVmPorts } from '~/server/vms/vm-cli';
 import { managedCli } from '~/server/workspaces/managed-cli';
 
-import { giveInstructions, giveModels, givePorts } from './guest-profile';
-import type { ClaudeModels } from './guest-profile';
+import type { OwnerProfile } from './owner-profile';
 import type { VmPackages } from './package';
 import { forgetGonePasswords, hasPassword, passwordOf } from './passwords';
 import { cronsVmPath } from './paths';
@@ -305,7 +304,7 @@ export type OpenOptions = {
   starts: boolean;
   ports: VmPorts;
   capabilities: CliCapabilitiesReader;
-  claudeModels: ClaudeModels;
+  owner: Pick<OwnerProfile, 'atConnect'>;
   signal: AbortSignal;
 };
 
@@ -336,7 +335,7 @@ const signIn = async (vm: Vm, base: string, password: string) => {
 };
 
 export const openGuest = async (folder: string, options: OpenOptions) => {
-  const { profile, visor, onStep, makes, starts, ports, claudeModels, signal } = options;
+  const { profile, visor, onStep, makes, starts, ports, owner, signal } = options;
   const run = runUntil(signal);
   const made = (await listVms(signal)).find((item) => item.folder === folder);
 
@@ -385,9 +384,7 @@ export const openGuest = async (folder: string, options: OpenOptions) => {
     const range = await ports(vm.name);
 
     await Promise.all([reservePorts(run, vm, range), openVmPorts(folder, range, signal)]);
-    await givePorts(request, range);
-    await giveInstructions(request, profile);
-    await giveModels(request, claudeModels);
+    await owner.atConnect(folder, request, range);
 
     return { request, exited: tunnel.exited, close: tunnel.close };
   } catch (error) {

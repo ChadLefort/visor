@@ -13,7 +13,7 @@ Three things can use a VM, and they use it differently:
 - **A ticket's or todo's worktree** has its commands, packages and dev servers in a VM. The agent stays on your computer and edits the worktree's files there. See [run a ticket's worktree in a VM](#run-a-tickets-worktree-in-a-vm).
 - **A cron**'s runs are chats in a VM, the agent included. That suits a cron that reads untrusted text, such as mail, web pages or issue comments. See [run a cron in a VM](#run-a-cron-in-a-vm).
 
-A chat without a project always runs on your computer. Such a chat is mostly for your todos, calendar, memory and home, which an agent in a VM can't reach.
+A chat without a project always runs on your computer. Such a chat is mostly for your todos, calendar and home, which an agent in a VM can't reach.
 
 ## Set up devvm
 
@@ -79,7 +79,9 @@ In a VM's chat you can:
 
 Files in a VM don't open in an editor or Finder on your computer, because they aren't there.
 
-The agent knows it's in a VM. It follows your [own instructions](/docs/settings/settings/#instructions-and-subagents) and the project's, but it can't use the tools that reach the rest of your Visor. Those are memory, todos, the calendar, crons, scripts, your home, Google and your connected Chrome tab.
+The agent knows it's in a VM. It follows your [own instructions](/docs/settings/settings/#instructions-and-subagents) and the project's, and it can use your subagents as well as the project's. It also follows your workflows, the tools, skills and MCP servers you switched off, and your other settings for how agents work, and a change to those reaches a running VM at once.
+
+It reads and saves the same [memory](/docs/using/memory/#in-a-vm) as the project's chats on your computer. It can't use the tools that reach the rest of your Visor. Those are todos, the calendar, crons, scripts, chat search, your home, Google and your connected Chrome tab.
 
 ### Run a project in a VM
 
@@ -125,7 +127,7 @@ Each VM runs its own Visor, which yours talks to over SSH. The app downloads it 
 Each run is a chat in the VM, like one you start there yourself:
 
 - **A cron with a project** runs in the VM that the project's chats use, on the VM's copy of the code. Visor makes the VM with the first run if there isn't one.
-- **Crons without a project** share one VM. Its folder is `vms/crons` in Visor's profile directory, and nothing else on your computer is in the VM.
+- **Crons without a project** share one VM. Its folder is `vms/crons` in Visor's profile directory, and no other files on your computer are in the VM. Their chats get the persona and the [memory](/docs/using/memory/#in-a-vm) that chats without a project have.
 
 The schedule and the cron's script stay on your computer. The script runs there with its own logins, and only its output goes to the chat, so use one to collect what the VM can't reach.
 
@@ -205,6 +207,7 @@ devvm remembers the choice when the VM restarts. With the locks off, an agent in
 
 ## What a VM doesn't protect
 
+- A chat in a VM can change the memory it was given, and later chats on your computer read what it saved. If a cron reads untrusted text, look at its entries in **Settings, Memory** now and then, or switch those memories off.
 - A VM that shares a folder can read and write all of it. One for `~/development` can change every repository there, Git hooks included. A chat's VM with its own copy can't.
 - A VM reaches whatever its network tier allows, so an agent in it can send what it reads to those hosts.
 - A VM has only the logins you give devvm, such as a coding agent's login or a [secret](https://devvm.dev/docs/cli/devvm_secret/) like a GitHub token. Without a secret, `git push`, `gh`, `npm publish` and `ssh` from inside fail as if you never signed in.

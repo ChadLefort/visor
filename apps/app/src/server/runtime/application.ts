@@ -104,6 +104,7 @@ import { openImmich } from '~/server/immich/service';
 import { checkInstances } from '~/server/instances/check';
 import { createInstanceStatus } from '~/server/instances/status';
 import { createCouncilFiles } from '~/server/instructions/council-files';
+import { keepGivenSubagents, subagentsToGive } from '~/server/instructions/given-subagents';
 import { createInstructions } from '~/server/instructions/instructions';
 import { createSubagentFiles } from '~/server/instructions/subagent-files';
 import { createIntegrations, createPanels } from '~/server/integrations/runtime';
@@ -135,6 +136,8 @@ import { createMcpTokens } from '~/server/mcp/tokens';
 import { visorTools } from '~/server/mcp/tools';
 import { createMemoryActions } from '~/server/memory/actions';
 import { createMemoryFiles } from '~/server/memory/files';
+import { createGivenMemory } from '~/server/memory/given';
+import { createMemoryGiving } from '~/server/memory/giving';
 import { createMemoryReview } from '~/server/memory/review/runtime';
 import { createMemoryReviewService } from '~/server/memory/review/service';
 import { createApplicationModelState, harnessModels } from '~/server/models/application-models';
@@ -423,21 +426,29 @@ const createMemory = (
 ) => {
   const projects = readNamedProjects(late);
 
-  const memory = {
-    files: createMemoryFiles(profilePaths(options.config.database).memory, async () =>
-      memoryLimits(await readSettings(), await projects()),
-    ),
-    search: createChatSearch(late.harness, late.root),
+  const memoryFiles = createMemoryFiles(profilePaths(options.config.database).memory, async () =>
+    memoryLimits(await readSettings(), await projects()),
+  );
+
+  const givenMemory = vmFolder()
+    ? createGivenMemory({ ...late, settings: readSettings })
+    : undefined;
+
+  const agentMemory = {
+    ...(givenMemory?.agent ?? {
+      files: memoryFiles,
+      search: createChatSearch(late.harness, late.root),
+    }),
     root: () => late.root().id,
   };
 
   const memoryReviewTask = createMemoryReview(
-    { late, files: memory.files, projects, agent },
+    { late, files: memoryFiles, projects, agent },
     readTurn,
     gate,
   );
 
-  return { memory, memoryReviewTask };
+  return { memoryFiles, agentMemory, givenMemory, memoryReviewTask };
 };
 
 type BackgroundMonitorInputs = {
@@ -463,7 +474,7 @@ const createBackgroundMonitors = (
     confinement: dependencies.confinement,
   });
 
-  const { memory, memoryReviewTask } = createMemory(dependencies, agent, readChatTurn, gate);
+  const memory = createMemory(dependencies, agent, readChatTurn, gate);
   const instructions = createInstructions(profilePaths(options.config.database).root);
 
   const heartbeatTask = createHeartbeat(
@@ -491,8 +502,7 @@ const createBackgroundMonitors = (
 
   return {
     discordReplyTask,
-    memory,
-    memoryReviewTask,
+    ...memory,
     instructions,
     heartbeatTask,
     chatPruner,
@@ -1221,10 +1231,18 @@ const vmFor = async (
   return vm === undefined ? runsIn.usual(place) : vm;
 };
 
-const keepModelsOf =
-  ({ modelState }: Pick<ApplicationCore, 'modelState'>): ForHost['keepModels'] =>
-  async (given) => {
-    if (await keepGivenModels(given)) await modelState.reload();
+const forHostOf = (
+  { config, cronRunChats, givenMemory, modelState }: ApplicationCore,
+  startChat: ForHost['startChat'],
+): ForHost | undefined =>
+  givenMemory && {
+    startChat,
+    runs: cronRunChats,
+    keepModels: async (given) => {
+      if (await keepGivenModels(given)) await modelState.reload();
+    },
+    keepSubagents: (given) => keepGivenSubagents(profilePaths(config.database).agents, given),
+    memory: givenMemory,
   };
 
 const directoriesInUse = async ({ harness, root }: ApplicationCore) =>
@@ -1246,10 +1264,15 @@ const vmVisorsOf = ({ core, projects, usage, changed }: VmVisorsOptions) =>
     usage: usage.read,
     ownKeys: () => readBoardKeys(core.harness, core.root),
     capabilities: core.integrations.cliCapabilities,
-    claudeModels: async () => {
-      await core.modelState.whenLoaded();
+    owner: {
+      claudeModels: async () => {
+        await core.modelState.whenLoaded();
 
-      return core.modelState.models.getModels(VM_PROVIDER);
+        return core.modelState.models.getModels(VM_PROVIDER);
+      },
+      settings: core.settings,
+      subagents: () => subagentsToGive(subagentFilesOf(core, projects)),
+      memory: createMemoryGiving({ ...core.late, files: core.memoryFiles }),
     },
     uploads: core.uploads,
     linkPlanning: async (source, key, owner) => {
@@ -1410,11 +1433,14 @@ const closeApplication = async (
   await harness.close(context);
 };
 
-const subagentFilesOf = (core: ApplicationCore, parts: ApplicationParts) =>
+const subagentFilesOf = (
+  core: ApplicationCore,
+  { readProjects }: Pick<ReturnType<typeof projectsOf>, 'readProjects'>,
+) =>
   createSubagentFiles({
     settings: core.readSettings,
     profileAgents: profilePaths(core.config.database).agents,
-    projects: async () => (await parts.projects.readProjects()).map(({ path }) => path),
+    projects: async () => (await readProjects()).map(({ path }) => path),
   });
 
 const councilFilesOf = (core: ApplicationCore, parts: ApplicationParts) =>
@@ -1438,7 +1464,7 @@ const archivedOf = (core: ApplicationCore, parts: ApplicationParts) => (query: A
 const memoryOf = (core: ApplicationCore, parts: ApplicationParts) =>
   createMemoryActions({
     ...core.late,
-    files: core.memory.files,
+    files: core.memoryFiles,
     projects: parts.projects.readProjects,
     review: core.memoryReview,
   });
@@ -1533,7 +1559,7 @@ const createApplicationReads = (
     speech: createSpeechActions(core.speech),
     memory: memoryOf(core, parts),
     instructions: core.instructions,
-    subagentFiles: subagentFilesOf(core, parts),
+    subagentFiles: subagentFilesOf(core, parts.projects),
     councilFiles: councilFilesOf(core, parts),
     panels: createPanels(core.integrations, parts.projects.readProjects, settings),
     deploy: core.integrations.deploy,
@@ -1734,9 +1760,7 @@ const createApplicationActions = (
 
         return parts.vmVisors.start({ ...input, agent, vm }, { owner, origin });
       },
-      ...(vmFolder()
-        ? { forHost: { startChat, runs: core.cronRunChats, keepModels: keepModelsOf(core) } }
-        : {}),
+      forHost: forHostOf(core, startChat),
     },
     vmVisors: parts.vmVisors,
     crons: core.crons,

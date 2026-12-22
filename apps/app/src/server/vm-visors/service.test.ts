@@ -17,10 +17,19 @@ import * as z from 'zod/mini';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { gitAt, makeRepo, removeRepos, writeIn } from '~/server/git/repo.fixture';
 import { claudeModel } from '~/server/models/claude-model.fixture';
+import { defaultSettings } from '~/server/settings/settings';
+import { createMemorySettings } from '~/server/settings/settings.fixture';
 import { createUploads } from '~/server/uploads/uploads';
 
 import type { Guest, GuestRequest } from './guest';
-import { GUEST_CHATS_PATH, GUEST_MODELS_PATH, GUEST_RUNS_PATH } from './guest-route';
+import {
+  GUEST_CHATS_PATH,
+  GUEST_MEMORY_EVENT,
+  GUEST_MEMORY_PATH,
+  GUEST_MODELS_PATH,
+  GUEST_RUNS_PATH,
+  GUEST_SUBAGENTS_PATH,
+} from './guest-route';
 import { vmChatsInBody, vmCode } from './middleware';
 import { cronsVmPath, vmPasswordPath } from './paths';
 import { createVmVisors } from './service';
@@ -54,6 +63,8 @@ afterEach(async () => {
   await removeRepos();
 });
 
+const GIVEN_PATHS = new Set([GUEST_MODELS_PATH, GUEST_MEMORY_PATH, GUEST_SUBAGENTS_PATH]);
+
 const CLAUDE_MODELS = [claudeModel('claude-opus-5-6')];
 
 type Answer = (path: string, body: { key: string }) => Response | undefined | Promise<Response>;
@@ -72,6 +83,9 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
   const pauses: { ms: number; end: () => void }[] = [];
   const watchers = new Set<() => void>();
   const uploads = createUploads(join(profile, 'uploads'));
+  const settings = createMemorySettings(defaultSettings());
+  const remembered = new Map<string, string>();
+  const remembering = new Set<() => void>();
 
   const vm = {
     running: true,
@@ -100,7 +114,11 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
 
       if (path === '/api/events') return new Response(events.readable);
 
-      if (path === GUEST_MODELS_PATH) return Response.json({ ok: true });
+      if (GIVEN_PATHS.has(path)) return Response.json({ ok: true });
+
+      if (path === '/api/settings') {
+        return Response.json({ ...(await settings.read()), sharing: false });
+      }
 
       if (path.startsWith('/api/conversations/exist')) {
         const gone = await answer(path, body);
@@ -118,10 +136,31 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
     createVmVisors({
       profile,
       changed: () => {},
-      projects: async () => [],
+      projects: async () => [{ path: PROJECT }],
       planningText: async ({ id }) => `About ${id}`,
       ownKeys: async () => own,
-      claudeModels: async () => CLAUDE_MODELS,
+      owner: {
+        claudeModels: async () => CLAUDE_MODELS,
+        settings,
+        subagents: async () => ({ files: [] }),
+        memory: {
+          read: async (places) =>
+            places.map((place) => ({
+              ...place,
+              on: true,
+              text: remembered.get(place.id) ?? '',
+              outdated: [],
+            })),
+          save: async ({ id, text = '' }) => {
+            remembered.set(id, text);
+          },
+          watch: (changed) => {
+            remembering.add(changed);
+
+            return () => remembering.delete(changed);
+          },
+        },
+      },
       capabilities: async () => ({ status: 'missing' }),
       uploads,
       linkPlanning: async (source, key) => {
@@ -219,12 +258,16 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
     return (latest = open());
   };
 
-  const lists = (chats: unknown[]) =>
-    writer.write(
-      Buffer.from(
-        `event: ${SSE_EVENTS.dashboard}\ndata: ${JSON.stringify({ tickets: [], chats })}\n\n`,
-      ),
-    );
+  const tells = (event: string, data: unknown) =>
+    writer.write(Buffer.from(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
+
+  const lists = (chats: unknown[]) => tells(SSE_EVENTS.dashboard, { tickets: [], chats });
+
+  const remembers = (id: string, text: string) => {
+    remembered.set(id, text);
+
+    for (const changed of remembering) changed();
+  };
 
   const hangUp = () => writer.close();
 
@@ -259,6 +302,10 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
     stop,
     restart,
     lists,
+    tells,
+    remembered,
+    remembers,
+    settings,
     visors,
   };
 };
@@ -370,6 +417,61 @@ it('gives the VM the Claude models of this computer before a chat starts on one'
   });
   expect(paths.indexOf(GUEST_MODELS_PATH)).toBeLessThan(paths.indexOf(GUEST_CHATS_PATH));
   expect(chatSent(sent)).toMatchObject({ agent: { modelId: 'claude-opus-5-6' } });
+});
+
+it('passes memory on both ways while a VM is connected, and never wakes one for it', async () => {
+  const { visors, sent, tells, remembered, remembers, settings, stop, vm } = await setup();
+
+  const memories = () =>
+    z.parse(
+      z.object({ memories: z.array(z.object({ id: z.string(), text: z.string() })) }),
+      sent.findLast(({ path }) => path === GUEST_MEMORY_PATH)?.body,
+    ).memories;
+
+  remembers(PROJECT, 'Tests run with bun.');
+  await begin(visors, start('claude-opus-5-5'));
+
+  const paths = sent.map(({ path }) => path);
+
+  expect(paths.indexOf(GUEST_MEMORY_PATH)).toBeLessThan(paths.indexOf(GUEST_CHATS_PATH));
+  expect(memories()).toMatchObject([
+    { id: 'projects', text: '' },
+    { id: PROJECT, text: 'Tests run with bun.' },
+  ]);
+
+  remembers(PROJECT, 'Tests run with make.');
+  await eventually(() => memories()[1]?.text === 'Tests run with make.');
+
+  await tells(GUEST_MEMORY_EVENT, {
+    waiting: [{ key: 'first', change: { id: PROJECT, text: 'Deploys on Friday.' } }],
+  });
+
+  await eventually(() => memories()[1]?.text === 'Deploys on Friday.');
+  expect(remembered.get(PROJECT)).toBe('Deploys on Friday.');
+  expect(sent.findLast(({ path }) => path === GUEST_MEMORY_PATH)?.body).toMatchObject({
+    applied: ['first'],
+  });
+
+  const { revision, settings: values } = await settings.read();
+  const reads = () => sent.filter(({ path }) => path === '/api/settings').length;
+  const before = reads();
+
+  await settings.update({ revision, settings: { ...values, disabledTools: ['web_search'] } });
+  await eventually(() => reads() > before);
+
+  stop();
+  await eventually(
+    async () => (await listedAs(visors, KEY))?.vmState === 'stopped' || vm.closed > 0,
+  );
+
+  const { opened } = vm;
+  const asked = sent.length;
+
+  remembers(PROJECT, 'Tests run with just.');
+  await new Promise((resolve) => {
+    setImmediate(resolve);
+  });
+  expect({ opened: vm.opened, sent: sent.length }).toEqual({ opened, sent: asked });
 });
 
 it('refuses a model VMs can’t run before it makes one', async () => {

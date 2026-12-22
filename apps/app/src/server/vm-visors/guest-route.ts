@@ -9,6 +9,10 @@ import { jsonBody } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import type { ChatStarter } from '~/server/chats/actions';
 import type { CronRunChats } from '~/server/crons/run-chats';
+import { GivenSubagentsSchema } from '~/server/instructions/given-subagents';
+import type { GivenSubagents } from '~/server/instructions/given-subagents';
+import { GivenMemoriesSchema } from '~/server/memory/given';
+import type { GivenMemoryStore } from '~/server/memory/given';
 import { GivenModelsSchema } from '~/server/models/given-models';
 
 export const GUEST_CHATS_PATH = '/api/vm/chats';
@@ -16,6 +20,14 @@ export const GUEST_CHATS_PATH = '/api/vm/chats';
 export const GUEST_MODELS_PATH = '/api/vm/models';
 
 export const GUEST_RUNS_PATH = '/api/vm/runs';
+
+export const GUEST_MEMORY_PATH = '/api/vm/memory';
+
+export const GUEST_SUBAGENTS_PATH = '/api/vm/subagents';
+
+export const GUEST_MEMORY_EVENT = 'vm-memory';
+
+const GIVEN_BYTES = 16 * 1024 * 1024;
 
 const KeySchema = z.string().check(z.refine(isTaskKey));
 
@@ -41,12 +53,30 @@ export type ForHost = {
   startChat: ChatStarter;
   runs: CronRunChats;
   keepModels: (given: z.infer<typeof GivenModelsSchema>) => Promise<void>;
+  keepSubagents: (given: GivenSubagents) => Promise<void>;
+  memory: Pick<GivenMemoryStore, 'keep' | 'watch'>;
 };
 
-export const createGuestRoutes = ({ startChat, runs, keepModels }: ForHost) =>
+export const createGuestRoutes = ({
+  startChat,
+  runs,
+  keepModels,
+  keepSubagents,
+  memory,
+}: ForHost) =>
   new Hono<ApiEnv>()
     .put('/vm/models', jsonBody(GivenModelsSchema), async (c) => {
       await keepModels(c.req.valid('json'));
+
+      return c.json({ ok: true });
+    })
+    .put('/vm/subagents', jsonBody(GivenSubagentsSchema, { limit: GIVEN_BYTES }), async (c) => {
+      await keepSubagents(c.req.valid('json'));
+
+      return c.json({ ok: true });
+    })
+    .put('/vm/memory', jsonBody(GivenMemoriesSchema, { limit: GIVEN_BYTES }), async (c) => {
+      await memory.keep(c.req.valid('json'));
 
       return c.json({ ok: true });
     })

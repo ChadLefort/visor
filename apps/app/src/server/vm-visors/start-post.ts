@@ -14,11 +14,10 @@ import { answerOf } from './answers';
 import type { VmChatList } from './chat-list';
 import type { VmFiles } from './files';
 import type { Guest } from './guest';
-import { giveModels } from './guest-profile';
-import type { ClaudeModels } from './guest-profile';
 import { GUEST_CHATS_PATH, GuestChatSchema } from './guest-route';
 import type { Guests } from './guests';
 import type { MadeWorktrees } from './made-worktrees';
+import type { OwnerProfile } from './owner-profile';
 import type { Start } from './saved-starts';
 
 const logger = getLogger(['visor', 'vm-visors']);
@@ -33,18 +32,10 @@ export const post = async (guest: Guest, path: string, body: unknown) => {
   return answerOf(response);
 };
 
-type BeginOptions = Pick<PosterOptions, 'files' | 'claudeModels'>;
-
-const begin = async (
-  guest: Guest,
-  asked: z.infer<typeof GuestChatSchema>,
-  { files, claudeModels }: BeginOptions,
-) => {
+const begin = async (guest: Guest, asked: z.infer<typeof GuestChatSchema>, files: VmFiles) => {
   const { key, chat, run } = asked;
 
   if (chat.folder) await post(guest, '/api/projects', { paths: [chat.folder] });
-
-  await giveModels(guest.request, claudeModels);
 
   const { content, sent } = await files.there(guest, key, run?.description ?? chat.content);
 
@@ -92,7 +83,7 @@ type PosterOptions = {
   made: MadeWorktrees;
   files: VmFiles;
   linkPlanning: LinkPlanning;
-  claudeModels: ClaudeModels;
+  ownerProfile: Pick<OwnerProfile, 'beforeChat'>;
 };
 
 export const createPoster = ({
@@ -101,7 +92,7 @@ export const createPoster = ({
   made,
   files,
   linkPlanning,
-  claudeModels,
+  ownerProfile,
 }: PosterOptions) => {
   const posting = new Map<string, Posting>();
 
@@ -117,10 +108,12 @@ export const createPoster = ({
     await made.use(vm);
     list.expect(key, origin);
 
+    await ownerProfile.beforeChat(vm, guest.request, project);
+
     const ticket = await begin(
       guest,
       { key, asides, fromOwner, origin, run, chat: { ...asked, ...place } },
-      { files, claudeModels },
+      files,
     );
 
     await list.keep(vm, [ticket], project);

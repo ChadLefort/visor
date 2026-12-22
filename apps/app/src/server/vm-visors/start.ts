@@ -10,8 +10,8 @@ import type { StartingChat } from '~/server/chats/actions';
 
 import type { VmChatList } from './chat-list';
 import type { VmFiles } from './files';
-import type { ClaudeModels } from './guest-profile';
 import type { Guests } from './guests';
+import type { OwnerProfile } from './owner-profile';
 import { requireVmModel } from './require-model';
 import { createSavedStarts, startingTicket } from './saved-starts';
 import type { SavedStarts, Start } from './saved-starts';
@@ -136,7 +136,7 @@ type Options = WorktreeOptions & {
   guests: Guests;
   list: VmChatList;
   files: VmFiles;
-  claudeModels: ClaudeModels;
+  ownerProfile: OwnerProfile;
   linkPlanning: LinkPlanning;
   planningText: (source: PlanningSource, owner: OwnerPrincipal) => Promise<string>;
   changed: () => void;

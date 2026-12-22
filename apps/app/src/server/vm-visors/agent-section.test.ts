@@ -26,7 +26,7 @@ afterEach(async () => {
   for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
 });
 
-const OWNERS = [TOOL_NAMES.memory, TOOL_NAMES.connected_tab, TOOL_NAMES.planning_context];
+const OWNERS = [TOOL_NAMES.connected_tab, TOOL_NAMES.planning_context];
 
 const chatIn = async (
   vm: { copy: boolean } | undefined,
@@ -86,7 +86,7 @@ it('offers a chat in a VM none of the tools that reach the owner’s own things'
 
   expect(here.tools).toEqual(expect.arrayContaining(OWNERS));
   expect(inside.tools.filter((name) => OWNERS.some((owners) => owners === name))).toEqual([]);
-  expect(inside.tools).toContain(TOOL_NAMES.bash);
+  expect(inside.tools).toEqual(expect.arrayContaining([TOOL_NAMES.bash, TOOL_NAMES.memory]));
 });
 
 it('tells an agent in a VM whether its files are a copy, and nothing outside one', async () => {

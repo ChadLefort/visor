@@ -29,7 +29,34 @@ What a VM is busy with, or that it's stopped, goes out with the chat list as `vm
 
 The VM's Visor never cleans up old chats, because it doesn't know what the owner pinned, linked or set here.
 
-It also leaves out the tools that reach the owner's own things, such as memory and crons, because its profile has none of them (`createOwnerExtensions` in `runtime/extensions.ts`). `agent-section.ts` tells the agent that it's in a VM, and whether its files are a copy. `guest-profile.ts` gives the VM the owner's AGENTS.md, port range and list of Claude Code's models each time this computer connects, and the models again before each new chat. A VM's own list can miss a model that its Claude Code does run when asked by name. A model from another provider is refused before anything is made (`packages/shared/src/vms/vm-models.ts`).
+It also leaves out the tools that reach the owner's own things, such as crons and the calendar, because its profile has none of them (`createOwnerExtensions` in `runtime/extensions.ts`). `agent-section.ts` tells the agent that it's in a VM, and whether its files are a copy.
+
+## What a VM gets of the owner's
+
+`owner-profile.ts` gives the VM's Visor what a chat here would have, over the tunnel. It never starts a VM for that and never asks on a timer.
+
+| What                                                         | When                                                       |
+| ------------------------------------------------------------ | ---------------------------------------------------------- |
+| AGENTS.md, the port range                                    | At each connect                                            |
+| Claude Code's models, the owner's own subagents              | At each connect and before each new chat                   |
+| The settings in `agentSettings` (`server/settings/scope.ts`) | At each connect and when they change here                  |
+| Memory                                                       | At each connect, before each new chat, and when it changes |
+
+A project's subagents are among its files, so a VM has those already. A setting that's cleared here is cleared there too.
+
+A VM's own list of models can miss a model that its Claude Code does run when asked by name. A model from another provider is refused before anything is made (`packages/shared/src/vms/vm-models.ts`).
+
+### Memory
+
+The files here are the only real copy. The VM's Visor keeps what it was given, and the changes that aren't confirmed yet, in one document (`memory/given.ts`).
+
+- `owner-memory.ts` picks the memories from what this computer knows: `PROJECTS.md` and the memory of each project in the VM's folder, or of the project a worktree belongs to. The VM of crons without a project gets `SOUL.md`, `USER.md` and `MEMORY.md` instead. The VM has no way to ask for one. A project's memory comes with its folders, because a worktree has another path than its project.
+- A file that's edited by hand has no event, so it goes along with the next chat, connect or change.
+- A chat's change goes into a waiting list in the VM. The chats there read what was given with the waiting changes on top.
+- The VM's Visor sends the list as a `vm-memory` event on `/api/events`, which `follow.ts` reads already. It sends the list again whenever a stream opens or the list changes.
+- This computer applies each change to its entry through the queue, limits and verdict cleanup that Settings uses. It writes the change's key to `vm-visors/memory.json`, so one that comes twice is applied once. Then it gives the memories again with those keys, and the VM takes them off its list.
+- If an entry was changed here before a VM's rewrite of it arrives, both texts stay.
+- A change that's refused comes off the list too, with a warning in the log. That happens when the memory is full, switched off or not one the VM was given. When a file can't be written, the change stays in the VM until the next event.
 
 ## A cron in a VM
 
@@ -61,6 +88,7 @@ An agent in a VM can change the Visor there, so nothing it answers is trusted:
 - `chat-list.ts` drops a chat whose key is on this computer's board or belongs to another VM.
 - `shown-here.ts` sets where a chat runs from what this computer knows, and drops directories outside the VM and links to chats elsewhere. Only a chat this computer started as a cron's is shown as one.
 - `forward.ts` lets only JSON, event streams and pictures through, never HTML, cookies or redirects.
+- `owner-memory.ts` checks which memory a change is for, and refuses `SOUL.md` and any memory that VM wasn't given.
 - `files.ts` sends only files that were uploaded here, never another path a message names. The copy here takes the ID of the one in the VM, so a message shows its files without asking the VM. It goes when the chat is removed.
 - `guest.ts` opens only the ports this computer keeps for the VM (`vm-ports.ts`), at each connect. A server on any other port stays in the VM, so it can't take a port that an app here uses.
 - `visor managed publish` gives a VM's dev servers their `.localhost` names here. It takes service names and ports from the VM, refuses ports outside that range, and works out the names itself.

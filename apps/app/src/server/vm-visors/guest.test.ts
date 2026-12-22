@@ -68,7 +68,7 @@ const options = (): OpenOptions => ({
   starts: true,
   ports: async () => ({ min: 3960, max: 3999 }),
   capabilities: async () => ({ status: 'missing' }),
-  claudeModels: async () => [],
+  owner: { atConnect: async () => {} },
   signal: new AbortController().signal,
 });
 

@@ -21,13 +21,16 @@ import { createVmCronRuns } from './cron-runs';
 import { createVmDeletion } from './deletion';
 import { createVmFiles } from './files';
 import type { SentFiles } from './files';
-import { followChats } from './follow';
+import { followVm } from './follow';
 import { openGuest } from './guest';
 import type { OpenOptions } from './guest';
 import { createGuests, pauseFor } from './guests';
 import type { Guests } from './guests';
 import { createMadeWorktrees } from './made-worktrees';
 import type { MadeWorktree } from './made-worktrees';
+import type { MemoryProject } from './owner-memory';
+import { createOwnerProfile } from './owner-profile';
+import type { OwnerProfile, OwnerSources } from './owner-profile';
 import { createVmPackage } from './package';
 import { forgetGonePasswords } from './passwords';
 import { createVmChatRemoval } from './removal';
@@ -49,11 +52,11 @@ type Options = {
   profile: string;
   ownKeys: () => Promise<ReadonlySet<string>>;
   capabilities: OpenOptions['capabilities'];
-  claudeModels: OpenOptions['claudeModels'];
+  owner: OwnerSources;
   uploads: SentFiles;
   linkPlanning: LinkPlanning;
   planningText: (source: PlanningSource, owner: OwnerPrincipal) => Promise<string>;
-  projects: () => Promise<readonly Pick<Project, 'path' | 'vm'>[]>;
+  projects: () => Promise<readonly (MemoryProject & Pick<Project, 'vm'>)[]>;
   changed: () => void;
   usage: ReadUsage;
   addWorktree: (project: string, input: NewChatInput) => Promise<MadeWorktree>;
@@ -138,8 +141,9 @@ const tidy = (profile: string, { vms, forgetGone }: Tidying) =>
 
 type Chats = { list: VmChatList; guests: Guests; starts: VmChatStarts };
 
-type ConnectionOptions = Pick<OpenOptions, 'profile' | 'ports' | 'capabilities' | 'claudeModels'> &
-  Pick<Outside, 'open' | 'pause' | 'watch'> &
+type ConnectionOptions = Pick<OpenOptions, 'profile' | 'ports' | 'capabilities'> & {
+  owner: OwnerProfile;
+} & Pick<Outside, 'open' | 'pause' | 'watch'> &
   Pick<Options, 'changed'> &
   Pick<Chats, 'list'>;
 
@@ -164,7 +168,17 @@ const createConnections = ({ list, open, watch, ...options }: ConnectionOptions)
 
       return open(vm, asked);
     },
-    follow: (vm, guest) => followChats(vm, guest, list),
+    follow: async (vm, guest) => {
+      const left = options.owner.follow(vm, guest.request);
+
+      try {
+        await followVm(vm, guest, list, (data) =>
+          options.owner.heardMemory(vm, guest.request, data),
+        );
+      } finally {
+        left();
+      }
+    },
     needed: async (vm) => (await list.chatsIn(vm)).some((chat) => !isArchived(chat)),
   });
 
@@ -173,6 +187,7 @@ const createConnections = ({ list, open, watch, ...options }: ConnectionOptions)
     connect,
     disconnect: () => {
       watching.close();
+      options.owner.close();
 
       return guests.close();
     },
@@ -231,11 +246,18 @@ const createParts = ({ profile, vms, changed, discardWorktree, ...options }: Opt
     forgotten: files.forget,
   });
 
+  const owner = createOwnerProfile({
+    ...options.owner,
+    profile,
+    list,
+    projects: options.projects,
+  });
+
   const connections = createConnections({
     profile,
     ports: portsOf,
     capabilities: options.capabilities,
-    claudeModels: options.claudeModels,
+    owner,
     list,
     open: options.open,
     pause: options.pause,
@@ -249,7 +271,7 @@ const createParts = ({ profile, vms, changed, discardWorktree, ...options }: Opt
     list,
     made,
     files,
-    claudeModels: options.claudeModels,
+    ownerProfile: owner,
     addWorktree: options.addWorktree,
     linkPlanning: options.linkPlanning,
     planningText: options.planningText,

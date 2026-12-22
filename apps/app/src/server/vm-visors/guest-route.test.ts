@@ -23,7 +23,13 @@ const fixture = () => {
     })
     .route(
       '/api',
-      createGuestRoutes({ startChat, runs: { start, send }, keepModels: async () => undefined }),
+      createGuestRoutes({
+        startChat,
+        runs: { start, send },
+        keepModels: async () => undefined,
+        keepSubagents: async () => undefined,
+        memory: { keep: async () => undefined, watch: () => () => undefined },
+      }),
     );
 
   const post = (path: string, body: unknown) =>

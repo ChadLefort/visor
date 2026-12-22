@@ -9,10 +9,7 @@ import type { Guest, openGuest, OpenOptions } from './guest';
 
 const logger = getLogger(['visor', 'vm-visors']);
 
-type Options = Pick<
-  OpenOptions,
-  'profile' | 'visor' | 'ports' | 'capabilities' | 'claudeModels'
-> & {
+type Options = Pick<OpenOptions, 'profile' | 'visor' | 'ports' | 'capabilities' | 'owner'> & {
   open: typeof openGuest;
   follow: (vm: string, guest: Guest) => Promise<void>;
   needed: (vm: string) => Promise<boolean>;
