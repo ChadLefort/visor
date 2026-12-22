@@ -10,7 +10,7 @@
     static let chatsClicked = 5
     private static let headingInset: CGFloat = 40
 
-    private var column: ClosedRange<CGFloat> {
+    var column: ClosedRange<CGFloat> {
       CGFloat(SidebarPanel.railEdge)...CGFloat(drawers.navigationShown)
     }
 
@@ -116,7 +116,9 @@
       let groups = groups
 
       guard let at = groups.firstIndex(where: { $0.project != nil && !$0.rows.isEmpty }) else {
-        throw BenchFailure("Work lists no project with chats.")
+        throw BenchFailure(
+          "Work lists no project with chats, but \(groups.map { "\($0.title): \($0.rows.count)" }.joined(separator: ", "))."
+        )
       }
 
       let heading = groups[..<at].reduce(0) { $0 + 1 + $1.rows.count }

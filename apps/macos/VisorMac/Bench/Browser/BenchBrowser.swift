@@ -22,10 +22,13 @@
       let reach = BrowserReach(client: client, linkedHosts: app.group.hosts)
       let pages = (0...Self.tabs).map { page.appending(queryItems: [URLQueryItem(name: "tab", value: "\($0)")]) }
 
-      app.show(Place.sites.path)
-      try await frames.until("The browser's page didn't show.") { !self.session.tabs.isEmpty }
+      let first = try await frames.timed(
+        "Chromium didn't start.", within: 60, settle: 0.3,
+        until: { self.session.shown?.browserReady == true }, act: { self.app.show(Place.sites.path) }
+      ).walls[0]
 
-      let first = try await timed("Chromium didn't start.") { self.session.open(pages[0], reach) { _ in false } }
+      _ = try await timed("The first page") { self.session.open(pages[0], reach) { _ in false } }
+
       var opened: [Double] = []
 
       for page in pages.dropFirst() { opened.append(try await timed("A tab") { self.session.add(reach, url: page) }) }
@@ -51,10 +54,16 @@
 
       let divider = try await paneMotion("divider-row").report
 
-      for _ in 0..<Self.cycles {
+      for cycle in 0..<Self.cycles {
         let tab = session.add(reach, url: page)
 
-        try await frames.until("A tab didn't load.", within: 30) { tab.browserReady && !tab.loading }
+        do {
+          try await frames.until("", within: 30) { tab.browserReady && !tab.loading }
+        } catch {
+          throw BenchFailure(
+            "Tab \(cycle + 1) of \(Self.cycles) didn't load: ready \(tab.browserReady), loading \(tab.loading), \(Int(tab.progress * 100))%."
+          )
+        }
         session.close(tab.id)
       }
 
@@ -81,17 +90,15 @@
     }
 
     private func timed(_ what: String, act: @escaping () -> Void) async throws -> Double {
-      var loaded = false
       var started = false
       let sample = try await frames.timed(
         "\(what) didn't load.", within: 60, settle: 0.3,
         until: {
-          guard let tab = self.session.shown, tab.browserReady else { return false }
+          guard let tab = self.session.shown else { return false }
 
           started = started || tab.loading
-          loaded = started && !tab.loading
 
-          return loaded
+          return started && tab.browserReady && !tab.loading
         }, act: act)
 
       return sample.walls[0]

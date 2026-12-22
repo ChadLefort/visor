@@ -90,6 +90,7 @@
         try await script.useVim(true)
         try await inHeavy()
       }
+      let plain = { try await script.useVim(false) }
       let climbed = {
         try await script.useVim(true)
         try await opening(script, long)()
@@ -116,7 +117,7 @@
         },
         BenchStep("chat window resize", prepare: inHeavy) { await script.resize() },
         BenchStep("streaming", .init(hitch: 450)) { try await script.stream(into: try await script.opened(long)) },
-        BenchStep("typing", .init(hitch: 850, time: 150, answers: true), prepare: { try await script.useVim(false) }) {
+        BenchStep("typing", .init(hitch: 850, time: 150, answers: true), prepare: plain) {
           try await script.type(into: try await script.opened(long))
         },
       ]

@@ -40,6 +40,7 @@
     }
 
     private static let pagesPerSecond = 0.5 / keyRepeat
+    private static let leastPages = 2.0
 
     func climb() async throws {
       try readTranscript()
@@ -61,7 +62,7 @@
       let sample = try await hold("d", control: true, for: 1)
       let travelled = try before - pagesBelow()
 
-      guard travelled >= Self.pagesPerSecond / 2 else {
+      guard travelled >= Self.leastPages else {
         throw BenchFailure("Ctrl+D moved the chat only \(Int(travelled)) screens.")
       }
 

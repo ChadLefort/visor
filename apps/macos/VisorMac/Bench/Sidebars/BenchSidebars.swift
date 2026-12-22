@@ -60,6 +60,8 @@
     }
 
     func foldGroup() async throws -> BenchSample {
+      try await seeFinishedChats()
+
       let (table, heading) = try await projectHeading()
       let open = table.numberOfRows
       let folded = try await click(

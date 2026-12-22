@@ -48,6 +48,16 @@
       store.showTab(1)
       try await rest(1)
 
+      var strip: [String: CGRect] = [:]
+
+      try await frames.until("The tab strip never held still.", within: 10) {
+        let last = strip
+
+        strip = PaneDrag.shared.tabFrames
+
+        return tabs == 1 || (strip.count == tabs && strip == last)
+      }
+
       guard store.workspaces.count == tabs, store.shown.panes.count == panes else {
         throw BenchFailure(
           "Visor has \(store.workspaces.count) tabs and \(store.shown.panes.count) panes, with \(NSStringFromSize(store.bounds.size)) for them."
@@ -85,24 +95,23 @@
       return sample
     }
 
+    // oxlint-disable-next-line visor/comments -- a tab shows itself once a drag has hovered it for PaneTabs.switchHover
+    /// Drags a pane over another tab, waits there until Visor shows that tab, and drops the pane at its right edge.
     func movePaneToTab() async throws -> BenchSample {
       let pane = store.shown.panes[1]
-      let target = store.workspaces[1]
-      let over = try tab(1)
-      var seen: [String] = []
-      let watch = Task { @MainActor in
-        while !Task.isCancelled {
-          seen.append("\(PaneDrag.shared.item != nil) \(self.store.dropTab ?? "-")")
-          try? await Task.sleep(for: .milliseconds(90))
-        }
-      }
-      defer { watch.cancel() }
-      let sample = await drag(along: [try header(of: pane), CGPoint(x: over.midX, y: over.midY)], for: 0.8)
+      let target = store.workspaces[1].id
+      let from = try header(of: pane)
+      let first = try tab(1)
+      let hovering = { [self] in
+        let over = (try? tab(1)) ?? first
 
-      guard store.workspaces.first(where: { $0.id == target.id })?.panes.contains(pane) == true else {
-        throw BenchFailure(
-          "The pane didn't move to the tab. DIAG \(seen) header \(try header(of: pane)) tab \(over) area \(store.area) shown \(store.workspaces.map(\.panes.count)) at \(store.shownID == target.id)"
-        )
+        return CGPoint(x: over.midX, y: over.midY)
+      }
+      let edge = CGPoint(x: store.area.maxX - 60, y: (window.contentView?.bounds.height ?? 0) - store.area.midY)
+      let sample = await drag(along: [from, hovering(), hovering(), edge], for: 2.7)
+
+      guard store.workspaces.first(where: { $0.id == target })?.panes.contains(pane) == true else {
+        throw BenchFailure("The pane didn't move to the tab.")
       }
 
       return sample

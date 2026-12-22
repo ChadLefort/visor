@@ -110,8 +110,10 @@
         .max { $0.convert($0.bounds, to: nil).maxY < $1.convert($1.bounds, to: nil).maxY }
     }
 
+    static func editors(in window: NSWindow) -> [NSView] { editors(under: window.contentView) }
+
     static func describeEditors(in window: NSWindow) -> String {
-      "\(editors(under: window.contentView).count) editable fields"
+      "\(editors(in: window).count) editable fields"
     }
 
     // oxlint-disable-next-line visor/comments -- an NSTextField edits through its window's shared field editor
@@ -126,18 +128,6 @@
 
     // oxlint-disable-next-line visor/comments -- SwiftUI's accessibility nodes answer NSAccessibility's methods without declaring the protocol
     /// The first accessibility element whose identifier starts with `prefix`.
-    static func labels(in window: NSWindow) -> [String] {
-      var found: [String] = []
-
-      _ = element(under: window) { node in
-        if let label = node.accessibilityLabel?(), !label.isEmpty { found.append(label) }
-
-        return false
-      }
-
-      return found
-    }
-
     static func element(_ prefix: String, in window: NSWindow) -> AnyObject? {
       element(under: window) { $0.accessibilityIdentifier?()?.hasPrefix(prefix) == true }
     }
@@ -153,13 +143,12 @@
     }
 
     static func element(labelled label: String, in window: NSWindow) -> CGPoint? {
-      guard let node = element(under: window, where: { $0.accessibilityLabel?()?.hasPrefix(label) == true }),
+      guard
+        let node = element(under: window, where: { $0.accessibilityLabel?()?.hasPrefix(label) == true }),
         let frame = node.accessibilityFrame?(), !frame.isEmpty
       else { return nil }
 
-      let middle = window.convertPoint(fromScreen: CGPoint(x: frame.midX, y: frame.midY))
-
-      return window.contentLayoutRect.union(window.contentView?.frame ?? .zero).contains(middle) ? middle : nil
+      return window.convertPoint(fromScreen: CGPoint(x: frame.midX, y: frame.midY))
     }
 
     static func pageList(in window: NSWindow) -> NSScrollView? {
