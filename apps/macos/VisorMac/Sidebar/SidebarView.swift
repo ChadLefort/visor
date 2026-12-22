@@ -44,6 +44,7 @@ struct SidebarView: View {
     }
     .frame(width: openWidth, alignment: .topLeading)
     .frame(maxHeight: .infinity, alignment: .topLeading)
+    .background { SidebarArrival() }
     .ignoresSafeArea(.container, edges: .top)
     .blursUnderModal()
     // oxlint-disable-next-line visor/comments -- SidebarLayerHost sits above the split view content
@@ -436,7 +437,7 @@ private struct ConversationGroups: View {
   }
 
   private var selected: String? {
-    switch paneStore.sidebar.path.last {
+    switch SidebarGoing.shared.page ?? paneStore.sidebar.path.last {
     case .conversation(let key)?: key
     case .pull(let repository, let number)?: SidebarRow.pullId(repository, number)
     case .jiraIssue(let key)?: SidebarRow.issueId(key)

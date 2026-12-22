@@ -17,7 +17,7 @@ struct PlaceRail: View {
     let places = groups.flatMap(\.self)
     let starts = Set(groups.dropFirst().compactMap(\.first))
     let sidebar = paneStore.sidebar
-    let here = sidebar.settings ? nil : sidebar.place
+    let here = SidebarGoing.shared.place ?? (sidebar.settings ? nil : sidebar.place)
 
     VStack(spacing: 0) {
       SidebarToggleTile().padding(.bottom, Space.xs)
@@ -25,17 +25,19 @@ struct PlaceRail: View {
       ScrollView {
         VStack(spacing: Self.gap) {
           ForEach(reorder.arranged(places, id: \.rawValue)) { place in
-            RailTile(place: place, here: here == place, count: count(place), lit: lit) { app.show(place.path) }
-              .paneDragMark(place)
-              .padding(.top, starts.contains(place) ? Self.groupGap : 0)
-              .overlay(alignment: .top) {
-                if starts.contains(place) {
-                  Rectangle().fill(Palette.text.opacity(0.08)).frame(width: 24, height: 1).padding(.top, Self.gap)
-                }
+            RailTile(place: place, here: here == place, count: count(place), lit: lit) {
+              SidebarGoing.shared.go(place.path)
+            }
+            .paneDragMark(place)
+            .padding(.top, starts.contains(place) ? Self.groupGap : 0)
+            .overlay(alignment: .top) {
+              if starts.contains(place) {
+                Rectangle().fill(Palette.text.opacity(0.08)).frame(width: 24, height: 1).padding(.top, Self.gap)
               }
-              .reorderItem(place.rawValue, disabled: place == .home || place.view.map(Rail.phoneOnly) == true)
-              .paneDragSource(place, leaving: reorder)
-              .itemActions { actions(place) }
+            }
+            .reorderItem(place.rawValue, disabled: place == .home || place.view.map(Rail.phoneOnly) == true)
+            .paneDragSource(place, leaving: reorder)
+            .itemActions { actions(place) }
           }
         }
         .reorderArea(reorder, order: places.map(\.rawValue)) { order in await save(order, shown: places) }
@@ -60,7 +62,7 @@ struct PlaceRail: View {
 
     let at = here.flatMap(places.firstIndex) ?? (by > 0 ? -1 : places.count)
 
-    app.show(places[min(max(at + by, 0), places.count - 1)].path)
+    SidebarGoing.shared.go(places[min(max(at + by, 0), places.count - 1)].path)
 
     return .handled
   }
@@ -75,7 +77,7 @@ struct PlaceRail: View {
 
   @ViewBuilder
   private func actions(_ place: Place) -> some View {
-    Button("Open \(place.title)", systemImage: place.symbol) { app.show(place.path) }
+    Button("Open \(place.title)", systemImage: place.symbol) { SidebarGoing.shared.go(place.path) }
 
     if let view = place.view, !Rail.locked(view), !Rail.phoneOnly(view) {
       Divider()
@@ -146,6 +148,7 @@ private struct RailTileStyle: ButtonStyle {
 
     configuration.label
       .foregroundStyle(here ? Palette.accent : hovered ? Palette.text : Palette.muted)
+      .animation(nil, value: here)
       .background {
         if here {
           shape.fill(Palette.accent.opacity(0.14)).matchedGeometryEffect(id: "here", in: lit)
@@ -166,13 +169,14 @@ private struct SettingsButton: View {
   let lit: Namespace.ID
 
   var body: some View {
-    let open = paneStore.sidebar.settings
+    let open = SidebarGoing.shared.place == nil && paneStore.sidebar.settings
 
     Button {
-      let sidebar = paneStore.sidebar
+      let docked = paneStore.docked.navigation
+      let place = paneStore.sidebar.place
 
-      if sidebar.settings {
-        paneStore.docked.navigation.paths[sidebar.place]?.removeLast()
+      if docked.paths[place]?.last == .settings {
+        docked.paths[place]?.removeLast()
       } else if app.path.last == .settings {
         app.path.removeLast()
       } else {
@@ -206,11 +210,10 @@ private struct SidebarToggleTile: View {
 
 struct RailMascot: View {
   private static let size: CGFloat = 32
-  @Environment(AppModel.self) private var app
 
   var body: some View {
     Button {
-      app.show(Place.home.path)
+      SidebarGoing.shared.go(Place.home.path)
     } label: {
       MascotMark(halo: 0)
         .frame(width: Self.size, height: Self.size)
