@@ -80,6 +80,7 @@ const owned = (id: string, port: number, items: Ticket[]) => {
 const runningSite = (server: DevServer, items: Ticket[], addressOf: Addresses): Site => {
   const id = serverId(server);
   const address = phoneAddress(server.port, items) ?? addressOf(id);
+  const port = server.behindProxy ?? portOf(server.url);
 
   return {
     id,
@@ -87,6 +88,7 @@ const runningSite = (server: DevServer, items: Ticket[], addressOf: Addresses): 
     ...(address ? { address } : {}),
     localUrl: server.url,
     running: true,
+    ...(port ? { port } : {}),
     ...(server.icon
       ? { icon: `/api/sites/${encodeURIComponent(id)}/icon`, localIcon: server.icon }
       : {}),

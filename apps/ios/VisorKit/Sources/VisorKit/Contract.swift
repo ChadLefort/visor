@@ -143,6 +143,7 @@ struct Contract: Decodable, Sendable {
   let presenceEveryMs: Int
   let backendRestart: BackendRestart.Rules
   let searchEngines: SearchEngine.Choices
+  let newTab: NewTab.Rules
   let browserPicks: BrowserPickRules
   let browserRelay: BrowserRelayRules
   let deviceInputBatch: Int

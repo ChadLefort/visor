@@ -207,8 +207,8 @@ final class SettingsModel {
         "Browser", "safari",
         terms: [
           "Chrome", "DevTools", "CDP", "Debugging address", "Extensions", "uBlock Origin", "Ad blocker", "React",
-          "Search engine", "Suggestions",
-        ] + SearchEngine.all.map(\.name)
+          "Search engine", "Suggestions", "New tab", "Start page", "Sections",
+        ] + SearchEngine.all.map(\.name) + NewTab.standard.map(\.id.words.name)
       ) {
         BrowserSettingsView(store: self.store)
       },

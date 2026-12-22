@@ -74,7 +74,13 @@ export const DashboardSchema = z.object({
   home: z.optional(
     z.object({ cards: z.optional(z.array(z.unknown())), usage: z.optional(z.unknown()) }),
   ),
-  browser: z.optional(z.object({ searchEngine: z.optional(z.string()) })),
+  browser: z.optional(
+    z.object({
+      searchEngine: z.optional(z.string()),
+      sections: z.optional(z.array(z.unknown())),
+      favorites: z.optional(z.array(z.unknown())),
+    }),
+  ),
   scripts: z.optional(z.object({ folder: z.string(), names: z.array(z.string()) })),
   speech: z.optional(
     z.object({
@@ -104,12 +110,22 @@ export type Dashboard = z.infer<typeof DashboardSchema>;
 export const settingsDashboardParts = (
   settings: Pick<
     SettingsValues,
-    'sidebarOrder' | 'sidebarOff' | 'homeCards' | 'homeUsage' | 'searchEngine'
+    | 'sidebarOrder'
+    | 'sidebarOff'
+    | 'homeCards'
+    | 'homeUsage'
+    | 'searchEngine'
+    | 'newTabSections'
+    | 'browserFavorites'
   >,
 ): Required<Pick<Dashboard, 'sidebar' | 'home' | 'browser'>> => ({
   sidebar: { order: settings.sidebarOrder, off: settings.sidebarOff },
   home: { cards: settings.homeCards, usage: settings.homeUsage },
-  browser: { searchEngine: settings.searchEngine },
+  browser: {
+    searchEngine: settings.searchEngine,
+    sections: settings.newTabSections,
+    favorites: settings.browserFavorites,
+  },
 });
 
 export const conversationsOf = <T>(

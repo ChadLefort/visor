@@ -120,34 +120,38 @@ private struct BrowserPage: View {
   let tab: BrowserTab
 
   var body: some View {
-    BrowserTabView(hosts: tab.hosts)
-      .overlay {
-        if tab.address == nil {
-          BrowserStartPage { tab.open($0) }
-        } else if let problem = tab.problem {
-          ContentUnavailableView {
-            Label(problem.title, systemImage: "globe")
-          } description: {
-            Text(problem.line)
-          } actions: {
-            HStack(spacing: Space.sm) {
-              if problem == .hung {
-                Button("Wait") { tab.waitForPage() }
+    ZStack {
+      if tab.address == nil {
+        BrowserStartPage(tab: tab)
+      } else {
+        BrowserTabView(hosts: tab.hosts)
+          .overlay {
+            if let problem = tab.problem {
+              ContentUnavailableView {
+                Label(problem.title, systemImage: "globe")
+              } description: {
+                Text(problem.line)
+              } actions: {
+                HStack(spacing: Space.sm) {
+                  if problem == .hung {
+                    Button("Wait") { tab.waitForPage() }
+                  }
+
+                  Button(problem.action) { tab.reload() }
+                }
+                .buttonStyle(BoardButtonStyle())
               }
-
-              Button(problem.action) { tab.reload() }
+              .frame(maxWidth: .infinity, maxHeight: .infinity)
+              .background(Palette.bg)
             }
-            .buttonStyle(BoardButtonStyle())
           }
-          .frame(maxWidth: .infinity, maxHeight: .infinity)
-          .background(Palette.bg)
-        }
       }
-      .task(id: "\(tab.address?.absoluteString ?? "") \(tab.loading)") {
-        guard let address = tab.address, !tab.loading else { return }
+    }
+    .task(id: "\(tab.address?.absoluteString ?? "") \(tab.loading) \(tab.iconURL ?? "")") {
+      guard let address = tab.address, !tab.loading else { return }
 
-        BrowserHistory.remember(address, title: tab.title)
-      }
+      BrowserHistory.remember(address, title: tab.title, icon: tab.iconURL)
+    }
   }
 }
 
@@ -234,6 +238,7 @@ private struct BrowserTabButton: View {
       Button("Close Tab", systemImage: "xmark", action: close)
 
       if let address = tab.address {
+        if let page = tab.page { FavoriteAction(page: page) }
         Button("Copy Address", systemImage: "link") { Clipboard.copy(address.absoluteString) }
       }
     }
@@ -265,7 +270,29 @@ private struct BrowserBar: View {
 
   var body: some View {
     Group {
-      if wide {
+      if tab.address == nil {
+        let title = Text("New tab").font(.system(size: 13, weight: .medium)).lineLimit(1)
+
+        HStack(spacing: Space.xs) {
+          navigation
+
+          if wide {
+            Spacer(minLength: 0)
+          } else {
+            ViewThatFits(in: .horizontal) {
+              title
+              Color.clear.frame(height: 1)
+            }
+            .frame(maxWidth: .infinity)
+          }
+
+          customize
+          more
+        }
+        .overlay {
+          if wide { title.allowsHitTesting(false) }
+        }
+      } else if wide {
         HStack(spacing: Space.xs) {
           navigation
           BrowserAddress(session: session, tab: tab)
@@ -321,6 +348,22 @@ private struct BrowserBar: View {
     .controlGlass(in: .capsule)
   }
 
+  private var customize: some View {
+    let button = Button("Customize", systemImage: "slider.horizontal.3") {
+      DeskMotion.panel { tab.start.customizing.toggle() }
+    }
+
+    return Group {
+      if wide {
+        button.labelStyle(.titleAndIcon).buttonStyle(BoardButtonStyle(height: 34))
+      } else {
+        button.labelStyle(.iconOnly).buttonStyle(BarButtonStyle()).padding(2).controlGlass(in: .capsule)
+          .hint("Customize")
+      }
+    }
+    .accessibilityAddTraits(tab.start.customizing ? .isSelected : [])
+  }
+
   private var tools: some View {
     let page = tab.address != nil
     let inspecting = paneStore.toolsPane(of: session) != nil
@@ -363,24 +406,29 @@ private struct BrowserBar: View {
       .hint("Developer tools", keys: "⌥⌘I")
       .accessibilityAddTraits(inspecting ? .isSelected : [])
 
-      Menu("More", systemImage: "ellipsis") {
-        if let address = tab.address {
-          Button("Open in Your Browser", systemImage: "safari") { NSWorkspace.shared.open(address) }
-          Button("Copy Address", systemImage: "link") { Clipboard.copy(address.absoluteString) }
-
-          Divider()
-        }
-
-        Button("Sign Out of This Browser…", systemImage: "rectangle.portrait.and.arrow.right") { signingOut = true }
-      }
-      .menuStyle(.button)
-      .menuIndicator(.hidden)
-      .fixedSize()
-      .buttonStyle(BarButtonStyle())
-      .padding(2)
-      .controlGlass(in: .capsule)
-      .hint("More")
+      more
     }
+  }
+
+  private var more: some View {
+    Menu("More", systemImage: "ellipsis") {
+      if let address = tab.address {
+        if let page = tab.page { FavoriteAction(page: page) }
+        Button("Open in Your Browser", systemImage: "safari") { NSWorkspace.shared.open(address) }
+        Button("Copy Address", systemImage: "link") { Clipboard.copy(address.absoluteString) }
+
+        Divider()
+      }
+
+      Button("Sign Out of This Browser…", systemImage: "rectangle.portrait.and.arrow.right") { signingOut = true }
+    }
+    .menuStyle(.button)
+    .menuIndicator(.hidden)
+    .fixedSize()
+    .buttonStyle(BarButtonStyle())
+    .padding(2)
+    .controlGlass(in: .capsule)
+    .hint("More")
   }
 }
 

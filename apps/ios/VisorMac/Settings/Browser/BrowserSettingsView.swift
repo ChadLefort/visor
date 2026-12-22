@@ -10,6 +10,8 @@ struct BrowserSettingsView: View {
     SettingsList {
       SearchEngineSection(store: store)
 
+      NewTabSettingsSection()
+
       Section {
         LabeledContent {
           TextField("Chrome debugging address", text: $endpoint, prompt: Text(verbatim: "http://127.0.0.1:9222"))

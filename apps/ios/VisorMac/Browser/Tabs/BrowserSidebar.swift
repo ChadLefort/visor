@@ -79,6 +79,7 @@ struct BrowserSidebar: View {
   @ViewBuilder
   private func actions(_ tab: BrowserTab) -> some View {
     if let address = tab.address {
+      if let page = tab.page { FavoriteAction(page: page) }
       Button("Copy Address", systemImage: "link") { Clipboard.copy(address.absoluteString) }
       Button("Open in Your Browser", systemImage: "safari") { NSWorkspace.shared.open(address) }
 

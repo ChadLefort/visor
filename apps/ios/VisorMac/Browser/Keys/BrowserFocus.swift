@@ -47,6 +47,14 @@ enum BrowserFocus {
   static func move(_ side: PaneSide, in window: NSWindow) -> (() -> Void)? {
     guard let session = PaneStore.shared.shownBrowser else { return nil }
 
+    if let start = start(of: session, in: window) {
+      return switch side {
+      case .up: { landOnBar(in: window) }
+      case .down where !start.holdsKeys: { start.land() }
+      default: nil
+      }
+    }
+
     let stop: BrowserStop =
       if editsAddress(in: window) {
         .bar
@@ -71,7 +79,9 @@ enum BrowserFocus {
   static func arrive(in window: NSWindow?) -> Bool {
     guard Keyboard.shared.preferences.vim, let window, let session = PaneStore.shared.shownBrowser else { return false }
 
-    if page(of: session, in: window) != nil {
+    if let start = start(of: session, in: window) {
+      start.land()
+    } else if page(of: session, in: window) != nil {
       landOnPage(of: session, in: window)
     } else {
       landOnBar(in: window)
@@ -86,11 +96,15 @@ enum BrowserFocus {
     VimControls.shared.land(
       on: .browserBar, in: window, atField: address,
       around: VimControls.Around(
-        origin: session?.shown.flatMap { keyView(in: $0.hosts.page) },
+        origin: session.flatMap { start(of: $0, in: window)?.keys }
+          ?? session?.shown.flatMap { keyView(in: $0.hosts.page) },
         move: { side in
           guard side == .up || side == .down else { return false }
 
-          if side == .down, let session, page(of: session, in: window) != nil {
+          if side == .down, let session, let start = start(of: session, in: window) {
+            VimControls.shared.leave(restoring: false)
+            start.land()
+          } else if side == .down, let session, page(of: session, in: window) != nil {
             VimControls.shared.leave(restoring: true)
             landOnPage(of: session, in: window)
           } else {
@@ -101,7 +115,13 @@ enum BrowserFocus {
         },
         pressed: {
           DispatchQueue.main.async {
-            if window.firstResponder === window, let session { follow(session.shown?.hosts, in: window) }
+            guard window.firstResponder === window, let session else { return }
+
+            if let start = start(of: session, in: window) {
+              start.land()
+            } else {
+              follow(session.shown?.hosts, in: window)
+            }
           }
         }))
   }
@@ -111,6 +131,12 @@ enum BrowserFocus {
 
     window.makeFirstResponder(view)
     VimFocus.shared.syncResponder(in: window)
+  }
+
+  private static func start(of session: BrowserSession, in window: NSWindow) -> BrowserStart? {
+    guard let tab = session.shown, tab.address == nil, tab.start.canLand(in: window) else { return nil }
+
+    return tab.start
   }
 
   private static func landOnPage(of session: BrowserSession, in window: NSWindow) {

@@ -10,6 +10,7 @@ import { iconAddress, isVisor, pageTitle } from './served-page';
 
 export type DevServer = {
   port: number;
+  behindProxy?: number;
   url: string;
   title: string;
   command: string;
@@ -112,7 +113,7 @@ const readRoutes = async (signal: AbortSignal) => {
 const UNREACHED = new Set([502, 503, 504]);
 
 const probeRoute = async (
-  { host, service }: ProxyRoute,
+  { host, port, service }: ProxyRoute,
   signal: AbortSignal,
 ): Promise<DevServer | undefined> => {
   try {
@@ -128,7 +129,13 @@ const probeRoute = async (
 
     if (await isVisor(page, (path) => askProxy(host, path, signal))) return undefined;
 
-    return { port: 80, command: 'traefik', ...(service ? { service } : {}), ...page };
+    return {
+      port: 80,
+      command: 'traefik',
+      ...(port ? { behindProxy: port } : {}),
+      ...(service ? { service } : {}),
+      ...page,
+    };
   } catch {
     return undefined;
   }

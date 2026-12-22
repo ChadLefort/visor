@@ -7,6 +7,7 @@ import {
   MemoryEntryLengthSchema,
 } from '../agents/memory';
 import { ProjectInstructionsLimitSchema } from '../agents/project-instructions';
+import { FavoritesSchema, NewTabSectionsSchema } from '../browser/new-tab';
 import { SearchEngineIdSchema } from '../browser/search-engine';
 import { ReminderSchema } from '../calendar/calendar';
 import { CalendarStylesSchema } from '../calendar/calendar-sources';
@@ -316,6 +317,8 @@ export const SETTINGS = {
   homeCards: { schema: z.optional(HomeCardsSchema), restart: 'live' },
   homeUsage: { schema: z.optional(HomeUsageCornerSchema), restart: 'live' },
   searchEngine: { schema: z.optional(SearchEngineIdSchema), restart: 'live' },
+  newTabSections: { schema: z.optional(NewTabSectionsSchema), restart: 'live' },
+  browserFavorites: { schema: z.optional(FavoritesSchema), restart: 'live' },
   showThinking: { schema: z.optional(z.boolean()), restart: 'live' },
   /** The in-app Code editor's settings, for every device and every editor already open. */
   editor: { schema: z.optional(SharedEditorSettingsSchema), restart: 'live' },

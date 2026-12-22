@@ -11082,6 +11082,8 @@
       "homeCards",
       "homeUsage",
       "searchEngine",
+      "newTabSections",
+      "browserFavorites",
       "showThinking",
       "editor",
       "errorReports",
@@ -12044,6 +12046,38 @@
       }
     ],
     "standard": "duckduckgo"
+  },
+  "newTab": {
+    "sections": [
+      {
+        "id": "favorites",
+        "name": "Favorites",
+        "about": "Sites you starred"
+      },
+      {
+        "id": "proxied",
+        "name": "Proxied",
+        "about": "Servers behind Visor's .localhost proxy",
+        "whenOff": "Off: they show under Localhost by port"
+      },
+      {
+        "id": "localhost",
+        "name": "Localhost",
+        "about": "Servers answering on a port"
+      },
+      {
+        "id": "recent",
+        "name": "Recent",
+        "about": "Pages you opened lately"
+      }
+    ],
+    "favorites": {
+      "most": 24,
+      "title": 200,
+      "address": 2048
+    },
+    "recents": 8,
+    "dashboardHost": "proxy.visor.localhost"
   },
   "browserPicks": {
     "most": 4,

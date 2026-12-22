@@ -10,6 +10,7 @@ final class BrowserPageHosts {
   let page: NSView
   let keys: BrowserPageKeys?
   private var hosts: [Held] = []
+  private var waiting: ((NSWindow?) -> Void)?
 
   private struct Held {
     weak var host: BrowserTabHost?
@@ -39,6 +40,15 @@ final class BrowserPageHosts {
     page.removeFromSuperview()
     page.frame = host.bounds
     host.addSubview(page)
+
+    if let act = waiting {
+      waiting = nil
+      act(page.window)
+    }
+  }
+
+  func whenShown(_ act: @escaping (NSWindow?) -> Void) {
+    if page.window == nil { waiting = act } else { act(page.window) }
   }
 }
 

@@ -128,9 +128,15 @@ public struct Dashboard: Decodable, Sendable, Hashable {
 
   struct Browser: Decodable, Sendable, Hashable {
     let searchEngine: String?
+    let sections: [JSONValue]?
+    let favorites: [JSONValue]?
   }
 
   public var searchEngine: SearchEngine { .saved(browser?.searchEngine) }
+
+  public var newTabSections: [NewTab.Section] { NewTab.sections(browser?.sections) }
+
+  public var favorites: [Favorite] { Favorite.saved(browser?.favorites) }
 
   public struct Home: Decodable, Sendable, Hashable {
     public let cards: [JSONValue]?

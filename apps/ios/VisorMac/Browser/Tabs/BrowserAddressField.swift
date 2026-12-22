@@ -5,6 +5,7 @@ struct BrowserAddressTextField: NSViewRepresentable {
   @Binding var text: String
   @Binding var focused: Bool
   let placeholder: String
+  var size: CGFloat = 13
   let selectAllToken: Int
   let keepFocusToken: Int
   let onEdit: () -> Void
@@ -22,7 +23,7 @@ struct BrowserAddressTextField: NSViewRepresentable {
     field.isBordered = false
     field.drawsBackground = false
     field.focusRingType = .none
-    field.font = .systemFont(ofSize: 13)
+    field.font = .systemFont(ofSize: size)
     field.textColor = NSColor(Palette.text)
     field.placeholderString = placeholder
     field.lineBreakMode = .byTruncatingTail
@@ -61,7 +62,8 @@ struct BrowserAddressTextField: NSViewRepresentable {
     DispatchQueue.main.async {
       guard let window = field.window else { return }
 
-      window.makeFirstResponder(field)
+      if !isEditing(field, in: window) { window.makeFirstResponder(field) }
+
       field.currentEditor()?.selectAll(nil)
     }
   }

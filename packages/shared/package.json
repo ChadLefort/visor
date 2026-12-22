@@ -45,6 +45,7 @@
     "./browser/browser-partition": "./src/browser/browser-partition.ts",
     "./browser/browser-pick": "./src/browser/browser-pick.ts",
     "./browser/native-browser-relay": "./src/browser/native-browser-relay.ts",
+    "./browser/new-tab": "./src/browser/new-tab.ts",
     "./browser/search-engine": "./src/browser/search-engine.ts",
     "./build/app-manifest": "./src/build/app-manifest.ts",
     "./build/bench-timings": "./src/build/bench-timings.ts",

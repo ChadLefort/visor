@@ -34,7 +34,7 @@ struct SidebarSettingsView: View {
           .reorderItem(String(at))
           .focusable()
           .onKeyPress(keys: [.upArrow, .downArrow]) { press in
-            guard press.modifiers == .option else { return .ignored }
+            guard press.modifiers.contains(.option) else { return .ignored }
 
             move(at, by: press.key == .upArrow ? -1 : 1, in: rows)
 
@@ -141,7 +141,7 @@ struct SidebarSettingsView: View {
   }
 }
 
-private struct DragHandle: View {
+struct DragHandle: View {
   var body: some View {
     VStack(spacing: 2.5) {
       ForEach(0..<3, id: \.self) { _ in

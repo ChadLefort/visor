@@ -21,6 +21,20 @@ const item = (fields: Partial<Ticket>) =>
 
 const mirrored = (id: string) => `https://visor.local:${id.length + 50_000}/`;
 
+test('a proxied server says which port it answers on, once that is known', () => {
+  const sites = listSites(
+    [
+      { ...server('http://proj-12.web.shop.localhost/', 80), behindProxy: 4100 },
+      server('http://proj-12.docs.shop.localhost/', 80),
+      server('http://localhost:3000/', 3000),
+    ],
+    [],
+    mirrored,
+  );
+
+  expect(sites.map(({ port }) => port)).toEqual([4100, undefined, 3000]);
+});
+
 test('a running server says which conversation started it, by its proxy name or its port', () => {
   const owner = item({
     services: [

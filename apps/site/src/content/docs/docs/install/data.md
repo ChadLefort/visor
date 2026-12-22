@@ -26,7 +26,7 @@ Normal conversations run unsandboxed with your user permissions. Crons that run 
 
 ## Settings in your dotfiles
 
-`~/.config/visor/config.json` holds portable settings (themes, sidebar layout, workflows, models, chat cleanup, Jira and notifications) and no secrets (those stay in `state.sqlite`). Visor writes only non-default values.
+`~/.config/visor/config.json` holds portable settings (themes, sidebar layout, new tab sections and favorites, workflows, models, chat cleanup, Jira and notifications) and no secrets (those stay in `state.sqlite`). Visor writes only non-default values.
 
 Machine-specific settings live in `local.json`: listen address, port, browser address, managed port range, setup completion, Chrome endpoint, clone directory, skills and agents directories, Jira project directory paths, instance name/badge, linked instances, lending this Mac's browser pane to them, and error reports. Mac window appearance and backup settings also stay local in their own files.
 

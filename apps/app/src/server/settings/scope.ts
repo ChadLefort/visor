@@ -63,6 +63,8 @@ const SCOPES = {
   homeUsage: 'portable',
   sidebarOff: 'portable',
   searchEngine: 'portable',
+  newTabSections: 'portable',
+  browserFavorites: 'portable',
   showThinking: 'portable',
   memoryBudget: 'portable',
   userMemoryBudget: 'portable',

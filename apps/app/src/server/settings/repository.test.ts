@@ -78,6 +78,30 @@ it('falls back to the standard search engine for one this build doesn’t know',
   expect(read('retired')).toBeUndefined();
 });
 
+it('keeps the new tab sections and favorites this build can show', () => {
+  expect(
+    readStoredSettings({
+      ...defaultSettings(),
+      newTabSections: [
+        { id: 'retired', on: true },
+        { id: 'recent', on: false },
+      ],
+      browserFavorites: [
+        { url: 'file:///etc/hosts', title: 'Hosts' },
+        { url: 'https://aperture.test/', title: 'Aperture' },
+      ],
+    }),
+  ).toMatchObject({
+    newTabSections: [
+      { id: 'recent', on: false },
+      { id: 'favorites', on: true },
+      { id: 'proxied', on: true },
+      { id: 'localhost', on: true },
+    ],
+    browserFavorites: [{ url: 'https://aperture.test/', title: 'Aperture' }],
+  });
+});
+
 it('drops sidebar views this build doesn’t know rather than refusing the settings', () => {
   expect(
     readStoredSettings({

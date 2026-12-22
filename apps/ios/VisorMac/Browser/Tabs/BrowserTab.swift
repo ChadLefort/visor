@@ -19,6 +19,7 @@ final class BrowserTab: Identifiable {
   private(set) var browserReady = false
   private var context: UnsafeMutableRawPointer?
 
+  @ObservationIgnored let start = BrowserStart()
   @ObservationIgnored let keys: BrowserPageKeys
   @ObservationIgnored let hosts: BrowserPageHosts
   @ObservationIgnored private var cefHandle: UnsafeMutableRawPointer?
@@ -27,7 +28,7 @@ final class BrowserTab: Identifiable {
   @ObservationIgnored private let onPopup: (URL) -> Void
   @ObservationIgnored private let onInspect: (CGPoint) -> Void
   @ObservationIgnored private let onClose: () -> Void
-  @ObservationIgnored private var iconURL: String?
+  private(set) var iconURL: String?
   @ObservationIgnored private var iconTask: Task<Void, Never>?
   @ObservationIgnored private let ownsAddress: Bool
   @ObservationIgnored private var landed = false
@@ -63,6 +64,10 @@ final class BrowserTab: Identifiable {
     if let title, !title.isEmpty, !Self.isMarkerTitle(title) { return title }
 
     return address?.host(percentEncoded: false) ?? "New tab"
+  }
+
+  var page: Favorite? {
+    address.map { Favorite(url: $0.absoluteString, title: title ?? "", icon: iconURL) }
   }
 
   var markerTitle: String? { serverTabID.map { "visor:\($0)" } }

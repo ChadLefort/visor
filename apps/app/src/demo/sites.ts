@@ -147,6 +147,13 @@ const apiServer = (client: () => string) =>
     },
   });
 
+const PROXIED = [
+  { host: 'proxy.visor', path: 'dashboard/', title: 'Proxy dashboard' },
+  { host: 'test-436.board.aperture', title: 'Chamber board' },
+  { host: 'test-436.docs.aperture', title: 'Chamber docs' },
+  { host: 'test-441.board.aperture', title: 'Cake counter' },
+];
+
 export const startDemoSites = () => {
   const app = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: client(() => apiUrl) });
   const api = apiServer(() => `http://localhost:${app.port}`);
@@ -160,6 +167,13 @@ export const startDemoSites = () => {
       command: 'bun',
       icon: `http://localhost:${app.port}/favicon.svg`,
     },
+    ...PROXIED.map(({ host, path = '', title }) => ({
+      port: app.port ?? 0,
+      url: `http://${host}.localhost:${app.port}/${path}`,
+      title,
+      command: 'traefik',
+      icon: `http://${host}.localhost:${app.port}/favicon.svg`,
+    })),
     {
       port: api.port ?? 0,
       url: `${apiUrl}/`,

@@ -75,6 +75,13 @@ import {
   BROWSER_RELAY_REPLY_BYTES,
   BROWSER_RELAY_ROUTES,
 } from '@visor/shared/browser/native-browser-relay';
+import {
+  MAX_FAVORITE_ADDRESS,
+  MAX_FAVORITE_TITLE,
+  MAX_FAVORITES,
+  NEW_TAB_SECTIONS,
+  RECENTS_SHOWN,
+} from '@visor/shared/browser/new-tab';
 import { DEFAULT_SEARCH_ENGINE, SEARCH_ENGINES } from '@visor/shared/browser/search-engine';
 import {
   bundleLayout,
@@ -115,6 +122,7 @@ import {
 import { MessageSchema } from '@visor/shared/chats/transcript';
 import { CHECK_STATE } from '@visor/shared/ci/checks';
 import { RUN_POLL_MS } from '@visor/shared/ci/view';
+import { PROXY_DASHBOARD_HOST } from '@visor/shared/cli/managed-services';
 import { COMMENT_HINTS, COMMENT_ID_LINE } from '@visor/shared/code/comment-ids';
 import { EDITOR_LAUNCH_TIMEOUT_MS, EDITORS, SSH_HOST } from '@visor/shared/code/editor';
 import {
@@ -1175,6 +1183,12 @@ const browserContract = () => ({
   searchEngines: {
     choices: SEARCH_ENGINES.map(({ id, name, searchUrl }) => ({ id, name, searchUrl })),
     standard: DEFAULT_SEARCH_ENGINE.id,
+  },
+  newTab: {
+    sections: NEW_TAB_SECTIONS,
+    favorites: { most: MAX_FAVORITES, title: MAX_FAVORITE_TITLE, address: MAX_FAVORITE_ADDRESS },
+    recents: RECENTS_SHOWN,
+    dashboardHost: PROXY_DASHBOARD_HOST,
   },
   browserPicks: {
     most: MAX_PICKS,

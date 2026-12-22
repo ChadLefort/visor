@@ -1,5 +1,6 @@
 import { join, resolve } from 'node:path';
 
+import { favoritesOf, newTabSectionsOf } from '@visor/shared/browser/new-tab';
 import { SearchEngineIdSchema } from '@visor/shared/browser/search-engine';
 import { storedHomeCards } from '@visor/shared/home/home-cards';
 import { isRailEntry, isViewId } from '@visor/shared/navigation/views';
@@ -80,6 +81,14 @@ export const readStoredSettings = (input: unknown) => {
   if (Array.isArray(values.sidebarOff)) values.sidebarOff = values.sidebarOff.filter(isViewId);
 
   if (Array.isArray(values.homeCards)) values.homeCards = storedHomeCards(values.homeCards);
+
+  if (Array.isArray(values.newTabSections)) {
+    values.newTabSections = newTabSectionsOf(values.newTabSections);
+  }
+
+  if (Array.isArray(values.browserFavorites)) {
+    values.browserFavorites = favoritesOf(values.browserFavorites);
+  }
 
   if (!z.safeParse(SearchEngineIdSchema, values.searchEngine).success) delete values.searchEngine;
 

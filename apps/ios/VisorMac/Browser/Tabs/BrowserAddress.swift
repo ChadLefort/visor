@@ -55,7 +55,7 @@ struct BrowserAddress: View {
         }
       ),
       attachmentAnchor: .rect(.bounds),
-      arrowEdge: .top
+      arrowEdge: .bottom
     ) {
       BrowserSuggestionsPopover(
         query: activeQuery,
@@ -92,9 +92,6 @@ struct BrowserAddress: View {
     .onChange(of: activeQuery) { _, query in
       scheduleSuggestions(for: query)
     }
-    .task(id: tab.id) {
-      if tab.awaitsAddress { beginEditing() }
-    }
     .onDisappear { suggestTask?.cancel() }
     .background {
       Button("Go to Address") { beginEditing() }.keyboardShortcut("l", modifiers: .command).hidden()
@@ -125,15 +122,6 @@ struct BrowserAddress: View {
             .foregroundStyle(Palette.text)
             .lineLimit(1)
             .truncationMode(.tail)
-        } else {
-          Image(systemName: "magnifyingglass")
-            .font(.system(size: 12))
-            .foregroundStyle(Palette.dim)
-
-          Text("Search or enter website name")
-            .font(.system(size: 13))
-            .foregroundStyle(Palette.dim)
-            .lineLimit(1)
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)

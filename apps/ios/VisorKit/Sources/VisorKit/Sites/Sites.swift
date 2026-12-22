@@ -6,18 +6,20 @@ public struct Site: Codable, Sendable, Hashable, Identifiable {
   public let address: URL?
   public let localUrl: String
   public let running: Bool
+  public let port: Int?
   public let icon: String?
   public let owner: Owner?
 
   public init(
-    id: String, title: String, address: URL?, localUrl: String, running: Bool, icon: String? = nil,
-    owner: Owner? = nil
+    id: String, title: String, address: URL?, localUrl: String, running: Bool, port: Int? = nil,
+    icon: String? = nil, owner: Owner? = nil
   ) {
     self.id = id
     self.title = title
     self.address = address
     self.localUrl = localUrl
     self.running = running
+    self.port = port
     self.icon = icon
     self.owner = owner
   }
@@ -51,7 +53,8 @@ public struct Site: Codable, Sendable, Hashable, Identifiable {
 
   public func at(_ address: URL) -> Site {
     Site(
-      id: id, title: title, address: address, localUrl: localUrl, running: running, icon: icon, owner: owner)
+      id: id, title: title, address: address, localUrl: localUrl, running: running, port: port, icon: icon,
+      owner: owner)
   }
 
   public static func typed(_ text: String) -> Site? {

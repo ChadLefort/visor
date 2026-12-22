@@ -16,6 +16,7 @@
   "packages/shared/src/auth/mobile-callback.fixtures.json",
   "packages/shared/src/avatars/initials.fixtures.json",
   "packages/shared/src/browser/browser-pick.fixtures.json",
+  "packages/shared/src/browser/new-tab.fixtures.json",
   "packages/shared/src/browser/search-engine.fixtures.json",
   "packages/shared/src/calendar/calendar-colors.fixtures.json",
   "packages/shared/src/calendar/calendar-sources.fixtures.json",

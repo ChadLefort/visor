@@ -1,0 +1,1529 @@
+{
+  "sections": [
+    {
+      "name": "nothing saved shows every section",
+      "saved": null,
+      "sections": [
+        {
+          "id": "favorites",
+          "on": true
+        },
+        {
+          "id": "proxied",
+          "on": true
+        },
+        {
+          "id": "localhost",
+          "on": true
+        },
+        {
+          "id": "recent",
+          "on": true
+        }
+      ]
+    },
+    {
+      "name": "a saved order and what is off are kept",
+      "saved": [
+        {
+          "id": "recent",
+          "on": true
+        },
+        {
+          "id": "proxied",
+          "on": false
+        },
+        {
+          "id": "favorites",
+          "on": true
+        },
+        {
+          "id": "localhost",
+          "on": true
+        }
+      ],
+      "sections": [
+        {
+          "id": "recent",
+          "on": true
+        },
+        {
+          "id": "proxied",
+          "on": false
+        },
+        {
+          "id": "favorites",
+          "on": true
+        },
+        {
+          "id": "localhost",
+          "on": true
+        }
+      ]
+    },
+    {
+      "name": "unknown and repeated sections are dropped, and missing ones come last",
+      "saved": [
+        {
+          "id": "weather",
+          "on": true
+        },
+        {
+          "id": "recent",
+          "on": false
+        },
+        {
+          "id": "recent",
+          "on": true
+        },
+        {
+          "id": "proxied"
+        },
+        {
+          "id": "localhost",
+          "on": true
+        }
+      ],
+      "sections": [
+        {
+          "id": "recent",
+          "on": false
+        },
+        {
+          "id": "localhost",
+          "on": true
+        },
+        {
+          "id": "favorites",
+          "on": true
+        },
+        {
+          "id": "proxied",
+          "on": true
+        }
+      ]
+    }
+  ],
+  "favorites": [
+    {
+      "name": "nothing saved is no favorites",
+      "saved": null,
+      "favorites": []
+    },
+    {
+      "name": "pages Visor cannot open are dropped, and each page is kept once",
+      "saved": [
+        {
+          "url": "https://aperture.test/",
+          "title": "Aperture"
+        },
+        {
+          "url": "https://aperture.test",
+          "title": "Again"
+        },
+        {
+          "url": "file:///etc/hosts",
+          "title": "Hosts"
+        },
+        {
+          "title": "No address"
+        },
+        {
+          "url": "https://docs.aperture.test/",
+          "title": "Docs",
+          "icon": "https://docs.aperture.test/icon.png"
+        }
+      ],
+      "favorites": [
+        {
+          "url": "https://aperture.test/",
+          "title": "Aperture"
+        },
+        {
+          "url": "https://docs.aperture.test/",
+          "title": "Docs",
+          "icon": "https://docs.aperture.test/icon.png"
+        }
+      ]
+    }
+  ],
+  "toggles": [
+    {
+      "name": "a page is added at the end, with its title trimmed",
+      "favorites": [
+        {
+          "url": "https://git.aperture.test/pulls",
+          "title": "Pull requests",
+          "icon": "https://git.aperture.test/favicon.ico"
+        },
+        {
+          "url": "http://localhost:6006",
+          "title": "Storybook"
+        }
+      ],
+      "page": {
+        "url": "https://aperture.test/",
+        "title": "  Aperture ",
+        "icon": "https://aperture.test/icon.png"
+      },
+      "result": [
+        {
+          "url": "https://git.aperture.test/pulls",
+          "title": "Pull requests",
+          "icon": "https://git.aperture.test/favicon.ico"
+        },
+        {
+          "url": "http://localhost:6006",
+          "title": "Storybook"
+        },
+        {
+          "url": "https://aperture.test/",
+          "title": "Aperture",
+          "icon": "https://aperture.test/icon.png"
+        }
+      ]
+    },
+    {
+      "name": "an icon only the server can find is left out",
+      "favorites": [],
+      "page": {
+        "url": "http://localhost:6006/",
+        "title": "Storybook",
+        "icon": "/api/sites/localhost-6006/icon"
+      },
+      "result": [
+        {
+          "url": "http://localhost:6006/",
+          "title": "Storybook"
+        }
+      ]
+    },
+    {
+      "name": "a favorite is taken out, whatever its last slash",
+      "favorites": [
+        {
+          "url": "https://git.aperture.test/pulls",
+          "title": "Pull requests",
+          "icon": "https://git.aperture.test/favicon.ico"
+        },
+        {
+          "url": "http://localhost:6006",
+          "title": "Storybook"
+        }
+      ],
+      "page": {
+        "url": "http://localhost:6006/",
+        "title": "Storybook"
+      },
+      "result": [
+        {
+          "url": "https://git.aperture.test/pulls",
+          "title": "Pull requests",
+          "icon": "https://git.aperture.test/favicon.ico"
+        }
+      ]
+    },
+    {
+      "name": "a page that is not on the web is not added",
+      "favorites": [
+        {
+          "url": "https://git.aperture.test/pulls",
+          "title": "Pull requests",
+          "icon": "https://git.aperture.test/favicon.ico"
+        },
+        {
+          "url": "http://localhost:6006",
+          "title": "Storybook"
+        }
+      ],
+      "page": {
+        "url": "about:blank",
+        "title": "Blank"
+      },
+      "result": null
+    }
+  ],
+  "content": {
+    "favorites": [
+      {
+        "url": "https://git.aperture.test/pulls",
+        "title": "Pull requests",
+        "icon": "https://git.aperture.test/favicon.ico"
+      },
+      {
+        "url": "http://localhost:6006",
+        "title": "Storybook"
+      }
+    ],
+    "sites": [
+      {
+        "id": "http://proxy.visor.localhost/dashboard/",
+        "title": "Proxy dashboard",
+        "localUrl": "http://proxy.visor.localhost/dashboard/",
+        "running": true
+      },
+      {
+        "id": "http://test-436.board.aperture.localhost/",
+        "title": "Chamber board",
+        "localUrl": "http://test-436.board.aperture.localhost/",
+        "running": true,
+        "port": 5173,
+        "icon": "/api/sites/test-436.board.aperture.localhost/icon",
+        "owner": {
+          "key": "TEST-436",
+          "label": "TEST-436 · Chamber board drops its last row",
+          "service": "board"
+        }
+      },
+      {
+        "id": "http://test-436.docs.aperture.localhost/",
+        "title": "Docs",
+        "localUrl": "http://test-436.docs.aperture.localhost/",
+        "running": true,
+        "port": 4400,
+        "owner": {
+          "key": "TEST-436",
+          "label": "TEST-436 · Chamber board drops its last row",
+          "service": "docs"
+        }
+      },
+      {
+        "id": "http://main.board.aperture.localhost/",
+        "title": "Chamber board",
+        "localUrl": "http://main.board.aperture.localhost/",
+        "running": true,
+        "port": 5200
+      },
+      {
+        "id": "http://main.reports.aperture.localhost/",
+        "title": "Reports",
+        "localUrl": "http://main.reports.aperture.localhost/",
+        "running": true
+      },
+      {
+        "id": "http://notes.localhost/",
+        "title": "Notes",
+        "localUrl": "http://notes.localhost/",
+        "running": true,
+        "port": 5300
+      },
+      {
+        "id": "http://chat-3f2a.board.aperture.localhost/",
+        "title": "Chamber board",
+        "localUrl": "http://chat-3f2a.board.aperture.localhost/",
+        "running": true,
+        "port": 5181,
+        "owner": {
+          "key": "chat-3f2a",
+          "label": "chat-3f2a · Tidy the cake counter",
+          "service": "board"
+        }
+      },
+      {
+        "id": "http://localhost:6006/",
+        "title": "Storybook",
+        "localUrl": "http://localhost:6006/",
+        "running": true,
+        "port": 6006,
+        "icon": "/api/sites/localhost-6006/icon"
+      },
+      {
+        "id": "http://localhost:8025/",
+        "title": "",
+        "localUrl": "http://localhost:8025/",
+        "running": true,
+        "port": 8025
+      },
+      {
+        "id": "http://test-429.board.aperture.localhost/",
+        "title": "board",
+        "localUrl": "http://test-429.board.aperture.localhost/",
+        "running": false,
+        "owner": {
+          "key": "TEST-429",
+          "label": "TEST-429 · Turret keeps humming",
+          "service": "board"
+        }
+      }
+    ],
+    "recents": [
+      {
+        "url": "https://git.aperture.test/board/pull/512",
+        "title": "Keep the last row on the board"
+      },
+      {
+        "url": "https://docs.aperture.test/css/grid/",
+        "title": ""
+      },
+      {
+        "url": "https://docs.aperture.test/chamber/1",
+        "title": "Chamber 1"
+      },
+      {
+        "url": "https://docs.aperture.test/chamber/2",
+        "title": "Chamber 2"
+      },
+      {
+        "url": "https://docs.aperture.test/chamber/3",
+        "title": "Chamber 3"
+      },
+      {
+        "url": "https://docs.aperture.test/chamber/4",
+        "title": "Chamber 4"
+      },
+      {
+        "url": "https://docs.aperture.test/chamber/5",
+        "title": "Chamber 5"
+      },
+      {
+        "url": "https://docs.aperture.test/chamber/6",
+        "title": "Chamber 6"
+      },
+      {
+        "url": "https://docs.aperture.test/chamber/7",
+        "title": "Chamber 7"
+      }
+    ]
+  },
+  "pages": [
+    {
+      "name": "every section, in the standard order",
+      "sections": [
+        {
+          "id": "favorites",
+          "on": true
+        },
+        {
+          "id": "proxied",
+          "on": true
+        },
+        {
+          "id": "localhost",
+          "on": true
+        },
+        {
+          "id": "recent",
+          "on": true
+        }
+      ],
+      "query": "",
+      "page": {
+        "groups": [
+          {
+            "id": "favorites",
+            "items": [
+              {
+                "url": "https://git.aperture.test/pulls",
+                "title": "Pull requests",
+                "address": "git.aperture.test/pulls",
+                "icon": "https://git.aperture.test/favicon.ico"
+              },
+              {
+                "url": "http://localhost:6006",
+                "title": "Storybook",
+                "address": "localhost:6006",
+                "icon": "/api/sites/localhost-6006/icon"
+              }
+            ],
+            "cards": []
+          },
+          {
+            "id": "proxied",
+            "items": [],
+            "cards": [
+              {
+                "id": "TEST-436",
+                "key": "TEST-436",
+                "title": "Chamber board drops its last row",
+                "items": [
+                  {
+                    "url": "http://test-436.board.aperture.localhost/",
+                    "title": "board",
+                    "address": "test-436.board.aperture.localhost",
+                    "icon": "/api/sites/test-436.board.aperture.localhost/icon"
+                  },
+                  {
+                    "url": "http://test-436.docs.aperture.localhost/",
+                    "title": "docs",
+                    "address": "test-436.docs.aperture.localhost"
+                  }
+                ]
+              },
+              {
+                "id": "main.aperture",
+                "key": "main",
+                "title": "aperture",
+                "items": [
+                  {
+                    "url": "http://main.board.aperture.localhost/",
+                    "title": "board",
+                    "address": "main.board.aperture.localhost"
+                  },
+                  {
+                    "url": "http://main.reports.aperture.localhost/",
+                    "title": "reports",
+                    "address": "main.reports.aperture.localhost"
+                  }
+                ]
+              },
+              {
+                "id": "notes",
+                "key": "",
+                "title": "notes",
+                "items": [
+                  {
+                    "url": "http://notes.localhost/",
+                    "title": "notes",
+                    "address": "notes.localhost"
+                  }
+                ]
+              },
+              {
+                "id": "chat-3f2a",
+                "key": "",
+                "title": "Tidy the cake counter",
+                "items": [
+                  {
+                    "url": "http://chat-3f2a.board.aperture.localhost/",
+                    "title": "board",
+                    "address": "chat-3f2a.board.aperture.localhost"
+                  }
+                ]
+              }
+            ],
+            "dashboard": "http://proxy.visor.localhost/dashboard/"
+          },
+          {
+            "id": "localhost",
+            "items": [
+              {
+                "url": "http://localhost:6006/",
+                "title": "Storybook",
+                "address": "localhost:6006",
+                "icon": "/api/sites/localhost-6006/icon"
+              },
+              {
+                "url": "http://localhost:8025/",
+                "title": "localhost:8025",
+                "address": "localhost:8025"
+              }
+            ],
+            "cards": []
+          },
+          {
+            "id": "recent",
+            "items": [
+              {
+                "url": "https://git.aperture.test/board/pull/512",
+                "title": "Keep the last row on the board",
+                "address": "git.aperture.test/board/pull/512"
+              },
+              {
+                "url": "https://docs.aperture.test/css/grid/",
+                "title": "docs.aperture.test/css/grid",
+                "address": "docs.aperture.test/css/grid"
+              },
+              {
+                "url": "https://docs.aperture.test/chamber/1",
+                "title": "Chamber 1",
+                "address": "docs.aperture.test/chamber/1"
+              },
+              {
+                "url": "https://docs.aperture.test/chamber/2",
+                "title": "Chamber 2",
+                "address": "docs.aperture.test/chamber/2"
+              },
+              {
+                "url": "https://docs.aperture.test/chamber/3",
+                "title": "Chamber 3",
+                "address": "docs.aperture.test/chamber/3"
+              },
+              {
+                "url": "https://docs.aperture.test/chamber/4",
+                "title": "Chamber 4",
+                "address": "docs.aperture.test/chamber/4"
+              },
+              {
+                "url": "https://docs.aperture.test/chamber/5",
+                "title": "Chamber 5",
+                "address": "docs.aperture.test/chamber/5"
+              },
+              {
+                "url": "https://docs.aperture.test/chamber/6",
+                "title": "Chamber 6",
+                "address": "docs.aperture.test/chamber/6"
+              }
+            ],
+            "cards": []
+          }
+        ],
+        "first": {
+          "url": "https://git.aperture.test/pulls",
+          "title": "Pull requests",
+          "address": "git.aperture.test/pulls",
+          "icon": "https://git.aperture.test/favicon.ico"
+        },
+        "noServers": false
+      }
+    },
+    {
+      "name": "the saved order, without what is off",
+      "sections": [
+        {
+          "id": "recent",
+          "on": true
+        },
+        {
+          "id": "favorites",
+          "on": true
+        },
+        {
+          "id": "proxied",
+          "on": false
+        },
+        {
+          "id": "localhost",
+          "on": false
+        }
+      ],
+      "query": "",
+      "page": {
+        "groups": [
+          {
+            "id": "recent",
+            "items": [
+              {
+                "url": "https://git.aperture.test/board/pull/512",
+                "title": "Keep the last row on the board",
+                "address": "git.aperture.test/board/pull/512"
+              },
+              {
+                "url": "https://docs.aperture.test/css/grid/",
+                "title": "docs.aperture.test/css/grid",
+                "address": "docs.aperture.test/css/grid"
+              },
+              {
+                "url": "https://docs.aperture.test/chamber/1",
+                "title": "Chamber 1",
+                "address": "docs.aperture.test/chamber/1"
+              },
+              {
+                "url": "https://docs.aperture.test/chamber/2",
+                "title": "Chamber 2",
+                "address": "docs.aperture.test/chamber/2"
+              },
+              {
+                "url": "https://docs.aperture.test/chamber/3",
+                "title": "Chamber 3",
+                "address": "docs.aperture.test/chamber/3"
+              },
+              {
+                "url": "https://docs.aperture.test/chamber/4",
+                "title": "Chamber 4",
+                "address": "docs.aperture.test/chamber/4"
+              },
+              {
+                "url": "https://docs.aperture.test/chamber/5",
+                "title": "Chamber 5",
+                "address": "docs.aperture.test/chamber/5"
+              },
+              {
+                "url": "https://docs.aperture.test/chamber/6",
+                "title": "Chamber 6",
+                "address": "docs.aperture.test/chamber/6"
+              }
+            ],
+            "cards": []
+          },
+          {
+            "id": "favorites",
+            "items": [
+              {
+                "url": "https://git.aperture.test/pulls",
+                "title": "Pull requests",
+                "address": "git.aperture.test/pulls",
+                "icon": "https://git.aperture.test/favicon.ico"
+              },
+              {
+                "url": "http://localhost:6006",
+                "title": "Storybook",
+                "address": "localhost:6006",
+                "icon": "/api/sites/localhost-6006/icon"
+              }
+            ],
+            "cards": []
+          }
+        ],
+        "first": {
+          "url": "https://git.aperture.test/board/pull/512",
+          "title": "Keep the last row on the board",
+          "address": "git.aperture.test/board/pull/512"
+        },
+        "noServers": false
+      }
+    },
+    {
+      "name": "proxied servers show by port while their section is off",
+      "sections": [
+        {
+          "id": "favorites",
+          "on": false
+        },
+        {
+          "id": "proxied",
+          "on": false
+        },
+        {
+          "id": "localhost",
+          "on": true
+        },
+        {
+          "id": "recent",
+          "on": false
+        }
+      ],
+      "query": "",
+      "page": {
+        "groups": [
+          {
+            "id": "localhost",
+            "items": [
+              {
+                "url": "http://localhost:6006/",
+                "title": "Storybook",
+                "address": "localhost:6006",
+                "icon": "/api/sites/localhost-6006/icon"
+              },
+              {
+                "url": "http://localhost:8025/",
+                "title": "localhost:8025",
+                "address": "localhost:8025"
+              },
+              {
+                "url": "http://localhost:5173/",
+                "title": "TEST-436 board",
+                "address": "localhost:5173",
+                "icon": "/api/sites/test-436.board.aperture.localhost/icon"
+              },
+              {
+                "url": "http://localhost:4400/",
+                "title": "TEST-436 docs",
+                "address": "localhost:4400"
+              },
+              {
+                "url": "http://localhost:5200/",
+                "title": "main board",
+                "address": "localhost:5200"
+              },
+              {
+                "url": "http://main.reports.aperture.localhost/",
+                "title": "main reports",
+                "address": "main.reports.aperture.localhost"
+              },
+              {
+                "url": "http://localhost:5300/",
+                "title": "notes",
+                "address": "localhost:5300"
+              },
+              {
+                "url": "http://localhost:5181/",
+                "title": "Tidy the cake counter board",
+                "address": "localhost:5181"
+              }
+            ],
+            "cards": []
+          }
+        ],
+        "first": {
+          "url": "http://localhost:6006/",
+          "title": "Storybook",
+          "address": "localhost:6006",
+          "icon": "/api/sites/localhost-6006/icon"
+        },
+        "noServers": false
+      }
+    },
+    {
+      "name": "two names for one port show once",
+      "sections": [
+        {
+          "id": "favorites",
+          "on": false
+        },
+        {
+          "id": "proxied",
+          "on": false
+        },
+        {
+          "id": "localhost",
+          "on": true
+        },
+        {
+          "id": "recent",
+          "on": false
+        }
+      ],
+      "query": "",
+      "sites": [
+        {
+          "id": "localhost-5173",
+          "title": "Board",
+          "localUrl": "http://localhost:5173/",
+          "running": true,
+          "port": 5173
+        },
+        {
+          "id": "test-1.board.aperture.localhost",
+          "title": "Board",
+          "localUrl": "http://test-1.board.aperture.localhost/",
+          "running": true,
+          "port": 5173
+        },
+        {
+          "id": "test-1.docs.aperture.localhost",
+          "title": "Docs",
+          "localUrl": "http://test-1.docs.aperture.localhost/",
+          "running": true,
+          "port": 5174
+        },
+        {
+          "id": "test-1.guide.aperture.localhost",
+          "title": "Guide",
+          "localUrl": "http://test-1.guide.aperture.localhost/",
+          "running": true,
+          "port": 5174
+        }
+      ],
+      "page": {
+        "groups": [
+          {
+            "id": "localhost",
+            "items": [
+              {
+                "url": "http://localhost:5173/",
+                "title": "Board",
+                "address": "localhost:5173"
+              },
+              {
+                "url": "http://localhost:5174/",
+                "title": "test-1 docs",
+                "address": "localhost:5174"
+              }
+            ],
+            "cards": []
+          }
+        ],
+        "first": {
+          "url": "http://localhost:5173/",
+          "title": "Board",
+          "address": "localhost:5173"
+        },
+        "noServers": false
+      }
+    },
+    {
+      "name": "typing filters every section",
+      "sections": [
+        {
+          "id": "favorites",
+          "on": true
+        },
+        {
+          "id": "proxied",
+          "on": true
+        },
+        {
+          "id": "localhost",
+          "on": true
+        },
+        {
+          "id": "recent",
+          "on": true
+        }
+      ],
+      "query": "board",
+      "page": {
+        "groups": [
+          {
+            "id": "proxied",
+            "items": [],
+            "cards": [
+              {
+                "id": "TEST-436",
+                "key": "TEST-436",
+                "title": "Chamber board drops its last row",
+                "items": [
+                  {
+                    "url": "http://test-436.board.aperture.localhost/",
+                    "title": "board",
+                    "address": "test-436.board.aperture.localhost",
+                    "icon": "/api/sites/test-436.board.aperture.localhost/icon"
+                  },
+                  {
+                    "url": "http://test-436.docs.aperture.localhost/",
+                    "title": "docs",
+                    "address": "test-436.docs.aperture.localhost"
+                  }
+                ]
+              },
+              {
+                "id": "main.aperture",
+                "key": "main",
+                "title": "aperture",
+                "items": [
+                  {
+                    "url": "http://main.board.aperture.localhost/",
+                    "title": "board",
+                    "address": "main.board.aperture.localhost"
+                  }
+                ]
+              },
+              {
+                "id": "chat-3f2a",
+                "key": "",
+                "title": "Tidy the cake counter",
+                "items": [
+                  {
+                    "url": "http://chat-3f2a.board.aperture.localhost/",
+                    "title": "board",
+                    "address": "chat-3f2a.board.aperture.localhost"
+                  }
+                ]
+              }
+            ],
+            "dashboard": "http://proxy.visor.localhost/dashboard/"
+          },
+          {
+            "id": "recent",
+            "items": [
+              {
+                "url": "https://git.aperture.test/board/pull/512",
+                "title": "Keep the last row on the board",
+                "address": "git.aperture.test/board/pull/512"
+              }
+            ],
+            "cards": []
+          }
+        ],
+        "first": {
+          "url": "http://test-436.board.aperture.localhost/",
+          "title": "board",
+          "address": "test-436.board.aperture.localhost",
+          "icon": "/api/sites/test-436.board.aperture.localhost/icon"
+        },
+        "noServers": false
+      }
+    },
+    {
+      "name": "every word has to match",
+      "sections": [
+        {
+          "id": "favorites",
+          "on": true
+        },
+        {
+          "id": "proxied",
+          "on": true
+        },
+        {
+          "id": "localhost",
+          "on": true
+        },
+        {
+          "id": "recent",
+          "on": true
+        }
+      ],
+      "query": " https://git Pull ",
+      "page": {
+        "groups": [
+          {
+            "id": "favorites",
+            "items": [
+              {
+                "url": "https://git.aperture.test/pulls",
+                "title": "Pull requests",
+                "address": "git.aperture.test/pulls",
+                "icon": "https://git.aperture.test/favicon.ico"
+              }
+            ],
+            "cards": []
+          },
+          {
+            "id": "recent",
+            "items": [
+              {
+                "url": "https://git.aperture.test/board/pull/512",
+                "title": "Keep the last row on the board",
+                "address": "git.aperture.test/board/pull/512"
+              }
+            ],
+            "cards": []
+          }
+        ],
+        "first": {
+          "url": "https://git.aperture.test/pulls",
+          "title": "Pull requests",
+          "address": "git.aperture.test/pulls",
+          "icon": "https://git.aperture.test/favicon.ico"
+        },
+        "noServers": false
+      }
+    },
+    {
+      "name": "a ticket is found by its key, with all its buttons",
+      "sections": [
+        {
+          "id": "favorites",
+          "on": true
+        },
+        {
+          "id": "proxied",
+          "on": true
+        },
+        {
+          "id": "localhost",
+          "on": true
+        },
+        {
+          "id": "recent",
+          "on": true
+        }
+      ],
+      "query": "test-436",
+      "page": {
+        "groups": [
+          {
+            "id": "proxied",
+            "items": [],
+            "cards": [
+              {
+                "id": "TEST-436",
+                "key": "TEST-436",
+                "title": "Chamber board drops its last row",
+                "items": [
+                  {
+                    "url": "http://test-436.board.aperture.localhost/",
+                    "title": "board",
+                    "address": "test-436.board.aperture.localhost",
+                    "icon": "/api/sites/test-436.board.aperture.localhost/icon"
+                  },
+                  {
+                    "url": "http://test-436.docs.aperture.localhost/",
+                    "title": "docs",
+                    "address": "test-436.docs.aperture.localhost"
+                  }
+                ]
+              }
+            ],
+            "dashboard": "http://proxy.visor.localhost/dashboard/"
+          }
+        ],
+        "first": {
+          "url": "http://test-436.board.aperture.localhost/",
+          "title": "board",
+          "address": "test-436.board.aperture.localhost",
+          "icon": "/api/sites/test-436.board.aperture.localhost/icon"
+        },
+        "noServers": false
+      }
+    },
+    {
+      "name": "only the buttons that match stay",
+      "sections": [
+        {
+          "id": "favorites",
+          "on": true
+        },
+        {
+          "id": "proxied",
+          "on": true
+        },
+        {
+          "id": "localhost",
+          "on": true
+        },
+        {
+          "id": "recent",
+          "on": true
+        }
+      ],
+      "query": "main reports",
+      "page": {
+        "groups": [
+          {
+            "id": "proxied",
+            "items": [],
+            "cards": [
+              {
+                "id": "main.aperture",
+                "key": "main",
+                "title": "aperture",
+                "items": [
+                  {
+                    "url": "http://main.reports.aperture.localhost/",
+                    "title": "reports",
+                    "address": "main.reports.aperture.localhost"
+                  }
+                ]
+              }
+            ],
+            "dashboard": "http://proxy.visor.localhost/dashboard/"
+          }
+        ],
+        "first": {
+          "url": "http://main.reports.aperture.localhost/",
+          "title": "reports",
+          "address": "main.reports.aperture.localhost"
+        },
+        "noServers": false
+      }
+    },
+    {
+      "name": "nothing matches",
+      "sections": [
+        {
+          "id": "favorites",
+          "on": true
+        },
+        {
+          "id": "proxied",
+          "on": true
+        },
+        {
+          "id": "localhost",
+          "on": true
+        },
+        {
+          "id": "recent",
+          "on": true
+        }
+      ],
+      "query": "companion cube",
+      "page": {
+        "groups": [],
+        "noServers": false
+      }
+    },
+    {
+      "name": "while the servers are unknown, nothing below their place shows",
+      "sections": [
+        {
+          "id": "favorites",
+          "on": true
+        },
+        {
+          "id": "proxied",
+          "on": true
+        },
+        {
+          "id": "localhost",
+          "on": true
+        },
+        {
+          "id": "recent",
+          "on": true
+        }
+      ],
+      "query": "",
+      "without": "sites",
+      "page": {
+        "groups": [
+          {
+            "id": "favorites",
+            "items": [
+              {
+                "url": "https://git.aperture.test/pulls",
+                "title": "Pull requests",
+                "address": "git.aperture.test/pulls",
+                "icon": "https://git.aperture.test/favicon.ico"
+              },
+              {
+                "url": "http://localhost:6006",
+                "title": "Storybook",
+                "address": "localhost:6006"
+              }
+            ],
+            "cards": []
+          }
+        ],
+        "first": {
+          "url": "https://git.aperture.test/pulls",
+          "title": "Pull requests",
+          "address": "git.aperture.test/pulls",
+          "icon": "https://git.aperture.test/favicon.ico"
+        },
+        "noServers": false
+      }
+    },
+    {
+      "name": "with the servers last, the rest does not wait for them",
+      "sections": [
+        {
+          "id": "favorites",
+          "on": true
+        },
+        {
+          "id": "recent",
+          "on": true
+        },
+        {
+          "id": "proxied",
+          "on": true
+        },
+        {
+          "id": "localhost",
+          "on": true
+        }
+      ],
+      "query": "",
+      "without": "sites",
+      "page": {
+        "groups": [
+          {
+            "id": "favorites",
+            "items": [
+              {
+                "url": "https://git.aperture.test/pulls",
+                "title": "Pull requests",
+                "address": "git.aperture.test/pulls",
+                "icon": "https://git.aperture.test/favicon.ico"
+              },
+              {
+                "url": "http://localhost:6006",
+                "title": "Storybook",
+                "address": "localhost:6006"
+              }
+            ],
+            "cards": []
+          },
+          {
+            "id": "recent",
+            "items": [
+              {
+                "url": "https://git.aperture.test/board/pull/512",
+                "title": "Keep the last row on the board",
+                "address": "git.aperture.test/board/pull/512"
+              },
+              {
+                "url": "https://docs.aperture.test/css/grid/",
+                "title": "docs.aperture.test/css/grid",
+                "address": "docs.aperture.test/css/grid"
+              },
+              {
+                "url": "https://docs.aperture.test/chamber/1",
+                "title": "Chamber 1",
+                "address": "docs.aperture.test/chamber/1"
+              },
+              {
+                "url": "https://docs.aperture.test/chamber/2",
+                "title": "Chamber 2",
+                "address": "docs.aperture.test/chamber/2"
+              },
+              {
+                "url": "https://docs.aperture.test/chamber/3",
+                "title": "Chamber 3",
+                "address": "docs.aperture.test/chamber/3"
+              },
+              {
+                "url": "https://docs.aperture.test/chamber/4",
+                "title": "Chamber 4",
+                "address": "docs.aperture.test/chamber/4"
+              },
+              {
+                "url": "https://docs.aperture.test/chamber/5",
+                "title": "Chamber 5",
+                "address": "docs.aperture.test/chamber/5"
+              },
+              {
+                "url": "https://docs.aperture.test/chamber/6",
+                "title": "Chamber 6",
+                "address": "docs.aperture.test/chamber/6"
+              }
+            ],
+            "cards": []
+          }
+        ],
+        "first": {
+          "url": "https://git.aperture.test/pulls",
+          "title": "Pull requests",
+          "address": "git.aperture.test/pulls",
+          "icon": "https://git.aperture.test/favicon.ico"
+        },
+        "noServers": false
+      }
+    },
+    {
+      "name": "no servers says so",
+      "sections": [
+        {
+          "id": "favorites",
+          "on": false
+        },
+        {
+          "id": "proxied",
+          "on": true
+        },
+        {
+          "id": "localhost",
+          "on": true
+        },
+        {
+          "id": "recent",
+          "on": true
+        }
+      ],
+      "query": "",
+      "sites": [],
+      "page": {
+        "groups": [
+          {
+            "id": "recent",
+            "items": [
+              {
+                "url": "https://git.aperture.test/board/pull/512",
+                "title": "Keep the last row on the board",
+                "address": "git.aperture.test/board/pull/512"
+              },
+              {
+                "url": "https://docs.aperture.test/css/grid/",
+                "title": "docs.aperture.test/css/grid",
+                "address": "docs.aperture.test/css/grid"
+              },
+              {
+                "url": "https://docs.aperture.test/chamber/1",
+                "title": "Chamber 1",
+                "address": "docs.aperture.test/chamber/1"
+              },
+              {
+                "url": "https://docs.aperture.test/chamber/2",
+                "title": "Chamber 2",
+                "address": "docs.aperture.test/chamber/2"
+              },
+              {
+                "url": "https://docs.aperture.test/chamber/3",
+                "title": "Chamber 3",
+                "address": "docs.aperture.test/chamber/3"
+              },
+              {
+                "url": "https://docs.aperture.test/chamber/4",
+                "title": "Chamber 4",
+                "address": "docs.aperture.test/chamber/4"
+              },
+              {
+                "url": "https://docs.aperture.test/chamber/5",
+                "title": "Chamber 5",
+                "address": "docs.aperture.test/chamber/5"
+              },
+              {
+                "url": "https://docs.aperture.test/chamber/6",
+                "title": "Chamber 6",
+                "address": "docs.aperture.test/chamber/6"
+              }
+            ],
+            "cards": []
+          }
+        ],
+        "first": {
+          "url": "https://git.aperture.test/board/pull/512",
+          "title": "Keep the last row on the board",
+          "address": "git.aperture.test/board/pull/512"
+        },
+        "noServers": true
+      }
+    },
+    {
+      "name": "the dashboard alone is no server",
+      "sections": [
+        {
+          "id": "favorites",
+          "on": false
+        },
+        {
+          "id": "proxied",
+          "on": true
+        },
+        {
+          "id": "localhost",
+          "on": true
+        },
+        {
+          "id": "recent",
+          "on": false
+        }
+      ],
+      "query": "",
+      "sites": [
+        {
+          "id": "http://proxy.visor.localhost/dashboard/",
+          "title": "Proxy dashboard",
+          "localUrl": "http://proxy.visor.localhost/dashboard/",
+          "running": true
+        }
+      ],
+      "page": {
+        "groups": [],
+        "noServers": true
+      }
+    },
+    {
+      "name": "no servers is quiet while filtering",
+      "sections": [
+        {
+          "id": "favorites",
+          "on": false
+        },
+        {
+          "id": "proxied",
+          "on": true
+        },
+        {
+          "id": "localhost",
+          "on": true
+        },
+        {
+          "id": "recent",
+          "on": true
+        }
+      ],
+      "query": "grid",
+      "sites": [],
+      "page": {
+        "groups": [
+          {
+            "id": "recent",
+            "items": [
+              {
+                "url": "https://docs.aperture.test/css/grid/",
+                "title": "docs.aperture.test/css/grid",
+                "address": "docs.aperture.test/css/grid"
+              }
+            ],
+            "cards": []
+          }
+        ],
+        "first": {
+          "url": "https://docs.aperture.test/css/grid/",
+          "title": "docs.aperture.test/css/grid",
+          "address": "docs.aperture.test/css/grid"
+        },
+        "noServers": false
+      }
+    },
+    {
+      "name": "no servers is quiet with both server sections off",
+      "sections": [
+        {
+          "id": "favorites",
+          "on": true
+        },
+        {
+          "id": "proxied",
+          "on": false
+        },
+        {
+          "id": "localhost",
+          "on": false
+        },
+        {
+          "id": "recent",
+          "on": false
+        }
+      ],
+      "query": "",
+      "sites": [],
+      "page": {
+        "groups": [
+          {
+            "id": "favorites",
+            "items": [
+              {
+                "url": "https://git.aperture.test/pulls",
+                "title": "Pull requests",
+                "address": "git.aperture.test/pulls",
+                "icon": "https://git.aperture.test/favicon.ico"
+              },
+              {
+                "url": "http://localhost:6006",
+                "title": "Storybook",
+                "address": "localhost:6006"
+              }
+            ],
+            "cards": []
+          }
+        ],
+        "first": {
+          "url": "https://git.aperture.test/pulls",
+          "title": "Pull requests",
+          "address": "git.aperture.test/pulls",
+          "icon": "https://git.aperture.test/favicon.ico"
+        },
+        "noServers": false
+      }
+    }
+  ],
+  "returns": [
+    {
+      "name": "nothing typed does nothing",
+      "query": "  ",
+      "first": {
+        "url": "http://localhost:6006/",
+        "title": "Storybook",
+        "address": "localhost:6006"
+      },
+      "engine": "duckduckgo",
+      "result": null
+    },
+    {
+      "name": "an address typed whole wins over a match",
+      "query": "localhost:6007",
+      "first": {
+        "url": "http://localhost:6006/",
+        "title": "Storybook",
+        "address": "localhost:6006"
+      },
+      "engine": "duckduckgo",
+      "result": {
+        "url": "http://localhost:6007",
+        "says": "Return opens localhost:6007"
+      }
+    },
+    {
+      "name": "words open the first match",
+      "query": "story ",
+      "first": {
+        "url": "http://localhost:6006/",
+        "title": "Storybook",
+        "address": "localhost:6006"
+      },
+      "engine": "duckduckgo",
+      "result": {
+        "url": "http://localhost:6006/",
+        "says": "Return opens Storybook, localhost:6006"
+      }
+    },
+    {
+      "name": "a match without a title is named once",
+      "query": "60",
+      "first": {
+        "url": "http://localhost:6006/",
+        "title": "localhost:6006",
+        "address": "localhost:6006"
+      },
+      "engine": "google",
+      "result": {
+        "url": "http://localhost:6006/",
+        "says": "Return opens localhost:6006"
+      }
+    },
+    {
+      "name": "words that match nothing are searched",
+      "query": " portal gun ",
+      "engine": "google",
+      "result": {
+        "url": "https://www.google.com/search?q=portal%20gun",
+        "says": "Return searches Google for \"portal gun\""
+      }
+    }
+  ]
+}
