@@ -78,11 +78,15 @@ const answer = (loaded: readonly string[], agent: Agent, blocked: readonly strin
 const ELSEWHERE =
   "Crons, todos, the calendar, the owner's home, your Google account and mail, the vault, voice notes and searching other chats need a chat without a project. When the owner wants one of those, say so instead of looking for another way, such as a scheduled job or a tool on their computer.";
 
+const DESCRIPTION =
+  "Finds tools you haven't been given yet, by the words in their names and descriptions, and loads the ones that match for your next call. Kept here until needed: councils (several reviewers on one request), moving a ticket to another project or workflow, runs and commands on other machines, browsers and the owner's own Chrome tab, claude.ai pages, images, crons, todos, the calendar, the home, Google mail, the vault, scripts, spoken notes, past chats, and the tools of MCP servers. When the owner names one of these, or something you don't recognize, search here before looking through files or trying the shell.";
+
 const search = createToolSearchTool();
 
 const toolSearchTool = (logins: ToolLogins) =>
   defineTool({
     ...search,
+    description: DESCRIPTION,
     async execute(args, api, context) {
       const ranked = await search.execute(args, api, context);
       const agent = await api.agent(context);

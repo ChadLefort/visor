@@ -163,7 +163,7 @@ const projectChoiceNote = (choices: readonly string[] = []) => {
 
   if (!first || choices.length < 2) return undefined;
 
-  return `This ticket's Jira project links more than one repository: ${choices.map(code).join(', ')}. You start in ${code(first)}. Before you prepare a worktree, decide from the ticket which repository the work belongs in, and if it's another one, load \`choose_project\` with tool_search and call it with that path. Once the worktree exists the repository can't change.`;
+  return `This ticket's Jira project links more than one repository: ${choices.map(code).join(', ')}. You start in ${code(first)}. Before you prepare a worktree, decide from the ticket which repository the work belongs in. As soon as you know it's another one, load \`choose_project\` with tool_search and call it with that path. Once the worktree exists the repository can't change.`;
 };
 
 const workflowChoiceNote = (

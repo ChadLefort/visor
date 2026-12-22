@@ -63,7 +63,7 @@ const checkReplies = ({ question, options, command }: AskInput) => {
 export const askTool = defineTool({
   ...toolRegistration('ask'),
   description: `Ask the owner and end your turn; they can always type their own answer, so leave out an "Other" option. Write your answer as message text first, since thinking is never shown.
-- \`waiting: false\` offers 2 to 4 short replies as buttons under your answer, worded as they'd say it, like "Go with the second approach", with an optional short \`question\` like "Force push now?" heading them. Nothing waits.
+- \`waiting: false\` offers 2 to 4 \`options\` as buttons under your answer, each only a \`label\` worded as they'd say it, like { label: "Go with the second approach" }, with an optional short \`question\` like "Force push now?" heading them. Nothing waits.
 - Leave \`waiting\` true only for a choice that is theirs to make and you can't go on without: 2 to 6 \`options\` with optional descriptions, and the run stops until they answer. Keep blockers for \`stage\`.
 - To ask permission for a Jira change Visor refused, wait with the exact command as \`command\`, with --no-input so jira never stops to prompt, and leave out options: the owner sees it with Allow and Decline, and if they allow it Visor runs it once and tells you what it printed. Never run it yourself.`,
   parameters: obj({
