@@ -7,7 +7,10 @@ import { BACKGROUND_CONTEXT, withAbortSignal } from '@earendil-works/chord/conte
 import type { Context } from '@earendil-works/chord/context';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 import type { PromptInput, ToolExecutionApi, ToolRegistration } from '@earendil-works/pi-durable';
-import { ExtensionControlRefusedError } from '@visor/shared/browser/browser-extension-control';
+import {
+  EXTENSION_CONTROL_REFUSALS,
+  ExtensionControlRefusedError,
+} from '@visor/shared/browser/browser-extension-control';
 import type {
   ExtensionControlAction,
   ExtensionControlOutput,
@@ -170,7 +173,7 @@ test('tab discovery is scoped by runtime and denied in sandboxed conversations',
   );
   await expect(
     tool('list').execute({ key: 'other-chat' }, apiFor(), BACKGROUND_CONTEXT),
-  ).rejects.toThrow('Invalid');
+  ).rejects.toThrow('Nothing happened');
   expect(list).toHaveBeenCalledTimes(1);
 });
 
@@ -187,7 +190,7 @@ test('an explicit grant is forwarded without accepting a conversation argument',
   );
   await expect(
     tool('snapshot').execute({ grantId: 'invalid' }, apiFor(), BACKGROUND_CONTEXT),
-  ).rejects.toThrow('Invalid');
+  ).rejects.toThrow('Nothing happened');
 });
 
 test('an action refuses the fields of another', async () => {
@@ -226,24 +229,33 @@ test.each([
 ] as const)('rejects invalid %s arguments before reaching the service', async (name, args) => {
   const { execute, tool } = fixture();
 
-  await expect(tool(name).execute(args, apiFor(), BACKGROUND_CONTEXT)).rejects.toThrow('Invalid');
+  await expect(tool(name).execute(args, apiFor(), BACKGROUND_CONTEXT)).rejects.toThrow(
+    'Nothing happened',
+  );
   expect(execute).not.toHaveBeenCalled();
 });
 
-test.each(['refused', 'stale', 'uncertain'])(
-  'returns safe %s failures without retrying',
+test.each([...EXTENSION_CONTROL_REFUSALS, 'uncertain'])(
+  'returns a %s failure once, saying whether the page may have changed',
   async (code) => {
     const { execute, tool } = fixture({ type: 'error', code });
     const result = await tool('submit').execute({ node: 'n1' }, apiFor(), BACKGROUND_CONTEXT);
 
     expect(result.isError).toBe(true);
-    expect(JSON.stringify(result)).toContain('Do not retry automatically');
-
-    if (code !== 'refused') expect(JSON.stringify(result)).toContain('Inspect');
-
+    expect(JSON.stringify(result).includes('may already have changed')).toBe(code === 'uncertain');
     expect(execute).toHaveBeenCalledTimes(1);
   },
 );
+
+test('names the argument that is wrong, and scrolls one way with the other left out', async () => {
+  const { execute, tool } = fixture();
+
+  await expect(tool('scroll').execute({ y: 0.5 }, apiFor(), BACKGROUND_CONTEXT)).rejects.toThrow(
+    "connected_tab can't run this: y: ",
+  );
+  await tool('scroll').execute({ y: 400 }, apiFor(), BACKGROUND_CONTEXT);
+  expect(execute.mock.calls[0]?.[1]).toEqual({ type: 'scroll', x: 0, y: 400 });
+});
 
 test('service failures do not leak details or cause a mutation retry', async () => {
   const { execute, tool } = fixture();

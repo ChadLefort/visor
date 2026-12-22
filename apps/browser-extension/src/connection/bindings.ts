@@ -29,6 +29,8 @@ export type ConnectionEntry = Readonly<Omit<StoredEntry, 'binding' | 'pending'>>
   readonly pending?: Readonly<StoredEntry['pending']>;
 };
 
+export class ConnectionChanged extends Error {}
+
 const PREFIX = 'visor-connection:';
 
 // Chrome's toolbar can't read the page's tokens, so the badge takes Visor's default palette.
@@ -204,7 +206,7 @@ export const createConnections = (
       assertPairing();
 
       if (entries.get(tabId) !== entry || !lease.current()) {
-        throw new Error('The connection changed. Nothing was imported.');
+        throw new ConnectionChanged('The connection changed. Nothing was imported.');
       }
     };
   };

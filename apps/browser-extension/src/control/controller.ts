@@ -3,29 +3,43 @@ import {
   CONTROL_LEASE_MS,
   CONTROL_POLL_MS,
   CONTROL_TEXT_LIMIT,
+  EXTENSION_CONTROL_REFUSALS,
   ExtensionControlCommandSchema,
 } from '@visor/shared/browser/browser-extension-control';
-import type { ExtensionControlOutput } from '@visor/shared/browser/browser-extension-control';
+import type {
+  ExtensionControlCommand,
+  ExtensionControlOutput,
+} from '@visor/shared/browser/browser-extension-control';
 import * as z from 'zod/mini';
 
 import { prepareDomCapture, topFrameResult } from '../capture/dom';
 import type { createCapture } from '../capture/screenshot';
 import type { Authority, Lease } from '../connection/authority';
 import type { Backend } from '../connection/backend';
+import { ConnectionChanged } from '../connection/bindings';
 import type { ConnectionEntry, createConnections } from '../connection/bindings';
 import { logFailure } from '../log';
 import { shownMessage } from '../protocol';
 import type { ControlState } from '../protocol';
 import { clearControlObservation, controlDom } from './dom';
-import type { DomResult } from './dom';
+import type { DomRequest, DomResult } from './dom';
 import { controlImage } from './image';
 
-const DomResultSchema = z.strictObject({
-  outcome: z.enum(['not-executed', 'executed', 'unknown']),
-  text: z.string().check(z.maxLength(CONTROL_TEXT_LIMIT)),
-}) satisfies z.ZodMiniType<DomResult>;
+const DomResultSchema = z.discriminatedUnion('outcome', [
+  z.strictObject({
+    outcome: z.literal('executed'),
+    text: z.string().check(z.maxLength(CONTROL_TEXT_LIMIT)),
+  }),
+  z.strictObject({
+    outcome: z.literal('refused'),
+    reason: z.enum(EXTENSION_CONTROL_REFUSALS),
+  }),
+  z.strictObject({ outcome: z.literal('unknown') }),
+]) satisfies z.ZodMiniType<DomResult>;
 
 const MAX_DISPATCHED = 256;
+const RETRY_MS = 200;
+const LAST_START_MS = 1500;
 
 type Grant = {
   entry: ConnectionEntry;
@@ -38,7 +52,8 @@ type Grant = {
   controller: AbortController;
   assertPairing: () => void;
   timer?: ReturnType<typeof setTimeout>;
-  observation?: { documentId: string; snapshot: string };
+  page?: { documentId: string; name: string };
+  pages: number;
   dispatched: Map<string, ExtensionControlOutput>;
 };
 
@@ -57,6 +72,16 @@ export const createControl = (
 
     if (!grant.lease.current() || grant.controller.signal.aborted || grant.expires <= Date.now()) {
       throw new Error('Agent control is off. Enable it again in the popup.');
+    }
+  };
+
+  const granted = (grant: Grant) => {
+    try {
+      assert(grant);
+
+      return true;
+    } catch {
+      return false;
     }
   };
 
@@ -79,17 +104,17 @@ export const createControl = (
 
     if (!grant) return;
 
-    const observation = grant.observation;
+    const page = grant.page;
 
     void connections.badge(tabId).catch(logFailure('could not update a control badge'));
     grant.controller.abort();
     clearTimeout(grant.timer);
-    grant.observation = undefined;
+    grant.page = undefined;
 
-    if (observation) {
+    if (page) {
       void api.scripting
         .executeScript({
-          target: { tabId, documentIds: [observation.documentId] },
+          target: { tabId, documentIds: [page.documentId] },
           world: 'ISOLATED',
           func: clearControlObservation,
         })
@@ -144,7 +169,7 @@ export const createControl = (
       (loaded && source.pendingUrl) ||
       !hasCaptureOrigin(source.url, grant.entry.binding.sourceOrigin)
     ) {
-      throw new Error('The source is navigating. Inspect it once navigation finishes.');
+      throw new ConnectionChanged('The source is navigating.');
     }
 
     return () => {
@@ -153,11 +178,114 @@ export const createControl = (
     };
   };
 
-  const execute = async (
+  const answered = (parsed: DomResult): ExtensionControlOutput => {
+    if (parsed.outcome === 'executed') return { type: 'text', text: parsed.text };
+
+    return { type: 'error', code: parsed.outcome === 'refused' ? parsed.reason : 'uncertain' };
+  };
+
+  const inPage = async (
     grant: Grant,
-    raw: unknown,
-    polled: () => void,
+    { action, expiresAt }: { action: DomRequest['action']; expiresAt: number },
+    authority: () => void,
+    dispatching: () => void,
+  ) => {
+    const { tabId, sourceOrigin } = grant.entry.binding;
+    const documentId = await prepareDomCapture(api, tabId);
+
+    authority();
+
+    if (grant.page?.documentId !== documentId) {
+      if ('node' in action) return { type: 'error', code: 'stale' } as const;
+
+      grant.page = { documentId, name: `p${++grant.pages}` };
+    }
+
+    dispatching();
+
+    const results = await api.scripting.executeScript({
+      target: { tabId, documentIds: [documentId] },
+      world: 'ISOLATED',
+      func: controlDom,
+      args: [
+        {
+          action,
+          origin: sourceOrigin,
+          generation: grant.generation,
+          page: grant.page.name,
+          expiresAt: Math.min(expiresAt, grant.expires),
+        },
+      ],
+    });
+
+    if (action.type === 'snapshot') authority();
+    else assert(grant);
+
+    return answered(DomResultSchema.parse(topFrameResult(results, documentId).result));
+  };
+
+  const screenshot = async (
+    grant: Grant,
+    authority: () => void,
   ): Promise<ExtensionControlOutput> => {
+    const { image } = await screenshots.capture(grant.entry.binding, {
+      assertAuthority: authority,
+    });
+
+    authority();
+
+    const data = await controlImage(image, authority);
+
+    authority();
+
+    return { type: 'image', mimeType: 'image/png', data };
+  };
+
+  const run = async (
+    grant: Grant,
+    { action, expiresAt }: ExtensionControlCommand,
+  ): Promise<ExtensionControlOutput> => {
+    const mutating = action.type !== 'snapshot' && action.type !== 'screenshot';
+    let dispatched = false;
+
+    for (;;) {
+      try {
+        if (expiresAt <= Date.now()) throw new Error('Command expired.');
+
+        await current(grant, true);
+        await connections.context(grant.entry.binding);
+
+        const connection = await current(grant, true);
+
+        const authority = () => {
+          connection();
+
+          if (expiresAt <= Date.now()) throw new Error('Command expired.');
+        };
+
+        if (action.type === 'screenshot') return await screenshot(grant, authority);
+
+        return await inPage(grant, { action, expiresAt }, authority, () => {
+          dispatched = mutating;
+        });
+      } catch (error) {
+        if (dispatched) return { type: 'error', code: 'uncertain' };
+
+        const again =
+          error instanceof ConnectionChanged &&
+          granted(grant) &&
+          expiresAt - Date.now() > LAST_START_MS;
+
+        if (!again) return { type: 'error', code: 'refused' };
+
+        await new Promise((resolve) => {
+          setTimeout(resolve, RETRY_MS);
+        });
+      }
+    }
+  };
+
+  const execute = async (grant: Grant, raw: unknown): Promise<ExtensionControlOutput> => {
     const command = ExtensionControlCommandSchema.parse(raw);
 
     assert(grant);
@@ -172,100 +300,14 @@ export const createControl = (
       throw new Error('Control session limit reached. Enable control again.');
     }
 
-    const uncertain: ExtensionControlOutput = { type: 'error', code: 'uncertain' };
-
-    grant.dispatched.set(command.id, uncertain);
+    grant.dispatched.set(command.id, { type: 'error', code: 'uncertain' });
     grant.status = 'working';
-    let dispatched = false;
-    const { action } = command;
-    const mutating = action.type !== 'snapshot' && action.type !== 'screenshot';
-    let output: ExtensionControlOutput;
 
-    try {
-      if (command.expiresAt <= Date.now()) throw new Error('Command expired.');
-
-      polled();
-      await current(grant, true);
-      await connections.context(grant.entry.binding);
-
-      const connectionAuthority = await current(grant, true);
-
-      const authority = () => {
-        connectionAuthority();
-
-        if (command.expiresAt <= Date.now()) throw new Error('Command expired.');
-      };
-
-      authority();
-
-      if (action.type === 'screenshot') {
-        const image = await screenshots.capture(grant.entry.binding, {
-          assertAuthority: authority,
-        });
-
-        authority();
-
-        const data = await controlImage(image.image, authority);
-
-        authority();
-        output = { type: 'image', mimeType: 'image/png', data };
-      } else {
-        const observation = grant.observation;
-        const snapshot = action.type === 'snapshot' ? crypto.randomUUID() : observation?.snapshot;
-
-        if (!snapshot || (action.type !== 'snapshot' && !observation)) {
-          output = { type: 'error', code: 'stale' };
-        } else {
-          authority();
-
-          const documentId =
-            observation && action.type !== 'snapshot'
-              ? observation.documentId
-              : await prepareDomCapture(api, grant.entry.binding.tabId);
-
-          authority();
-          dispatched = true;
-
-          const results = await api.scripting.executeScript({
-            target: { tabId: grant.entry.binding.tabId, documentIds: [documentId] },
-            world: 'ISOLATED',
-            func: controlDom,
-            args: [
-              {
-                action,
-                origin: grant.entry.binding.sourceOrigin,
-                generation: grant.generation,
-                snapshot,
-                expiresAt: Math.min(command.expiresAt, grant.expires),
-              },
-            ],
-          });
-
-          authority();
-
-          const result = topFrameResult(results, documentId);
-          const parsed = DomResultSchema.parse(result.result);
-
-          if (action.type === 'snapshot' && parsed.outcome === 'executed') {
-            grant.observation = { documentId: result.documentId, snapshot };
-          } else if (mutating) {
-            grant.observation = undefined;
-          }
-
-          output =
-            parsed.outcome === 'executed'
-              ? { type: 'text', text: parsed.text }
-              : { type: 'error', code: parsed.outcome === 'unknown' ? 'uncertain' : 'stale' };
-        }
-      }
-    } catch {
-      output = { type: 'error', code: dispatched && mutating ? 'uncertain' : 'refused' };
-      grant.observation = undefined;
-    }
+    const output = await run(grant, command);
 
     grant.dispatched.set(
       command.id,
-      output.type === 'image' ? { type: 'error', code: 'stale' } : output,
+      output.type === 'image' ? { type: 'error', code: 'refused' } : output,
     );
 
     return output;
@@ -325,21 +367,9 @@ export const createControl = (
     );
   };
 
-  const granted = (grant: Grant) => {
-    try {
-      assert(grant);
-
-      return true;
-    } catch {
-      return false;
-    }
-  };
-
   const poll = async (grant: Grant) => {
-    let connection: Awaited<ReturnType<typeof current>>;
-
     try {
-      connection = await current(grant);
+      await current(grant);
     } catch (error) {
       // A tab update as the poll starts makes the connection stale for a moment, so poll again. A
       // grant that is off or past its lease still stops, below, and a real disconnect revokes it.
@@ -355,8 +385,6 @@ export const createControl = (
 
       if (!grantId) throw new Error('Control registration has not finished.');
 
-      // Any tab update makes the connection stale. That fails the command this poll brings, not
-      // control itself, which a real change of connection revokes on its own.
       const response = await backend.request('control-poll', { grantId }, requestOptions(grant));
 
       grant.expires = Math.min(response.expiresAt, Date.now() + CONTROL_LEASE_MS);
@@ -367,7 +395,7 @@ export const createControl = (
         const stopRenewing = renewWhileBusy(grant, grantId);
 
         try {
-          const output = await execute(grant, command, connection);
+          const output = await execute(grant, command);
 
           assert(grant);
 
@@ -457,6 +485,7 @@ export const createControl = (
       status: 'connecting',
       controller: new AbortController(),
       assertPairing: backend.pairingAuthority(entry.binding.pairingId),
+      pages: 0,
       dispatched: new Map(),
     };
 
@@ -464,19 +493,10 @@ export const createControl = (
     await register(tabId, grant);
   };
 
-  const changed = (
-    tabId: number,
-    {
-      url,
-      pendingUrl,
-      navigated = false,
-    }: { url?: string; pendingUrl?: string; navigated?: boolean },
-  ) => {
+  const changed = (tabId: number, { url, pendingUrl }: { url?: string; pendingUrl?: string }) => {
     const grant = grants.get(tabId);
 
     if (!grant) return;
-
-    if (navigated) grant.observation = undefined;
 
     if (
       [url, pendingUrl].some(

@@ -9,7 +9,7 @@ const node = (output: ExtensionControlOutput, label: string) => {
 
   const content = JSON.parse(output.text) as { content: string[] };
   const line = content.content.find((entry) => entry.endsWith(JSON.stringify(label)));
-  const match = line?.match(/^\[([a-f0-9-]{36})\]/);
+  const match = line?.match(/^\[(p\d+e\d+)\]/);
 
   if (!match?.[1]) throw new Error(`Missing ${label}: ${output.text}`);
 
@@ -61,7 +61,7 @@ test('restarting the real extension worker never restores control', async ({
   expect(f.broker.results).toHaveLength(1);
 });
 
-test('loaded MV3 worker snapshots no private DOM values, and a ref acts once', async ({
+test('loaded MV3 worker snapshots no private DOM values, and a number outlives a click', async ({
   control: f,
 }) => {
   expect(await f.send({ action: 'status', tabId: f.tabId })).toMatchObject({
@@ -79,14 +79,15 @@ test('loaded MV3 worker snapshots no private DOM values, and a ref acts once', a
     type: 'text',
   });
   expect(await f.source.evaluate('window.count')).toBe(1);
-  expect(await f.command({ type: 'click', node: node(snapshot, 'Increment') })).toEqual({
-    type: 'error',
-    code: 'stale',
+  expect(await f.command({ type: 'click', node: node(snapshot, 'Increment') })).toMatchObject({
+    type: 'text',
   });
-  expect(await f.source.evaluate('window.count')).toBe(1);
+  expect(await f.source.evaluate('window.count')).toBe(2);
 });
 
-test('loaded worker fills a field with one input and one change event', async ({ control: f }) => {
+test('loaded worker fills a whole form from one snapshot, each with one input and change event', async ({
+  control: f,
+}) => {
   await f.send({ action: 'set-control', tabId: f.tabId, enabled: true });
 
   const fields = await f.command({ type: 'snapshot' });
@@ -96,9 +97,18 @@ test('loaded worker fills a field with one input and one change event', async ({
   ).toMatchObject({ type: 'text' });
   expect(await f.source.locator('input[name="text"]').inputValue()).toBe('fixture value');
   expect(await f.source.evaluate('[window.inputs, window.changes]')).toEqual([1, 1]);
+
+  await f.source.evaluate(() => {
+    document.body.append('Saved a draft');
+    scrollTo(0, 1500);
+  });
+  expect(
+    await f.command({ type: 'fill', node: node(fields, 'Notes'), text: 'ordinary notes' }),
+  ).toMatchObject({ type: 'text' });
+  expect(await f.source.locator('textarea').inputValue()).toBe('ordinary notes');
 });
 
-test('loaded worker refuses a ref whose element changed after the snapshot', async ({
+test('loaded worker refuses an element that became another or was disabled since the snapshot', async ({
   control: f,
 }) => {
   await f.send({ action: 'set-control', tabId: f.tabId, enabled: true });
@@ -109,12 +119,20 @@ test('loaded worker refuses a ref whose element changed after the snapshot', asy
     .locator('button')
     .first()
     .evaluate((element) => {
-      element.setAttribute('data-changed', 'yes');
+      element.setAttribute('aria-label', 'Delete everything');
     });
   expect(await f.command({ type: 'click', node: node(stale, 'Increment') })).toEqual({
     type: 'error',
-    code: 'stale',
+    code: 'changed',
   });
+  await f.source.locator('button[type="submit"]').evaluate((element) => {
+    element.setAttribute('disabled', '');
+  });
+  expect(await f.command({ type: 'submit', node: node(stale, 'Submit') })).toEqual({
+    type: 'error',
+    code: 'disabled',
+  });
+  expect(f.submitted()).toBe(0);
   expect(await f.source.evaluate('window.count')).toBe(0);
 });
 
@@ -123,9 +141,9 @@ test('loaded worker submits a form and keeps control', async ({ control: f }) =>
 
   const form = await f.command({ type: 'snapshot' });
 
-  expect(uncertainOrText(await f.command({ type: 'submit', node: node(form, 'Submit') }))).toBe(
-    true,
-  );
+  expect(await f.command({ type: 'submit', node: node(form, 'Submit') })).toMatchObject({
+    type: 'text',
+  });
   await f.source.waitForFunction(() => location.pathname === '/submitted');
   expect(f.submitted()).toBe(1);
   expect(await f.send({ action: 'status', tabId: f.tabId })).toMatchObject({
@@ -139,7 +157,7 @@ test('loaded worker expires refs on same-origin navigation', async ({ control: f
   const before = await f.command({ type: 'snapshot' });
   const url = new URL('/next', f.source.url());
 
-  expect(uncertainOrText(await f.command({ type: 'navigate', url: url.href }))).toBe(true);
+  expect(await f.command({ type: 'navigate', url: url.href })).toMatchObject({ type: 'text' });
   await f.source.waitForFunction(() => location.pathname === '/next');
   expect(await f.command({ type: 'click', node: node(before, 'Increment') })).toEqual({
     type: 'error',
@@ -148,20 +166,8 @@ test('loaded worker expires refs on same-origin navigation', async ({ control: f
   expect(await f.source.evaluate('window.count')).toBe(0);
 });
 
-test('loaded worker fills a textarea', async ({ control: f }) => {
+test('loaded worker scrolls the page without a snapshot first', async ({ control: f }) => {
   await f.send({ action: 'set-control', tabId: f.tabId, enabled: true });
-
-  const current = await f.command({ type: 'snapshot' });
-
-  expect(
-    await f.command({ type: 'fill', node: node(current, 'Notes'), text: 'ordinary notes' }),
-  ).toMatchObject({ type: 'text' });
-  expect(await f.source.locator('textarea').inputValue()).toBe('ordinary notes');
-});
-
-test('loaded worker scrolls the page', async ({ control: f }) => {
-  await f.send({ action: 'set-control', tabId: f.tabId, enabled: true });
-  await f.command({ type: 'snapshot' });
   expect(await f.command({ type: 'scroll', x: 0, y: 200 })).toMatchObject({ type: 'text' });
   expect(await f.source.evaluate('scrollY')).toBe(200);
 });
@@ -195,19 +201,25 @@ test('a mutation queued in a paused renderer cannot execute after its command de
     const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
 
     await worker.evaluate(`{
-        globalThis.fixtureQueued = false;
+        const paused = Promise.withResolvers();
         const execute = chrome.scripting.executeScript.bind(chrome.scripting);
-        chrome.scripting.executeScript = (injection) => {
-          if (injection.args?.[0]?.action?.type === 'click') globalThis.fixtureQueued = true;
+        globalThis.fixtureQueued = false;
+        globalThis.fixturePaused = paused.resolve;
+        chrome.scripting.executeScript = async (injection) => {
+          if (injection.args?.[0]?.action?.type === 'click') {
+            globalThis.fixtureQueued = true;
+            await paused.promise;
+          }
           return execute(injection);
         };
       }`);
     await session.send('Debugger.enable');
-    await session.send('Debugger.pause');
 
     const click = await f.broker.queue({ type: 'click', node: node(snapshot, 'Increment') });
 
     await expect.poll(() => worker.evaluate('globalThis.fixtureQueued === true')).toBe(true);
+    await session.send('Debugger.pause');
+    await worker.evaluate('globalThis.fixturePaused()');
     // The broker gives the click up at its deadline, nine seconds after it was sent, while the
     // paused renderer still holds it.
     expect(await click.outcome).toEqual({ type: 'error', code: 'uncertain' });
@@ -215,7 +227,7 @@ test('a mutation queued in a paused renderer cannot execute after its command de
     await f.broker.arrived('control-result', 2);
     expect(await f.source.evaluate('window.count')).toBe(0);
     expect(f.broker.results[1]).toMatchObject({
-      output: { type: 'error', code: 'uncertain' },
+      output: { type: 'error', code: 'refused' },
       acknowledged: false,
     });
   } finally {

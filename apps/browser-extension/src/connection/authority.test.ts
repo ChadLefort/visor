@@ -280,7 +280,7 @@ describe('stale tab', () => {
     });
   });
 
-  test('any tab update while a poll is in flight fails only its command', async () => {
+  test('a tab update while a poll is in flight leaves its command to run', async () => {
     const f = fixture();
     const entered = Promise.withResolvers<void>();
     const pending = Promise.withResolvers<void>();
@@ -295,12 +295,35 @@ describe('stale tab', () => {
     f.updated.emit(1, { title: 'Renamed' }, f.tabs.get(1));
     pending.resolve();
     await f.arrived('control-result');
-    expect(f.results[0]?.output).toEqual({ type: 'error', code: 'refused' });
-    expect(f.injections).toHaveLength(0);
+    expect(f.results[0]?.output).toMatchObject({ type: 'text' });
+    expect(f.injections).toHaveLength(1);
     expect(calls(f, '/control-revoke')).toHaveLength(0);
     expect(await status(f, 1)).toMatchObject({
       state: { binding: { tabId: 1 }, control: { enabled: true, error: null } },
     });
+  });
+
+  test('a command that finds the page still loading runs once it has', async () => {
+    const f = fixture();
+    const loading = Promise.withResolvers<void>();
+    const tab = f.tabs.get(1);
+
+    if (!tab) throw new Error('Missing fixture tab');
+
+    f.control.afterPoll = async () => {
+      f.control.afterPoll = async () => {};
+      tab.pendingUrl = 'https://source.test/next';
+      setTimeout(() => {
+        delete tab.pendingUrl;
+        loading.resolve();
+      }, 50);
+    };
+    await f.queue({ type: 'snapshot' });
+    await controlled(f, 1);
+    await loading.promise;
+    await f.arrived('control-result');
+    expect(f.results[0]?.output).toMatchObject({ type: 'text' });
+    expect(f.injections).toHaveLength(1);
   });
 });
 

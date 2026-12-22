@@ -1,23 +1,21 @@
-import type { ExtensionControlAction } from '@visor/shared/browser/browser-extension-control';
+import type {
+  ExtensionControlAction,
+  ExtensionControlRefusal,
+} from '@visor/shared/browser/browser-extension-control';
 
 export type DomRequest = {
   action: Exclude<ExtensionControlAction, { type: 'screenshot' }>;
   origin: string;
   generation: string;
-  snapshot: string;
+  page: string;
   expiresAt: number;
 };
 
 type Observation = {
   generation: string;
-  snapshot: string;
-  document: Document;
-  url: string;
-  x: number;
-  y: number;
-  nodes: Map<string, Element>;
-  observer: MutationObserver;
-  dirty: boolean;
+  nodes: Map<string, { element: Element; identity: string }>;
+  refs: WeakMap<Element, string>;
+  next: number;
 };
 
 declare global {
@@ -26,37 +24,29 @@ declare global {
   }
 }
 
-export type DomResult = {
-  outcome: 'not-executed' | 'executed' | 'unknown';
-  text: string;
-};
+export type DomResult =
+  | { outcome: 'executed'; text: string }
+  | { outcome: 'refused'; reason: ExtensionControlRefusal }
+  | { outcome: 'unknown' };
 
 // Serialized by Chrome: all runtime dependencies must stay inside this isolated-world function.
 export const clearControlObservation = () => {
-  const observation = window.__visorControlObservation;
-
-  if (!observation) return;
-
-  observation.dirty = true;
-  observation.observer.disconnect();
-  observation.nodes.clear();
   delete window.__visorControlObservation;
 };
 
 export const controlDom = (request: DomRequest): DomResult => {
-  const refused = (text: string): DomResult => ({ outcome: 'not-executed', text });
+  const refused = (reason: ExtensionControlRefusal): DomResult => ({ outcome: 'refused', reason });
   const done = (text: string): DomResult => ({ outcome: 'executed', text });
   const expired = () => !Number.isSafeInteger(request.expiresAt) || request.expiresAt <= Date.now();
 
   // Chrome can queue injection behind a blocked renderer after the caller has timed out.
-  if (expired()) return refused('Command expired.');
-
   if (
+    expired() ||
     window !== window.top ||
     location.origin !== request.origin ||
     !/^https?:$/.test(location.protocol)
   ) {
-    return refused('Source authority changed.');
+    return refused('refused');
   }
 
   const visible = (element: Element) =>
@@ -64,6 +54,9 @@ export const controlDom = (request: DomRequest): DomResult => {
     element.ownerDocument === document &&
     !element.closest('[hidden], [inert], [aria-hidden="true"]') &&
     window.__visorDomCapture?.visible(element) === true;
+
+  const textVisible = (node: Text) =>
+    window.__visorDomCapture?.textVisible(node, node.length) === true;
 
   const secret = (element: Element) => {
     const autocomplete = (element.getAttribute('autocomplete') ?? '').toLowerCase().split(/\s+/);
@@ -83,84 +76,129 @@ export const controlDom = (request: DomRequest): DomResult => {
     );
   };
 
+  const plain = (text: string, limit: number) =>
+    text.replaceAll(/\s+/g, ' ').trim().slice(0, limit);
+
+  const disabled = (element: Element) => element.matches(':disabled, [aria-disabled="true"]');
+
+  const holdsInput = (element: Element) => element.matches('form, input, textarea, select');
+
+  // oxlint-disable-next-line visor/comments -- pages reuse an element for something else, like a row that became another person's
+  const identityOf = (element: Element) =>
+    JSON.stringify([
+      element.tagName,
+      ...['aria-label', 'type', 'name', 'href', 'action', 'formaction'].map((name) =>
+        element.getAttribute(name),
+      ),
+      holdsInput(element) ? '' : plain(element.textContent ?? '', 500),
+    ]);
+
+  const shownText = (element: Element) => {
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    const parts: string[] = [];
+    let current = walker.nextNode();
+
+    while (current && parts.length < 50) {
+      if (current instanceof Text && textVisible(current)) parts.push(current.data);
+
+      current = walker.nextNode();
+    }
+
+    return parts.join(' ');
+  };
+
+  const labelOf = (element: Element) => {
+    const said = element.getAttribute('aria-label');
+
+    if (said) return plain(said, 200);
+
+    if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) {
+      if (/^(submit|button|reset)$/.test(element.type)) return plain(element.value, 200);
+
+      const label = element.labels?.[0];
+
+      return plain((label && shownText(label)) || element.placeholder, 200);
+    }
+
+    return holdsInput(element) ? '' : plain(shownText(element), 200);
+  };
+
   const { action } = request;
 
   if (action.type === 'snapshot') {
-    window.__visorControlObservation?.observer.disconnect();
+    const known = window.__visorControlObservation;
 
-    const nodes = new Map<string, Element>();
+    const observation: Observation =
+      known?.generation === request.generation
+        ? known
+        : { generation: request.generation, nodes: new Map(), refs: new WeakMap(), next: 1 };
 
-    const observation: Observation = {
-      generation: request.generation,
-      snapshot: request.snapshot,
-      document,
-      url: location.href,
-      x: scrollX,
-      y: scrollY,
-      nodes,
-      observer: new MutationObserver(() => {
-        observation.dirty = true;
-        observation.observer.disconnect();
-        observation.nodes.clear();
-      }),
-      dirty: false,
-    };
-
-    observation.observer.observe(document, {
-      subtree: true,
-      attributes: true,
-      childList: true,
-      characterData: true,
-    });
     window.__visorControlObservation = observation;
 
-    const lines: string[] = [];
+    for (const [ref, { element }] of observation.nodes) {
+      if (!element.isConnected) observation.nodes.delete(ref);
+    }
+
+    const said = new Map<Element, string>();
+
+    const controlLine = (element: Element) => {
+      const ref = observation.refs.get(element) ?? `${request.page}e${observation.next++}`;
+      const label = labelOf(element);
+      const off = disabled(element) ? ' disabled' : '';
+
+      observation.refs.set(element, ref);
+      observation.nodes.set(ref, { element, identity: identityOf(element) });
+      said.set(element, label);
+
+      return `[${ref}] ${element.tagName.toLowerCase()} ${JSON.stringify(label)}${off}`;
+    };
+
+    const textLine = (node: Text, element: Element) => {
+      if (element.closest('textarea, select, option') || !textVisible(node)) return '';
+
+      const text = plain(node.data, 500);
+      const control = element.closest('button, a[href], [role="button"], [role="link"]');
+
+      return control && said.get(control)?.includes(text) ? '' : text;
+    };
+
+    const lineOf = (node: Node) => {
+      const element = node instanceof Element ? node : node.parentElement;
+
+      if (
+        !element ||
+        !visible(element) ||
+        element.closest('script, style, noscript, [contenteditable]') ||
+        secret(element)
+      ) {
+        return '';
+      }
+
+      if (node instanceof Text) return textLine(node, element);
+
+      return element.matches(
+        'button, a[href], input, textarea, select, form, [role="button"], [role="link"], [role="textbox"]',
+      )
+        ? controlLine(element)
+        : '';
+    };
 
     const walker = document.createTreeWalker(
       document.body ?? document.documentElement,
       NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
     );
 
+    const lines: string[] = [];
     let count = 0;
     let size = 0;
     let current = walker.nextNode();
 
     while (current && count++ < 5000 && lines.length < 200 && size < 24_000) {
-      const element = current instanceof Element ? current : current.parentElement;
+      const line = lineOf(current);
 
-      if (
-        element &&
-        visible(element) &&
-        !element.closest('script, style, noscript, [contenteditable]') &&
-        !secret(element)
-      ) {
-        if (
-          current instanceof Element &&
-          current.matches(
-            'button, a[href], input, textarea, select, form, [role="button"], [role="link"], [role="textbox"]',
-          )
-        ) {
-          const ref = crypto.randomUUID();
-          const label = (current.getAttribute('aria-label') ?? '').slice(0, 200);
-          const line = `[${ref}] ${current.tagName.toLowerCase()} ${JSON.stringify(label)}`;
+      if (line) lines.push(line);
 
-          nodes.set(ref, current);
-          lines.push(line);
-          size += line.length;
-        } else if (
-          current instanceof Text &&
-          !element.closest('textarea, select, option') &&
-          window.__visorDomCapture?.textVisible(current, current.length)
-        ) {
-          const text = current.data.replaceAll(/\s+/g, ' ').trim().slice(0, 500);
-
-          if (text) {
-            lines.push(text);
-            size += text.length;
-          }
-        }
-      }
-
+      size += line.length;
       current = walker.nextNode();
     }
 
@@ -173,56 +211,45 @@ export const controlDom = (request: DomRequest): DomResult => {
     );
   }
 
-  const observation = window.__visorControlObservation;
+  const seen =
+    'node' in action && window.__visorControlObservation?.generation === request.generation
+      ? window.__visorControlObservation.nodes.get(action.node)
+      : undefined;
 
-  if (
-    !observation ||
-    observation.generation !== request.generation ||
-    observation.document !== document ||
-    observation.snapshot !== request.snapshot ||
-    observation.url !== location.href ||
-    observation.dirty ||
-    observation.observer.takeRecords().length ||
-    observation.x !== scrollX ||
-    observation.y !== scrollY
-  ) {
-    observation?.observer.disconnect();
-    observation?.nodes.clear();
-    delete window.__visorControlObservation;
+  const element = seen?.element;
 
-    return refused('Stale snapshot. Inspect the page again.');
+  if ('node' in action) {
+    if (!element?.isConnected) return refused('stale');
+
+    if (identityOf(element) !== seen?.identity) return refused('changed');
+
+    if (disabled(element)) return refused('disabled');
+
+    if (!visible(element)) element.scrollIntoView({ block: 'center', behavior: 'instant' });
+
+    if (!visible(element)) return refused('hidden');
   }
 
-  const element = 'node' in action ? observation.nodes.get(action.node) : undefined;
-
-  if (
-    'node' in action &&
-    (!element || !visible(element) || element.matches(':disabled, [aria-disabled="true"]'))
-  ) {
-    return refused('Stale or unavailable element. Inspect the page again.');
-  }
-
-  if (expired()) return refused('Command expired.');
-
-  observation.dirty = true;
-  observation.observer.disconnect();
-  observation.nodes.clear();
-  delete window.__visorControlObservation;
+  if (expired()) return refused('refused');
 
   try {
     if (action.type === 'click') {
-      if (!(element instanceof HTMLElement)) return refused('Element cannot be clicked.');
+      if (!(element instanceof HTMLElement)) return refused('not-clickable');
 
       element.click();
     } else if (action.type === 'fill') {
+      if (!(element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement)) {
+        return refused('not-field');
+      }
+
+      if (secret(element)) return refused('secret');
+
       if (
-        !(element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) ||
         element.readOnly ||
-        secret(element) ||
         (element instanceof HTMLInputElement &&
           !['text', 'email', 'search', 'tel', 'url'].includes(element.type))
       ) {
-        return refused('Only ordinary text fields may be filled.');
+        return refused('not-field');
       }
 
       const prototype =
@@ -232,7 +259,7 @@ export const controlDom = (request: DomRequest): DomResult => {
 
       const descriptor = Object.getOwnPropertyDescriptor(prototype, 'value');
 
-      if (!descriptor?.set) return refused('Text field is unavailable.');
+      if (!descriptor?.set) return refused('not-field');
 
       descriptor.set.call(element, action.text);
       element.dispatchEvent(new Event('input', { bubbles: true }));
@@ -245,9 +272,7 @@ export const controlDom = (request: DomRequest): DomResult => {
             ? element.form
             : null;
 
-      if (!form || !form.isConnected || form.ownerDocument !== document) {
-        return refused('Choose a visible form or submit button.');
-      }
+      if (!form || !form.isConnected || form.ownerDocument !== document) return refused('no-form');
 
       if (
         (element instanceof HTMLButtonElement && element.type === 'submit') ||
@@ -263,19 +288,16 @@ export const controlDom = (request: DomRequest): DomResult => {
       const url = new URL(action.url);
 
       if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
-        return refused('Invalid navigation URL.');
+        return refused('refused');
       }
 
       location.assign(url.href);
     }
 
     return done(
-      'Action dispatched. Inspect the page before taking another action; do not replay. Navigation may revoke control.',
+      'Done. Look at the page to see what came of it, and never repeat the action blindly.',
     );
   } catch {
-    return {
-      outcome: 'unknown',
-      text: 'The action may have executed. Inspect the page; do not replay.',
-    };
+    return { outcome: 'unknown' };
   }
 };

@@ -321,7 +321,6 @@ const registerListeners = (
       control.changed(tabId, {
         url: change.url ?? tab?.url,
         pendingUrl: tab?.pendingUrl,
-        navigated,
       });
     }
 

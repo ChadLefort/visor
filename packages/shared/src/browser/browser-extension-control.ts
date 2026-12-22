@@ -93,10 +93,30 @@ export const ExtensionControlCommandSchema = z.strictObject({
   action: ExtensionControlActionSchema,
 });
 
+export type ExtensionControlCommand = z.infer<typeof ExtensionControlCommandSchema>;
+
 export const ExtensionControlPollSchema = z.strictObject({
   expiresAt: z.number().check(z.int(), z.minimum(0)),
   command: z.nullable(ExtensionControlCommandSchema),
 });
+
+export const EXTENSION_CONTROL_REFUSALS = [
+  'refused',
+  'stale',
+  'changed',
+  'disabled',
+  'hidden',
+  'not-clickable',
+  'not-field',
+  'secret',
+  'no-form',
+] as const;
+
+export type ExtensionControlRefusal = (typeof EXTENSION_CONTROL_REFUSALS)[number];
+
+const ExtensionControlFailureCodeSchema = z.enum([...EXTENSION_CONTROL_REFUSALS, 'uncertain']);
+
+export type ExtensionControlFailure = z.infer<typeof ExtensionControlFailureCodeSchema>;
 
 export const ExtensionControlOutputSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('text'), text: boundedText }),
@@ -113,7 +133,7 @@ export const ExtensionControlOutputSchema = z.discriminatedUnion('type', [
   }),
   z.strictObject({
     type: z.literal('error'),
-    code: z.enum(['refused', 'stale', 'uncertain']),
+    code: ExtensionControlFailureCodeSchema,
   }),
 ]);
 
