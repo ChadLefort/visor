@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import type { Plugin, UserConfig } from 'vite';
 
+import { FILE_BUDGET } from './desktop/first-load-budget.ts';
 import { cssOptions } from './src/build/css.ts';
 import { devRequestGate } from './src/build/dev-request-gate.ts';
 import { diffHighlightsHighlighter } from './src/build/diff-highlighter.ts';
@@ -175,6 +176,7 @@ const CHUNK_GROUPS = [
 ];
 
 const buildOptions = (): UserConfig['build'] => ({
+  chunkSizeWarningLimit: FILE_BUDGET / 1000,
   rolldownOptions: {
     // What the React Compiler reports fails the build, since a component it can't compile is left
     // without its memoization. `bun run app:compiler` runs the same compiler over the same code.
@@ -182,6 +184,10 @@ const buildOptions = (): UserConfig['build'] => ({
       if (log.plugin === 'vite:react-compiler') {
         throw new Error(`React Compiler: ${log.message}`);
       }
+
+      // oxlint-disable-next-line visor/comments -- react-compiler-runtime starts with this directive
+      // It only speaks to the compiler, which has run by now, so the bundle can lose it.
+      if (log.code === 'MODULE_LEVEL_DIRECTIVE' && log.message.includes('"use no memo"')) return;
 
       handler(level, log);
     },
