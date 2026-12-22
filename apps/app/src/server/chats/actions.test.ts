@@ -180,6 +180,42 @@ it('starts a directory chat in a worktree on the board, but not in any other dir
   ).rejects.toThrow('Choose one of your projects');
 });
 
+it('has a repository’s own checkout as a worktree only in the VM made for it', async () => {
+  const project = await realpath(await mkdtemp(join(tmpdir(), 'visor-chat-vm-')));
+  const admitted: Parameters<Engine['admit']>[0][] = [];
+
+  roots.push(project);
+  await Bun.spawn(['git', 'init', '--quiet', '--initial-branch', 'PROJ-1', project]).exited;
+
+  const engine = {
+    admit: async (input: Parameters<Engine['admit']>[0]) => {
+      admitted.push(input);
+
+      return { key: input.key };
+    },
+  } as unknown as Engine;
+
+  const startIn = (vmFolder?: string) =>
+    createChatStarter({
+      linkAdmittedChat: noPlanningLink,
+      engine: () => engine,
+      settings: async () => ({
+        workflow: DEFAULT_WORKFLOW,
+        skillsRoot: tmpdir(),
+        agentsRoot: join(tmpdir(), 'no-fixture-agents'),
+      }),
+      profileAgents: join(tmpdir(), 'no-fixture-agents'),
+      projects: async () => [project],
+      owner: { id: 'owner', username: 'owner', name: 'Owner' },
+      vmFolder,
+    })({ content: 'Start it', folder: project, mode: 'worktree', worktree: project });
+
+  await expect(startIn()).rejects.toThrow("Choose one of the project's worktrees.");
+  await startIn(project);
+
+  expect(admitted).toMatchObject([{ sourceRepo: project, workspace: project, branch: 'PROJ-1' }]);
+});
+
 const PULL_URL = 'https://github.com/acme/bookshop/pull/1329';
 
 const pullAnswer = JSON.stringify({

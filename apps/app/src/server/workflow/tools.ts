@@ -222,7 +222,7 @@ const workspaceReport = (
       ]
     : [
         services.length
-          ? `No dev servers are running. This repository can run ${serviceWords(services)}.`
+          ? `No dev servers are running. This repository can run ${serviceWords(services)}. To start any, call \`prepare_workspace\` again with this branch and their IDs.`
           : 'No dev servers are running, and this repository has none.',
       ];
 
@@ -240,14 +240,14 @@ const workspaceReport = (
       : []),
     ...running,
     `Host CLI path (checkout-built or bundled, not PATH; shown as JSON, not shell syntax): ${JSON.stringify(executable)}`,
-    "Manage only this workspace's managed services. Never kill arbitrary ports or touch another workspace's services unless the owner asks you to. Call `prepare_workspace` once for setup; calling it again can stop and start services and reassign their ports.",
+    "Manage only this workspace's managed services. Never kill arbitrary ports or touch another workspace's services unless the owner asks you to. Only `prepare_workspace` starts services, so Visor can list them for the owner and open their URLs. Call it again only for that, with every service you need: it can restart the ones that run and change their ports.",
     ...(prepared.mode === 'container'
       ? [
-          `Run this executable with \`managed status\`, \`managed start\` or \`managed stop\` in a shell call of its own, in code mode too, and Visor runs it on the host. JSON stdin: ${JSON.stringify({ workspace: prepared.workspace })}. \`managed restart\` does not support containers; stop, then start.`,
+          `Run this executable with \`managed status\` or \`managed stop\` in a shell call of its own, in code mode too, and Visor runs it on the host. JSON stdin: ${JSON.stringify({ workspace: prepared.workspace })}. \`managed restart\` does not support containers; stop, then call \`prepare_workspace\` again.`,
         ]
       : [
-          `Use this executable without asking again, with arguments \`managed status\`, \`managed start\`, \`managed stop\` or \`managed restart\`. JSON stdin: ${JSON.stringify({ workspace: prepared.workspace })}. Start also needs \`services\` IDs.`,
-          'Restart preserves the managed environment, recorded ports and URLs; stop/start may assign new ports. Omit `services` to restart all recorded services, or include only the recorded IDs to restart. Restart never starts/restarts unselected dependencies or recreates/restarts the global `visor-managed-proxy`.',
+          `Use this executable without asking again, with arguments \`managed status\`, \`managed stop\` or \`managed restart\`. JSON stdin: ${JSON.stringify({ workspace: prepared.workspace })}.`,
+          'Restart preserves the managed environment, recorded ports and URLs. Omit `services` to restart all recorded services, or include only the recorded IDs to restart. Restart never starts/restarts unselected dependencies or recreates/restarts the global `visor-managed-proxy`.',
           MANAGED_RESTART_GUIDANCE,
         ]),
     ...prepared.notes,
@@ -293,7 +293,7 @@ const prepareWorkspaceTool = (workspaces: () => Workspaces, readWorkflows: ReadW
   defineTool({
     ...toolRegistration('prepare_workspace'),
     description:
-      'Prepare the workspace: create or reuse its worktree, install dependencies, start selected services and move into it. A branch already checked out in another worktree of the repository, under any folder name, moves the conversation into that worktree, so pass its branch to work there. Pass the IDs of the dev services the work needs, or an empty list (`[]`): an ID the repository lacks is refused with the ones it can run, and with an empty list the result lists them. Pass `runtime` only if the owner requested one; otherwise use their app choice. Runtime is fixed once the worktree exists. Call it once, not to restart services; its result says how to manage them.',
+      'Prepare the workspace: create or reuse its worktree, install dependencies, start selected services and move into it. A branch already checked out in another worktree of the repository, under any folder name, moves the conversation into that worktree, so pass its branch to work there. Pass the IDs of the dev services the work needs, or an empty list (`[]`): an ID the repository lacks is refused with the ones it can run, and with an empty list the result lists them. Pass `runtime` only if the owner requested one; otherwise use their app choice. Runtime is fixed once the worktree exists. Call it again only to start services, never to restart them; its result says how to manage them.',
     parameters: obj({
       branch: str({ pattern: BRANCH_NAME.source }),
       services: arr(str({ maxLength: 60 }), { maxItems: 10 }),
@@ -338,6 +338,7 @@ const prepareWorkspaceTool = (workspaces: () => Workspaces, readWorkflows: ReadW
           key: item.key,
           sourceRepo: item.sourceRepo,
           branch: args.branch,
+          startedOn: item.branch,
           services: args.services,
         },
         (step) => api.output(`${step}…\n`),

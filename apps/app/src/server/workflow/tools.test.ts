@@ -166,7 +166,7 @@ test('prepare_workspace without services names the ones the repository can run',
 
   expect(prepared).toEqual([[]]);
   expect(JSON.stringify(result.output)).toContain(
-    'No dev servers are running. This repository can run `site-client` (client, needs site-api); `site-api` (api).',
+    'No dev servers are running. This repository can run `site-client` (client, needs site-api); `site-api` (api). To start any, call `prepare_workspace` again with this branch and their IDs.',
   );
 });
 
@@ -614,12 +614,11 @@ test.each([
   expect(results[0]).toContain('checkout-built or bundled, not PATH');
   expect(results[0]).toContain(`shown as JSON, not shell syntax): ${JSON.stringify(executable)}`);
   expect(results[0]).not.toContain('<cli>');
-  expect(results[0]).toContain('Call `prepare_workspace` once for setup');
-  expect(results[0]).toContain('can stop and start services and reassign their ports');
+  expect(results[0]).toContain('Only `prepare_workspace` starts services');
+  expect(results[0]).toContain('it can restart the ones that run and change their ports');
   expect(results[0]).toContain(
     "Never kill arbitrary ports or touch another workspace's services unless the owner asks you to",
   );
-  expect(results[0]).not.toContain('call `prepare_workspace` again');
   expect(results[0]).not.toContain('Do not start them by hand');
 
   if (runtime === 'container') {
@@ -634,9 +633,7 @@ test.each([
     expect(results[0]).toContain(
       'After changing API source, migrations or env files, run `managed restart` for that service',
     );
-    expect(results[0]).toContain(
-      '`managed status`, `managed start`, `managed stop` or `managed restart`',
-    );
+    expect(results[0]).toContain('`managed status`, `managed stop` or `managed restart`');
     expect(results[0]).toContain(
       `JSON stdin: ${JSON.stringify({ workspace: (await app.conversations.snapshot(chat.key)).ticket.workspace })}`,
     );
@@ -645,7 +642,6 @@ test.each([
     expect(results[0]).toContain(
       'Restart preserves the managed environment, recorded ports and URLs',
     );
-    expect(results[0]).toContain('stop/start may assign new ports');
     expect(results[0]).toContain('Use this executable without asking again');
     expect(results[0]).toContain(
       'never starts/restarts unselected dependencies or recreates/restarts the global `visor-managed-proxy`',

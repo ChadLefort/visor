@@ -197,10 +197,14 @@ export const installCredentials = async (
   return `${token}\n${logins.join('\n')}\n`;
 };
 
-export const withCredentials = (install: string[]) => [
+export const loginHosts = (credentials: string) => [
+  ...new Set(credentials.split('\n').map(loginHost).filter(Boolean)),
+];
+
+export const withCredentials = (install: string[], file = CREDENTIALS_FILE) => [
   'sh',
   '-ec',
-  `umask 077; f=${CREDENTIALS_FILE}; trap 'rm -f "$f"' EXIT; trap 'exit 130' INT; trap 'exit 143' TERM HUP; IFS= read -r NODE_AUTH_TOKEN || true; export NODE_AUTH_TOKEN; cat > "$f"; npm_config_userconfig="$f" "$@" & wait "$!"`,
+  `umask 077; f=${file}; trap 'rm -f "$f"' EXIT; trap 'exit 130' INT; trap 'exit 143' TERM HUP; IFS= read -r NODE_AUTH_TOKEN || true; export NODE_AUTH_TOKEN; cat > "$f"; npm_config_userconfig="$f" "$@" & wait "$!"`,
   'install',
   ...install,
 ];

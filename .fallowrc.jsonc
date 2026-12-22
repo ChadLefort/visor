@@ -33,6 +33,9 @@
     // script by path.
     "apps/app/src/server/local-backend/daemon.ts",
     "apps/app/src/server/auth/profiles/local-owner.ts",
+    // A VM's Visor starts from these, by path.
+    "apps/app/src/server/vm-visors/guest-owner.ts",
+    "apps/app/src/server/vm-visors/guest-serve.ts",
     "**/*.bench.ts",
     // The visual suite's webServer runs it, and its screenshots load the stylesheet by path.
     "apps/app/e2e/visual/storybook-server.ts",

@@ -1,10 +1,12 @@
 import { spinnerAt, useFrame } from '@visor/cli-shared/components/frames';
 import { useHex } from '@visor/cli-shared/theme/colors';
+import { VM_SETUP_WORDS } from '@visor/shared/vms/vm-setup';
 
 import type { Connection } from '../backend/live';
 import { editHints } from '../conversation/conversation-hints';
 import { Editing } from '../conversation/Editing';
 import { cancelMove, holdsEditor } from '../conversation/interrupt';
+import { useVmDoing } from '../facts/vms';
 import { Hints } from '../keys/Hints';
 import { usePaneHints, usePaneMoves } from '../keys/keys';
 import type { ChatLayout } from '../screen/layout';
@@ -21,8 +23,11 @@ import { whereName } from './where';
 
 const WIDTH = 104;
 
-const Starting = ({ content }: { content: string }) => {
+type StartingProps = { content: string; setupKey: string | undefined };
+
+const Starting = ({ content, setupKey }: StartingProps) => {
   const hex = useHex();
+  const doing = useVmDoing(setupKey);
   const spinner = spinnerAt(useFrame());
 
   return (
@@ -32,7 +37,7 @@ const Starting = ({ content }: { content: string }) => {
       </text>
       <text fg={hex.muted}>
         <span fg={hex.info}>{spinner}</span>
-        {'  Starting the chat...'}
+        {`  ${doing && doing !== 'stopped' ? VM_SETUP_WORDS[doing] : 'Starting the chat...'}`}
       </text>
     </box>
   );
@@ -74,7 +79,9 @@ export const StartScreen = ({ place, connection, layout, leave }: StartScreenPro
 
   useDrawn({});
 
-  if (chat.starting !== undefined) return <Starting content={chat.starting} />;
+  if (chat.starting) {
+    return <Starting content={chat.starting.shown} setupKey={chat.starting.setupKey} />;
+  }
 
   const { tall } = layout;
   const width = Math.min(WIDTH, layout.columnWidth);

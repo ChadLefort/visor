@@ -33,7 +33,7 @@ export const proxyRouteService = (name: string) => {
 export const PROXY_DASHBOARD_HOST = 'proxy.visor.localhost';
 
 export const ManagedEndpointSchema = z.object({
-  service: z.string(),
+  service: ServiceIdSchema,
   port: PortSchema,
   origin: z.string(),
 });

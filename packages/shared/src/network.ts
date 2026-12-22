@@ -33,6 +33,8 @@ export const SettingsPortRangeSchema = z
   .strictObject({ min: ManagedPortSchema, max: ManagedPortSchema })
   .check(z.refine(({ min, max }) => min <= max && max - min < MAX_MANAGED_PORTS));
 
+export const MANAGED_PORTS: PortRange = { min: 3000, max: 3999 };
+
 export const parsePortRange = (range: string): PortRange | null => {
   const match = /^(\d+)-(\d+)$/.exec(range);
 

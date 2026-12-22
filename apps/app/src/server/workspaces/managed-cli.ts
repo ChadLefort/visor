@@ -4,7 +4,10 @@ import type {
   ManagedRequest,
   ManagedResult,
 } from '@visor/shared/cli/managed-protocol';
+import type { PortRange } from '@visor/shared/network';
 import { RequestError } from '@visor/shared/responses';
+import { VmSetupLineSchema } from '@visor/shared/vms/vm-protocol';
+import type { VmSetupStep } from '@visor/shared/vms/vm-protocol';
 import * as z from 'zod/mini';
 
 import { cliExecutable } from '~/server/cli/executable';
@@ -18,6 +21,7 @@ export type ManagedCli = {
   prepare: (
     input: ManagedRequest<'prepare'>,
     signal?: AbortSignal,
+    onStep?: (step: VmSetupStep) => void,
   ) => Promise<ManagedResult<'prepare'>>;
   start: (input: ManagedRequest<'start'>, signal?: AbortSignal) => Promise<ManagedResult<'start'>>;
   phone: (
@@ -50,9 +54,26 @@ const STOP_TIMEOUT_MS = 2 * 60_000;
 // What Node's spawn said when stopped; Bun's says it only when stopped before the command starts.
 const ABORTED = 'The operation was aborted';
 
-type Run = { executable: string; timeout: number; signal?: AbortSignal };
+type Run = {
+  executable: string;
+  timeout: number;
+  signal?: AbortSignal;
+  onStep?: (step: VmSetupStep) => void;
+};
 
-const run = async ({ executable, timeout, signal }: Run, command: string, input: object) => {
+const stepIn = (line: string) => {
+  try {
+    return VmSetupLineSchema.safeParse(JSON.parse(line)).data?.step;
+  } catch {
+    return undefined;
+  }
+};
+
+const run = async (
+  { executable, timeout, signal, onStep }: Run,
+  command: string,
+  input: object,
+) => {
   const timer = AbortSignal.timeout(timeout);
   const stop = AbortSignal.any([timer, ...(signal ? [signal] : [])]);
   const name = `${executable} managed ${command}`;
@@ -61,6 +82,11 @@ const run = async ({ executable, timeout, signal }: Run, command: string, input:
     env: { ...process.env, ...BACKEND_ONLY_ENVIRONMENT },
     input: JSON.stringify(input),
     signal: stop,
+    onError: (line) => {
+      const step = onStep && stepIn(line);
+
+      if (step) onStep(step);
+    },
   }).catch((error: unknown) => {
     throw new ManagedError(
       `${name} failed: ${error instanceof Error ? error.message : String(error)}. In a checkout, run bun run cli:build.`,
@@ -95,9 +121,10 @@ const call = async <C extends ManagedCommand>(
   input: ManagedRequest<C>,
   signal?: AbortSignal,
   timeout = TIMEOUT_MS,
+  onStep?: Run['onStep'],
 ): Promise<ManagedResult<C>> => {
   const sent = await run(
-    { executable, timeout, signal },
+    { executable, timeout, signal, onStep },
     command,
     z.parse(requests[command], input),
   );
@@ -116,13 +143,14 @@ export const managedCli = (
   { stopTimeout = STOP_TIMEOUT_MS }: { stopTimeout?: number } = {},
 ): ManagedCli => ({
   services: (sourceRepo, signal) => call(executable, 'services', { sourceRepo }, signal),
-  prepare: (input, signal) =>
+  prepare: (input, signal, onStep) =>
     call(
       executable,
       'prepare',
       input,
       signal,
       input.mode === 'vm' ? VM_BUILD_TIMEOUT_MS + TIMEOUT_MS : TIMEOUT_MS,
+      onStep,
     ),
   start: (input, signal) => call(executable, 'start', input, signal),
   phone: (workspace, service, signal) => call(executable, 'phone', { workspace, service }, signal),
@@ -130,6 +158,9 @@ export const managedCli = (
   stop: (workspace, signal) => call(executable, 'stop', { workspace }, signal, stopTimeout),
   remove: (workspace, signal) => call(executable, 'remove', { workspace }, signal, stopTimeout),
 });
+
+export const publishVm = (workspace: string, portRange: PortRange) =>
+  call(cliExecutable(), 'publish', { workspace, portRange });
 
 /** The provider visor picks for a repository, which visor decides rather than Visor. */
 export const managedProvider = (

@@ -4,12 +4,13 @@ Every deliverable ships with its third-party licenses, summarized at [`THIRD-PAR
 
 ## Where they travel
 
-| Download                      | Notices file                                                | Bundled location                                         |
-| ----------------------------- | ----------------------------------------------------------- | -------------------------------------------------------- |
-| Desktop app (macOS and Linux) | `apps/app/desktop/licenses/THIRD-PARTY-NOTICES.md`          | App `licenses/` directory (copied by `desktop/stage.ts`) |
-| `visor` CLI                   | `apps/cli/src/licenses/THIRD-PARTY-NOTICES.md`              | Embedded in binary (`visor licenses`)                    |
-| Browser extension             | `apps/browser-extension/THIRD-PARTY-NOTICES.md`             | Extension directory (copied by `packaging/extension.ts`) |
-| Frame Android app             | `apps/frame/android/src/main/assets/THIRD-PARTY-NOTICES.md` | APK assets                                               |
+| Download                      | Notices file                                                  | Bundled location                                            |
+| ----------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------- |
+| Desktop app (macOS and Linux) | `apps/app/desktop/licenses/THIRD-PARTY-NOTICES.md`            | App `licenses/` directory (copied by `desktop/stage.ts`)    |
+| `visor` CLI                   | `apps/cli/src/licenses/THIRD-PARTY-NOTICES.md`                | Embedded in binary (`visor licenses`)                       |
+| Browser extension             | `apps/browser-extension/THIRD-PARTY-NOTICES.md`               | Extension directory (copied by `packaging/extension.ts`)    |
+| Frame Android app             | `apps/frame/android/src/main/assets/THIRD-PARTY-NOTICES.md`   | APK assets                                                  |
+| Visor's copy for VMs          | `apps/app/desktop/vm-package/licenses/THIRD-PARTY-NOTICES.md` | `licenses/` in the archive (copied by `vm-package/pack.ts`) |
 
 The desktop app's notice file also covers the wall frame web page shipped inside it.
 
@@ -32,5 +33,6 @@ Generation fails if `node_modules` drifts from `bun.lock`, if Electrobun or Andr
 - **Added or updated npm dependency.** Run `bun run notices` and commit the updated files.
 - **New Electrobun release.** Check its bundled CEF version and update `ELECTROBUN` in `components.ts`.
 - **New Android dependency.** Add it and its POM transitive deps to `ANDROID` in `components.ts`.
+- **New tool that users install themselves.** Add it to `INSTALLED_SEPARATELY` in `components.ts`, which the root file lists apart from the downloads.
 - **Missing license text.** When flagged "Licence text missing", save the upstream text in `texts/` and wire it as a fallback in `downloads.ts` (like Pi).
 - **Needs attention.** Leave items in the root file's "Needs attention" section for owner review rather than silencing them.

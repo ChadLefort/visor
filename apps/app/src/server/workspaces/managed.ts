@@ -35,6 +35,7 @@ type WorkspaceRequest = {
   key: string;
   sourceRepo: string;
   branch: string;
+  startedOn?: string;
   services: string[];
 };
 
@@ -104,6 +105,7 @@ type WorkspaceOptions = {
   harness: () => Harness;
   root: () => Conversation;
   cliFor?: (sourceRepo: string) => ManagedCli;
+  vmFolder?: string;
 };
 
 type ManagedState = {
@@ -432,10 +434,22 @@ const createWorktree = async (
   return { workspace: prepared.workspace, branch: prepared.branch, mode, ...started };
 };
 
+const chooseBranch = async (
+  { options: { vmFolder } }: ManagedState,
+  { sourceRepo, branch, startedOn }: WorkspaceRequest,
+) => {
+  const worktrees = await listWorktrees(sourceRepo, { vmFolder });
+  const holding = (name?: string) => worktrees.find((item) => item.branch === name)?.path;
+  const stays = vmFolder && startedOn && !holding(branch) && holding(startedOn);
+  const chosen = stays ? startedOn : branch;
+
+  return { branch: chosen, checkedOut: holding(chosen) };
+};
+
 const prepare = async (
   state: ManagedState,
   owner: ConversationId,
-  request: WorkspaceRequest,
+  asked: WorkspaceRequest,
   progress: (step: string) => void,
   context: Context,
 ) => {
@@ -446,9 +460,8 @@ const prepare = async (
 
   // oxlint-disable-next-line visor/comments -- git refuses to check a branch out in a second worktree
   // A branch already checked out, in a worktree Visor made or one made by hand, is where work moves.
-  const checkedOut = (await listWorktrees(request.sourceRepo)).find(
-    ({ branch }) => branch === request.branch,
-  )?.path;
+  const { branch, checkedOut } = await chooseBranch(state, asked);
+  const request = { ...asked, branch };
 
   const moving =
     checkedOut !== undefined &&

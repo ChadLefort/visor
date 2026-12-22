@@ -1,26 +1,24 @@
 import { runsInLabel } from '@visor/shared/vms/runs-in';
+import type { VmChoice } from '@visor/shared/vms/runs-in';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { ChevronDown, Laptop, Server } from 'lucide-react';
 import type { FC } from 'react';
 import { Button, Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
-import { useVmsHolding } from './hooks';
-
 const HOST = 'host';
 
 type RunsInChipProps = {
-  folder: string | undefined;
+  choices: VmChoice[];
   vm: string | null;
   onChange: (vm: string | null) => void;
   isDisabled?: boolean;
 };
 
-export const RunsInChip: FC<RunsInChipProps> = ({ folder, vm, onChange, isDisabled }) => {
-  const { vms } = useVmsHolding(folder);
+export const RunsInChip: FC<RunsInChipProps> = ({ choices, vm, onChange, isDisabled }) => {
+  if (!choices.length) return null;
 
-  if (!vm && !vms.length) return null;
+  const label = runsInLabel(vm, choices);
 
-  const label = runsInLabel(vm);
   const Icon = vm ? Server : Laptop;
 
   return (
@@ -51,12 +49,12 @@ export const RunsInChip: FC<RunsInChipProps> = ({ folder, vm, onChange, isDisabl
             <Laptop size={16} aria-hidden="true" />
             <Text slot="label">{runsInLabel(null)}</Text>
           </MenuItem>
-          {vms.map(({ folder: id }) => (
-            <MenuItem key={id} id={id} textValue={runsInLabel(id)}>
+          {choices.map((choice) => (
+            <MenuItem key={choice.folder} id={choice.folder} textValue={choice.label}>
               <Server size={16} aria-hidden="true" />
-              <Text slot="label">{runsInLabel(id)}</Text>
+              <Text slot="label">{choice.label}</Text>
               <Text slot="description" className="where-path">
-                {id}
+                {choice.description}
               </Text>
             </MenuItem>
           ))}

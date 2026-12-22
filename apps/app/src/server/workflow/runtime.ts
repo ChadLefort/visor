@@ -12,6 +12,7 @@ import { requireRunnable } from '~/server/models/unattended-model';
 import type { StoredRun } from '~/server/orchestration/documents';
 import type { Config } from '~/server/runtime/config';
 import type { FeatureContext } from '~/server/runtime/feature-context';
+import { vmFolder } from '~/server/runtime/vm-folder';
 import type { ReadSettings } from '~/server/settings/repository';
 import { createEngine } from '~/server/workflow/engine';
 import type { RunCommand } from '~/server/workflow/owner-command';
@@ -90,6 +91,7 @@ export const createWorkflow = ({
     harness: late.harness,
     root: late.root,
     cliFor: managedCli,
+    vmFolder: vmFolder(),
   });
 
   const engine = createEngine({

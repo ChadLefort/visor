@@ -48,9 +48,9 @@ Machine-wide state lives under `$XDG_CONFIG_HOME/visor` (default `~/.config/viso
 
 ### Managed service recovery
 
-- Call `prepare_workspace` once; calling it again may restart services and reassign ports. Passing a branch already checked out in another worktree moves the conversation into that worktree, and a recorded worktree that no longer exists is made again.
+- `prepare_workspace` is the only way agents start services, so Visor records them, shows their URLs and starts them again later. Call it again only for that; it may restart services and reassign ports. A conversation that already has a worktree stays in it when nothing has the branch it asks for. Passing a branch already checked out in another worktree moves the conversation into that worktree, and a recorded worktree that no longer exists is made again.
 - Always invoke the checkout or bundled CLI path returned by `prepare_workspace` (quoted for the shell), never a binary on PATH.
-- After prep, agents may inspect, start, stop, and restart **only this workspace's managed host services** without asking (never create or remove worktrees).
+- After prep, agents may inspect, stop, and restart **only this workspace's managed host services** without asking (never create or remove worktrees).
 - Check health with `managed status` (`{"workspace": "/absolute/path"}`) and inspect logs in the Git dir.
 - `managed restart` (`{"workspace": "...", "services": ["api"]}`) restarts only those recorded services without dependencies (omit `services` for all), keeping env, ports, and URLs. `stop` plus `start` affects all services and may reassign ports.
 - Restart fails without killing anything if a stopped service's port stays occupied after 2 s, and never touches `visor-managed-proxy`.
@@ -117,6 +117,8 @@ An in-container Bash supervisor wraps installs and agent commands while the CLI 
 ### VM mode
 
 - `prepare` with `mode: "vm"` and an optional `vm` folder makes the worktree without a host install or checkout hooks. It records the VM's folder in `managed-vm.json` in the worktree's Git dir, and runs the frozen install inside the VM. Without `vm` it makes a devvm VM for the worktree's own folder. A chosen `vm` must already exist and hold the worktree. The mode is locked like container mode.
+- `clone: true` makes a VM with its own copy of the folder's repository instead, for a chat that runs in the VM's own Visor. The provider's `vm` plan adds what the project needs there, and each step goes to stderr for the app to show. The `vm-copies` capability says a CLI can do this.
+- `publish` opens the dev servers of a VM with its own copy on the host, at the same ports and proxy names. It refuses a port outside the `portRange` it's given. See [VMs](vms.md#what-a-vm-may-say).
 - `start`, `restart`, `stop` and `status` use the host services code, but each service is a detached `visor vm exec` on the host that runs the launch inside the VM with `PORT` and the launch env. `devvm ports add` forwards its leased port to the same host port, so readiness checks, `local` URLs and proxy routes work as on the host. Stopping the host process stops the VM command through the heartbeat supervisor.
 - `exec` runs argv in the VM at the same path. `remove` stops services and deletes the VM when it was made for this worktree alone, and succeeds when that VM is already gone.
 - `phone` refuses VM worktrees.

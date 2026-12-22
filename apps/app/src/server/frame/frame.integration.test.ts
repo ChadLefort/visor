@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { MemoryStorage } from '@earendil-works/pi-durable';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import {
   DEFAULT_FRAME_LAYOUT,
   FRAME_API_PATH,
@@ -28,6 +29,7 @@ import {
   FRAME_SIGNER_HEADER,
   FRAME_UPDATE_EVENT,
 } from '@visor/shared/frame/frame-update';
+import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { RequestError } from '@visor/shared/responses';
 import { PEM_MAX } from '@visor/shared/sharing/certificates';
 import { eventually } from '@visor/testing/eventually.fixture';
@@ -52,8 +54,14 @@ const LAN = { url: 'https://192.0.2.7:3141', fingerprint: 'AB:CD'.padEnd(95, ':E
 const start = async ({
   lan = true,
   immichFetch,
-}: { lan?: boolean; immichFetch?: typeof fetch } = {}) => {
+  vmChats = [],
+}: { lan?: boolean; immichFetch?: typeof fetch; vmChats?: Ticket[] } = {}) => {
   const directory = await mkdtemp(join(tmpdir(), 'visor-frame-api-'));
+
+  await Bun.write(
+    join(directory, 'vm-visors', 'chats.json'),
+    JSON.stringify(Object.fromEntries(vmChats.map((chat) => [chat.key, chat]))),
+  );
 
   const config = {
     ...loadConfig({}),
@@ -199,6 +207,22 @@ const firstSections = async (response: Response) => {
 };
 
 describe('the frame API', () => {
+  test('leaves out chats in VMs, which a frame can’t open or answer yet', async () => {
+    const key = 'chat-11111111-1111-4111-8111-111111111111';
+
+    const f = await start({
+      vmChats: [{ ...generalTicket, key, kind: 'chat', question: 'Which one?', vm: '/work/shop' }],
+    });
+
+    const owner = await f.signIn();
+    const { cookie } = await pair(f, owner);
+    const listed = await f.app.dashboard();
+    const chat = await f.request(`/api/frame/chats/${key}`, { headers: { cookie } });
+
+    expect(listed.chats).toMatchObject([{ key, vm: '/work/shop' }]);
+    expect(chat.status).toBe(404);
+  });
+
   test('answers every path in FRAME_ROUTES, and no other', async () => {
     const f = await start();
 

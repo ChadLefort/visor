@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { runtimePackages } from '@visor/app/desktop/stage-manifest';
+import { runtimePackages, workspacePackages } from '@visor/app/desktop/stage-manifest';
+import { shipsPackage } from '@visor/app/desktop/vm-package/shipped';
+import * as z from 'zod/mini';
 
 import {
   adaptedKiosk,
@@ -25,6 +27,7 @@ export type Download = {
 
 const MAC: Platform = { os: 'darwin', cpu: 'arm64' };
 const LINUX: Platform = { os: 'linux', cpu: 'x64', libc: 'glibc' };
+const VMS: Platform[] = [LINUX, { ...LINUX, cpu: 'arm64' }];
 const BROWSER: Platform = { os: 'browser', cpu: 'none' };
 
 const CLI_ENTRIES = ['apps/cli/src/index.ts'];
@@ -71,8 +74,8 @@ const createReader = (root: string) => {
     ];
   };
 
-  const whole = (names: string[], platforms: Platform[]) => {
-    const copied = install.closure(names, '');
+  const whole = (names: string[], platforms: Platform[], from = '') => {
+    const copied = install.closure(names, from);
 
     return [
       ...copied,
@@ -129,11 +132,59 @@ const desktop = async (root: string, reader: Reader): Promise<Download> => {
   };
 };
 
+const DependenciesSchema = z.object({
+  dependencies: z._default(z.record(z.string(), z.string()), {}),
+});
+
+const vmWorkspaces = async (root: string) => {
+  const all = await workspacePackages(root);
+  const found = new Map<string, string[]>();
+  const queue = ['@visor/app', '@visor/cli'];
+
+  for (let name = queue.pop(); name; name = queue.pop()) {
+    const directory = all.get(name);
+
+    if (!directory || found.has(directory)) continue;
+
+    const { dependencies } = DependenciesSchema.parse(
+      JSON.parse(readFileSync(join(root, directory, 'package.json'), 'utf8')),
+    );
+
+    const names = Object.keys(dependencies);
+
+    found.set(
+      directory,
+      names.filter((dependency) => !all.has(dependency)),
+    );
+    queue.push(...names);
+  }
+
+  return found;
+};
+
+const vmCopy = async (root: string, reader: Reader): Promise<Download> => {
+  const items = [...(await vmWorkspaces(root))].flatMap(([directory, names]) =>
+    reader.whole(names, VMS, directory),
+  );
+
+  return {
+    file: 'apps/app/desktop/vm-package/licenses/THIRD-PARTY-NOTICES.md',
+    title: 'the copy of Visor that runs in VMs',
+    where: 'the copy’s `licenses` directory',
+    entries: [
+      bunRuntime(root),
+      ...fonts(root, FRAME_FONTS),
+      ...reader.licensed(items.filter(({ name }) => shipsPackage(name))),
+    ],
+  };
+};
+
 export const downloads = async (root: string): Promise<Download[]> => {
   const reader = createReader(root);
 
   return [
     await desktop(root, reader),
+    await vmCopy(root, reader),
     {
       file: 'apps/cli/src/licenses/THIRD-PARTY-NOTICES.md',
       title: 'the `visor` CLI',

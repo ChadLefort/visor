@@ -34,7 +34,7 @@ const vmFor = (folder: string) => ({
   desktop: false,
 });
 
-const open = async (project: Project) => {
+const open = async (project: Project, vms = [vmFor('/home/owner'), vmFor('/elsewhere')]) => {
   const saves: EditProjectDto[] = [];
 
   const handleRequest = async (request: Request) => {
@@ -45,16 +45,10 @@ const open = async (project: Project) => {
     if (pathname === '/api/dashboard') return Response.json({ ...dashboard, projects: [project] });
 
     if (pathname === '/api/tools') {
-      return Response.json({ gh: true, cli: ['vms'], vm: true });
+      return Response.json({ gh: true, cli: ['vm-copies'], vm: true });
     }
 
-    if (pathname === '/api/vms') return Response.json([vmFor('/home/owner'), vmFor('/elsewhere')]);
-
-    if (pathname === '/api/vms/project') {
-      const { project: folder } = (await request.json()) as { project: string };
-
-      return Response.json(vmFor(folder), { status: 201 });
-    }
+    if (pathname === '/api/vms') return Response.json(vms);
 
     if (pathname !== '/api/projects/edit') return undefined;
 
@@ -147,12 +141,26 @@ it('assigns the project to a VM that holds it, and back to this computer', async
   expect(assigned.saves[0]?.vm).toBeNull();
 });
 
-it('makes a VM for the project and picks it', async () => {
-  const page = await open(site);
+it('offers a new VM to a project that has none', async () => {
+  const page = await open(site, []);
 
-  await page.user.click(await screen.findByRole('button', { name: 'Make a VM for this project' }));
-  await waitFor(async () => expect((await runsIn()).textContent).toContain('site VM'));
+  await page.user.click(await runsIn());
+  await page.user.click(await screen.findByRole('option', { name: 'New VM' }));
   await save(page);
   await waitFor(() => expect(page.saves).toHaveLength(1));
   expect(page.saves[0]?.vm).toBe('/home/owner/site');
+});
+
+it("lists the project's VM once it is gone, until another is picked", async () => {
+  const page = await open({ ...site, vm: '/gone/site' });
+
+  await page.user.click(await runsIn());
+  expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual([
+    'This computer',
+    'owner VM',
+    'site VM',
+  ]);
+  expect(screen.getByRole('option', { name: 'site VM' }).getAttribute('aria-selected')).toBe(
+    'true',
+  );
 });

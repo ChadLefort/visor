@@ -1,11 +1,20 @@
 import { join } from 'node:path';
 
-import { requireProject } from '~/server/repositories/repositories';
+import { getLogger } from '@logtape/logtape';
 
 import type { Vms } from './route';
 import { actOnVm, createVm, listVms, startDesktop } from './vm-cli';
 
-export const createVms = (profile: string, projects: () => Promise<string[]>): Vms => {
+const logger = getLogger(['visor', 'vms']);
+
+export const createVms = (
+  profile: string,
+  chats: {
+    doing: Vms['doing'];
+    wake: (folder: string) => Promise<void>;
+    removed: () => Promise<void>;
+  },
+): Vms => {
   const desktops = new Map<string, ReturnType<typeof startDesktop>>();
 
   const forget = (folder: string, opening: Promise<unknown>) => {
@@ -36,20 +45,23 @@ export const createVms = (profile: string, projects: () => Promise<string[]>): V
 
   return {
     list: listVms,
+    doing: chats.doing,
     create: ({ name, network }) =>
-      createVm({ folder: join(profile, 'vms', name), network, gitProtect: true }),
-    // oxlint-disable-next-line visor/comments -- devvm's Git protection locks .git/config and hooks on the Mac
-    // Its folder is the owner's own checkout, where devvm's locks would stop their Git commands.
-    createForProject: async ({ project, network }) =>
-      createVm({
-        folder: requireProject(await projects(), project),
-        network,
-        gitProtect: false,
-      }),
+      createVm({ folder: join(profile, 'vms', name), network, clone: false }),
     act: async (action, folder) => {
       if (action !== 'fetch') closeDesktop(folder);
 
-      return actOnVm(action, folder);
+      const done = await actOnVm(action, folder);
+
+      if (action === 'remove') await chats.removed();
+
+      if (action === 'start' || action === 'restart') {
+        chats.wake(folder).catch((error: unknown) => {
+          logger.warning('Couldn’t connect to the VM at {folder}: {error}', { folder, error });
+        });
+      }
+
+      return done;
     },
     desktop: async (folder) => (await (desktops.get(folder) ?? openDesktop(folder))).desktop,
   };

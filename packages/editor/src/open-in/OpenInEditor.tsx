@@ -1,4 +1,5 @@
 import type { EditorSelection } from '@visor/shared/code/editor';
+import { isInVm } from '@visor/shared/vms/in-vm';
 import { IconButton, Modal } from '@visor/ui/controls/controls';
 import { X } from 'lucide-react';
 import type { FC } from 'react';
@@ -106,10 +107,9 @@ const OpenInPi: FC<OpenInPiProps> = (props) => {
 
 export const OpenInEditor: FC<OpenInEditorProps> = ({ external, ...props }) => {
   const inApp = useStore(editorSettings, ({ inApp }) => inApp);
+  const onlyHere = isInVm(props.folder);
 
-  return inApp && !external && props.path ? (
-    <OpenInPi {...props} />
-  ) : (
-    <OpenInInstalledEditor {...props} />
-  );
+  if ((inApp || onlyHere) && !external && props.path) return <OpenInPi {...props} />;
+
+  return onlyHere ? null : <OpenInInstalledEditor {...props} />;
 };

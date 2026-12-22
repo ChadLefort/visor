@@ -3,6 +3,7 @@ import { networkInterfaces } from 'node:os';
 import { isAbsolute } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
+import { API_PATHS } from '@visor/shared/api/api-paths';
 import { MERMAID_SCRIPT_PATH } from '@visor/shared/chats/artifacts';
 import { FRAME_API_PATH, FRAME_APP_HEADER, FRAME_CA_HEADER } from '@visor/shared/frame/frame';
 import { FRAME_BUILD_HEADER, FRAME_SIGNER_HEADER } from '@visor/shared/frame/frame-update';
@@ -65,7 +66,10 @@ type ListenerOptions = {
   maxRequestBodySize?: number;
   fetch: (
     request: Request,
-    server?: { requestIP?: (request: Request) => { address: string } | null },
+    server?: {
+      requestIP?: (request: Request) => { address: string } | null;
+      timeout?: (request: Request, seconds: number) => void;
+    },
   ) => Promise<Response>;
 };
 
@@ -78,6 +82,9 @@ const UNKNOWN_CLIENT = 'unknown';
  * while Piper's voice downloads, and GitHub logs. So every request gets two minutes.
  */
 const IDLE_SECONDS = 120;
+
+const startsChat = ({ method, url }: Request) =>
+  method === 'POST' && new URL(url).pathname === API_PATHS.chats;
 
 type Publisher = {
   stdout: ReadableStream<Uint8Array>;
@@ -92,7 +99,7 @@ type SharingDependencies = {
   listen?: (options: ListenerOptions) => Listener;
   spawn?: (command: string[]) => Publisher;
   stopStale?: () => void;
-  fetch?: (request: Request, options: { redirect: 'manual' }) => Promise<Response>;
+  fetch?: (request: Request, options: { redirect: 'manual'; timeout?: false }) => Promise<Response>;
   interfaces?: typeof networkInterfaces;
 };
 
@@ -263,7 +270,11 @@ const proxy = (
         signal: request.signal,
       });
 
-      const response = await fetchBackend(upstream, { redirect: 'manual' });
+      // oxlint-disable-next-line visor/comments -- Bun's fetch gives up after 5 quiet minutes
+      const response = await fetchBackend(upstream, {
+        redirect: 'manual',
+        ...(startsChat(request) ? { timeout: false } : {}),
+      });
 
       return await compressResponse(
         request,
@@ -613,10 +624,13 @@ const listenForSharing = (
     // oxlint-disable-next-line visor/comments
     // Bun refuses a body over 128 MB by default, and an upload of any size passes through here.
     maxRequestBodySize: Number.MAX_SAFE_INTEGER,
-    fetch: async (request, server) =>
-      session.state === 'advertising'
-        ? handle(request, server?.requestIP?.(request)?.address ?? UNKNOWN_CLIENT)
-        : forbidden(503),
+    fetch: async (request, server) => {
+      if (session.state !== 'advertising') return forbidden(503);
+
+      if (startsChat(request)) server?.timeout?.(request, 0);
+
+      return handle(request, server?.requestIP?.(request)?.address ?? UNKNOWN_CLIENT);
+    },
   });
 
 export const startLanSharing = async (

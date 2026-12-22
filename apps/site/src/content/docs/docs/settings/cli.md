@@ -53,7 +53,7 @@ visor chat "Fix the login page" # start it with a message
 visor chat --continue           # this project's last chat
 ```
 
-A new chat works in the folder you're in. Click the branch under the message box, or press `Space f`, to run it somewhere else: a new or existing worktree, another project, any directory, or no directory. `/worktree` picks a new worktree straight away. When a VM holds the folder, the same list picks whether the chat runs in the VM or on this computer. To link tickets, pull requests, and a todo or calendar event to the chat, click **Link** or press `Space L`.
+A new chat works in the folder you're in. Click the branch under the message box, or press `Space f`, to run it somewhere else: a new or existing worktree, another project, any directory, or no directory. `/worktree` picks a new worktree straight away. With devvm installed, the same list picks whether the chat runs on this computer or in a [VM](/docs/using/vms/#run-a-chat-in-a-vm), and can make a new one. To link tickets, pull requests, and a todo or calendar event to the chat, click **Link** or press `Space L`.
 
 The window has the conversation in the middle, your chats on the left and the details panel on the right. The panels open by themselves when there's room, chats from 150 columns and details from about 100. In a smaller window they open over the conversation. If you hide the chats with `Ctrl-E`, they stay hidden the next time you open `visor chat`, until you show them again.
 
@@ -70,7 +70,7 @@ The window has the conversation in the middle, your chats on the left and the de
 - **Older messages.** They load as you scroll up, and `g` goes to the top of what's loaded.
 - **Turns.** In the conversation, `]]` and `[[` go to the next and previous turn. `t` lists the turns, and you can search them.
 - **Waiting messages.** What you send during a reply waits above the message box. `Enter` sends one now, `x` takes it back and `a` sends them all, or use the buttons.
-- **Details.** `Space d` shows or hides the panel, and so does `Ctrl-D` in the message box. `H` and `L` switch between Details, Changes and History. Details has the description, stages, whole checklist, stage results, artifacts, workspace and usage. `Enter` or a click folds a section, opens a link, or shows a long text in full. A linked todo opens in the terminal. Until the chat's worktree is made, `Enter` on Project, Runtime or VM changes it, for the chats where the app allows it. `Enter` on a changed file or a commit opens its diff.
+- **Details.** `Space d` shows or hides the panel, and so does `Ctrl-D` in the message box. `H` and `L` switch between Details, Changes and History. Details has the description, stages, whole checklist, stage results, artifacts, workspace and usage. `Enter` or a click folds a section, opens a link, or shows a long text in full. A linked todo opens in the terminal. Until the chat's worktree is made, `Enter` on Project, Runs in or VM changes it, for the chats where the app allows it. `Enter` on a changed file or a commit opens its diff.
 - **Tickets and pull requests.** They're at the top of Details with their Jira status, review and checks. `Enter` opens a pull request in the CLI's own GitHub screen, over the chat. `Esc` brings you back, and `o` there opens it in your browser. It uses the `gh` CLI. A ticket opens in your CLI's Jira screen if it has one, and otherwise on Visor's page in your browser, which has to be signed in to Visor. On Checks it lists each check, and `Enter` opens its log. `y` copies the ticket's key or the pull request's number, and `Y` copies its link. `/pr`, `/jira` and `/code` open the pull request, the ticket and the code view.
 - **Links.** Click a link in the conversation to open it, or press `b` to pick one from a list. Pull requests and tickets open as they do from Details, and other links in your browser.
 - **Thinking.** `/thinking` shows or hides thinking in every chat, the same setting as in the app. `/thinking high` sets this chat's level, and `Space T` lists the levels.
@@ -207,7 +207,7 @@ Visor asks `visor capabilities` once per CLI build which features it supports, a
 - **Workspaces.** `visor managed` prepares worktrees and dev servers.
 - **Environment checks.** `visor status` checks a repository's env files.
 - **Skills.** `visor skill` installs and updates the [bundled skills](/docs/install/first-launch/#7-skills) for setup and Settings.
-- **VMs.** `visor vm` makes and runs [devvm VMs](/docs/using/vms/) for crons and worktrees.
+- **VMs.** `visor vm` makes and runs [devvm VMs](/docs/using/vms/) for chats, crons and worktrees.
 - **Deploys.** GitHub's Deploy tab, for a CLI that defines deploys.
 
 Every build offers all of these except deploys. An older CLI offers only what it knew when it was built, and one whose answer this Visor can't read gets none of this extra UI. Settings, Projects labels the CLI by the name it reports (or its id), and `visor` also selects the worktree provider per repository, shown beside each project.

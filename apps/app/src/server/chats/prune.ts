@@ -1,16 +1,13 @@
-import { stat } from 'node:fs/promises';
-
 import { defineDoc, defineTask } from '@earendil-works/pi-durable';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
 import { isChat, isGeneralChat, isSettledChat } from '@visor/shared/chats/ticket';
-import { isMissing } from '@visor/shared/fs-errors';
 import type { SettingsValues } from '@visor/shared/settings/settings';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import { readActiveSnoozes } from '~/server/notices/cleared';
 import { readPinnedKeys } from '~/server/pins/pins';
-import { captureGit } from '~/server/processes/git';
+import { uncommittedChanges } from '~/server/repositories/worktrees';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import { abortTask } from '~/server/runtime/harness';
 import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
@@ -29,23 +26,6 @@ export type ChatPruneDependencies = FeatureContext & {
   readTurn: (chat: string) => Promise<ChatTurn>;
   remove: (chat: string) => Promise<void>;
   retained: () => Promise<ReadonlySet<string>>;
-};
-
-const gone = (directory: string) =>
-  stat(directory).then(
-    () => false,
-    (error: unknown) => isMissing(error),
-  );
-
-const uncommittedChanges = async (directory: string) => {
-  if (await gone(directory)) return false;
-
-  const { code, stdout } = await captureGit(['-C', directory, 'status', '--porcelain'], {
-    stderr: 'ignore',
-  });
-
-  // Git that can't say counts as uncommitted work, so the chat stays.
-  return code !== 0 || stdout.trim().length > 0;
 };
 
 // What keeps a chat however old it is, as each owner says: pinned, snoozed, or linked from a

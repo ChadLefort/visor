@@ -17,6 +17,7 @@ import { sideChatContext } from './side-chat';
 
 type ChatRoutesApp = {
   createChat: ChatStarter;
+  inVm: (key: string) => Promise<boolean>;
   snapshot: (key: string) => Promise<Pick<ConversationSnapshot, 'ticket' | 'messages'>>;
   instances: () => readonly MentionInstance[];
   models: () => Promise<Pick<ModelCatalog, 'models' | 'hidden'>>;
@@ -67,7 +68,11 @@ export const createChatRoutes = (app: ChatRoutesApp) =>
     jsonBody(NewChatSchema, { message: NEW_CHAT_ERROR, limit: MAX_IMAGE_BODY_BYTES }),
     async (c) => {
       const { sideOf, readMentions, ...input } = c.req.valid('json');
-      const context = sideOf ? sideChatContext(await app.snapshot(sideOf)) : input.context;
+      const besideVmChat = sideOf !== undefined && (await app.inVm(sideOf));
+      const beside = besideVmChat ? { sideOf } : { vm: null };
+
+      const context =
+        sideOf && !besideVmChat ? sideChatContext(await app.snapshot(sideOf)) : input.context;
 
       const { agent, ...typed } = readMentions ? await typedFields(app, input) : {};
 
@@ -78,6 +83,7 @@ export const createChatRoutes = (app: ChatRoutesApp) =>
             ...input,
             ...(agent ? { agent } : {}),
             ...(context ? { context } : {}),
+            ...(sideOf ? beside : {}),
             fromOwner: true,
           },
           c.var.session.owner,

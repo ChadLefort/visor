@@ -37,7 +37,7 @@ const cliCapabilities = <Config extends CliConfig>(
       ...(cli.deployJson ? (['deploy'] as const) : []),
       'environment-check',
       'skills',
-      'vms',
+      'vm-copies',
       ...(cli.capabilities ?? []),
     ]),
   ],

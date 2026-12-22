@@ -107,10 +107,8 @@ it('persists display metadata without changing the repository, conversation or p
 
     await edit({ ...valid, vm });
     expect((await app.dashboard()).projects?.[0]?.vm).toBe(vm);
-    expect(await runtimeOf()).toEqual({ runtime: 'vm', vm });
     expect(await runtimeOf({ vm: null })).toEqual({ runtime: 'host', vm: undefined });
-    expect(await runtimeOf({ vm: root })).toEqual({ runtime: 'vm', vm: root });
-    await expect(runtimeOf({ vm: '/elsewhere' })).rejects.toThrow("can't see");
+    await expect(runtimeOf({ vm: '/elsewhere' })).rejects.toThrow('doesn’t have this folder');
 
     const task = await storeLocalTask(app, {
       title: 'Run it there',
@@ -122,6 +120,19 @@ it('persists display metadata without changing the repository, conversation or p
       workspaceRuntime: 'vm',
       vm,
     });
+
+    await edit({ ...valid, vm: root });
+
+    const besideCopy = await storeLocalTask(app, {
+      title: 'Leave the copy alone',
+      body: '',
+      repository: root,
+    });
+
+    const started = await app.localTasks.startLocalTask(besideCopy.id, { revision: 0 });
+
+    expect([started.workspaceRuntime, started.vm]).toEqual(['vm', undefined]);
+    await edit({ ...valid, vm });
 
     const instructions = async () =>
       (await app.harness.snapshot(AgentDoc, conversation, BACKGROUND_CONTEXT))?.instructions;

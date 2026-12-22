@@ -1,0 +1,156 @@
+import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
+import { inVm } from '@visor/shared/vms/in-vm';
+import { createParser } from 'eventsource-parser';
+import type { EventSourceParser } from 'eventsource-parser';
+import * as z from 'zod/mini';
+
+import type { ProviderUsageSelection } from '~/server/models/usage/provider-usage';
+
+export type ReadUsage = (selection: ProviderUsageSelection) => ProviderUsageSnapshot;
+
+const AgentSchema = z.looseObject({
+  model: z.looseObject({ provider: z.string(), id: z.string() }),
+  providerUsage: z.looseObject({}),
+});
+
+const LinkedChatSchema = z.looseObject({ key: z.string(), instance: z.optional(z.unknown()) });
+
+const TicketShapeSchema = z.looseObject({
+  key: z.string(),
+  conversationId: z.optional(z.string()),
+  repository: z.optional(z.string()),
+  workspace: z.optional(z.string()),
+  browser: z.optional(z.looseObject({})),
+  runOf: z.optional(LinkedChatSchema),
+  runs: z.optional(z.array(LinkedChatSchema)),
+  runsWaiting: z.optional(z.array(LinkedChatSchema)),
+});
+
+const KeyedSchema = z.object({ key: z.string(), conversationId: z.optional(z.unknown()) });
+
+const CatalogShapeSchema = z.looseObject({
+  models: z.array(z.unknown()),
+  workspace: z.looseObject({ path: z.string() }),
+});
+
+export type VmSide = {
+  vm: string;
+  project?: string | undefined;
+  directory: (path: string) => string | undefined;
+  elsewhere: (key: string) => boolean;
+};
+
+type Linked = { key: string; instance?: unknown };
+
+type Placed = {
+  repository?: string;
+  workspace?: string;
+  browser?: object;
+  linkedFrom?: unknown;
+  remoteWaiting?: unknown;
+  runOf?: Linked;
+  runs?: Linked[];
+  runsWaiting?: Linked[];
+};
+
+// oxlint-disable-next-line visor/comments -- a VM's answers aren't trusted, so they can't name another VM, project, conversation or instance
+export const placedHere = <T extends Placed>(ticket: T, side: VmSide): T => {
+  const { vm, project, directory, elsewhere } = side;
+  const inside = (path: string | undefined) => (path ? directory(path) : undefined);
+  const mine = ({ key, instance }: Linked) => !instance && !elsewhere(key);
+  const repository = inside(ticket.repository);
+  const workspace = inside(ticket.workspace ?? ticket.repository);
+  const placed = { ...ticket, vm, workspaceRuntime: 'vm' as const };
+
+  delete placed.linkedFrom;
+  delete placed.remoteWaiting;
+  delete placed.repository;
+  delete placed.workspace;
+
+  if (placed.browser && 'partition' in placed.browser) {
+    const { partition: _partition, ...browser } = placed.browser;
+
+    placed.browser = browser;
+  }
+
+  if (placed.runOf && !mine(placed.runOf)) delete placed.runOf;
+
+  if (placed.runs) placed.runs = placed.runs.filter(mine);
+
+  if (placed.runsWaiting) placed.runsWaiting = placed.runsWaiting.filter(mine);
+
+  return {
+    ...placed,
+    ...(repository ? { repository } : {}),
+    ...(project ? { repository: project, workspaceMode: 'worktree' as const } : {}),
+    ...(workspace ? { workspace: inVm(workspace) } : {}),
+  };
+};
+
+export type Here = { usage: ReadUsage; side: VmSide };
+
+const agentHere = (value: unknown, usage: ReadUsage) => {
+  const agent = AgentSchema.safeParse(value).data;
+
+  if (!agent) return undefined;
+
+  const { provider, id } = agent.model;
+
+  return { ...agent, providerUsage: usage({ provider, modelId: id }) };
+};
+
+const isTicket = (name: string, value: unknown) => {
+  const keyed = KeyedSchema.safeParse(value).data;
+
+  return keyed !== undefined && (name === 'ticket' || keyed.conversationId !== undefined);
+};
+
+const ticketHere = (value: unknown, side: VmSide) => {
+  const ticket = TicketShapeSchema.safeParse(value).data;
+
+  return ticket && !side.elsewhere(ticket.key) ? placedHere(ticket, side) : undefined;
+};
+
+const catalogHere = (value: unknown, { directory }: VmSide) => {
+  const catalog = CatalogShapeSchema.safeParse(value).data;
+
+  if (!catalog) return undefined;
+
+  const path = directory(catalog.workspace.path);
+
+  return { ...catalog, workspace: { ...catalog.workspace, path: path ? inVm(path) : null } };
+};
+
+export const asShownHere = (json: string, { usage, side }: Here) =>
+  JSON.stringify(
+    JSON.parse(json, (name, value: unknown) =>
+      isTicket(name, value)
+        ? ticketHere(value, side)
+        : (agentHere(value, usage) ?? catalogHere(value, side) ?? value),
+    ),
+  );
+
+export const eventsShownHere = (
+  events: NonNullable<Response['body']>,
+  shown: (json: string) => string,
+) => {
+  let parser: EventSourceParser;
+
+  const parsed = new TransformStream<string, string>({
+    start: (controller) => {
+      parser = createParser({
+        onEvent: ({ event = 'message', id, data }) =>
+          controller.enqueue(
+            `event: ${event}\n${id === undefined ? '' : `id: ${id}\n`}data: ${data && shown(data)}\n\n`,
+          ),
+        onComment: () => controller.enqueue(': ping\n\n'),
+      });
+    },
+    transform: (text) => parser.feed(text),
+  });
+
+  return events
+    .pipeThrough(new TextDecoderStream())
+    .pipeThrough(parsed)
+    .pipeThrough(new TextEncoderStream());
+};

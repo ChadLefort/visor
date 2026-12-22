@@ -12,13 +12,13 @@ The app queries `visor capabilities` instead of checking which CLI is installed,
 {
   "version": 1,
   "cli": { "id": "default", "name": "Visor", "version": "0.1.0" },
-  "capabilities": ["workspaces", "environment-check", "skills", "vms"]
+  "capabilities": ["workspaces", "environment-check", "skills", "vm-copies"]
 }
 ```
 
 - Extend v1 with new fields and capabilities (older readers ignore them). Bump `version` only for breaking changes.
 - The app checks `version` first. Other versions resolve as `unsupported`, and errors or help text resolve as `missing`; either disables everything beyond the managed protocol.
-- `runVisor` auto-adds `workspaces`, `environment-check`, `skills`, `vms`, and `deploy` (when the entry defines `deployJson`). Entries declare extra capabilities like `phone` ([phone mode](managed-protocol.md#phone-mode)).
+- `runVisor` auto-adds `workspaces`, `environment-check`, `skills`, `vm-copies`, and `deploy` (when the entry defines `deployJson`). Entries declare extra capabilities like `phone` ([phone mode](managed-protocol.md#phone-mode)).
 - `cli.name` is optional (single plain line, max 32 chars; invalid values are dropped). Unknown capabilities are ignored.
 - The backend probes once per binary path, size, and mtime (`apps/app/src/server/cli/capabilities.ts`), with a 5 s timeout and no caching on failure. `/api/tools` passes the result to the web, where `useDeploys` (`apps/app/src/web/github/GithubView.tsx`) shows the Deploy tab only when the CLI offers `deploy`.
 
@@ -116,7 +116,7 @@ Visor invokes these subcommands with stable arguments and JSON shapes:
 
 - `visor capabilities` (see [above](#capabilities))
 - `visor managed <command>` for worktree prep and dev servers via the provider claiming `sourceRepo` or `workspace` ([managed contract](managed-protocol.md)). Agents may run `visor managed restart` on their own host workspace ([managed service recovery](managed-protocol.md#managed-service-recovery)).
-- `visor vm <list|create|start|stop|restart|rebuild|remove|fetch|desktop|exec>` drives [devvm](https://devvm.dev) VMs, which each mount one folder at the same path ([`vm-protocol.ts`](../../packages/shared/src/vms/vm-protocol.ts), `packages/cli-shared/src/vms`). It reads its request as JSON from stdin or one argument, and answers with the managed JSON reply. `exec` runs argv over devvm's ssh entry under the same heartbeat supervisor as containers and exits with its status. Sandboxed chats' bash goes through it (`apps/app/src/server/vms/execution.ts`). `desktop` runs `devvm desktop --no-open` with `DEVVM_MESSAGES=names`, and prints one reply with the loopback port and VNC password once devvm's relay listens. It serves until its stdin closes, a signal comes or the VM stops. The server keeps one per VM and stops it with the VM.
+- `visor vm <list|create|start|stop|restart|rebuild|remove|fetch|desktop|exec>` drives [devvm](https://devvm.dev) VMs, one for each folder, which either mount it at the same path or work on their own copy (`create` with `clone`) ([`vm-protocol.ts`](../../packages/shared/src/vms/vm-protocol.ts), `packages/cli-shared/src/vms`). It reads its request as JSON from stdin or one argument, and answers with the managed JSON reply. `exec` runs argv over devvm's ssh entry under the same heartbeat supervisor as containers and exits with its status. Sandboxed chats' bash goes through it (`apps/app/src/server/vms/execution.ts`). `desktop` runs `devvm desktop --no-open` with `DEVVM_MESSAGES=names`, and prints one reply with the loopback port and VNC password once devvm's relay listens. It serves until its stdin closes, a signal comes or the VM stops. The server keeps one per VM and stops it with the VM.
 - `visor --ai-usage-json` for sanitized provider account limits ([usage protocol v4](../../apps/cli/USAGE-PROTOCOL.md))
 - `visor durable <start|status|stop|share|unshare|instances|usage>` for backend control and JSON output, and `visor durable appearance [--theme ID]` for JSON appearance output
 - `visor durable session` prints `{ origin, claim }` for `visor chat`. The claim comes over the control socket, works once and signs the terminal in as the owner, so never log it (see [Chat](#chat)).

@@ -6,10 +6,13 @@ import type { Dashboard } from '@visor/shared/home/dashboard';
 import { dashboard } from '@visor/shared/home/dashboard.fixture';
 import type { Project } from '@visor/shared/projects/projects';
 import { todo } from '@visor/shared/todos/todo.fixture';
+import { NEW_VM } from '@visor/shared/vms/vm-protocol';
+import { toastViews } from '@visor/ui/toasts/toast';
 
 import { fakeDesktopBridge } from '~/desktop/bridge.fixture';
 import type { DesktopBrowserBridge } from '~/desktop/interactions';
 import { fixtureEvent } from '~/web/calendar/event.fixture';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
@@ -226,7 +229,7 @@ const vmAt = (folder: string) => ({
 });
 
 const withVms = (path: string) => {
-  if (path === '/api/tools') return Response.json({ gh: true, cli: ['vms'], vm: true });
+  if (path === '/api/tools') return Response.json({ gh: true, cli: ['vm-copies'], vm: true });
 
   return path === '/api/vms' ? Response.json([vmAt('/repos'), vmAt('/elsewhere')]) : undefined;
 };
@@ -249,6 +252,55 @@ it("a chat runs in its project's VM unless another place is picked for it", asyn
 
   await untouched.send();
   expect(untouched.bodies[0]).not.toHaveProperty('vm');
+});
+
+it("still names the project's VM while no VMs are known", async () => {
+  await open({
+    project: { ...bookshop, vm: bookshop.path },
+    answerApi: (path) =>
+      path === '/api/tools' ? Response.json({ gh: true, cli: [], vm: false }) : undefined,
+  });
+
+  expect(await screen.findByRole('button', { name: 'Runs in: bookshop VM' })).toBeTruthy();
+});
+
+it("runs on this computer once the project's VM is gone, and says so to the server", async () => {
+  const page = await open({ project: { ...bookshop, vm: '/gone' }, answerApi: withVms });
+
+  await screen.findByRole('button', { name: 'Runs in: This computer' });
+  await page.send();
+  expect(page.bodies).toEqual([expect.objectContaining({ folder: bookshop.path, vm: null })]);
+});
+
+it('gives back a message that could not start a chat after its page was left', async () => {
+  const page = await open({ project: bookshop });
+
+  await page.send();
+  page.unmount();
+  page.answer(Response.json({ error: 'The VM could not start.' }, { status: 503 }));
+  await waitFor(() =>
+    expect(Object.values(toastViews.getState()).at(-1)).toMatchObject({
+      title: "Couldn't start your chat",
+      detail: 'The VM could not start.',
+    }),
+  );
+  expect(page.created).toEqual([]);
+
+  await renderWebComponent(<NewChat project={bookshop} onCreated={() => {}} />);
+  await waitFor(() => expect(page.text()).toBe('Force push now'));
+});
+
+it('opens no chat that started after its page was left', async () => {
+  const page = await open();
+
+  await page.send();
+  page.unmount();
+  page.queryClient.setQueryData(DASHBOARD_KEY, dashboard);
+  page.answer(Response.json({ key: 'chat-new', summary: 'Force push now' }));
+  await waitFor(() =>
+    expect(page.queryClient.getQueryState(DASHBOARD_KEY)?.isInvalidated).toBe(true),
+  );
+  expect(page.created).toEqual([]);
 });
 
 const worktreePath = '/repos/.worktrees/PROJ-5334';
@@ -345,11 +397,26 @@ it('starts a project chat in a new worktree or back in its directory from the Wh
   expect(page.bodies[0]).not.toHaveProperty('links');
 });
 
+const withOwnVm = (path: string) =>
+  path === '/api/vms' ? Response.json([{ ...vmAt(bookshop.path), clone: true }]) : withVms(path);
+
+it('gives a new worktree a VM of its own, or runs it in the one the project has', async () => {
+  const page = await openProject(withOwnVm);
+
+  await page.user.click(await screen.findByRole('button', { name: 'Runs in: This computer' }));
+  expect(screen.queryByRole('menuitemradio', { name: /^New VM/ })).toBeNull();
+  await page.user.click(await screen.findByRole('menuitemradio', { name: /^bookshop VM/ }));
+  await page.pick('In the directory', 'New worktree');
+  await page.user.click(await screen.findByRole('button', { name: 'Runs in: bookshop VM' }));
+  await page.user.click(await screen.findByRole('menuitemradio', { name: /^New VM/ }));
+  await page.send();
+  expect(page.bodies).toEqual([
+    expect.objectContaining({ folder: bookshop.path, mode: 'worktree', vm: NEW_VM }),
+  ]);
+});
+
 it("an existing worktree the project's VM can't see runs on this computer", async () => {
-  const page = await openProject(
-    (path) => (path === '/api/vms' ? Response.json([vmAt('/repos')]) : withVms(path)),
-    { ...bookshop, vm: bookshop.path },
-  );
+  const page = await openProject(withOwnVm, { ...bookshop, vm: bookshop.path });
 
   await screen.findByRole('button', { name: 'Runs in: bookshop VM' });
   await page.pick('In the directory', 'PROJ-5334-settings-update');

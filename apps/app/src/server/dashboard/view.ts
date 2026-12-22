@@ -188,8 +188,11 @@ const jiraStatus = (
   panel: Boolean(core.integrations.jiraView),
 });
 
+type KeptElsewhere = { listed: () => Promise<{ open: Ticket[]; archived: Ticket[] }> };
+
 type DashboardReads = {
   reuse: DashboardReuse;
+  elsewhere: KeptElsewhere;
   follows?: boolean;
   held?: HeldReminders;
   refreshBrowsers: () => Promise<void>;
@@ -210,11 +213,12 @@ type RowViews = {
   completionViews: Parameters<typeof withCompletionView>[1];
   surfaceReplies: Awaited<ReturnType<typeof readSurfaceReplies>>;
   panes: ChatPanes;
+  elsewhere: readonly Ticket[];
 };
 
 const shownRows = (
   tickets: readonly Ticket[],
-  { completionViews, surfaceReplies, panes }: RowViews,
+  { completionViews, surfaceReplies, panes, elsewhere }: RowViews,
 ) =>
   tickets
     .map((ticket) => withSurfaceReply(withCompletionView(ticket, completionViews), surfaceReplies))
@@ -223,14 +227,25 @@ const shownRows = (
 
       return browser ? { ...ticket, browser } : ticket;
     })
+    .concat(elsewhere)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
 type DashboardProjects = Pick<ProjectActionsView, 'readProjectsWithIcons' | 'readRefusedProjects'>;
 
+const reminderNotices = (
+  { eventNotifications, todoNotifications }: SettingsValues,
+  { follows, held }: Pick<DashboardReads, 'follows' | 'held'>,
+) => ({
+  events: eventNotifications !== false,
+  todos: todoNotifications !== false,
+  homeAssistant: !follows,
+  ...(held && (held.todos || held.events) ? { held } : {}),
+});
+
 const readDashboard = async (
   core: DashboardSources,
   projects: DashboardProjects,
-  { reuse, follows = false, held, refreshBrowsers }: DashboardReads,
+  { reuse, elsewhere, follows, held, refreshBrowsers }: DashboardReads,
 ): Promise<Dashboard> => {
   const { harness, root } = core;
   const { panes } = core.tools;
@@ -248,6 +263,7 @@ const readDashboard = async (
     upcoming,
     jira,
     surfaceReplies,
+    listedElsewhere,
   ] = await Promise.all([
     readBoardRows(core, reuse),
     readDashboardPreferences(core),
@@ -263,18 +279,26 @@ const readDashboard = async (
     core.calendarSources.glance(aroundToday(Date.now())),
     harness.snapshot(JiraDoc, root.id, context),
     readSurfaceReplies(harness, root, context),
+    elsewhere.listed(),
     refreshBrowsers(),
   ]);
 
-  const items = shownRows(tickets, { completionViews, surfaceReplies, panes });
+  const items = shownRows(tickets, {
+    completionViews,
+    surfaceReplies,
+    panes,
+    elsewhere: listedElsewhere.open,
+  });
 
   // Pins and Jira's candidates go by every conversation on the board, archived ones included.
   const keys = new Set(Object.keys(board?.tickets ?? {}));
 
+  for (const { key } of Object.values(listedElsewhere).flat()) keys.add(key);
+
   return {
     tickets: items.filter((ticket) => !isChat(ticket)),
     chats: items.filter((ticket) => isChat(ticket)),
-    archivedCount: archived,
+    archivedCount: archived + listedElsewhere.archived.length,
     projects: projectList,
     refusedProjects,
     pins: livePins(pins, { keys, projects: projectList.map((project) => project.path) }),
@@ -292,12 +316,7 @@ const readDashboard = async (
     ...(core.beszel.alerts().length ? { servers: core.beszel.alerts() } : {}),
     upcoming,
     ...settingsDashboardParts(settings),
-    reminderNotices: {
-      events: settings.eventNotifications !== false,
-      todos: settings.todoNotifications !== false,
-      homeAssistant: !follows,
-      ...(held && (held.todos || held.events) ? { held } : {}),
-    },
+    reminderNotices: reminderNotices(settings, { follows, held }),
     scripts: { folder: core.scripts.folder, names: scripts },
     speech,
     jira: jiraStatus(core, jira, keys),
@@ -319,15 +338,21 @@ const BROWSER_REFRESH_MS = 2000;
 
 const readDashboardConversations = async (
   core: DashboardSources,
-  reuse: DashboardReuse,
+  { reuse, elsewhere }: Pick<DashboardReads, 'reuse' | 'elsewhere'>,
 ): Promise<Pick<Dashboard, 'tickets' | 'chats'>> => {
-  const [{ items: tickets }, completionViews, surfaceReplies] = await Promise.all([
+  const [{ items: tickets }, completionViews, surfaceReplies, { open }] = await Promise.all([
     readBoardRows(core, reuse),
     readCompletionViews(core.late),
     readSurfaceReplies(core.harness, core.root, context),
+    elsewhere.listed(),
   ]);
 
-  const items = shownRows(tickets, { completionViews, surfaceReplies, panes: core.tools.panes });
+  const items = shownRows(tickets, {
+    completionViews,
+    surfaceReplies,
+    panes: core.tools.panes,
+    elsewhere: open,
+  });
 
   return {
     tickets: items.filter((ticket) => !isChat(ticket)),
@@ -339,6 +364,7 @@ export const createDashboardReader = (
   core: DashboardSources,
   projects: DashboardProjects,
   commits: CommitCounts,
+  elsewhere: KeptElsewhere,
   link: () => Pick<DashboardReads, 'follows' | 'held'>,
 ) => {
   const reuseTickets = conversationCache<Ticket>(commits, TICKET_REUSE_MS);
@@ -353,9 +379,10 @@ export const createDashboardReader = (
     read: () =>
       readDashboard(core, projects, {
         reuse: reuse(),
+        elsewhere,
         ...link(),
         refreshBrowsers,
       }),
-    conversations: () => readDashboardConversations(core, reuse()),
+    conversations: () => readDashboardConversations(core, { reuse: reuse(), elsewhere }),
   };
 };

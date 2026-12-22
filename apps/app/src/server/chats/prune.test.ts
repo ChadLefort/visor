@@ -21,7 +21,7 @@ import { loadConfig } from '~/server/runtime/config.fixture';
 import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 
-import { createChatPruner } from './prune';
+import { ChatPrunerDoc, createChatPruner } from './prune';
 import type { ChatPruneDependencies } from './prune';
 import type { ChatTurn } from './turn';
 
@@ -423,6 +423,20 @@ test.each(['event', 'snooze', 'todo'] as const)(
     expect((await app.dashboard()).chats?.some((item) => item.key === key)).toBe(true);
   },
 );
+
+test('a Visor in a VM leaves cleanup to the computer that made it', async () => {
+  const pruner = async (app: Application) =>
+    (await app.harness.snapshot(ChatPrunerDoc, app.root.id, BACKGROUND_CONTEXT))?.task;
+
+  expect(await pruner(await openApp())).toBeDefined();
+
+  process.env.VISOR_VM_FOLDER = '/work/shop';
+  cleanup.push(async () => {
+    delete process.env.VISOR_VM_FOLDER;
+  });
+
+  expect(await pruner(await openApp())).toBeUndefined();
+});
 
 test("the app's hourly pass closes a pruned chat's browser pane too", async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-prune-browser-'));

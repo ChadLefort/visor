@@ -44,13 +44,15 @@ const parseStringData = (data: unknown): string | undefined => {
 };
 
 const sendToSession = async (
-  session: string,
+  { directory, session }: { directory: string; session: string },
   message: string,
   signal: AbortSignal,
   refused: (reply: string) => void,
 ) => {
   try {
-    await request(editorApiPath('lspSession').replace(':id', session), OkSchema, {
+    const path = editorApiPath('lspSession').replace(':id', session);
+
+    await request(`${path}?${new URLSearchParams({ folder: directory })}`, OkSchema, {
       method: 'POST',
       body: JSON.stringify({ message }),
       signal: AbortSignal.any([signal, AbortSignal.timeout(LSP_REQUEST_TIMEOUT_MS)]),
@@ -111,8 +113,11 @@ const startServer = (
       queue = queue.then(async () => {
         if (stopped) return;
 
-        const open = await sendToSession(session, message, stopping.signal, (reply) =>
-          receive?.(reply),
+        const open = await sendToSession(
+          { directory, session },
+          message,
+          stopping.signal,
+          (reply) => receive?.(reply),
         );
 
         if (!open) server.end();

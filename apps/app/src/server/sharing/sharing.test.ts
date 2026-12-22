@@ -765,6 +765,42 @@ it("passes Home Assistant's voice key through only on its originless voice route
   expect(f.state().listener?.idleTimeout).toBe(120);
 });
 
+it('waits for as long as it takes to start a chat, and for nothing else', async () => {
+  const f = await fixture();
+  const waits: (false | undefined)[] = [];
+  const unlimited: string[] = [];
+
+  await f.start(
+    {},
+    {
+      fetch: async (_request, { timeout }) => {
+        waits.push(timeout);
+
+        return Response.json({});
+      },
+    },
+  );
+
+  const ask = (path: string, method: string) =>
+    f.state().listener?.fetch(
+      new Request(`https://visor.local:3141${path}`, {
+        method,
+        headers: { host: 'visor.local:3141', origin: 'https://visor.local:3141' },
+      }),
+      {
+        timeout: (request, seconds) =>
+          unlimited.push(`${new URL(request.url).pathname} ${seconds}`),
+      },
+    );
+
+  await ask('/api/chats', 'POST');
+  await ask('/api/chats', 'GET');
+  await ask('/api/vms', 'POST');
+
+  expect(unlimited).toEqual(['/api/chats 0']);
+  expect(waits).toEqual([false, undefined, undefined]);
+});
+
 it("passes Homepage's widget key through only on its status route", async () => {
   const f = await fixture();
 

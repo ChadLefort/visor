@@ -1,3 +1,4 @@
+import { INSTALLED_SEPARATELY } from './components';
 import type { Entry, Fetched } from './components';
 import type { Download } from './downloads';
 import type { Flag } from './licenses';
@@ -169,6 +170,18 @@ export const renderRoot = (all: Download[], fetched: Fetched[]) => {
         item.source,
         item.license,
         item.flags.map((flag) => flag.why).join(' '),
+      ]),
+    ),
+    '## Installed separately',
+    'Visor works with these when you have them. You install them yourself, and no download ships them.',
+    table(
+      ['What', 'Source', 'Licence', 'Copyright', 'Used for'],
+      INSTALLED_SEPARATELY.map((item) => [
+        item.name,
+        item.source,
+        item.license,
+        item.copyright,
+        item.use,
       ]),
     ),
   ].join('\n\n')}\n`;

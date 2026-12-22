@@ -1,17 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { placeLabel } from '@visor/shared/chats/chat-place';
-import type { FileMention } from '@visor/shared/code/file-mentions';
 import { mentionedFiles } from '@visor/shared/composer/mention-options';
 import { messageIntent, sentWith } from '@visor/shared/composer/mentions';
 import { withFiles } from '@visor/shared/composer/uploads';
-import type { UploadedFile } from '@visor/shared/composer/uploads';
 import { greeting } from '@visor/shared/home/greeting';
-import type { ImageAttachment } from '@visor/shared/images/attachments';
 import type { AgentSettings } from '@visor/shared/models/model-options';
 import type { Project } from '@visor/shared/projects/projects';
 import { skillCommand } from '@visor/shared/skills/skill-block';
 import { useVimToggle } from '@visor/ui/vim/preference';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { FC, SyntheticEvent } from 'react';
 
 import { useAuthenticated, useSession } from '~/web/auth/queries';
@@ -40,6 +37,8 @@ import { WhereSheet } from './links/WhereChip';
 import { NewChatSplash } from './NewChatSplash';
 import { NewChatStarting } from './NewChatStarting';
 import { NewChatStatusline, useNewChatAgent } from './NewChatStatusline';
+import { keepUnsent, takeUnsent } from './unsent-chat';
+import type { FirstMessage, UnsentChat } from './unsent-chat';
 import { watchTyping } from './watch-typing';
 import './assets/chat.css';
 
@@ -62,12 +61,9 @@ const useStartChat = (project: Project | undefined, onCreated: (key: string) => 
   const unavailable = unavailableModel(settings, useModelMarks(), catalog.data?.runnable);
   const opener = useModelPickerOpener();
 
-  const start = (
-    content: string,
-    images: ImageAttachment[],
-    fileMentions: FileMention[] = [],
-    onError?: () => void,
-  ) => {
+  const start = (message: FirstMessage) => {
+    const { images, fileMentions } = message;
+    const content = withFiles(message.content.trim(), message.files);
     const files = fileMentions.map(({ path }) => path);
 
     const intent = messageIntent(content, { ...mentionSources, files }, thinking);
@@ -78,14 +74,17 @@ const useStartChat = (project: Project | undefined, onCreated: (key: string) => 
 
     create.mutate(
       {
-        content,
-        images,
-        fileMentions: mentionedFiles(content, fileMentions),
-        agent,
-        ...sentWith(intent),
-        ...links.request(),
+        input: {
+          content,
+          images,
+          fileMentions: mentionedFiles(content, fileMentions),
+          agent,
+          ...sentWith(intent),
+          ...links.request(),
+        },
+        giveBack: () => keepUnsent(project?.path, { ...message, agent, setup: links.setup }),
       },
-      { onError, onSuccess: links.remember },
+      { onSuccess: links.remember },
     );
 
     return true;
@@ -133,48 +132,67 @@ const useNewChatCommands = ({ project, agent, setAgent, setMode, run }: CommandO
   );
 };
 
+const joined = (first: string, second: string) =>
+  first === second ? first : [first, second].filter(Boolean).join('\n\n');
+
 const useNewChatDraft = ({ project, onCreated }: NewChatProps) => {
   const { prompt } = useWorkspaceSearch();
   const [content, setContent] = useState(prompt ?? '');
-  const [images, setImages] = useState<ImageAttachment[]>([]);
-  const [files, setFiles] = useState<UploadedFile[]>([]);
+  const [images, setImages] = useState<FirstMessage['images']>([]);
+  const [files, setFiles] = useState<FirstMessage['files']>([]);
   const fileMentions = useScopedFileMentions(project?.path);
   const session = useSession();
   const chat = useStartChat(project, onCreated);
   const authenticated = useAuthenticated();
   const [hello] = useState(() => pickGreeting(session.data?.owner?.name));
   const field = useRef<ComposerField>(null);
-  const [failures, setFailures] = useState(0);
 
   // The box is read-only while the chat starts, which takes its focus; a failed start gives it back.
+  const failed = chat.create.isError;
+
   useEffect(() => {
-    if (failures) field.current?.focus();
-  }, [failures]);
+    if (failed) field.current?.focus();
+  }, [failed]);
+
+  const putBack = useEffectEvent((unsent: UnsentChat) => {
+    setContent((current) => joined(unsent.content, current));
+    setImages((current) => [...unsent.images, ...current]);
+    setFiles((current) => [...unsent.files, ...current]);
+    fileMentions.onChange((current) => [...unsent.fileMentions, ...current]);
+    chat.setAgent(unsent.agent);
+    chat.links.putBack(unsent.setup);
+  });
+
+  const path = project?.path;
+
+  useEffect(() => takeUnsent(path, (unsent) => putBack(unsent)), [path]);
 
   const ready =
     Boolean(content.trim() || images.length || files.length) &&
     authenticated &&
     !chat.create.isPending;
 
-  const submit = (event: SyntheticEvent) => {
-    event.preventDefault();
+  const send = (first: string) => {
+    if (!authenticated || chat.create.isPending) return;
 
-    if (!ready) return;
-
-    const draft = { content, images, files };
-
-    const started = chat.start(withFiles(content.trim(), files), images, fileMentions.value, () => {
-      setContent(draft.content);
-      setImages(draft.images);
-      setFiles(draft.files);
-      setFailures((count) => count + 1);
-    });
-
-    if (!started) return;
+    if (!chat.start({ content: first, images, files, fileMentions: fileMentions.value })) return;
 
     setContent('');
     setImages([]);
     setFiles([]);
+    fileMentions.onChange([]);
+  };
+
+  const submit = (event: SyntheticEvent) => {
+    event.preventDefault();
+
+    if (ready) send(content);
+  };
+
+  const sendVoice = (voice: string) => {
+    if (!authenticated || chat.create.isPending) return;
+
+    chat.start({ content: voice, images: [], files: [], fileMentions: [] });
   };
 
   return {
@@ -190,7 +208,9 @@ const useNewChatDraft = ({ project, onCreated }: NewChatProps) => {
     authenticated,
     hello,
     ready,
+    send,
     submit,
+    sendVoice,
   };
 };
 
@@ -206,7 +226,7 @@ export const NewChat: FC<NewChatProps> = (props) => {
 
   // It stays after the chat is made, until the chat it opens takes its place.
   const started =
-    chat.create.isPending || chat.create.isSuccess ? chat.create.variables : undefined;
+    chat.create.isPending || chat.create.isSuccess ? chat.create.variables.input : undefined;
 
   useWindowLayout('new-chat');
 
@@ -215,11 +235,7 @@ export const NewChat: FC<NewChatProps> = (props) => {
     agent: chat.agent,
     setAgent: chat.setAgent,
     setMode: (mode) => chat.links.choosePlace({ kind: mode }),
-    run: (first) => {
-      if (draft.authenticated && !chat.create.isPending) {
-        chat.start(withFiles(first, draft.files), draft.images, draft.fileMentions.value);
-      }
-    },
+    run: draft.send,
   });
 
   return (
@@ -230,6 +246,7 @@ export const NewChat: FC<NewChatProps> = (props) => {
           content={started.content}
           images={started.images}
           since={chat.create.submittedAt}
+          vmSetup={chat.links.runsIn.setupKey}
         />
       ) : (
         <NewChatSplash project={project} hello={draft.hello} still={!greets} />
@@ -266,9 +283,7 @@ export const NewChat: FC<NewChatProps> = (props) => {
           fileMentions={project ? draft.fileMentions : undefined}
           mentionSources={chat.mentionSources}
           commands={commands}
-          onVoice={(voice) => {
-            if (draft.authenticated && !chat.create.isPending) chat.start(voice, []);
-          }}
+          onVoice={draft.sendVoice}
         >
           <NewChatStatusline value={chat.agent} onChange={chat.setAgent} />
         </ComposerForm>

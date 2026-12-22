@@ -33,6 +33,18 @@ const cron: StoredCron = {
   owner,
 };
 
+const sharedVm = {
+  name: 'devvm-mail',
+  folder: '/work/mail',
+  running: true,
+  clone: false,
+  network: 'allowlist',
+  image: 'base',
+  desktop: false,
+};
+
+const copyVm = { ...sharedVm, name: 'devvm-shop', folder: '/work/shop', clone: true };
+
 const fixture = (
   resolveContext: ResolveCronContext = async () => ({ status: 'ready', text: '' }),
   turn: ChatTurn = { status: 'waiting', messages: [] },
@@ -69,11 +81,27 @@ const fixture = (
     deliver,
     archiveWhenFinished,
     noteContinuedRun: async () => undefined,
+    vms: async () => [sharedVm, copyVm],
     resolveContext,
   });
 
   return { start, admit, message, run, agent, deliver, archiveWhenFinished };
 };
+
+test('a sandboxed cron runs only while its VM shares the folder its files are in', async () => {
+  const { start, admit, run } = fixture();
+
+  const startIn = (vm: string) =>
+    start({ ...cron, context: undefined, script: 'mail.ts', sandboxed: true, vm }, 'chat-mail', {
+      at: cron.createdAt,
+    });
+
+  await expect(startIn(copyVm.folder)).rejects.toThrow('has its own copy of the code');
+  await expect(startIn('/work/gone')).rejects.toThrow('was deleted');
+  expect(run).not.toHaveBeenCalled();
+  expect(await startIn(sharedVm.folder)).toEqual({ status: 'started' });
+  expect(admit.mock.calls[0]?.[0]).toMatchObject({ sandboxed: true, vm: sharedVm.folder });
+});
 
 test('every run resolves current owner-authorized context and treats linked bodies as data', async () => {
   let text = 'Old notes';

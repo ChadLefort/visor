@@ -51,7 +51,7 @@ const placePart = (
       color: hex.blue,
     },
     {
-      text: [whereLabel(where, launch), runsIn.vm && runsInLabel(runsIn.vm)]
+      text: [whereLabel(where, launch), runsIn.vm && runsInLabel(runsIn.vm, runsIn.choices)]
         .filter(Boolean)
         .join(', '),
       color: hex.blue,

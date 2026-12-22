@@ -111,15 +111,15 @@ export const fixtureBackend = (chosen: Record<string, unknown> = {}) => {
         return Response.json({ error: 'Sign in.' }, { status: 401 });
       }
 
-      if (pathname.endsWith('/events') || pathname === PUSH_NOTICES_PATH) {
-        return eventStream((stream) => connected(pathname, stream));
-      }
-
       if (request.method !== 'GET') sent.push({ path: pathname, body: await bodyOf(request) });
 
       const refusal = refusals.get(pathname);
 
       if (refusal) return Response.json({ error: refusal }, { status: 409 });
+
+      if (pathname.endsWith('/events') || pathname === PUSH_NOTICES_PATH) {
+        return eventStream((stream) => connected(pathname, stream));
+      }
 
       const given = answers[`${request.method} ${pathname}`] ??
         answers[`${pathname}${search}`] ??

@@ -101,6 +101,7 @@ export const useLiveConversation = (key: string) => {
   const { chats } = useApp();
   const client = useQueryClient();
   const [connection, setConnection] = useState<Connection>({ status: 'connecting' });
+  const [attempt, setAttempt] = useState(0);
 
   const { data } = useQuery<ConversationSnapshot>({
     queryKey: conversationKey(key),
@@ -114,10 +115,14 @@ export const useLiveConversation = (key: string) => {
         publish: (value) => client.setQueryData(conversationKey(key), value),
         connection: setConnection,
       }),
-    [chats, client, key],
+    [chats, client, key, attempt],
   );
 
-  return { conversation: data, connection };
+  return {
+    conversation: data,
+    connection,
+    reconnect: () => setAttempt((attempts) => attempts + 1),
+  };
 };
 
 export const useConversationPart = <T>(key = '', select: (snapshot: ConversationSnapshot) => T) =>

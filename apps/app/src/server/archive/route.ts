@@ -4,7 +4,6 @@ import { Hono } from 'hono';
 
 import { parsedBody, queryOf } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
-import { existingKeys } from '~/server/dashboard/board';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 
 import { autoArchive, parseArchive, parseAutoArchive, setArchived } from './archive';
@@ -12,13 +11,14 @@ import { autoArchive, parseArchive, parseAutoArchive, setArchived } from './arch
 export const createArchiveRoutes = (
   store: FeatureContext,
   archived: (query: ArchivedQuery) => Promise<ArchivedPage>,
+  keys: () => Promise<ReadonlySet<string>>,
 ) =>
   new Hono<ApiEnv>()
-    .get('/conversations/exist', queryOf(ExistQuerySchema), async (c) =>
-      c.json({
-        keys: await existingKeys(store.harness(), store.root(), c.req.valid('query').keys),
-      }),
-    )
+    .get('/conversations/exist', queryOf(ExistQuerySchema), async (c) => {
+      const existing = await keys();
+
+      return c.json({ keys: c.req.valid('query').keys.filter((key) => existing.has(key)) });
+    })
     .get('/conversations/archived', queryOf(ArchivedQuerySchema), async (c) =>
       c.json(await archived(c.req.valid('query'))),
     )

@@ -45,7 +45,10 @@ const projectsDirectory = async () => {
 
 test("lists a repository's branch worktrees, newest first, with the ticket each branch names", async () => {
   const { repository, worktrees } = await projectsDirectory();
-  const listed = await listWorktrees(repository, async (branch) => /^PROJ-\d+/.exec(branch)?.[0]);
+
+  const listed = await listWorktrees(repository, {
+    ticketOf: async (branch) => /^PROJ-\d+/.exec(branch)?.[0],
+  });
 
   expect(listed.map(({ usedAt, ...rest }) => ({ ...rest, used: Boolean(usedAt) }))).toEqual([
     { path: join(worktrees, 'b'), branch: 'spike', used: true },
@@ -57,6 +60,16 @@ test("lists a repository's branch worktrees, newest first, with the ticket each 
     },
   ]);
   expect(Date.parse(listed[1]?.usedAt ?? '')).toBeLessThan(Date.now() - 3_000_000);
+});
+
+test('the checkout itself counts as a worktree only in the VM made for it', async () => {
+  const { repository } = await projectsDirectory();
+
+  const offered = async (vmFolder: string) =>
+    (await listWorktrees(repository, { vmFolder })).map(({ branch }) => branch);
+
+  expect(await offered(repository)).toContain('main');
+  expect(await offered('/elsewhere')).not.toContain('main');
 });
 
 test('a directory that is no repository has no worktrees, and a missing one is left out', async () => {

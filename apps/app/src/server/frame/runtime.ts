@@ -28,6 +28,7 @@ type FrameHomeAssistant = Pick<
 >;
 
 export type FrameApplication = {
+  vmVisors: { keys: () => Promise<readonly string[]> };
   dashboard: () => Promise<Dashboard>;
   link: {
     linkedNow: () => Promise<LinkedNeedsNow>;
@@ -59,6 +60,12 @@ export type FrameApplication = {
   beszel?: { frame: FrameServersSource };
 };
 
+const keptHere = async ({ vmVisors }: FrameApplication) => {
+  const inVms = new Set(await vmVisors.keys());
+
+  return ({ key }: { key: string }) => !inVms.has(key);
+};
+
 export const openFrame = (
   app: FrameApplication,
   {
@@ -78,12 +85,28 @@ export const openFrame = (
     lan,
     authorities,
     appDirectory,
-    dashboard: app.dashboard,
+    dashboard: async () => {
+      const [dashboard, shown] = await Promise.all([app.dashboard(), keptHere(app)]);
+      const { tickets, chats } = dashboard;
+
+      return {
+        ...dashboard,
+        tickets: tickets.filter(shown),
+        ...(chats ? { chats: chats.filter(shown) } : {}),
+      };
+    },
     commits: () => app.commits.settled,
     weather: app.homeAssistant.weather,
     linked: () => app.link.linkedNow(),
     linkedChat: (url, key) => app.link.frameChatOn(url, key),
-    archived: async (keys) => (await app.archived({ keys, limit: keys.length })).items,
+    archived: async (keys) => {
+      const [{ items }, shown] = await Promise.all([
+        app.archived({ keys, limit: keys.length }),
+        keptHere(app),
+      ]);
+
+      return items.filter(shown);
+    },
     messages: async (key) => (await app.conversations.snapshot(key)).messages,
     instances: () => mentionInstances(app.link.view()),
     timeZone: localTimeZone,

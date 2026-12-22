@@ -1,4 +1,5 @@
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import { canForkToPi } from '@visor/shared/chats/pi-handoff';
 import type { TicketExternalLinks } from '@visor/shared/ci/view';
 import { conversationDirectory } from '@visor/shared/code/file-mentions';
 import { conversationCommands } from '@visor/shared/composer/conversation-commands';
@@ -143,7 +144,7 @@ export const chatCommands = (options: ChatCommandOptions): SlashCommand[] => {
         ...agentRuns(options),
         ...linkRuns(options),
       },
-    ),
+    ).filter(({ name }) => name !== 'fork' || canForkToPi(ticket)),
     sectionsCommand(options),
     ...box,
     ...skillCommands(skills, (name, request) => send(skillCommand(name, request))),
