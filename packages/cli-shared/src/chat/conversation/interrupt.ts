@@ -27,21 +27,23 @@ export type InterruptOptions = {
   asking: boolean;
   editor?: Editor;
   stop?: () => void;
+  clear: () => void;
 };
 
 export const interruptMove = (
   state: ChatState,
-  { agent, asking, editor, stop }: InterruptOptions,
+  { agent, asking, editor, stop, clear }: InterruptOptions,
 ): PaneMove | undefined => {
-  const { key, diff, pane, clearDraft, openDiff, closeAgent, editing } = state;
-  const draftKey = draftKeyOf({ key, agent: agent?.id });
-  const typed = pane === 'composer' && !asking && boxFilled(state, draftKey);
+  const { key, diff, pane, openDiff, closeAgent, editing } = state;
+
+  const typed =
+    pane === 'composer' && !asking && boxFilled(state, draftKeyOf({ key, agent: agent?.id }));
 
   if (editing) return cancelMove(state, editor);
 
   if (diff) return { key: KEY, run: () => openDiff(undefined) };
 
-  if (typed && (agent || !stop)) return { key: KEY, run: () => clearDraft(draftKey) };
+  if (typed && (agent || !stop)) return { key: KEY, run: clear };
 
   if (agent) return { key: KEY, label: 'Back to the chat', run: closeAgent };
 

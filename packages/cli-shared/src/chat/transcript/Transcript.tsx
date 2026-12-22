@@ -13,7 +13,7 @@ import { toneColor } from '../agents/agent-look';
 import { CardRow } from '../cards/CardRow';
 import { reportRowSpaced } from '../council/report-rows';
 import { CouncilHeading, ReportRowView } from '../council/ReportRows';
-import { ImageRow } from '../images/ImageRow';
+import { AttachmentRow } from '../images/AttachmentRow';
 import type { Move } from '../keys/moves';
 import { LinkPicker } from '../links/LinkPicker';
 import { messageLinks } from '../links/message-links';
@@ -121,10 +121,8 @@ const RowContent = ({ row, stages, selected, onPress, stop }: RowContentProps) =
     return <ToolRow {...{ call, nested, stages, open, selected, onPress, onFull }} />;
   }
 
-  if (row.type === 'image') {
-    const { image, index } = row;
-
-    return <ImageRow {...{ image, index, selected, onPress }} />;
+  if (row.type === 'attachment') {
+    return <AttachmentRow attachment={row.attachment} {...{ selected, onPress }} />;
   }
 
   if (row.type === 'card') return <CardRow card={row.card} {...{ selected, onPress }} />;
@@ -139,7 +137,7 @@ const RowContent = ({ row, stages, selected, onPress, stop }: RowContentProps) =
 const spaced = (row: TranscriptRow, before?: TranscriptRow) =>
   Boolean(row.heading) ||
   row.type === 'message' ||
-  (before?.type === 'message' && row.type !== 'image') ||
+  (before?.type === 'message' && row.type !== 'attachment') ||
   (isReportRow(row) && reportRowSpaced(row, before));
 
 type RowProps = RowContentProps &

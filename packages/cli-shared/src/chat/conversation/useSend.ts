@@ -4,7 +4,6 @@ import { copyText } from '@visor/cli-shared/hooks/useSelectionClipboard';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { ticketPath } from '@visor/shared/chats/ticket-path';
-import type { FileMention } from '@visor/shared/code/file-mentions';
 import { parseCommand } from '@visor/shared/composer/slash-commands';
 
 import type { ConversationActions } from '../backend/actions';
@@ -85,8 +84,8 @@ export const useSend = (options: SendOptions) => {
           ...tools,
         });
 
-  const send = (text: string, files: FileMention[] = []) => {
-    const letter = outgoing(store, draftKey, { text, files });
+  const send = (text: string) => {
+    const letter = outgoing(store, draftKey, { text });
 
     if (agent) {
       return deliver(letter, ({ requestId }) => actions.steer(agent.id, text, requestId));
@@ -100,12 +99,8 @@ export const useSend = (options: SendOptions) => {
 
     if (command) return deliver(letter, ({ requestId }) => actions.shell(command, requestId));
 
-    const message = outgoing(store, draftKey, { text, files, carries: true });
-
-    deliver(message, ({ content, images, requestId }) =>
-      actions.send(content, requestId, { fileMentions: files, images }),
-    );
+    deliver(outgoing(store, draftKey, { text, carries: true }), actions.send);
   };
 
-  return { commands: commandsFor(outgoing(store, draftKey, { text: '', files: [] })), send };
+  return { commands: commandsFor(outgoing(store, draftKey, { text: '' })), send };
 };

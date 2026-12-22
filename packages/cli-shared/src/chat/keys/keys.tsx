@@ -85,11 +85,12 @@ const NO_LIST: MovesNow = () => [];
 export const usePaneKeys = (owner: KeyOwner, handler: KeyHandler) =>
   usePaneMoves(owner, NO_LIST, handler);
 
-const WITHOUT_PANE: MovesNow = (state) => [leaderMove(state), writeMove(state)];
+const withoutList = (owner: KeyOwner, state: ChatState) =>
+  owner === state.pane && owner !== 'composer' ? [leaderMove(state), writeMove(state)] : [];
 
 export const usePaneHints = (owner: KeyOwner, state: ChatState) => {
   const { subscribe, movesOf } = useKeyOwners();
-  const moves = useSyncExternalStore(subscribe, () => movesOf(owner)) ?? WITHOUT_PANE;
+  const moves = useSyncExternalStore(subscribe, () => movesOf(owner));
 
-  return hintsOf(moves(state));
+  return hintsOf(moves ? moves(state) : withoutList(owner, state));
 };

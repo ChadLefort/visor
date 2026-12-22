@@ -19,11 +19,12 @@ import { useDockKeys } from '../dock/useDockKeys';
 import { useGit } from '../git/useGit';
 import type { Git } from '../git/useGit';
 import { HunkView } from '../hunks/HunkView';
+import { useAttachments } from '../images/useAttachments';
 import { usePaneHints } from '../keys/keys';
 import { useCommentEditor } from '../review/useCommentEditor';
 import { useSplit } from '../runs/useSplit';
 import type { SplitDraft } from '../runs/useSplit';
-import { useChat } from '../screen/store';
+import { draftKeyOf, useChat } from '../screen/store';
 import type { Earlier } from '../transcript/EarlierMessages';
 import { Transcript } from '../transcript/Transcript';
 import { Trouble } from '../trouble/Trouble';
@@ -108,7 +109,7 @@ const ConversationHints = ({ width, ...options }: ConversationHintsProps) => {
   const state = useChat((current) => current);
   const everywhere = usePaneHints('conversation', state);
   const pane = usePaneHints(state.pane, state);
-  const hints = state.pane === 'composer' ? composerHints(state, options) : pane;
+  const hints = state.pane === 'composer' ? composerHints(state, options, pane) : pane;
 
   return <Hints hints={[...everywhere, ...hints]} width={width} />;
 };
@@ -150,6 +151,23 @@ const DetailsPanel = ({ snapshot, layout, git }: DetailsPanelProps) => (
   </SidePanel>
 );
 
+type InterruptsOptions = Pick<MiddleProps, 'snapshot' | 'view'> &
+  Pick<InterruptOptions, 'agent' | 'editor'> & { actions: ConversationActions };
+
+const useInterrupts = ({ snapshot, view, actions, agent, editor }: InterruptsOptions) => {
+  const run = useRun();
+  const { ticket, permission } = snapshot;
+  const stopping = stopAction(view, actions);
+  const { clear } = useAttachments(draftKeyOf({ key: ticket.key, agent: agent?.id }));
+
+  return {
+    asking: !agent && Boolean(view.question ?? permission),
+    editor,
+    stop: stopping && (() => run(stopping)),
+    clear,
+  };
+};
+
 type OpenConversationProps = TroubleProps & { layout: ChatLayout; leave: () => void };
 
 const OpenConversation = ({ connection, layout, leave, ...props }: OpenConversationProps) => {
@@ -158,15 +176,12 @@ const OpenConversation = ({ connection, layout, leave, ...props }: OpenConversat
   const run = useRun();
 
   const { snapshot, earlier } = useEarlierMessages(props.snapshot);
-  const { ticket, permission } = snapshot;
+  const { ticket } = snapshot;
   const actions = conversationActions(chats, ticket.key);
   const view = conversationView(snapshot);
   const openAgent = useChat((state) => state.agent);
   const opened = openedAgent(view, openAgent);
   const { agent } = opened;
-  const asking = !agent && Boolean(view.question ?? permission);
-  const stopping = stopAction(view, actions);
-  const stop = stopping && (() => run(stopping));
 
   const split = useSplit(snapshot, actions);
   const council = useCouncil(snapshot, actions);
@@ -180,7 +195,9 @@ const OpenConversation = ({ connection, layout, leave, ...props }: OpenConversat
     lists,
   };
 
-  useConversationKeys({ opened, dock, asking, editor, stop });
+  const interrupts = useInterrupts({ snapshot, view, actions, agent, editor });
+
+  useConversationKeys({ opened, dock, ...interrupts });
   useDockKeys(dock);
 
   return (
@@ -200,11 +217,12 @@ const OpenConversation = ({ connection, layout, leave, ...props }: OpenConversat
           {editor && <Editing editor={editor} layout={layout} />}
           {!editor && !agent?.council && (
             <Composing
-              {...{ snapshot, view, agent, actions, layout, stop, leave }}
+              {...{ snapshot, view, agent, actions, layout, leave }}
+              stop={interrupts.stop}
               ask={lists.find((list) => list.ask)?.ask}
             />
           )}
-          <ConversationHints {...{ asking, agent, editor, stop }} width={layout.columnWidth - 2} />
+          <ConversationHints {...interrupts} agent={agent} width={layout.columnWidth - 2} />
         </box>
         <DetailsPanel {...{ snapshot, layout, git }} />
       </box>

@@ -4,7 +4,7 @@ import type { PendingMessage } from '@visor/shared/chats/transcript';
 
 import type { ConversationActions } from '../backend/actions';
 import type { DockList, DockRow } from '../dock/dock-list';
-import { imageCount } from '../images/draft-image';
+import { imageCount } from '../images/attachments';
 import { useRun } from './useRun';
 import { useTakeBack } from './useTakeBack';
 

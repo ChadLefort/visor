@@ -1,62 +1,70 @@
-import type { FileMention } from '@visor/shared/code/file-mentions';
+import { mentionedFiles } from '@visor/shared/composer/mention-options';
 
 import { joinAttached, NOTHING_ATTACHED, withAttached } from '../attached/attached';
-import type { DraftImage } from '../images/draft-image';
-import { boxFilled, imagesWith, joinDrafts, NO_IMAGES } from './drafts';
+import { filesOf, imagesOf, NO_ATTACHMENTS } from '../images/attachments';
+import type { Attachment } from '../images/attachments';
+import { attachmentsWith, boxFilled, joinDrafts } from './drafts';
 import type { ChatState, ChatStore } from './store';
 
 export type Outgoing = ReturnType<typeof outgoing>;
 
-type Letter = { text: string; files: readonly FileMention[]; carries?: true };
+type Letter = { text: string; carries?: true };
 
-const sameImages = (one: readonly DraftImage[], two: readonly DraftImage[]) =>
+const sameAttachments = (one: readonly Attachment[], two: readonly Attachment[]) =>
   one.length === two.length && one.every(({ id }, index) => id === two[index]?.id);
 
 export const hasDraft = (state: ChatState, to: string) => {
   const { quote, comments } = state.attached[to] ?? NOTHING_ATTACHED;
 
-  return boxFilled(state, to) || Boolean(quote ?? comments.length);
+  return (
+    boxFilled(state, to) ||
+    Boolean(state.uploading[to]?.length) ||
+    Boolean(quote ?? comments.length)
+  );
 };
 
-export const outgoing = (store: ChatStore, to: string, { text, files, carries }: Letter) => {
-  let images = NO_IMAGES;
+export const outgoing = (store: ChatStore, to: string, { text, carries }: Letter) => {
+  const fileMentions = mentionedFiles(text, store.getState().files[to] ?? []);
+  let attachments = NO_ATTACHMENTS;
   let attached = NOTHING_ATTACHED;
   let sent: { content: string; requestId: string } | undefined;
 
   return {
-    take: () => {
+    take: (words = text) => {
       const state = store.getState();
       const before = state.unsent[to];
+      const taken = attachmentsWith(text, state.attachments[to]);
       const waiting = (carries && state.attached[to]) || NOTHING_ATTACHED;
-      const content = withAttached(text, waiting);
+      const content = withAttached(words, waiting, filesOf(taken));
 
       attached = waiting;
-      images = imagesWith(text, state.images[to]);
+      attachments = taken;
 
-      const unchanged = before?.content === content && sameImages(before.images, images);
+      const unchanged = before?.content === content && sameAttachments(before.attachments, taken);
 
       sent = { content, requestId: unchanged ? before.requestId : crypto.randomUUID() };
 
-      if (images.length) state.changeImages(to, () => NO_IMAGES);
+      if (taken.length) state.changeAttachments(to, () => NO_ATTACHMENTS);
 
       if (carries) state.changeAttached(to, () => NOTHING_ATTACHED);
 
       state.keepUnsent(to);
       state.toLatest();
 
-      return { ...sent, images: images.map(({ image }) => image) };
+      return { ...sent, fileMentions, images: imagesOf(taken).map(({ image }) => image) };
     },
     giveBack: () => {
-      const { drafts, draft, attach, changeImages, changeAttached, keepUnsent } = store.getState();
+      const { drafts, draft, attach, changeAttachments, changeAttached, keepUnsent } =
+        store.getState();
 
       draft(to, joinDrafts(text, drafts[to]));
 
-      for (const file of files) attach(to, file);
+      for (const file of fileMentions) attach(to, file);
 
-      changeImages(to, (current) => [...images, ...current]);
+      changeAttachments(to, (current) => [...attachments, ...current]);
       changeAttached(to, (current) => joinAttached(attached, current));
 
-      if (sent) keepUnsent(to, { text, images, ...sent });
+      if (sent) keepUnsent(to, { text, attachments, ...sent });
     },
   };
 };

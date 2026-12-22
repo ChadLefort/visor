@@ -3,8 +3,6 @@ import { homedir } from 'node:os';
 import { isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { imageType } from '@visor/shared/images/local-images';
-
 const LONGEST = 10_000;
 const WORD = /(?:\\.|'[^']*'|"(?:\\.|[^"\\])*"|[^\s'"\\])+/gs;
 const QUOTED = /\\(.)|'([^']*)'|"((?:\\.|[^"\\])*)"/gs;
@@ -28,7 +26,7 @@ const pathOf = (word: string) => {
   }
 };
 
-const isFile = (path: string) => {
+export const isFile = (path: string) => {
   try {
     return statSync(path).isFile();
   } catch {
@@ -36,19 +34,19 @@ const isFile = (path: string) => {
   }
 };
 
-const isImage = (path: string) => isAbsolute(path) && imageType(path) !== undefined && isFile(path);
-
 const readings = (text: string) => [
   [pathOf(text)],
   (text.match(WORD) ?? []).map((word) => pathOf(unquoted(word))),
 ];
 
-export const pastedImagePaths = (pasted: string) => {
+export const pastedPaths = (pasted: string) => {
   const text = pasted.trim();
 
   if (!text || text.length > LONGEST) return undefined;
 
-  return readings(text).find((paths) => paths.length > 0 && paths.every(isImage));
+  return readings(text).find(
+    (paths) => paths.length > 0 && paths.every((path) => isAbsolute(path) && isFile(path)),
+  );
 };
 
 export const namedPaths = (typed: string) => {

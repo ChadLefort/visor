@@ -6,7 +6,7 @@ import { FileMentionSchema } from '@visor/shared/code/file-mentions';
 import * as z from 'zod/mini';
 
 import { AttachedSchema } from '../attached/attached';
-import { DraftImageSchema } from '../images/draft-image';
+import { AttachmentSchema } from '../images/attachments';
 import { ParentChatSchema } from '../side-chat/asides';
 import { bringSetup, isWritten } from '../start/bring-setup';
 import { SetupSchema } from '../start/setup';
@@ -36,7 +36,7 @@ const readable = <Value>(schema: z.core.$ZodType<Value>) =>
   );
 
 const texts = readable(z.string());
-const images = readable(z.array(DraftImageSchema));
+const attachments = readable(z.array(AttachmentSchema));
 
 const NO_SETUP: Setup = {};
 const UNREADABLE: Setup = { unsure: true };
@@ -45,8 +45,8 @@ const KeptSchema = z.object({
   drafts: texts,
   stashes: texts,
   files: readable(z.array(FileMentionSchema)),
-  images,
-  stashedImages: images,
+  attachments,
+  stashedAttachments: attachments,
   attached: readable(AttachedSchema),
   asides: readable(ParentChatSchema),
   setup: z._default(z.catch(SetupSchema, UNREADABLE), NO_SETUP),
@@ -64,8 +64,8 @@ const written = (state: Kept): Kept => {
     drafts: filled(drafts),
     stashes: filled(stashes),
     files: Object.fromEntries(Object.entries(files).filter(([key]) => drafts[key] || stashes[key])),
-    images: filled(state.images),
-    stashedImages: filled(state.stashedImages),
+    attachments: filled(state.attachments),
+    stashedAttachments: filled(state.stashedAttachments),
     attached: Object.fromEntries(
       Object.entries(attached).filter(([, { quote, comments }]) => quote || comments.length),
     ),
@@ -158,8 +158,8 @@ const sameDrafts = (one: Kept, two: Kept) =>
   one.drafts === two.drafts &&
   one.stashes === two.stashes &&
   one.files === two.files &&
-  one.images === two.images &&
-  one.stashedImages === two.stashedImages &&
+  one.attachments === two.attachments &&
+  one.stashedAttachments === two.stashedAttachments &&
   one.attached === two.attached &&
   one.asides === two.asides &&
   one.setup === two.setup;

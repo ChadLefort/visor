@@ -11,6 +11,7 @@ import { TicketSchema } from '@visor/shared/chats/ticket';
 import { ticketPath } from '@visor/shared/chats/ticket-path';
 import type { StartRuntime } from '@visor/shared/chats/workspace-runtimes';
 import type { FileMention } from '@visor/shared/code/file-mentions';
+import { UploadedFileSchema } from '@visor/shared/composer/uploads';
 import { GIT_ROUTES } from '@visor/shared/git/git';
 import type { GitAction, GitActionRequest, GitAsk } from '@visor/shared/git/git';
 import type { PinInput } from '@visor/shared/home/pins';
@@ -102,7 +103,17 @@ export const snoozeChat = (backend: ChatBackend, key: string, until?: Date) => {
 export const saveVim = (backend: ChatBackend, enabled: boolean) =>
   backend.post(API_PATHS.vim, { enabled }, AnySchema);
 
-type SentWith = { fileMentions?: FileMention[]; images?: ImageAttachment[] };
+export const uploadPath = (id: string) => apiPath('upload', { id });
+
+export const uploadFile = (backend: ChatBackend, name: string, file: Blob) =>
+  backend.upload(withQuery(API_PATHS.uploads, { name }), file, UploadedFileSchema);
+
+export const removeUpload = (backend: ChatBackend, id: string) =>
+  backend.post(apiPath('removeUpload', { id }), {}, AnySchema);
+
+const SIDE_CHAT = { mode: 'folder', readMentions: true } as const;
+
+type Said = { content: string; fileMentions?: FileMention[]; images?: ImageAttachment[] };
 
 export const conversationActions = (backend: ChatBackend, key: string) => {
   const post = (action: string, body: object = {}) =>
@@ -112,16 +123,16 @@ export const conversationActions = (backend: ChatBackend, key: string) => {
     post(`runs/${encodeURIComponent(run)}/${action}`, body);
 
   return {
-    send: (content: string, id: string, { fileMentions = [], images = [] }: SentWith = {}) =>
-      post('messages', { content, fileMentions, images, readMentions: true, requestId: id }),
-    aside: (content: string, folder?: string, images: ImageAttachment[] = []) =>
+    send: (message: Said & { requestId: string }) =>
+      post('messages', { ...message, readMentions: true }),
+    aside: ({ content, fileMentions, images }: Said, folder?: string) =>
       startChat(backend, {
         content,
-        folder,
+        fileMentions,
         images,
-        mode: 'folder',
+        folder,
         sideOf: key,
-        readMentions: true,
+        ...SIDE_CHAT,
       }),
     steer: (agent: string, content: string, id: string) =>
       post(`agents/${encodeURIComponent(agent)}/messages`, { content, requestId: id }),

@@ -1,4 +1,4 @@
-import { formatSize, MAX_UPLOADS } from '@visor/shared/composer/uploads';
+import { formatSize, MAX_UPLOADS, TOO_MANY_UPLOADS } from '@visor/shared/composer/uploads';
 import type { UploadedFile } from '@visor/shared/composer/uploads';
 import { IMAGE_PROBLEMS, IMAGE_TYPES, MAX_IMAGES } from '@visor/shared/images/attachments';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
@@ -81,7 +81,7 @@ const useFileUpload = (files: ComposerFiles | undefined, fail: (message: string)
 
     const room = MAX_UPLOADS - files.value.length - uploading.length;
 
-    if (list.length > room) fail(`Attach up to ${MAX_UPLOADS} files.`);
+    if (list.length > room) fail(TOO_MANY_UPLOADS);
 
     await Promise.all(list.slice(0, Math.max(room, 0)).map(upload));
   };

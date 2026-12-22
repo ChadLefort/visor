@@ -5,7 +5,7 @@ import type { Hint } from './Hints';
 export const stashHint = (state: ChatState): Hint[] => {
   const draftKey = draftKeyOf(state);
 
-  return state.stashes[draftKey] || state.stashedImages[draftKey]?.length
+  return state.stashes[draftKey] || state.stashedAttachments[draftKey]?.length
     ? [{ key: 'alt+s', label: 'Bring back draft', run: () => state.stash(draftKey) }]
     : [];
 };

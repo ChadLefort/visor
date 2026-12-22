@@ -3,15 +3,14 @@ import { useApp } from '@visor/cli-shared/app/context';
 import { useToast } from '@visor/cli-shared/components/Toast';
 import { errorMessage } from '@visor/cli-shared/error-message';
 import { placeRequest } from '@visor/shared/chats/chat-place';
-import type { FileMention } from '@visor/shared/code/file-mentions';
-import type { ImageAttachment } from '@visor/shared/images/attachments';
 
 import { startChat } from '../backend/actions';
 import { useProjects } from '../backend/live';
-import { imageCount } from '../images/draft-image';
+import { attachmentNames } from '../images/attachments';
 import { boxFilled } from '../screen/drafts';
 import { enterChat, startedNotice } from '../screen/enter-chat';
 import { outgoing } from '../screen/outgoing';
+import type { Outgoing } from '../screen/outgoing';
 import { NEW_CHAT_DRAFT, useChat, useChatStore } from '../screen/store';
 import { bringSetup, hasStash } from './bring-setup';
 import type { ChatPlace } from './place';
@@ -24,14 +23,11 @@ import { useStartAgent } from './useStartAgent';
 import { whereHere } from './where';
 
 type Opening = {
-  content: string;
-  files: FileMention[];
-  images: ImageAttachment[];
+  message: ReturnType<Outgoing['take']>;
+  shown: string;
   request: Omit<Parameters<typeof startChat>[1], 'content'>;
   giveBack: () => void;
 };
-
-const shownOf = ({ content, images }: Opening) => content || imageCount(images.length);
 
 const useStartPlace = (launch: ChatPlace) => {
   const projects = useProjects();
@@ -68,10 +64,10 @@ const useStart = () => {
   const store = useChatStore();
 
   return useMutation({
-    mutationFn: ({ content, files, images, request }: Opening) =>
+    mutationFn: ({ message: { content, fileMentions, images }, request }: Opening) =>
       startChat(chats, {
         content,
-        fileMentions: files,
+        fileMentions,
         images,
         ...request,
         readMentions: true,
@@ -103,9 +99,9 @@ export const useNewChat = (launch: ChatPlace) => {
     agent,
     settings,
     choose,
-    starting: start.isPending ? shownOf(start.variables) : undefined,
-    start: (content: string, files: FileMention[] = []) => {
-      const { setup, changeSetup, open } = store.getState();
+    starting: start.isPending ? start.variables.shown : undefined,
+    start: (text: string) => {
+      const { setup, attachments, changeSetup, open } = store.getState();
 
       if (trouble) {
         toast(trouble, 'info');
@@ -114,12 +110,11 @@ export const useNewChat = (launch: ChatPlace) => {
         return false;
       }
 
-      const { take, giveBack } = outgoing(store, NEW_CHAT_DRAFT, { text: content, files });
+      const { take, giveBack } = outgoing(store, NEW_CHAT_DRAFT, { text });
 
       start.mutate({
-        content,
-        files,
-        images: take().images,
+        message: take(),
+        shown: text || attachmentNames(attachments[NEW_CHAT_DRAFT] ?? []),
         request: {
           ...placeRequest(where.project, where.place),
           vm: setup.vm,

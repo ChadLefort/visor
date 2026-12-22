@@ -5,43 +5,41 @@ import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
 import type { RefObject } from 'react';
 
 import { useRun } from '../conversation/useRun';
-import { imageAttacher } from '../images/image-attacher';
-import { pastedImagePaths } from '../images/pasted-paths';
+import { pastedPaths } from '../images/pasted-paths';
 import { hasClipboardImage } from '../images/read-image';
-import { useChatStore } from '../screen/store';
+import { useAttachments } from '../images/useAttachments';
 import { isShell } from './shell-mode';
 
 type PasteOptions = {
   box: RefObject<TextareaRenderable | null>;
   draftKey: string;
-  takesImages?: boolean;
+  takesFiles?: boolean;
 };
 
 export const TOO_LONG = `A message holds up to ${MAX_MESSAGE_LENGTH.toLocaleString('en-US')} characters.`;
 
-export const usePaste = ({ box, draftKey, takesImages }: PasteOptions) => {
-  const store = useChatStore();
+export const usePaste = ({ box, draftKey, takesFiles }: PasteOptions) => {
+  const attach = useAttachments(draftKey);
   const run = useRun();
   const { toast } = useToast();
 
-  const pastedImages = (pasted: string) => {
-    if (!takesImages || isShell(box.current?.plainText ?? '')) return undefined;
+  const pastedFiles = (pasted: string) => {
+    if (!takesFiles || isShell(box.current?.plainText ?? '')) return undefined;
 
-    const attacher = imageAttacher(store, draftKey);
-    const paths = pastedImagePaths(pasted);
+    const paths = pastedPaths(pasted);
 
-    if (paths) return () => attacher.files(paths);
+    if (paths) return () => attach.paths(paths);
 
-    return pasted === '' && hasClipboardImage() ? attacher.clipboard : undefined;
+    return pasted === '' && hasClipboardImage() ? attach.clipboard : undefined;
   };
 
   return (event: PasteEvent) => {
     const pasted = decodePasteBytes(event.bytes);
-    const attach = pastedImages(pasted);
+    const attachPasted = pastedFiles(pasted);
 
-    if (attach) {
+    if (attachPasted) {
       event.preventDefault();
-      run(attach);
+      run(attachPasted);
     } else if ((box.current?.plainText.length ?? 0) + pasted.length > MAX_MESSAGE_LENGTH) {
       event.preventDefault();
       toast(TOO_LONG, 'error');

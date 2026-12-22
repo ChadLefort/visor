@@ -7,8 +7,11 @@ import { openInBrowser } from '@visor/cli-shared/process/shell';
 import { isImageReference } from '@visor/shared/images/attachments';
 import type { MessageImage } from '@visor/shared/images/attachments';
 
+import { uploadPath } from '../backend/actions';
 import type { ChatBackend } from '../backend/client';
 import { useRun } from '../conversation/useRun';
+import { useBrowse } from '../links/useBrowse';
+import type { ShownAttachment } from './attachments';
 
 const openImage = async (chats: ChatBackend, image: MessageImage, index: number) => {
   const bytes = isImageReference(image)
@@ -23,9 +26,13 @@ const openImage = async (chats: ChatBackend, image: MessageImage, index: number)
   if (!(await openInBrowser(path))) throw new Error('This computer could not open the image.');
 };
 
-export const useOpenImage = () => {
+export const useOpenAttachment = () => {
   const { chats } = useApp();
   const run = useRun();
+  const browse = useBrowse();
 
-  return (image: MessageImage, index: number) => run(() => openImage(chats, image, index));
+  return (attachment: ShownAttachment) => {
+    if (attachment.kind === 'file') browse(uploadPath(attachment.id));
+    else run(() => openImage(chats, attachment.image, attachment.index));
+  };
 };

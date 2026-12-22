@@ -38,12 +38,6 @@ type ChatCommandOptions = {
   models?: readonly ModelOption[];
 };
 
-const sendWithImages = ({ actions, take }: ChatCommandOptions, content: string) => {
-  const { images, requestId } = take();
-
-  return actions.send(content, requestId, { images });
-};
-
 const askAside = (
   { snapshot, actions, store, run, say, take }: ChatCommandOptions,
   question: string,
@@ -51,7 +45,7 @@ const askAside = (
   const { key: parent, summary, repository } = snapshot.ticket;
 
   run(async () => {
-    const { key } = await actions.aside(question, repository, take().images);
+    const { key } = await actions.aside(take(question), repository);
 
     store.getState().aside(key, { key: parent, summary });
 
@@ -119,10 +113,10 @@ const agentRuns = ({ snapshot, actions, store, run, say, showThinking }: ChatCom
 };
 
 export const chatCommands = (options: ChatCommandOptions): SlashCommand[] => {
-  const { snapshot, actions, stop, store, run, copy, box, skills, models } = options;
+  const { snapshot, actions, stop, store, run, copy, box, skills, models, take } = options;
   const { ticket, agent, messages } = snapshot;
   const { open, newChat, showTab } = store.getState();
-  const send = (content: string) => run(() => sendWithImages(options, content));
+  const send = (content: string) => run(() => actions.send(take(content)));
 
   const lastReply = messages.findLast(
     ({ role, thinking, text }) => role === 'assistant' && thinking === undefined && text,

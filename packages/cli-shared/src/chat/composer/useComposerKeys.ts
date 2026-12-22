@@ -1,19 +1,18 @@
 import type { KeyEvent, TextareaRenderable } from '@opentui/core';
 import { useToast } from '@visor/cli-shared/components/Toast';
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
-import type { FileMention } from '@visor/shared/code/file-mentions';
-import { mentionedFiles } from '@visor/shared/composer/mention-options';
-import { IMAGE_PROBLEMS, MAX_IMAGES } from '@visor/shared/images/attachments';
 import type { RefObject } from 'react';
 import { useState } from 'react';
 
 import { useRun } from '../conversation/useRun';
-import { withoutLast } from '../images/draft-image';
-import { imageAttacher } from '../images/image-attacher';
+import { attachmentProblem } from '../images/attachments';
+import { useAttachments } from '../images/useAttachments';
 import { keyName } from '../keys/key-name';
-import { usePaneKeys } from '../keys/keys';
-import { imagesWith } from '../screen/drafts';
+import { usePaneMoves } from '../keys/keys';
+import type { PaneMove } from '../keys/moves';
+import { attachmentsWith } from '../screen/drafts';
 import { useChat, useChatStore } from '../screen/store';
+import type { ChatState } from '../screen/store';
 import type { SuggestionSources } from '../suggestions/suggestions';
 import type { Offer } from '../suggestions/useOffer';
 import { useSuggestMenu } from '../suggestions/useSuggestMenu';
@@ -31,8 +30,8 @@ type ComposerKeysOptions = {
   sources: SuggestionSources;
   offer?: Offer;
   blank?: boolean;
-  takesImages?: boolean;
-  onSend: (text: string, files: FileMention[]) => boolean | void;
+  takesFiles?: boolean;
+  onSend: (text: string) => boolean | void;
   onLeave: () => void;
   onUp: () => void;
 };
@@ -118,31 +117,25 @@ const useInsertKeys = ({ box, place, send, onLeave, onUp }: InsertKeysOptions) =
   };
 };
 
-type ImageKeysOptions = Pick<ComposerKeysOptions, 'box' | 'draftKey' | 'takesImages'>;
+type AttachMovesOptions = Pick<ComposerKeysOptions, 'box' | 'draftKey' | 'takesFiles'>;
 
-const useImageKeys = ({ box, draftKey, takesImages }: ImageKeysOptions) => {
-  const store = useChatStore();
+const useAttachMoves = ({ box, draftKey, takesFiles }: AttachMovesOptions) => {
   const run = useRun();
+  const { clipboard, removeLast } = useAttachments(draftKey);
 
-  return (key: string) => {
+  return ({ attachments, drafts }: ChatState): PaneMove[] => {
     const current = box.current;
 
-    if (!takesImages || !current || isShell(current.plainText)) return false;
+    if (!takesFiles || !current || isShell(current.plainText)) return [];
 
-    if (key === 'ctrl+v') {
-      run(imageAttacher(store, draftKey).clipboard);
-
-      return true;
-    }
-
-    const { images, changeImages } = store.getState();
+    const last = attachments[draftKey]?.at(-1);
     const atStart = cursorIndex(current) === 0 && !current.hasSelection();
+    const label = last && !drafts[draftKey] ? `Remove ${last.kind}` : undefined;
 
-    if (key !== 'backspace' || !atStart || !images[draftKey]?.length) return false;
-
-    changeImages(draftKey, withoutLast);
-
-    return true;
+    return [
+      { key: 'ctrl+v', run: () => run(clipboard) },
+      ...(last && atStart ? [{ key: 'backspace', label, run: removeLast }] : []),
+    ];
   };
 };
 
@@ -154,19 +147,22 @@ const useSendDraft = (
   const { toast } = useToast();
 
   return () => {
-    const { files, images } = store.getState();
+    const { attachments, uploading } = store.getState();
     const content = box.current?.plainText.trim() ?? '';
-    const attached = imagesWith(content, images[draftKey]).length;
+    const attached = attachmentsWith(content, attachments[draftKey]);
+    const problem = attachmentProblem(attached);
 
-    if (!content && !blank && !attached) return;
+    if (uploading[draftKey]?.length) return;
+
+    if (!content && !blank && !attached.length) return;
 
     if (content.length > MAX_MESSAGE_LENGTH) return toast(TOO_LONG, 'error');
 
-    if (attached > MAX_IMAGES) return toast(IMAGE_PROBLEMS.count, 'error');
+    if (problem) return toast(problem, 'error');
 
     place({ content: '', cursor: 0 });
 
-    const kept = onSend(content, mentionedFiles(content, files[draftKey] ?? []));
+    const kept = onSend(content);
 
     if (kept === false) place({ content, cursor: content.length });
   };
@@ -184,22 +180,20 @@ export const useComposerKeys = (options: ComposerKeysOptions) => {
 
   const send = useSendDraft(options, place);
   const replyKey = useReplyKeys(options, place);
-  const imageKey = useImageKeys(options);
+  const attachMoves = useAttachMoves(options);
   const typing = useChat((state) => state.mode === 'insert');
   const menu = useSuggestMenu({ draftKey, text, cursor, typing, sources, place });
 
   const normalKey = useNormalKeys({ box, place, send, onLeave, onUp });
   const insertKey = useInsertKeys({ box, place, send, onLeave, onUp });
 
-  usePaneKeys('composer', (event) => {
+  usePaneMoves('composer', attachMoves, (event) => {
     const key = keyName(event);
     const typed = box.current?.plainText ?? '';
 
     if (typed === text && menu.onKey(key)) return true;
 
     if (replyKey(key, typed)) return true;
-
-    if (imageKey(key)) return true;
 
     return store.getState().mode === 'normal' ? normalKey(event, key) : insertKey(key);
   });

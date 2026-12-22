@@ -114,7 +114,7 @@ export const Composing = (props: ComposingProps) => {
           agent ? { commands } : { commands, mentions, folder: conversationDirectory(ticket) }
         }
         offer={offer}
-        takesImages={!agent}
+        takesFiles={!agent}
         blank={blank}
         width={layout.columnWidth}
         tall={layout.tall}

@@ -1,6 +1,5 @@
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 
-import { imageHint } from '../images/image-hint';
 import { hintsOf, leaderMove, writeMove } from '../keys/moves';
 import type { ChatState } from '../screen/store';
 import type { Hint } from '../window/Hints';
@@ -28,7 +27,7 @@ export const editHints = (leave: readonly Hint[], editor?: Editor): Hint[] => {
   ];
 };
 
-const messageHints = (state: ChatState, asking: boolean): Hint[] => {
+const messageHints = (state: ChatState, asking: boolean, box: readonly Hint[]): Hint[] => {
   const talk = () => state.focus('transcript');
 
   if (asking) {
@@ -40,12 +39,17 @@ const messageHints = (state: ChatState, asking: boolean): Hint[] => {
   }
 
   if (state.mode === 'normal') {
-    return [writeMove(state), { key: 'k', label: 'Conversation', run: talk }, leaderMove(state)];
+    return [
+      writeMove(state),
+      ...box,
+      { key: 'k', label: 'Conversation', run: talk },
+      leaderMove(state),
+    ];
   }
 
   return [
     { key: 'enter', label: 'Send' },
-    ...imageHint(state),
+    ...box,
     ...stashHint(state),
     { key: state.vim ? 'ctrl+k' : 'esc', label: 'Conversation', run: talk },
     { key: 'ctrl+d', label: 'Details' },
@@ -57,12 +61,16 @@ const messageHints = (state: ChatState, asking: boolean): Hint[] => {
   ];
 };
 
-export const composerHints = (state: ChatState, options: InterruptOptions): Hint[] => {
+export const composerHints = (
+  state: ChatState,
+  options: InterruptOptions,
+  box: readonly Hint[],
+): Hint[] => {
   const { agent, asking, editor } = options;
   const interrupt = interruptMove(state, options);
   const leave = hintsOf(interrupt ? [interrupt] : []);
 
   if (agent && state.mode === 'insert') return agentHints(state, agent, leave);
 
-  return state.editing ? editHints(leave, editor) : messageHints(state, asking);
+  return state.editing ? editHints(leave, editor) : messageHints(state, asking, box);
 };

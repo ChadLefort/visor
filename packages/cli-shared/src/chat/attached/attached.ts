@@ -2,6 +2,8 @@ import { CodeCommentSchema, withComment } from '@visor/shared/code/comments';
 import type { CodeComment } from '@visor/shared/code/comments';
 import { assertFitsMessage, feedbackWriter } from '@visor/shared/code/feedback';
 import { keptQuote, quotedMessage } from '@visor/shared/composer/quote';
+import { withFiles } from '@visor/shared/composer/uploads';
+import type { UploadedFile } from '@visor/shared/composer/uploads';
 import * as z from 'zod/mini';
 
 import { fileLanguage } from '../code/code-colors';
@@ -58,8 +60,12 @@ export const createAttached = (set: SetAttached): AttachedState => {
 
 const { feedbackMessage } = feedbackWriter(fileLanguage);
 
-export const withAttached = (typed: string, { quote, comments }: Attached) => {
-  const content = feedbackMessage({ typed, comments });
+export const withAttached = (
+  typed: string,
+  { quote, comments }: Attached,
+  files: UploadedFile[],
+) => {
+  const content = withFiles(feedbackMessage({ typed, comments }), files);
 
   assertFitsMessage(content);
 

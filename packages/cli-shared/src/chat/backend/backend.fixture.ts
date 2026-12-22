@@ -43,6 +43,12 @@ const eventStream = (opened: (stream: Stream) => () => void) => {
   );
 };
 
+const bodyOf = async (request: Request) => {
+  const name = new URL(request.url).searchParams.get('name');
+
+  return name === null ? request.json() : { name, text: await request.text() };
+};
+
 export const fixtureBackend = (chosen: Record<string, unknown> = {}) => {
   const answers: Record<string, unknown> = { '/api/code/highlight': PLAIN_CODE, ...chosen };
   const refusals = new Map<string, string>();
@@ -103,7 +109,7 @@ export const fixtureBackend = (chosen: Record<string, unknown> = {}) => {
 
       if (pathname.endsWith('/events')) return eventStream((stream) => connected(pathname, stream));
 
-      if (request.method !== 'GET') sent.push({ path: pathname, body: await request.json() });
+      if (request.method !== 'GET') sent.push({ path: pathname, body: await bodyOf(request) });
 
       const refusal = refusals.get(pathname);
 

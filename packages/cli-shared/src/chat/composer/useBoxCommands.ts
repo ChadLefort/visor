@@ -4,7 +4,7 @@ import type { SlashCommand } from '@visor/shared/composer/slash-commands';
 
 import { saveVim } from '../backend/actions';
 import { useRun } from '../conversation/useRun';
-import { imageAttacher } from '../images/image-attacher';
+import { useAttachments } from '../images/useAttachments';
 import { useChatStore } from '../screen/store';
 
 export const useBoxCommands = (draftKey: string, leave: () => void): SlashCommand[] => {
@@ -12,22 +12,23 @@ export const useBoxCommands = (draftKey: string, leave: () => void): SlashComman
   const store = useChatStore();
   const run = useRun();
   const { open, setLeader } = store.getState();
+  const { named } = useAttachments(draftKey);
 
   const toggleVim = () => run(() => saveVim(chats, !store.getState().vim));
 
   const attach = (path: string) =>
     run(
-      () => imageAttacher(store, draftKey).named(path),
+      () => named(path),
       () => {
-        if (path) store.getState().draft(draftKey, `/image ${path}`);
+        if (path) store.getState().draft(draftKey, `/attach ${path}`);
       },
     );
 
   return [
     {
-      name: 'image',
+      name: 'attach',
       argument: '[path]',
-      description: 'Attach an image file, or the image on the clipboard',
+      description: 'Attach a file, or the image on the clipboard',
       run: attach,
     },
     { ...VIM_COMMAND, run: toggleVim },

@@ -14,11 +14,10 @@ export const userText = (message: string, outcome?: SendOutcome) => {
 
   const notes = [
     ...picks.map((pick) => `From the browser: ${pick.title || pick.page}`),
-    ...files.map((file) => `${file.name} · ${file.size}`),
     ...(voice ? ['Voice message'] : []),
   ];
 
   const written = hideCommentIds(voice?.words ?? skill?.request ?? rest);
 
-  return { text: sentMessage(written, outcome).text, notes, skill };
+  return { text: sentMessage(written, outcome).text, notes, skill, files };
 };

@@ -24,7 +24,10 @@ const chatToOpen = async (backend: ChatBackend, { message, latest }: ChatArgs) =
     const last = latestChat(await backend.get(API_PATHS.dashboard, DashboardSchema), place);
 
     if (last && message) {
-      await conversationActions(backend, last.key).send(message, crypto.randomUUID());
+      await conversationActions(backend, last.key).send({
+        content: message,
+        requestId: crypto.randomUUID(),
+      });
     }
 
     if (last || !message) return last?.key;

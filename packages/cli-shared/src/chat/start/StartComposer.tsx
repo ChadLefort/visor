@@ -12,7 +12,6 @@ import { modelParts } from '../composer/conversation-parts';
 import type { StatusPart } from '../composer/status-parts';
 import { useBoxCommands } from '../composer/useBoxCommands';
 import { useRun } from '../conversation/useRun';
-import { imageHint } from '../images/image-hint';
 import { usePaneHints } from '../keys/keys';
 import { leaderMove } from '../keys/moves';
 import { choiceName } from '../link-picker/choice-name';
@@ -82,12 +81,12 @@ const linksPart = (links: readonly LinkChoice[], { hex, onPress }: PartOptions):
   };
 };
 
-const startHints = (state: ChatState, hasRecent: boolean): Hint[] => {
+const startHints = (state: ChatState, hasRecent: boolean, box: readonly Hint[]): Hint[] => {
   const { mode, focus, open } = state;
 
   return [
     { key: 'enter', label: 'Start' },
-    ...imageHint(state),
+    ...box,
     ...(hasRecent
       ? [{ key: 'ctrl+k', label: 'Recent chats', run: () => focus('transcript') }]
       : []),
@@ -102,7 +101,7 @@ const StartHints = ({ hasRecent, width }: { hasRecent: boolean; width: number })
   const state = useChat((current) => current);
 
   const pane = usePaneHints(state.pane, state);
-  const hints = state.pane === 'composer' ? startHints(state, hasRecent) : pane;
+  const hints = state.pane === 'composer' ? startHints(state, hasRecent, pane) : pane;
 
   return <Hints hints={hints} width={width} />;
 };
@@ -194,15 +193,15 @@ export const StartComposer = ({
           ...models,
         ]}
         sources={{ commands, mentions, folder: project }}
-        takesImages
+        takesFiles
         width={width}
         tall={tall}
-        onSend={(text, files) => {
+        onSend={(text) => {
           const typed = parseCommand(commands, text);
 
           if (typed) return typed.command.run(typed.argument);
 
-          return start(text, files);
+          return start(text);
         }}
         onLeave={() => focus('transcript')}
         onUp={() => {

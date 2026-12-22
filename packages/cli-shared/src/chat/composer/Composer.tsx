@@ -5,8 +5,9 @@ import type { CliColors } from '@visor/cli-shared/theme/colors';
 import type { FileMention } from '@visor/shared/code/file-mentions';
 import { useRef, useState } from 'react';
 
-import { ImageChips } from '../images/ImageChips';
-import { imagesWith } from '../screen/drafts';
+import { AttachmentChips } from '../images/AttachmentChips';
+import { attachmentsWith } from '../screen/drafts';
+import type { Uploading } from '../screen/drafts';
 import { useChat } from '../screen/store';
 import type { SuggestionSources } from '../suggestions/suggestions';
 import { SuggestMenu } from '../suggestions/SuggestMenu';
@@ -26,16 +27,17 @@ type ComposerProps = {
   sources: SuggestionSources;
   offer?: Offer;
   blank?: boolean;
-  takesImages?: boolean;
+  takesFiles?: boolean;
   width: number;
   tall: boolean;
-  onSend: (text: string, files: FileMention[]) => boolean | void;
+  onSend: (text: string) => boolean | void;
   onStop?: () => void;
   onLeave: () => void;
   onUp: () => void;
 };
 
 const NO_FILES: readonly FileMention[] = [];
+const NO_UPLOADING: readonly Uploading[] = [];
 
 const ROOMY_LINES = 3;
 
@@ -58,13 +60,14 @@ const boxLook = (hex: CliColors, { vim, writing, shell, focused }: BoxState) => 
 const useBoxState = (draftKey: string, blank = false) => {
   const hex = useHex();
   const text = useChat((state) => state.drafts[draftKey] ?? '');
-  const images = useChat((state) => state.images[draftKey]);
+  const attachments = useChat((state) => state.attachments[draftKey]);
+  const uploading = useChat((state) => state.uploading[draftKey]) ?? NO_UPLOADING;
   const files = useChat((state) => state.files[draftKey]) ?? NO_FILES;
   const vim = useChat((state) => state.vim);
   const writing = useChat((state) => state.mode === 'insert');
   const focused = useChat((state) => state.pane === 'composer' && !state.overlay && !state.leader);
   const shell = isShell(text);
-  const shown = imagesWith(text, images);
+  const shown = attachmentsWith(text, attachments);
   const { edge, badge } = boxLook(hex, { vim, writing, shell, focused });
 
   return {
@@ -74,21 +77,22 @@ const useBoxState = (draftKey: string, blank = false) => {
     focused,
     shell,
     badge,
-    images: shown,
+    attachments: shown,
+    uploading,
     edge: focused ? edge : hex.border,
-    sendable: blank || text.trim() !== '' || shown.length > 0,
+    sendable: !uploading.length && (blank || text.trim() !== '' || shown.length > 0),
   };
 };
 
 export const Composer = (props: ComposerProps) => {
-  const { draftKey, placeholder, parts, sources, blank, takesImages, width, tall, onStop } = props;
+  const { draftKey, placeholder, parts, sources, blank, takesFiles, width, tall, onStop } = props;
   const box = useRef<TextareaRenderable>(null);
   const [cursor, setCursor] = useState(0);
   const state = useBoxState(draftKey, blank);
-  const { text, files, writing, focused, shell, images, sendable } = state;
+  const { text, files, writing, focused, shell, attachments, uploading, sendable } = state;
   const draft = useChat(({ draft: change }) => change);
   const write = useChat(({ write: start }) => start);
-  const onPaste = usePaste({ box, draftKey, takesImages });
+  const onPaste = usePaste({ box, draftKey, takesFiles });
   const syntaxStyle = useDraftColors({ box, text, sources, files });
   const { items, selected, pick, send } = useComposerKeys({ ...props, box, text, cursor });
 
@@ -105,7 +109,9 @@ export const Composer = (props: ComposerProps) => {
         gap={tall ? 1 : 0}
         onMouseUp={press(write)}
       >
-        {images.length > 0 && <ImageChips draftKey={draftKey} images={images} />}
+        {attachments.length + uploading.length > 0 && (
+          <AttachmentChips {...{ draftKey, attachments, uploading }} />
+        )}
         <MessageBox
           key={draftKey}
           box={box}

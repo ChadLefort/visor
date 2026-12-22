@@ -4,7 +4,6 @@ import type { HandOff } from '@visor/shared/chats/hand-offs';
 import { foldsThinking } from '@visor/shared/chats/thinking';
 import type { TicketStage } from '@visor/shared/chats/ticket';
 import type { LiveTool, Message } from '@visor/shared/chats/transcript';
-import type { MessageImage } from '@visor/shared/images/attachments';
 import { stageContext } from '@visor/shared/transcript/conversation-messages';
 import { batchState, timelineItems } from '@visor/shared/transcript/tool-batches';
 import type { ToolCall } from '@visor/shared/transcript/tool-batches';
@@ -14,6 +13,7 @@ import { cardOpens, handOffCards, linkCards, toolCard } from '../cards/cards';
 import type { Card } from '../cards/cards';
 import { reportRowOpens, reportRows } from '../council/report-rows';
 import type { ReportRow } from '../council/report-rows';
+import type { ShownAttachment } from '../images/attachments';
 import { quotable } from '../quote/quotable';
 import { userText } from './user-text';
 
@@ -44,7 +44,7 @@ export type TranscriptRow = RowPlace &
     | { type: 'message'; message: Message; open: boolean }
     | { type: 'tool'; call: ToolCall; open: boolean; nested: boolean }
     | { type: 'batch'; calls: ToolCall[]; open: boolean; working: boolean }
-    | { type: 'image'; image: MessageImage; index: number; open: boolean }
+    | { type: 'attachment'; attachment: ShownAttachment; open: boolean }
     | { type: 'carry-on'; run: string; open: boolean }
     | { type: 'card'; card: Card; open: boolean }
     | ReportRow
@@ -62,7 +62,7 @@ const speakerOf = (message: Message): Speaker => {
   return message.role === 'system' ? 'system' : 'visor';
 };
 
-const OWN_ROWS = ['message', 'tool', 'batch', 'image', 'carry-on', 'card'] as const;
+const OWN_ROWS = ['message', 'tool', 'batch', 'attachment', 'carry-on', 'card'] as const;
 
 type OwnRow = (typeof OWN_ROWS)[number];
 
@@ -105,14 +105,20 @@ const toolRow = (call: ToolCall, folds: Folds, place: { heading?: Speaker; neste
   return { type: 'tool', id, call, open: folds[id] ?? false, ...place } satisfies TranscriptRow;
 };
 
-const imageRows = ({ id, images = [] }: Message): TranscriptRow[] =>
-  images.map((image, index) => ({
-    type: 'image',
-    id: `image-${id}-${index}`,
-    image,
-    index,
+const attachmentRows = (message: Message): TranscriptRow[] => {
+  const { id, images = [], text } = message;
+  const files = speakerOf(message) === 'user' ? userText(text).files : [];
+
+  return [
+    ...images.map((image, index) => ({ kind: 'image' as const, image, index })),
+    ...files.map((file) => ({ kind: 'file' as const, ...file })),
+  ].map((attachment, at) => ({
+    type: 'attachment',
+    id: `attachment-${id}-${at}`,
+    attachment,
     open: false,
   }));
+};
 
 type BatchOptions = {
   key: string;
@@ -128,7 +134,7 @@ const batchRows = ({ key, calls, heading, folds, source, last }: BatchOptions): 
   const [only] = calls;
 
   if (calls.length === 1 && only) {
-    return [toolRow(only, folds, { heading, nested: false }), ...imageRows(only.message)];
+    return [toolRow(only, folds, { heading, nested: false }), ...attachmentRows(only.message)];
   }
 
   const { working, stoppedOnFailure } = batchState(calls, {
@@ -144,7 +150,7 @@ const batchRows = ({ key, calls, heading, folds, source, last }: BatchOptions): 
     { type: 'batch', id, heading, calls, open, working },
     ...calls.flatMap((call) => [
       ...(open ? [toolRow(call, folds, { nested: true })] : []),
-      ...imageRows(call.message),
+      ...attachmentRows(call.message),
     ]),
   ];
 };
@@ -181,7 +187,7 @@ const standingRows = (
 
   return [
     toolRow(call, folds, { heading, nested: false }),
-    ...imageRows(call.message),
+    ...attachmentRows(call.message),
     ...cardRows(call.liveTool ? [] : linkCards(call.message)),
   ];
 };
@@ -233,7 +239,7 @@ export const transcriptRows = (source: TranscriptSource, folds: Folds): Transcri
         message,
         open: folds[id] ?? false,
       },
-      ...imageRows(message),
+      ...attachmentRows(message),
       ...cardRows(handOffCards(message, handOffs)),
       ...carryOnRows(message, runs),
     ];

@@ -10,12 +10,12 @@ export const useTakeBack = (key: string, actions: ConversationActions) => {
   return (id: string) =>
     run(async () => {
       const { content, images } = await actions.withdraw(id);
-      const { drafts, draft, changeImages, write } = store.getState();
+      const { drafts, draft, changeAttachments, write } = store.getState();
 
       draft(key, joinDrafts(drafts[key], content));
-      changeImages(key, (current) => [
+      changeAttachments(key, (current) => [
         ...current,
-        ...images.map((image) => ({ id: crypto.randomUUID(), image })),
+        ...images.map((image) => ({ kind: 'image' as const, id: crypto.randomUUID(), image })),
       ]);
       write();
     });

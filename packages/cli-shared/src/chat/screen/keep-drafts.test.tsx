@@ -14,8 +14,8 @@ const kept = (draft: string) =>
     drafts: { 'chat-1': draft },
     stashes: {},
     files: {},
-    images: {},
-    stashedImages: {},
+    attachments: {},
+    stashedAttachments: {},
     attached: {},
     asides: {},
   });
@@ -99,7 +99,9 @@ test('takes over what other terminals left, entry by entry, and leaves a broken 
     join(FOLDER, 'left.newer.json'),
     JSON.stringify({
       drafts: { 'chat-1': 'Still readable', 'chat-2': 7 },
-      images: { 'chat-1': [{ id: 'x', image: { mimeType: 'image/avif', data: 'AA==' } }] },
+      attachments: {
+        'chat-1': [{ kind: 'image', id: 'x', image: { mimeType: 'image/avif', data: 'AA==' } }],
+      },
       attached: { 'chat-1': { quote: 'Still quoted', comments: [] }, 'chat-2': { comments: 7 } },
     }),
   );

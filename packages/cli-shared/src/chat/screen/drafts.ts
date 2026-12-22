@@ -2,7 +2,8 @@ import type { FileMention } from '@visor/shared/code/file-mentions';
 import { mentionedFiles } from '@visor/shared/composer/mention-options';
 
 import { isShell } from '../composer/shell-mode';
-import type { DraftImage } from '../images/draft-image';
+import { joinAttachments, NO_ATTACHMENTS } from '../images/attachments';
+import type { Attachment } from '../images/attachments';
 
 export type ByChat<Value> = Record<string, Value>;
 
@@ -10,11 +11,18 @@ export type Drafts = {
   drafts: ByChat<string>;
   stashes: ByChat<string>;
   files: ByChat<readonly FileMention[]>;
-  images: ByChat<readonly DraftImage[]>;
-  stashedImages: ByChat<readonly DraftImage[]>;
+  attachments: ByChat<readonly Attachment[]>;
+  stashedAttachments: ByChat<readonly Attachment[]>;
 };
 
-type Unsent = { text: string; content: string; images: readonly DraftImage[]; requestId: string };
+type Unsent = {
+  text: string;
+  content: string;
+  attachments: readonly Attachment[];
+  requestId: string;
+};
+
+export type Uploading = { id: string; name: string };
 
 export type DraftState = Drafts & {
   unsent: Partial<ByChat<Unsent>>;
@@ -22,9 +30,14 @@ export type DraftState = Drafts & {
   dropAnswers: (chat: string, open?: string) => void;
   draft: (to: string, text: string) => void;
   attach: (to: string, file: FileMention) => void;
-  changeImages: (
+  changeAttachments: (
     to: string,
-    change: (images: readonly DraftImage[]) => readonly DraftImage[],
+    change: (attachments: readonly Attachment[]) => readonly Attachment[],
+  ) => void;
+  uploading: ByChat<readonly Uploading[]>;
+  changeUploading: (
+    to: string,
+    change: (uploading: readonly Uploading[]) => readonly Uploading[],
   ) => void;
   clearDraft: (to: string) => void;
   stash: (to: string) => void;
@@ -34,16 +47,16 @@ export type DraftState = Drafts & {
 
 type SetDrafts = (change: (state: DraftState) => Partial<DraftState>) => void;
 
-export const NO_IMAGES: readonly DraftImage[] = [];
-
 export const joinDrafts = (...texts: readonly (string | undefined)[]) =>
   texts.filter(Boolean).join('\n\n');
 
-export const imagesWith = (text: string, images = NO_IMAGES) =>
-  isShell(text) ? NO_IMAGES : images;
+export const attachmentsWith = (text: string, attachments = NO_ATTACHMENTS) =>
+  isShell(text) ? NO_ATTACHMENTS : attachments;
 
-export const boxFilled = ({ drafts, images }: Pick<Drafts, 'drafts' | 'images'>, to: string) =>
-  Boolean(drafts[to] || images[to]?.length);
+export const boxFilled = (
+  { drafts, attachments }: Pick<Drafts, 'drafts' | 'attachments'>,
+  to: string,
+) => Boolean(drafts[to] || attachments[to]?.length);
 
 const answersIn = (chat: string) => `${chat}/answer/`;
 
@@ -69,18 +82,24 @@ const joinLists = <Item>(one: readonly Item[], two: readonly Item[]) => [...one,
 
 const createStash = (set: SetDrafts): Pick<DraftState, 'stash' | 'unstash'> => ({
   stash: (to) =>
-    set(({ drafts, stashes, images, stashedImages }) => ({
+    set(({ drafts, stashes, attachments, stashedAttachments }) => ({
       drafts: { ...drafts, [to]: stashes[to] ?? '' },
       stashes: { ...stashes, [to]: drafts[to]?.trim() ? drafts[to] : '' },
-      images: { ...images, [to]: stashedImages[to] ?? NO_IMAGES },
-      stashedImages: { ...stashedImages, [to]: images[to] ?? NO_IMAGES },
+      attachments: { ...attachments, [to]: stashedAttachments[to] ?? NO_ATTACHMENTS },
+      stashedAttachments: { ...stashedAttachments, [to]: attachments[to] ?? NO_ATTACHMENTS },
     })),
   unstash: (to) =>
-    set(({ drafts, stashes, images, stashedImages }) => ({
+    set(({ drafts, stashes, attachments, stashedAttachments }) => ({
       drafts: { ...drafts, [to]: joinDrafts(drafts[to], stashes[to]) },
       stashes: { ...stashes, [to]: '' },
-      images: { ...images, [to]: [...(images[to] ?? []), ...(stashedImages[to] ?? [])] },
-      stashedImages: { ...stashedImages, [to]: NO_IMAGES },
+      attachments: {
+        ...attachments,
+        [to]: joinAttachments(
+          attachments[to] ?? NO_ATTACHMENTS,
+          stashedAttachments[to] ?? NO_ATTACHMENTS,
+        ),
+      },
+      stashedAttachments: { ...stashedAttachments, [to]: NO_ATTACHMENTS },
     })),
 });
 
@@ -88,8 +107,8 @@ export const createDrafts = (set: SetDrafts): DraftState => ({
   drafts: {},
   stashes: {},
   files: {},
-  images: {},
-  stashedImages: {},
+  attachments: {},
+  stashedAttachments: {},
   unsent: {},
   draft: (to, text) =>
     set(({ drafts, unsent }) => ({
@@ -113,21 +132,33 @@ export const createDrafts = (set: SetDrafts): DraftState => ({
 
       return { files: { ...files, [to]: [...others, file] } };
     }),
-  changeImages: (to, change) =>
-    set(({ images }) => ({ images: { ...images, [to]: change(images[to] ?? NO_IMAGES) } })),
+  changeAttachments: (to, change) =>
+    set(({ attachments }) => ({
+      attachments: {
+        ...attachments,
+        [to]: joinAttachments(change(attachments[to] ?? NO_ATTACHMENTS)),
+      },
+    })),
+  uploading: {},
+  changeUploading: (to, change) =>
+    set(({ uploading }) => ({ uploading: { ...uploading, [to]: change(uploading[to] ?? []) } })),
   clearDraft: (to) =>
-    set(({ drafts, images, unsent }) => ({
+    set(({ drafts, attachments, unsent }) => ({
       drafts: { ...drafts, [to]: '' },
-      images: { ...images, [to]: NO_IMAGES },
+      attachments: { ...attachments, [to]: NO_ATTACHMENTS },
       unsent: { ...unsent, [to]: undefined },
     })),
   ...createStash(set),
   restoreDrafts: (kept) =>
-    set(({ drafts, stashes, files, images, stashedImages }) => ({
+    set(({ drafts, stashes, files, attachments, stashedAttachments }) => ({
       drafts: mergedByChat(drafts, kept.drafts, joinTexts),
       stashes: mergedByChat(stashes, kept.stashes, joinTexts),
       files: mergedByChat(files, kept.files, joinLists),
-      images: mergedByChat(images, kept.images, joinLists),
-      stashedImages: mergedByChat(stashedImages, kept.stashedImages, joinLists),
+      attachments: mergedByChat(attachments, kept.attachments, joinAttachments),
+      stashedAttachments: mergedByChat(
+        stashedAttachments,
+        kept.stashedAttachments,
+        joinAttachments,
+      ),
     })),
 });

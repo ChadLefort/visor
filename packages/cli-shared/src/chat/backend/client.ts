@@ -10,7 +10,11 @@ import type { Session, SignIn } from './session';
 import { followStream } from './stream';
 import type { StreamHandlers } from './stream';
 
-type Input = { method?: 'GET' | 'POST' | 'PUT'; body?: string; headers?: Record<string, string> };
+type Input = {
+  method?: 'GET' | 'POST' | 'PUT';
+  body?: string | Blob;
+  headers?: Record<string, string>;
+};
 
 type RequestOptions = Input & { signal?: AbortSignal };
 
@@ -114,6 +118,8 @@ export const createChatBackend = (signIn: SignIn, openUrl = openInBrowser) => {
     bytes: async (path: string) => (await open(path)).bytes(),
     post: send('POST'),
     put: send('PUT'),
+    upload: <T>(path: string, body: Blob, schema: z.core.$ZodType<T>) =>
+      read(path, schema, { method: 'POST', body }),
     browse: (target: string) => openTarget(target, address, openUrl),
     follow: (path: string, handlers: StreamHandlers) =>
       followStream(

@@ -31,7 +31,7 @@ const Question = ({ chat, question: asked, actions, ...props }: QuestionProps) =
   const send = (answer: string) => {
     store.getState().toLatest();
 
-    return actions.send(answer, requestId);
+    return actions.send({ content: answer, requestId });
   };
 
   return (

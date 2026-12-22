@@ -7,8 +7,11 @@ import type { ChatStore } from '../screen/store';
 import { linksOf } from './setup';
 import type { Setup } from './setup';
 
-export const hasStash = ({ stashes, stashedImages }: Pick<Drafts, 'stashes' | 'stashedImages'>) =>
-  boxFilled({ drafts: stashes, images: stashedImages }, NEW_CHAT_DRAFT);
+export const hasStash = ({
+  stashes,
+  stashedAttachments,
+}: Pick<Drafts, 'stashes' | 'stashedAttachments'>) =>
+  boxFilled({ drafts: stashes, attachments: stashedAttachments }, NEW_CHAT_DRAFT);
 
 export const isWritten = (drafts: Omit<Drafts, 'files'>) =>
   boxFilled(drafts, NEW_CHAT_DRAFT) || hasStash(drafts);

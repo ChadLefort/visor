@@ -22,6 +22,7 @@ import type { SettingsApp } from '~/server/settings/route';
 import type { CapabilitiesApp } from '~/server/setup/route';
 import type { SitesApp } from '~/server/sites/route';
 import type { TodosApp } from '~/server/todos/route';
+import type { UploadsApp } from '~/server/uploads/route';
 import type { VmsApp } from '~/server/vms/route';
 
 import type { ConversationsApp } from './api';
@@ -47,6 +48,7 @@ type ServedApp =
   | SettingsApp
   | SitesApp
   | TodosApp
+  | UploadsApp
   | VmsApp;
 
 type ServedPath = `/api${Extract<keyof ExtractSchema<ServedApp>, string>}`;

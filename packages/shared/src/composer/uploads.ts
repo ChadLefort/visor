@@ -1,6 +1,7 @@
 import * as z from 'zod/mini';
 
 export const MAX_UPLOADS = 10;
+export const TOO_MANY_UPLOADS = `Attach up to ${MAX_UPLOADS} files.`;
 
 export const UploadedFileSchema = z.object({
   id: z.string(),

@@ -22,7 +22,6 @@ beforeAll(async () => {
   folder = await mkdtemp(join(tmpdir(), 'visor-images-'));
   await writeFile(join(folder, 'login page.png'), bytes);
   await writeFile(join(folder, 'second.png'), bytes);
-  await writeFile(join(folder, 'notes.txt'), 'Notes');
 });
 
 afterEach(async () => {
@@ -42,7 +41,7 @@ const open = async (
 
 const dropped = (name: string) => join(folder, name).replaceAll(' ', String.raw`\ `);
 
-test('takes images off by click and by backspace, and pastes any other path as text', async () => {
+test('takes images off by click and by backspace', async () => {
   const { paste, sees, gone, click, press } = await open();
 
   await paste(dropped('login page.png'));
@@ -54,9 +53,6 @@ test('takes images off by click and by backspace, and pastes any other path as t
   await sees('Image #1  second.png');
   await press('BACKSPACE');
   await gone('Image #1');
-
-  await paste(join(folder, 'notes.txt'));
-  await sees('notes.txt');
 });
 
 test('starts a new chat and a side chat with their images', async () => {
@@ -169,10 +165,10 @@ test('attaches the image on the clipboard, or the one a command names', async ()
 
     await press('v', { ctrl: true });
     await sees('Image #1');
-    await type(`/image ${join(folder, 'login page.png')}`);
+    await type(`/attach ${join(folder, 'login page.png')}`);
     await enter();
     await sees('Image #2  login page.png');
-    await type(`/image ${join(folder, 'gone.png')}`);
+    await type(`/attach ${join(folder, 'gone.png')}`);
     await enter();
     await sees('There is no file at');
   } finally {

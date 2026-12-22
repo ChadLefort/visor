@@ -3,7 +3,7 @@ import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { RefObject } from 'react';
 
 import { useOpenCard } from '../cards/useOpenCard';
-import { useOpenImage } from '../images/useOpenImage';
+import { useOpenAttachment } from '../images/useOpenAttachment';
 import type { Move } from '../keys/moves';
 import { useOpenRun } from '../runs/useOpenRun';
 import { joinDrafts } from '../screen/drafts';
@@ -37,7 +37,7 @@ export const useFix = () => {
 export const useRowOpens = ({ box, rows, source, agents }: RowOpensOptions) => {
   const store = useChatStore();
   const openRun = useOpenRun();
-  const openImage = useOpenImage();
+  const openAttachment = useOpenAttachment();
   const openCard = useOpenCard(rows.some(({ type }) => type === 'card'));
   const fix = useFix();
 
@@ -72,8 +72,11 @@ export const useRowOpens = ({ box, rows, source, agents }: RowOpensOptions) => {
         return { label: 'Carry on', run: () => store.getState().open('carry-on', row.run) };
       case 'fix':
         return { label: row.label, run: () => fix(row.fix) };
-      case 'image':
-        return { label: 'Open image', run: () => openImage(row.image, row.index) };
+      case 'attachment':
+        return {
+          label: `Open ${row.attachment.kind}`,
+          run: () => openAttachment(row.attachment),
+        };
       case 'card':
         return {
           label: row.card.kind === 'failed' ? 'Try again' : 'Open',
