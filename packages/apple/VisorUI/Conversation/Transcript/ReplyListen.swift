@@ -11,6 +11,7 @@ final class ReplyVoice {
   private(set) var choice: Bool?
   private(set) var reply: String?
   private(set) var failed: String?
+  private(set) var speaking = false
   private var loading = false
   private let playback = ClipPlayback()
   @ObservationIgnored private var task: Task<Void, Never>?
@@ -34,6 +35,10 @@ final class ReplyVoice {
     choice = on
 
     if !on { stop() }
+  }
+
+  func speaks(_ on: Bool) {
+    if speaking != on { speaking = on }
   }
 
   func state(of reply: String) -> State {

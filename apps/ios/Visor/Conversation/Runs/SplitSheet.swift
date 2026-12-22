@@ -16,7 +16,7 @@ struct SplitSheet: View {
     let lines: [SplitLine]
   }
 
-  private var split: Split? { model.snapshot?.split }
+  private var split: Split? { model.split }
   private var proposed: [SplitLine] { split?.proposal?.lines ?? [] }
   private var lines: [SplitLine] { draft.flatMap { $0.basis == proposed ? $0.lines : nil } ?? proposed }
   private var chat: Bool { split?.chat ?? false }

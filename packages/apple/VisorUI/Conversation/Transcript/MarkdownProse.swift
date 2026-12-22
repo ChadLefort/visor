@@ -182,6 +182,12 @@ nonisolated final class MarkdownRead: @unchecked Sendable {
     return built
   }
 
+  @concurrent static func warm(_ items: ArraySlice<TimelineItem>, style: MarkdownStyle, bright: MarkdownStyle) async {
+    for case let markdown? in items.map(\.markdown) where cache.object(forKey: markdown.text as NSString) == nil {
+      _ = MarkdownRead.of(markdown.text).pieces(commits: [:], style: markdown.bright ? bright : style)
+    }
+  }
+
   #if os(macOS)
     @concurrent static func prewarm(
       texts: [String], style: MarkdownStyle, commits: [String: String]
@@ -209,6 +215,18 @@ nonisolated final class MarkdownRead: @unchecked Sendable {
       return codes
     }
   #endif
+}
+
+nonisolated extension TimelineItem {
+  var markdown: (text: String, bright: Bool)? {
+    guard case .message(let message) = self, !message.text.isEmpty else { return nil }
+
+    if message.role == .assistant { return message.thinking == nil ? (message.text, false) : nil }
+
+    let written = message.role == .user && message.shell == nil && !message.isReport && !message.isInstructions
+
+    return written ? (message.text, true) : nil
+  }
 }
 
 nonisolated struct MarkdownPiece: @unchecked Sendable {

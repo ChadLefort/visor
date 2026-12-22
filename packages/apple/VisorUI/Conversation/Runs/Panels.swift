@@ -2,15 +2,17 @@ import SwiftUI
 import VisorKit
 
 struct ProgressPanel: View {
-  let snapshot: ConversationSnapshot
+  #if !os(macOS)
+    @Environment(ConversationModel.self) private var model
+  #endif
   let close: () -> Void
   let addRun: () -> Void
 
   var body: some View {
     #if os(macOS)
-      MacProgressPanel(snapshot: snapshot, close: close, addRun: addRun)
+      MacProgressPanel(close: close, addRun: addRun)
     #else
-      let todos = snapshot.todos ?? []
+      let todos = model.todos
 
       ScrollView {
         VStack(alignment: .leading, spacing: 14) {
@@ -27,7 +29,7 @@ struct ProgressPanel: View {
               Palette.muted)
           }
 
-          ProgressSections(snapshot: snapshot, addRun: addRun)
+          ProgressSections(addRun: addRun)
         }
         .padding(18)
       }
@@ -142,8 +144,8 @@ struct TicketDetailsView: View {
         }
       }
 
-      let artifacts = model.snapshot?.artifacts ?? []
-      let claudeArtifacts = model.snapshot?.claudeArtifacts ?? []
+      let artifacts = model.artifacts
+      let claudeArtifacts = model.claudeArtifacts
 
       if !artifacts.isEmpty || !claudeArtifacts.isEmpty {
         Section("Artifacts") {
@@ -209,7 +211,7 @@ struct TicketDetailsView: View {
       }
       .listRowBackground(Palette.panel)
 
-      if let usage = model.snapshot?.usage { SessionUsageSection(usage: usage) }
+      if let usage = model.usage { SessionUsageSection(usage: usage) }
     }
     .sheet(isPresented: $linking) { ChatLinkPicker().environment(model) }
     .sheet(item: $artifact) { ArtifactViewer(id: $0.id).environment(model) }

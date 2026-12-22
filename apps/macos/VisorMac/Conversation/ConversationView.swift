@@ -176,7 +176,7 @@ private struct ConversationPage: View {
   }
 
   @ViewBuilder private var checklistOverlay: some View {
-    if showsChecklist, !showsDiff, let snapshot = model.snapshot {
+    if showsChecklist, !showsDiff, model.loaded {
       ZStack(alignment: .topLeading) {
         Color.clear
           .ignoresSafeArea(edges: [.bottom, .horizontal])
@@ -184,7 +184,7 @@ private struct ConversationPage: View {
           .onTapGesture { closeChecklist() }
           .accessibilityHidden(true)
 
-        ProgressPanel(snapshot: snapshot, close: closeChecklist) {
+        ProgressPanel(close: closeChecklist) {
           draft.text = Split.addingRun(to: draft.text)
           closeChecklist()
           composing = true
@@ -287,7 +287,7 @@ private struct ConversationPage: View {
         ConversationTitlePill(
           title: summary, subtitle: pillSubtitle, project: pillProject, working: model.working,
           staged: model.ticket?.kind.hasStages == true,
-          todos: model.snapshot?.todos ?? [],
+          todos: model.todos,
           open: showsChecklist, shortcut: keys.labels("mac.checklist").first, toggle: toggleChecklist
         )
         .windowLightsClearance()

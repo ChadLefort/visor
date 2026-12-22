@@ -84,13 +84,14 @@ private struct RepliesSpoken: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .environment(model.voiceOn(app, voice: voice) == true ? voice : nil)
+      .environment(voice)
+      .onChange(of: model.voiceOn(app, voice: voice) == true, initial: true) { _, on in voice.speaks(on) }
       .onChange(of: model.newVoiceReply) { _, reply in speak(reply) }
   }
 
   private func speak(_ reply: String?) {
-    guard model.voiceOn(app, voice: voice) == true, let reply, let client = model.client,
-      let message = model.snapshot?.messages.last(where: { $0.id == reply })
+    guard voice.speaking, let reply, let client = model.client,
+      let message = model.messages.last(where: { $0.id == reply })
     else { return }
 
     voice.listen(message.text, in: reply, client: client)
@@ -181,15 +182,16 @@ private struct CommitLinkResolver: View {
 
   var body: some View {
     Color.clear
-      .task(id: [String(model.snapshot?.messages.count ?? 0), model.snapshot?.messages.last?.id ?? ""]) {
-        let texts = (model.snapshot?.messages ?? []).filter { $0.toolName == nil }.map(\.text)
-        let queries = model.client.map { app.queries(for: $0) }
+      .task(id: [String(model.messages.count), model.messages.last?.id ?? ""]) {
+        await links.read(model.messages)
 
-        if model.ticket?.checkout != nil { await links.resolve(texts, queries) }
+        guard let queries = model.client.map({ app.queries(for: $0) }) else { return }
+
+        if model.ticket?.checkout != nil { await links.resolveCommits(queries) }
 
         #if os(macOS)
           if model.instance == nil, let directory = model.ticket?.workspace ?? model.ticket?.repository {
-            await links.resolveFiles(texts, in: directory, queries)
+            await links.resolveFiles(in: directory, queries)
           }
         #endif
       }
@@ -206,6 +208,7 @@ private struct ConversationFollowed: ViewModifier {
   @Environment(AppModel.self) private var app
   let chat: OpenChat
   @Binding var sideChat: String?
+  @Environment(\.dynamicTypeSize) private var typeSize
   @State private var appeared = false
 
   private var model: ConversationModel { chat.model }
@@ -222,7 +225,7 @@ private struct ConversationFollowed: ViewModifier {
         chat.appear(anew: !appeared)
         appeared = true
       }
-      .task { await model.start(app) }
+      .task { await model.start(app, typeSize: typeSize) }
       .onChange(of: app.wakes) { model.reconnect() }
       .task(id: model.client == nil) {
         await app.presence.follow { sideChat == nil ? (screen: onScreen, key: model.key, client: model.client) : nil }

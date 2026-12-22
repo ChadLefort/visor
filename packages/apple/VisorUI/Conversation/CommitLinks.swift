@@ -9,18 +9,40 @@ final class CommitLinks {
   private(set) var ids: [String: String] = [:]
   private var commits: [String: GitCommitRef] = [:]
   private var asked = Set<String>()
+  private var read = Set<String>()
+  private var hashes = Set<String>()
+  #if os(macOS)
+    private var files = Set<String>()
+    private var asksForFiles = false
+    private var treeRead: Date?
+  #endif
 
   init(key: String) { git = GitModel(target: .conversation(key)) }
 
-  func resolve(_ texts: [String], _ queries: QueryStore?) async {
-    guard let queries, let client = queries.client else { return }
+  func read(_ messages: [Message]) async {
+    let fresh = messages.filter { $0.toolName == nil && !read.contains($0.id) }
 
-    let named = await Self.mentions(in: texts, CommitMentions.candidates)
-    var seen = asked
-    let fresh = named.filter { seen.insert($0).inserted }
+    guard !fresh.isEmpty else { return }
+
+    let texts = fresh.map(\.text)
+
+    hashes.formUnion(await Self.mentions(in: texts, CommitMentions.candidates))
+    #if os(macOS)
+      let named = Set(await Self.mentions(in: texts, FileReference.candidates)).filter { ids[$0] == nil }
+
+      files.formUnion(named)
+      asksForFiles = asksForFiles || !named.isEmpty
+    #endif
+    read.formUnion(fresh.map(\.id))
+  }
+
+  func resolveCommits(_ queries: QueryStore) async {
+    guard let client = queries.client else { return }
+
+    let fresh = hashes.subtracting(asked)
     let target = git.target
     let known = fresh.filter { queries[GitService.commit(target, $0)].value != nil }
-    let missing = fresh.filter { !known.contains($0) }
+    let missing = Array(fresh.subtracting(known))
     let limit = CommitMentions.resolveLimit
 
     asked.formUnion(known)
@@ -40,17 +62,22 @@ final class CommitLinks {
   }
 
   #if os(macOS)
-    func resolveFiles(_ texts: [String], in directory: String, _ queries: QueryStore?) async {
-      let fresh = Set(await Self.mentions(in: texts, FileReference.candidates)).filter { ids[$0] == nil }
-
-      guard let queries, !fresh.isEmpty else { return }
+    func resolveFiles(in directory: String, _ queries: QueryStore) async {
+      guard !files.isEmpty else { return }
 
       let tree = queries[CodeService.tree(directory)]
 
       await tree.load()
 
-      let named = await FileReference.resolve(Array(fresh), in: directory, files: tree.value?.files ?? [])
+      guard let listed = tree.value?.files, asksForFiles || tree.updated != treeRead else { return }
+
+      asksForFiles = false
+      treeRead = tree.updated
+
+      let named = await FileReference.resolve(Array(files), in: directory, files: listed)
       let found = named.compactMapValues { $0.url?.absoluteString }
+
+      files.subtract(found.keys)
 
       if !found.isEmpty { ids.merge(found) { $1 } }
     }

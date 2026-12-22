@@ -1,9 +1,12 @@
 import Foundation
 import Observation
+import SwiftUI
 import VisorKit
 
 @Observable
 final class ConversationModel {
+  private nonisolated static let firstScreen = 16
+
   let key: String
   let instance: LinkMember?
   private(set) var client: VisorClient?
@@ -14,7 +17,8 @@ final class ConversationModel {
   private(set) var sendRevision = 0
   private(set) var items: [TimelineItem] = []
   private(set) var status: StreamStatus = .connecting
-  private(set) var moreEarlier: Bool?
+  private var moreEarlier: Bool?
+  private var startsEarlier = false
   private(set) var loadingEarlier = false
   #if os(macOS)
     private(set) var earlierFailed = false
@@ -23,6 +27,27 @@ final class ConversationModel {
     private(set) var outlineMarkIDs: Set<String> = []
     @ObservationIgnored private var outlined: ConversationOutline.Source?
   #endif
+  private(set) var ticket: Ticket?
+  private(set) var agent: AgentStatus?
+  private(set) var agents: [StageAgent] = []
+  private(set) var todos: [ConversationTodo] = []
+  private(set) var messages: [Message] = []
+  private(set) var pending: [PendingMessage] = []
+  private(set) var question: Question?
+  private(set) var suggestedReplies: SuggestedReplies?
+  private(set) var permission: PermissionRequest?
+  private(set) var split: Split?
+  private(set) var council: Council?
+  private(set) var usage: SessionUsage?
+  private(set) var artifacts: [ArtifactSummary] = []
+  private(set) var claudeArtifacts: [ClaudeArtifact] = []
+  private(set) var runningShell: Message.ShellCommand?
+  private(set) var partialThinking: String?
+  private(set) var activity: ResponseActivity?
+  private(set) var working = false
+  private(set) var isThinking = false
+  private(set) var awaitsReply = false
+  private(set) var loaded = false
   private(set) var latestClaudeArtifacts: [String: ClaudeArtifact] = [:]
   private(set) var stages: [TicketStage] = []
   private(set) var liveStoredReplyIDs: Set<String> = []
@@ -48,15 +73,7 @@ final class ConversationModel {
     self.instance = instance
   }
 
-  var ticket: Ticket? { snapshot?.ticket }
-  var agent: AgentStatus? { snapshot?.agent }
-  var working: Bool { snapshot.map { $0.responding || $0.ticket.status == .running } ?? false }
-  var question: Question? { Message.openQuestion(snapshot?.messages ?? []) }
-  var suggestedReplies: SuggestedReplies? {
-    working || question != nil
-      ? nil : Message.suggestedReplies(snapshot?.messages ?? [], dismissed: ticket?.dismissedReplies)
-  }
-  var permission: PermissionRequest? { snapshot?.permission }
+  var helpers: [StageAgent] { agents.filter { $0.council == nil } }
   private(set) var answering: String?
   var quote: String?
   var drafted: String?
@@ -93,7 +110,7 @@ final class ConversationModel {
     replies = LiveReplies(opening: left.messages, partial: partial)
   }
 
-  func start(_ app: AppModel) async {
+  func start(_ app: AppModel, typeSize: DynamicTypeSize) async {
     guard stream == nil, !Task.isCancelled else { return }
 
     self.app = app
@@ -123,15 +140,21 @@ final class ConversationModel {
     app.seen.open(key, in: app.queries(for: client))
 
     let stream = client.conversationStream(key)
+    let style = MarkdownStyle.current(size: typeSize)
+    let bright = MarkdownStyle.current(size: typeSize, bright: true)
 
     stream.start(
       onOpen: { await transcript.reset() },
       status: { [weak self] status in await MainActor.run { self?.status = status } },
-      refused: { [weak self] error in await MainActor.run { self?.refused(error) } },
+      refused: { [weak self] error in await MainActor.run { self?.refused(error, typeSize: typeSize) } },
       handle: { [weak self] event in
         if BrowserExtensionService.changesTabs(event) { return await MainActor.run { self?.controlChanged() } }
 
         guard let outcome = await transcript.receive(event) else { return }
+
+        if case .updated(let update) = outcome, let items = update.items {
+          await MarkdownRead.warm(items.suffix(Self.firstScreen), style: style, bright: bright)
+        }
 
         await MainActor.run { self?.receive(outcome) }
       })
@@ -158,7 +181,7 @@ final class ConversationModel {
   // oxlint-disable-next-line visor/comments
   // A refused stream stays, so a wake asks again. An ended session is the app's to renew, which a cold
   // launch from a link meets before the dashboard has, and the chat then opens on the renewed client.
-  private func refused(_ error: VisorError) {
+  private func refused(_ error: VisorError, typeSize: DynamicTypeSize) {
     guard error.signedOut, instance == nil, let app, let refusedOn = client else {
       app?.failure = error.message
 
@@ -178,7 +201,7 @@ final class ConversationModel {
       }
 
       stream = nil
-      await start(app)
+      await start(app, typeSize: typeSize)
     }
   }
 
@@ -221,9 +244,7 @@ final class ConversationModel {
   private func apply(_ update: ConversationTranscript.Update) {
     if let next = update.snapshot {
       snapshot = next
-      let nextArtifacts = next.latestClaudeArtifacts
-
-      if latestClaudeArtifacts != nextArtifacts { latestClaudeArtifacts = nextArtifacts }
+      read(next)
 
       let nextStages = next.ticket.stages
 
@@ -268,6 +289,46 @@ final class ConversationModel {
     if let next = update.snapshot { markSeen(next.ticket) }
   }
 
+  private func read(_ next: ConversationSnapshot) {
+    if messages != next.messages {
+      messages = next.messages
+      show(Message.openQuestion(next.messages), in: \.question)
+      show(next.messages.last { $0.shell?.running == true }?.shell, in: \.runningShell)
+    }
+
+    let working = next.responding || next.ticket.status == .running
+
+    show(
+      working || question != nil
+        ? nil : Message.suggestedReplies(next.messages, dismissed: next.ticket.dismissedReplies),
+      in: \.suggestedReplies)
+    show(working, in: \.working)
+    show(next.pending, in: \.pending)
+    show(next.permission, in: \.permission)
+    show(next.ticket, in: \.ticket)
+    show(next.agent, in: \.agent)
+    show(next.agents ?? [], in: \.agents)
+    show(next.todos ?? [], in: \.todos)
+    show(next.split, in: \.split)
+    show(next.council, in: \.council)
+    show(next.usage, in: \.usage)
+    show(next.artifacts ?? [], in: \.artifacts)
+    show(next.claudeArtifacts ?? [], in: \.claudeArtifacts)
+    show(next.latestClaudeArtifacts, in: \.latestClaudeArtifacts)
+    show(next.partialThinking, in: \.partialThinking)
+    show(next.partialThinking != nil, in: \.isThinking)
+    show(next.responseActivity, in: \.activity)
+    show(next.responseActivity != nil && next.tools.isEmpty, in: \.awaitsReply)
+    show(next.earlier == true, in: \.startsEarlier)
+    show(true, in: \.loaded)
+  }
+
+  private func show<Value: Equatable>(
+    _ next: Value, in shown: ReferenceWritableKeyPath<ConversationModel, Value>
+  ) {
+    if self[keyPath: shown] != next { self[keyPath: shown] = next }
+  }
+
   #if os(macOS)
     private func refreshOutline(items: [TimelineItem], stages: [TicketStage]) {
       let source = ConversationOutline.Source(items, stages: stages)
@@ -296,7 +357,7 @@ final class ConversationModel {
   }
 
   var hasEarlier: Bool {
-    earlierPages < EarlierMessagesRules.shared.maxPages && (moreEarlier ?? (snapshot?.earlier == true))
+    earlierPages < EarlierMessagesRules.shared.maxPages && (moreEarlier ?? startsEarlier)
   }
 
   #if os(macOS)
@@ -458,10 +519,6 @@ final class ConversationModel {
     perform("Couldn't add the todo") { [key] in
       try await $0.addTodo(subject, in: key)
     }
-  }
-
-  var runningShell: Message.ShellCommand? {
-    snapshot?.messages.last { $0.shell?.running == true }?.shell
   }
 
   func runShell(

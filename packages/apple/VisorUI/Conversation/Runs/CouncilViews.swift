@@ -171,7 +171,7 @@ struct CouncilReportView: View {
   }
 
   private var report: some View {
-    let run = model.snapshot?.council?.runs.first { $0.id == note.run }
+    let run = model.council?.runs.first { $0.id == note.run }
     let reviews = run?.reviews ?? []
 
     return VStack(alignment: .leading, spacing: 12) {

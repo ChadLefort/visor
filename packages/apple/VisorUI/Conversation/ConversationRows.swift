@@ -98,11 +98,11 @@ struct ConversationRows: View {
   #endif
 
   private var entries: [TranscriptEntry] {
-    guard let snapshot = model.snapshot else { return [] }
+    guard model.loaded else { return [] }
 
     var entries: [TranscriptEntry] = []
 
-    entries.reserveCapacity(model.items.count + snapshot.pending.count + 4)
+    entries.reserveCapacity(model.items.count + model.pending.count + 4)
 
     #if os(macOS)
       if model.loadingEarlier {
@@ -117,18 +117,18 @@ struct ConversationRows: View {
     #endif
 
     entries += model.items.map(TranscriptEntry.item)
-    entries += snapshot.pending.map(TranscriptEntry.pending)
+    entries += model.pending.map(TranscriptEntry.pending)
 
-    if snapshot.partialThinking != nil { entries.append(.thinking) }
+    if model.isThinking { entries.append(.thinking) }
 
     if model.replies?.partial != nil && model.hasPartial {
       entries.append(.typing)
-    } else if snapshot.responseActivity != nil && snapshot.tools.isEmpty {
+    } else if model.awaitsReply {
       entries.append(.activity)
     }
 
     #if os(iOS)
-      if let proposal = snapshot.council?.proposal { entries.append(.proposal(proposal)) }
+      if let proposal = model.council?.proposal { entries.append(.proposal(proposal)) }
     #endif
 
     // oxlint-disable-next-line visor/comments
@@ -314,13 +314,13 @@ private struct TranscriptEntryView: View {
         model.withdraw(pending, restore: restore)
       }
     case .thinking:
-      if let thinking = model.snapshot?.partialThinking {
+      if let thinking = model.partialThinking {
         ThinkingTrace(id: entry.id, text: thinking, streaming: true)
       }
     case .typing:
       PartialReplyRow(model: model)
     case .activity:
-      if let activity = model.snapshot?.responseActivity { ThinkingRow(activity: activity) }
+      if let activity = model.activity { ThinkingRow(activity: activity) }
     #if os(iOS)
       case .proposal(let proposal):
         CouncilProposalCard(proposal: proposal)

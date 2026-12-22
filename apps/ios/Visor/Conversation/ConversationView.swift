@@ -50,9 +50,7 @@ private struct ConversationPage: View {
     showsPanel = true
   }
 
-  private var helpers: [StageAgent] { model.snapshot?.helpers ?? [] }
-
-  private var runningHelpers: [StageAgent] { helpers.filter(\.running) }
+  private var runningHelpers: [StageAgent] { model.helpers.filter(\.running) }
 
   var body: some View {
     transcript
@@ -68,7 +66,7 @@ private struct ConversationPage: View {
             ApprovalBar(ticket: ticket) { model.approve() }
           }
 
-          if model.instance == nil, let split = model.snapshot?.split, let lines = split.proposal?.lines,
+          if model.instance == nil, let split = model.split, let lines = split.proposal?.lines,
             !lines.isEmpty,
             !composerOpen
           {
@@ -115,7 +113,7 @@ private struct ConversationPage: View {
         }
       }
       .overlay {
-        if model.snapshot == nil {
+        if !model.loaded {
           TranscriptGhost()
             .padding(.horizontal, 16)
             .padding(.top, 12)
@@ -123,8 +121,8 @@ private struct ConversationPage: View {
         }
       }
       .overlay(alignment: .topTrailing) {
-        if !helpers.isEmpty {
-          ConversationAgentPill(agents: helpers) { openedAgent = $0 }
+        if !model.helpers.isEmpty {
+          ConversationAgentPill(agents: model.helpers) { openedAgent = $0 }
             .padding(.trailing, 12)
             .padding(.top, 8)
             .opacity(scroll.userScrolling || showsProgress ? 0 : 1)
@@ -158,7 +156,7 @@ private struct ConversationPage: View {
               instanceName: model.instance?.name,
               working: model.working,
               runningAgentCount: runningHelpers.count,
-              todos: model.snapshot?.todos ?? [])
+              todos: model.todos)
           }
           .buttonStyle(.plain)
         }
@@ -175,8 +173,8 @@ private struct ConversationPage: View {
         }
       }
       .overlay(alignment: .top) {
-        if showsProgress, let snapshot = model.snapshot {
-          ProgressPanel(snapshot: snapshot, close: { withAnimation(.snappy) { showsProgress = false } }) {
+        if showsProgress, model.loaded {
+          ProgressPanel(close: { withAnimation(.snappy) { showsProgress = false } }) {
             draft = Split.addingRun(to: draft)
             showsProgress = false
             composerOpen = true

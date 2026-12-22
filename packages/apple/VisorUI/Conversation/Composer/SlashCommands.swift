@@ -119,7 +119,7 @@ enum SlashCommands {
     let inApp = model.instance == nil
     var commands: [SlashCommand] = [
       .init("copy") { _ in
-        if let reply = model.snapshot?.messages.last(where: { $0.role == .assistant && !$0.text.isEmpty }) {
+        if let reply = model.messages.last(where: { $0.role == .assistant && !$0.text.isEmpty }) {
           Clipboard.copy(reply.text)
         }
       },

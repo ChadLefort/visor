@@ -130,7 +130,7 @@ struct SubagentDrawer: View {
   }
 
   @ViewBuilder private func title(_ current: StageAgent) -> some View {
-    let agents = model.snapshot?.helpers ?? []
+    let agents = model.helpers
     let name = Text(current.name).font(.system(size: 16, weight: .semibold)).foregroundStyle(Palette.text)
       .lineLimit(1)
 

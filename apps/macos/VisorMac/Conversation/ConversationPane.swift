@@ -36,7 +36,7 @@ struct ConversationPane: View {
       }
       .overlay {
         ZStack {
-          if model.snapshot == nil {
+          if !model.loaded {
             TranscriptGhost()
               .readingColumn()
               .padding(.top, Space.lg)
@@ -44,10 +44,10 @@ struct ConversationPane: View {
               .transition(.opacity)
           }
         }
-        .animation(DeskMotion.enter, value: model.snapshot == nil)
+        .animation(DeskMotion.enter, value: model.loaded)
       }
       .overlay(alignment: .topTrailing) {
-        AgentPillOverlay(helpers: helpers, scroll: scroll, showsChecklist: showsChecklist, openAgent: openAgent)
+        AgentPillOverlay(helpers: model.helpers, scroll: scroll, showsChecklist: showsChecklist, openAgent: openAgent)
       }
       .overlay {
         ConversationOutlineOverlay(model: model, scroll: scroll)
@@ -70,8 +70,6 @@ struct ConversationPane: View {
       .followsConversation(chat, sideChat: $sideChat)
   }
 
-  private var helpers: [StageAgent] { model.snapshot?.helpers ?? [] }
-
   private var bottom: some View {
     VStack(spacing: Space.sm) {
       if let ticket = model.ticket { StageBanner(ticket: ticket) { model.approve() } }
@@ -93,8 +91,8 @@ struct ConversationPane: View {
   private var bars: [Bool] {
     [
       model.ticket?.failure != nil,
-      model.ticket?.kind.hasStages == true, model.snapshot?.split?.proposal?.lines.isEmpty == false,
-      model.snapshot?.council?.proposal != nil,
+      model.ticket?.kind.hasStages == true, model.split?.proposal?.lines.isEmpty == false,
+      model.council?.proposal != nil,
     ]
   }
 }

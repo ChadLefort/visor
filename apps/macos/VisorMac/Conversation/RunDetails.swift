@@ -58,7 +58,7 @@ struct RunDetails: View {
 
         if let planning, !planning.todos.isEmpty || !planning.events.isEmpty { PlanningCard(planning: planning) }
 
-        if let snapshot = model.snapshot { RunProgress(snapshot: snapshot, addRun: addRun) }
+        RunProgress(addRun: addRun)
 
         if let next {
           DetailsSection("Next", symbol: "arrow.forward.circle") {
@@ -94,8 +94,8 @@ struct RunDetails: View {
             .anchoredPopover(isPresented: $linking, arrowEdge: .leading) { ChatLinkPicker().environment(model) }
         }
 
-        if let usage = model.snapshot?.usage {
-          SessionSection(usage: usage, context: model.snapshot?.agent.context, misses: misses)
+        if let usage = model.usage {
+          SessionSection(usage: usage, context: model.agent?.context, misses: misses)
         }
       }
       .buttonStyle(.plain)
@@ -288,8 +288,8 @@ struct RunDetails: View {
   }
 
   @ViewBuilder private var artifacts: some View {
-    let artifacts = model.snapshot?.artifacts ?? []
-    let claude = model.snapshot?.claudeArtifacts ?? []
+    let artifacts = model.artifacts
+    let claude = model.claudeArtifacts
 
     if !artifacts.isEmpty || !claude.isEmpty {
       DetailsSection("Artifacts", symbol: "doc.richtext") {

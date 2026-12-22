@@ -144,7 +144,7 @@ final class SubagentFeed {
   init(agent: StageAgent) { self.agent = agent }
 
   func snapshotAgent(_ model: ConversationModel) -> StageAgent? {
-    model.snapshot?.agents?.first { $0.id == agent.id }
+    model.agents.first { $0.id == agent.id }
   }
 
   func current(_ model: ConversationModel) -> StageAgent { transcript?.agent ?? snapshotAgent(model) ?? agent }
