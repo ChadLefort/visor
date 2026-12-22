@@ -14,13 +14,23 @@ const FENCE_LANGUAGES: Record<string, string> = {
   javascriptreact: 'jsx',
 };
 
+export type CodeSpan = {
+  start: number;
+  end: number;
+  color: string;
+  style: number;
+  plain: boolean;
+};
+
 const codeSpans = (text: string, { colors, lines }: Pick<CodeHighlight, 'colors' | 'lines'>) => {
-  const spans: { start: number; end: number; color: string; style: number }[] = [];
+  const spans: CodeSpan[] = [];
   let at = 0;
 
   for (const line of lines) {
-    for (const [length, color, style = 0] of line) {
-      spans.push({ start: at, end: at + length, color: colors[color] ?? '', style });
+    for (const [length, index, style = 0] of line) {
+      const color = colors[index] ?? '';
+
+      spans.push({ start: at, end: at + length, color, style, plain: index === 0 && !style });
       at += length;
     }
 
@@ -30,11 +40,52 @@ const codeSpans = (text: string, { colors, lines }: Pick<CodeHighlight, 'colors'
   return spans;
 };
 
+export const isItalic = (style: number) => (style & BITS.italic) !== 0;
+
+export const isBold = (style: number) => (style & BITS.bold) !== 0;
+
+export const isUnderlined = (style: number) => (style & BITS.underline) !== 0;
+
+export type CodeKind = 'path' | 'language';
+
+export const readCodeSpans = async (
+  chats: ChatBackend,
+  theme: SyntaxTheme,
+  text: string,
+  kind: CodeKind,
+  name: string,
+) => {
+  if (text.length > MAX_HIGHLIGHT_LENGTH) return [];
+
+  const highlight = await chats.post(
+    editorApiPath('highlight'),
+    { text, [kind]: FENCE_LANGUAGES[name] ?? name, theme },
+    CodeHighlightSchema,
+  );
+
+  return codeSpans(text, highlight);
+};
+
+export const codeStyle = (style: SyntaxStyle, { color, style: bits }: CodeSpan) => {
+  const name = `${color}/${bits}`;
+
+  if (!style.getStyle(name)) {
+    style.registerStyle(name, {
+      fg: color,
+      italic: isItalic(bits),
+      bold: isBold(bits),
+      underline: isUnderlined(bits),
+    });
+  }
+
+  return name;
+};
+
 type CodeColorsOptions = {
   chats: ChatBackend;
   theme: SyntaxTheme;
   style: SyntaxStyle;
-  named: 'path' | 'language';
+  kind: CodeKind;
 };
 
 // oxlint-disable-next-line visor/comments -- OpenTUI takes highlights only from a TreeSitterClient
@@ -48,41 +99,16 @@ export class CodeColors extends TreeSitterClient {
     this.#from = from;
   }
 
-  #group(color: string, bits: number) {
-    const { style } = this.#from;
-    const name = `${color}/${bits}`;
-
-    if (!style.getStyle(name)) {
-      style.registerStyle(name, {
-        fg: color,
-        italic: (bits & BITS.italic) !== 0,
-        bold: (bits & BITS.bold) !== 0,
-        underline: (bits & BITS.underline) !== 0,
-      });
-    }
-
-    return name;
-  }
-
   override async highlightOnce(content: string, filetype: string) {
-    if (content.length > MAX_HIGHLIGHT_LENGTH) return { highlights: [] };
-
-    const { chats, theme, named } = this.#from;
-
-    const highlight = await chats.post(
-      editorApiPath('highlight'),
-      { text: content, [named]: FENCE_LANGUAGES[filetype] ?? filetype, theme },
-      CodeHighlightSchema,
-    );
+    const { chats, theme, style, kind } = this.#from;
+    const spans = await readCodeSpans(chats, theme, content, kind, filetype);
 
     return {
-      highlights: codeSpans(content, highlight).map(
-        ({ start, end, color, style }): [number, number, string] => [
-          start,
-          end,
-          this.#group(color, style),
-        ],
-      ),
+      highlights: spans.map((span): [number, number, string] => [
+        span.start,
+        span.end,
+        codeStyle(style, span),
+      ]),
     };
   }
 

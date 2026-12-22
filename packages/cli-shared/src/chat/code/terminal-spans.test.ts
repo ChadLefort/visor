@@ -1,0 +1,32 @@
+import { expect, test } from 'bun:test';
+
+import { cliColors, DEFAULT_THEME } from '@visor/cli-shared/theme/colors';
+
+import { terminalSpans } from './terminal-spans';
+
+const hex = cliColors(DEFAULT_THEME);
+
+const read = (text: string) => terminalSpans(text, hex);
+
+test("gives a command's own colors the theme's", () => {
+  expect(read('\u001b[32mok\u001b[0m 3 pass')).toEqual([
+    { text: 'ok', color: hex.success },
+    { text: ' 3 pass' },
+  ]);
+  expect(read('\u001b[1;91mfail\u001b[22m here')).toEqual([
+    { text: 'fail', bold: true, color: hex.error },
+    { text: ' here', bold: false, dim: false, color: hex.error },
+  ]);
+});
+
+test('reads indexed and exact colors, and skips backgrounds without losing what follows', () => {
+  expect(read('\u001b[38;5;208ma\u001b[38;2;1;2;3mb')).toEqual([
+    { text: 'a', color: '#ff8700' },
+    { text: 'b', color: '#010203' },
+  ]);
+  expect(read('\u001b[48;5;31;3mc')).toEqual([{ text: 'c', italic: true }]);
+});
+
+test('keeps a color going over a line break', () => {
+  expect(read('\u001b[33mone\ntwo')).toEqual([{ text: 'one\ntwo', color: hex.warn }]);
+});

@@ -13,6 +13,7 @@ import type { ToolCall } from '@visor/shared/transcript/tool-batches';
 import { toolPresentation } from '@visor/shared/transcript/tool-presentation';
 import type { ToolPresentation } from '@visor/shared/transcript/tool-presentation';
 
+import { ShellLine } from '../code/ShellLine';
 import { ToolBody } from './ToolBody';
 
 const TOOL_LOOKS: Record<NonNullable<ToolMetadata['icon']>, [icon: string, color: CliColor]> = {
@@ -47,13 +48,13 @@ const Subject = ({ presentation, selected }: SubjectProps) => {
 
   if (command) {
     return (
-      <>
+      <ShellLine command={`${lead}${strong}${plain}`}>
         <span fg={hex.muted}>{lead}</span>
         <span fg={selected ? hex.primary : hex.text} attributes={TextAttributes.BOLD}>
           {strong}
         </span>
         <span fg={hex.secondary}>{plain}</span>
-      </>
+      </ShellLine>
     );
   }
 

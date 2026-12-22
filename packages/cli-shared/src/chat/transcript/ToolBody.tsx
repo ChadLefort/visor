@@ -1,10 +1,10 @@
 import { mix } from '@visor/cli-shared/theme/blend';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import type { Message } from '@visor/shared/chats/transcript';
-import { withoutTerminalColors } from '@visor/shared/terminal/terminal-colors';
 import type { ToolPresentation } from '@visor/shared/transcript/tool-presentation';
 
 import { Code } from '../code/Code';
+import { TerminalOutput } from '../code/TerminalOutput';
 import { useCodeColors } from '../code/useCodeColors';
 import { Prose } from './Prose';
 
@@ -59,20 +59,34 @@ export const Patch = ({ patch, path, lineNumbers = true }: PatchProps) => {
   );
 };
 
-const Output = ({ presentation, failed }: { presentation: ToolPresentation; failed: boolean }) => {
+type OutputProps = { presentation: ToolPresentation; failed: boolean; running: boolean };
+
+const Result = ({
+  presentation: { source },
+  text,
+  failed,
+  running,
+}: OutputProps & { text: string }) => {
   const hex = useHex();
-  const { shown, more } = capped(withoutTerminalColors(presentation.text));
-  const { source } = presentation;
+
+  if (source && 'path' in source && !failed && !running) {
+    return <Code text={text} source={source} />;
+  }
+
+  if (source || failed) {
+    return <TerminalOutput text={text} color={failed ? hex.error : hex.secondary} />;
+  }
+
+  return <Prose text={text} quiet />;
+};
+
+const Output = (props: OutputProps) => {
+  const hex = useHex();
+  const { shown, more } = capped(props.presentation.text);
 
   return (
     <>
-      {source && 'path' in source ? (
-        <Code text={shown} source={source} />
-      ) : (
-        <text fg={failed ? hex.error : hex.secondary} wrapMode="word">
-          {shown}
-        </text>
-      )}
+      <Result {...props} text={shown} />
       {more > 0 && <text fg={hex.muted}>{`… ${more} more ${more === 1 ? 'line' : 'lines'}`}</text>}
     </>
   );
@@ -90,8 +104,14 @@ const Input = ({ presentation }: { presentation: ToolPresentation }) => {
 
   return (
     <>
-      {command?.folder && <text fg={hex.muted}>{`in ${command.folder}`}</text>}
-      {command && command.text.includes('\n') && <text fg={hex.text}>{command.text}</text>}
+      {command && (
+        <box flexDirection="row">
+          <text fg={hex.muted} flexShrink={0}>
+            {command.folder ? `${command.folder} $ ` : '$ '}
+          </text>
+          <Code text={command.text} source={{ language: 'bash' }} />
+        </box>
+      )}
       {inputCode && <Code text={capped(inputCode.text).shown} source={inputCode.source} />}
       {fields.map((field) =>
         field.value.includes('\n') ? (
@@ -128,7 +148,7 @@ export const ToolBody = ({ message, presentation, running }: ToolBodyProps) => {
           lineNumbers={edits.patch !== undefined}
         />
       )}
-      {text !== '' && (!edits || failed) && <Output presentation={presentation} failed={failed} />}
+      {text !== '' && (!edits || failed) && <Output {...{ presentation, failed, running }} />}
       {!text && !edits && (
         <text fg={hex.muted}>{running ? 'Waiting for output…' : 'No output.'}</text>
       )}

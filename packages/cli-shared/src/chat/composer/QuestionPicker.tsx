@@ -5,6 +5,7 @@ import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { useRef, useState } from 'react';
 
+import { Code } from '../code/Code';
 import { keyName } from '../keys/key-name';
 import { usePaneKeys } from '../keys/keys';
 import { useChat, useChatStore } from '../screen/store';
@@ -150,9 +151,9 @@ const Asked = ({ question, command }: Pick<QuestionPickerProps, 'question' | 'co
         {question}
       </text>
       {command && (
-        <text fg={hex.secondary} bg={hex.inputBg} wrapMode="char">
-          {command}
-        </text>
+        <box backgroundColor={hex.inputBg}>
+          <Code text={command} source={{ language: 'bash' }} />
+        </box>
       )}
     </>
   );

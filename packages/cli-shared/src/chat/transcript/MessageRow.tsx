@@ -8,9 +8,10 @@ import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { TicketStage } from '@visor/shared/chats/ticket';
 import type { Message } from '@visor/shared/chats/transcript';
 import type { ShellCommand } from '@visor/shared/terminal/shell-command';
-import { withoutTerminalColors } from '@visor/shared/terminal/terminal-colors';
 import { stageContext } from '@visor/shared/transcript/conversation-messages';
 
+import { ShellLine } from '../code/ShellLine';
+import { TerminalOutput } from '../code/TerminalOutput';
 import { Prose } from './Prose';
 import { userText } from './user-text';
 
@@ -57,14 +58,12 @@ const ShellEntry = ({ shell }: { shell: ShellCommand }) => {
     <box flexDirection="column">
       <text fg={hex.text}>
         <span fg={hex.purple}>{`${icons.terminal}  `}</span>
-        {shell.command}
+        <ShellLine command={shell.command}>{shell.command}</ShellLine>
         <span fg={failed ? hex.error : hex.muted}>{status && `  ${status}`}</span>
         {shell.status === 'running' && <Spin color={hex.info} />}
       </text>
       {shell.output.trim() !== '' && (
-        <text fg={hex.secondary} wrapMode="char">
-          {withoutTerminalColors(shell.output).trimEnd()}
-        </text>
+        <TerminalOutput text={shell.output.trimEnd()} color={hex.secondary} />
       )}
       {!shell.shared && <text fg={hex.muted}>Visor doesn't see this one.</text>}
     </box>
@@ -80,15 +79,7 @@ const UserMessage = ({ message }: { message: Message }) => {
       <text fg={hex.text} attributes={TextAttributes.BOLD}>
         You
       </text>
-      {message.shell ? (
-        <ShellEntry shell={message.shell} />
-      ) : (
-        text !== '' && (
-          <text fg={hex.text} wrapMode="word">
-            {text}
-          </text>
-        )
-      )}
+      {message.shell ? <ShellEntry shell={message.shell} /> : text !== '' && <Prose text={text} />}
       {notes.map((note) => (
         <text key={note} fg={hex.muted}>
           {note}

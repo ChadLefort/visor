@@ -1,9 +1,8 @@
 import { useHex } from '@visor/cli-shared/theme/colors';
-import type { CodeSource } from '@visor/shared/transcript/tool-presentation';
 
 import { useCodeColors } from './useCodeColors';
 
-type CodeProps = { text: string; source: CodeSource };
+type CodeProps = { text: string; source: { language: string } | { path: string } };
 
 export const Code = ({ text, source }: CodeProps) => {
   const hex = useHex();
@@ -15,6 +14,8 @@ export const Code = ({ text, source }: CodeProps) => {
       content={text}
       filetype={isFile ? source.path : source.language}
       fg={hex.secondary}
+      flexGrow={1}
+      flexShrink={1}
       {...colors}
     />
   );
