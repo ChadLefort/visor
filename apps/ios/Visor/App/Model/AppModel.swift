@@ -239,7 +239,7 @@ final class AppModel {
     live.follow(
       client.map { _ in queries }, surfaces: viewing == nil,
       arrived: { [weak self] in self?.dashboardArrived($0) },
-      noticed: { [weak self] in self?.queries.noticed($0) }, signedOut: { [weak self] in await self?.sessionEnded() })
+      noticed: { [weak self] in self?.noticed($0) }, signedOut: { [weak self] in await self?.sessionEnded() })
     homeSources.attach(queries)
     catalog.attach(client)
     terminals.attach(client)
@@ -267,6 +267,13 @@ final class AppModel {
         group.addTask { await self.catalog.loadUsage() }
       }
     }
+  }
+
+  private func noticed(_ event: ServerSentEvent) {
+    queries.noticed(event.event)
+    #if os(macOS)
+      terminals.harnesses.take(event)
+    #endif
   }
 
   func queries(for client: VisorClient) -> QueryStore {

@@ -73,7 +73,7 @@ struct ReviewDiffPane: View {
                 .onScrollVisibilityChange(threshold: 0.01) { visible in
                   updateVisible(file.path, visible: visible)
                 }
-                .task { await review.color(file, client: model.client) }
+                .task(id: ThemeStore.shared.theme.syntax) { await review.color(file, client: model.client) }
             } footer: {
               Rectangle().fill(Palette.borderSubtle).frame(height: 1)
             }
@@ -134,7 +134,7 @@ struct ReviewDiffPane: View {
     } actions: {
       HStack(spacing: Space.xs) {
         if let openEditor = openInEditor(file) {
-          Button("Open in Editor", systemImage: "chevron.left.forwardslash.chevron.right", action: openEditor)
+          Button("Open in editor", systemImage: "chevron.left.forwardslash.chevron.right", action: openEditor)
             .labelStyle(.iconOnly)
             .buttonStyle(HoverRowStyle(radius: 6))
             .foregroundStyle(Palette.muted)
@@ -156,16 +156,16 @@ struct ReviewDiffPane: View {
 
   @ViewBuilder
   private func fileActions(_ file: PatchFile, seen: Bool) -> some View {
-    Button(seen ? "Mark as Not Viewed" : "Mark as Viewed", systemImage: seen ? "eye.slash" : "eye") {
+    Button(seen ? "Mark as not viewed" : "Mark as viewed", systemImage: seen ? "eye.slash" : "eye") {
       review.mark(file, viewed: !seen)
     }
 
     if let openEditor = openInEditor(file) {
-      Button("Open in Editor", systemImage: "arrow.up.forward.app", action: openEditor)
+      Button("Open in editor", systemImage: "arrow.up.forward.app", action: openEditor)
     }
 
     Divider()
-    Button("Copy Path", systemImage: "doc.on.doc") { Clipboard.copy(file.path) }
+    Button("Copy path", systemImage: "doc.on.doc") { Clipboard.copy(file.path) }
   }
 
   private func openInEditor(_ file: PatchFile) -> (() -> Void)? {

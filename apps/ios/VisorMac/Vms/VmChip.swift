@@ -98,7 +98,7 @@ struct VmChip: View {
           .padding(.horizontal, Space.sm)
           .padding(.vertical, Space.xs)
         } else {
-          PopoverRow("Open SSH Terminal") {
+          PopoverRow("Open SSH terminal") {
             open = false
             paneStore.openVmTerminal(folder: vm.folder, name: vm.name, from: paneModel?.id)
           } lead: {
@@ -107,7 +107,7 @@ struct VmChip: View {
           .disabled(!vm.running)
 
           if vm.desktop {
-            PopoverRow("Open Desktop") {
+            PopoverRow("Open desktop") {
               open = false
               paneStore.openVmDesktop(folder: vm.folder, name: vm.name, from: paneModel?.id)
             } lead: {

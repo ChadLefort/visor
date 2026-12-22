@@ -5,6 +5,7 @@ struct CodeFinderPreview: View {
   let preview: CodeFinderModel.Preview?
   let scrollLine: Int
   let scrollTick: Int
+  @State private var width: CGFloat = 0
 
   var body: some View {
     VStack(spacing: 0) {
@@ -40,8 +41,7 @@ struct CodeFinderPreview: View {
   @ViewBuilder
   private func content(_ preview: CodeFinderModel.Preview) -> some View {
     if preview.loading {
-      ProgressView()
-        .controlSize(.small)
+      LoadingRing(size: .small)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     } else if let unavailable = preview.unavailable {
       Text(unavailable)
@@ -80,7 +80,13 @@ struct CodeFinderPreview: View {
               .id(number)
             }
           }
+          .frame(minWidth: width, alignment: .leading)
           .padding(.vertical, Space.sm)
+        }
+        .onGeometryChange(for: CGFloat.self) {
+          $0.size.width
+        } action: {
+          width = $0
         }
         .scrollEdgeFades()
         .onChange(of: scrollTick, initial: true) { _, _ in
@@ -88,7 +94,7 @@ struct CodeFinderPreview: View {
 
           let clamped = min(max(scrollLine, 1), preview.lines.count)
 
-          scroller.scrollTo(clamped, anchor: .center)
+          scroller.scrollTo(clamped, anchor: .leading)
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)

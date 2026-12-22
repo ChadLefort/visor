@@ -134,7 +134,9 @@ private final class SidebarScrollView: NSView {
   private func remember() {
     guard !restoring, let scroll else { return }
 
-    SidebarScrolls.offsets[key] = scroll.contentView.bounds.origin.y
+    let offset = scroll.contentView.bounds.origin.y
+
+    SidebarScrolls.offsets[key] = offset > 0 ? offset : nil
   }
 
   private func stop() {

@@ -18,16 +18,30 @@ struct TerminalPane: View {
     let keyed =
       active && !PaneMap.shared.open && !app.paletteOpen && !keyboard.guideOpen && app.compose == nil
       && paneStore.closing == nil && paneStore.renamingTab == nil
+    let chatting = model.showsChat
 
     Group {
       if let session = model.session {
-        TerminalSurface(
-          session: session, fontSize: $model.fontSize, active: keyed, onFocus: onFocus, onNavigate: onNavigate
-        )
-        .id(ObjectIdentifier(session))
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .background { if pane == nil || backdrop { TerminalBackdrop(palette: session.palette) } }
+        ZStack {
+          TerminalSurface(
+            session: session, fontSize: $model.fontSize, active: keyed && !chatting, covered: chatting,
+            onFocus: onFocus, onNavigate: onNavigate
+          )
+          .id(ObjectIdentifier(session))
+          .padding(.horizontal, 10)
+          .padding(.vertical, 8)
+          .opacity(chatting ? 0 : 1)
+          .allowsHitTesting(!chatting)
+          .accessibilityHidden(chatting)
+
+          if chatting, let target = model.chatTarget {
+            TerminalPaneChat(
+              terminal: model, session: target.session, client: target.client, source: target.source, active: active,
+              onFocus: onFocus
+            )
+          }
+        }
+        .background { if !chatting, pane == nil || backdrop { TerminalBackdrop(palette: session.palette) } }
         .overlay(alignment: model.activity == .ended ? .bottom : .top) {
           TerminalNotice(model: model, session: session, active: keyed)
         }
@@ -42,6 +56,7 @@ struct TerminalPane: View {
     .onAppear { model.watched = active }
     .onDisappear { model.watched = false }
     .onChange(of: active, initial: true) { model.watched = active }
+    .onChange(of: chatting) { if !chatting { model.chat.stop() } }
     .onChange(of: ThemeStore.shared.theme) { _, theme in model.session?.apply(theme) }
     .id(ObjectIdentifier(model))
   }
@@ -61,7 +76,7 @@ private struct TerminalFailureView: View {
       } description: {
         Text(message)
       } actions: {
-        Button("Try Again") { model.open(app) }.buttonStyle(BoardButtonStyle(prominent: true))
+        Button("Try again") { model.open(app) }.buttonStyle(BoardButtonStyle(prominent: true))
       }
       .fixedSize(horizontal: false, vertical: true)
 
@@ -177,7 +192,7 @@ private struct TerminalNotice: View {
         model.restart()
       } label: {
         HStack(spacing: Space.xs) {
-          Text("New Shell").fixedSize()
+          Text("New shell").fixedSize()
           prominentKeyCap(KeyChord.plain("Enter").macLabel)
         }
       }
@@ -190,7 +205,7 @@ private struct TerminalNotice: View {
           paneStore.close(pane.id)
         } label: {
           HStack(spacing: Space.xs) {
-            Text("Close Pane").fixedSize()
+            Text("Close pane").fixedSize()
 
             if let key = keys.labels("panes.close").first { PaneKeyCap(text: key) }
           }
@@ -239,6 +254,7 @@ private struct TerminalSurface: NSViewRepresentable {
   let session: TerminalSession
   @Binding var fontSize: Double
   let active: Bool
+  let covered: Bool
   let onFocus: (() -> Void)?
   let onNavigate: ((PaneSide) -> Bool)?
 
@@ -260,6 +276,7 @@ private struct TerminalSurface: NSViewRepresentable {
     canvas.onFontSize = { size in fontSize = Double(size) }
     canvas.onFocus = onFocus
     canvas.onNavigate = onNavigate
+    canvas.covered = covered
     canvas.wantsKeys = active
     session.canvas = canvas
 
@@ -272,6 +289,7 @@ private struct TerminalSurface: NSViewRepresentable {
     canvas.acceptsInput = session.status != .ended
     canvas.onFocus = onFocus
     canvas.onNavigate = onNavigate
+    canvas.covered = covered
     canvas.wantsKeys = active
   }
 }

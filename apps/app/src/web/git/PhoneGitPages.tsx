@@ -3,6 +3,7 @@ import type { GitTarget } from '@visor/shared/git/git';
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import type { FC } from 'react';
 
+import type { GitLayout } from '~/web/code/phone-protocol';
 import type { DiffSurface } from '~/web/diff/DiffBrowser';
 import { useServedInPhone } from '~/web/phone-host/phone-host';
 import { useThemeSync } from '~/web/themes/apply';
@@ -23,6 +24,7 @@ type PhoneGitFileProps = {
 
 export const PhoneGitFile: FC<PhoneGitFileProps> = ({ target, path, side, onSide }) => {
   const [hosted] = useState(() => phoneGit());
+  const [layout, setLayout] = useState<GitLayout>('unified');
   const diff = useQuery(fileDiffQuery(target, path, side));
   const hunks = diff.data?.hunks.length;
 
@@ -33,7 +35,12 @@ export const PhoneGitFile: FC<PhoneGitFileProps> = ({ target, path, side, onSide
   const pickSide = useEffectEvent(onSide);
 
   useEffect(
-    () => hosted.handle({ refresh: () => refresh(), side: (next) => pickSide(next) }),
+    () =>
+      hosted.handle({
+        refresh: () => refresh(),
+        side: (next) => pickSide(next),
+        layout: setLayout,
+      }),
     [hosted],
   );
 
@@ -43,7 +50,7 @@ export const PhoneGitFile: FC<PhoneGitFileProps> = ({ target, path, side, onSide
 
   return (
     <main className="phone-changes">
-      <ChangeView target={target} path={path} side={side} onSide={onSide} hosted />
+      <ChangeView target={target} path={path} side={side} onSide={onSide} hosted={{ layout }} />
     </main>
   );
 };

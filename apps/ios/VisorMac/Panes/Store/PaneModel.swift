@@ -9,6 +9,7 @@ struct PaneTitle: Equatable {
 
 struct PaneValues {
   var conversationKeys: ConversationKeys?
+  var gitKeys: GitKeys?
   var pageHistory: PageHistory?
   var diffKeys: DiffKeys?
 }
@@ -98,9 +99,18 @@ final class PaneModel: Identifiable {
   var showsLiveTerminal: Bool {
     switch showing {
     case .terminal(let terminal):
-      terminal.activity == .live || terminal.activity == .starting || terminal.activity == .reconnecting
+      !terminal.showsChat
+        && (terminal.activity == .live || terminal.activity == .starting || terminal.activity == .reconnecting)
     case .rex(let rex): rex.showsLiveTerminal
     default: false
+    }
+  }
+
+  var loneTerminal: TerminalPaneModel? {
+    switch showing {
+    case .terminal(let terminal): terminal
+    case .rex(let rex): rex.loneTerminal
+    default: nil
     }
   }
 

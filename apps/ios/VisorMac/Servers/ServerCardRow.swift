@@ -30,7 +30,7 @@ struct ServerCardRow: View {
           .lineLimit(1)
           .fixedSize()
       }
-      .font(.system(size: 16))
+      .font(.system(size: 14))
       .frame(minHeight: 28)
 
       VStack(alignment: .leading, spacing: Space.xxs) {

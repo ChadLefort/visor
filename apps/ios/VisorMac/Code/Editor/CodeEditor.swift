@@ -54,7 +54,7 @@ private struct CodeEditor: View {
       }
 
       VStack(spacing: 0) {
-        if editor.ready && !pushed { EditorHeader(session: session) }
+        if editor.ready, !pushed, !(editor.tabsReported && editor.tabs.isEmpty) { EditorHeader(session: session) }
 
         editorBody(editor)
       }
@@ -67,6 +67,7 @@ private struct CodeEditor: View {
     }
     .padding([.horizontal, .bottom], pane == nil ? Space.sm : 0)
     .padding(.top, pane == nil ? Space.sm - ToolbarButtonStyle.itemGap : 0)
+    .codeGit(session, client: app.client, sidebar: showsInlineSidebar ? PaneLook.sidebarWidth(in: paneWidth) : 0)
     .overlay {
       if let problem = editor.problem {
         ContentUnavailableView {
@@ -94,6 +95,7 @@ private struct CodeEditor: View {
       if !pushed {
         if !usesWindowSidebar { treeToggle }
         if editor.ready { tools(editor) }
+        if session.git != nil { gitTool }
       }
     }
     .alert(
@@ -208,6 +210,22 @@ private struct CodeEditor: View {
     ExternalEditor.isThisMac(client.server.origin) && ExternalEditorPreferences.saved.editor != .system
   }
 
+  private var gitTool: some PageTools {
+    PageTool {
+      Button {
+        session.gitOpen.toggle()
+      } label: {
+        Label {
+          Text("Changes")
+        } icon: {
+          Image.gitBranch
+        }
+      }
+      .buttonStyle(ToolbarButtonStyle())
+      .hint(session.gitOpen ? "Hide Git" : "Show Git", action: "app.diff")
+    }
+  }
+
   private var treeToggle: some PageTools {
     PageTool(.leading) {
       Button(paneTreeOpen ? "Hide file tree" : "Show file tree", systemImage: "sidebar.left") {
@@ -302,19 +320,26 @@ private struct EditorHeader: View {
   var body: some View {
     let editor = session.editor
 
-    ScrollView(.horizontal) {
-      HStack(spacing: Space.xxs) {
-        ForEach(editor.tabs) { tab in
-          EditorTab(tab: tab, editor: editor)
-            .paneLiftable(
-              tab.path, name: tab.name, landed: { CodeSession.of($0).take(tab.path, from: session) },
-              pages: { session.pages(at: tab.path) })
+    ScrollViewReader { strip in
+      ScrollView(.horizontal) {
+        HStack(spacing: Space.xxs) {
+          ForEach(editor.tabs) { tab in
+            EditorTab(tab: tab, editor: editor)
+              .paneLiftable(
+                tab.path, name: tab.name, landed: { CodeSession.of($0).take(tab.path, from: session) },
+                pages: { session.pages(at: tab.path) })
+          }
         }
+        .padding(.horizontal, Space.sm)
       }
-      .padding(.horizontal, Space.sm)
+      .scrollIndicators(.hidden)
+      .scrollEdgeFades(.horizontal)
+      .onChange(of: editor.active.map { [$0] + editor.tabs.map(\.id) }, initial: true) {
+        guard let active = editor.active else { return }
+
+        Task { strip.scrollTo(active) }
+      }
     }
-    .scrollIndicators(.hidden)
-    .scrollEdgeFades(.horizontal)
     .frame(height: 37)
     .windowSurface(Palette.named("sidebar"), in: .rect)
     .overlay(alignment: .bottom) { Rectangle().fill(Palette.borderSubtle).frame(height: 1) }
@@ -363,7 +388,14 @@ private struct EditorTab: View {
       Button("Close others", systemImage: "xmark.square") { editor.closeOtherTabs(tab.path) }
         .disabled(editor.tabs.count < 2)
       Divider()
-      Button("Copy Path", systemImage: "doc.on.doc") { Clipboard.copy(tab.path) }
+
+      if active {
+        Button(EditorCommand.commentFile.title, systemImage: EditorCommand.commentFile.symbol) {
+          editor.run(.commentFile)
+        }
+      }
+
+      Button("Copy path", systemImage: "doc.on.doc") { Clipboard.copy(tab.path) }
     }
     .accessibilityAddTraits(active ? .isSelected : [])
   }
@@ -380,7 +412,7 @@ private struct PickFile: View {
       Text(
         shortcut.map { "Choose one in the file tree, or press \($0) to find one." } ?? "Choose one in the file tree.")
     } actions: {
-      Button("Find File", systemImage: EditorCommand.findFiles.symbol, action: find)
+      Button("Find file", systemImage: EditorCommand.findFiles.symbol, action: find)
         .buttonStyle(BoardButtonStyle())
     }
   }

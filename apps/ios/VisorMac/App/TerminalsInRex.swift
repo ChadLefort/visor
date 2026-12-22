@@ -7,6 +7,7 @@ final class Terminals {
   static let havePlace = false
 
   let rex = RexList()
+  let harnesses = ShellHarnesses()
   @ObservationIgnored private var linked: [String: RexList] = [:]
 
   func list(for member: LinkMember?) -> RexList {
@@ -22,6 +23,7 @@ final class Terminals {
   }
 
   func attach(_ client: VisorClient?) {
+    harnesses.clear()
     rex.attach(client)
   }
 
@@ -41,15 +43,34 @@ final class Terminals {
 struct TerminalRouteScreen: View {
   private static let rex = "com.superlogical.rex"
 
+  @Environment(AppModel.self) private var app
   let route: Route
   @State private var model: TerminalPaneModel?
+  @State private var following: RexList?
 
   var body: some View {
     Group {
       if let model { TerminalPane(model: model) } else { inRex }
     }
+    .pageTitle(model?.title ?? "Terminal", subtitle: model?.subtitle)
+    .toolbar {
+      if let model, model.harness != nil {
+        ToolbarItem(placement: .barTrailing) { TerminalChatSwitch(terminal: model, side: 28) }
+      }
+    }
     .task { model = model ?? source.map(TerminalPaneModel.init(source:)) }
-    .onDisappear { model?.detach() }
+    .task {
+      guard case .rex(_, _, let member) = source, let client = try? await app.paneClient(member), !Task.isCancelled
+      else { return }
+
+      following = app.terminals.list(for: member)
+      following?.follow(client)
+    }
+    .onDisappear {
+      following?.stopFollowing()
+      following = nil
+      model?.detach()
+    }
   }
 
   private var source: TerminalSource? {
@@ -73,5 +94,6 @@ struct TerminalRouteScreen: View {
           .buttonStyle(BoardButtonStyle(prominent: true))
       }
     }
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
   }
 }

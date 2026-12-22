@@ -29,7 +29,7 @@ enum Highlighter {
 
     hasher.combine(client.server.origin.absoluteString)
     hasher.combine(request)
-    hasher.combine(ThemeStore.shared.theme.id)
+    hasher.combine(ThemeStore.shared.theme.syntax)
 
     return hasher.finalize()
   }
@@ -68,9 +68,13 @@ enum Highlighter {
 
     if let running = inFlight[key] { return await running.value }
 
-    let task = Task { () -> CodeHighlight? in
+    var themed = request
+
+    themed.theme = ThemeStore.shared.theme.syntax
+
+    let task = Task { [themed] () -> CodeHighlight? in
       do {
-        return try await client.highlight(request)
+        return try await client.highlight(themed)
       } catch let error as VisorError where error.status == 404 {
         unsupported.insert(client.server.origin)
 
@@ -213,7 +217,7 @@ struct ShikiCodeText: View {
     let targetClient = mediaClient.client(or: app.client)
     let request = CodeHighlight.Request(text: text, path: path, language: language)
     let taskKey =
-      "\(targetClient?.server.origin.absoluteString ?? ""):\(path ?? ""):\(language ?? ""):\(ThemeStore.shared.theme.id):\(text.hashValue)"
+      "\(targetClient?.server.origin.absoluteString ?? ""):\(path ?? ""):\(language ?? ""):\(ThemeStore.shared.theme.syntax ?? ""):\(text.hashValue)"
     let shown =
       (loaded?.key == taskKey ? loaded?.text : nil)
       ?? (path != nil || language != nil

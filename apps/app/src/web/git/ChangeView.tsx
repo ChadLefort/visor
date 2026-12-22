@@ -14,6 +14,7 @@ import { use, useState } from 'react';
 import type { FC, ReactNode } from 'react';
 import { Button, SharedElementTransition, Toolbar } from 'react-aria-components';
 
+import type { GitLayout } from '~/web/code/phone-protocol';
 import { ToolbarEnd } from '~/web/diff/toolbar-end';
 
 import { useGitActions } from './git-actions';
@@ -23,8 +24,6 @@ import { GitDialogs } from './GitDialogs';
 import { HunkBones } from './GitViewBones';
 import '@visor/editor/code-view/assets/diff.css';
 import './assets/git.css';
-
-type Layout = 'unified' | 'split';
 
 type ChangeOffers = ReturnType<typeof changeOffers>;
 
@@ -90,7 +89,7 @@ const Choice = <Id extends string>({ label, value, choices, onChange }: ChoicePr
   );
 };
 
-const LAYOUTS: Record<Layout, string> = { unified: 'Unified', split: 'Side by side' };
+const LAYOUTS: Record<GitLayout, string> = { unified: 'Unified', split: 'Side by side' };
 
 type ChangeBarProps = {
   offers: ChangeOffers;
@@ -98,8 +97,8 @@ type ChangeBarProps = {
   path: string;
   side: GitSide;
   onSide: (side: GitSide) => void;
-  layout: Layout;
-  onLayout: (layout: Layout) => void;
+  layout: GitLayout;
+  onLayout: (layout: GitLayout) => void;
   run: (action: GitAction) => unknown;
 };
 
@@ -141,7 +140,7 @@ type ChangeViewProps = {
   path: string;
   side: GitSide;
   onSide: (side: GitSide) => void;
-  hosted?: boolean;
+  hosted?: { layout: GitLayout };
   leading?: ReactNode;
 };
 
@@ -157,7 +156,8 @@ export const ChangeView: FC<ChangeViewProps> = ({
   const status = useQuery(statusQuery(target)).data;
   const offers = changeOffers({ status, path, side });
   const actions = useGitActions(target);
-  const [layout, setLayout] = useState<Layout>('unified');
+  const [chosen, setLayout] = useState<GitLayout>('unified');
+  const layout = hosted?.layout ?? chosen;
   const syntax = useSyntaxTheme();
 
   const options = {

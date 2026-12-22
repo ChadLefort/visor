@@ -3,7 +3,6 @@ import SwiftUI
 struct ConversationKeys {
   nonisolated struct Reach: Equatable {
     let conversation: String
-    let git: Bool
     let browser: Bool
   }
 
@@ -12,9 +11,7 @@ struct ConversationKeys {
   let focusComposer: () -> Void
   let toggleChecklist: () -> Void
   let dismissChecklist: () -> Bool
-  var toggleChanges: (() -> Void)?
-  var showGit: ((ConversationTab) -> Void)?
   var toggleBrowser: (() -> Void)?
 
-  var reach: Reach { Reach(conversation: conversation, git: showGit != nil, browser: toggleBrowser != nil) }
+  var reach: Reach { Reach(conversation: conversation, browser: toggleBrowser != nil) }
 }

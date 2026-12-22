@@ -11,11 +11,13 @@ extension PaneStore {
 
   var shownBrowser: BrowserSession? { active.tools == nil ? activeBrowser : nil }
 
-  var activeBrowser: BrowserSession? {
-    if let session = active.tools?.session ?? active.browserPane?.session { return session }
+  var activeBrowser: BrowserSession? { active.tools?.session ?? browser(in: active) }
 
-    guard active.isPage, active.navigation.shown(among: app.tabs) == .sites,
-      active.navigation.paths[.sites, default: []].isEmpty
+  private func browser(in pane: PaneModel) -> BrowserSession? {
+    if let session = pane.browserPane?.session { return session }
+
+    guard pane.isPage, pane.navigation.shown(among: app.tabs) == .sites,
+      pane.navigation.paths[.sites, default: []].isEmpty
     else { return nil }
 
     return BrowserPlace.shared.model.session
@@ -29,7 +31,8 @@ extension PaneStore {
     if let open = toolsPane(of: session) {
       focusPane(open)
     } else {
-      let browser = active.id
+      let owner = browser(in: active) === session ? active : models.values.first { browser(in: $0) === session }
+      let browser = (owner ?? active).id
       let anchor = floats(browser) ? shown.focused : browser
 
       guard

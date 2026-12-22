@@ -35,6 +35,18 @@ public struct TerminalChatSession: Identifiable, Hashable, Decodable, Sendable {
 public struct TerminalChatModel: Identifiable, Hashable, Decodable, Sendable {
   public let id: String
   public let label: String
+
+  public var title: String { label.isEmpty ? id : label }
+
+  public var detail: String? { title == id ? nil : id }
+}
+
+public struct TerminalChatModelGroup: Identifiable, Hashable, Sendable {
+  public let title: String
+  public let providerMark: String
+  public let models: [TerminalChatModel]
+
+  public var id: String { providerMark }
 }
 
 public enum TerminalChatAgentState: String, OpenEnum, Hashable, Sendable, CaseIterable {
@@ -303,6 +315,49 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
     return ModelReference(rawValue: model)?.modelId ?? model
   }
 
+  public var modelGroups: [TerminalChatModelGroup] {
+    guard !models.isEmpty else { return [] }
+
+    guard models.contains(where: { ModelReference(rawValue: $0.id) != nil }) else {
+      return [TerminalChatModelGroup(title: agentName, providerMark: providerMarkId, models: models)]
+    }
+
+    var order: [String] = []
+    var byProvider: [String: [TerminalChatModel]] = [:]
+
+    for choice in models {
+      let provider = ModelReference(rawValue: choice.id)?.provider ?? providerMarkId
+
+      if byProvider[provider] == nil { order.append(provider) }
+
+      byProvider[provider, default: []].append(choice)
+    }
+
+    return order.map { provider in
+      TerminalChatModelGroup(
+        title: provider.capitalized, providerMark: provider, models: byProvider[provider] ?? [])
+    }
+  }
+
+  public func modelGroups(matching query: String) -> [TerminalChatModelGroup] {
+    let query = query.trimmingCharacters(in: .whitespaces)
+
+    guard !query.isEmpty else { return modelGroups }
+
+    return modelGroups.compactMap { group in
+      let models = group.models.filter {
+        $0.id.localizedStandardContains(query) || $0.title.localizedStandardContains(query)
+      }
+
+      return models.isEmpty
+        ? nil : TerminalChatModelGroup(title: group.title, providerMark: group.providerMark, models: models)
+    }
+  }
+
+  public var agentName: String { name.isEmpty ? (harness?.capitalized ?? "Agent") : name }
+
+  public func runs(_ choice: TerminalChatModel) -> Bool { model == choice.id || model == choice.label }
+
   public func withModel(_ nextModel: String?) -> TerminalChatSnapshot {
     TerminalChatSnapshot(
       harness: harness, mark: mark, name: name, interrupt: interrupt, status: status, promptId: promptId,
@@ -383,38 +438,5 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
     }
 
     return "Resume"
-  }
-}
-
-extension RexConnection {
-  public static func chatPath(
-    session: String, block: String, sessionId: String? = nil, agentId: String? = nil, limit: Int? = nil
-  ) -> String {
-    let base = "/api/rex/blocks/\(VisorClient.escape(session))/\(VisorClient.escape(block))/chat/events"
-    let optional: [(key: String, value: String?)] = [
-      ("sessionId", sessionId), ("agentId", agentId), ("limit", limit.map { String($0) }),
-    ]
-    let query = optional.compactMap { pair -> (key: String, value: String)? in
-      guard let value = pair.value, !value.isEmpty else { return nil }
-
-      return (pair.key, value)
-    }
-
-    return query.isEmpty ? base : VisorClient.path(base, query)
-  }
-
-  public static func chatStream(
-    _ client: VisorClient, session: String, block: String, sessionId: String? = nil, agentId: String? = nil,
-    limit: Int? = nil
-  ) -> LiveStream {
-    LiveStream(
-      client: client,
-      path: chatPath(session: session, block: block, sessionId: sessionId, agentId: agentId, limit: limit))
-  }
-
-  public static func chatSnapshot(from event: ServerSentEvent) -> TerminalChatSnapshot? {
-    guard event.event == Contract.shared.terminal.chatEvents.snapshot else { return nil }
-
-    return try? VisorClient.decoder.decode(TerminalChatSnapshot.self, from: Data(event.data.utf8))
   }
 }

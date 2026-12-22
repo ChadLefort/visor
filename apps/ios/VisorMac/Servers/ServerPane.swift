@@ -3,12 +3,13 @@ import VisorKit
 
 struct ServerPane: View {
   private static let chartLeast: CGFloat = 380
-  static let least = chartLeast * 2 + Space.lg + Space.pageMargin
+  static let least = chartLeast * 2 + Space.lg + ServersLook.side
 
   @Environment(AppModel.self) private var app
   let id: String
   let name: String
   @Binding var range: String
+  let covers: Bool
   let inspect: (ContainerItem) -> Void
   let close: () -> Void
   private var reading: Cached<ServerDetail> { app.queries[ServersService.server(id, range: range)] }
@@ -21,6 +22,21 @@ struct ServerPane: View {
     ScrollView {
       VStack(alignment: .leading, spacing: Space.lg) {
         VStack(alignment: .leading, spacing: Space.sm) {
+          if covers {
+            Button(action: close) {
+              HStack(spacing: 6) {
+                Image(systemName: "chevron.left").font(.system(size: 11, weight: .semibold))
+                Text("Servers")
+              }
+              .font(.system(size: 14))
+              .foregroundStyle(Palette.accent)
+              .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .pointerStyle(.link)
+            .hint("Back to Servers", keys: KeyChord.plain("Escape").macLabel)
+          }
+
           HStack(spacing: Space.sm) {
             Text(reading.value?.system.name ?? name).font(.system(size: 22, weight: .semibold))
               .foregroundStyle(Palette.text).lineLimit(1)
@@ -33,9 +49,11 @@ struct ServerPane: View {
               BoardPicker(title: "Range", selection: $range, choices: rangeChoices)
             }
 
-            Button("Close", systemImage: "xmark", action: close)
-              .buttonStyle(ToolbarButtonStyle(iconOnly: true))
-              .hint("Close details", keys: KeyChord.plain("Escape").macLabel)
+            if !covers {
+              Button("Close", systemImage: "xmark", action: close)
+                .buttonStyle(ToolbarButtonStyle(iconOnly: true))
+                .hint("Close details", keys: KeyChord.plain("Escape").macLabel)
+            }
           }
 
           if let detail = reading.value {
@@ -67,7 +85,7 @@ struct ServerPane: View {
       }
       .padding(.top, Space.pageTop)
       .padding(.bottom, Space.pageBottom)
-      .padding(.trailing, width > 0 && width < PageColumn.narrow ? Space.md : Space.pageMargin)
+      .padding(.trailing, ServersLook.side)
     }
     .scrollEdgeFades()
     .ringRefreshable { await load() }

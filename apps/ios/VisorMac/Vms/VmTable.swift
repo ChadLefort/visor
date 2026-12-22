@@ -5,7 +5,6 @@ struct VmsSection: View {
   @Environment(AppModel.self) private var app
   @Environment(PaneStore.self) private var paneStore
   @Environment(\.paneModel) private var paneModel
-  @Environment(\.desktopLayout) private var desktopLayout
   @State private var query = ""
   @State private var creating = false
   @State private var newName = ""
@@ -22,7 +21,7 @@ struct VmsSection: View {
         let shown = filtered(items)
 
         VStack(alignment: .leading, spacing: Space.md) {
-          ServerPanel(title: "VMs", note: Self.note(items)) {
+          ServerPanel(title: nil) {
             controls
             VmsTable(
               items: shown, busy: busy,
@@ -34,9 +33,9 @@ struct VmsSection: View {
             .frame(maxHeight: VmsTable.height(rows: shown.count))
           }
         }
-        .frame(maxWidth: desktopLayout.pageWide, maxHeight: .infinity, alignment: .top)
-        .padding(.horizontal, Space.pageMargin)
-        .padding(.top, Space.pageTop)
+        .frame(maxWidth: ServersLook.widest, maxHeight: .infinity, alignment: .top)
+        .padding(.horizontal, ServersLook.side)
+        .padding(.top, Space.md)
         .padding(.bottom, Space.pageBottom)
         .frame(maxWidth: .infinity)
       } else if vms.loading {
@@ -198,6 +197,9 @@ private struct VmsTable: View {
   private static let row: CGFloat = 44
   private static let head: CGFloat = 32
   private static let rebuildStep: CGFloat = 80
+  private static let detailRoom: CGFloat = 720
+  private static let imageRoom: CGFloat = 920
+  private static let actionRoom: CGFloat = 540
 
   let items: [Vm]
   let busy: [String: String]
@@ -210,6 +212,8 @@ private struct VmsTable: View {
   @State private var width: CGFloat = 0
 
   static func height(rows: Int) -> CGFloat { head + CGFloat(max(rows, 2)) * row }
+
+  private var compact: Bool { width > 0 && width < Self.actionRoom }
 
   var body: some View {
     Table(items, selection: $selected) {
@@ -230,7 +234,7 @@ private struct VmsTable: View {
         }
         .frame(minHeight: Self.cell)
       }
-      .width(min: 120, ideal: 180)
+      .width(min: 150, ideal: compact ? 150 : 200)
 
       TableColumn("Status") { vm in
         if let state = busy[vm.folder] {
@@ -243,55 +247,76 @@ private struct VmsTable: View {
             .foregroundStyle(vm.running ? Palette.green : Palette.muted)
         }
       }
-      .width(108)
+      .width(compact ? 90 : 108)
 
-      TableColumn("Network") { vm in
-        Text(vm.networkLabel).foregroundStyle(Palette.muted)
+      if width == 0 || width >= Self.detailRoom {
+        TableColumn("Network") { vm in
+          Text(vm.networkLabel).foregroundStyle(Palette.muted)
+        }
+        .width(96)
       }
-      .width(96)
 
-      TableColumn("Image") { vm in
-        Text(vm.shortImage)
-          .font(.mono(12.5))
-          .foregroundStyle(Palette.dim)
-          .truncationMode(.middle)
-          .help(vm.image)
+      if width == 0 || width >= Self.imageRoom {
+        TableColumn("Image") { vm in
+          Text(vm.shortImage)
+            .font(.mono(12.5))
+            .foregroundStyle(Palette.dim)
+            .truncationMode(.middle)
+            .help(vm.image)
+        }
+        .width(min: 100, ideal: 150)
       }
-      .width(min: 100, ideal: 150)
 
-      TableColumn("Folder") { vm in
-        Text(TerminalPaneModel.short(vm.folder))
-          .font(.mono(12.5))
-          .foregroundStyle(Palette.dim)
-          .truncationMode(.head)
-          .help(vm.folder)
+      if width == 0 || width >= Self.detailRoom {
+        TableColumn("Folder") { vm in
+          Text(TerminalPaneModel.short(vm.folder))
+            .font(.mono(12.5))
+            .foregroundStyle(Palette.dim)
+            .truncationMode(.head)
+            .help(vm.folder)
+        }
+        .width(min: 120, ideal: 200)
       }
-      .width(min: 140, ideal: 220)
 
       TableColumn("Actions") { vm in
         let working = busy[vm.folder] != nil
 
-        HStack(spacing: Space.xs) {
-          if vm.desktop {
+        HStack(spacing: Space.xxs) {
+          if vm.desktop, !compact {
             actionButton("Desktop", symbol: "desktopcomputer", disabled: working) { openDesktop(vm) }
           }
 
           if vm.running {
             actionButton("SSH", symbol: "apple.terminal", disabled: working) { openTerminal(vm) }
-            actionButton("Stop", symbol: "stop.fill", disabled: working) { act(.stop, vm) }
-            actionButton("Restart", symbol: "arrow.clockwise", disabled: working) { act(.restart, vm) }
+
+            if !compact {
+              actionButton("Stop", symbol: "stop.fill", disabled: working) { act(.stop, vm) }
+              actionButton("Restart", symbol: "arrow.clockwise", disabled: working) { act(.restart, vm) }
+            }
           } else {
             actionButton("Start", symbol: "play.fill", disabled: working) { act(.start, vm) }
           }
 
-          actionButton("Rebuild", symbol: "arrow.trianglehead.2.clockwise.rotate.90", disabled: working) {
-            act(.rebuild, vm)
+          if compact {
+            Menu("More", systemImage: "ellipsis") { menu(vm) }
+              .labelStyle(.iconOnly)
+              .menuStyle(.button)
+              .menuIndicator(.hidden)
+              .buttonStyle(HoverRowStyle(radius: 6))
+              .foregroundStyle(Palette.muted)
+              .frame(width: 24, height: 24)
+              .disabled(working)
+              .hint("More")
+          } else {
+            actionButton("Rebuild", symbol: "arrow.trianglehead.2.clockwise.rotate.90", disabled: working) {
+              act(.rebuild, vm)
+            }
+            actionButton("Remove", symbol: "trash", tint: Palette.red, disabled: working) { askRemove(vm) }
           }
-          actionButton("Remove", symbol: "trash", tint: Palette.red, disabled: working) { askRemove(vm) }
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
       }
-      .width(176)
+      .width(compact ? 72 : 184)
     }
     // oxlint-disable-next-line visor/comments -- NSTableView grows columns to fill when made but never shrinks them back
     .id(Int(width / Self.rebuildStep))
@@ -307,26 +332,7 @@ private struct VmsTable: View {
     }
     .contextMenu(forSelectionType: Vm.ID.self) { ids in
       if let vm = items.first(where: { ids.contains($0.id) }) {
-        if vm.desktop {
-          Button("Open Desktop", systemImage: "desktopcomputer") { openDesktop(vm) }
-        }
-
-        if vm.running {
-          Button("Open SSH Terminal", systemImage: "apple.terminal") { openTerminal(vm) }
-          Divider()
-          Button("Stop", systemImage: "stop.fill") { act(.stop, vm) }
-          Button("Restart", systemImage: "arrow.clockwise") { act(.restart, vm) }
-        } else {
-          if vm.desktop { Divider() }
-          Button("Start", systemImage: "play.fill") { act(.start, vm) }
-        }
-
-        Button("Rebuild", systemImage: "arrow.trianglehead.2.clockwise.rotate.90") { act(.rebuild, vm) }
-        Divider()
-        Button("Copy Name", systemImage: "doc.on.doc") { Clipboard.copy(vm.name) }
-        Button("Copy Folder", systemImage: "doc.on.doc") { Clipboard.copy(vm.folder) }
-        Divider()
-        Button("Remove VM…", systemImage: "trash", role: .destructive) { askRemove(vm) }
+        menu(vm).disabled(busy[vm.folder] != nil)
       }
     } primaryAction: { ids in
       if let vm = items.first(where: { ids.contains($0.id) }), vm.running { openTerminal(vm) }
@@ -336,6 +342,29 @@ private struct VmsTable: View {
         Text("No matching VMs.").font(.system(size: 13)).foregroundStyle(Palette.dim)
       }
     }
+  }
+
+  @ViewBuilder private func menu(_ vm: Vm) -> some View {
+    if vm.desktop {
+      Button("Open desktop", systemImage: "desktopcomputer") { openDesktop(vm) }
+    }
+
+    if vm.running {
+      Button("Open SSH terminal", systemImage: "apple.terminal") { openTerminal(vm) }
+      Divider()
+      Button("Stop", systemImage: "stop.fill") { act(.stop, vm) }
+      Button("Restart", systemImage: "arrow.clockwise") { act(.restart, vm) }
+    } else {
+      if vm.desktop { Divider() }
+      Button("Start", systemImage: "play.fill") { act(.start, vm) }
+    }
+
+    Button("Rebuild", systemImage: "arrow.trianglehead.2.clockwise.rotate.90") { act(.rebuild, vm) }
+    Divider()
+    Button("Copy name", systemImage: "doc.on.doc") { Clipboard.copy(vm.name) }
+    Button("Copy folder", systemImage: "doc.on.doc") { Clipboard.copy(vm.folder) }
+    Divider()
+    Button("Remove VM…", systemImage: "trash", role: .destructive) { askRemove(vm) }
   }
 
   private func actionButton(

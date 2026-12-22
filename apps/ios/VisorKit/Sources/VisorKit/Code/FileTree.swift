@@ -65,6 +65,16 @@ public struct FileTree: Sendable {
     return paths
   }
 
+  public var files: [Row] {
+    rows(shown: nil, open: allDirectories).filter { $0.kind == .file }
+      .map {
+        Row(
+          path: $0.path, name: $0.name, depth: 0, kind: .file, status: $0.status, holdsChanges: $0.holdsChanges,
+          isOpen: false)
+      }
+      .sorted { $0.path < $1.path }
+  }
+
   public func rows(_ browsing: Browsing) -> [Row] {
     let search = Self.normalize(browsing.query)
 

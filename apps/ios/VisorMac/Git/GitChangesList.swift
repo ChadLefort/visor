@@ -3,12 +3,16 @@ import VisorKit
 
 struct GitChangesList: View {
   @Environment(AppModel.self) private var app
+  @Environment(ConversationModel.self) private var conversation: ConversationModel?
   let git: GitModel
   let client: VisorClient?
   let open: (GitFileChange, _ staged: Bool) -> Void
   @State private var staged = GitChangeSide()
   @State private var unstaged = GitChangeSide()
   @State private var chosen: ChangeRow?
+  @State private var naming = false
+  @State private var deleting = false
+  @AppStorage("git.changes.list") private var listed = false
 
   var body: some View {
     let status = git.status.value
@@ -18,14 +22,28 @@ struct GitChangesList: View {
         HStack(spacing: Space.xs) {
           GitBranchRow(git: git, status: status, client: client)
 
-          Menu("More", systemImage: "ellipsis") { GitMenuItems(git: git, client: client) }
-            .menuStyle(.button)
-            .menuIndicator(.hidden)
-            .labelStyle(.iconOnly)
-            .buttonStyle(HoverRowStyle(radius: 6))
-            .foregroundStyle(Palette.muted)
-            .fixedSize()
-            .hint("More")
+          Button(
+            listed ? "Show as a tree" : "Show as a list", systemImage: listed ? "list.bullet.indent" : "list.bullet"
+          ) {
+            DeskMotion.panel { listed.toggle() }
+          }
+          .labelStyle(.iconOnly)
+          .buttonStyle(HoverRowStyle(radius: 6))
+          .foregroundStyle(Palette.muted)
+          .fixedSize()
+          .hint(listed ? "Show as a tree" : "Show as a list")
+
+          Menu("More", systemImage: "ellipsis") {
+            GitMenuItems(git: git, client: client, naming: $naming, deleting: $deleting)
+          }
+          .menuStyle(.button)
+          .menuIndicator(.hidden)
+          .labelStyle(.iconOnly)
+          .buttonStyle(HoverRowStyle(radius: 6))
+          .foregroundStyle(Palette.muted)
+          .fixedSize()
+          .hint("More")
+          .gitBranchPrompts(git, client: client, naming: $naming, deleting: $deleting)
         }
         .padding(.vertical, Space.xs)
 
@@ -96,7 +114,9 @@ struct GitChangesList: View {
     .changeRow()
     .selectionDisabled()
 
-    ForEach(side.wrappedValue.tree.rows(side.wrappedValue.browsing)) { row in
+    let tree = side.wrappedValue.tree
+
+    ForEach(listed ? tree.files : tree.rows(side.wrappedValue.browsing)) { row in
       if row.kind == .directory {
         let tag = ChangeRow(path: row.path, staged: isStaged, directory: true)
 
@@ -106,13 +126,27 @@ struct GitChangesList: View {
       } else if let file = side.wrappedValue.files[row.path] {
         let tag = ChangeRow(path: row.path, staged: isStaged, directory: false)
 
-        GitFileRow(row: row, file: file, isStaged: isStaged, chosen: chosen == tag, git: git, client: client) {
+        GitFileRow(
+          row: row, file: file, listed: listed, isStaged: isStaged,
+          chosen: chosen == tag || git.opening == .file(row.path, staged: isStaged), git: git, client: client
+        ) {
           open(file, isStaged)
         }
+        .paneLiftable(row.path, name: row.name, pages: editorPages(file))
         .changeRow()
         .tag(tag)
       }
     }
+  }
+
+  private func editorPages(_ file: GitFileChange) -> (() -> [Route]?)? {
+    guard let folder = conversation?.folder ?? (git.target.directory.isEmpty ? nil : git.target.directory),
+      file.change != "deleted"
+    else { return nil }
+
+    let directory = CodeDirectory(path: folder, name: (folder as NSString).lastPathComponent)
+
+    return { Place.code.path + [.editor(directory, file.path)] }
   }
 
   private func primary(_ row: ChangeRow) {
@@ -143,6 +177,7 @@ extension View {
 private struct GitFileRow: View {
   let row: FileTree.Row
   let file: GitFileChange
+  let listed: Bool
   let isStaged: Bool
   let chosen: Bool
   let git: GitModel
@@ -152,13 +187,14 @@ private struct GitFileRow: View {
 
   var body: some View {
     Button(action: open) {
-      FileTreeLabel(row: row, detail: file.from.map { "from \($0)" }) {
+      FileTreeLabel(row: row, detail: detail) {
         HStack(spacing: Space.xs) {
           if hovering { actions.labelStyle(.iconOnly).buttonStyle(.borderless) }
 
           GitChangeCounts(file: file)
         }
       }
+      .padding(.leading, listed ? -Space.md : 0)
     }
     .buttonStyle(GitRowStyle(chosen: chosen))
     .onHover { hovering = $0 }
@@ -168,6 +204,13 @@ private struct GitFileRow: View {
     .accessibilityAddTraits(.isButton)
     .accessibilityAction(named: isStaged ? "Unstage" : "Stage", flip)
     .accessibilityIdentifier("\(isStaged ? "staged" : "unstaged"):\(file.path)")
+  }
+
+  private var detail: String? {
+    let folder = listed ? (row.path as NSString).deletingLastPathComponent : ""
+    let parts = [folder, file.from.map { "from \($0)" } ?? ""].filter { !$0.isEmpty }
+
+    return parts.isEmpty ? nil : parts.joined(separator: " · ")
   }
 
   @ViewBuilder private var actions: some View {
@@ -194,6 +237,6 @@ private struct GitRowStyle: ButtonStyle {
       .padding(.vertical, Space.xxs + 2)
       .frame(minHeight: Space.xxl)
       .contentShape(.rect)
-      .rowHighlight(chosen: chosen, pressed: configuration.isPressed)
+      .rowHighlight(chosen: chosen, pressed: configuration.isPressed, radius: Space.sm)
   }
 }

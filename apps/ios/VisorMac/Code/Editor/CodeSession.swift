@@ -15,6 +15,10 @@ final class CodeSession {
   private(set) var pending: String?
   private(set) var files = Resource<FileTree>()
   private(set) var status: GitStatus?
+  private(set) var git: GitModel?
+  var gitOpen = UserDefaults.standard.bool(forKey: gitOpenKey) {
+    didSet { UserDefaults.standard.set(gitOpen, forKey: Self.gitOpenKey) }
+  }
   private(set) var visibleRows: [FileTree.Row] = []
   var browsing = FileTree.Browsing()
   @ObservationIgnored private var pendingLine: Int?
@@ -35,6 +39,7 @@ final class CodeSession {
     sessionLabel = "sess#\(Self.nextSessionID)"
   }
 
+  private static let gitOpenKey = "code.git.open"
   private static let chosenKey = AccountDefaults.key("macCodeFolder")
   private static let answerWithin: Duration = .seconds(10)
   private static let recoveryLimit = 2
@@ -54,6 +59,7 @@ final class CodeSession {
       origin = client.server.origin
       directories = Resource()
       self.directory = nil
+      git = nil
       trees.reset()
       resetWebView()
     }
@@ -94,6 +100,7 @@ final class CodeSession {
   func pick(_ directory: CodeDirectory, file: String? = nil, line: Int? = nil, client: VisorClient? = nil) {
     UserDefaults.standard.set(directory.path, forKey: Self.chosenKey)
     self.directory = directory
+    git = GitModel(target: .directory(directory.path))
     opening = file
     pending = file
     pendingLine = line

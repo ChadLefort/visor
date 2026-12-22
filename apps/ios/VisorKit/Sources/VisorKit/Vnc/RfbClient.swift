@@ -91,10 +91,8 @@ public final class RfbClient: @unchecked Sendable {
       switch state {
       case .ready:
         self.beginHandshake()
-      case .failed(let error):
-        self.finish(reason: error.localizedDescription)
-      case .waiting(let error):
-        self.finish(reason: error.localizedDescription)
+      case .failed, .waiting:
+        self.finish(reason: "The desktop isn't answering. It may still be starting.")
       case .cancelled:
         self.finish(reason: nil)
       default:

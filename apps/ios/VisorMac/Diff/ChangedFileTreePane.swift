@@ -169,6 +169,8 @@ private struct DiffSidebarModifier<File: ChangedFile>: ViewModifier {
 }
 
 struct ChangedFileTreePane: View {
+  private static let step: CGFloat = 10
+
   let content: DiffSidebarContent
   var area: VimArea = .sidebar
   @Environment(VimFocus.self) private var vimFocus
@@ -262,6 +264,7 @@ struct ChangedFileTreePane: View {
         }
       }
       .listStyle(.sidebar)
+      .padding(.horizontal, -Space.xs)
       .scrollContentBackground(.hidden)
       .scrollEdgeFades()
       .focusSection()
@@ -360,7 +363,7 @@ struct ChangedFileTreePane: View {
             .accessibilityLabel("Changed")
         }
       }
-      .padding(.leading, CGFloat(row.depth) * 14 + Space.xs)
+      .padding(.leading, CGFloat(row.depth) * Self.step + Space.xs)
       .padding(.trailing, Space.xs)
       .frame(minHeight: 28)
       .contentShape(.rect)
@@ -396,13 +399,16 @@ struct ChangedFileTreePane: View {
         chosen = file.path
         content.onSelect(file.path)
       } label: {
-        fileRowLabel(row, file: file, active: active, seen: seen)
+        ViewThatFits(in: .horizontal) {
+          fileRowLabel(row, file: file, active: active, seen: seen, counted: true)
+          fileRowLabel(row, file: file, active: active, seen: seen, counted: false)
+        }
       }
       .buttonStyle(.plain)
       .accessibilityIdentifier("diff-tree-file:\(file.path)")
       .paneLiftable(file.path, name: row.name, pages: editorPages(file))
     }
-    .padding(.leading, CGFloat(row.depth) * 14 + Space.xs + (content.setViewed == nil ? 16 : 0))
+    .padding(.leading, CGFloat(row.depth) * Self.step + Space.xs + (content.setViewed == nil ? 16 : 0))
     .padding(.trailing, Space.xs)
     .background(active ? Palette.text.opacity(0.1) : .clear, in: .rect(cornerRadius: 8))
     .overlay(alignment: .leading) {
@@ -419,13 +425,13 @@ struct ChangedFileTreePane: View {
       Button("Show in diff", systemImage: "doc.text.magnifyingglass") { content.onSelect(file.path) }
 
       if let setViewed = content.setViewed {
-        Button(seen ? "Mark as Not Viewed" : "Mark as Viewed", systemImage: seen ? "eye.slash" : "eye") {
+        Button(seen ? "Mark as not viewed" : "Mark as viewed", systemImage: seen ? "eye.slash" : "eye") {
           setViewed(file.path, !seen)
         }
       }
 
       Divider()
-      Button("Copy Path", systemImage: "doc.on.doc") { Clipboard.copy(file.path) }
+      Button("Copy path", systemImage: "doc.on.doc") { Clipboard.copy(file.path) }
     }
   }
 
@@ -437,7 +443,11 @@ struct ChangedFileTreePane: View {
     return { Place.code.path + [.editor(directory, file.path)] }
   }
 
-  private func fileRowLabel(_ row: FileTree.Row, file: DiffSidebarFile, active: Bool, seen: Bool) -> some View {
+  private func fileRowLabel(
+    _ row: FileTree.Row, file: DiffSidebarFile, active: Bool, seen: Bool, counted: Bool
+  )
+    -> some View
+  {
     let comments = content.commentCounts[file.path] ?? 0
 
     return HStack(spacing: Space.xs) {
@@ -459,7 +469,7 @@ struct ChangedFileTreePane: View {
         .accessibilityLabel("\(comments) \(comments == 1 ? "comment" : "comments")")
       }
 
-      if let counts = file.counts {
+      if counted, let counts = file.counts {
         HStack(spacing: 4) {
           if counts.added > 0 {
             Text("+\(counts.added)").foregroundStyle(Palette.green)

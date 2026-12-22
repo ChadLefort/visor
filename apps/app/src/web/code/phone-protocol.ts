@@ -38,6 +38,10 @@ const DiffSideFields = {
   scope: z.optional(DiffScopeSchema),
 };
 
+const GitLayoutSchema = z.enum(['unified', 'split']);
+
+export type GitLayout = z.infer<typeof GitLayoutSchema>;
+
 // Spelled out, so the page's first load doesn't bring every Git schema with it.
 const GitSideSchema = z.enum(['staged', 'unstaged'] as const satisfies typeof GIT_SIDES);
 
@@ -166,6 +170,8 @@ export const PhoneInputs = {
   showFile: TabInputSchema,
   scope: DiffScopeSchema,
   side: GitSideSchema,
+  layout: GitLayoutSchema,
+  theme: z.string().check(z.minLength(1)),
   sendReview: z.unknown(),
   run: z.string(),
 };
@@ -176,7 +182,9 @@ export type PhoneMethods = Record<PhoneMethod, (input: unknown) => unknown>;
 
 export type DiffMethod = 'showFile' | 'scope' | 'sendReview';
 
-export type GitFileMethod = 'side';
+export type GitFileMethod = 'side' | 'layout';
+
+export type HostMethod = 'run' | 'theme';
 
 export type EditorMethod =
   'openTab' | 'closeTab' | 'closeOtherTabs' | 'readEdits' | 'takeEdits' | 'leaveTab' | 'openFolder';

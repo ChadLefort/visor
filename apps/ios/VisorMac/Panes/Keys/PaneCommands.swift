@@ -6,8 +6,8 @@ extension KeyCommands {
     let values = PaneStore.shared.active.values
 
     self.init(
-      app: app, keyboard: .shared, conversationKeys: values.conversationKeys, pageHistory: values.pageHistory,
-      diffKeys: values.diffKeys)
+      app: app, keyboard: .shared, conversationKeys: values.conversationKeys, gitKeys: values.gitKeys,
+      pageHistory: values.pageHistory, diffKeys: values.diffKeys)
   }
 }
 

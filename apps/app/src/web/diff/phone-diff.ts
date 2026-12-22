@@ -13,6 +13,7 @@ import { PhoneInputs } from '~/web/code/phone-protocol';
 import type {
   EditorMethod,
   GitFileMethod,
+  HostMethod,
   PhoneMessage,
   PhoneMethods,
 } from '~/web/code/phone-protocol';
@@ -80,7 +81,7 @@ export const phoneDiff = (
     handle: browser.handle,
   } satisfies DiffSurface;
 
-  const served: Omit<PhoneMethods, 'run' | EditorMethod | GitFileMethod> = {
+  const served: Omit<PhoneMethods, HostMethod | EditorMethod | GitFileMethod> = {
     ...phoneCommentMethods(client, ({ id }) => {
       if (id) browser.get()?.reveal(id);
     }),

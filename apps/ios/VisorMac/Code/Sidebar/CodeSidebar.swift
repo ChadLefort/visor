@@ -33,7 +33,15 @@ struct CodeSidebar: View {
 
       tree.overlay { ResourceStatus(resource: session.files, failure: "Can't read the files", ghosted: true) }
 
-      if let status = session.status { ChangesFooter(status: status) }
+      if let status = session.status {
+        Button {
+          session.gitOpen.toggle()
+        } label: {
+          ChangesFooter(status: status)
+        }
+        .buttonStyle(HoverRowStyle(radius: Space.sm))
+        .hint(session.gitOpen ? "Hide Git" : "Show Git", action: "app.diff")
+      }
     }
     .padding(.horizontal, SidebarSectionInsets.pane)
     .alert(
@@ -102,7 +110,7 @@ struct CodeSidebar: View {
             }
 
             Divider()
-            Button("Copy Path", systemImage: "doc.on.doc") { Clipboard.copy(row.path) }
+            Button("Copy path", systemImage: "doc.on.doc") { Clipboard.copy(row.path) }
           }
           .paneLiftable(
             row.path, name: row.name, pages: row.kind == .directory ? nil : { session.pages(at: row.path) }
@@ -114,6 +122,7 @@ struct CodeSidebar: View {
       }
     }
     .listStyle(.sidebar)
+    .padding(.horizontal, -Space.xs)
     .scrollContentBackground(.hidden)
     .scrollEdgeFades()
     .listSelectionHidden()
@@ -203,17 +212,18 @@ private struct DirectorySwitcher: View {
     } label: {
       HStack(spacing: 10) {
         mark(session.directory)
-        Text(session.directory.map(name) ?? "Choose a directory").font(.system(size: 14, weight: .semibold))
-          .foregroundStyle(Palette.text)
-          .lineLimit(1)
-          .truncationMode(.middle)
 
-        Spacer(minLength: Space.xxs)
+        VStack(alignment: .leading, spacing: 1) {
+          Text(session.directory.map(name) ?? "Choose a directory").font(.system(size: 14, weight: .semibold))
+            .foregroundStyle(Palette.text)
 
-        if let detail {
-          Text(detail).font(.mono(12)).foregroundStyle(Palette.dim).lineLimit(1).truncationMode(.tail)
-            .layoutPriority(-1)
+          if let detail = session.directory?.detail {
+            Text(detail).font(.system(size: 11.5)).foregroundStyle(Palette.dim)
+          }
         }
+        .lineLimit(1)
+        .truncationMode(.middle)
+        .frame(maxWidth: .infinity, alignment: .leading)
 
         Image(systemName: "chevron.down").font(.system(size: 9)).foregroundStyle(Palette.dim)
       }
@@ -278,14 +288,6 @@ private struct DirectorySwitcher: View {
     } else if let directory = session.directories.value?.first(where: { $0.path == row }) {
       session.pick(directory, client: app.client)
     }
-  }
-
-  private var detail: String? {
-    guard let directory = session.directory else { return nil }
-
-    if let branch = session.status?.branch, branch != directory.name { return branch }
-
-    return directory.detail
   }
 }
 

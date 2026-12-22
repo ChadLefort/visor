@@ -43,7 +43,7 @@ enum ServerState {
 
   static func toneColor(_ percent: Double) -> Color {
     switch ServerText.tone(percent) {
-    case .normal: seriesFirst
+    case .normal: Palette.teal
     case .warning: Palette.yellow
     case .danger: Palette.red
     }
@@ -51,7 +51,7 @@ enum ServerState {
 
   static func temperatureColor(_ celsius: Double) -> Color {
     switch ServerText.temperatureTone(celsius) {
-    case .normal: seriesFirst
+    case .normal: Palette.teal
     case .warning: Palette.yellow
     case .danger: Palette.red
     }
@@ -228,7 +228,9 @@ struct ServerLineChart: View {
   #if os(macOS)
     private static let height: CGFloat = 220
     private static let axisWidth: CGFloat = 52
+    private static let headerGap: CGFloat = 20
   #else
+    private static let headerGap: CGFloat = 10
     private static let height: CGFloat = 160
   #endif
 
@@ -269,7 +271,7 @@ struct ServerLineChart: View {
   }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 10) {
+    VStack(alignment: .leading, spacing: Self.headerGap) {
       header
 
       if dates.isEmpty {

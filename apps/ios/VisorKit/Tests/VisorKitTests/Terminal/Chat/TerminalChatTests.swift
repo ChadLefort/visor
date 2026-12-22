@@ -131,17 +131,42 @@ private func snapshot(_ fields: [String: Any] = [:]) throws -> TerminalChatSnaps
 
 @Test func buildsChatStreamPathWithOptionalQueryParams() {
   #expect(
-    RexConnection.chatPath(session: "session:1", block: "block:a")
+    TerminalChatSource.rex(session: "session:1", block: "block:a").chatPath()
       == "/api/rex/blocks/session%3A1/block%3Aa/chat/events")
   #expect(
-    RexConnection.chatPath(session: "s/1", block: "b/2", sessionId: "abc-123", limit: 120)
+    TerminalChatSource.rex(session: "s/1", block: "b/2").chatPath(sessionId: "abc-123", limit: 120)
       == "/api/rex/blocks/s%2F1/b%2F2/chat/events?sessionId=abc-123&limit=120")
   #expect(
-    RexConnection.chatPath(session: "s", block: "b", sessionId: "", limit: 60)
+    TerminalChatSource.rex(session: "s", block: "b").chatPath(sessionId: "", limit: 60)
       == "/api/rex/blocks/s/b/chat/events?limit=60")
   #expect(
-    RexConnection.chatPath(session: "s", block: "b", agentId: "agent-1", limit: 60)
+    TerminalChatSource.rex(session: "s", block: "b").chatPath(agentId: "agent-1", limit: 60)
       == "/api/rex/blocks/s/b/chat/events?agentId=agent-1&limit=60")
+  #expect(TerminalChatSource.shell("shell/1").chatPath() == "/api/terminals/shell%2F1/chat/events")
+  #expect(
+    TerminalChatSource.shell("home").chatPath(sessionId: "abc-123", limit: 150)
+      == "/api/terminals/home/chat/events?sessionId=abc-123&limit=150")
+}
+
+@Test func groupsTheModelsByProviderWhereTheirIdsNameOne() throws {
+  let plain = try snapshot(["availableModels": [["id": "opus", "label": "Opus 5"], ["id": "sonnet", "label": ""]]])
+  let named = try snapshot([
+    "harness": "opencode",
+    "availableModels": [
+      ["id": "openai/gpt-6", "label": "GPT-6"], ["id": "anthropic/claude-opus-5", "label": "Opus 5"],
+      ["id": "openai/gpt-6-mini", "label": "GPT-6 mini"],
+    ],
+  ])
+
+  #expect(plain.modelGroups.map(\.title) == ["Claude Code"])
+  #expect(plain.modelGroups[0].models.map(\.title) == ["Opus 5", "sonnet"])
+  #expect(plain.modelGroups[0].models.map(\.detail) == ["opus", nil])
+  #expect(named.modelGroups.map(\.title) == ["Openai", "Anthropic"])
+  #expect(named.modelGroups[0].models.map(\.id) == ["openai/gpt-6", "openai/gpt-6-mini"])
+  #expect(try snapshot().modelGroups.isEmpty)
+  #expect(named.modelGroups(matching: " mini ").flatMap(\.models).map(\.id) == ["openai/gpt-6-mini"])
+  #expect(named.modelGroups(matching: "opus").map(\.title) == ["Anthropic"])
+  #expect(named.modelGroups(matching: "nothing").isEmpty)
 }
 
 @Test func decodesTheSessionsSubagentsAndWhichOneIsShown() throws {
@@ -171,7 +196,7 @@ private func snapshot(_ fields: [String: Any] = [:]) throws -> TerminalChatSnaps
     + "event: other_event\ndata: \(payload)\n\n"
     + "event: chat_snapshot\ndata: {bad json}\n\n"
 
-  let snapshots = parser.feed(Array(wire.utf8)).compactMap(RexConnection.chatSnapshot(from:))
+  let snapshots = parser.feed(Array(wire.utf8)).compactMap(TerminalChatSnapshot.init)
 
   #expect(snapshots.count == 1)
   #expect(snapshots[0].harness == "codex")

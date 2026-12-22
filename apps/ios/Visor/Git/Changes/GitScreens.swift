@@ -40,43 +40,50 @@ struct GitFileScreen: View {
     _page = State(initialValue: EditorBridge(directory: git.target.directory, menu: []))
   }
 
-  private var isStaged: Bool { side == "staged" }
-
   var body: some View {
-    HostedGitPage(page: page, client: client, url: url, failure: "Can't show the diff")
+    diff
       .pageTitle((path as NSString).lastPathComponent, subtitle: subtitle)
-      .pinnedBar(.top) {
-        Picker("Side", selection: $side) {
-          Text("Unstaged").tag("unstaged")
-          Text("Staged").tag("staged")
-        }
-        .segmentedTabs(side)
-      }
       .onChange(of: side) { page.showSide(side) }
-      .onChange(of: page.gitFile) {
-        if let reported = page.gitFile?.side { side = reported }
-        Task { await git.refresh(app.queries(for: client)) }
-      }
-      .pinnedBar(.bottom, inset: false) {
-        GitActionBar {
-          if !isStaged {
-            Button("Discard", systemImage: "arrow.uturn.backward", role: .destructive) {
-              Task { await git.ask(.discard([path]), client) }
-            }
-            .accessibilityIdentifier("git-discard-file")
-          }
-
-          Button(isStaged ? "Unstage file" : "Stage file", systemImage: isStaged ? "minus.circle" : "plus.circle") {
-            Task {
-              await git.run(isStaged ? .unstage([path]) : .stage([path]), client)
-              await page.refresh()
-            }
-          }
-          .glassButton(prominent: true)
-        }
-        .disabled(git.working)
-      }
+      .onChange(of: page.gitFile) { Task { await git.refresh(app.queries(for: client)) } }
   }
+
+  #if os(macOS)
+    private var diff: some View {
+      MacGitFileView(git: git, page: page, client: client, url: url, path: path, side: $side)
+    }
+  #else
+    private var diff: some View {
+      HostedGitPage(page: page, client: client, url: url, failure: "Can't show the diff")
+        .pinnedBar(.top) {
+          Picker("Side", selection: $side) {
+            Text("Unstaged").tag("unstaged")
+            Text("Staged").tag("staged")
+          }
+          .segmentedTabs(side)
+        }
+        .pinnedBar(.bottom, inset: false) {
+          GitActionBar {
+            if !isStaged {
+              Button("Discard", systemImage: "arrow.uturn.backward", role: .destructive) {
+                Task { await git.ask(.discard([path]), client) }
+              }
+              .accessibilityIdentifier("git-discard-file")
+            }
+
+            Button(isStaged ? "Unstage file" : "Stage file", systemImage: isStaged ? "minus.circle" : "plus.circle") {
+              Task {
+                await git.flip([path], staged: isStaged, client)
+                await page.refresh()
+              }
+            }
+            .glassButton(prominent: true)
+          }
+          .disabled(git.working)
+        }
+    }
+
+    private var isStaged: Bool { side == "staged" }
+  #endif
 
   private var subtitle: String {
     let directory = (path as NSString).deletingLastPathComponent

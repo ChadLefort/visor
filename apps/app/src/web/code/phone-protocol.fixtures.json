@@ -328,11 +328,14 @@
     },
     "scope": "base",
     "side": "staged",
+    "layout": "split",
+    "theme": "github-light",
     "sendReview": null,
     "run": "comment-lines"
   },
   "commands": [
     "comment-lines",
+    "comment-file",
     "explain-this",
     "fix-this",
     "go-to-definition",

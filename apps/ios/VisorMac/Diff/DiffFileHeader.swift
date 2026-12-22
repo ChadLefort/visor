@@ -11,9 +11,20 @@ struct DiffFileHeader<Actions: View>: View {
   static var height: CGFloat { 54 }
 
   var body: some View {
+    ViewThatFits(in: .horizontal) {
+      row(blocks: true, labelled: true)
+      row(blocks: false, labelled: true)
+      row(blocks: false, labelled: false)
+    }
+    .font(.mono(12.5))
+    .padding(.horizontal, Space.lg)
+    .frame(height: Self.height)
+  }
+
+  private func row(blocks: Bool, labelled: Bool) -> some View {
     let seen = viewed?.wrappedValue ?? false
 
-    HStack(spacing: 10) {
+    return HStack(spacing: 10) {
       Button(action: fold) {
         HStack(spacing: 10) {
           Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(Palette.dim)
@@ -34,7 +45,8 @@ struct DiffFileHeader<Actions: View>: View {
       Text(FileIcon.letter(file.change)).fontWeight(.bold).foregroundStyle(FileIcon.tint(file.change))
       Text("+\(file.added)").foregroundStyle(Palette.green)
       Text("−\(file.removed)").foregroundStyle(Palette.red)
-      DiffBlocks(added: file.added, removed: file.removed)
+
+      if blocks { DiffBlocks(added: file.added, removed: file.removed) }
 
       Spacer(minLength: Space.xs)
 
@@ -42,18 +54,18 @@ struct DiffFileHeader<Actions: View>: View {
         Button {
           viewed.wrappedValue.toggle()
         } label: {
-          Label("Viewed", systemImage: seen ? "checkmark.square.fill" : "square")
+          let label = Label("Viewed", systemImage: seen ? "checkmark.square.fill" : "square")
+
+          if labelled { label } else { label.labelStyle(.iconOnly) }
         }
         .buttonStyle(BoardButtonStyle(height: 28))
         .foregroundStyle(seen ? Palette.accent : Palette.muted)
+        .help(seen ? "Mark as not viewed" : "Mark as viewed")
         .accessibilityAddTraits(seen ? .isSelected : [])
       }
 
       actions.labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(Palette.muted)
     }
-    .font(.mono(12.5))
-    .padding(.horizontal, Space.lg)
-    .frame(height: Self.height)
   }
 }
 

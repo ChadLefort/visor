@@ -131,14 +131,20 @@ struct ConversationView: View {
           conversation: model.key, toggleDetails: { showsDrawer.wrappedValue.toggle() },
           focusComposer: { composing = true },
           toggleChecklist: { toggleChecklist() }, dismissChecklist: { dismissChecklist() },
-          toggleChanges: model.ticket?.checkout == nil ? nil : { toggleChanges() },
-          showGit: model.ticket?.checkout == nil ? nil : { showGit($0) },
           toggleBrowser: model.instance == nil
             ? { paneStore.toggleLinkedPane(for: model.key, kind: .browser, from: paneModel?.id) } : nil)
       )
+      .paneValue(
+        \.gitKeys,
+        model.ticket?.checkout == nil
+          ? nil : GitKeys(target: git.target, toggle: { toggleChanges() }, show: { showGit($0) })
+      )
       .opensArtifactsInBrowserPane(model.key, offered: model.instance == nil)
       .opensLinkedPanesForTools(model: model, pane: paneModel?.id)
-      .environment(\.conversationDrawer, ConversationDrawer { AnyView(runDrawer.environment(model)) })
+      .environment(
+        \.gitPageDrawer,
+        GitPageDrawer(isPresented: $drawerOpen) { AnyView(runDrawer.environment(model)) }
+      )
       .environment(model)
   }
 
@@ -379,7 +385,7 @@ struct ConversationView: View {
       PageToolGroup {
         Menu("More", systemImage: "ellipsis") {
           if ticket.isChat {
-            Button("Link a Ticket or Page…", systemImage: "link") { linking = true }
+            Button("Link a ticket or page…", systemImage: "link") { linking = true }
               .help("Link a ticket, pull request, todo or event")
           }
 

@@ -17,7 +17,7 @@ final class LiveDashboard {
   @ObservationIgnored private var stream: LiveStream?
   @ObservationIgnored private var needsStream: LiveStream?
   @ObservationIgnored private var arrived: (Dashboard) -> Void = { _ in }
-  @ObservationIgnored private var noticed: (String) -> Void = { _ in }
+  @ObservationIgnored private var noticed: (ServerSentEvent) -> Void = { _ in }
   @ObservationIgnored private var surfaces = true
   nonisolated private static let decoder = JSONDecoder()
 
@@ -27,7 +27,7 @@ final class LiveDashboard {
 
   func follow(
     _ queries: QueryStore?, surfaces: Bool, arrived: @escaping (Dashboard) -> Void,
-    noticed: @escaping (String) -> Void = { _ in }, signedOut: @escaping @Sendable () async -> Void
+    noticed: @escaping (ServerSentEvent) -> Void = { _ in }, signedOut: @escaping @Sendable () async -> Void
   ) {
     holding?.cancel()
     holding = nil
@@ -113,7 +113,7 @@ final class LiveDashboard {
       handle: { [weak self] event in
         guard event.kind == .dashboard else {
           return await MainActor.run {
-            if self?.client === client { self?.noticed(event.event) }
+            if self?.client === client { self?.noticed(event) }
           }
         }
 

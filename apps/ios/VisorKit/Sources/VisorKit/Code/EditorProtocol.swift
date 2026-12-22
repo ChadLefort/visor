@@ -58,13 +58,14 @@ public struct EditorUnavailable: Decodable, Sendable, Hashable {
 
 public enum EditorMethod: String, CaseIterable, Sendable {
   case message, sent, dismiss, refresh, reveal, openTab, closeTab, closeOtherTabs, openFolder, showFile, scope, run,
-    side
+    side, layout, theme
   case readEdits, takeEdits, leaveTab
   case sendReview
 }
 
 public enum EditorCommand: String, CaseIterable, Sendable {
   case comment = "comment-lines"
+  case commentFile = "comment-file"
   case explain = "explain-this"
   case fix = "fix-this"
   case definition = "go-to-definition"

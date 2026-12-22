@@ -80,6 +80,8 @@ private struct PaneWindowTitle: View {
         if let status = terminalStatus { RexStatusMark(status: status) }
       }
       .overlay { WindowTitleDragHandle() }
+
+      if let terminal = model.loneTerminal { TerminalChatSwitch(terminal: terminal) }
     }
     .padding(.leading, Space.xs)
   }

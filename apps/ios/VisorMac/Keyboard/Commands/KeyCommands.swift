@@ -24,6 +24,7 @@ struct KeyCommands {
   let app: AppModel
   let keyboard: Keyboard
   var conversationKeys: ConversationKeys?
+  var gitKeys: GitKeys?
   var pageHistory: PageHistory?
   var diffKeys: DiffKeys?
 
@@ -133,14 +134,14 @@ struct KeyCommands {
 
     return switch id {
     case "app.diff", "leader.diff":
-      KeyCommand(doing: .run { keys?.toggleChanges?() }, enabled: keys?.toggleChanges != nil)
-    case "leader.git-history": KeyCommand(doing: .run { keys?.showGit?(.history) }, enabled: keys?.showGit != nil)
+      KeyCommand(doing: .run { gitKeys?.toggle() }, enabled: gitKeys != nil)
+    case "leader.git-history": KeyCommand(doing: .run { gitKeys?.show(.history) }, enabled: gitKeys != nil)
     case "leader.go-git":
       KeyCommand(
         doing: .run {
-          keys?.showGit?(.changes)
+          gitKeys?.show(.changes)
           DispatchQueue.main.async { PaneFocus.focus(.inspector) }
-        }, enabled: keys?.showGit != nil)
+        }, enabled: gitKeys != nil)
     case "app.browser": KeyCommand(doing: .run { keys?.toggleBrowser?() }, enabled: keys?.toggleBrowser != nil)
     default: nil
     }

@@ -99,11 +99,13 @@ struct GitBranchActions: View {
 }
 
 struct GitMenu: View {
-  let git: GitModel
+  @Bindable var git: GitModel
   let client: VisorClient?
 
   var body: some View {
-    Menu("Git options", systemImage: "ellipsis") { GitMenuItems(git: git, client: client) }
+    Menu("Git options", systemImage: "ellipsis") {
+      GitMenuItems(git: git, client: client, naming: $git.namingBranch, deleting: $git.deletingBranch)
+    }
   }
 }
 
@@ -111,6 +113,8 @@ struct GitMenuItems: View {
   @Environment(AppModel.self) private var app
   let git: GitModel
   let client: VisorClient?
+  @Binding var naming: Bool
+  @Binding var deleting: Bool
 
   var body: some View {
     Group {
@@ -123,8 +127,8 @@ struct GitMenuItems: View {
         Section { GitBranchActions(git: git, status: status, client: client) }
 
         Section {
-          Button("New branch…", systemImage: "plus") { git.namingBranch = true }
-          Button("Delete a branch…", systemImage: "trash") { git.deletingBranch = true }
+          Button("New branch…", systemImage: "plus") { naming = true }
+          Button("Delete a branch…", systemImage: "trash") { deleting = true }
         }
       }
 

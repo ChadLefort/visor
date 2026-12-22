@@ -102,7 +102,7 @@ struct ConversationPanelScreen: View {
               }
             }
 
-            GitMenuItems(git: git, client: model.client)
+            GitMenuItems(git: git, client: model.client, naming: $git.namingBranch, deleting: $git.deletingBranch)
           }
         }
       }

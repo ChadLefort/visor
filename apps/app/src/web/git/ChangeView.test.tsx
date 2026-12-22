@@ -41,7 +41,7 @@ const changedPage = (hosted: boolean) => {
         path="index.html"
         side="unstaged"
         onSide={() => {}}
-        hosted={hosted}
+        hosted={hosted ? { layout: 'unified' } : undefined}
       />
     </QueryClientProvider>,
   );

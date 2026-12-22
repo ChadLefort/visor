@@ -1,9 +1,12 @@
 import SwiftUI
 import VisorKit
 
+#if os(macOS)
+  import AppKit
+#endif
+
 struct TerminalChatTranscript: View {
   let model: TerminalChatModel
-  let program: String?
   let assistantName: String
   let onAsk: (String) -> Void
   let onSendNow: () async -> Void
@@ -31,22 +34,14 @@ struct TerminalChatTranscript: View {
             proxy.scrollTo(latest, anchor: .bottom)
           }
         }
-        .overlay(alignment: .bottomTrailing) {
+        .overlay(alignment: .bottom) {
           Group {
             if !place.atLatest {
-              Button {
-                withAnimation(.snappy) { proxy.scrollTo(latest, anchor: .bottom) }
-              } label: {
-                Image(systemName: "arrow.down")
-                  .font(.system(size: 17, weight: .medium))
-                  .frame(width: 44, height: 44)
-              }
-              .foregroundStyle(Palette.text)
-              .controlGlass(in: .circle)
-              .padding(.trailing, 16)
-              .padding(.bottom, 12)
-              .accessibilityLabel("Jump to latest")
-              .transition(.scale.combined(with: .opacity))
+              LatestButton { withAnimation(.snappy) { proxy.scrollTo(latest, anchor: .bottom) } }
+                .buttonStyle(.plain)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .chatColumn()
+                .padding(.bottom, 12)
             }
           }
           .animation(.snappy, value: place.atLatest)
@@ -63,8 +58,9 @@ struct TerminalChatTranscript: View {
 
         Color.clear.frame(height: 1).id(latest)
       }
-      .padding(.horizontal, 16)
-      .padding(.vertical, 12)
+      .chatColumn()
+      .padding(.top, model.snapshot?.subagents.isEmpty == false ? 52 : 12)
+      .padding(.bottom, 12)
       .background { EarlierPageKeeper(pages: model.earlierPages) }
       // A page lands still, even when its snapshot also changes something the chat animates.
       .transaction(value: model.earlierPages) { $0.animation = nil }
@@ -74,6 +70,7 @@ struct TerminalChatTranscript: View {
     .defaultScrollAnchor(.bottom, for: .alignment)
     .defaultScrollAnchor(place.atLatest ? .bottom : .top, for: .sizeChanges)
     .scrollDismissesKeyboard(.immediately)
+    .scrollEdgeFades()
     .simultaneousGesture(TapGesture().onEnded { onTap() })
     .onScrollPhaseChange { _, phase in
       if phase == .interacting {
@@ -113,7 +110,11 @@ struct TerminalChatTranscript: View {
       } description: {
         Text(error)
       } actions: {
-        Button("Try again") { model.reconnect() }.glassButton(prominent: true)
+        #if os(macOS)
+          Button("Try again") { model.reconnect() }.buttonStyle(BoardButtonStyle(prominent: true))
+        #else
+          Button("Try again") { model.reconnect() }.glassButton(prominent: true)
+        #endif
       }
       .padding(.top, 40)
     } else if let snapshot = model.snapshot {
@@ -130,13 +131,13 @@ struct TerminalChatTranscript: View {
 
       if model.items.isEmpty {
         TerminalChatEmpty(
-          snapshot: snapshot, program: program, onOpenTerminal: onOpenTerminal, onPickSession: onPickSession)
+          snapshot: snapshot, onOpenTerminal: onOpenTerminal, onPickSession: onPickSession)
       } else {
         let latestArtifacts = snapshot.latestArtifacts
 
         ForEach(model.items) { item in
           TerminalChatRow(
-            item: item, assistantName: assistantName, program: program,
+            item: item, assistantName: assistantName, mark: snapshot.mark,
             artifacts: item.claudeArtifacts(latest: latestArtifacts), onAsk: onAsk
           )
           .equatable()
@@ -146,7 +147,7 @@ struct TerminalChatTranscript: View {
 
       if snapshot.showsThinking {
         ThinkingRow(assistantName: assistantName) {
-          RexProgramMark(program: program, size: 18)
+          TerminalAgentMark(mark: snapshot.mark, size: 18)
         }
       }
 
@@ -176,13 +177,13 @@ private struct TerminalChatPlace: Equatable {
 private struct TerminalChatRow: View, Equatable {
   let item: TimelineItem
   let assistantName: String
-  let program: String?
+  let mark: String
   let artifacts: [ClaudeArtifact]
   let onAsk: (String) -> Void
 
   // The ask action always drafts into the same composer, so it never makes two rows differ.
   static func == (lhs: Self, rhs: Self) -> Bool {
-    lhs.item == rhs.item && lhs.assistantName == rhs.assistantName && lhs.program == rhs.program
+    lhs.item == rhs.item && lhs.assistantName == rhs.assistantName && lhs.mark == rhs.mark
       && lhs.artifacts == rhs.artifacts
   }
 
@@ -216,7 +217,7 @@ private struct TerminalChatRow: View, Equatable {
           AssistantMessage(
             text: message.text, images: message.images ?? [], assistantName: assistantName, showsName: false
           ) {
-            RexProgramMark(program: program, size: 18)
+            TerminalAgentMark(mark: mark, size: 18)
           }
         }
       case .system:
@@ -239,60 +240,128 @@ private struct TerminalChatRow: View, Equatable {
   }
 }
 
-/// Moves the scroll view down by the height a page of earlier messages adds, as UIKit takes the new
+extension View {
+  fileprivate func chatColumn() -> some View {
+    #if os(macOS)
+      readingColumn()
+    #else
+      padding(.horizontal, 16)
+    #endif
+  }
+}
+
+// oxlint-disable-next-line visor/comments -- SwiftUI can't hold the reader's place while content is added above it
+/// Moves the scroll view down by the height a page of earlier messages adds, as the system takes the new
 /// content size, so the reader stays on what they were reading. SwiftUI can't: a scroll request lands
 /// a frame after the page is drawn, is dropped mid-drag and ends a fling, and a size-change anchor
 /// holds only an edge of the content.
-private struct EarlierPageKeeper: UIViewRepresentable {
-  let pages: Int
+#if os(macOS)
+  private struct EarlierPageKeeper: NSViewRepresentable {
+    let pages: Int
 
-  func makeUIView(context: Context) -> Keeper { Keeper(pages: pages) }
+    func makeNSView(context: Context) -> Keeper { Keeper(pages: pages) }
 
-  func updateUIView(_ keeper: Keeper, context: Context) { keeper.landed(pages) }
+    func updateNSView(_ keeper: Keeper, context: Context) { keeper.landed(pages) }
 
-  final class Keeper: UIView {
-    private var pages: Int
-    private var keeping = false
-    private var watch: NSKeyValueObservation?
+    final class Keeper: NSView {
+      private var pages: Int
+      private var keeping = false
+      private var watch: NSKeyValueObservation?
 
-    init(pages: Int) {
-      self.pages = pages
-      super.init(frame: .zero)
-      isUserInteractionEnabled = false
-    }
+      init(pages: Int) {
+        self.pages = pages
+        super.init(frame: .zero)
+      }
 
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { nil }
+      @available(*, unavailable)
+      required init?(coder: NSCoder) { nil }
 
-    func landed(_ count: Int) {
-      guard count != pages else { return }
+      override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
-      pages = count
-      keeping = true
-    }
+      func landed(_ count: Int) {
+        guard count != pages else { return }
 
-    override func didMoveToWindow() {
-      super.didMoveToWindow()
+        pages = count
+        keeping = true
+      }
 
-      let enclosing = sequence(first: self as UIView, next: \.superview).lazy.compactMap { $0 as? UIScrollView }.first
+      override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
 
-      watch = enclosing?.observe(\.contentSize, options: [.old, .new]) { [weak self] scroll, change in
-        guard let old = change.oldValue?.height, let new = change.newValue?.height else { return }
+        watch = enclosingScrollView?.documentView?.observe(\.frame, options: [.old, .new]) { [weak self] _, change in
+          guard let old = change.oldValue?.height, let new = change.newValue?.height else { return }
 
-        MainActor.assumeIsolated { self?.keep(scroll, from: old, to: new) }
+          MainActor.assumeIsolated { self?.keep(from: old, to: new) }
+        }
+      }
+
+      private func keep(from old: CGFloat, to new: CGFloat) {
+        guard keeping, new != old, let scroll = enclosingScrollView else { return }
+
+        keeping = false
+
+        let clip = scroll.contentView
+        let end = old + scroll.contentInsets.bottom - clip.bounds.height
+
+        guard clip.bounds.origin.y < end - 1 else { return }
+
+        clip.scroll(to: NSPoint(x: clip.bounds.origin.x, y: clip.bounds.origin.y + new - old))
+        scroll.reflectScrolledClipView(clip)
       }
     }
+  }
+#else
+  private struct EarlierPageKeeper: UIViewRepresentable {
+    let pages: Int
 
-    private func keep(_ scroll: UIScrollView, from old: CGFloat, to new: CGFloat) {
-      guard keeping, new != old else { return }
+    func makeUIView(context: Context) -> Keeper { Keeper(pages: pages) }
 
-      keeping = false
+    func updateUIView(_ keeper: Keeper, context: Context) { keeper.landed(pages) }
 
-      let end = old + scroll.adjustedContentInset.bottom - scroll.bounds.height
+    final class Keeper: UIView {
+      private var pages: Int
+      private var keeping = false
+      private var watch: NSKeyValueObservation?
 
-      guard scroll.contentOffset.y < end - 1 else { return }
+      init(pages: Int) {
+        self.pages = pages
+        super.init(frame: .zero)
+        isUserInteractionEnabled = false
+      }
 
-      scroll.contentOffset.y += new - old
+      @available(*, unavailable)
+      required init?(coder: NSCoder) { nil }
+
+      func landed(_ count: Int) {
+        guard count != pages else { return }
+
+        pages = count
+        keeping = true
+      }
+
+      override func didMoveToWindow() {
+        super.didMoveToWindow()
+
+        let enclosing = sequence(first: self as UIView, next: \.superview).lazy.compactMap { $0 as? UIScrollView }.first
+
+        watch = enclosing?.observe(\.contentSize, options: [.old, .new]) { [weak self] scroll, change in
+          guard let old = change.oldValue?.height, let new = change.newValue?.height else { return }
+
+          MainActor.assumeIsolated { self?.keep(scroll, from: old, to: new) }
+        }
+      }
+
+      private func keep(_ scroll: UIScrollView, from old: CGFloat, to new: CGFloat) {
+        guard keeping, new != old else { return }
+
+        keeping = false
+
+        let end = old + scroll.adjustedContentInset.bottom - scroll.bounds.height
+
+        guard scroll.contentOffset.y < end - 1 else { return }
+
+        scroll.contentOffset.y += new - old
+      }
     }
   }
-}
+#endif

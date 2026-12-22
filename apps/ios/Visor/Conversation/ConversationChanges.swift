@@ -12,7 +12,10 @@ struct ConversationChanges: View {
   var body: some View {
     Group {
       if let client = model.client, let url = url(client) {
-        EditorPage(url: url, client: client, editor: diff).ignoresSafeArea(edges: .bottom)
+        EditorPage(url: url, client: client, editor: diff)
+          #if !os(macOS)
+            .ignoresSafeArea(edges: .bottom)
+          #endif
       } else {
         ContentUnavailableView("Not connected", systemImage: "network.slash")
       }

@@ -5,28 +5,28 @@ struct MacGitCommitView: View {
   let git: GitModel
   let client: VisorClient
   let commit: GitCommitRef
-  @State private var activeCommit: GitCommitRef
   @State private var model: MacGitCommitModel
   @State private var visibleFiles: Set<String> = []
   @State private var pickingFile = false
   @Environment(ConversationModel.self) private var conversation: ConversationModel?
   @Environment(Keyboard.self) private var keyboard
-  @Environment(\.conversationDrawer) private var conversationDrawer
-  @AppStorage("conversation.drawer") private var drawerOpen = true
+  @Environment(\.gitPageDrawer) private var drawer
   @AppStorage("review.layout") private var layout = DiffLayout.unified
 
   init(git: GitModel, client: VisorClient, commit: GitCommitRef) {
     self.git = git
     self.client = client
     self.commit = commit
-    _activeCommit = State(initialValue: commit)
     _model = State(initialValue: MacGitCommitModel(target: git.target, commitID: commit.id))
   }
 
   var body: some View {
     VStack(spacing: 0) {
-      toolbarBar
-      Rectangle().fill(Palette.borderSubtle).frame(height: 1)
+      ViewThatFits(in: .horizontal) {
+        bar(choosesLayout: true)
+        bar(choosesLayout: false)
+      }
+      .frame(minWidth: 0, maxWidth: .infinity)
 
       diffScroller
         .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -34,14 +34,8 @@ struct MacGitCommitView: View {
         .focusSection()
     }
     .screenBackground()
-    .slidingDetailsDrawer(isPresented: drawerOpen) {
-      if let conversationDrawer {
-        conversationDrawer.content()
-      } else {
-        GitDrawer(git: git, client: client) { activeCommit = $0.ref }
-      }
-    }
-    .pageTitle(activeCommit.short, subtitle: headerSubtitle)
+    .gitPageDrawer(drawer)
+    .pageTitle(commit.short, subtitle: headerSubtitle)
     .diffSidebar(
       files: model.files,
       folder: conversation?.folder,
@@ -57,27 +51,13 @@ struct MacGitCommitView: View {
         stepFile: { model.stepFile($0) },
         stepChange: { model.stepChange($0) })
     )
-    .toolbar {
-      ToolbarItem(placement: .barTrailing) {
-        Menu("Commit options", systemImage: "ellipsis") {
-          Button("Ask Visor about this commit", systemImage: "sparkles") {
-            Task { await git.askVisor(.explain, commit: activeCommit.id, client) }
-          }
-          Button("Copy commit ID", systemImage: "doc.on.doc") { Clipboard.copy(activeCommit.id) }
-          Button("Refresh", systemImage: "arrow.clockwise") {
-            Task { await model.load(client, commitID: activeCommit.id) }
-          }
-        }
-      }
-    }
-    .onChange(of: commit) { activeCommit = commit }
-    .task(id: activeCommit.id) {
-      await model.load(client, commitID: activeCommit.id)
+    .task(id: commit.id) {
+      await model.load(client, commitID: commit.id)
     }
   }
 
   private var headerSubtitle: String {
-    guard !model.files.isEmpty else { return activeCommit.subject }
+    guard !model.files.isEmpty else { return commit.subject }
 
     let added = model.files.map(\.added).reduce(0, +)
     let removed = model.files.map(\.removed).reduce(0, +)
@@ -85,21 +65,16 @@ struct MacGitCommitView: View {
     return "\(model.files.count) \(model.files.count == 1 ? "file" : "files") · +\(added) −\(removed)"
   }
 
-  private var toolbarBar: some View {
-    HStack(spacing: Space.md) {
-      if !model.files.isEmpty {
-        Text("\(model.viewedCount) of \(model.files.count) viewed")
-          .font(.system(size: 13))
-          .foregroundStyle(Palette.muted)
-          .monospacedDigit()
+  private func bar(choosesLayout: Bool) -> some View {
+    GitPageBar(git: git) {
+      if choosesLayout {
+        DeskSegments(
+          label: "Diff layout",
+          selection: $layout,
+          choices: [DiffLayout.unified, .split].map { ($0, $0.label) }
+        )
+        .help("Show changes unified or side by side")
       }
-
-      DeskSegments(
-        label: "Diff layout",
-        selection: $layout,
-        choices: [DiffLayout.unified, .split].map { ($0, $0.label) }
-      )
-      .help("Show changes unified or side by side")
 
       if !model.files.isEmpty {
         Button("Find files") { pickingFile = true }
@@ -113,18 +88,11 @@ struct MacGitCommitView: View {
             }
           }
       }
-
-      Spacer(minLength: Space.sm)
-
-      Toggle(isOn: $drawerOpen) {
-        Label("Details", systemImage: "sidebar.right")
-      }
-      .toggleStyle(BoardChipToggleStyle())
-      .hint(drawerOpen ? "Hide details" : "Show details", action: "app.details")
+    } actions: {
+      Button("Refresh", systemImage: "arrow.clockwise") { Task { await model.load(client, commitID: commit.id) } }
+        .buttonStyle(PageIconButtonStyle())
+        .hint("Refresh")
     }
-    .padding(.horizontal, Space.lg)
-    .frame(height: 46)
-    .background(Palette.panel)
   }
 
   private var diffScroller: some View {
@@ -153,7 +121,7 @@ struct MacGitCommitView: View {
                 .onScrollVisibilityChange(threshold: 0.01) { visible in
                   updateVisible(file.path, visible: visible)
                 }
-                .task { await model.color(file, client: client) }
+                .task(id: ThemeStore.shared.theme.syntax) { await model.color(file, client: client) }
             } footer: {
               Rectangle().fill(Palette.borderSubtle).frame(height: 1)
             }
@@ -229,11 +197,11 @@ struct MacGitCommitView: View {
       model.toggleFold(file)
     } actions: {
       Menu("More", systemImage: "ellipsis") {
-        Button(seen ? "Mark as Not Viewed" : "Mark as Viewed", systemImage: seen ? "eye.slash" : "eye") {
+        Button(seen ? "Mark as not viewed" : "Mark as viewed", systemImage: seen ? "eye.slash" : "eye") {
           model.mark(file, viewed: !seen)
         }
         Divider()
-        Button("Copy Path", systemImage: "doc.on.doc") { Clipboard.copy(file.path) }
+        Button("Copy path", systemImage: "doc.on.doc") { Clipboard.copy(file.path) }
       }
       .menuIndicator(.hidden)
       .fixedSize()
@@ -244,11 +212,11 @@ struct MacGitCommitView: View {
       if open { Rectangle().fill(Palette.borderSubtle).frame(height: 1) }
     }
     .itemActions {
-      Button(seen ? "Mark as Not Viewed" : "Mark as Viewed", systemImage: seen ? "eye.slash" : "eye") {
+      Button(seen ? "Mark as not viewed" : "Mark as viewed", systemImage: seen ? "eye.slash" : "eye") {
         model.mark(file, viewed: !seen)
       }
       Divider()
-      Button("Copy Path", systemImage: "doc.on.doc") { Clipboard.copy(file.path) }
+      Button("Copy path", systemImage: "doc.on.doc") { Clipboard.copy(file.path) }
     }
   }
 
@@ -320,6 +288,21 @@ private struct MacGitCommitHeader: View {
   private var added: Int { commit.files.compactMap(\.added).reduce(0, +) }
   private var removed: Int { commit.files.compactMap(\.removed).reduce(0, +) }
 
+  private func byline(emailed: Bool) -> some View {
+    HStack(spacing: 6) {
+      Text(commit.author.name).fontWeight(.semibold).foregroundStyle(Palette.text)
+      Text("·").foregroundStyle(Palette.dim)
+      Text(formattedDate).foregroundStyle(Palette.muted)
+
+      if emailed {
+        Text("·").foregroundStyle(Palette.dim)
+        Text(commit.author.email).font(.mono(12)).foregroundStyle(Palette.muted)
+      }
+    }
+    .font(.system(size: 13))
+    .lineLimit(1)
+  }
+
   private var formattedDate: String {
     ISO8601.date(commit.date).map {
       $0.formatted(date: .abbreviated, time: .shortened)
@@ -378,16 +361,10 @@ private struct MacGitCommitHeader: View {
 
       if expanded {
         VStack(alignment: .leading, spacing: Space.xs) {
-          HStack(spacing: 6) {
-            Text(commit.author.name)
-              .fontWeight(.semibold)
-              .foregroundStyle(Palette.text)
-            Text("·").foregroundStyle(Palette.dim)
-            Text(formattedDate).foregroundStyle(Palette.muted)
-            Text("·").foregroundStyle(Palette.dim)
-            Text(commit.author.email).font(.mono(12)).foregroundStyle(Palette.muted)
+          ViewThatFits(in: .horizontal) {
+            byline(emailed: true)
+            byline(emailed: false)
           }
-          .font(.system(size: 13))
 
           if !commit.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             Text(commit.body.trimmingCharacters(in: .whitespacesAndNewlines))
@@ -398,7 +375,7 @@ private struct MacGitCommitHeader: View {
           }
 
           if !commit.pills.isEmpty || !commit.parents.isEmpty {
-            HStack(spacing: Space.xs) {
+            WrappingRow(spacing: Space.xs) {
               ForEach(commit.pills, id: \.self) { pill in
                 GitPillView(pill: pill)
               }

@@ -180,21 +180,21 @@ private struct TerminalModelPickerSheet: View {
     ModelSheet {
       thinking
 
-      if groups.isEmpty {
+      if snapshot.modelGroups.isEmpty {
         SwipeCard(inset: 16) {
-          Text("No models reported for \(harnessName).")
+          Text("No models reported for \(snapshot.agentName).")
             .foregroundStyle(Palette.muted)
             .cardRowSurface()
         }
       } else {
-        ForEach(groups, id: \.header) { group in
-          Text(group.header).cardTitle()
+        ForEach(snapshot.modelGroups) { group in
+          Text(group.title).cardTitle()
 
           SwipeCard(inset: ModelRow.inset) {
             ForEach(group.models) { choice in
               ModelRow(
-                provider: group.providerMark, name: Self.modelTitle(choice), detail: Self.modelDetail(choice),
-                selected: isActiveModel(choice)
+                provider: group.providerMark, name: choice.title, detail: choice.detail,
+                selected: snapshot.runs(choice)
               ) {
                 onSelectModel(choice.id)
                 dismiss()
@@ -220,7 +220,7 @@ private struct TerminalModelPickerSheet: View {
 
       if !TerminalChatSnapshot.supportsDirectModelSwitch(harness: snapshot.harness) {
         Text(
-          "\(harnessName) switches models from its \(TerminalChatSnapshot.modelPickerCommand(harness: snapshot.harness)) picker in the terminal."
+          "\(snapshot.agentName) switches models from its \(TerminalChatSnapshot.modelPickerCommand(harness: snapshot.harness)) picker in the terminal."
         )
         .cardFooter()
       }
@@ -252,207 +252,6 @@ private struct TerminalModelPickerSheet: View {
           .buttonStyle(CardRowStyle())
         }
       }
-    }
-  }
-
-  private var harnessName: String {
-    snapshot.name.isEmpty ? (snapshot.harness?.capitalized ?? "Agent") : snapshot.name
-  }
-
-  private struct ModelGroup {
-    let header: String
-    let providerMark: String
-    let models: [VisorKit.TerminalChatModel]
-  }
-
-  private var groups: [ModelGroup] {
-    guard !snapshot.models.isEmpty else { return [] }
-
-    let hasProviderPrefix = snapshot.models.contains { ModelReference(rawValue: $0.id) != nil }
-
-    if !hasProviderPrefix {
-      return [ModelGroup(header: harnessName, providerMark: snapshot.providerMarkId, models: snapshot.models)]
-    }
-
-    var order: [String] = []
-    var byProvider: [String: [VisorKit.TerminalChatModel]] = [:]
-
-    for choice in snapshot.models {
-      let provider = ModelReference(rawValue: choice.id)?.provider ?? snapshot.providerMarkId
-
-      if byProvider[provider] == nil { order.append(provider) }
-
-      byProvider[provider, default: []].append(choice)
-    }
-
-    return order.map { provider in
-      ModelGroup(header: provider.capitalized, providerMark: provider, models: byProvider[provider] ?? [])
-    }
-  }
-
-  private func isActiveModel(_ choice: VisorKit.TerminalChatModel) -> Bool {
-    snapshot.model == choice.id || snapshot.model == choice.label
-  }
-
-  private static func modelTitle(_ choice: VisorKit.TerminalChatModel) -> String {
-    choice.label.isEmpty ? choice.id : choice.label
-  }
-
-  private static func modelDetail(_ choice: VisorKit.TerminalChatModel) -> String? {
-    guard !choice.label.isEmpty, choice.label != choice.id else { return nil }
-
-    return choice.id
-  }
-}
-
-struct TerminalChatEmpty: View {
-  let snapshot: TerminalChatSnapshot
-  let program: String?
-  let onOpenTerminal: () -> Void
-  let onPickSession: () -> Void
-
-  var body: some View {
-    let name = snapshot.name.isEmpty ? (program ?? "agent") : snapshot.name
-
-    VStack(spacing: 12) {
-      RexProgramMark(program: program, size: 28)
-
-      switch snapshot.state {
-      case .waiting:
-        Text(
-          snapshot.candidates.isEmpty
-            ? "New \(name) session. Send a message below to start."
-            : "New \(name) session. Send a message below, or resume an existing session."
-        )
-        .font(.subheadline)
-        .foregroundStyle(Palette.muted)
-        .multilineTextAlignment(.center)
-
-        if !snapshot.candidates.isEmpty {
-          Button("Resume session", action: onPickSession)
-            .glassButton()
-            .foregroundStyle(Palette.text)
-        }
-      case .unsupported:
-        Text("Chat view isn't available for \(name).")
-          .font(.subheadline)
-          .foregroundStyle(Palette.muted)
-        Button("Open Terminal", action: onOpenTerminal)
-          .glassButton(prominent: true)
-          .foregroundStyle(Palette.onAccent)
-      case .ambiguous:
-        Text("Waiting to match this \(name) pane.")
-          .font(.subheadline)
-          .foregroundStyle(Palette.muted)
-          .multilineTextAlignment(.center)
-      case .ready:
-        Text("No messages yet.")
-          .font(.subheadline)
-          .foregroundStyle(Palette.muted)
-      }
-    }
-    .frame(maxWidth: .infinity)
-    .padding(.top, 56)
-  }
-}
-
-struct TerminalChatBlockedBar: View {
-  let tool: LiveTool?
-  let answer: (RexRespondAction) async -> Bool
-  let onOpenTerminal: () -> Void
-  @State private var answered = false
-
-  var body: some View {
-    let shown = presentation
-
-    VStack(alignment: .leading, spacing: 10) {
-      HStack(spacing: 8) {
-        Image(systemName: "hand.raised.fill")
-          .foregroundStyle(Palette.yellow)
-
-        Text(title(shown))
-          .font(.subheadline.weight(.semibold))
-          .foregroundStyle(Palette.text)
-          .frame(maxWidth: .infinity, alignment: .leading)
-
-        Button(action: onOpenTerminal) {
-          Image(systemName: "apple.terminal")
-            .font(.subheadline.weight(.medium))
-            .foregroundStyle(Palette.muted)
-            .frame(width: 30, height: 30)
-        }
-        .glassButton()
-        .buttonBorderShape(.circle)
-        .accessibilityLabel("Open terminal")
-      }
-
-      if let shown {
-        preview(shown)
-      }
-
-      HStack(spacing: 8) {
-        Button("Deny") { send(.deny) }
-          .font(.subheadline.weight(.medium))
-          .glassButton()
-          .disabled(answered)
-
-        Spacer(minLength: 0)
-
-        Button("Allow") { send(.allow) }
-          .font(.subheadline.weight(.semibold))
-          .glassButton(prominent: true)
-          .foregroundStyle(Palette.onAccent)
-          .disabled(answered)
-      }
-    }
-    .padding(.horizontal, 14)
-    .padding(.vertical, 12)
-    .controlGlass(in: .rect(cornerRadius: 22), interactive: false)
-    .padding(.horizontal, 12)
-  }
-
-  private func send(_ action: RexRespondAction) {
-    guard !answered else { return }
-
-    answered = true
-
-    Task { answered = await answer(action) }
-  }
-
-  private var presentation: ToolPresentation? {
-    tool.map(ToolPresentation.init(live:))
-  }
-
-  private func title(_ shown: ToolPresentation?) -> String {
-    if let shown { return "\(shown.label) needs approval" }
-
-    return "Waiting for approval"
-  }
-
-  @ViewBuilder
-  private func preview(_ shown: ToolPresentation) -> some View {
-    if let command = shown.command, !command.isEmpty {
-      ScrollView {
-        HStack(alignment: .firstTextBaseline, spacing: 0) {
-          Text("$ ").font(.mono(13, weight: .semibold)).foregroundStyle(Palette.dim)
-          ShikiCodeText(text: command, language: "bash", fontSize: 13)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(10)
-      }
-      .frame(maxHeight: 96)
-      .background(Palette.panelDark, in: .rect(cornerRadius: 12))
-    } else if !shown.diff.isEmpty {
-      DiffLines(lines: Array(shown.diff.prefix(4)), path: shown.path)
-    } else if !shown.subject.isEmpty {
-      Text(shown.subject)
-        .font(.mono(13))
-        .foregroundStyle(shown.path == nil ? Palette.text : Palette.cyan)
-        .lineLimit(3)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .background(Palette.panelDark, in: .rect(cornerRadius: 12))
     }
   }
 }

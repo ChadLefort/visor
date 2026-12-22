@@ -6,7 +6,7 @@ import type { PhoneHost } from '~/web/phone-host/phone-host';
 
 import { phoneCommentMethods, phoneComments } from './phone-comments';
 import { PhoneInputs } from './phone-protocol';
-import type { DiffMethod, GitFileMethod, PhoneMethods } from './phone-protocol';
+import type { DiffMethod, GitFileMethod, HostMethod, PhoneMethods } from './phone-protocol';
 import { phoneTabs } from './phone-tabs';
 
 export const phoneEditor = (
@@ -29,7 +29,7 @@ export const phoneEditor = (
     },
   };
 
-  const served: Omit<PhoneMethods, 'run' | DiffMethod | GitFileMethod> = {
+  const served: Omit<PhoneMethods, HostMethod | DiffMethod | GitFileMethod> = {
     ...phoneCommentMethods(client, ({ line }) => reveal(line)),
     ...methods,
     openFolder: (input: unknown) => {

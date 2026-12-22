@@ -61,7 +61,7 @@ struct GitHistoryList: View {
                 commit(row)
                   .padding(.horizontal, Space.xs)
                   .background(background(row))
-                  .rowHighlight()
+                  .rowHighlight(chosen: git.opening == .commit(row), radius: Space.sm)
                   .overlay(alignment: .top) {
                     if row != git.history.first {
                       Color.clear.cardHairline()

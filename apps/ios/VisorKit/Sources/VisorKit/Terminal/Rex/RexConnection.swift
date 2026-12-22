@@ -409,14 +409,6 @@ public struct RexConnection: TerminalTransport {
     try await client.get("/api/rex/blocks/\(VisorClient.escape(session))/\(VisorClient.escape(block))/screen")
   }
 
-  public static func composer(
-    _ client: VisorClient, session: String, block: String
-  ) async throws
-    -> PaneComposer
-  {
-    try await client.get("/api/rex/blocks/\(VisorClient.escape(session))/\(VisorClient.escape(block))/composer")
-  }
-
   public static func respond(
     _ client: VisorClient, session: String, block: String, promptId: String, action: RexRespondAction
   ) async throws -> RexRespondResult {

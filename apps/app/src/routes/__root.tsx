@@ -33,6 +33,7 @@ import {
   MacHostContext,
   PhoneHostContext,
   PhoneHostSearchSchema,
+  useHostTheme,
   usePhoneHost,
 } from '~/web/phone-host/phone-host';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
@@ -99,9 +100,9 @@ const RootPage = () => {
   const search = Route.useSearch();
   const phone = usePhoneHost(search.phone === true);
   // oxlint-disable-next-line visor/comments -- moving around Code drops URL search params
-  // Moving around the Code view drops the address's theme and host flags too, so the first ones stay.
+  // Moving around the Code view drops the address's host flags too, so the first ones stay.
   const [mac] = useState(search.mac === true);
-  const [theme] = useState(search.theme);
+  const theme = useHostTheme(search.theme);
 
   return (
     <html lang="en" data-phone-host={phone ? '' : undefined} data-mac-host={mac ? '' : undefined}>

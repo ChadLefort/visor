@@ -65,7 +65,17 @@ final class RexWindowPaneModel {
 
   var subtitle: String { "Rex · \(machineName)" }
 
-  var showsLiveTerminal: Bool { !closedInRex && failure == nil && !panes.isEmpty }
+  var showsLiveTerminal: Bool {
+    let shown = (focusedBlock ?? window?.shown).flatMap { panes[$0] }
+
+    return !closedInRex && failure == nil && !panes.isEmpty && shown?.showsChat != true
+  }
+
+  var loneTerminal: TerminalPaneModel? {
+    guard let window, window.panes.count == 1 else { return nil }
+
+    return window.panes.first.flatMap { panes[$0.id] }
+  }
 
   var status: RexStatus {
     guard let window, let list = followedList else { return .idle }

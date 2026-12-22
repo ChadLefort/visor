@@ -8,6 +8,8 @@ struct GitCommitBox: View {
   @FocusState private var focused: Bool
   @State private var pickingModel = false
 
+  private static let tool: CGFloat = 32
+
   private var model: ModelReference? { git.commitSettings.gitCommitModel }
 
   var body: some View {
@@ -34,7 +36,7 @@ struct GitCommitBox: View {
         Spacer(minLength: 0)
 
         Button("Ask Visor", systemImage: "bubble.left") { Task { await git.askVisor(.commit, client) } }
-          .buttonStyle(ToolbarButtonStyle(iconOnly: true))
+          .buttonStyle(ToolbarButtonStyle(iconOnly: true, diameter: Self.tool))
           .disabled(git.status.value.map { $0.staged.isEmpty && $0.unstaged.isEmpty } ?? true)
           .hint("Ask Visor to commit")
 
@@ -71,7 +73,7 @@ struct GitCommitBox: View {
         Image(systemName: "sparkles")
       }
     }
-    .buttonStyle(ToolbarButtonStyle(iconOnly: true))
+    .buttonStyle(ToolbarButtonStyle(iconOnly: true, diameter: Self.tool))
     .disabled(git.working || (!git.generatingCommitMessage && (git.status.value?.staged.isEmpty ?? true)))
     .hint(git.generatingCommitMessage ? "Cancel commit message generation" : "Generate commit message")
   }

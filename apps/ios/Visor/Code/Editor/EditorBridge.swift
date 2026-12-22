@@ -29,6 +29,7 @@ final class EditorBridge {
     var logs: [String] = []
   #endif
   @ObservationIgnored private weak var web: WKWebView?
+  @ObservationIgnored private var following: Task<Void, Never>?
 
   init(directory: String, menu: [EditorCommand]) {
     self.directory = directory
@@ -38,6 +39,7 @@ final class EditorBridge {
   func load(_ url: URL, in web: WKWebView, client: VisorClient) {
     self.web = web
     ready = false
+    followTheme()
 
     let request = URLRequest(url: url.appending(queryItems: [.init(name: "theme", value: ThemeStore.shared.theme.id)]))
 
@@ -50,12 +52,28 @@ final class EditorBridge {
     web.configuration.websiteDataStore.httpCookieStore.setCookie(cookie) { web.load(request) }
   }
 
+  private func followTheme() {
+    following?.cancel()
+    following = Task { [weak self] in
+      for await theme in Observations({ ThemeStore.shared.theme.id }) {
+        guard let self, !Task.isCancelled else { return }
+
+        if ready { await wear(theme) }
+      }
+    }
+  }
+
+  private func wear(_ theme: String) async {
+    _ = try? await call(.theme, theme)
+  }
+
   func receive(_ message: EditorMessage) {
     CodeLog.bridgeIn(message)
 
     switch message {
     case .ready:
       ready = true
+      Task { await wear(ThemeStore.shared.theme.id) }
     case .selection(let selected): self.selected = selected
     case .dialog(let open): dialog = open
     case .comments(let report): received(report)
@@ -176,6 +194,10 @@ final class EditorBridge {
     Task { _ = try? await call(.side, side) }
   }
 
+  func showLayout(_ layout: String) {
+    Task { _ = try? await call(.layout, layout) }
+  }
+
   func sendReview() async throws {
     try await call(.sendReview)
   }
@@ -214,6 +236,7 @@ extension EditorCommand {
   var title: String {
     switch self {
     case .comment: "Comment"
+    case .commentFile: "Comment on this file"
     case .explain: "Explain"
     case .fix: "Fix"
     case .definition: "Definition"
@@ -229,6 +252,7 @@ extension EditorCommand {
   var symbol: String {
     switch self {
     case .comment: "text.bubble"
+    case .commentFile: "plus.bubble"
     case .explain: "questionmark.bubble"
     case .fix: "wrench.adjustable"
     case .definition: "arrow.up.forward.square"

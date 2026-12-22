@@ -20,6 +20,8 @@ final class TerminalPaneModel {
     didSet { if watched { finished = false } }
   }
   private(set) var renewed = false
+  let chat = TerminalChatModel()
+  private var chattingWith: String?
   private var shell: Shell
   private var finished = false
   private var failure: String?
@@ -85,6 +87,38 @@ final class TerminalPaneModel {
     if case .shown(.rex) = shell { true } else { false }
   }
 
+  private var rexPane: RexSessions.Pane? {
+    guard case .rex(_, let block, let member) = source else { return nil }
+
+    return app?.terminals.list(for: member).sessions?.locate(block)?.pane
+  }
+
+  var harness: TerminalHarness? {
+    guard session != nil, let app else { return nil }
+
+    return switch source {
+    case .shell(let id, nil): app.terminals.harnesses[id]
+    case .rex: rexPane.flatMap(TerminalHarness.init)
+    default: nil
+    }
+  }
+
+  var showsChat: Bool { chattingWith != nil && harness?.id == chattingWith }
+
+  var chatTarget: (session: TerminalSession, client: VisorClient, source: TerminalChatSource)? {
+    guard let session, let client else { return nil }
+
+    return switch source {
+    case .shell(let id, _): (session, client, .shell(id))
+    case .rex(let name, let block, _): (session, client, .rex(session: name, block: block))
+    default: nil
+    }
+  }
+
+  func toggleChat() { chattingWith = showsChat ? nil : harness?.id }
+
+  func showTerminal() { chattingWith = nil }
+
   var stored: PaneContent? {
     guard case .own(let id, let place) = shell else { return nil }
 
@@ -97,7 +131,7 @@ final class TerminalPaneModel {
     if let front = session?.foreground, front.busy { return front.program }
 
     return switch shell {
-    case .shown(.rex): "Rex pane"
+    case .shown(.rex): rexPane?.label ?? "Rex pane"
     case .own(_, .vm(let folder)): vmLabel ?? folder.split(separator: "/").last.map(String.init) ?? "VM"
     #if DEBUG
       case .shown(.sample): "Sample"
@@ -194,6 +228,7 @@ final class TerminalPaneModel {
   func detach() {
     run += 1
     opening = nil
+    chat.stop()
     session?.stop()
     session = nil
   }

@@ -33,7 +33,7 @@ struct PullDiffPane: View {
                 .onScrollVisibilityChange(threshold: 0.01) { visible in
                   updateVisible(file.path, visible: visible)
                 }
-                .task { await model.color(file, app) }
+                .task(id: ThemeStore.shared.theme.syntax) { await model.color(file, app) }
             } footer: {
               Rectangle().fill(Palette.borderSubtle).frame(height: 1)
             }

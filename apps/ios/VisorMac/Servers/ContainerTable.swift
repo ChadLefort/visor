@@ -6,7 +6,6 @@ struct ContainerTable: View {
   let retry: () async -> Void
   let inspect: (ContainerItem) -> Void
   let openHost: (String) -> Void
-  @Environment(\.desktopLayout) private var desktopLayout
   @State private var narrowing = ContainerNarrowing()
 
   var body: some View {
@@ -16,32 +15,23 @@ struct ContainerTable: View {
     VStack(alignment: .leading, spacing: Space.md) {
       if let error = fleet.error { StaleReadings(error: error, retry: retry).padding(Space.md).boardCard() }
 
-      ServerPanel(title: "Containers", note: note(items)) {
+      ServerPanel(title: nil) {
         ContainerControls(narrowing: $narrowing, items: items, hosts: fleet.hosts)
         ContainersTable(items: shown, showsHost: true, inspect: inspect, openHost: openHost)
           .frame(maxHeight: ContainersTable.height(rows: shown.count))
       }
     }
-    .frame(maxWidth: desktopLayout.pageWide, maxHeight: .infinity, alignment: .top)
-    .padding(.horizontal, Space.pageMargin)
-    .padding(.top, Space.pageTop)
+    .frame(maxWidth: ServersLook.widest, maxHeight: .infinity, alignment: .top)
+    .padding(.horizontal, ServersLook.side)
+    .padding(.top, Space.md)
     .padding(.bottom, Space.pageBottom)
     .frame(maxWidth: .infinity)
-  }
-
-  private func note(_ items: [ContainerItem]) -> String {
-    let updates = items.count(where: \.updatable)
-    let count = "\(items.count) containers"
-
-    return updates == 0 ? count : "\(count) · \(updates) \(updates == 1 ? "update" : "updates")"
   }
 }
 
 struct ContainersGhost: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Space.md) {
-      Text("5 systems from Beszel · updated a minute ago").font(.system(size: 12)).ghost(0)
-
       VStack(spacing: 0) {
         ForEach(0..<8, id: \.self) { index in
           HStack(spacing: Space.md) {
@@ -64,8 +54,8 @@ struct ContainersGhost: View {
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    .padding(.horizontal, Space.pageMargin)
-    .padding(.top, Space.pageTop)
+    .padding(.horizontal, ServersLook.side)
+    .padding(.top, Space.md)
   }
 }
 
@@ -184,7 +174,9 @@ struct ContainersTable: View {
   private static let cell: CGFloat = 36
   private static let row: CGFloat = 44
   private static let head: CGFloat = 32
-  private static let portsRoom: CGFloat = 1000
+  private static let portsRoom: CGFloat = 1120
+  private static let detailRoom: CGFloat = 820
+  private static let hostRoom: CGFloat = 600
   private static let rebuildStep: CGFloat = 80
 
   let items: [ContainerItem]
@@ -216,29 +208,31 @@ struct ContainersTable: View {
         }
         .frame(minHeight: Self.cell)
       }
-      .width(min: 80, ideal: 86)
+      .width(min: 110, ideal: roomy ? 170 : 120)
 
-      if showsHost {
+      if showsHost, width == 0 || width >= Self.hostRoom {
         TableColumn("Host") { item in
           Text(item.systemName).foregroundStyle(Palette.muted)
         }
         .width(76)
       }
 
-      TableColumn("Status") { item in
-        Text(item.status ?? "").foregroundStyle(item.health == .unhealthy ? Palette.red : Palette.muted)
-          .help(item.status ?? "")
-      }
-      .width(roomy ? 150 : 128)
+      if width == 0 || width >= Self.detailRoom {
+        TableColumn("Status") { item in
+          Text(item.status ?? "").foregroundStyle(item.health == .unhealthy ? Palette.red : Palette.muted)
+            .help(item.status ?? "")
+        }
+        .width(roomy ? 150 : 128)
 
-      TableColumn("Image") { item in
-        Text(item.image.map(ServerText.shortImage) ?? "")
-          .font(.mono(12.5))
-          .foregroundStyle(Palette.dim)
-          .truncationMode(.middle)
-          .help(item.image ?? "")
+        TableColumn("Image") { item in
+          Text(item.image.map(ServerText.shortImage) ?? "")
+            .font(.mono(12.5))
+            .foregroundStyle(Palette.dim)
+            .truncationMode(.middle)
+            .help(item.image ?? "")
+        }
+        .width(min: 80, ideal: 96)
       }
-      .width(min: 80, ideal: 96)
 
       if roomy {
         TableColumn("Ports") { item in
@@ -249,7 +243,7 @@ struct ContainersTable: View {
 
       TableColumn("CPU") { item in
         HStack(spacing: Space.xs) {
-          SegmentedBar(fraction: item.cpu / busiest, tint: ServerState.seriesFirst).frame(maxWidth: 77)
+          SegmentedBar(fraction: item.cpu / busiest, tint: Palette.teal).frame(maxWidth: 77)
             .accessibilityHidden(true)
           number(ServerText.containerCPU(item.cpu)).fixedSize()
         }
@@ -284,8 +278,8 @@ struct ContainersTable: View {
         Button("Inspect", systemImage: "info.circle") { inspect(item) }
         if showsHost { Button("Open \(item.systemName)", systemImage: "server.rack") { openHost(item.systemId) } }
         Divider()
-        Button("Copy Name", systemImage: "doc.on.doc") { Clipboard.copy(item.name) }
-        if let image = item.image { Button("Copy Image", systemImage: "doc.on.doc") { Clipboard.copy(image) } }
+        Button("Copy name", systemImage: "doc.on.doc") { Clipboard.copy(item.name) }
+        if let image = item.image { Button("Copy image", systemImage: "doc.on.doc") { Clipboard.copy(image) } }
       }
     } primaryAction: { ids in
       if let item = items.first(where: { ids.contains($0.id) }) { inspect(item) }

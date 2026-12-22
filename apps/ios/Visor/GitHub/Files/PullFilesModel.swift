@@ -167,7 +167,9 @@ final class PullFilesModel {
   }
 
   func color(_ file: PatchFile, _ app: AppModel) async {
-    guard colors[file.path] == nil, !file.hunks.isEmpty else { return }
+    let shown = colors[file.path]?.theme
+
+    guard shown == nil || shown != ThemeStore.shared.theme.syntax, !file.hunks.isEmpty else { return }
 
     let text = file.hunks.flatMap { $0.lines.filter { $0.kind != .note }.map(\.text) }.joined(separator: "\n")
 

@@ -134,7 +134,7 @@ struct PullFilesView: View {
             .offset(x: across)
             .onAppear { onScreen.insert(file.path) }
             .onDisappear { onScreen.remove(file.path) }
-            .task { await model.color(file, app) }
+            .task(id: ThemeStore.shared.theme.syntax) { await model.color(file, app) }
           }
         }
       }

@@ -13,7 +13,7 @@ struct DiffLines: View {
     let targetClient = mediaClient.client(or: app.client)
     let request = CodeHighlight.Request(text: source, path: path)
     let taskKey =
-      "\(targetClient?.server.origin.absoluteString ?? ""):\(path ?? ""):\(ThemeStore.shared.theme.id):\(source.hashValue)"
+      "\(targetClient?.server.origin.absoluteString ?? ""):\(path ?? ""):\(ThemeStore.shared.theme.syntax ?? ""):\(source.hashValue)"
     let colored =
       (loaded?.key == taskKey ? loaded?.lines : nil)
       ?? (path != nil && !source.isEmpty

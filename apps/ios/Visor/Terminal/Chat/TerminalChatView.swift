@@ -10,20 +10,18 @@ struct TerminalChatView: View {
   let onOpenTerminal: () -> Void
 
   @State private var draft = TerminalDraftState()
-  @State private var answeringQuestion: String?
   @State private var dictation = Dictation()
   @State private var pickingSession = false
   @State private var menus = TerminalPaneMenus()
   @FocusState private var composerFocused: Bool
 
-  private var draftKey: String {
-    TerminalDraftKey.rex(
-      server: workspace.client.server.origin.absoluteString, session: workspace.session, block: workspace.block)
-  }
+  private var source: TerminalChatSource { .rex(session: workspace.session, block: workspace.block) }
+
+  private var draftKey: String { source.draftKey(on: workspace.client) }
 
   var body: some View {
     TerminalChatTranscript(
-      model: model, program: pane.program, assistantName: model.snapshot.map(agentName) ?? "Agent", onAsk: askAboutTool,
+      model: model, assistantName: model.snapshot?.agentName ?? "Agent", onAsk: askAboutTool,
       onSendNow: { await host.session.sendNow() },
       onOpenTerminal: onOpenTerminal, onPickSession: { pickingSession = true }, onTap: { composerFocused = false }
     )
@@ -36,7 +34,7 @@ struct TerminalChatView: View {
     .animation(.snappy, value: model.snapshot?.question?.id)
     .terminalDrafts(key: draftKey, draft: draft)
     .terminalAttachmentPickers(draft: draft, draftKey: draftKey)
-    .task(id: draftKey) { model.start(client: workspace.client, session: workspace.session, block: workspace.block) }
+    .task(id: draftKey) { model.start(client: workspace.client, source: source) }
     .onDisappear { dictation.cancel() }
     .onChange(of: workspace.switching) { _, switching in
       guard switching else { return }
@@ -50,8 +48,8 @@ struct TerminalChatView: View {
         TerminalSessionPickerSheet(
           snapshot: snapshot,
           selectedSessionId: model.selectedSessionId,
-          onSelectSession: selectSession,
-          onOpenResumePicker: openResumePicker)
+          onSelectSession: actions.selectSession,
+          onOpenResumePicker: actions.openResumePicker)
       }
     }
   }
@@ -62,30 +60,22 @@ struct TerminalChatView: View {
 
     return VStack(spacing: 10) {
       if let question = model.snapshot?.question {
-        QuestionPrompt(
-          items: question.questions.map { item in
-            .init(
-              question: item.question, header: item.header, multiSelect: item.multiSelect == true,
-              options: item.options.map { .init(label: $0.label, description: $0.description) })
-          },
-          sending: answeringQuestion == question.id
-        ) { answers in
-          answerQuestion(
-            question,
-            answers: answers.map { TerminalChatQuestionAnswer(selectedIndices: $0.selected, customText: $0.custom) })
+        TerminalChatQuestionPrompt(question: question, sending: model.answeringQuestion == question.id) {
+          model.answer(question, $0, in: host.session)
         }
-        .id(question.id)
         .transition(.move(edge: .bottom).combined(with: .opacity))
       } else if model.snapshot?.agentId == nil {
         // A subagent's transcript is only read; the session's draft waits for it.
         if let snapshot = model.snapshot, snapshot.status == .blocked {
-          TerminalChatBlockedBar(tool: snapshot.tools.last, answer: answerBlocked, onOpenTerminal: onOpenTerminal)
-            .id(snapshot.promptId)
-            .transition(.move(edge: .bottom).combined(with: .opacity))
+          TerminalChatBlockedBar(
+            tool: snapshot.tools.last, answer: actions.answerBlocked, onOpenTerminal: onOpenTerminal
+          )
+          .id(snapshot.promptId)
+          .transition(.move(edge: .bottom).combined(with: .opacity))
         }
 
         ComposerCard(
-          text: $draft.text, focused: $composerFocused, placeholder: placeholder, mode: .message,
+          text: $draft.text, focused: $composerFocused, placeholder: "Message \(agentName)", mode: .message,
           dictation: dictation, canSend: draft.canSend, working: working, attach: { draft.attaching = true },
           tray: draft.tray(), chips: composerChips, send: send, stop: { model.interrupt(session: host.session) }
         )
@@ -103,141 +93,26 @@ struct TerminalChatView: View {
       TerminalChatStatusChips(
         snapshot: snapshot,
         selectedSessionId: model.selectedSessionId,
-        onSelectModel: switchModel,
-        onOpenModelPicker: openModelPicker,
-        onThinking: setThinking,
-        onSelectSession: selectSession,
-        onOpenResumePicker: openResumePicker,
-        onCompact: compactSession)
+        onSelectModel: actions.switchModel,
+        onOpenModelPicker: actions.openModelPicker,
+        onThinking: actions.setThinking,
+        onSelectSession: actions.selectSession,
+        onOpenResumePicker: actions.openResumePicker,
+        onCompact: actions.compact)
     }
   }
 
-  private var placeholder: String {
-    let name = model.snapshot.map(agentName) ?? pane.program ?? "agent"
-
-    return "Message \(name)"
+  private var actions: TerminalChatActions {
+    TerminalChatActions(app: app, model: model, session: host.session, openTerminal: onOpenTerminal)
   }
 
-  private func agentName(_ snapshot: TerminalChatSnapshot) -> String {
-    snapshot.name.isEmpty ? (pane.program ?? "Agent") : snapshot.name
-  }
+  private var agentName: String { model.snapshot?.agentName ?? pane.program ?? "agent" }
+
+  private var commands: [SlashCommand] { actions.commands(skills: menus.skills) }
 
   private func askAboutTool(_ prompt: String) {
     draft.text = draft.text.isEmpty ? prompt : "\(draft.text)\n\n\(prompt)"
     composerFocused = true
-  }
-
-  private func switchModel(_ modelId: String) {
-    guard let command = TerminalChatSnapshot.modelSwitchCommand(modelId, harness: model.snapshot?.harness) else {
-      openModelPicker()
-
-      return
-    }
-
-    Task {
-      if await typeCommand(command) {
-        model.noteModelSwitch(modelId)
-      }
-    }
-  }
-
-  private func setThinking(_ argument: String) {
-    SlashCommands.terminalThinking(
-      harness: model.snapshot?.harness, argument, app: app, type: typeInBackground, show: onOpenTerminal)
-  }
-
-  private func typeInBackground(_ command: String) {
-    Task {
-      _ = await typeCommand(command)
-    }
-  }
-
-  private func openModelPicker() {
-    let command = TerminalChatSnapshot.modelPickerCommand(harness: model.snapshot?.harness)
-
-    Task {
-      _ = await typeCommand(command)
-    }
-
-    onOpenTerminal()
-  }
-
-  private func selectSession(_ sessionId: String) {
-    let snapshot = model.snapshot
-
-    guard snapshot?.sessionId != sessionId else { return }
-
-    // A working agent would take the picker's keys as input.
-    guard snapshot?.status != .working else {
-      app.failure = "\(snapshot.map(agentName) ?? "The agent") is working. Switch sessions once it's done."
-
-      return
-    }
-
-    guard let command = TerminalChatSnapshot.resumeSessionCommand(harness: snapshot?.harness, sessionId: sessionId)
-    else { return openResumePicker() }
-
-    model.selectSession(sessionId)
-
-    Task {
-      if await !typeCommand(command) { model.selectSession(snapshot?.sessionId) }
-    }
-  }
-
-  private func openResumePicker() {
-    let command = TerminalChatSnapshot.resumePickerCommand(harness: model.snapshot?.harness)
-
-    Task {
-      _ = await typeCommand(command)
-    }
-
-    onOpenTerminal()
-  }
-
-  private func compactSession(_ focus: String) {
-    let trimmed = focus.trimmingCharacters(in: .whitespacesAndNewlines)
-    let base = TerminalChatSnapshot.compactCommand
-    let command = trimmed.isEmpty ? base : "\(base) \(trimmed)"
-
-    Task {
-      _ = await typeCommand(command)
-    }
-  }
-
-  private func typeCommand(_ command: String) async -> Bool {
-    await host.session.send(steps: [.paste(command), .key(.enter)])
-  }
-
-  private func answerQuestion(_ question: TerminalChatQuestion, answers: [TerminalChatQuestionAnswer]) {
-    let steps = question.encodeAnswers(answers)
-
-    guard !steps.isEmpty, answeringQuestion != question.id else { return }
-
-    answeringQuestion = question.id
-
-    // Held after sending until the agent moves on, so a second tap can't answer twice.
-    Task {
-      let sent = await host.session.send(steps: steps)
-
-      if !sent, answeringQuestion == question.id { answeringQuestion = nil }
-    }
-  }
-
-  private func answerBlocked(_ action: RexRespondAction) async -> Bool {
-    do {
-      if try await model.respond(action) { return true }
-
-      app.failure = "The terminal is asking something else now. Check it there."
-    } catch {
-      app.failure = "Couldn't answer the terminal: \(error.localizedDescription)"
-    }
-
-    return false
-  }
-
-  private var commands: [SlashCommand] {
-    SlashCommands.terminal(
-      harness: model.snapshot?.harness, skills: menus.skills, app: app, type: typeInBackground, show: onOpenTerminal)
   }
 
   private func send() {

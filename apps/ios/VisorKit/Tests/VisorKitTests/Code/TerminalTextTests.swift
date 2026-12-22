@@ -54,3 +54,14 @@ private struct TerminalEscapeCases: Decodable {
   #expect(tokens[2].bold && tokens[2].background == "#a3be8c")
   #expect(tokens[4].color == "#d8dee980")
 }
+
+@Test func asksForCodeInTheThemeTheAppWears() throws {
+  var request = CodeHighlight.Request(text: "a", path: "a.ts")
+  let sent = { try JSONDecoder().decode([String: String].self, from: JSONEncoder().encode(request)) }
+
+  #expect(try sent() == ["text": "a", "path": "a.ts"])
+
+  request.theme = "github-light"
+
+  #expect(try sent()["theme"] == "github-light")
+}

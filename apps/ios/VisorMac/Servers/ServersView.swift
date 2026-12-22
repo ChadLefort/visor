@@ -28,80 +28,123 @@ private struct ServersBoard: View {
   @Environment(AppModel.self) private var app
   @Environment(\.openURL) private var openURL
   @State private var feed = ServersFeed()
-  @State private var mode = Mode.systems
+  @AppStorage("serversMode") private var mode = Mode.systems
   @State private var chosen: String?
   @State private var inspected: ContainerItem?
   @State private var detailRange = ServerRanges.all.first ?? "1h"
-  @State private var detailShown = false
-  @State private var width: CGFloat = 0
+  @State private var covered = false
 
   init(opening: String?) {
     _chosen = State(initialValue: opening)
   }
 
   var body: some View {
-    Group {
-      switch mode {
-      case .systems: systems
-      case .containers: containers
-      case .vms: VmsSection()
+    VStack(spacing: 0) {
+      if mode != .systems || !covered {
+        header
+          .frame(maxWidth: ServersLook.widest)
+          .padding(.horizontal, ServersLook.side)
+          .padding(.top, Space.pageTop)
       }
+
+      Group {
+        switch mode {
+        case .systems: systems
+        case .containers: containers
+        case .vms: VmsSection()
+        }
+      }
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .onGeometryChange(for: CGFloat.self) {
-      $0.size.width
-    } action: {
-      width = $0
-    }
+    .onAppear { if chosen != nil { mode = .systems } }
     .containerInspector($inspected)
-    .pageTitle("Servers", subtitle: subtitle)
-    .pageTools {
-      PageGap(flexible: true)
-
-      PageTool {
-        DeskSegments(label: "View", selection: $mode, choices: Mode.allCases.map { ($0, $0.title) })
-      }
-
-      if mode == .systems && !detailShown {
-        PageTool {
-          let choices = ServerRanges.overview.map { ($0, ServerRanges.label($0)) }
-
-          Group {
-            if width >= Self.segmentsRoom {
-              DeskSegments(label: "Chart range", selection: $feed.range, choices: choices)
-            } else {
-              BoardPicker(title: "Chart range", selection: $feed.range, choices: choices)
-            }
-          }
-          .help("The span the cards' charts cover")
-        }
-      }
-
-      if let url = feed.beszel(app).flatMap(URL.init(string:)) {
-        PageTool {
-          Button {
-            openURL(url)
-          } label: {
-            Label {
-              HStack(spacing: Space.xxs) {
-                Text("Open Beszel")
-                Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .semibold))
-              }
-            } icon: {
-              Image("Brand-Beszel").resizable().scaledToFit().frame(width: 15, height: 15)
-            }
-          }
-          .buttonStyle(ToolbarButtonStyle())
-          .help("Open Beszel in the browser")
-        }
-      }
-    }
+    .pageTitle("Servers")
     .task(id: feed.range) { await feed.followSystems(app) }
     .onChange(of: feed.range) { detailRange = feed.range }
     .task(id: mode) { if mode == .containers { await feed.followFleet(app) } }
   }
 
-  private static let segmentsRoom: CGFloat = 1500
+  private var header: some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Space.md) {
+        heading
+        Spacer(minLength: Space.md)
+        controls(compact: false)
+      }
+
+      VStack(alignment: .leading, spacing: Space.sm) {
+        heading
+        controls(compact: false)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+
+      VStack(alignment: .leading, spacing: Space.sm) {
+        heading
+        controls(compact: true)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+
+      VStack(alignment: .leading, spacing: Space.sm) {
+        heading
+        controls(compact: true, listsViews: true)
+      }
+      .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+    }
+  }
+
+  private var heading: some View {
+    VStack(alignment: .leading, spacing: Space.xxs) {
+      Text("Servers").font(.system(size: 22, weight: .bold)).foregroundStyle(Palette.text)
+        .accessibilityAddTraits(.isHeader)
+
+      Text(subtitle ?? " ").font(.system(size: 14)).foregroundStyle(Palette.muted)
+    }
+    .lineLimit(1)
+  }
+
+  private func controls(compact: Bool, listsViews: Bool = false) -> some View {
+    let views = Mode.allCases.map { ($0, $0.title) }
+
+    return HStack(spacing: Space.sm) {
+      if listsViews {
+        BoardPicker(title: "View", selection: $mode, choices: views)
+      } else {
+        DeskSegments(label: "View", selection: $mode, choices: views)
+      }
+
+      if mode == .systems {
+        let choices = ServerRanges.overview.map { ($0, ServerRanges.label($0)) }
+
+        Group {
+          if compact {
+            BoardPicker(title: "Chart range", selection: $feed.range, choices: choices)
+          } else {
+            DeskSegments(label: "Chart range", selection: $feed.range, choices: choices)
+          }
+        }
+        .help("The span the cards' charts cover")
+      }
+
+      if mode != .vms, let url = feed.beszel(app).flatMap(URL.init(string:)) {
+        Button {
+          openURL(url)
+        } label: {
+          Label {
+            HStack(spacing: Space.xxs) {
+              Text("Open Beszel")
+              Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .semibold))
+            }
+          } icon: {
+            Image("Brand-Beszel").resizable().scaledToFit().frame(width: 15, height: 15)
+          }
+        }
+        .buttonStyle(ToolbarButtonStyle(iconOnly: compact))
+        .help("Open Beszel in the browser")
+      }
+    }
+    .environment(\.toolbarItemSpaced, true)
+    .fixedSize()
+  }
 
   private var subtitle: String? {
     switch mode {
@@ -120,7 +163,7 @@ private struct ServersBoard: View {
           let width = space.size.width
           let shown = overview.systems.first { $0.id == chosen }
           let picked = Binding(get: { shown?.id }, set: { chosen = $0 })
-          let beside = width >= SystemsGrid.least + Space.lg * 2 + ServerPane.least
+          let beside = width >= SystemsGrid.least + ServersLook.side * 2 + ServerPane.least
 
           HStack(spacing: 0) {
             if shown == nil || beside {
@@ -131,12 +174,14 @@ private struct ServersBoard: View {
             }
 
             if let shown {
-              ServerPane(id: shown.id, name: shown.name, range: followedRange(), inspect: { inspected = $0 }) {
+              ServerPane(
+                id: shown.id, name: shown.name, range: followedRange(), covers: !beside, inspect: { inspected = $0 }
+              ) {
                 picked.wrappedValue = nil
               }
               .id(shown.id)
               .focusSection()
-              .padding(.leading, beside ? 0 : PageColumn.side(in: width))
+              .padding(.leading, beside ? 0 : ServersLook.side)
               .frame(width: beside ? Self.detailWidth(in: width) : width, alignment: .leading)
               .clipped()
               .transition(DeskMotion.slide(from: .trailing))
@@ -144,7 +189,7 @@ private struct ServersBoard: View {
           }
           .animation(DeskMotion.panel(), value: shown?.id)
           .onExitCommand { picked.wrappedValue = nil }
-          .onChange(of: shown?.id, initial: true) { _, id in detailShown = id != nil }
+          .onChange(of: shown != nil && !beside, initial: true) { covered = $1 }
         }
       }
     } else if feed.systems(app).problem != nil {
@@ -159,8 +204,8 @@ private struct ServersBoard: View {
               .boardCard()
           }
         }
-        .frame(maxWidth: SystemsGrid.widest)
-        .padding(Space.lg)
+        .frame(maxWidth: ServersLook.widest)
+        .padding(ServersLook.side)
         .frame(maxWidth: .infinity)
       }
       .scrollEdgeFades()
@@ -177,7 +222,7 @@ private struct ServersBoard: View {
   }
 
   private static func detailWidth(in width: CGFloat) -> CGFloat {
-    min(max(ServerPane.least, width * 0.58), width - SystemsGrid.least - Space.lg * 2)
+    min(max(ServerPane.least, width * 0.58), width - SystemsGrid.least - ServersLook.side * 2)
   }
 
   @ViewBuilder private var containers: some View {
@@ -201,10 +246,14 @@ private struct ServersBoard: View {
   }
 }
 
+enum ServersLook {
+  static let widest: CGFloat = 1520
+  static let side = Space.lg
+}
+
 private struct SystemsGrid: View {
   static let least: CGFloat = 320
   static let gap = Space.md
-  static let widest: CGFloat = 1520
   static let radius = CardLook.radius
   static let columns = [GridItem(.adaptive(minimum: least), spacing: gap, alignment: .top)]
 
@@ -257,8 +306,8 @@ private struct SystemsGrid: View {
             width = $0
           }
         }
-        .frame(maxWidth: Self.widest)
-        .padding(.horizontal, Space.lg)
+        .frame(maxWidth: ServersLook.widest)
+        .padding(.horizontal, ServersLook.side)
         .padding(.top, Space.pageTop)
         .padding(.bottom, Space.pageBottom)
         .frame(maxWidth: .infinity)
@@ -300,7 +349,7 @@ private struct SystemsGrid: View {
     }
     .accessibilityAddTraits(picked ? .isSelected : [])
     .itemActions {
-      Button(picked ? "Close Details" : "Show Details", systemImage: "sidebar.right") {
+      Button(picked ? "Close details" : "Show details", systemImage: "sidebar.right") {
         chosen = picked ? nil : system.id
       }
 
@@ -309,7 +358,7 @@ private struct SystemsGrid: View {
       }
 
       Divider()
-      Button("Copy Name", systemImage: "doc.on.doc") { Clipboard.copy(system.name) }
+      Button("Copy name", systemImage: "doc.on.doc") { Clipboard.copy(system.name) }
     }
     .id(system.id)
   }

@@ -491,12 +491,14 @@ private struct WindowKeys: ViewModifier {
 private struct KeysReach: Equatable {
   let shown: String?
   let conversation: ConversationKeys.Reach?
+  let git: GitTarget?
   let pageBack: Bool?
   let pageForward: Bool?
 
   init(_ commands: KeyCommands, shown: String?) {
     self.shown = shown
     conversation = commands.conversationKeys?.reach
+    git = commands.gitKeys?.target
     pageBack = commands.pageHistory?.canGoBack
     pageForward = commands.pageHistory?.canGoForward
   }

@@ -56,6 +56,8 @@ struct PaneHeader: View {
 
       if let status = terminalStatus { RexStatusMark(status: status) }
 
+      if let terminal = model.loneTerminal { TerminalChatSwitch(terminal: terminal) }
+
       if let conversation = model.linkedConversation {
         LinkedConversationChip(conversation: conversation, pane: model.id)
       }
@@ -109,12 +111,13 @@ struct PaneHeader: View {
     let buttons = shown ? Self.buttonsWidth + 8 : 8
     let back = app.poppable(model) ? 28.0 : 0
     let mark: Double = terminalStatus != nil ? 18 : 0
+    let chat: Double = model.loneTerminal?.harness != nil ? PaneHeaderButton.side + 8 : 0
     let chip: Double = model.linkedConversation != nil ? 116 : 0
     let crumbWidth: Double =
       face.crumb.map { ($0 as NSString).size(withAttributes: [.font: Self.titleFont]).width + 20 } ?? 0
 
     return HeaderRoom(
-      taken: buttons + back + mark + chip + crumbWidth + 36,
+      taken: buttons + back + mark + chat + chip + crumbWidth + 36,
       title: (face.title as NSString).size(withAttributes: [.font: Self.titleFont]).width,
       subtitle: (subtitle as NSString).size(withAttributes: [.font: Self.subtitleFont]).width)
   }
@@ -286,17 +289,17 @@ struct PaneMenu: View {
     let alone = store.shown.panes.count == 1
     let others = store.workspaces.filter { $0.id != store.shownID }
 
-    Button("Split Right") { store.split(.right, from: pane) }.disabled(!store.canSplit(.right, from: pane))
+    Button("Split right") { store.split(.right, from: pane) }.disabled(!store.canSplit(.right, from: pane))
 
-    Button("Split Down") { store.split(.down, from: pane) }.disabled(!store.canSplit(.down, from: pane))
+    Button("Split down") { store.split(.down, from: pane) }.disabled(!store.canSplit(.down, from: pane))
 
     Button(store.shown.maximized == pane ? "Restore" : "Maximize") { store.toggleMaximized(pane) }.disabled(alone)
 
-    Button("Move to Own Window") { PaneWindows.shared.float(pane) }.disabled(!PaneWindows.shared.room)
+    Button("Move to own window") { PaneWindows.shared.float(pane) }.disabled(!PaneWindows.shared.room)
 
-    Button("Change Content…") { store.changeContent(pane) }.disabled(!store.canChangeContent(pane))
+    Button("Change content…") { store.changeContent(pane) }.disabled(!store.canChangeContent(pane))
 
-    Menu("Move Pane") {
+    Menu("Move pane") {
       Button("Left") { store.move(pane, .left) }.disabled(!store.canMove(pane, .left))
       Button("Right") { store.move(pane, .right) }.disabled(!store.canMove(pane, .right))
       Button("Up") { store.move(pane, .up) }.disabled(!store.canMove(pane, .up))
@@ -304,7 +307,7 @@ struct PaneMenu: View {
     }
     .disabled(alone)
 
-    Menu("Move to Tab") {
+    Menu("Move to tab") {
       ForEach(others) { tab in
         Button(store.tabLabel(tab)) { store.move(pane, toWorkspace: tab.id) }
       }
@@ -313,9 +316,9 @@ struct PaneMenu: View {
 
     Divider()
 
-    Button("Close Pane") { store.close(pane) }
+    Button("Close pane") { store.close(pane) }
 
-    Button("Close Other Panes") { store.closeOthers(pane) }.disabled(alone)
+    Button("Close other panes") { store.closeOthers(pane) }.disabled(alone)
   }
 }
 

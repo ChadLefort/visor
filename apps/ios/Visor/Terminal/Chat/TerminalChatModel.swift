@@ -50,12 +50,13 @@ final class TerminalChatModel {
   private(set) var earlierPages = 0
   private(set) var selectedSessionId: String?
   private(set) var selectedAgentId: String?
+  private(set) var answeringQuestion: String?
   private var history = TerminalChatHistory()
 
   @ObservationIgnored private var stream: LiveStream?
   @ObservationIgnored private var replacing: LiveStream?
   @ObservationIgnored private var connection = 0
-  @ObservationIgnored private var target: (client: VisorClient, session: String, block: String)?
+  @ObservationIgnored private var target: (client: VisorClient, source: TerminalChatSource)?
 
   var snapshot: TerminalChatSnapshot? {
     guard let serverSnapshot else { return nil }
@@ -66,8 +67,8 @@ final class TerminalChatModel {
   var connecting: Bool { serverSnapshot == nil && error == nil && status == .connecting }
   var canLoadEarlier: Bool { history.canLoadEarlier }
 
-  func start(client: VisorClient, session: String, block: String) {
-    let changed = target?.session != session || target?.block != block || target?.client.server != client.server
+  func start(client: VisorClient, source: TerminalChatSource) {
+    let changed = target?.source != source || target?.client.server != client.server
 
     if changed {
       serverSnapshot = nil
@@ -79,11 +80,12 @@ final class TerminalChatModel {
       loadingEarlier = false
       selectedSessionId = nil
       selectedAgentId = nil
+      answeringQuestion = nil
     } else if stream != nil {
       return
     }
 
-    target = (client, session, block)
+    target = (client, source)
     connect()
   }
 
@@ -160,11 +162,27 @@ final class TerminalChatModel {
   }
 
   func respond(_ action: RexRespondAction) async throws -> Bool {
-    guard let target, let promptId = serverSnapshot?.promptId else { return false }
+    guard let target, case .rex(let session, let block) = target.source, let promptId = serverSnapshot?.promptId
+    else { return false }
 
     return try await RexConnection.respond(
-      target.client, session: target.session, block: target.block, promptId: promptId, action: action
+      target.client, session: session, block: block, promptId: promptId, action: action
     ).ok
+  }
+
+  func answer(_ question: TerminalChatQuestion, _ answers: [TerminalChatQuestionAnswer], in session: TerminalSession) {
+    let steps = question.encodeAnswers(answers)
+
+    guard !steps.isEmpty, answeringQuestion != question.id else { return }
+
+    answeringQuestion = question.id
+
+    // Held after sending until the agent moves on, so a second tap can't answer twice.
+    Task {
+      let sent = await session.send(steps: steps)
+
+      if !sent, answeringQuestion == question.id { answeringQuestion = nil }
+    }
   }
 
   private func connect(keepStatus: Bool = false) {
@@ -193,9 +211,8 @@ final class TerminalChatModel {
 
     let current = connection
     let timeline = StreamTimeline(history: history, items: items)
-    let next = RexConnection.chatStream(
-      target.client, session: target.session, block: target.block, sessionId: selectedSessionId,
-      agentId: selectedAgentId, limit: history.limit)
+    let next = target.source.chatStream(
+      target.client, sessionId: selectedSessionId, agentId: selectedAgentId, limit: history.limit)
 
     next.start(
       status: { [weak self] status in
@@ -218,7 +235,7 @@ final class TerminalChatModel {
         }
       },
       handle: { [weak self] event in
-        guard let snapshot = RexConnection.chatSnapshot(from: event) else { return }
+        guard let snapshot = TerminalChatSnapshot(event) else { return }
 
         let prepared = timeline.prepare(snapshot)
 

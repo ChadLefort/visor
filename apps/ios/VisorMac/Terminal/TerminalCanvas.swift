@@ -27,6 +27,12 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
     didSet { if wantsKeys, !oldValue { focus() } }
   }
 
+  var covered = false {
+    didSet {
+      if covered, !oldValue, window?.firstResponder === self { window?.makeFirstResponder(nil) }
+    }
+  }
+
   private var fonts = TerminalFonts(size: CGFloat(TerminalSettings.defaultFontSize))
   private var grid = (columns: 0, rows: 0)
   private var offsetX: CGFloat = 0
@@ -56,7 +62,7 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
 
   override var isOpaque: Bool { false }
 
-  override var acceptsFirstResponder: Bool { true }
+  override var acceptsFirstResponder: Bool { !covered }
 
   override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
@@ -243,11 +249,11 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
 
     menu.addItem(withTitle: "Copy", action: #selector(copy(_:)), keyEquivalent: "")
     menu.addItem(withTitle: "Paste", action: #selector(paste(_:)), keyEquivalent: "")
-    menu.addItem(withTitle: "Select All", action: #selector(selectAll(_:)), keyEquivalent: "")
+    menu.addItem(withTitle: "Select all", action: #selector(selectAll(_:)), keyEquivalent: "")
     menu.addItem(.separator())
-    menu.addItem(withTitle: "Bigger Text", action: #selector(biggerText(_:)), keyEquivalent: "")
-    menu.addItem(withTitle: "Smaller Text", action: #selector(smallerText(_:)), keyEquivalent: "")
-    menu.addItem(withTitle: "Usual Text Size", action: #selector(usualText(_:)), keyEquivalent: "")
+    menu.addItem(withTitle: "Bigger text", action: #selector(biggerText(_:)), keyEquivalent: "")
+    menu.addItem(withTitle: "Smaller text", action: #selector(smallerText(_:)), keyEquivalent: "")
+    menu.addItem(withTitle: "Usual text size", action: #selector(usualText(_:)), keyEquivalent: "")
 
     for item in menu.items { item.target = self }
 

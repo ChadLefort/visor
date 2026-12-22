@@ -436,7 +436,7 @@ extension Composer {
           app.path.append(.directory(CodeDirectory(path: checkout, name: name)))
         }
       }
-      let showDiff = KeyMonitor.shared.commands?.conversationKeys?.toggleChanges
+      let showDiff = KeyMonitor.shared.commands?.gitKeys?.toggle
       let canFork = model.instance == nil && model.ticket?.repository != nil
       let showFork: (() -> Void)? = canFork ? { showsFork = true } : nil
       let showKeys: () -> Void = { Keyboard.shared.guideOpen = true }

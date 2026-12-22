@@ -119,6 +119,9 @@ public final class VisorClient: Sendable {
     let trust = TrustDelegate(authority: server.authority, host: server.origin.host())
 
     streaming.urlCache = nil
+    // oxlint-disable-next-line visor/comments -- URLSession's default is six connections a host over HTTP/1.1
+    // A live stream holds its connection for good, so a seventh would wait forever.
+    streaming.httpMaximumConnectionsPerHost = 256
 
     // Long enough for a picture or a voice answer over a slow mobile network.
     configuration.timeoutIntervalForResource = 120

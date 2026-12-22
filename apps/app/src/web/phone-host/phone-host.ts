@@ -5,9 +5,10 @@ import { runCommand } from '@visor/ui/commands/registry';
 import { param, searchSchema } from '@visor/ui/search-params';
 import { createContext, use, useEffect, useState, useSyncExternalStore } from 'react';
 import * as z from 'zod/mini';
+import { createStore, useStore } from 'zustand';
 
 import { PhoneInputs, PhoneMessageSchema } from '~/web/code/phone-protocol';
-import type { PhoneMessage, PhoneMethods } from '~/web/code/phone-protocol';
+import type { HostMethod, PhoneMessage, PhoneMethods } from '~/web/code/phone-protocol';
 
 import { watchDialogs } from './dialog-watch';
 
@@ -31,6 +32,14 @@ export const PhoneHostSearchSchema = searchSchema({
   theme: param(z.string()),
 });
 
+const hostTheme = createStore<{ theme?: string }>()(() => ({}));
+
+export const useHostTheme = (asked?: string) => {
+  const [first] = useState(asked);
+
+  return useStore(hostTheme, ({ theme }) => theme) ?? first;
+};
+
 /** The app adds its handler before the page loads, so anything told reaches it. */
 export const createPhoneHost = (win: PhoneWindow) => {
   const bridge = () => win.webkit?.messageHandlers?.visorEditor;
@@ -53,7 +62,7 @@ export const createPhoneHost = (win: PhoneWindow) => {
     tell(PhoneMessageSchema.parse(JSON.parse(json)));
   };
 
-  const serve = (methods: Partial<Omit<PhoneMethods, 'run'>>) => {
+  const serve = (methods: Partial<Omit<PhoneMethods, HostMethod>>) => {
     const found = bridge();
 
     if (!found) return false;
@@ -61,6 +70,7 @@ export const createPhoneHost = (win: PhoneWindow) => {
     win.visorPhone = {
       ...methods,
       run: (command) => runCommand(PhoneInputs.run.parse(command)),
+      theme: (id) => hostTheme.setState({ theme: PhoneInputs.theme.parse(id) }),
     };
 
     stop();

@@ -1,4 +1,5 @@
 import SwiftUI
+import VisorKit
 
 extension EnvironmentValues {
   @Entry var paneModel: PaneModel?
@@ -31,6 +32,10 @@ protocol PaneValue {
 
 extension ConversationKeys: PaneValue {
   var stamp: Reach { reach }
+}
+
+extension GitKeys: PaneValue {
+  var stamp: GitTarget { target }
 }
 
 extension PageHistory: PaneValue {

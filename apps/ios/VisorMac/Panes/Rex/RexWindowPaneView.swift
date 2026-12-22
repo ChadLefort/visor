@@ -19,7 +19,7 @@ struct RexWindowPaneView: View {
         } description: {
           Text(failure)
         } actions: {
-          Button("Try Again") { model.retry() }.buttonStyle(BoardButtonStyle(prominent: true))
+          Button("Try again") { model.retry() }.buttonStyle(BoardButtonStyle(prominent: true))
         }
       } else if model.closedInRex {
         ContentUnavailableView {
@@ -27,9 +27,9 @@ struct RexWindowPaneView: View {
         } description: {
           Text("The window is no longer running in Rex.")
         } actions: {
-          Button("Pick Something Else") { pane.showPicker() }.buttonStyle(BoardButtonStyle(prominent: true))
+          Button("Pick something else") { pane.showPicker() }.buttonStyle(BoardButtonStyle(prominent: true))
 
-          Button("Close Pane") { paneStore.close(pane.id) }.buttonStyle(BoardButtonStyle())
+          Button("Close pane") { paneStore.close(pane.id) }.buttonStyle(BoardButtonStyle())
         }
       } else if let window = model.window {
         VStack(spacing: 0) {
@@ -105,7 +105,9 @@ private struct RexNestedPaneBox: View {
   var body: some View {
     let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
     let lit = focused && outerActive
-    let background = terminal.session.map { Color(nsColor: $0.palette.background.platformColor) } ?? Palette.bg
+    let background =
+      terminal.showsChat
+      ? Palette.bg : terminal.session.map { Color(nsColor: $0.palette.background.platformColor) } ?? Palette.bg
 
     VStack(spacing: 0) {
       HStack(spacing: 6) {
@@ -116,6 +118,7 @@ private struct RexNestedPaneBox: View {
 
         Spacer(minLength: 4)
 
+        TerminalChatSwitch(terminal: terminal, side: 20, toggled: onFocus)
         RexStatusMark(status: status)
       }
       .padding(.horizontal, 10)

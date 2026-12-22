@@ -7,8 +7,11 @@ struct VmDesktopPane: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      toolbar
-      Divider().overlay(Palette.borderSubtle)
+      if model.isConnected {
+        toolbar
+        Divider().overlay(Palette.borderSubtle)
+      }
+
       stage
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -22,35 +25,19 @@ struct VmDesktopPane: View {
 
   private var toolbar: some View {
     HStack(spacing: Space.sm) {
-      HStack(spacing: Space.xs) {
-        Circle()
-          .fill(statusColor)
-          .frame(width: 8, height: 8)
-        Text(model.title)
-          .font(.system(size: 13, weight: .semibold))
-          .foregroundStyle(Palette.text)
-        if let subtitle = model.subtitle {
-          Text(subtitle)
-            .font(.mono(12))
-            .foregroundStyle(Palette.dim)
-        }
+      Spacer(minLength: 0)
+
+      Button("Send clipboard", systemImage: "doc.on.clipboard") {
+        model.sendClipboardNow()
       }
+      .buttonStyle(ToolbarButtonStyle(iconOnly: true))
+      .hint("Send Mac clipboard to VM")
 
-      Spacer(minLength: Space.xs)
-
-      if model.isConnected {
-        Button("Send clipboard", systemImage: "doc.on.clipboard") {
-          model.sendClipboardNow()
-        }
-        .buttonStyle(ToolbarButtonStyle(iconOnly: true))
-        .hint("Send Mac clipboard to VM")
-
-        Button("Refresh screen", systemImage: "arrow.clockwise") {
-          model.requestFullUpdate()
-        }
-        .buttonStyle(ToolbarButtonStyle(iconOnly: true))
-        .hint("Refresh desktop frame")
+      Button("Refresh screen", systemImage: "arrow.clockwise") {
+        model.requestFullUpdate()
       }
+      .buttonStyle(ToolbarButtonStyle(iconOnly: true))
+      .hint("Refresh desktop frame")
 
       Button("Reconnect", systemImage: "bolt.horizontal") {
         model.connect(using: app)
@@ -60,14 +47,6 @@ struct VmDesktopPane: View {
     }
     .padding(.horizontal, Space.lg)
     .frame(height: 46)
-  }
-
-  private var statusColor: Color {
-    switch model.phase {
-    case .connected: Palette.green
-    case .idle, .startingVm, .connectingVnc: Palette.yellow
-    case .noDesktop, .remoteBackend, .failed: Palette.red
-    }
   }
 
   @ViewBuilder
@@ -82,7 +61,7 @@ struct VmDesktopPane: View {
     case .connectingVnc:
       statusMessage(
         title: "Connecting to \(model.title)…",
-        detail: "Completing VNC handshake on local relay.",
+        detail: "Opening its desktop.",
         working: true
       )
     case .connected:

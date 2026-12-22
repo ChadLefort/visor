@@ -7,6 +7,22 @@ extension View {
   }
 }
 
+extension View {
+  func gitBranchPrompts(
+    _ git: GitModel, client: VisorClient?, naming: Binding<Bool>, deleting: Binding<Bool>
+  )
+    -> some View
+  {
+    choiceSheet(isPresented: naming) {
+      InputSheet("New branch", placeholder: "Name", action: "Create") { name in
+        Task { await git.ask(.createBranch(name, at: "HEAD"), client) }
+      }
+      .verbatimInput()
+    }
+    .choiceSheet(isPresented: deleting) { GitBranchPicker(git: git, client: client) }
+  }
+}
+
 private struct GitPrompts: ViewModifier {
   @Bindable var git: GitModel
   let client: VisorClient?
@@ -54,15 +70,9 @@ private struct GitPrompts: ViewModifier {
       #if !os(macOS)
         .sheet(isPresented: showing(\.composingCommit)) { GitCommitSheet(git: git, client: client) }
       #endif
-      .choiceSheet(isPresented: showing(\.namingBranch), anchor: .point(.top), arrowEdge: .top) {
-        InputSheet("New branch", placeholder: "Name", action: "Create") { name in
-          Task { await git.ask(.createBranch(name, at: "HEAD"), client) }
-        }
-        .verbatimInput()
-      }
-      .choiceSheet(isPresented: showing(\.deletingBranch), anchor: .point(.top), arrowEdge: .top) {
-        GitBranchPicker(git: git, client: client)
-      }
+      #if !os(macOS)
+        .gitBranchPrompts(git, client: client, naming: showing(\.namingBranch), deleting: showing(\.deletingBranch))
+      #endif
       .overlay(alignment: .bottom) {
         if let undo = shown(git.undo) {
           GitUndoToast(undo: undo) { Task { await git.undo(client) } }

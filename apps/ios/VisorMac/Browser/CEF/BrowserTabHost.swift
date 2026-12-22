@@ -1,4 +1,5 @@
 import AppKit
+import Observation
 import SwiftUI
 
 // oxlint-disable-next-line visor/comments -- SwiftUI can keep several hosts of one tab alive, and AppKit lets a view have one superview
@@ -35,6 +36,8 @@ final class BrowserPageHosts {
   }
 
   fileprivate func settle() {
+    defer { for held in hosts { held.host?.place.follow() } }
+
     guard let host = hosts.last(where: { $0.host?.showing == true })?.host, page.superview !== host else { return }
 
     page.removeFromSuperview()
@@ -52,17 +55,41 @@ final class BrowserPageHosts {
   }
 }
 
+@Observable
+private final class BrowserTabPlace {
+  private(set) var elsewhere = false
+  @ObservationIgnored fileprivate weak var host: BrowserTabHost?
+
+  func bringHere() {
+    if let host { host.hosts.shown(host) }
+  }
+
+  // oxlint-disable-next-line visor/comments -- SwiftUI drops a state change made while AppKit lays its views out
+  fileprivate func follow() {
+    DispatchQueue.main.async { [weak self] in
+      guard let self else { return }
+
+      let next = host.map { $0.showing && $0.hosts.page.superview !== $0 } ?? false
+
+      if elsewhere != next { elsewhere = next }
+    }
+  }
+}
+
 final class BrowserTabHost: NSView {
   fileprivate let hosts: BrowserPageHosts
+  fileprivate let place: BrowserTabPlace
   fileprivate private(set) var showing = false
   private weak var held: NSView?
   private var watch: NSKeyValueObservation?
 
   var keys: BrowserPageKeys? { hosts.keys }
 
-  fileprivate init(hosts: BrowserPageHosts) {
+  fileprivate init(hosts: BrowserPageHosts, place: BrowserTabPlace) {
     self.hosts = hosts
+    self.place = place
     super.init(frame: .zero)
+    place.host = self
 
     // oxlint-disable-next-line visor/comments -- SwiftUI's clip shape does not reach into an AppKit view
     // SwiftUI's clip shape stops at an AppKit view, so the page's own layers are rounded here.
@@ -131,10 +158,31 @@ final class BrowserTabHost: NSView {
   }
 }
 
-struct BrowserTabView: NSViewRepresentable {
+struct BrowserTabView: View {
   let hosts: BrowserPageHosts
+  @State private var place = BrowserTabPlace()
 
-  func makeNSView(context: Context) -> BrowserTabHost { BrowserTabHost(hosts: hosts) }
+  var body: some View {
+    BrowserTabHostView(hosts: hosts, place: place)
+      .overlay {
+        if place.elsewhere {
+          ContentUnavailableView {
+            Label("This tab is showing in another pane", systemImage: "rectangle.split.2x1")
+          } actions: {
+            Button("Show it here") { place.bringHere() }.buttonStyle(BoardButtonStyle())
+          }
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+          .background(Palette.bg)
+        }
+      }
+  }
+}
+
+private struct BrowserTabHostView: NSViewRepresentable {
+  let hosts: BrowserPageHosts
+  let place: BrowserTabPlace
+
+  func makeNSView(context: Context) -> BrowserTabHost { BrowserTabHost(hosts: hosts, place: place) }
 
   func updateNSView(_ host: BrowserTabHost, context: Context) {}
 

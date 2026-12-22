@@ -1,14 +1,6 @@
 import SwiftUI
 import VisorKit
 
-struct ConversationDrawer {
-  let content: () -> AnyView
-}
-
-extension EnvironmentValues {
-  @Entry var conversationDrawer: ConversationDrawer?
-}
-
 struct GitDrawer: View {
   @Environment(AppModel.self) private var app
   @AppStorage(ConversationTab.storageKey) private var stored = ConversationTab.changes.rawValue

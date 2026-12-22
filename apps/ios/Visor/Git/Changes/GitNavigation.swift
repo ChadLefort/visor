@@ -41,7 +41,7 @@ private struct GitDestinations: ViewModifier {
   #if os(macOS)
     // oxlint-disable-next-line visor/comments -- a pushed page takes the navigation stack's environment, not its opener's
     /// A pushed page takes the navigation stack's environment, so the opener's drawer is handed over here.
-    @Environment(\.conversationDrawer) private var drawer
+    @Environment(\.gitPageDrawer) private var drawer
   #endif
 
   func body(content: Content) -> some View {
@@ -49,13 +49,14 @@ private struct GitDestinations: ViewModifier {
       if let client {
         Group {
           switch opening {
-          case .file(let path, let staged): GitFileScreen(git: git, client: client, path: path, staged: staged)
+          case .file(let path, let staged):
+            GitFileScreen(git: git, client: client, path: path, staged: staged).id(opening)
           case .commit(let row): GitCommitScreen(git: git, client: client, commit: row.ref)
           }
         }
         .gitPrompts(git, client: client)
         #if os(macOS)
-          .environment(\.conversationDrawer, drawer)
+          .environment(\.gitPageDrawer, drawer)
           .hostsDrawers()
           .pageBack { git.opening = nil }
         #endif

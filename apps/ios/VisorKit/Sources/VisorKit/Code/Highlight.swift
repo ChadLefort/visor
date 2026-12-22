@@ -26,6 +26,7 @@ public struct CodeHighlight: Decodable, Sendable, Hashable {
     public let text: String
     public let path: String?
     public let language: String?
+    public var theme: String?
 
     public init(text: String, path: String? = nil, language: String? = nil) {
       self.text = text

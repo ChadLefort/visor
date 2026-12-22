@@ -45,7 +45,7 @@ struct BrowserPaneView: View {
         }
       }
     }
-    .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
+    .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     .clipped()
     .background {
       if session.tabs.count > 1 { Color.clear.vimTabs(step: step) }
@@ -183,7 +183,7 @@ private struct BrowserTabStrip: View {
       .scrollIndicators(.hidden)
       .scrollEdgeFades(.horizontal)
 
-      Button("New Tab", systemImage: "plus") { DeskMotion.panel { session.add(reach, url: nil) } }
+      Button("New tab", systemImage: "plus") { DeskMotion.panel { session.add(reach, url: nil) } }
         .labelStyle(.iconOnly)
         .buttonStyle(BarButtonStyle())
         .controlGlass(in: .circle)
@@ -242,11 +242,11 @@ private struct BrowserTabButton: View {
     .opacity(chosen ? 1 : 0.9)
     .onHover { hovering = $0 }
     .itemActions {
-      Button("Close Tab", systemImage: "xmark", action: close)
+      Button("Close tab", systemImage: "xmark", action: close)
 
       if let address = tab.address {
         if let page = tab.page { FavoriteAction(page: page) }
-        Button("Copy Address", systemImage: "link") { Clipboard.copy(address.absoluteString) }
+        Button("Copy address", systemImage: "link") { Clipboard.copy(address.absoluteString) }
       }
     }
   }
@@ -346,7 +346,7 @@ private struct BrowserBar: View {
     }
     .asksToAdd(adding)
     .confirmationDialog("Sign out of this browser?", isPresented: $signingOut) {
-      Button("Sign Out", role: .destructive) {
+      Button("Sign out", role: .destructive) {
         CEFRuntime.shared.clearStorage()
         tab.reload()
       }
@@ -432,20 +432,20 @@ private struct BrowserBar: View {
   private var inspecting: Bool { paneStore.toolsPane(of: session) != nil }
 
   private func pick(_ picker: BrowserPicker) -> some View {
-    Button(picker.mode == .element ? "Stop Picking" : "Pick an Element", systemImage: "cursorarrow.rays") {
+    Button(picker.mode == .element ? "Stop picking" : "Pick an element", systemImage: "cursorarrow.rays") {
       picker.toggleElements(in: tab)
     }
     .disabled(tab.address == nil || picker.mode == .view)
   }
 
   private func capture(_ picker: BrowserPicker) -> some View {
-    Button("Capture the Page", systemImage: "camera") { picker.capturePage(in: tab) }
+    Button("Capture the page", systemImage: "camera") { picker.capturePage(in: tab) }
       .disabled(tab.address == nil || picker.mode != nil)
   }
 
   private var developerTools: some View {
     Button(
-      inspecting ? "Hide Developer Tools" : "Show Developer Tools", systemImage: "wrench.and.screwdriver"
+      inspecting ? "Hide developer tools" : "Show developer tools", systemImage: "wrench.and.screwdriver"
     ) {
       paneStore.toggleTools(of: session)
     }
@@ -477,13 +477,13 @@ private struct BrowserBar: View {
 
       if let address = tab.address {
         if let page = tab.page { FavoriteAction(page: page) }
-        Button("Open in Your Browser", systemImage: "safari") { NSWorkspace.shared.open(address) }
-        Button("Copy Address", systemImage: "link") { Clipboard.copy(address.absoluteString) }
+        Button("Open in your browser", systemImage: "safari") { NSWorkspace.shared.open(address) }
+        Button("Copy address", systemImage: "link") { Clipboard.copy(address.absoluteString) }
 
         Divider()
       }
 
-      Button("Sign Out of This Browser…", systemImage: "rectangle.portrait.and.arrow.right") { signingOut = true }
+      Button("Sign out of this browser…", systemImage: "rectangle.portrait.and.arrow.right") { signingOut = true }
     }
     .menuStyle(.button)
     .menuIndicator(.hidden)

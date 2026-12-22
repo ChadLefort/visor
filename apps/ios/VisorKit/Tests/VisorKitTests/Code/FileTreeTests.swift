@@ -105,6 +105,15 @@ private func tree(_ paths: [String], changed: [String: String] = [:], directorie
   #expect(rows.allSatisfy { $0.holdsChanges })
 }
 
+@Test func listsEveryFileFlatByItsPath() {
+  let files = tree(["src/lib/x.ts", "README.md", "src/a.ts"], changed: ["src/a.ts": "modified"]).files
+
+  #expect(files.map(\.path) == ["README.md", "src/a.ts", "src/lib/x.ts"])
+  #expect(files.map(\.name) == ["README.md", "a.ts", "x.ts"])
+  #expect(files.allSatisfy { $0.depth == 0 && $0.kind == .file })
+  #expect(files.map(\.status) == [nil, "modified", nil])
+}
+
 @Test func readsTheEmptyDirectoriesTheServerLists() throws {
   let read = try JSONDecoder().decode(
     CodeTree.self,
