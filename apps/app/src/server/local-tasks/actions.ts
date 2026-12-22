@@ -109,7 +109,7 @@ export const peerLimits = (start: { peer?: true }) =>
 const startLocalTask = async (
   options: LocalTaskActionOptions,
   id: string,
-  { revision, workspaceRuntime = 'host' }: StartLocalTaskInput,
+  { revision, workspaceRuntime }: StartLocalTaskInput,
   owner: OwnerPrincipal | undefined,
   context: Context,
   start: TaskStart = {},

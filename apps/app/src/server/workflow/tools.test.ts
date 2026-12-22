@@ -18,6 +18,7 @@ import {
   seedProjects,
 } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
+import type { ItemRuntime } from '~/server/vms/project-runtime';
 import type { Workspaces } from '~/server/workspaces/managed';
 import type { ManagedCli } from '~/server/workspaces/managed-cli';
 
@@ -25,6 +26,8 @@ import { ItemDoc, requireItem } from './documents';
 import { createWorkspaceTools } from './tools';
 
 const cleanup: (() => Promise<void>)[] = [];
+
+const onHost = async (): Promise<ItemRuntime> => ({ workspaceRuntime: 'host' });
 
 afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();
@@ -101,6 +104,7 @@ test('a sandboxed chat cannot prepare a workspace, which runs on the host', asyn
     async () => loadConfig({}),
     async () => [],
     async () => () => DEFAULT_WORKFLOW,
+    onHost,
   );
 
   await expect(
@@ -138,6 +142,7 @@ const prepareIn = (services: string[]) => {
     async () => loadConfig({}),
     async () => [],
     async () => () => DEFAULT_WORKFLOW,
+    onHost,
   );
 
   return {
@@ -195,6 +200,7 @@ test("prepare_workspace waits for a stage that can change files in the item's ow
       async () => loadConfig({}),
       async () => [],
       async () => workflowOf,
+      onHost,
     );
 
     return tool.execute({ branch: 'fix', services: [] }, api, BACKGROUND_CONTEXT);
@@ -230,6 +236,7 @@ test('prepare_workspace names runnable services when refused in a read-only stag
     async () => loadConfig({}),
     async () => [],
     async () => () => DEFAULT_WORKFLOW,
+    onHost,
   );
 
   await expect(
@@ -295,13 +302,21 @@ test('a ticket whose key links several projects starts in the first, and its age
 
   cleanup.push(() => app.close());
 
+  await app.projects.editProject({
+    path: site,
+    name: 'site',
+    color: 'default',
+    icon: 'auto',
+    vm: root,
+  });
+
   const started = await app.jira.createTicket({
     key: 'PROJ-1',
     summary: 'Fix the API',
     description: '',
   });
 
-  expect(started.repository).toBe(site);
+  expect(started).toMatchObject({ repository: site, workspaceRuntime: 'vm', vm: root });
 
   const conversation = await app.harness.conversation(
     await app.conversations.conversationId('PROJ-1'),
@@ -314,7 +329,11 @@ test('a ticket whose key links several projects starts in the first, and its age
     `PROJ-1 now works in ${api}, which is your working directory until you prepare its worktree.`,
   );
   expect(results[1]).toContain(`Choose one of the projects PROJ-1 links: ${site}, ${api}.`);
-  expect((await app.conversations.snapshot('PROJ-1')).ticket.repository).toBe(api);
+
+  const moved = (await app.conversations.snapshot('PROJ-1')).ticket;
+
+  expect(moved).toMatchObject({ repository: api, workspaceRuntime: 'host' });
+  expect(moved.vm).toBeUndefined();
 });
 
 test('link adds Jira tickets beside the first and switches current PR while retaining previous PRs', async () => {

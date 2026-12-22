@@ -53,6 +53,8 @@ import { PlanningSourcesSchema } from '~/server/planning/sources';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import { offerTools } from '~/server/runtime/offer-tools';
 import { readTranscript } from '~/server/runtime/snapshot/snapshot';
+import { projectRuntime, setRuntime } from '~/server/vms/project-runtime';
+import type { ItemRuntime } from '~/server/vms/project-runtime';
 import type { Workspaces } from '~/server/workspaces/managed';
 
 import { removeArtifacts } from './artifacts';
@@ -151,25 +153,41 @@ const SPLIT_GUIDANCE =
 const splitsHere = (chat: Pick<StoredItem, 'origin' | 'sandboxed' | 'runOf' | 'readOnly'>) =>
   chat.origin !== 'agent' && !chat.sandboxed && !chat.readOnly && !chat.runOf;
 
-const chatInstructions = (mode: Ticket['workspaceMode'], splits: boolean, plainDirectory?: true) =>
+const VM_GUIDANCE =
+  "Shell commands run in a Linux VM that sees the working directory at the same path. Run git, gh and jira in separate shell calls, which Visor runs on the owner's computer, in code mode too. Packages installed on that computer may not run in the VM: before you reinstall them in the working directory, offer to work in a worktree, which gets its own.";
+
+type InstructedChat = Pick<
+  StoredItem,
+  | 'workspaceMode'
+  | 'plainFolder'
+  | 'workspaceRuntime'
+  | 'vm'
+  | 'origin'
+  | 'sandboxed'
+  | 'runOf'
+  | 'readOnly'
+>;
+
+export const chatInstructions = (chat: InstructedChat) =>
   [
     'This is an open conversation with the owner, without workflow stages. Never call `stage`.',
-    whereToEdit(mode, plainDirectory),
-    !plainDirectory &&
+    whereToEdit(chat.workspaceMode, chat.plainFolder),
+    chat.workspaceRuntime === 'vm' && chat.vm && VM_GUIDANCE,
+    !chat.plainFolder &&
       'Create worktrees only with `prepare_workspace`, not with git or `visor` yourself, so the owner sees their diff in the app. Manage their services as its report says.',
     'When the work concerns a Jira ticket, call `link` with kind `ticket` and its key as `target`. After you open a pull request, call `link` with kind `pull_request` and its URL as `target`, and use kind `url` or `container` for other URLs or Docker names. The owner sees these links beside the conversation.',
     ARTIFACT_GUIDANCE,
-    splits && SPLIT_GUIDANCE,
+    splitsHere(chat) && SPLIT_GUIDANCE,
   ]
     .filter(Boolean)
     .join('\n');
 
-const generalInstructions = (splits: boolean) =>
+const generalInstructions = (chat: Parameters<typeof splitsHere>[0]) =>
   [
     "This is an open conversation with the owner, without workflow stages. It isn't in a project: you work in your own directory, not in the owner's repositories.",
     'When the owner wants changes to a repository, suggest moving this chat into that project, where the development tools are.',
     ARTIFACT_GUIDANCE,
-    splits && SPLIT_GUIDANCE,
+    splitsHere(chat) && SPLIT_GUIDANCE,
   ]
     .filter(Boolean)
     .join('\n');
@@ -177,12 +195,10 @@ const generalInstructions = (splits: boolean) =>
 const generalScope = (scopes: ChatScopes, origin: Admission['origin']) =>
   origin === 'voice' ? scopes.voice : scopes.general;
 
-const admissionInstructions = (input: Admission, splits: boolean) => {
-  if (isGeneralChat(input)) return { instructions: generalInstructions(splits) };
+const admissionInstructions = (input: Admission) => {
+  if (isGeneralChat(input)) return { instructions: generalInstructions(input) };
 
-  return isChat(input)
-    ? { instructions: chatInstructions(input.workspaceMode, splits, input.plainFolder) }
-    : {};
+  return isChat(input) ? { instructions: chatInstructions(input) } : {};
 };
 
 const userContent = async (text: string, images: ImageAttachment[] = []) =>
@@ -371,7 +387,6 @@ const admissionFields = ({
 
   return {
     ...fields,
-    workspaceRuntime: fields.workspaceRuntime ?? ('host' as const),
     ...(sourceRepo ? { sourceRepo } : {}),
     ...(workflow ? { workflow } : {}),
     ...(plan ? { stagePlan: [...plan], stageOutline: [...plan] } : {}),
@@ -379,9 +394,17 @@ const admissionFields = ({
   };
 };
 
+const runtimeOf = async (
+  options: EngineOptions,
+  { workspaceRuntime, sandboxed, sourceRepo, workspace, vm }: Admission,
+): Promise<ItemRuntime> =>
+  workspaceRuntime || sandboxed || !sourceRepo
+    ? { workspaceRuntime: workspaceRuntime ?? 'host', ...(vm ? { vm } : {}) }
+    : projectRuntime(options.harness(), options.root(), options.context, sourceRepo, workspace);
+
 const newItem = (
   input: Admission,
-  fields: ReturnType<typeof admissionFields>,
+  fields: ReturnType<typeof admissionFields> & ItemRuntime,
   conversationId: ConversationId,
   owner: { principal: OwnerPrincipal; stage: Stage },
   mode: WorkflowMode,
@@ -413,11 +436,11 @@ const createItem = async (
   owner: { principal: OwnerPrincipal; stage: Stage },
   link?: AdmissionLink,
 ) => {
-  const fields = admissionFields(input);
+  const runtime = await runtimeOf(options, input);
+  const fields = { ...admissionFields(input), ...runtime };
   const agent = await options.agentDefaults(input.agent);
   const mode = input.mode ?? (await options.defaultMode());
   const general = isGeneralChat(input);
-  const splits = splitsHere(input);
 
   const cwd =
     (general ? undefined : (input.workspace ?? input.sourceRepo)) ??
@@ -439,7 +462,7 @@ const createItem = async (
       thinkingLevel: agent.thinkingLevel,
       cwd,
       ...(general ? generalScope(options.scopes, input.origin) : options.scopes.work),
-      ...admissionInstructions(input, splits),
+      ...admissionInstructions({ ...input, ...runtime }),
     });
 
     if (!isChat(input)) await offerTools(tx, conversation.id, STAGED_TOOLS);
@@ -979,8 +1002,11 @@ const remove = async (options: EngineOptions, starts: ServiceStarts, key: string
 };
 
 const moveToProject = async (options: EngineOptions, key: string, directory: string) => {
-  const conversation = await conversationFor(options, key);
-  const workflowOf = await options.workflows();
+  const [conversation, workflowOf, runtime] = await Promise.all([
+    conversationFor(options, key),
+    options.workflows(),
+    projectRuntime(options.harness(), options.root(), options.context, directory),
+  ]);
 
   return conversation.commit(async (tx) => {
     const item = await requireItem(tx, conversation.id);
@@ -991,10 +1017,11 @@ const moveToProject = async (options: EngineOptions, key: string, directory: str
 
     item.sourceRepo = directory;
     item.workspaceMode = 'folder';
+    setRuntime(item, runtime);
     item.updatedAt = new Date().toISOString();
     await configure(tx, conversation.id, {
       cwd: directory,
-      instructions: chatInstructions('folder', splitsHere(item)),
+      instructions: chatInstructions(item),
       ...options.scopes.work,
     });
 
@@ -1056,18 +1083,18 @@ const continueAsChat = async (
     delete item.blocker;
     item.updatedAt = new Date().toISOString();
 
-    const splits = splitsHere(item);
-
     await configure(
       tx,
       conversation.id,
       isGeneralChat(item)
         ? {
-            instructions: generalInstructions(splits),
+            instructions: generalInstructions(item),
             cwd: chatWorkspace,
             ...options.scopes.general,
           }
-        : { instructions: chatInstructions(mode, splits) },
+        : {
+            instructions: chatInstructions(item),
+          },
     );
 
     return readTicket(tx, conversation.id, workflowOf);
@@ -1085,7 +1112,7 @@ const stageChat = async (
 
   item.workspaceRuntime = workspace.workspace
     ? (workspace.mode ?? 'host')
-    : (task.workspaceRuntime ?? 'host');
+    : (task.workspaceRuntime ?? item.workspaceRuntime ?? 'host');
   item.kind = item.sourceRepo ? 'coding' : 'general';
   item.summary = task.summary;
   item.description = task.description;

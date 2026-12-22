@@ -24,6 +24,16 @@ const settings = {
   settings: { ...settingsFixture.settings, workflows: [RESEARCH_ONLY_WORKFLOW, hotfix] },
 };
 
+const vmFor = (folder: string) => ({
+  name: 'devvm-fixture',
+  folder,
+  running: true,
+  clone: false,
+  network: 'allowlist',
+  image: 'base',
+  desktop: false,
+});
+
 const open = async (project: Project) => {
   const saves: EditProjectDto[] = [];
 
@@ -33,6 +43,18 @@ const open = async (project: Project) => {
     if (pathname === '/api/settings') return Response.json(settings);
 
     if (pathname === '/api/dashboard') return Response.json({ ...dashboard, projects: [project] });
+
+    if (pathname === '/api/tools') {
+      return Response.json({ gh: true, cli: ['vms'], vm: true });
+    }
+
+    if (pathname === '/api/vms') return Response.json([vmFor('/home/owner'), vmFor('/elsewhere')]);
+
+    if (pathname === '/api/vms/project') {
+      const { project: folder } = (await request.json()) as { project: string };
+
+      return Response.json(vmFor(folder), { status: 201 });
+    }
 
     if (pathname !== '/api/projects/edit') return undefined;
 
@@ -98,4 +120,39 @@ it("a project's own memory budget saves, and Use the global budget clears it", a
   await save(page);
   await waitFor(() => expect(page.saves).toHaveLength(1));
   expect(page.saves[0]).not.toHaveProperty('memoryBudget');
+});
+
+const runsIn = () => screen.findByRole('button', { name: /Runs in$/ });
+
+it('assigns the project to a VM that holds it, and back to this computer', async () => {
+  const page = await open(site);
+
+  await page.user.click(await runsIn());
+  expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual([
+    'This computer',
+    'owner VM',
+  ]);
+  await page.user.click(screen.getByRole('option', { name: 'owner VM' }));
+  await save(page);
+  await waitFor(() => expect(page.saves).toHaveLength(1));
+  expect(page.saves[0]?.vm).toBe('/home/owner');
+  page.unmount();
+
+  const assigned = await open({ ...site, vm: '/home/owner' });
+
+  await assigned.user.click(await runsIn());
+  await assigned.user.click(await screen.findByRole('option', { name: 'This computer' }));
+  await save(assigned);
+  await waitFor(() => expect(assigned.saves).toHaveLength(1));
+  expect(assigned.saves[0]?.vm).toBeNull();
+});
+
+it('makes a VM for the project and picks it', async () => {
+  const page = await open(site);
+
+  await page.user.click(await screen.findByRole('button', { name: 'Make a VM for this project' }));
+  await waitFor(async () => expect((await runsIn()).textContent).toContain('site VM'));
+  await save(page);
+  await waitFor(() => expect(page.saves).toHaveLength(1));
+  expect(page.saves[0]?.vm).toBe('/home/owner/site');
 });

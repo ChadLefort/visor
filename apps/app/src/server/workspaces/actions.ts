@@ -8,7 +8,10 @@ import { RequestError } from '@visor/shared/responses';
 
 import { projectDirectories } from '~/server/chats/projects';
 import { requireProject } from '~/server/repositories/repositories';
+import { requireVmHolds } from '~/server/vms/holds';
+import { followProject, projectRuntime, setRuntime } from '~/server/vms/project-runtime';
 import { ItemDoc, WorkspaceDoc } from '~/server/workflow/documents';
+import { chatInstructions } from '~/server/workflow/engine';
 import type { Engine } from '~/server/workflow/engine';
 import type { Workspaces } from '~/server/workspaces/managed';
 
@@ -55,12 +58,16 @@ const setWorkspaceRuntime = async (
       throw new RequestError('stale', 'The worktree runtime is already fixed.');
     }
 
-    item.workspaceRuntime = mode;
+    const chosen = mode === 'vm' ? vm : undefined;
 
-    if (mode === 'vm' && vm) item.vm = vm;
-    else delete item.vm;
+    if (chosen && item.sourceRepo) requireVmHolds(chosen, item.sourceRepo);
 
+    setRuntime(item, { workspaceRuntime: mode, ...(chosen ? { vm: chosen } : {}) });
     item.updatedAt = new Date().toISOString();
+
+    if (item.sourceRepo) {
+      await configure(tx, conversation.id, { instructions: chatInstructions(item) });
+    }
   }, context);
 
   return snapshot(key, options);
@@ -76,6 +83,9 @@ const setRepository = async (
 ) => {
   const path = requireProject(await projectDirectories(harness, root, context), input.path);
   const conversation = await engine.conversationFor(key);
+  const before = (await harness.snapshot(ItemDoc, conversation.id, context))?.item?.sourceRepo;
+  const runtime = (project: string) => projectRuntime(harness, root, context, project);
+  const [from, to] = await Promise.all([before && runtime(before), runtime(path)]);
 
   await harness.commit(async (tx) => {
     const { item } = await tx.doc(ItemDoc, conversation.id);
@@ -92,6 +102,9 @@ const setRepository = async (
     }
 
     item.sourceRepo = path;
+
+    if (from) followProject(item, from, to);
+
     await configure(tx, conversation.id, { cwd: path });
   }, context);
 

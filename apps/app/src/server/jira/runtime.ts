@@ -176,7 +176,7 @@ export const startJiraTicket = async (
       if (!(await run.authorized())) throw new JiraIntakeError('Sign in again before starting.');
 
       // The source link is keyed on this exact ticket object, so pass the runtime beside it.
-      return jira.createTicket(input, run.owner, run.workspaceRuntime ?? 'host', run.start);
+      return jira.createTicket(input, run.owner, run.workspaceRuntime, run.start);
     },
     run.signal,
     (signal) => jira.readAssignedJiraTickets(signal),

@@ -10,7 +10,7 @@ import { snapshotKey } from '~/web/data/query-keys';
 import { refreshDashboard } from '~/web/data/update-dashboard';
 import { VmPicker } from '~/web/vms/VmPicker';
 
-import { runtimeLabel } from './workspace-runtimes';
+import { runtimeLabel, RUNTIMES } from './workspace-runtimes';
 import { WorkspaceRuntimeChoice } from './WorkspaceRuntimeChoice';
 
 type RuntimeChange = { workspaceRuntime: NonNullable<Ticket['workspaceRuntime']>; vm?: string };
@@ -41,12 +41,14 @@ export const TicketRuntime: React.FC<{ ticket: Ticket }> = ({ ticket }) => {
       {isChat(ticket) && !ticket.workspace ? (
         <>
           <WorkspaceRuntimeChoice
+            options={RUNTIMES}
             value={ticket.workspaceRuntime ?? 'host'}
             onChange={(workspaceRuntime) => change.mutate({ workspaceRuntime })}
             isDisabled={change.isPending}
           />
           {ticket.workspaceRuntime === 'vm' && (
             <VmPicker
+              folder={ticket.repository}
               value={ticket.vm}
               onChange={(vm) => change.mutate({ workspaceRuntime: 'vm', ...(vm ? { vm } : {}) })}
               isDisabled={change.isPending}

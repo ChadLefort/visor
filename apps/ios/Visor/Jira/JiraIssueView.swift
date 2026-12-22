@@ -14,7 +14,7 @@ struct JiraIssueView: View {
   @State private var comment = ""
   @State private var sending = false
   @State private var starting = false
-  @State private var runtime = WorkspaceRuntime.host
+  @State private var runtime: WorkspaceRuntime?
   @FocusState private var typing: Bool
 
   var body: some View {
@@ -365,7 +365,7 @@ struct JiraIssueView: View {
 }
 
 extension AppModel {
-  func startWork(on key: String, runtime: WorkspaceRuntime) async {
+  func startWork(on key: String, runtime: WorkspaceRuntime?) async {
     if let ticket = await attempt("Couldn't start \(key)", { try await $0.startWork(on: key, runtime: runtime) }) {
       show([.conversation(ticket)])
     }

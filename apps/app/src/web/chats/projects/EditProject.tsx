@@ -37,6 +37,7 @@ import { conversations } from '~/web/data/conversations';
 import { refreshDashboard } from '~/web/data/update-dashboard';
 import { BudgetSlider } from '~/web/settings/BudgetSlider';
 import { useSettings } from '~/web/settings/useSettings';
+import { ProjectVmField } from '~/web/vms/ProjectVmField';
 
 import { ProjectAppearance } from './ProjectAppearance';
 import '../assets/project.css';
@@ -87,6 +88,7 @@ const useProjectForm = (project: Project) => {
       worktreeFolder: project.worktreeFolder ?? '',
       workflow: project.workflow ?? DEFAULT_WORKFLOW_ID,
       memoryBudget: project.memoryBudget,
+      vm: project.vm ?? null,
     },
     onSubmit: ({ value: { worktreeFolder: worktreeDirectory, workflow, ...value } }) =>
       save.mutateAsync({
@@ -102,7 +104,7 @@ const useProjectForm = (project: Project) => {
 
   return {
     form,
-    preview: { ...project, ...values },
+    preview: { ...project, ...values, vm: values.vm ?? undefined },
     workflows: { choices, error: settings.error },
     globalBudget: memoryLimits(settings.data?.settings ?? {}).project,
     error: save.error,
@@ -152,6 +154,24 @@ const WorkflowField: FC<WorkflowFieldProps> = ({ value, onChange, choices, error
     </Select>
     {Boolean(error) && <ErrorNotice>{errorText(error)}</ErrorNotice>}
   </>
+);
+
+type NameFieldProps = { value: string; onChange: (value: string) => void; disabled: boolean };
+
+const NameField: FC<NameFieldProps> = ({ value, onChange, disabled }) => (
+  <TextField
+    className="field"
+    value={value}
+    onChange={onChange}
+    isRequired
+    maxLength={MAX_PROJECT_NAME}
+    isDisabled={disabled}
+    validate={(next) => problem(ProjectNameSchema.safeParse(next))}
+  >
+    <Label>Display name</Label>
+    <Input />
+    <FieldError />
+  </TextField>
 );
 
 type WorktreeFieldProps = {
@@ -236,19 +256,7 @@ export const EditProject: FC<EditProjectProps> = ({ project }) => {
       <Form onSubmit={onDraftSubmit(form)}>
         <form.Field name="name">
           {(field) => (
-            <TextField
-              className="field"
-              value={field.state.value}
-              onChange={field.handleChange}
-              isRequired
-              maxLength={MAX_PROJECT_NAME}
-              isDisabled={pending}
-              validate={(value) => problem(ProjectNameSchema.safeParse(value))}
-            >
-              <Label>Display name</Label>
-              <Input />
-              <FieldError />
-            </TextField>
+            <NameField value={field.state.value} onChange={field.handleChange} disabled={pending} />
           )}
         </form.Field>
         <form.Field name="worktreeFolder">
@@ -257,6 +265,16 @@ export const EditProject: FC<EditProjectProps> = ({ project }) => {
               value={field.state.value}
               onChange={field.handleChange}
               path={project.path}
+              disabled={pending}
+            />
+          )}
+        </form.Field>
+        <form.Field name="vm">
+          {(field) => (
+            <ProjectVmField
+              path={project.path}
+              value={field.state.value}
+              onChange={field.handleChange}
               disabled={pending}
             />
           )}

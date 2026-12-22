@@ -1,5 +1,4 @@
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
-import type { WorkspaceRuntime } from '@visor/shared/chats/ticket';
 import type { JiraIssueDetail } from '@visor/shared/jira/jira-panel';
 import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toasts/toast';
@@ -7,19 +6,25 @@ import { useState } from 'react';
 
 import { conversations, keyed } from '~/web/data/conversations';
 import { refreshDashboard } from '~/web/data/update-dashboard';
+import type { StartRuntime } from '~/web/runs/workspace-runtimes';
 
 import { issueOptions } from './queries';
 
 export const useStartJira = (key: string, onStarted: (ticket: string) => void) => {
   const client = useQueryClient();
-  const [workspaceRuntime, setWorkspaceRuntime] = useState<WorkspaceRuntime>('host');
+  const [workspaceRuntime, setWorkspaceRuntime] = useState<StartRuntime>('project');
   const mutationKey = ['jira-start', key];
   const pending = useIsMutating({ mutationKey }) > 0;
 
   const start = useMutation({
     mutationKey,
     mutationFn: () =>
-      call(conversations.jira[':key'].start.$post({ ...keyed(key), json: { workspaceRuntime } })),
+      call(
+        conversations.jira[':key'].start.$post({
+          ...keyed(key),
+          json: workspaceRuntime === 'project' ? {} : { workspaceRuntime },
+        }),
+      ),
     // No Try again: starting is work, and the Start control is still there for another go.
     onError: (error) => toast.error(`Couldn't start ${key}`, { error }),
     onSuccess: (ticket) => {

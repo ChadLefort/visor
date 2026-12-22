@@ -88,7 +88,7 @@ test('opens the project editor and preserves edits through a failed save and ret
   await button(page, 'Save').click();
   await expect(route(page)).toHaveText('/work');
   expect(state.saves).toEqual([
-    { path: '/repos/site', name: 'Website', color: 'blue', icon: 'globe' },
+    { path: '/repos/site', name: 'Website', color: 'blue', icon: 'globe', vm: null },
   ]);
   await expect(page.locator('.project-name').first()).toHaveText('Website');
   await openEditor(page, 'Website');
@@ -132,7 +132,9 @@ test('selects labelled appearance choices and saves the stable project path with
   await button(page, 'Save').focus();
   await page.keyboard.press(' ');
   await expect(route(page)).toHaveText('/work');
-  expect(state.saves).toEqual([{ path: '/repos/site', name: 'Site', color: 'blue', icon: 'code' }]);
+  expect(state.saves).toEqual([
+    { path: '/repos/site', name: 'Site', color: 'blue', icon: 'code', vm: null },
+  ]);
 });
 
 const fitsWidth = (page: Page) =>
@@ -192,5 +194,7 @@ test('fits narrow screens with a secondary expandable path and reachable form ac
   state.fail = false;
   await button(page, 'Save').click();
   await expect(route(page)).toHaveText('/work');
-  expect(state.saves).toEqual([{ path, name: 'Customer website', color: 'blue', icon: 'globe' }]);
+  expect(state.saves).toEqual([
+    { path, name: 'Customer website', color: 'blue', icon: 'globe', vm: null },
+  ]);
 });

@@ -7,7 +7,7 @@ Worktrees run on your computer by default, in an experimental dev container, or 
 
 ## Choose Host or Dev container
 
-Pick **Host**, **Dev container** or **VM** on a Jira ticket's Start screen, or in chat details before preparing a worktree. Agents use your choice unless you ask them for another runtime in chat.
+Pick **Dev container** beside a Jira ticket's **Start** button, or in chat details before preparing a worktree. A ticket otherwise runs where [its project does](/docs/using/projects-and-worktrees/#where-a-project-runs). Agents use your choice unless you ask them for another runtime in chat.
 
 Once prepared, the choice locks read-only in details. If preparation fails, Visor releases the worktree so you can switch and retry.
 

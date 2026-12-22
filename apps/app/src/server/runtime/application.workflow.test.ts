@@ -1497,11 +1497,22 @@ test('switching the repository before the worktree exists moves the agent there 
     await rm(root, { recursive: true, force: true });
   });
 
+  await app.projects.editProject({
+    path: second,
+    name: 'second',
+    color: 'default',
+    icon: 'auto',
+    vm: second,
+  });
   await start(app, 'PROJ-11');
   await settle(app, 'PROJ-11');
   await app.workspaces.setRepository('PROJ-11', { path: second });
 
-  expect((await settle(app, 'PROJ-11')).repository).toBe(second);
+  expect(await settle(app, 'PROJ-11')).toMatchObject({
+    repository: second,
+    workspaceRuntime: 'vm',
+    vm: second,
+  });
 
   const id = (await app.harness.snapshot(BoardDoc, app.root.id, context))?.tickets['PROJ-11'];
 

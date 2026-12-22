@@ -49,6 +49,10 @@ Appearance stays local to this instance. Renaming never renames the directory on
 
 Jira tickets use their key's workflow from [Settings, Jira](/docs/connect/jira/#intake), and plain chats have no workflow until they take on stages. Active work keeps its starting workflow; deleting a workflow falls back to Default.
 
+### Where a project runs
+
+**Runs in** in **Edit project** assigns the project to a [VM](/docs/using/vms/#run-a-project-in-a-vm), or keeps it on this computer. New chats, tickets and todos in the project follow it, and the composer's chip changes it for one chat. The field appears once devvm is installed.
+
 ## Work in the directory or a worktree
 
 The composer's **Where** chip picks where a project chat runs:

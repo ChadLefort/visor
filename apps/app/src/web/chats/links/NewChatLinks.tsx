@@ -18,6 +18,7 @@ import { linkedId } from '~/web/link-picker/offer';
 import { useSourceTitle } from '~/web/planning/hooks';
 import { LinkChips } from '~/web/planning/LinkChips';
 import type { LinkChip } from '~/web/planning/LinkChips';
+import { RunsInChip } from '~/web/vms/RunsInChip';
 
 import type { DirectoryChoice } from './useDirectoryChoice';
 import type { NewChatLinks as Links } from './useNewChatLinks';
@@ -128,13 +129,21 @@ export const NewChatLinks: FC<NewChatLinksProps> = ({ project, links, directory,
       <LinkChips
         label="Where and links"
         leading={
-          <WhereChip
-            project={project}
-            place={links.place}
-            onChange={links.choosePlace}
-            directory={directory}
-            isDisabled={isDisabled}
-          />
+          <>
+            <WhereChip
+              project={project}
+              place={links.place}
+              onChange={links.choosePlace}
+              directory={directory}
+              isDisabled={isDisabled}
+            />
+            <RunsInChip
+              folder={links.runsIn.folder}
+              vm={links.runsIn.vm}
+              onChange={links.runsIn.pick}
+              isDisabled={isDisabled}
+            />
+          </>
         }
         links={chips}
         disabled={isDisabled}

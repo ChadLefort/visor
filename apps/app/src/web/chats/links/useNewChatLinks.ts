@@ -7,8 +7,10 @@ import { repositoryName } from '@visor/shared/projects/project-groups';
 import type { Project } from '@visor/shared/projects/projects';
 import type { Worktree } from '@visor/shared/projects/repositories';
 import type { PlanningSource } from '@visor/shared/todos/planning';
+import { vmHolds } from '@visor/shared/vms/vm-holds';
 import { useState } from 'react';
 
+import { useDashboardPart } from '~/web/data/dashboard';
 import { pullOptions, pullsOptions } from '~/web/github/queries';
 import { issueOptions } from '~/web/jira/queries';
 import type { LinkChoice } from '~/web/link-picker/link-choice';
@@ -154,8 +156,28 @@ const useDraftLinks = (link: string | undefined) => {
   return { tickets, setTickets, picked, source, add, remove };
 };
 
+const useRunsIn = (project: Project | undefined, place: Place) => {
+  const [picked, pick] = useState<string | null>();
+  const projects = useDashboardPart((dashboard) => dashboard.projects).data;
+
+  const home =
+    place.kind === 'chosen' ? projects?.find(({ path }) => path === place.path) : project;
+
+  const folder =
+    place.kind === 'existing'
+      ? place.worktree.path
+      : place.kind === 'chosen'
+        ? place.path
+        : project?.path;
+
+  const usual = home?.vm && folder && vmHolds(home.vm, folder) ? home.vm : null;
+
+  return { folder, vm: picked === undefined ? usual : picked, picked, pick };
+};
+
 export const useNewChatLinks = (project: Project | undefined, link: string | undefined) => {
   const [place, setPlace] = useState<Place>({ kind: 'folder' });
+  const runsIn = useRunsIn(project, place);
   const draft = useDraftLinks(link);
   const [awaiting, setAwaiting] = useState<string>();
   const mine = useQuery({ ...pullsOptions, enabled: Boolean(awaiting) });
@@ -170,6 +192,7 @@ export const useNewChatLinks = (project: Project | undefined, link: string | und
 
   const choosePlace = (next: Place) => {
     setPlace(next);
+    runsIn.pick(undefined);
     setAwaiting(next.kind === 'existing' ? next.worktree.branch : undefined);
     draft.setTickets((list) =>
       withWorktreeTicket(list, next.kind === 'existing' ? next.worktree.ticket : undefined),
@@ -179,6 +202,7 @@ export const useNewChatLinks = (project: Project | undefined, link: string | und
   return {
     place,
     choosePlace,
+    runsIn,
     tickets: details.tickets,
     pulls: details.pulls,
     source: draft.source,
@@ -191,6 +215,7 @@ export const useNewChatLinks = (project: Project | undefined, link: string | und
     },
     request: () => ({
       ...placeRequest(project, place),
+      vm: runsIn.picked,
       links: requestLinks(details.tickets, urls),
       planningSource: draft.source,
     }),

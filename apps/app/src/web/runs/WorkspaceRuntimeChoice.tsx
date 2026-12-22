@@ -1,26 +1,27 @@
-import type { WorkspaceRuntime } from '@visor/shared/chats/ticket';
 import { objectKeys, ownKey } from '@visor/shared/object-keys';
 import { IconButton } from '@visor/ui/controls/controls';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { ChevronDown } from 'lucide-react';
 import { Button, Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
-import { RUNTIMES } from './workspace-runtimes';
+import type { RuntimeOption } from './workspace-runtimes';
 
-type WorkspaceRuntimeChoiceProps = {
-  value: WorkspaceRuntime;
-  onChange: (value: WorkspaceRuntime) => void;
+type WorkspaceRuntimeChoiceProps<K extends string> = {
+  options: Record<K, RuntimeOption>;
+  value: K;
+  onChange: (value: K) => void;
   isDisabled?: boolean;
   compact?: boolean;
 };
 
-export const WorkspaceRuntimeChoice: React.FC<WorkspaceRuntimeChoiceProps> = ({
+export const WorkspaceRuntimeChoice = <K extends string>({
+  options,
   value,
   onChange,
   isDisabled,
   compact,
-}) => {
-  const { label, icon: Icon } = RUNTIMES[value];
+}: WorkspaceRuntimeChoiceProps<K>) => {
+  const { label, icon: Icon } = options[value];
 
   return (
     <MenuTrigger>
@@ -51,13 +52,13 @@ export const WorkspaceRuntimeChoice: React.FC<WorkspaceRuntimeChoiceProps> = ({
           disallowEmptySelection
           selectedKeys={[value]}
           onAction={(key) => {
-            const runtime = ownKey(RUNTIMES, String(key));
+            const runtime = ownKey(options, String(key));
 
             if (runtime) onChange(runtime);
           }}
         >
-          {objectKeys(RUNTIMES).map((id) => {
-            const runtime = RUNTIMES[id];
+          {objectKeys(options).map((id) => {
+            const runtime = options[id];
 
             return (
               <MenuItem key={id} id={id} textValue={runtime.label}>

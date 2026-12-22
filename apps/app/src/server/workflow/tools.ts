@@ -22,6 +22,8 @@ import { ticketProjects } from '~/server/jira/ticket-projects';
 import { splitWait } from '~/server/orchestration/stages';
 import type { ReadSettings } from '~/server/settings/repository';
 import { textOutput } from '~/server/tools/text-output';
+import { followProject } from '~/server/vms/project-runtime';
+import type { ItemRuntime } from '~/server/vms/project-runtime';
 import { RUNTIME_NAMES } from '~/server/workspaces/managed';
 import type { Workspaces } from '~/server/workspaces/managed';
 
@@ -358,6 +360,7 @@ const prepareWorkspaceTool = (workspaces: () => Workspaces, readWorkflows: ReadW
 const chooseProjectTool = (
   readSettings: ReadSettings,
   projectDirectories: () => Promise<string[]>,
+  runtimeOf: (project: string) => Promise<ItemRuntime>,
 ) =>
   defineTool({
     ...toolRegistration('choose_project'),
@@ -383,6 +386,11 @@ const chooseProjectTool = (
         );
       }
 
+      const [from, to] = await Promise.all([
+        item.sourceRepo && runtimeOf(item.sourceRepo),
+        runtimeOf(args.path),
+      ]);
+
       await api.commit(async (tx) => {
         const current = await requireItem(tx, api.conversationId);
 
@@ -391,6 +399,9 @@ const chooseProjectTool = (
         }
 
         current.sourceRepo = args.path;
+
+        if (from) followProject(current, from, to);
+
         await configure(tx, api.conversationId, { cwd: args.path });
       }, context);
 
@@ -405,10 +416,11 @@ export const createWorkspaceTools = (
   readSettings: ReadSettings,
   projectDirectories: () => Promise<string[]>,
   readWorkflows: ReadWorkflows,
+  runtimeOf: (project: string) => Promise<ItemRuntime>,
 ) =>
   [
     prepareWorkspaceTool(workspaces, readWorkflows),
-    chooseProjectTool(readSettings, projectDirectories),
+    chooseProjectTool(readSettings, projectDirectories, runtimeOf),
   ] as const;
 
 const countText = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`;

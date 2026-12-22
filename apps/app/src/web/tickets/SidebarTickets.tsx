@@ -20,6 +20,7 @@ import { useDefaultJiraBoard } from '~/web/jira/useJiraBoard';
 import { useStartJira } from '~/web/jira/useStartJira';
 import { layout, setFold } from '~/web/preferences/layout';
 import { useSectionFold } from '~/web/preferences/useSectionFold';
+import { START_RUNTIMES } from '~/web/runs/workspace-runtimes';
 import { WorkspaceRuntimeChoice } from '~/web/runs/WorkspaceRuntimeChoice';
 import { SectionToggle } from '~/web/shared/SectionToggle';
 
@@ -218,6 +219,7 @@ const JiraCandidate = ({
         <span className="ticket-summary">{candidate.summary}</span>
       </Link>
       <WorkspaceRuntimeChoice
+        options={START_RUNTIMES}
         value={start.workspaceRuntime}
         onChange={start.setWorkspaceRuntime}
         isDisabled={isDisabled || start.pending}

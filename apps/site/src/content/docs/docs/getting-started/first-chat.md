@@ -32,7 +32,7 @@ Type `@` to mention a file, model, subagent or linked instance, or `!` in an emp
 Tickets and project todos follow [the stages](/docs/getting-started/how-visor-works/#the-stages) instead of a free chat:
 
 1. Add a todo under **Todos** and link a project with **+ Link**, or open a Jira ticket in **Work** (⌘3) if [Jira is connected](/docs/connect/jira/).
-2. Click **Start in `<project>`** on the todo, or **Start** on a ticket (choosing **Host** or **Dev container** for its worktree).
+2. Click **Start in `<project>`** on the todo, or **Start** on a ticket. It runs where its project does unless you pick another runtime beside **Start**.
 3. Research starts. Manual mode pauses for approval after each stage; Auto continues until it needs you.
 4. Reply in the conversation whenever a stage blocks.
 5. Publish opens the pull request and Babysit watches CI and reviews until green. Merge it yourself from the PR page or GitHub.

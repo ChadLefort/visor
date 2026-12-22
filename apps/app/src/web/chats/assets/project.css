@@ -63,6 +63,17 @@
   gap: var(--space-3);
 }
 
+.project-vm {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  min-width: 0;
+}
+
+.project-vm > .field {
+  width: 100%;
+}
+
 .project-edit-folder {
   min-width: 0;
   color: var(--muted);

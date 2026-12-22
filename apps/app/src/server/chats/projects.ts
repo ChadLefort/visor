@@ -37,12 +37,14 @@ import {
   ownsRepository,
 } from '~/server/repositories/repositories';
 import type { FeatureContext } from '~/server/runtime/feature-context';
+import { requireVmHolds } from '~/server/vms/holds';
 
 type ProjectEntry = {
   addedAt: string;
   worktreeFolder?: string;
   workflow?: string;
   memoryBudget?: number;
+  vm?: string;
   refused?: string;
   worktreeRefused?: string;
   position?: number;
@@ -104,6 +106,13 @@ export const projectWorkflowOf = async (
   context: Context,
   repository: string,
 ) => (await storedEntry(harness, root, context, repository))?.workflow;
+
+export const projectVmOf = async (
+  harness: Harness,
+  root: Conversation,
+  context: Context,
+  repository: string,
+) => (await storedEntry(harness, root, context, repository))?.vm;
 
 export const projectHolding = (
   projects: Readonly<Record<string, ProjectEntry>>,
@@ -168,6 +177,7 @@ const projectOf = (path: string, entry: ProjectEntry): Project => {
     ...(entry.worktreeRefused ? { worktreeFolderRefused: entry.worktreeRefused } : {}),
     ...(entry.workflow ? { workflow: entry.workflow } : {}),
     ...(entry.memoryBudget === undefined ? {} : { memoryBudget: entry.memoryBudget }),
+    ...(entry.vm ? { vm: entry.vm } : {}),
   };
 };
 
@@ -315,6 +325,8 @@ const placeProject = async (options: ProjectOptions, move: ProjectMove) => {
 };
 
 const editProject = async (options: ProjectOptions, input: EditProjectDto) => {
+  if (input.vm) requireVmHolds(input.vm, input.path);
+
   const worktreeDirectory =
     input.worktreeFolder &&
     (await checkOwnerTarget(input.worktreeFolder, options.directoryRules()));
@@ -337,6 +349,9 @@ const editProject = async (options: ProjectOptions, input: EditProjectDto) => {
 
     if (input.memoryBudget === undefined) delete project.memoryBudget;
     else project.memoryBudget = input.memoryBudget;
+
+    if (input.vm) project.vm = input.vm;
+    else if (input.vm === null) delete project.vm;
 
     delete project.worktreeRefused;
   }, options.context);

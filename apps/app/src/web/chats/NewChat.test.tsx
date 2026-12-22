@@ -214,6 +214,43 @@ it("starts the chat as usual when the picker can't open yet, for the server to s
 });
 
 const bookshop = { name: 'bookshop', path: '/repos/bookshop' };
+
+const vmAt = (folder: string) => ({
+  name: 'devvm-fixture',
+  folder,
+  running: true,
+  clone: false,
+  network: 'internet',
+  image: 'base',
+  desktop: false,
+});
+
+const withVms = (path: string) => {
+  if (path === '/api/tools') return Response.json({ gh: true, cli: ['vms'], vm: true });
+
+  return path === '/api/vms' ? Response.json([vmAt('/repos'), vmAt('/elsewhere')]) : undefined;
+};
+
+it("a chat runs in its project's VM unless another place is picked for it", async () => {
+  const page = await open({ project: { ...bookshop, vm: '/repos' }, answerApi: withVms });
+
+  await page.user.click(await screen.findByRole('button', { name: 'Runs in: repos VM' }));
+
+  const choices = await screen.findAllByRole('menuitemradio');
+
+  expect(choices).toHaveLength(2);
+  await page.user.click(screen.getByRole('menuitemradio', { name: /This computer/ }));
+  await screen.findByRole('button', { name: 'Runs in: This computer' });
+  await page.send();
+  expect(page.bodies).toEqual([expect.objectContaining({ folder: bookshop.path, vm: null })]);
+  page.unmount();
+
+  const untouched = await open({ project: { ...bookshop, vm: '/repos' }, answerApi: withVms });
+
+  await untouched.send();
+  expect(untouched.bodies[0]).not.toHaveProperty('vm');
+});
+
 const worktreePath = '/repos/.worktrees/PROJ-5334';
 const prUrl = 'https://github.com/acme/bookshop/pull/1329';
 
@@ -246,11 +283,14 @@ const openPull = {
   updatedAt: '2026-11-10T10:00:00.000Z',
 };
 
-const openProject = async (extra?: (path: string) => Response | undefined) => {
+const openProject = async (
+  extra?: (path: string) => Response | undefined,
+  project: Project = bookshop,
+) => {
   const pulls: ((response: Response) => void)[] = [];
 
   const page = await open({
-    project: bookshop,
+    project,
     answerApi: (path) => {
       if (path === '/api/repositories/worktrees') return Response.json(worktrees);
 
@@ -303,6 +343,17 @@ it('starts a project chat in a new worktree or back in its directory from the Wh
     expect.objectContaining({ folder: bookshop.path, mode: 'worktree' }),
   ]);
   expect(page.bodies[0]).not.toHaveProperty('links');
+});
+
+it("an existing worktree the project's VM can't see runs on this computer", async () => {
+  const page = await openProject(
+    (path) => (path === '/api/vms' ? Response.json([vmAt('/repos')]) : withVms(path)),
+    { ...bookshop, vm: bookshop.path },
+  );
+
+  await screen.findByRole('button', { name: 'Runs in: bookshop VM' });
+  await page.pick('In the directory', 'PROJ-5334-settings-update');
+  await screen.findByRole('button', { name: 'Runs in: This computer' });
 });
 
 it("links a picked worktree's ticket at once, and sends without waiting for its pull request", async () => {

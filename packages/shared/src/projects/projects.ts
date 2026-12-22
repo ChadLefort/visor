@@ -1,6 +1,7 @@
 import * as z from 'zod/mini';
 
 import { MemoryBudgetSchema } from '../agents/memory';
+import { VmFolderSchema } from '../vms/vm-protocol';
 import { WorkflowIdSchema } from '../workflow/workflow-config';
 
 export const PROJECT_COLORS = [
@@ -78,6 +79,9 @@ export const EditProjectSchema = z.strictObject({
   worktreeFolder: z.optional(WorktreeDirectorySchema),
   workflow: z.optional(WorkflowIdSchema),
   memoryBudget: z.optional(MemoryBudgetSchema),
+  // oxlint-disable-next-line visor/comments -- installed iPhone apps send this without `vm`
+  // Null runs the project on this computer again. Left out, it keeps what it has.
+  vm: z.optional(z.nullable(VmFolderSchema.shape.folder)),
 });
 
 export type EditProjectDto = z.infer<typeof EditProjectSchema>;
@@ -100,6 +104,7 @@ export const ProjectSchema = z.object({
   workflow: z.optional(z.string()),
   memoryBudget: z.optional(z.number()),
   worktreeFolderRefused: z.optional(z.string()),
+  vm: z.optional(z.string()),
 });
 
 export type Project = z.infer<typeof ProjectSchema>;

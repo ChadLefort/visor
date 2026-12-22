@@ -4,18 +4,19 @@ import { ChevronDown } from 'lucide-react';
 import type { FC } from 'react';
 import { Button, Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
-import { useVms } from './hooks';
+import { useVmsHolding } from './hooks';
 
 const OWN = 'own';
 
 type VmPickerProps = {
+  folder: string | undefined;
   value: string | undefined;
   onChange: (folder: string | undefined) => void;
   isDisabled?: boolean;
 };
 
-export const VmPicker: FC<VmPickerProps> = ({ value, onChange, isDisabled }) => {
-  const { data: vms = [] } = useVms(true);
+export const VmPicker: FC<VmPickerProps> = ({ folder, value, onChange, isDisabled }) => {
+  const { vms } = useVmsHolding(folder);
   const label = value ? repositoryName(value) : 'Its own VM';
 
   return (
@@ -35,7 +36,7 @@ export const VmPicker: FC<VmPickerProps> = ({ value, onChange, isDisabled }) => 
         >
           <MenuItem id={OWN} textValue="Its own VM">
             <Text slot="label">Its own VM</Text>
-            <Text slot="description">Made for this worktree</Text>
+            <Text slot="description">Made along with its worktree</Text>
           </MenuItem>
           {vms.map((vm) => (
             <MenuItem key={vm.folder} id={vm.folder} textValue={repositoryName(vm.folder)}>

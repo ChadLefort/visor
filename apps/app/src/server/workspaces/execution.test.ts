@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { chmod, mkdir, mkdtemp, rm, symlink } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, realpath, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -16,7 +16,7 @@ import { createConfinement } from '~/server/files/confinement';
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 import { createSandboxedCodingTools } from '~/server/sandbox/tools';
-import { ParentDoc, requireItem, WorkspaceDoc } from '~/server/workflow/documents';
+import { ItemDoc, ParentDoc, requireItem, WorkspaceDoc } from '~/server/workflow/documents';
 
 import { prepareWorkspaceExecution } from './execution';
 
@@ -357,4 +357,40 @@ test("the owner's own visor, whatever its file is called, runs managed commands 
   await prepareWorkspaceExecution(execution, api, BACKGROUND_CONTEXT);
 
   expect(execution.command).toBe(command);
+});
+
+test('a chat in its project directory runs its commands in its VM, and Git on the host', async () => {
+  const { root, workspace, record } = await fixture();
+
+  const api = {
+    conversationId: 'child',
+    snapshot: async (doc: unknown) => {
+      if (doc === ParentDoc) return { owner: 'primary' };
+
+      return doc === ItemDoc ? { item: { workspaceRuntime: 'vm', vm: workspace } } : undefined;
+    },
+  } as unknown as ToolExecutionApi;
+
+  const prepared = async (command: string, cwd: string) => {
+    const execution: BashExecution = { command, cwd, env: {}, inheritEnv: true };
+
+    await prepareWorkspaceExecution(execution, api, BACKGROUND_CONTEXT);
+
+    return execution.command;
+  };
+
+  const command = await prepared('bun test', join(workspace, 'src'));
+
+  await Bun.spawn(['sh', '-c', command], { stdout: 'ignore', stderr: 'ignore' }).exited;
+
+  expect(await Bun.file(record).json()).toMatchObject({
+    folder: workspace,
+    cwd: join(await realpath(workspace), 'src'),
+    argv: ['bash', '-lc', 'bun test'],
+  });
+  expect(await prepared('git status', workspace)).toBe('git status');
+  expect(await prepared('ls', root)).toBe('ls');
+  await expect(prepared('git status && bun test', workspace)).rejects.toThrow(
+    'separate shell calls',
+  );
 });

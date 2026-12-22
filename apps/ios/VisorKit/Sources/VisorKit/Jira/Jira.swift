@@ -375,11 +375,11 @@ extension VisorClient {
 
   public func assignedJira() async throws -> [Dashboard.JiraState.Candidate] { try await get("/api/jira/assigned") }
 
-  public func startWork(on key: String, runtime: WorkspaceRuntime) async throws -> String {
+  public func startWork(on key: String, runtime: WorkspaceRuntime?) async throws -> String {
     nonisolated struct Started: Decodable { let key: String }
 
     return try await post(
-      "/api/jira/\(Self.escape(key))/start", ["workspaceRuntime": runtime.rawValue], as: Started.self
+      "/api/jira/\(Self.escape(key))/start", runtime.map { ["workspaceRuntime": $0.rawValue] } ?? [:], as: Started.self
     )
     .key
   }

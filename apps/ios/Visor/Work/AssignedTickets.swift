@@ -44,7 +44,7 @@ struct AssignedTickets: View {
 private struct AssignedTicketRow: View {
   @Environment(AppModel.self) private var app
   let candidate: Dashboard.JiraState.Candidate
-  @State private var runtime = WorkspaceRuntime.host
+  @State private var runtime: WorkspaceRuntime?
   @State private var starting = false
 
   var body: some View {

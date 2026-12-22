@@ -6,11 +6,13 @@ import type { BashExecution } from '@earendil-works/pi-durable/tools';
 import { runsOffHost } from '@visor/shared/chats/ticket';
 import { ManagedRequests } from '@visor/shared/cli/managed-protocol';
 import { isMissing } from '@visor/shared/fs-errors';
+import { contains } from '@visor/shared/profile/paths.node';
 import { singleQuote } from '@visor/shared/terminal/shell-quote';
 
 import { cliExecutable } from '~/server/cli/executable';
 import type { ShellPreparationApi } from '~/server/sandbox/tools';
-import { readOwner, WorkspaceDoc } from '~/server/workflow/documents';
+import { vmExecution } from '~/server/vms/execution';
+import { ItemDoc, readOwner, WorkspaceDoc } from '~/server/workflow/documents';
 import { shellCommandWords } from '~/server/workflow/shell-execution';
 
 const HOST_TOOLS = new Set(['git', 'gh', 'jira']);
@@ -39,6 +41,18 @@ const runsOnHost = (command: string, managed: ReadonlySet<string>) => {
   return true;
 };
 
+const runInDirectoryVm = async (
+  execution: BashExecution,
+  vm: string,
+  managed: ReadonlySet<string>,
+) => {
+  const root = await realpath(vm).catch(() => vm);
+
+  if (!contains(root, await realpath(execution.cwd))) return;
+
+  if (!runsOnHost(execution.command, managed)) await vmExecution(execution, vm);
+};
+
 // Bash's prepare runs inside execute, after ToolTask's beforeTool guard has allowed the original.
 export const prepareWorkspaceExecution = async (
   execution: BashExecution,
@@ -48,7 +62,21 @@ export const prepareWorkspaceExecution = async (
   const owner = await readOwner(api, api.conversationId, context);
   const workspace = await api.snapshot(WorkspaceDoc, owner, context);
 
-  if (!workspace?.workspace || !workspace.sourceRepo || !runsOffHost(workspace.mode)) return;
+  // The owner's own visor can have any name, and its managed commands run on the host too.
+  const pid = cliExecutable();
+  const managed = new Set(['visor', pid]);
+
+  if (!workspace?.workspace) {
+    const item = (await api.snapshot(ItemDoc, owner, context))?.item;
+
+    if (item?.workspaceRuntime === 'vm' && item.vm) {
+      await runInDirectoryVm(execution, item.vm, managed);
+    }
+
+    return;
+  }
+
+  if (!workspace.sourceRepo || !runsOffHost(workspace.mode)) return;
 
   const root = await realpath(workspace.workspace).catch((error: unknown) => {
     if (isMissing(error)) return undefined;
@@ -63,10 +91,7 @@ export const prepareWorkspaceExecution = async (
 
   if (cwd === '..' || cwd.startsWith('../') || isAbsolute(cwd)) return;
 
-  // The owner's own visor can have any name, and its managed commands run on the host too.
-  const pid = cliExecutable();
-
-  if (runsOnHost(execution.command, new Set(['visor', pid]))) return;
+  if (runsOnHost(execution.command, managed)) return;
 
   const input = JSON.stringify(
     ManagedRequests.exec.parse({

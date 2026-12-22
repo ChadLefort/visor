@@ -618,6 +618,19 @@ test.each(['host', 'container', 'vm'] as const)(
   },
 );
 
+test("a worktree outside its chat's VM gets a VM of its own", async () => {
+  const { app, owner, prepare, requests } = await modeFixture('vm');
+
+  await app.harness.commit(async (tx) => {
+    (await requireItem(tx, owner)).vm = '/elsewhere';
+  }, BACKGROUND_CONTEXT);
+  await prepare();
+
+  expect(requests[0]?.mode).toBe('vm');
+  expect(requests[0]).not.toHaveProperty('vm');
+  expect((await app.conversations.snapshot('PROJ-1')).ticket.vm).toBeUndefined();
+});
+
 test('a prepared container with no services starts and stops on shutdown', async () => {
   const {
     app,

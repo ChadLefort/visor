@@ -10,6 +10,7 @@ import type { Ticket, TicketService, WorkspaceRuntime } from '@visor/shared/chat
 import type { ManagedEndpoint, ManagedService } from '@visor/shared/cli/managed-services';
 import { ticketHost } from '@visor/shared/cli/managed-workspace';
 import type { SettingsValues } from '@visor/shared/settings/settings';
+import { vmHolds } from '@visor/shared/vms/vm-holds';
 
 import { worktreeDirectoryOf } from '~/server/chats/projects';
 import { profilePaths } from '~/server/database/profile-paths';
@@ -336,6 +337,10 @@ const prepareInput = async (
       existing.workspace && existing.branch
         ? (existing.mode ?? 'host')
         : (item.workspaceRuntime ?? 'host');
+
+    // oxlint-disable-next-line visor/comments -- devvm mounts one folder per VM
+    // A VM only sees its own folder, so a worktree outside it gets a VM of its own.
+    if (item.vm && !vmHolds(item.vm, root)) delete item.vm;
 
     Object.assign(existing, {
       sourceRepo: request.sourceRepo,

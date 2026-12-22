@@ -20,6 +20,7 @@ import type { PlanningActions } from '~/server/planning/actions';
 import { isRepository, PROJECT_ERROR } from '~/server/repositories/repositories';
 import { listWorktrees } from '~/server/repositories/worktrees';
 import { expandSkillCommand } from '~/server/skills/catalog';
+import { requireVmHolds } from '~/server/vms/holds';
 import type { Engine } from '~/server/workflow/engine';
 import {
   loadAgentCatalog,
@@ -131,6 +132,18 @@ const placeOf = async (
 };
 
 type StartingChat = NewChatInput & { asides?: string[] };
+
+const runsIn = (vm: NewChatInput['vm'], place: Place) => {
+  if (vm === undefined) return {};
+
+  if (vm === null) return { workspaceRuntime: 'host' as const };
+
+  if (!place.sourceRepo) throw refuseDirectory();
+
+  requireVmHolds(vm, place.workspace ?? place.sourceRepo);
+
+  return { workspaceRuntime: 'vm' as const, vm };
+};
 
 const firstMessage = async (
   options: ChatActionOptions,
@@ -318,6 +331,7 @@ export const createChatStarter =
           ...council?.note,
         },
         ...place,
+        ...runsIn(input.vm, place),
         images: input.images ?? [],
         workspaceMode: input.mode,
         agent: input.agent,

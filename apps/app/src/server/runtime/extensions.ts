@@ -91,6 +91,7 @@ import { createSkillsExtension } from '~/server/skills/catalog';
 import type { Speech } from '~/server/speech/speech';
 import { createVoiceNoteExtension } from '~/server/speech/tool';
 import type { Vault } from '~/server/vault/bitwarden';
+import type { ItemRuntime } from '~/server/vms/project-runtime';
 import { createWebTools } from '~/server/web/tools';
 import { createArtifactTool } from '~/server/workflow/artifacts';
 import { askHook, askSection, askTool } from '~/server/workflow/ask';
@@ -152,6 +153,7 @@ type ExtensionDependencies = {
   workspaces: () => Workspaces;
   engine: () => Engine;
   projectDirectories: () => Promise<string[]>;
+  projectRuntime: (project: string) => Promise<ItemRuntime>;
   mcp: McpServers;
   codemodeSandbox: CodemodeSandbox;
   codeFinders: ReturnType<typeof createCodeFinders>;
@@ -188,6 +190,7 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies, handOff: H
         dependencies.readSettings,
         dependencies.projectDirectories,
         readWorkflows(dependencies.readSettings),
+        dependencies.projectRuntime,
       ),
       createCommentTool(dependencies.codeFinders, dependencies.confinement),
       ...dependencies.orchestration.tools,

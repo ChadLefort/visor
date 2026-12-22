@@ -49,7 +49,7 @@ const assignedStart = async (
   app: AssignedJira,
   c: Context<ApiEnv>,
   key: string,
-  workspaceRuntime: WorkspaceRuntime = 'host',
+  workspaceRuntime: WorkspaceRuntime | undefined,
 ) => {
   const { authorized, session } = c.var;
 

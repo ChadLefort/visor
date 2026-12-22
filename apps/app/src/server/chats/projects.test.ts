@@ -1,9 +1,10 @@
 import { expect, it } from 'bun:test';
 import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { basename, join, relative } from 'node:path';
+import { basename, dirname, join, relative } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import { AgentDoc } from '@earendil-works/pi-durable';
 import type { SettingsValues } from '@visor/shared/settings/settings';
 
 import { parseEditProject, ProjectsDoc, worktreeDirectoryOf } from '~/server/chats/projects';
@@ -87,6 +88,55 @@ it('persists display metadata without changing the repository, conversation or p
     expect((await app.dashboard()).projects?.[0]?.memoryBudget).toBe(12_000);
     await edit(valid);
     expect((await app.dashboard()).projects?.[0]).not.toHaveProperty('memoryBudget');
+
+    const vm = dirname(root);
+
+    const runtimeOf = async (choice?: { vm: string | null }) => {
+      const { key } = await app.chats.createChat(
+        { content: 'Where does this run?', folder: root, mode: 'folder', ...choice },
+        FIXTURE_OWNER,
+      );
+
+      const { ticket } = await app.conversations.snapshot(key);
+
+      return { runtime: ticket.workspaceRuntime, vm: ticket.vm };
+    };
+
+    expect(await runtimeOf()).toEqual({ runtime: 'host', vm: undefined });
+    await expect(edit({ ...valid, vm: '/elsewhere' })).rejects.toThrow("can't see");
+
+    await edit({ ...valid, vm });
+    expect((await app.dashboard()).projects?.[0]?.vm).toBe(vm);
+    expect(await runtimeOf()).toEqual({ runtime: 'vm', vm });
+    expect(await runtimeOf({ vm: null })).toEqual({ runtime: 'host', vm: undefined });
+    expect(await runtimeOf({ vm: root })).toEqual({ runtime: 'vm', vm: root });
+    await expect(runtimeOf({ vm: '/elsewhere' })).rejects.toThrow("can't see");
+
+    const task = await storeLocalTask(app, {
+      title: 'Run it there',
+      body: '',
+      repository: root,
+    });
+
+    expect(await app.localTasks.startLocalTask(task.id, { revision: 0 })).toMatchObject({
+      workspaceRuntime: 'vm',
+      vm,
+    });
+
+    const instructions = async () =>
+      (await app.harness.snapshot(AgentDoc, conversation, BACKGROUND_CONTEXT))?.instructions;
+
+    expect(await instructions()).not.toContain('Linux VM');
+    await expect(app.workspaces.setWorkspaceRuntime(chat.key, 'vm', '/elsewhere')).rejects.toThrow(
+      "can't see",
+    );
+    await app.workspaces.setWorkspaceRuntime(chat.key, 'vm', vm);
+    expect(await instructions()).toContain('Linux VM');
+
+    await edit(valid);
+    expect((await app.dashboard()).projects?.[0]?.vm).toBe(vm);
+    await edit({ ...valid, vm: null });
+    expect((await app.dashboard()).projects?.[0]).not.toHaveProperty('vm');
 
     await app.projects.removeProject({ path: root });
     await expect(app.projects.editProject(valid)).rejects.toThrow('no longer');

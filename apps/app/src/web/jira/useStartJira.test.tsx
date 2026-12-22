@@ -37,6 +37,7 @@ const mount = (client: QueryClient, key: string) => {
 it('waits on a start already running elsewhere instead of starting the issue twice', async () => {
   const client = new QueryClient();
   const started: string[] = [];
+  const bodies: unknown[] = [];
 
   spyOn(globalThis, 'fetch').mockImplementation(
     Object.assign(
@@ -52,6 +53,7 @@ it('waits on a start already running elsewhere instead of starting the issue twi
         }
 
         started.push(key);
+        bodies.push(init.body);
 
         return Response.json({ key });
       },
@@ -76,6 +78,7 @@ it('waits on a start already running elsewhere instead of starting the issue twi
     other.start();
     await eventually(() => started.length > 0 && client.isMutating() === 1);
     expect(started).toEqual(['PROJ-8']);
+    expect(bodies).toEqual(['{}']);
   } finally {
     client.clear();
   }

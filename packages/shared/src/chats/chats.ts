@@ -9,6 +9,7 @@ import { AgentSettingsSchema } from '../models/model-options';
 import { isTaskKey } from '../tasks/local-tasks';
 import { PlanningSourceSchema } from '../todos/planning';
 import type { PlanningSource } from '../todos/planning';
+import { VmFolderSchema } from '../vms/vm-protocol';
 import { withError } from '../wire';
 import { HandOffInputSchema } from './hand-offs';
 import { MAX_MESSAGE_LENGTH } from './messages';
@@ -145,6 +146,7 @@ export const NewChatSchema = z
     agent: z.optional(
       withError(AgentSettingsSchema, 'Provide provider, modelId, and a supported thinkingLevel.'),
     ),
+    vm: z.optional(z.nullable(VmFolderSchema.shape.folder)),
     links: z.optional(withError(ItemLinksSchema, ITEM_LINKS_ERROR)),
     handOff: z.optional(HandOffInputSchema),
     // oxlint-disable-next-line visor/comments -- wire protocol field for clients without mention parsing

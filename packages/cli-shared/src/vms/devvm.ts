@@ -113,13 +113,24 @@ export const requireVm = async (folder: string, run: DevvmRun = runDevvm) => {
 };
 
 export const createVm = async (
-  { folder, network }: VmRequest<'create'>,
+  { folder, network, gitProtect }: VmRequest<'create'>,
   run: DevvmRun = runDevvm,
 ) => {
   await mkdir(folder, { recursive: true });
 
   if (!(await vmOf(folder, run))) {
-    await devvm(['--no-input', '--network', network, '--ports', 'none'], run, folder);
+    await devvm(
+      [
+        '--no-input',
+        '--network',
+        network,
+        '--ports',
+        'none',
+        ...(gitProtect ? [] : ['--no-git-protect']),
+      ],
+      run,
+      folder,
+    );
   }
 
   return requireVm(folder, run);

@@ -24,7 +24,7 @@ export const VmFolderSchema = z.object({ folder: absolute });
 
 export const VmRequests = {
   list: z.object({}),
-  create: z.extend(VmFolderSchema, { network }),
+  create: z.extend(VmFolderSchema, { network, gitProtect: z._default(z.boolean(), true) }),
   start: VmFolderSchema,
   stop: VmFolderSchema,
   restart: VmFolderSchema,
@@ -53,6 +53,8 @@ export const VmCreateSchema = z.object({
   name: z.string().check(z.regex(/^[a-z0-9][a-z0-9-]{0,39}$/)),
   network,
 });
+
+export const ProjectVmSchema = z.object({ project: absolute, network });
 
 export const VM_ACTIONS = ['start', 'stop', 'restart', 'rebuild', 'remove', 'fetch'] as const;
 

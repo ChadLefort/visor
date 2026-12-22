@@ -1,12 +1,13 @@
 ---
 title: VMs
-description: Run crons and worktrees in devvm Linux VMs, and set devvm up for Visor.
+description: Run projects, crons and worktrees in devvm Linux VMs, and set devvm up for Visor.
 ---
 
 Visor can run an agent's commands in a Linux VM instead of on your computer. It doesn't run VMs itself. It uses [devvm](https://devvm.dev), a command line tool that runs each VM for one folder and mounts that folder at the same path inside it. A file at `/Users/you/development/app/src/main.ts` is at the same path in the VM, so paths in logs, errors and agent output mean the same thing on both sides.
 
-Two things can use a VM:
+Three things can use a VM:
 
+- **A project.** Its chats, tickets and todos then run their commands in the VM you assign it. See [run a project in a VM](#run-a-project-in-a-vm).
 - **A cron** that reads untrusted text, such as mail, web pages or issue comments. Its commands and file tools stay in the VM's folder, and it holds only the logins you give devvm. See [sandboxing](/docs/using/agent-tools/#sandbox) for exactly what it can and can't do.
 - **A ticket or chat's worktree**, as a third runtime beside Host and Dev container. Packages install in the VM and dev servers run there, while Git, `gh` and `jira` stay on your computer.
 
@@ -33,12 +34,13 @@ devvm's own settings apply to every VM Visor makes:
 - `devvm setup` picks the size, coding agents and layers new VMs get. A [layer](https://devvm.dev/docs/using/customizing/#your-own-layers) is your own script that runs on top of the base image, such as one that installs your shell and editor setup.
 - `devvm agent import claude` copies Claude Code's settings, skills and plugins from your computer, and `devvm agent login claude` logs it in once. Every VM with Claude Code gets both, a cron's VM included, so its commands can use that login. See devvm's [coding agents](https://devvm.dev/docs/using/coding-agents/) page for the others.
 - Add the toolchains your repositories need with `devvm tools add node python` in the VM's folder. devvm's list of [shared tools](https://devvm.dev/docs/using/toolchains/) doesn't include every package manager, so install anything else, such as Bun, in a layer or inside the VM.
-- `devvm network` in a VM's folder shows or changes its [network tier](https://devvm.dev/docs/safety/network/). **Make VM** in the cron editor and a worktree's own VM use the allowlist tier, which reaches only devvm's built-in hosts and the ones you add. Run `devvm network internet` in a VM's folder if its installs or jobs need hosts the allowlist doesn't have.
+- `devvm network` in a VM's folder shows or changes its [network tier](https://devvm.dev/docs/safety/network/). **Make VM** in the cron editor, **Make a VM for this project** and a worktree's own VM use the allowlist tier, which reaches only devvm's built-in hosts and the ones you add. Run `devvm network internet` in a VM's folder if its installs or jobs need hosts the allowlist doesn't have.
 
 ## Make a VM
 
-There are three ways to get a VM Visor can use:
+There are four ways to get a VM Visor can use:
 
+- In **Edit project**, choose **Make a VM for this project**. The VM's folder is the project's own directory.
 - In the cron editor, type a name under **Run in a VM** and choose **Make VM**. Visor makes these in its profile's `vms` folder.
 - Run `devvm` in any folder. Visor lists every devvm VM, not only the ones it made.
 - Pick **VM** as a worktree's runtime and leave **Its own VM** selected. Visor makes a VM for that worktree and deletes it with the worktree.
@@ -55,11 +57,25 @@ If your repositories live under one folder, one VM for that folder can hold all 
    ```
 
 2. Add the toolchains your repositories need: `devvm tools add node`.
-3. In Visor, pick the `development` VM for crons, and for worktrees under that folder.
+3. In Visor, pick the `development` VM under **Runs in** in each project's **Edit project**, and under **Run in a VM** for crons.
 
 A worktree can only use a VM whose folder holds it, so keep Visor's worktree folder inside that folder too. See [projects and worktrees](/docs/using/projects-and-worktrees/).
 
 `--no-git-protect` keeps Git on your Mac working as usual in those repositories. It also lets an agent in the VM change a Git hook that later runs on your computer, so leave it out if you don't trust what runs there. See [Git on your Mac](#git-on-your-mac).
+
+## Run a project in a VM
+
+1. Open **Edit project** from the project's menu.
+2. Under **Runs in**, pick a VM, or choose **Make a VM for this project**. The list shows only VMs whose folder holds the project.
+3. Save.
+
+New chats, tickets and todos in the project then run their shell commands in that VM, and Visor starts it if it's stopped. Conversations you already have stay where they were. Git, `gh`, `jira` and `visor managed` still run on your computer, which has your sign-ins, and so do the agent's own tools for reading and editing files.
+
+To run one chat somewhere else, use the chip beside **Where** in the new chat's composer. It shows up once a VM holds the project.
+
+A worktree uses the project's VM when that VM's folder holds it too, as in the [shared setup](#how-to-set-up-one-vm-for-all-your-work). A VM made for the project alone can't see the worktrees beside it, so each of those gets its own VM.
+
+Packages are the one thing to watch when a chat works directly in the project's directory. The VM and your Mac share that directory, but native packages installed on macOS don't run in Linux, and reinstalling them in the VM breaks them for your Mac. Start the chat in a new worktree to give it its own packages.
 
 ## Run a cron in a VM
 
@@ -73,7 +89,9 @@ Each run's chat starts in the VM's folder, unless the cron's project is inside i
 
 ## Run a ticket's worktree in a VM
 
-Pick **VM** as the runtime on a Jira ticket's Start screen, or in a chat's details before its worktree exists. In details you can also choose which VM:
+A ticket starts on **Project default**, which runs it where its project runs. To give one ticket a VM of its own, pick **VM** beside its **Start** button. If the ticket moves to another project before its worktree exists, it runs where that project does.
+
+For a chat, pick **VM** in its details before its worktree exists. You can also choose which VM there:
 
 - **Its own VM.** Visor makes a VM just for this worktree and deletes it when you remove the worktree. Each one costs a VM's memory while it runs.
 - **An existing VM whose folder holds the worktree,** such as the `development` VM above. Removing the worktree leaves the VM for the others.
@@ -113,7 +131,7 @@ On a Mac, devvm's [Git protection](https://devvm.dev/docs/safety/git-protection/
 - `git config` and `git remote add` can't save to the repository.
 - `git worktree remove` deletes the worktree's folder but not Git's record of it, so you can't delete its branch. `visor wt remove` checks for the lock first and leaves the worktree as it was.
 
-A VM Visor makes for one worktree doesn't lock your repository, and the [shared VM setup](#how-to-set-up-one-vm-for-all-your-work) leaves protection off. To take the locks off a VM you already have, stop it and run this in its folder:
+A VM Visor makes for a project or a worktree doesn't lock your repository, and the [shared VM setup](#how-to-set-up-one-vm-for-all-your-work) leaves protection off. To take the locks off a VM you already have, stop it and run this in its folder:
 
 ```sh
 devvm git-protect off

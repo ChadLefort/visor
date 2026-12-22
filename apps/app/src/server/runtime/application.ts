@@ -196,6 +196,7 @@ import { createUsageHistory } from '~/server/usage-history/service';
 import { createVault } from '~/server/vault/bitwarden';
 import { createVaultConfigStore } from '~/server/vault/config';
 import { createVaultService } from '~/server/vault/service';
+import { projectRuntime } from '~/server/vms/project-runtime';
 import { createVms } from '~/server/vms/vms';
 import type { AdmissionLink, Engine } from '~/server/workflow/engine';
 import { runCommand } from '~/server/workflow/owner-command';
@@ -632,6 +633,8 @@ const prepareServices = async (
         workspaces: late.workspaces,
         engine: late.engine,
         projectDirectories: readProjectDirectories(late),
+        projectRuntime: (project) =>
+          projectRuntime(late.harness(), late.root(), late.context, project),
         connectedTabs: late.connectedTabs,
         deviceScreens: late.deviceScreens,
         home: { client: local.homeClient },
@@ -1414,7 +1417,9 @@ const createApplicationReads = (
     panels: createPanels(core.integrations, parts.projects.readProjects, settings),
     deploy: core.integrations.deploy,
     installedTools: core.integrations.installedTools,
-    vms: core.options.vms ?? createVms(profilePaths(core.options.config.database).root),
+    vms:
+      core.options.vms ??
+      createVms(profilePaths(core.options.config.database).root, readProjectDirectories(core.late)),
     code,
     lspSessions: parts.lspSessions,
     copilot: parts.copilot,
