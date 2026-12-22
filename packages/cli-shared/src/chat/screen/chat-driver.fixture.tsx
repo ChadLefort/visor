@@ -1,3 +1,4 @@
+import type { RGBA } from '@opentui/core';
 import { testRender } from '@opentui/react/test-utils';
 import { AppShell } from '@visor/cli-shared/app/AppShell';
 import { sharedViews } from '@visor/cli-shared/app/views';
@@ -25,8 +26,18 @@ const offline = managedClient({
 
 const DRAWS = 1000;
 
-export const openChat = async (snapshot: ConversationSnapshot) => {
-  const backend = fixtureBackend();
+const hexOf = (color: RGBA) =>
+  `#${color
+    .toInts()
+    .slice(0, 3)
+    .map((value) => value.toString(16).padStart(2, '0'))
+    .join('')}`;
+
+export const openChat = async (
+  snapshot: ConversationSnapshot,
+  answers?: Record<string, unknown>,
+) => {
+  const backend = fixtureBackend(answers);
   const path = conversationPath(chatTicket.key);
 
   const show = (next: ConversationSnapshot) => backend.show(`${path}/events`, next);
@@ -94,6 +105,14 @@ export const openChat = async (snapshot: ConversationSnapshot) => {
   return {
     show,
     sees,
+    seesIn: (color: string, text: string) =>
+      until(() =>
+        setup
+          .captureSpans()
+          .lines.some((line) =>
+            line.spans.some((span) => span.text.includes(text) && hexOf(span.fg) === color),
+          ),
+      ),
     gone: (text: string) => until((frame) => !frame.includes(text)),
     sent: (action: string) =>
       until(() => backend.sent.find((entry) => entry.path === `${path}/${action}`)?.body),

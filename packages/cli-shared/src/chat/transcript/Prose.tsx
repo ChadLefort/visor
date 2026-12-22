@@ -1,5 +1,6 @@
 import { useHex } from '@visor/cli-shared/theme/colors';
-import { useMarkdownSyntaxStyle } from '@visor/cli-shared/theme/markdown';
+
+import { useCodeColors } from '../code/useCodeColors';
 
 type ProseProps = {
   text: string;
@@ -9,12 +10,12 @@ type ProseProps = {
 
 export const Prose = ({ text, streaming = false, quiet = false }: ProseProps) => {
   const hex = useHex();
-  const syntaxStyle = useMarkdownSyntaxStyle();
+  const colors = useCodeColors('language');
 
   return (
     <markdown
       content={text}
-      syntaxStyle={syntaxStyle}
+      {...colors}
       fg={quiet ? hex.secondary : hex.text}
       conceal
       streaming={streaming}

@@ -1,11 +1,11 @@
-import { pathToFiletype } from '@opentui/core';
 import { mix } from '@visor/cli-shared/theme/blend';
 import { useHex } from '@visor/cli-shared/theme/colors';
-import { useMarkdownSyntaxStyle } from '@visor/cli-shared/theme/markdown';
 import type { Message } from '@visor/shared/chats/transcript';
 import { withoutTerminalColors } from '@visor/shared/terminal/terminal-colors';
 import type { ToolPresentation } from '@visor/shared/transcript/tool-presentation';
 
+import { Code } from '../code/Code';
+import { useCodeColors } from '../code/useCodeColors';
 import { Prose } from './Prose';
 
 const LINES_SHOWN = 40;
@@ -38,14 +38,14 @@ type PatchProps = { patch: string; path: string; lineNumbers?: boolean };
 
 export const Patch = ({ patch, path, lineNumbers = true }: PatchProps) => {
   const hex = useHex();
-  const syntaxStyle = useMarkdownSyntaxStyle();
+  const colors = useCodeColors('path');
 
   return (
     <diff
       diff={patch}
       view="unified"
-      filetype={pathToFiletype(path)}
-      syntaxStyle={syntaxStyle}
+      filetype={path}
+      {...colors}
       showLineNumbers={lineNumbers}
       lineNumberFg={hex.muted}
       wrapMode="char"
@@ -61,14 +61,13 @@ export const Patch = ({ patch, path, lineNumbers = true }: PatchProps) => {
 
 const Output = ({ presentation, failed }: { presentation: ToolPresentation; failed: boolean }) => {
   const hex = useHex();
-  const syntaxStyle = useMarkdownSyntaxStyle();
   const { shown, more } = capped(withoutTerminalColors(presentation.text));
   const { source } = presentation;
 
   return (
     <>
       {source && 'path' in source ? (
-        <code content={shown} filetype={pathToFiletype(source.path)} syntaxStyle={syntaxStyle} />
+        <Code text={shown} source={source} />
       ) : (
         <text fg={failed ? hex.error : hex.secondary} wrapMode="word">
           {shown}
@@ -93,7 +92,7 @@ const Input = ({ presentation }: { presentation: ToolPresentation }) => {
     <>
       {command?.folder && <text fg={hex.muted}>{`in ${command.folder}`}</text>}
       {command && command.text.includes('\n') && <text fg={hex.text}>{command.text}</text>}
-      {inputCode && <text fg={hex.info}>{capped(inputCode.text).shown}</text>}
+      {inputCode && <Code text={capped(inputCode.text).shown} source={inputCode.source} />}
       {fields.map((field) =>
         field.value.includes('\n') ? (
           <Prose key={field.name} text={capped(field.value).shown} quiet />
