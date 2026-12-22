@@ -108,38 +108,38 @@ public enum MultilineVim {
 
   private static func parseNormal(_ typed: String) -> NormalCommand? {
     var index = typed.startIndex
-    var outerDigits = ""
-
-    while index < typed.endIndex, typed[index].isNumber, !outerDigits.isEmpty || typed[index] != "0" {
-      outerDigits.append(typed[index])
-      index = typed.index(after: index)
-    }
+    let outer = readCount(typed, from: &index)
 
     guard index < typed.endIndex else {
-      return NormalCommand(
-        count: max(1, Int(outerDigits) ?? 1), hasCount: !outerDigits.isEmpty, op: nil, rest: "", waiting: true)
+      return NormalCommand(count: outer ?? 1, hasCount: outer != nil, op: nil, rest: "", waiting: true)
     }
 
     let head = typed[index]
     var op: String?
-    var innerDigits = ""
+    var inner: Int?
 
     if ["d", "c", "y", ">", "<"].contains(head) {
       op = String(head)
       index = typed.index(after: index)
-
-      while index < typed.endIndex, typed[index].isNumber, !innerDigits.isEmpty || typed[index] != "0" {
-        innerDigits.append(typed[index])
-        index = typed.index(after: index)
-      }
+      inner = readCount(typed, from: &index)
     }
 
     let rest = String(typed[index...])
-    let hasCount = !outerDigits.isEmpty || !innerDigits.isEmpty
-    let count = max(1, (Int(outerDigits) ?? 1) * (Int(innerDigits) ?? 1))
+    let count = min((outer ?? 1) * (inner ?? 1), PromptCommand.most)
     let waiting = isWaiting(op: op, rest: rest)
 
-    return NormalCommand(count: count, hasCount: hasCount, op: op, rest: rest, waiting: waiting)
+    return NormalCommand(
+      count: count, hasCount: outer != nil || inner != nil, op: op, rest: rest, waiting: waiting)
+  }
+
+  private static func readCount(_ typed: String, from index: inout String.Index) -> Int? {
+    let digits = typed[index...].prefix { $0.utf16.allSatisfy(PromptCommand.isDigit) }
+
+    guard !digits.isEmpty, digits.first != "0" else { return nil }
+
+    index = digits.endIndex
+
+    return PromptCommand.value(digits.utf16)
   }
 
   private static func isWaiting(op: String?, rest: String) -> Bool {
@@ -239,9 +239,11 @@ public enum MultilineVim {
       guard state.cursor > 0 else { return (0, false) }
 
       var target = state.cursor
+      var left = count
 
-      for _ in 0..<max(1, count) where target > 0 {
+      while target > 0, left > 0 {
         target -= 1
+        left -= 1
         if target > 0, buffer.units[target] == 0x0A, buffer.units[target - 1] != 0x0A {
           target -= 1
         }
@@ -710,13 +712,7 @@ extension MultilineVim {
   }
 
   private static func toggleCase(_ text: String) -> String {
-    String(
-      text.map { char in
-        if char.isLowercase { return Character(char.uppercased()) }
-
-        if char.isUppercase { return Character(char.lowercased()) }
-
-        return char
-      })
+    text.map { char in char.isLowercase ? char.uppercased() : char.isUppercase ? char.lowercased() : String(char) }
+      .joined()
   }
 }

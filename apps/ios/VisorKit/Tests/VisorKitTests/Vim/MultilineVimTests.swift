@@ -98,3 +98,32 @@ private func runSequence(_ text: String, at cursor: Int, keys: [String]) -> (Pro
   #expect(MultilineVim.insertedText(from: " two", at: 0, to: "ONE two") == "ONE")
   #expect(MultilineVim.insertedText(from: "hello world", at: 5, to: "hello big world") == " big")
 }
+
+@Test func multilineToggleCaseKeepsLettersThatGrowWhenRaised() {
+  #expect(runSequence("Straße", at: 4, keys: ["~"]).0.text == "StraSSe")
+  #expect(runSequence("ﬁn", at: 0, keys: ["v", "~"]).0.text == "FIn")
+}
+
+@Test(arguments: [
+  ["9999999999", "d", "9999999999", "d"],
+  ["9223372036854775807", "j"],
+  ["9223372036854775807", "x"],
+  ["9223372036854775807", ">", ">"],
+  ["9223372036854775807", "J"],
+  ["99999999999999999999", "d", "d"],
+])
+func multilineHugeCountsStopAtTheText(_ presses: [String]) {
+  let keys = presses.flatMap { press in press.allSatisfy(\.isNumber) ? press.map(String.init) : [press] }
+  let (state, _) = runSequence("one\ntwo\nthree", at: 5, keys: keys)
+
+  #expect(state.pending.isEmpty)
+  #expect(state.cursor <= state.text.utf16.count)
+}
+
+@Test(.timeLimit(.minutes(1)))
+func multilineHugeCountsEndOnceTheCursorCantMove() {
+  let digits = "99999999999".map(String.init)
+
+  #expect(runSequence("one two", at: 5, keys: digits + ["Backspace"]).0.cursor == 0)
+  #expect(runSequence("one two", at: 0, keys: digits + ["t", "w"]).0.cursor == 4)
+}

@@ -108,7 +108,11 @@ struct MultilineVimBuffer {
 
       guard let match = found else { return nil }
 
-      position = till ? (forward ? match - 1 : match + 1) : match
+      let next = till ? (forward ? match - 1 : match + 1) : match
+
+      if next == position { break }
+
+      position = next
     }
 
     return position
