@@ -20,6 +20,8 @@ struct VisorCEFCallbacks {
   var onPageEnded: (@convention(c) (UnsafeMutableRawPointer?, Int32) -> Void)?
   var onPageHung: (@convention(c) (UnsafeMutableRawPointer?) -> Void)?
   var onPageRecovered: (@convention(c) (UnsafeMutableRawPointer?) -> Void)?
+  var onAutoResize: (@convention(c) (UnsafeMutableRawPointer?, Int32, Int32) -> Void)?
+  var onCloseAsked: (@convention(c) (UnsafeMutableRawPointer?) -> Void)?
 }
 
 // Never loads CEF at app launch; dlopen + cef_initialize run only when the first browser opens.
@@ -29,7 +31,7 @@ final class CEFRuntime {
   typealias InitFn =
     @convention(c) (
       UnsafePointer<CChar>, UnsafePointer<CChar>, UnsafePointer<CChar>, UnsafePointer<CChar>, UnsafePointer<CChar>,
-      UnsafePointer<CChar>
+      UnsafePointer<CChar>, Bool
     ) -> Int32
   typealias ShutdownFn = @convention(c) () -> Void
   typealias CreatePrivateContextFn = @convention(c) () -> UnsafeMutableRawPointer?
@@ -40,6 +42,7 @@ final class CEFRuntime {
       UnsafeMutableRawPointer, UnsafePointer<CChar>, UnsafeMutableRawPointer?, UnsafeRawPointer,
       UnsafeMutableRawPointer?
     ) -> UnsafeMutableRawPointer?
+  typealias FitContentFn = @convention(c) (UnsafeMutableRawPointer?, Int32, Int32, Int32, Int32) -> Void
   typealias NavigateFn = @convention(c) (UnsafeMutableRawPointer?, UnsafePointer<CChar>) -> Void
   typealias VoidTabFn = @convention(c) (UnsafeMutableRawPointer?) -> Void
   typealias GetURLFn = @convention(c) (UnsafeMutableRawPointer?, UnsafeMutablePointer<CChar>, Int) -> Int
@@ -74,6 +77,7 @@ final class CEFRuntime {
   private var fnReload: VoidTabFn?
   private var fnWaitForPage: VoidTabFn?
   private var fnEndPage: VoidTabFn?
+  private var fnFitContent: FitContentFn?
   private var fnCloseBrowser: VoidTabFn?
   private var fnDestroyTab: VoidTabFn?
   private var fnGetURL: GetURLFn?
@@ -131,13 +135,15 @@ final class CEFRuntime {
     let keychainAccount = Self.keychainAccountName
     let extensions = BrowserExtensions.shared.foldersAtStart()
 
+    ExtensionBridge.shared.listen()
+
     let ok = fwDir.withCString { fw in
       bundleDir.withCString { bundle in
         cacheDir.withCString { cache in
           keychainService.withCString { service in
             keychainAccount.withCString { account in
               extensions.values.map(\.path).joined(separator: ",").withCString { folders in
-                fnInit(fw, bundle, cache, service, account, folders)
+                fnInit(fw, bundle, cache, service, account, folders, ExtensionPipe.shared.isReserved)
               }
             }
           }
@@ -159,6 +165,7 @@ final class CEFRuntime {
       watchSwipes()
       if let folder = extensions[.ublock] { UBlock.shared.start(in: folder) }
       BrowserExtensions.shared.check(.react)
+      ExtensionBridge.shared.start()
       Log.browser.info("CEF started (in-process DevTools, keychain: \(keychainService, privacy: .public))")
     } else {
       Log.browser.error("CEF initialization failed")
@@ -225,6 +232,11 @@ final class CEFRuntime {
   func reload(_ tab: UnsafeMutableRawPointer?) { fnReload?(tab) }
   func waitForPage(_ tab: UnsafeMutableRawPointer?) { fnWaitForPage?(tab) }
   func endPage(_ tab: UnsafeMutableRawPointer?) { fnEndPage?(tab) }
+
+  func fitContent(_ tab: UnsafeMutableRawPointer?, between smallest: NSSize, and largest: NSSize) {
+    fnFitContent?(tab, Int32(smallest.width), Int32(smallest.height), Int32(largest.width), Int32(largest.height))
+  }
+
   func closeBrowser(_ tab: UnsafeMutableRawPointer?) { fnCloseBrowser?(tab) }
   func destroyTab(_ tab: UnsafeMutableRawPointer?) { fnDestroyTab?(tab) }
 
@@ -286,6 +298,7 @@ final class CEFRuntime {
     fnReload = loadSymbol(handle, "visor_cef_reload")
     fnWaitForPage = loadSymbol(handle, "visor_cef_wait_for_page")
     fnEndPage = loadSymbol(handle, "visor_cef_end_page")
+    fnFitContent = loadSymbol(handle, "visor_cef_fit_content")
     fnCloseBrowser = loadSymbol(handle, "visor_cef_close_browser")
     fnDestroyTab = loadSymbol(handle, "visor_cef_destroy_tab")
     fnGetURL = loadSymbol(handle, "visor_cef_get_url")

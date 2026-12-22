@@ -8,6 +8,7 @@ struct VisorMacApp: App {
   @State private var app: AppModel
 
   init() {
+    ExtensionPipe.shared.reserve()
     ErrorReporting.install()
     StartupTimeline.begin()
     ContractPreload.start()

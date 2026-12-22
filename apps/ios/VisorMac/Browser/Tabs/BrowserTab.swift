@@ -184,7 +184,17 @@ final class BrowserTab: Identifiable {
   private func handleCreated() {
     browserReady = true
     BrowserTabRegistry.shared.register(self)
+
+    Task {
+      if let page = try? ensureDevTools() { await ExtensionBridge.shared.prepare(page) }
+
+      if let address, Self.isExtensionPage(address) {
+        CEFRuntime.shared.navigate(cefHandle, to: address.absoluteString)
+      }
+    }
   }
+
+  private static func isExtensionPage(_ address: URL) -> Bool { address.scheme == "chrome-extension" }
 
   private func startCEF(initialURL: URL?, conversation: String?, isGeneral: Bool) {
     guard CEFRuntime.shared.ensureStarted() else {
@@ -193,7 +203,7 @@ final class BrowserTab: Identifiable {
     }
 
     let initial: String
-    if let initialURL {
+    if let initialURL, !Self.isExtensionPage(initialURL) {
       initial = initialURL.absoluteString
     } else if let marker = markerTitle {
       initial = "data:text/html,<title>\(marker)</title>"

@@ -72,7 +72,7 @@ final class KeyMonitor {
 
     if let sidebarAnswer = handleSidebarKey(event) { return sidebarAnswer }
 
-    if PaneStore.shared.takesToolsKey(event) {
+    if PaneStore.shared.takesToolsKey(event) || ExtensionBridge.shared.takesKey(event) {
       reset()
       return .take
     }

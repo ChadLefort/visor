@@ -72,6 +72,7 @@ final class BrowserSession {
     self.conversation = conversation
     self.isGeneral = isGeneral
     picker = conversation.map(BrowserPicker.init(conversation:))
+    ExtensionWindows.shared.add(self)
   }
 
   var shown: BrowserTab? { tabs.first { $0.id == active } ?? tabs.first }

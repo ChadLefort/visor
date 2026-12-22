@@ -8,7 +8,9 @@ struct BrowserPaneView: View {
   let model: BrowserPaneModel
   var pane: PaneID?
   var showsTabs = true
-  @State private var wide = true
+  @Environment(\.paneFocused) private var focused
+  @Environment(\.vimCovered) private var covered
+  @State private var room = BarRoom(width: 800, picker: false)
 
   private var session: BrowserSession { model.session }
 
@@ -24,7 +26,7 @@ struct BrowserPaneView: View {
         if showsTabs { BrowserTabStrip(session: session, reach: reach).vimControls(.browserBar) }
 
         if let tab = session.shown {
-          BrowserBar(session: session, tab: tab, wide: wide)
+          BrowserBar(session: session, tab: tab, room: room)
             .vimControls(.browserBar)
             .padding(.top, showsTabs ? 0 : Space.xs)
 
@@ -48,10 +50,13 @@ struct BrowserPaneView: View {
     .background {
       if session.tabs.count > 1 { Color.clear.vimTabs(step: step) }
     }
-    .onGeometryChange(for: Bool.self) {
-      $0.size.width >= 560
+    .onGeometryChange(for: BarRoom.self) {
+      BarRoom(width: $0.size.width, picker: session.picker != nil)
     } action: {
-      wide = $0
+      room = $0
+    }
+    .onChange(of: focused && !covered, initial: true) { _, inUse in
+      if inUse { ExtensionWindows.shared.use(session) }
     }
     .task(id: app.client?.server.origin) {
       guard let client = app.client else { return }
@@ -261,10 +266,23 @@ struct BrowserFavicon: View {
   }
 }
 
+private nonisolated struct BarRoom: Equatable {
+  let wide: Bool
+  let buttons: Int
+
+  init(width: Double, picker: Bool) {
+    wide = width >= 560
+
+    let taken = (wide ? 500.0 : 300) + (picker ? 92 : 0)
+
+    buttons = max(0, Int((width - taken) / 52))
+  }
+}
+
 private struct BrowserBar: View {
   let session: BrowserSession
   let tab: BrowserTab
-  let wide: Bool
+  let room: BarRoom
   @Environment(PaneStore.self) private var paneStore
   @State private var signingOut = false
 
@@ -276,7 +294,7 @@ private struct BrowserBar: View {
         HStack(spacing: Space.xs) {
           navigation
 
-          if wide {
+          if room.wide {
             Spacer(minLength: 0)
           } else {
             ViewThatFits(in: .horizontal) {
@@ -290,9 +308,9 @@ private struct BrowserBar: View {
           more
         }
         .overlay {
-          if wide { title.allowsHitTesting(false) }
+          if room.wide { title.allowsHitTesting(false) }
         }
-      } else if wide {
+      } else if room.wide {
         HStack(spacing: Space.xs) {
           navigation
           BrowserAddress(session: session, tab: tab)
@@ -354,7 +372,7 @@ private struct BrowserBar: View {
     }
 
     return Group {
-      if wide {
+      if room.wide {
         button.labelStyle(.titleAndIcon).buttonStyle(BoardButtonStyle(height: 34))
       } else {
         button.labelStyle(.iconOnly).buttonStyle(BarButtonStyle()).padding(2).controlGlass(in: .capsule)
@@ -393,6 +411,8 @@ private struct BrowserBar: View {
 
       if !tab.isPrivate, let sites = UBlock.shared.sites { BrowserBlockerButton(tab: tab, sites: sites) }
 
+      ExtensionButtons(session: session, items: Array(extensions.prefix(room.buttons)))
+
       Button(
         inspecting ? "Hide Developer Tools" : "Show Developer Tools", systemImage: "wrench.and.screwdriver"
       ) {
@@ -410,8 +430,18 @@ private struct BrowserBar: View {
     }
   }
 
+  private var extensions: [InstalledExtension] { ExtensionBridge.shared.buttons(in: tab) }
+
   private var more: some View {
-    Menu("More", systemImage: "ellipsis") {
+    let others = extensions.dropFirst(tab.address == nil ? 0 : room.buttons)
+
+    return Menu("More", systemImage: "ellipsis") {
+      if !others.isEmpty {
+        ExtensionMenuItems(session: session, items: Array(others))
+
+        Divider()
+      }
+
       if let address = tab.address {
         if let page = tab.page { FavoriteAction(page: page) }
         Button("Open in Your Browser", systemImage: "safari") { NSWorkspace.shared.open(address) }
@@ -427,6 +457,7 @@ private struct BrowserBar: View {
     .fixedSize()
     .buttonStyle(BarButtonStyle())
     .padding(2)
+    .background { ExtensionAnchor(button: ExtensionButtons.more, session: session) }
     .controlGlass(in: .capsule)
     .hint("More")
   }

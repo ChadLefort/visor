@@ -19,6 +19,7 @@
 #include "include/capi/cef_registration_capi.h"
 #include "include/capi/cef_request_context_capi.h"
 #include "include/capi/cef_request_handler_capi.h"
+#include "include/capi/cef_values_capi.h"
 #include "include/cef_api_hash.h"
 #include "visor-cef-bridge.h"
 
@@ -82,6 +83,7 @@ typedef int (*cef_browser_host_create_browser_fn)(
 typedef cef_request_context_t* (*cef_request_context_create_context_fn)(
     const cef_request_context_settings_t*, cef_request_context_handler_t*);
 typedef cef_request_context_t* (*cef_request_context_get_global_context_fn)(void);
+typedef cef_value_t* (*cef_value_create_fn)(void);
 typedef int (*cef_string_utf8_to_utf16_fn)(const char*, size_t, cef_string_utf16_t*);
 typedef int (*cef_string_utf16_to_utf8_fn)(const char16_t*, size_t, cef_string_utf8_t*);
 typedef void (*cef_string_utf16_clear_fn)(cef_string_utf16_t*);
@@ -97,6 +99,7 @@ static cef_shutdown_fn p_cef_shutdown;
 static cef_browser_host_create_browser_fn p_cef_browser_host_create_browser;
 static cef_request_context_create_context_fn p_cef_request_context_create_context;
 static cef_request_context_get_global_context_fn p_cef_request_context_get_global_context;
+static cef_value_create_fn p_cef_value_create;
 static cef_string_utf8_to_utf16_fn p_cef_string_utf8_to_utf16;
 static cef_string_utf16_to_utf8_fn p_cef_string_utf16_to_utf8;
 static cef_string_utf16_clear_fn p_cef_string_utf16_clear;
@@ -109,6 +112,7 @@ static BOOL gInitialized = NO;
 static BOOL gPumpScheduled = NO;
 static NSTimer* gFallbackPumpTimer = nil;
 static NSString* gExtensionDirs = nil;
+static BOOL gExtensionPipe = NO;
 
 static cef_string_t make_cef_string(const char* s) {
   cef_string_t out = {0};
@@ -209,28 +213,35 @@ static void disable_native_notifications(cef_command_line_t* cmd) {
   p_cef_string_utf16_clear(&value);
 }
 
+static void add_switch(cef_command_line_t* cmd, const char* name, const char* value) {
+  cef_string_t key = make_cef_string(name);
+  if (value) {
+    cef_string_t text = make_cef_string(value);
+    cmd->append_switch_with_value(cmd, &key, &text);
+    p_cef_string_utf16_clear(&text);
+  } else {
+    cmd->append_switch(cmd, &key);
+  }
+  p_cef_string_utf16_clear(&key);
+}
+
 static void CEF_CALLBACK on_before_cmd_line(
     cef_app_t* self, const cef_string_t* process_type, cef_command_line_t* cmd) {
   (void)self;
   (void)process_type;
-  cef_string_t k1 = make_cef_string("enable-media-stream");
-  cmd->append_switch(cmd, &k1);
-  p_cef_string_utf16_clear(&k1);
-
+  add_switch(cmd, "enable-media-stream", NULL);
   disable_native_notifications(cmd);
 
-  if (gExtensionDirs.length == 0) return;
-
   // An extension that can't load would otherwise stop the app with an alert of Chromium's own.
-  cef_string_t quiet = make_cef_string("noerrdialogs");
-  cmd->append_switch(cmd, &quiet);
-  p_cef_string_utf16_clear(&quiet);
+  add_switch(cmd, "noerrdialogs", NULL);
 
-  cef_string_t load = make_cef_string("load-extension");
-  cef_string_t dirs = make_cef_string(gExtensionDirs.UTF8String);
-  cmd->append_switch_with_value(cmd, &load, &dirs);
-  p_cef_string_utf16_clear(&load);
-  p_cef_string_utf16_clear(&dirs);
+  if (gExtensionDirs.length > 0) add_switch(cmd, "load-extension", gExtensionDirs.UTF8String);
+
+  if (gExtensionPipe) {
+    add_switch(cmd, "remote-debugging-pipe", NULL);
+    // The pipe alone makes every page see navigator.webdriver, as if a robot were browsing.
+    add_switch(cmd, "disable-blink-features", "AutomationControlled");
+  }
 }
 
 static cef_browser_process_handler_t* CEF_CALLBACK get_bph(cef_app_t* self) {
@@ -385,6 +396,21 @@ static void CEF_CALLBACK dh_on_address_change(
     }
     tab_release(tab);
   });
+}
+
+static int CEF_CALLBACK dh_on_auto_resize(
+    cef_display_handler_t* base, cef_browser_t* browser, const cef_size_t* new_size) {
+  VisorCefTab* tab = ((VisorDisplayHandler*)base)->tab;
+  int width = new_size->width;
+  int height = new_size->height;
+  if (browser) browser->base.release(&browser->base);
+  if (tab->closed || !tab->callbacks.on_auto_resize) return 0;
+  tab_retain(tab);
+  on_main(^{
+    if (!tab->closed) tab->callbacks.on_auto_resize(tab->user_data, width, height);
+    tab_release(tab);
+  });
+  return 1;
 }
 
 static void CEF_CALLBACK dh_on_title_change(
@@ -578,6 +604,18 @@ static void CEF_CALLBACK lsh_on_after_created(
   browser->base.release(&browser->base);
 }
 
+static int CEF_CALLBACK lsh_do_close(cef_life_span_handler_t* base, cef_browser_t* browser) {
+  VisorCefTab* tab = ((VisorLifeSpanHandler*)base)->tab;
+  if (browser) browser->base.release(&browser->base);
+  if (tab->closed || !tab->callbacks.on_close_asked) return 0;
+  tab_retain(tab);
+  on_main(^{
+    if (!tab->closed) tab->callbacks.on_close_asked(tab->user_data);
+    tab_release(tab);
+  });
+  return 1;
+}
+
 static void CEF_CALLBACK lsh_on_before_close(
     cef_life_span_handler_t* base, cef_browser_t* browser) {
   VisorCefTab* tab = ((VisorLifeSpanHandler*)base)->tab;
@@ -727,6 +765,22 @@ static void block_page_notifications(void) {
   ctx->base.base.release(&ctx->base.base);
 }
 
+// Chromium switches off extensions that don't come from the Chrome Web Store unless its developer mode is on.
+static void allow_unpacked_extensions(void) {
+  cef_request_context_t* ctx = p_cef_request_context_get_global_context();
+  if (!ctx) return;
+  cef_value_t* on = p_cef_value_create();
+  on->set_bool(on, 1);
+  cef_string_t name = make_cef_string("extensions.ui.developer_mode");
+  cef_string_t problem = {0};
+  if (!ctx->base.set_preference(&ctx->base, &name, on, &problem)) {
+    fprintf(stderr, "VisorCEF can't keep extensions on: %s\n", nsstring_from_cef(&problem).UTF8String);
+  }
+  p_cef_string_utf16_clear(&name);
+  p_cef_string_utf16_clear(&problem);
+  ctx->base.base.release(&ctx->base.base);
+}
+
 // Public C ABI
 int visor_cef_init(
     const char* framework_dir,
@@ -734,11 +788,13 @@ int visor_cef_init(
     const char* cache_dir,
     const char* keychain_service_name,
     const char* keychain_account_name,
-    const char* extension_dirs) {
+    const char* extension_dirs,
+    bool extension_pipe) {
   if (gInitialized) return 1;
   if (!framework_dir || !main_bundle_dir || !cache_dir) return 0;
 
   gExtensionDirs = extension_dirs ? [NSString stringWithUTF8String:extension_dirs] : nil;
+  gExtensionPipe = extension_pipe;
 
   NSString* binPath = [[NSString stringWithUTF8String:framework_dir]
       stringByAppendingPathComponent:@"Chromium Embedded Framework"];
@@ -758,6 +814,7 @@ int visor_cef_init(
       (cef_request_context_create_context_fn)dlsym(handle, "cef_request_context_create_context");
   p_cef_request_context_get_global_context =
       (cef_request_context_get_global_context_fn)dlsym(handle, "cef_request_context_get_global_context");
+  p_cef_value_create = (cef_value_create_fn)dlsym(handle, "cef_value_create");
   p_cef_string_utf8_to_utf16 =
       (cef_string_utf8_to_utf16_fn)dlsym(handle, "cef_string_utf8_to_utf16");
   p_cef_string_utf16_to_utf8 =
@@ -817,6 +874,7 @@ int visor_cef_init(
 
   gInitialized = YES;
   block_page_notifications();
+  allow_unpacked_extensions();
   // Light fallback pump keeps CEF responsive if a timer coalesces while hidden.
   gFallbackPumpTimer = [NSTimer scheduledTimerWithTimeInterval:0.05
                                                        repeats:YES
@@ -997,6 +1055,7 @@ void* visor_cef_create_browser(
   dh->handler.base.has_at_least_one_ref = VisorDisplayHandler_has_at_least_one_ref;
   dh->handler.on_address_change = dh_on_address_change;
   dh->handler.on_title_change = dh_on_title_change;
+  dh->handler.on_auto_resize = dh_on_auto_resize;
   dh->handler.on_favicon_urlchange = dh_on_favicon_urlchange;
   dh->handler.on_loading_progress_change = dh_on_loading_progress_change;
 
@@ -1024,6 +1083,7 @@ void* visor_cef_create_browser(
   lsh->handler.on_before_popup = lsh_on_before_popup;
   lsh->handler.on_after_created = lsh_on_after_created;
   lsh->handler.on_before_close = lsh_on_before_close;
+  lsh->handler.do_close = lsh_do_close;
 
   VisorMenuHandler* mh = (VisorMenuHandler*)calloc(1, sizeof(VisorMenuHandler));
   atomic_init(&mh->ref_count, 1);
@@ -1161,6 +1221,18 @@ void visor_cef_end_page(void* tab_handle) {
   tab->hang = NULL;
   hang->terminate(hang);
   hang->base.release(&hang->base);
+}
+
+void visor_cef_fit_content(void* tab_handle, int min_width, int min_height, int max_width, int max_height) {
+  VisorCefTab* tab = (VisorCefTab*)tab_handle;
+  if (!tab || !tab->browser) return;
+  cef_browser_host_t* host = tab->browser->get_host(tab->browser);
+  if (!host) return;
+  cef_size_t smallest = {min_width, min_height};
+  cef_size_t largest = {max_width, max_height};
+  host->set_auto_resize_enabled(host, 1, &smallest, &largest);
+  host->set_focus(host, 1);
+  host->base.release(&host->base);
 }
 
 void visor_cef_close_browser(void* tab_handle) {

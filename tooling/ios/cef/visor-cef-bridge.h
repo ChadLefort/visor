@@ -32,6 +32,9 @@ typedef struct {
   void (*on_page_ended)(void* user_data, int status);
   void (*on_page_hung)(void* user_data);
   void (*on_page_recovered)(void* user_data);
+  void (*on_auto_resize)(void* user_data, int width, int height);
+  // With this, a page that closes itself stays until its owner closes it.
+  void (*on_close_asked)(void* user_data);
 } visor_cef_callbacks_t;
 
 typedef void (*visor_cef_devtools_message_fn)(
@@ -41,14 +44,16 @@ typedef void (*visor_cef_devtools_message_fn)(
 
 typedef void (*visor_cef_devtools_detached_fn)(void* user_data);
 
-// extension_dirs holds the unpacked extensions to load, separated by commas, or nothing.
+// extension_dirs holds the unpacked extensions to load, separated by commas, or nothing. extension_pipe is true when
+// descriptors 3 and 4 are ready for Chromium's DevTools pipe.
 int visor_cef_init(
     const char* framework_dir,
     const char* main_bundle_dir,
     const char* cache_dir,
     const char* keychain_service_name,
     const char* keychain_account_name,
-    const char* extension_dirs);
+    const char* extension_dirs,
+    bool extension_pipe);
 
 void visor_cef_shutdown(void);
 
@@ -79,6 +84,8 @@ void visor_cef_stop_load(void* tab_handle);
 // Both answer on_page_hung. Ending the page is followed by on_page_ended.
 void visor_cef_wait_for_page(void* tab_handle);
 void visor_cef_end_page(void* tab_handle);
+// Follows the size the page's content wants, through on_auto_resize, and gives the page the keyboard.
+void visor_cef_fit_content(void* tab_handle, int min_width, int min_height, int max_width, int max_height);
 void visor_cef_close_browser(void* tab_handle);
 void visor_cef_destroy_tab(void* tab_handle);
 
