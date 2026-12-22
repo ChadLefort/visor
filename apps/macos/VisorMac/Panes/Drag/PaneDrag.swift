@@ -81,7 +81,6 @@ final class PaneDrag {
   @ObservationIgnored private var resign: NSObjectProtocol?
   @ObservationIgnored private var origin: CGPoint?
   @ObservationIgnored private var outside = false
-  @ObservationIgnored private var settleTask: Task<Void, Never>?
   // oxlint-disable-next-line visor/comments -- SwiftUI keeps sending a gesture's changes after Escape
   /// SwiftUI keeps reporting a gesture until the button comes up, so one cancelled with Escape stays cancelled
   /// until then, and its release drops nothing.
@@ -93,7 +92,6 @@ final class PaneDrag {
   }
 
   isolated deinit {
-    stopSettling()
     clear()
   }
 
@@ -102,7 +100,7 @@ final class PaneDrag {
   func track(_ item: PaneDragItem, at pointer: CGPoint, from start: CGPoint? = nil) {
     guard !cancelled else { return }
 
-    if settling != nil { stopSettling() }
+    if settling != nil { settling = nil }
 
     if origin == nil { origin = start ?? pointer }
 
@@ -360,25 +358,13 @@ final class PaneDrag {
   }
 
   private func beginSettle(item: PaneDragItem, from: CGPoint, to: CGPoint, dropped: Bool) {
-    stopSettling()
+    guard onPointerMove != nil else { return }
+
     settling = Settling(id: UUID(), item: item, from: from, to: to, dropped: dropped)
-
-    let ms = dropped ? 220 : 280
-
-    settleTask = Task {
-      try? await Task.sleep(for: .milliseconds(ms))
-
-      guard !Task.isCancelled else { return }
-
-      settling = nil
-    }
   }
 
-  private func stopSettling() {
-    settleTask?.cancel()
-    settleTask = nil
-
-    if settling != nil { settling = nil }
+  func settled(_ id: UUID?) {
+    if settling?.id == id, settling != nil { settling = nil }
   }
 
   private func clear() {
