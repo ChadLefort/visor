@@ -1,19 +1,11 @@
-import type { ScrollBoxRenderable } from '@opentui/core';
-import { useTerminalDimensions } from '@opentui/react';
-import { useHex } from '@visor/cli-shared/theme/colors';
 import { actionVerb, AGENT_ASK } from '@visor/shared/git/action-words';
-import { useRef } from 'react';
 
 import { Picker } from '../palette/Picker';
 import type { PickerItem } from '../palette/Picker';
-import { SCROLL_HINT, scrollByKey } from '../palette/scroll-keys';
-import { scrollbar } from '../window/scrollbar';
 import { confirmLines, confirmTitle } from './confirm-body';
 import type { Asking } from './useAsking';
 import type { Git } from './useGit';
 
-const TEXT_WIDTH = 70;
-const CHROME = 12;
 const CANCEL = 'cancel';
 
 const cancel = (label: string): PickerItem => ({ id: CANCEL, label, run: () => {} });
@@ -42,54 +34,6 @@ const choicesFor = (asking: Asking, { run, confirm }: Git): PickerItem[] => {
   ];
 };
 
-const startsAt = (asking: Asking) =>
-  asking.kind === 'preview' &&
-  asking.preview &&
-  !asking.preview.refused &&
-  !asking.preview.lost.length
-    ? 'confirm'
-    : CANCEL;
-
-type ConfirmProps = { git: Git; asking: Asking };
-
-const Confirm = ({ git, asking }: ConfirmProps) => {
-  const hex = useHex();
-  const window = useTerminalDimensions();
-  const box = useRef<ScrollBoxRenderable>(null);
-  const width = Math.min(TEXT_WIDTH, window.width - 9);
-  const lines = confirmLines(asking, width);
-  const items = choicesFor(asking, git);
-  const room = Math.max(3, window.height - CHROME - items.length);
-
-  return (
-    <Picker
-      title={confirmTitle(asking)}
-      about={lines.length > room ? SCROLL_HINT : undefined}
-      wide
-      searchable={false}
-      initial={startsAt(asking)}
-      empty=""
-      items={items}
-      onKey={(key) => scrollByKey(box.current, key)}
-    >
-      <scrollbox
-        ref={box}
-        height={Math.min(lines.length, room)}
-        flexShrink={0}
-        focusable={false}
-        verticalScrollbarOptions={scrollbar(hex)}
-      >
-        {lines.map(({ text, tone }, index) => (
-          <text key={`${index} ${text}`} fg={hex[tone]} wrapMode="none">
-            {text || ' '}
-          </text>
-        ))}
-      </scrollbox>
-      <box height={1} flexShrink={0} />
-    </Picker>
-  );
-};
-
 export const GitConfirm = ({ git }: { git: Git }) => {
   const { asking } = git;
 
@@ -97,5 +41,16 @@ export const GitConfirm = ({ git }: { git: Git }) => {
 
   const stage = asking.kind === 'preview' && !asking.preview ? 'checking' : 'ready';
 
-  return <Confirm key={`${asking.kind} ${stage}`} git={git} asking={asking} />;
+  return (
+    <Picker
+      key={`${asking.kind} ${stage}`}
+      title={confirmTitle(asking)}
+      note={confirmLines(asking)}
+      wide
+      searchable={false}
+      initial={CANCEL}
+      empty=""
+      items={choicesFor(asking, git)}
+    />
+  );
 };

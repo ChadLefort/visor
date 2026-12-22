@@ -1,9 +1,9 @@
 import type { GitAction, GitPreview } from '@visor/shared/git/git';
+import type { GraphOption } from '@visor/shared/git/graph-drops';
 import { useState } from 'react';
 
 import type { GitActions } from './git-actions';
 import type { GraphOffer, Point } from './graph-context';
-import type { GraphOption } from './graph-drops';
 
 type Stage =
   | { kind: 'choose'; options: GraphOption[] }

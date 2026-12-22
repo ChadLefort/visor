@@ -5,16 +5,16 @@ import { errorMessage } from '@visor/cli-shared/error-message';
 import { actionVerb, ASKED, runsDirectly } from '@visor/shared/git/action-words';
 import type { GitAction, GitActionRequest, GitActionResult, GitAsk } from '@visor/shared/git/git';
 import { useRef, useState } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
 
 import { gitActions } from '../backend/actions';
+import { GIT_READS, gitReadKey } from '../backend/git-reads';
 import { useRun } from '../conversation/useRun';
 import { movesFiles } from './changed-files';
 import { useAsking } from './useAsking';
 
-const READS = ['git', 'diff', 'history', 'new-file'];
-
 const useSettle = (
-  show: ReturnType<typeof useAsking>['show'],
+  { show, refuse }: Pick<ReturnType<typeof useAsking>, 'show' | 'refuse'>,
   onDone: (action: GitAction) => void,
 ) => {
   const { toast } = useToast();
@@ -24,14 +24,15 @@ const useSettle = (
     const { message } = result;
 
     if (result.outcome === 'done') {
-      setUndo(result.undo);
+      if (result.undo) setUndo(result.undo);
+
       onDone(request.action);
 
       if (movesFiles(request.action.kind)) return;
 
       toast(result.undo ? `${message} Press u to undo it.` : message);
     } else if (result.outcome === 'refused' && result.reason === 'agent-running') {
-      show({ kind: 'agent', request, message });
+      refuse(request, message);
     } else if (result.outcome === 'failed') {
       const title = `Couldn't ${actionVerb(request.action).toLowerCase()}`;
 
@@ -46,17 +47,27 @@ type AsidesOptions = {
   calls: ReturnType<typeof gitActions>;
   refresh: () => Promise<unknown>;
   undo?: string;
-  setUndo: (undo?: string) => void;
+  setUndo: Dispatch<SetStateAction<string | undefined>>;
 };
 
 const useAsides = ({ calls, refresh, undo, setUndo }: AsidesOptions) => {
   const { toast } = useToast();
   const attempt = useRun();
+  const undoing = useRef(false);
 
   const undoIt = (id: string) => {
-    setUndo(undefined);
+    if (undoing.current) return;
+
+    undoing.current = true;
     attempt(async () => {
-      const result = await calls.undo(id);
+      const result = await calls.undo(id).finally(() => {
+        undoing.current = false;
+      });
+
+      const over =
+        result.outcome === 'done' || (result.outcome === 'refused' && result.reason === 'changed');
+
+      if (over) setUndo((current) => (current === id ? undefined : current));
 
       toast(result.message, result.outcome === 'done' ? 'success' : 'error');
 
@@ -74,35 +85,49 @@ const useAsides = ({ calls, refresh, undo, setUndo }: AsidesOptions) => {
   };
 };
 
-export const useGitActions = (chat: string, onDone: (action: GitAction) => void) => {
-  const { chats } = useApp();
-  const client = useQueryClient();
+type Settle = ReturnType<typeof useSettle>['settle'];
+
+const useLine = (
+  calls: AsidesOptions['calls'],
+  settle: Settle,
+  refresh: AsidesOptions['refresh'],
+) => {
   const { toast } = useToast();
-  const calls = gitActions(chats, chat);
-  const { asking, show, answer } = useAsking();
-  const { undo, setUndo, settle } = useSettle(show, onDone);
-  const [running, setRunning] = useState<GitAction['kind']>();
+  const [pending, setPending] = useState<readonly GitAction['kind'][]>([]);
   const line = useRef<Promise<unknown>>(undefined);
 
-  const refresh = () =>
-    Promise.all(READS.map((name) => client.invalidateQueries({ queryKey: ['chat', name, chat] })));
-
-  const asides = useAsides({ calls, refresh, undo, setUndo });
-
   const act = (request: GitActionRequest) => {
-    line.current = Promise.resolve(line.current).then(() => {
-      setRunning(request.action.kind);
+    setPending((kinds) => [...kinds, request.action.kind]);
 
-      return calls
+    line.current = Promise.resolve(line.current).then(() =>
+      calls
         .act(request)
         .then((result) => settle(result, request))
         .catch((error: unknown) => toast(errorMessage(error), 'error'))
         .finally(() => {
-          setRunning(undefined);
+          setPending((kinds) => kinds.slice(1));
           void refresh();
-        });
-    });
+        }),
+    );
   };
+
+  return { act, pending };
+};
+
+export const useGitActions = (chat: string, onDone: (action: GitAction) => void) => {
+  const { chats } = useApp();
+  const client = useQueryClient();
+  const calls = gitActions(chats, chat);
+  const { asking, show, refuse, answer } = useAsking();
+  const { undo, setUndo, settle } = useSettle({ show, refuse }, onDone);
+
+  const refresh = () =>
+    Promise.all(
+      GIT_READS.map((read) => client.invalidateQueries({ queryKey: gitReadKey(read, chat) })),
+    );
+
+  const { act, pending } = useLine(calls, settle, refresh);
+  const asides = useAsides({ calls, refresh, undo, setUndo });
 
   const run = (action: GitAction) => {
     if (runsDirectly(action)) return act({ action, override: false });
@@ -121,11 +146,19 @@ export const useGitActions = (chat: string, onDone: (action: GitAction) => void)
   };
 
   const confirm = () => {
-    if (asking?.kind === 'agent') act({ ...asking.request, override: true });
-    else if (asking?.kind === 'preview' && asking.preview) {
+    if (asking?.kind === 'agent') {
+      for (const request of asking.requests) act({ ...request, override: true });
+    } else if (asking?.kind === 'preview' && asking.preview) {
       act({ action: asking.action, confirm: asking.preview.confirm, override: false });
     }
   };
 
-  return { asking, running, run, confirm, ...asides };
+  return {
+    asking,
+    running: pending[0],
+    committing: pending.includes('commit'),
+    run,
+    confirm,
+    ...asides,
+  };
 };

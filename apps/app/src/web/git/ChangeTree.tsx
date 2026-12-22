@@ -1,6 +1,7 @@
 import type { FileTree as FileTreeModel, GitStatus as TreeStatus } from '@pierre/trees';
 import { FileTree, useFileTree, useFileTreeSelection } from '@pierre/trees/react';
 import { TREE_CSS } from '@visor/editor/tree/tree-css';
+import { SIDE_NAMES } from '@visor/shared/git/change-offers';
 import type { GitAction, GitFileChange, GitStatus } from '@visor/shared/git/git';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { useEffect, useRef } from 'react';
@@ -9,8 +10,6 @@ import type { FC, RefObject } from 'react';
 import { bulkChangeMenu, changeMenu, isDoneResult, lineCounts } from './change-menu';
 import type { GitSide } from './git-api';
 import { SelectionBar } from './SelectionBar';
-
-const SECTIONS: Record<GitSide, string> = { staged: 'Staged', unstaged: 'Unstaged' };
 
 const TREE_STATUS: Record<GitFileChange['change'], TreeStatus> = {
   added: 'added',
@@ -38,7 +37,7 @@ const entries = (status: Pick<GitStatus, 'staged' | 'unstaged'>, compared: boole
 
   for (const side of ['staged', 'unstaged'] as const) {
     for (const change of status[side]) {
-      all.set(compared ? change.path : `${SECTIONS[side]}/${change.path}`, { side, change });
+      all.set(compared ? change.path : `${SIDE_NAMES[side]}/${change.path}`, { side, change });
     }
   }
 
@@ -102,7 +101,7 @@ const placeOf = (path: string, files: Map<string, Entry>, compared: boolean) => 
   }
 
   const parts = path.replace(/\/$/, '').split('/');
-  const side = !compared && parts[0] === SECTIONS.staged ? 'staged' : 'unstaged';
+  const side = !compared && parts[0] === SIDE_NAMES.staged ? 'staged' : 'unstaged';
   const directory = (compared ? parts : parts.slice(1)).join('/');
 
   return {

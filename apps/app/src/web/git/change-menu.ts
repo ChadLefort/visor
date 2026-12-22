@@ -1,3 +1,4 @@
+import { fileCount, pathsOffers } from '@visor/shared/git/change-offers';
 import type { GitAction, GitFileChange } from '@visor/shared/git/git';
 import type { ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';
 import { copyText } from '@visor/ui/controls/useCopy';
@@ -14,35 +15,34 @@ type ChangePlace = {
   multiple?: boolean;
 };
 
-const fileCount = (count: number) => `${count} ${count === 1 ? 'file' : 'files'}`;
-
 const stageItems = (
   side: GitSide,
   paths: string[],
   run: (action: GitAction) => unknown,
   counted = false,
-): ContextMenuSections[number] => [
-  side === 'unstaged'
-    ? {
-        id: 'stage',
-        label: counted ? `Stage ${fileCount(paths.length)}` : 'Stage',
-        icon: Plus,
-        onAction: () => run({ kind: 'stage', selection: { paths } }),
-      }
-    : {
-        id: 'unstage',
-        label: counted ? `Unstage ${fileCount(paths.length)}` : 'Unstage',
-        icon: Minus,
-        onAction: () => run({ kind: 'unstage', selection: { paths } }),
-      },
-  side === 'unstaged' && {
-    id: 'discard',
-    label: counted ? `Discard ${fileCount(paths.length)}` : 'Discard changes',
-    icon: Undo2,
-    tone: 'danger',
-    onAction: () => run({ kind: 'discard', selection: { paths } }),
-  },
-];
+): ContextMenuSections[number] => {
+  const { stage, discard } = pathsOffers(
+    side,
+    paths,
+    counted ? fileCount(paths.length) : undefined,
+  );
+
+  return [
+    {
+      id: stage.action.kind,
+      label: stage.label,
+      icon: side === 'unstaged' ? Plus : Minus,
+      onAction: () => run(stage.action),
+    },
+    discard && {
+      id: 'discard',
+      label: discard.label,
+      icon: Undo2,
+      tone: 'danger',
+      onAction: () => run(discard.action),
+    },
+  ];
+};
 
 export const bulkChangeMenu = (
   { staged, unstaged }: { staged: string[]; unstaged: string[] },

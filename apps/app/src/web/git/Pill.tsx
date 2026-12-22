@@ -1,4 +1,6 @@
 import type { GitPill } from '@visor/shared/git/git';
+import { pillDrops } from '@visor/shared/git/graph-drops';
+import type { Dragged } from '@visor/shared/git/graph-drops';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { Cloud, GitBranch, Tag } from 'lucide-react';
 import { use, useRef, useState } from 'react';
@@ -7,10 +9,8 @@ import { DragPreview, Overlay } from 'react-aria';
 import { isTextDropItem, useDrag, useDrop } from 'react-aria-components';
 import type { DropItem } from 'react-aria-components';
 
-import { GraphContext, pointOf } from './graph-context';
+import { BRANCH_TYPE, COMMIT_TYPE, GraphContext, pointOf } from './graph-context';
 import type { Point } from './graph-context';
-import { BRANCH_TYPE, COMMIT_TYPE, pillDrops } from './graph-drops';
-import type { Dragged } from './graph-drops';
 import { pillMenu } from './graph-menus';
 import { middleOut, rowPills } from './pill-row';
 

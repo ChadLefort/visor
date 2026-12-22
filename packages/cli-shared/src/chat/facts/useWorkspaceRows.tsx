@@ -1,7 +1,5 @@
-import { useRenderer } from '@opentui/react';
 import { useApp } from '@visor/cli-shared/app/context';
-import { useToast } from '@visor/cli-shared/components/Toast';
-import { copyText } from '@visor/cli-shared/hooks/useSelectionClipboard';
+import { useCopy } from '@visor/cli-shared/hooks/useCopy';
 import { phoneClients, resourceContainers, resourceLinks } from '@visor/shared/chats/resources';
 import { requiresRepository, runtimeLabel } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
@@ -21,8 +19,7 @@ const SitesSchema = z.object({ sites: z.array(SiteSchema) });
 
 export const useWorkspaceRows = (ticket: Ticket): PanelRow[] => {
   const { chats } = useApp();
-  const renderer = useRenderer();
-  const { toast } = useToast();
+  const copy = useCopy();
   const run = useRun();
   const browse = useBrowse();
   const { workspace, branch, repository } = ticket;
@@ -37,10 +34,7 @@ export const useWorkspaceRows = (ticket: Ticket): PanelRow[] => {
   const copied = (title: string, target: string): PanelRow => ({
     id: `copy-${target}`,
     start: <Entry title={title} end={<Aside>Copy</Aside>} notes={[target]} />,
-    run: () => {
-      copyText(renderer, target);
-      toast(`Copied ${target}`);
-    },
+    run: () => copy(target),
   });
 
   return [

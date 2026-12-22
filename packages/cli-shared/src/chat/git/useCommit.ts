@@ -76,6 +76,7 @@ type CommitOptions = {
 };
 
 export const useCommitEditor = ({ chat, status, committing, run }: CommitOptions): Editor => {
+  const store = useChatStore();
   const { generating, toggle, busy } = useGenerate(chat);
   const staged = status?.staged.length ?? 0;
 
@@ -87,12 +88,26 @@ export const useCommitEditor = ({ chat, status, committing, run }: CommitOptions
     return `Commit ${staged} staged ${staged === 1 ? 'file' : 'files'}`;
   };
 
+  const locked = committing || generating;
+
+  const keys = () => {
+    if (committing) return [];
+
+    if (generating) return [{ key: 'ctrl+o', label: 'Stop generating', run: toggle }];
+
+    return [
+      { key: 'ctrl+o', label: 'Generate', run: staged ? toggle : undefined },
+      { key: 'ctrl+t', label: 'Model', run: () => store.getState().open('commit-model') },
+    ];
+  };
+
   return {
     label: label(),
-    tip: 'The first line is its subject.',
+    tip: locked ? 'The message is locked until then.' : 'The first line is its subject.',
     placeholder: 'Commit message',
     verb: 'Commit',
-    keys: [{ key: 'ctrl+o', label: generating ? 'Stop generating' : 'Generate', run: toggle }],
+    locked,
+    keys: keys(),
     save: (message) => {
       if (!committing && !busy()) run({ kind: 'commit', message });
 

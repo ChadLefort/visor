@@ -43,8 +43,8 @@ const eventStream = (opened: (stream: Stream) => () => void) => {
   );
 };
 
-export const fixtureBackend = (given: Record<string, unknown> = {}) => {
-  const answers: Record<string, unknown> = { '/api/code/highlight': PLAIN_CODE, ...given };
+export const fixtureBackend = (chosen: Record<string, unknown> = {}) => {
+  const answers: Record<string, unknown> = { '/api/code/highlight': PLAIN_CODE, ...chosen };
   const refusals = new Map<string, string>();
   const claims = new Set<string>();
   const sent: Sent[] = [];
@@ -109,7 +109,8 @@ export const fixtureBackend = (given: Record<string, unknown> = {}) => {
 
       if (refusal) return Response.json({ error: refusal }, { status: 409 });
 
-      const answer = answers[`${pathname}${search}`] ?? answers[pathname] ?? { ok: true };
+      const given = answers[`${pathname}${search}`] ?? answers[pathname] ?? { ok: true };
+      const answer = typeof given === 'function' ? await given() : given;
 
       return answer instanceof Blob ? new Response(answer) : Response.json(answer);
     },

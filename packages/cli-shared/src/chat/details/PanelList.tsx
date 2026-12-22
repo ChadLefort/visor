@@ -1,5 +1,5 @@
 import type { ScrollBoxRenderable } from '@opentui/core';
-import { press } from '@visor/cli-shared/components/press';
+import { press, rightPress } from '@visor/cli-shared/components/press';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import type { ReactNode, RefObject } from 'react';
 import { useRef } from 'react';
@@ -7,9 +7,11 @@ import { useRef } from 'react';
 import { keyName } from '../keys/key-name';
 import { usePaneKeys } from '../keys/keys';
 import { DETAIL_TABS, useChat, useChatStore } from '../screen/store';
-import { nextStop } from '../window/next-stop';
+import { moveToStop } from '../window/next-stop';
 import { scrollKeys } from '../window/scroll-keys';
 import { scrollbar } from '../window/scrollbar';
+import { nearEnd, useScrollRead } from '../window/useScrollRead';
+import type { MoreToRead } from '../window/useScrollRead';
 
 export type PanelRow = {
   id: string;
@@ -17,15 +19,15 @@ export type PanelRow = {
   start: ReactNode;
   end?: ReactNode;
   run?: () => void;
+  menu?: () => void;
 };
 
 type PanelListProps = {
   rows: readonly PanelRow[];
+  later?: MoreToRead;
   note?: string;
   onKey?: (key: string, id?: string) => boolean;
 };
-
-const SCROLL_LINES = 2;
 
 const rowId = (id: string) => `detail-${id}`;
 
@@ -48,16 +50,13 @@ const usePanelKeys = ({ box, stops, onKey }: PanelKeysOptions) => {
 
       if (!view) return;
 
-      const next = nextStop(view, {
+      const next = moveToStop(view, {
         stops: stops.map(({ id }) => rowId(id)),
         current: selected && rowId(selected.id),
         by,
       });
 
-      if (next === undefined) return view.scrollBy(by * SCROLL_LINES);
-
-      select('details', stops.find(({ id }) => rowId(id) === next)?.id);
-      view.scrollChildIntoView(next);
+      if (next) select('details', stops.find(({ id }) => rowId(id) === next)?.id);
     };
 
     const turn = (by: number) => {
@@ -80,7 +79,7 @@ const usePanelKeys = ({ box, stops, onKey }: PanelKeysOptions) => {
   });
 };
 
-export const PanelList = ({ rows, note, onKey }: PanelListProps) => {
+export const PanelList = ({ rows, note, later, onKey }: PanelListProps) => {
   const hex = useHex();
   const box = useRef<ScrollBoxRenderable>(null);
   const select = useChat((state) => state.select);
@@ -90,6 +89,7 @@ export const PanelList = ({ rows, note, onKey }: PanelListProps) => {
   const selected = stops.find(({ id }) => id === chosen) ?? stops[0];
 
   usePanelKeys({ box, stops, onKey });
+  useScrollRead({ box, source: later, isNear: nearEnd });
 
   return (
     <scrollbox
@@ -104,7 +104,7 @@ export const PanelList = ({ rows, note, onKey }: PanelListProps) => {
           {note}
         </text>
       )}
-      {rows.map(({ id, spaced, start, end, run }) => (
+      {rows.map(({ id, spaced, start, end, run, menu }) => (
         <box
           key={id}
           id={rowId(id)}
@@ -115,6 +115,13 @@ export const PanelList = ({ rows, note, onKey }: PanelListProps) => {
           marginTop={spaced ? 1 : 0}
           paddingX={1}
           backgroundColor={focused && id === selected?.id ? hex.focusBg : undefined}
+          onMouseDown={
+            menu &&
+            rightPress(() => {
+              select('details', id);
+              menu();
+            })
+          }
           onMouseUp={
             run &&
             press(() => {

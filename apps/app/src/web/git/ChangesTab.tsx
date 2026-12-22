@@ -1,3 +1,4 @@
+import { pathsOffers, SIDE_NAMES } from '@visor/shared/git/change-offers';
 import { shortCommit } from '@visor/shared/git/commit-ids';
 import type { GitAction, GitFileChange, GitStatus } from '@visor/shared/git/git';
 import { ToggleIconButton } from '@visor/ui/controls/controls';
@@ -57,21 +58,22 @@ type SideHeadingProps = {
   bulk: boolean;
 };
 
-const SideHeading: FC<SideHeadingProps> = ({ side, count, run, paths, bulk }) => (
-  <div className="git-side-heading">
-    <h3 id={`git-side-${side}`}>
-      {side === 'staged' ? 'Staged' : 'Unstaged'} <span>{count}</span>
-    </h3>
-    {count > 0 && !bulk && (
-      <Button
-        className="button button-quiet"
-        onPress={() => run({ kind: side === 'staged' ? 'unstage' : 'stage', selection: { paths } })}
-      >
-        {side === 'staged' ? 'Unstage all' : 'Stage all'}
-      </Button>
-    )}
-  </div>
-);
+const SideHeading: FC<SideHeadingProps> = ({ side, count, run, paths, bulk }) => {
+  const { stage } = pathsOffers(side, paths, 'all');
+
+  return (
+    <div className="git-side-heading">
+      <h3 id={`git-side-${side}`}>
+        {SIDE_NAMES[side]} <span>{count}</span>
+      </h3>
+      {count > 0 && !bulk && (
+        <Button className="button button-quiet" onPress={() => run(stage.action)}>
+          {stage.label}
+        </Button>
+      )}
+    </div>
+  );
+};
 
 type NoChangesProps = { children: ReactNode; onHistory?: () => void };
 

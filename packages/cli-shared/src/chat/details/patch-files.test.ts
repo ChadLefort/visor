@@ -44,3 +44,30 @@ test('leaves every line of the patch in one of its files', () => {
       .join(''),
   ).toBe(PATCH);
 });
+
+test('reads the names Git ends with a tab or quotes', () => {
+  const patch = String.raw`diff --git a/my notes.md b/my notes.md
+--- a/my notes.md${'\t'}
++++ b/my notes.md${'\t'}
+@@ -1 +1 @@
+-a
++b
+diff --git "a/caf\303\251 \"new\".md" "b/caf\303\251 \"new\".md"
+--- "a/caf\303\251 \"new\".md"
++++ "b/caf\303\251 \"new\".md"
+@@ -1 +1 @@
+-a
++b
+diff --git "a/\346\227\245.png" "b/\346\227\245.png"
+Binary files "a/\346\227\245.png" and "b/\346\227\245.png" differ
+diff --git a/a b/x.png b/a b/x.png
+Binary files a/a b/x.png and b/a b/x.png differ
+`;
+
+  expect(patchFiles(patch).map(({ path }) => path)).toEqual([
+    'my notes.md',
+    'café "new".md',
+    '日.png',
+    'a b/x.png',
+  ]);
+});

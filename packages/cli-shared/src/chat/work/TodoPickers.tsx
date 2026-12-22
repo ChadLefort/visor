@@ -13,11 +13,11 @@ import { LinkSearch } from '../link-picker/LinkSearch';
 import { ModelChoicePicker } from '../palette/ModelChoicePicker';
 import { Picker } from '../palette/Picker';
 import { ProjectPicker } from '../palette/ProjectPicker';
+import { AVAILABLE_MODELS } from '../palette/useModelCatalog';
 import { WorkflowPicker } from '../palette/WorkflowPicker';
 import { PlaceList } from '../runs/PlaceList';
 import { useInstances } from '../runs/useInstances';
 import { useRunWorkflows } from '../runs/useRunWorkflows';
-import { START_MODELS } from '../start/useStartAgent';
 import { RepeatPicker } from './RepeatPicker';
 import { useTodoLinks } from './useTodoLinks';
 
@@ -104,7 +104,7 @@ const StartField = ({ field, todo, onChange, onLeave }: StartFieldProps) => {
   return (
     <ModelChoicePicker
       {...{ field, about, onLeave }}
-      catalog={START_MODELS}
+      catalog={AVAILABLE_MODELS}
       choice={start.model}
       unset={DEFAULT_TODO_MODEL}
       onChange={(model) => onChange({ model })}

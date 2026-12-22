@@ -10,19 +10,21 @@ import { statusPoll } from '@visor/shared/git/status-poll';
 import { useState } from 'react';
 
 import { gitPath } from '../backend/actions';
+import { GIT_FRESH_MS, gitReadKey } from '../backend/git-reads';
 import { useChat, useChatStore } from '../screen/store';
 import { finishCommit, useCommitEditor } from './useCommit';
 import { useGitActions } from './useGitActions';
+import { usePicks } from './usePicks';
 
 const useGitStatus = (chat: string, wanted: boolean) => {
   const { chats } = useApp();
   const { path, answer } = GIT_ROUTES.status;
 
   return useQuery({
-    queryKey: ['chat', 'git', chat],
+    queryKey: gitReadKey('git', chat),
     queryFn: ({ signal }) => chats.get(gitPath(path, chat), answer, signal),
     enabled: wanted,
-    staleTime: 5000,
+    staleTime: GIT_FRESH_MS,
     refetchInterval: ({ state }) => statusPoll(state),
   });
 };
@@ -31,19 +33,27 @@ export const useGit = (ticket: Ticket, shown: boolean) => {
   const { key } = ticket;
   const store = useChatStore();
   const [scope, setScope] = useState<DiffScope>(DEFAULT_SCOPE);
-  const reading = useChat((state) => shown && state.tab !== 'details');
+
+  const reading = useChat(
+    (state) => Boolean(state.diff?.side) || (shown && state.tab !== 'details'),
+  );
+
   const writing = useChat((state) => state.editing?.what === 'commit');
   const checkout = hasCheckout(ticket);
   const { data: status, error } = useGitStatus(key, checkout && (reading || writing));
 
-  const actions = useGitActions(key, ({ kind }) => {
-    if (kind === 'commit') finishCommit(store, key);
+  const { dropPicks, ...picking } = usePicks(status);
+
+  const actions = useGitActions(key, (action) => {
+    dropPicks(action);
+
+    if (action.kind === 'commit') finishCommit(store, key);
   });
 
   const editor = useCommitEditor({
     chat: key,
     status,
-    committing: actions.running === 'commit',
+    committing: actions.committing,
     run: actions.run,
   });
 
@@ -52,6 +62,7 @@ export const useGit = (ticket: Ticket, shown: boolean) => {
 
   return {
     ...actions,
+    ...picking,
     checkout,
     status,
     error,

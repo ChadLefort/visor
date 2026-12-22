@@ -18,6 +18,7 @@ import { useDockKeys } from '../dock/useDockKeys';
 import { tabMoves } from '../git/git-moves';
 import { useGit } from '../git/useGit';
 import type { Git } from '../git/useGit';
+import { HunkView } from '../hunks/HunkView';
 import { useSplit } from '../runs/useSplit';
 import type { SplitDraft } from '../runs/useSplit';
 import { useChat } from '../screen/store';
@@ -52,22 +53,27 @@ type MiddleProps = {
   earlier: Earlier;
   layout: ChatLayout;
   hasDock: boolean;
+  git: Git;
 };
 
-const Middle = ({ snapshot, view, opened, earlier, layout, hasDock }: MiddleProps) => {
+const Middle = ({ snapshot, view, opened, earlier, layout, hasDock, git }: MiddleProps) => {
   const { agent, beside, title } = opened;
   const diff = useChat((state) => state.diff);
   const { key, status, updatedAt } = snapshot.ticket;
+  const turn = `${status} ${updatedAt}`;
 
-  if (diff) {
+  if (diff?.side && diff.path) {
     return (
-      <DiffView
-        key={`${diff.scope} ${diff.path}`}
-        chat={key}
-        turn={`${status} ${updatedAt}`}
-        diff={diff}
+      <HunkView
+        key={`${diff.side} ${diff.path}`}
+        {...{ chat: key, turn, git, path: diff.path, side: diff.side }}
+        width={layout.columnWidth}
       />
     );
+  }
+
+  if (diff) {
+    return <DiffView key={`${diff.scope} ${diff.path}`} chat={key} turn={turn} diff={diff} />;
   }
 
   if (agent) {
@@ -183,7 +189,10 @@ const OpenConversation = ({ connection, layout, leave, ...props }: OpenConversat
         borderColor={hex.border}
       >
         <box flexDirection="column" flexGrow={1} width={layout.columnWidth} paddingLeft={1}>
-          <Middle {...{ snapshot, view, opened, earlier, layout }} hasDock={lists.length > 0} />
+          <Middle
+            {...{ snapshot, view, opened, earlier, layout, git }}
+            hasDock={lists.length > 0}
+          />
           <Trouble snapshot={snapshot} connection={connection} />
           {!agent && <Dock {...{ snapshot, lists, actions, run, layout }} />}
           {editor && <Editing editor={editor} layout={layout} />}

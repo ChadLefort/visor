@@ -1,3 +1,4 @@
+import { MARK_RESOLVED, pathsOffers } from '@visor/shared/git/change-offers';
 import { shortCommit } from '@visor/shared/git/commit-ids';
 import type { GIT_SIDES, GitAction, GitFileChange, GitStatus } from '@visor/shared/git/git';
 
@@ -31,9 +32,9 @@ export const fileBeside = (status: GitStatus, { id, side }: ChangedFile) => {
 export const movesFiles = (kind: GitAction['kind']) => kind === 'stage' || kind === 'unstage';
 
 export const stageLabel = ({ side, file }: ChangedFile) => {
-  if (file.change === 'conflicted') return 'Mark resolved';
+  if (file.change === 'conflicted') return MARK_RESOLVED;
 
-  return side === 'unstaged' ? 'Stage' : 'Unstage';
+  return pathsOffers(side, [file.path]).stage.label;
 };
 
 export const cleanNote = ({ head }: GitStatus) =>

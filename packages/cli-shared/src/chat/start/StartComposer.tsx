@@ -13,6 +13,7 @@ import { useBoxCommands } from '../composer/useBoxCommands';
 import { useRun } from '../conversation/useRun';
 import { imageHint } from '../images/image-hint';
 import { choiceName } from '../link-picker/choice-name';
+import { AVAILABLE_MODELS } from '../palette/useModelCatalog';
 import { NEW_CHAT_DRAFT, useChat, useChatStore } from '../screen/store';
 import type { ChatState } from '../screen/store';
 import { rowMenuHint } from '../sidebar/row-menu-hint';
@@ -26,7 +27,6 @@ import { stashHint } from '../window/stash-hint';
 import type { ChatPlace } from './place';
 import { startCommands } from './start-commands';
 import type { NewChat } from './useNewChat';
-import { START_MODELS } from './useStartAgent';
 import { isHere, whereLabel, whereName, whereProject } from './where';
 
 type PartOptions = { hex: CliColors; onPress: () => void };
@@ -168,7 +168,7 @@ export const StartComposer = ({
 
   const wanted = useChat((state) => (state.drafts[NEW_CHAT_DRAFT] ?? '').includes('@'));
 
-  const mentions = useMentionSources({ place: { project }, models: START_MODELS, wanted });
+  const mentions = useMentionSources({ place: { project }, models: AVAILABLE_MODELS, wanted });
 
   const models = agent
     ? modelParts(hex, agent, {

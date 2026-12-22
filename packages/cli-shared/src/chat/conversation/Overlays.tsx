@@ -5,9 +5,7 @@ import type { ConversationActions } from '../backend/actions';
 import { SeatEditor } from '../council/SeatEditor';
 import type { CouncilDraft } from '../council/useCouncil';
 import { Reader } from '../facts/Reader';
-import { ComparePicker } from '../git/ComparePicker';
-import { GitConfirm } from '../git/GitConfirm';
-import { GitMenu } from '../git/GitMenu';
+import { GitPickers } from '../git/GitPickers';
 import type { Git } from '../git/useGit';
 import { ChecksPicker } from '../links/ChecksPicker';
 import { AgentPickers } from '../palette/AgentPickers';
@@ -29,7 +27,7 @@ type OverlaysProps = {
 export const Overlays = ({ snapshot, actions, split, council, git }: OverlaysProps) => {
   const run = useRun();
   const overlay = useChat((state) => state.overlay);
-  const { key, status, updatedAt } = snapshot.ticket;
+  const { key } = snapshot.ticket;
   const catalog = `${conversationPath(key)}/models`;
 
   if (overlay === 'usage') return <UsagePanel snapshot={snapshot} />;
@@ -38,20 +36,13 @@ export const Overlays = ({ snapshot, actions, split, council, git }: OverlaysPro
 
   if (overlay === 'checks') return <ChecksPicker />;
 
-  if (overlay === 'git') return <GitConfirm git={git} />;
-
-  if (overlay === 'git-menu') return <GitMenu git={git} />;
-
-  if (overlay === 'compare') {
-    return <ComparePicker chat={key} turn={`${status} ${updatedAt}`} git={git} />;
-  }
-
   if (overlay === 'part') return <PartEditor split={split} catalog={catalog} />;
 
   if (overlay === 'seat') return <SeatEditor council={council} catalog={catalog} />;
 
   return (
     <>
+      <GitPickers chat={key} git={git} />
       <RunPickers snapshot={snapshot} actions={actions} />
       <AgentPickers
         current={snapshot.agent}

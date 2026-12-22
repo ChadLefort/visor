@@ -1,3 +1,4 @@
+import type { GIT_SIDES } from '@visor/shared/git/git';
 import { createContext, use } from 'react';
 import { createStore, useStore } from 'zustand';
 
@@ -35,14 +36,22 @@ export type Overlay =
   | 'combine'
   | 'git'
   | 'git-menu'
-  | 'compare';
+  | 'compare'
+  | 'commit-menu'
+  | 'commit-model'
+  | 'find-commit';
 
 export type Editing = {
   what: 'part' | 'request' | 'focus' | 'title' | 'commit' | 'todo' | 'due';
   id?: string;
 };
 
-export type OpenDiff = { scope: string; path?: string; commit?: string };
+export type OpenDiff = {
+  scope: string;
+  path?: string;
+  commit?: string;
+  side?: (typeof GIT_SIDES)[number];
+};
 
 type ChatStart = { key?: string };
 

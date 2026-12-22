@@ -1,6 +1,7 @@
 import { press } from '@visor/cli-shared/components/press';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
+import { SIDE_NAMES } from '@visor/shared/git/change-offers';
 import { DEFAULT_SCOPE } from '@visor/shared/git/diff-scopes';
 import { CHANGE_LETTERS } from '@visor/shared/git/git';
 import type { GitFileChange, GitStatus } from '@visor/shared/git/git';
@@ -22,7 +23,7 @@ const SideName = ({ side, count }: Omit<SideProps, 'git'>) => {
 
   return (
     <text fg={hex.blue}>
-      {side === 'staged' ? 'Staged' : 'Unstaged'}
+      {SIDE_NAMES[side]}
       <span fg={hex.muted}>{` ${count}`}</span>
     </text>
   );
@@ -42,6 +43,14 @@ const StageMark = ({ git, file }: { git: Git; file: ChangedFile }) => {
   const hex = useHex();
   const store = useChatStore();
   const staged = file.side === 'staged';
+
+  if (git.isPicked(file)) {
+    return (
+      <text fg={hex.primary} flexShrink={0} onMouseUp={press(() => git.pick(file))}>
+        {`${icons.circleFilled} `}
+      </text>
+    );
+  }
 
   return (
     <text
@@ -72,9 +81,10 @@ type SideRowsOptions = SideProps & {
   status: GitStatus;
   width: number;
   open: (path: string) => void;
+  menu: () => void;
 };
 
-const sideRows = ({ git, status, side, count, width, open }: SideRowsOptions): PanelRow[] => {
+const sideRows = ({ git, status, side, count, width, open, menu }: SideRowsOptions): PanelRow[] => {
   if (!count) return [];
 
   return [
@@ -93,6 +103,7 @@ const sideRows = ({ git, status, side, count, width, open }: SideRowsOptions): P
       ),
       end: <ChangeStats {...each.file} />,
       run: () => open(each.file.path),
+      menu,
     })),
   ];
 };
@@ -109,8 +120,10 @@ export const WorkingChanges = ({ git, width }: { git: Git; width: number }) => {
 
   const open = (path: string) => store.getState().openDiff({ scope: DEFAULT_SCOPE, path });
 
+  const menu = () => store.getState().open('git-menu');
+
   const rows = (side: ChangedFile['side']) =>
-    status ? sideRows({ git, status, side, count: status[side].length, width, open }) : [];
+    status ? sideRows({ git, status, side, count: status[side].length, width, open, menu }) : [];
 
   return (
     <PanelList

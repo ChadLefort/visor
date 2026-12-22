@@ -1,6 +1,7 @@
 import { PatchDiff } from '@pierre/diffs/react';
 import { useQuery } from '@tanstack/react-query';
 import { DiffWorkerPool } from '@visor/editor/code-view/DiffWorkerPool';
+import { changeOffers, SIDE_NAMES } from '@visor/shared/git/change-offers';
 import { hunkAsPatch } from '@visor/shared/git/git';
 import type { GitAction, GitHunk, GitTarget } from '@visor/shared/git/git';
 import { errorText } from '@visor/ui/api';
@@ -25,19 +26,17 @@ import './assets/git.css';
 
 type Layout = 'unified' | 'split';
 
+type ChangeOffers = ReturnType<typeof changeOffers>;
+
 type HunkBarProps = {
-  path: string;
   side: GitSide;
   hunk: GitHunk;
+  offers: ReturnType<ChangeOffers['hunk']>;
   run: (action: GitAction) => unknown;
-  conflicted: boolean;
-  untracked: boolean;
 };
 
-const HunkBar: FC<HunkBarProps> = ({ path, side, hunk, run, conflicted, untracked }) => {
-  const selection = { path, hunk: hunk.id };
-
-  if (conflicted) {
+const HunkBar: FC<HunkBarProps> = ({ side, hunk, offers, run }) => {
+  if (!offers) {
     return (
       <div className="git-hunk-bar">
         <code>{hunk.header}</code>
@@ -45,25 +44,24 @@ const HunkBar: FC<HunkBarProps> = ({ path, side, hunk, run, conflicted, untracke
     );
   }
 
+  const { stage, discard } = offers;
+
   return (
     <div className="git-hunk-bar">
       <code>{hunk.header}</code>
-      {side === 'unstaged' && !untracked && (
-        <Button className="button button-quiet" onPress={() => run({ kind: 'discard', selection })}>
+      {discard && (
+        <Button className="button button-quiet" onPress={() => run(discard.action)}>
           <Undo2 size={14} aria-hidden="true" />
           Discard
         </Button>
       )}
-      <Button
-        className="button"
-        onPress={() => run({ kind: side === 'unstaged' ? 'stage' : 'unstage', selection })}
-      >
+      <Button className="button" onPress={() => run(stage.action)}>
         {side === 'unstaged' ? (
           <Plus size={14} aria-hidden="true" />
         ) : (
           <Minus size={14} aria-hidden="true" />
         )}
-        {side === 'unstaged' ? 'Stage hunk' : 'Unstage hunk'}
+        {stage.label}
       </Button>
     </div>
   );
@@ -92,14 +90,10 @@ const Choice = <Id extends string>({ label, value, choices, onChange }: ChoicePr
   );
 };
 
-const SIDES: Record<GitSide, string> = { unstaged: 'Unstaged', staged: 'Staged' };
-
 const LAYOUTS: Record<Layout, string> = { unified: 'Unified', split: 'Side by side' };
 
 type ChangeBarProps = {
-  conflicted: boolean;
-  untracked: boolean;
-  showSideChoice: boolean;
+  offers: ChangeOffers;
   leading?: ReactNode;
   path: string;
   side: GitSide;
@@ -116,9 +110,7 @@ const ChangeBar: FC<ChangeBarProps> = ({
   layout,
   onLayout,
   run,
-  conflicted,
-  untracked,
-  showSideChoice,
+  offers: { choosesSide, file },
   leading,
 }) => (
   <Toolbar className="git-view-bar" aria-label="Diff">
@@ -126,28 +118,19 @@ const ChangeBar: FC<ChangeBarProps> = ({
     <span className="mono git-view-path" title={path}>
       {path}
     </span>
-    {showSideChoice && <Choice label="Side" value={side} choices={SIDES} onChange={onSide} />}
+    {choosesSide && <Choice label="Side" value={side} choices={SIDE_NAMES} onChange={onSide} />}
     <Choice label="Diff layout" value={layout} choices={LAYOUTS} onChange={onLayout} />
-    {untracked && side === 'unstaged' && (
+    {file.discard && (
       <Button
         className="button button-quiet"
-        onPress={() => run({ kind: 'discard', selection: { paths: [path] } })}
+        onPress={() => file.discard && run(file.discard.action)}
       >
         <Undo2 size={14} aria-hidden="true" />
         Discard
       </Button>
     )}
-    <Button
-      className="button"
-      onPress={() =>
-        run({
-          kind: side === 'unstaged' ? 'stage' : 'unstage',
-          selection: { paths: [path] },
-        })
-      }
-    >
-      {/* Staging a file a merge or rebase stopped on tells Git it's resolved. */}
-      {conflicted ? 'Mark resolved' : side === 'unstaged' ? 'Stage file' : 'Unstage file'}
+    <Button className="button" onPress={() => run(file.stage.action)}>
+      {file.stage.label}
     </Button>
     {use(ToolbarEnd)}
   </Toolbar>
@@ -172,11 +155,7 @@ export const ChangeView: FC<ChangeViewProps> = ({
 }) => {
   const diff = useQuery(fileDiffQuery(target, path, side));
   const status = useQuery(statusQuery(target)).data;
-  const unstagedChange = status?.unstaged.find((file) => file.path === path)?.change;
-  const conflicted = unstagedChange === 'conflicted';
-  const untracked = unstagedChange === 'untracked';
-  const staged = Boolean(status?.staged.some((file) => file.path === path));
-
+  const offers = changeOffers({ status, path, side });
   const actions = useGitActions(target);
   const [layout, setLayout] = useState<Layout>('unified');
   const syntax = useSyntaxTheme();
@@ -193,9 +172,7 @@ export const ChangeView: FC<ChangeViewProps> = ({
     <section className="git-change-view" aria-label={`${path}, ${side}`}>
       {!hosted && (
         <ChangeBar
-          conflicted={conflicted}
-          untracked={untracked}
-          showSideChoice={!conflicted && (!untracked || staged)}
+          offers={offers}
           leading={leading}
           path={path}
           side={side}
@@ -214,23 +191,12 @@ export const ChangeView: FC<ChangeViewProps> = ({
           <p className="git-note">A binary file; there's nothing to show line by line.</p>
         )}
         {diff.data && !diff.data.binary && !diff.data.hunks.length && (
-          <p className="git-note">
-            {untracked && side === 'unstaged'
-              ? 'This untracked file is empty.'
-              : `Nothing ${side} in this file.`}
-          </p>
+          <p className="git-note">{offers.empty}</p>
         )}
         <DiffWorkerPool>
           {diff.data?.hunks.map((hunk) => (
             <div key={hunk.id} className="git-hunk">
-              <HunkBar
-                path={path}
-                side={side}
-                hunk={hunk}
-                run={actions.run}
-                conflicted={conflicted}
-                untracked={untracked}
-              />
+              <HunkBar side={side} hunk={hunk} offers={offers.hunk(hunk.id)} run={actions.run} />
               <PatchDiff
                 className="themed-diff"
                 patch={hunkAsPatch(diff.data.head, hunk)}

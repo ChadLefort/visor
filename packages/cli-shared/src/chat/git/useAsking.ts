@@ -6,7 +6,7 @@ import { useChatStore } from '../screen/store';
 
 export type Asking =
   | { kind: 'preview'; action: GitAction; preview?: GitPreview }
-  | { kind: 'agent'; request: GitActionRequest; message: string }
+  | { kind: 'agent'; requests: readonly GitActionRequest[]; message: string }
   | { kind: 'failed'; title: string; message: string };
 
 export const useAsking = () => {
@@ -23,13 +23,30 @@ export const useAsking = () => {
     };
   }, []);
 
+  const show = (next: Asking) => {
+    if (here.current) {
+      setAsking(next);
+      store.getState().open('git');
+    } else if (next.kind !== 'preview') toast(next.message, 'error');
+  };
+
   return {
     asking,
-    show: (next: Asking) => {
-      if (here.current) {
-        setAsking(next);
-        store.getState().open('git');
-      } else if (next.kind !== 'preview') toast(next.message, 'error');
+    show,
+    refuse: (request: GitActionRequest, message: string) => {
+      const { overlay, open } = store.getState();
+
+      if (!here.current) return toast(message, 'error');
+
+      setAsking((current) => ({
+        kind: 'agent',
+        requests: [
+          ...(overlay === 'git' && current?.kind === 'agent' ? current.requests : []),
+          request,
+        ],
+        message,
+      }));
+      open('git');
     },
     answer: (action: GitAction, next: Asking) =>
       setAsking((current) =>

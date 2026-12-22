@@ -1,6 +1,6 @@
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
-import { GIT_ROUTES } from '@visor/shared/git/git';
+import { GIT_ROUTES, GRAPH_MOVED_STATUS } from '@visor/shared/git/git';
 import type {
   GIT_SIDES,
   GitAction,
@@ -114,7 +114,7 @@ export const authorsQuery = (target: GitTarget, query = '') =>
   });
 
 export const graphStartsOver = (error: unknown) =>
-  error instanceof ApiError && error.status === 409;
+  error instanceof ApiError && error.status === GRAPH_MOVED_STATUS;
 
 export const gitCalls = (target: GitTarget) => ({
   preview: (action: GitAction) => send(GIT_ROUTES.preview, target, action),

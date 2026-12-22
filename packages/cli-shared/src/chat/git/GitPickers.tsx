@@ -1,0 +1,46 @@
+import { commitScope } from '@visor/shared/git/diff-scopes';
+
+import { CommitMenu } from '../history/CommitMenu';
+import { CommitPicker } from '../history/CommitPicker';
+import { useChat } from '../screen/store';
+import { CommitModelPicker } from './CommitModelPicker';
+import { ComparePicker } from './ComparePicker';
+import { GitConfirm } from './GitConfirm';
+import { GitMenu } from './GitMenu';
+import type { Git } from './useGit';
+
+type GitPickersProps = { chat: string; git: Git };
+
+const FindCommit = ({ chat, git }: GitPickersProps) => {
+  const open = useChat((state) => state.open);
+  const openDiff = useChat((state) => state.openDiff);
+
+  return (
+    <CommitPicker
+      title="Find a commit"
+      chat={chat}
+      git={git}
+      onLeave={() => open()}
+      onPick={(commit) => {
+        open();
+        openDiff({ scope: commitScope(commit), commit });
+      }}
+    />
+  );
+};
+
+export const GitPickers = ({ chat, git }: GitPickersProps) => {
+  const overlay = useChat((state) => state.overlay);
+
+  if (overlay === 'git') return <GitConfirm git={git} />;
+
+  if (overlay === 'git-menu') return <GitMenu git={git} />;
+
+  if (overlay === 'compare') return <ComparePicker chat={chat} git={git} />;
+
+  if (overlay === 'commit-menu') return <CommitMenu chat={chat} git={git} />;
+
+  if (overlay === 'commit-model') return <CommitModelPicker />;
+
+  return overlay === 'find-commit' ? <FindCommit chat={chat} git={git} /> : null;
+};

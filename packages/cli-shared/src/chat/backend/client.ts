@@ -17,7 +17,9 @@ type RequestOptions = Input & { signal?: AbortSignal };
 const failure = async (response: Response) => {
   const answer = ErrorSchema.safeParse(await response.json().catch(() => null));
 
-  return new Error(answer.data?.error ?? `Visor answered ${response.status}. Try again.`);
+  return new Error(answer.data?.error ?? `Visor answered ${response.status}. Try again.`, {
+    cause: response.status,
+  });
 };
 
 const openTarget = async (

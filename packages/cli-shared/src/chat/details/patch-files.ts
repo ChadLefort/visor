@@ -8,14 +8,52 @@ export type PatchFile = {
   patch?: string;
 };
 
-const unquoted = (path: string) => path.replace(/^"(.*)"$/, '$1');
+const ESCAPES: Record<string, string> = {
+  a: '\u0007',
+  b: '\b',
+  t: '\t',
+  n: '\n',
+  v: '\v',
+  f: '\f',
+  r: '\r',
+};
+
+const PIECES = /\\([0-7]{3})|\\(.)|([^\\]+)/gs;
+
+const nameOf = (written: string) => {
+  const quoted = /^"(.*)"$/s.exec(written)?.[1];
+
+  if (quoted === undefined) return written;
+
+  const encoder = new TextEncoder();
+
+  const bytes = [...quoted.matchAll(PIECES)].flatMap(([, octal, escaped = '', plain = '']) =>
+    octal
+      ? [Number.parseInt(octal, 8)]
+      : [...encoder.encode(ESCAPES[escaped] ?? (escaped || plain))],
+  );
+
+  return new TextDecoder().decode(new Uint8Array(bytes));
+};
+
+const nameAfter = (lines: readonly string[], start: string) => {
+  const line = lines.find((each) => each.startsWith(start));
+
+  return line === undefined ? undefined : nameOf(line.slice(start.length).replace(/\t$/, ''));
+};
+
+const sideName = (lines: readonly string[], start: string) => {
+  const name = nameAfter(lines, start);
+
+  return name === '/dev/null' ? undefined : name?.slice(2);
+};
 
 // oxlint-disable-next-line visor/comments -- Git's patch format
-// Its a/ and b/ names can hold spaces, so the plain lines below the header say the path when there.
-const pathIn = (lines: readonly string[], prefix: string) => {
-  const line = lines.find((each) => each.startsWith(prefix))?.slice(prefix.length);
+// Without a rename both names on this line are the same path, so the second is its second half.
+const headerName = (line: string) => {
+  const names = line.slice('diff --git '.length);
 
-  return line === undefined || line === '/dev/null' ? undefined : unquoted(line);
+  return nameOf(names.slice((names.length + 1) / 2)).slice(2);
 };
 
 const patchFile = (patch: string): PatchFile => {
@@ -23,14 +61,13 @@ const patchFile = (patch: string): PatchFile => {
   const start = lines.findIndex((line) => line.startsWith('@@'));
   const header = start < 0 ? lines : lines.slice(0, start);
   const body = start < 0 ? [] : lines.slice(start);
-  const from = pathIn(header, 'rename from ');
+  const from = nameAfter(header, 'rename from ');
 
   const path =
-    pathIn(header, '+++ b/') ??
-    pathIn(header, 'rename to ') ??
-    pathIn(header, '--- a/') ??
-    / b\/(.+)$/.exec(lines[0] ?? '')?.[1] ??
-    '';
+    sideName(header, '+++ ') ??
+    nameAfter(header, 'rename to ') ??
+    sideName(header, '--- ') ??
+    headerName(lines[0] ?? '');
 
   return {
     path,

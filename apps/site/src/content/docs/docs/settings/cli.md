@@ -70,10 +70,12 @@ The window has the conversation in the middle, your chats on the left and the de
 - **Links.** Click a link in the conversation to open it in your browser, or press `b` to pick one from a list.
 - **Thinking.** `/thinking` shows or hides thinking in every chat, the same setting as in the app. `/thinking high` sets this chat's level, and `Space T` lists the levels.
 - **Lists.** `/progress` opens or closes the checklist and subagents above the message box. `/context` shows what fills the context.
-- **Staging.** Changes lists staged and unstaged files under the branch and how far it is ahead and behind. `s` stages or unstages a file, `a` does all of them, and `x` discards a file's changes after showing what you'd lose. You can also click the mark before a file, or **Stage all**.
-- **Committing.** `c` opens the message box for a commit message. `Ctrl-O` writes one from what's staged, `Enter` commits, and `Ctrl-C` leaves with the message kept. If a hook refuses, you see what it said and keep the message. `u` undoes the commit.
-- **Pushing and more.** `P` pushes and `p` pulls, both after a preview. `m` lists everything else, such as rebasing onto main, discarding all changes or asking Visor to commit. When a step would lose work, the preview says what and starts on **Cancel**.
+- **Staging.** Changes lists staged and unstaged files under the branch and how far it is ahead and behind. `s` stages or unstages a file, `a` does all of them, and `x` discards a file's changes after showing what you'd lose. You can also click the mark before a file, or **Stage all**. `t` selects a file, and then `s` and `x` act on every selected one until `Esc` clears them. Right-click a file for its menu.
+- **Hunks.** `S` on a file, or in its diff, shows its hunks. `j` and `k` move between them, `s` stages or unstages one, and `x` discards one after asking. `a` does the whole file, `Tab` switches between staged and unstaged, and `q` goes back.
+- **Committing.** `c` opens the message box for a commit message. `Ctrl-O` writes one from what's staged, `Ctrl-T` picks the model that writes it, `Enter` commits, and `Ctrl-C` leaves with the message kept. The message is locked while it's written or committed. If a hook refuses, you see what it said and keep the message. `u` undoes the commit.
+- **Pushing and more.** `P` pushes and `p` pulls, both after a preview. `m` lists everything else, such as rebasing onto main, discarding all changes or asking Visor to commit. The preview says what a step would lose, and always starts on **Cancel**.
 - **Comparing.** `v` picks what Changes compares with: the working tree, main, the base branch or a commit. In History it compares the chosen commit with the working tree.
+- **Commits.** In History, `r` or a right-click lists what you can do with a commit: check it out, branch from it, merge, rebase, cherry-pick, revert or reset to it, copy its SHA or ask Visor about it. Your own commits can also move past or join the one next to them. Branches and tags on the commit are listed last, each with its own actions. `/` finds a commit by SHA, message or author, and older commits load as you scroll.
 - **Conflicts.** A rebase or merge that stopped shows above the files. `V` asks Visor to resolve the conflicts, `s` marks a file resolved, `C` continues and `A` aborts.
 - **Status line.** Click the model or thinking level to change it. Click the context or an account limit to see what fills the context and when each limit resets.
 - **Subagents.** They're listed above the message box while they work. Open one to read its conversation, steer it, or resume it once it's done.
@@ -100,7 +102,9 @@ The window has the conversation in the middle, your chats on the left and the de
 | `Ctrl-H`, `J`, `K`, `L`      | Move between the panels                                |
 | `Ctrl-E`, `Ctrl-D`, `Ctrl-G` | Chats, details, changes                                |
 | `s`, `a`, `x`                | In Changes, stage a file, stage all, discard           |
+| `S`, `t`                     | In Changes, show a file's hunks, select files          |
 | `c`, `P`, `p`, `m`           | In Changes, commit, push, pull, more Git actions       |
+| `r`, `/`, `v`                | In History, commit actions, find a commit, compare     |
 | `Esc`                        | Leave the message box, or use its Vim keys             |
 | `i`                          | Write again                                            |
 | `Space r`, `r` in the chats  | Pin, snooze, rename, link or remove a chat             |

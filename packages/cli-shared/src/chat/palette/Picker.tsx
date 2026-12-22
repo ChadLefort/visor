@@ -5,7 +5,7 @@ import { Line } from '@visor/cli-shared/components/Line';
 import { press } from '@visor/cli-shared/components/press';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
-import type { ReactNode, RefObject } from 'react';
+import type { ReactNode } from 'react';
 import { useRef, useState } from 'react';
 
 import { keyName } from '../keys/key-name';
@@ -13,8 +13,9 @@ import { usePaneKeys } from '../keys/keys';
 import { useChat } from '../screen/store';
 import { scrollbar } from '../window/scrollbar';
 import { matching } from './matching';
+import { PickerNote, SCROLL_HINT, scrollNote, wrappedNote } from './PickerNote';
+import type { Note } from './PickerNote';
 import { Popup } from './Popup';
-import { SCROLL_HINT, scrollByKey } from './scroll-keys';
 
 export type PickerItem = {
   id: string;
@@ -38,14 +39,13 @@ type Typing = {
 type PickerProps = {
   title: string;
   about?: string;
-  note?: string;
+  note?: Note;
   items: readonly PickerItem[];
   initial?: string;
   wide?: boolean;
   searchable?: boolean;
   typing?: Typing;
   empty: string;
-  children?: ReactNode;
   onKey?: (key: string, item?: PickerItem) => boolean;
   onReach?: (item: PickerItem) => void;
   onLeave?: () => void;
@@ -164,7 +164,7 @@ const usePicker = (props: PickerProps) => {
     else if (key === 'return') choose(shown[at]);
     else if (key === 'down' || key === 'ctrl+n' || key === 'ctrl+j') move(1);
     else if (key === 'up' || key === 'ctrl+p' || key === 'ctrl+k') move(-1);
-    else return scrollByKey(note.current, key);
+    else return scrollNote(note.current, key);
 
     return true;
   });
@@ -201,51 +201,30 @@ const TypingField = ({ icon, placeholder, first, onText }: Typing) => {
   );
 };
 
-type PickerNoteProps = { box: RefObject<ScrollBoxRenderable | null>; text: string; lines: number };
-
-const PickerNote = ({ box, text, lines }: PickerNoteProps) => {
-  const hex = useHex();
-
-  return (
-    <box flexShrink={0} border={['bottom']} borderColor={hex.border}>
-      <scrollbox
-        ref={box}
-        height={lines}
-        focusable={false}
-        verticalScrollbarOptions={scrollbar(hex)}
-      >
-        <text fg={hex.secondary} wrapMode="word">
-          {text}
-        </text>
-      </scrollbox>
-    </box>
-  );
-};
-
 const usePickerRoom = ({ note, wide = false }: PickerProps, rows: number) => {
   const window = useTerminalDimensions();
   const width = wide ? WIDE : WIDTH;
   const room = window.height - CHROME;
 
   if (!note) {
-    return { width, noteLines: 0, isClipped: false, rows: Math.max(1, Math.min(rows, room)) };
+    return { width, lines: [], noteLines: 0, rows: Math.max(1, Math.min(rows, room)) };
   }
 
   const inside = Math.min(width, window.width - EDGES) - EDGES - 1;
-  const lines = Bun.wrapAnsi(note, inside).split('\n').length;
-  const noteLines = Math.min(lines, Math.max(NOTE_LINES, room - rows - 1));
+  const lines = wrappedNote(note, inside);
+  const noteLines = Math.min(lines.length, Math.max(NOTE_LINES, room - rows - 1));
 
   return {
     width,
+    lines,
     noteLines,
-    isClipped: noteLines < lines,
     rows: Math.max(1, Math.min(rows, room - noteLines - 1)),
   };
 };
 
 export const Picker = (props: PickerProps) => {
   const { title, about, note, items, empty, typing = SEARCH, searchable = true } = props;
-  const { children, onKey, onLeave } = props;
+  const { onKey, onLeave } = props;
   const hex = useHex();
   const { box, note: noteBox, shown, at, choose, search } = usePicker(props);
 
@@ -257,12 +236,11 @@ export const Picker = (props: PickerProps) => {
   return (
     <Popup
       title={title}
-      about={[about, room.isClipped && SCROLL_HINT].filter(Boolean).join('  ')}
+      about={[about, room.noteLines < room.lines.length && SCROLL_HINT].filter(Boolean).join('  ')}
       width={room.width}
       onLeave={onLeave}
     >
-      {note && <PickerNote box={noteBox} text={note} lines={room.noteLines} />}
-      {children}
+      {note && <PickerNote box={noteBox} lines={room.lines} height={room.noteLines} />}
       {searchable && <TypingField {...typing} onText={search} />}
       <scrollbox
         ref={box}

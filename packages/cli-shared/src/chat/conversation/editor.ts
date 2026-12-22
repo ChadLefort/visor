@@ -7,11 +7,13 @@ export type Editor = {
   blank?: boolean;
   verb?: string;
   keys?: readonly Hint[];
+  locked?: boolean;
   save: (text: string) => boolean;
 };
 
 export const pressKey = (keys: readonly Hint[], key: string) => {
-  const pressed = keys.find((each) => each.key === key);
+  const named = key === 'escape' ? 'esc' : key;
+  const pressed = keys.find((each) => each.key === named);
 
   pressed?.run?.();
 

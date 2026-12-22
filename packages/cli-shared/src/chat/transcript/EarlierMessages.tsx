@@ -4,12 +4,14 @@ import { press } from '@visor/cli-shared/components/press';
 import { errorMessage } from '@visor/cli-shared/error-message';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
-import { useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 
+import { nearTop, useScrollRead } from '../window/useScrollRead';
+import type { MoreToRead } from '../window/useScrollRead';
 import type { TranscriptRow } from './transcript-rows';
 
-export type Earlier = { more: boolean; loading: boolean; error: Error | null; show: () => void };
+export type Earlier = MoreToRead;
 
 const Reading = () => {
   const hex = useHex();
@@ -49,7 +51,6 @@ type EarlierScrollOptions = {
 
 export const useEarlierScroll = ({ box, rows, earlier }: EarlierScrollOptions) => {
   const shown = useRef<readonly TranscriptRow[]>([]);
-  const idle = Boolean(earlier?.more && !earlier.loading && !earlier.error);
 
   useLayoutEffect(() => {
     const before = new Set(shown.current.map(({ id }) => id));
@@ -63,22 +64,5 @@ export const useEarlierScroll = ({ box, rows, earlier }: EarlierScrollOptions) =
     if (view && node) view.afterLayout(view.anchor(node));
   }, [box, rows]);
 
-  const readNearTop = useEffectEvent(() => {
-    const view = box.current;
-
-    if (view && idle && view.scrollTop < view.viewport.height) earlier?.show();
-  });
-
-  useEffect(() => {
-    const view = box.current;
-
-    if (!view || !idle) return;
-
-    view.afterLayout(readNearTop);
-    view.verticalScrollBar.on('change', readNearTop);
-
-    return () => {
-      view.verticalScrollBar.off('change', readNearTop);
-    };
-  }, [box, idle]);
+  useScrollRead({ box, source: earlier, isNear: nearTop });
 };

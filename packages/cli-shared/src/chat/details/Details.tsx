@@ -5,11 +5,11 @@ import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 
 import { GitHead } from '../git/GitHead';
 import type { Git } from '../git/useGit';
+import { HistoryTab } from '../history/HistoryTab';
 import { DETAIL_TABS, useChat } from '../screen/store';
 import type { DetailTab } from '../screen/store';
 import { ChangesTab } from './ChangesTab';
 import { DetailsTab } from './DetailsTab';
-import { HistoryTab } from './HistoryTab';
 
 const TAB_LABELS: Record<DetailTab, string> = {
   details: 'Details',
@@ -39,7 +39,7 @@ const GitTab = ({ snapshot, width, git }: DetailsProps) => {
       {tab === 'changes' ? (
         <ChangesTab chat={key} turn={turn} width={width} git={git} />
       ) : (
-        <HistoryTab chat={key} turn={turn} git={git} />
+        <HistoryTab chat={key} git={git} />
       )}
     </>
   );

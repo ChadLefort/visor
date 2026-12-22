@@ -12,6 +12,7 @@ import { workflowChoices } from '@visor/shared/workflow/workflow-config';
 import * as z from 'zod/mini';
 
 import { conversationPath } from '../backend/actions';
+import { SETTINGS_PATH } from '../backend/change-settings';
 import { useRead } from '../backend/useRead';
 import { useModelCatalog } from '../palette/useModelCatalog';
 
@@ -45,7 +46,7 @@ export const useMentionSources = ({
       : '';
 
   const link = useSource('/api/link', LinkViewSchema, wanted);
-  const settings = useSource('/api/settings', WorkflowsSchema, wanted)?.settings;
+  const settings = useSource(SETTINGS_PATH, WorkflowsSchema, wanted)?.settings;
   const definitionsPath = `${chat ?? '/api'}/agent-definitions${project}`;
   const definitions = useSource(definitionsPath, MentionAgentDefinitionsSchema, wanted);
 

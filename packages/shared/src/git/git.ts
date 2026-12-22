@@ -87,6 +87,8 @@ const GitStatusSchema = z.object({
 
 export type GitStatus = z.infer<typeof GitStatusSchema>;
 
+export const GRAPH_MOVED_STATUS = 409;
+
 export const GIT_SIDES = ['staged', 'unstaged'] as const;
 
 export const GitFileQuerySchema = z.object({ path, side: z.enum(GIT_SIDES) });

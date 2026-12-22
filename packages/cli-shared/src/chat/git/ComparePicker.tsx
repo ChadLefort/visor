@@ -2,40 +2,14 @@ import { commitScope, scopeLabels, scopeOptions } from '@visor/shared/git/diff-s
 import type { DiffScope } from '@visor/shared/git/diff-scopes';
 import { useState } from 'react';
 
-import { useHistory } from '../details/workspace-diff';
+import { CommitPicker } from '../history/CommitPicker';
 import { Picker } from '../palette/Picker';
 import { useChat } from '../screen/store';
 import type { Git } from './useGit';
 
-type CompareProps = { chat: string; turn: string; git: Git };
+type CompareProps = { chat: string; git: Git };
 
-type CommitPickerProps = Omit<CompareProps, 'git'> & {
-  onPick: (scope: DiffScope) => void;
-  onLeave: () => void;
-};
-
-const CommitPicker = ({ chat, turn, onPick, onLeave }: CommitPickerProps) => {
-  const { data, error, isPending } = useHistory(chat, turn);
-  const empty = isPending ? 'Reading commits...' : 'No commits yet.';
-
-  return (
-    <Picker
-      title="Compare against a commit"
-      wide
-      empty={error ? error.message : empty}
-      onLeave={onLeave}
-      items={(data?.rows ?? []).map(({ id, short, subject, author }) => ({
-        id,
-        label: subject,
-        detail: `${author.name}  ${short}`,
-        also: `${id} ${author.email}`,
-        run: () => onPick(commitScope(id)),
-      }))}
-    />
-  );
-};
-
-export const ComparePicker = ({ chat, turn, git }: CompareProps) => {
+export const ComparePicker = ({ chat, git }: CompareProps) => {
   const open = useChat((state) => state.open);
   const [picking, setPicking] = useState(false);
   const { scope, setScope } = git;
@@ -47,7 +21,13 @@ export const ComparePicker = ({ chat, turn, git }: CompareProps) => {
 
   if (picking) {
     return (
-      <CommitPicker chat={chat} turn={turn} onPick={choose} onLeave={() => setPicking(false)} />
+      <CommitPicker
+        title="Compare against a commit"
+        chat={chat}
+        git={git}
+        onPick={(id) => choose(commitScope(id))}
+        onLeave={() => setPicking(false)}
+      />
     );
   }
 

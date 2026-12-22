@@ -1,7 +1,9 @@
 import type { GitAction, GitStatus } from '@visor/shared/git/git';
+import type { Dragged, GraphOption } from '@visor/shared/git/graph-drops';
 import { createContext } from 'react';
 
-import type { Dragged, GraphOption } from './graph-drops';
+export const COMMIT_TYPE = 'application/x-visor-git-commit';
+export const BRANCH_TYPE = 'application/x-visor-git-branch';
 
 export type Point = { x: number; y: number };
 

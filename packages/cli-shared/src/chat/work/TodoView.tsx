@@ -11,11 +11,10 @@ import { titledText } from '../conversation/titled-text';
 import { choiceName } from '../link-picker/choice-name';
 import { Picker } from '../palette/Picker';
 import type { PickerItem } from '../palette/Picker';
-import { useModelCatalog } from '../palette/useModelCatalog';
+import { AVAILABLE_MODELS, useModelCatalog } from '../palette/useModelCatalog';
 import { useInstances } from '../runs/useInstances';
 import { useRunWorkflows } from '../runs/useRunWorkflows';
 import { useChat } from '../screen/store';
-import { START_MODELS } from '../start/useStartAgent';
 import { clip } from '../window/clip';
 import { TodoPicker } from './TodoPickers';
 import type { TodoField } from './TodoPickers';
@@ -80,7 +79,7 @@ const workflowLabel = (
 const useStartFields = (todo: Todo, show: ShowField): PickerItem[] => {
   const projects = useProjects();
   const choices = useRunWorkflows(true)?.choices ?? [];
-  const catalog = useModelCatalog(START_MODELS).data;
+  const catalog = useModelCatalog(AVAILABLE_MODELS).data;
   const { self, others } = useInstances();
   const nameOf = useInstanceName();
   const { project, start: { model, instance } = {} } = todo;

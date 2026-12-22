@@ -1,4 +1,5 @@
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
+import { DEFAULT_SCOPE } from '@visor/shared/git/diff-scopes';
 
 import { imageHint } from '../images/image-hint';
 import type { ChatState } from '../screen/store';
@@ -42,6 +43,9 @@ const transcriptHints = ({ state, agent, tips }: TranscriptHintsOptions): Hint[]
       { key: 'q', label: 'Back', run: () => state.openDiff(undefined) },
       { key: 'j/k', label: 'Scroll' },
       { key: 'J/K', label: 'Other files' },
+      ...(state.diff.scope === DEFAULT_SCOPE && !state.diff.side
+        ? [{ key: 'S', label: 'Hunks' }]
+        : []),
       leaderHint(state),
     ];
   }
@@ -66,12 +70,18 @@ const agentComposerHints = ({ focus, closeAgent }: ChatState, working: boolean):
   { key: 'ctrl+k', label: 'Conversation', run: () => focus('transcript') },
 ];
 
-export const editHints = ({ edit }: ChatState, editor?: Editor): Hint[] => [
-  { key: 'enter', label: editor?.verb ?? 'Save' },
-  ...(editor?.keys ?? []),
-  { key: 'shift+enter', label: 'New line' },
-  { key: 'ctrl+c', label: 'Cancel', run: () => edit() },
-];
+export const editHints = ({ edit }: ChatState, editor?: Editor): Hint[] => {
+  const keys = editor?.keys ?? [];
+
+  if (editor?.locked) return [...keys, { key: 'ctrl+c', label: 'Close', run: () => edit() }];
+
+  return [
+    { key: 'enter', label: editor?.verb ?? 'Save' },
+    ...keys,
+    { key: 'shift+enter', label: 'New line' },
+    { key: 'ctrl+c', label: 'Cancel', run: () => edit() },
+  ];
+};
 
 const composerHints = (state: ChatState, asking: boolean): Hint[] => {
   const talk = () => state.focus('transcript');

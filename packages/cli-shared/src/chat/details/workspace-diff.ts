@@ -2,9 +2,12 @@ import { skipToken, useQuery } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
 import type { WorkspaceDiff } from '@visor/shared/git/diff-scopes';
 import { GIT_ROUTES } from '@visor/shared/git/git';
+import type { GitCommit } from '@visor/shared/git/git';
 import * as z from 'zod/mini';
 
 import { conversationPath, gitPath } from '../backend/actions';
+import { GIT_FRESH_MS, gitReadKey } from '../backend/git-reads';
+import type { ChangedFile } from '../git/changed-files';
 import { patchFiles } from './patch-files';
 import type { PatchFile } from './patch-files';
 
@@ -22,7 +25,7 @@ const WorkspaceDiffSchema = z.discriminatedUnion('available', [
   }),
 ]) satisfies z.ZodMiniType<WorkspaceDiff>;
 
-const FRESH_MS = 5000;
+export const BINARY_NOTE = 'A binary file, so there are no lines to show.';
 
 const newFile = (path: string): PatchFile => ({
   path,
@@ -36,7 +39,7 @@ export const useWorkspaceDiff = (chat: string, turn: string, scope?: string) => 
   const { chats } = useApp();
 
   return useQuery({
-    queryKey: ['chat', 'diff', chat, scope, turn],
+    queryKey: gitReadKey('diff', chat, scope, turn),
     queryFn:
       scope === undefined
         ? skipToken
@@ -54,26 +57,24 @@ export const useWorkspaceDiff = (chat: string, turn: string, scope?: string) => 
                 }
               : { reason: diff.reason, files: [] };
           },
-    staleTime: FRESH_MS,
+    staleTime: GIT_FRESH_MS,
     placeholderData: (previous, query) =>
       query?.queryKey[2] === chat && query.queryKey[3] === scope ? previous : undefined,
   });
 };
 
-export const useHistory = (chat: string, turn: string) => {
-  const { chats } = useApp();
-  const { path, answer } = GIT_ROUTES.graph;
+const commitFiles = ({ files }: GitCommit) => ({
+  reason: files.length ? undefined : 'This commit changes no files.',
+  files: files.map(({ path, oldPath, added = 0, removed = 0 }): PatchFile => ({
+    path,
+    ...(oldPath ? { from: oldPath } : {}),
+    added,
+    removed,
+    binary: false,
+  })),
+});
 
-  return useQuery({
-    queryKey: ['chat', 'history', chat, turn],
-    queryFn: ({ signal }) =>
-      chats.get(gitPath(path, chat, { scope: 'branch', others: 'hide' }), answer, signal),
-    staleTime: FRESH_MS,
-    placeholderData: (previous, query) => (query?.queryKey[2] === chat ? previous : undefined),
-  });
-};
-
-export const useCommitFiles = (chat: string, id?: string) => {
+export const useCommit = (chat: string, id?: string) => {
   const { chats } = useApp();
   const { path, answer } = GIT_ROUTES.commit;
 
@@ -82,21 +83,30 @@ export const useCommitFiles = (chat: string, id?: string) => {
     queryFn:
       id === undefined
         ? skipToken
-        : async ({ signal }) => {
-            const { files } = await chats.get(gitPath(path, chat, { id }), answer, signal);
-
-            return {
-              reason: files.length ? undefined : 'This commit changes no files.',
-              files: files.map(({ oldPath, added = 0, removed = 0, ...file }): PatchFile => ({
-                path: file.path,
-                ...(oldPath ? { from: oldPath } : {}),
-                added,
-                removed,
-                binary: false,
-              })),
-            };
-          },
+        : ({ signal }) => chats.get(gitPath(path, chat, { id }), answer, signal),
     staleTime: Infinity,
+  });
+};
+
+export const useCommitFiles = (chat: string, id?: string) => {
+  const { data, error, isPending, isPlaceholderData } = useCommit(chat, id);
+
+  return { data: data && commitFiles(data), error, isPending, isPlaceholderData };
+};
+
+type SideDiffOptions = { chat: string; turn: string; path: string; side: ChangedFile['side'] };
+
+export const useSideDiff = ({ chat, turn, path, side }: SideDiffOptions) => {
+  const { chats } = useApp();
+  const route = GIT_ROUTES.file;
+
+  return useQuery({
+    queryKey: gitReadKey('new-file', chat, side, path, turn),
+    queryFn: ({ signal }) =>
+      chats.get(gitPath(route.path, chat, { path, side }), route.answer, signal),
+    staleTime: GIT_FRESH_MS,
+    placeholderData: (previous, query) =>
+      query?.queryKey[3] === side && query.queryKey[4] === path ? previous : undefined,
   });
 };
 
@@ -107,7 +117,7 @@ export const useFilePatch = ({ chat, turn, file, commit }: FilePatchOptions) => 
   const unread = file && !file.binary && file.patch === undefined ? file.path : undefined;
 
   const { data, error } = useQuery({
-    queryKey: ['chat', 'new-file', chat, unread, commit ?? turn],
+    queryKey: gitReadKey('new-file', chat, unread, commit ?? turn),
     queryFn:
       unread === undefined
         ? skipToken
@@ -123,7 +133,7 @@ export const useFilePatch = ({ chat, turn, file, commit }: FilePatchOptions) => 
                   GIT_ROUTES.file.answer,
                   signal,
                 ),
-    staleTime: FRESH_MS,
+    staleTime: GIT_FRESH_MS,
   });
 
   return { patch: file?.patch ?? data?.patch, binary: file?.binary || data?.binary, error };

@@ -1,5 +1,6 @@
-import type { GitAction, GitGraphRow, GitPill } from '@visor/shared/git/git';
-import { branchRemote, defaultRemote } from '@visor/shared/git/remotes';
+import type { GitGraphRow, GitPill } from '@visor/shared/git/git';
+import { branchAt, commitOffers, pillOffers } from '@visor/shared/git/graph-offers';
+import type { GraphOffer } from '@visor/shared/git/graph-offers';
 import type { ContextMenuItem, ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';
 import { copyText } from '@visor/ui/controls/useCopy';
 import {
@@ -18,26 +19,37 @@ import {
   Undo2,
   Upload,
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 
 import type { GraphContextValue, Point } from './graph-context';
 
 type Menu = { at: Point; graph: GraphContextValue };
 
-const previewing =
-  ({ at, graph }: Menu, title: string, action: GitAction) =>
-  () =>
-    graph.offer({ at, title, action });
+const ICONS: Record<string, LucideIcon> = {
+  checkout: ArrowRightLeft,
+  merge: GitMerge,
+  rebase: GitPullRequestArrow,
+  'cherry-pick': Cherry,
+  revert: Undo2,
+  push: Upload,
+  delete: Trash2,
+};
 
-const naming = ({ at, graph }: Menu, ref: string, label: string): ContextMenuItem => ({
+const offering =
+  ({ at, graph }: Menu) =>
+  ({ id, label, title, action, danger }: GraphOffer): ContextMenuItem => ({
+    id,
+    label,
+    icon: ICONS[id],
+    ...(danger ? { tone: 'danger' } : {}),
+    onAction: () => graph.offer({ at, title, action }),
+  });
+
+const naming = ({ at, graph }: Menu, ref: string): ContextMenuItem => ({
   id: 'branch',
   label: 'Create branch here…',
   icon: GitBranchPlus,
-  onAction: () =>
-    graph.offer({
-      at,
-      title: `New branch at ${label}`,
-      naming: (name) => ({ kind: 'branch-create', name, at: ref }),
-    }),
+  onAction: () => graph.offer({ at, ...branchAt(ref) }),
 });
 
 const copying = (id: string, label: string, text: string): ContextMenuItem => ({
@@ -47,38 +59,6 @@ const copying = (id: string, label: string, text: string): ContextMenuItem => ({
   onAction: () => void copyText(text),
 });
 
-const checkingOut = (menu: Menu, ref: string, label: string): ContextMenuItem => ({
-  id: 'checkout',
-  label,
-  icon: ArrowRightLeft,
-  onAction: previewing(menu, `Check out ${ref}`, { kind: 'checkout', ref }),
-});
-
-const intoCurrent = (menu: Menu, ref: string, label: string): ContextMenuItem[] => {
-  const current = menu.graph.status.branch;
-
-  if (!current || current === ref) return [];
-
-  return [
-    {
-      id: 'merge',
-      label: `Merge into ${current}`,
-      icon: GitMerge,
-      onAction: previewing(menu, `Merge ${label} into ${current}`, {
-        kind: 'merge',
-        branch: ref,
-        into: current,
-      }),
-    },
-    {
-      id: 'rebase',
-      label: `Rebase ${current} onto ${label}`,
-      icon: GitPullRequestArrow,
-      onAction: previewing(menu, `Rebase ${current} onto ${label}`, { kind: 'rebase', onto: ref }),
-    },
-  ];
-};
-
 const focusing = ({ graph }: Menu, name: string): ContextMenuItem | undefined =>
   graph.focus && {
     id: 'focus',
@@ -87,12 +67,6 @@ const focusing = ({ graph }: Menu, name: string): ContextMenuItem | undefined =>
     onAction: () => graph.focus?.toggle(name),
   };
 
-const RESETS = [
-  ['soft', 'Soft, keeping changes staged'],
-  ['mixed', 'Mixed, keeping changes unstaged'],
-  ['hard', 'Hard, dropping changes'],
-] as const;
-
 export const commitMenu = (
   row: GitGraphRow,
   menu: Menu,
@@ -100,8 +74,8 @@ export const commitMenu = (
   ask: () => void,
   compare?: () => void,
 ): ContextMenuSections => {
-  const current = menu.graph.status.branch;
-  const here = current ?? 'HEAD';
+  const { checkout, changes, reset } = commitOffers(row, menu.graph.status);
+  const offer = offering(menu);
 
   return [
     [
@@ -113,91 +87,30 @@ export const commitMenu = (
         onAction: compare,
       },
       { id: 'ask', label: 'Ask Visor about this commit', icon: Sparkles, onAction: ask },
-      checkingOut(menu, row.id, 'Check out this commit'),
-      naming(menu, row.short, row.short),
+      offer(checkout),
+      naming(menu, row.short),
     ],
     [
-      ...intoCurrent(menu, row.id, row.short),
-      current && !row.own
-        ? {
-            id: 'cherry-pick',
-            label: `Cherry-pick onto ${current}`,
-            icon: Cherry,
-            onAction: previewing(menu, `Cherry-pick ${row.short} onto ${current}`, {
-              kind: 'cherry-pick',
-              commits: [row.id],
-              onto: current,
-            }),
-          }
-        : undefined,
-      {
-        id: 'revert',
-        label: 'Revert this commit',
-        icon: Undo2,
-        onAction: previewing(menu, `Revert ${row.short}`, { kind: 'revert', commit: row.id }),
-      },
-      {
-        id: 'reset',
-        label: `Reset ${here} to here`,
-        icon: RotateCcw,
-        items: RESETS.map(([mode, label]) => ({
-          id: `reset-${mode}`,
-          label,
-          ...(mode === 'hard' ? { tone: 'danger' as const } : {}),
-          onAction: previewing(menu, `Reset ${here} to ${row.short}`, {
-            kind: 'reset',
-            to: row.id,
-            mode,
-          }),
-        })),
-      },
+      ...changes.map(offer),
+      { id: 'reset', label: reset.label, icon: RotateCcw, items: reset.modes.map(offer) },
     ],
     [copying('copy', 'Copy SHA', row.id)],
   ];
 };
 
 export const pillMenu = (pill: GitPill, menu: Menu): ContextMenuSections => {
-  const { status } = menu.graph;
-
   if (pill.kind === 'head') return [];
 
-  const remote = pill.current ? branchRemote(status) : defaultRemote(status.remotes);
-  const branch = pill.kind === 'branch';
+  const { checkout, names, changes } = pillOffers(pill, menu.graph.status);
+  const offer = offering(menu);
 
   return [
     [
-      !pill.current ? checkingOut(menu, pill.name, 'Check out') : undefined,
-      pill.kind === 'remote' ? undefined : naming(menu, pill.name, pill.name),
+      checkout && offer(checkout),
+      names ? naming(menu, pill.name) : undefined,
       focusing(menu, pill.name),
     ],
-    [
-      ...(pill.kind === 'tag' ? [] : intoCurrent(menu, pill.name, pill.name)),
-      branch && remote
-        ? {
-            id: 'push',
-            label: `Push to ${remote}`,
-            icon: Upload,
-            onAction: previewing(menu, `Push ${pill.name} to ${remote}`, {
-              kind: 'push',
-              branch: pill.name,
-              remote,
-              force: false,
-            }),
-          }
-        : undefined,
-      branch && !pill.current
-        ? {
-            id: 'delete',
-            label: 'Delete branch',
-            icon: Trash2,
-            tone: 'danger',
-            onAction: previewing(menu, `Delete ${pill.name}`, {
-              kind: 'branch-delete',
-              name: pill.name,
-            }),
-          }
-        : undefined,
-    ],
+    changes.map(offer),
     [copying('copy', 'Copy name', pill.name)],
   ];
 };

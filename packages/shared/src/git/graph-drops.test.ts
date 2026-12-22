@@ -1,9 +1,14 @@
 import { expect, test } from 'bun:test';
 
-import type { GitAction, GitGraphRow } from '@visor/shared/git/git';
-
-import { fixtureStatus } from './git-backend.fixture';
+import type { GitAction, GitGraphRow, GitStatus } from './git';
+import { GIT_ROUTES } from './git';
+import fixtures from './git.fixtures.json';
 import { joinDrops, pillDrops, reorderCommit, rowDrops } from './graph-drops';
+
+const fixtureStatus = (changes: Partial<GitStatus> = {}): GitStatus => ({
+  ...GIT_ROUTES.status.answer.parse(fixtures.status),
+  ...changes,
+});
 
 const row = (id: string, own: boolean): GitGraphRow => ({
   id,

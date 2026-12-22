@@ -1,3 +1,4 @@
+import { useCopy } from '@visor/cli-shared/hooks/useCopy';
 import { DEFAULT_SCOPE } from '@visor/shared/git/diff-scopes';
 import type { GitDistance, GitStatus } from '@visor/shared/git/git';
 import { checkoutName, NO_UPSTREAM } from '@visor/shared/git/panel-actions';
@@ -30,7 +31,9 @@ const FILE_LABELS: Record<string, (label: string, path: string) => string> = {
 const fileItems = (git: Git, moves: readonly Hint[], id?: string) => {
   const chosen = git.status && chosenFile(git.status, id);
 
-  if (!chosen) return [];
+  if (!chosen || !moves.length) return [];
+
+  if (git.picks) return asItems(moves);
 
   const { path } = chosen.file;
 
@@ -56,6 +59,7 @@ const branchItems = ({ offers, run, ask, write }: Git): PickerItem[] => {
 export const GitMenu = ({ git }: { git: Git }) => {
   const store = useChatStore();
   const state = useChat((current) => current);
+  const copy = useCopy();
   const { status, scope } = git;
 
   if (!status) return null;
@@ -64,6 +68,7 @@ export const GitMenu = ({ git }: { git: Git }) => {
   const id = state.selected.details;
   const staging = tab === 'changes' && scope === DEFAULT_SCOPE ? stagingMoves(git, state, id) : [];
   const staged = new Set(staging.map(({ key }) => key));
+  const path = staging.length ? chosenFile(status, id)?.file.path : undefined;
 
   return (
     <Picker
@@ -77,7 +82,9 @@ export const GitMenu = ({ git }: { git: Git }) => {
         ...asItems(operationMoves(git)),
         ...branchItems(git),
         ...fileItems(git, staging, id),
+        ...(path ? [{ id: 'copy', label: 'Copy path', run: () => copy(path) }] : []),
         ...asItems(tabMoves(git, state, id).filter(({ key }) => !staged.has(key))),
+        { id: 'model', label: 'Commit message model', run: () => state.open('commit-model') },
       ]}
     />
   );

@@ -1,14 +1,15 @@
 import { afterEach, expect, test } from 'bun:test';
 
 import { GIT_ROUTES } from '@visor/shared/git/git';
-import type { GitStatus } from '@visor/shared/git/git';
 import fixtures from '@visor/shared/git/git.fixtures.json';
 
-import { chatTicket, conversationFixture } from '../backend/conversation.fixture';
-import { openChat } from '../screen/chat-driver.fixture';
+import { conversationFixture } from '../backend/conversation.fixture';
+import { gitChat } from './git-chat.fixture';
 
 const ACTION = GIT_ROUTES.action.path;
 const PREVIEW = GIT_ROUTES.preview.path;
+
+const GRAPH = `${GIT_ROUTES.graph.path}?key=chat-1&scope=branch&others=hide&focus=${fixtures.status.branch}`;
 
 const DISCARD = {
   summary: 'Discard index.html',
@@ -20,39 +21,16 @@ const DISCARD = {
 };
 
 const PUSH = {
-  summary: 'Push to origin: 1 commit goes up',
+  summary: `Push ${fixtures.status.branch} to origin: 1 commit goes up`,
   lost: [],
   details: ['81458c8 Greet test subjects by name'],
-  undoable: true,
-  confirm: 'push-token',
+  undoable: false,
   alternatives: [],
 };
 
-let chat: Awaited<ReturnType<typeof openChat>> | undefined;
+const { open, close } = gitChat();
 
-afterEach(async () => {
-  await chat?.close();
-  chat = undefined;
-});
-
-const open = async (answers: Record<string, unknown> = {}, status: Partial<GitStatus> = {}) => {
-  chat = await openChat(
-    conversationFixture({ ticket: { ...chatTicket, repository: '/work/app' } }),
-    {
-      [GIT_ROUTES.status.path]: { ...fixtures.status, ...status },
-      [GIT_ROUTES.graph.path]: fixtures.graph,
-      [GIT_ROUTES.ask.path]: fixtures.ask,
-      [ACTION]: { outcome: 'done', message: 'All done.' },
-      ...answers,
-    },
-  );
-
-  await chat.sees('Reply to Visor...');
-  await chat.press('g', { ctrl: true });
-  await chat.sees('m More');
-
-  return chat;
-};
+afterEach(close);
 
 const staging = (kind: 'stage' | 'unstage', ...paths: string[]) => ({
   action: { kind, selection: { paths } },
@@ -112,24 +90,61 @@ test('a discard says what it loses, starts on Cancel, and sends the token once c
   ]);
 });
 
-test('a push shows what goes up, and sends it once confirmed', async () => {
-  const { press, enter, sees, posted } = await open({ [PREVIEW]: PUSH });
+test('a push shows what goes up, starts on Cancel, and sends it once confirmed', async () => {
+  const { press, enter, click, sees, gone, postedAll } = await open({ [PREVIEW]: PUSH });
 
   await press('P', { shift: true });
   await sees('81458c8 Greet test subjects by name');
   await enter();
-  expect(await posted(ACTION)).toEqual({
-    action: { kind: 'push', branch: fixtures.status.branch, remote: 'origin', force: false },
-    confirm: 'push-token',
-    override: false,
+  await gone('81458c8 Greet');
+  await press('P', { shift: true });
+  await sees('81458c8 Greet test subjects by name');
+  await click('Push    ');
+  expect(await postedAll(ACTION, 1)).toEqual([
+    {
+      action: { kind: 'push', branch: fixtures.status.branch, remote: 'origin', force: false },
+      override: false,
+    },
+  ]);
+});
+
+test('a new file is only discarded once chosen, though Git loses nothing it knew', async () => {
+  let answer = (_preview: object) => {};
+
+  const preview = {
+    summary: 'Discard notes.md',
+    lost: [],
+    details: ['notes.md is moved to the Trash'],
+    undoable: false,
+    alternatives: [],
+  };
+
+  const { press, enter, sees, gone, postedAll } = await open({
+    [PREVIEW]: () =>
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
   });
+
+  await press('j');
+  await press('j');
+  await press('x');
+  await sees('Checking what it would do...');
+  await postedAll(PREVIEW, 1);
+  answer(preview);
+  await sees('moved to the Trash');
+  await enter();
+  await gone('moved to the Trash');
+  await press('s');
+
+  expect(await postedAll(ACTION, 1)).toEqual([staging('stage', 'notes.md')]);
 });
 
 test('a pull whose branches diverged offers a rebase, which is previewed in turn', async () => {
   const { press, click, sees, postedAll } = await open({ [PREVIEW]: fixtures.previews.pull });
 
   await press('p');
-  await sees('have both moved on');
+  await sees('both moved on: 1 commit here');
   await click('Rebase onto upstream');
   expect(await postedAll(PREVIEW, 2)).toEqual([
     { kind: 'pull' },
@@ -209,7 +224,13 @@ test('says when Visor is working in the checkout, and runs anyway only when told
 
 test('a rebase stopped on conflicts can be handed to Visor or aborted, but not continued', async () => {
   const { press, sees, posted, frame } = await open(
-    { [PREVIEW]: { ...DISCARD, summary: 'Abort the rebase', lost: ['Any conflicts resolved'] } },
+    {
+      [PREVIEW]: {
+        ...DISCARD,
+        summary: 'Abort the rebase',
+        lost: ['Any conflicts resolved so far'],
+      },
+    },
     GIT_ROUTES.status.answer.parse(fixtures.stoppedStatus),
   );
 
@@ -236,6 +257,10 @@ test('a rebase with its conflicts resolved continues', async () => {
 
 test('compares against main or a commit, where nothing can be staged', async () => {
   const { press, click, type, enter, sees, gone, frame } = await open({
+    [`${GRAPH}&query=81458c8`]: {
+      ...fixtures.graph,
+      search: { total: 1, matches: [{ id: fixtures.status.head, row: 3 }] },
+    },
     '/api/tickets/chat-1/diff?scope=branch': fixtures.compare.answer,
     '/api/tickets/chat-1/diff?scope=commit%3A81458c876d2f68388097650e47fcf4f15fa402c5': {
       available: false,
@@ -255,6 +280,7 @@ test('compares against main or a commit, where nothing can be staged', async () 
   await sees('Compare against a commit');
   await type('81458c8');
   await gone('6663ff8');
+  await sees('Johnson  81458c8');
   await enter();
   await sees('Against 81458c8');
   await sees('That commit is gone.');
@@ -272,4 +298,163 @@ test('a commit in History opens what that commit changed', async () => {
   await click('Tweak t');
   await sees(`← ${first?.path}`);
   await sees('Welcome, test subject');
+});
+
+test('ticked files are staged and discarded together', async () => {
+  const { press, sees, gone, postedAll, posted } = await open({ [PREVIEW]: DISCARD });
+
+  await press('j');
+  await sees('x Discard');
+  await press('t');
+  await sees('s Stage 1 file');
+  await press('j');
+  await press('t');
+  await sees('x Discard 2 files');
+  await press('x');
+  expect(await posted(PREVIEW)).toEqual({
+    kind: 'discard',
+    selection: { paths: ['index.html', 'notes.md'] },
+  });
+  await sees('It would lose');
+  await press('q');
+  await gone('It would lose');
+  await press('s');
+  await sees('a Stage all');
+
+  expect(await postedAll(ACTION, 1)).toEqual([staging('stage', 'index.html', 'notes.md')]);
+});
+
+test('picks the model that writes commit messages, and saves it', async () => {
+  const { press, type, sees, gone, enter, posted } = await open({
+    '/api/settings': { revision: 4, settings: { theme: 'one-dark' } },
+    '/api/models/available': {
+      models: [conversationFixture().agent.model],
+      workspace: { path: null, branch: null },
+    },
+  });
+
+  await sees('c Commit');
+  await press('c');
+  await sees('ctrl+t Model');
+  await press('t', { ctrl: true });
+  await sees('For commit messages');
+  await sees('Default model');
+  await type('opus');
+  await gone('Default model');
+  await sees(' 1M ');
+  await enter();
+
+  const { provider, id } = conversationFixture().agent.model;
+
+  expect(await posted('/api/settings')).toEqual({
+    revision: 4,
+    settings: { theme: 'one-dark', gitCommitModel: `${provider}/${id}` },
+  });
+  await sees('Commit 1 staged file');
+});
+
+test('the message is locked while it commits, and what is typed meanwhile runs nothing', async () => {
+  let finish = () => {};
+
+  const { press, enter, type, sees, frame, postedAll } = await open({
+    [ACTION]: () =>
+      new Promise((resolve) => {
+        finish = () => resolve(fixtures.results.done);
+      }),
+  });
+
+  await press('c');
+  await sees('Commit 1 staged file');
+  await type('Add the banner');
+  await enter();
+  await sees('Committing...');
+  await postedAll(ACTION, 1);
+  await type('usa');
+  await enter();
+  await sees('Add the banner ');
+  expect(await frame()).not.toContain('bannerusa');
+  finish();
+  await sees('Press u to undo it.');
+  await press('u');
+  await postedAll(GIT_ROUTES.undo.path, 1);
+  expect(await postedAll(ACTION, 1)).toHaveLength(1);
+});
+
+test('the message is locked while one is generated, until that is stopped', async () => {
+  const { press, type, sees, gone, frame } = await open({
+    [GIT_ROUTES.commitMessage.path]: () => new Promise(() => {}),
+  });
+
+  await press('c');
+  await sees('Commit 1 staged file');
+  await type('Mine');
+  await sees('Mine');
+  await press('o', { ctrl: true });
+  await sees('Generating a message...');
+  await type(' lost');
+  await sees('ctrl+o Stop generating');
+  expect(await frame()).not.toContain('Mine lost');
+  await press('o', { ctrl: true });
+  await gone('Generating a message...');
+  await type(' again');
+  await sees('Mine again');
+});
+
+test('an undo that was refused can be tried again, also after staging a file', async () => {
+  const answers = [fixtures.results.refused, { outcome: 'done', message: 'Undid it.' }];
+
+  const results = [fixtures.results.done, { outcome: 'done', message: 'Staged index.html.' }];
+
+  const { press, enter, type, sees, gone, postedAll } = await open({
+    [ACTION]: () => results.shift(),
+    [GIT_ROUTES.undo.path]: () => answers.shift(),
+  });
+
+  await press('c');
+  await sees('Commit 1 staged file');
+  await type('Add the banner');
+  await enter();
+  await sees('u Undo');
+  await press('s');
+  await postedAll(ACTION, 2);
+  await press('u');
+  await sees('so this waits until it');
+  await press('u');
+  await sees('Undid it.');
+  await gone('u Undo');
+
+  expect(await postedAll(GIT_ROUTES.undo.path, 2)).toEqual([
+    { id: 'undo-id', override: false },
+    { id: 'undo-id', override: false },
+  ]);
+});
+
+test('every action refused while Visor works is named, and all of them run anyway', async () => {
+  const answers: ((result: object) => void)[] = [];
+
+  const { press, click, sees, postedAll } = await open({
+    [ACTION]: () =>
+      new Promise((resolve) => {
+        answers.push(resolve);
+      }),
+  });
+
+  await press('j');
+  await sees('x Discard');
+  await press('s');
+  await press('s');
+  await postedAll(ACTION, 1);
+  answers[0]?.(fixtures.results.refused);
+  await postedAll(ACTION, 2);
+  answers[1]?.(fixtures.results.refused);
+  await sees('Stage: index.html');
+  await sees('Stage: notes.md');
+  await click('Run anyway');
+  await postedAll(ACTION, 3);
+  answers[2]?.(fixtures.results.done);
+
+  expect((await postedAll(ACTION, 4)).slice(2)).toEqual([
+    { ...staging('stage', 'index.html'), override: true },
+    { ...staging('stage', 'notes.md'), override: true },
+  ]);
 });
