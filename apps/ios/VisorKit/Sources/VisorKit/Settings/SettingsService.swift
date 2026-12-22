@@ -5,7 +5,7 @@ public enum SettingsService {
     QueryKey(Contract.shared.queryRoots.settings), "/api/settings")
 
   public static func save(_ update: SettingsUpdate) -> Mutation<SettingsSnapshot> {
-    Mutation { try await put(update, $0) }.settling { $0.set(snapshot, $1) }
+    Mutation { try await put(update, $0) }.invalidating(ChatAgentService.defaults.key).settling { $0.set(snapshot, $1) }
   }
 
   public static func change(_ values: [String: JSONValue?]) -> Mutation<SettingsSnapshot> {
@@ -17,6 +17,7 @@ public enum SettingsService {
 
       return try await put(SettingsUpdate(settings: next, revision: current.revision), client)
     }
+    .invalidating(ChatAgentService.defaults.key)
     .settling { $0.set(snapshot, $1) }
   }
 

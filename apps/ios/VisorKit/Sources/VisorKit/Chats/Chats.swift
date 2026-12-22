@@ -124,7 +124,7 @@ public enum WorkspaceMode: String, Encodable, Sendable, CaseIterable {
   case folder, worktree
 }
 
-public struct AgentSettings: Encodable, Sendable, Hashable {
+public struct AgentSettings: Codable, Sendable, Hashable {
   public let provider: String
   public let modelId: String
   public let thinkingLevel: ThinkingLevel

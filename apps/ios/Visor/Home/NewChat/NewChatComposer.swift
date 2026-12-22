@@ -11,9 +11,7 @@ struct NewChatComposer: View {
   @State private var blurRequest = 0
   @State private var buffer = ComposerTextBuffer()
   @State private var directory: Project?
-  @State private var model: ModelOption?
-  @State private var thinking: ThinkingLevel = .off
-  @State private var fast = false
+  @State private var picked: AgentSettings?
   @State private var links = NewChatDraft()
   @State private var linking = false
   @State private var attaching = false
@@ -90,6 +88,8 @@ struct NewChatComposer: View {
       }
     }
     .task(id: app.client?.server.origin) { await capabilities?.load() }
+    .task(id: app.client?.server.origin) { await defaults?.watch() }
+    .onChange(of: app.client?.server.origin) { picked = nil }
     .onDisappear { dictation.cancel() }
   }
 
@@ -144,7 +144,7 @@ struct NewChatComposer: View {
   private var commands: [SlashCommand] {
     SlashCommands.newChat(
       model: current, thinking: thinking, app: app,
-      setModel: choose, setThinking: { thinking = $0 },
+      setModel: choose, setThinking: think,
       setMode: directory == nil ? nil : { mode in move(to: mode == .worktree ? .newWorktree : .directory) },
       skills: capabilities?.value?.skills ?? [],
       runSkill: { name, request in
@@ -153,12 +153,29 @@ struct NewChatComposer: View {
       })
   }
 
-  private func choose(_ picked: ModelOption) {
-    guard let chosen = picked.settings(thinking: thinking) else { return }
-
-    model = picked
-    thinking = chosen.thinkingLevel
+  private var defaults: Cached<AgentSettings>? {
+    app.client.map { app.queries(for: $0)[ChatAgentService.defaults] }
   }
+
+  private var agent: AgentSettings? {
+    picked ?? defaults?.value ?? app.catalog.defaultModel?.settings(thinking: .medium)
+  }
+
+  private var current: ModelOption? {
+    agent.flatMap { app.catalog.option(for: ModelReference(provider: $0.provider, modelId: $0.modelId)) }
+  }
+
+  private var thinking: ThinkingLevel { agent?.thinkingLevel ?? .medium }
+
+  private var fast: Bool { agent?.fast == true }
+
+  private func choose(_ model: ModelOption) {
+    if let next = model.settings(thinking: thinking, fast: fast) { picked = next }
+  }
+
+  private func think(_ level: ThinkingLevel) { picked = current?.settings(thinking: level, fast: fast) }
+
+  private func hurry(_ on: Bool) { picked = current?.settings(thinking: thinking, fast: on) }
 
   private var chips: some View {
     ComposerChips {
@@ -192,12 +209,12 @@ struct NewChatComposer: View {
       .accessibilityLabel(current.map { "Model \($0.name), thinking \(thinking.rawValue)" } ?? "Choose a model")
       .modelPopover(
         isPresented: $picking, current: current, thinking: thinking, fast: fast, pick: choose,
-        pickThinking: { thinking = $0 }, pickFast: { fast = $0 }
+        pickThinking: think, pickFast: hurry
       )
 
-      ThinkingChip(levels: current?.thinkingLevels ?? [], level: thinking) { thinking = $0 }
+      ThinkingChip(levels: current?.thinkingLevels ?? [], level: thinking, choose: think)
 
-      FastChip(available: current?.fast == true, fast: fast) { fast = $0 }
+      FastChip(available: current?.fast == true, fast: fast, toggle: hurry)
     }
   }
 
@@ -268,8 +285,6 @@ struct NewChatComposer: View {
     links.follow(next)
   }
 
-  private var current: ModelOption? { model ?? app.catalog.defaultModel }
-
   private var canSend: Bool {
     buffer.hasContent || !images.isEmpty || !files.isEmpty
   }
@@ -315,6 +330,8 @@ struct NewChatComposer: View {
 
       return
     }
+
+    Task { await defaults?.load() }
 
     if let project = request.directory { directory = project }
 
@@ -392,6 +409,7 @@ struct NewChatComposer: View {
       fileMentions = []
       links = NewChatDraft()
       place = .directory
+      picked = nil
       dismiss()
       navigation.paths[navigation.shown(among: app.tabs), default: []].append(.conversation(key))
     }
