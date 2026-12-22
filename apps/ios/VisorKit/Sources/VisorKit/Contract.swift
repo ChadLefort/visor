@@ -100,7 +100,7 @@ struct Contract: Decodable, Sendable {
   let workflowModes: [String]
   let shippedWorkflows: [JSONValue]
   let crons: CronLimits
-  let reminders: ContractChoices
+  let reminders: ReminderChoices
   let promptCaches: ContractChoices
   let defaultWorkflow: WorkflowName
   let thinkingLevels: [String]

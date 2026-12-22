@@ -96,7 +96,7 @@ struct ReviewThread: View {
     .padding(.trailing, 6)
     .padding(.vertical, 6)
     .frame(minHeight: 36)
-    .background(Color.black.opacity(0.22), in: shape)
+    .background(Palette.text.opacity(0.07), in: shape)
     .overlay { shape.strokeBorder(Palette.borderSubtle) }
     .vimFieldChrome(focused: typing, in: shape, multiline: true, badge: nil)
   }

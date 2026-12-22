@@ -22,7 +22,15 @@ public final class QueryStore {
     self.now = now
   }
 
-  public func use(_ client: VisorClient) { self.client = client }
+  public func use(_ client: VisorClient) {
+    guard self.client !== client else { return }
+
+    self.client = client
+
+    // oxlint-disable-next-line visor/comments -- a cell with no `every` would otherwise stay empty for good
+    // A read drops an answer the old client gave, so whatever it was still reading is asked again.
+    for cell in cells.values where cell.fetching { cell.invalidate() }
+  }
 
   public subscript<Page>(_ query: PagedQuery<Page>) -> Pages<Page> {
     if let cell = cells[query.key] as? Pages<Page> {

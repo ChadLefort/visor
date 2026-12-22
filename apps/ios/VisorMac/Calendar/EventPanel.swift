@@ -49,7 +49,7 @@ private struct EventPanel<Item: Identifiable, Panel: View>: ViewModifier {
             panel(item)
               .id(item.id)
               .environment(\.closeDrawer, CloseDrawer(id: "\(item.id)") { self.item = nil })
-              .frame(width: 440)
+              .frame(width: min(440, area.size.width - Space.floatInset * 2))
               .frame(maxHeight: area.size.height - Space.floatInset * 2)
               .fixedSize(horizontal: false, vertical: true)
               .glassPanel(radius: 22)
@@ -66,20 +66,15 @@ private struct EventPanel<Item: Identifiable, Panel: View>: ViewModifier {
   }
 }
 
-struct EventPanelHeader<Title: View>: View {
+struct EventPanelHeader<Lead: View, Title: View>: View {
   private let close = DetailDismiss()
-  let tint: Color
+  @ViewBuilder let lead: Lead
   @ViewBuilder let title: Title
-
-  init(tint: Color, @ViewBuilder title: () -> Title) {
-    self.tint = tint
-    self.title = title()
-  }
 
   var body: some View {
     HStack(alignment: .top, spacing: Space.sm) {
-      HStack(spacing: Space.md) {
-        Capsule().fill(tint).frame(width: 4).accessibilityHidden(true)
+      HStack(alignment: .top, spacing: Space.md) {
+        lead
 
         title
           .font(.system(size: 20, weight: .semibold))
@@ -99,6 +94,22 @@ struct EventPanelHeader<Title: View>: View {
     .padding(.top, Space.md)
     .padding(.bottom, Space.sm)
   }
+}
+
+extension EventPanelHeader where Lead == EventPanelTint {
+  init(tint: Color, @ViewBuilder title: () -> Title) {
+    self.init {
+      EventPanelTint(tint: tint)
+    } title: {
+      title()
+    }
+  }
+}
+
+struct EventPanelTint: View {
+  let tint: Color
+
+  var body: some View { Capsule().fill(tint).frame(width: 4).accessibilityHidden(true) }
 }
 
 struct EventPanelRows<Content: View>: View {
@@ -147,5 +158,50 @@ struct EventPanelRow<Content: View>: View {
     .foregroundStyle(Palette.text)
     .padding(.vertical, Space.xs)
     .frame(minHeight: 48)
+  }
+}
+
+struct EventPanelField<Control: View>: View {
+  let label: String
+  @ViewBuilder let control: Control
+
+  init(_ label: String, @ViewBuilder control: () -> Control) {
+    self.label = label
+    self.control = control()
+  }
+
+  var body: some View {
+    HStack(spacing: Space.sm) {
+      Text(label)
+      Spacer(minLength: 0)
+      control
+    }
+  }
+}
+
+struct EventPanelLinks<Picker: View>: View {
+  let items: [LinkChoice]
+  let remove: (LinkChoice) -> Void
+  @Binding var linking: Bool
+  @ViewBuilder let picker: () -> Picker
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: Space.xs) {
+      ForEach(items) { item in
+        HStack {
+          LinkRow(choice: item, linked: false)
+
+          Button("Remove \(item.name)", systemImage: "xmark.circle.fill") { remove(item) }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.plain)
+            .foregroundStyle(Palette.dim)
+            .hint("Remove \(item.name)")
+        }
+      }
+
+      Button("Add link", systemImage: "plus") { linking.toggle() }
+        .buttonStyle(BoardButtonStyle())
+        .anchoredPopover(isPresented: $linking, arrowEdge: .leading, content: picker)
+    }
   }
 }

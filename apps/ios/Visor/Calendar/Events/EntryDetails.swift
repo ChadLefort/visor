@@ -1,4 +1,5 @@
 import SwiftUI
+import VisorKit
 
 extension View {
   func entryDetails<Item: Identifiable, Details: View>(
@@ -40,18 +41,26 @@ extension View {
     @Environment(\.accessibilityReduceMotion) private var still
     @Binding var item: Item?
     let details: (Item) -> Details
+    @State private var space: CGFloat = 0
 
     func body(content: Content) -> some View {
-      let room = item == nil ? 0 : drawers.details.opening + Space.floatInset * 2
+      let opening = drawers.details.opening + Space.floatInset * 2
+      let beside = space - opening >= DesktopLayout.shared.conversationRoom
 
       content
-        .padding(.trailing, room)
+        .padding(.trailing, item != nil && beside ? opening : 0)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onGeometryChange(for: CGFloat.self) {
+          $0.size.width
+        } action: {
+          space = $0
+        }
         .overlay(alignment: .trailing) {
           if let item {
             details(item)
               .id(item.id)
               .environment(\.closeDrawer, CloseDrawer(id: "\(item.id)") { self.item = nil })
-              .frame(width: drawers.details.opening)
+              .frame(width: min(drawers.details.opening, max(space - Space.floatInset * 2, 0)))
               .frame(maxHeight: .infinity, alignment: .top)
               .drawerSurface()
               .padding(Space.floatInset)

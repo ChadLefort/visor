@@ -59,6 +59,7 @@ public struct ExternalEvent: Decodable, Sendable, Hashable, Identifiable {
   public let description: String?
   public let time: CalendarTime
   public let link: String?
+  public let reminder: String?
 }
 
 public struct CalendarSources: Decodable, Sendable, Hashable {
@@ -261,6 +262,15 @@ public struct Occurrence: Sendable, Hashable, Identifiable {
   }
 
   public var calendarKey: String? { source.calendarKey }
+
+  /// The reminder chosen for this event alone, none when it takes the owner's default.
+  public var reminder: EventReminder? {
+    switch source {
+    case .visor(let event): event.reminder.flatMap(EventReminder.init)
+    case .home(let event), .google(let event): event.reminder.flatMap(EventReminder.init)
+    case .planned: nil
+    }
+  }
 
   public var filterKeys: [String] {
     if case .planned(let kind, _) = source { return kind.filterKeys }

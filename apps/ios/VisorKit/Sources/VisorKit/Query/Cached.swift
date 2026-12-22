@@ -8,6 +8,7 @@ protocol StoredQuery: AnyObject {
   var lastUsed: Date { get }
   var kept: Duration { get }
   var watched: Bool { get }
+  var fetching: Bool { get }
   var stale: Bool { get }
   func invalidate()
   func clear()
@@ -158,6 +159,8 @@ public final class Cached<Value: Sendable>: StoredQuery {
 
   func clear() {
     generation += 1
+    running = nil
+    fetching = false
     changes = []
     answered = nil
     updated = nil

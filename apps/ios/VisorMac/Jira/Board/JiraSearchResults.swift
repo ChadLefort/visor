@@ -23,6 +23,7 @@ struct JiraSearchResults<Top: View>: View {
             note
           } else {
             FilterPill(title: statusTitle, active: !statuses.isEmpty, group: statusGroup(results))
+              .padding(.leading, -Space.md)
           }
         }
         .placeHeaderRow()

@@ -49,6 +49,8 @@ struct AllDayRow: View {
 struct HourTimeline: View {
   static func gutter(compact: Bool) -> CGFloat { compact ? 28 : 40 }
 
+  private static let laneLeast: CGFloat = 64
+
   let days: [Date]
   let events: CalendarDays
   let hour: CGFloat
@@ -91,8 +93,10 @@ struct HourTimeline: View {
             let placed = blocks(on: day)
 
             ForEach(placed, id: \.event.id) { block in
-              let indent = compact ? CGFloat(block.lane) * 8 : 0
-              let width = compact ? column - indent : column / CGFloat(block.of)
+              let lane = column / CGFloat(block.of)
+              let stepped = compact || lane < Self.laneLeast
+              let indent = CGFloat(block.lane) * (stepped ? 8 : lane)
+              let width = stepped ? column - indent : lane
 
               Button {
                 open(block.event)
@@ -106,9 +110,7 @@ struct HourTimeline: View {
               }
               .buttonStyle(.plain)
               .frame(width: max(width - 2, 4), height: max(block.height - 2, 20))
-              .offset(
-                x: gutter + CGFloat(index) * column + (compact ? indent : CGFloat(block.lane) * width) + 1, y: block.top
-              )
+              .offset(x: gutter + CGFloat(index) * column + indent + 1, y: block.top)
             }
 
             if isToday(day) {

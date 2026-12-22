@@ -77,6 +77,9 @@ struct PullView: View {
         }
       }
     }
+    // oxlint-disable-next-line visor/comments -- NSSplitView gives a column at least its content's minimum height
+    // Files and Checks fill the page instead of scrolling it, and a heading taller than the window would push the window up.
+    .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
     .onGeometryChange(for: CGFloat.self) {
       $0.size.width
     } action: {
@@ -97,7 +100,7 @@ struct PullView: View {
       crumbs
 
       DetailHeading(
-        reference: number.issueReference, title: detail.pull.title, stackActions: pane > 0 && pane < 520
+        reference: number.issueReference, title: detail.pull.title, stackActions: narrow
       ) {
         facts(detail)
       } actions: {
@@ -123,16 +126,25 @@ struct PullView: View {
   }
 
   private func filesBar(_ detail: GithubPullDetail) -> some View {
+    ViewThatFits(in: .horizontal) {
+      filesBar(detail, hint: "Select lines to comment. Comments wait until you submit the review.", counts: true)
+      filesBar(detail, hint: "Select lines to comment", counts: true)
+      filesBar(detail, hint: "Select lines to comment", counts: false)
+      filesBar(detail, hint: nil, counts: false)
+    }
+  }
+
+  private func filesBar(_ detail: GithubPullDetail, hint: String?, counts: Bool) -> some View {
     HStack(spacing: Space.md) {
-      Label("Select lines to comment. Comments wait until you submit the review.", systemImage: "plus.bubble")
-        .font(.system(size: 13))
-        .foregroundStyle(Palette.muted)
-        .lineLimit(1)
+      if let hint {
+        Label(hint, systemImage: "plus.bubble").font(.system(size: 13)).foregroundStyle(Palette.muted).fixedSize()
+      }
 
       Spacer(minLength: Space.sm)
 
-      if let files = model.files {
+      if counts, let files = model.files {
         Text("\(model.viewed.count) of \(files.count) viewed").font(.system(size: 13)).foregroundStyle(Palette.muted)
+          .fixedSize()
       }
 
       DeskSegments(
@@ -146,6 +158,7 @@ struct PullView: View {
         }
       }
       .buttonStyle(BoardButtonStyle(height: 30))
+      .fixedSize()
       .disabled(guiding)
       .help("Ask Visor to walk you through these changes")
 
@@ -173,7 +186,7 @@ struct PullView: View {
     BoardCard(symbol: "bubble.left.and.bubble.right", title: "Conversation") { BoardCardGhostRows(count: 2, wave: 3) }
   }
 
-  private var compactActions: Bool { pane > 0 && pane < 780 }
+  private var narrow: Bool { pane > 0 && pane < 780 }
 
   @ViewBuilder
   private func actions(_ detail: GithubPullDetail) -> some View {
@@ -186,7 +199,7 @@ struct PullView: View {
         asking = false
       }
     }
-    .buttonStyle(ToolbarButtonStyle(iconOnly: compactActions))
+    .buttonStyle(ToolbarButtonStyle())
     .hint("Ask Visor")
     .disabled(asking)
 
@@ -200,7 +213,7 @@ struct PullView: View {
           Image("Brand-Github").renderingMode(.template)
         }
       }
-      .buttonStyle(ToolbarButtonStyle(iconOnly: compactActions))
+      .buttonStyle(ToolbarButtonStyle())
       .hint("Open on GitHub")
     }
 

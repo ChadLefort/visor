@@ -2,6 +2,9 @@ import SwiftUI
 
 struct WrappingRow: Layout {
   var spacing: CGFloat
+  var lineSpacing: CGFloat?
+  var widest = CGFloat.infinity
+  var centered = false
 
   func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
     let frames = place(subviews, width: proposal.width ?? .infinity)
@@ -25,10 +28,10 @@ struct WrappingRow: Layout {
     var rowHeight: CGFloat = 0
 
     for subview in subviews {
-      let size = subview.sizeThatFits(ProposedViewSize(width: width, height: nil))
+      let size = subview.sizeThatFits(ProposedViewSize(width: min(width, widest), height: nil))
 
       if origin.x > 0 && origin.x + size.width > width {
-        origin = CGPoint(x: 0, y: origin.y + rowHeight + spacing)
+        origin = CGPoint(x: 0, y: origin.y + rowHeight + (lineSpacing ?? spacing))
         rowHeight = 0
       }
 
@@ -37,6 +40,12 @@ struct WrappingRow: Layout {
       rowHeight = max(rowHeight, size.height)
     }
 
-    return frames
+    guard centered else { return frames }
+
+    return frames.map { frame in
+      let height = frames.filter { $0.minY == frame.minY }.map(\.height).max() ?? frame.height
+
+      return frame.offsetBy(dx: 0, dy: (height - frame.height) / 2)
+    }
   }
 }

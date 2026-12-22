@@ -93,7 +93,7 @@ struct JiraView: View {
       }
     } actions: {
       if shown == .search {
-        PageSearch(prompt: searchPrompt, text: $page.narrowing.text) {
+        PageSearch(prompt: "Search Jira", text: $page.narrowing.text, staysOpen: true) {
           Task { await page.search(app) }
         }
       } else {
@@ -108,27 +108,38 @@ struct JiraView: View {
     }
   }
 
-  private var searchPrompt: String { "Search \(page.searchScope(app)), then press Return" }
-
   private func choose(_ id: Int) {
     page.column = nil
     page.model.choose(id)
   }
 
   private var controls: some View {
-    HStack(spacing: Space.sm) {
-      DeskSegments(label: "Show", selection: $shown, choices: Shown.allCases.map { ($0, $0.rawValue) }, tabs: true)
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Space.sm) {
+        views
 
-      if shown == .board { filters }
-
-      if shown == .board, !people.isEmpty {
-        Divider().frame(height: 20)
-        PeopleFilter(people: people, chosen: $page.narrowing.people)
+        if shown == .board, !people.isEmpty {
+          Divider().frame(height: 20)
+          peopleFilter
+        }
       }
 
-      Spacer(minLength: 0)
+      VStack(alignment: .leading, spacing: Space.sm) {
+        HStack(spacing: Space.sm) { views }
+
+        if shown == .board, !people.isEmpty { peopleFilter }
+      }
     }
+    .frame(maxWidth: .infinity, alignment: .leading)
   }
+
+  @ViewBuilder private var views: some View {
+    DeskSegments(label: "Show", selection: $shown, choices: Shown.allCases.map { ($0, $0.rawValue) }, tabs: true)
+
+    if shown == .board { filters }
+  }
+
+  private var peopleFilter: some View { PeopleFilter(people: people, chosen: $page.narrowing.people) }
 
   private var people: [JiraBoardFilter.Person] {
     guard let board else { return [] }
@@ -271,7 +282,7 @@ private struct PeopleFilter: View {
   @Binding var chosen: Set<String>
 
   var body: some View {
-    HStack(spacing: Space.xs) {
+    WrappingRow(spacing: Space.xs) {
       ForEach(people) { item in
         let on = chosen.contains(item.id)
         let name = item.person?.name ?? "Unassigned"
@@ -279,16 +290,15 @@ private struct PeopleFilter: View {
         Button {
           if on { chosen.remove(item.id) } else { chosen.insert(item.id) }
         } label: {
-          HStack(spacing: Space.sm) {
+          HStack(spacing: Space.xs) {
             if let person = item.person {
-              PersonPhoto(name: person.name, photo: person.avatar, source: .jira, size: 26)
+              PersonPhoto(name: person.name, photo: person.avatar, source: .jira, size: 26).padding(.leading, -Space.xs)
             } else {
-              Image(systemName: "person").font(.system(size: 15)).frame(width: 26)
+              Image(systemName: "person").font(.system(size: 15))
             }
 
             Text(item.person == nil ? name : name.split(separator: " ").first.map(String.init) ?? name)
           }
-          .padding(.leading, -Space.xs)
           .filterChip(on: on)
         }
         .buttonStyle(.plain)

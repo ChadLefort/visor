@@ -33,7 +33,7 @@ struct PopoverPanel<Content: View>: View {
     // oxlint-disable-next-line visor/comments -- SwiftUI ScrollView ideal height is its content height
     // A scroll view's ideal height is its content's, so the panel hugs short content and scrolls long content.
     ScrollView {
-      VStack(alignment: .leading, spacing: 0) { content }
+      VStack(alignment: .leading, spacing: 0) { content }.padding(.bottom, Space.xxs)
     }
     .scrollBounceBehavior(.basedOnSize)
     .scrollEdgeFades()
@@ -383,7 +383,14 @@ private struct AnchoredPopover<Popover: View>: ViewModifier {
   func body(content: Content) -> some View {
     content.popover(
       isPresented: Binding(get: { isPresented && !closing }, set: { if !$0 { close() } }),
-      attachmentAnchor: attachmentAnchor, arrowEdge: arrowEdge, content: popover)
+      attachmentAnchor: attachmentAnchor, arrowEdge: arrowEdge
+    ) {
+      popover().onKeyPress(.escape) {
+        isPresented = false
+
+        return .handled
+      }
+    }
   }
 
   private func close() {

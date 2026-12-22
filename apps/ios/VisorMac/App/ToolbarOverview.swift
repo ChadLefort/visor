@@ -3,7 +3,6 @@ import VisorKit
 
 struct ToolbarOverview: View {
   @Environment(AppModel.self) private var app
-  let place: String?
   @Environment(\.toolbarNarrow) private var narrow
   @State private var needsOpen = false
 
@@ -15,7 +14,7 @@ struct ToolbarOverview: View {
       runningChip(running)
       needsChip(needs)
     }
-    .padding(.leading, place == nil ? Space.lg : 0)
+    .padding(.leading, Space.sm)
   }
 
   @ViewBuilder

@@ -34,9 +34,7 @@ final class EventDraft {
   }
 
   func reminderChoices(fallback: String?) -> [(value: EventReminder?, name: String)] {
-    let standard = EventReminder.defaultLabel(allDay: times.allDay, fallback: fallback).lowercased()
-
-    return [(nil, "Default (\(standard))")] + EventReminder.allCases.map { (Optional($0), $0.label) }
+    EventReminder.choices(allDay: times.allDay, fallback: fallback)
   }
 
   /// Only a new event picks its calendar. The list can arrive after the sheet opens, so it is read as it stands.

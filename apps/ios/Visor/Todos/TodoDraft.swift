@@ -43,7 +43,7 @@ final class TodoDraft {
     app.perform("Couldn't save the todo") { try await $0.edit(todo, body) }
   }
 
-  func startWork(_ app: AppModel) async -> TodoStarted? {
+  private func startWork(_ app: AppModel) async -> TodoStarted? {
     let body = edited
     let changed = body != todo.edit(title: todo.title, notes: todo.notes, due: todo.due)
 
@@ -61,6 +61,19 @@ final class TodoDraft {
     todo = saved
 
     return await app.attempt("Couldn't start the todo") { try await $0.start(saved) } ?? nil
+  }
+
+  func begin(_ app: AppModel, started done: () -> Void) async {
+    guard let started = await startWork(app) else { return }
+
+    done()
+    await app.openStarted(started)
+  }
+
+  var linksProblem: String? { events.problem.map { "Can't read its events: \($0)" } }
+
+  func workflows(_ app: AppModel) -> [WorkflowName] {
+    WorkflowName.all(app.queries[SettingsService.snapshot].value?.settings ?? [:])
   }
 
   func chats(_ app: AppModel) -> [LinkChat] { (app.dashboard?.conversations ?? []).map(LinkChat.init) }
@@ -111,81 +124,6 @@ extension AppModel {
   }
 }
 
-struct TodoEditorSections: View {
-  @Environment(AppModel.self) private var app
-  @Bindable var draft: TodoDraft
-  let close: () -> Void
-  #if !os(macOS)
-    @State private var deleting = false
-  #endif
-
-  var body: some View {
-    Section {
-      Toggle(isOn: $draft.hasDue.animation()) {
-        Label {
-          Text("Due")
-        } icon: {
-          RowIcon(symbol: "calendar")
-        }
-      }
-
-      if draft.hasDue {
-        #if os(macOS)
-          LabeledContent("When") { DateField(label: "When", date: $draft.due) }
-        #else
-          DatePicker("When", selection: $draft.due).datePickerStyle(.compact)
-        #endif
-      }
-    }
-    .listRowBackground(Palette.panel)
-
-    if draft.hasDue {
-      TodoRepeatSection(schedule: $draft.schedule, due: draft.due, zone: draft.zone)
-    }
-
-    LinkedSection(
-      items: draft.linked(app), remove: { choice in Task { _ = await draft.link(choice, set: false, in: app) } },
-      problem: draft.events.problem.map { "Can't read its events: \($0)" }, linking: $draft.linking,
-      picker: { TodoLinkPicker(draft: draft) }
-    )
-
-    if !draft.todo.done {
-      TodoStartSection(
-        start: $draft.start, links: draft.links,
-        workflows: WorkflowName.all(app.queries[SettingsService.snapshot].value?.settings ?? [:]))
-
-      Section {
-        Button {
-          Task {
-            guard let started = await draft.startWork(app) else { return }
-
-            close()
-            await app.openStarted(started)
-          }
-        } label: {
-          Label {
-            Text("Start")
-          } icon: {
-            RowIcon(symbol: "play.fill")
-          }
-        }
-        .disabled(draft.starting)
-      } footer: {
-        Text("Visor starts on it in a conversation, in the project, ticket or chat it links.")
-      }
-      .listRowBackground(Palette.panel)
-    }
-
-    #if !os(macOS)
-      Section {
-        Button("Delete todo", role: .destructive) { deleting = true }
-          .todoDeletion(draft.todo, isPresented: $deleting, deleted: close)
-      }
-      .listRowBackground(Palette.panel)
-    #endif
-  }
-}
-
 extension View {
   func todoDraft(_ draft: TodoDraft) -> some View { modifier(TodoDrafting(draft: draft)) }
 }
@@ -204,7 +142,7 @@ private struct TodoDrafting: ViewModifier {
   }
 }
 
-private struct TodoLinkPicker: View {
+struct TodoLinkPicker: View {
   @Environment(AppModel.self) private var app
   let draft: TodoDraft
 

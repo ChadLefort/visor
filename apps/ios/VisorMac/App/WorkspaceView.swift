@@ -138,6 +138,7 @@ private struct Workspace: View {
             .environment(\.vimCovered, !top)
             .blursUnderModal()
             .windowItems(app)
+            .environment(\.toolbarNarrow, narrow)
             .toolbarTitleDisplayMode(.inline)
             .navigationBarBackButtonHidden()
         }
@@ -321,7 +322,7 @@ private struct WindowItems: ViewModifier {
 
               if path.last != .settings, !paneStore.chrome {
                 ToolbarItem(placement: .navigation) {
-                  ToolbarOverview(place: path.last?.isConversation == true ? place.title : nil)
+                  ToolbarOverview()
                     .vimControls(.topBar)
                     .underPaneMap()
                     .vimLandingDim(.toolbar)

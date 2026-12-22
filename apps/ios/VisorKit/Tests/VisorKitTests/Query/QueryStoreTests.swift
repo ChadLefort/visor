@@ -267,6 +267,47 @@ private func counted(_ key: QueryKey, _ reads: Reads, fresh: Duration = .seconds
   try? FileManager.default.removeItem(at: folder)
 }
 
+@MainActor
+@Test func aReadUnderWayWhenAnotherOwnerSignsInIsAskedAgain() async throws {
+  let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  let reads = Reads()
+  let queries = store(Clock(), disk: QueryDisk(folder: folder))
+  let cell = queries[counted(QueryKey("todos"), reads)]
+
+  await queries.signedIn(as: "chell")
+  await reads.hold()
+
+  let watching = Task { await cell.watch() }
+
+  try await until { await reads.count == 1 }
+  await queries.signedIn(as: "wheatley")
+  await reads.release()
+  try await until { cell.value != nil }
+
+  #expect(cell.value == 2)
+  watching.cancel()
+  try? FileManager.default.removeItem(at: folder)
+}
+
+@MainActor
+@Test func aReadUnderWayWhenTheClientIsReplacedIsAskedAgain() async throws {
+  let reads = Reads()
+  let queries = store(Clock())
+  let cell = queries[counted(QueryKey("calendar", "calendars"), reads)]
+
+  await reads.hold()
+
+  let watching = Task { await cell.watch() }
+
+  try await until { await reads.count == 1 }
+  queries.use(VisorClient(server: Server(origin: URL(string: "https://glados.aperture.example")!), cookie: nil))
+  await reads.release()
+  try await until { cell.value != nil }
+
+  #expect(cell.value == 2)
+  watching.cancel()
+}
+
 private actor Commits {
   private(set) var reads: [String?] = []
   private var expire = false

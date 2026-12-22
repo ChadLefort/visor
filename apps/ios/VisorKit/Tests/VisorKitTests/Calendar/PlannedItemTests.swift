@@ -28,5 +28,6 @@ import Testing
   #expect(next.map(\.calendarName) == ["Agent run", "Wakes"])
   #expect(next.map(\.tint) == [.named("teal"), .named("purple")])
   #expect(next.first?.location == "Every hour, 2 runs")
+  #expect(planned[2].runs?.times == ["2026-11-25T12:46:00.000Z", "2026-11-25T13:46:00.000Z"].compactMap(ISO8601.date))
   #expect(next.first?.filterKeys == ["run", "cron:cron-1"])
 }

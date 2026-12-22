@@ -10977,44 +10977,54 @@
     "choices": [
       {
         "id": "none",
-        "label": "None"
+        "label": "None",
+        "short": "Off"
       },
       {
         "id": "start",
-        "label": "At start"
+        "label": "At start",
+        "short": "Start"
       },
       {
         "id": "5m",
-        "label": "5 min before"
+        "label": "5 min before",
+        "short": "5m"
       },
       {
         "id": "10m",
-        "label": "10 min before"
+        "label": "10 min before",
+        "short": "10m"
       },
       {
         "id": "15m",
-        "label": "15 min before"
+        "label": "15 min before",
+        "short": "15m"
       },
       {
         "id": "30m",
-        "label": "30 min before"
+        "label": "30 min before",
+        "short": "30m"
       },
       {
         "id": "1h",
-        "label": "1 hour before"
+        "label": "1 hour before",
+        "short": "1h"
       },
       {
         "id": "2h",
-        "label": "2 hours before"
+        "label": "2 hours before",
+        "short": "2h"
       },
       {
         "id": "1d",
-        "label": "1 day before"
+        "label": "1 day before",
+        "short": "1d"
       }
     ],
     "default": {
       "id": "15m",
-      "label": "15 min before"
+      "label": "15 min before",
+      "short": "15m"
     }
   },
   "promptCaches": {

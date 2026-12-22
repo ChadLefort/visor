@@ -229,8 +229,6 @@ struct BoardCard<Link: View, Content: View>: View {
         content
       }
       .frame(maxWidth: .infinity, alignment: .topLeading)
-      .padding(.bottom, Space.lg)
-      .overlay(alignment: .bottom) { Rectangle().fill(CardLook.hairline).frame(height: 1) }
     } else {
       VStack(alignment: .leading, spacing: 0) {
         heading

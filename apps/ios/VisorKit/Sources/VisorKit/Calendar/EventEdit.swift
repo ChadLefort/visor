@@ -69,13 +69,28 @@ extension VisorEvent {
   }
 }
 
+struct ReminderChoices: Decodable, Sendable {
+  struct Choice: Decodable, Sendable {
+    let id: String
+    let label: String
+    let short: String
+  }
+
+  let choices: [Choice]
+  let `default`: Choice
+}
+
 public struct EventReminder: Sendable, Hashable {
   public let rawValue: String
   public let label: String
+  public let short: String
 
-  private init(_ choice: ContractChoice) {
+  public var silent: Bool { rawValue == "none" }
+
+  private init(_ choice: ReminderChoices.Choice) {
     rawValue = choice.id
     label = choice.label
+    short = choice.short
   }
 
   public init?(rawValue: String) {
@@ -90,6 +105,11 @@ public struct EventReminder: Sendable, Hashable {
 
   public static func defaultLabel(allDay: Bool, fallback: String?) -> String {
     allDay ? "Morning of" : (fallback.flatMap(EventReminder.init) ?? standard).label
+  }
+
+  public static func choices(allDay: Bool, fallback: String?) -> [(value: EventReminder?, name: String)] {
+    [(nil, "Default (\(defaultLabel(allDay: allDay, fallback: fallback).lowercased()))")]
+      + allCases.map { (Optional($0), $0.label) }
   }
 }
 
@@ -106,6 +126,15 @@ extension VisorClient {
     body["links"] = nil
     body["calendar"] = .string(calendarID)
     try await send("/api/calendar/google-events", body)
+  }
+
+  public func remind(_ event: ExternalEvent, _ reminder: EventReminder?) async throws {
+    guard let at = event.time.startDate ?? event.time.start else { return }
+
+    try await send(
+      "/api/calendar/external-reminders",
+      ["id": .string(event.id), "at": .string(at), "reminder": reminder.map { .string($0.rawValue) } ?? .null]
+        as [String: JSONValue])
   }
 
   public func event(_ id: String) async throws -> VisorEvent { try await get(Self.eventPath(id)) }

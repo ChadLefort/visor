@@ -7,34 +7,46 @@ struct TodoRepeatSection: View {
   let zone: TimeZone
 
   var body: some View {
-    Section {
-      #if os(macOS)
-        DeskSegments(label: "Repeat", selection: kind, choices: kinds.map { ($0, $0.label) })
-      #else
+    #if os(macOS)
+      EventPanelRow("repeat") {
+        VStack(alignment: .leading, spacing: Space.xs) {
+          EventPanelField("Repeat") {
+            BoardPicker(title: "Repeat", selection: kind, choices: kinds.map { ($0, $0.label) })
+          }
+
+          Group {
+            details
+
+            if TodoRepeat(schedule) != .never { Text(Self.note) }
+          }
+          .font(.system(size: 12.5))
+          .foregroundStyle(Palette.muted)
+          .fixedSize(horizontal: false, vertical: true)
+        }
+      }
+    #else
+      Section {
         Picker("Repeat", selection: kind) {
           ForEach(kinds, id: \.self) { Text($0.label).tag($0) }
         }
         .segmentedTabs(kind.wrappedValue)
-      #endif
 
-      if TodoRepeat(schedule) == .weekly { WeekdayPicker(days: days) }
-
-      if let day = TodoRepeat.day(schedule) {
-        Text("On day \(day), or the last day of shorter months.").font(.footnote).foregroundStyle(Palette.muted)
+        details.font(.footnote).foregroundStyle(Palette.muted)
+      } footer: {
+        Text(Self.note)
       }
+      .listRowBackground(Palette.panel)
+    #endif
+  }
 
-      if let times {
-        Text("At \(times) in \(zone.identifier.replacingOccurrences(of: "_", with: " ")).")
-          .font(.footnote).foregroundStyle(Palette.muted)
-      }
-    } header: {
-      #if os(macOS)
-        Text("Repeat")
-      #endif
-    } footer: {
-      Text("Completing an occurrence keeps it under Completed and adds the next one.")
-    }
-    .listRowBackground(Palette.panel)
+  private static let note = "Completing an occurrence keeps it under Completed and adds the next one."
+
+  @ViewBuilder private var details: some View {
+    if TodoRepeat(schedule) == .weekly { WeekdayPicker(days: days) }
+
+    if let day = TodoRepeat.day(schedule) { Text("On day \(day), or the last day of shorter months.") }
+
+    if let times { Text("At \(times) in \(zone.identifier.replacingOccurrences(of: "_", with: " ")).") }
   }
 
   private var kinds: [TodoRepeat] { TodoRepeat.offered + (TodoRepeat(schedule) == .custom ? [.custom] : []) }
@@ -69,33 +81,56 @@ struct TodoStartSection: View {
   @State private var answers = Resource<RunInstances>()
 
   var body: some View {
-    Section {
-      #if os(macOS)
-        LabeledContent("Runs as") { BoardPicker(title: "Runs as", selection: runsAs, choices: runChoices) }
+    choices
+      .task(id: links.project) {
+        guard let project = links.project, app.group.link?.others.isEmpty == false else { return }
 
-        LabeledContent("Model") {
-          Button {
-            pickingModel = true
-          } label: {
-            PopUpLabel { Text(modelName) }
-          }
-          .buttonStyle(.plain)
-          .accessibilityLabel("Model: \(modelName)")
-          .anchoredPopover(isPresented: $pickingModel, arrowEdge: .trailing) { modelPicker }
-        }
+        await answers.load(app.client) { try await $0.runInstances(project: project) }
+      }
+      #if !os(macOS)
+        .sheet(isPresented: $pickingModel) { modelPicker }
+      #endif
+  }
 
-        if !instances.isEmpty {
-          LabeledContent("Runs on") {
-            Menu {
-              instancePicker.pickerStyle(.inline).labelsHidden()
+  #if os(macOS)
+    private var choices: some View {
+      EventPanelRow("play") {
+        VStack(alignment: .leading, spacing: Space.xs) {
+          EventPanelField("Runs as") { BoardPicker(title: "Runs as", selection: runsAs, choices: runChoices) }
+
+          EventPanelField("Model") {
+            Button {
+              pickingModel = true
             } label: {
-              PopUpLabel { Text(instances.first { $0.url == instance.wrappedValue }?.name ?? "This instance") }
+              PopUpLabel { Text(modelName) }
             }
-            .boardPopUp()
-            .accessibilityLabel("Runs on")
+            .buttonStyle(.plain)
+            .accessibilityLabel("Model: \(modelName)")
+            .anchoredPopover(isPresented: $pickingModel, arrowEdge: .leading) { modelPicker }
+          }
+
+          if !instances.isEmpty {
+            EventPanelField("Runs on") {
+              Menu {
+                instancePicker.pickerStyle(.inline).labelsHidden()
+              } label: {
+                PopUpLabel { Text(instances.first { $0.url == instance.wrappedValue }?.name ?? "This instance") }
+              }
+              .boardPopUp()
+              .accessibilityLabel("Runs on")
+            }
+          }
+
+          if let note = instanceNote {
+            Text(note).font(.system(size: 12.5)).foregroundStyle(Palette.muted)
+              .fixedSize(horizontal: false, vertical: true)
           }
         }
-      #else
+      }
+    }
+  #else
+    private var choices: some View {
+      Section {
         Picker("Runs as", selection: runsAs) {
           ForEach(runChoices, id: \.value) { Text($0.name).tag($0.value) }
         }
@@ -108,22 +143,14 @@ struct TodoStartSection: View {
         .tint(Palette.text)
 
         if !instances.isEmpty { instancePicker }
-      #endif
-    } header: {
-      Text("When you press Start")
-    } footer: {
-      if let note = instanceNote { Text(note) }
+      } header: {
+        Text("When you press Start")
+      } footer: {
+        if let note = instanceNote { Text(note) }
+      }
+      .listRowBackground(Palette.panel)
     }
-    .listRowBackground(Palette.panel)
-    .task(id: links.project) {
-      guard let project = links.project, app.group.link?.others.isEmpty == false else { return }
-
-      await answers.load(app.client) { try await $0.runInstances(project: project) }
-    }
-    #if !os(macOS)
-      .sheet(isPresented: $pickingModel) { modelPicker }
-    #endif
-  }
+  #endif
 
   private var modelPicker: some View {
     ModelPickerSheet(

@@ -28,7 +28,17 @@ public struct PlannedItem: Decodable, Sendable, Hashable, Identifiable {
   }
 
   public struct Runs: Decodable, Sendable, Hashable {
+    private enum CodingKeys: String, CodingKey { case label, times }
+
     public let label: String
+    public let times: [Date]
+
+    public init(from decoder: any Decoder) throws {
+      let container = try decoder.container(keyedBy: CodingKeys.self)
+
+      label = try container.decode(String.self, forKey: .label)
+      times = try container.decode([String].self, forKey: .times).compactMap(ISO8601.date)
+    }
   }
 
   public let id: String

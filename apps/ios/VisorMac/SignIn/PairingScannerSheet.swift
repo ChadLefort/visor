@@ -17,28 +17,25 @@ struct PairingScannerSheet: View {
   }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 14) {
-      Text("Pair with a Visor").font(.headline).foregroundStyle(Palette.text)
+    DeskSheet("Pair with a Visor") {
+      VStack(alignment: .leading, spacing: Space.xs) {
+        SheetField(label: "Pairing link") {
+          TextField("Pairing link", text: $text, prompt: Text("visor://pair?…"))
+            .boardField(mono: true)
+            .onSubmit(pair)
+        }
 
-      Text("Paste the visor://pair link from Add a phone on that Visor's setup page.")
-        .font(.subheadline).foregroundStyle(Palette.muted)
-
-      TextField("Pairing link", text: $text, prompt: Text("visor://pair?…"))
-        .boardField(mono: true)
-        .onSubmit(pair)
-
-      if !text.isEmpty, link == nil {
-        Text("That isn't a Visor pairing link.").font(.footnote).foregroundStyle(Palette.red)
+        SheetNote(
+          "Copy it from Add a phone on that Visor's setup page.",
+          problem: text.isEmpty || link != nil ? nil : "That isn't a Visor pairing link.")
       }
-
-      HStack {
-        Spacer()
-        Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
-        Button("Pair", action: pair).keyboardShortcut(.defaultAction).disabled(link == nil)
-      }
+    } actions: {
+      Button("Cancel", role: .cancel) { dismiss() }
+      Button("Pair", action: pair)
+        .keyboardShortcut(.defaultAction)
+        .buttonStyle(BoardButtonStyle(prominent: true))
+        .disabled(link == nil)
     }
-    .padding(20)
-    .frame(width: 460)
   }
 
   private func pair() {

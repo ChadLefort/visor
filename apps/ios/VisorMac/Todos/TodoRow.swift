@@ -117,7 +117,10 @@ struct TodoListRow: View {
           TodoCheck(todo: todo).frame(height: 30)
 
           VStack(alignment: .leading, spacing: 6) {
-            title.frame(minHeight: 24)
+            HStack(alignment: .top, spacing: Space.xs) {
+              title.frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
+              actions(run, shown: near).frame(height: 24)
+            }
 
             if !todo.done, hasStatus(run) {
               HStack(spacing: Space.sm) {
@@ -129,11 +132,6 @@ struct TodoListRow: View {
             TodoDetails(todo: todo, working: work?.key, lookup: rows.lookup).frame(minHeight: 20)
           }
           .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .overlay(alignment: .topTrailing) {
-          actions(run, shown: near)
-            .background(near ? WindowLayer.card.opacity(0.92) : .clear, in: .capsule)
-            .allowsHitTesting(near)
         }
       } else {
         HStack(spacing: 14) {
@@ -194,7 +192,8 @@ struct TodoListRow: View {
       .font(.system(size: 16, weight: todo.done ? .regular : .medium))
       .foregroundStyle(todo.done ? Palette.dim : Palette.text)
       .strikethrough(todo.done, color: Palette.dim)
-      .lineLimit(1)
+      .lineLimit(rows.narrow ? 2 : 1)
+      .fixedSize(horizontal: false, vertical: true)
       .help(todo.title)
   }
 
@@ -294,16 +293,10 @@ struct TodoDetails: View {
     let items = details
 
     if !items.isEmpty {
-      HStack(spacing: 6) {
-        ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-          if index > 0 { Text("·").foregroundStyle(Palette.dim).accessibilityHidden(true) }
-
-          item.view
-        }
-      }
-      .font(.system(size: 14))
-      .foregroundStyle(Palette.muted)
-      .lineLimit(1)
+      WrappingRow(spacing: Space.sm, lineSpacing: Space.xxs, widest: 280) { ForEach(items) { $0.view } }
+        .font(.system(size: 14))
+        .foregroundStyle(Palette.muted)
+        .lineLimit(1)
     }
   }
 
@@ -332,7 +325,7 @@ struct TodoDetails: View {
     if let repeating { items.append(TodoDetail(repeating, lead: .symbol("repeat"))) }
 
     items += linked.map { chat in
-      TodoDetail(chat.summary, lead: .chat(chat), id: chat.key, flexible: true) {
+      TodoDetail(chat.summary, lead: .chat(chat), id: chat.key) {
         app.show([.conversation(chat.key)])
       }
     }
@@ -379,11 +372,10 @@ private struct TodoDetail: Identifiable {
   let lead: Lead
   var mono = false
   var tint: Color?
-  var flexible = false
   var action: (() -> Void)?
 
   init(
-    _ text: String, lead: Lead, id: String? = nil, mono: Bool = false, tint: Color? = nil, flexible: Bool = false,
+    _ text: String, lead: Lead, id: String? = nil, mono: Bool = false, tint: Color? = nil,
     action: (() -> Void)? = nil
   ) {
     self.id = id ?? text
@@ -391,7 +383,6 @@ private struct TodoDetail: Identifiable {
     self.lead = lead
     self.mono = mono
     self.tint = tint
-    self.flexible = flexible
     self.action = action
   }
 
@@ -417,8 +408,6 @@ private struct TodoDetail: Identifiable {
     .overlay {
       if let projectTint { Capsule().strokeBorder(projectTint.opacity(0.35)) }
     }
-    .frame(minWidth: flexible ? 80 : nil, maxWidth: flexible ? 280 : nil, alignment: .leading)
-    .layoutPriority(flexible ? 0 : 1)
   }
 
   private var projectTint: Color? {

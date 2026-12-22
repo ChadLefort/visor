@@ -10,6 +10,15 @@ struct EventDrawer: View {
   let close: () -> Void
   @State private var editing = false
   @State private var deleting = false
+  @State private var chosen: EventReminder?
+
+  init(event: Occurrence, reminder: String?, changed: @escaping () -> Void, close: @escaping () -> Void) {
+    self.event = event
+    self.reminder = reminder
+    self.changed = changed
+    self.close = close
+    _chosen = State(initialValue: event.reminder)
+  }
 
   var body: some View {
     VStack(spacing: 0) {
@@ -46,8 +55,20 @@ struct EventDrawer: View {
       EventPanelRow("mappin.and.ellipse") { Text(location).textSelection(.enabled) }
     }
 
-    if let remind {
-      EventPanelRow("bell") { Text(remind) }
+    switch event.source {
+    case .visor:
+      EventPanelRow("bell") {
+        Text(event.reminder?.label ?? EventReminder.defaultLabel(allDay: event.allDay, fallback: reminder))
+      }
+    case .home(let external), .google(let external):
+      EventPanelRow("bell") {
+        EventPanelField("Remind me") {
+          BoardPicker(
+            title: "Remind me", selection: Binding(get: { chosen }, set: { remind($0, of: external) }),
+            choices: EventReminder.choices(allDay: event.allDay, fallback: reminder))
+        }
+      }
+    case .planned: EmptyView()
     }
 
     if let notes = event.notes {
@@ -71,11 +92,19 @@ struct EventDrawer: View {
     }
   }
 
-  private var remind: String? {
-    guard case .visor(let visor) = event.source else { return nil }
+  // Visor keeps this reminder, since the event itself is Home Assistant's or Google's.
+  private func remind(_ next: EventReminder?, of external: ExternalEvent) {
+    let before = chosen
 
-    return visor.reminder.flatMap(EventReminder.init)?.label
-      ?? EventReminder.defaultLabel(allDay: event.allDay, fallback: reminder)
+    chosen = next
+
+    Task {
+      if await app.attempt("Couldn't change the reminder", { try await $0.remind(external, next) }) == nil {
+        chosen = before
+      } else {
+        changed()
+      }
+    }
   }
 
   @ViewBuilder private var actions: some View {

@@ -17,6 +17,7 @@ struct GithubView: View {
   @State private var deploying = false
   @State private var desk = DeployDesk()
   @State private var picked: GithubItem?
+  @State private var narrow = false
 
   private var shown: Binding<Shown> {
     Binding {
@@ -38,22 +39,21 @@ struct GithubView: View {
   }
 
   private func title(_ tab: GithubList.Tab) -> String {
-    let count: Int? =
-      switch tab {
-      case .mine: list.pulls(app.queries)?.authored.count
-      case .review: list.pulls(app.queries)?.reviewing.count
-      case .all: list.every(app.queries)?.count
-      case .actions: nil
-      }
-    let name =
-      switch tab {
-      case .mine: "Your PRs"
-      case .review: "Review requests"
-      case .all: "All PRs"
-      case .actions: "Actions"
-      }
+    switch tab {
+    case .mine: "Your PRs"
+    case .review: "Review requests"
+    case .all: "All PRs"
+    case .actions: "Actions"
+    }
+  }
 
-    return count.map { "\(name) \($0)" } ?? name
+  private func count(_ shown: Shown) -> Int? {
+    switch shown {
+    case .list(.mine): list.pulls(app.queries)?.authored.count
+    case .list(.review): list.pulls(app.queries)?.reviewing.count
+    case .list(.all): list.every(app.queries)?.count
+    case .list(.actions), .deploy: nil
+    }
   }
 
   var body: some View {
@@ -95,17 +95,18 @@ struct GithubView: View {
       VStack(alignment: .leading, spacing: Space.sm) {
         ViewThatFits(in: .horizontal) {
           segments
+          DeskSegments(label: "List", selection: shown, choices: choices, tabs: true)
           ScrollView(.horizontal) { segments }.scrollIndicators(.hidden)
         }
 
-        filters
+        filters.padding(.leading, -Space.md)
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }
 
   private var segments: some View {
-    DeskSegments(label: "List", selection: shown, choices: choices, tabs: true)
+    DeskSegments(label: "List", selection: shown, choices: choices, tabs: true, count: count)
   }
 
   @ViewBuilder
@@ -159,6 +160,11 @@ struct GithubView: View {
       }
     }
     .cardList()
+    .onGeometryChange(for: Bool.self) {
+      $0.size.width < 740
+    } action: {
+      narrow = $0
+    }
     .pageListColumn(width: desktopLayout.page, side: Space.lg)
     .contentMargins(.bottom, DesktopPage.bottom, for: .scrollContent)
     .ringRefreshable { if !deploying { await refresh() } }
@@ -252,8 +258,10 @@ struct GithubView: View {
         }
       } else {
         ForEach(Array(GhostSamples.pulls.enumerated()), id: \.offset) { index, pull in
-          PullLine(pull: pull, open: {}, changed: {}).ghostRow(index + 1, label: "Loading pull requests")
-            .githubRowInsets(last: index == GhostSamples.pulls.count - 1)
+          PullLine(pull: pull, narrow: narrow, open: {}, changed: {}).ghostRow(
+            index + 1, label: "Loading pull requests"
+          )
+          .githubRowInsets(last: index == GhostSamples.pulls.count - 1)
         }
       }
     }
@@ -266,7 +274,7 @@ struct GithubView: View {
   private func pullLine(_ pull: GithubPull, step: StackPart? = nil, last: Bool = false) -> some View {
     let item = GithubItem.pull(pull.repository, pull.number)
 
-    return PullLine(pull: pull, step: step, open: { open(item) }) { await list.refresh(app.queries) }
+    return PullLine(pull: pull, step: step, narrow: narrow, open: { open(item) }) { await list.refresh(app.queries) }
       .githubRow(item, picked: $picked, hairline: step == nil, last: last) { open(item) }
   }
 
@@ -431,6 +439,7 @@ private struct PullLine: View {
   @Environment(AppModel.self) private var app
   let pull: GithubPull
   var step: StackPart?
+  let narrow: Bool
   let open: () -> Void
   let changed: () async -> Void
   @State private var closing = false
@@ -474,11 +483,23 @@ private struct PullLine: View {
       BranchMark(pull: pull)
 
       VStack(alignment: .leading, spacing: 5) {
-        Text(pull.title).font(.system(size: 16, weight: .medium)).foregroundStyle(Palette.text).lineLimit(1)
-        meta
+        Text(pull.title).font(.system(size: 16, weight: .medium)).foregroundStyle(Palette.text)
+          .lineLimit(narrow ? 2 : 1)
 
-        if !pull.labels.isEmpty {
-          HStack(spacing: Space.xxs) {
+        WrappingRow(spacing: Space.sm, lineSpacing: Space.xxs) {
+          Text(pull.number.issueReference)
+          Text(pull.author)
+          Text(pull.branch).font(.mono(12))
+          Text("updated \(pull.updated.ago)")
+        }
+        .font(.system(size: 12))
+        .foregroundStyle(Palette.dim)
+        .lineLimit(1)
+
+        if narrow || !pull.labels.isEmpty {
+          WrappingRow(spacing: Space.xs, centered: true) {
+            if narrow { marks }
+
             ForEach(pull.labels, id: \.name) { LabelChip(label: $0) }
           }
           .padding(.top, Space.xxs)
@@ -486,29 +507,21 @@ private struct PullLine: View {
       }
       .frame(maxWidth: .infinity, alignment: .leading)
 
-      if pull.linked == true {
-        Image(systemName: "link").font(.system(size: 12)).foregroundStyle(Palette.accent)
-          .accessibilityLabel("Linked to a chat")
-      }
-
-      if pull.conflicts { StageChip(label: "Conflicts", stage: "stopped") }
-
-      if let review = pull.review.badge { StageChip(label: review.label, stage: review.stage) }
-
-      CheckGlyph(state: pull.checks)
+      if !narrow { marks }
     }
   }
 
-  private var meta: some View {
-    HStack(spacing: Space.sm) {
-      Text(pull.number.issueReference)
-      Text(pull.author)
-      Text(pull.branch).font(.mono(12)).truncationMode(.tail).layoutPriority(-1)
-      Text("updated \(pull.updated.ago)")
+  @ViewBuilder private var marks: some View {
+    if pull.linked == true {
+      Image(systemName: "link").font(.system(size: 12)).foregroundStyle(Palette.accent)
+        .accessibilityLabel("Linked to a chat")
     }
-    .font(.system(size: 12))
-    .foregroundStyle(Palette.dim)
-    .lineLimit(1)
+
+    if pull.conflicts { StageChip(label: "Conflicts", stage: "stopped") }
+
+    if let review = pull.review.badge { StageChip(label: review.label, stage: review.stage) }
+
+    CheckGlyph(state: pull.checks)
   }
 
   private func change(_ action: GithubPullStatusAction) {

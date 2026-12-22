@@ -39,15 +39,17 @@ struct CalendarView: View {
   var body: some View {
     let period = mode.period(day)
 
-    VStack(alignment: .leading, spacing: Space.lg) {
+    VStack(alignment: .leading, spacing: Space.sm) {
       ForEach(feed.problems, id: \.self) { problem in
         Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(Palette.yellow)
       }
 
+      if inline { controls }
+
       HStack(alignment: .top, spacing: Space.sm) {
         board(period).frame(maxWidth: .infinity, maxHeight: .infinity)
 
-        if dayPanel && mode != .agenda && width - CalendarDayList.width(in: width) >= Self.boardLeast {
+        if showsDayPanel {
           dayList
             .frame(width: CalendarDayList.width(in: width))
             .focusSection()
@@ -73,7 +75,49 @@ struct CalendarView: View {
     .environment(feed)
     .toggleStyle(.switch)
     .pageTitle("Calendar", subtitle: title(period))
-    .pageTools { tools(period) }
+    .pageTools {
+      if !inline {
+        PageGap(flexible: true)
+        steps
+        legend
+        modes
+        viewing
+      }
+    }
+  }
+
+  // oxlint-disable-next-line visor/comments -- NSToolbar folds the items it has no room for into its overflow menu
+  /// The toolbar has no room for the calendar's own controls beside the window's in a narrow window or pane, so they
+  /// take a row over the board there, as the web's second header row does.
+  private var inline: Bool { width > 0 && width < Self.toolbarRoom }
+
+  private var dayPanelFits: Bool {
+    mode != .agenda && width - CalendarDayList.width(in: width) >= Self.boardLeast
+  }
+
+  private var showsDayPanel: Bool { dayPanel && dayPanelFits }
+
+  private var controls: some View {
+    ViewThatFits(in: .horizontal) {
+      controlRow { modes.bar(.trailing) }
+
+      controlRow {
+        BoardPicker(
+          title: "Calendar view", selection: $mode, choices: CalendarMode.allCases.map { ($0, $0.title) }
+        )
+        .vimControls(.pageTools)
+      }
+    }
+    .environment(\.toolbarItemSpaced, true)
+  }
+
+  private func controlRow(@ViewBuilder modes: () -> some View) -> some View {
+    HStack(spacing: Space.xs) {
+      steps.bar(.trailing)
+      modes()
+      Spacer(minLength: 0)
+      viewing.bar(.trailing)
+    }
   }
 
   private var dayList: some View {
@@ -89,7 +133,7 @@ struct CalendarView: View {
     case .month:
       MonthBoard(
         month: period, events: feed.days, calendars: feed.reading.value?.calendars.calendars ?? [],
-        loading: feed.loading, day: $day, open: open, create: create
+        loading: feed.loading, listsDay: showsDayPanel, day: $day, open: open, create: create
       )
       .stepsDays(move)
     case .week:
@@ -103,41 +147,23 @@ struct CalendarView: View {
     }
   }
 
-  @PageToolsBuilder private func tools(_ period: DateInterval) -> some PageTools {
-    PageGap(flexible: true)
-    stepping
-    viewing
+  private var steps: some PageTools {
+    PageTool { CalendarSteps(mode: mode, day: $day) }
   }
 
-  @PageToolsBuilder private var stepping: some PageTools {
-    PageTool {
-      Button("Previous", systemImage: "chevron.left") { day = mode.moved(day, by: -1) }
-        .buttonStyle(ToolbarButtonStyle(iconOnly: true))
-        .keyboardShortcut(.leftArrow, modifiers: .command)
-        .hint("Previous \(mode.rawValue)")
+  @PageToolsBuilder private var legend: some PageTools {
+    if width >= Self.legendRoom {
+      PageTool { CalendarLegend() }
     }
+  }
 
+  private var modes: some PageTools {
     PageTool {
-      Button("Today") { day = Calendar.current.startOfDay(for: .now) }.buttonStyle(ToolbarButtonStyle())
-    }
-
-    PageTool {
-      Button("Next", systemImage: "chevron.right") { day = mode.moved(day, by: 1) }
-        .buttonStyle(ToolbarButtonStyle(iconOnly: true))
-        .keyboardShortcut(.rightArrow, modifiers: .command)
-        .hint("Next \(mode.rawValue)")
+      DeskSegments(label: "Calendar view", selection: $mode, choices: CalendarMode.allCases.map { ($0, $0.title) })
     }
   }
 
   @PageToolsBuilder private var viewing: some PageTools {
-    if width >= Self.legendRoom {
-      PageTool { CalendarLegend() }
-    }
-
-    PageTool {
-      DeskSegments(label: "Calendar view", selection: $mode, choices: CalendarMode.allCases.map { ($0, $0.title) })
-    }
-
     PageTool {
       Button("Go to a date", systemImage: "calendar") { jumping = true }
         .buttonStyle(ToolbarButtonStyle(iconOnly: true))
@@ -155,7 +181,7 @@ struct CalendarView: View {
       .button
     }
 
-    if mode != .agenda {
+    if dayPanelFits {
       PageTool {
         Button(dayPanel ? "Hide day panel" : "Show day panel", systemImage: "sidebar.right") { dayPanel.toggle() }
           .buttonStyle(ToolbarButtonStyle(iconOnly: true))
@@ -176,11 +202,16 @@ struct CalendarView: View {
     case .week, .agenda:
       let last = Calendar.current.date(byAdding: .day, value: -1, to: period.end) ?? period.start
 
-      return "\(period.start.formatted(.dateTime.month(.abbreviated).day())) to "
-        + last.formatted(.dateTime.month(.abbreviated).day().year())
+      let end =
+        Calendar.current.isDate(period.start, equalTo: last, toGranularity: .month)
+        ? last.formatted(.dateTime.day()) + ", " + last.formatted(.dateTime.year())
+        : last.formatted(.dateTime.month(.abbreviated).day().year())
+
+      return "\(period.start.formatted(.dateTime.month(.abbreviated).day())) to \(end)"
     }
   }
 
+  private static let toolbarRoom: CGFloat = 1000
   private static let legendRoom: CGFloat = 1300
   private static let boardLeast: CGFloat = 760
 
@@ -215,6 +246,51 @@ extension Calendar {
     calendar.firstWeekday = 2
 
     return calendar
+  }
+}
+
+private struct CalendarSteps: View {
+  @Environment(\.toolbarItemSpaced) private var spaced
+  let mode: CalendarMode
+  @Binding var day: Date
+
+  var body: some View {
+    HStack(spacing: 0) {
+      Button("Previous", systemImage: "chevron.left") { day = mode.moved(day, by: -1) }
+        .labelStyle(.iconOnly)
+        .keyboardShortcut(.leftArrow, modifiers: .command)
+        .hint("Previous \(mode.rawValue)")
+
+      Button("Today") { day = Calendar.current.startOfDay(for: .now) }.fixedSize()
+
+      Button("Next", systemImage: "chevron.right") { day = mode.moved(day, by: 1) }
+        .labelStyle(.iconOnly)
+        .keyboardShortcut(.rightArrow, modifiers: .command)
+        .hint("Next \(mode.rawValue)")
+    }
+    .buttonStyle(CalendarStepStyle())
+    .controlGlass(in: .capsule)
+    .padding(.horizontal, spaced ? 0 : ToolbarButtonStyle.itemGap)
+  }
+}
+
+private struct CalendarStepStyle: ButtonStyle {
+  @State private var hovering = false
+
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .font(.system(size: 13.5, weight: .medium))
+      .foregroundStyle(Palette.text)
+      .padding(.horizontal, Space.xs)
+      .frame(minWidth: 34)
+      .frame(height: ToolbarButtonStyle.height)
+      .background {
+        Capsule().fill(Palette.text.opacity(configuration.isPressed ? 0.1 : hovering ? 0.06 : 0))
+          .padding(Space.xxs)
+      }
+      .vimKeyboardRing(in: Capsule())
+      .contentShape(.capsule)
+      .onHover { hovering = $0 }
   }
 }
 

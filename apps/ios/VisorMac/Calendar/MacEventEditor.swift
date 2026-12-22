@@ -44,7 +44,7 @@ struct MacEventEditor: View {
         }
 
         EventPanelRow("bell") {
-          labeled("Remind me") {
+          EventPanelField("Remind me") {
             BoardPicker(
               title: "Remind me", selection: $draft.reminder, choices: draft.reminderChoices(fallback: reminder))
           }
@@ -52,7 +52,7 @@ struct MacEventEditor: View {
 
         if calendars.count > 1 {
           EventPanelRow("calendar") {
-            labeled("Calendar") {
+            EventPanelField("Calendar") {
               BoardPicker(
                 title: "Calendar", selection: $draft.target, choices: calendars.map { ($0.key, $0.name) })
             }
@@ -62,7 +62,11 @@ struct MacEventEditor: View {
         EventPanelRow("text.alignleft") { notes }
 
         if draft.linkable(app) {
-          EventPanelRow("link") { links }
+          EventPanelRow("link") {
+            EventPanelLinks(
+              items: draft.linked(app), remove: { draft.link($0, set: false, in: app) }, linking: $draft.linking
+            ) { EventLinkPicker(draft: draft) }
+          }
         }
       }
 
@@ -84,7 +88,7 @@ struct MacEventEditor: View {
 
   private var times: some View {
     VStack(spacing: Space.xs) {
-      labeled("All day") {
+      EventPanelField("All day") {
         Toggle("All day", isOn: $draft.times.allDay.animation(DeskMotion.enter))
           .labelsHidden()
           .toggleStyle(BoardSwitchStyle())
@@ -103,16 +107,8 @@ struct MacEventEditor: View {
   }
 
   private func date(_ label: String, _ date: Binding<Date>) -> some View {
-    labeled(label) {
+    EventPanelField(label) {
       DateField(label: label, date: date, showsTime: !draft.times.allDay)
-    }
-  }
-
-  private func labeled(_ label: String, @ViewBuilder control: () -> some View) -> some View {
-    HStack(spacing: Space.sm) {
-      Text(label)
-      Spacer(minLength: 0)
-      control()
     }
   }
 
@@ -143,26 +139,6 @@ struct MacEventEditor: View {
         $0[.top] + gap + NSFont.systemFont(ofSize: 14).ascender
       }
       .accessibilityLabel("Notes")
-  }
-
-  private var links: some View {
-    VStack(alignment: .leading, spacing: Space.xs) {
-      ForEach(draft.linked(app)) { item in
-        HStack {
-          LinkRow(choice: item, linked: false)
-
-          Button("Remove \(item.name)", systemImage: "xmark.circle.fill") { draft.link(item, set: false, in: app) }
-            .labelStyle(.iconOnly)
-            .buttonStyle(.plain)
-            .foregroundStyle(Palette.dim)
-            .hint("Remove \(item.name)")
-        }
-      }
-
-      Button("Add link", systemImage: "plus") { draft.linking.toggle() }
-        .buttonStyle(BoardButtonStyle())
-        .anchoredPopover(isPresented: $draft.linking, arrowEdge: .leading) { EventLinkPicker(draft: draft) }
-    }
   }
 
   @ViewBuilder private var actions: some View {

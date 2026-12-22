@@ -18,15 +18,20 @@ struct MonthBoard: View {
   let events: CalendarDays
   let calendars: [CalendarInfo]
   let loading: Bool
+  let listsDay: Bool
   @Binding var day: Date
   let open: (Occurrence) -> Void
   let create: (Date) -> Void
+  @State private var listed: Date?
 
   private static let number: CGFloat = 30
   private static let chip: CGFloat = 20
   private static let between: CGFloat = 2
   private static let named: CGFloat = 90
+  private static let timed: CGFloat = 108
   @State private var width: CGFloat = 0
+
+  private var column: CGFloat { width / 7 }
 
   var body: some View {
     let grid = CalendarScope.grid(month, calendar: .desk)
@@ -35,7 +40,7 @@ struct MonthBoard: View {
     VStack(spacing: 0) {
       HStack(spacing: 0) {
         ForEach(
-          Array(CalendarScope.weekdays(calendar: .desk, short: width / 7 >= Self.named).enumerated()), id: \.offset
+          Array(CalendarScope.weekdays(calendar: .desk, short: column >= Self.named).enumerated()), id: \.offset
         ) {
           _, weekday in
           Text(weekday.uppercased()).font(.system(size: 12, weight: .semibold)).tracking(0.5)
@@ -87,9 +92,7 @@ struct MonthBoard: View {
 
         Spacer(minLength: 0)
 
-        if entries.count > shown {
-          Text("+\(entries.count - shown) more").font(.system(size: 12)).foregroundStyle(Palette.muted).lineLimit(1)
-        }
+        if entries.count > shown { more(entries, on: date, hidden: entries.count - shown) }
       }
       .frame(height: Self.number)
 
@@ -102,8 +105,8 @@ struct MonthBoard: View {
           open(event)
         } label: {
           EventChip(
-            event: event, mark: calendars.first { $0.key == event.calendarKey }?.style?.mark,
-            continues: event.start < Calendar.current.startOfDay(for: date))
+            event: event, mark: calendars.first { $0.key == event.calendarKey }?.resolvedIcon,
+            continues: event.start < Calendar.current.startOfDay(for: date), timed: column >= Self.timed)
         }
         .buttonStyle(.plain)
         .opacity(inside ? 1 : 0.55)
@@ -128,13 +131,38 @@ struct MonthBoard: View {
     .accessibilityAddTraits(chosen ? .isSelected : [])
   }
 
+  // The day panel lists the whole day; without it the count opens that list itself.
+  private func more(_ entries: [Occurrence], on date: Date, hidden: Int) -> some View {
+    Button {
+      day = date
+      if !listsDay { listed = date }
+    } label: {
+      Text(column >= Self.named ? "+\(hidden) more" : "+\(hidden)")
+        .font(.system(size: 12)).foregroundStyle(Palette.muted).lineLimit(1).fixedSize()
+        .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel("\(hidden) more on \(date.formatted(.dateTime.month(.wide).day()))")
+    .anchoredPopover(
+      isPresented: Binding(get: { listed == date }, set: { if !$0 { listed = nil } }), arrowEdge: .bottom
+    ) {
+      PopoverPanel(maxHeight: 420) {
+        CalendarDay(day: date, events: entries, calendars: calendars, loading: false) { event in
+          listed = nil
+          open(event)
+        }
+        .padding(Space.md)
+      }
+    }
+  }
+
   private func ghostChips(_ date: Date, fits: Int) -> some View {
     let number = Calendar.current.component(.day, from: date)
     let week = Calendar.current.component(.weekOfMonth, from: date)
 
     return ForEach(Array(GhostSamples.events.prefix(min(fits, number % 3)).enumerated()), id: \.offset) {
       index, event in
-      EventChip(event: event, mark: nil, continues: false)
+      EventChip(event: event, mark: nil, continues: false, timed: column >= Self.timed)
         .ghost(week, label: number == 1 && index == 0 ? "Loading the calendar" : nil)
     }
   }
@@ -144,6 +172,7 @@ private struct EventChip: View {
   let event: Occurrence
   let mark: CalendarIcon?
   let continues: Bool
+  let timed: Bool
 
   var body: some View {
     let tint = EventRow.tint(event)
@@ -156,7 +185,7 @@ private struct EventChip: View {
       case .visor, .planned:
         Circle().fill(tint).frame(width: 6, height: 6)
       }
-      if !event.allDay, let time = ChipTime.text(event.start, continues: continues, in: .current) {
+      if timed, !event.allDay, let time = ChipTime.text(event.start, continues: continues, in: .current) {
         Text(time).foregroundStyle(Palette.text).monospacedDigit().fixedSize()
       }
       Text(event.title).foregroundStyle(Palette.text).lineLimit(1)
@@ -176,13 +205,16 @@ struct WeekBoard: View {
   private static let hour: CGFloat = 48
   @Binding var day: Date
   let open: (Occurrence) -> Void
+  @State private var compact = false
+
+  private static let compactColumn: CGFloat = 100
 
   var body: some View {
     let days = CalendarScope.days(in: week)
 
     VStack(spacing: 0) {
       HStack(spacing: 0) {
-        Color.clear.frame(width: HourTimeline.gutter(compact: false), height: 0)
+        Color.clear.frame(width: HourTimeline.gutter(compact: compact), height: 0)
 
         ForEach(days, id: \.self) { date in
           let chosen = Calendar.current.isDate(date, inSameDayAs: day)
@@ -206,15 +238,20 @@ struct WeekBoard: View {
         }
       }
 
-      WeekAllDay(days: days, events: events, open: open)
+      WeekAllDay(days: days, events: events, compact: compact, open: open)
       Divider().overlay(Palette.borderSubtle)
       GeometryReader { space in
         HourTimeline(
           days: days, events: loading ? GhostSamples.week(days) : events,
-          hour: max(Self.hour, (space.size.height / 24).rounded(.down)), compact: false, ghosted: loading, open: open)
+          hour: max(Self.hour, (space.size.height / 24).rounded(.down)), compact: compact, ghosted: loading, open: open)
       }
     }
-    .padding(.horizontal, Space.sm)
+    .padding(.horizontal, compact ? Space.xs : Space.sm)
+    .onGeometryChange(for: Bool.self) { [least = Self.compactColumn * 7] in
+      $0.size.width < least
+    } action: {
+      compact = $0
+    }
     .overlay { RoundedRectangle(cornerRadius: Space.groupRadius).strokeBorder(Palette.borderSubtle) }
   }
 }
@@ -251,8 +288,10 @@ struct AgendaList: View {
   let open: (Occurrence) -> Void
   let create: (Date) -> Void
   @State private var cursor: String?
+  @State private var narrow = false
 
   private static let dateColumn: CGFloat = 200
+  private static let columnsRoom: CGFloat = 700
 
   var body: some View {
     let days = CalendarScope.days(in: period)
@@ -288,18 +327,22 @@ struct AgendaList: View {
             let event = entry.event
 
             day(date, first: event.id == entries.first?.id) {
-              DayEntryRow(event: event, mark: calendars.first { $0.key == event.calendarKey }?.style?.mark)
-                .padding(.horizontal, Space.sm)
-                .padding(.vertical, Space.xs)
-                .rowHighlight(chosen: cursor == entry.id)
-                .contentShape(.rect)
-                .onTapGesture {
-                  cursor = entry.id
-                  open(event)
-                }
-                .accessibilityAddTraits(.isButton)
-                .accessibilityAction(.default) { open(event) }
-                .eventMenu(event, open: open)
+              VStack(alignment: .leading, spacing: 0) {
+                DayEntryRow(event: event, mark: calendars.first { $0.key == event.calendarKey }?.resolvedIcon)
+                  .padding(.horizontal, Space.sm)
+                  .padding(.vertical, Space.xs)
+                  .rowHighlight(chosen: cursor == entry.id)
+                  .contentShape(.rect)
+                  .onTapGesture {
+                    cursor = entry.id
+                    open(event)
+                  }
+                  .accessibilityAddTraits(.isButton)
+                  .accessibilityAction(.default) { open(event) }
+                  .eventMenu(event, open: open)
+
+                RunTimes(event: event)
+              }
             }
             .agendaRow(last: event.id == entries.last?.id)
             .tag(entry.id)
@@ -311,6 +354,11 @@ struct AgendaList: View {
     .scrollContentBackground(.hidden)
     .scrollEdgeFades()
     .listSelectionHidden()
+    .onGeometryChange(for: Bool.self) { [room = Self.columnsRoom] in
+      $0.size.width < room
+    } action: {
+      narrow = $0
+    }
     .onKeyPress(.return) {
       guard
         let event = days.lazy.flatMap({ day in events.on(day).map { AgendaEntry(day: day, event: $0) } })
@@ -324,20 +372,36 @@ struct AgendaList: View {
   }
 
   private func day(_ date: Date, first: Bool, @ViewBuilder entry: () -> some View) -> some View {
-    HStack(alignment: .top, spacing: Space.md) {
-      VStack(alignment: .leading, spacing: Space.xxs) {
-        if isToday(date) { Text("Today").font(.system(size: 14, weight: .medium)).foregroundStyle(Palette.teal) }
-        Text(date.formatted(.dateTime.weekday(.wide).month(.wide).day())).font(.system(size: 18, weight: .bold))
-          .foregroundStyle(Palette.text)
+    let layout =
+      narrow
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+      : AnyLayout(HStackLayout(alignment: .top, spacing: Space.md))
+
+    return layout {
+      if first || !narrow {
+        DayTitle(day: date)
+          .padding(.top, narrow ? Space.md : Space.sm)
+          .padding(.bottom, narrow ? Space.xxs : Space.sm)
+          .frame(width: narrow ? nil : Self.dateColumn, alignment: .leading)
+          .opacity(first ? 1 : 0)
+          .accessibilityHidden(!first)
+          .contextMenu { Button("New event on \(date.formatted(.dateTime.month().day()))") { create(date) } }
       }
-      .padding(.vertical, Space.sm)
-      .frame(width: Self.dateColumn, alignment: .leading)
-      .opacity(first ? 1 : 0)
-      .accessibilityHidden(!first)
-      .contextMenu { Button("New event on \(date.formatted(.dateTime.month().day()))") { create(date) } }
 
       entry().frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .top) { if !first { Rectangle().fill(Palette.borderSubtle).frame(height: 1) } }
+    }
+  }
+}
+
+private struct DayTitle: View {
+  let day: Date
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: Space.xxs) {
+      if isToday(day) { Text("Today").font(.system(size: 14, weight: .medium)).foregroundStyle(Palette.teal) }
+      Text(day.formatted(.dateTime.weekday(.wide).month(.wide).day())).font(.system(size: 18, weight: .semibold))
+        .foregroundStyle(Palette.text)
     }
   }
 }
@@ -373,16 +437,8 @@ struct CalendarDayList: View {
 
   var body: some View {
     ScrollView {
-      VStack(alignment: .leading, spacing: Space.sm) {
-        VStack(alignment: .leading, spacing: Space.xxs) {
-          if isToday(day) { Text("Today").font(.system(size: 14, weight: .medium)).foregroundStyle(Palette.teal) }
-          Text(day.formatted(.dateTime.weekday(.wide).month(.wide).day())).font(.system(size: 18, weight: .semibold))
-            .foregroundStyle(Palette.text)
-        }
-
-        CalendarEntries(events: events, calendars: calendars, loading: loading, open: open)
-      }
-      .padding(.vertical, Space.xs)
+      CalendarDay(day: day, events: events, calendars: calendars, loading: loading, open: open)
+        .padding(.vertical, Space.xs)
     }
     .scrollBounceBehavior(.basedOnSize)
     .scrollEdgeFades()
@@ -390,13 +446,22 @@ struct CalendarDayList: View {
   }
 }
 
-private struct CalendarEntries: View {
+private struct CalendarDay: View {
+  let day: Date
   let events: [Occurrence]
   let calendars: [CalendarInfo]
   let loading: Bool
   let open: (Occurrence) -> Void
 
   var body: some View {
+    VStack(alignment: .leading, spacing: Space.sm) {
+      DayTitle(day: day)
+      entries
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  private var entries: some View {
     VStack(alignment: .leading, spacing: 0) {
       if loading, let sample = GhostSamples.events.first {
         DayEntryRow(event: sample, mark: nil).ghostRow(0, label: "Loading the calendar")
@@ -404,19 +469,25 @@ private struct CalendarEntries: View {
         Text("Nothing scheduled.").font(.system(size: 14)).foregroundStyle(Palette.dim).padding(.vertical, Space.sm)
       }
 
-      ForEach(events.sorted(by: Occurrence.listed)) { event in
-        Button {
-          open(event)
-        } label: {
-          DayEntryRow(event: event, mark: calendars.first { $0.key == event.calendarKey }?.style?.mark)
-            .padding(.horizontal, Space.sm)
-            .padding(.vertical, Space.xs)
+      let sorted = events.sorted(by: Occurrence.listed)
+
+      ForEach(sorted) { event in
+        VStack(alignment: .leading, spacing: 0) {
+          Button {
+            open(event)
+          } label: {
+            DayEntryRow(event: event, mark: calendars.first { $0.key == event.calendarKey }?.resolvedIcon)
+              .padding(.horizontal, Space.sm)
+              .padding(.vertical, Space.xs)
+          }
+          .buttonStyle(HoverRowStyle())
+          .eventMenu(event, open: open)
+
+          RunTimes(event: event)
         }
-        .buttonStyle(HoverRowStyle())
         .overlay(alignment: .top) {
-          if event.id != events.first?.id { Rectangle().fill(Palette.borderSubtle).frame(height: 1) }
+          if event.id != sorted.first?.id { Rectangle().fill(Palette.borderSubtle).frame(height: 1) }
         }
-        .eventMenu(event, open: open)
       }
     }
     .padding(.horizontal, -Space.sm)
@@ -424,7 +495,47 @@ private struct CalendarEntries: View {
   }
 }
 
+private struct RunTimes: View {
+  let event: Occurrence
+  @State private var open = false
+
+  var body: some View {
+    if case .planned(_, let item) = event.source, let times = item.runs?.times {
+      VStack(alignment: .leading, spacing: Space.xs) {
+        Button {
+          withAnimation(DeskMotion.enter) { open.toggle() }
+        } label: {
+          HStack(spacing: Space.xs) {
+            Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
+              .rotationEffect(.degrees(open ? 90 : 0))
+            Text("\(times.count) run times").font(.system(size: 13, weight: .medium))
+          }
+          .foregroundStyle(Palette.muted)
+          .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(open ? "Expanded" : "Collapsed")
+
+        if open {
+          WrappingRow(spacing: Space.xs) {
+            ForEach(times, id: \.self) { time in
+              Text(time.formatted(date: .omitted, time: .shortened)).font(.system(size: 13)).monospacedDigit()
+                .foregroundStyle(Palette.muted)
+            }
+          }
+        }
+      }
+      .padding(.leading, Space.sm + DayEntryRow.textInset)
+      .padding(.trailing, Space.sm)
+      .padding(.top, -Space.sm)
+      .padding(.bottom, Space.sm)
+    }
+  }
+}
+
 private struct DayEntryRow: View {
+  static let textInset: CGFloat = 16 + Space.sm
+
   let event: Occurrence
   let mark: CalendarIcon?
 
@@ -435,8 +546,10 @@ private struct DayEntryRow: View {
 
       VStack(alignment: .leading, spacing: 6) {
         Text(event.title).font(.system(size: 16, weight: .medium)).foregroundStyle(Palette.text).lineLimit(2)
+          .fixedSize(horizontal: false, vertical: true)
           .frame(minHeight: 25)
-        Text(meta).font(.system(size: 14)).foregroundStyle(Palette.muted).lineLimit(1)
+        meta.font(.system(size: 14)).foregroundStyle(Palette.muted).lineLimit(2)
+          .fixedSize(horizontal: false, vertical: true)
       }
 
       Spacer(minLength: 0)
@@ -455,13 +568,16 @@ private struct DayEntryRow: View {
     }
   }
 
-  private var meta: String {
-    let calendar: String? =
-      if case .visor = event.source { event.location == nil ? "Event" : nil } else {
-        event.calendarName
-      }
+  private var meta: Text {
+    let calendar =
+      if case .visor = event.source { "Event" } else { event.calendarName }
+    let line = [event.startTime, calendar, event.location].compactMap { $0 }.joined(separator: " · ")
 
-    return [event.startTime, calendar, event.location].compactMap { $0 }.joined(separator: " · ")
+    guard let reminder = event.reminder else { return Text(line) }
+
+    let bell = Image(systemName: reminder.silent ? "bell.slash" : "bell")
+
+    return Text("\(line)  \(bell) \(reminder.short)")
   }
 }
 
@@ -528,6 +644,7 @@ private struct EventPreview: View {
 private struct WeekAllDay: View {
   let days: [Date]
   let events: CalendarDays
+  let compact: Bool
   let open: (Occurrence) -> Void
 
   private static let shown = 2
@@ -537,8 +654,8 @@ private struct WeekAllDay: View {
 
     if all.contains(where: { !$0.isEmpty }) {
       HStack(alignment: .top, spacing: 0) {
-        Text("All day").font(.system(size: 11)).foregroundStyle(Palette.dim).lineLimit(1)
-          .frame(width: HourTimeline.gutter(compact: false), alignment: .leading)
+        Text(compact ? "" : "All day").font(.system(size: 11)).foregroundStyle(Palette.dim).lineLimit(1)
+          .frame(width: HourTimeline.gutter(compact: compact), alignment: .leading)
           .padding(.top, 5)
 
         ForEach(Array(all.enumerated()), id: \.offset) { _, day in
@@ -547,9 +664,10 @@ private struct WeekAllDay: View {
               Button {
                 open(event)
               } label: {
-                HStack(spacing: 6) {
+                HStack(spacing: compact ? 4 : 6) {
                   RoundedRectangle(cornerRadius: 1.5).fill(EventRow.tint(event)).frame(width: 3)
-                  Text(event.title).font(.system(size: 12, weight: .medium)).foregroundStyle(Palette.text)
+                  Text(event.title).font(.system(size: compact ? 11 : 12, weight: .medium))
+                    .foregroundStyle(Palette.text)
                     .lineLimit(1)
                   Spacer(minLength: 0)
                 }

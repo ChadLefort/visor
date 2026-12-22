@@ -55,13 +55,18 @@ struct PageTitleBar<TitleMenu: View>: ViewModifier {
 struct PageTitleLabel: View {
   let title: String
   var subtitle: String?
+  @Environment(\.toolbarNarrow) private var narrow
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 1) {
-      Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.text)
+    // oxlint-disable-next-line visor/comments -- NSToolbar gives an item its ideal width and folds the ones after it away
+    // A long title is cut short here, or it would push the window's own buttons into the overflow menu.
+    WrappingRow(spacing: 0, widest: narrow ? 240 : 480) {
+      VStack(alignment: .leading, spacing: 1) {
+        Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.text)
 
-      if let subtitle, !subtitle.isEmpty {
-        Text(subtitle).font(.system(size: 12)).foregroundStyle(Palette.dim)
+        if let subtitle, !subtitle.isEmpty {
+          Text(subtitle).font(.system(size: 12)).foregroundStyle(Palette.dim)
+        }
       }
     }
     .lineLimit(1)

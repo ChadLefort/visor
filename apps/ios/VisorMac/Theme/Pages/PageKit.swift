@@ -303,6 +303,7 @@ struct DeskSegments<Value: Hashable>: View {
   @Binding var selection: Value
   let choices: [(value: Value, title: String)]
   var tabs = false
+  var count: (Value) -> Int? = { _ in nil }
   @Namespace private var thumb
   @Environment(\.accessibilityReduceMotion) private var still
 
@@ -331,15 +332,19 @@ struct DeskSegments<Value: Hashable>: View {
         Button {
           withAnimation(still ? nil : DeskMotion.enter) { selection = choice.value }
         } label: {
-          Text(choice.title)
-            .font(.system(size: 13, weight: chosen ? .medium : .regular))
-            .foregroundStyle(chosen ? Palette.text : Palette.muted)
-            .padding(.horizontal, Space.md)
-            .frame(height: 30)
-            .background {
-              if chosen { Capsule().fill(Palette.text.opacity(0.14)).matchedGeometryEffect(id: "thumb", in: thumb) }
-            }
-            .contentShape(.capsule)
+          HStack(spacing: Space.xs) {
+            Text(choice.title)
+              .font(.system(size: 13, weight: chosen ? .medium : .regular))
+              .foregroundStyle(chosen ? Palette.text : Palette.muted)
+
+            if let count = count(choice.value) { CountBubble(note: "\(count)") }
+          }
+          .padding(.horizontal, Space.md)
+          .frame(height: 30)
+          .background {
+            if chosen { Capsule().fill(Palette.text.opacity(0.14)).matchedGeometryEffect(id: "thumb", in: thumb) }
+          }
+          .contentShape(.capsule)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(chosen ? .isSelected : [])

@@ -197,8 +197,7 @@ private struct EventDeletion: ViewModifier {
 
         if draft.linkable(app) {
           LinkedSection(
-            items: draft.linked(app), remove: { draft.link($0, set: false, in: app) }, linking: $draft.linking
-          ) { EventLinkPicker(draft: draft) }
+            items: draft.linked(app), remove: { draft.link($0, set: false, in: app) }, linking: $draft.linking)
         }
       }
       .formStyle(.grouped)

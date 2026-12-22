@@ -49,13 +49,14 @@ struct PageIconButtonStyle: ButtonStyle {
 struct PageSearch: View {
   let prompt: String
   @Binding var text: String
+  var staysOpen = false
   var submit: () -> Void = {}
   @State private var open = false
   @State private var requestingFocus = false
   @FocusState private var focused: Bool
 
   var body: some View {
-    if open || !text.isEmpty {
+    if open || staysOpen || !text.isEmpty {
       // oxlint-disable-next-line visor/comments -- NSTableView widens its column to its widest row
       // A narrow page shrinks the field rather than its header row growing past the list.
       DeskSearchField(prompt: prompt, text: $text, width: nil, focusRequest: $requestingFocus)
@@ -69,7 +70,7 @@ struct PageSearch: View {
           open = false
         }
         .padding(.horizontal, PageIconButtonStyle.gap)
-        .onAppear { if open { requestingFocus = true } }
+        .onAppear { if open || staysOpen { requestingFocus = true } }
         .onChange(of: focused) { if !focused, text.isEmpty { open = false } }
     } else {
       Button(prompt, systemImage: "magnifyingglass") { open = true }

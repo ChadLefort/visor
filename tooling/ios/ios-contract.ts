@@ -106,7 +106,9 @@ import {
   MAX_CALENDAR_RANGE_DAYS,
   REMINDER_LABELS,
   REMINDERS,
+  SHORT_REMINDER_LABELS,
 } from '@visor/shared/calendar/calendar';
+import type { Reminder } from '@visor/shared/calendar/calendar';
 import { CALENDAR_ICON_WORDS } from '@visor/shared/calendar/calendar-icons';
 import {
   CALENDAR_COLORS,
@@ -756,11 +758,17 @@ const homeContract = () => ({
   ),
 });
 
+const reminderChoice = (id: Reminder) => ({
+  id,
+  label: REMINDER_LABELS[id],
+  short: SHORT_REMINDER_LABELS[id],
+});
+
 const planningContract = () => ({
   crons: crons(),
   reminders: {
-    choices: REMINDERS.map((id) => ({ id, label: REMINDER_LABELS[id] })),
-    default: { id: DEFAULT_REMINDER, label: REMINDER_LABELS[DEFAULT_REMINDER] },
+    choices: REMINDERS.map(reminderChoice),
+    default: reminderChoice(DEFAULT_REMINDER),
   },
   promptCaches: {
     choices: PROMPT_CACHES.map((id) => ({ id, label: PROMPT_CACHE_LABELS[id] })),

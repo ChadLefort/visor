@@ -7,8 +7,11 @@ struct PullChecksView: View {
   var expanded: Binding<Bool>?
   let changed: () async -> Void
   @State private var chosen: GithubCheck.ID?
+  @State private var width: CGFloat = 0
 
   static let side: CGFloat = 279
+
+  private var listWidth: CGFloat { width >= Self.side + DeskColumns.main ? Self.side : 180 }
 
   private var shown: GithubCheck? {
     checks.first { $0.id == chosen } ?? GithubCheck.byWorkflow(checks).first?.checks.first
@@ -38,7 +41,7 @@ struct PullChecksView: View {
           .padding(Space.lg)
       } else {
         HStack(spacing: 0) {
-          list.frame(width: Self.side)
+          list.frame(width: listWidth)
           Rectangle().fill(Palette.borderSubtle).frame(width: 1)
 
           if let shown {
@@ -51,6 +54,11 @@ struct PullChecksView: View {
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .onGeometryChange(for: CGFloat.self) {
+      $0.size.width
+    } action: {
+      width = $0
+    }
     .boardCard()
   }
 
@@ -71,7 +79,7 @@ struct PullChecksView: View {
             }
             .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
             .padding(.horizontal, Space.xs)
-            .rowHighlight(chosen: check.id == shown?.id)
+            .rowHighlight(chosen: check.id == shown?.id, radius: Space.rowRadius)
             .listRowInsets(EdgeInsets(top: 1, leading: 0, bottom: 1, trailing: 0))
             .listRowBackground(Color.clear)
             .tag(check.id)
@@ -79,6 +87,7 @@ struct PullChecksView: View {
         } header: {
           Text(group.workflow).font(.system(size: 14, weight: .medium)).foregroundStyle(Palette.muted)
             .padding(.top, Space.xs)
+            .padding(.bottom, Space.xxs)
         }
       }
     }
@@ -148,7 +157,7 @@ private struct CheckDetail: View {
         }
       }
 
-      HStack(spacing: Space.xs) {
+      WrappingRow(spacing: Space.xs, centered: true) {
         if let runId = check.runId {
           Button {
             reads += 1

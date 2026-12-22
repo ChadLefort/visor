@@ -10,6 +10,7 @@ struct TodosView: View {
   @State private var cursor: String?
   @State private var showsDone = false
   @State private var narrow = false
+  @State private var inlineTools = false
 
   var body: some View {
     let todos = app.dashboard?.todos ?? []
@@ -23,8 +24,20 @@ struct TodosView: View {
 
     list(todos: todos, kept: kept, rows: rows, jira: jira)
       .entryDetails(item: $opened, detents: { _ in [] }) { todo in TodoDrawer(todo: todo) { opened = nil } }
+      .onGeometryChange(for: Bool.self) { [room = Self.toolbarRoom] in
+        $0.size.width > 0 && $0.size.width < room
+      } action: {
+        inlineTools = $0
+      }
       .pageTitle("Todos", subtitle: app.dashboard == nil ? nil : "\(todos.filter { !$0.done }.count) open")
-      .pageTools { tools(work: work, jira: jira) }
+      .pageTools {
+        if !inlineTools {
+          PageGap(flexible: true)
+          PageTool { grouping }
+          PageTool { filterMenu(work: work, jira: jira).button }
+          PageTool { DeskSearchField(prompt: Self.searchPrompt, text: $filter.text) }
+        }
+      }
       .task { await TodoProgress.watch(app) }
       .task { await settings.watch() }
   }
@@ -54,6 +67,17 @@ struct TodosView: View {
         }
       }
     ) {
+      if inlineTools {
+        HStack(spacing: Space.xs) {
+          DeskSearchField(prompt: Self.searchPrompt, text: $filter.text, width: nil)
+          filterMenu(work: rows.work, jira: jira).button
+          grouping
+        }
+        .environment(\.toolbarItemSpaced, true)
+        .vimControls(.pageTools)
+        .todoPageRow(bottom: Space.sm)
+      }
+
       TodoCapture(withLinks: true).frame(height: TodoCapture.height).todoPageRow()
 
       if app.dashboard == nil {
@@ -102,7 +126,7 @@ struct TodosView: View {
       let side = width > 0 && width < smallCutoff ? smallSide : wideSide
       let margin = max(side, (width - pageWidth) / 2)
 
-      return width > 0 && width - 2 * margin < 480
+      return width > 0 && width - 2 * margin < 620
     } action: { _, next in
       narrow = next
     }
@@ -115,22 +139,17 @@ struct TodosView: View {
     }
   }
 
-  @PageToolsBuilder private func tools(work: [String: TodoWork], jira: [String: [String]]) -> some PageTools {
-    PageGap(flexible: true)
-
-    PageTool {
-      DeskSegments(label: "Group by", selection: $byProject, choices: [(false, "When"), (true, "Project")])
-    }
-
-    PageTool {
-      TodoFilterMenu(
-        filter: $filter, open: (app.dashboard?.todos ?? []).filter { !$0.done }, work: work, jiraProjects: jira
-      )
-      .button
-    }
-
-    PageTool { DeskSearchField(prompt: "Search todos", text: $filter.text) }
+  private var grouping: some View {
+    DeskSegments(label: "Group by", selection: $byProject, choices: [(false, "When"), (true, "Project")])
   }
+
+  private func filterMenu(work: [String: TodoWork], jira: [String: [String]]) -> TodoFilterMenu {
+    TodoFilterMenu(
+      filter: $filter, open: (app.dashboard?.todos ?? []).filter { !$0.done }, work: work, jiraProjects: jira)
+  }
+
+  private static let searchPrompt = "Search todos"
+  private static let toolbarRoom: CGFloat = 900
 
   fileprivate static let headingTop = Space.lg
 

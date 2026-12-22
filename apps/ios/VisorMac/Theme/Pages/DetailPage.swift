@@ -22,8 +22,11 @@ struct DetailPage<Heading: View, Main: View, Aside: View>: View {
             asideColumn.frame(width: Self.asideWidth)
           }
         } else {
-          VStack(alignment: .leading, spacing: Space.md) { main }
           asideColumn
+            .padding(.horizontal, PageCard.side)
+            .padding(.top, Space.sm)
+            .boardCard()
+          VStack(alignment: .leading, spacing: Space.md) { main }
         }
       }
       .detailColumn()
@@ -37,9 +40,19 @@ struct DetailPage<Heading: View, Main: View, Aside: View>: View {
   }
 
   private var asideColumn: some View {
-    VStack(alignment: .leading, spacing: DesktopPage.gap) { aside }
-      .focusSection()
-      .environment(\.asideSections, true)
+    VStack(alignment: .leading, spacing: 0) {
+      Group(subviews: aside) { sections in
+        ForEach(sections) { section in
+          if section.id != sections.first?.id {
+            Rectangle().fill(CardLook.hairline).frame(height: 1).padding(.bottom, DesktopPage.gap)
+          }
+
+          section.padding(.bottom, Space.lg)
+        }
+      }
+    }
+    .focusSection()
+    .environment(\.asideSections, true)
   }
 }
 
@@ -93,12 +106,14 @@ struct DetailHeading<Facts: View, Actions: View>: View {
     VStack(alignment: .leading, spacing: Space.sm) {
       Text("\(reference.map { Text("\($0) ").foregroundStyle(Palette.dim) } ?? Text(""))\(title)")
         .foregroundStyle(Palette.text)
+        .fixedSize(horizontal: false, vertical: true)
         .accessibilityAddTraits(.isHeader)
 
-      FactsFlow(spacing: Space.sm) { facts }
+      WrappingRow(spacing: Space.sm, centered: true) { facts }
         .font(.system(size: 14))
         .foregroundStyle(Palette.muted)
         .frame(minHeight: 30, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
     }
   }
 
@@ -107,49 +122,6 @@ struct DetailHeading<Facts: View, Actions: View>: View {
       .font(.system(size: 13.5))
       .textSelection(.disabled)
       .fixedSize()
-  }
-}
-
-private struct FactsFlow: Layout {
-  var spacing: CGFloat
-
-  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-    let frames = place(subviews, width: proposal.width ?? .infinity)
-
-    return CGSize(width: frames.map(\.maxX).max() ?? 0, height: frames.map(\.maxY).max() ?? 0)
-  }
-
-  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-    for (subview, frame) in zip(subviews, place(subviews, width: bounds.width)) {
-      subview.place(
-        at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
-    }
-  }
-
-  private func place(_ subviews: Subviews, width: CGFloat) -> [CGRect] {
-    var frames: [CGRect] = []
-    var origin = CGPoint.zero
-    var line: CGFloat = 0
-
-    for subview in subviews {
-      let size = subview.sizeThatFits(ProposedViewSize(width: width, height: nil))
-
-      if origin.x > 0, origin.x + size.width > width {
-        origin = CGPoint(x: 0, y: origin.y + line + spacing)
-        line = 0
-      }
-
-      frames.append(CGRect(origin: origin, size: size))
-      origin.x += size.width + spacing
-      line = max(line, size.height)
-    }
-
-    return frames.map { frame in
-      let row = frames.filter { $0.minY == frame.minY }
-      let height = row.map(\.height).max() ?? frame.height
-
-      return frame.offsetBy(dx: 0, dy: (height - frame.height) / 2)
-    }
   }
 }
 
