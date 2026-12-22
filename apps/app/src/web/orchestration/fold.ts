@@ -4,23 +4,7 @@ import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { ViewId } from '@visor/shared/navigation/views';
 import { sectionView } from '@visor/shared/navigation/web-shell';
-
-type Listed = {
-  key?: string;
-  archivedAt?: string;
-  runOf?: { key: string; instance?: { url: string } };
-};
-
-/**
- * The runs that fold under an orchestrator's row where `shown` has one, and so have no row of
- * their own there. A run whose orchestrator has no row in that list, or is archived, keeps its own.
- */
-export const runsUnder = (items: readonly Listed[], shown: ReadonlySet<string>) =>
-  new Set(
-    items.flatMap((item) =>
-      item.key && item.runOf && !isArchived(item) && shown.has(item.runOf.key) ? [item.key] : [],
-    ),
-  );
+import type { ListedItem } from '@visor/shared/workflow/run-rows';
 
 export const sidebarRows = (dashboard: Dashboard, view: ViewId | undefined, shown: string[]) => {
   const own = new Set(
@@ -54,7 +38,7 @@ export const linkedRows = ({ waiting, working, snoozed }: ListedLinked) => [
  * yet, or a row from an instance that sends no runs, keeps its own.
  */
 export const runsUnderLinked = (
-  items: readonly Listed[],
+  items: readonly ListedItem[],
   linked: readonly LinkedOrchestratorRow[],
 ) =>
   new Set(
@@ -93,17 +77,6 @@ export const projectSplits = <T extends LinkedOrchestratorRow>(
     return run?.repository ? [{ row, repository: run.repository }] : [];
   });
 
-export const foldedRuns = (dashboard: Dashboard) => {
-  const items = conversationsOf(dashboard);
-
-  return runsUnder(items, new Set(items.filter((item) => !isArchived(item)).map(({ key }) => key)));
-};
-
-export const runsOf = (dashboard: Dashboard, key: string): Ticket[] =>
-  conversationsOf(dashboard)
-    .filter((item) => item.runOf?.key === key && !isArchived(item))
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-
 export const withOrchestrators = (found: readonly Ticket[], all: readonly Ticket[]) => {
   const byKey = new Map(all.filter((item) => !isArchived(item)).map((item) => [item.key, item]));
 
@@ -115,13 +88,3 @@ export const withOrchestrators = (found: readonly Ticket[], all: readonly Ticket
 
   return rows.filter((item, index) => rows.indexOf(item) === index);
 };
-
-type FoldState = {
-  chosen?: boolean;
-  waiting: boolean;
-  runs: readonly Pick<Ticket, 'key'>[];
-  open: string;
-};
-
-export const runsUnfolded = ({ chosen, waiting, runs, open }: FoldState) =>
-  chosen ?? (waiting || runs.some((run) => run.key === open));

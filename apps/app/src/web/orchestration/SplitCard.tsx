@@ -1,5 +1,13 @@
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Split, SplitLine } from '@visor/shared/workflow/orchestration';
+import { startLabel } from '@visor/shared/workflow/runs';
+import {
+  addLine,
+  canAddLine,
+  canRemoveLine,
+  changeLine,
+  removeLine,
+} from '@visor/shared/workflow/split-lines';
 import { IconButton, Input } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
@@ -20,8 +28,6 @@ import { InstancePicker } from './InstancePicker';
 import { useLineReadiness } from './line-readiness';
 import type { LineReadiness } from './line-readiness';
 import { ModelChoiceChips, ProjectChoice, WorkflowChoice } from './LineChoices';
-import { startLabel } from './runs';
-import { addLine, canAddLine, canRemoveLine, changeLine, removeLine } from './split-lines';
 import { StopsAfterChoice } from './StopsAfterChoice';
 import { useSplitDraft } from './useSplitDraft';
 import './assets/split-card.css';

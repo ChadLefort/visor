@@ -1,9 +1,9 @@
 import type { CouncilProposal, EditCouncil } from '@visor/shared/agents/council';
+import { editProblem } from '@visor/shared/agents/council-lineup';
 
 import { useProposalDraft } from '~/web/data/useProposalDraft';
 
 import { useSaveCouncil, useStartCouncil } from './council-api';
-import { editProblem } from './lineup';
 
 const signature = ({ id, request, lineup }: EditCouncil) => JSON.stringify({ id, request, lineup });
 

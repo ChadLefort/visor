@@ -1,5 +1,7 @@
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Run } from '@visor/shared/workflow/orchestration';
+import type { WorkflowsForRuns } from '@visor/shared/workflow/run-workflows';
+import { canStopRun, runDetail, runStatus } from '@visor/shared/workflow/runs';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import type { ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';
 import { IconButton } from '@visor/ui/controls/controls';
@@ -30,8 +32,6 @@ import { CombineDialog } from './CombineDialog';
 import { useRunPlace } from './instances';
 import { MoveRunDialog } from './MoveRunDialog';
 import { useRunWorkflows } from './run-workflows';
-import type { RunWorkflows } from './run-workflows';
-import { canStopRun, runDetail, runStatus } from './runs';
 import { useStopRun } from './split-api';
 import { useOpenRun } from './useOpenRun';
 import './assets/runs-panel.css';
@@ -94,7 +94,7 @@ const RunMore: FC<RunMoreProps> = ({ run, sections }) => {
   );
 };
 
-type RunItemProps = { run: Run; home?: string; actions: RunActions; workflows?: RunWorkflows };
+type RunItemProps = { run: Run; home?: string; actions: RunActions; workflows?: WorkflowsForRuns };
 
 const RunItem: FC<RunItemProps> = ({ run, home, actions, workflows }) => {
   const openMenu = useContextMenu();

@@ -3,8 +3,9 @@ import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { ViewId } from '@visor/shared/navigation/views';
 import { priorityItems } from '@visor/shared/needs-you/priority';
+import { runsUnder } from '@visor/shared/workflow/run-rows';
 
-import { runsUnder, runsUnderLinked, sidebarRows } from '~/web/orchestration/fold';
+import { runsUnderLinked, sidebarRows } from '~/web/orchestration/fold';
 import type { LinkedOrchestratorRow } from '~/web/orchestration/fold';
 
 const withoutRuns = <T extends { key: string }>(items: T[], folded: ReadonlySet<string>) =>

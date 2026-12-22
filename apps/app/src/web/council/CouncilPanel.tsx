@@ -3,10 +3,12 @@ import type { CouncilMember, CouncilRun } from '@visor/shared/agents/council';
 import {
   councilWorking,
   memberMeta,
+  phaseWords,
   ROLE_HEADINGS,
   roleLine,
   STATE_WORDS,
 } from '@visor/shared/agents/council-progress';
+import type { CouncilRole } from '@visor/shared/agents/council-progress';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { TicketStage } from '@visor/shared/chats/ticket';
 import { IconButton } from '@visor/ui/controls/controls';
@@ -25,8 +27,6 @@ import { AgentRuntime, AgentSheet } from '~/web/runs/agents/AgentSheet';
 import { useNow } from '~/web/shared/useNow';
 
 import { useStopCouncil } from './council-api';
-import { phaseWords } from './council-run';
-import type { Role } from './council-run';
 import { CouncilDiff } from './CouncilDiff';
 import '~/web/orchestration/assets/runs-panel.css';
 import './assets/council.css';
@@ -159,7 +159,7 @@ export const CouncilPanel: FC<CouncilPanelProps> = ({ ticketKey, stages = [], ru
   const [open, setOpen] = useState<StageAgentProgress>();
   const working = councilWorking(run);
 
-  const roles: Role[] =
+  const roles: CouncilRole[] =
     run.mode === 'changes' ? ['worker', 'reviewer', 'apply'] : ['worker', 'reviewer'];
 
   const ended = phaseWords(run);

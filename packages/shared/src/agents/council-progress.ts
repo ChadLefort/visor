@@ -1,11 +1,22 @@
 import { formatTokens } from '../models/usage-labels';
-import type { COUNCIL_CHOICES, CouncilMember, CouncilPhase, CouncilRun } from './council';
+import type {
+  COUNCIL_CHOICES,
+  CouncilMember,
+  CouncilMode,
+  CouncilPhase,
+  CouncilRun,
+} from './council';
 
 type CouncilChoice = (typeof COUNCIL_CHOICES)[number];
 
-type Role = CouncilMember['role'];
+export type CouncilRole = CouncilMember['role'];
 
-export const ROLE_HEADINGS: Record<Role, string> = {
+export const MODE_LABELS: Record<CouncilMode, string> = {
+  review: 'Review only',
+  changes: 'Makes changes',
+};
+
+export const ROLE_HEADINGS: Record<CouncilRole, string> = {
   worker: 'Workers',
   reviewer: 'Reviewers',
   apply: 'Apply',
@@ -29,20 +40,31 @@ const WORKING: ReadonlySet<CouncilPhase> = new Set(['workers', 'reviewers', 'dec
 
 export const councilWorking = (run: Pick<CouncilRun, 'phase'>) => WORKING.has(run.phase);
 
+const PHASE_WORDS: Partial<Record<CouncilPhase, string>> = {
+  done: 'done',
+  failed: 'failed',
+  stopped: 'stopped',
+};
+
+export const phaseWords = (run: Pick<CouncilRun, 'phase'>) => PHASE_WORDS[run.phase];
+
+export const changedWorkers = (run: Pick<CouncilRun, 'members'>) =>
+  run.members.filter((member) => member.role === 'worker' && Boolean(member.diff?.files));
+
 const SETTLED: ReadonlySet<CouncilMember['state']> = new Set(['done', 'failed', 'stopped']);
 
-const PHASE_OF: Record<Role, CouncilPhase> = {
+const PHASE_OF: Record<CouncilRole, CouncilPhase> = {
   worker: 'workers',
   reviewer: 'reviewers',
   apply: 'apply',
 };
 
-const WAITS_FOR: Partial<Record<Role, string>> = {
+const WAITS_FOR: Partial<Record<CouncilRole, string>> = {
   reviewer: 'wait for the workers',
   apply: 'wait for your pick',
 };
 
-export const roleLine = (run: Pick<CouncilRun, 'phase' | 'members'>, role: Role) => {
+export const roleLine = (run: Pick<CouncilRun, 'phase' | 'members'>, role: CouncilRole) => {
   const members = run.members.filter((member) => member.role === role);
   const started = members.some((member) => member.state !== 'waiting');
 

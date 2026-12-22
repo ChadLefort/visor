@@ -1,12 +1,13 @@
-import { isChat } from '@visor/shared/chats/ticket';
-import type { Ticket, TicketStatus } from '@visor/shared/chats/ticket';
+import { isChat } from '../chats/ticket';
+import type { Ticket, TicketStatus } from '../chats/ticket';
 import {
+  ADD_RUN,
   onInstance,
   RUN_STATE_LABELS,
   runsWaitingReason,
   runWaitingWords,
-} from '@visor/shared/workflow/orchestration';
-import type { Run } from '@visor/shared/workflow/orchestration';
+} from './orchestration';
+import type { Run } from './orchestration';
 
 type RunState = Run['state'];
 
@@ -108,3 +109,6 @@ export const startLabel = (count: number, more: boolean, chat = false) => {
 
   return count === 1 ? 'Start 1 conversation' : `Start ${count} conversations`;
 };
+
+export const withAddRun = (content: string) =>
+  content.startsWith(ADD_RUN) ? content : `${ADD_RUN}${content}`;

@@ -1,6 +1,7 @@
 import { remoteWaitingLabel } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Project } from '@visor/shared/projects/projects';
+import { orchestratorReason, runOfLabel } from '@visor/shared/workflow/runs';
 import { displayTime } from '@visor/ui/display-time';
 import { useRef, useState } from 'react';
 import type { FC, ReactNode } from 'react';
@@ -10,7 +11,6 @@ import { ConversationRowContent } from '~/web/conversation-list/ConversationRowC
 import { RowMarks } from '~/web/conversation-list/RowMarks';
 import { waitingOn } from '~/web/conversation-list/waiting-on';
 import { LinkedInstanceMark } from '~/web/instances/LinkedInstanceMark';
-import { orchestratorReason, runOfLabel } from '~/web/orchestration/runs';
 
 import { chatMenu } from './chat-menu';
 import { projectStyle } from './projects/project-style';

@@ -1,9 +1,7 @@
 import { ADD_RUN } from '@visor/shared/workflow/orchestration';
+import { withAddRun } from '@visor/shared/workflow/runs';
 
 import { useMessageQuote } from '~/web/conversation/QuoteContext';
-
-const withAddRun = (content: string) =>
-  content.startsWith(ADD_RUN) ? content : `${ADD_RUN}${content}`;
 
 export const useAddRun = (content: string, changeContent: (value: string) => void) => {
   const composer = useMessageQuote()?.composer;

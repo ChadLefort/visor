@@ -1,9 +1,9 @@
 import type { SplitLine } from '@visor/shared/workflow/orchestration';
+import { linesProblem } from '@visor/shared/workflow/split-lines';
 
 import { useProposalDraft } from '~/web/data/useProposalDraft';
 
 import { useSaveSplit, useStartSplit } from './split-api';
-import { linesProblem } from './split-lines';
 
 export const useSplitDraft = (key: string, proposed: SplitLine[]) =>
   useProposalDraft({

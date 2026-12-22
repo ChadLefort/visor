@@ -4,13 +4,8 @@ import {
   COUNCIL_WORKER_LIMIT,
   EditCouncilSchema,
   slotId,
-} from '@visor/shared/agents/council';
-import type {
-  CouncilLineup,
-  CouncilMember,
-  CouncilSlot,
-  EditCouncil,
-} from '@visor/shared/agents/council';
+} from './council';
+import type { CouncilLineup, CouncilMember, CouncilSlot, EditCouncil } from './council';
 
 export type Part = 'workers' | 'reviewers';
 

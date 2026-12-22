@@ -1,9 +1,5 @@
-import {
-  lineIdFor,
-  SPLIT_LINE_LIMIT,
-  SplitLinesSchema,
-} from '@visor/shared/workflow/orchestration';
-import type { SplitLine } from '@visor/shared/workflow/orchestration';
+import { lineIdFor, SPLIT_LINE_LIMIT, SplitLinesSchema } from './orchestration';
+import type { SplitLine } from './orchestration';
 
 export const canAddLine = (lines: readonly SplitLine[]) => lines.length < SPLIT_LINE_LIMIT;
 

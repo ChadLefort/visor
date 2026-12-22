@@ -1,6 +1,7 @@
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { Project } from '@visor/shared/projects/projects';
 import { projectSection } from '@visor/shared/sections/sections';
+import { foldedRuns } from '@visor/shared/workflow/run-rows';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronRight, Plus } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
@@ -8,7 +9,6 @@ import { Button, Disclosure, DisclosurePanel } from 'react-aria-components';
 import { useStore } from 'zustand';
 
 import { ConversationList } from '~/web/conversation-list/ConversationList';
-import { foldedRuns } from '~/web/orchestration/fold';
 import { layout, setProjectOpen } from '~/web/preferences/layout';
 import { SectionItem } from '~/web/sections/SectionItem';
 import { sectionItems } from '~/web/sections/sections';

@@ -6,7 +6,20 @@ import type {
   CouncilSlot,
   EditCouncil,
 } from '@visor/shared/agents/council';
-import { ROLE_HEADINGS } from '@visor/shared/agents/council-progress';
+import {
+  addApply,
+  addSlot,
+  canAddSlot,
+  changeApply,
+  changeSlot,
+  copiesLimit,
+  MEMBER_ROLES,
+  removeApply,
+  removeSlot,
+  startLabel,
+} from '@visor/shared/agents/council-lineup';
+import type { Part, SlotChange } from '@visor/shared/agents/council-lineup';
+import { MODE_LABELS, ROLE_HEADINGS } from '@visor/shared/agents/council-progress';
 import { IconButton } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { UnitNumberField } from '@visor/ui/forms/UnitNumberField';
@@ -30,20 +43,6 @@ import { agentDefinitionsOptions } from '~/web/conversation/mentions/agent-defin
 import { ChoiceChip, ModelChoiceChips } from '~/web/orchestration/LineChoices';
 
 import { useDismissCouncil } from './council-api';
-import { MODE_LABELS } from './council-run';
-import {
-  addApply,
-  addSlot,
-  canAddSlot,
-  changeApply,
-  changeSlot,
-  copiesLimit,
-  MEMBER_ROLES,
-  removeApply,
-  removeSlot,
-  startLabel,
-} from './lineup';
-import type { Part, SlotChange } from './lineup';
 import { useCouncilDraft } from './useCouncilDraft';
 import '~/web/orchestration/assets/split-card.css';
 import '@visor/ui/controls/assets/checkbox.css';

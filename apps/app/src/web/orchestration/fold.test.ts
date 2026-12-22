@@ -8,7 +8,7 @@ import { withSections } from '@visor/shared/home/dashboard.fixture';
 import { visibleConversations } from '~/web/chats/search/global-chat-search';
 import { sidebarItems } from '~/web/tickets/filters';
 
-import { linkedRows, projectSplits, runsUnfolded, withOrchestrators } from './fold';
+import { linkedRows, projectSplits, withOrchestrators } from './fold';
 
 const chat = (key: string, change: Partial<Ticket> = {}): Ticket => ({
   key,
@@ -148,16 +148,6 @@ test('a search that finds a run lists its orchestrator in its place, once', () =
   const found = [all[2], other, all[3]];
 
   expect(withOrchestrators(found, all).map(({ key }) => key)).toEqual(['loader', 'lights']);
-});
-
-test('runs show while one waits or is open, until the owner says otherwise', () => {
-  const runs = [{ key: 'tests' }, { key: 'fixtures' }];
-
-  expect(runsUnfolded({ waiting: false, runs, open: '' })).toBe(false);
-  expect(runsUnfolded({ waiting: true, runs, open: '' })).toBe(true);
-  expect(runsUnfolded({ waiting: false, runs, open: 'fixtures' })).toBe(true);
-  expect(runsUnfolded({ chosen: false, waiting: true, runs, open: 'tests' })).toBe(false);
-  expect(runsUnfolded({ chosen: true, waiting: false, runs, open: '' })).toBe(true);
 });
 
 test('a split from another instance goes in the project its run here works in, and folds the run', () => {

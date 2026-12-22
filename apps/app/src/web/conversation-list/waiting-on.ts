@@ -1,7 +1,6 @@
 import { remoteWaitingLabel } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
-
-import { orchestratorReason } from '~/web/orchestration/runs';
+import { orchestratorReason } from '@visor/shared/workflow/runs';
 
 export const waitingOn = (
   item: Pick<Ticket, 'remoteWaiting' | 'runsWaiting' | 'lane' | 'question'>,

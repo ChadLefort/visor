@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 
-import { fixMessage, parseReport, reportFindings, severityTone } from './findings';
+import { fixMessage, parseReport, reportFindings, severityTone } from './council-findings';
 
 // A reviewer's answer in the form the co-review council asks for.
 const REVIEW = `## Code Review: uncommitted changes -> main

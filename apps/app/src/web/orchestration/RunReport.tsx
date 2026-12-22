@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import type { Message } from '@visor/shared/chats/transcript';
 import type { Run } from '@visor/shared/workflow/orchestration';
+import { runStatus, runTitle } from '@visor/shared/workflow/runs';
 import { StatusIcon } from '@visor/ui/feedback/ui';
 import { useState } from 'react';
 import type { FC } from 'react';
@@ -11,7 +12,6 @@ import { InstanceUnanswered } from '~/web/instances/InstanceUnanswered';
 import { Markdown } from '~/web/shared/markdown/Markdown';
 
 import { CarryOnDialog } from './CarryOnDialog';
-import { runStatus, runTitle } from './runs';
 import { useOpenRun } from './useOpenRun';
 import './assets/run-report.css';
 

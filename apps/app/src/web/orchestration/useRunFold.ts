@@ -1,14 +1,13 @@
 import { isArchived } from '@visor/shared/chats/archive';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { conversationsOf } from '@visor/shared/home/dashboard';
+import { runsOf, runsUnfolded } from '@visor/shared/workflow/run-rows';
 import { use } from 'react';
 import { useStore } from 'zustand';
 
 import { OpenRowContext } from '~/web/conversation-list/row';
 import { useDashboardPart } from '~/web/data/dashboard';
 import { layout, setRunsOpen } from '~/web/preferences/layout';
-
-import { runsOf, runsUnfolded } from './fold';
 
 const NO_RUNS: Ticket[] = [];
 const NO_REMOTE: NonNullable<Ticket['runs']> = [];

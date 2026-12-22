@@ -1,4 +1,5 @@
 import type { Ticket } from '@visor/shared/chats/ticket';
+import { runRowStatus, runStatus, runTitle } from '@visor/shared/workflow/runs';
 import { reflow } from '@visor/ui/controls/disclosure-motion';
 import { StatusIcon } from '@visor/ui/feedback/ui';
 import { ProviderIcon } from '@visor/ui/marks/BrandIcons';
@@ -14,7 +15,6 @@ import { InstanceUnanswered } from '~/web/instances/InstanceUnanswered';
 import { LinkedInstanceMark } from '~/web/instances/LinkedInstanceMark';
 
 import { useRunPlace } from './instances';
-import { runRowStatus, runStatus, runTitle } from './runs';
 import { useOpenRun } from './useOpenRun';
 import type { useRunFold } from './useRunFold';
 import './assets/run-fold.css';

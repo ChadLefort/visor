@@ -1,4 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
+import {
+  fixMessage,
+  parseReport,
+  reportFindings,
+  severityTone,
+} from '@visor/shared/agents/council-findings';
+import type { Finding } from '@visor/shared/agents/council-findings';
 import type { Message } from '@visor/shared/chats/transcript';
 import { Check, Users } from 'lucide-react';
 import { useState } from 'react';
@@ -10,8 +17,6 @@ import { snapshotOptions } from '~/web/data/snapshots';
 import { Markdown } from '~/web/shared/markdown/Markdown';
 
 import { CouncilCompare } from './CouncilCompare';
-import { fixMessage, parseReport, reportFindings, severityTone } from './findings';
-import type { Finding } from './findings';
 import { ReviewTabs } from './ReviewTabs';
 import '@visor/ui/controls/assets/checkbox.css';
 import './assets/council.css';

@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { stageNameOf } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
+import { orchestratorReason, runOfLabel } from '@visor/shared/workflow/runs';
 import { GitBranch } from 'lucide-react';
 import type { ReactNode } from 'react';
 
@@ -9,7 +10,6 @@ import { ConversationRow } from '~/web/conversation-actions/ConversationRow';
 import { ConversationRowContent } from '~/web/conversation-list/ConversationRowContent';
 import { rowKey } from '~/web/conversation-list/row-key';
 import { RowMarks } from '~/web/conversation-list/RowMarks';
-import { orchestratorReason, runOfLabel } from '~/web/orchestration/runs';
 
 import { ticketMenuSections } from './ticket-menu';
 

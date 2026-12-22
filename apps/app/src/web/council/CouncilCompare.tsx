@@ -1,6 +1,11 @@
 import { COUNCIL_CHOICES, memberLabel, memberTitle } from '@visor/shared/agents/council';
 import type { ApplyCouncil, CouncilMember, CouncilRun } from '@visor/shared/agents/council';
-import { CHOICE_LABELS, landedWords, STATE_WORDS } from '@visor/shared/agents/council-progress';
+import {
+  changedWorkers,
+  CHOICE_LABELS,
+  landedWords,
+  STATE_WORDS,
+} from '@visor/shared/agents/council-progress';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { toast } from '@visor/ui/toasts/toast';
 import { GitCompare } from 'lucide-react';
@@ -12,7 +17,6 @@ import { ChoiceChip } from '~/web/orchestration/LineChoices';
 import { Markdown } from '~/web/shared/markdown/Markdown';
 
 import { useApplyCouncil } from './council-api';
-import { changedWorkers } from './council-run';
 import { CouncilDiff } from './CouncilDiff';
 import { ReviewTabs } from './ReviewTabs';
 import './assets/council.css';

@@ -1,8 +1,7 @@
 import { stageProgress } from '@visor/shared/chats/stage-progress';
 import type { Ticket } from '@visor/shared/chats/ticket';
+import { runsNeedYou } from '@visor/shared/workflow/runs';
 import { TICKET_STATUS } from '@visor/ui/feedback/status-presentation';
-
-import { runsNeedYou } from '~/web/orchestration/runs';
 
 type LifecycleStep = ReturnType<typeof stageProgress>[number] & {
   statusLabel?: string;

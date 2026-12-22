@@ -3,7 +3,13 @@ import { expect, test } from 'bun:test';
 import * as z from 'zod/mini';
 
 import { CouncilSchema, memberLabel, memberTitle } from './council';
-import { councilWorking, landedWords, memberMeta, roleLine } from './council-progress';
+import {
+  changedWorkers,
+  councilWorking,
+  landedWords,
+  memberMeta,
+  roleLine,
+} from './council-progress';
 import fixtures from './council-progress.fixtures.json';
 
 const parsedRun = (run: unknown) => {
@@ -52,6 +58,18 @@ test.each(fixtures.titles)('names members by role and number', ({ member, title,
 
   expect(memberTitle(parsed)).toBe(title);
   expect(memberLabel(parsed)).toBe(label);
+});
+
+test('offers only workers that changed something', () => {
+  const waiting = { slot: 'w1', state: 'waiting' };
+
+  const members = [
+    { ...waiting, role: 'worker', number: 1, diff: { added: 1, removed: 0, files: 1 } },
+    { ...waiting, role: 'worker', number: 2, diff: { added: 0, removed: 0, files: 0 } },
+    { ...waiting, role: 'reviewer', number: 1, diff: { added: 3, removed: 0, files: 1 } },
+  ].map(parsedMember);
+
+  expect(changedWorkers({ members }).map(({ number }) => number)).toEqual([1]);
 });
 
 test('only a council on its way is working', () => {

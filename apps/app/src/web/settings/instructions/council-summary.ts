@@ -1,8 +1,7 @@
 import type { CouncilSlot } from '@visor/shared/agents/council';
 import type { CouncilFile, CouncilLook } from '@visor/shared/agents/council-files';
+import { MODE_LABELS } from '@visor/shared/agents/council-progress';
 import { modelReference } from '@visor/shared/models/model-options';
-
-import { MODE_LABELS } from '~/web/council/council-run';
 
 const count = (slots: readonly CouncilSlot[], noun: string) => {
   const total = slots.reduce((sum, slot) => sum + slot.count, 0);

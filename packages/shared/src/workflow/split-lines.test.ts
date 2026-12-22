@@ -1,8 +1,7 @@
 import { expect, test } from 'bun:test';
 
-import { SPLIT_LINE_LIMIT } from '@visor/shared/workflow/orchestration';
-import type { SplitLine } from '@visor/shared/workflow/orchestration';
-
+import { SPLIT_LINE_LIMIT } from './orchestration';
+import type { SplitLine } from './orchestration';
 import { addLine, changeLine, linesProblem, removeLine } from './split-lines';
 
 const line = (id: string): SplitLine => ({ id, title: id, brief: `Do ${id}.` });

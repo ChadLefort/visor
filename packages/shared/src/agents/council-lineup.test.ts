@@ -1,7 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import type { CouncilLineup } from '@visor/shared/agents/council';
-
+import type { CouncilLineup } from './council';
 import {
   addApply,
   addSlot,
@@ -13,7 +12,7 @@ import {
   removeApply,
   removeSlot,
   startLabel,
-} from './lineup';
+} from './council-lineup';
 
 const lineup: CouncilLineup = {
   mode: 'review',
