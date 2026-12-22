@@ -18,6 +18,21 @@ import { conversationActions, deleteLocalTask } from '../backend/actions';
 import { useDashboardPart } from '../backend/live';
 import { answerQuery } from '../backend/useRead';
 import { useChat, useChatStore } from '../screen/store';
+import type { ChatStore } from '../screen/store';
+
+const followOverlay = (store: ChatStore) => {
+  let isOpen = store.getState().overlay === 'bulk-remove';
+
+  const unfollow = store.subscribe(({ overlay }) => {
+    if (overlay !== 'bulk-remove') isOpen = false;
+  });
+
+  return () => {
+    unfollow();
+
+    return isOpen;
+  };
+};
 
 const useRunsChoices = (items: readonly Picked[]) => {
   const { chats } = useApp();
@@ -48,18 +63,11 @@ const useRunsChoices = (items: readonly Picked[]) => {
   };
 };
 
-export const useBulkRemoval = (picked: readonly Picked[]) => {
+const useRemoveOne = (choices: ReadonlyMap<string, RunsChoice>) => {
   const { chats } = useApp();
   const { toast } = useToast();
-  const store = useChatStore();
-  const [opened] = useState(picked);
-  const [removing, setRemoving] = useState(false);
-  const [failed, setFailed] = useState<string>();
-  const left = useChat((state) => state.picked);
-  const items = opened.filter(({ ticket }) => left.includes(ticket.key));
-  const { choices, ready, error } = useRunsChoices(items);
 
-  const removeOne = async ({ ticket, task }: Picked) => {
+  return async ({ ticket, task }: Picked) => {
     if (task) {
       await deleteLocalTask(chats, task.id, task.revision);
 
@@ -70,8 +78,24 @@ export const useBulkRemoval = (picked: readonly Picked[]) => {
 
     if (stayed.length) toast(stayed.join(' '), 'info');
   };
+};
+
+export const useBulkRemoval = (picked: readonly Picked[]) => {
+  const { toast } = useToast();
+  const store = useChatStore();
+  const [opened] = useState(picked);
+  const [removing, setRemoving] = useState(false);
+  const [failed, setFailed] = useState<string>();
+  const left = useChat((state) => state.picked);
+  const items = opened.filter(({ ticket }) => left.includes(ticket.key));
+  const { choices, ready, error } = useRunsChoices(items);
+  const removeOne = useRemoveOne(choices);
 
   const removeAll = async () => {
+    setRemoving(true);
+
+    const isStillOpen = followOverlay(store);
+
     const { done, failure } = await settleEach(
       items,
       removeOne,
@@ -79,17 +103,17 @@ export const useBulkRemoval = (picked: readonly Picked[]) => {
       "couldn't be removed",
     );
 
-    const gone = new Set(done.map(({ ticket }) => ticket.key));
-    const { key, picked: before, newChat, setPicked, open } = store.getState();
+    const { chatsGone, open } = store.getState();
+    const isHere = isStillOpen();
 
-    if (key && gone.has(key)) newChat();
-
-    setPicked(before.filter((each) => !gone.has(each)));
+    chatsGone(done.map(({ ticket }) => ticket.key));
     setRemoving(false);
     setFailed(failure?.message);
-    open(failure && 'bulk-remove');
 
     if (!failure) toast(`Removed ${chatCount(done.length)}.`);
+    else if (!isHere) toast(failure.message, 'error');
+
+    if (isHere && !failure) open();
   };
 
   const { verb, title, notes } = bulkRemoval(
@@ -110,12 +134,6 @@ export const useBulkRemoval = (picked: readonly Picked[]) => {
       .filter(Boolean)
       .join('\n'),
     removing,
-    remove:
-      ready && !removing
-        ? () => {
-            setRemoving(true);
-            void removeAll();
-          }
-        : undefined,
+    remove: ready && !removing ? () => void removeAll() : undefined,
   };
 };

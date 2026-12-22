@@ -100,10 +100,34 @@ const useBulkTasks = (items: readonly Picked[], { pin, archive }: Offers) => {
   };
 };
 
+const copyActions = (
+  { copyKeys, copyLinks }: ReturnType<typeof bulkOffers>,
+  tasks: ReturnType<typeof useBulkTasks>,
+) => [
+  copyKeys &&
+    ({
+      ...copyKeys,
+      id: 'copy-keys',
+      key: 'y',
+      icon: icons.jira,
+      color: 'blue',
+      run: tasks.copyKeys,
+    } as const),
+  copyLinks &&
+    ({
+      ...copyLinks,
+      id: 'copy-links',
+      key: 'l',
+      icon: icons.jira,
+      color: 'blue',
+      run: tasks.copyLinks,
+    } as const),
+];
+
 export const useBulkActions = (items: readonly Picked[]): BulkAction[] => {
   const store = useChatStore();
   const offers = bulkOffers(items);
-  const { pin, snooze, finish, archive, copyKeys, copyLinks, remove } = offers;
+  const { pin, snooze, finish, archive, remove } = offers;
   const tasks = useBulkTasks(items, offers);
 
   return [
@@ -133,24 +157,7 @@ export const useBulkActions = (items: readonly Picked[]): BulkAction[] => {
       color: 'muted',
       run: tasks.archive,
     } as const,
-    copyKeys &&
-      ({
-        ...copyKeys,
-        id: 'copy-keys',
-        key: 'y',
-        icon: icons.jira,
-        color: 'blue',
-        run: tasks.copyKeys,
-      } as const),
-    copyLinks &&
-      ({
-        ...copyLinks,
-        id: 'copy-links',
-        key: 'l',
-        icon: icons.jira,
-        color: 'blue',
-        run: tasks.copyLinks,
-      } as const),
+    ...copyActions(offers, tasks),
     {
       ...remove,
       id: 'remove',

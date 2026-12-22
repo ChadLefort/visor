@@ -32,23 +32,29 @@ export const DETAIL_TABS = ['details', 'changes', 'history'] as const;
 
 export type DetailTab = (typeof DETAIL_TABS)[number];
 
-export type ChatPage = 'snooze' | 'move-chat' | 'remove-chat' | 'chat-links' | 'copy';
+const CHAT_PAGES = ['snooze', 'move-chat', 'remove-chat', 'chat-links', 'copy'] as const;
+
+export type ChatPage = (typeof CHAT_PAGES)[number];
+
+const WINDOW_OVERLAYS = [
+  'bulk-snooze',
+  'bulk-remove',
+  'need-actions',
+  'palette',
+  'needs-you',
+  'archived',
+  'theme',
+  'work',
+] as const;
 
 export type Overlay =
   | ChatPage
+  | (typeof WINDOW_OVERLAYS)[number]
   | 'chat-actions'
-  | 'bulk-snooze'
-  | 'bulk-remove'
-  | 'need-actions'
-  | 'palette'
-  | 'needs-you'
-  | 'archived'
   | 'model'
   | 'thinking'
-  | 'theme'
   | 'where'
   | 'link'
-  | 'work'
   | 'usage'
   | 'read'
   | 'links'
@@ -118,6 +124,7 @@ type ChatValues = {
 type ChatMoves = {
   openChat: (key: string, row?: string) => void;
   newChat: () => void;
+  chatsGone: (keys: readonly string[]) => void;
   openAgent: (id: string) => void;
   closeAgent: () => void;
   openDock: () => void;
@@ -212,6 +219,32 @@ const chatOpened = ({ key: before, drawn }: ChatValues, key?: string) => ({
   drawn: key === before ? drawn : {},
 });
 
+const outlivesChat = ({ overlay, target }: ChatValues, gone: readonly string[]) => {
+  if (WINDOW_OVERLAYS.some((each) => each === overlay)) return true;
+
+  const isMenu = overlay === 'chat-actions' || CHAT_PAGES.some((each) => each === overlay);
+
+  return isMenu && target !== undefined && !gone.includes(target);
+};
+
+const withoutChats = (state: ChatState, gone: readonly string[]): Partial<ChatState> => {
+  const { key, overlay, target, editing, leader, pane, selected } = state;
+  const picked = state.picked.filter((each) => !gone.includes(each));
+
+  if (key === undefined || !gone.includes(key)) return { picked };
+
+  const isTodo = editing?.what === 'todo' || editing?.what === 'due';
+
+  return {
+    ...chatOpened(state),
+    picked,
+    leader,
+    ...(isTodo ? { editing } : {}),
+    ...(outlivesChat(state, gone) ? { overlay, target } : {}),
+    ...(pane === 'sidebar' ? { pane, selected: { sidebar: selected.sidebar } } : {}),
+  };
+};
+
 type Change = Partial<ChatState> | ((state: ChatState) => Partial<ChatState>);
 
 const landed = (set: SetChat) => (change: Change) =>
@@ -285,6 +318,7 @@ export const createChatStore = ({ key, ...choices }: ChatStart) =>
           ...(row ? { pane: 'dock', selected: { dock: row } } : {}),
         })),
       newChat: () => set(chatOpened),
+      chatsGone: (keys) => set((state) => withoutChats(state, keys)),
       openAgent: (agent) =>
         set((state) => ({ ...fromTheEnd(state), agent, diff: undefined, overlay: undefined })),
       closeAgent: () => set((state) => ({ ...fromTheEnd(state), agent: undefined })),

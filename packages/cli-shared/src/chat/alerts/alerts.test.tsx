@@ -116,3 +116,15 @@ test('tells Visor which chat is in view only once the terminal reports focus', a
   await look('blur');
   await viewed();
 });
+
+test('says again what is in view when its stream comes back, since Visor forgot it', async () => {
+  const { look, reconnectNotices, posted, postedAll } = await open();
+
+  await look('focus');
+  await posted('/api/push/presence');
+  await reconnectNotices();
+
+  const [first, again] = await postedAll('/api/push/presence', 2);
+
+  expect(again).toEqual(first);
+});

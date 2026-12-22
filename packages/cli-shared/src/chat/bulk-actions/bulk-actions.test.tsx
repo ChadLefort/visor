@@ -194,3 +194,51 @@ test('offers Mark done and the Jira copies only when all of them are tickets', a
   await press('a');
   expect(await posted('/api/conversations/archive')).toMatchObject({ archived: true });
 });
+
+const removeAndLeave = async (last: () => Promise<Response>) => {
+  const driver = await open(undefined, {
+    '/api/tickets/chat-1/remove': { ok: true, stayed: [] },
+    'POST /api/tickets/chat-4/remove': last,
+  });
+
+  const { press, enter, sees, gone, posted, type } = driver;
+
+  await press('G');
+  await press('t');
+  await press('k');
+  await press('k');
+  await press('k');
+  await press('t');
+  await press('r');
+  await press('x');
+  await sees('Remove 2 chats?');
+  await press('j');
+  await enter();
+  await posted('/api/tickets/chat-4/remove');
+  await press('c', { ctrl: true });
+  await gone('Remove 2 chats?');
+  await press('p', { ctrl: true });
+  await sees('Switch chats, find work or run a command');
+  await type('speed');
+  await gone('Commands');
+
+  return driver;
+};
+
+test('a removal that ends while you are in another pop-up leaves you there', async () => {
+  const { promise, resolve } = Promise.withResolvers<Response>();
+  const { sees, frame } = await removeAndLeave(() => promise);
+
+  resolve(Response.json({ ok: true, stayed: [] }));
+  await sees('Removed 2 chats.');
+  expect(await frame()).toContain('Switch chats, find work or run a command');
+});
+
+test('a removal that fails while you are in another pop-up says so without taking it over', async () => {
+  const { promise, resolve } = Promise.withResolvers<Response>();
+  const { sees, frame } = await removeAndLeave(() => promise);
+
+  resolve(Response.json({ error: 'It is busy.' }, { status: 409 }));
+  await sees("1 couldn't be removed");
+  expect(await frame()).toContain('Switch chats, find work or run a command');
+});

@@ -1,9 +1,9 @@
 import { useHex } from '@visor/cli-shared/theme/colors';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 
 import { Notices } from '../alerts/Notices';
 import { useAlerts, useOpenNotice } from '../alerts/useAlerts';
-import { useInFront } from '../alerts/useInFront';
 import { useLiveNeeds } from '../backend/live';
 import type { Connection } from '../backend/live';
 import { ActionMenus } from '../bulk-actions/ActionMenus';
@@ -18,6 +18,7 @@ import { NeedsPicker, Palette } from '../palette/Palette';
 import { ThemeList } from '../palette/ThemeList';
 import type { ChatLayout } from '../screen/layout';
 import { useChat, useChatStore } from '../screen/store';
+import { useInFront } from '../screen/useInFront';
 import { useSeen } from '../screen/useSeen';
 import { chatGroups, groupChats } from '../sidebar/chat-groups';
 import type { ChatGroup } from '../sidebar/chat-groups';
@@ -79,6 +80,15 @@ const Overlays = ({ groups, commands }: OverlaysProps) => {
   );
 };
 
+const useAttention = (chat: Ticket | undefined) => {
+  const front = useInFront();
+  const act = useSeen(chat, front);
+
+  useAlerts(front);
+
+  return { front, act };
+};
+
 export const ChatScreen = ({ dashboard, connection, place, leave }: ChatScreenProps) => {
   const hex = useHex();
   const layout = useChatLayout();
@@ -88,17 +98,22 @@ export const ChatScreen = ({ dashboard, connection, place, leave }: ChatScreenPr
   const groups = chatGroups(dashboard, place, useLiveNeeds());
   const waiting = groups.find(({ id }) => id === 'needs-you');
   const here = groupChats(groups).find((item) => item.key === key);
-  const front = useInFront();
 
-  useSeen(here, front.inFront);
-  useAlerts(front);
+  const { front, act } = useAttention(here);
 
   const leader = useLeaderItems(layout, leave);
 
   useChatKeys({ layout, leader, leave });
 
   return (
-    <box flexDirection="column" width="100%" height="100%" backgroundColor={hex.panel}>
+    <box
+      flexDirection="column"
+      width="100%"
+      height="100%"
+      backgroundColor={hex.panel}
+      onMouseDown={act}
+      onMouseScroll={act}
+    >
       <ChatTitle
         waiting={waiting?.rows.length ?? 0}
         project={place.name}

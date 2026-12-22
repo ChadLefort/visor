@@ -72,9 +72,8 @@ export const useRemoval = (ticket: Ticket) => {
 
     run(async () => {
       const stayed = await action();
-      const { key, newChat } = store.getState();
 
-      if (key === ticket.key) newChat();
+      store.getState().chatsGone([ticket.key]);
 
       if (stayed.length) toast(stayed.join(' '), 'info');
       else toast('Removed.');

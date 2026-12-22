@@ -106,6 +106,18 @@ const listMoves = (
   { key: 'n', run: state.newChat },
 ];
 
+const useOnceDrawn = (active: boolean, run: () => void) => {
+  const onDrawn = useEffectEvent(run);
+
+  useEffect(() => {
+    if (!active) return;
+
+    const drawn = setImmediate(() => onDrawn());
+
+    return () => clearImmediate(drawn);
+  }, [active]);
+};
+
 export const useChatList = ({ pane, groups, current }: ChatListOptions) => {
   const store = useChatStore();
   const box = useRef<ScrollBoxRenderable>(null);
@@ -160,17 +172,9 @@ export const useChatList = ({ pane, groups, current }: ChatListOptions) => {
     return true;
   });
 
-  const showSelected = useEffectEvent(() => {
+  useOnceDrawn(focused && inSidebar, () => {
     if (selected) box.current?.scrollChildIntoView(rowId(pane, selected));
   });
-
-  useEffect(() => {
-    if (!focused || !inSidebar) return;
-
-    const drawn = setImmediate(showSelected);
-
-    return () => clearImmediate(drawn);
-  }, [focused, inSidebar]);
 
   return { box, listed, selected: focused ? selected : undefined, inSidebar, ...actions };
 };

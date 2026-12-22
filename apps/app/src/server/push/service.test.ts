@@ -247,6 +247,34 @@ it('tells one terminal, the one in front or else the newest, and none once the a
   expect(told).toHaveLength(2);
 });
 
+it('tells other devices about a reply once the terminal that had the chat in view is gone', async () => {
+  const { push, posted, finish } = setup();
+
+  const listen = (terminal: string) =>
+    push.listen({ desktop: false, terminal, show: () => true, withdraw: () => {} });
+
+  await push.start();
+  await push.subscribe({
+    subscription: await browserSubscription('https://web.push.apple.com/device-1'),
+    origin: 'https://pi.example.com',
+  });
+
+  const dropped = listen('terminal-1');
+
+  push.presence({ page: 'terminal-1', conversation: 'chat-1' });
+
+  const close = listen('terminal-1');
+
+  dropped();
+  expect(push.viewing('chat-1')).toBe(true);
+
+  close();
+  finish();
+  await push.fire();
+
+  expect(posted.map(({ url }) => url)).toEqual(['https://web.push.apple.com/device-1']);
+});
+
 it("refuses subscriptions that don't point at a browser push service", async () => {
   for (const endpoint of ['http://web.push.apple.com/x', 'https://evil.example.com/push']) {
     const subscription = await browserSubscription(endpoint);

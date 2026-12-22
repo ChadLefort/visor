@@ -133,6 +133,13 @@ export const openChat = async (
     showDashboard: (next: Dashboard) => backend.show('/api/events', next),
     showNeeds: (needs: Needs) => backend.show(API_PATHS.needsEvents, needs),
     tell: (event: string, data: unknown) => backend.send(PUSH_NOTICES_PATH, event, data),
+    reconnectNotices: () =>
+      act(async () => {
+        const back = backend.reopened(PUSH_NOTICES_PATH);
+
+        backend.drop(PUSH_NOTICES_PATH);
+        await back;
+      }),
     look: (way: 'focus' | 'blur') => act(async () => setup.renderer.emit(way)),
     resize: (width: number) => act(async () => setup.resize(width, 40)),
     rung,

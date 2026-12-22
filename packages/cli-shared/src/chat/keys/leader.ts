@@ -133,7 +133,7 @@ const agentItems = (store: ChatStore): Command[] => {
 };
 
 const alertItems = ({ store, alerts, openNotice }: LeaderOptions): Command[] => {
-  const { toggleAlerts, open } = store.getState();
+  const { setAlerts, open } = store.getState();
 
   return [
     ...(openNotice
@@ -159,7 +159,7 @@ const alertItems = ({ store, alerts, openNotice }: LeaderOptions): Command[] => 
       label: alerts ? 'Turn off alerts' : 'Turn on alerts',
       icon: icons.bolt,
       color: 'info',
-      run: toggleAlerts,
+      run: () => setAlerts(!alerts),
     },
   ];
 };

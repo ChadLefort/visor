@@ -260,14 +260,22 @@ const relay = async (state: PushState, url: string, sent: RelayedNotice) => {
   return true;
 };
 
+const reportPresence = (state: PushState, report: PushPresence) => {
+  const before = [...state.presence.viewing()].join(' ');
+
+  state.presence.report(report);
+
+  if ([...state.presence.viewing()].join(' ') !== before) state.read = undefined;
+};
+
+const forgetTerminal = (state: PushState, page: string) => {
+  const reconnected = [...state.listeners].some(({ terminal }) => terminal === page);
+
+  if (!reconnected) reportPresence(state, { page });
+};
+
 const pagesAndMacs = (state: PushState) => ({
-  presence: (report: PushPresence) => {
-    const before = [...state.presence.viewing()].join(' ');
-
-    state.presence.report(report);
-
-    if ([...state.presence.viewing()].join(' ') !== before) state.read = undefined;
-  },
+  presence: (report: PushPresence) => reportPresence(state, report),
   dismissed: (input: PushDismissed) => dismissed(state, input),
   clearedLinked: (caller: string, { notices }: PushCleared) =>
     clear(state, notices, { instance: caller }),
@@ -277,6 +285,8 @@ const pagesAndMacs = (state: PushState) => ({
 
     return () => {
       state.listeners.delete(listener);
+
+      if (listener.terminal) forgetTerminal(state, listener.terminal);
     };
   },
   viewing: (target: string) => state.presence.viewing().has(target),

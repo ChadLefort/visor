@@ -14,7 +14,7 @@ import * as z from 'zod/mini';
 
 import { useBrowse } from '../backend/useBrowse';
 import { useChat, useChatStore } from '../screen/store';
-import type { InFront } from './useInFront';
+import type { InFront } from '../screen/useInFront';
 
 const NOTICE_ITEM = new RegExp(NOTIFICATION_ITEM_PATTERN);
 
@@ -24,12 +24,14 @@ const chatOfPath = (path: string) => {
   return key && decodeURIComponent(key);
 };
 
-const usePresence = (page: string, { inFront, reported }: InFront) => {
+type PresenceOptions = InFront & { page: string; connections: number };
+
+const usePresence = ({ page, connections, inFront, reported }: PresenceOptions) => {
   const { chats } = useApp();
   const conversation = useChat((state) => (inFront ? state.key : undefined));
 
   useEffect(() => {
-    if (!reported) return;
+    if (!reported || connections === 0) return;
 
     const say = () => {
       chats
@@ -46,7 +48,7 @@ const usePresence = (page: string, { inFront, reported }: InFront) => {
     const timer = setInterval(say, PRESENCE_EVERY_MS);
 
     return () => clearInterval(timer);
-  }, [chats, page, reported, conversation]);
+  }, [chats, page, connections, reported, conversation]);
 };
 
 export const useAlerts = (front: InFront) => {
@@ -54,7 +56,9 @@ export const useAlerts = (front: InFront) => {
   const store = useChatStore();
   const [page] = useState(() => crypto.randomUUID());
 
-  usePresence(page, front);
+  const [connections, setConnections] = useState(0);
+
+  usePresence({ ...front, page, connections });
 
   const hear = useEffectEvent((notice: ShownNotice) => {
     const { key, alerts, showNotice } = store.getState();
@@ -69,7 +73,7 @@ export const useAlerts = (front: InFront) => {
   useEffect(
     () =>
       chats.follow(terminalNoticesPath(page), {
-        onOpen: () => {},
+        onOpen: () => setConnections((count) => count + 1),
         onEvent: (event, value) => {
           if (event === NOTICE_EVENTS.notice) {
             const { data } = z.safeParse(ShownNoticeSchema, value);
