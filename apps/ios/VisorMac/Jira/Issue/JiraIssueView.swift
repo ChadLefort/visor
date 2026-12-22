@@ -10,7 +10,7 @@ struct JiraIssueView: View {
   @State private var describing: String?
   @State private var draft = ""
   @State private var starting = false
-  @State private var runtime = WorkspaceRuntime.host
+  @State private var runtime = StartRuntime.project
   @FocusState private var typing: Bool
 
   init(key: String) {

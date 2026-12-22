@@ -2,9 +2,9 @@ import SwiftUI
 import VisorKit
 
 struct RuntimePicker: View {
-  @Binding var runtime: WorkspaceRuntime
+  @Binding var runtime: StartRuntime
   @State private var open = false
-  @State private var keyed: WorkspaceRuntime?
+  @State private var keyed: StartRuntime?
 
   var body: some View {
     Button(runtime.title, systemImage: runtime.symbol) { open.toggle() }
@@ -14,7 +14,7 @@ struct RuntimePicker: View {
         PopoverPanel(width: PopoverWidth.rich) {
           PopoverHeading("Run on")
 
-          ForEach(WorkspaceRuntime.allCases, id: \.self) { choice in
+          ForEach(StartRuntime.allCases, id: \.self) { choice in
             PopoverRow(
               choice.title, detail: choice.detail, selected: choice == runtime,
               highlighted: keyed == choice
@@ -25,11 +25,11 @@ struct RuntimePicker: View {
             }
           }
         }
-        .popoverKeys(WorkspaceRuntime.allCases, highlighted: $keyed, choose: pick)
+        .popoverKeys(StartRuntime.allCases, highlighted: $keyed, choose: pick)
       }
   }
 
-  private func pick(_ choice: WorkspaceRuntime) {
+  private func pick(_ choice: StartRuntime) {
     runtime = choice
     open = false
   }

@@ -4,7 +4,7 @@ import VisorKit
 struct AssignedStart: View {
   @Environment(AppModel.self) private var app
   let candidate: Dashboard.JiraState.Candidate
-  @State private var runtime = WorkspaceRuntime.host
+  @State private var runtime = StartRuntime.project
   @State private var starting = false
 
   var body: some View {

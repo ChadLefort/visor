@@ -10,7 +10,7 @@ struct RouterTests {
     let app = try fixtureApp()
     defer { stop(app) }
 
-    await app.startWork(on: "TEST-415", runtime: .host)
+    await app.startWork(on: "TEST-415", runtime: .project)
 
     #expect(app.shownTab == .home)
     #expect(app.path == [.conversation("TEST-415")])
