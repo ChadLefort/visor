@@ -30,7 +30,7 @@ extension PaneStore {
 
     switch key {
     case .reload:
-      if onPage { session.shown?.reload() } else { Task { await app.sites.load(app.queries) } }
+      if onPage { session.shown?.reload() } else { Task { await app.sites.refresh(app.queries) } }
     case .tools:
       if onPage || toolsPane(of: session) != nil { toggleTools(of: session) }
     }
