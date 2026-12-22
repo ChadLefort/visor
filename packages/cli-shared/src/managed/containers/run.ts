@@ -145,7 +145,7 @@ const githubToken = async (run: ContainerRun) =>
 
 const REGISTRY_LOGIN = /^\/\/[^\s=]+:(?:_authToken|_auth|_password|username)=/;
 
-const GITHUB_PACKAGES = 'npm.pkg.github.com';
+export const GITHUB_PACKAGES = 'npm.pkg.github.com';
 
 const optional = (path: string) => readFile(path, 'utf8').catch(() => '');
 

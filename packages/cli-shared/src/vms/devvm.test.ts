@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { execa } from 'execa';
 
-import { createVm, listVms, serveDesktop, vmExec } from './devvm';
+import { createVm, listVms, removeVm, serveDesktop, vmExec } from './devvm';
 import type { DevvmRun } from './devvm';
 
 const { XDG_CONFIG_HOME, XDG_DATA_HOME } = process.env;
@@ -218,4 +218,46 @@ it('gives the reason devvm failed without its progress', async () => {
   }));
 
   await expect(listVms(run)).rejects.toThrow(/^devvm failed: The copy failed\. Run devvm again\.$/);
+});
+
+const deleting = (refusal?: string) => {
+  const secrets = [
+    { name: 'visor-login-a1-0', used_by: ['devvm-vm-1a2b'] },
+    { name: 'visor-login-b2-0', used_by: ['devvm-other'] },
+    { name: 'stripe', used_by: ['devvm-vm-1a2b'] },
+  ];
+
+  const said: string[] = [];
+
+  const run: DevvmRun = async (_command, args) => {
+    said.push(args.join(' '));
+
+    if (args[0] === 'rm' && refusal) return { stdout: '', output: refusal, exitCode: 1 };
+
+    const stdout =
+      args[0] === 'ls' ? listing({}) : args[1] === '--json' ? JSON.stringify({ secrets }) : '';
+
+    return { stdout, output: stdout, exitCode: 0 };
+  };
+
+  return { run, said };
+};
+
+it('deletes a VM with the logins an install left behind in it, and no other secret', async () => {
+  const { run, said } = deleting();
+
+  await removeVm(folder, run);
+
+  expect(said.filter((command) => command.startsWith('secret rm'))).toEqual([
+    'secret rm visor-login-a1-0 --force --no-input',
+  ]);
+  expect(said.some((command) => command.startsWith('rm --force --no-export'))).toBe(true);
+});
+
+it('says in Visor’s words that a VM still has commits to bring back', async () => {
+  const { run } = deleting(
+    "==> There's no way to ask here whether to fetch the clone's work, so devvm kept the VM as it is. Run devvm clone fetch first, or devvm rm in a terminal.",
+  );
+
+  await expect(removeVm(folder, run)).rejects.toThrow('Bring them back first');
 });

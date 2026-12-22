@@ -22,6 +22,7 @@ import * as z from 'zod/mini';
 
 import {
   CREDENTIALS_FILE,
+  GITHUB_PACKAGES,
   installCredentials,
   loginHosts,
   redact,
@@ -34,6 +35,7 @@ import { ManagedError } from '../provider';
 import type { Launch, ManagedProvider, VmPlan, VmPorts } from '../provider';
 import { workspaceFiles } from '../workspace-files';
 import { installPackages } from '../workspaces/install';
+import { withRegistryLogins } from './registry-logins';
 
 type Planned = Pick<ManagedProvider, 'vm'>;
 
@@ -257,12 +259,15 @@ export const prepareVm = async (
   const installed = await installPackages(workspace, async (command, args) => {
     const file = `${CREDENTIALS_FILE}-${randomUUID()}`;
 
-    const { output, exitCode } = await worktreeExec(
-      provider,
-      workspace,
-      workspace,
-      withCredentials([command, ...args], file),
-      { capture: true, input: credentials, cleanup: file },
+    const { output, exitCode } = await withRegistryLogins(
+      { folder, workspace: own, tokenHost: GITHUB_PACKAGES },
+      credentials,
+      (input) =>
+        worktreeExec(provider, workspace, workspace, withCredentials([command, ...args], file), {
+          capture: true,
+          input,
+          cleanup: file,
+        }),
     );
 
     return { output: redact(output), exitCode };

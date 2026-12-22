@@ -41,7 +41,9 @@ const runDevvm: DevvmRun = async (command, args, options = {}) => {
     cwd: options.cwd,
     // oxlint-disable-next-line visor/comments -- devvm opens a shell that reads stdin after it makes a VM
     // devvm opens a shell after it makes a VM, which reads commands from stdin, so it gets none.
-    stdin: options.tty ? 'inherit' : options.heartbeat ? 'pipe' : 'ignore',
+    ...(options.input === undefined || options.heartbeat
+      ? { stdin: options.tty ? 'inherit' : options.heartbeat ? 'pipe' : 'ignore' }
+      : { input: options.input }),
     stdout: options.stream ? 'inherit' : 'pipe',
     stderr: options.stream ? 'inherit' : 'pipe',
     all: true,
@@ -70,8 +72,8 @@ const messageIn = (output: string) =>
     .filter((line) => !line.startsWith('https://'))
     .join(' ') || output.trim().slice(-500);
 
-const devvm = async (args: string[], run: DevvmRun, cwd?: string) => {
-  const { stdout, output, exitCode } = await run('devvm', args, { cwd });
+const devvm = async (args: string[], run: DevvmRun, cwd?: string, input?: string) => {
+  const { stdout, output, exitCode } = await run('devvm', args, { cwd, input });
 
   if (exitCode !== 0) throw new VmError(`devvm failed: ${messageIn(output)}`);
 
@@ -282,8 +284,98 @@ export const rebuildVm = async (folder: string, run: DevvmRun = runDevvm) => {
   return requireVm(folder, run);
 };
 
+const SECRET_PREFIX = 'visor-login-';
+
+const SecretsSchema = z.object({
+  secrets: z.array(z.object({ name: z.string(), used_by: z.array(z.string()) })),
+});
+
+const forgetSecrets = async (
+  isOver: (secret: { name: string; vms: string[] }) => boolean,
+  run: DevvmRun,
+) => {
+  const { secrets } = SecretsSchema.parse(JSON.parse(await devvm(['secret', '--json'], run)));
+
+  for (const { name, used_by: vms } of secrets) {
+    if (name.startsWith(SECRET_PREFIX) && isOver({ name, vms })) {
+      await devvm(['secret', 'rm', name, '--force', '--no-input'], run);
+    }
+  }
+};
+
+export type VmLogin = { host: string; value: string };
+
+const PLACEHOLDER = /devvm-proxy-managed-\S+/g;
+
+// oxlint-disable-next-line visor/comments -- how devvm's secrets behave
+/**
+ * Lets a VM use logins while `work` runs, which gets a placeholder for each. devvm's proxy on this
+ * computer puts the login into requests that only read from its host, so the VM never holds it.
+ * `id` keeps one piece of work's secrets apart from another's.
+ */
+export const withVmLogins = async <T>(
+  { folder, id }: { folder: string; id: string },
+  logins: readonly VmLogin[],
+  work: (placeholders: string[]) => Promise<T>,
+  run: DevvmRun = runDevvm,
+) => {
+  if (!logins.length) return work([]);
+
+  const prefix = `${SECRET_PREFIX}${id}-`;
+  const forget = () => forgetSecrets(({ name }) => name.startsWith(prefix), run);
+  const variables = logins.map((_login, index) => `VISOR_LOGIN_${id.toUpperCase()}_${index}`);
+
+  const vm = await requireVm(folder, run);
+
+  await forget();
+
+  try {
+    for (const [index, { host, value }] of logins.entries()) {
+      const name = `${prefix}${index}`;
+      const sentTo = ['--host', host, '--env', variables[index] ?? '', '--method', 'GET,HEAD'];
+
+      await devvm(
+        ['secret', 'set', name, ...sentTo, '--stdin', '--no-input'],
+        run,
+        undefined,
+        `${value}\n`,
+      );
+      await devvm(['secret', 'use', name, '--no-input'], run, vm.folder);
+    }
+
+    const print = `printf '%s\\n' ${variables.map((name) => `"$${name}"`).join(' ')}`;
+
+    // oxlint-disable-next-line visor/comments -- devvm gives placeholders to login shells only
+    const { stdout } = await vmExec(folder, folder, ['bash', '-lc', print], { capture: true }, run);
+
+    const placeholders = stdout.match(PLACEHOLDER) ?? [];
+
+    if (placeholders.length !== logins.length) {
+      throw new VmError("devvm didn't give the VM its registry logins.");
+    }
+
+    return await work(placeholders);
+  } finally {
+    await forget();
+  }
+};
+
+const UNFETCHED = 'Run devvm clone fetch first';
+
 export const removeVm = async (folder: string, run: DevvmRun = runDevvm) => {
-  if (await vmOf(folder, run)) await inFolder(folder, ['rm', '--force', '--no-export'], run);
+  const vm = await vmOf(folder, run);
+
+  if (!vm) return { removed: true as const };
+
+  await forgetSecrets(({ vms }) => vms.includes(vm.name), run);
+
+  await inFolder(folder, ['rm', '--force', '--no-export'], run).catch((error: unknown) => {
+    if (!String(error).includes(UNFETCHED)) throw error;
+
+    throw new VmError(
+      'This VM has commits that aren’t on this computer yet. Bring them back first.',
+    );
+  });
 
   return { removed: true as const };
 };
