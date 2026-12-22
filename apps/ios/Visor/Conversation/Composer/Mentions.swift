@@ -59,7 +59,7 @@ final class MentionSearch {
   var ordered: [Option] { Self.kinds.flatMap { kind in options.filter { $0.kind == kind } } }
 
   fileprivate static let kinds: [Option.Kind] = [
-    .instance, .runningAgent, .agent, .workflow, .council, .conversation, .model, .file,
+    .instance, .runningAgent, .agent, .workflow, .council, .model, .file, .conversation,
   ]
 
   @ObservationIgnored private var agents: [AgentDefinition]?
@@ -148,7 +148,6 @@ final class MentionSearch {
     found += definitionOptions(matches: matches, newAgent: rules.newAgent)
     found += workflowOptions(matches: matches, prefix: rules.workflowPrefix)
     found += councilOptions(matches: matches, prefix: rules.councilPrefix)
-    found += localConversationOptions(app: app, ticket: ticket, matches: matches)
     found += modelOptions(models: app.catalog.models, query: namePart, level: levelPart)
 
     if let directory, levelPart == nil, let client {
@@ -162,6 +161,8 @@ final class MentionSearch {
           mark: .symbol("doc"), disabled: fileLimitReached, filePath: path)
       }
     }
+
+    found += localConversationOptions(app: app, ticket: ticket, matches: matches)
 
     guard !Task.isCancelled else { return }
 
