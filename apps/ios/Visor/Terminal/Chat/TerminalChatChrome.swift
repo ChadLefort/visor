@@ -358,11 +358,9 @@ struct TerminalChatEmpty: View {
 
 struct TerminalChatBlockedBar: View {
   let tool: LiveTool?
-  let revision: Int
-  let onAllow: () -> Void
-  let onCancel: () -> Void
+  let answer: (RexRespondAction) async -> Bool
   let onOpenTerminal: () -> Void
-  @State private var acted = false
+  @State private var answered = false
 
   var body: some View {
     let shown = presentation
@@ -393,36 +391,32 @@ struct TerminalChatBlockedBar: View {
       }
 
       HStack(spacing: 8) {
-        Button("Deny") {
-          guard !acted else { return }
-
-          acted = true
-          onCancel()
-        }
-        .font(.subheadline.weight(.medium))
-        .glassButton()
-        .disabled(acted)
+        Button("Deny") { send(.deny) }
+          .font(.subheadline.weight(.medium))
+          .glassButton()
+          .disabled(answered)
 
         Spacer(minLength: 0)
 
-        Button("Allow") {
-          guard !acted else { return }
-
-          acted = true
-          onAllow()
-        }
-        .font(.subheadline.weight(.semibold))
-        .glassButton(prominent: true)
-        .foregroundStyle(Palette.onAccent)
-        .disabled(acted)
+        Button("Allow") { send(.allow) }
+          .font(.subheadline.weight(.semibold))
+          .glassButton(prominent: true)
+          .foregroundStyle(Palette.onAccent)
+          .disabled(answered)
       }
     }
     .padding(.horizontal, 14)
     .padding(.vertical, 12)
     .controlGlass(in: .rect(cornerRadius: 22), interactive: false)
     .padding(.horizontal, 12)
-    .onAppear { acted = false }
-    .onChange(of: revision) { _, _ in acted = false }
+  }
+
+  private func send(_ action: RexRespondAction) {
+    guard !answered else { return }
+
+    answered = true
+
+    Task { answered = await answer(action) }
   }
 
   private var presentation: ToolPresentation? {

@@ -30,6 +30,13 @@ import {
   claudeScreenReplies,
 } from './claude-screen';
 import {
+  ClaudeRecordFields,
+  messageBlocks,
+  MID_TURN_START,
+  queueHandedBackAt,
+  withUnwrittenTurn,
+} from './claude-unwritten';
+import {
   applyLiveSettings,
   createParseState,
   discoverProjectJsonls,
@@ -56,6 +63,12 @@ const claudeDir = (home: string) => join(home, '.claude');
 const claudeRoot = (home: string) => join(claudeDir(home), 'projects');
 const claudeSettingsPath = (home: string) => join(claudeDir(home), 'settings.json');
 
+const OriginSchema = looseRecord({
+  kind: LooseTextSchema,
+  name: LooseTextSchema,
+  body: LooseTextSchema,
+});
+
 const ClaudeEntrySchema = z.object({
   type: LooseTextSchema,
   subtype: LooseTextSchema,
@@ -72,13 +85,17 @@ const ClaudeEntrySchema = z.object({
   thinkingDisplay: LooseTextSchema,
   content: LooseTextSchema,
   error: z.optional(z.unknown()),
-  origin: looseRecord({ kind: LooseTextSchema }),
+  ...ClaudeRecordFields,
+  origin: OriginSchema,
+  compactMetadata: looseRecord({ postTokens: TokenCountSchema }),
   attachment: looseRecord({
     type: LooseTextSchema,
+    source_uuid: LooseTextSchema,
     prompt: z.optional(z.unknown()),
-    origin: looseRecord({ kind: LooseTextSchema }),
+    origin: OriginSchema,
   }),
   message: looseRecord({
+    role: LooseTextSchema,
     content: z.optional(z.unknown()),
     model: LooseTextSchema,
     usage: looseRecord({
@@ -236,8 +253,6 @@ const recordClaudeToolResults = (content: unknown[], id: string, state: Transcri
   });
 };
 
-const MID_TURN_START = 'The user sent a new message while you were working:\n';
-
 const MID_TURN_END = '\n\nThis is how Claude Code surfaces messages';
 
 // oxlint-disable-next-line visor/comments
@@ -264,6 +279,24 @@ const unwrapMidTurn = (entry: ClaudeEntry): ClaudeEntry => {
   };
 };
 
+// oxlint-disable-next-line visor/comments -- Claude Code's own wrapper
+// Claude Code warns the model with this about what another agent relays.
+const RELAYED_WARNING = /^<artifact-content-authored-by-others\/>\n.*\n/;
+
+const recordPeerMessage = ({ origin }: ClaudeEntry, id: string, state: TranscriptParseState) => {
+  const text = origin.body.replace(RELAYED_WARNING, '').trim();
+
+  if (!text) return;
+
+  state.messages.push({
+    id,
+    role: 'user',
+    source: 'agent',
+    agent: origin.name || 'Another agent',
+    text,
+  });
+};
+
 const handleClaudeUser = (entry: ClaudeEntry, id: string, state: TranscriptParseState) => {
   const { content } = entry.message;
 
@@ -286,6 +319,12 @@ const handleClaudeUser = (entry: ClaudeEntry, id: string, state: TranscriptParse
     const summary = TASK_SUMMARY_TAG.exec(rawText)?.[1]?.trim();
 
     if (summary) state.messages.push({ id: `${id}:task`, role: 'system', text: summary });
+
+    return;
+  }
+
+  if (entry.origin.kind === 'peer') {
+    recordPeerMessage(entry, id, state);
 
     return;
   }
@@ -330,7 +369,7 @@ const handleClaudeAttachment = (entry: ClaudeEntry, id: string, state: Transcrip
     {
       ...entry,
       origin: attachment.origin,
-      message: { ...entry.message, content: attachment.prompt },
+      message: { ...entry.message, content: messageBlocks(attachment.prompt) },
     },
     id,
     state,
@@ -383,6 +422,10 @@ const handleClaudeAssistant = (entry: ClaudeEntry, id: string, state: Transcript
 
 const handleClaudeSystem = (entry: ClaudeEntry, id: string, state: TranscriptParseState) => {
   if (entry.subtype === 'compact_boundary') {
+    const { postTokens } = entry.compactMetadata;
+
+    if (postTokens > 0) state.contextTokens = postTokens;
+
     state.messages.push({ id: `${id}:compacted`, role: 'system', text: 'Conversation compacted' });
 
     return;
@@ -399,12 +442,13 @@ const handleClaudeSystem = (entry: ClaudeEntry, id: string, state: TranscriptPar
 
 const parseClaudeTranscript = (raw: string, limit: number, agentId?: string): ParsedTranscript => {
   const state = createParseState();
-  const entries = parseJsonLines(raw, ClaudeEntrySchema);
 
-  entries.forEach((entry, index) => {
-    // A session's own transcript can hold its subagents' entries too, as sidechains.
-    if (agentId === undefined ? entry.isSidechain : entry.agentId !== agentId) return;
+  // A session's own transcript can hold its subagents' entries too, as sidechains.
+  const entries = parseJsonLines(raw, ClaudeEntrySchema).filter((entry) =>
+    agentId === undefined ? !entry.isSidechain : entry.agentId === agentId,
+  );
 
+  withUnwrittenTurn(entries).forEach((entry, index) => {
     const id = entry.uuid || `claude-${index}`;
 
     if (entry.type === 'user') handleClaudeUser(unwrapMidTurn(entry), id, state);
@@ -413,6 +457,8 @@ const parseClaudeTranscript = (raw: string, limit: number, agentId?: string): Pa
     else if (entry.type === 'system') handleClaudeSystem(entry, id, state);
   });
 
+  const handedBackAt = queueHandedBackAt(entries);
+
   // oxlint-disable-next-line visor/comments
   // Tool output also names artifacts the agent only read, like the Design type the artifacts guide
   // links to, which the owner can't open. Claude Code links what it made in its reply.
@@ -420,9 +466,11 @@ const parseClaudeTranscript = (raw: string, limit: number, agentId?: string): Pa
 
   state.messages = resolved.messages;
 
-  const parsed = finishParsedTranscript(state, limit);
-
-  return resolved.artifacts.length > 0 ? { ...parsed, artifacts: resolved.artifacts } : parsed;
+  return {
+    ...finishParsedTranscript(state, limit),
+    ...(handedBackAt ? { queueHandedBackAt: handedBackAt } : {}),
+    ...(resolved.artifacts.length > 0 ? { artifacts: resolved.artifacts } : {}),
+  };
 };
 
 const ModelSettingsSchema = z.looseObject({

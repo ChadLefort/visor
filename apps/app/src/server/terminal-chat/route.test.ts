@@ -534,7 +534,7 @@ describe('terminal chat send now', () => {
         await post('chat/send-now');
       });
 
-      expect(snapshots.at(-1)?.canSendNow).toBe(true);
+      expect(snapshots.at(-1)?.queued.map(({ text }) => text)).toEqual(['Also deploy']);
       expect(written).toEqual(['\u0018', '\u0013']);
     } finally {
       await rm(home, { recursive: true, force: true });

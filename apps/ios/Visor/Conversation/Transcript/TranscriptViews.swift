@@ -229,13 +229,14 @@ struct StandaloneTool: View {
 
 struct NoteMessage: View {
   let message: Message
+  var sender = "Visor"
 
   var body: some View {
     let isError = message.error == true
 
     VStack(alignment: .leading, spacing: 6) {
       Label(
-        isError ? "Error" : (message.agent.map { "\($0.capitalized) reported" } ?? "Visor"),
+        isError ? "Error" : (message.agent.map { "\($0.prefix(1).uppercased())\($0.dropFirst()) reported" } ?? sender),
         systemImage: isError ? "exclamationmark.triangle.fill" : (message.isReport ? "person.2" : "info.circle")
       )
       .font(ChatFont.footnote.weight(.semibold))

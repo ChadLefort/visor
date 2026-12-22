@@ -340,10 +340,11 @@ test.each(sendNowHarnesses)(
       await sendNow();
       await sendNow();
       expect(written).toEqual(keys);
+      await eventually(() => snapshots.at(-1)?.canSendNow === undefined);
+      expect(queued()).toEqual(['Also deploy afterwards']);
 
       appendFileSync(transcript, takes('Also deploy afterwards'));
       await eventually(() => queued()?.length === 0);
-      expect(snapshots.at(-1)?.canSendNow).toBeUndefined();
 
       await sendNow();
       expect(written).toEqual(keys);

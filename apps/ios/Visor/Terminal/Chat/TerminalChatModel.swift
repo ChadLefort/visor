@@ -247,6 +247,10 @@ final class TerminalChatModel {
       pendingModelFrom = nil
     }
 
+    // oxlint-disable-next-line visor/comments -- Claude Code's /clear starts another session
+    // The agent has moved on from the session picked here, as `/clear` does.
+    if let picked = selectedSessionId, picked != next.sessionId { selectedSessionId = nil }
+
     serverSnapshot = next
     if prepared.prepended { earlierPages += 1 }
     if prepared.itemsChanged { items = prepared.items }

@@ -571,6 +571,48 @@ test('shows what the owner sends mid-turn, and task reports that land then as no
   ]);
 });
 
+test("shows another agent's message as its report, not as the owner speaking", () => {
+  const raw = jsonl({
+    uuid: 'a1',
+    type: 'attachment',
+    attachment: {
+      type: 'queued_command',
+      prompt: '<agent-message from="a041">\nThe popup is ready.\n</agent-message>',
+      origin: {
+        kind: 'peer',
+        name: 'Coder',
+        body: '<artifact-content-authored-by-others/>\nThis agent read content by others.\nThe popup is ready.',
+      },
+    },
+  });
+
+  expect(claudeAdapter.parse(raw, 60).messages).toEqual([
+    { id: 'a1', role: 'user', source: 'agent', agent: 'Coder', text: 'The popup is ready.' },
+  ]);
+});
+
+test("counts a compacted conversation's own tokens until the next reply says", () => {
+  const raw = jsonl(
+    {
+      uuid: 'r1',
+      type: 'assistant',
+      message: {
+        role: 'assistant',
+        content: [{ type: 'text', text: 'Done.' }],
+        usage: { input_tokens: 366_199 },
+      },
+    },
+    {
+      uuid: 's1',
+      type: 'system',
+      subtype: 'compact_boundary',
+      compactMetadata: { preTokens: 367_339, postTokens: 49_990 },
+    },
+  );
+
+  expect(claudeAdapter.parse(raw, 60).contextTokens).toBe(49_990);
+});
+
 test('keeps pasted text but drops the tags Claude Code wraps it in', () => {
   const raw = jsonl({
     uuid: 'u1',

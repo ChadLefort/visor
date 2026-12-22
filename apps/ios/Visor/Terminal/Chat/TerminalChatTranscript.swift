@@ -6,7 +6,7 @@ struct TerminalChatTranscript: View {
   let program: String?
   let assistantName: String
   let onAsk: (String) -> Void
-  let onSendNow: () -> Void
+  let onSendNow: () async -> Void
   let onOpenTerminal: () -> Void
   let onPickSession: () -> Void
   let onTap: () -> Void
@@ -18,9 +18,9 @@ struct TerminalChatTranscript: View {
 
   private var tailSignature: String {
     let lastId = model.items.last?.id ?? ""
-    let working = model.snapshot?.status == .working && !hasRunningTool
+    let thinking = model.snapshot?.showsThinking ?? false
 
-    return "\(model.items.count):\(lastId):\(working):\(model.snapshot?.waiting.count ?? 0)"
+    return "\(model.items.count):\(lastId):\(thinking):\(model.snapshot?.waiting.count ?? 0)"
   }
 
   var body: some View {
@@ -144,43 +144,13 @@ struct TerminalChatTranscript: View {
         }
       }
 
-      if snapshot.status == .working && !hasRunningTool {
+      if snapshot.showsThinking {
         ThinkingRow(assistantName: assistantName) {
           RexProgramMark(program: program, size: 18)
         }
       }
 
-      ForEach(snapshot.waiting) { queued in
-        VStack(alignment: .trailing, spacing: 6) {
-          PendingText(text: queued.shownText)
-
-          HStack(spacing: 14) {
-            Text("Queued").foregroundStyle(Palette.dim)
-
-            // oxlint-disable-next-line visor/comments -- the server's send-now sends the whole queue
-            // Send now sends everything queued, so the control shows once, by the last.
-            if snapshot.canSendNow == true && queued.id == snapshot.waiting.last?.id {
-              Button("Send now", action: onSendNow).foregroundStyle(Palette.accent)
-            }
-          }
-          .font(.caption)
-          .buttonStyle(.plain)
-        }
-        .frame(maxWidth: .infinity, alignment: .trailing)
-        .accessibilityElement(children: .contain)
-      }
-    }
-  }
-
-  private var hasRunningTool: Bool {
-    if !(model.snapshot?.tools.isEmpty ?? true) { return true }
-
-    return model.items.contains { item in
-      switch item {
-      case .batch(_, let calls): calls.contains(where: \.running)
-      case .tool(let call): call.running
-      case .message: false
-      }
+      TerminalChatWaiting(snapshot: snapshot, onSendNow: onSendNow)
     }
   }
 }
@@ -235,7 +205,7 @@ private struct TerminalChatRow: View, Equatable {
         if let shell = message.shell {
           ShellMessage(shell: shell)
         } else if message.isReport {
-          NoteMessage(message: message)
+          NoteMessage(message: message, sender: assistantName)
         } else {
           UserBubble(message: message)
         }
@@ -250,7 +220,7 @@ private struct TerminalChatRow: View, Equatable {
           }
         }
       case .system:
-        NoteMessage(message: message)
+        NoteMessage(message: message, sender: assistantName)
       case .tool:
         if !artifacts.isEmpty {
           artifactCards

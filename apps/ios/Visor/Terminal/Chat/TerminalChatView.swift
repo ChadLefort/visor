@@ -24,7 +24,7 @@ struct TerminalChatView: View {
   var body: some View {
     TerminalChatTranscript(
       model: model, program: pane.program, assistantName: model.snapshot.map(agentName) ?? "Agent", onAsk: askAboutTool,
-      onSendNow: { Task { await host.session.sendNow() } },
+      onSendNow: { await host.session.sendNow() },
       onOpenTerminal: onOpenTerminal, onPickSession: { pickingSession = true }, onTap: { composerFocused = false }
     )
     .safeAreaInset(edge: .bottom) {
@@ -79,14 +79,9 @@ struct TerminalChatView: View {
       } else if model.snapshot?.agentId == nil {
         // A subagent's transcript is only read; the session's draft waits for it.
         if let snapshot = model.snapshot, snapshot.status == .blocked {
-          TerminalChatBlockedBar(
-            tool: snapshot.tools.last,
-            revision: snapshot.revision,
-            onAllow: { answerBlocked(.allow) },
-            onCancel: { answerBlocked(.deny) },
-            onOpenTerminal: onOpenTerminal
-          )
-          .transition(.move(edge: .bottom).combined(with: .opacity))
+          TerminalChatBlockedBar(tool: snapshot.tools.last, answer: answerBlocked, onOpenTerminal: onOpenTerminal)
+            .id(snapshot.promptId)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
         }
 
         ComposerCard(
@@ -173,7 +168,11 @@ struct TerminalChatView: View {
     guard snapshot?.sessionId != sessionId else { return }
 
     // A working agent would take the picker's keys as input.
-    guard snapshot?.status != .working else { return }
+    guard snapshot?.status != .working else {
+      app.failure = "\(snapshot.map(agentName) ?? "The agent") is working. Switch sessions once it's done."
+
+      return
+    }
 
     guard let command = TerminalChatSnapshot.resumeSessionCommand(harness: snapshot?.harness, sessionId: sessionId)
     else { return openResumePicker() }
@@ -181,7 +180,7 @@ struct TerminalChatView: View {
     model.selectSession(sessionId)
 
     Task {
-      _ = await typeCommand(command)
+      if await !typeCommand(command) { model.selectSession(snapshot?.sessionId) }
     }
   }
 
@@ -224,16 +223,16 @@ struct TerminalChatView: View {
     }
   }
 
-  private func answerBlocked(_ action: RexRespondAction) {
-    Task {
-      do {
-        if try await !model.respond(action) {
-          app.failure = "The terminal is asking something else now. Check it there."
-        }
-      } catch {
-        app.failure = "Couldn't answer the terminal: \(error.localizedDescription)"
-      }
+  private func answerBlocked(_ action: RexRespondAction) async -> Bool {
+    do {
+      if try await model.respond(action) { return true }
+
+      app.failure = "The terminal is asking something else now. Check it there."
+    } catch {
+      app.failure = "Couldn't answer the terminal: \(error.localizedDescription)"
     }
+
+    return false
   }
 
   private var commands: [SlashCommand] {

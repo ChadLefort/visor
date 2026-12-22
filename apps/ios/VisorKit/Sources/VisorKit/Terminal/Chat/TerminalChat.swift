@@ -95,6 +95,11 @@ public struct TerminalChatQueued: Identifiable, Hashable, Decodable, Sendable {
   public let id: String
   public let text: String
   public let images: Int
+  public let handedBack: Bool?
+
+  public var state: String {
+    handedBack == true ? "Not sent yet. Goes with your next message." : "Queued"
+  }
 
   public var shownText: String {
     guard text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return text }
@@ -267,6 +272,14 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
   public var subagents: [TerminalChatAgent] { agents ?? [] }
 
   public var waiting: [TerminalChatQueued] { queued ?? [] }
+
+  // oxlint-disable-next-line visor/comments -- the server's send-now sends the whole queue
+  /// The message Send now shows by. It sends everything queued, so only the last one offers it.
+  public var sendsNow: TerminalChatQueued.ID? {
+    canSendNow == true ? waiting.last { $0.handedBack != true }?.id : nil
+  }
+
+  public var showsThinking: Bool { status == .working && tools.isEmpty }
 
   public var latestArtifacts: [String: ClaudeArtifact] {
     Dictionary((artifacts ?? []).map { ($0.id, $0) }, uniquingKeysWith: { _, latest in latest })

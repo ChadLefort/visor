@@ -176,6 +176,7 @@ type SnapshotFields = {
   agents: TerminalChatAgent[];
   parsed: ParsedTranscript;
   queued: TerminalChatQueued[];
+  canSend?: boolean;
   availableModels: TerminalChatModel[];
   context?: ContextSnapshot;
   providerUsage?: ProviderUsageSnapshot;
@@ -201,12 +202,12 @@ const buildContext = (
 // oxlint-disable-next-line visor/comments
 // The keys that take queued messages answer a question or approval on screen instead, Esc ends a
 // turn a message to an idle agent just started, and a subagent shown has no queue of its own.
-const canSendNow = ({ harness, status, parsed, agentId, queued }: SnapshotFields) =>
+const canSendNow = ({ harness, status, parsed, agentId, canSend }: SnapshotFields) =>
   Boolean(ADAPTERS[harness].sendNow) &&
   (!status || status === 'working') &&
   !parsed.question &&
   !agentId &&
-  queued.length > 0;
+  canSend;
 
 const buildSnapshot = (fields: SnapshotFields, revision: number): TerminalChatSnapshot => {
   const info = chatHarnessInfo(fields.harness);
@@ -454,6 +455,7 @@ const emitWaitingSnapshot = async (
     agents: [],
     parsed: withScreenQuestion(state, model ? { ...enriched, model } : enriched, prompt.question),
     queued: context.queued.observe(context.target.paneKey, null, []),
+    canSend: context.queued.canSendNow(context.target.paneKey),
     availableModels,
     providerUsage,
     candidates: toSessionList(candidates),
@@ -590,7 +592,14 @@ const emitSelectedSnapshot = async (
 
   if (isClosed()) return;
 
-  if (!agent) context.queued.observe(context.target.paneKey, selected.id, parsed.messages);
+  if (!agent) {
+    context.queued.observe(
+      context.target.paneKey,
+      selected.id,
+      parsed.messages,
+      parsed.queueHandedBackAt,
+    );
+  }
 
   const queued = context.queued.observeAgents(
     context.target.paneKey,
@@ -613,6 +622,7 @@ const emitSelectedSnapshot = async (
           prompt?.question,
         ),
     queued,
+    canSend: context.queued.canSendNow(context.target.paneKey),
     availableModels,
     context: buildContext(context, parsed),
     providerUsage,

@@ -39,7 +39,12 @@ export const TerminalChatSentSchema = z.strictObject({
 
 export type TerminalChatSent = z.infer<typeof TerminalChatSentSchema>;
 
-export const TerminalChatQueuedSchema = z.extend(TerminalChatSentSchema, { id: z.string() });
+export const TerminalChatQueuedSchema = z.extend(TerminalChatSentSchema, {
+  id: z.string(),
+  // oxlint-disable-next-line visor/comments -- what Claude Code does with its queue on Esc
+  /** The agent put it back in its input box, so it goes with the next message sent. */
+  handedBack: z.optional(z.literal(true)),
+});
 
 export type TerminalChatQueued = z.infer<typeof TerminalChatQueuedSchema>;
 

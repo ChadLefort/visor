@@ -186,11 +186,26 @@ test('toggles into chat view, streams messages and tools, sends prompts, and swi
   await view.user.click(await screen.findByRole('button', { name: 'Send now' }));
   await waitFor(() => expect(sentNow).toBe(1));
 
+  act(() => {
+    latestStream()?.pushSnapshot(
+      claudeSnapshot({
+        queued: [{ id: 'queued-1', text: 'Fix the failing test', images: 0, handedBack: true }],
+        revision: 5,
+      }),
+    );
+  });
+
+  await waitFor(() =>
+    expect(waiting.textContent).toContain(
+      "Not sent yet. Back in Claude Code's input box, so it goes with your next message.",
+    ),
+  );
+
   const openBeforeSwitch = latestStream();
 
   act(() => {
     openBeforeSwitch?.pushSnapshot(
-      claudeSnapshot({ messages: [], tools: [], state: 'unsupported', revision: 5 }),
+      claudeSnapshot({ messages: [], tools: [], state: 'unsupported', revision: 6 }),
     );
   });
 

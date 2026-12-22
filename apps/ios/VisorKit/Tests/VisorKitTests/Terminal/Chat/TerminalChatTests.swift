@@ -55,6 +55,27 @@ private func snapshot(_ fields: [String: Any] = [:]) throws -> TerminalChatSnaps
   #expect(chat.waiting.map(\.shownText) == ["Deploy too", "2 images"])
 }
 
+@Test func offersSendNowOnceByTheLastMessageStillQueued() throws {
+  let queued: [[String: Any]] = [
+    ["id": "queued-1", "text": "Deploy too", "images": 0],
+    ["id": "queued-2", "text": "And tell me", "images": 0],
+    ["id": "queued-3", "text": "Never mind", "images": 0, "handedBack": true],
+  ]
+  let chat = try snapshot(["queued": queued, "canSendNow": true])
+
+  #expect(chat.sendsNow == "queued-2")
+  #expect(chat.waiting.map(\.state) == ["Queued", "Queued", "Not sent yet. Goes with your next message."])
+  #expect(try snapshot(["queued": queued]).sendsNow == nil)
+}
+
+@Test func showsThinkingOnlyWhileNoToolRuns() throws {
+  let tool: [String: Any] = ["id": "c1", "name": "Bash", "arguments": "{}", "output": ""]
+
+  #expect(try snapshot(["status": "working"]).showsThinking)
+  #expect(try !snapshot(["status": "working", "tools": [tool]]).showsThinking)
+  #expect(try !snapshot(["status": "idle"]).showsThinking)
+}
+
 @Test func labelsTheSessionChipByTheSessionPicked() throws {
   let chat = try snapshot([
     "sessionId": "session-abc",

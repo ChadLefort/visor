@@ -249,6 +249,46 @@ test('waits for another press when the one press takes everything', async () => 
   expect(pressed).toBe(1);
 });
 
+test("keeps a message queued when what lands is another agent's report", () => {
+  const { queued, shown } = watched();
+
+  shown([user('u1', 'Check the build')]);
+  queued.queue(pane, { text: 'Also deploy', images: 0 });
+
+  expect(
+    shown([
+      user('u1', 'Check the build'),
+      { ...user('p1', 'The popup is ready'), source: 'agent' },
+    ]),
+  ).toEqual(['Also deploy']);
+});
+
+test('says which messages the agent handed back, until it takes them or queues again', async () => {
+  const { queued } = watched();
+  const asked = [user('u1', 'Check the build')];
+
+  const back = (at?: string) =>
+    queued
+      .observe(pane, 's1', asked, at)
+      .map(({ text, handedBack }) => [text, handedBack ?? false]);
+
+  back('earlier');
+  queued.queue(pane, { text: 'Also deploy', images: 0 });
+  expect(back('earlier')).toEqual([['Also deploy', false]]);
+  expect(back('now')).toEqual([['Also deploy', true]]);
+  expect(queued.canSendNow(pane)).toBe(false);
+
+  queued.queue(pane, { text: 'And tell me when', images: 0 });
+  expect(back('now')).toEqual([
+    ['Also deploy', true],
+    ['And tell me when', false],
+  ]);
+  expect(back()).toEqual([
+    ['Also deploy', false],
+    ['And tell me when', false],
+  ]);
+});
+
 test("doesn't queue for a pane no chat view has read yet", () => {
   const queued = createQueuedPrompts();
 

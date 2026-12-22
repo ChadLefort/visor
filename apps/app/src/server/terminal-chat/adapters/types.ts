@@ -41,6 +41,7 @@ export type ParsedTranscript = {
   contextWindow?: number;
   question?: TerminalChatQuestion;
   pendingImages?: PendingLocalImage[];
+  queueHandedBackAt?: string;
   hasEarlier: boolean;
 };
 

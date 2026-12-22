@@ -22,6 +22,9 @@ export const TerminalChatQueued: FC<TerminalChatQueuedProps> = ({
   name,
   canSendNow,
 }) => {
+  const one = queued.length === 1;
+  const handedBack = queued.every((message) => message.handedBack);
+
   // oxlint-disable-next-line react-doctor/query-mutation-missing-invalidation -- The chat stream drops what the agent takes.
   const sendNow = useMutation({
     retry: false,
@@ -34,7 +37,9 @@ export const TerminalChatQueued: FC<TerminalChatQueuedProps> = ({
       <div className="pending-header">
         <p className="pending-caption">
           <Clock3 size={15} />
-          Queued until {name} takes {queued.length === 1 ? 'it' : 'them'}
+          {handedBack
+            ? `Not sent yet. Back in ${name}'s input box, so ${one ? 'it goes' : 'they go'} with your next message.`
+            : `Queued until ${name} takes ${one ? 'it' : 'them'}`}
         </p>
         {canSendNow && (
           <Button

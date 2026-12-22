@@ -335,6 +335,36 @@ describe('createSessionMatcher', () => {
     expect((await matcher.resolve(pane)).selected?.id).toBe('sess-busy');
   });
 
+  test('shows the session picked until the agent has been in it and left it', async () => {
+    const session = (id: string): TranscriptCandidate => ({
+      id,
+      filePath: `/tmp/home/.claude/projects/p/${id}.jsonl`,
+      updatedAt: startedAtMs,
+    });
+
+    let named = 'sess-first';
+    const matcher = createSessionMatcher({ openFiles: async () => [] });
+
+    const pane = {
+      paneKey: 'pane-claude',
+      adapter: {
+        ...makeAdapter(() => ['sess-first', 'sess-picked', 'sess-next'].map(session)),
+        processSession: async () => named,
+      },
+      home: '/tmp/home',
+      pid: 300,
+      requestedSessionId: 'sess-picked',
+    };
+
+    const selected = async () => (await matcher.resolve(pane)).selected?.id;
+
+    expect(await selected()).toBe('sess-picked');
+    named = 'sess-picked';
+    expect(await selected()).toBe('sess-picked');
+    named = 'sess-next';
+    expect(await selected()).toBe('sess-next');
+  });
+
   test('keeps a pane waiting when its process confirms no active session, even while another writes or starts', async () => {
     const busy: TranscriptCandidate = {
       id: 'sess-busy',

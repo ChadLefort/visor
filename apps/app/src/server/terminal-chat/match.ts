@@ -373,12 +373,28 @@ const pickUnbound = async (
   return { selected: newest, state: unclaimed.length > 1 ? 'ambiguous' : 'ready' };
 };
 
+const createSessionsBeen = () => {
+  const panes = new Map<string, { pid?: number; sessions: Set<string> }>();
+
+  return (paneKey: string, pid: number | undefined, sessionId: string | undefined) => {
+    const known = panes.get(paneKey);
+    const sessions = known && known.pid === pid ? known.sessions : new Set<string>();
+
+    if (sessionId) sessions.add(sessionId);
+
+    panes.set(paneKey, { pid, sessions });
+
+    return sessions;
+  };
+};
+
 export const createSessionMatcher = ({
   openFiles = lsofOpenFiles,
   processLaunch = readProcessLaunch,
 }: { openFiles?: OpenFilesReader; processLaunch?: ProcessLaunchReader } = {}) => {
   const bindings = new Map<string, string>();
   const owners = new Map<string, number>();
+  const sessionsBeen = createSessionsBeen();
   const waitingSeen = new Map<string, Map<string, number>>();
   const snippets: SnippetCache = new Map();
   const readLaunch = launchReader(processLaunch);
@@ -420,13 +436,14 @@ export const createSessionMatcher = ({
 
       if (candidates.length === 0) return wait(candidates);
 
-      if (requestedSessionId) {
-        const requested = candidates.find((candidate) => candidate.id === requestedSessionId);
-
-        if (requested) return bind(requested, candidates);
-      }
-
       const named = await matchProcessSession(adapter, pid, home, candidates);
+
+      const been = named && sessionsBeen(paneKey, pid, named.own?.id);
+      const requested = candidates.find((candidate) => candidate.id === requestedSessionId);
+
+      // oxlint-disable-next-line visor/comments -- Claude Code's /clear starts another session
+      // The session picked shows while the agent still opens it, but not once the agent has moved on.
+      if (requested && !been?.has(requested.id)) return bind(requested, candidates);
 
       if (named) return named.own ? bind(named.own, candidates) : wait(candidates);
 

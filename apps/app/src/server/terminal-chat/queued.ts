@@ -9,13 +9,15 @@ type QueuedPane = {
   prompts: TerminalChatQueued[];
   since?: number;
   sentNow?: string;
+  handedBack?: { at: string; ids: ReadonlySet<string> };
   sendingEach?: { send: () => unknown; ids: ReadonlySet<string> };
 };
 
 const flat = (text: string) => text.replaceAll(/\s+/g, ' ').trim();
 
-const userIds = (messages: readonly Message[]) =>
-  messages.filter((message) => message.role === 'user').map(({ id }) => id);
+const fromOwner = ({ role, source }: Message) => role === 'user' && source !== 'agent';
+
+const ownerIds = (messages: readonly Message[]) => messages.filter(fromOwner).map(({ id }) => id);
 
 const findSegment = (haystack: string, needle: string) => {
   for (let from = 0; ;) {
@@ -72,20 +74,32 @@ const takeSame = (prompts: TerminalChatQueued[], landed: Message) => {
   return match === -1 ? prompts : prompts.toSpliced(match, 1);
 };
 
+const changed = (pane: QueuedPane) => {
+  for (const listener of pane.listeners) listener();
+};
+
+const waitingIds = ({ prompts, handedBack }: QueuedPane) =>
+  prompts
+    .filter(({ id }) => !handedBack?.ids.has(id))
+    .map(({ id }) => id)
+    .join(' ');
+
 // oxlint-disable-next-line visor/comments
 // Once for the same waiting prompts: a second press before the transcript shows them taken
 // reaches Codex as an Esc that interrupts the turn they started.
 const sendOnce = async (pane: QueuedPane, send: () => unknown) => {
-  const waiting = pane.prompts.map(({ id }) => id).join(' ');
+  const waiting = waitingIds(pane);
 
   if (!waiting || pane.sentNow === waiting) return;
 
   pane.sentNow = waiting;
+  changed(pane);
 
   try {
     await send();
   } catch (error) {
     pane.sentNow = undefined;
+    changed(pane);
     throw error;
   }
 };
@@ -108,18 +122,22 @@ const sendNext = (pane: QueuedPane) => {
   });
 };
 
-const changed = (pane: QueuedPane) => {
-  for (const listener of pane.listeners) listener();
-};
-
-const settle = (pane: QueuedPane, prompts: TerminalChatQueued[]) => {
+const settle = (pane: QueuedPane, prompts: TerminalChatQueued[]): TerminalChatQueued[] => {
   if (prompts.length !== pane.prompts.length) {
     pane.prompts = prompts;
     changed(pane);
     sendNext(pane);
   }
 
-  return pane.prompts;
+  return pane.prompts.map((prompt) =>
+    pane.handedBack?.ids.has(prompt.id) ? { ...prompt, handedBack: true } : prompt,
+  );
+};
+
+const noteHandedBack = (pane: QueuedPane, at: string | undefined) => {
+  if (pane.handedBack?.at === at) return;
+
+  pane.handedBack = at ? { at, ids: new Set(pane.prompts.map(({ id }) => id)) } : undefined;
 };
 
 // oxlint-disable-next-line visor/comments
@@ -165,6 +183,7 @@ export const createQueuedPrompts = () => {
     paneKey: string,
     sessionId: string | null,
     messages: readonly Message[],
+    handedBackAt?: string,
   ): TerminalChatQueued[] => {
     const pane = panes.get(paneKey);
 
@@ -175,7 +194,7 @@ export const createQueuedPrompts = () => {
 
       if (!sentToNewSession) pane.prompts = [];
 
-      pane.seen = new Set(sentToNewSession ? [] : userIds(messages));
+      pane.seen = new Set(sentToNewSession ? [] : ownerIds(messages));
       pane.last = sentToNewSession ? undefined : messages.at(-1)?.id;
       pane.sessionId = sessionId;
     }
@@ -184,9 +203,11 @@ export const createQueuedPrompts = () => {
 
     const landed = messages
       .slice(from)
-      .filter((message) => message.role === 'user' && !pane.seen.has(message.id));
+      .filter((message) => fromOwner(message) && !pane.seen.has(message.id));
 
-    for (const id of userIds(messages)) pane.seen.add(id);
+    for (const id of ownerIds(messages)) pane.seen.add(id);
+
+    noteHandedBack(pane, handedBackAt);
 
     pane.last = messages.at(-1)?.id ?? pane.last;
 
@@ -205,9 +226,7 @@ export const createQueuedPrompts = () => {
 
     if (pane?.sessionId !== sessionId) return [];
 
-    const landed = messages.filter(
-      (message) => message.role === 'user' && !pane.seen.has(message.id),
-    );
+    const landed = messages.filter((message) => fromOwner(message) && !pane.seen.has(message.id));
 
     for (const { id } of landed) pane.seen.add(id);
 
@@ -230,7 +249,14 @@ export const createQueuedPrompts = () => {
     await sendOnce(pane, send);
   };
 
-  return { follow, queue, observe, observeAgents, waitingSince, sendNow };
+  const canSendNow = (paneKey: string) => {
+    const pane = panes.get(paneKey);
+    const waiting = pane ? waitingIds(pane) : '';
+
+    return waiting !== '' && pane?.sentNow !== waiting;
+  };
+
+  return { follow, queue, observe, observeAgents, waitingSince, canSendNow, sendNow };
 };
 
 export type QueuedPrompts = ReturnType<typeof createQueuedPrompts>;

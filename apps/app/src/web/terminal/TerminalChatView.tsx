@@ -694,6 +694,12 @@ const useTerminalChatSession = (
   const snapshot = useChatHistory(stream.snapshot);
   const harness = snapshot?.harness ?? status.harness;
 
+  // oxlint-disable-next-line visor/comments -- Claude Code's /clear starts another session
+  // The agent has moved on from the session picked here, as `/clear` does.
+  if (selectedSession && snapshot && !stream.syncing && snapshot.sessionId !== selectedSession) {
+    setSelectedSession(undefined);
+  }
+
   const earlierLimit = snapshot?.hasEarlier
     ? earlierChatLimit(
         limit ?? TERMINAL_CHAT_LIMITS.default,
@@ -716,7 +722,9 @@ const useTerminalChatSession = (
   };
 
   const selectSession = (nextId: string) => {
-    if (nextId === snapshot?.sessionId) return;
+    const previous = snapshot?.sessionId;
+
+    if (nextId === previous) return;
 
     const command = resumeSessionCommand(harness, nextId);
 
@@ -729,9 +737,10 @@ const useTerminalChatSession = (
     setSelectedSession(nextId);
     setSelectedAgent(undefined);
     setLimit(undefined);
-    void sendTerminalPrompt(terminalId, command).catch((error: unknown) =>
-      toast.error("Couldn't resume session in terminal", { error }),
-    );
+    void sendTerminalPrompt(terminalId, command).catch((error: unknown) => {
+      setSelectedSession(previous ?? undefined);
+      toast.error("Couldn't resume session in terminal", { error });
+    });
   };
 
   const selectAgent = (agentId: string | undefined) => {
