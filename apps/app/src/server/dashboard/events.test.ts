@@ -502,6 +502,7 @@ test('the dashboard stream tells a page what each open shell runs, then each cha
       },
     },
     settings: { instances: { watch: () => () => {} }, watch: () => () => {} },
+    link: { watchLinked: () => () => {} },
   } as unknown as Application;
 
   const events = createEvents({
