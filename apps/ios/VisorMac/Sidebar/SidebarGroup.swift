@@ -132,6 +132,9 @@ struct SidebarGroup: Identifiable {
   var count: Int?
   var isSection = false
 
+  var arranges: Bool { isSection || id == Self.pinned }
+
+  static let pinned = "pinned"
   static let projectsHeading = "projects"
   static let snoozed = "snoozed"
   static let needsShown = 7
@@ -196,7 +199,7 @@ struct SidebarGroup: Identifiable {
       id: Self.snoozed, title: "Snoozed", rows: fresh(open.filter { $0.snoozed != nil }.map(SidebarRow.init)),
       counted: true)
     let pinned = SidebarGroup(
-      id: "pinned", title: "Pinned", rows: fresh(dashboard.pinned(among: open).map(SidebarRow.init)), counted: true)
+      id: Self.pinned, title: "Pinned", rows: fresh(dashboard.pinned(among: open).map(SidebarRow.init)), counted: true)
     let nonProject = (dashboard.sections ?? []).filter { $0.project == nil && shows($0, in: scope) }.map { section in
       SidebarGroup(
         id: section.id, title: section.id == Dashboard.Section.chats ? "Chats" : "Unsorted",

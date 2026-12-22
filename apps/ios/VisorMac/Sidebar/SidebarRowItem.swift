@@ -42,7 +42,8 @@ struct SidebarRowItem: View {
         SidebarRowPreview(row: row)
       }
     case .conversation(let ticket):
-      label.conversationMenu(ticket).rowReorderable(ticket, places, lifts: false)
+      label.conversationMenu(ticket, steps: places?.steps(ticket.key) ?? [])
+        .modifier(RowLanding(ticket: ticket, places: places))
     case .pull(let pull):
       label.itemActions {
         Button("Open Pull Request", systemImage: "arrow.triangle.pull") { row.open(app) }
@@ -84,6 +85,13 @@ struct SidebarRowItem: View {
     Button("Open Ticket", systemImage: "ticket") { row.open(app) }
     Button("Copy \(key)", systemImage: "doc.on.doc") { Clipboard.copy(key) }
   }
+}
+
+private struct RowLanding: ViewModifier {
+  let ticket: Ticket
+  let places: RowPlaces?
+
+  func body(content: Content) -> some View { content.rowReorderable(ticket, places, lifts: false) }
 }
 
 private struct SidebarRowPreview: View {

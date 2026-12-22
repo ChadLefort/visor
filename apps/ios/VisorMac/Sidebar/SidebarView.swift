@@ -172,10 +172,10 @@ private struct ConversationGroups: View {
       ?? SidebarGroup.all(
         dashboard, needs: app.live.needs, scope: scope, projects: dashboard?.projects.map(projects.order),
         own: own.map { $0.matching(query) }, unfolded: unfolded)
+    let arranging = found == nil ? Arranging(groups: listed, dashboard: dashboard, moves: moves, app: app) : nil
     let groups = listed.filter { $0.project == nil || !folded.ids.contains(SidebarGroup.projectsHeading) }
     let archived = archivedGroup(dashboard)
     let rows = (groups + [archived].compactMap(\.self)).flatMap(\.rows)
-    let arranging = found == nil ? Arranging(groups: listed, dashboard: dashboard, moves: moves, app: app) : nil
     let active = cursor ?? selected
     let ring = vimFocus.holdsCursor(in: .sidebar)
 
@@ -261,7 +261,7 @@ private struct ConversationGroups: View {
           let project = chatProject(row, in: group)
           HStack(spacing: 0) {
             SidebarRowItem(
-              row: row, selected: row.id == selected, places: group.isSection ? arranging?.rows : nil,
+              row: row, selected: row.id == selected, places: group.arranges ? arranging?.rows : nil,
               project: project)
             trailing(row, in: group)
           }
@@ -282,6 +282,10 @@ private struct ConversationGroups: View {
         active: group.rows.contains { $0.id == selected }
       )
       .projectReorderable(group, arranging, projects: projects, held: $heldProject)
+      .pinLanding(group.id == SidebarGroup.pinned ? arranging?.rows : nil)
+      .overlay(alignment: .bottom) {
+        if let arranging, arranging.pinSlot == group.id { PinSlot(places: arranging.rows) }
+      }
     }
   }
 
@@ -519,13 +523,34 @@ private struct Arranging {
   let rows: RowPlaces
   let projects: [[String]]
   let named: [Project]
+  let pinSlot: String?
 
   init(groups: [SidebarGroup], dashboard: Dashboard?, moves: RowMoves, app: AppModel) {
-    rows = RowPlaces(pinned: [], sections: groups.filter(\.isSection).map { $0.rows.map(\.id) }, moves: moves, app: app)
+    rows = RowPlaces(
+      pinned: groups.first { $0.id == SidebarGroup.pinned }?.rows.map(\.id) ?? [],
+      sections: groups.filter(\.isSection).map { $0.rows.map(\.id) }, moves: moves, app: app)
     projects = ProjectOrder.pinGroups(
       groups.compactMap(\.project),
       pinned: dashboard?.pins?.compactMap { $0.kind == "project" ? $0.path : nil } ?? [])
     named = dashboard?.projects ?? []
+    pinSlot =
+      rows.pinned.isEmpty ? groups.first { $0.isSection || $0.id == SidebarGroup.projectsHeading }?.id : nil
+  }
+}
+
+private struct PinSlot: View {
+  let places: RowPlaces
+
+  var body: some View {
+    if places.pinning {
+      SidebarSectionLabel("Pinned", count: 0, open: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Space.xs)
+        .padding(.top, Space.sm)
+        .padding(.bottom, Space.xs)
+        .background(Palette.panelLight, in: .rect(cornerRadius: Space.sm, style: .continuous))
+        .pinLanding(places)
+    }
   }
 }
 
