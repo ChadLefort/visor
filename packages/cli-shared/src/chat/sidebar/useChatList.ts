@@ -12,6 +12,7 @@ import { chatOf } from './chat-groups';
 import type { ChatGroup } from './chat-groups';
 import { headingKey, listedGroups, listStops, NEW_CHAT } from './list-rows';
 import type { ListedGroup, ListStop } from './list-rows';
+import { useOpenActions } from './useOpenActions';
 import { useRowSteps } from './useRowSteps';
 
 export const rowId = (pane: ChatPane, key: string) => `${pane}-${key}`;
@@ -29,6 +30,7 @@ type Selected = Pick<ChatState, 'selected'>;
 const useListActions = (pane: ChatPane) => {
   const store = useChatStore();
   const openNeed = useOpenNeed();
+  const openActions = useOpenActions();
 
   const fold = ({ id, folded, first }: ListedGroup) => {
     const { foldGroup, select } = store.getState();
@@ -54,7 +56,7 @@ const useListActions = (pane: ChatPane) => {
 
     if (!picked.includes(stop.key)) setPicked([]);
 
-    show('chat-actions', stop.key);
+    openActions(stop.key);
   };
 
   return { fold, open, menu };

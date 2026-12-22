@@ -18,6 +18,7 @@ type LeaderOptions = {
   layout: ChatLayout;
   lists?: () => void;
   archive: Command;
+  openActions: () => void;
   alerts: boolean;
   openNotice?: () => void;
   hasAgent: boolean;
@@ -53,7 +54,7 @@ const sideChatItems = ({ store }: LeaderOptions): Command[] => {
     : [];
 };
 
-const chatItems = ({ store, layout, lists, archive }: LeaderOptions): Command[] => {
+const chatItems = ({ store, layout, lists, archive, openActions }: LeaderOptions): Command[] => {
   const { focus, open, showTab, toggleFocused } = store.getState();
 
   return [
@@ -102,7 +103,7 @@ const chatItems = ({ store, layout, lists, archive }: LeaderOptions): Command[] 
       label: 'Chat actions',
       icon: icons.more,
       color: 'orange',
-      run: () => open('chat-actions'),
+      run: openActions,
     },
     { key: 'z', label: 'Focus', icon: icons.search, color: 'secondary', run: toggleFocused },
     archive,

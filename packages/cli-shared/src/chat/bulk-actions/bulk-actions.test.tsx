@@ -115,6 +115,50 @@ test('away from the list, the menu is about the open chat and leaves the selecti
   ]);
 });
 
+test('the menu of a selection stays with the chats still in the list, and never takes another', async () => {
+  const driver = await open();
+  const { press, sees, frame, showDashboard, postedAll } = driver;
+
+  await pickLastTwo(driver);
+  await press(' ');
+  await press('r');
+  await sees('2 chats selected');
+  showDashboard(dashboardFixture({ chats: CHATS.slice(0, 3) }));
+  await sees('1 chat selected');
+  expect(await frame()).not.toContain('Rename');
+  await press('s');
+  await sees('Next workday');
+  await press('ESCAPE');
+  await sees('1 chat selected');
+  await press('a');
+  await sees('Archived 1 chat.');
+
+  expect(await postedAll('/api/conversations/archive', 1)).toEqual([
+    { key: 'chat-3', archived: true },
+  ]);
+});
+
+test('a menu goes away with its last chat, and the next key acts on no other', async () => {
+  const driver = await open();
+  const { press, sees, gone, rightClick, showDashboard, wasPosted } = driver;
+
+  await pickLastTwo(driver);
+  await press(' ');
+  await press('r');
+  await sees('2 chats selected');
+  showDashboard(dashboardFixture({ chats: CHATS.slice(0, 2) }));
+  await gone('Chat actions');
+  await press('a');
+  await rightClick('Speed it up');
+  await sees('Rename');
+  showDashboard(dashboardFixture({ chats: CHATS.slice(0, 1) }));
+  await gone('Chat actions');
+  await press('a');
+  await press('r');
+  await sees('Rename');
+  expect(wasPosted('/api/conversations/archive')).toBe(false);
+});
+
 test('snoozing a selection from outside the list goes back to its menu', async () => {
   const driver = await open();
   const { press, sees, gone, rightClick, resize } = driver;

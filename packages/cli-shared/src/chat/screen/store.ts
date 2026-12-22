@@ -37,6 +37,7 @@ const CHAT_PAGES = ['snooze', 'move-chat', 'remove-chat', 'chat-links', 'copy'] 
 export type ChatPage = (typeof CHAT_PAGES)[number];
 
 const WINDOW_OVERLAYS = [
+  'bulk-actions',
   'bulk-snooze',
   'bulk-remove',
   'need-actions',

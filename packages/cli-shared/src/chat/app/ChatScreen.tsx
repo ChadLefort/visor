@@ -6,7 +6,8 @@ import { Notices } from '../alerts/Notices';
 import { useAlerts, useOpenNotice } from '../alerts/useAlerts';
 import { useLiveNeeds } from '../backend/live';
 import type { Connection } from '../backend/live';
-import { ActionMenus } from '../bulk-actions/ActionMenus';
+import { BulkActions } from '../bulk-actions/BulkActions';
+import { ChatActions } from '../chat-actions/ChatActions';
 import { useArchive } from '../chat-actions/useArchive';
 import { ConversationScreen } from '../conversation/ConversationScreen';
 import { leaderItems } from '../keys/leader';
@@ -25,6 +26,7 @@ import type { ChatGroup } from '../sidebar/chat-groups';
 import { ChatList } from '../sidebar/ChatList';
 import { NeedActions } from '../sidebar/NeedActions';
 import type { ChatPlace } from '../sidebar/place';
+import { useOpenActions } from '../sidebar/useOpenActions';
 import { StartScreen } from '../start/StartScreen';
 import { useStartAgent } from '../start/useStartAgent';
 import { ChatTitle } from '../window/ChatTitle';
@@ -49,12 +51,14 @@ const useLeaderItems = (layout: ChatLayout, leave: () => void) => {
   const alerts = useChat((state) => state.alerts);
   const notice = useChat((state) => state.notices.at(-1));
   const openNotice = useOpenNotice();
+  const openActions = useOpenActions();
 
   return leaderItems({
     store,
     layout,
     lists,
     archive,
+    openActions: () => openActions(),
     alerts,
     openNotice: notice && (() => openNotice(notice)),
     hasAgent: key !== undefined || agent !== undefined,
@@ -74,7 +78,8 @@ const Overlays = ({ groups, commands }: OverlaysProps) => {
       {overlay === 'need-actions' && <NeedActions groups={groups} />}
       {overlay === 'archived' && <ArchivedChats />}
       {overlay === 'theme' && <ThemeList />}
-      <ActionMenus groups={groups} />
+      <ChatActions groups={groups} />
+      <BulkActions />
       {overlay === 'work' && <WorkPicker />}
     </>
   );

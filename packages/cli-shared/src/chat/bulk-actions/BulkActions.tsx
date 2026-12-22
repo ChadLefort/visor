@@ -49,13 +49,7 @@ const BulkSnooze = ({ items }: BulkProps) => {
     );
   };
 
-  return (
-    <SnoozePicker
-      about={count}
-      onSnooze={snooze}
-      onLeave={() => open('chat-actions', items[0]?.ticket.key)}
-    />
-  );
+  return <SnoozePicker about={count} onSnooze={snooze} onLeave={() => open('bulk-actions')} />;
 };
 
 const BulkRemove = ({ items }: BulkProps) => {
@@ -82,5 +76,5 @@ export const BulkActions = () => {
 
   if (overlay === 'bulk-remove') return <BulkRemove items={items} />;
 
-  return overlay === 'chat-actions' ? <BulkMenu items={items} /> : null;
+  return overlay === 'bulk-actions' ? <BulkMenu items={items} /> : null;
 };
