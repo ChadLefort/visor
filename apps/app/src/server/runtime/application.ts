@@ -1211,7 +1211,7 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
   const projects = projectsOf(core);
 
   const lifecycle: ApplicationLifecycle = {};
-  const commits = countCommits(harness);
+  const commits = countCommits(harness, () => opened.link?.sharedChanged());
   const views = createConversationViews(core, usage, commits.counts);
 
   // The link starts with the services that read the dashboard, so it's asked for once it's there.

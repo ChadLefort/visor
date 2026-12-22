@@ -135,7 +135,7 @@ const forget = (commits: CommitCounts, gone: ReadonlySet<ConversationId>) => {
   }
 };
 
-export const countCommits = (harness: Harness) => {
+export const countCommits = (harness: Harness, settled = () => {}) => {
   const counts: CommitCounts = {
     count: 0,
     settled: 0,
@@ -149,17 +149,21 @@ export const countCommits = (harness: Harness) => {
 
   const observation = harness.observeCommits({
     advance: (publication) => {
+      const before = counts.settled;
+
       countCommit(counts, publication);
 
       const listed = boardConversations(publication.changes);
 
-      if (!listed) return;
+      if (listed) {
+        const gone = new Set([...(board ?? [])].filter((id) => !listed.has(id)));
 
-      const gone = new Set([...(board ?? [])].filter((id) => !listed.has(id)));
+        if (gone.size > 0) forget(counts, gone);
 
-      if (gone.size > 0) forget(counts, gone);
+        board = listed;
+      }
 
-      board = listed;
+      if (counts.settled !== before) settled();
     },
     end: () => {},
   });

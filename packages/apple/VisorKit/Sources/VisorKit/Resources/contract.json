@@ -6025,6 +6025,10 @@
     "extensionPairings": [
       "browser-extension",
       "pairings"
+    ],
+    "linkedNow": [
+      "instances",
+      "now"
     ]
   },
   "dashboardNotices": [
@@ -6039,6 +6043,13 @@
       "event": "instances",
       "key": [
         "settings"
+      ]
+    },
+    {
+      "event": "linked-now",
+      "key": [
+        "instances",
+        "now"
       ]
     },
     {

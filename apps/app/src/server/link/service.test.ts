@@ -1,263 +1,34 @@
 import { afterEach, expect, test } from 'bun:test';
 
 import type { FrameChat } from '@visor/frame-shared/wire/frame';
-import {
-  LINK_ACCEPT_PATH,
-  LINK_BACKEND_PATH,
-  LINK_CLAIM_PATH,
-  LINK_FRAME_CHAT_PATH,
-  LINK_MEMBERSHIP_PATH,
-  LINK_NOW_PATH,
-  LINK_SYNC_PATH,
-  LINK_VERSION,
-} from '@visor/shared/link/link';
-import type { LinkedItem, LinkMember } from '@visor/shared/link/link';
+import { LINK_SYNC_PATH, LINK_VERSION } from '@visor/shared/link/link';
+import type { LinkedItem } from '@visor/shared/link/link';
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
-import {
-  PUSH_CLEARED_PATH,
-  PUSH_DESK_PATH,
-  PUSH_DESKTOP_PATH,
-  PUSH_RELAY_PATH,
-} from '@visor/shared/notifications/push';
-import type { PushDesk } from '@visor/shared/notifications/push';
-import { RequestError } from '@visor/shared/responses';
 
 import { createLocalFixture } from '~/server/auth/local.fixture';
 import { awayClock, downFirst, every, expectRecovery, flapping } from '~/server/cache/away.fixture';
-import { createMemorySecretRows } from '~/server/database/secret-rows';
-import type { SecretRow } from '~/server/database/secret-rows';
-import { fakeInterval } from '~/server/interval.fixture';
 import { createAuthority } from '~/server/sharing/authority';
 
-import { parseBackendAction } from './backends';
 import { parseShared } from './config';
-import type { Field } from './config';
-import { parseFrameChatAsk } from './frame-chats';
 import { readGroup, sealGroup } from './group-document';
 import type { LinkCaller } from './group-document';
-import { quietLinkParts, receivedCall, sealedGroup, signedPost } from './link-state.fixture';
-import { createLinkService, parseChange } from './service';
-import type { LinkService } from './service';
+import {
+  closeLinked,
+  imacUrl,
+  linkedTrio,
+  linkNetwork,
+  macbookUrl,
+  towerUrl,
+} from './link-network.fixture';
+import type { LinkedNode } from './link-network.fixture';
+import { receivedCall, sealedGroup, signedPost } from './link-state.fixture';
+import { LINKED_NOW_MS } from './linked-now';
 import { newSigningKeys } from './signing';
 import type { SigningKeys } from './signing';
 import { parseExchange } from './trade';
-import type { FieldStore } from './trade';
 import { UNCONSTRAINED_AUTHORITY } from './unconstrained-authority.fixture';
 
-type Node = {
-  failing?: Set<string>;
-  invalid?: Set<string>;
-  rejections: number;
-  writes: number;
-  hold?: Promise<void>;
-  url: string;
-  row: SecretRow;
-  host?: string;
-  service: LinkService;
-  tick: () => Promise<void>;
-  values: Record<string, unknown>;
-  instances: LinkMember[];
-  online: boolean;
-  items: LinkedItem[];
-  needs?: NeedsYouItem[];
-  chats: Record<string, FrameChat>;
-  desk?: PushDesk;
-  shown?: unknown[];
-  told?: boolean;
-  cleared?: unknown[];
-  relayed?: unknown[];
-  reads: number;
-  restarts: number;
-  received: { input: string; init?: RequestInit }[];
-  badge?: Partial<Pick<LinkMember, 'color' | 'icon'>> & { shortName?: string };
-};
-
-const cleanups: (() => void)[] = [];
-
-afterEach(() => {
-  for (const close of cleanups.splice(0)) close();
-});
-
-const answer = async (route: () => unknown) => {
-  try {
-    const reply = await route();
-
-    return reply ? Response.json(reply) : Response.json({ error: 'No.' }, { status: 401 });
-  } catch (error) {
-    return Response.json({ error: (error as Error).message }, { status: 409 });
-  }
-};
-
-const fetchFrom = (nodes: Map<string, Node>) =>
-  (async (input: string | URL | Request, init?: RequestInit) => {
-    const requestUrl =
-      typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-
-    const url = new URL(requestUrl);
-    const node = nodes.get(url.origin);
-
-    if (node?.hold) {
-      await Promise.race([
-        node.hold,
-        new Promise((_resolve, reject) => {
-          init?.signal?.addEventListener(
-            'abort',
-            () => {
-              const reason: unknown = init.signal?.reason;
-
-              reject(reason instanceof Error ? reason : new Error('Aborted'));
-            },
-            {
-              once: true,
-            },
-          );
-        }),
-      ]);
-    }
-
-    if (!node?.online) throw new TypeError('fetch failed');
-
-    if (url.pathname === LINK_ACCEPT_PATH) {
-      return answer(() =>
-        node.service.accept(JSON.parse(typeof init?.body === 'string' ? init.body : '')),
-      );
-    }
-
-    node.received.push({ input: requestUrl, init });
-
-    const { caller, body } = receivedCall(node.service, input, init);
-
-    const routes: Record<string, (from: LinkCaller) => unknown> = {
-      [LINK_SYNC_PATH]: (from) => node.service.receive(from, parseExchange(body)),
-      [LINK_MEMBERSHIP_PATH]: (from) => node.service.change(from, parseChange(body)),
-      [LINK_CLAIM_PATH]: () => node.service.claim(),
-      [LINK_NOW_PATH]: () => node.service.nowFor(),
-      [LINK_BACKEND_PATH]: () => node.service.backendFor(parseBackendAction(body)),
-      [LINK_FRAME_CHAT_PATH]: async () =>
-        (await node.service.frameChatFor(parseFrameChatAsk(body))).chat,
-      [PUSH_DESK_PATH]: () => node.desk ?? { active: false, visor: false },
-      [PUSH_CLEARED_PATH]: () => {
-        node.cleared = [...(node.cleared ?? []), body];
-
-        return { ok: true };
-      },
-      [PUSH_RELAY_PATH]: () => {
-        node.relayed = [...(node.relayed ?? []), body];
-
-        return { ok: true };
-      },
-      [PUSH_DESKTOP_PATH]: () => {
-        node.shown = [...(node.shown ?? []), body];
-
-        return { told: node.told ?? false };
-      },
-    };
-
-    return answer(() => (caller ? routes[url.pathname]?.(caller) : undefined));
-  }) as typeof fetch;
-
-const network = () => {
-  const nodes = new Map<string, Node>();
-  let clock = 1000;
-
-  const fetcher = fetchFrom(nodes);
-
-  const add = async (
-    url: string,
-    name: string,
-    values: Record<string, unknown> = {},
-    profile: Partial<Record<Field, FieldStore>> = {},
-  ) => {
-    const node = {
-      url,
-      values: { ...values },
-      instances: [],
-      online: true,
-      items: [],
-      chats: {},
-      reads: 0,
-      rejections: 0,
-      writes: 0,
-      restarts: 0,
-      received: [],
-      row: createMemorySecretRows()('link'),
-    } as unknown as Node;
-
-    const store = (field: string) => ({
-      read: async () => node.values[field],
-      write: async (value: unknown) => {
-        if (node.failing?.has(field)) throw new Error('The disk is full.');
-
-        if (node.invalid?.has(field)) {
-          node.rejections += 1;
-
-          throw new RequestError('invalid-request', 'Not a value this takes.');
-        }
-
-        node.writes += 1;
-
-        if (value === null) delete node.values[field];
-        else node.values[field] = value;
-      },
-    });
-
-    const service = fakeInterval(
-      createLinkService({
-        ...quietLinkParts,
-        row: node.row,
-        host: async () => node.host,
-        fields: {
-          name: store('name'),
-          keybindings: store('keybindings'),
-          password: store('password'),
-          appearance: store('appearance'),
-          showThinking: store('showThinking'),
-          ...profile,
-        },
-        backendRestart: {
-          status: () => ({
-            bootId: `${name}-${node.restarts}`,
-            available: true,
-            restarting: false,
-          }),
-          request: () => {
-            node.restarts += 1;
-
-            return { bootId: `${name}-${node.restarts}`, available: true, restarting: true };
-          },
-        },
-        own: async () => ({ name, ...node.badge }),
-        setInstances: async (members) => {
-          node.instances = members;
-        },
-        issueClaim: () => `claim-for-${name}`,
-        nowItems: async () => {
-          node.reads += 1;
-
-          return { items: node.items, ...(node.needs ? { needs: node.needs } : {}) };
-        },
-        frameChat: async (key) => node.chats[key],
-        fetch: fetcher,
-        now: () => (clock += 1),
-      }),
-    );
-
-    node.service = service;
-    node.tick = service.fire;
-    cleanups.push(service.close);
-    await node.service.start();
-    nodes.set(url, node);
-
-    return node;
-  };
-
-  return {
-    add,
-    advance: (ms = 15_000) => {
-      clock += ms;
-    },
-  };
-};
+afterEach(closeLinked);
 
 test('GitHub repository scope is not accepted as a shared preference', () => {
   expect(parseShared({ githubRepositories: { value: 'organizations', at: 1234 } })).toEqual({});
@@ -286,33 +57,6 @@ test('a group with a member that doesn’t read is refused whole', () => {
   expect(readGroup({ ...group.signed, body: broken })).toBeUndefined();
   expect(signing(group.master).publicKey).toBe(tower?.key ?? '');
 });
-
-const towerUrl = 'https://visor-tower.example.com';
-const macbookUrl = 'https://pi-macbook.example.com';
-const imacUrl = 'https://pi-imac.example.com';
-
-const linkedTrio = async () => {
-  const net = network();
-  const tower = await net.add(towerUrl, 'Tower', { name: 'Chell', password: 'hash-1' });
-
-  const macbook = await net.add(macbookUrl, 'MacBook', {
-    name: 'Someone else',
-    password: 'hash-old',
-    keybindings: { 'app.sidebar': ['Mod+b'] },
-  });
-
-  const imac = await net.add(imacUrl, 'iMac');
-
-  for (const node of [macbook, imac]) {
-    const { code } = await tower.service.invite({ origin: towerUrl });
-
-    await node.service.join({ code, origin: node.url });
-  }
-
-  await tower.tick();
-
-  return { tower, macbook, imac, advance: net.advance };
-};
 
 test('backend control requires linked identity and targets only current members', async () => {
   const { tower, macbook, imac } = await linkedTrio();
@@ -365,7 +109,7 @@ test('joining keeps password sessions signed in, and a password changed elsewher
     await mac.auth.changePassword(mac.local, 'fixture-mac-password', 'fixture-mac-changed');
 
     const lan = await cake.signIn('fixture-cake-password');
-    const net = network();
+    const net = linkNetwork();
     const leader = await net.add(towerUrl, 'Mac', {}, { password: mac.password });
     const joining = await net.add(macbookUrl, 'Cake', {}, { password: cake.password });
     const { code } = await leader.service.invite({ origin: towerUrl });
@@ -424,7 +168,7 @@ test("an instance's badge reaches the others, and a short name from older code i
   await tower.tick();
   await imac.tick();
 
-  const seen = (node: Node) => node.instances.find((member) => member.url === macbookUrl);
+  const seen = (node: LinkedNode) => node.instances.find((member) => member.url === macbookUrl);
 
   expect(seen(tower)).toEqual({ url: macbookUrl, name: 'MacBook', icon: 'apple' });
   expect(seen(imac)).toEqual({ url: macbookUrl, name: 'MacBook', icon: 'apple' });
@@ -502,7 +246,7 @@ test('a change anywhere reaches the rest through the leader, and an invite works
   expect(macbook.values.keybindings).toBeUndefined();
 
   const { code } = await tower.service.invite({ origin: towerUrl });
-  const net = network();
+  const net = linkNetwork();
   const stranger = await net.add('https://pi-other.example.com', 'Other');
 
   await expect(stranger.service.join({ code, origin: stranger.url })).rejects.toThrow();
@@ -598,7 +342,7 @@ test('linked peers read sessions, with shared reads and offline peers saying so'
   expect(tower.reads).toBe(1);
   expect(imac.reads).toBe(1);
   imac.online = false;
-  advance();
+  advance(LINKED_NOW_MS);
   expect(
     (await macbook.service.linkedNow()).map(({ instance, items, error }) => [
       instance.url,
@@ -672,7 +416,7 @@ const expectBack = (
   expectRecovery(
     up,
     found.map(({ summary, ...poll }) => ({ ...poll, online: summary !== undefined })),
-    { downs, freshMs: 10_000 },
+    { downs, freshMs: LINKED_NOW_MS },
   );
 
 test.each([
@@ -875,7 +619,7 @@ test('a peer that hangs doesn’t hold up anything else on this instance', async
   await round;
 });
 
-const saved = async (node: Node) => {
+const saved = async (node: LinkedNode) => {
   const row = (await node.row.read()) as { signing: SigningKeys; group: unknown };
   const group = readGroup(row.group);
 
@@ -884,13 +628,13 @@ const saved = async (node: Node) => {
   return { signing: row.signing, group, self: { self: node.url, signing: row.signing } };
 };
 
-const callerOf = async (node: Node, name: string): Promise<LinkCaller> => ({
+const callerOf = async (node: LinkedNode, name: string): Promise<LinkCaller> => ({
   url: node.url,
   name,
   key: (await saved(node)).signing.publicKey,
 });
 
-const members = (node: Node) => {
+const members = (node: LinkedNode) => {
   const view = node.service.view();
 
   return view.linked ? view.members.map((member) => member.url) : [];

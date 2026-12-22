@@ -22,6 +22,7 @@ type View = {
   split?: string;
   /** The split list's items never change once listed with an `id`, so each is serialized once. */
   stable?: Stable;
+  watch?: (changed: () => void) => () => void;
   notices?: (notify: (event: string, data: unknown) => void) => () => void;
   onClose?: () => void;
 };
@@ -30,6 +31,7 @@ type StreamPump = {
   view: View;
   events: OwnedEvents;
   pending: boolean;
+  again: boolean;
   previous: string;
   held?: HeldValue;
   readAt: { commits: number; time: number };
@@ -150,6 +152,11 @@ const send = async (pump: StreamPump) => {
   } finally {
     pump.pending = false;
   }
+
+  if (pump.again) {
+    pump.again = false;
+    await send(pump);
+  }
 };
 
 export type ViewStreams = { streams: Set<() => void>; reads: Set<Promise<void>> };
@@ -166,6 +173,7 @@ export const viewStream = ({ streams, reads }: ViewStreams, request: Request, vi
         view: source,
         events,
         pending: false,
+        again: false,
         previous: '',
         readAt: { commits: -1, time: 0 },
       };
@@ -179,12 +187,18 @@ export const viewStream = ({ streams, reads }: ViewStreams, request: Request, vi
 
       const timer = setInterval(startSend, view.intervalMs);
 
+      const unwatch = view.watch?.(() => {
+        if (pump.pending) pump.again = true;
+        else startSend();
+      });
+
       const unsubscribe = view.notices?.((event, data) => events.send(event, JSON.stringify(data)));
 
       startSend();
 
       return () => {
         clearInterval(timer);
+        unwatch?.();
         unsubscribe?.();
       };
     },

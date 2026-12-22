@@ -7,7 +7,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 import type { ConversationId, Harness } from '@earendil-works/pi-durable';
 import { DEFAULT_SEARCH_ENGINE } from '@visor/shared/browser/search-engine';
-import { INSTANCES_EVENT } from '@visor/shared/link/instances';
+import { INSTANCES_EVENT, LINKED_NOW_EVENT } from '@visor/shared/link/instances';
 import type { ProviderUsageAccount } from '@visor/shared/models/provider-usage';
 import { dashboardEventsPath, SSE_EVENTS } from '@visor/shared/streams/transport';
 import type { TerminalChatStatus } from '@visor/shared/terminal/terminal-harness';
@@ -565,4 +565,23 @@ test('the dashboard stream tells a page once the instance list changes, as linki
     `event: ${INSTANCES_EVENT}\ndata: {}\n\n`,
     `event: ${SSE_EVENTS.settingsChanged}\ndata: {}\n\n`,
   ]);
+});
+
+test('the dashboard stream tells a page once what a linked instance has on changes', async () => {
+  const { app, events, request, reader } = await openStreams();
+  const heard = new Set<() => void>();
+
+  spyOn(app.link, 'watchLinked').mockImplementation((listener) => {
+    heard.add(listener);
+
+    return () => heard.delete(listener);
+  });
+
+  const stream = reader(events.dashboard(request()));
+
+  expect(await stream.next()).toStartWith('event: dashboard\n');
+
+  for (const listener of heard) listener();
+
+  expect(await stream.next()).toBe(`event: ${LINKED_NOW_EVENT}\ndata: {}\n\n`);
 });

@@ -12,6 +12,7 @@ import type { NeedsService } from './service';
 
 export type NeedsStreamContext = ViewStreams & {
   commits: () => number;
+  watch: (changed: () => void) => () => void;
   authenticated: (request: Request) => Promise<boolean>;
   finish: (request: Request) => (() => void) | undefined;
 };
@@ -21,7 +22,7 @@ const SHARED_READ_MS = 750;
 
 const needsEvents = (
   needs: NeedsService,
-  { commits, authenticated, finish, ...streams }: NeedsStreamContext,
+  { commits, watch, authenticated, finish, ...streams }: NeedsStreamContext,
 ) => {
   const reads = createPromiseCache<string, Needs>({ ttlMs: SHARED_READ_MS, maxEntries: 8 });
 
@@ -34,6 +35,7 @@ const needsEvents = (
       authorized: () => authenticated(request),
       intervalMs: 750,
       commits,
+      watch,
       onClose: () => finished?.(),
     });
   };

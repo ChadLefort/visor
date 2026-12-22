@@ -14,7 +14,6 @@ import {
   LINK_CLAIM_PATH,
   LINK_DISMISSALS_PATH,
   LINK_MEMBERSHIP_PATH,
-  LINK_NOW_PATH,
   LINK_REPOSITORY_PATH,
   LINK_RUN_BUNDLE_PATH,
   LINK_RUN_EXEC_PATH,
@@ -23,7 +22,6 @@ import {
   LINK_TODO_PATH,
   LINK_VERSION,
   LinkClaimSchema,
-  LinkedItemsSchema,
   linkedSignInPage,
 } from '@visor/shared/link/link';
 import {
@@ -40,10 +38,7 @@ import * as z from 'zod';
 
 import { hashKey } from '~/server/auth/key-hash';
 import type { PaneOperation, PaneRequest } from '~/server/browser/relay/pane-relay';
-import { createAwayWatch } from '~/server/cache/away';
 import { createPromiseCache } from '~/server/cache/promises';
-import { SharedNeedsSchema } from '~/server/needs/linked-needs';
-import type { LinkedNeedsNow } from '~/server/needs/linked-needs';
 import type {
   LinkedRunBundleRequest,
   LinkedRunExecRequest,
@@ -75,6 +70,7 @@ import {
   signedByItsLeader,
 } from './group-document';
 import type { Group, LinkCaller, Member } from './group-document';
+import { createLinkedNow, otherInstance, peersOf } from './linked-now';
 import { paneRequest } from './pane';
 import { BRIEF_CALL_MS } from './peer-call';
 import { createRecordSync, linkSync, RECORDS_BODY_BYTES } from './records';
@@ -506,108 +502,7 @@ const signIn = async (state: LinkState, url: string | undefined, next?: string) 
   return { url: `${target.url}${linkedSignInPage(value.data.claim, page)}`, from: self };
 };
 
-const NOW_MS = 10_000;
 const RECORD_ROUND_MS = 30_000;
-
-type Instance = LinkedNeedsNow[number]['instance'];
-
-const askNow = async (state: LinkState, instance: Instance) => {
-  const options = { timeoutMs: BRIEF_CALL_MS, name: instance.name };
-  const answer = await call(state, instance.url, LINK_NOW_PATH, {}, options);
-  const now = LinkedItemsSchema.safeParse(answer);
-  const shared = SharedNeedsSchema.safeParse(answer).data;
-
-  state.options.heardNow(instance.url, answer);
-
-  return now.success
-    ? {
-        instance,
-        items: now.data.items,
-        ...(now.data.splits ? { splits: now.data.splits } : {}),
-        ...(now.data.commands === undefined ? {} : { commands: now.data.commands }),
-        ...(shared?.needs ? { needs: shared.needs } : {}),
-        ...(shared?.hiding ? { hiding: shared.hiding } : {}),
-        ...(shared?.complete !== undefined ? { complete: shared.complete } : {}),
-      }
-    : { instance, items: [], error: `${instance.name} sent an answer this instance can't read.` };
-};
-
-const peersOf = ({ config }: LinkState) => (config ? others(config.group, config.self) : []);
-
-const otherInstance = (state: LinkState, url: string) =>
-  peersOf(state).find((item) => item.url === url);
-
-const position = (state: LinkState, url: string) =>
-  (state.config?.group.members.findIndex((member) => member.url === url) ?? -1) + 1;
-
-const gatherNow = async (
-  state: LinkState,
-  away: ReturnType<typeof createAwayWatch>,
-): Promise<LinkedNeedsNow> => {
-  const current = state.config;
-
-  if (!current) return [];
-
-  return Promise.all(
-    others(current.group, current.self).map(async (instance) => {
-      const reason = away.reason(instance.url);
-
-      if (reason) return { instance, items: [], error: reason };
-
-      try {
-        return await askNow(state, instance);
-      } catch (error) {
-        const missed = error instanceof Error ? error.message : `${instance.name} didn't answer.`;
-
-        away.missed(instance.url, missed);
-
-        return { instance, items: [], error: missed };
-      }
-    }),
-  );
-};
-
-const cachedNow = (state: LinkState) => {
-  const gathered = createPromiseCache<string, LinkedNeedsNow>({
-    ttlMs: NOW_MS,
-    now: state.now,
-    cacheErrors: true,
-  });
-
-  const away = createAwayWatch({
-    ask: async (url) => {
-      const instance = otherInstance(state, url);
-
-      if (!instance) return undefined;
-
-      await askNow(state, instance);
-      // The next poll asks one that's back, rather than showing it away for the rest of the cache.
-      gathered.clear();
-
-      return true;
-    },
-    changed: (url, gone) => {
-      if (gone) {
-        logger.info('Linked instance {position} is away: {reason}', {
-          position: position(state, url),
-          reason: away.reason(url),
-        });
-      } else logger.info('Linked instance {position} is back.', { position: position(state, url) });
-    },
-  });
-
-  return {
-    read: () =>
-      gathered
-        .read(JSON.stringify(state.config?.group), () => gatherNow(state, away))
-        .then((entries) =>
-          entries.filter((entry) =>
-            state.config?.group.members.some((member) => member.url === entry.instance.url),
-          ),
-        ),
-    close: away.close,
-  };
-};
 
 const RUN_BUNDLE_BYTES = 512 * 1024 * 1024;
 const RUN_BUNDLE_MS = 10 * 60_000;
@@ -794,7 +689,7 @@ export const createLinkService = (options: LinkOptions) => {
   let timer: ReturnType<typeof setInterval> | undefined;
   const backends = createLinkedBackends(state);
   const records = createRecordSync(state, () => tick(state));
-  const onNow = cachedNow(state);
+  const { closeNow, ...now } = createLinkedNow(state);
 
   return {
     start: async () => {
@@ -806,7 +701,7 @@ export const createLinkService = (options: LinkOptions) => {
     },
     close: () => {
       clearInterval(timer);
-      onNow.close();
+      closeNow();
     },
     view: () => view(state),
     trade: async () => {
@@ -835,9 +730,8 @@ export const createLinkService = (options: LinkOptions) => {
     heldReminders: records.held,
     claim: () => (options.issueClaim ? { claim: options.issueClaim() } : undefined),
     signIn: ({ url, next }: { url?: string; next?: string }) => signIn(state, url, next),
-    nowFor: options.nowItems,
+    ...now,
     ...createLinkedFrameChats(state),
-    linkedNow: onNow.read,
     linkedDesks: cachedDesks(state),
     tellDesktops: (notice: ShownNotice, except?: string) => tellDesktops(state, notice, except),
     clearElsewhere: (cleared: PushCleared, except?: string) =>

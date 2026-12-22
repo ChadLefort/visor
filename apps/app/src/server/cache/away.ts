@@ -5,7 +5,7 @@ type AwayOptions = {
   changed: (key: string, away: boolean) => void;
 };
 
-type Away = { reason: string; timer: ReturnType<typeof setTimeout> };
+type Away = { reason: string; timer: ReturnType<typeof setTimeout>; asking?: boolean };
 
 /**
  * Who didn't answer, each asked again on a timer until it does. Polls answer for one that's away
@@ -26,22 +26,30 @@ export const createAwayWatch = ({ ask, changed }: AwayOptions) => {
   };
 
   const later = (key: string) => {
-    const timer = setTimeout(() => {
-      void (async () => {
-        const answer = await ask(key).catch(() => false);
-        const entry = away.get(key);
-
-        if (!entry || entry.timer !== timer) return;
-
-        if (answer === undefined) away.delete(key);
-        else if (answer) answered(key);
-        else entry.timer = later(key);
-      })();
-    }, AWAY_RETRY_MS);
+    const timer = setTimeout(() => void again(key), AWAY_RETRY_MS);
 
     timer.unref?.();
 
     return timer;
+  };
+
+  const again = async (key: string) => {
+    const entry = away.get(key);
+
+    if (!entry || entry.asking) return;
+
+    clearTimeout(entry.timer);
+    entry.asking = true;
+
+    const answer = await ask(key).catch(() => false);
+
+    if (away.get(key) !== entry) return;
+
+    entry.asking = false;
+
+    if (answer === undefined) away.delete(key);
+    else if (answer) answered(key);
+    else entry.timer = later(key);
   };
 
   return {
@@ -59,6 +67,7 @@ export const createAwayWatch = ({ ask, changed }: AwayOptions) => {
       changed(key, true);
     },
     answered,
+    retry: (key: string) => void again(key),
     close: () => {
       for (const { timer } of away.values()) clearTimeout(timer);
 

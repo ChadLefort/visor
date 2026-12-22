@@ -450,7 +450,11 @@ const createApi = (context: ApiContext) => {
   api.route('/api', createDashboardRoutes(app, events));
   api.route(
     '/api',
-    createNeedsRoutes(app.needs, { commits: () => app.commits.settled, ...streamed }),
+    createNeedsRoutes(app.needs, {
+      commits: () => app.commits.settled + app.link.linkedChanges(),
+      watch: app.link.watchLinked,
+      ...streamed,
+    }),
   );
   api.route('/api', settingsRoutes(app, auth, context.authRoutes));
   api.route('/api', workRoutes(app, hooks));

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 
 import { DELIVERY_BOARD } from '@visor/shared/jira/jira-panel.fixture';
 import { instanceColor } from '@visor/shared/link/instances';
-import type { LinkedNow } from '@visor/shared/link/link';
+import type { LinkedItem, LinkedNow } from '@visor/shared/link/link';
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
 import { needDismissal } from '@visor/shared/needs-you/needs-you-dismissals';
 import type { NeedDismissal } from '@visor/shared/needs-you/needs-you-dismissals';
@@ -68,6 +68,26 @@ describe('Needs you on the server', () => {
       'pull:PROJ-1:failing',
       'jira:PROJ-3:qa-passed',
     ]);
+  });
+
+  test("names the answer that clears a linked chat's row, and none while it also asks something", () => {
+    const unread: LinkedItem = {
+      key: 'chat-studio',
+      kind: 'chat',
+      summary: 'Water the plants',
+      status: 'waiting',
+      unseenCompletion: true,
+      completion: 'answer-1',
+      updatedAt: '2026-11-11T08:00:00.000Z',
+    };
+
+    const row = (needs: LinkedNow) =>
+      rows(input({ linked: needs })).find(({ linkedKey }) => linkedKey === 'chat-studio');
+
+    expect(row([{ instance: STUDIO, items: [unread] }])?.completion).toBe('answer-1');
+    expect(
+      row([{ instance: STUDIO, items: [{ ...unread, question: 'Which ones?' }] }])?.completion,
+    ).toBeUndefined();
   });
 
   test('leaves GitHub and Jira out where the rail offers neither', () => {

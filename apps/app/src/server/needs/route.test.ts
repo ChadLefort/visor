@@ -1,11 +1,12 @@
 import { expect, test } from 'bun:test';
 
-import { NEEDS_EVENT, NeedsSchema } from '@visor/shared/needs-you/needs-you-rows';
+import { NeedsSchema } from '@visor/shared/needs-you/needs-you-rows';
 import type { Needs } from '@visor/shared/needs-you/needs-you-rows';
 
 import { mountRoutes } from '~/lib/http/routes.fixture';
 import { NOW, ticket } from '~/server/frame/today.fixture';
 
+import { listenToNeeds } from './needs-stream.fixture';
 import { jiraDashboard, needsDependencies } from './needs.fixture';
 import { createNeedsRoutes } from './route';
 import { createNeeds } from './service';
@@ -33,6 +34,7 @@ const mount = (needs: NeedsService, { signedIn = true } = {}) => {
     '/api',
     createNeedsRoutes(needs, {
       commits: () => commits,
+      watch: () => () => {},
       streams,
       reads: new Set(),
       authenticated: async () => signedIn,
@@ -48,44 +50,6 @@ const mount = (needs: NeedsService, { signedIn = true } = {}) => {
     finished,
     streams,
   };
-};
-
-const listen = (response: Response) => {
-  const reader = response.body?.getReader();
-  const decoder = new TextDecoder();
-  let text = '';
-
-  if (!reader) throw new Error('The stream has no body.');
-
-  const next = async (): Promise<{ event: string; data: string } | undefined> => {
-    for (let end = text.indexOf('\n\n'); end === -1; end = text.indexOf('\n\n')) {
-      const { done, value } = await reader.read();
-
-      if (done) return undefined;
-
-      text += decoder.decode(value, { stream: true });
-    }
-
-    const end = text.indexOf('\n\n');
-    const block = text.slice(0, end);
-
-    text = text.slice(end + 2);
-
-    return {
-      event: /^event: (.*)$/m.exec(block)?.[1] ?? 'message',
-      data: /^data: ?(.*)$/m.exec(block)?.[1] ?? '',
-    };
-  };
-
-  const needs = async () => {
-    for (let heard = await next(); heard; heard = await next()) {
-      if (heard.event === NEEDS_EVENT) return NeedsSchema.parse(JSON.parse(heard.data));
-    }
-
-    return undefined;
-  };
-
-  return { next, needs, cancel: () => reader.cancel() };
 };
 
 test("passes the client's time zone on, and none for one that can't be a zone", async () => {
@@ -117,7 +81,7 @@ test('streams Needs you at once, and again once the dashboard it reads changes',
   );
 
   const { request, commit } = mount(needs);
-  const heard = listen(await request('/api/needs/events?timeZone=UTC'));
+  const heard = listenToNeeds(await request('/api/needs/events?timeZone=UTC'));
   const first = await heard.needs();
 
   expect(first?.rows.map(({ id }) => id)).toEqual(['TEST-1']);
@@ -153,7 +117,7 @@ test('streams in one time zone share one read, and each zone gets its own', asyn
 
   const streams = await Promise.all(
     ['UTC', 'UTC', 'Asia%2FTokyo'].map(async (zone) =>
-      listen(await request(`/api/needs/events?timeZone=${zone}`)),
+      listenToNeeds(await request(`/api/needs/events?timeZone=${zone}`)),
     ),
   );
 
@@ -173,7 +137,9 @@ test('a stream ends without a word once the session has, and releases its reques
     { signedIn: false },
   );
 
-  expect(await listen(await request('/api/needs/events?timeZone=UTC')).next()).toBeUndefined();
+  expect(
+    await listenToNeeds(await request('/api/needs/events?timeZone=UTC')).next(),
+  ).toBeUndefined();
   expect(finished).toEqual(['?timeZone=UTC']);
   expect(streams.size).toBe(0);
 });

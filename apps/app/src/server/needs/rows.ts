@@ -1,6 +1,6 @@
 import { calendarMark } from '@visor/shared/calendar/calendar-icons';
 import type { CalendarInfo } from '@visor/shared/calendar/calendar-sources';
-import { isChat, stageNameOf } from '@visor/shared/chats/ticket';
+import { isChat, needsOwner, stageNameOf } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { GithubPulls } from '@visor/shared/github/github';
 import type { Dashboard } from '@visor/shared/home/dashboard';
@@ -318,6 +318,11 @@ const marks = (need: NeedsYouItem, calendars: readonly CalendarInfo[]) => {
   };
 };
 
+const clearedBy = (item: RemoteItem) =>
+  item.completion && !needsOwner({ ...item, unseenCompletion: undefined })
+    ? { completion: item.completion }
+    : {};
+
 export const needRow = (
   source: NeedEntry,
   answers: string[],
@@ -348,7 +353,11 @@ export const needRow = (
     ...view,
     ...(source.kind === 'item' ? { conversation: source.item.key } : {}),
     ...(source.kind === 'linked'
-      ? { instance: withInstanceColor(source.item.instance), linkedKey: source.item.key }
+      ? {
+          instance: withInstanceColor(source.item.instance),
+          linkedKey: source.item.key,
+          ...clearedBy(source.item),
+        }
       : {}),
     ...(source.kind === 'need' ? { page: needPage(source.need.target) } : {}),
     ...(source.kind === 'need' && source.need.overdue ? { overdue: true as const } : {}),

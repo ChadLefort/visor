@@ -31,6 +31,9 @@ public struct NeedRow: Decodable, Sendable, Hashable, Identifiable {
   public let page: String?
   public let instance: LinkMember?
   public let linkedKey: String?
+  // oxlint-disable-next-line visor/comments -- older instances' wire data
+  /// The answer that clears a linked instance's row once read; nil when more waits there, or its Visor is older.
+  public let completion: String?
   public let overdue: Bool?
   let mark: String?
   public let calendar: CalendarMark?

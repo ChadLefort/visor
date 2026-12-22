@@ -98,3 +98,52 @@ extension StubbedNetworkTests {
     #expect(store[ChatsService.dashboard].value?.conversation("chat-1")?.unseenCompletion == true)
   }
 }
+
+@MainActor private func linkedStore(answering viewed: Bool) throws -> (QueryStore, NeedRow) {
+  let store = try seenStore(answering: viewed)
+  let needs = try JSONDecoder().decode(
+    Needs.self,
+    from: Data(
+      #"""
+      {"rows":[{"id":"studio:chat-1","kind":"other","title":"Release","detail":"Finished","linkedKey":"chat-1",
+        "instance":{"url":"https://studio.aperture.example","name":"Studio"},"completion":"answer-1","actions":[]}],
+        "loading":false}
+      """#.utf8))
+
+  store.set(NeedsService.needs, needs)
+
+  return (store, try #require(needs.rows.first))
+}
+
+@MainActor private func studio() throws -> VisorClient {
+  VisorClient(
+    server: Server(origin: try #require(URL(string: "https://studio.aperture.example"))), cookie: nil,
+    configuration: stubConfiguration())
+}
+
+extension StubbedNetworkTests {
+  @MainActor @Test func openingALinkedRowTakesItOutBeforeItsInstanceAnswers() async throws {
+    let (store, row) = try linkedStore(answering: true)
+    var shownWhileAsking: Int?
+
+    _ = try await store.mutate(
+      ChatsService.markSeen(row, completion: "answer-1") {
+        shownWhileAsking = store[NeedsService.needs].value?.rows.count
+
+        return try studio()
+      })
+
+    #expect(shownWhileAsking == 0)
+    #expect(StubProtocol.seen?.url?.host() == "studio.aperture.example")
+    #expect(store[NeedsService.needs].value?.rows.isEmpty == true)
+  }
+
+  @MainActor @Test func aLinkedRowReturnsWhenItsInstanceKeepsTheAnswerUnread() async throws {
+    let (store, row) = try linkedStore(answering: false)
+
+    await #expect(throws: VisorError.self) {
+      try await store.mutate(ChatsService.markSeen(row, completion: "answer-1") { try studio() })
+    }
+    #expect(store[NeedsService.needs].value?.rows.map(\.id) == ["studio:chat-1"])
+  }
+}

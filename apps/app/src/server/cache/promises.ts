@@ -52,6 +52,9 @@ export const createPromiseCache = <Key, Value>({
       return entry.value;
     },
     last: (key: Key) => entries.get(key)?.last,
+    forget: (key: Key) => {
+      entries.delete(key);
+    },
     clear: () => entries.clear(),
   };
 };

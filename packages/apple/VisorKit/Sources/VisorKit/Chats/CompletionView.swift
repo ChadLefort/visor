@@ -27,6 +27,19 @@ extension ChatsService {
   }
 }
 
+extension ChatsService {
+  public static func markSeen(
+    _ row: NeedRow, completion: String, on instance: @escaping @MainActor @Sendable () async throws -> VisorClient
+  ) -> Mutation<CompletionView> {
+    let key = row.linkedKey ?? row.id
+    let cleared: @Sendable (Needs) -> Needs = { $0.clearing(row.id, completion: completion) }
+
+    return Mutation { _ in try await markSeen(key, completion: completion).run(on: instance()) }
+      .showing(NeedsService.needs, cleared)
+      .settling { store, _ in store.update(NeedsService.needs) { $0 = cleared($0) } }
+  }
+}
+
 extension Dashboard {
   func viewing(_ view: CompletionView) -> Dashboard {
     guard view.viewed, conversation(view.key) != nil else { return self }
@@ -41,6 +54,14 @@ extension Dashboard {
 }
 
 extension Needs {
+  fileprivate func clearing(_ id: String, completion: String) -> Needs {
+    var next = self
+
+    next.rows.removeAll { $0.id == id && $0.completion == completion }
+
+    return next
+  }
+
   func viewing(_ view: CompletionView, of item: Ticket?) -> Needs {
     guard view.viewed, let item, item.completion?.id == view.completion, !item.viewing(view).waitsOnOwner else {
       return self

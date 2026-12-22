@@ -14,7 +14,11 @@ import { createNeeds } from './service';
 
 export type NeedsApplication = {
   dashboard: () => Promise<Dashboard>;
-  link: { linkedNow: () => Promise<LinkedNeedsNow>; view: () => LinkView };
+  link: {
+    linkedNow: () => Promise<LinkedNeedsNow>;
+    sharedChanged: () => void;
+    view: () => LinkView;
+  };
   panels: Pick<Panels, 'github' | 'jira'>;
   jira: { readJiraBoard: () => Promise<JiraBoard> };
   conversations: { snapshot: (key: string) => Promise<{ messages: readonly Message[] }> };
@@ -42,4 +46,5 @@ export const openNeeds = (app: NeedsApplication, ghInstalled: () => boolean) =>
       return view.linked ? view.self : undefined;
     },
     prune: async (keys) => app.notices.dismissals.change({ remove: keys }),
+    changed: () => app.link.sharedChanged(),
   });
