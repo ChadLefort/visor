@@ -28,6 +28,5 @@ Published user docs live in [`apps/site/src/content/docs/docs/`](../../apps/site
 | [Backups and trials](profile.md)            | Backing up profiles before builds and testing fresh runs        |
 | [iOS app](ios-app.md)                       | Native iPhone app architecture, backend, voice and Siri         |
 | [Improvements](improvements.md)             | Planned improvements                                            |
-| [Agent VMs](experiments/boxery.md)          | Boxery VM research for isolated agent work                      |
 
 See [`DESIGN.md`](../../DESIGN.md) for UI rules and [`CHANGELOG.md`](../../CHANGELOG.md) for release notes.
