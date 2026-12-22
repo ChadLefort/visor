@@ -1351,7 +1351,10 @@ const ownVm = async (ssh: string) => {
   for (const [name, answer] of [
     [
       'devvm',
-      `[ "$1" = ls ] && printf '{"vms":[{"name":"vm","folder":"%s","status":"Running"}]}' '${workspace}'`,
+      `case "$1" in
+  ls) printf '{"vms":[{"name":"vm","folder":"%s","status":"Running"}]}' '${workspace}' ;;
+  secret) echo '{"secrets":[]}' ;;
+esac`,
     ],
     ['ssh', ssh],
   ] as const) {
@@ -1430,7 +1433,7 @@ it("serves a VM plan's databases at ports of their own, and gives them to its se
   expect(log).toContain('devvm ports add 3101');
 });
 
-it("opens a VM's dev servers here at its ports, by names this computer works out", async () => {
+it("gives a VM's dev servers names here that this computer works out", async () => {
   const state = join(root, 'vm-state.json');
   const calls = await ownVm(`cat '${state}'`);
   const portRange = { min: 3961, max: 4000 };
@@ -1443,7 +1446,6 @@ it("opens a VM's dev servers here at its ports, by names this computer works out
   expect(await publish(provider, { workspace, portRange }, fake.system)).toEqual({
     services: [{ service: 'web-api', port: 3961, origin: 'http://main.api.example.localhost' }],
   });
-  expect(await readFile(calls, 'utf8')).toContain('devvm ports add 3961');
 
   const routes = await readdir(routeDirectory());
 

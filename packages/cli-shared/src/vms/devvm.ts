@@ -2,6 +2,7 @@ import { mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
+import type { PortRange } from '@visor/shared/network';
 import { contains } from '@visor/shared/profile/paths.node';
 import { singleQuote } from '@visor/shared/terminal/shell-quote';
 import { devvmSshConfig } from '@visor/shared/vms/ssh-config.node';
@@ -470,6 +471,16 @@ export const pipeToVm = async (
 
 export const forwardPorts = async (folder: string, ports: number[], run: DevvmRun = runDevvm) => {
   if (ports.length) await inFolder(folder, ['ports', 'add', ports.join(',')], run);
+};
+
+export const openPortRange = async (
+  folder: string,
+  { min, max }: PortRange,
+  run: DevvmRun = runDevvm,
+) => {
+  await inFolder(folder, ['ports', 'add', `${min}-${max}`], run);
+
+  return { opened: true as const };
 };
 
 // oxlint-disable-next-line visor/comments -- DEVVM_MESSAGES=names makes devvm print message names and values

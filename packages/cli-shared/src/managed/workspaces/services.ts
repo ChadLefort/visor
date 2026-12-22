@@ -16,7 +16,7 @@ import {
   readProcessOwner,
 } from '@visor/cli-shared/process/process-owner';
 import type { ProcessOwner as Owner } from '@visor/cli-shared/process/process-owner';
-import { forwardPorts, vmExec } from '@visor/cli-shared/vms/devvm';
+import { vmExec } from '@visor/cli-shared/vms/devvm';
 import type { ManagedRequest } from '@visor/shared/cli/managed-protocol';
 import { ManagedEndpointSchema } from '@visor/shared/cli/managed-services';
 import type {
@@ -201,7 +201,6 @@ export const publish = async (
     origin: serviceOrigin(provider, routing, service, port),
   }));
 
-  await forwardPorts(workspace, ports);
   await ensureProxy(system.run);
   await awaitRoutes(await writeRoutes(routing, services), system.run, system.proxy);
 

@@ -74,7 +74,8 @@ In a VM's chat you can:
 - Read its changes, stage and commit them, and see its history in the Git panel.
 - Open and edit its files on the **Code** page, with language servers running in the VM.
 - Use a terminal in the VM.
-- Open its dev servers at the same `.localhost` names and ports as on your computer.
+- Open the dev servers that Visor starts in it at their `.localhost` names.
+- Open a server the agent starts itself, at `localhost` and its port. Each VM has 40 ports for this, which the agent knows about.
 
 Files in a VM don't open in an editor or Finder on your computer, because they aren't there.
 

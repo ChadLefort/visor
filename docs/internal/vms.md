@@ -62,7 +62,8 @@ An agent in a VM can change the Visor there, so nothing it answers is trusted:
 - `shown-here.ts` sets where a chat runs from what this computer knows, and drops directories outside the VM and links to chats elsewhere. Only a chat this computer started as a cron's is shown as one.
 - `forward.ts` lets only JSON, event streams and pictures through, never HTML, cookies or redirects.
 - `files.ts` sends only files that were uploaded here, never another path a message names. The copy here takes the ID of the one in the VM, so a message shows its files without asking the VM. It goes when the chat is removed.
-- `visor managed publish` opens a VM's dev servers here. It takes service names and ports from the VM, refuses ports outside the range this computer gave it, and works out the `.localhost` names itself.
+- `guest.ts` opens only the ports this computer keeps for the VM (`vm-ports.ts`), at each connect. A server on any other port stays in the VM, so it can't take a port that an app here uses.
+- `visor managed publish` gives a VM's dev servers their `.localhost` names here. It takes service names and ports from the VM, refuses ports outside that range, and works out the names itself.
 
 ## The Linux package
 

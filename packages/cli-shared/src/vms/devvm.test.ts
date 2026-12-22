@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { execa } from 'execa';
 
-import { createVm, listVms, removeVm, serveDesktop, vmExec } from './devvm';
+import { createVm, listVms, openPortRange, removeVm, serveDesktop, vmExec } from './devvm';
 import type { DevvmRun } from './devvm';
 
 const { XDG_CONFIG_HOME, XDG_DATA_HOME } = process.env;
@@ -92,6 +92,14 @@ it('lists VMs by the folder each mounts, with a desktop when their image has its
       desktop: true,
     },
   ]);
+});
+
+it('opens a range of the VM’s ports here', async () => {
+  const run = fakeVm();
+
+  await openPortRange(folder, { min: 3960, max: 3999 }, run);
+
+  expect(run.mock.lastCall?.[1]).toEqual(['ports', 'add', '3960-3999', '--no-input']);
 });
 
 it('runs argv literally in the folder over ssh and keeps its exit status', async () => {

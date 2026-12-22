@@ -283,7 +283,9 @@ const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffT
     createRunStatsExtension(dependencies.runStats, (tool) => toolName(tool)),
     createWorkflowExtension(dependencies, handOff),
     defineExtension({ name: 'durable.crons', tasks: [dependencies.cronTask] }),
-    ...(vm ? [createVmExtension(vm)] : createOwnerExtensions(dependencies)),
+    ...(vm
+      ? [createVmExtension({ ...vm, ports: async () => (await readSettings()).managedPortRange })]
+      : createOwnerExtensions(dependencies)),
     defineExtension({ name: 'durable.heartbeat', tasks: [dependencies.heartbeatTask] }),
     defineExtension({ name: 'durable.memory-review', tasks: [dependencies.memoryReviewTask] }),
     defineExtension({ name: 'durable.chat-prune', tasks: [dependencies.chatPruner] }),

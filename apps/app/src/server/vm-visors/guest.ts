@@ -12,7 +12,7 @@ import type { Vm, VmSetupStep } from '@visor/shared/vms/vm-protocol';
 import type { CliCapabilitiesReader } from '~/server/cli/capabilities';
 import { namedCli } from '~/server/cli/executable';
 import { captureGit } from '~/server/processes/git';
-import { actOnVm, createVm, listVms } from '~/server/vms/vm-cli';
+import { actOnVm, createVm, listVms, openVmPorts } from '~/server/vms/vm-cli';
 import { managedCli } from '~/server/workspaces/managed-cli';
 
 import { giveInstructions, giveModels, givePorts } from './guest-profile';
@@ -384,7 +384,7 @@ export const openGuest = async (folder: string, options: OpenOptions) => {
 
     const range = await ports(vm.name);
 
-    await reservePorts(run, vm, range);
+    await Promise.all([reservePorts(run, vm, range), openVmPorts(folder, range, signal)]);
     await givePorts(request, range);
     await giveInstructions(request, profile);
     await giveModels(request, claudeModels);

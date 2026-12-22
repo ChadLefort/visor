@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { getCurrentSystemPrompt, getCurrentTools } from '@earendil-works/pi-ai/utils/transcript';
 import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
+import type { SettingsValues } from '@visor/shared/settings/settings';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 
 import {
@@ -27,7 +28,10 @@ afterEach(async () => {
 
 const OWNERS = [TOOL_NAMES.memory, TOOL_NAMES.connected_tab, TOOL_NAMES.planning_context];
 
-const chatIn = async (vm: { copy: boolean } | undefined) => {
+const chatIn = async (
+  vm: { copy: boolean } | undefined,
+  settings: Pick<SettingsValues, 'managedPortRange'> = {},
+) => {
   const root = await mkdtemp(join(tmpdir(), 'visor-vm-agent-'));
 
   await Bun.spawn(['git', 'init', '--quiet', root]).exited;
@@ -40,7 +44,7 @@ const chatIn = async (vm: { copy: boolean } | undefined) => {
   const { options, faux } = createFixtureModels();
 
   const app = await openFixtureApplication({
-    config: { ...loadConfig({}), database: join(root, 'profile', 'state.sqlite') },
+    config: { ...loadConfig({}), ...settings, database: join(root, 'profile', 'state.sqlite') },
     storage: new MemoryStorage(),
     modelOptions: options,
   });
@@ -95,4 +99,10 @@ it('tells an agent in a VM whether its files are a copy, and nothing outside one
   expect((await chatIn({ copy: false })).prompt).toContain(
     "The project's files are the owner's own",
   );
+});
+
+it('tells an agent in a VM which ports open on the owner’s computer', async () => {
+  const { prompt } = await chatIn({ copy: true }, { managedPortRange: { min: 3960, max: 3999 } });
+
+  expect(prompt).toContain('Only ports 3960 to 3999 open on their computer');
 });

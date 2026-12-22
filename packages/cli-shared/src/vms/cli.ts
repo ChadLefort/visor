@@ -10,6 +10,7 @@ import {
   createVm,
   fetchClone,
   listVms,
+  openPortRange,
   rebuildVm,
   removeVm,
   restartVm,
@@ -38,6 +39,7 @@ const ANSWERS: { [C in Answered]: (input: VmRequest<C>) => Promise<unknown> } = 
     return removed;
   },
   fetch: ({ folder }) => fetchClone(folder),
+  ports: ({ folder, portRange }) => openPortRange(folder, portRange),
 };
 
 const writeReply = (reply: { ok: true; result: unknown } | { ok: false; error: string }) =>

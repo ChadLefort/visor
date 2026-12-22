@@ -1,5 +1,7 @@
 import * as z from 'zod/mini';
 
+import { ManagedPortRangeSchema } from '../network';
+
 const absolute = z.string().check(z.startsWith('/'));
 
 export const VmNetworkSchema = z.enum(['internet', 'allowlist', 'none']);
@@ -31,6 +33,7 @@ export const VmRequests = {
   rebuild: VmFolderSchema,
   remove: VmFolderSchema,
   fetch: VmFolderSchema,
+  ports: z.extend(VmFolderSchema, { portRange: ManagedPortRangeSchema }),
   desktop: VmFolderSchema,
   exec: z.extend(VmFolderSchema, {
     cwd: absolute,
@@ -105,6 +108,7 @@ export const VmResults = {
     ),
     branches: z.array(z.object({ name: z.string(), repos: z.array(z.string()) })),
   }),
+  ports: z.object({ opened: z.literal(true) }),
   desktop: VmDesktopSchema,
   exec: z.int().check(z.minimum(0), z.maximum(255)),
 };
