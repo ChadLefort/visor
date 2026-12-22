@@ -3,6 +3,7 @@ import { Input } from '@visor/ui/controls/controls';
 import type { FC } from 'react';
 import { FieldError, Label, TextField } from 'react-aria-components';
 
+import { NewTabSettings } from '~/web/browser/new-tab/NewTabSettings';
 import { SearchEngineSection } from '~/web/browser/search/SearchEngineSection';
 import { lendPaneLabel } from '~/web/browser/this-computer';
 import { HelpTip } from '~/web/settings/HelpTip';
@@ -69,5 +70,6 @@ export const BrowserSettings: FC<SettingsGroupProps> = ({ value, onChange, disab
       <LinkedPane value={value} disabled={disabled} />
     </fieldset>
     <SearchEngineSection disabled={disabled} />
+    <NewTabSettings disabled={disabled} />
   </>
 );

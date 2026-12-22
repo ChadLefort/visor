@@ -3,6 +3,7 @@ import { expect, it } from 'bun:test';
 
 import { screen } from '@testing-library/react';
 import { dashboard } from '@visor/shared/home/dashboard.fixture';
+import { createRef } from 'react';
 
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
@@ -19,6 +20,7 @@ it.each(CASES)('Return on %s goes to %s', async (typed, address) => {
   const { user } = await renderWebComponent(
     <BrowserAddress
       url=""
+      field={createRef()}
       onNavigate={(url) => opened.push(url)}
       onBack={() => {}}
       onForward={() => {}}

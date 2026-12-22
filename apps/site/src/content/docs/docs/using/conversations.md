@@ -16,6 +16,7 @@ Off macOS, use Ctrl instead of ⌘. Customize or disable shortcuts in **Settings
 | ⌘D    | Toggle run details                                                                                 |
 | ⌘F    | Focus conversation, which a page without one leaves, or the page filter on GitHub, Jira, and Crons |
 | ⌘B    | Toggle the desktop browser                                                                         |
+| ⌘L    | Go to the browser's address field                                                                  |
 | ⌘G    | Toggle the Git panel                                                                               |
 | ⌘T    | Toggle terminal in the desktop app, or Ctrl+` in browsers                                          |
 | ⌃⌥⇧⌘D | Dictate into the message box; press again to finish, Esc to cancel. Mutes voice mode               |

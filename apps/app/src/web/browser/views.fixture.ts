@@ -84,7 +84,6 @@ const tabs = [{ id: 'tab', url: 'https://example.test/', title: '' }];
 const sync = () =>
   syncDesktopBrowsers(
     [{ ...generalTicket, browser: { id: 'tab', url: tabs[0]?.url ?? '', tabs, active: 'tab' } }],
-    [],
     handlers,
     [],
     undefined,

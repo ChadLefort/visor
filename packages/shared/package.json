@@ -46,6 +46,8 @@
     "./browser/browser-pick": "./src/browser/browser-pick.ts",
     "./browser/native-browser-relay": "./src/browser/native-browser-relay.ts",
     "./browser/new-tab": "./src/browser/new-tab.ts",
+    "./browser/new-tab-walk": "./src/browser/new-tab-walk.ts",
+    "./browser/new-tab.fixtures.json": "./src/browser/new-tab.fixtures.json",
     "./browser/search-engine": "./src/browser/search-engine.ts",
     "./build/app-manifest": "./src/build/app-manifest.ts",
     "./build/bench-timings": "./src/build/bench-timings.ts",

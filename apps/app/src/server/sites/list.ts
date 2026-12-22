@@ -89,9 +89,7 @@ const runningSite = (server: DevServer, items: Ticket[], addressOf: Addresses): 
     localUrl: server.url,
     running: true,
     ...(port ? { port } : {}),
-    ...(server.icon
-      ? { icon: `/api/sites/${encodeURIComponent(id)}/icon`, localIcon: server.icon }
-      : {}),
+    ...(server.icon ? { icon: `/api/sites/${encodeURIComponent(id)}/icon` } : {}),
     ...owned(id, server.port, items),
   };
 };

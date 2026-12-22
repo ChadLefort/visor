@@ -1,9 +1,11 @@
 import type { useEditorPreferences } from '@visor/editor/open-in/preferences';
 import type { Session } from '@visor/shared/auth/auth';
+import { NEW_TAB_SECTIONS } from '@visor/shared/browser/new-tab';
 import { SEARCH_ENGINES } from '@visor/shared/browser/search-engine';
 import { VIEWS } from '@visor/shared/navigation/views';
 import type { SettingId, SettingsSnapshot, SettingsValues } from '@visor/shared/settings/settings';
 
+import { sectionSettingId } from '../browser/new-tab/words';
 import { SEARCH_ENGINE_LABEL } from '../browser/search/search-words';
 import { lendPaneLabel } from '../browser/this-computer';
 import type { SettingsGroupProps } from './draft';
@@ -385,10 +387,15 @@ const SECTION_LIST = [
     title: 'Browser',
     settings: [
       { id: 'searchEngine', label: SEARCH_ENGINE_LABEL },
+      ...NEW_TAB_SECTIONS.map(({ id, name }) => ({
+        id: sectionSettingId(id),
+        label: `New tab: ${name}`,
+      })),
+      { id: 'newTab.reset', label: 'Reset new tab sections' },
       { id: 'chromeEndpoint', label: 'Chrome debugging address (optional)' },
       { id: 'linkedBrowserPane', label: lendPaneLabel() },
     ],
-    terms: ['chrome', 'cdp', ...SEARCH_ENGINES.map(({ name }) => name)],
+    terms: ['chrome', 'cdp', 'start page', ...SEARCH_ENGINES.map(({ name }) => name)],
   },
   {
     id: 'browser-extension',

@@ -7115,6 +7115,19 @@
         "hosted": "editor"
       },
       {
+        "id": "app.address",
+        "group": "app",
+        "label": "Go to the browser address field",
+        "keys": [
+          "Mod+l"
+        ],
+        "macLabels": [
+          "⌘L"
+        ],
+        "page": "runs",
+        "hosted": "editor"
+      },
+      {
         "id": "app.diff",
         "group": "app",
         "label": "Toggle Git",
@@ -16849,6 +16862,7 @@
         "terms": [
           "chrome",
           "cdp",
+          "start page",
           "DuckDuckGo",
           "Google",
           "Bing",
@@ -16858,6 +16872,26 @@
           {
             "id": "searchEngine",
             "label": "Search engine"
+          },
+          {
+            "id": "newTab.favorites",
+            "label": "New tab: Favorites"
+          },
+          {
+            "id": "newTab.proxied",
+            "label": "New tab: Proxied"
+          },
+          {
+            "id": "newTab.localhost",
+            "label": "New tab: Localhost"
+          },
+          {
+            "id": "newTab.recent",
+            "label": "New tab: Recent"
+          },
+          {
+            "id": "newTab.reset",
+            "label": "Reset new tab sections"
           },
           {
             "id": "chromeEndpoint",

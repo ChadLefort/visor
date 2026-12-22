@@ -58,13 +58,13 @@ beforeEach(() => {
   });
   toastViews.setState({});
   savedFetch = globalThis.fetch;
-  syncDesktopBrowsers([], [], handlers, [], undefined, false);
+  syncDesktopBrowsers([], handlers, [], undefined, false);
 });
 
 afterEach(() => {
   loadSpy?.mockRestore();
   globalThis.fetch = savedFetch;
-  syncDesktopBrowsers([], [], handlers, [], undefined, false);
+  syncDesktopBrowsers([], handlers, [], undefined, false);
 });
 
 test('opens a new conversation browser pane directly at the URL and reveals hidden layout', async () => {
@@ -145,7 +145,7 @@ test('loads directly into an empty active tab and opens a new tab when active ta
     tabs: [{ id: emptyId, url: '', title: '' }],
   };
 
-  syncDesktopBrowsers([ticket('PROJ-3', emptyBrowser)], [], handlers, [], undefined, false);
+  syncDesktopBrowsers([ticket('PROJ-3', emptyBrowser)], handlers, [], undefined, false);
   loaded.length = 0;
 
   await openInDesktopBrowser({

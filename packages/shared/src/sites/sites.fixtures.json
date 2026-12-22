@@ -7,7 +7,6 @@
       "localUrl": "http://web.proj-12.shop.localhost/",
       "running": true,
       "icon": "/api/sites/web.proj-12.shop.localhost/icon",
-      "localIcon": "http://web.proj-12.shop.localhost/favicon.svg",
       "owner": {
         "key": "PROJ-12",
         "label": "PROJ-12 · Checkout keeps the cart",

@@ -8,9 +8,10 @@ import { refreshDashboard } from '~/web/data/update-dashboard';
 
 import {
   desktopBrowserId,
-  desktopBrowserView,
+  expectPage,
   forgetDesktopTab,
   openDesktopTab,
+  openInTab,
   pageOpenedTabs,
 } from './views';
 import type { ViewHandlers } from './views';
@@ -28,10 +29,12 @@ const sendFrameMessage = async (key: string, message: BrowserFrameInput, signal:
   ).reply;
 
 export const registerDesktopTab = async (key: string, tab: string, url?: string) => {
+  if (url) expectPage(key, tab, url);
+
   try {
     await changeDesktopTab(key, { action: 'add', tab });
 
-    if (url) desktopBrowserView(key, tab)?.loadURL(url);
+    if (url) openInTab(key, tab, url);
   } catch (error) {
     forgetDesktopTab(key, tab);
     throw error;

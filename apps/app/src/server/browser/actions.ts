@@ -1,6 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Harness } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
+import type { Favorite } from '@visor/shared/browser/new-tab';
 import type { SearchEngine } from '@visor/shared/browser/search-engine';
 import type { BrowserFrameInput, BrowserTabInput } from '@visor/shared/chats/conversation';
 import { RequestError } from '@visor/shared/responses';
@@ -10,6 +11,7 @@ import type { DesktopBrowsers } from '~/server/browser/desktop';
 import type { ChatPanes } from '~/server/browser/panes';
 import { captureView, pickElement } from '~/server/browser/pick';
 import { abortable, memoPromise } from '~/server/cache/promises';
+import { fetchPageIcon } from '~/server/images/remote-image';
 import type { Engine } from '~/server/workflow/engine';
 
 import { listDevServers } from './dev-servers';
@@ -30,6 +32,7 @@ type BrowserActionsOptions = {
   listDevServers?: typeof listDevServers;
   suggestions?: BrowserSuggestions;
   searchEngine: () => Promise<SearchEngine>;
+  favorites: () => Promise<readonly Favorite[]>;
 };
 
 const sharedDevServers = (list = listDevServers) => {
@@ -78,6 +81,16 @@ export const createBrowserActions = (options: BrowserActionsOptions) => {
     if (panes.elsewhere(id)) throw new RequestError('unavailable', what);
   };
 
+  const favicon = async (url: string, signal: AbortSignal) => {
+    const reported = await desktopBrowsers.favicon(url, signal);
+
+    if (reported) return reported;
+
+    const page = (await options.favorites()).find(({ icon }) => icon === url)?.url;
+
+    return page === undefined ? undefined : fetchPageIcon(url, page, signal);
+  };
+
   const stopBrowser = async (key: string) => {
     const conversation = await engine.conversationFor(key);
 
@@ -89,7 +102,7 @@ export const createBrowserActions = (options: BrowserActionsOptions) => {
 
   return {
     devServers: sharedDevServers(options.listDevServers),
-    favicon: desktopBrowsers.favicon,
+    favicon,
     suggestions: options.suggestions ?? createBrowserSuggestions({ engine: options.searchEngine }),
     connectWindow: panes.connect,
     openBrowser: async (key: string, url?: string) => panes.open(await idOf(key), url),

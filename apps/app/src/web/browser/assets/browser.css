@@ -178,6 +178,35 @@
   min-width: 0;
 }
 
+.browser-new-tab {
+  flex: 1;
+  min-width: 0;
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-align: center;
+}
+
+.browser-customize {
+  flex-shrink: 0;
+  min-height: 34px;
+  padding-inline: var(--space-3);
+}
+
+.browser-customize[data-selected] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.browser-favorite[data-selected] {
+  background: none;
+  color: var(--yellow);
+}
+
+.browser-favorite[data-selected] svg {
+  fill: currentColor;
+}
+
 .browser-address {
   flex: 1;
   min-width: 0;
@@ -204,6 +233,13 @@
 
   .browser-navigation {
     flex-basis: 100%;
+  }
+}
+
+@container browser-pane (width < 360px) {
+  .browser-new-tab {
+    visibility: hidden;
+    white-space: nowrap;
   }
 }
 

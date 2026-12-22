@@ -1,15 +1,8 @@
-import { hc } from 'hono/client';
 import { Globe } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
 
-import type { BrowserApp } from '~/server/browser/route';
-
-const API = '/api';
-const browser = hc<BrowserApp>(API).browser;
-
-/** The backend's copy of a page's icon; the app only loads images from itself. */
-const faviconSource = (url: string) => `${API}${browser.favicon.$path({ query: { url } })}`;
+import { faviconSource } from './favicon-source';
 
 type FaviconProps = { url?: string; size?: number };
 

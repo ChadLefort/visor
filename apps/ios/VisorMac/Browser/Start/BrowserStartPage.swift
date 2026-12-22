@@ -5,6 +5,7 @@ struct BrowserStartPage: View {
   static let space = "browser start"
 
   @Environment(AppModel.self) private var app
+  @Environment(Keyboard.self) private var keyboard
   let tab: BrowserTab
 
   private var start: BrowserStart { tab.start }
@@ -51,7 +52,7 @@ struct BrowserStartPage: View {
     .background { StartKeys(start: start, stops: stops(page), open: open) }
     .background(Palette.bg)
     .background {
-      Button("Go to Address") { start.focusField() }.keyboardShortcut("l", modifiers: .command).hidden()
+      Button("Go to Address") { start.focusField() }.shortcut("app.address", in: keyboard.preferences.keys).hidden()
     }
     .onAppear {
       start.readRecents()

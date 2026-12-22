@@ -33,7 +33,34 @@ const devServersOf = (listDevServers: (signal: AbortSignal) => Promise<DevServer
     tools: { desktopBrowsers: {} as DesktopBrowsers, panes: {} as ChatPanes },
     listDevServers,
     searchEngine: async () => DEFAULT_SEARCH_ENGINE,
+    favorites: async () => [],
   }).devServers;
+
+test("a favorite's icon loads from its site though the browser never reported it, and no other does", async () => {
+  using site = Bun.serve({
+    hostname: '127.0.0.1',
+    port: 0,
+    fetch: () => new Response('icon', { headers: { 'content-type': 'image/png' } }),
+  });
+
+  const { favicon } = createBrowserActions({
+    harness: {} as Harness,
+    engine: {} as Engine,
+    tools: {
+      desktopBrowsers: { favicon: async () => undefined } as unknown as DesktopBrowsers,
+      panes: {} as ChatPanes,
+    },
+    searchEngine: async () => DEFAULT_SEARCH_ENGINE,
+    favorites: async () => [
+      { url: site.url.href, title: 'Aperture', icon: `${site.url.href}icon.png` },
+    ],
+  });
+
+  const signal = AbortSignal.timeout(5000);
+
+  expect(await favicon(`${site.url.href}icon.png`, signal)).toMatchObject({ type: 'image/png' });
+  expect(await favicon(`${site.url.href}other.png`, signal)).toBeUndefined();
+});
 
 test('panes polling close together share one look at the ports, and look again after it', async () => {
   let looks = 0;
@@ -101,6 +128,7 @@ const relayedActions = (answer: (call: PaneCall) => unknown) => {
     engine: { conversationFor: async () => ({ id: 7 }) } as unknown as Engine,
     tools: { desktopBrowsers: noWindow, panes: createChatPanes(noWindow, panes) },
     searchEngine: async () => DEFAULT_SEARCH_ENGINE,
+    favorites: async () => [],
   });
 
   return { actions, calls, signals, panes, own, release };
@@ -238,6 +266,7 @@ test('pickInBrowser forwards the requested tab and reports when that tab is not 
     engine: { conversationFor: async () => ({ id: 7 }) } as unknown as Engine,
     tools: { desktopBrowsers: own, panes: createChatPanes(own, panes) },
     searchEngine: async () => DEFAULT_SEARCH_ENGINE,
+    favorites: async () => [],
   });
 
   await expect(

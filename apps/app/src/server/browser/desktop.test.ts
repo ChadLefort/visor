@@ -209,6 +209,17 @@ const fakeCef = ({
     refuseNavigation: (value: boolean) => {
       refuse = value;
     },
+    goBackToStart: (id: string) => {
+      const page = pages.find((item) => item.id === `target-${id}`);
+
+      if (page) {
+        Object.assign(page, {
+          title: desktopBrowserMarker(id),
+          url: 'views://internal/index.html',
+          faviconUrl: undefined,
+        });
+      }
+    },
     mount: (id: string) =>
       pending.push({
         id: `target-${id}`,
@@ -435,6 +446,23 @@ test('a tab carries its page’s icon, and only icons the browser reported are f
   expect(browsers.get('item-a')?.tabs).toMatchObject([{ title: 'Fixture', favicon: icon }]);
   expect(await browsers.favicon(icon, signal)).toMatchObject({ type: 'image/svg+xml' });
   expect(await browsers.favicon(`${cef.endpoint}/other.svg`, signal)).toBeUndefined();
+});
+
+test('a tab gone back past its first page has no address, for the new tab page to show', async () => {
+  const cef = fakeCef();
+  const browsers = createDesktopBrowsers(cef.endpoint);
+  const signal = AbortSignal.timeout(5000);
+  const opening = browsers.open('item-a', `${site}/first`, signal);
+  const id = await published(browsers, 'item-a');
+
+  cef.mount(id);
+  await opening;
+  await browsers.refresh(signal);
+  expect(browsers.get('item-a')?.tabs).toMatchObject([{ url: `${site}/first`, title: 'Fixture' }]);
+
+  cef.goBackToStart(id);
+  await browsers.refresh(signal);
+  expect(browsers.get('item-a')?.tabs).toEqual([{ id, url: '', title: '' }]);
 });
 
 test("a page elsewhere can't have its icon fetched from another port of this computer", async () => {

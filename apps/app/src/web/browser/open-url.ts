@@ -8,7 +8,7 @@ import { refreshDashboard } from '~/web/data/update-dashboard';
 import { setSidePaneOpen } from '~/web/runs/side-panes/state';
 
 import { changeDesktopTab, registerDesktopTab, viewHandlers } from './tabs';
-import { desktopBrowserId, desktopBrowserView, openDesktopTab } from './views';
+import { desktopBrowserId, openDesktopTab, openInTab } from './views';
 
 export type BrowserTarget = {
   key: string;
@@ -71,13 +71,8 @@ export const openInDesktopBrowser = ({
   }
 
   const activeTab = tabs.find((tab) => tab.id === active);
-  const activeView = !activeTab?.url ? desktopBrowserView(key, active) : undefined;
 
-  if (activeView) {
-    activeView.loadURL(url);
-
-    return Promise.resolve();
-  }
+  if (!activeTab?.url && openInTab(key, active, url)) return Promise.resolve();
 
   if (!desktopBrowserId(key)) {
     openExternally(url);

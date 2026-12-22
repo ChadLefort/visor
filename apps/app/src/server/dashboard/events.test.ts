@@ -434,6 +434,7 @@ const windowOf = async (query: string) => {
       engine: {} as Engine,
       tools: { desktopBrowsers, panes: createChatPanes(desktopBrowsers, relayedPanes) },
       searchEngine: async () => DEFAULT_SEARCH_ENGINE,
+      favorites: async () => [],
     }),
   } as unknown as Application;
 

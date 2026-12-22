@@ -18,7 +18,7 @@ import { useSearchEngine } from './use-search-engine';
 
 type SearchEngineSelectProps = { disabled: boolean };
 
-const SearchEngineSelect: FC<SearchEngineSelectProps> = ({ disabled }) => {
+export const SearchEngineSelect: FC<SearchEngineSelectProps> = ({ disabled }) => {
   const engine = useSearchEngine();
   const changes = useSettingChanges();
 

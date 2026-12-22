@@ -31,7 +31,7 @@ it('a switch takes its view out of the Mac menu before the server answers, while
   expect(rail()).not.toContain('todos');
   expect(document.querySelector('.settings-save')).toBeNull();
 
-  await clickText('.rail-actions button', 'Add divider');
+  await clickText('.reorder-actions button', 'Add divider');
   await waitFor(() =>
     expect(document.querySelector('.settings-save-status')?.textContent).toBe(
       'Unsaved: Rail order',

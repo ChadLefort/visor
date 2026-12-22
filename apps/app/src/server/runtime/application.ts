@@ -847,6 +847,7 @@ const openApplicationCore = async (
     listDevServers: options.devServers,
     suggestions: options.browserSuggestions,
     searchEngine: async () => searchEngineOf((await readSettings()).searchEngine),
+    favorites: async () => (await readSettings()).browserFavorites ?? [],
   });
 
   const uploads = createUploads(profilePaths(config.database).uploads);

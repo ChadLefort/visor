@@ -1525,5 +1525,103 @@
         "says": "Return searches Google for \"portal gun\""
       }
     }
-  ]
+  ],
+  "walk": {
+    "frames": [
+      {
+        "name": "a",
+        "x": 0,
+        "y": 0,
+        "width": 90,
+        "height": 80
+      },
+      {
+        "name": "b",
+        "x": 100,
+        "y": 0,
+        "width": 90,
+        "height": 80
+      },
+      {
+        "name": "c",
+        "x": 200,
+        "y": 0,
+        "width": 90,
+        "height": 80
+      },
+      {
+        "name": "web",
+        "x": 10,
+        "y": 120,
+        "width": 50,
+        "height": 30
+      },
+      {
+        "name": "docs",
+        "x": 70,
+        "y": 120,
+        "width": 50,
+        "height": 30
+      },
+      {
+        "name": "other",
+        "x": 210,
+        "y": 124,
+        "width": 50,
+        "height": 30
+      },
+      {
+        "name": "row",
+        "x": 0,
+        "y": 200,
+        "width": 290,
+        "height": 50
+      }
+    ],
+    "steps": [
+      {
+        "from": "a",
+        "step": "down",
+        "to": "web"
+      },
+      {
+        "from": "c",
+        "step": "down",
+        "to": "other"
+      },
+      {
+        "from": "docs",
+        "step": "down",
+        "to": "row"
+      },
+      {
+        "from": "other",
+        "step": "up",
+        "to": "c"
+      },
+      {
+        "from": "row",
+        "step": "down"
+      },
+      {
+        "from": "docs",
+        "step": "up",
+        "to": "a"
+      },
+      {
+        "from": "docs",
+        "step": "right",
+        "to": "other"
+      },
+      {
+        "from": "docs",
+        "step": "left",
+        "to": "web"
+      },
+      {
+        "from": "c",
+        "step": "right"
+      }
+    ]
+  }
 }

@@ -448,15 +448,15 @@ const refreshPanes = async (registry: Registry, signal: AbortSignal) => {
 
       if (!target) return tab;
 
-      // The start page lives at an internal address the owner never typed, under its marker title.
       const page = isPage(target.url);
+      const back = tab.title !== '' && target.title === desktopBrowserMarker(tab.id);
       const favicon = page ? target.favicon : undefined;
 
       if (favicon) favicons.set(favicon, target.url);
 
       return {
         ...tab,
-        url: page ? target.url : tab.url,
+        url: page ? target.url : back ? '' : tab.url,
         title: page ? target.title : '',
         favicon,
       };

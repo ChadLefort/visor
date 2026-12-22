@@ -21,8 +21,7 @@ import {
 import type { FrameMessage, OpenerFrame, PageMessage, RelayedMessage } from './popups';
 import { browserProfile, dropBrowserProfiles, keepBrowserProfile } from './profiles';
 import type { GoneConversations } from './profiles';
-import { startPage, startTheme } from './start-page';
-import type { StartServer } from './start-page';
+import { startPage } from './start-page';
 
 type WebviewElement = HTMLElement & {
   /** Electrobun's own: the native view's id once it has started. */
@@ -56,7 +55,6 @@ type Slot = {
   preload: string;
   profile: string;
   tab?: string;
-  start?: string;
   opened?: boolean;
   link?: PopupOpener;
 };
@@ -71,8 +69,6 @@ type TicketViews = {
 };
 
 const views = new Map<string, TicketViews>();
-
-let latestServers: StartServer[] = [];
 
 const PARKED = { left: '-20000px', top: '0px', width: '1280px', height: '800px' };
 
@@ -166,12 +162,13 @@ const unveil = (element: WebviewElement) => {
 };
 
 // Chrome paints white between pages, so a navigating view goes transparent and the pane shows.
-const watchLoads = (element: WebviewElement) => {
+const watchLoads = (key: string, element: WebviewElement) => {
   element.on('dom-ready', ({ detail }) => {
     if (typeof detail !== 'string' || detail.startsWith('about:')) return;
 
     loadedViews.add(element);
     unveil(element);
+    noteLoad(key, element, detail);
   });
 
   element.on('will-navigate', () => {
@@ -226,6 +223,54 @@ const ticketViews = (key: string) => {
 const findSlot = (key: string, match: (slot: Slot) => boolean) => views.get(key)?.slots.find(match);
 
 const tabSlot = (key: string, tab: string) => findSlot(key, (slot) => slot.tab === tab);
+
+const tabKey = (key: string, tab: string) => `${key}/${tab}`;
+
+type TabPlace = { at: 'start' | 'opening' | 'page'; url: string };
+
+const places = createStore<Record<string, TabPlace>>()(() => ({}));
+
+const setPlace = (key: string, tab: string, place: TabPlace) =>
+  places.setState({ [tabKey(key, tab)]: place });
+
+const forgetPlace = (key: string, tab: string) => {
+  const { [tabKey(key, tab)]: _, ...rest } = places.getState();
+
+  places.setState(rest, true);
+};
+
+const noteLoad = (key: string, element: WebviewElement, url: string) => {
+  const tab = findSlot(key, (slot) => slot.element === element)?.tab;
+
+  if (!tab) return;
+
+  if (!url.startsWith('views:')) setPlace(key, tab, { at: 'page', url });
+  else if (places.getState()[tabKey(key, tab)]?.at === 'page') {
+    setPlace(key, tab, { at: 'start', url: '' });
+  }
+};
+
+export const expectPage = (key: string, tab: string, url: string) =>
+  setPlace(key, tab, { at: 'opening', url });
+
+export const openInTab = (key: string, tab: string, url: string) => {
+  const view = desktopBrowserView(key, tab);
+
+  if (!view) return false;
+
+  expectPage(key, tab, url);
+  view.loadURL(url);
+
+  return true;
+};
+
+export const useTabAddress = (key: string, tab: string, known: string) => {
+  const place = useStore(places, (state) => state[tabKey(key, tab)]);
+
+  if (place?.at === 'start') return '';
+
+  return known || place?.url || '';
+};
 
 const popupOf = (key: string, opener: string, handle: string) =>
   findSlot(key, ({ link }) => link?.tab === opener && link.handle === handle);
@@ -449,7 +494,7 @@ const create = (
   element.setAttribute('preload', preload);
   Object.assign(element.style, { position: 'fixed', ...PARKED });
   document.body.append(element);
-  watchLoads(element);
+  watchLoads(key, element);
   keepBrowserProfile(key, profile);
   element.on('new-window-open', (event) => {
     const url = newWindowUrl(event);
@@ -467,8 +512,6 @@ const create = (
   return element;
 };
 
-const theme = () => startTheme(getComputedStyle(document.documentElement));
-
 // Electrobun's first view in a saved profile can start before Chrome opens it and stay blank.
 const replaceDead = (key: string, slot: Slot, handlers: ViewHandlers) => {
   let tries = 0;
@@ -484,7 +527,7 @@ const replaceDead = (key: string, slot: Slot, handlers: ViewHandlers) => {
     }
 
     const dead = slot.element;
-    const html = startPage(slot.tab, latestServers, theme());
+    const html = startPage(slot.tab);
     const fresh = create(key, { html }, handlers, slot);
 
     if (!fresh) return;
@@ -501,16 +544,7 @@ const replaceDead = (key: string, slot: Slot, handlers: ViewHandlers) => {
   setTimeout(check, LOAD_CHECK_MS);
 };
 
-const startKey = (servers: StartServer[]) =>
-  [theme(), ...servers.map((server) => server.url)].join(' ');
-
-const assign = (
-  key: string,
-  tab: string,
-  servers: StartServer[],
-  handlers: ViewHandlers,
-  preload = TAB_PRELOAD,
-) => {
+const assign = (key: string, tab: string, handlers: ViewHandlers, preload = TAB_PRELOAD) => {
   const ticket = ticketViews(key);
   const known = ticket.slots.find((slot) => slot.tab === tab);
 
@@ -520,8 +554,7 @@ const assign = (
 
   if (!profile) return undefined;
 
-  const html = startPage(tab, servers, theme());
-  const start = startKey(servers);
+  const html = startPage(tab);
 
   const free = ticket.slots.find(
     (slot) => slot.tab === undefined && slot.preload === preload && slot.profile === profile,
@@ -530,11 +563,11 @@ const assign = (
   if (free) {
     free.element.loadHTML(html);
 
-    return Object.assign(free, { tab, start, opened: false, link: undefined });
+    return Object.assign(free, { tab, opened: false, link: undefined });
   }
 
   const element = create(key, { html }, handlers, { preload, profile });
-  const slot: Slot | undefined = element && { element, preload, profile, tab, start };
+  const slot: Slot | undefined = element && { element, preload, profile, tab };
 
   if (slot) {
     ticket.slots.push(slot);
@@ -579,7 +612,8 @@ const free = (key: string, ticket: TicketViews, browser: Ticket['browser']) => {
 
     slot.element.loadURL('about:blank');
     park(slot.element);
-    Object.assign(slot, { tab: undefined, start: undefined });
+    forgetPlace(key, tab);
+    slot.tab = undefined;
   }
 
   if (!browser) Object.assign(ticket, { active: undefined, browserId: undefined });
@@ -598,14 +632,11 @@ const viewProfile = (ticket: Ticket, directories: ReadonlySet<string>, elsewhere
 
 export const syncDesktopBrowsers = (
   tickets: Ticket[],
-  servers: StartServer[],
   handlers: ViewHandlers,
   projects: readonly string[],
   gone: GoneConversations | undefined,
   elsewhere: boolean,
 ) => {
-  latestServers = servers;
-
   const directories = new Set(projects);
 
   const wanted = new Map(
@@ -625,13 +656,7 @@ export const syncDesktopBrowsers = (
 
     for (const tab of tabs) {
       ticket.pending.delete(tab.id);
-
-      const slot = assign(key, tab.id, servers, handlers);
-
-      if (slot && !slot.cef && !tab.url && slot.start !== startKey(servers)) {
-        slot.element.loadHTML(startPage(tab.id, servers, theme()));
-        slot.start = startKey(servers);
-      }
+      assign(key, tab.id, handlers);
     }
 
     ticket.active = active;
@@ -665,7 +690,7 @@ export const openDesktopTab = (
   ticket.pending.add(tab);
 
   const link = opener && { ...opener, frames: popupFrames(ticket, opener.frames) };
-  const slot = assign(key, tab, latestServers, handlers, link && viewPreload(link.frames));
+  const slot = assign(key, tab, handlers, link && viewPreload(link.frames));
 
   if (slot) Object.assign(slot, { opened, link });
 
@@ -679,6 +704,7 @@ export const pageOpenedTabs = (key: string) =>
 
 export const forgetDesktopTab = (key: string, tab: string) => {
   ticketViews(key).pending.delete(tab);
+  forgetPlace(key, tab);
 };
 
 export const desktopBrowserId = (key: string) => views.get(key)?.browserId;
@@ -694,10 +720,8 @@ export const desktopBrowserView = (key: string, tab?: string) =>
 
 const engines = createStore<Record<string, BrowserEngine>>()(() => ({}));
 
-const engineKey = (key: string, tab: string) => `${key}/${tab}`;
-
 export const useTabEngine = (key: string, tab: string): BrowserEngine =>
-  useStore(engines, (state) => state[engineKey(key, tab)] ?? 'cef');
+  useStore(engines, (state) => state[tabKey(key, tab)] ?? 'cef');
 
 const showInPlaceOf = (shown: WebviewElement, hidden: WebviewElement) => {
   const { left, top, width, height } = hidden.style;
@@ -714,7 +738,7 @@ const showCef = (key: string, slot: Slot) => {
   showInPlaceOf(slot.cef, webkit);
   webkit.loadURL('about:blank');
   Object.assign(slot, { element: slot.cef, cef: undefined, webkit });
-  engines.setState({ [engineKey(key, slot.tab)]: 'cef' });
+  engines.setState({ [tabKey(key, slot.tab)]: 'cef' });
 };
 
 const showWebkit = (key: string, slot: Slot, url: string, handlers: ViewHandlers) => {
@@ -728,7 +752,7 @@ const showWebkit = (key: string, slot: Slot, url: string, handlers: ViewHandlers
 
   showInPlaceOf(webkit, slot.element);
   Object.assign(slot, { element: webkit, cef: slot.element, webkit: undefined });
-  engines.setState({ [engineKey(key, slot.tab)]: 'native' });
+  engines.setState({ [tabKey(key, slot.tab)]: 'native' });
 };
 
 // Electrobun 2.0.6's toggle crashes the app while WebKit's inspector is open (it sends a message to

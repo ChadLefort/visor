@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { isFavorite } from '@visor/shared/browser/new-tab';
 import { IconButton, ToggleIconButton } from '@visor/ui/controls/controls';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import {
@@ -10,6 +11,7 @@ import {
   Minimize2,
   SquareArrowOutUpRight,
   SquareMousePointer,
+  Star,
   X,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -17,6 +19,7 @@ import type { FC } from 'react';
 
 import { useTicketAction } from '~/web/runs/ticket-actions';
 
+import { useFavorites } from './new-tab/use-new-tab-choices';
 import { viewHandlers } from './tabs';
 import type { usePicker } from './usePicker';
 import { signOutDesktopBrowser, switchTabEngine, toggleTabDevTools, useTabEngine } from './views';
@@ -81,35 +84,47 @@ const PickerTools: FC<PickerToolsProps> = ({ picker, webkit }) => (
   </>
 );
 
-type BrowserToolsProps = {
-  ticketKey: string;
-  tab: string;
-  url: string;
-  linked: boolean;
-  picker: ReturnType<typeof usePicker>;
-  expanded: boolean;
-  onExpandedChange: (expanded: boolean) => void;
+type BrowserPage = { url: string; title: string; icon?: string };
+
+type FavoriteToggleProps = { page: BrowserPage; web: boolean };
+
+const FavoriteToggle: FC<FavoriteToggleProps> = ({ page, web }) => {
+  const { favorites, toggle } = useFavorites();
+  const pinned = isFavorite(favorites, page.url);
+
+  return (
+    <ToggleIconButton
+      className="browser-favorite"
+      placement="top"
+      label={pinned ? 'Remove from Favorites' : 'Add to Favorites'}
+      isSelected={pinned}
+      isDisabled={!web}
+      onChange={() => toggle(page)}
+    >
+      <Star size={17} />
+    </ToggleIconButton>
+  );
 };
 
-export const BrowserTools: FC<BrowserToolsProps> = ({
-  ticketKey,
-  tab,
-  url,
-  linked,
-  picker,
-  expanded,
-  onExpandedChange,
-}) => {
-  const close = useTicketAction(ticketKey);
+type PageToolsProps = {
+  ticketKey: string;
+  tab: string;
+  page: BrowserPage;
+  linked: boolean;
+  picker: ReturnType<typeof usePicker>;
+};
+
+const PageTools: FC<PageToolsProps> = ({ ticketKey, tab, page, linked, picker }) => {
   const client = useQueryClient();
   const webkit = useTabEngine(ticketKey, tab) === 'native';
+  const { url } = page;
   // Another site's window.open goes to the default browser, since the pane can't play H.264 and AAC.
   const web = /^https?:/.test(url);
   const external = web && new URL(url).origin !== location.origin;
 
-  // Tooltips open upward: below, the native page leaves only a square hole for them.
   return (
     <>
+      <FavoriteToggle page={page} web={web} />
       {!linked && <PickerTools picker={picker} webkit={webkit} />}
       <ToggleIconButton
         placement="top"
@@ -137,6 +152,29 @@ export const BrowserTools: FC<BrowserToolsProps> = ({
       >
         <CodeXml size={17} />
       </IconButton>
+    </>
+  );
+};
+
+type BrowserToolsProps = Omit<PageToolsProps, 'page'> & {
+  page?: BrowserPage;
+  expanded: boolean;
+  onExpandedChange: (expanded: boolean) => void;
+};
+
+export const BrowserTools: FC<BrowserToolsProps> = ({
+  page,
+  expanded,
+  onExpandedChange,
+  ...tools
+}) => {
+  const { ticketKey, linked } = tools;
+  const close = useTicketAction(ticketKey);
+
+  // Tooltips open upward: below, the native page leaves only a square hole for them.
+  return (
+    <>
+      {page && <PageTools {...tools} page={page} />}
       <SignOut ticketKey={ticketKey} linked={linked} />
       <ToggleIconButton
         placement="top"

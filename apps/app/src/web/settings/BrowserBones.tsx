@@ -1,6 +1,7 @@
 import { Bone } from '@visor/ui/feedback/Skeleton';
 import type { FC } from 'react';
 
+import { NewTabSettings } from '~/web/browser/new-tab/NewTabSettings';
 import { SearchEngineSection } from '~/web/browser/search/SearchEngineSection';
 import { lendPaneLabel } from '~/web/browser/this-computer';
 import { useOwnWindow } from '~/web/shared/desktop-bridge';
@@ -29,5 +30,6 @@ export const BrowserBones: FC = () => (
       )}
     </fieldset>
     <SearchEngineSection disabled />
+    <NewTabSettings disabled />
   </>
 );

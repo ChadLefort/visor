@@ -1,9 +1,9 @@
 import { typedDestination } from '@visor/shared/browser/search-engine';
 import { IconButton, Input } from '@visor/ui/controls/controls';
-import { ArrowLeft, ArrowRight, RotateCw } from 'lucide-react';
+import { ArrowLeft, ArrowRight, RotateCw, SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
-import type { FC } from 'react';
-import { ComboBox, Form, ListBox, ListBoxItem, Popover } from 'react-aria-components';
+import type { FC, RefObject } from 'react';
+import { ComboBox, Form, ListBox, ListBoxItem, Popover, ToggleButton } from 'react-aria-components';
 
 import { Favicon } from './Favicon';
 import { addressHistory, matchingVisits } from './history';
@@ -24,12 +24,54 @@ const AddressSuggestions: FC = () => (
   </Popover>
 );
 
-type BrowserAddressProps = {
-  url: string;
-  onNavigate: (url: string) => void;
+type NavigationProps = {
   onBack: () => void;
   onForward: () => void;
-  onReload: () => void;
+  onReload?: () => void;
+};
+
+const NavigationButtons: FC<NavigationProps> = ({ onBack, onForward, onReload }) => (
+  <>
+    <IconButton placement="top" label="Back" onPress={onBack}>
+      <ArrowLeft size={17} />
+    </IconButton>
+    <IconButton placement="top" label="Forward" onPress={onForward}>
+      <ArrowRight size={17} />
+    </IconButton>
+    <IconButton placement="top" label="Reload" isDisabled={!onReload} onPress={onReload}>
+      <RotateCw size={16} />
+    </IconButton>
+  </>
+);
+
+type NewTabBarProps = Omit<NavigationProps, 'onReload'> & {
+  customizing: boolean;
+  onCustomizingChange: (customizing: boolean) => void;
+};
+
+export const NewTabBar: FC<NewTabBarProps> = ({
+  customizing,
+  onCustomizingChange,
+  ...navigation
+}) => (
+  <div className="browser-navigation">
+    <NavigationButtons {...navigation} />
+    <span className="browser-new-tab">New tab</span>
+    <ToggleButton
+      className="button browser-customize"
+      isSelected={customizing}
+      onChange={onCustomizingChange}
+    >
+      <SlidersHorizontal size={16} aria-hidden="true" />
+      Customize
+    </ToggleButton>
+  </div>
+);
+
+type BrowserAddressProps = NavigationProps & {
+  url: string;
+  field: RefObject<HTMLInputElement | null>;
+  onNavigate: (url: string) => void;
 };
 
 const useAddressDraft = (url: string, onNavigate: BrowserAddressProps['onNavigate']) => {
@@ -51,10 +93,9 @@ const useAddressDraft = (url: string, onNavigate: BrowserAddressProps['onNavigat
 
 export const BrowserAddress: FC<BrowserAddressProps> = ({
   url,
+  field,
   onNavigate,
-  onBack,
-  onForward,
-  onReload,
+  ...navigation
 }) => {
   const { draft, setDraft, suggestions, go } = useAddressDraft(url, onNavigate);
 
@@ -66,15 +107,7 @@ export const BrowserAddress: FC<BrowserAddressProps> = ({
         go(draft);
       }}
     >
-      <IconButton placement="top" label="Back" onPress={onBack}>
-        <ArrowLeft size={17} />
-      </IconButton>
-      <IconButton placement="top" label="Forward" onPress={onForward}>
-        <ArrowRight size={17} />
-      </IconButton>
-      <IconButton placement="top" label="Reload" onPress={onReload}>
-        <RotateCw size={16} />
-      </IconButton>
+      <NavigationButtons {...navigation} />
       <ComboBox
         className="browser-address"
         aria-label="Browser address"
@@ -88,6 +121,7 @@ export const BrowserAddress: FC<BrowserAddressProps> = ({
         }}
       >
         <Input
+          ref={field}
           noPasswordManager
           placeholder="Search or enter an address"
           autoComplete="off"

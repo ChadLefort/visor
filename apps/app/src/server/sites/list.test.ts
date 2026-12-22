@@ -99,7 +99,7 @@ test('a running site Visor has nowhere to mirror has no address to open', () => 
   expect(site?.address).toBeUndefined();
 });
 
-test('an icon loads through Visor for the phone, and at its own address on this computer', () => {
+test('an icon loads through Visor', () => {
   const [site] = listSites(
     [{ ...server('http://localhost:5173/', 5173), icon: 'http://localhost:5173/favicon.svg' }],
     [],
@@ -107,7 +107,6 @@ test('an icon loads through Visor for the phone, and at its own address on this 
   );
 
   expect(site?.icon).toBe('/api/sites/localhost-5173/icon');
-  expect(site?.localIcon).toBe('http://localhost:5173/favicon.svg');
 });
 
 test('an API a workspace runs is never a site, running or stopped, and an unnamed server stays', () => {

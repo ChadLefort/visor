@@ -11,7 +11,6 @@ export const SiteSchema = z.object({
   running: z.boolean(),
   port: z.optional(z.int()),
   icon: z.optional(z.string()),
-  localIcon: z.optional(z.string()),
   owner: z.optional(
     z.object({
       key: z.string(),

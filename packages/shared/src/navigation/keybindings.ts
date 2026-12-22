@@ -85,6 +85,12 @@ const APP_ACTIONS = {
     page: 'runs',
   },
   'app.browser': { group: 'app', label: 'Toggle browser', keys: ['Mod+b'], page: 'runs' },
+  'app.address': {
+    group: 'app',
+    label: 'Go to the browser address field',
+    keys: ['Mod+l'],
+    page: 'runs',
+  },
   'app.diff': { group: 'app', label: 'Toggle Git', keys: ['Mod+g'], page: 'runs' },
   'app.dictate': {
     group: 'app',

@@ -97,6 +97,7 @@ const SHORTCUTS: Record<string, KeyLook> = {
   'app.terminal': look(SquareTerminal, 'green'),
   'app.diff': look(Diff, 'orange'),
   'app.browser': look(Globe, 'blue'),
+  'app.address': look(Globe, 'blue'),
   'app.focus': look(MessageSquare, 'teal'),
   'app.filter': look(Funnel, 'yellow'),
 };

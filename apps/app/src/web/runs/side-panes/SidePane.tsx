@@ -72,6 +72,7 @@ type SidePaneProps = {
   label?: string;
   labelledBy?: string;
   resizeLabel: string;
+  split?: boolean;
   children: ReactNode;
 };
 
@@ -82,6 +83,7 @@ export const SidePane: FC<SidePaneProps> = ({
   label,
   labelledBy,
   resizeLabel,
+  split = false,
   children,
 }) => {
   const space = useSidePaneLayout().panes[kind] ?? { max: SIDE_PANE_MIN };
@@ -93,7 +95,7 @@ export const SidePane: FC<SidePaneProps> = ({
       aria-labelledby={labelledBy}
       style={{ flex: flexBasis(space) }}
       // A Vim pane that owns its insides, like a toolbar of controls over the page or screen.
-      {...{ [VIM.pane]: true }}
+      {...{ [VIM.pane]: split ? 'off' : true }}
     >
       {!space.expanded && (
         <PaneResize kind={kind} ticketKey={ticketKey} label={resizeLabel} space={space} />

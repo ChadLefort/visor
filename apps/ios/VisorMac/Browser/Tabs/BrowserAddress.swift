@@ -4,6 +4,7 @@ import VisorKit
 
 struct BrowserAddress: View {
   @Environment(AppModel.self) private var app
+  @Environment(Keyboard.self) private var keyboard
   let session: BrowserSession
   let tab: BrowserTab
 
@@ -94,7 +95,7 @@ struct BrowserAddress: View {
     }
     .onDisappear { suggestTask?.cancel() }
     .background {
-      Button("Go to Address") { beginEditing() }.keyboardShortcut("l", modifiers: .command).hidden()
+      Button("Go to Address") { beginEditing() }.shortcut("app.address", in: keyboard.preferences.keys).hidden()
     }
     .accessibilityLabel("Browser address")
   }

@@ -275,7 +275,7 @@ const reorderRail = async (page: Page) => {
 
 const editDividers = async (page: Page) => {
   await page
-    .locator('.rail-actions button')
+    .locator('.reorder-actions button')
     .filter({ hasText: /^\s*Add divider/ })
     .click();
   await expect(page.locator('[data-row="divider-3"]')).toBeAttached();
