@@ -10,7 +10,7 @@ import { useAttachments } from '../images/useAttachments';
 import { keyName } from '../keys/key-name';
 import { usePaneMoves } from '../keys/keys';
 import type { PaneMove } from '../keys/moves';
-import { attachmentsWith } from '../screen/drafts';
+import { attachmentsWith, pastedIn } from '../screen/drafts';
 import { useChat, useChatStore } from '../screen/store';
 import type { ChatState } from '../screen/store';
 import type { SuggestionSources } from '../suggestions/suggestions';
@@ -121,19 +121,22 @@ type AttachMovesOptions = Pick<ComposerKeysOptions, 'box' | 'draftKey' | 'takesF
 
 const useAttachMoves = ({ box, draftKey, takesFiles }: AttachMovesOptions) => {
   const run = useRun();
-  const { clipboard, removeLast } = useAttachments(draftKey);
+  const { attachPasted, clipboard, removeLast } = useAttachments(draftKey);
 
-  return ({ attachments, drafts }: ChatState): PaneMove[] => {
+  return ({ attachments, drafts, pasted }: ChatState): PaneMove[] => {
     const current = box.current;
 
     if (!takesFiles || !current || isShell(current.plainText)) return [];
 
+    const count = pastedIn({ drafts, pasted }, draftKey)?.paths.length;
+    const offered = count === 1 ? 'Attach file' : `Attach ${count} files`;
     const last = attachments[draftKey]?.at(-1);
     const atStart = cursorIndex(current) === 0 && !current.hasSelection();
     const label = last && !drafts[draftKey] ? `Remove ${last.kind}` : undefined;
 
     return [
       { key: 'ctrl+v', run: () => run(clipboard) },
+      ...(count ? [{ key: 'ctrl+s', label: offered, run: attachPasted }] : []),
       ...(last && atStart ? [{ key: 'backspace', label, run: removeLast }] : []),
     ];
   };

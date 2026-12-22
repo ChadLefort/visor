@@ -24,6 +24,8 @@ type Unsent = {
 
 export type Uploading = { id: string; name: string };
 
+type Pasted = { text: string; at: number; paths: readonly string[] };
+
 export type DraftState = Drafts & {
   unsent: Partial<ByChat<Unsent>>;
   keepUnsent: (to: string, message?: Unsent) => void;
@@ -39,6 +41,8 @@ export type DraftState = Drafts & {
     to: string,
     change: (uploading: readonly Uploading[]) => readonly Uploading[],
   ) => void;
+  pasted: Partial<ByChat<Pasted>>;
+  keepPasted: (to: string, pasted?: Pasted) => void;
   clearDraft: (to: string) => void;
   stash: (to: string) => void;
   unstash: (to: string) => void;
@@ -57,6 +61,19 @@ export const boxFilled = (
   { drafts, attachments }: Pick<Drafts, 'drafts' | 'attachments'>,
   to: string,
 ) => Boolean(drafts[to] || attachments[to]?.length);
+
+export const pastedIn = ({ drafts, pasted }: Pick<DraftState, 'drafts' | 'pasted'>, to: string) => {
+  const draft = drafts[to] ?? '';
+  const last = pasted[to];
+
+  if (!last || isShell(draft) || !draft.startsWith(last.text, last.at)) return undefined;
+
+  const before = draft.slice(0, last.at);
+  const after = draft.slice(last.at + last.text.length);
+  const whole = /\s$/.test(last.text) || /^(?:\s|$)/.test(after);
+
+  return whole ? { ...last, rest: before + after } : undefined;
+};
 
 const answersIn = (chat: string) => `${chat}/answer/`;
 
@@ -103,6 +120,26 @@ const createStash = (set: SetDrafts): Pick<DraftState, 'stash' | 'unstash'> => (
     })),
 });
 
+type AttachingState = Pick<
+  DraftState,
+  'changeAttachments' | 'uploading' | 'changeUploading' | 'pasted' | 'keepPasted'
+>;
+
+const createAttaching = (set: SetDrafts): AttachingState => ({
+  changeAttachments: (to, change) =>
+    set(({ attachments }) => ({
+      attachments: {
+        ...attachments,
+        [to]: joinAttachments(change(attachments[to] ?? NO_ATTACHMENTS)),
+      },
+    })),
+  uploading: {},
+  changeUploading: (to, change) =>
+    set(({ uploading }) => ({ uploading: { ...uploading, [to]: change(uploading[to] ?? []) } })),
+  pasted: {},
+  keepPasted: (to, last) => set(({ pasted }) => ({ pasted: { ...pasted, [to]: last } })),
+});
+
 export const createDrafts = (set: SetDrafts): DraftState => ({
   drafts: {},
   stashes: {},
@@ -132,16 +169,7 @@ export const createDrafts = (set: SetDrafts): DraftState => ({
 
       return { files: { ...files, [to]: [...others, file] } };
     }),
-  changeAttachments: (to, change) =>
-    set(({ attachments }) => ({
-      attachments: {
-        ...attachments,
-        [to]: joinAttachments(change(attachments[to] ?? NO_ATTACHMENTS)),
-      },
-    })),
-  uploading: {},
-  changeUploading: (to, change) =>
-    set(({ uploading }) => ({ uploading: { ...uploading, [to]: change(uploading[to] ?? []) } })),
+  ...createAttaching(set),
   clearDraft: (to) =>
     set(({ drafts, attachments, unsent }) => ({
       drafts: { ...drafts, [to]: '' },

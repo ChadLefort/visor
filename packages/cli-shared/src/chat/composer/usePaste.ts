@@ -2,12 +2,15 @@ import { decodePasteBytes } from '@opentui/core';
 import type { PasteEvent, TextareaRenderable } from '@opentui/core';
 import { useToast } from '@visor/cli-shared/components/Toast';
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
+import { imageType } from '@visor/shared/images/local-images';
 import type { RefObject } from 'react';
 
 import { useRun } from '../conversation/useRun';
 import { pastedPaths } from '../images/pasted-paths';
 import { hasClipboardImage } from '../images/read-image';
 import { useAttachments } from '../images/useAttachments';
+import { useChatStore } from '../screen/store';
+import { cursorIndex } from './draft-edits';
 import { isShell } from './shell-mode';
 
 type PasteOptions = {
@@ -19,30 +22,47 @@ type PasteOptions = {
 export const TOO_LONG = `A message holds up to ${MAX_MESSAGE_LENGTH.toLocaleString('en-US')} characters.`;
 
 export const usePaste = ({ box, draftKey, takesFiles }: PasteOptions) => {
+  const store = useChatStore();
   const attach = useAttachments(draftKey);
   const run = useRun();
   const { toast } = useToast();
 
-  const pastedFiles = (pasted: string) => {
-    if (!takesFiles || isShell(box.current?.plainText ?? '')) return undefined;
+  const insert = (current: TextareaRenderable, pasted: string, paths: readonly string[]) => {
+    const { editBuffer } = current;
+    const start = current.getSelection()?.start;
 
-    const paths = pastedPaths(pasted);
+    const at =
+      start === undefined ? cursorIndex(current) : editBuffer.cellOffsetToStringIndex(start);
 
-    if (paths) return () => attach.paths(paths);
-
-    return pasted === '' && hasClipboardImage() ? attach.clipboard : undefined;
+    current.insertText(pasted);
+    store
+      .getState()
+      .keepPasted(draftKey, { text: current.plainText.slice(at, cursorIndex(current)), at, paths });
   };
 
   return (event: PasteEvent) => {
-    const pasted = decodePasteBytes(event.bytes);
-    const attachPasted = pastedFiles(pasted);
+    const current = box.current;
 
-    if (attachPasted) {
+    if (!current) return;
+
+    const pasted = decodePasteBytes(event.bytes);
+    const takes = takesFiles && !isShell(current.plainText);
+    const paths = takes ? pastedPaths(pasted) : undefined;
+
+    store.getState().keepPasted(draftKey);
+
+    if (paths?.every((path) => imageType(path))) {
       event.preventDefault();
-      run(attachPasted);
-    } else if ((box.current?.plainText.length ?? 0) + pasted.length > MAX_MESSAGE_LENGTH) {
+      run(() => attach.paths(paths));
+    } else if (takes && pasted === '' && hasClipboardImage()) {
+      event.preventDefault();
+      run(attach.clipboard);
+    } else if (current.plainText.length + pasted.length > MAX_MESSAGE_LENGTH) {
       event.preventDefault();
       toast(TOO_LONG, 'error');
+    } else if (paths) {
+      event.preventDefault();
+      insert(current, pasted, paths);
     }
   };
 };

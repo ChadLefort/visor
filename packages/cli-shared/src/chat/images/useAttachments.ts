@@ -7,6 +7,8 @@ import { imageType } from '@visor/shared/images/local-images';
 
 import { removeUpload, uploadFile } from '../backend/actions';
 import type { ChatBackend } from '../backend/client';
+import { useRun } from '../conversation/useRun';
+import { joinDrafts, pastedIn } from '../screen/drafts';
 import { useChatStore } from '../screen/store';
 import type { ChatStore } from '../screen/store';
 import { filesOf, imagesOf, NO_ATTACHMENTS } from './attachments';
@@ -97,6 +99,8 @@ const createAttach = (store: ChatStore, chats: ChatBackend, draftKey: string) =>
 export const useAttachments = (draftKey: string) => {
   const { chats } = useApp();
   const store = useChatStore();
+  const run = useRun();
+  const attach = createAttach(store, chats, draftKey);
 
   const keep = (kept: (current: readonly Attachment[]) => readonly Attachment[]) => {
     const { attachments, changeAttachments } = store.getState();
@@ -110,8 +114,23 @@ export const useAttachments = (draftKey: string) => {
     }
   };
 
+  const attachPasted = () => {
+    const { draft, keepPasted } = store.getState();
+    const found = pastedIn(store.getState(), draftKey);
+
+    if (!found) return;
+
+    draft(draftKey, found.rest);
+    keepPasted(draftKey);
+    run(
+      () => attach.paths(found.paths),
+      () => draft(draftKey, joinDrafts(store.getState().drafts[draftKey], found.text)),
+    );
+  };
+
   return {
-    ...createAttach(store, chats, draftKey),
+    ...attach,
+    attachPasted,
     remove: (id: string) => keep((current) => current.filter((each) => each.id !== id)),
     removeLast: () => keep((current) => current.slice(0, -1)),
     clear: () => {

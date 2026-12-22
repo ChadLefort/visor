@@ -12,6 +12,17 @@ import { openChat } from '../screen/chat-driver.fixture';
 const ID = 'a'.repeat(32);
 const NOTES = { id: ID, name: 'notes.txt', size: 5, path: `/visor/uploads/${ID}/notes.txt` };
 const LOGIN = [{ folder: '/work/app', path: 'src/login.ts' }];
+
+const uploads = () => {
+  let saved = 0;
+
+  return () => {
+    saved += 1;
+
+    return { ...NOTES, id: String(saved).padStart(32, '0') };
+  };
+};
+
 const REMOVE = `/api/uploads/${ID}/remove`;
 
 const ANSWERS = {
@@ -27,6 +38,7 @@ let chats: Awaited<ReturnType<typeof openChat>>[] = [];
 beforeAll(async () => {
   folder = await mkdtemp(join(tmpdir(), 'visor-files-'));
   await writeFile(join(folder, 'notes.txt'), 'Notes');
+  await writeFile(join(folder, '.env'), 'TOKEN=secret');
 });
 
 afterEach(async () => {
@@ -50,11 +62,18 @@ const open = async (
   return chat;
 };
 
+const attachNotes = async ({ paste, press, sees }: Awaited<ReturnType<typeof open>>) => {
+  await paste(join(folder, 'notes.txt'));
+  await sees('ctrl+s Attach file');
+  await press('s', { ctrl: true });
+};
+
 test('sends a dropped file with the message, and again under the same id once refused', async () => {
-  const { allow, enter, gone, paste, posted, refuse, sees, sentAll, type } = await open();
+  const chat = await open();
+  const { allow, enter, gone, posted, refuse, sees, sentAll, type } = chat;
 
   refuse('messages', 'Visor is busy.');
-  await paste(join(folder, 'notes.txt'));
+  await attachNotes(chat);
   await sees('notes.txt  5 B');
   expect(await posted('/api/uploads')).toEqual({ name: 'notes.txt', text: 'Notes' });
   await type('Read this');
@@ -75,12 +94,11 @@ test('sends a dropped file with the message, and again under the same id once re
 test('waits for a file on its way before it sends', async () => {
   const upload = Promise.withResolvers<typeof NOTES>();
 
-  const { enter, paste, sees, sentAll, type } = await open(
-    {},
-    { '/api/uploads': () => upload.promise },
-  );
+  const chat = await open({}, { '/api/uploads': () => upload.promise });
 
-  await paste(join(folder, 'notes.txt'));
+  const { enter, sees, sentAll, type } = chat;
+
+  await attachNotes(chat);
   await sees('notes.txt');
   await type('Read');
   await enter();
@@ -95,7 +113,8 @@ test('waits for a file on its way before it sends', async () => {
 });
 
 test('takes a file off the server when it comes off the message', async () => {
-  const { click, enter, gone, paste, postedAll, press, sees, type } = await open();
+  const chat = await open();
+  const { click, enter, gone, postedAll, press, sees, type } = chat;
 
   await type(`/attach ${join(folder, 'notes.txt')}`);
   await enter();
@@ -104,13 +123,13 @@ test('takes a file off the server when it comes off the message', async () => {
   await gone('notes.txt');
   await postedAll(REMOVE, 1);
 
-  await paste(join(folder, 'notes.txt'));
+  await attachNotes(chat);
   await sees('Remove file');
   await press('BACKSPACE');
   await gone('notes.txt');
   await postedAll(REMOVE, 2);
 
-  await paste(join(folder, 'notes.txt'));
+  await attachNotes(chat);
   await sees('notes.txt  5 B');
   await press('c', { ctrl: true });
   await gone('notes.txt');
@@ -118,9 +137,10 @@ test('takes a file off the server when it comes off the message', async () => {
 });
 
 test('starts a new chat and a side chat with their files', async () => {
-  const { enter, paste, posted, postedAll, sees, type } = await open();
+  const chat = await open();
+  const { enter, posted, postedAll, sees, type } = chat;
 
-  await paste(join(folder, 'notes.txt'));
+  await attachNotes(chat);
   await sees('5 B');
   await type('/btw What is this?');
   await enter();
@@ -133,7 +153,7 @@ test('starts a new chat and a side chat with their files', async () => {
   await type('/new');
   await enter();
   await sees('What should change in');
-  await paste(join(folder, 'notes.txt'));
+  await attachNotes(chat);
   await sees('5 B');
   await enter();
 
@@ -143,7 +163,8 @@ test('starts a new chat and a side chat with their files', async () => {
 });
 
 test('a skill takes the files you picked, in a chat and in a new one', async () => {
-  const { enter, gone, posted, sees, sent, type } = await open();
+  const chat = await open();
+  const { enter, gone, posted, sees, sent, type } = chat;
 
   const ask = async () => {
     await type('/skill:unslop read @login');
@@ -171,9 +192,11 @@ test('a skill takes the files you picked, in a chat and in a new one', async () 
 });
 
 test('shows a sent file as a row that opens in the browser', async () => {
-  const { enter, frame, opened, press, sees } = await open({
+  const chat = await open({
     messages: [{ id: '1', role: 'user', text: withFiles('Read this', [NOTES]) }],
   });
+
+  const { enter, frame, opened, press, sees } = chat;
 
   await sees('notes.txt  5 B');
   expect(await frame()).not.toContain('/visor/uploads');
@@ -186,7 +209,7 @@ test('shows a sent file as a row that opens in the browser', async () => {
 test('keeps files with the draft, and pastes a folder as text', async () => {
   const first = await open();
 
-  await first.paste(join(folder, 'notes.txt'));
+  await attachNotes(first);
   await first.sees('5 B');
   await first.leave();
 
@@ -199,24 +222,65 @@ test('keeps files with the draft, and pastes a folder as text', async () => {
 });
 
 test('stops at the number of files a message holds, and says what the server refused', async () => {
-  let saved = 0;
+  const chat = await open({}, { '/api/uploads': uploads() });
 
-  const { frame, paste, refusePath, sees } = await open(
-    {},
-    {
-      '/api/uploads': () => {
-        saved += 1;
-
-        return { ...NOTES, id: String(saved).padStart(32, '0') };
-      },
-    },
-  );
+  const { enter, frame, press, refusePath, sees, sent } = chat;
 
   refusePath('/api/uploads', 'That file is empty.');
-  await paste(join(folder, 'notes.txt'));
+  await attachNotes(chat);
   await sees('That file is empty.');
+  await enter();
+  expect(await sent('messages')).toMatchObject({ content: join(folder, 'notes.txt') });
   chats[0]?.allowPath('/api/uploads');
-  await paste(Array.from({ length: 11 }, () => join(folder, 'notes.txt')).join(' '));
+  await chat.paste(Array.from({ length: 11 }, () => join(folder, 'notes.txt')).join(' '));
+  await sees('ctrl+s Attach 11 files');
+  await press('s', { ctrl: true });
   await sees('Attach up to 10 files.');
   expect((await frame()).split('5 B')).toHaveLength(11);
+});
+
+test('sends a pasted path as text, and never the file behind it', async () => {
+  const { enter, paste, sees, sent, type, wasPosted } = await open();
+  const path = join(folder, '.env');
+
+  await paste(path);
+  await sees('ctrl+s Attach file');
+  await type(' is missing a key');
+  await sees('missing a key');
+  await enter();
+  expect(await sent('messages')).toMatchObject({ content: `${path} is missing a key` });
+  expect(wasPosted('/api/uploads')).toBe(false);
+});
+
+test('swaps a pasted path for its file by key or click, until its text changes', async () => {
+  const { click, enter, gone, paste, postedAll, press, sees, sent, type, wasPosted } = await open(
+    {},
+    { '/api/uploads': uploads() },
+  );
+
+  const path = join(folder, 'notes.txt');
+
+  await type('Read ');
+  await paste(path);
+  await sees('Attach file');
+  await type('x');
+  await gone('Attach file');
+  await press('s', { ctrl: true });
+  await press('BACKSPACE');
+  await sees('Attach file');
+  expect(wasPosted('/api/uploads')).toBe(false);
+  await press('ESCAPE');
+  await sees('NORMAL');
+  await sees('Attach file');
+  await press('s', { ctrl: true });
+  await sees('notes.txt  5 B');
+  await gone('Attach file');
+  await press('i');
+  await sees('INSERT');
+  await paste(path);
+  await click('Attach file');
+  await postedAll('/api/uploads', 2);
+  await gone('Attach file');
+  await enter();
+  expect(await sent('messages')).toMatchObject({ content: withFiles('Read', [NOTES, NOTES]) });
 });
