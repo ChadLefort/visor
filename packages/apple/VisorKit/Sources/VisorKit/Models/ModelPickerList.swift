@@ -122,8 +122,7 @@ public struct ModelPickerList: Sendable {
 }
 
 public enum ProviderName {
-  /// A provider Visor has no name for goes by its id.
-  public static func of(_ id: String) -> String { Contract.shared.providerNames[id] ?? id }
+  public static func of(_ id: String) -> String { Contract.shared.providerNames[id] ?? id.capitalized }
 }
 
 public struct ProviderMarkRule: Decodable, Sendable {
