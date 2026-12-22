@@ -36,10 +36,11 @@ type ChatRowProps = {
   current: boolean;
   selected: boolean;
   why: boolean;
+  folded: number;
   onOpen: () => void;
 };
 
-export const ChatRow = ({ id, ticket, current, selected, why, onOpen }: ChatRowProps) => {
+export const ChatRow = ({ id, ticket, current, selected, why, folded, onOpen }: ChatRowProps) => {
   const hex = useHex();
 
   return (
@@ -51,13 +52,16 @@ export const ChatRow = ({ id, ticket, current, selected, why, onOpen }: ChatRowP
       backgroundColor={selected ? hex.focusBg : undefined}
       onMouseUp={press(onOpen)}
     >
-      <Line
-        fg={selected || current ? hex.primary : hex.text}
-        attributes={current ? TextAttributes.BOLD : TextAttributes.NONE}
-      >
-        <ChatMark ticket={ticket} />
-        {`  ${isChat(ticket) ? ticket.summary : `${ticket.key} ${ticket.summary}`}`}
-      </Line>
+      <box flexDirection="row" justifyContent="space-between" gap={1}>
+        <Line
+          fg={selected || current ? hex.primary : hex.text}
+          attributes={current ? TextAttributes.BOLD : TextAttributes.NONE}
+        >
+          <ChatMark ticket={ticket} />
+          {`  ${isChat(ticket) ? ticket.summary : `${ticket.key} ${ticket.summary}`}`}
+        </Line>
+        {folded > 0 && <text fg={hex.muted} flexShrink={0}>{`${icons.sitemap} ${folded}`}</text>}
+      </box>
       {why && (
         <Line fg={hex.muted} paddingLeft={3}>
           {(needsOwner(ticket) ? waitingWords(ticket) : statusLine(ticket)).replaceAll(/\s+/g, ' ')}

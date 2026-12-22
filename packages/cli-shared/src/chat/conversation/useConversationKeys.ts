@@ -2,6 +2,7 @@ import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { Ticket } from '@visor/shared/chats/ticket';
 
 import type { ConversationActions } from '../backend/actions';
+import type { DockList } from '../dock/dock-list';
 import { keyName } from '../keys/key-name';
 import { usePaneKeys } from '../keys/keys';
 import { useChatStore } from '../screen/store';
@@ -13,9 +14,16 @@ type ConversationKeysOptions = {
   view: ConversationView;
   agent?: StageAgentProgress;
   actions: ConversationActions;
+  lists: readonly DockList[];
 };
 
-export const useConversationKeys = ({ ticket, view, agent, actions }: ConversationKeysOptions) => {
+export const useConversationKeys = ({
+  ticket,
+  view,
+  agent,
+  actions,
+  lists,
+}: ConversationKeysOptions) => {
   const store = useChatStore();
   const run = useRun();
   const draftKey = agent ? `${ticket.key}/${agent.id}` : ticket.key;
@@ -28,15 +36,23 @@ export const useConversationKeys = ({ ticket, view, agent, actions }: Conversati
   };
 
   const interrupt = () => {
-    const { diff, pane, drafts, draft, openDiff, closeAgent } = store.getState();
+    const { diff, pane, drafts, draft, openDiff, closeAgent, editing, edit } = store.getState();
 
     const typed = pane === 'composer' && drafts[draftKey];
 
     if (diff) openDiff(undefined);
+    else if (editing) edit();
     else if (typed && (agent || !view.source.running)) draft(draftKey, '');
     else if (agent) closeAgent();
     else if (view.source.running) run(actions.stop);
     else return false;
+
+    return true;
+  };
+
+  const start = () => {
+    if (ticket.status === 'approval') run(() => actions.approve(ticket.stage));
+    else if (!agent) lists.find(({ button }) => button)?.button?.run();
 
     return true;
   };
@@ -47,11 +63,7 @@ export const useConversationKeys = ({ ticket, view, agent, actions }: Conversati
 
     if (key === 'ctrl+c') return interrupt();
 
-    if (key === 'ctrl+y' && ticket.status === 'approval') {
-      run(() => actions.approve(ticket.stage));
-
-      return true;
-    }
+    if (key === 'ctrl+y') return start();
 
     if (!agent || diff || pane !== 'transcript') return false;
 

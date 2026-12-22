@@ -16,7 +16,7 @@ export type LeaderItem = {
 type LeaderOptions = {
   store: ChatStore;
   layout: ChatLayout;
-  hasAgents: boolean;
+  lists?: () => void;
   archive: () => void;
   leave: () => void;
 };
@@ -34,7 +34,7 @@ export const toggleDetails = (store: ChatStore, layout: ChatLayout) => {
 export const toggleSidebar = (store: ChatStore, layout: ChatLayout) =>
   store.getState().showSidebar(layout.sidebar === 'hidden');
 
-const chatItems = ({ store, layout, hasAgents, archive }: LeaderOptions): LeaderItem[] => {
+const chatItems = ({ store, layout, lists, archive }: LeaderOptions): LeaderItem[] => {
   const { focus, open, showTab, toggleFocused } = store.getState();
 
   return [
@@ -60,14 +60,14 @@ const chatItems = ({ store, layout, hasAgents, archive }: LeaderOptions): Leader
       run: () => showTab('history'),
     },
     { key: 'u', label: 'Usage', icon: icons.gauge, color: 'warn', run: () => open('usage') },
-    ...(hasAgents
+    ...(lists
       ? [
           {
             key: 's',
-            label: 'Subagents',
+            label: 'Subagents and runs',
             icon: icons.robot,
             color: 'info' as const,
-            run: () => focus('agents'),
+            run: lists,
           },
         ]
       : []),

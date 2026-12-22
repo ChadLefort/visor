@@ -20,7 +20,7 @@ type ComposerKeysOptions = {
   cursor: number;
   sources: SuggestionSources;
   replies: readonly string[];
-  onSend: (text: string, files: FileMention[]) => void;
+  onSend: (text: string, files: FileMention[]) => boolean | void;
   onEscape: () => void;
   onUp: () => void;
 };
@@ -83,7 +83,10 @@ export const useComposerKeys = ({
     if (!content) return;
 
     place({ content: '', cursor: 0 });
-    onSend(content, mentionedFiles(content, store.getState().files[draftKey] ?? []));
+
+    const kept = onSend(content, mentionedFiles(content, store.getState().files[draftKey] ?? []));
+
+    if (kept === false) place({ content, cursor: content.length });
   };
 
   const typing = useChat((state) => state.mode === 'insert');

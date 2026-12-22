@@ -42,6 +42,7 @@ export const icons = {
   powerlineRight: '\u{E0B2}',
   powerlineBreadcrumb: '\u{E0B1}',
   gitBranch: '\u{E0A0}',
+  sitemap: '\u{F0E8}',
   checkmark: '\u{2713}',
   dash: '\u{2500}',
   circle: '\u{25CB}',

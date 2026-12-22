@@ -1,19 +1,20 @@
-import { TextAttributes } from '@opentui/core';
 import { Line } from '@visor/cli-shared/components/Line';
 import { press } from '@visor/cli-shared/components/press';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
-import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { stageNameOf } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { PendingMessage } from '@visor/shared/chats/transcript';
 import type { ConversationTodo } from '@visor/shared/todos/todos';
 
-import { AgentList } from '../agents/AgentList';
 import type { ConversationActions } from '../backend/actions';
 import { useChat } from '../screen/store';
-import { DockSection } from './DockSection';
+import type { ChatLayout } from '../window/layout';
+import { dockPlace } from './dock-list';
+import type { DockList } from './dock-list';
+import { DockListView } from './DockListView';
+import { DockButton, DockSection } from './DockSection';
 
 type Run = (action: () => Promise<unknown>) => void;
 
@@ -34,14 +35,7 @@ const Approval = ({ ticket, onApprove }: ApprovalProps) => {
       paddingX={1}
     >
       <Line fg={hex.warn}>{`${icons.pause}  ${stage} is ready to start`}</Line>
-      <text flexShrink={0} onMouseUp={press(onApprove)}>
-        <span fg={hex.blue} attributes={TextAttributes.BOLD}>
-          {'ctrl+y  '}
-        </span>
-        <span fg={hex.panel} bg={hex.primary} attributes={TextAttributes.BOLD}>
-          {`  Start ${stage}  `}
-        </span>
-      </text>
+      <DockButton label={`Start ${stage}`} keyed onPress={onApprove} />
     </box>
   );
 };
@@ -82,27 +76,6 @@ const Checklist = ({ todos, tall }: { todos: readonly ConversationTodo[]; tall: 
         );
       })}
       {more > 0 && <text fg={hex.muted} paddingLeft={5}>{`${more} more`}</text>}
-    </DockSection>
-  );
-};
-
-type AgentsProps = { agents: readonly StageAgentProgress[]; tall: boolean; width: number };
-
-const Agents = ({ agents, tall, width }: AgentsProps) => {
-  const fold = useChat((state) => state.fold);
-  const focused = useChat((state) => state.pane === 'agents');
-  const chosen = useChat((state) => state.folds.agents);
-  const working = agents.filter(({ status }) => status === 'running').length;
-  const open = focused || (chosen ?? (tall && working > 0));
-
-  return (
-    <DockSection
-      title="Agents"
-      detail={working ? `${working} working` : `${agents.length} done`}
-      open={open}
-      onToggle={() => fold({ agents: !open })}
-    >
-      <AgentList agents={agents} width={width} />
     </DockSection>
   );
 };
@@ -149,24 +122,36 @@ const Pending = ({ messages, onSendNow, onTakeBack }: PendingProps) => {
 
 type DockProps = {
   snapshot: ConversationSnapshot;
-  agents: readonly StageAgentProgress[];
+  lists: readonly DockList[];
   actions: ConversationActions;
   run: Run;
-  tall: boolean;
-  width: number;
+  layout: ChatLayout;
   onTakeBack: (id: string) => void;
 };
 
-export const Dock = ({ snapshot, agents, actions, run, tall, width, onTakeBack }: DockProps) => {
+export const Dock = ({ snapshot, lists, actions, run, layout, onTakeBack }: DockProps) => {
   const { ticket, todos = [], pending } = snapshot;
+  const chosen = useChat((state) => state.selected.dock);
+  const current = dockPlace(lists, chosen);
+  const approval = ticket.status === 'approval';
+  const first = approval ? undefined : lists.find(({ button }) => button);
 
   return (
     <box flexDirection="column" flexShrink={0}>
-      {ticket.status === 'approval' && (
+      {approval && (
         <Approval ticket={ticket} onApprove={() => run(() => actions.approve(ticket.stage))} />
       )}
-      {todos.length > 0 && <Checklist todos={todos} tall={tall} />}
-      {agents.length > 0 && <Agents agents={agents} tall={tall} width={width} />}
+      {todos.length > 0 && <Checklist todos={todos} tall={layout.tall} />}
+      {lists.map((list) => (
+        <DockListView
+          key={list.id}
+          list={list}
+          current={current.row}
+          holds={current.list === list}
+          keyed={list === first}
+          layout={layout}
+        />
+      ))}
       {pending.length > 0 && (
         <Pending
           messages={pending}

@@ -3,6 +3,7 @@ import type { LiveTool, Message } from '@visor/shared/chats/transcript';
 import { stageContext } from '@visor/shared/transcript/conversation-messages';
 import { batchState, timelineItems } from '@visor/shared/transcript/tool-batches';
 import type { ToolCall } from '@visor/shared/transcript/tool-batches';
+import type { Run } from '@visor/shared/workflow/orchestration';
 
 export type TranscriptSource = {
   messages: Message[];
@@ -11,9 +12,10 @@ export type TranscriptSource = {
   partialThinking?: string;
   running: boolean;
   stages?: readonly TicketStage[];
+  runs?: readonly Run[];
 };
 
-type Speaker = 'user' | 'visor' | 'agent' | 'system';
+type Speaker = 'user' | 'visor' | 'agent' | 'run' | 'system';
 
 type RowPlace = {
   id: string;
@@ -25,11 +27,14 @@ export type TranscriptRow = RowPlace &
     | { type: 'message'; message: Message; open: boolean }
     | { type: 'tool'; call: ToolCall; open: boolean; nested: boolean }
     | { type: 'batch'; calls: ToolCall[]; open: boolean; working: boolean }
+    | { type: 'carry-on'; run: string; open: boolean }
   );
 
 const callId = ({ message }: ToolCall) => `tool-${message.toolCallId ?? message.id}`;
 
 const speakerOf = (message: Message): Speaker => {
+  if (message.run) return 'run';
+
   if (message.source === 'agent') return 'agent';
 
   if (message.role === 'user') return 'user';
@@ -37,7 +42,7 @@ const speakerOf = (message: Message): Speaker => {
   return message.role === 'system' ? 'system' : 'visor';
 };
 
-export const opens = (row: TranscriptRow, stages?: readonly TicketStage[]) =>
+const opens = (row: TranscriptRow, stages?: readonly TicketStage[]) =>
   row.type !== 'message' ||
   row.message.source === 'agent' ||
   Boolean(row.message.thinking) ||
@@ -81,13 +86,20 @@ const batchRows = ({ key, calls, heading, folds, source, last }: BatchOptions): 
   ];
 };
 
+const carryOnRows = ({ run }: Message, runs: readonly Run[]): TranscriptRow[] =>
+  run && runs.find(({ key }) => key === run.key)?.carryOn
+    ? [{ type: 'carry-on', id: `carry-on-${run.key}`, run: run.key, open: false }]
+    : [];
+
+const REPEATED: ReadonlySet<Speaker> = new Set(['user', 'agent', 'run']);
+
 export const transcriptRows = (source: TranscriptSource, folds: Folds): TranscriptRow[] => {
-  const { messages, tools, stages } = source;
+  const { messages, tools, stages, runs = [] } = source;
   const items = timelineItems(messages, tools);
   let speaker: Speaker | undefined;
 
   const heading = (next: Speaker) => {
-    if (next === speaker && next !== 'user' && next !== 'agent') return undefined;
+    if (next === speaker && !REPEATED.has(next)) return undefined;
 
     speaker = next;
 
@@ -118,8 +130,19 @@ export const transcriptRows = (source: TranscriptSource, folds: Folds): Transcri
         message,
         open: folds[id] ?? false,
       },
+      ...carryOnRows(message, runs),
     ];
   });
+};
+
+export const currentStop = (
+  rows: readonly TranscriptRow[],
+  stages: readonly TicketStage[] | undefined,
+  chosen?: string,
+) => {
+  const stops = rows.filter((row) => opens(row, stages));
+
+  return { stops, current: stops.find(({ id }) => id === chosen) ?? stops.at(-1) };
 };
 
 export const foldsForAll = (rows: readonly TranscriptRow[]) => {

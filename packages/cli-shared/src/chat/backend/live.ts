@@ -6,6 +6,7 @@ import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { DashboardSchema } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { IMAGE_REFS_HEADERS } from '@visor/shared/images/attachments';
+import type { Project } from '@visor/shared/projects/projects';
 import { heldSnapshot } from '@visor/shared/streams/held-snapshot';
 import { dashboardEventsPath, SSE_EVENTS, VIEW_STREAMS } from '@visor/shared/streams/transport';
 import { useEffect, useState } from 'react';
@@ -102,13 +103,23 @@ export const useLiveConversation = (key: string) => {
   return { conversation: data, connection };
 };
 
-export const useHasAgents = (key = '') =>
-  useQuery<ConversationSnapshot, Error, boolean>({
+export const useConversationPart = <T>(key = '', select: (snapshot: ConversationSnapshot) => T) =>
+  useQuery<ConversationSnapshot, Error, T>({
     queryKey: conversationKey(key),
     queryFn: skipToken,
     structuralSharing: false,
-    select: ({ agents }) => agents?.some(({ council }) => !council) === true,
-  }).data === true;
+    select,
+  }).data;
+
+const NO_PROJECTS: Project[] = [];
+
+export const useProjects = () =>
+  useQuery<Dashboard, Error, Project[]>({
+    queryKey: DASHBOARD_KEY,
+    queryFn: skipToken,
+    structuralSharing: false,
+    select: ({ projects }) => projects ?? NO_PROJECTS,
+  }).data ?? NO_PROJECTS;
 
 export const useLiveDashboard = () => {
   const { chats } = useApp();

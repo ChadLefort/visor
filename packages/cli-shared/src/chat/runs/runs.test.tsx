@@ -1,0 +1,228 @@
+import { afterEach, expect, test } from 'bun:test';
+
+import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import type { Run, SplitLine } from '@visor/shared/workflow/orchestration';
+import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
+
+import { chatTicket, conversationFixture } from '../backend/conversation.fixture';
+import { openChat } from '../screen/chat-driver.fixture';
+
+let chat: Awaited<ReturnType<typeof openChat>> | undefined;
+
+afterEach(async () => {
+  await chat?.close();
+  chat = undefined;
+});
+
+const SETTINGS = { '/api/settings': { settings: { workflow: DEFAULT_WORKFLOW } } };
+
+const open = async (changes: Partial<ConversationSnapshot>) => {
+  chat = await openChat(
+    conversationFixture({ ticket: { ...chatTicket, repository: '/work/site' }, ...changes }),
+    SETTINGS,
+  );
+
+  return chat;
+};
+
+const toList = async ({ press }: Awaited<ReturnType<typeof open>>) => {
+  await press('k', { ctrl: true });
+  await press('j');
+};
+
+const LINES: SplitLine[] = [
+  { id: 'api', title: 'Move the API', brief: 'Port the login routes.' },
+  { id: 'web', title: 'Move the web app', brief: 'Use the new routes.' },
+];
+
+const proposing = (lines = LINES): Partial<ConversationSnapshot> => ({
+  split: { mode: 'chat', proposal: { lines }, runs: [] },
+});
+
+const run = (changes: Partial<Run> & Pick<Run, 'key' | 'title'>): Run => ({
+  line: changes.key,
+  state: 'working',
+  stage: 'Implement',
+  ...changes,
+});
+
+const running = (runs: Run[], combinable: string[] = []): Partial<ConversationSnapshot> => ({
+  split: { mode: 'chat', runs, combinable },
+});
+
+test('starts the proposed runs with ctrl+y', async () => {
+  const { press, sees, sent } = await open(proposing());
+
+  await sees('Start 2 runs from this chat');
+  await press('y', { ctrl: true });
+
+  expect(await sent('split/start')).toEqual({ lines: LINES });
+});
+
+test('starts with the edit still being saved, not the parts first proposed', async () => {
+  const driver = await open(proposing());
+  const { press, sees, gone, sent } = driver;
+
+  await sees('Move the web app');
+  await toList(driver);
+  await press('j');
+  await press('x');
+  await gone('Move the web app');
+  await press('y', { ctrl: true });
+
+  expect(await sent('split/start')).toEqual({ lines: LINES.slice(0, 1) });
+});
+
+test('writes a new part in the message box, its first line the title', async () => {
+  const { click, type, enter, sees, sent } = await open(proposing());
+
+  await click('Add a part');
+  await sees('New part');
+  await type('Write the docs');
+  await enter();
+  await sees('Say what this part does.');
+  await type(' for signing in\nCover the token');
+  await sees('Write the docs for signing in');
+  await enter();
+
+  expect(await sent('split')).toMatchObject({
+    lines: [{}, {}, { title: 'Write the docs for signing in', brief: 'Cover the token' }],
+  });
+});
+
+test('changes where a part stops from its editor', async () => {
+  const { click, enter, press, sees, sent } = await open(proposing());
+
+  await click('Move the API');
+  await sees('Part 1 of 2');
+  await press('j');
+  await press('j');
+  await press('j');
+  await enter();
+  await sees('Research');
+  await click('Research');
+
+  expect(await sent('split')).toMatchObject({ lines: [{ id: 'api', stopsAfter: 'research' }, {}] });
+  await sees('Part 1 of 2');
+});
+
+test('carries a run on to the stage picked', async () => {
+  const driver = await open(
+    running([
+      run({
+        key: 'run-1',
+        title: 'Move the API',
+        state: 'handed-back',
+        stopsAfter: 'validate',
+        carryOn: [
+          { id: 'review', name: 'Review' },
+          { id: 'publish', name: 'Publish' },
+        ],
+      }),
+    ]),
+  );
+
+  const { press, enter, sees, sent } = driver;
+
+  await sees('Move the API');
+  await toList(driver);
+  await press('c');
+  await sees('Carry on to');
+  await enter();
+
+  expect(await sent('runs/run-1/carry-on')).toEqual({ stage: 'publish' });
+});
+
+test('combines only the runs left ticked, in order', async () => {
+  const handedBack = ['one', 'two', 'three'].map((key) =>
+    run({
+      key,
+      title: `Part ${key}`,
+      state: 'handed-back',
+      stopsAfter: 'validate',
+      branch: `part-${key}`,
+      carryOn: [{ id: 'publish', name: 'Publish' }],
+    }),
+  );
+
+  const driver = await open(running(handedBack, ['one', 'two', 'three']));
+  const { click, press, sees, sent } = driver;
+
+  await sees('Part three');
+  await toList(driver);
+  await press('b');
+  await sees('Combine into one stack');
+  await click('part-two');
+  await click('Combine, and stop');
+
+  expect(await sent('split/combine')).toEqual({ runs: ['one', 'three'] });
+});
+
+test('says a run on another Visor opens there, and stops only live runs', async () => {
+  const { click, press, sees, sent, wasSent } = await open(
+    running([
+      run({
+        key: 'far',
+        title: 'Move the API',
+        instance: { url: 'https://studio.test', name: 'Studio' },
+      }),
+      run({ key: 'done', title: 'Move the web app', state: 'stopped' }),
+    ]),
+  );
+
+  await click('Move the API');
+  await sees("It's on Studio. Open it there.");
+  await press('j');
+  await press('x');
+  await press('k');
+  await press('x');
+
+  expect(await sent('runs/far/stop')).toBeDefined();
+  expect(wasSent('runs/done/stop')).toBe(false);
+});
+
+test('a run that reported back opens from the conversation, or carries on', async () => {
+  const back = run({
+    key: 'run-1',
+    title: 'Move the API',
+    state: 'handed-back',
+    stopsAfter: 'validate',
+    carryOn: [{ id: 'publish', name: 'Publish' }],
+  });
+
+  const { press, enter, click, sees, sent, show } = await open({
+    ...running([back]),
+    messages: [
+      {
+        id: 'report',
+        role: 'user',
+        source: 'agent',
+        agent: 'Move the API',
+        text: 'The login routes are ported.',
+        run: { key: 'run-1', title: 'Move the API', state: 'handed-back' },
+      },
+    ],
+  });
+
+  await sees('The login routes are ported.');
+  await press('k', { ctrl: true });
+  await sees('to a later stage');
+  await enter();
+  await sees('Carry on to');
+  await enter();
+  expect(await sent('runs/run-1/carry-on')).toEqual({ stage: 'publish' });
+
+  show(
+    conversationFixture({
+      ticket: {
+        ...chatTicket,
+        key: 'run-1',
+        summary: 'Move the API',
+        runOf: { key: chatTicket.key, summary: chatTicket.summary },
+      },
+    }),
+  );
+  await click('Open this run');
+  await click('← Fix the login redirect');
+  await sees('The login routes are ported.');
+});

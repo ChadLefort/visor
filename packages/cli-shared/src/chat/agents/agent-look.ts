@@ -16,6 +16,8 @@ const TONE_COLORS: Record<AgentTone, CliColor> = {
   muted: 'secondary',
 };
 
-export const toneColor = (hex: CliColors, tone: AgentTone) => hex[TONE_COLORS[tone]];
+export const toneRole = (tone: AgentTone) => TONE_COLORS[tone];
+
+export const toneColor = (hex: CliColors, tone: AgentTone) => hex[toneRole(tone)];
 
 export const agentName = (agent: StageAgentProgress) => agent.agentName ?? 'Subagent';

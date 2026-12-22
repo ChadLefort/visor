@@ -1,5 +1,6 @@
 import { TextAttributes } from '@opentui/core';
 import { Line } from '@visor/cli-shared/components/Line';
+import { press } from '@visor/cli-shared/components/press';
 import { Spin } from '@visor/cli-shared/components/Spin';
 import { providerColors, useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
@@ -7,6 +8,10 @@ import { stageProgress } from '@visor/shared/chats/stage-progress';
 import { hasStages } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { linksOf, ticketPulls } from '@visor/shared/home/dashboard';
+import { onInstance } from '@visor/shared/workflow/orchestration';
+
+import { runRow } from '../runs/run-row';
+import { useChat } from '../screen/store';
 
 const LABELS_FIT_AT = 96;
 
@@ -66,6 +71,19 @@ const StageStepper = ({ ticket, width }: { ticket: Ticket; width: number }) => {
   );
 };
 
+const Orchestrator = ({ of }: { of: NonNullable<Ticket['runOf']> }) => {
+  const hex = useHex();
+  const openChat = useChat((state) => state.openChat);
+  const run = useChat((state) => state.key ?? '');
+  const { key, summary, instance } = of;
+
+  return (
+    <box flexShrink={1} onMouseUp={instance ? undefined : press(() => openChat(key, runRow(run)))}>
+      <Line fg={hex.muted}>{`← ${summary}${onInstance(instance)}`}</Line>
+    </box>
+  );
+};
+
 export const ChatHeader = ({ ticket, width }: { ticket: Ticket; width: number }) => {
   const hex = useHex();
   const [linked] = linksOf(ticket).tickets;
@@ -74,9 +92,12 @@ export const ChatHeader = ({ ticket, width }: { ticket: Ticket; width: number })
   return (
     <box flexDirection="column" flexShrink={0} paddingX={1}>
       <box flexDirection="row" justifyContent="space-between" gap={2}>
-        <Line fg={hex.text} attributes={TextAttributes.BOLD}>
-          {ticket.summary}
-        </Line>
+        <box flexDirection="row" gap={2} flexShrink={1}>
+          {ticket.runOf && <Orchestrator of={ticket.runOf} />}
+          <Line fg={hex.text} attributes={TextAttributes.BOLD}>
+            {ticket.summary}
+          </Line>
+        </box>
         <box flexDirection="row" gap={3} flexShrink={0}>
           {linked && (
             <text fg={hex.secondary}>

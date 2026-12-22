@@ -3,6 +3,7 @@ import { RestoredMessageSchema } from '@visor/shared/chats/conversation';
 import { TicketSchema } from '@visor/shared/chats/ticket';
 import type { FileMention } from '@visor/shared/code/file-mentions';
 import type { AgentSettings } from '@visor/shared/models/model-options';
+import type { CombineRuns, SplitLine } from '@visor/shared/workflow/orchestration';
 import * as z from 'zod/mini';
 
 import type { ChatBackend } from './client';
@@ -17,6 +18,9 @@ export const startChat = (backend: ChatBackend, input: NewChatInput) =>
 export const conversationActions = (backend: ChatBackend, key: string) => {
   const post = (action: string, body: object = {}) =>
     backend.post(`${conversationPath(key)}/${action}`, body, AnySchema);
+
+  const onRun = (run: string, action: string, body?: object) =>
+    post(`runs/${encodeURIComponent(run)}/${action}`, body);
 
   const requestId = () => crypto.randomUUID();
 
@@ -38,6 +42,12 @@ export const conversationActions = (backend: ChatBackend, key: string) => {
     settings: (settings: AgentSettings) => post('settings', settings),
     permission: (id: string, optionId?: string) => post('permission', { id, optionId }),
     sendNow: (id: string) => post('send-now', { id }),
+    saveSplit: (lines: SplitLine[]) => post('split', { lines }),
+    startSplit: (lines: SplitLine[]) => post('split/start', { lines }),
+    combineRuns: (input: CombineRuns) => post('split/combine', input),
+    stopRun: (run: string) => onRun(run, 'stop'),
+    moveRun: (run: string, instance: string) => onRun(run, 'move', { instance }),
+    carryOnRun: (run: string, stage: string) => onRun(run, 'carry-on', { stage }),
     withdraw: (id: string) =>
       backend.post(`${conversationPath(key)}/withdraw`, { id }, RestoredMessageSchema),
   };

@@ -23,7 +23,7 @@ type ComposerProps = {
   replies?: readonly string[];
   width: number;
   tall: boolean;
-  onSend: (text: string, files: FileMention[]) => void;
+  onSend: (text: string, files: FileMention[]) => boolean | void;
   onEscape: () => void;
   onUp: () => void;
 };

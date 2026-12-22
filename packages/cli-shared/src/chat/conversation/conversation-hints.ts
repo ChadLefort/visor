@@ -9,6 +9,7 @@ export type HintOptions = {
   running: boolean;
   asking: boolean;
   agent?: StageAgentProgress;
+  tips: readonly Hint[];
   stop: () => void;
 };
 
@@ -20,7 +21,9 @@ const leaderHint = ({ setLeader }: ChatState): Hint => ({
 
 const writeHint = ({ write }: ChatState): Hint => ({ key: 'i', label: 'Write', run: write });
 
-const transcriptHints = (state: ChatState, agent?: StageAgentProgress): Hint[] => {
+type TranscriptHintsOptions = Pick<HintOptions, 'state' | 'agent' | 'tips'>;
+
+const transcriptHints = ({ state, agent, tips }: TranscriptHintsOptions): Hint[] => {
   if (state.diff) {
     return [
       { key: 'q', label: 'Back', run: () => state.openDiff(undefined) },
@@ -38,8 +41,7 @@ const transcriptHints = (state: ChatState, agent?: StageAgentProgress): Hint[] =
         ]
       : []),
     { key: 'j/k', label: 'Move' },
-    { key: 'enter', label: 'Open' },
-    { key: 'O', label: 'Open all' },
+    ...(agent ? [] : tips),
     leaderHint(state),
     writeHint(state),
   ];
@@ -49,6 +51,12 @@ const agentComposerHints = ({ focus, closeAgent }: ChatState, working: boolean):
   { key: 'enter', label: working ? 'Steer' : 'Resume' },
   { key: 'ctrl+c', label: 'Back to the chat', run: closeAgent },
   { key: 'ctrl+k', label: 'Conversation', run: () => focus('transcript') },
+];
+
+const editHints = ({ edit }: ChatState): Hint[] => [
+  { key: 'enter', label: 'Save' },
+  { key: 'shift+enter', label: 'New line' },
+  { key: 'ctrl+c', label: 'Cancel', run: () => edit() },
 ];
 
 const composerHints = (state: ChatState, asking: boolean): Hint[] => {
@@ -77,15 +85,19 @@ const composerHints = (state: ChatState, asking: boolean): Hint[] => {
   ];
 };
 
-const paneHints = (state: ChatState, asking: boolean, agent?: StageAgentProgress): Hint[] => {
+type PaneHintsOptions = Pick<HintOptions, 'state' | 'asking' | 'agent' | 'tips'>;
+
+const paneHints = ({ state, asking, agent, tips }: PaneHintsOptions): Hint[] => {
   const { pane } = state;
 
-  if (pane === 'transcript') return transcriptHints(state, agent);
+  if (pane === 'transcript') return transcriptHints({ state, agent, tips });
 
-  if (pane === 'composer') return composerHints(state, asking);
+  if (pane === 'composer') return state.editing ? editHints(state) : composerHints(state, asking);
 
   const move = { key: 'j/k', label: 'Move' };
   const enter = { key: 'enter', label: 'Open' };
+
+  if (pane === 'dock') return [move, ...tips, writeHint(state), leaderHint(state)];
 
   if (pane !== 'details') return [move, enter, leaderHint(state), writeHint(state)];
 
@@ -98,12 +110,14 @@ const paneHints = (state: ChatState, asking: boolean, agent?: StageAgentProgress
   ];
 };
 
-export const conversationHints = ({ state, running, asking, agent, stop }: HintOptions): Hint[] => {
+export const conversationHints = (options: HintOptions): Hint[] => {
+  const { state, running, agent, stop } = options;
+
   if (agent && state.pane === 'composer' && state.mode === 'insert') {
     return agentComposerHints(state, running);
   }
 
-  const hints = paneHints(state, asking, agent);
+  const hints = paneHints(options);
 
   return running && !agent ? [{ key: 'ctrl+c', label: 'Stop', run: stop }, ...hints] : hints;
 };

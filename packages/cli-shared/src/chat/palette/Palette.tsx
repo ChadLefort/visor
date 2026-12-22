@@ -1,8 +1,10 @@
 import { useHex } from '@visor/cli-shared/theme/colors';
+import { needsOwner } from '@visor/shared/chats/ticket';
 import { statusLine, waitingWords } from '@visor/shared/needs-you/needs-you-words';
 
 import type { LeaderItem } from '../keys/leader';
 import { useChat } from '../screen/store';
+import { groupChats } from '../sidebar/chat-groups';
 import type { ChatGroup } from '../sidebar/chat-groups';
 import { ChatMark } from '../sidebar/ChatRow';
 import { Picker } from './Picker';
@@ -22,12 +24,12 @@ export const Palette = ({ groups, commands = [] }: PaletteProps) => {
   const openChat = useChat((state) => state.openChat);
 
   const items = [
-    ...groups.flatMap(({ id, label, items: tickets }) =>
-      tickets.map((ticket) => ({
+    ...groups.flatMap((group) =>
+      groupChats([group]).map((ticket) => ({
         id: ticket.key,
-        label: ticket.summary,
-        detail: clip(id === 'needs-you' ? waitingWords(ticket) : statusLine(ticket)),
-        group: label,
+        label: ticket.runOf ? `└ ${ticket.summary}` : ticket.summary,
+        detail: clip(needsOwner(ticket) ? waitingWords(ticket) : statusLine(ticket)),
+        group: group.label,
         mark: <ChatMark ticket={ticket} />,
         also: `${ticket.key} ${ticket.branch ?? ''}`,
         run: () => openChat(ticket.key),

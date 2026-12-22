@@ -1,0 +1,55 @@
+import {
+  defaultStopsAfter,
+  opensPullRequest,
+  stopStages,
+} from '@visor/shared/workflow/orchestration';
+import type { SplitLine } from '@visor/shared/workflow/orchestration';
+import type { WorkflowsForRuns } from '@visor/shared/workflow/run-workflows';
+
+type PartPlan = {
+  workflow: string;
+  stops: readonly { id: string; name: string }[];
+  stop?: { id: string; name: string };
+  publishes?: boolean;
+};
+
+type PlanOptions = { workflows?: WorkflowsForRuns; home?: string; chat: boolean };
+
+export const partPlan = (line: SplitLine, { workflows, home, chat }: PlanOptions): PartPlan => {
+  const project = line.project ?? home;
+
+  if (line.chat) return { workflow: 'Chat', stops: [] };
+
+  if (!workflows) return { workflow: "Project's workflow", stops: [] };
+
+  if (line.instance) {
+    const workflow = line.workflow ? workflows.name(line.workflow) : 'Its own workflow';
+
+    return { workflow, stops: [] };
+  }
+
+  const id = line.workflow ?? workflows.projectWorkflow(project);
+  const workflow = workflows.name(id);
+
+  if (!chat || !project) return { workflow, stops: [] };
+
+  const config = workflows.of(id);
+  const stops = stopStages(config);
+  const after = line.stopsAfter ?? defaultStopsAfter(config);
+
+  return {
+    workflow,
+    stops,
+    stop: stops.find((stage) => stage.id === after),
+    publishes: after !== undefined && opensPullRequest(config, after),
+  };
+};
+
+export const partText = ({ title, brief }: Pick<SplitLine, 'title' | 'brief'>) =>
+  `${title}\n${brief}`;
+
+export const partFrom = (text: string) => {
+  const [title = '', ...brief] = text.trim().split('\n');
+
+  return { title: title.trim(), brief: brief.join('\n').trim() };
+};

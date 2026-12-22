@@ -40,7 +40,8 @@ export const openChat = async (
   const backend = fixtureBackend(answers);
   const path = conversationPath(chatTicket.key);
 
-  const show = (next: ConversationSnapshot) => backend.show(`${path}/events`, next);
+  const show = (next: ConversationSnapshot) =>
+    backend.show(`${conversationPath(next.ticket.key)}/events`, next);
 
   backend.show('/api/events', dashboardFixture());
   show(snapshot);

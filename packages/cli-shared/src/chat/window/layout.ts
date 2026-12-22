@@ -18,6 +18,14 @@ const SIDEBAR_FITS_AT = 112;
 const DETAILS_OPEN_AT = 102;
 const DETAILS_FIT_AT = 94;
 const TALL = 26;
+const ROOMY = 30;
+
+const DOCK_ROWS = [
+  { from: 36, rows: 7 },
+  { from: TALL, rows: 5 },
+];
+
+const FEWEST_DOCK_ROWS = 3;
 const NARROW = 60;
 
 const detailsWidth = (width: number) => Math.min(44, Math.max(34, Math.floor(width * 0.28)));
@@ -61,6 +69,8 @@ export const chatLayout = (
     columnWidth,
     narrow: columnWidth < NARROW,
     tall: height >= TALL,
+    roomy: height >= ROOMY,
+    dockRows: DOCK_ROWS.find(({ from }) => height >= from)?.rows ?? FEWEST_DOCK_ROWS,
   };
 };
 

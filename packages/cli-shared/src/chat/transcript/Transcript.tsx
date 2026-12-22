@@ -9,8 +9,11 @@ import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { useEffect, useRef, useState } from 'react';
 
 import { toneColor } from '../agents/agent-look';
+import { CarryOnRow, RunHeading } from '../runs/RunHeading';
 import { useChat } from '../screen/store';
+import type { ChatPane } from '../screen/store';
 import { scrollbar } from '../window/scrollbar';
+import { markWithin } from './mark-within';
 import { MessageRow, reportedBy } from './MessageRow';
 import { Prose } from './Prose';
 import { BatchRow, ToolRow } from './ToolRow';
@@ -18,11 +21,6 @@ import { transcriptRows } from './transcript-rows';
 import type { TranscriptRow, TranscriptSource } from './transcript-rows';
 import { useTranscriptKeys } from './useTranscriptKeys';
 import { Working } from './Working';
-
-// oxlint-disable-next-line visor/comments -- Nerd Font glyphs are surrogate pairs
-// Nerd Font icons are two characters in one cell, which padEnd would count as two.
-const markWithin = (icon: string, cells: number) =>
-  icon + ' '.repeat(Math.max(1, cells - Bun.stringWidth(icon)));
 
 type HeadingProps = {
   row: TranscriptRow;
@@ -66,6 +64,10 @@ const Heading = (props: HeadingProps) => {
 
   if (row.heading === 'agent') return <AgentHeading {...props} />;
 
+  if (row.heading === 'run' && row.type === 'message' && row.message.run) {
+    return <RunHeading run={row.message.run} indent={indent} selected={props.selected} />;
+  }
+
   if (row.heading !== 'visor') return null;
 
   const color = speaker ? toneColor(hex, agentTone(speaker.color)) : hex.primary;
@@ -101,6 +103,8 @@ const RowContent = ({ row, stages, selected, onPress }: RowContentProps) => {
 
     return <ToolRow {...{ call, nested, stages, open, selected, onPress }} />;
   }
+
+  if (row.type === 'carry-on') return <CarryOnRow selected={selected} onPress={onPress} />;
 
   return <MessageRow {...{ message: row.message, stages, open, selected, onPress }} />;
 };
@@ -189,6 +193,7 @@ type TranscriptProps = {
   waiting?: ConversationSnapshot['responseActivity'];
   agents: readonly StageAgentProgress[];
   speaker?: StageAgentProgress;
+  below?: ChatPane;
   narrow: boolean;
   empty: string;
 };
@@ -198,6 +203,7 @@ export const Transcript = ({
   waiting,
   agents,
   speaker,
+  below = 'composer',
   narrow,
   empty,
 }: TranscriptProps) => {
@@ -213,6 +219,7 @@ export const Transcript = ({
     rows,
     stages: source.stages,
     agents,
+    below,
   });
 
   const selected = focused ? current : undefined;

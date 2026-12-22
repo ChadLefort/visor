@@ -1,5 +1,3 @@
-import { skipToken, useQuery } from '@tanstack/react-query';
-import { useApp } from '@visor/cli-shared/app/context';
 import { CouncilDefinitionSchema } from '@visor/shared/agents/council';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import {
@@ -14,6 +12,7 @@ import { workflowChoices } from '@visor/shared/workflow/workflow-config';
 import * as z from 'zod/mini';
 
 import { conversationPath } from '../backend/actions';
+import { useRead } from '../backend/useRead';
 import { useModelCatalog } from '../palette/useModelCatalog';
 
 const CouncilsSchema = z.object({ councils: z.array(CouncilDefinitionSchema) });
@@ -26,16 +25,8 @@ const WorkflowsSchema = z.object({
   }),
 });
 
-const useSource = <T>(path: string, schema: z.core.$ZodType<T>, wanted: boolean) => {
-  const { chats } = useApp();
-
-  return useQuery({
-    queryKey: ['chat', 'mentions', path],
-    queryFn: wanted ? ({ signal }) => chats.get(path, schema, signal) : skipToken,
-    staleTime: 60_000,
-    retry: false,
-  }).data;
-};
+const useSource = <T>(path: string, schema: z.core.$ZodType<T>, wanted: boolean) =>
+  useRead({ name: 'mentions', path, schema, wanted });
 
 type MentionPlace = { chat: string; agents: readonly StageAgentProgress[] } | { project: string };
 

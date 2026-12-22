@@ -1,0 +1,68 @@
+import { useHex } from '@visor/cli-shared/theme/colors';
+
+import { useChat, useChatStore } from '../screen/store';
+import type { ChatLayout } from '../window/layout';
+import type { DockList, DockRow } from './dock-list';
+import { DockRows } from './DockRows';
+import { DockButton, DockSection } from './DockSection';
+
+type DockListViewProps = {
+  list: DockList;
+  current?: DockRow;
+  holds: boolean;
+  keyed: boolean;
+  layout: ChatLayout;
+};
+
+export const DockListView = ({ list, current, holds, keyed, layout }: DockListViewProps) => {
+  const hex = useHex();
+  const store = useChatStore();
+  const chosen = useChat((state) => state.folds[list.id]);
+  const inDock = useChat((state) => state.pane === 'dock');
+  const lit = useChat((state) => state.pane === 'dock' && !state.overlay);
+  const { tall, roomy, columnWidth } = layout;
+  const open = inDock ? tall || holds : (chosen ?? (tall && list.open));
+  const { title, detail, alert, icon, tone, note, problem, button } = list;
+
+  const toggle = () => {
+    const { fold, write } = store.getState();
+
+    fold({ [list.id]: !open });
+
+    if (open && inDock) write();
+  };
+
+  const openRow = (row: DockRow) => {
+    const { focus, select } = store.getState();
+
+    focus('dock');
+    select('dock', row.id);
+    row.open?.();
+  };
+
+  return (
+    <DockSection
+      {...{ title, detail, alert, icon, tone, open }}
+      button={button && <DockButton label={button.label} keyed={keyed} onPress={button.run} />}
+      onToggle={toggle}
+    >
+      {note && roomy && (
+        <text fg={hex.muted} paddingLeft={2} wrapMode="word">
+          {note}
+        </text>
+      )}
+      {problem && (
+        <text fg={hex.error} paddingLeft={2} wrapMode="word">
+          {problem}
+        </text>
+      )}
+      <DockRows
+        list={list}
+        selected={lit && holds ? current?.id : undefined}
+        shown={list.long ? layout.dockRows : Math.min(5, layout.dockRows)}
+        width={columnWidth}
+        onPress={openRow}
+      />
+    </DockSection>
+  );
+};

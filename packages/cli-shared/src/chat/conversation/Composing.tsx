@@ -22,15 +22,16 @@ type ComposingProps = {
   agent?: StageAgentProgress;
   actions: ConversationActions;
   layout: ChatLayout;
+  ask?: string;
   leave: () => void;
 };
 
-const placeholder = (running: boolean, agent?: StageAgentProgress) => {
+const placeholder = (running: boolean, agent?: StageAgentProgress, ask = 'Reply to Visor...') => {
   if (agent) {
     return agent.status === 'running' ? 'Steer this subagent...' : 'Resume this subagent...';
   }
 
-  return running ? 'Steer or follow up...' : 'Reply to Visor...';
+  return running ? 'Steer or follow up...' : ask;
 };
 
 const offeredReplies = ({ messages, ticket }: ConversationSnapshot, draft: string) => {
@@ -39,7 +40,15 @@ const offeredReplies = ({ messages, ticket }: ConversationSnapshot, draft: strin
   return offer && (!draft.trim() || offer.replies.includes(draft)) ? offer : undefined;
 };
 
-export const Composing = ({ snapshot, view, agent, actions, layout, leave }: ComposingProps) => {
+export const Composing = ({
+  snapshot,
+  view,
+  agent,
+  actions,
+  layout,
+  ask,
+  leave,
+}: ComposingProps) => {
   const store = useChatStore();
   const run = useRun();
   const { permission, ticket } = snapshot;
@@ -76,7 +85,7 @@ export const Composing = ({ snapshot, view, agent, actions, layout, leave }: Com
       )}
       <Composer
         draftKey={draftKey}
-        placeholder={placeholder(running, agent)}
+        placeholder={placeholder(running, agent, ask)}
         parts={parts}
         sources={
           agent ? { commands } : { commands, mentions, folder: conversationDirectory(ticket) }

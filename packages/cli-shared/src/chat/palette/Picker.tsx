@@ -14,7 +14,7 @@ import { useChat } from '../screen/store';
 import { scrollbar } from '../window/scrollbar';
 import { Popup } from './Popup';
 
-type PickerItem = {
+export type PickerItem = {
   id: string;
   label: string;
   detail?: string;
@@ -22,23 +22,27 @@ type PickerItem = {
   mark?: ReactNode;
   current?: boolean;
   also?: string;
+  key?: string;
   run: () => void;
 };
 
 type PickerProps = {
   title: string;
   about?: string;
+  note?: string;
   items: readonly PickerItem[];
   initial?: string;
   wide?: boolean;
   searchable?: boolean;
   empty: string;
   onReach?: (item: PickerItem) => void;
+  onLeave?: () => void;
 };
 
 const WIDTH = 60;
 const WIDE = 80;
 const CHROME = 10;
+const NOTE_LINES = 5;
 
 const found = (items: readonly PickerItem[], query: string) => {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
@@ -58,7 +62,7 @@ type PickerRowProps = { item: PickerItem; lit: boolean; heading?: string; onPres
 
 const PickerRow = ({ item, lit, heading, onPress }: PickerRowProps) => {
   const hex = useHex();
-  const { mark, label, detail, current } = item;
+  const { mark, label, key, detail = key, current } = item;
   const color = current ? hex.primary : hex.text;
 
   return (
@@ -91,7 +95,7 @@ const PickerRow = ({ item, lit, heading, onPress }: PickerRowProps) => {
   );
 };
 
-const usePicker = ({ items, initial, searchable = true, onReach }: PickerProps) => {
+const usePicker = ({ items, initial, searchable = true, onReach, onLeave }: PickerProps) => {
   const box = useRef<ScrollBoxRenderable>(null);
   const [query, setQuery] = useState('');
   const [chosen, setChosen] = useState(initial);
@@ -113,18 +117,23 @@ const usePicker = ({ items, initial, searchable = true, onReach }: PickerProps) 
     box.current?.scrollChildIntoView(rowId(next));
   };
 
+  const leave = onLeave ?? (() => close(undefined));
+
   const choose = (item: PickerItem | undefined) => {
     if (!item) return;
 
-    close(undefined);
+    if (!onLeave) close(undefined);
+
     item.run();
   };
 
   usePaneKeys('overlay', (event) => {
     const typed = keyName(event);
     const key = searchable ? typed : (LIST_KEYS[typed] ?? typed);
+    const direct = searchable ? undefined : items.find((item) => item.key === typed);
 
-    if (key === 'escape') close(undefined);
+    if (direct) choose(direct);
+    else if (key === 'escape') leave();
     else if (key === 'return') choose(shown[at]);
     else if (key === 'down' || key === 'ctrl+n' || key === 'ctrl+j') move(1);
     else if (key === 'up' || key === 'ctrl+p' || key === 'ctrl+k') move(-1);
@@ -142,14 +151,21 @@ const usePicker = ({ items, initial, searchable = true, onReach }: PickerProps) 
 };
 
 export const Picker = (props: PickerProps) => {
-  const { title, about, items, empty, wide = false, searchable = true } = props;
+  const { title, about, note, items, empty, wide = false, searchable = true, onLeave } = props;
   const hex = useHex();
   const { height } = useTerminalDimensions();
   const { box, shown, at, choose, search } = usePicker(props);
   const rows = shown.length + new Set(shown.map(({ group }) => group).filter(Boolean)).size;
 
   return (
-    <Popup title={title} about={about} width={wide ? WIDE : WIDTH}>
+    <Popup title={title} about={about} width={wide ? WIDE : WIDTH} onLeave={onLeave}>
+      {note && (
+        <box flexShrink={0} maxHeight={NOTE_LINES} border={['bottom']} borderColor={hex.border}>
+          <text fg={hex.secondary} wrapMode="word">
+            {note}
+          </text>
+        </box>
+      )}
       {searchable && (
         <box
           flexDirection="row"

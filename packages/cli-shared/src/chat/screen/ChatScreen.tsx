@@ -3,7 +3,6 @@ import { useHex } from '@visor/cli-shared/theme/colors';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import * as z from 'zod/mini';
 
-import { useHasAgents } from '../backend/live';
 import type { Connection } from '../backend/live';
 import { ConversationScreen } from '../conversation/ConversationScreen';
 import { useRun } from '../conversation/useRun';
@@ -12,7 +11,7 @@ import { useChatKeys } from '../keys/useChatKeys';
 import { LeaderMenu } from '../palette/LeaderMenu';
 import { Palette } from '../palette/Palette';
 import { ThemeList } from '../palette/ThemeList';
-import { chatGroups } from '../sidebar/chat-groups';
+import { chatGroups, groupChats } from '../sidebar/chat-groups';
 import { ChatList } from '../sidebar/ChatList';
 import type { ChatPlace } from '../start/place';
 import { StartScreen } from '../start/StartScreen';
@@ -20,6 +19,7 @@ import { ChatTitle } from '../window/ChatTitle';
 import { SidePanel } from '../window/SidePanel';
 import { useChatLayout } from '../window/useChatLayout';
 import { useChat, useChatStore } from './store';
+import { useLists } from './useLists';
 import { useSeen } from './useSeen';
 
 type ChatScreenProps = {
@@ -39,11 +39,11 @@ export const ChatScreen = ({ dashboard, connection, place, leave }: ChatScreenPr
   const overlay = useChat((state) => state.overlay);
   const choosing = useChat((state) => state.leader);
 
-  const hasAgents = useHasAgents(key);
+  const lists = useLists(key);
 
   const groups = chatGroups(dashboard, place);
   const waiting = groups.filter(({ id }) => id === 'needs-you');
-  const here = groups.flatMap(({ items }) => items).find((item) => item.key === key);
+  const here = groupChats(groups).find((item) => item.key === key);
 
   useSeen(here);
 
@@ -59,7 +59,7 @@ export const ChatScreen = ({ dashboard, connection, place, leave }: ChatScreenPr
   const leader = leaderItems({
     store,
     layout,
-    hasAgents,
+    lists,
     archive,
     leave,
   });

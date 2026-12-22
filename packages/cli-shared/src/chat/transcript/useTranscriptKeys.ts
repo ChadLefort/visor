@@ -5,15 +5,18 @@ import type { RefObject } from 'react';
 
 import { keyName } from '../keys/key-name';
 import { usePaneKeys } from '../keys/keys';
+import { useOpenRun } from '../runs/useOpenRun';
 import { useChat, useChatStore } from '../screen/store';
+import type { ChatPane } from '../screen/store';
 import { reportedBy } from './MessageRow';
-import { foldsForAll, opens } from './transcript-rows';
+import { currentStop, foldsForAll } from './transcript-rows';
 import type { TranscriptRow } from './transcript-rows';
 
 type TranscriptMovesOptions = {
   box: RefObject<ScrollBoxRenderable | null>;
   stops: readonly TranscriptRow[];
   current?: TranscriptRow;
+  below: ChatPane;
 };
 
 type TranscriptKeysOptions = {
@@ -21,9 +24,17 @@ type TranscriptKeysOptions = {
   rows: readonly TranscriptRow[];
   stages?: readonly TicketStage[];
   agents: readonly StageAgentProgress[];
+  below: ChatPane;
 };
 
 const READ_LINES = 3;
+
+const carriesOn = (row: TranscriptRow, rows: readonly TranscriptRow[]) => {
+  const run = row.type === 'message' ? row.message.run?.key : undefined;
+  const carry = rows.find((each) => each.type === 'carry-on' && (each === row || each.run === run));
+
+  return carry?.type === 'carry-on' ? carry.run : undefined;
+};
 
 const placeOf = ({ content, viewport }: ScrollBoxRenderable, id: string) => {
   const child = content.findDescendantById(id);
@@ -33,7 +44,7 @@ const placeOf = ({ content, viewport }: ScrollBoxRenderable, id: string) => {
     : undefined;
 };
 
-const useTranscriptMoves = ({ box, stops, current }: TranscriptMovesOptions) => {
+const useTranscriptMoves = ({ box, stops, current, below }: TranscriptMovesOptions) => {
   const store = useChatStore();
 
   const step = (by: 1 | -1) => {
@@ -52,7 +63,7 @@ const useTranscriptMoves = ({ box, stops, current }: TranscriptMovesOptions) => 
 
     const end = view.scrollTop + view.viewport.height >= view.scrollHeight;
 
-    if (!next && by > 0 && end) return store.getState().focus('composer');
+    if (!next && by > 0 && end) return store.getState().focus(below);
 
     if (!next || isAhead(next)) return view.scrollBy(by * READ_LINES);
 
@@ -68,17 +79,21 @@ const useTranscriptMoves = ({ box, stops, current }: TranscriptMovesOptions) => 
   return { step, jump };
 };
 
-export const useTranscriptKeys = ({ box, rows, stages, agents }: TranscriptKeysOptions) => {
+export const useTranscriptKeys = ({ box, rows, stages, agents, below }: TranscriptKeysOptions) => {
   const store = useChatStore();
-  const stops = rows.filter((row) => opens(row, stages));
   const chosen = useChat((state) => state.selected.transcript);
-  const current = stops.find(({ id }) => id === chosen) ?? stops.at(-1);
+  const { stops, current } = currentStop(rows, stages, chosen);
+  const openRun = useOpenRun();
 
   const activate = (row: TranscriptRow) => {
-    const { fold, openAgent, focus, select } = store.getState();
+    const { fold, openAgent, focus, select, open } = store.getState();
 
     focus('transcript');
     select('transcript', row.id);
+
+    if (row.type === 'carry-on') return open('carry-on', row.run);
+
+    if (row.type === 'message' && row.message.run) return openRun(row.message.run);
 
     const agent = row.type === 'message' ? reportedBy(row.message, agents) : undefined;
 
@@ -91,7 +106,7 @@ export const useTranscriptKeys = ({ box, rows, stages, agents }: TranscriptKeysO
 
   const toEnd = () => box.current?.scrollTo(Number.POSITIVE_INFINITY);
 
-  const { step, jump } = useTranscriptMoves({ box, stops, current });
+  const { step, jump } = useTranscriptMoves({ box, stops, current, below });
 
   const actions: Record<string, () => void> = {
     j: () => step(1),
@@ -107,6 +122,11 @@ export const useTranscriptKeys = ({ box, rows, stages, agents }: TranscriptKeysO
     O: () => store.getState().fold(foldsForAll(rows)),
     return: () => {
       if (current) activate(current);
+    },
+    c: () => {
+      const run = current && carriesOn(current, rows);
+
+      if (run) store.getState().open('carry-on', run);
     },
   };
 

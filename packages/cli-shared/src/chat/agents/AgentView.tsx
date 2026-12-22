@@ -3,14 +3,15 @@ import { Line } from '@visor/cli-shared/components/Line';
 import { press } from '@visor/cli-shared/components/press';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
+import { agentTone } from '@visor/shared/agents/agent-tones';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import { conversationMessages } from '@visor/shared/transcript/conversation-messages';
 
 import { useChat } from '../screen/store';
 import { Prose } from '../transcript/Prose';
 import { Transcript } from '../transcript/Transcript';
-import { agentName } from './agent-look';
-import { AgentMark, useAgentColor } from './AgentList';
+import { agentName, toneColor } from './agent-look';
+import { AgentMark } from './AgentMark';
 import { useAgentModel } from './useAgentModel';
 import { useAgentTranscript } from './useAgentTranscript';
 
@@ -23,7 +24,7 @@ type AgentViewProps = {
 
 const AgentHeader = ({ agent, agents, narrow }: Omit<AgentViewProps, 'chat'>) => {
   const hex = useHex();
-  const color = useAgentColor(agent);
+  const color = toneColor(hex, agentTone(agent.color));
   const closeAgent = useChat((state) => state.closeAgent);
   const settings = [useAgentModel(agent), agent.thinking].filter(Boolean).join(' · ');
 

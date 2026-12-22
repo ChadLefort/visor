@@ -3,6 +3,7 @@ import type { ScrollBoxRenderable } from '@opentui/core';
 import { press } from '@visor/cli-shared/components/press';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { useRef } from 'react';
 
 import { keyName } from '../keys/key-name';
@@ -10,8 +11,10 @@ import { usePaneKeys } from '../keys/keys';
 import { useChat, useChatStore } from '../screen/store';
 import type { ChatPane } from '../screen/store';
 import { scrollbar } from '../window/scrollbar';
+import { showsRuns } from './chat-groups';
 import type { ChatGroup } from './chat-groups';
 import { ChatRow } from './ChatRow';
+import { RunRows } from './RunRows';
 
 type ChatListProps = {
   pane: ChatPane;
@@ -79,6 +82,48 @@ const NewChatRow = ({ lit, onPress }: { lit: boolean; onPress: () => void }) => 
   );
 };
 
+type ChatWithRunsProps = Pick<ChatListProps, 'pane' | 'current'> & {
+  ticket: Ticket;
+  under: readonly Ticket[];
+  unfolded: boolean;
+  selected?: string;
+  why: boolean;
+  onOpen: (key: string) => void;
+};
+
+const ChatWithRuns = ({
+  pane,
+  ticket,
+  under,
+  unfolded,
+  current,
+  selected,
+  why,
+  onOpen,
+}: ChatWithRunsProps) => (
+  <>
+    <ChatRow
+      id={rowId(pane, ticket.key)}
+      ticket={ticket}
+      current={ticket.key === current}
+      selected={ticket.key === selected}
+      why={why}
+      folded={unfolded ? 0 : under.length + (ticket.runs?.length ?? 0)}
+      onOpen={() => onOpen(ticket.key)}
+    />
+    {unfolded && (
+      <RunRows
+        ticket={ticket}
+        runs={under}
+        current={current}
+        selected={selected}
+        rowId={(key) => rowId(pane, key)}
+        onOpen={onOpen}
+      />
+    )}
+  </>
+);
+
 export const ChatList = ({ pane, groups, current, empty }: ChatListProps) => {
   const hex = useHex();
   const box = useRef<ScrollBoxRenderable>(null);
@@ -88,9 +133,21 @@ export const ChatList = ({ pane, groups, current, empty }: ChatListProps) => {
   const newChat = useChat((state) => state.newChat);
   const offersNew = pane === 'sidebar';
 
+  const runsUnder = (ticket: Ticket, runs: ChatGroup['runs']) => {
+    const under = runs.get(ticket.key) ?? [];
+
+    return { under, unfolded: offersNew && showsRuns(ticket, under, current) };
+  };
+
   const keys = [
     ...(offersNew ? [NEW] : []),
-    ...groups.flatMap(({ items }) => items.map(({ key }) => key)),
+    ...groups.flatMap(({ items, runs }) =>
+      items.flatMap((ticket) => {
+        const { under, unfolded } = runsUnder(ticket, runs);
+
+        return [ticket.key, ...(unfolded ? under.map(({ key }) => key) : [])];
+      }),
+    ),
   ];
 
   const selected = keys.find((key) => key === chosen) ?? current ?? keys[0];
@@ -112,7 +169,7 @@ export const ChatList = ({ pane, groups, current, empty }: ChatListProps) => {
           {empty}
         </text>
       )}
-      {groups.map(({ id, label, items }, index) => (
+      {groups.map(({ id, label, items, runs }, index) => (
         <box key={id} flexDirection="column" flexShrink={0} marginTop={index || offersNew ? 1 : 0}>
           <text
             fg={id === 'needs-you' ? hex.warn : hex.muted}
@@ -123,14 +180,15 @@ export const ChatList = ({ pane, groups, current, empty }: ChatListProps) => {
             <span fg={hex.muted}>{`  ${items.length}`}</span>
           </text>
           {items.map((ticket) => (
-            <ChatRow
+            <ChatWithRuns
               key={ticket.key}
-              id={rowId(pane, ticket.key)}
               ticket={ticket}
-              current={ticket.key === current}
-              selected={focused && ticket.key === selected}
+              {...runsUnder(ticket, runs)}
+              pane={pane}
+              current={current}
+              selected={focused ? selected : undefined}
               why={id === 'needs-you'}
-              onOpen={() => open(ticket.key)}
+              onOpen={open}
             />
           ))}
         </box>

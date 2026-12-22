@@ -4,13 +4,25 @@ import { createStore, useStore } from 'zustand';
 import { createDrafts } from './drafts';
 import type { DraftState } from './drafts';
 
-export type ChatPane = 'composer' | 'transcript' | 'agents' | 'sidebar' | 'details';
+export type ChatPane = 'composer' | 'transcript' | 'dock' | 'sidebar' | 'details';
 
 export const DETAIL_TABS = ['details', 'changes', 'history'] as const;
 
 export type DetailTab = (typeof DETAIL_TABS)[number];
 
-type Overlay = 'palette' | 'needs-you' | 'model' | 'thinking' | 'theme' | 'usage';
+type Overlay =
+  | 'palette'
+  | 'needs-you'
+  | 'model'
+  | 'thinking'
+  | 'theme'
+  | 'usage'
+  | 'part'
+  | 'carry-on'
+  | 'move-run'
+  | 'combine';
+
+type Editing = { what: 'part'; id?: string };
 
 export type OpenDiff = { scope: string; path?: string };
 
@@ -24,6 +36,8 @@ type ChatValues = {
   mode: 'insert' | 'normal';
   tab: DetailTab;
   overlay?: Overlay;
+  target?: string;
+  editing?: Editing;
   leader: boolean;
   sidebar?: boolean;
   details?: boolean;
@@ -33,10 +47,12 @@ type ChatValues = {
 };
 
 type ChatMoves = {
-  openChat: (key: string) => void;
+  openChat: (key: string, row?: string) => void;
   newChat: () => void;
   openAgent: (id: string) => void;
   closeAgent: () => void;
+  openDock: () => void;
+  edit: (editing?: Editing, text?: string) => void;
   openDiff: (diff?: OpenDiff) => void;
   focus: (pane: ChatPane) => void;
   write: () => void;
@@ -45,7 +61,7 @@ type ChatMoves = {
   showDetails: (shown: boolean, pane?: ChatPane) => void;
   showSidebar: (shown: boolean) => void;
   toggleFocused: () => void;
-  open: (overlay?: Overlay) => void;
+  open: (overlay?: Overlay, target?: string) => void;
   setLeader: (leader: boolean) => void;
   fold: (rows: Record<string, boolean>) => void;
   select: (pane: ChatPane, id: string | undefined) => void;
@@ -60,6 +76,8 @@ const CHAT_OPENED = {
   mode: 'insert',
   tab: 'details',
   overlay: undefined,
+  target: undefined,
+  editing: undefined,
   leader: false,
   folds: {},
   selected: {},
@@ -71,7 +89,8 @@ export const createChatStore = ({ key }: ChatStart) =>
     key,
     focused: false,
     ...createDrafts(set),
-    openChat: (key) => set({ ...CHAT_OPENED, key }),
+    openChat: (key, row) =>
+      set({ ...CHAT_OPENED, key, ...(row ? { pane: 'dock', selected: { dock: row } } : {}) }),
     newChat: () => set({ ...CHAT_OPENED, key: undefined }),
     openAgent: (agent) =>
       set(({ selected }) => ({
@@ -86,6 +105,18 @@ export const createChatStore = ({ key }: ChatStart) =>
         agent: undefined,
         pane: 'transcript',
         selected: { ...selected, transcript: undefined },
+      })),
+    openDock: () => set({ pane: 'dock', agent: undefined, diff: undefined }),
+    edit: (editing, text = '') =>
+      set((state) => ({
+        editing,
+        pane: editing ? 'composer' : 'dock',
+        mode: 'insert',
+        overlay: undefined,
+        drafts: {
+          ...state.drafts,
+          [draftKeyOf({ key: state.key, editing: editing ?? state.editing })]: text,
+        },
       })),
     openDiff: (diff) => set({ diff, agent: undefined, pane: diff ? 'transcript' : 'details' }),
     focus: (pane) => set(pane === 'composer' ? { pane, diff: undefined } : { pane }),
@@ -105,7 +136,7 @@ export const createChatStore = ({ key }: ChatStart) =>
         focused: !focused,
         pane: pane === 'sidebar' || pane === 'details' ? 'composer' : pane,
       })),
-    open: (overlay) => set({ overlay }),
+    open: (overlay, target) => set({ overlay, target }),
     setLeader: (leader) => set({ leader }),
     fold: (rows) => set(({ folds }) => ({ folds: { ...folds, ...rows } })),
     select: (pane, id) => set(({ selected }) => ({ selected: { ...selected, [pane]: id } })),
@@ -129,8 +160,14 @@ export const useChat = <T>(select: (state: ChatState) => T) => useStore(useChatS
 
 export const NEW_CHAT_DRAFT = 'new';
 
-export const draftKeyOf = ({ key, agent }: Pick<ChatState, 'key' | 'agent'>) => {
+export const draftKeyOf = ({
+  key,
+  agent,
+  editing,
+}: Pick<ChatState, 'key' | 'agent' | 'editing'>) => {
   if (key === undefined) return NEW_CHAT_DRAFT;
+
+  if (editing) return `${key}/edit`;
 
   return agent ? `${key}/${agent}` : key;
 };

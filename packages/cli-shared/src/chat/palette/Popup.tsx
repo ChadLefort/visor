@@ -15,14 +15,20 @@ const shade = (color: string) => {
   return RGBA.fromValues(r, g, b, DIMMED);
 };
 
-type PopupProps = { title: string; about?: string; width: number; children: ReactNode };
+type PopupProps = {
+  title: string;
+  about?: string;
+  width: number;
+  onLeave?: () => void;
+  children: ReactNode;
+};
 
-export const Popup = ({ title, about, width, children }: PopupProps) => {
+export const Popup = ({ title, about, width, onLeave, children }: PopupProps) => {
   const hex = useHex();
   const { root } = useRenderer();
   const window = useTerminalDimensions();
   const open = useChat((state) => state.open);
-  const close = press(() => open(undefined));
+  const close = press(onLeave ?? (() => open(undefined)));
 
   return (
     <>

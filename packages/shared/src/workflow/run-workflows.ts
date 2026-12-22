@@ -24,6 +24,7 @@ export const workflowsForRuns = (
 
   return {
     of,
+    name,
     projectWorkflow: (path: string | undefined) =>
       storedWorkflowId(settings, projects.find((project) => project.path === path)?.workflow),
     stops: (run: {

@@ -25,6 +25,7 @@ export const conversationView = (snapshot: ConversationSnapshot) => {
     partialThinking,
     running,
     stages: ticket.stages,
+    runs: snapshot.split?.runs,
   };
 
   return {

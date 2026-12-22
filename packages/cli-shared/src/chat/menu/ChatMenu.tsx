@@ -11,7 +11,7 @@ import type { Ticket } from '@visor/shared/chats/ticket';
 import { statusLine } from '@visor/shared/needs-you/needs-you-words';
 
 import { useLiveDashboard } from '../backend/live';
-import { chatGroups } from '../sidebar/chat-groups';
+import { chatGroups, groupChats } from '../sidebar/chat-groups';
 import { ChatMark } from '../sidebar/ChatRow';
 import { useChatPlace } from '../start/place';
 
@@ -62,7 +62,7 @@ export const ChatMenu = ({ onNavigate, onBack, initialRestore }: ChatMenuProps) 
   const { height, width } = usePane();
   const { dashboard, connection } = useLiveDashboard();
   const place = useChatPlace();
-  const chats = chatGroups(dashboard, place).flatMap(({ items }) => items);
+  const chats = groupChats(chatGroups(dashboard, place));
 
   const note = () => {
     if (connection.error) return connection.error;
