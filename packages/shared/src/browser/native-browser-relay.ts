@@ -18,36 +18,6 @@ export const BROWSER_RELAY_EVENT_BYTES = 256 * 1024;
 
 export const BROWSER_RELAY_ERROR_TOO_LARGE = 'response-too-large';
 
-export const BROWSER_PAGE_METHODS = [
-  'Page.getFrameTree',
-  'Page.navigate',
-  'Page.resetNavigationHistory',
-  'Page.createIsolatedWorld',
-  'Accessibility.getFullAXTree',
-  'DOM.resolveNode',
-  'Runtime.callFunctionOn',
-  'Runtime.evaluate',
-  'DOM.enable',
-  'Overlay.enable',
-  'Overlay.setInspectMode',
-  'Page.captureScreenshot',
-  'Page.enable',
-  'Page.setLifecycleEventsEnabled',
-  'Network.enable',
-  'Target.setAutoAttach',
-] as const;
-
-export const BROWSER_PAGE_EVENTS = [
-  'DOM.documentUpdated',
-  'Overlay.inspectNodeRequested',
-  'Overlay.inspectModeCanceled',
-  'Page.lifecycleEvent',
-  'Network.requestWillBeSent',
-  'Network.loadingFinished',
-  'Network.loadingFailed',
-  'Target.attachedToTarget',
-] as const;
-
 export const BrowserRelayHostSchema = z.strictObject({ host: z.uuid() });
 
 export const BrowserRelayTargetSchema = z.strictObject({

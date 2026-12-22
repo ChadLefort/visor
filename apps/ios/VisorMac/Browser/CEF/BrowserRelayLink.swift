@@ -9,7 +9,6 @@ final class BrowserRelayLink {
   private final class ActiveSession {
     let tab: BrowserTab
     let listenerToken: UUID
-    var lock = BrowserRelayLock()
     private var postChain: Task<Void, Never>?
 
     init(tab: BrowserTab, listenerToken: UUID) {
@@ -111,7 +110,7 @@ final class BrowserRelayLink {
     case .list:
       guard let requestId = command.requestId else { return }
 
-      let targets = BrowserTabRegistry.shared.targets().filter { BrowserRelayLock.allows(page: $0.url) }
+      let targets = BrowserTabRegistry.shared.targets()
       if let body = try? BrowserRelayWire.encodeTargetsReply(host: hostID, requestId: requestId, targets: targets) {
         try? await client.sendBrowserRelayReply(body)
       }
@@ -142,9 +141,7 @@ final class BrowserRelayLink {
   private func handleOpen(
     requestId: String, sessionId: String, targetId: String, client: VisorClient
   ) async {
-    guard let tab = BrowserTabRegistry.shared.tab(id: targetId), let target = tab.relayTarget,
-      BrowserRelayLock.allows(page: target.url), let devTools = try? tab.ensureDevTools()
-    else {
+    guard let tab = BrowserTabRegistry.shared.tab(id: targetId), let devTools = try? tab.ensureDevTools() else {
       await sendError(requestId: requestId, error: "target-unavailable", client: client)
       return
     }
@@ -153,14 +150,8 @@ final class BrowserRelayLink {
 
     let host = hostID
     let token = devTools.addListener(
-      onEvent: { [weak self, weak devTools] method, paramsData in
+      onEvent: { [weak self] method, paramsData in
         guard let self, let active = self.sessions[sessionId] else { return }
-
-        switch active.lock.passes(method, paramsData) {
-        case .forward: break
-        case .withhold: return
-        case .detach(let child): return devTools?.post("Target.detachFromTarget", ["sessionId": child]) ?? ()
-        }
 
         guard
           let body = try? BrowserRelayWire.encodeRawEvent(
@@ -196,7 +187,7 @@ final class BrowserRelayLink {
     }
 
     do {
-      let resultJSON = try await run(method, params ?? [:], in: cdpSessionId, of: active, devTools)
+      let resultJSON = try await devTools.sendRaw(method: method, params: params, cdpSessionId: cdpSessionId)
       let host = hostID
       let payload = try BrowserRelayWire.encodeRawResultReply(
         host: host, requestId: requestId, resultJSON: resultJSON)
@@ -216,43 +207,6 @@ final class BrowserRelayLink {
         active.enqueue { try? await client.sendBrowserRelayReply(body) }
       }
     }
-  }
-
-  // oxlint-disable-next-line visor/comments -- a page can navigate while a DevTools command is on its way
-  /// Looks at the address again afterwards, so nothing is answered from an extension's page that arrived meanwhile.
-  private func run(
-    _ method: String, _ params: [String: JSONValue], in frame: String?, of active: ActiveSession,
-    _ devTools: CEFDevToolsClient
-  ) async throws -> Data {
-    try active.lock.check(method, params, frame: frame, at: try await address(of: frame, in: active, devTools))
-
-    let result = try await devTools.sendRaw(method: method, params: params, cdpSessionId: frame)
-
-    active.lock.answered(method, frame: frame, with: result)
-
-    if method != "Page.navigate" {
-      guard BrowserRelayLock.allows(page: try await address(of: frame, in: active, devTools)) else {
-        throw BrowserRelayLock.Refusal.page
-      }
-    }
-
-    return result
-  }
-
-  private func address(
-    of frame: String?, in active: ActiveSession, _ devTools: CEFDevToolsClient
-  ) async throws -> String {
-    guard let frame else { return active.tab.relayTarget?.url ?? "" }
-
-    struct Info: Decodable {
-      struct Target: Decodable { let url: String }
-
-      let targetInfo: Target
-    }
-
-    let info = try await devTools.sendRaw(method: "Target.getTargetInfo", params: nil, cdpSessionId: frame)
-
-    return try JSONDecoder().decode(Info.self, from: info).targetInfo.url
   }
 
   private func sendError(requestId: String, error: String, client: VisorClient) async {
