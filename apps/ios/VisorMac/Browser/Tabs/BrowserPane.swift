@@ -359,7 +359,7 @@ private struct BrowserBar: View {
         .hint("Forward")
       Button("Reload", systemImage: "arrow.clockwise") { tab.reload() }
         .disabled(tab.address == nil)
-        .hint("Reload")
+        .hint("Reload", keys: "⌘R")
     }
     .buttonStyle(BarButtonStyle())
     .padding(2)
@@ -423,7 +423,7 @@ private struct BrowserBar: View {
       .disabled(!page && !inspecting)
       .padding(2)
       .controlGlass(in: .capsule)
-      .hint("Developer tools", keys: "⌥⌘I")
+      .hint("Developer tools", keys: "F12")
       .accessibilityAddTraits(inspecting ? .isSelected : [])
 
       more

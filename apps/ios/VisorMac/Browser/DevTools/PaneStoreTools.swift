@@ -11,7 +11,7 @@ extension PaneStore {
 
   var shownBrowser: BrowserSession? { active.tools == nil ? activeBrowser : nil }
 
-  private var activeBrowser: BrowserSession? {
+  var activeBrowser: BrowserSession? {
     if let session = active.tools?.session ?? active.browserPane?.session { return session }
 
     guard active.isPage, active.navigation.shown(among: app.tabs) == .sites,
@@ -19,19 +19,6 @@ extension PaneStore {
     else { return nil }
 
     return BrowserPlace.shared.model.session
-  }
-
-  // oxlint-disable-next-line visor/comments -- a focused Chromium view keeps key equivalents from SwiftUI's shortcuts
-  /// The key monitor asks this, as the developer tools and the page they inspect are both Chromium views.
-  func takesToolsKey(_ event: NSEvent) -> Bool {
-    guard KeyChord(event) == KeyChord(mod: true, ctrl: false, alt: true, shift: false, key: "i"),
-      let window = event.window, PaneWindows.shared.holdsPanes(window), window.attachedSheet == nil,
-      let session = activeBrowser, toolsPane(of: session) != nil || session.shown?.address != nil
-    else { return false }
-
-    toggleTools(of: session)
-
-    return true
   }
 
   func toggleTools(of session: BrowserSession) {

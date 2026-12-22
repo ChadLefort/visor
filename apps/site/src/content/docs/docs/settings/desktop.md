@@ -96,6 +96,8 @@ The pane supports multiple tabs, `window.open` and `window.close()` (only for sc
 
 The address field opens an address, or searches for anything else with the engine you pick under **Search engine** in Settings, Browser: DuckDuckGo (the default), Google, Bing or Brave. In the Mac app, suggestions come only from that engine, so what you type goes to no other. Brave refuses suggestion requests from Visor, so with Brave only your open tabs, sites and history are suggested. A plain name like `example.com` opens over https. Anything on this Mac or your local network, or typed with a port, opens over http.
 
+In the native Mac app, ⌘R or F5 reloads the page, and F12 or ⌥⌘I opens and closes its developer tools.
+
 In the native Mac app, a new tab is a page with its own address field and up to four sections: **Favorites**, **Proxied** (a card per ticket or project behind the `.localhost` proxy, with a button per service), **Localhost** (servers on a port) and **Recent**. Typing filters all of them, and a line under the field says what Return opens. Star a row to add it to Favorites, or use **Add to Favorites** in an open page's **More** menu. **Customize** turns sections on and off, reorders them, removes favorites and picks the search engine; Settings, Browser has the same section choices. With **Proxied** off, its servers show under Localhost by port. Sections and favorites save with your portable settings, while Recent stays on that Mac.
 
 Visor's browser tools inspect all tabs and navigate the active tab. If an agent opens a page while the pane is hidden or the chat isn't open, the tools fall back to the Chrome debugging address in Settings, Browser until a pane exists (or report an error if neither is available).

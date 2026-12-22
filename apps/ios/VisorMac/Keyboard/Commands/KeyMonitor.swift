@@ -72,7 +72,7 @@ final class KeyMonitor {
 
     if let sidebarAnswer = handleSidebarKey(event) { return sidebarAnswer }
 
-    if PaneStore.shared.takesToolsKey(event) || ExtensionBridge.shared.takesKey(event) {
+    if PaneStore.shared.takesBrowserKey(event) || ExtensionBridge.shared.takesKey(event) {
       reset()
       return .take
     }
@@ -604,7 +604,7 @@ extension KeyChord {
     0x1B: "Escape", 0x09: "Tab", 0x7F: "Backspace", Int(NSDeleteFunctionKey): "Delete",
     Int(NSHomeFunctionKey): "Home", Int(NSEndFunctionKey): "End", Int(NSPageUpFunctionKey): "PageUp",
     Int(NSPageDownFunctionKey): "PageDown",
-  ]
+  ].merging((1...12).map { (Int(NSF1FunctionKey) + $0 - 1, "F\($0)") }) { name, _ in name }
 
   // oxlint-disable-next-line visor/comments -- matches the DOM KeyboardEvent.key format
   /// A press as the shared keys write it: a held letter lowercase with Shift spelled out, a plain one carrying
