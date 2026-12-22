@@ -39,7 +39,7 @@ struct VmsSection: View {
         .padding(.bottom, Space.pageBottom)
         .frame(maxWidth: .infinity)
       } else if vms.loading {
-        ContainersGhost()
+        ContainersGhost(label: "Loading the VMs") { controls }
       } else {
         ResourceStatus(resource: vms, failure: "Can't read the VMs", ghosted: true)
       }

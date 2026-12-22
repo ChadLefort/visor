@@ -58,7 +58,21 @@ struct PhoneVmsSection: View {
       }
     } else if vms.loading {
       Section {
-        ProgressView("Loading VMs...").frame(maxWidth: .infinity).padding(.vertical, 24)
+        SearchField("Filter VMs, images, folders", text: $query, identifier: "vm-search").disabled(true)
+      } header: {
+        GhostTitle(section: 0, wave: 0)
+      }
+      .listRowBackground(Palette.panel)
+
+      Section {
+        ForEach(0..<3, id: \.self) { index in
+          row(
+            Vm(
+              name: "ghost-\(index)", folder: "ghost-\(index)", running: true, clone: false, network: "open",
+              image: "ghcr.io/visor/devvm:latest")
+          )
+          .ghostRow(index, label: "Loading the VMs")
+        }
       }
       .listRowBackground(Palette.panel)
     }

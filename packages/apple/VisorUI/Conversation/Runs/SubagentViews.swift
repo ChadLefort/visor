@@ -222,7 +222,7 @@ struct SubagentTranscript: View {
       if feed.loading && feed.transcript == nil {
         VStack(alignment: .leading, spacing: SubagentLook.gap) {
           assignmentCard
-          TranscriptGhost()
+          TranscriptGhost(gap: SubagentLook.gap, capsOwner: false)
         }
         .padding(.horizontal, SubagentLook.side)
         .padding(.vertical, SubagentLook.top)

@@ -20,7 +20,7 @@ struct SideChatSheet: View {
         .help("Open the side chat as its own conversation")
       }
     } content: {
-      SideChatStart(question: question, parent: parent, margin: Space.xl, key: $key) { key in
+      SideChatStart(question: question, parent: parent, key: $key) { key in
         SideChat(key: key, instance: parentModel.instance, session: app.queries)
       }
     }

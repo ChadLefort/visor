@@ -240,7 +240,9 @@ private struct ServersBoard: View {
         )
       }
     } else if feed.fleet(app).loading {
-      ContainersGhost()
+      ContainersGhost(label: "Loading the containers") {
+        ContainerControls(narrowing: .constant(ContainerNarrowing()), items: []).disabled(true)
+      }
     } else {
       ResourceStatus(resource: feed.fleet(app), failure: "Can't read the containers", ghosted: true)
     }

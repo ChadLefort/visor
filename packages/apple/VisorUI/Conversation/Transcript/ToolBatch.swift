@@ -11,7 +11,7 @@ struct ToolBatchView: View {
   // oxlint-disable-next-line visor/comments
   // The header sits this far inside the panel in both states, and the panel reaches as far into the gutter, so the
   // summary stays in the reply column and nothing in the header moves as the batch opens.
-  private static let inset: CGFloat = 14
+  static let inset: CGFloat = 14
 
   private var key: String { Self.key(calls) }
 
@@ -59,13 +59,7 @@ struct ToolBatchView: View {
             .foregroundStyle(Palette.dim)
             .animation(motion) { $0.rotationEffect(.degrees(expanded ? 90 : 0)) }
         }
-        .padding(.horizontal, Self.inset)
-        .padding(.vertical, ProseLook.toolPad.batch)
-        #if os(macOS)
-          // oxlint-disable-next-line visor/comments -- SwiftUI min-height frames answer a zero proposal with zero
-          // A min-height frame answers a zero-height proposal with zero, so the phone's batch would measure flat.
-          .frame(minHeight: ProseLook.toolHeight)
-        #endif
+        .toolBatchHeader()
         .contentShape(.rect)
       }
       .buttonStyle(.plain)
@@ -140,6 +134,18 @@ struct ToolBatchView: View {
       insertion: .opacity.combined(with: .offset(y: -6))
         .animation(Motion.unfold.delay(Motion.delay(index, of: calls.count))),
       removal: .opacity.combined(with: .offset(y: -4)).animation(Motion.crossfade))
+  }
+}
+
+extension View {
+  func toolBatchHeader() -> some View {
+    padding(.horizontal, ToolBatchView.inset)
+      .padding(.vertical, ProseLook.toolPad.batch)
+      #if os(macOS)
+        // oxlint-disable-next-line visor/comments -- SwiftUI min-height frames answer a zero proposal with zero
+        // A min-height frame answers a zero-height proposal with zero, so the phone's batch would measure flat.
+        .frame(minHeight: ProseLook.toolHeight)
+      #endif
   }
 }
 

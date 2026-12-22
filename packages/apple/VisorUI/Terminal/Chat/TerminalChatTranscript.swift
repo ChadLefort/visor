@@ -18,6 +18,8 @@ struct TerminalChatTranscript: View {
   @State private var userScrolling = false
 
   private let latest = "terminal-chat-latest"
+  private static let gap: CGFloat = 18
+  private static let bottom: CGFloat = 12
 
   private var tailSignature: String {
     let lastId = model.items.last?.id ?? ""
@@ -53,14 +55,14 @@ struct TerminalChatTranscript: View {
     ScrollView {
       // Eager VStack avoids SwiftUI's LazyVStack blank-viewport bug when images, keyboards, or
       // attachment trays resize the safe area while new messages arrive, and keeps scrollTo exact.
-      VStack(alignment: .leading, spacing: 18) {
+      VStack(alignment: .leading, spacing: Self.gap) {
         content
 
         Color.clear.frame(height: 1).id(latest)
       }
       .chatColumn()
       .padding(.top, model.snapshot?.subagents.isEmpty == false ? 52 : 12)
-      .padding(.bottom, 12)
+      .padding(.bottom, Self.bottom)
       .background { EarlierPageKeeper(pages: model.earlierPages) }
       // A page lands still, even when its snapshot also changes something the chat animates.
       .transaction(value: model.earlierPages) { $0.animation = nil }
@@ -71,6 +73,11 @@ struct TerminalChatTranscript: View {
     .defaultScrollAnchor(place.atLatest ? .bottom : .top, for: .sizeChanges)
     .scrollDismissesKeyboard(.immediately)
     .scrollEdgeFades()
+    .overlay {
+      if model.connecting {
+        TranscriptGhost(gap: Self.gap, named: false).chatColumn().padding(.bottom, Self.bottom + Self.gap + 1)
+      }
+    }
     .simultaneousGesture(TapGesture().onEnded { onTap() })
     .onScrollPhaseChange { _, phase in
       if phase == .interacting {
@@ -101,10 +108,7 @@ struct TerminalChatTranscript: View {
 
   @ViewBuilder
   private var content: some View {
-    if model.connecting {
-      TranscriptGhost()
-        .containerRelativeFrame(.vertical) { height, _ in max(0, height - 43) }
-    } else if let error = model.error, model.snapshot == nil {
+    if let error = model.error, model.snapshot == nil {
       ContentUnavailableView {
         Label("Chat view unavailable", systemImage: "exclamationmark.triangle")
       } description: {

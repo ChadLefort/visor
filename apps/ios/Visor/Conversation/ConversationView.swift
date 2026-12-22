@@ -112,14 +112,7 @@ private struct ConversationPage: View {
           composing = true
         }
       }
-      .overlay {
-        if !model.loaded {
-          TranscriptGhost()
-            .padding(.horizontal, 16)
-            .padding(.top, 12)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        }
-      }
+      .overlay { if !model.loaded { TranscriptGhost().transcriptRoom() } }
       .overlay(alignment: .topTrailing) {
         if !model.helpers.isEmpty {
           ConversationAgentPill(agents: model.helpers) { openedAgent = $0 }
@@ -149,9 +142,7 @@ private struct ConversationPage: View {
             withAnimation(.snappy) { showsProgress.toggle() }
           } label: {
             ConversationTitlePill(
-              summary: model.ticket?.summary
-                ?? (model.instance == nil ? app.conversation(model.key)?.summary : nil)
-                  ?? "Conversation",
+              summary: model.summary(in: app) ?? "Conversation",
               ticket: model.ticket,
               instanceName: model.instance?.name,
               working: model.working,

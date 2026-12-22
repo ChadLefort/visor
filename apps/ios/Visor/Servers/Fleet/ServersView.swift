@@ -119,7 +119,17 @@ struct ServersView: View {
       fleetContent(fleet)
     } else if feed.fleet(app).loading {
       Section {
-        ProgressView("Loading containers…").frame(maxWidth: .infinity).padding(.vertical, 24)
+        ContainerFilterBar(narrowing: $narrowing, items: []).disabled(true)
+      } header: {
+        GhostTitle(section: 0, wave: 0)
+      }
+      .listRowBackground(Palette.panel)
+
+      Section {
+        ForEach(Array(GhostSamples.containers.enumerated()), id: \.offset) { index, item in
+          ServerContainerRow(item: item, busiest: item.cpu, showHost: true)
+            .ghostRow(index, label: "Loading the containers")
+        }
       }
       .listRowBackground(Palette.panel)
     }
