@@ -49,13 +49,17 @@ test('keeping finished runs is stored only when it is on', () => {
 
 test('a cron that ran sandboxed moves to a VM, in a chat of its own, and others stay here', () => {
   const last = { day: '2026-12-01', chat: 'chat-old' };
+  const claude = { provider: 'claude-code', modelId: 'claude-opus-5-6', thinkingLevel: 'high' };
+  const other = { ...claude, provider: 'openai-codex', modelId: 'gpt-6' };
 
   const migrated = CronsDoc.definition.migrate?.(
     {
       crons: {
         picked: { ...input, last, sandboxed: true, vm: '/work/mail' },
         unpicked: { ...input, sandboxed: true },
-        ordinary: { ...input, last },
+        onClaude: { ...input, sandboxed: true, model: claude },
+        onAnother: { ...input, sandboxed: true, model: other },
+        ordinary: { ...input, last, model: other },
       },
     },
     1,
@@ -66,6 +70,8 @@ test('a cron that ran sandboxed moves to a VM, in a chat of its own, and others 
   expect(crons).toEqual({
     picked: { ...input, inVm: true },
     unpicked: { ...input, inVm: true },
-    ordinary: { ...input, last },
+    onClaude: { ...input, inVm: true, model: claude },
+    onAnother: { ...input, inVm: true },
+    ordinary: { ...input, last, model: other },
   });
 });

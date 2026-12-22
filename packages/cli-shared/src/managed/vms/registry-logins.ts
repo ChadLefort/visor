@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto';
-
 import { withVmLogins } from '@visor/cli-shared/vms/devvm';
 import type { VmLogin } from '@visor/cli-shared/vms/devvm';
 
@@ -55,10 +53,8 @@ export const withRegistryLogins = <T>(
       all.findIndex((login) => login.host === host && login.value === value) === index,
   );
 
-  const id = createHash('sha256').update(workspace).digest('hex').slice(0, 12);
-
   return withVmLogins(
-    { folder, id },
+    { folder, workspace },
     logins,
     (placeholders) => {
       const heldFor = (host: string, value = '') =>

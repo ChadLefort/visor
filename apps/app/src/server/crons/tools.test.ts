@@ -57,6 +57,7 @@ const fixture = async (
 
   const task = createCronTask({
     startChat,
+    dropChat: async () => undefined,
     gate: async () => undefined,
     chatState: async () => undefined,
   });

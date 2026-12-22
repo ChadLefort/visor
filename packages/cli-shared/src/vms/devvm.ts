@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -285,20 +286,19 @@ export const rebuildVm = async (folder: string, run: DevvmRun = runDevvm) => {
   return requireVm(folder, run);
 };
 
-const SECRET_PREFIX = 'visor-login-';
+const SecretsSchema = z.object({ secrets: z.array(z.object({ name: z.string() })) });
 
-const SecretsSchema = z.object({
-  secrets: z.array(z.object({ name: z.string(), used_by: z.array(z.string()) })),
-});
+// oxlint-disable-next-line visor/comments -- devvm's limit
+// A secret's name can have 40 characters, fewer than a VM's name with a workspace's path.
+const shortId = (text: string) => createHash('sha256').update(text).digest('hex').slice(0, 10);
 
-const forgetSecrets = async (
-  isOver: (secret: { name: string; vms: string[] }) => boolean,
-  run: DevvmRun,
-) => {
+const loginsOf = (vm: Vm) => `visor-login-${shortId(vm.name)}-`;
+
+const forgetSecrets = async (prefix: string, run: DevvmRun) => {
   const { secrets } = SecretsSchema.parse(JSON.parse(await devvm(['secret', '--json'], run)));
 
-  for (const { name, used_by: vms } of secrets) {
-    if (name.startsWith(SECRET_PREFIX) && isOver({ name, vms })) {
+  for (const { name } of secrets) {
+    if (name.startsWith(prefix)) {
       await devvm(['secret', 'rm', name, '--force', '--no-input'], run);
     }
   }
@@ -312,21 +312,21 @@ const PLACEHOLDER = /devvm-proxy-managed-\S+/g;
 /**
  * Lets a VM use logins while `work` runs, which gets a placeholder for each. devvm's proxy on this
  * computer puts the login into requests that only read from its host, so the VM never holds it.
- * `id` keeps one piece of work's secrets apart from another's.
+ * `workspace` keeps one install's secrets apart from another's.
  */
 export const withVmLogins = async <T>(
-  { folder, id }: { folder: string; id: string },
+  { folder, workspace }: { folder: string; workspace: string },
   logins: readonly VmLogin[],
   work: (placeholders: string[]) => Promise<T>,
   run: DevvmRun = runDevvm,
 ) => {
   if (!logins.length) return work([]);
 
-  const prefix = `${SECRET_PREFIX}${id}-`;
-  const forget = () => forgetSecrets(({ name }) => name.startsWith(prefix), run);
-  const variables = logins.map((_login, index) => `VISOR_LOGIN_${id.toUpperCase()}_${index}`);
-
   const vm = await requireVm(folder, run);
+  const id = shortId(workspace);
+  const prefix = `${loginsOf(vm)}${id}-`;
+  const forget = () => forgetSecrets(prefix, run);
+  const variables = logins.map((_login, index) => `VISOR_LOGIN_${id.toUpperCase()}_${index}`);
 
   await forget();
 
@@ -368,7 +368,7 @@ export const removeVm = async (folder: string, run: DevvmRun = runDevvm) => {
 
   if (!vm) return { removed: true as const };
 
-  await forgetSecrets(({ vms }) => vms.includes(vm.name), run);
+  await forgetSecrets(loginsOf(vm), run);
 
   await inFolder(folder, ['rm', '--force', '--no-export'], run).catch((error: unknown) => {
     if (!String(error).includes(UNFETCHED)) throw error;

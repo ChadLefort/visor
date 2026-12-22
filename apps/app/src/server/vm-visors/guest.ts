@@ -19,7 +19,7 @@ import type { OwnerProfile } from './owner-profile';
 import type { VmPackages } from './package';
 import { forgetGonePasswords, hasPassword, passwordOf } from './passwords';
 import { cronsVmPath } from './paths';
-import { installOwnCli, installSkills, installVisor } from './put';
+import { installOwnCli, installSkills, installVisor, stopVisor } from './put';
 import type { OnStep, RunIn } from './put';
 import type { VmPorts } from './vm-ports';
 
@@ -41,8 +41,9 @@ const worktreesOf = (folder: string) => {
 const startIn = ({ folder, clone }: Pick<Vm, 'folder' | 'clone'>) => `set -e
 ${clone ? worktreesOf(folder) : ''}
 root="$HOME/.visor-vm"
-answers() { curl -s -o /dev/null http://${HOST}/; }
-if answers; then exit 0; fi
+answers() { curl -s -m "$1" -o /dev/null http://${HOST}/; }
+if answers 30; then exit 0; fi
+${stopVisor('KILL')}
 cd "$root/visor/apps/app"
 if [ ! -e "$HOME/.config/visor/state.sqlite" ]; then
   (umask 077 && mkdir -p "$HOME/.config/visor/credentials")
@@ -51,7 +52,7 @@ fi
 if [ -x "$root/cli/visor" ]; then export VISOR_CLI_PATH="$root/cli/visor"; fi
 VISOR_VM_FOLDER=${singleQuote(folder)} VISOR_VM_COPY=${clone ? 1 : 0} setsid nohup "$root/visor/bun" src/server/vm-visors/guest-serve.ts > "$root/visor.log" 2>&1 < /dev/null &
 echo $! > "$root/pid"
-for _ in $(seq 1 100); do if answers; then exit 0; fi; sleep 0.1; done
+for _ in $(seq 1 100); do if answers 1; then exit 0; fi; sleep 0.1; done
 tail -5 "$root/visor.log" >&2
 exit 1`;
 
@@ -64,6 +65,10 @@ const ssh = (vm: Vm, options: string[], command?: string) => [
   'LogLevel=ERROR',
   '-o',
   'ControlPath=none',
+  '-o',
+  'ConnectTimeout=20',
+  '-o',
+  'ServerAliveInterval=15',
   ...options,
   vm.name,
   ...(command === undefined

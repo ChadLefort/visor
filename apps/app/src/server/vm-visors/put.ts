@@ -16,7 +16,8 @@ const LAUNCH = `printf '%s\\n' ${singleQuote(LAUNCHER)} > "$root/next/visor" && 
 
 const MARKERS = { visor: 'version', cli: 'cli-version', skills: 'skills-version' };
 
-const STOP = `if [ -f "$root/pid" ]; then kill "$(cat "$root/pid")" 2>/dev/null || true; fi`;
+export const stopVisor = (signal: 'TERM' | 'KILL') => `pid="$(cat "$root/pid" 2>/dev/null || true)"
+if [ -n "$pid" ] && grep -qs guest-serve "/proc/$pid/cmdline"; then kill -${signal} "$pid" || true; fi`;
 
 type Part = {
   name: keyof typeof MARKERS;
@@ -31,7 +32,7 @@ mkdir -p "$root"
 rm -rf "$root/next" && mkdir "$root/next"
 tar -xzf - -C "$root/next"
 ${after}
-${name === 'skills' ? '' : STOP}
+${name === 'skills' ? '' : stopVisor('TERM')}
 rm -rf "$root/${name}" && mv "$root/next" "$root/${name}"`;
 
 export type RunIn = (vm: Vm, command: string, stdin?: Blob | 'ignore') => Promise<string>;

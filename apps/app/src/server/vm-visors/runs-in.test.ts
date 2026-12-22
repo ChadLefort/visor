@@ -95,6 +95,20 @@ it('gives way to this computer when the project’s VM is gone, and makes the on
   expect(await unmade.usual(inNewWorktree)).toBe(NEW_VM);
 });
 
+it('runs a project’s crons in a VM that holds it, and otherwise in one of its own', async () => {
+  const workspace = vmAt('/work', false);
+
+  const vmFor = (vms: Vm[] | undefined, vm?: string) =>
+    runsIn(vms, { path: SITE, vm }).ofProject(SITE);
+
+  expect(await vmFor([workspace])).toBe('/work');
+  expect(await vmFor([workspace, copy])).toBe(SITE);
+  expect(await vmFor([workspace, copy], '/work')).toBe('/work');
+  expect(await vmFor([])).toBe(SITE);
+  expect(await vmFor([], '/work')).toBe(SITE);
+  expect(await vmFor(undefined)).toBe(SITE);
+});
+
 it('leaves a chat to its project’s settings when nothing here has a say', async () => {
   expect(await runsIn([copy], { path: SITE }).usual(inFolder)).toBeUndefined();
   expect(await runsIn([copy], undefined).usual({ mode: 'folder' })).toBeUndefined();

@@ -11,6 +11,7 @@ import {
 } from '@visor/shared/crons/crons';
 import type { Cron, CronContext, CronEdit, CronInput } from '@visor/shared/crons/crons';
 import { parseRequest, RequestError } from '@visor/shared/responses';
+import { runsInVm } from '@visor/shared/vms/vm-models';
 import { keepValid, reportOnce } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
@@ -48,6 +49,8 @@ export const CronsDoc = defineDoc<{ crons: Record<string, StoredCron> }>({
       if (cron.sandboxed) {
         cron.inVm = true;
         delete cron.last;
+
+        if (cron.model && !runsInVm(cron.model)) delete cron.model;
       }
 
       delete cron.sandboxed;

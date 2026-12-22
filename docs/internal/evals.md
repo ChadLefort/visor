@@ -29,7 +29,7 @@ A run stops when Claude reports a usage limit, and keeps what it has.
 
 ## Where a run happens
 
-Every run goes through `sandbox-exec`, and refuses to start without it. Chats can't read or write the home folder outside their own folders, reach the installed Visor, or start commands like `gh` and `open`. Tools that reach other services, such as mail, Home Assistant, the browser and the web, answer from [`stand-ins`](../../apps/app/evals/stand-ins).
+Every run goes through `sandbox-exec`, and refuses to start without it. Chats can't read or write the home folder outside their own folders, reach the installed Visor, or start commands like `gh` and `open`. The exception is what Claude Code needs to stay signed in, which is its own folders and `~/Library/Keychains`. Tools that reach other services, such as mail, Home Assistant, the browser and the web, answer from [`stand-ins`](../../apps/app/evals/stand-ins).
 
 Results and transcripts stay in `~/.visor-eval/<label>`. Nothing goes in the repo. The projects chats work in are deleted when the run ends.
 

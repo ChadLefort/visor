@@ -3,9 +3,18 @@ import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promi
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { eventually } from '@visor/testing/eventually.fixture';
 import { execa } from 'execa';
 
-import { createVm, listVms, openPortRange, removeVm, serveDesktop, vmExec } from './devvm';
+import {
+  createVm,
+  listVms,
+  openPortRange,
+  removeVm,
+  serveDesktop,
+  vmExec,
+  withVmLogins,
+} from './devvm';
 import type { DevvmRun } from './devvm';
 
 const { XDG_CONFIG_HOME, XDG_DATA_HOME } = process.env;
@@ -228,37 +237,52 @@ it('gives the reason devvm failed without its progress', async () => {
   await expect(listVms(run)).rejects.toThrow(/^devvm failed: The copy failed\. Run devvm again\.$/);
 });
 
-const deleting = (refusal?: string) => {
-  const secrets = [
-    { name: 'visor-login-a1-0', used_by: ['devvm-vm-1a2b'] },
-    { name: 'visor-login-b2-0', used_by: ['devvm-other'] },
-    { name: 'stripe', used_by: ['devvm-vm-1a2b'] },
-  ];
+const OWNERS = ['stripe', 'visor-login-of-another-vm-0'];
 
+const deleting = (refusal?: string) => {
+  const secrets = new Set(OWNERS);
   const said: string[] = [];
 
   const run: DevvmRun = async (_command, args) => {
+    const [group, action, name = ''] = args;
+
     said.push(args.join(' '));
+
+    if (group === 'secret' && action === 'rm') secrets.delete(name);
+
+    if (group === 'secret' && action === 'set') {
+      secrets.add(name);
+
+      return new Promise(() => {});
+    }
 
     if (args[0] === 'rm' && refusal) return { stdout: '', output: refusal, exitCode: 1 };
 
     const stdout =
-      args[0] === 'ls' ? listing({}) : args[1] === '--json' ? JSON.stringify({ secrets }) : '';
+      args[0] === 'ls'
+        ? listing({})
+        : args[1] === '--json'
+          ? JSON.stringify({ secrets: [...secrets].map((name) => ({ name })) })
+          : '';
 
     return { stdout, output: stdout, exitCode: 0 };
   };
 
-  return { run, said };
+  return { run, said, secrets };
 };
 
-it('deletes a VM with the logins an install left behind in it, and no other secret', async () => {
-  const { run, said } = deleting();
+it('deletes a VM with the login of an install that was killed, and no other secret', async () => {
+  const { run, said, secrets } = deleting();
+  const login = { host: 'npm.example.com', value: 'npm_one' };
+
+  void withVmLogins({ folder, workspace: folder }, [login], async () => undefined, run);
+  await eventually(() => secrets.size > OWNERS.length);
+
+  for (const name of secrets) expect(name.length).toBeLessThanOrEqual(40);
 
   await removeVm(folder, run);
 
-  expect(said.filter((command) => command.startsWith('secret rm'))).toEqual([
-    'secret rm visor-login-a1-0 --force --no-input',
-  ]);
+  expect([...secrets]).toEqual(OWNERS);
   expect(said.some((command) => command.startsWith('rm --force --no-export'))).toBe(true);
 });
 

@@ -78,7 +78,7 @@ A ticket's agent edits files here and runs only commands in the VM, so it needs 
 
 ## Registry logins
 
-`registry-logins.ts` in `packages/cli-shared/src/managed/vms` gives an install in a VM devvm's placeholders instead of the owner's registry logins. `withVmLogins` saves each login as a devvm secret named `visor-login-<workspace>-<number>`, for its registry's host and for `GET` and `HEAD` only, and deletes it after the install. A new install sets the login again, so a changed one is never stale. If Visor is killed halfway, the next install in that workspace or deleting the VM takes the leftover secret away.
+`registry-logins.ts` in `packages/cli-shared/src/managed/vms` gives an install in a VM devvm's placeholders instead of the owner's registry logins. `withVmLogins` saves each login as a devvm secret named `visor-login-<VM>-<workspace>-<number>`, for its registry's host and for `GET` and `HEAD` only, and deletes it after the install. A new install sets the login again, so a changed one is never stale. If Visor is killed halfway, the next install in that workspace or deleting the VM takes the leftover secret away.
 
 devvm fills the placeholder in inside `Bearer` and `Basic` headers, which npm, pnpm, Yarn and Bun were checked to send. Dev containers have no such proxy, so they still get the login itself.
 

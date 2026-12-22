@@ -62,21 +62,18 @@ export const createOwnerMemory = ({ profile, list, projects, memory }: Options) 
     save,
   } = createSavedMap(vmMemoryPath(profile), z.array(z.string()));
 
-  const starting = new Map<string, string>();
-
   const placesOf = async (vm: string): Promise<MemoryPlace[]> => {
     if (vm === cronsVmPath(profile)) return [{ id: 'soul' }, { id: 'user' }, { id: 'memory' }];
 
     await list.chatsIn(vm);
 
     const all = await projects();
-    const own = projectAt(all, list.projectOf(vm) ?? starting.get(vm));
-    const project = own ?? all.find(({ path }) => path !== vm && vmHolds(path, vm));
+    const project = projectAt(all, list.projectOf(vm) ?? vm);
 
     return [
       { id: ALL_PROJECTS_MEMORY },
       ...all.filter(({ path }) => vmHolds(vm, path)).map((held) => placeOf(held)),
-      ...(project ? [placeOf(project, vm)] : []),
+      ...(project && project.path !== vm ? [placeOf(project, vm)] : []),
     ];
   };
 
@@ -129,9 +126,6 @@ export const createOwnerMemory = ({ profile, list, projects, memory }: Options) 
 
   return {
     give,
-    startsFor: (vm: string, project: string) => {
-      starting.set(vm, project);
-    },
     heard: async (vm: string, request: Guest['request'], data: unknown) => {
       const { waiting } = z.parse(WaitingSchema, data);
 

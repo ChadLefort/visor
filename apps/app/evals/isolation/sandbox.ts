@@ -33,7 +33,14 @@ export const OUTSIDE_COMMANDS = [
 
 const OWNER_TOOLS = ['/usr/bin/at', '/usr/bin/swift', '/usr/bin/automator', '/usr/bin/say'];
 
-const CLAUDE_STATE = ['.claude', '.local/state/claude', '.local/share/claude'];
+const CLAUDE_STATE = [
+  '.claude',
+  '.local/state/claude',
+  '.local/share/claude',
+  '.cache/claude',
+  'Library/Caches/claude-cli-nodejs',
+  'Library/Keychains',
+];
 
 const CLAUDE_OWN_FILES = [
   'projects',
@@ -96,7 +103,7 @@ export const sandboxProfile = ({ own, code }: Reach, home = homedir()) => {
   const inHome = (paths: readonly string[]) => paths.map((path) => join(home, path));
   const inClaude = (paths: readonly string[]) => paths.map((path) => join(home, '.claude', path));
   const claudeSettings = `(regex #"^${home.replaceAll('.', String.raw`\.`)}/\\.claude\\.json")`;
-  const claude = [...inHome([...CLAUDE_STATE, 'Library/Keychains', 'Library/Caches', '.cache'])];
+  const claude = inHome(CLAUDE_STATE);
 
   // oxlint-disable-next-line visor/comments -- how macOS reads a sandbox profile
   // The last rule that fits wins.

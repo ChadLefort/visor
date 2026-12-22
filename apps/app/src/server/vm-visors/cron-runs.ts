@@ -51,6 +51,7 @@ export const createVmCronRuns = ({
   return {
     holds,
     started,
+    drop: starts.drop,
     start: async (
       { chat, prompt, project, agent, asides, ...run }: VmCronRun,
       owner: OwnerPrincipal,

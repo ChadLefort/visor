@@ -108,7 +108,7 @@ export const createPoster = ({
     await made.use(vm);
     list.expect(key, origin);
 
-    await ownerProfile.beforeChat(vm, guest.request, project);
+    await ownerProfile.beforeChat(vm, guest.request);
 
     const ticket = await begin(
       guest,

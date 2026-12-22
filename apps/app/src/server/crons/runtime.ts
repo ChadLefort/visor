@@ -85,6 +85,7 @@ const createCronChats = (
   return {
     cronRunChats,
     startCronChat,
+    dropChat: (chat: string) => late.vmVisors().crons.drop(chat),
     chatState: async (chat: string) =>
       (await late.vmVisors().stateOf(chat)) ?? conversationState(store, chat),
   };
@@ -113,9 +114,9 @@ export const createScheduledChats = (
     resolveContext: planning.resolveCron,
   });
 
-  const { startCronChat, chatState } = cronChats;
+  const { startCronChat, dropChat, chatState } = cronChats;
 
-  const cronTask = createCronTask({ startChat: startCronChat, gate, chatState });
+  const cronTask = createCronTask({ startChat: startCronChat, dropChat, gate, chatState });
 
   const startAgentChat = createChatStarter({
     engine: late.engine,

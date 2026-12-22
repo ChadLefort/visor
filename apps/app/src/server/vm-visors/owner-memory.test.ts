@@ -277,6 +277,24 @@ it('keeps a memory switched off here out of the VM’s chats, and holds to its b
   expect(await waiting()).toEqual([]);
 });
 
+it('knows a worktree’s project by its folder until the VM’s chats tell', async () => {
+  const { vm, root, files, request, connect, waiting, chat } = await setup((root) => ({
+    vm: join(root, 'shop.worktrees/PROJ-1'),
+    projects: [{ path: join(root, 'shop') }, { path: OTHER }],
+  }));
+
+  const project = join(root, 'shop');
+
+  await files.update(project, () => 'Tests run with bun.');
+  await connect().give(vm, request);
+
+  const add = { action: 'add', file: 'project', entry: 'Deploys on Friday.' };
+
+  expect((await chat(add, vm)).prompt).toContain('Tests run with bun.');
+  await connect().heard(vm, request, { waiting: await waiting() });
+  expect(await entries(files, project)).toEqual(['Tests run with bun.', 'Deploys on Friday.']);
+});
+
 it('gives a worktree’s VM the memory of its project here', async () => {
   const PROJECT = '/work/shop';
 

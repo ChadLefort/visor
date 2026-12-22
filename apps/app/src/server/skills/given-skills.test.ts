@@ -36,6 +36,7 @@ it('gives a skill with its files and whether they run, and none of the owner’s
     'tidy/.env': 'KEY=1',
     'tidy/.env.local': 'KEY=1',
     'tidy/scripts/prod.env': 'KEY=1',
+    'tidy/scripts/prod.env.local': 'KEY=1',
     'note.md': skill('note'),
     'README.md': 'Not a skill.',
     'notes/private.txt': 'Not in a skill.',

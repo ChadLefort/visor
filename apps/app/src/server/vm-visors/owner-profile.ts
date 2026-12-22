@@ -81,9 +81,7 @@ export const createOwnerProfile = (options: Options) => {
       await giveSubagents(request);
       await giveMemory(vm, request);
     },
-    beforeChat: async (vm: string, request: Request, project?: string) => {
-      if (project) memory.startsFor(vm, project);
-
+    beforeChat: async (vm: string, request: Request) => {
       await giveModels(request, claudeModels);
       await giveSubagents(request);
       await giveMemory(vm, request);

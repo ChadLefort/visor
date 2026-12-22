@@ -84,7 +84,12 @@ const fixture = (
       archiveWhenFinished,
       noteContinuedRun: async () => undefined,
     }),
-    inVms: () => ({ ...vms, holds: async (chat) => held.has(chat), untilQuit: async () => {} }),
+    inVms: () => ({
+      ...vms,
+      holds: async (chat) => held.has(chat),
+      untilQuit: async () => {},
+      drop: async () => {},
+    }),
     defaultAgent: async () => defaultAgent,
     projects: async () => ['/fixture'],
     scripts: { run } as unknown as Scripts,

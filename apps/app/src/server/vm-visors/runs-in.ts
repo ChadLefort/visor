@@ -84,6 +84,11 @@ export const createRunsIn = ({ projects, vms, vmHolding }: Options) => {
   return {
     read,
     usual,
-    ofProject: async (folder: string) => (await usual({ folder, mode: 'folder' })) ?? folder,
+    ofProject: async (folder: string) => {
+      const { vm, choices } = await read({ folder, mode: 'folder' });
+      const offered = choices.flatMap((choice) => choice.vm ?? []);
+
+      return vm ?? (offered.includes(folder) ? folder : offered[0]) ?? folder;
+    },
   };
 };

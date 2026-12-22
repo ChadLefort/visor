@@ -15,7 +15,7 @@ const logger = getLogger(['visor', 'skills', 'given']);
 
 const MOST_BYTES = 32 * 1024 * 1024;
 
-const KEPT_HERE = /^\.env|\.env$/i;
+const KEPT_HERE = /^\.env|\.env(\.|$)/i;
 
 const reportLeftOut = reportOnce();
 
