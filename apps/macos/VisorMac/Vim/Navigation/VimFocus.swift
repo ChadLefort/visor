@@ -173,7 +173,7 @@ final class VimFocus {
   }
 
   func area(of responder: NSResponder?, in window: NSWindow?) -> VimArea? {
-    if let window, Self.isPopover(window) { return .popover }
+    if let window, window.isPopover { return .popover }
 
     guard let target = Self.responderView(responder) else {
       if PaneStore.shared.chrome { return .pane(PaneStore.shared.shown.focused) }
@@ -297,10 +297,6 @@ final class VimFocus {
     guard let window else { return }
 
     VimWindowOverlay.attach(to: window)
-  }
-
-  private static func isPopover(_ window: NSWindow) -> Bool {
-    window is ExtensionPopup || NSStringFromClass(type(of: window)).contains("Popover")
   }
 
   private static func responderView(_ responder: NSResponder?) -> NSView? {
