@@ -183,5 +183,9 @@ it("Against a commit finds one pages back by the server's search, reading histor
       expect.stringContaining(deep.id.slice(0, 7)),
     ]),
   );
-  expect(view.backend.graphPages.some((search) => search.includes(`query=${deep.id}`))).toBe(true);
+  await waitFor(() =>
+    expect(view.backend.graphPages.some((search) => search.includes(`query=${deep.id}`))).toBe(
+      true,
+    ),
+  );
 });
