@@ -51,6 +51,7 @@ struct AdvancedView: View {
     }
     .onAppear(perform: showRange)
     .onChange(of: store.value(.managedPortRange)) { showRange() }
+    .onDisappear { store.discard() }
   }
 
   private func portField(_ title: String, text: Binding<String>) -> some View {
@@ -78,9 +79,7 @@ struct AdvancedView: View {
   private func saveRange() {
     guard let min = Int(first), let max = Int(last) else { return }
 
-    Task {
-      await store.save(
-        app.queries, now: [.managedPortRange: .object(["min": .number(Double(min)), "max": .number(Double(max))])])
-    }
+    store.stage(.managedPortRange, .object(["min": .number(Double(min)), "max": .number(Double(max))]))
+    Task { await store.save(app.queries) }
   }
 }

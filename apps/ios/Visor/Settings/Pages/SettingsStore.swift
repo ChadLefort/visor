@@ -46,11 +46,21 @@ final class SettingsStore {
 
   func discard() { pending = [:] }
 
+  func names(_ key: SettingKey) -> [String] { value(key)?.array?.compactMap(\.string) ?? [] }
+
   func save(_ queries: QueryStore, now: [SettingKey: JSONValue] = [:], remove: Set<SettingKey> = []) async {
+    await attempt(queries) { try await write(queries, now: now, remove: remove) }
+  }
+
+  func save(_ queries: QueryStore, _ item: String, in key: SettingKey, included: Bool) async {
+    await attempt(queries) { _ = try await queries.mutate(SettingsService.change(key, item, included: included)) }
+  }
+
+  private func attempt(_ queries: QueryStore, _ save: () async throws -> Void) async {
     failure = nil
 
     do {
-      try await write(queries, now: now, remove: remove)
+      try await save()
     } catch {
       failure = error.localizedDescription
       queries.invalidate(SettingsService.snapshot.key)

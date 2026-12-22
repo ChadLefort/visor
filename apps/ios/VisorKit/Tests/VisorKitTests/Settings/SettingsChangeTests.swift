@@ -92,6 +92,26 @@ struct SettingsChangeTests {
     #expect(server.settings.count == 2)
   }
 
+  @Test func changesOneItemOfAListAndKeepsWhatAnotherDevicePutInIt() async throws {
+    let server = SettingsServer(["disabledTools": .array([.string("web_search")])])
+    let queries = try server.queries()
+
+    server.beforeSaves = [["disabledTools": .array([.string("web_search"), .string("bash")])]]
+    _ = try await queries.mutate(SettingsService.change(.disabledTools, "ask", included: true))
+
+    #expect(server.settings["disabledTools"] == .array([.string("web_search"), .string("bash"), .string("ask")]))
+
+    _ = try await queries.mutate(SettingsService.change(.disabledTools, "ask", included: true))
+    _ = try await queries.mutate(SettingsService.change(.disabledTools, "bash", included: false))
+
+    #expect(server.settings["disabledTools"] == .array([.string("web_search"), .string("ask")]))
+
+    _ = try await queries.mutate(SettingsService.change(.disabledTools, "web_search", included: false))
+    _ = try await queries.mutate(SettingsService.change(.disabledTools, "ask", included: false))
+
+    #expect(server.settings.isEmpty)
+  }
+
   private func turn(_ key: String, in queries: QueryStore) async throws {
     _ = try await queries.mutate(SettingsService.change([key: .bool(true)]))
   }

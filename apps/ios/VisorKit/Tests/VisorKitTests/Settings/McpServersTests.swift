@@ -30,13 +30,6 @@ private func server(_ status: String, tools: Int = 0) throws -> McpServer {
   #expect(try server("sleeping").status == .unknown)
 }
 
-@Test func turningAServerOffListsItOnceAndOnTakesItOut() {
-  #expect(McpServer.disabled(["docs"], turning: "turrets", on: false) == ["docs", "turrets"])
-  #expect(McpServer.disabled(["docs", "turrets"], turning: "turrets", on: false) == ["docs", "turrets"])
-  #expect(McpServer.disabled(["docs", "turrets"], turning: "turrets", on: true) == ["docs"])
-  #expect(McpServer.disabled(["docs"], turning: "turrets", on: true) == ["docs"])
-}
-
 @Test func saysTheStatusInTheServersWords() throws {
   let words = Contract.shared.mcpStatuses
   let connected = try #require(words["connected"])

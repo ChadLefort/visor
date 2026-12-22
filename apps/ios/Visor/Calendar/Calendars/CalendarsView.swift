@@ -35,7 +35,7 @@ struct CalendarsView: View {
     }
   }
 
-  private var hidden: [String] { store.value(.hiddenCalendars)?.array?.compactMap(\.string) ?? [] }
+  private var hidden: [String] { store.names(.hiddenCalendars) }
 
   private var styles: [String: JSONValue] { store.value(.calendarStyles)?.object ?? [:] }
 
@@ -156,14 +156,12 @@ struct CalendarsView: View {
   private func shows(_ key: String) -> Binding<Bool> {
     Binding(
       get: { !hidden.contains(key) },
-      set: { on in Task { await hide(CalendarList.hidden(hidden, key: key, shown: on)) } }
+      set: { on in Task { await hide(key, !on) } }
     )
   }
 
-  private func hide(_ keys: [String]) async {
-    await store.save(
-      app.queries, now: keys.isEmpty ? [:] : [.hiddenCalendars: .array(keys.map(JSONValue.string))],
-      remove: keys.isEmpty ? [.hiddenCalendars] : [])
+  private func hide(_ key: String, _ hidden: Bool) async {
+    await store.save(app.queries, key, in: .hiddenCalendars, included: hidden)
     await load()
   }
 

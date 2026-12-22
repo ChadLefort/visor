@@ -6,11 +6,26 @@ public enum SettingsService {
 
   /// Saves these settings and shows them at once. A key without a value goes back to its default.
   public static func change(_ values: [String: JSONValue?]) -> Mutation<SettingsSnapshot> {
-    let edit: @Sendable ([String: JSONValue]) -> [String: JSONValue] = { settings in
-      values.reduce(into: settings) { $0[$1.key] = $1.value }
-    }
+    show { settings in values.reduce(into: settings) { $0[$1.key] = $1.value } }
+  }
 
-    return change(edit).showing(snapshot) {
+  /// Puts one item in a list, or takes it out, and leaves the rest of the list as it's saved now.
+  public static func change(_ key: SettingKey, _ item: String, included: Bool) -> Mutation<SettingsSnapshot> {
+    show { settings in
+      let others = (settings[key.rawValue]?.array ?? []).filter { $0.string != item }
+      let next = included ? others + [.string(item)] : others
+      var changed = settings
+
+      changed[key.rawValue] = next.isEmpty ? nil : .array(next)
+
+      return changed
+    }
+  }
+
+  private static func show(
+    _ edit: @escaping @Sendable ([String: JSONValue]) -> [String: JSONValue]
+  ) -> Mutation<SettingsSnapshot> {
+    change(edit).showing(snapshot) {
       SettingsSnapshot(settings: edit($0.settings), revision: $0.revision, restartRequired: $0.restartRequired)
     }
   }

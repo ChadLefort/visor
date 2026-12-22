@@ -37,16 +37,14 @@ struct BrowserSettingsView: View {
     }
     .onAppear { endpoint = store.value(.chromeEndpoint)?.string ?? "" }
     .onChange(of: store.value(.chromeEndpoint)?.string) { endpoint = $1 ?? "" }
+    .onDisappear { store.discard() }
   }
 
   private func saveEndpoint() {
     let typed = endpoint.trimmingCharacters(in: .whitespaces)
 
-    Task {
-      await store.save(
-        app.queries, now: typed.isEmpty ? [:] : [.chromeEndpoint: .string(typed)],
-        remove: typed.isEmpty ? [.chromeEndpoint] : [])
-    }
+    store.stage(.chromeEndpoint, typed.isEmpty ? .null : .string(typed))
+    Task { await store.save(app.queries) }
   }
 }
 

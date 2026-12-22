@@ -68,7 +68,7 @@ struct McpServersView: View {
   // MARK: Tools
 
   private var tools: some View {
-    let off = Set(store.names(Self.disabledTools))
+    let off = Set(store.names(.disabledTools))
     let shown = (capabilities.value?.tools ?? []).filter { matches($0.name, $0.description) }
 
     return CapabilityList(resource: capabilities, empty: shown.isEmpty ? "No tools match" : nil) {
@@ -87,7 +87,7 @@ struct McpServersView: View {
                 }
                 .help("Stages or other tools need it, so it stays on.")
               } else {
-                Toggle(isOn: turn(tool.name, in: Self.disabledTools, off: off)) {
+                Toggle(isOn: turn(tool.name, in: .disabledTools, off: off)) {
                   CapabilityRow(name: tool.name, about: tool.description, tokens: tool.tokens)
                 }
                 .help(tool.description)
@@ -106,7 +106,7 @@ struct McpServersView: View {
   // MARK: Skills
 
   private var skills: some View {
-    let off = Set(store.names(Self.disabledSkills))
+    let off = Set(store.names(.disabledSkills))
     let shown = (capabilities.value?.skills ?? []).filter { matches($0.name, $0.description) }
 
     return CapabilityList(resource: capabilities, empty: shown.isEmpty ? "No skills match" : nil) {
@@ -120,7 +120,7 @@ struct McpServersView: View {
               .toggleStyle(BoardChipToggleStyle())
               .help("Keep it out of the agent's list, so only /\(skill.name) runs it")
 
-            Toggle(skill.name, isOn: turn(skill.name, in: Self.disabledSkills, off: off))
+            Toggle(skill.name, isOn: turn(skill.name, in: .disabledSkills, off: off))
               .toggleStyle(BoardSwitchStyle())
           }
           .contextMenu {
@@ -138,13 +138,13 @@ struct McpServersView: View {
   // MARK: MCP servers
 
   private var servers: some View {
-    let off = Set(store.names(Self.disabledMcpServers))
+    let off = Set(store.names(.disabledMcpServers))
     let shown = (capabilities.value?.mcpServers ?? []).filter { matches($0.name, $0.description) }
 
     return CapabilityList(resource: capabilities, empty: shown.isEmpty ? "No servers in ~/.pi/agent/mcp.json" : nil) {
       Section {
         ForEach(shown) { server in
-          Toggle(isOn: turn(server.name, in: Self.disabledMcpServers, off: off)) {
+          Toggle(isOn: turn(server.name, in: .disabledMcpServers, off: off)) {
             VStack(alignment: .leading, spacing: 2) {
               HStack(spacing: Space.xs) {
                 Text(server.name).font(.mono(13))
@@ -170,18 +170,12 @@ struct McpServersView: View {
 
   // MARK: Turning things on and off
 
-  private static let disabledTools = "disabledTools"
-  private static let disabledSkills = "disabledSkills"
-  private static let disabledMcpServers = SettingKey.disabledMcpServers.rawValue
-
-  private func turn(_ name: String, in key: String, off: Set<String>) -> Binding<Bool> {
+  private func turn(_ name: String, in key: SettingKey, off: Set<String>) -> Binding<Bool> {
     Binding(
       get: { !off.contains(name) },
       set: { on in
-        let next = McpServer.disabled(Array(off).sorted(), turning: name, on: on)
-
         Task {
-          await store.save(app.queries, named: key, next.isEmpty ? nil : .array(next.map(JSONValue.string)))
+          await store.save(app.queries, name, in: key, included: !on)
           await capabilities.refresh()
         }
       }

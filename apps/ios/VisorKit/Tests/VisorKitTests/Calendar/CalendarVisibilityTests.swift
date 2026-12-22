@@ -31,15 +31,6 @@ private func list(_ json: String = listed) throws -> CalendarList {
   #expect(visorOnly.groups.map(\.source.id) == ["pi"])
 }
 
-@Test func showingOrHidingACalendarKeepsTheOthers() {
-  let hidden = ["google", "home-assistant:calendar.work"]
-
-  #expect(CalendarList.hidden(hidden, key: "pi", shown: false) == hidden + ["pi"])
-  #expect(CalendarList.hidden(hidden, key: "google", shown: false) == hidden)
-  #expect(CalendarList.hidden(hidden, key: "google", shown: true) == ["home-assistant:calendar.work"])
-  #expect(CalendarList.hidden(hidden, key: "pi", shown: true) == hidden)
-}
-
 @Test func newEventsCanGoOnlyToAWritableCalendarWhoseSourceIsShown() throws {
   let calendars = try list()
 

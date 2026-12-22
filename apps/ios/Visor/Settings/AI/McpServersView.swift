@@ -37,7 +37,7 @@ struct McpServersView: View {
 
   private var connecting: Bool { servers.value?.contains { $0.status == .connecting } == true }
 
-  private var disabled: [String] { store.value(.disabledMcpServers)?.array?.compactMap(\.string) ?? [] }
+  private var disabled: [String] { store.names(.disabledMcpServers) }
 
   private func row(_ server: McpServer) -> some View {
     HStack(alignment: .top, spacing: 12) {
@@ -65,11 +65,7 @@ struct McpServersView: View {
   }
 
   private func turn(_ name: String, on: Bool) async {
-    let next = McpServer.disabled(disabled, turning: name, on: on)
-
-    await store.save(
-      app.queries, now: next.isEmpty ? [:] : [.disabledMcpServers: .array(next.map(JSONValue.string))],
-      remove: next.isEmpty ? [.disabledMcpServers] : [])
+    await store.save(app.queries, name, in: .disabledMcpServers, included: !on)
     await servers.load(app.client) { try await $0.mcpServers() }
   }
 

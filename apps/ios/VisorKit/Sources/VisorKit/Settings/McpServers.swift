@@ -25,12 +25,6 @@ public struct McpServer: Decodable, Sendable, Hashable, Identifiable {
 
     return "\(words) · \(tools) \(tools == 1 ? "tool" : "tools")"
   }
-
-  public static func disabled(_ current: [String], turning name: String, on: Bool) -> [String] {
-    let others = current.filter { $0 != name }
-
-    return on ? others : others + [name]
-  }
 }
 
 extension VisorClient {

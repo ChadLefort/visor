@@ -20,12 +20,6 @@ extension CalendarList {
     calendars.filter { $0.writable == true && !hidden.contains($0.source ?? "") }
   }
 
-  public static func hidden(_ keys: [String], key: String, shown: Bool) -> [String] {
-    if shown { return keys.filter { $0 != key } }
-
-    return keys.contains(key) ? keys : keys + [key]
-  }
-
   public static func styles(
     _ current: [String: JSONValue]?, key: String, style: CalendarInfo.Style
   ) -> [String: JSONValue]? {
