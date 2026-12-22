@@ -44,7 +44,9 @@ export const createScriptsExtension = (scripts: Scripts) =>
       personalSection('scripts', async () => {
         const names = await scripts.list();
 
-        if (!names.length) return undefined;
+        if (!names.length) {
+          return `The owner's scripts folder, ${scripts.folder}, is empty. A script for a cron goes at its top level, and its extension picks what runs it.`;
+        }
 
         return `The owner keeps scripts in ${scripts.folder}: ${names.join(', ')}. Run one with run_script, loaded with tool_search, when they ask for it or a cron's prompt calls for it.`;
       }),

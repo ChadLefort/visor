@@ -5,15 +5,17 @@ import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
+import type { PromptInput } from '@earendil-works/pi-durable';
 import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 import type { Application } from '~/server/runtime/application';
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
-import { BoardDoc } from '~/server/workflow/documents';
+import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
 
 import { createScripts } from './scripts';
+import { createScriptsExtension } from './tool';
 
 const OWNER = { id: 'owner', username: 'owner', name: 'Owner' };
 const cleanup: (() => Promise<void>)[] = [];
@@ -55,6 +57,23 @@ test('scripts run with their arguments and .env, and a slow one is stopped', asy
   });
   expect((await scripts.run('slow.sh', { timeoutMs: 200 })).timedOut).toBe(true);
   await expect(scripts.run('lib/helper.ts')).rejects.toThrow("There's no script");
+});
+
+test('a chat learns where scripts go even before there is one', async () => {
+  const { root, folder: directory } = await scriptsDirectory();
+
+  const read = {
+    snapshot: async (doc: unknown) => (doc === ItemDoc ? { item: { kind: 'chat' } } : undefined),
+  };
+
+  const told = (folder: string) =>
+    createScriptsExtension(createScripts({ folder })).sections?.[0]?.render(
+      { conversationId: 1, read } as unknown as PromptInput,
+      BACKGROUND_CONTEXT,
+    );
+
+  expect(await told(directory)).toContain(`${directory}: greet.ts, slow.sh, stubborn.sh`);
+  expect(await told(join(root, 'none'))).toContain(`${join(root, 'none')}, is empty`);
 });
 
 test('.env reads like a shell profile: export, comments, quotes and multi-line values', async () => {

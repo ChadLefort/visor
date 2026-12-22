@@ -18,6 +18,7 @@ import { isUnattended } from '~/server/automation/gate';
 import { personalSection, requirePersonal } from '~/server/chats/capabilities';
 import { isCouncilMember } from '~/server/council/access';
 import { sandboxedConversation } from '~/server/sandbox/tools';
+import { machineTimeZone } from '~/server/time/local-day';
 import { refuseExtraFields, requireField } from '~/server/tools/action-fields';
 import { textOutput } from '~/server/tools/text-output';
 import { readOwnedItem } from '~/server/workflow/documents';
@@ -256,7 +257,7 @@ export const createCronToolsExtension = (crons: CronActions) =>
       personalSection(
         'crons',
         async () =>
-          'You can schedule chats for the owner with the cron tool, loaded with tool_search.',
+          `You can schedule chats for the owner with the cron tool, loaded with tool_search. This machine's time zone is ${machineTimeZone()}.`,
       ),
     ],
     tools: [cronTool(crons)],

@@ -49,6 +49,10 @@ const answer = (loaded: readonly string[], agent: Agent) => {
   ].join('\n');
 };
 
+// oxlint-disable-next-line visor/comments -- asked for one of these in a project chat, Claude set up its own scheduled job on the Mac
+const ELSEWHERE =
+  'Crons, todos, the calendar and searching other chats need a chat without a project. When the owner wants one of those, say so instead of building your own, such as a scheduled job on their computer.';
+
 const search = createToolSearchTool();
 
 const toolSearchTool = defineTool({
@@ -63,7 +67,12 @@ const toolSearchTool = defineTool({
     const loaded = matchesOf(ranked.details).filter((name) => fitsConversation(name, personal));
 
     return {
-      output: [{ type: 'text', text: answer(loaded, agent) }],
+      output: [
+        {
+          type: 'text',
+          text: [answer(loaded, agent), ...(personal ? [] : [ELSEWHERE])].join('\n\n'),
+        },
+      ],
       details: { loaded },
       ...(loaded.length ? { control: { addTools: loaded } } : {}),
     };

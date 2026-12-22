@@ -128,6 +128,13 @@ describe('tool search', () => {
     expect(await loadedBy('screen tools', project)).toContain('screen');
   });
 
+  it('says in a project chat, and only there, that crons and other chats need one without a project', async () => {
+    const project = conversation([], ['bash'], { kind: 'chat', sourceRepo: '/repo' });
+
+    expect(textOf(await search('cron', project))).toContain('need a chat without a project');
+    expect(textOf(await search('cron'))).not.toContain('without a project');
+  });
+
   it('keeps a tool Settings turned off out of a search', async () => {
     expect(await loadedBy('screen tools', conversation(['screen']))).not.toContain('screen');
   });
