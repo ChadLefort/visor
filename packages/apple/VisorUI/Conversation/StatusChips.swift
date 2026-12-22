@@ -122,7 +122,7 @@ struct ContextUsageSheet<Burden: View>: View {
             }
 
             if let percent = context?.percent {
-              ProgressView(value: percent, total: 100).tint(RingChip.context(percent))
+              SegmentedBar(fraction: percent / 100, tint: RingChip.context(percent)).accessibilityHidden(true)
             }
           }
 

@@ -461,16 +461,7 @@ private struct Meter: View {
         Text("\(Int(percent.rounded()))%").font(.mono(12)).foregroundStyle(Palette.text)
       }
 
-      ProgressView(value: min(max(percent, 0), 100), total: 100)
-        .tint(tint)
-    }
-  }
-
-  private var tint: Color {
-    switch ServerText.tone(percent) {
-    case .normal: Palette.cyan
-    case .warning: Palette.yellow
-    case .danger: Palette.red
+      SegmentedBar(fraction: percent / 100, tint: ServerState.toneColor(percent)).accessibilityHidden(true)
     }
   }
 }

@@ -132,8 +132,6 @@ struct ServerMeterBar: View {
   let percent: Double
   var detail: String?
 
-  private var clamped: Double { min(100, max(0, percent)) }
-
   var body: some View {
     VStack(alignment: .leading, spacing: Self.detailGap) {
       HStack(spacing: 10) {
@@ -143,21 +141,7 @@ struct ServerMeterBar: View {
           .lineLimit(1)
           .frame(width: 64, alignment: .leading)
 
-        #if os(macOS)
-          SegmentedBar(fraction: clamped / 100, tint: ServerState.toneColor(percent))
-        #else
-          GeometryReader { geometry in
-            ZStack(alignment: .leading) {
-              RoundedRectangle(cornerRadius: 4, style: .continuous)
-                .fill(Palette.borderSubtle)
-
-              RoundedRectangle(cornerRadius: 4, style: .continuous)
-                .fill(ServerState.toneColor(percent))
-                .frame(width: max(clamped > 0 ? 3 : 0, geometry.size.width * clamped / 100))
-            }
-          }
-          .frame(height: 8)
-        #endif
+        SegmentedBar(fraction: percent / 100, tint: ServerState.toneColor(percent))
 
         Text(ServerText.percent(percent))
           .font(ServerType.value)
