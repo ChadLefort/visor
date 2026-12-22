@@ -9,14 +9,14 @@ import VisorKit
 final class PaneContainerView: NSView {
   let pane: PaneID
   weak var model: PaneModel?
-  let page: NSView
+  let page: PanePageView
   weak var lastResponder: NSView?
   private let focused: () -> Bool
   private var motionBaseFrame: CGRect?
   private var motionTargetFrame: CGRect?
   private let clipMask = CALayer()
 
-  init(model: PaneModel, page: NSView, focused: @escaping () -> Bool) {
+  init(model: PaneModel, page: PanePageView, focused: @escaping () -> Bool) {
     pane = model.id
     self.model = model
     self.page = page

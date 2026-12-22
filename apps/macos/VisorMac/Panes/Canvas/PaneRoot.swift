@@ -56,10 +56,11 @@ struct PaneRoot: View {
     .vimFocusRing(!floating && vimFocus.showsPaneBodyRing(for: .pane(model.id)), in: shape)
     .paneWindow(model, floating: floating)
     .overlay { PanePulseEdge(pane: model.id, radius: radius) }
-    .vimArea(.pane(model.id), dims: !floating)
+    .vimArea(.pane(model.id), dims: false)
     .opacity(dragging ? 0.4 : 1)
     .animation(DeskMotion.hover, value: dragging)
     .onHover { hovering = $0 }
+    .onChange(of: floating) { hovering = false }
     .onGeometryChange(for: Double.self) {
       $0.size.width
     } action: {
@@ -77,7 +78,7 @@ struct PaneRoot: View {
     .accessibilityElement(children: .contain)
     .accessibilityLabel(label(store))
     .accessibilityAddTraits(focused ? .isSelected : [])
-    .modifier(FloatingPictureHost(floating: floating))
+    .modifier(PaneCover(pane: model.id, floating: floating))
   }
 
   private func label(_ store: PaneStore) -> String {
@@ -108,6 +109,31 @@ private struct InspectorSurface: ViewModifier {
         .overlay { Color.clear.windowSurface(PaneLook.fill(floating: floating), in: .rect) }
         .ignoresSafeArea()
     }
+  }
+}
+
+// oxlint-disable-next-line visor/comments -- SwiftUI builds a view again when an if around it takes the other branch
+/// What comes over a pane's page: the dimming of the panes the vim cursor isn't in, and in a window of its own the
+/// blur and picture viewer the main window has. The page stays out of every `if`, so it isn't built again when it
+/// floats or docks.
+private struct PaneCover: ViewModifier {
+  let pane: PaneID
+  let floating: Bool
+  @Environment(AppModel.self) private var app
+  @Environment(Keyboard.self) private var keyboard
+  @Environment(VimFocus.self) private var vimFocus
+
+  func body(content: Content) -> some View {
+    let blurred = floating && WindowModal.active(in: app, keyboard: keyboard)?.blursContent == true
+    let area = VimArea.pane(pane)
+
+    content
+      .vimLandingDim(floating ? vimFocus.landed ?? area : area)
+      .blur(radius: blurred ? 6 : 0)
+      .animation(DeskMotion.fade, value: blurred)
+      .overlay {
+        if floating { Color.clear.allowsHitTesting(false).pictureLightbox() }
+      }
   }
 }
 

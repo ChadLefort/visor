@@ -12,6 +12,7 @@ final class PaneWindows: NSObject, NSWindowDelegate {
   private let store: PaneStore
   private let app: AppModel
   private var windows: [PaneID: PaneWindow] = [:]
+  private var docking: [PaneID: PaneHandedPage] = [:]
   private var dragging: PaneID?
   private var draggingItem: PaneDragItem?
   private var dragCancelled = false
@@ -38,6 +39,8 @@ final class PaneWindows: NSObject, NSWindowDelegate {
 
   func float(_ pane: PaneID, keys: Bool = true) {
     let origin = origin(of: pane)
+
+    store.canvas?.rememberKeys()
 
     guard store.float(pane, to: Self.frame(over: origin)), let floated = store.floating.last else {
       return NSSound.beep()
@@ -72,12 +75,20 @@ final class PaneWindows: NSObject, NSWindowDelegate {
 
     guard windows[pane] === window, store.dock(pane, target, focusing: keys) else { return false }
 
-    retire(window)
+    if store.chrome, let page = window.contentView as? PanePageView {
+      docking[pane] = PaneHandedPage(page: page, responder: window.firstResponder as? NSView)
+      page.removeFromSuperview()
+    }
+
+    reconcile()
 
     if keys { Self.main?.makeKeyAndOrderFront(nil) }
 
     return true
   }
+
+  /// The page of a pane that was just docked, for the canvas that shows it next.
+  func handBack(_ pane: PaneID) -> PaneHandedPage? { docking.removeValue(forKey: pane) }
 
   // oxlint-disable-next-line visor/comments -- NSWindow.makeKey gives the keys without reordering or activating
   /// Gives a floating pane's window, or the main one, the keys where it stands, which neither raises it nor
@@ -122,14 +133,17 @@ final class PaneWindows: NSObject, NSWindowDelegate {
     }
 
     for floated in floating { open(floated) }
+
+    docking = docking.filter { store.models[$0.key] != nil }
   }
 
   private func open(_ floated: FloatingPane, from origin: CGRect? = nil, keys: Bool = false) {
     guard windows[floated.pane] == nil, let model = store.models[floated.pane], let environment else { return }
 
-    let page = NSHostingView(rootView: PaneRoot(model: model).modifier(environment))
+    let handed = store.canvas?.handOver(floated.pane)
+    let page = handed?.page ?? PanePageView(model, in: environment)
 
-    page.sceneBridgingOptions = [.toolbars]
+    page.settle(floating: true)
 
     // oxlint-disable-next-line visor/comments -- screenshot runs keep the app's windows below every other app's
     // A screenshot run keeps the main window below every other app's, and a floating pane's goes where it is.
@@ -150,6 +164,8 @@ final class PaneWindows: NSObject, NSWindowDelegate {
     name(window, after: model)
 
     if keys { window.makeKeyAndOrderFront(nil) } else { window.orderFront(nil) }
+
+    if keys, let handed { _ = page.takeKeys(for: model, last: handed.responder) }
 
     if animate { window.travel(to: frame.origin) }
   }

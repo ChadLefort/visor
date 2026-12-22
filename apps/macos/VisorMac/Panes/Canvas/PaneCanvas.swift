@@ -138,9 +138,6 @@ final class PaneCanvasView: NSView {
 
     var departing: [PaneContainerView] = []
 
-    // oxlint-disable-next-line visor/comments -- an NSHostingView's toolbar items go where it was made to send them
-    // A pane out in a window of its own is drawn there by a view made for that window, whose toolbar its page's
-    // controls go in; the view made here would keep sending them to this window's.
     for (pane, host) in hosts
     where models[pane] !== host.model || store.floats(pane) || !keeps(pane) {
       hosts[pane] = nil
@@ -210,36 +207,20 @@ final class PaneCanvasView: NSView {
       return
     }
 
-    if host.model?.showsLiveTerminal == true,
-      let terminal = Self.terminal(in: host, activeOnly: true) ?? Self.terminal(in: host, activeOnly: false),
-      window.makeFirstResponder(terminal)
-    {
-      return
-    }
-
-    if let previous = host.lastResponder, previous.window === window, previous.isDescendant(of: host),
-      !previous.isHiddenOrHasHiddenAncestor, window.makeFirstResponder(previous)
-    {
-      return
-    }
-
-    if let session = host.model?.browserPane?.session,
-      let page = BrowserFocus.shownPage(of: session, in: window), window.makeFirstResponder(page)
-    {
-      return
-    }
-
-    if !window.makeFirstResponder(host.page) { window.makeFirstResponder(host) }
+    if !host.page.takeKeys(for: host.model, last: host.lastResponder) { window.makeFirstResponder(host) }
   }
 
-  private static func terminal(in view: NSView, activeOnly: Bool) -> TerminalCanvas? {
-    if let canvas = view as? TerminalCanvas, !activeOnly || canvas.wantsKeys { return canvas }
+  /// Lets go of a pane's page for the window its pane moves to.
+  func handOver(_ pane: PaneID) -> PaneHandedPage? {
+    guard window != nil, let host = hosts[pane], host.model === store.models[pane] else { return nil }
 
-    for child in view.subviews {
-      if let found = terminal(in: child, activeOnly: activeOnly) { return found }
-    }
+    endDividerDrag()
+    finish()
+    hosts[pane] = nil
+    host.removeFromSuperview()
+    host.page.removeFromSuperview()
 
-    return nil
+    return PaneHandedPage(page: host.page, responder: host.lastResponder)
   }
 
   override func layout() {
@@ -283,16 +264,17 @@ final class PaneCanvasView: NSView {
   }
 
   private func host(_ model: PaneModel) -> PaneContainerView {
-    let page = NSHostingView(rootView: PaneRoot(model: model).modifier(environment))
     let pane = model.id
+    let handed = PaneWindows.shared.handBack(pane)
+    let page = handed?.page ?? PanePageView(model, in: environment)
 
-    page.sizingOptions = []
-    page.safeAreaRegions = []
-    // oxlint-disable-next-line visor/comments -- NSHostingView bridges toolbar items to its window by default
-    // A docked pane's page keeps its controls in its own bar, so nothing of it goes to the window's toolbar.
-    page.sceneBridgingOptions = []
+    page.settle(floating: false)
 
-    return PaneContainerView(model: model, page: page) { [weak store] in store?.shown.focused == pane }
+    let host = PaneContainerView(model: model, page: page) { [weak store] in store?.shown.focused == pane }
+
+    host.lastResponder = handed?.responder
+
+    return host
   }
 
   func screenFrame(of pane: PaneID) -> CGRect? {
