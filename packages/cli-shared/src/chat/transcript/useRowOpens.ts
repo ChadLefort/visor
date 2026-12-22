@@ -14,7 +14,6 @@ import type { TranscriptRow, TranscriptSource } from './transcript-rows';
 
 export type RowOpensOptions = {
   box: RefObject<ScrollBoxRenderable | null>;
-  rows: readonly TranscriptRow[];
   source: TranscriptSource;
   agents: readonly StageAgentProgress[];
 };
@@ -34,11 +33,11 @@ export const useFix = () => {
   };
 };
 
-export const useRowOpens = ({ box, rows, source, agents }: RowOpensOptions) => {
+export const useRowOpens = ({ box, source, agents }: RowOpensOptions) => {
   const store = useChatStore();
   const openRun = useOpenRun();
   const openAttachment = useOpenAttachment();
-  const openCard = useOpenCard(rows.some(({ type }) => type === 'card'));
+  const openCard = useOpenCard();
   const fix = useFix();
 
   const toggle = ({ id, open }: TranscriptRow) => {

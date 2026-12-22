@@ -49,7 +49,9 @@ const useOwnMoves = (rows: readonly TranscriptRow[]) => {
   };
 };
 
-export const useRowMoves = (options: RowOpensOptions) => {
+export type RowMovesOptions = RowOpensOptions & { rows: readonly TranscriptRow[] };
+
+export const useRowMoves = (options: RowMovesOptions) => {
   const { rows, source } = options;
   const store = useChatStore();
   const opensOf = useRowOpens(options);

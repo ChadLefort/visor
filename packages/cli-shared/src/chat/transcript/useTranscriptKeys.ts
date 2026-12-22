@@ -15,10 +15,10 @@ import type { Earlier } from './EarlierMessages';
 import { currentStop } from './transcript-rows';
 import type { TranscriptRow } from './transcript-rows';
 import { useRowMoves } from './useRowMoves';
-import type { RowOpensOptions } from './useRowOpens';
+import type { RowMovesOptions } from './useRowMoves';
 import { useTurns } from './useTurns';
 
-type TranscriptKeysOptions = RowOpensOptions & {
+type TranscriptKeysOptions = RowMovesOptions & {
   speaker?: StageAgentProgress;
   earlier?: Earlier;
   below: ChatPane;

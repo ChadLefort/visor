@@ -129,6 +129,7 @@ test('opens a chat Visor started here, and what it saved in the browser', async 
   await sees('Cover the login page');
 });
 test('opens a Claude artifact and a chat on another instance in the browser, and a deleted one not', async () => {
+  const link = Promise.withResolvers<unknown>();
   const url = 'https://claude.ai/artifact/abc123';
 
   const { enter, frame, opened, press, sees } = await open(
@@ -152,13 +153,7 @@ test('opens a Claude artifact and a chat on another instance in the browser, and
     },
     {
       '/api/instances/status': { online: true },
-      '/api/link': {
-        linked: true,
-        self: 'http://here.test',
-        master: 'http://here.test',
-        members: [{ url: 'http://here.test', name: 'here' }, CAKE],
-        sync: { todos: false, calendar: false },
-      },
+      '/api/link': () => link.promise,
     },
   );
 
@@ -168,6 +163,13 @@ test('opens a Claude artifact and a chat on another instance in the browser, and
   await press('k', { ctrl: true });
   await sees('enter Open');
   await enter();
+  link.resolve({
+    linked: true,
+    self: 'http://here.test',
+    master: 'http://here.test',
+    members: [{ url: 'http://here.test', name: 'here' }, CAKE],
+    sync: { todos: false, calendar: false },
+  });
   await opened('http://cake.test/chat/chat-9');
   await press('k');
   await press('k');

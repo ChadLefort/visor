@@ -7,7 +7,7 @@ import { useRef } from 'react';
 import { conversationActions } from '../backend/actions';
 import { useBrowse } from '../backend/useBrowse';
 import { useRun } from '../backend/useRun';
-import { useLinked } from '../runs/useInstances';
+import { useFindLinked } from '../runs/useInstances';
 import { useOpenThere } from '../runs/useOpenThere';
 import { useChatStore } from '../screen/store';
 import type { Card } from './cards';
@@ -34,21 +34,24 @@ export const useRetryHandOff = () => {
   };
 };
 
-export const useOpenCard = (shown: boolean) => {
+export const useOpenCard = () => {
   const { toast } = useToast();
   const store = useChatStore();
   const browse = useBrowse();
   const openThere = useOpenThere();
   const retry = useRetryHandOff();
-  const { others } = useLinked(shown);
+  const run = useRun();
+  const findLinked = useFindLinked();
 
   const openChat = ({ key, instance }: Extract<Card, { kind: 'chat' }>['chat']) => {
     if (!instance) return store.getState().openChat(key);
 
-    const linked = others.find(({ url }) => url === instance.url);
+    run(async () => {
+      const linked = await findLinked(instance.url);
 
-    if (linked) void openThere(linked, keyPage(key));
-    else toast(`${instance.name} isn't linked to this one.`, 'info');
+      if (linked) await openThere(linked, keyPage(key));
+      else toast(`${instance.name} isn't linked to this one.`, 'info');
+    });
   };
 
   return (card: Card) => {

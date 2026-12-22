@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
 import { API_PATHS } from '@visor/shared/api/api-paths';
 import { withQuery } from '@visor/shared/api/route-path';
@@ -35,8 +35,21 @@ export const instanceAnswers = (chats: ChatBackend, project: string) => ({
   retry: false,
 });
 
+const LINK = { path: API_PATHS.link, schema: LinkViewSchema };
+
+export const useFindLinked = () => {
+  const { chats } = useApp();
+  const queries = useQueryClient();
+
+  return async (url: string) => {
+    const link = await queries.query({ ...answerQuery(chats, LINK), staleTime: 60_000 });
+
+    return mentionInstances(link).find((other) => other.url === url);
+  };
+};
+
 export const useLinked = (wanted: boolean) => {
-  const link = useRead({ path: API_PATHS.link, schema: LinkViewSchema, wanted });
+  const link = useRead({ ...LINK, wanted });
 
   const others = link ? mentionInstances(link) : [];
 
