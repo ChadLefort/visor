@@ -13,13 +13,13 @@ import { choiceName } from '../link-picker/choice-name';
 import { Picker } from '../palette/Picker';
 import type { PickerItem } from '../palette/Picker';
 import { useModelCatalog } from '../palette/useModelCatalog';
-import { useInstances } from '../runs/useInstances';
+import { useLinked } from '../runs/useInstances';
 import { useRunWorkflows } from '../runs/useRunWorkflows';
 import { useChat } from '../screen/store';
 import { clip } from '../window/clip';
 import { TodoPicker } from './TodoPickers';
 import type { TodoField } from './TodoPickers';
-import { useInstanceName, useOpenWork, useStartTodo } from './useStartTodo';
+import { useOpenWork, useStartTodo } from './useStartTodo';
 import { useTodoLinks } from './useTodoLinks';
 import { useTodoWork } from './useTodoWork';
 import { useTodoWrites } from './useTodoWrites';
@@ -33,7 +33,7 @@ type ShowField = (field: TodoField) => () => void;
 const useStartRow = (todo: Todo): { row: PickerItem; refusal?: string } => {
   const openChat = useChat((state) => state.openChat);
   const work = useTodoWork([todo])(todo);
-  const nameOf = useInstanceName();
+  const { nameOf } = useLinked(true);
   const openWork = useOpenWork();
   const { label, refusal, isStarting, start } = useStartTodo(todo, work);
   const base = { id: 'start', key: 's' };
@@ -81,8 +81,7 @@ const useStartFields = (todo: Todo, show: ShowField): PickerItem[] => {
   const projects = useProjects();
   const choices = useRunWorkflows(true)?.choices ?? [];
   const catalog = useModelCatalog(API_PATHS.availableModels).data;
-  const { self, others } = useInstances();
-  const nameOf = useInstanceName();
+  const { self, others, nameOf } = useLinked(true);
   const { project, start: { model, instance } = {} } = todo;
   const known = catalog?.models.find(({ id }) => id === model?.modelId);
 

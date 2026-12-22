@@ -5,6 +5,7 @@ import type { ConversationActions } from '../backend/actions';
 import { SeatEditor } from '../council/SeatEditor';
 import type { CouncilDraft } from '../council/useCouncil';
 import { Reader } from '../facts/Reader';
+import { WorkspacePickers } from '../facts/WorkspacePickers';
 import { ForkPanel } from '../fork/ForkPanel';
 import { GitPickers } from '../git/GitPickers';
 import type { Git } from '../git/useGit';
@@ -46,6 +47,7 @@ export const Overlays = ({ snapshot, actions, split, council, git }: OverlaysPro
   return (
     <>
       <GitPickers chat={key} git={git} />
+      <WorkspacePickers ticket={snapshot.ticket} actions={actions} />
       <RunPickers snapshot={snapshot} actions={actions} />
       <AgentPickers
         current={snapshot.agent}

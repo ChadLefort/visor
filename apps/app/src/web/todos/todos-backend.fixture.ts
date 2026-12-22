@@ -80,7 +80,7 @@ const read = async (
   if (path === '/api/link') return Response.json(link ?? { linked: false });
 
   if (path === '/api/link/repository') {
-    return Response.json({ instances: repository.map(withVerdicts) });
+    return Response.json({ instances: repository.map((item) => withVerdicts(item)) });
   }
 
   if (path.startsWith('/api/calendar/todos/')) return Response.json([]);

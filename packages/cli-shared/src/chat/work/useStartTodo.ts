@@ -11,30 +11,22 @@ import { finishedWork, todoStartRefusal } from '@visor/shared/todos/todo-start';
 import { todoActions } from '../backend/actions';
 import { useProjects } from '../backend/live';
 import { answerKey, TODO_START_KEY } from '../backend/query-keys';
-import { useInstances } from '../runs/useInstances';
+import { useInstances, useLinked } from '../runs/useInstances';
 import { useOpenThere } from '../runs/useOpenThere';
 import { useRunWorkflows } from '../runs/useRunWorkflows';
 import { useOpenStarted } from './useOpenStarted';
 import { TODO_WRITES, useTodoCache } from './useTodoWrites';
 
-export const useInstanceName = () => {
-  const { others } = useInstances();
-
-  return (url: string) =>
-    others.find((other) => other.url === url)?.name ?? URL.parse(url)?.host ?? url;
-};
-
 export const useOpenWork = () => {
   const openThere = useOpenThere();
-  const nameOf = useInstanceName();
+  const { nameOf } = useLinked(true);
 
   return (key: string, on: string) => openThere({ url: on, name: nameOf(on) }, keyPage(key));
 };
 
 const useRefusal = (todo: Todo) => {
   const projects = useProjects();
-  const nameOf = useInstanceName();
-  const { self, others, todoSync } = useInstances(todo.project);
+  const { self, others, nameOf, todoSync } = useInstances(todo.project);
   const chosen = todo.start?.instance;
 
   if (!chosen || chosen === self?.url) {

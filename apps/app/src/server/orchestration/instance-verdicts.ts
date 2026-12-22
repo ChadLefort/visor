@@ -1,5 +1,10 @@
+import { instanceRefusal } from '@visor/shared/link/instance-refusal';
 import { UNASKED_INSTANCE } from '@visor/shared/workflow/orchestration';
-import type { InstanceAnswer, InstanceVerdict } from '@visor/shared/workflow/orchestration';
+import type {
+  InstanceAnswer,
+  InstanceStart,
+  InstanceVerdict,
+} from '@visor/shared/workflow/orchestration';
 
 const verdict = (answer: InstanceAnswer, clones: boolean): InstanceVerdict => {
   if (!answer.online) return { status: "Doesn't answer", pickable: false };
@@ -13,8 +18,22 @@ const verdict = (answer: InstanceAnswer, clones: boolean): InstanceVerdict => {
     : { status: "Doesn't have the repository", pickable: false };
 };
 
-export const withVerdicts = (answer: InstanceAnswer) => ({
+const startOf = (answer: InstanceAnswer, repository?: string): InstanceStart | undefined => {
+  const refused = instanceRefusal(answer, repository);
+
+  if (refused) return { state: 'blocked', text: refused };
+
+  if (answer.repository !== 'missing') return undefined;
+
+  return {
+    state: 'clones',
+    text: `${answer.name} clones ${repository ?? 'the repository'} first, then starts the run.`,
+  };
+};
+
+export const withVerdicts = (answer: InstanceAnswer, repository?: string) => ({
   ...answer,
   run: verdict(answer, true),
   todo: verdict(answer, false),
+  start: startOf(answer, repository),
 });

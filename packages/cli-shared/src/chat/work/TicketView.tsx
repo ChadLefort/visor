@@ -17,6 +17,7 @@ import { useBrowse } from '../links/useBrowse';
 import { useIssue } from '../links/useWorkState';
 import { Picker } from '../palette/Picker';
 import type { PickerItem } from '../palette/Picker';
+import { RuntimePicker } from '../palette/RuntimePicker';
 import { useChat } from '../screen/store';
 import { useJiraBoard } from './useMyTickets';
 import { useOpenStarted } from './useOpenStarted';
@@ -43,31 +44,6 @@ const useStartTicket = (ticket: string) => {
     },
   };
 };
-
-type RuntimePickerProps = {
-  ticket: string;
-  runtime: StartRuntime;
-  onPick: (runtime: StartRuntime) => void;
-  onLeave: () => void;
-};
-
-const RuntimePicker = ({ ticket, runtime, onPick, onLeave }: RuntimePickerProps) => (
-  <Picker
-    title="Workspace runtime"
-    about={ticket}
-    searchable={false}
-    initial={runtime}
-    empty=""
-    onLeave={onLeave}
-    items={objectKeys(START_RUNTIME_WORDS).map((id) => ({
-      id,
-      label: START_RUNTIME_WORDS[id].label,
-      detail: START_RUNTIME_WORDS[id].description,
-      current: id === runtime,
-      run: () => onPick(id),
-    }))}
-  />
-);
 
 const ticketNote = ({ summary, description }: JiraIssueDetail) =>
   [summary, description.trim() || 'No description.'].join('\n\n');
@@ -139,9 +115,9 @@ const useTicket = ({ ticket, runtime, onRuntime }: TicketRowsOptions) => {
   return { issue, error, items };
 };
 
-type TicketViewProps = { ticket: string; onLeave: () => void };
+type TicketViewProps = { id: string; onLeave: () => void };
 
-export const TicketView = ({ ticket, onLeave }: TicketViewProps) => {
+export const TicketView = ({ id: ticket, onLeave }: TicketViewProps) => {
   const [runtime, setRuntime] = useState<StartRuntime>('project');
   const [choosing, setChoosing] = useState(false);
 
@@ -156,7 +132,8 @@ export const TicketView = ({ ticket, onLeave }: TicketViewProps) => {
 
     return (
       <RuntimePicker
-        ticket={ticket}
+        about={ticket}
+        runtimes={objectKeys(START_RUNTIME_WORDS)}
         runtime={runtime}
         onPick={(picked) => {
           setRuntime(picked);

@@ -33,12 +33,12 @@ const toList = async ({ press }: Awaited<ReturnType<typeof open>>) => {
   await press('j');
 };
 
-const LINES: SplitLine[] = [
+const LINES: [SplitLine, SplitLine] = [
   { id: 'api', title: 'Move the API', brief: 'Port the login routes.' },
   { id: 'web', title: 'Move the web app', brief: 'Use the new routes.' },
 ];
 
-const proposing = (lines = LINES): Partial<ConversationSnapshot> => ({
+const proposing = (lines: SplitLine[] = LINES): Partial<ConversationSnapshot> => ({
   split: { mode: 'chat', proposal: { lines }, runs: [] },
 });
 
@@ -60,6 +60,61 @@ test('starts the proposed runs with ctrl+y', async () => {
   await press('y', { ctrl: true });
 
   expect(await sent('split/start')).toEqual({ lines: LINES });
+});
+
+const TOWER = 'https://tower.example.test';
+
+const LINKED = {
+  linked: true,
+  self: 'https://here.example.test',
+  master: 'https://here.example.test',
+  members: [
+    { url: 'https://here.example.test', name: 'Here' },
+    { url: TOWER, name: 'Tower' },
+  ],
+  sync: { todos: false, calendar: false },
+};
+
+const towerAnswers = (start: object) => ({
+  instances: [{ url: TOWER, run: { status: "Doesn't answer", pickable: false }, start }],
+});
+
+test('holds the start while an instance is not ready and says why, until the part moves', async () => {
+  const [api, web] = LINES;
+  const asking = Promise.withResolvers<object>();
+
+  const { press, sees, gone, click, sent, wasSent } = await open(
+    proposing([{ ...api, instance: TOWER }, web]),
+    { '/api/link': LINKED, '/api/link/repository': () => asking.promise },
+  );
+
+  await sees('Checking Tower');
+  await gone('ctrl+y');
+  asking.resolve(towerAnswers({ state: 'blocked', text: "Tower didn't answer." }));
+  await sees('"Move the API" can\'t start yet. Tower didn\'t answer.');
+  await press('y', { ctrl: true });
+  await click('Its own workflow');
+  await click('Runs on');
+  await click('Here');
+  await sees('ctrl+y');
+  expect(wasSent('split/start')).toBe(false);
+  await press('ESCAPE');
+  await gone('Part 1 of 2');
+  await press('y', { ctrl: true });
+  expect(await sent('split/start')).toMatchObject({ lines: [{ id: 'api' }, { id: 'web' }] });
+});
+
+test('says a part clones its repository first, and still starts', async () => {
+  const lines = LINES.map((line) => ({ ...line, instance: TOWER }));
+
+  const { press, sees, sent } = await open(proposing(lines), {
+    '/api/link': LINKED,
+    '/api/link/repository': towerAnswers({ state: 'clones', text: 'Tower clones it first.' }),
+  });
+
+  await sees('Tower clones it first.');
+  await press('y', { ctrl: true });
+  expect(await sent('split/start')).toEqual({ lines });
 });
 
 test('starts with the edit still being saved, not the parts first proposed', async () => {
@@ -301,16 +356,7 @@ test('the @ menu reuses the settings and instances a proposed split already read
 
   const { sees, type } = await open(proposing(), {
     '/api/settings': reading('settings', SETTINGS['/api/settings']),
-    '/api/link': reading('link', {
-      linked: true,
-      self: 'https://here.example.test',
-      master: 'https://here.example.test',
-      members: [
-        { url: 'https://here.example.test', name: 'Here' },
-        { url: 'https://tower.example.test', name: 'Tower' },
-      ],
-      sync: { todos: false, calendar: false },
-    }),
+    '/api/link': reading('link', LINKED),
   });
 
   await sees('Move the API');

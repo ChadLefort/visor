@@ -174,10 +174,16 @@ export const ADD_RUN = 'Add a run: ';
 
 export const UNASKED_INSTANCE: InstanceVerdict = { status: "Can't tell", pickable: true };
 
+export type InstanceStart = { state: 'blocked' | 'clones'; text: string };
+
 export type RunInstances = {
   /** The repository by its origin remote, like github.com/acme/site; none for a project without one. */
   repository?: string;
-  instances: (InstanceAnswer & { run: InstanceVerdict; todo: InstanceVerdict })[];
+  instances: (InstanceAnswer & {
+    run: InstanceVerdict;
+    todo: InstanceVerdict;
+    start?: InstanceStart;
+  })[];
 };
 
 export const MoveRunSchema = z.strictObject({ instance: z.string().check(z.minLength(1)) });

@@ -89,7 +89,9 @@ export const createRunInstances = (link: () => LinkService, projects: () => Prom
       };
     }
 
-    return { repository, instances: (await forRepository(repository)).map(withVerdicts) };
+    const answered = await forRepository(repository);
+
+    return { repository, instances: answered.map((item) => withVerdicts(item, repository)) };
   };
 
   // Start asks the instances afresh, so what's kept for its repositories is older than it knows.

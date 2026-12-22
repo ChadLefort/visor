@@ -40,9 +40,11 @@ const answers: InstanceAnswer[] = [
   },
 ];
 
+const REPOSITORY = 'github.com/acme/chambers';
+
 export const repositoryReply = (instances: readonly InstanceAnswer[] = answers) => ({
-  repository: 'github.com/acme/chambers',
-  instances: instances.map(withVerdicts),
+  repository: REPOSITORY,
+  instances: instances.map((item) => withVerdicts(item, REPOSITORY)),
 });
 
 export const answeredBy = (url: string, answer: Partial<InstanceAnswer>) =>

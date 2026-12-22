@@ -19,6 +19,9 @@ export const pressMove = (moves: readonly PaneMove[], key: string) => {
   return pressed !== undefined;
 };
 
+export const startsPair = (moves: readonly PaneMove[], key: string) =>
+  moves.some((move) => move.key === `${key}${key}`);
+
 export const hintsOf = (moves: readonly PaneMove[]): Hint[] =>
   moves.flatMap(({ key, label, run }) => (label === undefined ? [] : [{ key, label, run }]));
 

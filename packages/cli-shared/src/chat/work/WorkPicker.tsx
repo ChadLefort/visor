@@ -14,11 +14,13 @@ import { useDashboardPart, useTodos } from '../backend/live';
 import { matching } from '../palette/matching';
 import { Picker } from '../palette/Picker';
 import type { PickerItem } from '../palette/Picker';
+import { useLinked } from '../runs/useInstances';
 import { useChat } from '../screen/store';
 import { TicketView } from './TicketView';
 import { TodoView } from './TodoView';
 import { useMyTickets } from './useMyTickets';
-import { useInstanceName, useOpenWork } from './useStartTodo';
+import { useOpenWork } from './useStartTodo';
+import { useTodo } from './useTodo';
 import { useTodoWork } from './useTodoWork';
 
 const PEEK = 'tab';
@@ -54,7 +56,7 @@ const useTodoRow = (view: ViewItem) => {
   const hex = useHex();
   const openChat = useChat((state) => state.openChat);
   const openWork = useOpenWork();
-  const nameOf = useInstanceName();
+  const { nameOf } = useLinked(true);
   const conversations = useConversations();
 
   const wordsOf = (todo: Todo, work: TodoWork | undefined) => {
@@ -145,10 +147,19 @@ const WorkList = ({ last, onView }: WorkListProps) => {
   );
 };
 
+type OneTodoProps = { id: string; onLeave: () => void };
+
+const OneTodo = ({ id, onLeave }: OneTodoProps) => {
+  const { todo, empty } = useTodo(id);
+
+  if (todo) return <TodoView todo={todo} onLeave={onLeave} />;
+
+  return <Picker title="Todo" searchable={false} items={[]} empty={empty} onLeave={onLeave} />;
+};
+
 export const WorkPicker = () => {
   const open = useChat((state) => state.open);
   const target = useChat((state) => state.target);
-  const todo = useTodos().find(({ id }) => id === target);
   const [last, setLast] = useState(target);
 
   const view = (id: string) => {
@@ -158,11 +169,9 @@ export const WorkPicker = () => {
 
   const back = () => open('work');
 
-  if (todo) return <TodoView key={todo.id} todo={todo} onLeave={back} />;
+  if (!target) return <WorkList last={last} onView={view} />;
 
-  if (target && !TODO_ID.test(target)) {
-    return <TicketView key={target} ticket={target} onLeave={back} />;
-  }
+  const View = TODO_ID.test(target) ? OneTodo : TicketView;
 
-  return <WorkList last={last} onView={view} />;
+  return <View key={target} id={target} onLeave={back} />;
 };

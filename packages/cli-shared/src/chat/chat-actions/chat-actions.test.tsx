@@ -285,3 +285,34 @@ test('the Actions hint takes the row that is lit, after the one chosen left the 
   await click('r Actions');
   await sees('Chat actions');
 });
+
+test("copies a ticket's key and link, and each pull request's", async () => {
+  const url = 'https://github.com/aperture/portals/pull/12';
+
+  const driver = await open({
+    ticket: { ...chatTicket, source: 'jira', pullRequests: [{ number: 12, url }] },
+    answers: {
+      '/api/tickets/chat-1/links': {
+        jira: { state: 'available', url: 'https://aperture.atlassian.net/browse/PROJ-1' },
+        github: { state: 'unavailable', reason: 'None.' },
+      },
+    },
+  });
+
+  await toActions(driver);
+  await driver.press('y');
+  await driver.sees('Copy ticket key');
+  await driver.click('Copy ticket link');
+  await driver.sees('Copied https://aperture.atlassian.net/browse/PROJ-1');
+  await driver.press('y');
+  await driver.click('Copy portals#12 link');
+  await driver.sees(`Copied ${url}`);
+});
+
+test('a chat with nothing to copy does not offer it', async () => {
+  const driver = await open({ ticket: { ...chatTicket, source: 'local' } });
+
+  await toActions(driver);
+  await driver.sees('Remove chat');
+  expect(await driver.frame()).not.toContain('Copy...');
+});

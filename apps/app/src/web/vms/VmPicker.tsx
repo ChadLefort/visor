@@ -1,4 +1,5 @@
 import { repositoryName } from '@visor/shared/projects/project-groups';
+import { OWN_VM } from '@visor/shared/vms/runs-in';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { ChevronDown } from 'lucide-react';
 import type { FC } from 'react';
@@ -17,7 +18,7 @@ type VmPickerProps = {
 
 export const VmPicker: FC<VmPickerProps> = ({ folder, value, onChange, isDisabled }) => {
   const { vms } = useVmsHolding(folder);
-  const label = value ? repositoryName(value) : 'Its own VM';
+  const label = value ? repositoryName(value) : OWN_VM.label;
 
   return (
     <MenuTrigger>
@@ -34,9 +35,9 @@ export const VmPicker: FC<VmPickerProps> = ({ folder, value, onChange, isDisable
           selectedKeys={[value ?? OWN]}
           onAction={(key) => onChange(key === OWN ? undefined : String(key))}
         >
-          <MenuItem id={OWN} textValue="Its own VM">
-            <Text slot="label">Its own VM</Text>
-            <Text slot="description">Made along with its worktree</Text>
+          <MenuItem id={OWN} textValue={OWN_VM.label}>
+            <Text slot="label">{OWN_VM.label}</Text>
+            <Text slot="description">{OWN_VM.description}</Text>
           </MenuItem>
           {vms.map((vm) => (
             <MenuItem key={vm.folder} id={vm.folder} textValue={repositoryName(vm.folder)}>

@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { canChangeProject } from '@visor/shared/chats/before-worktree';
 import { requiresRepository } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { IMAGE_REFS_HEADERS } from '@visor/shared/images/attachments';
@@ -30,7 +31,7 @@ export const TicketRepository: React.FC<{ ticket: Ticket }> = ({ ticket }) => {
 
   if (!requiresRepository(ticket)) return null;
 
-  if (ticket.workspace || !ticket.repository) {
+  if (!canChangeProject(ticket)) {
     return (
       <div className="context-property">
         <span>Project</span>

@@ -1,4 +1,5 @@
 import { checkColor, checkIcon } from '@visor/cli-shared/features/github/status';
+import { useCopy } from '@visor/cli-shared/hooks/useCopy';
 import { providerColors, useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { PUSH_HOLD } from '@visor/shared/chats/ticket';
@@ -41,8 +42,22 @@ const CheckState = ({ state }: { state: GithubCheckState }) => {
   );
 };
 
+const useRowCopies = () => {
+  const copy = useCopy();
+  const focus = useChat((state) => state.focus);
+
+  return (name: string, link?: string): Pick<PanelRow, 'moves' | 'menu'> => ({
+    menu: () => focus('details'),
+    moves: [
+      { key: 'y', label: `Copy ${name}`, run: () => copy(name) },
+      ...(link ? [{ key: 'Y', label: 'Copy link', run: () => copy(link) }] : []),
+    ],
+  });
+};
+
 const useJiraRows = (ticket: Ticket) => {
   const browse = useBrowse();
+  const copies = useRowCopies();
   const tickets = linksOf(ticket).tickets.map(({ id }) => id);
   const issues = useIssues(tickets);
 
@@ -66,6 +81,7 @@ const useJiraRows = (ticket: Ticket) => {
         />
       ),
       run: () => browse(ticketPage(key)),
+      ...copies(key, issue?.url),
     };
   });
 };
@@ -73,6 +89,7 @@ const useJiraRows = (ticket: Ticket) => {
 const usePullRows = (ticket: Ticket) => {
   const hex = useHex();
   const browse = useBrowse();
+  const copies = useRowCopies();
   const open = useChat((state) => state.open);
   const pulls = ticketPulls(ticket);
   const details = usePulls(pulls.map(({ url }) => url));
@@ -91,6 +108,7 @@ const usePullRows = (ticket: Ticket) => {
           />
         ),
         run: () => browse(pullPage(pull.url)),
+        ...copies(`#${pull.number}`, pull.url),
       },
       ...(shown
         ? [

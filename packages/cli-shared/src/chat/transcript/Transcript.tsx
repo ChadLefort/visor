@@ -30,6 +30,7 @@ import { MessageRow, reportedBy } from './MessageRow';
 import { Prose } from './Prose';
 import { isReportRow, transcriptRows } from './transcript-rows';
 import type { TranscriptRow, TranscriptSource } from './transcript-rows';
+import { TurnPicker } from './TurnPicker';
 import { useTranscriptKeys } from './useTranscriptKeys';
 import { Working } from './Working';
 
@@ -306,6 +307,7 @@ export const Transcript = ({
 
   const focused = useChat((state) => state.pane === 'transcript' && !state.overlay);
   const choosing = useChat((state) => state.overlay === 'links');
+  const jumping = useChat((state) => state.overlay === 'turns');
   const rows = transcriptRows(source, folds);
 
   const keys = useTranscriptKeys({ box, rows, source, agents, speaker, earlier, below });
@@ -344,6 +346,7 @@ export const Transcript = ({
         <box height={1} flexShrink={0} />
       </scrollbox>
       {!atEnd && <Latest onPress={keys.toEnd} />}
+      {jumping && <TurnPicker turns={keys.turns} earlier={earlier} onPick={keys.toTurn} />}
       {choosing && <LinkPicker links={messageLinks(source.messages)} />}
       <FullOutput rows={rows} stages={source.stages} />
     </box>

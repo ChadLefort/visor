@@ -1,0 +1,136 @@
+import { afterEach, expect, test } from 'bun:test';
+
+import type { GithubPull } from '@visor/shared/github/github';
+import type { Dashboard } from '@visor/shared/home/dashboard';
+
+import { chatTicket, conversationFixture, dashboardFixture } from '../backend/conversation.fixture';
+import { openChat } from '../screen/chat-driver.fixture';
+
+let chat: Awaited<ReturnType<typeof openChat>> | undefined;
+
+afterEach(async () => {
+  await chat?.close();
+  chat = undefined;
+});
+
+const issue = {
+  key: 'PROJ-7',
+  summary: 'Login loops on Safari',
+  status: 'To Do',
+  type: 'Bug',
+  priority: 'High',
+  updated: '2026-12-01T00:00:00.000Z',
+};
+
+const pull: GithubPull = {
+  repository: 'aperture/portals',
+  number: 12,
+  title: 'Keep the login path',
+  url: 'https://github.com/aperture/portals/pull/12',
+  author: 'chell',
+  draft: false,
+  state: 'open',
+  branch: 'login',
+  base: 'main',
+  additions: 3,
+  deletions: 1,
+  review: 'none',
+  mergeable: 'mergeable',
+  checks: 'passed',
+  labels: [],
+  updatedAt: '2026-12-01T00:00:00.000Z',
+  stage: 'review',
+  statusLabel: 'In review',
+  standing: 'waiting',
+  reviewStanding: 'attention',
+};
+
+const archived = [
+  { ...chatTicket, key: 'PROJ-3', kind: 'coding', summary: 'Login form colors' },
+  { ...chatTicket, key: 'chat-9', summary: 'Old login chat', repository: '/work/site' },
+];
+
+const ANSWERS = {
+  '/api/chats': { key: 'chat-2' },
+  '/api/conversations/archived': { items: archived, total: 2 },
+  '/api/jira/issues/search': [issue],
+  '/api/github/pulls/search': [pull],
+  '/api/jira/issues/PROJ-7': {
+    ...issue,
+    viewer: 'chell',
+    description: 'It never lands.',
+    descriptionEditable: true,
+    labels: [],
+    subtasks: [],
+    comments: [],
+  },
+};
+
+const search = async (query: string, changes: Partial<Dashboard> = {}) => {
+  chat = await openChat(
+    conversationFixture(),
+    ANSWERS,
+    dashboardFixture({ projects: [{ path: '/work/site', name: 'Login site' }], ...changes }),
+  );
+  await chat.sees('Reply to Visor...');
+  await chat.press('p', { ctrl: true });
+  await chat.sees('Switch chats, find work or run a command');
+  await chat.type(query);
+
+  return chat;
+};
+
+test('finds archived chats, projects, Jira tickets and pull requests, in the order the web has them', async () => {
+  const { sees, rowOf } = await search('login');
+
+  await sees('Login loops on Safari');
+  await sees('Keep the login path');
+
+  const rows = [
+    await rowOf('Archived chats'),
+    await rowOf('Old login chat'),
+    await rowOf('Archived tickets'),
+    await rowOf('Login form colors'),
+    await rowOf('New chat in Login site'),
+    await rowOf('Login loops on Safari'),
+    await rowOf('Keep the login path'),
+  ];
+
+  expect(rows).toEqual(rows.toSorted((a, b) => a - b));
+});
+
+test('a ticket opens its details, and a pull request its page', async () => {
+  const { click, sees, press, type, opened } = await search('login');
+
+  await click('Login loops on Safari');
+  await sees('It never lands.');
+  await press('ESCAPE');
+  await sees('Your tickets and todos');
+  await press('ESCAPE');
+  await sees('Reply to Visor...');
+  await press('p', { ctrl: true });
+  await sees('Switch chats, find work or run a command');
+  await type('login');
+  await click('Keep the login path');
+  expect(await opened('/github/aperture/portals/pull/12')).toBeTruthy();
+});
+
+test('starts a new chat in the project picked', async () => {
+  const { click, sees, enter, type, posted } = await search('new chat in');
+
+  await click('New chat in Login site');
+  await sees('Login site');
+  await type('Hello');
+  await enter();
+  expect(await posted('/api/chats')).toMatchObject({
+    content: 'Hello',
+    folder: '/work/site',
+  });
+});
+
+test('leaves out Jira when its page is off', async () => {
+  const { sees, frame } = await search('login', { sidebar: { off: ['jira'] } });
+
+  await sees('Keep the login path');
+  expect(await frame()).not.toContain('Login loops on Safari');
+});

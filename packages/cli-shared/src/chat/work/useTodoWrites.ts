@@ -44,6 +44,7 @@ const useTodoWrite = () => {
     onSettled: () =>
       Promise.all([
         client.invalidateQueries({ queryKey: answerKey(API_PATHS.todoProgress) }),
+        client.invalidateQueries({ queryKey: answerKey(API_PATHS.findTodos) }),
         refreshPlanning(),
       ]),
   }).mutate;

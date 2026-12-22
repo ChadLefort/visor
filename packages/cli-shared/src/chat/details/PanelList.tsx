@@ -23,6 +23,7 @@ export type PanelRow = {
   end?: ReactNode;
   run?: () => void;
   menu?: () => void;
+  moves?: readonly PaneMove[];
 };
 
 type PanelListProps = {
@@ -52,6 +53,7 @@ const usePanelKeys = ({ box, stops, moves }: PanelKeysOptions) => {
     return [
       STEPS,
       ...(selected ? [{ key: 'enter', label: 'Open', run: selected.run }] : []),
+      ...(selected?.moves ?? []),
       ...(moves?.(state, selected?.id) ?? []),
       { key: 'H/L', label: 'Tabs' },
       { key: 'ctrl+d', label: 'Hide', run: () => state.showDetails(false) },

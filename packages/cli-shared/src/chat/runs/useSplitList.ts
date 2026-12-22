@@ -30,12 +30,23 @@ const partCells = (split: SplitDraft, line: SplitLine, at: number): DockCell[] =
   ];
 };
 
+const readinessCell = (split: SplitDraft, { id }: SplitLine): DockCell | undefined => {
+  const readiness = split.readiness.get(id);
+
+  return (
+    readiness && {
+      text: readiness.text,
+      color: readiness.state === 'blocked' ? 'error' : 'muted',
+    }
+  );
+};
+
 export const useSplitList = (split: SplitDraft, width: number): DockList | undefined => {
   const { toast } = useToast();
   const open = useChat((state) => state.open);
   const edit = useChat((state) => state.edit);
   const select = useChat((state) => state.select);
-  const { lines, chat, started, change, begin } = split;
+  const { lines, chat, started, change, begin, held } = split;
 
   if (!lines.length) return undefined;
 
@@ -61,14 +72,16 @@ export const useSplitList = (split: SplitDraft, width: number): DockList | undef
     icon: icons.sitemap,
     tone: 'warn',
     note: chat ? CHAT_SPLIT_NOTE : undefined,
-    problem: split.problem,
-    button: { label: start, hint: 'Start', run: begin },
+    detail: held?.state === 'blocked' ? "Can't start yet" : held?.text,
+    problem: split.problem ?? (held?.state === 'blocked' ? held.text : undefined),
+    button: held ? undefined : { label: start, hint: 'Start', run: begin },
     ask: 'Start the runs, or say what to change...',
     open: true,
     rows: [
       ...lines.map((line, at) => ({
         id: partRow(line.id),
         cells: partCells(split, line, at),
+        about: readinessCell(split, line),
         end:
           split.plan(line).publishes && width >= SAYS_IT_PUBLISHES ? [PUBLISHES, OPENS] : [OPENS],
         moves: [

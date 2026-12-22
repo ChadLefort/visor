@@ -1,5 +1,6 @@
 import { removeLabel } from '@visor/shared/chats/removal';
 import type { Ticket } from '@visor/shared/chats/ticket';
+import { ticketCopies } from '@visor/shared/chats/ticket-copies';
 import type { TicketExternalLinks } from '@visor/shared/ci/view';
 import { pullLabel } from '@visor/shared/github/pull-label';
 import { ticketPulls } from '@visor/shared/home/dashboard';
@@ -27,11 +28,20 @@ type TicketMenu = {
 
 const openExternal = (url: string) => window.open(url, '_blank', 'noopener,noreferrer');
 
-const copyLinkItem = (readLinks: TicketMenu['readLinks']): ContextMenuItem => ({
-  id: 'copy-link',
-  label: 'Copy ticket link',
-  icon: Link2,
+const copyItem = (
+  copy: ReturnType<typeof ticketCopies>[number],
+  readLinks: TicketMenu['readLinks'],
+): ContextMenuItem => ({
+  id: copy.id,
+  label: copy.label,
+  icon: copy.what === 'name' ? Copy : Link2,
   onAction: () => {
+    if (copy.what !== 'ticket-link') {
+      void copyText(copy.text);
+
+      return;
+    }
+
     void readLinks()
       .then((links) => (links.jira.state === 'available' ? copyText(links.jira.url) : undefined))
       .catch(() => undefined);
@@ -79,29 +89,7 @@ export const ticketMenuSections = ({
         onAction: () => openExternal(pull.url),
       })),
     ],
-    [
-      jira && {
-        id: 'copy-key',
-        label: 'Copy ticket key',
-        icon: Copy,
-        onAction: () => void copyText(ticket.key),
-      },
-      jira && copyLinkItem(readLinks),
-      ...pulls.flatMap((pull, index): ContextMenuItem[] => [
-        {
-          id: `copy-pull-number-${index}`,
-          label: `Copy ${pullLabel(pull, pulls)} number`,
-          icon: Copy,
-          onAction: () => void copyText(`#${pull.number}`),
-        },
-        {
-          id: `copy-pull-link-${index}`,
-          label: `Copy ${pullLabel(pull, pulls)} link`,
-          icon: Link2,
-          onAction: () => void copyText(pull.url),
-        },
-      ]),
-    ],
+    ticketCopies(ticket).map((copy) => copyItem(copy, readLinks)),
     [
       onRemove && {
         id: 'remove',

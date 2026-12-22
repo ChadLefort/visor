@@ -2,6 +2,7 @@ import { useDebouncedValue } from '@tanstack/react-pacer/debouncer';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import type { Instance } from '@visor/shared/link/instances';
+import { issueEntry, pullEntry } from '@visor/shared/palette/palette-entries';
 import { SEARCH_MIN, SEARCH_WAIT } from '@visor/shared/search';
 import { GithubIcon, JiraIcon } from '@visor/ui/marks/BrandIcons';
 import type { IconComponent } from '@visor/ui/marks/BrandIcons';
@@ -78,9 +79,7 @@ export const useSearchSections = (
       title: 'Jira',
       category: 'jira',
       entries: (searched && services.jira ? issues : []).map((issue) => ({
-        id: `jira:${issue.key}`,
-        label: issue.summary,
-        detail: issue.key,
+        ...issueEntry(issue),
         icon: JiraIcon,
         found: true,
         run: () => void navigate({ to: '/jira/$key', params: { key: issue.key } }),
@@ -94,9 +93,7 @@ export const useSearchSections = (
         const params = pullRoute(pull.repository, pull.number);
 
         return {
-          id: `github:${pull.repository}#${pull.number}`,
-          label: pull.title,
-          detail: `${params.repo}#${pull.number}`,
+          ...pullEntry(pull),
           icon: GithubIcon,
           found: true,
           run: () =>

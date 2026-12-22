@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { useChatStore } from '../screen/store';
 import type { ChatPane, ChatState, ChatStore } from '../screen/store';
 import { keyName } from './key-name';
-import { hintsOf, leaderMove, pressMove, writeMove } from './moves';
+import { hintsOf, leaderMove, pressMove, startsPair, writeMove } from './moves';
 import type { PaneMove } from './moves';
 
 export type KeyHandler = (event: KeyEvent) => boolean;
@@ -19,6 +19,7 @@ type PaneKeys = { moves: MovesNow; handler?: KeyHandler };
 const createPaneKeys = (store: ChatStore) => {
   const panes = new Map<KeyOwner, PaneKeys>();
   const readers = new Set<() => void>();
+  let first: { owner: KeyOwner; key: string } | undefined;
 
   const changed = () => {
     for (const read of readers) read();
@@ -50,9 +51,21 @@ const createPaneKeys = (store: ChatStore) => {
 
       if (!pane) return false;
 
-      return (
-        pressMove(pane.moves(store.getState()), keyName(event)) || (pane.handler?.(event) ?? false)
-      );
+      const moves = pane.moves(store.getState());
+      const key = keyName(event);
+      const before = first?.owner === owner ? first.key : undefined;
+
+      if (before) first = undefined;
+
+      if (before === key) return pressMove(moves, `${key}${key}`);
+
+      if (startsPair(moves, key)) {
+        first = { owner, key };
+
+        return true;
+      }
+
+      return pressMove(moves, key) || (pane.handler?.(event) ?? false);
     },
   };
 };

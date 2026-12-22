@@ -2,6 +2,7 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 import { mentionInstances } from '@visor/shared/composer/mentions';
 import type { MentionInstance } from '@visor/shared/composer/mentions';
 import type { LinkView } from '@visor/shared/link/link';
+import { INSTANCE_ANSWERS } from '@visor/shared/workflow/held-start';
 import { UNASKED_INSTANCE } from '@visor/shared/workflow/orchestration';
 import type { InstanceVerdict } from '@visor/shared/workflow/orchestration';
 import { call } from '@visor/ui/api';
@@ -22,10 +23,9 @@ export const repositoryInstancesOptions = (project: string | undefined) =>
         ),
       ),
     enabled: Boolean(project),
-    staleTime: 30_000,
     // An instance that answers again, or gets the repository, frees a line it held up. The server
     // keeps each answer 10 seconds.
-    refetchInterval: 15_000,
+    ...INSTANCE_ANSWERS,
     retry: false,
   });
 

@@ -5,6 +5,11 @@ import type { Dashboard } from '@visor/shared/home/dashboard';
 import { chordLabel, instanceSwitchChord } from '@visor/shared/navigation/keybindings';
 import { paletteViews, viewById } from '@visor/shared/navigation/views';
 import type { View, ViewId } from '@visor/shared/navigation/views';
+import {
+  archivedGroups,
+  conversationDetail,
+  projectEntry,
+} from '@visor/shared/palette/palette-entries';
 import { runCommand, useRegisteredCommands } from '@visor/ui/commands/registry';
 import { isMac, keyLabel, useKeybindings } from '@visor/ui/keys/keymap';
 import { toast } from '@visor/ui/toasts/toast';
@@ -64,7 +69,7 @@ const itemSections = (
       entries: (recent ? chats.slice(0, 3) : chats).map((chat) => ({
         id: `chat:${chat.key}`,
         label: chat.summary,
-        detail: chat.repository?.split('/').at(-1) ?? 'Chat',
+        detail: conversationDetail(chat),
         icon: MessageSquare,
         run: () => select(chat.key),
       })),
@@ -76,7 +81,7 @@ const itemSections = (
       entries: (dashboard?.tickets ?? []).map((ticket) => ({
         id: `ticket:${ticket.key}`,
         label: ticket.summary,
-        detail: ticket.key,
+        detail: conversationDetail(ticket),
         icon: TicketIcon,
         run: () => select(ticket.key),
       })),
@@ -86,10 +91,7 @@ const itemSections = (
       title: 'Projects',
       category: 'projects',
       entries: (dashboard?.projects ?? []).map((project) => ({
-        id: `project:${project.path}`,
-        // Picking one starts a chat there, so it says so rather than reading like a page to open.
-        label: `New chat in ${project.name}`,
-        detail: 'Project',
+        ...projectEntry(project),
         icon: FolderGit2,
         run: () => startNew(project.path),
       })),
@@ -98,20 +100,16 @@ const itemSections = (
 };
 
 const archivedSections = (items: readonly Ticket[], select: (key: string) => void): Section[] =>
-  (['chats', 'tickets'] as const).map((category) => ({
+  archivedGroups(items).map(({ category, title, entries }) => ({
     id: `archived-${category}`,
-    title: category === 'chats' ? 'Archived chats' : 'Archived tickets',
+    title,
     category,
-    entries: items
-      .filter((item) => isChat(item) === (category === 'chats'))
-      .map((item) => ({
-        id: `archived:${item.key}`,
-        label: item.summary,
-        detail: isChat(item) ? (item.repository?.split('/').at(-1) ?? 'Chat') : item.key,
-        icon: isChat(item) ? MessageSquare : TicketIcon,
-        found: true,
-        run: () => select(item.key),
-      })),
+    entries: entries.map(({ item, ...entry }) => ({
+      ...entry,
+      icon: isChat(item) ? MessageSquare : TicketIcon,
+      found: true,
+      run: () => select(item.key),
+    })),
   }));
 
 const instanceShortcut = (index: number) => {

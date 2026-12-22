@@ -8,7 +8,7 @@ import { leaderItems } from '../keys/leader';
 import { useChatKeys } from '../keys/useChatKeys';
 import { ArchivedChats } from '../palette/ArchivedChats';
 import { LeaderMenu } from '../palette/LeaderMenu';
-import { Palette } from '../palette/Palette';
+import { NeedsYou, Palette } from '../palette/Palette';
 import { ThemeList } from '../palette/ThemeList';
 import { chatGroups, groupChats } from '../sidebar/chat-groups';
 import { ChatList } from '../sidebar/ChatList';
@@ -97,7 +97,7 @@ export const ChatScreen = ({ dashboard, connection, place, leave }: ChatScreenPr
       </box>
       {choosing && <LeaderMenu items={leader} />}
       {overlay === 'palette' && <Palette groups={groups} commands={leader} />}
-      {overlay === 'needs-you' && <Palette groups={waiting} />}
+      {overlay === 'needs-you' && <NeedsYou groups={waiting} />}
       {overlay === 'archived' && <ArchivedChats />}
       {overlay === 'theme' && <ThemeList />}
       <ChatActions />

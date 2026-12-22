@@ -16,6 +16,7 @@ import { currentStop } from './transcript-rows';
 import type { TranscriptRow } from './transcript-rows';
 import { useRowMoves } from './useRowMoves';
 import type { RowOpensOptions } from './useRowOpens';
+import { useTurns } from './useTurns';
 
 type TranscriptKeysOptions = RowOpensOptions & {
   speaker?: StageAgentProgress;
@@ -84,6 +85,16 @@ export const useTranscriptKeys = (options: TranscriptKeysOptions) => {
   const placeNow = () => placeIn(store.getState());
   const scrolls = useTranscriptSteps({ box, placeNow, earlier, below });
 
+  const {
+    turns,
+    toTurn,
+    moves: turnMoves,
+  } = useTurns({
+    box,
+    source,
+    currentRow: () => placeNow().current?.id,
+  });
+
   const rowMoves = (state: ChatState): PaneMove[] => {
     const { current } = placeIn(state);
 
@@ -109,6 +120,7 @@ export const useTranscriptKeys = (options: TranscriptKeysOptions) => {
       ...(speaker ? withoutHints(rowMoves(state)) : rowMoves(state)),
       leaderMove(state),
       write(state),
+      ...turnMoves(state),
     ],
     (event: KeyEvent) => {
       const key = keyName(event);
@@ -124,6 +136,8 @@ export const useTranscriptKeys = (options: TranscriptKeysOptions) => {
   return {
     activate,
     stopOf,
+    turns,
+    toTurn,
     toEnd: () => box.current?.scrollTo(Number.POSITIVE_INFINITY),
     current: currentStop(rows, source, chosen).current?.id,
   };

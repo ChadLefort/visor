@@ -29,5 +29,7 @@ export const vmsHolding = <T extends Pick<Vm, 'folder' | 'clone'>>(
   folder: string | undefined,
 ) => vms.filter((vm) => folder !== undefined && !vm.clone && vmHolds(vm.folder, folder));
 
+export const OWN_VM = { label: 'Its own VM', description: 'Made along with its worktree' };
+
 export const runsInLabel = (vm: string | null) =>
   vm ? `${repositoryName(vm)} VM` : 'This computer';

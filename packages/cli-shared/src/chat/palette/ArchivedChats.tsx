@@ -1,27 +1,19 @@
 import { useQuery } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
-import { API_PATHS } from '@visor/shared/api/api-paths';
-import { withQuery } from '@visor/shared/api/route-path';
 import { ARCHIVED_MAX } from '@visor/shared/chats/archive';
-import { TicketSchema } from '@visor/shared/chats/ticket';
-import * as z from 'zod/mini';
 
 import { answerQuery } from '../backend/useRead';
 import { useChat } from '../screen/store';
 import { ChatMark } from '../sidebar/ChatRow';
+import { archivedAnswer } from './archived';
 import { Picker } from './Picker';
-
-const ArchivedSchema = z.object({ items: z.array(TicketSchema) });
 
 export const ArchivedChats = () => {
   const { chats } = useApp();
   const openChat = useChat((state) => state.openChat);
 
   const { data, error, isPending } = useQuery({
-    ...answerQuery(chats, {
-      path: withQuery(API_PATHS.archived, { limit: String(ARCHIVED_MAX) }),
-      schema: ArchivedSchema,
-    }),
+    ...answerQuery(chats, archivedAnswer({ limit: String(ARCHIVED_MAX) })),
   });
 
   const empty = isPending ? 'Reading the archived chats...' : 'Nothing is archived.';

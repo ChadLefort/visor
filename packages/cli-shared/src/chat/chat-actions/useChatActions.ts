@@ -4,6 +4,7 @@ import { icons } from '@visor/cli-shared/theme/icons';
 import { removeLabel } from '@visor/shared/chats/removal';
 import { canMarkDone, canMoveToProject, hasStages, isChat } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
+import { ticketCopies } from '@visor/shared/chats/ticket-copies';
 import { isPinned } from '@visor/shared/home/pins';
 import { chatOffer, linkTitle } from '@visor/shared/link-picker/offer';
 import { isSnoozed } from '@visor/shared/notifications/notices';
@@ -134,6 +135,14 @@ const flowActions = (
     icon: icons.plug,
     color: 'purple',
     run: () => onPage('chat-links'),
+  },
+  ticketCopies(ticket).length > 0 && {
+    id: 'copy',
+    key: 'y',
+    label: 'Copy...',
+    icon: icons.copy,
+    color: 'secondary',
+    run: () => onPage('copy'),
   },
   {
     id: 'remove-chat',

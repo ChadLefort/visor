@@ -8,11 +8,13 @@ import type { PanelRow } from '../details/PanelList';
 import { useBrowse } from '../links/useBrowse';
 import { eventTime } from '../planning/event-time';
 import { usePlanning } from '../planning/usePlanning';
+import { useChat } from '../screen/store';
 import { Entry } from './fact-rows';
 
 export const usePlanningRows = (chat: string): PanelRow[] => {
   const hex = useHex();
   const browse = useBrowse();
+  const open = useChat((state) => state.open);
 
   const linked = usePlanning(chat);
 
@@ -32,7 +34,7 @@ export const usePlanningRows = (chat: string): PanelRow[] => {
           notes={[completed ? 'Done' : todoWhen(dueAt)]}
         />
       ),
-      run: () => browse(needHref({ kind: 'todo', id })),
+      run: () => open('work', id),
     })),
     ...(linked?.events ?? []).map((event) => ({
       id: `event-${event.id}`,

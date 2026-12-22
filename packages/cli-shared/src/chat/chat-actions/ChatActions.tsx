@@ -7,6 +7,7 @@ import { Picker } from '../palette/Picker';
 import { useChat } from '../screen/store';
 import type { ChatPage, Overlay } from '../screen/store';
 import { ChatLinks } from './ChatLinks';
+import { CopyTicket } from './CopyTicket';
 import { MoveChat } from './MoveChat';
 import { RemoveChat } from './RemoveChat';
 import { SnoozeChat } from './SnoozeChat';
@@ -20,6 +21,7 @@ const PAGES: Record<ChatPage, (props: PageProps) => ReactNode> = {
   'move-chat': MoveChat,
   'remove-chat': RemoveChat,
   'chat-links': ChatLinks,
+  copy: CopyTicket,
 };
 
 const isPage = (overlay: Overlay): overlay is ChatPage => Object.hasOwn(PAGES, overlay);

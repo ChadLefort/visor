@@ -54,6 +54,7 @@ export const icons = {
   refresh: '\u{F021}',
   stop: '\u{F04D}',
   pencil: '\u{F040}',
+  copy: '\u{F0C5}',
   flag: '\u{F024}',
   folder: '\u{F07B}',
   checklist: '\u{F0AE}',

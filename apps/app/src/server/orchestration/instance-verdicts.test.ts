@@ -37,3 +37,19 @@ test("one that turns the question away may still take the work, so it can't tell
 
   expect(verdicts({ repository: 'unknown' })).toEqual({ run: unsure, todo: unsure });
 });
+
+test('a run waiting to start says why the instance refuses it, or that it clones first', () => {
+  const start = (given: Partial<Parameters<typeof withVerdicts>[0]>) =>
+    withVerdicts({ ...answer, repository: 'missing', ...given }, 'github.com/acme/chambers').start;
+
+  expect(start({ repository: 'has' })).toBeUndefined();
+  expect(start({ repository: 'unknown' })).toBeUndefined();
+  expect(start({ online: false })?.state).toBe('blocked');
+  expect(start({})?.text).toStartWith(
+    "Studio hasn't got github.com/acme/chambers and can't clone it.",
+  );
+  expect(start({ canClone: true })).toEqual({
+    state: 'clones',
+    text: 'Studio clones github.com/acme/chambers first, then starts the run.',
+  });
+});

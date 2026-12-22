@@ -1,5 +1,6 @@
 import type { AgentChoice, ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { modelReference } from '@visor/shared/models/model-options';
+import { heldStart } from '@visor/shared/workflow/held-start';
 import { onInstance, SplitLinesSchema } from '@visor/shared/workflow/orchestration';
 import type { SplitLine } from '@visor/shared/workflow/orchestration';
 import { addLine, changeLine, linesProblem } from '@visor/shared/workflow/split-lines';
@@ -13,6 +14,7 @@ import { useProposalDraft } from '../dock/useProposalDraft';
 import { useChat } from '../screen/store';
 import { partFrom, partPlan } from './part-plan';
 import { useLinked } from './useInstances';
+import { useLineReadiness } from './useLineReadiness';
 import { useRunWorkflows } from './useRunWorkflows';
 
 const signature = (lines: readonly SplitLine[]) =>
@@ -48,7 +50,8 @@ const useLineWords = (lines: readonly SplitLine[], home: string | undefined, cha
   const wanted = lines.length > 0;
   const workflows = useRunWorkflows(wanted);
   const projects = useProjects();
-  const { self, others } = useLinked(wanted);
+  const { self, others, nameOf } = useLinked(wanted);
+  const readiness = useLineReadiness({ lines, home, nameOf });
   const modelName = useModelNames(lines.some(({ model }) => model));
 
   const place = (line: SplitLine) => others.find(({ url }) => url === line.instance);
@@ -57,6 +60,8 @@ const useLineWords = (lines: readonly SplitLine[], home: string | undefined, cha
     workflows,
     projects,
     linked: others.length > 0,
+    readiness,
+    held: heldStart(lines, readiness),
     plan: (line: SplitLine) => partPlan(line, { workflows, home, chat }),
     place: (line: SplitLine) => place(line)?.name ?? self?.name ?? 'This computer',
     onPlace: (line: SplitLine) => onInstance(place(line)),

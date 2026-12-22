@@ -28,7 +28,7 @@ export const codeColorsKey = (theme: string, language: string, code: string) =>
 
 // oxlint-disable-next-line visor/comments -- how a key covers the paths under it
 // One part per path segment, so the key of a path also covers every path below it.
-export const answerKey = (path: string) => [CHAT, 'answer', ...path.split('/')] as const;
+export const answerKey = (path: string) => [CHAT, 'answer', ...path.split(/[/?]/)] as const;
 
 export const answersOf = (route: string) => answerKey(route.split('/:', 1)[0] ?? route);
 

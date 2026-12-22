@@ -1,4 +1,5 @@
 import type { Ticket } from '@visor/shared/chats/ticket';
+import { heldStart } from '@visor/shared/workflow/held-start';
 import type { Split, SplitLine } from '@visor/shared/workflow/orchestration';
 import { CHAT_SPLIT_NOTE, splitTitle, startLabel } from '@visor/shared/workflow/runs';
 import {
@@ -171,34 +172,15 @@ const AddLine: FC<AddLineProps> = ({ onAdd }) => {
 
 type SplitCardProps = { orchestrator: Ticket; split: Split };
 
-type HeldStartProps = {
-  lines: readonly SplitLine[];
-  readiness: Map<string, LineReadiness | undefined>;
-};
-
-const HeldStart: FC<HeldStartProps> = ({ lines, readiness }) => {
-  const blocked = lines.find((line) => readiness.get(line.id)?.state === 'blocked');
-  const checking = lines.find((line) => readiness.get(line.id)?.state === 'checking');
-
-  if (blocked) {
-    return (
-      <p className="split-card-held" role="status" data-state="blocked">
-        "{blocked.title}" can't start yet. {readiness.get(blocked.id)?.text}
-      </p>
-    );
-  }
-
-  if (!checking) return null;
-
-  return (
-    <p className="split-card-held" role="status">
-      {readiness.get(checking.id)?.text}
-    </p>
-  );
-};
-
-const holdsStart = (readiness: Map<string, LineReadiness | undefined>) =>
-  [...readiness.values()].some((item) => item?.state === 'blocked' || item?.state === 'checking');
+const HeldStart: FC<{ held: NonNullable<ReturnType<typeof heldStart>> }> = ({ held }) => (
+  <p
+    className="split-card-held"
+    role="status"
+    data-state={held.state === 'blocked' ? held.state : undefined}
+  >
+    {held.text}
+  </p>
+);
 
 export const SplitCard: FC<SplitCardProps> = ({ orchestrator, split }) => {
   const heading = useId();
@@ -208,6 +190,7 @@ export const SplitCard: FC<SplitCardProps> = ({ orchestrator, split }) => {
   const more = split.runs.length > 0;
   const used = split.runs.map((run) => run.line);
   const readiness = useLineReadiness(lines, orchestrator.repository);
+  const held = heldStart(lines, readiness);
   const chat = split.mode === 'chat';
 
   if (!proposed.length) return null;
@@ -239,12 +222,12 @@ export const SplitCard: FC<SplitCardProps> = ({ orchestrator, split }) => {
       <div className="split-card-foot">
         <Button
           className="button button-primary"
-          isDisabled={draft.starting || draft.invalid || holdsStart(readiness)}
+          isDisabled={draft.starting || draft.invalid || Boolean(held)}
           onPress={() => void draft.begin()}
         >
           {startLabel(lines.length, more, chat)}
         </Button>
-        <HeldStart lines={lines} readiness={readiness} />
+        {held && <HeldStart held={held} />}
         <p className="split-card-hint">Or reply to change the split</p>
       </div>
     </section>

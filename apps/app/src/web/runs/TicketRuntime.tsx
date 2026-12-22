@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { isChat, runtimeLabel } from '@visor/shared/chats/ticket';
+import { canChangeRuntime } from '@visor/shared/chats/before-worktree';
+import { runtimeLabel } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { IMAGE_REFS_HEADERS } from '@visor/shared/images/attachments';
 import { call } from '@visor/ui/api';
@@ -38,7 +39,7 @@ export const TicketRuntime: React.FC<{ ticket: Ticket }> = ({ ticket }) => {
   return (
     <div className="context-property">
       <span>Runtime</span>
-      {isChat(ticket) && !ticket.workspace ? (
+      {canChangeRuntime(ticket) ? (
         <>
           <WorkspaceRuntimeChoice
             options={RUNTIMES}

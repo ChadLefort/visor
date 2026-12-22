@@ -5,7 +5,7 @@ import { hideCommentIds } from '@visor/shared/code/comment-ids';
 import { messageFiles } from '@visor/shared/composer/uploads';
 import { parseSkillBlock, skillCommand } from '@visor/shared/skills/skill-block';
 import { parseVoiceMessage } from '@visor/shared/speech/speech';
-import { stageContext } from '@visor/shared/transcript/conversation-messages';
+import { conversationTurns, turnPreview } from '@visor/shared/transcript/conversation-turns';
 
 export const OUTLINE_ANCHOR = 'data-outline-anchor';
 
@@ -13,12 +13,6 @@ export type OutlineItem = {
   index: number;
   kind: 'user' | 'stage';
   label: string;
-};
-
-const preview = (text: string) => {
-  const line = text.replaceAll(/\s+/g, ' ').trim();
-
-  return line.length > 100 ? `${line.slice(0, 100)}…` : line || 'Empty message';
 };
 
 const userText = (message: string): string => {
@@ -49,27 +43,14 @@ const userText = (message: string): string => {
 };
 
 export const conversationOutline = (
-  messages: Message[],
-  stages: readonly TicketStage[] = [],
+  messages: readonly Message[],
+  stages?: readonly TicketStage[],
 ): OutlineItem[] =>
-  messages.flatMap<OutlineItem>((message, index) => {
-    const context = stageContext(message, stages);
-
-    if (context) {
-      return [
-        {
-          index,
-          kind: 'stage' as const,
-          label: `Workflow · ${context.stage}: ${preview(context.ticket)}`,
-        },
-      ];
-    }
-
-    // Stage instructions show above; reports from background subagents aren't the owner's.
-    if (message.role !== 'user' || message.source) return [];
-
-    return [{ index, kind: 'user' as const, label: `User: ${preview(userText(message.text))}` }];
-  });
+  conversationTurns(messages, stages).map(({ index, kind, lead, text }) => ({
+    index,
+    kind,
+    label: `${lead}${turnPreview(kind === 'user' ? userText(text) : text)}`,
+  }));
 
 /**
  * The last anchor at or above `threshold`, or the first; at the latest output, the last anchor,

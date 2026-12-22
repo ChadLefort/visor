@@ -3,9 +3,10 @@ import { afterEach, expect, test } from 'bun:test';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import type { GithubPullDetail } from '@visor/shared/github/github';
 import type { JiraIssueDetail } from '@visor/shared/jira/jira-panel';
+import { todo } from '@visor/shared/todos/todo.fixture';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 
-import { chatTicket, conversationFixture } from '../backend/conversation.fixture';
+import { chatTicket, conversationFixture, dashboardFixture } from '../backend/conversation.fixture';
 import { openChat } from '../screen/chat-driver.fixture';
 
 const AT = '2026-12-01T10:00:00.000Z';
@@ -259,4 +260,101 @@ test('a client opens on the phone', async () => {
 
   await details.click('Open on phone');
   expect(await details.sent('phone')).toEqual({ service: 'web' });
+});
+
+test("copies a linked ticket's key and link, and a pull request's", async () => {
+  const { press, sees, rightClick, click } = await openDetails(linked, {
+    ...linkedAnswers,
+    '/api/jira/issues/PROJ-1': { ...issue, url: 'https://aperture.atlassian.net/browse/PROJ-1' },
+  });
+
+  await sees('In Review');
+  await sees('Y Copy link');
+  await press('y');
+  await sees('Copied PROJ-1');
+  await press('Y', { shift: true });
+  await sees('Copied https://aperture.atlassian.net/browse/PROJ-1');
+  await rightClick('portals#12');
+  await click('Copy #12');
+  await sees('Copied #12');
+  await press('Y', { shift: true });
+  await sees(`Copied ${PULL}`);
+});
+
+test('a linked todo opens in the terminal, even one the lists no longer carry', async () => {
+  const { click, sees } = await openDetails(
+    {},
+    {
+      '/api/planning/chat-1': {
+        todos: [{ id: todo.id, title: todo.title, completed: true }],
+        events: [],
+      },
+      [`/api/todos/lookup?ids=${todo.id}`]: { items: [{ ...todo, completedAt: AT }] },
+      '/api/todos/progress': { items: { [todo.id]: { state: 'not-started' } } },
+    },
+  );
+
+  await click(todo.title);
+  await sees('Reopen');
+});
+
+test('a ticket moves to another project until it has a worktree', async () => {
+  const ticket = { ...work, workspace: undefined };
+
+  const projects = [
+    { path: '/work/portals', name: 'portals' },
+    { path: '/work/turrets', name: 'turrets' },
+  ];
+
+  const { showDashboard, click, sees, sent, refuse, show, gone } = await openDetails({ ticket });
+
+  showDashboard(dashboardFixture({ chats: [], tickets: [ticket], projects }));
+  refuse('repository', 'It started already.');
+  await click('Project ');
+  await click('/work/turrets');
+  expect(await sent('repository')).toEqual({ path: '/work/turrets' });
+  await sees("Couldn't change the project. It started already.");
+  show(conversationFixture({ ticket: { ...ticket, workspace: '/work/portals.worktrees/color' } }));
+  await sees('Workspace');
+  await gone('Change ');
+});
+
+test('a chat picks where it runs, and which VM, until it has a worktree', async () => {
+  const ticket = { ...chatTicket, repository: '/work/portals' };
+
+  const { click, sees, sent, sentAll, show, gone } = await openDetails(
+    { ticket },
+    {
+      '/api/tools': { vm: true },
+      '/api/vms': [
+        {
+          folder: '/work',
+          name: 'work',
+          clone: false,
+          running: true,
+          network: 'open',
+          image: 'linux',
+          desktop: false,
+        },
+      ],
+    },
+  );
+
+  await click('Runtime ');
+  await click('A Linux VM with its own packages');
+  expect(await sent('workspace-runtime')).toEqual({ workspaceRuntime: 'vm' });
+  show(conversationFixture({ ticket: { ...ticket, workspaceRuntime: 'vm' } }));
+  await click('Its own VM');
+  await sees('Made along with its worktree');
+  await click('/work');
+  expect((await sentAll('workspace-runtime', 2))[1]).toEqual({
+    workspaceRuntime: 'vm',
+    vm: '/work',
+  });
+  show(
+    conversationFixture({
+      ticket: { ...ticket, workspaceRuntime: 'vm', workspace: '/work/portals.worktrees/color' },
+    }),
+  );
+  await gone('Its own VM');
 });

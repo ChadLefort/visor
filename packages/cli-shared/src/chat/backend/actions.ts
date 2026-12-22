@@ -9,6 +9,7 @@ import type { NewChatSchema } from '@visor/shared/chats/chats';
 import { RestoredMessageSchema } from '@visor/shared/chats/conversation';
 import type { CommentChange } from '@visor/shared/chats/conversation';
 import { TicketSchema } from '@visor/shared/chats/ticket';
+import type { ChatRuntimeInput } from '@visor/shared/chats/ticket';
 import { ticketPath } from '@visor/shared/chats/ticket-path';
 import type { StartRuntime } from '@visor/shared/chats/workspace-runtimes';
 import type { FileMention } from '@visor/shared/code/file-mentions';
@@ -170,6 +171,8 @@ export const conversationActions = (backend: ChatBackend, key: string) => {
       post(`council/runs/${encodeURIComponent(run)}/apply`, pick),
     rename: (title: string) => post('title', { title }),
     moveToProject: (folder: string) => post('move-to-project', { folder }),
+    setProject: (path: string) => post('repository', { path }),
+    setRuntime: (runtime: ChatRuntimeInput) => post('workspace-runtime', runtime),
     continueAsChat: () => post('continue-as-chat'),
     finish: () => post('finish'),
     link: (change: ChatLinkChange) => post('links', chatLinkBody(change)),

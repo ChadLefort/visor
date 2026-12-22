@@ -134,6 +134,8 @@ export const ChatRuntimeInputSchema = z.extend(WorkspaceRuntimeInputSchema, {
   vm: z.optional(z.string().check(z.startsWith('/'))),
 });
 
+export type ChatRuntimeInput = z.infer<typeof ChatRuntimeInputSchema>;
+
 const ItemLinkSchema = z.object({
   kind: z.enum(['url', 'container']),
   target: z.string(),
