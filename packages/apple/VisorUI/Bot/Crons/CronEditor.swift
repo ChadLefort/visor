@@ -48,7 +48,7 @@ struct CronEditor: View {
       .navigationTitle(cron == nil ? "New cron" : "Edit cron")
       .task { await discord.load(app.client) { try await $0.discord() } }
       .inlineBarTitle()
-      .barItems {
+      .toolbar {
         ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } }
         ToolbarItem(placement: .barConfirm) {
           Button("Save", systemImage: "checkmark", action: save)

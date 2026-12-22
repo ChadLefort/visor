@@ -47,7 +47,7 @@ struct MemoryReviewSheet: View {
       .navigationTitle("Memory review")
       .toggleStyle(.switch)
       .inlineBarTitle()
-      .barItems {
+      .toolbar {
         ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } }
         ToolbarItem(placement: .barConfirm) {
           Button("Save", systemImage: "checkmark") { Task { await save() } }

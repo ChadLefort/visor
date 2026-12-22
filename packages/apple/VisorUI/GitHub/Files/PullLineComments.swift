@@ -33,7 +33,7 @@ struct PullLineCommentSheet: View {
       .navigationTitle(comment.side == .old ? "Old line \(comment.line)" : "Line \(comment.line)")
       .navigationSubtitle(comment.path)
       .inlineBarTitle()
-      .barItems {
+      .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
         ToolbarItem(placement: .confirmationAction) {
           Button("Save") {

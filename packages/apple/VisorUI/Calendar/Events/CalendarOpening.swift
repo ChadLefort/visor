@@ -57,7 +57,7 @@ private struct CalendarOpening: ViewModifier {
         .entryDetails(item: entry(todo: true), detents: \.detents) { details($0).failureAlert() }
         .eventPanel(item: entry(todo: false)) { details($0).failureAlert() }
       #endif
-      .navigationDestination(item: $opened.cron) { CronDetail(id: $0, switches: cronSwitches).pushedPage() }
+      .navigationDestination(item: $opened.cron) { CronDetail(id: $0, switches: cronSwitches) }
   }
 
   #if !canImport(UIKit)

@@ -33,11 +33,11 @@ struct NeedsYouView: View {
       }
     }
     .pageTitle("Needs you")
-    .barItems {
+    .toolbar {
       if !(app.live.needs.dismissed ?? []).isEmpty {
         ToolbarItem(placement: .barTrailing) {
           NavigationLink {
-            DismissedNeedsView().pushedPage()
+            DismissedNeedsView()
           } label: {
             Label("Dismissed", systemImage: "eye.slash")
           }

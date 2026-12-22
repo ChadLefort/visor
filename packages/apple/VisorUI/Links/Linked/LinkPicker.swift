@@ -63,7 +63,7 @@ struct LinkPicker: View {
         .searchBar { SearchField(offer.prompt, text: $query) }
         .navigationTitle("Link")
         .navigationBarTitleDisplayMode(.inline)
-        .barItems {
+        .toolbar {
           ToolbarItem(placement: .topBarTrailing) {
             Button("Done", systemImage: "checkmark") { dismiss() }.glassButton(prominent: true)
           }

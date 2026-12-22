@@ -26,11 +26,9 @@ enum GlassLevel: String, CaseIterable, Identifiable {
 
   func control(tint: Color?, interactive: Bool = true) -> Glass {
     switch self {
-    #if os(macOS)
-      case .clear where interactive: Glass.clear.tint(tint ?? Palette.panel.opacity(0.2)).interactive()
-    #endif
-    // oxlint-disable-next-line visor/comments -- .clear barely blurs the text under it, and iOS whitens it in light themes
-    case .clear: Glass.regular.tint(tint).interactive(interactive)
+    case .clear where interactive: Glass.clear.tint(tint ?? Palette.panel.opacity(0.2)).interactive()
+    // oxlint-disable-next-line visor/comments -- .clear barely blurs the text under it
+    case .clear: Glass.regular.tint(tint).interactive(false)
     case .regular: (tint.map { Glass.regular.tint($0) } ?? Palette.glass).interactive(interactive)
     case .solid: .identity
     }
@@ -53,14 +51,9 @@ final class GlassLook {
 
   private static let key = "windowGlass"
 
-  private let defaults: UserDefaults
+  var level: GlassLevel { didSet { UserDefaults.standard.set(level.rawValue, forKey: Self.key) } }
 
-  var level: GlassLevel { didSet { defaults.set(level.rawValue, forKey: Self.key) } }
-
-  init(defaults: UserDefaults = .standard) {
-    self.defaults = defaults
-    level = defaults.string(forKey: Self.key).flatMap(GlassLevel.init) ?? .regular
-  }
+  private init() { level = UserDefaults.standard.string(forKey: Self.key).flatMap(GlassLevel.init) ?? .regular }
 }
 
 extension EnvironmentValues {

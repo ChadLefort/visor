@@ -162,7 +162,7 @@ struct ReviewerPickerSheet: View {
       .navigationTitle("Request a reviewer")
       .inlineBarTitle()
       .searchBar { SearchField("Search people", text: $query) }
-      .barItems { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+      .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
       .overlay {
         if people.value != nil, found.isEmpty {
           ContentUnavailableView("Nobody matches", systemImage: "person.crop.circle.badge.questionmark")

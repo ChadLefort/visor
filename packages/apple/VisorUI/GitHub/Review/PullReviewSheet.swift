@@ -59,7 +59,7 @@ struct PullReviewSheet: View {
       .listScreen()
       .navigationTitle("Review \(number.issueReference)")
       .inlineBarTitle()
-      .barItems {
+      .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
         ToolbarItem(placement: .confirmationAction) {
           Button(event.label) { Task { await submit() } }

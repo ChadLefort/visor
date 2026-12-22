@@ -28,7 +28,7 @@ struct ServerDetailView: View {
     }
     .listScreen()
     .pageTitle(detail?.system.name ?? name)
-    .barItems {
+    .toolbar {
       if let raw = detail?.url, let url = URL(string: raw) {
         ToolbarItem(placement: .topBarTrailing) {
           Button("Open Beszel", systemImage: "safari") { openURL(url) }

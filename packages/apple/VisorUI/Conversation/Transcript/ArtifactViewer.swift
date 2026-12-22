@@ -166,7 +166,7 @@ struct ArtifactViewer: View {
           .navigationSubtitle(artifact.map(subtitle) ?? "")
           .inlineBarTitle()
           .barBackground(Palette.bg)
-          .barItems {
+          .toolbar {
             ToolbarItem(placement: .barClose) {
               Button("Close", systemImage: "xmark") { dismiss() }
             }

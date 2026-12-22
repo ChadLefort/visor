@@ -43,7 +43,7 @@ struct PullFilesView: View {
       files.map { viewed.isEmpty ? "\($0.count) changed" : "\(viewed.count) of \($0.count) viewed" } ?? ""
     )
     .navigationBarTitleDisplayMode(.inline)
-    .barItems {
+    .toolbar {
       if files?.isEmpty == false {
         ToolbarItem(placement: .topBarTrailing) {
           Button("Files", systemImage: "list.bullet.indent") { picking = true }

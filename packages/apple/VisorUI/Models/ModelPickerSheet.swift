@@ -172,7 +172,7 @@ struct ModelPickerSheet: View {
         )
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
-        .barItems {
+        .toolbar {
           ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } }
           if !list.models.isEmpty {
             ToolbarItem(placement: .topBarTrailing) { filterMenu(providers: list.providers) }
@@ -334,7 +334,7 @@ struct ModelSheet<Content: View>: View {
         .navigationTitle(title)
         .toggleStyle(.switch)
         .inlineBarTitle()
-        .barItems { ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } } }
+        .toolbar { ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } } }
     }
     .drawer()
   }

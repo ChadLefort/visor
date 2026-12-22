@@ -25,8 +25,8 @@ struct FileView: View {
     .screenBackground()
     .navigationTitle(path.split(separator: "/").last.map(String.init) ?? path)
     .inlineBarTitle()
-    .hidesBack(editing)
-    .barItems { toolbar }
+    .navigationBarBackButtonHidden(editing)
+    .toolbar { toolbar }
     .sensoryFeedback(.success, trigger: saved)
     .overlay {
       if file.value != nil, text == nil {
@@ -86,7 +86,7 @@ struct FileView: View {
       .keyboardKeys(.asciiCapable)
       .focused($typing)
       .padding(.horizontal, 8)
-      .barItems {
+      .toolbar {
         ToolbarItemGroup(placement: .keyboard) {
           Button("Tab") { draft += "  " }
           Spacer()

@@ -155,7 +155,7 @@ struct ContextUsageSheet<Burden: View>: View {
       .scrollEdgeFades()
       .navigationTitle("Context")
       .inlineBarTitle()
-      .barItems { ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } } }
+      .toolbar { ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } } }
     }
     .drawer()
   }

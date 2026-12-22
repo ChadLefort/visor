@@ -56,7 +56,7 @@ struct PhoneFramePairSheet: View {
       .scrollContentBackground(.hidden)
       .navigationTitle("Pair a frame")
       .inlineBarTitle()
-      .barItems {
+      .toolbar {
         ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } }
       }
       .task { await model.createSetup(app) }

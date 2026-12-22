@@ -115,7 +115,7 @@ struct SnippetsSheet: View {
       .scrollContentBackground(.hidden)
       .navigationTitle("Snippets")
       .navigationBarTitleDisplayMode(.inline)
-      .barItems {
+      .toolbar {
         ToolbarItem(placement: .topBarLeading) { EditButton() }
         ToolbarItem(placement: .topBarTrailing) { Button("Add", systemImage: "plus") { add() } }
         ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }

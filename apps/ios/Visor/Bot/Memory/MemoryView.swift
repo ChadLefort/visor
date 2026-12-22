@@ -47,7 +47,7 @@ struct MemoryView: View {
     .paneTitle("Memory")
     .toggleStyle(.switch)
     .overlay { ResourceStatus(resource: overview, failure: "Couldn't load", ghosted: true) }
-    .navigationDestination(item: $opened) { MemoryEntriesView(id: $0, overview: overview).pushedPage() }
+    .navigationDestination(item: $opened) { MemoryEntriesView(id: $0, overview: overview) }
     .task {
       async let readOverview: Void = overview.read(app.client)
       async let readSettings: Void = settings.load()

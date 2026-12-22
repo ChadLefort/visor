@@ -36,8 +36,8 @@ private struct ConversationSelection: ViewModifier {
 
     content
       .environment(\.editMode, editMode)
-      .hidesBack(selecting)
-      .barItems {
+      .navigationBarBackButtonHidden(selecting)
+      .toolbar {
         if selecting {
           ToolbarItem(placement: .topBarLeading) {
             Button(allPicked ? "Deselect All" : "Select All") { picked = allPicked ? [] : Set(shown.map(\.key)) }

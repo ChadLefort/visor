@@ -34,7 +34,7 @@ struct SitesView: View {
     }
     .task { await app.sites.load(app.queries) }
     .ringRefreshable { await app.sites.refresh(app.queries) }
-    .barItems {
+    .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
         Button("New page", systemImage: "plus") { app.openNewPage() }.tint(Palette.text)
       }

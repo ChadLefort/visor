@@ -3,30 +3,7 @@ import UIKit
 
 extension View {
   func controlGlass(in shape: some Shape, tint: Color? = nil, interactive: Bool = true) -> some View {
-    modifier(ControlGlass(shape: shape, tint: tint, interactive: interactive))
-  }
-}
-
-private struct ControlGlass<S: Shape>: ViewModifier {
-  let shape: S
-  let tint: Color?
-  let interactive: Bool
-  @Environment(\.accessibilityReduceTransparency) private var plain
-  @Environment(\.glassDepth) private var depth
-  @Environment(\.colorScheme) private var scheme
-
-  func body(content: Content) -> some View {
-    let level = GlassLook.shared.level.drawn(plain: plain)
-
-    content
-      .environment(\.glassDepth, depth + 1)
-      .background {
-        if level == .solid {
-          shape.fill(GlassLevel.solid(depth: depth)).overlay { shape.fill(tint ?? .clear) }
-        }
-      }
-      .glassEffect(level.control(tint: tint, interactive: interactive), in: shape)
-      .overlay { if level == .solid { shape.stroke(GlassLevel.edge(scheme)).allowsHitTesting(false) } }
+    glassEffect((tint.map { .regular.tint($0) } ?? Palette.glass).interactive(interactive), in: shape)
   }
 }
 
@@ -67,7 +44,7 @@ struct PageTitleBar<TitleMenu: View>: ViewModifier {
     content
       .navigationTitle(title)
       .toolbar(removing: .title)
-      .barItems {
+      .toolbar {
         ToolbarItem(placement: .topBarLeading) {
           if let menu {
             Menu {

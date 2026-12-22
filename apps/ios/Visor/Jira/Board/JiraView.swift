@@ -20,7 +20,7 @@ struct JiraView: View {
       .searchInBar("Filter, or search Jira", text: $page.narrowing.text)
       .onSubmit { Task { await page.search(app) } }
       .onChange(of: page.narrowing.text) { if page.narrowing.text.isEmpty { page.results = nil } }
-      .barItems { ToolbarItem(placement: .topBarTrailing) { filters } }
+      .toolbar { ToolbarItem(placement: .topBarTrailing) { filters } }
       .overlay { overlay }
       .task(id: "\(page.model.choice) \(page.boards(app) != nil)") { await page.watch(app) }
       .sheet(item: $moving) { issue in

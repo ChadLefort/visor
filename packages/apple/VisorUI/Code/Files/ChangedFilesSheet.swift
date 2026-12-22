@@ -80,7 +80,7 @@ struct ChangedFilesSheet<File: ChangedFile>: View {
         .navigationSubtitle("\(files.count) changed")
         .inlineBarTitle()
         .searchBar { SearchField("Files", text: $browsing.query) }
-        .barItems { ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } } }
+        .toolbar { ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } } }
         .overlay {
           if rows.isEmpty, browsing.searching { ContentUnavailableView.search(text: browsing.query) }
         }

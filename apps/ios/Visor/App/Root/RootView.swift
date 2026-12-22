@@ -194,7 +194,6 @@ private struct AppTabs: View {
             }
             .routes()
             .toolbarTitleDisplayMode(.inline)
-            .tabPage()
             // oxlint-disable-next-line visor/comments -- SwiftUI's toolbarVisibility on a stack overrides a pushed screen's
             // On the root, since on the stack it overrides a directory's diff hiding the bar.
             .toolbarVisibility(barHidden(place) ? .hidden : .automatic, for: .tabBar)
