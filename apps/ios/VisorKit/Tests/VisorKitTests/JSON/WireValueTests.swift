@@ -18,6 +18,7 @@ import Testing
   #expect(try read(PullReview.self, #""commented""#) == .none)
   #expect(try read([ErrorReportsStatus.State].self, #"["paused"]"#) == [.unknown("paused")])
   #expect(try read([McpServer.Status].self, #"["restarting"]"#) == [.unknown])
+  #expect(try read([SkillCheck.Status].self, #"["shared"]"#) == [.unknown])
   #expect(try read([ServerStatus].self, #"["rebooting"]"#) == [.pending])
   #expect(try read([ContainerHealth].self, #"["degraded"]"#) == [.none])
   #expect(try read([TerminalChatInterrupt].self, #"["ctrl-d"]"#) == [.escape])

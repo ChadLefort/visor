@@ -479,6 +479,7 @@ import { SETUP_TOOL_COPY } from '@visor/shared/setup/tool-copy';
 import { VISOR_SERVICE } from '@visor/shared/sharing/network-names';
 import { SITE_ORIGIN } from '@visor/shared/site';
 import { SITE_TICKET_PARAM, VISOR_TITLE } from '@visor/shared/sites/sites';
+import { MANAGED_SKILL_STATUSES } from '@visor/shared/skills/managed-skills';
 import { SKILL_BLOCK, SKILL_COMMAND } from '@visor/shared/skills/skill-block';
 import { DICTATION } from '@visor/shared/speech/dictation';
 import { VOICE_MARKER } from '@visor/shared/speech/speech';
@@ -613,6 +614,7 @@ const wireValues = () => ({
   usageErrorReasons: PROVIDER_USAGE_ERROR_REASONS,
   mcpServerStatuses: McpServerInfoSchema.shape.status.options,
   activityStatuses: LIVE_ACTIVITY_STATUSES,
+  skillStatuses: MANAGED_SKILL_STATUSES,
   instructionsFileStates: INSTRUCTIONS_FILE_STATES,
 });
 

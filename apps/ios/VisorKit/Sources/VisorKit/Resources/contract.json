@@ -11394,6 +11394,15 @@
       "completed",
       "done"
     ],
+    "skillStatuses": [
+      "current",
+      "outdated",
+      "modified",
+      "missing",
+      "linked",
+      "foreign",
+      "unreadable"
+    ],
     "instructionsFileStates": [
       "ready",
       "missing",

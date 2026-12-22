@@ -94,6 +94,7 @@ where Value: CaseIterable & RawRepresentable & Equatable, Value.RawValue == Stri
     "usageErrorCodes": rawValues(of: ProviderUsage.ErrorCode.self),
     "usageErrorReasons": rawValues(of: ProviderUsage.ErrorReason.self),
     "mcpServerStatuses": rawValues(of: McpServer.Status.self, but: .unknown),
+    "skillStatuses": rawValues(of: SkillCheck.Status.self, but: .unknown),
     "workspaceModes": rawValues(of: WorkspaceMode.self),
     "instructionsFileStates": rawValues(of: InstructionsFile.State.self, but: .unknown),
   ]

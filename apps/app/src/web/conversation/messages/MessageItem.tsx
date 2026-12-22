@@ -316,8 +316,9 @@ export const MessageItem = ({
 
   if (context) return <StageContext context={context} />;
 
-  if (message.source === 'workflow')
+  if (message.source === 'workflow') {
     return <Instructions title="Instructions" text={message.text} />;
+  }
 
   if (message.role === 'tool') {
     return <ToolMessage message={message} liveTool={liveTool} stages={stages} />;
