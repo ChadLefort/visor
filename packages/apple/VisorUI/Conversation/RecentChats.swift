@@ -7,6 +7,7 @@ final class OpenChat {
   let voice: ReplyVoice
   let rows = TranscriptRowState()
   fileprivate weak var session: QueryStore?
+  fileprivate var signIn = 0
 
   init(key: String, instance: LinkMember?, session: QueryStore) {
     self.key = DraftStore.chatKey(key, instance: instance?.id)
@@ -29,19 +30,33 @@ final class RecentChats {
   private static let limit = 6
 
   private var chats: [OpenChat] = []
+  private var signIn = 0
 
   init() { LowMemory.clears { [weak self] in self?.chats = [] } }
 
   func chat(_ key: String, on instance: LinkMember?, in session: QueryStore) -> OpenChat {
     let draftKey = DraftStore.chatKey(key, instance: instance?.id)
 
-    return chats.first { $0.key == draftKey && $0.session === session && !$0.model.isShown }
-      ?? OpenChat(key: key, instance: instance, session: session)
+    if let kept = chats.first(where: { $0.key == draftKey && $0.session === session && !$0.model.isShown }) {
+      return kept
+    }
+
+    let chat = OpenChat(key: key, instance: instance, session: session)
+
+    chat.signIn = signIn
+
+    return chat
   }
 
-  func forget() { chats = [] }
+  /// Signing out calls this while a chat can still be on screen, which then goes away without being kept.
+  func forget() {
+    signIn += 1
+    chats = []
+  }
 
   func keep(_ chat: OpenChat) {
+    guard chat.signIn == signIn else { return }
+
     chats.removeAll { $0.key == chat.key || $0.session !== chat.session }
     chats.append(chat)
 
