@@ -69,9 +69,18 @@ export const LinkSyncSchema = z.object({ todos: z.boolean(), calendar: z.boolean
 
 export type LinkSync = z.infer<typeof LinkSyncSchema>;
 
-export type LinkView =
-  | { linked: false }
-  | { linked: true; self: string; master: string; members: LinkMember[]; sync: LinkSync };
+export const LinkViewSchema = z.discriminatedUnion('linked', [
+  z.object({ linked: z.literal(false) }),
+  z.object({
+    linked: z.literal(true),
+    self: z.string(),
+    master: z.string(),
+    members: z.array(LinkMemberSchema),
+    sync: LinkSyncSchema,
+  }),
+]);
+
+export type LinkView = z.infer<typeof LinkViewSchema>;
 
 export const LINK_VERSION = 3;
 

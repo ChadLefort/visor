@@ -1,7 +1,7 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
-import type { CouncilDefinition } from '@visor/shared/agents/council';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import {
+  councilChoices,
   mentionConversations,
   mentionInstances,
   resolveMention,
@@ -34,13 +34,6 @@ const NO_AGENTS: readonly StageAgentProgress[] = [];
 const NO_CONVERSATIONS: readonly MentionConversation[] = [];
 const NO_WORKFLOWS: readonly WorkflowChoice[] = [];
 const NO_COUNCILS: readonly CouncilChoice[] = [];
-
-const councilChoices = (councils: readonly CouncilDefinition[]): CouncilChoice[] =>
-  councils.map(({ name, description, problem }) => ({
-    name,
-    ...(description ? { description } : {}),
-    ...(problem ? { problem } : {}),
-  }));
 
 const REMOTE_CHATS_KEY = ['remote-chats'] as const;
 

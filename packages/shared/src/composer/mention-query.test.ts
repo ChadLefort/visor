@@ -1,9 +1,8 @@
 import { expect, it } from 'bun:test';
 
-import { conversationDirectory } from '@visor/shared/code/file-mentions';
-import { findMentions } from '@visor/shared/composer/mentions';
-
+import { conversationDirectory } from '../code/file-mentions';
 import { bareMention, mentionQuery, replaceMentionQuery } from './mention-query';
+import { findMentions } from './mentions';
 
 it('scopes file suggestions to the owning worktree before the repository, never a global directory', () => {
   expect(conversationDirectory({ workspace: '/worktree', repository: '/project' })).toBe(

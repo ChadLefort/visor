@@ -6,6 +6,7 @@ import type { Ticket } from '@visor/shared/chats/ticket';
 import type { CodeComment } from '@visor/shared/code/comments';
 import { conversationDirectory, FileMentionsSchema } from '@visor/shared/code/file-mentions';
 import type { FileMention } from '@visor/shared/code/file-mentions';
+import { mentionedFiles } from '@visor/shared/composer/mention-options';
 import type { MessageMentions } from '@visor/shared/composer/mentions';
 import { quotedMessage } from '@visor/shared/composer/quote';
 import { UploadedFileSchema, withFiles } from '@visor/shared/composer/uploads';
@@ -29,7 +30,6 @@ import { refreshDashboard } from '~/web/data/update-dashboard';
 import { assertFitsMessage, feedbackMessage } from '~/web/shared/review/feedback';
 import { markFeedbackSent, waitingFeedback } from '~/web/shared/review/waiting-feedback';
 
-import { mentionedFiles } from '../mentions/useMentionMenu';
 import { useMessageQuote } from '../QuoteContext';
 import { useShellDraft } from '../shell-commands';
 import { STASH_KEY } from './stash-key';

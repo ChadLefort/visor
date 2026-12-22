@@ -1,5 +1,5 @@
-import { conversationToken, modelToken, workflowToken } from '@visor/shared/composer/mentions';
-import type { Mention, MentionConversation } from '@visor/shared/composer/mentions';
+import { mentionFolder } from '@visor/shared/composer/mention-rows';
+import type { Mention } from '@visor/shared/composer/mentions';
 import { ProviderIcon } from '@visor/ui/marks/BrandIcons';
 import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
 import { MessagesSquare, Users, Workflow } from 'lucide-react';
@@ -15,19 +15,6 @@ import {
 
 import { FileMentionIcon } from './FileMentionIcon';
 
-export const MENU_GROUPS = [
-  { group: 'instance', label: 'Instances' },
-  { group: 'agent', label: 'Subagents' },
-  { group: 'definition', label: 'Start a subagent' },
-  { group: 'new-agent', label: 'General helper' },
-  { group: 'workflow', label: 'Workflows' },
-  { group: 'council', label: 'Councils' },
-  { group: 'model', label: 'Models' },
-  { group: 'file', label: 'Files' },
-] as const;
-
-export type MenuGroup = (typeof MENU_GROUPS)[number]['group'];
-
 type MentionKind<M extends Mention> = {
   title: (mention: M) => string;
   /** Its icon; in the @ menu a chat sits under its instance, so it shows as a chat instead. */
@@ -35,27 +22,9 @@ type MentionKind<M extends Mention> = {
   name: (mention: M, inMenu: boolean) => ReactNode;
   after?: (mention: M) => ReactNode;
   identity?: (mention: M) => CSSProperties;
-  group: MenuGroup;
-  detail: (mention: M) => string | undefined;
 };
 
 type Of<Kind extends Mention['kind']> = Extract<Mention, { kind: Kind }>;
-
-const directoryOf = (path: string) => path.slice(0, path.lastIndexOf('/') + 1);
-
-const conversationDetail = (conversation: MentionConversation) => {
-  const { model, status, archived } = conversation;
-
-  return [
-    conversationToken(conversation),
-    model,
-    status === 'running' ? 'Running' : status && 'Done',
-    archived && 'Archived',
-    !status && 'Not reachable',
-  ]
-    .filter(Boolean)
-    .join(' · ');
-};
 
 const icon = (Icon: LucideIcon) => () => <Icon size={14} aria-hidden="true" />;
 
@@ -64,8 +33,6 @@ const KINDS: { [Kind in Mention['kind']]: MentionKind<Of<Kind>> } = {
     title: ({ instance }) => `${instance.name}, a linked instance`,
     mark: ({ instance }) => <InstanceBadge {...instance} />,
     name: ({ instance }) => instance.name,
-    group: 'instance',
-    detail: ({ instance }) => new URL(instance.url).host,
   },
   conversation: {
     title: ({ conversation }) =>
@@ -78,8 +45,6 @@ const KINDS: { [Kind in Mention['kind']]: MentionKind<Of<Kind>> } = {
       ),
     name: ({ conversation }, inMenu) =>
       inMenu ? conversation.summary : `${conversation.instance.name} · ${conversation.summary}`,
-    group: 'instance',
-    detail: ({ conversation }) => conversationDetail(conversation),
   },
   model: {
     title: ({ model, thinkingLevel }) =>
@@ -88,8 +53,6 @@ const KINDS: { [Kind in Mention['kind']]: MentionKind<Of<Kind>> } = {
     name: ({ model }) => model.name,
     after: ({ thinkingLevel }) =>
       thinkingLevel && <span className="inline-mention-level">{thinkingLevel}</span>,
-    group: 'model',
-    detail: ({ model, thinkingLevel }) => modelToken(model, thinkingLevel).slice(1),
   },
   agent: {
     title: ({ agent }) => `${agentLabel(agent)}, ${agent.statusLabel.toLowerCase()}`,
@@ -101,50 +64,38 @@ const KINDS: { [Kind in Mention['kind']]: MentionKind<Of<Kind>> } = {
       </span>
     ),
     identity: ({ agent }) => agentToneStyle(agent.color),
-    group: 'agent',
-    detail: ({ agent }) => agent.statusLabel,
   },
   file: {
     title: ({ path }) => path,
     mark: ({ path }) => <FileMentionIcon path={path} />,
     name: ({ path }) => (
       <>
-        <span className="inline-mention-folder">{directoryOf(path)}</span>
-        {path.slice(directoryOf(path).length)}
+        <span className="inline-mention-folder">{mentionFolder(path)}</span>
+        {path.slice(mentionFolder(path).length)}
       </>
     ),
-    group: 'file',
-    detail: ({ path }) => directoryOf(path),
   },
   definition: {
     title: ({ definition }) => `Start ${definition.name}, a new ${definition.source} subagent`,
     mark: ({ definition }) => <AgentGlyph agent={definition} />,
     name: ({ definition }) => definition.name,
     identity: ({ definition }) => agentToneStyle(definition.color),
-    group: 'definition',
-    detail: ({ definition }) => definition.description,
   },
   workflow: {
     title: ({ workflow }) => `${workflow.name}, a workflow`,
     mark: icon(Workflow),
     name: ({ workflow }) => workflow.name,
-    group: 'workflow',
-    detail: ({ workflow }) => workflowToken(workflow).slice(1),
   },
   council: {
     title: ({ council }) => `${council.name}, a council`,
     mark: icon(Users),
     name: ({ council }) => `Council · ${council.name}`,
-    group: 'council',
-    detail: ({ council }) => council.problem ?? council.description,
   },
   'new-agent': {
     title: () => 'Start a new subagent',
     mark: () => <AgentGlyph agent={{}} />,
     name: () => 'New subagent',
     identity: () => agentToneStyle(),
-    group: 'new-agent',
-    detail: () => 'Start a general helper',
   },
 };
 

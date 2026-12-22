@@ -554,9 +554,11 @@ export const namedWorkflows = ({ workflows }: WorkflowSettings): readonly NamedW
 
 export type WorkflowChoice = { id: string; name: string };
 
-export const workflowChoices = (settings: WorkflowSettings): WorkflowChoice[] => [
+type NamedChoices = { workflow?: unknown; workflows?: readonly WorkflowChoice[] };
+
+export const workflowChoices = ({ workflows = SHIPPED_WORKFLOWS }: NamedChoices) => [
   { id: DEFAULT_WORKFLOW_ID, name: DEFAULT_WORKFLOW_NAME },
-  ...namedWorkflows(settings).map(({ id, name }) => ({ id, name })),
+  ...workflows.map(({ id, name }): WorkflowChoice => ({ id, name })),
 ];
 
 export type WorkflowOf = (id?: string) => WorkflowConfig;

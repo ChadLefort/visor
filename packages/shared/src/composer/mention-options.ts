@@ -1,4 +1,9 @@
-import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
+import type { StageAgentProgress } from '../agents/stage-agents';
+import type { FileMention } from '../code/file-mentions';
+import { modelReference, parseModelReference } from '../models/model-options';
+import type { ModelOption, ThinkingLevel } from '../models/model-options';
+import { modelMatches } from '../models/model-search';
+import type { WorkflowChoice } from '../workflow/workflow-config';
 import {
   agentToken,
   conversationToken,
@@ -11,7 +16,7 @@ import {
   modelToken,
   WORKFLOW_PREFIX,
   workflowToken,
-} from '@visor/shared/composer/mentions';
+} from './mentions';
 import type {
   CouncilChoice,
   Mention,
@@ -19,11 +24,7 @@ import type {
   MentionConversation,
   MentionInstance,
   MentionSources,
-} from '@visor/shared/composer/mentions';
-import { modelReference, parseModelReference } from '@visor/shared/models/model-options';
-import type { ModelOption, ThinkingLevel } from '@visor/shared/models/model-options';
-import { modelMatches } from '@visor/shared/models/model-search';
-import type { WorkflowChoice } from '@visor/shared/workflow/workflow-config';
+} from './mentions';
 
 export type MentionOption =
   | (Exclude<Mention, { kind: 'file' }> & {
@@ -32,6 +33,8 @@ export type MentionOption =
     })
   /** Leaves the subagent before it on the model it runs on anyway, which `model` names. */
   | { kind: 'own-model'; model: string; insert: string };
+
+export type MentionItem = MentionOption | Extract<Mention, { kind: 'file' }>;
 
 const MAX_MODELS = 8;
 
@@ -284,3 +287,15 @@ export const rankFiles = <File extends { path: string }>(query: string, files: F
     .flatMap(({ file, index, rank }) => (rank === undefined ? [] : [{ file, index, rank }]))
     .sort((first, second) => first.rank - second.rank || first.index - second.index)
     .map(({ file }) => file);
+
+export const mentionedFiles = (content: string, files: readonly FileMention[]) => {
+  const paths = files.map((file) => file.path);
+
+  const named = new Set(
+    findMentions(content, { instances: [], models: [], files: paths }).map(({ mention }) =>
+      mention.kind === 'file' ? mention.path : '',
+    ),
+  );
+
+  return files.filter((file) => named.has(file.path));
+};

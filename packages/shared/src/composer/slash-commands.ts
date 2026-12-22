@@ -1,4 +1,6 @@
 import type { ThinkingLevel } from '../models/model-options';
+import { SKILL_COMMAND } from '../skills/skill-block';
+import type { SkillInfo } from '../tools/capabilities';
 
 export const SLASH_COMMANDS = {
   new: { description: 'Start a new chat' },
@@ -48,9 +50,21 @@ export type SlashCommand = {
   run: (argument: string) => void;
 };
 
+export const skillCommands = (
+  skills: readonly Pick<SkillInfo, 'name' | 'description'>[],
+  runSkill: (name: string, request: string) => void,
+): SlashCommand[] =>
+  skills.map(({ name, description }) => ({
+    name: `${SKILL_COMMAND}${name}`,
+    argument: '[request]',
+    description,
+    searchOnly: true,
+    run: (request) => runSkill(name, request),
+  }));
+
 export const typedCommand = (command: SlashCommand) => command.typed ?? `/${command.name}`;
 
-export const parseCommand = (commands: SlashCommand[], content: string) => {
+export const parseCommand = (commands: readonly SlashCommand[], content: string) => {
   const match = /^(\/\S+)(?:\s+([\s\S]*))?$/.exec(content.trim());
   const command = match && commands.find((candidate) => typedCommand(candidate) === match[1]);
 

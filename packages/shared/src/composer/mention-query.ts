@@ -1,4 +1,4 @@
-import { MENTION_START } from '@visor/shared/composer/mentions';
+import { MENTION_START } from './mentions';
 
 const QUERY = new RegExp(`${MENTION_START.source}([^\\s@]*)$`, 'u');
 
@@ -18,9 +18,13 @@ export const mentionQuery = (
   return { from: start - match[1].length - 1, to: start, query: match[1] };
 };
 
-export const replaceMentionQuery = (content: string, mention: MentionQuery, insert: string) => ({
-  content: content.slice(0, mention.from) + insert + content.slice(mention.to),
-  cursor: mention.from + insert.length,
+export const replaceMentionQuery = (
+  content: string,
+  { from, to }: Omit<MentionQuery, 'query'> & Partial<MentionQuery>,
+  insert: string,
+) => ({
+  content: content.slice(0, from) + insert + content.slice(to),
+  cursor: from + insert.length,
 });
 
 export const bareMention = (content: string, { to, query }: MentionQuery) =>

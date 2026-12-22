@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import type { FileMention } from '@visor/shared/code/file-mentions';
+import { mentionedFiles } from '@visor/shared/composer/mention-options';
 import { messageIntent, sentWith } from '@visor/shared/composer/mentions';
 import { withFiles } from '@visor/shared/composer/uploads';
 import type { UploadedFile } from '@visor/shared/composer/uploads';
@@ -19,7 +20,6 @@ import type { ComposerField } from '~/web/conversation/composer/ComposerEditor';
 import { ComposerForm } from '~/web/conversation/composer/ComposerForm';
 import { useNewChatPlaceholder } from '~/web/conversation/composer/placeholders';
 import { useScopedFileMentions } from '~/web/conversation/file-mentions/useScopedFileMentions';
-import { mentionedFiles } from '~/web/conversation/mentions/useMentionMenu';
 import { useMentionSources } from '~/web/conversation/mentions/useMentionSources';
 import { useHomeUsageCorner } from '~/web/home/home-layout';
 import { HomeCorners } from '~/web/home/HomeCorners';

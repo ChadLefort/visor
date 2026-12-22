@@ -1,5 +1,6 @@
 import * as z from 'zod/mini';
 
+import type { CouncilDefinition } from '../agents/council';
 import { AGENT_COLORS, StageAgentProgressSchema } from '../agents/stage-agents';
 import type { StageAgentProgress } from '../agents/stage-agents';
 import type { HandOffInput } from '../chats/hand-offs';
@@ -59,6 +60,13 @@ export type Mention =
   | { kind: 'workflow'; workflow: WorkflowChoice }
   | { kind: 'council'; council: CouncilChoice }
   | { kind: 'new-agent' };
+
+export const councilChoices = (councils: readonly CouncilDefinition[]): CouncilChoice[] =>
+  councils.map(({ name, description, problem }) => ({
+    name,
+    ...(description ? { description } : {}),
+    ...(problem ? { problem } : {}),
+  }));
 
 export const instanceHandle = (name: string) =>
   name

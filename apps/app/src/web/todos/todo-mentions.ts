@@ -1,10 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { codeSearchOptions } from '@visor/editor/queries';
+import { rankFiles } from '@visor/shared/composer/mention-options';
 import { definitionToken, workflowToken } from '@visor/shared/composer/mentions';
 import { workflowChoices } from '@visor/shared/workflow/workflow-config';
 
 import { agentDefinitionsOptions } from '~/web/conversation/mentions/agent-definitions';
-import { rankFiles } from '~/web/conversation/mentions/mention-options';
 import { useSettings } from '~/web/settings/useSettings';
 
 const MAX_FILES = 8;

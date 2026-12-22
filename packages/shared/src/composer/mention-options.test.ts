@@ -1,10 +1,9 @@
 import { expect, test } from 'bun:test';
 
-import type { MentionSources } from '@visor/shared/composer/mentions';
-import type { ModelOption } from '@visor/shared/models/model-options';
-
+import type { ModelOption } from '../models/model-options';
 import { agentBefore, mentionOptions, rankFiles } from './mention-options';
 import { mentionQuery, replaceMentionQuery } from './mention-query';
+import type { MentionSources } from './mentions';
 
 const model = (provider: string, id: string, name: string, levels: string[]): ModelOption => ({
   provider,

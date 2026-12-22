@@ -4,13 +4,13 @@ import type { Ticket } from '@visor/shared/chats/ticket';
 import {
   fillSlashTemplate,
   readThinkingCommand,
+  skillCommands,
   SLASH_COMMANDS,
 } from '@visor/shared/composer/slash-commands';
 import type { SlashCommand } from '@visor/shared/composer/slash-commands';
 import { BRANCH_NAME } from '@visor/shared/github/github';
 import type { ModelOption, ThinkingLevel } from '@visor/shared/models/model-options';
 import { findModel } from '@visor/shared/models/model-search';
-import { SKILL_COMMAND } from '@visor/shared/skills/skill-block';
 import type { SkillInfo } from '@visor/shared/tools/capabilities';
 import { runCommand } from '@visor/ui/commands/registry';
 import { toast } from '@visor/ui/toasts/toast';
@@ -81,15 +81,6 @@ const workflowCommands = (ticket: Ticket, actions: CommandActions): SlashCommand
     },
   ];
 };
-
-const skillCommands = (skills: SkillInfo[], runSkill: CommandActions['runSkill']): SlashCommand[] =>
-  skills.map((skill) => ({
-    name: `${SKILL_COMMAND}${skill.name}`,
-    argument: '[request]',
-    description: skill.description,
-    searchOnly: true,
-    run: (request) => runSkill(skill.name, request),
-  }));
 
 const thinkingCommand = (
   levels: readonly ThinkingLevel[],

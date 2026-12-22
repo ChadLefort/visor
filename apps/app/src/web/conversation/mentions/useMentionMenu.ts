@@ -3,18 +3,26 @@ import { useQuery } from '@tanstack/react-query';
 import { codeSearchOptions } from '@visor/editor/queries';
 import { MAX_FILE_MENTIONS } from '@visor/shared/code/file-mentions';
 import type { FileMention } from '@visor/shared/code/file-mentions';
-import { findMentions } from '@visor/shared/composer/mentions';
-import type { Mention, MentionSources } from '@visor/shared/composer/mentions';
+import {
+  agentBefore,
+  mentionedFiles,
+  mentionOptions,
+  rankFiles,
+} from '@visor/shared/composer/mention-options';
+import type { MentionItem } from '@visor/shared/composer/mention-options';
+import {
+  bareMention,
+  mentionQuery,
+  replaceMentionQuery,
+} from '@visor/shared/composer/mention-query';
+import type { MentionQuery } from '@visor/shared/composer/mention-query';
+import type { MentionSources } from '@visor/shared/composer/mentions';
 import { MENTION_SEARCH_WAIT } from '@visor/shared/search';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { Dispatch, RefObject, SetStateAction } from 'react';
 
 import type { ComposerField } from '../composer/ComposerEditor';
 import { useMenuKeys } from '../useMenuKeys';
-import { agentBefore, mentionOptions, rankFiles } from './mention-options';
-import type { MentionOption } from './mention-options';
-import { bareMention, mentionQuery, replaceMentionQuery } from './mention-query';
-import type { MentionQuery } from './mention-query';
 
 export type ComposerMentions = {
   folder?: string;
@@ -22,23 +30,11 @@ export type ComposerMentions = {
   onChange: Dispatch<SetStateAction<FileMention[]>>;
 };
 
-export type MentionItem = MentionOption | Extract<Mention, { kind: 'file' }>;
-
 export const unavailable = (item: MentionItem, limitReached: boolean) =>
   (item.kind === 'file' && limitReached) ||
   (item.kind === 'council' && Boolean(item.council.problem));
 
 const NO_SOURCES: MentionSources = { instances: [], models: [] };
-
-export const mentionedFiles = (content: string, files: FileMention[]) => {
-  const named = new Set(
-    findMentions(content, { ...NO_SOURCES, files: files.map((file) => file.path) }).map(
-      ({ mention }) => (mention.kind === 'file' ? mention.path : ''),
-    ),
-  );
-
-  return files.filter((file) => named.has(file.path));
-};
 
 const useMentionSearch = (
   directory: string | undefined,
