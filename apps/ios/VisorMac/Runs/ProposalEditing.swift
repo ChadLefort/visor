@@ -2,21 +2,21 @@ import SwiftUI
 import VisorKit
 
 @MainActor @Observable
-final class SplitEditing {
+final class ProposalEditing<Edit: ProposalEdit> {
   private(set) var starting = false
   private(set) var problem: String?
-  private var draft = SplitDraft()
-  private var unsaved: [SplitLine]?
+  private var draft = ProposalDraft<Edit>()
+  private var unsaved: Edit?
   @ObservationIgnored private var pause: Task<Void, Never>?
   @ObservationIgnored private var sending: Task<Void, any Error>?
 
-  func lines(over proposed: [SplitLine]) -> [SplitLine] { draft.lines(over: proposed) }
+  func edit(over proposed: Edit) -> Edit { draft.edit(over: proposed) }
 
-  func change(to lines: [SplitLine], over proposed: [SplitLine], in model: ConversationModel) {
-    draft.change(to: lines, over: proposed)
-    unsaved = lines
+  func change(to edit: Edit, over proposed: Edit, in model: ConversationModel) {
+    draft.change(to: edit, over: proposed)
     problem = nil
     pause?.cancel()
+    unsaved = edit.problem == nil ? edit : nil
     pause = Task {
       try? await Task.sleep(for: .milliseconds(700))
 
@@ -28,7 +28,12 @@ final class SplitEditing {
     do { try await save(in: model) } catch { problem = error.localizedDescription }
   }
 
-  func start(_ lines: [SplitLine], in model: ConversationModel) async -> Bool {
+  func discard() {
+    pause?.cancel()
+    unsaved = nil
+  }
+
+  func start(_ edit: Edit, in model: ConversationModel) async -> Bool {
     guard let client = model.client else { return false }
 
     starting = true
@@ -37,7 +42,7 @@ final class SplitEditing {
 
     do {
       try await save(in: model)
-      try await client.startSplit(model.key, lines: lines)
+      try await client.start(edit, in: model.key)
 
       return true
     } catch {
@@ -50,17 +55,18 @@ final class SplitEditing {
   private func save(in model: ConversationModel) async throws {
     pause?.cancel()
 
-    guard let lines = unsaved, let client = model.client else { return }
+    guard let edit = unsaved, let client = model.client else { return }
 
     let before = sending
     let key = model.key
 
     unsaved = nil
-    draft.sends(lines, over: model.snapshot?.split?.proposal?.lines ?? [])
+
+    if let proposed = model.snapshot.flatMap(Edit.init(proposedIn:)) { draft.sends(edit, over: proposed) }
 
     let saving = Task {
       _ = await before?.result
-      try await client.editSplit(key, lines: lines)
+      try await client.save(edit, in: key)
     }
 
     sending = saving
@@ -68,7 +74,7 @@ final class SplitEditing {
     do {
       try await saving.value
     } catch {
-      unsaved = unsaved ?? lines
+      unsaved = unsaved ?? edit
       throw error
     }
   }

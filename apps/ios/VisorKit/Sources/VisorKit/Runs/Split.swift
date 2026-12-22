@@ -66,26 +66,21 @@ public struct SplitProposal: Decodable, Sendable, Hashable {
   public let lines: [SplitLine]
 }
 
-public struct SplitDraft: Sendable {
-  private var edit: [SplitLine]?
-  private var bases: [[SplitLine]] = []
+public struct SplitEdit: ProposalEdit {
+  public static let path = "split"
 
-  public init() {}
+  public var lines: [SplitLine]
 
-  public func lines(over proposed: [SplitLine]) -> [SplitLine] {
-    guard let edit, bases.contains(proposed) else { return proposed }
+  public init(lines: [SplitLine]) { self.lines = lines }
 
-    return edit
+  public init?(proposedIn snapshot: ConversationSnapshot) {
+    guard let lines = snapshot.split?.proposal?.lines else { return nil }
+
+    self.lines = lines
   }
 
-  public mutating func change(to lines: [SplitLine], over proposed: [SplitLine]) {
-    if !bases.contains(proposed) { bases = [proposed] }
-    edit = lines
-  }
-
-  public mutating func sends(_ lines: [SplitLine], over proposed: [SplitLine]) {
-    bases = Array(bases.drop { $0 != proposed }) + [lines.map(\.trimmed)]
-  }
+  public var trimmed: SplitEdit { SplitEdit(lines: lines.map(\.trimmed)) }
+  public var problem: String? { nil }
 }
 
 public struct RunWorkflows: Decodable, Sendable {
@@ -122,18 +117,6 @@ public struct RunWorkflows: Decodable, Sendable {
 }
 
 extension VisorClient {
-  private struct SplitLines: Encodable {
-    let lines: [SplitLine]
-  }
-
-  public func editSplit(_ key: String, lines: [SplitLine]) async throws {
-    try await send(Self.conversationPath(key, "split"), SplitLines(lines: lines))
-  }
-
-  public func startSplit(_ key: String, lines: [SplitLine]) async throws {
-    try await send(Self.conversationPath(key, "split/start"), SplitLines(lines: lines))
-  }
-
   public func carryOn(_ run: String, of key: String, to stage: String) async throws {
     try await send(Self.conversationPath(key, "runs/\(Self.escape(run))/carry-on"), ["stage": stage])
   }

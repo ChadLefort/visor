@@ -20,8 +20,20 @@ import { MASCOT_GLOW } from '@visor/brand/mascot';
 import { MASCOT_LAYERS, MASCOT_STEEL } from '@visor/brand/mascot-mark';
 import { PERMISSION_ALLOW, PERMISSION_DECLINE } from '@visor/shared/agents/agent-access';
 import { AGENT_TONE_FALLBACK, AGENT_TONES } from '@visor/shared/agents/agent-tones';
-import { COUNCIL_PHASES } from '@visor/shared/agents/council';
-import { CHOICE_LABELS, ROLE_HEADINGS, STATE_WORDS } from '@visor/shared/agents/council-progress';
+import {
+  APPLY_SLOT,
+  COUNCIL_NEEDS_REQUEST,
+  COUNCIL_PHASES,
+  COUNCIL_REVIEWER_LIMIT,
+  COUNCIL_WORKER_LIMIT,
+  SLOT_PREFIXES,
+} from '@visor/shared/agents/council';
+import {
+  CHOICE_LABELS,
+  MODE_LABELS,
+  ROLE_HEADINGS,
+  STATE_WORDS,
+} from '@visor/shared/agents/council-progress';
 import { INSTRUCTIONS_FILE_STATES } from '@visor/shared/agents/instructions';
 import {
   CHARACTERS_PER_TOKEN,
@@ -960,6 +972,11 @@ const councilWords = () => ({
   headings: ROLE_HEADINGS,
   states: STATE_WORDS,
   choices: CHOICE_LABELS,
+  modes: MODE_LABELS,
+  limits: { workers: COUNCIL_WORKER_LIMIT, reviewers: COUNCIL_REVIEWER_LIMIT },
+  slotPrefixes: SLOT_PREFIXES,
+  applySlot: APPLY_SLOT,
+  needsRequest: COUNCIL_NEEDS_REQUEST,
 });
 
 const ticketKinds = () =>

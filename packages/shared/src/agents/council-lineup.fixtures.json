@@ -1,0 +1,789 @@
+{
+  "edits": [
+    {
+      "name": "a new worker is a general helper under a fresh id",
+      "from": {
+        "mode": "review",
+        "workers": [
+          {
+            "id": "w1",
+            "agent": "Reviewer",
+            "model": {
+              "provider": "openai-codex",
+              "modelId": "gpt-6-sol",
+              "thinkingLevel": "high"
+            },
+            "count": 2
+          }
+        ],
+        "reviewers": [
+          {
+            "id": "r1",
+            "agent": "Reviewer",
+            "count": 1
+          }
+        ],
+        "digest": true
+      },
+      "edit": "add",
+      "part": "workers",
+      "to": {
+        "mode": "review",
+        "workers": [
+          {
+            "id": "w1",
+            "agent": "Reviewer",
+            "model": {
+              "provider": "openai-codex",
+              "modelId": "gpt-6-sol",
+              "thinkingLevel": "high"
+            },
+            "count": 2
+          },
+          {
+            "id": "w2",
+            "count": 1
+          }
+        ],
+        "reviewers": [
+          {
+            "id": "r1",
+            "agent": "Reviewer",
+            "count": 1
+          }
+        ],
+        "digest": true
+      }
+    },
+    {
+      "name": "a new reviewer goes to the reviewers",
+      "from": {
+        "mode": "review",
+        "workers": [
+          {
+            "id": "w1",
+            "agent": "Reviewer",
+            "model": {
+              "provider": "openai-codex",
+              "modelId": "gpt-6-sol",
+              "thinkingLevel": "high"
+            },
+            "count": 2
+          }
+        ],
+        "reviewers": [
+          {
+            "id": "r1",
+            "agent": "Reviewer",
+            "count": 1
+          }
+        ],
+        "digest": true
+      },
+      "edit": "add",
+      "part": "reviewers",
+      "to": {
+        "mode": "review",
+        "workers": [
+          {
+            "id": "w1",
+            "agent": "Reviewer",
+            "model": {
+              "provider": "openai-codex",
+              "modelId": "gpt-6-sol",
+              "thinkingLevel": "high"
+            },
+            "count": 2
+          }
+        ],
+        "reviewers": [
+          {
+            "id": "r1",
+            "agent": "Reviewer",
+            "count": 1
+          },
+          {
+            "id": "r2",
+            "count": 1
+          }
+        ],
+        "digest": true
+      }
+    },
+    {
+      "name": "a new id skips one still in use",
+      "from": {
+        "mode": "review",
+        "workers": [
+          {
+            "id": "w1",
+            "agent": "Reviewer",
+            "model": {
+              "provider": "openai-codex",
+              "modelId": "gpt-6-sol",
+              "thinkingLevel": "high"
+            },
+            "count": 2
+          },
+          {
+            "id": "w3",
+            "count": 1
+          }
+        ],
+        "reviewers": [
+          {
+            "id": "r1",
+            "agent": "Reviewer",
+            "count": 1
+          }
+        ],
+        "digest": true
+      },
+      "edit": "add",
+      "part": "workers",
+      "to": {
+        "mode": "review",
+        "workers": [
+          {
+            "id": "w1",
+            "agent": "Reviewer",
+            "model": {
+              "provider": "openai-codex",
+              "modelId": "gpt-6-sol",
+              "thinkingLevel": "high"
+            },
+            "count": 2
+          },
+          {
+            "id": "w3",
+            "count": 1
+          },
+          {
+            "id": "w4",
+            "count": 1
+          }
+        ],
+        "reviewers": [
+          {
+            "id": "r1",
+            "agent": "Reviewer",
+            "count": 1
+          }
+        ],
+        "digest": true
+      }
+    },
+    {
+      "name": "removing takes the slot with that id",
+      "from": {
+        "mode": "review",
+        "workers": [
+          {
+            "id": "w1",
+            "agent": "Reviewer",
+            "model": {
+              "provider": "openai-codex",
+              "modelId": "gpt-6-sol",
+              "thinkingLevel": "high"
+            },
+            "count": 2
+          },
+          {
+            "id": "w3",
+            "count": 1
+          }
+        ],
+        "reviewers": [
+          {
+            "id": "r1",
+            "agent": "Reviewer",
+            "count": 1
+          }
+        ],
+        "digest": true
+      },
+      "edit": "remove",
+      "part": "workers",
+      "slot": {
+        "id": "w1",
+        "agent": "Reviewer",
+        "model": {
+          "provider": "openai-codex",
+          "modelId": "gpt-6-sol",
+          "thinkingLevel": "high"
+        },
+        "count": 2
+      },
+      "to": {
+        "mode": "review",
+        "workers": [
+          {
+            "id": "w3",
+            "count": 1
+          }
+        ],
+        "reviewers": [
+          {
+            "id": "r1",
+            "agent": "Reviewer",
+            "count": 1
+          }
+        ],
+        "digest": true
+      }
+    },
+    {
+      "name": "the last slot of a role stays",
+      "from": {
+        "mode": "review",
+        "workers": [
+          {
+            "id": "w1",
+            "agent": "Reviewer",
+            "model": {
+              "provider": "openai-codex",
+              "modelId": "gpt-6-sol",
+              "thinkingLevel": "high"
+            },
+            "count": 2
+          }
+        ],
+        "reviewers": [
+          {
+            "id": "r1",
+            "agent": "Reviewer",
+            "count": 1
+          }
+        ],
+        "digest": true
+      },
+      "edit": "remove",
+      "part": "reviewers",
+      "slot": {
+        "id": "r1",
+        "agent": "Reviewer",
+        "count": 1
+      },
+      "to": {
+        "mode": "review",
+        "workers": [
+          {
+            "id": "w1",
+            "agent": "Reviewer",
+            "model": {
+              "provider": "openai-codex",
+              "modelId": "gpt-6-sol",
+              "thinkingLevel": "high"
+            },
+            "count": 2
+          }
+        ],
+        "reviewers": [
+          {
+            "id": "r1",
+            "agent": "Reviewer",
+            "count": 1
+          }
+        ],
+        "digest": true
+      }
+    },
+    {
+      "name": "a change replaces only its own slot",
+      "from": {
+        "mode": "review",
+        "workers": [
+          {
+            "id": "w1",
+            "agent": "Reviewer",
+            "model": {
+              "provider": "openai-codex",
+              "modelId": "gpt-6-sol",
+              "thinkingLevel": "high"
+            },
+            "count": 2
+          },
+          {
+            "id": "w3",
+            "count": 1
+          }
+        ],
+        "reviewers": [
+          {
+            "id": "r1",
+            "agent": "Reviewer",
+            "count": 1
+          }
+        ],
+        "digest": true
+      },
+      "edit": "change",
+      "part": "workers",
+      "slot": {
+        "id": "w3",
+        "agent": "Reviewer",
+        "count": 3,
+        "focus": "Security first."
+      },
+      "to": {
+        "mode": "review",
+        "workers": [
+          {
+            "id": "w1",
+            "agent": "Reviewer",
+            "model": {
+              "provider": "openai-codex",
+              "modelId": "gpt-6-sol",
+              "thinkingLevel": "high"
+            },
+            "count": 2
+          },
+          {
+            "id": "w3",
+            "agent": "Reviewer",
+            "count": 3,
+            "focus": "Security first."
+          }
+        ],
+        "reviewers": [
+          {
+            "id": "r1",
+            "agent": "Reviewer",
+            "count": 1
+          }
+        ],
+        "digest": true
+      }
+    },
+    {
+      "name": "a cleared agent, model and focus leave no keys",
+      "from": {
+        "mode": "review",
+        "workers": [
+          {
+            "id": "w1",
+            "agent": "Reviewer",
+            "model": {
+              "provider": "openai-codex",
+              "modelId": "gpt-6-sol",
+              "thinkingLevel": "high"
+            },
+            "count": 2
+          }
+        ],
+        "reviewers": [
+          {
+            "id": "r1",
+            "agent": "Reviewer",
+            "count": 1
+          }
+        ],
+        "digest": true
+      },
+      "edit": "change",
+      "part": "workers",
+      "slot": {
+        "id": "w1",
+        "count": 2,
+        "focus": ""
+      },
+      "to": {
+        "mode": "review",
+        "workers": [
+          {
+            "id": "w1",
+            "count": 2
+          }
+        ],
+        "reviewers": [
+          {
+            "id": "r1",
+            "agent": "Reviewer",
+            "count": 1
+          }
+        ],
+        "digest": true
+      }
+    },
+    {
+      "name": "a council that makes changes can name who applies them",
+      "from": {
+        "mode": "changes",
+        "workers": [
+          {
+            "id": "w1",
+            "agent": "Reviewer",
+            "model": {
+              "provider": "openai-codex",
+              "modelId": "gpt-6-sol",
+              "thinkingLevel": "high"
+            },
+            "count": 2
+          }
+        ],
+        "reviewers": [
+          {
+            "id": "r1",
+            "agent": "Reviewer",
+            "count": 1
+          }
+        ],
+        "digest": true
+      },
+      "edit": "addApply",
+      "to": {
+        "mode": "changes",
+        "workers": [
+          {
+            "id": "w1",
+            "agent": "Reviewer",
+            "model": {
+              "provider": "openai-codex",
+              "modelId": "gpt-6-sol",
+              "thinkingLevel": "high"
+            },
+            "count": 2
+          }
+        ],
+        "reviewers": [
+          {
+            "id": "r1",
+            "agent": "Reviewer",
+            "count": 1
+          }
+        ],
+        "digest": true,
+        "apply": {
+          "id": "apply",
+          "count": 1
+        }
+      }
+    },
+    {
+      "name": "the Apply agent changes like any slot",
+      "from": {
+        "mode": "changes",
+        "workers": [
+          {
+            "id": "w1",
+            "agent": "Reviewer",
+            "model": {
+              "provider": "openai-codex",
+              "modelId": "gpt-6-sol",
+              "thinkingLevel": "high"
+            },
+            "count": 2
+          }
+        ],
+        "reviewers": [
+          {
+            "id": "r1",
+            "agent": "Reviewer",
+            "count": 1
+          }
+        ],
+        "digest": true,
+        "apply": {
+          "id": "apply",
+          "count": 1
+        }
+      },
+      "edit": "changeApply",
+      "slot": {
+        "id": "apply",
+        "count": 1,
+        "agent": "Reviewer"
+      },
+      "to": {
+        "mode": "changes",
+        "workers": [
+          {
+            "id": "w1",
+            "agent": "Reviewer",
+            "model": {
+              "provider": "openai-codex",
+              "modelId": "gpt-6-sol",
+              "thinkingLevel": "high"
+            },
+            "count": 2
+          }
+        ],
+        "reviewers": [
+          {
+            "id": "r1",
+            "agent": "Reviewer",
+            "count": 1
+          }
+        ],
+        "digest": true,
+        "apply": {
+          "id": "apply",
+          "count": 1,
+          "agent": "Reviewer"
+        }
+      }
+    },
+    {
+      "name": "without an Apply agent there is nothing to change",
+      "from": {
+        "mode": "changes",
+        "workers": [
+          {
+            "id": "w1",
+            "agent": "Reviewer",
+            "model": {
+              "provider": "openai-codex",
+              "modelId": "gpt-6-sol",
+              "thinkingLevel": "high"
+            },
+            "count": 2
+          }
+        ],
+        "reviewers": [
+          {
+            "id": "r1",
+            "agent": "Reviewer",
+            "count": 1
+          }
+        ],
+        "digest": true
+      },
+      "edit": "changeApply",
+      "slot": {
+        "id": "apply",
+        "count": 1,
+        "agent": "Reviewer"
+      },
+      "to": {
+        "mode": "changes",
+        "workers": [
+          {
+            "id": "w1",
+            "agent": "Reviewer",
+            "model": {
+              "provider": "openai-codex",
+              "modelId": "gpt-6-sol",
+              "thinkingLevel": "high"
+            },
+            "count": 2
+          }
+        ],
+        "reviewers": [
+          {
+            "id": "r1",
+            "agent": "Reviewer",
+            "count": 1
+          }
+        ],
+        "digest": true
+      }
+    },
+    {
+      "name": "removing the Apply agent leaves it to a general helper",
+      "from": {
+        "mode": "changes",
+        "workers": [
+          {
+            "id": "w1",
+            "agent": "Reviewer",
+            "model": {
+              "provider": "openai-codex",
+              "modelId": "gpt-6-sol",
+              "thinkingLevel": "high"
+            },
+            "count": 2
+          }
+        ],
+        "reviewers": [
+          {
+            "id": "r1",
+            "agent": "Reviewer",
+            "count": 1
+          }
+        ],
+        "digest": true,
+        "apply": {
+          "id": "apply",
+          "count": 1
+        }
+      },
+      "edit": "removeApply",
+      "to": {
+        "mode": "changes",
+        "workers": [
+          {
+            "id": "w1",
+            "agent": "Reviewer",
+            "model": {
+              "provider": "openai-codex",
+              "modelId": "gpt-6-sol",
+              "thinkingLevel": "high"
+            },
+            "count": 2
+          }
+        ],
+        "reviewers": [
+          {
+            "id": "r1",
+            "agent": "Reviewer",
+            "count": 1
+          }
+        ],
+        "digest": true
+      }
+    }
+  ],
+  "limits": [
+    {
+      "name": "room for more",
+      "lineup": {
+        "mode": "review",
+        "workers": [
+          {
+            "id": "w1",
+            "agent": "Reviewer",
+            "model": {
+              "provider": "openai-codex",
+              "modelId": "gpt-6-sol",
+              "thinkingLevel": "high"
+            },
+            "count": 2
+          }
+        ],
+        "reviewers": [
+          {
+            "id": "r1",
+            "agent": "Reviewer",
+            "count": 1
+          }
+        ],
+        "digest": true
+      },
+      "canAdd": {
+        "workers": true,
+        "reviewers": true
+      },
+      "copies": {
+        "w1": 8,
+        "r1": 4
+      },
+      "start": "Start 2 workers"
+    },
+    {
+      "name": "copies count against the role",
+      "lineup": {
+        "mode": "review",
+        "workers": [
+          {
+            "id": "w1",
+            "agent": "Reviewer",
+            "model": {
+              "provider": "openai-codex",
+              "modelId": "gpt-6-sol",
+              "thinkingLevel": "high"
+            },
+            "count": 2
+          },
+          {
+            "id": "w3",
+            "count": 1
+          }
+        ],
+        "reviewers": [
+          {
+            "id": "r1",
+            "agent": "Reviewer",
+            "count": 1
+          }
+        ],
+        "digest": true
+      },
+      "canAdd": {
+        "workers": true,
+        "reviewers": true
+      },
+      "copies": {
+        "w1": 7,
+        "w3": 6,
+        "r1": 4
+      },
+      "start": "Start 3 workers"
+    },
+    {
+      "name": "full roles",
+      "lineup": {
+        "mode": "review",
+        "workers": [
+          {
+            "id": "w1",
+            "count": 8
+          }
+        ],
+        "reviewers": [
+          {
+            "id": "r1",
+            "count": 3
+          },
+          {
+            "id": "r2",
+            "count": 1
+          }
+        ],
+        "digest": true
+      },
+      "canAdd": {
+        "workers": false,
+        "reviewers": false
+      },
+      "copies": {
+        "w1": 8,
+        "r1": 3,
+        "r2": 1
+      },
+      "start": "Start 8 workers"
+    },
+    {
+      "name": "one worker",
+      "lineup": {
+        "mode": "review",
+        "workers": [
+          {
+            "id": "w1",
+            "count": 1
+          }
+        ],
+        "reviewers": [
+          {
+            "id": "r1",
+            "agent": "Reviewer",
+            "count": 1
+          }
+        ],
+        "digest": true
+      },
+      "canAdd": {
+        "workers": true,
+        "reviewers": true
+      },
+      "copies": {
+        "w1": 8,
+        "r1": 4
+      },
+      "start": "Start 1 worker"
+    }
+  ],
+  "requests": [
+    {
+      "request": "Review the branch",
+      "blocked": false
+    },
+    {
+      "request": "",
+      "blocked": true
+    },
+    {
+      "request": "  \n",
+      "blocked": true
+    }
+  ]
+}

@@ -23,7 +23,7 @@ struct SplitPartRow<Chips: View>: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Space.xs) {
       HStack(spacing: Space.sm) {
-        SplitTextField(
+        ProposalField(
           prompt: "Title", text: text(\.title), field: .title(line.id), focus: focus,
           label: "Part \(number) title")
 
@@ -34,22 +34,10 @@ struct SplitPartRow<Chips: View>: View {
           .hint("Remove \(line.title)")
       }
 
-      Button {
-        withAnimation(DeskMotion.enter) { showsBrief.toggle() }
-      } label: {
-        HStack(spacing: 6) {
-          Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold))
-            .rotationEffect(.degrees(showsBrief ? 90 : 0))
-          Text("Brief").font(ChatFont.chip)
-        }
-        .frame(minHeight: 24)
-        .padding(.trailing, Space.xs)
-      }
-      .buttonStyle(QuietButtonStyle())
-      .accessibilityValue(showsBrief ? "Shown" : "Folded")
+      FoldButton(title: "Brief", open: $showsBrief)
 
       if showsBrief {
-        SplitTextField(
+        ProposalField(
           prompt: "What it does", text: text(\.brief), field: .brief(line.id), focus: focus,
           label: "Brief for \(line.title)", multiline: true)
       }
@@ -61,12 +49,12 @@ struct SplitPartRow<Chips: View>: View {
           BrandMark.github.image.resizable().scaledToFit().frame(width: 14, height: 14)
           Text("Opens a pull request")
         }
-        .splitNote()
+        .proposalNote()
       }
 
-      if let instance { Text("\(instance) uses its own workflow for this project.").splitNote() }
+      if let instance { Text("\(instance) uses its own workflow for this project.").proposalNote() }
 
-      if let readiness { Text(readiness.text).splitNote(warns: readiness.blocked) }
+      if let readiness { Text(readiness.text).proposalNote(warns: readiness.blocked) }
     }
     .padding(.vertical, Space.sm)
     .cardHairline()
@@ -98,12 +86,12 @@ struct SplitNewPart: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Space.xs) {
-      SplitTextField(
+      ProposalField(
         prompt: "Title", text: $title, field: .newTitle, focus: focus, label: "Title of the new part"
       )
       .onSubmit { focus.wrappedValue = .newBrief }
 
-      SplitTextField(
+      ProposalField(
         prompt: "What it does", text: $brief, field: .newBrief, focus: focus, label: "Brief for the new part",
         multiline: true)
 
@@ -118,33 +106,5 @@ struct SplitNewPart: View {
     .cardHairline()
     .onExitCommand(perform: cancel)
     .takesWindowFocus { focus.wrappedValue = .newTitle }
-  }
-}
-
-private struct SplitTextField: View {
-  let prompt: String
-  @Binding var text: String
-  let field: SplitField
-  let focus: FocusState<SplitField?>.Binding
-  let label: String
-  var multiline = false
-
-  var body: some View {
-    TextField(label, text: $text, prompt: Text(prompt), axis: .vertical)
-      .textFieldStyle(.plain)
-      .font(.system(size: 15, weight: multiline ? .regular : .semibold))
-      .lineLimit(1...(multiline ? 12 : 3))
-      .labelsHidden()
-      .focused(focus, equals: field)
-      .openField(focused: focus.wrappedValue == field, multiline: multiline)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .accessibilityLabel(label)
-  }
-}
-
-extension View {
-  func splitNote(warns: Bool = false) -> some View {
-    font(.system(size: 13))
-      .foregroundStyle(warns ? Palette.yellow : Palette.muted)
   }
 }

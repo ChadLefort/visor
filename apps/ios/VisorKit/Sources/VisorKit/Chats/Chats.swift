@@ -307,6 +307,10 @@ extension VisorClient {
 
   public func agentDefinitions() async throws -> [AgentDefinition] { try await get("/api/agent-definitions") }
 
+  public func agentDefinitions(in key: String) async throws -> [AgentDefinition] {
+    try await get(Self.conversationPath(key, "agent-definitions"))
+  }
+
   /// `stage` is the one the owner saw waiting; the server refuses when another waits by now.
   public func approve(_ key: String, stage: String) async throws {
     try await send(Self.conversationPath(key, "approve"), ["stage": stage])

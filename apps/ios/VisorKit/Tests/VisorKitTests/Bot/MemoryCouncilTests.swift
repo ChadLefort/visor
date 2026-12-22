@@ -55,7 +55,7 @@ private let council = """
   let read = try decoded(Council.self, council)
   let run = try #require(read.runs.first)
 
-  #expect(read.proposal?.workers == 3)
+  #expect(read.proposal?.lineup.total(.workers) == 3)
   #expect(run.working)
   #expect(run.changedWorkers.map(\.number) == [1])
   #expect(run.members.last?.label == "opus")

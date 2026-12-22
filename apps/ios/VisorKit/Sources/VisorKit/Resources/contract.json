@@ -10729,7 +10729,21 @@
       "plan": "The reviewers' plan",
       "worker": "One worker as it is",
       "none": "None of them"
-    }
+    },
+    "modes": {
+      "review": "Review only",
+      "changes": "Makes changes"
+    },
+    "limits": {
+      "workers": 8,
+      "reviewers": 4
+    },
+    "slotPrefixes": {
+      "workers": "w",
+      "reviewers": "r"
+    },
+    "applySlot": "apply",
+    "needsRequest": "Say what the council works on."
   },
   "ticketKinds": {
     "coding": {

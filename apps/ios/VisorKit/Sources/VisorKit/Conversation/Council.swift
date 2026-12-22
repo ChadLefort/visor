@@ -8,33 +8,14 @@ public struct Council: Decodable, Sendable, Hashable {
 public struct CouncilProposal: Decodable, Sendable, Hashable {
   public let id: String
   public let council: String
+  public let path: String
   public let request: String
-  public let lineup: JSONValue
-  public let workers: Int
+  public let lineup: CouncilLineup
   public let problems: [Problem]
 
   public struct Problem: Decodable, Sendable, Hashable {
     public let slot: String
     public let problem: String
-  }
-
-  private struct Shape: Decodable {
-    struct Slot: Decodable { let count: Int }
-
-    let workers: [Slot]
-  }
-
-  enum CodingKeys: String, CodingKey { case id, council, request, lineup, problems }
-
-  public init(from decoder: any Decoder) throws {
-    let container = try decoder.container(keyedBy: CodingKeys.self)
-
-    id = try container.decode(String.self, forKey: .id)
-    council = try container.decode(String.self, forKey: .council)
-    request = try container.decode(String.self, forKey: .request)
-    lineup = try container.decode(JSONValue.self, forKey: .lineup)
-    workers = try container.decode(Shape.self, forKey: .lineup).workers.reduce(0) { $0 + $1.count }
-    problems = try container.decode([Problem].self, forKey: .problems)
   }
 }
 
@@ -112,6 +93,15 @@ public struct CouncilMember: Decodable, Sendable, Hashable, Identifiable {
     public init(unknown: String) { self = .other }
 
     public var heading: String { Contract.shared.council.headings[rawValue] ?? "Others" }
+
+    public func title(_ number: Int) -> String {
+      switch self {
+      case .worker: "Worker \(number)"
+      case .reviewer: "Reviewer \(number)"
+      case .apply: "Apply"
+      case .other: "Member \(number)"
+      }
+    }
   }
 
   public enum State: String, OpenEnum, Sendable, CaseIterable {
@@ -147,14 +137,7 @@ public struct CouncilMember: Decodable, Sendable, Hashable, Identifiable {
 
   public var id: String { "\(slot)-\(number)" }
 
-  public var title: String {
-    switch role {
-    case .worker: "Worker \(number)"
-    case .reviewer: "Reviewer \(number)"
-    case .apply: "Apply"
-    case .other: "Member \(number)"
-    }
-  }
+  public var title: String { role.title(number) }
 
   public var label: String { model?.split(separator: "/").last.map(String.init) ?? agentName ?? "General helper" }
 
@@ -178,6 +161,11 @@ struct CouncilWords: Decodable, Sendable {
   let headings: [String: String]
   let states: [String: String]
   let choices: [String: String]
+  let modes: [String: String]
+  let limits: [String: Int]
+  let slotPrefixes: [String: String]
+  let applySlot: String
+  let needsRequest: String
 }
 
 public struct CouncilPick: Encodable, Sendable, Hashable {
@@ -208,13 +196,6 @@ extension VisorClient {
 
   private static func councilRunPath(_ key: String, _ run: String, _ action: String) -> String {
     councilPath(key, "runs/\(escape(run))/\(action)")
-  }
-
-  public func startCouncil(_ proposal: CouncilProposal, in key: String) async throws {
-    try await send(
-      Self.councilPath(key, "start"),
-      ["id": .string(proposal.id), "request": .string(proposal.request), "lineup": proposal.lineup]
-        as [String: JSONValue])
   }
 
   public func dismissCouncil(_ id: String, in key: String) async throws {

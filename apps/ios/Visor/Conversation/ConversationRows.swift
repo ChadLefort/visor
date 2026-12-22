@@ -126,7 +126,9 @@ struct ConversationRows: View {
       entries.append(.activity)
     }
 
-    if let proposal = snapshot.council?.proposal { entries.append(.proposal(proposal)) }
+    #if os(iOS)
+      if let proposal = snapshot.council?.proposal { entries.append(.proposal(proposal)) }
+    #endif
 
     // oxlint-disable-next-line visor/comments
     // Sites come from this phone's own Visor, so a linked instance's worktree has none here.
@@ -198,7 +200,9 @@ private enum TranscriptEntry: Identifiable, Equatable {
   case thinking
   case typing
   case activity
-  case proposal(CouncilProposal)
+  #if os(iOS)
+    case proposal(CouncilProposal)
+  #endif
   case sites
 
   var id: String {
@@ -209,7 +213,9 @@ private enum TranscriptEntry: Identifiable, Equatable {
     case .thinking: "partial-thinking"
     case .typing: "partial-reply"
     case .activity: "activity"
-    case .proposal: "council-proposal"
+    #if os(iOS)
+      case .proposal: "council-proposal"
+    #endif
     case .sites: "sites"
     }
   }
@@ -222,7 +228,6 @@ private enum TranscriptEntry: Identifiable, Equatable {
       case .thinking: return "thinking-live"
       case .typing: return "typing"
       case .activity: return "activity"
-      case .proposal: return "proposal"
       case .sites: return "sites"
       case .item(.batch): return "tool-batch"
       case .item(.tool): return "tool-single"
@@ -315,8 +320,10 @@ private struct TranscriptEntryView: View {
       PartialReplyRow(model: model)
     case .activity:
       if let activity = model.snapshot?.responseActivity { ThinkingRow(activity: activity) }
-    case .proposal(let proposal):
-      CouncilProposalCard(proposal: proposal)
+    #if os(iOS)
+      case .proposal(let proposal):
+        CouncilProposalCard(proposal: proposal)
+    #endif
     case .sites:
       SiteChips(key: model.key)
     }

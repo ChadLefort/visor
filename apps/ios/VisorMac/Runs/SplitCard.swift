@@ -6,16 +6,15 @@ struct SplitCard: View {
   @Environment(ConversationModel.self) private var model
   let split: Split
   let close: () -> Void
-  @State private var editing = SplitEditing()
+  @State private var editing = ProposalEditing<SplitEdit>()
   @State private var places = SplitPlaces()
   @State private var workflows: RunWorkflows?
   @State private var adding = false
-  @State private var partsHeight: CGFloat = 420
   @FocusState private var focus: SplitField?
 
   private var home: String? { model.ticket?.repository }
-  private var proposed: [SplitLine] { split.proposal?.lines ?? [] }
-  private var lines: [SplitLine] { editing.lines(over: proposed) }
+  private var proposed: SplitEdit { SplitEdit(lines: split.proposal?.lines ?? []) }
+  private var lines: [SplitLine] { editing.edit(over: proposed).lines }
   private var members: [LinkMember] { app.group.link?.others ?? [] }
 
   private var projects: Set<String> { members.isEmpty ? [] : Set(lines.compactMap { $0.project ?? home }) }
@@ -31,21 +30,16 @@ struct SplitCard: View {
   }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 0) {
-      header
-
+    ProposalCard(
+      title: split.heading, symbol: "arrow.triangle.branch", hides: "Hide the split", problem: editing.problem,
+      busy: editing.starting, follows: adding ? SplitField.newTitle : nil, close: close
+    ) {
+      if split.chat { Text(Split.chatNote).proposalNote() }
+    } rows: {
       parts
-
-      if let problem = editing.problem {
-        Text(problem).font(.system(size: 13)).foregroundStyle(Palette.red)
-          .padding(.horizontal, DrawerLook.side)
-          .padding(.vertical, Space.xs)
-      }
-
-      DrawerFooter { footer }.layoutPriority(1)
+    } foot: {
+      footer
     }
-    .background { SheetKeys(reach: .card) }
-    .boardCard()
     .task { if let client = model.client { workflows = try? await RunWorkflows.load(client) } }
     .task { if app.catalog.models.isEmpty { await app.catalog.load() } }
     .task(id: projects) {
@@ -57,63 +51,14 @@ struct SplitCard: View {
     .onDisappear { Task { [editing, model] in await editing.saveNow(in: model) } }
   }
 
-  private var header: some View {
-    VStack(alignment: .leading, spacing: Space.xxs) {
-      HStack(spacing: Space.xs) {
-        Image(systemName: "arrow.triangle.branch").font(.system(size: 14, weight: .semibold))
-          .foregroundStyle(Palette.accent)
-        Text(split.heading).font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.text)
-          .accessibilityAddTraits(.isHeader)
-        Spacer(minLength: Space.sm)
-        Button("Hide the split", systemImage: "chevron.down", action: close)
-          .labelStyle(QuietIconLabel())
-          .buttonStyle(QuietButtonStyle())
-          .hint("Hide the split")
-      }
+  @ViewBuilder private var parts: some View {
+    ForEach(Array(lines.enumerated()), id: \.element.id) { index, line in row(line, number: index + 1) }
 
-      if split.chat { Text(Split.chatNote).splitNote() }
+    if adding {
+      SplitNewPart(focus: $focus, add: add) { adding = false }.id(SplitField.newTitle)
+    } else if lines.count < SplitLine.limit {
+      AddRowButton(title: "Add a part") { adding = true }.padding(.bottom, Space.sm)
     }
-    .padding(.horizontal, DrawerLook.side)
-    .padding(.vertical, Space.sm)
-  }
-
-  private var parts: some View {
-    ScrollViewReader { scroll in
-      ScrollView {
-        VStack(alignment: .leading, spacing: 0) {
-          ForEach(Array(lines.enumerated()), id: \.element.id) { index, line in row(line, number: index + 1) }
-
-          if adding {
-            SplitNewPart(focus: $focus, add: add) { adding = false }.id(SplitField.newTitle)
-          } else if lines.count < SplitLine.limit {
-            Button {
-              adding = true
-            } label: {
-              HStack(spacing: 6) {
-                Image(systemName: "plus").font(.system(size: 11, weight: .semibold))
-                Text("Add a part").font(ChatFont.chip)
-              }
-              .padding(.horizontal, Space.xs)
-              .frame(minHeight: 28)
-            }
-            .buttonStyle(QuietButtonStyle())
-            .padding(.horizontal, -Space.xs)
-            .padding(.bottom, Space.sm)
-          }
-        }
-        .padding(.horizontal, DrawerLook.side)
-        .onGeometryChange(for: CGFloat.self) {
-          $0.size.height
-        } action: {
-          partsHeight = $0
-          if adding { scroll.scrollTo(SplitField.newTitle) }
-        }
-      }
-      .scrollBounceBehavior(.basedOnSize)
-    }
-    .frame(maxHeight: min(420, partsHeight))
-    .scrollEdgeFades()
-    .disabled(editing.starting)
   }
 
   private var footer: some View {
@@ -131,13 +76,17 @@ struct SplitCard: View {
   }
 
   private var hint: some View {
-    Text(held?.text ?? "Or reply to change the split").splitNote(warns: held?.blocked == true)
+    Text(held?.text ?? "Or reply to change the split").proposalNote(warns: held?.blocked == true)
   }
 
   private var start: some View {
     Button(split.startLabel(lines.count)) {
       Task {
-        if await editing.start(lines, in: model) { close() } else { await places.ask(about: projects, in: model) }
+        if await editing.start(SplitEdit(lines: lines), in: model) {
+          close()
+        } else {
+          await places.ask(about: projects, in: model)
+        }
       }
     }
     .buttonStyle(BoardButtonStyle(prominent: true))
@@ -177,5 +126,7 @@ struct SplitCard: View {
     adding = false
   }
 
-  private func change(_ next: [SplitLine]) { editing.change(to: next, over: proposed, in: model) }
+  private func change(_ next: [SplitLine]) {
+    editing.change(to: SplitEdit(lines: next), over: proposed, in: model)
+  }
 }

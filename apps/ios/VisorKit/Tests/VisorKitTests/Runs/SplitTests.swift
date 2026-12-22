@@ -82,21 +82,21 @@ private let workflows = try? JSONDecoder().decode(
 }
 
 @Test func whatWasTypedStaysWhileTheServerEchoesItAndGivesWayToANewProposal() {
-  let proposed = [SplitLine(id: "a", title: "A", brief: "First.")]
-  let typed = [SplitLine(id: "a", title: "A ", brief: "Second.")]
-  var draft = SplitDraft()
+  let proposed = SplitEdit(lines: [SplitLine(id: "a", title: "A", brief: "First.")])
+  let typed = SplitEdit(lines: [SplitLine(id: "a", title: "A ", brief: "Second.")])
+  var draft = ProposalDraft<SplitEdit>()
 
-  #expect(draft.lines(over: proposed) == proposed)
+  #expect(draft.edit(over: proposed) == proposed)
 
   draft.change(to: typed, over: proposed)
-  #expect(draft.lines(over: proposed) == typed)
+  #expect(draft.edit(over: proposed) == typed)
 
   draft.sends(typed, over: proposed)
-  #expect(draft.lines(over: typed.map(\.trimmed)) == typed)
+  #expect(draft.edit(over: typed.trimmed) == typed)
 
-  let other = [SplitLine(id: "b", title: "B", brief: "Another.")]
+  let other = SplitEdit(lines: [SplitLine(id: "b", title: "B", brief: "Another.")])
 
-  #expect(draft.lines(over: other) == other)
+  #expect(draft.edit(over: other) == other)
 }
 
 @Test func anInstanceSaysWhetherARunCanStartThere() throws {

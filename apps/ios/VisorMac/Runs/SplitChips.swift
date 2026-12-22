@@ -11,7 +11,6 @@ struct SplitChips: View {
   let members: [LinkMember]
   let places: SplitPlaces
   let change: (SplitLine) -> Void
-  @State private var pickingModel = false
 
   var body: some View {
     WrappingRow(spacing: 6) {
@@ -38,37 +37,11 @@ struct SplitChips: View {
         }
       }
 
-      modelChip
-
-      if let option, let thinking = line.model?.thinking {
-        ThinkingChip(levels: option.thinkingLevels, level: thinking) { set(\.model, ChosenModel(option, thinking: $0)) }
-      }
+      ModelChips(model: line.model, unset: "This conversation's model") { set(\.model, $0) }
 
       if !members.isEmpty { instanceChip }
     }
     .buttonStyle(.plain)
-  }
-
-  private var modelChip: some View {
-    Button {
-      pickingModel = true
-    } label: {
-      if let model = line.model {
-        ModelChipLabel(
-          model: (model.provider, option.map(ComposerLook.chipName) ?? model.modelId), thinking: nil, open: pickingModel
-        )
-      } else {
-        ChipFace(symbol: "cpu", name: "This conversation's model", open: pickingModel)
-      }
-    }
-    .accessibilityLabel("Model")
-    .anchoredPopover(isPresented: $pickingModel, arrowEdge: .top) {
-      ModelPickerSheet(
-        selected: line.model?.reference, useDefault: { set(\.model, nil) }, unsetName: "This conversation's model"
-      ) { option in
-        set(\.model, ChosenModel(option, thinking: line.model?.thinking ?? SplitLine.startingThinking))
-      }
-    }
   }
 
   private var instanceChip: some View {
@@ -116,10 +89,6 @@ struct SplitChips: View {
     case .chat: "Chat"
     case .workflow(let id): workflows?.name(of: id) ?? id
     }
-  }
-
-  private var option: ModelOption? {
-    app.catalog.models.first { $0.provider == line.model?.provider && $0.id == line.model?.modelId }
   }
 
   private func runs(on instance: String?) -> Binding<Bool> {

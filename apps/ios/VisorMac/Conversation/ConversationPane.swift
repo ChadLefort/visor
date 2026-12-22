@@ -11,7 +11,6 @@ struct ConversationPane: View {
   @State private var voice: ReplyVoice
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var openedCommit: GitCommitRef?
-  @State private var splitting = false
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var sideChat: String?
   @State private var vimHost = ComposerVimHost()
@@ -89,20 +88,13 @@ struct ConversationPane: View {
     VStack(spacing: Space.sm) {
       if let ticket = model.ticket { StageBanner(ticket: ticket) { model.approve() } }
 
-      if model.instance == nil, let split = model.snapshot?.split, let lines = split.proposal?.lines, !lines.isEmpty {
-        if splitting {
-          SplitCard(split: split) { splitting = false }.transition(.opacity)
-        } else {
-          SplitBar(split: split, count: lines.count) { splitting = true }
-        }
-      }
+      ProposalStack(model: model)
 
       DraftedReply(
         model: model, draft: draft, voice: voice, composing: composing, blurComposer: blurComposer, sideChat: $sideChat)
     }
     .animation(DeskMotion.enter, value: model.suggestedReplies?.id)
     .animation(DeskMotion.enter, value: bars)
-    .animation(DeskMotion.enter, value: splitting)
     .overlay(alignment: .topTrailing) {
       LatestButtonOverlay(scroll: scroll)
     }
@@ -113,6 +105,7 @@ struct ConversationPane: View {
     [
       model.ticket?.failure != nil,
       model.ticket?.kind.hasStages == true, model.snapshot?.split?.proposal?.lines.isEmpty == false,
+      model.snapshot?.council?.proposal != nil,
     ]
   }
 }

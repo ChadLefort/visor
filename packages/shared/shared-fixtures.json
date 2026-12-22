@@ -11,6 +11,7 @@
   "packages/brand/src/reading.fixtures.json",
   "packages/editor/src/tree/file-tree.fixtures.json",
   "packages/shared/src/agents/agent-tones.fixtures.json",
+  "packages/shared/src/agents/council-lineup.fixtures.json",
   "packages/shared/src/agents/council-progress.fixtures.json",
   "packages/shared/src/appearance/ink.fixtures.json",
   "packages/shared/src/auth/mobile-callback.fixtures.json",

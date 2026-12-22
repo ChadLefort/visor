@@ -7,12 +7,22 @@ struct SplitBar: View {
   let open: () -> Void
 
   var body: some View {
+    ProposalBar(
+      title: split.chat ? "Runs ready to start" : "A split is ready to start",
+      detail: count == 1 ? "1 part waits for you" : "\(count) parts wait for you", open: open)
+  }
+}
+
+struct ProposalBar: View {
+  let title: String
+  let detail: String
+  let open: () -> Void
+
+  var body: some View {
     HStack {
       VStack(alignment: .leading, spacing: 2) {
-        Text(split.chat ? "Runs ready to start" : "A split is ready to start").font(
-          ChatFont.subheadline.weight(.semibold))
-        Text(count == 1 ? "1 part waits for you" : "\(count) parts wait for you").font(ChatFont.caption)
-          .foregroundStyle(Palette.muted)
+        Text(title).font(ChatFont.subheadline.weight(.semibold))
+        Text(detail).font(ChatFont.caption).foregroundStyle(Palette.muted)
       }
 
       Spacer()

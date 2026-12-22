@@ -134,7 +134,7 @@ struct SplitSheet: View {
     draft = Draft(basis: proposed, lines: next)
     let key = model.key
 
-    attempt { client in try await client.editSplit(key, lines: next) }
+    attempt { client in try await client.save(SplitEdit(lines: next), in: key) }
   }
 
   private func start() {
@@ -143,9 +143,9 @@ struct SplitSheet: View {
     let key = model.key
 
     attempt { client in
-      if edited { try await client.editSplit(key, lines: lines) }
+      if edited { try await client.save(SplitEdit(lines: lines), in: key) }
 
-      try await client.startSplit(key, lines: lines)
+      try await client.start(SplitEdit(lines: lines), in: key)
       close()
     }
   }

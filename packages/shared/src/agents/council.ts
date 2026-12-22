@@ -8,6 +8,8 @@ export const COUNCIL_REVIEWER_LIMIT = 4;
 
 export const COUNCIL_TEXT_LIMIT = 8000;
 
+export const COUNCIL_NEEDS_REQUEST = 'Say what the council works on.';
+
 export const COUNCIL_MODES = ['review', 'changes'] as const;
 
 export type CouncilMode = (typeof COUNCIL_MODES)[number];
@@ -20,7 +22,7 @@ const SlotIdSchema = z.string().check(z.regex(/^[a-z0-9-]{1,40}$/));
 
 export const APPLY_SLOT = 'apply';
 
-const SLOT_PREFIXES = { workers: 'w', reviewers: 'r' } as const;
+export const SLOT_PREFIXES = { workers: 'w', reviewers: 'r' } as const;
 
 export const slotId = (role: keyof typeof SLOT_PREFIXES, number: number) =>
   `${SLOT_PREFIXES[role]}${number}`;
@@ -109,7 +111,7 @@ export type CouncilProposal = z.infer<typeof CouncilProposalSchema>;
 
 export const EditCouncilSchema = z.strictObject({
   id: z.string(),
-  request: text(COUNCIL_TEXT_LIMIT).check(z.minLength(1, 'Say what the council works on.')),
+  request: text(COUNCIL_TEXT_LIMIT).check(z.minLength(1, COUNCIL_NEEDS_REQUEST)),
   lineup: CouncilLineupSchema,
 });
 
