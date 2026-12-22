@@ -6,6 +6,7 @@ import { createContext, use } from 'react';
 import type { ComponentType, ReactNode } from 'react';
 
 import type { EditorNavigation } from './file-editor/file-opener';
+import type { HeldEdits } from './file-editor/hand-over';
 import type { CommentDraft, SessionAgent } from './file-editor/session';
 
 type CommentEditorProps = {
@@ -47,6 +48,9 @@ export type TabActions = {
   open: (path: string, line?: number) => void;
   close: (path: string) => void;
   closeOthers: (path: string) => void;
+  read: (path: string) => HeldEdits | undefined;
+  take: (path: string, edits: HeldEdits) => Promise<boolean>;
+  leave: (path: string, text: string) => void;
 };
 
 export type NativeTabs = {

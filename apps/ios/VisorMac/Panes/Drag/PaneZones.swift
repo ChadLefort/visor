@@ -42,20 +42,7 @@ private struct PaneZoneRoom: View {
         .allowsHitTesting(false)
         .accessibilityHidden(true)
 
-      if let lifted = drag.lifted {
-        Color.clear
-          .contentShape(.rect)
-          .dropDestination(for: ReorderDrag.self) { _, dropping in
-            drag.hover(lifted, at: dropping.location)
-            drag.release()
-          }
-          .onDropSessionUpdated { dropping in
-            switch dropping.phase {
-            case .entering, .active: drag.hover(lifted, at: dropping.location)
-            default: drag.leave()
-            }
-          }
-      }
+      if let lifted = drag.lifted { PaneDropSurface(item: lifted) }
     }
   }
 
@@ -88,6 +75,76 @@ private struct PaneZoneRoom: View {
 
       return "Drop to put \(item.title) along the \(edge)"
     }
+  }
+}
+
+// oxlint-disable-next-line visor/comments -- AppKit offers a drag to the last registered subview, and SwiftUI adds an overlay's views first
+/// Takes a lifted row's drop from the front of the window. AppKit offers a drag to views in subview order, where
+/// SwiftUI puts an overlay behind the pages it covers, so an editor under the drop would take the row as text.
+private struct PaneDropSurface: NSViewRepresentable {
+  let item: PaneDragItem
+
+  func makeNSView(context: Context) -> PaneDropAnchor { PaneDropAnchor(surface: PaneDropSurfaceView(item: item)) }
+
+  func updateNSView(_ anchor: PaneDropAnchor, context: Context) { anchor.surface.item = item }
+
+  static func dismantleNSView(_ anchor: PaneDropAnchor, coordinator: ()) { anchor.surface.removeFromSuperview() }
+}
+
+private final class PaneDropAnchor: NSView {
+  let surface: PaneDropSurfaceView
+
+  init(surface: PaneDropSurfaceView) {
+    self.surface = surface
+    super.init(frame: .zero)
+  }
+
+  @available(*, unavailable)
+  required init?(coder: NSCoder) { nil }
+
+  override func layout() {
+    super.layout()
+
+    guard let front = window?.contentView?.superview else { return }
+
+    surface.frame = front.convert(bounds, from: self)
+
+    if surface.superview !== front { front.addSubview(surface, positioned: .above, relativeTo: nil) }
+  }
+}
+
+private final class PaneDropSurfaceView: NSView {
+  var item: PaneDragItem
+
+  init(item: PaneDragItem) {
+    self.item = item
+    super.init(frame: .zero)
+    registerForDraggedTypes([.string])
+  }
+
+  @available(*, unavailable)
+  required init?(coder: NSCoder) { nil }
+
+  override var isFlipped: Bool { true }
+
+  override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation { hover(sender) }
+
+  override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation { hover(sender) }
+
+  override func draggingExited(_ sender: (any NSDraggingInfo)?) { PaneDrag.shared.leave() }
+
+  override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
+    guard !hover(sender).isEmpty else { return false }
+
+    PaneDrag.shared.release()
+
+    return true
+  }
+
+  private func hover(_ sender: any NSDraggingInfo) -> NSDragOperation {
+    PaneDrag.shared.hover(item, at: convert(sender.draggingLocation, from: nil))
+
+    return PaneDrag.shared.drop == nil ? [] : .copy
   }
 }
 

@@ -145,6 +145,19 @@ export const PhoneInputs = {
   }),
   closeTab: TabInputSchema,
   closeOtherTabs: TabInputSchema,
+  readEdits: TabInputSchema,
+  takeEdits: z.object({
+    path: z.string().check(z.minLength(1)),
+    edits: z.object({
+      text: z.string(),
+      saved: z.string(),
+      revision: z.string(),
+      anchor: z.int(),
+      head: z.int(),
+      scrollTop: z.number(),
+    }),
+  }),
+  leaveTab: z.object({ path: z.string().check(z.minLength(1)), text: z.string() }),
   openFolder: z.object({
     folder: DirectorySchema.check(z.minLength(1)),
     file: z.optional(z.string()),
@@ -165,4 +178,5 @@ export type DiffMethod = 'showFile' | 'scope' | 'sendReview';
 
 export type GitFileMethod = 'side';
 
-export type EditorMethod = 'openTab' | 'closeTab' | 'closeOtherTabs' | 'openFolder';
+export type EditorMethod =
+  'openTab' | 'closeTab' | 'closeOtherTabs' | 'readEdits' | 'takeEdits' | 'leaveTab' | 'openFolder';

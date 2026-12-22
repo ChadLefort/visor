@@ -19,6 +19,7 @@ final class CodeSession {
   var browsing = FileTree.Browsing()
   @ObservationIgnored private var pendingLine: Int?
   @ObservationIgnored private var restore: String?
+  @ObservationIgnored private var moving: (path: String, from: EditorBridge)?
   @ObservationIgnored private var watching: Task<Void, Never>?
   @ObservationIgnored private var deadline: Task<Void, Never>?
   @ObservationIgnored private var recoveries = 0
@@ -141,9 +142,30 @@ final class CodeSession {
     pending = path
     pendingLine = line
 
+    if moving?.path != path { moving = nil }
+
     guard editor.ready, directory != nil else { return }
 
     send(path, line: line)
+  }
+
+  func take(_ path: String, from other: CodeSession) {
+    guard other !== self else { return }
+
+    moving = (path, other.editor)
+    finishMove()
+  }
+
+  private func finishMove() {
+    guard let (path, from) = moving, editor.ready, editor.active == path, editor.directory == from.directory else {
+      return
+    }
+
+    moving = nil
+
+    let bridge = editor
+
+    Task { await from.hand(path, to: bridge) }
   }
 
   func focusEditor() {
@@ -203,6 +225,8 @@ final class CodeSession {
       recoveries = 0
       deadline?.cancel()
     }
+
+    finishMove()
   }
 
   // oxlint-disable-next-line visor/comments -- the server's file listing leaves out files Git ignores
@@ -424,5 +448,15 @@ final class CodeSession {
 
   private func updateVisibleRows() {
     visibleRows = files.value?.rows(browsing) ?? []
+  }
+}
+
+extension EditorBridge {
+  fileprivate func hand(_ path: String, to other: EditorBridge) async {
+    guard let edits = try? await call(.readEdits, ["path": path]) as? [String: Any], let text = edits["text"],
+      (try? await other.call(.takeEdits, ["path": path, "edits": edits])) as? Bool == true
+    else { return }
+
+    _ = try? await call(.leaveTab, ["path": path, "text": text])
   }
 }

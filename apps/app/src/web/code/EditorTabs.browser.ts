@@ -208,3 +208,30 @@ test('hosted, the app lists the open files and picks, switches and closes them',
   await ask('closeOtherTabs', 'README.md');
   await tabsAre(['README.md'], 'README.md');
 });
+
+test('hosted, a tab that moved to another pane leaves its file clean and shows the other one', async ({
+  page,
+}) => {
+  await page.goto(`${page.url()}?phone`);
+  await showing(page, 'src/a.ts');
+  await edit(page, 'src/b.ts', 'zz');
+
+  await page.evaluate(() => {
+    const { phoneTabMethods } = window as unknown as {
+      phoneTabMethods: {
+        readEdits: (input: unknown) => { text: string };
+        leaveTab: (input: unknown) => void;
+      };
+    };
+
+    const { text } = phoneTabMethods.readEdits({ path: 'src/b.ts' });
+
+    phoneTabMethods.leaveTab({ path: 'src/b.ts', text });
+  });
+  await showing(page, 'src/a.ts');
+
+  await page.evaluate(`window.showFile('src/b.ts')`);
+  await showing(page, 'src/b.ts');
+  await expect(page.locator('.cm-content')).not.toContainText('zz');
+  await expect(page.getByText('Unsaved')).toHaveCount(0);
+});

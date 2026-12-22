@@ -254,14 +254,23 @@ const useOpenFile = (
   directory: string | undefined,
   linked: string | undefined,
   tree?: CodeTree,
+  embedded?: boolean,
 ) => {
   const inApp = useStore(editorSettings, ({ inApp }) => inApp);
   const tabs = useDirectoryTabs(directory);
+  const [shown, setShown] = useState<{ directory?: string; file?: string }>({});
   const split = useCodeSplit(directory);
   const readme = tabs.closed ? undefined : tree?.files.find((item) => README.test(item.path))?.path;
   // The last one opened may be the second pane's, which isn't where this one was.
   const active = tabs.active === split?.file ? (tabs.previous ?? tabs.active) : tabs.active;
-  const file = linked ?? active ?? readme;
+  const kept =
+    embedded && shown.directory === directory
+      ? tabs.paths.find((path) => path === shown.file)
+      : undefined;
+
+  const file = linked ?? kept ?? active ?? readme;
+
+  if (shown.directory !== directory || shown.file !== file) setShown({ directory, file });
 
   useEffect(() => {
     if (directory && file) openTab(directory, file);
@@ -415,7 +424,7 @@ const useCodeFiles = ({ directory, directories, search, navigate, embedded }: Co
   const { navigationWidth, resizeNavigation } = useEditorLayout();
   const treeWidth = treeWidthOf(navigationWidth);
   const setTreeWidth = (next: number) => resizeNavigation(navigationWidthFor(next), false);
-  const { inApp, file: firstFile } = useOpenFile(directory, search.file, tree.data);
+  const { inApp, file: firstFile } = useOpenFile(directory, search.file, tree.data, embedded);
 
   const show = (next: { folder?: string; file?: string; line?: number }) => {
     if (isMobile) toggleTree(false);

@@ -16,6 +16,14 @@ final class CodeEditorWebView: WKWebView {
   @available(*, unavailable)
   required init?(coder: NSCoder) { nil }
 
+  override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
+    PaneDrag.shared.lifted == nil ? super.draggingEntered(sender) : []
+  }
+
+  override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation {
+    PaneDrag.shared.lifted == nil ? super.draggingUpdated(sender) : []
+  }
+
   override func viewDidMoveToSuperview() {
     super.viewDidMoveToSuperview()
     logLocation("superview")

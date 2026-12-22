@@ -20,6 +20,8 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { FC } from 'react';
 
 import { draftKey, isDraftDirty, isDraftReviewing, useDirtyDrafts } from '../file-editor/drafts';
+import { dropEdits, readEdits, takeEdits } from '../file-editor/hand-over';
+import type { HeldEdits } from '../file-editor/hand-over';
 import { useEditorHost } from '../host';
 import type { NativeTabs } from '../host';
 import { codeFileOptions, codeKeys, codeTabsTreeOptions, codeTreeOptions } from '../queries';
@@ -467,6 +469,25 @@ const useNativeTabs = ({
   close,
   closeSaved,
 }: NativeTabOptions) => {
+  const client = useQueryClient();
+
+  const leave = useEffectEvent((path: string, text: string) => {
+    const disk = client.getQueryData(codeFileOptions(directory, path).queryKey);
+    const saved = disk && 'text' in disk ? disk : undefined;
+
+    if (!dropEdits(draftKey(directory, path), text, saved) || path !== file) return;
+
+    const next = otherTab(directoryTabs(directory), path);
+
+    if (next) onOpen(next);
+  });
+
+  const read = useEffectEvent((path: string) => readEdits(draftKey(directory, path)));
+
+  const take = useEffectEvent((path: string, edits: HeldEdits) =>
+    takeEdits(draftKey(directory, path), edits),
+  );
+
   const act = useEffectEvent(
     (action: 'open' | 'close' | 'closeOthers', path: string, line?: number) => {
       if (action === 'open') onOpen(path, line);
@@ -493,6 +514,9 @@ const useNativeTabs = ({
         open: (path, line) => act('open', path, line),
         close: (path) => act('close', path),
         closeOthers: (path) => act('closeOthers', path),
+        read: (path) => read(path),
+        take: (path, edits) => take(path, edits),
+        leave: (path, text) => leave(path, text),
       }),
     [native],
   );

@@ -301,6 +301,24 @@
     "closeOtherTabs": {
       "path": "README.md"
     },
+    "readEdits": {
+      "path": "README.md"
+    },
+    "takeEdits": {
+      "path": "README.md",
+      "edits": {
+        "text": "# Hello there",
+        "saved": "# Hello",
+        "revision": "r1",
+        "anchor": 7,
+        "head": 13,
+        "scrollTop": 0
+      }
+    },
+    "leaveTab": {
+      "path": "README.md",
+      "text": "# Hello there"
+    },
     "openFolder": {
       "folder": "/repo",
       "file": "src/index.ts"

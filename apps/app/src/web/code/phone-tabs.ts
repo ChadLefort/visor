@@ -35,6 +35,17 @@ export const phoneTabs = (
     closeTab: (input: unknown) => actions.get()?.close(PhoneInputs.closeTab.parse(input).path),
     closeOtherTabs: (input: unknown) =>
       actions.get()?.closeOthers(PhoneInputs.closeOtherTabs.parse(input).path),
+    readEdits: (input: unknown) => actions.get()?.read(PhoneInputs.readEdits.parse(input).path),
+    takeEdits: async (input: unknown) => {
+      const { path, edits } = PhoneInputs.takeEdits.parse(input);
+
+      return (await actions.get()?.take(path, edits)) ?? false;
+    },
+    leaveTab: (input: unknown) => {
+      const { path, text } = PhoneInputs.leaveTab.parse(input);
+
+      actions.get()?.leave(path, text);
+    },
   };
 
   return { tabs, methods };

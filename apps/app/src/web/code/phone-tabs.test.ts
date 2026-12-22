@@ -4,6 +4,18 @@ import { recordingPhone } from '~/web/phone-host/phone-host.fixture';
 
 import { phoneTabs } from './phone-tabs';
 
+const EDITS = { text: 'b', saved: 'a', revision: 'r1', anchor: 1, head: 1, scrollTop: 0 };
+
+const noop = () => {};
+
+const idle = {
+  close: noop,
+  closeOthers: noop,
+  read: () => EDITS,
+  take: async () => true,
+  leave: noop,
+};
+
 const TABS = [
   { path: 'src/a.ts', name: 'a.ts' },
   { path: 'src/index.ts', name: 'index.ts', folder: 'src' },
@@ -29,6 +41,7 @@ test("the app's picks reach the tabs while they're up, and nothing after", () =>
   const { tabs, methods } = phoneTabs(recordingPhone().host);
 
   const letGo = tabs.handle({
+    ...idle,
     open: (path, line) => done.push(line ? `open ${path}:${line}` : `open ${path}`),
     close: (path) => done.push(`close ${path}`),
     closeOthers: (path) => done.push(`others ${path}`),
@@ -51,9 +64,8 @@ test('two pages keep their own tabs', () => {
   const done: string[] = [];
   const first = phoneTabs(recordingPhone().host);
   const second = phoneTabs(recordingPhone().host);
-  const noop = () => {};
 
-  first.tabs.handle({ open: (path) => done.push(`first ${path}`), close: noop, closeOthers: noop });
+  first.tabs.handle({ open: (path) => done.push(`first ${path}`), ...idle });
   second.methods.openTab({ path: 'src/a.ts' });
 
   expect(done).toEqual([]);
@@ -61,14 +73,28 @@ test('two pages keep their own tabs', () => {
 
 test('with no tabs up a pick opens the file, and the app hears whether it landed', () => {
   const opened: string[] = [];
-  const noop = () => {};
   const { tabs, methods } = phoneTabs(recordingPhone().host, (path) => opened.push(path));
 
   expect(methods.openTab({ path: 'src/a.ts' })).toBe(true);
 
-  tabs.handle({ open: (path) => opened.push(`tab ${path}`), close: noop, closeOthers: noop });
+  tabs.handle({ open: (path) => opened.push(`tab ${path}`), ...idle });
 
   expect(methods.openTab({ path: 'src/b.ts' })).toBe(true);
   expect(phoneTabs(recordingPhone().host).methods.openTab({ path: 'src/c.ts' })).toBe(false);
   expect(opened).toEqual(['src/a.ts', 'tab src/b.ts']);
+});
+
+test('a moving tab gives up its edits, takes them and lets go, and only while the tabs are up', async () => {
+  const left: string[] = [];
+  const { tabs, methods } = phoneTabs(recordingPhone().host);
+  const move = { path: 'src/a.ts', edits: EDITS };
+
+  expect(await methods.takeEdits(move)).toBe(false);
+
+  tabs.handle({ ...idle, open: noop, leave: (path, text) => left.push(`${path} ${text}`) });
+
+  expect(methods.readEdits({ path: 'src/a.ts' })).toEqual(EDITS);
+  expect(await methods.takeEdits(move)).toBe(true);
+  methods.leaveTab({ path: 'src/a.ts', text: 'b' });
+  expect(left).toEqual(['src/a.ts b']);
 });

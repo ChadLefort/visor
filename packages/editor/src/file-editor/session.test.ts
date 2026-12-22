@@ -3,11 +3,10 @@ import { afterEach, expect, test } from 'bun:test';
 
 import { LSPPlugin } from '@codemirror/lsp-client';
 import { eventually } from '@visor/testing/eventually.fixture';
-import { restoreAfterTest } from '@visor/testing/render.fixture';
 
 import { stopLspServer } from '../lsp/sessions';
 import { FakeEventSource } from '../testing/event-source.fixture';
-import { attachSession, createFileSession } from './session';
+import { openEditor } from './session.fixture';
 
 const realEventSource = globalThis.EventSource;
 const realFetch = globalThis.fetch;
@@ -23,53 +22,6 @@ const stubBackend = () => {
   FakeEventSource.opened = [];
   globalThis.EventSource = FakeEventSource as unknown as typeof EventSource;
   globalThis.fetch = (async () => Response.json({ ok: true })) as unknown as typeof fetch;
-};
-
-const openEditor = (directory: string, path: string) => {
-  const parent = document.createElement('div');
-
-  document.body.append(parent);
-
-  const session = createFileSession({
-    folder: directory,
-    file: { path, text: 'const x = 1;\n', revision: 'rev-1', size: 13 },
-    theme: 'github-dark',
-    vim: false,
-    readOnly: false,
-    agent: {
-      target: () => undefined,
-      ask: async () => '',
-      sendComments: async () => '',
-      startChat: async () => '',
-      diffKey: () => undefined,
-      running: () => undefined,
-    },
-    navigation: {
-      connect: () => () => {},
-      connectDialogs: () => () => {},
-      openFile: () => true,
-      stepHistory: () => false,
-      listedFiles: () => [],
-      arrivalColumn: () => 1,
-      showEditorDialog: () => false,
-    },
-    files: {
-      read: async () => ({ path, text: '', revision: 'rev-1', size: 0 }),
-      isDirty: () => false,
-      write: async () => [],
-      saved: () => {},
-    },
-    refreshTree: async () => {},
-  });
-
-  const detach = attachSession(session, parent, { onSaved: () => {} });
-
-  restoreAfterTest(() => {
-    detach();
-    parent.remove();
-  });
-
-  return session;
 };
 
 const sourcesFor = (language: string) =>

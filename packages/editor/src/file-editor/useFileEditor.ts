@@ -20,6 +20,7 @@ import { useFileChanges } from '../review/useFileChanges';
 import { draftKey } from './drafts';
 import { fileAccess } from './file-edits';
 import { seedOf } from './file-syntax';
+import { landEdits } from './hand-over';
 import {
   attachSession,
   createFileSession,
@@ -129,6 +130,8 @@ const useAttachedSession = (
     });
 
     if (autoFocus) session.view?.focus();
+
+    landEdits(session);
 
     const stopLooking = lookBackOnOpen(session);
 

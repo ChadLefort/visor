@@ -59,6 +59,7 @@ public struct EditorUnavailable: Decodable, Sendable, Hashable {
 public enum EditorMethod: String, CaseIterable, Sendable {
   case message, sent, dismiss, refresh, reveal, openTab, closeTab, closeOtherTabs, openFolder, showFile, scope, run,
     side
+  case readEdits, takeEdits, leaveTab
   case sendReview
 }
 

@@ -320,7 +320,15 @@ final class PaneStore {
   func evenAll() { update { $0.evenAll() } }
 
   func fill(_ pane: PaneID, with routes: [Route]) {
-    models[pane]?.show(routes, among: app.tabs)
+    guard case .editor(let directory, let file, let line) = routes.last, Array(routes.dropLast()) == Place.code.path
+    else {
+      models[pane]?.show(routes, among: app.tabs)
+      return
+    }
+
+    models[pane]?.show(Place.code.path, among: app.tabs)
+
+    Task { await CodeSession.of(pane).show(directory, file: file, line: line, client: app.client) }
   }
 
   func number(of pane: PaneID) -> Int? { shown.panes.firstIndex(of: pane).map { $0 + 1 } }

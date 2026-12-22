@@ -54,7 +54,7 @@ private struct CodeEditor: View {
       }
 
       VStack(spacing: 0) {
-        if editor.ready && !pushed { EditorHeader(editor: editor) }
+        if editor.ready && !pushed { EditorHeader(session: session) }
 
         editorBody(editor)
       }
@@ -296,12 +296,19 @@ private struct CodeEditor: View {
 }
 
 private struct EditorHeader: View {
-  let editor: EditorBridge
+  let session: CodeSession
 
   var body: some View {
+    let editor = session.editor
+
     ScrollView(.horizontal) {
       HStack(spacing: Space.xxs) {
-        ForEach(editor.tabs) { tab in EditorTab(tab: tab, editor: editor) }
+        ForEach(editor.tabs) { tab in
+          EditorTab(tab: tab, editor: editor)
+            .paneLiftable(
+              tab.path, name: tab.name, landed: { CodeSession.of($0).take(tab.path, from: session) },
+              pages: { session.pages(at: tab.path) })
+        }
       }
       .padding(.horizontal, Space.sm)
     }

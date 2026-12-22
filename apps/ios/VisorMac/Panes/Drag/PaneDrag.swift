@@ -9,6 +9,7 @@ struct PaneDragItem: Equatable {
   let pages: [Route]
   var place: Place?
   var pane: PaneID?
+  private(set) var landed: ((PaneID) -> Void)?
   private var mark: Image?
 
   init(place: Place) {
@@ -17,9 +18,10 @@ struct PaneDragItem: Equatable {
     self.place = place
   }
 
-  init(title: String, pages: [Route]) {
+  init(title: String, pages: [Route], landed: ((PaneID) -> Void)? = nil) {
     self.title = title
     self.pages = pages
+    self.landed = landed
   }
 
   init(pane: PaneID, title: String, icon: Image) {
@@ -205,7 +207,11 @@ final class PaneDrag {
 
   private func land(_ item: PaneDragItem) -> Outcome {
     guard let pane = item.pane else {
-      return drop.map { store.land(item.pages, on: $0.target) } == true ? .docked : .none
+      guard let drop, let landed = store.land(item.pages, on: drop.target) else { return .none }
+
+      item.landed?(landed)
+
+      return .docked
     }
 
     if let drop { return store.move(pane, to: drop.target) ? .docked : .none }
@@ -402,7 +408,8 @@ final class PaneDrag {
 extension View {
   @ViewBuilder
   func paneLiftable(
-    _ id: String, name: String, lift: @escaping (RowLift) -> Void = { _ in }, pages: (() -> [Route]?)?
+    _ id: String, name: String, lift: @escaping (RowLift) -> Void = { _ in }, landed: ((PaneID) -> Void)? = nil,
+    pages: (() -> [Route]?)?
   ) -> some View {
     if let pages {
       // oxlint-disable-next-line visor/comments -- a macOS List drags a row itself when .draggable is at the row's root
@@ -410,7 +417,8 @@ extension View {
       HStack(spacing: 0) {
         liftable(id, name: name) { now in
           lift(now)
-          PaneDrag.shared.lift(now == .held ? pages().map { PaneDragItem(title: name, pages: $0) } : nil)
+          PaneDrag.shared.lift(
+            now == .held ? pages().map { PaneDragItem(title: name, pages: $0, landed: landed) } : nil)
         }
       }
     } else {
@@ -420,7 +428,7 @@ extension View {
 }
 
 extension PaneStore {
-  func land(_ pages: [Route], on target: PaneDropTarget) -> Bool {
+  func land(_ pages: [Route], on target: PaneDropTarget) -> PaneID? {
     let pane: PaneID? =
       switch target {
       case .onto(let pane): pane
@@ -428,11 +436,11 @@ extension PaneStore {
       case .along(let side): open(along: side)
       }
 
-    guard let pane else { return false }
+    guard let pane else { return nil }
 
     fill(pane, with: pages)
     focus(pane)
 
-    return true
+    return pane
   }
 }
